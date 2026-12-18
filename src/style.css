@@ -23,18 +23,43 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   gap: clamp(6px, 1.6vh, 16px); padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   text-align: center; z-index: 10;
 }
-#loading {
+/* The loading screen (Martin, 18 Dec 2026, of six drafts and three rounds on the fourth: "racing bar lodaer seems epic",
+   "use the tartu line. move it to the left and move linnaring text to the right. there is a nice gap in the shape of
+   the track"): a still of the game behind (the Kose bend through the pines, its soft blur and tone baked into the
+   file: public/load-still.jpg, 100 KB, 0.9 megapixels), the Toomemägi lap as the bar (index.html `__lap`) and the
+   logo in the lap's gap. Light: one picture, no filter over it, and only transforms and opacities move. */
+#loading { background: #12062b; overflow: hidden; }
+#loading::before {
+  content: ""; position: absolute; inset: 0;
   background:
-    linear-gradient(to bottom, #12062b 0%, #3a1470 38%, #b0348f 62%, #ff8a5c 78%, #12062b 78.2%),
-    #12062b;
+    linear-gradient(to right, rgba(13, 4, 32, .35), rgba(13, 4, 32, .1) 60%, rgba(13, 4, 32, .25)),
+    linear-gradient(to bottom, rgba(13, 4, 32, .15), rgba(13, 4, 32, .05) 55%, rgba(13, 4, 32, .9)),
+    url('/load-still.jpg') center 40% / cover no-repeat, linear-gradient(to bottom, #12062b 0%, #3a1470 45%, #7a2a7e 70%, #12062b);
 }
-#loading::after {
-  content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 22%;
-  background:
-    repeating-linear-gradient(to right, transparent 0 58px, rgba(47, 243, 255, .65) 58px 60px),
-    repeating-linear-gradient(to bottom, transparent 0 22px, rgba(255, 43, 214, .6) 22px 24px);
-  transform: perspective(240px) rotateX(58deg); transform-origin: top;
+@media (prefers-reduced-motion: no-preference) {
+  #loading::before { animation: loaddrift 30s ease-in-out infinite alternate; }
 }
+@keyframes loaddrift { from { transform: scale(1.04); } to { transform: scale(1.1) translate(-1%, -.6%); } }
+/* the stage: the lap at its left, the logo from inside the lap's gap out to the right; --lw is its width */
+.lstage { --lw: min(88vw, 124vh); position: relative; z-index: 1; flex: none; width: var(--lw); aspect-ratio: 1051 / 520; }
+#loadlap { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 7731 / 10000; --t: calc(var(--lw) * .0042); }
+#loadlap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+#loadlap .road { stroke: rgba(13, 4, 32, .35); stroke-width: 2.5; }
+#loadlap .mid { stroke: rgba(255, 255, 255, .3); stroke-width: 1.7; }
+#loadlap .line { stroke: #fff; stroke-width: 1; }
+#loadlap .lit { position: absolute; inset: 0; filter: drop-shadow(0 0 calc(var(--t) * 1.4) var(--cyan)) drop-shadow(0 0 calc(var(--t) * 3.6) rgba(47, 243, 255, .7)); }
+#loadlap .lit i { position: absolute; height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); padding: 0 calc(var(--t) / 2); box-sizing: content-box;
+  border-radius: 99px; background: var(--cyan); transform-origin: calc(var(--t) / 2) 50%; opacity: 0; }
+#loadlap .dotc { position: absolute; inset: 0; pointer-events: none; }
+#loadlap .dotc b { position: absolute; left: 0; top: 0; width: calc(var(--t) * 3.4); height: calc(var(--t) * 3.4); margin: calc(var(--t) * -1.7) 0 0 calc(var(--t) * -1.7);
+  border-radius: 50%; background: #fff; box-shadow: 0 0 0 calc(var(--t) * .9) rgba(255, 43, 214, .6), 0 0 calc(var(--t) * 5) var(--hot); }
+/* (the logo's letters are the device's own, wider on one than on another: --ls, set once by index.html, fits them to the gap) */
+#loading .logo { position: absolute; left: 16.1%; top: 50.5%; transform: translateY(-50%); font-size: calc(var(--lw) * .0845 * var(--ls, 1)); white-space: nowrap; }
+/* the bar itself: in the page for those who read its width (the start's watch, the garage's copy), not shown */
+#loading .bar { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#loading .tag { display: none; }
+#loading #loadmsg { font-size: clamp(9px, 1.05vw, 12px); letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; opacity: 1; color: rgba(255, 255, 255, .86); text-shadow: 0 1px 6px rgba(13, 4, 32, .8); max-width: 94vw; }
+#loading.failed #loadmsg { letter-spacing: .08em; padding-left: 0; text-transform: none; }
 #menu { background: linear-gradient(to bottom, rgba(18, 6, 43, .82), rgba(18, 6, 43, .15) 42%, rgba(18, 6, 43, .2) 60%, rgba(18, 6, 43, .88)); justify-content: space-between; }
 #sunk { background: radial-gradient(circle, rgba(10, 30, 80, .55), rgba(8, 4, 30, .9)); }
 
@@ -67,18 +92,20 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* off to the other city (?tln=1, src/main.js offTo and index.html): the loading screen without the words about the
    game, the city and track in its tag line, and on phones a button at its end */
 .go #loading .about { display: none; }
-.go #loading .tag { color: var(--cyan); letter-spacing: .3em; }
+.go #loading .tag { display: block; color: var(--cyan); letter-spacing: .3em; }
 .go #loading { z-index: 60; }
 #loading.settle { z-index: 60; }   /* over the garage while the start's building settles (main.js settleBehindBar) */
 /* the garage of the city just left, shown again while this city loads (index.html) */
 #ghost { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; background: #12062b; }
 .ghosted #loading { display: none; }
-#loading .about { max-width: min(620px, 86vw); z-index: 1; margin-top: clamp(4px, 2vh, 18px); }
+#loading .about { max-width: min(1100px, 94vw); z-index: 1; margin-top: clamp(2px, 1.2vh, 12px); }
+/* (what the game is stays in the page for readers and search engines; on the screen only the safe driving lines: Martin, 18 Dec 2026, "do add the text reg safe driving") */
+#loading .about h2, #loading .about p:not(.safe) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #loading .about h2 { margin: 0 0 .5em; font-size: clamp(10px, 1.4vw, 14px); letter-spacing: .14em; text-transform: uppercase; color: var(--sun); text-shadow: 0 0 10px rgba(255, 212, 94, .5); }
 #loading .about p { text-shadow: 0 1px 2px rgba(18, 6, 43, .7); margin: 0 0 .45em; font-size: clamp(9px, 1.15vw, 12px); line-height: 1.45; letter-spacing: .02em; opacity: .78; }
 #loading .about p[lang="et"] { opacity: .6; }
 /* the safe-driving note under the explainer (Martin 28 Nov 2026: so it is on record that the game does not encourage it) */
-#loading .about p.safe { margin-top: .9em; font-style: italic; opacity: .7; }
+#loading .about p.safe { margin-top: 0; font-style: italic; opacity: .78; font-size: clamp(8px, .86vw, 11px); }
 #loading .about p.safe + p.safe { margin-top: 0; opacity: .55; }
 /* on a phone it reaches the grid: a dark band behind it keeps it readable there */
 @media (max-height: 430px) { #loading .about p.safe { margin-top: .4em; padding: .25em .8em; border-radius: 8px; background: rgba(18, 6, 43, .6); opacity: .85; } }

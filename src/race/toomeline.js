@@ -42,6 +42,8 @@ export function createToomeLine(scene, world) {
     ready: (x, z) => world.ready(x, z),
     // (Martin 29 Nov: "a touch darker": the middle, where most drives run, to 0.6; core 2 keeps its edges as they were)
     rubber: [0.6, 0.6, 0.62], tyre: [0.66, 0.66, 0.68], core: 2.0,
+    // (over laid paving's polygon offset: Uueturu's diamond tiles, -4, hid the band and marks in patches along the street)
+    offset: -7,
   });
   line.ground = (x, z) => [groundLook(x, z), world.surfaceAt(x, z), share(x, z), soil(x, z)];      // (for the tests: what is laid where)
   return line;

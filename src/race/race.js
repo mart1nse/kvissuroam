@@ -135,7 +135,10 @@ function createEdges(track, world) {
   group.name = 'track edges';
   // (drawn in one go from the start, as src/still.js makes every flat see-through sheet: until its turn came there, the
   // bands' shaders were made ready for two goes and then built again, mid-drive, for one. 27 Nov, the iPhone check)
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, forceSinglePass: true });
+  // (and a polygon offset over the laid paving's: Uueturu's diamond tiles lie 7 cm up with an offset of -4, which seen
+  // along the street outweighed the half metre further on, and the glow came and went tile by tile; Martin 18 Dec 2026,
+  // the first stretch after the Toomemägi start: "the right hand side track edge half disappears". State, no program.)
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
   // The bands are straight, but the ground under them is a grid of triangles that steps up at the
   // kerb, and wherever a triangle pokes through a band it bites a notch out of it: seen along the
   // street the glow zigzags. Pull the bands' depth (not their place on screen) half a metre towards

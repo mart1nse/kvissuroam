@@ -619,6 +619,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     track,
     edgeShift: edges.shift,
     get running() { return st.running; },
+    // on the lap's course or just beside it (Rapla: no BOOST or FLIP there, src/main.js)
+    get near() { return !!st.near; },
     get passed() { return st.running ? st.cps.size : -1; },
     get laps() { return laps; },
     cancel,

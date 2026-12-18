@@ -780,6 +780,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     taken from the paint's colour under it, so the road reads as a picture in the paint, not a grey veil
     (`?rroadcut=0` without). Lines in the paint's own chunks: no program more (a Tartu page 128 and 128). A physical
     material that is not a car says `userData.notCar` (the clear water, whose own parallax replaces the fade's read).
+    And the same for the rest of the car (Martin, the same day: "what would it take to broaden this to othe rbody parts?",
+    then "lets do it yes ... the boot lid and roof and sloping rear window - any ideas how to make trees and sky ... a bit
+    stronger?"): `CAR_ROAD.k` is four gains, the back's road (`rroad`), the sides' below the waist (`sroad`, SIDE ROAD
+    MIRROR, 2), the front's (`froad`, FRONT ROAD MIRROR, 2), and the trees and sky a surface facing up sees on a ray going
+    up (`topsky`, TOP SKY MIRROR, 1.6: boot lid, roof, sloping glass, bonnet), each taken from the paint under it by the
+    cut. Same lines, no program more (128 and 128).
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass
   "a very large part of the view"): they stood unlit, bright in the trees' shade and dull in the sun. Every blade
   takes the light as flat ground does whichever way it faces, the shadows fall on it, a tip glows with the low sun

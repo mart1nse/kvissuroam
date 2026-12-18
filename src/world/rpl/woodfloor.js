@@ -18,6 +18,7 @@ import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { WOOD } from '../terrain.js';
 import { treeTone } from '../realtrees.js';
+import { occlude } from '../../occlude.js';
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 function vnoise(x, z) {
@@ -390,6 +391,7 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
       im.computeBoundingSphere(); im.userData.within = within * NEAR;
       if (name === 'wood floor logs') im.userData.list = idx.flatMap((i) => [list[i], list[i + 1], list[i + 2], list[i + 3]]);
       haze.inAside(im, false);
+      occlude(im);                         // (left out of the frame wholly behind something: src/occlude.js)
       out.push(im);
     }
     return out;

@@ -143,6 +143,8 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
     return d - hs.radius <= hz.far && !(d > 30 && hs.radius < hz.sideSmall * d);
   }
   if (hz.main === null) hz.main = this;       // (the frame's own drawing asks first, its shadow pass after it)
+  // (wholly behind something in the frame's own drawing, by its box's last answers: src/occlude.js; its shadow stays)
+  if (this === hz.main && o.userData.occ?.out) { hz.left++; return false; }
   if (within > 0 && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius > within) { hz.left++; return false; }
   const depth = (hs.center.x - hz.x) * hz.fx + (hs.center.y - hz.y) * hz.fy + (hs.center.z - hz.z) * hz.fz;
   if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }

@@ -12,6 +12,7 @@ import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU } from '../city.js';
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
 const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poollamps=0/.test(location.search));
 import { ENV_FADE } from '../reflect.js';
+import { occlude } from '../occlude.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
@@ -1341,6 +1342,7 @@ export function createTerrain(world, renderer, opts) {
         const sharp = [x0, z0, x0 + tile, z0 + tile];
         mesh.userData.sharpGround = sharp;
         group.add(mesh);
+        occlude(mesh);                                 // (left out of the frame wholly behind something: src/occlude.js)
         // bridge spans and tunnel lids in this tile share its material
         const id = `${s.sx}_${s.sz}_${tx}_${ty}`, topRect = tops[id] || null;
         const dg = deckTopGeometry(world, x0, z0, tile, topRect);

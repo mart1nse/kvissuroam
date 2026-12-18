@@ -530,6 +530,7 @@ carKtx2(renderer);                                 // (the car bodies' packed pi
 const aaSamples = (() => { try { const gl = renderer.getContext(); return LOOK ? (wantAA ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES) | 0) : 0) : gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
 // pictures of queued work go to the graphics card one by one (on phones as their small copy: see phonetex.js)
 let sentNow = 0;                 // pictures sent that way in this frame
+let warmerOut = 0;               // frames in a row the warmer was left out after a long step of the queue (a phone hurried: see frame)
 const sendTex = (tex) => { sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
 jobs.setUploader(sendTex);
 // Another player's car on its way to the graphics card, before it is first drawn (Martin 2026-11-25, 85 to 95
@@ -6184,11 +6185,22 @@ function frame(ts) {
   if (cardQueue.length && ((!jobs.sentPx && performance.now() - q0 < 6) || ++cardWait > 20)) { cardWait = 0; const px = cardStep(); if (px) { jobs.tell(px); lastFrame.car = 1; } }
   const q1 = performance.now();
   let qWarm = 0;
-  if (!jobs.live || hurry || q1 - q0 < Math.max(8, frameMs * 0.15)) {
-    warmer.tick((frameMs / 16.7) * (hurry ? 4 : 1));
+  // (a phone's warmer keeps small steps while somebody drives: Martin, 18 Dec 2026, his phone down Baeri to the Orident
+  // house after a start, "a bit hitchy", the three longest hitches 216, 208 and 192 ms "building (warmer)". Its steps grow
+  // with the frame's length, so that the work keeps its pace by the clock, and four times again when work has waited 4 s:
+  // a test drive as a phone with its processor slowed four times had steps 12 frames' worth, a stage of 51 things
+  // compiled and 36 pictures, 1.7 megapixels, sent in one frame of 79 ms of the warmer alone, which made the next frame
+  // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
+  // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
+  // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
+  const covered = !jobs.live || readyOn > 0 || driveBarUp, phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
+  if (!jobs.live || wHurry || q1 - q0 < Math.max(8, frameMs * 0.15) || (phoneStep && hurry && warmerOut > 0)) {
+    warmerOut = 0;
+    const wk = (frameMs / 16.7) * (wHurry ? 4 : 1);
+    warmer.tick(phoneStep ? Math.min(2, wk) : wk);
     qWarm = performance.now() - q1;
-    if (jobs.live && !hurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
-  }
+    if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
+  } else warmerOut++;
   // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
   // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
   // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.

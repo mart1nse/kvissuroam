@@ -30,6 +30,7 @@ import { still } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
+import { gravelPicture } from '../terrain.js';
 import { givingWall, looseTyres } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import { WRAP_R } from './wraps.js';
@@ -336,22 +337,6 @@ export function smOwn(x, z, y) {
   return w.i >= G0 + 3 && w.i < D0;
 }
 
-// a small tile of the gravel for the bridge's top, in the ground's gravel's colours
-function gravelTile(size) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = size;
-  const cx = cv.getContext('2d'), im = cx.createImageData(size, size), d = im.data;
-  let seed = 7;
-  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
-  for (let i = 0; i < size * size; i++) {
-    const g = 0.78 + rnd() * 0.36, stone = rnd() < 0.05 ? 1.22 : rnd() < 0.05 ? 0.7 : 1;
-    d[i * 4] = Math.min(255, 164 * g * stone); d[i * 4 + 1] = Math.min(255, 152 * g * stone); d[i * 4 + 2] = Math.min(255, 110 * g * stone); d[i * 4 + 3] = 255;
-  }
-  cx.putImageData(im, 0, 0);
-  const t = new THREE.CanvasTexture(cv);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
-}
-
 // the bridge's grain: four tiles in one small picture, each a grey that the face's own colour is multiplied by. Steel
 // plate (2 x 1 m: rain streaks, rust creeping from its edges, a row of rivets), concrete (2 x 2 m: board marks, stains
 // running down), the kick plate's slanted stripes (1 x 0.32 m, in its own two colours), a ribbed sheet for the underside
@@ -639,7 +624,8 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       group.add(u);
     }
     yield 'frame';
-    // its gravel top
+    // its gravel top: the ground's own gravel picture at the ground's size (Martin, 18 Dec 2026: "make the rapla bridge
+    // gravel look like any other gravel right aside it"; a tile of its own before, redder and a speckle of single pixels)
     {
       const p = [], uv = [], ix = [], W = HW - 0.1;
       for (let k = 0; k < DN; k++) {
@@ -652,7 +638,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setIndex(ix);
       g.computeVertexNormals();
-      const top = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: gravelTile(phone ? 64 : 128), side: THREE.DoubleSide }));
+      const top = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: gravelPicture(), side: THREE.DoubleSide }));
       top.name = 'supermoto bridge gravel'; top.receiveShadow = shadows; top.castShadow = shadows;
       group.add(top);
     }

@@ -1356,10 +1356,11 @@ export function createTerrain(world, renderer, opts) {
           mesh.userData.deck = top;
         }
         // raised pavements on top of the ground (world.addBump with a top): the same look, 10 cm up
+        // (their u four over as a span's top, gSpan: a footway over a river is a bridge's, and the banks' silt stays off it)
         const kt = world.bumpTops ? world.bumpTops(x0, z0, tile) : null;
         if (kt) {
           const kuv = new Float32Array((kt.length / 3) * 2);
-          for (let k = 0, q = 0; k < kt.length; k += 3, q += 2) { kuv[q] = (kt[k] - x0) / tile; kuv[q + 1] = 1 - (kt[k + 2] - z0) / tile; }
+          for (let k = 0, q = 0; k < kt.length; k += 3, q += 2) { kuv[q] = (kt[k] - x0) / tile + 4; kuv[q + 1] = 1 - (kt[k + 2] - z0) / tile; }
           const kg = new THREE.BufferGeometry();
           kg.setAttribute('position', new THREE.Float32BufferAttribute(kt, 3));
           kg.setAttribute('uv', new THREE.BufferAttribute(kuv, 2));

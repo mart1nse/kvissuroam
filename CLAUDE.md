@@ -1092,7 +1092,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `gmmid` MEDIUM MIST 0.3, `gmmidh` MEDIUM MIST FLOOR, `gmmidsz` MEDIUM MIST SIZE; `?gmmid=0`), one piece more and the
   same program. Its patches each float at a height of their own round that floor, a fifth of it to about twice it,
   rising and sinking slowly (`spread`, the look's `gmmidv` MEDIUM MIST HEIGHT MIX 0.6; he: "some patches a bit more higher
-  and some lower").
+  and some lower") Both mists' colour has two sliders of its own (Martin, 18 Dec 2026: "mist darnkess and ... mist color ... separately
+  from the fog darkness and cloud color"): the look's `mdark` MIST DARKNESS and `msat` MIST COLOUR (0 grey), on the haze's
+  colour warmed and cooled as the fog's is (`MIST_COL` in `fogPut`); FOG DARKNESS, FOG COLOUR and CLOUD COLOUR no longer
+  reach it. Each look's line carries the values that keep its mists as they were.
   And the sun's rays light the low mist, the medium mist and the low clouds (`src/world/mistlight.js`; Martin, 17 Dec 2026:
   "do they react somewhat with the new sun rays aswell? if not then should they perhaps in some smooth and non-heavy
   way?"): where a sheet stands, four reads of the sun's shadow picture the frame already has (0.6 m apart, so the leaves'
@@ -1104,7 +1107,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   is opportunity for the sun rays to work on clouds in the same way as it works on trees? ... clouds in the way the sun
   comes, but no rays", then "also medium mist could get it"): beams of the trees' own sheet hang under the clouds whose
   way from the camera lies nearest the sun's, three narrow ones across each cloud's underside, down along the light,
-  thinning towards the ground (`cloudBeams` in `src/world/sunrays.js`: 24 slots after the trees' in the same piece, a
+  thinning towards the ground, by a slider of their own since 18 Dec 2026 (the look's `crays` CLOUD SUN RAYS, `cloudAmount`,
+  `uCAmt` picked in the program by the beam's kind; SUN RAYS is the trees' and the rest's; Martin: "separate sun rays for
+  clouds and then everything else (trees etc)") (`cloudBeams` in `src/world/sunrays.js`: 24 slots after the trees' in the same piece, a
   phone's 10, put again each frame as the clouds drift, only that part sent; a beam coming in over 20 m and more is a
   cloud's and has no tree's reach), so towards the sun they fan out from it. Each cloud's beams ease in over some 2 s and out over
   1.5, growing from the cloud down to the ground as they come (he, with a recording: "currently they pop up very fast";

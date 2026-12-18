@@ -190,6 +190,38 @@ export function createRoadPainter(world, size) {
       }
       if (due(ctx, n + 2)) yield;
     }
+    // (no gravel under the tarmac: 'lighten' kept a gravel road's blue where it runs under or across a paved road, and
+    // the edges' blending, terrain.js EDGE_BLEND, reads that blue at 1.2 and 2.4 m and spilt sand and gravel over
+    // the tarmac there; Martin, 18 Dec 2026, Pirita-Kose: "more patches of gravel to the roads". The paved shapes
+    // near a gravel road again, in 'darken' with yellow: R and G as they are, B gone)
+    const grav = [];
+    for (const r of e.roads) {
+      if (r.s !== 2 && r.s !== 3) continue;
+      let b = boxes.get(r);
+      if (!b) boxes.set(r, (b = box(r.pts)));
+      grav.push([b[0] - r.w, b[1] - r.w, b[2] + r.w, b[3] + r.w]);
+    }
+    if (grav.length) {
+      ctx.globalCompositeOperation = 'darken';
+      ctx.fillStyle = ctx.strokeStyle = '#ff0';
+      const nearG = (b, m) => grav.some((g) => b[0] - m < g[2] && b[2] + m > g[0] && b[1] - m < g[3] && b[3] + m > g[1]);
+      for (const a of e.areas) {
+        let b = boxes.get(a);
+        if (!b) boxes.set(a, (b = box(a.outer)));
+        if (!nearG(b, 0)) continue;
+        ring(ctx, a); ctx.fill('evenodd'); if (due(ctx)) yield;
+      }
+      for (const r of e.roads) {
+        if (r.s === 2 || r.s === 3 || byBm(r)) continue;
+        let b = boxes.get(r);
+        if (!b) boxes.set(r, (b = box(r.pts)));
+        if (!nearG(b, r.w)) continue;
+        ctx.lineWidth = r.w;
+        line(ctx, r.pts);
+        ctx.stroke();
+        if (due(ctx)) yield;
+      }
+    }
     ctx.globalCompositeOperation = 'source-over';
     if (bm) {
       // the base map: lawns, verges and houses cleared of any road paint, then the carriageways and the drivable

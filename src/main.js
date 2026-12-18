@@ -6242,6 +6242,8 @@ function frame(ts) {
     qWarm = performance.now() - q1;
     if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
   } else warmerOut++;
+  // (what was built while nobody drove gets its programs now, while the road is not watched: see readyUnseen in src/warm.js)
+  if (mode === 'drive' && covered) warmer.readyUnseen();
   // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
   // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
   // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
@@ -6250,7 +6252,7 @@ function frame(ts) {
   // (which part of that was the longest, for a hitch named "building": the queue's longest step by its label, a car
   // on its way to the card, the warmer, a phone's pictures sent ahead; see src/hitches.js `what`)
   { const qCard = q1 - q0 - qJobs, qRest = lastFrame.build - qJobs - qCard - qWarm, m = Math.max(qJobs, qCard, qWarm, qRest);
-    lastFrame.bwhat = m === qJobs ? jobs.top : m === qCard ? 'a car to the card' : m === qWarm ? 'warmer' : 'pictures ahead'; }
+    lastFrame.bwhat = m === qJobs ? jobs.top : m === qCard ? 'a car to the card' : m === qWarm ? (warmer.did ? `warmer: ${warmer.did}` : 'warmer') : 'pictures ahead'; }
   lastFrame.draw = lastFrame.progs = lastFrame.tex = 0;
   part.build += (lastFrame.build - part.build) * 0.05;
   hudTimer -= dt;

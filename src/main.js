@@ -456,6 +456,11 @@ if (!isTouch && !navigator.webdriver && !stored('kvissuroam.guard2')) {
 if (isTouch && /Android/.test(navigator.userAgent) && !navigator.webdriver && !stored('kvissuroam.guard3')) {
   try { localStorage.removeItem('kvissuroam.gfxCap2'); localStorage.setItem('kvissuroam.guard3', '1'); } catch {}
 }
+// (18 Dec 2026: the same once more, after the rule of src/quality.js that an Android mark counts only when it was
+// written under 90 s before the next start: Martin's Xiaomi had been kept at 3 of 8 by marks Android left behind.)
+if (isTouch && /Android/.test(navigator.userAgent) && !navigator.webdriver && !stored('kvissuroam.guard4')) {
+  try { localStorage.removeItem('kvissuroam.gfxCap2'); localStorage.setItem('kvissuroam.guard4', '1'); } catch {}
+}
 // One game tab online at a time (src/onetab.js; Martin 26 Nov: "you are online in another tab, continue here?"). A
 // tab opened while another plays asks YOU'RE PLAYING IN ANOTHER TAB · CONTINUE HERE before it loads anything, and the
 // tab it is taken from goes to the garage and offline and draws nothing (standAside, below), with the same question.

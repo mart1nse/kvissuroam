@@ -197,9 +197,27 @@ function runSharp(start, card, seconds = 300, timed = true) {
   const a2 = droid();
   check(a2.cap === 5 && a2.crashed, `Android: with 520 MB held it is (cap ${a2.cap})`);
   mem.clear(); tab.clear();
-  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150 }));
+  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 12000 }));
   const a3 = droid();
   check(a3.cap === 5 && a3.crashed, `Android: a page that reloaded in its own tab is (cap ${a3.cap})`);
+  // (18 Dec 2026) a mark Android kept because it saved the removal too late: in this tab, but written minutes before
+  // the start, or in a tab Chrome put away and opened again, is no crash; nor one with no time
+  mem.clear(); tab.clear();
+  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 5 * 60000 }));
+  const a5 = droid();
+  check(a5.cap === null && !a5.crashed && a5.death?.doubtful, `Android: this tab's mark written 5 min before is no crash (cap ${a5.cap})`);
+  mem.clear(); tab.clear();
+  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 12000 }));
+  const a6 = droid({ discarded: true });
+  check(a6.cap === null && !a6.crashed, `Android: nor in a tab Chrome put away (cap ${a6.cap})`);
+  mem.clear(); tab.clear();
+  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150 }));
+  const a7 = droid();
+  check(a7.cap === null && !a7.crashed, `Android: nor a mark with no time (cap ${a7.cap})`);
+  mem.clear(); tab.clear();
+  mem.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 520, t: Date.now() - 30 * 60000 }));
+  const a8 = droid();
+  check(a8.cap === null && !a8.crashed, `Android: a heavy mark half an hour old is no crash either (cap ${a8.cap})`);
   mem.clear(); tab.clear();
   mem.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 60000 }));
   const a4 = visit();

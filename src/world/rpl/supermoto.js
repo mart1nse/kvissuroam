@@ -696,7 +696,10 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
   // gravel parts"): the Audru rallycross's (src/world/prn/rxhalo.js), none on the kart tarmac or the bridge; main.js sets
   // which show
   const ease = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+  // (Martin 19 Dec 2026: "make them lower, make them start lower, (altogether more like lines on the road)": a band
+  // on the gravel itself, no fence)
   const halo = createRxHalo(scene, world, { course: SM, circuit: KART_LAP, name: 'supermoto halo',
+    band: 0.7, fence: 0, lift: 0.03, spread: 0.25, bandA: 0.6,
     keep: (i) => (i < G0 || i >= D0 ? 0 : Math.min(ease((i - G0 - 2) / 6), ease((D0 - i) / 6))) });
   return {
     halo,

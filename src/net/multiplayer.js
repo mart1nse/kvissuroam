@@ -1547,10 +1547,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   }
   if (RAPLA && !STEALTH) nameReady.then(() => loadDrifts());
   // a lap's score would be on the board: over this name's line there, or over the last line of a full board
-  function driftWorth(pts) {
+  // (a driver's best in each car is kept, Martin 19 Dec 2026)
+  function driftWorth(pts, car) {
     if (!RAPLA || !(pts >= DRIFT_LEAST)) return false;
     if (!drifts) return true;
-    const me = myName().toLowerCase(), mine = drifts.find((r) => r.name.toLowerCase() === me);
+    const me = myName().toLowerCase(), mine = drifts.find((r) => r.car === car && r.name.toLowerCase() === me);
     return mine ? pts > mine.pts : drifts.length < DRIFT_TOP || pts > drifts[drifts.length - 1].pts;
   }
   // the lap's drive to the drift board, once the server has the lap; the server counts the score itself
@@ -1621,7 +1622,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (!TARTU ? lineAll(CITY) : lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms), lap.car));
       const record = held.delete(lapKey(lap)) || (best && best.ms === lap.ms && best.name === name);
       // (Rapla: a lap whose drift score would be on the drift board sends its drive there too)
-      const dr = !lap.track && driftWorth(drift);
+      const dr = !lap.track && driftWorth(drift, lap.car);
       if (!record && !line && !dr) continue;
       try {
         const z = await pack(trace, jobs);

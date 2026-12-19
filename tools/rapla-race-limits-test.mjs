@@ -1,8 +1,8 @@
 // Rapla's KART races (Martin 19 Dec 2026, of a race that evening: "put the track limits seconds during a race on top of the
 // finish time ... Also i joined late - i was on the grass - make sure to put the race grid on the start finish straight
 // tarmac"):
-//  - the grid stands in the start straight's painted boxes and on back along the lap's middle line, on the tarmac, for
-//    thirty cars and for buses (src/race/grid.js raplaGrid), and the server sees a car standing there as on the grid
+//  - the grid stands on the start straight, three abreast and close ("as close to each other as possible and also next
+//    to each other"), and on back along the lap's middle line, on the tarmac, for thirty cars and for buses (src/race/grid.js raplaGrid), and the server sees a car standing there as on the grid
 //  - the server charges the lap's track limits from the places and headings it followed (worker/follow.js cutPen,
 //    src/race/raplalimits.js penIn with 0.4 m in the car's favour) and adds them to the finish (worker/race.js, r.pa)
 //   node tools/rapla-race-limits-test.mjs
@@ -49,19 +49,22 @@ const nearest = (x, z) => { let bd = Infinity, bi = 0; for (let i = 0; i < N; i+
       assert.ok(GRID_LINE - p.g.t < G.depth, 'inside the server\'s box');
     }
     for (let a = 0; a < pl.length; a++) for (let b = a + 1; b < pl.length; b++) {
-      const d = Math.hypot(pl[a].x - pl[b].x, pl[a].z - pl[b].z), need = Math.abs(pl[a].g.lat - pl[b].g.lat) > 1 ? 2.2 : halfLen(pl[a].car) + halfLen(pl[b].car) + 0.8;
+      const d = Math.hypot(pl[a].x - pl[b].x, pl[a].z - pl[b].z), need = Math.abs(pl[a].g.lat - pl[b].g.lat) > 1 ? 2.2 : halfLen(pl[a].car) + halfLen(pl[b].car) + 0.4;   // (0.9 along the middle line, less on a bend's inside)
       assert.ok(d >= need, `${pl[a].id} and ${pl[b].id} apart: ${d.toFixed(2)} m`);
     }
-    const front = pl.find((p) => p.g.k === 0);
-    console.log(`ok   ${mix.length} on the grid (${mix.includes('bus') ? 'with buses' : 'cars'}): on the tarmac, apart; pole ${(GRID_LINE - front.g.t - halfLen(front.car)).toFixed(1)} m behind the line, last ${Math.max(...pl.map((p) => GRID_LINE - p.g.t)).toFixed(0)} m`);
+    console.log(`ok   ${mix.length} on the grid (${mix.includes('bus') ? 'with buses' : 'cars'}): on the tarmac, apart, the last ${Math.max(...pl.map((p) => GRID_LINE - p.g.t)).toFixed(0)} m back`);
   }
-  // the painted boxes (src/world/rpl/lines.json): two columns 2.15 m either side of the middle, a box every 4 m from 2.2 m
-  const lay = G.layout(Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, car: 'w201' })), 3, () => 2.3);
-  for (const g of lay.values()) {
-    const front = GRID_LINE - g.t - 2.3;
-    assert.ok(Math.abs(g.lat) === 2.15 && Math.abs((front - 2.2 - 0.4) / 4 - g.k) < 1e-9, `place ${g.k} in its box: ${front} ${g.lat}`);
+  // side by side, close: rows of three, 0.9 m between a row's longest car and the next row, a short row in the middle
+  for (const n of [2, 3, 5, 30]) {
+    const lay = [...G.layout(Array.from({ length: n }, (_, i) => ({ id: `r${i}`, car: 'w201' })), 3, () => 2.3).values()];
+    const rows = Math.ceil(n / 3);
+    for (const g of lay) {
+      const row = Math.floor(g.k / 3), inRow = Math.min(3, n - row * 3), front = GRID_LINE - g.t - 2.3;
+      assert.ok(Math.abs(front - (2.6 + row * 5.5)) < 1e-9, `${n}: place ${g.k} ${front} m back`);
+      assert.ok(Math.abs(g.lat - ((g.k % 3) - (inRow - 1) / 2) * 2.5) < 1e-9, `${n}: place ${g.k} across: ${g.lat}`);
+    }
+    console.log(`ok   ${n} cars: ${rows} row${rows > 1 ? 's' : ''} side by side, the last ${(2.6 + (rows - 1) * 5.5 + 4.6).toFixed(1)} m back`);
   }
-  console.log('ok   the first twelve stand in the painted boxes, left and right in turn, the pole on the left');
 }
 
 let clock = Date.UTC(2026, 11, 19, 19, 0, 0);
@@ -130,7 +133,7 @@ const own = (path) => lim.penIn(path.map((p) => p[0]), path.map((p) => p[1]), pa
   const [a, b] = race(w, [drive(spots[0], 22), drive(spots[1], 21)]);
   assert.ok(!a.out && a.ms > 0, JSON.stringify([w.refused, a, b])); assert.ok(!b.out && b.ms > 0, JSON.stringify(w.refused));
   assert.ok(!a.pa && !b.pa, `no seconds on the middle line: ${a.pa} ${b.pa}`);
-  console.log(`ok   both from the boxes on the middle line: ${(a.ms / 1000).toFixed(1)} s and ${(b.ms / 1000).toFixed(1)} s, no seconds`);
+  console.log(`ok   both from the grid on the middle line: ${(a.ms / 1000).toFixed(1)} s and ${(b.ms / 1000).toFixed(1)} s, no seconds`);
 }
 // 3) wide over the line through two stretches (a car's middle hw + m from the lap's middle): the lap's own seconds, added
 for (const [m, what] of [[1.6, 'light'], [4, 'deep']]) {
@@ -152,6 +155,6 @@ for (const [m, what] of [[1.6, 'light'], [4, 'deep']]) {
   const lay = G.layout([{ id: 'a', car: 'w201' }, { id: 'b', car: 'w201', late: 1 }], 5, () => 2.2);
   const g = lay.get('b'), q = G.at(g.t, g.lat), w = G.where(q.x, q.z);
   assert.ok(w && w.t <= GRID_LINE + 1 && w.t > GRID_LINE - G.depth - 4 && Math.abs(w.lat) < 9, 'a late joiner\'s place is in the server\'s box');
-  console.log(`ok   a late joiner stands in box ${g.k + 1}, ${(GRID_LINE - g.t).toFixed(1)} m back`);
+  console.log(`ok   a late joiner stands in place ${g.k + 1}, ${(GRID_LINE - g.t).toFixed(1)} m back`);
 }
 console.log('all ok');

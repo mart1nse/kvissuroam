@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { driftSeen, seenOk } from '../worker/driftcheck.js';
 import { dimsOf, raplaLimits, FREE } from '../src/race/raplalimits.js';
-import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE, DRIFT_REACH } from '../src/race/driftscore.js';
+import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE, DRIFT_REACH, SPIN_KEEP } from '../src/race/driftscore.js';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
 
@@ -111,6 +111,21 @@ const cl = combo([[10, 45], [GRACE + 0.5, 0], [5, 45]]);
 hold(cl.at[1] === 1 && cl.lost === 1 && cl.at[2] < 1.7 && cl.best === cs.at[0], 'straight for longer puts it back to 1', `x${cl.at.join(', x')}`);
 const cp = combo([[10, 45], [0.3, 140], [5, 45]]), cg = combo([[10, 45], [0.3, 45, 12], [5, 45]]);
 hold(cp.at[1] === 1 && cg.at[1] === 1, 'and so does a spin, or the grass, at once', `x${cp.at.join(', x')} and x${cg.at.join(', x')}`);
+// (a slide that ends in a spin keeps SPIN_KEEP of its points, none: Martin 19 Dec 2026, "throw away"; what was banked
+// before the slide stays whole)
+{
+  const a = combo([[10, 45]]).pts, sp = combo([[10, 45], [0.3, 140]]).pts;
+  hold(Math.abs(sp - a * SPIN_KEEP) <= 1, `a slide that ends in a spin keeps ${SPIN_KEEP} of its points`, `${sp} of ${a}`);
+  const g = combo([[10, 45], [GRACE - 0.2, 0], [0.3, 140]]).pts;
+  hold(Math.abs(g - a * SPIN_KEEP) <= 1, 'and so does one that spins inside its grace, after it straightened', `${g} of ${a}`);
+  const late = combo([[10, 45], [GRACE + 0.5, 0], [0.3, 140]]).pts;
+  hold(late === a, 'a spin after the slide\'s combo has gone takes nothing', `${late} of ${a}`);
+  const b2 = combo([[10, 45], [GRACE + 0.5, 0], [5, 45]]), b2s = combo([[10, 45], [GRACE + 0.5, 0], [5, 45], [0.3, 140]]);
+  const second = b2.pts - a;
+  hold(Math.abs(b2s.pts - (a + second * SPIN_KEEP)) <= 1, 'the slides banked before it stay whole', `${b2s.pts} = ${a} + ${SPIN_KEEP} of ${second}`);
+  const gr = combo([[10, 45], [0.3, 45, 12]]).pts;
+  hold(gr === a, 'leaving the track ends a slide without taking any of it', `${gr} of ${a}`);
+}
 hold(combo([[60, 45]]).at[0] === COMBO_MAX, 'it stops at its top', `x${COMBO_MAX}`);
 // (circles on the spot: the slide gets no further along the lap, so the combo is not kept alive by them)
 {

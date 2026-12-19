@@ -451,12 +451,13 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     document.querySelector('#hud').appendChild(slideEl);
   }
   const slideB = slideEl?.firstChild, slideXe = slideEl?.children[1];
-  const slideHome = (pts) => {
+  // (a slide that ended in a spin says what it lost and fades on its way, Martin 19 Dec 2026: "throw away")
+  const slideHome = (pts, spin = false) => {
     if (slideFly || document.hidden || typeof Element.prototype.animate !== 'function') return;
     const from = slideB.getBoundingClientRect(), to = elDrift.getBoundingClientRect();
     if (!(from.width > 0) || !(to.width > 0)) return;
     const el = document.createElement('i');
-    el.className = 'dfly dhome'; el.textContent = '+' + fmtDrift(pts);
+    el.className = spin ? 'dfly dhome spin' : 'dfly dhome'; el.textContent = spin ? `SPIN −${fmtDrift(spin)}` : '+' + fmtDrift(pts);
     el.style.left = `${from.left + from.width / 2}px`; el.style.top = `${from.top + from.height / 2}px`;
     document.body.appendChild(el);
     const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
@@ -517,11 +518,11 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     const arc = raw > 100 ? 'arc over' : raw >= 45 ? 'arc full' : raw >= 12 ? 'arc in' : 'arc';
     if (arc !== driftArc) { driftArc = arc; elArc.setAttribute('class', arc); }
     const ch = drift.chain;
-    if (ch > 0) driftHeld = ch; else if (!fade) driftHeld = 0;
+    if (ch > 0) driftHeld = ch; else if (!fade || drift.spun) driftHeld = 0;
     if (driftHeld !== driftC) { driftC = driftHeld; elDriftC.textContent = '+' + fmtDrift(driftHeld); }
     // (1: the slide's counter at the bottom; a slide that ended flies home to the score. 7: a pip each 500 points)
     if (ch !== slideShown) {
-      if (ch === 0 && slideShown >= SLIDE_MIN) slideHome(slideShown);
+      if (ch === 0 && slideShown >= SLIDE_MIN) { const cut = drift.spun; slideHome(slideShown - cut, cut > 0 && cut); }
       slideShown = ch;
       if (ch > 0) slideB.textContent = '+' + fmtDrift(ch);
       const t = Math.floor(ch / 500);

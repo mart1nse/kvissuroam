@@ -22,6 +22,9 @@
 //     displaay/view that was used then"): x 1 at the start of a slide, COMBO_RATE more for each second it goes on, to
 //     COMBO_MAX. A change of side keeps it: up to GRACE seconds (1.5) without a slide lose nothing. Straightening for longer,
 //     a spin, leaving the tarmac, R, or sliding on without getting further along the lap puts it back to 1.
+//   - a spin (the car over DRIFT_SPIN to its way) while a slide's combo is still going throws away that slide's points
+//     (SPIN_KEEP 0; Martin 19 Dec 2026, after 0.5 was weighed: "perhaps then we should throw away?"; DRIFT_V 7): what
+//     was banked before the slide stays, so a spin never takes the lap below what it had when the slide began.
 // Ten points a metre at full marks and combo 1; the most a lap can score is its own length at twice that and the top
 // combo (about 100 000 for Rapla's 1027 m, which no drive gets near: the combo takes 33 s of one slide to fill).
 
@@ -30,11 +33,12 @@ export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.5;            // (src/r
 // (on the wider ground of Martin's blue lines a slide counts only within DRIFT_REACH m of the white line: 19 Dec 2026, "a
 // little bit is ok, but not to the full extent of the new borders, perhaps 12 meters or so for drift")
 export const DRIFT_REACH = 12;
-export const DRIFT_V = 6;                                           // the rules' number: the server counts its kept laps again when it changes
+export const DRIFT_V = 7;                                           // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
 import { raplaLimits, DIMS, FREE } from './raplalimits.js';
 
 const V_MIN = 6, V_REF = 15, V_LO = 0.5, V_HI = 2;                  // m/s (21.6 and 54 km/h), and the speed's share
+export const SPIN_KEEP = 0;                                        // share of a slide's points kept when it ends in a spin
 const SPIN_STEP = 0.5;                                              // rad of heading in one sample
 const JITTER = 0.06;                                                // rad: a heading that turns back past this a sample after turning so far
 const HOP = 12;                                                     // m between two samples: R back to an earlier spot
@@ -52,7 +56,7 @@ export function driftScorer(LAP) {
   for (let i = 1; i <= N; i++) S[i] = S[i - 1] + Math.hypot(P[i % N][0] - P[i - 1][0], P[i % N][1] - P[i - 1][1]);
   const L = S[N];
   let px = 0, pz = 0, pyaw = 0, has = false, hint = -1, prog = 0, cum = 0, far = 0, sum = 0, ang = 0, live = false;
-  let combo = 1, slideT = 0, gap = 0, bestCombo = 1, bestAng = 0, lost = false, chain = 0;
+  let combo = 1, slideT = 0, gap = 0, bestCombo = 1, bestAng = 0, lost = false, chain = 0, spun = 0;
   let nd2 = 0, ni = 0, nt = 0, pturn = 0;
   const seg = (i, x, z) => {
     const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1];
@@ -68,7 +72,7 @@ export function driftScorer(LAP) {
     hint = ni;
   };
   return {
-    reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = pturn = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = chain = 0; lost = false; },
+    reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = pturn = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = chain = 0; lost = false; spun = 0; },
     // one sample: the car's place (m) and heading (rad); the points it added
     // (dims: the car's wheels, raplalimits.js dimsOf)
     step(x, z, yaw, dims = DIMS) {
@@ -77,7 +81,8 @@ export function driftScorer(LAP) {
       lhint = limits.last;
       const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = out <= FREE;
       let add = 0, drop = !on;
-      ang = 0; live = false; lost = false;
+      ang = 0; live = false; lost = false; spun = 0;
+      let spin = false;
       if (has) {
         const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
         // (how far along the lap the car is now; R back to an earlier spot takes it back there, and what was counted
@@ -97,7 +102,7 @@ export function driftScorer(LAP) {
             turn = Math.atan2(Math.sin(turn), Math.cos(turn));
             const deg = Math.abs(b) / RAD;
             ang = b / RAD;
-            if (deg > DRIFT_SPIN) drop = true;
+            if (deg > DRIFT_SPIN) drop = spin = true;
             // (a heading that swings back and forth sample by sample is no car's: the drift board's live laps turn back
             // by 0.02 rad at most from one sample to the next. A drive whose every other heading was swung scores
             // nothing in those samples, 19 Dec 2026, DRIFT_V 5)
@@ -115,7 +120,14 @@ export function driftScorer(LAP) {
             }
           }
         } else drop = true;
-        if (!live) { gap += STEP; if (drop || gap > GRACE + 1e-9) { lost = combo > 1; combo = 1; slideT = 0; chain = 0; } }
+        if (!live) {
+          gap += STEP;
+          if (drop || gap > GRACE + 1e-9) {
+            // (a slide that ends in a spin: its points go, SPIN_KEEP of them kept)
+            if (spin && chain > 0) { spun = chain * (1 - SPIN_KEEP); sum -= spun; }
+            lost = combo > 1; combo = 1; slideT = 0; chain = 0;
+          }
+        }
       }
       px = x; pz = z; pyaw = yaw; prog = p; has = true;
       sum += add; chain += add;
@@ -128,6 +140,7 @@ export function driftScorer(LAP) {
     get chain() { return Math.floor(chain); },
     get grace() { return combo > 1 && !live ? Math.max(0, 1 - gap / GRACE) : 1; },   // (the share of the grace second left to catch a slide in; the pill only)  // the points of the slide going on (its combo's), 0 once the combo goes; for the pill only
     get lost() { return lost; },            // the combo went with the last sample
+    get spun() { return Math.floor(spun); }, // the points a spin took with the last sample (0 none)
     get bestCombo() { return bestCombo; },
     get bestAngle() { return bestAng; },
   };

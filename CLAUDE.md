@@ -1644,6 +1644,13 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   least (the track is 8 to 11 m wide, so its edges are 92.5 to 97 %); the kerbs as tarmac, the pit lane and paddock whole.
   The line is the worn band's middle (`node tools/race/rapla-line-grip.mjs` -> `src/race/raplaline.json`; run it after a
   new bake of the worn line). `?linegrip=0` whole everywhere. `node tools/rapla-line-grip-test.mjs` (dev server) holds it.
+- The bridge's railing scrubs and its glass cracks (Martin, 19 Dec 2026: "if i hit it then let it crack, but not fully break.
+  make sure that a bit of speed is scrubbed of if a player wants to ride rthe railing for a quick corner"): a deck's `scrub`
+  (0.3 here, `RAIL_SCRUB`; `world.railPush` hands it on, `moved` in physics.js takes that share of the speed into the
+  railing off the speed along it; no other deck has one), and the physics notes the speed into it in `car.railV`.
+  `glassCracks` in `supermoto.js` reads that each frame: from 2 m/s a crack star on the glass there (one piece of 24
+  quads, one picture of two stars, 128 px), a hit beside a crack widens it, the oldest is used again; H and the garage
+  mend them. Our own car's hits only. The railing itself holds as before.
 - `node tools/rapla-sm-test.mjs` (dev server, 3 minutes) holds the buttons, the surfaces, the bus's clearance, a car under
   the bridge, the railing, the closed ends, a trestle, a bot's laps and the server's check of them;
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as

@@ -1135,6 +1135,7 @@ export async function loadWorldData(onProgress = () => {}) {
     // for a car's nose and tail, which are held in by the railing of the deck its middle is on and not drawn in
     // by the next deck's as they reach over to it.
     railPush(x, z, y, halfWidth, out, only) {
+      out[3] = 0;                                    // (how much a railing scrubs a car that rubs along it: a deck's `scrub`)
       if (piers.length !== 0 && pierPush(x, z, y, halfWidth + 0.25, out)) return true;
       if (decks.length === 0 || !deckAt(x, z, y + UNDER)) return false;
       const d = hit.deck;
@@ -1145,7 +1146,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const lim = Math.max(0.2, hit.hw - (d.ri === undefined ? 0.25 : d.ri) - halfWidth);
       const over = Math.abs(hit.lat) - lim;
       if (over <= 0) return false;
-      out[0] = hit.nx * sgn; out[1] = hit.nz * sgn; out[2] = over;
+      out[0] = hit.nx * sgn; out[1] = hit.nz * sgn; out[2] = over; out[3] = d.scrub || 0;
       return true;
     },
 

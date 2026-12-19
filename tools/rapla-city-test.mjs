@@ -166,15 +166,16 @@ await p.click('#drive');
 check('and DRIVE goes to Rapla', await arrived(p, 'rapla'));
 t = await onLap(p);
 check('onto the kart track', t.points === 512 && t.d < 8, JSON.stringify(t));
-// the SUPERMOTO card (14 Dec 2026): picked in Rapla's garage, DRIVE puts the car on the lap's bridge; picked from Tartu's
-// garage, the same after the trip; the KART card back on the kart track
+// the SUPERMOTO card (14 Dec 2026): picked in Rapla's garage, DRIVE puts the car at SUPERMOTO's start on gravel tyres (on
+// the lap's bridge until 17 Dec 2026, Rapla's one reset spot since: Martin, "rapla supermoto spawn to the general spawn
+// location"); picked from Tartu's garage, the same after the trip; the KART card back on the kart track
 check('G opens Rapla\'s garage', await garage(p));
 await p.click('#trackpick .tcard[data-track="rx"]'); await sleep(600);
 await p.click('#drive');
 await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 60000 }).catch(() => {});
 await sleep(2500);
 let sm = await p.evaluate(() => ({ up: __game.car.y - __game.world.heightAt(__game.car.x, __game.car.z), tyres: __game.tyres, panel: document.querySelector('#rxlap .lg')?.textContent, shown: !document.querySelector('#rxlap').classList.contains('hidden') }));
-check('DRIVE with SUPERMOTO picked: on the bridge, gravel tyres, its panel', sm.up > 3 && sm.tyres === 'gravel' && sm.panel === 'SUPERMOTO' && sm.shown, JSON.stringify(sm));
+check('DRIVE with SUPERMOTO picked: on the ground, gravel tyres, its panel', Math.abs(sm.up) < 1 && sm.tyres === 'gravel' && sm.panel === 'SUPERMOTO', JSON.stringify(sm));
 await p.click('[data-act="city"][data-city="tartu"]');
 check('to Tartu again', await arrived(p, 'tartu'));
 check('G opens Tartu\'s garage', await garage(p));
@@ -184,7 +185,7 @@ await p.click('#drive');
 check('DRIVE from Tartu with Rapla\'s SUPERMOTO picked goes to Rapla', await arrived(p, 'rapla'));
 await sleep(3000);
 sm = await p.evaluate(() => ({ up: __game.car.y - __game.world.heightAt(__game.car.x, __game.car.z), tyres: __game.tyres, shown: !document.querySelector('#rxlap').classList.contains('hidden') }));
-check('and puts the car on the bridge', sm.up > 3 && sm.shown, JSON.stringify(sm));
+check('and puts the car at SUPERMOTO\'s start on gravel tyres', Math.abs(sm.up) < 1 && sm.tyres === 'gravel', JSON.stringify(sm));
 await p.click('[data-act="track-toome"]'); await sleep(2000);
 t = await onLap(p);
 check('the KART button: back on the kart track', t.points === 512 && t.d < 8, JSON.stringify(t));

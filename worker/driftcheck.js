@@ -31,11 +31,19 @@ export function driftSeen(seen, xs, zs, yaws, took = Infinity, step = 0.1) {
     let best = -1, bd = SEEN_R;
     for (let j = j0; j <= j1; j++) { const d = Math.hypot(xs[j] - x, zs[j] - z); if (d < bd) { bd = d; best = j; } }
     if (best < 0) { miss++; continue; }
-    // (the car between two samples: within their headings, and SEEN_YAW past them)
-    let lo = 0, hi = 0;
-    for (const k of [best - 1, best + 1]) if (k >= 0 && k <= last) { const d = turn(yaws[k] - yaws[best]); if (d < lo) lo = d; if (d > hi) hi = d; }
-    const d = turn(yaw - yaws[best]);
-    if (d < lo - SEEN_YAW || d > hi + SEEN_YAW) miss++;
+    // (the drive's heading at the seen place itself: on the stretch to the sample before or after, whichever passes
+    // nearer, the heading taken that share of the way between the two. Until 19 Dec 2026 the heading was let be anywhere
+    // between the neighbours' and 0.2 past them, so a drive whose every other heading was swung 0.45 rad passed)
+    let h = yaws[best], hd = bd;
+    for (const k of [best - 1, best + 1]) {
+      if (k < 0 || k > last) continue;
+      const ex = xs[k] - xs[best], ez = zs[k] - zs[best], l2 = ex * ex + ez * ez;
+      if (!(l2 > 1e-6)) continue;
+      const u = Math.max(0, Math.min(1, ((x - xs[best]) * ex + (z - zs[best]) * ez) / l2));
+      const d = Math.hypot(xs[best] + ex * u - x, zs[best] + ez * u - z);
+      if (d < hd) { hd = d; h = yaws[best] + turn(yaws[k] - yaws[best]) * u; }
+    }
+    if (Math.abs(turn(yaw - h)) > SEEN_YAW) miss++;
   }
   return { n, miss };
 }

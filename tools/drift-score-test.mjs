@@ -7,11 +7,17 @@
 //     stretch) and no lap can pass the lap's length at full marks and the top combo;
 //  2. the page and the server count the same number: the samples as the page keeps them, and the same drive packed,
 //     unpacked and summed up again as the server does it (worker/index.js takeDrift);
+//  4. a drive whose headings were edited after the lap (19 Dec 2026): every other heading swung, on a lap that gripped
+//     and on a real drift lap (tools/fixtures/drift-impreza.gz, the board's best of that day), scores nothing more and
+//     is refused by the headings the server saw live (worker/driftcheck.js), and the real lap as driven is not;
 //  3. the lock against a slide: with world.oppLock the wheels pass 34 degrees only against a slide, a car that grips
 //     drives to the last figure as without it, and a key held into a turn stops where it did.
 // Ends with exit code 1 when one of these does not hold.
 //   node tools/drift-score-test.mjs
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { driftSeen, seenOk } from '../worker/driftcheck.js';
+import { dimsOf } from '../src/race/raplalimits.js';
 import { driftScorer, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE } from '../src/race/driftscore.js';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
@@ -100,7 +106,7 @@ const combo = (parts) => {
 const c10 = combo([[10, 45]]);
 hold(Math.abs(c10.at[0] - (1 + 10 * COMBO_RATE)) < 0.03, 'the combo grows with each second of a slide', `x${c10.at[0]} after 10 s`);
 const cs = combo([[10, 45], [GRACE - 0.2, 0], [5, -45]]);
-hold(cs.at[1] === cs.at[0] && cs.at[2] > cs.at[0] + 0.5 && !cs.lost, 'a change of side keeps it: under a second without a slide loses nothing', `x${cs.at.join(', x')}`);
+hold(cs.at[1] === cs.at[0] && cs.at[2] > cs.at[0] + 0.5 && !cs.lost, 'a change of side keeps it: under GRACE (1.5 s) without a slide loses nothing', `x${cs.at.join(', x')}`);
 const cl = combo([[10, 45], [GRACE + 0.5, 0], [5, 45]]);
 hold(cl.at[1] === 1 && cl.lost === 1 && cl.at[2] < 1.7 && cl.best === cs.at[0], 'straight for longer puts it back to 1', `x${cl.at.join(', x')}`);
 const cp = combo([[10, 45], [0.3, 140], [5, 45]]), cg = combo([[10, 45], [0.3, 45, 12], [5, 45]]);
@@ -167,6 +173,44 @@ console.log('3. the lock against a slide');
   };
   const g0 = grips(0), g1 = grips(50 * RAD);
   hold(g0.slip < 5 * RAD && Math.abs(g0.x) + Math.abs(g0.z) > 100 && g0.x === g1.x && g0.z === g1.z && g0.yaw === g1.yaw, 'a car that grips ends a slalom in the same place to the last figure', `rear slip at most ${(g0.slip / RAD).toFixed(1)} deg`);
+}
+
+console.log('4. headings edited after the lap');
+{
+  // the places the server keeps a heading at (worker/index.js lapPlace): every 0.28 s, between the drive's samples, the
+  // heading as the car had it there (the honest drive's own, taken between the two samples either side)
+  const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const seenOf = (xs, zs, ys) => {
+    const out = [];
+    for (let t = 0.05; t < (xs.length - 1) * 0.1; t += 0.28) {
+      const j = Math.floor(t / 0.1), u = t / 0.1 - j;
+      out.push(Math.round(t * 10), Math.round((xs[j] + (xs[j + 1] - xs[j]) * u) * 10), Math.round((zs[j] + (zs[j + 1] - zs[j]) * u) * 10), Math.round((ys[j] + turn(ys[j + 1] - ys[j]) * u) * 1000));
+    }
+    return out;
+  };
+  const judge = (name, xs, zs, ys, edited, dims) => {
+    const seen = seenOf(xs, zs, ys);
+    const run = (h) => { const sc = driftScorer(LAP); for (let i = 0; i < xs.length; i++) sc.step(xs[i], zs[i], h[i], dims); return { pts: sc.points, ok: seenOk(driftSeen(seen, xs, zs, h)), c: driftSeen(seen, xs, zs, h) }; };
+    const a = run(ys), b = run(edited);
+    hold(a.ok, `${name}: the drive as driven holds against the headings seen live`, `${a.c.miss} of ${a.c.n} off, ${a.pts} points`);
+    hold(!b.ok, `${name}: with every other heading swung 0.45 rad it does not`, `${b.c.miss} of ${b.c.n} off`);
+    hold(b.pts <= a.pts + 10, `${name}: and it scores no more (a sample's points at most)`, `${b.pts} against ${a.pts}`);
+  };
+  const g = line(1.5);
+  const gx = g.map((p) => p.x), gz = g.map((p) => p.z), gy = g.map((p) => p.h);
+  judge('a lap that grips', gx, gz, gy, gy.map((y, i) => y + (i % 2 ? 0.45 : 0)));
+  const a = gunzipSync(readFileSync(new URL('./fixtures/drift-impreza.gz', import.meta.url))).toString().split(',').map(Number), f = a[1], n = a[3];
+  const d = new Int32Array(n * f);
+  for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) d[i * f + k] = a[4 + i * f + k] + (i ? d[(i - 1) * f + k] : 0);
+  const rx = [], rz = [], ry = [];
+  for (let i = 0; i < n; i++) { rx.push(d[i * f] / 100); rz.push(d[i * f + 1] / 100); ry.push(d[i * f + 3] / 1000); }
+  judge('a real drift lap', rx, rz, ry, ry.map((y, i) => y + (i % 2 ? 0.45 : 0)), dimsOf(CARS.impreza));
+  const asIs = driftScorer(LAP);
+  for (let i = 0; i < n; i++) asIs.step(rx[i], rz[i], ry[i], dimsOf(CARS.impreza));
+  const real = asIs.points;
+  const small = driftScorer(LAP);
+  for (let i = 0; i < n; i++) small.step(rx[i], rz[i], ry[i] + (i % 2 ? 0.05 : 0), dimsOf(CARS.impreza));
+  hold(small.points <= real * 1.02, 'a swing small enough to pass the live headings (0.05 rad) gains next to nothing', `${small.points} against ${real}`);
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall hold');

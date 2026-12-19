@@ -29,7 +29,7 @@ const HINT_RP = `<span><kbd>←</kbd><kbd>→</kbd> ${SKIP_S} S BACK / FORWARD</
 const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".8"/><rect x="7" y="1.5" width="3" height="9" rx=".8"/></svg>';
 const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z"/></svg>';
 
-export function createSpectate({ touch = false, mp, world, toast, canStart, busy, onStart, onStop, onJump = null, racing = () => false }) {
+export function createSpectate({ touch = false, mp, world, toast, canStart, busy, onStart, onStop, onJump = null, racing = () => false, driftTrail = null }) {
   let id = null, shown = false, away = false, lostAt = 0, uiTimer = 0, uiKey = '', snap = false;
   // a lap record replay's slider while it is held: { id: the pointer, x0, w: the bar on the page, x: where the pointer
   // is, still: since when it has stood there (ms) }; heldT the moment the camera was last cut to; held: the map stays
@@ -62,9 +62,13 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   const lapEl = document.createElement('div');
   lapEl.id = 'wlap';
   lapEl.className = 'hidden';
-  lapEl.innerHTML = '<div class="lt"><span class="lbl">LAP</span><b></b></div><div class="sp"></div>';
+  // (a drift lap's replay: its score counted up as it plays, beside the clock; Martin 19 Dec 2026, "When I watch a drift
+  // replay, show also the drift score to some extent. Like something neat near the replay small timer")
+  lapEl.innerHTML = '<div class="lt"><span class="lbl">LAP</span><b></b></div><div class="wd hidden"><span>DRIFT</span><b></b><i></i></div><div class="sp"></div>';
   document.querySelector('#hud').appendChild(lapEl);
   const lapLbl = lapEl.querySelector('.lbl'), lapTime = lapEl.querySelector('.lt b'), lapSp = lapEl.querySelector('.sp');
+  const wdEl = lapEl.querySelector('.wd'), wdPts = wdEl.querySelector('b'), wdX = wdEl.querySelector('i');
+  let trail = null, wdKey = '';
   let lapKey = '', lapTxt = '', lapOn = false, rpSplits = null, rpOf = null;
   const elDot = el.querySelector('.who i'), elName = el.querySelector('.who b'), elCar = el.querySelector('.who .car'), elDev = el.querySelector('.who .dev'), elSt = el.querySelector('.who .st');
   const elHint = el.querySelector('.hint');
@@ -367,7 +371,8 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
       if (rp) {
         // (a record lap's replay or a terrace lap's: not an ERM jump's or a drag run's)
         if (rp.lapMs > 0 && !rp.drag && rp.track !== 'ermjump' && built(o)) {
-          if (rpOf !== rp) { rpOf = rp; rpSplits = mp.replaySplits?.(rp) || null; }
+          if (rpOf !== rp) { rpOf = rp; rpSplits = mp.replaySplits?.(rp) || null; trail = rp.drift && driftTrail ? driftTrail(rp) : null; }
+          driftUi(trail, rp);
           g = rp.track === 'raadi';
           const t = rp.t * 1000;
           ms = rp.ended ? rp.lapMs : Math.min(t, rp.lapMs); run = !rp.ended;
@@ -399,6 +404,24 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     const d = sp.r > 0 ? (sp.ms - sp.r) / 1000 : null;
     lapSp.innerHTML = `<span>${sp.fin ? 'FINISH' : `SPLIT ${(sp.i || 0) + 1}`}</span><b>${sp.fin ? fmt(sp.ms) : fmt2(sp.ms)}</b>`
       + (d == null ? '' : `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>REC</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</i>`);
+  }
+  // (the drift line: the score at this moment of the replay, its combo while a slide counts; written only when it changes)
+  const fmtPts = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
+  function driftUi(tr, rp) {
+    let key = '';
+    if (tr) {
+      const i = Math.max(0, Math.min(tr.n - 1, rp.ended ? tr.n - 1 : Math.floor(rp.t / tr.step)));
+      const x = tr.combo[i] / 10;
+      key = `${tr.pts[i]}|${tr.live[i] && x > 1 ? x.toFixed(1) : ''}`;
+    }
+    if (key === wdKey) return;
+    wdKey = key;
+    wdEl.classList.toggle('hidden', !tr);
+    if (!tr) return;
+    const [p, x] = key.split('|');
+    wdPts.textContent = fmtPts(+p);
+    wdX.textContent = x ? `×${x}` : '';
+    wdEl.classList.toggle('on', !!x);
   }
   // (a lap clock to the hundredth: 1:07.42)
   const fmt2 = (ms) => { const c = Math.floor(ms / 10); return `${Math.floor(c / 6000)}:${String(Math.floor((c % 6000) / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };

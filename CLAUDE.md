@@ -226,7 +226,7 @@ enough to make that happen at DRIVE.
   refresh; Martin, 17 Dec 2026, of the night's ideas: "menus 30 fps"): only while nothing is queued, sent ahead
   (`cardQueue`) or made ready, so the start's work behind the garage keeps the full rate; the graphics level does not
   judge those frames. Driving is untouched.
-- A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 40, 30; Martin, 15 Dec 2026): pictures held
+- A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 50, 40, 30; Martin, 15 Dec 2026; 50 since 19 Dec: "make it configurable 30, 40, 50", and a 50 or 40 the screen cannot give in whole refreshes is a cap by the clock, `gapMs` and `capMs` in `skipRefresh`): pictures held
   for the same number of refreshes read smoother than a higher rate that jumps. AUTO gives every picture one refresh
   more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing
   and no change of graphics level, and tries the faster rate again when the frames show room (longer waits after each

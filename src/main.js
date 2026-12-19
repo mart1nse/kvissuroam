@@ -5108,7 +5108,7 @@ document.getElementById('opt-pace').addEventListener('click', (e) => {
   steadyPace.set(b.dataset.pace);
   b.blur();
   showGfx(true);
-  hud.toast(`FRAME RATE ${b.dataset.pace === 'auto' || b.dataset.pace === 'full' ? b.dataset.pace.toUpperCase() : `STEADY ${b.dataset.pace}`}`, 1600);
+  hud.toast(`FRAME RATE ${b.dataset.pace === 'auto' || b.dataset.pace === 'full' ? b.dataset.pace.toUpperCase() : `${steadyPace.even(b.dataset.pace) ? 'STEADY' : 'AT MOST'} ${b.dataset.pace}`}`, 1600);
 });
 document.getElementById('opt-gfx').addEventListener('click', (e) => {
   const b = e.target.closest('[data-gfx]');
@@ -5533,7 +5533,7 @@ let back = null;                 // the half minute after coming back to the tab
 // on HIGH. Otherwise the graphics chip of such a laptop runs flat out even on LOW (Martin, 20 Nov: built-in
 // Intel graphics near 100% on LOW). 120 Hz gives 60 frames a second, 144 Hz 72, 165 Hz 82, 240 Hz 80.
 // (A computer that cannot keep up misses refreshes, the measured interval grows and nothing is skipped.)
-let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1;
+let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, paceK = 1;
 // Which refreshes are drawn goes by the clock, not by counting them (Martin's Mac in fullscreen, 15 Dec 2026: the same
 // build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
 // frame). Counted, one refresh the browser did not hand over put the next drawing a whole refresh late, a picture
@@ -5548,8 +5548,16 @@ function menuEvery() {
   menuSlow = MENU30 && mode === 'menu' && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
   return menuSlow ? Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
 }
-function skipRefresh(ts, every, per) {
+// capMs: a frame rate cap the screen cannot give in whole refreshes (FRAME RATE 50 or 40 on a 60 Hz screen, src/pace.js):
+// each picture is due capMs after the last one's due time, drawn at the refresh nearest it, so the rate is the cap's on
+// average; a picture that came over a refresh late starts the count again from now
+let capDue = 0;
+function skipRefresh(ts, every, per, capMs = 0, screen = per) {
   if (every > 1 && ts - rafDrawn < per * (every - 0.5)) return true;
+  if (capMs > 0) {
+    if (ts < capDue - screen * 0.5) return true;
+    capDue = ts - capDue > screen ? ts + capMs : capDue + capMs;
+  } else capDue = 0;
   rafDrawn = ts;
   return false;
 }
@@ -5837,7 +5845,10 @@ function frame(ts) {
   // calls' mean, which a device that misses refreshes makes longer)
   const every = Math.max(steadyPace.every(baseEvery), menuEvery());
   paceBase = baseEvery;
-  if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : rafMs)) return;
+  const capMs = menuSlow ? 0 : steadyPace.gapMs(baseEvery);
+  paceK = steadyPace.known ? Math.max(every, capMs / steadyPace.refresh) / baseEvery : 1;
+  if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : rafMs,
+    capMs, steadyPace.known ? steadyPace.refresh : rafMs)) return;
   const t0 = performance.now();
   if (readyOn) getReadyStep(t0);
   lag.poll();
@@ -6380,7 +6391,7 @@ function frame(ts) {
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
-  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, steadyPace.known ? every / baseEvery : 1, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
+  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
   steadyPace.frame(rawDt * 1000, jsMs, gpuTimer.available ? gpuTimer.ms : null, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), baseEvery, !!ch);
   dynresFrame(rawDt * 1000, jsMs, (steadyPace.known ? steadyPace.refresh : rafMs) * every, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z));
   if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }

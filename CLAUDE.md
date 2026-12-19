@@ -1298,7 +1298,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   modifications on the slider per each city", "Let's go with tartu yep", then "i would like one city to stick to one look
   ... still create some different looks for me to pick. dampness actually is out of the question ... also perhaps autumn").
   Tartu is live, so it was only with `?rich=1` until 18 Dec 2026, when it became every Tartu page's look (Martin: "i think
-  we're there. launch the rich look in trt and tln"; `?rich=0` the page as it was) (`RICH_TARTU` in `src/city.js`; `LIGHT_LOOK` in `src/main.js` is what a Tartu
+  we're there. launch the rich look in trt and tln"; `?rich=0` the page as it was) (a computer with two cores or 4 GB or less, the extra low setup, or a card lost while on screen or refused keeps the plain look: `PLAIN_WHY` in `src/city.js`, 19 Dec 2026, an older laptop that could no longer start; `?rich=1` or GRAPHICS HIGH gives it back) (`RICH_TARTU` in `src/city.js`; `LIGHT_LOOK` in `src/main.js` is what a Tartu
   page takes: the finish, a town's haze, the sky's clouds and warmth, the fog's values, the fuller crowns). Nothing of
   the tracks' heavier parts (mirror, damp, gloss, dust, wet car) and no damp in any of its looks. Its looks to pick
   one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn), buttons on `?tune=1`; when he picks,

@@ -82,12 +82,35 @@ export const RICH_AUDRU = PARNU && RICH_LOOK;
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
 // (the mirror, the damp, the tarmac's gloss, the crowns). Since 18 Dec 2026 every Tartu page has it (Martin: "i think
 // we're there. launch the rich look in trt and tln"); ?rich=0 is the page as it was.
-export const RICH_TARTU = TARTU && q.get('rich') !== '0';
+// A computer that cannot carry it gets the page as it was, unless its address asks for ?rich=1 (Martin, 19 Dec 2026: "some
+// older laptop user complains. was abel to play earlier, but now not": the browser's screen "has turned 3D graphics off
+// for this page"). An old card that the look's programs and pictures overrun stops for a moment, the browser takes the
+// page's 3D graphics away (`webglcontextlost`), the page loads again and overruns it again, and after a few such the
+// browser refuses the site 3D graphics until it is restarted. So: two processor cores or 4 GB of memory or less, the
+// extra low setup chosen or found slow last time (src/main.js `xlow`), or graphics lost while on screen or refused on
+// this computer (`PLAIN_KEY`, set in src/main.js). Phones keep the look (they lose graphics in the background as a
+// matter of course). Choosing GRAPHICS HIGH in the options forgets the mark.
+export const PLAIN_KEY = 'kvissuroam.plainLook';
+export const PLAIN_WHY = (() => {
+  if (q.has('rich')) return '';
+  try {
+    if (typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self) return '';
+    if (navigator.webdriver) return '';
+    const why = localStorage.getItem(PLAIN_KEY);
+    if (why) return why;
+    if (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2) return 'two processor cores';
+    if (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) return `${navigator.deviceMemory} GB of memory`;
+    if (localStorage.getItem('kvissuroam.gfx') === 'low') return 'graphics set low';
+    if (localStorage.getItem('kvissuroam.xlow')) return 'slow last time';
+  } catch { /* (no storage, or the car worker: nothing of the look there) */ }
+  return '';
+})();
+export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same
 // way to tallinn too, with same parameters, etc. track specific stuff both for velodrome and pirita kose"): ?rich=1 on a
 // Tallinn page is Tartu's look, Tartu's line of values, the racing line's gloss on the Pirita-Kose lap and the velodrome.
 // Every Tallinn page has it since 18 Dec 2026, as Tartu's; ?rich=0 without. Code that is the same for both asks RICH_TOWN.
-export const RICH_TALLINN = TALLINN && q.get('rich') !== '0';
+export const RICH_TALLINN = TALLINN && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_TOWN = RICH_TARTU || RICH_TALLINN;
 // every city a page may be in or go to, in the order they are shown, and how each is written
 export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];

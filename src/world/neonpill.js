@@ -56,6 +56,7 @@ export function sharpSign(mat) {
     sh.fragmentShader = sh.fragmentShader.replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, ${SHARP_BIAS.toFixed(2)} )`);
   };
   mat.customProgramCacheKey = () => 'sharpSign';
+  mat.userData.dofSharp = true;          // (and out of the lens blur: src/look.js, Martin 19 Dec 2026)
   return mat;
 }
 

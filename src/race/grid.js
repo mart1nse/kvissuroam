@@ -77,14 +77,15 @@ export function gridOf(lap) {
 
 // Rapla's (Martin 19 Dec 2026, after a race whose late joiner stood on the grass: "make sure to put the race grid on the
 // start finish straight tarmac"): the plain grid's straight ran 94 m back from the line, past the last bend's start and
-// out onto the grass, for everyone. Now the cars stand in the KART track's own painted boxes on the start straight
-// (src/world/rpl/lines.json: two columns 4.3 m apart, a box every 4 m from 2.2 m behind the line), staggered, a car every
-// box in turn, so each column has one every 8 m; the pole on the left, the inside of the first bend. Past the painted
-// boxes (12 cars) the places go on back along the lap's middle line, round the last bend. A bus stands in the right
-// column (the bridge's underside is 3.4 m and more over the track's right half) behind the cars ahead of it.
+// out onto the grass, for everyone. Now it stands on the start straight from the line back (src/world/rpl/lines.json's
+// boxes begin 2.2 m behind it), and since that evening ("actually try to put races as close to each other as possible and
+// also next to each other as there is no quialifying") three abreast across the 8.5 m of tarmac, 2.5 m apart, each row
+// 0.9 m behind the longest car of the one ahead: thirty cars in some 55 m, all on the straight. Past it the places go on
+// back along the lap's middle line. Buses after the cars, in the right half (the bridge's underside is 3.4 m and more
+// over the track's right half).
 // t and lat are the plain grid's (GRID_LINE at the start line, t the metres along the lap from there, negative behind,
 // lat to the right), so the server's look at the grid (worker/follow.js) reads them through where(x, z).
-export const RAPLA_BOX = { first: 2.2, pitch: 4, lat: 2.15, gap: 0.4, space: 1.5 };
+export const RAPLA_BOX = { first: 2.2, gap: 0.4, row: 3, col: 2.5, gap2: 0.9, bus: 1.6 };
 function raplaGrid(lap) {
   const P = lap.pts, N = P.length, FWD = 12, REACH = 260;
   const Q = (k) => P[((-k % N) + N) % N];                // k points behind the start line (negative: ahead of it)
@@ -130,15 +131,26 @@ function raplaGrid(lap) {
     return best < 225 ? { t: bt, lat: bl } : null;
   }
   const B = RAPLA_BOX;
+  // (rows of three across the tarmac, side by side, each as close behind the one ahead as its longest car lets it; a row
+  // short of three stands in the middle. Buses after the cars, one behind the other in the right half)
   function layout(racers, seed, halfLen) {
-    const out = new Map(), free = [0, 0];
-    let prev = -Infinity, n = 0;
-    for (const x of gridOrder(racers, seed, halfLen)) {
-      const half = halfLen(x.car) ?? 2.2, long = half > LONG, col = long ? 1 : n % 2;
-      const front = Math.max(B.first + B.gap, prev + B.pitch, free[col] ? free[col] + B.space : 0);
-      prev = front; free[col] = front + 2 * half;
-      if (!long) n++;
-      out.set(x.id, { k: out.size, t: GRID_LINE - front - half, lat: (col ? 1 : -1) * B.lat, long });
+    const out = new Map(), order = gridOrder(racers, seed, halfLen);
+    const cars = order.filter((x) => (halfLen(x.car) ?? 2.2) <= LONG), buses = order.filter((x) => (halfLen(x.car) ?? 2.2) > LONG);
+    let front = B.first + B.gap;
+    for (let i = 0; i < cars.length; i += B.row) {
+      const row = cars.slice(i, i + B.row);
+      let back = 0;
+      row.forEach((x, c) => {
+        const half = halfLen(x.car) ?? 2.2;
+        back = Math.max(back, 2 * half);
+        out.set(x.id, { k: out.size, t: GRID_LINE - front - half, lat: (c - (row.length - 1) / 2) * B.col, long: false });
+      });
+      front += back + B.gap2;
+    }
+    for (const x of buses) {
+      const half = halfLen(x.car) ?? 2.2;
+      out.set(x.id, { k: out.size, t: GRID_LINE - front - half, lat: B.bus, long: true });
+      front += 2 * half + B.gap2;
     }
     return out;
   }

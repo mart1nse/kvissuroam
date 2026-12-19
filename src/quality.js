@@ -15,7 +15,8 @@
 // of four times the pixels on the screen every refresh, work the card's timer does not see. Martin's MacBook,
 // 26 Nov 2026: at that sharpness, with the card at 10 to 12 of its 16.7 ms and every frame on time by the page's
 // clock, "stutters came back"; on MEDIUM "buttery smooth" (at lunch, on the rung below, it was smooth too). So such a
-// rung is held only while the card stays under 55% of the frame, climbed to only when it is expected under 45%,
+// rung is held only while the card stays under 75% of the frame (55% until 19 Dec 2026), climbed to only when it is
+// expected under 65%,
 // and not held where the card cannot be timed (Safari: "also very laggy" at that sharpness).
 //
 // The levels are plain numbers; createQuality() applies them to the renderer, the sun and the trees. The governor is
@@ -25,7 +26,14 @@
 // 1x screen) are applied on top, and rungs that come out the same are merged.
 // (far: how far the camera sees, in metres; only the extra low rung pulls it in, the haze with it)
 import { onePassOf } from './still.js';
-const SHARP_HOLD = 0.55, SHARP_CLIMB = 0.45;    // the card's share of the frame on the sharpest rungs (see above)
+// (0.55 and 0.45 until 19 Dec 2026, from that MacBook of 26 Nov. Since then the car's mirror and the frame's sharpness give way
+// a step at a time while the card's frames land at its limit (src/hold.js, src/dynres.js), and Martin asked AUTO to go down
+// only for real problems: "switching to auto should reduce it only when some actual problems", then of a review of every
+// trigger "Do 1 to 4")
+const SHARP_HOLD = 0.75, SHARP_CLIMB = 0.65;    // the card's share of the frame on the sharpest rungs (see above)
+// a rung barred after it failed to hold waits this long at most (it was barred for the session after a second failure;
+// one bad stretch, a heavy place or another app, then kept a visit below a level the device runs well at)
+const BAR_MAX = 15 * 60000;
 // card hitches where the card is not timed (see rough() in createGovernor): this many within this many ms of frames move
 // a rung down, never below this rung
 // the steady rate an Android phone on a fast screen keeps its detail for (see `forty` in the governor)
@@ -188,7 +196,10 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
         }
       } else { flat = 0; preFlat = level; }
     }
-    const gpuBusy = load != null && load > 0.95;
+    // (the card near its limit counts only while the frames are missing the screen's rate too: Martin's Mac's card timer
+    // reads at its limit on smooth runs (15 Dec 2026), and a card at its limit with the frames on time is the mirror's and
+    // the sharpness steps' to answer (src/hold.js, src/dynres.js), not a rung's. Until 19 Dec 2026 it counted at 60 FPS.)
+    const gpuBusy = load != null && load > 0.95 && fps < upAt;
     // (a sharpest rung with the card over 55%, or not timed: one rung down, not judged as a slow frame rate)
     if (level >= sharp && level > floor && level > proven && fps >= downAt && !gpuBusy && (load == null || load > SHARP_HOLD)) {
       highRun = 0;
@@ -209,13 +220,12 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     if (slowNow || gpuBusy || heldMiss) {
       highRun = 0;
       lowRun++;
-      const bad = (forty ? real < (FORTY - 4) * 0.6 : fps < downAt * 0.6) || (load != null && load > 1.6);   // very slow: act on one window and skip a rung
+      const bad = (forty ? real < (FORTY - 4) * 0.6 : fps < downAt * 0.6) || (gpuBusy && load > 1.6);   // very slow: act on one window and skip a rung
       if ((lowRun >= 2 || bad) && level > floor) {
         if (clock - lastUp < 12000) {
           // the rung we just climbed to could not hold: bar it, longer each time, for good after two
           fails[level]++;
-          barredUntil[level] = clock + 60000 * 4 ** (fails[level] - 1);
-          if (fails[level] >= 2) ceiling = Math.min(ceiling, level - 1);
+          barredUntil[level] = clock + Math.min(BAR_MAX, 60000 * 4 ** (fails[level] - 1));
         }
         before = fps; beforeGpu = gpu ?? 0; stepFrom = level; judgeAfter = true;
         if (flat === 0) preFlat = level;
@@ -272,8 +282,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
       return move(level - 1, 'rough');
     }
     fails[level]++;
-    barredUntil[level] = clock + 120000 * 4 ** (fails[level] - 1);
-    if (fails[level] >= 2) ceiling = Math.min(ceiling, level - 1);
+    barredUntil[level] = clock + Math.min(BAR_MAX, 120000 * 4 ** (fails[level] - 1));
     flat = 0; preFlat = level - 1; judgeAfter = false;
     return move(level - 1, 'rough');
   }
@@ -480,8 +489,11 @@ export function createQuality(hooks, caps, opts = {}) {
   // 2026-11-28, from the logs of 24 to 28 Nov: 534 iPhones died within their first minute on screen, most on the
   // top two rungs, where a new device used to start).
   let start = top;
+  // (slow: visits in a row so far whose level AUTO kept under the saved one for two minutes, and the lowest it kept, `low`)
+  let slowRec = { slow: 0, low: -1 };
   try {
     const saved = carry(readLevel(AUTOKEY, true), AUTOKEY);
+    if (saved && saved.ladder === ladderId && saved.slow > 0) slowRec = { slow: saved.slow, low: saved.low ?? -1 };
     if (saved && saved.ladder === ladderId && saved.level >= 0) start = Math.min(top, saved.level);
     else if (opts.phone) start = Math.min(start, 3);
   } catch {}
@@ -674,6 +686,20 @@ export function createQuality(hooks, caps, opts = {}) {
   // a sharpest rung, so its verdicts are about the level in use and lose no windows to rungs it would try; see `proof`)
   const watchFixed = (m) => createGovernor({ levels: levels.length, start: fixed[m], top: fixed[m], sharp, slow: !!opts.phone, brisk, proven: fixed[m], pin: true });
   if (fixed[mode] != null) gov = watchFixed(mode);
+  // The level the next visit starts on. The highest that held 30 s raises it at once. A level kept lower for two minutes
+  // lowers it only when the visit before was held low too (Martin, 19 Dec 2026, "Do 1 to 4" of a review of what lowers
+  // AUTO: one slow spell, a heavy place or another tab, made every later visit start low), and then to the higher of the
+  // two visits' levels; a visit that holds the saved level forgets the slow one before it.
+  let slowNoted = false;
+  const saveLevel = (level, extra = null) => store(AUTOKEY, JSON.stringify({ ladder: ladderId, level, ...extra }));
+  function keepLevel() {
+    if (heldBest > savedLevel) { savedLevel = heldBest; slowRec = { slow: 0, low: -1 }; slowNoted = true; saveLevel(heldBest); return; }
+    if (slowRec.slow > 0 && heldBest >= savedLevel && !slowNoted) { slowRec = { slow: 0, low: -1 }; slowNoted = true; saveLevel(savedLevel); return; }
+    if (!(stableMs > 120000 && current < savedLevel) || slowNoted) return;
+    slowNoted = true;
+    if (slowRec.slow >= 1) { savedLevel = Math.max(current, slowRec.low); slowRec = { slow: 0, low: -1 }; saveLevel(savedLevel); }
+    else { slowRec = { slow: 1, low: current }; saveLevel(savedLevel, slowRec); }
+  }
   const levelFor = (m) => (m === 'auto' ? gov.level : m === 'locked' ? -1 : fixed[m]);
   if (mode !== 'locked') apply(mode === 'auto' && auto ? gov.level : mode === 'auto' ? top : fixed[mode]);
   booted = true;
@@ -736,8 +762,7 @@ export function createQuality(hooks, caps, opts = {}) {
         store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap + 1 }));
       }
       if (stableMs > 30000 && current > heldBest) heldBest = current;
-      const keep = stableMs > 120000 && current < savedLevel ? current : heldBest > savedLevel ? heldBest : -1;
-      if (keep >= 0 && keep !== savedLevel) { savedLevel = keep; store(AUTOKEY, JSON.stringify({ ladder: ladderId, level: keep })); }
+      keepLevel();
       return null;
     },
     // a hitch while driving that the page did not cause (src/hitches.js 'card'); gpuMs: the card's time when it can be
@@ -769,7 +794,7 @@ export function createQuality(hooks, caps, opts = {}) {
         const proven = was !== 'auto' && proof.level === current && proof.ms >= PROOF_MS ? Math.min(current, cap) : -1;
         gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, brisk, gate, proven });
         // (and the level it proved is the one the next visit starts on, as one AUTO held itself)
-        if (proven > savedLevel) { savedLevel = proven; heldBest = Math.max(heldBest, proven); store(AUTOKEY, JSON.stringify({ ladder: ladderId, level: proven })); }
+        if (proven > savedLevel) { savedLevel = proven; heldBest = Math.max(heldBest, proven); slowRec = { slow: 0, low: -1 }; saveLevel(proven); }
       }
       else gov = watchFixed(m);
       proof.level = -1;

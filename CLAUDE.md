@@ -509,6 +509,11 @@ enough to make that happen at DRIVE.
   where AUTO starts when it is picked after it, and AUTO leaves it only for slow frames, a busy card or card hitches,
   not for being a sharpest rung (`proven` in `createGovernor`; Martin, 19 Dec 2026: "switching to auto should reduce it
   only when some actual problems"). On a level picked by hand the governor is pinned and only judges.
+  What lowers AUTO, reviewed with him the same evening ("Do 1 to 4"): the level the next visit starts on is lowered only
+  when two visits in a row were held under it for two minutes (`keepLevel`); a card timed near its limit counts as slow
+  only while the frames also miss (`gpuBusy`: the mirror and the sharpness steps answer a card at its limit with frames
+  on time); a sharpest rung is held while the card stays under 75 % (`SHARP_HOLD`, 55 before); a rung that failed is
+  barred 1, 4, then 15 minutes at most, never for the visit (`BAR_MAX`).
 
 The check also runs at night when main changed in the last 24 h; results go to the `perf-reports` branch.
 

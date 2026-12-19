@@ -368,7 +368,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
         ${own ? `<p class="today">YOUR BEST ${own.toFixed(1)} M</p>` : ''}`;
   }
   // Rapla's drift board (Martin 14 Dec 2026: "in lap times, if you choose rapla, also show ther top 20 lap drift scores
-  // with replays"; src/race/driftscore.js): each name's best lap of the kart track by its drift score, the top DRIFT_TOP
+  // with replays"; src/race/driftscore.js): each name's best lap of the kart track in each car by its drift score, the top DRIFT_TOP
   // (worker/index.js driftTop), under the lap's own table, on Rapla's LAP TIMES and on Rapla's seen from another city.
   // watch: the points play the lap's replay (only in Rapla, whose map it needs)
   function driftBody(D, ic, day, watch, mine = []) {
@@ -377,7 +377,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const rows = (D || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${pts(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td>${fmtTime(r.ms / 1000)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
     return `<h3>${DRIFT_ICON}DRIFT SCORES <small>A TIMED LAP OF THE KART TRACK, SIDEWAYS</small></h3>
         ${D ? (rows ? `<table class="jumps drifts"><thead><tr><th></th><th>DRIVER</th><th>POINTS</th><th>CAR</th><th>LAP</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No drift laps yet: a timed lap of the kart track counts every metre driven sideways.</p>') : '<p class="small">Loading…</p>'}
-        <p class="small">the ${DRIFT_TOP} best laps, one a driver · more for a bigger angle and a faster slide, each metre of the lap once</p>
+        <p class="small">the ${DRIFT_TOP} best laps, a driver's best in each car · more for a bigger angle and a faster slide, each metre of the lap once</p>
         ${own ? `<p class="today dr">YOUR BEST ${own}</p>` : ''}`;
   }
   // (Rapla's seen from another city: asked of Rapla's room when its times are looked at, at most every 20 s)

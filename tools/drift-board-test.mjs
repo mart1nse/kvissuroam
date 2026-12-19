@@ -134,7 +134,7 @@ const two = await p.evaluate(() => { const rc = __game.race(); return { lap: rc.
 check('it is counted and shown', two.lap?.drift > 100 && two.lap.drift < one.lap.drift, `${two.lap?.drift}`);
 await sleep(6000);
 const top2 = (await (await fetch(`${base}/api/drifts?city=rapla`)).json()).top || [];
-check('and not sent: the first is this driver\'s best, and the board keeps one line a driver', p.posts.length === 1 && top2.length === 1 && top2[0].pts === one.lap.drift, `${p.posts.length} sent, ${JSON.stringify(top2.map((r) => r.pts))}`);
+check('and not sent: the first is this driver\'s best, and the board keeps one line a driver in a car', p.posts.length === 1 && top2.length === 1 && top2[0].pts === one.lap.drift, `${p.posts.length} sent, ${JSON.stringify(top2.map((r) => r.pts))}`);
 
 console.log('\n3. THE BOARD');
 await p.evaluate(() => { __game.race().update = window.__up; __game.renderer.render = window.__draw; });

@@ -2001,7 +2001,9 @@ export class Lobby extends DurableObject {
   }
 
   // ---- Rapla's drift board (src/race/driftscore.js; Martin 14 Dec 2026: "in lap times, if you choose rapla, also show
-  // ther top 20 lap drift scores with replays"): each name's best lap by its drift score, the top DRIFT_TOP
+  // ther top 20 lap drift scores with replays"): each name's best lap in each car by its drift score (one a name until
+  // Martin 19 Dec 2026: "if a driver does good scores in multiple cars, then allow other car results from that player in
+  // too"), the top DRIFT_TOP
   driftTop() {
     return (this.dtop ??= this.sql.exec('SELECT id, name, car, pts, ms, at, inp FROM driftlaps WHERE hold IS NULL ORDER BY pts DESC, id LIMIT ?', DRIFT_TOP).toArray()
       .map((r) => ({ id: r.id, name: r.name, car: r.car, pts: r.pts, ms: r.ms, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
@@ -2088,18 +2090,18 @@ export class Lobby extends DurableObject {
     } catch { why = 'unreadable'; }
     if (why) return refuse(why, bytes?.length || 0, told);
     if (pts < DRIFT_LEAST) return json({ ok: true, kept: false, pts });
-    const had = this.sql.exec('SELECT MAX(pts) AS p FROM driftlaps WHERE name = ? COLLATE NOCASE AND hold IS NULL', lap.name).one().p;
+    const had = this.sql.exec('SELECT MAX(pts) AS p FROM driftlaps WHERE name = ? COLLATE NOCASE AND car = ? AND hold IS NULL', lap.name, car).one().p;
     if (had != null && had >= pts) return json({ ok: true, kept: false, pts });
     if (this.over(`DF|${ip}`, 40, 3600000)) return json({ ok: true, kept: false, pts });
     this.sql.exec('INSERT INTO driftlaps (lap, name, car, pts, ms, at, sid, ip, inp, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', lap.id, lap.name, car, pts, ms, lap.at, tk.sid, ip, lap.inp, bytes);
-    // (one line a name: its lower ones go, and the table keeps its best 500 names)
-    this.sql.exec('DELETE FROM driftlaps WHERE name = ? COLLATE NOCASE AND pts < ? AND hold IS NULL', lap.name, pts);
+    // (one line a name in each car: its lower ones in that car go, and the table keeps its best 500 lines)
+    this.sql.exec('DELETE FROM driftlaps WHERE name = ? COLLATE NOCASE AND car = ? AND pts < ? AND hold IS NULL', lap.name, car, pts);
     this.sql.exec('DELETE FROM driftlaps WHERE hold IS NULL AND id NOT IN (SELECT id FROM driftlaps WHERE hold IS NULL ORDER BY pts DESC, id LIMIT 500)');
     const before = JSON.stringify(this.dtop || null);
     this.dtop = null;
     const top = this.driftTop();
     if (JSON.stringify(top) !== before) this.broadcast({ t: 'db', top });
-    return json({ ok: true, kept: true, pts, place: top.findIndex((r) => r.name.toLowerCase() === lap.name.toLowerCase()) + 1 || null });
+    return json({ ok: true, kept: true, pts, place: top.findIndex((r) => r.car === car && r.name.toLowerCase() === lap.name.toLowerCase()) + 1 || null });
   }
 
   // the ids of the laps of the TOP_DRIVES best drivers in a car on a track (each driver's best, by name as the board)

@@ -37,6 +37,8 @@ import { WRAP_R } from './wraps.js';
 import { buildArch } from '../../race/arch.js';
 import { SM_FIN_OUT_R } from '../../race/smrules.js';
 import SM from '../../race/raplasm.json';
+import KART_LAP from '../../race/rapla.json';
+import { createRxHalo } from '../prn/rxhalo.js';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
 const CENTRE = [-45, 25];
@@ -710,8 +712,15 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
   }
 
   let ridges = null;
+  // the glowing edge bands along both borders of the gravel (Martin 19 Dec 2026: "add left and right track halos to the
+  // gravel parts"): the Audru rallycross's (src/world/prn/rxhalo.js), none on the kart tarmac or the bridge; main.js sets
+  // which show
+  const ease = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+  const halo = createRxHalo(scene, world, { course: SM, circuit: KART_LAP, name: 'supermoto halo',
+    keep: (i) => (i < G0 || i >= D0 ? 0 : Math.min(ease((i - G0 - 2) / 6), ease((D0 - i) / 6))) });
   return {
-    info: () => ({ built, done, quads, deck: DN, ends: ENDS, ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0 }),
+    halo,
+    info: () => ({ built, done, quads, deck: DN, ends: ENDS, ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0, halo: halo.info() }),
     get ridgeList() { return ridges; },
     // every frame: our car (null while watching somebody) and the others drawn near, as the rallycross's ridges
     ridges(car, dt, others) {
@@ -721,6 +730,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     },
     resetRidges() { ridges?.reset(); },
     update(car) {
+      if (car) halo.update(car.x, car.z);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![DP[0], DP[DN >> 1], DP[DN - 1], P[SM.finish]].every((q) => world.ready(q[0], q[1]))) return;
       built = true;

@@ -2542,7 +2542,13 @@ async function boot() {
   // "lets go for 50 yes", then 60 in Rapla, then "you know, lets go for only this 50 degree steering lock allowance to all
   // tracks". Nothing changes for a car that grips or a key held into a turn, so a lap's time is as before; ?opplock=0
   // the old stops.
-  if (params.get('opplock') !== '0') world.oppLock = 50 * Math.PI / 180;
+  // A rear-drive car 60 (Martin 19 Dec 2026: "Let's add more steering lock for rwd cars for drift?"; a pro drift car
+  // has 60 to 70); ?rwdlock=0 the 50 of the rest, ?rwdlock=65 another figure.
+  if (params.get('opplock') !== '0') {
+    world.oppLock = 50 * Math.PI / 180;
+    const rl = params.has('rwdlock') ? +params.get('rwdlock') : 60;
+    if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
+  }
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.

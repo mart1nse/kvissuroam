@@ -47,9 +47,19 @@ try {
 } catch { /* private mode: nothing kept */ }
 // Rapla, the fourth city (Martin 12 Dec 2026: "rapla kardirada ... a new city rapla, add the roads of the city and
 // buldings and then the kjardirada to the correct place"; he picked it behind &rapla=1): the EST1 Karting Rapla kart track at
-// Ridaküla and the town (public/data/rpl/), its own room 'rapla'. Only with ?rapla=1 (and the other cities' flags on):
-// without it no page knows the city, and a browser that remembers Rapla opens in Tartu.
-export const RAPLA_FLAG = AUDRU_FLAG && q.get('rapla') === '1';
+// Ridaküla and the town (public/data/rpl/), its own room 'rapla'. Behind ?rapla=1 until it opened to everyone at its launch
+// (Martin 19 Dec 2026: "delete all rapla records frmall players ... and lets switch rapla live to all players (w the rich
+// look)"). ?rapla=0 is the off switch: a page of the three cities before it (?audru=0 or ?tln=0 switch it off too).
+export const RAPLA_FLAG = AUDRU_FLAG && q.get('rapla') !== '0';
+// Rapla's launch started its boards clean (the Rapla room's one-off cleanup-rapla-launch in worker/index.js; the test laps
+// before it are in the project's rapla-launch folder): this browser's own Rapla bests, queued laps and the records it had
+// seen from before go once.
+try {
+  if (localStorage.getItem('kvissuroam.raplaLaunch') !== '1') {
+    for (const k of ['laps', 'pendingLaps', 'sentLaps', 'rxLaps', 'seenRecords']) localStorage.removeItem(`kvissuroam.${k}.rapla`);
+    localStorage.setItem('kvissuroam.raplaLaunch', '1');
+  }
+} catch { /* private mode: nothing kept */ }
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
 export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
@@ -71,12 +81,6 @@ export const TARTU = CITY === 'tartu';
 export const TALLINN = CITY === 'tallinn';
 export const PARNU = CITY === 'parnu';
 export const RAPLA = CITY === 'rapla';
-// The richer look (CLAUDE.md "The richer look, tried in Rapla"): a Rapla page has it (?rich=0 without), and a Pärnu page
-// with ?rich=1, the Audru circuit's trial of it (Martin, 14 Dec 2026: "taking all the current features in rapla and also
-// settings of the sliders and implementing them in some other track, perhaps starting from audru racetrack ... perhaps
-// add a separate key to test it out?"). Pärnu is live: without the key nothing of it is there.
-export const RICH_LOOK = (RAPLA && q.get('rich') !== '0') || (PARNU && q.get('rich') === '1');
-export const RICH_AUDRU = PARNU && RICH_LOOK;
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
@@ -105,6 +109,14 @@ export const PLAIN_WHY = (() => {
   } catch { /* (no storage, or the car worker: nothing of the look there) */ }
   return '';
 })();
+// The richer look (CLAUDE.md "The richer look, tried in Rapla"): a Rapla page has it (?rich=0 without), and a Pärnu page
+// with ?rich=1, the Audru circuit's trial of it (Martin, 14 Dec 2026: "taking all the current features in rapla and also
+// settings of the sliders and implementing them in some other track, perhaps starting from audru racetrack ... perhaps
+// add a separate key to test it out?"). Pärnu is live: without the key nothing of it is there.
+// Rapla is live with it since 19 Dec 2026 (Martin: "switch rapla live to all players (w the rich look)"); a computer that
+// cannot carry the look (PLAIN_WHY above, as Tartu's and Tallinn's) gets the plain page there too, unless ?rich=1.
+export const RICH_LOOK = (RAPLA && q.get('rich') !== '0' && !PLAIN_WHY) || (PARNU && q.get('rich') === '1');
+export const RICH_AUDRU = PARNU && RICH_LOOK;
 export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same
 // way to tallinn too, with same parameters, etc. track specific stuff both for velodrome and pirita kose"): ?rich=1 on a

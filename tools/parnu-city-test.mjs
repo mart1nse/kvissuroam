@@ -58,7 +58,7 @@ const snap = () => {
 const tell = (s) => `${s.city} ${s.mode} ${s.car} ${s.tyres} @${s.x},${s.z}${s.lap ? ' lap' : ''}${s.rx ? ' rxlap' : ''} stage:${s.stage} drag:${s.drag}${s.watch ? ' watching' : ''} race:${Object.entries(s.race).filter(([, v]) => v).map(([k]) => k).join('+') || '-'} | ${s.shown.join(' ')} | ${s.body.join(' ')}`;
 
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const Q = '?audru=1&drag=1&q=low&trees=old&hidden=1';
+const Q = '?audru=1&rapla=0&drag=1&q=low&trees=old&hidden=1';     // (rapla=0: the three cities this test is about, since Rapla's launch, 19 Dec 2026)
 const until = async (p, fn, ms = 60000, a) => { for (let t0 = Date.now(); Date.now() - t0 < ms; await sleep(150)) { try { if (await p.evaluate(fn, a)) return true; } catch { /* the page is changing */ } } return false; };
 const settle = async (p, ms = 1500) => { await sleep(300); await until(p, () => { const g = document.querySelector('#getready'); return (!g || !g.classList.contains('show')) && __game.world.ready(__game.car.x, __game.car.z); }, 90000); await sleep(ms); };
 const CITIES = ['tartu', 'tallinn', 'parnu'];
@@ -92,10 +92,10 @@ const who = async () => Object.fromEntries(await Promise.all(CITIES.map(async (c
 // (9 Dec 2026); ?audru=0 the off switch, a page as before the launch that knows nothing of Pärnu
 if (ONLY.includes('flag')) {
   console.log('\nTHE SWITCH (?audru=0 OFF)');
-  // a plain page (as every player's since the launch): three cities
+  // a plain page (as every player's since the launch): four cities since Rapla's launch (19 Dec 2026), Pärnu the third
   let p = await open('PlainZero', null, '?q=low&trees=old');
   let s = await p.evaluate(() => ({ cities: [...document.querySelectorAll('.tcity [data-city]')].map((x) => x.dataset.city) }));
-  check('a plain page: the garage offers Tartu, Tallinn and Pärnu', s.cities.join() === 'tartu,tallinn,parnu', `${s.cities}`);
+  check('a plain page: the garage offers Tartu, Tallinn, Pärnu and Rapla', s.cities.join() === 'tartu,tallinn,parnu,rapla', `${s.cities}`);
   check('a plain page: no page errors', !p.errs.length, p.errs.join(' | '));
   await p.context().close();
   // ?audru=0: two cities, nothing asked of Pärnu's room
@@ -125,7 +125,7 @@ if (ONLY.includes('flag')) {
   check('a browser that remembers Pärnu, opened with ?audru=0, is in Tartu', !s.prn && !s.tln && s.on === 'tartu' && s.cities.join() === 'tartu,tallinn', JSON.stringify(s));
   check('and asks nothing of Pärnu\'s room', !p.reqs.some((q) => /parnu/.test(q)), p.reqs.filter((q) => /parnu/.test(q)).join(' '));
   // (the same browser on a plain page again: Pärnu, as remembered)
-  await p.goto(`${base}/?q=low&trees=old`, { timeout: 240000 });
+  await p.goto(`${base}/?rapla=0&q=low&trees=old`, { timeout: 240000 });
   await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
   check('the same browser on a plain page again is in Pärnu', await cityOf(p) === 'parnu');
   await p.context().close();

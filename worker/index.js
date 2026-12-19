@@ -304,7 +304,7 @@ export default {
       return env.STATS.get(env.STATS.idFromName('stats')).fetch(fwd);
     }
     // the city's lobby (src/city.js api(): ?city=tallinn on every call from a Tallinn page; Tartu's is 'lobby', as ever)
-    // (Pärnu's, the Audru circuit behind ?audru=1, is 'parnu': Martin 5 Dec 2026; Rapla's kart track behind ?rapla=1, 'rapla': 12 Dec)
+    // (Pärnu's, the Audru circuit, is 'parnu': Martin 5 Dec 2026; Rapla's kart track, 'rapla': 12 Dec, open to all since 19 Dec)
     const cityQ = url.searchParams.get('city');
     const room = cityQ === 'tallinn' || cityQ === 'parnu' || cityQ === 'rapla' ? cityQ : 'lobby';
     if (url.pathname === '/api/ticket') {
@@ -639,6 +639,17 @@ export class Lobby extends DurableObject {
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('cleanup-parnu-launch', '1');
     }
+    // One-off (Martin, 19 Dec 2026, at Rapla's launch: "delete all rapla records frmall players ... and lets switch rapla live
+    // to all players"): every time Rapla's room kept before was a test while it was tried out behind ?rapla=1 (KART and
+    // SUPERMOTO laps, their record drives and the drives kept of each car's best three, and the KART drift board; a copy
+    // is in the project's rapla-launch folder). Rapla's room only. The logged drives behind the worn lines (lap_lines)
+    // stay, as Pärnu's did: they are no times and carry no names.
+    if (this.city === 'rapla' && !this.meta('cleanup-rapla-launch')) {
+      for (const t of ['laps', 'replays', 'top_drives', 'driftlaps', 'replay_refused', 'lapseen', 'lapmarks']) this.sql.exec(`DELETE FROM ${t}`);
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('cleanup-rapla-launch', '1');
+      this.dtop = null;
+    }
     // One-off (Martin, 10 Dec 2026, as rallycross laps began to keep their tyres, #1681: "on the lap times existing entries
     // of rallycross, you can add both tires for all ElvaJonn records ... up until, the ones which did not log yet"): his rx
     // laps from before carry no tyres (null); they are marked both kinds, gravel first. Pärnu's room only; nobody else's.
@@ -786,7 +797,6 @@ export class Lobby extends DurableObject {
     const s = { v: 1, ...(this.city !== 'tartu' ? { city: this.city } : {}), t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
     this.load = { ref: 0, away: 0, joined: 0, waitMs: 0 };
     this.ghostNew = new Set(); this.ghc = 0;
-    if (this.city === 'rapla') return;      // (Rapla is behind ?rapla=1: not on /stats yet, as Pärnu was until its launch)
     const p = st.get(st.idFromName('stats')).addLoad(s).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -1088,7 +1098,6 @@ export class Lobby extends DurableObject {
   raceStat(r) {
     const st = this.env?.STATS;
     if (!st) return;
-    if (this.city === 'rapla') return;
     const p = st.get(st.idFromName('stats')).addRace(this.city !== 'tartu' ? { ...r, city: this.city } : r).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -1097,7 +1106,6 @@ export class Lobby extends DurableObject {
   dragStat(e) {
     const st = this.env?.STATS;
     if (!st) return;
-    if (this.city === 'rapla') return;
     const p = st.get(st.idFromName('stats')).addDrag(this.city !== 'tartu' ? { ...e, city: this.city } : e).catch(() => {});
     this.ctx.waitUntil?.(p);
   }

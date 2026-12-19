@@ -1,7 +1,8 @@
-// Rapla as the fourth city, behind ?rapla=1 (Martin 12 Dec 2026: the EST1 Karting kart track at Ridaküla first, the
-// town later). What a fourth city must not break and what it must have: a plain page knows nothing of Rapla; with the
-// flag every page offers four cities and a Rapla page has its own room, its lap judged against the kart track and
-// kept under Rapla's own name, the other three cities' buttons, and its stats kept to itself until it goes live.
+// Rapla as the fourth city (Martin 12 Dec 2026: the EST1 Karting kart track at Ridaküla first, the town later), behind
+// ?rapla=1 until its launch on 19 Dec 2026, ?rapla=0 the off switch since. What a fourth city must not break and what it
+// must have: a page with ?rapla=0 knows nothing of Rapla; every other page offers four cities and a Rapla page has its own
+// room, its lap judged against the kart track and kept under Rapla's own name, the other three cities' buttons, and its
+// stats counted as Rapla's.
 //   npm run build, then node tools/rapla-city-test.mjs [port=N] [verbose=1]
 //   (starts wrangler dev on 8796 itself, with an empty store; port=N uses one already up; about 5 minutes)
 // Run it from a copy nothing edits (git worktree add): wrangler dev builds again when a source file changes.
@@ -47,29 +48,29 @@ const cities = (p) => p.evaluate(() => [...document.querySelectorAll('.tcity [da
 const pills = (p) => p.evaluate(() => [...document.querySelectorAll('#trackpills button.city')].map((x) => x.dataset.city).join());
 const roomOf = async (c) => (await (await fetch(`${base}/api/online?now=${Date.now()}${c === 'tartu' ? '' : `&city=${c}`}`)).json());
 
-// ---- 1. the flag off: a plain page as before
-console.log('\nTHE FLAG OFF');
-let p = await open('PlainRapla', '?q=low&trees=old');
+// ---- 1. the off switch: a page of three cities as before the launch
+console.log('\nTHE FLAG OFF (?rapla=0)');
+let p = await open('PlainRapla', '?rapla=0&q=low&trees=old');
 check('a plain page: the garage offers Tartu, Tallinn and Pärnu', (await cities(p)) === 'tartu,tallinn,parnu', await cities(p));
 check('a plain page: no word of Rapla in the garage', !/RAPLA/i.test(await p.evaluate(() => document.querySelector('#menu').innerText)));
 check('a plain page: nothing asked of Rapla\'s room', !p.reqs.some((q) => /rapla/.test(q)), p.reqs.filter((q) => /rapla/.test(q)).join(' '));
 check('a plain page: no page errors', !p.errs.length, p.errs.join(' | '));
 await p.context().close();
-p = await open('PlainRapla2', '?city=rapla&q=low&trees=old');
-check('?city=rapla without the flag opens Tartu', await p.evaluate(() => !document.body.classList.contains('rpl') && !document.body.classList.contains('tln') && !document.body.classList.contains('prn')));
+p = await open('PlainRapla2', '?rapla=0&city=rapla&q=low&trees=old');
+check('?city=rapla with ?rapla=0 opens Tartu', await p.evaluate(() => !document.body.classList.contains('rpl') && !document.body.classList.contains('tln') && !document.body.classList.contains('prn')));
 await p.context().close();
 
 // ---- 2. the flag on, from Tartu: four cities, a RAPLA button while driving
-console.log('\nTHE FLAG ON, IN TARTU');
-p = await open('TartuRapla', '?rapla=1&q=low&trees=old', 'w201');
-check('with ?rapla=1 the garage offers four cities', (await cities(p)) === 'tartu,tallinn,parnu,rapla', await cities(p));
+console.log('\nLIVE, IN TARTU');
+p = await open('TartuRapla', '?q=low&trees=old', 'w201');
+check('a plain page\'s garage offers four cities', (await cities(p)) === 'tartu,tallinn,parnu,rapla', await cities(p));
 check('and the driving screen has a RAPLA city button', (await pills(p)).split(',').includes('rapla'), await pills(p));
-check('Tartu with the flag: no page errors', !p.errs.length, p.errs.join(' | '));
+check('Tartu: no page errors', !p.errs.length, p.errs.join(' | '));
 await p.context().close();
 
 // ---- 3. a Rapla page
 console.log('\nA RAPLA PAGE');
-p = await open('RaplaA', '?rapla=1&city=rapla&q=low&trees=old&stats=1', 'w201');
+p = await open('RaplaA', '?city=rapla&q=low&trees=old&stats=1', 'w201');
 const s = await p.evaluate(() => ({ rpl: document.body.classList.contains('rpl'), track: __game.race().track.P.length, lapName: document.querySelector('#trackpills [data-act="track-toome"]')?.innerText || '', online: __game.mp().online }));
 check('the page is Rapla\'s', s.rpl, JSON.stringify(s));
 check('its lap is the kart track (512 points, 1 km)', s.track === 512, `${s.track}`);
@@ -104,10 +105,10 @@ check('no city\'s board took the made-up lap', Object.values(boards).every((v) =
 // the track's dressing built, and its tyres there to be hit
 const k = await p.evaluate(() => ({ stacks: (__game.world.tyreStacks || []).reduce((a, t) => a + t.pts.length / 3, 0) + (__game.world.tyreWalls || []).reduce((a, w) => a + w.n, 0) }));
 check('the kart track\'s tyres are there for the car to meet', k.stacks > 100, JSON.stringify(k));
-// stats kept to the page until Rapla goes live
+// stats counted as Rapla's since its launch (19 Dec 2026)
 await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
 await sleep(3000);
-check('a Rapla page sends no stats (kept out of /stats until it goes live)', p.posts.length === 0, `${p.posts.length} sent`);
+check('a Rapla page sends its stats as Rapla\'s', p.posts.length > 0 && p.posts.every((x) => /"city":"rapla"/.test(x)), `${p.posts.length} sent`);
 check('a Rapla page: no page errors', !p.errs.length, p.errs.join(' | '));
 await p.context().close();
 
@@ -132,11 +133,11 @@ const garage = async (pg) => {
   return (await pg.evaluate(() => __game.mode)) === 'menu';
 };
 const onLap = (pg) => pg.evaluate(() => { const c = __game.car; let d = 1e9; for (const q of __game.race().track.P) d = Math.min(d, Math.hypot(q[0] - c.x, q[1] - c.z)); return { url: location.search, d: Math.round(d), kept: localStorage.getItem('kvissuroam.city'), points: __game.race().track.P.length }; });
-p = await open('Tripper', '?rapla=1&q=low&trees=old', 'w201');
+p = await open('Tripper', '?q=low&trees=old', 'w201');
 await p.click('[data-act="city"][data-city="rapla"]');
 check('the RAPLA button takes a Tartu driver to Rapla, driving, online', await arrived(p, 'rapla'), await p.evaluate(() => `${location.search} ${window.__game?.mode} ${document.body.className}`).catch(() => 'page gone'));
 let t = await onLap(p);
-check('the flag stays in the address, the car stands on the kart track, the browser remembers Rapla', /rapla=1/.test(t.url) && t.points === 512 && t.d < 8 && t.kept === 'rapla', JSON.stringify(t));
+check('the car stands on the kart track, the browser remembers Rapla', t.points === 512 && t.d < 8 && t.kept === 'rapla', JSON.stringify(t));
 r = await roomOf('rapla');
 for (let t0 = Date.now(); r.total !== 1 && Date.now() - t0 < 15000; await sleep(1000)) r = await roomOf('rapla');
 check('and is in Rapla\'s room, gone from Tartu\'s', r.total === 1 && (await roomOf('tartu')).total === 0, `${r.total}`);
@@ -156,7 +157,7 @@ check('the RAPLA button takes a Pärnu driver to Rapla', await arrived(p, 'rapla
 await p.click('[data-act="city"][data-city="tartu"]');
 check('the TARTU button takes a Rapla driver to Tartu', await arrived(p, 'tartu'));
 t = await p.evaluate(() => ({ url: location.search, points: __game.race().track.P.length }));
-check('Tartu again: its own lap, the flag still in the address', /rapla=1/.test(t.url) && t.points !== 512, JSON.stringify(t));
+check('Tartu again: its own lap', t.points !== 512, JSON.stringify(t));
 check('G opens Tartu\'s garage', await garage(p));
 await p.click('.tcity [data-city="rapla"]'); await sleep(1200);
 g = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#trackpick .tcard')].map((x) => `${x.dataset.track}:${x.querySelector('.nm').innerText.replace(/\s+/g, ' ')}`).join(), away: __game.board().away?.city || null, bg: getComputedStyle(document.querySelector('#menu')).backgroundImage.slice(-40), body: document.body.className }));

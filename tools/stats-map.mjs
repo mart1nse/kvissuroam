@@ -4,16 +4,18 @@
 // Tallinn's (Martin 1 Dec 2026, "make stats also reflect tallinn"): CITY=tallinn node tools/stats-map.mjs writes
 // public/stats-map-tln.json with the Pirita-Kose lap; its map is much bigger, so its small streets are left out and the
 // rest simplified more. Pärnu's (at its launch, 9 Dec 2026): CITY=parnu writes public/stats-map-prn.json with the Audru
-// circuit as the lap and the Audru rallycross as the orange line.
+// circuit as the lap and the Audru rallycross as the orange line. Rapla's (at its launch, 19 Dec 2026): CITY=rapla writes
+// public/stats-map-rpl.json with the KART track as the lap and the SUPERMOTO loop as the orange line.
 import fs from 'node:fs';
 
-const TLN = process.env.CITY === 'tallinn', PRN = process.env.CITY === 'parnu';
+const TLN = process.env.CITY === 'tallinn', PRN = process.env.CITY === 'parnu', RPL = process.env.CITY === 'rapla';
 const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url)));
-const DIR = TLN ? 'public/data/tln/' : PRN ? 'public/data/prn/' : 'public/data/';
+const DIR = TLN ? 'public/data/tln/' : PRN ? 'public/data/prn/' : RPL ? 'public/data/rpl/' : 'public/data/';
 const meta = read(`${DIR}meta.json`);
 const vec = read(`${DIR}vectors.json`);
-const track = read(TLN ? 'src/race/pirita.json' : PRN ? 'src/race/audru.json' : 'src/race/track.json');
-const raadi = TLN ? null : PRN ? (({ pts }) => ({ pts: [...pts, pts[0]], start: 0, finish: pts.length }))(read('src/race/audrurx.json')) : read('src/race/raadi.json');
+const track = read(TLN ? 'src/race/pirita.json' : PRN ? 'src/race/audru.json' : RPL ? 'src/race/rapla.json' : 'src/race/track.json');
+const ring = ({ pts }) => ({ pts: [...pts, pts[0]], start: 0, finish: pts.length });
+const raadi = TLN ? null : PRN ? ring(read('src/race/audrurx.json')) : RPL ? ring(read('src/race/raplasm.json')) : read('src/race/raadi.json');
 
 // Douglas-Peucker (a closed ring is done in two halves, or it would fold to its first point)
 function simplify(pts, tol) {
@@ -55,6 +57,6 @@ const out = {
   // the Majoraadi stage from its start to its finish (open, not a ring)
   ...(raadi ? { stage: r(simplify(raadi.pts.slice(raadi.start, raadi.finish + 1), 2)).flat() } : {}),
 };
-const FILE = TLN ? 'stats-map-tln.json' : PRN ? 'stats-map-prn.json' : 'stats-map.json';
+const FILE = TLN ? 'stats-map-tln.json' : PRN ? 'stats-map-prn.json' : RPL ? 'stats-map-rpl.json' : 'stats-map.json';
 fs.writeFileSync(new URL(`../public/${FILE}`, import.meta.url), JSON.stringify(out));
 console.log(FILE, (JSON.stringify(out).length / 1024).toFixed(0), 'KB,', roads.length, 'roads,', water.length, 'water');

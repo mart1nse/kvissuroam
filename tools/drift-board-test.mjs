@@ -122,8 +122,9 @@ let top = [];
 for (let t0 = Date.now(); Date.now() - t0 < 60000 && !top.length; await sleep(1000)) top = (await (await fetch(`${base}/api/drifts?city=rapla`)).json()).top || [];
 const refused = async () => (await (await fetch(`${base}/api/replay?refused=1&city=rapla`)).json()).map((r) => `${r.track} ${r.why}`).join(' | ');
 check('the server put it on the drift board', top.length === 1 && top[0].name === 'DriftTest' && top[0].car === 'm3', `${JSON.stringify(top)} refused: ${await refused()}`);
+check('with the lap\'s tyres, the kind on for 60 % of it', top[0]?.ty === 'road', `${top[0]?.ty}`);
 check('with the number the page counted, counted by itself from the drive', top[0]?.pts === one.lap.drift, `${top[0]?.pts} and ${one.lap.drift}`);
-check('the page sent the drive and no score', p.posts.length === 1 && !/"pts"|"drift"|"score"/.test(p.posts[0].slice(0, 200)) && Object.keys(JSON.parse(p.posts[0])).sort().join() === 'car,k,ms,z', Object.keys(JSON.parse(p.posts[0] || '{}')).join());
+check('the page sent the drive and no score', p.posts.length === 1 && !/"pts"|"drift"|"score"/.test(p.posts[0].slice(0, 200)) && Object.keys(JSON.parse(p.posts[0])).sort().join() === 'car,k,ms,ty,z', Object.keys(JSON.parse(p.posts[0] || '{}')).join());
 const rp = top[0] ? await fetch(`${base}/api/drift?id=${top[0].id}&city=rapla`) : null;
 check('its replay is kept', rp?.ok && rp.headers.get('x-pts') === String(top[0].pts) && (await rp.arrayBuffer()).byteLength > 1000);
 
@@ -145,8 +146,9 @@ await sleep(800);
 // (the drift scores have a tab of their own between KART and SUPERMOTO since 19 Dec 2026)
 await p.click('#board [data-tab="drift"]');
 await sleep(800);
-const brd = await p.evaluate(() => { const t = document.querySelector('#board table.drifts'); return { rows: t ? [...t.querySelectorAll('tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ')) : null, rp: t?.querySelector('[data-rp]')?.dataset.rp || '', best: [...document.querySelectorAll('#board p.today')].map((x) => x.innerText).join(' | ') }; });
+const brd = await p.evaluate(() => { const t = document.querySelector('#board table.drifts'); return { rows: t ? [...t.querySelectorAll('tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ')) : null, rp: t?.querySelector('[data-rp]')?.dataset.rp || '', ty: t ? [...t.querySelectorAll('tbody tr .tymark')].map((m) => m.className).join() : '', best: [...document.querySelectorAll('#board p.today')].map((x) => x.innerText).join(' | ') }; });
 check('LAP TIMES in Rapla lists the drift scores on its DRIFT tab', brd.rows?.length === 1 && brd.rows[0].includes('DriftTest') && brd.rows[0].includes(String(one.lap.drift)), JSON.stringify(brd));
+check('the row has the lap\'s tyre mark', brd.ty === 'tymark road', brd.ty);
 check('with this browser\'s best', brd.best.includes(`YOUR BEST ${one.lap.drift}`), brd.best);
 await p.click('#board table.drifts [data-rp]');
 const watching = await p.waitForFunction(() => document.body.classList.contains('watching'), null, { timeout: 90000 }).then(() => true, () => false);

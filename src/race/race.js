@@ -537,6 +537,13 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     // (6)
     poolPut(car, live, c);
   }
+  // (the drift board says the lap's tyres: the kind on for at least 60 % of it, else both, the more used first; Martin
+  // 19 Dec 2026: "for drift records list the tire type that was used at least for 60% of the lap")
+  const driftTyres = (tyT, now) => {
+    const r = tyT.road || 0, g = tyT.gravel || 0, t = r + g;
+    if (!(t > 0)) return now === 'gravel' ? 'gravel' : 'road';
+    return r >= 0.6 * t ? 'road' : g >= 0.6 * t ? 'gravel' : g > r ? 'gravel+road' : 'road+gravel';
+  };
   const fmtDrift = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   // The standout moments of a slide fly up to the pill as a small mark (Martin 14 Dec 2026: "when a successful
   // transition or some nice multiplier was reache,d then let it come from the center of the car to the top where the
@@ -891,7 +898,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   if (st.cutPen) lap.cut = st.cutPen;      // (of them the corner cuts': an Audru race's finish has these, racemode.js)
                   // (Rapla: the lap's drift score, when its drive was kept; the server counts it again from the drive)
                   const dpts = drift && trace ? drift.points : null;
-                  if (dpts != null) lap.drift = dpts;
+                  if (dpts != null) { lap.drift = dpts; lap.dty = driftTyres(st.tyT, car.tyres); }
                   // (LAP, not FINISH: a hotlap's end, not to be taken for a race's; Martin 3 Dec 2026)
                   showSplit('LAP', total, refAt(ref || refLaps(carId), null));
                   if (dpts != null) {

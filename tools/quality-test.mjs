@@ -444,4 +444,23 @@ function runSharp(start, card, seconds = 300, timed = true) {
   check(!again && b.level === 6, `and card hitches move nothing for a while after (level ${b.level})`);
 }
 
+// 17. an Android phone on a fast screen keeps its detail for a steady 40 (Martin, 19 Dec 2026: "40-50 is something that is
+// already fairly fine. i think perhaps make the high graphics a bit more prio even if you have to force to 40 fps")
+{
+  const run = (opts, ms, k, hz, secs) => {
+    const g = createGovernor({ levels: 8, start: 5, top: 7, slow: true, ...opts });
+    // (the lowest rung it went to: frames that do not speed up are put back after three steps, 'no gain')
+    let low = g.level;
+    for (let t = 0; t < secs * 1000; t += ms) { g.feed(ms / k, null, k > 1, k, hz); low = Math.min(low, g.level); }
+    return low < 5 ? low : g.level;
+  };
+  check(run({ brisk: true }, 25, 1, 120, 30) === 5, 'an Android phone on a 120 Hz screen at 40 a second keeps its rung');
+  check(run({ brisk: false }, 25, 1, 120, 30) < 5, 'an iPhone at 40 a second goes down, as before');
+  check(run({ brisk: true }, 25, 1, 60, 30) < 5, 'an Android phone on a 60 Hz screen at 40 a second goes down, as before');
+  check(run({ brisk: true }, 31, 1, 120, 30) < 5, 'an Android phone at 32 a second goes down');
+  check(run({ brisk: true }, 25, 3, 120, 40) > 5, 'held to a steady 40 (every 3rd refresh) and keeping it, it climbs');
+  check(run({ brisk: true }, 33.3, 3, 120, 30) < 5, 'held to 40 and not keeping it (30 a second), it goes down');
+  check(run({ brisk: true }, 33.3, 4, 120, 40) === 5, 'held to 30 it climbs nothing, as before');
+}
+
 process.exit(failed ? 1 : 0);

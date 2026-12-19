@@ -25,7 +25,8 @@ import { DROP, FONT, drawMark, loadFont } from '../hologram.js';
 import { POSTER_URL } from '../adverts.js';
 import { pastel } from '../pastel.js';
 import { drawWinbaumSign } from '../winbaum.js';
-import { PARNU } from '../../city.js';
+import { PARNU, RAPLA } from '../../city.js';
+import { ledMat } from '../../fogblack.js';
 
 export const ANDERSONS_URL = 'https://andersonbeer.com/';
 export const WINBAUM_URL = 'https://www.winbaum.ee/';
@@ -132,7 +133,39 @@ const gantrySign = (w) => Math.min(2.6, w / picture('linnaringGantry').aspect);
 // how far the gantry's towers and truss go up over its beam (1.6 m) so the sign (its foot at the beam's) fits under them,
 // for a gantry `half` m to each side of its middle (the beam's free face is 0.1 m in from the towers)
 export const gantryLift = (half) => Math.max(0, gantrySign(2 * half - 0.2) - 1.6);
-export function linnaringGantry(arch, depth) {
+// glow: the sign drawn as a light of its own and lines of light along the beam's lower edges and up the towers' inner
+// edges (Rapla's, Martin 19 Dec 2026: "make it glow too so if i drive underit, it mirrors"): the finish's glow takes
+// what is bright, and the car's paint, the pools and the tarmac's film mirror them three times as bright (ledMat,
+// LED_LOOK). Pink on the face the cars come to, cyan on the far one. One merged piece of eight boxes, one material.
+const GLOW_A = new THREE.Color(0xff4fe0), GLOW_B = new THREE.Color(0x3ff4ff);
+let glowMat = null;
+function gantryLights(arch, depth) {
+  const [bx0, by0, bx1] = arch.panels.beam, clear = by0 - 0.2, a = -bx0 + 0.1, TD = 1.2;
+  const pos = [], col = [], idx = [];
+  const box = (w, h, d, x, y, z, c) => {
+    const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z);
+    const o = pos.length / 3, p = g.attributes.position.array;
+    pos.push(...p);
+    for (let i = 0; i < p.length / 3; i++) col.push(c.r, c.g, c.b);
+    idx.push(...g.index.array.map((i) => i + o));
+    g.dispose();
+  };
+  for (const s of [-1, 1]) {
+    const c = s > 0 ? GLOW_A : GLOW_B;
+    box(bx1 - bx0 + 0.2, 0.07, 0.07, 0, clear - 0.035, s * (depth / 2 - 0.06), c);                  // the beam's lower edge
+    for (const t of [-1, 1]) box(0.07, clear - 0.25, 0.07, t * (a - 0.04), 0.25 + (clear - 0.25) / 2, s * (TD / 2 - 0.12), c);  // up a tower's inner edge
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  glowMat ||= ledMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: true }));
+  const mesh = new THREE.Mesh(geo, glowMat);
+  mesh.name = 'gantry lights';
+  return mesh;
+}
+let signGlowMat = null;
+export function linnaringGantry(arch, depth, { glow = false } = {}) {
   // (a sign on the beam as wide as its free face, taller than the beam: the part over its top on a black backing)
   // (15:03 "show the scaffolding again on top of the linnaring banner ... bring it down 10cm": the sign's foot level with
   // the beam's, the towers and truss raised over it by gantryLift)
@@ -148,9 +181,11 @@ export function linnaringGantry(arch, depth) {
   for (const name of ['position', 'normal', 'uv']) geo.setAttribute(name, new THREE.Float32BufferAttribute([...geos[0].attributes[name].array, ...geos[1].attributes[name].array], geos[0].attributes[name].itemSize));
   geo.setIndex([...geos[0].index.array, ...geos[1].index.array.map((i) => i + geos[0].attributes.position.count)]);
   geos.forEach((g) => g.dispose());
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: pic.tex, color: 0xeeeeee, fog: true }));
+  const mat = glow ? (signGlowMat ||= ledMat(new THREE.MeshBasicMaterial({ map: pic.tex, toneMapped: false, fog: true }))) : new THREE.MeshBasicMaterial({ map: pic.tex, color: 0xeeeeee, fog: true });
+  const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'audru-gantry-linnaring';
   arch.group.add(mesh);
+  if (glow) arch.group.add(gantryLights(arch, depth));
   if (y0 + h > beamTop) {
     const bh = y0 + h - beamTop + 0.05, back = new THREE.Mesh(new THREE.BoxGeometry(w, bh, depth), new THREE.MeshLambertMaterial({ color: 0x1c1c1f }));
     back.position.set((x0 + x1) / 2, beamTop - 0.05 + bh / 2, 0);
@@ -540,9 +575,9 @@ export function audruAdsReady() {
     asked = performance.now();
     loadFont().then(() => { fontOk = true; });
   }
-  return (fontOk && posterOk) || performance.now() - asked > 12000;
+  return (fontOk && (posterOk || !PARNU)) || performance.now() - asked > 12000;      // (Rapla's gantries need the font alone)
 }
-if (PARNU && typeof document !== 'undefined') audruAdsReady();
+if ((PARNU || RAPLA) && typeof document !== 'undefined') audruAdsReady();
 
 // ---------------------------------------------------------------- the banners
 // One sponsor's banners: faces added along lines with `strip`, then `mesh()` makes the one mesh of them.

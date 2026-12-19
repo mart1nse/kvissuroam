@@ -42,12 +42,15 @@ import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { trackEdge } from '../../race/trackedge.js';
 import { kartLamps, lampSolids } from './lamps.js';
+import { buildArch } from '../../race/arch.js';
+import { audruAdsReady, linnaringGantry, gantryLift } from '../prn/audruads.js';
 import SM from '../../race/raplasm.json';
 import LINE from '../../race/raplaline.json';
 import { lineGrip } from '../../race/linegrip.js';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
+export const KART_ARCH_OUT = 1, KART_ARCH_CLEAR = 4.3;     // the start line's gantry (see the build)
 const SM_GRASS = typeof location === 'undefined' || !/[?&](smgrass|rich)=0/.test(location.search);
 const HW = Array.isArray(RAPLA_LAP.hw) ? RAPLA_LAP.hw : P.map(() => RAPLA_LAP.hw);
 // the lap's right-hand normal at each point (x, z; z grows south): (-tz, tx) of the direction along it
@@ -481,6 +484,18 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       g.setIndex(idx);
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf1efe9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       m.name = 'painted lines'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+    }
+    yield;
+
+    // ---- the game's black gantry over the start line with LINNARING on its beam, glowing (Martin 19 Dec 2026: "also add
+    // the same gantry to the main track start finish too with linnaring logo. replace it with the current halo gantry"):
+    // as the SUPERMOTO line's, its towers' inner faces KART_ARCH_OUT m outside the painted edge lines, the beam
+    // KART_ARCH_CLEAR m up (src/race/decor.js leaves out its posts of light and START · FINISH banner on a Rapla page)
+    {
+      while (!audruAdsReady()) yield 'wait';
+      const a = P[0], b = P[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), half = HW[0] + KART_ARCH_OUT;
+      const arch = buildArch({ group, world, x: a[0], z: a[1], tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, half, clear: KART_ARCH_CLEAR, neon: true, lines: false, lift: gantryLift(half) });
+      linnaringGantry(arch, arch.depth, { glow: true });
     }
     yield;
 

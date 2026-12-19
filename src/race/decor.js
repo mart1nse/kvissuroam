@@ -1,7 +1,7 @@
 // Track furniture: glowing chevron boards hovering over each corner (pointing the way to turn)
 // and a start/finish gantry with a chequered line across Küüni. Built as the ground loads.
 import * as THREE from 'three';
-import { TARTU, PARNU } from '../city.js';
+import { TARTU, PARNU, RAPLA } from '../city.js';
 import { fader } from './fade.js';
 import { fogBlack } from '../fogblack.js';
 
@@ -9,7 +9,8 @@ import { fogBlack } from '../fogblack.js';
 // our black gantry"), so the line gets no posts of light, and no START · FINISH banner either ("you can remove ... the
 // start finish text with the racing checkers"): the chequered band on the road and the race's finish halo stay
 // (clear: m under the gantry's beam, as buildArch makes it)
-const ON_ARCH = PARNU ? { clear: 4.6 } : null;
+// Rapla's KART line too since 19 Dec 2026 (src/world/rpl/kart.js; Martin: "replace it with the current halo gantry")
+const ON_ARCH = PARNU ? { clear: 4.6 } : RAPLA ? { clear: 4.3 } : null;
 
 const TURN = 0.5;              // radians of heading change over ~30 m that count as a corner
 

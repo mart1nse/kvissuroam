@@ -133,7 +133,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
 {
   const old = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) } };
   recOf = { tallinn: old, parnu: old };
-  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&audru=1');
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&audru=1&rapla=0');
   await ask(p);
   check('three cities, Tartu: Pärnu\'s room asked beside Tallinn\'s', asked.some((u) => u.includes('city=parnu')) && asked.some((u) => u.includes('city=tallinn')), asked.slice(-4).join(' '));
   check('three cities, Tartu: old ones not shown', !(await pill(p)).on);
@@ -179,7 +179,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   const t0 = { lap: { ms: 70000, name: 'A', car: 'm3', at: ago(500) }, raadi: { ms: 300000, name: 'B', car: 'impreza', at: ago(500) } };
   const l0 = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) }, velo: { ms: 16100, name: 'Slowpoke', car: 'f40', at: ago(120) } };
   recOf = { tartu: t0, tallinn: l0 };
-  const { p, asked } = await open(ctx, '&audru=1&city=parnu');
+  const { p, asked } = await open(ctx, '&audru=1&rapla=0&city=parnu');
   await ask(p);
   check(`three cities, Pärnu ${kind}: Tartu's and Tallinn's rooms asked`, asked.some((u) => u.includes('/api/online') && !u.includes('city=')) && asked.some((u) => u.includes('city=tallinn')), asked.slice(-4).join(' '));
   check(`three cities, Pärnu ${kind}: old ones not shown`, !(await pill(p)).on);

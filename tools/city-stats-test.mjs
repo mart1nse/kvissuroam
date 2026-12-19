@@ -166,9 +166,8 @@ console.log('server: ok');
   assert.deepEqual(Object.fromEntries(r.players.map((p) => [p.name, p.hot || null])), { Toome: 'toome', Stage: null }, 'Tartu: Toomemägi; a Majoraadi run is not tagged so');
   const pa = await online('parnu', [['Audru', [-100, 170, 8], true]]);
   assert.deepEqual(pa.players.map((p) => p.hot), ['audru'], 'Pärnu: Audru');
-  // Rapla, the fourth city behind ?rapla=1 (12 Dec 2026): its kart track's hotlap is named, and its room tells /stats
-  // nothing until it goes live (its minutes would count as Tartu's: worker/stats.js knows three cities), as Pärnu's
-  // room did not before its launch; Pärnu's room does
+  // Rapla, the fourth city (12 Dec 2026, live since 19 Dec): its kart track's hotlap is named, and its room tells /stats
+  // its minutes, races and drag counts under its own name since its launch, as Pärnu's does
   const ra = await online('rapla', [['Kart', [7.6, 75.3, 8], true]]);
   assert.deepEqual(ra.players.map((p) => p.hot), ['rapla'], 'Rapla: the kart track');
   {
@@ -183,7 +182,7 @@ console.log('server: ok');
       L.loadTick(now); L.raceStat({ n: 2 }); L.dragStat({ k: 'run' });
     }
     await new Promise((r) => setTimeout(r, 20));
-    assert.deepEqual(told, ['load parnu', 'race parnu', 'drag parnu'], 'Rapla\'s room tells /stats nothing, Pärnu\'s does');
+    assert.deepEqual(told, ['load rapla', 'race rapla', 'drag rapla', 'load parnu', 'race parnu', 'drag parnu'], 'Rapla\'s and Pärnu\'s rooms tell /stats under their own names');
   }
   globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
   console.log('online hotlaps: ok');
@@ -214,7 +213,7 @@ const port = srv.address().port;
 const errors = [];
 const pw = await chromium.launch();
 const WHO = { tartu: ['TartuTiit', 'toome', 3], tallinn: ['TallinnTom', 'pirita', 2], parnu: ['PärnuPeeter', 'audru', 1] };
-const online = (city) => { const [name, hot, total] = WHO[city || 'tartu']; return JSON.stringify({ now: RealDate.now(), total, drv: 1, at: { hot: 1 }, players: [{ name, car: 'focus', drv: true, hot, since: RealDate.now() - 60000 }] }); };
+const online = (city) => { if (!WHO[city || 'tartu']) return JSON.stringify({ now: RealDate.now(), total: 0, drv: 0, at: {}, players: [] }); const [name, hot, total] = WHO[city || 'tartu']; return JSON.stringify({ now: RealDate.now(), total, drv: 1, at: { hot: 1 }, players: [{ name, car: 'focus', drv: true, hot, since: RealDate.now() - 60000 }] }); };
 for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 }, deviceScaleFactor: out ? 2 : 1 }], ['phone', { ...devices['iPhone 13'] }]]) {
   const c = await pw.newContext(opts);
   const p = await c.newPage();
@@ -224,12 +223,12 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
   // Both cities, the default (Martin 1 Dec 2026): shared cards added together, each city's circuits apart, a map button per
   // city; and Tartu or Tallinn alone ("still leave the toggle options")
   const views = [
-    ['all', ['TARTU, TALLINN AND PÄRNU', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
+    ['all', ['TARTU, TALLINN, PÄRNU AND RAPLA', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
       'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE', 'WHERE PEOPLE DRIVE IN TARTU', 'PIRITA-KOSE HOTLAP', 'TOOMEMÄGI HOTLAP', 'STATS · 6 ONLINE', '1 ON A HOTLAP', '47\nGAME VISITS',
       'AUDRU CIRCUIT LAP', 'AUDRU RALLYCROSS', 'RALLYCROSS BOARD, ALL TIME', 'ONLINE RACES IN PÄRNU', 'ONLINE NOW IN PÄRNU', 'PÄRNUPEETER', 'AUDRU HOTLAP', 'RALLYCROSS LAPS FINISHED']],
     ['tartu', ['TOOMEMÄGI LAP', 'MAJORAADI STAGE', 'TARTUTIIT', 'WHERE PEOPLE DRIVE IN TARTU', '30\nGAME VISITS'], ['PIRITA-KOSE', 'VELODROME', 'TALLINNTOM', 'AUDRU', 'PÄRNUPEETER']],
     ['tallinn', ['PIRITA-KOSE LAP', 'HOW PIRITA-KOSE LAPS ENDED', 'VELODROME LAPS FINISHED PER CAR', 'WHERE PEOPLE DRIVE IN TALLINN', 'TALLINNTOM', '12\nGAME VISITS'], ['MAJORAADI STAGE', 'TOOMEMÄGI LAP', 'TARTUTIIT', 'AUDRU']],
-    ['parnu', ['AUDRU CIRCUIT LAP', 'HOW AUDRU CIRCUIT LAPS ENDED', 'AUDRU RALLYCROSS', 'RALLYCROSS LAPS FINISHED PER CAR', 'RALLYCROSS BOARD, ALL TIME', 'AUDRU CIRCUIT LAP BOARD, ALL TIME', 'WHERE PEOPLE DRIVE IN PÄRNU', 'PÄRNUPEETER', 'AUDRU HOTLAP', '5\nGAME VISITS'],
+    ['parnu', ['AUDRU CIRCUIT LAP', 'HOW AUDRU CIRCUIT LAPS ENDED', 'AUDRU RALLYCROSS', 'AUDRU RALLYCROSS LAPS FINISHED PER CAR', 'AUDRU RALLYCROSS BOARD, ALL TIME', 'AUDRU CIRCUIT LAP BOARD, ALL TIME', 'WHERE PEOPLE DRIVE IN PÄRNU', 'PÄRNUPEETER', 'AUDRU HOTLAP', '5\nGAME VISITS'],
       ['MAJORAADI STAGE', 'TOOMEMÄGI LAP', 'PIRITA-KOSE', 'VELODROME', 'TARTUTIIT', 'TALLINNTOM']],
   ];
   for (const [cty, words, not = []] of views) for (const per of ['7', '1']) {
@@ -256,8 +255,8 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
     });
     assert.ok(hl, `${dev} ${cty} ${per}: the hotlapping card`);
     assert.ok(hl.first, `${dev} ${cty}: the hotlapping card first`);
-    const HLR = { tartu: ['Toomemägi', 'Majoraadi stage', 'Drag strip'], tallinn: ['Pirita-Kose', 'Velodrome'], parnu: ['Audru circuit', 'Audru rallycross'] };
-    assert.deepEqual(hl.rows, cty === 'all' ? [...HLR.tartu, ...HLR.tallinn, ...HLR.parnu] : HLR[cty], `${dev} ${cty}: the tracks`);
+    const HLR = { tartu: ['Toomemägi', 'Majoraadi stage', 'Drag strip'], tallinn: ['Pirita-Kose', 'Velodrome'], parnu: ['Audru circuit', 'Audru rallycross'], rapla: ['Rapla KART', 'Rapla SUPERMOTO'] };
+    assert.deepEqual(hl.rows, cty === 'all' ? [...HLR.tartu, ...HLR.tallinn, ...HLR.parnu, ...HLR.rapla] : HLR[cty], `${dev} ${cty}: the tracks`);
     assert.ok(hl.fill.every((h, i) => (/^0(\.0)?( km)?$/.test(hl.figs[i]) ? h === 0 : Math.abs(h - 200) <= 1)), `${dev} ${cty}: each column filled, an empty one when its total is 0 (${hl.fill}; ${hl.figs})`);
     // (Tartu: 6 Toomemägi laps of 80 s and 4.9 km, 12 started; 2 Majoraadi runs. Tallinn: a Pirita-Kose lap of 75 s, the
     // velodrome's 80 s, the terrace not in the card. Pärnu: an Audru lap of 100 s, the rallycross's 160 s and 2 km)

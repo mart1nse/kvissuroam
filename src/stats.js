@@ -81,7 +81,7 @@ const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
   && !(loadMs && !once.has('load')) && !(loaded && !once.has('loaded')) && !(drove && !once.has('drove'));
 
 function send(leaving = false, closing = false) {
-  if (!on || CITY === 'rapla') return;      // (Rapla behind ?rapla=1 is kept out of /stats until it goes live, as Pärnu was)
+  if (!on) return;      // (Rapla's pages counted from its launch, 19 Dec 2026, as Pärnu's from 9 Dec)
   // a lap still running as the page closes was given up
   if (closing && lapCp >= 0) { stats.lap('quit', lapCp); lapCp = -1; }
   if (closing && onStage) { inc(b.stage, 'x:quit'); onStage = false; }
@@ -97,7 +97,7 @@ function send(leaving = false, closing = false) {
   out.u = uslot;
   // Tallinn's bundles are kept apart on the server (worker/stats.js; Martin 1 Dec 2026, "make stats also reflect
   // tallinn"): its lap is Pirita-Kose and its map squares are another map's. Tartu's carry no city, as before.
-  if (CITY !== 'tartu') out.city = CITY;      // ('tallinn'; 'parnu', counted since its launch on 9 Dec 2026)
+  if (CITY !== 'tartu') out.city = CITY;      // ('tallinn'; 'parnu', counted since its launch on 9 Dec 2026; 'rapla' since 19 Dec)
   out.km = Math.round(out.km * 100) / 100;
   for (const k of ['menu', 'drive']) out[k] = Math.round(out[k] * 10) / 10;
   for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'hitT', 'runT', 'ad']) for (const [kk, v] of Object.entries(out[k])) out[k][kk] = Math.round(v * 10) / 10;

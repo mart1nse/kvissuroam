@@ -17,7 +17,8 @@
 // room keeps it, the velodrome's laps with the banking's grip as the server judges them, and the terrace board's list);
 // a line about Tallinn says so. Pärnu's since its launch, 9 Dec 2026: the Audru circuit under 'toomemagi', the rallycross
 // under 'rx' through its own rules again (worker/rxcheck.js) and its gravel judged as loose as the server does.
-// --city tartu, --city tallinn or --city parnu reads one.
+// Rapla's since its launch, 19 Dec 2026: KART under 'toomemagi', SUPERMOTO under 'rx' through its own course's rules
+// (worker/rxcheck.js SM_CHECK). --city tartu, --city tallinn, --city parnu or --city rapla reads one.
 // Prints one line when all is well, and a line for each thing worth a look. --from reads laps.json and
 // replay-<track>-<car>.gz from a folder instead of the site (the test of this script does).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -31,7 +32,7 @@ register('data:text/javascript,' + encodeURIComponent(`export async function loa
   return n(u, c);
 }`));
 const { stageCheck } = await import('../worker/stagecheck.js');
-const { rxCheck, rxLoose } = await import('../worker/rxcheck.js');
+const RXC = await import('../worker/rxcheck.js');
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const SITE = arg('site', 'https://www.linnaring.com'), FROM = arg('from'), OUT = arg('json');
@@ -103,8 +104,9 @@ async function audit(city) {
       if (row.stage) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE RUN DOES NOT HOLD by the stage's rules (${row.stage})`);
     }
     if (l.track === 'rx') {
+      const { rxCheck, rxLoose } = city === 'rapla' ? RXC.SM_CHECK : RXC;
       row.rx = rxCheck(xs, zs, l.pen || 0);
-      if (row.rx) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE LAP DOES NOT HOLD by the rallycross's rules (${row.rx})`);
+      if (row.rx) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE LAP DOES NOT HOLD by the ${city === 'rapla' ? 'SUPERMOTO lap' : 'rallycross'}'s rules (${row.rx})`);
       where.loose = rxLoose(xs, zs);
     }
     if (!lim) { row.note = 'not judged'; continue; }
@@ -202,13 +204,13 @@ async function audit(city) {
   // (Tallinn's terrace board on the TV tower: listed only, the server judges those laps as they come, src/world/tln/towerrules.js)
   let tower = '';
   if (city === 'tallinn' && !FROM) { const t = await get('/api/towerlaps').catch(() => null); out.tower = t?.top || []; tower = ` Terrace board: ${out.tower.length} names${out.tower[0] ? `, best ${fmt(out.tower[0].ms)} ${out.tower[0].name} (${out.tower[0].car})` : ''}.`; }
-  console.log(`BOARDS${city === 'tallinn' ? ' (Tallinn)' : city === 'parnu' ? ' (Pärnu)' : both ? ' (Tartu)' : ''}: ${out.records.length} records (${judged} drives judged against their car), ${[...byCar.values()].reduce((s, r) => s + r.length, 0)} laps' split times compared.${tower} ${notes.length ? `${notes.length} worth a look:` : 'Nothing stands out.'}`);
+  console.log(`BOARDS${city === 'tallinn' ? ' (Tallinn)' : city === 'parnu' ? ' (Pärnu)' : city === 'rapla' ? ' (Rapla)' : both ? ' (Tartu)' : ''}: ${out.records.length} records (${judged} drives judged against their car), ${[...byCar.values()].reduce((s, r) => s + r.length, 0)} laps' split times compared.${tower} ${notes.length ? `${notes.length} worth a look:` : 'Nothing stands out.'}`);
   for (const n of notes) console.log(`  ${n}`);
   console.log(`  refused by the server in the last 24 h (of its last 50): ${ref || 'none'}`);
   for (const r of room) console.log(`  ${r}`);
   return out;
 }
-const only = arg('city'), cities = FROM ? ['tartu'] : only ? [only] : ['tartu', 'tallinn', 'parnu'], both = cities.length > 1;
+const only = arg('city'), cities = FROM ? ['tartu'] : only ? [only] : ['tartu', 'tallinn', 'parnu', 'rapla'], both = cities.length > 1;
 const all = [];
 for (const c of cities) all.push(await audit(c));
 // (the first city's answer at the top, each other one under its name)

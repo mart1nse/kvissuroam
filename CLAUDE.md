@@ -1495,12 +1495,12 @@ about 45 minutes, `only=flag,garage,trips,places,race,board,lap,stats`): the fla
 cities, every place at Audru by every way out, a race, the boards, a lap to Pärnu's room, /stats. A new place or way
 in Pärnu gets its line there. Run it from a copy that nothing edits (`git worktree add`): `wrangler dev` builds again
 and restarts the rooms when a source file changes under it.
-Rapla, the fourth city (`?rapla=1`, 12 Dec 2026: the EST1 Karting kart track at Ridaküla first, the town after it), has
-`node tools/rapla-city-test.mjs` (after `npm run build`; about 5 minutes): the flag off, four cities with it, a Rapla
-page's own room, lap and browser keys, the trips by the city buttons and through the garage. Until Rapla goes live
-nothing of it reaches /stats: the page sends none (`send` in `src/stats.js`) and its room tells the stats object nothing
-(three lines in `worker/index.js`; its minutes would count as Tartu's). At its launch both go, and `worker/stats.js`,
-`worker/uniq.js` and `tools/board-audit.mjs` learn the city, as they did Pärnu's (#1667).
+Rapla, the fourth city (12 Dec 2026: the EST1 Karting kart track at Ridaküla first, the town after it; behind `?rapla=1`
+until its launch on 19 Dec 2026, `?rapla=0` the off switch since), has `node tools/rapla-city-test.mjs` (after `npm run
+build`; about 5 minutes): the off switch, four cities on a plain page, a Rapla page's own room, lap, stats and browser
+keys, the trips by the city buttons and through the garage. Its pages and its room go to /stats under the row's `rpl`
+(KART under the laps' keys, SUPERMOTO as `tl` rx:...), and `tools/board-audit.mjs` reads its room. Tests about three
+cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-pick-test, city-row-test's three-city part).
 - What passes between cities must know every city in `CITIES` (`src/city.js`), not "the other one": the record pill
   (`src/recnote.js`), the full room's offer (`src/fullnote.js`), a drag challenge (`worker/drag.js` carries the
   city it came from and goes to), the other cities' counts, names and boards. `node tools/record-note-test.mjs`,

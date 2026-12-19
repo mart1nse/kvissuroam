@@ -20,7 +20,7 @@ async function open(name, car, city = '') {
   page.on('pageerror', (e) => console.log(name, 'PAGEERR', e.message));
   if (process.env.WSDBG) page.on('websocket', (ws) => { ws.on('framereceived', (f) => { const d = String(f.payload); if (/"op":"(ch|chno|chgo|chx|chway|chok)"/.test(d)) console.log(name, '<-', d.slice(0, 200)); }); ws.on('framesent', (f) => { const d = String(f.payload); if (/"op":"(ch|chno|chok|chx|cht|chin)"/.test(d)) console.log(name, '->', d.slice(0, 200)); }); });
   // (?audru=1 on every page: Tartu's knows of Pärnu's drivers only with it, and Pärnu is a city only with it)
-  await page.goto(`${base}?drag=1&audru=1&q=low&trees=old${city ? `&city=${city}` : ''}`);
+  await page.goto(`${base}?drag=1&audru=1&rapla=0&q=low&trees=old${city ? `&city=${city}` : ''}`);
   await page.waitForFunction(() => window.__game?.mp?.(), null, { timeout: 240000 });
   await page.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
   await page.waitForFunction(() => __game.mode === 'drive' && __game.mp().online, null, { timeout: 180000 });

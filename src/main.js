@@ -6092,7 +6092,7 @@ function frame(ts) {
   // (since: the time since the drive began or the car was last put somewhere, a race's grid or a stage's start)
   const hit = hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, placedAt || 0)) / 1000 : 0 }, rafMs, every);
   // (and AUTO, where the card cannot be timed, takes a row of card hitches for a rung too heavy: src/quality.js rough)
-  if (hit?.why === 'card') { const ch = gfx.rough(gpuTimer.ms); if (ch) console.info(`graphics level ${ch.from + 1} -> ${ch.to + 1} (hitches from the graphics card)`); }
+  if (hit?.why === 'card') { const ch = gfx.rough(gpuTimer.ms); if (ch) console.info(`graphics level ${ch.from + 1} -> ${ch.to + 1} (${ch.why === 'rough' ? 'hitches from the graphics card' : 'the step down for card hitches bought nothing'})`); }
   lastFrame.net = netMs; lastFrame.car = 0;
 
   // ---- car visuals

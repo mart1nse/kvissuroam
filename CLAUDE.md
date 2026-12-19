@@ -229,7 +229,9 @@ enough to make that happen at DRIVE.
 - A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 40, 30; Martin, 15 Dec 2026): pictures held
   for the same number of refreshes read smoother than a higher rate that jumps. AUTO gives every picture one refresh
   more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing
-  and no change of graphics level, and tries the faster rate again when the frames show room (longer waits after each
+  (or, where the card is timed, the card past its pictures' refreshes in a tenth of them: Martin, 19 Dec 2026, Rapla with a
+  crowd, "seems a bit hitchy", the page on time and the card at its limit in 425 of 600 frames; `node tools/crowd-hitch.cjs
+  city=rapla draw count` says what the cars give the card) and no change of graphics level, and tries the faster rate again when the frames show room (longer waits after each
   try that misses, three and it stays). While held, the detail's governor judges frames as at the faster rate and climbs
   nothing, but an Android phone's (`brisk` in `createGovernor`, src/quality.js; Martin, 19 Dec 2026, his Xiaomi held at
   level 4 of 8: "would like android graphics to come higher on auto more quicker ... if I choose full it runs fine") climbs

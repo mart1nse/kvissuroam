@@ -270,6 +270,7 @@ export function createCar(spec, pose) {
     surface: 1,
     inWater: false, waterTime: 0, sunk: false, waterLevel: 0, waterIn: 0,   // (waterIn: how fast it was coming down as it went in, m/s, for the splash)
     hit: 0,                      // strength of the last impact (m/s), decays
+    railV: 0,                    // speed into a railing that scrubs (a deck's `scrub`), for whoever draws its marks; they set it back to 0
     crash: null,                 // on its way onto its roof, or lying on it (crash.js), until resetCar
     a: L * spec.cgFront, b: L * (1 - spec.cgFront),
     iz: spec.mass * (0.5 * L) ** 2 * 1.15,
@@ -2409,10 +2410,10 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
   const topY = (car.tip ? Math.max(car.y, car.tip.hS) : car.y) + 0.4;
   // (felt at the nose, the middle and the tail, as the terrace walls below are: with the middle alone a car nosed
   // square against a railing had its front wheels past the deck's edge, and fell through the bridge, 26 Nov)
-  let railD = 0, railX = 0, railZ = 0;
+  let railD = 0, railX = 0, railZ = 0, railMu = 0;
   if (world.railPush) {
     const mid = world.railPush(car.x, car.z, topY, hwid, tmpR);
-    if (mid) { railD = tmpR[2]; railX = tmpR[0]; railZ = tmpR[1]; }
+    if (mid) { railD = tmpR[2]; railX = tmpR[0]; railZ = tmpR[1]; railMu = tmpR[3]; }
     // (the nose and the tail against the railings of the deck the middle is on, and only an end that has been
     // inside them: a car reaching a deck from beside it, over the gap between the two decks of Sõpruse sild, is
     // not drawn in end by end; its middle, which has always been put inside at once, a metre in one step, is
@@ -2426,7 +2427,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
         const k = i === 0 ? 0.6 : -0.6, ex = car.x + fx * hl * k, ez = car.z + fz * hl * k;
         if (world.deckUnder(ex, ez, topY) !== deck) ends[i] = null;
         else if (!world.railPush(ex, ez, topY, hwid, tmpR, deck)) ends[i] = deck;
-        else if (ends[i] === deck && tmpR[2] > railD) { railD = tmpR[2]; railX = tmpR[0]; railZ = tmpR[1]; }
+        else if (ends[i] === deck && tmpR[2] > railD) { railD = tmpR[2]; railX = tmpR[0]; railZ = tmpR[1]; railMu = tmpR[3]; }
       }
     } else if (car.railIn) car.railIn[0] = car.railIn[1] = car.railIn[2] = null;
   }
@@ -2437,6 +2438,12 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     if (vn < 0) {
       crashHit(car, nx, nz, wvx, wvz);
       wvx -= 1.1 * vn * nx; wvz -= 1.1 * vn * nz;
+      // (a railing that scrubs, Rapla's supermoto bridge: rubbing along it takes speed off, as much as it is leant on)
+      if (railMu > 0) {
+        const vt = wvz * nx - wvx * nz, dv = Math.min(Math.abs(vt), -railMu * vn) * (vt < 0 ? -1 : 1);
+        wvx += dv * nz; wvz -= dv * nx;
+        if (-vn > car.railV) car.railV = -vn;
+      }
       car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
       car.hit = Math.max(car.hit, -vn);
     }

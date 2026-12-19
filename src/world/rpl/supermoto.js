@@ -288,7 +288,7 @@ export function smWorld(world) {
   // the deck (stations a metre apart; heights from its left edge to its right: level across)
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const q of DP) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
-  deck = { kind: 1, hw: HW, pts: DP.map(([x, z, y]) => [x, z, y, y]), ws: null, rs: null, wall: 0, pr: null, rail: RAILS, w: 0, land: 0, b: '', name: 'supermoto bridge', own: true, ri: 0.3, os: 0, nr: 0,
+  deck = { kind: 1, hw: HW, pts: DP.map(([x, z, y]) => [x, z, y, y]), ws: null, rs: null, wall: 0, pr: null, rail: RAILS, w: 0, land: 0, b: '', name: 'supermoto bridge', own: true, ri: 0.3, os: 0, nr: 0, scrub: RAIL_SCRUB,
     x0: x0 - HW - 2, z0: z0 - HW - 2, x1: x1 + HW + 2, z1: z1 + HW + 2 };
   world.decks.push(deck);
   // its closed sides: a car on the ground beside a low end is kept out from under it (and so not lifted onto it); one on
@@ -412,6 +412,110 @@ function grainAtlas(T) {
 // a colour made lighter or darker, and a number's own share of 0 to 1 (for shades that differ from part to part)
 const shade = (hex, f) => { const r = Math.min(255, ((hex >> 16) & 255) * f), g = Math.min(255, ((hex >> 8) & 255) * f), b = Math.min(255, (hex & 255) * f); return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b); };
 const hash1 = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---- the glass sides crack where a car hits them, and never break (Martin, 19 Dec 2026: "the bridge railing in
+// supermoto. if i hit it then let it crack, but not fully break. make sure that a bit of speed is scrubbed of if a player
+// wants to ride rthe railing"). One piece of CRACKS quads lying on the glass, flat until used, one small picture of two
+// crack stars; a hit beside an old crack widens that one, the oldest is used again when all are out. The scrubbing is
+// the deck's `scrub` (world.railPush, physics.js): rubbing along the railing takes off speed as the car leans on it.
+const CRACKS = 24, RAIL_AT = HW - 0.08, GLASS_H = 1.05, RAIL_SCRUB = 0.3, CRACK_V = 2;
+function crackPicture(T) {
+  const cv = document.createElement('canvas');
+  cv.width = T * 2; cv.height = T;
+  const cx = cv.getContext('2d');
+  let seed = 9173;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  cx.lineCap = 'round';
+  for (let v = 0; v < 2; v++) {
+    const ox = v * T + T * 0.5, oy = T * 0.56, rays = [];
+    cx.save(); cx.beginPath(); cx.rect(v * T + 1, 1, T - 2, T - 2); cx.clip();
+    // (the bruise at the hit, then long cracks out of it that kink and fork, thinner as they go)
+    const g = cx.createRadialGradient(ox, oy, 0, ox, oy, T * 0.16);
+    g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = g; cx.fillRect(v * T, 0, T, T);
+    const n = 9 + Math.floor(rnd() * 4);
+    for (let i = 0; i < n; i++) {
+      let a = (i + rnd() * 0.7) / n * Math.PI * 2, x = ox, y = oy, w = T / 64 * (1.1 + rnd() * 0.9);
+      const len = T * (0.2 + rnd() * 0.3) / Math.max(0.55, Math.abs(Math.sin(a)) * 1.25), steps = 5 + Math.floor(rnd() * 3), pts = [[x, y]];
+      for (let k = 0; k < steps; k++) {
+        a += (rnd() - 0.5) * 0.5;
+        const nx = x + Math.cos(a) * len / steps, ny = y + Math.sin(a) * len / steps;
+        cx.strokeStyle = `rgba(255,255,255,${0.95 - 0.5 * k / steps})`; cx.lineWidth = w * (1 - 0.6 * k / steps);
+        cx.beginPath(); cx.moveTo(x, y); cx.lineTo(nx, ny); cx.stroke();
+        if (k > 0 && rnd() < 0.3) { const b = a + (rnd() < 0.5 ? 0.8 : -0.8), bl = len / steps * (0.8 + rnd()); cx.lineWidth = w * 0.45; cx.beginPath(); cx.moveTo(nx, ny); cx.lineTo(nx + Math.cos(b) * bl, ny + Math.sin(b) * bl); cx.stroke(); }
+        x = nx; y = ny; pts.push([x, y]);
+      }
+      rays.push(pts);
+    }
+    // (and short cracks from one long crack to the next, in two rough rings)
+    cx.lineWidth = T / 64 * 0.6;
+    for (const at of [1, 3]) for (let i = 0; i < rays.length; i++) {
+      if (rnd() < 0.3) continue;
+      const a = rays[i][Math.min(at, rays[i].length - 1)], b = rays[(i + 1) % rays.length][Math.min(at + (rnd() < 0.5 ? 0 : 1), rays[(i + 1) % rays.length].length - 1)];
+      cx.strokeStyle = 'rgba(255,255,255,0.6)'; cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke();
+    }
+    cx.restore();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function glassCracks(phone) {
+  const pos = new Float32Array(CRACKS * 12), uv = new Float32Array(CRACKS * 8), ix = [];
+  for (let n = 0; n < CRACKS; n++) ix.push(n * 4, n * 4 + 1, n * 4 + 2, n * 4, n * 4 + 2, n * 4 + 3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage));
+  g.setIndex(ix);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(DP[DN >> 1][0], DP[DN >> 1][2], DP[DN >> 1][1]), DS[DN - 1] / 2 + 12);
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: crackPicture(phone ? 64 : 128), color: 0xeef8ff, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: true }));
+  mesh.name = 'supermoto bridge glass cracks'; mesh.renderOrder = 3;
+  // each crack: its side, its place along the deck (stations) and its width (m); `next` the slot a new one takes
+  const side = new Int8Array(CRACKS), mid = new Float32Array(CRACKS), wide = new Float32Array(CRACKS), kind = new Uint8Array(CRACKS);
+  let next = 0, last = 0;
+  // a point of the glass: s stations along, sd its side, y over the deck
+  const put = (o, s, sd, y) => {
+    const k = Math.min(DN - 2, Math.max(0, Math.floor(s))), f = s - k, a = DP[k], b = DP[k + 1], t = DT[f < 0.5 ? k : k + 1], d = RAIL_AT - 0.03;
+    pos[o] = a[0] + (b[0] - a[0]) * f + t[1] * sd * d; pos[o + 1] = a[2] + (b[2] - a[2]) * f + y; pos[o + 2] = a[1] + (b[1] - a[1]) * f - t[0] * sd * d;
+  };
+  const lay = (n) => {
+    const h = wide[n] / 2, a = Math.max(RAILS[0], mid[n] - h), b = Math.min(RAILS[1], mid[n] + h), u0 = kind[n] & 1 ? 0.5 : 0, fl = kind[n] & 2;
+    // (the picture's part that fits the glass: a metre high out of the star's own height, its middle at a bumper's height)
+    const ua = (a - mid[n] + h) / wide[n], ub = (b - mid[n] + h) / wide[n], v0 = 0.44 - 0.4 * GLASS_H / wide[n], v1 = v0 + GLASS_H / wide[n];
+    put(n * 12, a, side[n], 0.04); put(n * 12 + 3, b, side[n], 0.04); put(n * 12 + 6, b, side[n], GLASS_H); put(n * 12 + 9, a, side[n], GLASS_H);
+    const U = (u) => u0 + 0.5 * (fl ? 1 - u : u);
+    uv.set([U(ua), v0, U(ub), v0, U(ub), v1, U(ua), v1], n * 8);
+    g.attributes.position.needsUpdate = true; g.attributes.uv.needsUpdate = true;
+  };
+  return {
+    mesh,
+    // our car's speed into the railing since the last frame (car.railV, written by the physics)
+    hit(car, now) {
+      const v = car.railV;
+      car.railV = 0;
+      if (v < CRACK_V) return;
+      let best = 0, bd = Infinity;
+      for (let k = 0; k < DN; k++) { const d = Math.hypot(car.x - DP[k][0], car.z - DP[k][1]); if (d < bd) { bd = d; best = k; } }
+      if (bd > HW + 2 || Math.abs(car.y - DP[best][2]) > 2.5) return;
+      const dx = car.x - DP[best][0], dz = car.z - DP[best][1], t = DT[best];
+      const s = Math.min(RAILS[1], Math.max(RAILS[0], best + dx * t[0] + dz * t[1])), sd = dx * t[1] - dz * t[0] > 0 ? 1 : -1, w = Math.min(2.6, 1 + v * 0.14);
+      // (beside a crack already there: that one grows, a fifth at a time, to 3.2 m at most)
+      for (let n = 0; n < CRACKS; n++) {
+        if (side[n] !== sd || Math.abs(mid[n] - s) > Math.max(0.9, wide[n] * 0.45)) continue;
+        if (now - last < 250) return;
+        last = now;
+        wide[n] = Math.min(3.2, Math.max(wide[n] * 1.2, w)); lay(n);
+        return;
+      }
+      last = now;
+      const n = next; next = (next + 1) % CRACKS;
+      side[n] = sd; mid[n] = s; wide[n] = w; kind[n] = (Math.floor(s * 7.3) + (sd > 0 ? 1 : 0)) & 3;
+      lay(n);
+    },
+    // whole again (H, the garage)
+    reset() { if (side.every((q) => q === 0)) return; side.fill(0); pos.fill(0); next = 0; g.attributes.position.needsUpdate = true; },
+  };
+}
 
 // ---- the drafts' own parts (`?smbridge=1` and `2`): glass sides on slim posts, light along the deck's edges above and
 // below, and leaning pylons where the trestles stood (the same places: the piers a car under the deck meets are as before)
@@ -659,6 +763,8 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: SCIFI === 2 ? 0xc9a8ff : 0xbfeaff, emissive: SCIFI === 2 ? 0x2a1640 : 0x10242c, transparent: true, opacity: SCIFI === 2 ? 0.34 : 0.28, depthWrite: false, side: THREE.DoubleSide }));
       m.name = 'supermoto bridge glass'; m.renderOrder = 2;
       group.add(m);
+      cracks = glassCracks(phone);
+      group.add(cracks.mesh);
       // the glow under it on the ground: added light, brightest under the deck's middle and where it flies low
       const u = underGlow(h);
       group.add(u);
@@ -734,7 +840,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     done = true;
   }
 
-  let ridges = null;
+  let ridges = null, cracks = null;
   // the glowing edge bands along both borders of the gravel (Martin 19 Dec 2026: "add left and right track halos to the
   // gravel parts"): the Audru rallycross's (src/world/prn/rxhalo.js), none on the kart tarmac or the bridge; main.js sets
   // which show
@@ -753,11 +859,12 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     get ridgeList() { return ridges; },
     // every frame: our car (null while watching somebody) and the others drawn near, as the rallycross's ridges
     ridges(car, dt, others) {
+      if (car && car.railV > 0) { if (cracks) cracks.hit(car, performance.now()); else car.railV = 0; }
       if (!ridges) return;
       const o = others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 420 ? others() : null;
       ridges.update(car, dt, o);
     },
-    resetRidges() { ridges?.reset(); },
+    resetRidges() { ridges?.reset(); cracks?.reset(); },
     update(car) {
       if (car) halo.update(car.x, car.z);
       if (car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 900) line.update(car);

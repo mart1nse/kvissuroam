@@ -24,7 +24,7 @@ const AHEAD = 0.6;                  // what is this far past the nose (or the ta
 const WALL = 1.6;                   // ...and the ground rising more steeply than this from the nose to there is a wall (m a metre, 58 deg; the banks rise 0.3 to 0.5, a few to 1.4)
 const SOLID = 0.3;                  // ...as is anything solid nearer than this (a house, a quay wall, the map's edge; m)
 const IDLE_SUNK = 4;                // lying still this long with nothing pushing it, it has sunk (s): GLUB, and the way back to dry land
-const tmpR = [0, 0, 0];
+const tmpR = [0, 0, 0, 0];
 
 // the Rocket's nozzles and fans work in the water just now
 export const swims = (car, input) => !!car.rocket && !input.rocketOff && !input.boostOff;

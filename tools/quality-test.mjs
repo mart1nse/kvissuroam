@@ -376,4 +376,72 @@ function runSharp(start, card, seconds = 300, timed = true) {
   check(low.level === 3, `never below rung 3 for card hitches (level ${low.level})`);
 }
 
+// 16. an Android phone (brisk; Martin, 19 Dec 2026, his Xiaomi held at level 4 of 8 with its frames held to 60 a second
+// on a 120 Hz screen: "would like android graphics to come higher on auto more quicker ... if I choose full it runs fine")
+{
+  // a rung per 12 s of room, not 30
+  const g = createGovernor({ levels: 8, start: 3, slow: true, brisk: true });
+  const ups = [];
+  let t = 0;
+  while (t < 60000) { t += 16.7; if (g.feed(16.7)) ups.push(Math.round(t / 1000)); }
+  check(ups.length === 4 && ups[0] >= 12 && ups[0] <= 16, `an Android phone climbs a rung per 12 s or so (${ups.join(', ')} s)`);
+  // frames held to 60 on a 120 Hz screen (every 2nd refresh), on time: climbs as FULL would; an iPhone does not
+  const held = (brisk, ms) => {
+    const h = createGovernor({ levels: 8, start: 3, slow: true, brisk });
+    for (let t2 = 0; t2 < 6200; t2 += 8.34) h.feed(8.34, null, false);   // (a 120 Hz screen seen first)
+    const at = h.level;
+    for (let t2 = 0; t2 < 60000; t2 += ms) h.feed(ms / 2, null, true, 2);
+    return [at, h.level];
+  };
+  const [a0, a1] = held(true, 16.68), [i0, i1] = held(false, 16.68);
+  check(a1 > a0, `an Android phone held to 60 a second still climbs while the held frames keep 60 (${a0} -> ${a1})`);
+  check(i1 === i0, `an iPhone held to 60 climbs nothing, as before (${i0} -> ${i1})`);
+  // held frames that do not keep their rate (a third of them a refresh late: median 20.8 ms, 48 a second): nothing
+  const h = createGovernor({ levels: 8, start: 3, slow: true, brisk: true });
+  for (let t2 = 0; t2 < 6200; t2 += 8.34) h.feed(8.34);
+  const from = h.level;
+  for (let t2 = 0, n = 0; t2 < 60000; n++) { const ms = n % 3 === 0 ? 25 : 20.8; t2 += ms; h.feed(ms / 2, null, true, 2); }
+  check(h.level <= from, `held frames that miss their rate climb nothing (${from} -> ${h.level})`);
+  // a climb whose held frames then miss their rate goes back down and is barred
+  {
+    const c = createGovernor({ levels: 8, start: 3, slow: true, brisk: true });
+    for (let t2 = 0; t2 < 6200; t2 += 8.34) c.feed(8.34);
+    let up = null, back = null;
+    for (let t2 = 0; t2 < 40000 && !back; t2 += 16.68) {
+      const ms = up && c.level === up.to ? 25 : 16.68;
+      const ch = c.feed(ms / 2, null, true, 2);
+      if (ch && ch.to > ch.from) up = up || ch; else if (ch) back = ch;
+    }
+    check(up && back && back.to === up.from, `a rung whose held frames then miss is left again (${up ? `${up.from}->${up.to}` : '-'}, ${back ? `${back.from}->${back.to}` : 'stayed'})`);
+  }
+  // drawn less sharp (dynres) but at a full 60: climbs
+  const d = createGovernor({ levels: 8, start: 3, slow: true, brisk: true });
+  for (let t2 = 0; t2 < 30000; t2 += 16.7) d.feed(16.7, null, true, 1);
+  check(d.level > 3, `an Android phone drawn less sharp at 60 a second climbs (level ${d.level})`);
+  // card hitches: a rung down, barred a minute, never for the session
+  const r = createGovernor({ levels: 8, start: 6, top: 6, slow: true, brisk: true });
+  const frames = (s) => { for (let t2 = 0; t2 < s * 1000; t2 += 16.7) r.feed(16.7); };
+  frames(10);
+  for (let k = 0; k < 3; k++) { frames(2); r.rough(); }
+  check(r.level === 5, `three card hitches take a rung down (level ${r.level})`);
+  frames(70);
+  check(r.level === 6, `and it is tried again after a minute (level ${r.level})`);
+  for (let k = 0; k < 3; k++) { frames(2); r.rough(); }
+  frames(70);
+  for (let k = 0; k < 3; k++) { frames(2); r.rough(); }
+  frames(200);
+  check(r.ceiling === 6, `card hitches never bar a rung for the session on Android (ceiling ${r.ceiling})`);
+  // hitches as many on the rung below within a minute: the step bought nothing, the rung is given back
+  const b = createGovernor({ levels: 8, start: 6, top: 6, slow: true, brisk: true });
+  for (let t2 = 0; t2 < 10000; t2 += 16.7) b.feed(16.7);
+  for (let k = 0; k < 3; k++) { for (let t2 = 0; t2 < 2000; t2 += 16.7) b.feed(16.7); b.rough(); }
+  const down = b.level;
+  let back = null;
+  for (let k = 0; k < 3; k++) { for (let t2 = 0; t2 < 3000; t2 += 16.7) b.feed(16.7); back = b.rough() || back; }
+  check(down === 5 && back?.why === 'rough no gain' && b.level === 6, `a step down for card hitches that bought nothing is given back (${down} -> ${b.level}, ${back?.why})`);
+  let again = null;
+  for (let k = 0; k < 6; k++) { for (let t2 = 0; t2 < 3000; t2 += 16.7) b.feed(16.7); again = b.rough() || again; }
+  check(!again && b.level === 6, `and card hitches move nothing for a while after (level ${b.level})`);
+}
+
 process.exit(failed ? 1 : 0);

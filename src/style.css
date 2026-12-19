@@ -630,19 +630,22 @@ body.touch #kofipanel .head :is(a, .x) { width: 3em; height: 3em; }
 /* (19 Dec 2026, of four drafts: "the layout and details of D, but move to the right and add back the background pill. also
    change the yellow/red color of the two texts"): the score in the lap record banner's letters (white, a hot pink step,
    a pink halo), DRIFT and the combo cyan, the combo as a line filling to ×5, the angle and the slide's own points under it */
-#lap .ld { display: flex; flex-direction: column; align-items: center; color: #fff; font: 400 clamp(11px, 1.4vw, 14px) 'Russo One', var(--font); white-space: nowrap; margin-top: 2px; font-variant-numeric: tabular-nums; }
+#lap .ld { position: relative; display: flex; flex-direction: column; align-items: center; color: #fff; font: 400 clamp(11px, 1.4vw, 14px) 'Russo One', var(--font); white-space: nowrap; margin-top: 2px; font-variant-numeric: tabular-nums; }
 #lap .ld.hidden { display: none; }
-#lap .ld .l1 { display: flex; align-items: center; justify-content: center; gap: 1em; }
-#lap .ld .t { font-size: .8em; letter-spacing: .28em; color: var(--cyan); text-shadow: 2px 2px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
+#lap .ld .l1 { display: flex; align-items: center; justify-content: center; gap: .45em; }
+#lap .ld .t { letter-spacing: .24em; color: var(--cyan); text-shadow: 2px 2px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
 #lap .ld .s { font-size: 2.2em; font-weight: 400; line-height: 1; color: #fff; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
 #lap .ld.on .s { text-shadow: .05em .05em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, 1), 0 0 .6em rgba(255, 43, 214, .5); }
 #lap .ld .x { display: inline-block; font-size: 1.4em; color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 .4em rgba(47, 243, 255, .9); }
 #lap .ld .x.max { text-shadow: 2px 2px 0 var(--hot), 0 0 .4em rgba(255, 43, 214, 1); }
 #lap .ld.lost .x { opacity: .5; }
-#lap .ld .m { align-self: stretch; height: 4px; margin-top: .5em; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+#lap .ld .m { position: absolute; left: 1em; right: 1em; bottom: .3em; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; }
 #lap .ld .m i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--violet), var(--cyan)); box-shadow: 0 0 8px var(--cyan); transform: scaleX(0); transform-origin: 0 50%; transition: transform .12s linear; }
-#lap .ld .sub { margin-top: .4em; font-size: .85em; letter-spacing: .12em; color: #ffb3ec; text-shadow: 1px 1px 0 var(--ink), 0 0 8px rgba(255, 95, 162, .6); }
+#lap .ld .sub { display: flex; gap: .7em; margin-top: .25em; font-size: .8em; letter-spacing: .1em; color: #ffb3ec; text-shadow: 1px 1px 0 var(--ink), 0 0 8px rgba(255, 95, 162, .6); }
 #lap .ld.lost .cw { opacity: .5; }
+/* (Martin, an hour on: "narrow the drift pill a bit. rearrange the texts on two rows so that they take least amount of
+   width. also start increasing the width based on how wide the drift value is": the score and the combo, under them
+   DRIFT, the angle and the slide's points, the combo's line along the pill's foot; no fixed width, so it grows by digit) */
 /* a standout moment of a slide flying up to the pill (src/race/race.js flyUp) and the combo's small nod as it lands */
 .dfly { position: fixed; z-index: 4; pointer-events: none; font: 400 19px 'Russo One', var(--font); letter-spacing: .04em; color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 10px rgba(47, 243, 255, .8), 0 0 4px rgba(18, 6, 43, .7); will-change: transform, opacity; white-space: nowrap; }
 body.touch .dfly { font-size: 14px; }
@@ -651,16 +654,16 @@ body.touch .dfly { font-size: 14px; }
 /* (a computer: its own pill right of the box, under the row of round buttons, which starts where the box ends on all but
    very wide windows; in the box under 1280) */
 @media (min-width: 1280px) {
-  body:not(.touch) #lap .ld { position: absolute; left: calc(100% + 10px); top: 64px; margin: 0; padding: .6em 1.6em .7em; border-radius: 26px; background: rgba(18, 6, 43, .6); font-size: clamp(12px, 1vw, 16px); }
-  body:not(.touch) #lap .ld .s { min-width: 3.6em; text-align: center; }
-  body:not(.touch) #lap .ld .x { min-width: 2.2em; text-align: left; }
+  body:not(.touch) #lap .ld { position: absolute; left: calc(100% + 10px); top: 64px; margin: 0; padding: .45em 1em .75em; border-radius: 20px; background: rgba(18, 6, 43, .6); font-size: clamp(12px, 1vw, 16px); }
+  body:not(.touch) #lap .ld .x { min-width: 2.1em; text-align: left; }
 }
 /* (under 1600 px the track and city buttons reach in beside the box: there the pill hangs under the box, as the draft had it) */
 @media (min-width: 1280px) and (max-width: 1599px) { body:not(.touch) #lap .ld { left: 50%; top: calc(100% + 8px); transform: translateX(-50%); } }
 @media (min-width: 2000px) { body:not(.touch) #lap .ld { top: 0; } }
 /* (a phone: one line under the best as before, the line and the slide's points left out) */
 body.touch #lap .ld { flex-direction: row; justify-content: center; align-items: center; gap: .6em; font-size: 11px; }
-body.touch #lap .ld .l1 { gap: .6em; }
+body.touch #lap .ld :is(.l1, .sub) { display: contents; }
+body.touch #lap .ld .t { order: -1; font-size: .8em; }
 body.touch #lap .ld .s { font-size: 1.6em; }
 body.touch #lap .ld .x { font-size: 1.1em; }
 body.touch #lap .ld .m, body.touch #lap .ld .cw { display: none; }

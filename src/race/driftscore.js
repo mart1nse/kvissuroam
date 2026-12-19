@@ -20,19 +20,20 @@
 //     a second go at a corner after R and driving back and forth add nothing
 //   - the combo, as the Audru drift run of 7 Dec 2026 had it (Martin 14 Dec: "use the same drift scoring metrics
 //     displaay/view that was used then"): x 1 at the start of a slide, COMBO_RATE more for each second it goes on, to
-//     COMBO_MAX. A change of side keeps it: up to GRACE seconds without a slide lose nothing. Straightening for longer,
+//     COMBO_MAX. A change of side keeps it: up to GRACE seconds (1.5) without a slide lose nothing. Straightening for longer,
 //     a spin, leaving the tarmac, R, or sliding on without getting further along the lap puts it back to 1.
 // Ten points a metre at full marks and combo 1; the most a lap can score is its own length at twice that and the top
 // combo (about 100 000 for Rapla's 1027 m, which no drive gets near: the combo takes 33 s of one slide to fill).
 
 export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 100;     // degrees
-export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.0;            // (src/race/driftrules.js of the Audru run)
-export const DRIFT_V = 4;                                           // the rules' number: the server counts its kept laps again when it changes
+export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.5;            // (src/race/driftrules.js of the Audru run; GRACE 1 s until 19 Dec 2026, Martin: "ye 1.5", a slow car's flick to the other side)
+export const DRIFT_V = 5;                                           // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
 import { raplaLimits, DIMS, FREE } from './raplalimits.js';
 
 const V_MIN = 6, V_REF = 15, V_LO = 0.5, V_HI = 2;                  // m/s (21.6 and 54 km/h), and the speed's share
 const SPIN_STEP = 0.5;                                              // rad of heading in one sample
+const JITTER = 0.06;                                                // rad: a heading that turns back past this a sample after turning so far
 const HOP = 12;                                                     // m between two samples: R back to an earlier spot
 const STEP = 0.1;                                                   // seconds between samples (replay.js)
 const RAD = Math.PI / 180;
@@ -49,7 +50,7 @@ export function driftScorer(LAP) {
   const L = S[N];
   let px = 0, pz = 0, pyaw = 0, has = false, hint = -1, prog = 0, cum = 0, far = 0, sum = 0, ang = 0, live = false;
   let combo = 1, slideT = 0, gap = 0, bestCombo = 1, bestAng = 0, lost = false, chain = 0;
-  let nd2 = 0, ni = 0, nt = 0;
+  let nd2 = 0, ni = 0, nt = 0, pturn = 0;
   const seg = (i, x, z) => {
     const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
@@ -64,7 +65,7 @@ export function driftScorer(LAP) {
     hint = ni;
   };
   return {
-    reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = chain = 0; lost = false; },
+    reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = pturn = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = chain = 0; lost = false; },
     // one sample: the car's place (m) and heading (rad); the points it added
     // (dims: the car's wheels, raplalimits.js dimsOf)
     step(x, z, yaw, dims = DIMS) {
@@ -94,9 +95,14 @@ export function driftScorer(LAP) {
             const deg = Math.abs(b) / RAD;
             ang = b / RAD;
             if (deg > DRIFT_SPIN) drop = true;
+            // (a heading that swings back and forth sample by sample is no car's: the drift board's live laps turn back
+            // by 0.02 rad at most from one sample to the next. A drive whose every other heading was swung scores
+            // nothing in those samples, 19 Dec 2026, DRIFT_V 5)
+            const zig = turn * pturn < 0 && Math.min(Math.abs(turn), Math.abs(pturn)) > JITTER;
+            pturn = turn;
             // (a slide that counts gets the car further along the lap: one that does not, circles or a stretch
             // driven again, neither scores nor keeps the combo)
-            if (on && gain > 0 && deg >= DRIFT_MIN && deg <= DRIFT_SPIN && Math.abs(turn) <= SPIN_STEP) {
+            if (on && gain > 0 && deg >= DRIFT_MIN && deg <= DRIFT_SPIN && Math.abs(turn) <= SPIN_STEP && !zig) {
               live = true;
               gap = 0; slideT += STEP;
               combo = Math.min(COMBO_MAX, 1 + slideT * COMBO_RATE);

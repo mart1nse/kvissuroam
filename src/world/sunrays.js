@@ -18,24 +18,17 @@ import { haze } from '../still.js';
 import { keepAlpha } from '../fogblack.js';
 import { CITY } from '../city.js';
 
-const REACH = 130, REGATHER = 15, UP = 16;
+const REACH = 130, REGATHER = 15, UP = 16;      // (UP: metres a beam in a wood may go on past the crowns, as far as other crowns stand that way)
 
-// Places whose trees carry no ray of their own (their crowns still shade the others' beams): [x, z] corners of a
-// ground outline, by city. Martin, 19 Dec 2026, after four general fixes of the floating ray over the botanical garden's
-// wall on Emajõe tänav: "it is on the hotlap path ... can we hardcode this tree to not have rays". Tartu: the botanical
-// garden between Emajõe and Kroonuaia (Toomemägi lap points 941 to 1075) and the two tall trees past that corner.
+// Places whose trees carry no ray of their own (their crowns still shade the others' beams): [x, z, radius] circles on
+// the ground, by city. Martin, 19 Dec 2026, after four general fixes of the floating ray over the botanical garden's
+// wall on Emajõe tänav: "it is on the hotlap path ... can we hardcode this tree to not have rays", then, of the whole
+// garden left without rays: "make the selection narrower", with the tree marked on the air photo. Tartu: the trees
+// inside the garden's corner at Kroonuaia (Toomemägi lap points 1020 to 1030).
 const NO_RAYS = {
-  tartu: [[[1455, 2334], [1342, 2188], [1288, 2186], [1268, 2252], [1290, 2330], [1400, 2368]]],
+  tartu: [[1342, 2205, 12]],
 }[CITY] || [];
-const inside = (poly, x, z) => {
-  let a = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, zi] = poly[i], [xj, zj] = poly[j];
-    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) a = !a;
-  }
-  return a;
-};
-const noRay = (x, z) => { for (const p of NO_RAYS) if (inside(p, x, z)) return true; return false; };      // (UP: metres a beam in a wood may go on past the crowns, as far as other crowns stand that way)
+const noRay = (x, z) => { for (const [cx, cz, r] of NO_RAYS) if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true; return false; };
 
 // A tree's beam comes in over LIFE_IN s when a gathering first has it, and one a gathering no longer has goes over
 // LIFE_OUT s in a slot of its own (Martin, 17 Dec 2026, with a recording of the Toomemägi lap: "the tree shades etc and

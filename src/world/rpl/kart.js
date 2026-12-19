@@ -252,7 +252,9 @@ export function inOpen(x, z) {
     if ((a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
   }
   if (c) return true;
-  for (let i = 0; i < N; i++) if (Math.hypot(x - P[i][0], z - P[i][1]) < HW[i] + CLEAR) return true;
+  // (squares compared, no Math.hypot: the builds of the grass, the wood floor and the map's trees ask this some
+  // hundred thousand times behind the bar, and hypot was most of the asking)
+  for (let i = 0; i < N; i++) { const p = P[i], dx = x - p[0], dz = z - p[1], r = HW[i] + CLEAR; if (dx * dx + dz * dz < r * r) return true; }
   return false;
 }
 // The track's painted tarmac as wide as its white lines (Martin, 13 Dec 2026: "the painted asphalt is wider in some

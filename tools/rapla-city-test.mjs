@@ -102,7 +102,7 @@ const boards = {};
 for (const c of ['tartu', 'tallinn', 'parnu', 'rapla']) { const j = await (await fetch(`${base}/api/board${c === 'tartu' ? '' : `?city=${c}`}`)).json(); boards[c] = (j.laps || []).length; }
 check('no city\'s board took the made-up lap', Object.values(boards).every((v) => v === 0), JSON.stringify(boards));
 // the track's dressing built, and its tyres there to be hit
-const k = await p.evaluate(() => ({ stacks: (__game.world.tyreStacks || []).reduce((a, t) => a + t.pts.length / 3, 0) }));
+const k = await p.evaluate(() => ({ stacks: (__game.world.tyreStacks || []).reduce((a, t) => a + t.pts.length / 3, 0) + (__game.world.tyreWalls || []).reduce((a, w) => a + w.n, 0) }));
 check('the kart track\'s tyres are there for the car to meet', k.stacks > 100, JSON.stringify(k));
 // stats kept to the page until Rapla goes live
 await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });

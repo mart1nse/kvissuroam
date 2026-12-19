@@ -30,6 +30,7 @@ import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
 import { wrapBundles, wrapBlocks, SHINE } from './wraps.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
+import { addTyreWall } from '../../cars/tyrewall.js';
 import { smDeckLow, smUnder, SM_WRAPS } from './supermoto.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
@@ -140,10 +141,18 @@ WRAP.push(...SM_WRAPS);
 const TYRES = [
   ...row([-24.2, 40.5], [-13.3, 64.2], 0.62),            // the paddock side of the pit lane
   ...row([4.2, 53.3], [10.8, 65.0], 0.62),               // the infield by the grid
-  ...row([77.3, -76.1], [68.4, -66.8], 0.62),            // the infield of the long right-hander, two deep
-  ...row([77.75, -75.65], [68.85, -66.35], 0.62),
 ].filter(([x, z]) => !smDeckLow(x, z, 3.4));               // (none under the supermoto bridge's ramp)
 const PILE_R = 0.31;
+// the infield of the long right-hander, two deep: the barrier down the middle between two stretches of the track, which
+// gives a little when it is hit (Martin, 19 Dec 2026: "make the tyre barrier also move, but just very slightly when hitting
+// it"). A car bounces off it as off the fixed rows; only what a hit has over HOLD's `hold` shoves the stacks it met, a
+// tenth of that, and they slide to a stop within a few centimetres (some 10 cm at 15 m/s into it, never past `most`),
+// passing a little of it to their neighbours (src/cars/tyrewall.js, as the Audru rallycross's tractor tyres). The garage
+// stands them where they were.
+const MID = [...row([77.3, -76.1], [68.4, -66.8], 0.62), ...row([77.75, -75.65], [68.85, -66.35], 0.62)];
+const MID_B = (() => { const l = Math.hypot(68.4 - 77.3, -66.8 + 76.1); return [(-66.8 + 76.1) / l, -(68.4 - 77.3) / l]; })();
+const MID_H = 0.24;                                         // m: a tyre of a pile three high (tyrePile at about 1.7 high)
+const HOLD = { r: PILE_R, h: MID_H, tyres: 3, mass: 300, bounce: 0.15, slide: 9, most: 0.25, hold: 3, give: 0.12, fly: Infinity, pop: Infinity, rock: 0.6 };
 // Outside the first bend (Martin, 13 Dec 2026, on the air photo beside his own picture of the game: "there is grass from
 // green line to teh wall. the wall is actually one row of one tire height lorry black tires, then a second row of black
 // lorry tires (now doubel layerd) and then the wall, which the color is white-red"). The wall's line as the air photo
@@ -328,11 +337,31 @@ export function raplaWorld(world) {
   setHouseColours(world.walls, '1_1', -160, -160, [{ base: HUT_MAP[2], x: HUT_MAP[0], z: HUT_MAP[1], reach: 8, hide: true }]);      // (the colour survey has the block: its own entry is the one to mark)
 }
 
+// the infield's piles where they have slid, leaning the way they were shoved (only those that moved; nothing made a frame)
+const _mm = new THREE.Matrix4(), _mr = new THREE.Matrix4(), _mq = new THREE.Quaternion(), _mp = new THREE.Vector3(), _ms = new THREE.Vector3(), _mu = new THREE.Vector3(0, 1, 0), _mx = new THREE.Vector3();
+function midDraw(W, im, base) {
+  W.anyDirty = false;
+  for (let i = 0; i < W.n; i++) {
+    if (!W.dirty[i]) continue;
+    W.dirty[i] = 0;
+    const b = base[i];
+    _mq.setFromAxisAngle(_mu, b[3]);
+    _mm.compose(_mp.set(0, 0, 0), _mq, _ms.set(1, b[4], 1));
+    const lx = W.lx[i], lz = W.lz[i], la = Math.hypot(lx, lz);
+    if (la > 1e-4) _mm.premultiply(_mr.makeRotationAxis(_mx.set(lz / la, 0, -lx / la), la));
+    _mm.setPosition(b[0] + W.dx[i], b[1], b[2] + W.dz[i]);
+    im.setMatrixAt(i, _mm);
+  }
+  im.instanceMatrix.needsUpdate = true;
+}
+
 export function createRaplaKart(scene, world, { shadows = true, phone = false } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   // the tyres a car meets: each one its wheels ride onto and its body meets (src/cars/tyrestacks.js)
   addTyreStacks(world, TYRES.map(([x, z]) => [x, z, PILE_R]));
+  const mid = addTyreWall(world, MID.map(([x, z]) => ({ x, z, bx: MID_B[0], bz: MID_B[1], room: HOLD.most, tyres: 3 })), { name: 'rapla infield tyres', ...HOLD });
+  let midMesh = null, midBase = null;
   // the wrapped bundles give when a car meets them (src/world/rpl/wraps.js)
   const wraps = wrapBundles(world, WRAP, { phone, shadows });
   // the first bend's wall: its lorry tyres (src/cars/tyrewall.js through tyredraw.js, as the Audru rallycross's) and its blocks
@@ -394,6 +423,11 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     const tyreMat = phone || !SHINE ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 1.4 });
     const list = TYRES.map(([x, z]) => [x + (rnd() - 0.5) * 0.05, h(x, z) - 0.01, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, 1.6 + rnd() * 0.25, C.black]);
     for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; haze.inAside(im, false); group.add(im); }   // (128 triangles a pile: not in the looks the car's paint mirrors)
+    // (the infield's two rows that give: one piece of their own, its copies put where the stacks have slid; midDraw)
+    midBase = MID.map(([x, z]) => [x + (rnd() - 0.5) * 0.05, h(x, z) - 0.01, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, 1.6 + rnd() * 0.25, C.black]);
+    midMesh = instanced(pile, tyreMat, midBase, MID.length)[0];
+    midMesh.boundingSphere.radius += 0.5;
+    midMesh.castShadow = shadows; haze.inAside(midMesh, false); group.add(midMesh);
     yield;
 
     // ---- the wrapped bundles: stacks of tyres in stretch film, red or white, gathered to a knot at the top
@@ -581,6 +615,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       clock += dt;
       const r = tickWalls(world, car, dt), hit = own.tyreWallHit || 0;
       own.tyreWallHit = 0;
+      if (midMesh && mid.anyDirty) midDraw(mid, midMesh, midBase);
       wraps.draw(car, dt, sound, r);
       blocks.draw(car, dt);
       plastics.draw();

@@ -14,7 +14,9 @@
 //    my frame rate max in options? ... make it configurable 30, 40, 50"); 30 is always whole refreshes, as before;
 //  - AUTO (the default): FULL until frames keep missing. While driving (not in the first seconds after the car was put
 //    somewhere), a two-second window is missing when a tenth of its pictures came a refresh or more late, or its middle
-//    picture did; five such windows in a row with no change of graphics level meanwhile (AUTO's detail has had its say)
+//    picture did, or (where the card can be timed) the card's time of a tenth of its pictures ran past their refreshes
+//    (Martin, 19 Dec 2026, Rapla with a crowd: "seems a bit hitchy", the page on time and the card at its limit in 425
+//    of 600 frames, so the screen showed every third picture twice and nothing here saw it); five such windows in a row with no change of graphics level meanwhile (AUTO's detail has had its say)
 //    and one more refresh is given to every picture: 60 to 30 on a 60 Hz screen, 60 to 40 and then 30 on a 120 Hz one,
 //    never under 28 a second. Back up a step for a try when the frames show room for it: where the graphics card can be
 //    timed, the game's code and the card's time of nine pictures in ten under three quarters of the faster rate's
@@ -33,6 +35,7 @@ const ROOM = 0.75;              // of the faster rate's time a picture: what the
 const ROOM_RUN = 5;             // windows with room in a row before a try (with the card timed)
 const BLIND_WAIT = 60000;       // ms before a try where the card cannot be timed
 const MIN_FPS = 28;
+const CARD_LIMIT = 0.94;        // of a picture's refreshes: a card past this has missed them (as src/cardframes.js)
 
 export function createPace({ saved = undefined, store = true, decide = true } = {}) {
   const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -43,7 +46,7 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
   let n = 0, refresh = 1000 / 60, known = false;
   // AUTO's own state: how many refreshes more than the base each picture gets (0: none)
   let extra = 0, bad = 0, room = 0, since = 0, clock = 0, tried = 0, tryAt = -1, fails = 0, why = '';
-  let win = [], works = [], winMs = 0, lastBase = 1;
+  let win = [], works = [], winMs = 0, lastBase = 1, cardLate = 0;
 
   const hz = () => 1000 / refresh;
   const evenFor = (fps) => { const k = hz() / fps; return Math.abs(k - Math.round(k)) <= 0.2 ? Math.max(1, Math.round(k)) : 0; };
@@ -58,14 +61,16 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
   // ms at least between pictures for a cap by the clock (0: none, the refreshes of every() decide)
   const gapMs = (base) => (choice !== 'auto' && known && byClock(choice, base) ? 1000 / capOf(choice) : 0);
 
-  function step(to, w) { extra = to; bad = 0; room = 0; since = clock; why = w; win = []; works = []; winMs = 0; }
+  function step(to, w) { extra = to; bad = 0; room = 0; since = clock; why = w; win = []; works = []; winMs = 0; cardLate = 0; }
 
   function judge(base) {
     const e = base + extra, s = win.slice().sort((a, b) => a - b);
     const late = win.filter((g) => g > refresh * (e + 0.5)).length;
-    const missing = late >= win.length * 0.1 || s[s.length >> 1] > refresh * (e + 0.3);
-    const w = works.slice().sort((a, b) => a - b), p90 = w.length ? w[Math.floor(w.length * 0.9)] : Infinity, timed = !!works.timed;
-    win = []; works = []; winMs = 0;
+    const timed = !!works.timed;
+    // (the card late: the page hands its pictures over on time and the screen still shows some twice)
+    const missing = late >= win.length * 0.1 || s[s.length >> 1] > refresh * (e + 0.3) || (timed && cardLate >= win.length * 0.1);
+    const w = works.slice().sort((a, b) => a - b), p90 = w.length ? w[Math.floor(w.length * 0.9)] : Infinity;
+    win = []; works = []; winMs = 0; cardLate = 0;
     if (missing) {
       room = 0;
       bad++;
@@ -97,7 +102,7 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
       if (!PACES.includes(c)) return;
       choice = c;
       if (store) try { localStorage.setItem(KEY, c); } catch { /* private mode */ }
-      extra = 0; bad = 0; room = 0; fails = 0; tryAt = -1; why = ''; win = []; works = []; winMs = 0;
+      extra = 0; bad = 0; room = 0; fails = 0; tryAt = -1; why = ''; win = []; works = []; winMs = 0; cardLate = 0;
     },
     // every choice can be had: one the screen cannot give evenly is a cap by the clock (gapMs)
     can() { return true; },
@@ -119,11 +124,12 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
     // it cannot be timed); steady: driving, not just after a start; moved: the graphics level changed in this frame
     frame(ms, js, card, steady, base, moved = false) {
       if (!(ms > 0) || ms > 1000) return;
-      if (base !== lastBase) { lastBase = base; win = []; works = []; winMs = 0; bad = 0; room = 0; }
+      if (base !== lastBase) { lastBase = base; win = []; works = []; winMs = 0; bad = 0; room = 0; cardLate = 0; }
       if (choice !== 'auto' || !decide || !known) return;
       clock += ms;
-      if (!steady || moved) { win = []; works = []; winMs = 0; bad = 0; room = 0; return; }
+      if (!steady || moved) { win = []; works = []; winMs = 0; bad = 0; room = 0; cardLate = 0; return; }
       win.push(ms);
+      if (card != null && card > refresh * (base + extra) * CARD_LIMIT) cardLate++;
       works.push(js + (card ?? 0));
       if (card == null) works.timed = false; else if (works.timed === undefined) works.timed = true;
       if ((winMs += ms) >= WINDOW) judge(base);

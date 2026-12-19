@@ -1,5 +1,5 @@
 // Many players online: does the picture hitch?   node tools/crowd-hitch.cjs [n=60] [secs=30] [port=5198] [touch] [top=12] [churn=2]
-//                                                 [draw] [dry] [kinds=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn|parnu]
+//                                                 [draw] [dry] [kinds=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn|parnu|rapla] [count]
 //
 // Martin 2026-11-24: with 55 to 78 online, desktop at 59 FPS and the top level, "late frames 1 per 2 s,
 // longest 67 ms". Needs the dev server (npx vite --port 5198). No game server: the page's WebSocket is a fake
@@ -20,19 +20,24 @@
 //   onlook     with race=N: a race of N under way that we are not in (Martin 2026-11-26: every page follows the
 //              racers for the places over their cars)
 // and the game's own hitch account (src/hitches.js) at the end.
+//   count      (with draw) what the graphics card is given a frame while recording: draw calls and triangles by the
+//              picture drawn into (the frame, the sun's shadow, the car's look round ...), and the other players'
+//              cars' part of it (Martin, 19 Dec 2026, Rapla with a crowd: "seems a bit hitchy", the card at its limit)
+//   city=rapla the crowd on Rapla's KART lap at the top level with the richer look (its lap is 512 points, about 2 m
+//              apart, laid out five times over, the line at point 1700 again)
 const { chromium, devices } = require('playwright');
 const { stretches } = require('./freeze-profile.cjs');
 
 const CARS = ['impreza', 'f40', 'w201', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4', 'bz4x', 'crv', 'mazda6', 'focus', 'lfa', 'murcielago'];   // (the Focus WRC since it went live, 30 Nov; the LFA, 6 Dec; the Murciélago, 8 Dec)
 
-async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2, draw = false, shot = '', race = 0, onlook = false, slowLink = 0, menu = false, fly = 0, dry = false, settle = -1, kinds = 0, city = '' } = {}) {
+async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2, draw = false, shot = '', race = 0, onlook = false, slowLink = 0, menu = false, fly = 0, dry = false, settle = -1, kinds = 0, city = '', count = false } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 } : { viewport: draw && !dry ? { width: 480, height: 270 } : { width: 1280, height: 720 } });
     const p = await ctx.newPage();
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript(() => { localStorage.setItem('kvissuroam.car', 'm3'); localStorage.setItem('kvissuroam.name', 'Tester'); });
+    await p.addInitScript((rpl) => { localStorage.setItem('kvissuroam.car', 'm3'); localStorage.setItem('kvissuroam.name', 'Tester'); if (rpl) localStorage.setItem('kvissuroam.gfx', 'high'); }, city === 'rapla');
     // shader programs linked while drawing (draw only): when, how long the link and its first check took, and
     // what three.js named it (a phone links them on its own thread only where the browser can, and iPhones
     // cannot: 24 Nov 2026, 172 of 235 phone freezes of 1 s or more drew new shaders, 30+ others online)
@@ -119,10 +124,10 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     // the start sits where Toomemägi's does, at point 1700)
     // (city=parnu: Pärnu's Audru circuit, ?audru=1, 9 Dec 2026. Its lap is 1585 points, so the list is laid out twice
     // over, turned the same way: the line at point 1700 again)
-    const TLN = city === 'tallinn', PRN = city === 'parnu';
-    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : '../src/race/track.json'))).pts;
+    const TLN = city === 'tallinn', PRN = city === 'parnu', RPL = city === 'rapla';
+    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : RPL ? '../src/race/rapla.json' : '../src/race/track.json'))).pts;
     if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
-    if (PRN) { const Q = P, n = Q.length; P = Array.from({ length: 2 * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
+    if (PRN || RPL) { const Q = P, n = Q.length; P = Array.from({ length: (RPL ? 5 : 2) * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
     await p.addInitScript(([P, N, CARS, CHURN, RACE, KINDS, ONLOOK]) => {
       const I0 = 1700;
       let seq = 0;
@@ -218,7 +223,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
       }
       window.WebSocket = FakeWS;
     }, [P, n, CARS, churn, race, kinds, onlook]);
-    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : ''}`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : RPL ? '?city=rapla&nointro' : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     const I0 = 1700, yaw0 = Math.atan2(P[I0 + 1][0] - P[I0][0], -(P[I0 + 1][1] - P[I0][1]));
     // menu: as a player comes in, the menu's warm-up frames first, then DRIVE where the game puts the car
@@ -244,12 +249,34 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     const tStart = await p.evaluate(() => { window.__rec = true; return performance.now(); });
     // fly: our car drives the lap from where it stands, `fly` metres a frame, the crowd all round the lap
     if (fly) await p.evaluate(([P, I0, step]) => { __fly([...P.slice(I0), ...P.slice(0, I0)], step); }, [P, I0, fly]);
+    // (count: every piece three.js draws while recording, by the picture it goes into and whether it is another player's car)
+    if (count) await p.evaluate(() => {
+      const R = __game.renderer, by = (window.__by = new Map());
+      window.__nf = 0;
+      const tick = () => { if (!window.__rec) return; __nf++; requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+      const draw = R.renderBufferDirect;
+      R.renderBufferDirect = function (cam, sc, geo, mat, obj, grp) {
+        if (window.__rec) {
+          const t = R.getRenderTarget();
+          let car = false;
+          for (let q = obj; q && !car; q = q.parent) car = !!q.userData?.remoteCar;
+          const into = !t ? 'screen' : `${t.isWebGLCubeRenderTarget ? 'cube ' : ''}${t.width}x${t.height}`;
+          const k = `${mat.isMeshDepthMaterial || mat.isMeshDistanceMaterial ? 'shadow ' : ''}${into}${car ? ' · other cars' : ''}`;
+          const n = Math.min(geo.index ? geo.index.count : geo.attributes.position?.count || 0, geo.drawRange.count) / 3;
+          const e = by.get(k) || by.set(k, [0, 0]).get(k);
+          e[0]++; e[1] += n * (obj.isInstancedMesh ? obj.count : geo.isInstancedBufferGeometry ? geo.instanceCount : 1);
+        }
+        return draw.call(this, cam, sc, geo, mat, obj, grp);
+      };
+    });
     await p.waitForTimeout(secs * 1000);
+    const drawn = count ? await p.evaluate(() => ({ frames: __nf, by: [...__by] })) : null;
     const { profile } = await cdp.send('Profiler.stop');
     if (shot) await p.screenshot({ path: shot });
     const { fr, online, loaf, links, t0, progs, waits, gl, hitches } = await p.evaluate(() => { window.__rec = false; if (window.__flyStat) __flyStat.done = true; return { fr: __fr, gl: window.__gl || [], hitches: __game.hitches ? { ...__game.hitches.recent, line: __game.hitches.line } : null, online: __game.mp().count, loaf: __loaf, links: __links, t0: window.__drive0 || 0, waits: (window.__waits || []).map(([t, w, g]) => { const q = (__game.renderer.info.programs || []).find((x) => x.program === g); return [t, w, q ? `${q.name || ''} ${String(q.cacheKey).split(',').filter((x) => x && x !== 'false' && x !== 'undefined' && x !== '0').slice(0, 3).join(' ')} ${String(q.cacheKey).slice(-60).replace(/\s+/g, ' ')}` : '(gone)']; }),
       progs: (__game.renderer.info.programs || []).slice(window.__progs0 || 0).map((q) => [q.name, q.cacheKey.split(',').filter((x) => x && x !== 'false' && x !== 'undefined' && x !== '0').slice(0, 40).join(' ')]) }; });
-    return { errs, fr, profile, tStart, online, secs, loaf, links, linksBefore, t0, progs, waits, gl, hitches };
+    return { drawn, errs, fr, profile, tStart, online, secs, loaf, links, linksBefore, t0, progs, waits, gl, hitches };
   } finally { await b.close(); }
 }
 
@@ -297,8 +324,18 @@ module.exports = { crowd, summarise, report };
 if (require.main === module) {
   const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
   (async () => {
-    const r = await crowd({ city: arg('city', ''), port: +arg('port', 5198), n: +arg('n', 60), secs: +arg('secs', 30), touch: process.argv.includes('touch'), churn: +arg('churn', 2), draw: process.argv.includes('draw'), shot: arg('shot', ''), race: +arg('race', 0), onlook: process.argv.includes('onlook'), slowLink: +arg('slowLink', 0), menu: process.argv.includes('menu'), fly: +arg('fly', 0), dry: process.argv.includes('dry'), settle: +arg('settle', -1), kinds: +arg('kinds', 0) });
+    const r = await crowd({ city: arg('city', ''), port: +arg('port', 5198), n: +arg('n', 60), secs: +arg('secs', 30), touch: process.argv.includes('touch'), churn: +arg('churn', 2), draw: process.argv.includes('draw'), shot: arg('shot', ''), race: +arg('race', 0), onlook: process.argv.includes('onlook'), slowLink: +arg('slowLink', 0), menu: process.argv.includes('menu'), fly: +arg('fly', 0), dry: process.argv.includes('dry'), settle: +arg('settle', -1), kinds: +arg('kinds', 0), count: process.argv.includes('count') });
     if (r.errs.length) console.log('PAGE ERRORS', r.errs.slice(0, 5));
+    if (r.drawn) {
+      const f = r.drawn.frames || 1;
+      let c = 0, t = 0, oc = 0, ot = 0;
+      console.log(`what the card was given a frame (${r.drawn.frames} frames): draw calls, thousand triangles, into`);
+      for (const [k, [n, tri]] of r.drawn.by.sort((a, b) => b[1][1] - a[1][1])) {
+        c += n; t += tri; if (k.includes('other cars')) { oc += n; ot += tri; }
+        console.log(`  ${(n / f).toFixed(1).padStart(6)} ${(tri / f / 1000).toFixed(1).padStart(7)}  ${k}`);
+      }
+      console.log(`  in all ${(c / f).toFixed(0)} calls, ${(t / f / 1000).toFixed(0)} thousand triangles; the other cars ${(oc / f).toFixed(0)} and ${(ot / f / 1000).toFixed(0)}`);
+    }
     console.log(JSON.stringify({ online: r.online, ...summarise(r) }));
     console.log(report(r, +arg('top', 12)));
     if (r.hitches) console.log(`the game's own hitch account (src/hitches.js): ${r.hitches.line || 'nothing yet'}`);

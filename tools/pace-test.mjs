@@ -191,5 +191,25 @@ const unevenShare = (gaps, R, every) => gaps.filter((g) => g > R * (every + 0.5)
   for (let t = 0; t < 30000; t += 60) k.feed(60 / 2, null, true);
   ok(k.level < 4, `held at 30 and still slower (17 a second): goes down (to ${k.level})`);
 }
+// 10. the page on time, the card late (Martin, 19 Dec 2026, Rapla with a crowd on his Mac: the page's frames came every
+//     refresh, "late frames 0/2 s", and the card ran past the refresh in 425 of 600, so the screen showed some pictures
+//     twice): the card's own time steadies it too, and at 30 the card has room and it stays
+{
+  const R = 1000 / 60;
+  const drive = (p, s, card) => { for (let i = 0; i < s * 60; i++) { p.tick(R); const e = p.every(1); if (i % e) continue; p.frame(R * e, 3, card(), true, 1); } };
+  const p = createPace({ saved: 'auto', store: false });
+  drive(p, 9, () => 17 + rnd() * 5);
+  ok(p.extra === 0, 'not before five missing windows');
+  drive(p, 4, () => 17 + rnd() * 5);
+  ok(p.extra === 1, `card 17 to 22 ms with the page on time: ${p.line(1)}`);
+  drive(p, 120, () => 17 + rnd() * 5);
+  ok(p.extra === 1, 'and kept: the card has no room at 60');
+  const q = createPace({ saved: 'auto', store: false });
+  drive(q, 60, () => (rnd() < 0.05 ? 16.5 : 11 + rnd() * 3));
+  ok(q.extra === 0, 'a card at the limit in one picture in twenty is left at 60');
+  const f = createPace({ saved: 'full', store: false });
+  drive(f, 30, () => 17 + rnd() * 5);
+  ok(f.extra === 0, 'FULL: the card late is no reason either');
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -157,19 +157,28 @@ function paint(vectors) {
   const out = (B, i, d) => { const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1; return [e[0] + ((e[0] - p[0]) / l) * d, e[1] + ((e[1] - p[1]) / l) * d]; };
   // (the bridge's far foot and the few metres from it to the kart track: to the course's last point)
   const lowFrom = D0 + ENDS[1][0] + Math.max(0, UP.slice(ENDS[1][0]).findIndex((u) => u < 0.6));
-  const runs = [[FROM, D0 + 2], [lowFrom, D1 - 1]];
-  const wob = (i, k) => 0.5 + 0.5 * Math.sin(i * 0.31 + k * 2.3) * Math.cos(i * 0.117 + k * 0.7);
   const EDGE = [-0.5, 1.2], BANDS = 8;
-  for (const [a, b] of runs) {
+  // Under the deck's low ends the gravel is as wide as the deck (3.2 m a side for the course's 2.5) and ends in a tongue
+  // under it, not in a straight cut across at the deck's start: the deck's top fades in over its first metres, and what
+  // shows through and beside it there is the ground (Martin, 19 Dec 2026: "a bit of greenery seen and hence also straight
+  // gravel cut seen")
+  const WIDER = 0.9, TONGUE = 4, pinch = (u) => WIDER - (2.9 + WIDER + EDGE[0]) * smooth(u);
+  const more = [
+    (i) => (i <= D0 + 4 ? WIDER * smooth((i - (D0 - 6)) / 6) : pinch((i - (D0 + 4)) / TONGUE)),
+    (i) => (i >= lowFrom ? WIDER : pinch((lowFrom - i) / TONGUE)),
+  ];
+  const runs = [[FROM, D0 + 4 + TONGUE, more[0]], [lowFrom - TONGUE, D1 - 1, more[1]]];
+  const wob = (i, k) => 0.5 + 0.5 * Math.sin(i * 0.31 + k * 2.3) * Math.cos(i * 0.117 + k * 0.7);
+  for (const [a, b, add] of runs) {
     const ring = [];
-    for (let i = a; i <= b; i++) ring.push(out(SM.L, i, EDGE[0]));
-    for (let i = b; i >= a; i--) ring.push(out(SM.R, i, EDGE[0]));
+    for (let i = a; i <= b; i++) ring.push(out(SM.L, i, EDGE[0] + add(i)));
+    for (let i = b; i >= a; i--) ring.push(out(SM.R, i, EDGE[0] + add(i)));
     over.push({ cover: '#00f', outer: ring });
     // its edges fade out onto the grass (the cover's blue from 0.68 to 0.32 in bands: the ground's shader eases gravel in
     // over the blues 0.44 to 0.56, src/world/terrain.js), the outer edge wavering a little
     for (const [B, k] of [[SM.L, 0], [SM.R, 1]]) {
       for (let q = 0; q < BANDS; q++) {
-        const at = (u) => (i) => EDGE[0] + (EDGE[1] + 0.4 * (wob(i, k) - 0.5) - EDGE[0]) * u;
+        const at = (u) => (i) => add(i) + EDGE[0] + (EDGE[1] + 0.4 * (wob(i, k) - 0.5) - EDGE[0]) * u;
         const da = at(q / BANDS), db = at((q + 1) / BANDS), band = [];
         for (let i = a; i <= b; i++) band.push(out(B, i, da(i)));
         for (let i = b; i >= a; i--) band.push(out(B, i, db(i)));

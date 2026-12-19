@@ -174,7 +174,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 64 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 64, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 83 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 83, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);

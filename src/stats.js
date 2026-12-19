@@ -8,6 +8,7 @@
 // only a slot of 4096 and a small rank made from it (`u`), shared with thousands of others: see worker/uniq.js.
 
 import { CITY } from './city.js';
+import { SCREEN, IOS_BROWSER } from './iphone.js';
 
 const HEAT = 250;                // heat map squares, metres (the same as HEAT in worker/stats.js)
 
@@ -257,7 +258,10 @@ export const stats = {
       const t = death.s == null ? '?' : death.s < 60 ? '<1' : death.s < 300 ? '1-5' : death.s < 900 ? '5-15' : '15+';
       const h = death.heap == null ? '?' : death.heap < 200 ? '<200' : death.heap < 400 ? '200-400' : death.heap < 700 ? '400-700' : '700+';
       const x = death.tex == null ? '?' : death.tex < 150 ? '<150' : death.tex < 300 ? '150-300' : death.tex < 500 ? '300-500' : '500+';
-      inc(b.death, [first.dev, first.os, `m${dm}`, `L${death.level + 1}`, `c${death.cap + 1}`, crash || 'tab', `t${t}`, `h${h}`, `x${x}`].join('|'));
+      // (and on an iPhone or iPad the screen's size and the browser, to tell the older iPhones from the newer and Safari
+      // from Chrome: Martin, 19 Dec 2026, src/iphone.js)
+      const ios = first.os === 'iOS' ? ['s' + SCREEN, IOS_BROWSER] : [];
+      inc(b.death, [first.dev, first.os, `m${dm}`, `L${death.level + 1}`, `c${death.cap + 1}`, crash || 'tab', `t${t}`, `h${h}`, `x${x}`, ...ios].join('|'));
     }
     this.phase('load');
     addEventListener('error', (e) => this.error(`${e.message || 'error'}${e.filename ? ` @ ${e.filename}:${e.lineno}` : ''}`));

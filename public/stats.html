@@ -1070,7 +1070,7 @@
     var tot = 0, os = {};
     keys.forEach(function (k) { tot += o[k]; var p = k.split('|'); os[p[1]] = (os[p[1]] || 0) + o[k]; });
     var line = fmt(tot) + ' · ' + Object.keys(os).sort(function (a, b) { return os[b] - os[a]; }).map(function (k) { return esc(k) + ' ' + fmt(os[k] / tot * 100) + '%'; }).join(', ');
-    return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone's or iPad's size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. Counted from 24 Nov 2026.', body);
+    return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone\'s or iPad\'s size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. Counted from 24 Nov 2026.', body);
   }
 
   // ---- what the freezes of 1 s or more had going on (src/stats.js freeze(), from 24 Nov 2026): for each kind of

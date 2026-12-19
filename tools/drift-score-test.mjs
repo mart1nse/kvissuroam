@@ -242,7 +242,8 @@ console.log('4. headings edited after the lap');
 
 console.log('5. the wider ground of the blue lines');
 {
-  // (Martin 19 Dec 2026: a slide counts out there "a little bit ... perhaps 12 meters or so", not to the blue lines)
+  // (Martin 19 Dec 2026: a slide counts out there "a little bit ... perhaps 12 meters or so", not to the blue lines;
+  // then "sorry meant 1-2m. perhaps 2m?")
   const L = raplaLimits(LAP), P = LAP.pts, N = P.length, D = [0.5, 0.5, 0.5];
   let near = 0, far = 0, nearOk = 0, farOff = 0;
   const NXs = [], NZs = [], HWs = [];
@@ -250,11 +251,12 @@ console.log('5. the wider ground of the blue lines');
   for (let i = 0; i < N; i += 2) {
     const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
     const hw = Array.isArray(LAP.hw) ? LAP.hw[i] : LAP.hw;
-    for (const s of [1, -1]) for (let m = 2; m < 30; m += 1) {
+    for (const s of [1, -1]) for (let m = 0.25; m < 30; m += 0.5) {
       const x = P[i][0] + nx * s * (hw + m), z = P[i][1] + nz * s * (hw + m);
-      if (L.least(x, z, 0, D) >= 0) continue;              // (only well inside the blue lines' ground)
+      const base = L.least(x, z, 0, D);
+      if (base >= 0 || base === -1) continue;              // (only inside the blue lines' ground, off any stretch's tarmac)
       const r = L.least(x, z, 0, D, -1, DRIFT_REACH), ni = L.last;
-      let w = Infinity;                                        // (metres to the white line of the lap points it is beside)
+      let w = Infinity;                                        // (metres to the white line of the lap points it is beside; a wheel is up to 0.71 m nearer)
       for (let q = ni - 4; q <= ni + 4; q++) for (const t of [1, -1]) { const j = (q + N) % N; w = Math.min(w, Math.hypot(x - (P[j][0] + NXs[j] * t * HWs[j]), z - (P[j][1] + NZs[j] * t * HWs[j]))); }
       if (w < DRIFT_REACH - 1) { near++; if (r <= FREE) nearOk++; } else if (w > DRIFT_REACH + 1) { far++; if (r > FREE) farOff++; }
     }

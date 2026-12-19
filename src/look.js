@@ -175,6 +175,7 @@ uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
 uniform vec3 uDark, uLight;
 uniform vec4 uFlow;        // the streaks of speed: the point the picture streams out of (xy, across the frame), their
                            // half length at the screen's edge in screen heights (z; 0: none), the screen's width over its height (w)
+uniform float uFlowSide;   // the streaks' extra at the screen's left and right edges (1: none more; see the streaks)
 uniform vec4 uKeep;        // the car in the frame, its middle (xy) and half sizes (zw): it stays sharp
 uniform vec3 uSun;         // the sun in the frame (xy; it may be off the frame's edge) and how much the camera faces it (z; 0: not)
 uniform float uShaft, uLens, uMist, uFogGrain;
@@ -279,7 +280,13 @@ void main() {
     vec2 q = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
     // (what lies level with that point is the far end of the ground and the tree line behind it: a quarter of the streak
     // there, all of it from two fifths of the screen's height below or above, the near ground and the crowns overhead)
-    float len = uFlow.z * smoothstep(0.3, 1.25, r) * smoothstep(1.0, 1.7, length(q)) * (0.25 + 0.75 * smoothstep(0.02, 0.4, abs(d.y)));
+    // At the left and right edges what passes is mostly near (the trees and bushes beside the road, a wall, a parked
+    // car), so there the level of that point streaks too (seven tenths of it at least) and the streak grows with speed
+    // by uFlowSide (Martin, 19 Dec 2026, two lines drawn a quarter in from each side: "increase the effect on the near
+    // objects on the left and right that pass by quickly at higher speed. a general change").
+    float side = smoothstep(0.3, 0.7, abs(d.x));
+    float level = mix(0.25 + 0.75 * smoothstep(0.02, 0.4, abs(d.y)), 0.7 + 0.3 * smoothstep(0.02, 0.3, abs(d.y)), side);
+    float len = uFlow.z * smoothstep(0.3, 1.25, r) * smoothstep(1.0, 1.7, length(q)) * level * mix(1.0, uFlowSide, side);
     if (len > 0.0015) {
       vec2 s = d / max(r, 0.0001) * len / a / 3.0;
       float j = hash(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5;
@@ -494,7 +501,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     uSharp: { value: 0 }, uAA: { value: FXAA ? 1 : 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
-    uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
+    uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
   }, DOF_SHOW ? { DOF_SHOW: '' } : {});
 
@@ -555,6 +562,8 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     get flowing() { return fin.uniforms.uFlow.value.z; },
     flow(ex, ey, len, aspect, kx, ky, kw, kh) {
       fin.uniforms.uFlow.value.set(ex, ey, glow ? len * (look.blur || 0) * 0.034 : 0, aspect);
+      // (the sides' extra: none to some 50 km/h, 1.9 times at 100 and 2.4 from about 130)
+      fin.uniforms.uFlowSide.value = 1 + 1.4 * Math.min(1, Math.max(0, (len - 0.35) / 1.0));
       fin.uniforms.uKeep.value.set(kx, ky, kw, kh);
     },
     // The sun for this frame: where it is across the frame (0 to 1, y up; it may lie outside) and how much the camera

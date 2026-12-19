@@ -418,7 +418,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   panel.className = 'hidden';
   panel.innerHTML = `<div class="lt"><span class="lbl">LAP</span><b id="laptime">0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span id="lapcar"></span></span><b id="lapbest"></b></div>
-    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><span class="t">DRIFT</span><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="m"><i></i></div><div class="sub"><span class="a">0°</span><span class="cw"> · <span class="c">+0</span> THIS SLIDE</span></div></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
+    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="sub"><span class="t">DRIFT</span><span class="a">0°</span><span class="cw"><span class="c">+0</span></span></div><div class="m"><i></i></div></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
   // Rapla's kart track: the lap's drift score, counted from the samples its replay keeps as they are written down
   // (src/race/driftscore.js; Martin 14 Dec 2026: "create small drift score counter somwehre and if a lap is completed,
   // then yu see also you r drift score"). Shown as the Audru drift run's pill was (7 Dec; Martin, 14 Dec: "use the same

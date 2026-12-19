@@ -2767,7 +2767,7 @@ async function boot() {
     },
   });
   race = createRace({
-    world, scene, toast: (t, ms) => hud.toast(t, ms),
+    world, scene, toast: (t, ms, o) => hud.toast(t, ms, o),
     rec: createRecorder(mp.pose),
     // (in a race the tree-gap cut at the start of Baeri gets its NICE CUT! too, src/race/nicecut.js)
     racing: () => !!raceMode?.ghost,

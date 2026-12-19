@@ -378,7 +378,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     return `<h3>${DRIFT_ICON}DRIFT SCORES <small>A TIMED LAP OF THE KART TRACK, SIDEWAYS</small></h3>
         ${D ? (rows ? `<table class="jumps drifts"><thead><tr><th></th><th>DRIVER</th><th>POINTS</th><th>CAR</th><th>LAP</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No drift laps yet: a timed lap of the kart track counts every metre driven sideways.</p>') : '<p class="small">Loading…</p>'}
         <p class="small">the ${DRIFT_TOP} best laps, one a driver · more for a bigger angle and a faster slide, each metre of the lap once</p>
-        ${own ? `<p class="today">YOUR BEST ${own}</p>` : ''}`;
+        ${own ? `<p class="today dr">YOUR BEST ${own}</p>` : ''}`;
   }
   // (Rapla's seen from another city: asked of Rapla's room when its times are looked at, at most every 20 s)
   let otherDrifts = null, otherDriftsAt = -1e9;

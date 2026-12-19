@@ -6368,7 +6368,7 @@ function frame(ts) {
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
-  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, steadyPace.known ? every / baseEvery : 1, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0);
+  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, steadyPace.known ? every / baseEvery : 1, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
   steadyPace.frame(rawDt * 1000, jsMs, gpuTimer.available ? gpuTimer.ms : null, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), baseEvery, !!ch);
   dynresFrame(rawDt * 1000, jsMs, (steadyPace.known ? steadyPace.refresh : rafMs) * every, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z));
   if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }

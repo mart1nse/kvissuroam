@@ -463,4 +463,62 @@ function runSharp(start, card, seconds = 300, timed = true) {
   check(run({ brisk: true }, 33.3, 4, 120, 40) === 5, 'held to 30 it climbs nothing, as before');
 }
 
+// 18. a level picked by hand that has run well is where AUTO starts (Martin, 19 Dec 2026: "When for some reason my graphics
+// is on a low level and I switch to high and play a bit. Then switching to auto should reduce it only when some actual
+// problems")
+{
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const hooks = () => ({ renderer: { getPixelRatio: () => 1, setPixelRatio() {}, shadowMap: {} }, sun: { shadow: { mapSize: { x: 0, set() {} }, map: null } }, quality: {}, setTrees() {} });
+  const visit = (caps, low, opts = {}) => {
+    mem.clear();
+    const id = `${caps.dpr}/${caps.shadow}/${caps.trees}/${caps.load}${opts.phone ? '' : '/soft'}`;
+    mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: id, level: low }));
+    return createQuality(hooks(), caps, opts);
+  };
+  const drive = (q, secs, ms = 16.7, gpu = null) => { let ch = null; for (let t = 0; t < secs * 1000; t += ms) ch = q.frame(ms, 3, gpu) || ch; return ch; };
+  for (const [name, caps, opts, gpu] of [['a 1x computer', { dpr: 1, shadow: 2048, trees: 150, load: 1000 }, {}, 8],
+    ['a Retina Mac, card timed', { dpr: 2, shadow: 2048, trees: 150, load: 1000 }, {}, 11],
+    ['a Retina Mac in Safari (card not timed)', { dpr: 2, shadow: 2048, trees: 150, load: 1000 }, {}, null],
+    ['an Android phone', { dpr: 1.5, shadow: 1024, trees: 150, load: 520 }, { phone: true, android: true }, null]]) {
+    const q = visit(caps, 1, opts), top = q.levels.length - 1;
+    check(q.level === 1, `${name}: AUTO starts on the level it held last (${q.level + 1})`);
+    q.setMode('high');
+    drive(q, 30, 16.7, gpu);
+    check(q.proof >= 20, `${name}: HIGH at a full 60 a second is proven (${q.proof} s)`);
+    q.setMode('auto');
+    check(q.level === top, `${name}: AUTO picked after it starts on HIGH's level (${q.level + 1} of ${top + 1})`);
+    const ch = drive(q, 120, 16.7, gpu);
+    check(q.level === top && !ch, `${name}: and keeps it while the frames keep up (${q.level + 1}${ch ? `, moved for ${ch.why}` : ''})`);
+    drive(q, 20, 30, gpu);
+    check(q.level < top, `${name}: and still steps down when the frames are slow (${q.level + 1})`);
+  }
+  // HIGH that did not run well, or for a moment only: AUTO as before
+  {
+    const caps = { dpr: 1, shadow: 2048, trees: 150, load: 1000 };
+    const q = visit(caps, 1);
+    q.setMode('high'); drive(q, 30, 30);
+    check(q.proof === 0, `HIGH at 33 a second proves nothing (${q.proof} s)`);
+    q.setMode('auto');
+    check(q.level === 1, `and AUTO starts where it held last (${q.level + 1})`);
+    const r = visit(caps, 1);
+    r.setMode('high'); drive(r, 8);
+    r.setMode('auto');
+    check(r.level === 1, `HIGH for 8 s only: AUTO starts where it held last (${r.level + 1})`);
+    // card hitches where the card is not timed take the proof away
+    const s = visit(caps, 1);
+    s.setMode('high'); drive(s, 18); s.rough(); drive(s, 1); s.rough(); drive(s, 1); s.rough(); drive(s, 4);
+    check(s.proof < 20, `three card hitches in 20 s on HIGH: not proven (${s.proof} s)`);
+    // a 120 Hz screen: HIGH drawn every refresh for a while, then every 2nd (src/highpace.js) with the card at 12 ms of 16.7
+    const f = visit(caps, 1);
+    f.setMode('high');
+    for (let t = 0; t < 10000; t += 8.33) f.frame(8.33, 3, 6, 1, false, 120, 1);
+    for (let t = 0; t < 30000; t += 16.7) f.frame(16.7, 3, 12, 1, false, 120, 2);
+    check(f.proof >= 20, `120 Hz, HIGH every 2nd refresh with the card at 12 ms: proven, not judged against 8 ms (${f.proof} s)`);
+    for (let t = 0; t < 10000; t += 16.7) f.frame(16.7, 3, 16.5, 1, false, 120, 2);
+    check(f.proof === 0, `and a card at its limit every 2nd refresh takes the proof away (${f.proof} s)`);
+  }
+}
+
 process.exit(failed ? 1 : 0);

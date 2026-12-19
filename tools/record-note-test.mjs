@@ -199,6 +199,48 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   check(`three cities, Pärnu ${kind}: then Tallinn's new velodrome record`, s.on && s.t.includes('TALLINN') && s.t.includes('VELODROME RECORD') && s.t.includes('0:15.462'), s.t);
   await p.context().close();
 }
+// ---- four cities (Rapla live since 19 Dec 2026): Rapla's KART, SUPERMOTO and KART drift records shown in Tartu, and
+// the longest of them not cut on a phone in Tallinn (Martin 19 Dec 2026: "does rapla lap and drift record broadcast
+// work to other citys")
+{
+  const r0 = { lap: { ms: 62000, name: 'Old', car: 'm3', at: ago(300) }, rx: { ms: 36000, name: 'Old', car: 'm3', at: ago(300) }, drift: { pts: 2000, name: 'Old', car: 'm3', at: ago(300) } };
+  recOf = { tallinn: {}, parnu: {}, rapla: r0 };
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '');
+  await ask(p);
+  check('four cities, Tartu: Rapla\'s room asked', asked.some((u) => u.includes('city=rapla')), asked.slice(-5).join(' '));
+  check('four cities, Tartu: old ones not shown', !(await pill(p)).on);
+  const steps = [
+    ['lap', { ms: 61302, name: 'ElvaJonn', car: 'w201', at: ago(0.2) }, 'RAPLA KART RECORD', '1:01.30'],
+    ['rx', { ms: 35120, name: 'Gravelboy', car: 'focus', at: ago(0.2) }, 'RAPLA SUPERMOTO RECORD', '0:35.12'],
+    ['drift', { pts: 3576, name: 'Slider', car: 'impreza', at: ago(0.2) }, 'RAPLA KART DRIFT RECORD', '3,576 PTS'],
+  ];
+  for (const [k, r, words, fig] of steps) {
+    await p.waitForTimeout(7000);
+    recOf = { tallinn: {}, parnu: {}, rapla: { ...recOf.rapla, [k]: r } };
+    await ask(p);
+    await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 8000 }).catch(() => {});
+    const s = await pill(p);
+    check(`four cities, Tartu: a new ${words} shows`, s.on && s.t.includes('RAPLA') && s.t.includes(words) && s.t.includes(fig) && s.t.includes(r.name.toUpperCase()) && s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, `${s.t} ${JSON.stringify(s)}`);
+    await shot(p, `tartu-desktop-rapla-${k}-record`);
+  }
+  // (a lower drift score than the record seen is no news)
+  await p.waitForTimeout(7000);
+  recOf = { tallinn: {}, parnu: {}, rapla: { ...recOf.rapla, drift: { pts: 3000, name: 'Less', car: 'm3', at: ago(0.2) } } };
+  await ask(p);
+  await p.waitForTimeout(2500);
+  check('four cities, Tartu: a lower drift score is not shown', !(await pill(p)).on);
+  await p.context().close();
+}
+{
+  recOf = { tartu: {}, parnu: {}, rapla: { drift: { pts: 12345, name: 'ElvaJonn', car: 'murcielago', at: ago(0.2) } } };
+  const { p } = await open({ ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }, '&city=tallinn');
+  await p.evaluate(() => __game.board().askOnline(true));
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 12000 }).catch(() => {});
+  const s = await pill(p);
+  check('four cities, Tallinn phone: Rapla drift record shows, not cut', s.on && s.t.includes('RAPLA KART DRIFT RECORD') && s.t.includes('12,345 PTS') && s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, `${s.t} ${JSON.stringify(s)}`);
+  await shot(p, 'tallinn-phone-rapla-drift-record');
+  await p.context().close();
+}
 recOf = null;
 await browser.close();
 console.log(bad ? `${bad} FAILED` : 'all ok');

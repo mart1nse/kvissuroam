@@ -1859,6 +1859,10 @@ export class Lobby extends DurableObject {
     if (j) out.jump = one(j, { m: j.m });
     const t = this.city === 'tallinn' ? this.towerTop()[0] : null;
     if (t) out.tower = one(t, { ms: t.ms });
+    // (and Rapla's KART drift record, the drift board's top score: Martin 19 Dec 2026, "does rapla lap and drift record
+    // broadcast work to other citys")
+    const d = this.city === 'rapla' ? this.driftTop()[0] : null;
+    if (d) out.drift = one(d, { pts: d.pts });
     return out;
   }
 

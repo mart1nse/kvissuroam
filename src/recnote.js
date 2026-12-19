@@ -18,12 +18,12 @@ const TRACKS = {
   tartu: { lap: 'TOOMEMÄGI', raadi: 'MAJORAADI', jump: 'ERM JUMP' },
   tallinn: { lap: 'PIRITA-KOSE', velo: 'VELODROME', tower: 'TV TOWER TERRACE' },
   parnu: { lap: 'AUDRU CIRCUIT', rx: 'AUDRU RALLYCROSS' }, // (?audru=0: Pärnu's room is not asked at all)
-  rapla: { lap: 'RAPLA KART', rx: 'RAPLA SUPERMOTO' }, // (live since 19 Dec 2026; ?rapla=0 off)
+  rapla: { lap: 'RAPLA KART', rx: 'RAPLA SUPERMOTO', drift: 'RAPLA KART DRIFT' }, // (live since 19 Dec 2026; ?rapla=0 off)
 };
 const CITY_WORD = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA' };
-const figure = (track, r) => (track === 'jump' ? `${r.m.toFixed(1)} M` : track === 'tower' ? `${(r.ms / 1000).toFixed(2)} S` : fmtTime(r.ms / 1000, track === 'velo' ? 3 : 2));
-// (a jump is better longer, all else quicker)
-const value = (track, r) => (track === 'jump' ? -r.m : r.ms);
+const figure = (track, r) => (track === 'drift' ? `${r.pts.toLocaleString('en-US')} PTS` : track === 'jump' ? `${r.m.toFixed(1)} M` : track === 'tower' ? `${(r.ms / 1000).toFixed(2)} S` : fmtTime(r.ms / 1000, track === 'velo' ? 3 : 2));
+// (a jump is better longer, a drift score higher, all else quicker)
+const value = (track, r) => (track === 'jump' ? -r.m : track === 'drift' ? -r.pts : r.ms);
 const key = (city) => `kvissuroam.seenRecords.${city}`;
 
 export function createRecNote(parent, { cars = {}, busy = () => false } = {}) {
@@ -79,7 +79,7 @@ export function createRecNote(parent, { cars = {}, busy = () => false } = {}) {
       let changed = false;
       for (const track of Object.keys(names)) {
         const r = rec[track];
-        const ok = r && typeof r.name === 'string' && (track === 'jump' ? Number.isFinite(r.m) && r.m > 0 : Number.isFinite(r.ms) && r.ms > 0);
+        const ok = r && typeof r.name === 'string' && (track === 'jump' ? Number.isFinite(r.m) && r.m > 0 : track === 'drift' ? Number.isInteger(r.pts) && r.pts > 0 : Number.isFinite(r.ms) && r.ms > 0);
         if (!ok) continue;
         const v = value(track, r), had = was[track];
         if (had === v) continue;

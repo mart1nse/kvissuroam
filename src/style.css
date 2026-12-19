@@ -646,6 +646,47 @@ body.touch #kofipanel .head :is(a, .x) { width: 3em; height: 3em; }
 /* (Martin, an hour on: "narrow the drift pill a bit. rearrange the texts on two rows so that they take least amount of
    width. also start increasing the width based on how wide the drift value is": the score and the combo, under them
    DRIFT, the angle and the slide's points, the combo's line along the pill's foot; no fixed width, so it grows by digit) */
+/* (19 Dec 2026, how a scored slide shows: "lets to 1-4 and 6-7"; src/race/race.js driftShow) 2: while a slide scores a
+   cyan edge breathes round the pill (its own layer's opacity, the browser's compositor), quicker with each whole combo;
+   grey glass while nothing scores. 3: the combo's line drains pink over the grace second. 4: the angle's arc. */
+#lap .ld::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: inset 0 0 0 1.5px rgba(47, 243, 255, .9), 0 0 14px rgba(47, 243, 255, .55); transition: opacity .3s; }
+#lap .ld.on::before { animation: dbreath 1.1s ease-in-out infinite alternate; }
+#lap .ld[data-b="2"]::before { animation-duration: .85s; }
+#lap .ld[data-b="3"]::before { animation-duration: .65s; }
+#lap .ld[data-b="4"]::before { animation-duration: .5s; }
+#lap .ld[data-b="5"]::before { animation-duration: .38s; box-shadow: inset 0 0 0 1.5px rgba(255, 43, 214, .95), 0 0 16px rgba(255, 43, 214, .6); }
+@keyframes dbreath { from { opacity: .35; } to { opacity: 1; } }
+body:not(.touch) #lap .ld:not(.on) { background: rgba(60, 52, 80, .42); }
+body:not(.touch) #lap .ld:not(.on) .s { opacity: .78; }
+#lap .ld.drain .m i { background: linear-gradient(90deg, var(--hot), var(--pink)); box-shadow: 0 0 8px var(--hot); transition: transform .1s linear; }
+#lap .ld .s.pop { animation: spop .3s ease-out; }
+@keyframes spop { 40% { transform: scale(1.1); } }
+#lap .ld .s { display: inline-block; }
+#lap .ld .a { display: inline-flex; align-items: center; gap: .3em; }
+#lap .ld .a em { font-style: normal; }
+#lap .ld .arc { width: 2.1em; height: 1.15em; overflow: visible; }
+#lap .ld .arc path { fill: none; stroke-width: 3.2; stroke-linecap: round; }
+#lap .ld .arc .bg { stroke: rgba(255, 255, 255, .22); }
+#lap .ld .arc .band { stroke: rgba(47, 243, 255, .55); }
+#lap .ld .arc .nd { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; transform-box: view-box; transform-origin: 20px 20px; transform: rotate(-90deg); transition: transform .1s linear; }
+#lap .ld .arc.in .nd { stroke: var(--cyan); filter: drop-shadow(0 0 2px var(--cyan)); }
+#lap .ld .arc.in .band { stroke: var(--cyan); }
+#lap .ld .arc.over .nd { stroke: #ff4d6d; }
+body.touch #lap .ld .arc { display: none; }
+/* 1: the slide's own points at the bottom's middle, where a race's gap to the car behind stands (#rbehind) */
+#dslide { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; pointer-events: none;
+  display: flex; align-items: baseline; gap: .35em; font-family: 'Russo One', var(--font); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
+  font-size: clamp(16px, 1.5vw, 26px); transition: opacity .2s; }
+#dslide.hidden { display: none; }
+#dslide b { font-weight: 400; font-size: 1.45em; line-height: 1; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
+#dslide .x { color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 .4em rgba(47, 243, 255, .9); }
+#dslide.max .x { text-shadow: 2px 2px 0 var(--hot), 0 0 .4em rgba(255, 43, 214, 1); }
+#dslide i { font-style: normal; font-size: .55em; letter-spacing: .24em; color: var(--cyan); text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .6); }
+#dslide.grace { opacity: .55; }
+body.touch #dslide { font-size: 13px; bottom: max(8px, env(safe-area-inset-bottom)); }
+body.racelist #dslide { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); }
+.dfly.dhome { font-size: clamp(16px, 1.5vw, 26px); color: #fff; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
 /* a standout moment of a slide flying up to the pill (src/race/race.js flyUp) and the combo's small nod as it lands */
 .dfly { position: fixed; z-index: 4; pointer-events: none; font: 400 19px 'Russo One', var(--font); letter-spacing: .04em; color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 10px rgba(47, 243, 255, .8), 0 0 4px rgba(18, 6, 43, .7); will-change: transform, opacity; white-space: nowrap; }
 body.touch .dfly { font-size: 14px; }

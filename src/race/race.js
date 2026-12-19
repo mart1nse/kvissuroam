@@ -29,6 +29,7 @@ import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, 
 import { createNiceCut } from './nicecut.js';
 import { partS } from './laplines.js';
 import { fader } from './fade.js';
+import { fogBlack } from '../fogblack.js';
 import { driftScorer, COMBO_MAX } from './driftscore.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
@@ -395,7 +396,7 @@ function loadLocal() {
 // 15 s, 5 on Rapla's kart track)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null }) {
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   const limits = RAPLA ? raplaLimits(TRACK) : null;   // Rapla's kart track: all four wheels past a white line (raplalimits.js)
@@ -418,7 +419,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   panel.className = 'hidden';
   panel.innerHTML = `<div class="lt"><span class="lbl">LAP</span><b id="laptime">0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span id="lapcar"></span></span><b id="lapbest"></b></div>
-    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="sub"><span class="t">DRIFT</span><span class="a">0°</span><span class="cw"><span class="c">+0</span></span></div><div class="m"><i></i></div></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
+    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="sub"><span class="t">DRIFT</span><span class="a"><svg class="arc" viewBox="0 0 40 22" aria-hidden="true"><path class="bg" d="M4 20A16 16 0 0 1 36 20"/><path class="band" d="M5.12 14.11A16 16 0 0 1 17.5 4.2"/><line class="nd" x1="20" y1="20" x2="20" y2="6"/></svg><em>0°</em></span><span class="cw"><span class="c">+0</span></span></div><div class="m"><i></i></div></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
   // Rapla's kart track: the lap's drift score, counted from the samples its replay keeps as they are written down
   // (src/race/driftscore.js; Martin 14 Dec 2026: "create small drift score counter somwehre and if a lap is completed,
   // then yu see also you r drift score"). Shown as the Audru drift run's pill was (7 Dec; Martin, 14 Dec: "use the same
@@ -428,10 +429,111 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   let driftDims;    // (the car's wheels, for the track's limits: set each frame of a lap below)
   if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims));
   const elDriftRow = panel.querySelector('.ld'), elDrift = panel.querySelector('#lapdrift');
-  const elDriftX = panel.querySelector('.ld .x'), elDriftA = panel.querySelector('.ld .a');
+  const elDriftX = panel.querySelector('.ld .x');
   const elDriftM = panel.querySelector('.ld .m i'), elDriftC = panel.querySelector('.ld .c');
   let driftShown = -1, driftLive = false, driftX = '', driftA = '', driftMax = false, driftLost = 0, driftFade = false;
-  let driftM = -1, driftC = -1, driftHeld = 0;
+  const elDriftAt = panel.querySelector('.ld .a em'), elArc = panel.querySelector('.ld .arc'), elNeedle = panel.querySelector('.ld .arc .nd');
+  let driftM = -1, driftC = -1, driftHeld = 0, driftDrain = false, driftB = '', driftArc = '', driftNd = -1;
+  // How a slide that is being scored shows (Martin 19 Dec 2026, of seven ideas: "lets to 1-4 and 6-7 ... 1: put the
+  // slide counter where you usually see the trialing players distance under you perhaps? and 7 sound, very slight
+  // only"). 1: the slide's own points counting at the bottom's middle (where a race's gap to the car behind stands,
+  // #rbehind), flying up into the score as the slide ends; 2: the pill breathing cyan while it scores, quicker with each
+  // whole combo, grey glass while nothing scores; 3: the combo's line drains pink over the grace second a slide can be
+  // caught in; 4: the angle on an arc with the band of full marks; 6: a neon pool of light on the ground under the car;
+  // 7: a soft pip each 500 points of a slide and two soft notes a whole combo (src/audio.js drift). Text written only
+  // when it changes; the pill's breath and the flight are the browser's own animations.
+  const slideEl = drift ? document.createElement('div') : null;
+  let slideShown = -1, slideX = '', slideOn = false, slideGrace = false, slideTick = 0, slideFly = null;
+  if (slideEl) {
+    slideEl.id = 'dslide'; slideEl.className = 'hidden';
+    slideEl.innerHTML = '<b>+0</b><span class="x">×1.0</span><i>SLIDE</i>';
+    document.querySelector('#hud').appendChild(slideEl);
+  }
+  const slideB = slideEl?.firstChild, slideXe = slideEl?.children[1];
+  const slideHome = (pts) => {
+    if (slideFly || document.hidden || typeof Element.prototype.animate !== 'function') return;
+    const from = slideB.getBoundingClientRect(), to = elDrift.getBoundingClientRect();
+    if (!(from.width > 0) || !(to.width > 0)) return;
+    const el = document.createElement('i');
+    el.className = 'dfly dhome'; el.textContent = '+' + fmtDrift(pts);
+    el.style.left = `${from.left + from.width / 2}px`; el.style.top = `${from.top + from.height / 2}px`;
+    document.body.appendChild(el);
+    const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
+    slideFly = el.animate([
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5}px)) scale(.8)`, opacity: 0.9, offset: 0.5 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.45)`, opacity: 0 },
+    ], { duration: 650, easing: 'cubic-bezier(.5, 0, .3, 1)' });
+    slideFly.onfinish = slideFly.oncancel = () => {
+      el.remove(); slideFly = null;
+      elDrift.classList.remove('pop'); void elDrift.offsetWidth; elDrift.classList.add('pop');
+    };
+  };
+  // 6: the pool of light, one flat quad under the car with a small painted fall-off, cyan to hot pink by the combo,
+  // faded in and out (the colour and the opacity: no program changes)
+  let pool = null, poolFade = null, poolCol = null;
+  if (drift) {
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
+    const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.setTransform(1, 0, 0, 2, 0, 0); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = fogBlack(new THREE.MeshBasicMaterial({ color: 0x2ff3ff, map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const geo = new THREE.PlaneGeometry(3.6, 6.6); geo.rotateX(-Math.PI / 2);
+    pool = new THREE.Mesh(geo, mat); pool.visible = false; pool.renderOrder = 2; pool.name = 'drift pool';
+    poolCol = [new THREE.Color(0x158fa8), new THREE.Color(0xa0187f)];
+    scene.add(pool);
+    poolFade = fader(0.35);
+  }
+  const poolPut = (car, on, c) => {
+    const k = poolFade(on);
+    pool.visible = k > 0;
+    if (!pool.visible) return;
+    pool.material.opacity = 0.45 * k;
+    pool.material.color.copy(poolCol[0]).lerp(poolCol[1], Math.max(0, Math.min(1, (c - 1) / (COMBO_MAX - 1))));
+    pool.position.set(car.x, (car.y || 0) + 0.05, car.z);
+    pool.rotation.y = -car.yaw;
+  };
+  // (what changes in the pill, the counter and the pool each frame of a lap; off: no lap running)
+  function driftShow(car, live, c, x, fade, off = false) {
+    if (off) {
+      if (slideOn) { slideOn = false; slideEl.classList.add('hidden'); }
+      slideShown = -1; slideTick = 0;
+      if (pool.visible) poolPut(car, false, 1);
+      return;
+    }
+    // (3: the combo's line, drained over the grace second while no slide counts)
+    const gr = drift.grace, m = Math.round((c - 1) / (COMBO_MAX - 1) * gr * 100) / 100;
+    if (m !== driftM) { driftM = m; elDriftM.style.transform = `scaleX(${m})`; }
+    const drain = !live && c > 1;
+    if (drain !== driftDrain) { driftDrain = drain; elDriftRow.classList.toggle('drain', drain); }
+    // (2: the breath's pace by the whole combo)
+    const b = live ? String(Math.min(5, Math.floor(c + 1e-9))) : '';
+    if (b !== driftB) { driftB = b; if (b) elDriftRow.dataset.b = b; else delete elDriftRow.dataset.b; }
+    // (4: the needle over 0 to 100 degrees: cyan in the band that scores, white over full marks, red past a spin's)
+    const raw = Math.abs(drift.angle), nd = Math.round(Math.min(raw, 100) * 1.8) - 90;
+    if (nd !== driftNd) { driftNd = nd; elNeedle.style.transform = `rotate(${nd}deg)`; }
+    const arc = raw > 100 ? 'arc over' : raw >= 45 ? 'arc full' : raw >= 12 ? 'arc in' : 'arc';
+    if (arc !== driftArc) { driftArc = arc; elArc.setAttribute('class', arc); }
+    const ch = drift.chain;
+    if (ch > 0) driftHeld = ch; else if (!fade) driftHeld = 0;
+    if (driftHeld !== driftC) { driftC = driftHeld; elDriftC.textContent = '+' + fmtDrift(driftHeld); }
+    // (1: the slide's counter at the bottom; a slide that ended flies home to the score. 7: a pip each 500 points)
+    if (ch !== slideShown) {
+      if (ch === 0 && slideShown > 0) slideHome(slideShown);
+      slideShown = ch;
+      if (ch > 0) slideB.textContent = '+' + fmtDrift(ch);
+      const t = Math.floor(ch / 500);
+      if (t > slideTick && ch > 0) sound?.('tick', c);
+      slideTick = t;
+    }
+    if (x !== slideX) { slideX = x; slideXe.textContent = x; slideEl.classList.toggle('max', c >= COMBO_MAX); }
+    const sOn = ch > 0;
+    if (sOn !== slideOn) { slideOn = sOn; slideEl.classList.toggle('hidden', !sOn); }
+    if (drain !== slideGrace) { slideGrace = drain; slideEl.classList.toggle('grace', drain); }
+    // (6)
+    poolPut(car, live, c);
+  }
   const fmtDrift = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   // The standout moments of a slide fly up to the pill as a small mark (Martin 14 Dec 2026: "when a successful
   // transition or some nice multiplier was reache,d then let it come from the center of the car to the top where the
@@ -847,7 +949,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
           if (on) {
             const c = drift.combo, x = '×' + c.toFixed(1), a = Math.round(Math.min(Math.abs(drift.angle), 99)) + '°', max = c >= COMBO_MAX;
             if (x !== driftX) { driftX = x; elDriftX.textContent = x; }
-            if (a !== driftA) { driftA = a; elDriftA.textContent = a; }
+            if (a !== driftA) { driftA = a; elDriftAt.textContent = a; }
             if (max !== driftMax) { driftMax = max; elDriftX.classList.toggle('max', max); }
             // (a combo that went: its ×1.0 pale for a moment, as the Audru pill had it, and the slide's points kept
             // as they ended meanwhile)
@@ -856,20 +958,16 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
             if (fade !== driftFade) { driftFade = fade; elDriftRow.classList.toggle('lost', fade); }
             // (Martin 19 Dec 2026, of four drafts: "the layout and details of D" in the pill on the right: the combo
             // as a line filling to ×5 and the slide's own points under the score; a transform, no layout)
-            const m = Math.round((c - 1) / (COMBO_MAX - 1) * 100) / 100;
-            if (m !== driftM) { driftM = m; elDriftM.style.transform = `scaleX(${m})`; }
-            const ch = drift.chain;
-            if (ch > 0) driftHeld = ch; else if (!fade) driftHeld = 0;
-            if (driftHeld !== driftC) { driftC = driftHeld; elDriftC.textContent = '+' + fmtDrift(driftHeld); }
+            driftShow(car, live, c, x, fade);
             // (the standout moments: a change of side in a long slide, a whole multiplier from x2)
             if (c <= 1) { flySide = 0; flyStep = 1; }
             else if (live) {
               const side = Math.sign(drift.angle), step = Math.floor(c + 1e-9);
-              if (step > flyStep && step >= 2) flyUp(`×${step}`, car);
+              if (step > flyStep && step >= 2) { flyUp(`×${step}`, car); sound?.('step', step); }
               else if (flySide && side && side !== flySide && c >= SWITCH_AT) flyUp(`⇄ ×${c.toFixed(1)}`, car);
               flyStep = step; if (side) flySide = side;
             }
-          }
+          } else driftShow(car, false, 1, '', false, true);
         }
         panel.classList.toggle('idle', !st.running);
         renderBest(carId, carShort);

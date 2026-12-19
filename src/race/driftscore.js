@@ -122,7 +122,8 @@ export function driftScorer(LAP) {
     get angle() { return ang; },            // degrees between heading and travel at the last sample (signed)
     get live() { return live; },            // the last sample was a slide that counts
     get combo() { return combo; },          // the slide's multiplier now, 1 to COMBO_MAX
-    get chain() { return Math.floor(chain); },  // the points of the slide going on (its combo's), 0 once the combo goes; for the pill only
+    get chain() { return Math.floor(chain); },
+    get grace() { return combo > 1 && !live ? Math.max(0, 1 - gap / GRACE) : 1; },   // (the share of the grace second left to catch a slide in; the pill only)  // the points of the slide going on (its combo's), 0 once the combo goes; for the pill only
     get lost() { return lost; },            // the combo went with the last sample
     get bestCombo() { return bestCombo; },
     get bestAngle() { return bestAng; },

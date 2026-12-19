@@ -57,7 +57,10 @@ export function rxRules(RX, O = {}) {
   // ---- the bends: at each point the side of its bend's inside (1 left, -1 right, 0 none) and which bend it is. A point's
   // bend: the chord between the points BEND_W either side passes BEND_BOW m or more from it (its inside the chord's side),
   // padded BEND_PAD points either way into the straights (tools: /mnt/project-files/audru-rallycross/penalty-plan/rxzones.py)
-  const CUT_FREE = 1.5, CUT_STEP = 1, CUT_LIGHT = 2, CUT_DEEP = 5;
+  // (O.cutFree: the car's middle that far past a bend's inside border before the light cut; Rapla's SUPERMOTO, Martin 19 Dec
+  // 2026, "review potential cutting scenarios and remove them": 1.1, all four wheels about 0.2 m over the line as KART's)
+  const STRICT = O.strict || null;
+  const CUT_FREE = O.cutFree ?? 1.5, CUT_STEP = 1, CUT_LIGHT = 2, CUT_DEEP = 5;
   // inside the tractor tyre in the hook's hairpin, the lap's last bend (Martin 9 Dec 2026 17:28: "if i cut the last corner
   // inside the blue/white tractor tire, change penalty from 3s to 5s"): the car's middle past the tyre's middle line, beside
   // it (TRACTOR_SPAN points either way of its nearest point), is a cut of its own: CUT_TRACTOR s in all for the bend, the
@@ -196,6 +199,9 @@ export function rxRules(RX, O = {}) {
     w.out -= archRoom(w);
     st.i = w.i;
     if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
+    // (O.strict [from, to, room]: a stretch where leaving the course is never a mistake, Rapla's SUPERMOTO bridge from about a
+    // metre up: a car's middle past its border there drives beside it on the ground, round the deck, Martin 19 Dec 2026)
+    if (STRICT && w.i >= STRICT[0] && w.i <= STRICT[1] && w.out > STRICT[2]) return { cancel: O.strictWhy || 'OFF THE TRACK' };
     if (behindWall(w)) return { cancel: 'CORNER CUT' };
     const inside = BEND[w.i] !== 0 && (w.off >= 0 ? 1 : -1) === BEND[w.i];
     if (w.out > (inside ? OUT_ROOM : OUT_ROOM_OUT)) {

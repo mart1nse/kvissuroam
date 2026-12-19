@@ -288,7 +288,7 @@ import { createGroundMist } from './world/groundmist.js';
 import { createSunRays } from './world/sunrays.js';
 import { createRaplaSplash } from './world/rpl/splash.js';
 import { carWetShader, createCarWet } from './cars/carwet.js';
-import { createSupermoto, smWorld, smOwn } from './world/rpl/supermoto.js';
+import { createSupermoto, smWorld, smOwn, smNear } from './world/rpl/supermoto.js';
 import { SM_RULES } from './race/smrules.js';
 import { raplaTownWorld, createRaplaTown, raplaRoadProps, raplaRoadClear } from './world/rpl/town.js';
 import { peetriKopliWalls, peetriKopliProps, peetriKopliSkip, createPeetriKopli } from './world/tln/peetrikopli.js';
@@ -6015,6 +6015,8 @@ function frame(ts) {
       tyreNag(rx.running && !watch?.active, RAPLA && car.surface === 1 ? 0 : car.surface);
       const on = (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
+      // (Rapla's SUPERMOTO halo, as the Audru rallycross's: on its lap, and near the gravel with no kart lap or race)
+      rplSm?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !smNear(car.x, car.z, 60) ? 'off' : 'own');
       // (for H, audruBack: the rallycross's own part, or the circuit's road well away from it; neither where they meet or
       // share, nor round the spawn. Its clock runs only while driving: the garage's minutes do not count)
       audruT += dt * 1000;

@@ -10,6 +10,10 @@
 // (`own`) shows whenever the rallycross's halo does, faded out where a band would cross the circuit's road.
 // mode(m): 'off' (a circuit lap or a race), 'own' (no lap: both tracks' halos, the circuit's on the shared stretches),
 // 'all' (a rallycross lap: only the rallycross's, all round). Built a stretch at a time in jobs within 700 m.
+//
+// Rapla's SUPERMOTO loop has the same bands (Martin 19 Dec 2026: "add left and right track halos to the gravel parts"):
+// createRxHalo(scene, world, { course, circuit, keep }) with its own course, the kart track as the circuit, and keep(i)
+// (0..1, a course point's share) holding them to the gravel: none on the kart tarmac or on the bridge.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { edgeLevel, pad } from '../../race/edgelevel.js';
@@ -17,31 +21,36 @@ import { fader } from '../../race/fade.js';
 import RX from '../../race/audrurx.json';
 import LAP from '../../race/audru.json';
 
-const P = RX.pts, N = P.length, CH = 60, NEAR = 700;
+const CH = 60, NEAR = 700;
 const COLOURS = [new THREE.Color(0xff2bd6), new THREE.Color(0x2ff3ff)];   // (left, right: as the circuit's)
 const BAND = 1.1, FENCE = 0.6;
 
 // the circuit's road: how far (x, z) is inside its edge (m, + inside), from its lap points on a 20 m grid
-const CP = LAP.pts, CHW = LAP.hw, GC = 20, grid = new Map();
-CP.forEach(([x, z], i) => { const k = `${Math.floor(x / GC)},${Math.floor(z / GC)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
-function inCircuit(x, z) {
-  let v = -Infinity;
-  const cx = Math.floor(x / GC), cz = Math.floor(z / GC);
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const i of grid.get(`${cx + dx},${cz + dz}`) || []) {
-    v = Math.max(v, CHW[i] - Math.hypot(CP[i][0] - x, CP[i][1] - z));
-  }
-  return v;
+function circuitRoad(LAP) {
+  const CP = LAP.pts, CHW = LAP.hw, GC = 20, grid = new Map();
+  CP.forEach(([x, z], i) => { const k = `${Math.floor(x / GC)},${Math.floor(z / GC)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+  return function inCircuit(x, z) {
+    let v = -Infinity;
+    const cx = Math.floor(x / GC), cz = Math.floor(z / GC);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const i of grid.get(`${cx + dx},${cz + dz}`) || []) {
+      v = Math.max(v, CHW[i] - Math.hypot(CP[i][0] - x, CP[i][1] - z));
+    }
+    return v;
+  };
 }
 // each course point: how much it is on the circuit (its middle on the circuit's road), eased along the course over 8 m
-const ON = (() => {
-  const raw = P.map(([x, z]) => (inCircuit(x, z) > 0 ? 1 : 0)), out = new Float32Array(N), W = 8;
+function onCircuit(P, inCircuit) {
+  const N = P.length, raw = P.map(([x, z]) => (inCircuit(x, z) > 0 ? 1 : 0)), out = new Float32Array(N), W = 8;
   for (let i = 0; i < N; i++) { let a = 0; for (let k = -W; k <= W; k++) a += raw[(i + k + N) % N]; out[i] = a / (2 * W + 1); }
   return out;
-})();
+}
 
-export function createRxHalo(scene, world) {
+export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo' } = {}) {
+  const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
+  const KEEP = new Float32Array(N).fill(1);
+  if (keep) for (let i = 0; i < N; i++) KEEP[i] = keep(i);
   const own = new THREE.Group(), shared = new THREE.Group();
-  own.name = 'rallycross halo'; shared.name = 'rallycross halo on the circuit';
+  own.name = name; shared.name = `${name} on the circuit`;
   own.visible = shared.visible = false;
   scene.add(own, shared);
   // (as the circuit's bands: their depth pulled half a metre towards the camera, so the ground never bites notches out)
@@ -58,7 +67,7 @@ export function createRxHalo(scene, world) {
   };
   const mats = [bandMat(), bandMat()];
   const fades = [fader(), fader()];
-  const B = [RX.L, RX.R];
+  const B = [course.L, course.R];
   const chunks = [];
   for (let i0 = 0; i0 < N; i0 += CH) chunks.push({ i0, i1: Math.min(N, i0 + CH), cx: P[i0][0], cz: P[i0][1], queued: false });
   let mode = 'off', built = 0;
@@ -91,7 +100,7 @@ export function createRxHalo(scene, world) {
           const base = M.pos.length / 3;
           for (let j = 0; j < n; j++) {
             const [x, z, i] = outer[j], y = yo[j];
-            const w = s === 0 ? (1 - ON[i]) * fade[j] : ON[i];
+            const w = (s === 0 ? (1 - ON[i]) * fade[j] : ON[i]) * KEEP[i];
             if (inBand) M.pos.push(x, y, z, inner[j][0], yi[j], inner[j][1]);
             else M.pos.push(x, y, z, x, y + FENCE, z);
             M.col.push(c.r, c.g, c.b, a0 * w, c.r, c.g, c.b, a1 * w);
@@ -125,8 +134,8 @@ export function createRxHalo(scene, world) {
       for (const ch of chunks) {
         if (ch.queued || Math.hypot(ch.cx - x, ch.cz - z) > NEAR) continue;
         let ok = true;
-        for (let j = ch.i0 - PAD; j <= ch.i1 + PAD && ok; j += 6) { const i = (j + N) % N; ok = world.ready(...RX.L[i]) && world.ready(...RX.R[i]); }
-        if (ok) { ch.queued = true; jobs.add(() => build(ch), 'rallycross halo'); }
+        for (let j = ch.i0 - PAD; j <= ch.i1 + PAD && ok; j += 6) { const i = (j + N) % N; ok = world.ready(...course.L[i]) && world.ready(...course.R[i]); }
+        if (ok) { ch.queued = true; jobs.add(() => build(ch), name); }
       }
     },
   };

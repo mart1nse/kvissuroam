@@ -589,7 +589,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float rough = mix((0.6 + 0.55 * grain) * (0.85 + 0.3 * dB), (0.82 + 0.18 * grain) * (0.95 + 0.1 * dB), fine);
           vec3 asphalt = vec3(0.235, 0.228, 0.232) * tint * shade * rough;
           #ifdef RICH_SHEEN
-          {
+          // (only where there is tarmac, the night of 19 Dec 2026: five reads that every pixel of grass paid for. The
+          // branch's edge is where paved comes to nothing, so a read with no sure mipmap level there weighs nothing)
+          if (paved > 0.0) {
             // A track's tarmac has a history (Martin, 14 Dec 2026, of the painted tarmac at Rapla: "perhaps it is
             // possible to add more character there aswell"; his photos: stretches laid in different years, mended
             // patches with straight edges, fine cracks, dust and grit along the edges). From the one sheet of noise
@@ -613,6 +615,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // one stone in seven a few degrees off square, the stones' warmth and a few of another stone, broad
           // stretches relaid a shade apart, worn tops. And the swirl itself was the joints drawn finer than a pixel:
           // they fade to their mean by how many stones a pixel spans (fwidth), so far rows read as an even grey.
+          // (worked out only where setts lie, the same night: some forty lines and a read of every pixel of grass and
+          // tarmac before; the pixel's width in the world is taken before the branch)
+          float nearK = 1.0 - smoothstep(14.0, 50.0, dist);
+          vec2 sFw = fwidth(vWxz);
+          vec3 setts = vec3(0.0);
+          if (stone > 0.0) {
           vec2 sS = vec2(4.6, 7.2);
           vec2 cp = vWxz * sS;
           float sRow = floor(cp.y);
@@ -620,7 +628,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec2 ci = floor(cp), cf = fract(cp);
           float ch = fract(sin(dot(ci, vec2(127.1, 311.7))) * 43758.5453);
           float sH2 = fract(ch * 17.13 + 0.31), sH3 = fract(ch * 61.7 + 0.73);
-          vec2 sAw = fwidth(vWxz) * sS;
+          vec2 sAw = sFw * sS;
           float sAa = 1.0 - smoothstep(0.25, 0.7, max(sAw.x, sAw.y));
           {
             float tilt = step(0.86, sH2) * (sH3 - 0.5) * 0.2;           // up to 6 degrees, turned in metres about its middle
@@ -631,9 +639,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec2 sJw = vec2(0.14, 0.2) + sAw;
           float joint = smoothstep(0.0, sJw.x, cf.x) * smoothstep(0.0, sJw.x, 1.0 - cf.x) * smoothstep(0.0, sJw.y, cf.y) * smoothstep(0.0, sJw.y, 1.0 - cf.y);
           joint = mix(0.7, joint, sAa);
-          float nearK = 1.0 - smoothstep(14.0, 50.0, dist);
           float sCh = mix(0.5, ch, sAa);
-          vec3 setts = mix(vec3(0.27, 0.25, 0.245), vec3(0.43, 0.39, 0.37), sCh);
+          setts = mix(vec3(0.27, 0.25, 0.245), vec3(0.43, 0.39, 0.37), sCh);
           float sWarm = (sH3 - 0.5) * 0.14 * sAa;
           setts *= vec3(1.0 + sWarm, 1.0, 1.0 - sWarm);
           setts = mix(setts, setts.gbr * vec3(0.98, 1.0, 1.08), step(0.93, sH2) * step(sH3, 0.5) * 0.7 * sAa);   // a cooler grey granite
@@ -644,6 +651,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           setts *= 1.0 + 0.07 * sAa * (0.5 - 2.0 * dot(sD, sD));                                                  // worn, a touch lighter on top
           setts *= mix(0.42, 1.0, joint) * (0.8 + 0.3 * grain);
           setts = mix(vec3(0.31, 0.285, 0.275) * (0.85 + 0.3 * dB), setts, nearK) * tint * mix(1.0, shade, 0.6);
+          }
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(asphalt, setts, stone), mix(mix(0.82, 0.95, fine), 0.92, stone) * paved);
           // kerb stone along streets
           float kerb = smoothstep(0.42 - uKerb * 0.8, 0.42, rdS.g) * (1.0 - smoothstep(0.42, 0.42 + uKerb * 0.8, rdS.g)) * (1.0 - smoothstep(60.0, 160.0, dist));
@@ -874,18 +882,23 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float gFlat = 1.0 - clamp(wV.y, 0.0, 1.0), gF3 = gFlat * gFlat * gFlat;
             // (the tarmac's mirror broken by its stones, the look's rough: his picture of wet coarse tarmac, the
             // mirror kept on the stones' tops and lost between them)
+            // (read only where a pool stands or the film lies, the tarmac: six reads that all the grass paid for, the
+            // night of 19 Dec 2026)
+            float stones = 1.0, patches = 1.0;
+            float wetC = clamp(max(gPool, gDampC), 0.0, 1.0);
+            if (gPool > 0.0 || uFilm * gFilm > 0.0) {
             float peb = (texture2D(uDetail, vWxz * 6.1).r * 2.0 - 1.0) * (texture2D(uDetail, vWxz.yx * 15.7 + 0.3).r * 2.0 - 1.0);
             float blot = (texture2D(uDetail, vWxz * 0.83 + 0.6).r * 2.0 - 1.0) * (texture2D(uDetail, vWxz.yx * 2.3).r * 2.0 - 1.0);   // (and in blotches of a hand's width, which still show 20 m off)
             // (and the thin film in broad patches of a few metres, the look's patch; he: "not an even flat mirror, but
             // with some texture and character to it": here the film is gone, there it is half again as strong)
             float pch = texture2D(uDetail, vWxz * 0.0031 + 0.37).r + texture2D(uDetail, vWxz.yx * 0.0012 + 0.11).r - 1.5;
-            float patches = mix(1.0, 1.5 * smoothstep(-0.12, 0.16, pch), uPatch);
+            patches = mix(1.0, 1.5 * smoothstep(-0.12, 0.16, pch), uPatch);
             // (water lies over the stones: where the tarmac is damp or a pool stands, the stones break the mirror a
             // fifth as much; Martin, 17 Dec 2026: "do not let mirror texture (stones) affect damp patches (tarmac) that
             // much. damp/wet patches are above the tarmac", then "i mainly meant the rapla track": the dry towns' film
             // keeps its stones as before)
-            float wetC = clamp(max(gPool, gDampC), 0.0, 1.0);
-            float stones = mix(1.0, smoothstep(0.06, 0.42, peb) * smoothstep(0.04, 0.5, blot), uRough * (1.0 - 0.8 * wetC));
+            stones = mix(1.0, smoothstep(0.06, 0.42, peb) * smoothstep(0.04, 0.5, blot), uRough * (1.0 - 0.8 * wetC));
+            }
             // (dew, the look's dew: the lawn wet in broad patches that mirror faintly as one surface)
             float dewM = 0.0;
             if (uDew * gDew > 0.0) dewM = uDew * gDew * smoothstep(0.42 + 0.45 * (1.0 - uDewN), 0.7 + 0.45 * (1.0 - uDewN), 0.6 * (texture2D(uDetail, vWxz * 0.0041 + 0.2).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.019).r * 2.0 - 1.0)) * (0.03 + 0.55 * gF3);
@@ -943,7 +956,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             #else
               gSc.z += directionalLightShadows[0].shadowBias;
             #endif
-            if (gSc.x > 0.02 && gSc.x < 0.98 && gSc.y > 0.02 && gSc.y < 0.98) {
+            // (and nothing read past 58 m, where it has faded out)
+            if (gSc.x > 0.02 && gSc.x < 0.98 && gSc.y > 0.02 && gSc.y < 0.98 && length(vViewPosition) < 58.0) {
               float gR = uDapple.y * 2.5, gAr = 0.0;
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z));
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));

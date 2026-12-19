@@ -342,6 +342,25 @@ enough to make that happen at DRIVE.
   The perf check flies that lap too (15 Dec: Rapla's KART lap as a computer at 6 m a frame, about 12 minutes; `drawn`
   in `tools/perf-budget.json`: 0 shader programs and 0 megapixels of pictures inside a drawing). Another track's
   drawn lap is a call of `drawnLap` with its page's `q` and a line in the checks.
+- A lap DRIVEN with the drawing on, and each kind of piece weighed (Martin, 19 Dec 2026, of two days of spray, mist, drift
+  score and halos at Rapla: "make an assumption that the tracks are a bit hitchy and heavy on memory ... do some novel
+  checks"). `drawn-lap.cjs` flies the camera along the line, so nothing the car's own driving sets off ever ran in a
+  test. `node tools/driven-lap.cjs` (dev server; `q=`, `route=sm` Rapla's SUPERMOTO, `touch`, `slow=4` a processor four
+  times slower, `secs=`, `weigh`; a minute of the game's clock is half an hour here) drives the game's own frame and
+  physics by a robot on the keys that slides out of the bends, the software card's time taken out of the clock, and
+  says: the game's own time a frame and what the longest did; programs, pictures and buffers sent inside a drawing; the
+  processor's time by function; memory made a frame and by whom; layouts and style recalculations a frame; and with
+  `weigh` the software card's time for each kind of piece (a pixel read back before and after each drawing: `gl.finish`
+  returns at once here). No card's real time, but what is heavy for this one is pixels and reads, as for any. That
+  night at Rapla (KART, 60 s, 505 m, 18 s of it sliding): 0 programs and 0 pictures inside a drawing, the game's code
+  5 ms a frame, and of the card's frame the ground's program 36 %, the trees 19 %, the mist, clouds, rays and spray
+  together 5 %. So the ground's program is where a card's time goes, and a line added there is paid by every pixel
+  of ground: tarmac's own work (its history, the mirror's stones and patches) is inside `if (paved > 0.0)` and the
+  like, the setts' inside `if (stone > 0.0)`, the dapple's four shadow reads inside its 58 m, a tenth of the ground's
+  weight for the same picture to the pixel. A branch's edge must be where its weight comes to nothing (a read inside a
+  branch has no sure mipmap level at the edge). Reads by explicit slopes (`textureGrad`), which would let Windows'
+  compiler really skip a branch (it runs both sides of an `if` with a plain read in it), drew the same picture and
+  weighed three times as much here: not done; try it only with a real Windows card to measure on.
 - The sun's shadow pass draws the scene again, and three.js gives it every copy of a piece of copies, however far from
   the shadow's box (70 m to each side of the car, about 160 m along the sun's line). So the leafy trees of the pool
   (`treePools` in `src/world/scenery.js`) are pieces by the way they stand from the car, eight ways, each with its own

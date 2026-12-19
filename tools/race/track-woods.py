@@ -48,7 +48,7 @@ SPOTS = {
     'kopli': ('tln/', (-9526, 22.2)), 'nomme': ('tln/', (-9157.8, 8413.2)), 'fkkart': ('tln/', (-12498.7, 6370.1)),
     'linnahall': ('tln/', (-5238.9, 1863.2)), 'tartumnt': ('tln/', (-4618, 3460)),
     'prnmud': ('prn/', (2726.5, 3051)), 'endla': ('prn/', (2729.5, 1796)),
-    'raplakirik': ('rpl/', (-2756, 1832)), 'raplajaam': ('rpl/', (-562, 3344)), 'raplaokta': ('rpl/', (-2538, 2739)),
+    'raplakirik': ('rpl/', (-2756, 1832)), 'raplajaam': ('rpl/', (-562, 3344)),
     'raplaloko': ('rpl/', (-2669, 1512)),
 }
 for k, (dd, xz) in SPOTS.items():

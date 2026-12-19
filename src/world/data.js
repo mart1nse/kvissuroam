@@ -378,7 +378,9 @@ export async function loadWorldData(onProgress = () => {}) {
       s.S = new Uint8Array(buf, o, sn * sn); o += sn * sn;
       if (strips.length) stampStrips(s, sn, sres);
       s.D = new Uint8Array(buf, o, dn * dn); o += dn * dn;
-      s.buildings = { nv, buf, offset: o }; o += nv * 15;
+      s.buildings = { nv, buf, offset: o };
+      if (wallMoves.length) moveWalls(s, buf, o, nv);
+      o += nv * 15;
       s.trees = new Float32Array(buf.slice(o, o + nt * 24)); o += nt * 24;
       const gone = [];                                  // map trees moved or cleared away: [x, z, height] where they stood
       if (treeMoves.length) moveTrees(s, gone);
@@ -411,6 +413,28 @@ export async function loadWorldData(onProgress = () => {}) {
       }, 'carve'));
     }, (err) => { loading--; s.state = 'failed'; console.warn(err); });
     return s.promise;
+  }
+
+  // Walls of the map's houses moved a little (a passage between two houses that the model has narrower than it is:
+  // Lai 30's gate to its yard, src/world/laifronts.js laiGap): { sec, base, a: [x, z], b: [x, z], reach, by: [dx, dz] },
+  // every corner of that base within reach (m) of the line a-b moved by `by`. Written into the square's file as it
+  // loads, so the drawn house, its painted front (houseskin.js wallPlanes) and its roof for a car (roofGrid) all have
+  // it; the obstacle field is the baked one, so the ground given up is freed with addFree as well.
+  const wallMoves = [];
+  function moveWalls(s, buf, o, nv) {
+    const key = `${s.sx}_${s.sz}`, dv = new DataView(buf);
+    for (const m of wallMoves) {
+      if (m.sec !== key) continue;
+      const ax = m.a[0] - s.x0, az = m.a[1] - s.z0, ex = m.b[0] - m.a[0], ez = m.b[1] - m.a[1], l2 = ex * ex + ez * ez || 1;
+      for (let v = 0; v < nv; v++) {
+        if (dv.getInt16(o + nv * 13 + v * 2, true) !== m.base) continue;
+        const p = o + v * 6, x = dv.getInt16(p, true) * 0.05, z = dv.getInt16(p + 4, true) * 0.05;
+        const k = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2));
+        if (Math.hypot(x - ax - ex * k, z - az - ez * k) > m.reach) continue;
+        dv.setInt16(p, Math.round((x + m.by[0]) * 20), true);
+        dv.setInt16(p + 4, Math.round((z + m.by[1]) * 20), true);
+      }
+    }
   }
 
   // Hand-made places that move map trees ((x, z) => [x, z] or null): applied as a sector loads, the tree
@@ -870,6 +894,8 @@ export async function loadWorldData(onProgress = () => {}) {
 
     // Keep trees out of a rectangle in sectors loaded from now on (call before the sectors load).
     addClearing(r) { clearings.push(r); },          // { x0, z0, x1, z1 }, or { test(x, z) } for any shape ({ test, bushes: true }: the hand-placed bushes too; bushes: f(x, z) for its own test)
+    // Move walls of the map's houses (see moveWalls; call before the sectors load).
+    addWallMove(m) { wallMoves.push(m); },
     // Move map trees: f(x, z) returns the new [x, z] or null (call before the sectors load).
     addTreeMove(f) { treeMoves.push(f); },
     // Plant trees: [[x, z, height, crown, type]] (call before the sectors load).

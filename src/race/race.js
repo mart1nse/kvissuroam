@@ -30,7 +30,7 @@ import { createNiceCut } from './nicecut.js';
 import { partS } from './laplines.js';
 import { fader } from './fade.js';
 import { fogBlack } from '../fogblack.js';
-import { driftScorer, COMBO_MAX } from './driftscore.js';
+import { driftScorer, COMBO_MAX, DRIFT_SPIN } from './driftscore.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
 const OFF_LIMIT = 300;         // metres off the track before the lap is cancelled
@@ -419,7 +419,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   panel.className = 'hidden';
   panel.innerHTML = `<div class="lt"><span class="lbl">LAP</span><b id="laptime">0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span id="lapcar"></span></span><b id="lapbest"></b></div>
-    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="sub"><span class="t">DRIFT</span><span class="a"><svg class="arc" viewBox="0 0 40 22" aria-hidden="true"><path class="bg" d="M4 20A16 16 0 0 1 36 20"/><path class="band" d="M5.12 14.11A16 16 0 0 1 17.5 4.2"/><line class="nd" x1="20" y1="20" x2="20" y2="6"/></svg><em>0°</em></span><span class="cw"><span class="c">+0</span></span></div><div class="m"><i></i></div></div>' : ''}<ol id="laplast"></ol>${RAPLA && rec ? '<div class="ldr hidden"></div>' : ''}<div id="lapmsg"></div>`;
+    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="sub"><span class="t">DRIFT</span><span class="a"><svg class="arc" viewBox="0 0 40 22" aria-hidden="true"><path class="bg" d="M4 20A16 16 0 0 1 36 20"/><path class="band" d="M4.93 14.62A16 16 0 0 1 15.49 4.65"/><line class="nd" x1="20" y1="20" x2="20" y2="6"/></svg><em>0°</em></span><span class="cw"><span class="c">+0</span></span></div><div class="m"><i></i></div></div>' : ''}<ol id="laplast"></ol>${RAPLA && rec ? '<div class="ldr hidden"></div>' : ''}<div id="lapmsg"></div>`;
   // Rapla's kart track: the lap's drift score, counted from the samples its replay keeps as they are written down
   // (src/race/driftscore.js; Martin 14 Dec 2026: "create small drift score counter somwehre and if a lap is completed,
   // then yu see also you r drift score"). Shown as the Audru drift run's pill was (7 Dec; Martin, 14 Dec: "use the same
@@ -512,10 +512,10 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     // (2: the breath's pace by the whole combo)
     const b = live ? String(Math.min(5, Math.floor(c + 1e-9))) : '';
     if (b !== driftB) { driftB = b; if (b) elDriftRow.dataset.b = b; else delete elDriftRow.dataset.b; }
-    // (4: the needle over 0 to 100 degrees: cyan in the band that scores, white over full marks, red past a spin's)
-    const raw = Math.abs(drift.angle), nd = Math.round(Math.min(raw, 100) * 1.8) - 90;
+    // (4: the needle over 0 to DRIFT_SPIN (110) degrees: cyan in the band that scores, white over full marks, red past a spin's)
+    const raw = Math.abs(drift.angle), nd = Math.round(Math.min(raw, DRIFT_SPIN) * 180 / DRIFT_SPIN) - 90;
     if (nd !== driftNd) { driftNd = nd; elNeedle.style.transform = `rotate(${nd}deg)`; }
-    const arc = raw > 100 ? 'arc over' : raw >= 45 ? 'arc full' : raw >= 12 ? 'arc in' : 'arc';
+    const arc = raw > DRIFT_SPIN ? 'arc over' : raw >= 45 ? 'arc full' : raw >= 12 ? 'arc in' : 'arc';
     if (arc !== driftArc) { driftArc = arc; elArc.setAttribute('class', arc); }
     const ch = drift.chain;
     if (ch > 0) driftHeld = ch; else if (!fade || drift.spun) driftHeld = 0;

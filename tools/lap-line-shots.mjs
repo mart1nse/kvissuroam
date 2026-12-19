@@ -18,6 +18,9 @@ const TRACKS = {
   velo: { lap: '../src/race/velopath.json', q: '&tln=1&city=tallinn', line: () => __game.velodroom()?.line(), label: 'velo line', go: [-850, -10] },
   // (the Audru circuit in Pärnu, src/world/prn/audruline.js)
   audru: { lap: '../src/race/audru.json', q: '&audru=1&city=parnu', line: () => __game.audru()?.line, label: 'audru line' },
+  // (Rapla's KART and SUPERMOTO laps, src/world/rpl/kartline.js and smline.js: the SUPERMOTO line over the bridge's deck too)
+  rapla: { lap: '../src/race/rapla.json', q: '&rapla=1&city=rapla', line: () => __game.rplKart()?.line, label: 'rapla kart line' },
+  sm: { lap: '../src/race/raplasm.json', q: '&rapla=1&city=rapla', line: () => __game.rplSm()?.line, label: 'rapla supermoto line' },
   drag: { lap: '../src/race/dragpath.json', q: '&drag=1', line: () => __game.drag?.()?.wear, label: 'drag line' },     // (points every 2 m from 60 m behind the start line)
 };
 const TR = TRACKS[process.env.TRACK || 'pirita'];

@@ -1,7 +1,7 @@
 // A lap's worn line and tyre marks (src/race/lapline.js: Pirita-Kose, Toomemägi) while driving: a page drives
 // the lap at 30 m/s for a minute (the car moved along the lap's line every frame); each step of the line's building
 // is timed. Passes when stretches got built ahead of the car, no step took over 8 ms, and the page threw nothing.
-//   node tools/lap-line-test.mjs [track=pirita|toome|velo|audru|drag] [base=http://127.0.0.1:5198] [from=lap point] [secs=60]
+//   node tools/lap-line-test.mjs [track=pirita|toome|velo|audru|rapla|sm|drag] [base=http://127.0.0.1:5198] [from=lap point] [secs=60]
 // Needs the vite dev server and Playwright.
 import { createRequire } from 'module';
 import { readFileSync } from 'fs';
@@ -16,6 +16,9 @@ const TRACKS = {
   velo: { lap: '../src/race/velopath.json', q: '&tln=1&city=tallinn', line: () => __game.velodroom()?.line(), label: 'velo line', go: true, min: 2 },
   // (the Audru circuit in Pärnu, src/world/prn/audruline.js)
   audru: { lap: '../src/race/audru.json', q: '&audru=1&city=parnu', line: () => __game.audru()?.line, label: 'audru line' },
+  // (Rapla's KART and SUPERMOTO laps, src/world/rpl/kartline.js and smline.js: the SUPERMOTO line over the bridge's deck too)
+  rapla: { lap: '../src/race/rapla.json', q: '&rapla=1&city=rapla', line: () => __game.rplKart()?.line, label: 'rapla kart line' },
+  sm: { lap: '../src/race/raplasm.json', q: '&rapla=1&city=rapla', line: () => __game.rplSm()?.line, label: 'rapla supermoto line', go: true, min: 2 },
   drag: { lap: '../src/race/dragpath.json', q: '&drag=1', line: () => __game.drag?.()?.wear, label: 'drag line' },     // (points every 2 m from 60 m behind the start line)
 };
 const TR = TRACKS[arg('track', 'pirita')];

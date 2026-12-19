@@ -689,6 +689,7 @@ body.touch #lap .ld .arc { display: none; }
 #dslide.grace { opacity: .55; }
 body.touch #dslide { font-size: 13px; bottom: max(8px, env(safe-area-inset-bottom)); }
 body.racelist #dslide { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); }
+.dfly.dhome.spin { color: #ffd6ef; text-shadow: .05em .05em 0 #7a2bff, 0 0 .25em rgba(122, 43, 255, .7); }
 .dfly.dhome { font-size: clamp(16px, 1.5vw, 26px); color: #fff; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
 /* a standout moment of a slide flying up to the pill (src/race/race.js flyUp) and the combo's small nod as it lands */
 .dfly { position: fixed; z-index: 4; pointer-events: none; font: 400 19px 'Russo One', var(--font); letter-spacing: .04em; color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 10px rgba(47, 243, 255, .8), 0 0 4px rgba(18, 6, 43, .7); will-change: transform, opacity; white-space: nowrap; }

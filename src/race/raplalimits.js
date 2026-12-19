@@ -11,11 +11,14 @@
 // The parts: the lap cut at the middle of each straight piece between two bends, so a part is one bend with half of
 // the straight before it and after it, and a car that runs wide out of a bend is charged for that bend once.
 //
+// Where Martin drew a blue line further out (19 Dec 2026, raplarelax.js) the limit is that line instead.
+//
 // Every white line counts, the right one along the start straight too (Martin, 18 Dec 2026, of a car in the pit lane on
 // the far side of the grid's wrapped bundles: "make sure i cant go over the line on the other side of the tire barrier.
 // make red line track limits"): the pit lane and the paddock's mouth beyond it are past the line as the grass is. (Until
 // then the right side from lap point 475 over the line to 36, where the pit lane's and the paddock's tarmac joins, was
 // free, as the tarmac's feel still has it in src/world/rpl/kart.js FEEL_KEEP.)
+import { RELAX } from './raplarelax.js';
 export const FREE = 0.2;               // m a car's innermost wheel may be past the white line
 export const STEP = 1;                 // m further that cost LIGHT; past that, PEN
 export const LIGHT = 2, PEN = 5;       // s
@@ -61,6 +64,37 @@ export function raplaLimits(lap) {
   // each side's white line: [right, left] as x, z of every lap point
   const EX = [new Float64Array(N), new Float64Array(N)], EZ = [new Float64Array(N), new Float64Array(N)];
   for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const s = k ? -1 : 1; EX[k][i] = P[i][0] + NX[i] * s * HW[i]; EZ[k][i] = P[i][1] + NZ[i] * s * HW[i]; }
+  // the ground Martin's blue lines give the track (raplarelax.js): each line's side and lap points, and the line with
+  // the white line between its ends as one closed shape
+  const relax = RELAX.map((c) => {
+    let k = 0, ia = 0, ib = 0, da = Infinity, db = Infinity;
+    for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) {
+      const a = (EX[s][i] - c[0][0]) ** 2 + (EZ[s][i] - c[0][1]) ** 2, b = (EX[s][i] - c[c.length - 1][0]) ** 2 + (EZ[s][i] - c[c.length - 1][1]) ** 2;
+      if (a < da) { da = a; k = s; ia = i; }
+      if (b < db) { db = b; ib = i; }
+    }
+    const from = Math.min(ia, ib), to = Math.max(ia, ib), poly = c.slice();
+    for (let i = ib; i !== ia; i += ia > ib ? 1 : -1) poly.push([EX[k][i], EZ[k][i]]);
+    poly.push([EX[k][ia], EZ[k][ia]]);
+    return { k, from, to, poly, c };
+  });
+  const inside = (poly, x, z) => {
+    let o = false;
+    for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+      const [xa, za] = poly[a], [xb, zb] = poly[b];
+      if ((za > z) !== (zb > z) && x < xa + (xb - xa) * (z - za) / (zb - za)) o = !o;
+    }
+    return o;
+  };
+  const toLine = (c, x, z) => {
+    let best = Infinity;
+    for (let j = 0; j + 1 < c.length; j++) {
+      const ax = c[j][0], az = c[j][1], bx = c[j + 1][0] - ax, bz = c[j + 1][1] - az, px = x - ax, pz = z - az;
+      const t = Math.max(0, Math.min(1, (px * bx + pz * bz) / (bx * bx + bz * bz || 1))), qx = px - bx * t, qz = pz - bz * t;
+      best = Math.min(best, qx * qx + qz * qz);
+    }
+    return Math.sqrt(best);
+  };
   const starts = partsOf(P), K = new Int8Array(N);
   for (let i = 0, k = starts.length - 1; i < N; i++) { while (starts[(k + 1) % starts.length] === i) k = (k + 1) % starts.length; K[i] = k; }
   let last = -1;
@@ -82,7 +116,15 @@ export function raplaLimits(lap) {
       const t = Math.max(0, Math.min(1, (px * bx + pz * bz) / (bx * bx + bz * bz || 1))), qx = px - bx * t, qz = pz - bz * t, d = qx * qx + qz * qz;
       if (d < best) { best = d; sign = (bx * pz - bz * px) * s >= 0 ? 1 : -1; }
     }
-    return Math.sqrt(best) * sign;
+    let d = Math.sqrt(best) * sign;
+    // (Martin's blue lines: on the ground between one and the white line the car is on the track; past one, the metres
+    // are counted from it)
+    if (d > 0) for (const r of relax) {
+      if (r.k !== k) continue;
+      if (inside(r.poly, x, z)) return -0.01;
+      if (i >= r.from - 3 && i <= r.to + 3) d = Math.min(d, toLine(r.c, x, z));
+    }
+    return d;
   }
   // m the car's innermost wheel is past a white line: under 0 while any wheel is on the track's side of it
   function least(x, z, yaw, dims, hint = -1) {

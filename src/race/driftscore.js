@@ -14,7 +14,7 @@
 //   - the speed: more for a faster slide (x 1 at V_REF, between V_LO and V_HI times), nothing under V_MIN
 //   - on the track, by the lap's own track limits (src/race/raplalimits.js; Martin 14 Dec 2026, of that rule: "perhaps the
 //     drift will stop only also then reaching this treshold?"): until all four wheels are more than 0.2 m past a white
-//     line (every line since 18 Dec 2026, the start straight's by the pit lane too). Until then it was the car's middle
+//     line (every line since 18 Dec 2026, the start straight's by the pit lane too, and Martin's blue lines further out where he drew them, 19 Dec: DRIFT_V 4). Until then it was the car's middle
 //     within the track's width and 1 m past it
 //   - forwards along the lap: a metre of the lap counts the first time the car gets that far, so circles on the spot,
 //     a second go at a corner after R and driving back and forth add nothing
@@ -27,7 +27,7 @@
 
 export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 100;     // degrees
 export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.0;            // (src/race/driftrules.js of the Audru run)
-export const DRIFT_V = 3;                                           // the rules' number: the server counts its kept laps again when it changes
+export const DRIFT_V = 4;                                           // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
 import { raplaLimits, DIMS, FREE } from './raplalimits.js';
 

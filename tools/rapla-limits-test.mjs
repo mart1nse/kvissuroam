@@ -26,6 +26,9 @@ function along(a, b, f = 0) {
 }
 // the car's innermost wheel m metres past side s's white line (1 right, -1 left)
 const out = (a, b, s, m) => along(a, b, (i) => s * (HW[((i % N) + N) % N] + H + m));
+// the car's innermost wheel m metres past a blue line (raplarelax.js) along the lap's right from a to b: out along each
+// point's right until the limits say it is past by m
+const relaxOut = (a, b, m) => along(a, b, (i) => { const k = ((i % N) + N) % N, [nx, nz] = nrm(k); let d = HW[k]; while (d < 40) { const v = L.least(P[k][0] + nx * d, P[k][1] + nz * d, yawAt(k), dimsOf(SPEC)); if (v !== null && v >= m) break; d += 0.05; } return d; });
 const lap = (...parts) => [...along(N - 20, N), ...parts.flat(), ...along(0, 30)];
 const L = raplaLimits(LAP), part = (i) => L.part(i);
 // (two lap points in the middle of two different parts)
@@ -47,6 +50,10 @@ const cases = [
   // (Martin, 18 Dec 2026: "make sure i cant go over the line on the other side of the tire barrier": the pit lane beside
   // the grid, 6 to 9 m past the right line, from the pit entry to the line: two parts of the lap, the last bend's and the start's)
   { name: 'through the pit lane beside the grid, past the wrapped bundles', path: lap(along(0, N - 25), out(N - 25, N - 2, 1, 6), along(N - 2, N)), pen: 10 },
+  // (Martin, 19 Dec 2026, his blue lines on the map: "relax the outer track limits based on these blue lines";
+  // src/race/raplarelax.js: outside the bend after the start, lap points 20 to 60 on the right, out to some 15 m)
+  { name: 'inside a blue line: 6 m past the white line outside the first bends', path: lap(along(0, 30), out(30, 50, 1, 6), along(50, N)), pen: 0 },
+  { name: 'past a blue line: 0.6 m outside the one round the top left hairpin (lap points 291 to 325, the right)', path: lap(along(0, 300), relaxOut(300, 316, 0.6), along(316, N)), pen: 2 },
   { name: 'sideways across the left line: its tail out, its nose on the track', path: lap(along(0, A), along(A, A + 12, (i) => -HW[i] - 0.5).map(([x, z, y]) => [x, z, y + 1.4]), along(A + 12, N)), pen: 0 },
 ];
 
@@ -81,7 +88,7 @@ for (const c of cases) {
 // ---- the lap's drift score stops at the same line (Martin: "perhaps the drift will stop only also then reaching this
 // treshold?"): a slide at 30 degrees and 54 km/h, the car's middle m metres past the left line
 const slide = (m) => {
-  const sc = driftScorer(LAP), pts = along(A - 10, A + 20, (i) => -HW[((i % N) + N) % N] - m).filter((_, k) => k % 3 === 0);
+  const sc = driftScorer(LAP), pts = along(340, 370, (i) => -HW[((i % N) + N) % N] - m).filter((_, k) => k % 3 === 0);
   for (const [x, z, yaw] of pts) sc.step(x, z, yaw + 30 * Math.PI / 180, dimsOf(SPEC));
   return sc.points;
 };

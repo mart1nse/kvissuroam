@@ -37,7 +37,7 @@ const btn = await p.evaluate(() => [...document.querySelectorAll('[data-act^="tr
 check('two track buttons, KART and SUPERMOTO', btn.length === 2 && btn[0][1] === 'KART' && /^SUPERMOTO/.test(btn[1][1]) && btn.every((q) => q[2]), JSON.stringify(btn));
 await p.click('[data-act="track-rx"]');
 await p.waitForTimeout(5000);
-// (since 17 Dec 2026 the SUPERMOTO button starts at Rapla's one start spot, RAPLA_RESET in main.js, on gravel tyres)
+// (since 17 Dec 2026 the SUPERMOTO button starts at Rapla's one start spot, RAPLA_HOME in src/world/rpl/home.js, on gravel tyres)
 const st = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, tyres: __game.tyres }));
 check('SUPERMOTO puts the car on Rapla\'s start spot, on gravel tyres', Math.hypot(st.x - 17.85, st.z - 30.9) < 1 && st.tyres === 'gravel', `(${st.x.toFixed(1)}, ${st.z.toFixed(1)}), tyres ${st.tyres}`);
 await p.evaluate(async () => { const { SM_RULES: R } = await import('/src/race/smrules.js'); __game.place(R.spawnPose()); });
@@ -202,7 +202,7 @@ console.log('     surfaces (frames):', JSON.stringify(lap.surf), ' messages:', l
   check('...and the Audru rallycross\'s check still refuses it as its own', mod.rxCheck(lap.rec?.xs || kx, lap.rec?.zs || kz, 0) !== '');
 }
 
-// ---- H on the gravel: Rapla's one reset spot for both laps (Martin 17 Dec 2026, main.js RAPLA_RESET); KART: the grid
+// ---- H on the gravel: Rapla's one reset spot for both laps (Martin 17 Dec 2026, src/world/rpl/home.js RAPLA_HOME); KART: the grid
 const back = await p.evaluate(async (SM) => {
   const g = __game, car = g.car, q = SM.pts[150], q2 = SM.pts[154];
   g.place({ x: q[0], z: q[1], yaw: Math.atan2(q2[0] - q[0], -(q2[1] - q[1])) });

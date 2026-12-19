@@ -141,9 +141,12 @@ await p.evaluate(() => { __game.race().update = window.__up; __game.renderer.ren
 await p.keyboard.press('KeyG');
 await p.waitForFunction(() => __game.mode === 'menu', null, { timeout: 10000 });
 await p.evaluate(() => __game.board().show());
-await sleep(1500);
+await sleep(800);
+// (the drift scores have a tab of their own between KART and SUPERMOTO since 19 Dec 2026)
+await p.click('#board [data-tab="drift"]');
+await sleep(800);
 const brd = await p.evaluate(() => { const t = document.querySelector('#board table.drifts'); return { rows: t ? [...t.querySelectorAll('tbody tr')].map((r) => r.innerText.replace(/\s+/g, ' ')) : null, rp: t?.querySelector('[data-rp]')?.dataset.rp || '', best: [...document.querySelectorAll('#board p.today')].map((x) => x.innerText).join(' | ') }; });
-check('LAP TIMES in Rapla lists the drift scores under the lap\'s table', brd.rows?.length === 1 && brd.rows[0].includes('DriftTest') && brd.rows[0].includes(String(one.lap.drift)), JSON.stringify(brd));
+check('LAP TIMES in Rapla lists the drift scores on its DRIFT tab', brd.rows?.length === 1 && brd.rows[0].includes('DriftTest') && brd.rows[0].includes(String(one.lap.drift)), JSON.stringify(brd));
 check('with this browser\'s best', brd.best.includes(`YOUR BEST ${one.lap.drift}`), brd.best);
 await p.click('#board table.drifts [data-rp]');
 const watching = await p.waitForFunction(() => document.body.classList.contains('watching'), null, { timeout: 90000 }).then(() => true, () => false);

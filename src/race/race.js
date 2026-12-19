@@ -585,6 +585,12 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       : delta(t, ref?.own, 'ME', tag) + delta(t, ref?.rec, 'BEST', tag);
     split.className = '';
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds('i')}`;
+    // (a computer: clear of the lap box's foot, which grows a line for checkpoints and the drift record)
+    if (!document.body.classList.contains('touch')) {
+      const box = document.querySelector('#lap:not(.hidden)');
+      const foot = box ? box.getBoundingClientRect().bottom + 10 : 0;
+      split.style.top = foot > 178 ? `${Math.round(foot)}px` : '';
+    }
     st.lastSplit = `${label} · ${fmtTime(t)} ${ds('i')}`;
     // (the time and the car's record there, for those watching this car: main.js mp.lapTell)
     onSplit?.(t, ref?.rec ?? null, label === 'LAP');
@@ -891,7 +897,10 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                     // (beside the lap's time where the checkpoint times show, with whether it is this browser's best)
                     let was = 0;
                     for (const l of laps) if (l.drift > was) was = l.drift;
-                    split.insertAdjacentHTML('beforeend', `<span class="dr">${dpts > was && was ? 'BEST DRIFT' : 'DRIFT'}</span><b class="dr">${fmtDrift(dpts)}</b>`);
+                    // (on a row of its own under the time, so the pill stays as narrow as the lap box: Martin 19 Dec 2026,
+                    // "over lapping texts at lap end", where one long row ran off a 1225 px screen's pill)
+                    split.innerHTML = `<div class="r">${split.innerHTML}</div><div class="r"><span class="dr">${dpts > was && was ? 'BEST DRIFT' : 'DRIFT'}</span><b class="dr">${fmtDrift(dpts)}</b></div>`;
+                    split.classList.add('two');
                     st.lastSplit += ` · DRIFT ${fmtDrift(dpts)}`;
                     // (it stays 10 s, Martin 19 Dec 2026: "the last lap score, let it stay on for like 10s")
                     clearTimeout(splitTimer);

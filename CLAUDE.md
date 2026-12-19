@@ -583,7 +583,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     Its character (he, 16 Dec: famous lenses' blur "with its own character"): `lenstype` 0 creamy, 1 the Helios 44's
     swirl (the soft copies read along circles round the frame's middle), 2 the Trioplan's soap bubbles (the glow's
     bright parts read on a ring as wide as the blur, eight reads); `btone` BLUR DARKER (as an apodization lens; no
-    milky side, he: "not needed"); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it"; in cells of 3 and 7 pixels since
+    milky side, he: "not needed"); its shape round the car (he, 19 Dec 2026, with LENS BLUR at 2: "a fairly strong horizontal
+    line in the horizon where it changes ... remove the effect abit from ahead of the car (with a very sublte arc type
+    transition) ... on letf and right and a bit behind ... emphasize it more"): an arch of the frame over the car and the road
+    ahead takes `dahead` AHEAD KEPT SHARPER (0.6) off the blur over a wide soft edge, and outside it, below the horizon,
+    `dside` SIDES BLURRED MORE (0.5) adds to it (`arch` in the finish; no read more); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it"; in cells of 3 and 7 pixels since
     16 Dec, he: "can the grain be a bit coarser?").
   - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
     `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small

@@ -19,6 +19,7 @@
 //
 // Shared by the game (race.js) and the server's replay check (worker/index.js), so both judge the same way.
 import { KOSE_IN, MERI_IN, meriIn, RUMMU_IN } from './piritaedge.js';
+import { raplaGatesSteps } from './raplagates.js';
 
 export const WIDE = 50;             // metres beyond the road a gate reaches
 export const INSIDE = 14;           // ... on the inside of a bend
@@ -129,6 +130,8 @@ export function lapGates(track) {
 
 // the same as a job for the work queue (about 40 ms in all, 75 for Pirita-Kose): fills out, yielding after each gate
 export function* lapGatesSteps(track, gates) {
+  // (Rapla's kart track has its own, a gate every 10 m: raplagates.js)
+  if (track.name === 'Rapla') { yield* raplaGatesSteps(track, gates); return; }
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;
   const bendStep = BEND_STEP[track.name] || GATE_STEP, dense = bendStep < GATE_STEP;
   const corners = (CORNERS[track.name]?.() || []).map((c) => ({ ...c, L: limitOf(c, P, HW), s: -Infinity }));

@@ -26,7 +26,7 @@
 //    bends, the jumps) are the lidar's, in the map square (tools/race/rapla-sm-ground.py).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { still } from '../../still.js';
+import { still, oneGo } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
@@ -340,6 +340,7 @@ export function smOwn(x, z, y) {
 // the bridge's grain: four tiles in one small picture, each a grey that the face's own colour is multiplied by. Steel
 // plate (2 x 1 m: rain streaks, rust creeping from its edges, a row of rivets), concrete (2 x 2 m: board marks, stains
 // running down), the kick plate's slanted stripes (1 x 0.32 m, in its own two colours), a ribbed sheet for the underside
+const CONCRETE_A = 0.8;   // how solid the white bridge's concrete is drawn
 const STEEL_T = 0, CONCRETE_T = 1, HAZARD_T = 2, SHEET_T = 3;
 const TILE_M = [[2, 1], [2, 2], [1, 0.32], [2, 2]];
 function grainAtlas(T) {
@@ -611,7 +612,12 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     yield 'frame';
     const grain = SCIFI > 1 ? null : grainAtlas(phone ? 64 : 128);       // (the dark draft is clean painted panels: no grain)
     yield 'frame';
-    const frame = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
+    const frameMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide });
+    // (Martin, 19 Dec 2026, of the concrete: "add a touch of see through to the concrete part too make it more subtle":
+    // the white bridge's concrete lets a fifth of what stands behind it through; it still writes its depth, so its own
+    // far faces do not show through the near ones)
+    if (SCIFI === 1) { frameMat.transparent = true; frameMat.opacity = CONCRETE_A; oneGo(frameMat); }
+    const frame = new THREE.Mesh(geo, frameMat);
     frame.name = 'supermoto bridge'; frame.castShadow = shadows; frame.receiveShadow = shadows;
     group.add(frame);
     // the tubes of light: unlit, so the picture's finish lets them glow (pastel pink and cyan, the game's own two)

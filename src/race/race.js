@@ -419,7 +419,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   panel.className = 'hidden';
   panel.innerHTML = `<div class="lt"><span class="lbl">LAP</span><b id="laptime">0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span id="lapcar"></span></span><b id="lapbest"></b></div>
-    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="sub"><span class="t">DRIFT</span><span class="a"><svg class="arc" viewBox="0 0 40 22" aria-hidden="true"><path class="bg" d="M4 20A16 16 0 0 1 36 20"/><path class="band" d="M5.12 14.11A16 16 0 0 1 17.5 4.2"/><line class="nd" x1="20" y1="20" x2="20" y2="6"/></svg><em>0°</em></span><span class="cw"><span class="c">+0</span></span></div><div class="m"><i></i></div></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
+    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="sub"><span class="t">DRIFT</span><span class="a"><svg class="arc" viewBox="0 0 40 22" aria-hidden="true"><path class="bg" d="M4 20A16 16 0 0 1 36 20"/><path class="band" d="M5.12 14.11A16 16 0 0 1 17.5 4.2"/><line class="nd" x1="20" y1="20" x2="20" y2="6"/></svg><em>0°</em></span><span class="cw"><span class="c">+0</span></span></div><div class="m"><i></i></div></div>' : ''}<ol id="laplast"></ol>${RAPLA && rec ? '<div class="ldr hidden"></div>' : ''}<div id="lapmsg"></div>`;
   // Rapla's kart track: the lap's drift score, counted from the samples its replay keeps as they are written down
   // (src/race/driftscore.js; Martin 14 Dec 2026: "create small drift score counter somwehre and if a lap is completed,
   // then yu see also you r drift score"). Shown as the Audru drift run's pill was (7 Dec; Martin, 14 Dec: "use the same
@@ -616,7 +616,27 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   const refAt = (ref, k) => (ref ? { own: at(ref.own, k), rec: ref.rec === ref.own ? at(ref.own, k) : at(ref.rec, k) } : null);
   document.querySelector('#hud').appendChild(panel);
   const elTime = panel.querySelector('#laptime'), elBest = panel.querySelector('#lapbest'), elCar = panel.querySelector('#lapcar');
-  const elLast = panel.querySelector('#laplast'), elMsg = panel.querySelector('#lapmsg');
+  const elLast = panel.querySelector('#laplast'), elMsg = panel.querySelector('#lapmsg'), elDrec = panel.querySelector('.ldr');
+  // (Rapla: the drift board's record and your best drift under the times, Martin 19 Dec 2026: "show perhaps my best,
+  // record best lap drift score too. there seems to be more room in the main timer area"; the board from the room,
+  // driftBoard, your best the higher of the board's row and this browser's laps)
+  let driftTop = null, driftMe = '', drecKey = '';
+  function renderDrec() {
+    if (!elDrec) return;
+    let mine = 0;
+    for (const l of laps) if (l.drift > mine) mine = l.drift;
+    const top = driftTop?.[0] || null, me = driftMe.toLowerCase();
+    const row = me && driftTop ? driftTop.find((r) => (r.name || '').toLowerCase() === me) : null;
+    if (row && row.pts > mine) mine = row.pts;
+    const key = `${top?.pts}|${top?.name}|${mine}`;
+    if (key === drecKey) return;
+    drecKey = key;
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const rec = top ? `<span><em>DRIFT RECORD</em><b>${fmtDrift(top.pts)}</b><small>${esc(top.name)}</small></span>` : '';
+    const own = mine ? `<span><em>YOUR BEST DRIFT</em><b>${fmtDrift(mine)}</b></span>` : '';
+    elDrec.innerHTML = rec + own;
+    elDrec.classList.toggle('hidden', !rec && !own);
+  }
 
   const st = {
     running: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, t: 0, off: 0, cps: new Set(), gate: 0, back: 0, along: null, hint: -1, onTrack: false, near: false,
@@ -708,6 +728,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     let b = null;
     for (const l of laps) if (l.car === carId && (!b || l.ms < b.ms)) b = l;
     elLast.innerHTML = b ? `<li><em>YOUR BEST</em> <b>${fmtTime(b.ms / 1000)}</b></li>` : '';
+    renderDrec();
   }
 
   let lastBestKey = '';
@@ -744,6 +765,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     },
     get pen() { return st.running ? st.pen : 0; },
     refreshBest() { lastBestKey = ''; },
+    driftBoard(top, me = '') { driftTop = top || null; driftMe = me || ''; renderDrec(); },
     // the glowing frame at the finish during an online race (racemode.js)
     finishHalo(on) { decor.finishHalo(on); },
     // car: physics state; carId / carShort: which car is driving; inp: what is driving it
@@ -871,6 +893,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                     for (const l of laps) if (l.drift > was) was = l.drift;
                     split.insertAdjacentHTML('beforeend', `<span class="dr">${dpts > was && was ? 'BEST DRIFT' : 'DRIFT'}</span><b class="dr">${fmtDrift(dpts)}</b>`);
                     st.lastSplit += ` · DRIFT ${fmtDrift(dpts)}`;
+                    // (it stays 10 s, Martin 19 Dec 2026: "the last lap score, let it stay on for like 10s")
+                    clearTimeout(splitTimer);
+                    splitTimer = setTimeout(() => split.classList.add('hidden'), 10000);
                   }
                   // the best before this lap (it counted itself once it was in the list, so no lap was ever a record)
                   const b = bestFor(carId);

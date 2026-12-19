@@ -850,7 +850,9 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
   const halo = createRxHalo(scene, world, { course: SM, circuit: KART_LAP, name: 'supermoto halo',
     // (19 Dec 17:02: "in the air in some places (like before jumps etc. make it follow roughly the grond and make its
     // width also abit narrower": smoothed over 1 m either side, not 6, which lifted it over a jump's foot)
-    band: 0.45, fence: 0, lift: 0.03, spread: 0.1, bandA: 0.65, smooth: 1,
+    // (19 Dec 17:19: "not quite smooth at the sides, a bit wobbly": the borders' single-point kinks softened for the
+    // halo alone over 1.5 m, the band cut straight across them; at most 0.5 m off the gravel's edge, at bend 2)
+    band: 0.45, fence: 0, lift: 0.03, spread: 0.1, bandA: 0.65, smooth: 1, edge: 1.5,
     keep: (i) => (i < G0 || i >= D0 ? 0 : Math.min(ease((i - G0 - 2) / 6), ease((D0 - i) / 6))) });
   // the worn racing line and tyre marks, over the bridge's deck too (smline.js)
   const line = createSmLine(group, world, deckTop);

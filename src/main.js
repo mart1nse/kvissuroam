@@ -2542,11 +2542,13 @@ async function boot() {
   // "lets go for 50 yes", then 60 in Rapla, then "you know, lets go for only this 50 degree steering lock allowance to all
   // tracks". Nothing changes for a car that grips or a key held into a turn, so a lap's time is as before; ?opplock=0
   // the old stops.
-  // A rear-drive car 60 (Martin 19 Dec 2026: "Let's add more steering lock for rwd cars for drift?"; a pro drift car
-  // has 60 to 70); ?rwdlock=0 the 50 of the rest, ?rwdlock=65 another figure.
+  // Rapla more: 60 for every car and 70 for a rear-drive one (Martin 19 Dec 2026: "Let's add more steering lock for rwd
+  // cars for drift?", then "let other tracks be reverted to the 50 and increase the lock in rapla ... general lock at 60,
+  // but lets increase rwd lock to 70"); ?opplock=N and ?rwdlock=N other figures (0: none), ?opplock=0 the old stops.
   if (params.get('opplock') !== '0') {
-    world.oppLock = 50 * Math.PI / 180;
-    const rl = params.has('rwdlock') ? +params.get('rwdlock') : 60;
+    const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? 60 : 50;
+    const rl = params.has('rwdlock') ? +params.get('rwdlock') : RAPLA ? 70 : 0;
+    if (ol > 0) world.oppLock = ol * Math.PI / 180;
     if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
   }
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street

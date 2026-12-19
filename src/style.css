@@ -679,6 +679,9 @@ body.touch #lap .ld .arc { display: none; }
   display: flex; align-items: baseline; gap: .35em; font-family: 'Russo One', var(--font); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
   font-size: clamp(16px, 1.5vw, 26px); transition: opacity .2s; }
 #dslide.hidden { display: none; }
+/* (a quick fade in as it appears, Martin 19 Dec 2026) */
+#dslide:not(.hidden) { animation: dsin .22s ease-out; }
+@keyframes dsin { from { opacity: 0; transform: translateX(-50%) translateY(6px); } }
 #dslide b { font-weight: 400; font-size: 1.45em; line-height: 1; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
 #dslide .x { color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 .4em rgba(47, 243, 255, .9); }
 #dslide.max .x { text-shadow: 2px 2px 0 var(--hot), 0 0 .4em rgba(255, 43, 214, 1); }

@@ -231,7 +231,11 @@ enough to make that happen at DRIVE.
   more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing
   and no change of graphics level, and tries the faster rate again when the frames show room (longer waits after each
   try that misses, three and it stays). While held, the detail's governor judges frames as at the faster rate and climbs
-  nothing. Test runs never steady themselves (`?gfx=auto` lets them). `node tools/pace-test.mjs` holds the rules.
+  nothing, but an Android phone's (`brisk` in `createGovernor`, src/quality.js; Martin, 19 Dec 2026, his Xiaomi held at
+  level 4 of 8: "would like android graphics to come higher on auto more quicker ... if I choose full it runs fine") climbs
+  while the held frames keep 57 a second, as FULL's would, and leaves a rung whose held frames then miss; Android also
+  climbs a rung per 12 s (other phones 30), its card hitches bar a rung for a minute, never for the visit, and a step down
+  for them that bought nothing is given back (`node tools/quality-test.mjs`). Test runs never steady themselves (`?gfx=auto` lets them). `node tools/pace-test.mjs` holds the rules.
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. The options window's line ends with the three

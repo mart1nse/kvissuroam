@@ -101,9 +101,15 @@ export function softLevel(caps, level) {
 // sharp: the first of the sharpest rungs (see above), or levels when there is none
 // slow: climb one rung per 30 s of room at most (phones, Martin 2026-11-28: low detail is preferred, and any
 // raising must be careful, not quick)
+// brisk: an Android phone (Martin, 19 Dec 2026, his Xiaomi at level 4 of 8 with frames held to 60 a second: "would like
+// android graphics to come higher on auto more quicker. I don't know why it went down but if I choose full it runs fine"):
+// a rung per 12 s of room, not 30; frames held to a steady rate (src/pace.js) or drawn less sharp (src/dynres.js) still
+// climb when the held frames keep 57 a second and more, as FULL's frames would (held, the governor climbed nothing, and
+// pace waits for room the climbing would show: neither moved, for a whole visit); and card hitches (rough) bar the rung
+// left for a minute only, never for the session, and a step down for them that bought nothing is given back
 // gate(next, level): may the rung `next` be climbed to now? A rung the gate keeps shut is remembered (`eager`) for as
 // long as there is room for it, and take() climbs to it when the caller says the moment has come (see `calm` below).
-export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false, gate = null }) {
+export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false, brisk = false, gate = null }) {
   const WINDOW = 2000;              // ms of frames per verdict
   // (a start on a sharpest rung begins one below it, and climbs when the card shows room)
   let level = Math.max(0, Math.min(levels - 1, top, start, sharp > 0 ? sharp - 1 : levels));
@@ -120,6 +126,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   let capFps = 0;                  // the rate the browser or the system holds the game at, once found (see 'no gain')
   let eager = -1;                  // the rung there is room for that the gate keeps shut (-1: none)
   let paced = false;               // the frames are held to a steady rate (src/pace.js): no climbing meanwhile
+  let kWin = 1;                    // (brisk) the most refreshes a picture was held for in this window (1: not held)
 
   function move(to, why) {
     const from = level;
@@ -135,7 +142,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   // A card that needs more than the screen's frame time still lets the browser ask for frames at the
   // full rate: the frames queue up and the picture lags behind the keys, at a steady 60 FPS. So a
   // card close to its limit counts as slow too, and a rung is only climbed when the card has room for it.
-  function verdict(median, spread, gpu) {
+  function verdict(median, spread, gpu, k = 1) {
     fps = 1000 / median;
     eager = -1;
     // the cap has gone (the charger was plugged in, the battery saver switched off): judge freely again
@@ -170,7 +177,10 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
       if (++lowRun >= 2) return move(level - 1, 'sharp');
       return null;
     }
-    if (fps < downAt || gpuBusy) {
+    // (brisk, held: a rung just climbed to whose held frames no longer keep their rate could not hold, though the frames'
+    // time as at the faster rate says nothing; without this the steady rate would give the next refresh up for it)
+    const heldMiss = brisk && paced && gpu == null && k > 1 && clock - lastUp < 12000 && 1000 / (median * k) < Math.min(upAt, bestFps / k * 0.9);
+    if (fps < downAt || gpuBusy || heldMiss) {
       highRun = 0;
       lowRun++;
       const bad = fps < downAt * 0.6 || (load != null && load > 1.6);   // very slow: act on one window and skip a rung
@@ -185,7 +195,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
         if (flat === 0) preFlat = level;
         return move(Math.max(floor, level - (bad ? 2 : 1)), 'slow');
       }
-    } else if (fps >= upAt && !paced) {
+    } else if (fps >= upAt && (!paced || (brisk && gpu == null && 1000 / (median * k) >= upAt))) {
       lowRun = 0;
       highRun++;
       const next = level + 1;
@@ -196,7 +206,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
       // the first minute (a fresh start, or AUTO picked again) climbs after 4 s with room, later after 6 s, or 8 s to a
       // rung that has failed to hold before (Martin, 15 Dec 2026: "something could be done bringing level back more
       // quickly if no actual issues")
-      if (highRun >= (slow ? 15 : clock < 60000 ? 2 : fails[next] ? 4 : 3) && next <= ceiling && clock >= barredUntil[next] && cardRoom) {
+      if (highRun >= (slow ? (brisk ? 6 : 15) : clock < 60000 ? 2 : fails[next] ? 4 : 3) && next <= ceiling && clock >= barredUntil[next] && cardRoom) {
         if (gate && !gate(next, level)) { eager = next; return null; }
         flat = 0;
         return move(next, 'room');
@@ -211,11 +221,30 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   // hitches within 20 s of driving on a rung take it one rung down (not below ROUGH_LOW), and the rung left is barred
   // as a rung that could not hold: two minutes, longer each time, for the session after the second.
   let roughAt = [];
+  // (brisk: the rung left for card hitches, and when; hitches as many on the rung below within a minute bought nothing:
+  // the rung is given back and card hitches move nothing for five minutes, ten the next time)
+  let roughFrom = -1, roughDownAt = -1e9, roughQuietUntil = 0, roughQuiet = 300000;
   function rough() {
     roughAt.push(clock);
     while (roughAt.length && clock - roughAt[0] > ROUGH_SPAN) roughAt.shift();
-    if (roughAt.length < ROUGH_N || holdMs > 0 || level <= Math.max(floor, ROUGH_LOW)) return null;
+    if (roughAt.length < ROUGH_N || holdMs > 0) return null;
+    if (brisk && clock < roughQuietUntil) return null;
+    if (brisk && roughFrom === level + 1 && clock - roughDownAt < 60000) {
+      roughAt = []; roughFrom = -1;
+      roughQuietUntil = clock + roughQuiet; roughQuiet *= 2;
+      fails[level + 1] = Math.max(0, fails[level + 1] - 1); barredUntil[level + 1] = 0;
+      flat = 0; preFlat = level + 1; judgeAfter = false;
+      return move(level + 1, 'rough no gain');
+    }
+    if (level <= Math.max(floor, ROUGH_LOW)) return null;
     roughAt = [];
+    if (brisk) {
+      fails[level]++;
+      barredUntil[level] = clock + 60000;
+      roughFrom = level; roughDownAt = clock;
+      flat = 0; preFlat = level - 1; judgeAfter = false;
+      return move(level - 1, 'rough');
+    }
     fails[level]++;
     barredUntil[level] = clock + 120000 * 4 ** (fails[level] - 1);
     if (fails[level] >= 2) ceiling = Math.min(ceiling, level - 1);
@@ -240,13 +269,18 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     // Returns { from, to, why } when the level changes.
     // pace: the frames are held to a steady rate slower than the screen's (src/pace.js), ms and gpuMs then given as at
     // the screen's own rate: a rung that cannot hold even the steady rate still goes down, nothing goes up
-    feed(ms, gpuMs = null, pace = false) {
+    // k: (brisk) the refreshes each picture is held for, so the held frames' own rate can be judged
+    feed(ms, gpuMs = null, pace = false, k = 1) {
       paced = pace;
-      clock += ms;
+      if (k > kWin) kWin = k;
+      // (brisk: the clock and the windows go by the time that passed, not by the frames' time as at the faster rate, so
+      // held to every 2nd refresh a rung still waits 12 s, not 24)
+      const real = brisk && k > 1 ? ms * k : ms;
+      clock += real;
       if (!(ms > 0)) return null;
-      if (holdMs > 0) { holdMs -= ms; return null; }
+      if (holdMs > 0) { holdMs -= real; return null; }
       if (ms > 1000) { buf = []; sum = 0; return null; }   // a stall (tab, debugger): not a frame rate
-      buf.push(ms); sum += ms;
+      buf.push(ms); sum += real;
       if (gpuMs > 0 && gpuMs < 1000) gbuf.push(gpuMs);
       if (sum < WINDOW) return null;
       const s = buf.slice().sort((a, b) => a - b);
@@ -254,8 +288,9 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
       const spread = s[Math.floor(s.length * 0.9)] - s[Math.floor(s.length * 0.1)];
       let gpu = null;
       if (gbuf.length >= buf.length / 4) { gbuf.sort((a, b) => a - b); gpu = gbuf[gbuf.length >> 1]; }
-      buf = []; sum = 0; gbuf = [];
-      return verdict(median, spread, gpu);
+      const kw = kWin;
+      buf = []; sum = 0; gbuf = []; kWin = 1;
+      return verdict(median, spread, gpu, kw);
     },
   };
 }
@@ -515,7 +550,8 @@ export function createQuality(hooks, caps, opts = {}) {
   // every surface in sight a new shader program (79 at the lap's start), and an iPhone waits for each one where it
   // is first used: one after another ahead of the switch (see setShadows), every one of them a frame late.
   const gate = opts.phone && hooks.calm ? (next, at) => !(levels[next].shadow > 0 && !(levels[at].shadow > 0)) || !!hooks.calm() : null;
-  let gov = createGovernor({ levels: levels.length, start, top: cap, sharp, slow: !!opts.phone, gate });
+  const brisk = !!opts.phone && !!(opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || '')));
+  let gov = createGovernor({ levels: levels.length, start, top: cap, sharp, slow: !!opts.phone, brisk, gate });
   // the readout: averages, plus the frames that came more than half again later than the screen's
   // rate in the last two seconds (stutter the average hides) and the longest of them
   const meter = { frame: 16.7, js: 0, late: 0, worst: 0 };
@@ -633,12 +669,12 @@ export function createQuality(hooks, caps, opts = {}) {
         }
       }
       const gms = k > 1 ? ms / k : ms, ggpu = k > 1 && gpuMs != null ? gpuMs / k : gpuMs;
-      if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(gms, ggpu, k > 1 || held); return null; }   // (still measures, for the readout)
+      if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(gms, ggpu, k > 1 || held, k); return null; }   // (still measures, for the readout)
       // (the frames in which a shadow setting's shaders are made ready are not a frame rate to judge: the rung
       // just climbed to was taken for a slow one, two rungs down and barred for a minute; 30 s at most)
       if (warmFor !== null && (warmMs += ms) < 30000) gov.hold(2.5);
       if (flipMs > 0) flipMs -= Math.min(ms, 100);
-      let ch = gov.feed(gms, ggpu, k > 1 || held);
+      let ch = gov.feed(gms, ggpu, k > 1 || held, k);
       if (!ch && gate && gov.eager && hooks.calm()) ch = gov.take();
       if (ch) { apply(ch.to); stableMs = 0; return ch; }
       stableMs += ms;
@@ -663,7 +699,7 @@ export function createQuality(hooks, caps, opts = {}) {
       if (!MODES.includes(m) || mode === 'locked') return;
       mode = m;
       store(KEY, m);
-      if (m === 'auto') gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, gate });
+      if (m === 'auto') gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, brisk, gate });
       apply(m === 'auto' ? (auto ? gov.level : top) : levelFor(m));
     },
   };

@@ -1411,6 +1411,10 @@ if (RICH_TOWN) {
   // cities?": this line, exactly: CAR SUN DAPPLE 0.85, REAR ROAD and TOP SKY MIRROR 1.5, the road's film 0.75, where a phone keeps 1, 1.8, 1.8 and 0.8)
   if (!isTouch) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0.25,knee:0.95,spread:0.6,blur:0.8,dof:0.15,lenstype:0,btone:0.7,bgrain:1.5,bgsize:1,droad:6,lens:0.45,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:0.85,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0.02,fdark:0.5,fsat:1,fgrain:0,fshadow:1.35,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0.1,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
 }
+// Rapla's car mirror as the towns have it (Martin, 19 Dec 2026, 11:14 Tallinn: "Can you add the car mirror settings from Trt
+// tln to Rapla too. Only car mirror parts"): the paint's mirror and its road, side, front and top gains and the car's sun
+// dapple from the towns' lines, a computer's from theirs and a phone's from theirs; the rest of Rapla's line as it was
+if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,cdapple:1' : ',mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,cdapple:0.85';
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;
 const lookPairs = (line) => (line || '').split(',').map((kv) => kv.split(':')).filter(([k, v]) => k && v && Number.isFinite(+v) && typeof lookGet(k) === 'number').map(([k, v]) => [k, +v]);

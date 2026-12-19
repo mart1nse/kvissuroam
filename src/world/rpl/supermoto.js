@@ -26,7 +26,7 @@
 //    bends, the jumps) are the lidar's, in the map square (tools/race/rapla-sm-ground.py).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { still } from '../../still.js';
+import { still, oneGo } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
@@ -342,6 +342,7 @@ export function smOwn(x, z, y) {
 // the bridge's grain: four tiles in one small picture, each a grey that the face's own colour is multiplied by. Steel
 // plate (2 x 1 m: rain streaks, rust creeping from its edges, a row of rivets), concrete (2 x 2 m: board marks, stains
 // running down), the kick plate's slanted stripes (1 x 0.32 m, in its own two colours), a ribbed sheet for the underside
+const CONCRETE_A = 0.8;   // how solid the white bridge's concrete is drawn
 const STEEL_T = 0, CONCRETE_T = 1, HAZARD_T = 2, SHEET_T = 3;
 const TILE_M = [[2, 1], [2, 2], [1, 0.32], [2, 2]];
 function grainAtlas(T) {
@@ -390,6 +391,10 @@ function grainAtlas(T) {
   return t;
 }
 
+// a colour made lighter or darker, and a number's own share of 0 to 1 (for shades that differ from part to part)
+const shade = (hex, f) => { const r = Math.min(255, ((hex >> 16) & 255) * f), g = Math.min(255, ((hex >> 8) & 255) * f), b = Math.min(255, (hex & 255) * f); return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b); };
+const hash1 = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+
 // ---- the drafts' own parts (`?smbridge=1` and `2`): glass sides on slim posts, light along the deck's edges above and
 // below, and leaning pylons where the trestles stood (the same places: the piers a car under the deck meets are as before)
 function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
@@ -417,13 +422,18 @@ function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
       const k = Math.min(DN - 1, Math.round(s)), sl = s + (tx - x) * DT[k][0] + (tz - z) * DT[k][1];
       const top = [tx, deckY(sl) - SLAB - 0.16, tz], foot = [fx, h(fx, fz) - 0.3, fz];
       tops.push(top);
-      bar(foot, top, 0.22, 0.4, LEG);
+      if (SCIFI === 1) {
+        // (a leg of its own shade, darker and damp at its foot)
+        const tn = 0.9 + 0.16 * hash1(s * 3 + sd), f = 0.16, mid = [foot[0] + (top[0] - foot[0]) * f, foot[1] + (top[1] - foot[1]) * f, foot[2] + (top[2] - foot[2]) * f];
+        bar(foot, mid, 0.24, 0.42, shade(LEG, tn * 0.78));
+        bar(mid, top, 0.22, 0.4, shade(LEG, tn));
+      } else bar(foot, top, 0.22, 0.4, LEG);
       const lx = (tx - fx), ly = top[1] - foot[1], lz = (tz - fz), ll = Math.hypot(lx, ly, lz);
       const o = 0.2, ox = cx * sd * o * (ly / ll), oy = -o * Math.hypot(lx, lz) / ll, oz = cz * sd * o * (ly / ll);
       const along = (f) => [foot[0] + lx * f + ox, foot[1] + ly * f + oy, foot[2] + lz * f + oz];
       tube(along(0.12), along(0.86), sd > 0 ? 'pink' : 'cyan');
     }
-    bar(tops[0], tops[1], 0.32, 0.22, LEG);
+    bar(tops[0], tops[1], 0.32, 0.22, SCIFI === 1 ? shade(LEG, 0.8) : LEG);
     if (jobs.late()) yield;
   }
 }
@@ -467,7 +477,9 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // (its grain: a piece of one of the picture's four tiles, as long and as high as the face is in metres, begun
     // somewhere else on every face so no two neighbours repeat)
     let turn = 7;
-    const quad = (p0, p1, p2, p3, hex, tile = STEEL_T) => {
+    // (the white bridge is concrete since 19 Dec 2026: its faces take the atlas's concrete tile unless they say another)
+    const defTile = SCIFI === 1 ? CONCRETE_T : STEEL_T;
+    const quad = (p0, p1, p2, p3, hex, tile = defTile) => {
       const n = pos.length / 3;
       pos.push(...p0, ...p1, ...p2, ...p3);
       c.setHex(hex, THREE.SRGBColorSpace);
@@ -492,12 +504,15 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // a deck point's edge: side 1 left, -1 right, d from the middle, dy over the deck's top
     const at = (k, side, d, dy) => [DP[k][0] + DT[k][1] * side * d, DP[k][2] + dy, DP[k][1] - DT[k][0] * side * d];
     let STEEL = 0x8a86a0, UNDER = 0x5e5a6c, PALE = 0xdcd7e0, LEG = 0x77728a, WALL = 0xb0abb8, SHEET = 0x8d899c, WHITE = 0xffffff, ARCH = 0x9a8fb8;
-    if (SCIFI === 1) { STEEL = 0xeceaf2; UNDER = 0xd6d2e0; PALE = 0xf4f2f8; LEG = 0xeeecf3; WALL = 0xe2dfea; SHEET = 0xcfcbda; }
+    // (Martin, 19 Dec 2026: "all white rapla bridge elements, add some texture and variety between different elements, take
+    // on a concrete look": pale cast concrete with the atlas's board marks, pores and stains; the slab's edge, its flanges,
+    // its ribbed underside, the legs and their caps each a concrete of their own, panels and legs a shade apart)
+    if (SCIFI === 1) { STEEL = 0xe9e5de; UNDER = 0xb9b3ac; PALE = 0xf3f0ea; LEG = 0xdcd6cd; WALL = 0xe0dad1; SHEET = 0xc6c0b9; }
     if (SCIFI === 2) { STEEL = 0x3a3748; UNDER = 0x24222e; PALE = 0x55516a; LEG = 0x3d3a4c; WALL = 0x34313f; SHEET = 0x2a2834; }
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
       for (const s of [1, -1]) {
-        quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), STEEL);
+        quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), SCIFI === 1 ? shade(STEEL, 0.93 + 0.12 * hash1(Math.floor(k / 3) * 2 + (s > 0 ? 0 : 1))) : STEEL);   // (cast in lengths of 3 m, each its own shade)
         // (an edge girder's two flanges stand out from the slab's side: a shadow line along the whole bridge)
         for (const dy of [0.02, -SLAB]) {
           quad(at(k, s, HW, dy), at(k + 1, s, HW, dy), at(k + 1, s, HW + 0.13, dy), at(k, s, HW + 0.13, dy), dy > 0 ? PALE : UNDER);
@@ -597,9 +612,14 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     geo.setIndex(idx);
     geo.computeVertexNormals();
     yield 'frame';
-    const grain = SCIFI ? null : grainAtlas(phone ? 64 : 128);       // (the drafts are clean painted panels: no grain)
+    const grain = SCIFI > 1 ? null : grainAtlas(phone ? 64 : 128);       // (the dark draft is clean painted panels: no grain)
     yield 'frame';
-    const frame = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
+    const frameMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide });
+    // (Martin, 19 Dec 2026, of the concrete: "add a touch of see through to the concrete part too make it more subtle":
+    // the white bridge's concrete lets a fifth of what stands behind it through; it still writes its depth, so its own
+    // far faces do not show through the near ones)
+    if (SCIFI === 1) { frameMat.transparent = true; frameMat.opacity = CONCRETE_A; oneGo(frameMat); }
+    const frame = new THREE.Mesh(geo, frameMat);
     frame.name = 'supermoto bridge'; frame.castShadow = shadows; frame.receiveShadow = shadows;
     group.add(frame);
     // the tubes of light: unlit, so the picture's finish lets them glow (pastel pink and cyan, the game's own two)

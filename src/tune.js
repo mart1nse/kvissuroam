@@ -34,6 +34,8 @@ const ROWS = [
   ['bgrain', 'BLUR GRAIN', 0, 4, 0.05],
   ['bgsize', 'BLUR GRAIN SIZE', 0.5, 6, 0.1],
   ['droad', 'ROAD KEPT SHARPER', 0, 6, 0.25],
+  ['dahead', 'AHEAD KEPT SHARPER', 0, 1, 0.05],
+  ['dside', 'SIDES BLURRED MORE', 0, 2, 0.05],
   ['lens', 'LENS STREAK', 0, 2, 0.05],
   // sun and sky
   ['sunh', 'SUN HEIGHT', 10, 70, 1],

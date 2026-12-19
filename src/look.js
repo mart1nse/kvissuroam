@@ -167,6 +167,7 @@ uniform sampler2D tGlow;
 uniform sampler2D tBright; // the glow's second step: the bright parts at an eighth of the size, not spread
 uniform sampler2D tSoft, tSoft2; // the lens blur's soft copies: a quarter and an eighth (see SOFT)
 uniform float uDof, uFocus, uLenstype, uBtone, uBgrain, uBgsize; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
+uniform float uDahead, uDside; // the lens blur less in an arc ahead of the car, more out to its sides and behind (see kBlur)
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
@@ -175,6 +176,7 @@ uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
 uniform vec3 uDark, uLight;
 uniform vec4 uFlow;        // the streaks of speed: the point the picture streams out of (xy, across the frame), their
                            // half length at the screen's edge in screen heights (z; 0: none), the screen's width over its height (w)
+uniform float uFlowSide;   // the streaks' extra at the screen's left and right edges (1: none more; see the streaks)
 uniform vec4 uKeep;        // the car in the frame, its middle (xy) and half sizes (zw): it stays sharp
 uniform vec3 uSun;         // the sun in the frame (xy; it may be off the frame's edge) and how much the camera faces it (z; 0: not)
 uniform float uShaft, uLens, uMist, uFogGrain;
@@ -279,7 +281,13 @@ void main() {
     vec2 q = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
     // (what lies level with that point is the far end of the ground and the tree line behind it: a quarter of the streak
     // there, all of it from two fifths of the screen's height below or above, the near ground and the crowns overhead)
-    float len = uFlow.z * smoothstep(0.3, 1.25, r) * smoothstep(1.0, 1.7, length(q)) * (0.25 + 0.75 * smoothstep(0.02, 0.4, abs(d.y)));
+    // At the left and right edges what passes is mostly near (the trees and bushes beside the road, a wall, a parked
+    // car), so there the level of that point streaks too (seven tenths of it at least) and the streak grows with speed
+    // by uFlowSide (Martin, 19 Dec 2026, two lines drawn a quarter in from each side: "increase the effect on the near
+    // objects on the left and right that pass by quickly at higher speed. a general change").
+    float side = smoothstep(0.3, 0.7, abs(d.x));
+    float level = mix(0.25 + 0.75 * smoothstep(0.02, 0.4, abs(d.y)), 0.7 + 0.3 * smoothstep(0.02, 0.3, abs(d.y)), side);
+    float len = uFlow.z * smoothstep(0.3, 1.25, r) * smoothstep(1.0, 1.7, length(q)) * level * mix(1.0, uFlowSide, side);
     if (len > 0.0015) {
       vec2 s = d / max(r, 0.0001) * len / a / 3.0;
       float j = hash(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5;
@@ -299,6 +307,17 @@ void main() {
     float dist = 1.0 - c0.a, far = max(dist - uFocus, 0.0), near = max(uFocus - dist, 0.0);
     float edge = smoothstep(0.45, 1.05, length((vUv - 0.5) * vec2(uFlow.w, 1.0)));
     float k = clamp(uDof * (1.3 * far + 0.8 * near + 0.5 * edge * (0.35 + 0.65 * smoothstep(0.0, 0.25, far))), 0.0, 1.0);
+    // Shaped round the car (Martin, 19 Dec 2026, with LENS BLUR at 2 at Rapla: "a fairly strong horizontal line in the
+    // horizon where it changes ... remove the effect abit from ahead of the car (with a very sublte arc type transition)
+    // ... on left and right and a bit behind ... emphasize it more"): the road is kept sharper than the trees at its
+    // distance (ROAD KEPT SHARPER), so where they meet the blur stepped in a level line across the frame. An arch over
+    // the car and the road ahead (an ellipse of the frame, up to some three quarters of its height in the middle and
+    // down to the bottom's thirds at its feet) takes the look's dahead (AHEAD KEPT SHARPER) off the blur, fading out over
+    // a wide edge, so the line softens where the eye is; outside it, below the horizon (the road's edges beside and
+    // behind the car, the corners) the look's dside (SIDES BLURRED MORE) adds blur. No read more.
+    float arch = length((vUv - vec2(0.5, 0.3)) / vec2(0.28, 0.42));
+    k *= 1.0 - uDahead * (1.0 - smoothstep(0.7, 1.3, arch));
+    k = clamp(k + uDof * uDside * 0.5 * smoothstep(0.95, 1.6, arch) * (1.0 - smoothstep(0.42, 0.7, vUv.y)), 0.0, 1.0);
     kBlur = k;
     if (k > 0.004) {
       // The lens's character (the look's lenstype; Martin, 16 Dec 2026, of famous lenses' blur "is it possible that
@@ -446,7 +465,7 @@ export const LOOKS = {
   // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
   // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
   // 0.4 for 0.3, the corners 0.6 for 0.42)
-  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0, lenstype: 0, btone: 0, bgrain: 0, bgsize: 1, droad: 2 },
+  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0, lenstype: 0, btone: 0, bgrain: 0, bgsize: 1, droad: 2, dahead: 0.6, dside: 0.5 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
@@ -489,12 +508,12 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
   const fin = mat(FINISH, {
-    tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 },
+    tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(),
     uSharp: { value: 0 }, uAA: { value: FXAA ? 1 : 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
-    uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
+    uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
   }, DOF_SHOW ? { DOF_SHOW: '' } : {});
 
@@ -555,6 +574,8 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     get flowing() { return fin.uniforms.uFlow.value.z; },
     flow(ex, ey, len, aspect, kx, ky, kw, kh) {
       fin.uniforms.uFlow.value.set(ex, ey, glow ? len * (look.blur || 0) * 0.034 : 0, aspect);
+      // (the sides' extra: none to some 50 km/h, 1.9 times at 100 and 2.4 from about 130)
+      fin.uniforms.uFlowSide.value = 1 + 1.4 * Math.min(1, Math.max(0, (len - 0.35) / 1.0));
       fin.uniforms.uKeep.value.set(kx, ky, kw, kh);
     },
     // The sun for this frame: where it is across the frame (0 to 1, y up; it may lie outside) and how much the camera

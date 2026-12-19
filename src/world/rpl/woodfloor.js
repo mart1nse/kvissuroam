@@ -143,8 +143,8 @@ function logGeometry() {
 
 // the floor's detail, 512 px over 4 m: needles, fallen leaves, moss cushions, twigs, cones; read as a multiplier of
 // the photo's colour (its mean is handed over, so the photo's own shade stays on average)
-function floorTexture() {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+function floorTexture(N = 512) {
+  let cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
   const g = cv.getContext('2d'), r = rng(11);
   g.fillStyle = '#3b2e20'; g.fillRect(0, 0, 512, 512);
   const wrap = (fn) => { for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) fn(dx, dy); };
@@ -171,6 +171,8 @@ function floorTexture() {
   const d = g.getImageData(0, 0, 512, 512).data; let mr = 0, mg = 0, mb = 0;
   for (let i = 0; i < d.length; i += 64) { mr += d[i]; mg += d[i + 1]; mb += d[i + 2]; }
   const n = d.length / 64, lin = (c) => Math.pow(c / n / 255, 2.2);
+  // (a phone's halved: 0.35 MB on its card for 1.4, the needles a little softer, its mean the same; 19 Dec 2026)
+  if (N < 512) { const sm = document.createElement('canvas'); sm.width = sm.height = N; sm.getContext('2d').drawImage(cv, 0, 0, N, N); cv.width = cv.height = 1; cv = sm; }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8;
   return { tex, mean: new THREE.Vector3(lin(mr), lin(mg), lin(mb)) };
 }
@@ -420,22 +422,22 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
   // the plants' pictures and the floor's go to the card a frame each before anything shows them (a picture first sent
   // in the drawing that shows it is a hitch: tools/drawn-lap.cjs)
   // (made once for the page: a town with several laps builds a floor for each, src/world/trackwoods.js)
-  if (!SHARED) {
+  // (the ferns' and the bilberry's only where a floor has any: an iPhone's floors have no plants, and the two pictures
+  // were 3.6 MB on its page and its card for nothing, Martin 19 Dec 2026: "trim the look on iphones")
+  if (!SHARED) SHARED = { lmat: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+  if (!SHARED.fmat && (fern.length || berry.length)) {
     const fernTex = fernTexture(); yield; jobs.upload(fernTex); send?.(fernTex); yield;
     const berryTex = berryTexture(); yield; jobs.upload(berryTex); send?.(berryTex); yield;
-    SHARED = {
-      fmat: new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }),
-      bmat: new THREE.MeshLambertMaterial({ map: berryTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }),
-      lmat: new THREE.MeshLambertMaterial({ vertexColors: true }),
-    };
+    SHARED.fmat = new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
+    SHARED.bmat = new THREE.MeshLambertMaterial({ map: berryTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
     treeTone(SHARED.fmat); treeTone(SHARED.bmat);
   }
   const { fmat, bmat, lmat } = SHARED;
   // (the trees' TREE CONTRAST, TREE COLOUR and TREES IN THE AIR on the plants too; one kind, so the ferns and the bilberry share their program as before; the logs keep the plain one they share with other things)
   const bush = kit?.bush();
   const made = [
-    ...pieces(fernGeometry(), fmat, fern, (x, z, h) => { const s = 0.55 + 1.15 * h * h + 0.2 * hash(z * 1.3, x); return [s, s * (0.75 + 0.5 * hash(z, x)), col.setRGB(0.7 + 0.34 * h, 0.8 + 0.2 * hash(x, z), 0.5 + 0.14 * h)]; }, 'wood floor ferns', 70),
-    ...pieces(berryGeometry(), bmat, berry, (x, z, h) => { const w = 0.8 + 0.7 * h, k = hash(x * 2.7, z); return [w, 0.22 + 0.24 * hash(z, x * 1.9), k < 0.1 ? col.setRGB(1.15, 0.78, 0.55) : col.setRGB(0.8 + 0.25 * h, 0.9 + 0.15 * k, 0.7)]; }, 'wood floor bilberry', 60),
+    ...(fern.length ? pieces(fernGeometry(), fmat, fern, (x, z, h) => { const s = 0.55 + 1.15 * h * h + 0.2 * hash(z * 1.3, x); return [s, s * (0.75 + 0.5 * hash(z, x)), col.setRGB(0.7 + 0.34 * h, 0.8 + 0.2 * hash(x, z), 0.5 + 0.14 * h)]; }, 'wood floor ferns', 70) : []),
+    ...(berry.length ? pieces(berryGeometry(), bmat, berry, (x, z, h) => { const w = 0.8 + 0.7 * h, k = hash(x * 2.7, z); return [w, 0.22 + 0.24 * hash(z, x * 1.9), k < 0.1 ? col.setRGB(1.15, 0.78, 0.55) : col.setRGB(0.8 + 0.25 * h, 0.9 + 0.15 * k, 0.7)]; }, 'wood floor bilberry', 60) : []),
     ...(bush ? pieces(bush.geometry, bush.material, scrub, (x, z, h, k) => {
       const s = 0.55 + 0.9 * h, turn = fbm(x / 30 + 11, z / 30) * (k > 0.72 ? 1.4 : 0.8);
       return [s * 1.15, s, turn > 0.62 ? col.setRGB(1.85, 1.45, 0.38) : turn > 0.5 ? col.setRGB(1.3, 1.2, 0.5) : col.setRGB(0.72, 0.88, 0.66)];
@@ -449,7 +451,7 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
     yield; group.add(im);
   }
   // the floor over the photo
-  if (!SHARED.fl) { SHARED.fl = floorTexture(); yield; jobs.upload(SHARED.fl.tex); send?.(SHARED.fl.tex); yield; }
+  if (!SHARED.fl) { SHARED.fl = floorTexture(phone ? 256 : 512); yield; jobs.upload(SHARED.fl.tex); send?.(SHARED.fl.tex); yield; }
   if (!SHARED.fm) { SHARED.fm = meadowTexture(phone ? 256 : 512); yield; jobs.upload(SHARED.fm.tex); send?.(SHARED.fm.tex); yield; }
   const fl = SHARED.fl, fm = SHARED.fm;
   const mask = new THREE.CanvasTexture(cv); mask.flipY = false; mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false;

@@ -563,7 +563,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     Six more reads of the frame where there is a streak and none standing still; nothing is known of how far a thing
     is (a picture of depths would be a second drawing of the scene), so the streaks are only for a camera that goes
     the way it looks: none from the side views, from high over the car (the C view), while the view comes down to the
-    car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. They go with the
+    car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. At the screen's
+    left and right edges what passes is mostly near, so there the horizon's level keeps seven tenths and the streak
+    grows with speed, 1.9 times at 100 km/h and 2.4 from 130 (`uFlowSide`; Martin, 19 Dec 2026: "increase the effect
+    on the near objects on the left and right that pass by quickly at higher speed. a general change"). They go with the
     glow's rungs. What they cost a phone's card is not known either: `?set=blur:0` is the page without.
   - The lens blur (the look's `dof`, LENS BLUR, 0 as it stands; `?dofshow=1` shows the distances; Martin, 15 Dec 2026:
     "car in focus (perhaps just slightly getting blurry reaching the front of the car), and then more farther away out
@@ -583,7 +586,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     Its character (he, 16 Dec: famous lenses' blur "with its own character"): `lenstype` 0 creamy, 1 the Helios 44's
     swirl (the soft copies read along circles round the frame's middle), 2 the Trioplan's soap bubbles (the glow's
     bright parts read on a ring as wide as the blur, eight reads); `btone` BLUR DARKER (as an apodization lens; no
-    milky side, he: "not needed"); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it"; in cells of 3 and 7 pixels since
+    milky side, he: "not needed"); its shape round the car (he, 19 Dec 2026, with LENS BLUR at 2: "a fairly strong horizontal
+    line in the horizon where it changes ... remove the effect abit from ahead of the car (with a very sublte arc type
+    transition) ... on letf and right and a bit behind ... emphasize it more"): an arch of the frame over the car and the road
+    ahead takes `dahead` AHEAD KEPT SHARPER (0.6) off the blur over a wide soft edge, and outside it, below the horizon,
+    `dside` SIDES BLURRED MORE (0.5) adds to it (`arch` in the finish; no read more); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it"; in cells of 3 and 7 pixels since
     16 Dec, he: "can the grain be a bit coarser?").
   - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
     `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small

@@ -114,5 +114,28 @@ assert.equal(s.count, 0);
 await p.waitForFunction(() => __game.mp().online && __game.mp().count === 5, null, { timeout: 60000 });
 s = await seen();
 console.log('   back:', s);
+// 3. another player's own connection blips (Martin 19 Dec 2026: players shown left and joined every half second): back
+// within BLIP_MS, nothing is said and they stay listed; one who does not come back is told as left after it
+await p.waitForTimeout(1500);
+await reset();
+const say = (m) => p.evaluate((m) => __lobby.ws.onmessage({ data: JSON.stringify(m) }), m);
+const b1 = await p.evaluate(() => __lobby.all[1]);
+await say({ t: 'leave', id: b1.id });
+await p.waitForTimeout(1200);
+await say({ t: 'join', ...b1 });
+await p.waitForTimeout(5000);
+s = await seen();
+console.log('3. a blip of another player:', s);
+assert.deepEqual(s.notes, [], 'no left, no joined');
+assert.equal(s.count, 5, 'still listed');
+const b2 = await p.evaluate(() => __lobby.all[2]);
+await say({ t: 'leave', id: b2.id });
+await p.waitForTimeout(1500);
+s = await seen();
+assert.deepEqual(s.notes, [], 'not told as left in the first seconds');
+await p.waitForFunction(() => __game.mp().count === 4 && __seen.notes.length, null, { timeout: 8000 });
+s = await seen();
+console.log('   one who does not come back:', s);
+assert.deepEqual(s.notes, [`${b2.name} left`], 'told as left once, after BLIP_MS');
 console.log('deploy-blip-test: all good');
 await b.close();

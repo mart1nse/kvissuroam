@@ -50,6 +50,10 @@ ok('one still on the lap: the race is theirs');
 // e's connection drops: held open for e to come back, but nobody is on the lap any more
 clock += 5000;
 { const ws = find('e'); sockets = sockets.filter((s) => s !== ws); desk.gone(ws.a, ws); }
+// (not out at once: a blip of the connection is back within DROP_MS, 19 Dec 2026)
+assert.ok(!R('e').out, 'e not out the moment the connection went');
+assert.equal(kind(), 'restart', 'e gone a moment: the race is still theirs');
+clock += 6500; alive(); desk.alarm();
 assert.equal(R('e').out, 'left');
 assert.equal(desk.s.phase, 'on', 'held open for e (BACK_MS)');
 assert.equal(kind(), 'start', 'nobody on the lap: the START vote is open at once');
@@ -62,6 +66,15 @@ assert.equal(kind(), 'restart', 'e back: no START vote');
 ok('the dropped racer comes back: the race is theirs again');
 clock += 3000;
 { const ws = find('e'); sockets = sockets.filter((s) => s !== ws); desk.gone(ws.a, ws); }
+// a blip: back within DROP_MS, never out, nothing flickers
+clock += 1500;
+{ const ws = sock('e'); sockets.push(ws); desk.back(ws.a); }
+assert.ok(!R('e').out && !R('e').lt, 'back within a blip: never out');
+assert.equal(kind(), 'restart');
+ok('a blip of the connection: never out, the votes stay as they were');
+clock += 3000;
+{ const ws = find('e'); sockets = sockets.filter((s) => s !== ws); desk.gone(ws.a, ws); }
+clock += 6500; alive(); desk.alarm();
 assert.equal(kind(), 'start');
 // three of the six drivers vote (needStart(6) = 3): a new race starts, and the old one went down as done
 for (const id of ['x', 'y', 'a']) msg(id, { t: 'rv', on: 1 });
@@ -81,7 +94,7 @@ ok('the vote starts a new race; the last one stays as it came out, counted as do
   clock += 60000; alive();
   race();
   for (const ws of [...sockets]) { sockets = sockets.filter((s) => s !== ws); desk.gone(ws.a, ws); }
-  assert.ok(desk.s.racers.every((r) => r.out === 'left'));
+  assert.ok(desk.s.racers.every((r) => !r.out && r.lt), 'gone with their connections, not out yet (DROP_MS)');
   sockets = []; clock += 1;
   desk = new RaceDesk(lobby());
   clock += 2000;
@@ -94,7 +107,7 @@ ok('the vote starts a new race; the last one stays as it came out, counted as do
 // START votes cast in the race's second half carry on when the race closes (Martin 9 Dec 2026, 20:33: "all tartu race
 // votes went to zero right now": closing the race wiped them, and the vote began again at 0)
 {
-  desk.close('restart', clock);
+  desk.close('restart', clock); desk.save();
   sockets = ['a', 'b', 'c', 'd', 'e', 'x', 'y'].map((id) => sock(id));
   desk = new RaceDesk(lobby());
   clock += 60000; alive();

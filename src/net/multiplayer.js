@@ -598,6 +598,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   const LOST_MS = 20000, REJOIN_MS = 15000;
   let lostAt = 0, lostTimer = 0, rejoinTimer = 0;
   const kept = new Set();            // ids of the others kept from the lost connection, not heard of again yet
+  // the others whose connection the server said went, kept BLIP_MS in case it was a blip (id -> their timer)
+  const BLIP_MS = 4000;
+  const blips = new Map();
   function lose() {
     if (!lostAt) {
       lostAt = performance.now();
@@ -785,6 +788,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // (the server tells everyone each player's spectator count, never who watches whom)
   function watchedNow() { return myWn > 0; }
   function drop(id) {
+    if (blips.has(id)) { clearTimeout(blips.get(id)); blips.delete(id); }
     const o = others.get(id);
     if (!o) return;
     if (o.model) { scene.remove(o.model.group); dropFade(o); }
@@ -881,14 +885,24 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 'join':
         // (one kept from a lost connection, back on the server too: quietly, they never left for us)
         if (kept.has(m.id) && others.has(m.id)) { kept.delete(m.id); renew(others.get(m.id), m); onPeople?.('count'); break; }
+        // (one whose own connection blipped, back within BLIP_MS: quietly too, see 'leave')
+        if (blips.has(m.id) && others.has(m.id)) { clearTimeout(blips.get(m.id)); blips.delete(m.id); renew(others.get(m.id), m); onPeople?.('count'); break; }
         if (!add(m)) break;
         if (onPeople) onPeople('join', m.name); else toast(`${m.name.toUpperCase()} JOINED`, 2600);
         break;
       case 'leave': {
         if (mine.has(m.id)) break;                 // our own old connection, closed by the server
-        const o = others.get(m.id);
-        if (o) { if (onPeople) onPeople('leave', o.name); else toast(`${o.name.toUpperCase()} LEFT`, 1800); }
-        drop(m.id);
+        // (told as left only once they have not come back within BLIP_MS: a phone changing networks or a blip of their
+        // connection is back in a second or two, and "left" and "joined" every half second flickered the list, Martin
+        // 19 Dec 2026; their car goes out of sight meanwhile as any car with no news does)
+        if (!others.has(m.id) || blips.has(m.id)) break;
+        blips.set(m.id, setTimeout(() => {
+          blips.delete(m.id);
+          const o = others.get(m.id);
+          if (o) { if (onPeople) onPeople('leave', o.name); else toast(`${o.name.toUpperCase()} LEFT`, 1800); }
+          drop(m.id);
+          onPeople?.('count');
+        }, BLIP_MS));
         break;
       }
       case 'nametaken': {     // the name we asked for: somebody else online drives under it, ours stays as it was

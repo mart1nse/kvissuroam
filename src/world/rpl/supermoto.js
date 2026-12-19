@@ -86,7 +86,7 @@ const HW = D.hw, SLAB = D.slab;
 // since 16 Dec 2026, Martin: "remove the full supports in the beginning and end and only use the light shafts", so this
 // is the slab itself to a car: under it a car's roof meets the slab; the steel bridge, ?smbridge=0, keeps its walls)
 const FILL = SCIFI ? 1.75 : 2.3;
-const DARK = SCIFI === 2 || SCIFI === 6 || SCIFI === 8 || SCIFI === 9 || SCIFI === 10 || SCIFI === 14 || SCIFI === 16;   // (the dark drafts: violet glass, a stronger glow under)
+const DARK = SCIFI === 2 || SCIFI === 6 || SCIFI === 8 || SCIFI === 9 || SCIFI === 10 || SCIFI === 14 || SCIFI === 16 || SCIFI === 24;   // (the dark drafts: violet glass, a stronger glow under)
 const LOW = 1.2;                  // ...and under this the ground beneath it is the course's gravel too (its ends)
 // the deck's top at s metres along it, and the point there
 const deckY = (s) => { let k = 0; while (k < DN - 2 && DS[k + 1] < s) k++; const f = Math.max(0, Math.min(1, (s - DS[k]) / (DS[k + 1] - DS[k]))); return DP[k][2] + (DP[k + 1][2] - DP[k][2]) * f; };
@@ -463,6 +463,181 @@ function* novel(at, tube, G) {
   }
 }
 
+// ---- five new bridges from nothing (Martin, 19 Dec 2026: "disregard any previous suggestion. redesign the bridge and
+// give 5 new options. nothing needs to remain and nothing is off the table"): 20 CABLE-STAYED (two tall A masts, fans of
+// cables), 21 TIMBER TRESTLE (wooden bents, cross braces, a truss along the long span), 22 BRUTALIST (concrete walls and
+// monolith fins, a solid parapet with a slit of light), 23 CRYSTAL (ice shards for legs and for the railing), 24 FLOATING
+// ROCK (no legs: inverted basalt pyramids hovering over beams of light). The deck, its piers' places and what a car meets
+// are as they were; only what is drawn changes.
+function* redo(at, bar, tube, quad, h, glass, { PALE, LEG, UNDER, STEEL }) {
+  const RAIL = HW - 0.08, G = glass.glow;
+  const hh = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+  const piers = D.piers.map(([x, z, ax, az, half, s]) => ({ x, z, cx: -az, cz: ax, ax, az, half, k: Math.min(DN - 1, Math.round(s)) }));
+  // a pier's point: `across` m to its side, `along` m along the deck, at height y
+  const pp = (q, across, along, y) => [q.x + q.cx * across + q.ax * along, y, q.z + q.cz * across + q.az * along];
+  const gy = (q, across, along = 0) => { const a = pp(q, across, along, 0); return h(a[0], a[2]) - 0.3; };
+  const under = (q) => DP[q.k][2] - SLAB, top = (q) => DP[q.k][2];
+  // a four-sided body between a bottom ring and a top ring (the top may be one point), flat faces
+  const prism = (b, t, hex, cap = true) => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(t[i], t[j], b[j], b[i], hex); } if (cap) quad(t[0], t[1], t[2], t[3], hex); };
+  const ring = (q, a0, a1, l0, l1, y) => [pp(q, a0, l0, typeof y === 'function' ? y(a0, l0) : y), pp(q, a1, l0, typeof y === 'function' ? y(a1, l0) : y), pp(q, a1, l1, typeof y === 'function' ? y(a1, l1) : y), pp(q, a0, l1, typeof y === 'function' ? y(a0, l1) : y)];
+  const L = (sd) => (sd > 0 ? 'pink' : 'cyan'), C = (sd) => (sd > 0 ? PINK_G : CYAN_G);
+  const [SA, SB] = [piers[2], piers[3]];                     // the long span over the track lies between these two
+
+  if (SCIFI === 20) {
+    // slim rail: posts, a top rail and two wires
+    for (const sd of [1, -1]) for (let k = RAILS[0]; k < RAILS[1]; k += 2) {
+      const j = Math.min(RAILS[1], k + 2);
+      bar(at(k, sd, RAIL, 0), at(k, sd, RAIL, 1.0), 0.05, 0.05, PALE);
+      bar(at(k, sd, RAIL, 1.0), at(j, sd, RAIL, 1.0), 0.07, 0.05, PALE);
+      for (const y of [0.4, 0.7]) bar(at(k, sd, RAIL, y), at(j, sd, RAIL, y), 0.025, 0.025, UNDER);
+      tube(at(k, sd, RAIL - 0.04, 0.05), at(j, sd, RAIL - 0.04, 0.05), L(sd));
+    }
+    yield;
+    for (const q of piers) {
+      if (q === SA || q === SB) {
+        // an A mast: two legs from the ground beside the deck to a head 13 m over it, and a fan of cables each way
+        const head = pp(q, 0, 0, top(q) + 13);
+        for (const sd of [1, -1]) {
+          const foot = pp(q, sd * (q.half + 0.9), 0, gy(q, sd * (q.half + 0.9)));
+          bar(foot, head, 0.42, 0.5, LEG);
+          tube([foot[0] + q.cx * sd * 0.26, foot[1] + 0.4, foot[2] + q.cz * sd * 0.26], [head[0] + q.cx * sd * 0.26, head[1] - 0.6, head[2] + q.cz * sd * 0.26], L(sd));
+          for (const dk of [-15, -12, -9, -6, -3, 3, 6, 9, 12, 15]) {
+            const k = q.k + dk; if (k < RAILS[0] || k > RAILS[1]) continue;
+            if ((q === SA && dk > 11) || (q === SB && dk < -11)) continue;      // (the two fans meet at mid span)
+            bar([head[0], head[1] - 0.5 - Math.abs(dk) * 0.12, head[2]], at(k, sd, HW + 0.1, -0.05), 0.045, 0.045, PALE);
+          }
+        }
+        bar(pp(q, -(q.half + 0.2), 0, under(q) - 0.2), pp(q, q.half + 0.2, 0, under(q) - 0.2), 0.3, 0.3, LEG);
+      } else {
+        // a slim V from one foot
+        const foot = pp(q, 0, 0, gy(q, 0));
+        for (const sd of [1, -1]) bar(foot, pp(q, sd * (q.half - 0.3), 0, under(q) - 0.05), 0.18, 0.24, LEG);
+      }
+      if (jobs.late()) yield;
+    }
+  }
+
+  if (SCIFI === 21) {
+    const WOOD = [0x9a6a40, 0x8a5a36, 0xa87748, 0x7a4e2e];
+    const w = (n) => WOOD[Math.floor(hh(n) * 4)];
+    // a board fence: posts every 2 m, three boards
+    for (const sd of [1, -1]) for (let k = RAILS[0]; k < RAILS[1]; k += 2) {
+      const j = Math.min(RAILS[1], k + 2);
+      bar(at(k, sd, RAIL, 0), at(k, sd, RAIL, 1.15), 0.13, 0.13, w(k));
+      for (const y of [0.35, 0.7, 1.05]) bar(at(k, sd, RAIL - 0.08, y), at(j, sd, RAIL - 0.08, y), 0.035, 0.15, w(k * 3 + y * 10 + sd));
+    }
+    yield;
+    // a bent at each pier: two battered posts, a cap, cross braces in tiers; diagonals along the bridge between near bents
+    piers.forEach((q, n) => {
+      const y1 = under(q) - 0.3, feet = [], tops = [];
+      for (const sd of [1, -1]) {
+        const foot = pp(q, sd * (q.half + 0.6), 0, gy(q, sd * (q.half + 0.6))), t = pp(q, sd * (q.half - 0.2), 0, y1);
+        feet.push(foot); tops.push(t);
+        bar(foot, t, 0.26, 0.26, w(n * 7 + sd));
+      }
+      bar(pp(q, -(q.half + 0.3), 0, y1 + 0.15), pp(q, q.half + 0.3, 0, y1 + 0.15), 0.3, 0.3, w(n));
+      const H = y1 - Math.max(feet[0][1], feet[1][1]), tiers = Math.max(1, Math.round(H / 2.2));
+      const lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+      for (let t = 0; t < tiers; t++) {
+        const f0 = t / tiers, f1 = (t + 1) / tiers;
+        bar(lerp(feet[0], tops[0], f0), lerp(feet[1], tops[1], f1), 0.08, 0.16, w(n * 5 + t));
+        bar(lerp(feet[1], tops[1], f0), lerp(feet[0], tops[0], f1), 0.08, 0.16, w(n * 5 + t + 2));
+        if (t) bar(lerp(feet[0], tops[0], f0), lerp(feet[1], tops[1], f0), 0.1, 0.16, w(n + t));
+      }
+      const nx = piers[n + 1];
+      if (nx && nx.k - q.k < 10) for (const sd of [1, -1]) {
+        bar(pp(q, sd * (q.half + 0.55), 0, gy(q, sd * (q.half + 0.6)) + 0.3), pp(nx, sd * (nx.half - 0.15), 0, under(nx) - 0.4), 0.09, 0.16, w(n * 11 + sd));
+        bar(pp(nx, sd * (nx.half + 0.55), 0, gy(nx, sd * (nx.half + 0.6)) + 0.3), pp(q, sd * (q.half - 0.15), 0, under(q) - 0.4), 0.09, 0.16, w(n * 13 + sd));
+      }
+    });
+    yield;
+    // the long span: a timber truss along each side, above the deck (posts 3 m apart, a top chord, diagonals to mid span)
+    for (const sd of [1, -1]) {
+      const O = HW + 0.2, TH = 2.7, k0 = SA.k, k1 = SB.k, mid = (k0 + k1) / 2;
+      for (let k = k0; k < k1; k += 3) {
+        const j = Math.min(k1, k + 3);
+        bar(at(k, sd, O, -SLAB), at(k, sd, O, TH), 0.2, 0.2, w(k + sd));
+        bar(at(k, sd, O, TH), at(j, sd, O, TH), 0.22, 0.24, w(k * 2 + sd));
+        if ((k + j) / 2 < mid) bar(at(k, sd, O, TH), at(j, sd, O, 0), 0.1, 0.18, w(k * 3)); else bar(at(k, sd, O, 0), at(j, sd, O, TH), 0.1, 0.18, w(k * 3));
+      }
+      bar(at(k1, sd, O, -SLAB), at(k1, sd, O, TH), 0.2, 0.2, w(k1));
+      // (a string of warm lamps under the top chord)
+      for (let k = k0; k < k1; k++) tube(at(k, sd, O - 0.14, TH - 0.2), at(k + 1, sd, O - 0.14, TH - 0.2), 'pink');
+    }
+  }
+
+  if (SCIFI === 22) {
+    // a solid parapet, a slit of light along its inner face
+    for (const sd of [1, -1]) for (let k = RAILS[0]; k < RAILS[1]; k++) {
+      bar(at(k, sd, HW - 0.05, 0.55), at(k + 1, sd, HW - 0.05, 0.55), 0.3, 1.1, k % 4 ? STEEL : PALE);
+      tube(at(k, sd, HW - 0.22, 0.8), at(k + 1, sd, HW - 0.22, 0.8), L(sd));
+    }
+    yield;
+    // at each pier a wall under the deck and a monolith fin each side, rising 3.4 m past the deck and leaning out a little
+    for (const q of piers) {
+      const yu = under(q), big = q === SA || q === SB, up = big ? 5.2 : 3.4;
+      prism(ring(q, -q.half, q.half, -0.35, 0.35, (a, l) => gy(q, a, l)), ring(q, -q.half, q.half, -0.35, 0.35, yu), LEG, false);
+      for (const sd of [1, -1]) {
+        const a0 = sd * (q.half + 0.12), a1 = sd * (q.half + 0.85);
+        prism(ring(q, Math.min(a0, a1), Math.max(a0, a1), -1.3, 1.3, (a, l) => gy(q, a, l)), ring(q, Math.min(a0, a1 + sd * 0.35), Math.max(a0, a1 + sd * 0.35), -0.55, 0.55, top(q) + up), hh(q.k + sd) < 0.5 ? STEEL : PALE);
+        tube(pp(q, a0 - sd * 0.03, 0, top(q) + 0.2), pp(q, a0 - sd * 0.03, 0, top(q) + up - 0.3), L(sd));
+      }
+      if (jobs.late()) yield;
+    }
+  }
+
+  if (SCIFI === 23) {
+    const ICE = [0xbfe9ff, 0xe3c8ff, 0xffd0ea, 0xc8fff0, 0xf2fbff];
+    const ice = (n) => ICE[Math.floor(hh(n) * ICE.length)];
+    // the railing: shards of glass of uneven height, a line of light at their feet
+    for (const sd of [1, -1]) for (let k = RAILS[0]; k < RAILS[1]; k++) {
+      const a = 0.75 + 0.9 * hh(k * 2 + sd), b = 0.75 + 0.9 * hh(k * 2 + sd + 1), m = 0.5 + 0.3 * hh(k * 5 + sd);
+      const p0 = at(k, sd, RAIL, 0.04), p1 = at(k + 1, sd, RAIL, 0.04), pm = [p0[0] + (p1[0] - p0[0]) * m, p0[1], p0[2] + (p1[2] - p0[2]) * m];
+      glass.pos.push(...p0, ...pm, ...[pm[0], pm[1] + a, pm[2]], ...[p0[0], p0[1] + a * 0.55, p0[2]]);
+      glass.pos.push(...pm, ...p1, ...[p1[0], p1[1] + b * 0.5, p1[2]], ...[pm[0], pm[1] + b, pm[2]]);
+      tube(at(k, sd, RAIL - 0.04, 0.05), at(k + 1, sd, RAIL - 0.04, 0.05), L(sd));
+    }
+    yield;
+    // at each pier a cluster of crystals each side: spikes from the ground, some to the slab, some on past the deck's edge
+    piers.forEach((q, n) => {
+      for (const sd of [1, -1]) for (let i = 0; i < 5; i++) {
+        const r = hh(n * 31 + i * 7 + sd), r2 = hh(n * 17 + i * 3 + sd + 9), sz = 0.35 + 0.45 * r;
+        const a = sd * (q.half - 0.4 + 0.5 * i * 0.5), l = (r2 - 0.5) * 2.4, past = i >= 3;
+        const apex = pp(q, sd * (past ? q.half + 0.5 + 0.5 * r : q.half - 0.6 * r), l * 0.4, past ? top(q) + 1.0 + 2.6 * r2 : under(q) + 0.02);
+        const base = ring(q, Math.min(a - sz, a + sz) + (past ? sd * 0.9 : 0), Math.max(a - sz, a + sz) + (past ? sd * 0.9 : 0), l - sz, l + sz, (x, y) => gy(q, x, y));
+        for (let e = 0; e < 4; e++) quad(apex, apex, base[(e + 1) % 4], base[e], ice(n * 13 + i * 5 + e + sd));
+      }
+      for (const sd of [1, -1]) beam(G, pp(q, sd * q.half, 0, gy(q, sd * q.half)), pp(q, sd * q.half, 0, under(q)), C(sd), 1.6);
+    });
+  }
+
+  if (SCIFI === 24) {
+    const ROCK = [0x2c2a3a, 0x232130, 0x353246, 0x1c1a26];
+    for (const sd of [1, -1]) for (let k = RAILS[0]; k < RAILS[1]; k++) {
+      glass.pos.push(...at(k, sd, RAIL, 0.04), ...at(k + 1, sd, RAIL, 0.04), ...at(k + 1, sd, RAIL, 0.9), ...at(k, sd, RAIL, 0.9));
+      tube(at(k, sd, RAIL - 0.04, 0.05), at(k + 1, sd, RAIL - 0.04, 0.05), L(sd));
+      tube(at(k, sd, RAIL, 0.9), at(k + 1, sd, RAIL, 0.9), L(sd));
+    }
+    for (const sd of [1, -1]) for (let k = 0; k < DN - 1; k++) {
+      tube(at(k, sd, HW + 0.15, -SLAB - 0.03), at(k + 1, sd, HW + 0.15, -SLAB - 0.03), L(sd));
+      if (UP[k] > 0.8) glowQuad(G, at(k, sd, HW + 0.05, -SLAB - 0.05), at(k + 1, sd, HW + 0.05, -SLAB - 0.05), at(k + 1, sd, 0, -SLAB - 0.05), at(k, sd, 0, -SLAB - 0.05), C(sd), C(sd), 0.28, 0.06);
+    }
+    yield;
+    // no legs: under the deck at each pier an inverted pyramid of dark rock, hovering over a small rock and a beam of light
+    piers.forEach((q, n) => {
+      const yu = under(q), g = gy(q, 0) + 0.3, H = yu - g, tip = pp(q, 0, 0, g + Math.max(0.5, H * 0.38));
+      const base = ring(q, -(q.half - 0.1), q.half - 0.1, -2.6, 2.6, yu);
+      for (let e = 0; e < 4; e++) { quad(base[e], base[(e + 1) % 4], tip, tip, ROCK[(n + e) % 4]); tube(base[e], tip, e % 2 ? 'pink' : 'cyan'); }
+      if (H > 1.6) {
+        // (a rock floating under the tip: two pyramids base to base)
+        const c = g + Math.max(0.5, H * 0.38) * 0.45, rr = 0.45 + 0.25 * hh(n), mid = ring(q, -rr, rr, -rr, rr, c), a = pp(q, 0, 0, c + rr * 1.5), b = pp(q, 0, 0, c - rr * 1.2);
+        for (let e = 0; e < 4; e++) { quad(a, a, mid[(e + 1) % 4], mid[e], ROCK[(n + e + 1) % 4]); quad(mid[e], mid[(e + 1) % 4], b, b, ROCK[(n + e + 2) % 4]); }
+      }
+      beam(G, pp(q, 0, 0, g - 0.2), tip, n % 2 ? PINK_G : CYAN_G, 1.2);
+    });
+  }
+}
+
 // ---- the drafts' own parts (`?smbridge=1` and `2`): glass sides on slim posts, light along the deck's edges above and
 // below, and leaning pylons where the trestles stood (the same places: the piers a car under the deck meets are as before)
 function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
@@ -513,7 +688,7 @@ function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
 function underGlow(h) {
   const p = [], c = [], ix = [], ACROSS = [-HW - 1.2, -HW * 0.55, 0, HW * 0.55, HW + 1.2], WEIGHT = [0, 0.8, 1, 0.8, 0];
   const pink = new THREE.Color(0xff7ad9), cyan = new THREE.Color(0x5fe6ff), cc = new THREE.Color();
-  const most = SCIFI === 10 ? 0.55 : SCIFI >= 11 ? 0.4 : DARK ? 0.3 : 0.2;
+  const most = SCIFI === 20 || SCIFI === 21 || SCIFI === 22 ? 0 : SCIFI === 10 || SCIFI === 24 ? 0.55 : SCIFI >= 11 ? 0.4 : DARK ? 0.3 : 0.2;
   let rows = 0;
   for (let k = 0; k < DN; k++) {
     const I = most * Math.max(0, Math.min(1, (UP[k] - LOW) / 1.2)) * Math.min(1, 3.6 / Math.max(UP[k], 0.1));
@@ -547,8 +722,8 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // a flat four-cornered face (its own corners, so its light is its own)
     // (its grain: a piece of one of the picture's four tiles, as long and as high as the face is in metres, begun
     // somewhere else on every face so no two neighbours repeat)
-    let turn = 7;
-    const quad = (p0, p1, p2, p3, hex, tile = STEEL_T) => {
+    let turn = 7, defTile = STEEL_T;
+    const quad = (p0, p1, p2, p3, hex, tile = defTile) => {
       const n = pos.length / 3;
       pos.push(...p0, ...p1, ...p2, ...p3);
       c.setHex(hex, THREE.SRGBColorSpace);
@@ -591,6 +766,11 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     if (SCIFI === 15) { STEEL = 0xf2f4f8; UNDER = 0xdfe3ea; PALE = 0xffffff; LEG = 0xe8ebf0; WALL = 0xf2f4f8; SHEET = 0xd4d8e0; }
     if (SCIFI === 16) { STEEL = 0x15131e; UNDER = 0x0d0c14; PALE = 0x1d1a28; LEG = 0x15131e; WALL = 0x15131e; SHEET = 0x0d0c14; }
     if (SCIFI === 17) { STEEL = 0xe9e0ff; UNDER = 0xcfc2f2; PALE = 0xf7f2ff; LEG = 0xd9ceff; WALL = 0xe9e0ff; SHEET = 0xc4b6ec; }
+    if (SCIFI === 20) { STEEL = 0xf2f1f6; UNDER = 0xd9d6e2; PALE = 0xfafafa; LEG = 0xeeedf3; WALL = 0xf2f1f6; SHEET = 0xcfcbda; }
+    if (SCIFI === 21) { STEEL = 0x8a5a36; UNDER = 0x5e3c24; PALE = 0xb98a58; LEG = 0x7a4e2e; WALL = 0x8a5a36; SHEET = 0x6b4428; defTile = SHEET_T; }
+    if (SCIFI === 22) { STEEL = 0xb9b4ae; UNDER = 0x8d8882; PALE = 0xcfcac4; LEG = 0xaaa59f; WALL = 0xb9b4ae; SHEET = 0x7f7a75; defTile = CONCRETE_T; }
+    if (SCIFI === 23) { STEEL = 0xd8ecff; UNDER = 0xa9b8e6; PALE = 0xf0f8ff; LEG = 0xc8e0ff; WALL = 0xd8ecff; SHEET = 0x98a6d8; }
+    if (SCIFI === 24) { STEEL = 0x24222e; UNDER = 0x15141c; PALE = 0x34313f; LEG = 0x24222e; WALL = 0x24222e; SHEET = 0x121118; }
     if (SCIFI === 5) { STEEL = 0xcbc3bb; UNDER = 0x9d958f; PALE = 0xe8e2dc; LEG = 0xbdb4ab; WALL = 0xc4bcb4; SHEET = 0x8f8882; }
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
@@ -651,7 +831,8 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // the trestles: two legs, a beam under the slab, a cross between the legs, a concrete foot under each leg
     const h = (x, z) => world.heightAt(x, z);
     const glass = { pos: [], glow: { pos: [], col: [], ix: [] } };
-    if (SCIFI) yield* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE, WALL });
+    if (SCIFI >= 20) yield* redo(at, bar, tube, quad, h, glass, { PALE, LEG, UNDER, STEEL });
+    else if (SCIFI) yield* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE, WALL });
     for (const [x, z, ax, az, half, s] of SCIFI ? [] : D.piers) {
       const cx = -az, cz = ax, leg = [];
       for (const sd of [1, -1]) {
@@ -697,7 +878,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     geo.setIndex(idx);
     geo.computeVertexNormals();
     yield 'frame';
-    const grain = SCIFI ? null : grainAtlas(phone ? 64 : 128);       // (the drafts are clean painted panels: no grain)
+    const grain = SCIFI && SCIFI !== 21 && SCIFI !== 22 ? null : grainAtlas(phone ? 64 : 128);       // (the drafts are clean painted panels: no grain)
     yield 'frame';
     const frame = new THREE.Mesh(geo, SCIFI === 15 ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.14, envMapIntensity: 1.3, side: THREE.DoubleSide }) : SCIFI === 13 ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.15, roughness: 0.22, envMapIntensity: 1.0, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
     frame.name = 'supermoto bridge'; frame.castShadow = shadows; frame.receiveShadow = shadows;

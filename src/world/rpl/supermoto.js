@@ -86,7 +86,7 @@ const HW = D.hw, SLAB = D.slab;
 // since 16 Dec 2026, Martin: "remove the full supports in the beginning and end and only use the light shafts", so this
 // is the slab itself to a car: under it a car's roof meets the slab; the steel bridge, ?smbridge=0, keeps its walls)
 const FILL = SCIFI ? 1.75 : 2.3;
-const DARK = SCIFI === 2 || SCIFI === 6 || SCIFI === 8 || SCIFI === 9 || SCIFI === 10;   // (the dark drafts: violet glass, a stronger glow under)
+const DARK = SCIFI === 2 || SCIFI === 6 || SCIFI === 8 || SCIFI === 9 || SCIFI === 10 || SCIFI === 14 || SCIFI === 16;   // (the dark drafts: violet glass, a stronger glow under)
 const LOW = 1.2;                  // ...and under this the ground beneath it is the course's gravel too (its ends)
 // the deck's top at s metres along it, and the point there
 const deckY = (s) => { let k = 0; while (k < DN - 2 && DS[k + 1] < s) k++; const f = Math.max(0, Math.min(1, (s - DS[k]) / (DS[k + 1] - DS[k]))); return DP[k][2] + (DP[k + 1][2] - DP[k][2]) * f; };
@@ -426,11 +426,39 @@ function* bold(at, tube, G) {
     if (jobs.late()) yield;
   }
   // neon hoops over the road every 9 m (11, 12): half rings 4.6 m over the deck, pink and cyan in turn, a glow behind
-  if (SCIFI >= 11) for (let k = 6, j = 0; k < DN - 4; k += 9, j++) {
+  if (SCIFI === 11 || SCIFI === 12) for (let k = 6, j = 0; k < DN - 4; k += 9, j++) {
     const R = HW + 0.25, M = 14, pts = [];
     for (let m = 0; m <= M; m++) { const a = Math.PI * m / M, d = Math.cos(a) * R, y = Math.sin(a) * 4.4; pts.push(at(k, d >= 0 ? 1 : -1, Math.abs(d), y)); }
     for (let m = 0; m < M; m++) tube(pts[m], pts[m + 1], j % 2 ? 'cyan' : 'pink');
     if (SCIFI === 12) for (let m = 0; m < M; m++) { const a = pts[m], b = pts[m + 1]; glowQuad(G, [a[0], a[1] + 0.25, a[2]], [b[0], b[1] + 0.25, b[2]], [b[0], b[1] - 0.25, b[2]], [a[0], a[1] - 0.25, a[2]], j % 2 ? CYAN_G : PINK_G, j % 2 ? CYAN_G : PINK_G, 0.07, 0.07); }
+    if (jobs.late()) yield;
+  }
+}
+
+// ---- the novel drafts (Martin, 19 Dec 2026: "the round loops perhaps not, but show a few novel ideas. go fully out of
+// the box with colors, materials"): 13 PEARL OIL (a satin iridescent film, its hue drifting along the bridge), 14 SUNSET
+// STRIPES (the sides in the vaporwave sun's four bands, dark gaps between), 15 CHROME (a mirror slab, the woods and
+// the sky in it), 16 NEON WIREFRAME (a black slab drawn by its lines of light, a truss of light down its sides), 17
+// LIGHTBOX (frosted lilac panels lit from inside, dark seams every 3 m)
+const IRI = [0xff6fc0, 0x9a7bff, 0x4fd2ff, 0x6ff7bc, 0xffcf6a, 0xff6fc0];
+function iri(t) {
+  const f = ((t % 1) + 1) % 1 * (IRI.length - 1), i = Math.floor(f), a = new THREE.Color(IRI[i]), b = new THREE.Color(IRI[i + 1]);
+  return a.lerp(b, f - i).getHex();
+}
+function* novel(at, tube, G) {
+  const C = (sd) => (sd > 0 ? PINK_G : CYAN_G);
+  for (const sd of [1, -1]) {
+    for (let k = 0; k < DN - 1; k++) {
+      if (SCIFI === 16) {
+        tube(at(k, sd, HW + 0.03, 0.0), at(k + 1, sd, HW + 0.03, 0.0), sd > 0 ? 'pink' : 'cyan');
+        tube(at(k, sd, HW + 0.03, -SLAB), at(k + 1, sd, HW + 0.03, -SLAB), sd > 0 ? 'cyan' : 'pink');
+        if (k % 2 === 0 && k + 2 < DN) tube(at(k, sd, HW + 0.03, (k / 2) % 2 ? 0 : -SLAB), at(k + 2, sd, HW + 0.03, (k / 2) % 2 ? -SLAB : 0), k % 4 ? 'pink' : 'cyan');
+      }
+      if (SCIFI === 17) {
+        if (k % 3) glowQuad(G, at(k, sd, HW + 0.02, -0.04), at(k + 1, sd, HW + 0.02, -0.04), at(k + 1, sd, HW + 0.02, -SLAB + 0.04), at(k, sd, HW + 0.02, -SLAB + 0.04), C(sd), C(sd), 0.1, 0.05);
+        else glowQuad(G, at(k, sd, HW + 0.6, -SLAB - 0.02), at(k + 1, sd, HW + 0.6, -SLAB - 0.02), at(k + 1, sd, 0, -SLAB - 0.02), at(k, sd, 0, -SLAB - 0.02), C(sd), C(sd), 0.12, 0.04);
+      }
+    }
     if (jobs.late()) yield;
   }
 }
@@ -462,17 +490,19 @@ function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
       const k = Math.min(DN - 1, Math.round(s)), sl = s + (tx - x) * DT[k][0] + (tz - z) * DT[k][1];
       const top = [tx, deckY(sl) - SLAB - 0.16, tz], foot = [fx, h(fx, fz) - 0.3, fz];
       tops.push(top);
-      if (SCIFI < 10 || SCIFI === 11) bar(foot, top, 0.22, 0.4, LEG);
+      if (SCIFI < 10 || SCIFI >= 11) bar(foot, top, 0.22, 0.4, LEG);
+      if (SCIFI === 16) tube([foot[0], foot[1], foot[2]], [top[0], top[1] - 0.05, top[2]], sd > 0 ? 'pink' : 'cyan');
       else { tube(foot, top, sd > 0 ? 'pink' : 'cyan'); beam(glass.glow, foot, top, sd > 0 ? PINK_G : CYAN_G, SCIFI === 10 ? 0.8 : 0.6); }
       const lx = (tx - fx), ly = top[1] - foot[1], lz = (tz - fz), ll = Math.hypot(lx, ly, lz);
       const o = 0.2, ox = cx * sd * o * (ly / ll), oy = -o * Math.hypot(lx, lz) / ll, oz = cz * sd * o * (ly / ll);
       const along = (f) => [foot[0] + lx * f + ox, foot[1] + ly * f + oy, foot[2] + lz * f + oz];
       tube(along(0.12), along(0.86), sd > 0 ? 'pink' : 'cyan');
     }
-    if (SCIFI < 10 || SCIFI === 11) bar(tops[0], tops[1], 0.32, 0.22, LEG);
+    if (SCIFI < 10 || SCIFI >= 11) bar(tops[0], tops[1], 0.32, 0.22, LEG);
     if (jobs.late()) yield;
   }
-  if (SCIFI >= 10) yield* bold(at, tube, glass.glow);
+  if (SCIFI >= 10 && SCIFI <= 12) yield* bold(at, tube, glass.glow);
+  if (SCIFI >= 13) yield* novel(at, tube, glass.glow);
   // (draft 5: fins down the slab's sides every 2 m, a rhythm of light and shade)
   if (SCIFI === 5) for (const sd of [1, -1]) for (let k = 0; k < DN; k += 2) { const SL = 0.62; bar(at(k, sd, HW + 0.12, 0.02), at(k, sd, HW + 0.12, -SL), 0.12, 0.22, PALE); }
   // (draft 4: a dark shadow gap along the slab's side, half way down)
@@ -556,11 +586,18 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     if (SCIFI === 10) { STEEL = 0x1c1830; UNDER = 0x120f22; PALE = 0x2a2442; LEG = 0x1c1830; WALL = 0x1c1830; SHEET = 0x120f22; }
     if (SCIFI === 11) { STEEL = 0xd4d8e4; UNDER = 0x3a3156; PALE = 0x2a2640; LEG = 0xb8bccb; WALL = 0xd4d8e4; SHEET = 0x2e2648; }
     if (SCIFI === 12) { STEEL = 0xf6f2fb; UNDER = 0xe6dff2; PALE = 0xffffff; LEG = 0xf6f2fb; WALL = 0xf6f2fb; SHEET = 0xddd4ec; }
+    if (SCIFI === 13) { STEEL = 0xe8d8f0; UNDER = 0x6a5a8c; PALE = 0xf6eefa; LEG = 0xd8c8e8; WALL = 0xe8d8f0; SHEET = 0x5a4c7a; }
+    if (SCIFI === 14) { STEEL = 0xffb0c8; UNDER = 0x3a2650; PALE = 0x2a1c3a; LEG = 0x2e2040; WALL = 0xffb0c8; SHEET = 0x2a1c3a; }
+    if (SCIFI === 15) { STEEL = 0xf2f4f8; UNDER = 0xdfe3ea; PALE = 0xffffff; LEG = 0xe8ebf0; WALL = 0xf2f4f8; SHEET = 0xd4d8e0; }
+    if (SCIFI === 16) { STEEL = 0x15131e; UNDER = 0x0d0c14; PALE = 0x1d1a28; LEG = 0x15131e; WALL = 0x15131e; SHEET = 0x0d0c14; }
+    if (SCIFI === 17) { STEEL = 0xe9e0ff; UNDER = 0xcfc2f2; PALE = 0xf7f2ff; LEG = 0xd9ceff; WALL = 0xe9e0ff; SHEET = 0xc4b6ec; }
     if (SCIFI === 5) { STEEL = 0xcbc3bb; UNDER = 0x9d958f; PALE = 0xe8e2dc; LEG = 0xbdb4ab; WALL = 0xc4bcb4; SHEET = 0x8f8882; }
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
       for (const s of [1, -1]) {
-        quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), STEEL);
+        if (SCIFI === 13) quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), iri(k / 24 + (s > 0 ? 0 : 0.3)));
+        else if (SCIFI === 14) for (let b = 0; b < 4; b++) { const y0 = -SLAB * b / 4, y1 = -SLAB * (b + 1) / 4 + 0.03; quad(at(k, s, HW, y0), at(k + 1, s, HW, y0), at(k + 1, s, HW, y1), at(k, s, HW, y1), [0xffb070, 0xff7aa8, 0xd062d8, 0x7a5ee0][b]); }
+        else quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), STEEL);
         // (an edge girder's two flanges stand out from the slab's side: a shadow line along the whole bridge)
         for (const dy of [0.02, -SLAB]) {
           quad(at(k, s, HW, dy), at(k + 1, s, HW, dy), at(k + 1, s, HW + 0.13, dy), at(k, s, HW + 0.13, dy), dy > 0 ? PALE : UNDER);
@@ -662,7 +699,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     yield 'frame';
     const grain = SCIFI ? null : grainAtlas(phone ? 64 : 128);       // (the drafts are clean painted panels: no grain)
     yield 'frame';
-    const frame = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
+    const frame = new THREE.Mesh(geo, SCIFI === 15 ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.14, envMapIntensity: 1.3, side: THREE.DoubleSide }) : SCIFI === 13 ? new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.15, roughness: 0.22, envMapIntensity: 1.0, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
     frame.name = 'supermoto bridge'; frame.castShadow = shadows; frame.receiveShadow = shadows;
     group.add(frame);
     // the tubes of light: unlit, so the picture's finish lets them glow (pastel pink and cyan, the game's own two)

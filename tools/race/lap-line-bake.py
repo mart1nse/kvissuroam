@@ -8,8 +8,8 @@ axle's slide and rub, the ground): every finished lap in Tallinn, and on Toomem�
 record. `node tools/race/lap-lines.mjs fetch` (Toomemägi) and `CITY=tallinn node tools/race/lap-lines.mjs fetch`
 (Pirita) copy them to /mnt/project-files/toomemagi-lines/ and pirita-lines/runs.ndjson.
 
-  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|drag> bake [dir]       the JSON the game draws (public/data/...)
-  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|drag> map [dir] [out]  the worn band laid out straight, to look at
+  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|rx|sm|drag> bake [dir]       the JSON the game draws (public/data/...)
+  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|rx|sm|drag> map [dir] [out]  the worn band laid out straight, to look at
 
 How the drives are merged. Each drive is drawn again between its samples (along the speeds at both ends, as the
 replays are), every STEP metres, and its four wheel paths are put in the lap's own frame: metres along the lap and
@@ -56,10 +56,16 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           # there aswell"): its drives logged since 13 Dec (`CITY=rapla node tools/race/lap-lines.mjs fetch`), along its lap
           # (src/race/rapla.json), drawn by src/world/rpl/kartline.js; 71 drives at the first bake
           'rapla': ('src/race/rapla.json', 'public/data/rpl/kart-line.json', '/mnt/project-files/rapla-lines', 1.6, 0.55, 200, 0.2),
+          # Rapla's SUPERMOTO gravel lap and its bridge (Martin 19 Dec 2026: "ideal line bake in supermoto ... add the line to
+          # the track. also add it to the bridge gravel"): its drives logged since 14 Dec (the room's track 'rx', `CITY=rapla
+          # TRACK=rx node tools/race/lap-lines.mjs fetch`), along the course's middle (src/race/raplasm.json, its half width
+          # the wider side), drawn by src/world/rpl/smline.js on the gravel, the bridge's deck and the far foot's tarmac (not
+          # where it crosses the KART track's tarmac, which has its own line: off_circuit); light marks as the rallycross's
+          'sm': ('src/race/raplasm.json', 'public/data/rpl/sm-line.json', '/mnt/project-files/rapla-sm-lines', 2.2, 0.3, 70, 0.3),
           'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
-MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK in ('audru', 'rapla') else (20.0, 4) if TRACK in ('velo', 'rx') else None   # (metres, marks) see pick()
+MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK in ('audru', 'rapla') else (20.0, 4) if TRACK in ('velo', 'rx', 'sm') else None   # (metres, marks) see pick()
 # (the velodrome: nearly every drive slides round both bends, a mark often 80 m long; 140 marks were a black field there,
 # so at most 4 starting in 20 m, 60 in all)
 LAP = json.load(open(ROOT + LAP_FILE))
@@ -88,7 +94,7 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
 
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
-E = 20.0 if TRACK == 'drag' else 9.0 if TRACK == 'rx' else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
+E = 20.0 if TRACK == 'drag' else 9.0 if TRACK in ('rx', 'sm') else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
                              # the band: metres either side of the lap's line (the fast laps use the pavements, tiles and cuts past
                              # the kerbs: Toomemägi 29 Nov; Pirita 1 Dec 2026, Martin: "make sure to check that they go on sidewalks,
                              # any painted other structures / parts of the tracks and small cutting areas"; it was 7 m there)
@@ -129,7 +135,7 @@ LEAD_M, LEAD_SL = 6.0, 0.5   # a mark reaches back up to LEAD_M before its slide
 FADE_IN, FADE_OUT = 12.0, 5.0   # metres a mark grows over from its start, and dies over before its end
 # pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
 LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
-LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rapla', 'rx')   # (not the drag strip: there the launches are the point; the velodrome's
+LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rapla', 'rx', 'sm')   # (not the drag strip: there the launches are the point; the velodrome's
                                   # race starts from its grid and pulling away after a spin leave none, as on Pirita)
 COARSE, CAND = 8, 3          # to_lap: every COARSE-th lap point looked at first, the CAND nearest of them searched round
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)
@@ -421,7 +427,7 @@ def bake(d):
     # (faded out over the band's last EDGE_M either side: no edge where a corner's cut reaches past it)
     t = np.clip((E - np.abs(cs)) / EDGE_M, 0, 1)
     out *= (t * t * (3 - 2 * t))[None]
-    if TRACK == 'rx': out *= off_circuit(rs)[:, None]
+    if TRACK in ('rx', 'sm'): out *= off_circuit(rs)[:, None]
     b8 = np.round(np.clip(out, 0, 1) * 255).astype(np.uint8)
     when = max(r['at'] for r in used)
     o = {'v': 1, 'runs': len(used), 'until': when, 'os': OS, 'od': OD, 'e': E, 'rows': len(rs), 'cols': len(cs),
@@ -441,9 +447,14 @@ def off_circuit(rs):
     circuit, which has its line from the circuit's laps (public/data/prn/audru-line.json; both there would be twice as
     dark), easing over CIRCUIT_FADE m. The slide marks stay everywhere"""
     from scipy.spatial import cKDTree
-    au = json.load(open(ROOT + 'src/race/audru.json')); A = np.array(au['pts']); ahw = np.array(au['hw'])
+    au = json.load(open(ROOT + ('src/race/rapla.json' if TRACK == 'sm' else 'src/race/audru.json'))); A = np.array(au['pts']); ahw = np.array(au['hw'])
     cx, cz = centre(rs); d, i = cKDTree(A).query(np.c_[cx, cz])
     on = (d < ahw[i] + 0.5).astype(float)
+    if TRACK == 'sm':
+        # (SUPERMOTO: where it crosses the KART track's tarmac on the ground; over it on the bridge's deck the band stays)
+        dk = LAP['deck']; on[(rs >= dk['from'] - 1) & (rs <= dk['to'] + 1)] = 0
+        f = blur1(on, CIRCUIT_FADE / 2, OS, 0, True)
+        return 1 - np.clip(np.maximum(on, f * 1.6), 0, 1)
     # (but from CIRCUIT_OWN on, the braking for the diagonal's mouth, the band is laid on the circuit's tarmac too: Martin
     # 8 Dec 2026 17:24, his green ring, "you can start the tarmac trajectory daerkening already from this hreen area. it is
     # the braking point of the asphalt section")

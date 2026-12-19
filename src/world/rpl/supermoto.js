@@ -40,6 +40,7 @@ import { SM_FIN_OUT_R } from '../../race/smrules.js';
 import SM from '../../race/raplasm.json';
 import KART_LAP from '../../race/rapla.json';
 import { createRxHalo } from '../prn/rxhalo.js';
+import { createSmLine } from './smline.js';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
 const CENTRE = [-45, 25];
@@ -111,6 +112,22 @@ function gravelHere(x, z) {
   if (w.i < FROM || w.out > 0) return false;
   return w.i < D0 || (w.i <= D1 && UP[w.i - D0] < LOW);
 }
+// ---- the bridge's top under a point for the worn line (smline.js): on the deck (within ON of its middle) its top and
+// deckTop.on true; beside it, where it stands over 0.3 m above the ground, its top too with .on false (nothing drawn
+// there, and no sheet down to the ground); NaN elsewhere
+const DBOX = (() => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const q of DP) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); } return [x0 - 12, z0 - 12, x1 + 12, z1 + 12]; })();
+function deckTop(x, z) {
+  deckTop.on = false;
+  if (x < DBOX[0] || x > DBOX[2] || z < DBOX[1] || z > DBOX[3]) return NaN;
+  let best = Infinity, k = -1;
+  for (let j = 0; j < DN; j++) { const dx = x - DP[j][0], dz = z - DP[j][1], d = dx * dx + dz * dz; if (d < best) { best = d; k = j; } }
+  const dx = x - DP[k][0], dz = z - DP[k][1], along = dx * DT[k][0] + dz * DT[k][1], side = Math.abs(dx * DT[k][1] - dz * DT[k][0]);
+  if ((k === 0 && along < -0.5) || (k === DN - 1 && along > 0.5)) return NaN;
+  const y = deckY(DS[k] + along);
+  if (side < HW - 0.6) { deckTop.on = true; return y; }
+  return side < 12 && UP[k] > 0.3 ? y : NaN;
+}
+
 // ---- the wedge from the bridge's far foot to the kart track: the deck's width from a metre under its end, opening to
 // the left, as far as the track's own tarmac. Tarmac first (Martin, 15 Dec 2026: "add tarmac when coming down the bridge
 // to the light blue area"), gravel as the course's since 16 Dec ("convert part in red into gravel"): the grid has it
@@ -833,7 +850,10 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
   const halo = createRxHalo(scene, world, { course: SM, circuit: KART_LAP, name: 'supermoto halo',
     band: 0.7, fence: 0, lift: 0.03, spread: 0.25, bandA: 0.6,
     keep: (i) => (i < G0 || i >= D0 ? 0 : Math.min(ease((i - G0 - 2) / 6), ease((D0 - i) / 6))) });
+  // the worn racing line and tyre marks, over the bridge's deck too (smline.js)
+  const line = createSmLine(group, world, deckTop);
   return {
+    line,
     halo,
     info: () => ({ built, done, quads, deck: DN, ends: ENDS, ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0, halo: halo.info() }),
     get ridgeList() { return ridges; },
@@ -847,6 +867,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     resetRidges() { ridges?.reset(); cracks?.reset(); },
     update(car) {
       if (car) halo.update(car.x, car.z);
+      if (car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 900) line.update(car);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![DP[0], DP[DN >> 1], DP[DN - 1], P[SM.finish]].every((q) => world.ready(q[0], q[1]))) return;
       built = true;

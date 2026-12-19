@@ -8,8 +8,10 @@
 //
 // FRAME RATE in the options (kept in this browser, `kvissuroam.pace`):
 //  - FULL: as before, every refresh the screen and the graphics level allow;
-//  - 40 / 30: every Nth refresh, N the whole number that gives that rate on this screen (40 only where the screen's
-//    rate is near a multiple of 40: 80, 120, 240 Hz);
+//  - 50 / 40 / 30: every Nth refresh, N the whole number that gives that rate on this screen where the screen's rate is
+//    near a multiple of it (50 on 100 and 150 Hz, 48 on 144; 40 on 80, 120 and 240 Hz); elsewhere 50 and 40 are a cap by
+//    the clock, at most that many pictures a second, some held a refresh longer than others (Martin, 19 Dec 2026: "limit
+//    my frame rate max in options? ... make it configurable 30, 40, 50"); 30 is always whole refreshes, as before;
 //  - AUTO (the default): FULL until frames keep missing. While driving (not in the first seconds after the car was put
 //    somewhere), a two-second window is missing when a tenth of its pictures came a refresh or more late, or its middle
 //    picture did; five such windows in a row with no change of graphics level meanwhile (AUTO's detail has had its say)
@@ -21,7 +23,7 @@
 //    the visit.
 //
 // Pure logic: tools/pace-test.mjs drives it with made-up refreshes and frames.
-export const PACES = ['auto', 'full', '40', '30'];
+export const PACES = ['auto', 'full', '50', '40', '30'];
 const KEY = 'kvissuroam.pace';
 const WINDOW = 2000;            // ms of drawn pictures a verdict
 const BAD_RUN = 5;              // missing windows in a row before a step down
@@ -47,8 +49,14 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
   const evenFor = (fps) => { const k = hz() / fps; return Math.abs(k - Math.round(k)) <= 0.2 ? Math.max(1, Math.round(k)) : 0; };
   // the refreshes a picture stays for a fixed choice (0: this screen cannot give it evenly)
   const thirty = () => Math.max(1, Math.round(hz() / 30));
-  const fixed = (c, base) => (c === '40' ? Math.max(base, evenFor(40) || thirty()) : c === '30' ? Math.max(base, thirty()) : base);
+  const capOf = (c) => (c === '50' ? 50 : c === '40' ? 40 : 0);
+  // (50 or 40 where the screen cannot give it in whole refreshes: a cap by the clock, see gapMs)
+  const byClock = (c, base) => capOf(c) > 0 && !evenFor(capOf(c)) && hz() / base > capOf(c) + 1;
+  const fixed = (c, base) => (c === '30' ? Math.max(base, thirty())
+    : capOf(c) ? Math.max(base, evenFor(capOf(c)) || base) : base);
   const every = (base) => (choice === 'auto' ? base + extra : fixed(choice, base));
+  // ms at least between pictures for a cap by the clock (0: none, the refreshes of every() decide)
+  const gapMs = (base) => (choice !== 'auto' && known && byClock(choice, base) ? 1000 / capOf(choice) : 0);
 
   function step(to, w) { extra = to; bad = 0; room = 0; since = clock; why = w; win = []; works = []; winMs = 0; }
 
@@ -91,8 +99,10 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
       if (store) try { localStorage.setItem(KEY, c); } catch { /* private mode */ }
       extra = 0; bad = 0; room = 0; fails = 0; tryAt = -1; why = ''; win = []; works = []; winMs = 0;
     },
-    // a fixed choice this screen cannot give evenly (40 on a 60 Hz screen), for the options' buttons
-    can(c) { return c !== '40' || !!evenFor(40); },
+    // every choice can be had: one the screen cannot give evenly is a cap by the clock (gapMs)
+    can() { return true; },
+    // whether a fixed choice is held evenly on this screen (whole refreshes), for the options' toast
+    even(c) { return !capOf(c) || !!evenFor(capOf(c)); },
     // every call of the browser for a frame, drawn or not (ms since the one before)
     tick(gap) {
       if (!(gap > 2 && gap < 100)) return;
@@ -104,6 +114,7 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
     },
     // the refreshes each picture stays, given what the screen and the graphics level would draw (base)
     every,
+    gapMs,
     // each drawn picture: ms since the one before; work: the game's code and the card's time for it (ms; card null where
     // it cannot be timed); steady: driving, not just after a start; moved: the graphics level changed in this frame
     frame(ms, js, card, steady, base, moved = false) {
@@ -122,7 +133,8 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
       const e = every(base), fps = Math.round(hz() / e);
       if (choice === 'auto') return extra ? `steady ${fps} a second (AUTO: frames kept missing ${Math.round(hz() / base)})` : '';
       if (choice === 'full') return '';
-      return `steady ${fps} a second${choice === '40' && !evenFor(40) ? ` (40 is not even on a ${Math.round(hz())} Hz screen)` : ''}`;
+      if (byClock(choice, base)) return `at most ${capOf(choice)} a second (not even on a ${Math.round(hz())} Hz screen: some pictures stay a refresh longer)`;
+      return `steady ${fps} a second`;
     },
   };
 }

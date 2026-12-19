@@ -106,20 +106,63 @@ const unevenShare = (gaps, R, every) => gaps.filter((g) => g > R * (every + 0.5)
 {
   const p = createPace({ saved: '40', store: false });
   run(p, { hz: 60, s: 3, work: () => ({ total: 5, js: 2 }) });
-  ok(!p.can('40') && p.every(1) === 2, `40 on a 60 Hz screen: not offered, 30 drawn (${p.line(1)})`);
+  ok(p.can('40') && p.every(1) === 1 && Math.abs(p.gapMs(1) - 25) < 1e-9 && !p.even('40'), `40 on a 60 Hz screen: a cap by the clock (${p.line(1)})`);
   const q = createPace({ saved: '40', store: false });
   run(q, { hz: 120, base: 2, s: 3, work: () => ({ total: 5, js: 2 }) });
-  ok(q.can('40') && q.every(2) === 3, `40 on a 120 Hz screen: every 3rd refresh (${q.line(2)})`);
+  ok(q.every(2) === 3 && q.gapMs(2) === 0 && q.even('40'), `40 on a 120 Hz screen: every 3rd refresh (${q.line(2)})`);
   q.set('30');
-  ok(q.every(2) === 4, '30 on a 120 Hz screen: every 4th');
+  ok(q.every(2) === 4 && q.gapMs(2) === 0, '30 on a 120 Hz screen: every 4th');
+  q.set('50');
+  ok(q.every(2) === 2 && Math.abs(q.gapMs(2) - 20) < 1e-9, `50 on a 120 Hz screen: a cap by the clock (${q.line(2)})`);
   q.set('full');
-  ok(q.every(2) === 2 && q.line(2) === '', 'FULL: as the screen and the level give it');
+  ok(q.every(2) === 2 && q.line(2) === '' && q.gapMs(2) === 0, 'FULL: as the screen and the level give it');
   const h = createPace({ saved: '40', store: false });
   run(h, { hz: 144, s: 3, work: () => ({ total: 5, js: 2 }) });
-  ok(!h.can('40') && h.every(1) === 5, `144 Hz: 40 not even, 30 is every 5th (${h.line(1)})`);
+  ok(h.every(1) === 1 && Math.abs(h.gapMs(1) - 25) < 1e-9, `144 Hz: 40 not even, a cap by the clock (${h.line(1)})`);
+  h.set('50');
+  ok(h.every(1) === 3 && h.gapMs(1) === 0, `144 Hz: 50 is every 3rd refresh (${h.line(1)})`);
+  h.set('30');
+  ok(h.every(1) === 5 && h.gapMs(1) === 0, '144 Hz: 30 is every 5th');
+  const c = createPace({ saved: '50', store: false });
+  run(c, { hz: 100, s: 3, work: () => ({ total: 5, js: 2 }) });
+  ok(c.every(1) === 2 && c.gapMs(1) === 0, `100 Hz: 50 is every 2nd refresh (${c.line(1)})`);
+  const d = createPace({ saved: '50', store: false });
+  run(d, { hz: 48, s: 3, work: () => ({ total: 5, js: 2 }) });
+  ok(d.every(1) === 1 && d.gapMs(1) === 0, 'a screen slower than the cap: nothing held');
   const f = createPace({ saved: 'full', store: false });
   run(f, { s: 40, work: () => ({ total: 13 + rnd() * 9, js: 6 }) });
   ok(f.extra === 0 && f.every(1) === 1, 'FULL: never steadied, however uneven');
+}
+// 7b. a cap by the clock as main.js frame draws it (skipRefresh with capMs): the cap's rate on average, a picture one or
+// two refreshes, never three; a device that falls behind is drawn at once and counted again from there
+{
+  const cap = (hz, base, choice, s = 10, slow = () => 0) => {
+    const p = createPace({ saved: choice, store: false });
+    const R = 1000 / hz;
+    for (let t = R; t < 3000; t += R) p.tick(R);
+    let drawn = 0, due = 0, n = 0, busy = 0;
+    const gaps = [];
+    for (let t = 0; t <= s * 1000; t += R) {
+      if (t < busy - 0.01) continue;
+      const every = p.every(base), gap = p.gapMs(base);
+      if (every > 1 && t - drawn < R * (every - 0.5)) continue;
+      if (gap > 0) { if (t < due - R * 0.5) continue; due = t - due > R ? t + gap : due + gap; }
+      if (n++) gaps.push(t - drawn);
+      drawn = t;
+      busy = t + slow(n);
+    }
+    return { fps: gaps.length / (gaps.reduce((a, b) => a + b, 0) / 1000), gaps, R };
+  };
+  const a = cap(60, 1, '50');
+  ok(Math.abs(a.fps - 50) < 0.5 && a.gaps.every((g) => g < a.R * 2.5), `50 on 60 Hz: ${a.fps.toFixed(1)} a second, one or two refreshes a picture`);
+  const b = cap(60, 1, '40');
+  ok(Math.abs(b.fps - 40) < 0.5 && b.gaps.every((g) => g < b.R * 2.5), `40 on 60 Hz: ${b.fps.toFixed(1)} a second`);
+  const c = cap(120, 2, '50');
+  ok(Math.abs(c.fps - 50) < 0.5, `50 on 120 Hz (every 2nd refresh before the cap): ${c.fps.toFixed(1)} a second`);
+  const d = cap(165, 2, '50');
+  ok(Math.abs(d.fps - 50) < 0.7, `50 on 165 Hz: ${d.fps.toFixed(1)} a second`);
+  const e = cap(60, 1, '50', 10, (n) => (n % 50 === 0 ? 120 : 0));
+  ok(e.fps < 50.5 && e.gaps.filter((g) => g < e.R * 0.5).length === 0, `a device that stalls now and then is not drawn twice to catch up (${e.fps.toFixed(1)} a second)`);
 }
 // 8. a change of graphics level resets the count (AUTO's detail has its say first)
 {

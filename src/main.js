@@ -4511,7 +4511,7 @@ async function goLastSpot() {
 // ---------------------------------------------------------------- city map
 function openMap() {
   if (mode !== 'drive' || car.inWater) return;
-  bigmap.show(car, mp.players());
+  bigmap.show(car);
   people.showRoster(car);
 }
 

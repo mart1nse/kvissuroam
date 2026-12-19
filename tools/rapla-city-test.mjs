@@ -165,15 +165,20 @@ await p.click('#drive');
 check('and DRIVE goes to Rapla', await arrived(p, 'rapla'));
 t = await onLap(p);
 check('onto the kart track', t.points === 512 && t.d < 8, JSON.stringify(t));
-// the SUPERMOTO card (14 Dec 2026): picked in Rapla's garage, DRIVE puts the car on the lap's bridge; picked from Tartu's
-// garage, the same after the trip; the KART card back on the kart track
+// every way into Rapla starts at its one spot before KART's last corner (Martin 19 Dec 2026; src/world/rpl/home.js), a
+// spare spot behind it when it is taken
+const atHome = () => p.evaluate(() => Math.hypot(__game.car.x - 17.85, __game.car.z - 30.9));
+let dh = await atHome();
+check('at Rapla\'s one spot before KART\'s last corner', dh < 40, `${dh.toFixed(1)} m from it`);
+// the SUPERMOTO card (14 Dec 2026): picked in Rapla's garage, DRIVE puts the car at that spot (on the lap's bridge until
+// 17 Dec), on gravel tyres; picked from Tartu's garage, the same after the trip; the KART button to the grid
 check('G opens Rapla\'s garage', await garage(p));
 await p.click('#trackpick .tcard[data-track="rx"]'); await sleep(600);
 await p.click('#drive');
 await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 60000 }).catch(() => {});
 await sleep(2500);
-let sm = await p.evaluate(() => ({ up: __game.car.y - __game.world.heightAt(__game.car.x, __game.car.z), tyres: __game.tyres, panel: document.querySelector('#rxlap .lg')?.textContent, shown: !document.querySelector('#rxlap').classList.contains('hidden') }));
-check('DRIVE with SUPERMOTO picked: on the bridge, gravel tyres, its panel', sm.up > 3 && sm.tyres === 'gravel' && sm.panel === 'SUPERMOTO' && sm.shown, JSON.stringify(sm));
+let sm = await p.evaluate(() => ({ d: Math.hypot(__game.car.x - 17.85, __game.car.z - 30.9), up: __game.car.y - __game.world.heightAt(__game.car.x, __game.car.z), tyres: __game.tyres, panel: document.querySelector('#rxlap .lg')?.textContent, shown: !document.querySelector('#rxlap').classList.contains('hidden') }));
+check('DRIVE with SUPERMOTO picked: at Rapla\'s one spot, gravel tyres', sm.d < 40 && sm.tyres === 'gravel', JSON.stringify(sm));
 await p.click('[data-act="city"][data-city="tartu"]');
 check('to Tartu again', await arrived(p, 'tartu'));
 check('G opens Tartu\'s garage', await garage(p));
@@ -182,8 +187,8 @@ await p.click('#trackpick .tcard[data-track="rx"]'); await sleep(600);
 await p.click('#drive');
 check('DRIVE from Tartu with Rapla\'s SUPERMOTO picked goes to Rapla', await arrived(p, 'rapla'));
 await sleep(3000);
-sm = await p.evaluate(() => ({ up: __game.car.y - __game.world.heightAt(__game.car.x, __game.car.z), tyres: __game.tyres, shown: !document.querySelector('#rxlap').classList.contains('hidden') }));
-check('and puts the car on the bridge', sm.up > 3 && sm.shown, JSON.stringify(sm));
+sm = await p.evaluate(() => ({ d: Math.hypot(__game.car.x - 17.85, __game.car.z - 30.9), tyres: __game.tyres }));
+check('and puts the car at Rapla\'s one spot', sm.d < 40 && sm.tyres === 'gravel', JSON.stringify(sm));
 await p.click('[data-act="track-toome"]'); await sleep(2000);
 t = await onLap(p);
 check('the KART button: back on the kart track', t.points === 512 && t.d < 8, JSON.stringify(t));

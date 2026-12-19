@@ -1,5 +1,6 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
 import { createRichFlip, herePose } from './richflip.js';
+import { NEW_IPHONE } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
 import './race/forget.js';   // (before the lap lists are read: a car gone live starts clean in this browser)
 import { carKtx2 } from './cars/models/glbbody.js';
@@ -1268,8 +1269,9 @@ const DAMP_PIC = RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -
 // (Tartu's is no damp: only where the Toomemägi lap's line is worn, so the gloss can be less there, the look's lgloss;
 // tools/race/toome-gloss.py; nothing of it is damp, its strength 0)
 // (not on an iPhone or a phone under 6 GB: 5.6 MB on the card and the picture again on the page, for a gloss a little less
-// on one lap's worn line; Martin, 19 Dec 2026, after an iPhone 13 reloaded on an ERM jump: "trim the look on iphones")
-const LINE_PIC = SHEEN_ON && RICH_TOWN && params.get('lgloss') !== '0' && (!tightPhone || params.get('lgloss') === '1');
+// on one lap's worn line; Martin, 19 Dec 2026, after an iPhone 13 reloaded on an ERM jump: "trim the look on iphones";
+// an iPhone of the 14 Pro's and later sizes keeps it, src/iphone.js)
+const LINE_PIC = SHEEN_ON && RICH_TOWN && params.get('lgloss') !== '0' && (!tightPhone || NEW_IPHONE || params.get('lgloss') === '1');
 if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);

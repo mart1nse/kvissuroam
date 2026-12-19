@@ -78,9 +78,11 @@ EDGE_SOFT = 0.6
 # ...and the gravel's edges as he drew them in green on the in-game picture of the track limits from above (Martin 19 Dec
 # 2026: "modified the gravel edge lines in some places, i painted them in green. replace them"): each a side of the course
 # ('L' or 'R') and the border itself (no fade taken off: he drew over the white border lines), one place a course point,
-# read off his picture through the shot's own camera and the map's ground, laid along the course as EDGE_LINE is
+# read off his picture through the shot's own camera and the map's ground, laid along the course as EDGE_LINE is. A line
+# that begins with 'deck' starts where the deck's own border ends, straight on from it (his "straighten the kink", the
+# same morning: eased in over three points it jogged out a metre and back as it left the bridge's foot)
 EDGES = [
-    ('L', [(3.1, 6.9), (3.0, 5.7), (3.0, 4.6), (2.9, 3.6), (3.0, 2.8), (3.0, 1.8), (3.0, 1.0), (2.9, 0.3), (3.1, -0.1), (2.9, -0.6), (2.9, -1.1), (3.1, -1.7), (2.7, -1.7), (2.7, -2.6), (2.7, -3.4), (2.7, -4.2), (2.7, -5.3), (2.5, -6.4), (2.5, -7.7), (2.5, -9.1), (2.5, -10.2), (2.5, -11.5), (2.5, -12.7), (2.5, -13.4)]),
+    ('L', ['deck', (2.9, 3.6), (3.0, 2.8), (3.0, 1.8), (3.0, 1.0), (2.9, 0.3), (3.1, -0.1), (2.9, -0.6), (2.9, -1.1), (3.1, -1.7), (2.7, -1.7), (2.7, -2.6), (2.7, -3.4), (2.7, -4.2), (2.7, -5.3), (2.5, -6.4), (2.5, -7.7), (2.5, -9.1), (2.5, -10.2), (2.5, -11.5), (2.5, -12.7), (2.5, -13.4)]),
     ('R', [(13.6, 1.9), (13.5, 1.1), (13.4, -0.2), (13.4, -1.5), (13.3, -2.8), (13.2, -4.0), (13.0, -5.4), (12.8, -6.8), (12.9, -8.0), (12.9, -9.1), (12.8, -10.2), (12.8, -11.2), (12.7, -11.9), (12.7, -12.6), (12.4, -13.5), (12.3, -14.3), (12.1, -15.2), (11.8, -16.2), (11.4, -17.2), (11.0, -18.1), (10.5, -19.3), (10.0, -20.4), (9.5, -21.5), (8.8, -22.5), (8.3, -23.6), (7.8, -24.8), (7.2, -25.7), (6.5, -26.8), (5.8, -27.9), (5.1, -28.7), (4.3, -29.8), (3.4, -30.9), (2.6, -31.7), (1.6, -32.6), (0.4, -33.4), (-0.7, -34.0), (-1.9, -34.6), (-3.1, -35.1), (-4.4, -35.6), (-5.7, -35.9), (-6.9, -35.8), (-8.0, -35.8), (-9.4, -35.8), (-10.7, -35.8), (-11.7, -36.0), (-12.8, -35.9), (-13.8, -36.0)]),
     ('L', [(-43.1, -27.9), (-44.1, -27.9), (-45.3, -27.6), (-46.0, -27.4), (-46.9, -26.9), (-47.9, -26.4), (-48.6, -25.8), (-49.4, -25.3), (-50.0, -24.7), (-50.4, -24.0), (-50.7, -23.7), (-51.3, -23.0), (-52.1, -21.9), (-52.9, -20.8), (-53.4, -20.1), (-53.6, -19.6), (-54.0, -19.0), (-54.4, -18.5), (-54.4, -17.8), (-54.9, -17.1), (-55.0, -15.7), (-55.2, -14.5), (-55.5, -13.3), (-55.4, -12.3), (-55.6, -11.6), (-55.6, -10.9), (-55.6, -10.0), (-55.6, -9.3), (-55.8, -8.4), (-55.8, -7.3), (-55.8, -6.1), (-56.0, -5.1), (-56.0, -4.0)]),
     ('L', [(-62.0, 25.7), (-62.5, 26.7), (-63.1, 27.5), (-63.9, 28.4), (-64.7, 29.3), (-65.4, 30.4), (-66.2, 31.1), (-67.1, 31.8), (-68.2, 32.4), (-69.1, 33.0), (-70.1, 33.5), (-70.9, 34.0), (-71.8, 34.6), (-72.4, 35.1), (-73.4, 35.8), (-74.1, 36.4), (-74.9, 37.1), (-75.8, 37.9), (-76.7, 38.4), (-77.5, 38.9), (-78.3, 39.3), (-79.0, 40.1), (-79.8, 40.6), (-80.5, 40.9), (-81.3, 41.4), (-82.2, 41.8), (-82.9, 42.3), (-83.8, 42.8), (-84.3, 43.3), (-84.9, 43.8), (-85.5, 44.6), (-86.0, 45.4), (-86.5, 46.0), (-87.1, 46.6), (-87.8, 47.2), (-88.7, 47.7)]),
@@ -238,17 +240,19 @@ if EDGE_LINE:
         L[i] = L[i] * (1 - f) + q * f
     print(f'the second bend\'s inside along the drawn line, points {ia}..{ib}')
 for side, line in EDGES:
+    B = L if side == 'L' else R
+    deck = line[0] == 'deck'
+    if deck: line = [tuple(B[D1])] + line[1:]
     e = np.array(line)
     ec = np.r_[0, np.cumsum(np.hypot(*np.diff(e, axis=0).T))]
-    ia, ib = near(line[0]), near(line[-1])
+    ia, ib = (D1 if deck else near(line[0])), near(line[-1])
     if ib < ia: ib += N                                               # (across point 0)
-    B = L if side == 'L' else R
     for k in range(ia, ib + 1):
         i = k % N
         if D0 <= i <= D1: continue                                    # (the deck keeps its own width)
         u = (k - ia) / (ib - ia) * ec[-1]
         q = np.array([np.interp(u, ec, e[:, 0]), np.interp(u, ec, e[:, 1])])
-        f = min(1.0, (k - ia) / 3.0, (ib - k) / 3.0)
+        f = min(1.0, 3.0 if deck else (k - ia) / 3.0, (ib - k) / 3.0)
         B[i] = B[i] * (1 - f) + q * f
     print(f'the {side} edge as drawn, points {ia % N}..{ib % N}')
 

@@ -134,7 +134,7 @@ import { createUlikooliPaint, ulikooliPaintVectors } from './world/ulikoolipaint
 import { createUlenurmePaint, ulenurmePaintVectors } from './world/ulenurmepaint.js';
 import { createTuru6, turu6Walls } from './world/turu6.js';
 import { createAstelpaju, astelpajuWalls } from './world/astelpaju.js';
-import { createLaiFronts, laiFrontsWalls } from './world/laifronts.js';
+import { createLaiFronts, laiFrontsWalls, laiGap } from './world/laifronts.js';
 import { createKvissentali2, kvissentali2Walls } from './world/kvissentali2.js';
 import { createArukula, arukulaWalls, arukulaSignSkip } from './world/arukula.js';
 import { createLennujaam, lennujaamWalls } from './world/lennujaam.js';
@@ -2182,6 +2182,7 @@ async function boot() {
   turu6Walls(world.walls);                      // Aleksandri 8-12, Dorpat hotel
   astelpajuWalls(world.walls);                  // Mööbliait, Circle K and the corner house by road 3
   laiFrontsWalls(world.walls);                  // Jakobi and Lai fronts along the lap
+  laiGap(world);                                // the passage by Lai 30 into its yard, widened and freed
   kvissentali2Walls(world.walls);               // Kvissentali tee from Lootsi to road 3
   arukulaWalls(world.walls);                    // road 3 at Aruküla tee: Salvest, flats, Olerex
   ulenurmeKonsumWalls(world.walls);             // Ülenurme Konsum and the red house beside it

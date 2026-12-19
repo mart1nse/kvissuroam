@@ -60,6 +60,28 @@ export function laiFrontsWalls(walls) {
   }
 }
 
+// ---------------------------------------------------------------- the gate to Lai 30's yard
+// The passage between Lai 30 (Tuum, base 384) and the house east of it (base 335) into the yard behind (Martin, 19 Dec
+// 2026: "allow to drive through the gap between the houses in the lai street ... and allow to roam around in the
+// blue area"; the yard, the lane past Sororitas Estoniae and the car parks up to the botanical garden were open ground
+// already). The map's models stand at their eaves, 2.2 m apart, where the walls are some 3 m apart and a car stands in
+// it: the east house's side wall is set back 1.5 m (its four corners there, so its front on Lai and its roof go with
+// it) and the ground between the two is freed of the baked footprints. Off the lap's road: its gates are as they were.
+const GAP = { a: [1239.0, 2457.7], b: [1243.9, 2470.6], back: 1.5 };
+export function laiGap(world) {
+  const [ax, az] = GAP.a, ex = GAP.b[0] - ax, ez = GAP.b[1] - az, L = Math.hypot(ex, ez);
+  const ux = ex / L, uz = ez / L, nx = uz, nz = -ux;                   // along the wall, and into the east house
+  world.addWallMove({ sec: '3_5', base: 335, a: GAP.a, b: GAP.b, reach: 1.0, by: [nx * GAP.back, nz * GAP.back] });
+  // from just inside Lai 30's wall (2.2 m west of the old one) to the new wall, from the yard to the pavement
+  const d0 = -2.1, d1 = GAP.back, t0 = -2, t1 = L + 1.6, dm = (d0 + d1) / 2, tm = (t0 + t1) / 2;
+  world.addFree([
+    { x: ax + nx * dm + ux * tm, z: az + nz * dm + uz * tm, yaw: Math.atan2(-nz, nx), hx: (d1 - d0) / 2, hz: (t1 - t0) / 2 },
+    // and from the yard on to the playground and the car parks: the baked footprints of the two houses there reach
+    // 1 to 2 m past their walls and left a car no way between them (the path between them, to the houses' walls)
+    { x: 1218.21, z: 2422.15, yaw: 0.517, hx: 1.98, hz: 7 },
+  ]);
+}
+
 // ---------------------------------------------------------------- the painted fronts
 const TRIM = '#f4f1ea';
 const plaster = (wall, o = {}) => ({ kind: 'plaster', wall, trim: TRIM, weather: 0.45, ...o });

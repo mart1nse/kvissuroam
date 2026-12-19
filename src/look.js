@@ -492,7 +492,13 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     m.blendSrc = m.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor;
     m.blendDst = b === THREE.AdditiveBlending ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
     m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
-    try { return setMat.call(this, m, cw); } finally { m.blending = b; m.blendSrc = s; m.blendDst = d; m.blendSrcAlpha = sa; m.blendDstAlpha = da; m.blendEquation = e; m.blendEquationAlpha = ea; }
+    // (a sign meant to be read, the track pills over a spawn, `userData.dofSharp`: it writes the car's own distance
+    // where it covers, so it stands in focus whatever is behind it; Martin, 19 Dec 2026, of Rapla's KART and SUPERMOTO
+    // pills blurred as the woods behind them: "Track pills take them out of the blur earlier". The blend's constant
+    // alpha, state as the rest: no program)
+    const ka = m.blendAlpha, sharp = m.userData.dofSharp;
+    if (sharp) { m.blendSrcAlpha = THREE.ConstantAlphaFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; m.blendAlpha = 1 - fin.uniforms.uFocus.value; }
+    try { return setMat.call(this, m, cw); } finally { m.blending = b; m.blendSrc = s; m.blendDst = d; m.blendSrcAlpha = sa; m.blendDstAlpha = da; m.blendEquation = e; m.blendEquationAlpha = ea; if (sharp) m.blendAlpha = ka; }
   };
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));

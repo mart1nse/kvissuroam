@@ -418,7 +418,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   panel.className = 'hidden';
   panel.innerHTML = `<div class="lt"><span class="lbl">LAP</span><b id="laptime">0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span id="lapcar"></span></span><b id="lapbest"></b></div>
-    ${RAPLA && rec ? '<div class="ld hidden"><span class="g"><span class="t">DRIFT</span><b class="s" id="lapdrift">0</b></span><span class="g"><span class="x">×1.0</span><span class="a">0°</span></span></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
+    ${RAPLA && rec ? '<div class="ld hidden"><div class="l1"><span class="t">DRIFT</span><b class="s" id="lapdrift">0</b><span class="x">×1.0</span></div><div class="m"><i></i></div><div class="sub"><span class="a">0°</span><span class="cw"> · <span class="c">+0</span> THIS SLIDE</span></div></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
   // Rapla's kart track: the lap's drift score, counted from the samples its replay keeps as they are written down
   // (src/race/driftscore.js; Martin 14 Dec 2026: "create small drift score counter somwehre and if a lap is completed,
   // then yu see also you r drift score"). Shown as the Audru drift run's pill was (7 Dec; Martin, 14 Dec: "use the same
@@ -429,7 +429,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims));
   const elDriftRow = panel.querySelector('.ld'), elDrift = panel.querySelector('#lapdrift');
   const elDriftX = panel.querySelector('.ld .x'), elDriftA = panel.querySelector('.ld .a');
+  const elDriftM = panel.querySelector('.ld .m i'), elDriftC = panel.querySelector('.ld .c');
   let driftShown = -1, driftLive = false, driftX = '', driftA = '', driftMax = false, driftLost = 0, driftFade = false;
+  let driftM = -1, driftC = -1, driftHeld = 0;
   const fmtDrift = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   // The standout moments of a slide fly up to the pill as a small mark (Martin 14 Dec 2026: "when a successful
   // transition or some nice multiplier was reache,d then let it come from the center of the car to the top where the
@@ -847,10 +849,18 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
             if (x !== driftX) { driftX = x; elDriftX.textContent = x; }
             if (a !== driftA) { driftA = a; elDriftA.textContent = a; }
             if (max !== driftMax) { driftMax = max; elDriftX.classList.toggle('max', max); }
-            // (a combo that went: its ×1.0 pale for a moment, as the Audru pill had it)
+            // (a combo that went: its ×1.0 pale for a moment, as the Audru pill had it, and the slide's points kept
+            // as they ended meanwhile)
             if (drift.lost) driftLost = time + 0.7;
             const fade = time < driftLost;
             if (fade !== driftFade) { driftFade = fade; elDriftRow.classList.toggle('lost', fade); }
+            // (Martin 19 Dec 2026, of four drafts: "the layout and details of D" in the pill on the right: the combo
+            // as a line filling to ×5 and the slide's own points under the score; a transform, no layout)
+            const m = Math.round((c - 1) / (COMBO_MAX - 1) * 100) / 100;
+            if (m !== driftM) { driftM = m; elDriftM.style.transform = `scaleX(${m})`; }
+            const ch = drift.chain;
+            if (ch > 0) driftHeld = ch; else if (!fade) driftHeld = 0;
+            if (driftHeld !== driftC) { driftC = driftHeld; elDriftC.textContent = '+' + fmtDrift(driftHeld); }
             // (the standout moments: a change of side in a long slide, a whole multiplier from x2)
             if (c <= 1) { flySide = 0; flyStep = 1; }
             else if (live) {

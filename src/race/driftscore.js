@@ -48,7 +48,7 @@ export function driftScorer(LAP) {
   for (let i = 1; i <= N; i++) S[i] = S[i - 1] + Math.hypot(P[i % N][0] - P[i - 1][0], P[i % N][1] - P[i - 1][1]);
   const L = S[N];
   let px = 0, pz = 0, pyaw = 0, has = false, hint = -1, prog = 0, cum = 0, far = 0, sum = 0, ang = 0, live = false;
-  let combo = 1, slideT = 0, gap = 0, bestCombo = 1, bestAng = 0, lost = false;
+  let combo = 1, slideT = 0, gap = 0, bestCombo = 1, bestAng = 0, lost = false, chain = 0;
   let nd2 = 0, ni = 0, nt = 0;
   const seg = (i, x, z) => {
     const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1];
@@ -64,7 +64,7 @@ export function driftScorer(LAP) {
     hint = ni;
   };
   return {
-    reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = 0; lost = false; },
+    reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = chain = 0; lost = false; },
     // one sample: the car's place (m) and heading (rad); the points it added
     // (dims: the car's wheels, raplalimits.js dimsOf)
     step(x, z, yaw, dims = DIMS) {
@@ -106,16 +106,17 @@ export function driftScorer(LAP) {
             }
           }
         } else drop = true;
-        if (!live) { gap += STEP; if (drop || gap > GRACE + 1e-9) { lost = combo > 1; combo = 1; slideT = 0; } }
+        if (!live) { gap += STEP; if (drop || gap > GRACE + 1e-9) { lost = combo > 1; combo = 1; slideT = 0; chain = 0; } }
       }
       px = x; pz = z; pyaw = yaw; prog = p; has = true;
-      sum += add;
+      sum += add; chain += add;
       return add;
     },
     get points() { return Math.floor(sum); },
     get angle() { return ang; },            // degrees between heading and travel at the last sample (signed)
     get live() { return live; },            // the last sample was a slide that counts
     get combo() { return combo; },          // the slide's multiplier now, 1 to COMBO_MAX
+    get chain() { return Math.floor(chain); },  // the points of the slide going on (its combo's), 0 once the combo goes; for the pill only
     get lost() { return lost; },            // the combo went with the last sample
     get bestCombo() { return bestCombo; },
     get bestAngle() { return bestAng; },

@@ -716,6 +716,13 @@ body.touch #lap .ld .t { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243
 body.touch #lap .ld .x { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .9); }
 /* (the lap's drift in the pill's colours, Martin 19 Dec 2026: "drift summary after lap ends and drift results everywhere are
    the yellow text currently, change the color palette of it": DRIFT cyan, the points white with the hot pink edge) */
+/* (Rapla: the drift record and your best drift under the lap's times, in the pill's colours) */
+#lap .ldr { display: flex; gap: 12px; justify-content: center; align-items: baseline; margin-top: 3px; font-size: 12px; white-space: nowrap; }
+#lap .ldr.hidden { display: none; }
+#lap .ldr em { font-style: normal; font-size: 8px; letter-spacing: .2em; color: var(--cyan); margin-right: 4px; }
+#lap .ldr b { font-weight: 800; color: #fff; text-shadow: 1px 1px 0 var(--hot), 0 0 6px rgba(255, 43, 214, .55); }
+#lap .ldr small { font-size: .85em; margin-left: 4px; opacity: .8; }
+body.touch #lap .ldr { display: none; }
 #lapsplit span.dr { margin-left: 8px; color: var(--cyan); letter-spacing: .2em; text-shadow: 1px 1px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
 #lapsplit b.dr { color: #fff; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); }
 :is(#lap, #stage, #drag, #velo, #rxlap) small { font-size: .8em; color: #fff; opacity: .85; margin-left: 4px; letter-spacing: .04em; }

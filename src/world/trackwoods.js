@@ -48,7 +48,7 @@ const SPOTS = {
   tartu: { erm: [3426.2, 749.1] },
   tallinn: { oldtown: [-5694, 2905], lennusadam: [-6098, 1238], kadriorg: [-3060, 2790.5], lauluvaljak: [-2135, 2124], teletorn: [2274, -1130], airport: [-2650, 5395], kopli: [-9526, 22.2], nomme: [-9157.8, 8413.2], fkkart: [-12498.7, 6370.1], linnahall: [-5238.9, 1863.2], tartumnt: [-4618, 3460] },
   parnu: { prnmud: [2726.5, 3051], endla: [2729.5, 1796] },
-  rapla: { raplakirik: [-2756, 1832], raplajaam: [-562, 3344], raplaokta: [-2538, 2739], raplaloko: [-2669, 1512] },
+  rapla: { raplakirik: [-2756, 1832], raplajaam: [-562, 3344], raplaloko: [-2669, 1512] },
 };
 const spots = (city) => Object.entries(SPOTS[city]).map(([id, p]) => ({ name: `spot-${id}`, laps: [[p]], openNear: 30, plants: false }));
 const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], openNear: 30 }, ...spots('tallinn')]

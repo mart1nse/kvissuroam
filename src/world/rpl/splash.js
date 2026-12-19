@@ -15,7 +15,9 @@
 // and not specifically coming from the wheels. as any mist will stay in the wake of the car"): the tyres lift the water,
 // but the low pressure behind the boot and the air off the sides gather it, so most billows start across the whole
 // back and along the rear quarters, carried at nearly the car's speed at first and let go into one broad trail; a
-// little stays at the tyres.
+// little stays at the tyres. It hangs low and tracks the car (he, 19 Dec 2026: "very much upward - could be more
+// tracking in the rear and side wake?"): a billow leaves at bumper height with hardly any lift, the air lets it go
+// slowly, and its middle stays under some 0.6 m as it swells, half of it along the sides from the rear doors back.
 //
 // One piece of points, always in the scene, and the graphics card flies them: a drop is written once, where it
 // left the tyre and how fast, and its arc, its fading and its size come from the clock in the points' program.
@@ -63,13 +65,16 @@ void main() {
   // (fine drops are slowed by the air as they fly: a spray hangs back from the wheel's speed, it does not sail on;
   // mist is stopped within a metre or two and hangs, sinking slowly; the chasing spray leaves with the car's speed and
   // is let go over a second, rising a little; sand and stones are heavy and keep theirs)
-  float drag = mix(mix(mix(1.1, 3.2, mist), 0.95, trail), 0.45, grit);
-  float fall = mix(mix(${(G / 2).toFixed(2)}, 0.25, mist), -0.06, trail);
+  // (the chasing spray is carried in the low pressure behind the car and along its sides, so the air lets it go
+  // slowly and it neither rises nor falls: it hangs low and spreads out, he, 19 Dec 2026: "very much upward - could be
+  // more tracking in the rear and side wake?")
+  float drag = mix(mix(mix(1.1, 3.2, mist), 0.6, trail), 0.45, grit);
+  float fall = mix(mix(${(G / 2).toFixed(2)}, 0.25, mist), 0.02, trail);
   vec3 p = position + aVel * (1.0 - exp(-drag * t)) / drag - vec3(0.0, fall * t * t, 0.0);
   vec3 v = aVel * exp(-drag * t) - vec3(0.0, 2.0 * fall * t, 0.0);
-  // (a billow is held up by a third of its own swelling, so what the road cuts of it is the part already thinned out:
+  // (a billow is held up by a fifth of its own swelling, so what the road cuts of it is the part already thinned out:
   // a point is drawn at its middle's depth, and the ground before that middle hides all of it under there)
-  p.y += trail * 0.34 * aInfo.y * 2.4 * sqrt(clamp(t / ${TRAIL_LIFE.toFixed(2)}, 0.0, 1.0));
+  p.y += trail * 0.2 * aInfo.y * 2.4 * sqrt(clamp(t / ${TRAIL_LIFE.toFixed(2)}, 0.0, 1.0));
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   // (a billow's or the mist's depth taken from its near side, half its swelling nearer the camera: the road under a billow, and a crown
@@ -277,9 +282,9 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
   // (a billow of the chasing spray: from behind the tyre, at most of the car's own speed, a little outwards and up;
   // `wet` 0 to 1 how thick, `dirty` off the gravel's water)
   function billow(wet, dirty, rear) {
-    const keep = 0.84 + 0.1 * rnd(), out = 0.3 + rnd() * 0.9;
-    put(wx - cfx * (rear ? 0.38 : 0.3) + (rnd() - 0.5) * 0.35, wy + 0.25 + rnd() * 0.12, wz - cfz * (rear ? 0.38 : 0.3) + (rnd() - 0.5) * 0.35,
-      cvx * keep + wox * out + (rnd() - 0.5) * 0.9, 0.35 + rnd() * 0.6 + wv * 0.012, cvz * keep + woz * out + (rnd() - 0.5) * 0.9,
+    const keep = 0.86 + 0.1 * rnd(), out = 0.3 + rnd() * 0.9;
+    put(wx - cfx * (rear ? 0.38 : 0.3) + (rnd() - 0.5) * 0.35, wy + 0.18 + rnd() * 0.1, wz - cfz * (rear ? 0.38 : 0.3) + (rnd() - 0.5) * 0.35,
+      cvx * keep + wox * out + (rnd() - 0.5) * 0.9, 0.08 + rnd() * 0.22 + wv * 0.004, cvz * keep + woz * out + (rnd() - 0.5) * 0.9,
       (0.26 + rnd() * 0.18) * (0.75 + 0.5 * Math.min(1, wv / 30)), 3 + (dirty ? 0.5 : 0) + 0.45 * Math.min(1, wet));
     sprayed++;
   }
@@ -469,7 +474,7 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
       while (owed[w * 8 + 1] >= 1) {
         owed[w * 8 + 1] -= 1;
         put(x + (rnd() - 0.5) * 0.3 - fx * 0.2, yy + 0.1, z + (rnd() - 0.5) * 0.3 - fz * 0.2,
-          wvx * 0.55 + wox * (0.5 + rnd() * 1.5) + (rnd() - 0.5), 0.8 + rnd() * 1.6 + v * 0.03, wvz * 0.55 + woz * (0.5 + rnd() * 1.5) + (rnd() - 0.5),
+          wvx * 0.7 + wox * (0.5 + rnd() * 1.5) + (rnd() - 0.5), 0.45 + rnd() * 0.9 + v * 0.015, wvz * 0.7 + woz * (0.5 + rnd() * 1.5) + (rnd() - 0.5),
           0.16 + rnd() * 0.2, 2);
       }
       if (owed[w * 8] > 12) owed[w * 8] = 0;
@@ -492,18 +497,18 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
     while (owedWake >= 1 && most-- > 0) {
       owedWake -= 1;
       let along, across, ox = 0, oz = 0;
-      if (rnd() < 0.62) {                 // (across the back, a little wider than the car)
+      if (rnd() < 0.55) {                 // (across the back, a little wider than the car)
         const u = rnd() * 2 - 1;
         along = -tail - rnd() * 0.4; across = u * (ht + 0.15);
         ox = csx * u * 0.35; oz = csz * u * 0.35;
       } else {                            // (along a rear quarter, from the rear arch back; the trailing side in a slide)
         const side = rnd() < 0.5 + 0.4 * sideways ? trailing : -trailing, out = 0.25 + rnd() * 0.55;
-        along = -b + (rnd() - 0.35) * 1.4; across = side * (ht + 0.2 + rnd() * 0.15);
+        along = -b + (rnd() - 0.45) * 1.8; across = side * (ht + 0.2 + rnd() * 0.15);
         ox = csx * side * out; oz = csz * side * out;
       }
-      const keep = 0.88 + 0.09 * rnd();
-      put(car.x + cfx * along + csx * across, gy + 0.15 + rnd() * 0.6, car.z + cfz * along + csz * across,
-        cvx * keep + ox + (rnd() - 0.5) * 0.6, 0.3 + rnd() * 0.55 + v * 0.012, cvz * keep + oz + (rnd() - 0.5) * 0.6,
+      const keep = 0.9 + 0.08 * rnd();
+      put(car.x + cfx * along + csx * across, gy + 0.12 + rnd() * rnd() * 0.45, car.z + cfz * along + csz * across,
+        cvx * keep + ox + (rnd() - 0.5) * 0.6, 0.04 + rnd() * 0.18 + v * 0.003, cvz * keep + oz + (rnd() - 0.5) * 0.6,
         (0.36 + rnd() * 0.3) * grow, 3 + (wakeMud ? 0.5 : 0) + 0.45 * Math.min(1, 0.2 + wet) * (0.7 + 0.3 * quick));
       sprayed++;
     }

@@ -63,6 +63,11 @@ const IDLE_MS = 60000;
 // the race open for BACK_MS, so a page that comes back in that time (back()) is in the race again. (One put out by
 // quiet() has had its time already: asleep 80 s, or off the map past the page's own 30 s.)
 const BACK_MS = 45000;
+// A racer's connection gone in the middle of the race is not out at once: a phone changing networks, a flood close or a
+// blip is back within a second or two, and putting them out and in again flickered the results (OUT left, then racing),
+// the votes (START, then RESTART) and the online list for everyone (Martin 19 Dec 2026). r.lt is when it went; quiet()
+// puts them out as 'left' once DROP_MS has passed with no page back.
+const DROP_MS = 6000;
 const OUT = ['off', 'cut', 'jump', 'car', 'start', 'map', 'left', 'time', 'quit', 'velo'];   // (what a page may say; 'ref': the server did not take the finish)
 
 // votes needed: start = half of the drivers (at least 2 when 2 or more), restart = half of the racers plus one.
@@ -309,7 +314,10 @@ export class RaceDesk {
       // (the last gate passed, else the racer's own lights; not once seen over the line or with a finish waiting)
       if (r.fs == null && !r.cl && now - Math.max(winAt, r.gs || 0, r.go || s.tGreen) > this.rules.idleMs) { r.out = 'idle'; continue; }
       on ||= this.online(); d ||= this.drivers();
-      if (!on.has(r.id) || !d.has(r.id)) r.out = 'left';
+      if (on.has(r.id) && d.has(r.id)) continue;
+      // (gone a moment ago: a little longer to come back, see DROP_MS)
+      if (r.lt && now - r.lt < DROP_MS) continue;
+      r.out = 'left';
     }
   }
   // A racer's position, as it comes in (index.js pose): their lap is followed (follow.js). What it shows is kept
@@ -537,7 +545,7 @@ export class RaceDesk {
   // a racer's page came back after its connection dropped (same id): still in the race
   back(me) {
     const r = this.s.phase === 'on' && this.phase() === 'race' && this.s.racers.find((x) => x.id === me.id);
-    if (!r || r.out !== 'left') return;
+    if (!r || (r.out !== 'left' && !(r.lt && !r.out))) return;
     delete r.out; delete r.lt;
     if (r.cl) this.settle(r, Date.now());     // (a finish said before the connection went: taken now)
     this.save(); this.send();
@@ -550,7 +558,7 @@ export class RaceDesk {
     if (s.votes[me.id]?.k !== 'start') delete s.votes[me.id];
     if (s.phase === 'on') {
       const i = s.racers.findIndex((r) => r.id === me.id);
-      if (i >= 0) { if (this.phase(now) === 'race') { if (s.racers[i].ms == null && !s.racers[i].out) { s.racers[i].out = 'left'; s.racers[i].lt = now; } } else s.racers.splice(i, 1); }
+      if (i >= 0) { if (this.phase(now) === 'race') { if (s.racers[i].ms == null && !s.racers[i].out && !s.racers[i].lt) { s.racers[i].lt = now; this.lobby.ctx.storage.setAlarm(now + DROP_MS + 200).catch?.(() => {}); } } else s.racers.splice(i, 1); }
       this.check(now);
     }
     this.tally(now);

@@ -35,6 +35,7 @@ import { givingWall, looseTyres } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import { WRAP_R } from './wraps.js';
 import { buildArch } from '../../race/arch.js';
+import { audruAdsReady, linnaringGantry, gantryLift } from '../prn/audruads.js';
 import { SM_FIN_OUT_R } from '../../race/smrules.js';
 import SM from '../../race/raplasm.json';
 import KART_LAP from '../../race/rapla.json';
@@ -690,7 +691,12 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     {
       const i = SM.finish, a = SM.L[i], b = SM.R[i], wl = Math.hypot(a[0] - b[0], a[1] - b[1]);
       const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl, l = wl + ARCH_OUT, r = -SM_FIN_OUT_R, mid = (l + r) / 2;
-      buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx: nz, tz: -nx, half: (l - r) / 2, neon: true, lines: false });
+      // (and the LINNARING sign on its beam, as Pärnu's gantries have, glowing so the car's paint mirrors it when it
+      // passes under: Martin 19 Dec 2026, "add the linnaring logo to this arch in supermoto. i think similar as we had in
+      // pärnu. make it glow too so if i drive underit, it mirrors"; its font first, a few seconds at most)
+      while (!audruAdsReady()) yield 'wait';
+      const arch = buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx: nz, tz: -nx, half: (l - r) / 2, neon: true, lines: false, lift: gantryLift((l - r) / 2) });
+      linnaringGantry(arch, arch.depth, { glow: true });
     }
     yield;
     // the lorry tyres: the one shape, three high, stood so deep that one shows

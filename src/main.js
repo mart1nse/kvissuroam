@@ -2597,7 +2597,8 @@ async function boot() {
   // src/world/prn/audruhome.js; the AUDRU CIRCUIT button keeps the circuit's own spot before its last corner)
   // (in Rapla on KART's tarmac before its last corner, the spot of H and START: Martin 19 Dec 2026, "any rapla drop in,
   // switch from any other city directly, from garage etc etc, should bw spawned in this one general place"; the grid
-  // until then, src/world/rpl/home.js. The KART button keeps the grid, circuitPose)
+  // until then, src/world/rpl/home.js. The KART button too since that evening, he: "Kart also to spawn in regular place
+  // so you can start s flying lap w momentum already")
   circuitPose = { x: sp.x + Math.cos(sp.yaw) * 1.5, z: sp.z + Math.sin(sp.yaw) * 1.5, yaw: sp.yaw };
   world.meta.start = TALLINN ? { x: veloStart.x, z: veloStart.z, heading: veloStart.yaw } : PARNU ? { x: AUDRU_HOME.x, z: AUDRU_HOME.z, heading: AUDRU_HOME.yaw } : RAPLA ? { x: RAPLA_HOME.x, z: RAPLA_HOME.z, heading: RAPLA_HOME.yaw } : { x: circuitPose.x, z: circuitPose.z, heading: sp.yaw };
   const s0 = world.meta.start;
@@ -4342,7 +4343,7 @@ function switchCity(btn, city) {
 
 // the TOOMEMÄGI (PIRITA-KOSE) and MAJORAADI buttons, and Tartu's map spots of the same names and Ülenurme's (src/world/spots.js)
 function trackStart(which) {
-  if (which === 'toome') { if (PARNU || RAPLA) goCircuit(); else goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
+  if (which === 'toome') { if (PARNU) goCircuit(); else if (RAPLA) goRaplaReset(); else goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
   else if (which === 'raadi' && mode === 'drive' && stage) { raceMode?.out('map'); stage.goStart(); tyrePending = { k: 'gravel', t: performance.now() }; }
   else if (which === 'drag') goDrag();             // (Tartu's Ülenurme spot: onto a free lane's line, as the ÜLENURME button)
 }
@@ -4455,7 +4456,7 @@ function goCircuit() {
 
 // Rapla's H and START (Martin 17 Dec 2026, a screenshot: "let the rapla reset / H for both tracks be here"): on KART's
 // tarmac after its lap point 438, before the left hander under the SUPERMOTO bridge's far foot, facing along the lap
-// (north), the bridge coming down on the left. The KART button keeps the grid; SUPERMOTO
+// (north), the bridge coming down on the left. The KART button too since 19 Dec; SUPERMOTO
 // starts here too since that afternoon (goRx).
 // (since 19 Dec every way into Rapla: RAPLA_HOME in src/world/rpl/home.js, the page's startPose; a free spot near it when
 // somebody stands there, freeStart)

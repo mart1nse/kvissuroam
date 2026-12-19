@@ -23,7 +23,7 @@ import LAP from '../../race/audru.json';
 
 const CH = 60, NEAR = 700;
 const COLOURS = [new THREE.Color(0xff2bd6), new THREE.Color(0x2ff3ff)];   // (left, right: as the circuit's)
-const BAND = 1.1, FENCE = 0.6;
+const BAND = 1.1, FENCE = 0.6, LIFT = 0.09, SPREAD = 0.8, BAND_A = 0.42;
 
 // the circuit's road: how far (x, z) is inside its edge (m, + inside), from its lap points on a 20 m grid
 function circuitRoad(LAP) {
@@ -45,7 +45,10 @@ function onCircuit(P, inCircuit) {
   return out;
 }
 
-export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo' } = {}) {
+// band, fence, lift, spread, bandA: the band's width (m), the fence's height (0 none), how far over the ground, how far
+// round each point the ground's highest is read, the band's alpha at the border (Audru's as they were by default)
+export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo',
+  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A } = {}) {
   const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
   const KEEP = new Float32Array(N).fill(1);
   if (keep) for (let i = 0; i < N; i++) KEEP[i] = keep(i);
@@ -74,8 +77,8 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
 
   const topNear = (x, z) => {
     let y = -1e9;
-    for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) y = Math.max(y, world.topAt ? world.topAt(x + a, z + b, 0) : world.heightAt(x + a, z + b));
-    return y + 0.09;
+    for (const [a, b] of [[0, 0], [spread, 0], [-spread, 0], [0, spread], [0, -spread]]) y = Math.max(y, world.topAt ? world.topAt(x + a, z + b, 0) : world.heightAt(x + a, z + b));
+    return y + lift;
   };
   // (the course's points are 1 m apart: smoothed over 6 either side, as the circuit's bands over 3 of 2 m; src/race/edgelevel.js)
   const SM = 6, PAD = pad(SM);
@@ -88,7 +91,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
       const outer = [], inner = [];
       for (let j = -PAD; j < n + PAD; j++) {
         const i = (ch.i0 + j + N) % N, [x, z] = B[k][i], dx = P[i][0] - x, dz = P[i][1] - z, l = Math.hypot(dx, dz) || 1;
-        outer.push([x, z, i]); inner.push([x + (dx / l) * BAND, z + (dz / l) * BAND]);
+        outer.push([x, z, i]); inner.push([x + (dx / l) * band, z + (dz / l) * band]);
       }
       const yo = level(outer.map(([x, z]) => topNear(x, z))), yi = level(inner.map(([x, z]) => topNear(x, z)));
       outer.splice(0, PAD); outer.length = n; inner.splice(0, PAD); inner.length = n;
@@ -96,13 +99,13 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
       const fade = outer.map(([x, z]) => Math.min(1, Math.max(0, -inCircuit(x, z) + 0.6) / 1.5));
       for (let s = 0; s < 2; s++) {
         const M = meshes[s], c = COLOURS[k];
-        for (const [inBand, a0, a1] of [[true, 0.42, 0], [false, 0.5, 0]]) {
+        for (const [inBand, a0, a1] of fence > 0 ? [[true, bandA, 0], [false, 0.5, 0]] : [[true, bandA, 0]]) {
           const base = M.pos.length / 3;
           for (let j = 0; j < n; j++) {
             const [x, z, i] = outer[j], y = yo[j];
             const w = (s === 0 ? (1 - ON[i]) * fade[j] : ON[i]) * KEEP[i];
             if (inBand) M.pos.push(x, y, z, inner[j][0], yi[j], inner[j][1]);
-            else M.pos.push(x, y, z, x, y + FENCE, z);
+            else M.pos.push(x, y, z, x, y + fence, z);
             M.col.push(c.r, c.g, c.b, a0 * w, c.r, c.g, c.b, a1 * w);
             if (j) { const a = base + (j - 1) * 2; M.idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
           }

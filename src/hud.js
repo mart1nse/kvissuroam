@@ -246,6 +246,10 @@ export function createHud(world) {
       let under = pill ? Math.max(below, pill.getBoundingClientRect().bottom + 8) : below;
       // (and below BACK TO STAGE START while it shows under the panel, on phones too: at a finish the stage time sat
       // over it, Martin 30 Nov)
+      // (and below the timed lap's split pill while it shows: at a lap's end the lap's toast and TRACK LIMITS sat on it,
+      // Martin 19 Dec 2026: "over lapping texts at lap end")
+      const lsplit = !document.body.classList.contains('touch') && document.querySelector('#lap:not(.hidden)') && document.querySelector('#lapsplit:not(.hidden)');
+      if (lsplit) under = Math.max(under, lsplit.getBoundingClientRect().bottom + 8);
       const again = document.querySelector('#stageagain:not(.hidden)');
       if (again) under = Math.max(under, again.getBoundingClientRect().bottom + 6);
       const touch = document.body.classList.contains('touch');

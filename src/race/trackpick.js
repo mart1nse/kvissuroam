@@ -83,7 +83,7 @@ const AUDRU_CARD = AUDRU_FLAG && { id: 'toome', name: 'AUDRU CIRCUIT', rows: ['A
 const RX_CARD = AUDRU_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['AUDRU', 'RALLYCROSS'], km: (RX.pts.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL AND TARMAC · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: rxPath, loop: true, secs: 3 };
 // Rapla's one track (?rapla=1): the EST1 Karting kart track at Ridaküla, under Toomemägi's id as the other cities' circuits are;
 // a lap of the dot as long per km as Audru's (a kart track's 1 km is slow: it takes 4 s)
-const RAPLA_CARD = RAPLA_FLAG && { id: 'toome', name: 'KART', rows: ['RAPLA', 'KART'], km: (RAPLA_LAP.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'RIDAKÜLA · KART TRACK', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: rapla, loop: true, secs: 4 };
+const RAPLA_CARD = RAPLA_FLAG && { id: 'toome', name: 'KART', rows: ['RAPLA', 'KART'], km: (RAPLA_LAP.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'RIDAKÜLA · KART TRACK', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK'], ['drift', 'DRIFT']], drift: true, path: rapla, loop: true, secs: 4 };
 // and the SUPERMOTO gravel lap beside it (Martin 14 Dec 2026: "lets kall the mnain circuit just KART and the graverl one
 // SUPERMOTO"), Rapla's room's track 'rx' as the rallycross is Pärnu's: DRIVE with it picked puts the car on its bridge
 const SM_CARD = RAPLA_FLAG && { id: 'rx', name: 'SUPERMOTO', rows: ['RAPLA', 'SUPERMOTO'], km: (SM.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL LOOP AND BRIDGE · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: smPath, loop: true, secs: 2 };
@@ -149,7 +149,7 @@ export function pickedTrack(drag = false) {
 // (null: not known); onView(city): the city whose tracks are shown changed; onCount(): ask again how many are online
 // dragAway: Tartu's cards seen from Tallinn's garage with the drag strip's first, as in Tartu (?drag=1 in the address
 // is kept by the city change: Martin 2 Dec, "if i have chosen drag=1 then when navigating to tartu, the ülenurme track card is not shown")
-export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null }) {
+export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null, drift = null }) {
   const own = drag ? [DRAG_CARD, ...TRACKS] : TRACKS;
   const cardsOf = (city) => (city === CITY ? own : city === 'tartu' && dragAway ? [DRAG_CARD, ...CITY_TRACKS.tartu] : CITY_TRACKS[city]);
   let view = CITY, awayPick = 'toome';           // the city whose tracks are shown, and the track picked of the other city's
@@ -172,6 +172,15 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
     const sf = p.start ? `<circle class="sf" cx="${p.start[0]}" cy="${p.start[1]}" r="9"/>` : `<line class="sf" x1="${p.sf[0]}" y1="${p.sf[1]}" x2="${p.sf[2]}" y2="${p.sf[3]}"/>`;
     return `<svg viewBox="0 0 ${p.w} ${p.h}" aria-hidden="true"><path class="halo" d="${p.d}"/><path class="tube" d="${p.d}"/><path class="core" d="${p.d}"/>${sf}${tail}</svg>`;
   }
+  // (Rapla's KART card: the drift record and your best drift under the lap's, in the drift pill's colours; Martin 19 Dec
+  // 2026, the card's tags "online races, time attack, drift". drift(): { top: { pts, name } | null, mine: points })
+  const fmtPts = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
+  function driftRow() {
+    const d = drift?.();
+    if (!d) return '';
+    const r = d.top;
+    return `<em class="dr">DRIFT</em><span class="dr">${r ? `<b>${fmtPts(r.pts)}</b><small>${escapeHtml(r.name || '')}${d.mine ? ` · YOU ${fmtPts(d.mine)}` : ''}</small>` : d.mine ? `<small>YOU ${fmtPts(d.mine)}</small>` : '<small>NO SCORE YET</small>'}</span>`;
+  }
   function render() {
     // (the cities: this one lit, as a picked track is)
     const away = view !== CITY, cards = cardsOf(view), sel = away ? awayPick : picked;
@@ -185,7 +194,7 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
         <span class="tx">${t.rows ? `<b class="nm two">${t.rows.map((w) => `<span>${w}</span>`).join('')}</b>` : `<b class="nm">${t.name}</b>`}<small class="meta">${t.km} KM · <i>${t.surface}</i>${on ? `<u style="text-decoration:none"> · ${t.meta}</u>` : ''}</small>
         <span class="modes">${t.modes.map(([c, w]) => `<i class="${c}">${w}</i>`).join('')}</span>
         <span class="dl"><em>RECORD</em><span>${r ? `<b>${fmt(r.ms)}</b>${on ? `<small>${escapeHtml(r.name || '')}${r.car ? ` · ${escapeHtml(r.car)}` : ''}</small>` : ''}` : '<small>NO TIME YET</small>'}</span>
-        ${on ? `<em>YOUR BEST</em><span>${m ? `<b>${fmt(m.ms)}</b>` : '<small>–</small>'}</span>` : ''}</span>
+        ${on ? `<em>YOUR BEST</em><span>${m ? `<b>${fmt(m.ms)}</b>` : '<small>–</small>'}</span>` : ''}${on && t.drift ? driftRow() : ''}</span>
         </span></span>
       </button>`;
     }).join('');

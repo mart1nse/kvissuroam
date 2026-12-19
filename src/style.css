@@ -723,6 +723,12 @@ body.touch #lap .ld .x { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243
 #lap .ldr b { font-weight: 800; color: #fff; text-shadow: 1px 1px 0 var(--hot), 0 0 6px rgba(255, 43, 214, .55); }
 #lap .ldr small { font-size: .85em; margin-left: 4px; opacity: .8; }
 body.touch #lap .ldr { display: none; }
+/* (the lap's end with its drift: two rows, the time over the drift, Martin 19 Dec 2026: "over lapping texts at lap end") */
+#hud #lapsplit.two { flex-direction: column; align-items: center; gap: 0; border-radius: 24px; }
+#lapsplit.two .r { display: flex; align-items: baseline; column-gap: 10px; line-height: 1.1; }
+body:not(.touch) #lapsplit.two .r { column-gap: 14px; }
+#lapsplit.two .r + .r { margin-top: 2px; }
+#lapsplit.two span.dr { margin-left: 0; }
 #lapsplit span.dr { margin-left: 8px; color: var(--cyan); letter-spacing: .2em; text-shadow: 1px 1px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
 #lapsplit b.dr { color: #fff; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); }
 :is(#lap, #stage, #drag, #velo, #rxlap) small { font-size: .8em; color: #fff; opacity: .85; margin-left: 4px; letter-spacing: .04em; }
@@ -1642,6 +1648,9 @@ body.touch #rxlap .lbl .sm { display: inline; }
 #trackpick .meta i { font-style: normal; color: var(--sun); }
 #trackpick .modes { display: flex; gap: .4em; margin: .1em 0; }
 #trackpick .modes i { font-style: normal; font-size: .6em; letter-spacing: .2em; font-weight: 800; padding: .42em .95em; border-radius: 999px; white-space: nowrap; background: rgba(47, 243, 255, .16); color: var(--cyan); }
+#trackpick .modes i.drift { background: linear-gradient(90deg, rgba(47, 243, 255, .2), rgba(255, 43, 214, .26)); color: #fff; text-shadow: 0 0 6px rgba(47, 243, 255, .9); }
+#trackpick .dl em.dr { color: var(--cyan); }
+#trackpick .dl span.dr b { color: #fff; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); }
 #trackpick .modes i.race { background: rgba(255, 43, 214, .28); color: #ffd0f1; }
 #trackpick .dl { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .19em .75em; font-size: .81em; align-items: baseline; margin-top: .1em; }
 #trackpick .dl em { font-style: normal; font-size: .7em; letter-spacing: .2em; color: var(--pink); }

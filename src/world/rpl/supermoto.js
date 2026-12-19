@@ -31,8 +31,8 @@ import { RAPLA_LAP } from '../../race/circuit.js';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { gravelPicture } from '../terrain.js';
-import { givingWall, looseTyres } from '../tln/tyredraw.js';
-import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
+import { givingWall, looseTyres, wallRows, wallBack } from '../tln/tyredraw.js';
+import { lorryStack, roadSideOf, BLACK, WHITE as TYRE_WHITE, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import { WRAP_R } from './wraps.js';
 import { buildArch } from '../../race/arch.js';
 import { audruAdsReady, linnaringGantry, gantryLift } from '../prn/audruads.js';
@@ -287,6 +287,76 @@ const RIDGES = RIDGE_BENDS.flatMap(([a, b, apex, side]) => {
 });
 const RIDGE_COLOURS = { body: '#ff7fd0', word: '#3a1f55', sun: '#5ff2ff' };
 
+// ---- more of them, and a black and white tyre wall (Martin 19 Dec 2026, blue and yellow lines on three pictures:
+// "the blue lines are the ski pyramids and the yello line shoud lbe a black/white tire wall"): rows of the same ridges
+// evenly along the gravel, on the outside of the first bend where it leaves the kart track and before the arch, on its
+// inside on to the arch and past it, on the outside of the second bend in the wood and of the last hairpin; and a tyre
+// wall of the Pirita lap's stacks, white and black in turn, in the grass between the first bend and the kart track
+// from, to, side (1 the left), m past that border
+const ROWS = [[1, 15, -1, 2.6], [42, 52, -1, RIDGE_OUT], [44, 61, 1, RIDGE_OUT], [86, 107, -1, RIDGE_OUT], [210, 226, -1, RIDGE_OUT]];
+const ROW_STEP = 2.6;
+// the kart track: how far a point is past its edge (< 0 on it)
+const KP = KART_LAP.pts, KN = KP.length;
+function pastKart(x, z) {
+  let best = Infinity;
+  for (let i = 0; i < KN; i++) {
+    const a = KP[i], b = KP[(i + 1) % KN], ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1;
+    const u = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l2));
+    best = Math.min(best, Math.hypot(x - a[0] - ex * u, z - a[1] - ez * u) - KART_LAP.hw[i]);
+  }
+  return best;
+}
+// the timing arch's towers (built in the job below: their inner faces ARCH_OUT and SM_FIN_OUT_R m past the borders)
+const TOWERS = (() => {
+  const i = SM.finish, a = SM.L[i], b = SM.R[i], l = Math.hypot(a[0] - b[0], a[1] - b[1]), nx = (a[0] - b[0]) / l, nz = (a[1] - b[1]) / l;
+  return [[a[0] + nx * (ARCH_OUT + 0.5), a[1] + nz * (ARCH_OUT + 0.5)], [b[0] - nx * (SM_FIN_OUT_R + 0.5), b[1] - nz * (SM_FIN_OUT_R + 0.5)]];
+})();
+// the wall: its front line from course point W_FROM to W_TO, OFF m past the right border at each end and between
+const W_FROM = 19, W_TO = 41, W_OFF = [6.8, 3.4];
+const TW_LINE = (() => {
+  const line = [];
+  for (let i = W_FROM; i <= W_TO; i++) {
+    const t = (i - W_FROM) / (W_TO - W_FROM), o = W_OFF[0] + (W_OFF[1] - W_OFF[0]) * smooth(t);
+    line.push([SM.R[i][0] - NX[i] * o, SM.R[i][1] - NZ[i] * o]);
+  }
+  // a stack every 0.66 m along it
+  const out = [];
+  let need = 0;
+  for (let j = 1; j < line.length; j++) {
+    const a = line[j - 1], b = line[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    while (need <= l) { const f = need / (l || 1); out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); need += 0.66; }
+    need -= l;
+  }
+  return out;
+})();
+const ROW_RIDGES = ROWS.flatMap(([a, b, side, off]) => {
+  const B = side > 0 ? SM.L : SM.R, edge = [];
+  for (let i = a; i <= b; i++) edge.push([B[i][0] + NX[i] * side * off, B[i][1] + NZ[i] * side * off]);
+  const out = [];
+  let need = 0.7;
+  for (let j = 1; j < edge.length; j++) {
+    const p = edge[j - 1], q = edge[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    while (need <= l) { const f = need / (l || 1); out.push({ x: p[0] + (q[0] - p[0]) * f, z: p[1] + (q[1] - p[1]) * f, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) }); need += ROW_STEP; }
+    need -= l;
+  }
+  return out;
+}).filter((r) => {
+  const ex = Math.sin(r.yaw) * 0.65, ez = Math.cos(r.yaw) * 0.65;
+  return [[r.x - ex, r.z - ez], [r.x, r.z], [r.x + ex, r.z + ez]].every(([x, z]) => find(x, z).out > 0.45 && pastKart(x, z) > 1.5
+    && TOWERS.every((t) => Math.hypot(t[0] - x, t[1] - z) > 1.6) && TW_LINE.every((t) => Math.hypot(t[0] - x, t[1] - z) > 1.2)
+    && TYRES.every((t) => Math.hypot(t.x - x, t.z - z) > LORRY_R + 1) && APEX_AT.every((t) => Math.hypot(t.x - x, t.z - z) > WRAP_R + 1.2));
+});
+for (const r of ROW_RIDGES) if (RIDGES.every((o) => Math.hypot(o.x - r.x, o.z - r.z) > 1.9)) RIDGES.push(r);
+// the wall's stacks: one row, a hard back behind it (src/world/tln/rummukurv.js's way), the way back away from the gravel
+const wallOut = (k) => { const [x, z] = roadSideOf(TW_LINE, k, 1); return [-x, -z]; };
+const WALL_ROWS = wallRows(TW_LINE, wallOut, () => 1);
+{
+  let seed = 19;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (const st of WALL_ROWS.stacks) { st.jx = (rnd() - 0.5) * 0.06; st.jz = (rnd() - 0.5) * 0.06; st.yaw = rnd() * 6.283; st.short = rnd() < 0.12; }
+}
+let wall = null;
+
 
 let deck = null;
 // before the map squares load (main.js, after raplaWorld: this wraps the kart track's own answer of what a wheel is on)
@@ -318,6 +388,8 @@ export function smWorld(world) {
   // the trestles: only a car under the deck meets them
   for (const [x, z, ax, az, half, s] of D.piers) piers.push([x, z, ax, az, half, deckY(s)]);
   tyres = givingWall(world, TYRES.map((t) => ({ x: t.x, z: t.z, bx: -t.nx, bz: -t.nz, room: 0.3, top: false })), 'rapla supermoto tyres', LORRY);
+  wall = givingWall(world, WALL_ROWS.stacks, 'rapla supermoto tyre wall');
+  world.addSolids(wallBack(TW_LINE, wallOut, WALL_ROWS.depth, 5));
   world.addLedges(ledges);
   world.addPiers(piers);
   // what a wheel is on: gravel on the bridge, and on the course's ground where the map has grass
@@ -853,6 +925,13 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       im.castShadow = shadows;
       group.add(im);
       looseTyres(scene);
+    }
+    yield;
+    // the black and white tyre wall between the first bend and the kart track
+    {
+      const im = wall.mesh(WALL_ROWS.stacks.map((st, k) => ({ x: st.x + st.jx, z: st.z + st.jz, y: h(st.x, st.z) - 0.02, yaw: st.yaw, short: st.short, road: roadSideOf(TW_LINE, st.k, 1), colour: k % 2 ? BLACK : TYRE_WHITE })), 19);
+      im.castShadow = shadows;
+      group.add(im);
     }
     yield;
     // the ski pyramids inside the second bend (the rallycross's own file, loaded only here)

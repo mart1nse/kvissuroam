@@ -25,6 +25,7 @@ import RAPLA_LAP from '../src/race/rapla.json';
 import RAPLA_PACE from './pace-rapla.json';
 import { lapGates, throughGate } from '../src/race/lapgates.js';
 import { audruCuts } from '../src/race/audrucuts.js';
+import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
 import { finishLine, overLine } from './lapline.js';
 import { GRID_LINE, gridOf } from '../src/race/grid.js';
 
@@ -65,7 +66,7 @@ export function makeCourse(LAP, PACE) {
   // back from GRID_LINE, the buses behind them (on Toomemägi the straight that leads to the start, on Pirita-Kose where
   // the hotlap starts, 610 m before the line); GL: the start line's distance along it
   const G = gridOf(LAP), A = G.A, UX = G.ux, UZ = G.uz, BOX_BACK = G.depth + 4;
-  const GL = (P[0][0] - A[0]) * UX + (P[0][1] - A[1]) * UZ;
+  const GL = G.where ? G.where(P[0][0], P[0][1]).t : (P[0][0] - A[0]) * UX + (P[0][1] - A[1]) * UZ;
 
 
   // what is kept in memory of one racer while the race runs (the racer's own record r, in the race desk's stored
@@ -73,7 +74,7 @@ export function makeCourse(LAP, PACE) {
   function newFollow(race) {
     // (xs, zs, ys: the lap's places as they came; ss, as: when, by the sender's stamps and by the clock here; ls: the
     // page's lost time so far, see driven; back: which of them R put there)
-    return { race, n: 0, px: 0, pz: 0, pt: 0, st: null, lead: 0, S: 0, lt: null, L: 0, re: false, at: null, xs: [], zs: [], ys: [], ss: [], as: [], ls: [], back: [], hops: 0, g0: 0, g1: 0 };
+    return { race, n: 0, px: 0, pz: 0, pt: 0, st: null, lead: 0, S: 0, lt: null, L: 0, re: false, at: null, xs: [], zs: [], ys: [], ws: [], ss: [], as: [], ls: [], back: [], hops: 0, g0: 0, g1: 0 };
   }
 
   // gates behind a car at lap point i
@@ -124,9 +125,10 @@ export function makeCourse(LAP, PACE) {
   // One position of a racer. r: the racer's record, f: newFollow(), (x, z): the place, now: the server's clock,
   // go: when this racer's lights went out; free: a car that is not held to the grid's launch (thrusters);
   // st: the sender's own stamp of the position (ms of its clock, mod a minute), if it sent one; y: its height;
-  // lost: the time its game has lost to long frames by then (ms, mod a minute), if it sent that (see driven).
+  // lost: the time its game has lost to long frames by then (ms, mod a minute), if it sent that (see driven); yaw: the
+  // way the car points (rad, as the page's car.yaw: Rapla's track limits go by where its four wheels are).
   // Returns what happened: '' | 'arm' | 'start' | 'gate' | 'finish'.
-  function follow(r, f, x, z, now, go, free = false, st = null, y = 0, lost = null) {
+  function follow(r, f, x, z, now, go, free = false, st = null, y = 0, lost = null, yaw = 0) {
     const first = f.n === 0, px = f.px, pz = f.pz;
     const d = first ? 0 : Math.hypot(x - px, z - pz), da = first ? 0 : now - f.pt;
     // The time between this position and the last. Positions come in bunches after a stall on the way, so the
@@ -143,7 +145,7 @@ export function makeCourse(LAP, PACE) {
     // (the page's lost time, summed the same way; a page that does not send it loses none)
     if (lost != null && f.lt != null) { const dl = (((lost - f.lt) % 60000) + 60000) % 60000; if (dl < 10000) f.L += dl; }
     f.lt = lost;
-    const keep = () => { if (f.xs.length < KEEP_MAX) { f.xs.push(x); f.zs.push(z); f.ys.push(y); f.ss.push(f.S); f.as.push(now); f.ls.push(f.L); } };
+    const keep = () => { if (f.xs.length < KEEP_MAX) { f.xs.push(x); f.zs.push(z); f.ys.push(y); f.ws.push(yaw); f.ss.push(f.S); f.as.push(now); f.ls.push(f.L); } };
     if (first || da > GAP_MS) { f.g0 = first ? r.gs || 0 : f.pt; f.g1 = now; }
     if (first && r.gt != null) f.re = true;                 // (the server was restarted mid-lap: the car's path so far is not known)
     f.px = x; f.pz = z; f.pt = now; f.st = st; f.n++;
@@ -152,7 +154,9 @@ export function makeCourse(LAP, PACE) {
     const far = !first && d > (sure ? STEP_ROOM + (free ? 2 : 1) * V_MAX * dt / 1000 : Math.max(HOP, HOP_V * (da / 1000 + 0.3)));
     if (r.gt == null) {
       // ---- before the start line
-      const t = (x - A[0]) * UX + (z - A[1]) * UZ, lat = -(x - A[0]) * UZ + (z - A[1]) * UX;
+      // (Rapla's grid follows the lap's middle line back from the line, src/race/grid.js raplaGrid: its own measure)
+      const w = G.where ? G.where(x, z) : null;
+      const t = G.where ? (w ? w.t : -1e9) : (x - A[0]) * UX + (z - A[1]) * UZ, lat = G.where ? (w ? w.lat : 1e9) : -(x - A[0]) * UZ + (z - A[1]) * UX;
       const inBox = Math.abs(lat) < BOX_HALF && t <= GRID_LINE + 1 && t > GRID_LINE - BOX_BACK;
       let ev = '';
       if (inBox && !first && d < STILL) { f.at = t; if (!r.arm) { r.arm = now; ev = 'arm'; } }
@@ -172,7 +176,7 @@ export function makeCourse(LAP, PACE) {
         }
       }
       if (r.gt == null) return ev;
-      f.xs.length = f.zs.length = f.ys.length = f.ss.length = f.as.length = f.ls.length = f.back.length = 0;
+      f.xs.length = f.zs.length = f.ys.length = f.ws.length = f.ss.length = f.as.length = f.ls.length = f.back.length = 0;
       keep();
       return ev;
     }
@@ -220,7 +224,15 @@ function audruCourse() {
   c.cutPen = (f) => (f && f.xs.length > 1 ? cuts.cutPenIn(f.xs, f.zs, CUT_EASE) : 0);
   return c;
 }
-export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= audruCourse()) : city === 'rapla' ? (rapla ||= makeCourse(RAPLA_LAP, RAPLA_PACE)) : TOOME);
+// Rapla's KART races charge its track limits as its timed laps do (src/race/raplalimits.js; Martin 19 Dec 2026: "put the track
+// limits seconds during a race on top of the finish time"): all four wheels over 0.2 m past a white line +2 s, over 1.2 m
+// +5 s, once for each part of the lap, from the places and headings followed, with the same 0.4 m leeway as a lap's replay.
+function raplaCourse() {
+  const c = makeCourse(RAPLA_LAP, RAPLA_PACE), lim = raplaLimits(RAPLA_LAP);
+  c.cutPen = (f, spec) => (f && f.xs.length > 1 && spec ? lim.penIn(f.xs, f.zs, f.ws, dimsOf(spec), CUT_EASE) : 0);
+  return c;
+}
+export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= audruCourse()) : city === 'rapla' ? (rapla ||= raplaCourse()) : TOOME);
 
 // A page's stamp is taken a few ms after the moment its position is of (27 Nov 2026: the car check refused 142 of 958
 // race finishes in three days, 15 in 100, whole races at once, where the record drives of the same cars read nothing).

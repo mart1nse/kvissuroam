@@ -43,12 +43,14 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   const gridYaw = Math.atan2(ux, -uz), side = G.side;
   const halfLen = (id) => { const s = cars[id]; return s ? s.halfLen ?? (s.wheelbase ?? 2.7) / 2 + 0.85 : null; };
   let lay = null, layFor = null;
-  const layout = () => (layFor === r.racers ? lay : (layFor = r.racers, lay = gridLayout(r.racers, r.seed, halfLen, isVelo() ? VELO_GRID : G.shape)));
+  const layout = () => (layFor === r.racers ? lay : (layFor = r.racers, lay = isVelo() || !G.layout ? gridLayout(r.racers, r.seed, halfLen, isVelo() ? VELO_GRID : G.shape) : G.layout(r.racers, r.seed, halfLen)));
   function gridPose(x) {
     const g = layout().get(x.id);
     if (!g) return null;
     // (the velodrome's: along the course's middle line back from the finish line, round into the bend behind it)
     if (isVelo()) { const q = veloAt(VELO_LEN + g.t - GRID_LINE, g.lat); return { x: q.x, z: q.z, yaw: q.yaw }; }
+    // (Rapla's: in the start straight's painted boxes and on back along the lap, src/race/grid.js raplaGrid)
+    if (G.at) return G.at(g.t, g.lat);
     const t = g.t, lat = g.lat + side(g.t);
     return { x: a[0] + ux * t + nx * lat, z: a[1] + uz * t + nz * lat, yaw: gridYaw };
   }
@@ -57,6 +59,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   // further back (Pirita-Kose's, at the hotlap's start 610 m before the line). Worked out when first needed.
   let gridBehind = null;
   const behind = () => {
+    if (gridBehind == null && G.at) gridBehind = Math.max(250, G.depth + 120);
     if (gridBehind == null) { const n = track.nearest(a[0] + ux * GRID_LINE, a[1] + uz * GRID_LINE, -1, 80); gridBehind = Math.max(250, n.i < 0 ? 0 : LEN - S[n.i] + 120); }
     return gridBehind;
   };
@@ -813,7 +816,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       mp.raceSend(sentRf);
       // (an Audru race: the lap's corner cuts' seconds are in the race's time too, Martin 9 Dec 2026; the server counts them
       // again from the lap it followed, worker/follow.js cutPen, and its results have its own count)
-      const cut = PARNU ? lap.cut || 0 : 0;
+      // (and a Rapla race its track limits' seconds, Martin 19 Dec 2026: "put the track limits seconds during a race on top
+      // of the finish time")
+      const cut = PARNU || RAPLA ? lap.cut || 0 : 0;
       finishedMs = own + Math.max(0, greenT(m) - r.tGreen) + cut * 1000;
       finAt = now();
       // (the standings stay up until everyone is through, a new race starts or 7:00: Martin 2026-11-24)
@@ -827,7 +832,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
       // "show both times in the finish". A record or best below shows the lap time big already.)
       const lapLine = rec || pb ? '' : `<div class="k lt">LAP FROM THE LINE ${fmtTime(lap.ms / 1000)}</div>`;
-      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${cut ? `<div class="k lt">INCL. +${cut} S CORNER CUTS</div>` : ''}${lapLine}${
+      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${cut ? `<div class="k lt">INCL. +${cut} S ${RAPLA ? 'TRACK LIMITS' : 'CORNER CUTS'}</div>` : ''}${lapLine}${
         rec ? `<div class="k rk">NEW LAP RECORD</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>`
           : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>${gap ? `<div class="t gap">${gap}</div>` : ''}` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');
     },

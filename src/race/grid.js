@@ -65,6 +65,7 @@ export function gridOf(lap) {
     const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
     return { A, ux, uz, shape: RUMMU, depth: depthOf(RUMMU), side: () => 0 };
   }
+  if (lap.name === 'Rapla') return raplaGrid(lap);
   if (lap.name === 'Audru') {
     const { S: s, ux, uz } = AUDRU_LANE, FRONT = NOSE + 2.2;
     const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
@@ -72,6 +73,81 @@ export function gridOf(lap) {
   }
   const A = P[N - 30], L = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
   return { A, ux: (P[0][0] - A[0]) / L, uz: (P[0][1] - A[1]) / L, shape: KUUNI, depth: GRID_DEPTH, side: kuuniSide };
+}
+
+// Rapla's (Martin 19 Dec 2026, after a race whose late joiner stood on the grass: "make sure to put the race grid on the
+// start finish straight tarmac"): the plain grid's straight ran 94 m back from the line, past the last bend's start and
+// out onto the grass, for everyone. Now the cars stand in the KART track's own painted boxes on the start straight
+// (src/world/rpl/lines.json: two columns 4.3 m apart, a box every 4 m from 2.2 m behind the line), staggered, a car every
+// box in turn, so each column has one every 8 m; the pole on the left, the inside of the first bend. Past the painted
+// boxes (12 cars) the places go on back along the lap's middle line, round the last bend. A bus stands in the right
+// column (the bridge's underside is 3.4 m and more over the track's right half) behind the cars ahead of it.
+// t and lat are the plain grid's (GRID_LINE at the start line, t the metres along the lap from there, negative behind,
+// lat to the right), so the server's look at the grid (worker/follow.js) reads them through where(x, z).
+export const RAPLA_BOX = { first: 2.2, pitch: 4, lat: 2.15, gap: 0.4, space: 1.5 };
+function raplaGrid(lap) {
+  const P = lap.pts, N = P.length, FWD = 12, REACH = 260;
+  const Q = (k) => P[((-k % N) + N) % N];                // k points behind the start line (negative: ahead of it)
+  // the chain from FWD points ahead of the line to far enough behind it for a grid of thirty buses: c, metres behind
+  const chain = [];
+  let c = 0;
+  for (let k = 0; k >= -FWD; k--) { if (k < 0) c -= Math.hypot(Q(k)[0] - Q(k + 1)[0], Q(k)[1] - Q(k + 1)[1]); chain.unshift([Q(k)[0], Q(k)[1], c]); }
+  c = 0;
+  for (let k = 1; c < REACH && k < N - FWD; k++) { c += Math.hypot(Q(k)[0] - Q(k - 1)[0], Q(k)[1] - Q(k - 1)[1]); chain.push([Q(k)[0], Q(k)[1], c]); }
+  const M = chain.length;
+  // the way forward (towards the line) at chain place i, over a few points so a bend's corners do not jerk it
+  const fwdAt = (i) => {
+    const a = chain[Math.min(M - 1, i + 2)], b = chain[Math.max(0, i - 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  };
+  // a place t, lat: on the middle line GRID_LINE - t metres behind the start line, lat to its right
+  function at(t, lat) {
+    const d = GRID_LINE - t;
+    let i = 0;
+    while (i < M - 2 && chain[i + 1][2] <= d) i++;
+    const A = chain[i], B = chain[i + 1], f = Math.max(0, Math.min(1, (d - A[2]) / ((B[2] - A[2]) || 1)));
+    const u0 = fwdAt(i), u1 = fwdAt(i + 1);
+    let ux = u0[0] + (u1[0] - u0[0]) * f, uz = u0[1] + (u1[1] - u0[1]) * f;
+    const l = Math.hypot(ux, uz) || 1;
+    ux /= l; uz /= l;
+    const x = A[0] + (B[0] - A[0]) * f, z = A[1] + (B[1] - A[1]) * f;
+    return { x: x - uz * lat, z: z + ux * lat, yaw: Math.atan2(ux, -uz) };
+  }
+  // where a place is in those terms (null: further than 15 m from the chain)
+  function where(x, z) {
+    let best = 225, bt = 0, bl = 0;
+    for (let i = 0; i < M - 1; i++) {
+      const A = chain[i], B = chain[i + 1], ex = B[0] - A[0], ez = B[1] - A[1], L2 = ex * ex + ez * ez || 1;
+      const f = Math.max(0, Math.min(1, ((x - A[0]) * ex + (z - A[1]) * ez) / L2));
+      const px = A[0] + ex * f, pz = A[1] + ez * f, d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+      if (d2 < best) {
+        best = d2;
+        const L = Math.sqrt(L2), ux = -ex / L, uz = -ez / L;          // (forward: from B towards A)
+        bt = GRID_LINE - (A[2] + (B[2] - A[2]) * f);
+        bl = (x - px) * -uz + (z - pz) * ux;
+      }
+    }
+    return best < 225 ? { t: bt, lat: bl } : null;
+  }
+  const B = RAPLA_BOX;
+  function layout(racers, seed, halfLen) {
+    const out = new Map(), free = [0, 0];
+    let prev = -Infinity, n = 0;
+    for (const x of gridOrder(racers, seed, halfLen)) {
+      const half = halfLen(x.car) ?? 2.2, long = half > LONG, col = long ? 1 : n % 2;
+      const front = Math.max(B.first + B.gap, prev + B.pitch, free[col] ? free[col] + B.space : 0);
+      prev = front; free[col] = front + 2 * half;
+      if (!long) n++;
+      out.set(x.id, { k: out.size, t: GRID_LINE - front - half, lat: (col ? 1 : -1) * B.lat, long });
+    }
+    return out;
+  }
+  // (how far back a car's middle can stand at most: thirty buses, or thirty cars)
+  const many = (half) => Array.from({ length: MAX_ON_GRID }, (_, i) => ({ id: `g${i}`, car: half }));
+  // (thirty buses in one column would reach 400 m back, round two bends: the places stop where the chain does)
+  const depth = Math.min(REACH - 10, Math.max(...[2.2, BUS_HALF].map((h) => Math.max(...[...layout(many(h), 0, (c) => c).values()].map((g) => GRID_LINE - g.t)))) + 1);
+  const s = at(GRID_LINE, 0), ux = Math.sin(s.yaw), uz = -Math.cos(s.yaw);
+  return { A: [P[0][0] - ux * GRID_LINE, P[0][1] - uz * GRID_LINE], ux, uz, shape: KUUNI, depth, side: () => 0, layout, at, where };
 }
 
 // On Küüni (Toomemägi's grid) the whole grid stands towards Kaubamaja, off the row of kiosks by the park
@@ -91,14 +167,18 @@ export const gridHash = (seed, id) => {
 // Those in before the countdown ran out stand in a random order (the race's seed), cars first, then the cars that
 // joined late by the order of joining, then the buses the same way. Each page works it out from the same list, so
 // all agree; a racer who leaves, joins late, or changes into or out of a bus before the lights moves those behind.
-export function gridLayout(racers, seed, halfLen, shape = KUUNI) {
-  const COLS = fill(shape.row), BUS_COLS = fill(shape.busRow);
+export function gridOrder(racers, seed, halfLen) {
   const isLong = (x) => (halfLen(x.car) ?? 2.2) > LONG;
   // (gk: a place the server gave, the velodrome's: the last race's order turned round, newcomers behind; src/race/veloline.js)
   const gk = (x) => (Number.isFinite(x.gk) ? x.gk : 1e9);
   const early = racers.filter((x) => !x.late).sort((p, q) => gk(p) - gk(q) || gridHash(seed, p.id) - gridHash(seed, q.id) || (p.id < q.id ? -1 : 1));
   const late = racers.filter((x) => x.late);
-  const order = [...early.filter((x) => !isLong(x)), ...late.filter((x) => !isLong(x)), ...early.filter(isLong), ...late.filter(isLong)];
+  return [...early.filter((x) => !isLong(x)), ...late.filter((x) => !isLong(x)), ...early.filter(isLong), ...late.filter(isLong)];
+}
+export function gridLayout(racers, seed, halfLen, shape = KUUNI) {
+  const COLS = fill(shape.row), BUS_COLS = fill(shape.busRow);
+  const isLong = (x) => (halfLen(x.car) ?? 2.2) > LONG;
+  const order = gridOrder(racers, seed, halfLen);
   const out = new Map();
   let front = NOSE, kind = null, n = 0;
   for (const x of order) {

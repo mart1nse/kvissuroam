@@ -732,7 +732,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // (not the kind we drive: its scanned body's pictures are our car's too, and would be sent to the card again)
     // (nor our drag opponent's: it is always drawn whole, see foeId)
     const foeCar = foeId ? others.get(foeId)?.car : '';
-    for (const id of kinds) { const n = kindCount.get(id) || 0; if (id !== carId && id !== foeCar && n < wn) { worst = id; wn = n; } }
+    // (nor a replay's car while it plays: it would be built again the next frame)
+    const rpA = replay?.car || '', rpB = replay2?.car || '';
+    for (const id of kinds) { const n = kindCount.get(id) || 0; if (id !== carId && id !== foeCar && id !== rpA && id !== rpB && n < wn) { worst = id; wn = n; } }
     if (!best || !worst || bn < wn + LEAN_MARGIN) return;
     for (const o of others.values()) if (o.modelCar === worst) unModel(o);
     if (replay?.modelCar === worst) unModel(replay);
@@ -1440,7 +1442,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const a = replay, b = replay2;
     replay = replay2 = null;
     dropReplay(a); dropReplay(b);
-    // (a phone: a drag replay's kind of car it does not otherwise hold is freed again, see LEAN_KINDS)
+    // (a phone: a replay's kind of car it does not otherwise hold is freed again, see LEAN_KINDS)
     if (lean()) for (const o of [a, b]) {
       const id = o?.modelCar;
       if (id && id !== carId && !kinds.has(id) && ![...others.values()].some((x) => x.modelCar === id)) dropModel(id);
@@ -1910,8 +1912,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // its smoke, src/race/drag.js faded 0; Martin 3 Dec 2026)
       const fd = p && faded && me ? faded(o.id) : null;
       // (one car copied a frame: when the first car of a kind is ready, everybody driving one is waiting for it)
-      // (a drag replay's two cars are built however far, on a phone too: the replay waits for them, see replayPose)
-      if (p && o.live && o.modelCar !== o.car && !copied && (!lean() || o.rp?.drag || o.id === foeId || (d < LEAN_NEAR && kindOk(o.car))) && modelReady(o.car, true)) { showModel(o); copied = true; }
+      // (a replay's cars are built however far, on a phone too, beside the LEAN_KINDS: the replay waits for them, see
+      // replayPose; a record's replay of a kind the phone held no place for stood LOADING for ever, Martin 19 Dec 2026)
+      if (p && o.live && o.modelCar !== o.car && !copied && (!lean() || o.rp || o.id === foeId || (d < LEAN_NEAR && kindOk(o.car))) && modelReady(o.car, true)) { showModel(o); copied = true; }
       if (p && car) near2 = Math.min(near2, (p[0] - car.x) ** 2 + (p[1] - car.z) ** 2);
       // (heard, and smoking, even while their car is still being built; past 400 m neither is heard or seen)
       // (a drag replay's two cars always: their sound is blended into the replay's, src/audio.js updateRemotes)

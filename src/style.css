@@ -711,8 +711,10 @@ body.touch #lap .ld .m, body.touch #lap .ld .cw { display: none; }
 body.touch #lap .ld .sub { margin: 0; }
 body.touch #lap .ld .t { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .6); }
 body.touch #lap .ld .x { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .9); }
-#lapsplit span.dr { margin-left: 8px; color: var(--sun); }
-#lapsplit b.dr { color: var(--sun); }
+/* (the lap's drift in the pill's colours, Martin 19 Dec 2026: "drift summary after lap ends and drift results everywhere are
+   the yellow text currently, change the color palette of it": DRIFT cyan, the points white with the hot pink edge) */
+#lapsplit span.dr { margin-left: 8px; color: var(--cyan); letter-spacing: .2em; text-shadow: 1px 1px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
+#lapsplit b.dr { color: #fff; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); }
 :is(#lap, #stage, #drag, #velo, #rxlap) small { font-size: .8em; color: #fff; opacity: .85; margin-left: 4px; letter-spacing: .04em; }
 :is(#lap, #stage, #drag, #velo, #rxlap) ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 8px; justify-content: center; font-size: 10px; opacity: .85; }
 :is(#lap, #stage, #drag, #velo, #rxlap) ol li span { display: none; }
@@ -2501,7 +2503,9 @@ body.touch #towerbox .hd { font-size: 1.05em; }
 #board .jumps td.when { opacity: .6; font-size: .85em; }
 /* Rapla's drift scores under its lap table (src/race/board.js driftBody) */
 #board .tablelaps + .boards { margin-top: 18px; }
-#board .drifts td b { color: var(--sun); font-style: italic; }
+#board .drifts td b { color: #fff; font-style: italic; text-shadow: 1px 1px 0 var(--hot), 0 0 6px rgba(255, 43, 214, .6); }
+#board .today.dr { color: var(--cyan); text-shadow: 1px 1px 0 var(--violet); }
+#board .drifts td.rk { color: var(--cyan); }
 /* a jump that bounced off the ground and flew on (src/world/ermjump.js, Martin 10 Dec 2026) */
 :is(#board, #jumpbox) .boing { font: italic 800 .72em var(--font); letter-spacing: .08em; color: var(--pink); white-space: nowrap; cursor: help; }
 #board .boing-note { color: var(--pink); opacity: .85; }

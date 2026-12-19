@@ -883,7 +883,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
                   renderLast();
                   // a record gets the big LAP RECORD banner (racemode.js) instead of a toast
-                  if (!pb && !own) toast(`LAP · ${fmtTime(total)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}`, 4000);
+                  if (!pb && !own) toast(`LAP · ${fmtTime(total)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}`, 4000, dpts != null ? { jump: true } : undefined);
                   onLap?.(lap, { rec: pb, prev: b, own, trace });
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);

@@ -330,7 +330,7 @@ export class RaceDesk {
     let f = this.fol.get(id);
     // (and what the racer's car can do is worked out meanwhile, for the judging of its drive at the finish)
     if (!f || f.race !== s.id) { this.fol.set(id, f = this.course.newFollow(s.id)); this.lobby.carLimit?.(r.car)?.catch?.(() => {}); }
-    const ev = this.course.follow(r, f, p[0], p[1], now, r.go || s.tGreen, !!CARS[r.car]?.thrusters, Number.isFinite(p[21]) ? p[21] : null, Number(p[2]) || 0, Number.isFinite(p[22]) ? p[22] : null);
+    const ev = this.course.follow(r, f, p[0], p[1], now, r.go || s.tGreen, !!CARS[r.car]?.thrusters, Number.isFinite(p[21]) ? p[21] : null, Number(p[2]) || 0, Number.isFinite(p[22]) ? p[22] : null, Number(p[3]) || 0);
     // (the velodrome's judge goes sector by sector: what a deploy finds written down must be fresh, see velofollow.js)
     if (!ev) { if (this.course.velo && now - this.savedAt > SAVE_V_MS) this.save(); return; }
     // (the velodrome: what cancels a lap there puts the racer out of the race; a penalty owed is written down at once)
@@ -387,9 +387,9 @@ export class RaceDesk {
     // placed where they crossed the line, Martin 2026-11-23, not ahead of those who started earlier)
     this.lobby.margin?.('gaps', r.sk || 0);
     // (the velodrome: penalty seconds owed and not served by a loop on the track are added, pa; the Audru circuit: its
-    // corner cuts' seconds, counted from the lap as it was followed, worker/follow.js cutPen)
+    // corner cuts' seconds and Rapla's KART track limits', counted from the lap as it was followed, worker/follow.js cutPen)
     let pa = this.course.unserved?.(r) || 0;
-    if (this.course.cutPen) { const f = this.fol.get(r.id); pa += (f?.race === s.id ? this.course.cutPen(f) : 0) * 1000; }
+    if (this.course.cutPen) { const f = this.fol.get(r.id); pa += (f?.race === s.id ? this.course.cutPen(f, CARS[r.car]) : 0) * 1000; }
     if (pa) r.pa = Math.round(pa / 1000);
     r.ms = Math.round(Math.min(fin + pa, this.rules.maxMs)) + (r.go ? Math.max(0, r.go - s.tGreen) : 0);
     return true;

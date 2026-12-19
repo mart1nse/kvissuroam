@@ -710,6 +710,20 @@ export class Lobby extends DurableObject {
       this.setMeta('drag-best-rp', '1');
     }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
+    // One-off (Martin, 19 Dec 2026, of Rapla's race 4 that evening: "did elvajonn really win? put the track limits seconds
+    // during a race on top of the finish time and change results accordingly"): races there charged no track limits until
+    // then. The two who finished it drove its lap with 5 and 7 s of them (their race laps on the board, ids 200 and 204,
+    // through the line at the very moments of their finishes); added to the results kept as the last race. The order
+    // stands: ElvaJonn 2:27.7, Rahamees1 3:50.6. Only while that race is still the last one shown.
+    if (this.city === 'rapla' && !this.meta('rapla-race4-limits')) {
+      const last = this.race.s.last;
+      if (last?.id === 4 && last.at === 1797707888445) {
+        const add = { QeKSwIp7: 5, APgxi30a: 7 };
+        for (const r of last.racers) if (r.ms != null && add[r.id] && !r.pa) { r.ms += add[r.id] * 1000; r.pa = add[r.id]; }
+        this.race.save();
+      }
+      this.setMeta('rapla-race4-limits', '1');
+    }
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     this.initPoses();
     this.initLoad();

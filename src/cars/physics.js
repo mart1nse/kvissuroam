@@ -168,6 +168,7 @@ const FLY_GAP = 0.04;            // m a body tipping over an edge may rise clear
 const FLY_V = 1;                 // m/s up the body must be going for that (a car tipping slowly off a roof's edge is held as ever)
 const TIP_SMALL = 0.2;          // come down leaning less than this (rad), the small dip of a fast car: it lands as from any jump
 const RAIL_IN = 2.5;              // a car come onto a deck from beside it, past its railing, is eased inside it at this pace (m/s)
+const RAIL_RUB = 10;             // a railing that scrubs (a deck's `scrub`) slows a car scraping along it this much a unit of scrub (m/s/s)
 const TIP_WALL = 2.5;             // falling past the wall it went over, its tail is eased clear of it at this pace (m/s)
 const LEAN_FREE = 0.2;           // m of lean the springs take before the body's end is what meets the ground
 // coming down from a jump leaning (nose, tail or a side first): the wheels that meet the ground first take the car
@@ -2442,8 +2443,10 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
       crashHit(car, nx, nz, wvx, wvz);
       wvx -= 1.1 * vn * nx; wvz -= 1.1 * vn * nz;
       // (a railing that scrubs, Rapla's supermoto bridge: rubbing along it takes speed off, as much as it is leant on)
+      // (and, Martin 19 Dec 2026: "penalize a bit more the riding the railing", the body scraping along it slows the car
+      // whatever it leans with: RAIL_RUB m/s/s for each unit of scrub)
       if (railMu > 0) {
-        const vt = wvz * nx - wvx * nz, dv = Math.min(Math.abs(vt), -railMu * vn) * (vt < 0 ? -1 : 1);
+        const vt = wvz * nx - wvx * nz, dv = Math.min(Math.abs(vt), -railMu * vn + railMu * RAIL_RUB * dt) * (vt < 0 ? -1 : 1);
         wvx += dv * nz; wvz -= dv * nx;
         if (-vn > car.railV) car.railV = -vn;
       }

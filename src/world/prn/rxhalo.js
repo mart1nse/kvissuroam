@@ -46,9 +46,10 @@ function onCircuit(P, inCircuit) {
 }
 
 // band, fence, lift, spread, bandA: the band's width (m), the fence's height (0 none), how far over the ground, how far
-// round each point the ground's highest is read, the band's alpha at the border (Audru's as they were by default)
+// round each point the ground's highest is read, the band's alpha at the border, the course points it is smoothed over
+// either side (Audru's as they were by default)
 export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo',
-  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A } = {}) {
+  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6 } = {}) {
   const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
   const KEEP = new Float32Array(N).fill(1);
   if (keep) for (let i = 0; i < N; i++) KEEP[i] = keep(i);
@@ -81,7 +82,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
     return y + lift;
   };
   // (the course's points are 1 m apart: smoothed over 6 either side, as the circuit's bands over 3 of 2 m; src/race/edgelevel.js)
-  const SM = 6, PAD = pad(SM);
+  const SM = smooth, PAD = pad(SM);
   const level = (raw) => edgeLevel(raw, SM);
 
   function build(ch) {

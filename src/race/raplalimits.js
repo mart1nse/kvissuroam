@@ -108,7 +108,8 @@ export function raplaLimits(lap) {
     return best;
   }
   // m the point is past side k's line (under 0: on the track's side of it), along the pieces three lap points either way
-  function past(k, i, x, z) {
+  // (reach: on that ground, metres past the white line that still count as the track; the drift score's DRIFT_REACH)
+  function past(k, i, x, z, reach = Infinity) {
     const X = EX[k], Z = EZ[k], s = k ? -1 : 1;
     let best = Infinity, sign = 1;
     for (let j = i - 3; j < i + 3; j++) {
@@ -119,6 +120,7 @@ export function raplaLimits(lap) {
     let d = Math.sqrt(best) * sign;
     // (Martin's blue lines: on the ground between one and the white line the car is on the track; past one, the metres
     // are counted from it)
+    if (d > reach) return d;
     if (d > 0) for (const r of relax) {
       if (r.k !== k) continue;
       if (inside(r.poly, x, z)) return -0.01;
@@ -127,7 +129,7 @@ export function raplaLimits(lap) {
     return d;
   }
   // m the car's innermost wheel is past a white line: under 0 while any wheel is on the track's side of it
-  function least(x, z, yaw, dims, hint = -1) {
+  function least(x, z, yaw, dims, hint = -1, reach = Infinity) {
     let i = nearest(x, z, hint);
     if (hint >= 0 && Math.abs(((i - hint + N + N / 2) % N) - N / 2) >= 38) i = nearest(x, z, -1);
     last = i;
@@ -138,7 +140,7 @@ export function raplaLimits(lap) {
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [a, b, h] = dims;
     let m = Infinity;
     for (let w = 0; w < 4; w++) {
-      const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v);
+      const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v, reach);
       if (d < m) m = d;
     }
     return m;

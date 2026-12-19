@@ -27,7 +27,10 @@
 
 export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 100;     // degrees
 export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.5;            // (src/race/driftrules.js of the Audru run; GRACE 1 s until 19 Dec 2026, Martin: "ye 1.5", a slow car's flick to the other side)
-export const DRIFT_V = 5;                                           // the rules' number: the server counts its kept laps again when it changes
+// (on the wider ground of Martin's blue lines a slide counts only within DRIFT_REACH m of the white line: 19 Dec 2026, "a
+// little bit is ok, but not to the full extent of the new borders, perhaps 12 meters or so for drift")
+export const DRIFT_REACH = 12;
+export const DRIFT_V = 6;                                           // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
 import { raplaLimits, DIMS, FREE } from './raplalimits.js';
 
@@ -70,7 +73,7 @@ export function driftScorer(LAP) {
     // (dims: the car's wheels, raplalimits.js dimsOf)
     step(x, z, yaw, dims = DIMS) {
       near(x, z);
-      const out = limits.least(x, z, yaw, dims, has && Math.hypot(x - px, z - pz) <= HOP ? lhint : -1);
+      const out = limits.least(x, z, yaw, dims, has && Math.hypot(x - px, z - pz) <= HOP ? lhint : -1, DRIFT_REACH);
       lhint = limits.last;
       const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = out <= FREE;
       let add = 0, drop = !on;

@@ -17,8 +17,8 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { driftSeen, seenOk } from '../worker/driftcheck.js';
-import { dimsOf } from '../src/race/raplalimits.js';
-import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE } from '../src/race/driftscore.js';
+import { dimsOf, raplaLimits, FREE } from '../src/race/raplalimits.js';
+import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE, DRIFT_REACH } from '../src/race/driftscore.js';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
 
@@ -216,6 +216,29 @@ console.log('4. headings edited after the lap');
   let up = true;
   for (let i = 1; i < tr.n; i++) if (tr.pts[i] < tr.pts[i - 1]) up = false;
   hold(tr.pts[tr.n - 1] === real && up, 'a drift replay counts its score up as it plays and ends on the lap\'s own', `${tr.pts[tr.n - 1]} against ${real}`);
+}
+
+console.log('5. the wider ground of the blue lines');
+{
+  // (Martin 19 Dec 2026: a slide counts out there "a little bit ... perhaps 12 meters or so", not to the blue lines)
+  const L = raplaLimits(LAP), P = LAP.pts, N = P.length, D = [0.5, 0.5, 0.5];
+  let near = 0, far = 0, nearOk = 0, farOff = 0;
+  const NXs = [], NZs = [], HWs = [];
+  for (let j = 0; j < N; j++) { const a = P[(j + N - 1) % N], b = P[(j + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; NXs.push(-(b[1] - a[1]) / l); NZs.push((b[0] - a[0]) / l); HWs.push(Array.isArray(LAP.hw) ? LAP.hw[j] : LAP.hw); }
+  for (let i = 0; i < N; i += 2) {
+    const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
+    const hw = Array.isArray(LAP.hw) ? LAP.hw[i] : LAP.hw;
+    for (const s of [1, -1]) for (let m = 2; m < 30; m += 1) {
+      const x = P[i][0] + nx * s * (hw + m), z = P[i][1] + nz * s * (hw + m);
+      if (L.least(x, z, 0, D) >= 0) continue;              // (only well inside the blue lines' ground)
+      const r = L.least(x, z, 0, D, -1, DRIFT_REACH), ni = L.last;
+      let w = Infinity;                                        // (metres to the white line of the lap points it is beside)
+      for (let q = ni - 4; q <= ni + 4; q++) for (const t of [1, -1]) { const j = (q + N) % N; w = Math.min(w, Math.hypot(x - (P[j][0] + NXs[j] * t * HWs[j]), z - (P[j][1] + NZs[j] * t * HWs[j]))); }
+      if (w < DRIFT_REACH - 1) { near++; if (r <= FREE) nearOk++; } else if (w > DRIFT_REACH + 1) { far++; if (r > FREE) farOff++; }
+    }
+  }
+  hold(near > 50 && nearOk === near, `inside ${DRIFT_REACH} m of the white line it is the track for a slide`, `${nearOk} of ${near} points`);
+  hold(far > 20 && farOff === far, `further out, still inside the blue lines, a slide scores nothing`, `${farOff} of ${far} points`);
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall hold');

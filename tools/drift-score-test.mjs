@@ -66,8 +66,9 @@ hold(slow < s45 && Math.abs(s5 / b5 - 0.25) < 0.02, 'a slower one less, a metre 
 hold(crawl === 0, 'crawling sideways under 21 km/h scores nothing', `${crawl}`);
 hold(score(L15, (p) => p.h + 140 * RAD) === 0 && score(L15, (p) => p.h + Math.PI) === 0, 'a spin held or the car going backwards scores nothing');
 hold(score(L15, (p, i) => p.h + (i % 2 ? 40 : -40) * RAD) === 0, 'the car flicked from side to side inside a tenth of a second scores nothing');
-// (off the track: the same lap 12 m to one side)
-const off = L15.map((p) => ({ x: p.x + Math.cos(p.h) * 12, z: p.z + Math.sin(p.h) * 12, h: p.h }));
+// (off the track: the same lap 12 m to one side, along lap points 330 to 400, where no blue line of Martin's lies on
+// either side: src/race/raplarelax.js, where the ground inside them is the track's)
+const off = L15.slice(Math.round(L15.length * 330 / 512), Math.round(L15.length * 400 / 512)).map((p) => ({ x: p.x + Math.cos(p.h) * 12, z: p.z + Math.sin(p.h) * 12, h: p.h }));
 hold(score(off, (p) => p.h + 45 * RAD) === 0, 'sideways on the grass beside the track scores nothing');
 // circles on the spot: 300 m of the lap, then ten circles of 5 m radius there, then on
 const first = line(1.5, 0, 300), rest = line(1.5, 300), at = first[first.length - 1], circ = [];

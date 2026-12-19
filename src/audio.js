@@ -847,6 +847,24 @@ export function createAudio() {
     o.start(t); o.stop(t + len + 0.02);
   }
 
+  // Rapla's drift score, very slight (Martin 19 Dec 2026: "7 sound, very slight only"): a soft high pip for every 500
+  // points of a slide, a little higher as the combo climbs (n: the combo), and two soft notes for each whole combo
+  // step (n: the step). Game sound (master), well under the engine; a few oscillators made only for it.
+  function drift(kind, n = 1) {
+    if (!ctx || ctx.state !== 'running') return;
+    const t = ctx.currentTime + 0.005, step = kind === 'step';
+    const notes = step ? [1318.5 * Math.pow(2, (Math.min(5, n) - 2) / 12 * 2), 1760 * Math.pow(2, (Math.min(5, n) - 2) / 12 * 2)] : [1480 * Math.pow(2, Math.min(4, n - 1) / 12)];
+    notes.forEach((f, i) => {
+      const t0 = t + i * 0.07, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(step ? 0.022 : 0.012, t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + (step ? 0.22 : 0.06));
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + 0.25);
+    });
+  }
+
   // a short, quiet fanfare when our own car wins a race (Martin 3 Dec 2026: "if i win a race then add a small fanfara
   // sound, not too loud though"): three quick soft brass notes rising to a held major chord, about 1.4 s. Synthesised
   // (a few oscillators made only for it, gone when it ends, nothing loaded). Game sound like the start beeps: it
@@ -934,7 +952,7 @@ export function createAudio() {
   }
 
   return {
-    start, update, updateRemotes, updateSpace, chime, beep, fanfare, putt, smash, plunge, wood, rubber, panel,
+    start, update, updateRemotes, updateSpace, chime, beep, drift, fanfare, putt, smash, plunge, wood, rubber, panel,
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     get kerb() { return rattle ? rattle.state : null; },     // (for tests: the kerb rattle's last step)

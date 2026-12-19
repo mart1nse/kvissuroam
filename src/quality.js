@@ -111,12 +111,20 @@ export function softLevel(caps, level) {
 // left for a minute only, never for the session, and a step down for them that bought nothing is given back
 // gate(next, level): may the rung `next` be climbed to now? A rung the gate keeps shut is remembered (`eager`) for as
 // long as there is room for it, and take() climbs to it when the caller says the moment has come (see `calm` below).
-export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false, brisk = false, gate = null }) {
+// proven: a rung the player has just driven on by choice (HIGH, MEDIUM, LOW) with the frames keeping up (see `proof` in
+// createQuality), -1 for none. AUTO picked after that starts on it, and leaves it only for what is wrong in the frames
+// themselves: no step down from a sharpest rung only for being one (Martin, 19 Dec 2026: "when for some reason my graphics
+// is on a low level and I switch to high and play a bit. Then switching to auto should reduce it only when some actual
+// problems")
+export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false, brisk = false, gate = null, proven = -1, pin = false }) {
   const WINDOW = 2000;              // ms of frames per verdict
-  // (a start on a sharpest rung begins one below it, and climbs when the card shows room)
-  let level = Math.max(0, Math.min(levels - 1, top, start, sharp > 0 ? sharp - 1 : levels));
+  // (a start on a sharpest rung begins one below it, and climbs when the card shows room; a proven rung is started on)
+  let level = proven >= 0 ? Math.max(0, Math.min(levels - 1, top, proven))
+    : Math.max(0, Math.min(levels - 1, top, start, sharp > 0 ? sharp - 1 : levels));
   let ceiling = Math.max(0, Math.min(levels - 1, top));   // highest rung allowed (lowered by rungs that failed, or by a crash)
-  let floor = 0;                   // lowest rung allowed (raised when stepping down did not help)
+  // lowest rung allowed (raised when stepping down did not help); pin: the level is the player's pick, and the governor only
+  // gives its verdicts (`bad`), moving nothing: a step it took would change nothing, and it would read that as no gain
+  let floor = pin ? level : 0;
   let buf = [], sum = 0, gbuf = [];
   const ratio = new Array(levels).fill(0);   // how much more a rung costs the graphics card than the one below (seen when stepping down)
   let holdMs = 4000;               // the first seconds compile shaders and stream the city: ignore
@@ -130,6 +138,8 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   let paced = false;               // the frames are held to a steady rate (src/pace.js): no climbing meanwhile
   let hzWin = 0;                   // (brisk) the screen's refresh last told
   let kWin = 1;                    // (brisk) the most refreshes a picture was held for in this window (1: not held)
+  let windows = 0, bad = false;
+  let baseNow = 0;                 // (pinned) the refreshes a picture is drawn every, as the screen and the level give it    // verdicts given, and whether the last one found the frames slow or the card busy
 
   function move(to, why) {
     const from = level;
@@ -147,10 +157,15 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   // card close to its limit counts as slow too, and a rung is only climbed when the card has room for it.
   function verdict(median, spread, gpu, k = 1, hz = 0) {
     fps = 1000 / median;
+    windows++; bad = false;
     eager = -1;
     // the cap has gone (the charger was plugged in, the battery saver switched off): judge freely again
     if (capFps && fps > capFps * 1.25) { capFps = 0; floor = 0; }
     if (fps > bestFps) bestFps = Math.min(240, fps);
+    // (pinned: the rate the level is drawn at is the screen's every `base`th refresh, which GRAPHICS HIGH changes on a fast
+    // screen as the device holds it (src/highpace.js): judged against that, not against the fastest rate seen, or HIGH
+    // dropped to every 2nd refresh of a 120 Hz screen read as a card far over its 8 ms)
+    if (pin && hz > 0 && baseNow > 0) bestFps = Math.min(240, hz / baseNow);
     const downAt = Math.min(42, bestFps * 0.72), upAt = Math.min(57, bestFps * 0.93);
     const budget = 1000 / bestFps, load = gpu == null ? null : gpu / budget;
     // was the last step down worth it? A 30 Hz cap or a busy CPU does not speed up with fewer pixels
@@ -175,7 +190,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     }
     const gpuBusy = load != null && load > 0.95;
     // (a sharpest rung with the card over 55%, or not timed: one rung down, not judged as a slow frame rate)
-    if (level >= sharp && level > floor && fps >= downAt && !gpuBusy && (load == null || load > SHARP_HOLD)) {
+    if (level >= sharp && level > floor && level > proven && fps >= downAt && !gpuBusy && (load == null || load > SHARP_HOLD)) {
       highRun = 0;
       if (++lowRun >= 2) return move(level - 1, 'sharp');
       return null;
@@ -190,6 +205,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     const forty = brisk && gpu == null && hz >= 100 && (!paced || held >= FORTY - 4);
     const heldMiss = brisk && paced && gpu == null && k > 1 && clock - lastUp < 12000 && real < Math.min(upAt, held * 0.9);
     const slowNow = forty ? real < FORTY - 4 : fps < downAt;
+    bad = slowNow || gpuBusy;
     if (slowNow || gpuBusy || heldMiss) {
       highRun = 0;
       lowRun++;
@@ -265,7 +281,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   return {
     // a hitch the graphics card (or the browser) caused, where the card is not timed: { from, to, why } when it moves
     rough() { return rough(); },
-    get level() { return level; }, get fps() { return fps; }, get ceiling() { return ceiling; }, get floor() { return floor; },
+    get level() { return level; }, get fps() { return fps; }, get windows() { return windows; }, get bad() { return bad; }, get ceiling() { return ceiling; }, get floor() { return floor; },
     // the frame rate something outside the game holds it at (a browser's or phone's battery saver gives
     // 30), found when three steps down in detail did not speed it up; 0 when there is no such cap
     get capped() { return capFps; },
@@ -281,8 +297,10 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     // the screen's own rate: a rung that cannot hold even the steady rate still goes down, nothing goes up
     // k: (brisk) the refreshes each picture is held for, so the held frames' own rate can be judged
     // hz: (brisk) the screen's refresh as the steady rate counts it (0: not known)
-    feed(ms, gpuMs = null, pace = false, k = 1, hz = 0) {
+    // base: (pinned) the refreshes the screen and the level give each picture (0: not known)
+    feed(ms, gpuMs = null, pace = false, k = 1, hz = 0, base = 0) {
       if (hz > 0) hzWin = hz;
+      if (base > 0) baseNow = base;
       paced = pace;
       if (k > kWin) kWin = k;
       // (brisk: the clock and the windows go by the time that passed, not by the frames' time as at the faster rate, so
@@ -569,6 +587,17 @@ export function createQuality(hooks, caps, opts = {}) {
   const meter = { frame: 16.7, js: 0, late: 0, worst: 0 };
   let win = [], winMs = 0;
   let current = -1, stableMs = 0, savedLevel = start, heldBest = -1, listeners = [];
+  // How the level picked by hand (HIGH, MEDIUM, LOW) has run while driving: the seconds of the governor's verdicts in which
+  // the frames kept up and the card had room, at that level, and the card hitches where it cannot be timed. Two slow
+  // windows in a row (as the governor steps down on) or three card hitches within 20 s start it again. AUTO picked after
+  // PROOF_MS of it starts on that level (see `proven` in createGovernor), not on the level AUTO last held: a device AUTO
+  // had kept low for a spell (a hot corner, another tab, a battery saver since gone) went straight back down to it.
+  const PROOF_MS = 20000;
+  const proof = { level: -1, ms: 0, badRun: 0, rough: [] };
+  const prove = (ok, clock) => {
+    if (proof.level !== current) { proof.level = current; proof.ms = 0; proof.badRun = 0; proof.rough = []; }
+    if (ok) { proof.badRun = 0; proof.ms += clock; } else if (++proof.badRun >= 2) proof.ms = 0;
+  };
   let warmFor = null, booted = false;              // the shadow setting being prepared in the background, if any
   let warmMs = 0;                                  // and for how long it has been (ms of frames)
   let flipMs = 0;                                  // ms of frames left in which the switch just made still settles
@@ -641,6 +670,10 @@ export function createQuality(hooks, caps, opts = {}) {
     for (const f of listeners) f();
   }
 
+  // (a level picked by hand: the governor watches the frames at that level, never climbing past it nor leaving it for being
+  // a sharpest rung, so its verdicts are about the level in use and lose no windows to rungs it would try; see `proof`)
+  const watchFixed = (m) => createGovernor({ levels: levels.length, start: fixed[m], top: fixed[m], sharp, slow: !!opts.phone, brisk, proven: fixed[m], pin: true });
+  if (fixed[mode] != null) gov = watchFixed(mode);
   const levelFor = (m) => (m === 'auto' ? gov.level : m === 'locked' ? -1 : fixed[m]);
   if (mode !== 'locked') apply(mode === 'auto' && auto ? gov.level : mode === 'auto' ? top : fixed[mode]);
   booted = true;
@@ -667,7 +700,8 @@ export function createQuality(hooks, caps, opts = {}) {
     // k: the frames are held to a steady rate, k times the refreshes the screen and the level would give them (src/pace.js):
     // the governor judges them as at that faster rate, and climbs no rung meanwhile
     // held: the frame is drawn less sharp for the card's sake (src/dynres.js): no rung is climbed meanwhile either
-    frame(ms, jsMs = 0, gpuMs = null, k = 1, held = false, hz = 0) {
+    // base: the refreshes the screen and the level give each picture before any steady rate (src/highpace.js on HIGH)
+    frame(ms, jsMs = 0, gpuMs = null, k = 1, held = false, hz = 0, base = 0) {
       if (ms > 0 && ms < 1000) {
         meter.frame += (ms - meter.frame) * 0.05; meter.js += (jsMs - meter.js) * 0.05;
         onScreenMs += ms;
@@ -681,7 +715,14 @@ export function createQuality(hooks, caps, opts = {}) {
         }
       }
       const gms = k > 1 ? ms / k : ms, ggpu = k > 1 && gpuMs != null ? gpuMs / k : gpuMs;
-      if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(gms, ggpu, k > 1 || held, k, hz); return null; }   // (still measures, for the readout)
+      if (mode !== 'auto' || !auto) {   // (still measures, for the readout, and for how the level picked runs: see `proof`)
+        if (mode === 'locked') return null;
+        const w = gov.windows;
+        gov.feed(gms, ggpu, k > 1 || held, k, hz, base);
+        if (gov.windows !== w && warmFor === null && flipMs <= 0) prove(!gov.bad, 2000);
+        if (flipMs > 0) flipMs -= Math.min(ms, 100);
+        return null;
+      }
       // (the frames in which a shadow setting's shaders are made ready are not a frame rate to judge: the rung
       // just climbed to was taken for a slow one, two rungs down and barred for a minute; 30 s at most)
       if (warmFor !== null && (warmMs += ms) < 30000) gov.hold(2.5);
@@ -702,16 +743,36 @@ export function createQuality(hooks, caps, opts = {}) {
     // a hitch while driving that the page did not cause (src/hitches.js 'card'); gpuMs: the card's time when it can be
     // timed, and then the frame rate's verdicts already see the card. Returns the change, if any.
     rough(gpuMs = null) {
-      if (mode !== 'auto' || !auto || gpuMs != null || warmFor !== null || flipMs > 0) return null;
+      if (gpuMs != null || warmFor !== null || flipMs > 0) return null;
+      if (mode !== 'auto' || !auto) {
+        // (a level picked by hand: card hitches where the card cannot be timed count against its proof, as they would
+        // take AUTO's rung down)
+        if (mode === 'locked') return null;
+        const t = onScreenMs;
+        proof.rough.push(t);
+        while (proof.rough.length && t - proof.rough[0] > ROUGH_SPAN) proof.rough.shift();
+        if (proof.rough.length >= ROUGH_N) { proof.rough = []; proof.ms = 0; }
+        return null;
+      }
       const ch = gov.rough();
       if (ch) { apply(ch.to); stableMs = 0; }
       return ch;
     },
+    // seconds the level picked by hand has run well (for the readout and the tests)
+    get proof() { return mode !== 'auto' && proof.level === current ? Math.round(proof.ms / 1000) : 0; },
     setMode(m) {
       if (!MODES.includes(m) || mode === 'locked') return;
+      const was = mode;
       mode = m;
       store(KEY, m);
-      if (m === 'auto') gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, brisk, gate });
+      if (m === 'auto') {
+        const proven = was !== 'auto' && proof.level === current && proof.ms >= PROOF_MS ? Math.min(current, cap) : -1;
+        gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, brisk, gate, proven });
+        // (and the level it proved is the one the next visit starts on, as one AUTO held itself)
+        if (proven > savedLevel) { savedLevel = proven; heldBest = Math.max(heldBest, proven); store(AUTOKEY, JSON.stringify({ ladder: ladderId, level: proven })); }
+      }
+      else gov = watchFixed(m);
+      proof.level = -1;
       apply(m === 'auto' ? (auto ? gov.level : top) : levelFor(m));
     },
   };

@@ -505,6 +505,10 @@ enough to make that happen at DRIVE.
   rung's own `fx` (1, 0.6, 0.35), never its `dpr`. A phone's ladder is the one of before. The car's mirror on a computer
   stays on the rungs with the lighter shadow and none, at a half and a quarter of its rounds (`mirrorLite`). A change to
   the rungs carries the saved levels over (`softLevel`, the `/soft` ladder id; `node tools/quality-test.mjs`).
+  A level picked by hand that ran well (20 s of driving with the frames keeping up and the card with room, `proof`) is
+  where AUTO starts when it is picked after it, and AUTO leaves it only for slow frames, a busy card or card hitches,
+  not for being a sharpest rung (`proven` in `createGovernor`; Martin, 19 Dec 2026: "switching to auto should reduce it
+  only when some actual problems"). On a level picked by hand the governor is pinned and only judges.
 
 The check also runs at night when main changed in the last 24 h; results go to the `perf-reports` branch.
 

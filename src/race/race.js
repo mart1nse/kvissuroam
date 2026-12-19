@@ -442,6 +442,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   // caught in; 4: the angle on an arc with the band of full marks; 6: a neon pool of light on the ground under the car;
   // 7: a soft pip each 500 points of a slide and two soft notes a whole combo (src/audio.js drift). Text written only
   // when it changes; the pill's breath and the flight are the browser's own animations.
+  const SLIDE_MIN = 200;
   const slideEl = drift ? document.createElement('div') : null;
   let slideShown = -1, slideX = '', slideOn = false, slideGrace = false, slideTick = 0, slideFly = null;
   if (slideEl) {
@@ -520,7 +521,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     if (driftHeld !== driftC) { driftC = driftHeld; elDriftC.textContent = '+' + fmtDrift(driftHeld); }
     // (1: the slide's counter at the bottom; a slide that ended flies home to the score. 7: a pip each 500 points)
     if (ch !== slideShown) {
-      if (ch === 0 && slideShown > 0) slideHome(slideShown);
+      if (ch === 0 && slideShown >= SLIDE_MIN) slideHome(slideShown);
       slideShown = ch;
       if (ch > 0) slideB.textContent = '+' + fmtDrift(ch);
       const t = Math.floor(ch / 500);
@@ -528,7 +529,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       slideTick = t;
     }
     if (x !== slideX) { slideX = x; slideXe.textContent = x; slideEl.classList.toggle('max', c >= COMBO_MAX); }
-    const sOn = ch > 0;
+    // (shown from SLIDE_MIN points of a slide on, Martin 19 Dec 2026: "start the counter from a drift over 200 points")
+    const sOn = ch >= SLIDE_MIN;
     if (sOn !== slideOn) { slideOn = sOn; slideEl.classList.toggle('hidden', !sOn); }
     if (drain !== slideGrace) { slideGrace = drain; slideEl.classList.toggle('grace', drain); }
     // (6)

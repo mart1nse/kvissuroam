@@ -718,6 +718,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   function finishVelo(m, t) {
     const own = Math.round(t - greenT(m)), owe = loop ? loop.owed : 0;
     sentRf = { t: 'rf', ms: own, id: r.id };
+    resentAt = performance.now();
     mp.raceSend(sentRf);
     loop?.reset();
     finishedMs = own + Math.max(0, greenT(m) - r.tGreen) + Math.round(owe * 1000);
@@ -731,6 +732,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${owe ? `<div class="k lt">INCL. +${owe} S PENALTY NOT SERVED</div>` : ''}`, 4800, '');
   }
 
+  const RESEND_MS = 2500;
+  let resentAt = -1e9;
   const api = {
     // a word from the server
     message(m) {
@@ -744,7 +747,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // our finish or our drop-out never got through (the connection was down as it was sent, Martin 2026-11-24:
       // a race that everyone was through kept running): the server still has us racing, so say it once more
       const mm = r.on && me();
-      if (active(mm) && (sentRf || sentRd)?.id === r.id) mp.raceSend(sentRf || sentRd);
+      // (once in RESEND_MS at most: said again on every race message, a finish waiting at the server was a message storm
+      // between the pages and the server, Martin 19 Dec 2026, worker/race.js 'rf')
+      if (active(mm) && (sentRf || sentRd)?.id === r.id && performance.now() - resentAt > RESEND_MS) { resentAt = performance.now(); mp.raceSend(sentRf || sentRd); }
       // someone started a vote: tell the others
       // (a restart is the racers' own business: only those still in it can vote, so only they hear of it, Martin 2026-11-30)
       const v = r.vote, n = v?.ids?.length || 0, mineIn = me(), canVote = v?.kind !== 'restart' || (mineIn && !mineIn.out);
@@ -813,6 +818,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // place are all by the race's clock: a late joiner places where they crossed the line)
       const own = Math.round(now() - greenT(m));
       sentRf = { t: 'rf', ms: own, id: r.id };
+      resentAt = performance.now();
       mp.raceSend(sentRf);
       // (an Audru race: the lap's corner cuts' seconds are in the race's time too, Martin 9 Dec 2026; the server counts them
       // again from the lap it followed, worker/follow.js cutPen, and its results have its own count)
@@ -848,6 +854,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       if (ph !== 'race' || !active(m) || finishedMs != null || outSent === r.id) return;
       outSent = r.id;
       sentRd = { t: 'rd', why: kind, id: r.id };
+      resentAt = performance.now();
       mp.raceSend(sentRd);
       loop?.reset(this.car || null);
       toast(`OUT OF THE RACE · ${(why || OUT_TEXT[kind] || kind).toUpperCase()}`, 3000);

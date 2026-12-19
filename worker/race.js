@@ -345,6 +345,9 @@ export class RaceDesk {
   // true once it is decided: the finish taken, or the racer out as one whose finish is not counted ('ref').
   settle(r, now) {
     const c = r.cl, s = this.s;
+    // (one gone with the connection a moment after saying they finished keeps the claim: it is settled when the page
+    // is back, back(), or goes with them once BACK_MS has passed)
+    if (c && r.ms == null && r.out === 'left' && this.held(r, now)) return false;
     if (!c || r.ms != null || r.out) { delete r.cl; return true; }
     const go = r.go || s.tGreen, since = c.at - go;
     let fin = null;
@@ -466,8 +469,16 @@ export class RaceDesk {
         // followed it (settle): the word waits a moment for the position that shows the car over the line.
         const ms = Math.round(Number(m.ms)), since = now - (r ? r.go || this.s.tGreen : now);
         if (!r || r.ms != null || r.out || !(ms >= this.rules.minMs && ms <= this.rules.maxMs) || ms > since + FINISH_EARLY) return true;
+        // (a claim already waiting: said again by the page, nothing new to tell. Martin 19 Dec 2026, Rapla: every race message
+        // made a finished page that was still waiting say its finish again, and every finish said again sent a race message
+        // to all; two or three such pages fed each other dozens of messages a second until the flood rule shut their
+        // sockets, they were out as 'left', came back, said it again, and the results flickered OUT and back while the
+        // finishes were never taken. A repeat now only tries to settle the claim, and tells nobody unless it did.)
+        const again = !!r.cl;
         r.cl ||= { ms, at: now };
-        if (!this.settle(r, now)) this.lobby.ctx.storage.setAlarm(now + CLAIM_WAIT + 100).catch?.(() => {});
+        const done = this.settle(r, now);
+        if (!done) this.lobby.ctx.storage.setAlarm(now + CLAIM_WAIT + 100).catch?.(() => {});
+        if (again && !done) return true;
         this.check(now); this.save(); this.send();
         return true;
       }
@@ -528,6 +539,7 @@ export class RaceDesk {
     const r = this.s.phase === 'on' && this.phase() === 'race' && this.s.racers.find((x) => x.id === me.id);
     if (!r || r.out !== 'left') return;
     delete r.out; delete r.lt;
+    if (r.cl) this.settle(r, Date.now());     // (a finish said before the connection went: taken now)
     this.save(); this.send();
   }
   left(me) {

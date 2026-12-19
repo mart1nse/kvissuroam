@@ -157,4 +157,59 @@ for (const [m, what] of [[1.6, 'light'], [4, 'deep']]) {
   assert.ok(w && w.t <= GRID_LINE + 1 && w.t > GRID_LINE - G.depth - 4 && Math.abs(w.lat) < 9, 'a late joiner\'s place is in the server\'s box');
   console.log(`ok   a late joiner stands in place ${g.k + 1}, ${(GRID_LINE - g.t).toFixed(1)} m back`);
 }
+// 5) a finish said before the server saw the car over the line, by pages that say it again on every race message (as every
+// page did until 19 Dec 2026): no storm of messages (it shut the finishers' sockets for flooding, and the results
+// flickered OUT and back while their finishes were never taken), and both finishes taken
+{
+  const w = world(C), paths = [drive(spots[0], 22), drive(spots[1], 21.8)], fins = paths.map(finOf);
+  const said = [null, null];
+  let rf = 0, depth = 0;
+  w.L.broadcast = (m) => {
+    if (m.t !== 'race' || depth > 50) return;
+    depth++;
+    for (let i = 0; i < 2; i++) {
+      const me = m.r.racers?.find((x) => x.id === `p${i}`);
+      if (said[i] && me && !me.out && me.ms == null) { rf++; w.msg(i, said[i]); }
+    }
+    depth--;
+  };
+  for (let i = 0; i < 2; i++) w.msg(i, { t: 'rv', on: 1 });
+  clock = w.desk.s.tGrid;
+  for (; clock < w.desk.s.tGreen; clock += 100) for (let i = 0; i < 2; i++) w.pose(i, spots[i]);
+  clock = w.desk.s.tGreen;
+  const steps = Math.max(...paths.map((q) => q.length)) + 60;
+  for (let k = 0; k < steps; k++, clock += 100) {
+    for (let i = 0; i < 2; i++) {
+      // (the page's word three positions before the one that shows it over the line)
+      if (k === fins[i] - 3) { said[i] = { t: 'rf', ms: (fins[i] - 3) * 100 }; rf++; w.msg(i, said[i]); }
+      if (k < paths[i].length) w.pose(i, paths[i][k]);
+    }
+    if (k % 20 === 0) w.desk.alarm();
+  }
+  const a = w.racer(0), b = w.racer(1);
+  assert.ok(rf <= 8, `the finish said ${rf} times`);
+  assert.ok(!a.out && a.ms > 0 && !b.out && b.ms > 0, JSON.stringify([a, b, w.refused]));
+  console.log(`ok   finishes said early and again on each race message: said ${rf} times in all, both taken (${(a.ms / 1000).toFixed(1)} s, ${(b.ms / 1000).toFixed(1)} s)`);
+}
+// 6) the connection gone right after the finish was said, back a moment later: the finish is taken (it was lost before)
+{
+  const w = world(C), paths = [drive(spots[0], 22), drive(spots[1], 21.8)], fins = paths.map(finOf);
+  for (let i = 0; i < 2; i++) w.msg(i, { t: 'rv', on: 1 });
+  clock = w.desk.s.tGrid;
+  for (; clock < w.desk.s.tGreen; clock += 100) for (let i = 0; i < 2; i++) w.pose(i, spots[i]);
+  clock = w.desk.s.tGreen;
+  const steps = Math.max(...paths.map((q) => q.length)) + 60;
+  let gone = false;
+  for (let k = 0; k < steps; k++, clock += 100) {
+    for (let i = 0; i < 2; i++) {
+      if (i === 0 && k === fins[0] - 2) { w.msg(0, { t: 'rf', ms: (fins[0] - 2) * 100 }); w.desk.left({ id: 'p0' }); gone = true; assert.ok(w.racer(0).cl, 'the claim is kept while the page is away'); }
+      if (i === 0 && gone && k === fins[0] - 1) { w.desk.back({ id: 'p0' }); gone = false; }
+      if (k < paths[i].length && !(i === 0 && gone)) w.pose(i, paths[i][k]);
+    }
+    if (k % 20 === 0) w.desk.alarm();
+  }
+  const a = w.racer(0);
+  assert.ok(!a.out && a.ms > 0, JSON.stringify([a, w.refused]));
+  console.log(`ok   gone with the connection right after saying it finished, back a moment later: the finish taken (${(a.ms / 1000).toFixed(1)} s)`);
+}
 console.log('all ok');

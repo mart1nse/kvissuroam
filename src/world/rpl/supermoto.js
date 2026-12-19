@@ -333,7 +333,7 @@ const ROW_RIDGES = ROWS.flatMap(([a, b, side, off]) => {
   return out;
 }).filter((r) => {
   const ex = Math.sin(r.yaw) * 0.65, ez = Math.cos(r.yaw) * 0.65;
-  return [[r.x - ex, r.z - ez], [r.x, r.z], [r.x + ex, r.z + ez]].every(([x, z]) => find(x, z).out > 0.8 && pastKart(x, z) > 1.5
+  return [[r.x - ex, r.z - ez], [r.x, r.z], [r.x + ex, r.z + ez]].every(([x, z]) => find(x, z).out > 0.45 && pastKart(x, z) > 1.5
     && TOWERS.every((t) => Math.hypot(t[0] - x, t[1] - z) > 1.6) && TW_LINE.every((t) => Math.hypot(t[0] - x, t[1] - z) > 1.2)
     && TYRES.every((t) => Math.hypot(t.x - x, t.z - z) > LORRY_R + 1) && APEX_AT.every((t) => Math.hypot(t.x - x, t.z - z) > WRAP_R + 1.2));
 });

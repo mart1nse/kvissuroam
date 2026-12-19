@@ -1507,7 +1507,10 @@ function substep(car, input, world, dt) {
   // rapla-only change for allowing just a otuch more steering angle aswell for opposite lock". Only the lock against
   // the slide grows, so nothing changes for a car that grips: it is there when the tail is further out than maxLock
   // can point the wheels along the car's way, which until then was a spin.)
-  const oppMax = world.oppLock > maxLock ? maxLock + (world.oppLock - maxLock) * sliding : maxLock;
+  // (a rear-drive car's own, world.oppLockRwd, where the world gives one: Martin 19 Dec 2026, "more steering lock for
+  // rwd cars for drift")
+  const opp = s.drive === 'rwd' && world.oppLockRwd > 0 ? world.oppLockRwd : world.oppLock;
+  const oppMax = opp > maxLock ? maxLock + (opp - maxLock) * sliding : maxLock;
   const capLock = (t) => { const m = t * align > 0 ? oppMax : maxLock; return Math.max(-m, Math.min(m, t)); };
   let target = capLock((steerIn * lockIn + align * follow * auto) * ease);
   // (?inward=1, key held into the turn: the slide-following part never takes the wheels past the drawn ceiling either;

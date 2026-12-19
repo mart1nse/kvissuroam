@@ -19,6 +19,8 @@ async function look(city, flag, w, h, touch) {
   await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
   await p.evaluate(() => { __game.setCar('w201', true); __game.startDriving(); });
   await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 240000 });
+  // DRIVE's own loading bar (17 Dec 2026) keeps the HUD hidden until the road is ready
+  await p.waitForFunction(() => !document.body.classList.contains('drivego') && getComputedStyle(document.querySelector('#hud')).display !== 'none', null, { timeout: 240000 });
   await p.waitForTimeout(5000);
   const r = await p.evaluate(() => {
     const vis = (e) => { const s = getComputedStyle(e), q = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && q.width > 2 && q.height > 2; };

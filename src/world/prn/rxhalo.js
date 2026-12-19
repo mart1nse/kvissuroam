@@ -45,11 +45,24 @@ function onCircuit(P, inCircuit) {
   return out;
 }
 
+// A border line softened for the band alone: each point the Gaussian mean of its neighbours (sigma `edge` m, the points
+// 1 m apart), so a single point's kink in the painted borders does not show as a zigzag in a thin glowing line
+function soften(L, edge) {
+  const N = L.length, R = Math.ceil(edge * 2.5), w = [];
+  for (let k = -R; k <= R; k++) w.push(Math.exp(-(k * k) / (2 * edge * edge)));
+  return L.map((_, i) => {
+    let x = 0, z = 0, t = 0;
+    for (let k = -R; k <= R; k++) { const q = L[(i + k + N) % N], c = w[k + R]; x += q[0] * c; z += q[1] * c; t += c; }
+    return [x / t, z / t];
+  });
+}
+
 // band, fence, lift, spread, bandA: the band's width (m), the fence's height (0 none), how far over the ground, how far
 // round each point the ground's highest is read, the band's alpha at the border, the course points it is smoothed over
-// either side (Audru's as they were by default)
+// either side (Audru's as they were by default); edge: the borders softened for the band (m, 0 as
+// painted; see soften)
 export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo',
-  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6 } = {}) {
+  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0 } = {}) {
   const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
   const KEEP = new Float32Array(N).fill(1);
   if (keep) for (let i = 0; i < N; i++) KEEP[i] = keep(i);
@@ -71,7 +84,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
   };
   const mats = [bandMat(), bandMat()];
   const fades = [fader(), fader()];
-  const B = [course.L, course.R];
+  const B = [course.L, course.R].map((L) => edge > 0 ? soften(L, edge) : L);
   const chunks = [];
   for (let i0 = 0; i0 < N; i0 += CH) chunks.push({ i0, i1: Math.min(N, i0 + CH), cx: P[i0][0], cz: P[i0][1], queued: false });
   let mode = 'off', built = 0;
@@ -91,7 +104,13 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
     for (let k = 0; k < 2; k++) {
       const outer = [], inner = [];
       for (let j = -PAD; j < n + PAD; j++) {
-        const i = (ch.i0 + j + N) % N, [x, z] = B[k][i], dx = P[i][0] - x, dz = P[i][1] - z, l = Math.hypot(dx, dz) || 1;
+        const i = (ch.i0 + j + N) % N, [x, z] = B[k][i];
+        let dx = P[i][0] - x, dz = P[i][1] - z;
+        if (edge > 0) {   // (straight across the softened border, towards the course's middle)
+          const a = B[k][(i + N - 1) % N], b = B[k][(i + 1) % N], tx = b[0] - a[0], tz = b[1] - a[1];
+          const s = tz * dx - tx * dz > 0 ? 1 : -1; dx = tz * s; dz = -tx * s;
+        }
+        const l = Math.hypot(dx, dz) || 1;
         outer.push([x, z, i]); inner.push([x + (dx / l) * band, z + (dz / l) * band]);
       }
       const yo = level(outer.map(([x, z]) => topNear(x, z))), yi = level(inner.map(([x, z]) => topNear(x, z)));

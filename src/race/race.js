@@ -899,12 +899,18 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                     for (const l of laps) if (l.drift > was) was = l.drift;
                     // (on a row of its own under the time, so the pill stays as narrow as the lap box: Martin 19 Dec 2026,
                     // "over lapping texts at lap end", where one long row ran off a 1225 px screen's pill)
-                    split.innerHTML = `<div class="r">${split.innerHTML}</div><div class="r"><span class="dr">${dpts > was && was ? 'BEST DRIFT' : 'DRIFT'}</span><b class="dr">${fmtDrift(dpts)}</b></div>`;
-                    split.classList.add('two');
+                    // (a phone: one line, and gone at the usual time, as it covers the lap box there; Martin 19 Dec 2026,
+                    // "On phone make to pill disappearstil at the regular time. Also the results pill, convert itd to one line")
+                    const dr = `<span class="dr">${dpts > was && was ? 'BEST DRIFT' : 'DRIFT'}</span><b class="dr">${fmtDrift(dpts)}</b>`;
+                    if (document.body.classList.contains('touch')) split.insertAdjacentHTML('beforeend', dr);
+                    else {
+                      split.innerHTML = `<div class="r">${split.innerHTML}</div><div class="r">${dr}</div>`;
+                      split.classList.add('two');
+                      // (it stays 10 s, Martin 19 Dec 2026: "the last lap score, let it stay on for like 10s")
+                      clearTimeout(splitTimer);
+                      splitTimer = setTimeout(() => split.classList.add('hidden'), 10000);
+                    }
                     st.lastSplit += ` · DRIFT ${fmtDrift(dpts)}`;
-                    // (it stays 10 s, Martin 19 Dec 2026: "the last lap score, let it stay on for like 10s")
-                    clearTimeout(splitTimer);
-                    splitTimer = setTimeout(() => split.classList.add('hidden'), 10000);
                   }
                   // the best before this lap (it counted itself once it was in the list, so no lap was ever a record)
                   const b = bestFor(carId);

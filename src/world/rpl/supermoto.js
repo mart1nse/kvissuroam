@@ -32,7 +32,7 @@ import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { gravelPicture } from '../terrain.js';
 import { givingWall, looseTyres, wallRows, wallBack } from '../tln/tyredraw.js';
-import { lorryStack, roadSideOf, BLACK, WHITE as TYRE_WHITE, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
+import { lorryStack, roadSideOf, BLACK, WHITE as TYRE_WHITE, RED as TYRE_RED, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import { WRAP_R } from './wraps.js';
 import { buildArch } from '../../race/arch.js';
 import { audruAdsReady, linnaringGantry, gantryLift } from '../prn/audruads.js';
@@ -265,7 +265,8 @@ let tyres = null;
 // rallycross, this time make them in a lighter neony color perhaps?"; and that afternoon the right hander in the wood
 // and the last hairpin the same way): 2.2 m apart at the apex, wider towards the ends as there, none within 2 m of the
 // apex's stack
-const RIDGE_OUT = SOFT + 0.45;                     // m past the border: the gravel's paint ends, then half a ridge's room
+const RIDGE_OUT = SOFT + 0.95;                     // m past the border: the gravel's paint ends, then half a ridge's room and
+// half a metre more (Martin 19 Dec 2026: "Move the ski boxes half a meter away from the road")
 const RIDGE_BENDS = [[22, 46, 34, 1], [76, 120, 97, 1], [136, 166, 151, -1], [210, 245, 228, 1]];       // from, to, apex, the inside
 const RIDGES = RIDGE_BENDS.flatMap(([a, b, apex, side]) => {
   const B = side > 0 ? SM.L : SM.R, edge = [];
@@ -291,9 +292,9 @@ const RIDGE_COLOURS = { body: '#ff7fd0', word: '#3a1f55', sun: '#5ff2ff' };
 // "the blue lines are the ski pyramids and the yello line shoud lbe a black/white tire wall"): rows of the same ridges
 // evenly along the gravel, on the outside of the first bend where it leaves the kart track and before the arch, on its
 // inside on to the arch and past it, on the outside of the second bend in the wood and of the last hairpin; and a tyre
-// wall of the Pirita lap's stacks, white and black in turn, in the grass between the first bend and the kart track
+// wall of the Pirita lap's stacks, white and red in turn (black and white at first), in the grass between the first bend and the kart track
 // from, to, side (1 the left), m past that border
-const ROWS = [[1, 15, -1, 2.6], [42, 52, -1, RIDGE_OUT], [44, 61, 1, RIDGE_OUT], [86, 107, -1, RIDGE_OUT], [210, 226, -1, RIDGE_OUT]];
+const ROWS = [[1, 15, -1, 3.1], [42, 52, -1, RIDGE_OUT], [44, 61, 1, RIDGE_OUT], [86, 107, -1, RIDGE_OUT], [210, 226, -1, RIDGE_OUT]];
 const ROW_STEP = 2.6;
 // the kart track: how far a point is past its edge (< 0 on it)
 const KP = KART_LAP.pts, KN = KP.length;
@@ -927,9 +928,10 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       looseTyres(scene);
     }
     yield;
-    // the black and white tyre wall between the first bend and the kart track
+    // the tyre wall between the first bend and the kart track, white and red in turn (Martin 19 Dec 2026: "change the tire
+    // barrier to white red")
     {
-      const im = wall.mesh(WALL_ROWS.stacks.map((st, k) => ({ x: st.x + st.jx, z: st.z + st.jz, y: h(st.x, st.z) - 0.02, yaw: st.yaw, short: st.short, road: roadSideOf(TW_LINE, st.k, 1), colour: k % 2 ? BLACK : TYRE_WHITE })), 19);
+      const im = wall.mesh(WALL_ROWS.stacks.map((st, k) => ({ x: st.x + st.jx, z: st.z + st.jz, y: h(st.x, st.z) - 0.02, yaw: st.yaw, short: st.short, road: roadSideOf(TW_LINE, st.k, 1), colour: k % 2 ? TYRE_RED : TYRE_WHITE })), 19);
       im.castShadow = shadows;
       group.add(im);
     }
@@ -954,7 +956,9 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
   const halo = createRxHalo(scene, world, { course: SM, circuit: KART_LAP, name: 'supermoto halo',
     // (19 Dec 17:02: "in the air in some places (like before jumps etc. make it follow roughly the grond and make its
     // width also abit narrower": smoothed over 1 m either side, not 6, which lifted it over a jump's foot)
-    band: 0.45, fence: 0, lift: 0.03, spread: 0.1, bandA: 0.65, smooth: 1,
+    // (19 Dec 17:19: "not quite smooth at the sides, a bit wobbly": the borders' single-point kinks softened for the
+    // halo alone over 1.5 m, the band cut straight across them; at most 0.5 m off the gravel's edge, at bend 2)
+    band: 0.45, fence: 0, lift: 0.03, spread: 0.1, bandA: 0.65, smooth: 1, edge: 1.5,
     keep: (i) => (i < G0 || i >= D0 ? 0 : Math.min(ease((i - G0 - 2) / 6), ease((D0 - i) / 6))) });
   // the worn racing line and tyre marks, over the bridge's deck too (smline.js)
   const line = createSmLine(group, world, deckTop);

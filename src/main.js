@@ -242,7 +242,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
@@ -502,9 +502,15 @@ const canvas = $('#view');
 // No 3D graphics to be had (Martin's Android, 30 Nov 2026: after the graphics had been lost in the background, Chrome
 // refused the site WebGL and the page stood at LOADING 0% under the copy of the garage it came from): the loading
 // screen says so, with TRY AGAIN (index.html __loadFail), and the page goes no further.
-const noGraphics = () => window.__loadFail?.(isTouch
+// On a computer that is mostly after its graphics card stopped under the page (19 Dec 2026, an older laptop after the
+// richer look came to Tartu and Tallinn): a reload does not bring them back, a restart of the browser does, and the page
+// after it starts with the plain look (src/city.js PLAIN_WHY).
+const markPlain = (why) => { if (isTouch || params.has('rich') || navigator.webdriver) return; try { if (!localStorage.getItem(PLAIN_KEY)) localStorage.setItem(PLAIN_KEY, why); } catch { /* not kept */ } };
+const noGraphics = () => { markPlain('3D graphics refused'); window.__loadFail?.(isTouch
   ? 'The browser has turned 3D graphics off for this page. Close this tab and open LINNARING in a new one; if that does not help, close the browser fully (swipe it away) and open it again.'
-  : 'The browser has turned 3D graphics off for this page. Reload it; if that does not help, restart the browser, and check that hardware acceleration is on.');
+  : 'The browser has turned 3D graphics off for this page. Close the browser fully (every window) and open it again: LINNARING then starts with a lighter look. If that does not help, check that hardware acceleration is on in the browser\'s settings.'); };
+if (PLAIN_WHY) console.info('Plain look (no richer look on this computer):', PLAIN_WHY);
+if (gpu.software) markPlain('graphics card not in use');
 if (!gpu.webgl) noGraphics();
 let renderer;
 // The picture's finish, a soft glow and a colour grade in one pass over the screen (src/look.js): tried in Rapla
@@ -1493,7 +1499,8 @@ stats.start({ isTouch, lite, software: gpu.software, death: gfx.death });
 // Graphics lost in the background (Android, another app and back): the page loads again, the car where it
 // was (src/gfxloss.js). Nothing of it runs in a frame.
 gfxLoss.watch(canvas, {
-  lost: (k) => stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'),
+  // (a computer's card lost while on screen: the page that loads again, and every one after, has the plain look)
+  lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && RICH_TOWN) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
 });
@@ -5069,6 +5076,8 @@ document.getElementById('opt-gfx').addEventListener('click', (e) => {
   const b = e.target.closest('[data-gfx]');
   if (!b) return;
   gfx.setMode(b.dataset.gfx);
+  // (HIGH asked for: the richer look again from the next page, if a lost card had put it aside: src/city.js PLAIN_WHY)
+  if (b.dataset.gfx === 'high') try { localStorage.removeItem(PLAIN_KEY); } catch { /* kept */ }
   b.blur();
   showGfx(true);
   hud.toast(`GRAPHICS ${b.dataset.gfx.toUpperCase()}`, 1600);

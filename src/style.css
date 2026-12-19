@@ -2076,6 +2076,13 @@ body.touch.watching #touch { visibility: hidden; }
 #wlap.fin .lt b { color: var(--sun); }
 #wlap .sp { display: flex; justify-content: center; align-items: baseline; gap: 8px; font-size: clamp(11px, 1.1vw, 15px); text-shadow: 1px 1px 0 var(--ink); }
 #wlap .sp:empty { display: none; }
+/* (a drift lap's replay: its score as it plays, in the drift pill's colours) */
+#wlap .wd { display: flex; justify-content: center; align-items: baseline; gap: 7px; margin-top: 1px; font-size: clamp(11px, 1.1vw, 15px); white-space: nowrap; }
+#wlap .wd.hidden { display: none; }
+#wlap .wd span { font-size: .72em; letter-spacing: .2em; color: var(--cyan); text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .5); }
+#wlap .wd b { font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .7); }
+#wlap .wd i { font-style: normal; font-weight: 800; font-size: .85em; color: var(--cyan); opacity: 0; transition: opacity .2s; }
+#wlap .wd.on i { opacity: 1; }
 #wlap .sp span { font-size: .72em; letter-spacing: .2em; color: var(--pink); }
 #wlap .sp span.x { color: #ff5a6e; font-size: .85em; font-weight: 800; }
 #wlap .sp b { font-style: italic; font-weight: 900; color: #fff; }

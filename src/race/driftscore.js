@@ -130,6 +130,19 @@ export function driftScorer(LAP) {
   };
 }
 
+// a replay's score as it goes, once when it is first watched (spectate.js): the points, the combo (x10) and whether a slide
+// counted at each sample of its frames (replay.js unpack: place in m, heading in radians)
+export function driftTrail(LAP, frames, dims = DIMS) {
+  const sc = driftScorer(LAP), n = frames.length;
+  const pts = new Int32Array(n), combo = new Uint8Array(n), live = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const f = frames[i];
+    sc.step(f[0], f[1], f[3], dims);
+    pts[i] = sc.points; combo[i] = Math.round(sc.combo * 10); live[i] = sc.live ? 1 : 0;
+  }
+  return { n, pts, combo, live, step: 0.1 };
+}
+
 // a whole drive's score. data: its samples as replay.js keeps them (whole numbers, f values a sample: place in cm,
 // heading in thousandths of a radian), n of them
 export function driftOf(LAP, data, n, f = 21, dims = DIMS) {

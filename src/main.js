@@ -31,6 +31,8 @@ import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
+import { driftTrail } from './race/driftscore.js';
+import { dimsOf } from './race/raplalimits.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
 import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, stickShift, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
@@ -2742,6 +2744,7 @@ async function boot() {
     dragRoster: () => dragLive?.html(true) || '', dragVer: () => dragLive?.ver || 0 });
   watch = createSpectate({
     touch: isTouch, mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
+    driftTrail: RAPLA ? (rp) => driftTrail(race.track, rp.frames, dimsOf(CARS[rp.car])) : null,
     busy: () => mode !== 'drive' || !!overlayOpen(),
     // (not in the middle of your own race, nor while the car is being put somewhere)
     canStart: () => {

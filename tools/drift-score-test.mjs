@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { driftSeen, seenOk } from '../worker/driftcheck.js';
 import { dimsOf } from '../src/race/raplalimits.js';
-import { driftScorer, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE } from '../src/race/driftscore.js';
+import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE } from '../src/race/driftscore.js';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
 
@@ -211,6 +211,11 @@ console.log('4. headings edited after the lap');
   const small = driftScorer(LAP);
   for (let i = 0; i < n; i++) small.step(rx[i], rz[i], ry[i] + (i % 2 ? 0.05 : 0), dimsOf(CARS.impreza));
   hold(small.points <= real * 1.02, 'a swing small enough to pass the live headings (0.05 rad) gains next to nothing', `${small.points} against ${real}`);
+  // (a drift replay's score as it plays, spectate.js: counted from the replay's frames, it ends on the lap's own number)
+  const tr = driftTrail(LAP, rx.map((x, i) => [x, rz[i], 0, ry[i]]), dimsOf(CARS.impreza));
+  let up = true;
+  for (let i = 1; i < tr.n; i++) if (tr.pts[i] < tr.pts[i - 1]) up = false;
+  hold(tr.pts[tr.n - 1] === real && up, 'a drift replay counts its score up as it plays and ends on the lap\'s own', `${tr.pts[tr.n - 1]} against ${real}`);
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nall hold');

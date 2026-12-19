@@ -1566,7 +1566,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
     const row = drifts?.find((x) => String(x.id) === String(id));
     const ms = Number(r.headers.get('x-ms'));
-    return { ...rp, track: 'toomemagi', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, tag: `REPLAY · DRIFT ${r.headers.get('x-pts')} · ${fmtTime(ms / 1000)}` };
+    return { ...rp, track: 'toomemagi', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, drift: true, tag: `REPLAY · DRIFT ${r.headers.get('x-pts')} · ${fmtTime(ms / 1000)}` };
   }
   // the record lap of a car on a circuit, from the server (null: none kept)
   async function loadReplay(track, car) {

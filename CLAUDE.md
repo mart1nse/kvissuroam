@@ -563,7 +563,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     Six more reads of the frame where there is a streak and none standing still; nothing is known of how far a thing
     is (a picture of depths would be a second drawing of the scene), so the streaks are only for a camera that goes
     the way it looks: none from the side views, from high over the car (the C view), while the view comes down to the
-    car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. They go with the
+    car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. At the screen's
+    left and right edges what passes is mostly near, so there the horizon's level keeps seven tenths and the streak
+    grows with speed, 1.9 times at 100 km/h and 2.4 from 130 (`uFlowSide`; Martin, 19 Dec 2026: "increase the effect
+    on the near objects on the left and right that pass by quickly at higher speed. a general change"). They go with the
     glow's rungs. What they cost a phone's card is not known either: `?set=blur:0` is the page without.
   - The lens blur (the look's `dof`, LENS BLUR, 0 as it stands; `?dofshow=1` shows the distances; Martin, 15 Dec 2026:
     "car in focus (perhaps just slightly getting blurry reaching the front of the car), and then more farther away out

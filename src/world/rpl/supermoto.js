@@ -394,7 +394,7 @@ function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
   const L = (sd) => (sd > 0 ? 'pink' : 'cyan');
   for (const sd of [1, -1]) {
     for (let k = RAILS[0]; k < RAILS[1]; k++) glass.pos.push(...at(k, sd, RAIL, 0.04), ...at(k + 1, sd, RAIL, 0.04), ...at(k + 1, sd, RAIL, RAIL_H), ...at(k, sd, RAIL, RAIL_H));
-    for (let k = RAILS[0]; k <= RAILS[1]; k += 6) bar(at(k, sd, RAIL, 0), at(k, sd, RAIL, RAIL_H), 0.05, 0.05, PALE);
+    // (no posts between the glass: Martin, 19 Dec 2026, "the glass border does not have posts in between. remove the posts")
     // (and a line of light at the glass's foot, on the deck: what the driver sees of the edges)
     for (let k = RAILS[0]; k < RAILS[1]; k++) tube(at(k, sd, RAIL - 0.04, 0.05), at(k + 1, sd, RAIL - 0.04, 0.05), L(sd));
     // a strip of light along the slab's top edge, the whole bridge, and along its lower edge and under it where it flies

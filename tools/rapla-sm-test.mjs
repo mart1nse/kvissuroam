@@ -2,7 +2,7 @@
 // as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the ideal
 // line"; src/world/rpl/supermoto.js, src/race/smrules.js, the course src/race/raplasm.json):
 //  - the two track buttons KART and SUPERMOTO; SUPERMOTO puts the car on the bridge's top with gravel tyres, H there too,
-//    KART back on the kart track's grid;
+//    KART on the kart track (Rapla's one spot since 19 Dec);
 //  - what a wheel is on: gravel on the bridge and on the loop, tarmac on the kart track under the bridge and where the
 //    course leaves it, and the kart track's exact edge as it was;
 //  - the bridge's underside over the pit lane and the track's right-hand half: a bus (3.3 m) and a hand's breadth;

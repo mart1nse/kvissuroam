@@ -172,7 +172,7 @@ const atHome = () => p.evaluate(() => Math.hypot(__game.car.x - 17.85, __game.ca
 let dh = await atHome();
 check('at Rapla\'s one spot before KART\'s last corner', dh < 40, `${dh.toFixed(1)} m from it`);
 // the SUPERMOTO card (14 Dec 2026): picked in Rapla's garage, DRIVE puts the car at that spot (on the lap's bridge until
-// 17 Dec), on gravel tyres; picked from Tartu's garage, the same after the trip; the KART button to the grid
+// 17 Dec), on gravel tyres; picked from Tartu's garage, the same after the trip; the KART button to that spot too
 check('G opens Rapla\'s garage', await garage(p));
 await p.click('#trackpick .tcard[data-track="rx"]'); await sleep(600);
 await p.click('#drive');

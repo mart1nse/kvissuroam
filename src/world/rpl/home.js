@@ -2,7 +2,8 @@
 // rapla drop in, switch from any other city directly, from garage etc etc, should bw spawned in this one general place
 // befroe the last corner"): on KART's tarmac after its lap point 438, before the left hander under the SUPERMOTO bridge's
 // far foot, facing along the lap (north), the bridge coming down on the left. A page's start, a city switch, the garage's
-// DRIVE, H, START and the SUPERMOTO button put the car here; the KART button keeps the grid.
+// DRIVE, H, START and the SUPERMOTO and KART buttons put the car here (KART's
+// too since that evening, for a flying lap with speed already: he, "Kart also to spawn in regular place").
 //
 // Two floating pills over the two ways, as at Audru's and Tallinn's spawns (src/world/spawnpills.js; he, 19 Dec: "add the
 // spawn track direction hoverpills too. left arrow kart, straight arrow supermoto"): KART over the left, where the lap

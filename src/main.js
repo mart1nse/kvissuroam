@@ -2648,7 +2648,7 @@ async function boot() {
     // (the TV tower terrace's lap board changed: the panel on the terrace, src/world/tln/towerboard.js)
     onTowerLaps: () => towerBoard?.render(),
     // (Rapla's drift board, src/race/driftscore.js: LAP TIMES follows it while open; a lap that got onto it says its place)
-    onDrifts: () => { if (board?.open) board.render(); },
+    onDrifts: (top) => { race?.driftBoard?.(top, mp?.name); if (board?.open) board.render(); },
     onDriftKept: ({ pts, place }) => hud.toast(`DRIFT ${pts} · ${place}${place % 100 >= 11 && place % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][place % 10] || 'TH'} ON THE DRIFT BOARD`, 4200),
     // (other players' cars are copies of one built car of each kind: see instanceCarModel)
     lodOf: (g) => carModels?.carLod?.(g) || null,
@@ -2807,6 +2807,7 @@ async function boot() {
       return net && (!mine || net.ms <= mine.ms) ? net : mine;
     },
   });
+  if (RAPLA) race.driftBoard(mp?.drifts, mp?.name);
   // the Pirita velodrome's lap (Martin 1 Dec 2026): over its line, timed, to the server under the track 'velo'
   if (TALLINN) velo = createVeloLap({
     rec: createRecorder(mp.pose),

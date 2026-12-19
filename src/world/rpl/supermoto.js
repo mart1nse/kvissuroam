@@ -157,19 +157,28 @@ function paint(vectors) {
   const out = (B, i, d) => { const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1; return [e[0] + ((e[0] - p[0]) / l) * d, e[1] + ((e[1] - p[1]) / l) * d]; };
   // (the bridge's far foot and the few metres from it to the kart track: to the course's last point)
   const lowFrom = D0 + ENDS[1][0] + Math.max(0, UP.slice(ENDS[1][0]).findIndex((u) => u < 0.6));
-  const runs = [[FROM, D0 + 2], [lowFrom, D1 - 1]];
-  const wob = (i, k) => 0.5 + 0.5 * Math.sin(i * 0.31 + k * 2.3) * Math.cos(i * 0.117 + k * 0.7);
   const EDGE = [-0.5, 1.2], BANDS = 8;
-  for (const [a, b] of runs) {
+  // Under the deck's low ends the gravel is as wide as the deck (3.2 m a side for the course's 2.5) and ends in a tongue
+  // under it, not in a straight cut across at the deck's start: the deck's top fades in over its first metres, and what
+  // shows through and beside it there is the ground (Martin, 19 Dec 2026: "a bit of greenery seen and hence also straight
+  // gravel cut seen")
+  const WIDER = 0.9, TONGUE = 4, pinch = (u) => WIDER - (2.9 + WIDER + EDGE[0]) * smooth(u);
+  const more = [
+    (i) => (i <= D0 + 4 ? WIDER * smooth((i - (D0 - 6)) / 6) : pinch((i - (D0 + 4)) / TONGUE)),
+    (i) => (i >= lowFrom ? WIDER : pinch((lowFrom - i) / TONGUE)),
+  ];
+  const runs = [[FROM, D0 + 4 + TONGUE, more[0]], [lowFrom - TONGUE, D1 - 1, more[1]]];
+  const wob = (i, k) => 0.5 + 0.5 * Math.sin(i * 0.31 + k * 2.3) * Math.cos(i * 0.117 + k * 0.7);
+  for (const [a, b, add] of runs) {
     const ring = [];
-    for (let i = a; i <= b; i++) ring.push(out(SM.L, i, EDGE[0]));
-    for (let i = b; i >= a; i--) ring.push(out(SM.R, i, EDGE[0]));
+    for (let i = a; i <= b; i++) ring.push(out(SM.L, i, EDGE[0] + add(i)));
+    for (let i = b; i >= a; i--) ring.push(out(SM.R, i, EDGE[0] + add(i)));
     over.push({ cover: '#00f', outer: ring });
     // its edges fade out onto the grass (the cover's blue from 0.68 to 0.32 in bands: the ground's shader eases gravel in
     // over the blues 0.44 to 0.56, src/world/terrain.js), the outer edge wavering a little
     for (const [B, k] of [[SM.L, 0], [SM.R, 1]]) {
       for (let q = 0; q < BANDS; q++) {
-        const at = (u) => (i) => EDGE[0] + (EDGE[1] + 0.4 * (wob(i, k) - 0.5) - EDGE[0]) * u;
+        const at = (u) => (i) => add(i) + EDGE[0] + (EDGE[1] + 0.4 * (wob(i, k) - 0.5) - EDGE[0]) * u;
         const da = at(q / BANDS), db = at((q + 1) / BANDS), band = [];
         for (let i = a; i <= b; i++) band.push(out(B, i, da(i)));
         for (let i = b; i >= a; i--) band.push(out(B, i, db(i)));
@@ -844,21 +853,37 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     yield 'frame';
     // its gravel top: the ground's own gravel picture at the ground's size (Martin, 18 Dec 2026: "make the rapla bridge
     // gravel look like any other gravel right aside it"; a tile of its own before, redder and a speckle of single pixels)
+    // (and where the deck meets the ground at each end it comes in out of the ground's own gravel, Martin, 19 Dec 2026:
+    // "gravel road to gravel briudge transition is not smooth. there is a line. make it smooth and review also the coming
+    // down part": the deck's top ended in a square edge of its own tone and width on the ground's gravel. Its first and
+    // last FEATHER stations are a piece of their own that is nothing at the deck's very end and whole 3 m on, and along
+    // its sides nothing while the deck lies within 0.3 m of the ground)
     {
-      const p = [], uv = [], ix = [], W = HW - 0.1;
-      for (let k = 0; k < DN; k++) {
-        p.push(...at(k, 1, W, 0.012), ...at(k, -1, W, 0.012));
-        uv.push(0, DS[k] / 2.4, (2 * W) / 2.4, DS[k] / 2.4);
-        if (k) { const n = k * 2; ix.push(n - 2, n - 1, n, n - 1, n + 1, n); }
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      g.setIndex(ix);
-      g.computeVertexNormals();
-      const top = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: gravelPicture(), side: THREE.DoubleSide }));
-      top.name = 'supermoto bridge gravel'; top.receiveShadow = shadows; top.castShadow = shadows;
-      group.add(top);
+      const W = HW - 0.1, IN = 0.7, FEATHER = 5, mat = gravelPicture();
+      const strip = (k0, k1, soft) => {
+        const p = [], uv = [], col = [], ix = [];
+        for (let k = k0; k <= k1; k++) {
+          const a = soft ? smooth(Math.min(k, DN - 1 - k) / 3) : 1, e = soft ? a * smooth(UP[k] / 0.3) : 1;
+          p.push(...at(k, 1, W, 0.012), ...at(k, 1, W - IN, 0.012), ...at(k, -1, W - IN, 0.012), ...at(k, -1, W, 0.012));
+          const v = DS[k] / 2.4;
+          uv.push(0, v, IN / 2.4, v, (2 * W - IN) / 2.4, v, (2 * W) / 2.4, v);
+          col.push(1, 1, 1, e, 1, 1, 1, a, 1, 1, 1, a, 1, 1, 1, e);
+          if (k > k0) { const n = (k - k0) * 4; for (let j = 0; j < 3; j++) ix.push(n - 4 + j, n - 3 + j, n + j, n - 3 + j, n + 1 + j, n + j); }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        if (soft) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+        g.setIndex(ix);
+        g.computeVertexNormals();
+        const m = soft ? new THREE.MeshLambertMaterial({ map: mat, vertexColors: true, transparent: true, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: mat, side: THREE.DoubleSide });
+        if (soft) oneGo(m);
+        const top = new THREE.Mesh(g, m);
+        top.name = soft ? 'supermoto bridge gravel end' : 'supermoto bridge gravel'; top.receiveShadow = shadows; top.castShadow = shadows && !soft;
+        group.add(top);
+      };
+      strip(FEATHER, DN - 1 - FEATHER, false);
+      strip(0, FEATHER, true); strip(DN - 1 - FEATHER, DN - 1, true);
     }
     yield;
     // the timing line: white across the gravel, on the ground's own heights

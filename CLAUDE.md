@@ -235,7 +235,11 @@ enough to make that happen at DRIVE.
   level 4 of 8: "would like android graphics to come higher on auto more quicker ... if I choose full it runs fine") climbs
   while the held frames keep 57 a second, as FULL's would, and leaves a rung whose held frames then miss; Android also
   climbs a rung per 12 s (other phones 30), its card hitches bar a rung for a minute, never for the visit, and a step down
-  for them that bought nothing is given back (`node tools/quality-test.mjs`). Test runs never steady themselves (`?gfx=auto` lets them). `node tools/pace-test.mjs` holds the rules.
+  for them that bought nothing is given back (`node tools/quality-test.mjs`). On a screen of 100 Hz and more whose card
+  cannot be timed, an Android phone keeps its detail for a steady 40 (`FORTY`; Martin, the same day: "40-50 is something
+  that is already fairly fine ... make the high graphics a bit more prio even if you have to force to 40 fps"): a rung
+  goes down only when the frames do not keep 36 a second, and held to 40 it climbs while they keep 38; held to 30, or on a
+  60 Hz screen, as before. Test runs never steady themselves (`?gfx=auto` lets them). `node tools/pace-test.mjs` holds the rules.
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. The options window's line ends with the three

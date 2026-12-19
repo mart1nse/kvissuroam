@@ -16,8 +16,26 @@ import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 import { keepAlpha } from '../fogblack.js';
+import { CITY } from '../city.js';
 
-const REACH = 130, REGATHER = 15, UP = 16;      // (UP: metres a beam in a wood may go on past the crowns, as far as other crowns stand that way)
+const REACH = 130, REGATHER = 15, UP = 16;
+
+// Places whose trees carry no ray of their own (their crowns still shade the others' beams): [x, z] corners of a
+// ground outline, by city. Martin, 19 Dec 2026, after four general fixes of the floating ray over the botanical garden's
+// wall on Emajõe tänav: "it is on the hotlap path ... can we hardcode this tree to not have rays". Tartu: the botanical
+// garden between Emajõe and Kroonuaia (Toomemägi lap points 941 to 1075) and the two tall trees past that corner.
+const NO_RAYS = {
+  tartu: [[[1455, 2334], [1342, 2188], [1288, 2186], [1268, 2252], [1290, 2330], [1400, 2368]]],
+}[CITY] || [];
+const inside = (poly, x, z) => {
+  let a = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) a = !a;
+  }
+  return a;
+};
+const noRay = (x, z) => { for (const p of NO_RAYS) if (inside(p, x, z)) return true; return false; };      // (UP: metres a beam in a wood may go on past the crowns, as far as other crowns stand that way)
 
 // A tree's beam comes in over LIFE_IN s when a gathering first has it, and one a gathering no longer has goes over
 // LIFE_OUT s in a slot of its own (Martin, 17 Dec 2026, with a recording of the Toomemägi lap: "the tree shades etc and
@@ -260,7 +278,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     const sinE = Math.max(0.15, sy), cand = [];
     for (let i = 0; i < tx.length; i++) {
       if (jobs.late()) yield;
-      if (th[i] < 7) continue;
+      if (th[i] < 7 || (NO_RAYS.length && noRay(tx[i], tz[i]))) continue;
       for (let e = 0; e < 3; e++) {
       const h0 = e * 10;
       if (hash(tx[i], tz[i], 1 + h0) > 0.7) continue;

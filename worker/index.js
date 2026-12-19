@@ -49,6 +49,7 @@ import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX,
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 import { driftOf, DRIFT_TOP, DRIFT_LEAST, DRIFT_V } from '../src/race/driftscore.js';
+const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
@@ -496,6 +497,8 @@ export class Lobby extends DurableObject {
     // best with its drive, counted here from that drive (takeDrift). lap: the lap's row in laps
     this.sql.exec('CREATE TABLE IF NOT EXISTS driftlaps (id INTEGER PRIMARY KEY AUTOINCREMENT, lap INTEGER NOT NULL, name TEXT NOT NULL, car TEXT NOT NULL, pts INTEGER NOT NULL, ms INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS driftlaps_name ON driftlaps (name COLLATE NOCASE)');
+    // (the lap's tyres as its page says: the kind on for 60 % of it, or both; rows from before take the lap's own)
+    if (!this.sql.exec('PRAGMA table_info(driftlaps)').toArray().some((c) => c.name === 'ty')) this.sql.exec('ALTER TABLE driftlaps ADD COLUMN ty TEXT');
     this.sql.exec('CREATE INDEX IF NOT EXISTS driftlaps_pts ON driftlaps (pts)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapmarks (sid TEXT PRIMARY KEY, t0 INTEGER NOT NULL)');
     if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'p0')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN p0 INTEGER');
@@ -2019,8 +2022,8 @@ export class Lobby extends DurableObject {
   // Martin 19 Dec 2026: "if a driver does good scores in multiple cars, then allow other car results from that player in
   // too"), the top DRIFT_TOP
   driftTop() {
-    return (this.dtop ??= this.sql.exec('SELECT id, name, car, pts, ms, at, inp FROM driftlaps WHERE hold IS NULL ORDER BY pts DESC, id LIMIT ?', DRIFT_TOP).toArray()
-      .map((r) => ({ id: r.id, name: r.name, car: r.car, pts: r.pts, ms: r.ms, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
+    return (this.dtop ??= this.sql.exec("SELECT d.id, d.name, d.car, d.pts, d.ms, d.at, d.inp, COALESCE(d.ty, l.ty, 'road') AS ty FROM driftlaps d LEFT JOIN laps l ON l.id = d.lap WHERE d.hold IS NULL ORDER BY d.pts DESC, d.id LIMIT ?", DRIFT_TOP).toArray()
+      .map((r) => ({ id: r.id, name: r.name, car: r.car, pts: r.pts, ms: r.ms, at: r.at, ty: r.ty, ...(r.inp ? { inp: r.inp } : {}) })));
   }
   // The scoring changed (DRIFT_V in driftscore.js; 14 Dec 2026, the combo): each kept lap's score is counted again
   // from its drive, once, before the board is read or added to. A lap that no longer scores DRIFT_LEAST goes.
@@ -2107,7 +2110,8 @@ export class Lobby extends DurableObject {
     const had = this.sql.exec('SELECT MAX(pts) AS p FROM driftlaps WHERE name = ? COLLATE NOCASE AND car = ? AND hold IS NULL', lap.name, car).one().p;
     if (had != null && had >= pts) return json({ ok: true, kept: false, pts });
     if (this.over(`DF|${ip}`, 40, 3600000)) return json({ ok: true, kept: false, pts });
-    this.sql.exec('INSERT INTO driftlaps (lap, name, car, pts, ms, at, sid, ip, inp, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', lap.id, lap.name, car, pts, ms, lap.at, tk.sid, ip, lap.inp, bytes);
+    const ty = DRIFT_TYRES.includes(b.ty) ? b.ty : null;
+    this.sql.exec('INSERT INTO driftlaps (lap, name, car, pts, ms, at, sid, ip, inp, data, ty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', lap.id, lap.name, car, pts, ms, lap.at, tk.sid, ip, lap.inp, bytes, ty);
     // (one line a name in each car: its lower ones in that car go, and the table keeps its best 500 lines)
     this.sql.exec('DELETE FROM driftlaps WHERE name = ? COLLATE NOCASE AND car = ? AND pts < ? AND hold IS NULL', lap.name, car, pts);
     this.sql.exec('DELETE FROM driftlaps WHERE hold IS NULL AND id NOT IN (SELECT id FROM driftlaps WHERE hold IS NULL ORDER BY pts DESC, id LIMIT 500)');

@@ -374,7 +374,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   function driftBody(D, ic, day, watch, mine = []) {
     const me = (mp.name || '').toLowerCase(), own = mine.reduce((m, l) => Math.max(m, l.drift || 0), 0);
     const pts = (r) => (watch ? `<b class="rp" data-rp="drift|${r.id}">${r.pts}</b>` : `<b>${r.pts}</b>`);
-    const rows = (D || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${pts(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td>${fmtTime(r.ms / 1000)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
+    const rows = (D || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${pts(r)}</td><td>${rxTyres(r)}${escapeHtml(cars[r.car]?.short || r.car)}</td><td>${fmtTime(r.ms / 1000)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
     return `<h3>${DRIFT_ICON}DRIFT SCORES <small>A TIMED LAP OF THE KART TRACK, SIDEWAYS</small></h3>
         ${D ? (rows ? `<table class="jumps drifts"><thead><tr><th></th><th>DRIVER</th><th>POINTS</th><th>CAR</th><th>LAP</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No drift laps yet: a timed lap of the kart track counts every metre driven sideways.</p>') : '<p class="small">Loading…</p>'}
         <p class="small">the ${DRIFT_TOP} best laps, a driver's best in each car · more for a bigger angle and a faster slide, each metre of the lap once</p>

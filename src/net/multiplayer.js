@@ -1555,8 +1555,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     return mine ? pts > mine.pts : drifts.length < DRIFT_TOP || pts > drifts[drifts.length - 1].pts;
   }
   // the lap's drive to the drift board, once the server has the lap; the server counts the score itself
-  async function sendDrift(lap, z, pts) {
-    const r = await postAgain(api('/api/drift'), JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, z }));
+  async function sendDrift(lap, z, pts, ty) {
+    const r = await postAgain(api('/api/drift'), JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, ...(ty ? { ty } : {}), z }));
     const j = r?.ok ? await r.json().catch(() => null) : null;
     if (j?.kept && j.place) onDriftKept?.({ pts: j.pts ?? pts, place: j.place });
   }
@@ -1613,7 +1613,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   async function sendReplays() {
     await marksDone;                                               // (the lap's marks are there before its drive is)
     for (let i = traces.length - 1; i >= 0; i--) {
-      const { lap, trace, drift } = traces[i];
+      const { lap, trace, drift, dty } = traces[i];
       if (!sent.has(lapKey(lap))) continue;                       // (not answered yet)
       traces.splice(i, 1);
       const best = (lap.track ? board?.[lap.track] : board)?.allTime?.find((r) => r.car === lap.car);
@@ -1627,7 +1627,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       try {
         const z = await pack(trace, jobs);
         if (line) sendLine(lap, z);
-        if (dr) sendDrift(lap, z, drift).catch(() => {});
+        if (dr) sendDrift(lap, z, drift, dty).catch(() => {});
         if (!record) continue;
         await postReplay(lap, z, 0);
       } catch { /* the lap stands without a replay */ }
@@ -2348,7 +2348,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (STEALTH) { if (STEALTH_LINES && lineOn && lineAll(CITY) && !lap.track && trace && ticket) pack(trace, jobs).then((z) => sendLine({ k: ticket, car: lap.car, ms: lap.ms, pen: lap.pen }, z)).catch(() => {}); return; }
       const l = { name: myName(), car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
       if (trace && l.k) {
-        traces.push({ lap: l, trace, drift: lap.drift });
+        traces.push({ lap: l, trace, drift: lap.drift, dty: lap.dty });
         // (at most 3 kept: the oldest goes, one the server holds for its drive last; a velodrome's flying laps come every 12 s)
         if (traces.length > 3) { const i = traces.findIndex((t) => !held.has(lapKey(t.lap))); traces.splice(i >= 0 ? i : 0, 1); }
       }

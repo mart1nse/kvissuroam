@@ -31,6 +31,6 @@ export function createSmLine(group, world, deck) {
     lap: SM, url: `${DATA}sm-line.json`, label: 'rapla supermoto line',
     y: (x, z) => { const t = deck(x, z); return t === t ? t : world.heightAt(x, z); },
     share: (x, z) => { read(x, z); return h; }, soil: (x, z) => { read(x, z); return g; }, ready: (x, z) => world.ready(x, z),
-    rubber: [0.6, 0.6, 0.62], tyre: [0.56, 0.56, 0.58], soilTint: [0.5, 0.45, 0.37], soilW: 1, core: 1.3, drop: Infinity,
+    rubber: [0.6, 0.6, 0.62], tyre: [0.56, 0.56, 0.58], soilTint: [0.7, 0.66, 0.58], soilW: 1, core: 1.3, drop: Infinity,
   });
 }

@@ -33,9 +33,10 @@ check(deviceLadder({ dpr: 1, shadow: 1024, trees: 70, load: 520 }).length < N, '
 {
   const work = (l) => 14 * 1.3 ** (l - 3);         // rung 3 and below hold 60 Hz
   const { g, moves } = run(N, N - 1, (l) => vsync(60, work(l)), 600);
-  const last = moves.length ? moves[moves.length - 1].t : 0;
+  const late = moves.filter((m) => m.t >= 200).length;
   check(g.level >= 2 && g.level <= 3, `slow GPU settles on rung ${g.level} (moves: ${moves.map((m) => `${m.t}s ${m.from}->${m.to}`).join(', ')})`);
-  check(last < 200, `and stops moving (last move at ${last}s)`);
+  // (a rung that failed is barred 1, 4 and then 15 minutes, never for the visit: one try and its fall in the last 400 s)
+  check(late <= 2, `and stops moving but for one try after its bar (${late} moves after 200 s)`);
 }
 
 // 3. very slow (software rendering, 8 fps on top): drops fast, two rungs at a time
@@ -68,7 +69,7 @@ check(deviceLadder({ dpr: 1, shadow: 1024, trees: 70, load: 520 }).length < N, '
 {
   const { moves } = run(N, 4, (l) => (l >= 5 ? 26 : 16.67), 900);
   const ups = moves.filter((m) => m.to > m.from).length;
-  check(ups <= 2, `borderline rung tried at most twice in 15 min (${ups} tries)`);
+  check(ups <= 3, `borderline rung tried at most three times in 15 min (${ups} tries)`);
 }
 
 // 6. 120 Hz screen, heavy top rung at 70 fps: fine, stays
@@ -86,20 +87,24 @@ check(deviceLadder({ dpr: 1, shadow: 1024, trees: 70, load: 520 }).length < N, '
 // 9. the graphics card nearly full but keeping up (Martin's Chrome, 13.8 of 16.7 ms): stays on top
 { const { moves } = run(N, N - 1, () => 16.67, 300, 0.3, () => 13.8); check(moves.length === 0, 'card at 83% stays on top'); }
 
-// 10. the card falls behind while the browser still asks for 60 frames (after a tab switch):
-// steps down until the card keeps up, then climbs back once the warm-up is over, and stays
+// 10. the card falls behind (after a tab switch): steps down until the card keeps up, then climbs back once the warm-up
+// is over, and stays. A card at its limit while the frames still come at 60 moves no rung (19 Dec 2026: Martin's Mac's
+// timer reads at its limit on smooth runs; the mirror and the sharpness steps answer that, src/hold.js, src/dynres.js)
 {
   const card = (l, t) => 13.8 * 1.25 ** (l - (N - 1)) * (t < 20000 ? 1.5 : 1);
-  const { g, moves } = run(N, N - 1, () => 16.67, 300, 0.3, card);
+  const { g, moves } = run(N, N - 1, (l, t) => vsync(60, card(l, t)), 300, 0.3, card);
   const down = moves.filter((m) => m.to < m.from).length;
   check(down >= 1 && moves[0].t < 10, `steps down within seconds when the card falls behind (${moves.map((m) => `${m.t}s ${m.from}->${m.to} ${m.why}`).join(', ')})`);
   check(g.level === N - 1, `back on top after the warm-up (rung ${g.level})`);
+  const ontime = run(N, N - 1, () => 16.67, 120, 0.3, () => 16.4);
+  check(ontime.moves.length === 0, `a card timed at its limit with every frame on time moves no rung (${ontime.moves.length} moves)`);
 }
 
-// 11. a card that can't hold the top rung at all: settles one down, does not keep retrying
+// 11. a card that can't hold the top rung at all: settles one down, tries again only after its bar
 {
-  const { g, moves } = run(N, N - 1, () => 16.67, 900, 0.3, (l) => 18 * 1.25 ** (l - (N - 1)));
-  check(g.level === N - 2 && moves.length <= 3, `card too slow for the top settles one down (rung ${g.level}, ${moves.length} moves)`);
+  const card = (l) => 18 * 1.25 ** (l - (N - 1));
+  const { g, moves } = run(N, N - 1, (l) => vsync(60, card(l)), 900, 0.3, card);
+  check(g.level === N - 2 && moves.length <= 7, `card too slow for the top settles one down (rung ${g.level}, ${moves.length} moves)`);
 }
 
 
@@ -115,14 +120,15 @@ function runSharp(start, card, seconds = 300, timed = true) {
 {
   const mac = (l) => (l === N - 1 ? 11 : 7);
   const a = runSharp(N - 1, mac);
-  check(a.g.level === N - 2 && a.moves.length === 0, `Mac: a start saved on the top rung begins one below and stays there (rung ${a.g.level}; ${a.moves.join(', ')})`);
+  // (55 % until 19 Dec 2026; 75 % since: his 11 of 16.7 ms is held, the mirror and the sharpness steps watch its late frames)
+  check(a.g.level === N - 1 && a.moves.length === 1, `Mac at 11 of 16.7 ms: a start saved on the top rung begins one below and climbs back (rung ${a.g.level}; ${a.moves.join(', ')})`);
   const b = runSharp(N - 1, () => 5);
   check(b.g.level === N - 1 && b.moves.length === 1, `a card with room to spare climbs to the top rung and holds it (rung ${b.g.level}; ${b.moves.join(', ')})`);
   const c = runSharp(N - 1, () => 5, 300, false);
   check(c.g.level === N - 2 && c.moves.length === 0, `no card timer (Safari): not on the top rung (rung ${c.g.level})`);
   // a scene that grows heavier on the top rung (a crowd at a race finish): one step down, no flicker after
-  const d = runSharp(N - 1, (l, t) => (l === N - 1 ? (t < 60000 ? 6 : 10.5) : t < 60000 ? 4 : 7.5));
-  check(d.g.level === N - 2 && d.moves.length === 2 && /sharp$/.test(d.moves[1]), `the card climbs past 55% on the top rung: one rung down and stays (${d.moves.join(', ')})`);
+  const d = runSharp(N - 1, (l, t) => (l === N - 1 ? (t < 60000 ? 6 : 13.5) : t < 60000 ? 4 : 8.5));
+  check(d.g.level === N - 2 && d.moves.length === 2 && /sharp$/.test(d.moves[1]), `the card climbs past 75% on the top rung: one rung down and stays (${d.moves.join(', ')})`);
 }
 
 // 12. the saved levels of a visit are there on every later visit, also the ones kept under the keys of
@@ -368,8 +374,10 @@ function runSharp(start, card, seconds = 300, timed = true) {
   frames(120);
   check(g.level === 6, `after that, with room, it is tried again (level ${g.level})`);
   for (let k = 0; k < 3; k++) { frames(3); g.rough(); }
+  frames(400);
+  check(g.level === 5 && g.ceiling === 6, `a second time the rung is barred for longer, not for the visit (level ${g.level}, ceiling ${g.ceiling})`);
   frames(600);
-  check(g.level === 5 && g.ceiling === 5, `a second time the rung is barred for the session (level ${g.level}, ceiling ${g.ceiling})`);
+  check(g.level === 6, `and tried again after 15 minutes at most (level ${g.level})`);
   const low = createGovernor({ levels: 8, start: 3, slow: true });
   for (let t = 0; t < 10000; t += 16.7) low.feed(16.7);
   for (let k = 0; k < 5; k++) low.rough();
@@ -516,9 +524,38 @@ function runSharp(start, card, seconds = 300, timed = true) {
     for (let t = 0; t < 10000; t += 8.33) f.frame(8.33, 3, 6, 1, false, 120, 1);
     for (let t = 0; t < 30000; t += 16.7) f.frame(16.7, 3, 12, 1, false, 120, 2);
     check(f.proof >= 20, `120 Hz, HIGH every 2nd refresh with the card at 12 ms: proven, not judged against 8 ms (${f.proof} s)`);
-    for (let t = 0; t < 10000; t += 16.7) f.frame(16.7, 3, 16.5, 1, false, 120, 2);
-    check(f.proof === 0, `and a card at its limit every 2nd refresh takes the proof away (${f.proof} s)`);
+    for (let t = 0; t < 10000; t += 33.3) f.frame(33.3, 3, 30, 1, false, 120, 2);
+    check(f.proof === 0, `and frames that miss every 2nd refresh take the proof away (${f.proof} s)`);
   }
+}
+
+// 19. one slow visit does not lower where the next starts; two in a row do (Martin, 19 Dec 2026, "Do 1 to 4": one slow
+// spell, a heavy place or another tab, made every later visit start low)
+{
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const caps = { dpr: 1, shadow: 2048, trees: 150, load: 1000 }, id = `${caps.dpr}/${caps.shadow}/${caps.trees}/${caps.load}/soft`;
+  const hooks = () => ({ renderer: { getPixelRatio: () => 1, setPixelRatio() {}, shadowMap: {} }, sun: { shadow: { mapSize: { x: 0, set() {} }, map: null } }, quality: {}, setTrees() {} });
+  mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: id, level: 8 }));
+  const visit = (slow, secs) => {
+    const q = createQuality(hooks(), caps, {});
+    const first = q.level;
+    for (let t = 0; t < secs * 1000;) { const ms = slow && q.level > 4 ? 16.7 + 4 * (q.level - 4) : 16.7; t += ms; q.frame(ms, 3, null); }
+    return { first, last: q.level };
+  };
+  const v1 = visit(true, 300);
+  check(v1.first === 8 && v1.last <= 5, `a slow visit goes down (${v1.first + 1} -> ${v1.last + 1})`);
+  const v2 = visit(false, 10);
+  check(v2.first === 8, `and the next visit still starts where it held before (${v2.first + 1})`);
+  visit(true, 300);
+  const v4 = visit(false, 10);
+  check(v4.first <= 5, `two slow visits in a row: the next starts lower (${v4.first + 1})`);
+  mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: id, level: 8 }));
+  visit(true, 300); visit(false, 60);
+  visit(true, 300);
+  const v8 = visit(false, 10);
+  check(v8.first >= 8, `a good visit between two slow ones forgets the first (${v8.first + 1})`);
 }
 
 process.exit(failed ? 1 : 0);

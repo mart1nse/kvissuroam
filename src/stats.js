@@ -17,7 +17,7 @@ const params = new URLSearchParams(location.search);
 const on = params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
 const EVERY = 300000;
 
-const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, err: [] });
+const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, err: [] });
 let b = fresh();
 
 // this browser's [slot, rank] for the different players count (worker/uniq.js): from a lasting random number, which
@@ -77,7 +77,7 @@ function device(isTouch) {
 }
 
 const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
-  && ['laps', 'smash', 'misc', 'death', 'frz', 'stage', 'ad', 'tl'].every((k) => !Object.keys(o[k]).length)
+  && ['laps', 'smash', 'misc', 'death', 'frz', 'stage', 'ad', 'tl', 'wgt'].every((k) => !Object.keys(o[k]).length)
   && !(loadMs && !once.has('load')) && !(loaded && !once.has('loaded')) && !(drove && !once.has('drove'));
 
 function send(leaving = false, closing = false) {
@@ -120,7 +120,7 @@ function send(leaving = false, closing = false) {
 // a bundle that did not get through goes out with the next one
 function putBack(o) {
   for (const k of ['menu', 'drive', 'km']) b[k] += o[k] || 0;
-  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
+  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'wgt', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
   b.err.push(...(o.err || []));
   if (o.mp) b.mp = true;
 }
@@ -283,6 +283,17 @@ export const stats = {
   },
   // something went wrong: glLost (the browser took the 3D picture away), frz1 and frz3 (froze 1 or 3 s while driving)
   trouble(k) { if (on) inc(b.trouble, k); },
+  // the effect weigh's quiet run behind a computer's loading bar (src/weigh.js, quietWeigh in main.js): for each effect
+  // weighed the card's ms with everything on and with it off, and one more weigh, by the system and the rung's fx
+  weigh(items, fx) {
+    if (!on) return;
+    const os = device(false).os;
+    for (const r of items) {
+      if (r.failed || !(r.base > 0) || !(r.off > 0) || !/^[a-z]{2,10}$/.test(r.id)) continue;
+      const k = `${os}|f${fx}|${r.id}`;
+      inc(b.wgt, `${k}|on`, Math.round(r.base * 10) / 10); inc(b.wgt, `${k}|off`, Math.round(r.off * 10) / 10); inc(b.wgt, `${k}|n`);
+    }
+  },
   count(k, n = 1) { if (on) inc(b.misc, k, n); },
   // an advert in the world seen (src/adviews.js), by its id: 'wb:v' a view, 'wb:s' seconds on screen, 'wb:u' the first view of
   // a visit, 'wb:c' a tap that opened its site

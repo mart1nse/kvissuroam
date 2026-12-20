@@ -97,6 +97,10 @@ const MAPS = {
   // Pärnu's Audru rallycross lap (from its launch, 9 Dec 2026)
   tl: [LIST('velo:start', 'velo:finish', 'velo:x', 'velo:pen', 'tower:start', 'tower:finish', 'rx:start', 'rx:finish', 'rx:x', 'rx:pen'), N],
   tlCar: [(k) => /^(velo|tower|rx):/.test(k) && Object.hasOwn(CARS, k.slice(k.indexOf(':') + 1)), N],
+  // what an effect costs players' graphics cards (src/weigh.js, the quiet run behind a computer's loading bar, from
+  // 20 Dec 2026): "os|f<the rung's fx>|<effect>|on" the card's ms a frame with everything on, "|off" with that effect
+  // off, "|n" how many weighs; the cost is (on - off) / n
+  wgt: [(k) => /^(Windows|macOS|Linux|ChromeOS|other)\|f(1|0\.6|0\.35)\|[a-z]{2,10}\|(on|off|n)$/.test(k), 200],
 };
 const TIMES = { menu: SEC, drive: SEC, km: KM };
 const ADS = ['wb', 'an', 'tp', 'da', 'aa'];
@@ -132,6 +136,7 @@ export function addBundle(t, b, { country = '', hour = 0 } = {}) {
       if (!ok(k)) continue;
       if (name === 'heat' && !dst[k] && Object.keys(dst).length >= 4000) continue;
       if (name === 'death' && !dst[k] && Object.keys(dst).length >= 300) continue;
+      if (name === 'wgt' && !dst[k] && Object.keys(dst).length >= 600) continue;
       if (name === 'frz' && !dst[k] && Object.keys(dst).length >= 1500) continue;
       add(dst, k, num(v, max, 1));
     }

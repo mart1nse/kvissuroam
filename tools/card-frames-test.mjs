@@ -1,7 +1,7 @@
 // The account of frames the graphics card had no time for (src/cardframes.js): node tools/card-frames-test.mjs
 // Feeds it the card's times of a made-up drive (a 60 Hz screen, a look round of six frames with one heavy step,
 // a first minute slower than the rest) and holds what it says.
-import { createCardFrames, SENT, FIRST } from '../src/cardframes.js';
+import { createCardFrames, SENT, FIRST, SHADOW, WATER } from '../src/cardframes.js';
 
 let bad = 0;
 const ok = (what, cond, got) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}${got !== undefined ? `: ${got}` : ''}`); if (!cond) bad++; };
@@ -35,6 +35,10 @@ for (let i = 0; i < 100; i++) d.note(i === 10 ? 18 : i === 20 ? 17 : i === 30 ? 
 const b = d.last;
 ok('three at the limit: one sending, one a first drawing', b.late === 3 && b.sent === 1 && b.first === 1, JSON.stringify(b));
 ok('the line says so, and no round where there is none', /in 3 of the last 100 frames \(1 sending, 1 a first drawing\)/.test(d.line) && !/mirror/.test(d.line), d.line);
+// the sun's shadow drawn whole every 30th frame and the water's mirror every 10th: named, with their means
+const e = createCardFrames();
+for (let i = 0; i < 120; i++) e.note(i % 30 === 0 ? 17 : i % 10 === 5 ? 14 : 11, (i % 30 === 0 ? SHADOW : 0) | (i % 10 === 5 ? WATER : 0), R, true);
+ok('shadow redraws at the limit named, both means in the line', e.last.shadow === 4 && /4 the shadow drawn whole/.test(e.line) && /the shadow drawn whole 17\.0 ms, the water's mirror 14\.0 ms/.test(e.line), e.line);
 // a long drive keeps the first minutes and the last
 for (let i = 0; i < 3600 * 40; i++) d.note(12, 0, R, true);
 ok('forty minutes: thirty kept, the line shows the first four and the last two', d.minutes.length === 30 && (d.line.match(/…/g) || []).length === 1, d.line.slice(-80));

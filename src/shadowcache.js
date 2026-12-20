@@ -24,7 +24,7 @@ const REST = 2;
 export function createShadowCache(renderer, sun, scene) {
   const sm = renderer.shadowMap, gl = renderer.getContext(), state = renderer.state, props = renderer.properties;
   const orig = sm.render;
-  let armed = false, dirty = true, since = 0, dt = 0, player = null;
+  let armed = false, dirty = true, since = 0, dt = 0, player = null, did = false;
   let fbo = null, rb = null, w = 0, h = 0, lastMap = null;
   const at = new THREE.Vector3(NaN, 0, 0), way = new THREE.Vector3();
   const roots = [], skip = new Set();
@@ -137,7 +137,7 @@ export function createShadowCache(renderer, sun, scene) {
       if (!mp) return;
       ensure(map);
       blit(mp, fbo);
-      lastMap = map; dirty = false; since = 0; statics++;
+      lastMap = map; dirty = false; since = 0; statics++; did = true;
       at.copy(sun.target.position); way.copy(sun.position).sub(sun.target.position);
       record();
     } else blit(fbo, mp);
@@ -147,12 +147,17 @@ export function createShadowCache(renderer, sun, scene) {
 
   return {
     // before the frame's own drawing: its shadow is the kept part with what moves drawn over it
-    arm(dtNow, car) {
-      player = car;
+    // busy: the frame sends a picture or a piece of a model to the card. One heavy thing a frame (an outside review,
+    // 20 Dec 2026): the half-second redraw of the still part waits for a frame that sends nothing, a second at most;
+    // a step of the box, the sun turning and things that moved or rested are drawn at once (the kept part would
+    // stand in the wrong place). The look round and the water's mirror give way to a frame that drew it (`did`).
+    arm(dtNow, car, busy = false) {
+      player = car; did = false;
       if (!sm.enabled || !sun.castShadow) { dirty = true; armed = false; return; }
       sm.autoUpdate = false;
       dt = dtNow; since += dtNow;
-      if (since >= REFRESH) { dirty = true; why.refresh++; } else if (at.distanceToSquared(sun.target.position) > 1e-4) { dirty = true; why.box++; }
+      if (since >= REFRESH && (!busy || since >= REFRESH * 2)) { dirty = true; why.refresh++; }
+      else if (at.distanceToSquared(sun.target.position) > 1e-4) { dirty = true; why.box++; }
       else { const dx = sun.position.x - sun.target.position.x - way.x, dy = sun.position.y - sun.target.position.y - way.y, dz = sun.position.z - sun.target.position.z - way.z; if (dx * dx + dy * dy + dz * dz > 1e-4) { dirty = true; why.sun++; } }
       armed = true;
     },
@@ -160,6 +165,10 @@ export function createShadowCache(renderer, sun, scene) {
     done() { armed = false; sm.autoUpdate = true; },
     // the still part again at the next frame (a jump, a level's change)
     stir() { dirty = true; },
+    // the still part was drawn whole in this frame (after the frame's drawing)
+    get did() { return did; },
+    // a frame drawn without the cache (the effect weigh's shadow off): nothing drawn whole in it
+    idle() { did = false; },
     get statics() { return statics; },
     get moves() { return moves; },
     get movers() { return movers.size; },

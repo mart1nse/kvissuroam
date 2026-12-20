@@ -58,7 +58,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
   const up = new THREE.Vector3(), clip = new THREE.Vector4(), q = new THREE.Vector4(), plane = new THREE.Plane(), N = new THREE.Vector3(0, 1, 0);
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(), clearWas = new THREE.Color();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-  let on = false, held = false, waited = 0, drawn = 0, since = 1e9, gap = EVERY, reach = 600, skipped = 0;
+  let on = false, held = false, waited = 0, drawn = 0, drew = false, since = 1e9, gap = EVERY, reach = 600, skipped = 0;
 
   // Which water the frame itself showed (16 Dec 2026, the night's optimizations; Martin: "make sure they are not loaded
   // or bringing excessive weight if they are behind something. same for water under bridges ... where water itself is
@@ -162,11 +162,14 @@ export function createWaterMirror(renderer, { thin } = {}) {
       }
     },
     // around the frame's own drawing: the water's questions are asked there only (not in a look or the mirror itself)
+    // the mirror was drawn in this frame (src/cardframes.js names such frames)
+    get drew() { return drew; },
     set seeing(v) { seeing = !!v; if (!seeing && asking) { gl.endQuery(ANY); asking.pending = true; asking = null; } },
     // After the frame is drawn. scene, camera: the frame's; meshes: the water's pieces (userData.level); hide(fn):
     // fn run with the sky's dome and the water out of the scene; aside(camera, thin, draw): haze.aside; busy: the frame
     // sent something to the card; quiet: the car's look round drew nothing in this frame; dt: the frame's time (s).
     frame(scene, camera, meshes, hide, aside, busy, quiet = true, dt = 1 / 60) {
+      drew = false;
       ask(meshes);
       if (!on) return;
       since += dt;
@@ -254,7 +257,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
       // (three in turn: the next written is the one faded from until now, read last in this frame, written a sixth of
       // a second on at the soonest)
       const old = cur; cur = next; next = 3 - cur - old;
-      drawn++;
+      drawn++; drew = true;
     },
     // Behind the loading bar (main.js drawRound; Martin, 17 Dec 2026: "to load before the car spawns is always ok behind
     // the loading screen"): the three pictures given their size and the scene round the spot drawn into one of them by

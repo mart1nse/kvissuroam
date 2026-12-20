@@ -45,8 +45,13 @@ export function mergeNear(parts) {
   const byMat = new Map();
   for (const p of parts) { let l = byMat.get(p.mat); if (!l) byMat.set(p.mat, (l = [])); l.push(p.geo); }
   const geos = [], mats = [];
+  // (the cars' contact shading, src/cars/carao.js, kept: the near version is drawn with the car's own materials)
+  const ao = parts.some((p) => p.geo.attributes.carAO);
   for (const [m, l] of byMat) {
-    for (const g of l) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    for (const g of l) {
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'carAO'].includes(k)) g.deleteAttribute(k);
+      if (ao && !g.attributes.carAO) g.setAttribute('carAO', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count), 1, true));
+    }
     geos.push(l.length > 1 ? mergeGeometries(l) : l[0]); mats.push(m);
   }
   const near = mergeGeometries(geos, true);
@@ -61,7 +66,7 @@ export function mergeNear(parts) {
 // once and an index it is a third of that. Corners count as the same within a tenth of a millimetre, a
 // hundredth of the normal and a ten-thousandth of the picture. Takes 0.1 s or more: for the worker.
 export function shareCorners(g) {
-  const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, n = P.length / 3;
+  const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, A = g.attributes.carAO?.array, n = P.length / 3;
   const seen = new Map(), idx = new Uint32Array(n), src = [];
   for (let i = 0; i < n; i++) {
     const a = i * 3, b = i * 2;
@@ -70,17 +75,19 @@ export function shareCorners(g) {
     if (k === undefined) { k = src.length; seen.set(key, k); src.push(i); }
     idx[i] = k;
   }
-  const m = src.length, p = new Float32Array(m * 3), nn = new Float32Array(m * 3), u = new Float32Array(m * 2);
+  const m = src.length, p = new Float32Array(m * 3), nn = new Float32Array(m * 3), u = new Float32Array(m * 2), ao = A ? new Uint8Array(m) : null;
   for (let k = 0; k < m; k++) {
     const a = src[k] * 3, b = src[k] * 2;
     p[k * 3] = P[a]; p[k * 3 + 1] = P[a + 1]; p[k * 3 + 2] = P[a + 2];
     nn[k * 3] = N[a]; nn[k * 3 + 1] = N[a + 1]; nn[k * 3 + 2] = N[a + 2];
     u[k * 2] = U[b]; u[k * 2 + 1] = U[b + 1];
+    if (ao) ao[k] = A[src[k]];
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(p, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
   out.setAttribute('uv', new THREE.BufferAttribute(u, 2));
+  if (ao) out.setAttribute('carAO', new THREE.BufferAttribute(ao, 1, true));
   out.setIndex(new THREE.BufferAttribute(m > 65535 ? idx : Uint16Array.from(idx), 1));
   for (const x of g.groups) out.addGroup(x.start, x.count, x.materialIndex);   // (the index runs in the old order)
   out.boundingSphere = g.boundingSphere; out.boundingBox = g.boundingBox;

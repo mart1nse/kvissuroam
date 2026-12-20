@@ -598,7 +598,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const dn = small(3), upT = small(2), soft = small(2), lightT = small(1)[0];   // (soft: the lens blur's quarter and eighth)          // a quarter, an eighth, a sixteenth; and the way back to a quarter
   // (the lens's one pixel, written from the one into the other in turn)
   const lensT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
-  let lensAt = 0, lensWhen = 0;
+  let lensAt = 0, lensWhen = 0, lensOn = true;
   const buf = new THREE.Vector2();
   let w = 0, h = 0;
   function fit() {
@@ -706,7 +706,12 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
       try {
         let from = dn[dn.length - 1];
-        if (glow) {
+        // (the glow's passes only while something reads them: the glow, the sun's shafts, the lens's streak, the fog's
+        // light round the sun and the lens's shutting all read their pictures; with all of those at 0 the passes are
+        // left out, not only their light; Martin, 20 Dec 2026: "which are the sliders for glow? let me try perhaps
+        // with them off")
+        const passes = glow && ((look.glow || 0) > 0 || (look.shaft || 0) > 0 || (look.lens || 0) > 0 || (look.mist || 0) > 0);
+        if (passes) {
           bright.uniforms.tMap.value = frame.texture; bright.uniforms.uPx.value.set(1 / w, 1 / h);
           pass(bright, dn[0]);
           for (let i = 1; i < dn.length; i++) { down.uniforms.tMap.value = dn[i - 1].texture; down.uniforms.uPx.value.set(1 / dn[i - 1].width, 1 / dn[i - 1].height); pass(down, dn[i]); }
@@ -715,7 +720,15 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
             pass(upM, upT[i]); from = upT[i];
           }
         }
-        if (glow) {
+        if (!passes && lensOn) {
+          // (the lens's pixel set back to open, nothing shut, once: it stays as it stood while nothing writes it)
+          const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+          renderer.setClearColor(0x000000, 0);
+          for (const t of lensT) { renderer.setRenderTarget(t); renderer.clear(true, false, false); }
+          renderer.setClearColor(cc, ca);
+        }
+        lensOn = passes;
+        if (passes) {
           const now = performance.now(), dt = Math.min(0.1, Math.max(0.004, (now - lensWhen) / 1000));
           lensWhen = now;
           lensM.uniforms.tBright.value = dn[1].texture; lensM.uniforms.tPrev.value = lensT[lensAt].texture;
@@ -734,7 +747,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
         fin.uniforms.uDof.value = dof || DOF_SHOW ? look.dof || 0 : 0;
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = frame.texture; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture; fin.uniforms.uPx.value.set(1 / w, 1 / h);
-        fin.uniforms.uGlow.value = glow ? look.glow : 0;
+        fin.uniforms.uGlow.value = passes ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
         // (the light added, worked out small: only while there is some to add)
         if (lightM && glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) {

@@ -14,7 +14,10 @@ const LAPS = {
   tallinn: { toome: J('pirita').pts },
   parnu: { toome: J('audru').pts, rx: from(rx.pts, rx.finish) },
   rapla: { toome: J('rapla').pts, rx: from(sm.pts, sm.finish) },
+  hameenlinna: { toome: J('ahvenisto').pts },          // (a ?fin=1 page)
 };
+// (node tools/track-heights.mjs rapla,hameenlinna: only those cities, the others kept as they are in the file)
+const ONLY = process.argv[2]?.split(',');
 const N = 64;
 // 64 points evenly along the way (by distance, not by index: the files' steps differ)
 function along(pts) {
@@ -30,10 +33,12 @@ function along(pts) {
   return out;
 }
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const out = {};
+const OUT = new URL('../src/race/heights.json', import.meta.url);
+const out = ONLY ? JSON.parse(readFileSync(OUT)) : {};
 for (const [city, laps] of Object.entries(LAPS)) {
+  if (ONLY && !ONLY.includes(city)) continue;
   const p = await (await b.newContext({ viewport: { width: 800, height: 500 } })).newPage();
-  await p.goto(`http://localhost:5198/?off=100&q=low&trees=old&lite=1${city === 'tartu' ? '' : `&city=${city}`}`, { timeout: 300000 });
+  await p.goto(`http://localhost:5198/?off=100&q=low&trees=old&lite=1${city === 'tartu' ? '' : `&city=${city}${city === 'hameenlinna' ? '&fin=1' : ''}`}`, { timeout: 300000 });
   await p.waitForFunction(() => window.__game?.world?.heightAt, null, { timeout: 600000, polling: 500 });
   for (const [id, pts] of Object.entries(laps)) {
     const pos = along(pts);
@@ -46,4 +51,4 @@ for (const [city, laps] of Object.entries(LAPS)) {
   await p.close();
 }
 await b.close();
-writeFileSync(new URL('../src/race/heights.json', import.meta.url), JSON.stringify(out) + '\n');
+writeFileSync(OUT, JSON.stringify(out) + '\n');

@@ -675,6 +675,19 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // the other city's tracks, shown in this garage too: its records from its own room, your best from this browser
   const recordOf = (city, id) => { const r = least(otherPart(id, city)?.allTime || []); return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null; };
   const mineOf = (city, id) => least(otherOwn(id, city));
+  // (a track's five quickest drivers, each once at their best, for the picked card's TOP 5 on a computer)
+  const fiveOf = (city, id) => {
+    const list = city !== CITY ? otherPart(id, city)?.allTime : id === 'raadi' ? mp.board?.raadi?.allTime : T2 && id === T2 ? mp.board?.[T2]?.allTime : id === 'drag' ? mp.board?.drag?.allTime : mp.board?.allTime;
+    const seen = new Set(), out = [];
+    for (const r of (list || []).slice().sort((a, b) => a.ms - b.ms)) {
+      const k = (r.name || '').toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ ms: r.ms, name: r.name, car: cars[r.car]?.short });
+      if (out.length === 5) break;
+    }
+    return out;
+  };
   // (everyone connected to the room, in the garage too, not away in a background tab, as the other city's count from
   // its /api/online `here`: Martin 29 Nov)
   const online = (city) => (city !== CITY ? oc[city]?.online ?? null : mp.online ? mp.present().length + (mp.stealth ? 0 : 1) : null);
@@ -682,7 +695,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const full = (city) => (city !== CITY ? !!oc[city]?.full : !!mp.full);
   // (its cards looked at: its times asked for, its map's first files fetched ahead; the line under DRIVE follows)
   const onView = (city) => { if (city !== CITY) { loadOther(city); fetchAhead(city); } onAway?.(); };
-  const picker = stage || !TARTU ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, dragAway: !TARTU && new URLSearchParams(location.search).get('drag') !== '0', recordOf, mineOf, online, full, onView, onCities: () => loadOther(), onCount: () => askOnline(), drift: RAPLA ? () => ({ top: mp.drifts?.[0] || null, mine: Math.max(0, ...(mp.drifts || []).filter((r) => r.name.toLowerCase() === (mp.name || '').toLowerCase()).map((r) => r.pts), ...race.laps.map((l) => l.drift || 0)) }) : null }) : null;
+  const picker = stage || !TARTU ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, dragAway: !TARTU && new URLSearchParams(location.search).get('drag') !== '0', recordOf, mineOf, top: fiveOf, online, full, onView, onCities: () => loadOther(), onCount: () => askOnline(), drift: RAPLA ? () => ({ top: mp.drifts?.[0] || null, mine: Math.max(0, ...(mp.drifts || []).filter((r) => r.name.toLowerCase() === (mp.name || '').toLowerCase()).map((r) => r.pts), ...race.laps.map((l) => l.drift || 0)) }) : null }) : null;
   // (the cities' cards say how many are online in each: asked when they are the first thing shown)
   if (TLN_FLAG && picker && !new URLSearchParams(location.search).get('city')) setTimeout(() => loadOther(), 1500);
   if (!picker) createOutline({ after: menu.querySelector('.tag'), onOpen: show });

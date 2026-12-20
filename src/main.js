@@ -840,8 +840,21 @@ gpuTimer.each = (ms, what) => {
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
-  if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) holdTo(hold.note(ms, gfx.meter.frame));
+  if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) { holdTo(hold.note(ms, gfx.meter.frame)); cardPeak = Math.max(cardPeak, ms); }
 };
+// The card's own time of the frames that came back since the last frame drawn, the longest of them (-1: none came back,
+// or only frames that sent something or drew a thing for the first time, which are long for their own reason). The AUTO
+// frame rate and the sharpness steps judged the card by its running average (gpuTimer.ms, nine tenths the frames
+// before), and a card at 10 ms with every sixth frame at 21 never read late to them: 100 frames of 600 past the refresh
+// and not one averaged reading over the limit (an outside review, 20 Dec 2026; the mirror's look round on Martin's Mac is
+// such a beat). They are given each frame's own time now, the average only where none came back. (cardNow, each frame.)
+let cardPeak = -1;
+function cardNow() {
+  if (!gpuTimer.available) return null;
+  const v = cardPeak >= 0 ? cardPeak : gpuTimer.ms;
+  cardPeak = -1;
+  return v;
+}
 function cardWhat(progs0, tex0) {
   return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || lastFrame.car > 0 ? CARD_SENT : 0)
     | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0);
@@ -1603,8 +1616,8 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // step bought, given back when the card has room. The governor climbs no rung while it holds the frame less sharp.
 const DYNRES = !!look && params.get('dynres') !== '0' && !(+params.get('sharp') > 0.5 && +params.get('sharp') < 1);
 const dynres = DYNRES ? createDynres() : null;
-function dynresFrame(ms, js, budget, judge) {
-  const s = dynres?.frame(ms, js, gpuTimer.available ? gpuTimer.ms : null, budget, judge);
+function dynresFrame(ms, js, card, budget, judge, longest) {
+  const s = dynres?.frame(ms, js, card, budget, judge, longest);
   if (s == null) return;
   look.scale = s;
   console.info(`sharpness: ${Math.round(s * 100)} % of the frame (${dynres.why})`);
@@ -6353,7 +6366,7 @@ function frame(ts) {
   // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
   // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
   // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
-  if (shrinker && !sentNow && !jobs.sentPx && !lastFrame.car && performance.now() - q0 < 6) shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0);
+  if (shrinker && !sentNow && !jobs.sentPx && !lastFrame.car && performance.now() - q0 < 6 && shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0) > 0) sentNow++;      // (counted: the mirror waits a frame, see reflect.frame below)
   lastFrame.build = performance.now() - q0;
   // (which part of that was the longest, for a hitch named "building": the queue's longest step by its label, a car
   // on its way to the card, the warmer, a phone's pictures sent ahead; see src/hitches.js `what`)
@@ -6391,7 +6404,7 @@ function frame(ts) {
     if (treesHidden) { treesHidden = false; for (const s of world.sectors.values()) if (s.tree) s.tree.group.visible = true; }
     adViews?.update(camera, rawDt, mode === 'drive' && !document.hidden && !bigmap.isOpen);   // the adverts seen (src/adviews.js)
     const d0 = performance.now(), progs0 = renderer.info.programs?.length || 0, tex0 = renderer.info.memory.textures;
-    shrinker?.wake();                              // a picture of a place the car is coming back to (phonetex.js)
+    if (shrinker?.wake()) sentNow++;               // a picture of a place the car is coming back to (phonetex.js; counted as sent)
     onePass(scene);                                // see-through sheets in one go (src/still.js)
     gpuTimer.begin();
     if (drag?.photoDue) drag.takePhoto(renderer, scene, dragPhotoCars);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
@@ -6434,8 +6447,10 @@ function frame(ts) {
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
   const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  steadyPace.frame(rawDt * 1000, jsMs, gpuTimer.available ? gpuTimer.ms : null, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), baseEvery, !!ch);
-  dynresFrame(rawDt * 1000, jsMs, (steadyPace.known ? steadyPace.refresh : rafMs) * every, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z));
+  { const card = cardNow(), judged = steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
+    steadyPace.frame(rawDt * 1000, jsMs, card, judged, baseEvery, !!ch);
+    // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
+    dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), judged, capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every); }
   if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);

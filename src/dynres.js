@@ -36,13 +36,15 @@ export function createDynres({ on = true } = {}) {
     reset() { n = late = sum = timed = 0; over = calm = 0; settle = 1; },
     // ms: the frame's length; js: the game's own code in it; card: the card's time (null: cannot be timed);
     // budget: the time a frame has (a refresh, or more when the frame rate is held); judge: driving, nothing special.
-    frame(ms, js, card, budget, judge) {
+    // longest: the longest gap the frame rate leaves on purpose (a cap by the clock, 40 or 50 on a 60 Hz screen, holds
+    // some pictures a refresh longer than others: those gaps are no late frames; budget when there is no such cap).
+    frame(ms, js, card, budget, judge, longest = budget) {
       if (!on || !(budget > 0) || !(ms > 0) || ms > 1000) return null;
       if (!judge) { n = late = sum = timed = 0; return null; }
       clock += ms / 1000;
       n++;
       if (card != null && card > 0 && card < 1000) { timed++; sum += card; if (card > budget * LIMIT) late++; }
-      else if (ms > budget * 1.5 && js < budget * 0.6) late++;
+      else if (ms > Math.max(budget * 1.5, longest + budget * 0.5) && js < budget * 0.6) late++;
       if (n < WINDOW) return null;
       const share = late / n, mean = timed > n / 2 ? sum / timed : null;
       n = late = sum = timed = 0;

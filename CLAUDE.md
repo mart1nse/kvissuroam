@@ -358,7 +358,9 @@ enough to make that happen at DRIVE.
   a phone and a computer whose card cannot be timed too: 5 % of the width at a time down to 70 % (`look.scale`, beside
   the hold's `shrink`, which keeps only the mirror's step while this is on), each step judged by what it bought (a card
   late whatever the frame's size is given its sharpness back and left alone five minutes, doubled each time), given
-  back after four calm seconds when the sharper frame's pixels fit. The governor climbs no rung while it holds the frame
+  back after four calm seconds when the sharper frame's pixels fit. Both it and AUTO's steady frame rate (`src/pace.js`) read each frame's own card time (`cardNow` in `src/main.js`), not
+  the card's running average, which never read a beat of one late frame in six as late (an outside review, 20 Dec 2026); a
+  cap by the clock's longer gaps are no late frames to it. The governor climbs no rung while it holds the frame
   less sharp. The finish stretches a smaller frame through a Catmull-Rom curve kept inside the four nearest pixels'
   range, with a touch of sharpening (nine reads, only while stretched). `node tools/dynres-test.mjs` holds the rules,
   `tools/look-test.mjs` draws the 75 % frame.

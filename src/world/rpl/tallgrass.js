@@ -16,6 +16,7 @@
 //  - past the band the whole clearing has thin grass of wider tufts with fewer blades, so the band has no end to see.
 // The taller grass also holds the tyres less and drags them more: world.verge in kart.js (GRIP, DRAG below).
 import * as THREE from 'three';
+import { GRASS_FX } from './grassfx.js';
 import { jobs } from '../../jobs.js';
 import { DATA } from '../../city.js';
 import { DAMP } from '../terrain.js';
@@ -54,7 +55,7 @@ function thinned(im, mats, cols) {
       const s = im.boundingSphere;
       camAt.setFromMatrixPosition(cam.matrixWorld);
       const d = Math.max(0, camAt.distanceTo(s.center) - s.radius), t = Math.min(1, Math.max(0, (d - THIN.near) / (THIN.far - THIN.near)));
-      const keep = 1 - (1 - THIN.keep) * t * t * (3 - 2 * t);
+      const keep = (1 - (1 - THIN.keep) * t * t * (3 - 2 * t)) * GRASS_FX.value;      // (and the graphics level's share: grassfx.js)
       let lo = 0, hi = n;                                // (the first rank over keep)
       while (lo < hi) { const m = (lo + hi) >> 1; if (sr[m] <= keep) lo = m + 1; else hi = m; }
       im.count = Math.min(n, lo + 1);
@@ -152,9 +153,9 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   const mat = LIT ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   if (LIT) {
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew;
+      sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew; sh.uniforms.uGrassFx = GRASS_FX;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        varying float vTip;\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
+        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTip = clamp(position.y / 0.15, 0.0, 1.0);
         #ifdef USE_INSTANCING
@@ -162,8 +163,8 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           vec2 at = instanceMatrix[3].xz;
           // (fewer and wider tufts further off: see THIN at the top)
           float far_ = smoothstep(THIN_NEAR, THIN_FAR, length((modelViewMatrix * instanceMatrix[3]).xyz));
-          bool gone = fract(at.x * 0.7548777 + at.y * 0.5698403) > 1.0 - (1.0 - THIN_KEEP) * far_;
-          transformed.xz *= 1.0 + 0.45 * far_;
+          bool gone = fract(at.x * 0.7548777 + at.y * 0.5698403) > (1.0 - (1.0 - THIN_KEEP) * far_) * uGrassFx;
+          transformed.xz *= 1.0 + 0.45 * far_ + 0.5 * (1.0 - uGrassFx);      // (and a little wider where the level keeps fewer)
           float ph = uTime * 1.3 + at.x * 0.21 + at.y * 0.17;
           transformed.xz += position.y * (vec2(0.16, 0.11) * (sin(ph) + 0.5 * sin(ph * 2.3 + 1.7)) + 0.05 * vec2(sin(uTime * 3.7 + at.y * 2.1), cos(uTime * 3.1 + at.x * 1.9)));
           if (gone) transformed = vec3(0.0);        // (all three corners at one point: nothing to draw)

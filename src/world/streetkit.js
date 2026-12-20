@@ -3,6 +3,7 @@
 // small street furniture. Everything is measured in a "road frame": a distance along the street's centre
 // line and a distance sideways from it.
 import * as THREE from 'three';
+import { cardOnly } from './cardonly.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
 import { markGround, LOOK } from './groundlook.js';
@@ -397,7 +398,7 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
     leafy.finish();
     yield;
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    if (m) { m.castShadow = shadows; m.receiveShadow = true; group.add(m); }
+    if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)
   }
 
   return { p, h, ribbon, roadsAround, fence, panel, slab, face, win, thuja, shrub, box, finish, finishSteps, leafy };

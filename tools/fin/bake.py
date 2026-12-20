@@ -356,6 +356,26 @@ wood = np.median(rgb[::8, ::8].reshape(-1, 3)[(ndvi[::8, ::8].ravel() > 0.3)], 0
 soft = np.stack([ndimage.gaussian_filter(ext[..., k].astype('float32'), 14) for k in range(3)], -1)
 kk = np.clip(dist2 / 80.0, 0, 1)[..., None]
 ext = np.where(have[..., None], full, (soft * (1 - kk) + wood * kk)).astype('uint8')
+# The cutting's banks by the bridge (Martin, 20 Dec 2026, of the first pictures under it: "review all under and oerpasses
+# so that they make sense"): the photo there is the upper road, its shadow and the crowns over it, smeared down a bank
+# cut steeper than the land was. Within 45 m of the crossing, ground steeper than 1 in 3 that is neither road is given
+# a mown bank's tone with a third of the photo's own light and dark left in it, eased in over 2 m.
+gz_, gx_ = np.gradient(D, gz[:, 0], gx[0])
+steep = np.hypot(gz_, gx_)
+fx = (np.arange(full.shape[1]) + 0.5) / 2 + X0; fz = (np.arange(full.shape[0]) + 0.5) / 2 + Z0
+c0 = tp[iu]; bx0, bx1 = np.searchsorted(fx, [c0[0] - 45, c0[0] + 45]); bz0, bz1 = np.searchsorted(fz, [c0[1] - 45, c0[1] + 45])
+FX, FZ = np.meshgrid(fx[bx0:bx1], fz[bz0:bz1])
+st = ndimage.map_coordinates(steep, [(FZ - gz[0, 0]) / (gz[1, 0] - gz[0, 0]), (FX - gx[0, 0]) / (gx[0, 1] - gx[0, 0])], order=1, mode='nearest')
+dq, jq = cKDTree(tp).query(np.c_[FX.ravel(), FZ.ravel()])
+dvq = np.einsum('ij,ij->i', np.c_[FX.ravel(), FZ.ravel()] - tp[jq], trt[jq])
+offq = np.where(dvq < 0, -dvq - tL[jq], dvq - tR[jq]).reshape(FX.shape)
+kb = np.clip((st - 0.33) / 0.2, 0, 1) * np.clip((offq - 0.6) / 2.0, 0, 1) * np.clip((45 - np.hypot(FX - c0[0], FZ - c0[1])) / 10.0, 0, 1)
+kb = ndimage.gaussian_filter(kb, 2)[..., None]
+patch = ext[bz0:bz1, bx0:bx1].astype('float32')
+lumq = patch.mean(2, keepdims=True); lumq = lumq - ndimage.gaussian_filter(lumq[..., 0], 8)[..., None]
+bank = wood * np.array([1.12, 1.18, 0.95]) + lumq * 0.33
+ext[bz0:bz1, bx0:bx1] = np.clip(patch * (1 - kb) + bank * kb, 0, 255).astype('uint8')
+print(' banks toned: %.0f m2' % (kb.sum() / 4))
 sec_meta = []
 for sx, sz in SECS:
     div = 2 if (sx, sz) in HI else 1

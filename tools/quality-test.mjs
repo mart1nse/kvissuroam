@@ -200,12 +200,32 @@ function runSharp(start, card, seconds = 300, timed = true) {
   const a1 = droid();
   check(a1.cap === null && !a1.crashed && a1.death?.doubtful, `Android: a mark left in the browser's store with 150 MB is no crash (cap ${a1.cap})`);
   mem.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 520, t: Date.now() - 60000 }));
+  tab.set('kvissuroam.open', '1');
   const a2 = droid();
   check(a2.cap === 5 && a2.crashed, `Android: with 520 MB held it is (cap ${a2.cap})`);
   mem.clear(); tab.clear();
   tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 150, t: Date.now() - 12000 }));
+  tab.set('kvissuroam.open', '1');
   const a3 = droid();
   check(a3.cap === 5 && a3.crashed, `Android: a page that reloaded in its own tab is (cap ${a3.cap})`);
+  // (20 Dec 2026) the same, but the tab's page had closed in the ordinary way (its `pagehide` took the open flag away):
+  // Android's storage kept the mark, no crash
+  mem.clear(); tab.clear();
+  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: id, level: 6, heap: 520, t: Date.now() - 12000 }));
+  const a9 = droid();
+  check(a9.cap === null && !a9.crashed && a9.death?.doubtful, `Android: a fresh heavy mark in a tab whose page closed is no crash (cap ${a9.cap})`);
+  check(tab.get('kvissuroam.open') === '1', 'and the page marks its tab open');
+  // a cap kept from before the open flag is forgotten on Android, one written since is kept; not Android keeps both
+  mem.clear(); tab.clear();
+  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 2 }));
+  const a10 = droid();
+  check(a10.cap === null && !mem.get('kvissuroam.gfxCap2'), `Android: an old cap is forgotten (cap ${a10.cap})`);
+  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 3 }));
+  const a11 = droid();
+  check(a11.cap === 2, `Android: a cap written since is kept (cap ${a11.cap})`);
+  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: id, level: 2, t: 1, v: 2 }));
+  const a12 = visit();
+  check(a12.cap === 2, `not Android: an old cap is kept (cap ${a12.cap})`);
   // (18 Dec 2026) a mark Android kept because it saved the removal too late: in this tab, but written minutes before
   // the start, or in a tab Chrome put away and opened again, is no crash; nor one with no time
   mem.clear(); tab.clear();

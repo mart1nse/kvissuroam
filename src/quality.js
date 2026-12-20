@@ -513,12 +513,14 @@ export function createQuality(hooks, caps, opts = {}) {
   // for a crash, two levels down each time, until the game sat at the bottom level with light mode and the
   // simple ground). So the browser's mark counts only once nobody has written it for 25 s (a page on screen
   // writes it every 10 s); this tab's own counts at once.
-  const ALIVE = 'kvissuroam.alive2', CAPKEY = 'kvissuroam.gfxCap2';
+  const ALIVE = 'kvissuroam.alive2', CAPKEY = 'kvissuroam.gfxCap2', OPEN = 'kvissuroam.open';
   const sess = () => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
   let cap = top, crashed = false, death = null;
   try {
-    const c = carry(readLevel(CAPKEY, true), CAPKEY);
-    if (c && c.ladder === ladderId && c.level >= 0) cap = Math.min(top, c.level);
+    let c = carry(readLevel(CAPKEY, true), CAPKEY);
+    const oldDroid = (opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || ''))) && !(c?.v >= 3);
+    if (c && oldDroid) { try { localStorage.removeItem(CAPKEY); } catch {} c = null; }
+    else if (c && c.ladder === ladderId && c.level >= 0) cap = Math.min(top, c.level);
     let alive = null, ownTab = false;
     try { alive = carry(JSON.parse(sess()?.getItem(ALIVE) || 'null')); ownTab = !!alive; } catch {}
     if (!alive) { const shared = carry(readLevel(ALIVE)); if (shared && shared.t > 0 && Date.now() - shared.t > 25000) alive = shared; }
@@ -535,10 +537,18 @@ export function createQuality(hooks, caps, opts = {}) {
     // moments (it reloads, or its sad tab is tapped), and its mark was written at most 10 s before it died: on
     // Android a mark counts only when it was written under 90 s ago, and never in a tab Chrome itself put away
     // (`document.wasDiscarded`).
+    // And since 20 Dec 2026 (his Xiaomi again, "kept at 5 or lower after the game closed itself": "On android i have
+    // never seen the game close itself"): a page that dies on screen never gets its `pagehide`, so this tab's OPEN flag,
+    // set at the start and taken away only by `pagehide` (not by hiding the page, as the mark is), is still there when
+    // it loads again. /stats of 16 to 20 Dec: of 109 Android "deaths" 108 came to a tab whose page had closed in the
+    // ordinary way (the stats' own flag of the same kind gone). On Android a mark counts only with that flag there,
+    // and a cap kept from before these rules (no `v` of 3) is forgotten: nearly all of those were Android's storage.
+    let open = false;
+    try { open = sess()?.getItem(OPEN) === '1'; } catch {}
     const android = opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || ''));
     const discarded = opts.discarded ?? (typeof document !== 'undefined' && !!document.wasDiscarded);
     const recent = alive?.t > 0 && Date.now() - alive.t < 90000;
-    const doubtful = android && ((!ownTab && !(alive?.heap >= 400)) || !recent || discarded);
+    const doubtful = android && ((!ownTab && !(alive?.heap >= 400)) || !recent || discarded || !open);
     if (alive && alive.ladder === ladderId && alive.level >= 0 && !opts.headless && doubtful) {
       death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, doubtful: true };
       console.info(`The last visit's mark was left at level ${alive.level + 1}, most likely by Android closing the browser: not taken for a crash`);
@@ -552,7 +562,7 @@ export function createQuality(hooks, caps, opts = {}) {
       // strong phone that lands at the bottom really run out of memory, or is the page killed for
       // something else? Only logged for now; the cap above is the same either way.)
       death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null };
-      store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap, t: Date.now(), v: 2 }));
+      store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap, t: Date.now(), v: 3 }));
       console.warn(`The last visit ended on screen at level ${alive.level + 1} (out of memory?): auto graphics stay at ${cap + 1} or lower`);
     }
   } catch {}
@@ -577,10 +587,12 @@ export function createQuality(hooks, caps, opts = {}) {
     try { sess()?.setItem(ALIVE, m); } catch {}
   };
   const markGone = () => { try { localStorage.removeItem(ALIVE); } catch {} try { sess()?.removeItem(ALIVE); } catch {} };
+  const markOpen = (on) => { if (opts.headless) return; try { on ? sess()?.setItem(OPEN, '1') : sess()?.removeItem(OPEN); } catch {} };
+  markOpen(true);
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => (document.hidden ? markGone() : markAlive()));
-    addEventListener('pagehide', markGone);
-    addEventListener('pageshow', markAlive);
+    addEventListener('pagehide', () => { markGone(); markOpen(false); });
+    addEventListener('pageshow', () => { markOpen(true); markAlive(); });
   }
   let capMs = 0;                   // time on screen at the cap this visit (lifts it by one for the next)
 
@@ -759,7 +771,7 @@ export function createQuality(hooks, caps, opts = {}) {
       stableMs += ms;
       if (cap < top && current === cap && ms < 1000 && (capMs += ms) > 600000) {
         capMs = -Infinity;           // once per visit
-        store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap + 1 }));
+        store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap + 1, v: 3 }));
       }
       if (stableMs > 30000 && current > heldBest) heldBest = current;
       keepLevel();

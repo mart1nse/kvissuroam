@@ -1510,7 +1510,11 @@ function substep(car, input, world, dt) {
   // can point the wheels along the car's way, which until then was a spin.)
   // (a rear-drive car's own, world.oppLockRwd, where the world gives one: Martin 19 Dec 2026, "more steering lock for
   // rwd cars for drift")
-  const opp = s.drive === 'rwd' && world.oppLockRwd > 0 ? world.oppLockRwd : world.oppLock;
+  // (and a powerful one's, world.oppLockHot from world.hotKw kW a tonne: Martin 20 Dec 2026, of Rapla's kart track,
+  // "perhaps 15 more degrees of oppostie lock for higher power rwd cars")
+  const rwd = s.drive === 'rwd';
+  const hot = rwd && world.oppLockHot > 0 && (s.engine.maxPowerKw ?? s.ref?.powerKw ?? 0) / s.mass * 1000 >= world.hotKw;
+  const opp = hot ? world.oppLockHot : rwd && world.oppLockRwd > 0 ? world.oppLockRwd : world.oppLock;
   const oppMax = opp > maxLock ? maxLock + (opp - maxLock) * sliding : maxLock;
   const capLock = (t) => { const m = t * align > 0 ? oppMax : maxLock; return Math.max(-m, Math.min(m, t)); };
   let target = capLock((steerIn * lockIn + align * follow * auto) * ease);

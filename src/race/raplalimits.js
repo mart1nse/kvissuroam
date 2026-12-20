@@ -76,12 +76,16 @@ export function raplaLimits(lap) {
     const from = Math.min(ia, ib), to = Math.max(ia, ib), poly = c.slice();
     for (let i = ib; i !== ia; i += ia > ib ? 1 : -1) poly.push([EX[k][i], EZ[k][i]]);
     poly.push([EX[k][ia], EZ[k][ia]]);
-    return { k, from, to, poly, c };
+    // (its box: a point outside it is outside the shape, and is not asked corner by corner)
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const q of poly) { x0 = Math.min(x0, q[0]); z0 = Math.min(z0, q[1]); x1 = Math.max(x1, q[0]); z1 = Math.max(z1, q[1]); }
+    return { k, from, to, poly, c, x0, z0, x1, z1 };
   });
   const inside = (poly, x, z) => {
     let o = false;
     for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
-      const [xa, za] = poly[a], [xb, zb] = poly[b];
+      // (read by index: taken apart as `[xa, za]` each corner made garbage, 18 KB a frame of a lap, 19 Dec 2026)
+      const pa = poly[a], pb = poly[b], xa = pa[0], za = pa[1], xb = pb[0], zb = pb[1];
       if ((za > z) !== (zb > z) && x < xa + (xb - xa) * (z - za) / (zb - za)) o = !o;
     }
     return o;
@@ -123,7 +127,7 @@ export function raplaLimits(lap) {
     if (d > reach) return d;
     if (d > 0) for (const r of relax) {
       if (r.k !== k) continue;
-      if (inside(r.poly, x, z)) return -0.01;
+      if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && inside(r.poly, x, z)) return -0.01;
       if (i >= r.from - 3 && i <= r.to + 3) d = Math.min(d, toLine(r.c, x, z));
     }
     return d;

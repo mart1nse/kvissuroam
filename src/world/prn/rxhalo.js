@@ -151,7 +151,9 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
     // (called once a frame: each mesh fades in or out over a second, src/race/fade.js)
     mode(m) {
       mode = m;
-      [[own, m !== 'off'], [shared, m === 'all']].forEach(([g, on], k) => { const a = fades[k](on); mats[k].opacity = a; g.visible = a > 0; });
+      // (no lists made for it: this runs every frame)
+      let a = fades[0](m !== 'off'); mats[0].opacity = a; own.visible = a > 0;
+      a = fades[1](m === 'all'); mats[1].opacity = a; shared.visible = a > 0;
     },
     update(x, z) {
       for (const ch of chunks) {

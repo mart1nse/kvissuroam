@@ -7,6 +7,7 @@
 // `hotlap`: they pass through it, and it fades near them), so anyone may always lap.
 // Laps go to the server only when they beat this browser's best in that car of all time or of the day: a lap is
 // 11 to 20 s, and the board wants the bests (the server keeps a record's replay and judges it: worker/velocheck.js).
+import { setText } from '../settext.js';
 import { fmtVelo as fmtTime } from './race.js';             // (to the thousandth: race.js fmtVelo)
 import { VELO_PART_S } from './laplines.js';
 import { VELO_TRACK, onOval, where, newLap, judgeStep, crossed, crossedSplit, SPLIT_KEY, lapDone, OFF_LONG, LAP_MIN_MS, SECTORS } from './velorules.js';
@@ -218,7 +219,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, onPart = null
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);
-      elTime.textContent = st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.000';
+      setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.000');
       renderBest(carId, carShort);
       let m = '';
       if (wall < st.msgUntil) m = st.msg;

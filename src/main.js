@@ -4042,6 +4042,7 @@ let replayAsk = 0;
 async function watchReplay(track, carOf) {
   if (track === 'drag') { watchDragHist(null, carOf); return; }
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
+  const fromBoard = !!board?.open;               // (opened from LAP TIMES: BACK TO LAP TIMES beside BACK TO MY CAR, and Esc)
   const ask = ++replayAsk;
   let rp = null;
   // (an ERM jump's: carOf is its id on the jump board, src/world/ermboard.js)
@@ -4060,9 +4061,15 @@ async function watchReplay(track, carOf) {
     if (mode !== 'drive' || dropping || respawning || bigmap.isOpen) { if (performance.now() - t0 < 60000) requestAnimationFrame(go); return; }
     if (track === 'raadi' && stage && !atRaadi() && !moved) { moved = true; stage.goStart(); requestAnimationFrame(go); return; }
     watch.start(mp.playReplay(track === 'velo' ? { ...rp, tag: rp.tag || `REPLAY · ${fmtTime((rp.lapMs || rp.ms) / 1000, 3)}` } : rp));
-    if (!watch.active) mp.stopReplay();
+    if (!watch.active) { mp.stopReplay(); return; }
+    if (fromBoard) watch.backTo(lapsBack);
   };
   go();
+}
+// BACK TO LAP TIMES (Martin 20 Dec 2026): the board again on the tab, city and scroll it was left at (board.js reopen)
+function lapsBack() {
+  if (mode !== 'drive' || overlayOpen()) return;
+  board?.reopen();
 }
 
 // The drag race's action replay (src/race/dragreplay.js): both cars from 2 s before green to past the line, on this
@@ -4109,6 +4116,7 @@ let dragHistAsk = 0;
 // race it was driven in, kept with the board's replays (worker/index.js dragBestKeep) with that race's entry for e)
 async function watchDragHist(e, best = null) {
   if (!watch || !(e?.rp || best)) return;
+  const fromBoard = !!board?.open;
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
   if (drag && (drag.phase === 'tree' || drag.phase === 'run')) { hud.toast('NOT ON A RUN', 1800); return; }
   const ask = ++dragHistAsk;
@@ -4139,6 +4147,7 @@ async function watchDragHist(e, best = null) {
     watch.start(mp.playPair(a, b));
     if (!watch.active) { mp.stopReplay(); dragRp = null; return; }
     document.body.classList.add('dragrp');
+    if (fromBoard) watch.backTo(lapsBack);
   };
   go();
 }

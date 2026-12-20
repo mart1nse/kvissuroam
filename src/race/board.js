@@ -635,6 +635,21 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     loadTop();
   }
   btn.addEventListener('click', show);
+  // BACK TO LAP TIMES from a replay started here (Martin 20 Dec 2026: "Put it to the same page as was last used to open
+  // the replay"): hide() keeps the tab, the city and the open rows, so the board is drawn again as it was left, and the
+  // scroll of it and of its lists is put back
+  let place = null;
+  const SCROLLS = '.tablelaps, .boards, .bcol, .lastlaps ol, .draghist';
+  function keepPlace() { place = { top: panel.scrollTop, inner: [...panel.querySelectorAll(SCROLLS)].map((n) => n.scrollTop) }; }
+  function reopen() {
+    panel.classList.remove('hidden');
+    render();
+    mp?.refreshBoard?.();
+    const p = place;
+    if (!p) return;
+    const put = () => { panel.scrollTop = p.top; panel.querySelectorAll(SCROLLS).forEach((n, i) => { if (p.inner[i]) n.scrollTop = p.inner[i]; }); };
+    put(); requestAnimationFrame(put);                         // (and once more after the layout, a picture or a font later)
+  }
   // (a drag race over while the ÜLENURME tab is up: its list again)
   dragHist?.watch(() => { if (!panel.classList.contains('hidden') && cityView === CITY && tab === 'drag') render(); });
   const record = (id) => {
@@ -680,7 +695,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const ot = e.target.closest('[data-otab]');
     if (ot) { otab = ot.dataset.otab; render(); return; }
     const rp = e.target.closest('[data-rp]');
-    if (rp) { const [track, car] = rp.dataset.rp.split('|'); onWatch(track, car); return; }
+    if (rp) { keepPlace(); const [track, car] = rp.dataset.rp.split('|'); onWatch(track, car); return; }
+    if (e.target.closest('[data-dhrp]')) keepPlace();      // (a race of LAST DRAG RACES: its own click plays it)
     // the everyday cars' row opens or closes the group, in every table at once
     if (e.target.closest('tr.gmain')) {
       everyOpen = !everyOpen;
@@ -697,5 +713,5 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); e.stopImmediatePropagation(); } }, true);
 
-  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => OTHERS.map((c) => oc[c].list).filter(Boolean), follow: (id) => picker?.follow(id), card: () => picker?.render(), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => OTHERS.map((c) => oc[c].list).filter(Boolean), follow: (id) => picker?.follow(id), card: () => picker?.render(), home: () => picker?.home(), show, reopen, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

@@ -49,7 +49,10 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
   let win = [], works = [], winMs = 0, lastBase = 1, cardLate = 0;
 
   const hz = () => 1000 / refresh;
-  const evenFor = (fps) => { const k = hz() / fps; return Math.abs(k - Math.round(k)) <= 0.2 ? Math.max(1, Math.round(k)) : 0; };
+  // (within 0.15 of a whole number of refreshes: 48 on 144 Hz and 41 on 165 still count, a 60 Hz screen's 50 does not.
+  // It was 0.2, and 60 / 50 is 1.2: on a screen measured at 60.00 Hz or a little under (59.94 is common) 50 counted as
+  // one refresh a picture and ran at the full 60; an outside review of 20 Dec 2026 found it)
+  const evenFor = (fps) => { const k = hz() / fps; return Math.abs(k - Math.round(k)) <= 0.15 ? Math.max(1, Math.round(k)) : 0; };
   // the refreshes a picture stays for a fixed choice (0: this screen cannot give it evenly)
   const thirty = () => Math.max(1, Math.round(hz() / 30));
   const capOf = (c) => (c === '50' ? 50 : c === '40' ? 40 : 0);

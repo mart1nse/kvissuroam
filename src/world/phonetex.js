@@ -187,12 +187,14 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     }, () => { loading--; rec.state = 'small'; rec.failed = true; pump(); });
   }
   // the full picture back on the card: one a call, and not two close together (each is a picture's worth of sending)
+  // (gives how many it sent, so the frame knows it sent a picture: the car's mirror then waits a frame, main.js sentNow)
   function wake(now = performance.now()) {
     const hurry = now < hurryUntil;
-    if (!ready.length || (!hurry && now - lastWake < WAKE_GAP)) return;
+    if (!ready.length || (!hurry && now - lastWake < WAKE_GAP)) return 0;
     lastWake = now;
     wakeOne();
-    if (hurry && ready.length) wakeOne();            // (after a jump: two a frame, the place is right in front of the player)
+    if (hurry && ready.length) { wakeOne(); return 2; }            // (after a jump: two a frame, the place is right in front of the player)
+    return 1;
   }
   function wakeOne() {
     let k = 0;

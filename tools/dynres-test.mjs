@@ -62,5 +62,30 @@ function run(d, secs, { pix, rest = 2, timed = true, js = 3, noise = 1.5 }, s0) 
   d.on = false;
   ok(d.scale === 1, 'switched off: full sharpness');
 }
+// a cap by the clock (40 or 50 on a 60 Hz screen, no card timer): the gaps the cap leaves on purpose are no late frames
+// (an outside review, 20 Dec 2026: such a page stepped to 90 % and back, the device doing perfectly)
+for (const fps of [50, 40]) {
+  const d = createDynres(), capMs = 1000 / fps;
+  let due = 0, drawn = 0;
+  for (let t = 0; t < 60000; t += R) {
+    if (t < due - R * 0.5) continue;
+    due = t - due > R ? t + capMs : due + capMs;
+    if (drawn) d.frame(t - drawn, 3, null, Math.max(R, capMs), true, R * Math.ceil(capMs / R - 0.01));
+    drawn = t;
+  }
+  ok(d.scale === 1, `${fps} by the clock on a 60 Hz screen, nothing late: full sharpness (${d.scale}${d.why ? ', ' + d.why : ''})`);
+}
+// the card's own time each frame: a beat (every sixth frame past the refresh, the rest with room) is late frames; its
+// running average never was (main.js now hands dynres each frame's own time)
+{
+  const beat = (t, s) => (t % 6 === 5 ? 19 : 10) * s * s + 1;
+  const d = createDynres();
+  for (let t = 0, s = 1; t < 30 * 60; t++) { const v = d.frame(R, 3, beat(t, s), R, true); if (v != null) s = v; }
+  ok(d.scale < 1, `a card past the refresh every sixth frame, by each frame's own time: steps down (${d.scale})`);
+  const e = createDynres();
+  let ema = 10;
+  for (let t = 0, s = 1; t < 30 * 60; t++) { ema += (beat(t, s) - ema) * 0.1; const v = e.frame(R, 3, ema, R, true); if (v != null) s = v; }
+  ok(e.scale === 1, `the same by its running average: never seen (${e.scale})`);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

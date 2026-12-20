@@ -161,6 +161,12 @@ const unevenShare = (gaps, R, every) => gaps.filter((g) => g > R * (every + 0.5)
   ok(Math.abs(c.fps - 50) < 0.5, `50 on 120 Hz (every 2nd refresh before the cap): ${c.fps.toFixed(1)} a second`);
   const d = cap(165, 2, '50');
   ok(Math.abs(d.fps - 50) < 0.7, `50 on 165 Hz: ${d.fps.toFixed(1)} a second`);
+  // (59.94 Hz, a common screen, and 60.00: 50 is a cap by the clock, not one refresh a picture at the full rate; the
+  // tolerance for "whole refreshes" was 0.2 and 60 / 50 is 1.2, an outside review of 20 Dec 2026)
+  for (const hz of [59.94, 60, 60.02]) {
+    const z = cap(hz, 1, '50');
+    ok(Math.abs(z.fps - 50) < 0.6, `50 on ${hz} Hz: ${z.fps.toFixed(1)} a second, not the screen's rate`);
+  }
   const e = cap(60, 1, '50', 10, (n) => (n % 50 === 0 ? 120 : 0));
   ok(e.fps < 50.5 && e.gaps.filter((g) => g < e.R * 0.5).length === 0, `a device that stalls now and then is not drawn twice to catch up (${e.fps.toFixed(1)} a second)`);
 }

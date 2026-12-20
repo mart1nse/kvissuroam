@@ -1172,6 +1172,9 @@ export async function loadWorldData(onProgress = () => {}) {
       if (decks.length === 0 || !deckAt(x, z, y + UNDER)) return false;
       const d = hit.deck;
       if (only !== undefined && d !== only) return false;
+      // (a railing as high as it is drawn, where a deck says so: a car asked from over its top flies over it, Rapla's
+      // supermoto bridge; elsewhere a railing holds a car at any height over the deck)
+      if (d.railH !== undefined && y - hit.y > d.railH) return false;
       const sgn = hit.lat > 0 ? -1 : 1;
       if (d.rs !== null) { if (!(d.rs[hit.seg] & d.rs[hit.seg + 1] & (hit.lat > 0 ? 1 : 2))) return false; }
       else if (d.rail === null || hit.seg < d.rail[0] || hit.seg >= d.rail[1]) return false;

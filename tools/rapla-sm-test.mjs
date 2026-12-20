@@ -104,6 +104,14 @@ const hold = await p.evaluate(async (SM) => {
   const yawAlong = Math.atan2(t[0], -t[1]);
   const r = run({ x: q[0], z: q[1], yaw: yawAlong + 0.9, y: q[2] }, 3);
   o.rail = { up: r.y - w.heightAt(r.x, r.z), off: Math.hypot(r.x - q[0], r.z - q[1]) };
+  // the glass holds a car only below its 1.05 m top (Martin, 20 Dec 2026: "make the rapla bridge barrier as high as it
+  // seems ... going over it is desired"): from the crest's way up at an angle, launched 3 m over the deck, a car flies
+  // over the side; set down on the deck the same way, the glass holds it
+  const over = (lift) => { const k2 = 44, q2 = D.pts[k2], t2 = [D.pts[k2 + 1][0] - D.pts[k2 - 1][0], D.pts[k2 + 1][1] - D.pts[k2 - 1][1]];
+    g.place({ x: q2[0], z: q2[1], y: q2[2] + lift, yaw: Math.atan2(t2[0], -t2[1]) + 0.35 }); car.vx = 25;
+    let most = 0; for (let k2 = 0; k2 < 90; k2++) { g.sim(1 / 60, { up: 0.6 }); const lt = Math.abs((car.x - q2[0]) * t2[1] - (car.z - q2[1]) * t2[0]) / Math.hypot(...t2); most = Math.max(most, lt); }
+    return most; };
+  o.overAir = over(3); o.overLow = over(0);
   // at the closed side of the far end, from the grass beside it, 0.9 m of deck over the ground there
   let e = D.pts.length - 1; while (D.pts[e][2] - D.ground[e] < 0.9) e--;
   const p0 = D.pts[e], te = [(D.pts[e + 1][0] - D.pts[e - 1][0]), (D.pts[e + 1][1] - D.pts[e - 1][1])], le = Math.hypot(...te), n = [te[1] / le, -te[0] / le];
@@ -127,6 +135,7 @@ const hold = await p.evaluate(async (SM) => {
   return o;
 }, SM);
 check('the railing holds a car on the deck', hold.rail.up > 2.5 && hold.rail.off < 12, `${hold.rail.up.toFixed(2)} m up after 3 s into it`);
+check('a car over the glass\'s top flies off the side, one on the deck is held', hold.overAir > 5 && hold.overLow < 3.3, `furthest from the middle ${hold.overAir.toFixed(1)} m launched 3 m up, ${hold.overLow.toFixed(1)} m on the deck`);
 check('a car on the grass beside a low end is kept out and not lifted', hold.side.lift < 0.25 && hold.side.across > hold.side.hw - 0.2, `${hold.side.across.toFixed(2)} m from the middle (deck ${hold.side.hw} m), ${hold.side.lift.toFixed(2)} m up`);
 check('a pylon\'s leg stops a car under the bridge at its bonnet', hold.pier.along < -0.5 && hold.pier.lift < 0.25 && Math.abs(hold.pier.nose) < 0.35, `its middle ${(-hold.pier.along).toFixed(2)} m before the leg, the bonnet's front ${hold.pier.nose.toFixed(2)} m from its face`);
 check('a car drives between a pylon\'s two legs', hold.gap.along > 2 && hold.gap.lift < 0.25, `${hold.gap.along.toFixed(2)} m past it after 4 s`);

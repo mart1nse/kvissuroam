@@ -90,6 +90,11 @@ const HW = D.hw, SLAB = D.slab;
 // few centimetres for a car's mirrors, where the steel bridge's railing stood 0.3 in; a pylon's leg is this thick along the
 // bridge (half; drawn 0.22 to 0.24), and the margin the physics asks a pier with is given back but for 5 cm
 const RAIL_IN = SCIFI ? 0.15 : 0.3, LEG_HALF = 0.12, PIER_GIVE = 0.2;
+// and the glass (the steel bridge's railing) holds a car only while it is lower than the glass's top: the physics asks
+// from 0.4 m over the wheels, so a car whose tyres are over the top flies over it (Martin, 20 Dec 2026: "make the rapla
+// bridge barrier as high as it seems. more powerful cars can jump off the bridge if takeoff at an angle"; it held a car
+// 8 m over the deck)
+const GLASS_H = 1.05;
 // m: where the deck is lower than this over the ground a car is kept from under its sides (the white bridge's ends are open
 // since 16 Dec 2026, Martin: "remove the full supports in the beginning and end and only use the light shafts", so this
 // is the slab itself to a car: under it a car's roof meets the slab; the steel bridge, ?smbridge=0, keeps its walls)
@@ -373,7 +378,7 @@ export function smWorld(world) {
   // the deck (stations a metre apart; heights from its left edge to its right: level across)
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const q of DP) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
-  deck = { kind: 1, hw: HW, pts: DP.map(([x, z, y]) => [x, z, y, y]), ws: null, rs: null, wall: 0, pr: null, rail: RAILS, w: 0, land: 0, b: '', name: 'supermoto bridge', own: true, ri: RAIL_IN, os: 0, nr: 0, scrub: RAIL_SCRUB,
+  deck = { kind: 1, hw: HW, pts: DP.map(([x, z, y]) => [x, z, y, y]), ws: null, rs: null, wall: 0, pr: null, rail: RAILS, w: 0, land: 0, b: '', name: 'supermoto bridge', own: true, ri: RAIL_IN, railH: GLASS_H + 0.4, os: 0, nr: 0, scrub: RAIL_SCRUB,
     x0: x0 - HW - 2, z0: z0 - HW - 2, x1: x1 + HW + 2, z1: z1 + HW + 2 };
   world.decks.push(deck);
   // its closed sides: a car on the ground beside a low end is kept out from under it (and so not lifted onto it); one on
@@ -515,7 +520,7 @@ const hash1 = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return 
 // wants to ride rthe railing"). One piece of CRACKS quads lying on the glass, flat until used, one small picture of two
 // crack stars; a hit beside an old crack widens that one, the oldest is used again when all are out. The scrubbing is
 // the deck's `scrub` (world.railPush, physics.js): rubbing along the railing takes off speed as the car leans on it.
-const CRACKS = 24, RAIL_AT = HW - 0.08, GLASS_H = 1.05, RAIL_SCRUB = 0.3, CRACK_V = 2;
+const CRACKS = 24, RAIL_AT = HW - 0.08, RAIL_SCRUB = 0.3, CRACK_V = 2;
 function crackPicture(T) {
   const cv = document.createElement('canvas');
   cv.width = T * 2; cv.height = T;

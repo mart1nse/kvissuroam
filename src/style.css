@@ -820,7 +820,7 @@ body.touch #people :is(.who, .me) small.rec .rc { display: none; }
 #drive.going #drivefill { display: block; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, var(--hot), var(--violet)); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
 #drive.going b { animation: drivepulse 1.1s ease-in-out infinite alternate; }
 @keyframes drivepulse { from { opacity: 1; } to { opacity: .35; } }
-body.drivego #menu > :not(#menurow):not(.logo), body.drivego #menurow > :not(#drive) { opacity: .32; filter: grayscale(.5); transition: opacity .25s, filter .25s; }
+body.drivego #menu > :not(#menurow):not(.logo):not(#ghead), body.drivego #ghead .gnav, body.drivego #menurow > :not(#drive) { opacity: .32; filter: grayscale(.5); transition: opacity .25s, filter .25s; }
 /* (the page come from the garage: a dark screen over the road until the car is whole and the ground is there, then the
    road comes out of it; main.js arriveReveal) */
 #arrivefade { position: fixed; inset: 0; background: #0a0318; pointer-events: none; z-index: 999; opacity: 1; transition: opacity .7s ease-out; }
@@ -1774,9 +1774,143 @@ body.touch #trackpick .tcity { flex-direction: row; font-size: clamp(9px, 1.25vw
 body.touch #trackpick .tcity button { gap: 1px; padding: .25em 1.1em .3em; }
 body.touch #trackpick .tcity b { letter-spacing: .14em; padding-left: .14em; }
 body.touch #trackpick .tcity small { font-size: max(7.5px, .72em); }
+/* The garage's top line (Martin 20 Dec 2026, layout B of the country menu's mockups: "lets go for b"; src/race/trackpick.js):
+   the logo on the left with its line centred under it ("remove "the circuit" from it and center under logo"), then in one
+   pill the countries' flags (only once two countries have cities), the city tabs, each with how many are online there,
+   and MAP, which opens WHERE TO? (src/race/wheremap.js). The cities' column at the tracks' left is gone with it. */
+#ghead { z-index: 2; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: max(12px, 1.9vh) max(22px, 2.6vw) 0; }
+#ghead .gbrand { display: flex; flex-direction: column; align-items: center; gap: .6em; flex: none; }
+#menu #ghead .logo { font-size: clamp(40px, min(4.7vw, 7.6vh), 84px); }
+#menu #ghead .tag { display: block; font-size: clamp(8px, .75vw, 11px); letter-spacing: .3em; padding-left: .3em; white-space: nowrap; max-width: none; text-align: center; }
+#ghead .tag .dot { margin: 0 .55em 0 .45em; }
+#ghead .gnav { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 22px; background: rgba(20, 8, 50, .5); min-width: 0; font-size: clamp(9px, min(.95vw, 1.55vh), 13px); }
+#ghead .gnav:empty { display: none; }
+#ghead .gflags, #ghead .tcity { display: flex; gap: 3px; }
+#ghead .gflags button { display: flex; align-items: center; gap: .7em; border: none; border-radius: 999px; padding: .55em 1.1em .55em .7em; font: inherit; color: #fff; background: transparent; opacity: .55; cursor: pointer; }
+#ghead .gflags button.on { background: rgba(255, 95, 162, .26); opacity: 1; box-shadow: inset 0 0 0 1px rgba(255, 95, 162, .5); cursor: default; }
+#ghead .gft { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+#ghead .gft b { white-space: nowrap; font-weight: 800; letter-spacing: .2em; }
+#ghead .gft small { white-space: nowrap; font-weight: 600; font-size: .7em; letter-spacing: .14em; color: #ffd0f1; }
+/* (the flags drawn, not emoji: Windows shows a flag emoji as two letters) */
+.gflag { display: block; flex: none; width: 2.3em; height: 1.53em; border-radius: .3em; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 2px 6px rgba(0, 0, 0, .35); }
+.gflag.ee { background: linear-gradient(#0072ce 0 33.3%, #111 33.3% 66.6%, #fff 66.6%); }
+.gflag.fi { background: linear-gradient(90deg, transparent 0 30%, #003580 30% 46%, transparent 46%), linear-gradient(transparent 0 38%, #003580 38% 62%, transparent 62%), #fff; }
+#ghead .gsep { width: 1px; align-self: stretch; margin: 4px 2px; background: rgba(255, 255, 255, .18); }
+#ghead .tcity button { display: flex; flex-direction: column; align-items: center; gap: .15em; border: none; border-radius: 999px; padding: .5em 1.35em; font: inherit; color: var(--cyan); background: transparent; opacity: .7; cursor: pointer; }
+#ghead .tcity b { font-weight: 800; font-size: 1.45em; letter-spacing: .2em; padding-left: .2em; white-space: nowrap; line-height: 1.1; }
+#ghead .tcity small { font-weight: 600; font-size: max(7.5px, .72em); letter-spacing: .12em; white-space: nowrap; }
+#ghead .tcity button.on { background: rgba(47, 243, 255, .26); opacity: 1; cursor: default; }
+#ghead .tcity button.full small { color: #ff9a7a; }
+#ghead .gmap { display: flex; flex-direction: column; align-items: center; gap: 1px; border: none; border-radius: 16px; padding: .35em .9em; font: inherit; color: var(--cyan); background: rgba(47, 243, 255, .1); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(47, 243, 255, .35); }
+#ghead .gmap svg { width: 2.4em; height: 2.4em; overflow: visible; }
+#ghead .gmap .fold { fill: rgba(47, 243, 255, .1); stroke: var(--cyan); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(47, 243, 255, .8)); }
+#ghead .gmap .pin { fill: var(--hot); stroke: #ffd0f1; stroke-width: 1.4; filter: drop-shadow(0 0 4px var(--hot)); }
+#ghead .gmap circle { fill: #fff; }
+#ghead .gmap span { font-weight: 800; font-size: .7em; letter-spacing: .24em; padding-left: .24em; }
+@media (hover: hover) and (pointer: fine) {
+  #ghead .tcity button:not(.on):hover, #ghead .gflags button:not(.on):hover { background: rgba(47, 243, 255, .16); opacity: 1; }
+  #ghead .gmap:hover { background: rgba(47, 243, 255, .24); }
+}
+#ghead button:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px; }
+/* phones and low windows: the logo smaller and the line under it gone, the pill one row; the track pills under it */
+@media (max-height: 520px) {
+  #ghead { padding: max(6px, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 0 max(3vw, env(safe-area-inset-left)); gap: 10px; }
+  #menu #ghead .logo { font-size: min(4.4vw, 9.4vh); }
+  #menu #ghead .tag, #ghead .gft b { display: none; }
+  #ghead .gnav { font-size: 10px; gap: 4px; padding: 3px; border-radius: 999px; }
+  #ghead .gflags button { padding: .3em .7em .3em .4em; gap: .4em; }
+  #ghead .tcity button { gap: 0; padding: .25em 1em .3em; }
+  #ghead .tcity b { font-size: 1.3em; letter-spacing: .14em; padding-left: .14em; }
+  #ghead .gmap { flex-direction: row; gap: 4px; border-radius: 999px; padding: .2em .8em .2em .5em; }
+  #ghead .gmap svg { width: 2.1em; height: 2.1em; }
+}
+body.touch #ghead { padding: max(6px, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) 0 max(3vw, env(safe-area-inset-left)); gap: 10px; }
+body.touch #menu #ghead .logo { font-size: min(4.4vw, 9.4vh); }
+body.touch #menu #ghead .tag, body.touch #ghead .gft b { display: none; }
+body.touch #ghead .gnav { font-size: clamp(9px, 1.25vw, 12px); gap: 4px; padding: 3px; border-radius: 999px; }
+body.touch #ghead .gflags button { padding: .3em .7em .3em .4em; gap: .4em; }
+body.touch #ghead .tcity button { gap: 0; padding: .25em 1em .3em; }
+body.touch #ghead .tcity b { font-size: 1.3em; letter-spacing: .14em; padding-left: .14em; }
+body.touch #ghead .gmap { flex-direction: row; gap: 4px; border-radius: 999px; padding: .2em .8em .2em .5em; }
+body.touch #ghead .gmap svg { width: 2.1em; height: 2.1em; }
+/* WHERE TO? (the top line's MAP, src/race/wheremap.js): a neon map of the countries with each city's dot and how many
+   are online, and beside it every city with its tracks; a phone's fills the screen */
+#where { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(8, 3, 24, .72); backdrop-filter: blur(4px); padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); box-sizing: border-box; }
+#where .wsheet { display: flex; gap: 22px; width: min(1180px, 96vw); height: min(680px, 92vh); box-sizing: border-box; padding: 20px; border-radius: 22px; background: linear-gradient(135deg, rgba(30, 10, 70, .94), rgba(14, 5, 38, .96)); box-shadow: 0 0 0 1px rgba(47, 243, 255, .3), 0 0 40px rgba(255, 43, 214, .25); color: #fff; font: 400 14px var(--font); }
+#where .wmap { flex: 1 1 0; min-width: 0; height: 100%; }
+#where .wnear { fill: rgba(120, 90, 190, .12); stroke: rgba(200, 170, 255, .25); stroke-width: 1.5; }
+#where .wfi, #where .wee { fill: rgba(47, 243, 255, .07); stroke: var(--cyan); stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(47, 243, 255, .7)); }
+#where .wee { fill: rgba(255, 95, 162, .1); stroke: var(--pink); filter: drop-shadow(0 0 6px rgba(255, 95, 162, .7)); }
+#where .wland { font: 400 34px 'Russo One', var(--font); letter-spacing: .3em; fill: rgba(255, 255, 255, .22); }
+#where .wsea { font-size: 18px; letter-spacing: .4em; fill: rgba(47, 243, 255, .45); font-style: italic; }
+#where .wdot { cursor: pointer; }
+#where .wdot circle { fill: #fff; }
+#where .wdot .wg { fill: var(--cyan); opacity: .35; filter: blur(6px); }
+#where .wdot.on circle:not(.wg) { fill: var(--sun); }
+#where .wdot.on .wg { fill: var(--sun); opacity: .6; }
+#where .wdot text { font-weight: 800; font-size: 30px; letter-spacing: .14em; fill: #fff; paint-order: stroke; stroke: rgba(14, 5, 38, .85); stroke-width: 6px; }
+#where .wdot .wn { fill: var(--cyan); font-size: 22px; }
+@media (hover: hover) and (pointer: fine) { #where .wdot:hover .wg { opacity: .8; } #where .wcity:hover { background: rgba(47, 243, 255, .1); } }
+#where .wside { flex: 0 0 min(440px, 42%); display: flex; flex-direction: column; min-height: 0; }
+#where .whead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+#where .whead b { font: 400 26px 'Russo One', var(--font); letter-spacing: .08em; color: var(--pink); text-shadow: 2px 2px 0 var(--hot); }
+#where .whead small { font-size: 11px; letter-spacing: .16em; color: var(--cyan); }
+#where .wlist { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+#where .wland2 { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; }
+#where .wland2 b { letter-spacing: .24em; font-weight: 800; }
+#where .wland2 small { font-size: 10px; letter-spacing: .14em; opacity: .65; margin-left: auto; }
+#where .wcity { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, .04); cursor: pointer; }
+#where .wcity.on { background: rgba(47, 243, 255, .16); box-shadow: inset 0 0 0 1px rgba(47, 243, 255, .45); }
+#where .wcity > b { font-weight: 800; letter-spacing: .18em; color: var(--cyan); }
+#where .wcity > small { font-size: 10px; letter-spacing: .12em; opacity: .75; white-space: nowrap; }
+#where .wcity.full > small { color: #ff9a7a; opacity: 1; }
+#where .wtr { display: flex; flex-wrap: wrap; gap: 5px; }
+#where .wtr button { border: none; border-radius: 999px; padding: 5px 10px; font: 700 10px var(--font); letter-spacing: .14em; color: #ffd0f1; background: rgba(255, 43, 214, .2); cursor: pointer; }
+#where .wtr button.on { background: var(--hot); color: #fff; }
+#where .wfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+#where .wfoot .neon { font-size: 13px; padding: 10px 26px; flex: none; }
+#where .wfoot small { font-size: 10px; letter-spacing: .12em; opacity: .6; }
+#where button:focus-visible, #where .wcity:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+@media (max-height: 520px) {
+  #where { padding: 0; }
+  #where .wsheet { width: 100vw; height: 100%; border-radius: 0; gap: 12px; padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); font-size: 11px; }
+  #where .wside { flex-basis: 52%; }
+  #where .whead { margin-bottom: 4px; }
+  #where .whead b { font-size: 18px; }
+  #where .wcity { grid-template-columns: 6em minmax(0, 1fr) auto; padding: 5px 9px; gap: 6px; }
+  #where .wtr button { padding: 4px 8px; font-size: 9px; }
+  #where .wfoot { margin-top: 6px; }
+  #where .wfoot small { display: none; }
+}
+/* (behind ?fin=1: body.gnew, src/race/trackpick.js GNEW) the picked track's card on a computer grows wide with the track's top five and its height along the lap (layout B) */
+#trackpick .gtop { display: none; }
+@media (min-height: 521px) {
+  body.gnew:not(.touch) #trackpick .tcard { flex-shrink: 1; min-width: 0; }
+  body.gnew:not(.touch) #trackpick .tx { min-width: 0; }
+  body.gnew:not(.touch) #trackpick .meta { overflow: hidden; text-overflow: ellipsis; }
+  body.gnew:not(.touch) #trackpick .tcard.on:has(.gtop) { aspect-ratio: auto; width: min(64vw, 98cqh * 4.4); flex: 0 1 auto; }
+  body.gnew:not(.touch) #trackpick:has(.tcard ~ .tcard ~ .tcard) .tcard.on:has(.gtop) { width: min(54vw, 98cqh * 3.8); }
+  body.gnew:not(.touch) #trackpick .tcard.on .meta u { display: none; }
+  body:not(.touch) #trackpick .gtop { display: flex; flex-direction: column; justify-content: center; gap: .3em; align-self: stretch; margin-left: auto; padding-left: 1.3em; border-left: 1px solid rgba(255, 255, 255, .14); min-width: 15em; max-width: 24em; flex: 1 1 19em; font-size: .78em; overflow: hidden; }
+  body:not(.touch) #trackpick .gtop > em { font: 400 1em 'Russo One', var(--font); letter-spacing: .1em; color: var(--pink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 8px rgba(255, 95, 162, .5); }
+  #trackpick .gtl { display: flex; flex-direction: column; gap: .12em; }
+  #trackpick .gtl > span { display: grid; grid-template-columns: 1.5em minmax(0, 1fr) auto auto; gap: .6em; align-items: baseline; white-space: nowrap; }
+  #trackpick .gtl i { font-style: normal; font-weight: 800; color: var(--cyan); }
+  #trackpick .gtl b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+  #trackpick .gtl small { font-size: .78em; opacity: .65; letter-spacing: .06em; }
+  #trackpick .gtl u { text-decoration: none; font-weight: 700; color: var(--sun); font-variant-numeric: tabular-nums; }
+  #trackpick .gtl .gnone { font-size: .85em; opacity: .7; letter-spacing: .14em; }
+  #trackpick .gprof { display: flex; flex-direction: column; gap: .15em; margin-top: .25em; }
+  #trackpick#trackpick .gprof svg { display: block; width: 100%; height: 2.7em; max-width: none; overflow: visible; }
+  #trackpick .gprof .ga { fill: rgba(47, 243, 255, .14); stroke: none; }
+  #trackpick .gprof .gl { fill: none; stroke: var(--cyan); stroke-width: 1.6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px rgba(47, 243, 255, .8)); }
+  #trackpick .gprof small { font-size: .7em; letter-spacing: .2em; opacity: .7; }
+}
 /* phones, and a window too low for the row: pills (under the logo on phones, in the corner on a low desktop window) */
 @media (max-height: 520px) {
   #trackpick { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(3vw, env(safe-area-inset-right)); width: auto; flex: none; min-height: 0; max-height: none; container-type: normal; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0; }
+  /* (behind ?fin=1 the top line holds that corner: the pills a row under it) */
+  body.gnew #trackpick { position: static; flex-direction: row; align-items: center; justify-content: center; margin: 2px 0 0; }
 }
 body.touch #trackpick { position: static; flex: none; width: auto; min-height: 0; max-height: none; container-type: normal; flex-direction: row; align-items: center; gap: 6px; margin: 2px 0 0; }
 @media (max-height: 520px) {

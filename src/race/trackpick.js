@@ -12,6 +12,7 @@ import { TALLINN, PARNU, RAPLA, HML, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG,
 import { stagePath, STAGE_KM } from './raadi.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
+import HEIGHTS from './heights.json';
 
 
 // a circuit's outline as SVG path data, north up, in a box `size` across
@@ -115,6 +116,30 @@ const CITIES = TLN_FLAG ? [
   ...(FIN_FLAG ? [{ id: 'hameenlinna', name: 'HÄMEENLINNA', meta: 'AHVENISTO', modes: [['race', 'NEW CIRCUIT']], path: ahvenisto, secs: 6 }] : []),
 ] : [];
 
+// The country over the cities (Martin 20 Dec 2026, of a garage with Finland's Hämeenlinna to come: "as we will have a
+// country dimension to the game now ... perhaps on the left near the city selectors there will also be a country one?
+// switching countries then should show the cities on nearly their usual spot"). A city's country is Estonia unless it
+// says otherwise here; the flags show only once two countries have cities (until then the top line is as it was).
+const COUNTRY_OF = { hameenlinna: 'fi' };
+export const COUNTRIES = [{ id: 'ee', name: 'EESTI' }, { id: 'fi', name: 'SUOMI' }].filter((k) => CITIES.some((c) => (COUNTRY_OF[c.id] || 'ee') === k.id));
+const countryOf = (city) => COUNTRY_OF[city] || 'ee';
+// (the new top line, the WHERE TO? map and the picked card's TOP 5 stay behind ?fin=1 until Finland launches with them:
+// Martin 20 Dec 2026, "make this stay behind fin=1 ... when launching finland ... the garage and city will go live together")
+const GNEW = new URLSearchParams(location.search).get('fin') === '1';
+// (the MAP button: a folded map with a pin, drawn as the rest of the garage's marks)
+const MAP_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path class="fold" d="M4 11l10-4 12 4 10-4v22l-10 4-12-4-10 4z M14 7v22 M26 11v22"/>'
+  + '<path class="pin" d="M26 3c-3.6 0-6 2.6-6 5.8 0 4.2 6 10.2 6 10.2s6-6 6-10.2C32 5.6 29.6 3 26 3z"/><circle cx="26" cy="8.8" r="2"/></svg>';
+// a lap's height along it (src/race/heights.json, tools/track-heights.mjs: 64 points from the start, metres over its
+// lowest) as a filled line under the picked card's top five
+function profile(h) {
+  if (!h) return '';
+  const top = Math.max(...h), k = top > 0 ? 34 / Math.max(top, 6) : 0, n = h.length - 1;
+  let d = '';
+  for (let i = 0; i <= n; i++) d += `${i ? 'L' : 'M'}${(i * 200 / n).toFixed(1)} ${(38 - h[i] * k).toFixed(1)}`;
+  return `<span class="gprof"><svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path class="ga" d="${d}L200 40L0 40Z"/><path class="gl" d="${d}"/></svg>`
+    + `<small>HEIGHT ON THE LAP · ${Math.round(top)} M</small></span>`;
+}
+
 // The drag strip at Ülenurme (?drag=1, desktop only, Martin 27 Nov 2026: "ÜLENURME TOOMEMÄE MAJORAADI, toomemäe in
 // the center and default pick"): a card left of Toomemägi. Its outline is the quarter mile seen from the start line,
 // two wide lanes running away into the distance as on the motorway sign without its bridge (Martin 28 Nov: "two wide
@@ -155,19 +180,38 @@ export function pickedTrack(drag = false) {
 // (null: not known); onView(city): the city whose tracks are shown changed; onCount(): ask again how many are online
 // dragAway: Tartu's cards seen from Tallinn's garage with the drag strip's first, as in Tartu (?drag=1 in the address
 // is kept by the city change: Martin 2 Dec, "if i have chosen drag=1 then when navigating to tartu, the ülenurme track card is not shown")
-export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null, drift = null }) {
+// top(city, id): the track's five quickest drivers [{ ms, name, car }], shown on the picked card on a computer
+export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null, drift = null, top = null }) {
   const own = drag ? [DRAG_CARD, ...TRACKS] : TRACKS;
   const cardsOf = (city) => (city === CITY ? own : city === 'tartu' && dragAway ? [DRAG_CARD, ...CITY_TRACKS.tartu] : CITY_TRACKS[city]);
   let view = CITY, awayPick = 'toome';           // the city whose tracks are shown, and the track picked of the other city's
   let picked = pickedTrack(drag);
-  // the cities first (?tln=1 without a city in the address), else this city's tracks
-  const cities = false;
+  // The garage's top line (Martin 20 Dec 2026: "quite a lot of room left and right the linnaring logo ... shove the
+  // linnaring logo to the left and use that new freed space on both platforms"): the logo with its line under it on the
+  // left, then the countries' flags, the city tabs and the MAP button that opens WHERE TO? (src/race/wheremap.js)
+  const menu = after.parentNode, logo = menu.querySelector('.logo');
+  const head = GNEW ? document.createElement('div') : null;
+  const nav = document.createElement('div');
+  nav.className = 'gnav';
+  if (GNEW) {
+    document.body.classList.add('gnew');
+    head.id = 'ghead';
+    const brand = document.createElement('div');
+    brand.className = 'gbrand';
+    (logo || after).before(head);
+    if (logo) brand.append(logo);
+    brand.append(after);
+    head.append(brand, nav);
+    // (its line without "the circuit", centred under the logo: Martin 20 Dec 2026)
+    after.innerHTML = 'Time-attack<i class="dot"></i>Race others<i class="dot"></i>Roam freely';
+  }
   const el = document.createElement('div');
   el.id = 'trackpick';
   el.setAttribute('role', 'radiogroup');
   el.setAttribute('aria-label', 'Track');
-  after.after(el);
-  let shown = '';
+  (head || after).after(el);
+  let shown = '', navShown = '';
+  const lastIn = {};                                // (the city last shown in each country, for its flag)
   // a card's outline: the tube, the start line across a lap (a start mark on a stage), the dot and its tail going round
   // (t.secs a time; p.draw: a card drawn its own way, the drag strip's)
   function outline(t) {
@@ -187,13 +231,28 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
     const r = d.top;
     return `<em class="dr">DRIFT</em><span class="dr">${r ? `<b>${fmtPts(r.pts)}</b><small>${escapeHtml(r.name || '')}${d.mine ? ` · YOU ${fmtPts(d.mine)}` : ''}</small>` : d.mine ? `<small>YOU ${fmtPts(d.mine)}</small>` : '<small>NO SCORE YET</small>'}</span>`;
   }
+  // the top line's flags, city tabs (the shown city's country's) and MAP button
+  function navHtml() {
+    const land = countryOf(view);
+    lastIn[land] = view;
+    const flags = COUNTRIES.length > 1 ? `<span class="gflags" role="radiogroup" aria-label="Country">${COUNTRIES.map((k) => `<button class="${k.id === land ? 'on' : ''}" data-country="${k.id}" role="radio" aria-checked="${k.id === land}">`
+      + `<i class="gflag ${k.id}"></i><span class="gft"><b>${k.name}</b><small data-cn="${k.id}"></small></span></button>`).join('')}</span><i class="gsep"></i>` : '';
+    const tabs = CITIES.length ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.filter((c) => countryOf(c.id) === land).map((c) => `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}"><b>${c.name}</b><small data-n="${c.id}"></small></button>`).join('')}</span>` : '';
+    return flags + tabs + (CITIES.length ? `<button class="gmap" data-gmap aria-label="Map of the cities">${MAP_ICON}<span>MAP</span></button>` : '');
+  }
+  // (the picked card's right side on a computer: the track's top five and its height along the lap)
+  function board(t, fmt) {
+    if (!top) return '';
+    const rows = top(view, t.id) || [];
+    return `<span class="gtop"><em>${escapeHtml(t.name)} · TOP 5</em><span class="gtl">${rows.length ? rows.map((r, i) => `<span><i>${i + 1}</i><b>${escapeHtml(r.name || '')}</b><small>${escapeHtml(r.car || '')}</small><u>${fmt(r.ms)}</u></span>`).join('') : '<small class="gnone">NO TIMES YET</small>'}</span>`
+      + `${profile(HEIGHTS[`${view}:${t.id}`])}</span>`;
+  }
   function render() {
     // (the cities: this one lit, as a picked track is)
     const away = view !== CITY, cards = cardsOf(view), sel = away ? awayPick : picked;
-    const html = cities ? CITIES.map((c) => { const n = online?.(c.id); return `<button class="tcard city${c.id === view ? ' on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}">
-        <span class="in">${outline(c)}<span class="tx"><b class="nm">${c.name}</b><small class="meta">${c.meta}</small>
-        <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${full?.(c.id) ? '<i class="full">SERVER FULL</i>' : n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></span></button>`; }).join('')
-      : (TLN_FLAG ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.map((c) => `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}"><b>${c.name}</b><small data-n="${c.id}"></small></button>`).join('')}</span>` : '') + cards.map((t) => {
+    const nh = GNEW ? navHtml() : '';
+    if (nh !== navShown) { navShown = nh; nav.innerHTML = nh; }
+    const html = (!GNEW && TLN_FLAG ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.map((c) => `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}"><b>${c.name}</b><small data-n="${c.id}"></small></button>`).join('')}</span>` : '') + cards.map((t) => {
       const on = t.id === sel, r = away ? recordOf?.(view, t.id) : record(t.id), m = !on ? null : away ? mineOf?.(view, t.id) : mine?.(t.id), fmt = t.fmt || ((ms) => fmtTime(ms / 1000));
       return `<button class="tcard${on ? ' on' : ''}" data-track="${t.id}" role="radio" aria-checked="${on}">
         <span class="in">${outline(t)}
@@ -201,7 +260,7 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
         <span class="modes">${t.modes.map(([c, w]) => `<i class="${c}">${w}</i>`).join('')}</span>
         <span class="dl"><em>RECORD</em><span>${r ? `<b>${fmt(r.ms)}</b>${on ? `<small>${escapeHtml(r.name || '')}${r.car ? ` · ${escapeHtml(r.car)}` : ''}</small>` : ''}` : '<small>NO TIME YET</small>'}</span>
         ${on ? `<em>YOUR BEST</em><span>${m ? `<b>${fmt(m.ms)}</b>` : '<small>–</small>'}</span>` : ''}${on && t.drift ? driftRow() : ''}</span>
-        </span></span>
+        </span>${on && GNEW ? board(t, fmt) : ''}</span>
       </button>`;
     }).join('');
     if (html !== shown) { shown = html; el.innerHTML = html; fit(); }
@@ -236,24 +295,57 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // city, smaller letter below online x", then "online: X", both cities): written into the buttons, not into the html compared above, so
   // a new count does not draw the cards again (and start their dots' laps over)
   function counts() {
-    for (const s of el.querySelectorAll('.tcity [data-n]')) {
+    for (const s of nav.querySelectorAll('[data-cn]')) {
+      const n = CITIES.filter((c) => countryOf(c.id) === s.dataset.cn).reduce((a, c) => a + (online?.(c.id) || 0), 0), t = `ONLINE: ${n}`;
+      if (s.textContent !== t) s.textContent = t;
+    }
+    for (const s of (GNEW ? nav : el).querySelectorAll('.tcity [data-n]')) {
       // (a full room says so instead, on a warm red, so a newcomer picks the other city: Martin 2 Dec 2026)
       const f = !!full?.(s.dataset.n), n = online?.(s.dataset.n), t = f ? 'SERVER FULL' : `ONLINE: ${n != null ? n : '–'}`;
       if (s.textContent !== t) s.textContent = t;
       s.parentNode.classList.toggle('full', f);
     }
   }
-  el.addEventListener('click', (e) => {
-    const c = e.target.closest('[data-city]');
-    if (c) {
-      c.blur();
-      if (c.dataset.city === view) return;
-      view = c.dataset.city;
+  // a city shown (a tab, a flag, the map), and with it its track picked (the map's track chips)
+  function showCity(city, track = null) {
+    if (city !== view) {
+      view = city;
       if (!cardsOf(view).some((x) => x.id === awayPick)) awayPick = 'toome';       // (three cities: a track the last one had and this has not)
-      render();
-      onView?.(view);
+    }
+    if (track && cardsOf(view).some((x) => x.id === track)) {
+      if (view !== CITY) awayPick = track;
+      else if (track !== picked) { picked = track; render(); onView?.(view); onPick?.(picked); return; }
+    }
+    render();
+    onView?.(view);
+  }
+  let whereOpen = false;
+  function openMap(btn) {
+    if (whereOpen) return;
+    whereOpen = true;
+    import('./wheremap.js').then(({ openWhere }) => openWhere({
+      menu, countries: COUNTRIES, cities: CITIES.map((c) => ({ id: c.id, name: c.name, country: countryOf(c.id), tracks: cardsOf(c.id).map((t) => ({ id: t.id, name: t.name })) })),
+      online: (c) => online?.(c) ?? null, full: (c) => !!full?.(c), view, picked: (c) => (c === CITY ? picked : c === view ? awayPick : 'toome'),
+      onPick: (c, t) => showCity(c, t), onClose: () => { whereOpen = false; btn?.focus({ preventScroll: true }); },
+    })).catch(() => { whereOpen = false; });
+  }
+  nav.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-gmap]');
+    if (m) { m.blur(); openMap(m); return; }
+    const f = e.target.closest('[data-country]');
+    if (f) {
+      f.blur();
+      const land = f.dataset.country;
+      if (land === countryOf(view)) return;
+      showCity(lastIn[land] || (countryOf(CITY) === land ? CITY : CITIES.find((c) => countryOf(c.id) === land)?.id));
       return;
     }
+    const c = e.target.closest('[data-city]');
+    if (c) { c.blur(); if (c.dataset.city !== view) showCity(c.dataset.city); }
+  });
+  el.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-city]');
+    if (c) { c.blur(); if (c.dataset.city !== view) showCity(c.dataset.city); return; }
     const b = e.target.closest('[data-track]');
     if (!b) return;
     b.blur();
@@ -268,11 +360,12 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   if (TLN_FLAG) setTimeout(() => onCities?.(), 0);
   // (and kept fresh while the garage shows: this city's from the players in the room, the other's asked of its room
   // at most every 30 s, board.js askOnline)
-  if (TLN_FLAG) setInterval(() => { if (!document.hidden && el.offsetParent) { onCount?.(); counts(); align(); } }, 3000);
-  // (the toggle's left side in line with the car picker below, its picked car's panel since 6 Dec; Martin 29 Nov 2026, "the city selector to
-  // lock in with the left hand side of the first car selector". The car row is centred and stops growing on a wide
-  // screen, so where that column starts is measured, when the garage or the car row changes size, and handed to the
-  // style sheet as --city-x (its width as --city-w); the scroll of the car row on a phone does not count)
+  if (TLN_FLAG) setInterval(() => { if (!document.hidden && el.offsetParent) { onCount?.(); counts(); if (!GNEW) align(); } }, 3000);
+  // (the live garage's city column, without ?fin=1: its left side in line with the car picker below, its picked car's
+  // panel since 6 Dec; Martin 29 Nov 2026, "the city selector to lock in with the left hand side of the first car
+  // selector". The car row is centred and stops growing on a wide screen, so where that column starts is measured, when
+  // the garage or the car row changes size, and handed to the style sheet as --city-x (its width as --city-w); the
+  // scroll of the car row on a phone does not count)
   let alignX = null, alignW = null, watched = null;
   function align() {
     const g = document.querySelector('#cards > .gcol');
@@ -282,12 +375,12 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
     const w = el.querySelector('.tcity')?.offsetWidth || 0;   // (and its width, for the empty piece at the row's other end)
     if (x !== alignX || w !== alignW) { alignX = x; alignW = w; el.style.setProperty('--city-x', `${x}px`); el.style.setProperty('--city-w', `${w}px`); }
   }
-  if (TLN_FLAG) { if (window.ResizeObserver) new ResizeObserver(() => align()).observe(el); requestAnimationFrame(align); }
+  if (TLN_FLAG && !GNEW) { if (window.ResizeObserver) new ResizeObserver(() => align()).observe(el); requestAnimationFrame(align); }
   // (the garage opens on the track the car is at, Martin 26 Nov: the TOOMEMÄGI button or H, then the garage and
   // DRIVE, took the car back to Raadi because the picker still said Raadi. Not a pick: no tyres change.)
   function follow(id) { if (id !== picked) { picked = id; render(); } }
   // (back on this city's own tracks: the car drove on here with the other city's still shown, main.js startDriving)
   function home() { if (view !== CITY) { view = CITY; render(); onView?.(view); } }
   // away: the other city's track picked here, { city, track, name } (null: this city's tracks are the ones shown)
-  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, fit, el };
+  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, fit, el, head };
 }

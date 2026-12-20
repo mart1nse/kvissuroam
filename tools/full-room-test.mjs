@@ -43,7 +43,7 @@ async function open({ full = true, other = answer(42), mobile = false, parnu = n
   return { p, state };
 }
 const look = (p) => p.evaluate(() => ({
-  btn: [...document.querySelectorAll('#trackpick .tcity button')].map((b) => `${b.dataset.city}:${b.querySelector('small').textContent}${b.classList.contains('full') ? '!' : ''}`).join(' '),
+  btn: [...document.querySelectorAll('.tcity button')].map((b) => `${b.dataset.city}:${b.querySelector('small').textContent}${b.classList.contains('full') ? '!' : ''}`).join(' '),
   note: document.querySelector('#fullnote.on')?.textContent || '',
   pill: [...document.querySelectorAll('#trackpills [data-n]')].map((e) => e.textContent).join('|'),
 }));

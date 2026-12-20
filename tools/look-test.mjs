@@ -34,10 +34,10 @@ const CASES = [
   ['smoothed', `${RAPLA}&aatest`, false, true, 4],   // (no patchy fog: its clouds drift by the clock, and the check compares pictures seconds apart)
   ['phone', RAPLA, true, true, 0],
   ['elsewhere', 'look=1&rich=0&aatest', false, true, 4],
-  // (the Audru circuit's trial of the whole look, ?rich=1 on a Pärnu page, 14 Dec 2026; and a Pärnu page without the key)
+  // (the Audru circuit's whole look, ?rich=1 on a Pärnu page from 14 Dec 2026, every Pärnu page's since 20 Dec; and one with ?rich=0)
   ['audru', 'audru=1&city=parnu&rich=1&aatest', false, true, 4],
   ['audruPhone', 'audru=1&city=parnu&rich=1', true, true, 0],
-  ['parnu', 'audru=1&city=parnu&aatest', false, false, null],
+  ['parnu', 'audru=1&city=parnu&rich=0&aatest', false, false, null],
   // (Tartu's trial of the look's light part, ?rich=1 on a Tartu page, 15 Dec 2026: the finish and a town's haze, no mirror)
   ['tartu', 'city=tartu&rich=1&aatest', false, true, 4],
   ['tartuPhone', 'city=tartu&rich=1', true, true, 0],

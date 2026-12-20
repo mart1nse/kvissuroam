@@ -115,7 +115,9 @@ export const PLAIN_WHY = (() => {
 // add a separate key to test it out?"). Pärnu is live: without the key nothing of it is there.
 // Rapla is live with it since 19 Dec 2026 (Martin: "switch rapla live to all players (w the rich look)"); a computer that
 // cannot carry the look (PLAIN_WHY above, as Tartu's and Tallinn's) gets the plain page there too, unless ?rich=1.
-export const RICH_LOOK = (RAPLA && q.get('rich') !== '0' && !PLAIN_WHY) || (PARNU && q.get('rich') === '1');
+// Pärnu's the same since 20 Dec 2026 (Martin: "launch rich look to pärnu"): every Pärnu page has it, ?rich=0 without, a
+// weak computer plain.
+export const RICH_LOOK = (RAPLA || PARNU) && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_AUDRU = PARNU && RICH_LOOK;
 export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same

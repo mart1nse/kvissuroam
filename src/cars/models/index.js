@@ -5,7 +5,6 @@ import { setCarPlate } from '../plate.js';
 import { deserializeCar } from './serial.js';
 import { useGlbBody } from './glbbody.js';
 import { markBack } from '../carback.js';
-import { bakeCarAO } from '../carao.js';
 import { outside } from '../../hitches.js';
 import { CITY } from '../../city.js';
 import { buildW201 } from './w201.js';
@@ -60,8 +59,7 @@ export function buildCarModel(id, opts) {
   forgetPlates();                                    // (any left by a build that failed)
   const car = build(id === 'bus' ? { city, ...opts } : opts);
   markBack(car?.group, id);                          // (the kinds whose back end mirrors less: carback.js)
-  // (its contact shading, once: in the car worker as a rule, src/cars/carao.js)
-  if (car?.group) bakeCarAO(car.group, { wheels: car.wheels });
+  // (its contact shading: the player's own car alone, baked by setCar in main.js, src/cars/carao.js)
   return car;
 }
 

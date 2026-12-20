@@ -48,6 +48,7 @@ const ROWS = [
   ['dapple', 'SUN DAPPLE (GROUND)', 0, 2, 0.05],
   ['cdapple', 'CAR SUN DAPPLE', 0, 2, 0.05],
   ['carao', 'CAR SHADING (CORNERS, ARCHES)', 0, 2, 0.05],
+  ['carlow', 'CAR SHADING LOW PARTS (BUMPERS, SILLS)', 0, 4, 0.05],
   ['carshade', 'CAR SHADE DIM (TREES, BRIDGES)', 0, 2, 0.05],
   // haze and fog
   ['haze0', 'HAZE FROM (M)', 0, 200, 5],

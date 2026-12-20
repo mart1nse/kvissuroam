@@ -1792,15 +1792,19 @@ told that only Audru had it: "yes it should be like audru, make this a default f
 
 ## A car's contact shading and its paint in shade (20 Dec 2026)
 Martin: "lets do this ... could this be on a slider?" (baked contact darkness on the cars), then of the paint's mirror and
-sky light in a tree's or a bridge's shade: "give it a separate slider and default should be that nothing is changed".
-`src/cars/carao.js`: every car is baked once when built (`buildCarModel`, in the car worker; a scanned body once a kind in
-the queue, `glbbody.js`, at 0.6): a grid of 3.5 cm cells of its shapes, wheels and the ground, 24 rays of 50 cm from each
-corner, one byte a corner (`carAO`). Its materials carry `userData.carAO` (a copy keeps it; three.js's standard copy()
-sets defines anew) and get a few lines after three.js's own ambient occlusion, with a word more in the program's key.
-The look's `carao` CAR SHADING (1) and `carshade` CAR SHADE DIM (0: four reads of the shadow picture 2 m deep, only while
-over 0). `?carao=0` without. Every piece drawn with a car's material carries `carAO` (`aoFill`; the parked cars' near
-version keeps it in `mergeNear` and `shareCorners`): a new part put on a car after its build goes through `aoFill`.
-A Rapla page has 6 programs more with it (100 for 94), made with the car's own before it is shown.
+sky light in a tree's or a bridge's shade: "give it a separate slider and default should be that nothing is changed"; then
+his sliders as defaults and "disable them perhaps on other cars seen at all? just to make sure not much cost", and the low
+parts on a slider of their own. `src/cars/carao.js`: the player's OWN car alone is baked (`ownCarAO` from setCar in
+`src/main.js`, about 60 ms in the garage; a scanned body in the queue as it goes on, `car.ownAO` in `glbbody.js`, at 0.6,
+on this car's own copies of the body's materials): a grid of 3.5 cm cells of its shapes, wheels and the ground, 24 rays of
+50 cm from each corner, one byte a corner (`carAO`). Its materials carry `userData.carAO` (a copy keeps it; three.js's
+standard copy() sets defines anew) and get a few lines after three.js's own ambient occlusion, with a word more in the
+program's key; the lines work only inside the own car's box (`CAR_AO_BOX`, its frame set each drawing), so a kit
+material other cars share does nothing on them. Other players' and parked cars are never baked: no program, memory or
+work more for them. The look's `carao` CAR SHADING (0.7), `carlow` CAR SHADING LOW PARTS (1, a multiplier for the
+bumpers, sills and arches' foot, up to some 0.6 m) and `carshade` CAR SHADE DIM (0.35: four reads of the shadow picture
+2 m deep, only while over 0). `?carao=0` without. A new part put on the car after its build goes through `aoFill`.
+A Rapla page has as many programs with it as without (94).
 
 ## A car's model: what turns and what does not (16 Dec 2026)
 Martin, of the GT3 RS: "brake calipers move with the car, should be stationary (this actually might be regular mistake -

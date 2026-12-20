@@ -19,6 +19,7 @@ import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE, CAR_LIFT, CAR_
 import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE } from './world/terrain.js';
+import { GRASS_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
@@ -1468,6 +1469,7 @@ function applyFx() {
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   if (groundMist) groundMist.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3; if (midMist) midMist.detail = groundMist ? groundMist.detail : 1;      // (the low mist: fewer patches on lower rungs)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
+  GRASS_FX.value = isTouch || k === 1 ? 1 : k >= 0.6 ? 0.8 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on a computer's lower rungs, src/world/rpl/grassfx.js)
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
   LOW_AT.z = skyClouds ? 2 : lowFx ? 1 : 0;

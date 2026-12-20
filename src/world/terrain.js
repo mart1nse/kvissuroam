@@ -671,8 +671,17 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           // (0.55: the tracks on gravel and earth half as strong as they were, Martin 23 Nov 20:15 "reduce the effect
           // of tyre marks on gravel")
-          vec4 gA = texture2D(uGravel, vWxz / ${GRAVEL_TILE.toFixed(2)});
-          vec4 gB = texture2D(uGravel, mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 3.13 + 0.37);
+          // (the gravel picture read only where gravel, earth or the sand spilt over a road's edge shows: two reads fewer
+          // for every other pixel of the ground, the night of 19 Dec 2026)
+          float gNeed = loose;
+          #ifdef EDGE_BLEND
+            gNeed = max(gNeed, eSpill);
+          #endif
+          vec4 gA = vec4(0.5), gB = vec4(0.5);
+          if (gNeed > 0.0) {
+            gA = texture2D(uGravel, vWxz / ${GRAVEL_TILE.toFixed(2)});
+            gB = texture2D(uGravel, mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 3.13 + 0.37);
+          }
           float gGrain = mix(gA.r, gB.r, 0.45);
           float gStone = (1.0 - rut) * nearK;
           float gLit = mix(1.0, gA.g / 0.5, gStone * 0.9) * mix(1.0, gB.b / 0.5, gStone * (1.0 - rut) * 0.75);

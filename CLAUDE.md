@@ -49,6 +49,13 @@ line and again before the PR. The sections under it say why and how; this is wha
   18.6 KB of garbage a frame that way, none since; its relaxed regions are asked only inside their own boxes). A search
   over all a lap's points for each of many things (`inOpen` in `src/world/rpl/kart.js`, 5.9 ms a frame on a slow
   computer while the start built) keeps the points in a grid of cells made once.
+- Each graphics level weighed (the night of 19 Dec 2026: a frame at Rapla on the software card 827 ms on HIGH, 659 on
+  MEDIUM, 266 on LOW; the scratch tool behind `driven-lap.cjs weigh`, standing, with `kvissuroam.gfx` set). On LOW the
+  tracks' tall grass was a tenth of the frame, as thick as on HIGH: it follows the level now (`GRASS_FX` in
+  `src/world/rpl/grassfx.js`, set in `applyFx`: 0.8 and 0.55 of the tufts on a computer's lower rungs, each a little
+  wider; 26 to 15 ms on LOW, the picture the same to the eye). Something new drawn as many small pieces or copies says
+  in `applyFx` what a lower rung keeps of it. And the ground's program reads the gravel picture only where gravel, earth
+  or an edge's spilt sand shows (two reads fewer a pixel elsewhere, the picture the same to the bit).
 - Phones: a phone keeps less of whatever it keeps near (`tightPhone`), builds no car models in its first seconds after
   DRIVE (`hold` in `src/world/parked.js`), and is checked with the phone tools of its city (memory, first minutes). A computer's extra is
   fine where the phone's is held.

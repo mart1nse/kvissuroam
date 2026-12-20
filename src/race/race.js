@@ -10,6 +10,7 @@
 // up Kroonuaia and back, the river loop backwards, Lai from the hill). On Pirita-Kose about every 10 m on its bends, so
 // more than about 14 m over a corner's inside cancels the lap (29 Nov 2026).
 // Near the track its edges glow faintly so the way is clear.
+import { setText } from '../settext.js';
 import { edgeLevel, pad } from './edgelevel.js';
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
@@ -990,7 +991,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       decor.group.visible = show;
       panel.classList.toggle('hidden', !show);
       if (show) {
-        elTime.textContent = st.running ? fmtTime(time - st.t0 + st.pen) : '0:00.00';
+        setText(elTime, st.running ? fmtTime(time - st.t0 + st.pen) : '0:00.00');
         if (drift) {
           // (written only when it changes: ten times a second at the most)
           const on = st.running && rec.on, pts = on ? drift.points : -1, live = on && drift.live;

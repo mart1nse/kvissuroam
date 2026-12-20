@@ -19,6 +19,7 @@
 // darker where they braked, and the grass torn up inside the apexes and on the outside of the exits.
 //
 // All built from src/race/raadi.json (tools/race/build-raadi.py) when the car comes within 600 m.
+import { setText } from '../settext.js';
 import * as THREE from 'three';
 import STAGE from './raadi.json';
 import { jobs } from '../jobs.js';
@@ -1212,7 +1213,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
       const show = st.phase !== 'idle' || dStart < 120;
       panel.classList.toggle('hidden', !show);
       if (show) {
-        elTime.textContent = fmtTime(st.phase === 'run' ? time - st.t0 + st.pen : st.phase === 'done' && st.doneT != null ? st.doneT : 0);
+        setText(elTime, fmtTime(st.phase === 'run' ? time - st.t0 + st.pen : st.phase === 'done' && st.doneT != null ? st.doneT : 0));
         panel.classList.toggle('idle', st.phase !== 'run' && st.phase !== 'done');
         renderBest(carId, carShort);
         if (st.phase === 'idle' && !elMsg.textContent) elMsg.textContent = 'DRIVE TO THE START LINE';

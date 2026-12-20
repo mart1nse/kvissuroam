@@ -42,6 +42,13 @@ line and again before the PR. The sections under it say why and how; this is wha
   begin with (`{ nx, nz, ... }`); read fields of a big object of its own or a typed list. HTML that changes while driving
   keeps its rows and rewrites only what changed, and never reads a size (`scrollHeight`, `getBoundingClientRect`) right
   after writing (the 60-player list of 24 Nov).
+  A figure written every frame (the lap clock, the speed, the gear) goes through `setText` (`src/settext.js`): the text
+  node's own data, only when it differs, never `textContent`, which throws the node away and makes one each time. And a
+  rule asked every frame or step that goes over a list of corners reads them by index (`poly[a][0]`), not by
+  `const [x, z] = poly[a]` (the night of 19 Dec 2026, a phone's driven lap of Rapla: the track limits' `inside` made
+  18.6 KB of garbage a frame that way, none since; its relaxed regions are asked only inside their own boxes). A search
+  over all a lap's points for each of many things (`inOpen` in `src/world/rpl/kart.js`, 5.9 ms a frame on a slow
+  computer while the start built) keeps the points in a grid of cells made once.
 - Phones: a phone keeps less of whatever it keeps near (`tightPhone`), builds no car models in its first seconds after
   DRIVE (`hold` in `src/world/parked.js`), and is checked with the phone tools of its city (memory, first minutes). A computer's extra is
   fine where the phone's is held.

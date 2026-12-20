@@ -2,6 +2,7 @@
 // rules are in src/race/rxrules.js. Made from the Pirita velodrome's (src/race/velolap.js): the lap clock is a
 // hotlap's, a lap starts at the line and the next starts as one ends (flying laps), a checkpoint half way, and the
 // laps are kept in this browser (no board on the server yet).
+import { setText } from '../settext.js';
 import { fmtTime } from './race.js';
 import { RX_PART_S } from './laplines.js';
 
@@ -238,7 +239,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);
-      elTime.textContent = st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.00';
+      setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.00');
       renderBest(carId, carShort);
       let m = '';
       if (wall < st.msgUntil) m = st.msg;

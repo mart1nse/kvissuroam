@@ -254,9 +254,21 @@ export function inOpen(x, z) {
   if (c) return true;
   // (squares compared, no Math.hypot: the builds of the grass, the wood floor and the map's trees ask this some
   // hundred thousand times behind the bar, and hypot was most of the asking)
-  for (let i = 0; i < N; i++) { const p = P[i], dx = x - p[0], dz = z - p[1], r = HW[i] + CLEAR; if (dx * dx + dz * dz < r * r) return true; }
+  // (and only the lap points of the 16 m squares round the point: every point of the lap was asked for each of them,
+  // 5.9 ms a frame of a slow computer's first seconds, the night of 19 Dec 2026)
+  if (!openGrid) {
+    openGrid = new Map();
+    for (let i = 0; i < N; i++) { const k = Math.floor(P[i][0] / 16) * 4096 + Math.floor(P[i][1] / 16); let l = openGrid.get(k); if (!l) openGrid.set(k, l = []); l.push(i); }
+  }
+  const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+  for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gz = cz - 1; gz <= cz + 1; gz++) {
+    const l = openGrid.get(gx * 4096 + gz);
+    if (!l) continue;
+    for (let j = 0; j < l.length; j++) { const i = l[j], p = P[i], dx = x - p[0], dz = z - p[1], r = HW[i] + CLEAR; if (dx * dx + dz * dz < r * r) return true; }
+  }
   return false;
 }
+let openGrid = null;
 // The track's painted tarmac as wide as its white lines (Martin, 13 Dec 2026: "the painted asphalt is wider in some
 // places" and "messes a bit up the kerbs"). The map has the track as a road 10.6 m wide all the way round, and the
 // ground paints every road at its one width; the lines are 7.9 to 11.1 m apart, 8.7 at most points, so the paint ran a

@@ -52,6 +52,8 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     + `<div class="scrub hidden"><button class="pp" data-act="watch-pause" title="Pause">${PAUSE}</button><span class="now"></span><div class="rail" title="Hold and slide to any moment of the lap"><i class="fill"></i><span class="run"><i class="knob"></i></span></div><span class="end"></span></div>`
     // (phones, Martin 2 Dec 2026: no keys there, so the other players are two arrow buttons either side of these)
     + `<div class="acts">${touch ? '<button class="nextp" data-step="-1" title="The player before">◀</button>' : ''}<button class="back" data-act="watch-back" title="Back to your own car (Esc)">BACK TO MY CAR${touch ? '' : ' <kbd>ESC</kbd>'}</button>`
+    // (a replay opened from LAP TIMES: back to that board as it was left, Esc too; Martin 20 Dec 2026)
+    + `<button class="lapsb hidden" data-act="watch-laps" title="Back to the lap times (Esc)">BACK TO LAP TIMES${touch ? '' : ' <kbd>ESC</kbd>'}</button>`
     // (Martin 29 Nov: your own car, stopped, just behind where the watched car is, facing their way; watching ends)
     + `<button class="jump" data-act="watch-jump" title="Your car to a standstill just behind theirs (J)">JUMP TO PLAYER${touch ? '' : ' <kbd>J</kbd>'}</button>${touch ? '<button class="nextp" data-step="1" title="The next player">▶</button>' : ''}</div>`
     + `<div class="hint">${HINT}</div>`;
@@ -76,7 +78,19 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   const elDot = el.querySelector('.who i'), elName = el.querySelector('.who b'), elCar = el.querySelector('.who .car'), elDev = el.querySelector('.who .dev'), elSt = el.querySelector('.who .st');
   const elHint = el.querySelector('.hint');
   let hintIs = HINT;
-  el.querySelector('.back').addEventListener('click', (e) => { e.stopPropagation(); stop(); });
+  const elBack = el.querySelector('.back'), elLaps = el.querySelector('.lapsb');
+  elBack.addEventListener('click', (e) => { e.stopPropagation(); stop(); });
+  // (a replay opened from LAP TIMES, Martin 20 Dec 2026: "Add a button next to back to my car: back to lap times. Put it to
+  // the same page as was last used to open the replay. Perhaps make esc go there as well?"): main.js hands the way back
+  // with backTo after the replay starts; it goes with the watching, whichever way that ends
+  let backFn = null;
+  function setBack(fn) {
+    backFn = fn || null;
+    elLaps.classList.toggle('hidden', !backFn);
+    el.classList.toggle('tolaps', !!backFn);       // (the Esc key's mark moves from BACK TO MY CAR to it)
+  }
+  function toLaps() { const fn = backFn; stop(); fn?.(); }
+  elLaps.addEventListener('click', (e) => { e.stopPropagation(); elLaps.blur(); toLaps(); });
   const elJump = el.querySelector('.jump');
   elJump.addEventListener('click', (e) => { e.stopPropagation(); elJump.blur(); jump(); });
   for (const b of el.querySelectorAll('.nextp')) b.addEventListener('click', (e) => { e.stopPropagation(); if (id && !busy()) step(+b.dataset.step); });
@@ -197,6 +211,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (!id && !canStart()) return;
     const was = id;
     if (was) { const w = mp.remote(was); w?.el.classList.remove('watched'); if (w?.rp) mp.stopReplay(); }
+    setBack(null);
     letGo(); setPaused(false); held = false; heldT = -1; barF = -1; barTxt = ''; skipAt = windAt = -Infinity;
     id = to; lostAt = 0; uiKey = ''; uiTimer = 0; rpOf = null;
     mp.hold?.(to);
@@ -215,6 +230,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (o?.rp) mp.stopReplay();                  // (a lap record's replay: gone with the watching)
     letGo(); setPaused(false); held = false; skipAt = windAt = -Infinity;
     id = null; shown = away = false;
+    setBack(null);
     mp.hold?.(null);
     el.classList.add('hidden');
     lapUi(null);
@@ -252,7 +268,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   // the game's own keys)
   addEventListener('keydown', (e) => {
     if (!id || busy()) return;
-    if (e.code === 'Escape') stop();
+    if (e.code === 'Escape') { if (backFn) toLaps(); else stop(); }
     else if (e.code === 'KeyJ') { if (!e.repeat) jump(); }
     else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       const dir = e.code === 'ArrowRight' ? 1 : -1;
@@ -448,6 +464,8 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
 
   return {
     start, stop, step, frame, jump,
+    // the way back to where the replay was opened (LAP TIMES): a button beside BACK TO MY CAR, and Esc
+    backTo(fn) { if (id) setBack(fn); },
     get id() { return id; },
     get active() { return !!id; },
     // the camera and the HUD follow this car once the ground under it is in (else our own)

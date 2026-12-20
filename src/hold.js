@@ -25,13 +25,19 @@ const OVER = 0.03;              // this share of a window's frames at the limit 
 const BAD = 0.1;                // and this share is acted on at once
 const ROOM = 0.86;             // of a refresh: the mean a window must stay under, with what a step bought added, to give it back
 
-export function createHold(steps) {
+// idle(i): the step at HOLD[i] would change nothing now (its effect is off: a look's value at 0), so a move goes past it
+// at once rather than spending a judged window on it, which would read as a step that bought nothing.
+export function createHold(steps, idle) {
   let k = 0, n = 0, late = 0, tight = 0, sum = 0, overRun = 0, clearRun = 0, settle = 0, clock = 0, best = Infinity;
   let calm = 0;                 // windows in a row with no frame at the limit
   let judge = null;             // the card before the step just taken: { mean, share }
   let flat = 0, fails = 0, barred = 0, gaveBack = -1e9, outside = false, quietUntil = 0;
   const gain = [];              // by step: the card's mean ms before and after it, as last judged
   function move(to, why) {
+    if (idle) {
+      if (to > k) while (to < steps && idle(to - 1)) to++;
+      else while (to > 0 && idle(to - 1)) to--;
+    }
     k = to; n = late = tight = sum = 0; overRun = clearRun = 0; settle = 1;
     return { to, why };
   }

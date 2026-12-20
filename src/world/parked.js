@@ -55,7 +55,7 @@ import { VAKSALI_CARS } from './vaksali.js';
 import { LENNUAKADEEMIA_CARS } from './lennuakadeemia.js';
 import { ULENURME_KONSUM_CARS } from './ulenurmekonsum.js';
 import { still, stir } from '../still.js';
-import { TALLINN, PARNU, RAPLA } from '../city.js';
+import { TALLINN, PARNU, RAPLA, HML } from '../city.js';
 import { TLN_ROWS } from './tln/parkedtln.js';
 import { LAIKE_CARS } from './tln/laike.js';
 import { FK_CARS } from './tln/fkkart.js';
@@ -156,6 +156,7 @@ function allSpots() {
   // town: src/world/prn/parkedprn.js, and on the Audru circuit's paddock and in its garages: src/world/prn/audrupaddock.js)
   // (Rapla, ?rapla=1: none of Tartu's; the kart track's paddock cars come with it, src/world/rpl/kart.js)
   if (RAPLA) return [];
+  if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
   if (PARNU) {
     const out = rowSpots(PRN_ROWS, MODELS);
     PRN_BUSES.forEach(([x, z, yaw], i) => out.push({ key: `pb${i}`, x, z, yaw, id: 'bus', paint: null, bus: true }));

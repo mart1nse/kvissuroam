@@ -46,7 +46,7 @@ def arclen(p):
     return np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
 
 
-def crossing_widths(tr, reach=26.0):
+def crossing_widths(tr, reach=26.0, even=True):
     """The track's widths as the game uses them: the scan's edge where crowns hide the photo's, and those within `reach` m
     of the crossing carried over from outside it, both roads.
 
@@ -74,4 +74,18 @@ def crossing_widths(tr, reach=26.0):
         ok = far > reach
         for w in (L, R):
             w[~ok] = np.interp(k[~ok], k[ok], w[ok])
+    if even:
+        L, R = even_edge(L), even_edge(R)
     return L, R
+
+
+def even_edge(w, med=7, sigma=4.0):
+    """An edge's distance from the trace, evened along the lap (Martin, 20 Dec 2026, of the first drive: "review as i
+    feel it was zigzaggy"). Each station's edge was read by itself, from the photo here and the scan there, so the
+    width stepped by up to 1.7 m between stations 2 m apart (0.39 m at the 95th percentile). A real edge is laid by a
+    paver: a median over 14 m takes the single misreads out, a Gaussian of 8 m the steps between sources. A change of
+    width that is really there (the pit lane's mouth, the stadium's loop) is tens of metres long and stays."""
+    import numpy as np
+    from scipy import ndimage
+    m = ndimage.median_filter(np.asarray(w, float), size=med, mode='wrap')
+    return ndimage.gaussian_filter1d(m, sigma, mode='wrap')

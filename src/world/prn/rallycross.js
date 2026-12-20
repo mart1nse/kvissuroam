@@ -92,6 +92,8 @@ export const INK = (() => {
   }
   return o;
 })();
+// (the course point where the link road is wholly on the circuit's tarmac: its middle 5 m inside the circuit's edge)
+const LINK_TO = 610;
 const prnd = () => ((pseed = (Math.imul(pseed, 1103515245) + 12345) >>> 0) / 4294967296);
 export function rxVectors(vectors) {
   pseed = 977;
@@ -220,6 +222,17 @@ export function rxVectors(vectors) {
       for (const [a, b] of runs(h0, e0 - 1, (i) => !redAt(i))) band(B, a, b, da, db, blue(t));
       for (let i = h0; i < e0 + 10; i++) if (redAt(i)) band(B, i, i + 1, da, db, `rgb(${Math.round(255 * redAt(i) * t)},0,255)`);
     }
+  }
+  // The link road from the gravel back to the circuit is the photo's own light tarmac, grass to the map, so the field's
+  // and the wood floor's litter lay over it (Martin, 20 Dec 2026, his picture of the exit: "gravel rallycross exit to
+  // track shoudl not get the litter on the racing road"). A red under the road's own (0.3) from the gravel's last blend
+  // to past the circuit's edge, half a metre wider than the course, says to the ground's program that it is a course's
+  // road: the photo stays, the litter goes. Laid by 'lighten', so the gravel's blue and the circuit's tarmac keep theirs.
+  {
+    const a = Math.floor(G1 - BLEND / 2), b = Math.min(N - 1, LINK_TO), ring = [];
+    for (let i = a; i <= b; i++) ring.push(out(RX.L, i, 0.5));
+    for (let i = b; i >= a; i--) ring.push(out(RX.R, i, 0.5));
+    over.push({ cover: 'rgb(77,0,0)', op: 'lighten', outer: ring, rx: 1 });
   }
 }
 

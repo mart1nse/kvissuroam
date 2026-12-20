@@ -373,6 +373,10 @@ enough to make that happen at DRIVE.
   `node tools/hold-test.mjs` holds the rules, and `tools/look-test.mjs` draws the less sharp frame. A new thing a player
   does not see when it is halved goes into `HOLD` before the sharpness, with its giving up and its taking back; where
   there is no finish and no mirror (every city but Rapla and Audru's trial) there is nothing to give up yet.
+  Before the sharpness, the effects' cheaper ways (Martin, 20 Dec 2026, after his weigh table: no slider's value changes):
+  the fog's shadows from four shells, not eight, and the low and medium mist with seven tenths of their patches
+  (`fxHoldPut` in `src/main.js`). While the hold still has such a step to take, the sharpness's own steps
+  (`src/dynres.js`) wait (`sharpWaits`), unless the hold found the card late whatever it gives up or is resting.
 - The frame's sharpness in small steps where the card's pixels are the limit (`src/dynres.js`; `?dynres=0` off; Martin,
   15 Dec 2026, the fifth general win: old laptops with built-in graphics, 4K screens, phones). Wherever the finish runs,
   a phone and a computer whose card cannot be timed too: 5 % of the width at a time down to 70 % (`look.scale`, beside

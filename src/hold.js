@@ -39,6 +39,8 @@ export function createHold(steps) {
     get step() { return k; },
     // the card is late whatever is given up (until it has been calm again)
     get outside() { return outside; },
+    // no step will be taken for a while (after steps that bought nothing)
+    get resting() { return clock < quietUntil; },
     get gains() { return gain.map((g) => (g ? [+g[0].toFixed(2), +g[1].toFixed(2)] : null)); },
     // frames not to be judged went by (the garage, a jump, the level changed): begin the window again
     reset() { n = late = tight = sum = 0; overRun = clearRun = 0; judge = null; settle = 0; },

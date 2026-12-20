@@ -789,7 +789,10 @@ export async function loadWorldData(onProgress = () => {}) {
   const tops = new Map();      // vehicles a car can stand on (setTops)
   let topCount = 0;
 
-  // Piers under the long spans: [x, z, along x, along z, half width across, top]. Only a car below the deck meets them.
+  // Piers under the long spans: [x, z, along x, along z, half width across, top, half thickness along, give]. Only a car
+  // below the deck meets them. give: metres of the car's own margin (the radius it is asked with) taken back, so a thin
+  // leg stops a car's side where it is drawn (Rapla's supermoto pylons)
+  const PIER_HALF = 0.45;
   const piers = [];
   for (const d of decks) {
     for (const [px, pz] of d.pr || []) {
@@ -797,7 +800,7 @@ export async function loadWorldData(onProgress = () => {}) {
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, P.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      piers.push([px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * 0.8, Math.min(P[k][2], P[k][P[k].length - 1])]);
+      piers.push([px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * 0.8, Math.min(P[k][2], P[k][P[k].length - 1]), PIER_HALF, 0]);
     }
   }
   function pierPush(x, z, y, r, out) {
@@ -806,8 +809,8 @@ export async function loadWorldData(onProgress = () => {}) {
       if (Math.abs(x - p[0]) > p[4] + 4 || Math.abs(z - p[1]) > p[4] + 4 || y > p[5] - UNDER) continue;
       const dx = x - p[0], dz = z - p[1];
       const al = dx * p[2] + dz * p[3], ac = -dx * p[3] + dz * p[2];          // along the bridge, across it
-      const qa = Math.abs(al) - 0.45, qc = Math.abs(ac) - p[4];
-      const dist = Math.hypot(Math.max(qa, 0), Math.max(qc, 0)) + Math.min(Math.max(qa, qc), 0);
+      const qa = Math.abs(al) - p[6], qc = Math.abs(ac) - p[4];
+      const dist = Math.hypot(Math.max(qa, 0), Math.max(qc, 0)) + Math.min(Math.max(qa, qc), 0) + p[7];
       if (dist >= r) continue;
       // out through the nearer face
       let na, nc;
@@ -962,8 +965,9 @@ export async function loadWorldData(onProgress = () => {}) {
         ledges.push(q);
       }
     },
-    // More piers (a bridge a place adds itself, src/world/rpl/supermoto.js): [x, z, across-its-thin-side x, z, half length, top]
-    addPiers(list) { for (const p of list) piers.push(p); },
+    // More piers (a bridge a place adds itself, src/world/rpl/supermoto.js): [x, z, across-its-thin-side x, z, half length, top,
+    // half thickness (0.45), give (0)]
+    addPiers(list) { for (const p of list) piers.push([p[0], p[1], p[2], p[3], p[4], p[5], p[6] ?? PIER_HALF, p[7] ?? 0]); },
     ledgeGive(k, v, pen, dt) { const b = ledges[k]; return b && b.give ? b.give(b, v, pen, dt) : null; },
     // A circle of radius r round (x, z), at height y, against those walls: writes the push direction and depth to
     // out[0..2], the wall's number to out[3], and returns true.
@@ -1156,6 +1160,8 @@ export async function loadWorldData(onProgress = () => {}) {
 
     // The deck a car at height y is on at the point, or null.
     deckUnder(x, z, y) { return decks.length !== 0 && deckAt(x, z, y + UNDER) ? hit.deck : null; },
+    // A bridge's piers alone (a car's nose and tail on the ground: physics.js pierEnds)
+    pierAt(x, z, y, r, out) { return piers.length !== 0 && pierPush(x, z, y, r, out); },
     // Railing of a bridge span: when a car at height y is against it, writes the push direction and
     // depth to out[0..2] and returns true. With only (a deck, from deckUnder): the railings of that deck alone,
     // for a car's nose and tail, which are held in by the railing of the deck its middle is on and not drawn in

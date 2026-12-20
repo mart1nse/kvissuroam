@@ -52,6 +52,8 @@
   "raplaPhone": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 18, "framesOver1MP": 10, "mostMPInAFrame": 2},
   "raplasm": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 12, "framesOver1MP": 10, "mostMPInAFrame": 2},
   "raplasmPhone": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 18, "framesOver1MP": 10, "mostMPInAFrame": 2},
+  "ahvenisto": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 12, "framesOver1MP": 10, "mostMPInAFrame": 2},
+  "ahvenistoPhone": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 18, "framesOver1MP": 10, "mostMPInAFrame": 2},
     "desktop": {"busyOver100ms": 2, "busyLongestMs": 150, "busyS": 1.2, "gapsOver100ms": 3, "jsP95Ms": 12},
     "phone": {"busyOver100ms": 2, "busyLongestMs": 150, "busyS": 1.2, "gapsOver100ms": 3, "jsP95Ms": 10},
     "lap": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "frontsMP": 36, "sentMP": 165, "framesOver1MP": 10, "mostMPInAFrame": 2.0},

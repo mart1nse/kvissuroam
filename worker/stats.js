@@ -108,7 +108,10 @@ const AD_KEY = /^(wb|an|tp|da|aa):(v|s|u|c)$/;
 
 // each other city's part of a stored row (the top level is Tartu)
 export const SUB = { tallinn: 'tln', parnu: 'prn', rapla: 'rpl' };
-const sub = (t, city) => (Object.hasOwn(SUB, city) ? (t[SUB[city]] ||= {}) : t);
+// (a city the stats do not know yet, one still hidden behind its key as Hämeenlinna behind ?fin=1 since 20 Dec 2026, is
+// counted nowhere: its figures went into Tartu's otherwise)
+export const HIDDEN = (city) => !!city && city !== 'tartu' && !Object.hasOwn(SUB, city);
+const sub = (t, city) => (Object.hasOwn(SUB, city) ? (t[SUB[city]] ||= {}) : HIDDEN(city) ? {} : t);
 
 // keep the numbers in a bundle sane: v rounded, between 0 and max
 const num = (v, max, dp = 0) => {
@@ -563,6 +566,7 @@ export class Stats extends DurableObject {
   // a minute of the online lobby (worker/index.js loadTick): RPC like addRace
   addLoad(s) {
     const now = typeof s?.t === 'number' && Math.abs(s.t - Date.now()) < 300000 ? new Date(s.t) : new Date();
+    if (HIDDEN(s?.city)) return true;
     const city = CITIES.includes(s?.city) ? s.city : 'tartu';
     // (the names driving this minute: never in the way of the load counts)
     try { if (Array.isArray(s?.drivers) && s.drivers.length) this.addDrivers(s.drivers, now, city); } catch (err) { console.error('drivers', err); }

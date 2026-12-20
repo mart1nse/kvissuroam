@@ -1,0 +1,37 @@
+# Finland: the Ahvenisto circuit and Hämeenlinna (behind `?fin=1`)
+
+The fifth city, the first outside Estonia. Its data is the National Land Survey of Finland's (Maanmittauslaitos) open
+data, CC BY 4.0: the orthophoto of 2026, the open laser scans of 2020 and 2026 (0.5 points a square metre), the
+Topographic Database of 2025. Frame EPSG:3067 (ETRS-TM35FIN), heights N2000. The game's frame for it:
+x = E - 360365, z = 6765950 - N, y = H - 100 (`tools/bake/config.py`, CITY `hameenlinna`). Credit in every shipped
+`meta.json` (`attribution`), with the years; the data is modified (gridded, tiled, toned, the track fitted).
+
+The source pack (rasters, point clouds, geopackages, reference photographs) is never in the repository or in `public/`:
+unzip it outside and point `FIN_SRC` at it. Nothing is taken from Google Street View, from videos or from gallery
+photographs. No paid scan, no municipal map service.
+
+In order, each a few seconds to four minutes:
+
+    export FIN_SRC=/path/to/the/unzipped/pack
+    python3 tools/fin/ahvenisto-edges.py /tmp/edges.json          # the lap's line and both edges, photo and scan
+    python3 tools/fin/ahvenisto-ground.py /tmp/edges.json /tmp/track.json   # heights, tilt, the crossing, the bends' table
+    python3 tools/fin/ahvenisto-lap.py /tmp/track.json            # src/race/ahvenisto.json, src/world/hml/ahvenisto-shape.json
+    python3 tools/fin/ahvenisto-dress.py /tmp/track.json          # src/world/hml/ahvenisto-rails.json
+    python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
+    node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
+    node tools/race/pace-geometric.mjs ahvenisto                  # worker/pace-ahvenisto.json; LAP_MIN = 1.3 x its lap
+    node tools/ahvenisto-test.mjs                                 # dev server: the key, the ground, the crossing, two laps
+
+The measured track (`track.json`, kept in the project's shared folder as `finland/ahvenisto-track.json`) is the one
+source for all of them. `common.py` `crossing_widths` is where the widths the game uses are settled: the scan's edge
+where crowns hide the photo's, and the roads' own widths carried across the bridge.
+
+Rules that came out of the first stage:
+- The lap is never scaled to a published length. The trace measures 2,817 m (the lap's middle line 2,825 m); the
+  operator says 2,840 m. Public timing stays behind the key until that is settled on site data.
+- The photo reads an edge short under overhanging crowns and long at the bridge (its shadow, its parapets); the scan's
+  intensity reads 0.8 m narrow over the whole lap. Neither alone is the edge.
+- The scans class the bridge's deck as ground: its returns are taken out before the ground is gridded.
+- The cutting under the bridge is hard-edged only under the deck and 2.2 m wider than the abutments drawn in it; the
+  abutments stop cars as piers (they have a top), never as solids, which would stop a car up on the deck too.
+- The rails of the wooded lap stand by a rule (`ahvenisto-dress.py`), not by survey: each run says `rule` or `photo`.

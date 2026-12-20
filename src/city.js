@@ -60,8 +60,13 @@ try {
     localStorage.setItem('kvissuroam.raplaLaunch', '1');
   }
 } catch { /* private mode: nothing kept */ }
+// Hämeenlinna, Finland, the fifth city and the first of another country (Martin 20 Dec 2026: "Let's go and start building
+// ahvenisto and hämeenlinna ... Keep the new city hidden under fin=1 perhaps until we are satisfied with it"): the Ahvenisto
+// circuit first (public/data/hml/, baked by tools/fin from the National Land Survey of Finland's open data), its own room
+// 'hameenlinna'. Only a page whose address says ?fin=1 knows of it: no other page lists it, counts it or can go there.
+export const FIN_FLAG = RAPLA_FLAG && q.get('fin') === '1';
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
-export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : 'tartu';
+export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : picked === 'hameenlinna' && FIN_FLAG ? 'hameenlinna' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
 // the city a change of city put there, and the ?tln=1 of the time before the launch, come off once this browser
 // remembers the city by itself, so www.linnaring.com is what shows, is shared and is bookmarked. A link with
@@ -81,6 +86,7 @@ export const TARTU = CITY === 'tartu';
 export const TALLINN = CITY === 'tallinn';
 export const PARNU = CITY === 'parnu';
 export const RAPLA = CITY === 'rapla';
+export const HML = CITY === 'hameenlinna';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
@@ -117,7 +123,7 @@ export const PLAIN_WHY = (() => {
 // cannot carry the look (PLAIN_WHY above, as Tartu's and Tallinn's) gets the plain page there too, unless ?rich=1.
 // Pärnu's the same since 20 Dec 2026 (Martin: "launch rich look to pärnu"): every Pärnu page has it, ?rich=0 without, a
 // weak computer plain.
-export const RICH_LOOK = (RAPLA || PARNU) && q.get('rich') !== '0' && !PLAIN_WHY;
+export const RICH_LOOK = (RAPLA || PARNU || HML) && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_AUDRU = PARNU && RICH_LOOK;
 export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same
@@ -127,12 +133,12 @@ export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_TALLINN = TALLINN && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_TOWN = RICH_TARTU || RICH_TALLINN;
 // every city a page may be in or go to, in the order they are shown, and how each is written
-export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
-export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA' };
-export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA' };
-export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla' };
+export const CITIES = FIN_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna'] : RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
+export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA' };
+export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HML' };
+export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla', hameenlinna: 'Hämeenlinna' };
 export const CITY_NAME = NAMES[CITY];
-const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/' };
+const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/' };
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)
 // (on the dev server, ?mapdir=name reads public/data/name/ instead: a test copy of a map, such as one cut into
@@ -152,7 +158,7 @@ export function api(path) {
 export const OTHERS = CITIES.filter((c) => c !== CITY);
 export const OTHER = OTHERS[0];
 export function apiOf(city, path) { return city === 'tartu' ? path : `${path}${path.includes('?') ? '&' : '?'}city=${city}`; }
-export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu', rapla: 'kvissuroam.laps.rapla' };
+export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu', rapla: 'kvissuroam.laps.rapla', hameenlinna: 'kvissuroam.laps.hameenlinna' };
 // its map's first files, fetched quietly once it is picked in the garage, so the load after DRIVE has them at hand
 const fetched = new Set();
 export function fetchAhead(city) {

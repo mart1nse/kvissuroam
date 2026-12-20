@@ -14,7 +14,8 @@ const HEAT = 250;                // heat map squares, metres (the same as HEAT i
 
 const params = new URLSearchParams(location.search);
 // (never in stealth mode, ?off=100: see net/stealth.js)
-const on = params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
+// (and none from a city still hidden behind its key: Hämeenlinna behind ?fin=1, 20 Dec 2026)
+const on = CITY !== 'hameenlinna' && params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
 const EVERY = 300000;
 
 const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, err: [] });

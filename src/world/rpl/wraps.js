@@ -25,6 +25,12 @@ export const WRAP_R = 0.42, WRAP_H = 0.8;
 export const SHINE = typeof location === 'undefined' || !/[?&](shine|rich)=0/.test(location.search);
 const TYRES = 4;
 const MASS = 108;                       // kg: four car tyres and the film, three times as heavy as they weigh (Martin 17 Dec 2026: "make the wrapped tire stacks everywhere 3x heavier"; 36 before)
+// how they keep to the ground (Martin, 20 Dec 2026: "the rapla wrapped tire stacks do drift around a lot, make them stick
+// more to the ground"): a shove hands one 0.4 of the speed it did (the rest the grass and the film's knot hold at once),
+// it slides to a stop at 24 m/s² where it took 9, and goes no further than STRAY m. The car's own bump is as before.
+// A car grazing a row at 10 degrees and 15 m/s moved 20 bundles a mean 3.9 m (the furthest 10.9) before, 11 a mean
+// 0.7 m (1.6) now.
+const TAKE = 0.4, SLIDE = 24, STRAY = 12;
 const FALL_V = 3.2;                     // m/s: one shoved faster than this falls over
 const NEAR_D = 38;                      // m: nearer than this to the car a bundle is drawn in its fine shape
 const RED = new THREE.Color(0xd23a30), WHITE = new THREE.Color(0xf2f0ea);
@@ -265,7 +271,7 @@ function* filmMaterial(phone) {
 export function wrapBundles(world, list, { phone = false, shadows = true } = {}) {
   const n = list.length, NEAR_N = phone ? 10 : 18;
   const W = addTyreWall(world, list.map(([x, z]) => ({ x, z, bx: 1, bz: 0, room: 1e3, tyres: 1 })),
-    { name: 'rapla wrapped bundles', r: WRAP_R, h: WRAP_H, mass: MASS, slide: 9, most: 60, fly: Infinity, pop: Infinity, rock: 0.7 });
+    { name: 'rapla wrapped bundles', r: WRAP_R, h: WRAP_H, mass: MASS, slide: SLIDE, most: STRAY, take: TAKE, fly: Infinity, pop: Infinity, rock: 0.7 });
   const rnd = rndOf(41);
   // (of various heights, Martin 14 Dec 2026: "also they have various height": three tyres' worth to nearly five)
   const base = list.map(([x, z]) => ({ x, z, y: 0, yaw: rnd() * 6.283, sy: [0.76, 0.88, 0.97, 1.0, 1.06, 1.16][Math.floor(rnd() * 6)] + (rnd() - 0.5) * 0.05 }));
@@ -408,7 +414,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
   const n = list.length, sc = plastic ? 1 : R / WRAP_R;
   const stacks = [];
   for (const [x, z, yaw] of list) for (const sg of [-1, 1]) stacks.push({ x: x + Math.cos(yaw) * HALF * sg, z: z + Math.sin(yaw) * HALF * sg, bx: 1, bz: 0, room: 1e3, tyres: 1 });
-  const W = addTyreWall(world, stacks, { name: plastic ? 'rapla plastic barriers' : 'rapla wrapped wall', r: R, h: plastic ? PLASTIC.h : WRAP_H * BLOCK_UP, mass: plastic ? 90 : 126, slide: 10, most: 40, fly: Infinity, pop: Infinity, rock: 0.8 });
+  const W = addTyreWall(world, stacks, { name: plastic ? 'rapla plastic barriers' : 'rapla wrapped wall', r: R, h: plastic ? PLASTIC.h : WRAP_H * BLOCK_UP, mass: plastic ? 90 : 126, slide: plastic ? 10 : SLIDE, most: plastic ? 40 : STRAY, take: plastic ? 1 : TAKE, fly: Infinity, pop: Infinity, rock: 0.8 });
   const base = list.map(([x, z, yaw]) => ({ x, z, y: 0, yaw }));
   // The film's blocks on a computer: the fine shape (2080 triangles) for the NEAR_B nearest the car within NEAR_D, the
   // rest in that shape thinned to 480 (`thinned`; 14 Dec 2026, a frame's parts timed: every block was drawn fine wherever it stood, 148

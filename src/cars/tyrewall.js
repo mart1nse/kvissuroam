@@ -50,12 +50,14 @@ const FOOT_A = 3, FOOT_K = 110, FOOT_RUB = 0.15, FOOT_V = 6;
 // car going slower into it than that (a big tractor tyre, Audru's rallycross: Martin 7 Dec 2026 "bouncy and will move on
 // very hard impact just a bit"): the car bounces off it as off a fixed thing, and only what was over hold moves it,
 // `give` of it. rock: how much a light knock throws the car's side up (tyreThrow), 1 as Pirita's; less, the side that
-// met it rises less until the hit is a hard one (full at ROCK_FULL m/s)
-export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1, rock = 1 } = {}) {
+// met it rises less until the hit is a hard one (full at ROCK_FULL m/s). take: how much of the speed a shove hands a
+// stack it keeps, 1 as Pirita's; less, the ground holds the rest at once (Rapla's wrapped bundles, which sit on the grass
+// in their film: Martin 20 Dec 2026, "do drift around a lot, make them stick more to the ground")
+export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1, rock = 1, take = 1 } = {}) {
   const n = stacks.length;
   const f = () => new Float64Array(n);
   const W = {
-    name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, ROCK: rock, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(), ins: f(), foot: f(),
+    name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, ROCK: rock, TAKE: take, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(), ins: f(), foot: f(),
     lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
     wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
@@ -268,7 +270,7 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
         if (dv > 0) { W.vx[i] += nx * dv; W.vz[i] += nz * dv; W.tilt[i] = Math.max(W.tilt[i], Math.min(0.08, dv * 0.04)); }
       } else {
         J = ((1 + W.E) * vn) / (1 / W.MS + k);
-        const dv = J / W.MS;
+        const dv = (J / W.MS) * W.TAKE;
         W.vx[i] += nx * dv; W.vz[i] += nz * dv;
         // (leant over by the shove, and left leaning a little)
         W.tilt[i] = Math.max(W.tilt[i], Math.min(0.16, dv * 0.022));
@@ -290,7 +292,7 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
       const jt = Math.sign(vt) * Math.min(Math.abs(vt) / (1 / m + (rt * rt) / iz), 0.3 * J);
       wv[0] -= (jt * tx) / m; wv[1] -= (jt * tz) / m;
       car.yawRate -= (rt * jt) / iz;
-      if (over <= JAM && !W.hold) { W.vx[i] += (tx * jt) / W.MS * 0.5; W.vz[i] += (tz * jt) / W.MS * 0.5; }
+      if (over <= JAM && !W.hold) { W.vx[i] += (tx * jt) / W.MS * 0.5 * W.TAKE; W.vz[i] += (tz * jt) / W.MS * 0.5 * W.TAKE; }
       if (vn > tmpHit.v) tmpHit.v = vn;
       const vr = W.ROCK < 1 ? vn * (W.ROCK + (1 - W.ROCK) * Math.min(1, vn / ROCK_FULL)) : vn;
       if (vr > tmpHit.r) { tmpHit.r = vr; tmpHit.px = ox; tmpHit.py = oy; }

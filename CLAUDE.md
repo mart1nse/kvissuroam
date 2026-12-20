@@ -319,6 +319,17 @@ enough to make that happen at DRIVE.
   screen with COPY, in the console and in `__game.weigh`. The car moving breaks it off, all back on. While it runs nothing
   else judges the card. A new effect with a value or a switch of its own gets a line in `WEIGH_LOOK` / `weighList` in
   `src/main.js`. `node tools/weigh-test.mjs` holds the arithmetic.
+  And quietly on players' computers (`quietWeigh` in `src/main.js`; `?weigh=0` never, `?weigh=quiet` every visit): one
+  visit in three of a computer whose card can be timed weighs two effects picked at random behind its loading bar once
+  the start has settled (some 3 s more under the bar, 10 at most; DRIVE under the bar breaks it off), and /stats sums
+  them by system and rung (`wgt`, the card "Effect costs on players' cards"). Read that card before guessing what an
+  effect costs a real card.
+- One heavy thing for the card a frame (an outside review, 20 Dec 2026): the kept shadow's half-second redraw of its
+  still part waits for a frame that sends nothing to the card (a second at most; a step of its box, the sun turning and
+  things that moved are drawn at once), and the car's look round and the water's true mirror give way to a frame that
+  drew it (`shadowCache.did`, as they give way to a frame that sent something). The card's line names such frames: the
+  shadow drawn whole and the water's mirror, their mean ms and how many were at the limit (`SHADOW`, `WATER` in
+  `src/cardframes.js`). Something new that draws the scene again in a frame gives way the same way.
 - The card's timer does not see every late frame (the same day, his Mac in fullscreen, 2554 by 1438: with the looks
   drawn and nothing written the line read "11.5 11.6 11.0 11.7 11.7 11.0 ms", 0 of 600 frames at the limit, and a
   recording of that very run showed a frame twice 320 times in 36 s, two, four and six frames apart; three rewrites of

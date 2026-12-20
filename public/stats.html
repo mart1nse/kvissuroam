@@ -561,7 +561,7 @@
 
     // technical health, folded at the very bottom and closed (Martin 10 Dec 2026: he does not read these himself;
     // they are kept for the threads that chase stutters and crashes, and the API is unchanged)
-    var th = crashes(t) + deaths(t) + freezes(t) + hitches(t);
+    var th = crashes(t) + deaths(t) + freezes(t) + hitches(t) + effects(t);
     th += card('Loading time', 'Until the garage is ready.', bars(['<5', '5-10', '10-20', '20-40', '40+'].map(function (k) { return [k.replace('<', 'under ').replace('40+', 'over 40') + ' s', (t.load || {})[k] || 0]; }), { keep: true, colour: C.sun }));
     th += card('Frame rate', 'Share of driving time at each frame rate.', bars(['60+', '45-60', '30-45', '20-30', '<20'].map(function (k) { return [k.replace('<', 'under ') + ' fps', (t.fps || {})[k] || 0]; }), { keep: true, show: dur, colour: C.sun }));
     th += card('Graphics level', 'Where auto graphics settled. Share of driving time; the top level is the sharpest the device allows.', bars(rowsOf(t.gfx, function (k) { return 'level ' + k; }).sort(function (a, b) { return b[0].localeCompare(a[0], 'en', { numeric: true }); }), { keep: true, show: dur, colour: C.sun }));
@@ -1081,6 +1081,25 @@
   }
 
   // ---- pages that died on screen, as the graphics crash guard saw them (src/quality.js, from 24 Nov 2026):
+  // what each effect costs players' graphics cards (src/weigh.js: two effects weighed behind the loading bar on one
+  // visit in three on a computer whose card can be timed, from 20 Dec 2026): one row per effect, system and rung
+  function effects(t) {
+    var o = t.wgt || {}, rows = {};
+    Object.keys(o).forEach(function (k) {
+      var p = k.split('|'), id = p.slice(0, 3).join('|');
+      (rows[id] = rows[id] || { os: p[0], fx: p[1].slice(1), e: p[2], on: 0, off: 0, n: 0 })[p[3]] += o[k];
+    });
+    var list = Object.keys(rows).map(function (k) { return rows[k]; }).filter(function (r) { return r.n > 0; });
+    if (!list.length) return '';
+    list.forEach(function (r) { r.ms = (r.on - r.off) / r.n; r.base = r.on / r.n; });
+    list.sort(function (a, b) { return b.ms - a.ms; });
+    var tot = 0; list.forEach(function (r) { tot += r.n; });
+    var body = '<table class="trouble"><thead><tr><th>Effect</th><th>System</th><th>Rung effects</th><th class="n">Card ms it costs</th><th class="n">Share of the frame</th><th class="n">Frame, all on</th><th class="n">Weighs</th></tr></thead><tbody>' +
+      list.map(function (r) {
+        return '<tr><td>' + esc(r.e) + '</td><td>' + esc(r.os) + '</td><td>' + esc(r.fx) + '</td><td class="n">' + (r.ms >= 0 ? '+' : '') + r.ms.toFixed(2) + '</td><td class="n">' + Math.round(r.ms / r.base * 100) + '%</td><td class="n">' + r.base.toFixed(1) + ' ms</td><td class="n">' + fmt(r.n) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    return fold('effects', "Effect costs on players' cards", fmt(tot) + ' weighs', 'Behind the loading bar on one visit in three, a computer whose graphics card can be timed (Chrome, Edge) switches two effects off for a moment each and compares the card\'s time a frame with and without them, in the garage\'s view. Rung effects: 1 the full effects, 0.6 and 0.35 the lower rungs. A figure from a few weighs is noise; trust rows with dozens. On a Mac, ?weigh=1 does the whole list standing in DRIVE. Counted from 20 Dec 2026.', body);
+  }
   // one row per kind of death, to tell a phone out of memory from a page killed for something else
   function deaths(t) {
     var o = t.death || {}, keys = Object.keys(o);

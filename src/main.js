@@ -23,7 +23,7 @@ import { GRASS_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
-import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST } from './cardframes.js';
+import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER } from './cardframes.js';
 import { createHold } from './hold.js';
 import { createDynres } from './dynres.js';
 import { createWeigh, weighPanel } from './weigh.js';
@@ -841,7 +841,7 @@ gpuTimer.each = (ms, what) => {
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
-  if (weigh?.running) { if (!(what & (CARD_SENT | CARD_FIRST))) weigh.note(ms); return; }      // (the effect weigh's frames: nothing else judges them)
+  { const w = weighing(); if (w) { if (!(what & (CARD_SENT | CARD_FIRST))) w.note(ms); return; } }      // (the effect weigh's frames: nothing else judges them)
   if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) { holdTo(hold.note(ms, gfx.meter.frame)); cardPeak = Math.max(cardPeak, ms); }
 };
 // The card's own time of the frames that came back since the last frame drawn, the longest of them (-1: none came back,
@@ -859,7 +859,8 @@ function cardNow() {
 }
 function cardWhat(progs0, tex0) {
   return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || lastFrame.car > 0 ? CARD_SENT : 0)
-    | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0);
+    | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0)
+    | (shadowCache?.did ? CARD_SHADOW : 0) | (waterMirror?.drew ? CARD_WATER : 0);
 }
 const lag = createLag(renderer.getContext());   // how far the picture is behind the game (see createLag)
 // short hitches while driving and what each was (src/hitches.js), for the options window and /stats
@@ -1662,6 +1663,40 @@ function holdLine() {
 const WEIGH_ON = params.get('weigh') === '1' && !isTouch && gpuTimer.available;
 // (?weightake=4&weighsettle=2: a short run, for the tests on this machine's software frames)
 const weigh = WEIGH_ON ? createWeigh({ take: +params.get('weightake') || undefined, settle: +params.get('weighsettle') || undefined }) : null;
+// And quietly on players' computers (Martin, the same day, "yep" to it): on one visit in three, a computer whose card can
+// be timed weighs two effects picked at random behind its loading bar once the start has settled (some 3 s more under
+// the bar at 60 frames a second, its frames at the full rate; 10 s at most), and the figures go to /stats ("Effect costs on players' cards"). The loading
+// screen covers it, so nothing is seen blinking. `?weigh=0` never, `?weigh=quiet` every visit (and in tests).
+const QUIET_WEIGH = !WEIGH_ON && !isTouch && gpuTimer.available && params.get('weigh') !== '0'
+  && (params.get('weigh') === 'quiet' || (!gpu.software && !xlow && !navigator.webdriver && Math.random() < 1 / 3));
+const QUIET_TEST = QUIET_WEIGH && params.get('weigh') === 'quiet';
+const quiet = QUIET_WEIGH ? createWeigh({ settle: +params.get('weighsettle') || 8, take: +params.get('weightake') || 30 }) : null;
+const QUIET_CAP = +params.get('weighcap') || 10000;      // (a card at 30 frames a second takes some 6 s)
+let quietT = 0;
+const weighing = () => (weigh?.running ? weigh : quiet?.running ? quiet : null);
+// (behind the bar: true while it runs, so the bar waits; it gives up after 10 s)
+function quietWeigh(now) {
+  if (!quiet) return false;
+  if (quiet.running) {
+    if (now - quietT < QUIET_CAP) return true;
+    quiet.stop('too long'); console.info('the effect weigh behind the bar gave up (too long)');
+    return false;
+  }
+  if (quietT) return false;
+  quietT = now;
+  const L = weighList();
+  for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+  if (L.length < 1) return false;
+  quiet.onChange = () => {
+    if (quiet.running || !quiet.result) return;
+    const fx = gfx.levels[gfx.level]?.fx ?? 1;
+    stats.weigh(quiet.result.items, fx);
+    console.info(quiet.text(`effects weighed behind the loading bar (fx ${fx})`));
+  };
+  const ok = quiet.start(L.slice(0, 2));
+  if (ok) console.info(`weighing ${L.slice(0, 2).map((e) => e.id).join(' and ')} behind the loading bar`);
+  return ok;
+}
 const weighOff = { mirror: false, water: false, shadow: false };
 const WEIGH_LOOK = [['fshadow', 'FOG SHADOWS'], ['lens', 'LENS STREAK'], ['shaft', 'SUN SHAFTS'], ['dof', 'LENS BLUR'],
   ['lowc', 'LOW CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
@@ -1696,6 +1731,7 @@ function weighStart() {
 }
 // (each frame: starts after 3 s standing in DRIVE, breaks off when the car moves or the page leaves DRIVE)
 function weighFrame(dt) {
+  if (quiet?.running) quiet.frame();
   if (!weigh) return;
   const ok = mode === 'drive' && !readyOn && !document.hidden && !watch?.active && !bigmap?.isOpen;
   const still = ok && Math.hypot(car.vx, car.vy) < 0.3;
@@ -3404,7 +3440,7 @@ function settleBehindBar() {
   let last = t0;
   L.classList.add('settle');
   barTo(88, 99, CAP / 1000);
-  const done = () => { if (!settling) return; settling = null; stage?.settled?.(); drawRound(); window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
+  const done = () => { if (!settling) return; settling = null; quiet?.stop('drive'); stage?.settled?.(); drawRound(); window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
   settling = done;
   // (what still held it at the cap, for a look in the console: `__settleBusy`)
   const busyNow = () => [jobs.pending > 0 && `jobs ${jobs.labels.slice(0, 4).join(', ')}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
@@ -3426,13 +3462,16 @@ function settleBehindBar() {
       if (!even && now - t0 > CAP) { window.__settleBusy = busyNow(); console.info('garage shown at the cap, still', window.__settleBusy); }
       // (the round once the start stands: the frames after it judged again)
       if (even && ROUND && !rounded && now - t0 < CAP) { drawRound(); gaps.length = 0; requestAnimationFrame(look); return; }
+      // (and the effect weigh's quiet run, on one visit in three: quietWeigh)
+      // (?weigh=quiet: also on a start that never settles, as this machine's software drawing, for the tests)
+      if (((even && now - t0 < CAP) || (QUIET_TEST && now - t0 > CAP)) && quietWeigh(now)) { requestAnimationFrame(look); return; }
       if (even || now - t0 > CAP) done(); else requestAnimationFrame(look);
     } catch (err) { console.error(err); done(); }     // (a look that fails must not leave the loading screen up for good)
   };
   requestAnimationFrame(look);
   // (and the cap kept by the clock too: the looks ride on drawn frames, and a page whose frames stopped stood behind
   // its bar for good. A page in the background draws none: its garage is there when it is looked at again)
-  const guard = setInterval(() => { if (!settling) { clearInterval(guard); return; } if (performance.now() - t0 > CAP + 3000) { clearInterval(guard); window.__settleBusy = ['no frames']; done(); } }, 1000);
+  const guard = setInterval(() => { if (!settling) { clearInterval(guard); return; } if (quiet?.running && performance.now() - quietT < QUIET_CAP) return; if (performance.now() - t0 > CAP + 3000) { clearInterval(guard); window.__settleBusy = ['no frames']; done(); } }, 1000);
 }
 
 // Arrived by the city button (offTo): the blur of the city left stays over the road while the car is put on this
@@ -5657,7 +5696,7 @@ let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, pac
 const MENU30 = !isTouch && params.get('menu30') !== '0';
 let menuSlow = false;
 function menuEvery() {
-  menuSlow = MENU30 && mode === 'menu' && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
+  menuSlow = MENU30 && mode === 'menu' && !quiet?.running && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
   return menuSlow ? Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
 }
 // capMs: a frame rate cap the screen cannot give in whole refreshes (FRAME RATE 50 or 40 on a 60 Hz screen, src/pace.js):
@@ -6474,14 +6513,14 @@ function frame(ts) {
       // (the water's pieces ask the card whether the frame showed any of them: the true mirror is drawn for those only)
       if (waterMirror) waterMirror.seeing = true;
       if (occlusion) { occlusion.frame(rawDt); occlusion.seeing = true; }
-      if (weighOff.shadow) renderer.shadowMap.autoUpdate = false; else shadowCache?.arm(dt, model.group);
+      if (weighOff.shadow) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || lastFrame.car > 0);
       try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow) shadowCache?.done(); }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
-      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0); }
+      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0 || !!shadowCache?.did); }
       if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null, 60, reflect?.wasAt);
-      if (waterMirror) waterMirrorFrame(sentNow > 0 || lastFrame.car > 0);
+      if (waterMirror) waterMirrorFrame(sentNow > 0 || lastFrame.car > 0 || !!shadowCache?.did);
     } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end(cardWhat(progs0, tex0));
     lag.mark();
@@ -6501,12 +6540,12 @@ function frame(ts) {
   // ---- graphics quality follows the measured frame rate (src/quality.js)
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
   weighFrame(rawDt);
-  if (weigh?.running || settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
+  if (weighing() || settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
   const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  { const card = cardNow(), judged = !weigh?.running && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
+  { const card = cardNow(), judged = !weighing() && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
     steadyPace.frame(rawDt * 1000, jsMs, card, judged, baseEvery, !!ch);
     // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
     dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), judged, capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every); }
@@ -6538,7 +6577,7 @@ function frame(ts) {
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh } : {
-  hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
+  hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,

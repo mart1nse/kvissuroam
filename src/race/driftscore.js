@@ -20,7 +20,7 @@
 //     a second go at a corner after R and driving back and forth add nothing
 //   - the combo, as the Audru drift run of 7 Dec 2026 had it (Martin 14 Dec: "use the same drift scoring metrics
 //     displaay/view that was used then"): x 1 at the start of a slide, COMBO_RATE more for each second it goes on, to
-//     COMBO_MAX. A change of side keeps it: up to GRACE seconds (1.5) without a slide lose nothing. Straightening for longer,
+//     COMBO_MAX. A change of side keeps it: up to GRACE seconds (2) without a slide lose nothing. Straightening for longer,
 //     a spin, leaving the tarmac, R, or sliding on without getting further along the lap puts it back to 1.
 //   - a spin (the car over DRIFT_SPIN to its way for SPIN_HOLD seconds; Martin 19 Dec 2026: "move to 110 and add also the
 //     hold and make the hold 0,5s", DRIFT_V 8: a moment past it that is caught is no spin) while a slide's combo is still going throws away that slide's points
@@ -30,12 +30,12 @@
 // combo (about 100 000 for Rapla's 1027 m, which no drive gets near: the combo takes 33 s of one slide to fill).
 
 export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 110;     // degrees
-export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.5;            // (src/race/driftrules.js of the Audru run; GRACE 1 s until 19 Dec 2026, Martin: "ye 1.5", a slow car's flick to the other side)
+export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 2;              // (src/race/driftrules.js of the Audru run; GRACE 1 s until 19 Dec 2026, Martin: "ye 1.5", a slow car's flick to the other side; 2 since 20 Dec, "make rwd car drift transition hold from 1.5 to 2s", DRIFT_V 10)
 // (on the wider ground of Martin's blue lines a slide counts only within DRIFT_REACH m of the white line: 19 Dec 2026, "a
 // little bit is ok, but not to the full extent of the new borders, perhaps 12 meters or so for drift", then "sorry meant
 // 1-2m. perhaps 2m?", DRIFT_V 9)
 export const DRIFT_REACH = 2;
-export const DRIFT_V = 9;                                           // the rules' number: the server counts its kept laps again when it changes
+export const DRIFT_V = 10;                                          // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
 import { raplaLimits, DIMS, FREE } from './raplalimits.js';
 

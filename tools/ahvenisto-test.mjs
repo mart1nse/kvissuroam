@@ -54,7 +54,7 @@ const g = await p.evaluate(({ P, HW, S }) => {
   for (let i = 0; i < N; i++) { const d = Math.abs(w.floorAt(P[i][0], P[i][1], S.y[i] + 0.4) - S.y[i]); sum += d; if (d > worst) { worst = d; at = i; } }
   o.height = { worst: +worst.toFixed(3), at, mean: +(sum / N).toFixed(3) };
   // the most tilted station off the stadium: the car set down there
-  let ti = 0; for (let i = 385; i < 1312; i++) if (Math.abs(i - S.upper) > 20 && Math.abs(i - S.lower) > 20 && Math.abs(S.tilt[i]) > Math.abs(S.tilt[ti])) ti = i;
+  let ti = 0; for (let i = (S.wood || [385])[0]; i < (S.wood || [0, 1312])[1]; i++) if (Math.abs(i - S.upper) > 20 && Math.abs(i - S.lower) > 20 && Math.abs(S.tilt[i]) > Math.abs(S.tilt[ti])) ti = i;
   const a = P[ti], c = P[(ti + 1) % N];
   __game.place({ x: a[0], z: a[1], yaw: Math.atan2(c[0] - a[0], -(c[1] - a[1])) });
   __game.sim(2, {});
@@ -71,7 +71,7 @@ const g = await p.evaluate(({ P, HW, S }) => {
   // the edges on the wooded lap
   const now = (x, z) => w.surfaceAt(x, z);
   let inBad = 0, outBad = 0, n = 0, skipped = 0; const worstOut = [];
-  for (let i = 385; i < 1312; i++) {
+  for (let i = (S.wood || [385])[0]; i < (S.wood || [0, 1312])[1]; i++) {
     if (Math.abs(i - S.upper) < 30 || Math.abs(i - S.lower) < 30) continue;
     // (not where the measured width changes by over half a metre in 4 m: the edge runs at an angle to this cross line)
     if (Math.abs(HW[i + 1] - HW[i - 1]) > 0.25) { skipped++; continue; }

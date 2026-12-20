@@ -41,7 +41,7 @@ lap = {'name': 'Ahvenisto', 'length': round(length, 1), 'pts': np.round(mid, 2).
 json.dump(lap, open(f'{ROOT}/src/race/ahvenisto.json', 'w'), separators=(',', ':'))
 shape = {'L': np.round(left, 2).tolist(), 'R': np.round(right, 2).tolist(), 'y': np.round(h, 2).tolist(),
          'tilt': np.round(np.array(tr['cross']), 4).tolist(), 'upper': iu, 'lower': il,
-         'srcL': tr['srcL'], 'srcR': tr['srcR']}
+         'srcL': tr['srcL'], 'srcR': tr['srcR'], 'wood': tr.get('wood', [385, 1312])}
 json.dump(shape, open(f'{ROOT}/src/world/hml/ahvenisto-shape.json', 'w'), separators=(',', ':'))
 print('lap %.1f m, %d points, half width %.2f..%.2f, checkpoints %s (%.0f and %.0f m clear), spawn %d'
       % (length, n, hw.min(), hw.max(), cps, lonely(cps[0]), lonely(cps[1]), n - 22))

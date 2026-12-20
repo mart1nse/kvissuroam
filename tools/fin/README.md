@@ -16,6 +16,8 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-edges.py /tmp/edges.json          # the lap's line and both edges, photo and scan
     python3 tools/fin/ahvenisto-ground.py /tmp/edges.json /tmp/track.json   # heights, tilt, the crossing, the bends' table
     python3 tools/fin/ahvenisto-refit.py /tmp/track.json /tmp/orto         # both edges again from six years of photos (below)
+    python3 tools/fin/ahvenisto-lines.py /tmp/track.json /tmp/edges2.json  # both edges from Martin's yellow lines (below)
+    python3 tools/fin/ahvenisto-ground.py /tmp/edges2.json /tmp/track.json # the ground again for the new line
     python3 tools/fin/ahvenisto-lap.py /tmp/track.json            # src/race/ahvenisto.json, src/world/hml/ahvenisto-shape.json
     python3 tools/fin/ahvenisto-dress.py /tmp/track.json          # src/world/hml/ahvenisto-rails.json
     python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
@@ -46,3 +48,11 @@ index of all sheets is `ortho_all.shp` there), each about 100 MB, cut with raste
 N 6765480..6766180. Scratch only: nothing of them ships. `ahvenisto-overlay.py` then draws the first reading in red and
 the refit in cyan over the 2026 photo. The loop round the paddock (560 to 760 m) was repaved after 2023: there only
 2026 speaks.
+
+## The edges from Martin's lines (21 Dec 2026)
+Martin drew both edges in yellow on the 2026 photo and said "You can use the yellow lines everywhere I think", and of the
+loop round the small grass island in the paddock: "it goes straight through, the darker other loop is for drift". So the
+lap now crosses the apron, and both edges are his lines (`ahvenisto-lines.json`, read off his picture, which is not kept
+here). The stations' numbers changed: the wooded lap is `wood` in track.json and in ahvenisto-shape.json, and the pit
+wall and the stand's rail are placed by their ends' coordinates (`ahvenisto-dress.py`). Lap 2,801.5 m on the middle
+line, geometric pace 46.5 s, LAP_MIN 60.5 s.

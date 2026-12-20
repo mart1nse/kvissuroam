@@ -313,9 +313,10 @@ enough to make that happen at DRIVE.
   pass every nth frame) shows in that line as a step of the round or as plain frames at the limit.
 - What each effect costs a real card is weighed on it (`src/weigh.js`, `?weigh=1`; Martin, 20 Dec 2026, after two outside
   reviews guessed at the effects' costs from their shaders: "the test for me on my mac"): on a computer whose card can be
-  timed, standing still in DRIVE for 3 s, each effect is switched off for a moment and on again (a look's value to 0, the
-  car's or the water's mirror not drawn, the glow's passes or the sun's shadow pass left out: never a program made anew),
-  judged against the frames with everything on either side of it, and the table (card ms each, heaviest first) is on the
+  timed, standing still in DRIVE for 3 s, each effect is switched off and on again four times in short windows, off-on then
+  on-off (a look's value to 0, the car's or the water's mirror not drawn, the glow's passes or the sun's shadow pass left
+  out: never a program made anew), its cost the rounds' mean of on less off with how much they disagree (his first run,
+  each effect weighed once against its neighbours, read clouds drifting across the view as costs of -14 ms), and the table (card ms each, heaviest first) is on the
   screen with COPY, in the console and in `__game.weigh`. The car moving breaks it off, all back on. While it runs nothing
   else judges the card. A new effect with a value or a switch of its own gets a line in `WEIGH_LOOK` / `weighList` in
   `src/main.js`. `node tools/weigh-test.mjs` holds the arithmetic.
@@ -636,7 +637,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   passes over pictures of a sixteenth of the screen and less. Rules that keep it free of hitches:
   - That picture is marked `isXRRenderTarget`, so three.js draws into it with the very programs made ready for the screen.
     Never draw the scene into a plain render target while somebody drives: every material would get a second program at
-    its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus five (the fifth is the lens's one pixel, below).
+    its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus six (the fifth is the lens's one pixel, below, the sixth the light added worked out small).
   - This machine never draws as his computers do: it draws in software, and the game gives software drawing no edge
     smoothing. Minutes after the finish went out his desktop showed the HUD over a black frame ("whoopsie, black
     screen"): with edge smoothing the frame's picture had a buffer of one format and a texture of another, which a
@@ -697,6 +698,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the
     sun, not over the car, and with the glow's rungs. An even pattern sets the reads off, the same in every frame
     (a changing one sparkled).
+    Since 20 Dec 2026 the light the shafts, the streak and the fog round the sun add is worked out once in a pass of its
+    own at a quarter of the frame's width and height (`LIGHT` in `src/look.js`, only while one of them is on; an outside
+    review: twenty reads at every pixel of small pictures) and the finish reads it once (`LIGHT_SMALL`); kept as the square
+    root of a quarter of the light, so faint light keeps its steps in eight bits. `?lightpass=0` the old way. A new light
+    of that kind read from the glow's pictures goes in that pass.
   - The lens shuts down for an open sun (`LENS`, `tLens`; he, 15 Dec: "when the sun is fully in front then the through
     the woods effect is awesome. however if there is no obstruction, perhaps try to tone it down", then "in some sort
     of a transition as well like a camera lens would react ... less light is being let in"): one pass more over ONE

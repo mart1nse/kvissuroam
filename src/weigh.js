@@ -6,56 +6,60 @@
 // for a moment and on again, its cost the card's time with it less the card's time without.
 //
 // Only switches that make no program anew: a look's value to 0 (a uniform or a pass that is skipped), a thing hidden, the
-// car's mirror or the water's not drawn. The order is base, effect off, base, next effect off, base ..., so each effect is
-// judged against the base on either side of it and a card that warms up or slows over the minute does not count against
-// one effect. A window waits `settle` frames after a switch (the card's answers come a few frames late, the mirror fades
-// over its round, the kept shadow redraws what changed) and then takes `take` frames' card times; frames that sent a
-// picture or drew a thing for the first time are not given to it (main.js). Its figure is the mean of those frames but the wild ones.
+// car's mirror or the water's not drawn. Each effect is switched off and on again `rounds` times, a short window each
+// (`take` frames' card times after `settle` frames, for the card's answers come a few frames late and the mirror fades
+// over its round), and its cost is the mean of each round's on less off, with how much the rounds disagree (the ±).
+// So what changes slowly on the screen meanwhile (clouds and mist drifting across the view, a card warming up) falls
+// alike on both halves of a round: Martin's first run on his Mac (20 Dec 2026, 2560 x 1440, 47 ms a frame) weighed each
+// effect once against the frames before and after it, and the drifting clouds made costs of -14 ms. Frames that sent a
+// picture or drew a thing for the first time are not given to it (main.js), nor wild frames over 1.5 times the middle.
 //
 // Nothing here draws or measures: main.js gives it the list, calls frame() each frame drawn and note() with each card time.
 // tools/weigh-test.mjs drives it with a made-up card.
-const SETTLE = 24, TAKE = 72;
+const SETTLE = 8, TAKE = 18, ROUNDS = 4;
 
-export function createWeigh({ settle = SETTLE, take = TAKE } = {}) {
-  let list = [], steps = [], at = -1, wait = 0, got = [], base = [], offs = [], res = null, why = '', listener = null;
+export function createWeigh({ settle = SETTLE, take = TAKE, rounds = ROUNDS } = {}) {
+  let list = [], steps = [], at = -1, wait = 0, got = [], ons = [], offs = [], res = null, why = '', listener = null;
+  const mean = (a) => { let t = 0, n = 0; for (const v of a) if (Number.isFinite(v)) { t += v; n++; } return n ? t / n : NaN; };
   const trimmed = (a) => {
     if (!a.length) return NaN;
-    // (a plain mean of all but the wild frames, over two and a half times the middle one: the mirror's look round is one
+    // (a plain mean of all but the wild frames, over one and a half times the middle one: the mirror's look round is one
     // heavy frame in six and belongs in its cost, so nothing is cut by share)
-    const s = a.slice().sort((x, y) => x - y), cut = s[s.length >> 1] * 2.5;
+    const s = a.slice().sort((x, y) => x - y), cut = s[s.length >> 1] * 1.5;
     let n = 0, t = 0;
     for (const v of s) if (v <= cut) { t += v; n++; }
     return t / n;
   };
+  // (an effect's own settling, in frames: the mirror's fade, the shadow kept)
+  const own = (e) => Math.max(settle, e.settle ? Math.ceil((e.settle * settle) / SETTLE) : 0);
   function restore() { for (const e of list) if (e.isOff) { try { e.on(); } catch (err) { console.warn(err); } e.isOff = false; } }
-  // (an effect's own settling is scaled with the run's: a test's short run shortens it too)
-  const own = (e) => (e.settle ? Math.ceil((e.settle * settle) / SETTLE) : settle);
   function begin(i) {
     at = i; got = [];
-    const s = steps[i];
-    // (the base after an effect: its settle is the effect's own, the thing coming back is what has to settle)
-    wait = s >= 0 ? own(list[s]) : i > 0 ? own(list[steps[i - 1]]) : settle;
-    if (s >= 0) { const e = list[s]; try { e.off(); e.isOff = true; } catch (err) { console.warn(err); e.failed = true; } }
+    const st = steps[i], e = list[st.e];
+    try {
+      if (st.off && !e.isOff) { e.off(); e.isOff = true; } else if (!st.off && e.isOff) { e.on(); e.isOff = false; }
+    } catch (err) { console.warn(err); e.failed = true; }
+    wait = own(e);
     listener?.();
   }
   function end() {
-    const s = steps[at], v = trimmed(got);
-    if (s < 0) base.push(v); else offs[s] = v;
-    if (s >= 0) { const e = list[s]; if (e.isOff) { try { e.on(); } catch (err) { console.warn(err); } e.isOff = false; } }
+    const st = steps[at], v = trimmed(got);
+    (st.off ? offs : ons)[st.e].push(v);
     if (at + 1 < steps.length) begin(at + 1);
     else finish();
   }
   function finish() {
-    const b0 = trimmed(base);
-    res = { base: b0, items: [] };
-    let bi = 0;
-    for (let i = 0; i < steps.length; i++) {
-      if (steps[i] < 0) { bi++; continue; }
-      const e = list[steps[i]], before = base[bi - 1], after = base[bi];
-      const ref = Number.isFinite(after) ? (before + after) / 2 : before;
-      res.items.push({ id: e.id, name: e.name, ms: ref - offs[steps[i]], off: offs[steps[i]], base: ref, failed: !!e.failed });
+    restore();
+    const items = [], bases = [];
+    for (let i = 0; i < list.length; i++) {
+      const d = ons[i].map((v, r) => v - offs[i][r]).filter(Number.isFinite), m = mean(d);
+      const sd = d.length > 1 ? Math.sqrt(d.reduce((p, v) => p + (v - m) ** 2, 0) / (d.length - 1)) : NaN;
+      const base = mean(ons[i]);
+      bases.push(base);
+      items.push({ id: list[i].id, name: list[i].name, ms: m, err: sd / Math.sqrt(d.length), off: mean(offs[i]), base, failed: !!list[i].failed });
     }
-    res.items.sort((a, b) => b.ms - a.ms);
+    items.sort((a, b) => b.ms - a.ms);
+    res = { base: mean(bases), items };
     at = -1; why = 'done';
     listener?.();
   }
@@ -63,16 +67,18 @@ export function createWeigh({ settle = SETTLE, take = TAKE } = {}) {
     get running() { return at >= 0; },
     get result() { return res; },
     get why() { return why; },
-    // what the step now running is, for a line on the screen: [index, steps, name] or null
-    get step() { return at < 0 ? null : [at + 1, steps.length, steps[at] < 0 ? 'everything on' : list[steps[at]].name]; },
+    // what the step now running is, for a line on the screen: [index, steps, name, off] or null
+    get step() { return at < 0 ? null : [at + 1, steps.length, list[steps[at].e].name, steps[at].off]; },
     set onChange(f) { listener = f; },
     // effects: [{ id, name, off(), on(), settle? }]; only those whose switches exist
     start(effects) {
-      if (at >= 0) return false;
+      if (at >= 0 || !effects.length) return false;
       list = effects.map((e) => ({ ...e, isOff: false, failed: false }));
-      steps = [-1];
-      for (let i = 0; i < list.length; i++) steps.push(i, -1);
-      base = []; offs = new Array(list.length).fill(NaN); res = null; why = '';
+      steps = [];
+      // (off, on, then on, off and so on: a drift that grows over a round falls on the one half in one round and on the
+      // other in the next, and cancels)
+      for (let i = 0; i < list.length; i++) for (let r = 0; r < rounds; r++) steps.push({ e: i, off: r % 2 === 0 }, { e: i, off: r % 2 === 1 });
+      ons = list.map(() => []); offs = list.map(() => []); res = null; why = '';
       begin(0);
       return true;
     },
@@ -89,8 +95,8 @@ export function createWeigh({ settle = SETTLE, take = TAKE } = {}) {
     // the result as lines of text (for the panel, the console and COPY)
     text(head = '') {
       if (!res) return '';
-      const L = [head, `the card's time with everything on: ${res.base.toFixed(2)} ms a frame`];
-      for (const r of res.items) L.push(`${r.name.padEnd(40)} ${r.failed ? 'could not be switched' : `${r.ms >= 0 ? '+' : ''}${r.ms.toFixed(2)} ms  (${Math.round((r.ms / res.base) * 100)} %)`}`);
+      const L = [head, `the card's time with everything on: ${res.base.toFixed(2)} ms a frame (cost ± how much its ${rounds} rounds disagreed)`];
+      for (const r of res.items) L.push(`${r.name.padEnd(40)} ${r.failed ? 'could not be switched' : `${r.ms >= 0 ? '+' : ''}${r.ms.toFixed(2)} ms ±${Number.isFinite(r.err) ? r.err.toFixed(2) : '?'}  (${Math.round((r.ms / res.base) * 100)} %)`}`);
       return L.filter(Boolean).join('\n');
     },
   };

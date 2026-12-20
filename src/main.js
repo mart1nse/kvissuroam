@@ -1670,7 +1670,7 @@ const weigh = WEIGH_ON ? createWeigh({ take: +params.get('weightake') || undefin
 const QUIET_WEIGH = !WEIGH_ON && !isTouch && gpuTimer.available && params.get('weigh') !== '0'
   && (params.get('weigh') === 'quiet' || (!gpu.software && !xlow && !navigator.webdriver && Math.random() < 1 / 3));
 const QUIET_TEST = QUIET_WEIGH && params.get('weigh') === 'quiet';
-const quiet = QUIET_WEIGH ? createWeigh({ settle: +params.get('weighsettle') || 8, take: +params.get('weightake') || 30 }) : null;
+const quiet = QUIET_WEIGH ? createWeigh({ settle: +params.get('weighsettle') || 8, take: +params.get('weightake') || 12, rounds: 3 }) : null;
 const QUIET_CAP = +params.get('weighcap') || 10000;      // (a card at 30 frames a second takes some 6 s)
 let quietT = 0;
 const weighing = () => (weigh?.running ? weigh : quiet?.running ? quiet : null);
@@ -1713,9 +1713,9 @@ function weighList() {
     L.push({ id: k, name, off() { lookPut(k, 0); }, on() { lookPut(k, v); } });
   }
   if (look?.glow) L.push({ id: 'glow', name: 'GLOW PASSES (and blur, shafts on them)', off() { look.glow = false; }, on() { look.glow = true; } });
-  if (reflect && fxReflect) L.push({ id: 'mirror', name: "CAR'S MIRROR (look round)", settle: 60, off() { weighOff.mirror = true; }, on() { weighOff.mirror = false; } });
-  if (waterMirror && fxReflect) L.push({ id: 'water', name: "WATER'S TRUE MIRROR", settle: 40, off() { weighOff.water = true; }, on() { weighOff.water = false; } });
-  if (renderer.shadowMap.enabled && lights.sun.castShadow) L.push({ id: 'shadow', name: "SUN'S SHADOW PASS (kept + redraws)", settle: 40, off() { weighOff.shadow = true; }, on() { weighOff.shadow = false; renderer.shadowMap.autoUpdate = true; } });
+  if (reflect && fxReflect) L.push({ id: 'mirror', name: "CAR'S MIRROR (look round)", settle: 30, off() { weighOff.mirror = true; }, on() { weighOff.mirror = false; } });
+  if (waterMirror && fxReflect) L.push({ id: 'water', name: "WATER'S TRUE MIRROR", settle: 20, off() { weighOff.water = true; }, on() { weighOff.water = false; } });
+  if (renderer.shadowMap.enabled && lights.sun.castShadow) L.push({ id: 'shadow', name: "SUN'S SHADOW PASS (kept + redraws)", settle: 20, off() { weighOff.shadow = true; }, on() { weighOff.shadow = false; renderer.shadowMap.autoUpdate = true; } });
   return L;
 }
 let weighStill = 0, weighUi = null, weighShown = '';
@@ -1726,7 +1726,7 @@ function weighHead() {
 function weighStart() {
   if (!weigh || weigh.running) return false;
   const ok = weigh.start(weighList());
-  if (ok) console.info('weighing the effects: keep the car still for about a minute and a half');
+  if (ok) console.info('weighing the effects: keep the car still for two to five minutes');
   return ok;
 }
 // (each frame: starts after 3 s standing in DRIVE, breaks off when the car moves or the page leaves DRIVE)
@@ -1741,7 +1741,7 @@ function weighFrame(dt) {
   if (!weighUi) weighUi = weighPanel({ onCopy: () => navigator.clipboard?.writeText(weigh.text(weighHead())), onAgain: () => { weighStill = 0; weighStart(); }, onClose: () => { weighShown = 'closed'; } });
   if (weighShown === 'closed' && !weigh.running) return;
   const st = weigh.step;
-  if (st) { weighShown = ''; weighUi.show(`WEIGHING THE EFFECTS · keep the car still\nstep ${st[0]} of ${st[1]}: ${st[0] % 2 ? st[2] : `${st[2]} off`}`); }
+  if (st) { weighShown = ''; weighUi.show(`WEIGHING THE EFFECTS · keep the car still\nstep ${st[0]} of ${st[1]}: ${st[2]} ${st[3] ? 'off' : 'on'}`); }
   else if (weigh.result) { const t = weigh.text(weighHead()); if (weighShown !== t) { weighShown = t; console.info(t); } weighUi.show(t, true); }
   else weighUi.show(weigh.why && weigh.why !== 'done' ? `EFFECT WEIGH broken off (${weigh.why}) · stand still 3 s to start again` : 'EFFECT WEIGH · stand still in DRIVE for 3 s to start');
 }

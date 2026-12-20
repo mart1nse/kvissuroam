@@ -110,15 +110,27 @@ const hold = await p.evaluate(async (SM) => {
   const from = { x: p0[0] + n[0] * 9, z: p0[1] + n[1] * 9 };
   const s = run({ ...from, yaw: Math.atan2(-n[0], n[1]) }, 4, 0, 0.5);
   o.side = { lift: s.y - w.heightAt(s.x, s.z), across: (s.x - p0[0]) * n[0] + (s.z - p0[1]) * n[1], hw: D.hw };
-  // into a trestle on the paddock (the third), from 8 m before it along the bridge's line, on the ground
-  const [px, pz, ax, az] = D.piers[2];
-  const u = run({ x: px - ax * 8, z: pz - az * 8, yaw: Math.atan2(ax, -az) }, 4, 0, 0.5);
+  // into a pylon's leg (the fourth, on the kart track, clear of the others), from 8 m before it along the bridge's line, on the ground; and between
+  // its two legs, where nothing is drawn (Martin, 20 Dec 2026: "make the rapla bridge barriers actually be the size they
+  // looklike": the pylon was a wall across the whole deck)
+  const [px, pz, ax, az, half] = D.piers[3], cx = -az, cz = ax, leg = half - 1.3 + 0.25;
+  const u = run({ x: px - ax * 8 + cx * leg, z: pz - az * 8 + cz * leg, yaw: Math.atan2(ax, -az) }, 4, 0, 0.5);
   o.pier = { along: (u.x - px) * ax + (u.z - pz) * az, lift: u.y - w.heightAt(u.x, u.z) };
+  o.pier.nose = -(o.pier.along + car.halfLen) - 0.12;        // (the bonnet's front to the leg's near face)
+  const m = run({ x: px - ax * 8, z: pz - az * 8, yaw: Math.atan2(ax, -az) }, 4, 0, 0.5);
+  o.gap = { along: (m.x - px) * ax + (m.z - pz) * az, lift: m.y - w.heightAt(m.x, m.z) };
+  // and where a car's side first meets the leg, coming at it across the bridge (the physics' own question, a car's middle
+  // 0.3 m over the ground)
+  const tmp = [0, 0, 0, 0], y0 = w.heightAt(px, pz) + 0.3;
+  let d = leg + 4; while (d > 0 && !w.railPush(px + cx * d, pz + cz * d, y0, car.halfWid, tmp)) d -= 0.01;
+  o.legSide = d - car.halfWid;
   return o;
 }, SM);
 check('the railing holds a car on the deck', hold.rail.up > 2.5 && hold.rail.off < 12, `${hold.rail.up.toFixed(2)} m up after 3 s into it`);
 check('a car on the grass beside a low end is kept out and not lifted', hold.side.lift < 0.25 && hold.side.across > hold.side.hw - 0.2, `${hold.side.across.toFixed(2)} m from the middle (deck ${hold.side.hw} m), ${hold.side.lift.toFixed(2)} m up`);
-check('a trestle stops a car under the bridge', hold.pier.along < -0.5 && hold.pier.lift < 0.25, `stopped ${(-hold.pier.along).toFixed(2)} m before it`);
+check('a pylon\'s leg stops a car under the bridge at its bonnet', hold.pier.along < -0.5 && hold.pier.lift < 0.25 && Math.abs(hold.pier.nose) < 0.35, `its middle ${(-hold.pier.along).toFixed(2)} m before the leg, the bonnet's front ${hold.pier.nose.toFixed(2)} m from its face`);
+check('a car drives between a pylon\'s two legs', hold.gap.along > 2 && hold.gap.lift < 0.25, `${hold.gap.along.toFixed(2)} m past it after 4 s`);
+console.log(`     a car's side meets the leg ${hold.legSide.toFixed(2)} m from the bridge's middle line`);
 
 // ---- the whole deck 2 m to each side of its middle and along it, slowly: nothing under the bridge stops a car on it
 // (Martin 14 Dec 2026: "bridge has some invisible wall in the middle": two parked karts under the deck's edge)

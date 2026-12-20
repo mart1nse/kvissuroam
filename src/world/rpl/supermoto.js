@@ -85,6 +85,11 @@ const DS = [0];
 for (let k = 1; k < DN; k++) DS.push(DS[k - 1] + Math.hypot(DP[k][0] - DP[k - 1][0], DP[k][1] - DP[k - 1][1]));
 const UP = DP.map((q, k) => q[2] - D.ground[k]);
 const HW = D.hw, SLAB = D.slab;
+// what a car meets of the white bridge where it is drawn (Martin, 20 Dec 2026: "make the rapla bridge barriers actually be the
+// size they looklike"): a car's side stops this far in from the slab's edge on the deck, at the glass (drawn 0.08 in) and a
+// few centimetres for a car's mirrors, where the steel bridge's railing stood 0.3 in; a pylon's leg is this thick along the
+// bridge (half; drawn 0.22 to 0.24), and the margin the physics asks a pier with is given back but for 5 cm
+const RAIL_IN = SCIFI ? 0.15 : 0.3, LEG_HALF = 0.12, PIER_GIVE = 0.2;
 // m: where the deck is lower than this over the ground a car is kept from under its sides (the white bridge's ends are open
 // since 16 Dec 2026, Martin: "remove the full supports in the beginning and end and only use the light shafts", so this
 // is the slab itself to a car: under it a car's roof meets the slab; the steel bridge, ?smbridge=0, keeps its walls)
@@ -368,7 +373,7 @@ export function smWorld(world) {
   // the deck (stations a metre apart; heights from its left edge to its right: level across)
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const q of DP) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
-  deck = { kind: 1, hw: HW, pts: DP.map(([x, z, y]) => [x, z, y, y]), ws: null, rs: null, wall: 0, pr: null, rail: RAILS, w: 0, land: 0, b: '', name: 'supermoto bridge', own: true, ri: 0.3, os: 0, nr: 0, scrub: RAIL_SCRUB,
+  deck = { kind: 1, hw: HW, pts: DP.map(([x, z, y]) => [x, z, y, y]), ws: null, rs: null, wall: 0, pr: null, rail: RAILS, w: 0, land: 0, b: '', name: 'supermoto bridge', own: true, ri: RAIL_IN, os: 0, nr: 0, scrub: RAIL_SCRUB,
     x0: x0 - HW - 2, z0: z0 - HW - 2, x1: x1 + HW + 2, z1: z1 + HW + 2 };
   world.decks.push(deck);
   // its closed sides: a car on the ground beside a low end is kept out from under it (and so not lifted onto it); one on
@@ -386,8 +391,18 @@ export function smWorld(world) {
   }
   // (and across under it where each closed end stops)
   for (const k of [ENDS[0][1], ENDS[1][0]]) piers.push([DP[k][0], DP[k][1], DT[k][0], DT[k][1], HW, DP[k][2]]);
-  // the trestles: only a car under the deck meets them
-  for (const [x, z, ax, az, half, s] of D.piers) piers.push([x, z, ax, az, half, deckY(s)]);
+  // the trestles: only a car under the deck meets them. The white bridge's pylons are two slim legs leaning out to the
+  // slab's edges (sciFi below), and a car meets those legs where they stand at its own height, not a wall across the whole
+  // deck (Martin, 20 Dec 2026: "make the rapla bridge barriers actually be the size they looklike"); where the deck is too
+  // low to drive under (its ends) the pylon stays a wall, as the slab is to a car's roof there
+  for (const [x, z, ax, az, half, s] of D.piers) {
+    const k = Math.min(DN - 1, Math.round(s)), H = UP[k] - SLAB - 0.16;
+    if (!SCIFI || UP[k] < FILL) { piers.push([x, z, ax, az, half, deckY(s)]); continue; }
+    const cx = -az, cz = ax, foot = half - 1.3, top = half - 0.3;
+    // (the leg's middle from the ground to a car's roof, 1.5 m, and half its own width, 0.21, to each side of that)
+    const at = (h) => foot + (top - foot) * (h + 0.3) / (H + 0.3), a = at(0), b = at(1.5), mid = (a + b) / 2;
+    for (const sd of [1, -1]) piers.push([x + cx * sd * mid, z + cz * sd * mid, ax, az, (b - a) / 2 + 0.21, deckY(s), LEG_HALF, PIER_GIVE]);
+  }
   tyres = givingWall(world, TYRES.map((t) => ({ x: t.x, z: t.z, bx: -t.nx, bz: -t.nz, room: 0.3, top: false })), 'rapla supermoto tyres', LORRY);
   wall = givingWall(world, WALL_ROWS.stacks, 'rapla supermoto tyre wall');
   world.addSolids(wallBack(TW_LINE, wallOut, WALL_ROWS.depth, 5));

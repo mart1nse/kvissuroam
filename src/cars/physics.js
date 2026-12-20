@@ -764,6 +764,17 @@ function engineForce(car, throttle, dt) {
 const tmpG = [0, 0];
 const tmpA = [0, 0];
 const tmpR = [0, 0, 0, 0];
+// a bridge's pier against a car's nose and tail on the ground (moved): the deepest push, its direction in [0], [1], its
+// depth in [2] (and returned)
+const PIER_OUT = new Float64Array(3), pierR = [0, 0, 0, 0];
+function pierEnds(car, world, y, hwid, hl, fx, fz) {
+  PIER_OUT[2] = 0;
+  for (let i = 0; i < 2; i++) {
+    const k = i === 0 ? 0.6 : -0.6;
+    if (world.pierAt(car.x + fx * hl * k, car.z + fz * hl * k, y, hwid + 0.25, pierR) && pierR[2] > PIER_OUT[2]) { PIER_OUT[0] = pierR[0]; PIER_OUT[1] = pierR[1]; PIER_OUT[2] = pierR[2]; }
+  }
+  return PIER_OUT[2];
+}
 const tmpT = [], tmpTT = [], tmpBB = [], tmpWV = [0, 0];
 const tmpBL = [];
 const CAR_TOP = 2.2;            // m over its wheels' level: as high as any car's roof (a box's low side counts above that)
@@ -2437,7 +2448,13 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
         else if (!world.railPush(ex, ez, topY, hwid, tmpR, deck)) ends[i] = deck;
         else if (ends[i] === deck && tmpR[2] > railD) { railD = tmpR[2]; railX = tmpR[0]; railZ = tmpR[1]; railMu = tmpR[3]; }
       }
-    } else if (car.railIn) car.railIn[0] = car.railIn[1] = car.railIn[2] = null;
+    } else {
+      if (car.railIn) car.railIn[0] = car.railIn[1] = car.railIn[2] = null;
+      // (on the ground the nose and the tail meet a bridge's piers too: with the middle alone a car went at a pier head on
+      // with its bonnet through it to the windscreen; Martin, 20 Dec 2026, of Rapla's pylons: "actually be the size they
+      // looklike")
+      if (world.pierAt !== undefined && pierEnds(car, world, topY, hwid, hl, fx, fz) > railD) { railD = PIER_OUT[2]; railX = PIER_OUT[0]; railZ = PIER_OUT[1]; railMu = 0; }
+    }
   }
   if (railD > 0) {
     const nx = railX, nz = railZ;

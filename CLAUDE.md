@@ -377,7 +377,7 @@ enough to make that happen at DRIVE.
   there is no finish and no mirror (every city but Rapla and Audru's trial) there is nothing to give up yet.
   Before the sharpness, the effects' cheaper ways (Martin, 20 Dec 2026, after his weigh table: no slider's value changes):
   the fog's shadows from four shells, not eight, and the low and medium mist with seven tenths of their patches
-  (`fxHoldPut` in `src/main.js`). While the hold still has such a step to take, the sharpness's own steps
+  (`fxHoldPut` in `src/main.js`). A step whose effect is off (its look's value at 0: FOG SHADOWS at 0 in every city's look since 20 Dec 2026, Martin: "drop fog shadows every where", FOG DARKNESS 0.1 up in compensation) is gone past at once (the fourth of its `HOLD` line, `idle` in `createHold`), not spent as a step that bought nothing. While the hold still has such a step to take, the sharpness's own steps
   (`src/dynres.js`) wait (`sharpWaits`), unless the hold found the card late whatever it gives up or is resting.
 - The frame's sharpness in small steps where the card's pixels are the limit (`src/dynres.js`; `?dynres=0` off; Martin,
   15 Dec 2026, the fifth general win: old laptops with built-in graphics, 4K screens, phones). Wherever the finish runs,

@@ -96,5 +96,14 @@ const spiky = (base, spike = 2.2) => (f) => base + (f % 6 === 3 ? spike : 0);
   const g = createHold(2);
   ok('junk readings are not counted', g.note(NaN, R) === null && g.note(0, R) === null && g.note(5000, R) === null && g.note(12, 0) === null);
 }
+{ // a step whose effect is off (its look's value at 0) is gone past: steps 1 and 2 idle, only 0 and 3 buy
+  const idle = (i) => i === 1 || i === 2;
+  const h = createHold(4, idle);
+  let f = 0, moves = [];
+  const card = (k) => 15.6 - (k >= 1 ? 1 : 0) - (k >= 4 ? 1 : 0) + (f % 6 === 3 ? 2.2 : 0);
+  for (let i = 0; i < 60 * 40; i++, f++) { const m = h.note(card(h.step), R); if (m) moves.push(m); }
+  ok('the first step is taken alone, the second goes past both idle ones to the last', moves[0]?.to === 1 && moves[1]?.to === 4, JSON.stringify(moves));
+  ok('and nothing read as bought nothing', !moves.some((m) => m.why === 'no gain'), JSON.stringify(moves));
+}
 console.log(bad ? `${bad} FAILED` : 'all ok');
 process.exit(bad ? 1 : 0);

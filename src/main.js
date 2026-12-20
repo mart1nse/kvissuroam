@@ -1419,14 +1419,16 @@ const LOOK_OPTS = {
   // (his line of 17 Dec 17:19 Tallinn: "new rapla defaults", low clouds 3, road film 1, road kept sharper 3.5)
   // (his line of 19 Dec 15:28 Tallinn: "new rapla defaults", this line exactly)
   // (20 Dec 2026, 21:04 Tallinn, his "also move to zero in pärnu and rapla: glow, glow width, lens streak": glow, spread, lens 0)
-  2: 'curve:0.56,sat:0.9,green:0.3,vig:1.4,grain:0.012,dusk:0.5,glow:0,knee:0.9,spread:0,blur:0.9,dof:0.35,lenstype:0,btone:0.45,bgrain:1,bgsize:1,droad:3.5,dahead:0.6,dside:0.5,lens:0,sunh:23,amber:0.5,cloud:1,shaft:3.8,srays:2.55,crays:1.05,mrays:3,dapple:1,cdapple:0.85,haze0:0,haze1:200,haze2:380,ftone:0.8,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.25,fsat:1.1,fgrain:0.05,fshadow:1,fslit:0.2,lowc:3,lowh:15,lowt:0.75,lowsat:1.15,cshade:1,gmist:0.25,gmsize:2.05,gmwide:4,gmmid:0.15,gmmidh:5,gmmidv:1.15,gmmidsz:3,mdark:0.3,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:1.2,lgloss:0.85,film:1,line:0.1,rough:1,patch:0.85,damp:0.5,puddle:1.5,pudamt:1,dew:1.4,dewamt:0.65,gravel:0.65,gpatch:0.35,tcon:1,tsat:1,tfit:0.02,autumn:1.45,bare:1.3,wfloor:1,mfloor:1.05,dust:1.3,speck:0.1,leaves:1',
+  // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
+  2: 'curve:0.56,sat:0.9,green:0.3,vig:1.4,grain:0.012,dusk:0.5,glow:0,knee:0.9,spread:0,blur:0.9,dof:0.35,lenstype:0,btone:0.45,bgrain:1,bgsize:1,droad:3.5,dahead:0.6,dside:0.5,lens:0,sunh:23,amber:0.5,cloud:1,shaft:3.8,srays:2.55,crays:1.05,mrays:3,dapple:1,cdapple:0.85,haze0:0,haze1:200,haze2:380,ftone:0.8,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.35,fsat:1.1,fgrain:0.05,fshadow:0,fslit:0.2,lowc:3,lowh:15,lowt:0.75,lowsat:1.15,cshade:1,gmist:0.25,gmsize:2.05,gmwide:4,gmmid:0.15,gmmidh:5,gmmidv:1.15,gmmidsz:3,mdark:0.3,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:1.2,lgloss:0.85,film:1,line:0.1,rough:1,patch:0.85,damp:0.5,puddle:1.5,pudamt:1,dew:1.4,dewamt:0.65,gravel:0.65,gpatch:0.35,tcon:1,tsat:1,tfit:0.02,autumn:1.45,bare:1.3,wfloor:1,mfloor:1.05,dust:1.3,speck:0.1,leaves:1',
 };
 // (the Audru circuit's trial, ?rich=1 in Pärnu: Martin's line of 15 Dec 2026 10:02 Tallinn, "new defaults. also do the
 // implementation now in audru too", with two values of its own for open fields and a start that faces the sun: the haze
 // thick by 500 m and the far things kept thinly to 1.3 km (his 270 and 450 hid the lap's far side, 750 m from the
 // line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
 // (20 Dec 2026, 12:34 Tallinn, his "pärnu only defaults:" with this line, exactly: the haze thick by 420 m, far things to 490)
-if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.5,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.2,fsat:1,fgrain:0.05,fshadow:1,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.05,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
+  // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
+if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.5,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.3,fsat:1,fgrain:0.05,fshadow:0,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.05,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
 // (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
 // (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
@@ -1453,7 +1455,8 @@ if (RICH_TOWN) {
   // (19 Dec 2026, 16:13 Tallinn, his line of 16:11 for phones too: "you can do changes for phones too. just leave the car
   // mirror updates differing": the computers' line with the car's mirror as before, cdapple 1, rroad 1.8, topsky 1.8)
   // (20 Dec 2026, 21:02 Tallinn, his "turned down a few things ... make default in tartu and tln": glow, spread, mist, gmist 0, lens 0; fog darkness back to 0.5 at 21:06, "accidentaly moved fog darnkess to 0")
-  LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.5,fsat:1,fgrain:0,fshadow:1.35,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
+  // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
+  LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
   // Tallinn's own since 16 Dec 2026 (Martin, 13:35 Tallinn: "could you save this for tallinn:" with his line); Tartu keeps
   // the line above
   // (his second, 18:36 Tallinn the same day: "save tallinn new defaults")
@@ -1471,14 +1474,16 @@ if (RICH_TOWN) {
   // (19 Dec 2026, 16:13 Tallinn, his line of 16:11 for phones too: "you can do changes for phones too. just leave the car
   // mirror updates differing": the computers' line with the car's mirror as before, cdapple 1, rroad 1.8, topsky 1.8)
   // (20 Dec 2026, 21:02 Tallinn, his "turned down a few things ... make default in tartu and tln": glow, spread, mist, gmist 0, lens 0; fog darkness back to 0.5 at 21:06, "accidentaly moved fog darnkess to 0")
-  if (RICH_TALLINN) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.5,fsat:1,fgrain:0,fshadow:1.35,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
+  // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
+  if (RICH_TALLINN) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
   // A computer's own line in both towns, a phone keeps the one above (Martin, 19 Dec 2026, 09:43 Tallinn: "slight tweaks to
   // trt ant tln mirror parameters. is it possible to leave mobile as is but to add these to desktop only for the two
   // cities?": this line, exactly: CAR SUN DAPPLE 0.85, REAR ROAD and TOP SKY MIRROR 1.5, the road's film 0.75, where a phone keeps 1, 1.8, 1.8 and 0.8)
   // (19 Dec 2026, 16:11 Tallinn, his "small tweaks to trt and tln": this line, exactly, the lens blur's dof 0.25, btone 0.5,
   // dahead 0.6 and dside 0.5 new in it; a computer's, as the morning's)
   // (20 Dec 2026, 21:02 Tallinn, his "turned down a few things ... make default in tartu and tln": glow, spread, mist, gmist 0, lens 0; fog darkness back to 0.5 at 21:06, "accidentaly moved fog darnkess to 0")
-  if (!isTouch) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:0.85,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.5,fsat:1,fgrain:0,fshadow:1.35,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
+  // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
+  if (!isTouch) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:0.85,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
 }
 // Rapla's car mirror as the towns have it (Martin, 19 Dec 2026, 11:14 Tallinn: "Can you add the car mirror settings from Trt
 // tln to Rapla too. Only car mirror parts"): the paint's mirror and its road, side, front and top gains and the car's sun
@@ -1649,8 +1654,10 @@ function dynresFrame(ms, js, card, budget, judge, longest) {
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
   reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
   waterMirror && ["the water's true mirror at two pictures a second", () => { waterHeld = true; }, () => { waterHeld = false; }],
-  HAZE && FSHADOW.on && !isTouch && ["the fog's shadows from four shells", () => { fogHeld = true; fxHoldPut(); }, () => { fogHeld = false; fxHoldPut(); }],
-  (groundMist || midMist) && ['the mist with fewer patches', () => { mistHeld = true; fxHoldPut(); }, () => { mistHeld = false; fxHoldPut(); }],
+  // (a fourth: the step changes nothing now, its look's value at 0, so the hold goes past it; Martin, 20 Dec 2026, fog
+  // shadows to 0 everywhere)
+  HAZE && FSHADOW.on && !isTouch && ["the fog's shadows from four shells", () => { fogHeld = true; fxHoldPut(); }, () => { fogHeld = false; fxHoldPut(); }, () => !(FSHADOW.value > 0)],
+  (groundMist || midMist) && ['the mist with fewer patches', () => { mistHeld = true; fxHoldPut(); }, () => { mistHeld = false; fxHoldPut(); }, () => !(groundMist?.amount > 0) && !(midMist?.amount > 0)],
   look && !DYNRES && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && !DYNRES && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
   // (last: in a crowd, other players' cars past the sixth nearest as their stand-ins; Martin, 17 Dec 2026, of a race of
@@ -1661,12 +1668,14 @@ const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] :
 // wait, so a timed card gives up the mirror's rate and the effects' cheaper ways first; Martin, 20 Dec 2026. Once they
 // are taken, or the hold finds the card late whatever it gives up, the sharpness judges as before)
 const HOLD_FX = HOLD.findIndex((h) => /sharp|whole cars/.test(h[0]));
-const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !hold.outside && !hold.resting;
+const holdIdle = (i) => !!HOLD[i]?.[3]?.();
+function fxLeft() { for (let i = holdAt; i < HOLD_FX; i++) if (!holdIdle(i)) return true; return false; }
+const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !hold.outside && !hold.resting && fxLeft();
 // (the frame drawn less sharp from the start, to try on a real card: ?sharp=0.85 is 85 %, the hold then leaves it be;
 // Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
 const SHARP = +params.get('sharp');
 if (look && SHARP > 0.5 && SHARP < 1) { look.shrink = 1 / SHARP; HOLD.length = 0; }
-const hold = createHold(HOLD.length);
+const hold = createHold(HOLD.length, holdIdle);
 let holdAt = 0;
 function holdTo(m) {
   if (!m) return;

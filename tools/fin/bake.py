@@ -213,8 +213,10 @@ gcount = np.zeros((H, W), 'float32')
 np.add.at(gcount, (np.clip((G[:, 1] - Z0).astype(int), 0, H - 1), np.clip((G[:, 0] - X0).astype(int), 0, W - 1)), 1)
 in_pack = rast([box(PX0, PZ0, PX1, PZ1)]) > 0
 
+HAND = {8334, 8387, 8465, 8466}          # built by hand: src/world/hml/paddock.js (race control, the hall, the garages, the south building)
 houses = [(p, g) for p, g in gpkg('r_M4131L_p') if p['luokka'] != 44300 and g.area > 12]
 house_m = rast([g.buffer(1.0) for p, g in houses]) > 0
+houses = [(p, g) for p, g in houses if p['fid'] not in HAND]
 lum1, sat1, ndvi1 = pack_to_grid(lum.astype('float32')), pack_to_grid(sat), pack_to_grid(ndvi, fill=1)
 tall = ndimage.maximum_filter(chm, 3) > 2.0
 asph = in_pack & (lum1 >= 62) & (sat1 < 0.16) & (lum1 < 215) & (ndvi1 < 0.08) & ~tall & ~house_m

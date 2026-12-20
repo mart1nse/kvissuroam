@@ -1,0 +1,209 @@
+// Ahvenisto's buildings by the stadium, by hand (Martin, 21 Dec 2026, after the furniture: "Do them all as much as
+// possible"; the brief: "the long narrow paddock structure and the larger south-end building ..., grandstand").
+// Each from the Topographic Database's outline (FIDs 8334, 8387, 8465, 8466, left out of the bake: tools/fin/bake.py
+// HAND), the 2026 scan's roof heights and the 2026 air photo; the look from Martin's reference photos (the green-roofed
+// hall with its teal band, blue and white everywhere). The grandstand east of the main straight and the stand row west
+// of the paddock loop are not in the register: their outlines are read off the air photo, their heights off the scan.
+// One merged piece of boxes for the walls and one for the metal, each with the shared grain; built in the circuit's job.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { Parts } from '../../race/landmarks.js';
+import { grainy, metreUV } from '../grain.js';
+import { cardOnly } from '../cardonly.js';
+
+// a frame along a line: u metres along a -> b, v across (+v to the right of the way a -> b seen from above, z south)
+function frame(a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+  return { len, yaw: Math.atan2(-uz, ux), at: (u, v) => [a[0] + ux * u - uz * v, a[1] + uz * u + ux * v] };
+}
+
+// the outlines (frame metres; x = E - 360365, z = 6765950 - N): [a, b, depth], the face a -> b the one to the track or
+// the paddock, the building lying on its -v side (to the left of the way a -> b seen from above)
+const TOWER = [[20.1, 10.3], [9.7, -6.0], 5.3];                    // race control by the main straight (FID 8334), faces east
+const HALL = [[159.0, 140.2], [177.8, 170.2], 15.2];               // the green-roofed hall (FID 8387), its band to the west
+const GARAGES = [[19.4, 69.9], [26.3, 135.2], 5.6];                // the long narrow paddock structure (FID 8466), doors east
+const SOUTH = [[99.5, 228.3], [69.6, 217.9], 10.0];                // the south-end building's lower part (FID 8465), glazed north
+const SOUTH_HI = [[90.9, 236.0], [71.5, 229.2], 11.6];             // and its two-storey block, 5.5 to 6 m
+const STAND = [[85.4, 70.4], [125.8, 133.3], 12.1];                // the grandstand, front edge along the straight, 12 m deep
+const BOARDS = [[-42.9, 102.5], [-86.7, 25.0]];                    // the white boards west of the paddock loop, bleachers east
+
+// what stops a car: each building's box (no height of its own: src/world/data.js addSolids)
+export function paddockSolids() {
+  const out = [];
+  const add = ([a, b, d], side = 1, extra = 0) => {
+    const f = frame(a, b), c = f.at(f.len / 2, side * d / 2);
+    out.push({ x: c[0], z: c[1], yaw: f.yaw, hx: f.len / 2 + extra, hz: d / 2 + extra });
+  };
+  add(TOWER, -1); add(HALL, -1); add(GARAGES, -1); add(SOUTH, -1); add(SOUTH_HI, -1); add(STAND, -1);
+  add([BOARDS[0], BOARDS[1], 0.4], -1);
+  return out;
+}
+
+const C = {
+  wall: 0xe6e3df, wallGrey: 0xc9c7c6, base: 0x8d8c90, glass: 0x2b3440, door: 0x6f7a86, doorDark: 0x4d5560,
+  roof: 0x77787c, roofLight: 0xd4d4d2, green: 0x5f8c63, greenDark: 0x4c7350, teal: 0x3e9aa6, tealLight: 0x7cc3c9,
+  blue: 0x4f78b8, white: 0xeef0f2, steel: 0x9aa0a8, steelDark: 0x55595f, seatBlue: 0x6b8fc8, seatRed: 0xb86a6a,
+  alu: 0xbfc4c9, concrete: 0xb5b2b0,
+};
+
+// a gable roof over w x len, rise h: a prism along local x, ridge at local z 0
+function gable(len, w, h, eave = 0.4) {
+  const L = len / 2 + eave, W = w / 2 + eave, p = [];
+  const tri = (a, b, c) => p.push(...a, ...b, ...c);
+  const A = [-L, 0, -W], B = [L, 0, -W], Cc = [L, h, 0], D = [-L, h, 0], E = [-L, 0, W], F = [L, 0, W];
+  tri(A, D, Cc); tri(A, Cc, B);         // one slope
+  tri(E, F, Cc); tri(E, Cc, D);         // the other
+  tri(A, E, D); tri(B, Cc, F);          // the gable ends (under the eaves: hidden by the walls' own gables)
+  tri(A, B, F); tri(A, F, E);           // the soffit
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+export function* buildPaddock(world, group, { shadows = true, phone = false } = {}) {
+  const wall = new Parts(), metal = new Parts();
+  const ground = (pts) => Math.min(...pts.map((q) => world.heightAt(q[0], q[1])));
+  // a box in a frame: centred at (u, v), its foot at y, w along, d across, h up
+  const boxIn = (p, f, u, v, y, w, d, h, hex) => { const c = f.at(u, v); p.box(w, h, d, hex, c[0], y + h / 2, c[1], f.yaw); };
+  const footOf = ([a, b, d], side = -1) => { const f = frame(a, b); return [f, ground([a, b, f.at(0, side * d), f.at(f.len, side * d), f.at(f.len / 2, side * d / 2)])]; };
+
+  // ---- race control by the start line: a concrete ground floor, a glazed upper floor over the pit wall, a flat roof
+  {
+    const [f, y] = footOf(TOWER), L = f.len, D = TOWER[2];
+    boxIn(wall, f, L / 2, -D / 2, y - 0.5, L, D, 3.4, C.wallGrey);
+    boxIn(wall, f, L / 2, -D / 2, y + 2.9, L, D, 0.25, C.base);                        // the floor's edge
+    boxIn(wall, f, L / 2, -D / 2, y + 3.15, L - 0.4, D - 0.4, 2.5, C.wall);
+    boxIn(metal, f, L / 2, -0.17, y + 3.45, L - 0.8, 0.08, 1.9, C.glass);               // the glass over the track
+    boxIn(metal, f, L / 2, -D + 0.17, y + 3.6, L - 2, 0.08, 1.2, C.glass);
+    for (const u of [0.17, L - 0.17]) boxIn(metal, f, u, -D / 2, y + 3.6, 0.08, D - 2, 1.2, C.glass);
+    boxIn(wall, f, L / 2, -D / 2, y + 5.65, L + 0.8, D + 0.8, 0.35, C.white);            // the roof slab
+    boxIn(metal, f, L / 2, 0.55, y + 2.95, L, 1.1, 0.12, C.steel);                       // a balcony over the pit wall
+    for (let u = 0.6; u < L; u += 1.6) boxIn(metal, f, u, 1.05, y + 3.07, 0.05, 0.05, 1.0, C.steelDark);
+    boxIn(metal, f, L / 2, 1.05, y + 4.05, L, 0.06, 0.06, C.steel);
+    for (let u = 2; u < L - 1; u += 4.5) boxIn(metal, f, u, -0.03, y - 0.4, 1.0, 0.06, 2.1, C.door);
+  }
+  yield;
+
+  // ---- the green-roofed hall: light grey walls, a teal band on its long side to the track, a green standing-seam roof
+  {
+    const [f, y] = footOf(HALL), L = f.len, D = HALL[2], eave = 4.1, rise = 1.1;
+    boxIn(wall, f, L / 2, -D / 2, y - 0.6, L, D, eave + 0.6, C.wallGrey);
+    for (const v of [-0.03, -D + 0.03]) boxIn(wall, f, L / 2, v, y - 0.6, L, 0.06, 1.0, C.base);
+    // the gables' triangles as stepped boxes (seen low from the track)
+    for (const u of [0.03, L - 0.03]) for (let k = 0; k < 4; k++) boxIn(wall, f, u, -D / 2, y + eave + k * rise / 4, 0.06, D * (1 - k / 4), rise / 4, C.wallGrey);
+    // the band along the west long side (v = 0 runs along the side towards the track)
+    boxIn(wall, f, L / 2, 0.04, y + 1.9, L - 1, 0.06, 1.5, C.teal);
+    boxIn(wall, f, L / 2, 0.075, y + 2.45, L - 6, 0.02, 0.4, C.tealLight);
+    // wide doors in the gable ends, a door and windows along the far side
+    for (const u of [-0.04, L + 0.04]) boxIn(wall, f, u, -D / 2, y, 0.06, 5, 3.6, C.door);
+    for (let u = 4; u < L - 3; u += 5) boxIn(metal, f, u, -D - 0.04, y + 1.6, 2.2, 0.06, 1.1, C.glass);
+    const g = gable(L, D, rise, 0.45), c = f.at(L / 2, -D / 2);
+    metal.add(g, C.green, c[0], y + eave, c[1], f.yaw);
+    g.dispose();
+    for (let u = 0.4; u < L; u += 0.6) { const q = f.at(u, -D / 2); metal.box(0.04, 0.05, D + 0.9, C.greenDark, q[0], y + eave + rise + 0.01, q[1], f.yaw); }
+  }
+  yield;
+
+  // ---- the long narrow paddock structure: a row of pit garages, roller doors to the paddock (east)
+  {
+    const [f, y] = footOf(GARAGES), L = f.len, D = GARAGES[2], H = 2.55;
+    boxIn(wall, f, L / 2, -D / 2, y - 0.4, L, D, H + 0.4, C.wall);
+    boxIn(wall, f, L / 2, -D / 2, y + H, L + 0.5, D + 0.6, 0.18, C.roofLight);
+    for (const v of [-0.03, -D + 0.03]) boxIn(wall, f, L / 2, v, y - 0.4, L, 0.06, 0.65, C.base);
+    let k = 0;
+    for (let u = 2.4; u < L - 2; u += 4.35, k++) {
+      boxIn(metal, f, u, -D - 0.04, y, 3.2, 0.06, 2.15, k % 2 ? C.door : C.doorDark);
+      boxIn(metal, f, u, -D - 0.07, y + 2.2, 3.4, 0.05, 0.14, C.blue);
+    }
+    for (let u = 6; u < L - 4; u += 9) boxIn(metal, f, u, 0.04, y + 1.2, 1.6, 0.06, 0.8, C.glass);
+  }
+  yield;
+
+  // ---- the south-end building: a one-storey part to the paddock and a two-storey block, dark roofs
+  {
+    const [f, y] = footOf(SOUTH), L = f.len, D = SOUTH[2];
+    boxIn(wall, f, L / 2, -D / 2, y - 0.6, L, D, 4.3, C.wall);
+    boxIn(wall, f, L / 2, -D / 2, y + 3.7, L + 0.4, D + 0.4, 0.2, C.roof);
+    for (let u = 1.6; u < L - 1; u += 2.6) boxIn(metal, f, u, 0.04, y + 0.9, 1.9, 0.06, 1.9, C.glass);      // glazed to the paddock
+    boxIn(metal, f, L / 2, 1.4, y + 2.95, L - 2, 2.8, 0.12, C.steel);                                     // the canopy
+    for (let u = 1.5; u < L; u += 4.5) boxIn(metal, f, u, 2.6, y, 0.12, 0.12, 2.95, C.steelDark);
+    const [g, yh] = footOf(SOUTH_HI), Lh = g.len, Dh = SOUTH_HI[2], y2 = Math.min(y, yh);
+    boxIn(wall, g, Lh / 2, -Dh / 2, y2 - 0.6, Lh, Dh, 6.4, C.wallGrey);
+    boxIn(wall, g, Lh / 2, -Dh / 2, y2 + 5.8, Lh + 0.4, Dh + 0.4, 0.25, C.roof);
+    for (const [v, n] of [[-Dh - 0.04, 1], [0.04, 1]]) for (let u = 1.4; u < Lh - 1; u += 2.2) boxIn(metal, g, u, v, y2 + 3.5, 1.5 * n, 0.06, 1.3, C.glass);
+    for (let u = 2; u < Lh - 1; u += 5) boxIn(metal, g, u, -Dh - 0.04, y2, 1.2, 0.06, 2.2, C.door);
+  }
+  yield;
+
+  // ---- the grandstand east of the main straight: ten rows of benches on a steel frame, a walkway and rail at the back
+  {
+    const f = frame(STAND[0], STAND[1]), L = f.len, D = STAND[2], ROWS = 10, TREAD = 0.9, RISE = 0.42, FRONT = 0.7;
+    const bays = Math.round(L / 3), bw = L / bays;
+    for (let b = 0; b < bays; b++) {
+      const u = (b + 0.5) * bw, y = world.heightAt(...f.at(u, -0.5));
+      boxIn(wall, f, u, -0.15, y - 0.3, bw, 0.3, FRONT + 0.3 + 0.25, C.white);                          // the front wall
+      boxIn(wall, f, u, -0.32, y + FRONT - 0.05, bw, 0.04, 0.3, C.blue);
+      for (let r = 0; r < ROWS; r++) {
+        const v = -(0.6 + r * TREAD + TREAD / 2), top = y + FRONT + r * RISE;
+        boxIn(metal, f, u, v, top, bw - 0.02, TREAD, 0.08, C.alu);                                         // the tread
+        boxIn(metal, f, u, v - TREAD / 2 + 0.02, top, bw - 0.02, 0.04, RISE, C.steel);                     // the riser behind it
+        boxIn(metal, f, u, v - 0.12, top + 0.08, bw - 0.12, 0.38, 0.36, (b + r) % 7 ? C.seatBlue : C.white); // the bench
+      }
+      const back = -(0.6 + ROWS * TREAD), topB = y + FRONT + ROWS * RISE;
+      boxIn(metal, f, u, (back - D) / 2, topB, bw - 0.02, D + back, 0.1, C.alu);                           // the walkway
+      boxIn(metal, f, u, -D + 0.05, topB + 0.6, bw, 0.05, 0.05, C.steel);
+      boxIn(metal, f, u, -D + 0.05, topB + 1.1, bw, 0.06, 0.06, C.steel);
+      // the frame under it: legs at each bay's end, at the front, the middle, the back of the rows and the walkway's back
+      for (const v of [-0.6, -0.6 - ROWS * TREAD / 2, back, -D + 0.1]) {
+        const top = v === -0.6 ? y + FRONT : v === back || v < back ? topB : y + FRONT + ROWS * RISE / 2;
+        const yy = Math.min(world.heightAt(...f.at(b * bw, v)), top - 0.3);
+        boxIn(metal, f, b * bw + 0.06, v, yy - 0.3, 0.1, 0.1, top - yy + 0.3, C.steelDark);
+      }
+      boxIn(metal, f, u, -D + 0.1, topB - 1.6, bw, 0.08, 0.08, C.steelDark);                               // a brace
+      for (let x = 0; x < 2; x++) boxIn(metal, f, b * bw + 0.06 + x * bw * 0.5, -D + 0.05, topB + 0.1, 0.05, 0.05, 1.05, C.steel);
+      if (jobs.late()) yield;
+    }
+    // the open ends: two more posts under the rows at each end
+    for (const u0 of [0.06, L - 0.06]) {
+      const y = world.heightAt(...f.at(u0, -0.5));
+      for (const v of [-0.6 - ROWS * TREAD / 4, -0.6 - ROWS * TREAD * 0.75]) { const top = y + FRONT + RISE * ROWS * (-v - 0.6) / (ROWS * TREAD); boxIn(metal, f, u0, v, y - 0.3, 0.1, 0.1, top - y + 0.3, C.steelDark); }
+    }
+  }
+  yield;
+
+  // ---- west of the paddock loop: a white board wall 2 m high and red and grey bleachers before it
+  {
+    const f = frame(BOARDS[0], BOARDS[1]), L = f.len;
+    for (let u = 0; u < L; u += 4) {
+      const w = Math.min(4, L - u), y = world.heightAt(...f.at(u + w / 2, 0));
+      boxIn(wall, f, u + w / 2, 0, y - 0.3, w - 0.05, 0.25, 2.3, C.white);
+      if (u > 56) boxIn(wall, f, u + w / 2, 0.14, y + 0.95, w - 0.2, 0.02, 0.6, (Math.floor(u / 4) % 3) ? C.blue : C.tealLight);
+      boxIn(metal, f, u, -0.2, y - 0.3, 0.12, 0.12, 2.4, C.steelDark);
+    }
+    // the bleachers from 6 to 55 m along (the photo's red and grey blocks), facing east to the loop, high at the boards
+    const U0 = 6.3, U1 = 54.6, seg = (U1 - U0) / 7;
+    for (let s = 0; s < 7; s++) {
+      const u = U0 + (s + 0.5) * seg, y = world.heightAt(...f.at(u, 1.8)), seat = s % 2 ? C.seatRed : C.alu;
+      for (let r = 0; r < 5; r++) {
+        boxIn(metal, f, u, 3.2 - r * 0.6, y + 0.3 + r * 0.33, seg - 0.4, 0.6, 0.06, C.alu);
+        boxIn(metal, f, u, 3.1 - r * 0.6, y + 0.36 + r * 0.33, seg - 0.6, 0.3, 0.3, seat);
+      }
+      for (const v of [0.6, 3.4]) for (const du of [-seg / 2 + 0.3, seg / 2 - 0.3]) boxIn(metal, f, u + du, v, y - 0.2, 0.08, 0.08, (v < 1 ? 1.9 : 0.5) + 0.2, C.steelDark);
+    }
+  }
+  yield;
+
+  const finish = (p, kind, name) => {
+    const mat = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), kind);
+    const m = p.mesh(mat);
+    if (!m) return;
+    metreUV(m.geometry, kind);
+    m.geometry.computeBoundingSphere();
+    cardOnly(m.geometry);
+    m.name = name; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
+    group.add(m);
+  };
+  finish(wall, 'concrete', 'ahvenisto buildings');
+  finish(metal, 'metal', 'ahvenisto stands and metal');
+}

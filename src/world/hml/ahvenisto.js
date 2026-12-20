@@ -21,6 +21,7 @@ import { grainy, metreUV } from '../grain.js';
 import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import RAILS from './ahvenisto-rails.json';
+import { buildPaddock, paddockSolids } from './paddock.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, N = P.length;
 const { L, R, y: Y } = SHAPE;
@@ -116,7 +117,7 @@ export function ahvenistoWorld(world) {
       solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.05, hz: half });
     }
   }
-  world.addSolids(solids);
+  world.addSolids(solids.concat(paddockSolids()));          // (and the stadium's buildings, src/world/hml/paddock.js)
   // the abutments stop a car on the lower road and never one up on the deck: piers, which have a top (src/world/data.js)
   const deck = (world.vectors?.decks || []).find((d) => d.n === 'Ahvenisto');
   WALLS = deck ? abutments(deck) : [];
@@ -317,6 +318,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       m.name = 'ahvenisto abutments'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
       group.add(m);
     }
+    yield;
+    // ---- the stadium's buildings and stands (src/world/hml/paddock.js)
+    yield* buildPaddock(world, group, { shadows, phone });
     done = true;
   }
 

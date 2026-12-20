@@ -5,6 +5,7 @@
 // A species is built once as a unit tree (height 1, crown diameter 1) like the simple trees in
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
+import { cardOnlyData } from './cardonly.js';
 import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { bakeImpostor, clearFill, impostorGeometry, impostorMaterial } from './impostor.js';
 import { DIS_VERT, DIS_FRAG_NEAR, DIS_FRAG_FAR, dis3, FAR3_M } from './treefade.js';
@@ -418,7 +419,7 @@ function makeAtlas(draw, fill) {
   tex.generateMipmaps = true;
   tex.anisotropy = 4;
   tex.needsUpdate = true;
-  return tex;
+  return cardOnlyData(tex);      // (phones: cardonly.js)
 }
 const cells = (g, fn) => { for (let v = 0; v < 4; v++) fn(g, (v % 2) * 256, (v >> 1) * 256, v); };
 

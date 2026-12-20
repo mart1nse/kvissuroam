@@ -23,6 +23,22 @@ export function cardOnly(geo, { index = true } = {}) {
   for (const a of [...Object.values(geo.attributes), index ? geo.index : null]) if (a && !a.isInterleavedBufferAttribute) a.onUpload(letGo);
   return geo;
 }
+// Only some of a model's lists, by name: one whose corners are written again later while the rest never is (the
+// roadside props' merged pieces, src/world/props.js: a knocked prop is cut out by moving its corners, its normals,
+// colours and picture places stay as sent; the night of 19 Dec 2026, an iPhone's page in Tartu's centre held 24 MB of
+// those pieces, two thirds of it these lists).
+export function cardOnlyAttrs(geo, names) {
+  if (!on || !geo?.attributes) return geo;
+  for (const n of names) { const a = geo.attributes[n]; if (a && !a.isInterleavedBufferAttribute) a.onUpload(letGo); }
+  return geo;
+}
+// A picture made as plain numbers on the page (a DataTexture: the trees' pictures, 2 MB a species, 12.6 MB on a Tartu
+// page) is held twice the same way: its numbers are let go once sent. Only one that is never sent again.
+export function cardOnlyData(tex) {
+  if (!on || !tex?.isDataTexture || !tex.image?.data) return tex;
+  tex.onUpdate = () => { tex.onUpdate = null; tex.image.data = null; };
+  return tex;
+}
 // A ground photo unpacked for the graphics card ahead of time (createImageBitmap, src/world/terrain.js) is held twice the
 // same way, 4 MB a tile, in memory the browser counts and the page's own figures do not: let go once it has been sent.
 export function cardOnlyPhoto(tex) {

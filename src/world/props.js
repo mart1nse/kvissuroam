@@ -6,6 +6,7 @@
 // Poles and signs lying on the road are driven over with a small thump rather than pushed along, and
 // sometimes snap into two or three pieces, on the first impact or when a wheel rolls over them later.
 import * as THREE from 'three';
+import { cardOnlyAttrs } from './cardonly.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
@@ -271,6 +272,7 @@ class Grow {
   }
   done() { return this.a.slice(0, this.length); }
 }
+const CARD_ONLY = ['normal', 'color', 'uv'];
 class Batch {
   constructor() { this.pos = new Grow(768); this.nor = new Grow(768); this.col = new Grow(768); this.uv = new Grow(256); }
   add(p, x, y, z, cs, sn, uOff = 0, uScale = 1, tint = null) {
@@ -290,6 +292,7 @@ class Batch {
     g.setAttribute('normal', new THREE.BufferAttribute(this.nor.done(), 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
     if (withUv) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.done(), 2));
+    cardOnlyAttrs(g, CARD_ONLY);      // (phones: what is never written again is let go once on the card, cardonly.js)
     const m = new THREE.Mesh(g, mat);
     m.matrixAutoUpdate = false;
     return m;

@@ -56,6 +56,16 @@ line and again before the PR. The sections under it say why and how; this is wha
   wider; 26 to 15 ms on LOW, the picture the same to the eye). Something new drawn as many small pieces or copies says
   in `applyFx` what a lower rung keeps of it. And the ground's program reads the gravel picture only where gravel, earth
   or an edge's spilt sand shows (two reads fewer a pixel elsewhere, the picture the same to the bit).
+- Every live buffer on a phone's page, by who made it (the same night; an iPhone-like page after 1.2 km through
+  Tartu's centre: the scripts' own objects 94 MB, typed lists 250 to 320 MB, of which the scene's shapes only 60). The
+  typed lists' makers were counted by wrapping their constructors, the workers' messages, `getImageData` and `slice`
+  with the call's stack and a `FinalizationRegistry` (scratch; `Runtime.queryObjects` gives no buffers). What it found
+  held twice for nothing: the roadside props' merged pieces (24 MB: a knocked prop moves corners only, so a phone lets
+  the normals, colours and picture places go once sent, `cardOnlyAttrs` in `src/world/cardonly.js`) and the trees'
+  pictures (12.6 MB of `DataTexture`s, `cardOnlyData`). 26 MB less. A model or picture made as numbers on the page that
+  is never written or read again goes through `cardOnly`, `cardOnlyAttrs` or `cardOnlyData`. Still held and not looked
+  into: the hand-built places' `Parts` pieces (some 18 MB in the centre; many places read theirs back) and about half
+  of the typed lists, which none of those wraps saw.
 - Phones: a phone keeps less of whatever it keeps near (`tightPhone`), builds no car models in its first seconds after
   DRIVE (`hold` in `src/world/parked.js`), and is checked with the phone tools of its city (memory, first minutes). A computer's extra is
   fine where the phone's is held.

@@ -43,7 +43,7 @@ async function carChange({ port = 5198, from = 'impreza', to = 'f40', slow = 40,
       window.__inR = 0;
       const cur = { px: 0, progs: [] };
       // (what was being drawn when a program was first used: the object three.js called onBeforeRender on last)
-      const who = () => { const lo = window.__lastObj; if (!lo) return '?'; const path = []; for (let q = lo[0]; q && path.length < 4; q = q.parent) path.push(q.name || q.type); return `${lo[1].type} '${lo[1].name}' on ${path.join(' < ')}`; };
+      const who = () => { const lo = window.__lastObj; if (!lo) return '?'; const path = []; for (let q = lo[0]; q && path.length < 4; q = q.parent) path.push(q.name || q.type); return `${lo[1]?.type} '${lo[1]?.name}' on ${path.join(' < ')}`; };
       const wait = (prog) => {
         if (!prog || built.has(prog)) return;
         built.add(prog);

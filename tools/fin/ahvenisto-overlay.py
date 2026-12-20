@@ -22,7 +22,8 @@ p = np.array(tr['p']); n = len(p)
 t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]
 rt = np.c_[t[:, 1], -t[:, 0]]                       # the driver's right, in E, N
 def edges(even):
-    L, R = crossing_widths(tr, even=even)
+    # after ahvenisto-refit.py: red is the first reading, evened (what the game had before it), cyan the refit
+    L, R = crossing_widths(tr, even=even) if even or 'L0' not in tr else crossing_widths({**tr, 'L': tr['L0'], 'R': tr['R0'], 'refit': None})
     return p - rt * L[:, None], p + rt * R[:, None], L, R
 rawL, rawR, rl, rr = edges(False); evL, evR, el, er = edges(True)
 def draw(name, e0, n0, w, h, ppm, marks=True):

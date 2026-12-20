@@ -55,6 +55,10 @@ def crossing_widths(tr, reach=26.0, even=True):
     import numpy as np
     n = len(tr['p']); step = tr['step']
     L, R = np.array(tr['L'], float), np.array(tr['R'], float)
+    if tr.get('refit'):
+        # ahvenisto-refit.py has read both edges again from six years of photos as one smooth line a side, the scan,
+        # the crossing and the evening already in it
+        return L, R
     k = np.arange(n)
     # Under overhanging crowns the photo shows less tarmac than there is (it can only read short: a crown is never
     # tarmac), and the scan sees the surface between the branches. So on the wooded lap, where the scan's edge on a side

@@ -15,6 +15,7 @@ In order, each a few seconds to four minutes:
     export FIN_SRC=/path/to/the/unzipped/pack
     python3 tools/fin/ahvenisto-edges.py /tmp/edges.json          # the lap's line and both edges, photo and scan
     python3 tools/fin/ahvenisto-ground.py /tmp/edges.json /tmp/track.json   # heights, tilt, the crossing, the bends' table
+    python3 tools/fin/ahvenisto-refit.py /tmp/track.json /tmp/orto         # both edges again from six years of photos (below)
     python3 tools/fin/ahvenisto-lap.py /tmp/track.json            # src/race/ahvenisto.json, src/world/hml/ahvenisto-shape.json
     python3 tools/fin/ahvenisto-dress.py /tmp/track.json          # src/world/hml/ahvenisto-rails.json
     python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
@@ -35,3 +36,13 @@ Rules that came out of the first stage:
 - The cutting under the bridge is hard-edged only under the deck and 2.2 m wider than the abutments drawn in it; the
   abutments stop cars as piers (they have a top), never as solids, which would stop a car up on the deck too.
 - The rails of the wooded lap stand by a rule (`ahvenisto-dress.py`), not by survey: each run says `rule` or `photo`.
+
+## The edges from six years of air photos (20 Dec 2026)
+`ahvenisto-refit.py` wants the circuit cut from every flight of orthophoto sheet M4131A as `rgb<year>.tif` in one scratch
+folder (2010, 2015, 2018, 2020, 2023, 2026; National Land Survey of Finland, CC BY 4.0; 2026 is the pack's own rgb26):
+`https://mirrors.nic.funet.fi/index/geodata/mml/orto/normal_color_3067/<flight>/<year>/M41/02m/1/M4131A.jp2` with
+flight `mara_v_25000_50` for 2010, 2018 and 2023, `mavi_v_25000_50` for 2015, `smk_v_15000_50` for 2020 and 2026 (the
+index of all sheets is `ortho_all.shp` there), each about 100 MB, cut with rasterio to E 359780..360680,
+N 6765480..6766180. Scratch only: nothing of them ships. `ahvenisto-overlay.py` then draws the first reading in red and
+the refit in cyan over the 2026 photo. The loop round the paddock (560 to 760 m) was repaved after 2023: there only
+2026 speaks.

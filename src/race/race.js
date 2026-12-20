@@ -452,15 +452,29 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     document.querySelector('#hud').appendChild(slideEl);
   }
   const slideB = slideEl?.firstChild, slideXe = slideEl?.children[1];
-  // (a slide that ended in a spin says what it lost and fades on its way, Martin 19 Dec 2026: "throw away")
-  const slideHome = (pts, spin = false) => {
+  // (a slide that ended in a spin says what it lost and fades on its way, Martin 19 Dec 2026: "throw away"; and it no
+  // longer flies up into the score but falls off to the side, tumbling, Martin 20 Dec 2026: "the score counter under
+  // the car should not throw the number up, but perhaps throw it down or to the side with some animation short")
+  const slideHome = (pts, spin = false, side = 1) => {
     if (slideFly || document.hidden || typeof Element.prototype.animate !== 'function') return;
     const from = slideB.getBoundingClientRect(), to = elDrift.getBoundingClientRect();
-    if (!(from.width > 0) || !(to.width > 0)) return;
+    if (!(from.width > 0) || (!spin && !(to.width > 0))) return;
     const el = document.createElement('i');
     el.className = spin ? 'dfly dhome spin' : 'dfly dhome'; el.textContent = spin ? `SPIN −${fmtDrift(spin)}` : '+' + fmtDrift(pts);
     el.style.left = `${from.left + from.width / 2}px`; el.style.top = `${from.top + from.height / 2}px`;
     document.body.appendChild(el);
+    if (spin) {
+      // (a short throw: a hop, then down and away to the side it spun out to, turning and shrinking as it fades)
+      const dx = side * Math.min(170, innerWidth * 0.16), r = side * 34;
+      slideFly = el.animate([
+        { transform: 'translate(-50%, -50%) rotate(0deg) scale(1.1)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx * 0.25}px), calc(-50% - 16px)) rotate(${r * 0.2}deg) scale(1)`, opacity: 1, offset: 0.22 },
+        { transform: `translate(calc(-50% + ${dx * 0.7}px), calc(-50% + 22px)) rotate(${r * 0.7}deg) scale(.85)`, opacity: 0.7, offset: 0.65 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + 64px)) rotate(${r}deg) scale(.7)`, opacity: 0 },
+      ], { duration: 620, easing: 'cubic-bezier(.3, 0, .7, 1)' });
+      slideFly.onfinish = slideFly.oncancel = () => { el.remove(); slideFly = null; };
+      return;
+    }
     const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2;
     slideFly = el.animate([
       { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
@@ -523,7 +537,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     if (driftHeld !== driftC) { driftC = driftHeld; elDriftC.textContent = '+' + fmtDrift(driftHeld); }
     // (1: the slide's counter at the bottom; a slide that ended flies home to the score. 7: a pip each 500 points)
     if (ch !== slideShown) {
-      if (ch === 0 && slideShown >= SLIDE_MIN) { const cut = drift.spun; slideHome(slideShown - cut, cut > 0 && cut); }
+      if (ch === 0 && slideShown >= SLIDE_MIN) { const cut = drift.spun; slideHome(slideShown - cut, cut > 0 && cut, drift.angle < 0 ? -1 : 1); }
       slideShown = ch;
       if (ch > 0) slideB.textContent = '+' + fmtDrift(ch);
       const t = Math.floor(ch / 500);

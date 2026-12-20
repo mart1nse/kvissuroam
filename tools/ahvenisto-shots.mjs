@@ -10,7 +10,10 @@ const P = LAP.pts, N = P.length;
 // name: [lap point, camera of its own or none]  (its own: the eye ahead, up and to the right of the point, as the lap
 // goes; what it looks at the same; fov)
 const TOWN = [[25, -60], [40, -90]];        // (the gate by Poltinahontie)
-const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: [700], low: [800], under: [962], climb: [1030], last: [1250], wide: [1390, [-40, 9, -30, 60, 0, 40, 55]], bridge: [962, [-30, 4, 8, 10, 0, 0, 55]], close: [966, [-8, 1.7, 0, 20, 2.5, 0, 70]], gate: [-1] };
+const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: [700], low: [800], under: [962], climb: [1030], last: [1250], wide: [1390, [-40, 9, -30, 60, 0, 40, 55]], bridge: [962, [-30, 4, 8, 10, 0, 0, 55]], close: [966, [-8, 1.7, 0, 20, 2.5, 0, 70]], gate: [-1],
+  // the crossing from every side (Martin, 20 Dec 2026: "review all under and oerpasses so that they make sense")
+  under2: [986, [30, 4, -3, -10, 0, 0, 55]], underlow: [966, [-16, 1.3, 0, 20, 1.5, 0, 70]], underlow2: [984, [18, 1.3, 0, -20, 1.5, 0, 70]],
+  decklow: [558, [-14, 1.5, 0, 20, 1, 0, 70]], decklow2: [574, [14, 1.5, 0, -20, 1, 0, 70]], top: [974, [0.5, 48, 0, 0, 0, 0, 55]], side: [974, [0, 7, -34, 0, 2, 0, 50]] };
 const args = process.argv.slice(2), out = args.shift();
 const q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.includes('phone');
 const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone');

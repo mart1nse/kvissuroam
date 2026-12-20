@@ -40,7 +40,7 @@ function edgeAt(s, side) {
 // from under it, holding the upper road's bank. The map's ground is cut hard-edged under the deck and 2.2 m behind these
 // faces (tools/fin/bake.py TRENCH, BEHIND), so the 2 m grid's ramp up is behind the wall. Pieces of [ax, az, bx, bz,
 // road height a, b, top a, b, the way out from the road x, z].
-const TRENCH = 0.8, WING = 4.5, SLAB = 0.7;
+const TRENCH = 0.8, WING = 7, SLAB = 0.7;
 function abutments(deck) {
   const D = deck.pts, hw = deck.hw;
   // how far (x, z) is outside the deck's outline (0 under it) and the deck's top there
@@ -63,10 +63,10 @@ function abutments(deck) {
       const x = e[0] + nx * TRENCH, z = e[1] + nz * TRENCH, [out, top] = under(x, z);
       if (out > WING) { was = null; continue; }
       // (a wing's top follows the bank the map has behind it: whole at the deck, down to the road's level 3 m on)
-      const road = Y[i], k = Math.max(0, Math.min(1, (out - 0.5) / 3)), t = out < 0.05 ? top - SLAB : road + 0.3 + (top - 0.1 - road) * (1 - k);
+      const road = Y[i], k = Math.max(0, Math.min(1, (out - 0.5) / 6)), t = out < 0.05 ? top - SLAB : road + 0.3 + (top - 0.1 - road) * (1 - k);
       if (t - road < 0.5) { was = null; continue; }
-      const now = [x, z, road, t, nx, nz];
-      if (was) list.push([was[0], was[1], x, z, was[2], road, was[3], t, nx, nz]);
+      const now = [x, z, road, t, nx, nz, out];
+      if (was) list.push([was[0], was[1], x, z, was[2], road, was[3], t, nx, nz, Math.max(was[6], out) > 0.05]);
       was = now;
     }
   }
@@ -104,7 +104,23 @@ export function ahvenistoWorld(world) {
   // the abutments stop a car on the lower road and never one up on the deck: piers, which have a top (src/world/data.js)
   const deck = (world.vectors?.decks || []).find((d) => d.n === 'Ahvenisto');
   WALLS = deck ? abutments(deck) : [];
-  world.addPiers(WALLS.map(([ax, az, bx, bz, , , ta, tb, nx, nz]) => [(ax + bx) / 2 + nx * 0.3, (az + bz) / 2 + nz * 0.3, nx, nz, Math.hypot(bx - ax, bz - az) / 2 + 0.05, Math.min(ta, tb), 0.3]));
+  // (under the deck at once; the wing walls when the circuit is built, their tops held to the bank the map has behind them)
+  world.addPiers(WALLS.filter((w) => !w[10]).map(pierOf));
+}
+const pierOf = ([ax, az, bx, bz, , , ta, tb, nx, nz]) => [(ax + bx) / 2 + nx * 0.3, (az + bz) / 2 + nz * 0.3, nx, nz, Math.hypot(bx - ax, bz - az) / 2 + 0.05, Math.min(ta, tb), 0.3];
+// A wing wall holds the bank and never stands over it (Martin, 20 Dec 2026, of the first picture under the bridge: "seems
+// like possibly cant drive through", "review all under and oerpasses so that they make sense": the wings stood as thin
+// fins well over the ground behind them): each end's top is at most 0.35 m over the map's ground 1.4 m behind the wall.
+function fitWings(world) {
+  const top = (x, z, nx, nz, t) => Math.min(t, world.heightAt(x + nx * 1.4, z + nz * 1.4) + 0.35);
+  const out = [];
+  for (const w of WALLS) {
+    if (!w[10]) { out.push(w); continue; }
+    const ta = top(w[0], w[1], w[8], w[9], w[6]), tb = top(w[2], w[3], w[8], w[9], w[7]);
+    if (Math.max(ta - w[4], tb - w[5]) < 0.4) continue;
+    out.push([w[0], w[1], w[2], w[3], w[4], w[5], Math.max(ta, w[4]), Math.max(tb, w[5]), w[8], w[9], true]);
+  }
+  return out;
 }
 
 // the general spawn: on the main straight some 44 m before the line, facing along the lap
@@ -206,6 +222,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
     }
     // ---- the bridge's abutments and wing walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
+      WALLS = fitWings(world);
+      world.addPiers(WALLS.filter((w) => w[10]).map(pierOf));
       const pos = [], idx = [];
       const quad = (a, b, c, d) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
       for (const [ax, az, bx, bz, ra, rb, ta, tb, nx, nz] of WALLS) {

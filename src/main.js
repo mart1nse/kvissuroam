@@ -1438,7 +1438,8 @@ if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,d
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
 // (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
 // parameters")
-if (RICH_TOWN) {
+// (Hämeenlinna takes Tartu's line too: Martin, 20 Dec 2026, of the first pictures of Ahvenisto, "use tartu slider defaults here")
+if (RICH_TOWN || HML) {
   // Tartu's one look (he, 15 Dec 2026 20:38 Tallinn: "i would like one city to stick to one look", and having tried the
   // golden evening, clear day, overcast and autumn ones, at 23:56: "tartu defaults." with his own line): the haze thick
   // by 240 m and far things kept to 330, so the map loads to 410 m. No damp in it (he: "dampness actually is out of the

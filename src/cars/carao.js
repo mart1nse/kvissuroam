@@ -122,7 +122,9 @@ const shown = (o, top) => { for (let q = o; q && q !== top; q = q.parent) if (!q
 function gather(group, wheels, receive) {
   group.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
-  const spinning = new Set(Object.values(wheels || {}).map((w) => w.spin));
+  // (what hangs on a wheel takes none: the spinning wheel, whose dark side would turn with it, and the coloured brake
+  // calipers on the steering node; Martin, 20 Dec 2026: "exclude the colory break calipers")
+  const spinning = new Set(Object.values(wheels || {}).flatMap((w) => [w.spin, w.steer]).filter(Boolean));
   const underSpin = (o) => { for (let q = o; q && q !== group; q = q.parent) if (spinning.has(q)) return true; return false; };
   const occ = [], rec = [];
   group.traverse((o) => {

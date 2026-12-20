@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.slice(2).find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
 const here = (p) => new URL(p, import.meta.url);
-const LAP = JSON.parse(readFileSync(here('../src/race/ahvenisto.json'))), SHAPE = JSON.parse(readFileSync(here('../src/world/hml/ahvenisto-shape.json')));
+const LAP = JSON.parse(readFileSync(here('../src/race/ahvenisto.json'))), SHAPE = JSON.parse(readFileSync(here('../src/world/hml/ahvenisto-shape.json'))), RAILS = JSON.parse(readFileSync(here('../src/world/hml/ahvenisto-rails.json')));
 const PORT = arg('port', '5198');
 let bad = 0;
 const check = (n, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${note ? `  (${note})` : ''}`); if (!ok) bad++; };
@@ -71,6 +71,8 @@ const g = await p.evaluate(({ P, HW, S }) => {
   // the edges on the wooded lap
   const now = (x, z) => w.surfaceAt(x, z);
   let inBad = 0, outBad = 0, n = 0, skipped = 0; const worstOut = [];
+  // (a kerb is hard ground to its far side, 1 m past the edge: from 1.25 m there)
+  const kerbed = (i, side) => (S.kerbs || []).some(([s, a, b]) => s === side && i >= a - 1 && i <= b + 1);
   for (let i = (S.wood || [385])[0]; i < (S.wood || [0, 1312])[1]; i++) {
     if (Math.abs(i - S.upper) < 30 || Math.abs(i - S.lower) < 30) continue;
     // (not where the measured width changes by over half a metre in 4 m: the edge runs at an angle to this cross line)
@@ -79,17 +81,17 @@ const g = await p.evaluate(({ P, HW, S }) => {
     for (const side of [-1, 1]) {
       const E = side > 0 ? S.R[i] : S.L[i], at2 = (d) => [E[0] + NR[i][0] * side * d, E[1] + NR[i][1] * side * d];
       for (let d = -HW[i] * 1.6; d <= -0.1; d += 0.25) { const q = at2(d); if (now(q[0], q[1]) !== 1) { inBad++; if (!worstOut.includes(i * side * 10000)) worstOut.push(i * side * 10000); } }
-      for (let d = 0.2; d <= 3.0; d += 0.2) { const q = at2(d); if (now(q[0], q[1]) === 1) { outBad++; if (!worstOut.includes(i * side)) worstOut.push(i * side); } }
+      for (let d = kerbed(i, side) ? 1.25 : 0.2; d <= 3.0; d += 0.2) { const q = at2(d); if (now(q[0], q[1]) === 1) { outBad++; if (!worstOut.includes(i * side)) worstOut.push(i * side); } }
     }
   }
   o.edge = { stations: n, skipped, inBad, outBad, worstOut };
   return o;
-}, { P: LAP.pts, HW: LAP.hw, S: SHAPE });
+}, { P: LAP.pts, HW: LAP.hw, S: { ...SHAPE, kerbs: RAILS.kerbs } });
 check('every station\'s ground within 12 cm of the measured height', g.height.worst < 0.12, `worst ${g.height.worst} m at ${g.height.at}, mean ${g.height.mean} m`);
 check('the car leans by the bend\'s measured tilt', Math.abs(g.tilt.roll - g.tilt.want) < 0.8, `station ${g.tilt.i}: ${g.tilt.want} degrees measured, the car ${g.tilt.roll}`);
 check('at the crossing the upper road\'s car is on the deck, the lower road\'s under it', g.cross.apart < 3 && Math.abs(g.cross.upper - g.cross.wantU) < 0.5 && Math.abs(g.cross.lower - g.cross.wantL) < 0.5 && g.cross.upper - g.cross.lower > 4, JSON.stringify(g.cross));
 check('the abutment stops a car on the lower road', g.wall.past < 2.4 && g.wall.y < 1, JSON.stringify(g.wall));
-check('wooded lap: tarmac between the edges, none from 0.2 to 3 m past them', g.edge.inBad === 0 && g.edge.outBad === 0, JSON.stringify(g.edge));
+check('wooded lap: tarmac between the edges, none from 0.2 to 3 m past them (a kerb\'s far side past one)', g.edge.inBad === 0 && g.edge.outBad === 0, JSON.stringify(g.edge));
 
 // ---- the robot's laps
 const lap = await p.evaluate(async ({ secs, P, HW, S }) => {

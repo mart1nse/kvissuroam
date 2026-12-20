@@ -18,6 +18,7 @@ import { trackEdge } from '../../race/trackedge.js';
 import { SURFACE } from '../data.js';
 import { thinFade } from '../thinfade.js';
 import { grainy, metreUV } from '../grain.js';
+import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import RAILS from './ahvenisto-rails.json';
 
@@ -29,6 +30,11 @@ const NORM = P.map((_, i) => { const dx = R[i][0] - L[i][0], dz = R[i][1] - L[i]
 // the stadium: the paddock's and the pit lane's tarmac joins the track there (stations by the lap's count)
 const STADIUM = SHAPE.wood || [385, 1312];
 const inStadium = (i) => i < STADIUM[0] || i >= STADIUM[1];
+// the kerbs (tools/fin/ahvenisto-dress.py): [side, first station, last station], each KERB_W m wide outside the white line
+const KERBS = RAILS.kerbs || [];
+const KERB_W = 1.0, KERB_STRIPE = 1.2;
+// the barriers' paint, as Martin's photos show them all round the circuit: blue and white in turns
+const BLUE = new THREE.Color(0x2c5fae), WHITE = new THREE.Color(0xeceef0), HOLE = new THREE.Color(0x30343a);
 const TARMAC_OUT = 0.15;       // m past the measured edge: the painted line's outer side (the bake paints to there)
 // the measured edge at lap position s (a station's number with a fraction), side 1 right, -1 left
 function edgeAt(s, side) {
@@ -77,7 +83,17 @@ let WALLS = [];
 // before the map squares load (main.js): what each wheel feels, exact at the edge
 export function ahvenistoWorld(world) {
   const places = P.map((_, i) => i);
-  const edge = trackEdge({ P, HW, NORM }, edgeAt, places, [], { edge: TARMAC_OUT, out: 4.0, keep: (i) => inStadium(i) });
+  // the kerbs: hard ground to their far side, and the tyres rattle on them (src/race/rattle.js)
+  const kerbRuns = KERBS.map(([side, a, b]) => {
+    const run = [];
+    for (let i = a; i <= b; i++) { const e = edgeAt(i, side), k = i % N; run.push([e[0], e[1], NORM[k][0] * side, NORM[k][1] * side, 0, KERB_W + 0.05]); }
+    for (let j = 0; j + 1 < run.length; j++) {
+      const q = run[j], r = run[j + 1], o = (c, d) => [c[0] + c[2] * d, c[1] + c[3] * d];
+      addRattle([o(q, -0.15), o(q, KERB_W + 0.08), o(r, KERB_W + 0.08), o(r, -0.15)], RIB);
+    }
+    return run;
+  });
+  const edge = trackEdge({ P, HW, NORM }, edgeAt, places, kerbRuns, { edge: TARMAC_OUT, out: 4.0, keep: (i) => inStadium(i) });
   const mapAt = world.surfaceAt;
   world.surfaceAt = function (x, z, y) {
     const s = mapAt.call(this, x, z, y);
@@ -107,6 +123,7 @@ export function ahvenistoWorld(world) {
   // (under the deck at once; the wing walls when the circuit is built, their tops held to the bank the map has behind them)
   world.addPiers(WALLS.filter((w) => !w[10]).map(pierOf));
 }
+const at2 = (p, y, nx, nz, out, up) => [p[0] + nx * out, y + up, p[1] + nz * out];
 const pierOf = ([ax, az, bx, bz, , , ta, tb, nx, nz]) => [(ax + bx) / 2 + nx * 0.3, (az + bz) / 2 + nz * 0.3, nx, nz, Math.hypot(bx - ax, bz - az) / 2 + 0.05, Math.min(ta, tb), 0.3];
 // A wing wall holds the bank and never stands over it (Martin, 20 Dec 2026, of the first picture under the bridge: "seems
 // like possibly cant drive through", "review all under and oerpasses so that they make sense": the wings stood as thin
@@ -177,48 +194,109 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
     }
     yield;
 
-    // ---- the guard rails (two steel beams on posts) and the pit wall: one merged piece a run
-    const steel = grainy(new THREE.MeshLambertMaterial({ color: 0xa9adb6, side: THREE.DoubleSide }), 'metal');
-    const concrete = grainy(new THREE.MeshLambertMaterial({ color: 0xb9b4bd }), 'concrete');
+    // ---- the guard rails and the walls (Martin, 21 Dec 2026, with photos of the circuit: "kerbing colour and shape
+    // barrier visuals", "review the placement and sizing of all the track furniture"): the rails three steel beams to
+    // about a metre, painted in blue and white sections of 4 m; the walls concrete blocks 1.1 m high in 2 m panels, blue
+    // and white in turns with a row of round lifting holes; a catch fence over the pit wall. One merged piece a run.
+    const paint = grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), 'metal');
+    const concrete = grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), 'concrete');
     for (const run of RAILS.runs) {
-      const q = run.pts, pos = [], idx = [], wall = run.kind === 'wall';
-      const quad = (a, b, c, d) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-      // (the side the track is on: towards the lap's nearest point)
+      const q = run.pts, pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = wall && run.by === 'photo' && run.from > N / 2;
+      let c = WHITE;
+      const quad = (a, b, cc, d, k = c) => { const o = pos.length / 3; pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) col.push(k.r, k.g, k.b); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
       const hs = q.map(([x, z]) => world.heightAt(x, z));
+      let along = 0;
       for (let k = 0; k + 1 < q.length; k++) {
-        const a = q[k], b = q[k + 1], ya = hs[k], yb = hs[k + 1];
-        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
-        const at = (p, y, out, up) => [p[0] + nx * out, y + up, p[1] + nz * out];
-        if (wall) {
-          // a concrete wall 1 m high and 0.28 m thick: both faces and the top
-          const t = 0.14, H = 1.0;
-          quad(at(a, ya, t, -0.3), at(b, yb, t, -0.3), at(b, yb, t, H), at(a, ya, t, H));
-          quad(at(b, yb, -t, -0.3), at(a, ya, -t, -0.3), at(a, ya, -t, H), at(b, yb, -t, H));
-          quad(at(a, ya, t, H), at(b, yb, t, H), at(b, yb, -t, H), at(a, ya, -t, H));
-        } else {
-          // two beams, each a shallow fold standing 4 cm proud at its middle, on both faces of the posts
-          for (const y0 of [0.3, 0.66]) for (const sg of [-1, 1]) {
-            quad(at(a, ya, 0.05 * sg, y0), at(b, yb, 0.05 * sg, y0), at(b, yb, 0.09 * sg, y0 + 0.15), at(a, ya, 0.09 * sg, y0 + 0.15));
-            quad(at(a, ya, 0.09 * sg, y0 + 0.15), at(b, yb, 0.09 * sg, y0 + 0.15), at(b, yb, 0.05 * sg, y0 + 0.3), at(a, ya, 0.05 * sg, y0 + 0.3));
+        const A = q[k], B = q[k + 1], ya = hs[k], yb = hs[k + 1];
+        const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l, nz = (B[0] - A[0]) / l, tx = (B[0] - A[0]) / l, tz = (B[1] - A[1]) / l;
+        // (a piece of the run cut at each panel's or section's end, so the colours change there)
+        const unit = wall ? 2 : 4;
+        let s0 = 0;
+        while (s0 < l - 1e-6) {
+          const s1 = Math.min(l, s0 + unit - ((along + s0) % unit) || unit), f0 = s0 / l, f1 = s1 / l;
+          c = Math.floor((along + s0 + 1e-6) / unit) % 2 ? BLUE : WHITE;
+          const a = [A[0] + (B[0] - A[0]) * f0, A[1] + (B[1] - A[1]) * f0], b = [A[0] + (B[0] - A[0]) * f1, A[1] + (B[1] - A[1]) * f1];
+          const y0 = ya + (yb - ya) * f0, y1 = ya + (yb - ya) * f1;
+          const at = (p, y, out, up) => [p[0] + nx * out, y + up, p[1] + nz * out];
+          if (wall) {
+            // a block 1.1 m high, 0.5 m thick at its foot and 0.3 at its top: both faces, the top, and two holes a face
+            const H = 1.1, f = 0.25, t = 0.15;
+            quad(at(a, y0, f, -0.3), at(b, y1, f, -0.3), at(b, y1, t, H), at(a, y0, t, H));
+            quad(at(b, y1, -f, -0.3), at(a, y0, -f, -0.3), at(a, y0, -t, H), at(b, y1, -t, H));
+            quad(at(a, y0, t, H), at(b, y1, t, H), at(b, y1, -t, H), at(a, y0, -t, H));
+            if (s1 - s0 > 1.2) for (const u of [0.3, 0.7]) for (const sg of [-1, 1]) {
+              const m = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], ym = y0 + (y1 - y0) * u + 0.82, r = 0.07, o = sg * (t + 0.035) + sg * 0.012;
+              quad([m[0] + nx * o - tx * r, ym - r, m[1] + nz * o - tz * r], [m[0] + nx * o + tx * r, ym - r, m[1] + nz * o + tz * r], [m[0] + nx * o + tx * r, ym + r, m[1] + nz * o + tz * r], [m[0] + nx * o - tx * r, ym + r, m[1] + nz * o - tz * r], HOLE);
+            }
+          } else {
+            // three beams, each a shallow fold standing 4 cm proud at its middle, on both faces of the posts
+            for (const yb0 of [0.28, 0.52, 0.76]) for (const sg of [-1, 1]) {
+              quad(at(a, y0, 0.05 * sg, yb0), at(b, y1, 0.05 * sg, yb0), at(b, y1, 0.09 * sg, yb0 + 0.11), at(a, y0, 0.09 * sg, yb0 + 0.11));
+              quad(at(a, y0, 0.09 * sg, yb0 + 0.11), at(b, y1, 0.09 * sg, yb0 + 0.11), at(b, y1, 0.05 * sg, yb0 + 0.22), at(a, y0, 0.05 * sg, yb0 + 0.22));
+            }
           }
-          // a post at each joint: two crossed sheets
-          const tx = (b[0] - a[0]) / l * 0.05, tz = (b[1] - a[1]) / l * 0.05;
-          quad([a[0] - tx, ya - 0.3, a[1] - tz], [a[0] + tx, ya - 0.3, a[1] + tz], [a[0] + tx, ya + 1.0, a[1] + tz], [a[0] - tx, ya + 1.0, a[1] - tz]);
-          quad(at(a, ya, -0.05, -0.3), at(a, ya, 0.05, -0.3), at(a, ya, 0.05, 1.0), at(a, ya, -0.05, 1.0));
+          s0 = s1;
         }
+        if (!wall) {
+          // a post at each joint, galvanised: two crossed sheets
+          const px = tx * 0.05, pz = tz * 0.05;
+          quad([A[0] - px, ya - 0.3, A[1] - pz], [A[0] + px, ya - 0.3, A[1] + pz], [A[0] + px, ya + 1.0, A[1] + pz], [A[0] - px, ya + 1.0, A[1] - pz], HOLE);
+          quad(at2(A, ya, nx, nz, -0.05, -0.3), at2(A, ya, nx, nz, 0.05, -0.3), at2(A, ya, nx, nz, 0.05, 1.0), at2(A, ya, nx, nz, -0.05, 1.0), HOLE);
+        }
+        if (fence && k % 2 === 0) {
+          // the catch fence over the pit wall: a post every 4 m and three wires, 3 m over the blocks
+          quad(at2(A, ya, nx, nz, -0.04, 1.1), at2(A, ya, nx, nz, 0.04, 1.1), at2(A, ya, nx, nz, 0.04, 4.1), at2(A, ya, nx, nz, -0.04, 4.1), HOLE);
+        }
+        if (fence) for (const h of [1.9, 3.0, 4.05]) quad(at2(A, ya, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h + 0.035), at2(A, ya, nx, nz, 0, h + 0.035), HOLE);
+        along += l;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.setIndex(idx);
       g.computeVertexNormals();
       metreUV(g, wall ? 'concrete' : 'metal');
-      const m = new THREE.Mesh(g, wall ? concrete : steel);
-      m.name = wall ? 'ahvenisto pit wall' : 'ahvenisto rail'; m.matrixAutoUpdate = false;
+      const m = new THREE.Mesh(g, wall ? concrete : paint);
+      m.name = wall ? 'ahvenisto wall' : 'ahvenisto rail'; m.matrixAutoUpdate = false;
       m.castShadow = shadows && wall; m.receiveShadow = true;
       if (!wall) haze.inAside(m, false);           // (a thin rail is nothing in the looks the paint mirrors)
       m.userData.within = phone ? 260 : 420;
       group.add(m);
       if (jobs.late()) yield;
+    }
+    // ---- the kerbs: flat concrete 1 m wide outside the white line, a 4 cm crown, blue and white stripes of 1.2 m
+    if (KERBS.length) {
+      const pos = [], col = [], idx = [];
+      for (const [side, a, b] of KERBS) {
+        let along = 0, prev = null;
+        for (let s = a; s <= b + 1e-9; s += 0.25) {
+          const i = Math.floor(s) % N, e = edgeAt(s, side), n = [NORM[i][0] * side, NORM[i][1] * side];
+          if (prev) along += Math.hypot(e[0] - prev[0], e[1] - prev[1]);
+          prev = e;
+          const k = Math.floor(along / KERB_STRIPE) % 2 ? BLUE : WHITE, o = pos.length / 3;
+          for (const [d, up] of [[-0.05, 0.0], [KERB_W * 0.5, 0.04], [KERB_W, 0.0]]) {
+            const x = e[0] + n[0] * d, z = e[1] + n[1] * d;
+            pos.push(x, floor(x, z, i) + 0.025 + up, z); col.push(k.r, k.g, k.b);
+          }
+          // (each stripe its own corners: a new row where the colour changes)
+          if (s > a) idx.push(o - 3, o - 2, o + 1, o - 3, o + 1, o, o - 2, o - 1, o + 2, o - 2, o + 2, o + 1);
+          const next = along + Math.hypot(edgeAt(s + 0.25, side)[0] - e[0], edgeAt(s + 0.25, side)[1] - e[1]);
+          if (Math.floor(next / KERB_STRIPE) !== Math.floor(along / KERB_STRIPE) && s + 0.25 <= b) {
+            const k2 = k === BLUE ? WHITE : BLUE;
+            for (let j = 0; j < 3; j++) { pos.push(pos[(o + j) * 3], pos[(o + j) * 3 + 1], pos[(o + j) * 3 + 2]); col.push(k2.r, k2.g, k2.b); }
+          }
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      metreUV(g, 'concrete');
+      const m = new THREE.Mesh(g, grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 'concrete'));
+      m.name = 'ahvenisto kerbs'; m.matrixAutoUpdate = false; m.receiveShadow = true;
+      m.userData.within = phone ? 260 : 420;
+      group.add(m);
     }
     // ---- the bridge's abutments and wing walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
@@ -235,7 +313,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       g.setIndex(idx);
       g.computeVertexNormals();
       metreUV(g, 'concrete');
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: concrete.color, map: concrete.map, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xb9b4bd, map: concrete.map, side: THREE.DoubleSide }));
       m.name = 'ahvenisto abutments'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
       group.add(m);
     }
@@ -243,7 +321,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
   }
 
   return {
-    info: () => ({ built, done, rails: RAILS.runs.length }),
+    info: () => ({ built, done, rails: RAILS.runs.length, kerbs: KERBS.length }),
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 900) return;
       if (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((q) => world.ready(q[0], q[1]))) return;

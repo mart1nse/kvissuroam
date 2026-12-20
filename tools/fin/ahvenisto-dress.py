@@ -80,14 +80,34 @@ def along(a, b, side, d0, d1, kind):
     pts = np.array([p[i] + rt[i] * side * (W[i] + dd) for i, dd in zip(k, d)])
     return {'by': 'photo', 'kind': kind, 'side': side, 'from': int(a), 'pts': np.round(pts[::2], 2).tolist()}
 
-# the stadium, off the air photo: the pit wall along the straight's right, the rail before the stand on its left
-PIT_WALL = ((360391.4, 6765947.8), (360490.5, 6765800.4))       # EPSG:3067, from the air photo
+# The stadium and the kerbs off the air photos (Martin, 21 Dec 2026: "review the placement and sizing of all the track
+# furniture like kerbs barriers etc", with an oblique photo of the whole circuit and his earlier reference photos). Read by
+# eye from the lap straightened (2026 and 2018 side by side, every metre along, every quarter metre across): metres along
+# the lap, side, metres past the edge. Concrete walls in blue and white panels round the paddock and the hairpin's inside,
+# steel rails elsewhere, the stand's fence along the pit straight's left.
+STADIUM_RUNS = [
+    # (from m, to m, side, past the edge at its start, at its end, kind)
+    (116, 350, 1, 0.5, 0.5, 'wall'),       # the paddock's wall on, round the first hairpin's inside
+    (350, 480, 1, 2.0, 2.0, 'rail'),
+    (480, 590, 1, 1.0, 1.0, 'wall'),       # the wall along the apron's paddock side
+    (610, 690, 1, 2.0, 2.0, 'rail'),
+    (700, 760, 1, 4.0, 4.0, 'rail'),
+    (170, 240, -1, 10.0, 12.0, 'rail'),    # the first hairpin's outside, past its paved run-off
+    (240, 345, -1, 12.0, 6.0, 'rail'),
+]
+# the kerbs: blue and white, flat, outside the white line (metres along the lap)
+KERBS = {-1: [(235, 262), (425, 480), (715, 730), (865, 890), (1232, 1262), (1488, 1530), (1708, 1760), (2228, 2265), (2718, 2795)],
+         1: [(775, 808), (995, 1020), (1272, 1312), (1540, 1585), (1840, 1885), (2190, 2210)]}
+PIT_WALL = ((360391.4, 6765947.8), (360490.5, 6765800.4))       # EPSG:3067, the pit wall's ends from the air photo
 STAND_RAIL = ((360358.0, 6765987.0), (360506.3, 6765782.4))
 # (stations of the pit straight, found by place: the lap's count changed with the lines Martin drew, ahvenisto-lines.py)
 def at(e, n_):
     return int(np.argmin(np.linalg.norm(p - np.array([e - E0, N0 - n_]), axis=1)))
-runs.append(along(at(*PIT_WALL[0]), at(*PIT_WALL[1]), 1, 0.5, 0.5, 'wall'))
+runs.append(along(at(*PIT_WALL[0]), int(round(350 / step)), 1, 0.5, 0.5, 'wall'))   # the pit wall, on round the paddock
 runs.append(along(at(*STAND_RAIL[0]), at(*STAND_RAIL[1]), -1, 5.5, 3.0, 'rail'))
-json.dump({'runs': runs}, open(f'{ROOT}/src/world/hml/ahvenisto-rails.json', 'w'), separators=(',', ':'))
+for m0, m1, side, d0, d1, kind in STADIUM_RUNS[1:]:
+    runs.append(along(int(round(m0 / step)), int(round(m1 / step)), side, d0, d1, kind))
+kerbs = [[side, int(round(m0 / step)), int(round(m1 / step))] for side in (-1, 1) for m0, m1 in KERBS[side]]
+json.dump({'runs': runs, 'kerbs': kerbs}, open(f'{ROOT}/src/world/hml/ahvenisto-rails.json', 'w'), separators=(',', ':'))
 m = sum(np.linalg.norm(np.diff(np.array(r['pts']), axis=0), axis=1).sum() for r in runs)
-print('%d runs, %.0f m of rail and wall (%d by the rule)' % (len(runs), m, sum(r['by'] == 'rule' for r in runs)))
+print('%d runs, %.0f m of rail and wall (%d by the rule)' % (len(runs), m, sum(r['by'] == 'rule' for r in runs)) + ', %d kerbs' % len(kerbs))

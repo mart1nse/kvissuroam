@@ -525,6 +525,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec4 rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
           float road = smoothstep(0.4, 0.6, rdS.r);
+          // (a red under the road's own, 0.3: a course's tarmac that the map leaves to the photo, the Audru rallycross's
+          // link road from its gravel back to the circuit, src/world/prn/rallycross.js; no field or wood litter there)
+          float ownRoad = smoothstep(0.12, 0.2, rdS.r) * (1.0 - smoothstep(0.36, 0.42, rdS.r));
           // (a span top keeps its photo, Martin 29 Nov "bridge tops pics should be how they look": half the tarmac's
           // grain over it, enough to take the cars in the photo off it)
           float paved = max(max(road, smoothstep(0.45, 0.65, mk.r)), 0.5 * gDeck);
@@ -756,7 +759,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                 if (dv.r > mb) { fWild = dv.g; mb = dv.r; }
               }
             }
-            float mw = mb * uField * soft * (1.0 - wm.r) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck);
+            float mw = mb * uField * soft * (1.0 - wm.r) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             mw *= smoothstep(-0.01, 0.04, diffuseColor.g - diffuseColor.b);     // (grass, green or dry: not a grey yard)
             if (mw > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, fieldLitter(diffuseColor.rgb, vWxz, dist), mw);
             float wo = min(1.0, wm.g * uWoodOpen) * (1.0 - wm.r);
@@ -765,7 +768,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               // (the litter carried on over the gravel and a little onto the tarmac, in patches that thin out)
               wOff = max(wOff, max(max(eTuft, 0.9 * eTufG), max(0.45 * eOnGrav, 0.5 * eLit) * smoothstep(0.25, 0.7, eN + 0.35 * eLit)));
             #endif
-            float wd = (wm.r + wo) * wOff * (1.0 - gDeck) * uWoodRect.w;
+            float wd = (wm.r + wo) * wOff * (1.0 - gDeck) * (1.0 - ownRoad) * uWoodRect.w;
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
             if (wd > 0.0) {
               vec3 fa = texture2D(uWoodFloor, vWxz / 4.0).rgb, fb = texture2D(uWoodFloor, mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 6.7 + 0.31).rgb;

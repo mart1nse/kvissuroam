@@ -246,7 +246,9 @@ export function createRoadPainter(world, size) {
       }
       ctx.restore();
     }
-    for (const a of e.over) { ctx.fillStyle = a.cover; ring(ctx, a); ctx.fill('evenodd'); if (due(ctx)) yield; }
+    // (an area with `op` is laid by that compositing: 'lighten' raises a channel and keeps what is already more, as the
+    // rallycross's own tarmac mark under the map's tarmac and gravel does, src/world/prn/rallycross.js)
+    for (const a of e.over) { ctx.fillStyle = a.cover; if (a.op) ctx.globalCompositeOperation = a.op; ring(ctx, a); ctx.fill('evenodd'); if (a.op) ctx.globalCompositeOperation = 'source-over'; if (due(ctx)) yield; }
     ctx.getImageData(0, 0, 1, 1); drawn = 0;
     yield;
     const n2 = size / 2;

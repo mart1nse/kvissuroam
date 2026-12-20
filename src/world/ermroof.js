@@ -30,8 +30,10 @@ export const JUMP_AFTER = 21.5;
 // the most samples a jump's replay may have (10 a second): the run-up, the longest flight the rules take and the
 // time after (3 + 5.1 + 21.5 s), with room; about 5 KB packed (a real one of 185 samples: 2.5 KB)
 // A Rocket's flight on THRUST or FLIP is longer (Martin 2 Dec 2026, "let erm jump use thrust and jump aswell"): room
-// for the longest flight the rules take with thrusters too, up to the end of air < 30 s, about 10 KB at most
-export const JUMP_SAMPLES = 560;
+// for the longest flight the rules take with thrusters too, up to the end of air < JUMP_AIR_MAX, about 15 KB at most
+// (560 for air < 30 s until 20 Dec 2026)
+export const JUMP_AIR_MAX = 60;      // s in the air at most (30 until Martin 20 Dec 2026: "make the height part even more higher")
+export const JUMP_SAMPLES = 900;
 export const JUMP_TOP = 20;          // players on the board (one line each, their longest)
 export const G = 9.81;
 // the fastest a car goes, for the board's rules: its top speed, a Rocket's with THRUST held
@@ -42,7 +44,8 @@ export const jumpTopSpeed = (spec) => Math.max(spec?.ref?.top || 330, spec?.thru
 // the server refused dozens of them, 400 to 713 m, on 5 Dec alone). What holds a Rocket's distance is the rest of the rules: no
 // step faster than its THRUST top speed, the distance no longer than the line between the samples either side, nor
 // than that speed for the time in the air
-const JUMP_MAX = 400, JUMP_MAX_THR = 2500;
+// (a Rocket's 2500 until 20 Dec 2026, when the board's top was 2432 m and he asked "is there a length limit?")
+const JUMP_MAX = 400, JUMP_MAX_THR = 6000;
 
 // Why a jump is not taken ('' when it is), from its replay's places, 10 a second (xs, zs, ys: the car's middle at
 // its wheels' bottom, src/net/multiplayer.js poseNow) and what the page says of it: m (metres along the ground),
@@ -56,7 +59,8 @@ const JUMP_MAX = 400, JUMP_MAX_THR = 2500;
 // the bank west of Raadi, flies on, src/world/ermjump.js; and since 12 Dec one that only brushed a lip and flew on over
 // the drop behind it): such a flight rises again and lasts longer than a fall, so the plain fall's checks (no push,
 // the time, the rise) are not held to it; its speed, the roof, the drop and the distance are
-export const RISE_BOUNCE = 450;      // m: the highest a bounced flight is taken to go over its take-off
+export const RISE_BOUNCE = 1000;     // m: the highest a bounced flight is taken to go over its take-off
+// (450 for an hour on 20 Dec 2026, then Martin: "can you perhaps make the height part even more higher?")
 // (300 until 20 Dec 2026: Zuzapuza's 2370.6 m and pedepie's 1473.2 m that day were refused 'rise' at 323 and 303 m. Both
 // a Rocket at some 100 m/s meeting the bank west of Raadi square on, thrown up at 80 m/s with its speed along the ground
 // kept, then a plain fall; the board's top ten are the same throw, up 95 to 273 m. At the Rocket's top, 405 km/h, the
@@ -78,7 +82,7 @@ export const launchedEarly = (s, v, y) => overRoof(s, v) && s > S0 + JUMP_LAUNCH
 export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, bn = 0 }, xs, zs, ys, thr = false) {
   if (!(Number.isInteger(bn) && bn >= 0 && bn <= 50)) return 'figures';
   const n = xs.length;
-  if (!(m > 0 && m < (thr ? JUMP_MAX_THR : JUMP_MAX) && air > 0 && air < 30 && drop > 0 && drop < 60)) return 'figures';
+  if (!(m > 0 && m < (thr ? JUMP_MAX_THR : JUMP_MAX) && air > 0 && air < JUMP_AIR_MAX && drop > 0 && drop < 60)) return 'figures';
   if (!(n >= 6 && n <= JUMP_SAMPLES && Number.isInteger(i0) && Number.isInteger(i1) && i0 >= 0 && i1 > i0 && i1 < n)) return 'samples';
   if (air < JUMP_AIR || drop < JUMP_DROP) return 'small';
   // nothing moves faster than the car can go (with room for the slope's pull and a sample's rounding)

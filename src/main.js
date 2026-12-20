@@ -33,6 +33,7 @@ import { warm as warmer } from './warm.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
 import { driftTrail } from './race/driftscore.js';
+import { TRACK as LAP_JSON } from './race/circuit.js';
 import { dimsOf } from './race/raplalimits.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
@@ -2755,7 +2756,9 @@ async function boot() {
     dragRoster: () => dragLive?.html(true) || '', dragVer: () => dragLive?.ver || 0 });
   watch = createSpectate({
     touch: isTouch, mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
-    driftTrail: RAPLA ? (rp) => driftTrail(race.track, rp.frames, dimsOf(CARS[rp.car])) : null,
+    // (the lap's own json, as race.js's scorer has it: race.track is the lap worked out, without its pts and hw; until 20 Dec
+    // 2026 a drift replay's score threw here every frame and never showed)
+    driftTrail: RAPLA ? (rp) => driftTrail(LAP_JSON, rp.frames, dimsOf(CARS[rp.car])) : null,
     busy: () => mode !== 'drive' || !!overlayOpen(),
     // (not in the middle of your own race, nor while the car is being put somewhere)
     canStart: () => {

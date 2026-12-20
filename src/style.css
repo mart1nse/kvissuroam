@@ -2084,6 +2084,13 @@ body.touch.watching #touch { visibility: hidden; }
 #wlap .wd b { font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .7); }
 #wlap .wd i { font-style: normal; font-weight: 800; font-size: .85em; color: var(--cyan); opacity: 0; transition: opacity .2s; }
 #wlap .wd.on i { opacity: 1; }
+/* (the slide's own points as they build up, held a moment once it ends; a spin's loss in violet as the live pill's) */
+#wlap .wd em { font-style: normal; font-weight: 800; font-size: .85em; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 #1fb8d6, 0 0 .4em rgba(47, 243, 255, .8); }
+#wlap .wd em:empty { display: none; }
+#wlap .wd em.done { opacity: .55; transition: opacity .5s; }
+#wlap .wd em.spin { color: #ffd6ef; text-shadow: 1px 1px 0 #7a2bff, 0 0 .3em rgba(122, 43, 255, .7); }
+#wlap .wd b { display: inline-block; }
+#wlap .wd b.pop { animation: spop .3s ease-out; }
 #wlap .sp span { font-size: .72em; letter-spacing: .2em; color: var(--pink); }
 #wlap .sp span.x { color: #ff5a6e; font-size: .85em; font-weight: 800; }
 #wlap .sp b { font-style: italic; font-weight: 900; color: #fff; }

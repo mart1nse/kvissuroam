@@ -242,6 +242,18 @@ console.log('4. headings edited after the lap');
   let up = true;
   for (let i = 1; i < tr.n; i++) if (tr.pts[i] < tr.pts[i - 1]) up = false;
   hold(tr.pts[tr.n - 1] === real && up, 'a drift replay counts its score up as it plays and ends on the lap\'s own', `${tr.pts[tr.n - 1]} against ${real}`);
+  // (and the slide's own points as they build up, the live pill's +n: they grow while a slide goes on, and each slide's
+  // last chain is what it added to the score since it began, spun or banked)
+  let grow = true, slides = 0, match = true, from = 0;
+  for (let i = 1; i < tr.n; i++) {
+    if (tr.chain[i] > 0 && tr.chain[i - 1] > 0 && tr.chain[i] < tr.chain[i - 1]) grow = false;
+    if (tr.chain[i - 1] === 0 && tr.chain[i] > 0) from = tr.pts[i - 1];
+    if (tr.chain[i] === 0 && tr.chain[i - 1] > 0) {
+      slides++;
+      if (!tr.spun[i] && Math.abs(tr.pts[i - 1] - from - tr.chain[i - 1]) > 2) match = false;
+    }
+  }
+  hold(slides > 0 && grow && match, 'a drift replay\'s slide points build up and bank what the slide scored', `${slides} slides`);
 }
 
 console.log('5. the wider ground of the blue lines');

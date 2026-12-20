@@ -11,6 +11,7 @@ import { CARS } from './cars/specs.js';
 import { evKw } from './cars/physics.js';
 import { THUMB } from './net/people.js';
 import { inpIcon } from './race/inpicons.js';
+import { setText } from './settext.js';
 import { inpOfPose, gearOfPose } from './net/multiplayer.js';
 
 const LOST_S = 30;                 // a watched player in the garage this long: on to the next player (or back to your car)
@@ -63,12 +64,14 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   lapEl.id = 'wlap';
   lapEl.className = 'hidden';
   // (a drift lap's replay: its score counted up as it plays, beside the clock; Martin 19 Dec 2026, "When I watch a drift
-  // replay, show also the drift score to some extent. Like something neat near the replay small timer")
-  lapEl.innerHTML = '<div class="lt"><span class="lbl">LAP</span><b></b></div><div class="wd hidden"><span>DRIFT</span><b></b><i></i></div><div class="sp"></div>';
+  // replay, show also the drift score to some extent. Like something neat near the replay small timer"; and the slide's
+  // own points building up as the live pill's +n, banked into the score with a nod, 20 Dec: "show drift points
+  // accumulation during replays to")
+  lapEl.innerHTML = '<div class="lt"><span class="lbl">LAP</span><b></b></div><div class="wd hidden"><span>DRIFT</span><b></b><i></i><em></em></div><div class="sp"></div>';
   document.querySelector('#hud').appendChild(lapEl);
   const lapLbl = lapEl.querySelector('.lbl'), lapTime = lapEl.querySelector('.lt b'), lapSp = lapEl.querySelector('.sp');
-  const wdEl = lapEl.querySelector('.wd'), wdPts = wdEl.querySelector('b'), wdX = wdEl.querySelector('i');
-  let trail = null, wdKey = '';
+  const wdEl = lapEl.querySelector('.wd'), wdPts = wdEl.querySelector('b'), wdX = wdEl.querySelector('i'), wdC = wdEl.querySelector('em');
+  let trail = null, wdOf = null, wdP = -1, wdXn = -1, wdCn = -1, wdK = 0, wdBank = -1;
   let lapKey = '', lapTxt = '', lapOn = false, rpSplits = null, rpOf = null;
   const elDot = el.querySelector('.who i'), elName = el.querySelector('.who b'), elCar = el.querySelector('.who .car'), elDev = el.querySelector('.who .dev'), elSt = el.querySelector('.who .st');
   const elHint = el.querySelector('.hint');
@@ -382,6 +385,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
           }
         }
       } else {
+        driftUi(null, null);
         const v = mp.lapView?.(o.id);
         if (v) { ms = v.ms; run = v.run; g = v.g; sp = v.sp; }
       }
@@ -405,23 +409,36 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     lapSp.innerHTML = `<span>${sp.fin ? 'FINISH' : `SPLIT ${(sp.i || 0) + 1}`}</span><b>${sp.fin ? fmt(sp.ms) : fmt2(sp.ms)}</b>`
       + (d == null ? '' : `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>REC</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</i>`);
   }
-  // (the drift line: the score at this moment of the replay, its combo while a slide counts; written only when it changes)
+  // (the drift line: the score at this moment of the replay, its combo while a slide counts, and the slide's own points
+  // as they build up (+n), held a moment once it ends: banked, the score nods; a spin, SPIN −n. All read off the trail at
+  // this moment, so the slider and the arrow keys show it right either way; written only when it changes)
   const fmtPts = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
+  const HOLD_N = 7;                 // samples (0.7 s) a slide's points stay after it ends, as the live pill's fade
   function driftUi(tr, rp) {
-    let key = '';
-    if (tr) {
-      const i = Math.max(0, Math.min(tr.n - 1, rp.ended ? tr.n - 1 : Math.floor(rp.t / tr.step)));
-      const x = tr.combo[i] / 10;
-      key = `${tr.pts[i]}|${tr.live[i] && x > 1 ? x.toFixed(1) : ''}`;
-    }
-    if (key === wdKey) return;
-    wdKey = key;
-    wdEl.classList.toggle('hidden', !tr);
+    if (tr !== wdOf) { wdOf = tr; wdEl.classList.toggle('hidden', !tr); wdP = wdXn = wdCn = wdBank = -1; wdK = 0; }
     if (!tr) return;
-    const [p, x] = key.split('|');
-    wdPts.textContent = fmtPts(+p);
-    wdX.textContent = x ? `×${x}` : '';
-    wdEl.classList.toggle('on', !!x);
+    const i = Math.max(0, Math.min(tr.n - 1, rp.ended ? tr.n - 1 : Math.floor(rp.t / tr.step)));
+    const p = tr.pts[i], xn = tr.live[i] && tr.combo[i] > 10 ? tr.combo[i] : 0;
+    // (the slide going on, or the last that ended within HOLD_N samples)
+    let c = tr.chain[i], spin = false, end = -1;
+    if (c === 0) {
+      for (let j = i; j > 0 && j > i - HOLD_N; j--) {
+        if (tr.chain[j] === 0 && tr.chain[j - 1] > 0) { end = j; spin = tr.spun[j] > 0; c = spin ? tr.spun[j] : tr.chain[j - 1]; break; }
+      }
+    }
+    if (p !== wdP) { wdP = p; setText(wdPts, fmtPts(p)); }
+    // (a slide banked as the replay plays on: the score's nod, as the live pill's when its +n lands)
+    if (end >= 0 && end !== wdBank) {
+      if (!spin && i - end <= 1) { wdPts.classList.remove('pop'); void wdPts.offsetWidth; wdPts.classList.add('pop'); }
+      wdBank = end;
+    }
+    if (xn !== wdXn) { wdXn = xn; setText(wdX, xn ? `×${(xn / 10).toFixed(1)}` : ''); wdEl.classList.toggle('on', !!xn); }
+    const k = c > 0 ? (spin ? 3 : end >= 0 ? 2 : 1) : 0;     // (none, going, banked, spun)
+    if (c !== wdCn || k !== wdK) {
+      if (k !== wdK) wdC.className = k === 3 ? 'spin' : k === 2 ? 'done' : k === 1 ? 'go' : '';
+      wdCn = c; wdK = k;
+      setText(wdC, k === 0 ? '' : k === 3 ? `SPIN −${fmtPts(c)}` : `+${fmtPts(c)}`);
+    }
   }
   // (a lap clock to the hundredth: 1:07.42)
   const fmt2 = (ms) => { const c = Math.floor(ms / 10); return `${Math.floor(c / 6000)}:${String(Math.floor((c % 6000) / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };

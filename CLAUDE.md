@@ -28,6 +28,13 @@ line and again before the PR. The sections under it say why and how; this is wha
   each; `still(new THREE.Group())` for what never moves; a fine shape only near the car with its shadow from a simple one
   (`shadowTwin`, `thinned`); `haze.inAside(it, false)` for what the car's mirror needs not see. Shared materials and
   geometry, disposed when removed; a material all cars share is marked `userData.shared` and never disposed with one car.
+- Thin lines on the ground (a painted line, a pitch's or a bay's lines, a tyre mark: anything under 0.3 m wide) fade out
+  with distance (Martin, 20 Dec 2026, of lines that blinked on his phone: "this should be a general thing for all tracks
+  and places"; `src/world/thinfade.js`, `?thinfade=0`, `?thinfade=20,50` other metres): a phone draws with no edge
+  smoothing and fewer pixels than its screen, so such a line is under a pixel a few metres off and blinks as the car
+  moves. A phone fades them over 20 to 50 m, a computer 70 to 150. `flatPaint`'s strips under `THIN_W` and the multiply
+  marks' tyre marks and crack seals do it by themselves; a line of a place's own goes in a mesh of its own with
+  `thinFade(material)` (one program for all of them, made ready behind the first bar), or reads `THIN` in its own program.
 - Shaders: no new program inside a drawing. A line put into three.js's shared chunks for one kind of device or one look
   goes in only where it can run (a phone has no fog shadows and no surfaces' low clouds: `SURF_LOW`, `isTouch` round
   their chunks in `src/main.js`; the ground's dapple a computer's): behind a uniform it is still compiled into every

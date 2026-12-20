@@ -7,6 +7,7 @@
 //                                                           5 has the groove on its uv 0 side, 6 on its uv 1 side)
 // Ribbons carry uv = (0..1 across, metres along); the lid and the grate are squares with uv 0..1 both ways.
 import * as THREE from 'three';
+import { THIN } from '../thinfade.js';
 
 const VERT = /* glsl */ `
 #include <common>
@@ -41,6 +42,7 @@ varying vec2 vUv;
 varying float vK;
 varying vec2 vW;
 varying float vD;
+uniform vec2 uThin;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -57,6 +59,9 @@ void main() {
     float s = vK < 0.5 ? 0.82 + 0.36 * n
       : vK < 1.5 ? 0.75 + 0.5 * n
       : (0.35 + 0.95 * vn(vec2(vUv.y * 0.45, u * 2.0))) * smoothstep(0.0, 3.0, vUv.y);
+    // (a crack seal and a tyre mark are thin lines: they fade out with distance, where they could only blink on a
+    // phone's frame, src/world/thinfade.js)
+    if (vK > 0.5) e *= 1.0 - smoothstep(uThin.x, uThin.y, vD);
     fc = mix(vec3(1.0), vF, clamp(e * s, 0.0, 1.0));
   } else if (vK < 3.5) {
     // a cast iron lid 0.66 m across (r 0.5 of the square), a worn rim, a ring of repair round it with a ragged edge
@@ -98,8 +103,10 @@ const MULTIPLY = {
 };
 let markMat = null;
 const slopeMats = new Map();
+// (the thin lines' fade, THIN, one shared object put in after the merge, which would copy it)
+const marksUniforms = () => Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uThin: THIN });
 export const multiplyMaterial = () => (markMat ||= new THREE.ShaderMaterial({
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), vertexShader: VERT, fragmentShader: FRAG, ...MULTIPLY,
+  uniforms: marksUniforms(), vertexShader: VERT, fragmentShader: FRAG, ...MULTIPLY,
 }));
 // the same, lifted for depth as the game's own tyre marks are (src/skidmarks.js): 0.1 m higher however low the camera
 // looks along the ground, so a mark on a pavement whose paving is laid a few centimetres over it shows from far off
@@ -107,7 +114,7 @@ export const multiplyMaterial = () => (markMat ||= new THREE.ShaderMaterial({
 // (lift: that height in metres; the drag strip's marks take less, 3 Dec 2026: a car's tyres stand on them)
 // (off: its polygon offset, -4 by default; the drag strip's -7 wins over the runway's laid surface, 4 Dec 2026)
 export const multiplySlopeMaterial = (lift = 0.1, off = -4) => slopeMats.get(lift + '/' + off) || slopeMats.set(lift + '/' + off, new THREE.ShaderMaterial({
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), fragmentShader: FRAG, ...MULTIPLY, polygonOffsetFactor: off, polygonOffsetUnits: off,
+  uniforms: marksUniforms(), fragmentShader: FRAG, ...MULTIPLY, polygonOffsetFactor: off, polygonOffsetUnits: off,
   vertexShader: VERT.replace(/  mvPosition\.xyz \*= max\(0\.05[^\n]*\n/, slopeLift(lift)),
 })).get(lift + '/' + off);
 

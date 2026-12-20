@@ -194,13 +194,13 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
   await p.close();
 }
 // against the page without the finish: as bright (the grade and glow move the mean a little, a lost frame all of it), and
-// five programs more (the fifth: the lens's one pixel), and three more for the bodies of cloud (src/cloudvol.js: the march,
+// six programs more (the fifth: the lens's one pixel; the sixth the light added worked out small, LIGHT), and three more for the bodies of cloud (src/cloudvol.js: the march,
 // its smoothing and the sheet that lays them into the scene) on a computer's page with low clouds
 for (const name of ['plain', 'smoothed']) {
   const a = out[name], w = out.without;
   if (!a || !w) continue;
   check(name, Math.abs(a.mean - w.mean) < 0.25 * w.mean, `about as bright as without the finish (${a.mean.toFixed(1)} against ${w.mean.toFixed(1)})`);
-  check(name, a.programs - w.programs >= 5 && a.programs - w.programs <= 9, `the finish's own programs and no more (${a.programs - w.programs} more than without, 5 its own and 3 the clouds')`);
+  check(name, a.programs - w.programs >= 5 && a.programs - w.programs <= 9, `the finish's own programs and no more (${a.programs - w.programs} more than without, 6 its own and 3 the clouds')`);
 }
 await b.close();
 console.log(bad.length ? `\n${bad.length} FAILED:\n  ${bad.join('\n  ')}` : '\nall as it should be');

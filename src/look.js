@@ -158,6 +158,59 @@ void main() {
 // front or some logical part of the view should get less blur, as it indeed hinders the track and ideal line look").
 // Only past the car (w, the metres in focus): the ground between the camera and the car reads as far as it is.
 export const DOF = { x: 0, y: 40, z: 1, w: 14 };
+// The light the sun's shafts, a lens's streak and the fog round the sun add to the frame, worked out once at a quarter
+// of the frame's width and height (an outside review, 20 Dec 2026: the shafts read the bright parts' picture ten times
+// at every pixel facing the sun, the streak the glow's picture ten times at every pixel of the frame, while what they
+// read is itself a picture of a quarter and an eighth of the frame; Martin: "and lets then do all you suggestions").
+// The finish reads the result once (LIGHT_SMALL), a sixteenth of the reads for the same light; its colour is kept as
+// the square root of a quarter of the light, so the faint light in the dark keeps its steps in eight bits.
+// `?lightpass=0` the old way, all of it in the finish.
+const LIGHT = /* glsl */ `
+precision highp float;
+uniform sampler2D tGlow, tBright, tLens;
+uniform vec4 uFlow;
+uniform vec4 uKeep;
+uniform vec3 uSun;
+uniform float uShaft, uLens, uMist;
+varying vec2 vUv;
+void main() {
+  vec3 more = vec3(0.0);
+  vec4 lensNow = texture2D(tLens, vec2(0.5));
+  if (uSun.z * uShaft > 0.0) {
+    vec2 a = vec2(uFlow.w, 1.0), to = uSun.xy - vUv;
+    float far = length(to * a);
+    vec2 kq = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
+    float k = uSun.z * uShaft * (1.0 + 4.0 * uMist) * smoothstep(1.4, 0.1, far) * (0.55 + 0.45 * smoothstep(0.4, 2.6, length(kq)));
+    if (k > 0.002) {
+      float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      vec3 s = vec3(0.0);
+      for (int i = 0; i < 10; i++) {
+        float f = (float(i) + j) * 0.097;
+        vec3 q = texture2D(tBright, vUv + to * f).rgb;
+        s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
+      }
+      more += s * (k / 10.0) * (1.0 - 0.8 * lensNow.b) * vec3(1.0, 0.84, 0.7);
+    }
+  }
+  if (uSun.z * uMist > 0.0) {
+    vec3 at = texture2D(tGlow, clamp(uSun.xy, vec2(0.03), vec2(0.97))).rgb;
+    float open = smoothstep(0.3, 0.8, max(at.r, max(at.g, at.b)));
+    float far = length((uSun.xy - vUv) * vec2(uFlow.w, 1.0));
+    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * max(lensNow.r, 0.7 * lensNow.b)) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
+  }
+  if (uLens > 0.0) {
+    vec3 s = vec3(0.0);
+    float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.00583715, 0.06711056)))) - 0.5;
+    for (int i = 1; i <= 5; i++) {
+      float o = (float(i) + j) * 0.05 / uFlow.w, w = 0.36 - float(i) * 0.06;
+      vec3 l = texture2D(tGlow, vUv + vec2(o, 0.0)).rgb, r = texture2D(tGlow, vUv - vec2(o, 0.0)).rgb;
+      s += (max(l * l - 0.55, 0.0) + max(r * r - 0.55, 0.0)) * w;
+    }
+    more += s * uLens * vec3(1.0, 0.72, 0.95);
+  }
+  gl_FragColor = vec4(sqrt(clamp(more * 0.25, 0.0, 1.0)), 1.0);
+}
+`;
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -168,6 +221,7 @@ uniform sampler2D tBright; // the glow's second step: the bright parts at an eig
 uniform sampler2D tSoft, tSoft2; // the lens blur's soft copies: a quarter and an eighth (see SOFT)
 uniform float uDof, uFocus, uLenstype, uBtone, uBgrain, uBgsize; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
 uniform float uDahead, uDside; // the lens blur less in an arc ahead of the car, more out to its sides and behind (see kBlur)
+uniform sampler2D tLight;  // the light added, at a quarter of the size (LIGHT_SMALL; see LIGHT)
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
@@ -368,6 +422,10 @@ void main() {
 #endif
   vec3 g = texture2D(tGlow, vUv).rgb;
   vec3 more = vec3(0.0);
+#ifdef LIGHT_SMALL
+  // (worked out at a quarter of the size: LIGHT)
+  if (uShaft + uLens + uMist > 0.0) { vec3 lq = texture2D(tLight, vUv).rgb; more = 4.0 * lq * lq; }
+#else
   // The sun's shafts through the trees: the bright parts' own small picture (the sky round the sun, dark where a crown
   // stands before it: the glow's second step, an eighth of the frame's size, not yet spread) read ten times along the line from here to the sun, so
   // each gap between the trees throws its light out and each crown its shade. Only what is near the sun in the frame
@@ -415,6 +473,7 @@ void main() {
     }
     more += s * uLens * vec3(1.0, 0.72, 0.95);
   }
+#endif
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
   // (and the glow itself a third less while the lens is shut down: less light let in)
   // (and both the glow and the fog's light round the sun less for an open disc too, without the frame darker: the
@@ -476,6 +535,7 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 // ?fxaa=0: the finish smooths no edges (smoothEdge)
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
+const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
   const look = { ...given };
   let up = 1, shrink = 1, scale = 1;
@@ -513,15 +573,16 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
+  const lightM = LIGHT_PASS ? mat(LIGHT, { tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 } }) : null;
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
-    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(),
+    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, tLight: { value: null }, uPx: v2(),
     uSharp: { value: 0 }, uAA: { value: FXAA ? 1 : 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
-  }, DOF_SHOW ? { DOF_SHOW: '' } : {});
+  }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}) });
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
   // (its depths are of no use once the frame is drawn: not kept, see `spent` below)
@@ -534,7 +595,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   // 2026: "whoopsie, black screen". The test machine draws in software and has no edge smoothing: ?aatest gives it some.)
   frame.texture.internalFormat = 'RGBA8';
   const small = (n) => Array.from({ length: n }, () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const dn = small(3), upT = small(2), soft = small(2);   // (soft: the lens blur's quarter and eighth)          // a quarter, an eighth, a sixteenth; and the way back to a quarter
+  const dn = small(3), upT = small(2), soft = small(2), lightT = small(1)[0];   // (soft: the lens blur's quarter and eighth)          // a quarter, an eighth, a sixteenth; and the way back to a quarter
   // (the lens's one pixel, written from the one into the other in turn)
   const lensT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
   let lensAt = 0, lensWhen = 0;
@@ -554,6 +615,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     dn.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
     upT.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
     soft.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
+    lightT.setSize(dn[0].width, dn[0].height);
   }
   function pass(m, target) {
     mesh.material = m;
@@ -674,6 +736,15 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
         fin.uniforms.tMap.value = frame.texture; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture; fin.uniforms.uPx.value.set(1 / w, 1 / h);
         fin.uniforms.uGlow.value = glow ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
+        // (the light added, worked out small: only while there is some to add)
+        if (lightM && glow && fin.uniforms.uShaft.value + fin.uniforms.uLens.value + fin.uniforms.uMist.value > 0) {
+          const L = lightM.uniforms, F = fin.uniforms;
+          L.tGlow.value = from.texture; L.tBright.value = dn[1].texture; L.tLens.value = lensT[lensAt].texture;
+          L.uFlow.value.copy(F.uFlow.value); L.uKeep.value.copy(F.uKeep.value); L.uSun.value.copy(F.uSun.value);
+          L.uShaft.value = F.uShaft.value; L.uLens.value = F.uLens.value; L.uMist.value = F.uMist.value;
+          pass(lightM, lightT);
+        }
+        fin.uniforms.tLight.value = lightT.texture;
         fin.uniforms.uSharp.value = up * shrink / scale > 1.001 ? Math.max(0.001, look.sharp ?? 0.5) : 0;
         fin.uniforms.uTime.value = (t = (t + 0.618) % 64);
         pass(fin, was);
@@ -693,11 +764,11 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // the passes' programs made ready ahead (at start-up, nobody driving): a frame of nothing through all of them
     warm() {
       const s = new THREE.Scene(), was = on, glowed = glow;
-      const dof = look.dof;
-      on = glow = true; look.dof = 1;
+      const dof = look.dof, lens = look.lens;
+      on = glow = true; look.dof = 1; look.lens = lens || 1;
       const cOn = clouds ? clouds.on : false;
       if (clouds) { clouds.on = true; clouds.warming = true; }
-      try { api.render(s, cam); } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
+      try { api.render(s, cam); } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; look.lens = lens; if (clouds) { clouds.on = cOn; clouds.warming = false; } }
       on = was; glow = glowed;
       return true;
     },

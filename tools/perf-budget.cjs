@@ -215,6 +215,7 @@ const TRACK_DRIVES = [
   ['drag', 'drag', '', 0.8, 'drag strip drive, there and back (Ülenurme)'],
   ['rapla', 'lap', 'rapla=1&city=rapla', 0.4, 'Rapla kart track drive, a lap (Rapla, ?rapla=1)'],
   ['raplasm', 'rplsm', 'rapla=1&city=rapla', 0.4, 'Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla, ?rapla=1)'],
+  ['ahvenisto', 'lap', 'fin=1&city=hameenlinna', 0.8, 'Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1)'],
 ];
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 

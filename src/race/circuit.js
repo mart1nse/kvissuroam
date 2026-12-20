@@ -7,10 +7,11 @@ import TOOME from './track.json';
 import PIRITA from './pirita.json';
 import AUDRU from './audru.json';
 import RAPLA_LAP from './rapla.json';
-import { TALLINN, PARNU, RAPLA } from '../city.js';
+import AHVENISTO from './ahvenisto.json';
+import { TALLINN, PARNU, RAPLA, HML } from '../city.js';
 
-export { TOOME, PIRITA, AUDRU, RAPLA_LAP };
+export { TOOME, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO };
 // (Pärnu's is the Audru circuit, tools/race/build-audru.py, Martin 5 Dec 2026; under Toomemägi's ids in its own room too)
 // (Rapla's is the EST1 Karting kart track at Ridaküla, traced off the air photo, Martin 12 Dec 2026; under the same ids in its room)
-export const TRACK = TALLINN ? PIRITA : PARNU ? AUDRU : RAPLA ? RAPLA_LAP : TOOME;
-export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : PARNU ? 'AUDRU CIRCUIT' : RAPLA ? 'KART' : 'TOOMEMÄGI';
+export const TRACK = TALLINN ? PIRITA : PARNU ? AUDRU : RAPLA ? RAPLA_LAP : HML ? AHVENISTO : TOOME;      // (Hämeenlinna's is the Ahvenisto circuit, tools/fin/ahvenisto-lap.py, 20 Dec 2026)
+export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : PARNU ? 'AUDRU CIRCUIT' : RAPLA ? 'KART' : HML ? 'AHVENISTO' : 'TOOMEMÄGI';

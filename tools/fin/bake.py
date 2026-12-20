@@ -1,0 +1,477 @@
+"""Finnish bake adapter, first stage: the Ahvenisto circuit's map squares from the supplied open-data pack.
+
+    FIN_SRC=<unzipped pack> python3 tools/fin/bake.py /path/to/track.json public/data/hml
+    node tools/bake/ortho-ktx2.mjs public/data/hml/ortho       (after every run: this writes meta.json without ortho.ktx2)
+
+Writes what tools/bake/bake.py writes for an Estonian city (meta.json, vectors.json, coarse.bin, sec/*.kvs, ortho
+tiles, overview.jpg), from National Land Survey of Finland open data (CC BY 4.0): the 2026 orthophoto, the 2020 and
+2026 open laser scans, the Topographic Database 2025. Same frame, same file layouts, the game's loader untouched.
+
+What is the place's own here:
+  - the ground is gridded from the scans' ground returns at 1 m (0.67 returns a square metre: finer than the 2 m
+    national model), the track's own fitted surface (tools/fin/ahvenisto-ground.py: height, grade, crossfall at
+    every 2 m) written into it between the edges and 2 m past them, fading into the scanned ground over 4 m more.
+    Nothing levels the track across: the generic road levelling of the Estonian bake is not run at all here.
+  - the crossing: the scans class the bridge's deck as ground. Its returns are taken out, the lower road is cut
+    through as a trench at its own fitted height, and the upper road over it is a deck (vectors.json decks, k 1)
+    with the fitted heights of both its edges.
+  - trees from the scans' canopy (returns over 3 m above the ground): the tops of crowns, a tree each.
+  - houses: Topographic Database footprints raised to the height of the returns over them, flat-roofed.
+  - outside the pack's 900 x 700 m the ground and the photo are the pack's own edge drawn out, and the drivable
+    outline ends 8 m inside the pack: a stand-in until the surrounding sheets are fetched.
+"""
+import gzip
+import json
+import os
+import struct
+import sqlite3
+import sys
+
+import numpy as np
+import rasterio.features
+from rasterio.transform import from_origin
+from PIL import Image
+from scipy import ndimage
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+from scipy.spatial import cKDTree
+from shapely import wkb
+from shapely.geometry import LineString, Point, Polygon, box, mapping
+from shapely.ops import unary_union
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from common import E0, N0, H0, lidar, raster, src_dir, crossing_widths
+
+TRACK, OUT = sys.argv[1], sys.argv[2]
+os.makedirs(f'{OUT}/sec', exist_ok=True); os.makedirs(f'{OUT}/ortho', exist_ok=True)
+SECTOR, GRID0, Q = 640.0, -800.0, 0.01
+SECS = [(0, 0), (1, 0), (0, 1), (1, 1)]
+HI = {(0, 1), (1, 1)}                               # the circuit's two squares: 2 x 2 tiles of 1024 px (0.31 m; the photo is 0.5 m)
+X0, Z0, X1, Z1 = -800.0, -800.0, 480.0, 480.0
+W, H = int(X1 - X0), int(Z1 - Z0)
+PE0, PN1 = 359780.0, 6766180.0                      # the pack: west and north edges, 900 x 700 m
+PX0, PZ0, PX1, PZ1 = PE0 - E0, N0 - PN1, PE0 + 900 - E0, N0 - PN1 + 700
+GRASS, PAVED, GRAVEL, DIRT, WATER = 0, 1, 2, 3, 4
+rng = np.random.default_rng(7)
+
+
+def rast(shapes, res=1.0, all_touched=False, x0=X0, z0=Z0, nx=None, nz=None):
+    """Shapes in game coordinates (x, z) -> grid, out[r, c] the cell at x0 + c*res, z0 + r*res."""
+    nx = nx or int(W / res); nz = nz or int(H / res)
+    shapes = [(mapping(g), 1) for g in shapes if not g.is_empty]
+    if not shapes:
+        return np.zeros((nz, nx), 'uint8')
+    return rasterio.features.rasterize(shapes, out_shape=(nz, nx), transform=(res, 0, x0, 0, res, z0), fill=0, dtype='uint8', all_touched=all_touched)
+
+
+def gpkg(layer):
+    """(attributes, shapely geometry in game coordinates) of one Topographic Database layer of the pack."""
+    c = sqlite3.connect(f'{src_dir()}/Ahvenisto/geo/circuit.gpkg')
+    out = []
+    for fid, blob, luokka, tastar in c.execute(f'select fid, geom, LUOKKA, TASTAR from "{layer}"'):
+        flags = blob[3]; env = [0, 32, 48, 48, 64][(flags >> 1) & 7]
+        g = wkb.loads(bytes(blob[8 + env:]))
+        from shapely import transform
+        g = transform(g, lambda a: np.c_[a[:, 0] - E0, N0 - a[:, 1]])
+        out.append(({'fid': fid, 'luokka': luokka, 'tastar': tastar}, g))
+    return out
+
+
+# ---------------------------------------------------------------- the track
+tr = json.load(open(TRACK))
+tp = np.array(tr['p']); tp = np.c_[tp[:, 0] - E0, N0 - tp[:, 1]]            # game x, z
+n = len(tp); step = tr['step']
+tL, tR, th, tc = (np.array(tr[k]) for k in ('L', 'R', 'h', 'cross'))
+tt = np.roll(tp, -1, 0) - np.roll(tp, 1, 0); tt /= np.linalg.norm(tt, axis=1)[:, None]
+trt = np.c_[-tt[:, 1], tt[:, 0]]                    # the driver's right in (x, z): z runs south
+tg = np.gradient(np.r_[th[-1], th, th[0]], step)[1:-1]
+iu, il = tr['crossing']['upper'], tr['crossing']['lower']
+tL, tR = crossing_widths(tr)                        # (the edges read at the bridge are not the roads' own)
+left = tp - trt * tL[:, None]; right = tp + trt * tR[:, None]
+track_poly = [Polygon([left[i], left[(i + 1) % n], right[(i + 1) % n], right[i]]).buffer(0.01) for i in range(n)]
+track_u = unary_union(track_poly)
+print('track', n, 'stations, length', tr['length'])
+
+# ---------------------------------------------------------------- ground
+print('ground')
+G = []; VEG = []
+for yr in (20, 26):
+    xyz, cls, it = lidar(yr)
+    x, z, y = xyz[:, 0] - E0, N0 - xyz[:, 1], xyz[:, 2]
+    G.append(np.c_[x, z, y][cls == 2]); VEG.append(np.c_[x, z, y][cls != 2])
+G = np.concatenate(G); VEG = np.concatenate(VEG)
+# the deck's returns: on the upper road within 16 m of the crossing and over 2.5 m above the lower road there
+cxz = tp[iu]
+d = G[:, :2] - cxz; u = d @ tt[iu]; v = d @ trt[iu]
+deck_pts = (np.abs(u) < 16) & (v > -tL[iu] - 1.5) & (v < tR[iu] + 1.5) & (G[:, 2] > th[il] + 2.5)
+# ...of which only those over the lower road's trench go: the rest is the embankment the upper road stands on
+TRENCH = 0.8                                        # m past the lower road's edge: the abutments' faces (src/world/hml/ahvenisto.js draws them)
+BEHIND = 2.2                                        # m more of low ground behind a face: the 2 m grid's ramp up is hidden by the wall
+low = np.abs(((np.arange(n) - il + n // 2) % n) - n // 2) * step < 30
+lowpoly = unary_union([Polygon([left[i] - trt[i] * TRENCH, left[(i + 1) % n] - trt[(i + 1) % n] * TRENCH,
+                                right[(i + 1) % n] + trt[(i + 1) % n] * TRENCH, right[i] + trt[i] * TRENCH]).buffer(0.01) for i in np.nonzero(low)[0]])
+from shapely import contains_xy
+# ---------------------------------------------------------------- the deck over the lower road
+span = [i for i in range(iu - 12, iu + 13) if lowpoly.buffer(0.6).contains(Point(tp[i % n]))]
+a, b = span[0] - 2, span[-1] + 2
+deck_pts_out = []
+hw = float(max(tL[a:b + 1].max(), tR[a:b + 1].max())) + 0.5      # (the parapets stand half a metre past the tarmac)
+for i in range(a, b + 1):
+    # heights at the deck's two edges, the game's order: lat = +hw first (onDeck in src/world/data.js)
+    y_r = th[i] + tc[i] * hw; y_l = th[i] - tc[i] * hw
+    deck_pts_out.append([round(float(tp[i, 0]), 2), round(float(tp[i, 1]), 2), round(float(y_r - H0), 2), round(float(y_l - H0), 2)])
+deck = {'k': 1, 'hw': round(hw, 2), 'pts': deck_pts_out, 'rs': [3] * len(deck_pts_out), 'b': 'girder', 'n': 'Ahvenisto'}
+print(' deck: %d stations, %.1f m long, half width %.2f, top %.2f over the road under it' % (len(deck_pts_out), (b - a) * step, hw, th[iu] - th[il]))
+
+deckpoly = Polygon([*(tp[i] - trt[i] * hw for i in range(a, b + 1)), *(tp[i] + trt[i] * hw for i in range(b, a - 1, -1))])
+
+in_tr = contains_xy(lowpoly.buffer(1.0), G[:, 0], G[:, 1])
+drop = deck_pts & in_tr
+print(' deck returns taken out of the ground', int(drop.sum()))
+Gg = G[~drop]
+gx, gz = np.meshgrid(np.arange(W + 1) + X0, np.arange(H + 1) + Z0)
+lin = LinearNDInterpolator(Gg[:, :2], Gg[:, 2])
+D = lin(gx, gz)
+inside = (gx >= PX0 + 2) & (gx <= PX1 - 2) & (gz >= PZ0 + 2) & (gz <= PZ1 - 2) & np.isfinite(D)
+# outside the pack: the nearest edge's ground, calmer the further out
+idx = ndimage.distance_transform_edt(~inside, return_distances=True, return_indices=True)
+dist, (ri, ci) = idx
+D = D[ri, ci]
+blur = ndimage.gaussian_filter(D, 12)
+k = np.clip(dist / 60.0, 0, 1)
+D = D * (1 - k) + blur * k
+D = np.where(inside, D, D)
+Dg = D.copy()                                       # scanned ground, before the track is written in
+
+# the track's own surface: every cell within reach takes the nearest station's plane
+T = cKDTree(tp)
+cells = np.c_[gx.ravel(), gz.ravel()]
+dd, ii = T.query(cells, distance_upper_bound=24.0)
+m = np.isfinite(dd)
+cm = cells[m]; im = ii[m]
+du = np.einsum('ij,ij->i', cm - tp[im], tt[im]); dv = np.einsum('ij,ij->i', cm - tp[im], trt[im])
+zs = th[im] + tg[im] * du + tc[im] * dv
+past = np.where(dv < 0, -dv - tL[im], dv - tR[im])            # m past the edge (negative: on the track)
+wgt = 1 - np.clip((past - 2.0) / 4.0, 0, 1); wgt = wgt * wgt * (3 - 2 * wgt)
+flat = D.ravel().copy()
+sel = np.nonzero(m)[0]
+# near the crossing the two roads' reaches overlap: the upper road first, then the lower road's trench over it
+near_x = np.linalg.norm(cm - cxz, axis=1) < 40
+is_low = low[im]
+ord1 = ~(near_x & is_low)
+flat[sel[ord1]] = flat[sel[ord1]] * (1 - wgt[ord1]) + zs[ord1] * wgt[ord1]
+# the lower road by its own stations only, hard-edged at the trench's walls under the upper road
+dl, jl = cKDTree(tp[low]).query(cells[sel[near_x]])
+lowi = np.nonzero(low)[0][jl]
+cl = cells[sel[near_x]]
+du2 = np.einsum('ij,ij->i', cl - tp[lowi], tt[lowi]); dv2 = np.einsum('ij,ij->i', cl - tp[lowi], trt[lowi])
+z2 = th[lowi] + tg[lowi] * du2 + tc[lowi] * dv2
+past2 = np.where(dv2 < 0, -dv2 - tL[lowi], dv2 - tR[lowi])
+# under the deck the cutting is hard-edged (and BEHIND wider than the walls drawn in it); outside the deck it eases
+# into the scanned banks, and never onto the upper road itself: its approach stands up to a metre past its own edge
+under = contains_xy(deckpoly.buffer(0.3), cl[:, 0], cl[:, 1])
+upi = np.arange(iu - 40, iu + 41) % n
+du_, ju = cKDTree(tp[upi]).query(cl)
+ui = upi[ju]
+dvu = np.einsum('ij,ij->i', cl - tp[ui], trt[ui])
+past_u = np.where(dvu < 0, -dvu - tL[ui], dvu - tR[ui])
+# (beside the bridge the level strip past the lower road's edge narrows to the wing walls' line, so the bank stands behind them)
+marg = TRENCH + (2.0 - TRENCH) * np.clip((past_u - 6.0) / 6.0, 0, 1)
+soft = 1 - np.clip((past2 - marg) / 4.0, 0, 1); soft = soft * soft * (3 - 2 * soft)
+soft = np.where(past2 < TRENCH, 1.0, soft * np.clip((past_u - 1.0) / 3.0, 0, 1))     # (the lower road itself, to the walls' line, whole)
+w2 = np.where(under, (past2 < TRENCH + BEHIND).astype(float), soft)
+tgt = sel[near_x]
+flat[tgt] = flat[tgt] * (1 - w2) + z2 * w2
+D = flat.reshape(D.shape)
+hN = D
+print(' ground %.1f .. %.1f m' % (D.min(), D.max()))
+
+# ---------------------------------------------------------------- photo, masks
+print('photo')
+rgbr, _, _ = raster('rgb26'); rgb = np.moveaxis(rgbr, 0, 2)
+cir, _, _ = raster('cir26')
+ndvi = (cir[0].astype('float32') - cir[1]) / np.maximum(cir[0].astype('float32') + cir[1], 1)
+lum = rgb.mean(2); sat = (rgb.max(2).astype('float32') - rgb.min(2)) / np.maximum(rgb.max(2), 1)
+
+
+def pack_to_grid(a, res=1.0, fill=0):
+    """A pack raster (0.5 m, north up) resampled onto the bake's grid (res m), `fill` outside the pack."""
+    nx, nz = int(W / res), int(H / res)
+    out = np.full((nz, nx) + a.shape[2:], fill, a.dtype)
+    cx = ((np.arange(nx) + 0.5) * res + X0 - PX0) * 2; cz = ((np.arange(nz) + 0.5) * res + Z0 - PZ0) * 2
+    okx = (cx >= 0) & (cx < a.shape[1]); okz = (cz >= 0) & (cz < a.shape[0])
+    out[np.ix_(okz, okx)] = a[np.ix_(cz[okz].astype(int), cx[okx].astype(int))]
+    return out
+
+
+# canopy: the highest return over the ground in each 1 m cell
+chm = np.zeros((H, W), 'float32')
+c_ = np.clip((VEG[:, 0] - X0).astype(int), 0, W - 1); r_ = np.clip((VEG[:, 1] - Z0).astype(int), 0, H - 1)
+hag = VEG[:, 2] - Dg[r_, c_]
+np.maximum.at(chm, (r_, c_), np.clip(hag, 0, 60).astype('float32'))
+gcount = np.zeros((H, W), 'float32')
+np.add.at(gcount, (np.clip((G[:, 1] - Z0).astype(int), 0, H - 1), np.clip((G[:, 0] - X0).astype(int), 0, W - 1)), 1)
+in_pack = rast([box(PX0, PZ0, PX1, PZ1)]) > 0
+
+houses = [(p, g) for p, g in gpkg('r_M4131L_p') if p['luokka'] != 44300 and g.area > 12]
+house_m = rast([g.buffer(1.0) for p, g in houses]) > 0
+lum1, sat1, ndvi1 = pack_to_grid(lum.astype('float32')), pack_to_grid(sat), pack_to_grid(ndvi, fill=1)
+tall = ndimage.maximum_filter(chm, 3) > 2.0
+asph = in_pack & (lum1 >= 62) & (sat1 < 0.16) & (lum1 < 215) & (ndvi1 < 0.08) & ~tall & ~house_m
+asph = ndimage.binary_opening(asph, iterations=2)
+bare = in_pack & (lum1 >= 110) & (ndvi1 < 0.05) & ~asph & ~tall & ~house_m & (sat1 < 0.35)
+bare = ndimage.binary_opening(bare, iterations=2)
+# water: the Topographic Database's lake, and open water the scans got no ground from (dark, no plants, nothing over it)
+lake = [g for p, g in gpkg('m_M4131L_p') if p['luokka'] == 36200]
+nog = ndimage.uniform_filter(gcount, 7) < 0.02
+pond = in_pack & nog & (lum1 < 80) & (ndvi1 < 0.12) & ~tall
+pond = ndimage.binary_opening(pond, iterations=2)
+lab, nl = ndimage.label(pond)
+sizes = ndimage.sum(pond, lab, np.arange(1, nl + 1))
+pond = np.isin(lab, 1 + np.nonzero(sizes > 250)[0])
+water_m = pond | (rast(lake) > 0)
+water = []
+for geom, _ in rasterio.features.shapes(water_m.astype('uint8'), mask=water_m, transform=(1, 0, X0, 0, 1, Z0)):
+    g = Polygon(geom['coordinates'][0], geom['coordinates'][1:]).buffer(1.5).buffer(-1.0).simplify(1.0)
+    if g.is_empty or g.area < 200:
+        continue
+    for part in (g.geoms if hasattr(g, 'geoms') else [g]):
+        mm = rast([part]) > 0
+        lvl = float(np.percentile(Dg[:-1, :-1][ndimage.binary_dilation(mm, iterations=4) & ~mm & (gcount > 0)], 8)) if mm.any() else 0
+        water.append({'level': round(lvl - H0, 2), 'river': False,
+                      'polys': [{'outer': [[round(x, 1), round(z, 1)] for x, z in part.exterior.coords], 'holes': []}]})
+        hN[:-1, :-1][mm] = np.minimum(hN[:-1, :-1][mm], lvl - 0.8)          # a bed under the level
+print(' water bodies', len(water), [w['level'] for w in water])
+
+# ---------------------------------------------------------------- roads
+KIND = {12111: ('Põhimaantee', 9.0), 12112: ('Põhimaantee', 8.0), 12121: ('Tugimaantee', 7.6), 12122: ('Kõrvalmaantee', 6.6),
+        12131: ('Tänav', 6.0), 12132: ('Tänav', 4.6), 12141: ('Muu tee', 3.6), 12314: ('Kergliiklustee', 2.8), 12316: ('Rada', 2.4), 12313: ('Rada', 1.2)}
+roads = []
+keep_out = track_u.buffer(3.0)
+for p, g in gpkg('l_M4131L_v'):
+    if p['luokka'] not in KIND:
+        continue
+    g = g.intersection(box(PX0, PZ0, PX1, PZ1))
+    for part in (g.geoms if hasattr(g, 'geoms') else [g]):
+        if part.is_empty or part.geom_type != 'LineString' or part.length < 4:
+            continue
+        on_track = part.intersection(keep_out).length / part.length
+        if on_track > 0.5:
+            continue                                 # the database's own line of the circuit: the place draws the track
+        roads.append((p['luokka'], part))
+print(' road lines', len(roads))
+surf = np.zeros((H, W), 'uint8')
+surf[bare] = GRAVEL
+surf[asph] = PAVED
+for cls, kinds in ((GRAVEL, (12316,)), (PAVED, (12111, 12112, 12121, 12122, 12131, 12132, 12141, 12314))):
+    shp = [g.buffer(KIND[k][1] / 2, cap_style=1) for k, g in roads if k in kinds]
+    # (a path through the woods is whatever the photo shows; a street is paved even under a crown)
+    if cls == PAVED:
+        surf[rast(shp) > 0] = PAVED
+surf[rast([track_u]) > 0] = PAVED
+surf[water_m] = WATER
+print(' classes', np.bincount(surf.ravel(), minlength=5).tolist())
+
+# ---------------------------------------------------------------- trees: the tops of the crowns
+print('trees')
+cs_ = ndimage.gaussian_filter(np.where(chm > 0, chm, 0), 1.0)
+peak = (cs_ == ndimage.maximum_filter(cs_, 5)) & (cs_ > 4.0) & in_pack & ~house_m
+blockers = (surf == PAVED) | (surf == WATER) | (rast([track_u.buffer(2.5)]) > 0) | (rast([g.buffer(2.0) for p, g in houses]) > 0)
+peak &= ~ndimage.binary_dilation(blockers, iterations=1)
+rr, cc = np.nonzero(peak)
+T_ = []
+nir1 = pack_to_grid(cir[0])
+for r, c in zip(rr, cc):
+    hgt = float(chm[max(r - 1, 0):r + 2, max(c - 1, 0):c + 2].max())
+    # crown: how far the canopy stays within 60 % of the top
+    win = chm[max(r - 4, 0):r + 5, max(c - 4, 0):c + 5]
+    crown = float(np.clip(2.0 * np.sqrt((win > 0.6 * hgt).sum() / np.pi) * 0.9, 2.5, 9.0))
+    conifer = 0.0 if (nir1[r, c] > 150 and hgt < 22) else 1.0           # bright in near infrared and not tall: a broadleaf
+    T_.append((X0 + c + 0.5 + rng.uniform(-0.3, 0.3), Z0 + r + 0.5 + rng.uniform(-0.3, 0.3), hgt, crown, conifer))
+T_ = np.array(T_).reshape(-1, 5)
+print(' trees', len(T_), 'conifers %.0f %%' % (100 * T_[:, 4].mean()), 'median height %.1f' % np.median(T_[:, 2]))
+t_ground = Dg[np.clip((T_[:, 1] - Z0).astype(int), 0, H), np.clip((T_[:, 0] - X0).astype(int), 0, W)]
+
+# ---------------------------------------------------------------- houses
+print('houses')
+sys.path.insert(0, os.path.join(HERE, '..', 'bake'))
+os.environ['CITY'] = 'hameenlinna'
+import buildings as B
+mos = pack_to_grid(rgb, 1.0)
+bsec = {}
+vt = cKDTree(VEG[:, :2])
+nb = 0
+for p, g in houses:
+    g = g.simplify(0.3)
+    if g.geom_type != 'Polygon' or not box(PX0, PZ0, PX1, PZ1).contains(g.centroid):
+        continue
+    c = g.centroid
+    j = vt.query_ball_point([c.x, c.y], np.sqrt(g.area) * 0.9)
+    j = [k for k in j if g.contains(Point(VEG[k, 0], VEG[k, 1]))]
+    mm = rast([g]) > 0
+    base = float(np.percentile(Dg[:-1, :-1][mm], 20)) if mm.any() else float(Dg[int(c.y - Z0), int(c.x - X0)])
+    top = float(np.percentile(VEG[j, 2], 80)) if len(j) >= 4 else base + 3.2
+    hgt = float(np.clip(top - base, 2.4, 30))
+    ring = list(g.exterior.coords)[:-1]
+    if Polygon(ring).exterior.is_ccw:               # in (x, z) with z south: counter-clockwise here is clockwise seen from above
+        ring = ring[::-1]
+    k = len(ring)
+    V = np.array([[x + E0, N0 - z, base] for x, z in ring] + [[x + E0, N0 - z, base + hgt] for x, z in ring])
+    tris = []
+    for i in range(k):
+        j2 = (i + 1) % k
+        tris += [(i, j2, k + j2), (i, k + j2, k + i)]
+    # the roof: ear-clipped by shapely's triangulation kept inside the outline
+    from shapely.ops import triangulate
+    for t3 in triangulate(Polygon(ring)):
+        if not Polygon(ring).contains(t3.representative_point()):
+            continue
+        pts = np.array(t3.exterior.coords)[:3]
+        idx3 = [int(np.argmin(np.linalg.norm(np.array(ring) - q, axis=1))) + k for q in pts]
+        a3, b3, c3 = (np.array(ring)[i - k] for i in idx3)
+        # counter-clockwise seen from above in (E, N)
+        cr = (b3[0] - a3[0]) * (-(c3[1] - a3[1])) - (-(b3[1] - a3[1])) * (c3[0] - a3[0])
+        tris.append(tuple(idx3) if cr > 0 else (idx3[0], idx3[2], idx3[1]))
+    roof = mos[:-0 or None][mm]
+    roof_rgb = tuple(np.median(roof.reshape(-1, 3), 0)) if mm.any() else (120, 120, 125)
+    key = B.sector_of(c.x + E0, N0 - c.y)
+    if key not in SECS:
+        continue
+    wall = B.WALLS[(int(c.x * 7) ^ int(c.y * 13)) % len(B.WALLS)]
+    B.emit(bsec, key, V, tris, wall, roof_rgb)
+    nb += 1
+print(' houses', nb)
+
+# ---------------------------------------------------------------- photo tiles
+print('tiles')
+# beyond the pack: the pack's own border drawn out and blurred to a wood's tone
+full = np.zeros((H * 2, W * 2, 3), 'uint8')            # 0.5 m over the whole rectangle
+ox, oz = int((PX0 - X0) * 2), int((PZ0 - Z0) * 2)
+full[oz:oz + rgb.shape[0], ox:ox + rgb.shape[1]] = rgb
+have = np.zeros(full.shape[:2], bool); have[oz:oz + rgb.shape[0], ox:ox + rgb.shape[1]] = True
+_, (ri, ci) = ndimage.distance_transform_edt(~have, return_distances=True, return_indices=True)
+dist2 = np.hypot(ri - np.arange(full.shape[0])[:, None], ci - np.arange(full.shape[1])[None, :])
+ext = full[ri, ci]
+wood = np.median(rgb[::8, ::8].reshape(-1, 3)[(ndvi[::8, ::8].ravel() > 0.3)], 0)
+soft = np.stack([ndimage.gaussian_filter(ext[..., k].astype('float32'), 14) for k in range(3)], -1)
+kk = np.clip(dist2 / 80.0, 0, 1)[..., None]
+ext = np.where(have[..., None], full, (soft * (1 - kk) + wood * kk)).astype('uint8')
+sec_meta = []
+for sx, sz in SECS:
+    div = 2 if (sx, sz) in HI else 1
+    sec_meta.append([sx, sz, div])
+    t = SECTOR / div
+    for j in range(div):
+        for i in range(div):
+            x0 = GRID0 + sx * SECTOR + i * t; z0 = GRID0 + sz * SECTOR + j * t
+            c0, r0 = int((x0 - X0) * 2), int((z0 - Z0) * 2)
+            im = Image.fromarray(ext[r0:r0 + int(t * 2), c0:c0 + int(t * 2)]).resize((1024, 1024), Image.LANCZOS)
+            im.save(f'{OUT}/ortho/{sx}_{sz}_{i}_{j}.jpg', quality=88)
+
+# ---------------------------------------------------------------- sectors
+print('sectors')
+os.environ.setdefault('CITY', 'hameenlinna')
+bnd = box(PX0 + 8, PZ0 + 8, PX1 - 8, PZ1 - 8)
+S, FINE, MARGIN, SDF_RES = int(SECTOR), 0.25, 16.0, 0.5
+solid = [g for p, g in houses]
+trunks = cKDTree(T_[:, :2]) if len(T_) else None
+t_sec = np.floor((T_[:, :2] - GRID0) / SECTOR).astype(int)
+total = 0
+for sx, sz in SECS:
+    x0, z0 = GRID0 + sx * SECTOR, GRID0 + sz * SECTOR
+    c0, r0 = int(x0 - X0), int(z0 - Z0)
+    hm = hN[r0:r0 + S + 1:2, c0:c0 + S + 1:2]
+    hq = np.clip(np.round((hm - H0 + 100.0) / Q), 0, 65535).astype('<u2')
+    sf = surf[r0:r0 + S, c0:c0 + S]
+    wb = box(x0 - MARGIN, z0 - MARGIN, x0 + SECTOR + MARGIN, z0 + SECTOR + MARGIN)
+    shapes = [g for g in solid if g.intersects(wb)]
+    if trunks is not None:
+        for i in trunks.query_ball_point([x0 + SECTOR / 2, z0 + SECTOR / 2], (SECTOR / 2 + MARGIN) * 1.42):
+            shapes.append(Point(T_[i, 0], T_[i, 1]).buffer(min(0.45, max(0.14, 0.035 * T_[i, 2])), 6))
+    outside = wb.difference(bnd)
+    if not outside.is_empty:
+        shapes.append(outside)
+    nf = int((SECTOR + 2 * MARGIN) / FINE)
+    occ = rast(shapes, FINE, True, x0 - MARGIN, z0 - MARGIN, nf, nf) > 0
+    sd = (ndimage.distance_transform_edt(~occ) - ndimage.distance_transform_edt(occ)) * FINE if occ.any() else np.full(occ.shape, 99.0)
+    s4 = (sd[:-1, :-1] + sd[1:, :-1] + sd[:-1, 1:] + sd[1:, 1:]) / 4.0
+    b_ = int(MARGIN / FINE) - 1
+    nd = int(SECTOR / SDF_RES) + 1
+    sdq = np.clip(np.round((s4[b_:b_ + 2 * nd - 1:2, b_:b_ + 2 * nd - 1:2] + 4.0) / 16.0 * 255), 0, 255).astype('uint8')
+    assert sdq.shape == (nd, nd) and hq.shape == (S // 2 + 1,) * 2
+    m_ = (t_sec[:, 0] == sx) & (t_sec[:, 1] == sz)
+    rec = np.zeros(int(m_.sum()), dtype=[('x', '<f4'), ('y', '<f4'), ('z', '<f4'), ('h', '<f4'), ('c', '<f4'), ('k', '<f4')])
+    rec['x'] = T_[m_, 0]; rec['z'] = T_[m_, 1]; rec['y'] = t_ground[m_] - H0
+    rec['h'] = T_[m_, 2]; rec['c'] = np.clip(T_[m_, 3], 1.5, 16); rec['k'] = T_[m_, 4]
+    nv, bbytes = B.pack(bsec, (sx, sz), x0, z0)
+    head = struct.pack('<4s7I', b'KVS1', hq.shape[0], sf.shape[0], nd, nv, len(rec), 0, 0)
+    blob = gzip.compress(head + hq.tobytes() + sf.tobytes() + sdq.tobytes() + bbytes + rec.tobytes(), 6)
+    open(f'{OUT}/sec/{sx}_{sz}.kvs', 'wb').write(blob)
+    total += len(blob)
+    print(f'  {sx},{sz}  {len(blob) / 1e6:.2f} MB  trees {len(rec)}  tris {nv // 3}')
+
+# ---------------------------------------------------------------- far scenery, vectors, meta
+CX0, CX1, CZ0, CZ1, CRES = -2720.0, 2400.0, -2720.0, 2400.0, 32.0
+cnx, cnz = int((CX1 - CX0) / CRES) + 1, int((CZ1 - CZ0) / CRES) + 1
+cxs = np.clip(((np.arange(cnx) * CRES + CX0) - X0).astype(int), 0, W); czs = np.clip(((np.arange(cnz) * CRES + CZ0) - Z0).astype(int), 0, H)
+far_ = ndimage.gaussian_filter(Dg, 8)[np.ix_(czs, cxs)]
+far_ = ndimage.gaussian_filter(far_, 1.0)
+np.clip(np.round((far_ - H0 + 100.0) / Q), 0, 65535).astype('<u2').tofile(f'{OUT}/coarse.bin')
+# the far ground's picture: the photo where there is one, the wood's tone beyond
+ov = np.zeros((1024, 1024, 3), 'float32') + wood
+sc = 1024 / (CX1 - CX0)
+sm_ = Image.fromarray(ext).resize((int(W * sc), int(H * sc)), Image.LANCZOS)
+ov_im = Image.fromarray(ov.astype('uint8')); ov_im.paste(sm_, (int((X0 - CX0) * sc), int((Z0 - CZ0) * sc)))
+ov_im.save(f'{OUT}/ortho/overview.jpg', quality=85)
+
+
+def tone(xs, zs):
+    c = ext[np.clip(((np.asarray(zs) - Z0) * 2).astype(int), 0, ext.shape[0] - 1), np.clip(((np.asarray(xs) - X0) * 2).astype(int), 0, ext.shape[1] - 1)].astype(float)
+    s_ = (c.max(1) - c.min(1)) / np.maximum(c.max(1), 1)
+    g = c[s_ < 0.16] if (s_ < 0.16).sum() >= 6 else c
+    return [int(round(v)) for v in np.median(g, 0)] if len(g) >= 6 else None
+
+
+road_lines = []
+for k, g in roads:
+    g = g.simplify(0.4)
+    r = {'name': '', 'type': KIND[k][0], 'w': KIND[k][1], 'pts': [[round(x, 1), round(z, 1)] for x, z in g.coords]}
+    if k == 12316 or k == 12313:
+        r['s'] = 2 if k == 12316 else 3
+    elif g.length > 6:
+        d_ = np.arange(2.0, g.length - 1.0, 3.0)
+        q = [g.interpolate(float(v)) for v in d_]
+        c = tone([p_.x for p_ in q], [p_.y for p_ in q]) if q else None
+        if c:
+            r['c'] = c
+    road_lines.append(r)
+meta = {
+    'origin': {'e': E0, 'n': N0, 'h': H0, 'crs': 'EPSG:3067'},
+    'sector': {'size': SECTOR, 'grid0': GRID0, 'list': sec_meta},
+    'coarse': {'x0': CX0, 'z0': CZ0, 'x1': CX1, 'z1': CZ1, 'res': CRES, 'nx': cnx, 'nz': cnz},
+    'height': {'res': 2.0, 'n': S // 2 + 1, 'scale': Q, 'offset': -100.0},
+    'surface': {'res': 1.0, 'n': S, 'classes': ['grass', 'paved', 'gravel', 'dirt', 'water']},
+    'sdf': {'res': SDF_RES, 'n': int(SECTOR / SDF_RES) + 1, 'min': -4.0, 'max': 12.0},
+    'ortho': {'px': 1024, 'x': []},
+    'lowres': 0.5,
+    'boundary': [[round(x, 1), round(z, 1)] for x, z in bnd.exterior.coords],
+    'riverLevel': min([w['level'] for w in water] or [0]),
+    'start': {'x': round(float(tp[0, 0]), 1), 'z': round(float(tp[0, 1]), 1), 'heading': 0.0},
+    'attribution': 'Ortokuva 2026, laserkeilausaineisto 0,5 p (2020, 2026), Maastotietokanta 2025: Maanmittauslaitos, CC BY 4.0',
+    'stage': {'by': 'tools/fin/bake.py', 'pack': [PX0, PZ0, PX1, PZ1], 'note': 'ground and photo beyond the pack are its edge drawn out'},
+}
+json.dump(meta, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)
+# the track's tarmac as painted ground: runs of 24 stations (the lap crosses itself, so not one outline)
+OUT_PAINT = 0.15                                    # m past the measured edge: the painted line's outer side
+areas = []
+for i0 in range(0, n, 24):
+    k = [(i0 + j) % n for j in range(26)]
+    lo = left[k] - trt[k] * OUT_PAINT; ro = right[k] + trt[k] * OUT_PAINT
+    areas.append({'t': 1, 'outer': [[round(float(x), 2), round(float(z), 2)] for x, z in np.r_[lo, ro[::-1]]]})
+# (the game asks every city's map for these; this stage has no surveyed props, signs or shops)
+json.dump({'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yield', 'priority', 'crossing', 'info', 'stop'], 'stride': 5, 'sectors': {}}, open(f'{OUT}/props.json', 'w'))
+json.dump({'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}, open(f'{OUT}/signs.json', 'w'))
+for f in ('fuel', 'stores'):
+    json.dump({'brands': [], 'st': []}, open(f'{OUT}/{f}.json', 'w'))
+json.dump({'water': water, 'roads': road_lines, 'areas': areas, 'walls': [], 'decks': [deck]}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+print('sector data %.2f MB' % (total / 1e6))

@@ -64,6 +64,16 @@ if CITY == 'rapla':
     COARSE_RES = 32.0
     OVERVIEW_PX = (1600, 1640)
     START_E, START_N = 548330.0, 6543120.0
+if CITY == 'hameenlinna':
+    # Hämeenlinna, Finland, the fifth city (Martin 20 Dec 2026: the Ahvenisto circuit first, the town after). The frame is
+    # ETRS-TM35FIN (EPSG:3067) and N2000 heights, not L-EST97: the origin by the circuit's paddock, y = H - 100 (the
+    # track runs 92 to 124 m). Baked by tools/fin/bake.py from the National Land Survey of Finland's open data, not by
+    # this folder's bake.py; only the frame and the buildings' packing are shared.
+    E0, N0, H0 = 360365.0, 6765950.0, 100.0
+    CX0, CX1, CZ0, CZ1 = -2720.0, 2400.0, -2720.0, 2400.0
+    COARSE_RES = 32.0
+    OVERVIEW_PX = (1024, 1024)
+    START_E, START_N = 360390.0, 6766010.0
 
 _here = os.path.dirname(os.path.abspath(__file__))
 BOUNDARY = json.load(open(os.path.join(_here, f'boundary{SFX}.json')))

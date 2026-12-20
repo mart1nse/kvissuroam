@@ -1621,6 +1621,26 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
 - What a place puts on the screen (its lights, its list, its slip) goes when the car is put elsewhere, and a mark
   it sets on `body` goes when the connection does.
 
+## Hämeenlinna and the Ahvenisto circuit, behind `?fin=1` (20 Dec 2026)
+Martin: "Let's go and start building ahvenisto and hämeenlinna ... the circuit deserves exceptional attention to detail ...
+Keep the new city hidden under fin=1 perhaps until we are satisfied with it." The fifth city (`hameenlinna`, `HML` and
+`FIN_FLAG` in `src/city.js`, map `public/data/hml/`, room `hameenlinna`, lap id `toome` as every city's), the first
+outside Estonia. His brief for it (the project's `Linnaring-Finland-Start.md`): no launch, no live record changes, no
+outreach or purchases, nothing from Google Street View or videos, the source pack and reference photographs never in the
+build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the tools in order and the rules.
+- Only a page whose address says `?fin=1` knows the city: no other page lists it, counts it or goes there, its pages send
+  no stats (`src/stats.js`), and the stats take nothing from a city they do not know (`HIDDEN` in `worker/stats.js`:
+  an unknown city's figures went into Tartu's). A test of the other cities needs no pin for it.
+- The lap crosses itself, the upper road on a deck over the lower one. What looks for the car's place on the lap by
+  distance alone finds either road there: look only a little behind and ahead of the last place (as the test's robot),
+  and keep checkpoints and gates away from the crossing (`tools/fin/ahvenisto-lap.py` picks them 70 m clear).
+- `node tools/ahvenisto-test.mjs` (dev server, 3 minutes) holds the key, the ground against the measured heights, a
+  bend's tilt, both levels of the crossing, the exact edges and two robot laps through the lap's clock;
+  `node tools/ahvenisto-shots.mjs <dir>` takes the views. The perf check drives the lap as `ahvenisto`.
+- Not built yet: the town, the surrounding ground past the pack's 900 by 700 m (the Finnish hosts must be allowed in the
+  environment first), kerbs, surveyed rails, the paddock's buildings by hand, a damp picture and grass colours for the
+  look, the worn line (after laps are logged), stats and the nightly board audit for its room.
+
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -
 to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the

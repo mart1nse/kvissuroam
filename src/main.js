@@ -1499,6 +1499,7 @@ const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera,
 // Effects follow the graphics level too: once auto has had to go below full sharpness the tyre and
 // soot smoke is thinned out, and on the bottom rungs the engine sound loses its echoes and reverb,
 // only the nearest other car is heard and other cars smoke only close by.
+let mistDetail = 1, mistHeld = false, fogFour = false, fogHeld = false;      // (fxHoldPut, below)
 function applyFx() {
   const l = gfx.levels[gfx.level];
   if (!l) return;
@@ -1510,7 +1511,7 @@ function applyFx() {
   if (look) look.glow = k >= 0.6;
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
-  if (groundMist) groundMist.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3; if (midMist) midMist.detail = groundMist ? groundMist.detail : 1;      // (the low mist: fewer patches on lower rungs)
+  mistDetail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs, and the hold's step, HOLD)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   GRASS_FX.value = isTouch || k === 1 ? 1 : k >= 0.6 ? 0.8 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on a computer's lower rungs, src/world/rpl/grassfx.js)
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
@@ -1518,7 +1519,7 @@ function applyFx() {
   LOW_AT.z = skyClouds ? 2 : lowFx ? 1 : 0;
   if (skyClouds) skyClouds.detail = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45;      // (the sky clouds: fewer sheets on lower rungs)
   fogShadeOn = k >= 0.6 && l.shadow > 0 && !isTouch; fogShadePut();      // (the trees' shadows in the fog: a computer's, with the sun's shadow)
-  FOG_PATCH.x = k < 1 && params.get('fogshells') !== '8' ? 1 : 0;      // (under full effects four shells, not eight: ?fogshells=8 eight)
+  fogFour = k < 1; fxHoldPut();      // (under full effects four shells, not eight: ?fogshells=8 eight; and the hold's steps)
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
   // (a computer's mirror is kept on the rung with the lighter shadow too, at half its rounds, and on the rung without the
@@ -1532,6 +1533,15 @@ function applyFx() {
   mirrorRate();
   audio.setLite(k < 0.5);
   terrain?.setCoarse(coarseStep());
+}
+// The hold's effect steps (HOLD, Martin 20 Dec 2026: cheaper ways of the heaviest effects before the frame's sharpness;
+// no slider's value changes): the fog's shadows from four shells, not eight, and the low and medium mist with seven
+// tenths of their patches. The rung's own measure stays (applyFx), the hold only takes more off it.
+function fxHoldPut() {
+  FOG_PATCH.x = (fogFour || fogHeld) && params.get('fogshells') !== '8' ? 1 : 0;
+  const m = mistDetail * (mistHeld ? 0.7 : 1);
+  if (groundMist) groundMist.detail = m;
+  if (midMist) midMist.detail = groundMist ? m : (mistHeld ? 0.7 : 1);
 }
 // the far ground's grid: every second line only below full sharpness (see setCoarse in terrain.js)
 function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.fx < 1 ? 2 : 1; }
@@ -1628,12 +1638,19 @@ function dynresFrame(ms, js, card, budget, judge, longest) {
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
   reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
   waterMirror && ["the water's true mirror at two pictures a second", () => { waterHeld = true; }, () => { waterHeld = false; }],
+  HAZE && FSHADOW.on && !isTouch && ["the fog's shadows from four shells", () => { fogHeld = true; fxHoldPut(); }, () => { fogHeld = false; fxHoldPut(); }],
+  (groundMist || midMist) && ['the mist with fewer patches', () => { mistHeld = true; fxHoldPut(); }, () => { mistHeld = false; fxHoldPut(); }],
   look && !DYNRES && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && !DYNRES && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
   // (last: in a crowd, other players' cars past the sixth nearest as their stand-ins; Martin, 17 Dec 2026, of a race of
   // 20 to 30 cars. Without a crowd it buys nothing and the hold gives it back as it gives back any such step)
   ['six whole cars of other players, not ten', () => { mp?.fewer(true); }, () => { mp?.fewer(false); }],
 ].filter(Boolean);
+// (the steps before the sharpness: while the hold still has one of them to take, the sharpness's own steps (src/dynres.js)
+// wait, so a timed card gives up the mirror's rate and the effects' cheaper ways first; Martin, 20 Dec 2026. Once they
+// are taken, or the hold finds the card late whatever it gives up, the sharpness judges as before)
+const HOLD_FX = HOLD.findIndex((h) => /sharp|whole cars/.test(h[0]));
+const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !hold.outside && !hold.resting;
 // (the frame drawn less sharp from the start, to try on a real card: ?sharp=0.85 is 85 %, the hold then leaves it be;
 // Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
 const SHARP = +params.get('sharp');
@@ -6550,10 +6567,10 @@ function frame(ts) {
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
   const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  { const card = cardNow(), judged = !weighing() && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
+  { const card = cardNow(), judged = !weighing() && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), sharpOk = judged && !sharpWaits(), per = steadyPace.known ? steadyPace.refresh : rafMs;
     steadyPace.frame(rawDt * 1000, jsMs, card, judged, baseEvery, !!ch);
     // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
-    dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), judged, capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every); }
+    dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), sharpOk, capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every); }
   if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);

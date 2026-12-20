@@ -17,8 +17,10 @@ What is the place's own here:
     with the fitted heights of both its edges.
   - trees from the scans' canopy (returns over 3 m above the ground): the tops of crowns, a tree each.
   - houses: Topographic Database footprints raised to the height of the returns over them, flat-roofed.
-  - outside the pack's 900 x 700 m the ground and the photo are the pack's own edge drawn out, and the drivable
-    outline ends 8 m inside the pack: a stand-in until the surrounding sheets are fetched.
+  - outside the pack's 900 x 700 m: with FIN_SRC a wider copy made by tools/fin/wide.py, the squares' whole box (1.92
+    km) has the 2026 photo, the 2008 open scan's ground and canopy (trees only where the 2026 photo shows plants) and
+    the Topographic Database's houses, roads and water; the drivable outline ends 8 m inside the photo's box. With the
+    plain pack the ground and the photo past it are its own edge drawn out.
 """
 import gzip
 import json
@@ -28,6 +30,7 @@ import sqlite3
 import sys
 
 import numpy as np
+import rasterio
 import rasterio.features
 from rasterio.transform import from_origin
 from PIL import Image
@@ -45,12 +48,16 @@ from common import E0, N0, H0, lidar, raster, src_dir, crossing_widths
 TRACK, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(f'{OUT}/sec', exist_ok=True); os.makedirs(f'{OUT}/ortho', exist_ok=True)
 SECTOR, GRID0, Q = 640.0, -800.0, 0.01
-SECS = [(0, 0), (1, 0), (0, 1), (1, 1)]
+SECS = [(sx, sz) for sz in range(3) for sx in range(3)]        # 1.92 km a side round the circuit
 HI = {(0, 1), (1, 1)}                               # the circuit's two squares: 2 x 2 tiles of 1024 px (0.31 m; the photo is 0.5 m)
-X0, Z0, X1, Z1 = -800.0, -800.0, 480.0, 480.0
+X0, Z0, X1, Z1 = -800.0, -800.0, 1120.0, 1120.0
 W, H = int(X1 - X0), int(Z1 - Z0)
-PE0, PN1 = 359780.0, 6766180.0                      # the pack: west and north edges, 900 x 700 m
-PX0, PZ0, PX1, PZ1 = PE0 - E0, N0 - PN1, PE0 + 900 - E0, N0 - PN1 + 700
+PE0, PN1 = 359780.0, 6766180.0                      # the pack: west and north edges, 900 x 700 m, its 2020 and 2026 scans
+SX0, SZ0, SX1, SZ1 = PE0 - E0, N0 - PN1, PE0 + 900 - E0, N0 - PN1 + 700
+# the photo's box: the pack's own, or the squares' whole box from tools/fin/wide.py
+with rasterio.open(f'{src_dir()}/Ahvenisto/geo/rgb26.tif') as _d:
+    PX0, PZ0, PX1, PZ1 = _d.bounds.left - E0, N0 - _d.bounds.top, _d.bounds.right - E0, N0 - _d.bounds.bottom
+WIDE = os.path.exists(f'{src_dir()}/Ahvenisto/geo/lidar08.npz')
 GRASS, PAVED, GRAVEL, DIRT, WATER = 0, 1, 2, 3, 4
 rng = np.random.default_rng(7)
 
@@ -99,6 +106,13 @@ for yr in (20, 26):
     xyz, cls, it = lidar(yr)
     x, z, y = xyz[:, 0] - E0, N0 - xyz[:, 1], xyz[:, 2]
     G.append(np.c_[x, z, y][cls == 2]); VEG.append(np.c_[x, z, y][cls != 2])
+if WIDE:
+    # outside the pack's scans: the 2008 open scan (0.5 p), the only one there (tools/fin/wide.py)
+    w08 = np.load(f'{src_dir()}/Ahvenisto/geo/lidar08.npz')
+    x, z, y, cls = w08['xyz'][:, 0] - E0, N0 - w08['xyz'][:, 1], w08['xyz'][:, 2], w08['cls']
+    out08 = ~((x > SX0 + 1) & (x < SX1 - 1) & (z > SZ0 + 1) & (z < SZ1 - 1))
+    G.append(np.c_[x, z, y][out08 & (cls == 2)]); VEG.append(np.c_[x, z, y][out08 & (cls != 2)])
+    print(' 2008 scan outside the pack: %d ground, %d other' % ((out08 & (cls == 2)).sum(), (out08 & (cls != 2)).sum()))
 G = np.concatenate(G); VEG = np.concatenate(VEG)
 # the deck's returns: on the upper road within 16 m of the crossing and over 2.5 m above the lower road there
 cxz = tp[iu]
@@ -278,6 +292,9 @@ print(' classes', np.bincount(surf.ravel(), minlength=5).tolist())
 print('trees')
 cs_ = ndimage.gaussian_filter(np.where(chm > 0, chm, 0), 1.0)
 peak = (cs_ == ndimage.maximum_filter(cs_, 5)) & (cs_ > 4.0) & in_pack & ~house_m
+# (outside the pack the canopy is 2008's: a tree only where the 2026 photo still shows plants)
+scan_m = rast([box(SX0, SZ0, SX1, SZ1)]) > 0
+peak &= scan_m | (ndimage.maximum_filter(ndvi1, 3) > 0.12)
 blockers = (surf == PAVED) | (surf == WATER) | (rast([track_u.buffer(2.5)]) > 0) | (rast([g.buffer(2.0) for p, g in houses]) > 0)
 peak &= ~ndimage.binary_dilation(blockers, iterations=1)
 rr, cc = np.nonzero(peak)
@@ -479,8 +496,8 @@ meta = {
     'boundary': [[round(x, 1), round(z, 1)] for x, z in bnd.exterior.coords],
     'riverLevel': min([w['level'] for w in water] or [0]),
     'start': {'x': round(float(tp[0, 0]), 1), 'z': round(float(tp[0, 1]), 1), 'heading': 0.0},
-    'attribution': 'Ortokuva 2026, laserkeilausaineisto 0,5 p (2020, 2026), Maastotietokanta 2025: Maanmittauslaitos, CC BY 4.0',
-    'stage': {'by': 'tools/fin/bake.py', 'pack': [PX0, PZ0, PX1, PZ1], 'note': 'ground and photo beyond the pack are its edge drawn out'},
+    'attribution': 'Ortokuva 2026, laserkeilausaineisto 0,5 p (%s), Maastotietokanta 2025: Maanmittauslaitos, CC BY 4.0' % ('2008, 2020, 2026' if WIDE else '2020, 2026'),
+    'stage': {'by': 'tools/fin/bake.py', 'pack': [SX0, SZ0, SX1, SZ1], 'photo': [PX0, PZ0, PX1, PZ1], 'note': 'the 2008 scan outside the pack (tools/fin/wide.py)' if WIDE else 'ground and photo beyond the pack are its edge drawn out'},
 }
 json.dump(meta, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)
 # the track's tarmac as painted ground: runs of 24 stations (the lap crosses itself, so not one outline)

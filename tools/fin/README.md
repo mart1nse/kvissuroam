@@ -56,3 +56,12 @@ lap now crosses the apron, and both edges are his lines (`ahvenisto-lines.json`,
 here). The stations' numbers changed: the wooded lap is `wood` in track.json and in ahvenisto-shape.json, and the pit
 wall and the stand's rail are placed by their ends' coordinates (`ahvenisto-dress.py`). Lap 2,801.5 m on the middle
 line, geometric pace 46.5 s, LAP_MIN 60.5 s.
+
+## The ground round the pack (21 Dec 2026)
+The game's squares round the circuit are now 3 x 3 (x and z from -800 to 1120, 1.92 km a side). `wide.py` makes a wider
+copy of the pack in a scratch folder: the 2026 photo and infrared cut from sheet M4131A, the 2008 open scan (0.5 p, tiles
+M4131A3 and A4, the only open scan there) as `lidar08.npz`, and the pack's Topographic Database with the sheet's features
+that do not touch the pack's box added (FIDs from 90 000 000). Sources and paths are in its head. Then
+`FIN_SRC=<that folder> python3 tools/fin/bake.py ...` and `ortho-ktx2.mjs` as before. Inside the pack nothing changes
+(its 2020 and 2026 scans, its FIDs); outside it the 2008 scan gives the ground and the canopy, and a tree stands only
+where the 2026 infrared still shows plants. The drivable outline ends 8 m inside the photo's box.

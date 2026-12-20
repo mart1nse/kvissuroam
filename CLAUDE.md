@@ -1783,6 +1783,18 @@ told that only Audru had it: "yes it should be like audru, make this a default f
   nothing changes with all four on one ground. A change to how a wheel's ground reaches the physics runs it, and
   `node tools/audru-verge-test.mjs`.
 
+## A car's contact shading and its paint in shade (20 Dec 2026)
+Martin: "lets do this ... could this be on a slider?" (baked contact darkness on the cars), then of the paint's mirror and
+sky light in a tree's or a bridge's shade: "give it a separate slider and default should be that nothing is changed".
+`src/cars/carao.js`: every car is baked once when built (`buildCarModel`, in the car worker; a scanned body once a kind in
+the queue, `glbbody.js`, at 0.6): a grid of 3.5 cm cells of its shapes, wheels and the ground, 24 rays of 50 cm from each
+corner, one byte a corner (`carAO`). Its materials carry `userData.carAO` (a copy keeps it; three.js's standard copy()
+sets defines anew) and get a few lines after three.js's own ambient occlusion, with a word more in the program's key.
+The look's `carao` CAR SHADING (1) and `carshade` CAR SHADE DIM (0: four reads of the shadow picture 2 m deep, only while
+over 0). `?carao=0` without. Every piece drawn with a car's material carries `carAO` (`aoFill`; the parked cars' near
+version keeps it in `mergeNear` and `shareCorners`): a new part put on a car after its build goes through `aoFill`.
+A Rapla page has 6 programs more with it (100 for 94), made with the car's own before it is shown.
+
 ## A car's model: what turns and what does not (16 Dec 2026)
 Martin, of the GT3 RS: "brake calipers move with the car, should be stationary (this actually might be regular mistake -
 review others and add as build guidance fo future cars)". Five cars had them in the spinning wheel (LFA, M3, Carrera GT,

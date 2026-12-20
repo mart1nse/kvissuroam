@@ -11,19 +11,39 @@
 //
 // The look: lines in the car's own materials' programs (a mark on them set by the bake, so no other
 // material's program changes; `userData.carAO`, with a word more in its program's key), after three.js's own ambient occlusion: the sky's light and the mirror less in a shut-in
-// corner, the sun a little (CAR_AO.value.x, the look's `carao` CAR SHADING, 1). And where the sun's shadow picture says
+// corner, the sun a little (CAR_AO.value.x, the look's `carao` CAR SHADING, 0.7; the car's low parts, the bumpers, sills and arches' foot up to some 0.6 m, by the
+// look's `carlow` CAR SHADING LOW PARTS, a multiplier of it, 1). And where the sun's shadow picture says
 // something stands over 2 m above that point towards the sun (a tree, a bridge, a tunnel's roof: the car's own body is
 // left out, as the CAR SUN DAPPLE's reads do), the sky's light and the mirror on the paint less (CAR_AO.value.y, the
-// look's `carshade` CAR SHADE DIM, 0: nothing changes), four reads of the shadow picture only while it is over 0.
+// look's `carshade` CAR SHADE DIM, 0.35; 0 nothing changes), four reads of the shadow picture only while it is over 0.
 // `?carao=0` draws the cars without either.
 import * as THREE from 'three';
 
 // x CAR SHADING, y CAR SHADE DIM, z the shade's reads apart in the shadow picture, w 2 m of the shadow's depth
-export const CAR_AO = { value: new THREE.Vector4(1, 0, 0, 0) };
+export const CAR_AO = { value: new THREE.Vector4(0.7, 0.35, 0, 0) };
+// The player's own car alone (Martin, 20 Dec 2026, his sliders at 1.2 and 0.35: "set these settings as default. and
+// disable them perhaps on other cars seen at all? just to make sure not much cost"): only the own car is baked
+// (`bakeCarAO` from setCar in main.js, a scanned body by `car.ownAO`), and the lines work only inside its box (its frame
+// `inv` and half size `half`, set each drawing by `carAOFrame`), so a kit material another car shares does nothing there.
+export const CAR_AO_BOX = { inv: { value: new THREE.Matrix4() }, mid: { value: new THREE.Vector3() }, half: { value: new THREE.Vector3() }, low: { value: 1 } };
+const boxOf = new THREE.Box3(), inv0 = new THREE.Matrix4();
+// the own car's box in its own frame, once a model (and again when its scanned body is on)
+export function carAOBox(group) {
+  if (!group) { CAR_AO_BOX.half.value.set(0, 0, 0); return; }
+  group.updateMatrixWorld(true);
+  inv0.copy(group.matrixWorld).invert();
+  boxOf.makeEmpty();
+  group.traverse((o) => { if (o.isMesh && o.geometry?.attributes?.carAO) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); boxOf.union(new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv0)); } });
+  if (boxOf.isEmpty()) { CAR_AO_BOX.half.value.set(0, 0, 0); return; }
+  boxOf.expandByScalar(0.2);
+  boxOf.getCenter(CAR_AO_BOX.mid.value); boxOf.getSize(CAR_AO_BOX.half.value).multiplyScalar(0.5);
+}
+// (where the own car stands, each drawing: scene.onBeforeRender, after the matrices are worked out)
+export function carAOFrame(group) { if (group) CAR_AO_BOX.inv.value.copy(group.matrixWorld).invert(); }
 
 const FRAG = /* glsl */ `
-	{
-		float cAO = 1.0 - min( 0.9, carAOk.x * vCarAO );
+	if ( vCarOwn > 0.5 ) {
+		float cAO = 1.0 - min( 0.9, carAOk.x * mix( 1.0, carAOLow, vCarLow ) * vCarAO );
 		float cSh = 1.0;
 		#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 		if ( carAOk.y > 0.0 ) {
@@ -70,11 +90,12 @@ export function carAOShader() {
       before.call(this, shader, renderer);
       if (!this.userData.carAO || shader.vertexShader.includes('vCarAO')) return;
       shader.uniforms.carAOk = CAR_AO;
+      shader.uniforms.carAOInv = CAR_AO_BOX.inv; shader.uniforms.carAOMid = CAR_AO_BOX.mid; shader.uniforms.carAOHalf = CAR_AO_BOX.half; shader.uniforms.carAOLow = CAR_AO_BOX.low;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float carAO;\nvarying float vCarAO;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCarAO = carAO;');
+        .replace('#include <common>', '#include <common>\nattribute float carAO;\nvarying float vCarAO;\nvarying float vCarOwn;\nvarying float vCarLow;\nuniform mat4 carAOInv;\nuniform vec3 carAOMid, carAOHalf;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCarAO = carAO;\n\t{ vec3 caL = ( carAOInv * ( modelMatrix * vec4( transformed, 1.0 ) ) ).xyz - carAOMid; vCarOwn = all( lessThan( abs( caL ), carAOHalf ) ) ? 1.0 : 0.0; vCarLow = 1.0 - smoothstep( 0.55, 0.85, caL.y + carAOHalf.y ); }');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCarAO;\nuniform vec4 carAOk;')
+        .replace('#include <common>', '#include <common>\nvarying float vCarAO;\nvarying float vCarOwn;\nvarying float vCarLow;\nuniform vec4 carAOk;\nuniform float carAOLow;')
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + FRAG);
     };
   }

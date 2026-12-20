@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { sharedKtx2 } from '../../ktx2.js';
 import { jobs } from '../../jobs.js';
 import { CAR_BACK } from '../carback.js';
-import { bakeCarAOSteps, aoFill } from '../carao.js';
+import { bakeCarAOSteps, aoFill, carAOBox } from '../carao.js';
 
 // The body's picture packed (KTX2 beside the GLB, tools/bake/car-ktx2.mjs; Martin, 17 Dec 2026, of the night's ideas:
 // "smaller car body pictures"): its 2048 JPG was 22 MB on the graphics card with its mipmaps for every kind of car on the
@@ -190,12 +190,17 @@ export function useGlbBody(car, file, opts = {}) {
       car.triangles = (car.triangles || 0) + src.geometry.index.count / 3;
     }
     car.setLights();
-    // (its contact shading, once a kind: the scan's own picture has some, so less of it; src/cars/carao.js)
-    if (meshes.length && !meshes[0].geometry.attributes.carAO) {
+    // (its contact shading, the player's own car alone (car.ownAO, set by setCar in main.js): the scan's own picture has
+    // some, so less of it, src/cars/carao.js. The body's shared materials are not marked: this car's own copies are,
+    // freed with it; the corners go on the shared shape once a kind and other cars' materials never read them)
+    if (car.ownAO && meshes.length) {
       const glb = `${car.group.name}_glb`;
-      const steps = bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === glb, gain: 0.6 });
-      for (;;) { if (steps.next().done) break; if (jobs.late()) yield; }
-      for (const src of meshes) if (src.geometry.attributes.carAO) src.material.userData.carAO = true;
+      car.group.traverse((o) => { if (o.isMesh && o.name === glb && o.material.userData.glb) { o.material = o.material.clone(); delete o.material.userData.glb; } });
+      if (!meshes[0].geometry.attributes.carAO) {
+        const steps = bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === glb, gain: 0.6 });
+        for (;;) { if (steps.next().done) break; if (jobs.late()) yield; }
+      }
+      car.group.traverse((o) => { if (o.isMesh && o.name === glb && o.geometry.attributes.carAO) o.material.userData.carAO = true; });
     }
     if (onLoad) {
       yield 'frame';
@@ -210,7 +215,7 @@ export function useGlbBody(car, file, opts = {}) {
       const l = archLiner(meshes, p, liner, p.y + (liner.gap ?? 0.035)); l.position.y = -lower;
       car.group.add(l);
     }
-    aoFill(car.group);
+    if (car.ownAO) { aoFill(car.group); carAOBox(car.group); }
   };
   car.ready = load(`${import.meta.env.BASE_URL}models/${file}`).then((meshes) => {
     if (!meshes.length) return undefined;

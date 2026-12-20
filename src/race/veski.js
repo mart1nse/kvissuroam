@@ -13,6 +13,7 @@ import { islandOuter, ISLAND_END } from './veskiend.js';
 import { drapeGeometry } from '../world/drape.js';
 import { jobs } from '../jobs.js';
 import { crashHit } from '../cars/crash.js';
+const VCL = [1, 1, -1, -1, 0, 0, 1, -1, 0.5, 0.5], VCW = [1, -1, 1, -1, 1, -1, 0, 0, 1, -1];
 
 export const VESKI = { i0: 1655, i1: 1823, red: [0.15, 1.9], colour: 0xa27c7e };     // red: from the left road edge inwards; it runs out into the junction
 const LINE = { i0: 1657.5, i1: 1820.6, dash: 1.65, gap: 0.8, at: [1.9, 2.05] };       // dashes in track points (about 1.8 m each)
@@ -261,9 +262,12 @@ export function createVeski(world, group, merged, { shadows = true } = {}) {
       if (!fenceSegs || !fenceSegs.length || Math.hypot(car.x - fence[0][0], car.z - fence[0][1]) > 150) return;
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
       const hl = car.halfLen, hw = car.halfWid, half = 0.1;
-      for (const [lx, ly] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [0, hw], [0, -hw], [hl, 0], [-hl, 0], [hl * 0.5, hw], [hl * 0.5, -hw]]) {
+      // (by index, no lists made a frame: see the same in valli.js)
+      for (let c = 0; c < 10; c++) {
+        const lx = VCL[c] * hl, ly = VCW[c] * hw;
         const px = car.x + fx * lx + rx * ly, pz = car.z + fz * lx + rz * ly;
-        for (const [a, b] of fenceSegs) {
+        for (let k = 0; k < fenceSegs.length; k++) {
+          const a = fenceSegs[k][0], b = fenceSegs[k][1];
           const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
           const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2));
           if (t <= 0 || t >= 1) continue;

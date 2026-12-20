@@ -67,6 +67,15 @@ line and again before the PR. The sections under it say why and how; this is wha
   (`finishSteps` in `src/world/streetkit.js`) and the town hall square's merged pieces go whole through `cardOnly` too
   (16 MB more). Still held: other places' own `Parts` pieces (a place that never reads its piece back can say
   `cardOnly(m.geometry)` where it makes it), and about half of the typed lists, which none of those wraps saw.
+  The scripts' own objects were counted by the sampling heap profiler started before the page loads (what is still
+  alive, by the function that made it): every Tallinn page held 40 MB for `lay` in `src/world/tln/pirita.js`, a grid of
+  every road of the city (and each walked every 3 m at the start) that is only ever asked on or beside the Pirita-Kose
+  lap. It keeps the roads within 400 m of the lap's box now: the page's scripts 185 to 139 MB, the lap built the same
+  to the triangle (`pirita-audit`: 711 pieces, the rails, tape and kerbs alike). A grid or list made at the start for
+  one place takes only what lies near that place.
+- A place's wall check that runs every frame of a lap (`collide` in `src/race/valli.js`, `src/race/veski.js`) reads the
+  car's corners and the walls by index and keeps each wall's road side once worked out: a list of eight pairs made
+  anew, each wall taken apart and `track.nearest`'s answer object made 32 KB of garbage a frame on a Toomemägi lap.
 - Phones: a phone keeps less of whatever it keeps near (`tightPhone`), builds no car models in its first seconds after
   DRIVE (`hold` in `src/world/parked.js`), and is checked with the phone tools of its city (memory, first minutes). A computer's extra is
   fine where the phone's is held.

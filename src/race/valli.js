@@ -177,6 +177,7 @@ export function createValli(world, group, merged) {
   }
 
   const near = (x, z, px, pz) => Math.hypot(px - x, pz - z) < 700;
+  const CL = [1, 1, -1, -1, 0, 0, 1, -1], CW = [1, -1, 1, -1, 1, -1, 0, 0];
   const statueRef = STATUE.at;
   return {
     update(x, z) {
@@ -188,9 +189,13 @@ export function createValli(world, group, merged) {
       if (circles.length) pushOutOfCircles(car, circles, circles[0].r);
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
       const hl = car.halfLen, hw = car.halfWid;
-      for (const [lx, ly] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [0, hw], [0, -hw], [hl, 0], [-hl, 0]]) {
+      // (the car's corners and sides' middles by index, the walls by index: this runs every frame of a Toomemägi lap, and
+      // a list of eight pairs made anew and each wall taken apart made 32 KB of garbage a frame, the night of 19 Dec 2026)
+      for (let c = 0; c < 8; c++) {
+        const lx = CL[c] * hl, ly = CW[c] * hw;
         const px = car.x + fx * lx + rx * ly, pz = car.z + fz * lx + rz * ly;
-        for (const [a, b, half] of solids) {
+        for (let k = 0; k < solids.length; k++) {
+          const S = solids[k], a = S[0], b = S[1], half = S[2];
           const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
           const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2));
           const ox = px - (a[0] + dx * t), oz = pz - (a[1] + dz * t), d = Math.hypot(ox, oz);
@@ -199,8 +204,9 @@ export function createValli(world, group, merged) {
           const side = ox * nx + oz * nz;
           if (d > half + 1.2 || t <= 0 || t >= 1) continue;
           // which side is the road: the side the track centre is on
-          const n = track.nearest(a[0], a[1]);
-          const cs = (track.P[n.i][0] - a[0]) * nx + (track.P[n.i][1] - a[1]) * nz > 0 ? 1 : -1;
+          // (worked out once a wall: it is the wall's own, and track.nearest makes an object a call)
+          let cs = S[3];
+          if (cs === undefined) { const n = track.nearest(a[0], a[1]); cs = S[3] = (track.P[n.i][0] - a[0]) * nx + (track.P[n.i][1] - a[1]) * nz > 0 ? 1 : -1; }
           const pen = half - side * cs;
           if (pen <= 0 || pen > 1.4) continue;
           car.x += nx * cs * pen; car.z += nz * cs * pen;

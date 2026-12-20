@@ -39,7 +39,7 @@ gh = LinearNDInterpolator(G[:, :2], G[:, 2])(V[:, :2])
 tall = V[np.isfinite(gh) & (V[:, 2] - gh > 3.0)][:, :2]
 T = cKDTree(tall)
 
-STADIUM = (385, 1312)            # stations outside these are the stadium: by hand below
+STADIUM = tuple(tr.get('wood', (385, 1312)))   # stations outside these are the stadium: by hand below
 def wooded(i):
     return STADIUM[0] <= i < STADIUM[1] and min(abs(i - iu), abs(i - il)) * step > 22
 
@@ -81,8 +81,13 @@ def along(a, b, side, d0, d1, kind):
     return {'by': 'photo', 'kind': kind, 'side': side, 'from': int(a), 'pts': np.round(pts[::2], 2).tolist()}
 
 # the stadium, off the air photo: the pit wall along the straight's right, the rail before the stand on its left
-runs.append(along(1378, 58, 1, 0.5, 0.5, 'wall'))
-runs.append(along(1352, 70, -1, 5.5, 3.0, 'rail'))
+PIT_WALL = ((360391.4, 6765947.8), (360490.5, 6765800.4))       # EPSG:3067, from the air photo
+STAND_RAIL = ((360358.0, 6765987.0), (360506.3, 6765782.4))
+# (stations of the pit straight, found by place: the lap's count changed with the lines Martin drew, ahvenisto-lines.py)
+def at(e, n_):
+    return int(np.argmin(np.linalg.norm(p - np.array([e - E0, N0 - n_]), axis=1)))
+runs.append(along(at(*PIT_WALL[0]), at(*PIT_WALL[1]), 1, 0.5, 0.5, 'wall'))
+runs.append(along(at(*STAND_RAIL[0]), at(*STAND_RAIL[1]), -1, 5.5, 3.0, 'rail'))
 json.dump({'runs': runs}, open(f'{ROOT}/src/world/hml/ahvenisto-rails.json', 'w'), separators=(',', ':'))
 m = sum(np.linalg.norm(np.diff(np.array(r['pts']), axis=0), axis=1).sum() for r in runs)
 print('%d runs, %.0f m of rail and wall (%d by the rule)' % (len(runs), m, sum(r['by'] == 'rule' for r in runs)))

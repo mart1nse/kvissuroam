@@ -27,7 +27,7 @@ export const CENTRE = [-135, 120];
 // the driver's right at each lap point, from the two measured edges
 const NORM = P.map((_, i) => { const dx = R[i][0] - L[i][0], dz = R[i][1] - L[i][1], d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; });
 // the stadium: the paddock's and the pit lane's tarmac joins the track there (stations by the lap's count)
-const STADIUM = [385, 1312];
+const STADIUM = SHAPE.wood || [385, 1312];
 const inStadium = (i) => i < STADIUM[0] || i >= STADIUM[1];
 const TARMAC_OUT = 0.15;       // m past the measured edge: the painted line's outer side (the bake paints to there)
 // the measured edge at lap position s (a station's number with a fraction), side 1 right, -1 left

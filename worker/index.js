@@ -73,7 +73,7 @@ const TOP_DRIVES = 3;             // the drives kept of each car's best drivers 
 // are not limited by the allowed floor"): a quicker honest lap would have been dropped without a word. What holds a
 // made-up fast lap off the board is not this but the rest: a lap among its car's ten best waits for its drive, which
 // must pass the lap gates, the car check, the server's clock and the live check.
-const LAP_MIN = { tartu: 90000, tallinn: 96000, parnu: 58800, rapla: 34800, hameenlinna: 67000 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s, Audru 45.2 s, Rapla's kart track 26.8 s from the shape alone (27.2 until its edges moved onto the white lines, 13 Dec)
+const LAP_MIN = { tartu: 90000, tallinn: 96000, parnu: 58800, rapla: 34800, hameenlinna: 60500 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s, Audru 45.2 s, Rapla's kart track 26.8 s from the shape alone (27.2 until its edges moved onto the white lines, 13 Dec)
 // a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap
 // itself; 30 s until 1 Dec 2026, when the velodrome's laps of 11 to 20 s came)
 const MARK_MIN = 5000;
@@ -307,7 +307,7 @@ export default {
     // the city's lobby (src/city.js api(): ?city=tallinn on every call from a Tallinn page; Tartu's is 'lobby', as ever)
     // (Pärnu's, the Audru circuit, is 'parnu': Martin 5 Dec 2026; Rapla's kart track, 'rapla': 12 Dec, open to all since 19 Dec)
     const cityQ = url.searchParams.get('city');
-    // (Hämeenlinna's, the Ahvenisto circuit, is 'hameenlinna': 20 Dec 2026, asked only by a page with ?fin=1; 51.5 s from the shape alone)
+    // (Hämeenlinna's, the Ahvenisto circuit, is 'hameenlinna': 20 Dec 2026, asked only by a page with ?fin=1; 46.5 s from the shape alone since the lap goes straight through the apron, 21 Dec)
     const room = cityQ === 'tallinn' || cityQ === 'parnu' || cityQ === 'rapla' || cityQ === 'hameenlinna' ? cityQ : 'lobby';
     if (url.pathname === '/api/ticket') {
       try { return await edgeTicket(env, ip, room); } catch { tkKeys.delete(room); /* the lobby makes it then */ }

@@ -311,6 +311,14 @@ enough to make that happen at DRIVE.
   recording is read the same way: `ffmpeg` to small grey frames, a frame equal to the one before it is a repeat.
   Something new that makes one frame in a few heavier for the card than its neighbours (a second drawing of the scene, a
   pass every nth frame) shows in that line as a step of the round or as plain frames at the limit.
+- What each effect costs a real card is weighed on it (`src/weigh.js`, `?weigh=1`; Martin, 20 Dec 2026, after two outside
+  reviews guessed at the effects' costs from their shaders: "the test for me on my mac"): on a computer whose card can be
+  timed, standing still in DRIVE for 3 s, each effect is switched off for a moment and on again (a look's value to 0, the
+  car's or the water's mirror not drawn, the glow's passes or the sun's shadow pass left out: never a program made anew),
+  judged against the frames with everything on either side of it, and the table (card ms each, heaviest first) is on the
+  screen with COPY, in the console and in `__game.weigh`. The car moving breaks it off, all back on. While it runs nothing
+  else judges the card. A new effect with a value or a switch of its own gets a line in `WEIGH_LOOK` / `weighList` in
+  `src/main.js`. `node tools/weigh-test.mjs` holds the arithmetic.
 - The card's timer does not see every late frame (the same day, his Mac in fullscreen, 2554 by 1438: with the looks
   drawn and nothing written the line read "11.5 11.6 11.0 11.7 11.7 11.0 ms", 0 of 600 frames at the limit, and a
   recording of that very run showed a frame twice 320 times in 36 s, two, four and six frames apart; three rewrites of

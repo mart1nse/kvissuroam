@@ -26,6 +26,7 @@ import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST } from './cardframes.js';
 import { createHold } from './hold.js';
 import { createDynres } from './dynres.js';
+import { createWeigh, weighPanel } from './weigh.js';
 import { createHighPace } from './highpace.js';
 import { createPace } from './pace.js';
 import { skinLog } from './world/houseskin.js';
@@ -840,6 +841,7 @@ gpuTimer.each = (ms, what) => {
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
+  if (weigh?.running) { if (!(what & (CARD_SENT | CARD_FIRST))) weigh.note(ms); return; }      // (the effect weigh's frames: nothing else judges them)
   if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) { holdTo(hold.note(ms, gfx.meter.frame)); cardPeak = Math.max(cardPeak, ms); }
 };
 // The card's own time of the frames that came back since the last frame drawn, the longest of them (-1: none came back,
@@ -1594,7 +1596,7 @@ const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
 let waterDt = 1 / 60, waterT = 0;
 function waterMirrorFrame(busy) {
   const t = performance.now(); waterDt = waterT ? Math.min(0.25, (t - waterT) / 1000) : 1 / 60; waterT = t;
-  waterMirror.on = fxReflect && !watch?.active;
+  waterMirror.on = fxReflect && !watch?.active && !weighOff.water;
   waterMirror.held = waterHeld;
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
@@ -1650,6 +1652,62 @@ function holdLine() {
   if (!holdAt) return '';
   const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;
   return `holding the refresh: ${HOLD.slice(0, holdAt).map((h) => h[0]).filter((h, i) => i !== holdAt - 2 || !/sharp/.test(h) || !/sharp/.test(HOLD[holdAt - 1][0])).join(', ')}${a && z ? ` (card ${a[0].toFixed(1)} to ${z[1].toFixed(1)} ms)` : ''}`;
+}
+// What each effect costs this card (src/weigh.js; ?weigh=1; Martin, 20 Dec 2026, after two outside reviews had guessed at
+// the effects' costs: "the test for me on my mac"): standing still in DRIVE for 3 s on a computer whose card can be
+// timed, each effect is switched off for a moment and on again, a value to 0 or a drawing left out, never a program
+// made anew, and the card's time with it less without is its cost. The car moving, a jump or the garage breaks it off,
+// everything back. The table on the screen, in the console and on COPY; `__game.weigh`. While it runs the graphics
+// level, the frame rate, the hold and the sharpness steps judge nothing.
+const WEIGH_ON = params.get('weigh') === '1' && !isTouch && gpuTimer.available;
+// (?weightake=4&weighsettle=2: a short run, for the tests on this machine's software frames)
+const weigh = WEIGH_ON ? createWeigh({ take: +params.get('weightake') || undefined, settle: +params.get('weighsettle') || undefined }) : null;
+const weighOff = { mirror: false, water: false, shadow: false };
+const WEIGH_LOOK = [['fshadow', 'FOG SHADOWS'], ['lens', 'LENS STREAK'], ['shaft', 'SUN SHAFTS'], ['dof', 'LENS BLUR'],
+  ['lowc', 'LOW CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
+  ['mrays', 'MIST SUN RAYS'], ['cshade', 'CLOUD SHADOWS'], ['dapple', 'SUN DAPPLE'], ['cdapple', 'CAR SUN DAPPLE'],
+  ['film', 'TARMAC MIRROR'], ['damp', 'DAMP TARMAC'], ['puddle', 'GRASS PUDDLES'], ['dew', 'DEW'], ['gloss', 'TARMAC GLOSS'],
+  ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['glass', 'WINDOW MIRRORS'],
+  ['fgrain', 'FOG GRAIN'], ['bgrain', 'BLUR GRAIN']];
+function weighList() {
+  const L = [];
+  for (const [k, name] of WEIGH_LOOK) {
+    let v;
+    try { v = lookGet(k); } catch { v = undefined; }
+    if (!(v > 0)) continue;
+    L.push({ id: k, name, off() { lookPut(k, 0); }, on() { lookPut(k, v); } });
+  }
+  if (look?.glow) L.push({ id: 'glow', name: 'GLOW PASSES (and blur, shafts on them)', off() { look.glow = false; }, on() { look.glow = true; } });
+  if (reflect && fxReflect) L.push({ id: 'mirror', name: "CAR'S MIRROR (look round)", settle: 60, off() { weighOff.mirror = true; }, on() { weighOff.mirror = false; } });
+  if (waterMirror && fxReflect) L.push({ id: 'water', name: "WATER'S TRUE MIRROR", settle: 40, off() { weighOff.water = true; }, on() { weighOff.water = false; } });
+  if (renderer.shadowMap.enabled && lights.sun.castShadow) L.push({ id: 'shadow', name: "SUN'S SHADOW PASS (kept + redraws)", settle: 40, off() { weighOff.shadow = true; }, on() { weighOff.shadow = false; renderer.shadowMap.autoUpdate = true; } });
+  return L;
+}
+let weighStill = 0, weighUi = null, weighShown = '';
+function weighHead() {
+  const l = gfx.levels[gfx.level];
+  return `LINNARING effect weigh · ${CITY} · ${gfx.mode.toUpperCase()} level ${gfx.level + 1} of ${gfx.levels.length}${l ? ` (fx ${l.fx}, shadow ${l.shadow})` : ''} · ${innerWidth}x${innerHeight} at ${renderer.getPixelRatio().toFixed(2)} · sharp ${Math.round((look?.scale ?? 1) * 100)} % · ${gpu.renderer || 'card name hidden'}`;
+}
+function weighStart() {
+  if (!weigh || weigh.running) return false;
+  const ok = weigh.start(weighList());
+  if (ok) console.info('weighing the effects: keep the car still for about a minute and a half');
+  return ok;
+}
+// (each frame: starts after 3 s standing in DRIVE, breaks off when the car moves or the page leaves DRIVE)
+function weighFrame(dt) {
+  if (!weigh) return;
+  const ok = mode === 'drive' && !readyOn && !document.hidden && !watch?.active && !bigmap?.isOpen;
+  const still = ok && Math.hypot(car.vx, car.vy) < 0.3;
+  if (weigh.running) {
+    if (!still) { weigh.stop(ok ? 'the car moved' : 'left the drive'); weighStill = 0; } else weigh.frame();
+  } else if (still && !weigh.result && weigh.why !== 'closed') { weighStill += dt; if (weighStill > 3) weighStart(); } else weighStill = 0;
+  if (!weighUi) weighUi = weighPanel({ onCopy: () => navigator.clipboard?.writeText(weigh.text(weighHead())), onAgain: () => { weighStill = 0; weighStart(); }, onClose: () => { weighShown = 'closed'; } });
+  if (weighShown === 'closed' && !weigh.running) return;
+  const st = weigh.step;
+  if (st) { weighShown = ''; weighUi.show(`WEIGHING THE EFFECTS · keep the car still\nstep ${st[0]} of ${st[1]}: ${st[0] % 2 ? st[2] : `${st[2]} off`}`); }
+  else if (weigh.result) { const t = weigh.text(weighHead()); if (weighShown !== t) { weighShown = t; console.info(t); } weighUi.show(t, true); }
+  else weighUi.show(weigh.why && weigh.why !== 'done' ? `EFFECT WEIGH broken off (${weigh.why}) · stand still 3 s to start again` : 'EFFECT WEIGH · stand still in DRIVE for 3 s to start');
 }
 scene.environment = reflect ? reflect.texture : skyEnv;
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
@@ -6416,12 +6474,12 @@ function frame(ts) {
       // (the water's pieces ask the card whether the frame showed any of them: the true mirror is drawn for those only)
       if (waterMirror) waterMirror.seeing = true;
       if (occlusion) { occlusion.frame(rawDt); occlusion.seeing = true; }
-      shadowCache?.arm(dt, model.group);
-      try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; shadowCache?.done(); }
+      if (weighOff.shadow) renderer.shadowMap.autoUpdate = false; else shadowCache?.arm(dt, model.group);
+      try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow) shadowCache?.done(); }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
-      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0); }
+      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0); }
       if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null, 60, reflect?.wasAt);
       if (waterMirror) waterMirrorFrame(sentNow > 0 || lastFrame.car > 0);
     } finally { haze.end(); if (meOff) model.group.visible = true; }
@@ -6442,12 +6500,13 @@ function frame(ts) {
 
   // ---- graphics quality follows the measured frame rate (src/quality.js)
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
-  if (settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
+  weighFrame(rawDt);
+  if (weigh?.running || settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
   const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  { const card = cardNow(), judged = steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
+  { const card = cardNow(), judged = !weigh?.running && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
     steadyPace.frame(rawDt * 1000, jsMs, card, judged, baseEvery, !!ch);
     // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
     dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), judged, capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every); }
@@ -6478,8 +6537,8 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres } : {
-  hitches, card: cardFrames, hold, pace: steadyPace, dynres, holdTo, rattleAt, rattleInfo, occlusion,
+window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh } : {
+  hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,

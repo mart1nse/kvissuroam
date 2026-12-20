@@ -240,11 +240,16 @@ const MIST = [0.55, 0.25, 0.4, 0.6], MIST_RATE = [0.03, 0.02, 0.025, 0.035];
 // how fast the dirt builds up, against the rates below (Martin 16 Dec 2026: "decrease the rate of dirt buildup"; the
 // mud/dust mix and how a puddle washes it off are as they were)
 const DIRT_RATE = 0.5;
+const NONE = [0, 0];
 const sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // The wetness and dirt of the player's car, kept from frame to frame: `update` from the frame (what is under its
 // wheels), `frame` as the scene is drawn (where the car is), `reset` in the garage.
 // splash: Rapla's (src/world/rpl/splash.js), which knows how much water stands where.
-export function createCarWet() {
+// dryTarmac: the tarmac and the evening's film leave the car dry and it dries off the wet (Pärnu's Audru circuit;
+// Martin, 20 Dec 2026: "i turned almost down the dampness on audru circuit, do not let the car get dirty and wet when
+// driving on the track ... some splashes still on greenery so fine to add there a bit of splash and teardrop buildup");
+// dust: the share of the gravel's dust that sticks ("reduce the dust buildup on rallycross")
+export function createCarWet({ dryTarmac = false, dust: dustK = 1 } = {}) {
   const W = [0, 0, 0, 0], D = [0, 0, 0, 0];      // rear, top, side, low
   let mudMass = 0, dustMass = 0, model = null;
   const add = (A, i, r) => { A[i] = sat(A[i] + (1 - A[i]) * r); };
@@ -276,7 +281,7 @@ export function createCarWet() {
       for (let w = 0; w < 4; w++) {
         const along = w < 2 ? car.a : -b, side = w & 1 ? 1 : -1;
         const x = car.x + fx * along + sx * side * ht, z = car.z + fz * along + sz * side * ht;
-        const surf = groundOf(world, x, z), d = splash?.depth(x, z, surf) || [0, 0];
+        const surf = groundOf(world, x, z), d = dryTarmac && surf === 1 ? NONE : splash?.depth(x, z, surf) || NONE;
         const dp = d[0] / 4, fn = d[1] / 4;
         deep += dp; fine += fn;
         const spin = sat((Math.abs((w < 2 ? car.slipVF : car.slipVR) || 0) - 1.2) / 4);
@@ -293,23 +298,23 @@ export function createCarWet() {
       add(W, 3, r * (0.06 * fine + 1.0 * deep) + dt * 0.4 * spinWet);
       // and the evening's damp itself (the film over all the tarmac, the dew on the grass: the look's `film`): the
       // racing line is dry of standing water, but a lap or two leaves the back misted and a few drops on the roof
-      if (gravel < 1) {
+      if (gravel < 1 && !dryTarmac) {
         const k = r * (1 - gravel) * Math.min(1.5, (DAMP.film?.value ?? 0.3) / 0.3);
         for (let i = 0; i < 4; i++) if (W[i] < MIST[i]) W[i] += (MIST[i] - W[i]) * k * MIST_RATE[i];
       }
       // and it dries where nothing is thrown, faster in the wind of the car's speed; a car standing keeps its drops
-      if (deep + fine < 0.01 && spinWet < 0.01 && !(DAMP.film?.value > 0.05)) {
+      if (deep + fine < 0.01 && spinWet < 0.01 && (dryTarmac || !(DAMP.film?.value > 0.05))) {
         const dry = dt * (0.002 + 0.008 * fast);
         for (let i = 0; i < 4; i++) W[i] -= W[i] * dry * (i === 1 ? 1.5 : 1);
       }
       // dirt: the gravel's dust where it is dry, its mud where water stands; a wheel spinning there throws it at the back
       if (gravel > 0) {
-        const mud = gDeep + 0.5 * gFine, dust = Math.max(0, gravel - mud), rd = r * DIRT_RATE, dd = dt * DIRT_RATE;
+        const mud = gDeep + 0.5 * gFine, dust = Math.max(0, gravel - mud) * dustK, rd = r * DIRT_RATE, dd = dt * DIRT_RATE;
         add(D, 0, rd * (0.007 * dust + 0.12 * mud) + dd * 0.1 * spinGravel);
         add(D, 1, rd * 0.0025 * dust + dd * 0.018 * mud * high);
         add(D, 2, rd * (0.011 * dust + 0.17 * mud));
         add(D, 3, rd * (0.017 * dust + 0.19 * mud) + dd * 0.05 * spinGravel);
-        mudMass += r * mud; dustMass += r * 0.1 * dust;
+        mudMass += r * mud; dustMass += r * 0.1 * dust / (dustK || 1);
       }
       // a puddle off the gravel washes the sides and the bottom a little
       if (wash > 0.01) { D[2] -= D[2] * r * 0.4 * wash; D[3] -= D[3] * r * 0.4 * wash; }

@@ -1242,7 +1242,8 @@ if (MIRROR_FADE) envFade();
 const WOOD_FLOOR = (RAPLA && RICH && params.get('undergrowth') !== '0' && params.get('woodfloor') !== '0') || TRACK_WOODS;
 const CARWET_ON = RICH && params.get('carwet') !== '0';      // (Rapla, and the Audru circuit's trial: its rallycross gravel dirties it)
 if (CARWET_ON) carWetShader();
-const carWet = CARWET_ON ? createCarWet() : null;
+// (Pärnu: dry off the circuit's tarmac, a little from the wet grass, a third of the rallycross's dust; Martin, 20 Dec 2026)
+const carWet = CARWET_ON ? createCarWet(PARNU ? { dryTarmac: true, dust: 0.35 } : undefined) : null;
 if (carWet) { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); carWet.frame(model); }; }
 // (four rounds a second with the fade, Martin, the same evening: "the fade and fewer rounds work really good. perhaps it can
 // even be dropped from 5 to 4?")

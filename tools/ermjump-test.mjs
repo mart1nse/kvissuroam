@@ -71,7 +71,7 @@ check(run(flip) !== '', 'the same in a car without thrusters', run(flip));
   const db = bank.ys[bank.j.i0] - bank.ys[bank.j.i1], ub = Math.max(...bank.ys.slice(bank.j.i0, bank.j.i1)) - bank.ys[bank.j.i0];
   const bw = jumpRefused({ ...bank.j, top: 405, drop: db }, bank.xs, bank.zs, bank.ys, true);
   check(ub > 300 && ub < RISE_BOUNCE && bw === '', `a Rocket thrown ${ub.toFixed(0)} m up as the bank throws one at full speed (Zuzapuza, 20 Dec)`, bw);
-  const moon = flight(370, 22, { s0: S0 + 70, rise: 100, n: 290 });
+  const moon = flight(370, 22, { s0: S0 + 70, rise: 145, n: 400 });
   const dm = moon.ys[moon.j.i0] - moon.ys[moon.j.i1], um = Math.max(...moon.ys.slice(moon.j.i0, moon.j.i1)) - moon.ys[moon.j.i0];
   const mw = jumpRefused({ ...moon.j, top: 405, drop: dm }, moon.xs, moon.zs, moon.ys, true);
   check(um > RISE_BOUNCE && mw === 'rise', `a Rocket said to go ${um.toFixed(0)} m up over the roof`, mw);
@@ -97,7 +97,8 @@ check(run(flip) !== '', 'the same in a car without thrusters', run(flip));
   check(thr(far, { top: 300 }) === 'speed', 'the same in a Rocket that does 300 km/h at most', thr(far, { top: 300 }));
   const warp = flight(400, 30, { rise: 10.3, g: G * 0.45, n: 140, push: 60 });
   check(thr(warp) === 'speed', `pushed on in the air past its THRUST top speed (${warp.j.m.toFixed(0)} m)`, thr(warp));
-  check(thr(far, { m: 2600 }) === 'figures', 'a Rocket said to fly 2600 m', thr(far, { m: 2600 }));
+  check(thr(far, { m: 6100 }) === 'figures', 'a Rocket said to fly 6100 m', thr(far, { m: 6100 }));
+  check(thr(far, { m: 2600 }) === 'distance', 'a Rocket said to fly 2600 m where it flew less', thr(far, { m: 2600 }));
 }
 // a Rocket skimming low at 380 km/h into the rising bank west of Raadi (Martin 6 Dec 2026, ElvaJonn's 650 m refused
 // 'landing'): it touches the bank's foot just after a sample and is 3 m up it by the next; a drop said 3 m more is not

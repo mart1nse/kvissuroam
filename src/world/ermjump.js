@@ -14,7 +14,7 @@
 // while, is put somewhere else or a frame comes late (the server holds each step to the car's top speed): up to about
 // 5 KB, sent once with the jump (send) at that end. A few sums a frame, nothing drawn but the message.
 import { POSE_DEC, FIELDS } from '../race/replay.js';
-import { ermSv, SE, ERM_O, JUMP_DROP, JUMP_AIR, JUMP_BEFORE, JUMP_AFTER, JUMP_SAMPLES, jumpTopSpeed, launchedEarly, JUMP_LAUNCH } from './ermroof.js';
+import { ermSv, SE, ERM_O, JUMP_DROP, JUMP_AIR, JUMP_BEFORE, JUMP_AFTER, JUMP_SAMPLES, JUMP_AIR_MAX, jumpTopSpeed, launchedEarly, JUMP_LAUNCH } from './ermroof.js';
 
 const NEAR = 1.0;         // the car's wheels within this of the roof's top: on the roof
 const KEEP = 1.0;         // s: tipping over the edge, the car can lie on it a moment before it is in the air
@@ -174,7 +174,7 @@ export function createErmJump({ roofAt, show, pose = null, send = null, groundAt
         if (!fly && on && t - on.t < KEEP) fly = { x: on.x, z: on.z, y: on.y, t0: on.t, t, bn: 0, touch: null };
         // (climbing over the roof before its last JUMP_LAUNCH metres: launched too early, src/world/ermroof.js)
         if (fly && !fly.early) { const [s, v] = ermSv(car.x, car.z); if (launchedEarly(s, v, car.y)) fly.early = true; }
-        if (fly && t - fly.t > 30) fly = null;           // (a Rocket on its thrusters: long gone)
+        if (fly && t - fly.t > JUMP_AIR_MAX) fly = null; // (a Rocket on its thrusters: long gone; 30 s until 20 Dec 2026)
         else if (fly && kick && t - fly.t > JUMP_AIR && fly.y - car.y > JUMP_DROP) fly.bn++;
         return;
       }

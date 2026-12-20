@@ -106,7 +106,7 @@ const lap = await p.evaluate(async ({ secs, P, HW, S }) => {
     let d = 1e9, j = i;
     for (let m = i - 2; m <= i + 6; m++) { const q = P[((m % N) + N) % N], e = Math.hypot(car.x - q[0], car.z - q[1]); if (e < d) { d = e; j = ((m % N) + N) % N; } }
     i = j;
-    let sp = 48; for (let a = 0; a < 90; a += 3) sp = Math.min(sp, Math.sqrt(5 / Math.max(curv(i + a), 1e-4) + 2 * 3 * a * 2));
+    let sp = 48; for (let a = 0; a < 90; a += 3) sp = Math.min(sp, Math.sqrt(3.6 / Math.max(curv(i + a), 1e-4) + 2 * 3 * a * 2));   // (3.6 m/s2 across: at 5 it ran 5 m wide through the bend at 2,360 m, which the first reading's too wide edges forgave)
     sp = Math.max(8, sp);
     const t = P[(i + 4 + Math.round(Math.abs(car.vx) * 0.25)) % N], want = Math.atan2(t[0] - car.x, -(t[1] - car.z));
     let e = want - car.yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;

@@ -1360,7 +1360,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - The look carried to the Audru circuit (Martin, 14 Dec 2026, late: "taking all the current features in rapla and also
   settings of the sliders and implementing them in some other track, perhaps starting from audru racetrack ... perhaps
   add a separate key to test it out?"; then "implement it all behind a key and test thoroughly"). Pärnu is live, so a
-  Pärnu page has it only with `?rich=1` (`RICH_LOOK`, `RICH_AUDRU` in `src/city.js`; every module asks those, not
+  Pärnu page had it only with `?rich=1` until 20 Dec 2026, every Pärnu page's look since (Martin: "launch rich look to
+  pärnu"; `?rich=0` without, a weak computer plain by `PLAIN_WHY` as in the other cities) (`RICH_LOOK`, `RICH_AUDRU` in `src/city.js`; every module asks those, not
   `RAPLA`). What is Rapla's own stays Rapla's: the kart track's woods (`woodTree`), the undergrowth, the sun's place.
   Audru's own parts, each with its switch as in Rapla: its haze (`HAZE` in `src/main.js`, 0 to 1.3 km: open fields, the
   lap's far side 750 m from the line), its damp picture (`public/data/prn/audru-damp.png`, 1024 px over 800 m,

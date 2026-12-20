@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { RICH_TOWN, RICH_TALLINN } from './city.js';
 import { lawnFloorOn, fieldLitterOn } from './world/terrain.js';
+import { thinFade, THIN_ON } from './world/thinfade.js';
 
 // L: MeshLambertMaterial, B: MeshBasicMaterial; map: a picture, vc: colours on the corners (va: with their alpha),
 // tr: see-through, at: cut out, s2: both sides, inst: copies (ic: with a colour each), rs: takes shadows, flat, nofog,
@@ -31,6 +32,9 @@ const KINDS = [
 // field (fieldLitterOn): the night of 17 Dec 2026 a phone made the lawn's second kind 2 s into a Toomemägi drive.
 const LAWN_KINDS = RICH_TOWN ? ['L map s2 rs', 'L map vc va tr s2 rs', 'L map vc s2 rs', 'L map vc rs'] : [];
 const FIELD_KINDS = RICH_TALLINN ? ['L map vc rs'] : [];
+// The thin painted lines that fade out with distance (src/world/thinfade.js: flatPaint's strips, the velodrome's lines;
+// Martin, 20 Dec 2026), every city.
+const THIN_KINDS = THIN_ON ? ['L vc s2 rs'] : [];
 
 let kept = null;
 // the probes, one mesh a kind, in a group of their own (not in the scene)
@@ -49,7 +53,7 @@ export function kindProbes() {
     return g;
   };
   const rgb = shape(false), rgba = shape(true);
-  const all = [...KINDS.map((k) => [k, null]), ...LAWN_KINDS.map((k) => [k, lawnFloorOn]), ...FIELD_KINDS.map((k) => [k, fieldLitterOn])];
+  const all = [...KINDS.map((k) => [k, null]), ...LAWN_KINDS.map((k) => [k, lawnFloorOn]), ...FIELD_KINDS.map((k) => [k, fieldLitterOn]), ...THIN_KINDS.map((k) => [k, thinFade])];
   for (const [k, hook] of all) {
     const t = new Set(k.split(' ')), Mat = t.has('L') ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial;
     const m = new Mat({

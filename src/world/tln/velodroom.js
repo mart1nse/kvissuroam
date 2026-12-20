@@ -31,6 +31,7 @@ import { paintScale } from '../paintscale.js';
 import { paintPill, sharpSign } from '../neonpill.js';
 import { setHouseColours, addHouseColours, leafyPlants, lawnTex } from '../streetkit.js';
 import { painterFor, wallQuads, flatPaint, instanced } from './culture.js';
+import { thinFade, THIN_ON, THIN_W } from '../thinfade.js';
 import LAP from '../../race/pirita.json';
 import { TALLINN } from '../../city.js';
 import { surfaceStrip, surfaceArea, SURFACE } from '../data.js';
@@ -730,9 +731,12 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
 
     // ---------------- the track's paint: the blue band, the black, red and blue lines, lines across
     {
-      const lp = [], lc = [], li = [], c3 = new THREE.Color();
+      // (the lines under THIN_W wide in lists of their own, drawn by a mesh that fades out with distance: thinfade.js)
+      const wide = [[], [], []], thin = [[], [], []], c3 = new THREE.Color();
+      let lp, lc, li;
+      const use = (w) => { [lp, lc, li] = w < THIN_W && THIN_ON ? thin : wide; };
       const ribbon = (m0, m1, hex, lift = 0.012) => {        // metres from the inside edge, all round
-        c3.setHex(hex);
+        c3.setHex(hex); use(m1 - m0);
         const o = lp.length / 3;
         for (let i = 0; i <= NT; i++) {
           const t = (i / NT) * Math.PI * 2, ri = se(t, IN), ro = se(t, OUT), w = ro - ri;
@@ -744,7 +748,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         }
       };
       const across = (t0, wd, hex) => {                       // a line across the track at angle t0, wd wide (along)
-        c3.setHex(hex);
+        c3.setHex(hex); use(wd);
         const ri = se(t0, IN), dt = wd / ri, o = lp.length / 3;
         for (let j = 0; j <= 6; j++) {
           for (const t of [t0 - dt / 2, t0 + dt / 2]) {
@@ -761,7 +765,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
       // the finish line on the home straight (white, a black one in it), the 200 m line, the pursuit lines (red)
       // (the finish line straight across the home straight at u = FIN_U, as the air photo has it: src/race/velorules.js)
       const acrossU = (u0, wd, hex) => {
-        c3.setHex(hex);
+        c3.setHex(hex); use(wd);
         const o = lp.length / 3, J = 8;
         for (let j = 0; j <= J; j++) {
           const v = FIN_V0 + ((FIN_V1 - FIN_V0) * j) / J;
@@ -775,13 +779,17 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
       };
       acrossU(FIN_U, 0.5, 0xf2f0ea); acrossU(FIN_U, 0.06, 0x55555c);
       across(Math.PI / 2, 0.08, 0xc98a86); across(-Math.PI / 2, 0.08, 0xc98a86); across(-0.35, 0.06, 0xf2f0ea);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
-      g.setIndex(li); g.computeVertexNormals(); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      m.receiveShadow = true; m.matrixAutoUpdate = false;
-      near.add(m); owned.push(g, m.material);
+      for (const [P, Cl, I] of [wide, thin]) {
+        if (!I.length) continue;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3));
+        g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        if (I === thin[2]) { thinFade(m.material); m.name = 'velodrome thin lines'; }
+        m.receiveShadow = true; m.matrixAutoUpdate = false;
+        near.add(m); owned.push(g, m.material);
+      }
     }
     yield;
 
@@ -1083,7 +1091,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         paint.quad(toXZ(...a), toXZ(...b), toXZ(...c), toXZ(...d), 0xa7a29c);
       }
     }
-    { const m = paint.mesh(); m.castShadow = false; near.add(m); owned.push(m.geometry, m.material); }
+    { const m = paint.mesh(); m.castShadow = false; near.add(m); owned.push(m.geometry, m.material); if (m.userData.thin) owned.push(m.userData.thin.geometry, m.userData.thin.material); }
     yield;
     // ---------------- Rapla's tall grass on the field round the pitch (the richer look, ?rich=1; Martin, 16 Dec 2026: "the
     // nice rapla grass to velodrome"): its blades in a band along the track's inside edge, thinning inwards, and thin

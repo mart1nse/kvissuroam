@@ -10,6 +10,7 @@
 //   inRing: is a point inside an outline
 import * as THREE from 'three';
 import { setHouseColours } from '../streetkit.js';
+import { thinFade, THIN_ON, THIN_W } from '../thinfade.js';
 
 // entries { base (cm), x, z, wall, roof, reach } in game coordinates; sector key 'sx_sz' with its corner x0, z0
 export function plainColours(walls, key, x0, z0, list) {
@@ -167,17 +168,21 @@ export function instanced(geo, mat, list, per = 160) {
 // quad(a, b, c, d, hex, n): corners in order round it, a..b and d..c its long sides, laid in n pieces so that it
 // follows the slope; h(x, z) is the ground's height.
 export function flatPaint(h, lift = 0.045) {
-  const pos = [], col = [], idx = [], C = new THREE.Color();
+  // (a strip under THIN_W wide goes into a second list, drawn by a mesh of its own that fades out with distance:
+  // src/world/thinfade.js, Martin 20 Dec 2026, the thin lines that blinked on a phone)
+  const all = [[[], [], []], [[], [], []]], C = new THREE.Color();
   const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   function quad(a, b, c, d, hex, n = 1) {
     C.setHex(hex);
+    const thin = Math.min(Math.hypot(a[0] - d[0], a[1] - d[1]), Math.hypot(b[0] - c[0], b[1] - c[1])) < THIN_W;
+    const [pos, col, idx] = all[thin && THIN_ON ? 1 : 0];
     for (let i = 0; i < n; i++) {
       const o = pos.length / 3;
       for (const q of [mix(a, b, i / n), mix(d, c, i / n), mix(a, b, (i + 1) / n), mix(d, c, (i + 1) / n)]) { pos.push(q[0], h(q[0], q[1]) + lift, q[1]); col.push(C.r, C.g, C.b); }
       idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
     }
   }
-  function mesh() {
+  function one([pos, col, idx]) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -186,7 +191,18 @@ export function flatPaint(h, lift = 0.045) {
     m.receiveShadow = true; m.matrixAutoUpdate = false;
     return m;
   }
-  return { quad, mesh, count: () => idx.length / 6 };
+  // the painted shapes as one mesh; its thin lines, if any, a child of it (`thin`) that fades out with distance
+  function mesh() {
+    const m = one(all[0]);
+    if (all[1][2].length) {
+      const t = one(all[1]);
+      thinFade(t.material);
+      t.name = 'thin lines';
+      m.add(t); m.userData.thin = t;
+    }
+    return m;
+  }
+  return { quad, mesh, count: () => (all[0][2].length + all[1][2].length) / 6 };
 }
 
 // ---------------------------------------------------------------- walls from rows of one picture (Pirita Selver, 30 Nov)

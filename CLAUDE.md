@@ -1801,8 +1801,8 @@ on this car's own copies of the body's materials): a grid of 3.5 cm cells of its
 standard copy() sets defines anew) and get a few lines after three.js's own ambient occlusion, with a word more in the
 program's key; the lines work only inside the own car's box (`CAR_AO_BOX`, its frame set each drawing), so a kit
 material other cars share does nothing on them. Other players' and parked cars are never baked: no program, memory or
-work more for them. The look's `carao` CAR SHADING (0.7), `carlow` CAR SHADING LOW PARTS (1, a multiplier for the
-bumpers, sills and arches' foot, up to some 0.6 m) and `carshade` CAR SHADE DIM (0.35: four reads of the shadow picture
+work more for them. The look's `carao` CAR SHADING (0.7), `carlow` CAR SHADING LOW PARTS (2, a multiplier for the
+bumpers, sills and arches' foot, up to some 0.6 m; the Focus takes 0.3 of it, `LOW_KIND`) and `carshade` CAR SHADE DIM (0.35: four reads of the shadow picture
 2 m deep, only while over 0). `?carao=0` without. A new part put on the car after its build goes through `aoFill`.
 A Rapla page has as many programs with it as without (94).
 

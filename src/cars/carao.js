@@ -12,7 +12,7 @@
 // The look: lines in the car's own materials' programs (a mark on them set by the bake, so no other
 // material's program changes; `userData.carAO`, with a word more in its program's key), after three.js's own ambient occlusion: the sky's light and the mirror less in a shut-in
 // corner, the sun a little (CAR_AO.value.x, the look's `carao` CAR SHADING, 0.7; the car's low parts, the bumpers, sills and arches' foot up to some 0.6 m, by the
-// look's `carlow` CAR SHADING LOW PARTS, a multiplier of it, 1). And where the sun's shadow picture says
+// look's `carlow` CAR SHADING LOW PARTS, a multiplier of it, 2; the Focus takes 0.3 of that). And where the sun's shadow picture says
 // something stands over 2 m above that point towards the sun (a tree, a bridge, a tunnel's roof: the car's own body is
 // left out, as the CAR SUN DAPPLE's reads do), the sky's light and the mirror on the paint less (CAR_AO.value.y, the
 // look's `carshade` CAR SHADE DIM, 0.35; 0 nothing changes), four reads of the shadow picture only while it is over 0.
@@ -25,7 +25,13 @@ export const CAR_AO = { value: new THREE.Vector4(0.7, 0.35, 0, 0) };
 // disable them perhaps on other cars seen at all? just to make sure not much cost"): only the own car is baked
 // (`bakeCarAO` from setCar in main.js, a scanned body by `car.ownAO`), and the lines work only inside its box (its frame
 // `inv` and half size `half`, set each drawing by `carAOFrame`), so a kit material another car shares does nothing there.
-export const CAR_AO_BOX = { inv: { value: new THREE.Matrix4() }, mid: { value: new THREE.Vector3() }, half: { value: new THREE.Vector3() }, low: { value: 1 } };
+export const CAR_AO_BOX = { inv: { value: new THREE.Matrix4() }, mid: { value: new THREE.Vector3() }, half: { value: new THREE.Vector3() }, low: { value: 2 } };
+// CAR SHADING LOW PARTS: the slider's value, times the own car's kind's share (Martin, 20 Dec 2026: "lets make it 2.00
+// everywhere. howeever 1 exception. for the focus, make it 0.3x whatever is the value")
+const LOW_KIND = { focus: 0.3 };
+let lowSlider = 2, lowKind = 1;
+export const carAOLow = (v) => { if (v !== undefined) { lowSlider = v; CAR_AO_BOX.low.value = lowSlider * lowKind; } return lowSlider; };
+export const carAOKind = (id) => { lowKind = LOW_KIND[id] ?? 1; CAR_AO_BOX.low.value = lowSlider * lowKind; };
 const boxOf = new THREE.Box3(), inv0 = new THREE.Matrix4();
 // the own car's box in its own frame, once a model (and again when its scanned body is on)
 export function carAOBox(group) {

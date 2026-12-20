@@ -11,6 +11,7 @@
 //   - the other buildings round the square in their own colours (lower effort: colour and roof only).
 // Street names are never painted on the ground (Martin, 18 Nov).
 import * as THREE from 'three';
+import { cardOnly } from './cardonly.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { addHouseColours } from './streetkit.js';
 import { drapeGeometry } from './drape.js';
@@ -466,7 +467,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     addG(slabG, mat(slabTex(), -4));
 
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    if (m) { m.castShadow = shadows; m.receiveShadow = true; group.add(m); }
+    if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)
     const gm = glow.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     if (gm) group.add(gm);
     world.addSolids(solids);

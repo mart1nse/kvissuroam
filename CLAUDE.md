@@ -63,9 +63,10 @@ line and again before the PR. The sections under it say why and how; this is wha
   held twice for nothing: the roadside props' merged pieces (24 MB: a knocked prop moves corners only, so a phone lets
   the normals, colours and picture places go once sent, `cardOnlyAttrs` in `src/world/cardonly.js`) and the trees'
   pictures (12.6 MB of `DataTexture`s, `cardOnlyData`). 26 MB less. A model or picture made as numbers on the page that
-  is never written or read again goes through `cardOnly`, `cardOnlyAttrs` or `cardOnlyData`. Still held and not looked
-  into: the hand-built places' `Parts` pieces (some 18 MB in the centre; many places read theirs back) and about half
-  of the typed lists, which none of those wraps saw.
+  is never written or read again goes through `cardOnly`, `cardOnlyAttrs` or `cardOnlyData`. The hand-built areas' kit
+  (`finishSteps` in `src/world/streetkit.js`) and the town hall square's merged pieces go whole through `cardOnly` too
+  (16 MB more). Still held: other places' own `Parts` pieces (a place that never reads its piece back can say
+  `cardOnly(m.geometry)` where it makes it), and about half of the typed lists, which none of those wraps saw.
 - Phones: a phone keeps less of whatever it keeps near (`tightPhone`), builds no car models in its first seconds after
   DRIVE (`hold` in `src/world/parked.js`), and is checked with the phone tools of its city (memory, first minutes). A computer's extra is
   fine where the phone's is held.

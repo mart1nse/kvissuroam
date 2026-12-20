@@ -772,7 +772,10 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
         }
       }
       const begins = (side, f) => { const k = wrap(Math.round(f)); return side === PIT_SIDE && byWall[k] ? null : kerbW[side][k] ? kerbW[side][k] + 0.1 : LINE_OUT + 0.06; };
-      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.8, pic: GRASS_PIC, tone: 1.2 });
+      // (Martin, 20 Dec 2026: "the audru grass as a bit light or sharp ... blend in just a touch more ... cheaper too": the
+      // blades at the ground's own tone, 1.02 for 1.2, their tips lighter and glowing with the sun behind by 0.6 of the
+      // other tracks', a tenth shorter, 8 blades a tuft and 0.6 of the tufts: 0.6 of the triangles)
+      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.6, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9 });
     }
     done = true;
     // (the squares that came while it was being built: lifted now)

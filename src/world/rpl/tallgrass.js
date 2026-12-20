@@ -66,13 +66,13 @@ const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 const KX0 = -114, KZ0 = -172, KRES = 0.5;    // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
 
 // one tuft: blades round its middle, most of them short
-function tuftShape(blades, spread = 1) {
+function tuftShape(blades, spread = 1, tip = 1, tall = 1) {
   const rnd = rndOf(9), pos = [], col = [], nor = [];
   for (let k = 0; k < blades; k++) {
-    const a = rnd() * 6.283, r = (0.02 + rnd() * 0.13) * spread, t = rnd(), hgt = 0.045 + 0.105 * t * t * t, w = 0.03 + rnd() * 0.02;
+    const a = rnd() * 6.283, r = (0.02 + rnd() * 0.13) * spread, t = rnd(), hgt = (0.045 + 0.105 * t * t * t) * tall, w = 0.03 + rnd() * 0.02;
     const x = Math.cos(a) * r, z = Math.sin(a) * r, ya = rnd() * 6.283, lean = hgt * (0.15 + rnd() * 0.45), la = a + (rnd() - 0.5) * 2;
     pos.push(x - Math.cos(ya) * w / 2, 0, z - Math.sin(ya) * w / 2, x + Math.cos(ya) * w / 2, 0, z + Math.sin(ya) * w / 2, x + Math.cos(la) * lean, hgt, z + Math.sin(la) * lean);
-    const top = 0.95 + (hgt / 0.15) * 0.25;
+    const top = 0.7 + (0.25 + (hgt / tall / 0.15) * 0.25) * tip;
     col.push(0.7, 0.7, 0.7, 0.7, 0.7, 0.7, top, top, top * 0.92);
     nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
   }
@@ -93,9 +93,11 @@ function tuftShape(blades, spread = 1) {
 // colourAt(x, z, c): the colour under a tuft set into c (THREE.Color, linear), in place of a picture (the velodrome's
 // field: its own lawn); bandOk(x, z): false where the band along the edge has none (the pitch); lift: metres the tufts stand over the map's ground (a grass mesh laid over it).
 // tint: [r, g, b, amount], the picture's colour drawn towards that hue at its own brightness (Majoraadi's greener grass).
+// tip: how much lighter a blade's tip is than its foot and how much it glows with the sun behind it (1; under 1 the
+// blades sit into the ground's colour, the Audru circuit's); blades: a tuft's blades (10, a phone's 8); tall: their height.
 // green: only where the picture's ground is not pale (Majoraadi's pale worn verges, the drag strip's pale shoulders beside
 // the runway: blades of their colour stood like frost on them).
-export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false, tint = null } = {}) {
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false, tint = null, tip = 1, blades = 0, tall = 1 } = {}) {
   const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
   // the ground's colours: asked for first, waited for without holding the frame, decoded off the page
   // (createImageBitmap) and read off a canvas a strip a step (Majoraadi's megapixel read in one go was 10 ms)
@@ -142,18 +144,18 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   yield 'frame';
   const PER_M = (phone ? 13 : 38) * thin;       // (thin: a second track's share of the tufts a metre)
   const WITHIN = phone ? 30 : 45, TONE = tone;     // (TONE: the ground's own shading of its photo)
-  const shape = tuftShape(phone ? 8 : 10);
+  const shape = tuftShape(blades ? (phone ? Math.min(8, blades) : blades) : (phone ? 8 : 10), 1, tip, tall);
   // Lit as the ground under it is (Martin, 14 Dec 2026, of the grass as "a very large part of the view": it stood
   // unlit, so it was bright in the trees' shade and dull in the sun). Every blade takes the light as flat ground
   // does, whichever way it faces (a blade lit by its own side went black on its far side), and the trees' and the
   // car's shadows fall on it; a blade's tip glows when the low sun is behind it, and the blades sway from the clock on
   // the graphics card. `?grasslit=0` is the unlit grass.
   const LIT = !/[?&](grasslit|rich)=0/.test(location.search);
-  const clock = { value: 0 };
+  const clock = { value: 0 }, tipU = { value: tip };
   const mat = LIT ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   if (LIT) {
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew; sh.uniforms.uGrassFx = GRASS_FX;
+      sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew; sh.uniforms.uGrassFx = GRASS_FX; sh.uniforms.uTip = tipU;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -171,7 +173,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         }
         #endif`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n        varying float vTip;\n        uniform float uDew;')
+        .replace('#include <common>', '#include <common>\n        varying float vTip;\n        uniform float uDew;\n        uniform float uTip;')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
         // (the blades' colours were set for an unlit blade, a little under the photo's: as bright as the ground here)
         .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb *= 1.4;')
@@ -180,7 +182,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         {
           float back = max(0.0, dot(normalize(-vViewPosition), directionalLights[0].direction));
           reflectedLight.indirectDiffuse *= 1.7;        // (in the shade the ground keeps more light than a flat sum gives)
-          reflectedLight.directDiffuse *= 1.0 + vTip * vTip * (0.35 + 2.2 * back * back) * vec3(1.0, 0.9, 0.62);
+          reflectedLight.directDiffuse *= 1.0 + uTip * vTip * vTip * (0.35 + 2.2 * back * back) * vec3(1.0, 0.9, 0.62);
           // (dew, the look's dew: a damp blade's tip gives back the sky when seen flat, and the sun in a glint)
           vec3 vd = normalize(vViewPosition);
           float flat_ = 1.0 - max(dot(vd, normal), 0.0);
@@ -234,7 +236,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   // shaerply"): thin grass over all of it, wider tufts of fewer blades, in squares of CELL metres; the band above thins
   // out into it over its 7 m
   if (inside && box) {
-    const PER_M2 = phone ? 0.4 : 1.6, wide = tuftShape(phone ? 5 : 7, 2.2), eps = 0.25;
+    const PER_M2 = phone ? 0.4 : 1.6, wide = tuftShape(phone ? 5 : 7, 2.2, tip, tall), eps = 0.25;
     const grass = (x, z) => world.surfaceAt(x, z) === 0;
     for (let cx = box[0]; cx < box[2]; cx += CELL) for (let cz = box[1]; cz < box[3]; cz += CELL) {
       let mats = [], cols = [];

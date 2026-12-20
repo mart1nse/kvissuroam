@@ -6,7 +6,7 @@
 // A bounce off the ground and a skim over a lip carry the jump on (10 and 12 Dec); the landing is where it stays down.
 // A Rocket thrown up by a skylight is taken without a bounce in the roof's last 75 m, refused before them (15 Dec).
 //   node tools/ermjump-test.mjs
-import { jumpRefused, ermAt, ermSv, ROOF, S0, G, JUMP_SAMPLES } from '../src/world/ermroof.js';
+import { jumpRefused, ermAt, ermSv, ROOF, S0, G, JUMP_SAMPLES, RISE_BOUNCE } from '../src/world/ermroof.js';
 import { createErmJump } from '../src/world/ermjump.js';
 import { pack, FIELDS } from '../src/race/replay.js';
 
@@ -67,10 +67,14 @@ check(run(flip) !== '', 'the same in a car without thrusters', run(flip));
   check(thl({ top: 250 }) === 'speed', 'the same in a Rocket that does 250 km/h at most', thl({ top: 250 }));
   const no = jumpRefused({ ...late.j, top: 330, drop: dl }, late.xs, late.zs, late.ys);
   check(no !== '', 'the same in a car without thrusters', no);
-  const moon = flight(370, 22, { s0: S0 + 70, rise: 80, n: 240 });
+  const bank = flight(370, 22, { s0: S0 + 70, rise: 80, n: 240 });
+  const db = bank.ys[bank.j.i0] - bank.ys[bank.j.i1], ub = Math.max(...bank.ys.slice(bank.j.i0, bank.j.i1)) - bank.ys[bank.j.i0];
+  const bw = jumpRefused({ ...bank.j, top: 405, drop: db }, bank.xs, bank.zs, bank.ys, true);
+  check(ub > 300 && ub < RISE_BOUNCE && bw === '', `a Rocket thrown ${ub.toFixed(0)} m up as the bank throws one at full speed (Zuzapuza, 20 Dec)`, bw);
+  const moon = flight(370, 22, { s0: S0 + 70, rise: 100, n: 290 });
   const dm = moon.ys[moon.j.i0] - moon.ys[moon.j.i1], um = Math.max(...moon.ys.slice(moon.j.i0, moon.j.i1)) - moon.ys[moon.j.i0];
   const mw = jumpRefused({ ...moon.j, top: 405, drop: dm }, moon.xs, moon.zs, moon.ys, true);
-  check(um > 300 && mw === 'rise', `a Rocket said to go ${um.toFixed(0)} m up over the roof`, mw);
+  check(um > RISE_BOUNCE && mw === 'rise', `a Rocket said to go ${um.toFixed(0)} m up over the roof`, mw);
   // (a car on its wheels kicked 4 m up by one is refused as before)
   const hop = flight(200, 16, { s0: S0 + 70, rise: 9, n: 120 });
   const dh = hop.ys[hop.j.i0] - hop.ys[hop.j.i1], hw = jumpRefused({ ...hop.j, drop: dh, top: 330 }, hop.xs, hop.zs, hop.ys);

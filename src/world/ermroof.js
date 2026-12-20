@@ -56,7 +56,11 @@ const JUMP_MAX = 400, JUMP_MAX_THR = 2500;
 // the bank west of Raadi, flies on, src/world/ermjump.js; and since 12 Dec one that only brushed a lip and flew on over
 // the drop behind it): such a flight rises again and lasts longer than a fall, so the plain fall's checks (no push,
 // the time, the rise) are not held to it; its speed, the roof, the drop and the distance are
-export const RISE_BOUNCE = 300;      // m: the highest a bounced flight is taken to go over its take-off (the bank's throws: 20 to 80 m)
+export const RISE_BOUNCE = 450;      // m: the highest a bounced flight is taken to go over its take-off
+// (300 until 20 Dec 2026: Zuzapuza's 2370.6 m and pedepie's 1473.2 m that day were refused 'rise' at 323 and 303 m. Both
+// a Rocket at some 100 m/s meeting the bank west of Raadi square on, thrown up at 80 m/s with its speed along the ground
+// kept, then a plain fall; the board's top ten are the same throw, up 95 to 273 m. At the Rocket's top, 405 km/h, the
+// same throw is some 90 m/s up from the pit 25 m under the roof: about 390 m over the take-off)
 // A Rocket thrown up by a skylight on the roof (Martin 13 Dec 2026, "Count them from now on"): flat out up the plates
 // from the runway, 290 to 380 km/h, it meets a skylight's step on the roof's east part (src/world/erm.js SKY) and is
 // thrown 25 to 155 m up with its speed kept, flies the whole roof and comes down 400 to 1100 m on; the take-off is the

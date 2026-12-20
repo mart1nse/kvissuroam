@@ -1899,6 +1899,7 @@ export class Lobby extends DurableObject {
   }
   // the board's jumps from before their spot was sent: where they came down, worked out once from their replays
   async jumpSpots() {
+    await this.jumpReadmit();
     const rows = this.sql.exec('SELECT id, air, data FROM jumps WHERE hold IS NULL AND lx IS NULL ORDER BY cm DESC, id LIMIT ?', JUMP_TOP).toArray();
     if (!rows.length) return;
     for (const r of rows) {
@@ -1910,6 +1911,35 @@ export class Lobby extends DurableObject {
       this.sql.exec('UPDATE jumps SET lx = ?, lz = ? WHERE id = ?', at ? Math.round(at[0] * 10) / 10 : 1e9, at ? Math.round(at[1] * 10) / 10 : 1e9, r.id);
     }
     this.jtop = null;
+  }
+  // One-off (20 Dec 2026, Zuzapuza's 2370.6 m "did not record"): a Rocket thrown up by the bank west of Raadi rose 323 m
+  // over its take-off where RISE_BOUNCE allowed 300 (pedepie's 1473.2 m that morning 303). The refused jumps kept with
+  // their replays that were refused 'rise' are held to the rules again, and each that passes now goes on the board as
+  // it would have when it was sent (a name's longest only).
+  async jumpReadmit() {
+    if (this.meta('readmit-jump-rise')) return;
+    this.setMeta('readmit-jump-rise', '1');
+    let put = 0;
+    for (const r of this.sql.exec("SELECT id, at, name, car, cm, meta, data FROM jump_refused WHERE why = 'rise' ORDER BY id").toArray()) {
+      try {
+        const spec = CARS[r.car], b = JSON.parse(r.meta), bytes = new Uint8Array(r.data);
+        if (!spec || badName(r.name)) continue;
+        const tr = Lobby.jumpTrack((await gunzip(bytes, 200000)).split(',').map(Number));
+        if (!tr) continue;
+        const [xs, zs, ys] = tr;
+        if (jumpRefused({ m: b.m, air: b.air, drop: b.drop, top: jumpTopSpeed(spec), i0: b.i0, i1: b.i1, lx: b.lx, lz: b.lz, bn: b.bn }, xs, zs, ys, !!spec.thrusters)) continue;
+        const had = this.sql.exec('SELECT MAX(cm) AS cm FROM jumps WHERE name = ? COLLATE NOCASE AND hold IS NULL', r.name).one().cm;
+        if (had != null && had >= r.cm) continue;
+        const spot = b.lx != null ? [b.lx, b.lz] : jumpSpotGuess(xs, zs, ys, b.air);
+        this.sql.exec('INSERT INTO jumps (name, car, cm, air, dr, at, sid, ip, inp, data, lx, lz, bn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', r.name, r.car, r.cm, Math.round(b.air * 1000), Math.round(b.drop * 100), r.at, null, null,
+          typeof b.inp === 'string' && /^[a-z]{1,12}$/.test(b.inp) ? b.inp : null, bytes, spot ? Math.round(spot[0] * 10) / 10 : 1e9, spot ? Math.round(spot[1] * 10) / 10 : 1e9, b.bn || null);
+        this.sql.exec('DELETE FROM jumps WHERE name = ? COLLATE NOCASE AND cm < ? AND hold IS NULL', r.name, r.cm);
+        put++;
+      } catch { /* not readable */ }
+    }
+    if (!put) return;
+    this.jtop = null;
+    this.broadcast({ t: 'jb', top: this.jumpTop() });
   }
   // POST /api/jump { k, name, car, m, air, drop, i0, i1, inp?, z }: z the jump's replay packed as a lap's (gzipped,
   // base64), held against the roof and the figures (jumpRefused); a name's jump is kept only when it is that name's

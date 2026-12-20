@@ -141,8 +141,19 @@ function lay(vectors) {
   };
   const W = new Float32Array(N).fill(8.6), LV = new Uint8Array(N), lapRoads = new Set();
   const cover = new Float32Array(N);
+  // (only the roads within 400 m of the lap's own box: everything below asks at places on or beside the lap, and every
+  // road of Tallinn in the grids was 40 MB of the page's memory on every Tallinn page, a phone's too, and each of them
+  // walked every 3 m at the start; the night of 19 Dec 2026)
+  let X0 = Infinity, X1 = -Infinity, Z0 = Infinity, Z1 = -Infinity;
+  for (let i = 0; i < N; i++) { const q = P[i]; if (q[0] < X0) X0 = q[0]; if (q[0] > X1) X1 = q[0]; if (q[1] < Z0) Z0 = q[1]; if (q[1] > Z1) Z1 = q[1]; }
+  X0 -= 400; X1 += 400; Z0 -= 400; Z1 += 400;
+  const farOff = (r) => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < r.pts.length; k++) { const q = r.pts[k]; if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < z0) z0 = q[1]; if (q[1] > z1) z1 = q[1]; }
+    return x1 < X0 || x0 > X1 || z1 < Z0 || z0 > Z1;
+  };
   for (const r of vectors.roads) {
-    if (!r.pts || r.pts.length < 2 || !DRIVE.has(r.type)) continue;
+    if (!r.pts || r.pts.length < 2 || !DRIVE.has(r.type) || farOff(r)) continue;
     // a piece of the lap: most of it lies on the lap line
     let on = 0, all = 0;
     const hits = [];
@@ -166,7 +177,7 @@ function lay(vectors) {
   const WS = new Float32Array(N);
   for (let i = 0; i < N; i++) { let s = 0; for (let k = -7; k <= 7; k++) s += W[wrapI(i + k)]; WS[i] = s / 15; }
   for (const r of vectors.roads) {
-    if (!r.pts || r.pts.length < 2) continue;
+    if (!r.pts || r.pts.length < 2 || farOff(r)) continue;
     const into = lapRoads.has(r) ? lapGrid : DRIVE.has(r.type) && r.w >= 2.6 ? grid : PATHS.has(r.type) ? paths : null;
     if (!into) continue;
     for (let k = 0; k < r.pts.length - 1; k++) {

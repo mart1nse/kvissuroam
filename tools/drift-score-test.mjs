@@ -163,8 +163,8 @@ console.log('3. the lock against a slide');
 {
   const flat = (more = {}) => ({ meta: { riverLevel: -100 }, heightAt: () => 0, surfaceAt: () => 1, sdfAt: () => 100, sdfGrad: (x, z, o) => o, wheelGround: true, ...more });
   // floored into a right hander for `tin` s at 60 km/h, then the key against the slide: the most lock either way
-  const slide = (id, opp, tin, rwd = 0) => {
-    const world = flat({ ...(opp ? { oppLock: opp } : {}), ...(rwd ? { oppLockRwd: rwd } : {}) }), car = createCar(CARS[id], { x: 0, z: 0, y: 0, yaw: 0 });
+  const slide = (id, opp, tin, rwd = 0, hot = 0) => {
+    const world = flat({ ...(opp ? { oppLock: opp } : {}), ...(rwd ? { oppLockRwd: rwd } : {}), ...(hot ? { oppLockHot: hot, hotKw: 150 } : {}) }), car = createCar(CARS[id], { x: 0, z: 0, y: 0, yaw: 0 });
     car.tyres = 'road';
     let t = 0, ph = 0, t1 = 0, against = 0, into = 0;
     for (let i = 0; i < 60 * 30; i++) {
@@ -185,6 +185,12 @@ console.log('3. the lock against a slide');
   const r1 = slide('m3', 60 * RAD, 1.2, 70 * RAD), q1 = slide('impreza', 60 * RAD, 1.2, 70 * RAD), q0 = slide('impreza', 60 * RAD, 1.2);
   hold(r1.against > 60.2 && r1.against <= 70.2 && Math.abs(r1.into - a0.into) < 1e-9, 'in Rapla (60 for all) a rear-drive car reaches up to 70, and into the turn as before', `${r1.against.toFixed(1)}, into ${r1.into.toFixed(2)}`);
   hold(Math.abs(q1.against - q0.against) < 1e-9, 'a four-wheel-drive car keeps the 60', `${q1.against.toFixed(1)} and ${q0.against.toFixed(1)}`);
+  // (a powerful rear-drive car's own, Martin 20 Dec 2026: "15 more degrees of oppostie lock for higher power rwd cars")
+  const h1 = slide('m3', 60 * RAD, 1.2, 70 * RAD, 85 * RAD), w1 = slide('w201', 60 * RAD, 1.2, 70 * RAD, 85 * RAD), w0 = slide('w201', 60 * RAD, 1.2, 70 * RAD);
+  const f1 = slide('impreza', 60 * RAD, 1.2, 70 * RAD, 85 * RAD);
+  hold(h1.against > 70.2 && h1.against <= 85.2 && Math.abs(h1.into - a0.into) < 1e-9, 'a powerful rear-drive car (the M3) reaches past 70, up to 85, and into the turn as before', `${h1.against.toFixed(1)}, into ${h1.into.toFixed(2)}`);
+  hold(Math.abs(w1.against - w0.against) < 1e-9, 'the 190E keeps the 70', `${w1.against.toFixed(1)} and ${w0.against.toFixed(1)}`);
+  hold(Math.abs(f1.against - q0.against) < 1e-9, 'a powerful four-wheel-drive car keeps the 60', `${f1.against.toFixed(1)}`);
   // a car that grips: a slalom on the wheel at 60 km/h, the same to the last figure with and without
   const grips = (opp) => {
     const world = flat(opp ? { oppLock: opp, oppLockRwd: 70 * RAD } : {}), car = createCar(CARS.w201, { x: 0, z: 0, y: 0, yaw: 0 });

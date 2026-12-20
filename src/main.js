@@ -2646,11 +2646,16 @@ async function boot() {
   // Rapla more: 60 for every car and 70 for a rear-drive one (Martin 19 Dec 2026: "Let's add more steering lock for rwd
   // cars for drift?", then "let other tracks be reverted to the 50 and increase the lock in rapla ... general lock at 60,
   // but lets increase rwd lock to 70"); ?opplock=N and ?rwdlock=N other figures (0: none), ?opplock=0 the old stops.
+  // And 85 for a powerful rear-drive one, 150 kW a tonne and more (Martin 20 Dec 2026: "on rapla kart, perhaps 15 more
+  // degrees of oppostie lock for higher power rwd cars"): the M3, F40, Carrera GT, LFA, GT3 RS and the rocket; the 190E
+  // (90) and the bus keep 70. ?hotlock=N another figure (0: none).
   if (params.get('opplock') !== '0') {
     const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? 60 : 50;
     const rl = params.has('rwdlock') ? +params.get('rwdlock') : RAPLA ? 70 : 0;
+    const hl = params.has('hotlock') ? +params.get('hotlock') : RAPLA ? 85 : 0;
     if (ol > 0) world.oppLock = ol * Math.PI / 180;
     if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
+    if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
   }
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house

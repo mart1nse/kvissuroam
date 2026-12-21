@@ -68,6 +68,25 @@ const g = await p.evaluate(({ P, HW, S }) => {
   { const i = S.lower - 4, q = P[i], n = P[(i + 1) % N]; __game.place({ x: q[0], z: q[1], yaw: Math.atan2(n[0] - q[0], -(n[1] - q[1])) }); __game.car.y = S.y[i] + 0.4;
     let most = 0; for (let k = 0; k < 240; k++) { __game.sim(1 / 60, { up: 0.5, steer: -0.6 }); const car = __game.car; let d = 1e9, j = i; for (let m = i - 10; m < i + 30; m++) { const e = Math.hypot(car.x - P[m][0], car.z - P[m][1]); if (e < d) { d = e; j = m; } } most = Math.max(most, d - HW[j]); }
     o.wall = { past: +most.toFixed(2), y: +(__game.car.y - S.y[i]).toFixed(2) }; }
+  // the access road's tunnel under the first hairpin's entry: a car driven west along it from the east mouth comes out
+  // into the paddock at the road's level (nothing stops it under the deck), and the lap's car on the deck stays up there
+  { const t = (w.vectors.decks || []).find((d) => d.n === 'Ahvenisto tunnel'), U = t.under;
+    const a = U[0], b = U[U.length - 1];
+    __game.place({ x: a[0], z: a[1], yaw: Math.atan2(U[1][0] - a[0], -(U[1][1] - a[1])) }); __game.car.y = a[2] + 0.4;
+    let low = 99, k = 0, j = 1;
+    for (; k < 900; k++) {
+      const car = __game.car;
+      if (j < U.length - 1 && Math.hypot(car.x - U[j][0], car.z - U[j][1]) < 4) j++;
+      const want = Math.atan2(U[j][0] - car.x, -(U[j][1] - car.z)); let d = want - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      __game.sim(1 / 60, { up: car.vx < 8 ? 0.45 : 0, steer: Math.max(-1, Math.min(1, d * 1.8)) });
+      low = Math.min(low, __game.car.y);
+      if (Math.hypot(__game.car.x - b[0], __game.car.z - b[1]) < 4) break;
+    }
+    const i = Math.round((t.pts.length - 1) / 2);
+    o.tunnel = { through: Math.hypot(__game.car.x - b[0], __game.car.z - b[1]) < 4, steps: k, low: +low.toFixed(2), floor: U[2][2], at: [+__game.car.x.toFixed(1), +__game.car.z.toFixed(1)] };
+    const q = t.pts[i];
+    let best = 0, bd = 1e9; for (let m = 0; m < P.length; m++) { const e = Math.hypot(P[m][0] - q[0], P[m][1] - q[1]); if (e < bd) { bd = e; best = m; } }
+    o.tunnel.deck = +stand(best).toFixed(2); o.tunnel.deckWant = S.y[best]; }
   // the edges on the wooded lap
   const now = (x, z) => w.surfaceAt(x, z);
   let inBad = 0, outBad = 0, n = 0, skipped = 0; const worstOut = [];
@@ -90,6 +109,7 @@ const g = await p.evaluate(({ P, HW, S }) => {
 check('every station\'s ground within 12 cm of the measured height', g.height.worst < 0.12, `worst ${g.height.worst} m at ${g.height.at}, mean ${g.height.mean} m`);
 check('the car leans by the bend\'s measured tilt', Math.abs(g.tilt.roll - g.tilt.want) < 0.8, `station ${g.tilt.i}: ${g.tilt.want} degrees measured, the car ${g.tilt.roll}`);
 check('at the crossing the upper road\'s car is on the deck, the lower road\'s under it', g.cross.apart < 3 && Math.abs(g.cross.upper - g.cross.wantU) < 0.5 && Math.abs(g.cross.lower - g.cross.wantL) < 0.5 && g.cross.upper - g.cross.lower > 4, JSON.stringify(g.cross));
+check('the access road goes through the tunnel at its floor, and the lap\'s car stays on the deck over it', g.tunnel.through && Math.abs(g.tunnel.low - g.tunnel.floor) < 0.8 && Math.abs(g.tunnel.deck - g.tunnel.deckWant) < 0.5, JSON.stringify(g.tunnel));
 check('the abutment stops a car on the lower road', g.wall.past < 2.4 && g.wall.y < 1, JSON.stringify(g.wall));
 check('wooded lap: tarmac between the edges, none from 0.2 to 3 m past them (a kerb\'s far side past one)', g.edge.inBad === 0 && g.edge.outBad === 0, JSON.stringify(g.edge));
 

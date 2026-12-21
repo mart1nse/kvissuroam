@@ -196,6 +196,33 @@ soft = np.where(past2 < TRENCH, 1.0, soft * np.clip((past_u - 1.0) / 3.0, 0, 1))
 w2 = np.where(under, (past2 < TRENCH + BEHIND).astype(float), soft)
 tgt = sel[near_x]
 flat[tgt] = flat[tgt] * (1 - w2) + z2 * w2
+# ---- the access road's tunnel under the first hairpin's entry (Martin's photo of the portal, "Ahvenisto 1967"): the
+# street from Poltinahontie into the paddock goes under the track at stations 83 to 89; the scans have the track's top as
+# the ground there. Its middle line from the Topographic Database, its height the scans' road on both sides (-2.70 at
+# the east mouth, -2.70 at the west: the tunnel's floor level with them), hard-edged walls 3.4 m from its middle under the
+# deck, and the road's own level to 6.5 m past the deck's edges, where the wing walls hold the banks.
+TUN_LINE = np.array([[186.6, 189.3], [179.2, 189.6], [166.1, 192.4], [147.6, 201.4], [138.5, 206.8]])
+TUN_Y = np.array([-1.30, -2.20, -2.95, -2.90, -2.60]) + H0                    # (the scans' road at each point, outside the deck)
+TUN_HW = 3.4
+tline = LineString(TUN_LINE)
+tun_st = [i for i in range(60, 110) if tline.distance(Point(tp[i])) < max(tL[i], tR[i]) + 1.2]
+ta_, tb_ = tun_st[0] - 1, tun_st[-1] + 1
+thw = float(max(tL[ta_:tb_ + 1].max(), tR[ta_:tb_ + 1].max())) + 0.5
+tdeck = {'k': 1, 'hw': round(thw, 2), 'b': 'girder', 'n': 'Ahvenisto tunnel', 'rs': [3] * (tb_ - ta_ + 1),
+         'pts': [[round(float(tp[i, 0]), 2), round(float(tp[i, 1]), 2), round(float(th[i] + tc[i] * thw - H0), 2), round(float(th[i] - tc[i] * thw - H0), 2)] for i in range(ta_, tb_ + 1)],
+         'under': [[round(float(x), 2), round(float(z), 2), round(float(y - H0), 2)] for (x, z), y in zip(TUN_LINE, TUN_Y)], 'uhw': TUN_HW}
+tdeckpoly = Polygon([*(tp[i] - trt[i] * thw for i in range(ta_, tb_ + 1)), *(tp[i] + trt[i] * thw for i in range(tb_, ta_ - 1, -1))])
+cl_ = cells
+near_t = np.nonzero((np.abs(cl_[:, 0] - TUN_LINE[:, 0].mean()) < 40) & (np.abs(cl_[:, 1] - TUN_LINE[:, 1].mean()) < 30))[0]
+from shapely import distance as _dist, points as _pts, line_locate_point
+pp = _pts(cl_[near_t])
+dt = _dist(tline, pp)
+along = line_locate_point(tline, pp)
+ty = np.interp(along, np.r_[0, np.cumsum(np.linalg.norm(np.diff(TUN_LINE, axis=0), axis=1))], TUN_Y)
+outd = _dist(tdeckpoly, pp)
+w_t = np.where(outd <= 0.3, (dt < TUN_HW + 2.2).astype(float), np.clip(TUN_HW + 1.0 - dt, 0, 1) * (outd < 6.5))   # (the track's own surface reaches 6 m past its edge: the road wins there)
+flat[near_t] = flat[near_t] * (1 - w_t) + ty * w_t
+print(' tunnel: track stations %d..%d on a deck %.1f m wide, floor %.2f m, %.2f m under the track' % (ta_, tb_, 2 * thw, TUN_Y[2] - H0, th[(ta_ + tb_) // 2] - TUN_Y[2]))
 D = flat.reshape(D.shape)
 hN = D
 print(' ground %.1f .. %.1f m' % (D.min(), D.max()))
@@ -512,5 +539,5 @@ json.dump({'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yi
 json.dump({'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}, open(f'{OUT}/signs.json', 'w'))
 for f in ('fuel', 'stores'):
     json.dump({'brands': [], 'st': []}, open(f'{OUT}/{f}.json', 'w'))
-json.dump({'water': water, 'roads': road_lines, 'areas': areas, 'walls': [], 'decks': [deck]}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'water': water, 'roads': road_lines, 'areas': areas, 'walls': [], 'decks': [deck, tdeck]}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('sector data %.2f MB' % (total / 1e6))

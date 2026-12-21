@@ -48,10 +48,10 @@ function edgeAt(s, side) {
 // faces (tools/fin/bake.py TRENCH, BEHIND), so the 2 m grid's ramp up is behind the wall. Pieces of [ax, az, bx, bz,
 // road height a, b, top a, b, the way out from the road x, z].
 const TRENCH = 0.8, WING = 7, SLAB = 0.7;
-function abutments(deck) {
+// how far (x, z) is outside a deck's outline (0 under it) and the deck's top there
+function deckUnder(deck) {
   const D = deck.pts, hw = deck.hw;
-  // how far (x, z) is outside the deck's outline (0 under it) and the deck's top there
-  const under = (x, z) => {
+  return (x, z) => {
     let out = Infinity, top = 0;
     for (let k = 0; k + 1 < D.length; k++) {
       const a = D[k], b = D[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
@@ -62,15 +62,17 @@ function abutments(deck) {
     }
     return [out, top];
   };
+}
+function abutments(deck, lines) {
+  const under = deckUnder(deck);
   const list = [];
-  for (const side of [-1, 1]) {
+  for (const run of lines) {
     let was = null;
-    for (let s = SHAPE.lower - 18; s <= SHAPE.lower + 18; s += 0.5) {
-      const i = ((Math.floor(s) % N) + N) % N, e = edgeAt(s + N, side), nx = NORM[i][0] * side, nz = NORM[i][1] * side;
-      const x = e[0] + nx * TRENCH, z = e[1] + nz * TRENCH, [out, top] = under(x, z);
+    for (const [x, z, road, nx, nz] of run) {
+      const [out, top] = under(x, z);
       if (out > WING) { was = null; continue; }
       // (a wing's top follows the bank the map has behind it: whole at the deck, down to the road's level 3 m on)
-      const road = Y[i], k = Math.max(0, Math.min(1, (out - 0.5) / 6)), t = out < 0.05 ? top - SLAB : road + 0.3 + (top - 0.1 - road) * (1 - k);
+      const k = Math.max(0, Math.min(1, (out - 0.5) / 6)), t = out < 0.05 ? top - SLAB : road + 0.3 + (top - 0.1 - road) * (1 - k);
       if (t - road < 0.5) { was = null; continue; }
       const now = [x, z, road, t, nx, nz, out];
       if (was) list.push([was[0], was[1], x, z, was[2], road, was[3], t, nx, nz, Math.max(was[6], out) > 0.05]);
@@ -78,6 +80,29 @@ function abutments(deck) {
     }
   }
   return list;
+}
+// the lower road's two wall lines at the crossing: [x, z, road height, nx, nz] every half station, the normal to the road
+function lowerLines() {
+  return [-1, 1].map((side) => {
+    const run = [];
+    for (let s = SHAPE.lower - 18; s <= SHAPE.lower + 18; s += 0.5) {
+      const i = ((Math.floor(s) % N) + N) % N, e = edgeAt(s + N, side), nx = NORM[i][0] * side, nz = NORM[i][1] * side;
+      run.push([e[0] + nx * TRENCH, e[1] + nz * TRENCH, Y[i], nx, nz]);
+    }
+    return run;
+  });
+}
+// the access road's tunnel under the first hairpin's entry (tools/fin/bake.py): its walls 3.4 m each side of its middle
+function tunnelLines(t) {
+  const U = t.under, hw = t.uhw || 3.4;
+  return [-1, 1].map((side) => {
+    const run = [];
+    for (let k = 0; k + 1 < U.length; k++) {
+      const a = U[k], b = U[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l * side, nz = dx / l * side;
+      for (let d = 0; d < l; d += 0.5) { const f = d / l; run.push([a[0] + dx * f + nx * hw, a[1] + dz * f + nz * hw, a[2] + (b[2] - a[2]) * f, nx, nz]); }
+    }
+    return run;
+  });
 }
 let WALLS = [];
 
@@ -109,18 +134,23 @@ export function ahvenistoWorld(world) {
   world.surfaceAt.map = (x, z, y) => mapAt.call(world, x, z, y);
   world.ahvenistoEdge = edge;
   // what stops a car: every rail and wall, a box a piece
+  // (none over a deck: a solid box has no height and would stop a car on the road under it; the deck's own railing
+  // holds a car up there)
+  const unders = (world.vectors?.decks || []).map(deckUnder);
+  const overDeck = (x, z) => unders.some((u) => u(x, z)[0] < 0.6);
   const solids = [];
   for (const run of RAILS.runs) {
     const q = run.pts, half = run.kind === 'wall' ? 0.14 : 0.1;
     for (let k = 0; k + 1 < q.length; k++) {
       const a = q[k], b = q[k + 1];
+      if (overDeck((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue;
       solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.05, hz: half });
     }
   }
   world.addSolids(solids.concat(paddockSolids()));          // (and the stadium's buildings, src/world/hml/paddock.js)
   // the abutments stop a car on the lower road and never one up on the deck: piers, which have a top (src/world/data.js)
-  const deck = (world.vectors?.decks || []).find((d) => d.n === 'Ahvenisto');
-  WALLS = deck ? abutments(deck) : [];
+  const decks = world.vectors?.decks || [], deck = decks.find((d) => d.n === 'Ahvenisto'), tunnel = decks.find((d) => d.n === 'Ahvenisto tunnel');
+  WALLS = [...(deck ? abutments(deck, lowerLines()) : []), ...(tunnel?.under ? abutments(tunnel, tunnelLines(tunnel)) : [])];
   // (under the deck at once; the wing walls when the circuit is built, their tops held to the bank the map has behind them)
   world.addPiers(WALLS.filter((w) => !w[10]).map(pierOf));
 }

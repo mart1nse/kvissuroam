@@ -41,6 +41,13 @@ const KITS = [
     body: '#005eb8', top: '#f4f4f2', shop: '#005eb8', wordBg: '#f4f4f2', wordFg: '#005eb8', face: ['#005eb8', '#f4f4f2', '#ffffff'] },
   { name: 'terminal', word: 'TERMINAL', band: '#2a2b2e', lip: '#f2c230', low: true, under: '#ecebe7', post: '#55585c', pump: '#e9e8e4', head: '#f2c230',
     body: '#2a2b2e', top: '#f2c230', shop: '#2a2b2e', wordBg: '#2a2b2e', wordFg: '#f2c230', face: ['#2a2b2e', '#f2c230', '#f2c230'] },
+  // Finland (21 Dec 2026, Hämeenlinna, read off the street photos: tools/fin/shops.py):
+  //   - Teboil: the red fascia with a thin blue line under it and TEBOIL, white under, white columns, the red pylon;
+  //   - ABC: the green fascia with ABC! in yellow, green columns, the green pylon with the yellow head.
+  { name: 'teboil', word: 'TEBOIL', band: '#e30613', lip: '#1f3a8a', low: true, under: '#f2f1ed', post: '#eceae6', pump: '#eeede9', head: '#e30613',
+    body: '#e30613', top: '#ffffff', shop: '#e30613', wordBg: '#e30613', wordFg: '#ffffff', face: ['#e30613', '#ffffff', '#ffffff'] },
+  { name: 'abc', word: 'ABC!', band: '#2f9c3e', lip: '#ffd400', low: true, under: '#f1f2ee', post: '#2f9c3e', pump: '#eeefeb', head: '#2f9c3e',
+    body: '#2f9c3e', top: '#ffd400', shop: '#2f9c3e', wordBg: '#2f9c3e', wordFg: '#ffe14a', face: ['#2f9c3e', '#ffd400', '#ffffff'] },
 ];
 const GREY = { island: 0xb7b4ac, dark: 0x2e3034, foot: 0x8d9096 };
 
@@ -65,7 +72,15 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
   const hex = (c) => { const h = parseInt(c.slice(1), 16); return tallinn ? h : softHex(h); };
   const css = (c) => (tallinn ? c : softStyle(c));
   let list = null, mat = null, decalMat = null, painted = false, tick = 0, lastX = Infinity, lastZ = Infinity;
-  loadFuel().then((d) => { list = (d?.st || []).map((s) => ({ ...s, state: 0, group: null, solid: false, cx: s.c ? s.c[0] : s.p[0], cz: s.c ? s.c[1] : s.p[1] })); });
+  // the kits this page's stations wear, in the picture's order (at most five: the picture's room; a city has three to five)
+  let PAINT = KITS.slice(0, 5);
+  loadFuel().then((d) => {
+    const names = d?.brands || [];
+    const kitOf = (b) => KITS.find((K) => K.name === names[b]) || KITS[b] || KITS[0];
+    const used = [...new Set((d?.st || []).map((s) => kitOf(s.b)))];
+    if (used.length) PAINT = used.slice(0, 5);
+    list = (d?.st || []).map((s) => ({ ...s, kit: kitOf(s.b), state: 0, group: null, solid: false, cx: s.c ? s.c[0] : s.p[0], cz: s.c ? s.c[1] : s.p[1] }));
+  });
 
   function paint() {
     const k = paintScale(), cv = document.createElement('canvas');
@@ -80,7 +95,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
       if (tw > w) { size *= w / tw; c.font = `${weight} ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; }
       c.fillStyle = css(colour); c.fillText(text, x, y);
     };
-    KITS.forEach((K, i) => {
+    PAINT.forEach((K, i) => {
       // the name board
       const y = i * (H_WORD + 2);
       c.fillStyle = css(K.wordBg); c.fillRect(0, y, W_WORD, H_WORD);
@@ -130,7 +145,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
       jobs.upload(tex);
       yield 'frame';
     }
-    const K = KITS[s.b] || KITS[0], ki = KITS.indexOf(K);
+    const K = s.kit, ki = Math.max(0, PAINT.indexOf(K));
     const p = new Parts(), P = [], N = [], U = [], solids = [];
     const wordAt = (x, y, z, nx, nz, w) => board(P, N, U, x, y, z, nx, nz, w, (w * H_WORD) / W_WORD, 0, ki * (H_WORD + 2), W_WORD, H_WORD);
 
@@ -235,7 +250,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
         const d = Math.hypot(car.x - s.cx, car.z - s.cz);
         if (s.state === 0 && d < NEAR && world.ready(s.cx, s.cz) && world.ready(s.p[0], s.p[1])) {
           s.state = 1;
-          s.job = jobs.add(function* () { yield* build(s); }, `fuel ${KITS[s.b]?.name || ''}`);
+          s.job = jobs.add(function* () { yield* build(s); }, `fuel ${s.kit?.name || ''}`);
         } else if (s.state === 2 && d > FAR) drop(s);
         else if (s.state === 1 && d > FAR) { s.job?.cancel(); s.job = null; s.state = 0; }   // (left behind before its turn)
       }

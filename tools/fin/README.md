@@ -166,3 +166,20 @@ raised pavements (the game has those only as hand-built `addBump`s).
 - terrain.js FIN_STREET: fewer and fainter mended patches on Finnish tarmac.
 - ahvenisto.js: a soft shade band at the foot of every rail and wall (the wear mesh's multiply marks).
 - look.js: `film` (grain shaped as film's) and `fringe` (a lens's colour fringe at the frame's edges), 0 everywhere but Finland's line (`film:1,fringe:0.5,grain:0.016`); sliders FILM GRAIN SHAPE and LENS FRINGE on ?tune=1.
+
+## Shops, logos and fuel stations (22 Dec 2026, Martin: "look up more and more detailed pictures of facades, shop names and logos. Finland stores, gas stations details etc")
+- OpenStreetMap is out of reach from here, so the shops are the street photos': Mapillary's map features of the kind
+  `object--sign--store` over the map (868 in the squares), one detection a sign, each read off the photo that saw it
+  largest (scratch contact sheets, not kept). `tools/fin/shops.json` is what they read: 230 businesses after the same
+  text within 60 m is one, [x, z, text, brand, kind]. The photos are 2019 to 2023: a shop may have closed since.
+- `python3 tools/fin/shops.py` hands them to `tools/realism/signs.py` (CITY=hameenlinna; a big store's rows within 160 m
+  are one, and its building is looked for 45 m round) and `tools/realism/fuel.py`, then puts the canopies read off the
+  air photo on the stations that have none (`CANOPY`). 204 boards on their buildings, 10 pylons.
+- `src/world/signs.js`: styles 20 to 68 are Finland's brands in their colours (K-Market, K-Citymarket, K-Rauta,
+  K-Supermarket, S-market, Sale, Tokmanni, R-kioski, OP, Säästöpankki, Teboil, ABC, Puuilo, Motonet, the banks,
+  clinics, car makes), a small mark at the left where the brand has one (K's orange letter, S-market's tile, R-kioski's
+  and OP's discs, the pharmacy's cross), and 67 a plain dark board for every other Finnish shop (not the Estonian
+  towns' neon). `src/world/fuel.js` has Teboil's and ABC's kits, and paints only the kits a page's stations wear.
+- Two stations' canopies (ABC Tiiriö, Aulangontie) are blocks in the map (the register's roofed areas are buildings
+  there): their kit bands the block. Opening them up needs the bake to tell a canopy from a house.
+- Teboil is winding down in 2026; what the two Teboil stations wear now is asked of ChatGPT (agents/to-chatgpt.md).

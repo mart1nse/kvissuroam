@@ -31,12 +31,14 @@ import world
 ROOT = world.ROOT
 TALLINN = world.CITY == 'tallinn'
 S, G0 = world.S, world.G0
-BRANDS = ['circlek', 'neste', 'olerex', 'alexela', 'terminal']        # styles 7..11 in src/world/signs.js
+BRANDS = ['circlek', 'neste', 'olerex', 'alexela', 'terminal', 'teboil', 'abc']        # styles 7..11, 30, 31 in src/world/signs.js
+STYLE_B = {7: 0, 8: 1, 9: 2, 10: 3, 11: 4, 30: 5, 31: 6}
 CARPORT = (70, 70, 74)
 
 # dressed by hand already (their own canopies, pumps and pylons): [x, z] of the station
 HAND = {
     'rapla': [],
+    'hameenlinna': [],
     'parnu': [
         [152.79, 839.45],      # Olerex Papsaare, Haapsalu mnt 45 (prn/papsaare.js)
         [387.07, 894.15],      # Circle K Papsaare, Haapsalu mnt 43a (prn/papsaare.js)
@@ -61,7 +63,7 @@ HAND = {
         [6135.0, -4810.0],     # Olerex Aovere (aovere2.js)
     ],
 }
-LINES = {'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'hameenlinna': [], 'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def line_pts():
@@ -128,8 +130,8 @@ def main():
         if own: lists.append(own['list'])
     for a in lists:
         for i in range(0, len(a), st):
-            if a[i] == 1 and 7 <= a[i + 8] <= 11:
-                pyl.append((a[i + 1], a[i + 3], a[i + 4], a[i + 8] - 7))
+            if a[i] == 1 and a[i + 8] in STYLE_B:
+                pyl.append((a[i + 1], a[i + 3], a[i + 4], STYLE_B[a[i + 8]]))
     lines = line_pts()
     hand = np.array(HAND[world.CITY], float)
     out, used, skipped = [], [], {'hand': 0, 'race': 0, 'twice': 0}

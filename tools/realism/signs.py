@@ -39,6 +39,7 @@ BRANDS = [
 
 
 def sign_text(p):
+    if 'sign' in p: return p['sign'], p.get('style', 0)      # read off a street photo (tools/fin/shops.py): text and style given
     name, brand = (p.get('name') or '').strip(), (p.get('brand') or '').strip()
     hay = f'{brand} | {name}'.lower()
     for pat, text, style in BRANDS:
@@ -320,7 +321,7 @@ def main():
         if g is None: continue
         emit(1, px, g, pz, yaw, 2.6, 1.2, text, style)
         n_pyl += 1
-    json.dump({'stride': STRIDE, 'credit': 'Shops (c) OpenStreetMap contributors, ODbL', 'texts': texts, 'sectors': out},
+    json.dump({'stride': STRIDE, 'credit': os.environ.get('SIGN_CREDIT', 'Shops (c) OpenStreetMap contributors, ODbL'), 'texts': texts, 'sectors': out},
               open(os.path.join(world.DATA, 'signs.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print(n_signs, 'wall signs,', n_pyl, 'pylons,', len(texts), 'texts')
 

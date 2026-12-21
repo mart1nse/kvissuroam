@@ -1,5 +1,5 @@
 // What a phone holds in Pärnu (?audru=1&city=parnu): at DRIVE on the Audru circuit, round its lap, round the rallycross,
-// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [q=rich=1] [json=out.json]
+// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [q=rich=1] [json=out.json] [city=hml]
 //
 // Martin, 9 Dec 2026: "do some extensive perf, stutter and memory tests on the pärnu tracks and the city". Needs the dev
 // server (npx vite --port 5198). The page is the perf check's phone (Chromium dressed as an iPhone 13, sideways; light
@@ -23,7 +23,9 @@ const src = fs.readFileSync(path.join(__dirname, 'perf-budget.cjs'), 'utf8');
 const tracker = eval(`(${src.slice(src.indexOf('const tracker = ') + 16, src.indexOf('\n};', src.indexOf('const tracker = ')) + 2)})`);
 const ROUTES = require('./freeze-routes.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
-const TOWN = ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
+// (city=hml: Hämeenlinna's centre behind ?fin=1, its town route; 21 Dec 2026)
+const HML = process.argv.includes('city=hml');
+const TOWN = HML ? ['hmltown'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
 
 // hops along a line of [x, z]: every `every` metres, facing along it
 function hopsOf(R, every) {
@@ -37,7 +39,7 @@ function hopsOf(R, every) {
 
 // (extra: more of the address, e.g. rich=1 for the Audru circuit's trial of the richer look, 14 Dec 2026)
 async function measure({ port = 5198, part = 'both', extra = '', log = console.log } = {}) {
-  const url = `http://localhost:${port}/?gfx=auto&audru=1&city=parnu${extra ? '&' + extra : ''}`;
+  const url = `http://localhost:${port}/?gfx=auto&${HML ? 'fin=1&city=hameenlinna' : 'audru=1&city=parnu'}${extra ? '&' + extra : ''}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const out = { when: new Date().toISOString(), errors: [], rows: [], read: {} };
   const row = (what, f, extra = '', key = '') => {

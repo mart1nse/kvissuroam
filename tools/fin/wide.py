@@ -139,10 +139,13 @@ for table in [r[0] for r in c.execute('select table_name from gpkg_contents')]:
         r = shapefile.Reader(f'{SRC}/mtk/{table.replace("M4131L", sheet)}')
         names = [f[0] for f in r.fields[1:]]
         li, ti = names.index('LUOKKA'), names.index('TASTAR')
-        # (a road's level: 1 on a bridge, -1 under one, -11 in a tunnel; the pack's own rows keep none, read as 0)
-        vi = names.index('VERSUH') if 'VERSUH' in names else None
-        if vi is not None and 'VERSUH' not in [x[1] for x in c.execute(f'pragma table_info("{table}")')]:
-            c.execute(f'alter table "{table}" add column VERSUH integer')
+        # (a road's level: 1 on a bridge, -1 under one, -11 in a tunnel; PAALLY 1 unpaved, 2 paved; YKSSUU one way
+        # (1 along its line, 2 against): the pack's own rows keep none, read as 0)
+        xs = [x for x in ('VERSUH', 'PAALLY', 'YKSSUU') if x in names]
+        have = [x[1] for x in c.execute(f'pragma table_info("{table}")')]
+        for x in xs:
+            if x not in have:
+                c.execute(f'alter table "{table}" add column {x} integer')
         n = 0
         for sr in r.iterShapeRecords():
             if not sr.shape.points:
@@ -151,10 +154,9 @@ for table in [r[0] for r in c.execute('select table_name from gpkg_contents')]:
             if not g.intersects(bb) or g.intersects(pack):           # (the pack holds every feature that touches its box, whole)
                 continue
             blob = b'GP' + bytes([0, 1]) + struct.pack('<i', 3067) + g.wkb
-            if vi is None:
-                c.execute(f'insert into "{table}" (fid, geom, LUOKKA, TASTAR) values (?, ?, ?, ?)', (fid, blob, sr.record[li], sr.record[ti]))
-            else:
-                c.execute(f'insert into "{table}" (fid, geom, LUOKKA, TASTAR, VERSUH) values (?, ?, ?, ?, ?)', (fid, blob, sr.record[li], sr.record[ti], int(sr.record[vi] or 0)))
+            cols = ['fid', 'geom', 'LUOKKA', 'TASTAR'] + xs
+            vals = [fid, blob, sr.record[li], sr.record[ti]] + [int(sr.record[names.index(x)] or 0) for x in xs]
+            c.execute(f'insert into "{table}" ({", ".join(cols)}) values ({", ".join("?" * len(cols))})', vals)
             fid += 1; n += 1
         print(table, '+', n)
 c.commit()

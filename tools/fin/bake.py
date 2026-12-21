@@ -87,13 +87,14 @@ def gpkg(layer):
     """(attributes, shapely geometry in game coordinates) of one Topographic Database layer of the pack."""
     c = sqlite3.connect(f'{src_dir()}/Ahvenisto/geo/circuit.gpkg')
     out = []
-    vs = 'VERSUH' if 'VERSUH' in [x[1] for x in c.execute(f'pragma table_info("{layer}")')] else '0'
-    for fid, blob, luokka, tastar, versuh in c.execute(f'select fid, geom, LUOKKA, TASTAR, {vs} from "{layer}"'):
+    have = [x[1] for x in c.execute(f'pragma table_info("{layer}")')]
+    vs, pa, yk = ('VERSUH' if 'VERSUH' in have else '0'), ('PAALLY' if 'PAALLY' in have else '0'), ('YKSSUU' if 'YKSSUU' in have else '0')
+    for fid, blob, luokka, tastar, versuh, paally, ykssuu in c.execute(f'select fid, geom, LUOKKA, TASTAR, {vs}, {pa}, {yk} from "{layer}"'):
         flags = blob[3]; env = [0, 32, 48, 48, 64][(flags >> 1) & 7]
         g = wkb.loads(bytes(blob[8 + env:]))
         from shapely import transform
         g = transform(g, lambda a: np.c_[a[:, 0] - E0, N0 - a[:, 1]])
-        out.append(({'fid': fid, 'luokka': luokka, 'tastar': tastar, 'versuh': versuh or 0}, g))
+        out.append(({'fid': fid, 'luokka': luokka, 'tastar': tastar, 'versuh': versuh or 0, 'paally': paally or 0, 'oneway': ykssuu or 0}, g))
     return out
 
 
@@ -336,7 +337,7 @@ print(' water bodies', len(water), [w['level'] for w in water])
 # ---------------------------------------------------------------- roads
 KIND = {12111: ('Põhimaantee', 9.0), 12112: ('Põhimaantee', 8.0), 12121: ('Tugimaantee', 7.6), 12122: ('Kõrvalmaantee', 6.6),
         12131: ('Tänav', 6.0), 12132: ('Tänav', 4.6), 12141: ('Muu tee', 3.6), 12314: ('Kergliiklustee', 2.8), 12316: ('Rada', 2.4), 12313: ('Rada', 1.2)}
-roads = []; bridges = []
+roads = []; bridges = []; RP = {}                  # (RP: each road line's database row)
 keep_out = track_u.buffer(3.0)
 for p, g in gpkg('l_M4131L_v'):
     if p['luokka'] not in KIND:
@@ -353,16 +354,85 @@ for p, g in gpkg('l_M4131L_v'):
         if p['versuh'] == 1 and part.length >= 6:
             bridges.append((p['luokka'], part))      # on a bridge: a deck, not paint on what it crosses
             continue
-        roads.append((p['luokka'], part))
+        roads.append((p['luokka'], part)); RP[id(part)] = p
 print(' road lines', len(roads), 'bridges', len(bridges))
+# The roads' own widths (Martin, 21 Dec 2026: "What about roads and white lines and tile roads"): the Finnish Transport
+# Infrastructure Agency's road register, Digiroad (CC BY 4.0; its Kanta-Häme shapefiles from
+# mirrors.nic.funet.fi/index/geodata/vayla/digiroad/2025/Digiroad_K/shp/KANTA-HAME/, DR_LEVEYS_K in the folder FIN_DR):
+# the paved width of each stretch in centimetres. A database line takes the median of the register's widths found
+# along it (within 4 m and turned under 25 degrees, at every 8 m), when they cover half its length; else its kind's.
+# In the outline's box the register measured the main roads (motorway carriageways 7 m, regional roads 6.5) and only one
+# town street in fifty: the streets keep their kind's width.
+RW = {}
+_dr = os.environ.get('FIN_DR')
+if _dr and os.path.exists(f'{_dr}/DR_LEVEYS_K.shp'):
+    import shapefile as _shp
+    from shapely import STRtree
+    _segs, _wv = [], []
+    for s_, rec_ in zip(_shp.Reader(f'{_dr}/DR_LEVEYS_K.shp').iterShapes(), _shp.Reader(f'{_dr}/DR_LEVEYS_K.shp').iterRecords()):
+        if not s_.points or rec_['ARVO'] in (None, 0, 250, 400):     # (250 and 400: the register's bulk defaults for paths and streets, not measured)
+            continue
+        q_ = [(e - E0, N0 - n_) for e, n_, *_ in s_.points]
+        if max(x for x, _ in q_) < PX0 or min(x for x, _ in q_) > PX1 or max(z for _, z in q_) < PZ0 or min(z for _, z in q_) > PZ1:
+            continue
+        for a_, b_ in zip(q_, q_[1:]):
+            if a_ != b_:
+                _segs.append(LineString([a_, b_])); _wv.append(rec_['ARVO'] / 100.0)
+    _tree = STRtree(_segs); _wv = np.array(_wv)
+    _dirs = np.array([[s_.coords[1][0] - s_.coords[0][0], s_.coords[1][1] - s_.coords[0][1]] for s_ in _segs])
+    _dirs /= np.maximum(np.linalg.norm(_dirs, axis=1), 1e-6)[:, None]
+    hit = 0
+    for k, g in roads + bridges:
+        if k in (12314, 12316, 12313):
+            continue                                 # (a path beside a street would take the street's)
+        ds_ = np.arange(2.0, max(g.length - 2.0, 2.01), 8.0)
+        got = []
+        for d in ds_:
+            p_ = g.interpolate(float(d)); p2 = g.interpolate(float(min(d + 1.0, g.length)))
+            t_ = np.array([p2.x - p_.x, p2.y - p_.y]); t_ /= max(np.linalg.norm(t_), 1e-6)
+            near = _tree.query(p_.buffer(4.0))
+            best = None
+            for j in near:
+                if abs(float(_dirs[j] @ t_)) < 0.906:            # (25 degrees)
+                    continue
+                dd_ = _segs[j].distance(p_)
+                if dd_ <= 4.0 and (best is None or dd_ < best[0]):
+                    best = (dd_, _wv[j])
+            if best:
+                got.append(best[1])
+        if len(got) >= max(1, len(ds_) / 2):
+            RW[id(g)] = float(np.clip(np.median(got), 2.5, 16.0)); hit += 1
+    print(' road widths from the register: %d of %d lines, median %.1f m' % (hit, len(roads) + len(bridges), np.median(list(RW.values()) or [0])))
+
+
+def road_w(k, g):
+    return RW.get(id(g), KIND[k][1])
+
+
+# streets laid in stone, read from street photos (Mapillary, 21 Dec 2026; OpenStreetMap's surfaces were out of reach):
+# Raatihuoneenkatu from the town hall along the market square's north side (setts) and on west as the walking street
+# (granite pavers); and the market square itself (setts). Game metres.
+STONE_STREET = LineString([(2627.8, 906.3), (2561.2, 928.5), (2495.4, 952.9), (2496.7, 958.6), (2437.9, 981.0), (2374.9, 1003.5)]).buffer(4.0)
+STONE_SQUARE = Polygon([(2468.5, 865.5), (2593.0, 817.5), (2623.0, 903.5), (2498.0, 948.0)])
+def stone(g):
+    return g.within(STONE_STREET)
+
+
+def unpaved(k, g):
+    """A road the database has as unpaved (PAALLY 1; paths are the photo's anyway)."""
+    return k in (12111, 12112, 12121, 12122, 12131, 12132, 12141) and RP.get(id(g), {}).get('paally') == 1
 surf = np.zeros((H, W), 'uint8')
 surf[bare] = GRAVEL
 surf[asph] = PAVED
 for cls, kinds in ((GRAVEL, (12316,)), (PAVED, (12111, 12112, 12121, 12122, 12131, 12132, 12141, 12314))):
-    shp = [g.buffer(KIND[k][1] / 2, cap_style=1) for k, g in roads if k in kinds]
+    shp = [g.buffer(road_w(k, g) / 2, cap_style=1) for k, g in roads if k in kinds and not unpaved(k, g)]
     # (a path through the woods is whatever the photo shows; a street is paved even under a crown)
     if cls == PAVED:
         surf[rast(shp) > 0] = PAVED
+# the database's unpaved roads (PAALLY 1): gravel where the photo does not show tarmac
+_ug = [g.buffer(road_w(k, g) / 2, cap_style=1) for k, g in roads if unpaved(k, g)]
+if _ug:
+    surf[(rast(_ug) > 0) & (surf != PAVED)] = GRAVEL
 surf[rast([track_u]) > 0] = PAVED
 surf[water_m] = WATER
 print(' classes', np.bincount(surf.ravel(), minlength=5).tolist())
@@ -571,10 +641,25 @@ def tone(xs, zs):
 
 road_lines = []
 for k, g in roads:
+    w_ = round(road_w(k, g), 1)
+    un = unpaved(k, g)
+    row = RP.get(id(g), {})
+    st = stone(g)
     g = g.simplify(0.4)
-    r = {'name': '', 'type': KIND[k][0], 'w': KIND[k][1], 'pts': [[round(x, 1), round(z, 1)] for x, z in g.coords]}
-    if k == 12316 or k == 12313:
-        r['s'] = 2 if k == 12316 else 3
+    r = {'name': '', 'type': KIND[k][0], 'w': w_, 'pts': [[round(x, 1), round(z, 1)] for x, z in g.coords]}
+    if st:                                          # setts or pavers, no lines (tools/fin/README.md)
+        r['s'] = 1; r['nomark'] = True
+        road_lines.append(r)
+        continue
+    # Finland's lines (the Road Traffic Act's markings): a line between opposing traffic is YELLOW (dashed, solid on four
+    # lanes), lane lines and edge lines white; the main and regional roads carry solid white edge lines; a one-way
+    # carriageway (a motorway's half) has a white lane line in its middle and no yellow
+    if not un and row.get('oneway', 0) == 0:
+        r['yc'] = 1
+    if not un and k in (12111, 12112, 12121, 12122) and w_ >= 5.5:
+        r['edges'] = True
+    if k == 12316 or k == 12313 or un:
+        r['s'] = 2 if (k == 12316 or un) else 3
     elif g.length > 6:
         d_ = np.arange(2.0, g.length - 1.0, 3.0)
         q = [g.interpolate(float(v)) for v in d_]
@@ -594,7 +679,7 @@ meta = {
     'boundary': [[round(x, 1), round(z, 1)] for x, z in bnd.exterior.coords],
     'riverLevel': min([w['level'] for w in water] or [0]),
     'start': {'x': round(float(tp[0, 0]), 1), 'z': round(float(tp[0, 1]), 1), 'heading': 0.0},
-    'attribution': 'Ortokuva 2026, laserkeilausaineisto 0,5 p (%s), Maastotietokanta 2025: Maanmittauslaitos, CC BY 4.0' % ('2008, 2020, 2026' if WIDE else '2020, 2026'),
+    'attribution': 'Ortokuva 2026, laserkeilausaineisto 0,5 p (%s), Maastotietokanta 2025: Maanmittauslaitos, CC BY 4.0' % ('2008, 2020, 2026' if WIDE else '2020, 2026') + ('; Digiroad 2025: Väylävirasto, CC BY 4.0' if os.environ.get('FIN_DR') else ''),
     'stage': {'by': 'tools/fin/bake.py', 'pack': [SX0, SZ0, SX1, SZ1], 'photo': [PX0, PZ0, PX1, PZ1], 'note': 'the 2008 scan outside the pack (tools/fin/wide.py)' if WIDE else 'ground and photo beyond the pack are its edge drawn out'},
 }
 json.dump(meta, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)
@@ -605,6 +690,8 @@ for i0 in range(0, n, 24):
     k = [(i0 + j) % n for j in range(26)]
     lo = left[k] - trt[k] * OUT_PAINT; ro = right[k] + trt[k] * OUT_PAINT
     areas.append({'t': 1, 'outer': [[round(float(x), 2), round(float(z), 2)] for x, z in np.r_[lo, ro[::-1]]]})
+if STONE_SQUARE.intersects(bnd):
+    areas.append({'t': 2, 'outer': [[round(x, 1), round(z, 1)] for x, z in STONE_SQUARE.exterior.coords]})
 # (the game asks every city's map for these; this stage has no surveyed props, signs or shops)
 json.dump({'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yield', 'priority', 'crossing', 'info', 'stop'], 'stride': 5, 'sectors': {}}, open(f'{OUT}/props.json', 'w'))
 json.dump({'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}, open(f'{OUT}/signs.json', 'w'))
@@ -622,7 +709,7 @@ for k, g in bridges:
     u0 = p0 - np.array(g.interpolate(min(1.0, L_ / 2)).coords[0]); u0 /= max(np.linalg.norm(u0), 1e-6)
     u1 = p1 - np.array(g.interpolate(max(0.0, L_ - 1.0)).coords[0]); u1 /= max(np.linalg.norm(u1), 1e-6)
     y0, y1 = ground_at(*(p0 + u0 * 1.5)), ground_at(*(p1 + u1 * 1.5))
-    hw_ = KIND[k][1] / 2 + 0.4
+    hw_ = road_w(k, g) / 2 + 0.4
     pts_ = []
     for d in ds:
         q = g.interpolate(float(d)); f = d / L_
@@ -630,5 +717,45 @@ for k, g in bridges:
         pts_.append([round(q.x, 2), round(q.y, 2), round(float(y - H0), 2), round(float(y - H0), 2)])
     road_decks.append({'k': 1, 'hw': round(hw_, 2), 'pts': pts_, 'rs': [3] * len(pts_), 'b': 'girder', 'n': 'silta'})
 print(' road bridges', len(road_decks), 'longest %.0f m' % max([b_[1].length for b_ in bridges] or [0]))
-json.dump({'water': water, 'roads': road_lines, 'areas': areas, 'walls': [], 'decks': [deck, tdeck] + road_decks}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+# Zebra crossings and stop lines where Mapillary's street photos found them (tools/fin/mly-marks.py -> marks.json), laid
+# across the street they stand on: a Finnish zebra is bars 0.5 m wide and 0.5 m apart along the road, 3 m long, across the
+# whole carriageway; a stop line 0.5 m wide across the half of the road the point is on. Only on driving roads that are
+# paved and on the ground, within 5 m of the carriageway's edge.
+bars_ = []
+_mk = f'{HERE}/marks.json'
+if os.path.exists(_mk):
+    from shapely import STRtree
+    _dr_ = [(k, g) for k, g in roads if k in (12111, 12112, 12121, 12122, 12131, 12132, 12141) and not unpaved(k, g) and not stone(g)]
+    _rt = STRtree([g for _, g in _dr_])
+    nz_, ns_ = 0, 0
+    for x, z, kind in json.load(open(_mk)):
+        pt = Point(x, z)
+        if not bnd.contains(pt) or keep_out.contains(pt):
+            continue
+        best = None
+        for j in _rt.query(pt.buffer(12.0)):
+            k, g = _dr_[j]; dd_ = g.distance(pt); hw = road_w(k, g) / 2
+            if dd_ <= hw + 5.0 and (best is None or dd_ - hw < best[0]):
+                best = (dd_ - hw, k, g, hw)
+        if best is None:
+            continue
+        _, k, g, hw = best
+        t0 = g.project(pt); c_ = g.interpolate(t0)
+        a_, b_ = g.interpolate(max(0.0, t0 - 1.0)), g.interpolate(min(g.length, t0 + 1.0))
+        ux, uz = b_.x - a_.x, b_.y - a_.y; ln = max(np.hypot(ux, uz), 1e-6); ux, uz = ux / ln, uz / ln
+        nx_, nz_v = -uz, ux                                  # across the road
+        if kind == 'z':
+            n_ = max(2, int((2 * hw - 0.3) // 1.0))
+            for i in range(n_):
+                o = (i - (n_ - 1) / 2) * 1.0
+                cx, cz = c_.x + nx_ * o, c_.y + nz_v * o
+                bars_ += [round(cx - ux * 1.5, 2), round(cz - uz * 1.5, 2), round(cx + ux * 1.5, 2), round(cz + uz * 1.5, 2), 0.5, 0]
+            nz_ += 1
+        else:
+            side = 1.0 if (pt.x - c_.x) * nx_ + (pt.y - c_.y) * nz_v >= 0 else -1.0
+            bars_ += [round(c_.x + nx_ * side * 0.15, 2), round(c_.y + nz_v * side * 0.15, 2),
+                      round(c_.x + nx_ * side * (hw - 0.3), 2), round(c_.y + nz_v * side * (hw - 0.3), 2), 0.5, 0]
+            ns_ += 1
+    print(' zebra crossings %d, stop lines %d (Mapillary)' % (nz_, ns_))
+json.dump({'water': water, 'roads': road_lines, 'areas': areas, 'walls': [], 'decks': [deck, tdeck] + road_decks, 'extraBars': bars_}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('sector data %.2f MB' % (total / 1e6))

@@ -53,7 +53,12 @@ export function partsOf(P) {
 
 // lap: { pts, hw } (src/race/rapla.json). A car is given as its middle, its heading (yaw: the way it points is sin(yaw),
 // -cos(yaw)) and dims = [a, b, h]: metres from its middle to the front and to the rear axle and half its track.
-export function raplaLimits(lap) {
+export const raplaLimits = (lap) => trackLimits(lap, { relax: RELAX });
+
+// The same rule for another track (Ahvenisto, ahvlimits.js): relax its blue lines (none), free the metres a wheel may be
+// past the line on a bend's inside (FREE as Rapla's), outMore the metres more it may be past the line on the outside of
+// the part's bend. The metres given out are taken less those, so FREE, STEP and DEEP read the same for every track.
+export function trackLimits(lap, { relax: RELAXED = [], free = FREE, outMore = 0 } = {}) {
   const P = lap.pts, N = P.length, HW = Array.isArray(lap.hw) ? lap.hw : P.map(() => lap.hw);
   // (the right of the lap's way, as kart.js NORM: z grows south)
   const NX = new Float64Array(N), NZ = new Float64Array(N);
@@ -66,7 +71,7 @@ export function raplaLimits(lap) {
   for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const s = k ? -1 : 1; EX[k][i] = P[i][0] + NX[i] * s * HW[i]; EZ[k][i] = P[i][1] + NZ[i] * s * HW[i]; }
   // the ground Martin's blue lines give the track (raplarelax.js): each line's side and lap points, and the line with
   // the white line between its ends as one closed shape
-  const relax = RELAX.map((c) => {
+  const relax = RELAXED.map((c) => {
     let k = 0, ia = 0, ib = 0, da = Infinity, db = Infinity;
     for (let s = 0; s < 2; s++) for (let i = 0; i < N; i++) {
       const a = (EX[s][i] - c[0][0]) ** 2 + (EZ[s][i] - c[0][1]) ** 2, b = (EX[s][i] - c[c.length - 1][0]) ** 2 + (EZ[s][i] - c[c.length - 1][1]) ** 2;
@@ -101,6 +106,17 @@ export function raplaLimits(lap) {
   };
   const starts = partsOf(P), K = new Int8Array(N);
   for (let i = 0, k = starts.length - 1; i < N; i++) { while (starts[(k + 1) % starts.length] === i) k = (k + 1) % starts.length; K[i] = k; }
+  // each part's inside: the side its points' chords bow to most (0 right, 1 left, as EX / EZ)
+  const IN = new Int8Array(starts.length);
+  if (outMore) {
+    const bowSum = new Float64Array(starts.length);
+    for (let i = 0; i < N; i++) {
+      const a = P[(i - W + N) % N], b = P[(i + W) % N];
+      bowSum[K[i]] += ((a[0] + b[0]) / 2 - P[i][0]) * NX[i] + ((a[1] + b[1]) / 2 - P[i][1]) * NZ[i];
+    }
+    for (let k = 0; k < starts.length; k++) IN[k] = bowSum[k] >= 0 ? 0 : 1;
+  }
+  const SHIFT = free - FREE;
   let last = -1;
   function nearest(x, z, hint) {
     let best = -1, bd = Infinity;
@@ -147,7 +163,7 @@ export function raplaLimits(lap) {
       const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v, reach);
       if (d < m) m = d;
     }
-    return m;
+    return m - SHIFT - (outMore && k !== IN[K[i]] ? outMore : 0);
   }
   // how far the car is over a line with all four wheels: null, or [part, m its innermost wheel is past the line]
   function over(x, z, yaw, dims, hint = -1) {

@@ -90,6 +90,7 @@ const ROWS = [
   ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05],
   ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05],
   ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05],
+  ['drycap', 'DRY ROAD CAP', 0, 1, 0.05],
   ['line', 'MIRROR ON THE RACING LINE', 0, 2, 0.05],
   ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05],
   ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05],

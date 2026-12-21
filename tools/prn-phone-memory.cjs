@@ -25,7 +25,7 @@ const ROUTES = require('./freeze-routes.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 // (city=hml: Hämeenlinna's centre behind ?fin=1, its town route; 21 Dec 2026)
 const HML = process.argv.includes('city=hml');
-const TOWN = HML ? ['hmltown'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
+const TOWN = HML ? ['hmltown', 'hmlwide'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
 
 // hops along a line of [x, z]: every `every` metres, facing along it
 function hopsOf(R, every) {

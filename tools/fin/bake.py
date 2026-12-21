@@ -462,7 +462,14 @@ for cls, kinds in ((GRAVEL, (12316,)), (PAVED, (12111, 12112, 12121, 12122, 1213
 _ug = [g.buffer(road_w(k, g) / 2, cap_style=1) for k, g in roads if unpaved(k, g)]
 if _ug:
     surf[(rast(_ug) > 0) & (surf != PAVED)] = GRAVEL
-surf[rast([track_u]) > 0] = PAVED
+_trk = rast([track_u]) > 0
+# bare ground the photo shows beside the circuit (21 Dec 2026, the realism run against Martin's photos: green verges to the
+# tarmac's edge, no gravel traps): grass within 8 m of the tarmac, bare earth past that (the sand and rock cuts of the
+# banks), never the pale gravel it was, which read as frost beside the road
+_near = ndimage.binary_dilation(_trk, iterations=8) & ~_trk
+surf[(surf == GRAVEL) & bare & _near] = GRASS
+surf[(surf == GRAVEL) & bare] = DIRT
+surf[_trk] = PAVED
 surf[water_m] = WATER
 print(' classes', np.bincount(surf.ravel(), minlength=5).tolist())
 

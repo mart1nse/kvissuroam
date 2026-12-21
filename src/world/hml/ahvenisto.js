@@ -628,7 +628,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
           if (k) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
           for (const sd of [-1, 1]) {
             const x = pts[k][0] - (dz / l) * (w / 2) * sd, z = pts[k][1] + (dx / l) * (w / 2) * sd;
-            pos.push(x, floor(x, z, pts[k][2]) + 0.03, z); uv.push(sd < 0 ? 0 : 1, len); fa.push(F[0], F[1], F[2]); ka.push(kind);
+            pos.push(x, (pts[k][3] ?? floor(x, z, pts[k][2])) + 0.03, z); uv.push(sd < 0 ? 0 : 1, len); fa.push(F[0], F[1], F[2]); ka.push(kind);
           }
           if (k) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
           n += 2;
@@ -683,6 +683,20 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         }
         if (jobs.late()) yield;
       }
+      // the ground's shade at the foot of every rail and wall (the realism run of 21 Dec 2026, Martin's photos: grass darker
+      // and greener under the beams, a damp dark band along the pit wall's blocks): a soft band along each run's line, as
+      // wide as the shade a rail or block throws in the sky's light, on the ground's own height under it
+      const FOOT = [0.74, 0.76, 0.76], FOOT_WALL = [0.66, 0.67, 0.7];
+      for (const run of RAILS.runs) {
+        const wall = run.kind === 'wall', q = run.pts, pts = [];
+        for (let k = 0; k + 1 < q.length; k++) {
+          const A = q[k], B = q[k + 1], l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+          for (let u = 0; u < l; u += 1.5) { const x = A[0] + (B[0] - A[0]) * u / l, z = A[1] + (B[1] - A[1]) * u / l, h = world.heightAt(x, z); if (world.floorAt(x, z, h + 12) > h + 1) { if (pts.length > 1) ribbon(pts.splice(0), wall ? 1.5 : 1.0, wall ? FOOT_WALL : FOOT, 1); pts.length = 0; continue; } pts.push([x, z, run.from % N, h]); }
+        }
+        const e = q[q.length - 1]; pts.push([e[0], e[1], run.from % N, world.heightAt(e[0], e[1])]);
+        ribbon(pts, wall ? 1.5 : 1.0, wall ? FOOT_WALL : FOOT, 1);
+      }
+      if (jobs.late()) yield;
       // braking zones: the heading's turn over the 20 m ahead; where it peaks over 35 degrees, the 50 m before turn-in
       const turn = new Float32Array(N);
       for (let i = 0; i < N; i++) {

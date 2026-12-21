@@ -65,11 +65,15 @@ for q in range(N * 3):
 mx, mn = pic.max(-1), pic.min(-1)
 grey = (mx - mn < 0.12 * np.maximum(mx, 1)) & (mx > 95)
 dark = mx < 45
-bad = mask | grey | dark
+# and bare sand, rock and gravel (bright, not green), and anything bluer than green: the realism run of 21 Dec 2026 found
+# blades coloured from the banks' pale sand cuts, lit by the sky to a frosty cyan band beside the tarmac
+sand = (mx > 115) & (pic[..., 1] < pic[..., 0] + 4)
+blue = pic[..., 2] > pic[..., 1] + 12
+bad = mask | grey | dark | sand | blue
 near = distance_transform_edt(bad, return_distances=False, return_indices=True)
 pic = pic[near[0], near[1]]
 pic = np.stack([gaussian_filter(pic[..., k], 0.6) for k in range(3)], -1)
 im = Image.fromarray(np.clip(pic, 0, 255).astype(np.uint8))
-print(im.size, 'dots;', int(mask.sum()), 'tarmac and kerb,', int((grey & ~mask).sum()), 'grey,', int((dark & ~mask).sum()), 'dark: filled from the grass beside')
+print(im.size, 'dots;', int(mask.sum()), 'tarmac and kerb,', int((grey & ~mask).sum()), 'grey,', int((sand & ~mask).sum()), 'sand,', int((blue & ~mask).sum()), 'blue,', int((dark & ~mask).sum()), 'dark: filled from the grass beside')
 if '--dry' in sys.argv: im.save(sys.argv[sys.argv.index('--dry') + 1])
 else: im.save(os.path.join(HML, 'ahvenisto-grass.jpg'), quality=85)

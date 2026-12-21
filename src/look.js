@@ -227,6 +227,7 @@ uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
 uniform float uAA;         // the edges smoothed (see smoothEdge; 0: not)
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
+uniform float uFilm, uFringe;   // (film grain's shape and a lens's colour fringe at the frame's edges: the looks' film, fringe; 0 as before)
 uniform vec3 uDark, uLight;
 uniform vec4 uFlow;        // the streaks of speed: the point the picture streams out of (xy, across the frame), their
                            // half length at the screen's edge in screen heights (z; 0: none), the screen's width over its height (w)
@@ -299,6 +300,13 @@ vec4 along(vec2 uv) {
 void main() {
   vec4 c0 = texture2D(tMap, vUv);
   vec3 c = c0.rgb;
+  // (a lens's colour fringe towards the frame's edges, the look's fringe: red read a touch outward and blue a touch inward
+  // of the pixel, nothing in the middle third; two reads more only where it shows, Finland's look since 21 Dec 2026, the
+  // realism run's "film quality" ideas)
+  if (uFringe > 0.0) {
+    vec2 fo = (vUv - 0.5) * smoothstep(0.12, 0.5, length(vUv - 0.5)) * uFringe * 0.006;
+    if (dot(fo, fo) > 1e-9) { c.r = texture2D(tMap, vUv + fo).r; c.b = texture2D(tMap, vUv - fo).b; }
+  }
   vec4 ae = uAA > 0.0 ? smoothEdge(vUv, c) : vec4(c, 0.0);
   c = ae.rgb;
   // A frame drawn less sharp than the screen is stretched sharply (Martin, 15 Dec 2026, the fifth general win: "75 %
@@ -515,7 +523,12 @@ void main() {
   // The cells' size is the look's bgsize, BLUR GRAIN SIZE (1: three and seven pixels; he, 17 Dec 2026: "perhaps grain
   // size adjustment, would like to check how enlarging it works")
   float bg = 0.7 * hash(floor(gl_FragCoord.xy / (3.0 * uBgsize)) + fract(uTime) * 53.0) + 0.3 * hash(floor(gl_FragCoord.xy / (7.0 * uBgsize)) + fract(uTime) * 19.0) - 0.5;
-  c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uGrain + bg * uBgrain * 0.09 * kBlur;
+  // (film's grain, the look's film: strongest in the middle tones and least in deep shade and bright light, each colour's
+  // grain a little apart, as a negative's three layers; 0 the even grain as before)
+  float gl = dot(c, vec3(0.299, 0.587, 0.114)), gk = mix(1.0, 0.35 + 2.6 * gl * (1.0 - gl), uFilm);
+  vec3 gr = vec3(hash(gl_FragCoord.xy + fract(uTime) * 61.0)) - 0.5;
+  gr = mix(gr, vec3(gr.r, hash(gl_FragCoord.yx + fract(uTime) * 43.0) - 0.5, hash(gl_FragCoord.xy * 1.37 + fract(uTime) * 29.0) - 0.5), 0.35 * uFilm);
+  c += gr * uGrain * gk + bg * uBgrain * 0.09 * kBlur;
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -537,7 +550,7 @@ const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.sea
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
-  const look = { ...given };
+  const look = { film: 0, fringe: 0, ...given };
   let up = 1, shrink = 1, scale = 1;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
   // a decal) leaves the frame's alpha as the surface behind it wrote it, so the wood behind a lamp's ray blurs as the
@@ -578,7 +591,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, tLight: { value: null }, uPx: v2(),
     uSharp: { value: 0 }, uAA: { value: FXAA ? 1 : 0 }, uTime: { value: 0 },
-    uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
+    uFilm: { value: look.film }, uFringe: { value: look.fringe }, uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },

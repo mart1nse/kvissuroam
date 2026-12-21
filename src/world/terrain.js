@@ -612,7 +612,13 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float mend = step(0.7, texture2D(uDetail, (cell + 0.5) / 256.0).r * 2.0 - 1.0);
             float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
             float crack = (1.0 - smoothstep(0.003, 0.009, cr)) * smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, length(vViewPosition)));
+            #ifdef FIN_STREET
+            // (Finland: fewer and fainter mended patches, the circuit's tarmac laid in long even stretches in Martin's photos)
+            mend *= step(0.55, texture2D(uDetail, (cell + 0.5) / 256.0 + 0.31).r * 2.0 - 1.0);
+            asphalt *= (0.86 + 0.22 * age) * (1.0 - 0.12 * mend) * (1.0 - 0.38 * crack);
+            #else
             asphalt *= (0.84 + 0.3 * age) * (1.0 - 0.24 * mend) * (1.0 - 0.38 * crack);
+            #endif
             float dusty = road * (1.0 - smoothstep(0.62, 0.98, rdS.r));
             asphalt = mix(asphalt, vec3(0.37, 0.345, 0.33) * (0.75 + 0.4 * grain) * shade, 0.7 * dusty);
           }

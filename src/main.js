@@ -1505,6 +1505,10 @@ if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,
 // really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).
 // Buttons on ?tune=1, or ?opt=3 / ?opt=4; option 2 stays what a page opens with.
 if (HML) {
+  // (and the finish as film (Martin, 21 Dec 2026, of Ahvenisto: "think of next 10 ideas to increase realistic film quality
+  // look. Implement all"): the grain shaped as film's, a little stronger, and a lens's colour fringe at the frame's edges;
+  // Tartu's own values as they are, these two new to the line)
+  LOOK_OPTS[2] += ',film:1,fringe:0.5,grain:0.016';
   LOOK_OPTS[3] = LOOK_OPTS[2] + ',curve:0.48,sat:0.84,green:0.06,vig:0.85,grain:0.006,dof:0.12,sunh:17,amber:0.24,dapple:0.42,carao:0.85,glow:0,mist:0,gmist:0';
   LOOK_OPTS[4] = LOOK_OPTS[3] + ',haze1:340,haze2:440';
 }

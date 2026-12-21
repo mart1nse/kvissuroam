@@ -159,3 +159,10 @@ surface grid is paved only inside them (the grid's own stepped cells were the ap
 vectors.json 1.5 to 8.8 MB (Tallinn's is 10.9). The field litter covers the whole map's grass:
 `python3 tools/race/driven-mask.py hameenlinna` (driven.png, a kept lawn towards the centre). Kerbs stay painted; no
 raised pavements (the game has those only as hand-built `addBump`s).
+
+## Realism run, 21 Dec 2026 (Martin: "a fresh realism run in ahvenisto ... think of next 10 ideas to increase realistic film quality look")
+- bake.py: bare ground beside the circuit is grass within 8 m of the tarmac and earth past that, never gravel (it read as frost).
+- ahvenisto-grass.py: sand-bright and blue dots filled from the grass beside them; run after the bake.
+- terrain.js FIN_STREET: fewer and fainter mended patches on Finnish tarmac.
+- ahvenisto.js: a soft shade band at the foot of every rail and wall (the wear mesh's multiply marks).
+- look.js: `film` (grain shaped as film's) and `fringe` (a lens's colour fringe at the frame's edges), 0 everywhere but Finland's line (`film:1,fringe:0.5,grain:0.016`); sliders FILM GRAIN SHAPE and LENS FRINGE on ?tune=1.

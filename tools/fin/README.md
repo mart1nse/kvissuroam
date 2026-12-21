@@ -101,3 +101,14 @@ white line or a kerb's far side, only on the map's grass and where the photo is 
 Its colours: `python3 tools/fin/ahvenisto-grass.py` writes `public/data/hml/ahvenisto-grass.jpg` (2 m a dot from the
 game's own ground photo, the tarmac, kerbs, grey paths and the crowns' deep shade filled from the grass beside them). Run
 it again after a new bake of the circuit's squares, a new lap or new kerbs.
+
+## The realism run (21 Dec 2026)
+Martin: "Do an additional realism run on ahvenisto and all its elements". Every element was looked at beside his reference
+photos (never in the build) and the air photos:
+- The wooded lap's rails are bare galvanised steel, an 8 m blue section now and then (`GALV`, the run's `by: 'rule'` in
+  `src/world/hml/ahvenisto.js`); only the stadium's rails carry long blue and white panels (6 m), the walls their 2 m
+  blocks. Posts are galvanised (`POST`).
+- The pit wall's catch fence has its mesh (one see-through sheet, Audru's material) and posts both ways, and tall lamp
+  posts stand about every 24 m along the pit straight behind it, their heads over the wall (`lampAt`).
+- The forest floor, scrub and young trees along the lap, as the other cities' laps (`src/world/trackwoods.js` area
+  `ahvenisto`): `python3 tools/race/track-woods.py ahvenisto` after a new bake of the lap's squares.

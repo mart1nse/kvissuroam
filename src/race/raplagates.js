@@ -27,13 +27,16 @@ const SKIP = 6;           // ... nor this close to the start line
 const MARGIN = 1.5;       // m short of another part's limit a gate stops
 const STEP = 0.5;         // m a gate's end is sought in
 
-export function* raplaGatesSteps(track, gates) {
+// (lim: another track's limits, ahvlimits.js; clear: metres round the lap's crossing of itself with no hidden gate, as the
+// other road there is under or over this one and a car on it would cross the gate's line)
+export function* raplaGatesSteps(track, gates, lim = raplaLimits(track), clear = 0) {
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;
-  const lim = raplaLimits(track), at = (i) => P[(i % N + N) % N];
+  const at = (i) => P[(i % N + N) % N];
   const Z = [0, 0, 0];
   for (let i = SKIP; i <= N - SKIP; i++) {
     const k = CP.indexOf(i);
     if (k < 0 && (i % GAP || CP.some((c) => Math.abs(c - i) < NEAR_CP))) continue;
+    if (k < 0 && clear && P.some((q, j) => Math.abs(((j - i + N + N / 2) % N) - N / 2) > NEAR && (q[0] - P[i][0]) ** 2 + (q[1] - P[i][1]) ** 2 < clear * clear)) continue;
     const p = P[i], q = at(i + 2), o = at(i - 2);
     let tx = q[0] - o[0], tz = q[1] - o[1];
     const tl = Math.hypot(tx, tz) || 1;

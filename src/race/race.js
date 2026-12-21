@@ -14,7 +14,8 @@ import { setText } from '../settext.js';
 import { edgeLevel, pad } from './edgelevel.js';
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
-import { TARTU, TALLINN, PARNU, RAPLA, CITY, LAPS_KEY } from '../city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, CITY, LAPS_KEY } from '../city.js';
+import { ahvLimits } from './ahvlimits.js';
 import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
 import { jobs } from '../jobs.js';
@@ -400,7 +401,8 @@ function loadLocal() {
 export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
-  const limits = RAPLA ? raplaLimits(TRACK) : null;   // Rapla's kart track: all four wheels past a white line (raplalimits.js)
+  // Rapla's kart track and the Ahvenisto circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js)
+  const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : null;
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
   if (!GATES) {
     const out = [];

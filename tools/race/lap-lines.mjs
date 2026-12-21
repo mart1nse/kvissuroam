@@ -9,6 +9,7 @@
 //                                                    (since 5 Dec 2026) to /mnt/project-files/velo-lines/runs.ndjson
 //   CITY=parnu TRACK=rx node tools/race/lap-lines.mjs fetch [dir]   the Audru rallycross's laps and laps given up
 //                                                    (since 7 Dec 2026) to /mnt/project-files/rx-lines/runs.ndjson
+//   CITY=hameenlinna node tools/race/lap-lines.mjs fetch [dir]   the Ahvenisto circuit's laps (since 21 Dec 2026)
 //   CITY=rapla node tools/race/lap-lines.mjs fetch [dir]   Rapla's kart track: every lap and the laps given up (since
 //                                                    13 Dec 2026) to /mnt/project-files/rapla-lines/runs.ndjson
 //   CITY=rapla TRACK=rx node tools/race/lap-lines.mjs fetch [dir]   Rapla's SUPERMOTO (the room's track 'rx', since 14 Dec
@@ -16,13 +17,13 @@
 //   DRAG=1 node tools/race/lap-lines.mjs fetch [dir]  the drag strip's runs (GET /api/draglines, Tartu's room) to
 //                                                    /mnt/project-files/drag-lines/runs.ndjson: { id, at, car, lane, ms, n, r, z }
 import fs from 'node:fs';
-const base = process.env.BASE || 'https://www.linnaring.com', tln = process.env.CITY === 'tallinn', prn = process.env.CITY === 'parnu', rpl = process.env.CITY === 'rapla';   // CITY=tallinn: Pirita-Kose's
+const base = process.env.BASE || 'https://www.linnaring.com', tln = process.env.CITY === 'tallinn', prn = process.env.CITY === 'parnu', rpl = process.env.CITY === 'rapla', hml = process.env.CITY === 'hameenlinna';   // CITY=tallinn: Pirita-Kose's
 const drag = !!process.env.DRAG, velo = tln && process.env.TRACK === 'velo', rx = prn && process.env.TRACK === 'rx', sm = rpl && process.env.TRACK === 'rx';
-const [cmd = 'count', dir = drag ? '/mnt/project-files/drag-lines' : velo ? '/mnt/project-files/velo-lines' : rx ? '/mnt/project-files/rx-lines' : sm ? '/mnt/project-files/rapla-sm-lines' : tln ? '/mnt/project-files/pirita-lines' : prn ? '/mnt/project-files/audru-lines' : rpl ? '/mnt/project-files/rapla-lines' : '/mnt/project-files/toomemagi-lines'] = process.argv.slice(2);
+const [cmd = 'count', dir = drag ? '/mnt/project-files/drag-lines' : velo ? '/mnt/project-files/velo-lines' : rx ? '/mnt/project-files/rx-lines' : sm ? '/mnt/project-files/rapla-sm-lines' : tln ? '/mnt/project-files/pirita-lines' : prn ? '/mnt/project-files/audru-lines' : rpl ? '/mnt/project-files/rapla-lines' : hml ? '/mnt/project-files/finland/ahvenisto-lines' : '/mnt/project-files/toomemagi-lines'] = process.argv.slice(2);
 // (the server's flood limit answers 429 to a long fetch: wait and ask again)
 const get = async (q) => {
   for (let wait = 10000; ; wait = Math.min(wait * 1.5, 60000)) {
-    const r = await fetch(`${base}/api/${drag ? 'draglines' : 'lines'}${q}${tln || prn || rpl ? `${q ? '&' : '?'}city=${tln ? 'tallinn' : prn ? 'parnu' : 'rapla'}` : ''}${velo ? '&track=velo' : rx || sm ? '&track=rx' : ''}`);
+    const r = await fetch(`${base}/api/${drag ? 'draglines' : 'lines'}${q}${tln || prn || rpl || hml ? `${q ? '&' : '?'}city=${tln ? 'tallinn' : prn ? 'parnu' : rpl ? 'rapla' : 'hameenlinna'}` : ''}${velo ? '&track=velo' : rx || sm ? '&track=rx' : ''}`);
     if (r.status === 429) { await new Promise((ok) => setTimeout(ok, wait)); continue; }
     if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
     return r.json();

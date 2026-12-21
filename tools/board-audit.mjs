@@ -18,7 +18,7 @@
 // a line about Tallinn says so. Pärnu's since its launch, 9 Dec 2026: the Audru circuit under 'toomemagi', the rallycross
 // under 'rx' through its own rules again (worker/rxcheck.js) and its gravel judged as loose as the server does.
 // Rapla's since its launch, 19 Dec 2026: KART under 'toomemagi', SUPERMOTO under 'rx' through its own course's rules
-// (worker/rxcheck.js SM_CHECK). --city tartu, --city tallinn, --city parnu or --city rapla reads one.
+// (worker/rxcheck.js SM_CHECK). --city tartu, --city tallinn, --city parnu, --city rapla or --city hameenlinna (the hidden Ahvenisto circuit, by hand) reads one.
 // Prints one line when all is well, and a line for each thing worth a look. --from reads laps.json and
 // replay-<track>-<car>.gz from a folder instead of the site (the test of this script does).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -26,6 +26,10 @@ import { gunzipSync } from 'node:zlib';
 import { register } from 'node:module';
 import { CARS } from '../src/cars/specs.js';
 import { carLimits, judgeDrive, OVER_MAX } from '../src/race/plausible.js';
+import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
+import { ahvLimits } from '../src/race/ahvlimits.js';
+import RAPLA_LAP from '../src/race/rapla.json' with { type: 'json' };
+import AHV_LAP from '../src/race/ahvenisto.json' with { type: 'json' };
 // (the stage's rules read the stage from a .json, which node wants told)
 register('data:text/javascript,' + encodeURIComponent(`export async function load(u, c, n) {
   if (u.endsWith('.json')) return { format: 'json', source: (await import('node:fs')).readFileSync(new URL(u)), shortCircuit: true };
@@ -89,8 +93,16 @@ async function audit(city) {
     // (a stage time has its penalty seconds on top of the drive's own time)
     if (Math.abs(ms + (l.pen || 0) * 1000 - l.ms) > 2) { row.note = `the stored drive is of ${fmt(ms)}`; if (l.at > '2026-11-26') notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: the stored drive is another lap's (${fmt(ms)})`); continue; }
     const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n), roll = new Float64Array(n);
-    let x = 0, z = 0, y = 0, ro = 0;
-    for (let i = 0; i < n; i++) { x += a[4 + i * f]; z += a[5 + i * f]; y += a[6 + i * f]; ro += a[9 + i * f]; xs[i] = x / 100; zs[i] = z / 100; ys[i] = y / 100; roll[i] = ro / 1000; }
+    const yaws = new Float64Array(n);
+    let x = 0, z = 0, y = 0, ro = 0, yw = 0;
+    for (let i = 0; i < n; i++) { x += a[4 + i * f]; z += a[5 + i * f]; y += a[6 + i * f]; ro += a[9 + i * f]; yw += a[7 + i * f]; xs[i] = x / 100; zs[i] = z / 100; ys[i] = y / 100; roll[i] = ro / 1000; yaws[i] = yw / 1000; }
+    // (the track limits' seconds, as the server counts them, with its 0.4 m: Rapla's kart track and the Ahvenisto circuit,
+    // raplalimits.js / ahvlimits.js; a record from before a rule came in can have more than its penalty)
+    if (l.track === 'toomemagi' && (city === 'rapla' || city === 'hameenlinna')) {
+      const tl = (city === 'rapla' ? (audit.rl ||= raplaLimits(RAPLA_LAP)) : (audit.al ||= ahvLimits(AHV_LAP))).penIn(xs, zs, yaws, dimsOf(spec), 0.4);
+      row.limits = tl;
+      if (tl > (l.pen || 0)) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: ${tl} s of track limits in the drive, ${l.pen || 0} s in its time`);
+    }
     if (!limits.has(l.car)) limits.set(l.car, carLimits(spec));
     const lim = limits.get(l.car), where = {};
     // (a car with thrusters: BOOST worked on timed runs until Martin's 27 Nov "lets remove boost option from timed
@@ -204,7 +216,7 @@ async function audit(city) {
   // (Tallinn's terrace board on the TV tower: listed only, the server judges those laps as they come, src/world/tln/towerrules.js)
   let tower = '';
   if (city === 'tallinn' && !FROM) { const t = await get('/api/towerlaps').catch(() => null); out.tower = t?.top || []; tower = ` Terrace board: ${out.tower.length} names${out.tower[0] ? `, best ${fmt(out.tower[0].ms)} ${out.tower[0].name} (${out.tower[0].car})` : ''}.`; }
-  console.log(`BOARDS${city === 'tallinn' ? ' (Tallinn)' : city === 'parnu' ? ' (Pärnu)' : city === 'rapla' ? ' (Rapla)' : both ? ' (Tartu)' : ''}: ${out.records.length} records (${judged} drives judged against their car), ${[...byCar.values()].reduce((s, r) => s + r.length, 0)} laps' split times compared.${tower} ${notes.length ? `${notes.length} worth a look:` : 'Nothing stands out.'}`);
+  console.log(`BOARDS${city === 'tallinn' ? ' (Tallinn)' : city === 'parnu' ? ' (Pärnu)' : city === 'rapla' ? ' (Rapla)' : city === 'hameenlinna' ? ' (Hämeenlinna)' : both ? ' (Tartu)' : ''}: ${out.records.length} records (${judged} drives judged against their car), ${[...byCar.values()].reduce((s, r) => s + r.length, 0)} laps' split times compared.${tower} ${notes.length ? `${notes.length} worth a look:` : 'Nothing stands out.'}`);
   for (const n of notes) console.log(`  ${n}`);
   console.log(`  refused by the server in the last 24 h (of its last 50): ${ref || 'none'}`);
   for (const r of room) console.log(`  ${r}`);

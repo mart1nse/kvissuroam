@@ -76,3 +76,21 @@ C) as the ground outside the pack: the 2008 scan's few ground points under a tow
 a deck from ground to ground with railings (38, the longest Paasikiventie's 171 m over Vanajavesi). Bake with
 `FIN_SRC=<wide.py's folder>`, then `ortho-ktx2.mjs`. The houses are the game's plain blocks; the façades come next.
 Martin's whole outline (some 47 km2) is wider still.
+
+## Roads, lines and stone streets (21 Dec 2026)
+Martin: "What about roads and white lines and tile roads". `bake.py` reads, when `FIN_DR` names it, Digiroad 2025 for
+Kanta-Häme (Väylävirasto, CC BY 4.0; shapefiles at
+`mirrors.nic.funet.fi/index/geodata/vayla/digiroad/2025/Digiroad_K/shp/KANTA-HAME/`, unzipped into that folder):
+`DR_LEVEYS_K` gives a road its measured width where Digiroad's segments run along it within 4 m and 25 degrees for half
+its length (2.5 to 16 m). Its 250 and 400 cm are bulk defaults, not measurements, and are skipped: mostly the main and
+regional roads get a measured width, a town street keeps its class's. `wide.py` carries the database's `PAALLY`
+(1 unpaved: such a street is gravel, `s` 2, no lines) and `YKSSUU` (one-way). The lines are Finland's: between opposing
+traffic yellow (`yc`, `src/world/roads.js` draws it as a second group of the one piece, the same kind of material), lane
+and edge lines white, solid edge lines (`edges`) on the main and regional roads 5.5 m and wider.
+Zebras and stop lines are where street photos show them: `python3 tools/fin/mly-marks.py` asks Mapillary's map features
+(graph.mapillary.com, the proxy signs in) in tiles over the map and keeps one mark in 6 m (`marks.json`, game metres);
+`bake.py` lays each on the nearest paved driving street within its half width and 5 m (`extraBars`: a zebra's bars
+0.5 m wide and 1 m apart across the road, 3 m long; a stop line from the centre to the kerb on the mark's side).
+Stone: OpenStreetMap's surfaces were out of reach from here, so the stone streets were read in street photos:
+Raatihuoneenkatu from the town hall along the market square and west as the walking street, and the square itself
+(`STONE_STREET`, `STONE_SQUARE` in `bake.py`): the sett look (`s` 1, area `t` 2), no lines, no zebras.

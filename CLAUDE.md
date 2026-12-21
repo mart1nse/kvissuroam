@@ -1639,9 +1639,11 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - `node tools/ahvenisto-test.mjs` (dev server, 3 minutes) holds the key, the ground against the measured heights, a
   bend's tilt, both levels of the crossing, the exact edges and two robot laps through the lap's clock;
   `node tools/ahvenisto-shots.mjs <dir>` takes the views. The perf check drives the lap as `ahvenisto`.
-- Not built yet: the town, the surrounding ground past the pack's 900 by 700 m (the Finnish hosts must be allowed in the
-  environment first), kerbs, surveyed rails, the paddock's buildings by hand, a damp picture and grass colours for the
-  look, the worn line (after laps are logged), stats and the nightly board audit for its room.
+- Built since (21 Dec 2026, all hidden): kerbs, rails, the paddock's buildings, the tunnel, the city row by country, the
+  map to Martin's outline of the city (37.5 km2), the façades round the square and main streets, and the roads' widths,
+  Finnish lines (yellow between opposing traffic), zebras from street photos and the stone streets by the square
+  (`tools/fin/README.md` has each step). Not built yet: grass colours for the look, the worn line (after laps are
+  logged), stats and the nightly board audit for its room.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -

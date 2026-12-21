@@ -10,7 +10,9 @@ export function createRoadMarkings(world) {
   const bySector = new Map();           // "sx_sz" -> [x1, z1, x2, z2, ...]
   const skip = world.vectors.markSkip;   // stretches that paint their own lines (src/race/emajoe.js)
   let keep = null;                      // a road's own filter while its lines are walked (noCentre)
+  let ink = 1;                          // -1 while a yellow line is walked (a road's `yc`: Finland's centre lines), kept as a negative width
   const put = (x1, z1, x2, z2, w = WIDTH) => {
+    w *= ink;
     if (skip && skip((x1 + x2) / 2, (z1 + z2) / 2)) return;
     if (keep && !keep((x1 + x2) / 2, (z1 + z2) / 2)) return;
     const k = `${Math.floor(((x1 + x2) / 2 - G0) / S)}_${Math.floor(((z1 + z2) / 2 - G0) / S)}`;
@@ -121,14 +123,18 @@ export function createRoadMarkings(world) {
     const only = r.markKeep || null;                      // its lines only where this says so: a hand-painted stretch takes over part of the road (src/world/raadistart.js)
     if (r.w >= 11.5) {
       keep = r.noCentre ? (x, z) => !r.noCentre(x, z) && (!only || only(x, z)) : only;  // a painted island instead (src/world/turupaint.js)
+      if (r.yc) ink = -1;
       strokes(r.pts, 0, 4.5, 0, 10);                       // solid centre
+      ink = 1;
       keep = only;
       strokes(r.pts, r.w / 4, DASH, GAP, 12);
       strokes(r.pts, -r.w / 4, DASH, GAP, 12);
     } else {
       keep = only;
       const [on, off] = r.dash || [DASH, GAP];             // dash: the road's own pattern (3 m and 9 m through Pirita's woods)
+      if (r.yc && !r.mark) ink = -1;                      // yc: the line between opposing traffic is yellow (Finland, tools/fin/bake.py)
       strokes(r.pts, r.mark || 0, on, off, 9);            // mark: a lane line moved off the centre
+      ink = 1;
     }
     keep = null;
   }
@@ -144,6 +150,9 @@ export function createRoadMarkings(world) {
   level = 0;
 
   const mat = new THREE.MeshLambertMaterial({ color: 0xdedbe6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  // the yellow of a Finnish centre line, softened to the pastel world (the same kind of material: no program more)
+  let matY = null;
+  const yellow = () => (matY ||= new THREE.MeshLambertMaterial({ color: 0xe6cf78, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 
   // build(sector) -> mesh or null
   return (sector) => {
@@ -162,8 +171,13 @@ export function createRoadMarkings(world) {
     if (!a) return null;
     const n = a.length / 6;
     const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), idx = new Uint32Array(n * 6);
-    for (let i = 0; i < n; i++) {
-      const x1 = a[i * 6], z1 = a[i * 6 + 1], x2 = a[i * 6 + 2], z2 = a[i * 6 + 3], lv = a[i * 6 + 4], w = a[i * 6 + 5];
+    // white lines first, then the yellow ones (a negative width), each a group of the one piece
+    let nw = 0;
+    for (let i = 0; i < n; i++) if (a[i * 6 + 5] > 0) nw++;
+    let iw = 0, iy = nw;
+    for (let j = 0; j < n; j++) {
+      const yl = a[j * 6 + 5] < 0, i = yl ? iy++ : iw++;
+      const x1 = a[j * 6], z1 = a[j * 6 + 1], x2 = a[j * 6 + 2], z2 = a[j * 6 + 3], lv = a[j * 6 + 4], w = Math.abs(a[j * 6 + 5]);
       const l = Math.hypot(x2 - x1, z2 - z1) || 1, nx = -(z2 - z1) / l * w / 2, nz = (x2 - x1) / l * w / 2;
       const cl = (v, lo) => Math.min(Math.max(v, lo + 0.01), lo + S - 0.01);     // stay on this sector's height grid
       const y1 = world.topAt(cl(x1, sector.x0), cl(z1, sector.z0), lv) + 0.06, y2 = world.topAt(cl(x2, sector.x0), cl(z2, sector.z0), lv) + 0.06;
@@ -175,7 +189,11 @@ export function createRoadMarkings(world) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const mesh = new THREE.Mesh(geo, mat);
+    let mesh;
+    if (nw < n) {
+      geo.addGroup(0, nw * 6, 0); geo.addGroup(nw * 6, (n - nw) * 6, 1);
+      mesh = new THREE.Mesh(geo, [mat, yellow()]);
+    } else mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     return mesh;

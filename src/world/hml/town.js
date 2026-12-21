@@ -11,13 +11,13 @@
 // Each house's walls are found by its base in its map square (looked up here, not written in by hand: a new bake moves
 // it). Built when the car comes within 450 m.
 import * as THREE from 'three';
-import { skinHouses } from '../houseskin.js';
+import { skinHouses, paintWall } from '../houseskin.js';
 import { still } from '../../still.js';
 
 const SITES = [
-  { name: 'hml town hall', at: [2568.5, 949.6], r: 26, face: [[2577.3, 934.0], [2551.6, 943.7]], draw: 'hall' },
+  { name: 'hml town hall', at: [2568.5, 949.6], r: 26, face: [[2577.3, 934.0], [2551.6, 943.7]], draw: 'hall', set: 'square' },
   // mid: the projecting middle on the forecourt side, a rounded front of short walls (read off the bake's walls)
-  { name: 'hml station', at: [3278.0, 284.1], r: 60, draw: 'station', mid: [3278.4, 295.8] },
+  { name: 'hml station', at: [3278.0, 284.1], r: 60, draw: 'station', mid: [3278.4, 295.8], set: 'station' },
 ];
 const keyOf = (x, z) => `${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`;
 
@@ -29,16 +29,40 @@ function baseNear(world, secKey, x, z) {
   const { nv, buf, offset } = s.buildings;
   const pq = new Int16Array(buf.slice(offset, offset + nv * 6)), kind = new Uint8Array(buf, offset + nv * 12, nv);
   const base = new Int16Array(buf.slice(offset + nv * 13, offset + nv * 15));
+  // the house whose walls stand round the point (the register's points lie inside the house, often nearer a
+  // neighbour's wall than its own), the smallest such; else the nearest wall's within 30 m
+  const box = new Map();
   let best = null, bd = 1e18;
   for (let t = 0; t < nv; t += 3) {
     if (kind[t] === 1) continue;
     const a = t * 3, tx = s.x0 + (pq[a] + pq[a + 3] + pq[a + 6]) * 0.05 / 3, tz = s.z0 + (pq[a + 2] + pq[a + 5] + pq[a + 8]) * 0.05 / 3;
     const d = (tx - x) ** 2 + (tz - z) ** 2;
     if (d < bd) { bd = d; best = base[t]; }
+    const b = box.get(base[t]) || [1e9, 1e9, -1e9, -1e9];
+    for (let k = 0; k < 3; k++) { const vx = s.x0 + pq[a + k * 3] * 0.05, vz = s.z0 + pq[a + k * 3 + 2] * 0.05; b[0] = Math.min(b[0], vx); b[1] = Math.min(b[1], vz); b[2] = Math.max(b[2], vx); b[3] = Math.max(b[3], vz); }
+    box.set(base[t], b);
   }
+  let inside = null, area = 1e18;
+  for (const [k, b] of box) if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && (b[2] - b[0]) * (b[3] - b[1]) < area) { area = (b[2] - b[0]) * (b[3] - b[1]); inside = k; }
+  if (inside !== null) return inside;
   return bd < 30 * 30 ? best : null;
 }
 
+// the top of a wall painted as a roof seen from the street: the bake raised every house to its highest point, so a house
+// with a tall roof stands as a block; from the eaves up its walls are the roof's dark metal (standing seams), with a deep
+// cornice under it and, where asked, a raised crest over the middle (the town hall's)
+function darkRoof(P, L, y0, top, { crest = null, col = '#3a3d44', cornice = TRIM } = {}) {
+  if (top - y0 < 0.4) return;
+  P.r(0, y0, L, top, col);
+  for (let x = 0.3; x < L; x += 0.55) P.r(x, y0 + 0.2, x + 0.05, top, 'rgba(255,255,255,0.07)');
+  P.r(0, y0 + (top - y0) * 0.55, L, y0 + (top - y0) * 0.55 + 0.06, 'rgba(0,0,0,0.25)');
+  P.r(0, y0 - 0.15, L, y0 + 0.55, cornice); P.r(0, y0 - 0.3, L, y0 - 0.15, 'rgba(90,70,40,0.45)');
+  if (crest !== null && top - y0 > 2.2) {
+    const h = Math.min(top - y0 - 0.3, 3.4), w = 2.6;
+    P.poly([[crest - w, y0 + 0.5], [crest + w, y0 + 0.5], [crest + w * 0.8, y0 + h * 0.7], [crest, y0 + h], [crest - w * 0.8, y0 + h * 0.7]], `rgb(${OCHRE})`);
+    P.arc(crest, y0 + h * 0.5, 0.55, '#b8382f'); P.arc(crest, y0 + h * 0.5, 0.35, '#f0e0a0');
+  }
+}
 const OCHRE = [226, 196, 140], TRIM = '#f2ebdc', BASE = '#9c9890', GLASS = '#4f5d74';
 // the town hall's square face, its bays where the annotations put them
 function hallFace(P, W) {
@@ -60,35 +84,24 @@ function hallFace(P, W) {
   P.r(mid - 1.0, P.y0, mid + 1.0, g - 1.0, '#4b3a30');
   P.arc(mid, g - 1.0, 1.0, '#4b3a30', Math.PI, Math.PI * 2);
   for (const x of bays) if (x !== mid) P.win(x - 0.55, 1.2, x + 0.55, g - 0.6, { glass: GLASS, frame: TRIM, surround: 0.12, sc: TRIM, bars: 1, rails: 1 });
-  // the floors over it: the first with rectangles and round openings at the ends and arches between (the middle one the
-  // tallest), any floor over that with plain rectangles under a little cornice each, a belt between floors
-  const room = top - 0.9 - g, floors = Math.max(1, Math.round(room / 4.2)), fh = room / floors;
-  const ya = g + 1.0, yb = Math.min(g + fh - 0.5, ya + 3.4);
+  // the one floor over it (the photographs: two storeys and a tall dark metal roof): rectangles with a round opening
+  // over them at the ends, arches between, the middle one the tallest
+  const fh = Math.min(6.0, top - g - 1.2), ya = g + 1.0, yb = g + fh - 0.9;
   bays.forEach((x, k) => {
     if (k === 0 || k === 6) {
-      P.win(x - 0.6, ya, x + 0.6, yb - 0.6, { glass: GLASS, frame: TRIM, surround: 0.14, sc: TRIM, bars: 1, rails: 1 });
-      P.arc(x, yb + 0.25, 0.42, TRIM); P.arc(x, yb + 0.25, 0.3, GLASS);
+      P.win(x - 0.6, ya, x + 0.6, yb - 0.9, { glass: GLASS, frame: TRIM, surround: 0.14, sc: TRIM, bars: 1, rails: 1 });
+      P.arc(x, yb - 0.05, 0.42, TRIM); P.arc(x, yb - 0.05, 0.3, GLASS);
     } else {
-      const w = k === 3 ? 0.85 : 0.65, hi = k === 3 ? yb + 0.5 : yb;
+      const w = k === 3 ? 0.85 : 0.65, hi = k === 3 ? yb + 0.4 : yb;
       P.r(x - w - 0.14, ya - 0.1, x + w + 0.14, hi - w, TRIM); P.arc(x, hi - w, w + 0.14, TRIM, Math.PI, Math.PI * 2);
       P.r(x - w, ya, x + w, hi - w, GLASS); P.arc(x, hi - w, w, GLASS, Math.PI, Math.PI * 2);
       P.r(x - 0.04, ya, x + 0.04, hi - w * 0.4, TRIM);
     }
   });
-  for (let f = 1; f < floors; f++) {
-    const y0 = g + f * fh;
-    P.r(0, y0 - 0.1, L, y0 + 0.12, TRIM);
-    const y1 = y0 + 0.9, y2 = Math.min(y0 + fh - 0.9, y1 + 2.2);
-    for (const x of bays) {
-      const w = x === mid ? 0.7 : 0.55;
-      P.win(x - w, y1, x + w, y2, { glass: GLASS, frame: TRIM, surround: 0.12, sc: TRIM, bars: 1, rails: 1 });
-      P.r(x - w - 0.25, y2 + 0.12, x + w + 0.25, y2 + 0.3, TRIM);
-    }
-  }
+  darkRoof(P, L, g + fh, top, { crest: mid });
   P.r(mid - 2.0, ya - 0.25, mid + 2.0, ya - 0.05, '#3a3a40');                  // the balcony's railing
   for (let x = mid - 1.9; x < mid + 1.9; x += 0.22) P.r(x, ya - 0.95, x + 0.05, ya - 0.25, '#3a3a40');
   P.r(mid - 2.1, ya - 1.05, mid + 2.1, ya - 0.95, TRIM);
-  P.r(0, top - 0.75, L, top, TRIM); P.r(0, top - 0.85, L, top - 0.75, 'rgba(90,70,40,0.4)');      // the deep cornice
 }
 // the station's brick, its round-headed windows; the forecourt face's big fanlight and clock
 function stationWall(P, W, forecourt) {
@@ -123,32 +136,127 @@ function stationWall(P, W, forecourt) {
   P.r(0, top - 0.3, L, top, '#efe6d6');
 }
 
+// the town hall's other walls: the same ochre, rusticated ground floor and arched upper floor under the dark roof
+function hallSide(P, W) {
+  const L = W.len, top = W.eaves, g = Math.min(4.2, top * 0.3);
+  P.r(0, P.y0, L, P.y1, `rgb(${OCHRE})`);
+  P.weather(0, P.y0, L, top, 0.5, 11);
+  P.r(0, P.y0, L, 0.7, BASE);
+  for (let y = 0.7; y < g; y += 0.42) P.r(0, y, L, y + 0.05, 'rgba(110,86,52,0.55)');
+  P.r(0, g, L, g + 0.28, TRIM);
+  const fh = Math.min(6.0, top - g - 1.2), n = Math.max(1, Math.round(L / 3.4));
+  for (let k = 0; k < n; k++) {
+    const x = (k + 0.5) * L / n;
+    if (L < 2.2) break;
+    P.win(x - 0.55, 1.2, x + 0.55, g - 0.6, { glass: GLASS, frame: TRIM, surround: 0.12, sc: TRIM, bars: 1, rails: 1 });
+    const w = 0.6, hi = g + fh - 0.9;
+    P.r(x - w - 0.12, g + 1.0, x + w + 0.12, hi - w, TRIM); P.arc(x, hi - w, w + 0.12, TRIM, Math.PI, Math.PI * 2);
+    P.r(x - w, g + 1.1, x + w, hi - w, GLASS); P.arc(x, hi - w, w, GLASS, Math.PI, Math.PI * 2);
+  }
+  darkRoof(P, L, g + fh, top);
+}
+
+// A front from a few figures read off the street photographs (Mapillary, 2017 to 2021) and the building register
+// (Ryhti: floors, year, wall material): the cladding and its colour, a shop floor of glass under a fascia, the floors
+// over it with their windows (ribbons for the sixties' offices), a parapet or a dark roof, a frieze.
+//   n floors in all (the register's); shop { h, fascia, glass }; ribbon: windows into one band a floor; roof: metres of
+//   dark roof at the top; parapet: metres of plain band at the top; frieze: a darker band under it
+function front(P, W, d) {
+  const top = W.eaves, roof = Math.min(d.roof || 0, Math.max(0, top - 6));
+  const g0 = d.shop ? d.shop.h : (d.plinth?.h ?? 0.6), n = Math.max(1, d.n - (d.shop ? 1 : 0));
+  const head = top - roof - (d.parapet ?? 0.7), sh = Math.max(2.6, (head - g0) / n);
+  const wh = Math.min(d.winH ?? 1.6, sh - 0.9), win = { pitch: 2.6, w: 1.1, ...d.win };
+  if (d.ribbon) { win.w = win.pitch - 0.22; win.T = false; win.bars = Math.max(1, Math.round(win.w / 1.4)); win.rails = 0; win.surround = 0; }
+  const floors = [];
+  for (let k = 0; k < n; k++) { const sill = g0 + k * sh + (sh - wh) * 0.45; if (sill + wh < head + 0.1) floors.push({ sill, h: wh }); }
+  const spec = { kind: d.kind || 'plaster', wall: d.wall, trim: d.trim || '#f1ede4', plinth: d.plinth || { h: 0.6, type: 'plaster', col: '#8f8b88' }, win, weather: d.weather ?? 0.4, corners: d.corners ?? false, eaves: false, attic: null, lit: 0.1 };
+  paintWall(P, W, spec, { floors, draw: (P, W) => {
+    const L = W.len;
+    if (d.ribbon) for (const f of floors) { P.r(0, f.sill - 0.5, L, f.sill - 0.06, d.ribbon); P.r(0, f.sill + f.h + 0.06, L, f.sill + f.h + 0.22, d.ribbon); }
+    if (d.shop) {
+      const sp = d.shop, h = sp.h;
+      P.r(0, 0, L, h, sp.wall || '#7d7772');
+      const m = Math.max(1, Math.round(L / (sp.pitch || 3.4)));
+      for (let k = 0; k < m; k++) {
+        const x0 = k * L / m + 0.3, x1 = (k + 1) * L / m - 0.3;
+        if (x1 - x0 < 0.8) continue;
+        P.r(x0, 0.25, x1, h - 0.9, sp.glass || '#4b5a6e');
+        P.r(x0, 0.25, x1, 0.4, '#3a3a3e'); P.r(x0 + (x1 - x0) * 0.5 - 0.03, 0.25, x0 + (x1 - x0) * 0.5 + 0.03, h - 0.9, '#3a3a3e');
+        P.r(x0 + 0.2, 0.9, x1 - 0.2, h - 1.3, 'rgba(255,236,200,0.18)');      // the shop lit inside
+      }
+      if (sp.fascia) P.r(0, h - 0.8, L, h - 0.2, sp.fascia);
+      if (sp.awnings) for (let k = 0; k < m; k++) { const x0 = k * L / m + 0.4, x1 = (k + 1) * L / m - 0.4; if (x1 - x0 > 1) P.poly([[x0, h - 0.95], [x1, h - 0.95], [x1, h - 1.6], [x0, h - 1.6]], sp.awnings); }
+    }
+    if (d.frieze) P.r(0, head + 0.12, L, head + 0.5, d.frieze);
+    if (roof > 0.4) darkRoof(P, L, top - roof, top, { cornice: d.trim || TRIM });
+    else P.r(0, top - 0.25, L, top, d.cap || 'rgba(40,40,44,0.55)');
+  } });
+}
+
+// round the market square and its corners: each with the register's floors and what the photographs show
+const SQUARE = [
+  // the savings bank west of the town hall (1929, 6 floors, stone): cream, a ground floor of red-brown granite with
+  // shop windows under blue awnings, punched windows, the name in a frieze under a shallow parapet
+  { at: [2548, 994], r: 30, d: { n: 6, wall: [236, 226, 194], trim: '#f6f1e4', shop: { h: 4.2, wall: '#7a5a50', glass: '#3f4c5e', awnings: '#2f4f8a' }, win: { w: 1.15, pitch: 2.5, glass: '#4f5d74', frame: '#f4f0e6' }, frieze: 'rgba(150,135,105,0.6)', parapet: 1.0 } },
+  // east of the town hall (1964, 6 floors): a dark grid of glass between grey frames, a pale end wall
+  { at: [2611, 932], r: 30, d: { n: 6, kind: 'smooth', wall: [86, 88, 94], ribbon: '#4a4c52', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#c9cbd0' }, shop: { h: 3.8, wall: '#55575c', glass: '#3e4a5c', fascia: '#2b4f9a' }, parapet: 1.0, cap: '#1e1f22' } },
+  // the square's north-west corner (1831, 3 floors, protected): pale yellow Empire, white trim, grey granite base,
+  // tall windows, a dark roof
+  { at: [2515, 828], r: 26, d: { n: 3, wall: [234, 216, 162], trim: '#f7f3e8', plinth: { h: 1.1, type: 'plaster', col: '#8d8a86', band: '#f7f3e8' }, win: { w: 1.1, pitch: 3.0, glass: '#4f5d74', frame: '#f7f3e8', surround: 0.14 }, winH: 1.9, roof: 3.5, corners: 0.3 } },
+  // the square's north side (1962, 8 floors): white with blue ribbon windows, a blue fascia over the shops
+  { at: [2562, 809], r: 34, d: { n: 8, kind: 'smooth', wall: [232, 234, 236], ribbon: '#e9ebee', win: { pitch: 2.0, glass: '#5b7fae', frame: '#dfe4ea' }, shop: { h: 4.0, wall: '#d8dadd', glass: '#3f5470', fascia: '#2f62b0' }, parapet: 0.8 } },
+  // the west side (1971, 4 floors): dark glass in a grid
+  { at: [2478, 840], r: 28, d: { n: 4, kind: 'smooth', wall: [74, 80, 92], ribbon: '#3c414c', win: { pitch: 1.6, glass: '#34405a', frame: '#7e8696' }, shop: { h: 3.6, wall: '#5c5f66', glass: '#3a4660', fascia: '#cc6a3a' }, parapet: 0.6 } },
+  // the square's east side (1975, 5 floors): grey concrete bands between dark ribbons
+  { at: [2629, 899], r: 34, d: { n: 5, kind: 'smooth', wall: [186, 186, 184], ribbon: '#a9a9a7', win: { pitch: 2.2, glass: '#3e4654', frame: '#8a8c90' }, shop: { h: 3.8, wall: '#9c9c9a', glass: '#3e4a5c' }, parapet: 0.9 } },
+  // the corner south-west of the square (1915, 3 floors, brick): red-brown brick, a grey granite ground floor with
+  // big windows, a battlemented parapet
+  { at: [2473, 950], r: 26, d: { n: 3, kind: 'brick', wall: [140, 72, 52], trim: '#d9cdb8', shop: { h: 4.0, wall: '#8e8a86', glass: '#3f4c5e' }, win: { w: 1.1, pitch: 2.4, glass: '#4f5d74', frame: '#efe6d6', surround: 0.12 }, frieze: 'rgba(90,40,28,0.7)', parapet: 1.4, cap: '#7a3a2a' } },
+  // the pale yellow functionalist blocks south of the square (1939, 5 floors, stone): regular windows, shops under
+  // blue awnings
+  { at: [2491, 1003], r: 24, d: { n: 5, wall: [232, 220, 168], win: { w: 1.2, pitch: 2.3, glass: '#4f5d74', frame: '#f4efe2' }, shop: { h: 3.8, wall: '#8d8780', glass: '#3f4c5e', awnings: '#2f4f8a' }, parapet: 0.8 } },
+  { at: [2482, 998], r: 24, d: { n: 5, wall: [228, 214, 160], win: { w: 1.2, pitch: 2.3, glass: '#4f5d74', frame: '#f4efe2' }, shop: { h: 3.8, wall: '#8d8780', glass: '#3f4c5e', awnings: '#2f4f8a' }, parapet: 0.8 } },
+  // the tall block west of the square (1953, 7 floors, concrete): grey-brown render, small regular windows, shops
+  { at: [2446, 889], r: 30, d: { n: 7, wall: [160, 142, 126], trim: '#d8d0c4', win: { w: 1.0, pitch: 2.0, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#6e6964', glass: '#3f4c5e', fascia: '#3a3836' }, parapet: 0.8 } },
+];
+
 export function createHmlTown(scene, world, { shadows = true } = {}) {
   const done = new Set();
+  const sets = new Map();
+  for (const S of SITES) { const l = sets.get(S.set) || []; l.push(S); sets.set(S.set, l); }
+  sets.get('square').push(...SQUARE.map((q, k) => ({ name: `hml square ${k}`, ...q, draw: 'front' })));
+  const wallsOf = (S) => {
+    if (S.draw === 'hall') {
+      const [a, b] = S.face, fm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      return [{ near: fm, within: 8, only: (P, W) => hallFace(P, W) }, { near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: (P, W) => hallSide(P, W) }];
+    }
+    if (S.draw === 'station') {
+      // the short walls of the rounded middle on the forecourt (south-west) side, then all the rest
+      return [{ near: S.mid, within: 3.2, only: (P, W) => stationWall(P, W, true) },
+        { near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: (P, W) => stationWall(P, W, false) }];
+    }
+    return [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: (P, W) => front(P, W, S.d) }];
+  };
   return {
     info: () => ({ built: [...done] }),
     update(car) {
       if (!car) return;
-      for (const S of SITES) {
-        if (done.has(S.name) || Math.hypot(car.x - S.at[0], car.z - S.at[1]) > 450 || !world.ready(...S.at)) continue;
-        const sec = keyOf(...S.at), base = baseNear(world, sec, ...S.at);
-        done.add(S.name);
-        if (base === null) continue;
-        const group = still(new THREE.Group());
-        group.name = S.name;
-        scene.add(group);
-        let walls;
-        if (S.draw === 'hall') {
-          const [a, b] = S.face, fm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-          walls = [{ near: fm, within: 8, only: (P, W) => hallFace(P, W) },
-            { near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2 }];
-        } else {
-          // the short walls of the rounded middle on the forecourt (south-west) side, then all the rest
-          walls = [{ near: S.mid, within: 3.2, only: (P, W) => stationWall(P, W, true) },
-            { near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: (P, W) => stationWall(P, W, false) }];
+      for (const [name, list] of sets) {
+        const at = list[0].at;
+        if (done.has(name) || Math.hypot(car.x - at[0], car.z - at[1]) > 450 || !list.every((S) => world.ready(...S.at))) continue;
+        done.add(name);
+        // one call for a set: one atlas of pages for all its houses
+        const houses = [];
+        for (const S of list) {
+          const sec = keyOf(...S.at), base = baseNear(world, sec, ...S.at);
+          if (base === null || houses.some((h) => h.sec === sec && h.base === base)) continue;
+          houses.push({ name: S.name, sec, base, at: S.at, r: Math.max(S.r, 90), spec: {}, walls: wallsOf(S) });
         }
-        const spec = S.draw === 'hall' ? { kind: 'plaster', wall: OCHRE, trim: TRIM, plinth: { h: 0.7, type: 'plaster', col: BASE }, win: { glass: GLASS, frame: TRIM, surround: 0.12, sc: TRIM }, storey: 3.6, weather: 0.5 } : {};
-        skinHouses(world, group, [{ name: S.name, sec, base, at: S.at, r: S.r, spec, walls }], { label: S.name, shadows, ppm: 18, far: 12 });
+        if (!houses.length) continue;
+        const group = still(new THREE.Group());
+        group.name = `hml ${name}`;
+        scene.add(group);
+        skinHouses(world, group, houses, { label: `hml ${name}`, shadows, ppm: 18, far: 12 });
       }
     },
   };

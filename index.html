@@ -113,7 +113,7 @@
         if (/-extension:\/\//.test(s)) return false;
         return s.indexOf(o + '/assets/') >= 0 || s.indexOf(o + '/src/') >= 0 || s.indexOf(o + '/node_modules/') >= 0;
       };
-      addEventListener('error', function (e) { if (e && e.message && ours(e.filename, e.error && e.error.stack)) note(e.message); });
+      addEventListener('error', function (e) { if (e && e.message && ours(e.filename, e.error && e.error.stack)) note(e.message + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); });   // (where, so a player's screenshot says which line)
       addEventListener('unhandledrejection', function (e) { var r = e && e.reason; if (r && ours('', r.stack)) note(r.message || r); });
       var t = setInterval(function () {
         if (window.__gameUp || window.__loadFailed) { clearInterval(t); return; }

@@ -220,11 +220,44 @@ const SQUARE = [
   { at: [2446, 889], r: 30, d: { n: 7, wall: [160, 142, 126], trim: '#d8d0c4', win: { w: 1.0, pitch: 2.0, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#6e6964', glass: '#3f4c5e', fascia: '#3a3836' }, parapet: 0.8 } },
 ];
 
+// the streets off the square, one look each from a street photograph (Mapillary) and the register's floors
+const STREETS = [
+  { at: [2646, 920], r: 30, d: { n: 6, kind: 'smooth', wall: [210, 212, 214], ribbon: '#c9cbcd', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e', fascia: '#2b4f9a' }, parapet: 0.8 } }, // 1968 white grid
+  { at: [2553, 1028], r: 30, d: { n: 6, kind: 'plaster', wall: [196, 190, 178], win: { w: 1.2, pitch: 2.3, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1956 grey-beige stone
+  { at: [2507, 1040], r: 30, d: { n: 5, kind: 'plaster', wall: [236, 234, 228], win: { w: 1.3, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', fascia: '#b8282c' }, parapet: 0.8 } }, // 1940 white functionalist
+  { at: [2441, 999], r: 30, d: { n: 5, kind: 'plaster', wall: [224, 214, 190], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', fascia: '#c8302a' }, parapet: 0.8 } }, // 1956
+  { at: [2422, 958], r: 30, d: { n: 3, kind: 'smooth', wall: [226, 226, 222], ribbon: '#dcdcd8', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1971 white panels
+  { at: [2437, 839], r: 30, d: { n: 5, kind: 'smooth', wall: [214, 216, 218], ribbon: '#c4c6c8', win: { pitch: 1.9, glass: '#4f6a8a', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e', fascia: '#1f9a4a' }, parapet: 0.8 } }, // 1962, the pharmacy
+  { at: [2712, 961], r: 30, d: { n: 3, kind: 'plaster', wall: [205, 180, 140], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1931 tan render
+  { at: [2527, 1083], r: 30, d: { n: 8, kind: 'smooth', wall: [200, 200, 198], win: { w: 1.4, pitch: 2.8, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1971 tower
+  { at: [2462, 1062], r: 30, d: { n: 5, kind: 'smooth', wall: [196, 192, 184], ribbon: '#b8b4ac', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1966
+  { at: [2411, 1009], r: 30, d: { n: 5, kind: 'smooth', wall: [228, 228, 226], ribbon: '#d6d6d4', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e', fascia: '#c0282d' }, parapet: 0.8 } }, // 1970
+  { at: [2456, 796], r: 30, d: { n: 4, kind: 'smooth', wall: [214, 212, 206], ribbon: '#c8c6c0', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1981
+  { at: [2502, 763], r: 30, d: { n: 5, kind: 'smooth', wall: [222, 224, 224], ribbon: '#9ea2a6', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1966 grey grid
+  { at: [2641, 768], r: 30, d: { n: 5, kind: 'smooth', wall: [72, 110, 180], ribbon: '#e8ecf2', win: { pitch: 1.9, glass: '#3d4a63', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e', awnings: '#2f7a4a' }, parapet: 0.8 } }, // 1978 blue cladding
+  { at: [2387, 868], r: 30, d: { n: 4, kind: 'smooth', wall: [170, 172, 172], ribbon: '#9a9c9c', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e', fascia: '#c0282d' }, parapet: 0.8 } }, // 1967
+  { at: [2553, 745], r: 30, d: { n: 5, kind: 'smooth', wall: [70, 100, 175], ribbon: '#3b5fa8', win: { pitch: 1.9, glass: '#33405a', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1977 blue glass grid
+  { at: [2486, 1105], r: 30, d: { n: 8, kind: 'plaster', wall: [190, 182, 168], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', awnings: '#3a3a3e' }, parapet: 0.8 } }, // 1953
+  { at: [2420, 797], r: 30, d: { n: 6, kind: 'plaster', wall: [226, 222, 210], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1962
+  { at: [2751, 903], r: 30, d: { n: 5, kind: 'brick', wall: [150, 70, 50], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', fascia: '#e06a2a' }, parapet: 0.8 } }, // brick, orange shop
+  { at: [2583, 735], r: 30, d: { n: 5, kind: 'smooth', wall: [235, 238, 242], ribbon: '#2f55a8', win: { pitch: 1.9, glass: '#33405a', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1971 white and blue
+  { at: [2362, 885], r: 30, d: { n: 5, kind: 'plaster', wall: [216, 216, 212], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', awnings: '#2f7a5a' }, parapet: 0.8 } }, // 1962
+  { at: [2764, 939], r: 30, d: { n: 4, kind: 'brick', wall: [120, 58, 44], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1928 dark brick
+  { at: [2757, 989], r: 30, d: { n: 6, kind: 'plaster', wall: [190, 180, 110], win: { w: 1.2, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8, plinth: { h: 1.0, type: 'plaster', col: '#e8e4da' } } }, // 1974 olive render
+  { at: [2379, 806], r: 30, d: { n: 5, kind: 'plaster', wall: [232, 232, 228], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // white render
+  { at: [2763, 843], r: 30, d: { n: 3, kind: 'plaster', wall: [214, 176, 70], win: { w: 1.1, pitch: 2.6, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8, trim: '#f4ecd6' } }, // 1920 ochre
+  { at: [2338, 938], r: 30, d: { n: 5, kind: 'smooth', wall: [196, 196, 190], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', fascia: '#1f3f6a' }, parapet: 0.8 } }, // 1959 grey pebble
+  { at: [2777, 864], r: 30, d: { n: 6, kind: 'smooth', wall: [80, 80, 84], ribbon: '#5a5a5e', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1975 dark
+  { at: [2740, 790], r: 30, d: { n: 5, kind: 'plaster', wall: [214, 196, 160], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1998 beige
+];
+
 export function createHmlTown(scene, world, { shadows = true } = {}) {
-  const done = new Set();
+  const done = new Set(), claimed = new Set();     // (a house painted by one set is left alone by the others)
   const sets = new Map();
   for (const S of SITES) { const l = sets.get(S.set) || []; l.push(S); sets.set(S.set, l); }
   sets.get('square').push(...SQUARE.map((q, k) => ({ name: `hml square ${k}`, ...q, draw: 'front' })));
+  sets.set('streets', [{ name: 'hml streets centre', at: [2560, 930], skip: true }, ...STREETS.map((q, k) => ({ name: `hml street ${k}`, ...q, draw: 'front' }))]);
+  const PPM = { square: 18, station: 18, streets: 12 };
   const wallsOf = (S) => {
     if (S.draw === 'hall') {
       const [a, b] = S.face, fm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -248,15 +281,17 @@ export function createHmlTown(scene, world, { shadows = true } = {}) {
         // one call for a set: one atlas of pages for all its houses
         const houses = [];
         for (const S of list) {
+          if (S.skip) continue;
           const sec = keyOf(...S.at), base = baseNear(world, sec, ...S.at);
-          if (base === null || houses.some((h) => h.sec === sec && h.base === base)) continue;
+          if (base === null || claimed.has(`${sec}/${base}`)) continue;
+          claimed.add(`${sec}/${base}`);
           houses.push({ name: S.name, sec, base, at: S.at, r: Math.max(S.r, 90), spec: {}, walls: wallsOf(S) });
         }
         if (!houses.length) continue;
         const group = still(new THREE.Group());
         group.name = `hml ${name}`;
         scene.add(group);
-        skinHouses(world, group, houses, { label: `hml ${name}`, shadows, ppm: 18, far: 12 });
+        skinHouses(world, group, houses, { label: `hml ${name}`, shadows, ppm: PPM[name] || 18, far: 12 });
       }
     },
   };

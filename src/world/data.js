@@ -1010,16 +1010,24 @@ export async function loadWorldData(onProgress = () => {}) {
     // it would load is loaded and kept; s.d stays the distance from x, z). keepOnly: the points only keep what a drive
     // along them loaded (a hotlap of the Pirita-Kose lap, main.js groundHold: the first lap loads the map as any drive
     // does, and from the second on nothing is let go and loaded again, Martin 1 Dec 2026)
-    update(x, z, rLoad, rKeep, hold = null, along = null, keepOnly = false) {
+    // ahead: { n, xz } points the car will be at in the next seconds (Hämeenlinna, ChatGPT's plan of 21 Dec 2026, #2274:
+    // "Predict the next turn without expanding memory"): the same squares load and go as before, only their order changes,
+    // a square near a point ahead coming before one as near behind the car (80 m of its own distance kept first)
+    update(x, z, rLoad, rKeep, hold = null, along = null, keepOnly = false, ahead = null) {
       const want = [];
       for (const s of sectors.values()) {
         s.d = rectDist(s, x, z);
+        if (ahead && ahead.n) {
+          let ad = Infinity;
+          for (let i = 0; i < ahead.n; i++) { const e = rectDist(s, ahead.xz[2 * i], ahead.xz[2 * i + 1]); if (e < ad) ad = e; }
+          s.pri = s.d < 80 ? s.d : Math.max(80, Math.min(s.d, 80 + ad));
+        } else s.pri = s.d;
         if (along && s.alongFor !== along) { s.alongFor = along; s.alongD = Math.min(...along.map(([px, pz]) => rectDist(s, px, pz))); }
         const d = along && !keepOnly ? Math.min(s.d, s.alongD) : s.d;
         if (s.state === 'idle' && d < rLoad) want.push(s);
         else if (s.state === 'ready' && d > rKeep && !held(s, hold) && !(keepOnly && along && s.alongD < rLoad)) unload(s);
       }
-      want.sort((a, b) => a.d - b.d);
+      want.sort((a, b) => a.pri - b.pri || a.d - b.d);
       for (const s of want) { if (loading >= 3) break; load(s); }
     },
 

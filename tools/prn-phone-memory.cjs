@@ -71,7 +71,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
   try {
     if (part !== 'town') {
       const { ctx, p, take, hop } = await fresh('tracks');
-      row('menu (Audru)', await take());
+      row(`menu (${HML ? 'Ahvenisto' : 'Audru'})`, await take());
       // the first 5 s after DRIVE, every 50 ms without collecting garbage (the iPhone 13 of 20 Nov reloaded 1-2 s after DRIVE)
       await p.evaluate(() => {
         __perfPeak(); window.__spike = 0;
@@ -81,7 +81,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       });
       await p.waitForTimeout(15000);
       out.driveSpike = await p.evaluate(() => __spike);
-      row('DRIVE at the Audru start', await take(), `   (peak in the first 5 s ${out.driveSpike})`, 'drive');
+      row(`DRIVE at the ${HML ? 'Ahvenisto' : 'Audru'} start`, await take(), `   (peak in the first 5 s ${out.driveSpike})`, 'drive');
       out.canvasesAtDrive = await p.evaluate(() => __perfCanvases());
       const lap = await p.evaluate(() => {
         const P = __game.race().track.P, o = [];
@@ -93,12 +93,14 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       });
       await p.evaluate(() => __perfPeak());
       let worst = await hop(lap);
-      row(`round the Audru lap (${lap.length} hops)`, await take(), `   (most at a hop ${worst})`, 'lap');
+      row(`round the ${HML ? 'Ahvenisto' : 'Audru'} lap (${lap.length} hops)`, await take(), `   (most at a hop ${worst})`, 'lap');
+      if (!HML) {
       await p.evaluate(() => __perfPeak());
       const rx = hopsOf(ROUTES.prnrx.filter((_, i) => i % 6 === 0), 150);
       worst = await hop(rx);
       row(`round the rallycross (${rx.length} hops)`, await take(), `   (most at a hop ${worst})`, 'rx');
-      out.tracksGlPeak = Math.max(out.read.lap.glPeak, out.read.rx.glPeak);
+      }   // (Hämeenlinna has no rallycross)
+      out.tracksGlPeak = Math.max(out.read.lap.glPeak, out.read.rx?.glPeak || 0);
       out.canvasesTracks = await p.evaluate(() => __perfCanvases());
       if (part === 'check') {
         const hops = hopsOf(ROUTES.prnsouth, 120);
@@ -124,7 +126,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       // and what is still held 25 s after a jump back to the circuit
       await p.evaluate(async () => { const s = __game.race().track.P[0]; await __game.world.loadAround(s[0], s[1], 260); __game.place({ x: s[0], z: s[1], yaw: 0 }); });
       await p.waitForTimeout(25000);
-      row('back at Audru 25 s later', await take());
+      row(`back at ${HML ? 'Ahvenisto' : 'Audru'} 25 s later`, await take());
       out.canvasesTown = await p.evaluate(() => __perfCanvases());
       await ctx.close();
     }

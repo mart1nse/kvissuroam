@@ -660,6 +660,29 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         const side = rnd() < 0.5 ? 1 : -1, len = 3 + rnd() * 10;
         ribbon(along(s, Math.min(N - 1, s + len), (q) => side * (hwAt(q) - 0.3)), 0.45 + rnd() * 0.3, PALE, 1);
       }
+      // the worn margin past the white line or a kerb's far side (ChatGPT's dry plan of 21 Dec 2026, #2274: "a narrow worn
+      // margin beyond the white line or outer kerb. Break it at asphalt aprons, bridges and pit openings"): dust and
+      // trodden grass 0.4 to 0.9 m wide in stretches, only where the map's grass is there at the track's own height (so
+      // not over the paved aprons, the stadium's openings or off the deck), fading in and out with the stretch
+      const DUST = [0.78, 0.73, 0.65];
+      const kerbAt = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
+      for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbAt[side][i % N] = 1;
+      for (const side of [1, -1]) {
+        for (let s = rnd() * 6; s < N - 2; ) {
+          const len = 8 + rnd() * 30, w = 0.4 + rnd() * 0.5, pts = [];
+          for (let q = s; q < Math.min(N - 1, s + len); q += 0.75) {
+            const i = Math.floor(q) % N, e = edgeAt(q, side), o = TARMAC_OUT + (kerbAt[side][i] ? KERB_W + 0.05 : 0.02) + w / 2;
+            const x = e[0] + NORM[i][0] * side * o, z = e[1] + NORM[i][1] * side * o;
+            const ok = !inStadium(i) && world.surfaceAt(x, z) === SURFACE.GRASS && Math.abs(world.heightAt(x, z) - Y[i]) < 0.8;
+            if (ok) { pts.push([x, z, i]); continue; }
+            if (pts.length > 3) ribbon(pts, w, DUST, 1);
+            pts.length = 0;
+          }
+          if (pts.length > 3) ribbon(pts, w, DUST, 1);
+          s += len + 3 + rnd() * 18;
+        }
+        if (jobs.late()) yield;
+      }
       // braking zones: the heading's turn over the 20 m ahead; where it peaks over 35 degrees, the 50 m before turn-in
       const turn = new Float32Array(N);
       for (let i = 0; i < N; i++) {

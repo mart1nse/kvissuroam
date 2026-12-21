@@ -4,7 +4,12 @@
 // marks, the drift score's counter and pool of light, the wet car, the bridge's glass).
 //
 //   node tools/driven-lap.cjs [q=rapla=1&city=rapla] [route=sm] [secs=75] [touch] [slow=4] [car=m3] [port=5198]
-//        [json=out.json] [prof=out.cpuprofile] [w=640 h=360] [weigh] [slide=0] [gfx=high]
+//        [json=out.json] [prof=out.cpuprofile] [w=640 h=360] [weigh] [slide=0] [gfx=high] [from=metres] [twice]
+//
+// `from`: start that many metres along the lap's line (not just before its line). `twice` (ChatGPT's mailbox note of 21 Dec
+// 2026, Hämeenlinna: "Drive the same bridge and underpass route twice, record p99 frame time"): half `secs` from `from`,
+// then the car put back there and the other half again on the same page; the frame figures are given for each pass, the
+// first a cold one (nothing of the stretch built or sent before), the second warm.
 //
 // The clock: this machine draws in software, a frame of the scene takes a fifth of a second and more. The time spent
 // inside `renderer.render` and between frames is taken out of `performance.now` (2 ms a drawing and 22 ms a frame are
@@ -27,7 +32,7 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 
-async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', secs = 75, touch = false, slow = 1, car = 'm3', w = 640, h = 360, prof = '', slide = true, gfx = 'high', weigh = false } = {}) {
+async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', secs = 75, touch = false, slow = 1, car = 'm3', w = 640, h = 360, prof = '', slide = true, gfx = 'high', weigh = false, from = -1, twice = false } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc', '--enable-precise-memory-info'] });
   const errors = [];
   let r;
@@ -78,6 +83,7 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
     const pts = route === 'sm'
       ? await p.evaluate(async () => (await import('/src/race/raplasm.json')).default.pts.map((q) => [q[0], q[1]]))
       : await p.evaluate(() => __game.race().track.P.map((q) => [q[0], q[1]]));
+    await p.evaluate((f) => { window.__from = f; }, from);
     await p.evaluate(async ([P, route, weigh]) => {
       const g = __game, R = g.renderer, rb = R.renderBufferDirect.bind(R);
       // (`weigh`: the software card's time for each kind of piece, a finish before and after its drawing, every 12th frame:
@@ -101,7 +107,10 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
       R.render = (...a) => { const t = __real(); const v = rr(...a); const d = __real() - t; if (d > 2) __skip(d - 2); return v; };
       g.startDriving();
       if (route === 'sm') document.querySelector('[data-act="track-rx"]')?.click();
-      const a = P[P.length - 12], c = P[P.length - 10];
+      let s0 = P.length - 12;
+      if (window.__from >= 0) for (let k = 1, d = 0; k < P.length; k++) { d += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); if (d >= window.__from) { s0 = k; break; } }
+      window.__s0 = s0;
+      const a = P[s0], c = P[(s0 + 2) % P.length];
       await g.world.loadAround(a[0], a[1], 260);
       g.place({ x: a[0], z: a[1], yaw: Math.atan2(c[0] - a[0], -(c[1] - a[1])) });
     }, [pts, route, weigh]);
@@ -142,6 +151,7 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
         key('ArrowUp', v < sp); key('ArrowDown', v > sp + 3);
         S.dbg = { rpm: Math.round(car.rpm), gear: car.gear, sp: +sp.toFixed(1), d: +d.toFixed(2), i, off: +off.toFixed(1), up: !!held.ArrowUp, dt: +dt.toFixed(3), mode: g.mode };
       };
+      window.__botSeek = () => { best = 1e9; for (let k = 0; k < N; k++) { const d = Math.hypot(P[k][0] - car.x, P[k][1] - car.z); if (d < best) { best = d; i = k; } } };
       window.__botOff = () => { for (const c in held) key(c, false); window.__bot = null; };
     }, [pts, slide]);
     await p.waitForTimeout(3000);
@@ -154,6 +164,10 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
     for (let t0 = Date.now(); ;) {
       const [at, n, m] = await p.evaluate(() => [(performance.now() - window.__t0) / 1000, window.__n, window.__stat.m]);
       if (at > secs) break;
+      if (twice && at > secs / 2 && !(await p.evaluate(() => window.__pass2 != null))) {
+        // (the second pass: the car back where the first began, the bot looking for its place on the line again)
+        await p.evaluate(() => { const P = __game.race().track.P, a = P[__s0], c = P[(__s0 + 2) % P.length]; window.__pass2 = __n; __game.place({ x: a[0], z: a[1], yaw: Math.atan2(c[0] - a[0], -(c[1] - a[1])) }); window.__botSeek?.(); });
+      }
       if (Date.now() - t0 > 3600e3) throw new Error('an hour and not done');
       process.stderr.write(`  ${at.toFixed(0)} s of ${secs}, ${n} frames, ${Math.round(m)} m\n`);
       await p.waitForTimeout(20000);
@@ -172,7 +186,9 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
       g.scene.traverse((o) => { const ge = o.geometry; if (!ge) return; const at = { ...ge.attributes }; if (o.instanceMatrix) at.instanceMatrix = o.instanceMatrix; if (o.instanceColor) at.instanceColor = o.instanceColor; if (ge.index) at.index = ge.index;
         for (const k in at) { const a = at[k].isInterleavedBufferAttribute ? at[k].data : at[k], nb = a.array?.byteLength; if (!(nb >= 30e3)) continue; let top = o; while (top.parent && top.parent !== g.scene) top = top.parent; const n = `${top.name || top.type}/${o.name || o.type}.${k}`; const e = sizes.get(nb) || new Set(); if (e.size < 3) e.add(n); sizes.set(nb, e); } });
       for (const l of __log) if (l[1] === 'buffer') l[5] = [...(sizes.get(l[5]) || ['?'])].join(' or ');
-      return { frames: __n, log: __log, ms: { p50: +q(0.5).toFixed(2), p95: +q(0.95).toFixed(2), p99: +q(0.99).toFixed(2), max: +(fr[fr.length - 1] || 0).toFixed(1), over8: fr.filter((x) => x > 8).length, over16: fr.filter((x) => x > 16.7).length, over33: fr.filter((x) => x > 33).length }, worst,
+      const msOf = (a) => { const f = a.slice().sort((x, y) => x - y), qq = (x) => f[Math.min(f.length - 1, Math.floor(f.length * x))] || 0; return { frames: f.length, p50: +qq(0.5).toFixed(2), p95: +qq(0.95).toFixed(2), p99: +qq(0.99).toFixed(2), max: +(f[f.length - 1] || 0).toFixed(1), over16: f.filter((x) => x > 16.7).length, over33: f.filter((x) => x > 33).length }; };
+      const passes = window.__pass2 != null ? [msOf(__fr.slice(0, __pass2)), msOf(__fr.slice(__pass2))] : null;
+      return { passes, frames: __n, log: __log, ms: { p50: +q(0.5).toFixed(2), p95: +q(0.95).toFixed(2), p99: +q(0.99).toFixed(2), max: +(fr[fr.length - 1] || 0).toFixed(1), over8: fr.filter((x) => x > 8).length, over16: fr.filter((x) => x > 16.7).length, over33: fr.filter((x) => x > 33).length }, worst,
         stat: __stat, programs: g.renderer.info.programs.length, level: g.gfx?.level, hitches: (() => { try { return g.hitches?.line?.() || g.hitches?.text?.() || null; } catch { return null; } })(),
         drift: document.querySelector('#lapdrift')?.textContent || null, weigh: [...window.__weigh].map(([k, e]) => [k, +(e[0] / Math.max(1, window.__weighN)).toFixed(2), +(e[1] / Math.max(1, window.__weighN)).toFixed(1)]).sort((a, b) => b[1] - a[1]), heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1e6).toFixed(0) : null };
     });
@@ -206,7 +222,7 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
   const inDraw = r.log.filter((l) => l[3]);
   const mp = (ls) => ls.filter((l) => l[1] === 'picture').reduce((s, l) => { const [w, h] = l[2].split('x').map(Number); return s + w * h / 1e6; }, 0);
   const kb = (ls) => ls.filter((l) => l[1] === 'buffer').reduce((s, l) => s + parseInt(l[2], 10), 0);
-  const res = { q, route, touch, slow, secs, frames: r.frames, ms: r.ms, worst: r.worst, stat: { m: Math.round(r.stat.m), slideS: +r.stat.slide.toFixed(1), offS: +r.stat.off.toFixed(1), resets: r.stat.resets, vmax: +(r.stat.vmax * 3.6).toFixed(0), drift: r.drift },
+  const res = { q, route, touch, slow, secs, from, passes: r.passes, frames: r.frames, ms: r.ms, worst: r.worst, stat: { m: Math.round(r.stat.m), slideS: +r.stat.slide.toFixed(1), offS: +r.stat.off.toFixed(1), resets: r.stat.resets, vmax: +(r.stat.vmax * 3.6).toFixed(0), drift: r.drift },
     programs: r.programs, level: r.level, programsInDrawing: inDraw.filter((l) => l[1] === 'program').length, programsOutside: r.log.filter((l) => l[1] === 'program' && !l[3]).length,
     picturesInDrawingMP: +mp(inDraw).toFixed(3), picturesOutsideMP: +mp(r.log.filter((l) => !l[3])).toFixed(2), buffersInDrawingKB: kb(inDraw), buffersOutsideKB: kb(r.log.filter((l) => !l[3])),
     cpu: r.cpu, alloc: r.alloc, dom: r.dom, weigh: r.weigh, heapMB: r.heapMB, pageErrors: errors.length };
@@ -215,6 +231,7 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
   L.push(`  the car: ${res.stat.m} m driven, ${res.stat.slideS} s sliding, ${res.stat.offS} s off the line, ${res.stat.resets} put back, top ${res.stat.vmax} km/h, drift ${res.stat.drift}`);
   if (process.argv.includes('dbg')) L.push('  ' + JSON.stringify(r.stat));
   L.push(`  the game's own time a frame: median ${res.ms.p50} ms, 95 % ${res.ms.p95}, 99 % ${res.ms.p99}, longest ${res.ms.max}; over 8 ms ${res.ms.over8}, over 16.7 ms ${res.ms.over16}, over 33 ms ${res.ms.over33}`);
+  if (res.passes) res.passes.forEach((m, k) => L.push(`  pass ${k + 1} (${k ? 'warm' : 'cold'}): ${m.frames} frames, median ${m.p50} ms, 95 % ${m.p95}, 99 % ${m.p99}, longest ${m.max}; over 16.7 ms ${m.over16}, over 33 ms ${m.over33}`));
   for (const wf of res.worst.slice(0, 5)) L.push(`     frame ${wf.n}: ${wf.ms} ms  ${wf.did.join(' | ')}`);
   L.push(`  inside a drawing: ${res.programsInDrawing} programs, ${res.picturesInDrawingMP} MP of pictures, ${res.buffersInDrawingKB} KB of buffers   (outside: ${res.programsOutside} programs, ${res.picturesOutsideMP} MP, ${res.buffersOutsideKB} KB)`);
   for (const l of inDraw.filter((l) => l[1] !== 'buffer').slice(0, 12)) L.push(`     frame ${l[0]}  ${l[1]} ${l[2]}  (drawing: ${l[5]})  ${l[4]}`);
@@ -240,7 +257,7 @@ module.exports = { drivenLap };
 
 if (require.main === module) {
   (async () => {
-    const res = await drivenLap({ port: +arg('port', 5198), q: arg('q', 'rapla=1&city=rapla'), route: arg('route', ''), secs: +arg('secs', 75), touch: process.argv.includes('touch'), slow: +arg('slow', 1), car: arg('car', 'm3'), w: +arg("w", 640), h: +arg("h", 360), prof: arg('prof', ''), slide: arg('slide', '1') !== '0', gfx: arg('gfx', 'high'), weigh: process.argv.includes('weigh') });
+    const res = await drivenLap({ port: +arg('port', 5198), q: arg('q', 'rapla=1&city=rapla'), route: arg('route', ''), secs: +arg('secs', 75), touch: process.argv.includes('touch'), slow: +arg('slow', 1), car: arg('car', 'm3'), w: +arg("w", 640), h: +arg("h", 360), prof: arg('prof', ''), slide: arg('slide', '1') !== '0', gfx: arg('gfx', 'high'), weigh: process.argv.includes('weigh'), from: +arg('from', -1), twice: process.argv.includes('twice') });
     console.log(res.lines.join('\n'));
     if (arg('json', '')) fs.writeFileSync(arg('json', ''), JSON.stringify(res, null, 1));
     process.exit(res.programsInDrawing || res.picturesInDrawingMP || res.pageErrors ? 1 : 0);

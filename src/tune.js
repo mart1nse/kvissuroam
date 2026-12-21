@@ -22,6 +22,8 @@ const ROWS = [
   ['green', 'CALM THE GREEN', 0, 0.7, 0.02],
   ['vig', 'DARK CORNERS', 0, 1.4, 0.02],
   ['grain', 'GRAIN', 0, 0.08, 0.002],
+  ['film', 'FILM GRAIN SHAPE', 0, 1, 0.05],
+  ['fringe', 'LENS FRINGE', 0, 2, 0.05],
   ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05],
   ['glow', 'GLOW', 0, 2, 0.05],
   ['knee', 'GLOW STARTS AT', 0.4, 1, 0.01],

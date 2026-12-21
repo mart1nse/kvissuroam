@@ -44,6 +44,7 @@ const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(lo
 // film as in the other cities). A define of the one ground program a Finnish page has: no program more. And the look's
 // `drycap` DRY ROAD CAP (1; Martin, the same evening: "I really do like the mirror even in dry conditions so perhaps let's
 // keep those options available"): 0 is the full thin mirror again, between the two blended.
+const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 export const DRY_CAP = RICH && HML && !(typeof location !== 'undefined' && /[?&]drycap=0/.test(location.search));
 const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
@@ -491,7 +492,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -664,7 +665,16 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(asphalt, setts, stone), mix(mix(0.82, 0.95, fine), 0.92, stone) * paved);
           // kerb stone along streets
           float kerb = smoothstep(0.42 - uKerb * 0.8, 0.42, rdS.g) * (1.0 - smoothstep(0.42, 0.42 + uKerb * 0.8, rdS.g)) * (1.0 - smoothstep(60.0, 160.0, dist));
+          #ifdef FIN_STREET
+            // (Finland's streets, ChatGPT's dry plan of 21 Dec 2026, #2274: "a narrow gutter, granite kerb and paving
+            // transition": the kerb a paler, cooler granite with its flecks, and inside it a gutter of darker, gritty
+            // tarmac about as wide again, fading out where the kerb's own band does)
+            float gut = smoothstep(0.42 + uKerb * 0.7, 0.42 + uKerb * 0.95, rdS.g) * (1.0 - smoothstep(0.42 + uKerb * 1.5, 0.42 + uKerb * 2.1, rdS.g)) * (1.0 - smoothstep(50.0, 130.0, dist));
+            diffuseColor.rgb *= 1.0 - gut * (0.16 + 0.1 * grain) * paved;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.6, 0.63) * (0.82 + 0.3 * grain) * (0.92 + 0.16 * step(0.8, fract(grain * 37.0))), kerb * 0.88);
+          #else
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.49, 0.49) * (0.8 + 0.3 * grain), kerb * 0.85);
+          #endif
           // gravel and dirt roads: beige crushed stone with a few small stones lying on it, and wheel tracks
           // (the road's width is in the tone, roadtex.js): darker, packed smooth, hardly a stone on them; looser
           // stone between them and along the edges. One pair on a road one car wide, a fainter pair in each

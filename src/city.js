@@ -101,19 +101,29 @@ export const HML = CITY === 'hameenlinna';
 // this computer (`PLAIN_KEY`, set in src/main.js). Phones keep the look (they lose graphics in the background as a
 // matter of course). Choosing GRAPHICS HIGH in the options forgets the mark.
 export const PLAIN_KEY = 'kvissuroam.plainLook';
-export const PLAIN_WHY = (() => {
-  if (q.has('rich')) return '';
-  try {
-    if (typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self) return '';
-    if (navigator.webdriver) return '';
-    const why = localStorage.getItem(PLAIN_KEY);
-    if (why) return why;
-    if (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2) return 'two processor cores';
-    if (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) return `${navigator.deviceMemory} GB of memory`;
-    if (localStorage.getItem('kvissuroam.gfx') === 'low') return 'graphics set low';
-    if (localStorage.getItem('kvissuroam.xlow')) return 'slow last time';
-  } catch { /* (no storage, or the car worker: nothing of the look there) */ }
+// The decision as a pure function of what the page knows (ChatGPT's dry plan of 21 Dec 2026, #2274: "Make saved Low honest
+// ... Extract the plain-path decision into a pure function ... Match real browser state explicitly in tests"), so
+// tools/plain-why-test.mjs holds every case. `webdriver` (a test browser) skips the stored marks unless the page asks
+// `?realplain=1`: a test can then see the page a computer with GRAPHICS LOW saved really gets.
+export function plainWhy({ rich = false, touch = false, webdriver = false, realPlain = false, mark = '', cores = 0, memory = 0, gfx = '', xlow = '' } = {}) {
+  if (rich) return '';
+  if (touch) return '';
+  if (webdriver && !realPlain) return '';
+  if (mark) return mark;
+  if (cores > 0 && cores <= 2) return 'two processor cores';
+  if (memory > 0 && memory <= 4) return `${memory} GB of memory`;
+  if (gfx === 'low') return 'graphics set low';
+  if (xlow) return 'slow last time';
   return '';
+}
+export const PLAIN_WHY = (() => {
+  try {
+    return plainWhy({
+      rich: q.has('rich'), touch: typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self,
+      webdriver: !!navigator.webdriver, realPlain: q.get('realplain') === '1', mark: localStorage.getItem(PLAIN_KEY) || '',
+      cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, gfx: localStorage.getItem('kvissuroam.gfx') || '', xlow: localStorage.getItem('kvissuroam.xlow') || '',
+    });
+  } catch { return ''; }   // (no storage, or the car worker: nothing of the look there)
 })();
 // The richer look (CLAUDE.md "The richer look, tried in Rapla"): a Rapla page has it (?rich=0 without), and a Pärnu page
 // with ?rich=1, the Audru circuit's trial of it (Martin, 14 Dec 2026: "taking all the current features in rapla and also

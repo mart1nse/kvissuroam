@@ -1642,7 +1642,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - Built since (21 Dec 2026, all hidden): kerbs, rails, the paddock's buildings, the tunnel, the city row by country, the
   map to Martin's outline of the city (37.5 km2), the façades round the square and main streets, and the roads' widths,
   Finnish lines (yellow between opposing traffic), zebras from street photos and the stone streets by the square
-  (`tools/fin/README.md` has each step). Not built yet: grass colours for the look, the worn line (after laps are
+  and the lit tall grass along the lap in the ground photo's own colours (`tools/fin/ahvenisto-grass.py`)
+  (`tools/fin/README.md` has each step). Not built yet: the worn line (after laps are
   logged), stats and the nightly board audit for its room.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

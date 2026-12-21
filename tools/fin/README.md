@@ -94,3 +94,10 @@ Zebras and stop lines are where street photos show them: `python3 tools/fin/mly-
 Stone: OpenStreetMap's surfaces were out of reach from here, so the stone streets were read in street photos:
 Raatihuoneenkatu from the town hall along the market square and west as the walking street, and the square itself
 (`STONE_STREET`, `STONE_SQUARE` in `bake.py`): the sett look (`s` 1, area `t` 2), no lines, no zebras.
+
+## The circuit's tall grass (21 Dec 2026)
+The lit tall grass of the look (`src/world/rpl/tallgrass.js`, as at Audru) along both edges of the lap, from just past the
+white line or a kerb's far side, only on the map's grass and where the photo is green, half the tufts a metre of Rapla's.
+Its colours: `python3 tools/fin/ahvenisto-grass.py` writes `public/data/hml/ahvenisto-grass.jpg` (2 m a dot from the
+game's own ground photo, the tarmac, kerbs, grey paths and the crowns' deep shade filled from the grass beside them). Run
+it again after a new bake of the circuit's squares, a new lap or new kerbs.

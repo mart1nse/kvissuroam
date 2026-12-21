@@ -543,24 +543,32 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
     // ---- the kerbs: flat concrete 1 m wide outside the white line, a 4 cm crown, blue and white stripes of 1.2 m
     if (KERBS.length) {
       const pos = [], col = [], idx = [];
+      // (a row of three corners at station s; a stripe's ends split at exact multiples of KERB_STRIPE along the line,
+      // a pair of rows in the two colours there: ChatGPT's review of 21 Dec 2026 found the colour changing on the next
+      // quarter station's row, stripes 0.84 to 1.64 m)
+      const row = (s, side, a, k, last) => {
+        const i = Math.floor(s) % N, e = edgeAt(s, side), n = [NORM[i][0] * side, NORM[i][1] * side], o = pos.length / 3;
+        for (const [d, up] of [[-0.05, 0.0], [KERB_W * 0.5, 0.04], [KERB_W, 0.0]]) {
+          const x = e[0] + n[0] * d, z = e[1] + n[1] * d;
+          pos.push(x, floor(x, z, i) + 0.025 + up, z); col.push(k.r, k.g, k.b);
+        }
+        if (last >= 0) idx.push(last, last + 1, o + 1, last, o + 1, o, last + 1, last + 2, o + 2, last + 1, o + 2, o + 1);
+        return o;
+      };
       for (const [side, a, b] of KERBS) {
-        let along = 0, prev = null;
-        for (let s = a; s <= b + 1e-9; s += 0.25) {
-          const i = Math.floor(s) % N, e = edgeAt(s, side), n = [NORM[i][0] * side, NORM[i][1] * side];
-          if (prev) along += Math.hypot(e[0] - prev[0], e[1] - prev[1]);
-          prev = e;
-          const k = Math.floor(along / KERB_STRIPE) % 2 ? BLUE : WHITE, o = pos.length / 3;
-          for (const [d, up] of [[-0.05, 0.0], [KERB_W * 0.5, 0.04], [KERB_W, 0.0]]) {
-            const x = e[0] + n[0] * d, z = e[1] + n[1] * d;
-            pos.push(x, floor(x, z, i) + 0.025 + up, z); col.push(k.r, k.g, k.b);
+        let along = 0, stripe = 0, last = row(a, side, a, WHITE, -1);
+        for (let s = a; s < b - 1e-9; s += 0.25) {
+          const t = Math.min(s + 0.25, b), e = edgeAt(s, side), f = edgeAt(t, side);
+          const len = Math.hypot(f[0] - e[0], f[1] - e[1]);
+          // every stripe end inside this step, at its own place along it
+          while ((stripe + 1) * KERB_STRIPE < along + len - 0.02) {
+            stripe++;
+            const at = s + (t - s) * ((stripe * KERB_STRIPE - along) / len);
+            last = row(at, side, a, stripe % 2 ? WHITE : BLUE, last);
+            last = row(at, side, a, stripe % 2 ? BLUE : WHITE, -1);
           }
-          // (each stripe its own corners: a new row where the colour changes)
-          if (s > a) idx.push(o - 3, o - 2, o + 1, o - 3, o + 1, o, o - 2, o - 1, o + 2, o - 2, o + 2, o + 1);
-          const next = along + Math.hypot(edgeAt(s + 0.25, side)[0] - e[0], edgeAt(s + 0.25, side)[1] - e[1]);
-          if (Math.floor(next / KERB_STRIPE) !== Math.floor(along / KERB_STRIPE) && s + 0.25 <= b) {
-            const k2 = k === BLUE ? WHITE : BLUE;
-            for (let j = 0; j < 3; j++) { pos.push(pos[(o + j) * 3], pos[(o + j) * 3 + 1], pos[(o + j) * 3 + 2]); col.push(k2.r, k2.g, k2.b); }
-          }
+          along += len;
+          last = row(t, side, a, stripe % 2 ? BLUE : WHITE, last);
         }
       }
       const g = new THREE.BufferGeometry();

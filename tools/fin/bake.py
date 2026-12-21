@@ -167,6 +167,8 @@ if WIDE:
     # the elevation model's lattice over the whole box, then the pack and 60 m round it from the triangulation
     xo, zo = DEM[:, 0].min(), DEM[:, 1].min()
     ci_, ri_ = np.round((DEM[:, 0] - xo) / 2).astype(int), np.round((DEM[:, 1] - zo) / 2).astype(int)
+    # (every cell on one lattice: a sheet half a cell off lost its cells here and the ground there was drawn out, 21 Dec)
+    assert np.abs((DEM[:, 0] - xo) / 2 - ci_).max() < 0.01 and np.abs((DEM[:, 1] - zo) / 2 - ri_).max() < 0.01, 'elevation model cells off the lattice: run tools/fin/wide.py again'
     lat = np.full((ri_.max() + 1, ci_.max() + 1), np.nan, 'float32'); lat[ri_, ci_] = DEM[:, 2]
     D = ndimage.map_coordinates(lat, [(gz - zo) / 2, (gx - xo) / 2], order=1, cval=np.nan).astype('float64')
     del lat, ci_, ri_
@@ -568,6 +570,128 @@ for sx, sz in SECS:
             im = Image.fromarray(ext[r0:r0 + int(t * 2), c0:c0 + int(t * 2)]).resize((1024, 1024), Image.LANCZOS)
             im.save(f'{OUT}/ortho/{sx}_{sz}_{i}_{j}.jpg', quality=88)
 
+# ---------------------------------------------------------------- the roads' bridges
+# (the database's level 1, 21 Dec 2026, with the town; Martin, the same afternoon: "check all the lessons learned from
+# pärnu ... regarding over and underpasses. shaping, paint on wrong layers, wideness ... gaps and jumps"). Each a deck
+# along its line; the elevation model has the bridges taken out, so the ground under a span is the road or the river
+# below, and the 2 m model falls off an abutment's face over its last metres: a deck's end takes the road's own height
+# 4 to 10 m out on its approach (the embankment's top), the approach's ground within the road's width plus 2 m is
+# graded to meet the deck at the deck's own slope (Hermite, 18 m; Pärnu's Papiniidu, 14 Dec), and the deck's first
+# 2.5 m have the ground just under it, so no step or gap shows at a joint. Done before the squares are written.
+road_decks = []; road_bridges = []
+APPROACH, JOINT = 18.0, 2.5
+def ground_at(x, z):
+    return float(hN[int(np.clip(round(z - Z0), 0, hN.shape[0] - 1)), int(np.clip(round(x - X0), 0, hN.shape[1] - 1))])      # (1 m nodes)
+_graded = 0
+_wet = unary_union([Polygon(pl['outer']) for w_ in water for pl in w_['polys']]).buffer(0) if water else None
+for k, g in bridges:
+    L_ = g.length
+    if L_ < 3.0:
+        continue
+    ds = np.linspace(0, L_, max(2, int(np.ceil(L_ / 2.0)) + 1))
+    p0, p1 = np.array(g.coords[0]), np.array(g.coords[-1])
+    u0 = p0 - np.array(g.interpolate(min(1.0, L_ / 2)).coords[0]); u0 /= max(np.linalg.norm(u0), 1e-6)
+    u1 = p1 - np.array(g.interpolate(max(0.0, L_ - 1.0)).coords[0]); u1 /= max(np.linalg.norm(u1), 1e-6)
+    # the approach's own height: the median of the ground 4 to 10 m out, or nearer if that is higher (a ramp up to it)
+    def end_y(p, u):
+        far = float(np.median([ground_at(*(p + u * s_)) for s_ in (4, 5, 6, 7, 8, 9, 10)]))
+        return max(far, ground_at(*(p + u * 1.5)))
+    y0, y1 = end_y(p0, u0), end_y(p1, u1)
+    hw_ = road_w(k, g) / 2 + 0.4
+    crest = min(1.2, L_ / 80)
+    pts_ = []
+    for d in ds:
+        q = g.interpolate(float(d)); f = d / L_
+        y = y0 + (y1 - y0) * f + crest * np.sin(np.pi * f)
+        pts_.append([round(q.x, 2), round(q.y, 2), round(float(y - H0), 2), round(float(y - H0), 2)])
+    dk_ = {'k': 1, 'hw': round(hw_, 2), 'pts': pts_, 'rs': [3] * len(pts_), 'b': 'girder', 'n': 'silta'}
+    if _wet is not None and g.intersection(_wet).length > max(8.0, 0.3 * L_):
+        dk_['w'] = 1                                   # (over water: piers and a beam, src/world/decks.js; not a span over land)
+    road_decks.append(dk_)
+    road_bridges.append((k, g))
+    # the approaches and the joints: cells within the road's half width plus 2 m of the line's straight run outwards
+    for p, u, ye, sl in ((p0, u0, y0, ((y0 - y1) / L_ - crest * np.pi / L_)), (p1, u1, y1, ((y1 - y0) / L_ - crest * np.pi / L_))):
+        # sl: the deck's rise per metre going outwards from this end (its crest falls towards the ends)
+        nrm = np.array([-u[1], u[0]])
+        x0_, x1_ = int(np.floor(min(p[0], p[0] + u[0] * APPROACH, p[0] - u[0] * JOINT) - hw_ - 3)), int(np.ceil(max(p[0], p[0] + u[0] * APPROACH, p[0] - u[0] * JOINT) + hw_ + 3))
+        z0_, z1_ = int(np.floor(min(p[1], p[1] + u[1] * APPROACH, p[1] - u[1] * JOINT) - hw_ - 3)), int(np.ceil(max(p[1], p[1] + u[1] * APPROACH, p[1] - u[1] * JOINT) + hw_ + 3))
+        c0_, c1_ = max(0, x0_ - int(X0)), min(hN.shape[1], x1_ - int(X0) + 1)
+        r0_, r1_ = max(0, z0_ - int(Z0)), min(hN.shape[0], z1_ - int(Z0) + 1)
+        if c1_ <= c0_ or r1_ <= r0_:
+            continue
+        cx_, cz_ = np.meshgrid(np.arange(c0_, c1_) + X0, np.arange(r0_, r1_) + Z0)
+        along = (cx_ - p[0]) * u[0] + (cz_ - p[1]) * u[1]          # metres out from the deck's end
+        side = np.abs((cx_ - p[0]) * nrm[0] + (cz_ - p[1]) * nrm[1])
+        cur = hN[r0_:r1_, c0_:c1_]
+        yA = ground_at(*(p + u * APPROACH))
+        # Hermite from the deck's end (its height and slope) to the ground at APPROACH m (level there)
+        t_ = np.clip(along / APPROACH, 0, 1)
+        h00, h10, h01 = 2 * t_ ** 3 - 3 * t_ ** 2 + 1, t_ ** 3 - 2 * t_ ** 2 + t_, -2 * t_ ** 3 + 3 * t_ ** 2
+        ramp = h00 * ye + h10 * sl * APPROACH + h01 * yA
+        wside = np.clip((hw_ + 2.0 - side) / 2.0, 0, 1)            # whole over the road and a metre past, 2 m out
+        wout = np.where(along >= 0, np.clip((APPROACH - along) / 4.0, 0, 1), 0) * wside
+        tgt = np.where(along >= 0, ramp, ye - 0.3)
+        wjoint = np.where((along < 0) & (along > -JOINT), np.clip((hw_ + 0.5 - side) / 1.0, 0, 1), 0)
+        new_ = cur * (1 - wout) + tgt * wout
+        new_ = new_ * (1 - wjoint) + (ye - 0.3) * wjoint
+        hN[r0_:r1_, c0_:c1_] = new_
+        _graded += 1
+# the roads and paths under the spans: the elevation model keeps some bridges as a bank (a path's underpass under a short
+# road bridge came out as a 4 m hump over the road, 21 Dec): each line that crosses a span runs under it at the
+# height of its own ground 3 to 6 m outside the span on either side, straight between, where that leaves 2.2 m under the deck
+from shapely import STRtree as _STR
+_low = [(k, g) for k, g in roads]
+_lt = _STR([g for _, g in _low])
+_carved = 0
+for (kb, gb), dk in zip(road_bridges, road_decks):
+    foot = gb.buffer(dk['hw'] + 0.3, cap_style=2)
+    ytop = min(min(p_[2], p_[3]) for p_ in dk['pts']) + H0
+    # (the database splits a path where it meets another under the span: the lines near it joined end to end first)
+    _near = [(k, g.intersection(foot.buffer(14.0))) for k, g in (_low[j] for j in _lt.query(foot.buffer(14.0)))]
+    _kw = {}
+    for k, g in _near:
+        for part in getattr(g, 'geoms', [g]):
+            if part.geom_type == 'LineString' and part.length > 0:
+                _kw[part.wkb] = k
+    from shapely.ops import linemerge as _lm
+    _m = _lm([wkb.loads(w_) for w_ in _kw]) if _kw else None
+    for g in (getattr(_m, 'geoms', [_m]) if _m is not None and not _m.is_empty else []):
+        k = max((_kw[w_] for w_ in _kw if wkb.loads(w_).distance(g) < 0.01), key=lambda k_: KIND[k_][1], default=12316)
+        cut = g.intersection(foot)
+        if cut.is_empty or cut.length < 1.0:
+            continue
+        for part in getattr(cut, 'geoms', [cut]):
+            if part.length < 1.0:
+                continue
+            t0, t1 = sorted((g.project(Point(part.coords[0])), g.project(Point(part.coords[-1]))))
+            if t0 < 3.0 or t1 > g.length - 3.0:
+                continue                                   # (a line that ends under the span: not through it)
+            # (its own ground 3 to 6 m out, or 10 to 13 m out where the model's bank reaches further: the lower)
+            OUT_ = lambda t, sg, ss: float(np.median([ground_at(*g.interpolate(float(np.clip(t + sg * s_, 0, g.length))).coords[0]) for s_ in ss]))
+            ya = min(OUT_(t0, -1, (3, 4, 5, 6)), OUT_(t0, -1, (10, 11, 12, 13)))
+            yb = min(OUT_(t1, 1, (3, 4, 5, 6)), OUT_(t1, 1, (10, 11, 12, 13)))
+            if ytop - max(ya, yb) < 2.2:
+                continue                                   # (no room: at the deck's level, not under it)
+            hw_l = road_w(k, g) / 2 + 1.0
+            ta_, tb_ = max(0.0, t0 - 12.0), min(g.length, t1 + 12.0)
+            seg = LineString([g.interpolate(float(t)).coords[0] for t in np.r_[np.arange(ta_, tb_, 1.0), tb_]])
+            bx0, bz0, bx1, bz1 = seg.buffer(hw_l + 2).bounds
+            c0_, c1_ = max(0, int(bx0 - X0)), min(hN.shape[1], int(bx1 - X0) + 2)
+            r0_, r1_ = max(0, int(bz0 - Z0)), min(hN.shape[0], int(bz1 - Z0) + 2)
+            from shapely import points as _pp, distance as _dd, line_locate_point as _llp
+            cx_, cz_ = np.meshgrid(np.arange(c0_, c1_) + X0, np.arange(r0_, r1_) + Z0)
+            pts_c = _pp(cx_.ravel(), cz_.ravel())
+            dl = _dd(seg, pts_c).reshape(cx_.shape)
+            tt_ = (_llp(g, pts_c).reshape(cx_.shape) - ta_) / max(tb_ - ta_, 1e-6)
+            ya, yb = ground_at(*g.interpolate(ta_).coords[0]), ground_at(*g.interpolate(tb_).coords[0])
+            want = ya + (yb - ya) * np.clip(tt_, 0, 1)
+            w_ = np.clip((hw_l + 2.0 - dl) / 2.0, 0, 1)
+            cur = hN[r0_:r1_, c0_:c1_]
+            hN[r0_:r1_, c0_:c1_] = np.where(want < cur, cur * (1 - w_) + want * w_, cur)
+            _carved += 1
+print(' lines under the spans cut through their banks', _carved)
+print(' road bridges', len(road_decks), 'longest %.0f m, approaches graded %d' % (max([b_[1].length for b_ in bridges] or [0]), _graded))
+
 # ---------------------------------------------------------------- sectors
 print('sectors')
 os.environ.setdefault('CITY', 'hameenlinna')
@@ -651,11 +775,10 @@ for k, g in roads:
         r['s'] = 1; r['nomark'] = True
         road_lines.append(r)
         continue
-    # Finland's lines (the Road Traffic Act's markings): a line between opposing traffic is YELLOW (dashed, solid on four
-    # lanes), lane lines and edge lines white; the main and regional roads carry solid white edge lines; a one-way
-    # carriageway (a motorway's half) has a white lane line in its middle and no yellow
-    if not un and row.get('oneway', 0) == 0:
-        r['yc'] = 1
+    # Finland's lines: all white since the end of May 2023 (the Road Traffic Act of 2018 and its three years' change; the
+    # yellow centre lines were painted over, Yle 12 Jun 2023): a dashed centre, solid on four lanes; the main and
+    # regional roads carry solid white edge lines. (`yc`, a yellow centre, stays in src/world/roads.js for a road that
+    # is to keep one.)
     if not un and k in (12111, 12112, 12121, 12122) and w_ >= 5.5:
         r['edges'] = True
     if k == 12316 or k == 12313 or un:
@@ -666,6 +789,16 @@ for k, g in roads:
         c = tone([p_.x for p_ in q], [p_.y for p_ in q]) if q else None
         if c:
             r['c'] = c
+    road_lines.append(r)
+# the roads on the bridges: their lines drawn on the deck (e 1, src/world/roads.js), nothing painted on the ground or the
+# lower road under them (src/world/roadtex.js); tools/bake/under_decks.py then gives a span over land its own top
+for k, g in road_bridges:
+    w_ = round(road_w(k, g), 1)
+    r = {'name': '', 'type': KIND[k][0], 'w': w_, 'e': 1, 'pts': [[round(x, 1), round(z, 1)] for x, z in g.simplify(0.4).coords]}
+    if unpaved(k, g):
+        r['s'] = 2
+    elif k in (12111, 12112, 12121, 12122) and w_ >= 5.5:
+        r['edges'] = True
     road_lines.append(r)
 meta = {
     'origin': {'e': E0, 'n': N0, 'h': H0, 'crs': 'EPSG:3067'},
@@ -697,26 +830,6 @@ json.dump({'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yi
 json.dump({'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}, open(f'{OUT}/signs.json', 'w'))
 for f in ('fuel', 'stores'):
     json.dump({'brands': [], 'st': []}, open(f'{OUT}/{f}.json', 'w'))
-# the roads' bridges (the database's level 1, 21 Dec 2026, with the town): each a deck along its line, its ends on the
-# ground a metre past them and straight between, a little crest over a long span; railings on both sides
-road_decks = []
-def ground_at(x, z):
-    return float(hN[int(np.clip(round(z - Z0), 0, hN.shape[0] - 1)), int(np.clip(round(x - X0), 0, hN.shape[1] - 1))])      # (1 m nodes)
-for k, g in bridges:
-    L_ = g.length
-    ds = np.linspace(0, L_, max(2, int(np.ceil(L_ / 2.0)) + 1))
-    p0, p1 = np.array(g.coords[0]), np.array(g.coords[-1])
-    u0 = p0 - np.array(g.interpolate(min(1.0, L_ / 2)).coords[0]); u0 /= max(np.linalg.norm(u0), 1e-6)
-    u1 = p1 - np.array(g.interpolate(max(0.0, L_ - 1.0)).coords[0]); u1 /= max(np.linalg.norm(u1), 1e-6)
-    y0, y1 = ground_at(*(p0 + u0 * 1.5)), ground_at(*(p1 + u1 * 1.5))
-    hw_ = road_w(k, g) / 2 + 0.4
-    pts_ = []
-    for d in ds:
-        q = g.interpolate(float(d)); f = d / L_
-        y = y0 + (y1 - y0) * f + min(1.2, L_ / 80) * np.sin(np.pi * f)
-        pts_.append([round(q.x, 2), round(q.y, 2), round(float(y - H0), 2), round(float(y - H0), 2)])
-    road_decks.append({'k': 1, 'hw': round(hw_, 2), 'pts': pts_, 'rs': [3] * len(pts_), 'b': 'girder', 'n': 'silta'})
-print(' road bridges', len(road_decks), 'longest %.0f m' % max([b_[1].length for b_ in bridges] or [0]))
 # Zebra crossings and stop lines where Mapillary's street photos found them (tools/fin/mly-marks.py -> marks.json), laid
 # across the street they stand on: a Finnish zebra is bars 0.5 m wide and 0.5 m apart along the road, 3 m long, across the
 # whole carriageway; a stop line 0.5 m wide across the half of the road the point is on. Only on driving roads that are

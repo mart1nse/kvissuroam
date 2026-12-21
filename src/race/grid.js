@@ -39,6 +39,10 @@ export const VELO_GRID = { row: 4, colGap: 2.3, busRow: 3, busColGap: 2.9, rowGa
 // are left out (src/world/prn/audru.js, within LANE_HALF of its middle line).
 export const AUDRU_LANE = (() => { const l = Math.hypot(0.814, 0.581); return { S: [175.6, 370.9], ux: -0.814 / l, uz: -0.581 / l, half: 5.8 }; })();
 export const AUDRU_GRID = { row: 4, colGap: 2.6, busRow: 3, busColGap: 3.4 };
+// Ahvenisto's (Hämeenlinna, ?fin=1, 21 Dec 2026): on the main straight as Toomemägi's, 13 to 15 m of tarmac that runs
+// straight some 100 m back from the line before the last bend: four cars abreast in the middle (Küüni's five, set over
+// towards Kaubamaja, reached the pit wall), three buses, from 6 m behind the line; thirty cars end some 70 m back, still on the straight.
+export const AHV_GRID = { row: 4, colGap: 2.8, busRow: 3, busColGap: 3.6 };
 // how far behind the line a car's middle can stand at most (one car and the rest in buses): the server's box
 export const depthOf = (sh) => Math.max(...Array.from({ length: MAX_ON_GRID + 1 }, (_, c) => {
   const b = MAX_ON_GRID - c;
@@ -72,6 +76,10 @@ export function gridOf(lap) {
     return { A, ux, uz, shape: AUDRU_GRID, depth: depthOf(AUDRU_GRID), side: () => 0 };
   }
   const A = P[N - 30], L = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
+  if (lap.name === 'Ahvenisto') {      // (the grid's line 6 m behind the start line: A is GRID_LINE ahead of it)
+    const ux = (P[0][0] - A[0]) / L, uz = (P[0][1] - A[1]) / L, f = -GRID_LINE - 6;
+    return { A: [P[0][0] + ux * f, P[0][1] + uz * f], ux, uz, shape: AHV_GRID, depth: depthOf(AHV_GRID), side: () => 0 };
+  }
   return { A, ux: (P[0][0] - A[0]) / L, uz: (P[0][1] - A[1]) / L, shape: KUUNI, depth: GRID_DEPTH, side: kuuniSide };
 }
 

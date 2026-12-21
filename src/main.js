@@ -248,7 +248,8 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
+let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
@@ -3182,11 +3183,19 @@ async function boot() {
     // loads again in that city's world and server room, src/city.js goCity) (first in the row, Martin 1 Dec 2026)
     // (a button for each other city: two since Pärnu, ?audru=1)
     if (TLN_FLAG) {
-      const cities = OTHERS.map((c) => `<button data-act="city" data-city="${c}" class="city" title="Drive in ${TITLE[c]} (its own map, lap board and races)"><span>${NAMES[c]}<i data-n="${c}"></i></span></button>`).join('');
+      const cityBtn = (c) => `<button data-act="city" data-city="${c}" class="city" title="Drive in ${TITLE[c]} (its own map, lap board and races)"><span>${NAMES[c]}<i data-n="${c}"></i></span></button>`;
+      // (by country once two countries have cities, ?fin=1: this country's other cities and a flag for each other
+      // country, which shows that country's cities in the row instead, with this country's flag to come back by; Martin
+      // 20 Dec 2026, of the garage: "switching countries then should show the cities on nearly their usual spot")
+      const lands = [...new Set([CITY, ...OTHERS].map(countryOf))];
+      const flagBtn = (k) => `<button data-act="land" data-land="${k}" class="city land" title="Cities in ${k === 'fi' ? 'Finland' : 'Estonia'}"><i class="gflag ${k}"></i><span>${COUNTRY_NAMES[k]}</span></button>`;
+      const rowOf = (land) => OTHERS.filter((c) => countryOf(c) === land).map(cityBtn).join('') + lands.filter((k) => k !== land).map(flagBtn).join('');
+      cityRow = lands.length > 1 ? rowOf : null;
+      const cities = lands.length > 1 ? rowOf(countryOf(CITY)) : OTHERS.map(cityBtn).join('');
       // (two other cities: their buttons as a row of their own under the tracks', Martin 9 Dec 2026 "Cities as separate
       // row?": with a third city's button in the one row it ran under the lap clock's lines on phones and over NO LAP
       // YET on a computer narrower than 1450 px. One other city: first in the tracks' row, as since 1 Dec.)
-      if (OTHERS.length > 1) { tp.innerHTML = `<div class="trow">${tp.innerHTML}</div><div class="crow">${cities}</div>`; tp.classList.add('rows'); }
+      if (OTHERS.length > 1 || cityRow) { tp.innerHTML = `<div class="trow">${tp.innerHTML}</div><div class="crow">${cities}</div>`; tp.classList.add('rows'); }
       else tp.insertAdjacentHTML('afterbegin', cities);
     }
     $('#hud').appendChild(tp);
@@ -4545,6 +4554,16 @@ function cityCounts() {
 
 // the other city (?tln=1): the page loads again there. In a race, a second tap within 3 s, as leaving drops the race
 let cityTap = 0;
+// the driving screen's city row shown for another country (a flag pill in it, ?fin=1): that country's cities and the
+// flags of the others, the online counts asked again for the buttons now there
+function landRow(btn) {
+  btn?.blur?.();
+  const row = document.querySelector('#trackpills .crow');
+  if (!row || !cityRow) return;
+  row.innerHTML = cityRow(btn.dataset.land);
+  cityCountAt = 0; cityCounts();
+}
+
 function switchCity(btn, city) {
   btn?.blur?.();
   const to = city || btn?.dataset?.city || OTHERS[0];
@@ -5568,6 +5587,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'track-rx') { e.target.closest('[data-act]').blur?.(); goRx(); }
   else if (act === 'garage') openGarage();
   else if (act === 'city') switchCity(e.target.closest('[data-act]'));
+  else if (act === 'land') landRow(e.target.closest('[data-act]'));
   else if (act === 'map') { if (!bigmap.isOpen) showOverlay('map'); }
   else if (act === 'cam') { e.target.closest('[data-act]').blur?.(); if (mode === 'drive') nextView(); }
   else if (act === 'options') toggleOptions();

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { sharedKtx2 } from '../../ktx2.js';
 import { jobs } from '../../jobs.js';
+import { warm } from '../../warm.js';
 import { CAR_BACK } from '../carback.js';
 import { bakeCarAOSteps, aoFill, carAOBox } from '../carao.js';
 
@@ -176,6 +177,7 @@ export function useGlbBody(car, file, opts = {}) {
   // steps in the work queue: while somebody drives each liner and the extras get a frame of their own, and behind
   // the menu or in the garage it all runs at once as before. onLoad may be a generator and stop on the way itself.)
   const put = function* (meshes) {
+    let aoProbes = null;
     if (wheelOut) for (const [k, w] of Object.entries(car.wheels)) w.steer.position.x += Math.sign(w.steer.position.x) * (k[0] === 'f' ? wheelOut.front : wheelOut.rear);
     const keep = new Set(Object.values(car.wheels).map((w) => w.steer));
     for (const o of standIn) if (!keep.has(o)) o.visible = false;
@@ -200,6 +202,21 @@ export function useGlbBody(car, file, opts = {}) {
         const steps = bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === glb, gain: 0.6 });
         for (;;) { if (steps.next().done) break; if (jobs.late()) yield; }
       }
+      // (the marked materials' programs made ahead on stand-ins before the mark goes on, so nothing is linked inside a
+      // drawing: the nightly drawn lap of 21 Dec 2026 found the M3's body and plate programs linked in one on Rapla's lap)
+      aoProbes = [];
+      car.group.traverse((o) => {
+        if (!o.isMesh || o.name !== glb || !o.geometry.attributes.carAO) return;
+        const m = o.material.clone(); m.userData.carAO = true;
+        const p = new THREE.Mesh(o.geometry, m); p.castShadow = o.castShadow; p.receiveShadow = o.receiveShadow;
+        aoProbes.push(p);
+      });
+      if (aoProbes.length) {
+        let done = false;
+        const g = new THREE.Group(); for (const p of aoProbes) g.add(p);
+        try { warm.ready(g).then(() => { done = true; }, () => { done = true; }); } catch (e) { done = true; }
+        for (let k = 0; !done && k < 240; k++) yield 'wait';
+      }
       car.group.traverse((o) => { if (o.isMesh && o.name === glb && o.geometry.attributes.carAO) o.material.userData.carAO = true; });
     }
     if (onLoad) {
@@ -216,6 +233,7 @@ export function useGlbBody(car, file, opts = {}) {
       car.group.add(l);
     }
     if (car.ownAO) { aoFill(car.group); carAOBox(car.group); }
+    if (aoProbes) for (const p of aoProbes) p.material.dispose();   // (once the car's own are drawn: pinned programs stay)
   };
   car.ready = load(`${import.meta.env.BASE_URL}models/${file}`).then((meshes) => {
     if (!meshes.length) return undefined;

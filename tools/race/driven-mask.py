@@ -8,6 +8,7 @@ lawns and fields beside them), the laps' areas and the map spots keep their own 
 
   python3 tools/race/driven-mask.py            fetch the live stats and bake all three cities
   python3 tools/race/driven-mask.py FILE.json  bake from a saved /api/stats?days=all answer
+  python3 tools/race/driven-mask.py hameenlinna  the hidden fifth city: its whole map, no heat map
 
 Writes <city data>/driven.png (R: how much litter, G: how wild: no bare earth, molehills or flowers towards the town
 centre, where the grass is a kept lawn) and driven.json (its frame). Two pixels a square (125 m), a few KB. Run it again
@@ -92,7 +93,28 @@ def bake(city, stats):
     print(f'  {W} x {H} px over {W * HEAT / PX / 1000:.1f} x {H * HEAT / PX / 1000:.1f} km')
 
 
+def whole(data, centre, r0, r1):
+    """A city with no heat map yet (Hämeenlinna, hidden behind ?fin=1 and sending no stats): the field's litter on the
+    grass of the whole map (Martin, 21 Dec 2026: "Regular land needs perhaps some realism all over?"), a kept lawn's
+    share of it and no wildness round the town centre, as the other cities have towards theirs."""
+    co = json.load(open(os.path.join(ROOT, data, 'meta.json')))['coarse']
+    c0, c1 = int(co['x0'] // HEAT), int(-(-co['x1'] // HEAT)); r0c, r1c = int(co['z0'] // HEAT), int(-(-co['z1'] // HEAT))
+    W, H = (c1 - c0) * PX, (r1c - r0c) * PX
+    gx = (c0 * HEAT) + (np.arange(W) + 0.5) * HEAT / PX
+    gz = (r0c * HEAT) + (np.arange(H) + 0.5) * HEAT / PX
+    d = np.hypot(gx[None, :] - centre[0], gz[:, None] - centre[1])
+    img = np.zeros((H, W, 3), np.uint8)
+    img[..., 0] = np.round((0.5 + 0.5 * smooth(r0 * 0.6, r1, d)) * 255)
+    img[..., 1] = np.round(smooth(r0, r1, d) * 255)
+    Image.fromarray(img).save(os.path.join(ROOT, data, 'driven.png'))
+    json.dump({'x0': c0 * HEAT, 'z0': r0c * HEAT, 'w': W * HEAT / PX, 'h': H * HEAT / PX, 'n': [W, H], 'squares': 0},
+              open(os.path.join(ROOT, data, 'driven.json'), 'w'))
+    print(f'hameenlinna: whole map, {W} x {H} px')
+
+
 def main():
+    if sys.argv[1:] == ['hameenlinna']:
+        return whole('public/data/hml', (2560.0, 930.0), 900.0, 2200.0)
     if len(sys.argv) > 1:
         stats = json.load(open(sys.argv[1]))
     else:

@@ -651,6 +651,39 @@ pm = rast([Polygon(a['outer'], a.get('holes', [])) for a in pave_polys]) > 0
 surf[pm & (surf != WATER)] = PAVED
 del lab, cand, pm
 print(' pavements: %d pieces, %d points, %.2f km2' % (len(pave_polys), npts, sum(Polygon(a['outer']).area for a in pave_polys) / 1e6))
+# ---- the circuit's daylight structure (ChatGPT's dry plan of 21 Dec 2026, #2274: "Estimate sky exposure from 8 directions
+# with 2, 4, 8 and 16 m taps ... Separate close contact occlusion from broad canopy shade ... Check the orthophoto's existing
+# shadows first to avoid double darkening"). The photo was flown at midday with the crowns' shade in it, so the crowns are
+# left out (their shade is the photo's own) and what is added is the ground's own: the foot of a cut or a bank, a ditch's
+# bottom, the lower road's trench at the crossing, the tunnel's approaches. For each 1 m node the steepest rise in 8
+# bearings, near (2 and 4 m) and broad (8 and 16 m) apart, the mean of their sines the share of sky the ground hides; the
+# photo darkened by at most a quarter there (near 0.5, broad 0.25, the broad blurred 1.5 m), eased out over the pack's last
+# 40 m. A ground photo that already shows a shadow there is darkened less (by its own brightness against the 15 m mean).
+ox_, oz_ = int(SX0 - 20 - X0), int(SZ0 - 20 - Z0)
+hb = hN[oz_:oz_ + int(SZ1 - SZ0 + 40), ox_:ox_ + int(SX1 - SX0 + 40)].astype('float32')
+near_o = np.zeros_like(hb); broad_o = np.zeros_like(hb)
+for b_ in range(8):
+    a_ = b_ * np.pi / 4; dx_, dz_ = np.cos(a_), np.sin(a_)
+    for taps, acc in (((2, 4), near_o), ((8, 16), broad_o)):
+        best = np.zeros_like(hb)
+        for t_ in taps:
+            sh = ndimage.shift(hb, (-dz_ * t_, -dx_ * t_), order=1, mode='nearest')
+            best = np.maximum(best, np.arctan(np.maximum(sh - hb, 0) / t_))
+        acc += np.sin(best) / 8
+broad_o = ndimage.gaussian_filter(broad_o, 1.5)
+canopy = ndimage.binary_dilation(chm[oz_:oz_ + hb.shape[0], ox_:ox_ + hb.shape[1]] > 2.0, iterations=2)
+dark = np.clip(0.5 * near_o + 0.25 * broad_o, 0, 0.25) * ~canopy
+_ry, _rx = np.arange(hb.shape[0])[:, None], np.arange(hb.shape[1])[None, :]
+ex_ = np.minimum(np.minimum(_rx - 20, hb.shape[1] - 21 - _rx), np.minimum(_ry - 20, hb.shape[0] - 21 - _ry)).astype('float32')
+dark *= np.clip(ex_ / 40.0, 0, 1)
+dark2 = np.repeat(np.repeat(dark, 2, 0), 2, 1)
+r0e, c0e = oz_ * 2, ox_ * 2
+pe = ext[r0e:r0e + dark2.shape[0], c0e:c0e + dark2.shape[1]]
+lumP = pe.mean(2); rel = lumP / np.maximum(ndimage.uniform_filter(lumP, 30), 1)
+dark2 = dark2[:pe.shape[0], :pe.shape[1]] * np.clip(rel, 0.4, 1.0)          # (a shadow the photo already has: less)
+ext[r0e:r0e + pe.shape[0], c0e:c0e + pe.shape[1]] = np.clip(pe * (1 - dark2[..., None]), 0, 255).astype('uint8')
+print(' daylight structure: %.0f m2 darkened over 3 %%, mean %.1f %%, most %.0f %%' % ((dark > 0.03).sum(), 100 * dark[dark > 0.03].mean() if (dark > 0.03).any() else 0, 100 * dark.max()))
+del hb, near_o, broad_o, canopy, dark, dark2, pe, lumP, rel, ex_
 sec_meta = []
 for sx, sz in SECS:
     div = 2 if (sx, sz) in HI else 1

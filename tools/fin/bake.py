@@ -128,6 +128,9 @@ if WIDE:
     # (its ground is the 2 m elevation model's cells, a regular lattice: read by bilinear steps below, and only those
     # within 60 m of the pack go into the triangulation with the pack's scans; the outline's 17 million cells would not fit it)
     DEM = np.c_[x, z, y][out08 & (cls == 2)]
+    if os.environ.get('FIN_DROP_DEM'):          # (a test of the gap check below: a sheet's box taken out, 'x0,z0,x1,z1')
+        _b = [float(v) for v in os.environ['FIN_DROP_DEM'].split(',')]
+        DEM = DEM[~((DEM[:, 0] > _b[0]) & (DEM[:, 0] < _b[2]) & (DEM[:, 1] > _b[1]) & (DEM[:, 1] < _b[3]))]
     near08 = (DEM[:, 0] > SX0 - 60) & (DEM[:, 0] < SX1 + 60) & (DEM[:, 1] > SZ0 - 60) & (DEM[:, 1] < SZ1 + 60)
     G.append(DEM[near08]); VEG.append(np.c_[x, z, y][out08 & (cls != 2)])
     print(' 2008 scan outside the pack: %d ground, %d other' % ((out08 & (cls == 2)).sum(), (out08 & (cls != 2)).sum()))
@@ -172,6 +175,23 @@ if WIDE:
     lat = np.full((ri_.max() + 1, ci_.max() + 1), np.nan, 'float32'); lat[ri_, ci_] = DEM[:, 2]
     D = ndimage.map_coordinates(lat, [(gz - zo) / 2, (gx - xo) / 2], order=1, cval=np.nan).astype('float64')
     del lat, ci_, ri_
+    # A sheet missing from the elevation model (ChatGPT's follow-up to #2269, agents/from-chatgpt.md, 21 Dec 2026): the
+    # lattice check above holds a sheet half a cell off, but a sheet left out altogether leaves only empty cells, which the
+    # fill below draws out from the nearest ground without a word. So the biggest stretch of empty cells inside the
+    # outline and off the pack (worked at 8 m) is said and stops the bake past 200 by 200 m: lakes have the model's cells too.
+    _hole = ~np.isfinite(D[::8, ::8])
+    if CITY_LINE is not None:
+        _hole &= rast([CITY_LINE], res=8.0, nx=_hole.shape[1], nz=_hole.shape[0]) > 0
+    _hole &= ~(rast([box(SX0 - 50, SZ0 - 50, SX1 + 50, SZ1 + 50)], res=8.0, nx=_hole.shape[1], nz=_hole.shape[0]) > 0)   # (the pack's scans, triangulated below)
+    _lab, _n = ndimage.label(_hole)
+    _sz = ndimage.sum(_hole, _lab, np.arange(1, _n + 1)) * 64 if _n else np.zeros(1)
+    _big = int(np.argmax(_sz)) if _n else 0
+    _c = ndimage.center_of_mass(_hole, _lab, _big + 1) if _n else (0, 0)
+    print(' elevation model gaps inside the outline: %d, the biggest %.0f m2 at x %.0f z %.0f' % (_n, _sz.max(), X0 + _c[1] * 8, Z0 + _c[0] * 8))
+    assert _sz.max() < 40000, 'a stretch of the outline with no elevation model under it: a sheet missing? run tools/fin/wide.py again'
+    if os.environ.get('FIN_GROUND_ONLY'):
+        sys.exit(0)
+    del _hole, _lab
     near = (gx > SX0 - 50) & (gx < SX1 + 50) & (gz > SZ0 - 50) & (gz < SZ1 + 50)
     lin = LinearNDInterpolator(Gg[:, :2], Gg[:, 2])
     D[near] = lin(gx[near], gz[near])

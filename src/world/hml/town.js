@@ -13,6 +13,8 @@
 import * as THREE from 'three';
 import { skinHouses, paintWall } from '../houseskin.js';
 import { still } from '../../still.js';
+import { grainy, metreUV } from '../grain.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const SITES = [
   { name: 'hml town hall', at: [2568.5, 949.6], r: 26, face: [[2577.3, 934.0], [2551.6, 943.7]], draw: 'hall', set: 'square' },
@@ -187,8 +189,12 @@ function front(P, W, d) {
       if (sp.fascia) P.r(0, h - 0.8, L, h - 0.2, sp.fascia);
       if (sp.awnings) for (let k = 0; k < m; k++) { const x0 = k * L / m + 0.4, x1 = (k + 1) * L / m - 0.4; if (x1 - x0 > 1) P.poly([[x0, h - 0.95], [x1, h - 0.95], [x1, h - 1.6], [x0, h - 1.6]], sp.awnings); }
     }
+    if (d.bands) {                     // horizontal bands of a darker render over the upper floor (Jugend, Skogster's)
+      const b = d.bands, y1 = head - (b.under ?? 0.2);
+      for (let k = 0; k < (b.n ?? 4); k++) { const y = y1 - k * (b.pitch ?? 0.5); P.r(0, y - (b.w ?? 0.24), L, y, b.col); }
+    }
     if (d.frieze) P.r(0, head + 0.12, L, head + 0.5, d.frieze);
-    if (roof > 0.4) darkRoof(P, L, top - roof, top, { cornice: d.trim || TRIM });
+    if (roof > 0.4) darkRoof(P, L, top - roof, top, { cornice: d.trim || TRIM, col: d.roofCol });
     else P.r(0, top - 0.25, L, top, d.cap || 'rgba(40,40,44,0.55)');
   } });
 }
@@ -249,7 +255,70 @@ const STREETS = [
   { at: [2338, 938], r: 30, d: { n: 5, kind: 'smooth', wall: [196, 196, 190], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', fascia: '#1f3f6a' }, parapet: 0.8 } }, // 1959 grey pebble
   { at: [2777, 864], r: 30, d: { n: 6, kind: 'smooth', wall: [80, 80, 84], ribbon: '#5a5a5e', win: { pitch: 1.9, glass: '#3e4a5c', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1975 dark
   { at: [2740, 790], r: 30, d: { n: 5, kind: 'plaster', wall: [214, 196, 160], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1998 beige
+  // Raatihuoneenkatu 11 (Skogster, Jugend): cream render, a grey granite base, the ground floor in tall shop windows,
+  // dark grey-green bands over the upper floor, a plain cap; its round corner tower is a shape of its own (TOWERS)
+  { at: [2712, 858], r: 40, d: { n: 3, kind: 'plaster', wall: [234, 230, 212], trim: '#f4f1e6', plinth: { h: 0.9, type: 'plaster', col: '#8e8580' }, shop: { h: 4.6, wall: '#e6e1d0', glass: '#3c4656', pitch: 3.2 }, win: { w: 1.2, pitch: 2.6, glass: '#4f5d74', frame: '#f4f1e6', surround: 0.12 }, winH: 1.9, bands: { col: 'rgba(78,92,84,0.85)', n: 4, pitch: 0.55, w: 0.26 }, parapet: 1.1, cap: '#d8d2c0' } },
 ];
+
+// round corner towers with a copper dome: [x, z, radius, metres over the eaves to the dome's foot] (Skogster's at
+// Kirkkorinne, read off the footprint's bevelled corner and the street photograph's proportions)
+const TOWERS = [{ at: [2684.3, 871.6], r: 3.2, rise: 3.4, house: [2712, 858] }];
+
+function towerShape(x, y0, eaves, z, t) {
+  const cream = new THREE.Color(0xeeead8), band = new THREE.Color(0x56635a), copper = new THREE.Color(0x6f9c82), dark = new THREE.Color(0x3f5a4c);
+  const parts = [], col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.toNonIndexed ? g : g; };
+  const cyl = (r0, r1, h, y, c, open = true) => { const g = new THREE.CylinderGeometry(r1, r0, h, 20, 1, open).translate(x, y + h / 2, z); parts.push(col(g.index ? g.toNonIndexed() : g, c)); };
+  const top = eaves + t.rise;
+  cyl(t.r, t.r, top - y0, y0, cream);
+  for (let k = 0; k < 4; k++) cyl(t.r + 0.04, t.r + 0.04, 0.28, eaves - 2.2 + k * 0.55, band);       // the bands, as on the walls
+  cyl(t.r + 0.25, t.r + 0.25, 0.3, top - 0.3, cream, false);                                           // the cornice
+  // the dome: a bell of copper on a short drum, a lantern of eight posts and a small cap
+  const prof = [];
+  for (let k = 0; k <= 10; k++) { const a = k / 10; prof.push(new THREE.Vector2((t.r + 0.1) * Math.cos(a * Math.PI / 2) ** 0.8 + 0.01, top + 2.4 * Math.sin(a * Math.PI / 2))); }
+  const dome = new THREE.LatheGeometry(prof, 20).translate(x, 0, z);
+  parts.push(col(dome.index ? dome.toNonIndexed() : dome, copper));
+  const ly = top + 2.1;
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, g = new THREE.BoxGeometry(0.22, 1.4, 0.22).translate(x + Math.cos(a) * 1.05, ly + 0.7, z + Math.sin(a) * 1.05); parts.push(col(g.toNonIndexed(), dark)); }
+  cyl(0.8, 0.8, 1.3, ly, dark);
+  const cap = [];
+  for (let k = 0; k <= 6; k++) { const a = k / 6; cap.push(new THREE.Vector2(1.3 * Math.cos(a * Math.PI / 2) + 0.01, ly + 1.4 + 0.9 * Math.sin(a * Math.PI / 2))); }
+  cap.push(new THREE.Vector2(0.06, ly + 2.3), new THREE.Vector2(0.01, ly + 3.0));
+  const cg = new THREE.LatheGeometry(cap, 16).translate(x, 0, z);
+  parts.push(col(cg.index ? cg.toNonIndexed() : cg, copper));
+  for (const g of parts) { if (g.attributes.uv) g.deleteAttribute('uv'); if (g.attributes.normal) g.deleteAttribute('normal'); }
+  const g = mergeGeometries(parts);
+  g.computeVertexNormals();
+  return metreUV(g, 'plaster');
+}
+
+// the top of a house (its highest wall corner) by its base in its map square
+function houseTop(world, secKey, b) {
+  const [sx, sz] = secKey.split('_').map(Number);
+  const s = world.sectors.get((sx + 512) * 4096 + (sz + 512));
+  if (!s || !s.buildings || !s.buildings.nv) return null;
+  const { nv, buf, offset } = s.buildings;
+  const pq = new Int16Array(buf.slice(offset, offset + nv * 6)), base = new Int16Array(buf.slice(offset + nv * 13, offset + nv * 15));
+  let top = -1e9;
+  for (let v = 0; v < nv; v++) if (base[v - (v % 3)] === b) top = Math.max(top, pq[v * 3 + 1] * 0.01);
+  return top > -1e9 ? top : null;
+}
+
+// The old timber houses (the register's wood façades built by 1935, the realism review's Lukiokatu and Palander House
+// photographs as the kind): board cladding in the old colours, white corner boards and window trim, a grey stone base
+// and the sheet-metal roof the bake stood up as wall. [x, z, floors, year] from the register (tools/fin/facades.py's cache).
+const TIMBER_AT = [[1388, 1140, 3, 1932], [1442, 1144, 2, 1930], [1592, 1533, 1, 1920], [1633, 901, 2, 1925], [1652, 944, 2, 1929], [1694, 880, 2, 1928], [1760, 819, 2, 1923], [1845, 816, 2, 1930], [1928, 1157, 1, 1880], [1947, 216, 2, 1922], [1952, 1189, 1, 1880], [1969, 1229, 1, 1880], [1979, 1545, 2, 1922], [1985, 249, 1, 1908], [2038, 1701, 2, 1915], [2081, 1655, 2, 1920], [2093, 911, 2, 1920], [2143, 1058, 2, 1920], [2169, 1061, 1, 1920], [2194, 953, 1, 1920], [2235, 654, 1, 1920], [2364, 1194, 2, 1922], [2399, 1180, 2, 1923], [2422, 469, 1, 1920], [2422, 1173, 2, 1920], [2444, 449, 1, 1920], [2512, 553, 1, 1920], [2512, 641, 1, 1920], [3148, -65, 2, 1930], [3360, 219, 2, 1921], [3425, 182, 2, 1924], [3476, 252, 2, 1932]];
+const TIMBER_COL = [[[214, 170, 88], '#7a3b30'], [[232, 214, 150], '#3e4148'], [[176, 198, 168], '#7a3b30'], [[150, 70, 52], '#3e4148'], [[228, 222, 204], '#5a3a30'], [[206, 150, 92], '#3e4148']];
+function timberSets() {
+  const sets = [];
+  for (const [x, z, n, y] of TIMBER_AT) {
+    const k = Math.abs(Math.round(Math.sin(x * 12.99 + z * 78.23) * 43758)) % TIMBER_COL.length, [wall, roofCol] = TIMBER_COL[k];
+    const S = { at: [x, z], r: 20, draw: 'front', d: { n, kind: 'wood', wall, roofCol, trim: '#f4f1ea', corners: 0.2, plinth: { h: 0.8, type: 'plaster', col: '#7e7a76' }, win: { w: 1.0, pitch: 2.6, glass: '#4a5468', frame: '#f4f1ea', surround: 0.14 }, winH: 1.45, roof: n > 1 ? 2.2 : 1.6, parapet: 0.3, weather: 0.5 } };
+    let set = sets.find((t) => Math.hypot(t[0].at[0] - x, t[0].at[1] - z) < 320);
+    if (!set) sets.push((set = []));
+    set.push({ name: `hml timber ${x},${z} (${y})`, ...S });
+  }
+  return sets;
+}
 
 export function createHmlTown(scene, world, { shadows = true } = {}) {
   const done = new Set(), claimed = new Set();     // (a house painted by one set is left alone by the others)
@@ -257,6 +326,7 @@ export function createHmlTown(scene, world, { shadows = true } = {}) {
   for (const S of SITES) { const l = sets.get(S.set) || []; l.push(S); sets.set(S.set, l); }
   sets.get('square').push(...SQUARE.map((q, k) => ({ name: `hml square ${k}`, ...q, draw: 'front' })));
   sets.set('streets', [{ name: 'hml streets centre', at: [2560, 930], skip: true }, ...STREETS.map((q, k) => ({ name: `hml street ${k}`, ...q, draw: 'front' }))]);
+  timberSets().forEach((l, k) => sets.set(`timber ${k}`, l));
   const PPM = { square: 18, station: 18, streets: 12 };
   const wallsOf = (S) => {
     if (S.draw === 'hall') {
@@ -291,7 +361,15 @@ export function createHmlTown(scene, world, { shadows = true } = {}) {
         const group = still(new THREE.Group());
         group.name = `hml ${name}`;
         scene.add(group);
-        skinHouses(world, group, houses, { label: `hml ${name}`, shadows, ppm: PPM[name] || 18, far: 12 });
+        skinHouses(world, group, houses, { label: `hml ${name}`, shadows, ppm: PPM[name] || (name.startsWith('timber') ? 12 : 18), far: 12 });
+        if (name === 'streets') for (const t of TOWERS) {
+          const sec = keyOf(...t.house), b = baseNear(world, sec, ...t.house), top = b === null ? null : houseTop(world, sec, b);
+          if (top === null) continue;
+          const [x, z] = t.at, y0 = world.heightAt(x, z) - 0.5;
+          const m = new THREE.Mesh(towerShape(x, y0, top, z, t), grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster'));
+          m.name = 'hml corner tower'; m.castShadow = shadows; m.receiveShadow = shadows;
+          group.add(m);
+        }
       }
     },
   };

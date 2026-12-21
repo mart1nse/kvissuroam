@@ -133,3 +133,17 @@ paint on wrong layers, wideness etc etc. driving around showed some gaps and jum
   no longer paved but under the roads below. Run it after `bake.py` and before `ortho-ktx2.mjs`.
 - Check: `OT_DATA=public/data/hml/ node tools/overpass-test.mjs` (207 places before, 78 after; the 4 m "obstacles" left
   are the map's own edge where a road leaves it).
+
+## Signs, crossings, wear, pond, facades (21 Dec 2026, the realism review's rest)
+- `signs.py` (run by `bake.py` when `FIN_DR` is set; or `python3 tools/fin/signs.py /tmp/fin/dr public/data/hml`): Digiroad's
+  signs and signals into `props.json`. A sign point lies on its link's middle line at `SIJAINTI_M`; `LIIKSUUNTA` 4 serves the
+  traffic along the link's digitised way, 3 against it (read off the data: speed signs' new limits and yield signs at link
+  ends). Set on the right verge (half the Digiroad width + 1.2 m), facing the oncoming cars; two plates a post at most.
+  The game's sign atlas paints Finland's yellow fields and its E1 crossing on a Hämeenlinna page; columns 14 to 16 are
+  60, 70, 80 km/h there. Digiroad's crossings (SUOJATIE, E1 signs) add a zebra where the street photos found none within 8 m.
+- `src/world/hml/ahvenisto-pond.json`: the pond inside the bend left of the lap (read off the 2026 photo; the scan has
+  ground returns in its reeds, so the bake's water finder missed it). The bake makes it water, the lap's file its reeds.
+- The tarmac's wear in `ahvenisto.js` (patches, crack seals, paler edges, braking rubber before sharp bends): seeded, not
+  from a photo, one multiply mesh (Pirita's material).
+- `src/world/hml/town.js`: Raatihuoneenkatu 11 (Skogster) with its banded upper floor and a copper-domed corner tower
+  (`TOWERS`), and the register's timber houses built by 1935 painted as board-clad with white trim (`TIMBER_AT`).

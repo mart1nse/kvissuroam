@@ -10,7 +10,7 @@ import { cardOnlyAttrs } from './cardonly.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
-import { DATA, RICH_LOOK, RICH_TOWN } from '../city.js';
+import { DATA, HML, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { fogBlack } from '../fogblack.js';
 import { addRay, rayCount, rayMesh } from './lightrays.js';
 
@@ -184,7 +184,7 @@ function shaftPiece(sh, y0, y1) {
 
 // sign faces in one strip: speed, prohibit, no entry, mandatory, warning, yield, priority, crossing, info, stop,
 // speed 40, parking, speed 30, keep right, 20 km/h zone, no parking zone, steep hill (%), children, no stopping,
-// no parking, bus stop
+// no parking, bus stop (in Hämeenlinna 14 to 16 are 60, 70 and 80 km/h: tools/fin/signs.py)
 function signAtlas() {
   const S = 96, cv = document.createElement('canvas');
   cv.width = S * FACES; cv.height = S;
@@ -193,17 +193,19 @@ function signAtlas() {
   const disc = (r, fill) => { c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = fill; c.fill(); };
   const poly = (pts, fill) => { c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = fill; c.fill(); };
   const red = '#d6263c', blue = '#1f55b5', white = '#f4f2f0', yellow = '#f5c228';
-  at(0); disc(44, red); disc(33, white); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('50', 0, 2);
-  at(1); disc(44, red); disc(33, white); c.rotate(-0.78); c.fillStyle = red; c.fillRect(-36, -5, 72, 10);
+  // (Finland: prohibitions, limits, yield and warnings on a yellow field, Hämeenlinna's pages)
+  const field = HML ? '#f3c63a' : white;
+  at(0); disc(44, red); disc(33, field); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('50', 0, 2);
+  at(1); disc(44, red); disc(33, field); c.rotate(-0.78); c.fillStyle = red; c.fillRect(-36, -5, 72, 10);
   at(2); disc(44, red); c.fillStyle = white; c.fillRect(-30, -8, 60, 16);
   at(3); disc(44, blue); poly([[0, -28], [20, -2], [8, -2], [8, 28], [-8, 28], [-8, -2], [-20, -2]], white);
-  at(4); poly([[0, -44], [46, 38], [-46, 38]], red); poly([[0, -24], [28, 28], [-28, 28]], white); c.fillStyle = '#18161c'; c.fillRect(-3, -6, 6, 20); c.fillRect(-3, 18, 6, 6);
-  at(5); poly([[-46, -38], [46, -38], [0, 44]], red); poly([[-28, -27], [28, -27], [0, 24]], white);
+  at(4); poly([[0, -44], [46, 38], [-46, 38]], red); poly([[0, -24], [28, 28], [-28, 28]], field); c.fillStyle = '#18161c'; c.fillRect(-3, -6, 6, 20); c.fillRect(-3, 18, 6, 6);
+  at(5); poly([[-46, -38], [46, -38], [0, 44]], red); poly([[-28, -27], [28, -27], [0, 24]], field);
   at(6); poly([[0, -46], [46, 0], [0, 46], [-46, 0]], white); poly([[0, -32], [32, 0], [0, 32], [-32, 0]], yellow);
   at(7); c.fillStyle = blue; c.fillRect(-42, -42, 84, 84); poly([[0, -30], [32, 28], [-32, 28]], white); c.fillStyle = '#18161c'; c.fillRect(-4, -8, 8, 22); disc(0, '#000'); c.beginPath(); c.arc(0, -14, 5, 0, 7); c.fill();
   at(8); c.fillStyle = blue; c.fillRect(-42, -42, 84, 84); c.fillStyle = white; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('i', 0, 4);
   at(9); poly([[-19, -46], [19, -46], [46, -19], [46, 19], [19, 46], [-19, 46], [-46, 19], [-46, -19]], red); c.fillStyle = white; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('STOP', 0, 2);
-  at(10); disc(44, red); disc(33, white); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('40', 0, 2);
+  at(10); disc(44, red); disc(33, field); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('40', 0, 2);
   at(11); c.fillStyle = blue; c.fillRect(-40, -44, 80, 88); c.fillStyle = white; c.font = 'bold 62px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('P', 0, 4);
   at(13); disc(44, blue); c.rotate(Math.PI * 0.75); poly([[0, -30], [20, -4], [8, -4], [8, 28], [-8, 28], [-8, -4], [-20, -4]], white); c.setTransform(1, 0, 0, 1, 0, 0);
   for (const k of [14, 15]) {                    // zone signs: a white board, ALA over the roundel
@@ -214,16 +216,16 @@ function signAtlas() {
     else { disc(30, red); disc(23, blue); c.rotate(0.78); c.fillStyle = red; c.fillRect(-4, -26, 8, 52); c.setTransform(1, 0, 0, 1, 0, 0); }
   }
   // steep climb: the wedge of a hill and the per cent sign
-  at(16); poly([[0, -44], [46, 38], [-46, 38]], red); poly([[0, -24], [28, 28], [-28, 28]], white); poly([[-20, 24], [16, 24], [16, 4]], '#18161c'); c.fillStyle = '#18161c'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('12%', -3, 5);
+  at(16); poly([[0, -44], [46, 38], [-46, 38]], red); poly([[0, -24], [28, 28], [-28, 28]], field); poly([[-20, 24], [16, 24], [16, 4]], '#18161c'); c.fillStyle = '#18161c'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('12%', -3, 5);
   // children: two running figures
-  at(17); poly([[0, -44], [46, 38], [-46, 38]], red); poly([[0, -24], [28, 28], [-28, 28]], white);
+  at(17); poly([[0, -44], [46, 38], [-46, 38]], red); poly([[0, -24], [28, 28], [-28, 28]], field);
   for (const [fx, fh] of [[-7, 1], [8, 0.8]]) { c.fillStyle = '#18161c'; c.beginPath(); c.arc(fx, 2 - 9 * fh, 4 * fh, 0, 7); c.fill(); poly([[fx - 3 * fh, 6 - 4 * fh], [fx + 4 * fh, 6 - 4 * fh], [fx + 5 * fh, 16], [fx + 9 * fh, 25], [fx + 5 * fh, 25], [fx, 17], [fx - 6 * fh, 25], [fx - 9 * fh, 24], [fx - 3 * fh, 14]], '#18161c'); }
   // no stopping (cross) and no parking (one bar)
   at(18); disc(44, red); disc(34, blue); c.fillStyle = red; c.rotate(0.785); c.fillRect(-36, -5, 72, 10); c.rotate(-1.57); c.fillRect(-36, -5, 72, 10);
   at(19); disc(44, red); disc(34, blue); c.fillStyle = red; c.rotate(0.785); c.fillRect(-36, -5, 72, 10);
   // bus stop
   at(20); c.fillStyle = blue; c.fillRect(-40, -44, 80, 88); c.fillStyle = white; c.fillRect(-27, -30, 54, 60); c.fillStyle = '#18161c'; c.fillRect(-20, -18, 40, 30); c.fillStyle = white; c.fillRect(-16, -14, 32, 12); c.fillStyle = '#18161c'; c.beginPath(); c.arc(-11, 15, 5, 0, 7); c.arc(11, 15, 5, 0, 7); c.fill();
-  at(12); disc(44, red); disc(33, white); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('30', 0, 2);
+  at(12); disc(44, red); disc(33, field); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('30', 0, 2);
   // shared path for walkers and cyclists: a walker over a bicycle
   at(21); disc(44, blue); c.fillStyle = white;
   c.beginPath(); c.arc(0, -31, 4.5, 0, 7); c.fill(); poly([[-4, -25], [4, -25], [5, -15], [9, -5], [5, -5], [0, -13], [-5, -5], [-9, -5], [-5, -15]], white);
@@ -237,6 +239,19 @@ function signAtlas() {
   at(23); c.fillStyle = '#18161c'; c.fillRect(-40, -44, 80, 88); c.fillStyle = white; c.fillRect(-37, -41, 74, 82);
   poly([[-16, -32], [-4, -14], [-12, -14], [-12, 32], [-20, 32], [-20, -14], [-28, -14]], '#18161c');
   poly([[20, 32], [12, 32], [12, 4], [-2, -8], [-2, 0], [-10, -18], [10, -20], [4, -14], [20, 0]], '#18161c');
+  // Hämeenlinna has no Estonian zone, hill or lane boards: those three columns are its 60, 70 and 80 km/h
+  if (HML) {
+    // the crossing: a walker on the white triangle over three bars of a zebra (Finland's E1)
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(7 * S, 0, S, S);
+    at(7); c.fillStyle = blue; c.fillRect(-42, -42, 84, 84); poly([[0, -32], [34, 30], [-34, 30]], white);
+    c.fillStyle = '#18161c'; c.beginPath(); c.arc(1, -13, 4, 0, 7); c.fill();
+    poly([[-3, -8], [4, -8], [6, 3], [11, 14], [7, 15], [2, 6], [-3, 15], [-8, 14], [-3, 3]], '#18161c');
+    for (const bx of [-20, -6, 8]) c.fillRect(bx, 20, 10, 5);
+    for (const [k, v] of [[14, '60'], [15, '70'], [16, '80']]) {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(k * S, 0, S, S);
+      at(k); disc(44, red); disc(33, field); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(v, 0, 2);
+    }
+  }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;

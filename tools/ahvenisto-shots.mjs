@@ -24,6 +24,12 @@ const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: 
   // the paddock's buildings and the grandstand
   stand: [8, [0, 2, 4, 45, 3, -16, 60]], paddock: [40, [0, 3, -3, 40, 2, 40, 70]], stadium: [60, [-90, 70, 70, 60, 0, -10, 55]], hallview: [70, [0, 2, -4, 30, 4, 50, 60]],
   // from a drone, straight down, part by part round the lap (the white lines are the game's own edges)
+  // the pond inside the bend left of the lap at 1,860 m and its reeds; the braking wear and patched apron at the first
+  // hairpin (ChatGPT's realism review, Martin "Do all except of the memory runs")
+  pond: [920, [-6, 3, 4, 30, 0, -22, 60]], wear: [112, [-5, 1.6, 0, 16, 0, 1, 60]], wear2: [700, [-5, 1.6, 0, 16, 0, 0, 60]],
+  // in town, a camera of its own in the world: [-2, [car x, car z, eye x, y over the ground, z, target x, y, z, fov]]
+  signclose: [-2, [-10, -640, -13.7, 2.2, -645.3, -19, 2.4, -648, 40]], signs: [-2, [-12, -655, -40, 1.7, -640, 10, 1.5, -660, 60]], signs2: [-2, [4070, 1005, 4040, 1.7, 1030, 4080, 2, 1000, 60]],
+  skogster: [-2, [2660, 895, 2664, 1.7, 893, 2705, 7, 868, 62]], timber: [-2, [2399, 1205, 2392, 1.7, 1210, 2402, 3, 1180, 60]],
   d0: [0, [0.5, 130, 0, 0, 0, 0, 60]], d128: [128, [0.5, 130, 0, 0, 0, 0, 60]], d256: [256, [0.5, 130, 0, 0, 0, 0, 60]], d384: [384, [0.5, 130, 0, 0, 0, 0, 60]], d512: [512, [0.5, 130, 0, 0, 0, 0, 60]], d640: [640, [0.5, 130, 0, 0, 0, 0, 60]], d768: [768, [0.5, 130, 0, 0, 0, 0, 60]], d896: [896, [0.5, 130, 0, 0, 0, 0, 60]], d1024: [1024, [0.5, 130, 0, 0, 0, 0, 60]], d1152: [1152, [0.5, 130, 0, 0, 0, 0, 60]], d1280: [1280, [0.5, 130, 0, 0, 0, 0, 60]], d1408: [1408, [0.5, 130, 0, 0, 0, 0, 60]] };
 const args = process.argv.slice(2), out = args.shift();
 const q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.includes('phone');
@@ -37,6 +43,16 @@ await p.waitForFunction(() => window.__game?.world && window.__game.car, null, {
 await p.waitForTimeout(6000);
 for (const name of names.length ? names : Object.keys(SHOTS)) {
   const [i, cam] = SHOTS[name];
+  if (i === -2) {
+    await p.evaluate(async (c) => { await __game.world.loadAround(c[0], c[1], 300); __game.place({ x: c[0], z: c[1], yaw: 0 }); }, cam);
+    await p.waitForTimeout(+process.env.WAIT || 14000);
+    await p.evaluate((c) => { const g = __game.world, h = (x, z) => g.heightAt(x, z); window.__cam = [c[2], h(c[2], c[4]) + c[3], c[4], c[5], h(c[5], c[7]) + c[6], c[7], c[8]]; }, cam);
+    await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
+    await p.waitForTimeout(6000);
+    await p.screenshot({ path: `${out}/${name}.png`, timeout: 180000 });
+    console.log(name);
+    continue;
+  }
     const a = i < 0 ? TOWN[0] : P[i], c = i < 0 ? TOWN[1] : P[(i + 1) % N];
   await p.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 300); __game.place({ x, z, yaw }); }, [a[0], a[1], Math.atan2(c[0] - a[0], -(c[1] - a[1]))]);
   await p.waitForTimeout(+process.env.WAIT || 14000);

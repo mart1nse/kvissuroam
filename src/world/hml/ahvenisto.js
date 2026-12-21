@@ -23,6 +23,7 @@ import SHAPE from './ahvenisto-shape.json';
 import RAILS from './ahvenisto-rails.json';
 import { buildPaddock, paddockSolids } from './paddock.js';
 import { tallGrass } from '../rpl/tallgrass.js';
+import { tyrePile, instanced } from '../tln/culture.js';
 import { RICH_LOOK, DATA } from '../../city.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, N = P.length;
@@ -144,8 +145,15 @@ export function ahvenistoWorld(world) {
   // what stops a car: every rail and wall, a box a piece
   // (none over a deck: a solid box has no height and would stop a car on the road under it; the deck's own railing
   // holds a car up there)
-  const unders = (world.vectors?.decks || []).map(deckUnder);
-  const overDeck = (x, z) => unders.some((u) => u(x, z)[0] < 0.6);
+  // (each deck's box first, padded by its half width and a little: the city has 114 decks and the rails 838 pieces, and
+  // the outline's test for all of them was 2 million segments at the start; ChatGPT's mailbox note of 21 Dec 2026)
+  const unders = (world.vectors?.decks || []).map((d) => {
+    const pad = (d.hw || 0) + 0.61;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const p of d.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+    return { x0: x0 - pad, x1: x1 + pad, z0: z0 - pad, z1: z1 + pad, at: deckUnder(d) };
+  });
+  const overDeck = (x, z) => unders.some((u) => x >= u.x0 && x <= u.x1 && z >= u.z0 && z <= u.z1 && u.at(x, z)[0] < 0.6);
   const solids = [];
   for (const run of RAILS.runs) {
     const q = run.pts, half = run.kind === 'wall' ? 0.14 : 0.1;
@@ -357,6 +365,33 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       m.name = 'ahvenisto lamp posts'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
       group.add(m);
     }
+    // ---- a tyre wall in front of the first hairpin's outer rail (ChatGPT's mailbox answer of 21 Dec 2026, from Martin's
+    // photo of the first right and the air photo's dark band along that rail): stacks four high, blue and white in turn,
+    // from 190 to 245 m, against the rail (whose box stops a car), so a car touches tyres first
+    {
+      const run = RAILS.runs.find((r) => r.by === 'photo' && r.side === -1 && r.from >= 90 && r.from <= 96);
+      if (run) {
+        const list = [], q = run.pts, tyreB = new THREE.Color(0x3d6fc0), tyreW = new THREE.Color(0xe8eaec), D = 0.64;
+        let carry = 0, n = 0;
+        for (let k = 0; k + 1 < q.length; k++) {
+          const a = q[k], b = q[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (!l) continue;
+          let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
+          // (towards the track: the side the lap's nearest point is on)
+          let bi = 0, bd = 1e9;
+          for (let i = 80; i < 140; i++) { const d = (P[i][0] - a[0]) ** 2 + (P[i][1] - a[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+          if ((P[bi][0] - a[0]) * nx + (P[bi][1] - a[1]) * nz < 0) { nx = -nx; nz = -nz; }
+          for (let d = carry; d < l; d += D) {
+            const t = d / l, x = a[0] + (b[0] - a[0]) * t + nx * 0.42, z = a[1] + (b[1] - a[1]) * t + nz * 0.42;
+            const along = Math.hypot(x - P[0][0], z - P[0][1]);       // (only to have a steady seed)
+            list.push([x, world.heightAt(x, z) - 0.02, z, along * 3.1, 2.2, Math.floor(n++ / 2) % 2 ? tyreB : tyreW]);
+          }
+          carry = (carry - l) % D; if (carry < 0) carry += D;
+        }
+        const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });   // (the tyres' own shades are their grain)
+        for (const im of instanced(tyrePile(), mat, list, 120)) { im.name = 'ahvenisto tyre wall'; im.castShadow = shadows; im.receiveShadow = true; im.userData.within = phone ? 260 : 420; group.add(im); }
+      }
+    }
     // ---- the kerbs: flat concrete 1 m wide outside the white line, a 4 cm crown, blue and white stripes of 1.2 m
     if (KERBS.length) {
       const pos = [], col = [], idx = [];
@@ -391,15 +426,6 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       m.userData.within = phone ? 260 : 420;
       group.add(m);
     }
-    // ---- the tall grass along both edges, lit as the ground (src/world/rpl/tallgrass.js; the circuit look, Martin's list of
-    // 21 Dec 2026): from just past the white line or a kerb's far side, only on the map's grass (not the paddock, the pit
-    // lane or the other road at the crossing) and where the photo is green; as Audru's, 0.5 of the tufts for a longer lap
-    if (RICH_LOOK) {
-      const kerbOut = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
-      for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbOut[side][i % N] = 1;
-      const begins = (side, f) => { const k = Math.round(f) % N; return kerbOut[side][k] ? TARMAC_OUT + KERB_W + 0.1 : TARMAC_OUT + 0.06; };
-      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.5, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9, green: true });
-    }
     // ---- the bridge's abutments and wing walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
       WALLS = fitWings(world);
@@ -422,6 +448,16 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
     yield;
     // ---- the stadium's buildings and stands (src/world/hml/paddock.js)
     yield* buildPaddock(world, group, { shadows, phone });
+    // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)
+    // ---- the tall grass along both edges, lit as the ground (src/world/rpl/tallgrass.js; the circuit look, Martin's list of
+    // 21 Dec 2026): from just past the white line or a kerb's far side, only on the map's grass (not the paddock, the pit
+    // lane or the other road at the crossing) and where the photo is green; as Audru's, 0.5 of the tufts for a longer lap
+    if (RICH_LOOK) {
+      const kerbOut = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
+      for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbOut[side][i % N] = 1;
+      const begins = (side, f) => { const k = Math.round(f) % N; return kerbOut[side][k] ? TARMAC_OUT + KERB_W + 0.1 : TARMAC_OUT + 0.06; };
+      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.5, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9, green: true });
+    }
     done = true;
   }
 

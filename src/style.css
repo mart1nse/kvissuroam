@@ -2875,3 +2875,6 @@ body.touch #draggap svg { width: 26px; height: 26px; }
 
 /* the fade at DRIVE between the garage's drone and the glide in behind the car (main.js setFlyFade) */
 #flyfade { position: fixed; inset: 0; background: #12062b; pointer-events: none; z-index: 4; display: none; }
+/* the driving screen's country pill (?fin=1): the country's flag before its name, in the city row */
+#trackpills button.land .gflag { width: 1.6em; height: 1.07em; border-radius: .2em; margin: -.2em .5em -.2em 0; }
+#trackpills button.land { color: #fff; }

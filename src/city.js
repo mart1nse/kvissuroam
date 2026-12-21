@@ -138,6 +138,11 @@ export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapl
 export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HML' };
 export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla', hameenlinna: 'Hämeenlinna' };
 export const CITY_NAME = NAMES[CITY];
+// each city's country (Martin 20 Dec 2026: "as we will have a country dimension to the game now"): Estonia unless it says
+// otherwise here. The garage's flags (src/race/trackpick.js) and the driving screen's city row (src/main.js) group by it.
+export const COUNTRY_OF = { hameenlinna: 'fi' };
+export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
+export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/' };
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)

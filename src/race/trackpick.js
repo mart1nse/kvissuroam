@@ -8,7 +8,7 @@
 import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO } from './circuit.js';
 import RX from './audrurx.json';
 import SM from './raplasm.json';
-import { TALLINN, PARNU, RAPLA, HML, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY } from '../city.js';
+import { TALLINN, PARNU, RAPLA, HML, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './raadi.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
@@ -120,9 +120,7 @@ const CITIES = TLN_FLAG ? [
 // country dimension to the game now ... perhaps on the left near the city selectors there will also be a country one?
 // switching countries then should show the cities on nearly their usual spot"). A city's country is Estonia unless it
 // says otherwise here; the flags show only once two countries have cities (until then the top line is as it was).
-const COUNTRY_OF = { hameenlinna: 'fi' };
-export const COUNTRIES = [{ id: 'ee', name: 'EESTI' }, { id: 'fi', name: 'SUOMI' }].filter((k) => CITIES.some((c) => (COUNTRY_OF[c.id] || 'ee') === k.id));
-const countryOf = (city) => COUNTRY_OF[city] || 'ee';
+export const COUNTRIES = [{ id: 'ee', name: COUNTRY_NAMES.ee }, { id: 'fi', name: COUNTRY_NAMES.fi }].filter((k) => CITIES.some((c) => countryOf(c.id) === k.id));
 // (the new top line, the WHERE TO? map and the picked card's TOP 5 stay behind ?fin=1 until Finland launches with them:
 // Martin 20 Dec 2026, "make this stay behind fin=1 ... when launching finland ... the garage and city will go live together")
 const GNEW = new URLSearchParams(location.search).get('fin') === '1';

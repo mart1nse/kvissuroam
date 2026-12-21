@@ -17,6 +17,10 @@ const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: 
   // the kerbs, rails and walls (Martin, 21 Dec 2026: "review the placement and sizing of all the track furniture")
   kerb1: [748], kerb2: [778], kerblow: [752, [-6, 1.2, 0, 12, 0.2, -4, 60]], pitwall: [1384, [-12, 1.5, -1, 20, 1, 4, 60]], hairtop: [110, [0.5, 70, 0, 0, 0, 0, 55]], railwood: [1180, [-8, 1.6, 0, 16, 0.6, 3, 65]],
   tyres: [96, [-6, 1.6, -2, 16, 0.4, -9, 65]],
+  // the race grid's boxes, the boards before the first hairpin, a marshal post (ChatGPT's places, Martin: "lets try yes")
+  grid: [1362, [-2, 7, 0, 34, 0, 0, 60]],
+  board: [66, [0, 2, 0, 40, 2, -14, 60]],
+  post: [122, [0, 1.6, 0, 20, 1, 9, 55]],
   // the paddock's buildings and the grandstand
   stand: [8, [0, 2, 4, 45, 3, -16, 60]], paddock: [40, [0, 3, -3, 40, 2, 40, 70]], stadium: [60, [-90, 70, 70, 60, 0, -10, 55]], hallview: [70, [0, 2, -4, 30, 4, 50, 60]],
   // from a drone, straight down, part by part round the lap (the white lines are the game's own edges)

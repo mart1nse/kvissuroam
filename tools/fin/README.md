@@ -21,6 +21,7 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-lap.py /tmp/track.json            # src/race/ahvenisto.json, src/world/hml/ahvenisto-shape.json
     python3 tools/fin/ahvenisto-dress.py /tmp/track.json          # src/world/hml/ahvenisto-rails.json
     python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
+    python3 tools/bake/under_decks.py public/data/hml             # the photo under the bridges, their tops (below)
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
     node tools/race/pace-geometric.mjs ahvenisto                  # worker/pace-ahvenisto.json; LAP_MIN = 1.3 x its lap
     node tools/ahvenisto-test.mjs                                 # dev server: the key, the ground, the crossing, two laps
@@ -85,8 +86,9 @@ Kanta-Häme (Väylävirasto, CC BY 4.0; shapefiles at
 its length (2.5 to 16 m). Its 250 and 400 cm are bulk defaults, not measurements, and are skipped: mostly the main and
 regional roads get a measured width, a town street keeps its class's. `wide.py` carries the database's `PAALLY`
 (1 unpaved: such a street is gravel, `s` 2, no lines) and `YKSSUU` (one-way). The lines are Finland's: between opposing
-traffic yellow (`yc`, `src/world/roads.js` draws it as a second group of the one piece, the same kind of material), lane
-and edge lines white, solid edge lines (`edges`) on the main and regional roads 5.5 m and wider.
+traffic yellow at first (`yc`), and since the same afternoon all white (ChatGPT's review: Finland repainted its yellow
+centre lines white by the end of May 2023; `yc` stays in `src/world/roads.js` for a road that should keep one), solid
+edge lines (`edges`) on the main and regional roads 5.5 m and wider.
 Zebras and stop lines are where street photos show them: `python3 tools/fin/mly-marks.py` asks Mapillary's map features
 (graph.mapillary.com, the proxy signs in) in tiles over the map and keeps one mark in 6 m (`marks.json`, game metres);
 `bake.py` lays each on the nearest paved driving street within its half width and 5 m (`extraBars`: a zebra's bars
@@ -112,3 +114,22 @@ photos (never in the build) and the air photos:
   posts stand about every 24 m along the pit straight behind it, their heads over the wall (`lampAt`).
 - The forest floor, scrub and young trees along the lap, as the other cities' laps (`src/world/trackwoods.js` area
   `ahvenisto`): `python3 tools/race/track-woods.py ahvenisto` after a new bake of the lap's squares.
+
+## Bridges and underpasses (21 Dec 2026)
+Martin: "check all the lessons learned from pärnu mainly but other cities aswell regarding over and underpasses. shaping,
+paint on wrong layers, wideness etc etc. driving around showed some gaps and jumps". What was wrong and what does it now:
+- The ground of the east half of the map (sheets C and LD) was not the elevation model's: `wide.py` cut sheets A and LB at
+  the box's west edge, an odd metre, so their cells sat 1 m east of their places, off the lattice of C and LD, whose cells
+  `bake.py` then lost; that ground was the nearest kept cell drawn out, up to 40 m off (decks stood on it, so it looked
+  whole until a lower road met a bridge). `wide.py` cuts in whole cells now and `bake.py` stops if a cell is off the
+  lattice. (`lidar08.npz` of an older wide pack can be mended without the rest of `wide.py`: its DEM step alone.)
+- `bake.py` makes the bridges before it writes the squares: a deck's ends take the road's height 4 to 10 m out on its
+  approach (the 2 m model falls off an abutment's face), the approach's ground is graded 18 m to meet the deck at its own
+  slope, the ground under the deck's first 2.5 m stands just under it, and a road or path through a span runs under it at
+  its own height outside (the model kept some short bridges as a bank).
+- The roads on the bridges are in `vectors.json` as level 1 (`e` 1): their lines are drawn on the deck and nothing of them
+  is painted on what runs under. Then `python3 tools/bake/under_decks.py public/data/hml` (as Tallinn's): the photo under
+  each span over land painted again from the ground beside it, the span's top keeps its own picture, the ground under it
+  no longer paved but under the roads below. Run it after `bake.py` and before `ortho-ktx2.mjs`.
+- Check: `OT_DATA=public/data/hml/ node tools/overpass-test.mjs` (207 places before, 78 after; the 4 m "obstacles" left
+  are the map's own edge where a road leaves it).

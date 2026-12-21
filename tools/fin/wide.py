@@ -32,7 +32,7 @@ import sys
 
 import numpy as np
 import rasterio
-from rasterio.windows import from_bounds
+from rasterio.windows import from_bounds, Window
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import E0, N0, src_dir
@@ -112,7 +112,12 @@ keep = cls != 2
 xyz, cls = [xyz[keep]], [cls[keep]]
 for f in ('dem2m_A.tif', 'dem2m_C.tif', 'dem2m_LB.tif', 'dem2m_LD.tif'):
     with rasterio.open(f'{SRC}/{f}') as d:
-        w = from_bounds(max(BE0, d.bounds.left), max(BN0, d.bounds.bottom), min(BE1, d.bounds.right), min(BN1, d.bounds.top), d.transform)
+        # (in whole cells: the box's west edge, E0 - 3360, is an odd metre, and a window cut there began half a cell in,
+        # which put sheets A and LB's cells 1 m east of their places and off the lattice of C and LD, whose cells
+        # bake.py then lost in its lattice; the east of the town was the nearest kept ground drawn out, 21 Dec 2026)
+        c0 = int(np.floor((max(BE0, d.bounds.left) - d.bounds.left) / d.res[0])); c1 = int(np.ceil((min(BE1, d.bounds.right) - d.bounds.left) / d.res[0]))
+        r0 = int(np.floor((d.bounds.top - min(BN1, d.bounds.top)) / d.res[1])); r1 = int(np.ceil((d.bounds.top - max(BN0, d.bounds.bottom)) / d.res[1]))
+        w = Window(c0, r0, c1 - c0, r1 - r0)
         a = d.read(1, window=w); t = d.window_transform(w)
         rr, cc = np.mgrid[0:a.shape[0], 0:a.shape[1]]
         ex, ny = t.c + (cc + 0.5) * t.a, t.f + (rr + 0.5) * t.e

@@ -65,3 +65,14 @@ that do not touch the pack's box added (FIDs from 90 000 000). Sources and paths
 `FIN_SRC=<that folder> python3 tools/fin/bake.py ...` and `ortho-ktx2.mjs` as before. Inside the pack nothing changes
 (its 2020 and 2026 scans, its FIDs); outside it the 2008 scan gives the ground and the canopy, and a tree stands only
 where the 2026 infrared still shows plants. The drivable outline ends 8 m inside the photo's box.
+
+## The town centre, plain (21 Dec 2026)
+The squares are 7 x 4 now (x from -800 to 3680, z from -800 to 1760): the circuit, the Ahvenisto side and Hämeenlinna's
+centre to past the railway station. `wide.py` takes sheet M4131C's 2023 photo and infrared beside sheet A's 2026 ones (no
+2026 flight over C; C brought to A's tone by each band's mean and spread 300 m either side of the seam at E 362 000), the
+2008 scan's tiles C1 and C2 for the canopy and the houses' heights, and the Land Survey's 2 m elevation model (sheets A and
+C) as the ground outside the pack: the 2008 scan's few ground points under a town drew bumps. It adds the database's
+`VERSUH` to its rows: `bake.py` paints no road in a tunnel (-11: E12 under the centre) and makes a road on a bridge (1)
+a deck from ground to ground with railings (38, the longest Paasikiventie's 171 m over Vanajavesi). Bake with
+`FIN_SRC=<wide.py's folder>`, then `ortho-ktx2.mjs`. The houses are the game's plain blocks; the façades come next.
+Martin's whole outline (some 47 km2) is wider still.

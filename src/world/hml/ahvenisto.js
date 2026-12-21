@@ -180,6 +180,10 @@ export function ahvenistoHome() {
 export function ahvenistoSpots({ lap }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
   const list = lap ? [{ id: 'ahvenisto', name: 'Ahvenisto', sub: 'Hämeenlinna · on the main straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : [];
+  // the town (plain since 21 Dec 2026): the market square before the town hall (Raatihuoneenkatu 15), the railway
+  // station's forecourt
+  list.push({ id: 'hmltori', name: 'Kauppatori', sub: 'Hämeenlinna · the town hall', x: 2554, z: 911, to: [2565, 940] },
+    { id: 'hmlasema', name: 'Rautatieasema', sub: 'Hämeenlinna · the railway station', x: 3248, z: 312, to: [3278, 284] });
   return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
 }
 

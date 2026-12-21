@@ -54,11 +54,20 @@ SX0, SZ0, SX1, SZ1 = PE0 - E0, N0 - PN1, PE0 + 900 - E0, N0 - PN1 + 700
 # the photo's box: the pack's own, or the squares' whole box from tools/fin/wide.py
 with rasterio.open(f'{src_dir()}/Ahvenisto/geo/rgb26.tif') as _d:
     PX0, PZ0, PX1, PZ1 = _d.bounds.left - E0, N0 - _d.bounds.top, _d.bounds.right - E0, N0 - _d.bounds.bottom
-# the squares: whole squares of 640 m from -800 over the photo's box (wide.py's: 7 x 4, x to 3680 and z to 1760 with the
-# town since 21 Dec 2026; 3 x 3 round the circuit before), at least the 3 x 3
-X0, Z0 = -800.0, -800.0
-X1 = max(1120.0, X0 + SECTOR * round((PX1 - X0) / SECTOR)); Z1 = max(1120.0, Z0 + SECTOR * round((PZ1 - Z0) / SECTOR))
-SECS = [(sx, sz) for sz in range(int((Z1 - Z0) / SECTOR)) for sx in range(int((X1 - X0) / SECTOR))]
+# the squares: whole squares of 640 m on the grid from -800 over the photo's box, at least the circuit's 3 x 3 (x and z
+# -800 to 1120); with the outline of the city Martin drew (tools/fin/outline.json, 21 Dec 2026: the town's whole outline
+# in game metres, read off his map by the Topographic Database's roads) only the squares within 150 m of it. (3 x 3 to 20
+# Dec, 7 x 4 to x 3680 and z 1760 the morning of 21 Dec.)
+def _grid(v, up):
+    return GRID0 + SECTOR * (np.ceil if up else np.floor)((v - GRID0) / SECTOR - (1e-6 if up else -1e-6))
+X0, Z0 = min(-800.0, float(_grid(PX0, False))), min(-800.0, float(_grid(PZ0, False)))
+X1, Z1 = max(1120.0, float(_grid(PX1, True))), max(1120.0, float(_grid(PZ1, True)))
+_OUTLINE = f'{HERE}/outline.json'
+CITY_LINE = Polygon(json.load(open(_OUTLINE))) if os.path.exists(_OUTLINE) else None
+_sx0, _sz0 = int(round((X0 - GRID0) / SECTOR)), int(round((Z0 - GRID0) / SECTOR))
+SECS = [(sx, sz) for sz in range(_sz0, _sz0 + int((Z1 - Z0) / SECTOR)) for sx in range(_sx0, _sx0 + int((X1 - X0) / SECTOR))
+        if CITY_LINE is None or -1 <= sx <= 1 and 0 <= sz <= 2 or
+        box(GRID0 + sx * SECTOR, GRID0 + sz * SECTOR, GRID0 + (sx + 1) * SECTOR, GRID0 + (sz + 1) * SECTOR).intersects(CITY_LINE.buffer(150))]
 W, H = int(X1 - X0), int(Z1 - Z0)
 WIDE = os.path.exists(f'{src_dir()}/Ahvenisto/geo/lidar08.npz')
 GRASS, PAVED, GRAVEL, DIRT, WATER = 0, 1, 2, 3, 4
@@ -115,8 +124,13 @@ if WIDE:
     w08 = np.load(f'{src_dir()}/Ahvenisto/geo/lidar08.npz')
     x, z, y, cls = w08['xyz'][:, 0] - E0, N0 - w08['xyz'][:, 1], w08['xyz'][:, 2], w08['cls']
     out08 = ~((x > SX0 + 1) & (x < SX1 - 1) & (z > SZ0 + 1) & (z < SZ1 - 1))
-    G.append(np.c_[x, z, y][out08 & (cls == 2)]); VEG.append(np.c_[x, z, y][out08 & (cls != 2)])
+    # (its ground is the 2 m elevation model's cells, a regular lattice: read by bilinear steps below, and only those
+    # within 60 m of the pack go into the triangulation with the pack's scans; the outline's 17 million cells would not fit it)
+    DEM = np.c_[x, z, y][out08 & (cls == 2)]
+    near08 = (DEM[:, 0] > SX0 - 60) & (DEM[:, 0] < SX1 + 60) & (DEM[:, 1] > SZ0 - 60) & (DEM[:, 1] < SZ1 + 60)
+    G.append(DEM[near08]); VEG.append(np.c_[x, z, y][out08 & (cls != 2)])
     print(' 2008 scan outside the pack: %d ground, %d other' % ((out08 & (cls == 2)).sum(), (out08 & (cls != 2)).sum()))
+    del x, z, y, cls, w08
 G = np.concatenate(G); VEG = np.concatenate(VEG)
 # the deck's returns: on the upper road within 16 m of the crossing and over 2.5 m above the lower road there
 cxz = tp[iu]
@@ -148,8 +162,19 @@ drop = deck_pts & in_tr
 print(' deck returns taken out of the ground', int(drop.sum()))
 Gg = G[~drop]
 gx, gz = np.meshgrid(np.arange(W + 1) + X0, np.arange(H + 1) + Z0)
-lin = LinearNDInterpolator(Gg[:, :2], Gg[:, 2])
-D = lin(gx, gz)
+if WIDE:
+    # the elevation model's lattice over the whole box, then the pack and 60 m round it from the triangulation
+    xo, zo = DEM[:, 0].min(), DEM[:, 1].min()
+    ci_, ri_ = np.round((DEM[:, 0] - xo) / 2).astype(int), np.round((DEM[:, 1] - zo) / 2).astype(int)
+    lat = np.full((ri_.max() + 1, ci_.max() + 1), np.nan, 'float32'); lat[ri_, ci_] = DEM[:, 2]
+    D = ndimage.map_coordinates(lat, [(gz - zo) / 2, (gx - xo) / 2], order=1, cval=np.nan).astype('float64')
+    del lat, ci_, ri_
+    near = (gx > SX0 - 50) & (gx < SX1 + 50) & (gz > SZ0 - 50) & (gz < SZ1 + 50)
+    lin = LinearNDInterpolator(Gg[:, :2], Gg[:, 2])
+    D[near] = lin(gx[near], gz[near])
+else:
+    lin = LinearNDInterpolator(Gg[:, :2], Gg[:, 2])
+    D = lin(gx, gz)
 inside = (gx >= PX0 + 2) & (gx <= PX1 - 2) & (gz >= PZ0 + 2) & (gz <= PZ1 - 2) & np.isfinite(D)
 # outside the pack: the nearest edge's ground, calmer the further out
 idx = ndimage.distance_transform_edt(~inside, return_distances=True, return_indices=True)
@@ -159,20 +184,32 @@ blur = ndimage.gaussian_filter(D, 12)
 k = np.clip(dist / 60.0, 0, 1)
 D = D * (1 - k) + blur * k
 D = np.where(inside, D, D)
+del idx, dist, ri, ci, blur, k, inside
 Dg = D.copy()                                       # scanned ground, before the track is written in
 
 # the track's own surface: every cell within reach takes the nearest station's plane
 T = cKDTree(tp)
-cells = np.c_[gx.ravel(), gz.ravel()]
-dd, ii = T.query(cells, distance_upper_bound=24.0)
+# (only the cells round the track are asked: the outline's box has 77 million)
+_gxr, _gzr = gx.ravel(), gz.ravel()
+_lo, _hi = tp.min(0) - 30, tp.max(0) + 30
+_w = np.nonzero((_gxr >= _lo[0]) & (_gxr <= _hi[0]) & (_gzr >= _lo[1]) & (_gzr <= _hi[1]))[0]
+
+
+class _Cells:
+    def __getitem__(self, i):
+        return np.c_[_gxr[i], _gzr[i]]
+
+
+cells = _Cells()
+dd, ii = T.query(cells[_w], distance_upper_bound=24.0)
 m = np.isfinite(dd)
-cm = cells[m]; im = ii[m]
+sel = _w[m]
+cm = cells[sel]; im = ii[m]
 du = np.einsum('ij,ij->i', cm - tp[im], tt[im]); dv = np.einsum('ij,ij->i', cm - tp[im], trt[im])
 zs = th[im] + tg[im] * du + tc[im] * dv
 past = np.where(dv < 0, -dv - tL[im], dv - tR[im])            # m past the edge (negative: on the track)
 wgt = 1 - np.clip((past - 2.0) / 4.0, 0, 1); wgt = wgt * wgt * (3 - 2 * wgt)
 flat = D.ravel().copy()
-sel = np.nonzero(m)[0]
 # near the crossing the two roads' reaches overlap: the upper road first, then the lower road's trench over it
 near_x = np.linalg.norm(cm - cxz, axis=1) < 40
 is_low = low[im]
@@ -216,8 +253,9 @@ tdeck = {'k': 1, 'hw': round(thw, 2), 'b': 'girder', 'n': 'Ahvenisto tunnel', 'r
          'pts': [[round(float(tp[i, 0]), 2), round(float(tp[i, 1]), 2), round(float(th[i] + tc[i] * thw - H0), 2), round(float(th[i] - tc[i] * thw - H0), 2)] for i in range(ta_, tb_ + 1)],
          'under': [[round(float(x), 2), round(float(z), 2), round(float(y - H0), 2)] for (x, z), y in zip(TUN_LINE, TUN_Y)], 'uhw': TUN_HW}
 tdeckpoly = Polygon([*(tp[i] - trt[i] * thw for i in range(ta_, tb_ + 1)), *(tp[i] + trt[i] * thw for i in range(tb_, ta_ - 1, -1))])
+cw_ = cells[_w]
+near_t = _w[(np.abs(cw_[:, 0] - TUN_LINE[:, 0].mean()) < 40) & (np.abs(cw_[:, 1] - TUN_LINE[:, 1].mean()) < 30)]
 cl_ = cells
-near_t = np.nonzero((np.abs(cl_[:, 0] - TUN_LINE[:, 0].mean()) < 40) & (np.abs(cl_[:, 1] - TUN_LINE[:, 1].mean()) < 30))[0]
 from shapely import distance as _dist, points as _pts, line_locate_point
 pp = _pts(cl_[near_t])
 dt = _dist(tline, pp)
@@ -230,13 +268,15 @@ print(' tunnel: track stations %d..%d on a deck %.1f m wide, floor %.2f m, %.2f 
 D = flat.reshape(D.shape)
 hN = D
 print(' ground %.1f .. %.1f m' % (D.min(), D.max()))
+gx1, gz1 = gx[0].copy(), gz[:, 0].copy()           # (the grid's own x and z, kept without its two full planes)
+del gx, gz, _gxr, _gzr, cells, cl_, flat, dd, ii, m
 
 # ---------------------------------------------------------------- photo, masks
 print('photo')
 rgbr, _, _ = raster('rgb26'); rgb = np.moveaxis(rgbr, 0, 2)
 cir, _, _ = raster('cir26')
 ndvi = (cir[0].astype('float32') - cir[1]) / np.maximum(cir[0].astype('float32') + cir[1], 1)
-lum = rgb.mean(2); sat = (rgb.max(2).astype('float32') - rgb.min(2)) / np.maximum(rgb.max(2), 1)
+lum = rgb.mean(2, dtype=np.float32); sat = (rgb.max(2).astype('float32') - rgb.min(2)) / np.maximum(rgb.max(2), 1)
 
 
 def pack_to_grid(a, res=1.0, fill=0):
@@ -256,6 +296,8 @@ hag = VEG[:, 2] - Dg[r_, c_]
 np.maximum.at(chm, (r_, c_), np.clip(hag, 0, 60).astype('float32'))
 gcount = np.zeros((H, W), 'float32')
 np.add.at(gcount, (np.clip((G[:, 1] - Z0).astype(int), 0, H - 1), np.clip((G[:, 0] - X0).astype(int), 0, W - 1)), 1)
+if WIDE:                                            # (the elevation model's cells count as ground found, as before 21 Dec)
+    np.add.at(gcount, (np.clip((DEM[:, 1] - Z0).astype(int), 0, H - 1), np.clip((DEM[:, 0] - X0).astype(int), 0, W - 1)), 1)
 in_pack = rast([box(PX0, PZ0, PX1, PZ1)]) > 0
 
 HAND = {8334, 8387, 8465, 8466}          # built by hand: src/world/hml/paddock.js (race control, the hall, the garages, the south building)
@@ -263,6 +305,7 @@ houses = [(p, g) for p, g in gpkg('r_M4131L_p') if p['luokka'] != 44300 and g.ar
 house_m = rast([g.buffer(1.0) for p, g in houses]) > 0
 houses = [(p, g) for p, g in houses if p['fid'] not in HAND]
 lum1, sat1, ndvi1 = pack_to_grid(lum.astype('float32')), pack_to_grid(sat), pack_to_grid(ndvi, fill=1)
+ndvi8 = ndvi[::8, ::8].copy(); del lum, sat, ndvi
 tall = ndimage.maximum_filter(chm, 3) > 2.0
 asph = in_pack & (lum1 >= 62) & (sat1 < 0.16) & (lum1 < 215) & (ndvi1 < 0.08) & ~tall & ~house_m
 asph = ndimage.binary_opening(asph, iterations=2)
@@ -363,8 +406,12 @@ for p, g in houses:
     c = g.centroid
     j = vt.query_ball_point([c.x, c.y], np.sqrt(g.area) * 0.9)
     j = [k for k in j if g.contains(Point(VEG[k, 0], VEG[k, 1]))]
-    mm = rast([g]) > 0
-    base = float(np.percentile(Dg[:-1, :-1][mm], 20)) if mm.any() else float(Dg[int(c.y - Z0), int(c.x - X0)])
+    # (its cells in a window round it: a raster of the whole box a house took a third of a second over the outline)
+    bx0_, bz0_, bx1_, bz1_ = g.bounds
+    c0_, r0_ = max(0, int(bx0_ - X0) - 1), max(0, int(bz0_ - Z0) - 1)
+    c1_, r1_ = min(W, int(bx1_ - X0) + 2), min(H, int(bz1_ - Z0) + 2)
+    mm = rast([g], 1.0, False, X0 + c0_, Z0 + r0_, c1_ - c0_, r1_ - r0_) > 0
+    base = float(np.percentile(Dg[r0_:r1_, c0_:c1_][mm], 20)) if mm.any() else float(Dg[int(c.y - Z0), int(c.x - X0)])
     top = float(np.percentile(VEG[j, 2], 80)) if len(j) >= 4 else base + 3.2
     hgt = float(np.clip(top - base, 2.4, 30))
     ring = list(g.exterior.coords)[:-1]
@@ -387,7 +434,7 @@ for p, g in houses:
         # counter-clockwise seen from above in (E, N)
         cr = (b3[0] - a3[0]) * (-(c3[1] - a3[1])) - (-(b3[1] - a3[1])) * (c3[0] - a3[0])
         tris.append(tuple(idx3) if cr > 0 else (idx3[0], idx3[2], idx3[1]))
-    roof = mos[:-0 or None][mm]
+    roof = mos[r0_:r1_, c0_:c1_][mm]
     roof_rgb = tuple(np.median(roof.reshape(-1, 3), 0)) if mm.any() else (120, 120, 125)
     key = B.sector_of(c.x + E0, N0 - c.y)
     if key not in SECS:
@@ -404,23 +451,31 @@ full = np.zeros((H * 2, W * 2, 3), 'uint8')            # 0.5 m over the whole re
 ox, oz = int((PX0 - X0) * 2), int((PZ0 - Z0) * 2)
 full[oz:oz + rgb.shape[0], ox:ox + rgb.shape[1]] = rgb
 have = np.zeros(full.shape[:2], bool); have[oz:oz + rgb.shape[0], ox:ox + rgb.shape[1]] = True
-_, (ri, ci) = ndimage.distance_transform_edt(~have, return_distances=True, return_indices=True)
-dist2 = np.hypot(ri - np.arange(full.shape[0])[:, None], ci - np.arange(full.shape[1])[None, :])
-ext = full[ri, ci]
-wood = np.median(rgb[::8, ::8].reshape(-1, 3)[(ndvi[::8, ::8].ravel() > 0.3)], 0)
-soft = np.stack([ndimage.gaussian_filter(ext[..., k].astype('float32'), 14) for k in range(3)], -1)
+wood = np.median(rgb[::8, ::8].reshape(-1, 3)[(ndvi8.ravel() > 0.3)], 0)
+del rgb, rgbr, cir
+# (worked at 4 m a pixel and laid over the missing parts only: at 0.5 m the outline's box is 300 million pixels)
+QF = 8
+fs, hs = full[::QF, ::QF], have[::QF, ::QF]
+_, (ri, ci) = ndimage.distance_transform_edt(~hs, return_distances=True, return_indices=True)
+dist2 = np.hypot(ri - np.arange(fs.shape[0])[:, None], ci - np.arange(fs.shape[1])[None, :]) * QF
+es = fs[ri, ci]
+soft = np.stack([ndimage.gaussian_filter(es[..., k].astype('float32'), 14 / QF) for k in range(3)], -1)
 kk = np.clip(dist2 / 80.0, 0, 1)[..., None]
-ext = np.where(have[..., None], full, (soft * (1 - kk) + wood * kk)).astype('uint8')
+es = (soft * (1 - kk) + wood * kk).astype('uint8')
+miss = np.nonzero(~have)
+ext = full
+ext[miss] = es[np.minimum(miss[0] // QF, es.shape[0] - 1), np.minimum(miss[1] // QF, es.shape[1] - 1)]
+del miss, es, soft, kk, dist2, ri, ci, fs, hs
 # The cutting's banks by the bridge (Martin, 20 Dec 2026, of the first pictures under it: "review all under and oerpasses
 # so that they make sense"): the photo there is the upper road, its shadow and the crowns over it, smeared down a bank
 # cut steeper than the land was. Within 45 m of the crossing, ground steeper than 1 in 3 that is neither road is given
 # a mown bank's tone with a third of the photo's own light and dark left in it, eased in over 2 m.
-gz_, gx_ = np.gradient(D, gz[:, 0], gx[0])
+gz_, gx_ = np.gradient(D, gz1, gx1)
 steep = np.hypot(gz_, gx_)
 fx = (np.arange(full.shape[1]) + 0.5) / 2 + X0; fz = (np.arange(full.shape[0]) + 0.5) / 2 + Z0
 c0 = tp[iu]; bx0, bx1 = np.searchsorted(fx, [c0[0] - 45, c0[0] + 45]); bz0, bz1 = np.searchsorted(fz, [c0[1] - 45, c0[1] + 45])
 FX, FZ = np.meshgrid(fx[bx0:bx1], fz[bz0:bz1])
-st = ndimage.map_coordinates(steep, [(FZ - gz[0, 0]) / (gz[1, 0] - gz[0, 0]), (FX - gx[0, 0]) / (gx[0, 1] - gx[0, 0])], order=1, mode='nearest')
+st = ndimage.map_coordinates(steep, [(FZ - gz1[0]) / (gz1[1] - gz1[0]), (FX - gx1[0]) / (gx1[1] - gx1[0])], order=1, mode='nearest')
 dq, jq = cKDTree(tp).query(np.c_[FX.ravel(), FZ.ravel()])
 dvq = np.einsum('ij,ij->i', np.c_[FX.ravel(), FZ.ravel()] - tp[jq], trt[jq])
 offq = np.where(dvq < 0, -dvq - tL[jq], dvq - tR[jq]).reshape(FX.shape)
@@ -447,6 +502,10 @@ for sx, sz in SECS:
 print('sectors')
 os.environ.setdefault('CITY', 'hameenlinna')
 bnd = box(PX0 + 8, PZ0 + 8, PX1 - 8, PZ1 - 8)
+if CITY_LINE is not None:            # the map's edge: the outline 150 m out, inside the squares baked and the photo
+    _sq = unary_union([box(GRID0 + sx * SECTOR, GRID0 + sz * SECTOR, GRID0 + (sx + 1) * SECTOR, GRID0 + (sz + 1) * SECTOR) for sx, sz in SECS])
+    _b = CITY_LINE.buffer(150).intersection(_sq.buffer(-8, join_style=2)).intersection(bnd)
+    bnd = max(getattr(_b, 'geoms', [_b]), key=lambda g: g.area).simplify(4)
 S, FINE, MARGIN, SDF_RES = int(SECTOR), 0.25, 16.0, 0.5
 solid = [g for p, g in houses]
 trunks = cKDTree(T_[:, :2]) if len(T_) else None
@@ -486,15 +545,16 @@ for sx, sz in SECS:
     print(f'  {sx},{sz}  {len(blob) / 1e6:.2f} MB  trees {len(rec)}  tris {nv // 3}')
 
 # ---------------------------------------------------------------- far scenery, vectors, meta
-CX0, CZ0, CRES = -2720.0, -2720.0, 32.0
-CX1 = CZ1 = max(2400.0, X1 + 2400.0)                # (square: the far picture is one square picture over it)
+CRES = 32.0
+CX0 = CZ0 = min(-2720.0, X0 - 1920.0, Z0 - 1920.0)
+CX1 = CZ1 = max(2400.0, X1 + 2400.0, Z1 + 2400.0)    # (square: the far picture is one square picture over it)
 cnx, cnz = int((CX1 - CX0) / CRES) + 1, int((CZ1 - CZ0) / CRES) + 1
 cxs = np.clip(((np.arange(cnx) * CRES + CX0) - X0).astype(int), 0, W); czs = np.clip(((np.arange(cnz) * CRES + CZ0) - Z0).astype(int), 0, H)
 far_ = ndimage.gaussian_filter(Dg, 8)[np.ix_(czs, cxs)]
 far_ = ndimage.gaussian_filter(far_, 1.0)
 np.clip(np.round((far_ - H0 + 100.0) / Q), 0, 65535).astype('<u2').tofile(f'{OUT}/coarse.bin')
 # the far ground's picture: the photo where there is one, the wood's tone beyond
-OVN = 1024 if CX1 - CX0 <= 5120 else 2048           # (the town's box: 2048 px, some 4 m a pixel)
+OVN = 1024 if CX1 - CX0 <= 5120 else 2048 if CX1 - CX0 <= 10240 else 4096   # (the outline's box: 4096 px, some 3.7 m a pixel)
 ov = np.zeros((OVN, OVN, 3), 'float32') + wood
 sc = OVN / (CX1 - CX0)
 sm_ = Image.fromarray(ext).resize((int(W * sc), int(H * sc)), Image.LANCZOS)

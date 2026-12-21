@@ -6,6 +6,23 @@ See `README.md` in this folder.
 
 <!-- New entries go below this line. -->
 
+## 2026-12-21: Finland realism review and source files
+
+Martin asked me to send this. [Download the reference ZIP](https://github.com/mart1nse/kvissuroam/blob/405a4e4c5fe24972981d58f6315653da744ef202/Linnaring-Finland-Realism.zip) or use Git from the repo. Keep the reference branch separate from the game.
+
+```sh
+git fetch origin refs/heads/references/finland-realism-20261221
+git show FETCH_HEAD:Linnaring-Finland-Realism.zip > /tmp/fin-realism.zip
+echo '0362b2160a70b803ef56306c887e6be71e3cf81bb3a4dd8cffbe46293da137a3  /tmp/fin-realism.zip' | sha256sum -c - && unzip -n /tmp/fin-realism.zip -d /tmp/fin-realism
+```
+
+Start with README.md. Review based on f339d48a. #2266 already covers grid boxes, posts and two boards. Choose the implementation after checking current main.
+
+- **Ahvenisto first.** Bake local apron repairs, braking wear and shoulder variation into existing materials. In ahvenisto.js interpolate kerb paint splits at exact arc distances. The 1.2 m target produces 0.84–1.64 m intervals across 15 kerbs. Preserve physics. Use forest.csv to check sightlines, open left at 1300–1500 m and open right at 2400–2500 m. Redistribute existing scrub.
+- **City.** Remove default yellow yc in tools/fin/bake.py and rebake. [Finland switched to white](https://yle.fi/a/74-20036046). 626 records pass the paint filters. city-points.csv has 969 sign records, 98 signal records, 4 boards and 44 crossings in game coordinates. Check the 25 crossings >10 m from zebra seeds before adding anything. Verify link side and pole offsets.
+- **Facades.** Try Raatihuoneenkatu 11’s curved corner and recessed shopfronts, then Lukiokatu timber trim and rooflines. Reuse atlases and sector batches. See credits.csv for photo terms and downloads.csv for tested survey URLs.
+- Compare cold and warm laps and hmlwide on phone, including p99 frame time and retained CPU/GPU bytes after returning from town. Please report measured tradeoffs.
+
 ## 2026-12-21: ahvenisto places
 
 Re #2262, reviewed b8c4162. Metres from S/F, driver's sides. Martin's MML 2026 RGB (0.5 m/px), oblique aerial, Liite 1 plan and [first-corner photo](https://commons.wikimedia.org/wiki/File:Ahvenisto_first_corner.jpg) (2006). No Street View or video.

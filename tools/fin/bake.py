@@ -436,7 +436,8 @@ for cls, kinds in ((GRAVEL, (12316,)), (PAVED, (12111, 12112, 12121, 12122, 1213
     shp = [g.buffer(road_w(k, g) / 2, cap_style=1) for k, g in roads if k in kinds and not unpaved(k, g)]
     # (a path through the woods is whatever the photo shows; a street is paved even under a crown)
     if cls == PAVED:
-        surf[rast(shp) > 0] = PAVED
+        road_pav = rast(shp) > 0
+        surf[road_pav] = PAVED
 # the database's unpaved roads (PAALLY 1): gravel where the photo does not show tarmac
 _ug = [g.buffer(road_w(k, g) / 2, cap_style=1) for k, g in roads if unpaved(k, g)]
 if _ug:
@@ -564,6 +565,72 @@ lumq = patch.mean(2, keepdims=True); lumq = lumq - ndimage.gaussian_filter(lumq[
 bank = wood * np.array([1.12, 1.18, 0.95]) + lumq * 0.33
 ext[bz0:bz1, bx0:bx1] = np.clip(patch * (1 - kb) + bank * kb, 0, 255).astype('uint8')
 print(' banks toned: %.0f m2' % (kb.sum() / 4))
+
+# ---- pavements, yards, squares and car parks off the 2026 photo (Martin, 21 Dec 2026, of the town between the streets:
+# "Regular land needs perhaps some realism all over?", "Zigzaggy road edges in city, also on track", "Do you have info on
+# kerbs and sidewalks? All the area between houses is flat"). Neither Digiroad (walkways along a tenth of the centre's
+# streets) nor the Topographic Database has the pavements, so the photo says where the ground is hard: grey and not green,
+# lit (or in a house's shadow beside such ground), within 40 m of a house, under no crown, off water and the railway. The
+# pieces are drawn as the game's tarmac in each piece's own photo tone with rounded edges (`areas`, t 1), and the 1 m
+# surface grid is paved only inside them, so neither the photo's 0.6 m pixels nor the grid's 1 m cells show as steps. In
+# the circuit's pack the photo's tarmac (`asph`, read there with the infrared) goes the same way: its aprons and paddock
+# edges were the grid's stepped cells.
+print('pavements')
+PV = np.zeros((H, W), bool); SH = np.zeros((H, W), bool)
+CR = np.zeros((H, W, 3), 'uint8')
+for z0_ in range(0, H, 256):
+    z1_ = min(H, z0_ + 256)
+    blk = ext[z0_ * 2:z1_ * 2, :W * 2].reshape(z1_ - z0_, 2, W, 2, 3).mean((1, 3), dtype=np.float32)
+    CR[z0_:z1_] = blk.astype('uint8')
+    r_, g_, b_ = blk[..., 0], blk[..., 1], blk[..., 2]
+    mx_, mn_ = blk.max(2), blk.min(2); lm_ = blk.mean(2)
+    ng_ = (g_ - (r_ + b_) / 2) < 4
+    PV[z0_:z1_] = ((mx_ - mn_) / np.maximum(mx_, 1) < 0.15) & (lm_ > 85) & (lm_ < 225) & ng_
+    SH[z0_:z1_] = (lm_ <= 85) & (lm_ > 45) & ng_ & (b_ >= r_)
+    del blk
+rails = [g for p, g in gpkg('l_M4131L_v') if 14000 <= (p['luokka'] or 0) < 15000]
+foot = rast([g for p, g in gpkg('r_M4131L_p') if p['luokka'] != 44300]) > 0
+# within 40 m of a house (worked at 4 m), off crowns, water, the railway and the circuit's pack
+near = ndimage.binary_dilation(foot.reshape(H // 4, 4, W // 4, 4).any((1, 3)), iterations=10)
+near = np.repeat(np.repeat(near, 4, 0), 4, 1)
+off = (ndimage.maximum_filter(chm, 3) > 2.0) | ndimage.binary_dilation(water_m, iterations=2) | (rast([g.buffer(3.0) for g in rails]) > 0) | foot
+town_ok = near & ~off & ~in_pack
+SH &= ndimage.binary_dilation(PV, iterations=4)
+cand = (PV | SH) & town_ok
+cand = ndimage.binary_closing(cand, iterations=2) & town_ok
+cand = ndimage.binary_opening(cand, iterations=1)
+# the pack's own reading, with the circuit's track left to its own edges
+cand |= asph & ~(rast([track_u.buffer(0.3)]) > 0)
+cand &= ~road_pav | in_pack
+lab, nl = ndimage.label(cand)
+idx = np.arange(1, nl + 1)
+big = ndimage.sum(cand, lab, idx); lit = ndimage.sum(PV & cand, lab, idx)
+keep_ = (big >= 30) & (lit / np.maximum(big, 1) > 0.45)
+lab[~np.isin(lab, idx[keep_])] = 0
+cols = np.stack([ndimage.mean(CR[..., k], lab * (PV & cand), idx) for k in range(3)], 1)
+del PV, SH, near, off, town_ok, CR
+# the old stepped reading of the pack's tarmac out of the grid; paved again below inside the smooth pieces
+surf[asph & (surf == PAVED) & ~road_pav & ~(rast([track_u]) > 0)] = GRASS
+pave_polys, npts = [], 0
+for geom, v in rasterio.features.shapes(lab.astype('int32'), mask=lab > 0, transform=(1, 0, X0, 0, 1, Z0)):
+    g = Polygon(geom['coordinates'][0], geom['coordinates'][1:])
+    g = g.buffer(0.8, join_style=1).buffer(-1.4, join_style=1).buffer(0.6, join_style=1).simplify(0.35)
+    if g.is_empty or g.area < 25:
+        continue
+    c_ = cols[int(v) - 1]
+    for part in (g.geoms if hasattr(g, 'geoms') else [g]):
+        if part.area < 25:
+            continue
+        a = {'t': 1, 'c': [int(c_[0]), int(c_[1]), int(c_[2])],
+             'outer': [[round(x, 1), round(z, 1)] for x, z in part.exterior.coords[:-1]]}
+        hl = [[[round(x, 1), round(z, 1)] for x, z in h.coords[:-1]] for h in part.interiors if Polygon(h).area > 6]
+        if hl:
+            a['holes'] = hl
+        pave_polys.append(a); npts += len(a['outer']) + sum(len(h) for h in hl)
+pm = rast([Polygon(a['outer'], a.get('holes', [])) for a in pave_polys]) > 0
+surf[pm & (surf != WATER)] = PAVED
+del lab, cand, pm
+print(' pavements: %d pieces, %d points, %.2f km2' % (len(pave_polys), npts, sum(Polygon(a['outer']).area for a in pave_polys) / 1e6))
 sec_meta = []
 for sx, sz in SECS:
     div = 2 if (sx, sz) in HI else 1
@@ -825,6 +892,7 @@ json.dump(meta, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)
 # the track's tarmac as painted ground: runs of 24 stations (the lap crosses itself, so not one outline)
 OUT_PAINT = 0.15                                    # m past the measured edge: the painted line's outer side
 areas = []
+areas += pave_polys            # (painted first: the track's runs and the stone square over them)
 for i0 in range(0, n, 24):
     k = [(i0 + j) % n for j in range(26)]
     lo = left[k] - trt[k] * OUT_PAINT; ro = right[k] + trt[k] * OUT_PAINT

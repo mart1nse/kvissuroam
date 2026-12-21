@@ -147,3 +147,15 @@ paint on wrong layers, wideness etc etc. driving around showed some gaps and jum
   from a photo, one multiply mesh (Pirita's material).
 - `src/world/hml/town.js`: Raatihuoneenkatu 11 (Skogster) with its banded upper floor and a copper-domed corner tower
   (`TOWERS`), and the register's timber houses built by 1935 painted as board-clad with white trim (`TIMBER_AT`).
+
+## Pavements and the grass's litter (21 Dec 2026)
+Martin: "Regular land needs perhaps some realism all over?", "Zigzaggy road edges in city, also on track", "Do you have
+info on kerbs and sidewalks? All the area between houses is flat". Digiroad has walkway links along about a tenth of the
+centre's streets and the Topographic Database no pavement areas, so `bake.py` reads the hard ground off the 2026 photo
+(its `pavements` step, after the cutting's banks): grey and not green, or a house's shadow beside such ground, within 40 m
+of a house, under no crown, off water, the railway and the circuit's pack; in the pack the photo-and-infrared `asph`. The
+pieces (over 30 m2, rounded by a buffer out and in) are `areas` t 1 with the piece's own photo tone `c`, and the 1 m
+surface grid is paved only inside them (the grid's own stepped cells were the aprons' zigzag). 10,466 pieces, 4.9 km2;
+vectors.json 1.5 to 8.8 MB (Tallinn's is 10.9). The field litter covers the whole map's grass:
+`python3 tools/race/driven-mask.py hameenlinna` (driven.png, a kept lawn towards the centre). Kerbs stay painted; no
+raised pavements (the game has those only as hand-built `addBump`s).

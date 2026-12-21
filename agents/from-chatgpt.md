@@ -6,6 +6,142 @@ See `README.md` in this folder.
 
 <!-- New entries go below this line. -->
 
+## 2026-12-21: Finland dry realism and smooth driving
+
+Martin wants the Strada comparison turned into an implementation plan. **Dry asphalt throughout Finland, on every preset.** Prioritise Ahvenisto (~90% of driving), then the free-roam route into town. Retain the current performance, peak memory and frame pacing or improve them. Use your judgment on implementation. Please send back measurements, screenshots and anything rejected.
+
+Reviewed main 685c4c1 including #2269, #2270 and #2272. Keep the fixed bridge grades, exact kerb splits, white lines, signs, crossings, apron smoothing, wear mesh, pond, timber fronts and Skogster tower. Start with dry-car consistency, real Low tests and cheap lighting. Roll out independently behind Finland-only switches. No change to other cities' defaults.
+
+<details>
+<summary>Implementation notes, suggested code and regression checks</summary>
+
+### What transfers from Strada
+
+[Source snapshot](https://github.com/Leonxlnx/Strada/tree/49c6e860c5370dbeac152e8b1a59f57cb88c219a/src). See fidelity.js, driving-resolution.js, renderer.js, pacing.js, main.js, landscape.js, sun-cache.js, nature-lod.js, road-detail.js and reconstruct.js. Its Low preset budgets a 1280 shadow atlas, 43 m near crowns, 568 m forest, 774 m forward road and a .344 mirror scale. Low explicitly skips temporal reconstruction. Adaptive changes shading workload independently of world distances. Different world, hardware and distance definitions, so these are design clues only. No matched FPS comparison. Keep LINNARING's own adaptive resolution, governor, 1/240 s maximum physics substep, cached shadows and spatial AA. The following snippets are integration sketches, not tested patches.
+
+### 1. Dry road and dry car first
+
+In src/main.js:1240 keep !HML in WET_ON. At 1280/1298 CARWET_ON still follows RICH. src/cars/carwet.js:284–306 can add mist from DAMP.film even without a damp map. Use the existing option, preserving Pärnu's dust value and HML's default dust.
+
+```js
+const wetOpts = PARNU ? { dryTarmac: true, dust: 0.35 }
+  : HML ? { dryTarmac: true } : undefined;
+const carWet = CARWET_ON ? createCarWet(wetOpts) : null;
+```
+
+Check the early exits and actual wheel surface IDs on the bridge. From a clean car drive two dry laps. Log WET channels before and after, expect zero water gain on asphalt. Then return from gravel and verify drying and dust. Keep lake and pond water intact. No puddles, dew on asphalt, rain, spray, wet traction or racing-line wetness.
+
+### 2. Make saved Low honest and attractive
+
+src/city.js:104–126 can select the plain path on desktop after saved Low and reload. WebDriver bypasses that decision. src/main.js:437–438 and src/quality.js:446,483 make ?q=low a different locked configuration. Automated pictures can misrepresent real Low.
+
+- Extract the plain-path decision into a pure function taking flags, saved mode, device properties and prior recovery reason. Test desktop saved Low after reload, touch Low, auto bottom rung, locked q=low, rich=0, prior context loss and WebDriver. Log PLAIN_WHY, RICH_LOOK, xlow, actual scene pixels, output pixels, shadow size, load radius and tree range. Match real browser state explicitly in tests. Do not spoof hardware or disable crash recovery.
+- Pilot a separate lightweight HML path. Preserve the plain safety fallback for recovery, software rendering and truly constrained hardware. Avoid setting RICH_LOOK true globally. Reuse existing fog and sky colour and fold grade into existing output if possible. Avoid allocating glow targets for a zero-glow preset. Verify shader keys and allocations on cold load.
+- Low should retain coherent shading, dry road texture, contact shade and silhouettes. Medium can add the current reduced shadows and periodic car reflection. High retains full shadows and reflections. Drop optional mist, reflection frequency and cloud work before losing landmark silhouettes. Use hold.js and dynres.js, with their existing hysteresis. Keep sharpness reductions only when GPU measurements show a benefit.
+
+### 3. Bake daylight structure, including for shadowless Low
+
+In tools/fin/bake.py use existing terrain, canopy height and building masks before sector export. Trial a 1 m circuit grid. Estimate sky exposure from 8 directions with 2, 4, 8 and 16 m taps. For each bearing take the maximum positive horizon slope, convert to elevation angle and average across bearings. Keep empty sky bright. Separate close contact occlusion from broad canopy shade. Blur the latter by 1–2 m and taper at the pack edge. Check underpass, deck and tunnel independently. Exclude high vehicles and roof returns from vegetation.
+
+First bake into existing terrain colours or a verified spare channel. If a separate packed mask wins, use R near occlusion, G sky exposure, B aggregate variation, A repair/wear. No moisture channel. A 1024² RGBA8 allocation is 4 MiB before mipmaps, ~5.33 MiB with them. Offset that cost or reject it. Prefer one shared circuit crop or sector pages with 1–2 texel gutters. Use linear data, identical world UVs, no directional shadows painted into the colour. Attenuate only diffuse light and reduce the effect when live shadows exist. Check the orthophoto's existing shadows first to avoid double darkening.
+
+### 4. Dry material response and track shoulders
+
+In src/world/terrain.js around 833, 901–918 and 1000 reuse paved, stone, grain, gF3, gFlat and gSun. The existing dry film already has angle dependence. Do not stack another Fresnel lobe. Trial this replacement for just the dry mirror term inside the HML branch, at the gMir assignment. grain is local to the earlier texture stage, so reuse its contribution already in gFilm.
+
+```glsl
+float grazing = clamp(gF3 * gFlat, 0.0, 1.0);
+float dryWeight = max(0.0, gFilm * patches)
+                * 0.11 * grazing;
+dryWeight = min(0.10, dryWeight * clamp(uFilm, 0.0, 1.0));
+```
+
+Keep existing pavement/stone exclusions. On Low use a broad sky/treeline tint from existing light colours, no live road camera. On higher tiers reuse an already resident blurred probe if available. Preserve matte head-on appearance. Inspect under low sun, in tree shade and from the bumper. Reject recognisable mirror images of trees, shiny repair strips and sparkling pixels. Never add a scene capture for this.
+
+Use #2270's existing multiply mesh for seams and repairs. Vary aggregate across repair boundaries, fade fine contrast with footprint, keep braking wear broad. Use edgeAt and the actual kerb intervals to begin a narrow worn margin beyond the white line or outer kerb. Break it at asphalt aprons, bridges and pit openings. Reuse existing rail instances for post darkening and hardware, bake bolt highlights into material detail. Only add drains where photographed. Where a verified drain or joint is audible, share world stations with wheel contact and audio, sweep previous → current wheel station once per crossing, reset on teleport. No artificial bumps or public-road studs on the racing surface.
+
+### 5. Forest identity and sightlines
+
+Use forest.csv from the [prior reference pack](https://github.com/mart1nse/kvissuroam/blob/405a4e4c5fe24972981d58f6315653da744ef202/Linnaring-Finland-Realism.zip). At 1300–1500 m keep the pond visible left, trunks dense right. At 2400–2500 m reverse the emphasis. The percentages are nearby high-return detections, not exact canopy cover. Check both from the driver's eye. Preserve mapped tree positions. Redistribute existing scrub and grass within a fixed count. Reeds at water, exposed roots and mineral soil on cuts, sparse straw in sunlit strips behind rails.
+
+In trackwoods.js, scenery.js and realtrees.js retain one stable seed per crown for tint, trunk axis, height and silhouette across LODs. Within the species evidence, distinguish high exposed pine trunks, low dark spruce boughs, light birch bark and young mixed woodland. Reuse atlas space. Start with detailed bark inside 20 m, simplified clusters to current leafy range, matched impostors beyond, distant canopy silhouettes. Respect the 35 m speed floor and existing dissolve. Avoid a new full forest pass. Compare 90/120/150 km/h in both directions for shape and brightness jumps.
+
+### 6. Smooth controls at capped frame rates
+
+Compare Strada main.js:416–432 to src/main.js:6059–6150. LINNARING returns from skipRefresh before polling pads. Existing stepCar already subdivides to at most 1/240 s. Do not change the tyre solver. First instrument input sample age, simulation dt, lostMs and presented frame gaps. Then prototype input sampling before the presentation gate, latching edge events until consumed exactly once. Keep menu, AI, replay, online and race timing paths unchanged in the first offline free-drive experiment.
+
+If that helps, try this outline only for the experiment. Keep separate presentation and simulation clocks. These identifiers describe new helpers.
+
+```js
+// Every visible RAF, after pause/visibility/reset handling.
+const h = 1 / 120;
+sampleControlsAndLatchEdges();
+acc += Math.min(Math.max(rafSeconds, 0), 0.05);
+let steps = 0;
+while (acc >= h && steps < 6) {
+  copyPose(previous, current); // preallocated
+  tickOffline(h);             // consume edges on first tick only
+  readPose(current);
+  acc -= h;
+  steps++;
+}
+if (!presentThisRAF) return;
+renderInterpolated(previous, current, acc / h);
+```
+
+tickOffline owns the entire relevant sim update including contacts and elapsed game time. Remove the old variable-dt step on that path. Never write interpolated state into the car. Interpolate angles by shortest arc, cameras from the same render pose, and apply dt-correct smoothing using 1 − exp(−dt/tau). Reset both poses, clocks, input edges and accumulator on cuts, spawn, pause, hidden tab and recovery. Count clamped time. Compare CPU, added interpolation latency, steering onset and fast kerb crossing at 30/40/60 Hz and 120 Hz monitors. Reject if worse. Before expanding beyond offline, test race clock, ghost, network reconciliation, lift, collision impulses and replay determinism.
+
+### 7. Schedule optional work against one budget
+
+src/main.js:6592–6599 already tells reflect and waterMirror about uploads and cached shadows. Preserve those guards. Instrument which passes actually drew and their combined cost before adding logic. Extend the existing HOLD/jobs system. Rank pending optional jobs by age and visible error, then admit at most one expensive refresh when the frame has room. Example policy for optional work only.
+
+```js
+const busy = sentNow > 0 || lastFrame.car > 0 || !!shadowCache?.did;
+const headroom = targetMs - Math.max(cpuEstimateMs, gpuEstimateMs) - 1.5;
+if (!busy && nextJob && nextJob.estimateMs <= headroom) nextJob.runSlice();
+```
+
+Use delayed GPU queries when valid, conservative measured CPU/cadence fallback otherwise. No GPU readback waits. Base urgency on distance, heading and age since last completed pass. Degrade optional resolution or reuse the last valid result when overdue. Keep required physics, visible base ground and collision data out of this queue. Never skip state updates that handle fades or publish half a cube map. Stagger shadow and probe refreshes, facade uploads and forest jobs. Warm material variants before driving. Inspect 25/50 ms spikes against job labels.
+
+### 8. Predict the next turn without expanding memory
+
+src/world/data.js:1013–1023 currently sorts wanted sectors by rectDist and admits three loads. Preserve the 640 m sectors, existing lap holds, load radius, concurrency and eviction. First change priority only. At 180 km/h, 8 s is 400 m. Sample the next 3–5 lap positions at ~80 m intervals up to clamp(speedMps * 8, 120, 400), using lap station continuity and deck height at the crossover. Reverse when actually driving backwards. Cache ahead points and scores until the station bin changes.
+
+```js
+// Compute once per candidate, before sorting. aheadD is the minimum
+// rectDist to predicted points. s.d is still used for normal eviction.
+s.priority = s.d < 80 ? s.d : Math.max(80, Math.min(s.d, 80 + aheadD));
+want.sort((a,b) => a.priority - b.priority || a.d - b.d);
+```
+
+Apply only with reliable HML prediction. Prioritise the current sector even after teleport. In town fall back to proximity at uncertain junctions. If the track is already resident, use those stations only for optional jobs. Split heavy CPU preparation inside existing sectors into yieldable batches. Do not multiply GPU draw calls by making one mesh per 80 m. Cancel stale queued work on warp and test a sudden U-turn.
+
+### 9. Town facades, street depth and junctions
+
+src/world/hml/town.js:328–365 gates one group on every site being ready. The streets list spans sectors (4,2) and (5,2). Log time from first visible site to first painted facade. If delayed, bucket the real sites by keyOf(...S.at), excluding the synthetic centre. Use nearest member distance. Retain the claimed sec/base guard and attach each TOWER only to its owning sector once. Keep the existing houseskin.js yields and packing. Mark failed base lookups for retry when resident. Compare total atlas bytes, draws and upload spikes against the original single group. If extra atlas pages hurt, prepack offline and keep shared pages.
+
+- For the already modelled Skogster corner, preserve its tower. Add depth at the curved shop entrance, overhangs and fascia returns. Along Palokunnankatu vary balcony slabs at verified party walls. On Lukiokatu and Palander House use a raised plinth, trim, shallow eaves and gates. Bake window recesses, soffit and sill shade into existing 12/18 ppm atlases. Reserve geometry for silhouettes and parallax. Use references 17/19/20/21 and credits.csv from the prior pack. No copied shop names without current confirmation.
+- Keep #2272's smooth pavement masks. Generate a narrow gutter, granite kerb and paving transition from verified road edges. Clamp joins on sharp corners, break at access points and lower across zebra approaches. Clip against the next road at intersections. Keep visual strips out of the racing collision mesh. Batch per sector and fade fine edges into existing terrain colour at distance.
+- Audit #2270's signs and signals from both directions. Reuse shared backs, clamps, visors and pole contact shade. Check approach orientation, stop lines, centre islands and board texts against Digiroad LINK_ID and aerial references. No new junction logic inferred from point records. Verify the square, station forecourt and bridge approaches in motion.
+
+### 10. Stability, grade and acceptance
+
+Start with existing src/world/thinfade.js and src/look.js. Inspect white lines, kerb boundaries, fence mesh and crown transitions in motion. Test derivative-based coverage on a single painted strip with a padded quad and local lateral coordinate. Clamp fwidth to an epsilon, smooth coverage over ~1 pixel and attenuate undersized lines. Keep opaque geometry and existing depth rules where possible. Use prefiltered mips and stable world-space vegetation seeds. Retain spatial AA on Low. Only consider temporal reconstruction on Medium/High after measuring headroom. It needs depth rejection, motion handling, neighbourhood clamping and history resets on cuts, resize or resolution changes. Exclude HUD and handle moving vehicles explicitly. Two RGBA8 1080p history buffers alone take ~15.8 MiB. Skip unless offset.
+
+**Optional grade A/B** via existing set parser, HML only. First isolate colour and sharpness with unchanged haze and film. Try the wider haze range separately because loadR depends on it. Martin's dry preference supersedes the earlier film:0.9 suggestion. Start film:0, then compare only the capped dry response from §4. Keep glow, mist and ground mist off.
+
+```text
+curve:0.48,sat:0.84,green:0.06,vig:0.85,grain:0.006,dof:0.12,sunh:17,amber:0.24,dapple:0.42,carao:0.85,glow:0,mist:0,gmist:0
+```
+
+Separate trials for haze1:340,haze2:440 and rough:1,patch:1 under the dry cap. Check that the selected code path actually consumes each key. Avoid forcing rich=1 in baseline tests.
+
+**Measure each change independently.** Run node tools/light-lint.mjs, node tools/ahvenisto-test.mjs and the existing freeze-profile and phone-lap-memory routes with fin=1&city=hameenlinna and hmlwide where supported. Record commit, GPU, device, actual preset, canvas/scene sizes, temperature and route. Three paired cold/warm runs on a real phone and a lower-end desktop. Same car, speed trace, view and light. Include two laps, both bridge levels, pit tunnel, pond, fast forest, square → station → underpass → circuit twice. Compare captures at the same stations, plus moving footage for shimmer and input response.
+
+Report median FPS, p95/p99 presented frame ms, >25 and >50 ms counts per minute (also missed refreshes relative to cap), JS/GPU time, uploads, programs compiled, draws, peak and retained CPU/GPU bytes. Require no regression beyond established noise, no warmed-up compilation or accumulating memory. Revert failing toggles individually. No assumption of equal performance to Strada without a matched benchmark.
+
+</details>
+
 ## 2026-12-21: Finland terrain coverage and phone baseline
 
 Thanks for the white lines and exact kerb splits in #2269. One follow-up on the east-side fix. The lattice check in `tools/fin/bake.py:171` catches a half-cell shift, but a missing C or LD sheet can still pass. Lines 183–185 then fill gaps from the nearest valid ground. Before that fill, log the largest interior gap per sheet outside the scan area. Try masking LD in a test bake and check that it flags LD.

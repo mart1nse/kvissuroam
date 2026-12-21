@@ -32,7 +32,58 @@ const STYLES = [
   ['#143c8c', '#ffffff'],              // 17 JYSK
   ['#ffffff', '#d4001a'],              // 18 hardware stores
   ['#ffffff', '#e50010'],              // 19 H&M
+  // Finland (21 Dec 2026, Hämeenlinna: tools/fin/shops.py; the brand's colours, a small logo where the brand has one)
+  ['#3a3b3d', '#ffffff', null, 'k'],   // 20 K-Market
+  ['#ffffff', '#e4352b', null, 'k'],   // 21 K-Citymarket
+  ['#1f4fa0', '#ffffff', null, 'k'],   // 22 K-Rauta
+  ['#ffffff', '#16346e', null, 'k'],   // 23 K-Supermarket
+  ['#ffffff', '#1d5fae', null, 's'],   // 24 S-market
+  ['#fff4d6', '#e4262c'],              // 25 Sale
+  ['#ffffff', '#e2001a'],              // 26 Tokmanni
+  ['#ffffff', '#1c3f94', null, 'r'],   // 27 R-kioski
+  ['#ffffff', '#333333', null, 'op'],  // 28 OP
+  ['#2a7ab8', '#ffffff'],              // 29 Säästöpankki
+  ['#e30613', '#ffffff'],              // 30 Teboil
+  ['#2f9c3e', '#ffe14a'],              // 31 ABC
+  ['#e3051b', '#ffffff'],              // 32 Puuilo
+  ['#ffffff', '#d71920'],              // 33 Motonet
+  ['#ffffff', '#1b2b63'],              // 34 Intersport
+  ['#003755', '#ffffff'],              // 35 Danske Bank
+  ['#0f4c9c', '#ffffff'],              // 36 Euronics
+  ['#ffffff', '#ff4f00'],              // 37 Power
+  ['#ffffff', '#5fb336'],              // 38 Musti ja Mirri
+  ['#00954a', '#ffffff'],              // 39 Kotipizza
+  ['#00843d', '#ffc600'],              // 40 Subway
+  ['#f5ebdc', '#d62300'],              // 41 Burger King
+  ['#ffffff', '#e8442a'],              // 42 Vianor
+  ['#ffffff', '#00883e'],              // 43 Mehiläinen
+  ['#ffffff', '#00539f'],              // 44 Terveystalo
+  ['#ffffff', '#b5122e'],              // 45 Pihlajalinna
+  ['#ffffff', '#004f9f'],              // 46 LähiTapiola
+  ['#0000a0', '#ffffff'],              // 47 Nordea
+  ['#ffffff', '#d40000'],              // 48 Toyota
+  ['#00a650', '#ffffff'],              // 49 Europcar
+  ['#1a3a8f', '#ffd200'],              // 50 Euromaster
+  ['#ffffff', '#111111'],              // 51 Marimekko
+  ['#0a2240', '#ffffff'],              // 52 Stadium
+  ['#ffffff', '#111111'],              // 53 Lindex
+  ['#1d1d1b', '#ffffff'],              // 54 Dressmann
+  ['#1d2b4f', '#ffffff'],              // 55 Goodman
+  ['#ffffff', '#00477f'],              // 56 Clas Ohlson
+  ['#00843d', '#ffffff'],              // 57 Hankkija
+  ['#ffffff', '#f16a2d'],              // 58 Posti
+  ['#ffffff', '#c8102e'],              // 59 Turva
+  ['#ffffff', '#c8102e'],              // 60 Rosso
+  ['#ffb400', '#e2001a'],              // 61 Kodak Express
+  ['#bb162b', '#ffffff'],              // 62 Kia
+  ['#ffffff', '#c8102e'],              // 63 Mitsubishi
+  ['#ffffff', '#cc0000'],              // 64 Honda
+  ['#ffffff', '#a01e2d'],              // 65 Citroën
+  ['#1d1d1b', '#ffffff'],              // 66 Peugeot
+  ['#2a2c30', '#f1f0ec'],              // 67 any other shop in Finland: a plain dark board
+  ['#ffffff', '#00843d', null, '+'],   // 68 (spare: apteekki with its cross)
 ];
+const LOGO_INK = { k: '#f47b20', s: '#ffd200', r: '#1c3f94', op: '#ff6a10', '+': '#00843d' };
 // (12 rows: a page of 1024 x 960 at most. With 50, a sector of the Tallinn Old Town with some 300 shop signs had pages of
 // 1024 x 4000, 4 megapixels sent to the graphics card in one frame, and was drawn in one piece of 40 ms: 28 Nov 2026)
 const MAX_ROWS = 12;
@@ -40,12 +91,16 @@ let ROW = 80, ATLAS_W = 1024;           // (smaller on phones: see paintscale.js
 
 // draws one sign face into the rectangle (x, y, w, h) of the canvas
 function drawFace(c, x, y, w, h, text, style) {
-  const [bg, fg, glow] = STYLES[style] || STYLES[0];
+  const [bg, fg, glow, logo] = STYLES[style] || STYLES[0];
   c.fillStyle = bg;
   c.fillRect(x, y, w, h);
   c.strokeStyle = glow || 'rgba(0,0,0,0.25)';
   c.lineWidth = Math.max(2, h * 0.05);
   c.strokeRect(x + c.lineWidth / 2, y + c.lineWidth / 2, w - c.lineWidth, h - c.lineWidth);
+  if (logo && w > h * 2.2) {           // the brand's mark at the left, the name in what is left
+    drawLogo(c, x + h * 0.12, y + h * 0.12, h * 0.76, logo);
+    x += h * 0.9; w -= h * 0.9;
+  }
   let size = h * 0.74;
   c.font = `700 ${size}px system-ui, "Helvetica Neue", Arial, sans-serif`;
   const tw = c.measureText(text).width;
@@ -56,6 +111,31 @@ function drawFace(c, x, y, w, h, text, style) {
   if (glow) { c.shadowColor = glow; c.shadowBlur = h * 0.18; }
   c.fillText(text, x + w / 2, y + h / 2 + h * 0.03);
   c.shadowBlur = 0;
+}
+
+// a brand's mark in the square (x, y, s): K's orange letter, S-market's yellow tile, R-kioski's and OP's discs, a cross
+function drawLogo(c, x, y, s, logo) {
+  const ink = LOGO_INK[logo], cx = x + s / 2, cy = y + s / 2;
+  c.save();
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  if (logo === 'k') {
+    c.fillStyle = ink;
+    c.font = `900 ${s * 1.05}px system-ui, "Helvetica Neue", Arial, sans-serif`;
+    c.fillText('K', cx, cy + s * 0.04);
+  } else if (logo === 's') {
+    c.fillStyle = ink; c.fillRect(x, y, s, s);
+    c.fillStyle = '#1d5fae'; c.font = `900 italic ${s * 0.86}px system-ui, Arial, sans-serif`;
+    c.fillText('S', cx, cy + s * 0.04);
+  } else if (logo === '+') {
+    c.fillStyle = ink; const t = s * 0.3;
+    c.fillRect(cx - t / 2, y, t, s); c.fillRect(x, cy - t / 2, s, t);
+  } else {
+    c.fillStyle = ink; c.beginPath(); c.arc(cx, cy, s / 2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffffff'; c.font = `800 ${logo === 'op' ? s * 0.5 : s * 0.7}px system-ui, Arial, sans-serif`;
+    c.fillText(logo === 'op' ? 'op' : 'R', cx, cy + s * 0.04);
+  }
+  c.restore();
 }
 
 export function createSigns(world) {

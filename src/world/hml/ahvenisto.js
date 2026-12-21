@@ -25,6 +25,8 @@ import { buildPaddock, paddockSolids } from './paddock.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { tyrePile, instanced } from '../tln/culture.js';
 import { RICH_LOOK, DATA } from '../../city.js';
+import { gridOf, GRID_LINE, AHV_GRID, ROW_GAP } from '../../race/grid.js';
+import { paintScale } from '../paintscale.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, N = P.length;
 const { L, R, y: Y } = SHAPE;
@@ -116,6 +118,55 @@ function tunnelLines(t) {
 let WALLS = [];
 
 // before the map squares load (main.js): what each wheel feels, exact at the edge
+// ---- the marshal posts and two boards (Martin, 21 Dec 2026, of ChatGPT's mailbox answer: "lets try yes"). ChatGPT read
+// them off the circuit's plan and old photos as places to look, not confirmed ones (±25 m): metres from the line and the
+// driver's side, -1 left, 1 right. A post stands 2 m behind the rail on its side, or 5 m past the edge where none is near,
+// never on tarmac or within 4 m of another stretch of the lap.
+const POSTS = [[150, -1], [270, 1], [410, 1], [570, 1], [690, 1], [810, 1], [900, 1], [1010, -1], [1200, -1],
+  [1460, 1], [1580, 1], [1800, 1], [1890, -1], [2010, 1], [2120, -1], [2200, -1], [2390, -1], [2640, -1]];
+// the boards: [station, side, metres behind the rail or edge, width, height, foot, row in the picture, the station it faces]
+const SIGNS = [[100, -1, 3, 8, 2, 1.2, 0, 84], [74, -1, 3, 4, 1, 0.8, 1, 58]];
+let FURN = null;
+function furniture(world) {
+  const clearOfLap = (x, z, s) => {
+    for (let i = 0; i < N; i += 2) {
+      const di = Math.min(Math.abs(i - s), N - Math.abs(i - s));
+      if (di < 12) continue;
+      if (Math.hypot(P[i][0] - x, P[i][1] - z) < HW[i] + 4) return false;
+    }
+    return true;
+  };
+  const spot = (s, side, back) => {
+    s = ((s % N) + N) % N;
+    const n = [NORM[s][0] * side, NORM[s][1] * side];
+    let best = null, bd = 25;
+    for (const run of RAILS.runs) {
+      if (run.side !== side) continue;
+      for (const q of run.pts) {
+        const d = Math.hypot(q[0] - P[s][0], q[1] - P[s][1]), out = (q[0] - P[s][0]) * n[0] + (q[1] - P[s][1]) * n[1];
+        if (d < bd && out > HW[s]) { bd = d; best = q; }
+      }
+    }
+    let out = best ? (best[0] - P[s][0]) * n[0] + (best[1] - P[s][1]) * n[1] + back : HW[s] + 3 + back;
+    for (let k = 0; k < 12; k++, out += 1) {
+      const x = P[s][0] + n[0] * out, z = P[s][1] + n[1] * out;
+      if (world.surfaceAt(x, z) !== SURFACE.PAVED && clearOfLap(x, z, s)) return [x, z];
+    }
+    return null;
+  };
+  const posts = [];
+  POSTS.forEach(([m, side], k) => {
+    const s = Math.round(m / 2), c = spot(s, side, 2);
+    if (c) { const l = Math.hypot(P[s][0] - c[0], P[s][1] - c[1]); posts.push({ x: c[0], z: c[1], fx: (P[s][0] - c[0]) / l, fz: (P[s][1] - c[1]) / l, num: k + 1 }); }
+  });
+  const signs = [];
+  for (const [s, side, back, w, h, foot, row, face] of SIGNS) {
+    const c = spot(s, side, back);
+    if (c) { const l = Math.hypot(P[face][0] - c[0], P[face][1] - c[1]); signs.push({ x: c[0], z: c[1], fx: (P[face][0] - c[0]) / l, fz: (P[face][1] - c[1]) / l, w, h, foot, row }); }
+  }
+  return { posts, signs };
+}
+
 export function ahvenistoWorld(world) {
   const places = P.map((_, i) => i);
   // the kerbs: hard ground to their far side, and the tyres rattle on them (src/race/rattle.js)
@@ -163,6 +214,9 @@ export function ahvenistoWorld(world) {
       solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.05, hz: half });
     }
   }
+  FURN = furniture(world);
+  for (const p of FURN.posts) solids.push({ x: p.x, z: p.z, yaw: 0, hx: 0.25, hz: 0.25 });
+  for (const b of FURN.signs) for (const sg of [-1, 1]) solids.push({ x: b.x - b.fz * sg * (b.w / 2 - 0.3), z: b.z + b.fx * sg * (b.w / 2 - 0.3), yaw: 0, hx: 0.2, hz: 0.2 });
   world.addSolids(solids.concat(paddockSolids()));          // (and the stadium's buildings, src/world/hml/paddock.js)
   // the abutments stop a car on the lower road and never one up on the deck: piers, which have a top (src/world/data.js)
   const decks = world.vectors?.decks || [], deck = decks.find((d) => d.n === 'Ahvenisto'), tunnel = decks.find((d) => d.n === 'Ahvenisto tunnel');
@@ -233,6 +287,26 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       }
       // the start line, across the tarmac at the lap's first point
       { const a = edgeAt(0, -1), b = edgeAt(0, 1), pts = []; for (let k = 0; k <= 12; k++) pts.push([a[0] + (b[0] - a[0]) * k / 12, a[1] + (b[1] - a[1]) * k / 12, 0]); strip(pts, 0.4); }
+      // the race grid's boxes where a race puts the cars (src/race/grid.js gridOf, AHV_GRID; Martin, 21 Dec 2026: "lets try
+      // yes" to ChatGPT's paint marks, whose own stagger is unknown): the pole line across the track 6 m behind the start
+      // line, and before each car's nose a bar with short legs back, four abreast, eight rows
+      {
+        const G = gridOf(AHVENISTO), gx = -G.uz, gz = G.ux;
+        const nearI = (x, z) => { let bi = 0, bd = 1e9; for (let i = N - 90; i < N + 10; i++) { const q = P[i % N], d = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (d < bd) { bd = d; bi = i % N; } } return bi; };
+        const at = (t, lat) => { const x = G.A[0] + G.ux * t + gx * lat, z = G.A[1] + G.uz * t + gz * lat; return [x, z, nearI(x, z)]; };
+        const line = (t0, l0, t1, l1, w) => { const pts = []; for (let k = 0; k <= 6; k++) pts.push(at(t0 + (t1 - t0) * k / 6, l0 + (l1 - l0) * k / 6)); strip(pts, w); };
+        const pole = HW[nearI(...at(GRID_LINE, 0))] - 0.3;
+        line(GRID_LINE, -pole, GRID_LINE, pole, 0.25);
+        const cols = [-1.5, -0.5, 0.5, 1.5].map((c) => c * AHV_GRID.colGap);
+        for (let r = 0; r < 8; r++) {
+          const tf = GRID_LINE - 0.35 - r * (AHV_GRID.rowGap ?? ROW_GAP);
+          for (const lat of cols) {
+            line(tf, lat - 1.1, tf, lat + 1.1, 0.12);
+            for (const sg of [-1, 1]) line(tf, lat + sg * 1.04, tf - 1.2, lat + sg * 1.04, 0.12);
+          }
+          if (jobs.late()) yield;
+        }
+      }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
@@ -392,6 +466,80 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         for (const im of instanced(tyrePile(), mat, list, 120)) { im.name = 'ahvenisto tyre wall'; im.castShadow = shadows; im.receiveShadow = true; im.userData.within = phone ? 260 : 420; group.add(im); }
       }
     }
+    // ---- the marshal posts and the two boards (FURN, placed in ahvenistoWorld): one small picture for the boards' faces
+    // and the posts' numbers, painted once; the steel in one merged piece
+    if (FURN && (FURN.posts.length || FURN.signs.length)) {
+      const S = Math.round(512 * paintScale()), cv = document.createElement('canvas');
+      cv.width = cv.height = S;
+      const c = cv.getContext('2d');
+      c.scale(S / 512, S / 512);
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (const [y, text] of [[0, 'AHVENISTO'], [128, 'HÄMEENLINNA']]) {
+        c.fillStyle = '#eef0f2'; c.fillRect(0, y, 512, 128);
+        c.fillStyle = '#2c5fae'; c.fillRect(0, y + 102, 512, 26);
+        c.font = 'bold 66px sans-serif'; c.fillText(text, 256, y + 52, 470);
+      }
+      const CW = 512 / 6;
+      for (let n = 1; n <= 24; n++) {
+        const x = ((n - 1) % 6) * CW, y = 256 + Math.floor((n - 1) / 6) * 64;
+        c.fillStyle = '#f2f2ef'; c.fillRect(x + 2, y + 2, CW - 4, 60);
+        c.strokeStyle = '#1e1e1e'; c.lineWidth = 4; c.strokeRect(x + 6, y + 6, CW - 12, 52);
+        c.fillStyle = '#141414'; c.font = 'bold 40px sans-serif'; c.fillText(String(n), x + CW / 2, y + 33);
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const face = { pos: [], uv: [], idx: [] }, steel = { pos: [], col: [], idx: [] };
+      // a face: centre (x, y of its foot, z), facing f, w wide, h high, the picture's box u0..u1, v0..v1 (from the top)
+      const faceQuad = (x, y, z, fx, fz, w, h, u0, u1, t0, t1) => {
+        const ax = -fz * w / 2, az = fx * w / 2, o = face.pos.length / 3;       // (a: the viewer's left)
+        face.pos.push(x + ax, y, z + az, x - ax, y, z - az, x - ax, y + h, z - az, x + ax, y + h, z + az);
+        face.uv.push(u0 / 512, 1 - t1 / 512, u1 / 512, 1 - t1 / 512, u1 / 512, 1 - t0 / 512, u0 / 512, 1 - t0 / 512);
+        face.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+      };
+      const sq = (a, b, cc, d, k) => { const o = steel.pos.length / 3; steel.pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) steel.col.push(k.r, k.g, k.b); steel.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+      const box = (cx, cy, cz, w, h, d, k, ux, uz) => {
+        const vx = -uz, vz = ux, q = [];
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) q.push([cx + vx * w / 2 * a + ux * d / 2 * b, cz + vz * w / 2 * a + uz * d / 2 * b]);
+        for (let e = 0; e < 4; e++) { const p = q[e], r = q[(e + 1) % 4]; sq([p[0], cy, p[1]], [r[0], cy, r[1]], [r[0], cy + h, r[1]], [p[0], cy + h, p[1]], k); }
+        sq([q[0][0], cy + h, q[0][1]], [q[1][0], cy + h, q[1][1]], [q[2][0], cy + h, q[2][1]], [q[3][0], cy + h, q[3][1]], k);
+      };
+      const GREY = new THREE.Color(0x8d939b), ORANGE = new THREE.Color(0xe0783a);
+      for (const b of FURN.signs) {
+        const y = world.heightAt(b.x, b.z);
+        box(b.x, y + b.foot, b.z, b.w + 0.1, b.h + 0.1, 0.1, GREY, b.fx, b.fz);                    // the panel's back
+        for (const sg of [-1, 1]) box(b.x - b.fz * sg * (b.w / 2 - 0.3), y - 0.3, b.z + b.fx * sg * (b.w / 2 - 0.3), 0.12, b.foot + b.h * 0.8 + 0.3, 0.12, POST, b.fx, b.fz);
+        faceQuad(b.x + b.fx * 0.07, y + b.foot + 0.05, b.z + b.fz * 0.07, b.fx, b.fz, b.w, b.h, 0, 512, b.row * 128, b.row * 128 + 128);
+      }
+      for (const p of FURN.posts) {
+        const y = world.heightAt(p.x, p.z), n = p.num - 1, u0 = (n % 6) * CW, t0 = 256 + Math.floor(n / 6) * 64;
+        box(p.x, y - 0.3, p.z, 0.09, 2.5, 0.09, POST, p.fx, p.fz);                                // the post
+        box(p.x + p.fx * 0.06, y + 1.75, p.z + p.fz * 0.06, 0.66, 0.5, 0.03, GREY, p.fx, p.fz);   // the plate's back
+        faceQuad(p.x + p.fx * 0.085, y + 1.77, p.z + p.fz * 0.085, p.fx, p.fz, 0.62, 0.46, u0 + 2, u0 + CW - 2, t0 + 2, t0 + 62);
+        // the flag box at its foot, orange as the marshals' kit
+        box(p.x - p.fz * 0.5, y - 0.05, p.z + p.fx * 0.5, 0.5, 0.45, 0.35, ORANGE, p.fx, p.fz);
+      }
+      const gs = new THREE.BufferGeometry();
+      gs.setAttribute('position', new THREE.Float32BufferAttribute(steel.pos, 3));
+      gs.setAttribute('color', new THREE.Float32BufferAttribute(steel.col, 3));
+      gs.setIndex(steel.idx);
+      gs.computeVertexNormals();
+      metreUV(gs, 'metal');
+      const ms = new THREE.Mesh(gs, paint);
+      ms.name = 'ahvenisto posts and boards'; ms.matrixAutoUpdate = false; ms.castShadow = shadows; ms.receiveShadow = true;
+      ms.userData.within = phone ? 260 : 420;
+      group.add(ms);
+      const gf = new THREE.BufferGeometry();
+      gf.setAttribute('position', new THREE.Float32BufferAttribute(face.pos, 3));
+      gf.setAttribute('uv', new THREE.Float32BufferAttribute(face.uv, 2));
+      gf.setIndex(face.idx);
+      gf.computeVertexNormals();
+      const mf = new THREE.Mesh(gf, new THREE.MeshLambertMaterial({ map: tex }));
+      mf.name = 'ahvenisto board faces'; mf.matrixAutoUpdate = false; mf.receiveShadow = true;
+      mf.userData.within = phone ? 260 : 420;
+      haze.inAside(mf, false);
+      group.add(mf);
+      yield;
+    }
     // ---- the kerbs: flat concrete 1 m wide outside the white line, a 4 cm crown, blue and white stripes of 1.2 m
     if (KERBS.length) {
       const pos = [], col = [], idx = [];
@@ -462,7 +610,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
   }
 
   return {
-    info: () => ({ built, done, rails: RAILS.runs.length, kerbs: KERBS.length }),
+    info: () => ({ built, done, rails: RAILS.runs.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length }),
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 900) return;
       if (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((q) => world.ready(q[0], q[1]))) return;

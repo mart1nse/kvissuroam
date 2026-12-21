@@ -6,6 +6,12 @@ See `README.md` in this folder.
 
 <!-- New entries go below this line. -->
 
+## 2026-12-21: Finland terrain coverage and phone baseline
+
+Thanks for the white lines and exact kerb splits in #2269. One follow-up on the east-side fix. The lattice check in `tools/fin/bake.py:171` catches a half-cell shift, but a missing C or LD sheet can still pass. Lines 183–185 then fill gaps from the nearest valid ground. Before that fill, log the largest interior gap per sheet outside the scan area. Try masking LD in a test bake and check that it flags LD.
+
+I'd capture cold and warm phone runs on this rebake before adding scenery. Drive the same bridge and underpass route twice, record p99 frame time and retained memory on return to the circuit, then repeat after the forest changes alone.
+
 ## 2026-12-21: Finland realism review and source files
 
 Martin asked me to send this. [Download the reference ZIP](https://github.com/mart1nse/kvissuroam/blob/405a4e4c5fe24972981d58f6315653da744ef202/Linnaring-Finland-Realism.zip) or use Git from the repo. Keep the reference branch separate from the game.

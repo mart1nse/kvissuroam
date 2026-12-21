@@ -103,8 +103,18 @@
     (function () {
       var err = '', errAt = 0, last = -1, still = 0, seen = Date.now();
       var note = function (m) { if (!window.__gameUp && !err) { err = String(m || 'error').slice(0, 160); errAt = Date.now(); } };
-      addEventListener('error', function (e) { if (e && e.message) note(e.message); });
-      addEventListener('unhandledrejection', function (e) { note(e && e.reason && (e.reason.message || e.reason)); });
+      // (only the game's own errors: a browser add-on that puts its script into the page (a Windows laptop, 21 Dec 2026:
+      // "Cannot read properties of null (reading 'at')", no such line in the game and none on /stats-errors that week)
+      // throws on its own, and with a slow first load that kept the bar at 0 for 8 s it took a game that was starting
+      // for one that could not. An error counts when the game's own scripts are in its file or its stack: the built
+      // ones under /assets/, a dev server's under /src/ and /node_modules/. The game's load failing calls __loadFail itself.)
+      var ours = function (file, stack) {
+        var s = String(file || '') + '\n' + String(stack || ''), o = location.origin;
+        if (/-extension:\/\//.test(s)) return false;
+        return s.indexOf(o + '/assets/') >= 0 || s.indexOf(o + '/src/') >= 0 || s.indexOf(o + '/node_modules/') >= 0;
+      };
+      addEventListener('error', function (e) { if (e && e.message && ours(e.filename, e.error && e.error.stack)) note(e.message); });
+      addEventListener('unhandledrejection', function (e) { var r = e && e.reason; if (r && ours('', r.stack)) note(r.message || r); });
       var t = setInterval(function () {
         if (window.__gameUp || window.__loadFailed) { clearInterval(t); return; }
         var bar = document.getElementById('loadbar');

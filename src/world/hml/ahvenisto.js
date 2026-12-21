@@ -20,6 +20,7 @@ import { thinFade } from '../thinfade.js';
 import { grainy, metreUV } from '../grain.js';
 import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
+import POND from './ahvenisto-pond.json';
 import RAILS from './ahvenisto-rails.json';
 import { buildPaddock, paddockSolids } from './paddock.js';
 import { tallGrass } from '../rpl/tallgrass.js';
@@ -27,6 +28,7 @@ import { tyrePile, instanced } from '../tln/culture.js';
 import { RICH_LOOK, DATA } from '../../city.js';
 import { gridOf, GRID_LINE, AHV_GRID, ROW_GAP } from '../../race/grid.js';
 import { paintScale } from '../paintscale.js';
+import { multiplyMaterial } from '../tln/multiply.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, N = P.length;
 const { L, R, y: Y } = SHAPE;
@@ -49,6 +51,23 @@ const TARMAC_OUT = 0.15;       // m past the measured edge: the painted line's o
 // 2 m a dot, the tarmac, kerbs, paths and the crowns' deep shade filled from the grass beside them)
 const GRASS_PIC = { url: `${DATA}ahvenisto-grass.jpg`, x0: -500, z0: -110, res: 2 };
 // the measured edge at lap position s (a station's number with a fraction), side 1 right, -1 left
+// the pond's shore every metre or so, its normals pointing out of the water (side 1 of tallGrass's band)
+function pondRing() {
+  const Pr = [], R = POND.slice(0, -1);
+  for (let i = 0; i < R.length; i++) {
+    const a = R[i], b = R[(i + 1) % R.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let k = 0; k < n; k++) Pr.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  }
+  let area = 0;
+  for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  const sg = area > 0 ? -1 : 1, M = Pr.length, NM = [], H = new Float32Array(M);
+  for (let i = 0; i < M; i++) {
+    const a = Pr[(i + M - 1) % M], b = Pr[(i + 1) % M], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    NM.push([(-(b[1] - a[1]) / l) * sg, ((b[0] - a[0]) / l) * sg]);
+  }
+  return { P: Pr, HW: H, NORM: NM, N: M };
+}
+
 function edgeAt(s, side) {
   const i = Math.floor(s) % N, j = (i + 1) % N, f = s - Math.floor(s), E = side > 0 ? R : L;
   return [E[i][0] + (E[j][0] - E[i][0]) * f, E[i][1] + (E[j][1] - E[i][1]) * f];
@@ -582,6 +601,95 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       m.userData.within = phone ? 260 : 420;
       group.add(m);
     }
+    // ---- the tarmac's wear (ChatGPT's review of 21 Dec 2026: "apron repairs, braking wear and shoulder variation ...
+    // using the existing road material"): marks that darken or lighten the ground's own tarmac, Pirita's kind
+    // (src/world/tln/multiply.js, one program for both): mended patches, most on the stadium's older apron; crack seals
+    // in the woods; the edges' last half metre broken and paler in stretches; and before each sharp bend the braking
+    // zone's rubber, a broad soft darkening over the middle of the track (no tyre streaks: Martin, 30 Nov 2026, at
+    // Pirita, only marks from laps driven). Laid by a seeded rule, not read off a photo.
+    {
+      let seed = 4711;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const pos = [], uv = [], fa = [], ka = [], idx = [];
+      let n = 0;
+      const at = (s, o) => {
+        const i = Math.floor(((s % N) + N) % N), j = (i + 1) % N, f = s - Math.floor(s);
+        const nx = NORM[i][0] + (NORM[j][0] - NORM[i][0]) * f, nz = NORM[i][1] + (NORM[j][1] - NORM[i][1]) * f;
+        return [P[i][0] + (P[j][0] - P[i][0]) * f + nx * o, P[i][1] + (P[j][1] - P[i][1]) * f + nz * o, i];
+      };
+      const hwAt = (s) => HW[Math.floor(((s % N) + N) % N)];
+      const along = (sa, sb, o, step = 0.75) => { const out = []; for (let s = sa; s < sb; s += step) out.push(at(s, typeof o === 'function' ? o(s) : o)); out.push(at(sb, typeof o === 'function' ? o(sb) : o)); return out; };
+      const ribbon = (pts, w, F, kind) => {
+        if (pts.length < 2) return;
+        let len = 0;
+        for (let k = 0; k < pts.length; k++) {
+          const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+          const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+          if (k) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+          for (const sd of [-1, 1]) {
+            const x = pts[k][0] - (dz / l) * (w / 2) * sd, z = pts[k][1] + (dx / l) * (w / 2) * sd;
+            pos.push(x, floor(x, z, pts[k][2]) + 0.03, z); uv.push(sd < 0 ? 0 : 1, len); fa.push(F[0], F[1], F[2]); ka.push(kind);
+          }
+          if (k) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
+          n += 2;
+        }
+      };
+      const PATCH = [[0.8, 0.8, 0.82], [0.86, 0.86, 0.88], [0.74, 0.74, 0.77], [1.09, 1.08, 1.06]];
+      const SEAL = [0.68, 0.68, 0.71], RUBBER = [0.86, 0.86, 0.88], PALE = [1.1, 1.09, 1.07];
+      // (stations are 2 m; the lap's own count: s from 0 to N)
+      for (let s = rnd() * 10; s < N; s += (inStadium(Math.floor(s)) ? 6 : 14) + rnd() * 14) {
+        const h = hwAt(s), F = PATCH[rnd() < 0.15 ? 3 : rnd() < 0.35 ? 2 : rnd() < 0.6 ? 1 : 0], kind = rnd();
+        if (kind < 0.45) { const side = rnd() < 0.5 ? 1 : -1, len = 0.8 + rnd() * 2; ribbon(along(s, s + len, side * (h / 2 - 0.1), 0.6), h - 0.4 + rnd() * 0.4, F, 0); }
+        else if (kind < 0.65) { const len = 0.5 + rnd() * 0.7, pts = []; for (let o = -h + 0.1; o <= h - 0.1 + 1e-6; o += (2 * h - 0.2) / 4) pts.push(at(s, o)); ribbon(pts, len, F, 0); }
+        else { const side = rnd() < 0.5 ? 1 : -1, len = 0.6 + rnd() * 0.8; ribbon(along(s, s + len, side * (0.8 + rnd() * (h - 2)), 0.3), 1 + rnd() * 1.6, F, 0); }
+      }
+      if (jobs.late()) yield;
+      for (let s = rnd() * 20; s < N; ) {                         // crack seals along, in the woods
+        const len = 6 + rnd() * 25, o0 = (rnd() - 0.5) * 2, wob = rnd() * 6, sb = Math.min(N - 1, s + len);
+        if (!inStadium(Math.floor(s))) ribbon(along(s, sb, (q) => o0 + 0.18 * Math.sin((q - s) * 0.22 + wob) + 0.07 * Math.sin((q - s) * 0.94)), 0.08, SEAL, 1);
+        s = sb + 4 + rnd() * 25;
+      }
+      for (let s = rnd() * 8; s < N; s += 4 + rnd() * 14) {      // and across
+        if (inStadium(Math.floor(s)) && rnd() < 0.6) continue;
+        const h = hwAt(s), pts = [], wob = rnd() * 6;
+        for (let o = -h + 0.3; o <= h - 0.3 + 1e-6; o += (2 * h - 0.6) / 6) pts.push(at(s + 0.18 * Math.sin(o * 1.3 + wob) + o * 0.03, o));
+        ribbon(pts, 0.08, SEAL, 1);
+      }
+      if (jobs.late()) yield;
+      for (let s = rnd() * 10; s < N; s += 6 + rnd() * 20) {    // the edges broken and paler in stretches
+        const side = rnd() < 0.5 ? 1 : -1, len = 3 + rnd() * 10;
+        ribbon(along(s, Math.min(N - 1, s + len), (q) => side * (hwAt(q) - 0.3)), 0.45 + rnd() * 0.3, PALE, 1);
+      }
+      // braking zones: the heading's turn over the 20 m ahead; where it peaks over 35 degrees, the 50 m before turn-in
+      const turn = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const a = P[i], b = P[(i + 5) % N], c = P[(i + 10) % N];
+        const h1 = Math.atan2(b[0] - a[0], b[1] - a[1]), h2 = Math.atan2(c[0] - b[0], c[1] - b[1]);
+        let d = h2 - h1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+        turn[i] = Math.abs(d);
+      }
+      for (let i = 0; i < N; i++) {
+        if (turn[i] < 0.6 || turn[i] < turn[(i + N - 1) % N] || turn[i] < turn[(i + 1) % N]) continue;
+        let skip = false;
+        for (let k = 1; k <= 30; k++) if (turn[(i + N - k) % N] > turn[i]) skip = true;
+        if (skip) continue;
+        ribbon(along(i - 25, i + 2, 0, 1), Math.min(4.2, 2 * HW[i] - 2), RUBBER, 1);
+      }
+      if (idx.length) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setAttribute('f', new THREE.Float32BufferAttribute(fa, 3));
+        geo.setAttribute('k', new THREE.Float32BufferAttribute(ka, 1));
+        geo.setIndex(idx);
+        geo.computeBoundingSphere();
+        const m = new THREE.Mesh(geo, multiplyMaterial());
+        m.name = 'ahvenisto wear'; m.renderOrder = 2; m.matrixAutoUpdate = false;
+        haze.inAside(m, false);
+        group.add(m);
+      }
+      yield;
+    }
     // ---- the bridge's abutments and wing walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
       WALLS = fitWings(world);
@@ -613,6 +721,10 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbOut[side][i % N] = 1;
       const begins = (side, f) => { const k = Math.round(f) % N; return kerbOut[side][k] ? TARMAC_OUT + KERB_W + 0.1 : TARMAC_OUT + 0.06; };
       yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.5, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9, green: true });
+      // reeds round the pond inside the bend at 1,300 to 1,500 m (ChatGPT's review of 21 Dec 2026: "low reeds and an
+      // irregular water edge"; the water itself is the bake's, tools/fin/bake.py): the same tufts, taller and thicker,
+      // on the bank's first metres, the ring of the open water in src/world/hml/ahvenisto-pond.json
+      yield* tallGrass(group, world, pondRing(), (side) => (side > 0 ? 0.4 : null), { phone, thin: 0.9, pic: GRASS_PIC, tone: 0.95, tip: 0.8, blades: 9, tall: 1.5, tint: [0.42, 0.5, 0.24, 0.35] });
     }
     done = true;
   }

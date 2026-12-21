@@ -316,6 +316,12 @@ bare = in_pack & (lum1 >= 110) & (ndvi1 < 0.05) & ~asph & ~tall & ~house_m & (sa
 bare = ndimage.binary_opening(bare, iterations=2)
 # water: the Topographic Database's lake, and open water the scans got no ground from (dark, no plants, nothing over it)
 lake = [g for p, g in gpkg('m_M4131L_p') if p['luokka'] == 36200]
+# the pond inside the bend at 1,300 to 1,500 m (ChatGPT's review, 21 Dec 2026: "the pond side should read open on the left
+# with low reeds and an irregular water edge"): a reedy pond the scans see the bottom of, so the test below finds no water
+# there; its open water read off the 2026 photo and infrared (dark and not green), in game metres
+_POND = f'{HERE}/../../src/world/hml/ahvenisto-pond.json'   # (the game's reeds read it too)
+if os.path.exists(_POND):
+    lake.append(Polygon(json.load(open(_POND))))
 nog = ndimage.uniform_filter(gcount, 7) < 0.02
 pond = in_pack & nog & (lum1 < 80) & (ndvi1 < 0.12) & ~tall
 pond = ndimage.binary_opening(pond, iterations=2)
@@ -825,8 +831,13 @@ for i0 in range(0, n, 24):
     areas.append({'t': 1, 'outer': [[round(float(x), 2), round(float(z), 2)] for x, z in np.r_[lo, ro[::-1]]]})
 if STONE_SQUARE.intersects(bnd):
     areas.append({'t': 2, 'outer': [[round(x, 1), round(z, 1)] for x, z in STONE_SQUARE.exterior.coords]})
-# (the game asks every city's map for these; this stage has no surveyed props, signs or shops)
-json.dump({'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yield', 'priority', 'crossing', 'info', 'stop'], 'stride': 5, 'sectors': {}}, open(f'{OUT}/props.json', 'w'))
+# Traffic signs and signals from Digiroad (tools/fin/signs.py); the game asks every city's map for these files
+import signs as _signs
+_DRD = os.environ.get('FIN_DR')
+if _DRD:
+    _signs.write(_DRD, OUT, lambda x, z: bnd.contains(Point(x, z)) and not keep_out.contains(Point(x, z)))
+else:
+    json.dump({'faces': _signs.FACES, 'stride': 5, 'sectors': {}}, open(f'{OUT}/props.json', 'w'))
 json.dump({'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}, open(f'{OUT}/signs.json', 'w'))
 for f in ('fuel', 'stores'):
     json.dump({'brands': [], 'st': []}, open(f'{OUT}/{f}.json', 'w'))
@@ -841,7 +852,12 @@ if os.path.exists(_mk):
     _dr_ = [(k, g) for k, g in roads if k in (12111, 12112, 12121, 12122, 12131, 12132, 12141) and not unpaved(k, g) and not stone(g)]
     _rt = STRtree([g for _, g in _dr_])
     nz_, ns_ = 0, 0
-    for x, z, kind in json.load(open(_mk)):
+    _mks = json.load(open(_mk))
+    if _DRD:      # Digiroad's crossings where the street photos found none within 8 m (a crossing they could not see)
+        _zt = cKDTree([(m[0], m[1]) for m in _mks if m[2] == 'z'])
+        _mks += [[x, z, 'z'] for x, z in _signs.crossings(_DRD) if not _zt.query_ball_point((x, z), 8.0)]
+        _zt = None
+    for x, z, kind in _mks:
         pt = Point(x, z)
         if not bnd.contains(pt) or keep_out.contains(pt):
             continue

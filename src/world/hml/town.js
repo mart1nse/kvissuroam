@@ -17,7 +17,7 @@ import { still } from '../../still.js';
 const SITES = [
   { name: 'hml town hall', at: [2568.5, 949.6], r: 26, face: [[2577.3, 934.0], [2551.6, 943.7]], draw: 'hall' },
   // mid: the projecting middle on the forecourt side, a rounded front of short walls (read off the bake's walls)
-  { name: 'hml station', at: [3278.0, 284.1], r: 34, draw: 'station', mid: [3278.4, 295.8] },
+  { name: 'hml station', at: [3278.0, 284.1], r: 60, draw: 'station', mid: [3278.4, 295.8] },
 ];
 const keyOf = (x, z) => `${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`;
 

@@ -22,6 +22,8 @@ import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import RAILS from './ahvenisto-rails.json';
 import { buildPaddock, paddockSolids } from './paddock.js';
+import { tallGrass } from '../rpl/tallgrass.js';
+import { RICH_LOOK, DATA } from '../../city.js';
 
 const P = AHVENISTO.pts, HW = AHVENISTO.hw, N = P.length;
 const { L, R, y: Y } = SHAPE;
@@ -37,6 +39,9 @@ const KERB_W = 1.0, KERB_STRIPE = 1.2;
 // the barriers' paint, as Martin's photos show them all round the circuit: blue and white in turns
 const BLUE = new THREE.Color(0x2c5fae), WHITE = new THREE.Color(0xeceef0), HOLE = new THREE.Color(0x30343a);
 const TARMAC_OUT = 0.15;       // m past the measured edge: the painted line's outer side (the bake paints to there)
+// the ground's colours for the lit tall grass along the lap (tools/fin/ahvenisto-grass.py: the game's own ground photo at
+// 2 m a dot, the tarmac, kerbs, paths and the crowns' deep shade filled from the grass beside them)
+const GRASS_PIC = { url: `${DATA}ahvenisto-grass.jpg`, x0: -500, z0: -110, res: 2 };
 // the measured edge at lap position s (a station's number with a fraction), side 1 right, -1 left
 function edgeAt(s, side) {
   const i = Math.floor(s) % N, j = (i + 1) % N, f = s - Math.floor(s), E = side > 0 ? R : L;
@@ -332,6 +337,15 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       m.name = 'ahvenisto kerbs'; m.matrixAutoUpdate = false; m.receiveShadow = true;
       m.userData.within = phone ? 260 : 420;
       group.add(m);
+    }
+    // ---- the tall grass along both edges, lit as the ground (src/world/rpl/tallgrass.js; the circuit look, Martin's list of
+    // 21 Dec 2026): from just past the white line or a kerb's far side, only on the map's grass (not the paddock, the pit
+    // lane or the other road at the crossing) and where the photo is green; as Audru's, 0.5 of the tufts for a longer lap
+    if (RICH_LOOK) {
+      const kerbOut = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
+      for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbOut[side][i % N] = 1;
+      const begins = (side, f) => { const k = Math.round(f) % N; return kerbOut[side][k] ? TARMAC_OUT + KERB_W + 0.1 : TARMAC_OUT + 0.06; };
+      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.5, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9, green: true });
     }
     // ---- the bridge's abutments and wing walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {

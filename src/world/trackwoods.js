@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { still, haze } from '../still.js';
-import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, RICH_LOOK } from '../city.js';
+import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
@@ -32,6 +32,7 @@ import AUDRU from '../race/audru.json';
 import AUDRURX from '../race/audrurx.json';
 import DRAG from '../race/dragpath.json';
 import ERMLAND from '../race/ermland.json';
+import AHVENISTO from '../race/ahvenisto.json';
 
 // each city's areas: the laps, and how far from a wood the litter goes over open ground. Tartu's drag strip has no wood
 // within 180 m: its area is the open field's litter alone (the mask's blue, near every lap; Martin, 17 Dec 2026: "ülenurma
@@ -54,7 +55,9 @@ const spots = (city) => Object.entries(SPOTS[city]).map(([id, p]) => ({ name: `s
 const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], openNear: 30 }, ...spots('tallinn')]
   : RICH_TARTU ? [{ name: 'toome', laps: [TOOME.pts], openNear: 30 }, { name: 'raadi', laps: [RAADI.pts], openNear: 30 }, { name: 'drag', laps: [DRAG.pts], openNear: 30 }, { name: 'ermland', laps: [ERMLAND.pts], openNear: 30 }, ...spots('tartu')]
     : RICH_AUDRU ? [{ name: 'audru', laps: [AUDRU.pts, AUDRURX.pts], openNear: 30 }, ...spots('parnu')]
-      : RAPLA && RICH_LOOK ? spots('rapla') : [];
+      : RAPLA && RICH_LOOK ? spots('rapla')
+        // (Hämeenlinna's Ahvenisto circuit in its pine wood: the realism run of 21 Dec 2026)
+        : HML && RICH_LOOK ? [{ name: 'ahvenisto', laps: [AHVENISTO.pts], openNear: 30 }] : [];
 export const TRACK_WOODS = AREAS.length > 0 && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };

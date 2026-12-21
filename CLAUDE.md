@@ -1642,7 +1642,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - Built since (21 Dec 2026, all hidden): kerbs, rails, the paddock's buildings, the tunnel, the city row by country, the
   map to Martin's outline of the city (37.5 km2), the façades round the square and main streets, and the roads' widths,
   Finnish lines (yellow between opposing traffic), zebras from street photos and the stone streets by the square
-  and the lit tall grass along the lap in the ground photo's own colours (`tools/fin/ahvenisto-grass.py`)
+  and the lit tall grass along the lap in the ground photo's own colours (`tools/fin/ahvenisto-grass.py`), and since the realism run steel rails in the woods, the fence's mesh, lamp posts on the pit straight and the forest floor (`track-woods.py ahvenisto`)
   (`tools/fin/README.md` has each step). Not built yet: the worn line (after laps are
   logged), stats and the nightly board audit for its room.
 

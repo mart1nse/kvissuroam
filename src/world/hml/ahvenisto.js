@@ -38,6 +38,9 @@ const KERBS = RAILS.kerbs || [];
 const KERB_W = 1.0, KERB_STRIPE = 1.2;
 // the barriers' paint, as Martin's photos show them all round the circuit: blue and white in turns
 const BLUE = new THREE.Color(0x2c5fae), WHITE = new THREE.Color(0xeceef0), HOLE = new THREE.Color(0x30343a);
+// (the realism run, 21 Dec 2026, against Martin's photos: in the woods the rails are bare galvanised steel with a blue
+// section of 8 m now and then; only the stadium's rails carry the long blue and white panels; posts galvanised too)
+const GALV = new THREE.Color(0xb3b8bd), POST = new THREE.Color(0x868c93);
 const TARMAC_OUT = 0.15;       // m past the measured edge: the painted line's outer side (the bake paints to there)
 // the ground's colours for the lit tall grass along the lap (tools/fin/ahvenisto-grass.py: the game's own ground photo at
 // 2 m a dot, the tarmac, kerbs, paths and the crowns' deep shade filled from the grass beside them)
@@ -240,8 +243,30 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
     // and white in turns with a row of round lifting holes; a catch fence over the pit wall. One merged piece a run.
     const paint = grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), 'metal');
     const concrete = grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }), 'concrete');
+    // the catch fence's mesh, and the paddock's tall lamp posts behind the pit wall (his photo of the grid: a post about
+    // every 25 m, some 10 m high, its arm and head over the wall towards the track)
+    const mesh = { pos: [], idx: [] }, lamp = { pos: [], col: [], idx: [] };
+    function lampAt(A, ya, nx, nz) {
+      // nx, nz: the wall's normal; the track lies on the side the lap is (asked of the nearest lap point)
+      let best = 1e9, bi = 0;
+      for (let i = 0; i < N; i += 2) { const d = (P[i][0] - A[0]) ** 2 + (P[i][1] - A[1]) ** 2; if (d < best) { best = d; bi = i; } }
+      const sg = (P[bi][0] - A[0]) * nx + (P[bi][1] - A[1]) * nz > 0 ? 1 : -1, ox = -nx * sg, oz = -nz * sg;   // (away from the track)
+      const C = [A[0] + ox * 3.2, A[1] + oz * 3.2], y = world.heightAt(C[0], C[1]), H = 10.5;
+      const lq = (a, b, c, d, k) => { const o = lamp.pos.length / 3; lamp.pos.push(...a, ...b, ...c, ...d); for (let j = 0; j < 4; j++) lamp.col.push(k.r, k.g, k.b); lamp.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+      const box = (cx, cy, cz, w, h, d, k, ux, uz) => {
+        // a box w across (along u's normal), d along u, h high, its foot at cy
+        const vx = -uz, vz = ux, c = [];
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) c.push([cx + vx * w / 2 * a + ux * d / 2 * b, cz + vz * w / 2 * a + uz * d / 2 * b]);
+        for (let e = 0; e < 4; e++) { const p = c[e], q = c[(e + 1) % 4]; lq([p[0], cy, p[1]], [q[0], cy, q[1]], [q[0], cy + h, q[1]], [p[0], cy + h, p[1]], k); }
+        lq([c[0][0], cy + h, c[0][1]], [c[1][0], cy + h, c[1][1]], [c[2][0], cy + h, c[2][1]], [c[3][0], cy + h, c[3][1]], k);
+        lq([c[3][0], cy, c[3][1]], [c[2][0], cy, c[2][1]], [c[1][0], cy, c[1][1]], [c[0][0], cy, c[0][1]], k);
+      };
+      box(C[0], y - 0.3, C[1], 0.22, H + 0.3, 0.22, POST, -ox, -oz);                                     // the pole
+      box(C[0] - ox * 0.9, y + H - 0.12, C[1] - oz * 0.9, 0.1, 0.1, 1.9, POST, -ox, -oz);               // the arm
+      box(C[0] - ox * 1.85, y + H - 0.3, C[1] - oz * 1.85, 0.32, 0.2, 0.7, HOLE, -ox, -oz);             // the head
+    }
     for (const run of RAILS.runs) {
-      const q = run.pts, pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = wall && run.by === 'photo' && run.from > N / 2;
+      const q = run.pts, pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = wall && run.by === 'photo' && run.from > N / 2, wood = run.by === 'rule';
       let c = WHITE;
       const quad = (a, b, cc, d, k = c) => { const o = pos.length / 3; pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) col.push(k.r, k.g, k.b); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
       const hs = q.map(([x, z]) => world.heightAt(x, z));
@@ -250,11 +275,11 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         const A = q[k], B = q[k + 1], ya = hs[k], yb = hs[k + 1];
         const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l, nz = (B[0] - A[0]) / l, tx = (B[0] - A[0]) / l, tz = (B[1] - A[1]) / l;
         // (a piece of the run cut at each panel's or section's end, so the colours change there)
-        const unit = wall ? 2 : 4;
+        const unit = wall ? 2 : wood ? 4 : 6;
         let s0 = 0;
         while (s0 < l - 1e-6) {
-          const s1 = Math.min(l, s0 + unit - ((along + s0) % unit) || unit), f0 = s0 / l, f1 = s1 / l;
-          c = Math.floor((along + s0 + 1e-6) / unit) % 2 ? BLUE : WHITE;
+          const s1 = Math.min(l, s0 + unit - ((along + s0) % unit) || unit), f0 = s0 / l, f1 = s1 / l, j = Math.floor((along + s0 + 1e-6) / unit);
+          c = wood ? ((Math.floor(j / 2) + run.from) % 5 === 2 ? BLUE : GALV) : j % 2 ? BLUE : WHITE;
           const a = [A[0] + (B[0] - A[0]) * f0, A[1] + (B[1] - A[1]) * f0], b = [A[0] + (B[0] - A[0]) * f1, A[1] + (B[1] - A[1]) * f1];
           const y0 = ya + (yb - ya) * f0, y1 = ya + (yb - ya) * f1;
           const at = (p, y, out, up) => [p[0] + nx * out, y + up, p[1] + nz * out];
@@ -280,14 +305,22 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         if (!wall) {
           // a post at each joint, galvanised: two crossed sheets
           const px = tx * 0.05, pz = tz * 0.05;
-          quad([A[0] - px, ya - 0.3, A[1] - pz], [A[0] + px, ya - 0.3, A[1] + pz], [A[0] + px, ya + 1.0, A[1] + pz], [A[0] - px, ya + 1.0, A[1] - pz], HOLE);
-          quad(at2(A, ya, nx, nz, -0.05, -0.3), at2(A, ya, nx, nz, 0.05, -0.3), at2(A, ya, nx, nz, 0.05, 1.0), at2(A, ya, nx, nz, -0.05, 1.0), HOLE);
+          quad([A[0] - px, ya - 0.3, A[1] - pz], [A[0] + px, ya - 0.3, A[1] + pz], [A[0] + px, ya + 1.0, A[1] + pz], [A[0] - px, ya + 1.0, A[1] - pz], POST);
+          quad(at2(A, ya, nx, nz, -0.05, -0.3), at2(A, ya, nx, nz, 0.05, -0.3), at2(A, ya, nx, nz, 0.05, 1.0), at2(A, ya, nx, nz, -0.05, 1.0), POST);
         }
         if (fence && k % 2 === 0) {
           // the catch fence over the pit wall: a post every 4 m and three wires, 3 m over the blocks
-          quad(at2(A, ya, nx, nz, -0.04, 1.1), at2(A, ya, nx, nz, 0.04, 1.1), at2(A, ya, nx, nz, 0.04, 4.1), at2(A, ya, nx, nz, -0.04, 4.1), HOLE);
+          quad(at2(A, ya, nx, nz, -0.05, 1.1), at2(A, ya, nx, nz, 0.05, 1.1), at2(A, ya, nx, nz, 0.05, 4.1), at2(A, ya, nx, nz, -0.05, 4.1), POST);
+          quad([A[0] - tx * 0.05, ya + 1.1, A[1] - tz * 0.05], [A[0] + tx * 0.05, ya + 1.1, A[1] + tz * 0.05], [A[0] + tx * 0.05, ya + 4.1, A[1] + tz * 0.05], [A[0] - tx * 0.05, ya + 4.1, A[1] - tz * 0.05], POST);
         }
-        if (fence) for (const h of [1.9, 3.0, 4.05]) quad(at2(A, ya, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h + 0.035), at2(A, ya, nx, nz, 0, h + 0.035), HOLE);
+        if (fence) {
+          for (const h of [1.12, 4.05]) quad(at2(A, ya, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h + 0.05), at2(A, ya, nx, nz, 0, h + 0.05), POST);
+          // (the mesh itself: one see-through sheet over the blocks, as Audru's)
+          const o = mesh.pos.length / 3;
+          mesh.pos.push(...at2(A, ya, nx, nz, 0, 1.15), ...at2(B, yb, nx, nz, 0, 1.15), ...at2(B, yb, nx, nz, 0, 4.05), ...at2(A, ya, nx, nz, 0, 4.05));
+          mesh.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+          if (k % 6 === 3 && k < 46) lampAt(B, yb, nx, nz);       // (along the pit straight, ~24 m apart)
+        }
         along += l;
       }
       const g = new THREE.BufferGeometry();
@@ -303,6 +336,26 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       m.userData.within = phone ? 260 : 420;
       group.add(m);
       if (jobs.late()) yield;
+    }
+    if (mesh.idx.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(mesh.pos, 3));
+      g.setIndex(mesh.idx);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x9aa0aa, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+      m.name = 'ahvenisto catch fence'; m.matrixAutoUpdate = false; m.userData.within = phone ? 260 : 500;
+      haze.inAside(m, false);
+      group.add(m);
+    }
+    if (lamp.idx.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(lamp.pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(lamp.col, 3));
+      g.setIndex(lamp.idx);
+      g.computeVertexNormals();
+      metreUV(g, 'metal');
+      const m = new THREE.Mesh(g, paint);
+      m.name = 'ahvenisto lamp posts'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
+      group.add(m);
     }
     // ---- the kerbs: flat concrete 1 m wide outside the white line, a 4 cm crown, blue and white stripes of 1.2 m
     if (KERBS.length) {

@@ -48,15 +48,18 @@ from common import E0, N0, H0, lidar, raster, src_dir, crossing_widths
 TRACK, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(f'{OUT}/sec', exist_ok=True); os.makedirs(f'{OUT}/ortho', exist_ok=True)
 SECTOR, GRID0, Q = 640.0, -800.0, 0.01
-SECS = [(sx, sz) for sz in range(3) for sx in range(3)]        # 1.92 km a side round the circuit
 HI = {(0, 1), (1, 1)}                               # the circuit's two squares: 2 x 2 tiles of 1024 px (0.31 m; the photo is 0.5 m)
-X0, Z0, X1, Z1 = -800.0, -800.0, 1120.0, 1120.0
-W, H = int(X1 - X0), int(Z1 - Z0)
 PE0, PN1 = 359780.0, 6766180.0                      # the pack: west and north edges, 900 x 700 m, its 2020 and 2026 scans
 SX0, SZ0, SX1, SZ1 = PE0 - E0, N0 - PN1, PE0 + 900 - E0, N0 - PN1 + 700
 # the photo's box: the pack's own, or the squares' whole box from tools/fin/wide.py
 with rasterio.open(f'{src_dir()}/Ahvenisto/geo/rgb26.tif') as _d:
     PX0, PZ0, PX1, PZ1 = _d.bounds.left - E0, N0 - _d.bounds.top, _d.bounds.right - E0, N0 - _d.bounds.bottom
+# the squares: whole squares of 640 m from -800 over the photo's box (wide.py's: 7 x 4, x to 3680 and z to 1760 with the
+# town since 21 Dec 2026; 3 x 3 round the circuit before), at least the 3 x 3
+X0, Z0 = -800.0, -800.0
+X1 = max(1120.0, X0 + SECTOR * round((PX1 - X0) / SECTOR)); Z1 = max(1120.0, Z0 + SECTOR * round((PZ1 - Z0) / SECTOR))
+SECS = [(sx, sz) for sz in range(int((Z1 - Z0) / SECTOR)) for sx in range(int((X1 - X0) / SECTOR))]
+W, H = int(X1 - X0), int(Z1 - Z0)
 WIDE = os.path.exists(f'{src_dir()}/Ahvenisto/geo/lidar08.npz')
 GRASS, PAVED, GRAVEL, DIRT, WATER = 0, 1, 2, 3, 4
 rng = np.random.default_rng(7)
@@ -75,12 +78,13 @@ def gpkg(layer):
     """(attributes, shapely geometry in game coordinates) of one Topographic Database layer of the pack."""
     c = sqlite3.connect(f'{src_dir()}/Ahvenisto/geo/circuit.gpkg')
     out = []
-    for fid, blob, luokka, tastar in c.execute(f'select fid, geom, LUOKKA, TASTAR from "{layer}"'):
+    vs = 'VERSUH' if 'VERSUH' in [x[1] for x in c.execute(f'pragma table_info("{layer}")')] else '0'
+    for fid, blob, luokka, tastar, versuh in c.execute(f'select fid, geom, LUOKKA, TASTAR, {vs} from "{layer}"'):
         flags = blob[3]; env = [0, 32, 48, 48, 64][(flags >> 1) & 7]
         g = wkb.loads(bytes(blob[8 + env:]))
         from shapely import transform
         g = transform(g, lambda a: np.c_[a[:, 0] - E0, N0 - a[:, 1]])
-        out.append(({'fid': fid, 'luokka': luokka, 'tastar': tastar}, g))
+        out.append(({'fid': fid, 'luokka': luokka, 'tastar': tastar, 'versuh': versuh or 0}, g))
     return out
 
 
@@ -289,7 +293,7 @@ print(' water bodies', len(water), [w['level'] for w in water])
 # ---------------------------------------------------------------- roads
 KIND = {12111: ('Põhimaantee', 9.0), 12112: ('Põhimaantee', 8.0), 12121: ('Tugimaantee', 7.6), 12122: ('Kõrvalmaantee', 6.6),
         12131: ('Tänav', 6.0), 12132: ('Tänav', 4.6), 12141: ('Muu tee', 3.6), 12314: ('Kergliiklustee', 2.8), 12316: ('Rada', 2.4), 12313: ('Rada', 1.2)}
-roads = []
+roads = []; bridges = []
 keep_out = track_u.buffer(3.0)
 for p, g in gpkg('l_M4131L_v'):
     if p['luokka'] not in KIND:
@@ -301,8 +305,13 @@ for p, g in gpkg('l_M4131L_v'):
         on_track = part.intersection(keep_out).length / part.length
         if on_track > 0.5:
             continue                                 # the database's own line of the circuit: the place draws the track
+        if p['versuh'] <= -11:
+            continue                                 # in a tunnel (E12's under the centre): nothing on the ground over it
+        if p['versuh'] == 1 and part.length >= 6:
+            bridges.append((p['luokka'], part))      # on a bridge: a deck, not paint on what it crosses
+            continue
         roads.append((p['luokka'], part))
-print(' road lines', len(roads))
+print(' road lines', len(roads), 'bridges', len(bridges))
 surf = np.zeros((H, W), 'uint8')
 surf[bare] = GRAVEL
 surf[asph] = PAVED
@@ -477,15 +486,17 @@ for sx, sz in SECS:
     print(f'  {sx},{sz}  {len(blob) / 1e6:.2f} MB  trees {len(rec)}  tris {nv // 3}')
 
 # ---------------------------------------------------------------- far scenery, vectors, meta
-CX0, CX1, CZ0, CZ1, CRES = -2720.0, 2400.0, -2720.0, 2400.0, 32.0
+CX0, CZ0, CRES = -2720.0, -2720.0, 32.0
+CX1 = CZ1 = max(2400.0, X1 + 2400.0)                # (square: the far picture is one square picture over it)
 cnx, cnz = int((CX1 - CX0) / CRES) + 1, int((CZ1 - CZ0) / CRES) + 1
 cxs = np.clip(((np.arange(cnx) * CRES + CX0) - X0).astype(int), 0, W); czs = np.clip(((np.arange(cnz) * CRES + CZ0) - Z0).astype(int), 0, H)
 far_ = ndimage.gaussian_filter(Dg, 8)[np.ix_(czs, cxs)]
 far_ = ndimage.gaussian_filter(far_, 1.0)
 np.clip(np.round((far_ - H0 + 100.0) / Q), 0, 65535).astype('<u2').tofile(f'{OUT}/coarse.bin')
 # the far ground's picture: the photo where there is one, the wood's tone beyond
-ov = np.zeros((1024, 1024, 3), 'float32') + wood
-sc = 1024 / (CX1 - CX0)
+OVN = 1024 if CX1 - CX0 <= 5120 else 2048           # (the town's box: 2048 px, some 4 m a pixel)
+ov = np.zeros((OVN, OVN, 3), 'float32') + wood
+sc = OVN / (CX1 - CX0)
 sm_ = Image.fromarray(ext).resize((int(W * sc), int(H * sc)), Image.LANCZOS)
 ov_im = Image.fromarray(ov.astype('uint8')); ov_im.paste(sm_, (int((X0 - CX0) * sc), int((Z0 - CZ0) * sc)))
 ov_im.save(f'{OUT}/ortho/overview.jpg', quality=85)
@@ -539,5 +550,25 @@ json.dump({'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yi
 json.dump({'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}, open(f'{OUT}/signs.json', 'w'))
 for f in ('fuel', 'stores'):
     json.dump({'brands': [], 'st': []}, open(f'{OUT}/{f}.json', 'w'))
-json.dump({'water': water, 'roads': road_lines, 'areas': areas, 'walls': [], 'decks': [deck, tdeck]}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+# the roads' bridges (the database's level 1, 21 Dec 2026, with the town): each a deck along its line, its ends on the
+# ground a metre past them and straight between, a little crest over a long span; railings on both sides
+road_decks = []
+def ground_at(x, z):
+    return float(hN[int(np.clip(round(z - Z0), 0, hN.shape[0] - 1)), int(np.clip(round(x - X0), 0, hN.shape[1] - 1))])      # (1 m nodes)
+for k, g in bridges:
+    L_ = g.length
+    ds = np.linspace(0, L_, max(2, int(np.ceil(L_ / 2.0)) + 1))
+    p0, p1 = np.array(g.coords[0]), np.array(g.coords[-1])
+    u0 = p0 - np.array(g.interpolate(min(1.0, L_ / 2)).coords[0]); u0 /= max(np.linalg.norm(u0), 1e-6)
+    u1 = p1 - np.array(g.interpolate(max(0.0, L_ - 1.0)).coords[0]); u1 /= max(np.linalg.norm(u1), 1e-6)
+    y0, y1 = ground_at(*(p0 + u0 * 1.5)), ground_at(*(p1 + u1 * 1.5))
+    hw_ = KIND[k][1] / 2 + 0.4
+    pts_ = []
+    for d in ds:
+        q = g.interpolate(float(d)); f = d / L_
+        y = y0 + (y1 - y0) * f + min(1.2, L_ / 80) * np.sin(np.pi * f)
+        pts_.append([round(q.x, 2), round(q.y, 2), round(float(y - H0), 2), round(float(y - H0), 2)])
+    road_decks.append({'k': 1, 'hw': round(hw_, 2), 'pts': pts_, 'rs': [3] * len(pts_), 'b': 'girder', 'n': 'silta'})
+print(' road bridges', len(road_decks), 'longest %.0f m' % max([b_[1].length for b_ in bridges] or [0]))
+json.dump({'water': water, 'roads': road_lines, 'areas': areas, 'walls': [], 'decks': [deck, tdeck] + road_decks}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print('sector data %.2f MB' % (total / 1e6))

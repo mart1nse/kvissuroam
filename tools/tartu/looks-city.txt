@@ -1,0 +1,834 @@
+# The rest of Tartu: kinds and colours read by eye off street photographs (tools/tartu/kinds.py writes this from kinds.txt).
+[-7_16]
+-5109 9872 plaster - e6e4dd
+-5085 10069 modernwood - cfbfa4
+[-6_16]
+-4188 10054 cottage - c9b391
+-4022 10055 plaster - a4a19c
+-4138 10058 plaster - e2dcd1
+-4031 10061 silicate - e3ded4
+[-4_-8]
+-2924 -5899 silicate - e2d3b0
+[-3_12]
+-2097 7136 shed - e1dace
+[-2_4]
+-1961 2191 hall - 666d73
+-1946 2228 hall - a8afb4
+-1920 2256 hall - a6a8a8
+[-2_10]
+-1578 6078 plaster - e4d7b5
+-1558 6133 redbrick - -
+-1541 6177 modern - e8dfc0
+-1514 6196 plaster - e2dbd0
+[-2_13]
+-1838 7841 shed - e3ddd3
+[-1_6]
+-896 3160 element - e8dfc0
+-882 3574 hall - e1d8cb
+[-1_7]
+-967 4139 silicate - eaece9
+-945 4198 redbrick - -
+-945 4218 silicate - e7dcbc
+-967 4237 plaster - e4d7b6
+[-1_8]
+-1317 4551 silicate - c8b18f
+-1396 4624 hall - a5a4a0
+-1377 4728 element - e9e9e6
+-1285 4801 hall - 666c71
+-1222 4925 hall - a8afb4
+[-1_9]
+-1309 5102 hall - a6a9aa
+-1125 5155 hall - c9935b
+-1136 5187 hall - cebda1
+-1420 5472 hall - 66696a
+-952 5460 hall - 676766
+[-1_10]
+-1212 5749 hall - e3ddd3
+[0_-14]
+-321 -9434 plaster - e8e8e3
+-263 -9383 silicate - e9eae6
+-213 -9327 silicate - eaecea
+-163 -9288 hall - a5a6a3
+[0_4]
+-329 2383 silicate - dbbf6f
+[0_5]
+-566 2544 hall - 666868
+-643 2660 modern - a7abad
+-714 2689 hall - e8e7e1
+-680 2641 hall - e3ddd2
+-685 2693 office - e5e0d8
+-706 2740 hall - e1d8cc
+[0_6]
+-153 3147 modern - a8b0b5
+-660 3237 modern - a4a29d
+-587 3259 modern - 656d74
+-551 3221 silicate - e6dbbb
+-478 3246 office - e2d3af
+-412 3324 block - c8b190
+-353 3290 silicate - e9e0c2
+-337 3295 silicate - eae3c6
+-284 3312 office - a8b0b4
+-203 3339 plaster - c9b391
+-192 3453 timber - dbbe6f
+-208 3538 modernwood - a8aeb2
+-209 3555 modernwood - a8afb2
+-191 3571 plaster - e9e2c4
+-186 3533 modernwood - cb9862
+-190 3562 plaster - cdbc9f
+-220 3594 plaster - e7dcbd
+-218 3618 modern - e2d3b0
+-194 3588 modern - e2dcd1
+-196 3660 plaster - eaebe9
+[0_7]
+-717 3684 plaster - e3ddd2
+-170 3687 cottage - c9b493
+-198 3690 plaster - e9eae6
+-184 3710 plaster - e3d5b2
+-666 3788 plaster - e3ded4
+-645 3768 plaster - c8b18f
+-618 3836 plaster - e3ddd2
+-600 3820 plaster - e2d4b1
+-571 3884 silicate - e1d0ab
+-492 3961 plaster - e9eae6
+-473 3979 silicate - e7e4de
+-482 4054 plaster - e7e5de
+-460 4041 plaster - e7debf
+-432 4024 plaster - e1d1ad
+-343 4025 plaster - eaeae7
+-317 4000 plaster - dcb2a8
+-586 4114 plaster - e1d1ad
+-662 4164 silicate - e9e0c2
+-641 4148 plaster - a6a8a8
+-606 4126 plaster - dabd6d
+-303 4139 plaster - a8aeb1
+-289 4158 plaster - dabc6c
+-749 4214 silicate - e2d3b0
+-737 4201 silicate - c8935b
+-706 4190 silicate - cab595
+-779 4278 silicate - eaeae7
+-148 4257 office - e1d1ad
+-784 4295 hall - 66696a
+[0_8]
+-752 4344 plaster - cdbc9f
+-660 4534 modern - e3dcd2
+-640 4559 modern - e7e5e0
+-779 4691 plaster - e4ded5
+-423 4844 plaster - e1d9cd
+-243 4882 plaster - c9b290
+-219 4865 cottage - cdbb9e
+-281 4907 plaster - e0cfaa
+-237 4934 cottage - 934c41
+[0_9]
+-435 5101 silicate - e9e1c3
+-414 5166 office - e3ddd3
+-378 5194 hall - e4ded5
+-478 5182 office - e7e6e0
+-438 5222 hall - e6e3dc
+-639 5302 hall - a8afb3
+-448 5268 hall - a5a6a4
+-717 5298 hall - 656e76
+-690 5357 modern - a7aaaa
+-669 5398 hall - a3776e
+[0_10]
+-719 5668 hall - c69e84
+-739 5849 hall - 919eac
+-184 5805 plaster - ebedec
+-375 5878 modern - c9b291
+-332 5873 plaster - a6a9a9
+-776 5937 element - cbb899
+-428 5947 hall - a7aaab
+-265 6179 modern - 676664
+[1_4]
+-141 2048 modern - eaebe9
+397 2096 element - a47b77
+-107 2188 plaster - c8935b
+452 2139 hall - a3776f
+14 2256 office - a6a9aa
+42 2266 modern - a7aaaa
+166 2317 redbrick - -
+193 2331 plaster - cfbfa4
+223 2341 plaster - d8b867
+[1_5]
+388 2409 plaster - c7af8c
+420 2842 plaster - e9eae7
+430 2829 plaster - d9ba6a
+444 2833 plaster - e5e2da
+433 2852 plaster - e4d8b6
+460 2874 plaster - e0c77a
+[1_6]
+365 3085 plaster - 93aac1
+398 3073 plaster - 93a9c0
+442 3085 redbrick - -
+471 3074 redbrick - -
+125 3096 hall - cbb899
+258 3144 modern - a78284
+276 3127 modern - a67f7e
+344 3096 plaster - e6e4dd
+-150 3172 plaster - e9e9e6
+185 3158 hall - a8b0b5
+251 3207 silicate - ccdbc0
+133 3279 plaster - e3d5b3
+77 3329 plaster - c89259
+98 3310 plaster - c68e54
+-32 3357 modern - c68e55
+358 3360 cottage - aa9f75
+-19 3423 redbrick - -
+402 3410 plaster - e8e7e1
+454 3475 cottage - 94514d
+478 3494 redbrick - -
+-75 3551 timber - c48b50
+30 3528 cottage - 95524f
+57 3560 plaster - e0c97b
+-72 3578 timber - c48b50
+-66 3613 timber - 8b694c
+68 3580 plaster - e4d8b6
+-84 3638 cottage - 9aac94
+-75 3665 cottage - 934e46
+-57 3662 redbrick - -
+127 3637 plaster - d7b766
+[1_7]
+-73 3680 shed - 955351
+-28 3678 cottage - 99a68a
+162 3693 plaster - c48c51
+-143 3701 plaster - e8e6e1
+-126 3716 silicate - e9e9e5
+-118 3744 plaster - a4a09a
+-74 3713 plaster - e2d3b0
+165 3739 block - dcbf70
+274 3738 silicate - e1d1ad
+-106 3778 silicate - e5e1d9
+-58 3763 cottage - ddc273
+-32 3756 modern - e6e3db
+-21 3770 timber - a5a4a0
+306 3789 silicate - a8aeb2
+202 3816 timber - c48b50
+205 3846 plaster - e9e9e4
+-132 3881 plaster - e7dcbc
+-105 3868 plaster - cbb799
+211 3878 plaster - e1d1ad
+251 3986 cottage - dcc071
+422 3947 plaster - e5e0d8
+22 4017 modern - 666d73
+368 4041 timber - cb9863
+400 4047 timber - cdbc9f
+458 3993 plaster - e3ddd3
+303 4108 timber - c68e54
+130 4172 modern - a57c79
+312 4142 plaster - ddc273
+424 4159 cottage - c8b190
+463 4138 plaster - c7ae8b
+54 4229 modern - e9eae6
+273 4197 plaster - dcc172
+372 4187 plaster - e7dcbc
+423 4191 plaster - c6cdac
+37 4238 modern - e5e1d9
+[1_8]
+179 4397 plaster - e3d4b2
+480 4386 timber - ca955f
+177 4436 plaster - e7dcbd
+187 4420 plaster - c8a48c
+232 4436 silicate - c58d53
+242 4462 plaster - cbb899
+337 4445 redbrick - -
+387 4463 plaster - ccb89a
+450 4417 timber - 8c6b4e
+-50 4497 plaster - e9e9e5
+-25 4523 plaster - e1d8cb
+374 4479 plaster - e6e4dd
+409 4507 plaster - e1d9ce
+441 4486 plaster - e8dfc0
+440 4522 plaster - e9e9e5
+16 4541 plaster - e2dacf
+443 4553 plaster - e8dfc0
+455 4551 plaster - eae2c5
+450 4563 plaster - e0cfaa
+3 4617 plaster - cfbfa4
+26 4640 silicate - a8afb2
+41 4621 cottage - e0cfaa
+54 4639 cottage - 98a386
+141 4685 plaster - eaecea
+167 4664 plaster - e5e1d9
+177 4652 plaster - e9e9e6
+2 4765 silicate - c8b18e
+22 4746 modern - c7a289
+28 4741 plaster - d9ada0
+42 4737 silicate - c48b50
+138 4752 plaster - eaebe7
+-158 4816 cottage - 9aad96
+-101 4832 plaster - cab595
+-40 4798 silicate - e0d0ab
+204 4881 modern - e7e6e0
+[1_9]
+404 5250 cottage - 93aac2
+[1_10]
+457 5726 silicate - cebda0
+-66 5791 cottage - 8b694b
+384 5735 silicate - cbb89a
+-154 5805 cottage - d9b969
+-79 5802 silicate - e4d7b5
+-30 5795 plaster - e3ddd3
+166 5799 plaster - e1d9cd
+[1_11]
+228 6316 modern - e4e0d7
+[1_12]
+375 7174 hall - 676563
+367 7256 hall - 656f78
+[2_2]
+864 627 element - a67e7d
+539 705 hall - d9bb6b
+756 707 element - a6a9a9
+584 809 hall - dbbe6f
+613 804 plaster - eaeae7
+890 1154 silicate - a6a7a6
+[2_3]
+1024 1575 timber - 8c6e54
+1055 1599 block - c8d1b2
+1080 1674 timber - 8b694c
+1090 1656 timber - 666a6c
+1119 1681 cottage - 98a183
+[2_7]
+724 3726 modern - a6a9a8
+775 3733 plaster - cad6ba
+779 3750 silicate - e6dcbc
+921 3696 timber - 955352
+929 3716 timber - aca57f
+935 3694 timber - ddc273
+939 3738 timber - a6a9a9
+947 3756 timber - ebedeb
+959 3752 timber - e1d8cc
+964 3797 timber - 944f47
+843 3847 element - a7acad
+957 3833 timber - 8b694b
+970 3824 timber - 8c6b4f
+989 3821 plaster - e5d9b8
+1059 3822 redbrick - -
+1093 3865 modern - a4a099
+865 3873 modern - c8b08d
+917 3920 element - e2dacf
+958 3915 timber - c9b493
+996 3868 timber - ca955f
+716 3959 modern - 91a1b1
+768 3972 redbrick - -
+1094 3988 block - d8b867
+484 4036 plaster - a7abac
+593 4035 silicate - e7ddbd
+620 4044 plaster - dec476
+613 3998 plaster - cdbb9e
+637 4041 redbrick - -
+665 3995 redbrick - -
+1058 4010 timber - 934c41
+1078 3995 block - dec577
+573 4082 timber - a7adaf
+599 4060 timber - a8aeb0
+735 4047 hall - ca965f
+835 4088 timber - c58d52
+500 4142 plaster - cebea3
+502 4108 plaster - e5d8b7
+522 4130 plaster - e7ddbe
+690 4144 plaster - 919eab
+712 4126 plaster - cbb89a
+772 4142 plaster - c8b08e
+793 4121 plaster - 98a284
+616 4208 plaster - e6dbba
+630 4180 plaster - e0cfaa
+641 4188 plaster - dfc577
+682 4219 plaster - cebea3
+713 4192 timber - 656f78
+729 4179 timber - 5b6c5e
+555 4262 plaster - e7e5df
+588 4232 timber - eaebe9
+634 4260 plaster - cbb798
+577 4306 classic - cebfa3
+793 4296 plaster - eaecea
+[2_8]
+744 4337 plaster - e3dcd2
+766 4349 timber - 95524f
+791 4327 timber - 94504b
+496 4378 timber - c48b50
+659 4399 timber - 8d725c
+712 4458 plaster - c7af8c
+852 4459 plaster - e1d1ac
+728 4484 plaster - c9b392
+796 4505 plaster - a6a9a9
+816 4480 plaster - a6a8a8
+825 4538 plaster - c9b291
+873 4498 plaster - e7ddbd
+800 4568 plaster - a8afb3
+627 4637 plaster - c9b290
+651 4622 plaster - a7abac
+669 4602 plaster - eaeae7
+580 4674 plaster - d6a797
+565 4717 office - a6a7a5
+628 4738 cottage - a7abac
+727 4862 timber - c68f56
+[2_9]
+550 5509 plaster - c8b18f
+572 5532 plaster - dbbf70
+[2_10]
+649 5614 cottage - c58d53
+878 5664 hall - cbb798
+897 5665 hall - d8b868
+1088 5631 modern - e1d1ad
+855 5671 hall - a7aaaa
+867 5669 hall - a4a19c
+[2_11]
+1074 6782 modern - 8d725d
+[2_13]
+810 8030 plaster - e4d8b6
+[2_15]
+897 9148 hall - 93a9c0
+[2_16]
+1057 9607 modern - eae4c7
+1060 9626 modern - e2d3b0
+1068 9675 modern - e4d7b5
+1079 9736 modern - e4d8b6
+1089 9785 modern - ccba9d
+[2_17]
+868 10507 silicate - a5a5a2
+894 10479 modern - 92a4b6
+[3_-11]
+1388 -7333 plaster - cebea3
+[3_2]
+1169 501 modern - 66696a
+[3_3]
+1154 1433 office - a4a19b
+1203 1409 timber - 666c72
+1209 1416 timber - c48b50
+1244 1507 plaster - c9b392
+1276 1472 timber - 8c6e55
+1311 1530 timber - aeaa87
+1319 1497 cottage - cebea2
+1328 1508 plaster - e9e1c3
+1351 1520 timber - 8c6e55
+1504 1526 plaster - e3d5b3
+1274 1560 plaster - dabc6c
+1293 1534 plaster - e8debf
+1371 1534 plaster - cad6ba
+1383 1571 timber - aa9f76
+1407 1551 plaster - c9b290
+1446 1569 timber - 934d44
+1459 1580 plaster - a4a29d
+1176 1594 redbrick 2 -
+1228 1636 cottage - c48b51
+1166 1680 timber - 8c6e54
+1268 1667 plaster - a6a7a5
+1285 1686 plaster - e1c97c
+1343 1694 plaster - c6cdac
+1378 1705 plaster - d7aa9b
+1220 1714 plaster - d9bb6b
+1337 1722 plaster - e8e0c1
+1352 1740 plaster - cb9862
+1646 1737 plaster - cfbfa4
+1748 1706 redbrick - -
+[3_9]
+1523 4979 timber - 8c6f57
+1581 5047 cottage - 98a081
+1508 5248 element - ddc173
+1614 5417 plaster - e2d3b0
+1467 5445 office - a8aeb1
+1525 5455 cottage - 955351
+1312 5603 modern - a8aeb1
+1351 5598 office - a6a7a5
+1374 5598 office - a8aeb1
+1452 5566 modern - a8b0b5
+1597 5572 plaster - cbb798
+1667 5563 plaster - dcbf70
+1701 5558 plaster - e0c87b
+1252 5612 office - e9e1c4
+1259 5610 office - e8dfc1
+[3_10]
+1154 5623 office - e5d8b7
+1215 5617 modern - e4e0d7
+1288 5649 modern - e5dab9
+1336 5642 cottage - eaece9
+1359 5672 cottage - d9ba69
+1364 5638 cottage - e5d9b7
+1431 5638 hall - 656e75
+1610 5664 timber - cc8c61
+1616 5646 timber - c98658
+1432 5686 cottage - e3d5b2
+1643 5732 cottage - e7e6e0
+1334 5790 plaster - dec476
+1589 5741 timber - c7cfaf
+1623 5739 cottage - 934d42
+1634 5775 plaster - d8b868
+1325 5807 plaster - cb9761
+1411 5793 cottage - 94514d
+1275 5887 cottage - 8c6d53
+1300 5868 cottage - c68f55
+1661 5916 cottage - e5d9b8
+1259 5917 plaster - a5a5a2
+1281 5932 plaster - c9945d
+1297 5937 cottage - c48b50
+1249 6024 cottage - ca9660
+1265 5977 plaster - 8c6f57
+1331 5971 timber - 98a082
+1610 5985 cottage - e0c779
+1614 6077 cottage - d4a391
+1177 6102 element - e4dfd6
+1431 6143 cottage - 666b6e
+1505 6136 plaster - dbb1a7
+1573 6150 cottage - dcc071
+1305 6201 plaster - e3d4b1
+1306 6179 cottage - a8b0b4
+1317 6154 cottage - a6a9a9
+1508 6178 cottage - dfc679
+1550 6159 plaster - e1d2ae
+[3_11]
+1245 6246 cottage - e8e0c2
+1286 6241 cottage - a5a5a2
+1221 6294 office - e2d3af
+1256 6330 cottage - 98a284
+1263 6310 cottage - dfc678
+1274 6280 cottage - a4a29d
+1185 6374 plaster - d8b969
+1242 6371 cottage - 98a284
+1252 6344 cottage - a8afb3
+1166 6430 silicate - d8b968
+1646 6437 plaster - dcc071
+1144 6505 silicate - e3d5b2
+1167 6459 plaster - e4dfd6
+1213 6455 cottage - e7ddbd
+1454 6484 cottage - e1d1ac
+1659 6484 cottage - e4d8b6
+1626 6546 silicate - dfc679
+1675 6638 element - 8d725d
+1680 6755 hall - c8b08e
+1608 6923 hall - d7b766
+[3_12]
+1139 6989 hall - a5a4a1
+1336 6973 hall - c9b392
+1400 6971 hall - 9baf98
+1733 7166 hall - a7adaf
+[3_13]
+1442 7744 plaster - e4d8b6
+[3_15]
+1152 9366 hall - 83908a
+[3_16]
+1657 9831 plaster - e7debf
+1198 10067 hall - 98a081
+[3_17]
+1189 10149 hall - 838d84
+1246 10161 hall - a4a099
+1228 10230 hall - a5a4a0
+[4_2]
+1776 679 plaster - e2dbd0
+1790 692 plaster - e4ded5
+1885 778 plaster - e6e2db
+1932 785 timber - c8935b
+2202 797 plaster - d4a593
+1963 848 plaster - e2dace
+1982 866 modern - 666b70
+2071 952 plaster - ebedeb
+2069 1002 plaster - e3ddd4
+[4_3]
+1903 1449 cottage - e6e3dd
+1892 1515 modernwood - 92a3b4
+1912 1484 cottage - c9b291
+1832 1550 modern - c9a58e
+1858 1590 redbrick - -
+1845 1611 redbrick - -
+1842 1625 plaster - cab595
+1800 1697 plaster - a4a19c
+1784 1738 redbrick - -
+[4_4]
+1767 1778 plaster - dec577
+1797 1792 plaster - d9ba6a
+2334 1822 plaster - c7ae8b
+1794 1839 redbrick - -
+1843 1855 redbrick - -
+1881 1875 cottage - dbbe6f
+1898 1841 redbrick - -
+1919 1872 redbrick - -
+2313 1841 cottage - ada783
+2320 1853 timber - c68e55
+1902 1888 timber - a7adb0
+1921 1906 cottage - aca57f
+1946 1922 redbrick - -
+1974 1912 timber - d8b969
+1965 1926 plaster - dabc6c
+1987 1913 plaster - a7acae
+1996 1925 plaster - a8b0b5
+2015 1938 plaster - a8afb3
+2028 1933 plaster - a7adaf
+2037 1945 plaster - a7acae
+2191 1931 timber - 9aad95
+2236 1930 cottage - ccdbc0
+2031 1976 timber - a5a39f
+2063 1954 plaster - c7af8c
+2071 1996 timber - 666868
+2120 2004 plaster - eae4c7
+2131 1992 plaster - a6aaaa
+2179 1999 plaster - e6daba
+2183 1972 plaster - cfbfa4
+2193 2004 plaster - e5d8b7
+2235 1956 plaster - dcbf70
+1776 2043 plaster - c9935c
+1808 2061 classic - c8b18f
+2089 2014 plaster - c9b392
+2110 2017 block - e9e2c4
+2143 2049 block - e9e1c3
+2139 2038 plaster - cbb798
+1797 2074 redbrick - -
+1831 2090 redbrick - -
+1892 2111 redbrick - -
+1915 2119 redbrick - -
+1931 2127 redbrick - -
+2048 2097 plaster - a7adaf
+2109 2084 timber - ca965f
+2219 2094 modern - e0cfaa
+2260 2114 plaster - aa9e75
+2044 2143 plaster - c49b7e
+2056 2156 plaster - c69f84
+2057 2143 plaster - c59c80
+2261 2128 plaster - e1d0ac
+2289 2135 classic - d8ac9e
+2326 2153 classic - d9ada0
+2358 2178 classic - d6a898
+1912 2246 plaster - e0cfab
+1972 2207 timber - dfc678
+1900 2306 block - e5d9b8
+1840 2368 timber - 934e44
+1870 2332 redbrick - -
+2382 2360 timber - 8c6a4e
+2387 2331 timber - 8d7058
+2403 2349 timber - c79058
+2406 2322 redbrick - -
+1800 2377 plaster - cbb899
+1935 2376 modern - 666a6e
+1981 2389 plaster - c78f56
+2292 2403 modern - e7e5df
+2325 2390 timber - 955453
+2340 2381 timber - ca955e
+2370 2388 modern - eaece9
+[4_5]
+1768 2414 plaster - ddc172
+2287 2429 modern - a7acae
+1770 2448 plaster - d5a695
+1988 2445 element - dfc678
+2035 2430 modern - cdbb9e
+2041 2453 plaster - c7ae8b
+2166 2470 modern - e9e8e4
+2220 2442 modern - a6a9a9
+2243 2449 plaster - c7ae8b
+2117 2499 timber - e1d9ce
+2119 2534 modern - c6a086
+2124 2512 redbrick - -
+2146 2518 modern - c3987a
+2152 2496 plaster - cab494
+1955 2574 modern - e4dfd6
+2148 2565 block - dcc071
+1800 2638 classic - e2d3af
+1847 2624 modern - a4a19a
+1867 2628 redbrick - -
+1973 2610 modern - 8b684b
+2146 2605 modern - a6a9a9
+2164 2624 modern - a7abad
+2191 2640 cottage - d8b968
+2222 2650 timber - 8d7059
+2215 2659 cottage - d9b969
+2244 2667 cottage - 8c7058
+2263 2663 block - dfc577
+1930 2744 office - e3d5b3
+2216 2731 modern - e3ded4
+2304 2727 element - c59d82
+2375 2712 plaster - cab493
+1948 2786 modern - e8e7e3
+1969 2780 modern - 666a6d
+1997 2772 modern - eae4c7
+2076 2758 modern - c49b7e
+2161 2740 modern - a5a4a1
+2351 2773 classic - cab494
+2378 2795 classic - e5e0d8
+1782 3014 modern - 8d715b
+2056 3005 modern - a68081
+[4_9]
+2161 4925 hall - a47b77
+2167 5177 plaster - a5a4a0
+2208 5185 silicate - a6a7a5
+2249 5162 office - cab594
+2347 5165 hall - a47972
+2397 5162 hall - c9b392
+1938 5197 timber - 5c6752
+1946 5200 plaster - dcc172
+1965 5208 timber - 92a4b6
+2031 5237 hall - a4a099
+2125 5227 modern - c7a28a
+2004 5276 silicate - cdbca0
+2028 5264 hall - a6a9a9
+2042 5306 hall - a6a9a9
+2016 5432 cottage - 9aab92
+1865 5561 plaster - e8dfc0
+1890 5558 plaster - e4d7b5
+[4_10]
+1980 6116 hall - 656d74
+1865 6153 office - 93acc4
+[4_12]
+1977 6914 hall - a6a8a7
+1804 7004 office - 656e76
+2014 7012 hall - c79158
+2173 7001 hall - 92a6ba
+2297 6997 redbrick - 934d43
+2100 7090 hall - 9aac94
+2104 7166 hall - 92a8bf
+2034 7357 redbrick - 94514c
+2094 7355 silicate - a5a4a0
+2142 7363 silicate - a5a6a3
+[4_15]
+1800 9148 plaster - d7b766
+1823 9420 modern - ebedeb
+[5_4]
+2445 2231 plaster - a6a8a7
+2464 2305 plaster - e4dfd5
+2501 2298 plaster - e9e0c2
+2524 2285 plaster - e0cfaa
+2514 2306 modern - ddc173
+2560 2245 element - cab596
+2556 2293 timber - 93aec9
+2498 2323 plaster - e4e0d7
+2620 2333 plaster - dcb1a7
+2658 2328 plaster - e7e4de
+2709 2388 timber - dcb2a8
+2734 2370 plaster - eae3c6
+[5_5]
+2748 2418 timber - dcb2a8
+2782 2438 plaster - cdbc9f
+2908 2587 cottage - 8c6c51
+2992 2575 plaster - adaa86
+2431 2657 timber - dfc678
+2475 2628 timber - c58d53
+2464 2637 timber - e3d6b3
+2480 2654 timber - c79057
+2502 2650 timber - 9aae97
+2510 2665 timber - 99a990
+2495 2670 timber - c79158
+2519 2703 timber - a6a7a5
+2524 2679 timber - eae3c6
+2540 2696 cottage - 919fad
+2537 2714 timber - 656d74
+2556 2706 cottage - 8d7059
+2545 2729 silicate - e6e2db
+2578 2737 timber - c48b50
+2649 2801 modern - e4d7b5
+2662 2794 plaster - a4a29c
+2402 2858 silicate - e3dcd2
+2503 2888 element - d8b867
+2682 2869 element - a57b77
+2482 2909 element - c8a38b
+2530 2954 element - a78182
+2550 2972 element - c49b7e
+2771 2995 element - e3d5b2
+[5_7]
+2414 3874 plaster - e1d0ac
+2426 3869 plaster - e5d9b7
+2758 4013 modernwood - 8d725d
+2519 4076 modern - a5a4a1
+2619 4086 modern - e0cfaa
+2755 4042 hall - e9e9e5
+2789 4076 hall - e4e0d7
+2549 4117 hall - a6a8a7
+2650 4146 cottage - c48b51
+2668 4147 cottage - 8d7059
+2829 4140 hall - e4d8b6
+[5_8]
+2512 4325 element - a5a4a0
+2509 4355 element - cab494
+2423 4546 cottage - 8c6d53
+2443 4544 plaster - cbb798
+2506 4575 silicate - cdbc9f
+2557 4607 hall - e2d3b0
+2492 4862 cottage - cbb798
+2435 4898 plaster - a5a6a3
+2463 4895 modern - 93adc7
+2499 4898 plaster - e4dfd6
+2531 4956 hall - e9e2c4
+[5_9]
+2530 5013 modern - 666768
+[5_12]
+2631 6986 hall - dec476
+[6_-3]
+3626 -2421 plaster - a4a29d
+[6_-2]
+3614 -1998 plaster - e3d5b3
+3591 -1908 plaster - e2d3af
+3587 -1796 block - ddb3aa
+3582 -1733 plaster - d4a492
+[6_5]
+3372 2717 plaster - e9eae6
+3415 2693 silicate - e2d4b1
+3519 2710 modernwood - cebea2
+3620 2761 plaster - 8b684a
+[7_5]
+3707 2763 modern - e8e7e2
+3733 2772 plaster - cebda1
+[7_6]
+4114 3427 modern - a67f7f
+4088 3493 hall - e7e5df
+4107 3466 modern - a37871
+3866 3645 element - a78182
+[7_7]
+3860 4275 modern - 666c71
+[7_9]
+3722 5027 plaster - e2dace
+[7_10]
+4163 5852 shed - 656f78
+4177 5872 timber - d9ac9f
+[8_5]
+4739 2614 modern - cb9761
+4742 2600 modern - c89259
+4745 2587 modern - c8925b
+4749 2576 modern - c68e55
+4717 2709 hall - eae4c7
+4736 2686 modern - ca9660
+4773 2698 modern - c9935b
+4827 2709 modern - e4d6b4
+4705 2752 hall - a6a7a6
+[8_9]
+4818 5121 silicate - c9b290
+4778 5143 plaster - e8e6e1
+4874 5250 plaster - eae4c7
+4895 5306 plaster - eae3c6
+4927 5368 modern - a3776f
+4956 5418 plaster - e4d6b4
+[8_10]
+4406 5855 cottage - dfc577
+4437 5867 modern - a7aaab
+4848 5874 silicate - 934c41
+4590 5925 cottage - e1d9cd
+4626 5963 cottage - e8e8e3
+4726 5964 modern - ddc274
+4826 5959 plaster - dbbe6e
+4822 5983 silicate - 676563
+4692 6129 plaster - ccba9c
+4702 6090 cottage - 666b6f
+[8_11]
+4694 6258 modern - a8aeb1
+4716 6306 modern - a7aaaa
+4702 6332 plaster - a8afb2
+[9_7]
+5150 3729 hall - c9b290
+5476 3749 hall - e0cfaa
+5452 3794 hall - a7acae
+5461 3776 hall - 92a4b7
+5557 3758 hall - a4a29d
+5564 3867 hall - a7acad
+5460 3880 hall - e4d8b6
+5583 3873 hall - a5a39f
+[9_9]
+5284 4953 plaster - e7dcbd
+5436 5013 modern - a5a5a2
+5461 5022 plaster - eae2c5
+5488 5033 modern - 8c6f56
+5539 5053 plaster - ebeeec
+4975 5436 modern - d5a593
+4984 5435 modern - d4a593
+[9_10]
+5490 6071 plaster - e2d3b0
+[10_6]
+5655 3561 hall - d9bb6a
+[10_7]
+5654 3872 hall - 656e75
+5737 3876 modern - 8b6a4d
+[10_11]
+6082 6630 modern - a7acad
+6160 6635 modern - a7acae

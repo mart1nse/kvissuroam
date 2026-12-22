@@ -61,11 +61,17 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 // too far to tell apart. Lines in the ground's one program, no picture.
 const TLN_STONE = RICH && TLN_PREVIEW;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
-// (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town
-// and Tallinn, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit (Tallinn's:
-// the Pirita-Kose lap), CALM_BOX; `?calm=0`)
-const PHOTO_CALM = RICH && (HML || PRN_PREVIEW || TLN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
-const CALM_BOX = HML ? LAP_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : [7, 215, 420, 480]).map((v) => v.toFixed(1));
+// (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town,
+// Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit
+// (Tallinn's: the Pirita-Kose lap; Tartu's: Toomemägi, whose floor is TOOME_FLOOR's), CALM_BOX; `?calm=0`)
+const PHOTO_CALM = RICH && (HML || PRN_PREVIEW || TLN_PREVIEW || TOOME_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
+const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : [7, 215, 420, 480]).map((v) => v.toFixed(1));
+// (how much of it at a point: what is laid beside the photo by its colours, a pavement's grass strip, asks this)
+export const calmAt = (x, z) => {
+  if (!PHOTO_CALM) return 0;
+  const d = Math.hypot(Math.max(0, Math.abs(x - CALM_BOX[0]) - CALM_BOX[2]), Math.max(0, Math.abs(z - CALM_BOX[1]) - CALM_BOX[3])), t = Math.min(1, Math.max(0, (d - 20) / 100));
+  return t * t * (3 - 2 * t);
+};
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 // (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
 const FIN_SWARD = RICH && HML && !(typeof location !== 'undefined' && /[?&]sward=0/.test(location.search));
@@ -551,7 +557,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         #ifdef PHOTO_CALM
           // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
@@ -564,7 +570,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             vec3 pc = diffuseColor.rgb, pm = textureLod(map, gUv, 4.6).rgb;
             const vec3 LF = vec3(0.2126, 0.7152, 0.0722);
             float pl = max(dot(pc, LF), 0.012), ml = max(dot(pm, LF), 0.012);
-            ${HML ? '' : `// (Pärnu's parks: where the map has grass, a dry or half shaded lawn that is only faintly green is lawn too)
+            ${HML ? '' : `// (Pärnu's parks, and Tartu's: where the map has grass, a dry or half shaded lawn that is only faintly green is lawn too)
             vec4 so4 = texture2D(uRoad, vSuv);
             float so = 1.0 - smoothstep(0.2, 0.5, max(max(so4.r, so4.b), texture2D(uMask, vSuv).r));`}
             float v0 = smoothstep(0.05${HML ? '' : ' - 0.085 * so'}, 0.25${HML ? '' : ' - 0.12 * so'}, (pc.g - 0.5 * (pc.r + pc.b)) / pl);
@@ -578,7 +584,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float off = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck)${HML ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML ? '' : '     // (pale sand and stone as they are: the beach)'}
             diffuseColor.rgb = mix(pc, calm, off);
             finLawn = gv * off;
-            ${HML ? '' : `
+            gCalm = off;
+            ${!PRN_PREVIEW ? '' : `
             // (Pärnu's beach: the photo has the sand nearly white, and the lawn's blades were drawn over it. Pale ground along
             // the shore is sand: its own warm grey-gold at a lit brightness, broad drifts and wind's furrows over it, small
             // hollows of feet near the camera, darker and smooth where the photo has it wet; no blades, SAND_LINE at the top)
@@ -715,8 +722,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // lying in one took its dark blue as its tone: "what are the blue parts in the street ... is it grass but due to
           // some shadow it has been represented as dark blue?", Martin, 22 Dec 2026. The game's own sun casts the shade, so
           // the photo's is taken out of the tone: never darker than lit tarmac's middle, never colder than a touch.)
-          shade = max(shade, 0.92);
-          warm = max(warm, -0.03);
+          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03), cs = max(shade, 0.92); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, 0.92);\n          warm = max(warm, -0.03);'}
           #endif
           vec3 tint = vec3(1.0 + warm, 1.0, 1.0 - warm);
           // (a tone with blue a little above zero marks newer, smoother tarmac laid by hand: finer grain,

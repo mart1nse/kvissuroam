@@ -9,7 +9,7 @@ the front to the right as seen from the street, y up, v out of the front towards
 car meets is that wall and stays it, so nothing low stands out more than a hand's width. A unit too far from the middle for
 the file's 16 m keeps its own middle (`k.at`), and the game adds it back.
 
-Pieces: `wall` (concrete, panels, metal: the game's concrete grain), `stone` (rough stone, its own grain), `glass` (panes that mirror the street, src/glass.js),
+Pieces: `wall` (concrete, panels, metal: the game's concrete grain), `stone` (rough stone, its own grain), `brick` (the brick grain), `glass` (panes that mirror the street, src/glass.js),
 `lit` (what shines of its own: a shop behind its window, letters, lamps).
 """
 import hashlib
@@ -21,7 +21,7 @@ from street import bar, pipe, shade, turned
 
 import bpy                                        # noqa: E402  (street.py found it)
 
-PIECES = ('wall', 'stone', 'glass', 'lit')
+PIECES = ('wall', 'stone', 'brick', 'glass', 'lit')
 rnd = lambda *a: int(hashlib.md5(repr(a).encode()).hexdigest()[:8], 16) / 2 ** 32
 mix = lambda a, b, t: sum(round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s for s in (16, 8, 0))
 
@@ -1132,11 +1132,477 @@ def stones(k, f, s0, s1, y0, y1, d, seed):
         y += h; j += 1
 
 
+# ------------------------------------------------------------------ the two office houses at the start of the lap: Playtech
+# (Uueturu 4) and SEB (Vanemuise 4) with the white house beside it (src/race/playtech.js). Measured on street photographs of
+# April 2018 and May 2022 drawn square on. Their map walls are taken out of the town's houses (src/world/tartu/bare.js), so
+# windows stand as deep in them as they do. Walls as the map has them, (x, z), left to right as seen from the street.
+def framed_by(a, b):
+    """The kit's (u, v) of a place on the map, for a landmark whose front runs from a to b."""
+    L = math.hypot(b[0] - a[0], b[1] - a[1]); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    return lambda p: ((p[0] - m[0]) * t[0] + (p[1] - m[1]) * t[1], -(p[0] - m[0]) * t[1] + (p[1] - m[1]) * t[0])
+
+
+def minus(r, holes):
+    """A rectangle (s0, s1, y0, y1) without the holes that cut into it: what is left, in rectangles."""
+    out = [r]
+    for h in holes:
+        nxt = []
+        for a, b, c, d in out:
+            if h[0] >= b - 1e-6 or h[1] <= a + 1e-6 or h[2] >= d - 1e-6 or h[3] <= c + 1e-6: nxt.append((a, b, c, d)); continue
+            if h[2] > c: nxt.append((a, b, c, h[2]))
+            if h[3] < d: nxt.append((a, b, h[3], d))
+            e, g = max(c, h[2]), min(d, h[3])
+            if h[0] > a: nxt.append((a, h[0], e, g))
+            if h[1] < b: nxt.append((h[1], b, e, g))
+        out = nxt
+    return [q for q in out if q[1] - q[0] > 0.03 and q[3] - q[2] > 0.03]
+
+
+def plain(k, f, s0, s1, y0, y1, d, col, holes=(), to='wall', tone=0.05, seed=0, step=4.0, more=(), pad=0.14):
+    """A wall's face on a Face, its openings left out, each piece of it a hair its own tone."""
+    ss, ys = cuts(s0, s1, [(h[0], h[1]) for h in holes], pad), cuts(y0, y1, [(h[2], h[3]) for h in holes] + [(y, y) for y in more], pad)
+    for a, b in list(zip(ss, ss[1:])):
+        if b - a > step * 1.5: n = round((b - a) / step); ss += [a + (b - a) * i / n for i in range(1, n)]
+    ss = sorted(ss)
+    for a, b in zip(ss, ss[1:]):
+        for c, e in zip(ys, ys[1:]):
+            m, n = (a + b) / 2, (c + e) / 2
+            if any(h[0] < m < h[1] and h[2] < n < h[3] for h in holes): continue
+            f.rect(k, to, a, b, c, e, d, shade(col, 1 - tone / 2 + tone * rnd(seed, round(m / 2), round(n / 2))))
+
+
+def hollow(k, f, s0, s1, y0, y1, d, deep, col, to='wall', sill=None, foot=True):
+    """The four sides of an opening."""
+    g = d - deep
+    for s, o in ((s0, 1), (s1, -1)): f.quad(k, to, [(s, d, y0), (s, g, y0), (s, g, y1), (s, d, y1)], shade(col, 0.96), (o, 0, 0))
+    f.quad(k, to, [(s0, d, y1), (s1, d, y1), (s1, g, y1), (s0, g, y1)], shade(col, 0.9), (0, 0, -1))
+    if foot: f.quad(k, 'wall' if sill else to, [(s0, d, y0), (s1, d, y0), (s1, g, y0), (s0, g, y0)], sill or col, (0, 0, 1))
+
+
+def panes_on(k, f, us, ys, d, frame, pane, w=0.05, t=0.05, edge=0.07):
+    """`grid` on a Face: us and ys the places of its bars and rails."""
+    for i, (a, b) in enumerate(zip(us, us[1:])):
+        for j, (c, e) in enumerate(zip(ys, ys[1:])):
+            to, lo, hi = pane(i, j)
+            if to is None: continue
+            f.quad(k, to, [(a, d, c), (b, d, c), (b, d, e), (a, d, e)], lo if hi is None else [lo, lo, hi, hi])
+    for i, u in enumerate(us):
+        e = edge if i in (0, len(us) - 1) else w
+        a = u if i == 0 else u - e if i == len(us) - 1 else u - e / 2
+        bar_on(k, f, a, a + e, ys[0], ys[-1], d, d + t, frame)
+    for j, y in enumerate(ys):
+        e = edge if j in (0, len(ys) - 1) else w
+        a = y if j == 0 else y - e if j == len(ys) - 1 else y - e / 2
+        bar_on(k, f, us[0], us[-1], a, a + e, d, d + t - 0.006, frame)
+
+
+def cap(k, path, y, col, out=0.05, h=0.12, back=0.3):
+    """The metal edge along a flat roof's rim, its top seen from above."""
+    mould(k, path, [(0, y - h), (out, y - h), (out, y + 0.02), (-back, y + 0.03)], col)
+
+
+def spot(k, f, s, y, col, lit=0xffe2b8, w=0.2):
+    """A small square lamp on a wall that shines down it."""
+    f.block(k, 'wall', s - w / 2, s + w / 2, 0.0, w * 1.05, y, y + w * 0.9, col)
+    f.quad(k, 'lit', [(s - w * 0.36, 0.03, y - 0.004), (s + w * 0.36, 0.03, y - 0.004), (s + w * 0.36, w * 0.9, y - 0.004), (s - w * 0.36, w * 0.9, y - 0.004)], lit, (0, 0, -1))
+
+
+def sky(seed, bright=0.0, warm=(0xb98f78, 0xffdfba), tone=0x56658a):
+    """`panes` that hold the evening's sky: dark at the foot, paler at the head."""
+    p = panes(seed, bright, warm, tone)
+    def f(i, j):
+        to, lo, hi = p(i, j)
+        return (to, lo, hi) if to == 'lit' else (to, shade(lo, 0.92), mix(lo, 0xa9b9e6, 0.55))
+    return f
+
+
+# ---- Playtech: y 0 at world 9.0
+PW = {'N': ((1565.8, 3100.2), (1560.5, 3105.15)), 'U': ((1560.5, 3105.15), (1577.95, 3123.4)), 'C': ((1577.95, 3123.4), (1585.55, 3118.4)),
+      'E': ((1585.55, 3118.4), (1590.75, 3127.25)), 'F': ((1590.75, 3127.25), (1613.55, 3104.05)), 'T': ((1594.75, 3123.15), (1585.4, 3112.4))}
+PK = framed_by(*PW['F'])
+pt = lambda w: Face(PK(PW[w][0]), PK(PW[w][1]))
+SLATE, SEAM, ALU, ALUD, PALE, STEEL = 0x6b6a6c, 0x59575c, 0xc3c3ca, 0x8b8b93, 0xd4d1d6, 0x9b9ba3
+GFLOOR = [(0, -.5), (4, -.72), (8, -.97), (12, -1.27), (16, -1.55), (20, -1.85), (24, -2.2), (28, -2.6), (32.6, -3.45)]           # (the ground along Uueturu)
+
+
+def slates(k, f, s0, s1, y0, y1, holes, seed, lo=None):
+    """Stone tiles, 120 by 60 cm in a running bond, with open joints over a dark ground. lo(s): the ground, nothing is laid under it."""
+    plain(k, f, s0, s1, y0, y1, 0.0, SEAM, holes, tone=0)
+    g, d, j = 0.008, 0.014, math.floor(y0 / 0.6)
+    while j * 0.6 < y1:
+        s = math.floor(s0 / 1.2) * 1.2 - (0.6 if j % 2 else 0)
+        while s < s1:
+            a, b, c, e = max(s0, s), min(s1, s + 1.2), max(y0, j * 0.6), min(y1, j * 0.6 + 0.6)
+            s += 1.2
+            if b - a < 0.05 or e - c < 0.05 or (lo and e < lo((a + b) / 2) - 0.25): continue
+            col = shade(SLATE, 0.93 + 0.13 * rnd(seed, j, round(a, 1)))
+            for p, q, r, t in minus((a + g, b - g, c + g, e - g), holes): f.rect(k, 'wall', p, q, r, t, d, col)
+        j += 1
+
+
+def alu_window(k, f, s0, s1, y0, y1, seed, sash=None, deep=0.28, bright=0.12, rails=()):
+    """A window deep in the tiles: a pale metal frame, a narrow opening sash at one side, a thin bright sill."""
+    hollow(k, f, s0, s1, y0, y1, 0.014, deep, shade(SLATE, 0.92), sill=ALU)
+    us = [s0, s0 + sash, s1] if sash else [s0, s1]
+    panes_on(k, f, us, [y0, *rails, y1], 0.014 - deep, ALU, sky(seed, bright, (0xb98f78, 0xffdfba), tone=0x505e80), t=0.06, edge=0.08)
+    f.block(k, 'wall', s0 - 0.03, s1 + 0.03, 0.0, 0.06, y0 - 0.035, y0, ALU, 0.008)
+
+
+def pl_front(k):
+    """The long front on Uueturu: three rows of six wide windows, deep in the tiles; the street falls away along it."""
+    k.at = (2.9, 4.0, 0.0); f = pt('F')
+    lo = lambda s: line(GFLOOR, s)
+    k.floor = [[f.at(a, -0.2, p), f.at(b, -0.2, q), f.at(b, 6, q), f.at(a, 6, p)] for (a, p), (b, q) in zip(GFLOOR, GFLOOR[1:])]
+    S0, S1, T = 5.73, f.len, 11.2
+    xs = [7.15 + 4.15 * i for i in range(6)]
+    holes = [(x, x + 3.25, a, b) for a, b in ((0.25, 2.65), (4.05, 5.9), (7.55, 9.35)) for x in xs]
+    vents = [(a, a + 1.0, -1.5, -0.65) for a in (24.0, 25.3)]
+    slates(k, f, S0, S1, -3.9, T, holes + vents, 'pf', lo)
+    for i, h in enumerate(holes): alu_window(k, f, *h, ('pf', i), sash=1.05, bright=0.14 if i > 5 else 0.3)
+    for a, b, c, e in vents:
+        hollow(k, f, a, b, c, e, 0.014, 0.08, ALUD); f.rect(k, 'wall', a, b, c, e, -0.066, 0x2b2a30)
+        for i in range(6): y = c + (e - c) * i / 6; f.quad(k, 'wall', [(a, -0.01, y), (b, -0.01, y), (b, -0.06, y + 0.12), (a, -0.06, y + 0.12)], ALUD, (0, 1, 1))
+    cap(k, [f.at(S0, 0.014, 0)[:2], f.at(S1, 0.014, 0)[:2]], T, ALUD)
+    # the tower's side over this roof
+    t = pt('T'); slates(k, t, 0.0, t.len, T, 15.4, [], 'pt'); cap(k, [t.at(0, 0.014, 0)[:2], t.at(t.len, 0.014, 0)[:2]], 15.4, ALUD)
+
+
+def pl_corner(k):
+    """The entrance corner: the tower's end with the blue name, the way in under its canopy, the glazed stair."""
+    k.at = (-15.6, 8.0, 0.0); F, E, C = pt('F'), pt('E'), pt('C')
+    P = 0.6                                                     # (the podium's top)
+    q = lambda f, s0, s1, d, y: [f.at(s0, -0.6, y), f.at(s1, -0.6, y), f.at(s1, d, y), f.at(s0, d, y)]
+    k.floor = [q(C, 2.6, C.len, 6.4, P), q(C, -2, 2.6, 6, 0.1), q(E, 6.4, E.len + 4, 6, -0.1), [F.at(-3, 0, -0.45), F.at(9, 0, -1.0), F.at(9, 5, -1.0), F.at(-3, 5, -0.45)]]
+    # ---- the tower's end on Uueturu
+    slates(k, F, 0.0, 5.73, -1.6, 15.4, [], 'pf0', lambda s: line(GFLOOR, s)); cap(k, [E.at(0, 0.014, 0)[:2], F.at(0, 0.014, 0)[:2], F.at(5.73, 0.014, 0)[:2]], 15.4, ALUD)
+    B = 0x3f74e6
+    for i in range(6): F.block(k, 'wall', 0.5 + i * 0.95, 0.56 + i * 0.95, 0.0, 0.16, 13.9, 15.0, 0x3c3b44)
+    for y in (14.1, 14.8): F.block(k, 'wall', 0.3, 5.5, 0.1, 0.15, y, y + 0.05, 0x3c3b44)
+    n = len(k.parts['lit'])
+    letters(k, 'playtech', 0, 0, 0, 1.25, B, 0.12, font='/usr/share/fonts/truetype/freefont/FreeSerifBoldItalic.ttf', width=4.15, rim=0x27479a)
+    # (set on the wall by hand: `letters` writes along u at v)
+    for i in range(n, len(k.parts['lit'])):
+        kind, polys, col, o = k.parts['lit'][i]
+        k.parts['lit'][i] = (kind, [[F.at(1.45 + u, 0.18 + v, 14.05 + y) for u, v, y in p] for p in polys], col, F.out(*o))
+    for rx, ry, y, w in ((0.58, 0.42, 0.0, 0.1), (0.36, 0.24, -0.05, 0.08), (0.15, 0.09, -0.08, 0.06)):               # its swirl
+        ring = [(0.82 + rx * math.cos(a) * 0.98 - ry * math.sin(a) * 0.16, 14.45 + y + ry * math.sin(a) + rx * math.cos(a) * 0.2) for a in (2 * math.pi * i / 20 + 0.6 for i in range(18))]
+        for (a, b), (c, e) in zip(ring, ring[1:]):
+            L = math.hypot(c - a, e - b); nx, ny = -(e - b) / L * w / 2, (c - a) / L * w / 2
+            F.quad(k, 'lit', [(a - nx, 0.3, b - ny), (c - nx, 0.3, e - ny), (c + nx, 0.3, e + ny), (a + nx, 0.3, b + ny)], B)
+    # ---- the entrance wall: glass doors in a dark recess, three French windows with their rails, a roller door
+    way, gate, wins = (0.0, 4.9, P, 3.35), (5.05, 6.1, P, 2.6), [(1.3, 3.35, a, a + 2.4) for a in (4.5, 7.62, 10.78)]
+    slates(k, E, 0.0, E.len, -0.6, 15.4, [way, gate, *wins], 'pe')
+    D = -0.4
+    hollow(k, E, *way, 0.014, 0.414, 0x4b464b); plain(k, E, way[0], way[1], way[2], way[3], D, 0x3a363b, [(1.2, 3.75, P, 2.85)], tone=0.04)
+    x = [1.2, 1.62, 2.47, 3.32, 3.75]
+    panes_on(k, E, x, [P, 2.85], D - 0.05, ALU, lambda i, j: ('lit', 0xa87f66, 0xffe0b8), w=0.09, t=0.09, edge=0.08)
+    for s in (2.37, 2.57): pipe(k, [E.at(s, D + 0.04, P + 0.85), E.at(s, D + 0.1, P + 0.9), E.at(s, D + 0.1, P + 1.45), E.at(s, D + 0.04, P + 1.5)], 0.014, 5, STEEL, 'wall')
+    E.block(k, 'wall', 4.78, 4.9, -0.38, 0.05, P, 3.35, 0x2b2a30)
+    hollow(k, E, *gate, 0.014, 0.1, ALUD); n = 14
+    for i in range(n): y = gate[2] + (gate[3] - gate[2]) * i / n; E.quad(k, 'wall', [(gate[0], -0.07, y), (gate[1], -0.07, y), (gate[1], -0.085, y + 2.0 / n - 0.02), (gate[0], -0.085, y + 2.0 / n - 0.02)], shade(0xa3a3ab, 0.96 + 0.06 * (i % 2)), (0, 1, 0.2))
+    E.quad(k, 'wall', [(gate[0], -0.088, gate[2]), (gate[1], -0.088, gate[2]), (gate[1], -0.088, gate[3]), (gate[0], -0.088, gate[3])], 0x6d6d75)
+    for i, w in enumerate(wins):
+        alu_window(k, E, *w, ('pe', i), sash=0.5, bright=0.0 if i else 1.0)
+        for y in (0.3, 0.58, 0.86, 1.14): pipe(k, [E.at(w[0] - 0.12, 0.17, w[2] + y), E.at(w[1] + 0.12, 0.17, w[2] + y)], 0.014, 5, STEEL, 'wall', ends=True)
+        for s in (w[0] - 0.06, w[1] + 0.06):
+            E.block(k, 'wall', s - 0.02, s + 0.02, 0.15, 0.19, w[2] + 0.2, w[2] + 1.17, STEEL)
+            for y in (0.32, 1.1): E.block(k, 'wall', s - 0.015, s + 0.015, 0.0, 0.16, w[2] + y, w[2] + y + 0.03, STEEL)
+    # the canopy with the name on its edge
+    y0, y1, V = 3.35, 4.2, 1.7
+    E.block(k, 'wall', 0.0, 4.35, 0.0, V, y0, y1, 0x86868d, 0.02)
+    E.quad(k, 'wall', [(0.0, 0.0, y0), (4.35, 0.0, y0), (4.35, V, y0), (0.0, V, y0)], 0x77767e, (0, 0, -1)); E.quad(k, 'wall', [(0.0, 0.0, y1), (4.35, 0.0, y1), (4.35, V, y1), (0.0, V, y1)], 0x6f6e76, (0, 0, 1))
+    for s in (1.0, 2.2, 3.4): E.quad(k, 'lit', [(s - 0.12, 0.7, y0 - 0.006), (s + 0.12, 0.7, y0 - 0.006), (s + 0.12, 0.94, y0 - 0.006), (s - 0.12, 0.94, y0 - 0.006)], 0xffe9c8, (0, 0, -1))
+    n = len(k.parts['wall'])
+    letters(k, 'playtech', 0, 0, 0, 0.62, 0x2f2e36, 0.05, font='/usr/share/fonts/truetype/freefont/FreeSerifBoldItalic.ttf', width=2.1, to='wall', rim=0x1f1e25)
+    for i in range(n, len(k.parts['wall'])):
+        kind, polys, col, o = k.parts['wall'][i]
+        k.parts['wall'][i] = (kind, [[E.at(1.45 + u, V + 0.02 + v, 3.62 + y) for u, v, y in p] for p in polys], col, E.out(*o))
+    # ---- the stair's wall: tiles, and in them four floors of dark glass between pale bands
+    s0, s1, top = 1.85, 7.6, 13.2
+    slates(k, C, 0.0, C.len, -0.4, 15.4, [(s0, s1, -0.4, top)], 'pc'); cap(k, [C.at(0, 0.014, 0)[:2], C.at(C.len, 0.014, 0)[:2]], 15.4, ALUD)
+    hollow(k, C, s0, s1, -0.4, top, 0.014, 0.12, ALUD, foot=False)
+    C.block(k, 'wall', s0, s1, -0.1, 0.0, -0.4, P - 0.02, 0x3a383f)
+    G, fl = -0.09, [(P, 3.5), (4.5, 6.75), (7.62, 9.9), (10.78, top)]
+    x = [s0, 3.95, 5.85, s1]
+    for j, (a, b) in enumerate(fl):
+        p = sky(('pc', j), 0.0, tone=0x454f6a)
+        warm = lambda i, _, j=j: ('lit', 0x86695a, 0xf0c69a) if (i, j) in ((0, 1), (2, 1), (1, 0)) else p(i, 0)
+        if j:
+            panes_on(k, C, x, [a, b], G, ALU, warm, w=0.08, t=0.07, edge=0.09)
+            C.block(k, 'wall', s0, s1, G, G + 0.075, fl[j - 1][1], a, PALE, 0.01)
+            for u in x[1:3]: bar_on(k, C, u - 0.02, u + 0.02, fl[j - 1][1], a, G + 0.075, G + 0.085, ALUD)
+        else:
+            for i in (0, 2): panes_on(k, C, [x[i], x[i + 1]], [a, a + 0.62, b], G, ALU, lambda _, q, i=i: warm(i, q), w=0.08, t=0.07, edge=0.08)
+            panes_on(k, C, [x[1], (x[1] + x[2]) / 2, x[2]], [a, 2.65, b], G - 0.03, ALU, lambda i, q: ('lit', 0xa87f66, 0xffe0b8) if not q else p(1, 0), w=0.12, t=0.11, edge=0.12)
+            for s in (4.76, 5.04): pipe(k, [C.at(s, 0.04, P + 0.85), C.at(s, 0.1, P + 0.9), C.at(s, 0.1, P + 1.45), C.at(s, 0.04, P + 1.5)], 0.014, 5, STEEL, 'wall')
+    C.block(k, 'wall', s1 - 0.26, s1, -0.08, 0.06, P, top, ALU, 0.02)
+    # cameras and lamps on the corners
+    for f, s, y in ((C, 0.35, 7.2), (C, 0.55, 3.0), (E, 9.4, 3.2)): f.block(k, 'wall', s - 0.05, s + 0.05, 0.0, 0.12, y, y + 0.1, PALE); pipe(k, [f.at(s, 0.1, y + 0.02), f.at(s + 0.1, 0.36, y - 0.08)], 0.05, 8, PALE, 'wall', ends=True)
+
+
+def pl_wing(k):
+    """The wing along Ülikooli: narrow windows in the tiles, tall ones on the street, a pale floor set back over them."""
+    f, n = pt('U'), pt('N')
+    mid = f.at(f.len / 2, 0, 0); k.at = (mid[0], 7.0, mid[1])
+    k.floor = [[f.at(-8, -0.2, 0.1), f.at(f.len + 3, -0.2, 0.05), f.at(f.len + 3, 6, 0.05), f.at(-8, 6, 0.1)], [n.at(-3, -0.2, 0.12), n.at(n.len + 6, -0.2, 0.12), n.at(n.len + 6, 6, 0.12), n.at(-3, 6, 0.12)]]
+    T, X = 10.75, 22.4                                          # (the tiles' top; the end by the corner goes higher)
+    xs = [1.87 * (i + 1) for i in range(11)]
+    holes = [(x, x + 1.03, a, a + 1.5) for a in (4.55, 7.68) for x in xs] + [(x, x + 1.03, 1.0, 3.05) for x in xs]
+    slates(k, f, 0.0, X, -0.9, T, holes, 'pu'); slates(k, f, X, f.len, -0.9, 15.2, [], 'pu2')
+    for i, h in enumerate(holes):
+        low = h[2] < 2
+        alu_window(k, f, *h, ('pu', i), sash=None if low else 0.36, deep=0.2, bright=0.35 if low else 0.14, rails=(2.35,) if low else ())
+    cap(k, [n.at(0, 0.014, 0)[:2], f.at(0, 0.014, 0)[:2], f.at(X, 0.014, 0)[:2]], T, ALUD, back=0.42); cap(k, [f.at(X, 0.014, 0)[:2], f.at(f.len, 0.014, 0)[:2]], 15.2, ALUD)
+    f.quad(k, 'wall', [(X, -0.4, T), (X, 0.014, T), (X, 0.014, 15.2), (X, -0.4, 15.2)], SLATE, (-1, 0, 0))
+    # the top floor, its pale panels 0.4 m behind the tiles
+    D, H = -0.4, 14.0
+    for g, L, seed in ((f, X, 'top'), (n, n.len, 'topn')):
+        w = [(a, a + 2.35, T + 0.85, T + 2.45) for a in (0.9 + 3.35 * i for i in range(int((L - 1.2) / 3.35)))]
+        a0 = 0.4 if g is f else 0.0; a1 = L if g is f else L - 0.4
+        plain(k, g, a0, a1, T, H, D, shade(PALE, 0.8), w, tone=0)
+        m = round((a1 - a0) / 1.68)
+        for i in range(m):
+            for c, e in ((T + 0.02, T + 0.85), (T + 0.85, T + 2.45), (T + 2.45, H)):
+                for p in minus((a0 + (a1 - a0) * i / m + 0.008, a0 + (a1 - a0) * (i + 1) / m - 0.008, c + 0.008, e - 0.008), w): g.rect(k, 'wall', *p, D + 0.012, shade(PALE, 0.95 + 0.08 * rnd(seed, i, c)))
+        for i, h in enumerate(w):
+            if h[1] > a1: continue
+            hollow(k, g, *h, D + 0.012, 0.1, PALE); panes_on(k, g, [h[0], (h[0] + h[1]) / 2, h[1]], [h[2], h[3]], D - 0.09, 0xeceaf0, sky((seed, i), 0.16, (0xb98f78, 0xffdfba)), t=0.06, edge=0.08)
+        g.quad(k, 'wall', [(a0, D, H), (a1, D, H), (a1, 0.1, H), (a0, 0.1, H)], shade(PALE, 0.9), (0, 0, -1)); g.rect(k, 'wall', -0.1 if g is f else 0, L if g is f else L + 0.1, H, H + 0.22, 0.1, 0xe6e4ea)
+        g.quad(k, 'wall', [(0, 0.1, H + 0.22), (L, 0.1, H + 0.22), (L, -0.4, H + 0.25), (0, -0.4, H + 0.25)], 0xa9a7ae, (0, 0, 1))
+    # the end towards the old town
+    nh = [(2.8, 4.4, a, a + 1.6) for a in (4.55, 7.68)] + [(1.2, 2.2, 1.0, 3.05), (5.1, 6.1, 1.0, 3.05)]
+    slates(k, n, 0.0, n.len, -0.9, T, nh, 'pn')
+    for i, h in enumerate(nh): alu_window(k, n, *h, ('pn', i), sash=0.55 if h[2] > 2 else None, deep=0.2)
+
+
+# ---- SEB, dark brick in a square grid of windows, and the white house beside it: y 0 at world 9.3
+SW = {'V': ((1547.35, 3168.25), (1572.65, 3147.95)), 'N': ((1572.65, 3147.95), (1551.8, 3125.0)), 'W': ((1528.85, 3145.2), (1547.35, 3168.25)), 'L': ((1551.8, 3125.0), (1530.15, 3101.3))}
+SK = framed_by(*SW['V'])
+sb = lambda w: Face(SK(SW[w][0]), SK(SW[w][1]))
+CLINK, INKY, STOP = 0x5a565b, 0x211f25, 21.6
+SV_G = [(0, 3.04), (4, 2.5), (8, 2.13), (12, 1.73), (16, 1.33), (20, 1.01), (24, 0.7), (28, 0.34), (32.4, 0.03)]                # (the pavement's fall down Vanemuise)
+FLOORS = [4.6, 7.8, 11.0, 14.2, 17.4]                          # (the foot of each floor's openings; each 2.42 square)
+
+
+def clinker(k, f, s0, s1, y0, y1, holes, seed, d=0.0, more=()): plain(k, f, s0, s1, y0, y1, d, CLINK, holes, 'brick', 0.09, seed, 3.0, more)
+
+
+def office(k, f, h, seed, bright=0.1, blind=0.25):
+    """A big square pane 0.34 m deep in the brick, a dark metal head over it; some with a blind half down."""
+    a, b, c, e = h; g = -0.34
+    hollow(k, f, a, b, c, e, 0.0, 0.34, CLINK, 'brick', sill=0x2f2c32)
+    panes_on(k, f, [a, b], [c, e], g, INKY, sky(seed, bright, (0xb98f78, 0xffdfba), tone=0x5b6a90), t=0.06, edge=0.07)
+    f.quad(k, 'wall', [(a, g + 0.065, e - 0.13), (b, g + 0.065, e - 0.13), (b, g + 0.065, e), (a, g + 0.065, e)], INKY)
+    r = rnd(seed, 'b')
+    if r < blind:
+        y = e - 0.5 - 1.2 * rnd(seed, 'c'); m = 6
+        f.rect(k, 'glass', a + 0.07, b - 0.07, y, e - 0.07, g + 0.012, 0x76809a); f.rect(k, 'wall', a + 0.07, b - 0.07, y - 0.03, y, g + 0.016, 0xb9bccb)
+
+
+def terrace(k, f, h):
+    """An opening of the roof terrace at a corner: nothing behind the brick but the sky, a glass rail; its back seen through the next one."""
+    a, b, c, e = h
+    hollow(k, f, a, b, c, e, 0.0, 0.34, CLINK, 'brick', sill=0x3a363a)
+    f.rect(k, 'glass', a, b, c, c + 1.05, -0.2, 0x59657c); f.block(k, 'wall', a, b, -0.22, -0.18, c + 1.03, c + 1.08, 0x55525a, 0.008)
+    f.quad(k, 'glass', [(a, -0.21, c), (b, -0.21, c), (b, -0.21, c + 1.05), (a, -0.21, c + 1.05)], 0x59657c, (0, -1, 0))
+
+
+def behind(k, f, s0, s1, y0, y1, holes):
+    """The inner side of the brick by a terrace."""
+    for p in minus((s0, s1, y0, y1), holes): f.quad(k, 'brick', [(p[0], -0.34, p[2]), (p[1], -0.34, p[2]), (p[1], -0.34, p[3]), (p[0], -0.34, p[3])], CLINK, (0, -1, 0))
+    f.quad(k, 'wall', [(s0, -0.34, y1), (s1, -0.34, y1), (s1, 0, y1), (s0, 0, y1)], 0x45414a, (0, 0, 1))
+
+
+def loggia(k, f, h, seed, deep=1.15):
+    """An open balcony in the grid: brick sides, dark glass at its back behind slim posts, a rail."""
+    a, b, c, e = h
+    hollow(k, f, a, b, c, e, 0.0, deep, CLINK, 'brick', sill=0x3a363a)
+    us = [a + (b - a) * i / 4 for i in range(5)]
+    warm = rnd(seed) < 0.5
+    panes_on(k, f, us, [c, e], -deep, INKY, lambda i, j: ('lit', shade(0x59443e, 0.8 + 0.4 * rnd(seed, i)), shade(0xb98f66, 0.8 + 0.3 * rnd(seed, i))) if warm and rnd(seed, i, 7) < 0.6 else ('glass', shade(0x3a4252, 0.85 + 0.3 * rnd(seed, i)), None), w=0.06, t=0.06)
+    f.block(k, 'wall', a, b, -0.16, -0.12, c + 1.02, c + 1.07, 0x55525a, 0.01)
+
+
+def shopfront(k, f, a, b, y0, y1, deep, seed, posts, share=0.75, band=None, sides=True):
+    """Tall dark-framed glass on the street, lit from inside."""
+    if sides: hollow(k, f, a, b, y0, y1, 0.0, deep, CLINK, 'brick', sill=0x4a464b)
+    us = [a + (b - a) * i / posts for i in range(posts + 1)]
+    lit = lambda i, j: ('lit', shade(0x3a2c2a, 0.8 + 0.4 * rnd(seed, i)), shade(0xd9a57a, 0.72 + 0.3 * rnd(seed, i))) if rnd(seed, i, 'l') < share else ('glass', 0x3f4656, None)
+    panes_on(k, f, us, [y0, y1 - 0.75, y1], -deep, INKY, lit, w=0.07, t=0.07, edge=0.08)
+    if band is not None: f.block(k, 'lit', a + 0.1, b - 0.1, -deep + 0.03, -deep + 0.09, y1 - 0.7, y1 - 0.08, band)
+
+
+def seb_name(k, f, s, y, h, col, rim, d, wide, rules=False, to='lit'):
+    """The three white letters with a thin rule between each two."""
+    n = len(k.parts[to]); w = wide / 3
+    for i, c in enumerate('SEB'): letters(k, c, wide * (i + 0.5) / 3, 0, 0, h * 1.38, col, 0.08, font='/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', to=to, rim=rim, middle=True)
+    for i in range(n, len(k.parts[to])):
+        kind, polys, cc, o = k.parts[to][i]
+        k.parts[to][i] = (kind, [[f.at(s + u, d + v, y + q) for u, v, q in p] for p in polys], cc, f.out(*o))
+    if rules:
+        for i in (1, 2): f.block(k, to, s + w * i - 0.025, s + w * i + 0.025, d, d + 0.06, y - 0.12, y + h + 0.12, col, 0.005)
+
+
+def sb_vanemuise(k):
+    """Its side up Vanemuise: eight windows a floor, open balconies by the corner, blind panels of brick on the climbing street."""
+    k.at = (0.0, 7.0, 0.0); f = sb('V'); lo = lambda s: line(SV_G, s)
+    k.floor = [[f.at(a, -0.6, p), f.at(b, -0.6, q), f.at(b, 6, q), f.at(a, 6, p)] for (a, p), (b, q) in zip(SV_G, SV_G[1:])]
+    xs = [1.0 + 3.836 * i for i in range(8)]
+    up = [(x, x + 2.42, y, y + 2.42) for y in FLOORS for x in xs]
+    CUT, doors, blind = (29.3, f.len, -0.4, 3.8), [(xs[5], xs[5] + 2.42, -0.4, 3.75), (xs[6], xs[6] + 2.42, -0.4, 3.75)], [(x, x + 2.42, -0.6, 3.45) for x in xs[:5]]
+    clinker(k, f, 0.0, f.len, -0.4, STOP, up + doors + blind + [CUT], 'sv', more=(4.2, 21.0))
+    for i, h in enumerate(up):
+        if i in (5, 6, 7): loggia(k, f, h, ('svl', i))
+        elif i in (32, 39): terrace(k, f, h)
+        else: office(k, f, h, ('sv', i))
+    behind(k, f, 0.2, 3.9, 17.0, STOP, [up[32]]); behind(k, f, 27.0, f.len - 0.34, 17.0, STOP, [up[39]])
+    for i, h in enumerate(blind): hollow(k, f, *h, 0.0, 0.1, CLINK, 'brick', foot=False); clinker(k, f, h[0], h[1], h[2], h[3], [], ('svb', i), -0.1)
+    for i, h in enumerate(doors): shopfront(k, f, h[0], h[1], lo(h[1]) - 0.1, h[3], 0.62, ('svd', i), 2, 0.5)
+    shopfront(k, f, CUT[0], CUT[1] + 0.02, 0.0, CUT[3], 0.5, 'svc', 3, 0.8, sides=False)
+    f.quad(k, 'brick', [(CUT[0], 0.0, -0.4), (CUT[0], -0.5, -0.4), (CUT[0], -0.5, CUT[3]), (CUT[0], 0.0, CUT[3])], CLINK, (1, 0, 0)); f.quad(k, 'wall', [(CUT[0], 0.0, CUT[3]), (CUT[1], 0.0, CUT[3]), (CUT[1], -0.5, CUT[3]), (CUT[0], -0.5, CUT[3])], 0x4a464b, (0, 0, -1))
+    for i, x in enumerate(xs[:-1]): spot(k, f, x + 2.42 + 0.71, 7.25 if i < 4 else 4.0, 0x37343a)
+    cap(k, [f.at(0, 0, 0)[:2], f.at(f.len, 0, 0)[:2]], STOP, 0x45414a, 0.04)
+    seb_name(k, f, 23.5, 20.35, 0.98, 0xf4f3f8, 0xa9a8b4, 0.12, 3.4, True)
+
+
+def sb_ulikooli(k):
+    """Its side on Ülikooli: the same grid, shops between the brick piers, the corner cut back under it."""
+    f = sb('N'); m = f.at(f.len / 2, 0, 0); k.at = (m[0], 7.0, m[1])
+    k.floor = [[f.at(-3, -0.6, 0), f.at(f.len + 3, -0.6, 0), f.at(f.len + 3, 6, -0.1), f.at(-3, 6, -0.1)]]
+    xs = [0.85 + 3.82 * i for i in range(8)]
+    up = [(x, x + 2.42, y, y + 2.42) for y in FLOORS for x in xs]
+    CUT, shops = (0.0, 2.72, -0.5, 3.8), [(x - 0.1, x + 2.42, -0.5, 3.7) for x in xs[1:]]
+    clinker(k, f, 0.0, f.len, -0.5, STOP, up + shops + [CUT], 'sn', more=(4.2, 21.0))
+    for i, h in enumerate(up):
+        if i in (0, 1, 2): loggia(k, f, h, ('snl', i))
+        elif i == 32: terrace(k, f, h)
+        else: office(k, f, h, ('sn', i))
+    behind(k, f, 0.34, 4.6, 17.0, STOP, [up[32]])
+    for i, h in enumerate(shops): shopfront(k, f, h[0], h[1], -0.12, h[3], 0.36, ('sns', i), 3, 0.45, 0xd9b04a if i == 2 else None)
+    shopfront(k, f, CUT[0] - 0.02, CUT[1], 0.0, CUT[3], 0.5, 'snc', 3, 0.85, sides=False)
+    f.quad(k, 'brick', [(CUT[1], 0.0, -0.4), (CUT[1], -0.5, -0.4), (CUT[1], -0.5, CUT[3]), (CUT[1], 0.0, CUT[3])], CLINK, (-1, 0, 0)); f.quad(k, 'wall', [(CUT[0], 0.0, CUT[3]), (CUT[1], 0.0, CUT[3]), (CUT[1], -0.5, CUT[3]), (CUT[0], -0.5, CUT[3])], 0x4a464b, (0, 0, -1))
+    for x in xs[:-1]: spot(k, f, x + 2.42 + 0.7, 4.0, 0x37343a)
+    cap(k, [f.at(0, 0, 0)[:2], f.at(f.len, 0, 0)[:2]], STOP, 0x45414a, 0.04)
+    seb_name(k, f, 0.42, 20.35, 0.98, 0xf4f3f8, 0xa9a8b4, 0.12, 3.4, True); seb_name(k, f, 1.05, 4.0, 0.42, 0x8d8a93, 0x55525a, 0.1, 1.3, to='wall')
+    f.block(k, 'wall', 3.1, 3.75, 0.0, 0.025, 3.05, 3.2, 0xe9e9ee, 0.004)                        # (the street's plate)
+    for s in (8.0, 11.75): banner(k, f, s, 4.1, [0x6aa544, 0x6aa544, 0x78b34e, 0x6aa544], s, 1.9)
+
+
+def sb_uphill(k):
+    """Its end over the retaining wall, half behind the hillside."""
+    f = sb('W'); m = f.at(f.len / 2, 0, 0); k.at = (m[0], 14.0, m[1]); k.low = 2.5
+    k.floor = [[f.at(-1, -0.4, 7.2), f.at(f.len - 2.5, -0.4, 7.2), f.at(f.len - 2.5, 5, 7.6), f.at(-1, 5, 7.6)]]
+    xs = [1.3 + 4.1 * i for i in range(7)]
+    up = [(x, x + 2.42, y, y + 2.42) for y in FLOORS[1:] for x in xs]
+    clinker(k, f, 0.0, f.len, 2.6, STOP, up, 'sw')
+    for i, h in enumerate(up):
+        if i == 27: terrace(k, f, h)
+        else: office(k, f, h, ('sw', i))
+    behind(k, f, f.len - 6.0, f.len - 0.34, 17.0, STOP, [up[27]])
+    cap(k, [f.at(0, 0, 0)[:2], f.at(f.len, 0, 0)[:2]], STOP, 0x45414a, 0.04)
+
+
+def sb_white(k):
+    """The white house next door on Ülikooli: a grid of pale concrete, wide windows in two, a glazed street floor."""
+    f = sb('L'); m = f.at(f.len / 2, 0, 0); k.at = (m[0], 7.0, m[1]); W, T = 0xe9e7ec, 21.7
+    k.floor = [[f.at(-3, -0.6, -0.1), f.at(f.len + 3, -0.6, -0.1), f.at(f.len + 3, 6, -0.15), f.at(-3, 6, -0.15)]]
+    n, P = 9, f.len / 9
+    holes = [(P * i + 0.34, P * (i + 1) - 0.34, 3.6 * j + (0.5 if j else -0.05), 3.6 * j + 3.05) for j in range(6) for i in range(n)]
+    plain(k, f, 0.0, f.len, -0.6, T, 0.0, W, holes, tone=0.05, seed='l', more=(0.0, T - 0.4))
+    for i, h in enumerate(holes):
+        hollow(k, f, *h, 0.0, 0.26, shade(W, 0.97), sill=0xb9b8c0); low = h[2] < 0.4; a, b = h[0], h[1]
+        warm = sky(('l', i), 0.5 if low else 0.13, (0xa87f66, 0xffdcb2), tone=0x5a688c)
+        panes_on(k, f, [a, a + (b - a) * 0.5, b] if low else [a, a + (b - a) * 0.36, b], [h[2], 2.35, h[3]] if low else [h[2], h[3]], -0.26, 0x4d4b54 if low else 0xdad8e0, warm, t=0.06, edge=0.07)
+        if not low: f.block(k, 'wall', a - 0.02, b + 0.02, -0.02, 0.05, h[2] - 0.04, h[2], 0xb9b8c0, 0.008)
+    for i in range(1, n): f.block(k, 'wall', P * i - 0.012, P * i + 0.012, 0.0, 0.006, 0.0, T, shade(W, 0.8), 0.002)              # (the joints between its cast frames)
+    for j in range(1, 6): f.block(k, 'wall', 0.0, f.len, 0.0, 0.006, 3.6 * j - 0.012, 3.6 * j + 0.012, shade(W, 0.8), 0.002)
+    cap(k, [f.at(0, 0, 0)[:2], f.at(f.len, 0, 0)[:2]], T, 0xc9c7cf, 0.05)
+    for t, s, y, size, w, c, font in (('LHV', 1.2, 17.68, 0.78, 1.9, 0x1f1e25, 'truetype/liberation/LiberationSans-Bold.ttf'), ('Postimees', 4.5, 17.72, 0.68, 3.7, 0x2f66c4, 'truetype/liberation/LiberationSerif-Bold.ttf')):
+        q = len(k.parts['lit']); letters(k, t, 0, 0, 0, size, c, 0.06, font='/usr/share/fonts/' + font, width=w)
+        for i in range(q, len(k.parts['lit'])):
+            kind, polys, cc, o = k.parts['lit'][i]; k.parts['lit'][i] = (kind, [[f.at(s + u, 0.02 + v, y + z) for u, v, z in p] for p in polys], cc, f.out(*o))
+
+
+# ------------------------------------------------------------------ the retaining wall up Vanemuise beside SEB (STONE in
+# src/race/playtech.js): granite boulders of every colour in brown mortar, stepping up with the street, a thin cast cap; from
+# photographs of April 2018 and May 2022. s runs up the street from SEB, y 0 at world 16; every 4 m the foot of its face and its top.
+WALL_L, WALL_V = 96.0, 0.36
+WALL_FOOT = [12.02, 12.33, 12.67, 13.0, 13.33, 13.64, 13.97, 14.34, 14.64, 14.98, 15.3, 15.64, 15.98, 16.31, 16.64, 16.96, 17.28, 17.6, 17.92, 18.23, 18.5, 18.81, 19.1, 19.4, 19.7]
+WALL_TOP = [16.63, 16.95, 17.29, 17.62, 17.93, 18.26, 18.61, 18.93, 19.28, 19.58, 19.93, 20.27, 20.6, 20.93, 21.25, 21.58, 21.89, 22.2, 22.38, 22.57, 22.73, 22.81, 22.85, 22.97]
+BOULDER = (0x7c736d, 0x6e6762, 0x7d6a64, 0x918577, 0x5f5d62, 0x696a65, 0x857570, 0x746b67, 0x9a8f83, 0x645f5b, 0x77635e, 0x716f73, 0x807a75, 0x6a625e)
+MORTAR = 0x6b645e
+
+
+def boulders():
+    """Stones thrown at the wall, big ones first, each where it touches none: (s, y, half its width)."""
+    out, cell = [], {}
+    y0 = lambda s: line([(4.0 * i, y - 16) for i, y in enumerate(WALL_FOOT)], s)
+    top = lambda s: WALL_TOP[min(23, int(s // 4))] - 16
+    for q, (r0, r1, n) in enumerate(((0.28, 0.38, 2200), (0.2, 0.27, 9000), (0.11, 0.16, 12000))):
+        for i in range(n):
+            s, h, r = WALL_L * rnd('bs', q, i), rnd('by', q, i), r0 + (r1 - r0) * rnd('br', q, i)
+            a, b = y0(s) - 0.12, top(s) - r * 0.8
+            y = a + (b - a) * h
+            if s < r or s > WALL_L - r or min(top(s - r * 0.9), top(s + r * 0.9)) < y + r * 0.8: continue
+            c = (int(s // 1), int(y // 1))
+            if any(((s - p[0]) / 1.12) ** 2 + (y - p[1]) ** 2 < ((r + p[2]) * 0.84) ** 2 for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in cell.get((c[0] + dx, c[1] + dy), ())): continue
+            out.append((s, y, r)); cell.setdefault(c, []).append((s, y, r))
+    return out, cell
+
+
+def vane_wall(k, i):
+    """One 16 m stretch of it, the i-th from SEB."""
+    global STONES
+    if 'STONES' not in globals(): STONES = boulders()
+    many, cell = STONES
+    s0, s1 = 16.0 * i, 16.0 * (i + 1); U = lambda s: WALL_L / 2 - s
+    foot, tops = lambda s: line([(4.0 * j, y - 16) for j, y in enumerate(WALL_FOOT)], s), WALL_TOP[i * 4:i * 4 + 4]
+    k.at = (U((s0 + s1) / 2), (foot(s0) + tops[-1] - 16) / 2, 0.0); k.low = -9.0
+    k.floor = [[(U(s0 + 4 * j), 0.3, foot(s0 + 4 * j)), (U(s0 + 4 * j + 4), 0.3, foot(s0 + 4 * j + 4)), (U(s0 + 4 * j + 4), 5, foot(s0 + 4 * j + 4)), (U(s0 + 4 * j), 5, foot(s0 + 4 * j))] for j in range(4)]
+    for j, t in enumerate(tops):
+        a, b, y1 = s0 + 4 * j, s0 + 4 * j + 4, t - 16
+        for c, d in ((a, a + 1.33), (a + 1.33, a + 2.67), (a + 2.67, b)):
+            ys = [(foot(c) - 0.4, foot(d) - 0.4), (foot(c) + 0.25, foot(d) + 0.25), (y1 - 0.25, y1 - 0.25), (y1, y1)]
+            for (p, q), (r, t2) in zip(ys, ys[1:]): quad(k, 'stone', [(U(c), WALL_V, p), (U(d), WALL_V, q), (U(d), WALL_V, t2), (U(c), WALL_V, r)], shade(MORTAR, 0.94 + 0.12 * rnd('m', round(c, 1), round(r, 1))), (0, 1, 0))
+        # its cap, cast in lengths of two metres
+        for c in (a, a + 2):
+            col = shade(0x8d8478, 0.92 + 0.16 * rnd('cap', c))
+            bar(k, U(c + 2) + 0.012, U(c) - 0.012, -0.36, WALL_V + 0.05, y1 - 0.02, y1 + 0.09, col, 0.02, 'stone')
+        prev = WALL_TOP[i * 4 + j - 1] - 16 if i * 4 + j else None
+        if prev is not None and y1 > prev: quad(k, 'stone', [(U(a), -0.36, prev), (U(a), WALL_V, prev), (U(a), WALL_V, y1), (U(a), -0.36, y1)], MORTAR, (1, 0, 0))
+        elif prev is None: quad(k, 'stone', [(U(a), -0.36, foot(a) - 0.4), (U(a), WALL_V, foot(a) - 0.4), (U(a), WALL_V, y1), (U(a), -0.36, y1)], MORTAR, (1, 0, 0))
+    N = 7
+    for s, y, r in many:
+        if not s0 <= s < s1: continue
+        near = [p for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in cell.get((int(s // 1) + dx, int(y // 1) + dy), ()) if p != (s, y, r)]
+        turn, wide, tall = 6.283 * rnd('t', s), 1.12 + 0.2 * (rnd('w', s) - 0.3), 0.98 + 0.16 * (rnd('h', s) - 0.5)
+        n = N if r > 0.22 else 6 if r > 0.17 else 5
+        rim = []
+        for j in range(n):
+            a = turn + 2 * math.pi * (j + 0.5 * (rnd('j', s, j) - 0.5)) / n; dx, dy = math.cos(a) * wide, math.sin(a) * tall
+            R = r * (1.12 + 0.2 * rnd('q', s, j))
+            for p in near:                                     # (never into its neighbour: half way to it, by their sizes)
+                ex, ey = p[0] - s, p[1] - y; L = math.hypot(ex, ey); g = (dx * ex + dy * ey) / L
+                if g > 0.05: R = min(R, (L * r / (r + p[2]) - 0.012) / g)
+            rim.append((dx * max(R, r * 0.5), dy * max(R, r * 0.5)))
+        d = min(0.11, 0.07 + 0.16 * r * rnd('d', s)); e = 0.035 * (rnd('e', s) - 0.5)
+        col = shade(BOULDER[int(len(BOULDER) * rnd('c', s))], 0.86 + 0.26 * rnd('k', s))
+        V = [(U(s + a), WALL_V - 0.02, y + b) for a, b in rim] + [(U(s + a * 0.74), WALL_V + d * (0.62 + 0.3 * rnd('i', s, j)) + e * b / r, y + b * 0.74) for j, (a, b) in enumerate(rim)]
+        if r < 0.17:                                           # (a small one: a low point)
+            k.parts['stone'].append(('smooth', (V[:n] + [(U(s), WALL_V + d * 0.8, y)], [(j, (j + 1) % n, n) for j in range(n)], [(0, 1, 0)] * n), col)); continue
+        F = [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)]; O = [(-(rim[j][0] + rim[(j + 1) % n][0]) * 3, 0.8, (rim[j][1] + rim[(j + 1) % n][1]) * 3) for j in range(n)]
+        for j in range(1, n - 1): F.append((n, n + j, n + j + 1)); O.append((0, 1, 0))
+        k.parts['stone'].append(('smooth', (V, F, O), col))
+
+
 FILES = {'kuuni7': [('north', ['north'], k7_north, PIECES), ('shop', ['shop'], k7_shop, PIECES), ('south', ['south'], k7_south, PIECES)],
          'kontserdimaja': [('west', ['west'], lambda k: kh_block(k, KS0, 21.3, True, False), PIECES), ('east', ['east'], lambda k: kh_block(k, 21.3, KS1, False, True), PIECES),
                            ('steps', ['steps'], kh_steps, PIECES), ('cases', ['cases'], kh_yard, PIECES)],
          'maarja': [('front', ['front'], mk_front, PIECES), ('tower', ['tower'], mk_tower, PIECES), ('spire', ['spire'], mk_spire, PIECES),
-                    ('nave', ['nave'], lambda k: mk_nave(k, NA, 29.25, False), PIECES), ('east', ['east'], lambda k: mk_nave(k, 29.25, NZ, True), PIECES)]}
+                    ('nave', ['nave'], lambda k: mk_nave(k, NA, 29.25, False), PIECES), ('east', ['east'], lambda k: mk_nave(k, 29.25, NZ, True), PIECES)],
+         'playtech': [('front', ['front'], pl_front, PIECES), ('corner', ['corner'], pl_corner, PIECES), ('wing', ['wing'], pl_wing, PIECES)],
+         'seb': [('vanemuise', ['vanemuise'], sb_vanemuise, PIECES), ('ulikooli', ['ulikooli'], sb_ulikooli, PIECES), ('uphill', ['uphill'], sb_uphill, PIECES), ('white', ['white'], sb_white, PIECES)],
+         'vanemuise': [(f'wall{i}', [f'wall{i}'], lambda k, i=i: vane_wall(k, i), PIECES) for i in range(6)]}
 
 if __name__ == '__main__':
     want = sys.argv[sys.argv.index('--file') + 1] if '--file' in sys.argv else None

@@ -36,6 +36,18 @@ if CITY == 'parnu':
     LAP_HOUSES = False                                             # (a house within 45 m of a lap stays the map's)
     OLD = (2990.0, 2080.0, 330.0)                                  # the old town: Ruutli and the streets round it
     HAND = [(2752.0, 3056.0, 44.0), (2722.0, 3100.0, 40.0)]        # places whose kerbs and walks are made by hand (x, z, radius): the Mud Baths' garden
+elif CITY == 'tallinn':
+    E0, N0, H0 = 548000.0, 6592000.0, 0.0
+    DATA = os.path.join(PUBLIC, 'tln')
+    OUT = os.path.join(DATA, 'town')
+    LAPS = ['pirita.json']                                         # (and the velodrome inside it)
+    SQUARES = squares_of(DATA, (-29, 17), (-18, 29))
+    LOOKS = os.path.join(HERE, '..', 'tln', 'looks.txt')
+    PAINTED, LAID = os.path.join(HERE, '..', 'tln', 'painted.txt'), []
+    PAINTED = PAINTED if os.path.exists(PAINTED) else None
+    LAP_HOUSES = False
+    OLD = (-5700.0, 2900.0, 520.0)                                 # the walled town and Toompea
+    HAND = []                                                      # (its kerbs and walks are the city's own base map's: tools/tln/pave.py)
 else:
     E0, N0, H0 = 657800.0, 6477150.0, 34.0
     DATA = PUBLIC

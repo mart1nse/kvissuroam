@@ -2,7 +2,8 @@
 // map's own walls; Martin, 22 Dec 2026: "review all the elements that have been created by hand earlier, and use blender to
 // convert these ... start with the toomemägi lap"). A page with TOOME_PREVIEW alone (?city=tartu&fin=1).
 // The drawing alone: each stands before the map's own walls, which the car meets as it did, and its walls are noted
-// (noteWall) so that no recipe's window, gutter or cornice is set on them. A file each, fetched as the car comes near:
+// (noteWall) so that no recipe's window, gutter or cornice is set on them; an office house whose windows stand deep in it has
+// its map walls left out of the drawing altogether (bare.js). A file each, fetched as the car comes near:
 // one piece a kind of surface (concrete with the grain every place shares, glass that mirrors the street, what shines of
 // its own), of kinds the page has anyway.
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ import { noteWall } from '../houseskin.js';
 import { wallOf } from '../streetkit.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
+import { BARE, came } from './bare.js';
 
 // a, b: the front's ends on the map, a to the left as seen from the street; y: the height its y 0 stands at.
 // walls: what of the map's walls it covers, metres along from a, metres out from the front's line
@@ -28,7 +30,14 @@ const PLACES = [
   { file: 'kontserdimaja', a: at(41), b: at(0), y: 20, near: 480 },
   // St Mary's church, whose tower is seen from far down Pepleri and over the roofs (pepleri.js's frame, 11 m to each side of its door)
   { file: 'maarja', a: [1105.41, 3259.058], b: [1086.29, 3269.942], y: 31.15, near: 700 },
+  // the office houses at the junction where a lap starts, Playtech and SEB with the white house beside it: their steps, podium
+  // and poster stand are src/race/playtech.js's
+  { file: 'playtech', a: [1590.75, 3127.25], b: [1613.55, 3104.05], y: 9.0, near: 560 },
+  { file: 'seb', a: [1547.35, 3168.25], b: [1572.65, 3147.95], y: 9.3, near: 560 },
+  { file: 'vanemuise', a: [1473.52, 3229.62], b: [1547.4, 3168.3], y: 16, near: 560 },                     // the stone wall up the street beside SEB (STONE there, its first 96 m)
 ];
+
+const GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick' };
 
 export function createLandmarks(scene, world, { shadows = true } = {}) {
   const skip = world.signSkip;
@@ -38,6 +47,7 @@ export function createLandmarks(scene, world, { shadows = true } = {}) {
     const at = (s, d) => [p.a[0] + ux * s + nx * d, p.a[1] + uz * s + nz * d];
     for (const [s0, s1, d] of p.walls || []) noteWall({ ...wallOf(at(s0, d), at(s1, d), 0), glassy: true });
     for (const [s, d0, d1, way] of p.ends || []) noteWall({ ...wallOf(way > 0 ? at(s, d1) : at(s, d0), way > 0 ? at(s, d0) : at(s, d1), 0), glassy: true });
+    for (const [x0, z0, x1, z1, y] of BARE[p.file] || []) noteWall({ ...wallOf([x0, z0], [x1, z1], y), glassy: true });
     const [x, z] = at(L / 2, 0);
     return { ...p, x, z, yaw: Math.atan2(nx, nz), built: false };
   });
@@ -47,11 +57,12 @@ export function createLandmarks(scene, world, { shadows = true } = {}) {
     const url = `/data/tartu/bake/lm-${p.file}.bin`;
     loadUnits(url).then((f) => { file = f; });
     while (file === undefined) yield 'wait';
-    if (!file) return;
+    if (!file) { came[p.file] = false; return; }
     const group = still(new THREE.Group());
     for (const [name, make] of [
       ['wall', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
       ['stone', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone')],
+      ['brick', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
       ['glass', () => Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } })],
       ['lit', () => new THREE.MeshBasicMaterial({ vertexColors: true })],
     ]) {
@@ -60,9 +71,9 @@ export function createLandmarks(scene, world, { shadows = true } = {}) {
       if (!parts.length) continue;
       yield;
       const g = joined(parts);
-      if (name === 'wall' || name === 'stone') metreUV(g, name === 'wall' ? 'concrete' : 'stone');
+      if (GRAIN[name]) metreUV(g, GRAIN[name]);
       const m = new THREE.Mesh(g, make());
-      m.castShadow = shadows && (name === 'wall' || name === 'stone'); m.receiveShadow = shadows && name !== 'lit';
+      m.castShadow = shadows && !!GRAIN[name]; m.receiveShadow = shadows && name !== 'lit';
       m.userData.within = p.near;
       cardOnly(g);
       group.add(m);
@@ -71,7 +82,7 @@ export function createLandmarks(scene, world, { shadows = true } = {}) {
     group.position.set(p.x, p.y, p.z); group.rotation.y = p.yaw;
     group.name = `landmark ${p.file}`;
     scene.add(group);
-    p.group = group;
+    p.group = group; came[p.file] = true;
     spent(url);
   }
 

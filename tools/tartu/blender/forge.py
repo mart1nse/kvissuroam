@@ -4,7 +4,7 @@ continue over all tartu map").
 
     node tools/tartu/forge-dump.mjs <dir> ...            (writes each place's pieces down from the game itself)
     /path/to/python-with-bpy tools/tartu/blender/forge.py <dir> [--only key,key] [--samples 32]
-    (Pärnu's: the dump with city=parnu, then CITY=parnu here; out to public/data/prn/bake/forge)
+    (Pärnu's: the dump with city=parnu, then CITY=parnu here; out to public/data/prn/bake/forge. Tallinn's the same with tallinn)
 
 Every hand-made place is a list of boxes, tubes and small shapes that src/race/landmarks.js (Parts) puts into one merged
 piece. The dump has those lists with the ground and the walls round them. Here each box gets eased edges (a chamfer the
@@ -33,8 +33,9 @@ import refine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-PRN = os.environ.get('CITY') == 'parnu'
-OUT = os.path.join(ROOT, 'public', 'data', 'prn' if PRN else 'tartu', 'bake', 'forge')
+CITY = {'parnu': 'prn', 'tallinn': 'tln'}.get(os.environ.get('CITY'))
+PRN = CITY == 'prn'
+OUT = os.path.join(ROOT, 'public', 'data', CITY or 'tartu', 'bake', 'forge')
 FOOT = ('Rada', 'Kergliiklustee', 'Kõnnitee', 'Trepp')
 args = sys.argv[1:]
 opt = lambda k, d: args[args.index(k) + 1] if k in args else d
@@ -44,7 +45,7 @@ loose = [1.0]                                    # (more for a piece that would 
 PX = 1 / 780                                     # an edge or a shade smaller than this share of its distance is under a pixel
 
 # how near a shape is ever seen: from the middle of the nearest street a car drives (the map's roads, not its foot paths)
-_v = json.load(open(os.path.join(ROOT, 'public', 'data', *(['prn'] if PRN else []), 'vectors.json')))
+_v = json.load(open(os.path.join(ROOT, 'public', 'data', *([CITY] if CITY else []), 'vectors.json')))
 ROADS = np.concatenate([np.concatenate([np.linspace(a, b, max(2, int(math.dist(a, b) / 4) + 1)) for a, b in zip(r['pts'], r['pts'][1:])]) for r in _v['roads'] if r['type'] not in FOOT and len(r['pts']) > 1])
 
 enc = np.vectorize(lambda x: x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055, otypes=[float])

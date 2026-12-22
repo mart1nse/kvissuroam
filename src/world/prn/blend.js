@@ -19,16 +19,17 @@ import { DATA } from '../../city.js';
 import { softHex } from '../pastel.js';
 import { cardOnly, cardOnlyAttrs } from '../cardonly.js';
 
-const URL_ = `${DATA}bake/`;
+// (the windows and doors of painted fronts are every city's: they lie with Pärnu's)
+const dirOf = (name) => (name === 'fronts' ? `${import.meta.env.BASE_URL}data/prn/bake/` : `${DATA}bake/`);
 const pages = new Map();
 const small = () => typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
 async function picture(name, half) {
   const k = ktx2Ready();
   if (k && !/[?&]ktx2=0/.test(location.search)) {
-    try { return await k.loadAsync(`${URL_}${name}${half ? '-s' : ''}.ktx2`); } catch (e) { console.warn(`blend: ${name}.ktx2`, e?.message || e); }
+    try { return await k.loadAsync(`${dirOf(name)}${name}${half ? '-s' : ''}.ktx2`); } catch (e) { console.warn(`blend: ${name}.ktx2`, e?.message || e); }
   }
-  const t = await new THREE.TextureLoader().loadAsync(`${URL_}${name}-s.jpg`);
+  const t = await new THREE.TextureLoader().loadAsync(`${dirOf(name)}${name}-s.jpg`);
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -36,10 +37,10 @@ async function picture(name, half) {
 async function glossOf(name) {
   const k = ktx2Ready();
   if (small() || !k || /[?&]ktx2=0/.test(location.search)) return null;
-  try { return await k.loadAsync(`${URL_}${name}-m.ktx2`); } catch { return null; }
+  try { return await k.loadAsync(`${dirOf(name)}${name}-m.ktx2`); } catch { return null; }
 }
 async function load(name) {
-  const [buf, map, gloss] = await Promise.all([fetch(`${URL_}${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }), picture(name, small()), glossOf(name)]);
+  const [buf, map, gloss] = await Promise.all([fetch(`${dirOf(name)}${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }), picture(name, small()), glossOf(name)]);
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
   map.name = `blend ${name}`; map.anisotropy = small() ? 2 : 8;
   const units = new Map();

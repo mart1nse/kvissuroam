@@ -18,6 +18,7 @@ import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
 import { HOUSE_GLSL } from '../hml/houses.js';
+import { bareTo } from './bare.js';
 
 // by kind (tools/tartu/houses.py KIND)
 export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13 };
@@ -74,7 +75,7 @@ function* geometrySteps(sector, D, row0, generic) {
   yield;
   // ---- walls
   for (let w = 0, p = 0; w < D.walls; p += D.w8[w * 5 + 4], w++) {
-    if (!generic[D.w16[w * 7 + 5]]) wallOf(G, D, w, p, row0);
+    if (!generic[D.w16[w * 7 + 5]]) wallOf(G, D, w, p, row0, sector.x0 + MID, sector.z0 + MID);
     if ((w & 63) === 0 && jobs.late()) yield;
   }
   yield;
@@ -96,12 +97,12 @@ function* geometrySteps(sector, D, row0, generic) {
 }
 
 const clamp = (v) => (v > 32767 ? 32767 : v < -32767 ? -32767 : Math.round(v));
-function corner(G, x, y, z, row, nx, ny, nz, part, a, b, c, d, e, f, g2, h) {
+function corner(G, x, y, z, row, nx, ny, nz, part, a, b, c, d, e, f, g2) {
   const i = G.n++, o = i * 4;
-  G.pos[o] = clamp(x); G.pos[o + 1] = clamp(y); G.pos[o + 2] = clamp(z); G.pos[o + 3] = row;
+  G.pos[o] = clamp(x); G.pos[o + 1] = clamp(y); G.pos[o + 2] = clamp(z); G.pos[o + 3] = row & 32767;
   G.nor[o] = nx; G.nor[o + 1] = ny; G.nor[o + 2] = nz; G.nor[o + 3] = part;
   G.aW[o] = clamp(a); G.aW[o + 1] = clamp(b); G.aW[o + 2] = clamp(c); G.aW[o + 3] = clamp(d);
-  G.aN[o] = e; G.aN[o + 1] = f; G.aN[o + 2] = g2; G.aN[o + 3] = h;
+  G.aN[o] = e; G.aN[o + 1] = f; G.aN[o + 2] = g2; G.aN[o + 3] = row >> 15;     // (Tallinn has 84,000 houses: over what a corner's fourth figure holds)
   return i;
 }
 function face(G, a, b, c) { G.idx[G.k++] = a; G.idx[G.k++] = b; G.idx[G.k++] = c; }
@@ -120,28 +121,29 @@ function roofOf(G, D, h, pq, nq, row0) {
       const q = i + k * 3, x = pq[q] * 4 - MID * SC, y = Math.round(pq[q + 1] * 0.8), z = pq[q + 2] * 4 - MID * SC;
       let v = -1;
       for (let j = Math.max(from, G.n - 40); j < G.n; j++) if (G.pos[j * 4] === x && G.pos[j * 4 + 1] === y && G.pos[j * 4 + 2] === z && G.nor[j * 4 + 3] === part) { v = j; break; }
-      if (v < 0) v = corner(G, x, y, z, row, nx, ny, nz, part, (x * -nz + z * nx) / 127 / 1.6, pq[q + 1] - y0, 32000, 900, 0, 0, 32000, 0);
+      if (v < 0) v = corner(G, x, y, z, row, nx, ny, nz, part, (x * -nz + z * nx) / 127 / 1.6, pq[q + 1] - y0, 32000, 900, 0, 0, 32000);
       if (k === 0) i0 = v; else if (k === 1) i1 = v; else face(G, i0, i1, v);
     }
   }
 }
 
-function wallOf(G, D, w, p, row0) {
+function wallOf(G, D, w, p, row0, mx, mz) {
   const o = w * 7, W = D.w16, x0 = W[o], z0 = W[o + 1], x1 = W[o + 2], z1 = W[o + 3], h = W[o + 5], row = row0 + D.h32[h * 3 + 2];
   const y0 = D.h16[h * 4] * 0.8, n = D.w8[w * 5], nf = D.w8[w * 5 + 1], door = D.w8[w * 5 + 2], style = D.w8[w * 5 + 3] & 127, np = D.w8[w * 5 + 4];
   const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, L = D.pts[(p + np - 1) * 2] || 1;
   const nx = Math.round((-dz / l) * 127), nz = Math.round((dx / l) * 127);
   // a dormer's front counts from its own foot
-  const up = style & DORMER ? W[o + 6] : 0, foot = W[o + 6], top = W[o + 4] - up;
+  const up = style & DORMER ? W[o + 6] : 0, top = W[o + 4] - up, bare = bareTo(mx + x0 / SC, mz + z0 / SC, mx + x1 / SC, mz + z1 / SC);
+  const foot = bare < 0 ? W[o + 6] : Math.max(W[o + 6], Math.round(bare * 100) - D.h16[h * 4]);           // (up to there a landmark's own wall stands in for it: bare.js)
   const a = n | (nf << 8), b = door | (style << 8);
   let l0 = 0, h0 = 0, u0 = 0, y = 0;
   for (let i = 0; i < np; i++) {
-    const u = D.pts[(p + i) * 2], t = D.pts[(p + i) * 2 + 1], f = u / L, x = x0 + dx * f, z = z0 + dz * f;
-    if (i) {
-      const c0 = corner(G, x0 + dx * u0, y0 + foot * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, foot - up, L, y - foot, a, b, top, 0);
-      const c1 = corner(G, x, y0 + foot * 0.8, z, row, nx, 0, nz, 2, u, foot - up, L, t - foot, a, b, top, 0);
-      const c2 = corner(G, x, y0 + t * 0.8, z, row, nx, 0, nz, 2, u, t - up, L, 0, a, b, top, 0);
-      const c3 = corner(G, x0 + dx * u0, y0 + y * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, y - up, L, 0, a, b, top, 0);
+    const u = D.pts[(p + i) * 2], t = Math.max(foot, D.pts[(p + i) * 2 + 1]), f = u / L, x = x0 + dx * f, z = z0 + dz * f;
+    if (i && (t > foot || y > foot)) {
+      const c0 = corner(G, x0 + dx * u0, y0 + foot * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, foot - up, L, y - foot, a, b, top);
+      const c1 = corner(G, x, y0 + foot * 0.8, z, row, nx, 0, nz, 2, u, foot - up, L, t - foot, a, b, top);
+      const c2 = corner(G, x, y0 + t * 0.8, z, row, nx, 0, nz, 2, u, t - up, L, 0, a, b, top);
+      const c3 = corner(G, x0 + dx * u0, y0 + y * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, y - up, L, 0, a, b, top);
       face(G, c0, c1, c2); face(G, c0, c2, c3);
     }
     u0 = f; y = t; l0 = x; h0 = z;
@@ -156,10 +158,10 @@ function quad(G, row, part, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, u, v
   if (nx * nx + ny * ny + nz * nz < 1) { const f = cx - bx, g = cy - by, h = cz - bz; nx = e1y * h - e1z * g; ny = e1z * f - e1x * h; nz = e1x * g - e1y * f; }
   const l = Math.hypot(nx, ny, nz) || 1;
   nx = Math.round((nx / l) * 127); ny = Math.round((ny / l) * 127); nz = Math.round((nz / l) * 127);
-  const i = corner(G, ax, ay, az, row, nx, ny, nz, part, 0, 0, u, v, 0, 0, 0, 0);
-  corner(G, bx, by, bz, row, nx, ny, nz, part, u, 0, u, v, 0, 0, 0, 0);
-  corner(G, cx, cy, cz, row, nx, ny, nz, part, u, v, u, v, 0, 0, 0, 0);
-  corner(G, dx, dy, dz, row, nx, ny, nz, part, 0, v, u, v, 0, 0, 0, 0);
+  const i = corner(G, ax, ay, az, row, nx, ny, nz, part, 0, 0, u, v, 0, 0, 0);
+  corner(G, bx, by, bz, row, nx, ny, nz, part, u, 0, u, v, 0, 0, 0);
+  corner(G, cx, cy, cz, row, nx, ny, nz, part, u, v, u, v, 0, 0, 0);
+  corner(G, dx, dy, dz, row, nx, ny, nz, part, 0, v, u, v, 0, 0, 0);
   face(G, i, i + 1, i + 2); face(G, i, i + 2, i + 3);
 }
 
@@ -469,16 +471,18 @@ const BODY = `
 const table = (rows, wide, high) => Object.assign(new THREE.DataTexture(rows, wide, high, THREE.RGBAIntegerFormat, THREE.UnsignedIntType), { internalFormat: 'RGBA32UI', needsUpdate: true });
 
 // world: the map, its walls with what the hand-made places say of theirs; rest: the generic builder (scenery.js), for all that
-// is not drawn here
-export function createTartuHouses(world, rest) {
+// is not drawn here; send: a picture to the card ahead of its drawing (main.js)
+export function createTartuHouses(world, rest, send = null) {
   const first = {}, files = new Map(), uLooks = { value: table(new Uint32Array(4), 1, 1) };
-  let rows = null;
+  let rows = null, sent = false;
   const ready = unpack('looks').then((buf) => {
     const v = new DataView(buf), n = v.getUint32(4, true), o = 8 + n * 12, many = v.getUint32(o, true), high = Math.ceil(many / 128);
     for (let i = 0; i < n; i++) first[`${v.getInt32(8 + i * 12, true)}_${v.getInt32(12 + i * 12, true)}`] = v.getUint32(16 + i * 12, true);
     rows = new Uint8Array(128 * 32 * high);
     rows.set(new Uint8Array(buf, o + 4, many * 32));
     uLooks.value = table(new Uint32Array(rows.buffer), 256, high);
+    uLooks.value.onUpdate = () => { sent = true; };
+    send?.(uLooks.value);
   });
   const ask = (key) => {
     let f = files.get(key);
@@ -496,7 +500,7 @@ export function createTartuHouses(world, rest) {
       .replace('#include <common>', `#include <common>
         attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        int hid = int(aP.w + 0.5) * 2;
+        int hid = (int(aP.w + 0.5) + int(aN.w + 0.5) * 32768) * 2;
         vA = texelFetch(uLooks, ivec2(hid & 255, hid >> 8), 0);
         vB = texelFetch(uLooks, ivec2((hid & 255) + 1, hid >> 8), 0).x;
         vN = ivec4(floor(vec4(aN.xyz, aF.w * 127.0) + 0.5)); vW = aW; vLN = normal;
@@ -512,11 +516,18 @@ export function createTartuHouses(world, rest) {
         totalEmissiveRadiance += kGlow;`);
   };
 
+  function paint(o, rgb) {
+    const r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+    if (rows[o] === r && rows[o + 1] === g && rows[o + 2] === b) return false;
+    rows[o] = r; rows[o + 1] = g; rows[o + 2] = b;
+    return true;
+  }
+
   // which houses of a square a hand-made place has taken apart (they stay the generic builder's); a colour set by hand goes
   // into the table
   function byHand(sector, key, D, row0) {
     const own = new Uint8Array(D.houses), a = world.walls?.sectors[key] || [], extra = world.walls?.extra?.[key] || {};
-    let changed = false;
+    let lo = Infinity, hi = -1;
     for (let h = 0; h < D.houses; h++) {
       const base = D.h16[h * 4 + 1], x = D.h16[h * 4 + 2] * 0.05, z = D.h16[h * 4 + 3] * 0.05;
       let near = 1e9, e = null, rgb = 0;
@@ -527,12 +538,15 @@ export function createTartuHouses(world, rest) {
         if (d < near && !ex?.shelter && !(ex?.reach && d > ex.reach)) { near = d; e = ex; rgb = a[i + 3]; }
       }
       if (own[h] || !e || near > 30) continue;
-      const o = (row0 + D.h32[h * 3 + 2]) * 32;
-      rows[o] = (rgb >> 16) & 255; rows[o + 1] = (rgb >> 8) & 255; rows[o + 2] = rgb & 255;
-      if (e.roof !== undefined) { rows[o + 8] = (e.roof >> 16) & 255; rows[o + 9] = (e.roof >> 8) & 255; rows[o + 10] = e.roof & 255; }
-      changed = true;
+      const row = row0 + D.h32[h * 3 + 2], o = row * 32, r = e.roof;
+      if (paint(o, rgb) | (r !== undefined && paint(o + 8, r))) { lo = Math.min(lo, row); hi = Math.max(hi, row); }
     }
-    if (changed) uLooks.value.needsUpdate = true;
+    // (only the table's lines that changed, 4 KB each: all of Tallinn's is 2.7 MB)
+    if (hi >= 0) {
+      if (sent) for (let l = lo >> 7; l <= hi >> 7; l++) uLooks.value.addUpdateRange(l * 1024, 1024);
+      uLooks.value.needsUpdate = true;
+      jobs.upload(uLooks.value);
+    }
     return own;
   }
 

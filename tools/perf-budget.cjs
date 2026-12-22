@@ -167,6 +167,9 @@
 //            built on a lap over 600 m from it and under 2% of the view from there (the TV tower's jump board, canopy and
 //            target went up mid-lap, 1.1 km off). And the Pirita-Kose lap driven as a phone (the lap's budgets, as
 //            Toomemägi), and a phone's memory along it: a fresh ?tln=1 page, DRIVE, hops of 150 m round the lap.
+//   every car arriving as another player's, solid and see-through (tools/car-kinds-test.mjs, a minute): the shader
+//            programs made after the start, 0 allowed. Why: Martin, 22 Dec 2026, his Xiaomi in a race at Ahvenisto stood
+//            still up to 0.9 s as another player's car came near (src/cars/carkinds.js).
 //   the big map dragged (tools/map-pan-test.mjs, Tallinn, as a phone 844x390 with the processor 4 times slower): 6 s of
 //            swipes across it, three screens and more, then a zoom in and out with the wheel. Judged: the map's own work
 //            per frame (ms) and the longest frame. Why: Martin, 1 Dec 2026, "If i open the map, then it is fairly laggy
@@ -722,6 +725,13 @@ async function waitForServer(url, ms) {
     // ---- the busiest code in the browser's fast code: sizes and what is thrown out (tools/fast-code.cjs, see the top)
     try { out.code = await fastCode({ port: PORT, q: 'audru=1&rapla=1&city=rapla' }); }
     catch (e) { out.code = null; console.warn(`the fast code reading failed: ${e.message}`); }
+    // ---- every car arriving as another player's (tools/car-kinds-test.mjs, see the top)
+    try {
+      const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'car-kinds-test.mjs'), `port=${PORT}`, 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
+      const m = (t.stdout || '').match(/^JSON (.*)$/m);
+      out.carKinds = m ? JSON.parse(m[1]) : null;
+      if (!m) console.warn(`the arriving cars run failed: ${(t.stderr || t.stdout || '').trim().split('\n').slice(-1)[0]}`);
+    } catch (e) { out.carKinds = null; console.warn(`the arriving cars run failed: ${e.message}`); }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -992,6 +1002,7 @@ async function waitForServer(url, ms) {
   checks.push(
     [`a lap of Rapla's kart track, the page's biggest function that runs often${out.code?.biggest ? ` (${out.code.biggest})` : ''}: KB of bytecode`, out.code?.biggestKB, budget.code.biggestFunctionKB],
     [`a lap of Rapla's kart track, the most times one function was thrown out of compiled code${out.code?.mostThrownOutName ? ` (${out.code.mostThrownOutName})` : ''}`, out.code?.mostThrownOut, budget.code.mostThrownOut],
+    [`every car arriving as another player's (Hämeenlinna as a phone and a computer, Tallinn as a phone): shader programs made after the start${out.carKinds?.who.length ? ` (${out.carKinds.who.join(', ')})` : ''}`, out.carKinds?.cars ? out.carKinds.made : null, budget.carKinds.programs],
     ['a lap of Rapla\'s kart track for the fast code: page errors', out.code ? out.code.pageErrors : null, 0],
   );
   {

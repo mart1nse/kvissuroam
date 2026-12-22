@@ -5,6 +5,7 @@ import { setCarPlate } from '../plate.js';
 import { deserializeCar } from './serial.js';
 import { useGlbBody } from './glbbody.js';
 import { markBack } from '../carback.js';
+import { solidKind } from '../carkinds.js';
 import { outside } from '../../hitches.js';
 import { CITY } from '../../city.js';
 import { buildW201 } from './w201.js';
@@ -26,7 +27,7 @@ import { buildMurcielago } from './murcielago.js';
 import { buildCGT } from './cgt.js';
 import { buildBus } from './bus.js';
 import { buildRocket } from './rocket.js';
-import { buildPassat, setSoot as setPassatSoot } from './passat.js';
+import { buildPassat, setSoot as setPassatSoot, sootKind } from './passat.js';
 import { buildF31 } from './f31.js';
 import { buildE61 } from './e61.js';
 import { buildModel3, buildAccord } from './saloons.js';
@@ -60,9 +61,13 @@ export function buildCarModel(id, opts) {
   forgetPlates();                                    // (any left by a build that failed)
   const car = build(id === 'bus' ? { city, ...opts } : opts);
   markBack(car?.group, id);                          // (the kinds whose back end mirrors less: carback.js)
+  car?.group.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) solidKind(m); });     // (a see-through copy by the same programs on a phone: carkinds.js)
   // (its contact shading: the player's own car alone, baked by setCar in main.js, src/cars/carao.js)
   return car;
 }
+
+// materials of a car's with lines of their own, for the probes made ready at the start (src/cars/carkinds.js)
+export const oddKinds = () => [sootKind()];
 
 // ---------------------------------------------------------------- copies of a built car
 // Building a car takes a few hundred milliseconds in one piece (the body is cut and the badges are

@@ -30,12 +30,41 @@ the square) and writes the bake and `src/world/tln/remaster.json`: where the pla
 their walls and roofs are hidden, cut or painted in the new front's colour. `src/world/tln/remaster.js` does that in the game and builds the parts in the queue as the
 car comes near, their lamps, ironwork and awnings seen only from near. A new place: a file like `oldtown.py`, and its name.
 
+## The houses of the whole city
+
+Tartu's way (`tools/tartu/README.md`): one recipe a house, one program for all (`src/world/tartu/houses.js`), Blender's parts near the
+car. All of Tallinn and the villages round it, 84,000 houses in 894 squares, but those within 45 m of the Pirita-Kose lap and what is
+made by hand. The city's branch is in `tools/tartu/frame.py`; `TT` is a folder for the sources:
+
+    python -I tools/tln/asum.py <estonia.osm.pbf>                                       # tools/tln/asum.json: the parts of the city (its head says from what)
+    CITY=tallinn TT=/tmp/tl python -I tools/tartu/sources.py <estonia.osm.pbf> <E_401_hoone_ka.shp>
+    python tools/tln/house-colours.py list /tmp/tl/images.jsonl           # wall colours of the outer parts off street photos
+    python tools/tln/house-colours.py /tmp/tl/images.jsonl /tmp/tl/col    # tools/tln/house-colours.json (the centre's: walls.json)
+    node tools/tartu/painted.mjs city=tallinn                             # tools/tln/painted.txt: what the painted fronts of hand-made places are
+    CITY=tallinn TT=/tmp/tl python tools/tartu/houses.py                  # public/data/tln/town/houses
+
+A house's kind comes from its map tags (material, use, storeys) and the part of the city it stands in (`MIX` and `tallinn_rule` in
+`houses.py`: Kalamaja and Pelgulinn timber, Mustamäe panels, Nõmme villas), a colour no photo gave from the seen houses of its kind
+near it. A house a street photo shows otherwise gets a line in `tools/tln/looks.txt`. The painted fronts of hand-made places
+(`skinHouses`) take Blender's windows, doors and shop windows as Pärnu's do (`FINE_FRONTS`); those houses' other sides are the
+recipe's, in the paint's kind and colours. The outer squares' roads and wall colours are in files of their own (`public/data/tln/sv`):
+a tool that reads `vectors.json` and `walls.json` alone finds nothing there.
+
+## Everything built by hand
+
+Tartu's forge (`tools/tartu/README.md`): `node tools/tartu/forge-dump.mjs <dir> city=tallinn at=places` writes down the boxes and tubes of
+every hand-made place from the running game, `CITY=tallinn <venv python with bpy> tools/tartu/blender/forge.py <dir>` makes them anew
+(`public/data/tln/bake/forge`, 116 pieces of some 50 places) and `src/world/forge.js` swaps the shapes. After a change to a place's code
+its piece shows plain until both ran again for it (`--only <key>`). `&forge=0` without.
+
 ## Pavements, kerbs and stone streets
 
 `<python with shapely and pyogrio> tools/tln/pave.py TAR_aluskaart_gdb_<date>.gdb --write` reads the city's own base map (Tallinna
-aluskaart, the file `basemap.py` reads too) and writes `public/data/tln/pave/<square>.bin` for the squares of its `AREAS` (the file's
+aluskaart, the file `basemap.py` reads too) and writes `public/data/tln/pave/<square>.bin` (the file's
 head says the format): each pavement's outline and what it is laid of, every road edge with a kerb, where it is let down, and the
-streets laid in stone. Squares near the two timed laps are left out. `src/world/tln/pavefile.js` loads a square's file with the
+streets laid in stone. The whole city in a minute (342 squares, 14 MB); the squares near the two timed laps are left out, and what
+hand-made places lay, paint and kerb themselves: `node tools/tln/handground.mjs <cells.json> at=x,z;x,z` writes that down from the
+running game, `python3 tools/tln/handground.py <cells.json> ...` makes `tools/tln/handground.json` of it. `--at x,z` one block. `src/world/tln/pavefile.js` loads a square's file with the
 square; `pave.js` builds its 160 m tiles near the car (one mesh a tile, one material for all, its pictures the layers of one array) and
 lifts the wheels by the same triangles; `roadtex.js` marks the stone streets in the ground's own picture, each with the way it runs,
 and the ground's program lays the setts across it (`TLN_STONE` in `terrain.js`). `&pave=0` without the pavements and kerbs.

@@ -402,7 +402,7 @@ export function createHouses(world, hg) {
     mesh.updateMatrix();
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
-    mesh.name = 'hml houses';
+    mesh.name = 'hml houses'; mesh.userData.ahead = true;      // (up to 4 MB: sent before it is let in, src/warm.js)
     return mesh;
   }
   const build = (sector) => jobs.run(steps(sector));

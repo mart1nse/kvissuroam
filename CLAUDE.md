@@ -1720,12 +1720,14 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     The two writers on Vallikraavi are a unit of it (`writers`): a figure is a field of distances (`figures.py`: limbs, cloth, hats
     melted into one another, surface nets, thinned to 2600 triangles); another statue is a few lines there.
   - Landmarks (`landmarks.py` -> `lm-<file>.bin`, a file each; `src/world/tartu/landmarks.js`): the house by the start line
-    (Küüni 7), the concert house, St Mary's church. Modelled from street photographs in a frame of their own (u along the front, y
+    (Küüni 7), the concert house, St Mary's church, Playtech, SEB with the white house beside it, the stone wall up Vanemuise. Modelled from street photographs in a frame of their own (u along the front, y
     up, v out to the street; `Face`, `mould`, `archwin`, `rough` and the rest are there for the next), one mesh a kind of surface,
     within 480 to 700 m. What the car drives on and meets there stays the place's own file's, which builds the old look only
     should the landmark's file not come. Before one: the ground's heights along its walls (the church's old model stood a metre and
     more in the ground, its door half hidden). `tools/landmarklab.html?file=maarja` shows one alone. The place's remaining `Parts`
     piece is another one after that: dump and forge it again.
+    A house whose windows are to stand deep in it has its map walls left out of the drawing (`BARE` in `src/world/tartu/bare.js`, read by the
+    recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
   - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes
     each place's boxes and tubes down from the running game with the ground and the houses' walls round them; `forge.py` eases
     the edges where that is a pixel from the street, leaves out faces nobody sees, bakes 0.8 m of contact shade into the

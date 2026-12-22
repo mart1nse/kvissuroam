@@ -108,8 +108,8 @@ const kinds = new Map();
 const kindOf = (css) => { let k = kinds.get(css); if (k === undefined) { k = paint(css); if (kinds.size < 4000) kinds.set(css, k); } return k; };
 const share = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])) / ((a[2] - a[0]) * (a[3] - a[1]));      // how much of a lies in b
 function panesOf(R) {
-  if (R.panes) return;
-  R.panes = true;
+  if (R.paned) return;                                        // (R.panes: glass a painter drew itself, src/world/laifronts.js)
+  R.paned = true;
   const S = R.strokes.filter((q) => typeof q[4] !== 'string' || !q[4].startsWith('rgba')), G = [];      // (a wash covers nothing)
   for (let i = 0; i < S.length; i++) { const s = S[i], h = s[3] - s[1]; if (h > 0.55 && h < 3.5 && kindOf(s[4]) === 'glass') G.push([s.slice(), i]); }
   if (!G.length) return;

@@ -18,7 +18,8 @@ import { streetKit, wallOf, addHouseColours } from '../world/streetkit.js';
 import { drapeGeometry } from '../world/drape.js';
 import { paintScale } from '../world/paintscale.js';
 import { paintBricks } from '../world/houseskin.js';
-import { reliefFor, covers, notesWindow, notesWall, addRelief } from '../world/relief.js';
+import { reliefFor, covers, notesWindow, notesWall, addRelief, ownEaves } from '../world/relief.js';
+import { noteWall } from '../world/houseskin.js';
 import { jobs } from '../jobs.js';
 
 // wall lines from the LOD2 model (game x, z), the street on the right-hand side going a -> b;
@@ -225,8 +226,9 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
     // a painted front on wall w from s0 to s1 (default: all of it), from 1 m under the ground line to the top
     const skin = (w, draw, { s0 = 0, s1 = w.len, y0 = -1.2, y1 = w.top - w.y, ppm = 26, off = 0.1 } = {}) => {
       const relief = w.glassy ? null : reliefFor(w.at(s0, 0), w.at((s0 + s1) / 2, 0), w.at(s1, 0));
+      noteWall(w, s0, s1, relief);
       const tex = facade(s1 - s0, y0, y1, ppm, draw, relief);
-      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: 0.14 }); }
+      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && w !== W.T4 ? 0 : 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       extra.push([g, Object.assign(new THREE.MeshLambertMaterial({ map: tex }), w.glassy ? { userData: { glassWin: true } } : {})]);

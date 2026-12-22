@@ -5,12 +5,15 @@
 // courses and eaves' mouldings, a balcony here and there, lanterns, hanging signs, awnings; gutters, rain pipes, chimney
 // heads, a ladder up a roof. Where a window, a door or an eave is comes from the square's file and the rules the walls are
 // drawn by (houses.js), so a part stands on its painted self; past its reach the paint is what is seen.
-// Copies and filling: src/world/partkit.js. Nothing by the Toomemägi lap: those houses are not in these files.
+// Copies and filling: src/world/partkit.js. Only a garden porch is known to the world (a car stops at it), so within 45 m of the
+// Toomemägi lap no house has one: nothing there may stand that did not when its records were driven (tools/toome-parity.mjs).
 import { createPartCopies } from '../partkit.js';
 import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT, hash } from './houses.js';
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
+import { TARTU } from '../../city.js';
+import TRACK from '../../race/track.json';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone (0: none there), whether it casts
 const UNITS = [
@@ -27,6 +30,8 @@ const CLOTH = [0xb06a72, 0x6c7fa0, 0x7f9a82, 0xb58b5a, 0x8a6f96];
 const BOARD = [0x6f4b57, 0x44546f, 0x4f6a58, 0x8a5c3e, 0x5b4a72, 0x3d3f47];
 const frac = (v) => v - Math.floor(v);
 const fract7 = (v, a, b) => frac(v * a + b);
+const LAP = TARTU ? TRACK.pts.filter((_, i) => i % 5 === 0) : [];     // (a point some 10 m; Pärnu's circuit has no such house near it)
+const byLap = (x, z) => { for (let i = 0; i < LAP.length; i++) { const p = LAP[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
 const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
 
 // ------------------------------------------------------------------ what one house has
@@ -99,8 +104,9 @@ function partsOf(world, s, D, rows, row0, H, out) {
         const dw = Math.min(gate ? Math.min(1.35, cw * 0.62) : flats ? 0.85 : old || classic ? 0.7 : 0.55, cw * 0.5 + 0.2);
         const wx = w.ax + w.ux * x, wz = w.az + w.uz * x, garden = world.surfaceAt(wx + nx * 2.6, wz + nz * 2.6) === SURFACE.GRASS && world.surfaceAt(wx + nx * 5, wz + nz * 5) === SURFACE.GRASS;
         if (gate) { at(x, 0, 'gatearch', dw / 1.35, dh / 3.1, 1, trim); continue; }
-        if (!stairs(x, th, garden && !classic && !flats && w.nf < 3 && s7 > 0.3 ? 1.35 : 0, dw / 0.7)) continue;
-        if (garden && !classic && !flats && w.nf < 3 && s7 > 0.3 && x > 1.3 && x < w.L - 1.3) at(x, th, 'porch', 1, Math.min(1, (sh - 0.1 - th) / 3.05), 1, old ? trim : 0xd8d2c6, 1.3);
+        const porch = garden && !classic && !flats && w.nf < 3 && s7 > 0.3 && !byLap(wx, wz);
+        if (!stairs(x, th, porch ? 1.35 : 0, dw / 0.7)) continue;
+        if (porch && x > 1.3 && x < w.L - 1.3) at(x, th, 'porch', 1, Math.min(1, (sh - 0.1 - th) / 3.05), 1, old ? trim : 0xd8d2c6, 1.3);
         else if (old) {
           if (s5 < 0.34 && x > 1.2 && x < w.L - 1.2) at(x, head + 0.12, 'tinroof', 1, 1, 1, trim); else at(x, 0, 'doorcase', dw / 0.7, head / 2.65, 1, trim);
         } else if (classic) {
@@ -153,6 +159,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
       const g = world.heightAt(x + b.nx * 0.2, z + b.nz * 0.2), k = (Math.max(0.1, b.reach) + 0.04) / 1, len = b.y - 0.55 - g - 0.5;
       // (only where the house's own wall stands under this end, down to the ground)
       if (len < 1.2 || !W.some((w) => w.ux * b.ux + w.uz * b.uz > 0.98 && w.foot < 0.4 && Math.abs((x - w.ax) * b.nx + (z - w.az) * b.nz) < 0.25 && (x - w.ax) * w.ux + (z - w.az) * w.uz > -0.1 && (x - w.ax) * w.ux + (z - w.az) * w.uz < w.L + 0.1)) continue;
+      if (frontAt(x, z, b.nx, b.nz, true)) continue;
       add('pipetop', x, b.y - 0.05, z, b.yaw, 0, 1, 1, k, pipeCol);
       add('pipe', x, g + 0.5, z, b.yaw, 0, 1, len, 1, pipeCol);
       add('pipeshoe', x, g, z, b.yaw, 0, 1, 1, 1, pipeCol);

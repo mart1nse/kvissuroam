@@ -1,6 +1,7 @@
 // Tartu's street furniture as Blender made it, near the car (tools/tartu/blender/street.py; Martin, 22 Dec 2026: "review all
 // the elements that have been created by hand earlier, and use blender to convert these. essentially all of it. start with
-// the toomemägi lap and then continue over all tartu map"). A page with TOOME_PREVIEW alone (?city=tartu&fin=1).
+// the toomemägi lap and then continue over all tartu map"). A page with TOOME_PREVIEW (?city=tartu&fin=1), and Tallinn's
+// with TLN_PREVIEW but for what stands by the Pirita-Kose lap.
 //
 // The map's lamps, poles, signs, benches and the rest stay what they were in src/world/props.js: a map square's plain boxes
 // and tubes in one merged piece, seen from far and in every rule of the physics. Within some 80 m of the car (a phone 40)
@@ -115,7 +116,8 @@ function twinHidden() { this.count = 0; }
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // scene: where the copies stand; plain(kind) the parts of props.js of a kind, [{ pos, nor, col }]; live: its squares
-export function createStreetForms(scene, { phone = false, shadows = true, plain, live, meta, kindOf }) {
+// plainOnly(x, z): where they stay plain (Tallinn's Pirita-Kose lap)
+export function createStreetForms(scene, { phone = false, shadows = true, plain, live, meta, kindOf, plainOnly = null }) {
   let units = null, stale = true, busy = false, lx = 1e9, lz = 1e9, fills = 0;
   const kits = {}, mats = {}, group = new THREE.Group();
   let fine = new Set(), next = new Set();
@@ -188,7 +190,7 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
         const kit = kits[units.byKind[kindOf(e.kind)]];
         if (!kit) continue;
         const d = (e.x - cx) ** 2 + (e.z - cz) ** 2;
-        if (d < kit.reach ** 2) { e.near = d; e.rec = rec; kit.list.push(e); }
+        if (d < kit.reach ** 2 && !(plainOnly && plainOnly(e.x, e.z))) { e.near = d; e.rec = rec; kit.list.push(e); }
       }
     }
     for (const n in kits) if (kits[n].list.length > kits[n].cap) { kits[n].list.sort((a, b) => a.near - b.near); kits[n].list.length = kits[n].cap; }

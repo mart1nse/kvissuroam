@@ -13,6 +13,7 @@ a minute or less each. The same recipe gives the same file.
 | `blender/velodrome.py` | `.../velodrome.bin` | the velodrome's stands, main building, tunnels, goals, benches, masts. `velo-tunnels.json` is the tunnels' and the ground's own lines, written by `node tools/tln/velo-profile.mjs` from the running game: run that first when `velodroom.js` changes them |
 | `blender/start.py` | `.../start.bin` | the kiosk shelter and the curved wall by the laps' start |
 | `blender/oldtown.py [side ...]` | `.../oldtown.bin`, `src/world/tln/remaster.json` | Raekoja plats: the town hall (`townhall.py`) and the houses round the square; one side by itself goes to `oldtown-try.bin` to look at |
+| `blender/kadriorg.py` | `.../kadriorg.bin`, `src/world/tln/kadriplan.json` | Kadriorg palace, its gatehouses, forecourt walls, stairs, balustrades, benches and lamps, in the garden's own frame (`kadrimesh.js`); the plan has what the game needs of it: the walls' lines, the terraces' heights, where the balusters and the furniture stand |
 
 In the game: `src/world/tln/bake.js` (`askBake` early, `yield* bakedModels(name)` in a queued job, then `bakedMesh` for one of a
 thing and `bakedCopies` for many), `src/world/tiles.js` (`tiled(material, kind)`), and what sets the velodrome's and the start's
@@ -39,6 +40,19 @@ square; `pave.js` builds its 160 m tiles near the car (one mesh a tile, one mate
 lifts the wheels by the same triangles; `roadtex.js` marks the stone streets in the ground's own picture, each with the way it runs,
 and the ground's program lays the setts across it (`TLN_STONE` in `terrain.js`). `&pave=0` without the pavements and kerbs.
 Check: `node tools/tln-pave-test.mjs`.
+
+## A palace: Kadriorg
+
+`src/world/tln/kadriblend.js` sets the models down and says what a car meets. The map's 2 m ground smears a 2 m wall into a bank, so
+its points under a terrace are taken down as the square comes, and terraces, stairs and walks are laid over it for the wheels from the
+plan's numbers (`world.addBump` without a kerb's knock). What the map has there itself (its walls, benches, lamps, the stone
+forecourt that is gravel) is left out by `kadriWallHide`, `kadriClear` and `kadriVectors`. Check: `node tools/tln-kadri-test.mjs`,
+`freeze-profile route=tlnkadriorg`.
+
+## Street furniture
+
+Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over
+Tallinn but for what stands by the Pirita-Kose lap (`plainOnly`).
 
 Looking at a model by itself: `tools/bakelab.html?name=start&models=shelter` on the dev server.
 

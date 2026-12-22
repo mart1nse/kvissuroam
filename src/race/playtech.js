@@ -16,6 +16,7 @@ import { createTrack } from './race.js';
 import { BOX, rnd } from './landmarks.js';
 import { streetKit, wallOf } from '../world/streetkit.js';
 import { facade, tone } from './vallistreet.js';
+import { noteWall } from '../world/houseskin.js';
 
 // wall lines from the LOD2 model (game x, z), the street on the right-hand side going a -> b;
 // y: the level the picture is measured from (the ground at the junction end), top: the wall's top (world y)
@@ -110,6 +111,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     // a painted front on wall w from s0 to s1, from under the ground line to its top
     const skin = (w, draw, { s0 = 0, s1 = w.len, y0 = -1.2, y1 = w.top - w.y, ppm = 30, off = 0.1, basic = false, clear = false } = {}) => {
       const tex = facade(s1 - s0, y0, y1, ppm, draw);
+      if (off < 0.5 && !clear) noteWall(w, s0, s1);
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + (clear ? 0 : 0.06), y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       const opts = clear ? { map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide } : { map: tex };

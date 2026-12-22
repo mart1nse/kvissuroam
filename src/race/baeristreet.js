@@ -18,11 +18,18 @@ import { streetKit, wallOf, setHouseColours, grassTex } from '../world/streetkit
 import { facade } from './vallistreet.js';
 import { drapeGeometry } from '../world/drape.js';
 import { jobs } from '../jobs.js';
-import { reliefFor, addRelief } from '../world/relief.js';
-import { RICH_TOWN } from '../city.js';
+import { reliefFor, addRelief, ownEaves } from '../world/relief.js';
+import { noteWall } from '../world/houseskin.js';
+import { RICH_TOWN, TOOME_PREVIEW } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
 
 // wall lines from the LOD2 model (game x, z), the open side on the right-hand side going a -> b; top: world y
+// (on a page with TOOME_PREVIEW those houses are left to their recipes, tools/tartu/looks.txt, read off street photographs
+// found since: the yellow house, the red brick one with the grey shutters, the green one of the mural)
+const GUESSED = new Set(['S60', 'S60e', 'S60w', 'N64', 'N97', 'N97e', 'N97w', 'N75', 'N75e', 'N75w', 'S33a', 'S33b', 'S33c', 'S33d', 'S33e', 'S33f', 'S33w']);
+// (fronts that go up past the map's own roof edge: no eave of the recipe runs behind them, tools/tartu/houses.py says which, so they keep their own)
+const TALL = new Set(['A1', 'A2', 'A3', 'B1', 'B2', 'G1', 'G2', 'J1', 'J2', 'J3', 'P1', 'P2', 'U1', 'W2', 'X1', 'X3', 'N18', 'N18e', 'R2', 'R3', 'Y1', 'Y2', 'Y3', 'Y4']);
+const GUESSED_BASE = new Set([1360, 1364, 1397, 1475, 1530, 1433]);
 const WALLS = {
   // --- no photos: guessed fronts
   S60: { a: [1370.85, 3093.3], b: [1336.15, 3089.8], top: 21.6 },      // long house on the left after the mural
@@ -110,7 +117,7 @@ export function baeriStreetWalls(walls) {
     { base: 1680, x: 1240, z: 3075, wall: 0xe6d9a0, roof: tin, reach: 22 },
     { base: 1719, x: 1224, z: 3120, wall: 0xb8705c, roof: 0x8f8f98, reach: 26 },
     { base: 1761, x: 1186, z: 3138, wall: 0xc98474, roof: zinc, reach: 22 },
-  ]);
+  ].filter((H) => !TOOME_PREVIEW || !GUESSED_BASE.has(H.base)));
   setHouseColours(walls, '2_5', 480, 2400, [
     { base: 2498, x: 980, z: 3028, wall: 0xe4dccb, roof: 0x8c9099, reach: 14 },
     { base: 3126, x: 930, z: 2950, wall: 0xf0bcb6, roof: 0x9a9ea8, reach: 60 },
@@ -337,13 +344,17 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       const out = w.at(w.len / 2, 1.0), inn = w.at(w.len / 2, -1.0);
       if (world.sdfAt(out[0], out[1]) < world.sdfAt(inn[0], inn[1])) { console.warn('baeristreet: wall', k, 'faces inwards, turned'); w = wallOf(v.b, v.a, v.top); }
       w.y = Math.min(...[0.05, 0.5, 0.95].map((t) => h(...w.at(w.len * t, 0.7))));
+      w.guess = TOOME_PREVIEW && GUESSED.has(k);
+      w.tall = TALL.has(k);
       W[k] = w;
     }
     // a painted front on wall w from s0 to s1 (default: all of it), from 1.2 m under the ground line to the top
     const skin = (w, draw, { s0 = 0, s1 = w.len, y0 = -1.2, y1 = w.top - w.y, ppm = 26, off = 0.1 } = {}) => {
+      if (w.guess) return;
       const relief = reliefFor(w.at(s0, 0), w.at((s0 + s1) / 2, 0), w.at(s1, 0));
+      noteWall(w, s0, s1, relief);
       const tex = facade(s1 - s0, y0, y1, ppm, draw, relief);
-      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: 0.14 }); }
+      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && !w.tall ? 0 : 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       extra.push([g, new THREE.MeshLambertMaterial({ map: tex })]);

@@ -34,6 +34,12 @@ GRAIN = {'plaster': 2.4, 'concrete': 2.0, 'metal': 1.2, 'wood': 1.4, 'stone': 1.
 lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 srgb = lambda c: 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
 _soft = {}
+HOLD = 1.0                                   # (how much of it a place takes: a palace known by its strong red takes less)
+
+
+def hold(k):
+    global HOLD
+    HOLD = k; _soft.clear()
 
 
 def soft(hexv):
@@ -49,7 +55,7 @@ def soft(hexv):
     C = math.hypot(A, b)
     out = (R, G, B)
     if C > 0.05:
-        C2, t = 0.05 + (C - 0.05) * 0.2, 0.6 * min(1, (C - 0.05) / 0.06)
+        C2, t = C + (0.05 + (C - 0.05) * 0.2 - C) * HOLD, 0.6 * min(1, (C - 0.05) / 0.06) * HOLD
         if L < 0.8: L += (0.8 - L) * t
         a, b = A * C2 / C, b * C2 / C
         l2, m2, s2 = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, (L - 0.0894841775 * a - 1.291485548 * b) ** 3

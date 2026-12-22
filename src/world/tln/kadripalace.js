@@ -18,11 +18,15 @@
 // One painted atlas (window bays in metres, 48 px a metre times paintScale), one copper texture for the roofs; the
 // balusters, lanterns and trees are a second mesh drawn only within 420 m. Built in steps through the work queue when
 // the car comes within 600 m.
+// On a page with TLN_PREVIEW (?fin=1) all of it is Blender's instead (kadriblend.js); this stands there only if its file fails.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { addHouseColours, leafyPlants } from '../streetkit.js';
+import { TLN_PREVIEW } from '../../city.js';
+import { askBake } from './bake.js';
+import { kadriBuild, kadriGround, kadriSolids } from './kadriblend.js';
 import { O, A, B, L, YAW, lin, atlas, Kit, balustrade } from './kadrimesh.js';
 
 const KEY = '-4_5', X0 = -3360, Z0 = 2400;
@@ -459,10 +463,11 @@ export function createKadripalace(scene, world, { shadows = true, touch = false 
     box(-17.6, sg * 37.8, 3.4, 6.8);                   // (the niche: cars keep out of it)
   }
   box(2.95, 0, 6.9, 15.6);                             // the landing and steps into the garden
-  world.addSolids(solid);
-  let fine = null;
+  if (TLN_PREVIEW) { kadriGround(world); kadriSolids(world); } else world.addSolids(solid);
+  let fine = null, blender = false;
 
   function* build() {
+    if (TLN_PREVIEW && (blender = !!(yield* kadriBuild(scene, world, { shadows, touch })))) return;
     const s = paintScale();
     LEAFY = leafyPlants(group, shadows);
     const at = atlas(TILES, 48, s);
@@ -715,11 +720,12 @@ export function createKadripalace(scene, world, { shadows = true, touch = false 
   let built = false;
   const C = L(-10, 0);
   return {
-    info: () => ({ built }), group,
+    info: () => ({ built, blender }), group,
     update(car) {
       if (!car) return;
       const d = Math.hypot(car.x - C[0], car.z - C[1]);
       if (fine) fine.visible = d < 420;
+      if (TLN_PREVIEW && !built && d < 1100) askBake('kadriorg');
       if (built || d > 600 || !world.ready(...C) || !world.ready(...L(-20, -60)) || !world.ready(...L(-20, 60))) return;
       built = true;
       jobs.add(build, 'kadripalace');

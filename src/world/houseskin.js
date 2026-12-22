@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { PRN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -298,12 +298,12 @@ export function wallPlanes(world, secKey, base, pick) {
       if (l) l.push(t); else m.set(bs[t], [t]);
     }
   }
-  const groups = [];
+  const groups = [], left = TOOME_PREVIEW ? [] : null;
   for (const t of cache.byBase.get(base) || []) {
     const a = t * 3, x0 = s.x0 + pq[a] * 0.05, y0 = pq[a + 1] * 0.01, z0 = s.z0 + pq[a + 2] * 0.05, x1 = s.x0 + pq[a + 3] * 0.05, y1 = pq[a + 4] * 0.01, z1 = s.z0 + pq[a + 5] * 0.05,
       x2 = s.x0 + pq[a + 6] * 0.05, y2 = pq[a + 7] * 0.01, z2 = s.z0 + pq[a + 8] * 0.05;
-    if (!pick((x0 + x1 + x2) / 3, (z0 + z1 + z2) / 3, Math.max(y0, y1, y2))) continue;
     const v = [[x0, y0, z0], [x1, y1, z1], [x2, y2, z2]];
+    if (!pick((x0 + x1 + x2) / 3, (z0 + z1 + z2) / 3, Math.max(y0, y1, y2))) { left?.push(v); continue; }
     let nx = nq[t * 3] / 127, nz = nq[t * 3 + 2] / 127;
     const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
     const d = v[0][0] * nx + v[0][2] * nz;
@@ -311,6 +311,13 @@ export function wallPlanes(world, secKey, base, pick) {
     for (const q of groups) if (q.nx * nx + q.nz * nz > 0.996 && Math.abs(q.d - d) < 0.3) { g = q; break; }
     if (!g) groups.push((g = { nx, nz, d, tris: [] }));
     g.tris.push(v);
+  }
+  // (the other half of a wall whose middle lies past the house's reach: a long wall was painted down to its diagonal alone)
+  if (left?.length) for (const g of groups) {
+    const s = (p) => p[0] * g.nz - p[2] * g.nx, same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 0.02;
+    let a = 1e9, b = -1e9;
+    for (const tr of g.tris) for (const p of tr) { a = Math.min(a, s(p)); b = Math.max(b, s(p)); }
+    for (const v of left) if (v.every((p) => Math.abs(p[0] * g.nx + p[2] * g.nz - g.d) < 0.3 && s(p) > a - 0.1 && s(p) < b + 0.1) && g.tris.some((tr) => v.filter((p) => tr.some((q) => same(p, q))).length === 2)) g.tris.push(v);
   }
   const out = [];
   for (const g of groups) {
@@ -348,7 +355,8 @@ export function wallPlanes(world, secKey, base, pick) {
 //   belts [y]; attic { w, h }; doors [{ x, w, h, col, canopy }] (per wall via walls[].doors); draw(P, W, auto)
 // What each call painted, for tools/freeze-profile.cjs: { label, walls, px, pages, ms, longest (ms of one step), at }
 export const skinLog = [];
-// the houses given painted fronts so far, { x, z, r } (src/world/stores.js leaves a store with a front of its own as it is)
+// the houses given painted fronts so far (src/world/stores.js leaves a store with a front of its own as it is; tools/tartu/painted.mjs
+// writes down what each is painted as, for the recipe under it)
 export const skinned = [];
 // the walls that have a painted front, by the 16 m square their pieces lie in: what is set on a house's own windows and
 // doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOWN_PREVIEW alone.
@@ -364,15 +372,20 @@ function noteFront(W) {
   frontedN++;
 }
 export const frontsCount = () => frontedN;
-// does a painted front cover the wall that faces (nx, nz) at (x, z)?
-export function frontAt(x, z, nx, nz) {
+// the same for a front a place lays before a wall by itself, from s0 to s1 (w: streetkit.js's wallOf)
+export function noteWall(w, s0 = 0, s1 = w.len, relief = null) {
+  if (TOOME_PREVIEW) noteFront({ a: w.at(s0, 0), ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, relief, glass: !!w.glassy });
+}
+// does a painted front cover the wall that faces (nx, nz) at (x, z)? pipe: is something painted there that no rain pipe
+// runs down over, a window, a door or a wall of glass?
+export function frontAt(x, z, nx, nz, pipe = false) {
   if (!frontedN) return false;
   const a = Math.floor(x / 16), b = Math.floor(z / 16);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
     const l = fronted.get((a + i) * 65536 + b + j);
     if (l) for (const W of l) {
       const dx = x - W.a[0], dz = z - W.a[1], s = dx * W.ux + dz * W.uz;
-      if (W.nx * nx + W.nz * nz > 0.95 && s > -0.3 && s < W.len + 0.3 && Math.abs(dx * W.nx + dz * W.nz) < 0.5) return true;
+      if (W.nx * nx + W.nz * nz > 0.95 && s > -0.3 && s < W.len + 0.3 && Math.abs(dx * W.nx + dz * W.nz) < 0.5 && (!pipe || W.glass || W.relief?.wins.some((w) => s > w.x0 - w.m - 0.08 && s < w.x1 + w.m + 0.08) || W.relief?.doors.some((d) => s > d.x0 - 0.2 && s < d.x1 + 0.2) || W.relief?.panes.some(([a, b]) => s > a && s < b))) return true;
     }
   }
   return false;
@@ -381,7 +394,7 @@ export function frontAt(x, z, nx, nz) {
 export function skinHouses(world, group, houses, { faces = () => true, ppm = 26, far = 11, shadows = true, debug = false, label = 'house fronts' } = {}) {
   const log = { label, walls: 0, px: 0, pages: 0, ms: 0, longest: 0, at: null };
   skinLog.push(log);
-  for (const H of houses) if (H.at) skinned.push({ x: H.at[0], z: H.at[1], r: H.r || 16 });
+  for (const H of houses) if (H.at) skinned.push({ x: H.at[0], z: H.at[1], r: H.r || 16, sec: H.sec, base: H.base, spec: H.spec, glass: H.glass });
   // (queued: a wall is painted at a time, a few milliseconds of it a frame, and the fronts are hung on the
   // houses when the last one is done. Painted in one go, a street of them was 0.1 to 0.3 s of standstill.)
   work.add(function* () {
@@ -415,6 +428,8 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         const ylo = Math.max(W.ylo, gmin - 0.6), yhi = W.yhi;
         if (yhi - ylo < 0.6) continue;
         const front = faces(W);
+        // (a side nobody has painted by hand, blurred at `far` pixels a metre: the house's own recipe draws it sharp, src/world/tartu/houses.js)
+        if (!front && TOOME_PREVIEW && W.len >= 3 && !over.near && !H.glass && ownEaves(W.mid[0], W.mid[1])) continue;
         let q = (front ? (over.ppm || spec.ppm || ppm) : far) * paintScale();
         // (no wall wider or higher than 900 pixels, on any device since 22 Nov 2026: a 1290 x 436 px front on
         // Vanemuise was 20 ms of painting in one step and more than half a megapixel to the card in another)
@@ -427,7 +442,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         const pg = atlas.pages[rect.k], c = pg.c;
         c.save();
         c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
-        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, front && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
+        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, (front || (TOOME_PREVIEW && over.near)) && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
         // helpers that know the wall's outline
         const k = (x) => Math.max(0, Math.min(W.top.length - 1, Math.floor(x / W.len * W.top.length)));
         W.topAt = (x) => W.top[k(x)] - W.yref;
@@ -440,9 +455,9 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         c.fillStyle = typeof spec.wall === 'string' ? spec.wall : tone(spec.wall || [200, 200, 200], 1);
         c.fillRect(rect.x - 2, rect.y - 2, pw + 4, ph + 4);
         paintWall(P, W, spec, over, H);
-        if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot });
+        if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot, deep: TOOME_PREVIEW && W.peak - W.eaves > 1 ? 0 : 0.3 });       // (no eaves run across a gable)
         c.restore();
-        if (TOWN_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len });
+        if (TOWN_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, relief: P.relief, glass: !!(over.glass ?? H.glass) });
         done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, of: H, relief: P.relief, clad: P.clad });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
@@ -523,7 +538,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     const deep = [];
     for (const { W, spec, of, relief, ylo } of done) {
       if (!relief) continue;
-      deep.push({ relief, W, spec, of, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' });
+      deep.push({ relief, W, spec, of, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' && !ownEaves(W.mid[0], W.mid[1]) });
       if (work.late()) yield;
     }
     if (deep.length) yield* addRelief(group, deep, () => work.late());

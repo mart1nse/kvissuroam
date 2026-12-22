@@ -25,7 +25,7 @@ import { paintScale } from '../paintscale.js';
 import { groundTextures } from '../arhitekti.js';
 import { lawnTex } from '../streetkit.js';
 import { O, A, B, L, YAW, lin, atlas, Kit, balustrade } from './kadrimesh.js';
-import { TALLINN } from '../../city.js';
+import { TALLINN, TLN_PREVIEW } from '../../city.js';
 import { PLANTED, shrub } from '../plantings.js';
 import { grainy, metreUV } from '../grain.js';
 
@@ -284,6 +284,12 @@ export function createKadriorg(scene, world, { shadows = true, touch = false, wa
         rings.push(P([[-51.5, 2.2], [-37.2, 2.2], [-37.2, 18.8]]));
         rings.push(P([[-76, 2.2], [-56.5, 2.2], [-41.0, 23.4], [-37.2, 23.4], [-37.2, 34.6], [-76, 34.6]]));
         rings.push(P([[-76, 37.6], [-37.2, 37.6], [-37.2, 66], [-76, 66]]));
+        if (TLN_PREVIEW) {                                                                  // (as measured: the bank up to the wall, either side of its steps; the lawn behind the gravel walk)
+          const w = sg < 0 ? -21.0 : -21.4, a = sg < 0 ? -14.5 : -15.3, [m0, m1] = sg < 0 ? [34.3, 37.9] : [36.3, 40.0];
+          rings.push(P([[-25.1, 19.3], [w, 19.3], [w, m0], [-25.1, m0]])); rings.push(P([[-25.1, m1], [w, m1], [w, 54.6], [-25.1, 54.6]]));
+          rings.push(P([[a, 28.6], [-1.6, 28.6], [-1.6, 50.2], [a, 50.2]]));
+          continue;
+        }
         rings.push(P([[-26.5, 24.5], [-21.2, 24.5], [-21.2, 62], [-26.5, 62]]));      // the strips before the forecourt's walls
         rings.push(P([[-17.0, 28.6], [-1.6, 28.6], [-1.6, 50.2], [-17.0, 50.2]]));      // the lawns between the palace and its pavilions
       }

@@ -302,6 +302,7 @@ import { HOME as RAPLA_HOME, createRaplaHome } from './world/rpl/home.js';
 import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
 import { createRaplaUndergrowth } from './world/rpl/undergrowth.js';
 import { kindProbes } from './warmkinds.js';
+import { CAR_KINDS, carKindProbes } from './cars/carkinds.js';
 import { TRACK_WOODS, loadTrackWoods, createTrackWoods } from './world/trackwoods.js';
 import { createRaplaMotes } from './world/rpl/motes.js';
 import { createGroundMist } from './world/groundmist.js';
@@ -556,6 +557,7 @@ carKtx2(renderer);                                 // (the car bodies' packed pi
 // samples of the picture's edge smoothing, 0 without (asked now, with the picture itself still the place drawn to):
 // how a see-through ghost car is drawn, see setFade in net/multiplayer.js
 const aaSamples = (() => { try { const gl = renderer.getContext(); return LOOK ? (wantAA ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES) | 0) : 0) : gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
+CAR_KINDS.samples = aaSamples;     // (what a see-through car is drawn by: src/cars/carkinds.js)
 // pictures of queued work go to the graphics card one by one (on phones as their small copy: see phonetex.js)
 let sentNow = 0;                 // pictures sent that way in this frame
 let warmerOut = 0;               // frames in a row the warmer was left out after a long step of the queue (a phone hurried: see frame)
@@ -2183,13 +2185,14 @@ let readyWait = 0;               // when DRIVE was pressed during the warm-up (0
 // first use made, behind the menu. On an iPhone each of them was otherwise a wait of a tenth of a second or
 // more in the frame that first drew it, several at once a freeze of 1 s and more in the first minutes of a
 // drive (24 Nov 2026, /stats: 172 of 235 phone freezes drew new shaders). See firstUse in src/warm.js.
-const WARM_KINDS = params.get('warmkinds') !== '0';
+const WARM_KINDS = params.get('warmkinds') !== '0', CAR_PROBES = params.get('carkinds') !== '0';
 let sceneShaders = null;           // null: not begun; a promise while compiling; true when done
 function shadersReady() {
   if (sceneShaders === true) return true;
   if (!sceneShaders) {
     // (and the kinds of plain material the places along the way bring later: src/warmkinds.js)
-    try { sceneShaders = Promise.all([warmer.ready(scene), WARM_KINDS ? warmer.ready(kindProbes()) : null]).then(() => { sceneShaders = true; }, () => { sceneShaders = true; }); } catch { sceneShaders = true; }
+    // (and every kind of surface the cars are made of, other players' too: src/cars/carkinds.js)
+    try { sceneShaders = Promise.all([warmer.ready(scene), WARM_KINDS ? warmer.ready(kindProbes()) : null, CAR_PROBES ? warmer.ready(carKindProbes(carModels?.oddKinds?.() || [])) : null]).then(() => { sceneShaders = true; }, () => { sceneShaders = true; }); } catch { sceneShaders = true; }
   }
   return sceneShaders === true;
 }
@@ -2939,7 +2942,6 @@ async function boot() {
     stage: RAADI,
     // (a nearby ghost car's see-through shader, compiled before it is first used)
     warm: (obj) => warmer.ready(obj),
-    samples: aaSamples,
     // (on the Raadi stage from the start clock on: everybody starts from the same spot, so two players waiting
     // at the line would sit inside each other and push; Martin 2026-11-24, ready for many on the stage)
     inp: () => inpNow(),                 // (what drives our car, in its flags: the mark beside our name for a spectator)

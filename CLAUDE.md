@@ -212,6 +212,20 @@ enough to make that happen at DRIVE.
   about 2 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
   car model gains (a part, a picture, work done on the page when its scan arrives) must go the same way: steps in
   the work queue (`useGlbBody` runs `onLoad` as a generator), nothing in one piece when the car is first seen.
+- The cars are made of few KINDS of material, all made ready behind the first loading bar (`src/cars/carkinds.js`;
+  `?carkinds=0` without; Martin, 22 Dec 2026, his Xiaomi in a race at Ahvenisto: "Check hitches in ahvenisto", 933, 725 and
+  641 ms of "building (warmer: first use of 1 shader)"). three.js makes a program for every kind of material, a car's are
+  the longest of all, and each scanned car brought kinds of its own (a body with a lamp picture or without, a plate without
+  the clear coat, colours with an alpha): in every city the first car of a kind to come near made 2 to 5 programs out on
+  the road, and the same ones again see-through at a race's start or on a hotlap. Now a scan's surfaces are brought to four
+  kinds (`scanKind`), a phone draws a see-through car by the solid one's programs (`solidKind`: `NoBlending` on what is
+  solid, the same picture), a never-drawn probe a kind is made ready with the scene's shaders (`carKindProbes`, some 2 to
+  15 programs more under the bar), and a stand-in's parts that a scan hides are left out (`userData.under`). A race start
+  driven as a slow phone, an F40 coming near: 14 programs on the road and the page stopped for 2.4 s before, 0 and never
+  after. A new car surface is one of those kinds or gets a line in `carKindProbes`; `node tools/car-kinds-test.mjs` (dev
+  server, a minute; a part of the perf check) brings every car to a page and allows 0 programs. And the warmer asks a new
+  program nothing while somebody drives until all built before it are done (`builtSoFar` in `src/warm.js`, a WebGL
+  marker): on a phone one such question waited for the whole row.
 - A crowd of other players' cars (Martin, 17 Dec 2026: "10 cars going at it from start line in tartu and through the shiny
   buildings", "also 20-30 car race just to be extra sure", then of five ideas "i think you can perhaps do all?"; at the
   Toomemägi start with `?rich=1`, 10 cars doubled the frame's triangles, 556 to 1033 thousand, and the sun's shadow pass's,

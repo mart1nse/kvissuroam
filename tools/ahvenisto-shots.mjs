@@ -17,6 +17,10 @@ const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: 
   // the ground beside the lap: the wood's shade by the pond, the banks outside the south bend (Martin, 22 Dec 2026: "some
   // parts are very dark", "in some places the asphalt is running down the hill")
   shade1: [690, [-8, 5, 2, 25, 0, -9, 62]], shade2: [704, [-14, 24, 0, 16, 0, -4, 60]], bank1: [140, [0, 2.5, 2, 18, 2, -14, 65]], bank2: [168, [0, 2.5, 2, 18, 2, -14, 65]],
+  // the plants shaped in Blender, near: the bank outside the south bend, the wood's floor and its edge by the pond (`q=finPlants=0` the painted ones)
+  plantbank: [150, [0, 1.6, -3, 14, 1.6, -15, 55]], plantwood: [700, [0, 1.5, 6, 12, 0.5, 15, 55]], plantpond: [735, [0, 1.5, -5, 16, 0.4, -12, 55]],
+  // the wear on the barriers and the kerbs (src/world/hml/wear.js; `q=wear=0` without)
+  hit1: [1097, [-7, 1.4, -4, 3, 0.5, -11.5, 55]], hit2: [874, [-8, 1.5, 1, 2, 0.6, 8, 55]], hit3: [1382, [-7, 1.4, 1, 3, 0.6, 7, 55]], kerbwear: [757, [-5, 1.2, -1, 4, 0, -6, 60]], kerbwear2: [126, [-6, 1.5, 0, 6, 0, -9, 60]],
   // the kerbs, rails and walls (Martin, 21 Dec 2026: "review the placement and sizing of all the track furniture")
   kerb1: [748], kerb2: [778], kerblow: [752, [-6, 1.2, 0, 12, 0.2, -4, 60]], pitwall: [1384, [-12, 1.5, -1, 20, 1, 4, 60]], hairtop: [110, [0.5, 70, 0, 0, 0, 0, 55]], railwood: [1180, [-8, 1.6, 0, 16, 0.6, 3, 65]],
   tyreclose: [100, [0, 1.3, -3, 7, 0.5, -11, 60]], fenceback: [1392, [6, 2, 18, 12, 1.5, 9, 60]], wallclose: [1392, [0, 1.3, 2, 9, 0.6, 7.5, 60]], railclose: [1180, [0, 1.3, 1, 8, 0.5, 7, 60]], standfar: [1384, [-12, 1.5, -1, 20, 2, -6, 40]],

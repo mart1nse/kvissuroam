@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { grainy, metreUV } from '../grain.js';
 import { bakedBuilding } from './paddock.js';
+import { worn, withWear } from './wear.js';
 
 // split a unit's pieces into what takes the section's colour (the build's PAINT, #ff00ff) and what keeps its own
 function split(pieces) {
@@ -34,15 +35,16 @@ function split(pieces) {
 }
 
 // a unit, ready to lay: null when its files cannot be had (the run's plain shapes are built then)
-export function* furnitureUnit(name, grain, unit = 2) {
+// wear: { kind, tex }, its painted faces worn (wear.js): `layRun`'s `wear` says how much
+export function* furnitureUnit(name, grain, unit = 2, wear = null) {
   const b = yield* bakedBuilding(name, false);
   if (!b) return null;
   const { paint, own } = split(b.pieces);
   for (const g of [paint, own]) if (g) metreUV(g, grain);
   const shade = b.tex ? { aoMap: b.tex, aoMapIntensity: 0.7 } : {};      // (whole, a rail's folds read as black stripes far off)
   return {
-    paint, own, unit,
-    paintMat: grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, ...shade }), grain),
+    paint, own, unit, worn: !!wear?.tex,
+    paintMat: worn(grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, ...shade }), grain), wear?.kind, wear?.tex),
     ownMat: grainy(new THREE.MeshLambertMaterial({ vertexColors: true, ...shade }), grain),
   };
 }
@@ -77,10 +79,12 @@ function finish(ms, { shadows, within, name }) {
   }
 }
 
-// the sections of a run: q its points, hs the ground under them; colourAt(j) the colour of its j-th section. Both
+// the sections of a run: q its points, hs the ground under them; colourAt(j) the colour of its j-th section;
+// wear(j): how worn the j-th is (wear.js, four figures); bend(t): metres the run is pushed aside t metres along it (a dent
+// where cars hit it); loose: metres each section stands out of line by its own chance (a wall's blocks). Both
 // pieces of copies get one bounding sphere, so whatever goes by it (`within`, a far form's `beyond`) takes them together
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YZX');
-export function* layRun(kit, q, hs, colourAt, { shadows = false, within = 420, name = 'run' } = {}) {
+export function* layRun(kit, q, hs, colourAt, { shadows = false, within = 420, name = 'run', wear = null, bend = null, loose = 0 } = {}) {
   const cum = [0];
   for (let k = 1; k < q.length; k++) cum.push(cum[k - 1] + Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]));
   const L = cum[cum.length - 1];
@@ -90,16 +94,20 @@ export function* layRun(kit, q, hs, colourAt, { shadows = false, within = 420, n
   const at = (t) => {
     while (seg < q.length - 2 && cum[seg + 1] < t) seg++;
     const l = cum[seg + 1] - cum[seg] || 1, f = Math.min(1, Math.max(0, (t - cum[seg]) / l));
-    return [q[seg][0] + (q[seg + 1][0] - q[seg][0]) * f, hs[seg] + (hs[seg + 1] - hs[seg]) * f, q[seg][1] + (q[seg + 1][1] - q[seg][1]) * f];
+    const o = bend ? bend(t) : 0, ex = (q[seg + 1][0] - q[seg][0]) / l * o, ez = (q[seg + 1][1] - q[seg][1]) / l * o;      // (aside: across the run)
+    return [q[seg][0] + (q[seg + 1][0] - q[seg][0]) * f - ez, hs[seg] + (hs[seg + 1] - hs[seg]) * f, q[seg][1] + (q[seg + 1][1] - q[seg][1]) * f + ex];
   };
   const out = [];
-  const pm = kit.paint ? new THREE.InstancedMesh(kit.paint, kit.paintMat, n) : null, om = kit.own ? new THREE.InstancedMesh(kit.own, kit.ownMat, n) : null;
+  const list = kit.paint && kit.worn ? new Float32Array(n * 4) : null;
+  if (list && wear) for (let j = 0; j < n; j++) list.set(wear(j), j * 4);
+  const pm = kit.paint ? new THREE.InstancedMesh(list ? withWear(kit.paint, list) : kit.paint, kit.paintMat, n) : null, om = kit.own ? new THREE.InstancedMesh(kit.own, kit.ownMat, n) : null;
   let a = at(0);
   for (let j = 0; j < n; j++) {
     const b = at((j + 1) * step), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], h = Math.hypot(dx, dz) || 1e-6;
     // (u along a -> b on the level, pitched up the slope; v across; y up: posts lean by the slope's angle, under 6 degrees here)
     _e.set(0, Math.atan2(-dz, dx), Math.atan2(dy, h));
-    _m.compose(_p.set(a[0], a[1], a[2]), _q.setFromEuler(_e), _s.set(Math.hypot(h, dy) / kit.unit, 1, 1));
+    if (loose) { const k = Math.sin(a[0] * 12.99 + a[2] * 78.2) * 43758.55, r = (k - Math.floor(k) - 0.5) * 2 * loose; _e.y += r * 0.35; _p.set(a[0] - dz / h * r, a[1], a[2] + dx / h * r); } else _p.set(a[0], a[1], a[2]);
+    _m.compose(_p, _q.setFromEuler(_e), _s.set(Math.hypot(h, dy) / kit.unit, 1, 1));
     if (pm) { pm.setMatrixAt(j, _m); pm.setColorAt(j, colourAt(j)); }
     if (om) om.setMatrixAt(j, _m);
     a = b;

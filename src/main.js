@@ -195,7 +195,7 @@ import { createBigMap } from './bigmap.js';
 import { createIntro, droneShots } from './intro.js';
 import { createPhoneTextures } from './world/phonetex.js';
 import { slots as startSlots, pick as pickSlot, BAYS } from './race/startslots.js';
-import { createStartLane } from './race/startlane.js';
+import { createStartLane, courseWay } from './race/startlane.js';
 import { createRace, createTrack, snapRoadsToTrack, levelTrackShoulders, escapeHtml, fmtTime } from './race/race.js';
 import { createMultiplayer } from './net/multiplayer.js';
 import { setCarPlate } from './cars/plate.js';
@@ -277,7 +277,7 @@ import { patareiWalls, patareiClear, createPatarei } from './world/tln/patarei.j
 import { iglaClear, createIglupark } from './world/tln/iglupark.js';
 import { noblessnerWalls, noblessnerClear, createNoblessner } from './world/tln/noblessner.js';
 import { createMarinas } from './world/tln/marinas.js';
-import { velodroomWalls, createVelodroom, START as veloStart, onLink as veloLink } from './world/tln/velodroom.js';
+import { velodroomWalls, createVelodroom, START as veloStart, onLink as veloLink, onDrive as veloDrive } from './world/tln/velodroom.js';
 import { noblessnerFrontWalls, createNoblessnerFronts } from './world/tln/noblessnerfronts.js';
 import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js';
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
@@ -2853,7 +2853,12 @@ async function boot() {
   // (Rapla's spare spots go back along KART's lap from the general spot, two side by side, as Tartu's do from its start)
   startSpots = PARNU ? [{ ...startPose, d: 0 }, ...AUDRU_SLOTS] : RAPLA ? startSlots({ ...startTrack, spawnI: startTrack.nearest(startPose.x, startPose.z).i }, startPose, false) : startSlots(startTrack, startPose, true);
   // (Tallinn: the paving from the start pad onto the lap counts as the start's, as Tartu's bays do)
-  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), PARNU || RAPLA || HML ? null : BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : PARNU ? audruApron : null);
+  // (Rapla and Pärnu: from the general spawn, not the grid or the circuit's own spot; the lane began 35 and 12 m past that
+  // spawn, so a car put there passed through nobody but for 2 and 5 s. And in Tallinn, Pärnu and Rapla the way to the second
+  // lap's line too, Martin 22 Dec 2026)
+  lane = createStartLane(RAPLA || PARNU ? { ...startTrack, spawnI: startTrack.nearest(startPose.x, startPose.z).i } : startTrack, (i) => race?.edgeShift(i), PARNU || RAPLA || HML ? null : BAYS,
+    TALLINN ? (x, z) => veloLink(x, z, 2) : PARNU ? audruApron : null,
+    TALLINN ? (x, z) => veloDrive(x, z, 2) : PARNU ? courseWay(RX_RULES, 1020) : RAPLA ? courseWay(RX_RULES, 286) : null);
   hud = createHud(world);
   if (otherTab) { otherTab = false; tellOtherTab(); }    // (heard before there was a screen to say it on)
   rocketUi = createRocketUi({ pad: $('#rocketpad'), dial: $('#rocketdial'), bar: $('#thrust'), fan: $('#fan'), touch: isTouch, keys: () => {

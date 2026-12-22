@@ -15,7 +15,7 @@
 // road, on the straight's line back past the last corner; Pirita-Kose's stands on the start itself: racers pass
 // through the others anyway.)
 //
-// It costs one look-up of the nearest track point a frame, and only while the lane is on.
+// It costs one look-up of the nearest track point a frame (and one of the way's), and only while the lane is on.
 //
 // createStartLane(track, shift, bays): shift(i) gives how far the glowing kerbs at track point i were moved off the
 // track's own width ([left, right] along the right-hand normal, src/race/race.js fit), or nothing before that
@@ -26,6 +26,11 @@
 // apron(x, z): ground off the lap's road that is the start's own way onto it (Tallinn: the paving from the start pad by
 // Rummu tee onto the Pirita-Kose lap, LINK in src/world/tln/velodroom.js, 1 Dec 2026: H puts the car there, 7 m off the
 // lap's line, and the lane had ended 5 s later, on the way to the line): it counts as the bays do.
+// way(x, z): the way from a spawn to another lap's own start line, off this lap's road (Martin 22 Dec 2026, of a bus parked
+// before Rapla's SUPERMOTO gantry, "you cant start a lap", then "just make cars after a spawn drive-througable when moving to
+// start of supermoto or start of kart"): 'way', and the car passes through the others there as on the lane's own road.
+// Rapla: the gravel from the kart track to SUPERMOTO's line, and its bridge; Pärnu: the rallycross's to its line (both
+// courseWay below); Tallinn: the drive off the start pad and its tunnel into the velodrome (velodroom.js onDrive).
 
 const BACK = 20;        // metres behind the rearmost start spot
 const SPOTS = 70;       // the rearmost spot, metres back up the street from the spawn point (startslots.js)
@@ -35,7 +40,21 @@ const BAY_BEFORE = 6;   // metres before the first bay spot that are still the b
 const BAY_AFTER = 30;   // ... and after the last (the paving goes on there to the side street: room to pull out gently)
 const BAY_OUT = 8.4;    // metres right of the centre line where the bays end (the bollards stand at 7.9)
 
-export function createStartLane(track, shift = () => null, bays = null, apron = null) {
+// A course of its own (rxRules in src/race/rxrules.js) as such a way: from its point `from` up to PAST_M over its line, to
+// `room` m past its borders (as far as a car there may be out and still be on the course).
+const PAST_M = 4;
+export function courseWay(rules, from, room = 3) {
+  const { N, FINISH_I, where, inBox } = rules, len = (((FINISH_I - from) % N) + N) % N + PAST_M;
+  let hint = -1;
+  return (x, z) => {
+    if (!inBox(x, z)) { hint = -1; return false; }
+    const w = where(x, z, hint);
+    hint = w.d < 30 ? w.i : -1;
+    return w.out <= room && w.d < 30 && ((w.i - from) % N + N) % N <= len;
+  };
+}
+
+export function createStartLane(track, shift = () => null, bays = null, apron = null, way = null) {
   const { P, HW, N, s, spawnI } = track;
   // the first track point of the lane, and how many there are up to PAST over the line
   let i0 = spawnI;
@@ -46,9 +65,13 @@ export function createStartLane(track, shift = () => null, bays = null, apron = 
   const st = { on: false, through: false, road: false, out: -1, hint: -1 };
   // the kerbs at track point i, metres to the right of the centre line
   const left = (i) => -HW[i] + (shift(i)?.[0] || 0), right = (i) => HW[i] + (shift(i)?.[1] || 0);
-  // where (x, z) is: 'lane' on the lane's road between the kerbs, 'bay' in the bays beside it, 'past' over the line
-  // (further on round the lap), 'out' anywhere else
+  // where (x, z) is: 'lane' on the lane's road between the kerbs, 'way' on the way to another lap's line, 'bay' in the bays
+  // beside the road, 'past' over the line (further on round the lap), 'out' anywhere else
   function where(x, z) {
+    const w = road(x, z);
+    return w !== 'lane' && way && way(x, z) ? 'way' : w;
+  }
+  function road(x, z) {
     const near = track.nearest(x, z, st.hint, 30);
     if (near.i < 0 || near.d > 30) return 'out';
     st.hint = near.i;
@@ -78,14 +101,14 @@ export function createStartLane(track, shift = () => null, bays = null, apron = 
     placed(x, z) {
       st.hint = -1;
       const w = where(x, z);
-      if (w === 'lane') begin();
+      if (w === 'lane' || w === 'way') begin();
       else if (!(w === 'bay' && st.on && !st.road)) end();         // (R in the bays before pulling out: still on)
     },
     update(car, now = performance.now()) {
       if (!st.on) return false;
       const w = where(car.x, car.z);
       if (w === 'past') { end(); return false; }
-      if (w === 'lane' || (w === 'bay' && !st.road)) {
+      if (w === 'lane' || w === 'way' || (w === 'bay' && !st.road)) {
         if (w === 'lane') st.road = true;
         st.out = -1; st.through = true;
         return true;

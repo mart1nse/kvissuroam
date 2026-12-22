@@ -253,7 +253,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, PRN_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES, TOOME_PREVIEW } from './city.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
@@ -315,6 +315,7 @@ import { fkVectors, fkWalls, createFkKart } from './world/tln/fkkart.js';
 import { createAudru } from './world/prn/audru.js';
 import { beachWalls, createBeach, sandClear } from './world/prn/beach.js';
 import { mudWalls, createMudBaths } from './world/prn/mudbaths.js';
+import { mudClear } from './world/prn/mudfine.js';
 import { oldTownWalls, createOldTown } from './world/prn/oldtown.js';
 import { centreWalls, createCentre } from './world/prn/centre.js';
 import { riverWalls, createRiver } from './world/prn/river.js';
@@ -809,10 +810,15 @@ let lowFx = false;      // (the low clouds before the surfaces on this rung: app
 LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = 0;      // (no high clouds: Martin, 16 Dec, "the clouds are coarse, perhaps remove the high clouds option and the clouds themselves fully at the moment")
 if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
-const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : {}) }) : null;
+const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : HML ? { at: [-148, 164], reach: 650, mask: { n: 128, m: 900 } } : {}) }) : null;
 // (and low mist drifting over the ground round the camera, every page with the richer look: src/world/groundmist.js; the
 // look's gmist LOW MIST, gmsize LOW MIST SIZE and gmwide LOW MIST WIDTH; ?gmist=0 without)
 const groundMist = LIGHT_LOOK && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
+// (and mist lying over the pond by the Ahvenisto circuit, whose look has no low mist elsewhere; Martin, 22 Dec 2026, the ten
+// things: "the pond: morning mist, a pair of swans, a flock of birds over the wood": wide low sheets of the same program that
+// show only round the pond; ?pondmist=0 without)
+const pondMist = HML && LIGHT_LOOK && params.get('pondmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, big: 2.7, seed: 6151, amount: 0, name: 'pond mist', count: isTouch ? 40 : 110, box: 230 }) : null;
+if (pondMist) pondMist.spot = { x: -355, z: 277, r: 118, add: 1.7 };
 // (the medium mist, Martin 17 Dec: "add medium mist? so the floor of that one is higher": the same, its floor 4 m up,
 // bigger patches; the look's gmmid MEDIUM MIST, gmmidh MEDIUM MIST FLOOR, gmmidsz MEDIUM MIST SIZE; ?gmmid=0 without)
 const midMist = LIGHT_LOOK && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
@@ -1329,13 +1335,13 @@ const plunges = splash || (params.get('splash') !== '0' ? createRaplaSplash(scen
 // tools/race/rapla-damp.py and tools/race/audru-damp.py)
 // (Tallinn's, the same kind as Tartu's: where the Pirita-Kose lap's line and the velodrome's are worn, 2048 by 1024 px over
 // 2432 by 1216 m, the lap and the velodrome inside it, `asp` the picture's height to its width; tools/race/pirita-gloss.py)
-const DAMP_PIC = RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -650, size: 2432, asp: 0.5 } : RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
+const DAMP_PIC = HML ? { url: `${DATA}ahvenisto-gloss.png`, x: -500, z: -110, size: 720, asp: 0.75 } : RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -650, size: 2432, asp: 0.5 } : RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
 // (Tartu's is no damp: only where the Toomemägi lap's line is worn, so the gloss can be less there, the look's lgloss;
 // tools/race/toome-gloss.py; nothing of it is damp, its strength 0)
 // (not on an iPhone or a phone under 6 GB: 5.6 MB on the card and the picture again on the page, for a gloss a little less
 // on one lap's worn line; Martin, 19 Dec 2026, after an iPhone 13 reloaded on an ERM jump: "trim the look on iphones";
 // an iPhone of the 14 Pro's and later sizes keeps it, src/iphone.js)
-const LINE_PIC = SHEEN_ON && RICH_TOWN && params.get('lgloss') !== '0' && (!tightPhone || NEW_IPHONE || params.get('lgloss') === '1');
+const LINE_PIC = SHEEN_ON && (RICH_TOWN || HML) && params.get('lgloss') !== '0' && (!tightPhone || NEW_IPHONE || params.get('lgloss') === '1');
 if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
@@ -1518,7 +1524,7 @@ if (HML) {
   // towns' TARMAC MIRROR (THIN) 0.75, broken by MIRROR TEXTURE (STONES) 1 and MIRROR PATCHINESS (BROAD) 0.85 as there, and the DRY
   // ROAD CAP that held it to a tenth off. The film grain's shape has a name of its own since, `filmg`: as `film` it had moved
   // the tarmac's mirror instead, whose name that was)
-  LOOK_OPTS[2] += ',film:0.75,rough:1,patch:0.85,drycap:0,filmg:1,fringe:0.5,grain:0.016';
+  LOOK_OPTS[2] += ',film:0.75,rough:1,patch:0.85,drycap:0,filmg:1,fringe:0.5,grain:0.016,halo:0.6,print:0.6,autumn:1.9,tsat:0.7';
   LOOK_OPTS[3] = LOOK_OPTS[2] + ',curve:0.48,sat:0.84,green:0.06,vig:0.85,grain:0.006,dof:0.12,sunh:17,amber:0.24,dapple:0.42,carao:0.85,glow:0,mist:0,gmist:0';
   LOOK_OPTS[4] = LOOK_OPTS[3] + ',haze1:340,haze2:440';
 }
@@ -2070,6 +2076,7 @@ const STAGE_KEEP = [null, { x: 2650, z: 490, r: 400 }];
 const keepStage = (h) => { if (!stage?.prebuilding) return h; STAGE_KEEP[0] = h; return STAGE_KEEP; };
 let hmlTrack = null;
 let hmlTown = null, hmlWalks = null, hmlParts = null, hmlKerbs = null;
+let tartuKerbs = null, tartuParts = null;      // (the centre's and Karlova's measured kerbs and the houses' parts, under ?fin=1 only)
 let trackWoods = null, rplGreen = null, rplKart = null, rplSm = null, rplHome = null, rplTown = [], audruPlace = null, prnHome = null, prnPits = null, prnPaddock = null, prnEntry = null, prnBeach = null, prnMud = null, prnOldTown = null, prnCentre = null, prnRiver = null, prnRuutli = null, prnAkadeemia = null, prnKuninga = null, prnLouna = null, prnNikolai = null, prnLounaEast = null, prnSupeluse = null, prnTammsaare = null, prnPuha = null, prnRaekoda = null, prnRuutliEast = null, prnHaigla = null, prnRiiaMnt = null, prnPapsaare = null, prnPortArtur = null, prnLai = null, prnVillas = null, prnPlaces = null, prnKuursaal = null, prnSild = null, prnRaama = null, prnRaamaSild = null, prnPlaces2 = null, prnFronts = null, fuel = null, stores = null, pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, remaster = null, pave = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, vegtind = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, karkna, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
@@ -2280,7 +2287,7 @@ async function boot() {
   const stopsReady = withStops ? loadBusStops() : null;     // (Tallinn's shelters: their file, while the rest is set up)
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
-  const walksReady = HML ? walksFile() : null;     // (Hämeenlinna's kerbs: asked for with the map)
+  const walksReady = HML ? walksFile() : TOOME_PREVIEW ? walksFile(`${DATA}tartu/walks.bin`) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's: asked for with the map)
   const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA, { phone: isTouch || !!xlow, tight: tightPhone }).catch((err) => { console.warn('track woods', err); return null; }) : null;
   $('#attribution').textContent = `Map data: ${world.meta.attribution}. Street furniture: © Mapillary, CC BY-SA. Shops: © OpenStreetMap contributors, ODbL`;
   try {
@@ -2438,7 +2445,9 @@ async function boot() {
   await new Promise((r) => setTimeout(r));
   await Promise.race([adsReady, new Promise((r) => setTimeout(r, 3000))]);   // the TOREPOOD poster, before the advert atlas is painted
   await stopsReady;
-  const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py)
+  tartuKerbs = TOOME_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the centre's and Karlova's measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
+  if (tartuKerbs) await tartuKerbs.load(walksReady);
+  const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOOME_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height)) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
   const buildTrees = createTrees(quality, renderer, world);
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);
@@ -2463,6 +2472,7 @@ async function boot() {
   // pavement or are left out (src/world/roadprops.js, 8 Dec 2026); the Audru circuit and rallycross keep theirs
   const parnuClear = (d) => {
     const out = sildClear(d);                     // Kesklinna sild's own lamps and rails are built by hand (src/world/prn/kesklinnasild.js)
+    if (PRN_PREVIEW) for (const id of mudClear(d)) out.add(id);   // (the preview's garden has its own lamps and benches)
     for (const id of sandClear(d)) out.add(id);   // the beach's lifeguard tower and a booth (src/world/prn/beach.js)
     if (params.get('roadprops') !== 'old') {
       roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: AUDRU_AREA });
@@ -2602,9 +2612,9 @@ async function boot() {
   // the sponsors' banners round it open their sites, the Anderson's ones counted as their own (src/world/prn/audruads.js, 'aa')
   if (audruPlace) bindAudruAds(() => audruPlace.adMeshes, camera, canvas, (id, url) => (id && adViews ? adViews.open(id, url) : window.open(url, '_blank', 'noopener')));
   prnHome = PARNU ? createAudruHome(scene, world) : null;   // the floating pills over Audru's spawn (src/world/prn/audruhome.js)
-  prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
-  prnPaddock = PARNU ? createAudruPaddock(scene, world, { shadows: !isTouch }) : null;   // the service yard, the paddock's tents, the pit lane's open garages and clutter (src/world/prn/audrupaddock.js)
-  prnEntry = PARNU ? createAudruEntry(scene, world, { shadows: !isTouch }) : null;   // the way in from road 102 to the paddock and the first hairpin's tyre and plank barrier (src/world/prn/audruentry.js)
+  prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch, shine: RICH && !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
+  prnPaddock = PARNU ? createAudruPaddock(scene, world, { shadows: !isTouch, shine: RICH && !isTouch, phone: isTouch }) : null;   // the service yard, the paddock's tents, the pit lane's open garages and clutter (src/world/prn/audrupaddock.js)
+  prnEntry = PARNU ? createAudruEntry(scene, world, { shadows: !isTouch, shine: RICH && !isTouch, phone: isTouch }) : null;   // the way in from road 102 to the paddock and the first hairpin's tyre and plank barrier (src/world/prn/audruentry.js)
   prnBeach = PARNU ? createBeach(scene, world, { shadows: !isTouch }) : null;   // Rannahotell, the Mud Baths, the beach café (src/world/prn/beach.js)
   prnMud = PARNU ? createMudBaths(scene, world, { shadows: !isTouch }) : null;   // the Mud Baths' old house, its garden and Suve Steffani (src/world/prn/mudbaths.js)
   prnOldTown = PARNU ? createOldTown(scene, world, { shadows: !isTouch }) : null;   // Tallinn Gate, the Red Tower, the two churches (src/world/prn/oldtown.js)
@@ -2637,6 +2647,7 @@ async function boot() {
   rplTown = RAPLA ? createRaplaTown(scene, world, { shadows: !isTouch }) : [];   // Rapla town's hand-made places (src/world/rpl/town.js)
   trackWoods = woodsReady ? await woodsReady.then((d) => (d ? createTrackWoods(scene, world, d, { phone: isTouch || !!xlow, tight: tightPhone, send: sendTex, others: RAPLA ? () => rplGreen?.own?.() ?? null : null }) : null)) : null;   // the wood floor along the laps of Tallinn, Tartu and Pärnu, built in the garage (src/world/trackwoods.js)
   rplGreen = RAPLA && RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
+  tartuParts = TOOME_PREVIEW && buildBuildings.houses && params.get('houseparts') !== '0' ? (await import('./world/tartu/houseparts.js')).createTartuParts(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch }) : null;      // casings, tin roofs, steps, gutters on the houses near the car (src/world/tartu/houseparts.js)
   hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;
   hmlWalks = HML ? createKerbWalks(scene, world, { shadows: !isTouch }) : null;      // the raised sidewalks' pilot block (src/world/hml/kerbwalk.js)
   hmlKerbs = HML ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the whole city's kerbs and raised walks (src/world/hml/walks.js)
@@ -2816,7 +2827,7 @@ async function boot() {
   world.onSectorUnload((s) => {
     s.job?.cancel(); s.job = null;
     terrain.removeSector(s);
-    if (s.bMesh) { scene.remove(s.bMesh); s.bMesh.geometry.dispose(); s.bMesh = null; }
+    if (s.bMesh) { scene.remove(s.bMesh); s.bMesh.geometry.dispose(); s.bMesh.userData.dispose?.(); s.bMesh = null; }
     if (s.tree) { scene.remove(s.tree.group); s.tree.dispose(); s.tree = null; }
     if (s.low) { scene.remove(s.low); s.low.userData.dispose(); s.low = null; }
     if (s.marks) { scene.remove(s.marks); s.marks.geometry.dispose(); s.marks = null; }
@@ -6261,7 +6272,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= HML ? [hmlTrack, hmlTown, hmlWalks, hmlKerbs, hmlParts, trackWoods, fuel].filter(Boolean) : RAPLA ? [rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, trackWoods, remaster, pave, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
+      PLACES ||= HML ? [hmlTrack, hmlTown, hmlWalks, hmlKerbs, hmlParts, trackWoods, fuel].filter(Boolean) : RAPLA ? [rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, trackWoods, remaster, pave, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];
@@ -6475,7 +6486,7 @@ function frame(ts) {
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
-  skyClouds?.update(camera, elapsed, scene.fog.far, world); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
+  skyClouds?.update(camera, elapsed, scene.fog.far, world); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world); pondMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
   sunRays?.cloudBeams(skyClouds, camera, midMist);      // (beams under the clouds towards the sun: after both are placed)
   if (CAR_AO.value.y > 0) carAOPut();
@@ -6708,7 +6719,8 @@ function frame(ts) {
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh } : {
-  hmlParts: () => hmlParts?.info(),
+  hmlParts: () => (hmlParts || tartuParts)?.info(),
+  walks: () => (hmlKerbs || tartuKerbs)?.info(),
   hmlKerbs: () => hmlKerbs?.info(),
   hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)

@@ -8,7 +8,9 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { reliefFor, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
+import { PRN_PREVIEW, TOOME_PREVIEW } from '../city.js';
+import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
+import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
 export const tone = (rgb, k) => `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k) | 0},${Math.min(255, rgb[2] * k) | 0})`;
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -146,8 +148,9 @@ export function paintBricks(c, X, Y, ppm, lim, x0, ya, x1, yb, rgb, seed = 1) {
 // `relief`: the front's windows and belts are noted there and shaded (relief.js; null almost everywhere)
 export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
   const X = (x) => px + x * ppm, Y = (y) => py + (y1 - y) * ppm;
+  if (relief !== null) relief.w = wm;
   const P = {
-    w: wm, y0, y1, c, ppm, X, Y, relief,
+    w: wm, y0, y1, c, ppm, X, Y, relief, clad: null,     // (clad: what most of the wall is clothed in, src/world/prn/wallgrain.js)
     r(x0, ya, x1, yb, col) { if (relief !== null) covers(relief, x0, ya, x1, yb, col); c.fillStyle = col; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm); },
     grad(x0, ya, x1, yb, top, bottom) {
       if (relief !== null) covers(relief, x0, ya, x1, yb, top);
@@ -179,12 +182,13 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
         for (let k = 1; k <= bars; k++) { const x = x0 + (x1 - x0) * k / (bars + 1); P.r(x - fw / 2, ya, x + fw / 2, yb, frame); }
         for (let k = 1; k <= rails; k++) { const y = ya + (yb - ya) * k / (rails + 1); P.r(x0, y - fw / 2, x1, y + fw / 2, frame); }
       }
-      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit });
+      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit, glass, bars, rails, T });
     },
-    brick(x0, ya, x1, yb, rgb, seed = 1) { if (relief !== null) covers(relief, x0, ya, x1, yb); paintBricks(c, X, Y, ppm, [px - 2, py - 2, px + wm * ppm + 2, py + (y1 - y0) * ppm + 2], x0, ya, x1, yb, rgb, seed); },
+    brick(x0, ya, x1, yb, rgb, seed = 1) { if (relief !== null) { covers(relief, x0, ya, x1, yb); if (yb - ya > 2) relief.brick = true; } if (yb - ya > 2 && x1 - x0 > wm * 0.5) P.clad = { ch: 1, ya }; paintBricks(c, X, Y, ppm, [px - 2, py - 2, px + wm * ppm + 2, py + (y1 - y0) * ppm + 2], x0, ya, x1, yb, rgb, seed); },
     // field stones in mortar
     rubble(x0, ya, x1, yb, seed = 1, mortar = '#6f675f', tones = [[176, 160, 140], [150, 138, 128], [190, 172, 150], [160, 140, 124], [140, 134, 136], [186, 150, 132]], size = 1) {
       const r = rnd(seed);
+      if (yb - ya > 2 && x1 - x0 > wm * 0.5) P.clad = { ch: 3, ya };
       P.r(x0, ya, x1, yb, mortar);
       c.save(); c.beginPath(); c.rect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm); c.clip();
       for (let y = ya + 0.16 * size; y < yb + 0.1; y += 0.3 * size) {
@@ -199,6 +203,8 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
     },
     // weatherboards lying (or standing: upright = true)
     boards(x0, ya, x1, yb, rgb, pitch = 0.15, upright = false) {
+      if (relief !== null && yb - ya > 2) relief.wood = true;
+      if (yb - ya > 2 && x1 - x0 > wm * 0.5) P.clad = { ch: 0, ya, pitch, upright };
       P.r(x0, ya, x1, yb, tone(rgb, 1));
       if (upright) for (let x = x0; x < x1; x += pitch) P.r(x, ya, Math.min(x1, x + 0.022), yb, tone(rgb, 0.8));
       else for (let y = ya; y < yb; y += pitch) P.r(x0, y, x1, Math.min(yb, y + 0.024), tone(rgb, 0.8));
@@ -222,6 +228,7 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
     door(x0, x1, h, col, { frame = '#f4f1ea', fw = 0.1, light = 0.35, panels = 2, glass = '#5d6f8c' } = {}) {
       P.r(x0 - fw, 0, x1 + fw, h + fw, frame);
       P.r(x0, 0, x1, h, col);
+      if (relief !== null) relief.doors.push({ x0, x1, h, col, frame, fw, light, panels, glass });
       const leaves = x1 - x0 > 1.25 ? 2 : 1, lw = (x1 - x0) / leaves, dark = shade(col, 0.78);
       const hh = h - (light ? light + 0.06 : 0);
       if (light) { P.r(x0, h - light - 0.05, x1, h - light, frame); P.r(x0 + 0.04, h - light, x1 - 0.04, h - 0.04, glass); }
@@ -340,6 +347,33 @@ export function wallPlanes(world, secKey, base, pick) {
 export const skinLog = [];
 // the houses given painted fronts so far, { x, z, r } (src/world/stores.js leaves a store with a front of its own as it is)
 export const skinned = [];
+// the walls that have a painted front, by the 16 m square their pieces lie in: what is set on a house's own windows and
+// doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOOME_PREVIEW alone.
+const fronted = new Map();
+let frontedN = 0;
+function noteFront(W) {
+  for (let s = 0; ; s += 8) {
+    const t = Math.min(s, W.len), k = Math.floor((W.a[0] + W.ux * t) / 16) * 65536 + Math.floor((W.a[1] + W.uz * t) / 16);
+    const l = fronted.get(k);
+    if (!l) fronted.set(k, [W]); else if (l[l.length - 1] !== W) l.push(W);
+    if (t === W.len) break;
+  }
+  frontedN++;
+}
+export const frontsCount = () => frontedN;
+// does a painted front cover the wall that faces (nx, nz) at (x, z)?
+export function frontAt(x, z, nx, nz) {
+  if (!frontedN) return false;
+  const a = Math.floor(x / 16), b = Math.floor(z / 16);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const l = fronted.get((a + i) * 65536 + b + j);
+    if (l) for (const W of l) {
+      const dx = x - W.a[0], dz = z - W.a[1], s = dx * W.ux + dz * W.uz;
+      if (W.nx * nx + W.nz * nz > 0.95 && s > -0.3 && s < W.len + 0.3 && Math.abs(dx * W.nx + dz * W.nz) < 0.5) return true;
+    }
+  }
+  return false;
+}
 
 export function skinHouses(world, group, houses, { faces = () => true, ppm = 26, far = 11, shadows = true, debug = false, label = 'house fronts' } = {}) {
   const log = { label, walls: 0, px: 0, pages: 0, ms: 0, longest: 0, at: null };
@@ -405,7 +439,8 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         paintWall(P, W, spec, over, H);
         if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot });
         c.restore();
-        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief });
+        if (TOOME_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len });
+        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief, clad: P.clad });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
         // (every 60 thousand pixels since 22 Nov 2026, was 150: the reading step paid for the walls before it)
@@ -441,9 +476,10 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // tall glassy buldings are only somewhat glass")
     for (let pk = 0, pass = 0; pk < atlas.pages.length; pass ? (pk++, pass = 0) : (pass = 1)) {
       const pg = atlas.pages[pk];
-      const pos = [], nor = [], uv = [];
-      for (const { W, rect, pw, ph, ylo, yhi, glass } of done) {
+      const pos = [], nor = [], uv = [], grain = PRN_PREVIEW && !pass ? [] : null;
+      for (const { W, rect, pw, ph, ylo, yhi, glass, clad, relief, spec } of done) {
         if (rect.k !== pk || glass !== !!pass) continue;
+        const pl = relief?.plinth || (W.foot > 1.6 ? -99 : spec.plinth?.h ?? -99);
         for (const tr of W.tris) {
           const ex = tr[1][0] - tr[0][0], ey = tr[1][1] - tr[0][1], ez = tr[1][2] - tr[0][2], fx = tr[2][0] - tr[0][0], fy = tr[2][1] - tr[0][1], fz = tr[2][2] - tr[0][2];
           const cx = ey * fz - ez * fy, cz = ex * fy - ey * fx;
@@ -453,6 +489,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
             pos.push(p[0] + W.nx * OFF, p[1], p[2] + W.nz * OFF);
             nor.push(W.nx, 0, W.nz);
             uv.push((rect.x + sm / W.len * pw) / pg.w, 1 - (rect.y + (yhi - Math.max(ylo, p[1])) / (yhi - ylo) * ph) / pg.h);
+            if (grain) pushGrain(grain, clad, sm, Math.max(ylo, p[1]) - W.yref, pl);
           }
         }
       }
@@ -461,6 +498,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      if (grain) { askWallGrain(); while (!wallGrainReady()) yield 'wait'; g.setAttribute('aWall', new THREE.Float32BufferAttribute(grain, 4)); }
       let tex = pg.tex || null;
       if (!tex && packs) {
         const got = packs[pk];
@@ -471,14 +509,21 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       if (!tex) { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       pg.tex = tex;                       // (the page's glass piece shares its picture)
       const m = new THREE.Mesh(g, Object.assign(new THREE.MeshLambertMaterial({ map: tex }), pass ? { userData: { glassWin: true } } : {}));
+      if (grain) wallGrain(m.material);
       m.receiveShadow = shadows;
       yield 'frame';
       if (!sent) work.upload(tex);        // the page goes to the graphics card by itself, not with the others in one frame
       group.add(m);
       yield;
     }
-    // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster alone, src/world/relief.js)
-    if (done.some((d) => d.relief)) yield* addRelief(group, done.map(({ W, spec, relief, ylo }) => relief && { relief, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' }).filter(Boolean), () => work.late());
+    // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster and Pärnu's, src/world/relief.js)
+    const deep = [];
+    for (const { W, spec, relief, ylo } of done) {
+      if (!relief) continue;
+      deep.push({ relief, W, spec, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' });
+      if (work.late()) yield;
+    }
+    if (deep.length) yield* addRelief(group, deep, () => work.late());
   }, label);                            // (a place can give its own name, so that the freeze profile says whose fronts took long)
 }
 
@@ -512,7 +557,7 @@ export function paintWall(P, W, spec, over = {}, H = {}) {
     if (pl.band) P.r(0, pl.h, len, pl.h + (pl.bandH || 0.14), css(pl.band));
     if (pl.vents) for (let x = 1.2 + r() * 1.5; x < len - 1.2; x += pl.vents) P.r(x, Math.max(0.12, pl.h - 0.5), x + 0.55, Math.max(0.3, pl.h - 0.18), '#2e2c33');
   }
-  for (const y of spec.belts || []) if (y < W.eaves - 0.2 && y > W.foot) { P.r(0, y, len, y + 0.14, css(trim)); P.relief?.belts.push({ y0: y, y1: y + 0.14, col: css(trim) }); }
+  for (const y of spec.belts || []) if (y < W.eaves - 0.2 && y > W.foot) { P.r(0, y, len, y + 0.14, css(trim)); if (P.relief && !P.relief.belts.some((b) => b.y0 === y)) P.relief.belts.push({ y0: y, y1: y + 0.14, col: css(trim) }); }
   if (spec.corners !== false && spec.kind !== 'brick' && spec.kind !== 'stone') {
     const cw = spec.corners || 0.14, y0 = raised ? low : pl.h;
     P.r(0, y0, cw, top, css(trim)); P.r(len - cw, y0, len, top, css(trim));

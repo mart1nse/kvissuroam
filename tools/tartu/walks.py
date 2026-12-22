@@ -1,0 +1,393 @@
+"""The kerbs and raised pavements of Tartu's centre and Karlova (22 Dec 2026, Martin: "include in these areas real life
+pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
+
+    python tools/tartu/walks.py              # half a minute; kerbs.npz (tools/tartu/kerbs.py) and TT (/tmp/tt)/osmroads.json
+    AT='1863,4169,60' PNG=/tmp/tt/walks python tools/tartu/walks.py       # and a picture over the air photo
+
+Everything about a kerb is measured (kerbs.py, the Land Board's low flight of 2024): where it stands to 10 cm, how high it
+is, where it dips at a drive or a crossing, the grass strip behind it, the pavement's width and how high its back lies. This
+makes lines of it: short holes closed (a parked car stood there), the figures evened along the street, a pavement stopped at
+the house fronts, its paving from OpenStreetMap (slabs, setts, asphalt), the ground's rise set against the map's own ground.
+The town's flat streets (Rüütli, Küüni, the town hall square) have no step in the flight and get none.
+Writes public/data/tartu/walks.bin (src/world/hml/walks.js draws it and lifts the car by it):
+  'TWK1', count; a line: Int32 x, z (cm), Uint16 points, Uint8 kind (1 a pavement, 2 a kerb with grass behind), Uint8 paving
+  (0 asphalt, 1 slabs, 2 setts), Uint8 r, g, b of the ground behind, 0; then a point: Int16 dx, dz (cm from the last), Uint8
+  the whole width (5 cm), kerb height (mm), grass strip's width (5 cm), the back's rise (2 mm). The carriageway lies on the
+  left of a line's direction.
+"""
+import importlib.util
+import json
+import math
+import os
+import struct
+import sys
+
+import numpy as np
+import shapely
+from scipy.ndimage import gaussian_filter1d, median_filter, uniform_filter1d
+from shapely.geometry import LineString, Point
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def tool(name, path):
+    s = importlib.util.spec_from_file_location(name, os.path.join(HERE, path))
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+W = tool('walls', 'walls.py')
+DATA = W.DATA
+TT = os.environ.get('TT', '/tmp/tt')
+STONE = 0.15                                                 # (the kerb stone's own width)
+SEEN, LOW = 0.045, 0.02                                      # a kerb is seen from this height on; what is lower is a dip in one
+OLD = (1590.0, 2790.0, 430.0)                                # the old town (the town hall square's middle), its pavements slabs where nothing says
+
+
+def edge():
+    """kerbs.npz by point: x, z, the way out, its ring, and what was measured there."""
+    k = np.load(os.path.join(HERE, 'kerbs.npz'))
+    ring = k['ring'].astype(int)
+    st = np.r_[0, np.flatnonzero(np.diff(ring)) + 1]
+    q = np.cumsum(np.c_[k['x'], k['z']].astype(np.int64), 0)
+    at = np.searchsorted(st, np.arange(len(ring)), 'right') - 1
+    P = (q - q[st][at] + k['first'][at]) / 100
+    w = k['way'] / 40.0
+    none = lambda a, s: np.where(a == -99, np.nan, a / s)
+    return dict(P=P, out=np.c_[np.cos(w), np.sin(w)], cut=list(zip(st, np.r_[st[1:], len(ring)])), own=k['own'], kerb=none(k['kerb'].astype(float), 200.0),
+                verge=k['verge'] / 10.0, width=k['width'] / 10.0, back=none(k['back'].astype(float), 100.0))
+
+
+def filled(v, wrap=True):
+    ok = np.isfinite(v)
+    if not ok.any():
+        return np.zeros(len(v))
+    x = np.arange(len(v))
+    return np.interp(x, x[ok], v[ok], period=len(v) if wrap else None)
+
+
+def ring_kinds(kerb, width, own):
+    """Along one ring: 1 a kerb with a pavement, 2 one with grass, 0 none."""
+    m = len(kerb)
+    f = lambda a, k: uniform_filter1d(a.astype(float), min(k, m), mode='wrap')
+    known = np.isfinite(kerb)
+    h = np.where(known, kerb, 0)
+    # a stretch has a kerb where half of what was seen of some 15 m of it is a step
+    seen, step = f(known, 15), f(known & (h > SEEN), 15)
+    k = step > 0.5 * np.maximum(seen, 0.2)
+    # (an old street's worn kerb, two or three centimetres all along with a pavement behind it: Kuu, Salme, Linda)
+    low = median_filter(filled(kerb), min(31, m), mode='wrap')
+    k |= (low > 0.022) & (seen > 0.3) & (f(width >= 0.7, 31) > 0.6)
+    k = closed(k, 26)                                        # (a corner's crossings, a row of drives: the pavement goes on, its kerb as low as it was measured)
+    walk = f(width >= 0.5, 21) > 0.5
+    t = np.where(k, np.where(walk, 1, 2), 0)
+    t[~own] = 0
+    return t
+
+
+def closed(k, g):
+    """holes up to g points closed, stretches under 9 left out"""
+    for want, n in ((False, g), (True, 9)):
+        if k.all() or not k.any():
+            return k
+        s = int(np.flatnonzero(k != np.roll(k, 1))[0])
+        r = np.roll(k, -s)
+        c = np.r_[0, np.flatnonzero(np.diff(r.astype(int))) + 1, len(r)]
+        for a, b in zip(c, c[1:]):
+            if r[a] == want and b - a < n:
+                r[a:b] = not want
+        k = np.roll(r, s)
+    return k
+
+
+class Ground:
+    """The map's own ground, as the game has it (2 m nodes, between them by the four round a point)."""
+    def __init__(self):
+        self.s = {}
+
+    def at(self, x, z):
+        o = np.zeros(len(x))
+        i, j = np.floor((x - W.GRID0) / W.S).astype(int), np.floor((z - W.GRID0) / W.S).astype(int)
+        for k in set(zip(i, j)):
+            if k not in self.s:
+                self.s[k] = W.load((int(k[0]), int(k[1])))
+            s = self.s[k]
+            m = (i == k[0]) & (j == k[1])
+            H, n = s['H'], s['H'].shape[0]
+            fx, fz = (x[m] - s['x0']) / 2.0, (z[m] - s['z0']) / 2.0
+            c, r = np.clip(np.floor(fx).astype(int), 0, n - 2), np.clip(np.floor(fz).astype(int), 0, n - 2)
+            fx, fz = fx - c, fz - r
+            o[m] = (H[r, c] * (1 - fx) + H[r, c + 1] * fx) * (1 - fz) + (H[r + 1, c] * (1 - fx) + H[r + 1, c + 1] * fx) * fz
+        return o
+
+
+def fronts():
+    """Every house's footprint in these squares and round them."""
+    H = tool('tartuhouses', 'houses.py')
+    fp = []
+    for k in {(a + i, b + j) for a, b in H.SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}:
+        if os.path.exists(os.path.join(DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
+            s = W.load(k)
+            for a, e in W.houses(s):
+                g = H.footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3])
+                if g is not None and not g.is_empty:
+                    fp += list(g.geoms) if hasattr(g, 'geoms') else [g]
+    return [g for g in fp if g.geom_type == 'Polygon']
+
+
+def wall_ahead(fp, P, out, far=9.0):
+    """How far out from each point the first house stands."""
+    T = STRtree(fp)
+    L = shapely.linestrings(np.stack([P, P + out * far], 1))
+    r = np.full(len(P), far)
+    a, b = T.query(L, predicate='intersects')
+    d = shapely.distance(shapely.points(P[a]), shapely.intersection(L[a], np.array(fp, object)[b]))
+    np.minimum.at(r, a, d)
+    return r
+
+
+def pavings():
+    """[(line, how far it speaks, paving)] from OpenStreetMap's pavements and the streets' own words for them."""
+    say = dict(paving_stones=1, concrete=1, **{'concrete:plates': 1}, sett=2, pebblestone=2, unhewn_cobblestone=2, asphalt=0)
+    o, walk, street = json.load(open(os.path.join(TT, 'osmroads.json'))), [], []
+    for _, p, t in o['w']:
+        if len(p) < 2:
+            continue
+        s = t.get('surface')
+        if t.get('footway') == 'sidewalk' or (t.get('highway') in ('footway', 'cycleway', 'pedestrian') and t.get('footway') != 'crossing'):
+            if s in say:
+                walk.append((LineString(p), say[s]))
+        for k, v in t.items():
+            if k.startswith('sidewalk') and k.endswith('surface') and v in say:
+                street.append((LineString(p), say[v], 'left' if ':left:' in k else 'right' if ':right:' in k else 'both'))
+    return walk, street
+
+
+def main():
+    X = tool('finwalks', os.path.join('..', 'fin', 'walks.py'))        # (stretches, thin: the same lines as Hämeenlinna's)
+    E = edge()
+    P, out, n = E['P'], E['out'], len(E['P'])
+    fp, G = fronts(), Ground()
+    wall = wall_ahead(fp, P, out)
+    v = json.load(open(os.path.join(DATA, 'vectors.json')))
+    decks = unary_union([LineString([p[:2] for p in d['pts']]).buffer(d['hw'] + 1.5, cap_style=2) for d in v['decks']])
+    shapely.prepare(decks)
+    E['own'] &= ~shapely.contains_xy(decks, P[:, 0], P[:, 1])
+    walk, street = pavings()
+    TW, TS = STRtree([g for g, _ in walk]), STRtree([g for g, *_ in street])
+    photo = tone()
+    keep, km = [], [0, 0]
+    for a, b in E['cut']:
+        t = ring_kinds(E['kerb'][a:b], E['width'][a:b], E['own'][a:b])
+        if not t.any():
+            continue
+        t = X.gaps(t, 9)
+        m = b - a
+        p, o = P[a:b], out[a:b]
+        # the kerb's height metre by metre, evened over three; a hole filled from what is beside it
+        h = np.where(np.isfinite(E['kerb'][a:b]), np.clip(E['kerb'][a:b], 0, 0.2), np.nan)
+        h = median_filter(filled(h), 3, mode='wrap')
+        h = gaussian_filter1d(h, 0.7, mode='wrap')
+        usual = median_filter(h, min(41, m), mode='wrap')
+        h = np.clip(np.where(h > usual + 0.04, usual + 0.04, h), 0, 0.17)
+        ev = lambda q, k, g: gaussian_filter1d(median_filter(q, min(k, m), mode='wrap'), g, mode='wrap')
+        w = np.where(E['width'][a:b] >= 0.5, E['width'][a:b], np.nan)
+        vg = np.where(np.isfinite(w), E['verge'][a:b], np.nan)
+        whole = ev(filled(np.where(np.isfinite(w), np.minimum(w + vg, 9), np.nan)), 27, 4)
+        vg = ev(filled(vg), 21, 2.5)
+        vg = np.where(vg < 0.35, 0, vg)
+        for s0, s1, k in X.stretches(t):
+            sel = np.arange(s0, s1 + 1) % m
+            if len(sel) < 9:
+                continue
+            q, oo, hh = p[sel], o[sel], h[sel].copy()
+            house = wall[a:b][sel]
+            if k == 1:
+                # to the house where one stands by it, else the hard ground as far as it goes, 3.4 m of it at most
+                ww, vv = whole[sel], vg[sel]
+                ww = np.minimum(ww, vv + 3.4)
+                close = house < np.maximum(ww, vv + 2.0) + 1.0
+                ww = np.where(close, house + 0.04, ww)
+                ww = gaussian_filter1d(ww, 1.0, mode='nearest')
+                ww = np.where(house < 8.9, np.minimum(ww, house + 0.04), ww)
+                vv = np.minimum(vv, np.maximum(0, ww - 0.8))
+            else:
+                ww = np.minimum(np.full(len(sel), 1.1), house + 0.04)
+                vv = ww.copy()
+            ww = np.maximum(ww, STONE + 0.02)
+            # the back's rise over the map's own ground there: what the flight has over the gutter less what the map has
+            rb = E['back'][a:b][sel]
+            rb = gaussian_filter1d(median_filter(np.where(np.isfinite(rb), rb, np.nan) if np.isfinite(rb).all() else np.nan_to_num(filled(rb, False)), 15, mode='nearest'), 2, mode='nearest') if np.isfinite(rb).any() else hh
+            own = G.at(*(q + oo * ww[:, None]).T) - G.at(*q.T)
+            bk = np.clip(rb - own, 0.0, hh + 0.06)
+            bk = gaussian_filter1d(bk, 1.5, mode='nearest')
+            ring = s1 - s0 + 1 >= m
+            if not ring:
+                hh[0] = hh[-1] = 0.0
+                bk[0] = bk[-1] = 0.0
+            pts = np.c_[q, ww, hh, vv, bk]
+            if ring:
+                pts = np.r_[pts, pts[:1]]
+            # which way: the carriageway on the line's left as the game reads it
+            d = q[1] - q[0]
+            if d[0] * oo[0, 1] - d[1] * oo[0, 0] > 0:
+                pts = pts[::-1]
+            km[k - 1] += len(sel)
+            for piece, pav in paved(pts, k, walk, TW, street, TS):
+                keep.append((k, pav, photo(piece), thin(piece)))
+    print('lines', len(keep), 'pavements km', round(km[0] / 1000, 1), 'kerbs with grass km', round(km[1] / 1000, 1), 'points', sum(len(q) for *_, q in keep))
+    hh = np.concatenate([q[:, 3] for *_, q in keep])
+    print('kerb heights, cm: a tenth under', round(np.percentile(hh, 10) * 100, 1), 'the middle', round(np.median(hh) * 100, 1), 'a tenth over', round(np.percentile(hh, 90) * 100, 1))
+    o = [struct.pack('<4sI', b'TWK1', len(keep))]
+    for k, pav, rgb, q in keep:
+        c = np.round(q[:, :2] * 100).astype(int)
+        o.append(struct.pack('<iiHBBBBBB', c[0, 0], c[0, 1], len(q), k, pav, *rgb, 0))
+        d = np.diff(c, axis=0, prepend=c[:1])
+        r = np.zeros(len(q), [('x', '<i2'), ('z', '<i2'), ('w', 'u1'), ('h', 'u1'), ('v', 'u1'), ('b', 'u1')])
+        r['x'], r['z'] = d[:, 0], d[:, 1]
+        r['w'], r['h'], r['v'], r['b'] = np.clip(np.round(q[:, 2] / 0.05), 0, 255), np.round(q[:, 3] * 1000), np.clip(np.round(q[:, 4] / 0.05), 0, 255), np.clip(np.round(q[:, 5] * 500), 0, 255)
+        o.append(r.tobytes())
+    blob = b''.join(o)
+    open(os.path.join(DATA, 'tartu', 'walks.bin'), 'wb').write(blob)
+    print('walks.bin', len(blob) // 1024, 'KB')
+    for i, at in enumerate(os.environ.get('AT', '').split(';') if os.environ.get('AT') else []):
+        picture(keep, at, f"{os.environ.get('PNG', '/tmp/tt/walks')}{i}.png")
+
+
+def paved(p, k, walk, TW, street, TS):
+    """The line in pieces of one paving each: [(points, paving)]."""
+    if k == 2:
+        return [(p, 0)]
+    t = np.gradient(p[:, :2], axis=0)
+    t /= np.maximum(1e-6, np.hypot(*t.T))[:, None]
+    mid = p[:, :2] + np.c_[t[:, 1], -t[:, 0]] * ((p[:, 2] + p[:, 4]) / 2)[:, None]      # (the way out, as src/world/hml/walks.js reads a line)
+    n = len(p)
+    say = np.where(np.hypot(p[:, 0] - OLD[0], p[:, 1] - OLD[1]) < OLD[2], 1, 0)
+    q = shapely.points(p[:, :2])
+    if street:
+        a, b = TS.query(q, predicate='dwithin', distance=9)
+        best = {}
+        for i, j in zip(a, b):
+            g, v, side = street[j]
+            d = q[i].distance(g)
+            if d < best.get(i, (99,))[0]:
+                s = g.project(q[i])
+                c, e = g.interpolate(max(0, s - 1)), g.interpolate(min(g.length, s + 1))
+                right = (e.x - c.x) * (q[i].y - c.y) - (e.y - c.y) * (q[i].x - c.x) > 0      # (x east, z south)
+                if side == 'both' or (side == 'right') == right:
+                    best[i] = (d, v)
+        for i, (d, v) in best.items():
+            say[i] = v
+    a, b = TW.query(shapely.points(mid), predicate='dwithin', distance=2.2)
+    best = {}
+    for i, j in zip(a, b):
+        d = Point(mid[i]).distance(walk[j][0])
+        if d < best.get(i, (99,))[0]:
+            best[i] = (d, walk[j][1])
+    for i, (d, v) in best.items():
+        say[i] = v
+    # one paving for 25 m and more of it
+    m = min(25, n)
+    votes = np.stack([uniform_filter1d((say == c).astype(float), m, mode='nearest') for c in range(3)])
+    say = votes.argmax(0)
+    c = np.r_[0, np.flatnonzero(np.diff(say)) + 1, n]
+    if len(c) > 2 and np.diff(c).min() < 12:
+        return [(p, int(np.bincount(say).argmax()))]
+    return [(p[max(0, a - 1):b], int(say[a])) for a, b in zip(c, c[1:])]
+
+
+def thin(p):
+    """the points that matter: 2 cm of the line, 7 cm of its widths, 6 mm of its heights"""
+    q = p / np.array([0.02, 0.02, 0.07, 0.006, 0.07, 0.009])
+    keep = np.zeros(len(p), bool)
+    keep[0] = keep[-1] = True
+    todo = [(0, len(p) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(p[a:b + 1, :2], axis=0).T))]
+        u = (s / max(1e-9, s[-1]))[:, None]
+        d = np.linalg.norm(q[a:b + 1] - (q[a] + (q[b] - q[a]) * u), axis=1)
+        j = int(d.argmax())
+        if d[j] > 1.4 or s[-1] > 40:
+            j = j if d[j] > 1.4 and 0 < j < b - a else (b - a) // 2
+            keep[a + j] = True
+            todo += [(a, a + j), (a + j, b)]
+    return p[keep]
+
+
+_tiles = {}
+
+
+def ortho(x, z):
+    """The air photo's tile over a point, small: its picture, its corner, its size (a square has 2 by 2 of them, or 4 by 4)."""
+    from PIL import Image
+    i, j = int((x - W.GRID0) // W.S), int((z - W.GRID0) // W.S)
+    f = lambda *k: os.path.join(DATA, 'ortho', '_'.join(map(str, k)) + '.jpg')
+    if (i, j) not in _tiles:
+        _tiles[i, j] = 4 if os.path.exists(f(i, j, 2, 0)) else 2
+    size = W.S / _tiles[i, j]
+    a, b = int((x - W.GRID0 - i * W.S) // size), int((z - W.GRID0 - j * W.S) // size)
+    k = (i, j, a, b)
+    if k not in _tiles:
+        _tiles[k] = Image.open(f(*k)).convert('RGB').resize((640, 640)) if os.path.exists(f(*k)) else None
+    return _tiles[k], W.GRID0 + i * W.S + a * size, W.GRID0 + j * W.S + b * size, size
+
+
+def tone():
+    """the air photo's colour just behind a line"""
+    def at(p):
+        t = np.gradient(p[:, :2], axis=0)
+        t /= np.maximum(1e-6, np.hypot(*t.T))[:, None]
+        # (the grass strip's own middle where there is one, else past the pavement's back)
+        o = np.where(p[:, 4] > 0.3, STONE + p[:, 4] / 2, p[:, 2] + 0.5)
+        q = p[:, :2] + np.c_[t[:, 1], -t[:, 0]] * o[:, None]
+        c = []
+        for x, z in q[::3]:
+            im, x0, z0, size = ortho(x, z)
+            if im is not None:
+                c.append(im.getpixel((min(639, int((x - x0) / size * 640)), min(639, int((z - z0) / size * 640)))))
+        # (a house's or a tree's shade in the photo is no colour of the ground: sunlit points alone, and a lawn's where there are none)
+        c = [q for q in c if sum(q) > 200]
+        c = np.median(np.array(c), 0) if len(c) > 2 else np.array([112, 118, 88])
+        c = 0.6 * c + 0.4 * np.array([112, 118, 88])
+        return tuple(int(v) for v in c)
+    return at
+
+
+def picture(keep, at, path):
+    from PIL import Image, ImageDraw
+    x0, z0, r = map(float, at.split(','))
+    n = 1200
+    k = n / (2 * r)
+    im = Image.new('RGB', (n, n), (40, 60, 40))
+    done = set()
+    for x in np.arange(x0 - r, x0 + r + 40, 40):
+        for z in np.arange(z0 - r, z0 + r + 40, 40):
+            t, a, b, size = ortho(x, z)
+            if t is not None and (a, b) not in done:
+                done.add((a, b))
+                im.paste(t.resize((int(size * k) + 1,) * 2), (int((a - x0 + r) * k), int((b - z0 + r) * k)))
+    d = ImageDraw.Draw(im)
+    for kind, pav, rgb, p in keep:
+        if not (np.abs(p[:, :2] - [x0, z0]) < r + 5).all(1).any():
+            continue
+        t = np.gradient(p[:, :2], axis=0)
+        t /= np.maximum(1e-6, np.hypot(*t.T))[:, None]
+        o = np.c_[t[:, 1], -t[:, 0]]
+        f = lambda q: [tuple(v) for v in (q - [x0 - r, z0 - r]) * k]
+        l, g, e = f(p[:, :2]), f(p[:, :2] + o * p[:, 4:5]), f(p[:, :2] + o * p[:, 2:3])
+        for i in range(len(p) - 1):
+            d.polygon([g[i], g[i + 1], e[i + 1], e[i]], fill=((255, 120, 190), (120, 190, 255), (255, 190, 90))[pav])
+            if p[i, 4] + p[i + 1, 4] > 0:
+                d.polygon([l[i], l[i + 1], g[i + 1], g[i]], fill=(90, 220, 90))
+            d.line([l[i], l[i + 1]], fill=(255, 255, 0) if p[i, 3] > SEEN else (0, 255, 255), width=2)
+    im.save(path)
+
+
+if __name__ == '__main__':
+    main()

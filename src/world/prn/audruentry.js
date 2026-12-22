@@ -29,6 +29,8 @@ import { wallRows, wallBack, givingWall, looseTyres } from '../tln/tyredraw.js';
 import { roadSideOf, BLACK, WHITE, RED } from '../tln/tyrewear.js';
 import LAP from '../../race/audru.json';
 import { keepColour } from '../pastel.js';
+import { PRN_PREVIEW } from '../../city.js';
+import { askPage, bakedPage, pageMaterial, createLay, reshaped } from './blend.js';
 
 // ---------------------------------------------------------------- where things are (x = E - 526300, z = 6473800 - N)
 // the hairpin barrier's front row of tyres, from its north west end round to where the bend straightens on the east
@@ -184,7 +186,10 @@ const CELLS = {
 };
 
 // ---------------------------------------------------------------- building
-function kitFor(world, group, shadows) {
+// (o.page: the preview's units, tools/prn/blender/yard.py; `lay` takes them where the plain pieces stand, the painted
+// boards and faces and what stops a car stay as they are)
+function kitFor(world, group, shadows, o = {}) {
+  const lay = o.page ? createLay(o.page, { cell: 48, near: o.phone ? 50 : 100, name: 'audru way in' }) : null;
   const CK = cellKit(group, { shadows, size: 512 }), p = new Parts(), solids = [], geos = [];
   const cell = (key) => { const [w, h, base, draw, y0 = 0] = CELLS[key]; return CK.cell(key, w, y0, h, base, draw, 70); };
   const h = (x, z) => world.heightAt(x, z);
@@ -196,20 +201,29 @@ function kitFor(world, group, shadows) {
   };
   const yawOf = (f) => Math.atan2(f[0], f[1]);           // (a Parts piece's local +z turned to f)
   function pylon(P, front, back) {
-    const [x, z] = P.c, f = P.f, y = h(x, z) - 0.05, yaw = yawOf(f), u = [f[1], -f[0]];
-    // the body: the face's outline, as thick as the pylon (high side to the front's left)
-    const sh = new THREE.Shape([new THREE.Vector2(-PW / 2, 0), new THREE.Vector2(PW / 2, 0), new THREE.Vector2(PW / 2, P_LO), new THREE.Vector2(-PW / 2, P_HI)]);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: PT, bevelEnabled: false });
-    g.translate(0, 0, -PT / 2);
-    geos.push(g);
-    p.add(g, PYLON_SIDE, x, y + P_FOOT, z, yaw);
-    for (const e of [-0.75, 0.75]) p.box(0.14, P_FOOT + 0.1, 0.22, POST, x + u[0] * e, y + P_FOOT / 2, z + u[1] * e, yaw);
-    p.box(PW + 0.3, 0.12, 0.6, CONCRETE, x, y + 0.03, z, yaw);
-    face(front, P.c, f, y + P_FOOT, PT / 2, [[0, P_CELL], [PW, P_CELL], [PW, P_LO], [0, P_HI]]);
-    face(back, P.c, [-f[0], -f[1]], y + P_FOOT, PT / 2, [[0, P_CELL], [PW, P_CELL], [PW, P_HI], [0, P_LO]]);
+    const [x, z] = P.c, f = P.f, y = h(x, z) - 0.05, yaw = yawOf(f), u = [f[1], -f[0]], out = PT / 2 + (lay ? 0.006 : 0);
+    if (lay) lay.put('pylon', x, y, z, yaw);
+    else {
+      // the body: the face's outline, as thick as the pylon (high side to the front's left)
+      const sh = new THREE.Shape([new THREE.Vector2(-PW / 2, 0), new THREE.Vector2(PW / 2, 0), new THREE.Vector2(PW / 2, P_LO), new THREE.Vector2(-PW / 2, P_HI)]);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: PT, bevelEnabled: false });
+      g.translate(0, 0, -PT / 2);
+      geos.push(g);
+      p.add(g, PYLON_SIDE, x, y + P_FOOT, z, yaw);
+      for (const e of [-0.75, 0.75]) p.box(0.14, P_FOOT + 0.1, 0.22, POST, x + u[0] * e, y + P_FOOT / 2, z + u[1] * e, yaw);
+      p.box(PW + 0.3, 0.12, 0.6, CONCRETE, x, y + 0.03, z, yaw);
+    }
+    face(front, P.c, f, y + P_FOOT, out, [[0, P_CELL], [PW, P_CELL], [PW, P_LO], [0, P_HI]]);
+    face(back, P.c, [-f[0], -f[1]], y + P_FOOT, out, [[0, P_CELL], [PW, P_CELL], [PW, P_HI], [0, P_LO]]);
     solids.push({ x, z, yaw: Math.atan2(-u[1], u[0]), hx: PW / 2, hz: PT / 2 + 0.05, tall: 7 });
   }
   function rock(x, z, r, seed) {
+    if (lay) {                                       // (a unit's boulder is some 1.15 m from its middle: as big as r says)
+      const k = seed % 3, name = reshaped(o.page, `rock${k}`, r.toFixed(2), (a, b, c) => [a * r, b * r, c * r]);
+      lay.put(name, x, h(x, z) - 0.04, z, seed * 1.7);
+      solids.push({ x, z, yaw: 0, hx: r * 0.9, hz: r * 0.9 });
+      return;
+    }
     const g = new THREE.IcosahedronGeometry(r, 1), a = g.attributes.position;
     let s = seed;
     const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -223,30 +237,38 @@ function kitFor(world, group, shadows) {
   function gate(G) {
     const { a, b } = G, len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, yaw = Math.atan2(-uz, ux);
     const y = Math.min(h(a[0], a[1]), h(b[0], b[1])), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], H = 1.9;
-    for (const yy of [0.12, H - 0.05]) p.box(len, 0.07, 0.07, STEEL, mid[0], y + yy, mid[1], yaw);
-    for (const t of [0, 0.5, 1]) p.box(0.07, H - 0.1, 0.07, STEEL, a[0] + ux * len * t, y + 0.12 + (H - 0.17) / 2, a[1] + uz * len * t, yaw);
-    // (the braces: from each half's foot to its top, as his shots show them)
-    for (const [t0, t1] of [[0, 0.5], [0.5, 1]]) {
-      const x0 = a[0] + ux * len * t0, z0 = a[1] + uz * len * t0, x1 = a[0] + ux * len * t1, z1 = a[1] + uz * len * t1;
-      const dl = Math.hypot(len * 0.5, H - 0.2), tilt = Math.atan2(H - 0.2, len * 0.5);
-      const bg = new THREE.BoxGeometry(dl, 0.05, 0.05);
-      bg.rotateZ(tilt);
-      geos.push(bg);
-      p.add(bg, STEEL, (x0 + x1) / 2, y + H / 2, (z0 + z1) / 2, yaw);
+    if (lay) {
+      lay.put(reshaped(o.page, 'gate', len.toFixed(2), (x, v, w) => [x * len / 7.45, v, w]), a[0], y, a[1], yaw);
+      for (const q of [a, b, G.post]) lay.put('gpost', q[0], h(q[0], q[1]), q[1], yaw + (q === b ? Math.PI : 0));
+    } else {
+      for (const yy of [0.12, H - 0.05]) p.box(len, 0.07, 0.07, STEEL, mid[0], y + yy, mid[1], yaw);
+      for (const t of [0, 0.5, 1]) p.box(0.07, H - 0.1, 0.07, STEEL, a[0] + ux * len * t, y + 0.12 + (H - 0.17) / 2, a[1] + uz * len * t, yaw);
+      // (the braces: from each half's foot to its top, as his shots show them)
+      for (const [t0, t1] of [[0, 0.5], [0.5, 1]]) {
+        const x0 = a[0] + ux * len * t0, z0 = a[1] + uz * len * t0, x1 = a[0] + ux * len * t1, z1 = a[1] + uz * len * t1;
+        const dl = Math.hypot(len * 0.5, H - 0.2), tilt = Math.atan2(H - 0.2, len * 0.5);
+        const bg = new THREE.BoxGeometry(dl, 0.05, 0.05);
+        bg.rotateZ(tilt);
+        geos.push(bg);
+        p.add(bg, STEEL, (x0 + x1) / 2, y + H / 2, (z0 + z1) / 2, yaw);
+      }
+      for (const t of [0.08, 0.92]) p.box(0.16, 0.16, 0.08, 0x3a3b40, a[0] + ux * len * t, y + 0.05, a[1] + uz * len * t, yaw);
     }
-    for (const t of [0.08, 0.92]) p.box(0.16, 0.16, 0.08, 0x3a3b40, a[0] + ux * len * t, y + 0.05, a[1] + uz * len * t, yaw);
     // the posts it runs between, and the catch post across the road
-    for (const q of [a, b, G.post]) { p.box(0.1, H + 0.2, 0.1, POST, q[0], h(q[0], q[1]) + (H + 0.2) / 2 - 0.1, q[1]); solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.06, hz: 0.06 }); }
+    for (const q of [a, b, G.post]) { if (!lay) p.box(0.1, H + 0.2, 0.1, POST, q[0], h(q[0], q[1]) + (H + 0.2) / 2 - 0.1, q[1]); solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.06, hz: 0.06 }); }
     // its mesh: one see-through sheet with the fences'
     sheet.push([a, b, y + 0.12, y + H - 0.05]);
     solids.push({ x: mid[0], z: mid[1], yaw, hx: len / 2, hz: 0.06 });
     if (G.cam) {
       // the camera post and the box of the gate's motor by the road end
       const q = [a[0] - ux * 0.4 - uz * 0.5, a[1] - uz * 0.4 + ux * 0.5], gy = h(q[0], q[1]);
-      p.box(0.1, 3.2, 0.1, POST, q[0], gy + 1.5, q[1]);
-      p.box(0.32, 0.22, 0.2, 0xeceae6, q[0], gy + 3.1, q[1], yaw);
-      p.box(0.4, 0.55, 0.28, 0xd9d8d3, q[0], gy + 1.15, q[1], yaw);
-      p.box(0.5, 0.4, 0.4, 0x8f9298, a[0] + ux * 0.4 + uz * 0.45, h(a[0], a[1]) + 0.2, a[1] + uz * 0.4 - ux * 0.45, yaw);
+      if (lay) { lay.put('gcam', q[0], gy, q[1], yaw); lay.put('gmotor', a[0] + ux * 0.4 + uz * 0.45, h(a[0], a[1]), a[1] + uz * 0.4 - ux * 0.45, yaw); }
+      else {
+        p.box(0.1, 3.2, 0.1, POST, q[0], gy + 1.5, q[1]);
+        p.box(0.32, 0.22, 0.2, 0xeceae6, q[0], gy + 3.1, q[1], yaw);
+        p.box(0.4, 0.55, 0.28, 0xd9d8d3, q[0], gy + 1.15, q[1], yaw);
+        p.box(0.5, 0.4, 0.4, 0x8f9298, a[0] + ux * 0.4 + uz * 0.45, h(a[0], a[1]) + 0.2, a[1] + uz * 0.4 - ux * 0.45, yaw);
+      }
       solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.15, hz: 0.15 });
     }
   }
@@ -257,10 +279,12 @@ function kitFor(world, group, shadows) {
     let prev = null;
     for (let i = 0; i <= n; i++) {
       const q = road(s0 + (s1 - s0) * i / n, FENCE_OUT), y = h(q[0], q[1]);
-      p.box(0.06, 2.05, 0.06, POST, q[0], y + 0.95, q[1]);
+      if (!lay) p.box(0.06, 2.05, 0.06, POST, q[0], y + 0.95, q[1]);
+      else if (i === n) lay.put('gpost', q[0], y, q[1], 0);
       if (prev) {
         const yaw = Math.atan2(-(q[1] - prev[1]), q[0] - prev[0]), l = Math.hypot(q[0] - prev[0], q[1] - prev[1]);
-        p.box(l, 0.045, 0.045, POST, (q[0] + prev[0]) / 2, (y + prev[2]) / 2 + 1.88, (q[1] + prev[1]) / 2, yaw);
+        if (lay) { const m = [(q[1] - prev[1]) / -l, (q[0] - prev[0]) / l]; lay.stretch('fbay', prev, q, prev[2], y, m, m, 1, { len: 3 }); }
+        else p.box(l, 0.045, 0.045, POST, (q[0] + prev[0]) / 2, (y + prev[2]) / 2 + 1.88, (q[1] + prev[1]) / 2, yaw);
         sheet.push([[prev[0], prev[1]], q, (y + prev[2]) / 2 + 0.04, (y + prev[2]) / 2 + 1.88]);
         solids.push({ x: (q[0] + prev[0]) / 2, z: (q[1] + prev[1]) / 2, yaw, hx: l / 2, hz: 0.05 });
       }
@@ -268,6 +292,7 @@ function kitFor(world, group, shadows) {
     }
     // (stays at each end, leaning in from the corner post: his shots)
     for (const [s, d] of [[s0, 1], [s1, -1]]) {
+      if (lay) { const q = road(s, FENCE_OUT); lay.put('fstay', q[0], h(q[0], q[1]), q[1], Math.atan2(-D[1] * d, D[0] * d)); continue; }
       const q = road(s, FENCE_OUT), y = h(q[0], q[1]), bg = new THREE.BoxGeometry(0.05, 2.3, 0.05);
       bg.rotateX(-d * 0.72);                              // (its top to the end post, its foot along the fence)
       geos.push(bg);
@@ -279,6 +304,7 @@ function kitFor(world, group, shadows) {
     CK.finish();
     for (const m of group.children) if (m.isMesh) { m.userData.within = within; m.matrixAutoUpdate = false; }
     yield 'frame';
+    if (lay) for (const m of yield* lay.meshes(pageMaterial(o.page, { shine: o.shine }), { shadows, within })) group.add(m);
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.within = within; group.add(m); }
     for (const g of geos) g.dispose();
@@ -299,11 +325,11 @@ function kitFor(world, group, shadows) {
     }
     for (let i = 0; i < solids.length; i += 30) { world.addSolids(solids.slice(i, i + 30)); yield; }
   }
-  return { CK, p, h, face, pylon, rock, gate, fence, finish, solids, geos, cell, yawOf };
+  return { CK, p, h, lay, face, pylon, rock, gate, fence, finish, solids, geos, cell, yawOf };
 }
 
 // the hairpin's barrier: the stacks' mesh, the plank wall, the boards, the guardrail
-function* buildBarrier(world, scene, group, shadows, giving, stacks, depth) {
+function* buildBarrier(world, scene, group, shadows, giving, stacks, depth, o) {
   const h = (x, z) => world.heightAt(x, z), n = FRONT.length;
   let s = 41;
   const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -318,7 +344,7 @@ function* buildBarrier(world, scene, group, shadows, giving, stacks, depth) {
   looseTyres(scene);
   yield;
   // the plank wall on the hard back's face: a post every four stacks, six planks of grey sun-bleached wood
-  const K = kitFor(world, group, shadows), { p } = K;
+  const K = kitFor(world, group, shadows, o), { p, lay } = K;
   const plank = (k) => { const [bx, bz] = backOf(k), d = depth[k] + 0.06; return [FRONT[k][0] + bx * d, FRONT[k][1] + bz * d]; };
   const ks = [];
   for (let k = 0; k < n; k += 4) ks.push(k);
@@ -330,10 +356,18 @@ function* buildBarrier(world, scene, group, shadows, giving, stacks, depth) {
   for (let j = 0; j < ks.length; j++) {
     const a = plank(ks[j]), ya = h(a[0], a[1]);
     const tall = zones[j] || zones[j - 1], top = tall ? BOARD_Y + BOARD_H + 0.08 : PH + 0.05;
-    p.box(0.12, top + 0.25, 0.12, WOOD, a[0], ya - 0.25 + (top + 0.25) / 2, a[1], rnd());
+    const turn = rnd();
+    if (lay) lay.put('ppost', a[0], ya, a[1], turn, 0.8 + turn * 0.2, { sy: top });
+    else p.box(0.12, top + 0.25, 0.12, WOOD, a[0], ya - 0.25 + (top + 0.25) / 2, a[1], turn);
     if (j + 1 === ks.length) break;
     const b = plank(ks[j + 1]), yb = h(b[0], b[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, yaw = Math.atan2(-uz, ux), my = (ya + yb) / 2;
+    if (lay) {                                       // (the tyres to the planks' front)
+      const f = (k) => { const w = backOf(ks[k]); return [-w[0], -w[1]]; }, flip = f(j)[0] * -uz + f(j)[1] * ux < 0, name = `plank${zones[j] ? 'h' : ''}${j % 2}`;
+      if (flip) lay.stretch(name, b, a, yb, ya, f(j + 1), f(j), 1, { len: 2.64 }); else lay.stretch(name, a, b, ya, yb, f(j), f(j + 1), 1, { len: 2.64 });
+      if (jobs.late()) yield;
+      continue;
+    }
     for (let q = 0; q < PLANKS; q++) {
       const c = new THREE.Color(0xa59a8e).multiplyScalar(0.82 + rnd() * 0.24).getHex();
       p.box(l + 0.06, PH / PLANKS - 0.035, 0.05, c, (a[0] + b[0]) / 2, my + 0.06 + (q + 0.5) * (PH / PLANKS), (a[1] + b[1]) / 2, yaw);
@@ -344,8 +378,8 @@ function* buildBarrier(world, scene, group, shadows, giving, stacks, depth) {
   }
   // the boards on the planks' track side, over the tyres: one board over each two stretches of a band, its two halves
   // each flat on its own stretch (so it bends round with the wall), a plain half board on a stretch left at a band's end
-  const o = -0.05;                                        // (out of the planks towards the track)
-  const front = (j) => { const a = plank(ks[j]), [bx, bz] = backOf(ks[j]); return [a[0] + bx * o, a[1] + bz * o]; };
+  const off = -0.05;                                        // (out of the planks towards the track)
+  const front = (j) => { const a = plank(ks[j]), [bx, bz] = backOf(ks[j]); return [a[0] + bx * off, a[1] + bz * off]; };
   const ext = (a, b) => [a[0] + (b[0] - a[0]) * 2, a[1] + (b[1] - a[1]) * 2];
   const W2 = BOARD_W / 2;
   for (let j = 0; j < zones.length;) {
@@ -366,33 +400,38 @@ function* buildBarrier(world, scene, group, shadows, giving, stacks, depth) {
   }
   yield;
   // the double guardrail down the east side: two steel beams on posts every 2 m
+  // (the preview's rails are the circuit's own units, a little higher)
+  const rails = lay && (yield* bakedPage('audru')), steel = rails && createLay(rails, { cell: 64, near: o.phone ? 50 : 100, name: 'audru hairpin rail' });
   const R = along(RAIL_LINE, 2);
   R.push(RAIL_LINE[RAIL_LINE.length - 1]);
   for (let i = 0; i < R.length; i++) {
     const a = R[i], ya = h(a[0], a[1]);
-    p.box(0.1, 1.25, 0.1, POST, a[0], ya + 0.5, a[1]);
+    if (!steel) p.box(0.1, 1.25, 0.1, POST, a[0], ya + 0.5, a[1]);
     if (i + 1 === R.length) break;
     const b = R[i + 1], yb = h(b[0], b[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, yaw = Math.atan2(-uz, ux);
     // (on the track's side of the posts: the track is to the line's left as it runs south, (-uz, ux))
     const in_ = 0.09, mx = (a[0] + b[0]) / 2 - uz * in_, mz = (a[1] + b[1]) / 2 + ux * in_, my = (ya + yb) / 2;
-    for (const y0 of [0.42, 0.78]) { p.box(l + 0.02, 0.3, 0.05, STEEL, mx, my + y0 + 0.15, mz, yaw); p.box(l + 0.02, 0.06, 0.09, 0xa9aeb6, mx, my + y0 + 0.15, mz, yaw); }
+    if (steel) steel.stretch(i % 2 ? 'rail1' : 'rail0', a, b, ya, yb, [-uz, ux], [-uz, ux], 0.94, { sy: 1.12 });
+    else for (const y0 of [0.42, 0.78]) { p.box(l + 0.02, 0.3, 0.05, STEEL, mx, my + y0 + 0.15, mz, yaw); p.box(l + 0.02, 0.06, 0.09, 0xa9aeb6, mx, my + y0 + 0.15, mz, yaw); }
     K.solids.push({ x: mx, z: mz, yaw, hx: l / 2 + 0.05, hz: 0.14 });
   }
+  if (steel) for (const m of yield* steel.meshes(pageMaterial(rails, { shine: o.shine }), { shadows, within: 420 })) group.add(m);
   yield* K.finish(420);
   group.add(im);
 }
 
 // the fork, the access road, the arch, the tanks
-function* buildWay(world, group, shadows) {
-  const K = kitFor(world, group, shadows), { p, h } = K;
+function* buildWay(world, group, shadows, o) {
+  const K = kitFor(world, group, shadows, o), { p, h, lay } = K;
   K.pylon(PYLON_B, 'pb', 'pbb');
   ROCKS.forEach(([x, z, r], k) => K.rock(x, z, r, 7 + k * 13));
   yield;
   for (const G of GATES) K.gate(G);
   {
     const { c, f } = INFO, u = [f[1], -f[0]], y = h(c[0], c[1]);
-    for (const e of [-0.7, 0.7]) { p.box(0.08, 2.0, 0.08, POST, c[0] + u[0] * e, y + 0.95, c[1] + u[1] * e); K.solids.push({ x: c[0] + u[0] * e, z: c[1] + u[1] * e, yaw: 0, hx: 0.05, hz: 0.05 }); }
-    p.box(1.66, 1.0, 0.04, 0xcfcdc7, c[0], y + 1.45, c[1], K.yawOf(f));
+    if (lay) lay.put('ibody', c[0], y, c[1], K.yawOf(f));
+    for (const e of [-0.7, 0.7]) { if (!lay) p.box(0.08, 2.0, 0.08, POST, c[0] + u[0] * e, y + 0.95, c[1] + u[1] * e); K.solids.push({ x: c[0] + u[0] * e, z: c[1] + u[1] * e, yaw: 0, hx: 0.05, hz: 0.05 }); }
+    if (!lay) p.box(1.66, 1.0, 0.04, 0xcfcdc7, c[0], y + 1.45, c[1], K.yawOf(f));
     K.face('info', c, f, y + 0.97, 0.03);
   }
   yield;
@@ -402,12 +441,16 @@ function* buildWay(world, group, shadows) {
     const L = road(ARCH_S, -ARCH_HALF), R = road(ARCH_S, ARCH_HALF), yl = h(L[0], L[1]), yr = h(R[0], R[1]), y0 = Math.min(yl, yr);
     const TOP = 6.35, BEAM = 1.3;
     for (const [q, yy] of [[L, yl], [R, yr]]) {
-      p.box(0.4, y0 + TOP - yy + 0.1, 0.4, 0x9a9fa6, q[0], (yy - 0.1 + y0 + TOP) / 2, q[1]);
-      p.box(0.9, 0.18, 0.9, CONCRETE, q[0], yy + 0.04, q[1]);
+      if (lay) { const t = Math.atan2(D[0], D[1]); lay.put('archleg', q[0], yy, q[1], t, 0.88, { sy: y0 + TOP - yy }); lay.put('archfoot', q[0], yy, q[1], t); }
+      else {
+        p.box(0.4, y0 + TOP - yy + 0.1, 0.4, 0x9a9fa6, q[0], (yy - 0.1 + y0 + TOP) / 2, q[1]);
+        p.box(0.9, 0.18, 0.9, CONCRETE, q[0], yy + 0.04, q[1]);
+      }
       K.solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.22, hz: 0.22, tall: 7 });
     }
     const mid = road(ARCH_S, 0);
-    p.box(ARCH_HALF * 2 + 0.4, BEAM, 0.3, 0xe9e8e3, mid[0], y0 + TOP - BEAM / 2, mid[1], Math.atan2(-W[1], W[0]));
+    if (lay) lay.put('archbeam', mid[0], y0 + TOP - BEAM, mid[1], Math.atan2(D[0], D[1]));
+    else p.box(ARCH_HALF * 2 + 0.4, BEAM, 0.3, 0xe9e8e3, mid[0], y0 + TOP - BEAM / 2, mid[1], Math.atan2(-W[1], W[0]));
     // (each face: AUDRU on its viewer's left, CIRCUIT on the right)
     const hw = (ARCH_HALF + 0.2) / 2;
     for (const f of [[-D[0], -D[1]], [D[0], D[1]]]) { K.face('al', mid, f, y0 + TOP - BEAM, 0.15, null, -hw); K.face('ar', mid, f, y0 + TOP - BEAM, 0.15, null, hw); }
@@ -417,28 +460,32 @@ function* buildWay(world, group, shadows) {
     const yaw = Math.atan2(D[0], D[1]);
     for (const e of [-0.95, 0.95]) {
       const c = [TANKS.c[0] + W[0] * e, TANKS.c[1] + W[1] * e], y = h(c[0], c[1]);
+      K.solids.push({ x: c[0], z: c[1], yaw: Math.atan2(-D[1], D[0]), hx: 1.75, hz: 0.9 });
+      if (lay) { lay.put('tank', c[0], y, c[1], Math.atan2(-D[1], D[0]) + (e > 0 ? Math.PI : 0)); continue; }
       const g = new THREE.CylinderGeometry(0.85, 0.85, 3.4, 18);
       g.rotateX(Math.PI / 2);
       K.geos.push(g);
       p.add(g, 0xeeeeea, c[0], y + 1.2, c[1], yaw);
       for (const t of [-1.1, 1.1]) p.box(1.3, 0.55, 0.3, CONCRETE, c[0] + D[0] * t, y + 0.2, c[1] + D[1] * t, yaw);
       p.box(0.12, 0.18, 0.12, 0x8a8d93, c[0], y + 2.1, c[1]);
-      K.solids.push({ x: c[0], z: c[1], yaw: Math.atan2(-D[1], D[0]), hx: 1.75, hz: 0.9 });
     }
   }
   yield* K.finish(700);
 }
 
 // road 102's end: the pylon, the sandwich board, the bollards and their rails
-function* buildMouth(world, group, shadows) {
-  const K = kitFor(world, group, shadows), { p, h } = K;
+function* buildMouth(world, group, shadows, o) {
+  const K = kitFor(world, group, shadows, o), { p, h, lay } = K;
   K.pylon(PYLON_A, 'pa', 'pab');
   {
     const { c, f } = ABOARD, u = [f[1], -f[0]], y = h(c[0], c[1]), yaw = K.yawOf(f);
     // the board on a timber skid: a beam on the ground, two short legs, the board on them
-    p.box(2.3, 0.22, 0.32, 0x5b5148, c[0], y + 0.08, c[1], yaw);
-    for (const e of [-0.85, 0.85]) p.box(0.08, 0.5, 0.08, 0x5b5148, c[0] + u[0] * e, y + 0.4, c[1] + u[1] * e, yaw);
-    p.box(2.04, 0.94, 0.05, 0xd6d5d0, c[0], y + 1.07, c[1], yaw);
+    if (lay) lay.put('aboard', c[0], y, c[1], yaw);
+    else {
+      p.box(2.3, 0.22, 0.32, 0x5b5148, c[0], y + 0.08, c[1], yaw);
+      for (const e of [-0.85, 0.85]) p.box(0.08, 0.5, 0.08, 0x5b5148, c[0] + u[0] * e, y + 0.4, c[1] + u[1] * e, yaw);
+      p.box(2.04, 0.94, 0.05, 0xd6d5d0, c[0], y + 1.07, c[1], yaw);
+    }
     K.face('ab', c, f, y + 0.62, 0.03);
     K.face('abb', c, [-f[0], -f[1]], y + 0.62, 0.03);
     K.solids.push({ x: c[0], z: c[1], yaw: Math.atan2(-u[1], u[0]), hx: 1.15, hz: 0.18 });
@@ -449,19 +496,22 @@ function* buildMouth(world, group, shadows) {
   const railed = (i) => RAILED.some(([a, b]) => i >= a && i <= b);
   BELLS.forEach(([x, z], i) => {
     const y = h(x, z);
-    p.add(bell, 0xb3b0a9, x, y + 0.17, z);
-    if (railed(i)) p.box(0.06, 0.72, 0.06, STEEL, x, y + 0.7, z);
+    if (lay) { lay.put('bell', x, y, z, i * 1.9, 0.9 + 0.1 * Math.sin(i * 5)); if (railed(i)) lay.put('bpost', x, y, z, 0); }
+    else p.add(bell, 0xb3b0a9, x, y + 0.17, z);
+    if (railed(i) && !lay) p.box(0.06, 0.72, 0.06, STEEL, x, y + 0.7, z);
     K.solids.push({ x, z, yaw: 0, hx: 0.24, hz: 0.24 });
   });
   for (const [a, b] of RAILED) for (let i = a; i < b; i++) {
     const [x0, z0] = BELLS[i], [x1, z1] = BELLS[i + 1], l = Math.hypot(x1 - x0, z1 - z0), y = (h(x0, z0) + h(x1, z1)) / 2;
-    p.box(l, 0.07, 0.07, STEEL, (x0 + x1) / 2, y + 1.03, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0));
+    if (lay) { const m = [-(z1 - z0) / l, (x1 - x0) / l]; lay.stretch('bpipe', [x0, z0], [x1, z1], h(x0, z0), h(x1, z1), m, m, 1, { len: 1 }); }
+    else p.box(l, 0.07, 0.07, STEEL, (x0 + x1) / 2, y + 1.03, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0));
     K.solids.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: Math.atan2(-(z1 - z0), x1 - x0), hx: l / 2, hz: 0.06 });
   }
   yield* K.finish(700);
 }
 
-export function createAudruEntry(scene, world, { shadows = true } = {}) {
+export function createAudruEntry(scene, world, { shadows = true, shine = false, phone = false } = {}) {
+  if (PRN_PREVIEW) { askPage('yard'); askPage('audru'); }
   // the barrier's stacks to the physics at once (as the rallycross's), with the hard back behind the second row
   const { stacks, depth } = wallRows(FRONT, backOf, () => 2);
   world.addSolids(wallBack(FRONT, backOf, depth));
@@ -473,7 +523,10 @@ export function createAudruEntry(scene, world, { shadows = true } = {}) {
     group.name = name;
     scene.add(group);
     groups.push(group);
-    jobs.add(function* () { yield* fn(group); }, name);
+    jobs.add(function* () {
+      const page = PRN_PREVIEW ? yield* bakedPage('yard') : null;
+      yield* fn(group, { page, shine, phone });
+    }, name);
   };
   return {
     info: () => ({ hair, mouth, stacks: stacks.length, groups: groups.map((g) => [g.name, g.children.length]) }),
@@ -481,12 +534,12 @@ export function createAudruEntry(scene, world, { shadows = true } = {}) {
       if (!car) return;
       if (!hair && Math.hypot(car.x - HAIR[0], car.z - HAIR[1]) < HAIR_NEAR && world.ready(HAIR[0], HAIR[1]) && world.ready(-260, -170) && world.ready(-207, -212)) {
         hair = true;
-        start('audru hairpin barrier', (g) => buildBarrier(world, scene, g, shadows, giving, stacks, depth));
-        start('audru way in', (g) => buildWay(world, g, shadows));
+        start('audru hairpin barrier', (g, o) => buildBarrier(world, scene, g, shadows, giving, stacks, depth, o));
+        start('audru way in', (g, o) => buildWay(world, g, shadows, o));
       }
       if (!mouth && Math.hypot(car.x - MOUTH[0], car.z - MOUTH[1]) < MOUTH_NEAR && world.ready(MOUTH[0], MOUTH[1]) && world.ready(...PYLON_A.c)) {
         mouth = true;
-        start('audru road 102 end', (g) => buildMouth(world, g, shadows));
+        start('audru road 102 end', (g, o) => buildMouth(world, g, shadows, o));
       }
     },
   };

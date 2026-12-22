@@ -108,8 +108,8 @@ void main() {
 // Returns { update(camera, elapsed, world), amount (the look's `gmist`, LOW MIST: 0 none, 1 every patch), size (the look's
 // `gmsize`, LOW MIST SIZE: 1 a car's length to half a bus's, about a metre to two and a half high), detail }.
 // The medium mist is the same made again with its floor `lift` metres up and bigger patches (`big`), its own seed.
-export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 = 0, big = 1, seed: seed0 = 4111, amount: amount0 = 0.45, spread: spread0 = 0, name = 'ground mist' } = {}) {
-  const N = phone ? 36 : 100, B = phone ? 64 : 90;      // (patches, and the box round the camera, m a side)
+export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 = 0, big = 1, seed: seed0 = 4111, amount: amount0 = 0.45, spread: spread0 = 0, name = 'ground mist', count = phone ? 36 : 100, box = phone ? 64 : 90 } = {}) {
+  const N = count, B = box;      // (patches, and the box round the camera, m a side)
   let seed = seed0;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // each patch: where it began in the box (0 to 1), how fast it drifts, its weave, and its own number
@@ -145,7 +145,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   haze.inAside(mesh, false);             // (not in the small looks round the car, nor the water's mirror)
   scene.add(mesh);
 
-  let amount = amount0, lift = lift0, spread = spread0, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
+  let spot = null, amount = amount0, lift = lift0, spread = spread0, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
   const sized = () => {
     // (the size slider reaches the height most: "how long it reaches from the lower level"; the width a little less)
     // (the width slider, `gmwide` LOW MIST WIDTH, widens them alone: Martin 17 Dec, "wider diameter ... as an additional tweaking option")
@@ -180,7 +180,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       a *= Math.min(1, Math.max(0, (d - 3 - hw * 0.3) / (8 + hw * 0.4)));
       // (in drifting stretches, not evenly: a broad slow pattern over the land says how many of them show there)
       const cl = 0.55 + 0.45 * Math.sin(x * 0.019 + 1.3 + t * 0.004) * Math.sin(z * 0.023 - 0.7);
-      a *= Math.min(1, Math.max(0, (amount * (0.5 + cl) - r) * 6));
+      a *= Math.min(1, Math.max(0, ((amount + (spot ? spot.add * Math.max(0, 1 - Math.hypot(x - spot.x, z - spot.z) / spot.r) : 0)) * (0.5 + cl) - r) * 6));
       if (a <= 0.01 || inHouse[i]) { inst[o + 3] = 0; continue; }     // (no ground asked for one that does not show)
       // (its foot on the ground under each of its five columns, never in it: a sheet put into the ground was cut by it
       // in a straight line, Martin 17 Dec, "the leading edge ... fairly straight cut"; and one level foot over a slope
@@ -209,6 +209,8 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     // height and own numbers, the ground under each, how many are in use)
     inst, shape, low, get count() { return n; },
     get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); },
+    // (a place that has mist of its own whatever the amount: { x, z, r, add }, add at its middle and none r metres off)
+    set spot(v) { spot = v; },
     get size() { return size; }, set size(v) { size = Math.min(3, Math.max(0.3, v)); },
     get spread() { return spread; }, set spread(v) { spread = Math.min(1.2, Math.max(0, v)); },
     get lift() { return lift; }, set lift(v) { lift = Math.min(30, Math.max(0, v)); },
@@ -216,7 +218,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     get detail() { return detail; },
     set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); g.instanceCount = n; if (next >= n) next = 0; },
     update(camera, elapsed, world) {
-      mesh.visible = amount > 0.01 && n > 0;
+      mesh.visible = (amount > 0.01 || (spot !== null && Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z) < spot.r + B / 2)) && n > 0;
       if (!mesh.visible || !world) return;
       if (size !== sizeWas || wide !== wideWas) sized();
       const t = elapsed % 3600;

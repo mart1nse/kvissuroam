@@ -1664,6 +1664,13 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   down the hill"): after every bake of the city, `ahvenisto-aprons.py` and `ahvenisto-photo.py`, then the KTX2 and
   `ahvenisto-grass.py` (`tools/fin/README.md`); and the ground's program draws tussocks over it out to 300 m (`FIN_SWARD`,
   the field's own picture read again at 17 and 29 m; `?sward=0`).
+- The circuit's life (22 Dec 2026; Martin: "list the 10 things that would make the whole track experience more life-like, with
+  still including a bit of artsy film like look ... implement them"; `tools/fin/README.md` has all ten and their switches): people,
+  tents, vans, flags, swans and birds are one file of Blender units (`tools/fin/blender/life.py`) laid by rule in
+  `src/world/hml/life.js`, merged by squares of ground and moved by one program from the clock and the car's place: nothing on
+  the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; a crowd has a
+  whole form near and a 65-triangle one beyond (`within` / `beyond`, the same sphere); nothing with a real name, sponsor or face.
+  The film look's `halo` and `print` are 0 in every other city.
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
@@ -1698,6 +1705,49 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
 - The steps at the first right bend are drawn by `src/race/vallisteps.js` there: granite courses, a coping, one straight
   handrail. The wall the car meets and the treads' heights are `valli.js`'s own, as they were.
 - Orident (Jakobi 40) keeps its breaking glass as it is: `src/world/orident.js` is not part of the remaster.
+- The old centre and Karlova past 45 m of the lap (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
+  order; Martin, 22 Dec: "perhaps try the city centre streets and houses lika küüni, rüütli magasiini and all the
+  neghbourhood, also do karlova aswell"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
+  parts as copies near the car (`houseparts.js` on `src/world/partkit.js`), never a model a house. A wall a place has painted by hand
+  (`skinHouses`) keeps its paint and gets no parts (`frontAt`), only depth (`relief.js`); in these squares a computer draws its
+  painted windows and doors again as shapes over the paint (`sash`, `doorShape`: 4 cm a pixel was a blur from the pavement),
+  a window with a painted surround under a Blender one (`kitFronts`). The painters' `P.win` and `P.door` do it by themselves.
+  A step of a few centimetres on a part leans its narrow faces to the front (`soften.py`), or it draws a row of dark dashes.
+- Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
+  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks.bin`, drawn and felt by `src/world/hml/walks.js` as
+  Hämeenlinna's. None within 45 m of the lap: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
+  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again.
+
+## The Pärnu remaster in Blender, behind `?fin=1` (22 Dec 2026)
+Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever
+else was hand built. then move on to the city, starting from POI points and then moving to all other areas too. house fronts,
+real color, texture, 3d depth etc etc. pavement: type, high kerbs, sidewalks. greenery aswell, make it rich. use blender in all
+steps". `PRN_PREVIEW` in `src/city.js` is the one switch (`?city=parnu&fin=1`; `&prnrev=0` takes it off again); every new piece
+asks that, and a plain Pärnu page asks for none of its files.
+- Nothing a car meets changes on the Audru circuit, its rallycross or beside them (their records): walls, solids, kerbs, tyre
+  walls and garage doors are the old ones, only what is drawn over them is new. `node tools/toome-parity.mjs lap=audru` and
+  `lap=rx` (dev server; `from= to=` a part) compare the plain page and the flagged one; run both before a merge that touches
+  Audru, and `Q=fin=1 node tools/audru-garage-test.mjs` where the garages change.
+- How it is made: `tools/prn/blender/<page>.py` (`kit.py` the paints and the bake, `house.py` a house's walls, windows, cornices
+  and roofs) writes one page a place: `public/data/prn/bake/<page>.bin` (shapes), one 2048 colour picture and one of relief and
+  gloss, packed, with the shade of the models' own corners baked in. The game takes a page with `askPage` / `bakedPage`
+  (`src/world/prn/blend.js`) in a queued job and sets its units down with `createLay` (`stretch` along a line, `put` one),
+  merged a stretch at a time. `dress.js` lays bays, corners and cornices round a map block's walls, `plates.js` raised walks and
+  lawns (one raster the car is lifted by, `world.addBump`) with their kerbs and borders. A page that did not come leaves the
+  plain build standing.
+- Painted house fronts (`skinHouses`, some 40 places) get Blender's windows, sashes, casings, sills, doors with their steps, shop windows, belts,
+  cornices, gutters and pipes (`tools/prn/blender/fronts.py`, the page `fronts`; `src/world/prn/frontfine.js`): what the painter paints is noted
+  (`relief.js`: `wins`, `doors`, `shops`, `belts`, its bars and colours), so a front built after a photo keeps the photo's windows. A new front needs
+  nothing for it but the painter's own `win`, `door`, `boards`, `brick`; a shop pane drawn by hand is pushed to `relief.shops`. A part laid to another
+  size keeps its edges (`fit`). Up close the wall itself is its boards, bricks, stones or plaster at the painter's own pitch
+  (`src/world/prn/wallgrain.js`, the four channels of one 256 px picture made from `public/data/tiles`; one program for all fronts).
+  Phones have the parts' simple forms within 70 m.
+- A merged piece of `createLay` says `userData.noOcc`: the hidden-things check took its box again whenever it came into the scene (40 ms at once in the
+  old town).
+- A place that is not on a lap may change what a car meets (the Mud Baths' garden is a raised walk with high kerbs).
+- No Porsche name, crest or lettering at Audru.
+- Pictures: `node tools/prn/blend-shots.mjs <dir> "q=fin=1" [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
+  own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
 
 ## The Tallinn remaster in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "start blender revamp also in tallinn. first up - focus on the velodrome and its elements. then the spawn area. then

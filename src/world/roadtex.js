@@ -248,12 +248,18 @@ export function createRoadPainter(world, size) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = '#0f0';
       ctx.lineWidth = 1.3;
-      const { x, z, from, boxes: bx } = raised;
+      const { x, z, mx, mz, from, boxes: bx, laid } = raised;
+      if (laid) ctx.fillStyle = ctx.strokeStyle = '#ff0';      // (Tartu's, measured: the tarmac brought to the stone where the map's is short of it, and the painted kerb pushed under it)
       for (let i = 0; i + 1 < from.length; i++) {
         if (bx[i * 4] > s.x0 + S + 2 || bx[i * 4 + 2] < s.x0 - 2 || bx[i * 4 + 1] > s.z0 + S + 2 || bx[i * 4 + 3] < s.z0 - 2) continue;
         ctx.beginPath();
         for (let j = from[i]; j < from[i + 1]; j++) ctx.lineTo(x[j], z[j]);
         ctx.stroke();
+        if (laid) {
+          for (let j = from[i + 1] - 1; j >= from[i]; j--) ctx.lineTo(x[j] - mx[j] * 1.6, z[j] - mz[j] * 1.6);
+          ctx.closePath();
+          ctx.fill();
+        }
         if (due(ctx)) yield;
       }
     }

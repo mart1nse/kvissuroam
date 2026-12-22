@@ -111,7 +111,7 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     for (let k = 0; k < 300 && stack.length; k++) {
       const o = stack.pop();
       for (const c of o.children) stack.push(c);
-      if (looked.has(o) || o.userData.occ || o.userData.occOf) continue;
+      if (looked.has(o) || o.userData.occ || o.userData.occOf || o.userData.noOcc) continue;      // (noOcc: a merged piece seen only from near, its box dearer than what it saves)
       if (!o.isMesh) continue;
       if (fits(o)) watch(o); else if (o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false) looked.add(o);
     }

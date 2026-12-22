@@ -24,6 +24,8 @@ const ROWS = [
   ['grain', 'GRAIN', 0, 0.08, 0.002],
   ['filmg', 'FILM GRAIN SHAPE', 0, 1, 0.05],
   ['fringe', 'LENS FRINGE', 0, 2, 0.05],
+  ['halo', 'WARM RIM ROUND LIGHTS (HALATION)', 0, 2, 0.05],
+  ['print', 'CINEMA PRINT COLOURS', 0, 1, 0.05],
   ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05],
   ['glow', 'GLOW', 0, 2, 0.05],
   ['knee', 'GLOW STARTS AT', 0.4, 1, 0.01],

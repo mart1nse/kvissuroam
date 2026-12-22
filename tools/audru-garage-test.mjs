@@ -12,7 +12,7 @@ const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
 await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
 const p = await ctx.newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&audru=1&city=parnu`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&audru=1&city=parnu${process.env.Q ? `&${process.env.Q}` : ""}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.evaluate(() => { for (const el of document.querySelectorAll('#hud, #lap, #rxlap, #minimap, #trackpills, #topbar, #online, #prnpills')) el.style.visibility = 'hidden'; });
 await p.evaluate(async () => { await __game.world.loadAround(60, 200, 400); __game.place({ x: 60, z: 215, yaw: 0 }); });

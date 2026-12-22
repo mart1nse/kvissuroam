@@ -17,6 +17,8 @@ import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { HML, RICH_LOOK } from '../../city.js';
 import RAILS from './ahvenisto-rails.json';
+import { trodden } from './bank.js';
+import { weedSpots } from './weeds.js';
 
 export const FIN_PLANTS = HML && RICH_LOOK && !(typeof location !== 'undefined' && /[?&]finPlants=0/.test(location.search));
 
@@ -105,8 +107,10 @@ const KINDS = [
   { name: 'reeds', cells: [10, 10], w: 1.3, h: 1.85, within: 130, hue: 0.12 },
   { name: 'willows', cells: [3, 3, 3], w: 1.7, h: 1.45, within: 170, hue: 0.12, sq: 160 },
   { name: 'birch saplings', cells: [11, 11, 11], w: 1.7, h: 2.5, within: 190, hue: 0.08, sq: 160 },
+  // (in the joints of slabs and at the foot of walls: small, their own green, src/world/hml/weeds.js)
+  { name: 'weeds', cells: [4, 5], w: 0.62, h: 0.4, within: 60, hue: 0, own: [0.2, 0.225, 0.085] },
 ];
-const SWARD = 0, HAIR = 1, HERB = 2, TANSY = 3, UMBEL = 4, HEATH = 5, REED = 6, WILLOW = 7, BIRCH = 8;
+const SWARD = 0, HAIR = 1, HERB = 2, TANSY = 3, UMBEL = 4, HEATH = 5, REED = 6, WILLOW = 7, BIRCH = 8, WEED = 9;
 // a stretch's mix: how thick its drifts lie (added to where a drift begins), its plants by share, its tint (r, g, b)
 const MIXES = [
   { full: 0.10, share: [[HAIR, 0.9], [SWARD, 1]], tint: [1.12, 0.98, 0.72] },                                    // tawny hair-grass, close and tall
@@ -170,11 +174,13 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
         }
       }
       if (k < 0 || by === 3 || !grass(px, pz) || !grass(px + 0.7, pz) || !grass(px - 0.7, pz) || !grass(px, pz + 0.7) || !grass(px, pz - 0.7)) continue;
-      if (world.roofAt(px, pz) > heightAt(px, pz) + 0.5) continue;
+      if (world.roofAt(px, pz) > heightAt(px, pz) + 0.5 || trodden(px, pz)) continue;
       lists[k].push(px, pz, hash(pz * 3.3, px * 1.7) * (0.35 + 0.65 * full) - 0.45 * (1 - full) + (by === 2 ? 0.25 : by === 1 ? -0.3 : 0), hash(pz * 1.9, px * 0.6), MIXES.indexOf(MX));
     }
     if (jobs.late()) yield;
   }
+  for (const [x, z, h] of weedSpots(phone)) lists[WEED].push(x, z, h, hash(z * 1.9, x * 0.6), 5);
+  yield;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), nv = new THREE.Vector3(), col = new THREE.Color();
   let total = 0;
   for (let k = 0; k < KINDS.length; k++) {
@@ -200,6 +206,7 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
         const o = (Math.min(under.h - 1, Math.max(0, Math.floor((z - G_Z0) / G_RES))) * under.w + Math.min(under.w - 1, Math.max(0, Math.floor((x - G_X0) / G_RES)))) * 4;
         col.setRGB(under.px[o] / 255, under.px[o + 1] / 255, under.px[o + 2] / 255, THREE.SRGBColorSpace);
         const l = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b, hue = K.hue, t = Math.min(1, hue * 2.2), b = (1.5 + 0.6 * hash(x, z)) / BRIGHT * Math.min(1, Math.max(0.07, l) / l);
+        if (K.own) { const f = (0.7 + 0.7 * hash(x * 1.3, z)) / BRIGHT * 0.5, dry = hash(z, x * 2.1) ** 2; im.setColorAt(j, col.setRGB(K.own[0] * f * (1 + 0.6 * dry), K.own[1] * f, K.own[2] * f)); continue; }
         im.setColorAt(j, col.setRGB((l + (col.r - l) * hue) * b * (1 + (T[0] - 1) * t), (l + (col.g - l) * hue) * b * (1 + (T[1] - 1) * t), (l + (col.b - l) * hue) * b * (1 + (T[2] - 1) * t)));
       }
       im.instanceColor.userData = { pastel: true };

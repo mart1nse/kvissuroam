@@ -22,6 +22,7 @@
 // instanced mesh of ten with one 128 px picture. Built with the circuit as the car comes; nothing else loads.
 import * as THREE from 'three';
 import { keepColour } from '../pastel.js';
+import { createLay, pageMaterial } from './blend.js';
 
 // [x, z] in the game's frame (x = E - 526300, z = 6473800 - N), where the photos show each post
 export const POSTS = [
@@ -121,7 +122,7 @@ export function postBoxes(posts, box, h, kit = null) {
     const y0 = Math.min(h(p.x, p.z), h(p.pole[0], p.pole[1])) - 0.05, cs = Math.cos(p.yaw), sn = Math.sin(p.yaw);
     // (a point a across, b along from the hut's middle: +a towards the track)
     const pt = (a, b) => [p.x + a * cs + b * sn, p.z - a * sn + b * cs];
-    box(p.x, y0, p.z, HUT_D / 2 + 0.3, 0.17, HUT_L / 2 + 0.45, p.yaw, pad);
+    box(p.x, y0, p.z, HUT_D / 2 + 0.3, kit?.hidden ? 0.15 : 0.17, HUT_L / 2 + 0.45, p.yaw, pad);   // (under the preview's own pad: seen when its post is broken)
     if (kit) { p.y0 = y0 + 0.17; box = (x, y, z, hx, hy, hz, yaw, c, fly = true) => kit.box(p, x, y, z, hx, hy, hz, yaw, c, fly); }
     const f = y0 + 0.17, T = 0.06;
     if (p.kind === 'open') {
@@ -279,6 +280,20 @@ export function hutKit() {
   return { pos, col, idx, box };
 }
 
+// The preview's posts (?city=parnu&fin=1): the units of tools/prn/blender/yard.py, a piece a post, where the plain ones
+// stand; the kit's own shapes are not drawn, only its parts that fly when a car breaks one, so it breaks as before.
+export function* finePosts(page, posts, h, { shine = false, shadows = false, phone = false } = {}) {
+  const mat = pageMaterial(page, { shine }), out = [];
+  for (const p of posts) {
+    const lay = createLay(page, { cell: 1e5, near: phone ? 50 : 110, name: 'marshal post' }), y0 = Math.min(h(p.x, p.z), h(p.pole[0], p.pole[1])) - 0.05;
+    lay.put(p.kind === 'open' ? 'mopen' : 'mhut', p.x, y0, p.z, p.yaw + Math.PI / 2);
+    lay.put('mpole', p.pole[0], y0, p.pole[1], p.face);
+    p.fine = yield* lay.meshes(mat, { shadows, moves: true });         // (its near and its far form)
+    out.push(...p.fine);
+  }
+  return out;
+}
+
 export function createHuts(group, world, posts, mesh, panels) {
   const total = posts.reduce((t, p) => t + (p.parts?.length || 0), 0);
   const geo = new THREE.BoxGeometry(1, 1, 1);
@@ -313,6 +328,7 @@ export function createHuts(group, world, posts, mesh, panels) {
     const A = pa.array, o = p.v0 * 3;
     for (let i = p.v0 * 3; i < p.v1 * 3; i += 3) { A[i] = A[o]; A[i + 1] = A[o + 1]; A[i + 2] = A[o + 2]; }
     pa.needsUpdate = true;
+    for (const m of p.fine || []) m.removeFromParent();
     // its parts fly: the way the car went, more for those nearer the hit, less for the heavy ones
     for (const c of p.parts) {
       const j = used++;

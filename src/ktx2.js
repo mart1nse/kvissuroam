@@ -4,6 +4,8 @@
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 
 let loader = null, workers = 0;
+// the page's loader if somebody made it already (the ground's photos do, as the page starts), else null
+export const ktx2Ready = () => loader;
 export function sharedKtx2(renderer, want = 1) {
   if (!loader) {
     loader = new KTX2Loader().setTranscoderPath(`${import.meta.env.BASE_URL}basis/`);

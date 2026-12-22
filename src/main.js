@@ -2276,7 +2276,7 @@ async function boot() {
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
   const walksReady = HML ? walksFile() : null;     // (Hämeenlinna's kerbs: asked for with the map)
-  const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA).catch((err) => { console.warn('track woods', err); return null; }) : null;
+  const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA, { phone: isTouch || !!xlow, tight: tightPhone }).catch((err) => { console.warn('track woods', err); return null; }) : null;
   $('#attribution').textContent = `Map data: ${world.meta.attribution}. Street furniture: © Mapillary, CC BY-SA. Shops: © OpenStreetMap contributors, ODbL`;
   try {
     carModels = await import('./cars/models/index.js');

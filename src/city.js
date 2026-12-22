@@ -92,6 +92,9 @@ export const HML = CITY === 'hameenlinna';
 // alike; ?city=tartu is the page as it is. Visual only: nothing a car touches, times or is judged by changes under it
 // (tools/toome-parity.mjs holds that). ?toome=0 on a flagged page is the same page without it, for side by side looks.
 export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
+// (the map squares of its old centre and Karlova, whose houses, kerbs and pavements are drawn as they stand there:
+// src/world/tartu/houses.js)
+export const HOUSE_SQUARES = new Set(['3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts

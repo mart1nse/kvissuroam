@@ -8,7 +8,8 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { reliefFor, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
+import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
+import { TOOME_PREVIEW } from '../city.js';
 
 export const tone = (rgb, k) => `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k) | 0},${Math.min(255, rgb[2] * k) | 0})`;
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -340,6 +341,33 @@ export function wallPlanes(world, secKey, base, pick) {
 export const skinLog = [];
 // the houses given painted fronts so far, { x, z, r } (src/world/stores.js leaves a store with a front of its own as it is)
 export const skinned = [];
+// the walls that have a painted front, by the 16 m square their pieces lie in: what is set on a house's own windows and
+// doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOOME_PREVIEW alone.
+const fronted = new Map();
+let frontedN = 0;
+function noteFront(W) {
+  for (let s = 0; ; s += 8) {
+    const t = Math.min(s, W.len), k = Math.floor((W.a[0] + W.ux * t) / 16) * 65536 + Math.floor((W.a[1] + W.uz * t) / 16);
+    const l = fronted.get(k);
+    if (!l) fronted.set(k, [W]); else if (l[l.length - 1] !== W) l.push(W);
+    if (t === W.len) break;
+  }
+  frontedN++;
+}
+export const frontsCount = () => frontedN;
+// does a painted front cover the wall that faces (nx, nz) at (x, z)?
+export function frontAt(x, z, nx, nz) {
+  if (!frontedN) return false;
+  const a = Math.floor(x / 16), b = Math.floor(z / 16);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const l = fronted.get((a + i) * 65536 + b + j);
+    if (l) for (const W of l) {
+      const dx = x - W.a[0], dz = z - W.a[1], s = dx * W.ux + dz * W.uz;
+      if (W.nx * nx + W.nz * nz > 0.95 && s > -0.3 && s < W.len + 0.3 && Math.abs(dx * W.nx + dz * W.nz) < 0.5) return true;
+    }
+  }
+  return false;
+}
 
 export function skinHouses(world, group, houses, { faces = () => true, ppm = 26, far = 11, shadows = true, debug = false, label = 'house fronts' } = {}) {
   const log = { label, walls: 0, px: 0, pages: 0, ms: 0, longest: 0, at: null };
@@ -405,6 +433,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         paintWall(P, W, spec, over, H);
         if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot });
         c.restore();
+        if (TOOME_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len });
         done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
@@ -478,7 +507,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       yield;
     }
     // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster alone, src/world/relief.js)
-    if (done.some((d) => d.relief)) yield* addRelief(group, done.map(({ W, spec, relief, ylo }) => relief && { relief, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' }).filter(Boolean), () => work.late());
+    if (done.some((d) => d.relief)) yield* addRelief(group, done.map(({ W, spec, relief, ylo }) => relief && { relief, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: !ownEaves(W.mid[0], W.mid[1]) && W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' }).filter(Boolean), () => work.late());
   }, label);                            // (a place can give its own name, so that the freeze profile says whose fronts took long)
 }
 

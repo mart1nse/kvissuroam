@@ -21,7 +21,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const p = await b.newPage(phone ? { viewport: TINY, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: TINY, deviceScaleFactor: +process.env.DPR || 1 });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 p.on('console', (m) => { if (m.type() === 'error' && /shader|WebGL|THREE/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 900)); });
-await p.goto(`http://127.0.0.1:5198/?drive&nointro&fin=1&city=tartu${q ? '&' + q : ''}`);
+await p.goto(`http://127.0.0.1:5198/?drive&nointro&fin=1&city=tartu&paint=1${q ? '&' + q : ''}`);
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(3000);
 for (const name of names.length ? names : Object.keys(VIEWS)) {

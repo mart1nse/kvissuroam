@@ -1,4 +1,5 @@
-// Depth for the painted house fronts along the Toomemägi lap: the remaster's first step, on a page with TOOME_PREVIEW
+// Depth for the painted house fronts along the Toomemägi lap (and since the same day in the centre and Karlova, whose other
+// houses are drawn with theirs: src/world/tartu/houses.js): the remaster's first step, on a page with TOOME_PREVIEW
 // alone (?city=tartu&fin=1; Martin, 22 Dec 2026, of ChatGPT's plan in agents/from-chatgpt.md: "recessed windows, sills,
 // cornices ... Prefer modifying existing facade paint at its existing resolution"). A front is one flat picture a hand's
 // breadth before the map's wall (houseskin.js, `facade` in vallistreet.js), so from the car its windows lie in the wall
@@ -12,7 +13,7 @@
 // Nothing here is solid or known to the world: no wall, ledge or prop is added or moved, and where a car can reach
 // (under REACH) nothing stands out more than 4 cm of the painted front. tools/toome-parity.mjs holds that.
 import * as THREE from 'three';
-import { TOOME_PREVIEW } from '../city.js';
+import { TOOME_PREVIEW, HOUSE_SQUARES } from '../city.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
 import LAP from '../race/track.json';
@@ -37,10 +38,13 @@ function nearLap(x, z) {
   return false;
 }
 
+const hasHouses = (x, z) => HOUSE_SQUARES.has(`${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`);
 // a front's notes for its painter to write its windows and belts in, or null (another page, or far from the lap)
 export function reliefFor(...at) {
-  return TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z)) ? { wins: [], belts: [] } : null;
+  return TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z) || hasHouses(x, z)) ? { wins: [], belts: [] } : null;
 }
+// (the centre's and Karlova's houses have eaves, gutters and rain pipes of their own: src/world/tartu/houses.js)
+export const ownEaves = (x, z) => hasHouses(x, z) && !nearLap(x, z);
 
 const DARK = '26,20,34';
 function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest at its top (or its foot: up)

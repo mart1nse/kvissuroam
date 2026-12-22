@@ -168,7 +168,7 @@ function picture(phone, more) {
         if (Math.max(jx, jz) > 0.041) g *= 0.55;
       } else if (band === 4) {                      // short grass: blades light over dark gaps, a paler tuft here and there
         const tuft = soft(u, v, 8);
-        g = 0.62 + 0.5 * (tuft - 0.5) + 0.42 * (rnd() - 0.42);
+        g = 0.7 + 0.5 * (tuft - 0.5) + 0.5 * (rnd() - 0.45);
         warm = 0.1 * (soft(u, v, 4) - 0.45);
       } else {
         const a = Math.floor(mx / 0.5), row = Math.floor(my / 0.5), sh = (row & 1) * 0.25, m2 = (mx + sh) % 0.5, q = Math.floor((mx + sh) / 0.5) % 4;
@@ -242,7 +242,7 @@ function* squareSteps(L, segs, raw) {
     // the walk's own shade by the photo's there, a little; behind a kerb the photo's own ground
     const r = lin(L.tone[ln * 3]), g = lin(L.tone[ln * 3 + 1]), b = lin(L.tone[ln * 3 + 2]), lum = 0.3 * r + 0.59 * g + 0.11 * b;
     const f = kd === 1 ? 0.88 + 0.24 * Math.min(1, lum / 0.35) : 1, top = pav === 2 ? SETT : pav === 1 ? SLAB : TAR;
-    for (let c = 0; c < 3; c++) { way[c] = top[c]; grass[c] = 0.82 * (c === 0 ? r : c === 1 ? g : b); }
+    for (let c = 0; c < 3; c++) { way[c] = top[c]; grass[c] = (L.v === null ? 0.82 : 1.9) * (c === 0 ? r : c === 1 ? g : b); }
     const band = PAVED[pav], bm = PM[pav], STN = BAND_.stone, GR = BAND_.grass || BAND_.tar;
     for (let c = 0; c <= cuts[k]; c++) {
       const t = c / cuts[k], x = L.x[i] + (L.x[j] - L.x[i]) * t, z = L.z[i] + (L.z[j] - L.z[i]) * t;

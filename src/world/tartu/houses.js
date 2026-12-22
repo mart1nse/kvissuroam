@@ -11,13 +11,12 @@
 //    go to the generic builder as before; a colour set by hand is kept.
 // Only for the eye: the world's walls, roofs and ground are the map's own (tools/toome-parity.mjs).
 import * as THREE from 'three';
-import { DATA } from '../../city.js';
+import { DATA, HOUSE_SQUARES } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
 import { HOUSE_GLSL } from '../hml/houses.js';
 
-export const HOUSE_SQUARES = new Set(['3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
 // by kind (tools/tartu/houses.py KIND)
 export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13 };
 export const LOOK = {

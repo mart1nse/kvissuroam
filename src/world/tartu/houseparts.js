@@ -9,6 +9,7 @@
 import { createPartCopies } from '../partkit.js';
 import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT, hash } from './houses.js';
 import { SURFACE } from '../data.js';
+import { frontAt, frontsCount } from '../houseskin.js';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone (0: none there), whether it casts
 const UNITS = [
@@ -63,8 +64,9 @@ function partsOf(world, s, D, rows, row0, H, out) {
     if (w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2) continue;
     const nx = -w.uz, nz = w.ux, yaw = Math.atan2(nx, nz), sh = w.top / w.nf, kind = w.style & 3, face = (w.style & FRONT) !== 0;
     const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, 0, sx, sy, sz, col, solid);
-    // ---- mouldings along the wall
-    if ((old && (rec !== KIND.stonetimber || w.nf > 1)) || (classic && face)) {
+    // ---- mouldings along the wall (none where a place has painted the front by hand: the paint has its own, and
+    // src/world/relief.js gives them depth)
+    if (!frontAt(w.ax + w.ux * w.L / 2, w.az + w.uz * w.L / 2, nx, nz) && ((old && (rec !== KIND.stonetimber || w.nf > 1)) || (classic && face))) {
       const k = classic ? 0.24 : 0.07, a = past(w, false) ? k : 0, b = past(w, true) ? k : 0, l = w.L + a + b, u = (w.L + b - a) / 2;
       if (old) for (let j = 1; j < w.nf; j++) at(u, j * sh - 0.04, 'belt', l, 1, 1, trim);
       else {
@@ -72,7 +74,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
         if (w.level) at(u, w.top - 0.02, 'cornice', l, Math.min(1, w.top / 6), 1, trim);
       }
     }
-    const n = w.nc;
+    const n = w.nc, bare = (u) => !frontAt(w.ax + w.ux * u, w.az + w.uz * u, nx, nz);
     if (!n || kind === WINDOWLESS || w.L <= 2 * EDGE) continue;
     const cw = (w.L - 2 * EDGE) / n;
     // the granite steps from a door's threshold down to the ground before it; false where the door stands too high or in the ground
@@ -85,10 +87,11 @@ function partsOf(world, s, D, rows, row0, H, out) {
     };
     // an old town balcony over the street, on some houses, where no door stands under it
     const bal = classic && face && w.nf > 1 && n >= 3 && sh > 3.3 && s7 > 0.66 && w.L > 7 && w.door !== n >> 1 && !(w.style & SHOP) ? n >> 1 : -1;
-    if (bal >= 0) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
+    if (bal >= 0 && bare(EDGE + (bal + 0.5) * cw)) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
     let signed = false;
     for (let i = 0; i < n; i++) {
       const x = EDGE + (i + 0.5) * cw, two = (w.style & TWODOORS) !== 0 && i === n - 1 - w.door && i !== w.door, door = i === w.door || two;
+      if (!bare(x)) continue;
       if (door) {
         const gate = two && classic, th = -Math.min(pl, 0.3);
         const dh = gate ? Math.min(3.1, sh - 0.4) : Math.min(2.15, sh - 0.6), head = dh + (gate ? 0 : Math.min(classic ? 0.75 : 0.5, Math.max(0, sh - 0.55 - dh)));
@@ -201,8 +204,10 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
     }
     return { l, D, row0: houses.first[key] };
   }
-  return createPartCopies(scene, world, {
+  const parts = createPartCopies(scene, world, {
     units: UNITS, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index,
     items(I, h, s, out) { partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
   });
+  let fronts = frontsCount();
+  return { ...parts, update(car) { if (frontsCount() !== fronts) { fronts = frontsCount(); parts.again(); } parts.update(car); } };
 }

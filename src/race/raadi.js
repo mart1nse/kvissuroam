@@ -116,6 +116,8 @@ function nearLine(x, z, r) {
   }
   return false;
 }
+// the stage's start line on the map (its circle takes a car there: src/race/gatezone.js)
+export const stageStart = P[START];
 export function onStage(road) {
   const pts = road.pts;
   if (!pts?.length || !pts.some(([x, z]) => x > 2250 && x < 3050 && z > 200 && z < 850)) return false;

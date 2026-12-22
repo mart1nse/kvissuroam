@@ -13,7 +13,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').slice(5);
 const PARNU = process.argv.includes('city=parnu'), CITY = PARNU ? 'parnu' : 'tartu', OFF = PARNU ? 'prnrev=0' : 'toome=0';
 const root = new URL('../../', import.meta.url), lap = (PARNU ? ['audru', 'audrurx'] : ['track', 'raadi', 'dragpath']).flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
-const files = (PARNU ? ['public/data/prn/town/walks.bin'] : readdirSync(new URL('public/data/tartu/walks/', root)).filter((f) => f.endsWith('.bin')).map((f) => `public/data/tartu/walks/${f}`))
+const DIR = PARNU ? 'public/data/prn/town/walks/' : 'public/data/tartu/walks/';
+const files = readdirSync(new URL(DIR, root)).filter((f) => f.endsWith('.bin')).map((f) => DIR + f)
   .map((f) => { const b = readFileSync(new URL(f, root)); return b[0] === 0x1f ? gunzipSync(b) : b; });
 const DRAWN = PARNU ? [[3230, 2160], [2790, 1870]] : [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]];      // (where the drawing is compared: the old town and Endla; Karlova, the old town, Annelinn and Tammelinn)
 // the lines as walks.js reads them

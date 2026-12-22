@@ -65,7 +65,7 @@ colours and kerbs. `CITY=parnu` before a tool works on Pärnu, `TT=<folder>` say
     CITY=parnu TT=/tmp/pt python -I tools/tartu/sources.py <estonia.osm.pbf> <E_401_hoone_ka.shp>
     CITY=parnu TT=/tmp/pt python tools/tartu/houses.py            # public/data/prn/town/houses, 16,000 houses
     CITY=parnu TT=/tmp/pt python -I tools/tartu/kerbs.py <sheets>  # tools/prn/kerbs.npz, the 2023 flight
-    CITY=parnu TT=/tmp/pt python tools/tartu/walks.py             # public/data/prn/town/walks.bin
+    CITY=parnu TT=/tmp/pt python tools/tartu/walks.py             # public/data/prn/town/walks, a file a map square
     node tools/tartu/walks-test.mjs city=parnu                    # none within reach of Audru's laps, a car over 24 kerbs
 
 Its colours read off street photographs are `tools/prn/looks.txt` (934 houses, by square and number); the kinds are those of

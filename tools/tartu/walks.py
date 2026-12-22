@@ -9,8 +9,8 @@ is, where it dips at a drive or a crossing, the grass strip behind it, the pavem
 makes lines of it: short holes closed (a parked car stood there), the figures evened along the street, a pavement stopped at
 the house fronts, its paving from OpenStreetMap (slabs, setts, asphalt), the ground's rise set against the map's own ground.
 The town's flat streets (Rüütli, Küüni, the town hall square) have no step in the flight and get none.
-Writes public/data/tartu/walks/, a file a map square (`squares`), or a smaller town's one walks.bin (src/world/hml/walks.js
-draws it and lifts the car by it):
+Writes public/data/tartu/walks/, a file a map square (`squares`; Pärnu's in public/data/prn/town/walks/). src/world/hml/walks.js
+draws it and lifts the car by it:
   'TWK1', count; a line: Int32 x, z (cm), Uint16 points, Uint8 kind (1 a pavement, 2 a kerb with grass behind), Uint8 paving
   (0 asphalt, 1 slabs, 2 setts), Uint8 r, g, b of the ground behind, 1 where it is a neighbour square's (felt, not drawn); then a point: Int16 dx, dz (cm from the last), Uint8
   the whole width (5 cm), kerb height (mm), grass strip's width (5 cm), the back's rise (2 mm). The carriageway lies on the
@@ -242,15 +242,7 @@ def main():
     print('lines', len(keep), 'pavements km', round(km[0] / 1000, 1), 'kerbs with grass km', round(km[1] / 1000, 1), 'points', sum(len(q) for *_, q in keep))
     hh = np.concatenate([q[:, 3] for *_, q in keep])
     print('kerb heights, cm: a tenth under', round(np.percentile(hh, 10) * 100, 1), 'the middle', round(np.median(hh) * 100, 1), 'a tenth over', round(np.percentile(hh, 90) * 100, 1))
-    if frame.CITY == 'tartu':
-        squares([(k, pav, rgb, q, 0) for k, pav, rgb, q in keep])
-    else:
-        blob = packed([(k, pav, rgb, q, 0) for k, pav, rgb, q in keep])
-        if len(blob) > 600000:                                   # (a whole city's goes packed, walks.js unpacks it)
-            print(len(blob) // 1024, 'KB before it is packed')
-            blob = gzip.compress(blob, 9, mtime=0)
-        open(os.path.join(frame.OUT, 'walks.bin'), 'wb').write(blob)
-        print('walks.bin', len(blob) // 1024, 'KB')
+    squares([(k, pav, rgb, q, 0) for k, pav, rgb, q in keep])
     for i, at in enumerate(os.environ.get('AT', '').split(';') if os.environ.get('AT') else []):
         picture(keep, at, f"{os.environ.get('PNG', '/tmp/tt/walks')}{i}.png")
 

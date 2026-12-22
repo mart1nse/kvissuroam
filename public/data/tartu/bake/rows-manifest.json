@@ -1,8 +1,8 @@
 {
  "blender": "5.3.1",
- "samples": 12,
- "bytes": 1247396,
- "hash": "7a6047c27689",
+ "samples": 48,
+ "bytes": 1267296,
+ "hash": "af3d6008790a",
  "triangles": {
   "garden0": 4595,
   "garden1": 4563,

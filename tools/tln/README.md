@@ -78,6 +78,16 @@ plan's numbers (`world.addBump` without a kerb's knock). What the map has there 
 forecourt that is gravel) is left out by `kadriWallHide`, `kadriClear` and `kadriVectors`. Check: `node tools/tln-kadri-test.mjs`,
 `freeze-profile route=tlnkadriorg`.
 
+## A shell: the song festival grounds
+
+`<python with bpy> tools/tln/blender/laulu.py` (5 s) writes the arch, the singers' stand, the hall behind it, the wings and both towers
+(`laulu.bin`) and the numbers a car meets (`lauluplan.json`). All of it measured in the arch's own frame from the Land Board's low laser
+flights: the shell's surface is a polynomial fitted to them, the stand's rows, floors and parapets are read from them; colours and glass
+from slanted air photos and street photos. `src/world/tln/laulublend.js` sets it down: the stand and the shell carry a car as slabs, the
+walls under them are ledges with a top of their own (a solid's top would count from the shell over it), and the map's low walls across
+both ways through under the wings go (`lauluWallHide`). The stone lines on the arena are `arenaLines` in `lauluvaljak.js`. Check:
+`node tools/tln-laulu-test.mjs` (1.5 minutes), `freeze-profile route=tlnlaulu`, `drawn-lap route=tlnlaulu`.
+
 ## Street furniture
 
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over

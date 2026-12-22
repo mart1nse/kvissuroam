@@ -17,62 +17,10 @@ import { CEED_GREEN } from '../cars/models/ceed.js';
 import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
 import { PARKING, rnd } from '../race/landmarks.js';
-import { uueturuParked } from '../race/uueturu.js';
-import { AKSI_CARS } from './aksi.js';
-import { SIRELI_CARS } from './sireli.js';
-import { POOTSMANI12_CARS } from './pootsmani12.js';
-import { COOP_CARS } from './coop.js';
-import { PEPLERI_CARS } from './pepleri.js';
-import { JAAAEG_CARS } from './jaaaeg.js';
-import { ARHITEKTI_CARS } from './arhitekti.js';
-import { ELVA_CARS } from './elva.js';
-import { VANEMUISE_CARS } from './vanemuise.js';
-import { KORVE_CARS } from './korvekula.js';
-import { KORVE2_CARS } from './korvekula2.js';
-import { RIIA_CARS } from './riia.js';
-import { TEATRI_CARS } from './teatripark.js';
-import { KORVE3_CARS } from './korvekula3.js';
-import { KORVE4_CARS } from './korvekula4.js';
-import { HARIDUSE10_CARS } from './hariduse10.js';
-import { NOELA_CARS } from './noela.js';
-import { RAADI_CARS } from './raadi.js';
-import { RAADI2_CARS } from './raadi2.js';
-import { LOUNA_CARS } from './lounakeskus.js';
-import { TURU_CARS } from './turu.js';
-import { TURU2_CARS } from './turu2.js';
-import { TURU4_CARS } from './turu4.js';
-import { RIIA2_CARS } from './riia2.js';
-import { ULIKOOLI_CARS } from './ulikooli.js';
-import { KALURI_CARS } from './kaluri.js';
-import { LENNUJAAM_CARS } from './lennujaam.js';
-import { ERM_CARS } from './erm.js';
-import { AOVERE_CARS } from './aovere.js';
-import { AOVERE2_CARS } from './aovere2.js';
-import { AOVERE3_CARS } from './aovere3.js';
-import { REHETARE_CARS } from './rehetare.js';
-import { RATTASEPA_CARS } from './rattasepa.js';
-import { VAKSALI_CARS } from './vaksali.js';
-import { LENNUAKADEEMIA_CARS } from './lennuakadeemia.js';
-import { ULENURME_KONSUM_CARS } from './ulenurmekonsum.js';
 import { still, stir } from '../still.js';
 import { TALLINN, PARNU, RAPLA, HML } from '../city.js';
-import { TLN_ROWS } from './tln/parkedtln.js';
-import { LAIKE_CARS } from './tln/laike.js';
-import { FK_CARS } from './tln/fkkart.js';
-import { RK_CARS } from './tln/roccakeskus.js';
-import { KL_CARS } from './tln/kopliliinid.js';
-import { UK_CARS } from './tln/ulemistekeskus.js';
-import { KR_CARS } from './tln/kristiinekeskus.js';
-import { LP_CARS } from './tln/linnahallpark.js';
-import { PT_CARS } from './tln/piritatee.js';
-import { PK_CARS } from './tln/pikakari.js';
-import { KD_CARS } from './tln/kadaka.js';
-import { ES_CARS } from './tln/estoniapst.js';
-import { PS_CARS } from './tln/peetriselver.js';
-import { PE_CARS } from './tln/peetrieast.js';
-import { PRN_ROWS, PRN_BUSES } from './prn/parkedprn.js';
+import { parts } from '../cities/parts.js';
 import { onTopOf } from '../cars/tops.js';
-import { AUDRU_ROWS, AUDRU_CARS } from './prn/audrupaddock.js';
 
 // ---------------------------------------------------------------- what stands where
 // paint: colour, and solid (not metallic) for the plain whites
@@ -149,6 +97,7 @@ function rowSpots(rows, models) {
   return out;
 }
 
+// (each city's own lists come with its code: src/cities/tartu-cars.js, tallinn-cars.js)
 // every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
 function allSpots() {
   // (Pärnu was getting Tartu's 566, at Tartu's places on Pärnu's map: three cars and a bus stood on the Audru circuit,
@@ -158,6 +107,7 @@ function allSpots() {
   if (RAPLA) return [];
   if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
   if (PARNU) {
+    const { PRN_ROWS, PRN_BUSES, AUDRU_ROWS, AUDRU_CARS } = parts.parnu;
     const out = rowSpots(PRN_ROWS, MODELS);
     PRN_BUSES.forEach(([x, z, yaw], i) => out.push({ key: `pb${i}`, x, z, yaw, id: 'bus', paint: null, bus: true }));
     out.push(...rowSpots(AUDRU_ROWS, MODELS));
@@ -165,63 +115,16 @@ function allSpots() {
     return out;
   }
   if (TALLINN) {
-    const out = rowSpots(TLN_ROWS, TLN_MODELS).filter((s) => !s.drop);
-    LAIKE_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `lk${i}`, x, z, yaw, id, paint }));
-    FK_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `fk${i}`, x, z, yaw, id, paint }));
-    RK_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `rk${i}`, x, z, yaw, id, paint }));
-    KL_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `kl${i}`, x, z, yaw, id, paint }));
-    UK_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `um${i}`, x, z, yaw, id, paint }));
-    KR_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `kr${i}`, x, z, yaw, id, paint }));
-    LP_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `lp${i}`, x, z, yaw, id, paint }));
-    PT_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `pt${i}`, x, z, yaw, id, paint }));
-    PK_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `pk${i}`, x, z, yaw, id, paint }));
-    KD_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `kd${i}`, x, z, yaw, id, paint }));
-    ES_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `ep${i}`, x, z, yaw, id, paint }));
-    PS_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `ps${i}`, x, z, yaw, id, paint }));
-    PE_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `pe${i}`, x, z, yaw, id, paint }));
+    const out = rowSpots(parts.tallinn.CAR_ROWS, TLN_MODELS).filter((s) => !s.drop);
+    for (const [k, list] of parts.tallinn.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint }));
     return out;
   }
   const out = rowSpots(PARKING, MODELS);
   for (const [k, paint] of AUDIS) if (out[k]) Object.assign(out[k], { id: 'audi200', paint });
   for (const k of KIAS) if (out[k]) Object.assign(out[k], { id: 'ceedsw', paint: 'sage' });
   for (let i = out.length - 1; i >= 0; i--) if (out[i].drop) out.splice(i, 1);   // after the decks: nothing else changes
-  uueturuParked().forEach((c, i) => out.push({ key: `u${i}`, ...c }));
-  AKSI_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `a${i}`, x, z, yaw, id, paint }));
-  SIRELI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `s${i}`, x, z, yaw, id, paint, lift }));
-  COOP_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `c${i}`, x, z, yaw, id, paint, lift }));
-  PEPLERI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `p${i}`, x, z, yaw, id, paint, lift }));
-  JAAAEG_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `j${i}`, x, z, yaw, id, paint, lift }));
-  ARHITEKTI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `ar${i}`, x, z, yaw, id, paint, lift }));
-  ELVA_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `el${i}`, x, z, yaw, id, paint, lift }));
-  VANEMUISE_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `vm${i}`, x, z, yaw, id, paint, lift }));
-  KORVE_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `kv${i}`, x, z, yaw, id, paint, lift }));
-  KORVE2_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `kw${i}`, x, z, yaw, id, paint, lift }));
-  RIIA_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `ri${i}`, x, z, yaw, id, paint, lift }));
-  TEATRI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `tp${i}`, x, z, yaw, id, paint, lift }));
-  KORVE3_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `kx${i}`, x, z, yaw, id, paint, lift }));
-  KORVE4_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `ky${i}`, x, z, yaw, id, paint, lift }));
-  HARIDUSE10_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `kz${i}`, x, z, yaw, id, paint, lift }));
-  NOELA_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `no${i}`, x, z, yaw, id, paint, lift }));
-  RAADI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `rd${i}`, x, z, yaw, id, paint, lift }));
-  RAADI2_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `re${i}`, x, z, yaw, id, paint, lift }));
-  LOUNA_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `lk${i}`, x, z, yaw, id, paint, lift }));
-  TURU_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `tu${i}`, x, z, yaw, id, paint, lift }));
-  TURU2_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `tv${i}`, x, z, yaw, id, paint, lift }));
-  TURU4_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `tz${i}`, x, z, yaw, id, paint, lift }));
-  ULIKOOLI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `uk${i}`, x, z, yaw, id, paint, lift }));
-  RIIA2_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `r2${i}`, x, z, yaw, id, paint, lift }));
-  KALURI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `ka${i}`, x, z, yaw, id, paint, lift }));
-  LENNUJAAM_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `lj${i}`, x, z, yaw, id, paint, lift }));
-  ERM_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `em${i}`, x, z, yaw, id, paint, lift }));
-  AOVERE_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `ao${i}`, x, z, yaw, id, paint, lift }));
-  AOVERE3_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `ak${i}`, x, z, yaw, id, paint, lift }));
-  AOVERE2_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `aj${i}`, x, z, yaw, id, paint, lift }));
-  REHETARE_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `rt${i}`, x, z, yaw, id, paint, lift }));
-  RATTASEPA_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `rs${i}`, x, z, yaw, id, paint, lift }));
-  VAKSALI_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `vk${i}`, x, z, yaw, id, paint, lift }));
-  LENNUAKADEEMIA_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `la${i}`, x, z, yaw, id, paint, lift }));
-  ULENURME_KONSUM_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `uk${i}`, x, z, yaw, id, paint, lift }));
-  POOTSMANI12_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `pt${i}`, x, z, yaw, id, paint, lift }));
+  parts.tartu.uueturuParked().forEach((c, i) => out.push({ key: `u${i}`, ...c }));
+  for (const [k, list] of parts.tartu.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift }));
   BUS_STOPS.forEach(([x, z, yaw], i) => out.push({ key: `b${i}`, x, z, yaw, id: 'bus', paint: null, bus: true }));
   return out;
 }

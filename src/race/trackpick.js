@@ -9,7 +9,7 @@ import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO } from './circuit.j
 import RX from './audrurx.json';
 import SM from './raplasm.json';
 import { TALLINN, PARNU, RAPLA, HML, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
-import { stagePath, STAGE_KM } from './raadi.js';
+import { stagePath, STAGE_KM } from './stagepath.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
 import HEIGHTS from './heights.json';

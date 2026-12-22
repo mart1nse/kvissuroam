@@ -14,6 +14,9 @@ const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: 
   // the crossing from every side (Martin, 20 Dec 2026: "review all under and oerpasses so that they make sense")
   under2: [986, [30, 4, -3, -10, 0, 0, 55]], underlow: [966, [-16, 1.3, 0, 20, 1.5, 0, 70]], underlow2: [984, [18, 1.3, 0, -20, 1.5, 0, 70]],
   decklow: [558, [-14, 1.5, 0, 20, 1, 0, 70]], decklow2: [574, [14, 1.5, 0, -20, 1, 0, 70]], top: [974, [0.5, 48, 0, 0, 0, 0, 55]], side: [974, [0, 7, -34, 0, 2, 0, 50]],
+  // the ground beside the lap: the wood's shade by the pond, the banks outside the south bend (Martin, 22 Dec 2026: "some
+  // parts are very dark", "in some places the asphalt is running down the hill")
+  shade1: [690, [-8, 5, 2, 25, 0, -9, 62]], shade2: [704, [-14, 24, 0, 16, 0, -4, 60]], bank1: [140, [0, 2.5, 2, 18, 2, -14, 65]], bank2: [168, [0, 2.5, 2, 18, 2, -14, 65]],
   // the kerbs, rails and walls (Martin, 21 Dec 2026: "review the placement and sizing of all the track furniture")
   kerb1: [748], kerb2: [778], kerblow: [752, [-6, 1.2, 0, 12, 0.2, -4, 60]], pitwall: [1384, [-12, 1.5, -1, 20, 1, 4, 60]], hairtop: [110, [0.5, 70, 0, 0, 0, 0, 55]], railwood: [1180, [-8, 1.6, 0, 16, 0.6, 3, 65]],
   tyreclose: [100, [0, 1.3, -3, 7, 0.5, -11, 60]], fenceback: [1392, [6, 2, 18, 12, 1.5, 9, 60]], wallclose: [1392, [0, 1.3, 2, 9, 0.6, 7.5, 60]], railclose: [1180, [0, 1.3, 1, 8, 0.5, 7, 60]], standfar: [1384, [-12, 1.5, -1, 20, 2, -6, 40]],

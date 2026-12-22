@@ -1654,6 +1654,11 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   either: `node tools/hml-walks-test.mjs`, `freeze-profile route=hmltown` (and `touch`), `drawn-lap route=hmltown`.
   Lamps, poles, letter boxes, bins and benches stand where street photographs show them (`tools/fin/furniture.py` into
   `props.json`, the game's own props, so the car knocks them over).
+- The lap's ground photo is a colour guide, not a picture (22 Dec 2026; Martin: "remove the darkess from the map layer", "use the
+  ortophoto more of an indication of what is there, but add some more realistic layering on it", "the asphalt is running
+  down the hill"): after every bake of the city, `ahvenisto-aprons.py` and `ahvenisto-photo.py`, then the KTX2 and
+  `ahvenisto-grass.py` (`tools/fin/README.md`); and the ground's program draws tussocks over it out to 300 m (`FIN_SWARD`,
+  the field's own picture read again at 17 and 29 m; `?sward=0`).
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
@@ -1678,6 +1683,15 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   downwards where the wall goes deeper into the ground than the picture (up to a metre at the ground floor): what is put on a
   painted front asks `layOf` where the paint really is. A window painted over later (a vine, a panel) gets no shapes
   (`covers`), nor does a glass house, whose panes `src/glass.js` mirrors.
+- The ground under the trees (Martin, 22 Dec, of the near-black banks by Vallikraavi and Baeri: "yep go aehad, nice"): the
+  summer air photo has the crowns there, pale tops with black gaps, drawn out down every bank. Where it does (46 % of the lap's
+  box; `public/data/toome-cover.png`, 4 m a pixel, in the alpha of the floor's mask, so no picture more on the card) the
+  ground's program lays a park floor (`TOOME_FLOOR` in `src/world/terrain.js`): grass, leaves and earth in stretches, on a bank
+  the litter laid from the side, a path up it trodden earth. `python3 tools/race/toome-cover.py` after `track-woods.py toome` or
+  a new bake or photo of the lap's squares. A raised pavement's top carries a bridge top's u (`gSpan`): such an effect takes it in and leaves
+  out only `gDeck` and the water.
+- The steps at the first right bend are drawn by `src/race/vallisteps.js` there: granite courses, a coping, one straight
+  handrail. The wall the car meets and the treads' heights are `valli.js`'s own, as they were.
 - Orident (Jakobi 40) keeps its breaking glass as it is: `src/world/orident.js` is not part of the remaster.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

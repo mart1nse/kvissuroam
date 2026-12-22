@@ -196,6 +196,7 @@ import { createIntro, droneShots } from './intro.js';
 import { createPhoneTextures } from './world/phonetex.js';
 import { slots as startSlots, pick as pickSlot, BAYS } from './race/startslots.js';
 import { createStartLane, courseWay } from './race/startlane.js';
+import { createStartGates, beforeLine } from './race/gatezone.js';
 import { createRace, createTrack, snapRoadsToTrack, levelTrackShoulders, escapeHtml, fmtTime } from './race/race.js';
 import { createMultiplayer } from './net/multiplayer.js';
 import { setCarPlate } from './cars/plate.js';
@@ -226,7 +227,7 @@ import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
 import { createRaceMode } from './race/racemode.js';
-import { createStage, onStage } from './race/raadi.js';
+import { createStage, onStage, stageStart } from './race/raadi.js';
 import { createVeloLap } from './race/velolap.js';
 import { createPenaltyLoop } from './race/penaltyloop.js';
 import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
@@ -2092,6 +2093,7 @@ let pfData = null;               // Merivälja tee and Pirita tee's other carria
 let startSpots = null;
 let circuitPose = null;            // Pärnu: the AUDRU CIRCUIT button's spot, before the circuit's last corner (the start is the junction)            // where the start puts the car when its spot is busy (src/race/startslots.js)
 let lane = null;                  // the start lane: a car just put on the start passes through the others in it (src/race/startlane.js)
+let startGates = null;            // the stretch before each lap's line, where a standing car is in nobody's way (src/race/gatezone.js)
 // the start's spot, or with other cars on it a free one near it (Martin 24 Nov: with ~70 online everyone was put on
 // the one spot and the pushing apart sent cars up the park wall)
 function freeStart() {
@@ -2277,7 +2279,7 @@ async function boot() {
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
   const walksReady = HML ? walksFile() : null;     // (Hämeenlinna's kerbs: asked for with the map)
-  const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA).catch((err) => { console.warn('track woods', err); return null; }) : null;
+  const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA, { phone: isTouch || !!xlow, tight: tightPhone }).catch((err) => { console.warn('track woods', err); return null; }) : null;
   $('#attribution').textContent = `Map data: ${world.meta.attribution}. Street furniture: © Mapillary, CC BY-SA. Shops: © OpenStreetMap contributors, ODbL`;
   try {
     carModels = await import('./cars/models/index.js');
@@ -2860,6 +2862,11 @@ async function boot() {
   lane = createStartLane(RAPLA || PARNU ? { ...startTrack, spawnI: startTrack.nearest(startPose.x, startPose.z).i } : startTrack, (i) => race?.edgeShift(i), PARNU || RAPLA || HML ? null : BAYS,
     TALLINN ? (x, z) => veloLink(x, z, 2) : PARNU ? audruApron : null,
     TALLINN ? (x, z) => veloDrive(x, z, 2) : PARNU ? courseWay(RX_RULES, 1020) : RAPLA ? courseWay(RX_RULES, 286) : null);
+  // (and a car standing before a lap's line is in nobody's way, however they came there: src/race/gatezone.js; the velodrome's
+  // way in is its drive and tunnel, on the oval everybody passes through everybody; Majoraadi's circle takes a car to its line)
+  const rf = RX_RULES.FINISH_I;
+  startGates = createStartGates([beforeLine(startTrack.P, 0, startTrack.HW[0]), PARNU || RAPLA ? beforeLine(RX_RULES.P, rf, Math.max(RX_RULES.WL[rf], RX_RULES.WR[rf]), 60) : null,
+    TALLINN ? veloDrive : null, RAADI ? { pts: [stageStart], r: 40 } : null].filter(Boolean));
   hud = createHud(world);
   if (otherTab) { otherTab = false; tellOtherTab(); }    // (heard before there was a screen to say it on)
   rocketUi = createRocketUi({ pad: $('#rocketpad'), dial: $('#rocketdial'), bar: $('#thrust'), fan: $('#fan'), touch: isTouch, keys: () => {
@@ -2925,6 +2932,7 @@ async function boot() {
     // (or put somewhere a moment ago, by R, the map or a start: nobody is bumped by a car that appears beside them)
     // (and on the drag strip's line or on a run there: nobody bumps a drag racer, src/race/drag.js)
     fresh: () => (!!lane?.on || performance.now() - placedAt < 2000 || !!drag?.busy) && mode === 'drive',
+    gate: startGates,
     // (Pirita-Kose: on the way from the start to the line the glow shows as on a hotlap, Martin 1 Dec 2026: "if i spawn
     // back to kloostrimetsa start then make me halo if im on the way to the start finish to start a flying lap")
     // (and Pärnu's from the AUDRU CIRCUIT spot before the last corner to the line, 9 Dec 2026)

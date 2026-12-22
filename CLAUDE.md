@@ -1711,6 +1711,26 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; a crowd has a
   whole form near and a 65-triangle one beyond (`within` / `beyond`, the same sphere); nothing with a real name, sponsor or face.
   The film look's `halo` and `print` are 0 in every other city.
+- Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
+  every city with the recipe houses, the Blender parts and the bushes:
+  - A square's houses (`src/world/tartu/houses.js`) are one shape seen from afar and 160 m cells of the same buffers near the car
+    (`cellBounds`, `nearer`; `?housecells=0`), so the shadow pass and the mirror's looks draw what stands beside them only. A
+    piece whose buffers and program are on the card already is added with `warm.outside(fn)`, or the warmer hides it first.
+  - Copies near the car (`src/world/partkit.js`, `prn/greens.js`) are sorted by distance, and the shadow pass draws those within
+    105 m (80 m) alone: `onBeforeShadow` lowers the count, `onAfterShadow` puts back the one it found.
+  - What a program works out for a pattern too fine to see (boards, plaster, a brick's joints) goes to its mean by the pixel's size
+    in metres (`hFar`), and a heavy function is called once behind the branches, not in each.
+  - A list of three bytes a corner steps by four (`bytes3(list)` in `src/world/cardonly.js`): Apple's cards take no other step, so
+    the browser wrote such a list again in the first drawing that used it.
+  - A picture a job makes goes to the card (`jobs.upload`, `yield`) before anything else is told of it: each square's ground mask
+    was handed to the water first and went up inside its drawing. The sharp ground's tiles and the roadside props are `ahead`.
+  - A loop over thousands of things written inside a generator runs slow for its first times (the browser speeds plain functions up,
+    a generator's own body late), so every queued build's hot loop is a function it calls: the ground's tiles and masks, the
+    woods' depth, the props' lists. `freeze-profile` over 16 ms on the drive through Mai: 15 stretches before, 1 after.
+  - The hidden-things check (`src/occlude.js`) takes one new piece's box a frame, straight off its list; a mesh that draws a part of
+    lists it shares gives its own box in `geometry.userData.box` (a house square's cells: the rows behind the street are left out).
+  - Something read off a car's body picture on the page takes `map.userData.small` (512 px, kept on computers; `glbbody.js`): the
+    picture itself is packed for the card, and from 17 to 22 Dec no parked M3 or Carrera GT was built because of it.
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
@@ -1873,7 +1893,7 @@ asks that, and a plain Pärnu page asks for none of its files.
   `houses.py` again, never a colour in the game). The four within 45 m of an Audru lap stay the map's. A long block of flats has its
   stairs on one side, a door every 14 m (`further` in houses.js, `hTwo` in its program), and its balconies on the other. The made-up fronts
   along the main roads (`roadfronts.js`) are not built under them.
-  Kerbs and pavements are measured from the 2023 laser flight (`walks.bin`) and lift a car by what is drawn, from Papsaare to the end of
+  Kerbs and pavements are measured from the 2023 laser flight (`town/walks/`, a file a map square) and lift a car by what is drawn, from Papsaare to the end of
   Raeküla; none within 350 m of Audru's laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in
   `HAND` of `tools/tartu/frame.py`.
 - The air photo's blue and black shadow blots between the houses are read as lawn or hard ground (`PHOTO_CALM` in
@@ -1929,6 +1949,18 @@ of its files. How each tool works: `tools/tln/README.md`.
   rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each runs in the tone picture's green). Never kerbs drawn
   by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
+
+## The Rapla town in Blender, behind `?fin=1` (22 Dec 2026)
+Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
+only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplrev=0` takes it off); a plain page asks for none of its files.
+`tools/rpl/README.md` has each tool and file.
+- The town alone: nothing new within 320 m of the kart track, and neither lap may meet anything else than on the plain page.
+  `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches Rapla under the switch.
+- The houses, kerbs, fences, plants and the forge are Pärnu's and Tartu's own code with Rapla's files (`TOWN_FINE`, `TOWN_DIR`): a change
+  there is a change here too, and Rapla has no recipe house within 50 m of its laps to be told apart.
+- Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
+  the station, laid by Tallinn's `remaster.js` from `src/world/rpl/remaster.json`. A recipe changed is run again (5 s each); a hand-made
+  place's code changed is dumped and forged again, or its piece shows plain.
 
 ## Ideas from Strada Passo Sera, behind `?fin=1` in every city (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

@@ -4,15 +4,16 @@ import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
-import { cardOnly, cardOnlyAttrs, cardOnlyPhoto } from './cardonly.js';
+import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
 const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poollamps=0/.test(location.search));
 import { ENV_FADE } from '../reflect.js';
 import { occlude } from '../occlude.js';
+import { TOWN } from './townfine.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 
@@ -63,10 +64,10 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 const TLN_STONE = RICH && TLN_PREVIEW;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 // (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town,
-// Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit
+// Rapla's, Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit
 // (Tallinn's: the Pirita-Kose lap; Tartu's: Toomemägi, whose floor is TOOME_FLOOR's), CALM_BOX; `?calm=0`)
-const PHOTO_CALM = RICH && (HML || PRN_PREVIEW || TLN_PREVIEW || TOOME_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
-const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : [7, 215, 420, 480]).map((v) => v.toFixed(1));
+const PHOTO_CALM = RICH && (HML || TOWN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
+const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : TOWN.circuit).map((v) => v.toFixed(1));
 // (how much of it at a point: what is laid beside the photo by its colours, a pavement's grass strip, asks this)
 export const calmAt = (x, z) => {
   if (!PHOTO_CALM) return 0;
@@ -1522,6 +1523,7 @@ export function createTerrain(world, renderer, opts) {
       }
     }
   }
+  function firstOf4(px, to) { for (let k = 0, q = 0; k < to.length; k++, q += 4) to[k] = px[q]; return to; }       // (a function of its own: in the generator it ran slow, 15 ms)
   // (in steps: painting the roads and the passes over the grid are 40 ms a sector together. `gone` says the
   // tile that asked has been unloaded: then nothing is kept and null comes back)
   function* maskSteps(s, gone = () => false) {
@@ -1542,8 +1544,7 @@ export function createTerrain(world, renderer, opts) {
     if (lost()) return null;
     if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
     for (let j = 0; j < sn; j += BAND) { pixelRows(s, a, sn, px, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
-    const src = new Uint8Array(sn * sn);
-    for (let k = 0; k < sn * sn; k++) src[k] = px[k * 4];
+    const src = firstOf4(px, new Uint8Array(sn * sn));
     for (let j = 0; j < sn; j += BAND) { softenRows(sn, px, src, j, j + BAND); if (jobs.late()) { yield; if (lost()) return null; } }
     // (the banks' distances, SHORE at the top: only a sector with water, a few passes of a few ms)
     if (SHORE.value && hasWater(s.S)) {
@@ -1551,12 +1552,22 @@ export function createTerrain(world, renderer, opts) {
       shoreInit(s.S, dO, dI);
       for (let j = 0; j < sn; j += BAND) { chamferDown(sn, dO, dI, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
       for (let j = sn; j > 0; j -= BAND) { chamferUp(sn, dO, dI, Math.max(0, j - BAND), j); if (jobs.late()) { yield; if (lost()) return null; } }
+      if (jobs.late()) { yield; if (lost()) return null; }
       shoreRows(sn, dO, dI, px);
     }
     if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
     const tex = new THREE.DataTexture(px, sn, sn, THREE.RGBAFormat);
     tex.magFilter = tex.minFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
+    yield;
+    if (lost()) return null;
+    if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
+    // (to the card before anybody is told of it: the water wears it in the very next drawing, and 0.4 megapixels went to
+    // the card inside that one, 22 Dec 2026; a phone's page lets its own copy go, 1.6 MB a square)
+    jobs.upload(cardOnlyData(tex));
+    yield;
+    if (lost()) { tex.dispose(); return null; }
+    if (s.mask) { tex.dispose(); road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
     const size = opts.roadTex || 1024;
     s.mask = { tex, cover: road.cover, tone: road.tone, kerb: Math.min(0.3, (0.16 * size) / S), x0: s.x0, z0: s.z0, size: S, refs: 1 };
     masked.add(s); world.onGroundMask?.(s.sx, s.sz, s.mask);
@@ -1605,34 +1616,33 @@ export function createTerrain(world, renderer, opts) {
     }
   }
 
+  // a tile's corners and their normals (a plain function: inside the generator below its 26,000 corners
+  // took up to 11 ms of a frame); c0, r0: its first column and row in the square's heights H
+  function tileLists(H, x0, z0, c0, r0, seg) {
+    const nv = seg + 1, pos = new Float32Array(nv * nv * 3), nor = new Float32Array(nv * nv * 3);
+    for (let j = 0, k = 0; j < nv; j++) {
+      const r = r0 + j * stride, ru = Math.max(r - 1, 0) * hn, rd = Math.min(r + 1, hn - 1) * hn, row = r * hn, z = z0 + j * stride * res;
+      for (let i = 0; i < nv; i++, k++) {
+        const c = c0 + i * stride, cl = Math.max(c - 1, 0), cr = Math.min(c + 1, hn - 1);
+        const dx = ((H[row + cr] * hs + hoff) - (H[row + cl] * hs + hoff)) / ((cr - cl) * res);
+        const dz = ((H[rd + c] * hs + hoff) - (H[ru + c] * hs + hoff)) / ((rd - ru) / hn * res);
+        const l = Math.sqrt(dx * dx + 1 + dz * dz), a = k * 3;
+        pos[a] = x0 + i * stride * res; pos[a + 1] = H[row + c] * hs + hoff; pos[a + 2] = z;
+        nor[a] = -dx / l; nor[a + 1] = 1 / l; nor[a + 2] = -dz / l;
+      }
+    }
+    return { pos, nor };
+  }
   // the ground of a sector, a tile at a time (each `yield` is a place to stop until the next frame: see jobs.js)
   function* addSectorSteps(s) {
     const H = s.H;
     const tile = S / s.div;
     const per = Math.round(tile / res);         // grid cells per tile
-    const seg = per / stride, nv = seg + 1;
-    const hAt = (c, r) => H[r * hn + c] * hs + hoff;
+    const seg = per / stride;
     s.chunks = [];
     for (let ty = 0; ty < s.div; ty++) {
       for (let tx = 0; tx < s.div; tx++) {
-        const pos = new Float32Array(nv * nv * 3);
-        const nor = new Float32Array(nv * nv * 3);
-        const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile;
-        for (let j = 0; j < nv; j++) {
-          for (let i = 0; i < nv; i++) {
-            const c = tx * per + i * stride, r = ty * per + j * stride;
-            const k = j * nv + i;
-            pos[k * 3] = x0 + i * stride * res;
-            pos[k * 3 + 1] = hAt(c, r);
-            pos[k * 3 + 2] = z0 + j * stride * res;
-            const cl = Math.max(c - 1, 0), cr = Math.min(c + 1, hn - 1);
-            const ru = Math.max(r - 1, 0), rd = Math.min(r + 1, hn - 1);
-            const dx = (hAt(cr, r) - hAt(cl, r)) / ((cr - cl) * res);
-            const dz = (hAt(c, rd) - hAt(c, ru)) / ((rd - ru) * res);
-            const l = Math.sqrt(dx * dx + 1 + dz * dz);
-            nor[k * 3] = -dx / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = -dz / l;
-          }
-        }
+        const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor } = tileLists(H, x0, z0, tx * per, ty * per, seg);
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
@@ -1648,6 +1658,7 @@ export function createTerrain(world, renderer, opts) {
         // (the square it covers: a small look round the car draws the sharp ground only near it, haze.aside in src/still.js)
         const sharp = [x0, z0, x0 + tile, z0 + tile];
         mesh.userData.sharpGround = sharp; groundLate(mesh);
+        mesh.userData.ahead = true;                    // (0.8 MB: sent before it is let in, src/warm.js; ten in one frame went to the card in the drawing that first showed them)
         group.add(mesh);
         occlude(mesh);                                 // (left out of the frame wholly behind something: src/occlude.js)
         // bridge spans and tunnel lids in this tile share its material
@@ -1821,7 +1832,7 @@ export function createTerrain(world, renderer, opts) {
         if (!mask || ch.gone) { drop(); return; }
         ch.mask = mask;
         // (each picture goes to the graphics card in a frame of its own)
-        for (const t of top ? [tex, top, mask.tex, mask.cover, mask.tone] : [tex, mask.tex, mask.cover, mask.tone]) {
+        for (const t of top ? [tex, top, mask.cover, mask.tone] : [tex, mask.cover, mask.tone]) {
           jobs.upload(t);
           yield;
           if (ch.gone) { drop(); return; }

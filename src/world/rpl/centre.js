@@ -13,9 +13,10 @@
 //   - the central square's fountain, the planted traffic islands.
 // Walls are painted a wall at a time through skinHouses (9 to 12 px a metre) when the car comes within 420 m. Window
 // counts are fitted to each wall (guessed where no shot shows the wall). No street name anywhere.
+import * as THREE from 'three';
 import { addHouseColours } from '../streetkit.js';
 import * as plant from '../plantings.js';
-import { RAPLA } from '../../city.js';
+import { RAPLA, RPL_PREVIEW } from '../../city.js';
 import { F, H, n, row, shopWin, looks, mesh, shapes, createSites, ashlar, stoneWall, pillar, GLASS, DGLASS } from './kit.js';
 
 // (for tools/rpl/roadfronts.py, which leaves out the blocks hand-made places paint: base: 6307, base: 5869, base: 6026, base: 6088, base: 5978, base: 6292, base: 6024, base: 6602, base: 6175, base: 6144, base: 6028)
@@ -23,7 +24,8 @@ const LIME = [206, 199, 184], ZINC = '#aab2b6', DOORRED = '#8f3a30', KBRICK = [1
 
 export function centreWalls(walls) {
   const e = (base, x, z, wall, roof, reach = 16) => ({ base, x, z, wall, roof, reach, plain: true });
-  addHouseColours(walls, '-4_3', -3360, 1120, [
+  if (RPL_PREVIEW) addHouseColours(walls, '-4_3', -3360, 1120, [{ base: 6307, x: -2720, z: 1751, wall: 0xcec7b8, reach: 34, hide: true }]);      // (Blender's church stands there: marks.js)
+  else addHouseColours(walls, '-4_3', -3360, 1120, [
     e(6307, -2740, 1751, 0xcec7b8, 0xaab2b6, 12), e(6307, -2725, 1751, 0xcec7b8, 0xaab2b6, 14), e(6307, -2708, 1751, 0xcec7b8, 0xaab2b6, 14), e(6307, -2698, 1751, 0xcec7b8, 0xaab2b6, 10),
   ]);
   addHouseColours(walls, '-4_4', -3360, 1760, [
@@ -34,7 +36,7 @@ export function centreWalls(walls) {
     e(6024, -2821, 2028, 0xd8c08c, 0xcfd6dc, 26), e(6024, -2821, 2050, 0xd8c08c, 0xcfd6dc, 26), e(6602, -2842, 2035, 0xd8c08c, 0xcfd6dc, 24),
     e(6175, -2757, 2051, 0xb9b07c, 0xa8483a, 18),                                             // Tallinna mnt 15
     e(6144, -2817, 2089, 0xf0eee8, 0x6a4f42, 15),                                             // Tallinna mnt 18
-    e(6028, -2765, 2105, 0xa86248, 0x4a4e54, 24), e(6028, -2745, 2130, 0xa86248, 0x4a4e54, 24), e(6028, -2722, 2132, 0xa86248, 0x4a4e54, 20), e(6028, -2748, 2100, 0xa86248, 0x4a4e54, 16),
+    ...(RPL_PREVIEW ? [[-2768, 2108, 30], [-2745, 2130, 24], [-2722, 2132, 24], [-2748, 2100, 20], [-2715, 2128, 20]].map(([x, z, reach]) => ({ base: 6028, x, z, wall: 0xa86248, reach, hide: true })) : [e(6028, -2765, 2105, 0xa86248, 0x4a4e54, 24), e(6028, -2745, 2130, 0xa86248, 0x4a4e54, 24), e(6028, -2722, 2132, 0xa86248, 0x4a4e54, 20), e(6028, -2748, 2100, 0xa86248, 0x4a4e54, 16)]),      // (Blender's stands there: tools/rpl/blender/places.py)
   ]);
 }
 
@@ -212,23 +214,40 @@ function* churchParts(world, group, shadows) {
   yield;
   // the War of Independence memorial south of the church: a grey stone on its steps
   { const x = -2749.4, z = 1776.2, g = h(x, z); K.box(x, z, g, g + 0.3, 3.2, 3.2, 0, 0xb9b4a8, 0xc6c1b5); K.box(x, z, g + 0.3, g + 0.6, 2.2, 2.2, 0, 0xb9b4a8, 0xc6c1b5); K.box(x, z, g + 0.6, g + 3.4, 1.1, 0.8, 0, 0x8f8f8c, 0x9c9c98); }
-  mesh(K, group, shadows, 700);
+  if (!RPL_PREVIEW) mesh(K, group, shadows, 700);        // (the preview's are Blender's, marks.js: here only what stops a car)
 }
 function* bridgeParts(world, group, shadows) {
-  const K = shapes();
+  const K = shapes(), LINES = [[[-2753.8, 1859.1], [-2751.75, 1884.9]], [[-2745.65, 1858.7], [-2743.7, 1884.9]]];
+  if (RPL_PREVIEW) {                                    // (Blender's, stone by stone: tools/rpl/blender/places.py `sild`; what a car meets is the same)
+    world.addSolids(LINES.map(([a, b]) => ({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.25 })));
+    return;
+  }
   // the stone bridge's parapets at the edges of its narrow deck (measured on the air photo: the deck is 5.6 m between
   // them, its axis a little off the map's road line; people walk over the two footbridges beside it)
-  for (const [a, b] of [[[-2753.8, 1859.1], [-2751.75, 1884.9]], [[-2745.65, 1858.7], [-2743.7, 1884.9]]]) {
+  for (const [a, b] of LINES) {
     stoneWall(K, world, [a, b], 0.95, 0.5, undefined, undefined, (x, z) => world.topAt(x, z, 1));      // (on the deck, not on the river bed under it)
     for (const [px, pz] of [a, b]) { const g = world.topAt(px, pz, 1); K.box(px, pz, g - 0.2, g + 1.35, 0.8, 0.8, Math.atan2(-(b[1] - a[1]), b[0] - a[0]), 0xc4bdad, 0xd2ccbe); }
   }
   yield;
   mesh(K, group, shadows, 500);
 }
+
+const POOL_Y = 61.55;                                   // (a finger under what the recipe prints)
+let poolWater = null;
+
 function* squareParts(world, group, shadows) {
   const K = shapes(), h = (x, z) => world.heightAt(x, z);
   // the fountain on the central square: a round granite basin, the water, a low jet's column
-  { const x = -2771.3, z = 2158.6, g = h(x, z); K.post(x, z, g, g + 0.5, 5.0, 0xa9a6a0, 20); K.post(x, z, g + 0.42, g + 0.44, 4.6, 0x8fb4c8, 20, 0.01); K.post(x, z, g + 0.4, g + 1.5, 0.35, 0xdfe9ee, 8, 0.12);
+  // (under ?fin=1 the square is Blender's, tools/rpl/blender/places.py `valjak`: its pool lies level with the slabs, a car
+  // drives through it; the water is a piece of the map's own, so it mirrors)
+  if (RPL_PREVIEW) {
+    if (poolWater) {
+      const geo = new THREE.CircleGeometry(5.32, 40).rotateX(-Math.PI / 2).translate(-2770.8, POOL_Y, 2158.7), P = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i), P.getZ(i));                    // (its ripples in metres)
+      poolWater(geo, POOL_Y);
+    }
+  }
+  else { const x = -2771.3, z = 2158.6, g = h(x, z); K.post(x, z, g, g + 0.5, 5.0, 0xa9a6a0, 20); K.post(x, z, g + 0.42, g + 0.44, 4.6, 0x8fb4c8, 20, 0.01); K.post(x, z, g + 0.4, g + 1.5, 0.35, 0xdfe9ee, 8, 0.12);
     world.addSolids([{ x, z, yaw: 0, hx: 3.6, hz: 3.6 }]); }
   // the two sculptures on Tallinna mnt: a bronze head on a plinth, the manor lord's figure
   { const x = -2781.8, z = 2112.9, g = h(x, z); K.box(x, z, g, g + 1.1, 0.8, 0.8, 0, 0x8f8c86, 0x9c9a94); K.post(x, z, g + 1.1, g + 1.9, 0.38, 0x6a5a48, 8, 0.3); }
@@ -239,7 +258,7 @@ function* squareParts(world, group, shadows) {
 
 // ------------------------------------------------------------------------------------------------ the place
 const SITES = [
-  { name: 'church', ppm: 11, at: [-2725, 1751], need: [[-2725, 1751], [-2760, 1770]], build: churchParts, fronts: [
+  { name: 'church', ppm: 11, at: [-2725, 1751], need: [[-2725, 1751], [-2760, 1770]], build: churchParts, fronts: RPL_PREVIEW ? null : [
     F('church', '-4_3', 6307, -2719, 1751, 34, church),
   ] },
   { name: 'kivisild', at: [-2749, 1872], need: [[-2749, 1872]], build: bridgeParts },
@@ -256,9 +275,9 @@ const SITES = [
     H('tallinna 15', '-4_4', 6175, -2757, 2051, 20, t15, t15Per),
     H('tallinna 18', '-4_4', 6144, -2817, 2089, 16, t18, t18Per),
   ] },
-  { name: 'kultuurikeskus', ppm: 10, at: [-2750, 2115], need: [[-2744, 2113], [-2771, 2158]], build: squareParts, fronts: [
+  { name: 'kultuurikeskus', ppm: 10, at: [-2750, 2115], need: [[-2744, 2113], [-2771, 2158]], build: squareParts, fronts: RPL_PREVIEW ? null : [
     F('kultuurikeskus', '-4_4', 6028, -2744, 2113, 48, kultuur),
   ] },
 ];
 
-export function createCentre(scene, world, opts) { return createSites(scene, world, SITES, 'rpl', opts); }
+export function createCentre(scene, world, opts) { poolWater = opts.water; return createSites(scene, world, SITES, 'rpl', opts); }

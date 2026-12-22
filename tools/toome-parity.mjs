@@ -20,6 +20,7 @@
 //   PRN_PREVIEW), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
 //   field metre by metre (area=0 without)
 //   lap=raadi | lap=drag: the same along the Majoraadi stage and the drag strip of a Tartu page
+//   lap=kart | lap=sm: Rapla's two laps (?city=rapla&fin=1, RPL_PREVIEW), the kart track's whole place too
 // prove=1: the second page gets a post 4 cm thick 5 m to the side of each station, and must be found out (exit 0 when it is).
 // Exit code 1 on any difference, with the first ones listed by station and what differed.
 import { createRequire } from 'module';
@@ -35,6 +36,8 @@ const COURSE = {
   raadi: { file: 'raadi', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
   drag: { file: 'dragpath', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
   rx: { file: 'audrurx', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
+  kart: { file: 'rapla', q: 'city=rapla', flag: 'RPL_PREVIEW', area: [-240, -260, 260, 220] },
+  sm: { file: 'raplasm', q: 'city=rapla', flag: 'RPL_PREVIEW' },
 }[arg('lap', 'toome')];
 const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));
 const N = LAP.pts.length, at = arg('at', '').split(',').filter(Boolean).map(Number);

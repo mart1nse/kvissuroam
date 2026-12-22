@@ -6,7 +6,7 @@
 // Poles and signs lying on the road are driven over with a small thump rather than pushed along, and
 // sometimes snap into two or three pieces, on the first impact or when a wheel rolls over them later.
 import * as THREE from 'three';
-import { cardOnlyAttrs } from './cardonly.js';
+import { cardOnlyAttrs, bytes3 } from './cardonly.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
@@ -310,6 +310,10 @@ class Grow {
   done() { return this.a.slice(0, this.length); }
 }
 const CARD_ONLY = ['normal', 'color', 'uv'];
+function inBytes(a, n, to, k) {
+  for (let i = 0, j = 0, q = 0; i < n; i++, j += 3, q += 4) { to[q] = Math.round(a[j] * k); to[q + 1] = Math.round(a[j + 1] * k); to[q + 2] = Math.round(a[j + 2] * k); }
+  return to;
+}
 class Batch {
   constructor() { this.pos = new Grow(768); this.nor = new Grow(768); this.col = new Grow(768); this.uv = new Grow(256); }
   add(p, x, y, z, cs, sn, uOff = 0, uScale = 1, tint = null) {
@@ -328,10 +332,8 @@ class Batch {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos.done(), 3));
     if (packed) {
-      const n = this.pos.length / 3, N = this.nor.a, C = this.col.a, nb = new Int8Array(n * 4), cb = new Uint8Array(n * 4);
-      for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { nb[i * 4 + c] = Math.round(N[i * 3 + c] * 127); cb[i * 4 + c] = Math.round(C[i * 3 + c] * 255); }
-      g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nb, 4), 3, 0, true));
-      g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(cb, 4), 3, 0, true));
+      const n = this.pos.length / 3;
+      g.setAttribute('normal', bytes3(inBytes(this.nor.a, n, new Int8Array(n * 4), 127))); g.setAttribute('color', bytes3(inBytes(this.col.a, n, new Uint8Array(n * 4), 255)));
     } else {
       g.setAttribute('normal', new THREE.BufferAttribute(this.nor.done(), 3));
       g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
@@ -502,7 +504,11 @@ export function createProps(world, opts = {}) {
     }
     if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
     const group = new THREE.Group();
-    const meshes = [solid.mesh(solidMat, false, opts.many), glow.mesh(glowMat), pool.mesh(poolMat, true, opts.many), sign.mesh(signMat, true), paint.mesh(paintMat), null];
+    const meshes = [];
+    for (const make of [() => solid.mesh(solidMat, false, true), () => glow.mesh(glowMat), () => pool.mesh(poolMat, true, true), () => sign.mesh(signMat, true), () => paint.mesh(paintMat), () => null]) {
+      meshes.push(make());
+      if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
+    }
     if (hz.length) {
       const m = rayMesh(hz, 'street lamps in the haze');
       meshes[5] = m;
@@ -514,7 +520,7 @@ export function createProps(world, opts = {}) {
     meshes.forEach((m, k) => {
       if (!m) return;
       if (k === 0) m.castShadow = !!opts.shadows;
-      if (opts.many && (k === 0 || k === 2)) m.userData.ahead = true;      // (a megabyte or two a square: to the card before it is let in, src/warm.js)
+      if (k === 0 || k === 2) m.userData.ahead = true;      // (a megabyte or two a square: to the card before it is let in, src/warm.js)
       if (k === 4) m.receiveShadow = true;
       if (k === 2) m.renderOrder = 2;
       group.add(m);

@@ -12,6 +12,8 @@
 // is thrown away and shown again, must not come here (three.js would have nothing to send it from). Its bounds are
 // worked out first, for the culling that would otherwise read the corners later.
 // (?cardonly=0: kept, for comparing)
+import * as THREE from 'three';
+
 let on = false;
 export function setCardOnly(v) { on = !!v && new URLSearchParams(location.search).get('cardonly') !== '0'; }
 function letGo() { this.array = null; }
@@ -23,6 +25,11 @@ export function cardOnly(geo, { index = true } = {}) {
   for (const a of [...Object.values(geo.attributes), index ? geo.index : null]) if (a) (a.isInterleavedBufferAttribute ? a.data : a).onUpload(letGo);
   return geo;
 }
+// Three byte figures a corner (a normal, a colour) laid out four bytes apart, `list` with four a corner: Apple's cards (Metal)
+// take no list whose steps are not a multiple of 4 bytes, so the browser rewrote each such list into another one on the
+// card, in the first drawing that used it (22 Dec 2026, Pärnu's optimization). The attribute has three figures, so no program
+// knows (three.js makes another one for a colour of four).
+export const bytes3 = (list) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(list, 4), 3, 0, true);
 // Only some of a model's lists, by name: one whose corners are written again later while the rest never is (the
 // roadside props' merged pieces, src/world/props.js: a knocked prop is cut out by moving its corners, its normals,
 // colours and picture places stay as sent; the night of 19 Dec 2026, an iPhone's page in Tartu's centre held 24 MB of

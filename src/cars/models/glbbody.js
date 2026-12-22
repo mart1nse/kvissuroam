@@ -17,8 +17,12 @@ import { scanKind, solidKind } from '../carkinds.js';
 // "smaller car body pictures"): its 2048 JPG was 22 MB on the graphics card with its mipmaps for every kind of car on the
 // page, packed it is 2.8 to 5.6. main.js tells the loader the renderer (what the card reads packed); a car loaded before
 // that, a card or a file that cannot, and ?carktx=0 keep the GLB's own JPG.
-let ktx = null;
-export function carKtx2(renderer) {
+// small: keep a small unpacked copy of the JPG as well, for the parked cars' far versions, which are coloured a triangle at a
+// time off the picture (sampler in src/world/parkedbake.js; a packed picture cannot be read on the page, and from 17 to
+// 22 Dec 2026 no scanned car was parked anywhere on a computer).
+let ktx = null, keepSmall = false;
+export function carKtx2(renderer, small = false) {
+  keepSmall = small;
   if (ktx !== null || typeof location === 'undefined' || /[?&]carktx=0/.test(location.search)) return;
   try {
     ktx = sharedKtx2(renderer, 1);
@@ -29,7 +33,7 @@ const packedBody = (url) => (ktx ? ktx.loadAsync(url.replace(/\.glb(\?.*)?$/, '.
 const cache = new Map();
 function load(url) {
   if (!cache.has(url)) {
-    cache.set(url, Promise.all([new GLTFLoader().loadAsync(url), packedBody(url)]).then(([g, packed]) => {
+    cache.set(url, Promise.all([new GLTFLoader().loadAsync(url), packedBody(url)]).then(async ([g, packed]) => {
       const meshes = [];
       g.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
       // the textured body gets a clear coat like the procedural paint; the glass keeps its own material
@@ -44,6 +48,7 @@ function load(url) {
           // the card keeps it from then on, also when the last car of the kind goes: freeModel in main.js)
           packed.onUpdate = () => { packed.onUpdate = null; for (const l of packed.mipmaps) l.data = null; packed.userData.onCard = true; };
           m.material.map = packed;
+          if (keepSmall && old.image && typeof createImageBitmap === 'function') packed.userData.small = await createImageBitmap(old.image, { resizeWidth: 512, resizeHeight: 512 }).catch(() => null);
           old.image?.close?.(); old.dispose();
         }
         const s = m.material, matt = s.name.startsWith('ov_') || s.name === 'bay' || s.name === 'matt';   // (bay: the Focus WRC's engine bay, seen with its bonnet up; matt: the F40's black mesh and grilles on its lamp picture)

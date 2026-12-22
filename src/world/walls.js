@@ -2,15 +2,16 @@
 // neither shows nor makes solid, these are in the obstacle field, so they are drawn.
 import * as THREE from 'three';
 import { askTiles, tiled, tilesReady, TILES } from './tiles.js';
-import { TLN_PREVIEW } from '../city.js';
+import { RPL_PREVIEW, TLN_PREVIEW } from '../city.js';
 
 const H = 1.7, T = 0.3;
 const mat = new THREE.MeshLambertMaterial({ color: 0x8a8490, side: THREE.DoubleSide });
 
-// Tallinn's in limestone (behind ?fin=1): courses of rough stone under a pale cap of single stones that stands a hand
+// Tallinn's and Rapla's in limestone (behind ?fin=1): courses of rough stone under a pale cap of single stones that stands a hand
 // proud, dirt at the foot. The picture is fetched with the page's data (stoneWallsReady).
-if (TLN_PREVIEW) askTiles(['rubble']);
-export async function stoneWallsReady() { for (let i = 0; TLN_PREVIEW && i < 200 && !tilesReady(['rubble']); i++) await new Promise((ok) => setTimeout(ok, 40)); }
+const STONE = TLN_PREVIEW || RPL_PREVIEW;
+if (STONE) askTiles(['rubble']);
+export async function stoneWallsReady() { for (let i = 0; STONE && i < 200 && !tilesReady(['rubble']); i++) await new Promise((ok) => setTimeout(ok, 40)); }
 let stoneMat = null;
 function stoneWall(world, s, e, S) {
   stoneMat ||= Object.assign(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'rubble'), { userData: { shared: true, pastel: true } });
@@ -44,11 +45,12 @@ function stoneWall(world, s, e, S) {
   return mesh;
 }
 
-// (hide: walls another place draws itself, `(a) => true` for a wall's first point)
-export function createWalls(world, hide = null) {
+// (hide: walls another place draws itself, `(a) => true` for a wall's first point; plain: map squares whose walls keep the plain look;
+// list: what is drawn, where that is not the list a car meets)
+export function createWalls(world, hide = null, plain = null, list = world.vectors.walls || []) {
   const S = world.meta.sector.size, G0 = world.meta.sector.grid0;
   const bySector = new Map();
-  for (const w of world.vectors.walls || []) {
+  for (const w of list) {
     if (hide?.(w[0])) continue;
     for (let i = 0; i < w.length - 1; i++) {
       const a = w[i], b = w[i + 1];
@@ -62,7 +64,7 @@ export function createWalls(world, hide = null) {
   return (s) => {
     const e = bySector.get(`${s.sx}_${s.sz}`);
     if (!e) return null;
-    if (TLN_PREVIEW) return stoneWall(world, s, e, S);
+    if (STONE && !plain?.(s)) return stoneWall(world, s, e, S);
     const pos = [];
     const quad = (p, q, r, t) => pos.push(...p, ...q, ...r, ...r, ...q, ...t);
     const cl = (v, lo) => Math.min(Math.max(v, lo + 0.01), lo + S - 0.01);

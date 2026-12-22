@@ -5,7 +5,7 @@
 // (noteWall) so that no recipe's window, gutter or cornice is set on them; an office house whose windows stand deep in it has
 // its map walls left out of the drawing altogether (bare.js). A file each, fetched as the car comes near:
 // one piece a kind of surface (concrete with the grain every place shares, glass that mirrors the street, what shines of
-// its own), of kinds the page has anyway.
+// its own), of kinds the page has anyway. Rapla's (src/world/rpl/marks.js) are set down by the same lines.
 import * as THREE from 'three';
 import { loadUnits, spent, tinted } from '../blenderkit.js';
 import { cardOnly } from '../cardonly.js';
@@ -41,12 +41,12 @@ const PLACES = [
   { file: 'veski5', a: [645.546, 2639.749], b: [658.698, 2624.682], y: 30.0, near: 480 },
 ];
 
-const GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick' };
+const GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick', lime: 'brick' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)
 
-export function createLandmarks(scene, world, { shadows = true } = {}) {
+export function createLandmarks(scene, world, { shadows = true, places = PLACES, dir = 'tartu' } = {}) {
   const skip = world.signSkip;
-  world.signSkip = (x, z) => PLACES.some((p) => p.signs?.some(([a, b]) => Math.abs(a - x) < 1.5 && Math.abs(b - z) < 1.5)) || !!skip?.(x, z);
-  const list = PLACES.map((p) => {
+  world.signSkip = (x, z) => places.some((p) => p.signs?.some(([a, b]) => Math.abs(a - x) < 1.5 && Math.abs(b - z) < 1.5)) || !!skip?.(x, z);
+  const list = places.map((p) => {
     const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), ux = (p.b[0] - p.a[0]) / L, uz = (p.b[1] - p.a[1]) / L, nx = -uz, nz = ux;       // (n: out to the street)
     const at = (s, d) => [p.a[0] + ux * s + nx * d, p.a[1] + uz * s + nz * d];
     for (const [s0, s1, d] of p.walls || []) noteWall({ ...wallOf(at(s0, d), at(s1, d), 0), glassy: true });
@@ -58,7 +58,7 @@ export function createLandmarks(scene, world, { shadows = true } = {}) {
 
   function* build(p) {
     let file;
-    const url = `/data/tartu/bake/lm-${p.file}.bin`;
+    const url = `/data/${dir}/bake/lm-${p.file}.bin`;
     loadUnits(url).then((f) => { file = f; });
     while (file === undefined) yield 'wait';
     if (!file) { came[p.file] = false; return; }
@@ -67,6 +67,7 @@ export function createLandmarks(scene, world, { shadows = true } = {}) {
       ['wall', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
       ['stone', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone')],
       ['brick', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
+      ['lime', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
       ['glass', () => Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } })],
       ['lit', () => new THREE.MeshBasicMaterial({ vertexColors: true })],
     ]) {
@@ -75,7 +76,7 @@ export function createLandmarks(scene, world, { shadows = true } = {}) {
       if (!parts.length) continue;
       yield;
       const g = joined(parts);
-      if (GRAIN[name]) metreUV(g, GRAIN[name]);
+      if (GRAIN[name]) metreUV(g, GRAIN[name], WIDE[name]);
       const m = new THREE.Mesh(g, make());
       m.castShadow = shadows && !!GRAIN[name]; m.receiveShadow = shadows && name !== 'lit';
       m.userData.within = p.near;
@@ -107,9 +108,9 @@ function joined(gs) {
     for (const g of gs) { a.set(g.attributes[name].array, o); o += g.attributes[name].array.length; }
     out.setAttribute(name, new THREE.BufferAttribute(a, 3));
   }
-  const idx = new Uint16Array(gs.reduce((s, g) => s + g.index.count, 0));
+  const idx = new (n < 65536 ? Uint16Array : Uint32Array)(gs.reduce((s, g) => s + g.index.count, 0));
   let v = 0, t = 0;
   for (const g of gs) { const q = g.index.array; for (let i = 0; i < q.length; i++) idx[t + i] = q[i] + v; v += g.attributes.position.count; t += q.length; }
-  out.setIndex(new THREE.BufferAttribute(n < 65536 ? idx : new Uint32Array(idx), 1));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }

@@ -62,12 +62,29 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   };
   const tryAfter = function () { const e = this.userData.occ; if (!e || asking !== e || !e.tAsk) return; gl.endQuery(ANY); e.tAsk = false; e.tPending = true; e.trying = false; asking = null; };
   const shown = (o) => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q === scene) return true; } return false; };
+  // (a shape's box, read straight off its list: three.js's own way makes a vector of each corner, and the houses of a
+  // square that came into the picture together took 27 ms of one frame, 22 Dec 2026)
+  // (`userData.box`: a piece that draws a part of a list it shares says where that part stands, the cells of a square's houses)
+  function boxOf(g) {
+    if (g.userData.box) { g.boundingBox = g.userData.box; return; }
+    const P = g.attributes.position, a = P.array, w = P.itemSize;
+    if (P.isInterleavedBufferAttribute || P.normalized || w < 3 || g.morphAttributes.position) { g.computeBoundingBox(); return; }
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = 0, n = P.count * w; i < n; i += w) {
+      const x = a[i], y = a[i + 1], z = a[i + 2];
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    g.boundingBox ||= new THREE.Box3();
+    g.boundingBox.min.set(x0, y0, z0); g.boundingBox.max.set(x1, y1, z1);
+  }
   function watch(o) {
     if (o.userData.occ) return;
     o.updateMatrixWorld();
     const bb = new THREE.Box3();
     if (o.isInstancedMesh) { o.computeBoundingBox(); bb.copy(o.boundingBox); }
-    else { const g = o.geometry; if (!g?.attributes?.position?.array) return; g.computeBoundingBox(); bb.copy(g.boundingBox); }       // (taken anew: a box of before may be from before the shape was laid on the ground)
+    else { const g = o.geometry; if (!g?.attributes?.position?.array) return; boxOf(g); bb.copy(g.boundingBox); }       // (taken anew: a box of before may be from before the shape was laid on the ground)
     if (bb.isEmpty()) return;
     const lb = bb.clone();
     bb.applyMatrix4(o.matrixWorld);
@@ -105,7 +122,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   function fits(o) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false || o.renderOrder < 0 || o.onBeforeRender !== plainHook || o.morphTargetInfluences) return false;
     const g = o.geometry, n = g?.index ? g.index.count : g?.attributes?.position?.count || 0;
-    if (n < 3 * BIG || !g.attributes.position.array) return false;
+    if (g?.userData.box ? Math.min(n, g.drawRange.count) < BIG : n < 3 * BIG) return false;       // (a cell of a square's houses from a third of that)
+    if (!g.attributes.position.array) return false;
     if (Array.isArray(o.material) ? !o.material.every(solid) : !solid(o.material)) return false;
     // (and stood where it stood when last looked at: a car going by is not taken)
     const was = seenAt.get(o);
@@ -120,7 +138,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
       for (const c of o.children) stack.push(c);
       if (looked.has(o) || o.userData.occ || o.userData.occOf || o.userData.noOcc) continue;      // (noOcc: a merged piece seen only from near, its box dearer than what it saves)
       if (!o.isMesh) continue;
-      if (fits(o)) watch(o); else if (o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false) looked.add(o);
+      if (fits(o)) { watch(o); return; }      // (one a frame: each has its whole shape gone over)
+      if (o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false) looked.add(o);
     }
   }
   api = {
@@ -144,7 +163,7 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
         if (sum !== e.sum) {
           e.sum = sum;
           const a = e.lb.min.x, b = e.lb.min.y, c0 = e.lb.min.z, d0 = e.lb.max.x, f0 = e.lb.max.y, h0 = e.lb.max.z;
-          g.computeBoundingBox(); e.lb.copy(g.boundingBox);
+          boxOf(g); e.lb.copy(g.boundingBox);
           if (a !== e.lb.min.x || b !== e.lb.min.y || c0 !== e.lb.min.z || d0 !== e.lb.max.x || f0 !== e.lb.max.y || h0 !== e.lb.max.z) { e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
         }
       }
@@ -159,7 +178,7 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
           const pa = e.o.geometry.attributes.position;
           if (pa !== e.pa || pa.version !== e.pv) {
             e.pa = pa; e.pv = pa.version;
-            if (pa.array) { e.o.geometry.computeBoundingBox(); e.lb.copy(e.o.geometry.boundingBox); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
+            if (pa.array) { boxOf(e.o.geometry); e.lb.copy(e.o.geometry.boundingBox); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
             else e.zeros = -1e9;           // (no shape on the page to take a box from: never left out)
           }
         }

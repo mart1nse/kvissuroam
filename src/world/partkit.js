@@ -8,6 +8,7 @@ import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 
 const STEP = 9;                                  // m driven between two fillings
+const SHADE = 105;                               // (m from the car: further off no part's shadow falls into the sun's shadow box, 70 m to each side)
 const GONE = 255;                                // (a unit no kit has)
 const N = 11;                                    // figures an item: unit, x, y, z, yaw, pitch, sx, sy, sz, colour (-1 plain white), how far out it is solid
 
@@ -69,7 +70,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
 
   function* load() {
     const t0 = performance.now();
-    while (got.buf === undefined && performance.now() - t0 < 15000) yield 'wait';
+    while (got.buf === undefined && performance.now() - t0 < 120000) yield 'wait';
     if (!got.buf) return;
     if (got.tex) { got.tex.flipY = true; got.tex.colorSpace = THREE.NoColorSpace; got.tex.anisotropy = 4; send?.(got.tex); yield 'frame'; }       // (to the card now, not in the drawing that first shows a part)
     const dv = new DataView(got.buf), mat = material(got.tex, weave);
@@ -101,7 +102,14 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       m.matrixAutoUpdate = false;
       m.userData.shadowStill = true;                    // (filled again as the car goes: that is no moving thing)
       haze.inAside(m, false);
-      kits.push({ m, cap, inst, n: 0 });
+      // (the houses go into a piece of copies the nearest first, so the ones that can cast into the shadow box lead it: the
+      // shadow pass draws those alone. All balconies within 190 m were 49 thousand triangles in it at Mai, Pärnu, 22 Dec 2026)
+      const kit = { m, cap, inst, n: 0, lead: 0, shade: 0, all: 0 };
+      if (m.castShadow) {
+        m.onBeforeShadow = () => { kit.all = m.count; m.count = Math.min(kit.all, kit.shade); };
+        m.onAfterShadow = () => { m.count = kit.all; };
+      }
+      kits.push(kit);
       if (jobs.late()) yield;
     }
     for (const kit of kits) if (kit) scene.add(kit.m);
@@ -109,7 +117,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     state = 2;
   }
 
-  const near = [], solids = [];
+  const near = [], solids = [], leadEnds = () => { for (const kit of kits) if (kit) kit.lead = kit.n; };
   function* fill(cx, cz) {
     const S = world.meta.sector.size, far = phone ? 130 : R + STEP;
     near.length = 0;
@@ -142,14 +150,17 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     near.sort((a, b) => a.d - b.d);
     for (const kit of kits) if (kit) kit.n = 0;
     solids.length = 0;
+    let lead = true;
     for (let q = 0; q < near.length; q++) {
+      if (lead && near[q].d > SHADE) { lead = false; leadEnds(); }
       put(near[q], cx, cz);
       if (jobs.late()) yield;
     }
+    if (lead) leadEnds();
     for (let k = 0; k < kits.length; k++) {
       const kit = kits[k];
       if (!kit) continue;
-      kit.m.count = kit.n;
+      kit.m.count = kit.n; kit.shade = kit.lead;
       kit.m.instanceMatrix.clearUpdateRanges(); kit.inst.clearUpdateRanges();
       if (!kit.n) continue;
       kit.m.instanceMatrix.addUpdateRange(0, kit.n * 16); kit.inst.addUpdateRange(0, kit.n * 4);

@@ -127,10 +127,8 @@ function* geometrySteps(sector, hg) {
 }
 
 const list = (a) => `float[15](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
-const HEAD = `
-  flat varying vec4 vCol; flat varying vec4 vN; flat varying float vSeed; varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;
-  const float hPitch[15] = ${list(HOUSE.pitch)}; const float hW0[15] = ${list(HOUSE.w0)}; const float hW1[15] = ${list(HOUSE.w1)}; const float hW2[15] = ${list(HOUSE.w2)};
-  const float hH[15] = ${list(HOUSE.h)}; const float hSill[15] = ${list(HOUSE.sill)}; const float hDeep[15] = ${list(HOUSE.deep)}; const float hBlank[15] = ${list(HOUSE.blank)}; const float hPl[15] = ${list(HOUSE.plinth)};
+// what a wall's pixel is worked out with, Tartu's houses too (src/world/tartu/houses.js)
+export const HOUSE_GLSL = `
   int hHash(int a, int b) { int x = a * 73 + b * 151 + 17; x ^= x >> 5; x = (x * 61) & 1023; x ^= x >> 3; return x & 1023; }
   float hR(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float hNo(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hR(i), hR(i + vec2(1.0, 0.0)), f.x), mix(hR(i + vec2(0.0, 1.0)), hR(i + 1.0), f.x), f.y); }
@@ -138,11 +136,10 @@ const HEAD = `
   float hBox(float x, float a, float b, float e) { return clamp((x - a) / e + 0.5, 0.0, 1.0) * clamp((b - x) / e + 0.5, 0.0, 1.0); }
   // a dark line every p metres, w of p wide, gone before it is under a pixel
   float hLine(float x, float p, float w, float e) { float d = e / p, f = abs(fract(x / p) - 0.5); return (1.0 - smoothstep(w, w + d + 0.02, 0.5 - f)) * (1.0 - smoothstep(0.2, 0.55, d)); }
-  uniform float uParts;
   float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);
 
   // an opening hx by hy (halves) round the middle: p from its middle, d the way of the eye per metre inwards
-  // style: 0 one pane, 1 two lights, 2 two lights under a transom, 3 a vent at one side, 4 lights of 0.9 m
+  // style: 0 one pane, 1 two lights, 2 two lights under a transom, 3 a vent at one side, 4 lights of 0.9 m, 5 six small panes
   vec3 hWindow(vec3 wall, vec2 p, vec2 hf, vec2 d, float deep, int style, vec3 frame, float r1, float r2, float px, inout float cover) {
     float e = max(px, 0.004);
     float hole = hBox(p.x, -hf.x, hf.x, e) * hBox(p.y, -hf.y, hf.y, e);
@@ -161,6 +158,7 @@ const HEAD = `
       else if (style == 2) { float tr = hf.y * 0.36; bar = max(hBox(q.y, tr - b2, tr + b2, e), hBox(q.x, -b2, b2, e) * (1.0 - step(tr, q.y) * 0.0)); }
       else if (style == 3) { float vx = hf.x > 0.5 ? hf.x - 0.42 : 9.0; if (r1 > 0.5) vx = -vx; bar = hBox(q.x, vx - b2, vx + b2, e); if (hf.x > 0.85) bar = max(bar, hBox(q.x, -vx * 0.25 - b2, -vx * 0.25 + b2, e)); }
       else if (style == 4) { float n = max(1.0, floor(hf.x * 2.0 / 0.95 + 0.5)), s = (q.x + hf.x) / (hf.x * 2.0) * n, f = abs(fract(s) - 0.5) * hf.x * 2.0 / n; bar = clamp((f - (hf.x / n - b2)) / e + 0.5, 0.0, 1.0); }
+      else if (style == 5) bar = max(hBox(q.x, -b2, b2, e), hBox(abs(q.y), hf.y * 0.33 - 0.018, hf.y * 0.33 + 0.018, e));
       fr = max(fr, bar);
       // the room behind the glass: curtains to the sides, a blind, or dark; now and then a lamp
       vec2 rm = q + d * 0.3;
@@ -189,6 +187,12 @@ const HEAD = `
     cover = max(cover, hole);
     return mix(wall, c, hole);
   }`;
+const HEAD = `
+  flat varying vec4 vCol; flat varying vec4 vN; flat varying float vSeed; varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;
+  const float hPitch[15] = ${list(HOUSE.pitch)}; const float hW0[15] = ${list(HOUSE.w0)}; const float hW1[15] = ${list(HOUSE.w1)}; const float hW2[15] = ${list(HOUSE.w2)};
+  const float hH[15] = ${list(HOUSE.h)}; const float hSill[15] = ${list(HOUSE.sill)}; const float hDeep[15] = ${list(HOUSE.deep)}; const float hBlank[15] = ${list(HOUSE.blank)}; const float hPl[15] = ${list(HOUSE.plinth)};
+  uniform float uParts;
+  ${HOUSE_GLSL}`;
 const BODY = `
   {
     int kd = int(vCol.a * 255.0 + 0.5), part = kd & 7, rec = min(kd >> 3, 14), sd = int(vSeed * 127.0 + 0.5);

@@ -8,9 +8,9 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { PRN_PREVIEW } from '../city.js';
+import { PRN_PREVIEW, TOOME_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
-import { reliefFor, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
+import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
 export const tone = (rgb, k) => `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k) | 0},${Math.min(255, rgb[2] * k) | 0})`;
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -182,7 +182,7 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
         for (let k = 1; k <= bars; k++) { const x = x0 + (x1 - x0) * k / (bars + 1); P.r(x - fw / 2, ya, x + fw / 2, yb, frame); }
         for (let k = 1; k <= rails; k++) { const y = ya + (yb - ya) * k / (rails + 1); P.r(x0, y - fw / 2, x1, y + fw / 2, frame); }
       }
-      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit, T, bars, rails });
+      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit, glass, bars, rails, T });
     },
     brick(x0, ya, x1, yb, rgb, seed = 1) { if (relief !== null) { covers(relief, x0, ya, x1, yb); if (yb - ya > 2) relief.brick = true; } if (yb - ya > 2 && x1 - x0 > wm * 0.5) P.clad = { ch: 1, ya }; paintBricks(c, X, Y, ppm, [px - 2, py - 2, px + wm * ppm + 2, py + (y1 - y0) * ppm + 2], x0, ya, x1, yb, rgb, seed); },
     // field stones in mortar
@@ -226,9 +226,9 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
     },
     // a panelled door (two leaves when wider than 1.25 m)
     door(x0, x1, h, col, { frame = '#f4f1ea', fw = 0.1, light = 0.35, panels = 2, glass = '#5d6f8c' } = {}) {
-      if (relief !== null) relief.doors.push({ x0, x1, h, col, frame, light, panels });
       P.r(x0 - fw, 0, x1 + fw, h + fw, frame);
       P.r(x0, 0, x1, h, col);
+      if (relief !== null) relief.doors.push({ x0, x1, h, col, frame, fw, light, panels, glass });
       const leaves = x1 - x0 > 1.25 ? 2 : 1, lw = (x1 - x0) / leaves, dark = shade(col, 0.78);
       const hh = h - (light ? light + 0.06 : 0);
       if (light) { P.r(x0, h - light - 0.05, x1, h - light, frame); P.r(x0 + 0.04, h - light, x1 - 0.04, h - 0.04, glass); }
@@ -347,6 +347,33 @@ export function wallPlanes(world, secKey, base, pick) {
 export const skinLog = [];
 // the houses given painted fronts so far, { x, z, r } (src/world/stores.js leaves a store with a front of its own as it is)
 export const skinned = [];
+// the walls that have a painted front, by the 16 m square their pieces lie in: what is set on a house's own windows and
+// doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOOME_PREVIEW alone.
+const fronted = new Map();
+let frontedN = 0;
+function noteFront(W) {
+  for (let s = 0; ; s += 8) {
+    const t = Math.min(s, W.len), k = Math.floor((W.a[0] + W.ux * t) / 16) * 65536 + Math.floor((W.a[1] + W.uz * t) / 16);
+    const l = fronted.get(k);
+    if (!l) fronted.set(k, [W]); else if (l[l.length - 1] !== W) l.push(W);
+    if (t === W.len) break;
+  }
+  frontedN++;
+}
+export const frontsCount = () => frontedN;
+// does a painted front cover the wall that faces (nx, nz) at (x, z)?
+export function frontAt(x, z, nx, nz) {
+  if (!frontedN) return false;
+  const a = Math.floor(x / 16), b = Math.floor(z / 16);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const l = fronted.get((a + i) * 65536 + b + j);
+    if (l) for (const W of l) {
+      const dx = x - W.a[0], dz = z - W.a[1], s = dx * W.ux + dz * W.uz;
+      if (W.nx * nx + W.nz * nz > 0.95 && s > -0.3 && s < W.len + 0.3 && Math.abs(dx * W.nx + dz * W.nz) < 0.5) return true;
+    }
+  }
+  return false;
+}
 
 export function skinHouses(world, group, houses, { faces = () => true, ppm = 26, far = 11, shadows = true, debug = false, label = 'house fronts' } = {}) {
   const log = { label, walls: 0, px: 0, pages: 0, ms: 0, longest: 0, at: null };
@@ -412,6 +439,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         paintWall(P, W, spec, over, H);
         if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot });
         c.restore();
+        if (TOOME_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len });
         done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief, clad: P.clad });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
@@ -492,7 +520,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     const deep = [];
     for (const { W, spec, relief, ylo } of done) {
       if (!relief) continue;
-      deep.push({ relief, W, spec, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' });
+      deep.push({ relief, W, spec, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' });
       if (work.late()) yield;
     }
     if (deep.length) yield* addRelief(group, deep, () => work.late());

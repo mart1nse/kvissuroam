@@ -1,0 +1,564 @@
+"""How the game draws the houses of Tartu's centre and Karlova under ?city=tartu&fin=1 (22 Dec 2026, Martin: "perhaps try the
+city centre streets and houses lika kuuni, ruutli magasiini and all the neghbourhood, also do karlova aswell").
+
+    python tools/tartu/houses.py             # all squares, two minutes; TT (/tmp/tt) has etak.json and osm.json (README)
+    python tools/tartu/houses.py 4_8         # one of them (they can run side by side)
+
+The Land Board's houses are already on the map (public/data/sec), real roofs and all, but as bare triangles: a wall did not
+know where it begins and ends, so the generic windows ran on through the corners. Here each house gets a recipe (its kind,
+storeys, colours: read off street photographs for 600 of them, looks.txt; by its neighbours, its size and its use for the
+rest) and each wall that stands on the ground its ends, its top line, its windows' columns, its door. The roofs' own edges
+get eaves. Nothing solid: the world's walls and roofs are the map's as before.
+Writes public/data/tartu/houses/<square>.bin and looks.bin (src/world/tartu/houses.js reads them), gzipped:
+  'TTH1', u32 triangles, houses, walls, points, eaves, chimneys; then
+  u8  a triangle: 0 drawn as before, 1 a roof, 2 left out (a wall made anew here), 3 a wall of no windows
+  i32 a house: first triangle, triangles, its row in looks.bin (from its square's first); i16 its floor line, its foot (cm), the middle x, z (5 cm, from the square's corner)
+  i16 a wall: x, z, ends x, z (1.25 cm, from the square's middle), eaves (cm over the floor), house, foot (cm over the floor)
+  u8  a wall: columns, storeys, door's column (255 none), style, points
+  i16 a point of its top line: along it, over the floor (cm)
+  i16 an eave: house, then x, y, z of its inner left, inner right, outer left, outer right (1.25 cm)
+  i16 a chimney: house, x, z (1.25 cm), foot, top (cm over the floor), halves (cm), turn (thousandths)
+  looks.bin: 'TTL1', u32 squares; each i32 square x, z, u32 its first row; u32 rows; 32 bytes a row: wall rgb, kind; trim rgb, storeys; roof rgb, roof's kind; ground rgb,
+  plinth (2 cm); door rgb, seed; 12 spare
+"""
+import gzip
+import json
+import math
+import os
+import shutil
+import struct
+import sys
+import zlib
+
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import walls as W                                 # noqa: E402
+
+TT = os.environ.get('TT', '/tmp/tt')
+OUT = os.path.join(W.DATA, 'tartu', 'houses')
+SQUARES = [(3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
+KIND = {k: i for i, k in enumerate('shed timber cottage stonetimber classic plaster block silicate redbrick element modern modernwood hall office'.split())}
+WOOD = {'shed', 'timber', 'cottage', 'stonetimber', 'modernwood'}
+#          storey, plinth lo/hi, eave, rake, pitch of windows
+SPEC = {
+    'shed': (2.6, .08, .15, .25, .2, 3.0), 'timber': (3.25, .45, .85, .55, .45, 2.25), 'cottage': (3.3, .4, .7, .5, .42, 2.3),
+    'stonetimber': (3.3, .3, .5, .55, .45, 2.3), 'classic': (3.9, .2, .55, .42, .12, 2.6), 'plaster': (3.1, .4, .75, .5, .4, 2.7),
+    'block': (3.05, .7, 1.0, .5, .2, 2.75), 'silicate': (2.85, .6, .9, .4, .2, 2.9), 'redbrick': (3.7, .5, .8, .4, .2, 2.6),
+    'element': (2.8, .6, .9, .12, .08, 3.0), 'modern': (3.0, .15, .3, .25, .2, 3.0), 'modernwood': (3.0, .15, .3, .2, .15, 2.8),
+    'hall': (4.8, .1, .2, .15, .1, 5.0), 'office': (3.5, .15, .3, .08, .08, 1.9)}
+WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT = 1, 2, 3, 4, 8, 64, 128       # a wall's style: the first two bits, then flags; bits 16, 32: attic windows; FRONT: it faces a street
+
+
+def hexrgb(h):
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def read_looks():
+    out = {}
+    key = None
+    for ln in open(os.path.join(HERE, 'looks.txt')):
+        ln = ln.split('#')[0].strip()
+        if not ln:
+            continue
+        if ln[0] == '[':
+            key = tuple(int(v) for v in ln[1:-1].split('_'))
+            continue
+        f = ln.split()
+        out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=hexrgb(f[4]), **{k: hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))
+    return out
+
+
+def footprint(P, K):
+    t = P[K == 1]
+    if not len(t):
+        return None
+    g = [Polygon(q[:, [0, 2]]) for q in t]
+    g = [q for q in g if q.is_valid and q.area > 0.01]
+    return unary_union([q.buffer(0.02, join_style=2) for q in g]) if g else None
+
+
+def rnd(*a):
+    return (zlib.crc32(repr(a).encode()) & 0xffffff) / 0x1000000
+
+
+class Roof:
+    """A house's roof triangles, asked for the plane over a point."""
+    def __init__(self, P, N, K):
+        self.P = P[K == 1]
+        self.A, self.B, self.C = self.P[:, 0], self.P[:, 1], self.P[:, 2]
+        n = np.cross(self.B - self.A, self.C - self.A)
+        n[n[:, 1] < 0] *= -1
+        self.ok = n[:, 1] > 1e-6
+        l = np.linalg.norm(n, axis=1)
+        self.n = n / np.where(l < 1e-9, 1, l)[:, None]
+
+    def at(self, x, z, y=None, slack=0.02):
+        """(height, normal) of the roof there: nearest to y, or the highest."""
+        if not len(self.P):
+            return None
+        A, B, C = self.A[:, [0, 2]], self.B[:, [0, 2]], self.C[:, [0, 2]]
+        p = np.array([x, z])
+        c = lambda a, b: (b[:, 0] - a[:, 0]) * (p[1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (p[0] - a[:, 0])
+        q = np.stack([c(A, B), c(B, C), c(C, A)], 1)
+        i = np.flatnonzero(self.ok & (((q >= -slack).all(1)) | ((q <= slack).all(1))))
+        if not len(i):
+            return None
+        h = self.A[i, 1] - ((x - self.A[i, 0]) * self.n[i, 0] + (z - self.A[i, 2]) * self.n[i, 2]) / self.n[i, 1]
+        j = np.abs(h - y).argmin() if y is not None else h.argmax()
+        return float(h[j]), self.n[i[j]]
+
+
+def odd_walls(s, a, e, used):
+    """The upright walls that begin on a roof: a dormer's front (it gets windows) or a storey set back."""
+    P = s['P'][a:e].reshape(-1, 3, 3)
+    N = s['N'][a:e][::3]
+    K = s['K'][a:e][::3]
+    left = [t for t in np.flatnonzero((K != 1) & (np.abs(N[:, 1]) < 0.12)) if not used[t]]
+    out = []
+    while left:
+        t0 = left.pop(0)
+        g = [t0]
+        n = np.array([N[t0, 0], N[t0, 2]])
+        n /= np.hypot(*n) or 1
+        d = float(P[t0, 0, 0] * n[0] + P[t0, 0, 2] * n[1])
+        grown = True
+        while grown:
+            grown = False
+            for t in list(left):
+                m = np.array([N[t, 0], N[t, 2]])
+                m /= np.hypot(*m) or 1
+                if m @ n < 0.995 or abs(float(P[t, 0, 0] * n[0] + P[t, 0, 2] * n[1]) - d) > 0.12:
+                    continue
+                if min(np.abs(P[t][:, None] - P[u][None]).sum(2).min() for u in g) < 0.15:
+                    g.append(t)
+                    left.remove(t)
+                    grown = True
+        T = P[g]
+        u = np.array([n[1], -n[0]])
+        q = T.reshape(-1, 3)[:, [0, 2]] @ u
+        L = float(q.max() - q.min())
+        if L < 0.8 or L > 60:
+            continue
+        o = T.reshape(-1, 3)[q.argmin()][[0, 2]]
+        sy = np.stack([T[:, :, [0, 2]] @ u - q.min(), T[:, :, 1]], 2)
+        try:
+            seg = W.line_of(sy, L)
+        except Exception:
+            continue
+        if not seg or any(v[2] < -1e8 for v in seg):
+            continue
+        foot, low = min(v[4] for v in seg), max(v[4] for v in seg)
+        tops = [(seg[0][0], seg[0][2])] + [(v[1], v[3]) for v in seg]
+        jump = max([abs(a2[3] - b2[2]) for a2, b2 in zip(seg[:-1], seg[1:])] + [0])
+        hi = max(p[1] for p in tops)
+        if jump > 0.35 or low - foot > 0.6 or hi - foot < 0.9:
+            continue
+        out.append(dict(x=float(o[0]), z=float(o[1]), ux=float(u[0]), uz=float(u[1]), nx=float(n[0]), nz=float(n[1]), L=L, foot=foot, pts=W.simplify(tops), t=g, odd=True))
+    return out
+
+
+def corners(ws):
+    """Which walls meet: for each wall the one that ends where it begins and the one that begins where it ends."""
+    ends = {}
+    for i, w in enumerate(ws):
+        w['p0'], w['p1'] = None, None
+        ends[i] = ((w['x'], w['z']), (w['x'] + w['ux'] * w['L'], w['z'] + w['uz'] * w['L']))
+    for i, w in enumerate(ws):
+        for j, v in enumerate(ws):
+            if i == j:
+                continue
+            if math.dist(ends[i][0], ends[j][1]) < 0.16:
+                w['p0'] = v
+            if math.dist(ends[i][1], ends[j][0]) < 0.16:
+                w['p1'] = v
+
+
+def build(key, looks, near, etak, osm, shops, streets, table):
+    s = W.load(key)
+    H = []
+    for a, e in W.houses(s):
+        P = s['P'][a:e].reshape(-1, 3, 3)
+        K = s['K'][a:e][::3]
+        ws, used = W.walls_of(s, a, e)
+        fp = footprint(P, K)
+        if not ws or fp is None or fp.area < 6:
+            continue
+        # (carports and canopies on posts, tools/bake/buildings.py: as they are)
+        c0 = s['C'][a:e]
+        if (((c0 == [70, 70, 74]).all(1)) | ((c0 == [60, 60, 64]).all(1))).mean() > 0.3:
+            continue
+        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=W.by_lap(ws), base=s['B'][a] * 0.01))
+    all_fp = near['fp']
+    tree = near['tree']
+    for h in H:
+        fp = h['fp']
+        h['c'] = fp.centroid
+        h['area'] = fp.area
+        ya = np.concatenate([[p[1] for p in w['pts']] for w in h['ws']])
+        h['id'] = (key, int(h['c'].x), int(h['c'].y))
+        h['roof'] = Roof(h['P'], None, h['K'])
+        g = np.concatenate([W.ground(s, w['x'] + w['ux'] * np.linspace(0, w['L'], 5) + w['nx'] * 0.6, w['z'] + w['uz'] * np.linspace(0, w['L'], 5) + w['nz'] * 0.6) for w in h['ws']])
+        lw = np.repeat([w['L'] for w in h['ws']], 5)
+        o = np.argsort(g)
+        cum = np.cumsum(lw[o]) / lw.sum()
+        h['gr'] = float(g[o][np.searchsorted(cum, 0.72)])
+        ev = np.array([W.eaves_of(w) for w in h['ws']])
+        ln = np.array([w['L'] for w in h['ws']])
+        o = np.argsort(ev)
+        h['eaves'] = float(ev[o][np.searchsorted(np.cumsum(ln[o]), ln.sum() * 0.5)]) - h['gr']
+        h['top'] = float(h['P'][:, :, 1].max()) - h['gr']
+        rc = s['C'][h['a']:h['e']][np.repeat(h['K'], 3) == 1]
+        h['roofrgb'] = [int(v) for v in np.median(rc, 0)]
+        # what the register and the open map say of it
+        h['tyyp'], h['adr'], h['levels'], h['use'] = None, '', None, ''
+        for i in etak['tree'].query(h['c'].buffer(0.5)):
+            if etak['geo'][i].intersects(h['c']):
+                h['tyyp'], h['adr'] = etak['rows'][i].get('tyyp'), etak['rows'][i].get('ads_lahiaa') or ''
+        for i in osm['tree'].query(h['c'].buffer(0.5)):
+            if osm['geo'][i].intersects(h['c']):
+                t = osm['tags'][i]
+                h['use'] = t.get('building', '')
+                try:
+                    h['levels'] = int(float(t['building:levels']))
+                except (KeyError, ValueError):
+                    pass
+    # the houses read off photographs, by their front's middle
+    n_read = 0
+    for l in looks.get(key, []):
+        best, bh = 2.2, None
+        for h in H:
+            for w in h['ws']:
+                d = math.hypot(w['x'] + w['ux'] * w['L'] / 2 - l['x'], w['z'] + w['uz'] * w['L'] / 2 - l['z'])
+                if d < best:
+                    best, bh = d, h
+        if bh is None:
+            print('   nobody at', key, l['x'], l['z'])
+            continue
+        if 'look' not in bh:
+            n_read += 1
+        bh['look'] = l
+    pool = {}
+    read = [h for h in H if 'look' in h]
+    for sq in looks.values():
+        for l in sq:
+            pool.setdefault(l['kind'], []).append(l)
+
+    def rule(h):
+        """A house no photograph shows: like its neighbours of about its height."""
+        e, A, r = h['eaves'], h['area'], rnd(h['id'])
+        if h['use'] in ('garage', 'garages', 'shed', 'greenhouse', 'roof') or A < 45 or (h['tyyp'] == '20' and A < 130 and e < 4.4):
+            return 'shed'
+        if h['tyyp'] == '20' and A > 260 or h['use'] in ('industrial', 'warehouse'):
+            return 'hall'
+        c = [(h['c'].distance(q['c']), q) for q in read if abs(q['eaves'] - e) < max(1.6, e * 0.25) and q['look']['kind'] not in ('hall', 'office', 'shed')]
+        c = sorted(c, key=lambda v: v[0])[:5]
+        c = [q for d, q in c if d < 260]
+        if e < 4.7:
+            k = c[int(r * len(c))]['look']['kind'] if c else 'cottage'
+            return k if k in ('cottage', 'plaster', 'silicate', 'redbrick', 'classic') else 'cottage'
+        if e < 9.4:
+            if A > 700:
+                return 'silicate' if r < 0.5 else 'plaster'
+            k = c[int(r * len(c))]['look']['kind'] if c else ('timber' if r < 0.7 else 'plaster')
+            return k
+        k = c[int(r * len(c))]['look']['kind'] if c else 'block'
+        return k if k not in ('cottage', 'shed') else 'block'
+
+    tri = np.zeros(s['nv'] // 3, np.uint8)
+    hs, wl8, wl16, pts, eav, chim = [], [], [], [], [], []
+    count = dict(read=n_read)
+    for h in H:
+        if h['lap']:
+            continue
+        corners(h['ws'])
+        others = [all_fp[i] for i in tree.query(h['fp'].buffer(24)) if all_fp[i].intersection(h['fp']).area < 0.6 * all_fp[i].area]
+        front = []
+        for w in h['ws']:
+            mx, mz = w['x'] + w['ux'] * w['L'] / 2, w['z'] + w['uz'] * w['L'] / 2
+            probe = LineString([(mx + w['nx'] * 0.4, mz + w['nz'] * 0.4), (mx + w['nx'] * 26, mz + w['nz'] * 26)])
+            gap = min([Point(mx, mz).distance(probe.intersection(o)) for o in others if probe.intersects(o)] + [99])
+            # a neighbour right against it, all along?
+            close = [any(o.distance(Point(w['x'] + w['ux'] * w['L'] * f + w['nx'] * 0.7, w['z'] + w['uz'] * w['L'] * f + w['nz'] * 0.7)) < 0.25 for o in others) for f in (0.15, 0.5, 0.85)]
+            w['party'] = sum(close) >= 2
+            d = 99
+            for i in streets['tree'].query(probe):
+                x = probe.intersection(streets['geo'][i])
+                if not x.is_empty and abs(np.dot([w['ux'], w['uz']], streets['dir'](i, x.centroid))) > 0.5:
+                    d = min(d, Point(mx, mz).distance(x) - streets['w'][i] / 2)
+            w['street'] = d if d < 21 and d < gap else 99
+            w['gap'] = gap
+            if w['street'] < 99 and not w['party']:
+                front.append(w)
+        front.sort(key=lambda w: (w['street'] > 9, -w['L']))
+        if not front:
+            front = sorted([w for w in h['ws'] if not w['party']], key=lambda w: -w['L'])[:1]
+        # the floor line: by the ground along its fronts (a street that falls leaves a high foot at its lower end)
+        if front:
+            fg, fw = [], []
+            for w in front:
+                u = np.linspace(0.05, 0.95, 6) * w['L']
+                fg.append(W.ground(s, w['x'] + w['ux'] * u + w['nx'] * 1.2, w['z'] + w['uz'] * u + w['nz'] * 1.2))
+                fw.append(np.full(6, w['L'] * (3 if w is front[0] else 1)))
+            fg, fw = np.concatenate(fg), np.concatenate(fw)
+            o = np.argsort(fg)
+            g1 = float(fg[o][np.searchsorted(np.cumsum(fw[o]) / fw.sum(), 0.66)])
+            if g1 > h['base'] - 6 and h['eaves'] + h['gr'] - g1 > 2.4:
+                h['eaves'] += h['gr'] - g1
+                h['top'] += h['gr'] - g1
+                h['gr'] = g1
+        l = h.get('look')
+        kind = l['kind'] if l else rule(h)
+        count[kind] = count.get(kind, 0) + 1
+        st, pl0, pl1, eo, rk, pitch = SPEC[kind]
+        r = lambda *q: rnd(h['id'], *q)
+        if not l:
+            src = pool.get(kind) or [dict(wall=[176, 160, 140])]
+            l = dict(src[int(r('col') * len(src))])
+            l.pop('d', None); l.pop('g', None); l.pop('r', None)
+            if kind == 'shed':
+                l = dict(wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
+        # (the strongest paint a little calmer: the town is in pastel)
+        lum = sum(l['wall']) / 3
+        ch = max(l['wall']) - min(l['wall'])
+        k = 0.84 * (1 if ch < 80 else (80 + (ch - 80) * 0.45) / ch)
+        wall = [int(v * k + (lum * 0.5 + 95) * 0.16 + lum * (0.84 - k)) for v in l['wall']]
+        trim = l.get('t') or ([min(255, int(v + (236 - v) * 0.72)) for v in wall] if kind in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic') else [min(255, int(v * 1.12 + 6)) for v in wall])
+        # the air photograph's own colour of the roof, a little livened: what it says is grey stays grey
+        roof = l.get('r') or [int(min(200, max(45, v))) for v in h['roofrgb']]
+        rr, rg, rb = roof
+        flat = h['top'] - h['eaves'] < 1.1
+        red = rr > rg * 1.22 and rr > rb * 1.15
+        rk_ = 0 if flat else (2 if red and (kind in ('classic', 'redbrick') or (kind in ('plaster', 'cottage', 'modern') and r('tile') < 0.55)) else 1 if red or kind in ('modern', 'modernwood', 'hall') or r('roof') < 0.62 else 3)
+        plinth = pl0 + (pl1 - pl0) * r('pl')
+        if h['id'] in shops and kind not in WOOD:
+            plinth = 0.12
+        y0 = h['gr'] + plinth
+        nf = l.get('n') or h['levels'] or max(1, int((h['eaves'] - plinth) / st + 0.5))
+        nf = max(1, min(nf, max(1, int((h['eaves'] - plinth + 0.5) / 2.35))))
+        if h['eaves'] - plinth > nf * st * 1.45:
+            nf = max(nf, int((h['eaves'] - plinth) / st + 0.5))
+        sh = max(2.3, (h['eaves'] - plinth) / nf)
+        ground_ = l.get('g') or ([150, 146, 139] if kind not in ('modern', 'modernwood', 'office', 'hall') else [120, 122, 124])
+        door = l.get('d')
+        if not door:
+            dc = [[122, 74, 44], [92, 58, 40], [70, 88, 74], [150, 110, 66], [128, 52, 46], [92, 104, 116], [186, 178, 160]]
+            door = dc[int(r('door') * len(dc))]
+        seed = int(r('seed') * 255)
+        row = len(table)
+        table.append(bytes([*wall, KIND[kind], *trim, nf, *roof, rk_, *ground_, min(255, int(plinth * 50 + 0.5)), *door, seed]) + bytes(12))
+        me = len(hs)
+        hs.append((h['a'] // 3, (h['e'] - h['a']) // 3, row, round(y0 * 100), round(h['base'] * 100), round((h['c'].x - s['x0']) * 20), round((h['c'].y - s['z0']) * 20)))
+        K = h['K']
+        code = np.where(K == 1, 1, np.where(h['used'], 2, 3)).astype(np.uint8)
+        odd = odd_walls(s, h['a'], h['e'], h['used'])
+        for w in odd:
+            code[w['t']] = 2
+        t0 = h['a'] // 3
+        tri[t0:t0 + len(code)] = code
+        for w in h['ws'] + odd:
+            ev = W.eaves_of(w) - y0
+            wnf = max(1, int(ev / sh + 0.35))
+            n, dcol, style = 0, 255, 0
+            L = w['L']
+            gable = max(p[1] for p in w['pts']) - y0 - ev
+            if w.get('odd'):
+                hgt = max(p[1] for p in w['pts']) - w['foot']
+                if hgt < 3.4 and L < 9:
+                    # a dormer: a window every 1.2 m or so, in the middle of what stands over the roof
+                    n = max(1, int((L - 0.3) / 1.35)) if L > 0.95 else 0
+                    style = DORMER
+                    ev = min(p[1] for p in w['pts']) - y0
+                else:
+                    n = max(1, int((L - 1.2) / pitch + 0.5)) if L > 1.7 else 0
+            elif w['party']:
+                style = WINDOWLESS
+            elif L > 1.7 and ev > 1.9:
+                n = max(1, min(90, int((L - 1.2) / pitch + 0.5)))
+                isf = w in front
+                if kind == 'shed':
+                    style = WINDOWLESS if not isf and r('w', L) < 0.7 else SPARSE
+                    if isf:
+                        dcol = int(r('dc') * n)
+                elif isf:
+                    if w is front[0] or kind in ('block', 'silicate', 'element', 'modern', 'office', 'hall') and L > 14:
+                        dcol = n // 2 if r('mid') < 0.45 or n < 4 else min(n - 1, 1 + int(r('dc') * (n - 2)))
+                        if L > 19 and kind in ('timber', 'classic', 'stonetimber', 'plaster', 'modern') and n > 6:
+                            dcol = max(1, n // 5); style |= TWODOORS
+                elif w['L'] > 7 and gable < 1 and r('back', L) < 0.7:
+                    dcol = int(r('dc', L) * n)
+                    style = SPARSE if r('sp', L) < 0.5 else 0
+                else:
+                    style = SPARSE if w['gap'] < 7 or kind in ('shed', 'hall') else 0
+                    # an old wooden house's end against a neighbour: bare brick or render, as the fire rules had it
+                    if kind in ('timber', 'cottage', 'classic') and w['gap'] < 7 and w['street'] > 90 and gable > 1 and r('fire', L) < 0.5:
+                        style = FIREWALL
+                if not isf and w['gap'] < 1.6:
+                    style = WINDOWLESS
+            if n and not w.get('odd') and gable > 1.9 and style & 3 not in (1, 3):
+                ap = max(w['pts'], key=lambda p: p[1])[0]
+                if abs(ap - L / 2) < L * 0.14:
+                    style |= (2 if gable > 3.2 and L > 9 else 1) << 4
+            for sx, sz in shops.get(h['id'], []):
+                t = (sx - w['x']) * w['ux'] + (sz - w['z']) * w['uz']
+                dd = (sx - w['x']) * w['nx'] + (sz - w['z']) * w['nz']
+                if w in front and -2 < t < L + 2 and -9 < dd < 3 and not w.get('odd') and L > 4:
+                    style |= SHOP
+            # (no corner of the map's own wall behind it: a front painted 7 cm off that would sink in, houseskin.js)
+            back = max(0.0, w.get('behind', 0) - 0.03)
+            w['x'] -= w['nx'] * back
+            w['z'] -= w['nz'] * back
+            ex, ez = w['x'] + w['ux'] * L, w['z'] + w['uz'] * L
+            q = lambda v, o: round((v - o - 320) * 80)
+            wl16.append((q(w['x'], s['x0']), q(w['z'], s['z0']), q(ex, s['x0']), q(ez, s['z0']), round(ev * 100), me, max(-32000, round((w['foot'] - y0) * 100))))
+            wl8.append((n, wnf, dcol, style | (FRONT if w in front and not w.get('odd') else 0), len(w['pts'])))
+            pts += [(round(p * 100), round((y - y0) * 100)) for p, y in w['pts']]
+        # ---- its roof's edges
+        lines = []
+        for w in h['ws']:
+            if w['party'] or w['L'] < 0.5:
+                continue
+            for (sa, ya), (sb, yb) in zip(w['pts'][:-1], w['pts'][1:]):
+                if sb - sa < 0.3:
+                    continue
+                sm, ym = (sa + sb) / 2, (ya + yb) / 2
+                q = h['roof'].at(w['x'] + w['ux'] * sm - w['nx'] * 0.12, w['z'] + w['uz'] * sm - w['nz'] * 0.12, ym)
+                if not q or abs(q[0] - ym) > 0.4 or q[1][1] > 0.996:
+                    continue
+                nn = q[1]
+                g = -(nn[0] * w['nx'] + nn[2] * w['nz']) / nn[1]             # the roof's rise per metre outwards
+                if g > 0.12:
+                    continue
+                along = abs(yb - ya) / (sb - sa)
+                o = eo if along < 0.12 else rk
+                mid = Point(w['x'] + w['ux'] * sm + w['nx'] * (o + 0.25), w['z'] + w['uz'] * sm + w['nz'] * (o + 0.25))
+                if any(p.intersects(mid) for p in others) or h['fp'].contains(mid):
+                    continue
+                lines.append(dict(w=w, sa=sa, ya=ya, sb=sb, yb=yb, g=g, o=o))
+        for ln in lines:
+            w = ln['w']
+            ends = []
+            for end in (0, 1):
+                sv, y = (ln['sa'], ln['ya']) if end == 0 else (ln['sb'], ln['yb'])
+                x, z = w['x'] + w['ux'] * sv, w['z'] + w['uz'] * sv
+                ox, oz, oy = x + w['nx'] * ln['o'], z + w['nz'] * ln['o'], y + ln['g'] * ln['o']
+                v = w['p0'] if end == 0 else w['p1']
+                atend = sv < 0.05 if end == 0 else sv > w['L'] - 0.05
+                if atend and v is not None:
+                    m = next((k for k in lines if k['w'] is v and (k['sb'] > v['L'] - 0.05 if end == 0 else k['sa'] < 0.05)), None)
+                    cr = w['nx'] * v['nz'] - w['nz'] * v['nx']
+                    if m and abs(cr) > 0.3:
+                        # both roofs' edges run on to where they meet
+                        a1, b1 = w['nx'] * x + w['nz'] * z + ln['o'], v['nx'] * x + v['nz'] * z + m['o']
+                        px, pz = (a1 * v['nz'] - b1 * w['nz']) / cr, (w['nx'] * b1 - v['nx'] * a1) / cr
+                        if math.hypot(px - x, pz - z) < 1.6:
+                            al = (px - x) * w['ux'] + (pz - z) * w['uz']
+                            sl = (ln['yb'] - ln['ya']) / (ln['sb'] - ln['sa'])
+                            ox, oz, oy = px, pz, y + ln['g'] * ln['o'] + sl * al
+                ends.append(((x, y, z), (ox, oy, oz)))
+            (il, ol), (ir, or_) = ends
+            c = lambda p: (round((p[0] - s['x0'] - 320) * 80), round(p[1] * 80), round((p[2] - s['z0'] - 320) * 80))
+            eav.append((me, *c(il), *c(ir), *c(ol), *c(or_)))
+        # ---- its chimneys
+        if kind in ('timber', 'cottage', 'stonetimber', 'classic', 'plaster', 'redbrick') and not flat or kind == 'plaster' or kind == 'classic':
+            want = 1 if h['area'] < 95 else 2 if h['area'] < 190 else 3 if h['area'] < 330 else 4
+            if kind == 'cottage':
+                want = min(want, 2)
+            core = h['fp'].buffer(-1.1)
+            if not core.is_empty:
+                x0, z0, x1, z1 = core.bounds
+                cand = []
+                for i in range(90):
+                    x, z = x0 + (x1 - x0) * r('cx', i), z0 + (z1 - z0) * r('cz', i)
+                    if core.contains(Point(x, z)):
+                        q = h['roof'].at(x, z)
+                        if q:
+                            cand.append((q[0], x, z))
+                if cand:
+                    hi = max(c[0] for c in cand)
+                    ev = h['eaves'] + h['gr']
+                    cand = [c for c in cand if c[0] > ev + (hi - ev) * 0.62] or cand[:1]
+                    cand.sort(key=lambda c: -c[0])
+                    long = max(h['ws'], key=lambda w: w['L'])
+                    turn = math.atan2(-long['uz'], long['ux'])
+                    got = []
+                    for y, x, z in cand:
+                        if len(got) < want and all(math.hypot(x - g[1], z - g[2]) > 4.2 for g in got):
+                            got.append((y, x, z))
+                    for y, x, z in got:
+                        hx, hz = (0.42 if r('ch', x) < 0.6 else 0.62), 0.3
+                        chim.append((me, round((x - s['x0'] - 320) * 80), round((z - s['z0'] - 320) * 80), round((y - 0.7 - y0) * 100), round((max(y + 0.85, min(hi + 0.55, y + 1.6)) - y0) * 100), round(hx * 100), round(hz * 100), round(turn * 1000)))
+    os.makedirs(OUT, exist_ok=True)
+    b = b'TTH1' + struct.pack('<6I', len(tri), len(hs), len(wl8), len(pts), len(eav), len(chim))
+    b += np.array([v[:3] for v in hs], '<i4').tobytes() + np.array([v[3:] for v in hs], '<i2').tobytes()
+    b += np.array(wl16, '<i2').tobytes() + np.array(pts, '<i2').tobytes() + np.array(eav, '<i2').tobytes() + np.array(chim, '<i2').tobytes()
+    b += np.array(wl8, 'u1').tobytes() + tri.tobytes()
+    z = gzip.compress(b, 9, mtime=0)
+    open(os.path.join(OUT, f'{key[0]}_{key[1]}.bin'), 'wb').write(z)
+    print(key, 'houses', len(hs), 'of', len(H), 'walls', len(wl8), 'points', len(pts), 'eaves', len(eav), 'chimneys', len(chim), f'{len(z) / 1024:.0f} KB', count, 'triangles kept', int((tri == 0).sum()), 'roof', int((tri == 1).sum()), 'dropped', int((tri == 2).sum()), 'odd', int((tri == 3).sum()))
+
+
+def main():
+    only = {tuple(int(v) for v in a.split('_')) for a in sys.argv[1:]}
+    looks = read_looks()
+    fp = []
+    for k in {(a + i, b + j) for a, b in SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}:
+        if not os.path.exists(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
+            continue
+        s = W.load(k)
+        for a, e in W.houses(s):
+            g = footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3])
+            if g is not None and not g.is_empty:
+                fp.append(g)
+    near = dict(fp=fp, tree=STRtree(fp))
+    rows = json.load(open(os.path.join(TT, 'etak.json')))
+    geo = [Polygon(q['ring']) if len(q['ring']) > 3 else Point(0, 0) for q in rows]
+    etak = dict(rows=rows, geo=[g if g.is_valid else g.buffer(0) for g in geo])
+    etak['tree'] = STRtree(etak['geo'])
+    o = json.load(open(os.path.join(TT, 'osm.json')))
+    og = [Polygon(r) if len(r) > 3 else Point(0, 0) for r, t in o['b']]
+    osm = dict(tags=[t for r, t in o['b']], geo=[g if g.is_valid else g.buffer(0) for g in og])
+    osm['tree'] = STRtree(osm['geo'])
+    V = json.load(open(os.path.join(W.DATA, 'vectors.json')))['roads']
+    rd = [r for r in V if len(r['pts']) > 1 and r['w'] >= 3.4 and r['type'] not in ('Rada', 'Kergliiklustee')]
+    lines = [LineString([p[:2] for p in r['pts']]) for r in rd]
+
+    def direction(i, p):
+        q = lines[i]
+        d = q.project(p)
+        a, b = q.interpolate(max(0, d - 1)), q.interpolate(min(q.length, d + 1))
+        l = math.hypot(b.x - a.x, b.y - a.y) or 1
+        return [(b.x - a.x) / l, (b.y - a.y) / l]
+    streets = dict(geo=lines, w=[r['w'] for r in rd], tree=STRtree(lines), dir=direction)
+    shops = {}
+    pts = [(x, z) for x, z, t in o['p'] if t.get('shop') or t.get('amenity') in ('cafe', 'restaurant', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'bakery')]
+    for x, z in pts:
+        for i in near['tree'].query(Point(x, z).buffer(1.5)):
+            if fp[i].distance(Point(x, z)) < 1.5:
+                c = fp[i].centroid
+                shops.setdefault((int(c.x), int(c.y)), []).append((x, z))
+    for k in SQUARES:
+        if only and k not in only:
+            continue
+        table = []
+        build(k, looks, near, etak, osm, {(k, *c): v for c, v in shops.items()}, streets, table)
+        open(os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin'), 'wb').write(b''.join(table))
+    # looks.bin is every square's rows in one, from what each run left in TT (so the squares can be run side by side)
+    got = [open(f, 'rb').read() if os.path.exists(f) else None for f in [os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin') for k in SQUARES]]
+    if None not in got:
+        n = [len(g) // 32 for g in got]
+        z = b'TTL1' + struct.pack('<I', len(SQUARES)) + b''.join(struct.pack('<2iI', *k, sum(n[:i])) for i, k in enumerate(SQUARES)) + struct.pack('<I', sum(n)) + b''.join(got)
+        with open(os.path.join(TT, f'looks.{os.getpid()}'), 'wb') as f:
+            f.write(gzip.compress(z, 9, mtime=0))
+        os.makedirs(OUT, exist_ok=True)
+        shutil.move(f.name, os.path.join(OUT, 'looks.bin'))
+        print('looks', sum(n))
+
+
+if __name__ == '__main__':
+    main()

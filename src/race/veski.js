@@ -13,6 +13,7 @@ import { islandOuter, ISLAND_END } from './veskiend.js';
 import { drapeGeometry } from '../world/drape.js';
 import { jobs } from '../jobs.js';
 import { crashHit } from '../cars/crash.js';
+import { laid, mapUV } from './kerblook.js';
 const VCL = [1, 1, -1, -1, 0, 0, 1, -1, 0.5, 0.5], VCW = [1, -1, 1, -1, 1, -1, 0, 0, 1, -1];
 
 export const VESKI = { i0: 1655, i1: 1823, red: [0.15, 1.9], colour: 0xa27c7e };     // red: from the left road edge inwards; it runs out into the junction
@@ -192,7 +193,7 @@ export function createVeski(world, group, merged, { shadows = true } = {}) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    lane = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: VESKI.colour, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    lane = new THREE.Mesh(mapUV(g, 'tarmac'), laid(new THREE.MeshLambertMaterial({ color: VESKI.colour, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'tarmac'));
     lane.receiveShadow = true;
     group.add(lane);
   }

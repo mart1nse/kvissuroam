@@ -28,9 +28,23 @@ line and again before the PR. The sections under it say why and how; this is wha
   `ringIndex(ring)` (`src/world/ringindex.js`, a lake's shore 17 to 0.4 microseconds); the map's area outlines are lists of numbers, not a
   list a point (`src/world/rings.js`: a phone's scripts 68 to 47 MB there; `ringBox`, `ringPath`, `ringPoints` read both kinds).
 - What is behind is drawn last (`src/world/backdrop.js`; `?backdrop=0`): the solid things first, then the sharp ground, the far ground at the
-  picture's far end, the sky: their programs are the heaviest of a frame and were worked out under every house and tree. 10 to 20 % of a frame on the
-  software card in Hämeenlinna and on the lap, the same picture to the pixel. So a solid thing that writes no depth would be painted over
-  by them: a flat mark on the ground is see-through (`transparent: true`), as they all are.
+  picture's far end, the sky: their programs are the heaviest of a frame and were worked out under every house and tree. Some 5 % of a frame on the
+  software card in Hämeenlinna (0 to 14 by the view; a tenth in Pärnu's old town), the same picture to the pixel. So a solid thing that
+  writes no depth would be painted over by them: a flat mark on the ground is see-through (`transparent: true`), as they all are.
+- The sharp ground is drawn in as few triangles as the eye can tell apart (`src/world/groundlod.js`; `?groundlod=0`; the same night, every
+  city): a tile's list of triangles is written again as the camera goes, squares of 16 m in blocks of 1 to 8 cells, the largest that stays
+  within about a pixel; near the car all of it, the points untouched. A half to nine tenths of what the ground drew went (Hämeenlinna's
+  centre 354 to 114 thousand, Rapla 156 to 47). A place that cuts a hole in a tile's own list calls `world.plainTile(tile)` first and marks
+  the shape `userData.ownIndex` (the velodrome's tunnels): that tile stays whole. What lies ON the ground needs nothing: the ground is
+  pushed back by what a pixel's error can bring it forward (`pushBack`).
+- The player's own car casts its shadow from light stand-ins (`src/cars/carshadow.js`; `?carshadow=0`): it was nine tenths of a phone's
+  shadow pass. A piece that only the shadow pass is to draw says `userData.shadowOnly = true` (`src/still.js`).
+- A city's vectors.json goes to a player's page packed (`vectors.kvv`: points as steps in tenths of a metre, `src/world/vecpack.js`;
+  `?vecpack=0`): 2.5 to 1.0 MB over the wire in Hämeenlinna, 3.1 to 1.7 in Tallinn, 1.5 to 0.8 in Tartu, and no list a point made on the
+  way. The build and the dev server make it from the JSON (`tools/vite-vectors.mjs`): nothing to do after a bake, and it is not in the repository.
+- The ground's program reads a picture only where its weight is over nothing (the edges' noises, the cracks, the blades, the wood's and the
+  driven masks: up to 9 of a phone's 39 reads a pixel). A new line there asks for its weight first, and its branch's edge is where that
+  weight comes to nothing (inside a branch no mipmap level is sure at the edge).
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
   canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
   computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
@@ -1767,11 +1781,26 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     piece is another one after that: dump and forge it again.
     A house whose windows are to stand deep in it has its map walls left out of the drawing (`BARE` in `src/world/tartu/bare.js`, read by the
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
+    The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
+    more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
+  - What runs along the lap (Martin, 22 Dec 2026: "you can now cover the visual side of the hand built stuff also in toomemägi
+    lap. for instace the emajõe inside turn barrier to kroonuaia. if the shape stays the same then just remake them in blender to
+    look good"): walls, railings, arches, slat fences, gate piers and the yellow and black islands are units of one bay
+    (`rows.py` -> `rows.bin`) laid as copies along the old lines by `src/world/tartu/rows.js`, a simple `far` form past 46 to 60 m (a phone 25)
+    and for the shadow. The solids, the pieces a car breaks (`fine` twins in `src/world/breakfence.js`) and every height are
+    the old ones'. A new one is a unit there and a `single` or a row at its place; `tools/rowslab.html?row=isle` shows one.
+  - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
+    joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
+    are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
+    GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) was drawn on the road's side of its line while the car felt it on
+    the pavement's; the plain page still draws it so.
+  - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too
+    (Pärnu's `src/world/prn/wallgrain.js`, one program for all fronts).
   - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes
     each place's boxes and tubes down from the running game with the ground and the houses' walls round them; `forge.py` eases
     the edges where that is a pixel from the street, leaves out faces nobody sees, bakes 0.8 m of contact shade into the
     corners and writes a file a piece. The game builds the place as it did, knows the piece by its corners' count and sums and
-    swaps the shape once the warmer has sent it. All 148 such places of the Tartu map: 430 to 955 thousand triangles, 46 to 31
+    swaps the shape once the warmer has sent it; a phone's page lets its own copy go then (`cardOnly`, 15 MB along the lap). All 148 such places of the Tartu map: 430 to 955 thousand triangles, 46 to 31
     MB. After a change to such a place's code its piece shows plain until both tools ran again for it (`at=places`, then
     `--only <key>`); nothing breaks. Orident is left out. What a box stands for is told in `refine.py` by its shape, colour and
     what it stands on: cap stones, copings with joints, railing points, pickets, posts, flower lumps as blossoms, a tier of
@@ -1899,7 +1928,9 @@ of its files. How each tool works: `tools/tln/README.md`.
 - Kadriorg is measured (laser scan, slanted air photos): `tools/tln/blender/kadriorg.py` writes the models and the numbers a car
   meets (`kadriplan.json`), `src/world/tln/kadriblend.js` sets both down; a change to a wall or a stair goes into the recipe, then
   `node tools/tln-kadri-test.mjs`. The song festival grounds the same way (`laulu.py`, `lauluplan.json`, `laulublend.js`,
-  `node tools/tln-laulu-test.mjs`). Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
+  `node tools/tln-laulu-test.mjs`). Vabaduse väljak the same way (Martin,
+  22 Dec: "add some detail and blender wizardry to vabaduse väljak"; `vabaduse.py`, `vabaplan.json`, `vabaduseblend.js`, `node tools/tln-vabaduse-test.mjs`), its houses and St John's church a place's houses
+  (`vabafronts.py`). A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
   `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
   its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a

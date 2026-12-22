@@ -212,6 +212,8 @@ function filled(o) {
 }
 THREE.Frustum.prototype.intersectsObject = function (o) {
   if (!hz.on) return plainHit.call(this, o) && filled(o);
+  // (what casts a shadow for something else and is never seen itself: src/cars/carshadow.js)
+  if (o.userData.shadowOnly === true && (hz.side || hz.main === null || this === hz.main)) return false;
   // (as three.js's own: the object's bounding sphere, or its geometry's, in the world)
   if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); hs.copy(o.boundingSphere); }
   else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); hs.copy(g.boundingSphere); }
@@ -238,9 +240,10 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   const dx = hs.center.x - hz.x, dy = hs.center.y - hz.y, dz = hs.center.z - hz.z;
   if (within > 0 && dx * dx + dy * dy + dz * dz > (within + hs.radius) * (within + hs.radius)) { hz.left++; return false; }
   // (and a far form that gives way to a finer one near: userData.beyond in metres, the same measure, so with the finer
-  // one's `within` at that figure and the same bounding sphere exactly one of the two is drawn; Ahvenisto's rails)
+  // one's `within` at that figure and the same bounding sphere exactly one of the two is drawn; Ahvenisto's rails.
+  // `casts`: the far form throws the finer one's shadow too, tartu/rows.js)
   const beyond = o.userData.beyond;
-  if (beyond > 0 && dx * dx + dy * dy + dz * dz <= (beyond + hs.radius) * (beyond + hs.radius)) { hz.left++; return false; }
+  if (beyond > 0 && !(o.userData.casts === true && this !== hz.main) && dx * dx + dy * dy + dz * dz <= (beyond + hs.radius) * (beyond + hs.radius)) { hz.left++; return false; }
   const depth = dx * hz.fx + dy * hz.fy + dz * hz.fz;
   if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }
   // (at speed, things small on the screen far off: see haze.small)

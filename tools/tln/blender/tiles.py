@@ -1,5 +1,5 @@
 """Tiling pictures of what Tallinn is laid and built of, taken from real stones modelled in Blender (Martin, 22 Dec 2026:
-"real color, texture, 3d depth"): limestone rubble, thin limestone slabs, dressed limestone, flagstones, setts, round cobbles, concrete slabs,
+"real color, texture, 3d depth"): limestone rubble, thin limestone slabs, dressed limestone, flagstones, setts, round cobbles, concrete slabs and panels,
 brick, clay pantiles, weatherboards. Each is a square of so many metres whose edges meet, seen from straight in front under
 an even sky with a little light from above, so its joints are dark and its stones round; near grey, so the model's own corner
 colours give it its colour. One small JPG a kind (256 px, 10 to 30 KB), shared by the whole city (src/world/tiles.js).
@@ -314,6 +314,23 @@ def grit():
     speckle('grit', 1.6, [(16000, 0.004, 0.011), (900, 0.01, 0.02)], 0.5, 0.24, 0.08, 6)
 
 
-KINDS = dict(kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
+def panels():
+    """The square's great concrete panels (Vabaduse väljak): four by two of them to a picture, 1.25 by 3 m each (so a picture is 5
+    by 6 m; the recipe stretches its u), dark joints, each pale in its middle where it dries first and darker along its edges."""
+    import numpy as np
+    from PIL import Image
+    g = np.random.default_rng(9); n = PX * 2; f = np.fft.fftfreq(n)[:, None] ** 2 + np.fft.fftfreq(n)[None, :] ** 2
+    def cloud(s): a = np.real(np.fft.ifft2(np.fft.fft2(g.normal(size=(n, n))) * np.exp(-f * s * s))); return a / a.std()
+    big, mid, fine = cloud(60), cloud(16), cloud(1.2); v, u = np.mgrid[0:n, 0:n] + 0.5; A = np.zeros((n, n)); W, H = n / 4, n / 2
+    for j in range(2):
+        for i in range(4):
+            du = np.minimum(u - i * W, (i + 1) * W - u) / W * 1.25; dv = np.minimum(v - j * H, (j + 1) * H - v) / H * 3.0; m = (du > 0) & (dv > 0); d = np.minimum(du, dv)      # (metres to the panel's edge)
+            t = 0.5 * (1 + 0.06 * g.normal()); dry = np.clip((d - 0.16 - 0.07 * mid) / 0.16, 0, 1)
+            A = np.where(m, t * (0.9 + 0.13 * dry * (0.75 + 0.25 * np.tanh(big))) * (1 + 0.022 * mid + 0.05 * fine) * np.clip(0.42 + d / 0.022 * 0.58, 0.42, 1), A)
+    A = np.clip(A * 0.52 / A.mean(), 0, 1); s = np.where(A <= 0.0031308, A * 12.92, 1.055 * A ** (1 / 2.4) - 0.055)
+    path = os.path.join(OUT, 'panels.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).convert('RGB').save(path, quality=80, subsampling=0); print('panels', os.path.getsize(path) // 1024, 'KB', flush=True)
+
+
+KINDS = dict(panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
 if __name__ == '__main__':
     for k in (sys.argv[1:] or KINDS): clean(); KINDS[k]()

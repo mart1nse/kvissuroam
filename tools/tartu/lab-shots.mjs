@@ -29,6 +29,6 @@ for (const v of views) {
   a[2] *= Math.PI / 180;
   const r = await p.evaluate((a) => lab.view(...a), a);
   await p.locator('#c').screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 90 });
-  console.log(name, r.join(' '), a.map((q) => +q.toFixed(2)).join(','));
+  console.log(name, r.join(' '), JSON.stringify(await p.evaluate(() => lab.parts || null)), a.map((q) => +q.toFixed(2)).join(','));
 }
 await b.close();

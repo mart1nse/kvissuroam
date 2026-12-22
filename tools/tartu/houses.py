@@ -52,7 +52,7 @@ SPEC = {
     'block': (3.05, .7, 1.0, .5, .2, 2.75), 'silicate': (2.85, .6, .9, .4, .2, 2.9), 'redbrick': (3.7, .5, .8, .4, .2, 2.6),
     'element': (2.8, .6, .9, .12, .08, 3.0), 'modern': (3.0, .15, .3, .25, .2, 3.0), 'modernwood': (3.0, .15, .3, .2, .15, 2.8),
     'hall': (4.8, .1, .2, .15, .1, 5.0), 'office': (3.5, .15, .3, .08, .08, 1.9)}
-WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER = 1, 2, 3, 4, 8, 64       # a wall's style: the first two bits, then flags; bits 16, 32: attic windows
+WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT = 1, 2, 3, 4, 8, 64, 128       # a wall's style: the first two bits, then flags; bits 16, 32: attic windows; FRONT: it faces a street
 
 
 def hexrgb(h):
@@ -325,7 +325,9 @@ def build(key, looks, near, etak, osm, shops, streets, table):
                 l = dict(wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
         # (the strongest paint a little calmer: the town is in pastel)
         lum = sum(l['wall']) / 3
-        wall = [int(v * 0.84 + (lum * 0.5 + 95) * 0.16) for v in l['wall']]
+        ch = max(l['wall']) - min(l['wall'])
+        k = 0.84 * (1 if ch < 80 else (80 + (ch - 80) * 0.45) / ch)
+        wall = [int(v * k + (lum * 0.5 + 95) * 0.16 + lum * (0.84 - k)) for v in l['wall']]
         trim = l.get('t') or ([min(255, int(v + (236 - v) * 0.72)) for v in wall] if kind in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic') else [min(255, int(v * 1.12 + 6)) for v in wall])
         # the air photograph's own colour of the roof, a little livened: what it says is grey stays grey
         roof = l.get('r') or [int(min(200, max(45, v))) for v in h['roofrgb']]
@@ -414,7 +416,7 @@ def build(key, looks, near, etak, osm, shops, streets, table):
             ex, ez = w['x'] + w['ux'] * L, w['z'] + w['uz'] * L
             q = lambda v, o: round((v - o - 320) * 80)
             wl16.append((q(w['x'], s['x0']), q(w['z'], s['z0']), q(ex, s['x0']), q(ez, s['z0']), round(ev * 100), me, max(-32000, round((w['foot'] - y0) * 100))))
-            wl8.append((n, wnf, dcol, style, len(w['pts'])))
+            wl8.append((n, wnf, dcol, style | (FRONT if w in front and not w.get('odd') else 0), len(w['pts'])))
             pts += [(round(p * 100), round((y - y0) * 100)) for p, y in w['pts']]
         # ---- its roof's edges
         lines = []

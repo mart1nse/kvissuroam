@@ -1,0 +1,186 @@
+// Copies of parts made in Blender, set on the houses near the car: Hämeenlinna's (hml/houseparts.js) and those of Tartu's
+// centre and Karlova (tartu/houseparts.js). A city says what a square's houses are and which parts stand on one of them;
+// here is what they share: the baked file, the one material, the filling. Nothing is kept a house but its list of
+// figures, worked out when the car comes near; all parts of a kind are one piece of copies, filled again every STEP metres
+// driven, in the work queue. A part fades out by a screen pattern at its own reach.
+import * as THREE from 'three';
+import { jobs } from '../jobs.js';
+import { haze } from '../still.js';
+
+const STEP = 9;                                  // m driven between two fillings
+const N = 11;                                    // figures an item: unit, x, y, z, yaw, pitch, sx, sy, sz, colour (-1 plain white), how far out it is solid
+
+// ------------------------------------------------------------------ the one material
+const VERT = `
+  attribute vec4 aCol; attribute vec4 aIn; attribute vec2 aShade;
+  flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;`;
+function material(ao) {
+  const m = new THREE.MeshLambertMaterial();
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.tShade = { value: ao };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VERT}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 pc = mix(aIn.rgb, aCol.rgb, step(0.5, aCol.a));
+        vLit = step(0.5, aCol.a) * step(aCol.a, 0.998);
+        vPCol = pc * pc * (0.68 + 0.32 * pc); vShadeAt = aShade; vPP = position * 0.005;
+        float rch = aIn.a * 510.0;
+        vGone = smoothstep(rch * 0.86, rch, distance(instanceMatrix[3].xyz, cameraPosition));`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+        flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;
+        uniform sampler2D tShade;
+        float pR(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
+      .replace('#include <color_fragment>', `
+        if (vGone > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vGone) discard;
+        diffuseColor.rgb = vPCol * (0.93 + 0.1 * pR(floor(vPP * 23.0)) * (1.0 - smoothstep(0.0, 0.05, fwidth(vPP.x) + fwidth(vPP.y))));
+        ${ao ? 'diffuseColor.rgb *= mix(0.28, 1.0, texture2D(tShade, vShadeAt).r);' : ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vPCol * vec3(0.95, 0.72, 0.42) * vLit;`);      // (a lantern's glass)
+  };
+  m.customProgramCacheKey = () => `house parts${ao ? '' : ' plain'}`;
+  return m;
+}
+
+// units: a unit [name, how far it is seen (m), room for copies, the same two on a phone (0: none there), whether it casts],
+//   in the file's order; url: the baked file without its ending (<url>.bin, <url>-ao.png); name: the pieces' own
+// index(sector): { l: its houses [{ x, z, r, ... }], ... }, or null while it cannot say yet
+// items(I, h, sector, out): the parts of one house pushed into `out`, N figures each
+// ready(): the parts are in the scene
+export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null }) {
+  const R = Math.max(...units.map((u) => u[1])), kits = [], known = new Map();
+  let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0;
+  world.onSectorLoad(() => { come ||= performance.now(); });      // (a square that has come since the last filling)
+  const reachOf = (k) => units[k][phone ? 3 : 1], roomOf = (k) => units[k][phone ? 4 : 2];
+
+  function* load() {
+    const t0 = performance.now();
+    while (got.buf === undefined && performance.now() - t0 < 15000) yield 'wait';
+    if (!got.buf) return;
+    if (got.tex) { got.tex.flipY = true; got.tex.colorSpace = THREE.NoColorSpace; got.tex.anisotropy = 4; }
+    const dv = new DataView(got.buf), mat = material(got.tex);
+    for (let k = 0, o = 4; k < dv.getUint32(0, true); k++) {
+      const n = dv.getUint32(o, true); o += 4;
+      const cap = roomOf(k);
+      if (!cap) { o += n * 20; kits.push(null); continue; }
+      const pos = new Int16Array(n * 4), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), at = new Uint16Array(n * 2);
+      for (let i = 0; i < n; i++, o += 20) {
+        for (let q = 0; q < 3; q++) { pos[i * 4 + q] = dv.getInt16(o + q * 2, true); nor[i * 4 + q] = dv.getInt8(o + 8 + q); }
+        for (let q = 0; q < 4; q++) col[i * 4 + q] = dv.getUint8(o + 12 + q);
+        at[i * 2] = dv.getUint16(o + 16, true); at[i * 2 + 1] = dv.getUint16(o + 18, true);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 4));
+      g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+      g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true));
+      g.setAttribute('aShade', new THREE.BufferAttribute(at, 2, true));
+      const inst = new THREE.InstancedBufferAttribute(new Uint8Array(cap * 4), 4, true);
+      inst.setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('aIn', inst);
+      const m = new THREE.InstancedMesh(g, mat, cap);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.count = 0;
+      m.name = `${name} part ${units[k][0]}`;
+      m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+      m.castShadow = shadows && units[k][5]; m.receiveShadow = shadows;
+      m.matrixAutoUpdate = false;
+      m.userData.shadowStill = true;                    // (filled again as the car goes: that is no moving thing)
+      haze.inAside(m, false);
+      kits.push({ m, cap, inst, n: 0 });
+      if (jobs.late()) yield;
+    }
+    for (const kit of kits) if (kit) scene.add(kit.m);
+    ready?.();
+    state = 2;
+  }
+
+  const near = [], solids = [];
+  function* fill(cx, cz) {
+    const S = world.meta.sector.size, far = phone ? 130 : R + STEP;
+    near.length = 0;
+    for (const [k, s] of world.sectors) {
+      if (s.state !== 'ready' || !s.buildings?.nv) { known.delete(k); continue; }
+      if (cx < s.x0 - far || cx > s.x0 + S + far || cz < s.z0 - far || cz > s.z0 + S + far) { known.delete(k); continue; }
+      let I = known.get(k);
+      if (!I || I.H !== s.H) {
+        if (!(I = index(s))) { come ||= performance.now(); continue; }
+        I.H = s.H;
+        for (const h of I.l) { h.items = null; h.solid = false; h.d = 0; }
+        known.set(k, I);
+        if (jobs.late()) yield;
+      }
+      for (const h of I.l) {
+        const d = Math.hypot(h.x - cx, h.z - cz) - h.r;
+        if (d > far) { if (d > far * 2) h.items = null; continue; }
+        if (h.items === null) {
+          const a = [];
+          items(I, h, s, a);
+          h.items = Float32Array.from(a);
+          if (jobs.late()) yield;
+        }
+        h.d = d;
+        if (h.items.length) near.push(h);
+      }
+    }
+    near.sort((a, b) => a.d - b.d);
+    for (const kit of kits) if (kit) kit.n = 0;
+    solids.length = 0;
+    for (let q = 0; q < near.length; q++) {
+      put(near[q], cx, cz);
+      if (jobs.late()) yield;
+    }
+    for (let k = 0; k < kits.length; k++) {
+      const kit = kits[k];
+      if (!kit) continue;
+      kit.m.count = kit.n;
+      kit.m.instanceMatrix.clearUpdateRanges(); kit.inst.clearUpdateRanges();
+      if (!kit.n) continue;
+      kit.m.instanceMatrix.addUpdateRange(0, kit.n * 16); kit.inst.addUpdateRange(0, kit.n * 4);
+      kit.m.instanceMatrix.needsUpdate = true; kit.inst.needsUpdate = true;
+    }
+    if (solids.length) world.addSolids(solids.slice());
+    filling = false;
+  }
+  // one house's items into the pieces of copies (what is within its reach and the metres to the next filling)
+  function put(h, cx, cz) {
+    const a = h.items;
+    for (let i = 0; i < a.length; i += N) {
+      const k = a[i], kit = kits[k];
+      if (kit === null || kit.n >= kit.cap) continue;
+      const x = a[i + 1], z = a[i + 3], rch = reachOf(k);
+      if ((x - cx) * (x - cx) + (z - cz) * (z - cz) > (rch + STEP) * (rch + STEP)) continue;
+      const M = kit.m.instanceMatrix.array, o = kit.n * 16, c = Math.cos(a[i + 4]) * 0.005, s = Math.sin(a[i + 4]) * 0.005, cp = Math.cos(a[i + 5]), sp = Math.sin(a[i + 5]), sx = a[i + 6], sy = a[i + 7], sz = a[i + 8];
+      M[o] = c * sx; M[o + 1] = 0; M[o + 2] = -s * sx; M[o + 3] = 0;
+      M[o + 4] = s * sp * sy; M[o + 5] = 0.005 * cp * sy; M[o + 6] = c * sp * sy; M[o + 7] = 0;
+      M[o + 8] = s * cp * sz; M[o + 9] = -0.005 * sp * sz; M[o + 10] = c * cp * sz; M[o + 11] = 0;
+      M[o + 12] = x; M[o + 13] = a[i + 2]; M[o + 14] = z; M[o + 15] = 1;
+      const C = kit.inst.array, q = kit.n * 4, col = a[i + 9];
+      C[q] = col < 0 ? 227 : (col >> 16) & 255; C[q + 1] = col < 0 ? 224 : (col >> 8) & 255; C[q + 2] = col < 0 ? 216 : col & 255; C[q + 3] = Math.round(rch / 2);
+      kit.n++;
+    }
+    if (!h.solid && h.d < 60) {
+      h.solid = true;
+      for (let i = 0; i < a.length; i += N) if (a[i + 10] > 0) solids.push({ x: a[i + 1] + Math.sin(a[i + 4]) * a[i + 10] * 0.5, z: a[i + 3] + Math.cos(a[i + 4]) * a[i + 10] * 0.5, yaw: a[i + 4], hx: 0.9, hz: a[i + 10] * 0.5 });
+    }
+  }
+
+  return {
+    info: () => ({ state, houses: near.length, parts: Object.fromEntries(kits.map((k, i) => [units[i][0], k ? k.n : 0])) }),
+    again() { lx = 1e9; for (const I of known.values()) for (const h of I.l) h.items = null; },
+    update(car) {
+      if (!car) return;
+      if (state === 0) {
+        state = 1; got = {};
+        const g = got;
+        Promise.all([fetch(`${url}.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)), phone ? null : new THREE.TextureLoader().loadAsync(`${url}-ao.png`)])
+          .then(([buf, tex]) => { g.tex = tex; g.buf = buf; }, () => { g.buf = null; });
+        jobs.add(load, `${name} house parts`);
+        return;
+      }
+      if (state !== 2 || filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900))) return;
+      come = 0;
+      lx = car.x; lz = car.z; filling = true;
+      const x = car.x, z = car.z;
+      jobs.add(function* () { yield* fill(x, z); }, `${name} house parts`);
+    },
+  };
+}

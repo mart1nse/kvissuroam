@@ -28,7 +28,7 @@ export const LOOK = {
   deep:  [0.05, 0.06, 0.06, 0.07, 0.17, 0.13, 0.14, 0.12, 0.2, 0.1, 0.13, 0.08, 0.06, 0.08],
 };
 export const EDGE = 0.6;                         // no window nearer a wall's end than this
-export const WINDOWLESS = 1, SPARSE = 2, FIREWALL = 3, SHOP = 4, TWODOORS = 8, DORMER = 64;      // a wall's style
+export const WINDOWLESS = 1, SPARSE = 2, FIREWALL = 3, SHOP = 4, TWODOORS = 8, DORMER = 64, FRONT = 128;      // a wall's style
 const SC = 80, MID = 320;                         // a corner's figures: 1.25 cm from the square's middle
 const THICK = 0.15;                               // (m) the edge of a roof seen from the side
 export const hash = (a, b) => { let x = (a * 73 + b * 151 + 17) | 0; x ^= x >> 5; x = (x * 61) & 1023; x ^= x >> 3; return x & 1023; };
@@ -127,7 +127,7 @@ function roofOf(G, D, h, pq, nq, row0) {
 
 function wallOf(G, D, w, p, row0) {
   const o = w * 7, W = D.w16, x0 = W[o], z0 = W[o + 1], x1 = W[o + 2], z1 = W[o + 3], h = W[o + 5], row = row0 + D.h32[h * 3 + 2];
-  const y0 = D.h16[h * 4] * 0.8, n = D.w8[w * 5], nf = D.w8[w * 5 + 1], door = D.w8[w * 5 + 2], style = D.w8[w * 5 + 3], np = D.w8[w * 5 + 4];
+  const y0 = D.h16[h * 4] * 0.8, n = D.w8[w * 5], nf = D.w8[w * 5 + 1], door = D.w8[w * 5 + 2], style = D.w8[w * 5 + 3] & 127, np = D.w8[w * 5 + 4];
   const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, L = D.pts[(p + np - 1) * 2] || 1;
   const nx = Math.round((-dz / l) * 127), nz = Math.round((dx / l) * 127);
   // a dormer's front counts from its own foot
@@ -373,7 +373,7 @@ const BODY = `
         vec2 p = vec2(u - ${E} - (i + 0.5) * cw, h + 0.52), hf = vec2(0.4, 0.2);
         if (int(i) != dcol && !((style & 8) != 0 && int(i) == nc - 1 - dcol)) c = hWindow(c, p, hf, way, 0.12, 1, frame * 0.6, 0.2, 0.9, px, cover);
       }
-      if (nc > 0 && kind != 1 && !fire && !dormer && h <= top + 0.1 && h > -0.35 && u > ${E} && u < L - ${E} && h < top) {
+      if (nc > 0 && kind != 1 && !fire && !dormer && h <= top + 0.1 && (h > -0.35 || rec == 4 && (style & 8) != 0) && u > ${E} && u < L - ${E} && h < top) {
         float cw = (L - ${E2}) / float(nc);
         int ci = clamp(int(floor((u - ${E}) / cw)), 0, nc - 1), fj = clamp(int(floor(h / sh)), 0, nf - 1);
         float x = u - ${E} - (float(ci) + 0.5) * cw, y = h - float(fj) * sh;
@@ -393,7 +393,7 @@ const BODY = `
           kGlow *= 0.72;
         } else if (door && fj == 0) {
           bool gate = two && rec == 4;
-          float y0 = -min(pl, 0.3), dw = gate ? min(1.35, cw * 0.62) : block ? 0.85 : rec == 12 ? min(1.7, cw * 0.5 - 0.3) : old || rec == 4 ? 0.7 : rec == 0 ? min(0.5 + step(0.6, s7) * 0.7, cw * 0.5) : 0.55;
+          float y0 = gate ? -pl - 0.6 : -min(pl, 0.3), dw = gate ? min(1.35, cw * 0.62) : block ? 0.85 : rec == 12 ? min(1.7, cw * 0.5 - 0.3) : old || rec == 4 ? 0.7 : rec == 0 ? min(0.5 + step(0.6, s7) * 0.7, cw * 0.5) : 0.55;
           float dh = gate ? min(3.1, sh - 0.4) : rec == 12 ? min(3.6, top - 0.5) : rec == 0 ? min(2.0, top - 0.15) : min(2.15, sh - 0.6), light = gate || rec == 12 || rec == 0 ? 0.0 : clamp(sh - 0.55 - dh, 0.0, rec == 4 ? 0.75 : 0.5);
           dw = min(dw, cw * 0.5 + 0.2);
           float H = dh + light - y0;
@@ -548,7 +548,7 @@ export function createTartuHouses(world, rest) {
     while (!f.done) yield 'wait';
     const D = f.D;
     if (!D || D.tris !== sector.buildings.nv / 3) return yield* rest.steps(sector);       // (no file, or one of another bake of the map)
-    const own = byHand(sector, key, D, first[key]);
+    const own = f.own = byHand(sector, key, D, first[key]);
     yield;
     const mesh = new THREE.Mesh(cardOnly(yield* geometrySteps(sector, D, first[key], own)), mat);
     mesh.position.set(sector.x0 + MID, 0, sector.z0 + MID);
@@ -570,6 +570,6 @@ export function createTartuHouses(world, rest) {
   const build = (sector) => rest(sector);
   build.steps = steps;
   build.material = rest.material;
-  build.houses = { ask, first, rows: () => rows, byHand };        // (for the parts set on them: houseparts.js)
+  build.houses = { has: (key) => HOUSE_SQUARES.has(key), ask, first, rows: () => rows };        // (for the parts set on them: houseparts.js)
   return build;
 }

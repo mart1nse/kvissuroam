@@ -1,0 +1,208 @@
+// The parts of the houses of Tartu's centre and Karlova, made once in Blender (tools/tartu/blender/houseparts.py) and set on
+// the houses near the car, only on ?city=tartu&fin=1 (22 Dec 2026, Martin: "perhaps try the city centre streets and houses ...
+// also do karlova aswell"): the boards and cornices round Karlova's windows, the belts between its floors, its door frames and
+// the tin roofs over some doors; the old town's plaster frames, hoods and pediments, portals, gateways' stone arches, string
+// courses and eaves' mouldings, a balcony here and there, lanterns, hanging signs, awnings; gutters, rain pipes, chimney
+// heads, a ladder up a roof. Where a window, a door or an eave is comes from the square's file and the rules the walls are
+// drawn by (houses.js), so a part stands on its painted self; past its reach the paint is what is seen.
+// Copies and filling: src/world/partkit.js. Nothing by the Toomemägi lap: those houses are not in these files.
+import { createPartCopies } from '../partkit.js';
+import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT, hash } from './houses.js';
+import { SURFACE } from '../data.js';
+
+// by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone (0: none there), whether it casts
+const UNITS = [
+  ['casing', 60, 460, 0, 0, false], ['casingGable', 60, 260, 0, 0, false], ['surround', 60, 300, 0, 0, false], ['hood', 80, 110, 0, 0, false], ['pediment', 80, 110, 0, 0, false],
+  ['doorcase', 80, 80, 0, 0, false], ['tinroof', 130, 50, 80, 16, true], ['glassroof', 130, 30, 80, 12, true], ['portal', 90, 50, 0, 0, false], ['gatearch', 110, 24, 0, 0, false],
+  ['step', 70, 200, 0, 0, false], ['porch', 150, 40, 90, 14, true], ['belt', 100, 200, 0, 0, false], ['cornice', 130, 120, 0, 0, false], ['string', 100, 100, 0, 0, false],
+  ['balcony', 160, 24, 100, 10, true], ['balcSolid', 190, 160, 110, 50, true], ['balcRail', 160, 90, 100, 30, true], ['lantern', 90, 40, 0, 0, false], ['sign', 110, 40, 60, 12, true],
+  ['awning', 140, 60, 80, 20, true], ['gutter', 90, 260, 0, 0, false], ['pipe', 90, 200, 0, 0, false], ['pipetop', 60, 150, 0, 0, false], ['pipeshoe', 45, 110, 0, 0, false],
+  ['ladder', 110, 110, 0, 0, false], ['cap', 120, 90, 0, 0, false], ['stack', 140, 170, 0, 0, false],
+];
+const U = Object.fromEntries(UNITS.map(([n], k) => [n, k]));
+const PIPE = [0x8d9195, 0x8d9195, 0x7a5f52, 0xd9d6cd, 0x5f6f62];
+const CLOTH = [0xb06a72, 0x6c7fa0, 0x7f9a82, 0xb58b5a, 0x8a6f96];
+const BOARD = [0x6f4b57, 0x44546f, 0x4f6a58, 0x8a5c3e, 0x5b4a72, 0x3d3f47];
+const frac = (v) => v - Math.floor(v);
+const fract7 = (v, a, b) => frac(v * a + b);
+const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
+
+// ------------------------------------------------------------------ what one house has
+// Walls of the house at hand, filled again (each its place, its way, its windows)
+const W = [];
+function partsOf(world, s, D, rows, row0, H, out) {
+  const { h, w0, w1, p0, e0, e1, c0, c1 } = H, o = (row0 + D.h32[h * 3 + 2]) * 32, rec = rows[o + 3];
+  if (rec === KIND.shed || rec === KIND.hall) return;
+  const X = s.x0 + MID, Z = s.z0 + MID, y0 = D.h16[h * 4] * 0.01, sd = rows[o + 19], seed = sd / 255, pl = rows[o + 15] * 0.02;
+  const s7 = fract7(seed, 7.31, 0.13), s3 = fract7(seed, 3.77, 0.41), s5 = fract7(seed, 5.19, 0.7);
+  const rgb = (a, k = 1) => (Math.round(rows[o + a] * k) << 16) | (Math.round(rows[o + a + 1] * k) << 8) | Math.round(rows[o + a + 2] * k);
+  const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
+  const pipeCol = PIPE[sd % PIPE.length];
+  const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
+  W.length = 0;
+  for (let w = w0, p = p0; w < w1; p += D.w8[w * 5 + 4], w++) {
+    const a = w * 7, b = w * 5, np = D.w8[b + 4], style = D.w8[b + 3];
+    const ax = X + D.w16[a] / SC, az = Z + D.w16[a + 1] / SC, dx = D.w16[a + 2] / SC - D.w16[a] / SC, dz = D.w16[a + 3] / SC - D.w16[a + 1] / SC, l = Math.hypot(dx, dz) || 1;
+    let level = true;
+    for (let i = 0; i < np; i++) if (Math.abs(D.pts[(p + i) * 2 + 1] - D.w16[a + 4]) > 12) level = false;
+    W.push({ ax, az, L: l, ux: dx / l, uz: dz / l, top: D.w16[a + 4] * 0.01, foot: D.w16[a + 6] * 0.01, nc: D.w8[b], nf: Math.max(1, D.w8[b + 1]), door: D.w8[b + 2], style, level });
+  }
+  // how far a moulding goes on past a wall's end: round the house's own corner, not into a neighbour
+  const past = (w, end) => {
+    const x = w.ax + (end ? w.ux * w.L : 0), z = w.az + (end ? w.uz * w.L : 0);
+    for (const v of W) {
+      if (v === w || v.style & DORMER || v.top < w.top - 1) continue;
+      const vx = end ? v.ax : v.ax + v.ux * v.L, vz = end ? v.az : v.az + v.uz * v.L;
+      if (Math.abs(vx - x) + Math.abs(vz - z) < 0.5) { const c = w.ux * v.uz - w.uz * v.ux; if (end ? c > 0.3 : c < -0.3) return true; }
+    }
+    return false;
+  };
+
+  let climbs = null, hung = 0;
+  for (const w of W) {
+    if (w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2) continue;
+    const nx = -w.uz, nz = w.ux, yaw = Math.atan2(nx, nz), sh = w.top / w.nf, kind = w.style & 3, face = (w.style & FRONT) !== 0;
+    const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, 0, sx, sy, sz, col, solid);
+    // ---- mouldings along the wall
+    if ((old && (rec !== KIND.stonetimber || w.nf > 1)) || (classic && face)) {
+      const k = classic ? 0.24 : 0.07, a = past(w, false) ? k : 0, b = past(w, true) ? k : 0, l = w.L + a + b, u = (w.L + b - a) / 2;
+      if (old) for (let j = 1; j < w.nf; j++) at(u, j * sh - 0.04, 'belt', l, 1, 1, trim);
+      else {
+        if (w.nf > 1) at(u, sh - 0.19, 'string', l, 1, 1, trim);
+        if (w.level) at(u, w.top - 0.02, 'cornice', l, Math.min(1, w.top / 6), 1, trim);
+      }
+    }
+    const n = w.nc;
+    if (!n || kind === WINDOWLESS || w.L <= 2 * EDGE) continue;
+    const cw = (w.L - 2 * EDGE) / n;
+    // the granite steps from a door's threshold down to the ground before it; false where the door stands too high or in the ground
+    const stairs = (u, y, d, k) => {
+      const x = w.ax + w.ux * u, z = w.az + w.uz * u, g = world.heightAt(x + nx * (d + 0.4), z + nz * (d + 0.4)) - y0;
+      if (g > y + 0.5 || g < y - 2.2) return false;
+      let v = d, t = y;
+      for (let q = 0; q < 12 && t > world.heightAt(x + nx * (v + 0.25), z + nz * (v + 0.25)) - y0 + 0.05; q++) { at(u, t, 'step', k, 1, 1, -1); const i = out.length - 11; out[i + 1] += nx * v; out[i + 3] += nz * v; v += 0.31; t -= 0.16; }
+      return true;
+    };
+    // an old town balcony over the street, on some houses, where no door stands under it
+    const bal = classic && face && w.nf > 1 && n >= 3 && sh > 3.3 && s7 > 0.66 && w.L > 7 && w.door !== n >> 1 && !(w.style & SHOP) ? n >> 1 : -1;
+    if (bal >= 0) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
+    let signed = false;
+    for (let i = 0; i < n; i++) {
+      const x = EDGE + (i + 0.5) * cw, two = (w.style & TWODOORS) !== 0 && i === n - 1 - w.door && i !== w.door, door = i === w.door || two;
+      if (door) {
+        const gate = two && classic, th = -Math.min(pl, 0.3);
+        const dh = gate ? Math.min(3.1, sh - 0.4) : Math.min(2.15, sh - 0.6), head = dh + (gate ? 0 : Math.min(classic ? 0.75 : 0.5, Math.max(0, sh - 0.55 - dh)));
+        const dw = Math.min(gate ? Math.min(1.35, cw * 0.62) : flats ? 0.85 : old || classic ? 0.7 : 0.55, cw * 0.5 + 0.2);
+        const wx = w.ax + w.ux * x, wz = w.az + w.uz * x, garden = world.surfaceAt(wx + nx * 2.6, wz + nz * 2.6) === SURFACE.GRASS && world.surfaceAt(wx + nx * 5, wz + nz * 5) === SURFACE.GRASS;
+        if (gate) { at(x, 0, 'gatearch', dw / 1.35, dh / 3.1, 1, trim); continue; }
+        if (!stairs(x, th, garden && !classic && !flats && w.nf < 3 && s7 > 0.3 ? 1.35 : 0, dw / 0.7)) continue;
+        if (garden && !classic && !flats && w.nf < 3 && s7 > 0.3 && x > 1.3 && x < w.L - 1.3) at(x, th, 'porch', 1, Math.min(1, (sh - 0.1 - th) / 3.05), 1, old ? trim : 0xd8d2c6, 1.3);
+        else if (old) {
+          if (s5 < 0.34 && x > 1.2 && x < w.L - 1.2) at(x, head + 0.12, 'tinroof', 1, 1, 1, trim); else at(x, 0, 'doorcase', dw / 0.7, head / 2.65, 1, trim);
+        } else if (classic) {
+          at(x, 0, 'portal', dw / 0.7, head / 2.9, 1, trim);
+          if (s3 > 0.45) { const u = x + (i < n / 2 ? 1 : -1) * (dw + 0.55); if (u > 0.3 && u < w.L - 0.3) at(u, 2.35, 'lantern', 1, 1, 1, -1); }
+        } else if (rec !== KIND.modern && rec !== KIND.office && rec !== KIND.modernwood) at(x, head + 0.05, s3 > 0.5 || flats ? 'glassroof' : 'tinroof', flats ? 1.15 : 1, 1, 1, 0xcfc9bd);
+        continue;
+      }
+      const shop = (w.style & SHOP) !== 0;
+      if (shop) {
+        const y1 = Math.min(sh - 0.62, 2.75), wd = classic || old ? Math.min(cw * 0.5 - 0.3, 1.05) : cw * 0.5 - 0.16;
+        if (s5 > 0.62 && wd > 0.5) at(x, y1 + 0.16 - 2.95, 'awning', (wd * 2 + 0.24) / 3, 1, 1, CLOTH[sd % CLOTH.length]);
+        else if (!signed && hung < 2 && w.L > 4) { signed = true; hung++; at(s3 > 0.5 ? 0.42 : w.L - 0.42, Math.min(3.35, sh - 0.25), 'sign', 1, 1, 1, BOARD[(sd >> 2) % BOARD.length]); }
+      }
+      if (kind === SPARSE && hash(i + 31, sd * 3 + n) % 16 < (old ? 4 : 3)) continue;
+      const ow = Math.min(LOOK.w[rec], cw - 0.46), hh = Math.min(LOOK.h[rec], sh - LOOK.sill[rec] - 0.42);
+      if (ow < 0.4 || hh < 0.5) continue;
+      for (let j = shop ? 1 : 0; j < w.nf; j++) {
+        const y = j * sh + LOOK.sill[rec];
+        if (old) at(x, y, s3 > 0.6 ? 'casingGable' : 'casing', ow / 1.02, hh / 1.62, 1, trim);
+        else if ((classic && face) || rec === KIND.redbrick) {
+          at(x, y, 'surround', ow / 1.12, hh / 1.95, 1, classic ? trim : rgb(0, 0.86));
+          if (classic && (j === 1 || w.nf === 1) && s7 > 0.3 && i !== bal) at(x, y + hh + 0.17, s5 > 0.55 ? 'pediment' : 'hood', ow / 1.12, 1, 1, trim);
+        }
+        if ((rec === KIND.element || rec === KIND.silicate) && j > 0 && w.nf > 2 && w.door === 255 && n > 3 && w.L > 14 && (i + (sd & 1)) % 2 === 0) at(x, j * sh, 'balcSolid', (cw - 0.24) / 3, sh / 2.8, 1, rec === KIND.element ? 0xccc9c2 : base);
+        else if (rec === KIND.block && j > 0 && w.nf > 2 && w.door !== 255 && n > 4 && i !== w.door && (i === 1 || i === n - 2)) at(x, j * sh, 'balcRail', Math.min(1, (cw - 0.2) / 3), 1, 1, base);
+      }
+    }
+  }
+
+  // ---- the eaves: gutters, rain pipes, the ladder
+  const E = D.e16, ends = [];
+  for (let e = e0; e < e1; e++) {
+    const a = e * 13 + 1;
+    if (Math.abs(E[a + 1] - E[a + 4]) > 5) continue;               // (a gable's edge runs up)
+    const ax = X + E[a + 6] / SC, az = Z + E[a + 8] / SC, dx = (E[a + 9] - E[a + 6]) / SC, dz = (E[a + 11] - E[a + 8]) / SC, L = Math.hypot(dx, dz);
+    if (L < 1.6) continue;
+    const ux = dx / L, uz = dz / L, nx = -uz, nz = ux, yaw = Math.atan2(nx, nz), y = E[a + 7] / SC;
+    const reach = (ax - (X + E[a] / SC)) * nx + (az - (Z + E[a + 2] / SC)) * nz, rise = (E[a + 1] - E[a + 7]) / SC;
+    if (reach < -0.05 || reach > 1.4) continue;
+    ends.push({ ax, az, ux, uz, nx, nz, L, y, yaw, reach, k: reach > 0.08 ? rise / reach : 0 });
+    add('gutter', ax + ux * L / 2, y - 0.04, az + uz * L / 2, yaw, 0, L, 1, 1, pipeCol);
+  }
+  for (const b of ends) {
+    for (let e = 0; e < 2; e++) {
+      if (b.L < 13 && e === (sd >> 2 & 1)) continue;
+      const x1 = b.ax + (e ? b.ux * b.L : 0), z1 = b.az + (e ? b.uz * b.L : 0);
+      if (ends.some((q) => q !== b && q.ux * b.ux + q.uz * b.uz > 0.98 && Math.hypot((e ? q.ax : q.ax + q.ux * q.L) - x1, (e ? q.az : q.az + q.uz * q.L) - z1) < 1.2)) continue;
+      const q = e ? b.L - Math.min(0.75, b.reach + 0.28) : Math.min(0.75, b.reach + 0.28), x = b.ax + b.ux * q - b.nx * b.reach, z = b.az + b.uz * q - b.nz * b.reach;
+      const g = world.heightAt(x + b.nx * 0.2, z + b.nz * 0.2), k = (Math.max(0.1, b.reach) + 0.04) / 1, len = b.y - 0.55 - g - 0.5;
+      // (only where the house's own wall stands under this end, down to the ground)
+      if (len < 1.2 || !W.some((w) => w.ux * b.ux + w.uz * b.uz > 0.98 && w.foot < 0.4 && Math.abs((x - w.ax) * b.nx + (z - w.az) * b.nz) < 0.25 && (x - w.ax) * w.ux + (z - w.az) * w.uz > -0.1 && (x - w.ax) * w.ux + (z - w.az) * w.uz < w.L + 0.1)) continue;
+      add('pipetop', x, b.y - 0.05, z, b.yaw, 0, 1, 1, k, pipeCol);
+      add('pipe', x, g + 0.5, z, b.yaw, 0, 1, len, 1, pipeCol);
+      add('pipeshoe', x, g, z, b.yaw, 0, 1, 1, 1, pipeCol);
+    }
+    if (!climbs || b.L > climbs.L) climbs = b;
+  }
+
+  // ---- chimneys' heads, and up to one of them a ladder
+  const C = D.c16;
+  let first = null;
+  for (let c = c0; c < c1; c++) {
+    const a = c * 8, x = X + C[a + 1] / SC, z = Z + C[a + 2] / SC, y = y0 + C[a + 4] * 0.01;
+    first ||= [x, z];
+    if (rec === KIND.modern || rec === KIND.modernwood || rec === KIND.office) continue;
+    const brick = s5 < 0.62;
+    if (brick || sd & 1) add(brick ? 'stack' : 'cap', x, y, z, C[a + 7] / 1000, 0, C[a + 5] * 0.02 / 0.8, 1, C[a + 6] * 0.02 / 0.6, -1);
+  }
+  if (climbs && first && climbs.k > 0.35 && (old || rec === KIND.plaster) && s3 > 0.35) {
+    const b = climbs, u = (first[0] - b.ax) * b.ux + (first[1] - b.az) * b.uz, v = -((first[0] - b.ax) * b.nx + (first[1] - b.az) * b.nz);
+    if (u > 1 && u < b.L - 1 && v > 1.4 && v < 9) {
+      const f = Math.atan(b.k), run = (v - 0.6) / Math.cos(f), m = Math.max(1, Math.round(run / 2.4)), dl = run / m, off = u + (u > b.L / 2 ? -0.75 : 0.75);
+      for (let i = 0; i < m; i++) {
+        const t = 0.15 + i * dl, cx = Math.cos(f) * t, cy = Math.sin(f) * t;
+        add('ladder', b.ax + b.ux * off - b.nx * cx, b.y + cy, b.az + b.uz * off - b.nz * cx, b.yaw, f - Math.PI / 2, 1, dl / 2.4, 1, -1);
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ what the game asks for
+// houses: what houses.js's builder keeps of the squares (`houses` of createTartuHouses)
+export function createTartuParts(scene, world, houses, { phone = false, shadows = true } = {}) {
+  function index(s) {
+    const key = `${s.sx}_${s.sz}`, f = houses.has(key) ? houses.ask(key) : null;
+    if (!f) return { l: [] };
+    if (!f.done || (f.D && !f.own)) return null;
+    const D = f.D, l = [];
+    if (!D) return { l };
+    // the walls, eaves and chimneys of a house stand together in the file
+    const first = (n, of) => { const a = new Int32Array(D.houses + 1).fill(-1); for (let i = n - 1; i >= 0; i--) a[of(i)] = i; a[D.houses] = n; for (let h = D.houses - 1; h >= 0; h--) if (a[h] < 0) a[h] = a[h + 1]; return a; };
+    const fw = first(D.walls, (i) => D.w16[i * 7 + 5]), fe = first(D.eaves, (i) => D.e16[i * 13]), fc = first(D.chims, (i) => D.c16[i * 8]);
+    const pt = new Int32Array(D.walls + 1);
+    for (let w = 0; w < D.walls; w++) pt[w + 1] = pt[w] + D.w8[w * 5 + 4];
+    for (let h = 0; h < D.houses; h++) {
+      if (f.own[h] || fw[h] === fw[h + 1]) continue;
+      const x = s.x0 + D.h16[h * 4 + 2] * 0.05, z = s.z0 + D.h16[h * 4 + 3] * 0.05;
+      let r = 0;
+      for (let w = fw[h]; w < fw[h + 1]; w++) r = Math.max(r, Math.hypot(s.x0 + MID + D.w16[w * 7] / SC - x, s.z0 + MID + D.w16[w * 7 + 1] / SC - z));
+      l.push({ x, z, r, h, w0: fw[h], w1: fw[h + 1], p0: pt[fw[h]], e0: fe[h], e1: fe[h + 1], c0: fc[h], c1: fc[h + 1] });
+    }
+    return { l, D, row0: houses.first[key] };
+  }
+  return createPartCopies(scene, world, {
+    units: UNITS, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index,
+    items(I, h, s, out) { partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
+  });
+}

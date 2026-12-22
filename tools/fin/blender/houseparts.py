@@ -18,6 +18,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bmesh                                      # noqa: E402
 import bpy                                        # noqa: E402
 import build as B                                 # noqa: E402
 from build import Kit, lathe, OUT                 # noqa: E402
@@ -25,6 +26,7 @@ from build import Kit, lathe, OUT                 # noqa: E402
 PAINT = 0xff00ff
 CONC, STEEL, DARK, RUNG = 0xb4b1ac, 0x9a9ea2, 0x4a4d52, 0x7f8387
 WOOD, ROOF = 0x7d6a5c, 0x63656c
+LIT = [0xff, 0xf0, 0xcf]                          # a lamp's glass
 
 
 def tube(k, kind, path, r, n, col):
@@ -307,22 +309,29 @@ def byte(v):
     return v * 12.92 if v < 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
 
 
-def main():
-    size = 512
+def bake_units(units, name='houseparts', out_dir=OUT, size=512, flush=False):
+    """These units into <out_dir>/<name>.bin and -ao.png, with a line in its manifest.json (tools/tartu/blender/houseparts.py
+    bakes Tartu's own set with it). flush: what lies flat on the wall behind it is left out. A face of the lamps' colour has
+    254 for the last figure of its colour, not 255: the game may light it."""
+    B.OUT = out_dir
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     made, solid = [], []
-    for i, (name, fn, ground, wall) in enumerate(UNITS):
+    for i, (unit, fn, ground, wall) in enumerate(units):
         k = Kit(); fn(k)
         x = i * STEP
         obs = []
         for kind in ('wall', 'metal', 'slats'):
             if not k.parts[kind]:
                 continue
-            ob = B.make_object(f'{name}-{kind}', k.parts[kind], -1e9 if ground is None else ground)
+            ob = B.make_object(f'{unit}-{kind}', k.parts[kind], -1e9 if ground is None else ground)
+            if flush and wall:
+                bm = bmesh.new(); bm.from_mesh(ob.data)
+                bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y > 0.9 and all(v.co.y > -0.004 for v in f.verts)], context='FACES')
+                bm.to_mesh(ob.data); bm.free()
             ob.location = (x, 0, 0)
             obs.append((kind, ob))
-        made.append((name, x, obs))
+        made.append((unit, x, obs))
         if ground is not None:
             bpy.ops.mesh.primitive_plane_add(size=10, location=(x, 0, ground)); solid.append(bpy.context.active_object)
         if wall:
@@ -330,7 +339,7 @@ def main():
     # one shade picture for all of them; what is too fine for it reads one open spot
     obs = [ob for _, _, l in made for kind, ob in l if kind != 'slats']
     bpy.context.view_layer.update()
-    img = B.bake_ao(obs, size, 'houseparts', 0.9)
+    img = B.bake_ao(obs, size, name, 0.9)
     lit = B.open_spot(img)
     for _, _, l in made:
         for kind, ob in l:
@@ -339,7 +348,7 @@ def main():
                 for d in layer.data: d.uv = lit
     out = bytearray(struct.pack('<I', len(made)))
     tris = {}
-    for name, x, l in made:
+    for unit, x, l in made:
         rows = []
         for kind, ob in l:
             me = ob.data
@@ -349,18 +358,20 @@ def main():
                 for li in t.loops:
                     n, p, c, q = me.corner_normals[li].vector, me.vertices[me.loops[li].vertex_index].co, col[li].color, uv[li].uv
                     paint = c[0] > 0.99 and c[1] < 0.01 and c[2] > 0.99
+                    rgb = [255 if paint else round(byte(v) * 255) for v in (c[0], c[1], c[2])]
                     rows.append(struct.pack('<hhhh bbbb BBBB HH', round(p.x * 200), round(p.z * 200), round(-p.y * 200), 0,
                                             round(n.x * 127), round(n.z * 127), round(-n.y * 127), 0,
-                                            *(255 if paint else round(byte(v) * 255) for v in (c[0], c[1], c[2])), 0 if paint else 255,
+                                            *rgb, 0 if paint else 254 if rgb == LIT else 255,
                                             round(min(1, max(0, q.x)) * 65535), round(min(1, max(0, q.y)) * 65535)))
-        tris[name] = len(rows) // 3
+        tris[unit] = len(rows) // 3
         out += struct.pack('<I', len(rows)) + b''.join(rows)
-    path = os.path.join(OUT, 'houseparts.bin')
-    open(path, 'wb').write(out)
-    man = json.load(open(os.path.join(OUT, 'manifest.json')))
-    man['houseparts'] = {'units': tris, 'bin': len(out), 'ao': os.path.getsize(img), 'aoSize': size, 'hash': hashlib.sha1(bytes(out) + open(img, 'rb').read()).hexdigest()[:12]}
-    json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
-    print(man['houseparts'])
+    open(os.path.join(out_dir, f'{name}.bin'), 'wb').write(out)
+    man = os.path.join(out_dir, 'manifest.json')
+    all_ = json.load(open(man)) if os.path.exists(man) else {}
+    all_[name] = {'units': tris, 'bin': len(out), 'ao': os.path.getsize(img), 'aoSize': size, 'hash': hashlib.sha1(bytes(out) + open(img, 'rb').read()).hexdigest()[:12]}
+    json.dump(all_, open(man, 'w'), indent=1)
+    print(all_[name])
 
 
-main()
+if __name__ == '__main__':
+    bake_units(UNITS)

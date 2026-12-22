@@ -1654,6 +1654,11 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   either: `node tools/hml-walks-test.mjs`, `freeze-profile route=hmltown` (and `touch`), `drawn-lap route=hmltown`.
   Lamps, poles, letter boxes, bins and benches stand where street photographs show them (`tools/fin/furniture.py` into
   `props.json`, the game's own props, so the car knocks them over).
+- The lap's ground photo is a colour guide, not a picture (22 Dec 2026; Martin: "remove the darkess from the map layer", "use the
+  ortophoto more of an indication of what is there, but add some more realistic layering on it", "the asphalt is running
+  down the hill"): after every bake of the city, `ahvenisto-aprons.py` and `ahvenisto-photo.py`, then the KTX2 and
+  `ahvenisto-grass.py` (`tools/fin/README.md`); and the ground's program draws tussocks over it out to 300 m (`FIN_SWARD`,
+  the field's own picture read again at 17 and 29 m; `?sward=0`).
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 

@@ -2,6 +2,7 @@
 
     FIN_SRC=<unzipped pack> python3 tools/fin/bake.py /path/to/track.json public/data/hml
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho       (after every run: this writes meta.json without ortho.ktx2)
+    (between them, for the circuit's ground: ahvenisto-aprons.py and ahvenisto-photo.py, then ahvenisto-grass.py last; README)
 
 Writes what tools/bake/bake.py writes for an Estonian city (meta.json, vectors.json, coarse.bin, sec/*.kvs, ortho
 tiles, overview.jpg), from National Land Survey of Finland open data (CC BY 4.0): the 2026 orthophoto, the 2020 and

@@ -1,0 +1,11 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 254242,
+ "hash": "7ded32c9f41e",
+ "triangles": {
+  "north": 1678,
+  "shop": 4777,
+  "south": 3166
+ }
+}

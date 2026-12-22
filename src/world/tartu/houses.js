@@ -18,6 +18,7 @@ import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
 import { HOUSE_GLSL } from '../hml/houses.js';
+import { bareTo } from './bare.js';
 
 // by kind (tools/tartu/houses.py KIND)
 export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13 };
@@ -74,7 +75,7 @@ function* geometrySteps(sector, D, row0, generic) {
   yield;
   // ---- walls
   for (let w = 0, p = 0; w < D.walls; p += D.w8[w * 5 + 4], w++) {
-    if (!generic[D.w16[w * 7 + 5]]) wallOf(G, D, w, p, row0);
+    if (!generic[D.w16[w * 7 + 5]]) wallOf(G, D, w, p, row0, sector.x0 + MID, sector.z0 + MID);
     if ((w & 63) === 0 && jobs.late()) yield;
   }
   yield;
@@ -126,18 +127,19 @@ function roofOf(G, D, h, pq, nq, row0) {
   }
 }
 
-function wallOf(G, D, w, p, row0) {
+function wallOf(G, D, w, p, row0, mx, mz) {
   const o = w * 7, W = D.w16, x0 = W[o], z0 = W[o + 1], x1 = W[o + 2], z1 = W[o + 3], h = W[o + 5], row = row0 + D.h32[h * 3 + 2];
   const y0 = D.h16[h * 4] * 0.8, n = D.w8[w * 5], nf = D.w8[w * 5 + 1], door = D.w8[w * 5 + 2], style = D.w8[w * 5 + 3] & 127, np = D.w8[w * 5 + 4];
   const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1, L = D.pts[(p + np - 1) * 2] || 1;
   const nx = Math.round((-dz / l) * 127), nz = Math.round((dx / l) * 127);
   // a dormer's front counts from its own foot
-  const up = style & DORMER ? W[o + 6] : 0, foot = W[o + 6], top = W[o + 4] - up;
+  const up = style & DORMER ? W[o + 6] : 0, top = W[o + 4] - up, bare = bareTo(mx + x0 / SC, mz + z0 / SC, mx + x1 / SC, mz + z1 / SC);
+  const foot = bare < 0 ? W[o + 6] : Math.max(W[o + 6], Math.round(bare * 100) - D.h16[h * 4]);           // (up to there a landmark's own wall stands in for it: bare.js)
   const a = n | (nf << 8), b = door | (style << 8);
   let l0 = 0, h0 = 0, u0 = 0, y = 0;
   for (let i = 0; i < np; i++) {
-    const u = D.pts[(p + i) * 2], t = D.pts[(p + i) * 2 + 1], f = u / L, x = x0 + dx * f, z = z0 + dz * f;
-    if (i) {
+    const u = D.pts[(p + i) * 2], t = Math.max(foot, D.pts[(p + i) * 2 + 1]), f = u / L, x = x0 + dx * f, z = z0 + dz * f;
+    if (i && (t > foot || y > foot)) {
       const c0 = corner(G, x0 + dx * u0, y0 + foot * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, foot - up, L, y - foot, a, b, top);
       const c1 = corner(G, x, y0 + foot * 0.8, z, row, nx, 0, nz, 2, u, foot - up, L, t - foot, a, b, top);
       const c2 = corner(G, x, y0 + t * 0.8, z, row, nx, 0, nz, 2, u, t - up, L, 0, a, b, top);

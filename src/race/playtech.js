@@ -11,12 +11,17 @@
 //   off the road)
 // House fronts are painted pictures standing a hand's breadth in front of the map's own walls, as on
 // Vallikraavi. No street names on the ground.
+// On a page with TOOME_PREVIEW (?city=tartu&fin=1) the three houses and the stone wall's face are Blender's
+// (src/world/tartu/landmarks.js, tools/tartu/blender/landmarks.py); the podium, its steps, the poster stand and everything a
+// car meets are built here as ever, and the painted fronts too should a landmark's file not come (`came`).
 import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { BOX, rnd } from './landmarks.js';
 import { streetKit, wallOf } from '../world/streetkit.js';
 import { facade, tone } from './vallistreet.js';
 import { noteWall } from '../world/houseskin.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { came } from '../world/tartu/bare.js';
 
 // wall lines from the LOD2 model (game x, z), the street on the right-hand side going a -> b;
 // y: the level the picture is measured from (the ground at the junction end), top: the wall's top (world y)
@@ -105,11 +110,13 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     const h = (x, z) => world.heightAt(x, z);
     const solids = [], extra = [], lit = rnd(57);
     const on = (chance = 0.14) => lit() < chance;
+    const done = { playtech: TOOME_PREVIEW && came.playtech, seb: TOOME_PREVIEW && came.seb, wall: TOOME_PREVIEW && came.vanemuise };
     const W = {};
-    for (const [k, v] of Object.entries(WALLS)) { W[k] = wallOf(v.a, v.b, v.top); W[k].y = v.y; }
+    for (const [k, v] of Object.entries(WALLS)) { W[k] = wallOf(v.a, v.b, v.top); W[k].y = v.y; W[k].done = k[0] === 'P' ? done.playtech : done.seb; }
 
     // a painted front on wall w from s0 to s1, from under the ground line to its top
     const skin = (w, draw, { s0 = 0, s1 = w.len, y0 = -1.2, y1 = w.top - w.y, ppm = 30, off = 0.1, basic = false, clear = false } = {}) => {
+      if (w.done) return;
       const tex = facade(s1 - s0, y0, y1, ppm, draw);
       if (off < 0.5 && !clear) noteWall(w, s0, s1);
       const [x, z] = w.at((s0 + s1) / 2, off);
@@ -163,7 +170,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       P.r(0, P.y1 - 0.12, P.w, P.y1, '#3d3e4c');
     }, { s0: TOWER.s1, y0: -3.2 });
     // the name: blue letters standing on the roof edge of the tower end
-    {
+    if (!done.playtech) {
       const wm = 5.4, hm = 1.5;
       const tex = facade(wm, 0, hm, 150, (P) => {
         const c = P.c, k = c.canvas.width / wm, blue = '#3f7df0';
@@ -190,15 +197,15 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       for (let y = D0 + 0.12; y < 2.9; y += 0.14) P.r(5.0, y, 6.15, y + 0.02, '#9c9fad');
       [[4.5, 7.0, 1], [7.95, 10.45, 0], [11.4, 13.9, 0]].forEach(([ya, yb, light]) => tileWin(P, 1.7, ya, 3.3, yb, 1, light));
     }, { ppm: 34 });
-    for (const y of [4.5, 7.95, 11.4]) {                                          // the balcony rails
+    if (!done.playtech) for (const y of [4.5, 7.95, 11.4]) {                      // the balcony rails
       put(E, BOX(1.9, 0.05, 0.05), COL.steel, 2.5, y + 1.05, 0.28);
       put(E, BOX(1.9, 0.04, 0.04), COL.steel, 2.5, y + 0.12, 0.28);
       for (let s = 1.6; s <= 3.41; s += 0.15) put(E, BOX(0.02, 0.93, 0.02), COL.steel, s, y + 0.58, 0.28);
       for (const s of [1.57, 3.43]) put(E, BOX(0.04, 0.05, 0.2), COL.steel, s, y + 1.05, 0.2);
     }
     // the canopy with the name on its edge
-    put(E, BOX(4.7, 0.5, 1.7), 0x3a3b48, 2.3, 3.6, 0.85);
-    {
+    if (!done.playtech) {
+      put(E, BOX(4.7, 0.5, 1.7), 0x3a3b48, 2.3, 3.6, 0.85);
       const tex = facade(4.7, 0, 0.5, 110, (P) => { P.r(0, 0, 4.7, 0.5, '#3a3b48'); P.text('playtech', 2.35, 0.27, 0.42, '#d6dae6', 'italic 800 %px Georgia, serif'); });
       const [x, z] = E.at(2.3, 1.72);
       extra.push([new THREE.PlaneGeometry(4.7, 0.5).rotateY(Math.atan2(E.nx, E.nz)).translate(x, E.y + 3.6, z), new THREE.MeshLambertMaterial({ map: tex })]);
@@ -218,8 +225,10 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       P.r(cw - 0.02, D0, 2 * cw + 0.02, D0 + 2.3, COL.frame);                     // the double door at the foot
       P.grad(cw + 0.08, D0, P.w / 2 - 0.03, D0 + 2.22, '#ffefc6', '#f0cf96'); P.grad(P.w / 2 + 0.03, D0, 2 * cw - 0.08, D0 + 2.22, '#ffefc6', '#f0cf96');
     }, { s0: STAIR.s0, s1: STAIR.s1, y0: D0, y1: colTop, off: 0.3, ppm: 40 });
-    for (const s of [STAIR.s0, STAIR.s1]) put(C, BOX(0.1, colTop - D0, 0.3), 0x262731, s, (colTop + D0) / 2, 0.15);
-    put(C, BOX(STAIR.s1 - STAIR.s0 + 0.1, 0.1, 0.3), 0x262731, (STAIR.s0 + STAIR.s1) / 2, colTop, 0.15);
+    if (!done.playtech) {
+      for (const s of [STAIR.s0, STAIR.s1]) put(C, BOX(0.1, colTop - D0, 0.3), 0x262731, s, (colTop + D0) / 2, 0.15);
+      put(C, BOX(STAIR.s1 - STAIR.s0 + 0.1, 0.1, 0.3), 0x262731, (STAIR.s0 + STAIR.s1) / 2, colTop, 0.15);
+    }
 
     // ---- the wing along Ülikooli: pairs of narrow windows, white shop windows, the pale set-back top floor
     const U = W.PU, eaves = 10.75;
@@ -333,8 +342,9 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       extra.push([new THREE.PlaneGeometry(wm, hm).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + y, z), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide })]);
     };
     const roof = W.SN.top - W.SN.y;
-    letters(W.SN, 3.3, roof + 0.55, 1.5); letters(W.SV, W.SV.len - 3.3, roof + 0.55, 1.5);
-    letters(W.SN, 5.2, FLOOR + 0.12, 0.42, 0.16); letters(W.SV, W.SV.len - 5.4, FLOOR + 0.12, 0.42, 0.16);
+    if (!done.seb) { letters(W.SN, 3.3, roof + 0.55, 1.5); letters(W.SV, W.SV.len - 3.3, roof + 0.55, 1.5); }
+    if (!done.seb) letters(W.SN, 5.2, FLOOR + 0.12, 0.42, 0.16);
+    if (!done.seb) letters(W.SV, W.SV.len - 5.4, FLOOR + 0.12, 0.42, 0.16);
 
     // ---- the white grid building next door on Ülikooli
     skin(W.LN, (P) => {
@@ -359,8 +369,8 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     // The map has it as a low grey wall; here it gets its field stone face and its real height: it holds the
     // hillside, so it is as tall as the ground behind it, stepping down as the street climbs.
     {
-      const tex = facade(8, 0, 2.4, 48, (P) => P.rubble(0, 0, 8, 2.4, 77));
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      const tex = done.wall ? null : facade(8, 0, 2.4, 48, (P) => P.rubble(0, 0, 8, 2.4, 77));
+      if (tex) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       const S = STONE, dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
       const nx = uz, nz = -ux;                                                    // towards the street
       const pos = [], uv = [], STEP = 4;
@@ -381,7 +391,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
           quad(prevTop > top ? A2 : A, prevTop > top ? A : A2, Math.min(prevTop, top), Math.min(prevTop, top), Math.max(prevTop, top), 0, 0.72);
         }
         const [cx, cz] = at(m, 0);
-        p.box(s1 - s + 0.06, 0.12, 0.84, 0x9a9288, cx, top + 0.05, cz, Math.atan2(-uz, ux));
+        if (!done.wall) p.box(s1 - s + 0.06, 0.12, 0.84, 0x9a9288, cx, top + 0.05, cz, Math.atan2(-uz, ux));
         p.box(s1 - s, 1.0, 0.7, 0x7d766f, cx, top - 0.5, cz, Math.atan2(-uz, ux));
         // the hillside from the back of the wall's top down to the ground 5.5 m behind it (the strip just behind
         // the wall is levelled with the street so that the pavement meets the wall square)
@@ -398,7 +408,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.computeVertexNormals();
-      extra.push([g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })]);
+      if (tex) extra.push([g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })]);
     }
 
     K.finish();
@@ -409,6 +419,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
   return {
     update(x, z) {
       if (built || Math.hypot(x - CENTRE[0], z - CENTRE[1]) > 700) return;
+      if (TOOME_PREVIEW && (came.playtech === undefined || came.seb === undefined || came.vanemuise === undefined)) return;       // (until it is known which of them Blender's are)
       if ([[1575, 3138], [1600, 3110], [1545, 3150], [1500, 3205], [1470, 3232]].every(([cx, cz]) => world.ready(cx, cz))) build();
     },
   };

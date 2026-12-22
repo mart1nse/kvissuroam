@@ -12,7 +12,7 @@
 // public/data/tartu/walks.bin, 'TWK1'), each point with its measured kerb, the grass strip between the kerb and the
 // pavement and how high the pavement's back lies over the map's ground.
 import * as THREE from 'three';
-import { DATA } from '../../city.js';
+import { DATA, PRN_PREVIEW } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { SURFACE } from '../data.js';
@@ -23,6 +23,7 @@ const CAP = 0.15, BEVEL = 0.014, FACE = 0.03;      // the kerb stone's top, its 
 const BACK = [0, 0.3, 0.6];                        // how far the ground takes to fall behind a walk, and behind a kerb alone
 const OUT = -1;                                    // (which side of a line is out, as the tool wrote them: the right)
 const CELL = 160, NEAR = 230, NEAR_PHONE = 120;    // a piece's square; built within (m from the car to the square)
+const LAWN = [0.876, 1.09, 0.487];                  // a lawn's hue in the ground's program (Pärnu)
 const TOP = 32, SUB = 8;                           // the grid of the rise: squares of 32 m with 8 m ones in them
 
 // ------------------------------------------------------------------ the lines
@@ -169,7 +170,7 @@ function picture(phone, more) {
       } else if (band === 4) {                      // short grass: blades light over dark gaps, a paler tuft here and there
         const tuft = soft(u, v, 8);
         g = 0.7 + 0.18 * (tuft - 0.5) + 0.5 * (rnd() - 0.45);         // (more of the tufts and a wide strip shows the picture coming round every 2 m)
-        warm = 0.1 * (soft(u, v, 4) - 0.45);
+        warm = 0.06 * (soft(u, v, 4) - 0.45);
       } else {
         const a = Math.floor(mx / 0.5), row = Math.floor(my / 0.5), sh = (row & 1) * 0.25, m2 = (mx + sh) % 0.5, q = Math.floor((mx + sh) / 0.5) % 4;
         const jx = Math.min(m2, 0.5 - m2), jz = Math.min(my % 0.5, 0.5 - (my % 0.5)), tint = stone[(row * 7 + q * 13 + a * 0) & 63];
@@ -182,6 +183,17 @@ function picture(phone, more) {
     }
   }
   cx.putImageData(im, 0, 0);
+  if (more) {                                       // (and the grass's own blades over its grain, across the picture's end too)
+    const y0 = Math.ceil(1.28 / 1.5 * h), k = w / 256;
+    cx.save(); cx.beginPath(); cx.rect(0, y0, w, h - y0); cx.clip(); cx.lineCap = 'round';
+    for (let i = 0; i < 2400; i++) {
+      const x = rnd() * w, y = y0 + rnd() * (h - y0), a = (rnd() - 0.5) * 2.6, l = (4 + 8 * rnd()) * k, lit = rnd();
+      cx.strokeStyle = lit < 0.42 ? `rgba(38,44,24,${0.25 + 0.3 * rnd()})` : `rgba(${240 + 15 * rnd() | 0},255,${190 + 40 * rnd() | 0},${0.22 + 0.4 * rnd()})`; cx.lineWidth = (0.8 + 0.7 * rnd()) * Math.max(k, 0.7);
+      const at = (o) => { cx.moveTo(x + o, y); cx.lineTo(x + o + Math.sin(a) * l, y - Math.cos(a) * l * 0.6); };
+      cx.beginPath(); at(0); if (x < 14 * k) at(w); else if (x > w - 14 * k) at(-w); cx.stroke();
+    }
+    cx.restore();
+  }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = phone ? 2 : 8; t.flipY = false;
   return t;
@@ -243,6 +255,8 @@ function* squareSteps(L, segs, raw) {
     const r = lin(L.tone[ln * 3]), g = lin(L.tone[ln * 3 + 1]), b = lin(L.tone[ln * 3 + 2]), lum = 0.3 * r + 0.59 * g + 0.11 * b;
     const f = kd === 1 ? 0.88 + 0.24 * Math.min(1, lum / 0.35) : 1, top = pav === 2 ? SETT : pav === 1 ? SLAB : TAR;
     for (let c = 0; c < 3; c++) { way[c] = top[c]; grass[c] = (L.v === null ? 0.82 : 1.9) * (c === 0 ? r : c === 1 ? g : b); }
+    // (Pärnu's lawns are told from the photo's shade by the ground's own program, PHOTO_CALM in terrain.js: a strip beside them the same)
+    if (PRN_PREVIEW) { const pl = Math.max(lum, 0.012), gl = 3.3 * 0.105 * (pl / 0.105) ** 0.35; for (let c = 0; c < 3; c++) grass[c] = gl * (0.2 * Math.min(1.7, Math.max(0.4, (c === 0 ? r : c === 1 ? g : b) / pl)) + 0.8 * LAWN[c]); }
     const band = PAVED[pav], bm = PM[pav], STN = BAND_.stone, GR = BAND_.grass || BAND_.tar;
     for (let c = 0; c <= cuts[k]; c++) {
       const t = c / cuts[k], x = L.x[i] + (L.x[j] - L.x[i]) * t, z = L.z[i] + (L.z[j] - L.z[i]) * t;

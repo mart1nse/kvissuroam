@@ -475,7 +475,7 @@ def make_object(name, parts, ground=0.0):
     colours = bm.loops.layers.color.new('col')
     closed, open_ = [], []
     for kind, geo, col, *rest in parts:
-        c = srgb(col) + [1.0]
+        c = srgb(col) + [1.0] if not isinstance(col, (list, tuple)) else None
         if kind == 'box':
             u0, u1, v0, v1, y0, y1 = geo
             P = lambda u, v, y: bm.verts.new((u, -v, y))       # Blender: x = u, y = -v, z = up
@@ -498,7 +498,7 @@ def make_object(name, parts, ground=0.0):
             for q in geo:
                 vs = [bm.verts.new((u, -v, y)) for u, v, y in q]
                 face = bm.faces.new(vs)
-                for l in face.loops: l[colours] = c
+                for l, h in zip(face.loops, col if c is None else [None] * len(q)): l[colours] = c or srgb(h) + [1.0]       # (a colour a corner, where a list is given)
                 (open_ if out else closed).append((face, out) if out else face)
     # nothing that can never be seen takes room in the shade's picture: faces wholly under the ground, and undersides
     # at the foot

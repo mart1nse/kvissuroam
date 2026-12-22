@@ -25,7 +25,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--samples', type=int, default=64)
 ap.add_argument('--out', default='public/data/hml')
 ap.add_argument('--only', default='')
-A = ap.parse_args(sys.argv[1:])
+A = ap.parse_args(sys.argv[1:] if __name__ == '__main__' else [])      # (tools/prn/blender/greens.py takes its leaves and blades from here)
 
 
 def lin(c):
@@ -530,23 +530,27 @@ def save(rgb, al, path, cw, ch, levels=7):
     print(f'{path}: {im.width} x {im.height}, {os.path.getsize(path) / 1024:.0f} KB, cover {(al > 0.5).mean():.2f}')
 
 
-sc = setup(); tmp = os.path.join(tempfile.mkdtemp(), 'shot.png')
-if A.only != 'plants':
-    rgb = np.zeros((512, 512, 3)); al = np.zeros((512, 512))
-    for f in range(2):
-        P = frond(7 + 11 * f); ob = P.build(f'frond{f}'); print('frond', f, len(P.f), 'faces')
-        c, a = shoot(sc, ob, 'top', 0.5, 1.0, 256, 512, tmp)
-        rgb[:, f * 256:f * 256 + 256] = level_out(c, a, 0.25); al[:, f * 256:f * 256 + 256] = a
-    save(rgb, al, os.path.join(A.out, 'ferns.webp'), 256, 512)
-if A.only != 'ferns':
-    rgb = np.zeros((768, 1024, 3)); al = np.zeros((768, 1024))
-    for i, (name, fn, seed, view, w, h, thick, bright) in enumerate(CELLS):
-        P = fn(seed); ob = P.build(name); print(name, len(P.f), 'faces')
-        c, a = shoot(sc, ob, view, w, h, 256, 256, tmp)
-        # (nothing may touch the sides or the top of its cell: it would show in the next one)
-        a[:2] = 0; a[:, :2] = 0; a[:, -2:] = 0
-        a = np.clip(a * thick, 0, 1)       # (thin blades: more than their cover, or the cut-out loses them)
-        if i in (4, 5, 6): c, a = footless(c, a, seed)
-        y, x = (i // 4) * 256, (i % 4) * 256
-        rgb[y:y + 256, x:x + 256] = level_out(c, a, bright); al[y:y + 256, x:x + 256] = a
-    save(rgb, al, os.path.join(A.out, 'plants.webp'), 256, 256)
+def main():
+    sc = setup(); tmp = os.path.join(tempfile.mkdtemp(), 'shot.png')
+    if A.only != 'plants':
+        rgb = np.zeros((512, 512, 3)); al = np.zeros((512, 512))
+        for f in range(2):
+            P = frond(7 + 11 * f); ob = P.build(f'frond{f}'); print('frond', f, len(P.f), 'faces')
+            c, a = shoot(sc, ob, 'top', 0.5, 1.0, 256, 512, tmp)
+            rgb[:, f * 256:f * 256 + 256] = level_out(c, a, 0.25); al[:, f * 256:f * 256 + 256] = a
+        save(rgb, al, os.path.join(A.out, 'ferns.webp'), 256, 512)
+    if A.only != 'ferns':
+        rgb = np.zeros((768, 1024, 3)); al = np.zeros((768, 1024))
+        for i, (name, fn, seed, view, w, h, thick, bright) in enumerate(CELLS):
+            P = fn(seed); ob = P.build(name); print(name, len(P.f), 'faces')
+            c, a = shoot(sc, ob, view, w, h, 256, 256, tmp)
+            # (nothing may touch the sides or the top of its cell: it would show in the next one)
+            a[:2] = 0; a[:, :2] = 0; a[:, -2:] = 0
+            a = np.clip(a * thick, 0, 1)       # (thin blades: more than their cover, or the cut-out loses them)
+            if i in (4, 5, 6): c, a = footless(c, a, seed)
+            y, x = (i // 4) * 256, (i % 4) * 256
+            rgb[y:y + 256, x:x + 256] = level_out(c, a, bright); al[y:y + 256, x:x + 256] = a
+        save(rgb, al, os.path.join(A.out, 'plants.webp'), 256, 256)
+
+
+if __name__ == '__main__': main()

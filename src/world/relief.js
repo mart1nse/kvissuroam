@@ -104,14 +104,18 @@ function quad(G, F, a, b, c, d, n, col, k) {
   if ((cross[0] * n[0] + cross[1] * n[1] + cross[2] * n[2]) * F.hand > 0) G.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
   else G.idx.push(at, at + 2, at + 1, at, at + 3, at + 2);
 }
+// (the narrow faces to the sides and under lean to the front and are near its tone: a few centimetres deep, they are under
+// a pixel wide from the road, and square to the wall in a shade of their own they were a row of dark dashes along an edge;
+// the shade itself is in the paint)
+const LEFT = [-0.6, 0, 0.8], RIGHT = [0.6, 0, 0.8], UNDER = [0, -0.6, 0.8];
 // a bar on the wall, its back open: front, top, underside and its two ends, the underside in its own shade
 function bar(G, F, s0, s1, y0, y1, n, col, ends = true) {
   quad(G, F, [s0, y0, n], [s1, y0, n], [s1, y1, n], [s0, y1, n], [0, 0, 1], col, 1);
   quad(G, F, [s0, y1, 0], [s1, y1, 0], [s1, y1, n], [s0, y1, n], [0, 1, 0], col, 1);
-  quad(G, F, [s0, y0, 0], [s1, y0, 0], [s1, y0, n], [s0, y0, n], [0, -1, 0], col, 0.55);
+  quad(G, F, [s0, y0, 0], [s1, y0, 0], [s1, y0, n], [s0, y0, n], UNDER, col, 0.78);
   if (!ends) return;
-  quad(G, F, [s0, y0, 0], [s0, y0, n], [s0, y1, n], [s0, y1, 0], [-1, 0, 0], col, 0.86);
-  quad(G, F, [s1, y0, 0], [s1, y0, n], [s1, y1, n], [s1, y1, 0], [1, 0, 0], col, 0.86);
+  quad(G, F, [s0, y0, 0], [s0, y0, n], [s0, y1, n], [s0, y1, 0], LEFT, col, 0.92);
+  quad(G, F, [s1, y0, 0], [s1, y0, n], [s1, y1, n], [s1, y1, 0], RIGHT, col, 0.92);
 }
 function windowShape(G, F, w) {
   const col = rgb(w.col), low = (F.lay ? F.lay.y(w.x0, w.ya) : w.ya) < REACH, n = low ? 0.035 : 0.06, m = w.m, b = w.m * (w.sill ? 0.6 : 1);
@@ -121,11 +125,11 @@ function windowShape(G, F, w) {
   quad(G, F, [i[2], i[1], n], [o[2], o[1], n], [o[2], o[3], n], [i[2], i[3], n], [0, 0, 1], col, 1);
   quad(G, F, [i[0], i[3], n], [i[2], i[3], n], [o[2], o[3], n], [o[0], o[3], n], [0, 0, 1], col, 1);
   quad(G, F, [o[0], o[1], n], [o[2], o[1], n], [i[2], i[1], n], [i[0], i[1], n], [0, 0, 1], col, 1);
-  quad(G, F, [i[0], i[1], 0], [i[0], i[1], n], [i[0], i[3], n], [i[0], i[3], 0], [1, 0, 0], col, 0.7);
-  quad(G, F, [i[2], i[1], 0], [i[2], i[1], n], [i[2], i[3], n], [i[2], i[3], 0], [-1, 0, 0], col, 0.7);
-  quad(G, F, [i[0], i[3], 0], [i[2], i[3], 0], [i[2], i[3], n], [i[0], i[3], n], [0, -1, 0], col, 0.5);
-  quad(G, F, [o[0], o[1], 0], [o[0], o[1], n], [o[0], o[3], n], [o[0], o[3], 0], [-1, 0, 0], col, 0.86);
-  quad(G, F, [o[2], o[1], 0], [o[2], o[1], n], [o[2], o[3], n], [o[2], o[3], 0], [1, 0, 0], col, 0.86);
+  quad(G, F, [i[0], i[1], 0], [i[0], i[1], n], [i[0], i[3], n], [i[0], i[3], 0], RIGHT, col, 0.84);
+  quad(G, F, [i[2], i[1], 0], [i[2], i[1], n], [i[2], i[3], n], [i[2], i[3], 0], LEFT, col, 0.84);
+  quad(G, F, [i[0], i[3], 0], [i[2], i[3], 0], [i[2], i[3], n], [i[0], i[3], n], UNDER, col, 0.78);
+  quad(G, F, [o[0], o[1], 0], [o[0], o[1], n], [o[0], o[3], n], [o[0], o[3], 0], LEFT, col, 0.92);
+  quad(G, F, [o[2], o[1], 0], [o[2], o[1], n], [o[2], o[3], n], [o[2], o[3], 0], RIGHT, col, 0.92);
   if (w.sill) bar(G, F, o[0] - 0.05, o[2] + 0.05, o[1] - w.sill, o[1], low ? 0.04 : 0.13, col);
   else quad(G, F, [i[0], i[1], 0], [i[2], i[1], 0], [i[2], i[1], n], [i[0], i[1], n], [0, 1, 0], col, 0.95);
   if (w.hood) bar(G, F, o[0] - 0.08, o[2] + 0.08, o[3], o[3] + w.hood, (F.lay ? F.lay.y(w.x0, o[3]) : o[3]) < REACH ? 0.04 : 0.13, col);

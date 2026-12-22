@@ -21,7 +21,7 @@ import { addHouseColours, grassTex, paverTex } from '../streetkit.js';
 import { kit, BAYS } from './beach.js';
 import { PRN_PREVIEW } from '../../city.js';
 import { askPage, bakedPage, pageMaterial } from './blend.js';
-import { layMud, mudCut, mudSolids } from './mudfine.js';
+import { layMud, layGarden, mudCut, mudGround, mudSolids } from './mudfine.js';
 
 const SQ = '5_6', SQX = 2400, SQZ = 3040;
 const PEACH = 0xefcfb9, CREAM = 0xf5ecdd, WHITE = 0xf7f4ee, ROOF = 0xc7ced5, DOME = 0xbfc8d0, STONE = 0xe9e3d8;
@@ -293,6 +293,9 @@ function flowers() {
 }
 
 function* garden(world, group, shadows) {
+  // (the preview's garden, traced from the air photo: mudfine.js)
+  const page = PRN_PREVIEW ? yield* bakedPage('street') : null;
+  if (page) { yield* layGarden(page, group, world, pageMaterial(page, { shine: shadows }), { shadows, phone: !shadows }); return; }
   const h = (x, z) => world.heightAt(x, z);
   const geo = { kerb: [], pink: [], silver: [], lawn: [], pave: [] };
   const push = (k, ...v) => geo[k].push(...v);           // x y z u v per corner
@@ -492,12 +495,13 @@ const SITES = [
 export function createMudBaths(scene, world, { shadows = true } = {}) {
   // (the shared grass picture is painted here, while the city loads: in Pärnu nothing else asks for it, and painting
   // it in the garden's build stood a frame still for 80 ms as a car drove up)
-  grassTex(4); flowers();
+  grassTex(4); if (!PRN_PREVIEW) flowers(); else mudGround(world);
   const sites = SITES.map((s) => ({ ...s, built: false, group: null }));
   return {
     info: () => sites.map((s) => [s.name, s.built]),
     update(car) {
       if (!car) return;
+      if (PRN_PREVIEW && Math.hypot(car.x - 2740, car.z - 3080) < 700) { askPage('mud'); askPage('street'); }
       for (const s of sites) {
         if (s.built || Math.hypot(car.x - s.at[0], car.z - s.at[1]) > 450 || !world.ready(...s.at)) continue;
         s.built = true;

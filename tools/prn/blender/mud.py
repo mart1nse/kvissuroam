@@ -84,20 +84,20 @@ def column(name, H1, r0, r1, seed, ionic, n=16):
         h.lathe('plaster', 0, 0, [(r1, yt), (r1 * 1.12, yt + 0.04), (r1 * 1.12, yt + 0.07), (r1 * 1.38, yt + 0.15)], n, WHT, lo_n=6)
         q = r1 * 1.42; h.box('plaster', -q, q, yt + 0.15, H1, -q, q, WHT, skip='u', lo='front')
     return h
-column('mcol', 5.7, 0.42, 0.355, 61, True); column('mcols', 3.25, 0.25, 0.21, 63, False, 14)
+column('mcol', 5.38, 0.42, 0.355, 61, True); column('mcols', 2.98, 0.25, 0.21, 63, False, 14)
 
 # ================================================================ the portico and the block behind it (x 0 its middle, z 0 the
 # map block's gable, its roof kept: eaves 7.55, ridge 11.1)
-F, HW, Z0, ZB, AR = 0.5, 8.73, 0.12, -4.1, 6.2                          # its floor, half width, front, back wall, the beam's underside
+F, HW, Z0, ZB, AR = 0.82, 8.73, 0.12, -4.1, 6.2                          # its floor, half width, front, back wall, the beam's underside
 COLX = (-6.75, -4.05, -1.35, 1.35, 4.05, 6.75)
 t = H('mtemple', 71, dens=0.72, reach=1.6, near=[(x, -0.45, 0.4, AR) for x in COLX])
 ST = 0xb4aea6
 # podium and steps
 t.grid('stone_', [[(-HW, F, Z0), (HW, F, Z0)], [(-HW, F, ZB), (HW, F, ZB)]], ST, (0, 1, 0), o=dict(w=1.1, moss=0.1), dens=0.7)
 for a, b in ((-HW - 0.05, -5.6), (5.6, HW + 0.05)): t.wall('stone_', a, b, LO, F, Z0 + 0.1, ST, o=dict(w=1.3, moss=0.7)); t.grid('stone_', [[(a, F, Z0 + 0.1), (b, F, Z0 + 0.1)], [(a, F, Z0), (b, F, Z0)]], ST, (0, 1, 0), o=dict(w=1.3))
-for k in range(4):
+for k in range(5):
     y, z = F - 0.125 * k, Z0 + 0.1 + 0.36 * k
-    t.grid('stone_', [[(-5.6, y - 0.13 if k < 3 else LO, z), (5.6, y - 0.13 if k < 3 else LO, z)], [(-5.6, y, z), (5.6, y, z)]], ST, (0, 0, 1), o=dict(w=1.4, moss=0.5))
+    t.grid('stone_', [[(-5.6, y - 0.13 if k < 4 else LO, z), (5.6, y - 0.13 if k < 4 else LO, z)], [(-5.6, y, z), (5.6, y, z)]], ST, (0, 0, 1), o=dict(w=1.4, moss=0.5))
     if k: t.grid('stone_', [[(-5.6, y, z), (5.6, y, z)], [(-5.6, y, z - 0.36), (5.6, y, z - 0.36)]], ST, (0, 1, 0), o=dict(w=1.4, moss=0.3))
     for s in (-1, 1): t.grid('stone_', [[(s * 5.6, LO, Z0 + 0.1), (s * 5.6, LO, z)], [(s * 5.6, y, Z0 + 0.1), (s * 5.6, y, z)]], ST, (s, 0, 0), lo=None)
 # the corner piers, square, with their base and cap
@@ -226,20 +226,21 @@ d.grid('painted', [[((q + 0.04) * c * math.cos(a), y + 0.16 + 0.05 * (1 - c), (q
 
 # ================================================================ an end pavilion (x 0 its middle, z 0 the block's gable: eaves 4.55, ridge 7.0)
 PW, PZ, PB = 4.46, 0.12, -2.0
+PF = 0.32                                                               # the porch's floor
 p = H('mpav', 91, dens=0.9, reach=1.3, near=[(x, -0.28, 0.24, 3.3) for x in (-3.95, -1.32, 1.32, 3.95)])
-p.grid('stone_', [[(-PW - 0.1, 0.1, PZ + 0.15), (PW + 0.1, 0.1, PZ + 0.15)], [(-PW - 0.1, 0.1, PB), (PW + 0.1, 0.1, PB)]], ST, (0, 1, 0), o=dict(w=0.9, moss=0.4), dens=0.6)
-p.wall('stone_', -PW - 0.1, PW + 0.1, LO, 0.1, PZ + 0.15, ST, o=dict(w=1.2, moss=0.7), dens=0.7)
-for s in (-1, 1): p.grid('stone_', [[(s * (PW + 0.1), LO, PZ + 0.15), (s * (PW + 0.1), LO, PB)], [(s * (PW + 0.1), 0.1, PZ + 0.15), (s * (PW + 0.1), 0.1, PB)]], ST, (s, 0, 0), dens=0.7)
+p.grid('stone_', [[(-PW - 0.1, PF, PZ + 0.15), (PW + 0.1, PF, PZ + 0.15)], [(-PW - 0.1, PF, PB), (PW + 0.1, PF, PB)]], ST, (0, 1, 0), o=dict(w=0.9, moss=0.4), dens=0.6)
+p.wall('stone_', -PW - 0.1, PW + 0.1, LO, PF, PZ + 0.15, ST, o=dict(w=1.2, moss=0.7), dens=0.7)
+for s in (-1, 1): p.grid('stone_', [[(s * (PW + 0.1), LO, PZ + 0.15), (s * (PW + 0.1), LO, PB)], [(s * (PW + 0.1), PF, PZ + 0.15), (s * (PW + 0.1), PF, PB)]], ST, (s, 0, 0), dens=0.7)
 NW = 0.64                                                               # the niche: a shallow half round, its shell above
-p.wall('plaster', -PW, PW, 0.1, 3.3, PB, 0xe7c5ab, wins=[Win(-NW, NW, 0.42, 2.45, arch=True, depth=0.02, open=True)], o=dict(base=(0.32, PL), foot=0.4, dirt=0.4, mud=0.5))
+p.wall('plaster', -PW, PW, PF, 3.3, PB, 0xe7c5ab, wins=[Win(-NW, NW, 0.58, 2.45, arch=True, depth=0.02, open=True)], o=dict(base=(0.55, PL), foot=0.4, dirt=0.4, mud=0.5))
 A = [PI - PI * i / 10 for i in range(11)]
-p.grid('plaster', [[(NW * math.cos(a), y, PB - 0.34 * math.sin(a)) for a in A] for y in (0.42, 1.5, 2.45)], 0xe4e2df, (0, 0, 1), smooth=True, lo=None, o=dict(dirt=0.6, mud=0.8))
+p.grid('plaster', [[(NW * math.cos(a), y, PB - 0.34 * math.sin(a)) for a in A] for y in (0.58, 1.5, 2.45)], 0xe4e2df, (0, 0, 1), smooth=True, lo=None, o=dict(dirt=0.6, mud=0.8))
 p.grid('plaster', [[(NW * math.cos(a) * math.cos(b), 2.45 + NW * math.sin(b), PB - 0.34 * math.sin(a) * math.cos(b)) for a in A] for b in (0, 0.5, 1.0, 1.45)], 0xe4e2df, (0, -0.5, 1), smooth=True, lo=None, o=dict(dirt=0.3, mud=0))
-p.grid('plaster', [[(-NW, 0.42, PB), (NW, 0.42, PB)], [(-NW, 0.42, PB - 0.34), (NW, 0.42, PB - 0.34)]], 0xc9c6c1, (0, 1, 0), lo=None)
+p.grid('plaster', [[(-NW, 0.58, PB), (NW, 0.58, PB)], [(-NW, 0.58, PB - 0.34), (NW, 0.58, PB - 0.34)]], 0xc9c6c1, (0, 1, 0), lo=None)
 p.disc('relief', 0, 1.35, 0.17, PB - 0.33, 0xb9b2a4, n=12, out=0.05, lo=None, o=dict(at=(0, 1.35), blobs=[(0, 0, 0.06, 0.06, 0, 0.05)] + [(0.105 * math.cos(q * PI / 3), 0.105 * math.sin(q * PI / 3), 0.05, 0.03, q * PI / 3, 0.035) for q in range(6)], ground=0x9a9184))
 for s in (-1, 1):
     p.disc('plaster', s * 2.62, 2.4, 0.46, PB, 0xe9e6e1, n=20, out=0.05, o=dict(dirt=0.3, mud=0))
-    p.box('plaster', *sorted((s * (PW - 0.5), s * PW)), 0.1, 3.3, PB, PB + 0.08, CR, skip='bdu', lo='front', o=dict(base=(0.32, PL), foot=0.4, dirt=0.6), name=f'anta')
+    p.box('plaster', *sorted((s * (PW - 0.5), s * PW)), PF, 3.3, PB, PB + 0.08, CR, skip='bdu', lo='front', o=dict(base=(0.55, PL), foot=0.4, dirt=0.6), name=f'anta')
 p.grid('plaster', [[(-PW, 3.3, PZ), (PW, 3.3, PZ)], [(-PW, 3.3, PB), (PW, 3.3, PB)]], CR2, (0, -1, 0), o=dict(dirt=0.2, mud=0), dens=0.5)
 for q, (x0, x1, tx, tz, dg) in enumerate(((-PW, PW, 0, PZ, 0), (0, PZ - PB, PW, PZ, 90), (0, PZ - PB, -PW, PB, -90))):
     p.turn(tx, tz, dg); m = ((1, 1), (1, 0), (0, 1))[q]

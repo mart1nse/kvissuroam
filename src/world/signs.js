@@ -82,6 +82,8 @@ const STYLES = [
   ['#1d1d1b', '#ffffff'],              // 66 Peugeot
   ['#2a2c30', '#f1f0ec'],              // 67 any other shop in Finland: a plain dark board
   ['#ffffff', '#00843d', null, '+'],   // 68 (spare: apteekki with its cross)
+  ['#ffffff', '#e2001a'],              // 69 St1
+  ['#e9e8e4', '#e9e8e4'],              // 70 a closed station: its boards blank
 ];
 const LOGO_INK = { k: '#f47b20', s: '#ffd200', r: '#1c3f94', op: '#ff6a10', '+': '#00843d' };
 // (12 rows: a page of 1024 x 960 at most. With 50, a sector of the Tallinn Old Town with some 300 shop signs had pages of

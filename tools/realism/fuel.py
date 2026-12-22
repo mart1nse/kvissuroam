@@ -31,8 +31,8 @@ import world
 ROOT = world.ROOT
 TALLINN = world.CITY == 'tallinn'
 S, G0 = world.S, world.G0
-BRANDS = ['circlek', 'neste', 'olerex', 'alexela', 'terminal', 'teboil', 'abc']        # styles 7..11, 30, 31 in src/world/signs.js
-STYLE_B = {7: 0, 8: 1, 9: 2, 10: 3, 11: 4, 30: 5, 31: 6}
+BRANDS = ['circlek', 'neste', 'olerex', 'alexela', 'terminal', 'teboil', 'abc', 'st1', 'closed']   # styles 7..11, 30, 31, 69, 70 in src/world/signs.js
+STYLE_B = {7: 0, 8: 1, 9: 2, 10: 3, 11: 4, 30: 5, 31: 6, 69: 7, 70: 8}
 CARPORT = (70, 70, 74)
 
 # dressed by hand already (their own canopies, pumps and pylons): [x, z] of the station

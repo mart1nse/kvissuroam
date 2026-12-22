@@ -29,14 +29,19 @@ STYLE = {
     'pihlaja': 45, 'lahitapiola': 46, 'nordea': 47, 'toyota': 48, 'europcar': 49, 'euromaster': 50, 'marimekko': 51,
     'stadium': 52, 'lindex': 53, 'dressmann': 54, 'goodman': 55, 'clasohlson': 56, 'hankkija': 57, 'posti': 58,
     'turva': 59, 'rosso': 60, 'kodak': 61, 'kia': 62, 'mitsubishi': 63, 'honda': 64, 'citroen': 65, 'peugeot': 66,
+    'st1': 69, 'closed': 70,
     None: 67,       # any other shop in Finland: a plain dark board, not the Estonian towns' neon
 }
 # fuel stations seen in the street photos: [x, z, style key]; the pylon by the road (signs.py), the kit (fuel.py)
 FUEL = [
     [2297, 1321, 'neste'],      # Neste Express by Goodman (2021)
-    [2360, 1281, 'teboil'],     # Hämeentie (2019 photos; Teboil is winding down in 2026: check what it is now)
+    [2360, 1281, 'closed'],     # Hämeensaarentie 6: Teboil until it shut on 20 Nov 2025 (Yle, via ChatGPT 22 Dec 2026)
     [15, -1180, 'abc'],         # ABC Tiiriö
-    [3586, 207, 'teboil'],      # the red EXPRESS canopy on Aulangontie (2019)
+    [3586, 207, 'teboil'],      # Hätilä, Aulangontie 3a: Teboil Express, still listed while Teboil closes its stations
+    # (ChatGPT, 22 Dec 2026: three more, placed by their addresses on Digiroad's links and the air photo)
+    [47, -489, 'st1'],          # St1 Tiiriö, Tiiriönsuontie 1
+    [135, -330, 'neste'],       # Neste Express Tiiriönsuo, Katsastusmiehentie 6
+    [3779, 465, 'neste'],       # Neste Express Hätilä, Liikekatu 1
 ]
 
 
@@ -47,6 +52,8 @@ CANOPY = [
     [2358.0, 1285.0, 18.0, 14.0, -1.326],    # Hämeentie
     [26.4, -1191.5, 21.0, 16.0, 0.806],      # ABC Tiiriö
     [3578.0, 196.0, 17.0, 10.0, -1.499],     # Aulangontie
+    [135.0, -331.0, 13.0, 12.0, 0.0],        # Neste Express Tiiriönsuo
+    [3779.0, 464.0, 10.0, 8.0, 0.0],         # Neste Express Liikekatu
 ]
 
 
@@ -96,7 +103,7 @@ def main():
         if kind == 'fuel_shop': p['shop'] = 'convenience'
         pois.append(p)
     for j, (x, z, key) in enumerate(FUEL):
-        pois.append({'e': E0 + x, 'n': N0 - z, 'osm': f'n{len(merged) + j}', 'sign': key.capitalize() if key != 'abc' else 'ABC',
+        pois.append({'e': E0 + x, 'n': N0 - z, 'osm': f'n{len(merged) + j}', 'sign': {'abc': 'ABC', 'st1': 'St1', 'closed': ''}.get(key, key.capitalize()),
                      'style': STYLE[key], 'amenity': 'fuel', 'brand': key})
     path = '/tmp/hml-pois.json'
     json.dump(pois, open(path, 'w'), ensure_ascii=False)

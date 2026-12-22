@@ -48,6 +48,13 @@ const KITS = [
     body: '#e30613', top: '#ffffff', shop: '#e30613', wordBg: '#e30613', wordFg: '#ffffff', face: ['#e30613', '#ffffff', '#ffffff'] },
   { name: 'abc', word: 'ABC!', band: '#2f9c3e', lip: '#ffd400', low: true, under: '#f1f2ee', post: '#2f9c3e', pump: '#eeefeb', head: '#2f9c3e',
     body: '#2f9c3e', top: '#ffd400', shop: '#2f9c3e', wordBg: '#2f9c3e', wordFg: '#ffe14a', face: ['#2f9c3e', '#ffd400', '#ffffff'] },
+  // (22 Dec 2026, ChatGPT's check of the stations, agents/from-chatgpt.md:)
+  //   - St1: a white fascia with the red St1 and a blue line under it, the white pylon with the red head;
+  //   - closed: a station that has shut (Hämeensaari's Teboil, 20 Nov 2025): its canopy and pumps stand, every board blank.
+  { name: 'st1', word: 'St1', band: '#ffffff', lip: '#004b93', low: true, under: '#f2f1ed', post: '#d9d8d4', pump: '#eeede9', head: '#e2001a',
+    body: '#ffffff', top: '#004b93', shop: '#ffffff', wordBg: '#ffffff', wordFg: '#e2001a', face: ['#ffffff', '#e2001a', '#004b93'] },
+  { name: 'closed', word: '', blank: true, band: '#e9e8e4', lip: '#c9c8c4', low: true, under: '#efeeea', post: '#d4d3cf', pump: '#dcdbd7', head: '#b9b8b4',
+    body: '#e9e8e4', top: '#c9c8c4', shop: '#e9e8e4', wordBg: '#e9e8e4', wordFg: '#e9e8e4', face: ['#e9e8e4', '#d9d8d4', '#e9e8e4'] },
 ];
 const GREY = { island: 0xb7b4ac, dark: 0x2e3034, foot: 0x8d9096 };
 
@@ -103,7 +110,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
         c.fillStyle = css(K.wordFg); c.beginPath(); c.arc(W_WORD * 0.2, y + H_WORD / 2, H_WORD * 0.36, 0, Math.PI * 2); c.fill();
         fit('K', W_WORD * 0.2, y + H_WORD * 0.53, H_WORD * 0.5, H_WORD * 0.5, 900, K.wordBg);
         fit(K.word, W_WORD * 0.56, y + H_WORD * 0.53, W_WORD * 0.6, H_WORD * 0.7, 900, K.wordFg);
-      } else fit(K.word, W_WORD / 2, y + H_WORD * 0.53, W_WORD * 0.86, H_WORD * 0.72, K.name === 'alexela' ? 700 : 900, K.wordFg);
+      } else if (K.word) fit(K.word, W_WORD / 2, y + H_WORD * 0.53, W_WORD * 0.86, H_WORD * 0.72, K.name === 'alexela' ? 700 : 900, K.wordFg);
       // the pylon's face: the head with the name, four prices under it
       const x = W_WORD + 8 + i * (W_FACE + 4), [bg, head, ink] = K.face;
       c.fillStyle = css(bg); c.fillRect(x, 0, W_FACE, H_FACE);
@@ -111,12 +118,12 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
       if (K.name === 'circlek') {
         c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x + W_FACE / 2, H_FACE * 0.15, W_FACE * 0.32, 0, Math.PI * 2); c.fill();
         fit('K', x + W_FACE / 2, H_FACE * 0.155, W_FACE * 0.4, W_FACE * 0.4, 900, head);
-      } else fit(K.word, x + W_FACE / 2, H_FACE * 0.15, W_FACE * 0.86, H_FACE * 0.1, 900, bg === head ? '#ffffff' : bg);
+      } else if (K.word) fit(K.word, x + W_FACE / 2, H_FACE * 0.15, W_FACE * 0.86, H_FACE * 0.1, 900, bg === head ? '#ffffff' : bg);
       const prices = ['1.74', '1.69', '1.62', '0.89'];
       for (let j = 0; j < 4; j++) {
         const py = H_FACE * (0.36 + j * 0.155);
         c.fillStyle = '#1d1f22'; c.fillRect(x + 8, py, W_FACE - 16, H_FACE * 0.12);
-        fit(prices[j], x + W_FACE / 2, py + H_FACE * 0.062, W_FACE * 0.7, H_FACE * 0.09, 700, j === 3 ? '#9fe07a' : '#ffb347');
+        if (!K.blank) fit(prices[j], x + W_FACE / 2, py + H_FACE * 0.062, W_FACE * 0.7, H_FACE * 0.09, 700, j === 3 ? '#9fe07a' : '#ffb347');
       }
       if (ink !== bg) { c.fillStyle = css(ink); c.fillRect(x, H_FACE - 6, W_FACE, 6); }
     });

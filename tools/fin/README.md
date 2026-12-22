@@ -310,3 +310,30 @@ have some more wear and perhaps some impact stripes".
   figure a section; `impactPlaces` finds where a car that never turned in, or turned too late, meets the first barrier, and
   there the rail is bent, scraped in other cars' paint and scuffed. `?wear=0` without. The walls the car meets did not move.
 - Look: `node tools/ahvenisto-shots.mjs <dir> plantbank plantwood hit1 hit2 hit3 kerbwear`.
+
+## Ten things for a circuit with life in it (22 Dec 2026)
+
+Martin: "list the 10 things that would make the whole track experience more life-like, with still including a bit of artsy
+film like look ... once you have finished the top 10 things, implement them". What each is and where it lives:
+1. The rubbered-in line: `python3 tools/fin/ahvenisto-line.py` writes `ahvenisto-line.json` from drives it makes up (no laps are
+   logged there yet: give `tools/race/lap-line-bake.py` the city's own once they are),
+   with skid arcs, doughnuts on the drift loop and marks that end at the bent rails (`node tools/fin/ahvenisto-hits.mjs`);
+   drawn by `createAhvenistoLine` in `src/world/hml/tarmac.js`. `ahvenisto-gloss.png` takes the mirror off the line.
+   `?finline=0` without.
+2. A tarmac with a history (`tarmacHistory`, `paintAge`, `oldPaint` in the same file): stretches laid anew with their joints
+   before the sharpest bends, oil trails, crumbs of rubber outside the line, the grid's launch marks, moss at the walls'
+   feet, white lines that flake where cars cross them. Two kinds more in the marks' program, behind a define of this city's.
+3. to 5. The race weekend (`src/world/hml/life.js`, `?finLife=0`): the paddock's three rows of teams, food stall, people on the
+   grandstand, along the blue pipe railing (`bank.js`: where it runs) and at the marshals' posts, feather flags and poles.
+   Made in Blender: `python-with-bpy tools/fin/blender/life.py` writes `public/data/hml/bake/life.bin` (34 units, 0.3 MB, their
+   shade in the corners' colours, no picture). One program for all of it: the card sways people, waves flags, drifts swans
+   and turns the flock; a person steps out of the car's way, and what a car would hit is solid. Whole people within 45 m,
+   a 65-triangle one beyond. No name, sponsor or person of a photo is in it.
+6. Weeds in the joints and at the feet of walls and buildings (`src/world/hml/weeds.js`, drawn by `plants.js`).
+7. Leaves on the tarmac by the trees that lift behind a passing car (`src/world/hml/leaves.js`, `?finLeaves=0`), and Rapla's
+   falling leaves and dust (`motes.js`) placed round this lap.
+8. Autumn in the birches (the look's `autumn` 1.9, `tsat` 0.7), boulders and dead pines from the same kit in the wood.
+9. The pond: mist of its own (`pondMist` in `src/main.js`, the low mist's module with a `spot`; `?pondmist=0`), two pairs of
+   swans, a flock over the wood.
+10. The film look, two values of the finish (0 in every other city): `halo` WARM RIM ROUND LIGHTS (film's halation) and `print`
+   CINEMA PRINT COLOURS, both on `?tune=1`.

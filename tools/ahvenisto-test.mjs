@@ -157,6 +157,26 @@ check('both checkpoints timed on each', lap.laps.length > 0 && lap.laps.every((l
 check('the robot never over 2 m past the tarmac and never stopped', lap.off < 2 && lap.slow === 0, `furthest ${lap.off} m past the half width at ${lap.offAt}, ${lap.slow} steps under 3 m/s`);
 check('over the bridge and under it every lap', lap.deck > 0 && lap.under > 0, `${lap.deck} steps on the deck, ${lap.under} under it`);
 check('tarmac under the car for 95 % of the way', (lap.surf[1] || 0) / lap.steps > 0.95, JSON.stringify(lap.surf));
+// ---- the race weekend (src/world/hml/life.js): a car driven at 9 m/s at the paddock's food stall and at a van's side stops at
+// it, and drives freely down the aisle between the rows (Martin, 22 Dec 2026: "in all drivable places make sure to make the
+// car interact accordingly")
+const life = await p.evaluate(async () => {
+  const w = __game.world, here = () => __game.scene.getObjectByName('ahvenisto swans');
+  __game.place({ x: 77, z: 152, yaw: 0 });
+  for (let k = 0; k < 240 && !here(); k++) await new Promise((r) => setTimeout(r, 500));
+  if (!here()) return { built: false };
+  const drive = (x0, z0, x1, z1, secs) => {
+    const yaw = Math.atan2(x1 - x0, -(z1 - z0)), l = Math.hypot(x1 - x0, z1 - z0); __game.place({ x: x0, z: z0, yaw });
+    let far = 0;
+    for (let k = 0; k < secs * 60; k++) { const c = __game.car; __game.sim(1 / 60, { up: c.vx < 9 ? 0.5 : 0 }); far = Math.max(far, ((c.x - x0) * (x1 - x0) + (c.z - z0) * (z1 - z0)) / l); }
+    return +(far / l).toFixed(2);
+  };
+  // (1 is the thing's own middle, 16 m from where the car sets off)
+  const at = (x, z, a) => drive(x - 16 * Math.sin(a), z + 16 * Math.cos(a), x, z, 4);
+  return { built: true, stall: at(118, 203, Math.atan2(0.83, 0.55)), aisle: drive(56, 119, 99, 185, 11) };
+});
+check('the race weekend is built', life.built);
+check('the food stall stops a car, the aisle between the teams lets it through', life.stall > 0.5 && life.stall < 0.95 && life.aisle > 0.95, JSON.stringify(life));
 check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 await b.close();
 console.log(bad ? `${bad} FAILED` : 'all ok');

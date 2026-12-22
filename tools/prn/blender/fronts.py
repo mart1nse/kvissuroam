@@ -111,10 +111,10 @@ casing('cflat', 41, 'coat', [(0, 0.0), (0, 0.068), (M, 0.068), (M, 0.0)])
 casing('cmould', 42, 'coat', [(0, 0.0), (0.0, 0.06), (0.018, 0.072), (0.035, 0.06), (M - 0.025, 0.06), (M - 0.018, 0.085), (M, 0.085), (M, 0.0)])
 casing('cplast', 43, 'plaster', [(0, 0.0), (0, 0.066), (M - 0.012, 0.066), (M, 0.05), (M, 0.0)], o=dict(dirt=0.5, mud=0.1))
 # sills, 1 m (0 its left end; the ends closed by a cap each): a tin sill, a stone one
-h = H('sill', 45); h.sweep('tin', [(0.0, -0.05), (0.15, -0.075), (0.155, -0.055), (0.0, 0.015)], 0, 1, 0, TIN, ends='lr', o=dict(old=0.35, seam=2.0, sheet=5), dens=0.8)
-h = H('sills', 46); h.sweep('stone_', [(0.05, -0.09), (0.12, -0.09), (0.135, -0.075), (0.135, -0.015), (0.0, 0.01)], 0, 1, 0, GREY, ends='lr', o=dict(moss=0.15, dirt=0.5), dens=0.8)
+h = H('sill', 45); h.sweep('tin', [(0.0, -0.05), (0.15, -0.075), (0.155, -0.055), (0.0, 0.015)], 0, 1, 0, TIN, ends='lr', o=dict(old=0.35, seam=2.0, sheet=5), dens=0.8, far=[(1, 2), (2, 3)])
+h = H('sills', 46); h.sweep('stone_', [(0.05, -0.09), (0.12, -0.09), (0.135, -0.075), (0.135, -0.015), (0.0, 0.01)], 0, 1, 0, GREY, ends='lr', o=dict(moss=0.15, dirt=0.5), dens=0.8, far=[(1, 3), (3, 4)])
 # heads: a shelf on its moulding, 1 m; a gable over a window
-h = H('hood', 47); h.sweep('coat', [(0.03, 0.0), (0.05, 0.02), (0.05, 0.05), (0.09, 0.075), (0.15, 0.085), (0.16, 0.115)], 0, 1, 0, GREY, ends='lr', o=po); h.sweep('tin', [(0.16, 0.115), (0.172, 0.115), (0.172, 0.127), (0.0, 0.165)], 0, 1, 0, TIN, ends='', o=dict(old=0.4, seam=3))
+h = H('hood', 47); h.sweep('coat', [(0.03, 0.0), (0.05, 0.02), (0.05, 0.05), (0.09, 0.075), (0.15, 0.085), (0.16, 0.115)], 0, 1, 0, GREY, ends='lr', o=po, far=[(0, 3), (3, 5)]); h.sweep('tin', [(0.16, 0.115), (0.172, 0.115), (0.172, 0.127), (0.0, 0.165)], 0, 1, 0, TIN, ends='', o=dict(old=0.4, seam=3), far=[(1, 2), (2, 3)])
 h = H('ped', 48)                                                         # (over an opening 1.2 wide with its casing: from -0.2 to 1.4)
 a, b, c = (-0.2, 0.05), (0.6, 0.42), (1.4, 0.05)
 h.grid('coat', [[(a[0] + 0.05, 0.02, 0.05), (c[0] - 0.05, 0.02, 0.05)], [(b[0] - 0.02, b[1], 0.05), (b[0] + 0.02, b[1], 0.05)]], GREY, (0, 0, 1), o=po)
@@ -154,7 +154,7 @@ h.box('coat', 0, 1, -0.05, 0.01, 0, 0.05, GREY, skip='blr', lo='front', o=po)
 h = H('djamb', 64); h.sweep('coat', [(0.0, 0), (0.0, 0)], 0, 0.001, 0, GREY) if False else None
 h.box('coat', -0.1, 0, 0, 2.1, 0, 0.075, GREY, skip='bdu', lo='front', o=dict(po, mud=0.6, top=2.1)); h.box('coat', -0.115, -0.085, 0, 2.1, 0, 0.095, GREY, skip='bdu', lo=None, o=dict(po, mud=0.6, top=2.1))
 h.box('stone_', -0.13, 0.0, 0, 0.18, 0, 0.10, GREY, skip='bd', lo=None, o=dict(moss=0.1))
-h = H('dhead', 65); h.sweep('coat', [(0.0, 0.0), (0.075, 0.0), (0.075, 0.08), (0.095, 0.085), (0.1, 0.115), (0.0, 0.13)], 0, 1, 0, GREY, ends='lr', o=po)
+h = H('dhead', 65); h.sweep('coat', [(0.0, 0.0), (0.075, 0.0), (0.075, 0.08), (0.095, 0.085), (0.1, 0.115), (0.0, 0.13)], 0, 1, 0, GREY, ends='lr', o=po, far=[(1, 4), (4, 5)])
 h = H('dstep', 66, ground=True); h.box('stone_', 0, 1, 0, 0.15, 0, 0.36, 0xaaa6a1, skip='bd', lo='same', o=dict(moss=0.35, dirt=0.6)); h.grid('steel', [[(0.18, 0.156, 0.30), (0.82, 0.156, 0.30)], [(0.18, 0.156, 0.06), (0.82, 0.156, 0.06)]], 0x6c6863, (0, 1, 0), lo=None)
 # a roof over a door: a tin slope on two sawn brackets, 1.6 wide, its underside boarded (y 0: where it meets the wall is 0.42 up)
 h = H('dhood', 67, reach=0.8)
@@ -173,17 +173,17 @@ for s in (-0.66, 0.66): h.a.tube('steel', [(s, 0.09, 0.80), (s, 0.75, 0.0)], 0.0
 h = H('eave', 71)                                                        # a wooden house's: boards under, a fascia, a half round gutter
 h.sweep('boards', [(0.0, -0.16), (0.20, -0.16)], 0, 1, 0, GREY, o=dict(w=0.09, dirt=0.4)); h.sweep('coat', [(0.20, -0.19), (0.20, 0.0)], 0, 1, 0, GREY, o=po); h.sweep('coat', [(0.0, -0.24), (0.045, -0.24), (0.045, -0.16)], 0, 1, 0, GREY, lo=None, o=po)
 g = [(0.21 + 0.065 - 0.065 * math.cos(PI * i / 6), -0.03 - 0.065 * math.sin(PI * i / 6)) for i in range(7)]
-h.sweep('tin', g, 0, 1, 0, TIN, o=dict(old=0.4, seam=5, sheet=9)); h.sweep('tin', [(0.34, -0.03), (0.328, -0.02), (0.20, -0.05)], 0, 1, 0, TIN, lo=None, o=dict(old=0.5, seam=5)); h.sweep('tin', [(0.24, 0.015), (-0.12, 0.10)], 0, 1, 0, TIN, o=dict(old=0.3, seam=0.5))
+h.sweep('tin', g, 0, 1, 0, TIN, o=dict(old=0.4, seam=5, sheet=9), far=[(0, 3), (3, 6)]); h.sweep('tin', [(0.34, -0.03), (0.328, -0.02), (0.20, -0.05)], 0, 1, 0, TIN, lo=None, o=dict(old=0.5, seam=5)); h.sweep('tin', [(0.24, 0.015), (-0.12, 0.10)], 0, 1, 0, TIN, o=dict(old=0.3, seam=0.5))
 h.box('steel', 0.48, 0.505, -0.115, 0.01, 0.20, 0.35, 0x7e8388, skip='b', lo=None)
 h = H('eavec', 72); h.grid('tin', [[(0, y, z) for z, y in g], [(0, -0.03, z) for z, y in g]], TIN, (-1, 0, 0), lo='same', o=dict(old=0.4, seam=5)); h.grid('coat', [[(0, -0.19, 0), (0, -0.19, 0.20)], [(0, 0.0, 0), (0, 0.0, 0.20)]], GREY, (-1, 0, 0), o=po)      # its end, the left one
 CP = [(0.0, -0.42), (0.035, -0.42), (0.035, -0.36), (0.06, -0.33), (0.06, -0.22), (0.10, -0.19), (0.17, -0.17), (0.17, -0.10), (0.215, -0.055), (0.225, -0.01)]
 CT = [(0.225, -0.01), (0.245, -0.01), (0.245, 0.012), (-0.12, 0.09)]
-h = H('corn', 73); h.sweep('plaster', CP, 0, 1, 0, GREY, o=dict(dirt=0.6, mud=0)); h.sweep('tin', CT, 0, 1, 0, TIN, o=dict(old=0.3, seam=0.5))      # a plastered house's moulded cornice
+h = H('corn', 73); h.sweep('plaster', CP, 0, 1, 0, GREY, o=dict(dirt=0.6, mud=0), far=[(0, 2), (2, 6), (6, 9)]); h.sweep('tin', CT, 0, 1, 0, TIN, o=dict(old=0.3, seam=0.5), far=[(1, 2), (2, 3)])      # a plastered house's moulded cornice
 h = H('cornc', 74); h.grid('plaster', [[(0, y, 0) for p, y in CP], [(0, y, p) for p, y in CP]], GREY, (-1, 0, 0), o=dict(dirt=0.6, mud=0))
 h = H('rakeb', 75); h.sweep('coat', [(0.0, -0.20), (0.14, -0.20), (0.14, 0.0)], 0, 1, 0, GREY, o=po); h.sweep('tin', [(0.14, 0.0), (0.165, 0.0), (0.165, 0.025), (-0.1, 0.06)], 0, 1, 0, TIN, o=dict(old=0.3, seam=3)); h.sweep('coat', [(0.0, -0.25), (0.05, -0.25), (0.05, -0.20)], 0, 1, 0, GREY, lo=None, o=po)      # a gable's boards
 h = H('cap', 76); h.sweep('tin', [(0.0, -0.10), (0.05, -0.10), (0.05, 0.0), (-0.14, 0.02)], 0, 1, 0, 0x74787d, o=dict(old=0.15, seam=2.0))                                                                              # a flat roof's tin edge
-h = H('belt', 77); h.sweep('coat', [(0.0, 0.0), (0.045, 0.0), (0.045, 0.09), (0.075, 0.115), (0.08, 0.14)], 0, 1, 0, GREY, ends='', o=po); h.sweep('tin', [(0.08, 0.14), (0.09, 0.14), (0.0, 0.175)], 0, 1, 0, TIN, lo=None, o=dict(old=0.4, seam=4))
-h = H('drip', 78); h.sweep('tin', [(0.02, -0.03), (0.055, -0.035), (0.055, -0.015), (0.0, 0.04)], 0, 1, 0, TIN, o=dict(old=0.45, seam=2.4))                                                                              # over a plinth
+h = H('belt', 77); h.sweep('coat', [(0.0, 0.0), (0.045, 0.0)], 0, 1, 0, GREY, ends='', lo=None, o=po); h.sweep('coat', [(0.045, 0.0), (0.045, 0.09), (0.075, 0.115), (0.08, 0.14)], 0, 1, 0, GREY, ends='', o=po, far=[(0, 1), (1, 3)]); h.sweep('tin', [(0.08, 0.14), (0.09, 0.14), (0.0, 0.175)], 0, 1, 0, TIN, lo=None, o=dict(old=0.4, seam=4))
+h = H('drip', 78); h.sweep('tin', [(0.02, -0.03), (0.055, -0.035), (0.055, -0.015), (0.0, 0.04)], 0, 1, 0, TIN, o=dict(old=0.45, seam=2.4), far=[(1, 2), (2, 3)])                                                                              # over a plinth
 h = H('cboard', 79); h.box('coat', 0, 0.14, 0, 1, 0, 0.035, GREY, skip='bdu', lo='front', o=dict(po, top=99)); h.box('coat', 0.0, 0.02, 0, 1, 0, 0.045, GREY, skip='bdu', lo=None, o=dict(po, top=99))                      # a corner board, 1 m of its height
 
 # ---- a downpipe: 1 m of it, its clip, the bend from the gutter to the wall (y 0 the gutter's underside), its shoe

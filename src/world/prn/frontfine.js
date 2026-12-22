@@ -12,6 +12,7 @@ import { askPage, bakedPage, pageMaterial, createLay } from './blend.js';
 
 const CELL = 40, NEAR = 48, FAR = 150, FAR_PHONE = 70;
 const UW = 1.2, UT = 1.6;                                    // the opening the window's parts are made for
+const NEAR_ONLY = ['pclip', 'plate', 'boxm'], NOTHING = { P: new Int16Array(0), N: new Int8Array(0), T: new Uint16Array(0), I: new Uint16Array(0), q: 1, n: 0 };      // (parts of a few cm: none of them in the simple form)
 let mat = null;
 const phone = () => matchMedia('(pointer: coarse)').matches;
 
@@ -65,7 +66,8 @@ export function* layFronts(group, fronts, late) {
   if (!page) return;
   const small = phone();
   mat ||= pageMaterial(page, { shine: !small });
-  const lay = createLay(page, { cell: CELL, near: small ? 0.1 : NEAR, name: 'fronts' });
+  for (const n of NEAR_ONLY) if (!page.units.has(`${n}.lo`)) page.units.set(`${n}.lo`, NOTHING);
+  const lay = createLay(page, { cell: CELL, near: NEAR, name: 'fronts' });
   for (const f of fronts) {
     const { spec = {}, W, relief: R } = f, yaw = Math.atan2(f.nx, f.nz), n = [f.nx, f.nz], seed = Math.abs(Math.round((f.x * 3.1 + f.z * 7.7)));
     const wood = spec.kind === 'wood' || (spec.kind === undefined && R.wood), flat = spec.kind === 'smooth', raised = W.foot > 1.6, old = wood && seed % 3 !== 0, carved = spec.generic && wood ? seed % 4 : 0;
@@ -182,10 +184,8 @@ export function* layFronts(group, fronts, late) {
     }
     if (late()) yield;
   }
-  for (const m of yield* lay.meshes(mat, { shadows: false })) {
-    const far = m.userData.beyond !== undefined;
-    if (small && !far && m.userData.within) { m.geometry.dispose(); continue; }             // (a phone: the simple form alone)
-    if (small) { delete m.userData.beyond; delete m.userData.sphereOf; m.userData.within = FAR_PHONE; } else if (far) m.userData.within = FAR; else m.userData.within ||= NEAR;
+  for (const m of yield* lay.meshes(mat, small ? { simple: true, within: FAR_PHONE } : {})) {
+    if (!small) { if (m.userData.beyond !== undefined) m.userData.within = FAR; else m.userData.within ||= NEAR; }
     group.add(m);
     yield;
   }

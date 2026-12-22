@@ -93,7 +93,7 @@ function riseOf(L) {
   const start = new Uint32Array(blocks * per + 1);
   for (let i = 0; i + 1 < L.n; i++) if (L.line[i] === L.line[i + 1]) each(i, (t, c) => { start[(top[t] - 1) * per + c + 1]++; });
   for (let i = 0; i < blocks * per; i++) start[i + 1] += start[i];
-  const at = start.slice(), item = new Uint16Array(start[blocks * per]);
+  const at = start.slice(), item = new (L.n > 65535 ? Uint32Array : Uint16Array)(start[blocks * per]);
   for (let i = 0; i + 1 < L.n; i++) if (L.line[i] === L.line[i + 1]) each(i, (t, c) => { item[at[(top[t] - 1) * per + c]++] = i; });
   const { x: X, z: Z, w: Wd, h: H, mx, mz, line, kind, v: V, b: B } = L;
   // (way: is it the pavement there, not its kerb's grass or the fall behind? 1 or 0)

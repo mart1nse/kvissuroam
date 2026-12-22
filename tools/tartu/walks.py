@@ -212,7 +212,7 @@ def main():
                 ww = np.minimum(ww, vv + 3.4)
                 close = house < np.maximum(ww, vv + 2.0) + 1.0
                 ww = np.where(close, house + 0.04, ww)
-                ww = gaussian_filter1d(ww, 1.0, mode='nearest')
+                ww = gaussian_filter1d(median_filter(ww, 9, mode='nearest') if frame.CITY == 'parnu' else ww, 1.0, mode='nearest')      # (a tongue of tarmac or a tuft of grass in it is no walk's edge)
                 ww = np.where(house < 8.9, np.minimum(ww, house + 0.04), ww)
                 vv = np.minimum(vv, np.maximum(0, ww - 0.8))
             else:
@@ -223,7 +223,8 @@ def main():
             rb = E['back'][a:b][sel]
             rb = gaussian_filter1d(median_filter(np.where(np.isfinite(rb), rb, np.nan) if np.isfinite(rb).all() else np.nan_to_num(filled(rb, False)), 15, mode='nearest'), 2, mode='nearest') if np.isfinite(rb).any() else hh
             own = G.at(*(q + oo * ww[:, None]).T) - G.at(*q.T)
-            bk = np.clip(rb - own, 0.0, hh + 0.06)
+            low = 0.045 if frame.CITY == 'parnu' and k == 1 else 0.0      # (a paved walk stands some centimetres over the map's ground, or humps of that come through it)
+            bk = np.clip(rb - own, low, np.maximum(hh + 0.06, low))
             bk = gaussian_filter1d(bk, 1.5, mode='nearest')
             ring = s1 - s0 + 1 >= m
             if not ring:

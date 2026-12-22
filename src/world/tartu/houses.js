@@ -189,10 +189,19 @@ const RING = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
 
 // ------------------------------------------------------------------ the program
 const list = (a) => `float[14](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
+// the same rule for what is set on the walls (houseparts.js, prn/greens.js): is column i a door besides the wall's first?
+export const further = (i, door, n, style, rec, cw) => (style & 8) !== 0 && i !== door
+  && (rec === KIND.block || rec === KIND.silicate || rec === KIND.element ? i > door && (i - door) % Math.max(3, Math.floor(14 / cw + 0.5)) === 0 : i === n - 1 - door);
 const VARY = 'flat varying uvec4 vA; flat varying uint vB; flat varying ivec4 vN; flat varying vec3 vLN; varying vec4 vW; varying vec3 vLP; varying vec3 vDv;';
 const HEAD = `
   ${VARY}
   const float tW[14] = ${list(LOOK.w)}; const float tH[14] = ${list(LOOK.h)}; const float tSill[14] = ${list(LOOK.sill)}; const float tDeep[14] = ${list(LOOK.deep)};
+  // a wall's further doors (TWODOORS): the mirror of its first one, and on a block of flats one a stairwell, some 14 m apart
+  bool hTwo(int i, int door, int n, int style, int rec, float cw) {
+    if ((style & 8) == 0 || i == door) return false;
+    int per = max(3, int(14.0 / cw + 0.5));
+    return rec == 6 || rec == 7 || rec == 9 ? i > door && (i - door) % per == 0 : i == n - 1 - door;
+  }
   vec3 tCol(uint v) { vec3 s = vec3(float(v & 255u), float((v >> 8) & 255u), float((v >> 16) & 255u)) / 255.0; return s * s * (0.68 + 0.32 * s); }
   ${HOUSE_GLSL}
   // boards of w metres across t, laid along a: their joints, a tone a board, the grain
@@ -372,13 +381,13 @@ const BODY = `
         // the cellar's low windows in the foot
         float cw = (L - ${E2}) / float(nc), i = floor((u - ${E}) / cw);
         vec2 p = vec2(u - ${E} - (i + 0.5) * cw, h + 0.52), hf = vec2(0.4, 0.2);
-        if (int(i) != dcol && !((style & 8) != 0 && int(i) == nc - 1 - dcol)) c = hWindow(c, p, hf, way, 0.12, 1, frame * 0.6, 0.2, 0.9, px, cover);
+        if (int(i) != dcol && !hTwo(int(i), dcol, nc, style, rec, cw)) c = hWindow(c, p, hf, way, 0.12, 1, frame * 0.6, 0.2, 0.9, px, cover);
       }
       if (nc > 0 && kind != 1 && !fire && !dormer && h <= top + 0.1 && (h > -0.35 || rec == 4 && (style & 8) != 0) && u > ${E} && u < L - ${E} && h < top) {
         float cw = (L - ${E2}) / float(nc);
         int ci = clamp(int(floor((u - ${E}) / cw)), 0, nc - 1), fj = clamp(int(floor(h / sh)), 0, nf - 1);
         float x = u - ${E} - (float(ci) + 0.5) * cw, y = h - float(fj) * sh;
-        bool two = (style & 8) != 0 && ci == nc - 1 - dcol && ci != dcol;
+        bool two = hTwo(ci, dcol, nc, style, rec, cw);
         bool door = ci == dcol || two, block = rec == 6 || rec == 7 || rec == 9;
         bool blank = !door && kind == 2 && hHash(ci + 31, int(sd) * 3 + nc) % 16 < (old ? 4 : rec == 0 ? 9 : 3);
         bool shop = (style & 4) != 0 && fj == 0 && !door;

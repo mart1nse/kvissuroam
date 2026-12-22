@@ -99,10 +99,9 @@ export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
 // address says ?fin=1 shows it. Visual only at the circuit and its rallycross: nothing a car touches there changes
 // (node tools/toome-parity.mjs lap=audru and lap=rx hold that). ?prnrev=0 on a flagged page is the page as it is.
 export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
-// (its houses are drawn as they stand there in the whole town, by Tartu's builder: src/world/tartu/houses.js, the files
-// CITY=parnu python tools/tartu/houses.py makes; all squares but the Audru circuit's own, tools/tartu/frame.py SQUARES)
-const outOfAudru = (key) => { const [x, z] = key.split('_').map(Number); return x >= -3 && x <= 15 && z >= -5 && z <= 15 && !(x <= 2 && z <= 1); };
-export const HOUSE_SQUARES = PARNU ? { has: outOfAudru } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
+// (its houses are drawn as they stand there in the whole city, by Tartu's builder: src/world/tartu/houses.js, the files
+// CITY=parnu python tools/tartu/houses.py makes; the few within 45 m of an Audru lap stay as they are, tools/tartu/frame.py)
+export const HOUSE_SQUARES = PARNU ? { has: () => true } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
 export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW;           // (a page with such houses and measured kerbs, its files in TOWN_DIR)
 export const TOWN_DIR = PARNU ? 'town' : 'tartu';
 // Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put

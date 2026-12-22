@@ -894,7 +894,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float dirt = 1.0 - smoothstep(0.06, 0.12, tn.r);
           vec3 earth = vec3(0.2, 0.135, 0.03) * mix(0.86, 1.1, dB) * (0.76 + 0.48 * gGrain) * mix(1.0, gLit, k * 0.25);
           earth = mix(earth, vec3(0.12, 0.08, 0.018) * (0.9 + 0.2 * gGrain), rut * 0.75);
-          ${PRN_PREVIEW ? 'earth = mix(earth, vec3(0.45, 0.375, 0.235) * (0.8 + 0.4 * gGrain) * (1.0 - 0.2 * rut), 0.9 * gSand);        // (a path over the beach: trodden sand)' : ''}
+          ${PRN_PREVIEW ? `earth = mix(earth, vec3(0.315, 0.262, 0.125) * mix(0.84, 1.12, dB) * (0.72 + 0.5 * gGrain) * mix(1.0, gLit, k * 0.25) * (1.0 - 0.3 * rut), 0.85);        // (Pärnu's paths lie on sand: trodden, paler and greyer than Tartu's soil)
+          earth = mix(earth, vec3(0.45, 0.375, 0.235) * (0.8 + 0.4 * gGrain) * (1.0 - 0.2 * rut), 0.9 * gSand);        // (a path over the beach: trodden sand)` : ''}
           #ifdef RICH_SHEEN
             // (a gravel road's own life, GRAVEL_GLSL at the top: the look's gpatch, GRAVEL CHARACTER)
             if (uGrPat > 0.0 && loose > 0.01 && dist < 150.0) {

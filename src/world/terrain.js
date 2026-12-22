@@ -60,10 +60,11 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 // too far to tell apart. Lines in the ground's one program, no picture.
 const TLN_STONE = RICH && TLN_PREVIEW;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
-// (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and Pärnu's town under ?fin=1,
-// whose summer photo has the same blue and black blots between the houses. Not round the city's circuit, CALM_BOX; `?calm=0`)
-const PHOTO_CALM = RICH && (HML || PRN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
-const CALM_BOX = HML ? LAP_BOX : [7, 215, 420, 480].map((v) => v.toFixed(1));
+// (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town
+// and Tallinn, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit (Tallinn's:
+// the Pirita-Kose lap), CALM_BOX; `?calm=0`)
+const PHOTO_CALM = RICH && (HML || PRN_PREVIEW || TLN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
+const CALM_BOX = HML ? LAP_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : [7, 215, 420, 480]).map((v) => v.toFixed(1));
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 // (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
 const FIN_SWARD = RICH && HML && !(typeof location !== 'undefined' && /[?&]sward=0/.test(location.search));

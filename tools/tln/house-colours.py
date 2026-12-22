@@ -74,6 +74,27 @@ def fetch_list(out_path):
     out.close()
 
 
+def thinned(path, out):
+    """Two million photos are far more than the houses need: of each spot of 8 m and each eighth of the compass the two latest of
+    different drives."""
+    best = {}
+    for line in open(path):
+        try: r = json.loads(line)
+        except ValueError: continue                                          # (a line still being written)
+        if not r[3] or not r[7] or not r[11]: continue
+        k = (round(r[1] * 7000), round(r[2] * 14000), round((r[4] or 0) / 45) % 8)
+        got = best.setdefault(k, [])
+        t, q = r[8] or 0, r[9]
+        same = next((g for g in got if g[1] == q), None)
+        if same:
+            if t <= same[0]: continue
+            got.remove(same)
+        got.append((t, q, line)); got.sort(key=lambda g: -g[0]); del got[2:]
+    with open(out, 'w') as f:
+        for got in best.values(): f.writelines(g[2] for g in got)
+    return out
+
+
 def picks(part):
     k, n = part
     B, im = G['B'], G['im']
@@ -108,7 +129,7 @@ def main():
         b, H = world.buildings(x, z)
         G['B'] += [q for q in b if q['area'] > 40]
         G['heights'][(x, z)] = H
-    G['im'] = C.load_images(images)
+    G['im'] = C.load_images(thinned(images, os.path.join(work, 'images.jsonl')))
     print(len(G['B']), 'houses', len(G['im']['id']), 'photos with a pose', flush=True)
     pp, n = os.path.join(work, 'picks.pkl'), 32
     if os.path.exists(pp):

@@ -462,13 +462,14 @@ const table = (rows, wide, high) => Object.assign(new THREE.DataTexture(rows, wi
 // is not drawn here
 export function createTartuHouses(world, rest) {
   const first = {}, files = new Map(), uLooks = { value: table(new Uint32Array(4), 1, 1) };
-  let rows = null;
+  let rows = null, sent = false;
   const ready = unpack('looks').then((buf) => {
     const v = new DataView(buf), n = v.getUint32(4, true), o = 8 + n * 12, many = v.getUint32(o, true), high = Math.ceil(many / 128);
     for (let i = 0; i < n; i++) first[`${v.getInt32(8 + i * 12, true)}_${v.getInt32(12 + i * 12, true)}`] = v.getUint32(16 + i * 12, true);
     rows = new Uint8Array(128 * 32 * high);
     rows.set(new Uint8Array(buf, o + 4, many * 32));
     uLooks.value = table(new Uint32Array(rows.buffer), 256, high);
+    uLooks.value.onUpdate = () => { sent = true; };
   });
   const ask = (key) => {
     let f = files.get(key);
@@ -502,11 +503,18 @@ export function createTartuHouses(world, rest) {
         totalEmissiveRadiance += kGlow;`);
   };
 
+  function paint(o, rgb) {
+    const r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+    if (rows[o] === r && rows[o + 1] === g && rows[o + 2] === b) return false;
+    rows[o] = r; rows[o + 1] = g; rows[o + 2] = b;
+    return true;
+  }
+
   // which houses of a square a hand-made place has taken apart (they stay the generic builder's); a colour set by hand goes
   // into the table
   function byHand(sector, key, D, row0) {
     const own = new Uint8Array(D.houses), a = world.walls?.sectors[key] || [], extra = world.walls?.extra?.[key] || {};
-    let changed = false;
+    let lo = Infinity, hi = -1;
     for (let h = 0; h < D.houses; h++) {
       const base = D.h16[h * 4 + 1], x = D.h16[h * 4 + 2] * 0.05, z = D.h16[h * 4 + 3] * 0.05;
       let near = 1e9, e = null, rgb = 0;
@@ -517,12 +525,14 @@ export function createTartuHouses(world, rest) {
         if (d < near && !ex?.shelter && !(ex?.reach && d > ex.reach)) { near = d; e = ex; rgb = a[i + 3]; }
       }
       if (own[h] || !e || near > 30) continue;
-      const o = (row0 + D.h32[h * 3 + 2]) * 32;
-      rows[o] = (rgb >> 16) & 255; rows[o + 1] = (rgb >> 8) & 255; rows[o + 2] = rgb & 255;
-      if (e.roof !== undefined) { rows[o + 8] = (e.roof >> 16) & 255; rows[o + 9] = (e.roof >> 8) & 255; rows[o + 10] = e.roof & 255; }
-      changed = true;
+      const row = row0 + D.h32[h * 3 + 2], o = row * 32, r = e.roof;
+      if (paint(o, rgb) | (r !== undefined && paint(o + 8, r))) { lo = Math.min(lo, row); hi = Math.max(hi, row); }
     }
-    if (changed) uLooks.value.needsUpdate = true;
+    // (only the table's lines that changed, 4 KB each: all of Tallinn's is 2.7 MB)
+    if (hi >= 0) {
+      if (sent) for (let l = lo >> 7; l <= hi >> 7; l++) uLooks.value.addUpdateRange(l * 1024, 1024);
+      uLooks.value.needsUpdate = true;
+    }
     return own;
   }
 

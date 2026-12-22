@@ -414,7 +414,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         const front = faces(W);
         let q = (front ? (over.ppm || spec.ppm || ppm) : far) * paintScale();
         // (Tallinn's preview: a wall painted at 4 to 7 pixels a metre is a blur beside the houses round it, src/world/tartu/houses.js)
-        if (TLN_PREVIEW && paintScale() === 1) q = Math.max(q, front ? 15 : 11);
+        if (TLN_PREVIEW && paintScale() === 1) q = Math.max(q, front ? 15 : 9);
         // (no wall wider or higher than 900 pixels, on any device since 22 Nov 2026: a 1290 x 436 px front on
         // Vanemuise was 20 ms of painting in one step and more than half a megapixel to the card in another)
         const most = 1024 * 0.88;

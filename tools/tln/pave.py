@@ -2,12 +2,12 @@
 """Tallinn's pavements as they lie: shape, what each is laid of, and where its kerb stands (Martin, 22 Dec 2026: "real life
 location of and shape and size and visuals of sidewalk kerbs and streets").
 
-Usage:  python3 tools/tln/pave.py TAR_aluskaart_gdb_20261027.gdb [--write]
+Usage:  python3 tools/tln/pave.py TAR_aluskaart_gdb_20261027.gdb [--write] [--at x,z]     (--at: the 2.5 km block round a place alone)
 
 From the city's own base map (Tallinna aluskaart, see basemap.py): every footway and square with its surface (concrete
 slabs, setts, limestone, tarmac, gravel) and every road edge that has a kerb of over 5 cm (`servajoon` 31: a kerb let down at a
-crossing or a drive is not one). For the squares of AREAS, less the race tracks' (basemap.py's rule: nothing within 1.2 km
-of a lap) and the hand-made places of HAND, it writes
+crossing or a drive is not one). For every square of the map in the city, less the race tracks' (basemap.py's rule: nothing within
+1.2 km of a lap) and what the hand-made places paint and kerb themselves (HAND, tools/tln/handground.json), it writes
 
   public/data/tln/pave/{sx}_{sz}.bin   a map square: its setts' outlines (streets laid in stone: the ground's own picture draws
                                        them, src/world/roadtex.js) and, for each 160 m tile, its pavements and kerbs
@@ -28,6 +28,7 @@ import math
 import os
 import struct
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pyogrio
@@ -38,16 +39,17 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 DATA = os.path.join(ROOT, 'public', 'data', 'tln')
 E0, N0 = 548000.0, 6592000.0
 S, G0, T = 640.0, -800.0, 160.0
-# what is done so far (game metres): the Old Town and the streets round it
-AREAS = {'oldtown': [(-6120, 2420), (-5960, 2290), (-5700, 2230), (-5420, 2300), (-5230, 2560), (-5170, 2860), (-5290, 3080), (-5560, 3250), (-5860, 3330), (-6090, 3260), (-6190, 2980)]}
-# hand-made places with pavements of their own (none of them inside AREAS yet)
-HAND = []
+# the ground that hand-made places paint and kerb themselves, polygons in game metres (tools/tln/handground.py)
+_hand = os.path.join(ROOT, 'tools', 'tln', 'handground.json')
+HAND = [Polygon(p) for p in json.load(open(_hand))] if os.path.exists(_hand) else []
+BLOCK = 4                                                                   # squares a side, worked out at once
 KINDS = {'B': 0, 'pavers': 1, 'Mk': 2, 'Pk': 3, 'A': 4, 'Kr': 5}           # (the layers of pave.js)
 WALK, DRIVE = (410, 330, 320), (100, 110, 310)
 HOUSE = 15
 
 GDB = sys.argv[1]
 WRITE = '--write' in sys.argv
+AT = next((tuple(float(v) for v in a.split(',')) for k, a in zip(sys.argv, sys.argv[1:]) if k == '--at'), None)
 
 
 def read(layer, bbox, where=None):
@@ -83,14 +85,39 @@ def main():
     meta = json.load(open(os.path.join(DATA, 'meta.json')))
     squares = [(q[0], q[1]) for q in meta['sector']['list']]
     race = race_squares(squares)
-    area = shapely.union_all([Polygon(p) for p in AREAS.values()])
-    for b in HAND: area = area.difference(sbox(*b))
-    todo = [q for q in squares if q not in race and area.intersects(sbox(G0 + q[0] * S, G0 + q[1] * S, G0 + (q[0] + 1) * S, G0 + (q[1] + 1) * S))]
+    todo = [q for q in squares if q not in race]
+    blocks = {}
+    for q in todo: blocks.setdefault((q[0] // BLOCK, q[1] // BLOCK), []).append(q)
+    if AT:
+        k = tuple(math.floor((v - G0) / S) // BLOCK for v in AT)
+        blocks = {k: blocks[k]}
+    out = os.path.join(DATA, 'pave')
+    if WRITE and not AT and os.path.isdir(out):
+        for f in os.listdir(out): os.remove(os.path.join(out, f))
+    files, total, km = [], 0, 0.0
+    with ProcessPoolExecutor(int(os.environ.get('JOBS', 3))) as ex:
+        for name, (got, size, k) in zip(blocks, ex.map(block, blocks.values(), [set(todo)] * len(blocks))):
+            files += got; total += size; km += k
+            print(name, len(got), 'squares', size // 1024, 'KB', round(k, 1), 'km of kerbs', flush=True)
+    print('squares', len(files), total // 1024, 'KB,', round(km), 'km of kerbs')
+    if WRITE and not AT: open(os.path.join(ROOT, 'src', 'world', 'tln', 'pavelist.json'), 'w').write(json.dumps(sorted(files), separators=(',', ':')) + '\n')
+
+
+def block(todo, everywhere):
+    """The squares of one block: its files' names, their size, its kerbs' length in km."""
+    here = {(a + i, b + j) for a, b in todo for i in (-1, 0, 1) for j in (-1, 0, 1)} & everywhere
+    square = lambda q: sbox(G0 + q[0] * S, G0 + q[1] * S, G0 + (q[0] + 1) * S, G0 + (q[1] + 1) * S)
+    mine = shapely.union_all([square(q) for q in todo])
+    # (40 m past the block, so that nothing ends at its border)
+    area = shapely.union_all([square(q) for q in here]).intersection(mine.buffer(40, join_style='mitre'))
+    for h in HAND:
+        if h.intersects(area): area = area.difference(h)
     x0, z0, x1, z1 = area.bounds
     g, f = read('t02_51_maakate', (x0 - 60, z0 - 60, x1 + 60, z1 + 60))
     ty = f['tyyp_id'].astype(int); kate = np.array([str(k) for k in f['kate']])
     bad = ~shapely.is_valid(g); g[bad] = shapely.make_valid(g[bad])
     kl, _ = read('t02_22_servajoon', (x0 - 60, z0 - 60, x1 + 60, z1 + 60), 'tyyp_id = 31')
+    if not len(g) or not len(kl): return [], 0, 0.0
     # pavements under a bridge's deck stay the ground they are
     vec = json.load(open(os.path.join(DATA, 'vectors.json')))
     decks = [LineString([p[:2] for p in d['pts']]).buffer(d.get('hw', 4) + 1, cap_style='flat') for d in vec.get('decks', []) if len(d['pts']) > 1]
@@ -122,7 +149,8 @@ def main():
     A2, B2, back, M = A2[keep], B2[keep], back[keep], M[keep]
     inside = shapely.contains(area, shapely.points(M))
     A2, B2, back = A2[inside], B2[inside], back[inside]
-    print('kerb pieces', len(ln), 'by a road', int(keep.sum()), 'in the areas', len(A2), round(float(np.hypot(*(B2 - A2).T).sum()) / 1000, 1), 'km')
+    if not len(A2): return [], 0, 0.0
+    km = float(np.hypot(*(B2 - A2).T)[shapely.contains(mine, shapely.points(A2))].sum()) / 1000
     key = lambda p: (round(float(p[0]) * 50), round(float(p[1]) * 50))
     start = {}
     for i, p in enumerate(A2): start.setdefault(key(p), []).append(i)
@@ -152,15 +180,15 @@ def main():
         if np.hypot(*(P[1:] - P[:-1]).T).sum() < 0.6: continue
         s0 = 0 if shut or len(ends.get(key(P[0]), [])) else 1; s1 = 0 if shut or len(start.get(key(P[-1]), [])) else 1
         chains.append((P, K, s0, s1))
-    print('kerb lines', len(chains))
     kseg = np.concatenate([np.c_[P[:-1], P[1:]] for P, *_ in chains])
     kg = shapely.linestrings(kseg.reshape(-1, 2, 2)); ksegs = shapely.STRtree(kg)
 
     # ---- the pavements, cut by the area and by the tiles; each edge asked what it meets
     tiles = {}
     tile = lambda i, j: tiles.setdefault((i, j), {'walks': [], 'kerbs': [], 'ramps': [], 'guides': []})
-    cutlines = shapely.boundary(area)
-    n = 0
+    edge = shapely.boundary(area); cutlines = shapely.STRtree([p for q in getattr(edge, 'geoms', [edge]) for c in [np.asarray(q.coords)] for p in shapely.linestrings(np.stack([c[:-1], c[1:]], 1))])
+    want = set(todo)
+    near_cut = lambda P: np.isin(np.arange(len(P)), cutlines.query(shapely.points(P), predicate='dwithin', distance=0.02)[0])
     for i in np.flatnonzero(code == 4):
         w = shapely.intersection(g[i], area) if not shapely.contains(area, g[i]) else g[i]
         if w.is_empty: continue
@@ -169,7 +197,7 @@ def main():
         for tx in range(math.floor((bx[0] - G0) / T), math.floor((bx[2] - G0) / T) + 1):
             for tz in range(math.floor((bx[1] - G0) / T), math.floor((bx[3] - G0) / T) + 1):
                 ox, oz = G0 + tx * T, G0 + tz * T
-                if (tx // 4, tz // 4) not in set_todo(todo): continue
+                if (tx // 4, tz // 4) not in want: continue
                 q = shapely.intersection(w, sbox(ox, oz, ox + T, oz + T))
                 if q.is_empty: continue
                 q = shapely.simplify(q, 0.03)
@@ -186,18 +214,16 @@ def main():
                         near = 0.02
                         rim = ((np.abs(a[:, 0] - ox) < near) & (np.abs(b[:, 0] - ox) < near)) | ((np.abs(a[:, 0] - ox - T) < near) & (np.abs(b[:, 0] - ox - T) < near)) | ((np.abs(a[:, 1] - oz) < near) & (np.abs(b[:, 1] - oz) < near)) | ((np.abs(a[:, 1] - oz - T) < near) & (np.abs(b[:, 1] - oz - T) < near))
                         fl = np.where(rim, 4, fl)
-                        cut = shapely.distance(shapely.points(mid), cutlines) < 0.02
-                        fl = np.where(cut & ~rim, 0, fl)
+                        fl = np.where(near_cut(mid), 0, fl)
                         out.append((c, fl))
                         for k in np.flatnonzero(fl == 0):
                             if L[k] > 0.05: ramp(tiles, tile, a[k], b[k])
                         # the straight edges its stones are laid along: the kerbs and the house walls
                         guide(tile(tx, tz), c, fl)
-                    tile(tx, tz)['walks'].append((kind, shade, out)); n += 1
-    print('pavements', n, 'in', len(tiles), 'tiles')
+                    tile(tx, tz)['walks'].append((kind, shade, out))
     for P, K, s0, s1 in chains:
         for (tx, tz), p, k, a, b in cut_line(P, K):
-            if (tx // 4, tz // 4) in set_todo(todo): tile(tx, tz)['kerbs'].append((p, k, (s0 if a else 0) | (2 * s1 if b else 0)))
+            if (tx // 4, tz // 4) in want: tile(tx, tz)['kerbs'].append((p, k, (s0 if a else 0) | (2 * s1 if b else 0)))
 
     # ---- the streets laid in stone
     stone = (np.isin(ty, DRIVE)) & (kate == 'Mk')
@@ -217,14 +243,7 @@ def main():
         if WRITE:
             os.makedirs(os.path.join(DATA, 'pave'), exist_ok=True)
             open(os.path.join(DATA, 'pave', f'{sx}_{sz}.bin'), 'wb').write(body)
-    print('squares', len(files), total // 1024, 'KB')
-    if WRITE: open(os.path.join(ROOT, 'src', 'world', 'tln', 'pavelist.json'), 'w').write(json.dumps(sorted(files), separators=(',', ':')) + '\n')
-
-
-_todo = {}
-def set_todo(t):
-    if id(t) not in _todo: _todo[id(t)] = set(t)
-    return _todo[id(t)]
+    return files, total, km
 
 
 def ramp(tiles, tile, a, b):
@@ -287,4 +306,4 @@ def pack_tile(t, tx, tz, kg, ksegs):
     return struct.pack('<BBHHHHI', tx % 4, tz % 4, len(t['walks']), len(t['kerbs']), len(t['ramps']), len(t['guides']), len(b)) + b
 
 
-main()
+if __name__ == '__main__': main()

@@ -212,8 +212,10 @@ each behind its own switch and compared with the shipped look before it grows.
 - Figures (22 Dec): race control 1,058 triangles, 63 KB + 126 KB picture; garages 3,248 triangles, 195 KB + 458 KB
   picture (1024). Flown lap with the switch: 0 shader programs and 0 pictures inside a drawing.
 - Stage two (22 Dec): the green hall, the south building and its two-storey block, one grandstand bay laid as copies.
-- Stage three (22 Dec): the furniture's units (`FURNITURE`: a 2 m piece of the three-beam rail with its post and
-  spacers, 130 triangles; a 2 m wall block with its profile, joints and holes, 182), run with `--furniture` to bake only
-  them. The game lays each run as copies of the unit (`src/world/hml/furnkit.js` `layRun`: a section from the run's
-  point at its start to the one at its end, stretched and pitched), its PAINT faces (#ff00ff) in the section's colour.
-  The catch fence, lamp posts, tyres, marshal posts and boards are still the plain shapes.
+- Stage three (22 Dec): the furniture's units (`FURNITURE`; `--furniture` bakes only them): a 2 m piece of the
+  three-beam rail (130 triangles), a 3 m panel of the stadium's wall (three upright slabs in one colour, two holes each,
+  as Martin's photos show it, 166), a tyre stack (400), a fence post, a lamp post, a marshal's post. The game lays runs
+  as copies (`src/world/hml/furnkit.js` `layRun`: a section from the run's point at its start to the one at its end,
+  stretched and pitched) and single things with `placeUnits`; PAINT faces (#ff00ff) take each copy's colour. Rails, wall
+  and tyres are the fine shapes within 120 m, the plain ones beyond (`userData.beyond`, one sphere for both, the same
+  section numbers so no colour changes). A phone keeps the plain shapes. The catch fence stands behind the wall.

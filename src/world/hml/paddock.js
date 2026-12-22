@@ -38,7 +38,7 @@ function ask(name, phone) {
 }
 export function askBaked(phone) {
   if (!FIN_BAKE) return;
-  for (const name of [...(phone ? [] : ['rail', 'wallblock']), 'racecontrol', 'garages', 'hall', 'south', 'southhi', 'standbay']) ask(name, phone);
+  for (const name of [...(phone ? [] : ['rail', 'wallblock', 'tyres', 'fencepost', 'lamppost', 'marshal']), 'racecontrol', 'garages', 'hall', 'south', 'southhi', 'standbay']) ask(name, phone);
 }
 export function* bakedBuilding(name, phone) {
   const got = ask(name, phone);

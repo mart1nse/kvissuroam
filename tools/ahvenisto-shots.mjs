@@ -16,7 +16,7 @@ const SHOTS = { start: [1390], first: [120], stadium: [320], over: [552], drop: 
   decklow: [558, [-14, 1.5, 0, 20, 1, 0, 70]], decklow2: [574, [14, 1.5, 0, -20, 1, 0, 70]], top: [974, [0.5, 48, 0, 0, 0, 0, 55]], side: [974, [0, 7, -34, 0, 2, 0, 50]],
   // the kerbs, rails and walls (Martin, 21 Dec 2026: "review the placement and sizing of all the track furniture")
   kerb1: [748], kerb2: [778], kerblow: [752, [-6, 1.2, 0, 12, 0.2, -4, 60]], pitwall: [1384, [-12, 1.5, -1, 20, 1, 4, 60]], hairtop: [110, [0.5, 70, 0, 0, 0, 0, 55]], railwood: [1180, [-8, 1.6, 0, 16, 0.6, 3, 65]],
-  wallclose: [1392, [0, 1.3, 2, 9, 0.6, 7.5, 60]], railclose: [1180, [0, 1.3, 1, 8, 0.5, 7, 60]], standfar: [1384, [-12, 1.5, -1, 20, 2, -6, 40]],
+  tyreclose: [100, [0, 1.3, -3, 7, 0.5, -11, 60]], fenceback: [1392, [6, 2, 18, 12, 1.5, 9, 60]], wallclose: [1392, [0, 1.3, 2, 9, 0.6, 7.5, 60]], railclose: [1180, [0, 1.3, 1, 8, 0.5, 7, 60]], standfar: [1384, [-12, 1.5, -1, 20, 2, -6, 40]],
   tyres: [96, [-6, 1.6, -2, 16, 0.4, -9, 65]], ptop: [30, [0.5, 60, 0, 0, 0, 0, 55]], ptop2: [1360, [0.5, 60, 0, 0, 0, 0, 55]],
   // the race grid's boxes, the boards before the first hairpin, a marshal post (ChatGPT's places, Martin: "lets try yes")
   grid: [1362, [-2, 7, 0, 34, 0, 0, 60]],

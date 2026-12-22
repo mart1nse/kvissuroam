@@ -2,7 +2,8 @@
 // Catherine's and St Elizabeth's churches and the town hall, from the Land Board's oblique air photos of 2023 and
 // 2024 (measured, never pasted). The map's own blocks keep their shape and get their colours; painted bays and the
 // parts the blocks lack go on them (see beach.js for the kit):
-//   - Tallinn Gate: the white gate house under its red roof, both fronts with pilasters, pediment and the dark arch;
+//   - Tallinn Gate: the white gate house under its red roof, both fronts with pilasters, pediment and the dark arch (in the
+//     preview Blender's, marksfine.js: the round gable to the moat, the iron gate);
 //   - Red Tower: limewashed white, red cone, window slits, door, vane;
 //   - St Catherine's: pale walls, green roofs, the onion domes with crosses, arched windows;
 //   - St Elizabeth's: red walls with white pilasters and tall arched windows, the white tower with its louvres;
@@ -13,13 +14,16 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { kit, BAYS } from './beach.js';
+import { PRN_PREVIEW } from '../../city.js';
+import { layGate, gateCut } from './marksfine.js';
+import { askPage, bakedPage, pageMaterial } from './blend.js';
 
 const SQ = '5_4', X0 = 2400, Z0 = 1760;
 const RED = 0xc4796b, GREEN = 0x86b596, LIME = 0xf1eee6, DARK = 0x3d4350, GOLD = 0xd9c27a;
 
 export function oldTownWalls(walls) {
   addHouseColours(walls, SQ, X0, Z0, [
-    { base: 277, x: 2645, z: 2233, wall: 0xebe8e1, roof: RED, reach: 18, plain: true },
+    ...[[2645, 2233], ...(PRN_PREVIEW ? [[2640.1, 2239.6], [2651.7, 2225.1]] : [])].map(([x, z]) => ({ base: 277, x, z, wall: 0xebe8e1, roof: RED, reach: 18, plain: true, ...(PRN_PREVIEW && { cut: gateCut }) })),
     { base: 485, x: 2817, z: 2049, wall: 0xf2ecd9, roof: GREEN, reach: 20, plain: true },
     { base: 407, x: 2950, z: 2218, wall: 0xd9a694, roof: 0xc98a72, reach: 28, plain: true },
     { base: 480, x: 2894, z: 2024, wall: 0xeedfa6, roof: RED, reach: 24 },
@@ -69,10 +73,14 @@ function onion(K, x, y, z, r, hex) {
 }
 
 function* gate(world, group, shadows) {
-  const K = kit(world, group, shadows), { p, face } = K, G = 0.8;
+  const K = kit(world, group, shadows, {}), { p, face } = K, G = 0.8;
   const SW = [-0.62, 0.79], NE = [0.62, -0.79], NW = [-0.79, -0.62], SE = [0.79, 0.62];
-  face([2634.8, 2235.4], [2645.4, 2243.8], SW, G, 'gsw', [[0, 0], [13.5, 0], [13.5, 9.3], [6.75, 11.8], [0, 9.3]]);
-  face([2648.2, 2222.4], [2655.1, 2227.8], NE, G, 'gne', [[0, 0], [8.7, 0], [8.7, 9.3], [4.35, 11.5], [0, 9.3]]);
+  const page = PRN_PREVIEW ? yield* bakedPage('marks') : null;       // (its two fronts Blender's in the preview: marksfine.js)
+  if (page) yield* layGate(page, group, pageMaterial(page, { shine: shadows }), { shadows, phone: !shadows });
+  else {
+    face([2634.8, 2235.4], [2645.4, 2243.8], SW, G, 'gsw', [[0, 0], [13.5, 0], [13.5, 9.3], [6.75, 11.8], [0, 9.3]]);
+    face([2648.2, 2222.4], [2655.1, 2227.8], NE, G, 'gne', [[0, 0], [8.7, 0], [8.7, 9.3], [4.35, 11.5], [0, 9.3]]);
+  }
   face([2645.4, 2243.8], [2651.4, 2236.2], SE, G, 'gside'); face([2649.6, 2234.8], [2655.1, 2227.8], SE, G, 'gside');
   face([2634.8, 2235.4], [2640.8, 2227.8], NW, G, 'gside'); face([2642.8, 2229.3], [2648.2, 2222.4], NW, G, 'gside');
   // the cobbled way up to the arch on the town side and two bollards
@@ -91,7 +99,7 @@ function* redTower(world, group, shadows) {
 }
 
 function* katariina(world, group, shadows) {
-  const K = kit(world, group, shadows), { p, face } = K, G = 2.9, N = [-0.09, -0.99], S = [0.09, 0.99], E = [0.99, -0.09], W = [-0.99, 0.09];
+  const K = kit(world, group, shadows, {}), { p, face } = K, G = 2.9, N = [-0.09, -0.99], S = [0.09, 0.99], E = [0.99, -0.09], W = [-0.99, 0.09];
   face([2805.2, 2045.4], [2814.9, 2044.5], N, G, 'karch'); face([2814.6, 2041.3], [2824.2, 2040.4], N, G, 'karch');
   face([2816.8, 2058.0], [2825.4, 2057.2], S, G, 'karch'); face([2828.4, 2043.2], [2829.3, 2052.9], E, G, 'karch');
   face([2805.2, 2045.4], [2806.2, 2055.9], W, G, 'karch');
@@ -104,7 +112,7 @@ function* katariina(world, group, shadows) {
 }
 
 function* elisabeth(world, group, shadows) {
-  const K = kit(world, group, shadows), { p, face } = K, G = 2.1, N = [-0.08, -1], S = [0.08, 1], E = [1, -0.08], W = [-1, 0.08];
+  const K = kit(world, group, shadows, {}), { p, face } = K, G = 2.1, N = [-0.08, -1], S = [0.08, 1], E = [1, -0.08], W = [-1, 0.08];
   face([2944.0, 2202.9], [2960.8, 2201.5], N, G, 'earch'); face([2934.2, 2203.8], [2944.0, 2202.9], N, G, 'earch');
   face([2966.8, 2205.2], [2967.4, 2213.2], E, G, 'earch'); face([2960.8, 2201.5], [2966.8, 2205.2], [0.54, -0.84], G, 'earch'); face([2962.7, 2218.0], [2967.4, 2213.2], [0.72, 0.69], G, 'earch');
   face([2945.4, 2219.6], [2946.9, 2237.8], W, G, 'earch'); face([2946.9, 2237.8], [2958.5, 2236.9], S, G, 'earch'); face([2961.8, 2224.9], [2962.7, 2236.6], E, G, 'earch');
@@ -132,10 +140,12 @@ const SITES = [
 
 export function createOldTown(scene, world, { shadows = true } = {}) {
   const sites = SITES.map((s) => ({ ...s, built: false }));
+  if (PRN_PREVIEW) { const prev = world.signSkip; world.signSkip = (x, z) => Math.hypot(x - 2640, z - 2240) < 8 || (prev ? prev(x, z) : false); }   // (the café's board lay across the gate's pilaster)
   return {
     info: () => sites.map((s) => [s.name, s.built]),
     update(car) {
       if (!car) return;
+      if (PRN_PREVIEW && Math.hypot(car.x - 2645, car.z - 2233) < 700) askPage('marks');
       for (const s of sites) {
         if (s.built || Math.hypot(car.x - s.at[0], car.z - s.at[1]) > 450 || !world.ready(...s.at)) continue;
         s.built = true;

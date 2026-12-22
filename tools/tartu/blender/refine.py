@@ -83,7 +83,7 @@ def tris(P): return np.cross(P[1::3] - P[::3], P[2::3] - P[::3])
 GREEN = np.array([0.075, 0.17, 0.065])
 
 
-def flowers(s, seed):
+def flowers(s, seed, more=1):
     """A lump that stands for flowers (a ball of twenty or eighty faces): blossoms of five petals over a dark green heart, a
     leaf between them. A green lump: leaves alone."""
     r = np.random.default_rng(seed)
@@ -95,6 +95,7 @@ def flowers(s, seed):
     q = np.array([v for i in range(4) for g in (1, -1) for v in (ax[i], ax[(i + 1) % 4], UP * g)]) * h * 0.86 + c
     P.append(q); C.append(np.tile(col * 0.55 if leafy else GREEN * 0.8, (len(q), 1)))
     size, n = float(h.mean()), (9 if h.mean() < 0.22 else 16) if leafy else 5 if h.mean() < 0.22 else 8
+    n *= more; size /= more ** 0.4             # (a big basket: more and smaller ones)
     for k in range(n):
         y = 1 - 2 * (k + 0.5) / n; a = k * 2.39996 + r.random() * 0.5; d = np.array([np.cos(a) * (1 - y * y) ** 0.5, y, np.sin(a) * (1 - y * y) ** 0.5])
         if d[1] < -0.75: continue

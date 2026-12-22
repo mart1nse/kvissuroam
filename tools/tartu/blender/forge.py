@@ -4,6 +4,7 @@ continue over all tartu map").
 
     node tools/tartu/forge-dump.mjs <dir> ...            (writes each place's pieces down from the game itself)
     /path/to/python-with-bpy tools/tartu/blender/forge.py <dir> [--only key,key] [--samples 32]
+    (Pärnu's: the dump with city=parnu, then CITY=parnu here; out to public/data/prn/bake/forge)
 
 Every hand-made place is a list of boxes, tubes and small shapes that src/race/landmarks.js (Parts) puts into one merged
 piece. The dump has those lists with the ground and the walls round them. Here each box gets eased edges (a chamfer the
@@ -32,7 +33,8 @@ import refine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake', 'forge')
+PRN = os.environ.get('CITY') == 'parnu'
+OUT = os.path.join(ROOT, 'public', 'data', 'prn' if PRN else 'tartu', 'bake', 'forge')
 FOOT = ('Rada', 'Kergliiklustee', 'Kõnnitee', 'Trepp')
 args = sys.argv[1:]
 opt = lambda k, d: args[args.index(k) + 1] if k in args else d
@@ -42,7 +44,7 @@ loose = [1.0]                                    # (more for a piece that would 
 PX = 1 / 780                                     # an edge or a shade smaller than this share of its distance is under a pixel
 
 # how near a shape is ever seen: from the middle of the nearest street a car drives (the map's roads, not its foot paths)
-_v = json.load(open(os.path.join(ROOT, 'public', 'data', 'vectors.json')))
+_v = json.load(open(os.path.join(ROOT, 'public', 'data', *(['prn'] if PRN else []), 'vectors.json')))
 ROADS = np.concatenate([np.concatenate([np.linspace(a, b, max(2, int(math.dist(a, b) / 4) + 1)) for a, b in zip(r['pts'], r['pts'][1:])]) for r in _v['roads'] if r['type'] not in FOOT and len(r['pts']) > 1])
 
 enc = np.vectorize(lambda x: x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055, otypes=[float])
@@ -80,6 +82,7 @@ class Box:
     """One box: six faces of cut rectangles, strips over the edges, a triangle at each corner."""
     def __init__(self, c, ax, h, col, far):
         self.c, self.ax, self.h, self.col, self.far, self.kind = c, ax, h, col, far, ''
+        self.paint, self.off = {}, set()             # (a face of another colour, a face it never had: shapes()' boxes)
         # eased by an eighth of its thinnest side, 1 to 3 cm, where that is a pixel wide from the street
         m = h.min() * 2
         self.e = min(max(0.12 * m, 0.01), 0.03, 0.2 * m)
@@ -103,7 +106,7 @@ class Box:
 
     def out(self, put):
         """put(points, normal, ao, colour) -> first index; gives the triangles."""
-        tri, at, gone = [], {}, set()
+        tri, at, gone = [], {}, set(self.off)
         for (a, s), (U, V, P, A) in self.f.items():
             if A.max() < 0.04: gone.add((a, s))
             tol = self.tol
@@ -130,7 +133,7 @@ class Box:
         need = used | {f for q in strips for f in q[:2]}
         for k in need:
             iu, iv, U, V, B, Q = at[k]
-            first[k] = put(Q.reshape(-1, 3), self.ax[k[0]] * k[1], B.reshape(-1), self.col)
+            first[k] = put(Q.reshape(-1, 3), self.ax[k[0]] * k[1], B.reshape(-1), self.paint.get(k, self.col))
         for k in used:
             iu, iv, U, V, B, Q = at[k]
             nu, nv, f, s = len(U), len(V), first[k], k[1]
@@ -229,9 +232,11 @@ class Soup:
         self.T = np.array(self.T, int).reshape(-1, 3)
         self.P, self.N, self.C = np.array(self.P), np.array(self.N), np.array(self.C)
 
-    def points(self): return self.P, self.N
-    def shade(self, ao): self.ao = self.lift + (1 - self.lift) * ao
-    lift = 0.0
+    def points(self): return (np.concatenate([self.P, self.P]), np.concatenate([self.N, -self.N])) if self.both else (self.P, self.N)
+    def shade(self, ao):
+        if self.both: ao = ao.reshape(2, -1).max(axis=0)       # (a sheet seen from either side: the lighter one's)
+        self.ao = self.lift + (1 - self.lift) * ao
+    lift, both = 0.0, False
 
     def fewest(self, tol):
         """The triangles the shade needs: one is cut only if a corner of its pieces is over `tol` off its own shade there."""
@@ -264,6 +269,84 @@ class Soup:
         used = np.unique(T); at = np.zeros(len(self.P), int); at[used] = np.arange(len(used))
         f = put(self.P[used], self.N[used], self.ao[used], self.C[used])
         return [tuple(t) for t in at[T] + f]
+
+
+def parasol(x, y0, y1, z, r, n, c, far, Soup):
+    """A sunshade: panels that sag a little between their ribs, a hem hanging from the rim in shallow waves, a knob on top."""
+    P, N = [], []
+    def tri(a, b, d, up=True):
+        a, b, d = (np.array(v, float) for v in (a, b, d)); k = np.cross(b - a, d - a); l = np.linalg.norm(k)
+        if l < 1e-9: return
+        k /= l
+        if up and k[1] < 0: b, d, k = d, b, -k
+        P.extend((a, b, d)); N.extend((k, k, k))
+    at = lambda g, R, y: [x + math.cos(g) * R, y, z + math.sin(g) * R]
+    n = 8 if n > 4 else 4; H = y1 - y0
+    for j in range(n):
+        a, b = j / n * 2 * math.pi, (j + 1) / n * 2 * math.pi; m = (a + b) / 2; k = math.cos((b - a) / 2)
+        A, B, M = at(a, r, y0), at(b, r, y0), at(m, r * k * 0.985, y0 + 0.03); a2, b2, m2 = at(a, r * 0.5, y0 + H * 0.56), at(b, r * 0.5, y0 + H * 0.56), at(m, r * 0.5 * k, y0 + H * 0.5); top = [x, y1, z]
+        for t in ((A, M, m2), (A, m2, a2), (M, B, b2), (M, b2, m2), (a2, m2, top), (m2, b2, top)): tri(*t)
+        # the hem, its lower edge in two waves a panel
+        steps = 6; rim = [[A[i] + (M[i] - A[i]) * f * 2 if f < 0.5 else M[i] + (B[i] - M[i]) * (f * 2 - 1) for i in range(3)] for f in [q / steps for q in range(steps + 1)]]
+        low = [[p[0], p[1] - 0.13 - 0.035 * abs(math.sin(q / steps * 2 * math.pi)), p[2]] for q, p in enumerate(rim)]
+        for q in range(steps): tri(rim[q], low[q], low[q + 1], False); tri(rim[q], low[q + 1], rim[q + 1], False)
+    s = Soup(np.array(P), np.array(N), np.tile(c, (len(P), 1)), far); s.both, s.lift = True, 0.3
+    k = Soup(*refine.solid([[x + dx * 0.05, y1 - 0.02 + dy, z + dz * 0.05] for dy in (0, 0.09) for dx, dz in ((1, 0), (0, 1), (-1, 0), (0, -1))], [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]), np.tile(c * 0.8, (30, 1)), far)
+    return [s, k]
+
+
+def made(call, P, N, C, far):
+    """A shape of the other small builder (shapes() of src/world/tln/piritasild.js), by the call that made it: a box a box, a bar
+    a box along its line, a post round. The rest (walls, roofs, sheets) as its triangles, seen from both sides."""
+    f, a = call[0], call[1:]
+    if f == 'box' and (len(a) < 10 or a[9] is not False):
+        x, z, y0, y1, w, d, yaw = (float(v) for v in a[:7]); cs, sn = math.cos(yaw), math.sin(yaw)
+        if min(w, d, y1 - y0) > 1e-3:
+            b = Box(np.array([x, (y0 + y1) / 2, z]), np.array([[cs, 0, -sn], [0, 1.0, 0], [sn, 0, cs]]), np.array([w, y1 - y0, d]) / 2, C[0], far)
+            if len(a) > 8 and a[8] is None: b.off.add((1, 1))
+            elif np.abs(C[-1] - C[0]).max() > 0.004: b.paint[1, 1] = C[-1]
+            return [b]
+    if f == 'bar':
+        p, q, t = np.array(a[0], float), np.array(a[1], float), float(a[2]); d = q - p; l = np.linalg.norm(d)
+        if l > 1e-3 and t > 1e-3:
+            d /= l; s = np.array([1.0, 0, 0]) if abs(d[1]) > 0.95 else np.array([d[2], 0, -d[0]]); s /= np.linalg.norm(s)
+            if abs(d[1]) > 0.95: s = s - d * (s @ d); s /= np.linalg.norm(s)
+            u = np.cross(d, s)
+            # (its axes in the order a box standing on the ground has them: along, up, across)
+            ax = np.array([s, d, np.cross(s, d)]) if abs(d[1]) > 0.95 else np.array([d, u, np.cross(d, u)])
+            return [Box((p + q) / 2, ax, np.array([t, l, t] if abs(d[1]) > 0.95 else [l, t, t]) / 2, C[0], far)]
+    if f == 'post' and (len(a) < 7 or a[6] is None or a[6] > 4):
+        x, z, y0, y1, r = (float(v) for v in a[:5]); n = int(a[6]) if len(a) > 6 and a[6] is not None else 6; r1 = float(a[7]) if len(a) > 7 and a[7] is not None else r
+        c = C[C.sum(axis=1).argmax()]; sat = (c.max() - c.min()) / max(1e-6, c.max())
+        if 0.2 < r < 0.9 and r1 > 0.1 and sat > 0.3 and y1 - y0 < 0.8 and (c[1] > max(c[0], c[2]) * 1.12 or c[0] > c[1] * 1.45 and c[2] > c[1] * 1.05) and far < 60:
+            # a basket's or a bowl's planting: blossoms (leaves alone where it is green)
+            R = max(r, r1) * 1.12; ball = Soup(np.array([[x - R, y0 - 0.06, z - R], [x + R, y1 + 0.1, z + R], [x, y0, z]]), np.tile([0, 1.0, 0], (3, 1)), np.tile(c, (3, 1)), far)
+            P2, N2, C2 = refine.flowers(ball, int(abs(x) * 7 + abs(z) * 13), 3)
+            s = Soup(P2, N2, C2, far); s.lift = 0.6; return [s]
+        if r > 1.2 and r1 < 0.12 and y1 - y0 < 0.75 and far < 60: return parasol(x, y0, y1, z, r, n, c, far, Soup)
+        if r >= 0.9:                                        # (a turret, a lantern: as many sides as it was given, flat ones)
+            s = Soup(P, N, np.tile(c, (len(P), 1)), far); s.both = True; return [s]
+        m = max(n, 6 if r < 0.03 or far > 90 else 8 if r < 0.07 else 10 if r < 0.16 else 14 if r < 0.5 else 20); col = C[C.sum(axis=1).argmax()]
+        up = y1 > y0; lo, hi, rl, rh = (y0, y1, r, r1) if up else (y1, y0, r1, r); H = hi - lo; e = min(0.02, rh * 0.3, H * 0.2) if rh > 0.012 else 0
+        prof = [(rl, lo), (rh + (rl - rh) * (e / H if H else 0), hi - e)] + ([(rh - e, hi)] if e else [(rh, hi)])
+        if H > 3 and 0.035 < rl < 0.13 and far < 60:        # a lamp's or a flag's pole: the wider sleeve at its foot
+            k, s = min(1.1, H * 0.2), rl * 1.35; prof = [(s, lo), (s, lo + k - 0.05), (rl * 1.02, lo + k)] + prof[1:]
+        P2, N2 = [], []
+        for (ra, ya), (rb, yb) in zip(prof, prof[1:]):
+            t = np.array([yb - ya, ra - rb]); t = t / (np.linalg.norm(t) or 1)
+            for j in range(m):
+                A, B = j / m * 2 * math.pi, (j + 1) / m * 2 * math.pi
+                v = lambda g, R, y: (np.array([x + math.cos(g) * R, y, z + math.sin(g) * R]), np.array([math.cos(g) * t[0], t[1], math.sin(g) * t[0]]))
+                q = [v(A, ra, ya), v(B, ra, ya), v(B, rb, yb), v(A, rb, yb)]
+                for i in ((0, 2, 1), (0, 3, 2)):
+                    if np.linalg.norm(np.cross(q[i[1]][0] - q[i[0]][0], q[i[2]][0] - q[i[0]][0])) > 1e-9: P2 += [q[g][0] for g in i]; N2 += [q[g][1] for g in i]
+        R, y = prof[-1]
+        if R > 0.012:                                          # its flat top
+            ring = [np.array([x + math.cos(j / m * 2 * math.pi) * R, y, z + math.sin(j / m * 2 * math.pi) * R]) for j in range(m)]
+            for j in range(1, m - 1): P2 += [ring[0], ring[j + 1], ring[j]]; N2 += [np.array([0, 1.0, 0])] * 3
+        return [Soup(np.array(P2), np.array(N2), np.tile(col, (len(P2), 1)), far)]
+    s = Soup(P, N, C, far); s.both = True
+    return [s]
 
 
 def shade_all(shapes, env, ground, o):
@@ -333,12 +416,19 @@ def convert(e):
     near = ROADS[((ROADS > P.min(axis=0)[[0, 2]] - 60) & (ROADS < P.max(axis=0)[[0, 2]] + 60)).all(axis=1)]
     # (a very big piece keeps its fine edges nearer the street: Delta has 7000 boxes)
     heavy, marks = max(1.0, (n / 3 / 25000) ** 0.5) * loose[0] ** 0.5, e['marks'] + [n]
-    for a, b in zip(marks, marks[1:]):
+    calls = e.get('calls') or [None] * len(e['marks'])
+    for a, b, call in zip(marks, marks[1:], calls):
         if b <= a: continue
+        if call: shapes += made(call, P[a:b], N[a:b], C[a:b], how_far(P[a:b], near) * heavy); continue
         got = box_of(P[a:b], N[a:b])
         far = how_far(P[a:b], near) * heavy
         shapes.append(Box(*got, C[a], far) if got else Soup(P[a:b], N[a:b], C[a:b], far))
     shapes = refine.refine(shapes, Box, Soup, e['key'])
+    if PRN:                                       # (a boat's hull is smooth paint, and Pärnu's white slabs, posts and walls are render, not concrete)
+        for s in shapes:
+            if not s.kind or s.kind == 'wood' or (isinstance(s, Soup) and not len(s.C)): continue
+            if e['key'].startswith('prn-river'): s.kind = ''
+            elif s.kind in ('stone', 'concrete') and min(refine.srgb(s.C[0] if isinstance(s, Soup) else s.col)) > 0.72: s.kind = 'plaster'
     ao = shade_all(shapes, env, ground, o)
     i = 0
     for s in shapes:
@@ -383,6 +473,8 @@ def convert(e):
     # what the game knows the piece by: how many corners, and its corners and colours added up, a weight for each 36
     w = ((np.arange(n) // 36 * 40503) & 65535) / 65536 - 0.5
     sums = [round(float((own[:, i] * w).sum()), 3) for i in range(3)] + [round(float((C.sum(axis=1) * w).sum()), 3)]
+    known = e.get('sums')                         # (as the game adds them up: a softened colour or shared corners are not the dump's)
+    if known: sums = [round(float(v), 3) for v in known['s']]
     boxes = sum(isinstance(s, Box) for s in shapes)
     # and six spots of the ground under it, for a piece that was built before the map under it was in (forge.js)
     under = []
@@ -391,7 +483,7 @@ def convert(e):
         for i in np.linspace(0, n - 1, 6).astype(int):
             a, b = int(round((P[i, 0] - x0) / st)), int(round((P[i, 2] - z0) / st))
             under.append([round(float(x0 + a * st), 1), round(float(z0 + b * st), 1), round(float(H[b * nx + a]), 2)])
-    return {'n': n, 's': sums, 'g': under, 'shapes': len(shapes), 'boxes': boxes, 'triangles': len(tris), 'corners': count, 'bytes': len(blob)}
+    return {'n': known['n'] if known else n, 's': sums, 'g': under, 'shapes': len(shapes), 'boxes': boxes, 'triangles': len(tris), 'corners': count, 'bytes': len(blob)}
 
 
 def main():

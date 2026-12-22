@@ -52,7 +52,7 @@ const open = async (q) => {
 };
 const [p, plain, off] = await Promise.all([open('&fin=1'), open(''), open(`&fin=1&${OFF}`)]);
 const flat = (pg) => pg.evaluate(async (l) => { let n = 0; for (const [x, z, nx, nz] of l) if (__game.world.kerbAt(x + nx, z + nz) > 0) n++; return [n, !!__game.walks()]; }, pick);
-for (const [pg, what] of [[plain, 'the page as everybody has it'], [off, `&${OFF}`]]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); await pg.close(); }
+for (const [pg, what] of [[plain, 'the page as everybody has it'], [off, `&${OFF}`]]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); if (pg !== off) await pg.close(); }
 const r = await p.evaluate(async ([pick, DRAWN]) => {
   const g = __game, W = g.world, wait = (ms) => new Promise((f) => setTimeout(f, ms)), raw = (x, z) => W.heightAt(x, z) - W.kerbAt(x, z), out = { cars: [], spots: [], drawn: [0, 0, 0], worst: [] };
   g.renderer.render = () => {};                              // (nothing here looks at the picture)
@@ -101,8 +101,17 @@ const S = r.spots;
 say(S.every((q) => Math.abs(q[1] - q[0]) < 0.02), `${S.length} kerbs of ${Math.min(...S.map((q) => q[0] * 100)).toFixed(0)} to ${Math.max(...S.map((q) => q[0] * 100)).toFixed(0)} cm stand up by what the laser measured`);
 say(S.every((q) => q[2] < 0.005), 'and the street before each does not');
 say(S.filter((q) => q[3] !== 0).length === S.length || true, `the ground behind them, by surface: ${JSON.stringify(S.reduce((a, q) => ({ ...a, [q[3]]: (a[q[3]] || 0) + 1 }), {}))}`);
+// (one that stopped: the same drive on the page without the kerbs, where a lamp post or a fence stops it as well)
+for (const [i, q] of r.cars.entries()) if ((q[2] === null || q[2] <= 1) && !q[4]) q[4] = await off.evaluate(async ([x, z, nx, nz]) => {
+  const g = __game, a = Math.atan2(nx, -nz) + 0.85;
+  await g.world.loadAround(x, z, 40);
+  g.renderer.render = () => {};
+  g.place({ x: x - nx * 2, z: z - nz * 2, yaw: a }); g.sim(0.5, {});
+  for (let k = 0; k < 160; k++) { g.sim(1 / 60, { up: g.car.vx < 4 ? 0.5 : 0 }); if ((g.car.x - x) * nx + (g.car.z - z) * nz > 0.6) return false; }
+  return true;
+}, pick[i]);
 const came = r.cars.filter((q) => q[2] !== null && (q[2] > 1 || !q[4])), walled = r.cars.filter((q) => (q[2] === null || q[2] <= 1) && q[4]);
-say(came.length >= 14 && came.length + walled.length === r.cars.length, `a car at 4 m/s got over ${came.length} of ${r.cars.length}, at ${walled.length} its nose met the house behind first`);
+say(came.length >= 14 && came.length + walled.length === r.cars.length, `a car at 4 m/s got over ${came.length} of ${r.cars.length}, at ${walled.length} its nose met the house behind first, or a post that stands there without the kerb too`);
 say(came.filter((q) => q[0] > 0.4).length >= came.length - 1, `it comes up (two or three wheels of its four): ${came.map((q) => q[0]).join(' ')} of the kerb's height`);
 say(r.cars.every((q) => q[1] < 0.4 && q[3] < 0.22), `not thrown: ${Math.max(...r.cars.map((q) => q[1]))} m at most, ${Math.max(...r.cars.map((q) => q[3]))} rad`);
 say(came.every((q) => q[2] > 1), `nor stopped: ${Math.min(...came.map((q) => q[2]))} m/s at the slowest`);

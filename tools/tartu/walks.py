@@ -12,7 +12,7 @@ The town's flat streets (Rüütli, Küüni, the town hall square) have no step i
 Writes public/data/tartu/walks/, a file a map square (`squares`), or a smaller town's one walks.bin (src/world/hml/walks.js
 draws it and lifts the car by it):
   'TWK1', count; a line: Int32 x, z (cm), Uint16 points, Uint8 kind (1 a pavement, 2 a kerb with grass behind), Uint8 paving
-  (0 asphalt, 1 slabs, 2 setts), Uint8 r, g, b of the ground behind, 0; then a point: Int16 dx, dz (cm from the last), Uint8
+  (0 asphalt, 1 slabs, 2 setts), Uint8 r, g, b of the ground behind, 1 where it is a neighbour square's (felt, not drawn); then a point: Int16 dx, dz (cm from the last), Uint8
   the whole width (5 cm), kerb height (mm), grass strip's width (5 cm), the back's rise (2 mm). The carriageway lies on the
   left of a line's direction.
 """

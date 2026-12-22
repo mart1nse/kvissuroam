@@ -265,6 +265,14 @@ function meadowTexture(N = 512) {
 // 4 m cell, NC cells a side from centre - size / 2, mask: a picture the ground reads, red where the wood is }; trees are
 // then not looked at. sq: metres of a piece's square (a long lap's floor in fewer, larger pieces). openNear: metres from
 // a wood the floor reaches over open ground (to the track wherever the lap is near, Rapla's clearing).
+function withCover(cv, cover, n) {
+  const px = new Uint8Array(cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, n, n).data);
+  for (let i = 0; i < n * n; i++) px[i * 4 + 3] = cover[i];
+  cv.width = cv.height = 0;
+  const t = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
 export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity, fieldReach = phone ? 110 : 160 }) {
   // where the wood is: a 4 m grid of cells within 7 m of a stem
   const C = 4, half = size / 2, NC = grid ? grid.NC : Math.ceil(size / C), cellOf = (x, z) => Math.floor((x - centre[0] + half) / C) + Math.floor((z - centre[1] + half) / C) * NC;
@@ -454,7 +462,10 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
   if (!SHARED.fl) { SHARED.fl = floorTexture(phone ? 256 : 512); yield; jobs.upload(SHARED.fl.tex); send?.(SHARED.fl.tex); yield; }
   if (!SHARED.fm) { SHARED.fm = meadowTexture(phone ? 256 : 512); yield; jobs.upload(SHARED.fm.tex); send?.(SHARED.fm.tex); yield; }
   const fl = SHARED.fl, fm = SHARED.fm;
-  const mask = new THREE.CanvasTexture(cv); mask.flipY = false; mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false;
+  // (with a cover, `grid.cover`: where the air photo has trees over the ground, in the mask's alpha; a plain list of numbers
+  // then, as a canvas with an alpha would change its colours. TOOME_FLOOR in terrain.js)
+  const mask = grid?.cover ? withCover(cv, grid.cover, NC) : new THREE.CanvasTexture(cv);
+  mask.flipY = false; mask.minFilter = mask.magFilter = THREE.LinearFilter; mask.generateMipmaps = false;
   jobs.upload(mask); send?.(mask); yield;
   WOOD.tex.value = mask; WOOD.floor.value = fl.tex; WOOD.mean.value.copy(fl.mean);
   WOOD.meadow.value = fm.tex; WOOD.mmean.value.copy(fm.mean); WOOD.ok.value = 1;

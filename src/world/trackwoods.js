@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { still, haze } from '../still.js';
-import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK } from '../city.js';
+import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
@@ -88,13 +88,23 @@ async function loadDriven(DATA) {
   tex.needsUpdate = true;
   return { tex, rect: new THREE.Vector4(meta.x0, meta.z0, 1 / meta.w, 1 / meta.h) };
 }
+const picture = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function loadArea(DATA, name) {
-  const [img, meta] = await Promise.all([
-    new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${DATA}${name}-woods.png`; }),
+  const [img, meta, over] = await Promise.all([
+    picture(`${DATA}${name}-woods.png`),
     fetch(`${DATA}${name}-woods.json`).then((r) => r.json()),
+    // (where the air photo has trees over the ground, for the park's floor of Toomemägi's remaster: TOOME_FLOOR in terrain.js)
+    TOOME_PREVIEW && name === 'toome' ? picture(`${DATA}toome-cover.png`).catch(() => null) : null,
   ]);
   const NC = meta.n, cv = document.createElement('canvas'); cv.width = cv.height = NC;
   const g = cv.getContext('2d', { willReadFrequently: true });
+  let cover = null;
+  if (over) {
+    g.drawImage(over, 0, 0);
+    const c = g.getImageData(0, 0, NC, NC).data;
+    cover = new Uint8Array(NC * NC);
+    for (let i = 0; i < NC * NC; i++) cover[i] = c[i * 4];
+  }
   g.drawImage(img, 0, 0);
   const px = g.getImageData(0, 0, NC, NC).data;
   const wood = new Uint8Array(NC * NC), H = new Float32Array(NC * NC).fill(NaN);
@@ -103,7 +113,7 @@ async function loadArea(DATA, name) {
     const h = px[i * 4 + 1] * 256 + px[i * 4 + 2];
     if (h) H[i] = (h - 10000) / 100;
   }
-  return { NC, C: meta.cell, x0: meta.x0, z0: meta.z0, reach: meta.reach, wood, H, mask: cv, trees: Float32Array.from(meta.trees) };
+  return { NC, C: meta.cell, x0: meta.x0, z0: meta.z0, reach: meta.reach, wood, H, cover, mask: cv, trees: Float32Array.from(meta.trees) };
 }
 
 // all the city's areas as one place: each built once in the work queue at the start, and the floor mask of the one the
@@ -183,7 +193,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
     const plantWood = tight || !plants ? new Uint8Array(NC * NC) : data.wood;
     floor = yield* buildWoodFloor(group, ground, {
       kit, distTo, ok: (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
-      grid: { NC, wood: plantWood, mask: data.mask }, send, openNear: data.openNear,
+      grid: { NC, wood: plantWood, mask: data.mask, cover: data.cover }, send, openNear: data.openNear,
     });
     // young trees between the stems within 55 m of the lap, by two trees in three, as at Rapla (undergrowth.js)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();

@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar, resetCar } from '../src/cars/physics.js';
 import { roofLevel, dryLevel, pickFromHistory } from '../src/respawn.js';
+import { writeWorld } from './world-node.mjs';
 
 const verbose = process.argv.includes('--verbose');
 const DROPS = +(process.argv.find((a) => a.startsWith('--drops='))?.slice(8) ?? 300);
@@ -37,7 +38,7 @@ const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 // (the work queue runs on the page's frames: here its jobs are run at once)
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeFileSync(join(dir, 'city.mjs'), "export const DATA = '';\n");
-writeFileSync(join(dir, 'data.mjs'), readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''").replace("'../city.js'", "'./city.mjs'").replace("'../jobs.js'", "'./jobs.mjs'").replace("'../cars/tops.js'", `'${pathToFileURL(join(root, 'src/cars/tops.js')).href}'`));
+writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
 const world = await loadWorldData();
 await world.loadAround(1100, 2600, 1000);

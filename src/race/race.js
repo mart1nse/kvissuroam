@@ -33,7 +33,7 @@ import { createNiceCut } from './nicecut.js';
 import { partS } from './laplines.js';
 import { fader } from './fade.js';
 import { fogBlack } from '../fogblack.js';
-import { driftScorer, COMBO_MAX, DRIFT_SPIN } from './driftscore.js';
+import { driftScorer, holdOf, COMBO_MAX, DRIFT_SPIN } from './driftscore.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
 const OFF_LIMIT = 300;         // metres off the track before the lap is cancelled
@@ -430,8 +430,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   // drift scoring metrics displaay/view that was used then? i thik there is room on the right of the time area above"):
   // DRIFT, the score, the combo and the angle, beside the lap's box on a computer and under its best on a phone.
   const drift = RAPLA && rec ? driftScorer(TRACK) : null;
-  let driftDims;    // (the car's wheels, for the track's limits: set each frame of a lap below)
-  if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims));
+  let driftDims, driftHold;    // (the car's wheels, for the track's limits, and how long its combo holds: set each frame of a lap below)
+  if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims, driftHold));
   const elDriftRow = panel.querySelector('.ld'), elDrift = panel.querySelector('#lapdrift');
   const elDriftX = panel.querySelector('.ld .x');
   const elDriftM = panel.querySelector('.ld .m i'), elDriftC = panel.querySelector('.ld .c');
@@ -809,7 +809,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       // it; Martin 16 Dec 2026: "car change during hotlapping everywhere should void the lap")
       if (st.running && st.car && carId !== st.car) cancel('ANOTHER CAR · LAP CANCELLED', false, 'reset');
       const x = car.x, z = car.z;
-      if (drift) driftDims = dimsOf(car.spec);
+      if (drift) { driftDims = dimsOf(car.spec); driftHold = holdOf(car.spec); }
       // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): its seconds, each corner's once a lap
       // (a line that counts when crossed is looked at from where the car was the frame before)
       if (st.running && TALLINN) {

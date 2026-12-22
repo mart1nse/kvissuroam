@@ -1315,6 +1315,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   };
   see(far.ghost, true);              // (the stand-ins' see-through twins: see farCars)
   const FADE_MIN = 0.1, FADE_AHEAD = 10, FADE_SIDE = 5, TAG_MIN = 0.6;
+  const FADE_CAR = 2.6;              // (half a long car: none of the game's cars is over it, only the bus)
   const fadeWarm = new Map();        // car id -> 'busy' | true
   const fadeKeep = new Map();        // car id -> the see-through clones that keep its programs (see warmFade)
   const unFade = (id) => { fadeWarm.delete(id); for (const t of fadeKeep.get(id) || []) t.dispose(); fadeKeep.delete(id); };
@@ -1936,10 +1937,12 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // FADE_SIDE to the side (k 1 and over: solid), the whole car and the stand-in alike
       let k = 1;
       if (me) {
-        const dx = p[0] - me.x, dz = p[1] - me.z;
-        if (dx * dx + dz * dz < FADE_AHEAD ** 2 + FADE_SIDE ** 2 && (ghostMe || (p[20] & THRU) || racing(o.id))) {
+        // (a bus is measured from its ends, as much of it as is longer than a car: from its middle it was solid until a car
+        // behind it was 2 m from its back, 22 Dec 2026)
+        const dx = p[0] - me.x, dz = p[1] - me.z, more = Math.max(0, o.halfLen - FADE_CAR);
+        if (dx * dx + dz * dz < (FADE_AHEAD + more) ** 2 + (FADE_SIDE + more) ** 2 && (ghostMe || (p[20] & THRU) || racing(o.id))) {
           const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
-          k = Math.max(Math.abs(dx * sy - dz * cy) / FADE_AHEAD, Math.abs(dx * cy + dz * sy) / FADE_SIDE);
+          k = Math.max((Math.abs(dx * sy - dz * cy) - more * Math.abs(fx * sy - fz * cy)) / FADE_AHEAD, (Math.abs(dx * cy + dz * sy) - more * Math.abs(fx * cy + fz * sy)) / FADE_SIDE, 0);
         }
       }
       // (on the drag strip, the other pairs' cars in our lanes: see-through wherever they are, src/race/drag.js faded)

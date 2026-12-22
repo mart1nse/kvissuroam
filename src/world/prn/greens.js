@@ -1,0 +1,445 @@
+// Pärnu's green in the preview (PRN_PREVIEW; `?greens=0` without; Martin, 22 Dec 2026: "greenery aswell, make it rich. use
+// blender in all steps if possible"): what grows in the gardens of the wooden houses and along their walls, in the yards,
+// on the plots nobody mows, on the dunes, in the coastal meadow and on the river's banks, a vine up a wall here and there,
+// and the gardens' hedges where and as high as the laser flight has them (yards.js). Every plant is a cell of one picture made leaf by leaf in Blender
+// (tools/prn/blender/greens.py -> public/data/prn/bake/greens.webp).
+//  - What grows where: the land's kinds in greens.bin (tools/prn/greens_zones.py), the houses' own walls (their recipe's kind
+//    says a cottage's hollyhocks or a block of flats' low hedge), noise for drifts and stretches, and the game's own ground:
+//    only on grass, never on a road, a raised walk, before a door. The same plants at every visit.
+//  - How it is drawn: three pieces of copies near the car, filled again every few metres in the work queue as the houses'
+//    parts are (src/world/partkit.js): upright crossed sheets (grasses, reeds, tall flowers), bushes of a dozen boughs, and
+//    flat pieces for a wall. One picture, one program for all three and one for the bushes' shadows. A plant fades out by a
+//    screen pattern at a reach of its own, so nothing comes or goes in one frame.
+//  - A flower is painted a magenta no leaf has (KEY in greens.py) and gets each copy's own colour here.
+// Only for the eye: a car drives through them, and the world is asked, never changed.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { haze } from '../../still.js';
+import { DATA, PRN_PREVIEW } from '../../city.js';
+import { SURFACE } from '../data.js';
+import { treeTone } from '../realtrees.js';
+import { KIND, EDGE, DORMER } from '../tartu/houses.js';
+import { HEDGE, YARDS, yardLines, posts } from './yards.js';
+
+export const GREENS = PRN_PREVIEW && !(typeof location !== 'undefined' && /[?&]greens=0/.test(location.search));
+
+// the picture's cells
+const [LYME, REEDS, BULRUSH, GOLDENROD, MEADOW, PHLOX, HOLLYHOCK, DAHLIA, HOSTA, ASTER, BORDER, PLUME, ROSE, HYDRANGEA, SHRUB, FINE, BUCKTHORN, VINE, CONIFER, PETUNIA] = Array.from({ length: 20 }, (_, k) => k);
+const ROWS = 5;
+// a cell's plant: metres wide and high in the picture, how far it is seen (m, a computer), how bright its leaves stand
+const PLANT = [
+  [1.4, 1.14, 75, 1.2], [1.7, 2.5, 120, 0.85], [1.24, 1.9, 95, 0.8], [1.1, 1.12, 80, 0.7], [1.24, 0.6, 55, 0.95], [0.94, 0.94, 65, 0.62], [0.98, 2.1, 95, 0.62], [1.02, 1.08, 70, 0.56],
+  [0.98, 0.52, 50, 0.6], [0.84, 0.6, 55, 0.6], [0.94, 0.33, 50, 0.6], [1.6, 1.84, 95, 0.8], [1, 1, 85, 0.6], [1, 1, 80, 0.56], [1, 1, 110, 0.6], [1, 1, 85, 0.62], [1, 1, 95, 0.8], [1.62, 1.6, 120, 0.55], [1, 1, 105, 0.5], [0.72, 0.66, 70, 0.6],
+];
+const SHEET = 0, BUSH = 1, WALL = 2;                 // (the three pieces)
+const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, PLOTS = 8, BANK = 9, GRAVES = 11;      // (tools/prn/greens_zones.py)
+const GX = 560, GZ = -2400, GC = 4;
+const N = 10;                                        // figures a plant: piece, cell, x, y, z, yaw, w, h, leaves' colour, flowers' colour
+const BASKETS = [[2700, 1930, 3330, 2330], [2560, 2330, 2860, 3200]];      // the old town; Supeluse and the streets down to the beach
+const STEP = 7, CHUNK = 32;                          // m driven between two fillings; a chunk of open ground
+
+// flowers' colours, muted as everything painted in this city
+const WHITE = 0xe9e4da, CREAM = 0xe6d6ae, ROSY = 0xd98aa6, PINK = 0xcf6f95, RED = 0xb8434f, WINE = 0x8e3355, VIOLET = 0x8b6bb8, BLUE = 0x7484c4, LILAC = 0xb094cf, PEACH = 0xe0a27c, ORANGE = 0xd98448, YELLOW = 0xdfc056;
+const MIXES = [[WHITE, PINK, WINE], [ROSY, VIOLET, WHITE], [RED, ORANGE, YELLOW], [LILAC, BLUE, WHITE], [PEACH, CREAM, ROSY], [WINE, PINK, LILAC]];
+
+const hash = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  const a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const drift = (x, z, m) => 0.62 * vnoise(x / m, z / m) + 0.38 * vnoise(x * 2.3 / m + 7.1, z * 2.3 / m - 3.3);
+// a leaf's colour: r, g, b times its own (1 as the picture has it), as a number; hot > 0 towards rust, < 0 towards blue-green
+const leaf = (b, hot = 0) => {
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v * 127)));
+  return (f(b * (1 + hot)) << 16) | (f(b * (1 - 0.25 * Math.abs(hot))) << 8) | f(b * (1 - 0.7 * hot));
+};
+
+// ------------------------------------------------------------------ shapes
+function geometryOf(quads) {
+  const pos = [], uv = [], nor = [], idx = [];
+  for (const [p, u, n] of quads) {
+    const o = pos.length / 3;
+    for (let i = 0; i < 4; i++) { pos.push(...p[i]); uv.push(...u[i]); nor.push(...(Array.isArray(n[0]) ? n[i] : n)); }
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]], TURNED = [[1, 0], [0, 0], [0, 1], [1, 1]];
+// two upright sheets crossed, a metre wide and high, lit as the ground under them is
+function sheetShape() {
+  return geometryOf([0, 1].map((k) => { const a = k * Math.PI / 2 + 0.3, c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; return [[[-c, 0, -s], [c, 0, s], [c, 1, s], [-c, 1, -s]], k ? TURNED : FULL, [0, 1, 0]]; }));
+}
+// a bush a metre across and high: boughs standing out from its middle all round in three rows, each a sheet with its foot
+// in the bush, lit by the way it faces; the lowest hang over the ground
+function bushShape() {
+  const quads = [], ring = (n, foot, tilt, size, turn) => {
+    for (let k = 0; k < n; k++) {
+      const a = turn + k * 6.2832 / n + 0.25 * Math.sin(k * 5.1 + n), t = tilt + 0.12 * Math.sin(k * 3.7 + n), dx = Math.cos(a), dz = Math.sin(a), w = size * (0.94 + 0.12 * Math.sin(k * 2.3));
+      const up = [dx * Math.sin(t), Math.cos(t), dz * Math.sin(t)], side = [-dz, 0, dx], o = [dx * foot[0], foot[1], dz * foot[0]], q = (s, h) => [o[0] + side[0] * s * w + up[0] * h * w, o[1] + side[1] * s * w + up[1] * h * w, o[2] + side[2] * s * w + up[2] * h * w];
+      const nl = [dx * 0.75, 0.62, dz * 0.75], nt = [dx * Math.sin(t) * 0.8, 0.5 + 0.5 * Math.cos(t), dz * Math.sin(t) * 0.8];
+      quads.push([[q(-0.5, 0), q(0.5, 0), q(0.5, 1), q(-0.5, 1)], k % 2 ? FULL : TURNED, [nl, nl, nt, nt]]);
+    }
+  };
+  ring(6, [0.1, -0.02], 0.62, 0.58, 0); ring(5, [0.06, 0.24], 0.5, 0.56, 0.5); ring(3, [0.03, 0.42], 0.2, 0.56, 1.1);
+  return geometryOf(quads);
+}
+// a flat piece on a wall, and a second one a little off it, turned over
+const wallShape = () => geometryOf([[[[-0.5, 0, 0.02], [0.5, 0, 0.02], [0.5, 1, 0.02], [-0.5, 1, 0.02]], FULL, [0, 0.35, 0.94]], [[[-0.42, 0.03, 0.1], [0.42, 0.03, 0.1], [0.38, 0.9, 0.07], [-0.38, 0.9, 0.07]], TURNED, [0, 0.35, 0.94]]]);
+
+// ------------------------------------------------------------------ the one material
+const HEAD = `
+  attribute vec4 aP; attribute vec4 aS; attribute vec4 aT; attribute vec4 aF;
+  uniform float uGT; uniform vec3 uGEye; varying float vGGone; varying float vGUp;`;
+const PLACE = `
+  // (aP: its place and turn; aS: metres wide and high in 1/50, its cell, its reach in 2 m)
+  vec3 transformed; {
+    float ca = cos(aP.w), sa = sin(aP.w); vec3 q = position * vec3(aS.x, aS.y, aS.x) * 5.1;
+    float gust = sin(uGT * 1.3 + aP.x * 0.11 + aP.z * 0.07) + 0.5 * sin(uGT * 3.4 + aP.x * 0.7 + position.x * 3.0);
+    q.xz += position.y * position.y * aT.a * 0.12 * gust * vec2(0.8, 0.5);
+    transformed = aP.xyz + vec3(ca * q.x + sa * q.z, q.y, ca * q.z - sa * q.x);
+    float rch = aS.w * 510.0; vGGone = max(smoothstep(rch * 0.8, rch, distance(aP.xyz, uGEye)), 1.0 - smoothstep(0.9, 2.4, distance(transformed, uGEye))); vGUp = position.y;
+  }`;                                    // (and nothing hangs right before the camera as it goes past)
+const CELL = `
+  { float cl = floor(aS.z * 255.0 + 0.5), cx = mod(cl, 4.0), cy = floor(cl * 0.25);
+    vMapUv = vec2((cx + 0.006 + 0.988 * uv.x) * 0.25, 1.0 - (cy + 1.0 - 0.006 - 0.988 * uv.y) / ${ROWS.toFixed(1)}); }`;
+const GONE = 'if (vGGone > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vGGone) discard;';
+function materials(map, uniforms) {
+  const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
+  const bind = (sh) => { sh.uniforms.uGT = uniforms.time; sh.uniforms.uGEye = uniforms.eye; };
+  m.onBeforeCompile = (sh) => {
+    bind(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${HEAD} varying vec3 vGT; varying vec3 vGF;`)
+      .replace('#include <uv_vertex>', `#include <uv_vertex>${CELL} vGT = aT.rgb * aT.rgb * 4.0; vGF = aF.rgb * aF.rgb * (0.68 + 0.32 * aF.rgb);`)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal; { float ca = cos(aP.w), sa = sin(aP.w); objectNormal = vec3(ca * normal.x + sa * normal.z, normal.y, ca * normal.z - sa * normal.x); }')
+      .replace('#include <begin_vertex>', PLACE);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGT; varying vec3 vGF; varying float vGGone; varying float vGUp;')
+      .replace('#include <map_fragment>', `${GONE}
+        vec4 gp = texture2D(map, vMapUv); float gk = clamp((min(gp.r, gp.b) - gp.g * 1.3) * 14.0, 0.0, 1.0);
+        diffuseColor = vec4(mix(gp.rgb * vGT, vGF * max(gp.r, gp.b) * 1.7, gk) * mix(0.66, 1.0, smoothstep(0.0, 0.42, vGUp)), gp.a);`)
+      // (a sheet is lit alike from both its sides: it stands for leaves that face every way)
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
+  };
+  m.customProgramCacheKey = () => 'parnu greens';
+  treeTone(m, 'greens');
+  const d = new THREE.MeshDepthMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
+  d.onBeforeCompile = (sh) => {
+    bind(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${HEAD}`).replace('#include <uv_vertex>', `#include <uv_vertex>${CELL}`).replace('#include <begin_vertex>', PLACE);
+  };
+  d.customProgramCacheKey = () => 'parnu greens shade';
+  return { m, d };
+}
+
+// the picture with its own smaller copies under it in the file (tools/fin/blender/plants.py `save`)
+async function picture(url, from) {
+  const w = 1024, h = 256 * ROWS, file = await fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${url} ${r.status}`)))), list = [];
+  for (let k = 0, y = 0; k < 7; y += h >> k, k++) if (k >= from) list.push(createImageBitmap(file, 0, y, w >> k, h >> k, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  const levels = await Promise.all(list), t = new THREE.Texture(levels[0]);
+  t.mipmaps = levels; t.generateMipmaps = false; t.flipY = false; t.premultiplyAlpha = false;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+  t.userData.keepImage = true;             // (phonetex.js: its copies are its own)
+  return t;
+}
+async function zones() {
+  const r = await fetch(`${DATA}greens.bin`);
+  if (!r.ok) throw new Error(`greens.bin ${r.status}`);
+  let buf = await r.arrayBuffer();
+  const top = new Uint8Array(buf, 0, 2);
+  if (top[0] === 0x1f && top[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();    // (else the server unpacked it)
+  return { w: new DataView(buf).getUint16(0, true), v: new Uint8Array(buf, 4) };
+}
+
+// ------------------------------------------------------------------ what grows on open ground: a chunk of CHUNK m
+function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
+  const grass = (x, z) => world.surfaceAt(x, z) === SURFACE.GRASS;
+  const free = (x, z, r) => grass(x, z) && !(r > 0.7 && fenced(x, z)) && grass(x + r, z) && grass(x - r, z) && grass(x, z + r) && grass(x, z - r) && world.kerbAt(x, z) === 0 && world.roofAt(x, z) < world.heightAt(x, z) + 0.4;
+  const put = (piece, cell, x, z, w, h, col, flo = 0) => out.push(piece, cell, x, world.heightAt(x, z) - 0.04, z, hash(x, z, 5) * 6.283, w, h, col, flo);
+  const one = (cell, x, z, k, hot = 0, flo = 0) => { const P = PLANT[cell], s = k * (0.82 + 0.36 * hash(x, z, 6)); put(SHEET, cell, x, z, P[0] * s, P[1] * s * (0.88 + 0.24 * hash(z, x, 7)), leaf(P[3] * (0.84 + 0.3 * hash(x, z, 8)), hot + 0.12 * (hash(z, x, 9) - 0.5)), flo); };
+  const bush = (cell, x, z, w, h, hot = 0, flo = 0) => put(BUSH, cell, x, z, w * 1.05, h * 1.02, leaf(PLANT[cell][3] * (0.85 + 0.3 * hash(x, z, 8)), hot), flo);
+  for (let a = 0; a * step < CHUNK; a++) {
+    for (let b = 0; b * step < CHUNK; b++) {
+      const gx = X + (a + 0.5) * step, gz = Z + (b + 0.5) * step, x = gx + (hash(gx, gz) - 0.5) * step * 1.3, z = gz + (hash(gz, gx) - 0.5) * step * 1.3, q = zoneAt(x, z);
+      if (q === 0 || q === SAND) continue;
+      const roll = hash(x * 1.37, z * 0.71, 1), near = drift(x, z, 9), broad = drift(x + 400, z - 90, 46);
+      if (q === WET) {
+        // (inland it is the bog behind the town and the ditches' edges: low tufts, no reeds)
+        if (z < 2400) { if (near > 0.5 && roll < 0.45 && free(x, z, 0.6)) one(MEADOW, x, z, 1.15, 0.16, WHITE); continue; }
+        // the coastal meadow: closed reeds, with lanes of low grass between them and reedmace by the pools
+        if (near + 0.5 * broad < 0.52) { if (roll < 0.5 && free(x, z, 0.5)) one(roll < 0.07 ? GOLDENROD : MEADOW, x, z, 1.15, 0.12, MIXES[Math.floor(broad * 6) % 6][0]); continue; }
+        if (!free(x, z, 0.9)) continue;
+        if (roll < 0.1) one(BULRUSH, x, z, 1.1); else one(REEDS, x, z, 0.72 + 0.4 * broad + 0.2 * near, 0.08);
+      } else if (q === BANK) {
+        if (near < 0.42 || roll > 0.72 || !free(x, z, 0.8)) continue;
+        if (roll < 0.34) one(REEDS, x, z, 0.62 + 0.3 * near); else if (roll < 0.5) one(BULRUSH, x, z, 0.85); else one(roll < 0.6 ? GOLDENROD : MEADOW, x, z, 1.1, 0, WHITE);
+      } else if (q === DUNE) {
+        // lyme grass in tongues out over the sand, dog roses and sea buckthorn in thickets at its back
+        if (near > 0.6 && broad > 0.5) { if (roll < 0.62 && free(x, z, 0.7)) { const s = 1.1 + 0.9 * hash(z, x, 2); if (broad > 0.62) bush(BUCKTHORN, x, z, s * 1.3, s * 1.25); else bush(ROSE, x, z, s * 1.15, s * 0.8, 0, roll < 0.5 ? PINK : WHITE); } } else if (near > 0.44 && roll < 0.8 && free(x, z, 0.5)) one(LYME, x, z, 0.55 + 0.75 * near);
+      } else if (q === WILD) {
+        if (roll < 0.02 && broad > 0.45 && free(x, z, 1.6)) { const s = 1.5 + 1.3 * hash(z, x, 2); bush(SHRUB, x, z, s * 1.2, s, 0.1 * (broad - 0.5)); continue; }
+        if (near < 0.4 || !free(x, z, 0.6)) continue;
+        if (broad > 0.56 && roll < 0.8) one(GOLDENROD, x, z, 0.85 + 0.35 * near); else if (roll < 0.75) one(MEADOW, x, z, 1.15, 0.1, broad < 0.4 ? VIOLET : roll < 0.3 ? BLUE : PINK); else if (roll < 0.8) one(PLUME, x, z, 0.62, 0.15);
+      } else if (q === PLOTS) {
+        if (near < 0.45 || roll > 0.5 || !free(x, z, 0.7)) continue;
+        const M = MIXES[Math.floor(hash(Math.floor(x / 14), Math.floor(z / 14)) * 6)], f = M[Math.floor(hash(x, z, 3) * 3)];
+        if (roll < 0.12) bush(SHRUB, x, z, 1.3, 1.1); else one(roll < 0.24 ? DAHLIA : roll < 0.36 ? PHLOX : roll < 0.42 ? HOLLYHOCK : ASTER, x, z, 0.95, 0, f);
+      } else if (q === GRAVES) {
+        if (roll < 0.06 && free(x, z, 0.8)) bush(roll < 0.035 ? CONIFER : FINE, x, z, 0.8, 1.2 + hash(z, x, 2)); else if (roll < 0.12 && free(x, z, 0.6)) one(ASTER, x, z, 0.7, 0, MIXES[Math.floor(roll * 97) % 6][0]);
+      } else if (q === PARK) {
+        // a park's lawn: shrubs in groups of a kind, and a strip left to flower where the noise says so
+        if (broad > 0.6 && near > 0.4) { if (roll < 0.9 && free(x, z, 0.6)) one(MEADOW, x, z, 1.15 + 0.35 * near, 0.04, near > 0.62 ? BLUE : PINK); continue; }
+        if (broad < 0.36 && near > 0.66 && roll < 0.55 && free(x, z, 1.1)) { const kind = Math.floor(hash(Math.floor(x / 22), Math.floor(z / 22), 4) * 4), s = 0.9 + 0.8 * hash(z, x, 2); bush([SHRUB, FINE, ROSE, FINE][kind], x, z, s * 1.25, s, kind === 3 ? 0.5 : 0, [0, 0, PINK, 0][kind]); }
+      }
+    }
+    if (jobs.late()) yield;
+  }
+}
+
+// ------------------------------------------------------------------ a house's garden
+const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
+const GARDEN = new Set([KIND.timber, KIND.cottage, KIND.stonetimber, KIND.modernwood, KIND.modern, KIND.plaster]);
+function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
+  const o = (row0 + D.h32[H.h * 3 + 2]) * 32, rec = rows[o + 3], seed = hash(H.x, H.z), home = GARDEN.has(rec) && H.r < 15, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element, X = s.x0 + MID, Z = s.z0 + MID;
+  if (!home && !flats && rec !== KIND.classic && rec !== KIND.redbrick && rec !== KIND.office) return;
+  const y0 = D.h16[H.h * 4] * 0.01, M = MIXES[Math.floor(seed * 5.99)], style = Math.floor(hash(H.z, H.x, 1) * 8), f = (x, z) => M[Math.floor(hash(x, z, 3) * 2.99)];
+  const grass = (x, z) => world.surfaceAt(x, z) === SURFACE.GRASS && world.kerbAt(x, z) === 0, clear = (x, z, r) => grass(x, z) && grass(x + r, z) && grass(x - r, z) && grass(x, z + r) && grass(x, z - r);
+  const sheet = (cell, x, z, k, yaw, flo = 0, hot = 0) => { const P = PLANT[cell], v = k * (0.86 + 0.28 * hash(x, z, 6)); out.push(SHEET, cell, x, world.heightAt(x, z) - 0.03, z, yaw, P[0] * v, P[1] * v, leaf(P[3] * (0.86 + 0.28 * hash(x, z, 8)), hot), flo); };
+  const bush = (cell, x, z, w, h, flo = 0, hot = 0) => out.push(BUSH, cell, x, world.heightAt(x, z) - 0.03, z, hash(x, z, 5) * 6.283, w * 1.05, h * 1.02, leaf(PLANT[cell][3] * (0.86 + 0.28 * hash(x, z, 8)), hot), flo);
+  let vines = 0;
+  for (let w = H.w0; w < H.w1; w++) {
+    const a = w * 7, b = w * 5, st = D.w8[b + 3];
+    if (st & DORMER || D.w16[a + 6] > 90) continue;                       // (a dormer, a wall that stands on another roof)
+    const ax = X + D.w16[a] / SC, az = Z + D.w16[a + 1] / SC, dx = (D.w16[a + 2] - D.w16[a]) / SC, dz = (D.w16[a + 3] - D.w16[a + 1]) / SC, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, nx = -uz, nz = ux, yaw = Math.atan2(nx, nz), top = D.w16[a + 4] * 0.01;
+    if (L < 1.8 || top < 1.8) continue;
+    const nc = D.w8[b], door = D.w8[b + 2], at = nc && door < nc ? EDGE + (door + 0.5) * (L - 2 * EDGE) / nc : -9, h = hash(ax + az, L, 2);
+    // a vine up a wall: a bare gable first, the old masonry most
+    if (vines < 1 && L > 3 && top > 3 && seed > (rec === KIND.classic || rec === KIND.redbrick ? 0.72 : home ? 0.88 : 0.95) && (nc < 2 || h > 0.8)) {
+      vines++;
+      const n = Math.max(1, Math.min(3, Math.floor(L / 2.6))), red = hash(H.z, H.x, 7);
+      for (let k = 0; k < n; k++) {
+        const u = L * (k + 0.5) / n, x = ax + ux * u, z = az + uz * u, hh = Math.min(top - 0.3, (0.62 + 0.38 * hash(k, seed, 1)) * Math.min(top, 6.5)), ww = Math.min(L / n * 1.25, 3.4);
+        if (Math.abs(u - at) < ww * 0.5 + 0.4) continue;
+        out.push(WALL, VINE, x + nx * 0.03, y0 - 0.1, z + nz * 0.03, yaw, ww, hh, leaf(PLANT[VINE][3], red > 0.5 ? 0.35 : 0), 0);
+      }
+      continue;
+    }
+    if (h > (home ? 0.8 : 0.4) || L < 2.2) continue;
+    // the bed along the wall: a row 0.6 m off it, before it lower things
+    const shade = nz < -0.5, kind = flats || rec === KIND.office ? 6 : shade && style !== 2 ? 5 : style, gap = kind === 1 ? 1.05 : kind === 6 ? 0.8 : kind === 2 ? 1.15 : 0.62;
+    for (let u = 0.5 + gap * 0.3; u < L - 0.4; u += gap * (0.9 + 0.2 * hash(u, seed, 2))) {
+      if (Math.abs(u - at) < 1.25) continue;
+      const off = 0.52 + 0.14 * hash(u, seed, 3), x = ax + ux * u + nx * off, z = az + uz * u + nz * off, r = hash(x, z, 4), fx = x + nx * 0.42, fz = z + nz * 0.42;
+      if (!grass(x, z) || !grass(fx + nx * 0.4, fz + nz * 0.4) || Math.abs(world.heightAt(x, z) - y0) > 1.6) continue;
+      if (kind === 1) { bush(HYDRANGEA, x, z, 1.15 + 0.3 * r, 0.9 + 0.35 * r, M[0] === RED ? WHITE : M[Math.floor(seed * 40) % 2]); continue; }
+      if (kind === 2) { bush(ROSE, x, z, 1.0 + 0.3 * r, 0.85 + 0.4 * r, f(x, z)); if (r < 0.6) sheet(ASTER, fx + nx * 0.2, fz + nz * 0.2, 0.7, yaw, VIOLET); continue; }
+      if (kind === 5) { sheet(HOSTA, x, z, 0.95 + 0.3 * r, yaw, LILAC); if (r < 0.4) sheet(HOSTA, fx, fz, 0.8, yaw + 1, WHITE); continue; }
+      if (kind === 6) { if (hash(Math.floor(u / 7), seed) < 0.72) bush(flats && seed < 0.3 ? ROSE : FINE, x + nx * 0.15, z + nz * 0.15, 1.3, 0.75 + 0.35 * seed, ROSY, seed > 0.8 ? 0.45 : 0); continue; }
+      if (kind === 7) { if (r < 0.5) bush(r < 0.2 ? CONIFER : FINE, x, z, 0.8, 0.8 + r, 0, r > 0.4 ? 0.4 : 0); else sheet(PLUME, x, z, 0.6 + 0.2 * r, yaw); continue; }
+      // a cottage's border: tall ones at the wall, middling and low ones before them
+      sheet(r < 0.3 && top > 2.4 ? HOLLYHOCK : r < 0.56 ? PHLOX : r < 0.8 ? DAHLIA : PLUME, x, z, r < 0.3 ? 0.9 : r < 0.8 ? 0.95 : 0.55, yaw + (r - 0.5), f(x, z));
+      sheet(hash(x, z, 9) < 0.45 ? ASTER : BORDER, fx, fz, 0.9, yaw + (r - 0.5) * 0.6, f(fx, fz));
+    }
+  }
+  // the yard round a small house: a few shrubs of the garden's own kinds, clear of its walls and its neighbours'
+  if (!home) return;
+  for (let k = 0; k < 11; k++) {
+    const a = 6.283 * hash(seed * 90, k, 1), d = H.r + 1.4 + 7.5 * hash(seed * 90, k, 2), x = H.x + Math.cos(a) * d, z = H.z + Math.sin(a) * d, r = hash(x, z, 4), q = zoneAt(x, z);
+    if (q !== HOME && q !== 0 && q !== PLOTS) continue;
+    if (!clear(x, z, 1.5) || fenced(x, z) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4 || world.roofAt(x + 1.2, z + 1.2) > world.heightAt(x, z) + 0.4 || world.roofAt(x - 1.2, z - 1.2) > world.heightAt(x, z) + 0.4) continue;
+    if (r < 0.3) { const v = 1.5 + 1.0 * hash(z, x, 2); bush(SHRUB, x, z, v * 1.1, v, 0, hash(x, z, 7) > 0.82 ? 0.75 : 0); }
+    else if (r < 0.5) bush(FINE, x, z, 1.3 + r, 1.0 + r, 0, r > 0.44 ? 0.5 : 0);
+    else if (r < 0.64) bush(HYDRANGEA, x, z, 1.35, 1.15, M[0] === RED ? WHITE : M[0]);
+    else if (r < 0.76) bush(CONIFER, x, z, 0.85, 1.3 + 1.3 * hash(z, x, 2));
+    else if (r < 0.86) bush(ROSE, x, z, 1.2, 1.0, f(x, z));
+    else sheet(PLUME, x, z, 0.8, a);
+  }
+}
+
+// ------------------------------------------------------------------ near the car
+// houses: the town's recipes (src/world/tartu/houses.js createTartuHouses: has, ask, rows, first)
+// lamps(fn): fn(x, y, z, yaw) for each lamp post of the map squares that are in (props.js), for the baskets of petunias
+export function createGreens(scene, world, houses, { phone = false, shadows = true, send = null, lamps = null } = {}) {
+  if (!GREENS || typeof createImageBitmap !== 'function') return null;
+  const REACH = phone ? 0.52 : 1, FAR = 120 * REACH, room = phone ? [1500, 420, 40] : [6500, 2100, 160], uniforms = { time: { value: 0 }, eye: { value: new THREE.Vector3() } };
+  const chunks = new Map(), known = new Map(), pieces = [];
+  let state = 0, got = null, lx = 1e9, lz = 1e9, filling = false, come = 0, zone = null;
+  world.onSectorLoad(() => { come ||= performance.now(); });
+  const zoneAt = (x, z) => { const a = Math.floor((x - GX) / GC), b = Math.floor((z - GZ) / GC); return a < 0 || b < 0 || a >= zone.w || b * zone.w + a >= zone.v.length ? 0 : zone.v[b * zone.w + a]; };
+
+  function* build() {
+    const t0 = performance.now();
+    while (got.ok === undefined && performance.now() - t0 < 20000) yield 'wait';
+    if (!got.ok) return;
+    zone = got.zone;
+    yield* hedgesIn(got.lines);
+    jobs.upload(got.tex); send?.(got.tex); yield;
+    const { m, d } = materials(got.tex, uniforms);
+    for (const [k, make] of [sheetShape, bushShape, wallShape].entries()) {
+      const g = make(), cap = room[k], aP = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4), bytes = () => new THREE.InstancedBufferAttribute(new Uint8Array(cap * 4), 4, true), aS = bytes(), aT = bytes(), aF = bytes();
+      for (const [name, at] of [['aP', aP], ['aS', aS], ['aT', aT], ['aF', aF]]) { at.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, at); }
+      g.instanceCount = 0;
+      const mesh = new THREE.Mesh(g, m);
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+      mesh.name = `parnu greens ${['sheets', 'bushes', 'walls'][k]}`; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
+      mesh.castShadow = shadows && k === BUSH; if (mesh.castShadow) mesh.customDepthMaterial = d;
+      mesh.userData.shadowStill = true; mesh.userData.noOcc = true;           // (filled again as the car goes: that is no moving thing)
+      haze.inAside(mesh, false);
+      mesh.onBeforeRender = (r, sc, cam) => { uniforms.eye.value.setFromMatrixPosition(cam.matrixWorld); };
+      pieces.push({ mesh, g, cap, aP, aS, aT, aF, n: 0 }); scene.add(mesh);
+      yield;
+    }
+    state = 2;
+  }
+
+  // the houses of a map square, each with its garden worked out when the car first comes near
+  function housesOf(s) {
+    const key = `${s.sx}_${s.sz}`;
+    if (!houses.has(key)) return { l: [] };
+    const f = houses.ask(key);
+    if (!f || !f.done || (f.D && !f.own)) return null;
+    const D = f.D, l = [];
+    if (!D) return { l };
+    const first = new Int32Array(D.houses + 1).fill(-1);
+    for (let i = D.walls - 1; i >= 0; i--) first[D.w16[i * 7 + 5]] = i;
+    first[D.houses] = D.walls;
+    for (let h = D.houses - 1; h >= 0; h--) if (first[h] < 0) first[h] = first[h + 1];
+    for (let h = 0; h < D.houses; h++) {
+      if (f.own[h] || first[h] === first[h + 1]) continue;
+      const x = s.x0 + D.h16[h * 4 + 2] * 0.05, z = s.z0 + D.h16[h * 4 + 3] * 0.05;
+      let r = 0;
+      for (let w = first[h]; w < first[h + 1]; w++) r = Math.max(r, Math.hypot(s.x0 + MID + D.w16[w * 7] / SC - x, s.z0 + MID + D.w16[w * 7 + 1] / SC - z));
+      l.push({ x, z, r, h, w0: first[h], w1: first[h + 1], items: null });
+    }
+    return { l, D, row0: houses.first[key] };
+  }
+  // the gardens' hedges, measured (yards.js): each stretch between two of its points in the chunk its middle stands in
+  // (and where any fence or hedge runs, in cells of 2 m, a bit each: no shrub is planted into one)
+  const hedges = new Map(), F = { w: 0, on: null };
+  const fenced = (x, z) => {
+    if (F.on === null) return false;
+    for (let k = 0; k < 4; k++) { const c = Math.floor((x - GX + (k & 1 ? 0.8 : -0.8)) / 2) + Math.floor((z - GZ + (k & 2 ? 0.8 : -0.8)) / 2) * F.w; if (F.on[c >> 3] >> (c & 7) & 1) return true; }
+    return false;
+  };
+  function* hedgesIn(lines) {
+    if (lines.length) { F.w = zone.w * 2; F.on = new Uint8Array(zone.v.length * 4 >> 3); }
+    for (const L of lines) {
+      for (let i = 0; i + 5 < L.p.length; i += 3) {
+        const x = L.p[i], z = L.p[i + 1], n = Math.ceil(Math.hypot(L.p[i + 3] - x, L.p[i + 4] - z));
+        for (let k = 0; k <= n; k++) { const c = Math.floor((x + (L.p[i + 3] - x) * k / n - GX) / 2) + Math.floor((z + (L.p[i + 4] - z) * k / n - GZ) / 2) * F.w; F.on[c >> 3] |= 1 << (c & 7); }
+      }
+      if (L.kind !== HEDGE) continue;
+      const q = posts(L.p, 6), seed = hash(q[0][0], q[0][1], 2);
+      for (let i = 0; i + 1 < q.length; i++) {
+        const a = q[i], b = q[i + 1], key = Math.floor((a[0] + b[0]) / 2 / CHUNK) * 4096 + Math.floor((a[1] + b[1]) / 2 / CHUNK);
+        let l = hedges.get(key); if (!l) hedges.set(key, (l = []));
+        l.push(a[0], a[1], a[2], b[0], b[1], b[2], L.x / 50, seed);
+      }
+      if (jobs.late()) yield;
+    }
+  }
+  // one chunk's hedges: bushes of one kind side by side, closed as a clipped hedge is, each a little its own
+  function hedgePlants(l, out) {
+    for (let i = 0; i < l.length; i += 8) {
+      const ax = l[i], az = l[i + 1], L = Math.hypot(l[i + 3] - ax, l[i + 4] - az), wide = Math.max(0.95, l[i + 6] * 1.25), seed = l[i + 7], tall = Math.max(l[i + 2], l[i + 5]);
+      const cell = tall > 1.9 && seed < 0.45 ? SHRUB : seed < 0.4 ? CONIFER : FINE, hot = seed > 0.9 ? 0.5 : 0, step = Math.min(1.5, wide * 0.62) * (phone ? 1.35 : 1), n = Math.max(1, Math.round(L / step));
+      for (let k = 0; k < n; k++) {
+        const f = (k + 0.5) / n, x = ax + (l[i + 3] - ax) * f, z = az + (l[i + 4] - az) * f;
+        if (world.surfaceAt(x, z) === SURFACE.PAVED || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
+        out.push(BUSH, cell, x, world.heightAt(x, z) - 0.05, z, hash(x, z, 5) * 6.283, wide * (0.95 + 0.2 * hash(z, x, 3)), Math.min(4.8, l[i + 2] + (l[i + 5] - l[i + 2]) * f + 0.12), leaf(PLANT[cell][3] * (0.8 + 0.2 * hash(x, z, 8)), hot), 0);
+      }
+    }
+  }
+
+  // two balls of petunias on each lamp post of the old town and the resort's streets, 3 m up, as the town hangs them
+  const baskets = [], inTown = (x, z) => BASKETS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+  const basket = (x, y, z, yaw) => {
+    const M = MIXES[Math.floor(hash(Math.floor(x / 90), Math.floor(z / 90)) * 5.99)], P = PLANT[PETUNIA], c = Math.cos(yaw + 1.571), n = Math.sin(yaw + 1.571);
+    for (const e of [-1, 1]) baskets.push(SHEET, PETUNIA, x + n * 0.42 * e, y + 2.75, z + c * 0.42 * e, hash(x, z, e + 3) * 6.283, P[0] * 0.95, P[1] * 0.95, leaf(P[3]), M[e < 0 ? 0 : 1]);
+  };
+  const near = [];
+  const sectorOf = (x, z) => { const S = world.meta.sector.size; for (const s of world.sectors.values()) if (x >= s.x0 && x < s.x0 + S && z >= s.z0 && z < s.z0 + S) return s; return null; };
+  function* fill(cx, cz) {
+    const S = world.meta.sector.size, far = FAR + STEP;
+    near.length = 0;
+    for (const [k, s] of world.sectors) {
+      if (s.state !== 'ready' || cx < s.x0 - far || cx > s.x0 + S + far || cz < s.z0 - far || cz > s.z0 + S + far) { known.delete(k); continue; }
+      let I = known.get(k);
+      if (!I || I.of !== s) { s.greens = k; I = { of: s, houses: null }; known.set(k, I); }
+      if (!I.houses && s.buildings?.nv) { I.houses = housesOf(s); if (!I.houses) come ||= performance.now(); if (jobs.late()) yield; }
+      for (const h of I.houses?.l ?? []) {
+        const d = Math.hypot(h.x - cx, h.z - cz) - h.r;
+        if (d > far) { if (d > far * 2) h.items = null; continue; }
+        if (h.items === null) { const a = []; housePlants(world, zoneAt, fenced, s, I.houses.D, houses.rows(), I.houses.row0, h, a); h.items = Float64Array.from(a); if (jobs.late()) yield; }
+        if (h.items.length) near.push([d, h.items]);
+      }
+    }
+    const c0 = Math.floor((cx - far) / CHUNK), c1 = Math.floor((cx + far) / CHUNK), d0 = Math.floor((cz - far) / CHUNK), d1 = Math.floor((cz + far) / CHUNK);
+    for (const [key, c] of chunks) if (Math.hypot(c.x - cx, c.z - cz) > far * 2 + CHUNK) chunks.delete(key);
+    for (let a = c0; a <= c1; a++) {
+      for (let b = d0; b <= d1; b++) {
+        const X = a * CHUNK, Z = b * CHUNK, d = Math.hypot(Math.max(X - cx, 0, cx - X - CHUNK), Math.max(Z - cz, 0, cz - Z - CHUNK)), key = a * 4096 + b;
+        if (d > far) continue;
+        let c = chunks.get(key);
+        if (!c) {
+          const s = sectorOf(X + 16, Z + 16), I = s && known.get(s.greens);
+          if (!s || s.state !== 'ready' || !I) { come ||= performance.now(); continue; }
+          const out = [];
+          yield* chunkPlants(world, zoneAt, fenced, X, Z, phone ? 2.6 : 1.9, out);
+          hedgePlants(hedges.get(key) || [], out);
+          c = { x: X + CHUNK / 2, z: Z + CHUNK / 2, items: Float64Array.from(out) };
+          chunks.set(key, c);
+          yield;
+        }
+        if (c.items.length) near.push([d, c.items]);
+      }
+    }
+    baskets.length = 0;
+    if (lamps) { lamps((x, y, z, yaw) => { if (Math.hypot(x - cx, z - cz) < 70 * REACH + STEP && inTown(x, z)) basket(x, y, z, yaw); }); if (baskets.length) near.push([0, baskets]); if (jobs.late()) yield; }
+    near.sort((a, b) => a[0] - b[0]);
+    for (const p of pieces) p.n = 0;
+    for (let q = 0; q < near.length; q++) { put(near[q][1], cx, cz); if (jobs.late()) yield; }
+    for (const p of pieces) {
+      p.g.instanceCount = p.n;
+      for (const at of [p.aP, p.aS, p.aT, p.aF]) { at.clearUpdateRanges(); if (p.n) { at.addUpdateRange(0, p.n * 4); at.needsUpdate = true; } }
+    }
+    filling = false;
+  }
+  function put(a, cx, cz) {
+    for (let i = 0; i < a.length; i += N) {
+      const p = pieces[a[i]], cell = a[i + 1], x = a[i + 2], z = a[i + 4], P = PLANT[cell];
+      if (p.n >= p.cap) continue;
+      // (each its own reach, so a stand thins out before it is gone)
+      const rch = P[2] * REACH * (0.6 + 0.4 * hash(x, z, 11)), dx = x - cx, dz = z - cz;
+      if (dx * dx + dz * dz > (rch + STEP) * (rch + STEP)) continue;
+      const o = p.n * 4, A = p.aP.array, S = p.aS.array, T = p.aT.array, F = p.aF.array, t = a[i + 8], f = a[i + 9];
+      A[o] = x; A[o + 1] = a[i + 3]; A[o + 2] = z; A[o + 3] = a[i + 5];
+      S[o] = Math.min(255, a[i + 6] * 50); S[o + 1] = Math.min(255, a[i + 7] * 50); S[o + 2] = cell; S[o + 3] = rch / 2;
+      // (its colour kept as a square root, so dark leaves keep their steps)
+      T[o] = Math.sqrt(((t >> 16) & 255) / 127 / 4) * 255; T[o + 1] = Math.sqrt(((t >> 8) & 255) / 127 / 4) * 255; T[o + 2] = Math.sqrt((t & 255) / 127 / 4) * 255; T[o + 3] = a[i] === SHEET ? (P[1] > 1 ? 255 : 120) : a[i] === BUSH ? 60 : 0;
+      F[o] = (f >> 16) & 255; F[o + 1] = (f >> 8) & 255; F[o + 2] = f & 255; F[o + 3] = 0;
+      p.n++;
+    }
+  }
+
+  return {
+    info: () => ({ state, chunks: chunks.size, plants: pieces.map((p) => p.n) }),
+    update(car) {
+      if (!car) return;
+      if (state === 0) {
+        if (car.x < GX - 130) return;             // (nothing of it grows at the Audru laps: they ask for none of it)
+        state = 1; const g = got = {};
+        Promise.all([picture('/data/prn/bake/greens.webp', phone ? 1 : 0), zones(), YARDS ? yardLines().catch(() => []) : []]).then(([tex, z, lines]) => { g.tex = tex; g.zone = z; g.lines = lines; g.ok = true; }, (err) => { console.warn('greens', err); g.ok = false; });
+        jobs.add(build, 'parnu greens');
+        return;
+      }
+      if (state !== 2) return;
+      uniforms.time.value = performance.now() / 1000;
+      if (filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900))) return;
+      come = 0; lx = car.x; lz = car.z; filling = true;
+      const x = car.x, z = car.z;
+      jobs.add(function* () { yield* fill(x, z); }, 'parnu greens');
+    },
+  };
+}

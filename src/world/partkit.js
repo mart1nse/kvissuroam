@@ -8,44 +8,60 @@ import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 
 const STEP = 9;                                  // m driven between two fillings
+const GONE = 255;                                // (a unit no kit has)
 const N = 11;                                    // figures an item: unit, x, y, z, yaw, pitch, sx, sy, sz, colour (-1 plain white), how far out it is solid
 
 // ------------------------------------------------------------------ the one material
 const VERT = `
   attribute vec4 aCol; attribute vec4 aIn; attribute vec2 aShade;
   flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;`;
-function material(ao) {
+// A sheet of netting or of thin bars (tools/prn/blender/fences.py WEAVES), for a kit that says `weave`: the wires' share of
+// each pixel (each line drawn at least a pixel wide and as much fainter), left out by a screen pattern, gone by 60 m
+const WEAVE = `
+        flat varying float vWeave;
+        float wire(float p, float period, float w) {
+          float d = max(fwidth(p), 1e-5), dw = min(max(w, d), period * 0.5), g = abs(fract(p / period + 0.5) - 0.5) * period;
+          return mix(1.0 - smoothstep(dw * 0.5 - d * 0.5, dw * 0.5 + d * 0.5, g), 1.0, smoothstep(0.5, 1.0, d / period)) * clamp(w / dw, 0.0, 1.0);
+        }`;
+const WOVEN = `
+        if (vWeave > 0.5) {
+          float wv = vWeave > 2.5 ? wire(vPP.x, 0.125, 0.018) : vWeave > 1.5 ? max(wire(vPP.x + vPP.y, 0.075, 0.0045), wire(vPP.x - vPP.y, 0.075, 0.0045)) : max(wire(vPP.x, 0.05, 0.005), wire(vPP.y, 0.2, 0.009));
+          if (wv * (1.0 - smoothstep(28.0, 60.0, vWeaveD)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.94 + 0.04) discard;
+        }`;
+function material(ao, weave) {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (sh) => {
     sh.uniforms.tShade = { value: ao };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VERT}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VERT}${weave ? 'flat varying float vWeave; varying float vWeaveD;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 pc = mix(aIn.rgb, aCol.rgb, step(0.5, aCol.a));
         vLit = step(0.5, aCol.a) * step(aCol.a, 0.998);
         vPCol = pc * pc * (0.68 + 0.32 * pc); vShadeAt = aShade; vPP = position * 0.005;
         float rch = aIn.a * 510.0;
-        vGone = smoothstep(rch * 0.86, rch, distance(instanceMatrix[3].xyz, cameraPosition));`);
+        vGone = smoothstep(rch * 0.86, rch, distance(instanceMatrix[3].xyz, cameraPosition));
+        ${weave ? 'vWeave = aCol.a < 0.5 && aCol.r < 0.5 ? floor(aCol.r * 255.0 + 0.5) : 0.0; vWeaveD = distance((instanceMatrix * vec4(position.xyz, 1.0)).xyz, cameraPosition);' : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;
-        uniform sampler2D tShade;
+        uniform sampler2D tShade;${weave ? `${WEAVE} varying float vWeaveD;` : ''}
         float pR(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }`)
       .replace('#include <color_fragment>', `
-        if (vGone > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vGone) discard;
+        if (vGone > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vGone) discard;${weave ? WOVEN : ''}
         diffuseColor.rgb = vPCol * (0.93 + 0.1 * pR(floor(vPP * 23.0)) * (1.0 - smoothstep(0.0, 0.05, fwidth(vPP.x) + fwidth(vPP.y))));
         ${ao ? 'diffuseColor.rgb *= mix(0.28, 1.0, texture2D(tShade, vShadeAt).r);' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vPCol * vec3(0.95, 0.72, 0.42) * vLit;`);      // (a lantern's glass)
   };
-  m.customProgramCacheKey = () => `house parts${ao ? '' : ' plain'}`;
+  m.customProgramCacheKey = () => `house parts${ao ? '' : ' plain'}${weave ? ' woven' : ''}`;
   return m;
 }
 
-// units: a unit [name, how far it is seen (m), room for copies, the same two on a phone (0: none there), whether it casts],
-//   in the file's order; url: the baked file without its ending (<url>.bin, <url>-ao.png); name: the pieces' own
+// units: a unit [name, how far it is seen (m), room for copies, the same two on a phone (0: none there), whether it casts,
+//   half its width as a solid where that is not a porch's], in the file's order; url: the baked file without its ending (<url>.bin, <url>-ao.png); name: the pieces' own
 // index(sector): { l: its houses [{ x, z, r, ... }], ... }, or null while it cannot say yet
 // items(I, h, sector, out): the parts of one house pushed into `out`, N figures each
 // ready(): the parts are in the scene
-export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null }) {
+// weave: some of its units are netting or bars (WEAVE)
+export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false }) {
   const R = Math.max(...units.map((u) => u[1])), kits = [], known = new Map();
   let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0;
   world.onSectorLoad(() => { come ||= performance.now(); });      // (a square that has come since the last filling)
@@ -56,7 +72,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     while (got.buf === undefined && performance.now() - t0 < 15000) yield 'wait';
     if (!got.buf) return;
     if (got.tex) { got.tex.flipY = true; got.tex.colorSpace = THREE.NoColorSpace; got.tex.anisotropy = 4; }
-    const dv = new DataView(got.buf), mat = material(got.tex);
+    const dv = new DataView(got.buf), mat = material(got.tex, weave);
     for (let k = 0, o = 4; k < dv.getUint32(0, true); k++) {
       const n = dv.getUint32(o, true); o += 4;
       const cap = roomOf(k);
@@ -147,7 +163,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     const a = h.items;
     for (let i = 0; i < a.length; i += N) {
       const k = a[i], kit = kits[k];
-      if (kit === null || kit.n >= kit.cap) continue;
+      if (!kit || kit.n >= kit.cap) continue;                    // (GONE too: a part that is no longer there)
       const x = a[i + 1], z = a[i + 3], rch = reachOf(k);
       if ((x - cx) * (x - cx) + (z - cz) * (z - cz) > (rch + STEP) * (rch + STEP)) continue;
       const M = kit.m.instanceMatrix.array, o = kit.n * 16, c = Math.cos(a[i + 4]) * 0.005, s = Math.sin(a[i + 4]) * 0.005, cp = Math.cos(a[i + 5]), sp = Math.sin(a[i + 5]), sx = a[i + 6], sy = a[i + 7], sz = a[i + 8];
@@ -161,12 +177,22 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     }
     if (!h.solid && h.d < 60) {
       h.solid = true;
-      for (let i = 0; i < a.length; i += N) if (a[i + 10] > 0) solids.push({ x: a[i + 1] + Math.sin(a[i + 4]) * a[i + 10] * 0.5, z: a[i + 3] + Math.cos(a[i + 4]) * a[i + 10] * 0.5, yaw: a[i + 4], hx: 0.9, hz: a[i + 10] * 0.5 });
+      for (let i = 0; i < a.length; i += N) if (a[i + 10] > 0) solids.push({ x: a[i + 1] + Math.sin(a[i + 4]) * a[i + 10] * 0.5, z: a[i + 3] + Math.cos(a[i + 4]) * a[i + 10] * 0.5, yaw: a[i + 4], hx: units[a[i]][6] ?? 0.9, hz: a[i + 10] * 0.5 });
     }
   }
 
   return {
     info: () => ({ state, houses: near.length, parts: Object.fromEntries(kits.map((k, i) => [units[i][0], k ? k.n : 0])) }),
+    near, piece: (k) => kits[k]?.m ?? null,
+    // (a part knocked off its place: out of the picture at once, and out of the next filling)
+    drop(h, i) {
+      const a = h.items, m = kits[a[i]]?.m;
+      if (m) for (let k = 0, M = m.instanceMatrix; k < m.count; k++) {
+        if (M.array[k * 16 + 12] !== a[i + 1] || M.array[k * 16 + 14] !== a[i + 3]) continue;
+        M.array[k * 16 + 13] = -900; M.addUpdateRange(k * 16, 16); M.needsUpdate = true; break;
+      }
+      a[i] = GONE;
+    },
     // (what stands on the houses has changed: every square's are asked for again)
     again() { lx = 1e9; for (const I of known.values()) I.old = true; },
     update(car) {

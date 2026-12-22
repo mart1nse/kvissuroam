@@ -75,3 +75,5 @@ kerbs and parts in its line of `PLACES` in `src/main.js` (left out there, neithe
 The hand-built places' forge works on Pärnu too: `node tools/tartu/forge-dump.mjs <dir> city=parnu at=places` (dev server), then
 `CITY=parnu <venv python with bpy> tools/tartu/blender/forge.py <dir>` into `public/data/prn/bake/forge` (`src/world/forge.js` reads the
 city's own folder). A place whose pieces go through `shapes()` (`src/world/tln/piritasild.js`) is offered there as `Parts` is.
+
+Rapla is the third city made so (`CITY=rapla`, the 2021 flight): what differs is in `tools/rpl/README.md`.

@@ -102,6 +102,11 @@ export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
 export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
 // (its houses are drawn as they stand there in the whole city, by Tartu's builder: src/world/tartu/houses.js, the files
 // CITY=parnu python tools/tartu/houses.py makes; the few within 45 m of an Audru lap stay as they are, tools/tartu/frame.py)
+// Rapla's town the same way, not live (Martin, 22 Dec 2026: "first do the blender look for rapla city aswell", then "rapla
+// actually track wise is currently pretty fine ... focus only on rapla city"): a Rapla page whose address says ?fin=1 shows
+// it, &rplrev=0 takes it off again. The town alone: nothing of it within reach of the kart track and the supermoto loop
+export const RPL_PREVIEW = RAPLA && FIN_FLAG && q.get('rplrev') !== '0';
+const outOfKart = (key) => { const [x, z] = key.split('_').map(Number); return !(x >= 0 && x <= 1 && z >= -1 && z <= 1); };
 // Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
 // tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
 // again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):
@@ -109,11 +114,13 @@ export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
 export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
 // (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
 // (and all of Pärnu's and Tartu's: Martin, the evening of 22 Dec 2026, "feel free to tackle all the rest of the city too")
-export const HOUSE_SQUARES = { has: () => true };
-export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
+export const HOUSE_SQUARES = { has: RAPLA ? outOfKart : () => true };
+export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
 // (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
-export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW;
-export const TOWN_DIR = PARNU || TALLINN ? 'town' : 'tartu';
+export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;
+// (a town with its gardens' fences and plants too, src/world/townfine.js)
+export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
+export const TOWN_DIR = PARNU || TALLINN || RAPLA ? 'town' : 'tartu';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts

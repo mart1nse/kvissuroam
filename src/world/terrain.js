@@ -6,13 +6,14 @@ import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
 const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poollamps=0/.test(location.search));
 import { ENV_FADE } from '../reflect.js';
 import { occlude } from '../occlude.js';
+import { TOWN } from './townfine.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 
@@ -63,10 +64,10 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 const TLN_STONE = RICH && TLN_PREVIEW;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 // (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town,
-// Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit
+// Rapla's, Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit
 // (Tallinn's: the Pirita-Kose lap; Tartu's: Toomemägi, whose floor is TOOME_FLOOR's), CALM_BOX; `?calm=0`)
-const PHOTO_CALM = RICH && (HML || PRN_PREVIEW || TLN_PREVIEW || TOOME_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
-const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : [7, 215, 420, 480]).map((v) => v.toFixed(1));
+const PHOTO_CALM = RICH && (HML || TOWN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
+const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : TOWN.circuit).map((v) => v.toFixed(1));
 // (how much of it at a point: what is laid beside the photo by its colours, a pavement's grass strip, asks this)
 export const calmAt = (x, z) => {
   if (!PHOTO_CALM) return 0;

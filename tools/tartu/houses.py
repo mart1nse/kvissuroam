@@ -115,7 +115,7 @@ def under_front(laid, x, z, y):
     return None
 
 
-PARNU = W.frame.CITY == 'parnu'
+WHOLE = W.frame.CITY in ('parnu', 'rapla')              # (a whole town, most of its houses on no photograph)
 TALLINN = W.frame.CITY == 'tallinn'
 # (colours where no photograph of a kind has been read yet)
 PLAIN = {'plaster': [[222, 205, 170], [226, 219, 205], [212, 186, 150], [205, 208, 200], [224, 200, 190]], 'cottage': [[214, 190, 128], [150, 118, 88], [176, 190, 168], [222, 214, 196], [128, 142, 128]],
@@ -124,10 +124,12 @@ PLAIN = {'plaster': [[222, 205, 170], [226, 219, 205], [212, 186, 150], [205, 20
          'modernwood': [[122, 108, 96], [168, 148, 124], [92, 92, 94]], 'stonetimber': [[206, 196, 160], [168, 146, 118], [196, 204, 190]]}
 
 
-def parnu_rule(h, read, e, A, r):
-    """Parnu's houses no photograph shows (CITY=parnu): by what the register and the open map say, by the part of the town, and
+def town_rule(h, read, e, A, r):
+    """A whole town's houses no photograph shows (frame.MIX has each town's shares): by what the register and the open map say, by the part of the town, and
     like the read ones round them. The old town and the resort have timber villas and plaster; Raama and Ulejoe cottages;
-    Mai and the edge of Ulejoe flats of concrete elements and silicate brick; past them private houses of all kinds."""
+    Mai and the edge of Ulejoe flats of concrete elements and silicate brick; past them private houses of all kinds. Rapla's old
+    street by the church has timber and plaster, its flats are silicate brick, its private houses plaster, brick and wood."""
+    X = W.frame.MIX
     x, z, use, lv = h['c'].x, h['c'].y, h['use'], h['levels'] or 0
     if use in ('garage', 'garages', 'shed', 'greenhouse', 'roof', 'carport', 'hut') or A < 45 or (h['tyyp'] == '20' and A < 130 and e < 4.4):
         return 'shed'
@@ -135,25 +137,25 @@ def parnu_rule(h, read, e, A, r):
         return 'hall'
     if use in ('retail', 'supermarket', 'commercial') and A > 500:
         return 'modern' if e > 5.5 or r < 0.5 else 'hall'
-    old = 1700 < x < 3750 and 700 < z < 3500
+    old = X['old'][0] < x < X['old'][2] and X['old'][1] < z < X['old'][3]
     near = [q for d, q in sorted(((h['c'].distance(q['c']), q) for q in read if abs(q['eaves'] - e) < max(1.6, e * 0.25) and q['look']['kind'] not in ('hall', 'office', 'shed')), key=lambda v: v[0])[:6] if d < 300]
     k = near[int(r * len(near))]['look']['kind'] if near else None
     if e < 4.7:
         if k in ('cottage', 'plaster', 'silicate', 'redbrick', 'modern', 'modernwood'):
             return k
-        row = (('cottage', 0.66), ('plaster', 0.9), ('modern', 1)) if old else (('cottage', 0.34), ('plaster', 0.6), ('silicate', 0.76), ('modern', 0.92), ('modernwood', 1))
+        row = X['low'][0 if old else 1]
     elif e < 9.4:
         if A > 700:
             return 'silicate' if r < 0.4 else 'plaster' if r < 0.75 else 'modern'
         if k and not (k == 'classic' and not old):
             return k
-        row = (('timber', 0.62), ('plaster', 0.92), ('modern', 1)) if old else (('plaster', 0.4), ('silicate', 0.6), ('timber', 0.78), ('modern', 1))
+        row = X['mid'][0 if old else 1]
     else:
         if k and k not in ('cottage', 'shed', 'timber'):
             return k
         if A < 260:
             return 'plaster' if r < 0.5 else 'modern'
-        row = (('element', 0.75), ('silicate', 1)) if lv >= 5 or e > 13.5 else (('silicate', 0.5), ('block', 0.75), ('modern', 1))
+        row = X['tall'][0 if lv >= 5 or e > 13.5 else 1]
     return next(k for k, p in row if r < p or p == 1)
 
 
@@ -381,7 +383,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             continue
         H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws), base=s['B'][a] * 0.01))
     # (Tartu's first eleven squares by the rule they were first made by, so they stay as they were looked at)
-    wide = PARNU or not TALLINN and key not in W.frame.FIRST
+    wide = WHOLE or not TALLINN and key not in W.frame.FIRST
     all_fp = near['fp']
     tree = near['tree']
     for h in H:
@@ -477,8 +479,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     def rule(h):
         """A house no photograph shows: like its neighbours of about its height."""
         e, A, r = h['eaves'], h['area'], rnd(h['id'])
-        if PARNU:
-            return parnu_rule(h, read, e, A, r)
+        if WHOLE:
+            return town_rule(h, read, e, A, r)
         if TALLINN:
             k, c = tallinn_rule(h, e, A), h['seen']
             red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
@@ -582,10 +584,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         ch = max(l['wall']) - min(l['wall'])
         k = 0.84 * (1 if ch < 80 else (80 + (ch - 80) * 0.45) / ch)
         wall = l['wall'] if l.get('hand') else [int(v * k + (lum * 0.5 + 95) * 0.16 + lum * (0.84 - k)) for v in l['wall']]
-        if wide and not PARNU and kind in ('element', 'block', 'plaster', 'modern', 'hall', 'office') and wall[0] - wall[1] > 34:
+        if wide and not WHOLE and kind in ('element', 'block', 'plaster', 'modern', 'hall', 'office') and wall[0] - wall[1] > 34:
             k, lum = 34 / (wall[0] - wall[1]), sum(wall) / 3 * 0.6 + 170 * 0.4      # (a big smooth wall in brick red or deep orange burns under the evening sun: a faded one)
             wall = [int(min(255, lum + (v - sum(wall) / 3) * k)) for v in wall]
-        if PARNU and kind != 'redbrick' and not l.get('hand') and h['eaves'] > 6:      # (a whole block of flats in one strong colour stands out of the town)
+        if WHOLE and kind != 'redbrick' and not l.get('hand') and h['eaves'] > 6:      # (a whole block of flats in one strong colour stands out of the town)
             hi_, lo_ = max(wall), min(wall)
             if hi_ - lo_ > 0.32 * hi_:
                 wall = [min(255, int((hi_ - (hi_ - v) * (0.32 * hi_) / (hi_ - lo_)) * 1.1)) for v in wall]
@@ -794,7 +796,7 @@ def feet(k):
 def seen_walls():
     """The walls' colours as street photographs have them (tools/realism/colours.py samples them), by square and base."""
     seen = {}
-    if PARNU or TALLINN:                           # (what tools/realism/colours.py sampled off the walls themselves, marked by 0x1000000)
+    if WHOLE or TALLINN:                           # (what tools/realism/colours.py sampled off the walls themselves, marked by 0x1000000)
         sq = dict(json.load(open(os.path.join(W.DATA, 'walls.json')))['sectors'])
         sv = os.path.join(W.DATA, 'sv')            # (Tallinn's outer squares bring theirs)
         for f in sorted(os.listdir(sv)) if os.path.isdir(sv) else []:

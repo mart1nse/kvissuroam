@@ -1,7 +1,7 @@
 // Tartu's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks/, a file a map square, tools/tartu/walks.py;
 // 22 Dec 2026, Martin: "real life pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 // On a dev server (`npx vite --port 5198`), about a minute:
-//   node tools/tartu/walks-test.mjs [port=5198] [city=parnu]
+//   node tools/tartu/walks-test.mjs [port=5198] [city=parnu|rapla]
 // - nothing of it within 40 m of the city's timed laps, and nothing at all without ?fin=1 or with the remaster's off switch;
 // - the ground stands up by the measured height behind a kerb, not on the street before it, and is a pavement to the wheels;
 // - what is drawn is what the wheels stand on;
@@ -11,12 +11,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').slice(5);
-const PARNU = process.argv.includes('city=parnu'), CITY = PARNU ? 'parnu' : 'tartu', OFF = PARNU ? 'prnrev=0' : 'toome=0';
-const root = new URL('../../', import.meta.url), lap = (PARNU ? ['audru', 'audrurx'] : ['track', 'raadi', 'dragpath']).flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
-const DIR = PARNU ? 'public/data/prn/town/walks/' : 'public/data/tartu/walks/';
-const files = readdirSync(new URL(DIR, root)).filter((f) => f.endsWith('.bin')).map((f) => DIR + f)
+const CITY = (process.argv.find((a) => a.startsWith('city=')) || 'city=tartu').slice(5);
+// (its switch off; its laps; its file, or its folder of one a map square; where the drawing is compared: Karlova, the old
+// town, Annelinn and Tammelinn; the old town and Endla; Rapla's church and Jaama tn)
+const { OFF, laps, file, dir, DRAWN } = {
+  tartu: { OFF: 'toome=0', laps: ['track', 'raadi', 'dragpath'], dir: 'public/data/tartu/walks/', DRAWN: [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]] },
+  parnu: { OFF: 'prnrev=0', laps: ['audru', 'audrurx'], dir: 'public/data/prn/town/walks/', DRAWN: [[3230, 2160], [2790, 1870]] },
+  rapla: { OFF: 'rplrev=0', laps: ['rapla', 'raplasm'], file: 'public/data/rpl/town/walks.bin', DRAWN: [[-2765, 2100], [-440, 3640]] },
+}[CITY];
+const root = new URL('../../', import.meta.url), lap = laps.flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
+const files = (file ? [file] : readdirSync(new URL(dir, root)).filter((f) => f.endsWith('.bin')).map((f) => dir + f))
   .map((f) => { const b = readFileSync(new URL(f, root)); return b[0] === 0x1f ? gunzipSync(b) : b; });
-const DRAWN = PARNU ? [[3230, 2160], [2790, 1870]] : [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]];      // (where the drawing is compared: the old town and Endla; Karlova, the old town, Annelinn and Tammelinn)
 // the lines as walks.js reads them
 const lines = [];
 for (const buf of files) for (let i = 0, o = 8; i < buf.readUInt32LE(4); i++) {

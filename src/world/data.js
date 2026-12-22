@@ -135,7 +135,7 @@ export async function loadWorldData(onProgress = () => {}) {
     const x0 = G0 + sx * S, z0 = G0 + sz * S;
     sectors.set(key(sx, sz), { sx, sz, div, x0, z0, x1: x0 + S, z1: z0 + S, state: 'idle', d: 0 });
   }
-  const onLoad = [], onUnload = [];
+  const onLoad = [], onUnload = [], onAsk = [];
   let last = null, loading = 0;
   // Map squares that bring their own roads, paved areas, road markings, props, signs and wall colours
   // (sv/{sx}_{sz}.json, the Tallinn suburbs ring, 28 Nov 2026): so that what the page holds grows with the squares
@@ -369,7 +369,7 @@ export async function loadWorldData(onProgress = () => {}) {
     loading++;
     const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
     const bp = BM.has(`${s.sx}_${s.sz}`) ? fetchJson(`bm/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
-    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp, askPave(s.sx, s.sz)]).then(([buf, vec, bm, pave]) => {
+    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp, askPave(s.sx, s.sz), ...onAsk.map((f) => f(s))]).then(([buf, vec, bm, pave]) => {
       s.pave = pave;                                    // (its pavements and stone streets, behind ?fin=1: src/world/tln/pavefile.js)
       s.vec = vec ? sectorVec(vec) : null;
       // (its shapes kept as 16-bit numbers: a phone's script engine holds a plain array's number in 8 bytes)
@@ -895,6 +895,8 @@ export async function loadWorldData(onProgress = () => {}) {
     onRoof: false,
     topHit: null,      // the vehicle whose top groundAt last gave (see setTops)
     onSectorLoad(f) { onLoad.push(f); },
+    // f(s): a promise of what the square is not ready without (its kerbs: src/world/hml/walks.js), asked with its own file
+    onSectorAsk(f) { onAsk.push(f); },
     onSectorUnload(f) { onUnload.push(f); },
     pending: () => loading,
     // the loaded map squares that brought their own vectors (see SV above)

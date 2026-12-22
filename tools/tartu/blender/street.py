@@ -650,7 +650,7 @@ def main(units, file):
         unit = {'kinds': kinds, 'pieces': {}, **({'at': k.at} if any(k.at) else {})}
         for p, ob in obs:
             at, v0, idx = {}, len(verts), []
-            for c in corners(ob, k.at, 0.8 if p == 'lit' else 0.42):              # (what shines of its own is hardly shaded)
+            for c in corners(ob, k.at, 0.8 if p == 'lit' else 0.94 if p in ('mortar', 'far') else 0.42):      # (what shines of its own is hardly shaded, nor what lies under stones or a finer form: rows.py)
                 if c not in at: at[c] = len(verts) - v0; verts.append(c)
                 idx.append(at[c])
             assert len(verts) - v0 < 65536

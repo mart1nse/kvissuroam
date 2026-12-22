@@ -16,8 +16,10 @@ import { drapeSteps } from '../world/drape.js';
 import { paverTex } from '../world/streetkit.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
 import { shelterMesh } from '../world/blenderkit.js';
+import { rowsReady, wallRow, bentWall, wallCorner, lengthOf, bayOf } from '../world/tartu/rows.js';
 import { adAtlas, adCell, POSTER, clickablePoster } from '../world/adverts.js';
 import { jobs } from '../jobs.js';
+import { kerbsReady, kerbSkin, kerbStone } from './kerblook.js';
 
 const E = { i0: 941, i1: 1032 };                         // the Emajõe stretch of the lap
 const LAI_END = 948;                                      // the Lai junction (src/race/lai.js) has its own lines up to here
@@ -427,10 +429,29 @@ export function createEmajoe(world, group) {
     for (const m of out) { m.castShadow = m.receiveShadow = true; group.add(m); }
   }
 
+  // the lap's remaster (src/world/tartu/rows.js): the same walls of real field stones, the street at their right hand. The
+  // low wall as far as its pieces run on (a house in its way leaves a gap)
+  function* lowStones(segs) {
+    for (let i = 0; i < segs.length;) {
+      const pts = [segs[i][0]];
+      do pts.push(segs[i][1]); while (++i < segs.length && Math.hypot(segs[i][0][0] - pts.at(-1)[0], segs[i][0][1] - pts.at(-1)[1]) < 0.05);
+      const line = streetRight(pts), len = lengthOf(line), L = bayOf('low0'), n = Math.max(1, Math.round(len / L));
+      yield* bentWall(group, line, Array.from({ length: n }, (_, k) => ({ unit: 'low0', s: k * len / n, k: len / n / L })), (x, z) => world.heightAt(x, z), 'wall round the Lai corner');
+    }
+  }
+  // (a line turned so that the lap is at its right hand)
+  function streetRight(pts) {
+    const m = pts.length >> 1, a = pts[Math.max(0, m - 1)], b = pts[m || 1], n = track.nearest((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -1, 60), q = track.P[n.i];
+    return -(b[1] - a[1]) * (q[0] - a[0]) + (b[0] - a[0]) * (q[1] - a[1]) > 0 ? pts : [...pts].reverse();
+  }
+  const EMA = ['garden0', 'garden1', 'garden2'], KROON = ['kroon0', 'kroon1', 'kroon2'];
+  function highStones(pts, units) { wallRow(group, streetRight(pts), units, (x, z) => world.heightAt(x, z)); }
+
   // the low wall round the corner from Lai (its line and collisions live in trackside.js)
   function drawLowWall(segs, thick) {
     if (lowBuilt) return;
     lowBuilt = true;
+    if (rowsReady()) { jobs.add(function* () { yield* lowStones(segs); }, 'wall round the Lai corner'); return; }
     const stone = { pos: [], uv: [] }, flat = { pos: [], col: [] };
     for (const [a, b] of segs) {
       wallParts([a, b], [
@@ -538,7 +559,7 @@ export function createEmajoe(world, group) {
         const cK = new THREE.Color(COL.kerb), cF = new THREE.Color(COL.kerbFace);
         const quad = (A, B, C, D, c) => { pos.push(...A, ...B, ...C, ...C, ...B, ...D); for (let q = 0; q < 6; q++) col.push(c.r, c.g, c.b); };
         const P3 = (t, d, lift) => { const [x, z] = atT(t, kerbFace(t) + d); return [x, world.heightAt(x, z) + lift, z]; };
-        const step = 0.5;
+        const step = 0.5, skin = kerbsReady() ? kerbSkin([cF, cF, cF, cK, cK, cK, cK, cK, cK], 3) : null;
         for (let t = PAVE.i0; t < last - 1e-6; t += step) {
           if (jobs.late()) yield;                 // (26 ms in one go on the lap check, 24 Nov)
           const u = Math.min(last, t + step);
@@ -547,16 +568,24 @@ export function createEmajoe(world, group) {
           const yRoad = (tt) => world.heightAt(...atT(tt, kerbFace(tt) - 0.02));
           const F = (tt, d, y) => { const [x, z] = atT(tt, kerbFace(tt) + d); return [x, y, z]; };
           const R = [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1].map((f) => f * KERB.edge);
+          if (skin) {                              // (the remaster: the same points, as granite stones: kerblook.js)
+            const row = (tt) => [F(tt, -0.01, yRoad(tt) - 0.04), ...R.map((d) => P3(tt, d, 0.012)), P3(tt, KERB.edge + 0.14, 0.055)];
+            if (!skin.rows) skin.row(row(t), t * 2, true);
+            skin.row(row(u), u * 2);
+            continue;
+          }
           quad(F(t, -0.01, yRoad(t) - 0.04), F(u, -0.01, yRoad(u) - 0.04), P3(t, R[0], 0.012), P3(u, R[0], 0.012), cF);
           for (let q = 0; q < R.length - 1; q++) quad(P3(t, R[q], 0.012), P3(u, R[q], 0.012), P3(t, R[q + 1], 0.012), P3(u, R[q + 1], 0.012), q < 2 ? cF : cK);
           quad(P3(t, KERB.edge, 0.012), P3(u, KERB.edge, 0.012), P3(t, KERB.edge + 0.14, 0.055), P3(u, KERB.edge + 0.14, 0.055), cK);
           // (the bank behind the pavement is the ground tiles' own: the bump's top above)
         }
-        const kg = new THREE.BufferGeometry();
-        kg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        kg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        kg.computeVertexNormals();
-        const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        const kg = skin ? skin.geometry() : new THREE.BufferGeometry();
+        if (!skin) {
+          kg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          kg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+          kg.computeVertexNormals();
+        }
+        const km = new THREE.Mesh(kg, skin ? kerbStone(-2) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         km.receiveShadow = true;
         group.add(km);
       }
@@ -626,11 +655,12 @@ export function createEmajoe(world, group) {
     const lead = [];
     const n = Math.ceil(Math.hypot(first[0] - postB[0], first[1] - postB[1]) / 2);
     for (let k = 0; k <= n; k++) lead.push([postB[0] + (first[0] - postB[0]) * k / n, postB[1] + (first[1] - postB[1]) * k / n]);
+    const leadRun = [];                                       // (the remaster's: where that piece stands clear, to the map's line)
     for (let k = 0; k < lead.length - 1; k++) {
       const a = lead[k], b = lead[k + 1];
       const free = k === lead.length - 2 || world.sdfAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) > 0.6;
       if (!free) continue;
-      wallParts([a, b], high, stone, flat);
+      if (rowsReady()) leadRun.push(b); else wallParts([a, b], high, stone, flat);
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: l / 2 + 0.05, hz: HIGH.thick / 2 });
     }
@@ -647,8 +677,15 @@ export function createEmajoe(world, group) {
       for (let j = 0; j < n; j++) dense.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
     }
     dense.push(GARDEN_WALL[3]);
-    wallParts(dense, high, stone, flat);
-    wallParts(GARDEN_WALL.slice(3), stoneHigh, stone, flat);
+    if (rowsReady()) {
+      if (leadRun.length > 1) highStones(leadRun, EMA);
+      for (let k = 0; k < 3; k++) highStones([GARDEN_WALL[k], GARDEN_WALL[k + 1]], EMA);
+      highStones(GARDEN_WALL.slice(3), KROON);
+      for (let k = 0; k < 4; k++) wallCorner(group, k === 3 ? 'kroonstub' : 'gardenstub', streetRight([k ? GARDEN_WALL[k - 1] : leadRun.at(-2) || GATE.a, GARDEN_WALL[k], GARDEN_WALL[k + 1]]), (x, z) => world.heightAt(x, z));
+    } else {
+      wallParts(dense, high, stone, flat);
+      wallParts(GARDEN_WALL.slice(3), stoneHigh, stone, flat);
+    }
     wallMeshes(stone, flat);
     yield;
     // brick gate posts with grey caps, and the iron gate between them

@@ -20,7 +20,7 @@ export function cardOnly(geo, { index = true } = {}) {
   if (!on || !geo?.attributes?.position) return geo;
   if (!geo.boundingSphere) geo.computeBoundingSphere();
   if (!geo.boundingBox) geo.computeBoundingBox();
-  for (const a of [...Object.values(geo.attributes), index ? geo.index : null]) if (a && !a.isInterleavedBufferAttribute) a.onUpload(letGo);
+  for (const a of [...Object.values(geo.attributes), index ? geo.index : null]) if (a) (a.isInterleavedBufferAttribute ? a.data : a).onUpload(letGo);
   return geo;
 }
 // Only some of a model's lists, by name: one whose corners are written again later while the rest never is (the

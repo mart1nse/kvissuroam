@@ -11,6 +11,8 @@ import { jobs } from '../jobs.js';
 import { RICH_LOOK, RICH_TOWN } from '../city.js';
 import { lawnFloorOn } from './terrain.js';
 import { noteWall } from './houseskin.js';
+import { kerbsReady, laid, metres } from '../race/kerblook.js';
+import { grainy } from './grain.js';
 
 // A road frame over a centre line that runs steadily along one map axis (0: x, 1: z). at(t, lat) gives the
 // point at map coordinate t along that axis, `lat` metres sideways (+: to the left of the direction of travel).
@@ -205,6 +207,9 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
   // torn turf on grass
   const LOOKS = { lawn: LOOK.GRASS, verge: LOOK.GRASS, turf: LOOK.GRASS, paver: LOOK.SETTS, red: LOOK.SETTS, dark: LOOK.SETTS,
     concrete: LOOK.PAVED, white: LOOK.PAVED, asphalt: LOOK.PAVED, kerb: LOOK.PAVED };
+  // (the Toomemägi remaster: tarmac, slabs and kerb stones have their grain, src/race/kerblook.js; the colours are the same)
+  const fine = kerbsReady();
+  if (fine) { KINDS.asphalt.tile = metres('tarmac'); KINDS.concrete.tile = 2; }
   const ground = {};
   for (const k of Object.keys(KINDS)) ground[k] = { pos: [], uv: [] };
   const mesh = { pos: [], uv: [] };
@@ -370,10 +375,11 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       m.receiveShadow = true;
       group.add(m);
     };
-    const decal = (kind, opts, floor = false) => {
+    const decal = (kind, opts, floor = false, grain = null) => {
       const f = KINDS[kind].f;
       markGround(ground[kind].pos, LOOKS[kind], KINDS[kind].lift);      // for the tyre marks (groundlook.js)
       const m = new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
+      if (fine && grain) (grain === 'tarmac' ? laid : grainy)(m, grain);
       flat(ground[kind], floor ? lawnFloorOn(m) : m);
     };
     // (with the richer look a lawn or a verge takes the wood's and the field's floor the ground under it would have:
@@ -384,10 +390,10 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
     if (ground.red.pos.length) { decal('red', { map: paverTex([226, 164, 152], 5) }); yield; }
     if (ground.dark.pos.length) { decal('dark', { map: paverTex([150, 150, 166], 9) }); yield; }
     if (ground.turf.pos.length) { decal('turf', { map: turfTex() }); yield; }
-    decal('concrete', { color: 0xd9d6de });
+    decal('concrete', { color: 0xd9d6de }, false, 'concrete');
     decal('white', { color: 0xf6f3fa });
-    decal('asphalt', { color: ASPHALT });
-    decal('kerb', { color: 0xd6d3dc });
+    decal('asphalt', { color: ASPHALT }, false, 'tarmac');
+    decal('kerb', { color: 0xd6d3dc }, false, 'stone');
     yield;
     if (mesh.pos.length) {
       const g = new THREE.BufferGeometry();

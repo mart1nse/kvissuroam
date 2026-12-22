@@ -1754,11 +1754,26 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     piece is another one after that: dump and forge it again.
     A house whose windows are to stand deep in it has its map walls left out of the drawing (`BARE` in `src/world/tartu/bare.js`, read by the
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
+    The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
+    more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
+  - What runs along the lap (Martin, 22 Dec 2026: "you can now cover the visual side of the hand built stuff also in toomemägi
+    lap. for instace the emajõe inside turn barrier to kroonuaia. if the shape stays the same then just remake them in blender to
+    look good"): walls, railings, arches, slat fences, gate piers and the yellow and black islands are units of one bay
+    (`rows.py` -> `rows.bin`) laid as copies along the old lines by `src/world/tartu/rows.js`, a simple `far` form past 46 to 60 m (a phone 25)
+    and for the shadow. The solids, the pieces a car breaks (`fine` twins in `src/world/breakfence.js`) and every height are
+    the old ones'. A new one is a unit there and a `single` or a row at its place; `tools/rowslab.html?row=isle` shows one.
+  - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
+    joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
+    are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
+    GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) was drawn on the road's side of its line while the car felt it on
+    the pavement's; the plain page still draws it so.
+  - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too
+    (Pärnu's `src/world/prn/wallgrain.js`, one program for all fronts).
   - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes
     each place's boxes and tubes down from the running game with the ground and the houses' walls round them; `forge.py` eases
     the edges where that is a pixel from the street, leaves out faces nobody sees, bakes 0.8 m of contact shade into the
     corners and writes a file a piece. The game builds the place as it did, knows the piece by its corners' count and sums and
-    swaps the shape once the warmer has sent it. All 148 such places of the Tartu map: 430 to 955 thousand triangles, 46 to 31
+    swaps the shape once the warmer has sent it; a phone's page lets its own copy go then (`cardOnly`, 15 MB along the lap). All 148 such places of the Tartu map: 430 to 955 thousand triangles, 46 to 31
     MB. After a change to such a place's code its piece shows plain until both tools ran again for it (`at=places`, then
     `--only <key>`); nothing breaks. Orident is left out. What a box stands for is told in `refine.py` by its shape, colour and
     what it stands on: cap stones, copings with joints, railing points, pickets, posts, flower lumps as blossoms, a tier of
@@ -1770,9 +1785,10 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   A byte colour in `bpy` reads back linear (`enc`); a long pole wants rings near its ends or the shade runs up it.
   The parity test runs on a copy of the tree served on a port of its own (`port=5199 at=780,968`): an edit under a dev server
   reloads the page being tested. three.js draws four random numbers for each new object's id, which moved the test's seeded dice.
-- The old centre, Karlova and the lap's own houses (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
+- All of Tartu's houses, 31,800 (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
   order; Martin, 22 Dec: "perhaps try the city centre streets and houses lika küüni, rüütli magasiini and all the
-  neghbourhood, also do karlova aswell"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
+  neghbourhood, also do karlova aswell", then "tartu looks also absolutely amazing. totally next level look. feel free to tackle all
+  the rest of the city too"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
   parts as copies near the car (`houseparts.js` on `src/world/partkit.js`), never a model a house. A wall a place has painted by hand
   (`skinHouses`) keeps its paint and gets no parts (`frontAt`), only depth (`relief.js`); in these squares a computer draws its
   painted windows and doors again as shapes over the paint (`sash`, `doorShape`: 4 cm a pixel was a blur from the pavement),
@@ -1782,11 +1798,22 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   `node tools/tartu/painted.mjs` after such a place's houses change, then `houses.py` for the square). A front hung higher than the map's
   roof edge (vallistreet.js, baeristreet.js) gets no eaves behind it: `houses.py` prints which, `TALL` in baeristreet.js. A front guessed
   for want of a photograph goes when one is found: the house gets its line in `looks.txt` (`GUESSED` in baeristreet.js).
-  A garden porch is solid, so no house within 50 m of the lap has one (`byLap` in houseparts.js): the parity test found nine.
+  A garden porch is solid, so no house within 50 m of a lap (Toomemägi, Majoraadi, the drag strip) has one (`byLap` in
+  houseparts.js): the parity test found nine. A house's kind and colour outside the first eleven squares (`FIRST` in
+  `tools/tartu/frame.py`) are two letters in `kinds.txt`, or the street photographs' own wall colours (`seen.json`), or `tartu_rule`
+  in `houses.py`: a wrong one is mended there and its square made again, never in the game.
 - Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
-  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks.bin`, drawn and felt by `src/world/hml/walks.js` as
-  Hämeenlinna's. None within 45 m of the lap: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
-  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again.
+  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks/`, drawn and felt by `src/world/hml/walks.js` as
+  Hämeenlinna's, 366 km of pavement in the whole town, a file a map square (`squares` in the tool) that comes with the square and
+  goes with it (`world.onSectorAsk`: a square is not ready before its kerbs are). None within 45 m of the lap, Majoraadi, the drag strip or the ERM jump's
+  landing: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
+  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps the points
+  as bytes and 16-bit steps: what it hands on (`kerbLines(square)`) says its own scales. Something new that a whole city has and only
+  matters near the car comes with the map squares the same way: all of Tartu's kerbs at once were 7 MB on a phone that has 8 to spare.
+  And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
+  terrain.js, not in the lap's box).
+- The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag` the other two), `freeze-profile
+  route=karlova | oldtown | tammelinn | annelinn` with `q="fin=1&city=tartu"`, plain and `touch`.
 
 ## The Pärnu remaster in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever

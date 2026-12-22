@@ -496,7 +496,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // tall glassy buldings are only somewhat glass")
     for (let pk = 0, pass = 0; pk < atlas.pages.length; pass ? (pk++, pass = 0) : (pass = 1)) {
       const pg = atlas.pages[pk];
-      const pos = [], nor = [], uv = [], grain = FINE_FRONTS && !pass ? [] : null;
+      const pos = [], nor = [], uv = [], grain = TOWN_PREVIEW && !pass ? [] : null;
       for (const { W, rect, pw, ph, ylo, yhi, glass, clad, relief, spec } of done) {
         if (rect.k !== pk || glass !== !!pass) continue;
         const pl = relief?.plinth || (W.foot > 1.6 ? -99 : spec.plinth?.h ?? -99);

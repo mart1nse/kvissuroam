@@ -36,6 +36,10 @@ import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { crashHit } from '../cars/crash.js';
 import { winbaumLot } from '../world/winbaum.js';
+import { kerbsReady, kerbSkin, kerbStone, laid, mapUV } from './kerblook.js';
+import { lawnTex } from '../world/streetkit.js';
+import { lawnFloorOn } from '../world/terrain.js';
+import { RICH_TOWN } from '../city.js';
 
 const LIGHT = 0, BOLLARD = 8, SIGN0 = 10, ZEBRA = 7, CROSSING = SIGN0 + 7, SPEED40 = SIGN0 + 10, PARKING = SIGN0 + 11, SPEED30 = SIGN0 + 12, SPEED50 = SIGN0;
 
@@ -59,7 +63,7 @@ function zones(track) {
 const KERBS = [
   { i0: 672, i1: 702, side: -1, off: 0, width: 5, height: 0.11, edge: 0.11, back: 0.5, colour: 0xbdb6c8 },        // Jakobi -> Lai
   { i0: 2046, i1: 2104, side: -1, off: 0, width: 1.5, height: 0.13, edge: 0.09, back: 0.35, colour: 0xb2adbb },   // Pepleri corner
-  { i0: 1656, i1: 1722, side: -1, off: 0, width: 1.5, height: 0.11, edge: 0.09, back: 0.08, colour: 0x87a07a },    // Veski grass strip up to Juhan Liivi; veski.js lays it from there on
+  { i0: 1656, i1: 1722, side: -1, off: 0, width: 1.5, height: 0.11, edge: 0.09, back: 0.08, colour: 0x87a07a, lawn: true },    // Veski grass strip up to Juhan Liivi; veski.js lays it from there on
   // (Vanemuise past the concert house has no kerb on the right: the lane runs on to the parking bays, set off by a
   // flush granite line, teatripark.js; Martin, 20 Nov)
 ];
@@ -298,6 +302,9 @@ export function createTrackside(world, scene) {
     const { K, line, inward, profile } = k;
     // cross-section across the kerb, from the road edge inwards
     const D = [0, K.edge * 0.5, K.edge, K.edge + 0.12, K.width / 2, K.width - K.back, K.width - K.back / 2, K.width].sort((a, b) => a - b);
+    // (the plain page has always drawn it mirrored, over the edge of the lane; the car feels it on the pavement side, and
+    // there the remaster draws it)
+    const fine = kerbsReady(), lay = fine ? -inward : inward;
     const pos = [], idx = [];
     let total = 0;
     const along = [0];
@@ -305,7 +312,7 @@ export function createTrackside(world, scene) {
     for (let i = 0; i < line.length; i++) {
       const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
       const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-      const nx = (dz / l) * inward, nz = (-dx / l) * inward;     // away from the road
+      const nx = (dz / l) * lay, nz = (-dx / l) * lay;
       for (const d of D) {
         const x = line[i][0] + nx * d, z = line[i][1] + nz * d;
         pos.push(x, world.heightAt(x, z) + 0.02, z);
@@ -315,11 +322,24 @@ export function createTrackside(world, scene) {
         for (let q = 0; q < n - 1; q++) idx.push(r0 + q, r1 + q, r0 + q + 1, r0 + q + 1, r1 + q, r1 + q + 1);
       }
     }
+    // (the remaster: a row of granite stones along the road, and behind it pavers, or grass where the strip is a verge)
+    const n = D.length, back = D.indexOf(K.edge + 0.12);
+    if (fine) {
+      const face = new THREE.Color(0xa9a5b5), stone = new THREE.Color(0xc9c5d3), s = kerbSkin(D.slice(0, back + 1).map((d) => (d < K.edge * 0.9 ? face : stone)), 2);
+      for (let i = 0; i < line.length; i++) s.row(D.slice(0, back + 1).map((_, q) => pos.slice((i * n + q) * 3, (i * n + q) * 3 + 3)), along[i]);
+      const m = new THREE.Mesh(s.geometry(), kerbStone(-2));
+      m.receiveShadow = true;
+      group.add(m);
+      idx.length = 0;
+      for (let i = 1; i < line.length; i++) for (let q = back; q < n - 1; q++) { const r0 = (i - 1) * n, r1 = i * n; idx.push(r0 + q, r1 + q, r0 + q + 1, r0 + q + 1, r1 + q, r1 + q + 1); }
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    k.mesh = new THREE.Mesh(g, lambert(K.colour, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const top = lambert(K.colour, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    if (fine && K.lawn) { top.color.set(0xffffff); top.map = lawnTex(); mapUV(g, 4); if (RICH_TOWN) lawnFloorOn(top); } else if (fine) { mapUV(g, 'pavers'); laid(top, 'pavers'); }
+    k.mesh = new THREE.Mesh(g, top);
     k.mesh.receiveShadow = true;
     group.add(k.mesh);
   }
@@ -426,7 +446,7 @@ export function createTrackside(world, scene) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const asphalt = new THREE.Mesh(g, lambert(0x8a8594, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    const asphalt = new THREE.Mesh(mapUV(g, 'tarmac'), laid(lambert(0x8a8594, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'tarmac'));
     asphalt.receiveShadow = true;
     // white bay lines across the pad every 2.6 m, and one along the far end
     const lines = [];

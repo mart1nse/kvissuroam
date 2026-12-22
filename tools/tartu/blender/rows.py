@@ -596,7 +596,26 @@ def lai_green(k):
     post_cap(k, 'wall', 0.0, 0.26, 1.2, 0xeeeae2, 0xdad5cb)
 
 
-def lai_green_end(k): post_cap(k, 'wall', 0.0, 0.26, 1.2, 0xeeeae2, 0xdad5cb)
+def lai_green_end(k): post_cap(k, 'wall', 0.0, 0.26, 1.2, 0xeeeae2, 0xdad5cb); far_post(k, 0.26, 1.2, 0xeeeae2, 0xdad5cb)
+def far_post(k, w, h, col, cap, r=0.05):
+    k.box('far', -w / 2, w / 2, -w / 2, w / 2, -0.3, h, col); k.box('far', -w / 2 - r, w / 2 + r, -w / 2 - r, w / 2 + r, h, h + 0.12, cap)
+
+
+# (Veski's: brick piers by the iron gate, granite ones on the white rail, white rendered ones between black bars, slim posts of the low rail)
+def pier_brick(k): pier(k, 0.0, 0.55, 0.55, 1.95, 'pb', 0x8a8a86); far_post(k, 0.55, 1.95, 0x8c5646, 0x8a8a86, 0.07)
+def pier_white(k): post_cap(k, 'wall', 0.0, 0.45, 1.38, 0xece8e2, 0xe0dcd6, 0.05); far_post(k, 0.45, 1.38, 0xece8e2, 0xe0dcd6)
+def pier_post(k): post_cap(k, 'wall', 0.0, 0.22, 0.95, 0xe8e6e0, 0xd8d6d0, 0.03); far_post(k, 0.22, 0.95, 0xe8e6e0, 0xd8d6d0, 0.03)
+def pier_stone(k):
+    y, e = -0.3, 0.225
+    for i, h in enumerate((0.62, 0.36, 0.4, 0.37)):
+        c = shade((0xaaa49d, 0x9d9994, 0xb2a99f, 0xa29d98)[i], 0.94 + 0.1 * rnd('ps', i)); g = 0.006 * (i % 2)
+        bar(k, -e + g, e - g, -e + g, e - g, y + 0.006, y + h - 0.006, c, 0.022, 'stone'); y += h
+    k.box('mortar', -e + 0.02, e - 0.02, -e + 0.02, e - 0.02, -0.3, y, 0x6f6a64)
+    bar(k, -0.28, 0.28, -0.28, 0.28, y, y + 0.1, 0x827d77, 0.025, 'stone')
+    T = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    for i in range(4):
+        a, b = T[i], T[(i + 1) % 4]; k.parts['stone'].append(('quads', [[(a[0] * 0.26, a[1] * 0.26, y + 0.1), (b[0] * 0.26, b[1] * 0.26, y + 0.1), (0, 0, y + 0.22)]], 0x8a857f, (a[0] + b[0], a[1] + b[1], 2)))
+    far_post(k, 0.45, y, 0x928d87, 0x827d77)
 
 
 def plinth_rail(k):
@@ -612,6 +631,7 @@ def stone_post(k):
     for y in (0.42, 0.82, 1.22): bar(k, -0.25, 0.25, -0.25, 0.25, y + 0.006, y + 0.394, shade(0xc6c0b4, 0.95 + 0.08 * rnd('sp', y)), 0.02, 'stone')
     bar(k, -0.31, 0.31, -0.31, 0.31, 1.62, 1.7, 0xcac4b8, 0.02, 'stone'); bar(k, -0.27, 0.27, -0.27, 0.27, 1.7, 1.76, 0xc2bcb0, 0.02, 'stone')
     turned(k, [(0.1, 1.76), (0.1, 1.8), (0.06, 1.83), (0.13, 1.93), (0.13, 1.98), (0.07, 2.05), (0.0001, 2.08)], 12, 0xbcb6aa, 0.0, 0.0, to='stone')
+    far_post(k, 0.5, 1.62, 0xc4beb2, 0xc6c0b4, 0.06); k.box('far', -0.12, 0.12, -0.12, 0.12, 1.74, 2.05, 0xbcb6aa)
 
 
 # (Baeri: iron bars on a concrete foot, weathered boards; heights of a metre, stretched by the game)
@@ -621,7 +641,7 @@ def kat_picket(k): fence(k, 2.0, 1.18, 0.125, 0.088, 0xeee6c4, (0.24, 0.95), 0xd
 def kat_board(k): fence(k, 2.0, 1.45, 0.14, 0.132, 0xc4843e, (0.3, 1.15), post=0.1, y0=0.03)
 
 
-WALLP, FENCEP, STEEL = ('stone', 'mortar', 'brick', 'wall', 'far'), ('wood', 'metal', 'wall', 'stone'), ('metal',)
+WALLP, POSTP, FENCEP, STEEL = ('stone', 'mortar', 'brick', 'wall', 'far'), ('stone', 'mortar', 'brick', 'wall', 'far'), ('wood', 'metal', 'wall', 'stone'), ('metal',)
 E, K = (2.10, 0.62), (2.10, 0.62)
 UNITS = [
     *[(f'garden{i}', 6.0, lambda k, i=i: wall(k, f'e{i}', 6.0, *E, 'emajoe'), WALLP) for i in range(3)], ('gardenstub', 0, lambda k: stub(k, *E, 'emajoe'), WALLP),
@@ -633,7 +653,7 @@ UNITS = [
     ('whiteBase', 2.0, white_base, FENCEP), ('whiteRail', 2.0, white_rail, FENCEP), ('iron', 2.4, iron, FENCEP), ('cream', 2.0, cream, FENCEP), ('green', 1.5, green, FENCEP),
     ('dark', 2.0, dark, FENCEP), ('wave', 2.4, wave, FENCEP), ('greenBoard', 2.0, green_board, FENCEP), ('holes', 2.4, holes, FENCEP), ('board', 2.0, board, FENCEP),
     ('grey', 2.0, grey, FENCEP), ('solid', 2.0, solid, FENCEP), ('black', 2.2, black, FENCEP), ('rail', 2.0, low_rail, FENCEP),
-    ('laiRail', 2.0, lai_rail, FENCEP), ('laiGreen', 2.0, lai_green, FENCEP), ('laiGreenEnd', 0, lai_green_end, FENCEP), ('plinthRail', 2.0, plinth_rail, FENCEP), ('stonePost', 0, stone_post, FENCEP), ('laiBoards', 2.0, lai_boards, FENCEP), ('laiPicket', 1.6, lai_picket, FENCEP),
+    ('laiRail', 2.0, lai_rail, FENCEP), ('laiGreen', 2.0, lai_green, FENCEP), ('laiGreenEnd', 0, lai_green_end, POSTP), ('plinthRail', 2.0, plinth_rail, FENCEP), ('stonePost', 0, stone_post, POSTP), ('pierBrick', 0, pier_brick, POSTP), ('pierStone', 0, pier_stone, POSTP), ('pierWhite', 0, pier_white, POSTP), ('pierPost', 0, pier_post, POSTP), ('laiBoards', 2.0, lai_boards, FENCEP), ('laiPicket', 1.6, lai_picket, FENCEP),
     ('baerIron', 2.0, baer_iron, FENCEP), ('baerBoards', 2.4, baer_boards, FENCEP), ('katPicket', 2.0, kat_picket, FENCEP), ('katBoard', 2.0, kat_board, FENCEP),
     ('pickets', 1.2, pickets, FENCEP), ('boards', 1.2, boards, FENCEP), ('irons', 1.2, irons, FENCEP),
 ]

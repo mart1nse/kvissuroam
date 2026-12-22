@@ -101,14 +101,25 @@ export function wallRow(group, pts, units, y, end = null) {
   if (end) single(group, end, pts[pts.length - 1], pts[pts.length - 1][0] - pts[pts.length - 2][0], pts[pts.length - 1][1] - pts[pts.length - 2][1], y);
   return true;
 }
-// one piece by itself at p, looking to the right of the way (ux, uz)
-export function single(group, unit, p, ux, uz, y) {
-  if (!file) return;
-  const l = Math.hypot(ux, uz) || 1, h = y(p[0], p[1]), list = [{ m: [ux / l, 0, uz / l, 0, 0, 1, 0, 0, -uz / l, 0, ux / l, 0, p[0], h, p[1], 1] }], sphere = new THREE.Sphere(new THREE.Vector3(p[0], h + 1, p[1]), 1.6);
-  const far = !!file.head.units[unit].pieces.far;
-  copies(group, list, unit, 0xffffff, false, sphere, far ? `wall ${unit}` : `fence ${unit}`);
-  if (far) copies(group, list, unit, 0xffffff, true, sphere, `wall ${unit}, far`);
+// posts, piers: [x, z, the way the row runs there (ux, uz)] each, its foot at y(x, z)
+export function posts(group, unit, list, y) {
+  if (!file) return false;
+  for (let i = 0; i < list.length;) {
+    const at = [], c = new THREE.Vector3(), [x0, z0] = list[i];
+    for (; i < list.length && Math.hypot(list[i][0] - x0, list[i][1] - z0) < LONG; i++) {
+      const [x, z, ux, uz] = list[i], l = Math.hypot(ux, uz) || 1, h = y(x, z);
+      at.push({ m: [ux / l, 0, uz / l, 0, 0, 1, 0, 0, -uz / l, 0, ux / l, 0, x, h, z, 1] });
+      c.add(_v.set(x, h + 1, z));
+    }
+    c.divideScalar(at.length);
+    const sphere = new THREE.Sphere(c, 1.6 + Math.max(...at.map(({ m }) => Math.hypot(m[12] - c.x, m[13] + 1 - c.y, m[14] - c.z))));
+    copies(group, at, unit, 0xffffff, false, sphere, `wall ${unit}`);
+    copies(group, at, unit, 0xffffff, true, sphere, `wall ${unit}, far`);
+  }
+  return true;
 }
+const _v = new THREE.Vector3();
+export const single = (group, unit, p, ux, uz, y) => posts(group, unit, [[p[0], p[1], ux, uz]], y);
 // a pier of a wall's stones where it turns: at the middle one of three points
 export function wallCorner(group, unit, [a, p, b], y) {
   const l0 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, l1 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1;

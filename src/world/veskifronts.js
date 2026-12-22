@@ -24,7 +24,7 @@ import { createTrack } from '../race/race.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { breakableFence } from './breakfence.js';
-import { rowsReady, fenceRow, panelOf, nearFence } from './tartu/rows.js';
+import { rowsReady, fenceRow, posts, panelOf, nearFence } from './tartu/rows.js';
 
 const DEBUG = typeof location !== 'undefined' && /veskidebug/.test(location.search);
 const SEC = { '2_5': [480, 2400], '2_6': [480, 3040] };
@@ -231,7 +231,7 @@ const BREAKS = {
   },
 };
 // [side (1 right, -1 left in the lap's direction), from, to (track points), metres beyond the road edge, kind, pillars { every, w, h, c }]
-const PILLAR = { brick: { w: 0.55, h: 2.0, c: 0x9a5a44, cap: 0x8a8a86 }, white: { w: 0.45, h: 1.45, c: 0xece8e2, cap: 0xe0dcd6 }, stone: { w: 0.45, h: 1.5, c: 0x8e8a86, cap: 0x7a7672 } };
+const PILLAR = { brick: { unit: 'pierBrick', w: 0.55, h: 2.0, c: 0x9a5a44, cap: 0x8a8a86 }, white: { unit: 'pierWhite', w: 0.45, h: 1.45, c: 0xece8e2, cap: 0xe0dcd6 }, stone: { unit: 'pierStone', w: 0.45, h: 1.5, c: 0x8e8a86, cap: 0x7a7672 } };
 const FENCES = {
   north: [
     [-1, 1500, 1527, 1.9, 'whiteBase'],
@@ -249,7 +249,7 @@ const FENCES = {
     [1, 1731, 1749, 2.4, 'grey'],
     [1, 1759, 1771, 2.4, 'solid'],
     [1, 1777, 1794, 2.4, 'black', { every: 3.2, ...PILLAR.white }],
-    [-1, 1752, 1770, 3.4, 'rail', { every: 6, w: 0.22, h: 1.0, c: 0xe8e6e0, cap: 0xd8d6d0 }],
+    [-1, 1752, 1770, 3.4, 'rail', { every: 6, unit: 'pierPost', w: 0.22, h: 1.0, c: 0xe8e6e0, cap: 0xd8d6d0 }],
   ],
 };
 // clipped hedges: [side, from, to, off, height, width]
@@ -345,16 +345,19 @@ export function createVeskiFronts(scene, world, { shadows = true } = {}) {
         }
         if (pil && pil.every) {
           let carry = 0;
+          const own = rowsReady() ? [] : null, way = side > 0 ? -1 : 1;
           for (let k = 0; k < pts.length - 1; k++) {
             const a = pts[k], b = pts[k + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-            for (; carry <= len; carry += pil.every) { const x = a[0] + (b[0] - a[0]) * carry / len, z = a[1] + (b[1] - a[1]) * carry / len; A.p.box(pil.w, pil.h, pil.w, pil.c, x, h(x, z) + pil.h / 2 - 0.05, z); A.p.box(pil.w + 0.08, 0.08, pil.w + 0.08, pil.cap, x, h(x, z) + pil.h - 0.01, z); }
+            for (; carry <= len; carry += pil.every) { const x = a[0] + (b[0] - a[0]) * carry / len, z = a[1] + (b[1] - a[1]) * carry / len; if (own) { own.push([x, z, (b[0] - a[0]) * way, (b[1] - a[1]) * way]); continue; } A.p.box(pil.w, pil.h, pil.w, pil.c, x, h(x, z) + pil.h / 2 - 0.05, z); A.p.box(pil.w + 0.08, 0.08, pil.w + 0.08, pil.cap, x, h(x, z) + pil.h - 0.01, z); }
             carry -= len;
           }
+          if (own) posts(group, pil.unit, own, h);
         }
       }
       if (pil && pil.at) for (const t of pil.at) {
         const [x, z] = edge(side, t, off);
         if (!clear(x, z)) continue;
+        if (rowsReady()) { const a = edge(side, t - 0.5, off), b = edge(side, t + 0.5, off), way = side > 0 ? -1 : 1; posts(group, pil.unit, [[x, z, (b[0] - a[0]) * way, (b[1] - a[1]) * way]], h); continue; }
         A.p.box(pil.w, pil.h, pil.w, pil.c, x, h(x, z) + pil.h / 2 - 0.05, z);
         A.p.box(pil.w + 0.1, 0.12, pil.w + 0.1, pil.cap, x, h(x, z) + pil.h + 0.01, z);
         A.p.box(pil.w * 0.7, 0.14, pil.w * 0.7, pil.cap, x, h(x, z) + pil.h + 0.13, z);

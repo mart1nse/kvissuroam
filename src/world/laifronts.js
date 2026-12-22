@@ -25,7 +25,7 @@ import { createTrack } from '../race/race.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { breakableFence } from './breakfence.js';
-import { rowsReady, wallRow, fenceRow, single, panelOf, nearFence } from './tartu/rows.js';
+import { rowsReady, wallRow, fenceRow, posts, panelOf, nearFence } from './tartu/rows.js';
 
 const S25 = ['2_5', 480, 2400], S35 = ['3_5', 1120, 2400], S34 = ['3_4', 1120, 1760];
 const CENTRE = [1190, 2520];
@@ -346,9 +346,9 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
           if (pts.length < 2) continue;
           if (FINE_WALL[kind]) wallRow(group, pts, FINE_WALL[kind][0], h, FINE_WALL[kind][1]);
           else fenceRow(group, pts, FINE_FENCE[kind], h, { hh: { slats: 1.36, iron: 1.59, boards: 1.8 }[kind] ?? H, tw: 2, mat: mat(kind), shadows, sy: kind === 'rail' ? H / 0.99 : 1 });
-          const E = (i, unit) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; single(group, unit, pts[i], b[0] - a[0], b[1] - a[1], h); };
-          if (kind === 'slats') E(pts.length - 1, 'laiGreenEnd');
-          if (kind === 'iron') for (let i = 0; i < pts.length; i += 2) E(i, 'stonePost');
+          const E = (i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; return [...pts[i], b[0] - a[0], b[1] - a[1]]; };
+          if (kind === 'slats') posts(group, 'laiGreenEnd', [E(pts.length - 1)], h);
+          if (kind === 'iron') posts(group, 'stonePost', pts.map((_, i) => E(i)).filter((_, i) => !(i % 2)), h);
         }
       }
       for (let k = 0; k + 1 < line.length; k++) {

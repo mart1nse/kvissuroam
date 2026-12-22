@@ -1645,6 +1645,15 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   and the lit tall grass along the lap in the ground photo's own colours (`tools/fin/ahvenisto-grass.py`), and since the realism run steel rails in the woods, the fence's mesh, lamp posts on the pit straight and the forest floor (`track-woods.py ahvenisto`)
   (`tools/fin/README.md` has each step). Not built yet: the worn line (after laps are
   logged), stats and the nightly board audit for its room.
+- The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
+  blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
+  is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
+  photos where they show it), drawn by one program (`src/world/hml/houses.js`) with 16 shared Blender parts as copies near
+  the car (`houseparts.js`); never a model a house. Kerbs and walks are one file of lines (`walks.bin`, `walks.js`): what is
+  drawn is what `world.addBump` lifts the wheels by, so a change goes into `tools/fin/walks.py`, not a mesh of its own. After
+  either: `node tools/hml-walks-test.mjs`, `freeze-profile route=hmltown` (and `touch`), `drawn-lap route=hmltown`.
+- A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
+  first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
 ## The Toomemägi remaster, behind `?fin=1` (22 Dec 2026)
 Martin: "check 2291 and create new thread for non-live toomemägi improevments". PR 2291 is ChatGPT's plan (`agents/from-chatgpt.md`,

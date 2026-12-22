@@ -474,7 +474,7 @@ def build(h):
     tc = roofc
     soff = shade(trim, 0.86)
 
-    def lid(poly, y, over):
+    def lid(poly, y, over, under=None):
         """a flat roof: a slab past the walls with its edge board"""
         g = poly.buffer(over, join_style=2, mitre_limit=2.0) if over > 0.01 else poly
         if g.geom_type != 'Polygon':
@@ -492,7 +492,7 @@ def build(h):
             if cr > 0:                                 # up is where x to z turns the other way
                 B, C = C, B
             o.tri((A[0], yt, A[1]), (B[0], yt, B[1]), (C[0], yt, C[1]), tc, rid | 1)
-            if over > 0.2:
+            if over > 0.2 if under is None else under:
                 o.tri((A[0], yt - ed, A[1]), (C[0], yt - ed, C[1]), (B[0], yt - ed, B[1]), soff, rid | 3)
         for i in range(len(rr)):
             A, B = rr[i], rr[(i + 1) % len(rr)]
@@ -504,7 +504,7 @@ def build(h):
         lid(Polygon(ring), eav0, eo)
     else:
         polyq = Polygon(ring)
-        boxes = []
+        walls = [Polygon([back(u, v) for u, v in ((r['box'][0], r['box'][2]), (r['box'][1], r['box'][2]), (r['box'][1], r['box'][3]), (r['box'][0], r['box'][3]))]) for r in out]
         for i, r in enumerate(out):
             a, b, ty, sl, ridge, eav = r['a'], r['b'], r['ty'], abs(r['s']), r['ridge'], r['eav']
             sw = r['sw']
@@ -541,10 +541,24 @@ def build(h):
                             p0, in0 = pm, True
                         elif side == 1 and p0 + 0.8 < pm < p1:
                             p1, in1 = pm, True
+            # the parts whose walls stand higher than this roof: no eaves come out through those walls
+            high = [q for j, q in enumerate(walls) if j != i and out[j]['eav'] > max(eav + 0.8, ridge - 0.3)]
+            high = unary_union(high) if high else None
+            if high is not None and walls[i].difference(high.buffer(0.1)).area < 0.08 * walls[i].area:
+                continue
+            by = lambda A, B: high is not None and LineString([(A[0], A[2]), (B[0], B[2])]).intersection(high.buffer(0.35)).length > 0.5 * math.hypot(A[0] - B[0], A[2] - B[2])
             if ty == 'flat':
                 q0, q1 = -b, b
                 cor = [W(p0, q0, 0), W(p1, q0, 0), W(p1, q1, 0), W(p0, q1, 0)]
-                lid(Polygon([(x, z) for x, y, z in cor]), eav, eo)
+                pol = Polygon([(x, z) for x, y, z in cor])
+                if high is None:
+                    lid(pol, eav, eo)
+                else:
+                    g = pol.difference(high).union(pol.buffer(eo, join_style=2, mitre_limit=2.0).difference(high.buffer(eo + 0.05, join_style=2)))
+                    g = g.buffer(-0.04, join_style=2).buffer(0.04, join_style=2)
+                    for part in (g.geoms if hasattr(g, 'geoms') else [g]):
+                        if part.area > 0.8:
+                            lid(Polygon(part.exterior), eav, 0, eo > 0.2)
             elif ty == 'gable':
                 g = eo * 0.9
                 e0, e1 = p0 - (0 if in0 else g), p1 + (0 if in1 else g)
@@ -555,7 +569,8 @@ def build(h):
                     A, B = (e1, e0) if sg < 0 else (e0, e1)
                     # seen from outside: eave left, eave right, ridge right, ridge left
                     L_, R_ = A, B
-                    qe = sg * (b + eo)
+                    eo_ = -0.05 if by(W(p0, sg * b, 0), W(p1, sg * b, 0)) else eo
+                    qe, ye = sg * (b + eo_), eav - sl * eo_
                     a1, b1 = W(L_, qe, ye + lift), W(R_, qe, ye + lift)
                     c1, d1 = W(R_, 0, ridge + lift), W(L_, 0, ridge + lift)
                     face(o, a1, b1, c1, d1, tc, rid | 1, up=True)

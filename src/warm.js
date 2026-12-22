@@ -132,7 +132,7 @@ const big = (o) => { const g = o.geometry; return !!g && !sent.has(g) && !!g.att
 const sentAttr = new WeakSet();
 const arrOf = (a) => (a && !a.isInterleavedBufferAttribute ? a.array : null);
 function aheadOf(o) {
-  if (!o.userData?.within && !o.isInstancedMesh) return null;
+  if (!o.userData?.within && !o.userData?.ahead && !o.isInstancedMesh) return null;   // (`ahead`: a big piece seen from far that says so, Hämeenlinna's houses)
   const g = o.geometry, pos = g?.attributes?.position;
   if (!arrOf(pos)) return null;
   const out = [];

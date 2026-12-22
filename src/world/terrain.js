@@ -44,6 +44,7 @@ const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(lo
 // film as in the other cities). A define of the one ground program a Finnish page has: no program more. And the look's
 // `drycap` DRY ROAD CAP (1; Martin, the same evening: "I really do like the mirror even in dry conditions so perhaps let's
 // keep those options available"): 0 is the full thin mirror again, between the two blended.
+const LAP_BOX = [-148, 164, 318, 232].map((v) => v.toFixed(1));   // (the Ahvenisto lap's box, its middle and half its sides, m: the photo as it is there)
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 export const DRY_CAP = RICH && HML && !(typeof location !== 'undefined' && /[?&]drycap=0/.test(location.search));
 const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
@@ -510,20 +511,30 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         #ifdef FIN_STREET
-          // (Finland: the 2026 photo's long house shadows are dark blue on the lawns and yards between the houses: Martin,
-          // 22 Dec 2026, "is it grass but due to some shadow it has been represented as dark blue?". A dark pixel bluer than
-          // it is green is a shadow in the photo: lifted towards the lit ground's brightness and its colder blue taken out.
-          // The game's own sun casts the shade there.)
+          // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
+          // 2026, "is it grass but due to some shadow it has been represented as dark blue?"; and the crowns of its trees
+          // and hedges lay on the yards as black blots. The game's own sun and trees cast the shade there, so the ground
+          // is told what it is from the photo's colours, lawn (more green in it than red and blue) or hard ground, a
+          // shadow by what lies some 15 m round it (one read of a coarse level), and drawn towards that at a calm
+          // brightness, a third of the photo's own look kept. Not round the circuit, whose grass and woods have their own.)
           {
-            vec3 pc = diffuseColor.rgb;
-            float pl = dot(pc, vec3(0.3, 0.59, 0.11));
-            float cold = smoothstep(-0.01, 0.05, pc.b - max(pc.r, pc.g) * 0.92);
-            float sh = cold * (1.0 - smoothstep(0.1, 0.24, pl));
-            vec3 lit = mix(vec3(pl), pc, 0.35) * vec3(1.0, 1.08, 0.82) * clamp(0.14 / max(pl, 0.02), 1.0, 3.0);
-            diffuseColor.rgb = mix(pc, lit, sh);
+            vec3 pc = diffuseColor.rgb, pm = textureLod(map, gUv, 4.6).rgb;
+            const vec3 LF = vec3(0.2126, 0.7152, 0.0722);
+            float pl = max(dot(pc, LF), 0.012), ml = max(dot(pm, LF), 0.012);
+            float v0 = smoothstep(0.05, 0.25, (pc.g - 0.5 * (pc.r + pc.b)) / pl);
+            float vm = max(smoothstep(-0.08, 0.03, (pm.g - 0.5 * (pm.r + pm.b)) / ml), 1.0 - smoothstep(0.05, 0.11, ml));
+            float cold = smoothstep(-0.1, 0.15, (pc.b - pc.g) / pl) * (1.0 - smoothstep(0.1, 0.22, pl)) * (1.0 - v0);
+            float gv = mix(v0, vm, cold);
+            float gl = mix(0.19 * pow(pl / 0.19, pl < 0.19 ? 0.3 : 0.5), 0.105 * pow(pl / 0.105, 0.35), gv);
+            vec3 hue = clamp(mix(pc / pl, vec3(1.0), cold), 0.4, 1.7);
+            vec3 calm = gl * mix(hue, mix(vec3(1.03, 1.0, 0.95), vec3(0.876, 1.09, 0.487), gv), 0.65);
+            vec2 lq = max(abs(vWxz - vec2(${LAP_BOX[0]}, ${LAP_BOX[1]})) - vec2(${LAP_BOX[2]}, ${LAP_BOX[3]}), 0.0);
+            float off = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck);
+            diffuseColor.rgb = mix(pc, calm, off);
+            finLawn = gv * off;
           }
         #endif
         float dA = texture2D(uDetail, vWxz * 0.9).r;
@@ -804,6 +815,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                 if (dv.r > mb) { fWild = dv.g; mb = dv.r; }
               }
             }
+            #ifdef FIN_STREET
+              // (and a lawn by a street near the camera has the kept field's own blades and thatch)
+              if (0.7 * finLawn > mb) { fWild = 0.2; mb = 0.7 * finLawn; }
+            #endif
             float mw = mb * uField * soft * (1.0 - wm.r) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             mw *= smoothstep(-0.01, 0.04, diffuseColor.g - diffuseColor.b);     // (grass, green or dry: not a grey yard)
             if (mw > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, fieldLitter(diffuseColor.rgb, vWxz, dist), mw);

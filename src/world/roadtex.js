@@ -7,8 +7,11 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
+import { HML } from '../city.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
+// (Hämeenlinna's kerbs are stones of their own, on the streets that have one: src/world/hml/walks.js; `?walks=0` painted)
+const PAINTED = !HML || /[?&]walks=0/.test(typeof location === 'undefined' ? '' : location.search);
 const STREET = new Set([...KERBED, 'Muu tee']);    // (the roads a base map's carriageways stand for)
 const TONE0 = [183, 136];                    // typical Tartu street in the photo: brightness, 128 + (red - blue)
 const DIRT_TONE = 8;                         // tone red on a bare earth road (anything paved is far brighter)
@@ -142,7 +145,7 @@ export function createRoadPainter(world, size) {
     for (const a of e.areas) { ring(ctx, a); ctx.fill('evenodd'); if (due(ctx)) yield; }
     for (const r of e.roads) {
       if (r.s === 2 || r.s === 3 || byBm(r)) continue;
-      ctx.strokeStyle = KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';   // (noKerb: a road through woods, its asphalt ends in sand)
+      ctx.strokeStyle = PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';   // (noKerb: a road through woods, its asphalt ends in sand)
       ctx.lineWidth = r.w;
       line(ctx, r.pts);
       ctx.stroke();
@@ -165,7 +168,7 @@ export function createRoadPainter(world, size) {
         let b = boxes.get(r);
         if (!b) boxes.set(r, (b = box(r.pts)));
         if (!near(b)) continue;
-        ctx.strokeStyle = KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';
+        ctx.strokeStyle = PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';
         ctx.lineWidth = r.w;
         line(ctx, r.pts);
         ctx.stroke();

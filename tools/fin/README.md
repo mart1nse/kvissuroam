@@ -240,3 +240,24 @@ shared parts made once in Blender.
   piece of copies a kind filled again every 9 m driven in the work queue; each fades out by a screen pattern at its reach
   (45 to 210 m). Porches and steps stop a car. A phone takes doors, balconies and awnings, to 80 to 120 m, and no picture.
 - `node tools/hml-street-shots.mjs <dir>` takes the streets.
+
+## The city's kerbs and walks (22 Dec 2026)
+Martin: "city kerbs also should actually impact car so that it drives actually over them". No open data has the walks, so
+where they are is learnt from the streets that photographs show:
+- `tools/fin/walk-photos.py` (needs access to graph.mapillary.com; its answers are kept in the scratch folder) reads
+  Mapillary's own marks of road, kerb and sidewalk in photos of 2020 and later, stretch by stretch of 16 m and side by side
+  of the street -> `tools/fin/walk-photos.json` (1,496 stretches; marks only, no photo).
+- `python tools/fin/walks.py` (a minute; numpy, scipy, shapely, scikit-learn) learns from those stretches what a street
+  with a walk or a kerb looks like (its class, width, houses, the hard ground beside it in the air photo; right in 0.89 and
+  0.87 by the area under the curve on streets it had not seen), a photo's own word standing over the guess, and lays them:
+  131 km of walks and 29 km of kerbs with grass behind, round the corners, lowered at zebras, drives and foot ways
+  -> `public/data/hml/walks.bin` (229 KB; the format is in the tool's head). `AT='x,z,r;...' PNG=<dir>` draws places over the
+  air photo to check. Not on the circuit, a deck or the Palokunnankatu block (`src/world/hml/kerbwalk.js`).
+- `src/world/hml/walks.js` draws them (one mesh a 160 m square within 230 m, a phone's 120, built in the work queue; one
+  painted picture of granite, slabs and asphalt for all) and lifts the ground under the wheels by them (`world.addBump`:
+  12 cm of kerb, the walk behind it). The painted white kerb lines are off in this city (`roadtex.js`). `?walks=0` without.
+- `node tools/hml-walks-test.mjs` (dev server, 70 s): kerbs stand 12 cm up, zebras are low, a car drives up on them, the
+  drawn walk lies where the wheels roll, squares go behind the car.
+- The ground between the houses: the 2026 photo's black tree crowns and blue shadows are read as lawn or hard ground from
+  their colours in the ground's own program (`FIN_STREET` in `src/world/terrain.js`; one read of the photo's coarse level),
+  a third of the photo's own look kept; not round the circuit.

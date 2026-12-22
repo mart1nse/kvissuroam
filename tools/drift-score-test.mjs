@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { driftSeen, seenOk } from '../worker/driftcheck.js';
 import { dimsOf, raplaLimits, FREE } from '../src/race/raplalimits.js';
-import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE, DRIFT_REACH, SPIN_KEEP, SPIN_HOLD, DRIFT_SPIN } from '../src/race/driftscore.js';
+import { driftScorer, driftTrail, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE, GRACE_RWD, holdOf, DRIFT_REACH, SPIN_KEEP, SPIN_HOLD, DRIFT_SPIN } from '../src/race/driftscore.js';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
 
@@ -89,13 +89,13 @@ const fro = score([...line(1.5, 0, 400), ...back, ...line(1.5, 200)], (p) => p.h
 hold(fro <= s45 * 1.005, 'and one driven back and forth counts once', `${fro}`);
 hold(Math.max(fast, s45, slow) <= LAP.length * DRIFT_K * 2 * COMBO_MAX, 'no lap passes its length at full marks, the most speed and the top combo', `${Math.max(fast, s45, slow)} of ${Math.round(LAP.length * DRIFT_K * 2 * COMBO_MAX)}`);
 // the combo: a drive given as stretches of [seconds, degrees, metres to the side]
-const combo = (parts) => {
+const combo = (parts, spec) => {
   const sc = driftScorer(LAP), out = { at: [], lost: 0 };
   let i = 0;
   for (const [sec, deg, side = 0] of parts) {
     for (let k = 0; k < sec * 10; k++, i++) {
       const p = L15[i];
-      sc.step(p.x + Math.cos(p.h) * side, p.z + Math.sin(p.h) * side, p.h + deg * RAD);
+      sc.step(p.x + Math.cos(p.h) * side, p.z + Math.sin(p.h) * side, p.h + deg * RAD, undefined, spec && holdOf(spec));
       if (sc.lost) out.lost++;
     }
     out.at.push(+sc.combo.toFixed(2));
@@ -109,6 +109,14 @@ const cs = combo([[10, 45], [GRACE - 0.2, 0], [5, -45]]);
 hold(cs.at[1] === cs.at[0] && cs.at[2] > cs.at[0] + 0.5 && !cs.lost, 'a change of side keeps it: under GRACE (1.5 s) without a slide loses nothing', `x${cs.at.join(', x')}`);
 const cl = combo([[10, 45], [GRACE + 0.5, 0], [5, 45]]);
 hold(cl.at[1] === 1 && cl.lost === 1 && cl.at[2] < 1.7 && cl.best === cs.at[0], 'straight for longer puts it back to 1', `x${cl.at.join(', x')}`);
+// (by the car, Martin 22 Dec 2026: "i asked indeed 2 sec only for rwd")
+{
+  const by = Object.entries(CARS).map(([id, s]) => [id, s.drive, holdOf(s)]);
+  hold(by.every(([, d, h]) => h === (d === 'rwd' ? 2 : 1.5)) && by.some(([, d]) => d === 'rwd') && by.some(([, d]) => d === 'awd') && by.some(([, d]) => d === 'fwd'), 'a rear-wheel drive car has 2 s for it, every other 1.5', by.filter(([, d]) => d === 'rwd').map(([id]) => id).join(' '));
+  const gap = [[10, 45], [(GRACE + GRACE_RWD) / 2, 0], [5, -45]];
+  const m3 = combo(gap, CARS.m3), fo = combo(gap, CARS.focus), pa = combo(gap, CARS.passat);
+  hold(!m3.lost && m3.at[2] > m3.at[0] + 0.5 && fo.lost === 1 && pa.lost === 1 && fo.at[2] < 1.7, 'so 1.75 s without a slide keep the M3\'s combo and end the Focus\'s and the Passat\'s', `x${m3.at[2]}, x${fo.at[2]}, x${pa.at[2]}`);
+}
 const cp = combo([[10, 45], [0.6, 140], [5, 45]]), cg = combo([[10, 45], [0.3, 45, 12], [5, 45]]);
 hold(cp.at[1] === 1 && cg.at[1] === 1, 'and so does a spin (held past the line), or the grass', `x${cp.at.join(', x')} and x${cg.at.join(', x')}`);
 // (a slide that ends in a spin keeps SPIN_KEEP of its points, none: Martin 19 Dec 2026, "throw away"; what was banked

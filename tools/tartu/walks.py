@@ -222,6 +222,8 @@ def main():
             rb = gaussian_filter1d(median_filter(np.where(np.isfinite(rb), rb, np.nan) if np.isfinite(rb).all() else np.nan_to_num(filled(rb, False)), 15, mode='nearest'), 2, mode='nearest') if np.isfinite(rb).any() else hh
             own = G.at(*(q + oo * ww[:, None]).T) - G.at(*q.T)
             bk = np.clip(rb - own, 0.0, hh + 0.06)
+            if k == 1:
+                bk = np.maximum(bk, 0.045)          # (a pavement lies on its own bed: lower, and the map's ground between two cuts comes through it in spots)
             bk = gaussian_filter1d(bk, 1.5, mode='nearest')
             ring = s1 - s0 + 1 >= m
             if not ring:

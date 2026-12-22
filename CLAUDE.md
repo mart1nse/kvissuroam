@@ -1758,9 +1758,10 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   A byte colour in `bpy` reads back linear (`enc`); a long pole wants rings near its ends or the shade runs up it.
   The parity test runs on a copy of the tree served on a port of its own (`port=5199 at=780,968`): an edit under a dev server
   reloads the page being tested. three.js draws four random numbers for each new object's id, which moved the test's seeded dice.
-- The old centre, Karlova and the lap's own houses (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
+- All of Tartu's houses, 31,800 (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
   order; Martin, 22 Dec: "perhaps try the city centre streets and houses lika küüni, rüütli magasiini and all the
-  neghbourhood, also do karlova aswell"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
+  neghbourhood, also do karlova aswell", then "tartu looks also absolutely amazing. totally next level look. feel free to tackle all
+  the rest of the city too"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
   parts as copies near the car (`houseparts.js` on `src/world/partkit.js`), never a model a house. A wall a place has painted by hand
   (`skinHouses`) keeps its paint and gets no parts (`frontAt`), only depth (`relief.js`); in these squares a computer draws its
   painted windows and doors again as shapes over the paint (`sash`, `doorShape`: 4 cm a pixel was a blur from the pavement),
@@ -1770,11 +1771,20 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   `node tools/tartu/painted.mjs` after such a place's houses change, then `houses.py` for the square). A front hung higher than the map's
   roof edge (vallistreet.js, baeristreet.js) gets no eaves behind it: `houses.py` prints which, `TALL` in baeristreet.js. A front guessed
   for want of a photograph goes when one is found: the house gets its line in `looks.txt` (`GUESSED` in baeristreet.js).
-  A garden porch is solid, so no house within 50 m of the lap has one (`byLap` in houseparts.js): the parity test found nine.
+  A garden porch is solid, so no house within 50 m of a lap (Toomemägi, Majoraadi, the drag strip) has one (`byLap` in
+  houseparts.js): the parity test found nine. A house's kind and colour outside the first eleven squares (`FIRST` in
+  `tools/tartu/frame.py`) are two letters in `kinds.txt`, or the street photographs' own wall colours (`seen.json`), or `tartu_rule`
+  in `houses.py`: a wrong one is mended there and its square made again, never in the game.
 - Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
   heights etc. do not change any kerbs in the track"): `public/data/tartu/walks.bin`, drawn and felt by `src/world/hml/walks.js` as
-  Hämeenlinna's. None within 45 m of the lap: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
-  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again.
+  Hämeenlinna's, 366 km of pavement in the whole town. None within 45 m of the lap, Majoraadi, the drag strip or the ERM jump's
+  landing: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
+  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps a city's points
+  as bytes and 16-bit steps (5.4 MB for Tartu): what it hands on (`kerbLines`) says its own scales.
+  And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
+  terrain.js, not in the lap's box).
+- The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag` the other two), `freeze-profile
+  route=karlova | oldtown | tammelinn | annelinn` with `q="fin=1&city=tartu"`, plain and `touch`.
 
 ## The Pärnu remaster in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever

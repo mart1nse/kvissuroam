@@ -108,7 +108,7 @@ const outOfAudru = (key) => { const [x, z] = key.split('_').map(Number); return 
 // what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
 export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
 // (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
-export const HOUSE_SQUARES = TALLINN ? { has: () => true } : PARNU ? { has: outOfAudru } : new Set(['3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
+export const HOUSE_SQUARES = TALLINN ? { has: () => true } : PARNU ? { has: outOfAudru } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
 export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
 // (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
 export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW;

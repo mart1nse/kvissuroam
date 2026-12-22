@@ -782,7 +782,9 @@ export const CARS = {
         fullRpm: 1850,          // ...and are at full boost from here
         spool: 2.4,             // quicker than the Passat's old turbo, a short wait all the same
         dump: 6,
-        bov: { kind: 'diesel', level: 0.7 },     // no throttle and no valve: the boost only breathes off
+        // (a real one has no valve and only breathes off; Martin, 22 Dec 2026: "please add blowoff sound too": a dump
+        // valve as people fit to tuned ones, often after a stu-tu-tu of surge, and lighter on the automatic's upshifts)
+        bov: { kind: 'recirc', level: 0.9, flutter: 0.6, shift: 0.8 },
       },
       stallRpm: 2100,
       converterGain: 1.7,

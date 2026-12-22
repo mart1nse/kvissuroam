@@ -47,6 +47,9 @@
 //          (the worklet), and at a launch swing by up to hookSwing about twice a second, dying out (only the sound)
 // ovRough, ovNoise, ovJitter: on the overrun (throttle shut, revs well over idle) extra firing-to-firing variation, extra
 //          turbulent share of each pulse and x more timing jitter, so the falling note is not a clean synth whine (default 0)
+// knock:   a diesel's clatter: each firing's jolt rings the engine block at knockRes [Hz, Q, gain], after a light tap from
+//          the pilot injection (pilot, its share); knockBias: how unlike the cylinders knock. Most at idle and floored
+//          before the boost is there, less at full boost and high revs, none with the throttle shut over idle (no fuel)
 // firstRise: rpm a second: in 1st gear the revs are heard climbing at most this fast, so spinning tyres wind the
 //          engine up to its limiter instead of putting it there at once (src/audio-shift.js heardFirst; only the sound)
 
@@ -84,21 +87,26 @@ export const ENGINE_SOUNDS = {
     turbo: true, turboMuffle: 320, hiss: 0.035, whistle: 0.85, whistleF: 1.15,
   },
   // BMW M57D30TU (530d, E61): 3.0 litre 24-valve straight-six diesel, 1-5-3-6-2-4, second-generation common rail with a
-  // pilot injection that takes the knock out, one variable-vane turbo behind a single manifold, one big silencer and twin
-  // tips. Even firing, three to a turn: a low creamy drone that hardens into a deep growl under load, a soft patter of
-  // injectors at idle where the Passat's four clatters, a thin whistle as the boost comes, done by 4500.
+  // pilot injection that takes the worst out of the knock, one variable-vane turbo behind a single manifold, one big
+  // silencer and twin tips. Three firings to a turn: a low drone that hardens into a deep growl under load, a soft
+  // clatter from the block over it (the Passat's four has only its ticks), a thin whistle as the boost comes, done by 4500.
+  // More of a diesel since 22 Dec 2026 (Martin: "a bit more of diesel character"): it was nearly one clean note, 40 dB
+  // over everything between its firing orders and next to nothing over 250 Hz at idle. The knock is new, and the
+  // cylinders are less alike (stagger, bias, rough), which puts the half orders 15 to 25 dB under the note as in a real
+  // engine. His whistle "just a touch" lower: 0.7 to 0.52.
   e61: {
     revUp: 15000, blipLag: 0.05,
     crackle: 0,               // (a diesel: nothing to light in the exhaust)
-    seed: 57, order: [1, 5, 3, 6, 2, 4], banks: [0, 0, 0, 0, 0, 0],
+    seed: 57, order: [1, 5, 3, 6, 2, 4], banks: [0, 0, 0, 0, 0, 0], stagger: 8,
     pipes: [{ len: 1.85, fb: -0.42, damp: 0.5 }],
-    res: [[78, 1.3, 0.75], [165, 2, 0.55], [370, 2.4, 0.26], [980, 3, 0.08]], dry: 0.4,
+    res: [[78, 1.3, 0.75], [165, 2, 0.55], [370, 1.8, 0.36], [980, 3, 0.1]], dry: 0.4,
     lp0: 280, lpRpm: 125, lpLoad: 640, hp: 26,
-    base: 0.5, overrun: 0.6, pulseDeg: 28, noise: 0.12, rough: 0.055, bias: 0.035,
+    base: 0.5, overrun: 0.6, pulseDeg: 25, noise: 0.12, rough: 0.08, bias: 0.12,
     intake: 0.24, intakeF: 460, intakeQ: 1.3, tick: 0.05, tickF: 2900,
     jitter: 0.9, lope: 4, drive: 1.9, gain: 0.85, idleVol: 0.38,
-    edge: 0.26, rasp: 0.16,
-    turbo: true, turboMuffle: 300, hiss: 0.025, whistle: 0.7, whistleF: 1.0,
+    edge: 0.32, rasp: 0.16,
+    knock: 0.9, knockRes: [[620, 4, 0.8], [1250, 6, 1], [2150, 7, 0.9], [3400, 7, 0.55]], knockBias: 0.35, pilot: 0.4,
+    turbo: true, turboMuffle: 220, hiss: 0.025, whistle: 0.52, whistleF: 1.0,
   },
   // Honda R20A2: 2.0 SOHC 16-valve i-VTEC four, 1-3-4-2, 4-2-1 manifold (1+4, 2+3), quiet SUV silencing.
   crv: {

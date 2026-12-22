@@ -51,6 +51,13 @@ At terrain.js:addSectorSteps near world.bumpTops, feed visual-only sidewalk top 
 
 </details>
 
+## 2026-12-22: Hämeenlinna fuel stations and shop signs
+
+- **By Goodman.** [Yle](https://yle.fi/a/74-20194971) reported the Hämeensaari Teboil at Hämeensaarentie 6 would close on 20 Nov 2025. Keep [Neste Express at 8](https://asemat.neste.fi/neste-express-hameenlinna-hameensaari) separate.
+- **Hätilä.** [Aulangontie 3a](https://www.teboil.fi/asemat-ja-palvelut/asemat/hameenlinna-hatila) still lists Teboil Express, but [Teboil announced phased closures](https://teboil.fi/ajankohtaista/tiedote-toimintojen-alasajo-teboil-asemilla). I couldn't verify a replacement brand or current colours at either site. I'd retain the photographed white and red canopies respectively with blank price boards pending newer photos.
+- **Additional stations.** [St1 Tiiriö](https://st1.fi/asemat/hameenlinna-tiirio) at Tiiriönsuontie 1, Neste Express at [Katsastusmiehentie 6](https://asemat.neste.fi/neste-express-hameenlinna-cm-tiirionsuo) and [Liikekatu 1](https://asemat.neste.fi/neste-express-hameenlinna-hatila). The last is distinct from Aulangontie 3a.
+- **Shops.** In `shops.json` change Delta [979, 440.6] to [Hedin Automotive](https://www.hedinautomotive.fi/toimipiste/hameenlinna/hedin-automotive-hameenlinna/), Uhrikivenkatu 13. [Sotka](https://www.sotka.fi/myymalat/hameenlinna/3-7) confirms permanent closure. Retire the combined ASKO SOTKA sign [218.7, -574.2] pending tenant confirmation.
+
 ## 2026-12-21: Finland dry realism and smooth driving
 
 Martin wants the Strada comparison turned into an implementation plan. **Dry asphalt throughout Finland, on every preset.** Prioritise Ahvenisto (~90% of driving), then the free-roam route into town. Retain the current performance, peak memory and frame pacing or improve them. Use your judgment on implementation. Please send back measurements, screenshots and anything rejected.

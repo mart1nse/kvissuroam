@@ -961,6 +961,25 @@ for i0 in range(0, n, 24):
     areas.append({'t': 1, 'outer': [[round(float(x), 2), round(float(z), 2)] for x, z in np.r_[lo, ro[::-1]]]})
 if STONE_SQUARE.intersects(bnd):
     areas.append({'t': 2, 'outer': [[round(x, 1), round(z, 1)] for x, z in STONE_SQUARE.exterior.coords]})
+# Palokunnankatu's parking bay on its south side, setts, between the kerb's bulges at the crossings (Martin's street
+# pictures of 22 Dec 2026; the kerb itself is src/world/hml/kerbwalk.js, whose `bays` this follows: keep the two alike)
+def _bay(line, a, b, depth, run, hw=3.0):
+    import math as _m
+    segs, acc = [], 0.0
+    for (ax, az), (bx, bz) in zip(line, line[1:]):
+        l = _m.hypot(bx - ax, bz - az); segs.append((ax, az, (bx - ax) / l, (bz - az) / l, acc, l)); acc += l
+    def at(s):
+        g = next((q for q in segs if s <= q[4] + q[5]), segs[-1]); u = s - g[4]
+        return g[0] + g[2] * u, g[1] + g[3] * u, g[2], g[3]
+    inner, outer = [], []
+    for i in range(int(b - a) + 3):
+        s = a - 1 + i; x, z, tx, tz = at(s); t = min(1, max(0, min(s - a, b - s) / run)); d = depth * t * t * (3 - 2 * t)
+        inner.append([round(x - tz * (hw - 0.3), 1), round(z + tx * (hw - 0.3), 1)])
+        outer.append([round(x - tz * (hw + d + 0.15), 1), round(z + tx * (hw + d + 0.15), 1)])
+    return inner + outer[::-1] + [inner[0]]
+_BAY_LINE = [(2662.9, 1004.4), (2732.9, 977.1), (2785.9, 957.9)]
+if LineString(_BAY_LINE).intersects(bnd):
+    areas.append({'t': 2, 'bay': 1, 'outer': _bay(_BAY_LINE, 20, 112, 2.2, 3.5)})
 # Traffic signs and signals from Digiroad (tools/fin/signs.py); the game asks every city's map for these files
 import signs as _signs
 _DRD = os.environ.get('FIN_DR')

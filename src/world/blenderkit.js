@@ -15,10 +15,11 @@ export function loadUnits(url) {
     const piece = (unit, name) => {
       const p = head.units[unit]?.pieces[name];
       if (!p) return null;
-      const [v, n, t, m] = p, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = new Uint16Array(m);
+      const [v, n, t, m] = p, [u0, y0, w0] = head.units[unit].at || [0, 0, 0], pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = new Uint16Array(m);
       for (let i = 0, o = v0 + v * 12; i < n; i++, o += 12) for (let c = 0; c < 3; c++) {
         pos[i * 3 + c] = dv.getInt16(o + c * 2, true) / 2000; nor[i * 3 + c] = dv.getInt8(o + 6 + c) / 127; col[i * 3 + c] = lin[dv.getUint8(o + 9 + c)];
       }
+      if (u0 || y0 || w0) for (let i = 0; i < n * 3; i += 3) { pos[i] += u0; pos[i + 1] += y0; pos[i + 2] += w0; }        // (a big unit's own middle, landmarks.py)
       for (let i = 0; i < m; i++) idx[i] = dv.getUint16(i0 + (t + i) * 2, true);
       return { pos, nor, col, idx };
     };
@@ -29,6 +30,8 @@ export function loadUnits(url) {
 // (asked for with the page, main.js `stopsReady`, and there before anything is built: kitNow gives it at once, or null on a page
 // without the preview, where the file could not be had and where a place then builds its plain shapes)
 let kit = null;
+// (a file whose pieces are all in the scene: its bytes let go, that it came kept)
+export const spent = (url) => files.set(url, Promise.resolve({ head: null }));
 export const kitFile = () => loadUnits('/data/tartu/bake/kit.bin').then((f) => (kit = f));
 export const kitNow = () => kit;
 

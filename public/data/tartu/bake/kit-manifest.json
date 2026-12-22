@@ -1,12 +1,15 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 225674,
- "hash": "5481aafd4847",
+ "bytes": 360218,
+ "hash": "c854e4486aaf",
  "triangles": {
   "shelter": 1704,
   "shelterlai": 1518,
   "shelterkroon": 1274,
-  "writers": 5939
+  "writers": 5939,
+  "gantry": 4672,
+  "gantryfoot": 270,
+  "lapboard": 1446
  }
 }

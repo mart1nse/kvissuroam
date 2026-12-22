@@ -1,0 +1,25 @@
+{
+ "recipe": 1,
+ "samples": 32,
+ "blender": "5.3.1",
+ "buildings": {
+  "racecontrol": {
+   "len": 19.335,
+   "depth": 5.3,
+   "tris": 1058,
+   "bin": 63492,
+   "ao": 125630,
+   "aoSize": 512,
+   "hash": "7f5ef36635fb"
+  },
+  "garages": {
+   "len": 65.664,
+   "depth": 5.6,
+   "tris": 3248,
+   "bin": 194896,
+   "ao": 457684,
+   "aoSize": 1024,
+   "hash": "34ee76f1e51d"
+  }
+ }
+}

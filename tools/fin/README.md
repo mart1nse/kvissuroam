@@ -195,3 +195,19 @@ raised pavements (the game has those only as hand-built `addBump`s).
   Look only: heights, surfaces and the car untouched, so a tyre can sink into it (`?kerbwalk=0` without). Shots
   `walkeye walklow walkkerb walkzebra walkdrive walktop`. Not yet: the corners' own curve round to the cross streets,
   the walk's back to the house wall (a seam shows where it goes into the ground), more streets.
+
+## Blender bakes (stage one of the film-like pass, 22 Dec 2026)
+ChatGPT's brief of 22 Dec (agents/from-chatgpt.md), Martin: "Target is to increase film like realism". Built in stages,
+each behind its own switch and compared with the shipped look before it grows.
+- `tools/fin/blender/build.py` runs Blender headless (`pip install bpy==5.3.1` in a Python 3.13 venv; 21 s here, 32
+  Cycles samples, seed 42). It reads race control's and the garage row's outlines from `src/world/hml/paddock.js`
+  (TOWER, GARAGES), models them in their own frames (doors in 0.25 m reveals, recessed glazing behind mullions, a deep
+  roof fascia, the balcony on brackets, roller doors' slats at 75 mm, downpipes, framed windows), bakes 1.2 m ambient
+  occlusion with the ground as an occluder, and writes `public/data/hml/bake/<name>.bin` (Int16 positions at 1/200 m,
+  Int8 normals, sRGB colours, Uint16 bake UVs; pieces walls, metal, slats), `<name>-ao.png` (under a megapixel) and
+  `manifest.json`. Not GLB: light-lint takes every GLB for a car body.
+- The game loads them with `?fin=1&finBake=stadium` (`bakedBuilding` in paddock.js) in the circuit's job, in the same
+  frames and feet as the boxes, so the footprints, heights and collisions are the shipped ones; any failure builds the
+  boxes. A phone takes the shapes without the shade pictures.
+- Figures (22 Dec): race control 1,058 triangles, 63 KB + 126 KB picture; garages 3,248 triangles, 195 KB + 458 KB
+  picture (1024). Flown lap with the switch: 0 shader programs and 0 pictures inside a drawing.

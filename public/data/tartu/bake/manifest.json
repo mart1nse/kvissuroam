@@ -1,0 +1,38 @@
+{
+ "houseparts": {
+  "units": {
+   "casing": 154,
+   "casingGable": 159,
+   "surround": 96,
+   "hood": 106,
+   "pediment": 87,
+   "doorcase": 164,
+   "tinroof": 155,
+   "glassroof": 324,
+   "portal": 152,
+   "gatearch": 302,
+   "step": 18,
+   "porch": 511,
+   "belt": 22,
+   "cornice": 60,
+   "string": 32,
+   "balcony": 466,
+   "balcSolid": 306,
+   "balcRail": 236,
+   "lantern": 138,
+   "sign": 120,
+   "awning": 52,
+   "gutter": 24,
+   "pipe": 16,
+   "pipetop": 48,
+   "pipeshoe": 56,
+   "ladder": 140,
+   "cap": 66,
+   "stack": 132
+  },
+  "bin": 248636,
+  "ao": 226015,
+  "aoSize": 512,
+  "hash": "98eff953b35b"
+ }
+}

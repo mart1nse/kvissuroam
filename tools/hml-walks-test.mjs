@@ -79,7 +79,7 @@ const r = await p.evaluate(async (zebras) => {
   out.info = g.hmlKerbs();
   let off = 0, far = 0, n = 0;
   g.scene.traverse((o) => {
-    if (o.name !== 'hml walk') return;
+    if (o.name !== 'walk') return;
     const A = o.geometry.attributes.position.array;
     for (let v = 0; v < A.length / 3; v += 14) { const x = A[(v + 7) * 3], y = A[(v + 7) * 3 + 1], z = A[(v + 7) * 3 + 2], d = Math.abs(y - W.heightAt(x, z)); n++; far = Math.max(far, d); if (d > 0.04) off++; if (d > 0.1 && (out.worst ||= []).length < 6) out.worst.push([Math.round(x), Math.round(z), +(y - W.heightAt(x, z)).toFixed(2)]); }
   });

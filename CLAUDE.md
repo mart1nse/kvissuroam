@@ -1858,7 +1858,8 @@ of its files. How each tool works: `tools/tln/README.md`.
   Old Town in `oldtown.py`), and `src/world/tln/remaster.js` takes the map's plain walls away under them (`remaster.json`).
 - Kadriorg is measured (laser scan, slanted air photos): `tools/tln/blender/kadriorg.py` writes the models and the numbers a car
   meets (`kadriplan.json`), `src/world/tln/kadriblend.js` sets both down; a change to a wall or a stair goes into the recipe, then
-  `node tools/tln-kadri-test.mjs`. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
+  `node tools/tln-kadri-test.mjs`. The song festival grounds the same way (`laulu.py`, `lauluplan.json`, `laulublend.js`,
+  `node tools/tln-laulu-test.mjs`). Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
   `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
   its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a

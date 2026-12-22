@@ -16,8 +16,9 @@ import { nearby, haze } from '../../still.js';
 import { AHVENISTO } from '../../race/circuit.js';
 import { trackEdge } from '../../race/trackedge.js';
 import { SURFACE } from '../data.js';
-import { thinFade, THIN_ON } from '../thinfade.js';
+import { thinFade, THIN, THIN_ON } from '../thinfade.js';
 import { grainy, metreUV } from '../grain.js';
+import { cutSquares } from '../cutsquares.js';
 import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import POND from './ahvenisto-pond.json';
@@ -394,10 +395,14 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       g.setIndex(idx);
       if (LINE_ON) g.setAttribute('aAge', new THREE.Float32BufferAttribute(old, 1));
       const paint = thinFade(new THREE.MeshLambertMaterial({ color: 0xf1efe9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      const m = new THREE.Mesh(g, LINE_ON && THIN_ON ? oldPaint(paint) : paint);
-      m.name = 'ahvenisto lines'; m.receiveShadow = true; m.matrixAutoUpdate = false;
-      haze.inAside(m, false);
-      group.add(m);
+      const lineMat = LINE_ON && THIN_ON ? oldPaint(paint) : paint;
+      for (const part of cutSquares(g)) {
+        const m = new THREE.Mesh(part, lineMat);
+        m.name = 'ahvenisto lines'; m.receiveShadow = true; m.matrixAutoUpdate = false;
+        if (THIN_ON) m.userData.within = THIN.value.y * 1.7;     // (faded out by there, to the frame's corners: src/world/thinfade.js)
+        haze.inAside(m, false);
+        group.add(m);
+      }
     }
     yield;
 
@@ -762,10 +767,13 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       g.computeVertexNormals();
       metreUV(g, 'concrete');
       g.setAttribute('aWear', new THREE.Float32BufferAttribute(wr, 4));
-      const m = new THREE.Mesh(g, worn(grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 'concrete'), 'kerb', wearTex));
-      m.name = 'ahvenisto kerbs'; m.matrixAutoUpdate = false; m.receiveShadow = true;
-      m.userData.within = phone ? 260 : 420;
-      group.add(m);
+      const kerbMat = worn(grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 'concrete'), 'kerb', wearTex);
+      for (const part of cutSquares(g)) {
+        const m = new THREE.Mesh(part, kerbMat);
+        m.name = 'ahvenisto kerbs'; m.matrixAutoUpdate = false; m.receiveShadow = true;
+        m.userData.within = phone ? 260 : 420;
+        group.add(m);
+      }
     }
     // ---- the tarmac's wear (ChatGPT's review of 21 Dec 2026: "apron repairs, braking wear and shoulder variation ...
     // using the existing road material"): marks that darken or lighten the ground's own tarmac, Pirita's kind
@@ -889,11 +897,13 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         geo.setAttribute('f', new THREE.Float32BufferAttribute(fa, 3));
         geo.setAttribute('k', new THREE.Float32BufferAttribute(ka, 1));
         geo.setIndex(idx);
-        geo.computeBoundingSphere();
-        const m = new THREE.Mesh(geo, multiplyMaterial());
-        m.name = 'ahvenisto wear'; m.userData.ahead = true; m.renderOrder = 2; m.matrixAutoUpdate = false;
-        haze.inAside(m, false);
-        group.add(m);
+        const mat = multiplyMaterial();
+        for (const part of cutSquares(geo)) {
+          const m = new THREE.Mesh(part, mat);
+          m.name = 'ahvenisto wear'; m.userData.ahead = true; m.renderOrder = 2; m.matrixAutoUpdate = false;
+          haze.inAside(m, false);
+          group.add(m);
+        }
       }
       yield;
     }

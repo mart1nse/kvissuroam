@@ -1,7 +1,9 @@
 // Tallinn airport's departures deck (src/world/tln/airport.js), on the real map in node: a car driven up the ramp
 // from the roundabout onto the deck, along the forecourt and down the way out at the north end, and back; a car on
 // the deck driven at a wing's edge stays on; a car on the ground driven at the ramp's side is kept out from under it.
-//   node tools/airport-test.mjs [--verbose]
+//   node tools/airport-test.mjs [--verbose] [--fin]
+// --fin: with what stands on the deck on a page with ?fin=1 (the stairs' hoods, the covered walk's posts, the lamp masts:
+// src/world/tln/airportplan.json), and drives at and between those.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
@@ -9,6 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
+import { writeWorld } from './world-node.mjs';
 
 const verbose = process.argv.includes('--verbose');
 const dt = 1 / 120;
@@ -27,7 +30,7 @@ globalThis.fetch = async (name) => {
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeFileSync(join(dir, 'city.mjs'), "export const DATA = '';\n");
-writeFileSync(join(dir, 'data.mjs'), readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''").replace("'../city.js'", "'./city.mjs'").replace("'../jobs.js'", "'./jobs.mjs'").replace("'../cars/tops.js'", `'${pathToFileURL(join(root, 'src/cars/tops.js')).href}'`));
+writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
 const world = await loadWorldData();
 const { airportDeck, DECK } = await import(pathToFileURL(join(root, 'src/world/tln/airportdeck.js')));
@@ -35,7 +38,9 @@ await world.loadAround(-2660, 5230, 700);
 const deck = airportDeck(world);
 deck.update({ x: -2600, z: 5230 });
 check(deck.ledged, 'the deck\'s and the ramps\' walls are laid');
-const spec = Object.values(CARS)[0];
+const spec = Object.values(CARS)[0], FIN = process.argv.includes('--fin');
+const PLAN = JSON.parse(readFileSync(join(root, 'src/world/tln/airportplan.json'), 'utf8')), WING = Math.atan2(0.533, 0.846);
+if (FIN) world.addSolids([...PLAN.hoods.map(([x, z, k]) => ({ x, z, yaw: k ? 0 : WING, hx: 2.65, hz: 2.0, tall: 3.2 })), ...PLAN.posts.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.18, hz: 0.3, tall: 3 })), ...PLAN.masts.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.12, hz: 0.12, tall: 9 }))]);
 
 // drive through the points at a held speed; returns the track [x, z, y, ground under]
 function drive(car, pts, kmh, tmax = 60) {
@@ -81,6 +86,18 @@ for (const [name, from, to] of [['a wing\'s edge', [-2700, 5160], [-2760, 5196]]
   const car = createCar(spec, { x: -2668, z: 5352, yaw: Math.PI / 2, y: world.heightAt(-2668, 5352) });
   drive(car, [[-2630, 5348]], 40, 6);
   check(car.x < -2652.5 && car.y < DECK - 2, 'on the ground beside the ramp: kept out from under it', `at ${car.x.toFixed(1)}, ${car.z.toFixed(1)}, y ${car.y.toFixed(2)}`);
+}
+// ---- 5. (--fin) a stair's hood and a post stop a car, the gaps between the posts let it through
+if (FIN) {
+  const at = (from, to, kmh = 30) => { const car = createCar(spec, { x: from[0], z: from[1], yaw: Math.atan2(to[0] - from[0], -(to[1] - from[1])), y: DECK + 0.05 }); const r = drive(car, [to], kmh, 5); return { car, r }; };
+  for (const [x, z, k] of PLAN.hoods) {
+    const w = k ? [1, 0] : [0.846, -0.533], { car, r } = at([x + w[0] * 9, z + w[1] * 9], [x - w[0] * 3, z - w[1] * 3], 20);
+    check(!r.done && Math.hypot(car.x - x, car.z - z) > 2.4 && car.y > DECK - 0.4, `the hood at ${x}, ${z} stops a car`, `at ${car.x.toFixed(1)}, ${car.z.toFixed(1)}, y ${car.y.toFixed(2)}`);
+  }
+  const [px, pz] = PLAN.posts[4], a = at([px - 8, pz], [px + 12, pz]);
+  check(!a.r.done && a.car.x < px, 'a post of the covered walk stops a car', `at ${a.car.x.toFixed(1)}`);
+  const row = PLAN.posts.filter(([x]) => x < -2662).map(([, z]) => z).sort((q, p) => q - p);
+  for (const g of [5180, 5225, 5270]) { const i = row.findIndex((z) => z > g), z = (row[i - 1] + row[i]) / 2, b = at([-2671, z], [-2652, z]); check(b.r.done, `between the posts by the crossing at ${g}`, `at ${b.car.x.toFixed(1)}, ${b.car.z.toFixed(1)}`); }
 }
 console.log(`${checks - fails}/${checks} checks passed`);
 process.exit(fails ? 1 : 0);

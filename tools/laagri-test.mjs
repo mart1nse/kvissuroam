@@ -10,6 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
+import { writeWorld } from './world-node.mjs';
 
 const verbose = process.argv.includes('--verbose');
 const dt = 1 / 120;
@@ -28,7 +29,7 @@ globalThis.fetch = async (name) => {
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeFileSync(join(dir, 'city.mjs'), "export const DATA = '';\n");
-writeFileSync(join(dir, 'data.mjs'), readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''").replace("'../city.js'", "'./city.mjs'").replace("'../jobs.js'", "'./jobs.mjs'").replace("'../cars/tops.js'", `'${pathToFileURL(join(root, 'src/cars/tops.js')).href}'`));
+writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
 const world = await loadWorldData();
 const L = await import(pathToFileURL(join(root, 'src/world/tln/laagrideck.js')));

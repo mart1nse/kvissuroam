@@ -34,10 +34,7 @@ import { createHighPace } from './highpace.js';
 import { createPace } from './pace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
-import { createHmlTown } from './world/hml/town.js';
-import { createKerbWalks } from './world/hml/kerbwalk.js';
 import { createWalks, walksFile, walksList } from './world/hml/walks.js';
-import { createHouseParts } from './world/hml/houseparts.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
 import { driftTrail, holdOf } from './race/driftscore.js';
@@ -52,7 +49,6 @@ import { createInput } from './input.js';
 import { createPads, buttonName } from './controls/pads.js';
 import { createSetup } from './controls/setup.js';
 import { createAudio } from './audio.js';
-import { createTrackKerbs } from './race/trackkerbs.js';
 import { updateShelters } from './world/shelter.js';
 import { updateFences } from './world/breakfence.js';
 import { createHud, tyreIcon } from './hud.js';
@@ -63,136 +59,21 @@ import { createWalls, stoneWallsReady } from './world/walls.js';
 import { createProps } from './world/props.js';
 import { fixRoadProps, AUDRU_AREA } from './world/roadprops.js';
 import { thinProps, handZones } from './world/propspacing.js';
-import { createJanese } from './world/janese.js';
 import { createParked } from './world/parked.js';
 import { setFrontPacking } from './world/packfront.js';
 import { setCardOnly } from './world/cardonly.js';
 import { kitFile } from './world/blenderkit.js';
-import { rowsFile } from './world/tartu/rows.js';
 import { askWallGrain } from './world/prn/wallgrain.js';
 import { kerbPictures } from './race/kerblook.js';
 import { forged } from './world/forge.js';
 import { createBusStops, busStopProps, busStopClear, busStopHolds, loadBusStops, STOPS } from './world/busstops.js';
 import { adsReady, extraPosters } from './world/adverts.js';
-import { createAksi, aksiProps } from './world/aksi.js';
-import { createKarkna } from './world/karkna.js';
-import { createPootsmani, pootsmaniProps, pootsmaniWalls } from './world/pootsmani.js';
-import { createPootsmani12, pootsmani12Walls } from './world/pootsmani12.js';
-import { createAngerja, angerjaWalls } from './world/angerja.js';
-import { createRaekoda, raekodaWalls } from './world/raekoda.js';
-import { createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns } from './world/kuuni.js';
-import { createKuperjanovi, kuperjanoviWalls } from './world/kuperjanovi.js';
-import { createPepleri, pepleriWalls, pepleriProps, pepleriVectors } from './world/pepleri.js';
-import { createKaubamaja, kaubamajaWalls } from './world/kaubamaja.js';
-import { createWinbaum, winbaumClear } from './world/winbaum.js';
-import { createKeskus, keskusWalls, keskusProps } from './world/keskus.js';
-import { createKeskusTee, keskusTeeVectors } from './world/keskustee.js';
-import { createOrident, oridentWalls } from './world/orident.js';
-import { createDelta, deltaWalls } from './world/delta.js';
-import { createVabadusLights } from './world/vabaduslights.js';
-import { createKvissentaliTee, kvissentaliProps, kvissentaliWalls } from './world/kvissentalitee.js';
-import { createSireli, sireliWalls } from './world/sireli.js';
-import { createCoop, coopWalls, coopProps, coopClear, coopSignSkip } from './world/coop.js';
-import { createJaaaeg, jaaaegWalls, jaaaegProps } from './world/jaaaeg.js';
-import { createDiscGolf } from './world/discgolf.js';
-import { createJaneseMaja, janeseVectors, janeseWalls } from './world/janesemaja.js';
-import { createArhitekti, arhitektiWalls, arhitektiProps, arhitektiVectors } from './world/arhitekti.js';
-import { createElva, elvaWalls, elvaVectors } from './world/elva.js';
-import { createVanemuise, vanemuiseWalls } from './world/vanemuise.js';
-import { createPepleriVanemuise, pepleriVanemuiseWalls } from './world/peplerivanemuise.js';
-import { createKorvekula, korveWalls, korveRoads } from './world/korvekula.js';
-import { raadiRoads, raadiClear, raadiClearing } from './world/raadipaths.js';
-import { createKorvekula2, korve2Walls } from './world/korvekula2.js';
-import { createRiia, riiaWalls, riiaVectors } from './world/riia.js';
-import { createTeatripark, teatriparkVectors } from './world/teatripark.js';
-import { createKontserdimaja, kontserdimajaWalls, kontserdimajaVectors, levelKontserdimaja } from './world/kontserdimaja.js';
-import { createKorvekula3, korve3Walls } from './world/korvekula3.js';
-import { createKorvekula4, korve4Walls } from './world/korvekula4.js';
-import { createHariduse10, haridus10Walls, haridus10Props } from './world/hariduse10.js';
-import { createKatoliku, katolikuWalls, katolikuVectors } from './world/katoliku.js';
-import { createKatoliku2, katoliku2Walls } from './world/katoliku2.js';
-import { createVeskiFronts, veskiFrontsWalls } from './world/veskifronts.js';
-import { createNoela, noelaWalls } from './world/noela.js';
-import { createRaadi, raadiWalls } from './world/raadi.js';
-import { createRaadi2, raadi2Walls } from './world/raadi2.js';
-import { createRaadi3, raadi3Walls } from './world/raadi3.js';
-import { createRaadi4, raadi4Walls } from './world/raadi4.js';
-import { createLounakeskus, lounakeskusWalls } from './world/lounakeskus.js';
-import { createLounakeskus2, lounakeskus2Walls } from './world/lounakeskus2.js';
-import { createLounakeskus3, lounakeskus3Walls } from './world/lounakeskus3.js';
-import { createLounakeskus4, lounakeskus4Walls } from './world/lounakeskus4.js';
-import { createLounakeskus5, lounakeskus5Walls } from './world/lounakeskus5.js';
-import { createTuru, turuWalls } from './world/turu.js';
-import { createTuru2, turu2Walls } from './world/turu2.js';
-import { createTuru3, turu3Walls } from './world/turu3.js';
-import { createTuru4, turu4Walls, turu4SignSkip } from './world/turu4.js';
-import { createTuru5, turu5Walls } from './world/turu5.js';
-import { createUlikooli, ulikooliWalls, ulikooliClear, ulikooliProps, ulikooliSignSkip } from './world/ulikooli.js';
-import { createUlikooli2, ulikooli2Walls, ulikooli2Props } from './world/ulikooli2.js';
-import { createUlikooli3, ulikooli3Walls, ulikooli3Props } from './world/ulikooli3.js';
-import { createUlikooli4, ulikooli4Walls } from './world/ulikooli4.js';
-import { createUlikooli5, ulikooli5Walls } from './world/ulikooli5.js';
-import { createNarva, narvaWalls, narvaClear } from './world/narva.js';
-import { createNarva2, narva2Walls } from './world/narva2.js';
-import { createNarva3, narva3Walls } from './world/narva3.js';
-import { createNarva4, narva4Walls } from './world/narva4.js';
-import { createNarva5, narva5Walls } from './world/narva5.js';
-import { createNarva6, narva6Walls } from './world/narva6.js';
-import { createNarva7, narva7Walls } from './world/narva7.js';
-import { createAovere, aovereWalls } from './world/aovere.js';
-import { createAovere2, aovere2Walls } from './world/aovere2.js';
-import { createAovere3, aovere3Walls } from './world/aovere3.js';
-import { createAoverePaint, aoverePaintVectors, aovereClear } from './world/aoverepaint.js';
-import { createRehetare, rehetareWalls } from './world/rehetare.js';
-import { createRattasepa, rattasepaWalls } from './world/rattasepa.js';
-import { createUlikooliPaint, ulikooliPaintVectors } from './world/ulikoolipaint.js';
-import { createUlenurmePaint, ulenurmePaintVectors } from './world/ulenurmepaint.js';
-import { createTuru6, turu6Walls } from './world/turu6.js';
-import { createAstelpaju, astelpajuWalls } from './world/astelpaju.js';
-import { createLaiFronts, laiFrontsWalls, laiGap } from './world/laifronts.js';
-import { createKvissentali2, kvissentali2Walls } from './world/kvissentali2.js';
-import { createArukula, arukulaWalls, arukulaSignSkip } from './world/arukula.js';
-import { createLennujaam, lennujaamWalls } from './world/lennujaam.js';
-import { createErm, ermWalls } from './world/erm.js';
-import { createErmJump, jumpText } from './world/ermjump.js';
-import { createErmMark } from './world/ermmark.js';
-import { createJumpBoard, JUMP_SHOW_S } from './world/ermboard.js';
-import { createTowerLap } from './world/tln/towerlap.js';
-import { createTowerBoard } from './world/tln/towerboard.js';
-import { createKaupmehe, kaupmeheWalls, kaupmeheSignSkip } from './world/kaupmehe.js';
-import { createRaadiManor, raadiManorWalls } from './world/raadimanor.js';
-import { createVaksali, vaksaliWalls } from './world/vaksali.js';
-import { createLennuakadeemia, lennuakadeemiaWalls } from './world/lennuakadeemia.js';
-import { createUlenurme } from './world/ulenurme.js';
-import { createUlenurmeKonsum, ulenurmeKonsumWalls } from './world/ulenurmekonsum.js';
-import { createRoad3, road3PaintVectors } from './world/road3raadi.js';
-import { createKaluri, kaluriProps, kaluriClear, kaluriVectors } from './world/kaluri.js';
-import { createRaadiPark, raadiParkTrees, raadiParkProps } from './world/raadipark.js';
-import { createRaadiStart, raadiStartProps, raadiStartClear, raadiStartVectors } from './world/raadistart.js';
-import { createIsaJaPoeg } from './world/isapoeg.js';
-import { createRiia2, riia2Walls } from './world/riia2.js';
 import { skipHidden, onePass, onePassOf, haze } from './still.js';
 import { createOcclusion } from './occlude.js';
 import { createSpeedCut, TREE_CUT, SMALL_CUT, COARSE_CUT } from './speedcut.js';
-import { createRiia3, riia3Walls, riia3Clear } from './world/riia3.js';
-import { createRiia4, riia4Walls } from './world/riia4.js';
-import { createRiia5, riia5Walls } from './world/riia5.js';
-import { createRiia6, riia6Walls } from './world/riia6.js';
-import { createRiia7 } from './world/riia7.js';
-import { createKuperjanovi2, kuperjanovi2Walls } from './world/kuperjanovi2.js';
-import { createRavila, ravilaWalls, ravilaClear } from './world/ravila.js';
-import { createRavila2, ravila2Walls } from './world/ravila2.js';
-import { createRavila3, ravila3Walls } from './world/ravila3.js';
-import { lounaPaintVectors } from './world/lounapaint.js';
-import { turuPaintVectors } from './world/turupaint.js';
-import { narvaPaintVectors } from './world/narvapaint.js';
 import { createSigns } from './world/signs.js';
 import { createFuelStations } from './world/fuel.js';
 import { createStores } from './world/stores.js';
-import { mandelWalls, mandelProps, mandelSignSkip } from './race/mandel.js';
-import { veskiEndWalls, veskiEndProps } from './race/veskiend.js';
-import { kroonuaiaWalls, kroonuaiaProps, kroonuaiaClear, kroonuaiaRoads } from './race/kroonuaia.js';
-import { jakobiLaiWalls, jakobiLaiVectors } from './race/jakobilai.js';
 import { createSkidMarks } from './skidmarks.js';
 import { createCarShade } from './cars/carshade.js';
 import { createSmoke } from './smoke.js';
@@ -217,18 +98,7 @@ import { createRecNote } from './recnote.js';
 import { createFullNote } from './fullnote.js';
 import { createBoard } from './race/board.js';
 import { TRACK_ICON, DRAG_MARK } from './race/trackpick.js';
-import { createTrackside, clearProps, extraProps } from './race/trackside.js';
 import { rattleAt, rattleInfo } from './race/rattle.js';
-import { pavedPatches, cornerOverPaint } from './race/corners.js';
-import { junctionOverPaint } from './race/junctionkerbs.js';
-import { veskiRoads } from './race/veski.js';
-import { emajoeVectors, levelEmajoeWall } from './race/emajoe.js';
-import { laiVectors } from './race/lai.js';
-import { uueturuVectors, uueturuWalls } from './race/uueturu.js';
-import { playtechWalls } from './race/playtech.js';
-import { valliWalls } from './race/valli.js';
-import { valliStreetWalls, valliStreetProps } from './race/vallistreet.js';
-import { baeriStreetWalls, baeriStreetProps } from './race/baeristreet.js';
 import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
 import { createQuality, probeGpu, createGpuTimer, createLag, weakDesktop } from './quality.js';
@@ -236,19 +106,10 @@ import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
 import { createRaceMode } from './race/racemode.js';
-import { createStage, onStage, stageStart } from './race/raadi.js';
-import { createVeloLap } from './race/velolap.js';
-import { createPenaltyLoop } from './race/penaltyloop.js';
 import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
 import { VELO_RACE } from './race/veloline.js';
-import { createDrag } from './race/drag.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
-import { createDragLive } from './race/draglive.js';
-import { MID as DRAG_MID, D as DRAG_FRAME, QUARTER } from './race/dragstrip.js';
-import { bindDragBanner } from './race/dragad.js';
-import { bindAudruAds } from './world/prn/audruads.js';
-import { stageGravel } from './race/raadi-edge.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
@@ -256,7 +117,6 @@ import { createSideCam } from './sidecam.js';
 import { createCarCams } from './carcams.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
-import { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from './race/dragreplay.js';
 import { lineAll, LINE_VELO } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
@@ -264,51 +124,6 @@ import './kofi.js';                       // the Ko-fi link in the garage (only 
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
 import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_DIR, TOOME_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
-import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
-import { lukatiDeck } from './world/tln/lukati.js';
-import { createToomeLine } from './race/toomeline.js';
-import { piritaKeskusWalls } from './world/tln/piritakeskus.js';
-import { piritaSildWalls, piritaSildWorld } from './world/tln/piritasild.js';
-import { centreVectors, centreLines, inOldTown, LANDMARKS, centreBushes, centreFacades, facadeIn } from './world/tln/centre.js';
-import { createCentreMarks } from './world/tln/centremarks.js';
-import { createCityWalls } from './world/tln/citywalls.js';
-import { raeplatsWalls, raeplatsClear, createRaeplats } from './world/tln/raeplats.js';
-import { createRemaster, remasterWalls } from './world/tln/remaster.js';
-import { createPave } from './world/tln/pave.js';
-import { gatesWalls, createGates } from './world/tln/gates.js';
-import { toompeaWalls, createToompea } from './world/tln/toompea.js';
-import { castleWalls, castleProps, createCastle } from './world/tln/castle.js';
-import { kiekWalls, createKiek } from './world/tln/kiek.js';
-import { toomkirikWalls, createToomkirik } from './world/tln/toomkirik.js';
-import { margareetaWalls, createMargareeta } from './world/tln/margareeta.js';
-import { createKadriorg } from './world/tln/kadriorg.js';
-import { createKadripalace, kadripalaceWalls } from './world/tln/kadripalace.js';
-import { lapBeside } from './world/tln/lapnear.js';
-import { kadriClear, kadriVectors, kadriWallHide } from './world/tln/kadriblend.js';
-import { createVabaduse, vabaClear, vabaWallHide } from './world/tln/vabaduseblend.js';
-import { kumuWalls, createKumu } from './world/tln/kumu.js';
-import { lennusadamWalls, lennusadamClear, createLennusadam } from './world/tln/lennusadam.js';
-import { patareiWalls, patareiClear, createPatarei } from './world/tln/patarei.js';
-import { iglaClear, createIglupark } from './world/tln/iglupark.js';
-import { noblessnerWalls, noblessnerClear, createNoblessner } from './world/tln/noblessner.js';
-import { createMarinas } from './world/tln/marinas.js';
-import { velodroomWalls, oldRampWall, createVelodroom, START as veloStart, onLink as veloLink, onDrive as veloDrive } from './world/tln/velodroom.js';
-import { noblessnerFrontWalls, createNoblessnerFronts } from './world/tln/noblessnerfronts.js';
-import { lauluvaljakWalls, createLauluvaljak, lauluWallHide } from './world/tln/lauluvaljak.js';
-import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
-import { piritaKloosterWalls, createPiritaKlooster } from './world/tln/piritaklooster.js';
-import { linnahallWalls, createLinnahall } from './world/tln/linnahall.js';
-import { roccaWalls, createRocca } from './world/tln/rocca.js';
-import { olevisteWalls, createOleviste } from './world/tln/oleviste.js';
-import { nigulisteWalls, createNiguliste } from './world/tln/niguliste.js';
-import { SPOTS as TLN_SPOTS } from './world/tln/spots.js';
-import { tartuSpots } from './world/spots.js';
-import { parnuSpots } from './world/prn/spots.js';
-import { raplaSpots } from './world/rpl/spots.js';
-import { ahvenistoWorld, ahvenistoSpots, createAhvenisto } from './world/hml/ahvenisto.js';
-import { HOME as RAPLA_HOME, createRaplaHome } from './world/rpl/home.js';
-import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
-import { createRaplaUndergrowth } from './world/rpl/undergrowth.js';
 import { kindProbes } from './warmkinds.js';
 import { CAR_KINDS, carKindProbes } from './cars/carkinds.js';
 import { TRACK_WOODS, loadTrackWoods, createTrackWoods } from './world/trackwoods.js';
@@ -318,89 +133,85 @@ import { createSunRays } from './world/sunrays.js';
 import { createRaplaSplash } from './world/rpl/splash.js';
 import { carWetShader, createCarWet } from './cars/carwet.js';
 import { carAOShader, CAR_AO, carAOLow, carAOKind, bakeCarAO, carAOBox, carAOFrame } from './cars/carao.js';
-import { createSupermoto, smWorld, smOwn, smNear } from './world/rpl/supermoto.js';
 import { SM_RULES } from './race/smrules.js';
-import { raplaTownWorld, createRaplaTown, raplaRoadProps, raplaRoadClear } from './world/rpl/town.js';
-import { peetriKopliWalls, peetriKopliProps, peetriKopliSkip, createPeetriKopli } from './world/tln/peetrikopli.js';
-import { laikeWalls, createLaike } from './world/tln/laike.js';
-import { airportWalls, airportClear, createAirport } from './world/tln/airport.js';
-import { fkVectors, fkWalls, createFkKart } from './world/tln/fkkart.js';
-import { createAudru } from './world/prn/audru.js';
-import { beachWalls, createBeach, sandClear } from './world/prn/beach.js';
-import { mudWalls, createMudBaths } from './world/prn/mudbaths.js';
-import { mudClear } from './world/prn/mudfine.js';
-import { oldTownWalls, createOldTown } from './world/prn/oldtown.js';
-import { centreWalls, createCentre } from './world/prn/centre.js';
-import { riverWalls, createRiver } from './world/prn/river.js';
-import { ruutliWalls, createRuutli } from './world/prn/ruutli.js';
-import { akadeemiaWalls, createAkadeemia } from './world/prn/akadeemia.js';
-import { kuningaWalls, createKuninga } from './world/prn/kuninga.js';
-import { lounaWalls, createLounaTn } from './world/prn/lounatn.js';
-import { nikolaiWalls, createNikolai } from './world/prn/nikolai.js';
-import { lounaEastWalls, createLounaEast } from './world/prn/lounaeast.js';
-import { supeluseWalls, createSupeluse } from './world/prn/supeluse.js';
-import { puhavaimuWalls, createPuhavaimu } from './world/prn/puhavaimu.js';
-import { prnRaekodaWalls, createPrnRaekoda } from './world/prn/prnraekoda.js';
-import { tammsaareWorld, createTammsaare } from './world/prn/tammsaare.js';
-import { ruutliEastWalls, createRuutliEast } from './world/prn/ruutlieast.js';
-import { haiglaWalls, createHaigla } from './world/prn/haigla.js';
-import { riiaMntWorld, createRiiaMnt } from './world/prn/riiamnt.js';
-import { papsaareWorld, createPapsaare } from './world/prn/papsaare.js';
-import { portArturWalls, createPortArtur } from './world/prn/portartur.js';
-import { prnLaiWalls, createPrnLai } from './world/prn/lai.js';
-import { createVillas } from './world/prn/villas.js';
-import { placesWalls, createPlaces } from './world/prn/places.js';
-import { createKuursaal } from './world/prn/kuursaal.js';
-import { sildDeck, sildClear, createSild } from './world/prn/kesklinnasild.js';
-import { raamaWalls, createRaama } from './world/prn/raama.js';
-import { raamaDeck, createRaamaSild } from './world/prn/raamasild.js';
-import { papiniiduDeck, papiniiduVectors } from './world/prn/papiniidu.js';
-import { places2Walls, createPlaces2 } from './world/prn/places2.js';
-import { createRoadFronts } from './world/prn/roadfronts.js';
-import { audruPitsWalls, createAudruPits } from './world/prn/audrupits.js';
-import { createAudruPaddock } from './world/prn/audrupaddock.js';
-import { createAudruEntry } from './world/prn/audruentry.js';
-import { HOME as AUDRU_HOME, HOME_SLOTS as AUDRU_SLOTS, homeApron as audruApron, createAudruHome } from './world/prn/audruhome.js';
-import { rxVectors, rxWorld, createRallycross } from './world/prn/rallycross.js';
-import { audruLaneVectors } from './world/prn/audrulane.js';
-import { createRxLap } from './race/rxlap.js';
 import { AUDRU_RX } from './race/rxrules.js';
+import { parts } from './cities/parts.js';
+
+// (what two cities have, in both their files: the rallycross's timed lap, Pärnu's and Rapla's; the places made in Blender,
+// Tallinn's and Rapla's)
+const { createRxLap, createRemaster } = parts[CITY];
+// The hand-made places of the city this page is in (src/cities/: each city's in a file of its own, loaded by src/start.js
+// before this file, so a page does not carry the other four cities' code). A new place gets its line there and its name here.
+// On another city's page these are undefined: they are only ever asked under that city's own flag (TARTU, TALLINN ...).
+const {
+  createJanese, rowsFile, createAksi, aksiProps, createKarkna, createPootsmani, pootsmaniProps, pootsmaniWalls, createPootsmani12, pootsmani12Walls, createAngerja,
+  angerjaWalls, createRaekoda, raekodaWalls, createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns, createKuperjanovi, kuperjanoviWalls, createPepleri,
+  pepleriWalls, pepleriProps, pepleriVectors, createKaubamaja, kaubamajaWalls, createWinbaum, winbaumClear, createKeskus, keskusWalls, keskusProps, createKeskusTee,
+  keskusTeeVectors, createOrident, oridentWalls, createDelta, deltaWalls, createKvissentaliTee, kvissentaliProps, kvissentaliWalls, createSireli, sireliWalls, createCoop,
+  coopWalls, coopProps, coopClear, coopSignSkip, createJaaaeg, jaaaegWalls, jaaaegProps, createDiscGolf, createJaneseMaja, janeseVectors, janeseWalls, createArhitekti,
+  arhitektiWalls, arhitektiProps, arhitektiVectors, createElva, elvaWalls, elvaVectors, createVanemuise, vanemuiseWalls, createPepleriVanemuise, pepleriVanemuiseWalls,
+  createKorvekula, korveWalls, korveRoads, raadiRoads, raadiClear, raadiClearing, createKorvekula2, korve2Walls, createRiia, riiaWalls, riiaVectors, createTeatripark,
+  teatriparkVectors, createKontserdimaja, kontserdimajaWalls, kontserdimajaVectors, levelKontserdimaja, createKorvekula3, korve3Walls, createKorvekula4, korve4Walls,
+  createHariduse10, haridus10Walls, haridus10Props, createKatoliku, katolikuWalls, katolikuVectors, createKatoliku2, katoliku2Walls, createVeskiFronts, veskiFrontsWalls,
+  createNoela, noelaWalls, createRaadi, raadiWalls, createRaadi2, raadi2Walls, createRaadi3, raadi3Walls, createRaadi4, raadi4Walls, createLounakeskus, lounakeskusWalls,
+  createLounakeskus2, lounakeskus2Walls, createLounakeskus3, lounakeskus3Walls, createLounakeskus4, lounakeskus4Walls, createLounakeskus5, lounakeskus5Walls, createTuru,
+  turuWalls, createTuru2, turu2Walls, createTuru3, turu3Walls, createTuru4, turu4Walls, turu4SignSkip, createTuru5, turu5Walls, createUlikooli, ulikooliWalls,
+  ulikooliClear, ulikooliProps, ulikooliSignSkip, createUlikooli2, ulikooli2Walls, ulikooli2Props, createUlikooli3, ulikooli3Walls, ulikooli3Props, createUlikooli4,
+  ulikooli4Walls, createUlikooli5, ulikooli5Walls, createNarva, narvaWalls, narvaClear, createNarva2, narva2Walls, createNarva3, narva3Walls, createNarva4, narva4Walls,
+  createNarva5, narva5Walls, createNarva6, narva6Walls, createNarva7, narva7Walls, createAovere, aovereWalls, createAovere2, aovere2Walls, createAovere3, aovere3Walls,
+  createAoverePaint, aoverePaintVectors, aovereClear, createRehetare, rehetareWalls, createRattasepa, rattasepaWalls, createUlikooliPaint, ulikooliPaintVectors,
+  createUlenurmePaint, ulenurmePaintVectors, createTuru6, turu6Walls, createAstelpaju, astelpajuWalls, createLaiFronts, laiFrontsWalls, laiGap, createKvissentali2,
+  kvissentali2Walls, createArukula, arukulaWalls, arukulaSignSkip, createLennujaam, lennujaamWalls, createErm, ermWalls, createErmJump, jumpText, createErmMark,
+  createJumpBoard, JUMP_SHOW_S, createKaupmehe, kaupmeheWalls, kaupmeheSignSkip, createRaadiManor, raadiManorWalls, createVaksali, vaksaliWalls, createLennuakadeemia,
+  lennuakadeemiaWalls, createUlenurme, createUlenurmeKonsum, ulenurmeKonsumWalls, createRoad3, road3PaintVectors, createKaluri, kaluriProps, kaluriClear, kaluriVectors,
+  createRaadiPark, raadiParkTrees, raadiParkProps, createRaadiStart, raadiStartProps, raadiStartClear, raadiStartVectors, createIsaJaPoeg, createRiia2, riia2Walls,
+  createRiia3, riia3Walls, riia3Clear, createRiia4, riia4Walls, createRiia5, riia5Walls, createRiia6, riia6Walls, createRiia7, createKuperjanovi2, kuperjanovi2Walls,
+  createRavila, ravilaWalls, ravilaClear, createRavila2, ravila2Walls, createRavila3, ravila3Walls, lounaPaintVectors, turuPaintVectors, narvaPaintVectors, mandelWalls,
+  mandelProps, mandelSignSkip, veskiEndWalls, veskiEndProps, kroonuaiaWalls, kroonuaiaProps, kroonuaiaClear, kroonuaiaRoads, jakobiLaiWalls, jakobiLaiVectors, veskiRoads,
+  emajoeVectors, levelEmajoeWall, laiVectors, uueturuVectors, uueturuWalls, playtechWalls, valliWalls, valliStreetWalls, valliStreetProps, baeriStreetWalls,
+  baeriStreetProps, tartuSpots,
+  // (their laps, runs and what stands along them)
+  createTrackside, clearProps, extraProps, createTrackKerbs, pavedPatches, cornerOverPaint, junctionOverPaint, createStage, onStage, stageStart, stageGravel, createDrag, createDragLive, DRAG_MID, DRAG_FRAME, QUARTER, bindDragBanner, dragCam, dragPlan, dragCheck, dragPack, dragUnpack, createToomeLine, createVabadusLights,
+} = parts.tartu;
+const {
+  createTowerLap, createTowerBoard, piritaVectors, piritaPropsFor, createPirita, lukatiDeck, piritaKeskusWalls, piritaSildWalls, piritaSildWorld, centreVectors,
+  centreLines, inOldTown, LANDMARKS, centreBushes, centreFacades, facadeIn, createCentreMarks, createCityWalls, raeplatsWalls, raeplatsClear, createRaeplats,
+  remasterWalls, createPave, gatesWalls, createGates, toompeaWalls, createToompea, castleWalls, castleProps, createCastle, kiekWalls, createKiek,
+  toomkirikWalls, createToomkirik, margareetaWalls, createMargareeta, createKadriorg, createKadripalace, kadripalaceWalls, lapBeside, kadriClear, kadriVectors,
+  kadriWallHide, createVabaduse, vabaClear, vabaWallHide, kumuWalls, createKumu, lennusadamWalls, lennusadamClear, createLennusadam, patareiWalls, patareiClear,
+  createPatarei, iglaClear, createIglupark, noblessnerWalls, noblessnerClear, createNoblessner, createMarinas, velodroomWalls, oldRampWall, createVelodroom, veloStart,
+  veloLink, veloDrive, noblessnerFrontWalls, createNoblessnerFronts, lauluvaljakWalls, createLauluvaljak, lauluWallHide, teletornWalls, createTeletorn,
+  piritaKloosterWalls, createPiritaKlooster, linnahallWalls, createLinnahall, roccaWalls, createRocca, olevisteWalls, createOleviste, nigulisteWalls, createNiguliste,
+  TLN_SPOTS, peetriKopliWalls, peetriKopliProps, peetriKopliSkip, createPeetriKopli, laikeWalls, createLaike, airportWalls, airportClear, createAirport, fkVectors,
+  fkWalls, createFkKart, rkVectors, rkWalls, createRoccaKeskus, klVectors, klWalls, createKopliLiinid, ukVectors, ukWalls, createUlemisteKeskus, t1Walls,
+  createUlemisteT1, hbWalls, createHaabersti, krVectors, krWalls, createKristiineKeskus, nommeWalls, nommeDeck, createNommeTurg, selverWalls, createSelver, lpVectors,
+  createLinnahallPark, createLinnahallGate, aroundWalls, createLinnahallAround, createVegtind, estoniaPstWalls, createEstoniaPst, ravalaWalls, createRavala, kangaWalls,
+  createKanga, liivalaiaWalls, createLiivalaia, tpVectors, tpClear, tpProps, createTartuPronksi, ptVectors, ptProps, createPiritaTee, pfLoad, pfVectors, pfProps, tmLoad,
+  tmVectors, tmsClear, tmsProps, createTartuMntSide, peetriRowWalls, createPeetriRow, pkVectors, pkProps, createPikakari, kdVectors, kdWalls, createKadaka,
+  peetriSouthWalls, createPeetriSouth, peetriEastWalls, createPeetriEast, peetriNorthWalls, createPeetriNorth, peetriSelverWalls, createPeetriSelver, fahleWalls,
+  createFahle, createSikupilli, createJarvevana, lgWalls, createLaagriKart, pyVectors,
+  // (their laps, runs and what stands along them)
+  createVeloLap, createPenaltyLoop,
+} = parts.tallinn;
+const {
+  bindAudruAds, parnuSpots, createAudru, beachWalls, createBeach, sandClear, mudWalls, createMudBaths, mudClear, oldTownWalls, createOldTown, centreWalls, createCentre,
+  riverWalls, createRiver, ruutliWalls, createRuutli, akadeemiaWalls, createAkadeemia, kuningaWalls, createKuninga, lounaWalls, createLounaTn, nikolaiWalls,
+  createNikolai, lounaEastWalls, createLounaEast, supeluseWalls, createSupeluse, puhavaimuWalls, createPuhavaimu, prnRaekodaWalls, createPrnRaekoda, tammsaareWorld,
+  createTammsaare, ruutliEastWalls, createRuutliEast, haiglaWalls, createHaigla, riiaMntWorld, createRiiaMnt, papsaareWorld, createPapsaare, portArturWalls,
+  createPortArtur, prnLaiWalls, createPrnLai, createVillas, placesWalls, createPlaces, createKuursaal, sildDeck, sildClear, createSild, raamaWalls, createRaama,
+  raamaDeck, createRaamaSild, papiniiduDeck, papiniiduVectors, places2Walls, createPlaces2, createRoadFronts, audruPitsWalls, createAudruPits, createAudruPaddock,
+  createAudruEntry, AUDRU_HOME, AUDRU_SLOTS, audruApron, createAudruHome, rxVectors, rxWorld, createRallycross, audruLaneVectors,
+} = parts.parnu;
+const {
+  raplaSpots, RAPLA_HOME, createRaplaHome, createRaplaKart, raplaWorld, createRaplaUndergrowth, createSupermoto, smWorld, smOwn, smNear, raplaTownWorld, createRaplaTown,
+  raplaRoadProps, raplaRoadClear,
+} = parts.rapla;
+const {
+  createHmlTown, createKerbWalks, createHouseParts, ahvenistoWorld, ahvenistoSpots, createAhvenisto,
+} = parts.hameenlinna;
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js)
 const RX_RULES = RAPLA ? SM_RULES : AUDRU_RX;
 const { spawnPose: rxSpawn, inBox: rxBox, nearSpawn: rxNear, where: rxWhere, P: RX_P, CPS: RX_CPS } = RX_RULES;
-import { rkVectors, rkWalls, createRoccaKeskus } from './world/tln/roccakeskus.js';
-import { klVectors, klWalls, createKopliLiinid } from './world/tln/kopliliinid.js';
-import { ukVectors, ukWalls, createUlemisteKeskus } from './world/tln/ulemistekeskus.js';
-import { t1Walls, createUlemisteT1 } from './world/tln/ulemistet1.js';
-import { hbWalls, createHaabersti } from './world/tln/haabersti.js';
-import { krVectors, krWalls, createKristiineKeskus } from './world/tln/kristiinekeskus.js';
-import { nommeWalls, nommeDeck, createNommeTurg } from './world/tln/nommeturg.js';
-import { selverWalls, createSelver } from './world/tln/selver.js';
-import { lpVectors, createLinnahallPark } from './world/tln/linnahallpark.js';
-import { createLinnahallGate } from './world/tln/linnahallgate.js';
-import { aroundWalls, createLinnahallAround } from './world/tln/linnahallaround.js';
-import { createVegtind } from './world/tln/vegtind.js';
-import { estoniaPstWalls, createEstoniaPst } from './world/tln/estoniapst.js';
-import { ravalaWalls, createRavala } from './world/tln/ravala.js';
-import { kangaWalls, createKanga } from './world/tln/kanga.js';
-import { liivalaiaWalls, createLiivalaia } from './world/tln/liivalaia.js';
-import { tpVectors, tpClear, tpProps, createTartuPronksi } from './world/tln/tartupronksi.js';
-import { ptVectors, ptProps, createPiritaTee } from './world/tln/piritatee.js';
-import { pfLoad, pfVectors, pfProps } from './world/tln/piritafar.js';
-import { tmLoad, tmVectors } from './world/tln/tartumnt.js';
-import { tmsClear, tmsProps, createTartuMntSide } from './world/tln/tartumntside.js';
-import { peetriRowWalls, createPeetriRow } from './world/tln/peetrirow.js';
-import { pkVectors, pkProps, createPikakari } from './world/tln/pikakari.js';
-import { kdVectors, kdWalls, createKadaka } from './world/tln/kadaka.js';
-import { peetriSouthWalls, createPeetriSouth } from './world/tln/peetrisouth.js';
-import { peetriEastWalls, createPeetriEast } from './world/tln/peetrieast.js';
-import { peetriNorthWalls, createPeetriNorth } from './world/tln/peetrinorth.js';
-import { peetriSelverWalls, createPeetriSelver } from './world/tln/peetriselver.js';
-import { fahleWalls, createFahle } from './world/tln/fahle.js';
-import { createSikupilli } from './world/tln/sikupilli.js';
-import { createJarvevana } from './world/tln/jarvevana.js';
-import { lgWalls, createLaagriKart } from './world/tln/laagrikart.js';
-import { pyVectors } from './world/tln/paljassaareyard.js';
 
 // Tallinn (?tln=1, src/city.js): none of Tartu's hand-built places, its trackside and kerbs along Toomemägi, its parked
 // cars or its bus stops are made there. Each is this stand-in, which takes any call or property and gives itself back
@@ -2064,9 +1875,13 @@ let stageHold = null;
 // Pärnu's Audru circuit the same since 9 Dec 2026 (Martin: "fixes ... that apply for tartu and tallinn, but do not apply for
 // pärnu"; tools/pirita-audit.cjs lap=audru: each lap after the first built the squares round it again, 39 pieces and 6 jobs,
 // a Circle K and bus shelters 400 to 1100 m off), and its rallycross, which lies inside the circuit, while a lap of it runs.
-let lapHold = null, lapHoldTill = 0;
+// Tartu's Toomemägi lap on a computer the same since 23 Dec 2026 (Martin: "For circuits and tracks it would make sense to
+// load some ahead? If the player turns somewhere else, off the track, drop some parts?"; tools/pirita-audit.cjs lap=toome:
+// every lap after the first built 581 pieces again and sent 40 ground pictures, 24 megapixels, a computer's as a phone's).
+// Not phones: Tartu's centre is at a phone's limit as it is.
+let lapHold = null, lapFetch = null, lapHoldTill = 0;
 function piritaLapping() {
-  if (TARTU || !race?.track?.P) return false;
+  if (!race?.track?.P || (TARTU && !TOOME_HOLD)) return false;
   const now = performance.now();
   if (lapAhead() || ((race.running || raceMode?.ghost || raceMode?.pin || rx?.running) && mode === 'drive')) lapHoldTill = now + 120e3;
   if (now > lapHoldTill) return false;
@@ -2075,13 +1890,14 @@ function piritaLapping() {
     for (let i = 0; i < P.length; i += 25) pts.push([P[i][0], P[i][1]]);
     // (the gravel loop beside Rapla's kart track with it, where the ground is fetched ahead: its lap reaches 100 m
     // further west, three tiles more)
-    if (lapAhead()) for (let i = 0; i < RX_RULES.P.length; i += 25) pts.push([RX_RULES.P[i][0], RX_RULES.P[i][1]]);
+    if (RAPLA && lapAhead()) for (let i = 0; i < RX_RULES.P.length; i += 25) pts.push([RX_RULES.P[i][0], RX_RULES.P[i][1]]);
     // (ground: the sharp ground too, see groundKept below; fetched ahead where lapAhead says so)
     // (keep: the points only keep what the first lap loaded. Where lapAhead says so they load it too, at once: Rapla's
     // first lap on a computer still loaded the map squares at the haze's end, 365 to 440 m off, trees and ground of about
     // 30 MB, after 45 s in the garage, and none on the second lap; Martin, 15 Dec 2026: "on the first lap the trees kept
     // popping up ... is there any point in loading already more of the surroundings ... when you are not yet on the track")
-    lapHold = { pts, keep: !lapAhead(), ground: groundKept ? { pts, lazy: !lapAhead(), r: groundR() || undefined } : null };
+    lapHold = { pts, keep: true, ground: groundKept ? { pts, lazy: true, r: groundR() || undefined } : null };
+    lapFetch = { pts, keep: false };
   }
   // (put far from the lap, by the map or the city's spots: let go)
   if (!lapHold.pts.some(([x, z]) => Math.abs(car.x - x) < 300 && Math.abs(car.z - z) < 300)) { lapHoldTill = 0; return false; }
@@ -2101,7 +1917,9 @@ const LAP_HOLD = params.get('laphold');
 // Pirita's lap is a 6.7 km loop that never comes back on itself: its ground kept was 290 MB more for nothing.
 // (?lapground=0: let go as elsewhere, for comparing; ?lapground=220: that many metres)
 // (Rapla's kart track the same: it lies inside a box of 0.2 by 0.3 km, CLAUDE.md "a new track as compact gets the same")
-const groundKept = (PARNU || RAPLA || HML) && params.get('lapground') !== '0';
+// (and Toomemägi on a computer, inside a box of 0.9 by 0.8 km)
+const TOOME_HOLD = TARTU && !isTouch && !xlow;
+const groundKept = (PARNU || RAPLA || HML || TOOME_HOLD) && params.get('lapground') !== '0';
 // Rapla's kart track on a computer: the lap's sharp ground is fetched as soon as the car is at the track, lap or no lap
 // (Martin, 14 Dec 2026: "go full into the perf optimization, memory and hitches"). The track and the gravel loop lie
 // inside 0.3 km, but a computer's sharp ground reaches 560 m from the camera, so tiles at the rim of that came into
@@ -2111,7 +1929,16 @@ const groundKept = (PARNU || RAPLA || HML) && params.get('lapground') !== '0';
 // seconds, and a first lap sends none (tools/freeze-profile.cjs route=lap: 9 megapixels before, 0 after; the gravel
 // loop's lap 10 before, its points are in the hold too). Not phones or the extra low setup (their ground reaches less
 // and the hold keeps 300 m), not a weak computer once it has the phones' pictures. (?lapahead=0: as before)
-const lapAhead = () => RAPLA && groundKept && !isTouch && !xlow && !shrinker && params.get('lapahead') !== '0';
+// And the other laps that fold back on themselves since 23 Dec 2026, Ahvenisto, Audru and Toomemägi, but not wherever the
+// car is near them, as somebody may only be driving by: when it stands at the lap's start (a track picked in the garage, its
+// button or H while driving, or waiting on the line). DRIVE's own bar and GETTING READY wait for it, so a first lap has its
+// map squares and its sharp ground from the line on; put or driven 300 m away from the lap, all of it is let go (above).
+const LAP_AHEAD = groundKept && !isTouch && !xlow && params.get('lapahead') !== '0';
+const lapAhead = () => LAP_AHEAD && !shrinker && (RAPLA || atLapStart());
+function atLapStart() {
+  const s = circuitPose || startPose;
+  return !settling && !!s && Math.abs(car.x - s.x) < 60 && Math.abs(car.z - s.z) < 60 && Math.hypot(car.vx, car.vy) < 4;
+}
 // (where the sharp ground reaches 380 m, the phones' setup, which a weak desktop gets too; a desktop's reaches 560 m)
 const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 300 : 0);
 // Not on iPhones and iPads, nor on phones that say they have under 6 GB (Martin, 9 Dec 2026: his son's iPhone 13 "keeps
@@ -2121,9 +1948,9 @@ const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 30
 // 85 MB of the card). Safari and every browser on an iPhone reload the page when it holds too much, and Tartu's centre
 // already takes it to about 800; an iPhone gets the map squares and the ground built again each lap instead (the hitches
 // of the Kloostrimetsa woods, 2 Dec, were an 8 GB Android's, which keeps the hold). (?laphold=1: held on any device)
-const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || !tightPhone) && piritaLapping() ? lapHold : null);
+const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || !tightPhone) && piritaLapping() ? (lapAhead() ? lapFetch : lapHold) : null);
 function groundHold() {
-  if (!stage) return piritaHold();
+  if (!stage || !atRaadi()) return piritaHold();
   if (isTouch || xlow || !atRaadi()) return null;
   if (!stageHold) {
     const { pts, start, finish } = stage.data, at = [];
@@ -2619,7 +2446,7 @@ async function boot() {
   korve3 = hand(createKorvekula3)(scene, world, { shadows: !isTouch });
   korve4 = hand(createKorvekula4)(scene, world, { shadows: !isTouch });
   pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch, wood: (kind, level) => audio.wood?.(kind, level), keep: piritaLapping }) : null;     // the lap's patches, rails and gutter as the car comes
-  toomeLine = TARTU ? createToomeLine(scene, world) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
+  toomeLine = TARTU ? createToomeLine(scene, world, { keep: piritaLapping }) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
   centreMarks = TALLINN ? createCentreMarks(scene, world) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
   pave = TALLINN ? createPave(scene, world, { phone: isTouch, shadows: !isTouch }) : null;     // behind ?fin=1: the pavements and kerbs of the city's base map (src/world/tln/pave.js)

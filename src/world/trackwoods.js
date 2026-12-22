@@ -24,7 +24,7 @@ import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK, TOOME_PREV
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
-import { FIN_PLANTS, BERRY_UV, loadPlantPictures, finPlants } from './hml/plants.js';
+import { parts } from '../cities/parts.js';
 import PIRITA from '../race/pirita.json';
 import VELO from '../race/velopath.json';
 import TOOME from '../race/track.json';
@@ -66,14 +66,15 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 // the baked pictures and stems, fetched while the page loads (main.js waits for them behind the loading bar)
 export async function loadTrackWoods(DATA, { phone = false, tight = false } = {}) {
   if (!TRACK_WOODS) return null;
+  const fin = parts.hameenlinna;               // (src/world/hml/plants.js, on Hämeenlinna's pages alone)
   const [list, driven, pictures] = await Promise.all([
     Promise.all(AREAS.map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
     DRIVEN ? loadDriven(DATA).catch((err) => { console.warn('driven squares', err); return null; }) : null,
     // (Ahvenisto's plants' own pictures; a tight phone has no plants)
-    FIN_PLANTS && !tight ? loadPlantPictures(DATA, phone) : null,
+    fin.FIN_PLANTS && !tight ? fin.loadPlantPictures(DATA, phone) : null,
   ]);
   list.driven = driven;
-  if (pictures) for (const d of list) d.pictures = { ...pictures, uv: BERRY_UV };
+  if (pictures) for (const d of list) d.pictures = { ...pictures, uv: fin.BERRY_UV };
   return list;
 }
 // the squares players drive most (tools/race/driven-mask.py from the live /stats heat map; Martin, 17 Dec 2026: "consult
@@ -202,7 +203,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
     // (Ahvenisto's banks: the grasses, the willowherb and the heather shaped in Blender, once the map's squares are there)
     if (data.pictures && plants && !tight && floor.own.mat) {
       while (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((a) => world.ready(a[0], a[1]))) yield 'wait';
-      tufts = yield* finPlants(group, world, { data, dist, heightAt, phone, mat: floor.own.mat });
+      tufts = yield* parts.hameenlinna.finPlants(group, world, { data, dist, heightAt, phone, mat: floor.own.mat });
     }
     // young trees between the stems within 55 m of the lap, by two trees in three, as at Rapla (undergrowth.js)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();

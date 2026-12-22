@@ -12,7 +12,7 @@ import { still } from '../still.js';
 import { createLapLine } from './lapline.js';
 import { groundLook, LOOK } from '../world/groundlook.js';
 
-export function createToomeLine(scene, world) {
+export function createToomeLine(scene, world, { keep = null } = {}) {
   const group = still(new THREE.Group());
   group.name = 'toome line';
   scene.add(group);
@@ -39,7 +39,7 @@ export function createToomeLine(scene, world) {
   const line = createLapLine(group, {
     lap: LAP, url: `${DATA}toome-line.json`, share, soil, label: 'toome line',
     y: (x, z) => world.topAt(x, z, 0),                     // (level 0: the road, under a bridge too)
-    ready: (x, z) => world.ready(x, z),
+    ready: (x, z) => world.ready(x, z), keep,
     // (Martin 29 Nov: "a touch darker": the middle, where most drives run, to 0.6; core 2 keeps its edges as they were)
     rubber: [0.6, 0.6, 0.62], tyre: [0.66, 0.66, 0.68], core: 2.0,
     // (over laid paving's polygon offset: Uueturu's diamond tiles, -4, hid the band and marks in patches along the street)

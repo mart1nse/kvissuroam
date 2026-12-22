@@ -37,6 +37,19 @@ line and again before the PR. The sections under it say why and how; this is wha
   centre 354 to 114 thousand, Rapla 156 to 47). A place that cuts a hole in a tile's own list calls `world.plainTile(tile)` first and marks
   the shape `userData.ownIndex` (the velodrome's tunnels): that tile stays whole. What lies ON the ground needs nothing: the ground is
   pushed back by what a pixel's error can bring it forward (`pushBack`).
+- A city's code is on that city's pages alone (`src/cities/<city>.js`, `src/start.js`; the same night): one file of 7 MB held every city's hand-made
+  places, 2.5 MB to download, read and hold; a page has 1.2 (Hämeenlinna) to 1.7 MB (Tartu) now. A new place gets its `export` line in its city's
+  file and its name in that city's list at the top of `src/main.js`, never an `import` in main.js or in a file every city reads; what two cities have
+  goes in both files and comes by `parts[CITY]`. A shared module that wants a city's list or function reads it from `parts` (`src/cities/parts.js`)
+  when it is called, not when it loads (`allSpots` in `src/world/parked.js`: a new place's parked cars are a line in `src/cities/<city>-cars.js`).
+  On another city's page such a name is undefined: ask the city's flag first.
+- A computer has a lap's surroundings before its first metre (`lapAhead` in `src/main.js`; `?lapahead=0`; Martin, 23 Dec 2026: "For circuits and
+  tracks it would make sense to load some ahead? If the player turns somewhere else, off the track, drop some parts?"): standing at the start of
+  Toomemägi, Audru or Ahvenisto, its map squares and sharp ground come under DRIVE's bar or GETTING READY, are kept while lapping and two minutes
+  after, and let go once the car is 300 m from the lap. Toomemägi kept nothing before: every lap built 581 pieces again and sent 24 megapixels; 89
+  and 0 now. Not a phone (its memory), not a long loop (Pirita's ground is 290 MB more).
+- A big merged piece that is seen in parts (a lap's lines, kerbs) is cut in squares of ground that share its lists (`cutSquares`,
+  `src/world/cutsquares.js`): one upload, only the squares in view drawn.
 - The player's own car casts its shadow from light stand-ins (`src/cars/carshadow.js`; `?carshadow=0`): it was nine tenths of a phone's
   shadow pass. A piece that only the shadow pass is to draw says `userData.shadowOnly = true` (`src/still.js`).
 - A city's vectors.json goes to a player's page packed (`vectors.kvv`: points as steps in tenths of a metre, `src/world/vecpack.js`;
@@ -1937,7 +1950,7 @@ of its files. How each tool works: `tools/tln/README.md`.
   `node tools/tln-kadri-test.mjs`. The song festival grounds the same way (`laulu.py`, `lauluplan.json`, `laulublend.js`,
   `node tools/tln-laulu-test.mjs`). Vabaduse väljak the same way (Martin,
   22 Dec: "add some detail and blender wizardry to vabaduse väljak"; `vabaduse.py`, `vabaplan.json`, `vabaduseblend.js`, `node tools/tln-vabaduse-test.mjs`), its houses and St John's church a place's houses
-  (`vabafronts.py`). A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
+  (`vabafronts.py`). The airport the same way (`airport.py`, `airportplan.json`, `airportblend.js`, `node tools/airport-test.mjs --fin`). A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
   `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
   its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a

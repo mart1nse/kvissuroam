@@ -1,0 +1,33 @@
+// The page's first script: the city it is in, that city's own code, then the game (22 Dec 2026, Martin: "a thorough
+// performance, hitch, smoothness, memory etc optimization in each city"). Every page used to load the hand-made places
+// of all five cities in one file of 7 MB, 2.5 over the wire, to read, keep and never run most of it. Now a city's places
+// are a file of their own (src/cities/), and a page asks for its own city's alone. The game's file is on its way
+// meanwhile (tools/vite-preload.mjs puts it in the page's head), so nothing waits for the other.
+import { CITY } from './city.js';
+import { parts } from './cities/parts.js';
+
+const LOAD = {
+  tartu: () => import('./cities/tartu.js'),
+  tallinn: () => import('./cities/tallinn.js'),
+  parnu: () => import('./cities/parnu.js'),
+  rapla: () => import('./cities/rapla.js'),
+  hameenlinna: () => import('./cities/hameenlinna.js'),
+};
+// (a file that did not come, on a bad line, is asked for once more; then the loading screen says so and offers TRY AGAIN.
+// The three browsers' words for it; anything else is the game's own error, which index.html looks after)
+const LOST = /dynamically imported module|importing a module script failed/i;
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function sure(get) {
+  for (let left = 1; ; left--) {
+    try { return await get(); } catch (err) {
+      if (!LOST.test(err?.message)) throw err;
+      if (!left) window.__loadFail?.('The game is not coming: no answer from the server. Check the connection and try again.');
+      if (!left) throw err;
+      await wait(1500);
+    }
+  }
+}
+(async () => {
+  parts[CITY] = await sure(LOAD[CITY]);
+  await sure(() => import('./main.js'));
+})();

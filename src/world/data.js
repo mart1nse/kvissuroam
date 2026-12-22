@@ -5,6 +5,7 @@ import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
 import { DATA } from '../city.js';
 import { askPave } from './tln/pavefile.js';
+import { packAreas } from './rings.js';
 const BASE = DATA;              // (this city's map: src/city.js)
 
 // A map file that stops coming is asked for again (Martin, 16 Dec 2026: "the initial game loading screen sometimes get
@@ -104,7 +105,7 @@ function stampStrips(s, sn, sres) {
 // the sea, lakes and streams are few, and the water's surface and level are made once for the whole map.)
 function sectorVec(v) {
   return {
-    roads: v.roads || [], areas: v.areas || [],
+    roads: v.roads || [], areas: packAreas(v.areas || []),
     marks: v.marks ? Float32Array.from(v.marks) : null,
     props: v.props || null, signs: v.signs || null, colours: v.colours || null, holes: v.holes || null, facades: v.facades || null,
   };
@@ -117,6 +118,7 @@ export async function loadWorldData(onProgress = () => {}) {
     tick(fetchJson('meta.json')), tick(fetchBuf('coarse.bin')), tick(fetchJson('vectors.json')),
     tick(fetchJson('walls.json').catch(() => null)),       // real wall colours, optional
   ]);
+  packAreas(vectors.areas ||= []);                         // (their outlines as numbers, not a list a point: rings.js)
 
   const C = new Uint16Array(coarseBuf);
   const co = meta.coarse;

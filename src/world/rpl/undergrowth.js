@@ -10,7 +10,7 @@
 // through the work queue when the car comes within 420 m and the squares it stands in are loaded.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { still, haze } from '../../still.js';
+import { nearby, haze } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { realTreeKit } from '../scenery.js';
 import { inOpen } from './kart.js';
@@ -28,7 +28,7 @@ const BOX = [[-95, -230], [220, -230], [-95, 185], [220, 185], [60, -20], [-95, 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
-  const group = still(new THREE.Group());
+  const group = nearby(new THREE.Group());
   group.name = 'rapla undergrowth';
   scene.add(group);
   let built = false, count = 0, young = 0, floor = null;

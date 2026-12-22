@@ -43,6 +43,78 @@ export function still(group) {
 }
 export function stir(o) { o.matrixAutoUpdate = true; }
 
+// A still group of hundreds of pieces of which only the near ones are ever drawn (a wood's floor in 64 m squares, a
+// verge's plants, a circuit's rails: each piece with its `userData.within`). three.js asked every one of them, wherever
+// the car was, whether it is in the picture, and again for the shadow, the car's mirror and the water's: at Ahvenisto
+// 2,080 of the 2,470 things asked a frame were such pieces, 2 km off in the town as much as beside them, a fifth of
+// the page's whole work (Martin, 22 Dec 2026: "smooth playing on a variaety of devices"). So while the frame is drawn
+// (haze.begin to haze.end below) the group holds only the pieces the camera could see from where it is, and they are
+// picked again when it has gone STEP metres or a piece came or went. The picture is the same: a piece left out is one
+// that `within` leaves out anyway, with STEP metres to spare.
+// For pieces that stay where they were laid and as big as they were (their bounding sphere is kept); a few are looked at
+// again each frame in turn, so one that did change is put right within some seconds. A piece without `within` is always
+// in the list.
+const STEP = 6, TURN = 24, FEW = 24;
+const sparse = [];
+let nearbyOn = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('nearby') === '0');       // (?nearby=0: every piece asked, as before)
+export function nearby(group) {
+  if (sparse.some((s) => s.g === group)) return group;
+  const s = { g: group, all: null, near: [], sph: new Float64Array(0), n: 0, x: 0, y: 0, z: 0, stale: true, turn: 0 };
+  still(group);
+  const again = () => { s.stale = true; };
+  group.addEventListener('childadded', again); group.addEventListener('childremoved', again);
+  // (its walk: whole when a piece came, else the near ones, the rest in turn)
+  group.updateMatrixWorld = function (force) {
+    const kids = s.all || this.children;
+    if (force || s.stale || this.matrixAutoUpdate || this.matrixWorldNeedsUpdate || kids.length < FEW) { settle(this, force); return; }
+    for (let i = 0; i < s.near.length; i++) settle(s.near[i], false);
+    for (let k = 0; k < TURN; k++) settle(kids[(s.turn + k) % kids.length], false);
+  };
+  sparse.push(s);
+  return group;
+}
+const ls = new THREE.Sphere();
+function sphereAt(s, i, o) {
+  const g = o.geometry, u = o.userData.within;
+  if (!(u > 0) || !g || o.frustumCulled === false || o.children.length) { s.sph[i * 4 + 3] = Infinity; return; }
+  if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); ls.copy(o.boundingSphere); }
+  else { if (g.boundingSphere === null) g.computeBoundingSphere(); ls.copy(g.boundingSphere); }
+  ls.applyMatrix4(o.matrixWorld);
+  s.sph[i * 4] = ls.center.x; s.sph[i * 4 + 1] = ls.center.y; s.sph[i * 4 + 2] = ls.center.z;
+  s.sph[i * 4 + 3] = ls.radius >= 0 ? ls.radius + u : Infinity;
+}
+function pick(s, x, y, z) {
+  const kids = s.g.children, n = kids.length;
+  if (s.stale) {
+    s.g.updateWorldMatrix(true, false); settle(s.g, false);
+    if (s.sph.length < n * 4) s.sph = new Float64Array(n * 5 + 64);
+    for (let i = 0; i < n; i++) sphereAt(s, i, kids[i]);
+    s.n = n; s.stale = false;
+  }
+  s.x = x; s.y = y; s.z = z; s.near.length = 0;
+  const sph = s.sph;
+  for (let i = 0, k = 0; i < n; i++, k += 4) {
+    const dx = sph[k] - x, dy = sph[k + 1] - y, dz = sph[k + 2] - z, r = sph[k + 3] + STEP + 0.5;
+    if (dx * dx + dy * dy + dz * dz <= r * r) s.near.push(kids[i]);
+  }
+}
+function nearOnly(x, y, z) {
+  if (!nearbyOn) return;
+  for (let q = 0; q < sparse.length; q++) {
+    const s = sparse[q], g = s.g, n = g.children.length;
+    if (s.all !== null || g.parent === null || !g.visible || n < FEW) continue;
+    if (!s.stale) for (let k = 0; k < 4; k++) {       // (in turn: is a piece still where it was when its sphere was kept?)
+      const i = s.turn = (s.turn + 1) % n, a = s.sph[i * 4], b = s.sph[i * 4 + 2], c = s.sph[i * 4 + 3];
+      sphereAt(s, i, g.children[i]);
+      if (a !== s.sph[i * 4] || b !== s.sph[i * 4 + 2] || c !== s.sph[i * 4 + 3]) s.x = Infinity;
+    }
+    const dx = x - s.x, dy = y - s.y, dz = z - s.z;
+    if (s.stale || !(dx * dx + dy * dy + dz * dz <= STEP * STEP)) pick(s, x, y, z);
+    s.all = g.children; g.children = s.near;
+  }
+}
+function allAgain() { for (let q = 0; q < sparse.length; q++) { const s = sparse[q]; if (s.all !== null) { s.g.children = s.all; s.all = null; } } }
+
 // The scene's walk leaves out the groups directly under it that are hidden, once they have been walked
 // since they were last shown (so what was built in them while hidden is in place when they appear, and
 // anything asking a hidden thing where it is gets the place it had).
@@ -118,10 +190,28 @@ function one(m) {
 const plainHit = THREE.Frustum.prototype.intersectsObject;
 const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0, small: 0, leftSmall: 0, side: false, ground: 0, groundFar: 0, sideSmall: 0, marks: false, main: null };
 const asides = [];             // [object, shown in a look aside?, as it was]
+let asidesNew = false;
+function trimAsides() {
+  let n = 0;
+  for (const a of asides) if (a[1] || !(a[0].userData.within > 0) || a[0].frustumCulled === false || a[0].children.length) asides[n++] = a;
+  asides.length = n; asidesNew = false;
+}
 const hs = new THREE.Sphere();
 const inHaze = (m) => (Array.isArray(m) ? m.length > 0 && m.every((q) => q && q.fog === true) : !!m && m.fog === true);
+// (how far a square of ground, [x0, z0, x1, z1], lies from the camera over the map)
+function offBox(q) {
+  const x = q[0] > hz.x ? q[0] - hz.x : hz.x > q[2] ? hz.x - q[2] : 0, z = q[1] > hz.z ? q[1] - hz.z : hz.z > q[3] ? hz.z - q[3] : 0;
+  return Math.sqrt(x * x + z * z);
+}
+// (a thing whose shape is made the first time it is about to be drawn, userData.fill: the far ground's tiles, terrain.js.
+// Its bounds must be there from the start)
+function filled(o) {
+  const f = o.userData.fill;
+  if (f !== undefined) { o.userData.fill = undefined; f(); }
+  return true;
+}
 THREE.Frustum.prototype.intersectsObject = function (o) {
-  if (!hz.on) return plainHit.call(this, o);
+  if (!hz.on) return plainHit.call(this, o) && filled(o);
   // (as three.js's own: the object's bounding sphere, or its geometry's, in the world)
   if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); hs.copy(o.boundingSphere); }
   else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); hs.copy(g.boundingSphere); }
@@ -135,28 +225,29 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   if (hz.side) {
     if (within > 0 || (hz.marks && o.userData.seen !== true)) return false;
     const sq = o.userData.sharpGround;
-    if (sq !== undefined) return Math.hypot(Math.max(sq[0] - hz.x, 0, hz.x - sq[2]), Math.max(sq[1] - hz.z, 0, hz.z - sq[3])) <= hz.ground;
+    if (sq !== undefined) return offBox(sq) <= hz.ground;
     const fq = o.userData.farGround;
-    if (fq !== undefined) return Math.hypot(Math.max(fq[0] - hz.x, 0, hz.x - fq[2]), Math.max(fq[1] - hz.z, 0, hz.z - fq[3])) <= hz.groundFar;
+    if (fq !== undefined) return offBox(fq) <= hz.groundFar && filled(o);
     if (!inHaze(o.material)) return true;
-    const d = Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z);
+    const ex = hs.center.x - hz.x, ey = hs.center.y - hz.y, ez = hs.center.z - hz.z, d = Math.sqrt(ex * ex + ey * ey + ez * ez);
     return d - hs.radius <= hz.far && !(d > 30 && hs.radius < hz.sideSmall * d);
   }
   if (hz.main === null) hz.main = this;       // (the frame's own drawing asks first, its shadow pass after it)
   // (wholly behind something in the frame's own drawing, by its box's last answers: src/occlude.js; its shadow stays)
   if (this === hz.main && (o.userData.occ || o.userData.occOf?.userData.occ)?.out) { hz.left++; return false; }
-  if (within > 0 && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius > within) { hz.left++; return false; }
+  const dx = hs.center.x - hz.x, dy = hs.center.y - hz.y, dz = hs.center.z - hz.z;
+  if (within > 0 && dx * dx + dy * dy + dz * dz > (within + hs.radius) * (within + hs.radius)) { hz.left++; return false; }
   // (and a far form that gives way to a finer one near: userData.beyond in metres, the same measure, so with the finer
   // one's `within` at that figure and the same bounding sphere exactly one of the two is drawn; Ahvenisto's rails.
   // `casts`: the far form throws the finer one's shadow too, tartu/rows.js)
   const beyond = o.userData.beyond;
-  if (beyond > 0 && !(o.userData.casts === true && this !== hz.main) && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius <= beyond) { hz.left++; return false; }
-  const depth = (hs.center.x - hz.x) * hz.fx + (hs.center.y - hz.y) * hz.fy + (hs.center.z - hz.z) * hz.fz;
+  if (beyond > 0 && !(o.userData.casts === true && this !== hz.main) && dx * dx + dy * dy + dz * dz <= (beyond + hs.radius) * (beyond + hs.radius)) { hz.left++; return false; }
+  const depth = dx * hz.fx + dy * hz.fy + dz * hz.fz;
   if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }
   // (at speed, things small on the screen far off: see haze.small)
   if (hz.small > 0 && depth > 50 && hs.radius < hz.small * depth && inHaze(o.material)) { hz.left++; hz.leftSmall++; return false; }
   if (hz.marks && this === hz.main && o.userData.seen !== true) o.userData.seen = true;
-  return true;
+  return filled(o);
 };
 const from = (camera) => {
   const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
@@ -171,13 +262,15 @@ export const haze = {
     camera.updateMatrixWorld();
     from(camera);
     hz.far = fog.far; hz.left = hz.leftSmall = 0; hz.on = true; hz.side = false; hz.main = null;
+    nearOnly(hz.x, hz.y, hz.z);
   },
-  end() { hz.on = hz.side = false; },
+  end() { hz.on = hz.side = false; allAgain(); },
   // the frame's drawing marks what it draws, for the looks aside (see the top)
   get marks() { return hz.marks; },
   set marks(v) { hz.marks = !!v; },
   // `o` in every look aside: left out (shown false), or shown in them alone (true: it is made invisible here)
-  inAside(o, shown) { if (shown) o.visible = false; asides.push([o, !!shown, false]); },
+  // (a piece with a `within` is in none of them by that alone, so it needs no place in the list that every look goes over)
+  inAside(o, shown) { if (shown) o.visible = false; asides.push([o, !!shown, false]); asidesNew = true; },
   // draw() as a small look from `camera` (its place in the world worked out already), by the rules at the top;
   // ground: how far the sharp ground is drawn (m), far: how far a 2 km square of the coarse ground (from its nearest
   // edge), small: the share of its distance a thing must be to be drawn.
@@ -187,6 +280,7 @@ export const haze = {
     kept[0] = hz.x; kept[1] = hz.y; kept[2] = hz.z; kept[3] = hz.fx; kept[4] = hz.fy; kept[5] = hz.fz;
     from(camera);
     hz.side = true; hz.ground = ground; hz.groundFar = far; hz.sideSmall = small;
+    if (asidesNew) trimAsides();
     for (const a of asides) { a[2] = a[0].visible; a[0].visible = a[1]; }
     try { draw(); } finally {
       for (const a of asides) a[0].visible = a[2];
@@ -196,6 +290,9 @@ export const haze = {
   },
   // how many objects the last drawing left out (for tests), and how many of them for being small (see below)
   get left() { return hz.left; },
+  // the groups that hold only their near pieces while the frame is drawn (nearby, above): [pieces, near ones]
+  set nearbyOn(v) { nearbyOn = !!v; },
+  get nearby() { return sparse.map((s) => [s.g.name, (s.all || s.g.children).length, s.near.length]); },
   get leftSmall() { return hz.leftSmall; },
   // At speed (src/speedcut.js) a thing whose bounding sphere is under this share of its distance along the view, and
   // over 50 m off, is left out too (0: none). Only fogged materials, as above; the shadow pass goes by the same rule.

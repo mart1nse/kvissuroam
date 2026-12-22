@@ -12,7 +12,7 @@
 // stage puts each where it stands.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { still, haze } from '../../still.js';
+import { nearby, haze } from '../../still.js';
 import { AHVENISTO } from '../../race/circuit.js';
 import { trackEdge } from '../../race/trackedge.js';
 import { SURFACE } from '../data.js';
@@ -329,7 +329,7 @@ export function ahvenistoSpots({ lap }) {
 }
 
 export function createAhvenisto(scene, world, { shadows = true, phone = false } = {}) {
-  const group = still(new THREE.Group());
+  const group = nearby(new THREE.Group());
   group.name = 'ahvenisto';
   scene.add(group);
   let hitsAt = null, built = false, done = false, life = null, leaves = 0;
@@ -891,7 +891,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         geo.setIndex(idx);
         geo.computeBoundingSphere();
         const m = new THREE.Mesh(geo, multiplyMaterial());
-        m.name = 'ahvenisto wear'; m.renderOrder = 2; m.matrixAutoUpdate = false;
+        m.name = 'ahvenisto wear'; m.userData.ahead = true; m.renderOrder = 2; m.matrixAutoUpdate = false;
         haze.inAside(m, false);
         group.add(m);
       }

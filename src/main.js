@@ -808,10 +808,15 @@ let lowFx = false;      // (the low clouds before the surfaces on this rung: app
 LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = 0;      // (no high clouds: Martin, 16 Dec, "the clouds are coarse, perhaps remove the high clouds option and the clouds themselves fully at the moment")
 if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
-const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : {}) }) : null;
+const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : HML ? { at: [-148, 164], reach: 650, mask: { n: 128, m: 900 } } : {}) }) : null;
 // (and low mist drifting over the ground round the camera, every page with the richer look: src/world/groundmist.js; the
 // look's gmist LOW MIST, gmsize LOW MIST SIZE and gmwide LOW MIST WIDTH; ?gmist=0 without)
 const groundMist = LIGHT_LOOK && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
+// (and mist lying over the pond by the Ahvenisto circuit, whose look has no low mist elsewhere; Martin, 22 Dec 2026, the ten
+// things: "the pond: morning mist, a pair of swans, a flock of birds over the wood": wide low sheets of the same program that
+// show only round the pond; ?pondmist=0 without)
+const pondMist = HML && LIGHT_LOOK && params.get('pondmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, big: 2.7, seed: 6151, amount: 0, name: 'pond mist', count: isTouch ? 40 : 110, box: 230 }) : null;
+if (pondMist) pondMist.spot = { x: -355, z: 277, r: 118, add: 1.7 };
 // (the medium mist, Martin 17 Dec: "add medium mist? so the floor of that one is higher": the same, its floor 4 m up,
 // bigger patches; the look's gmmid MEDIUM MIST, gmmidh MEDIUM MIST FLOOR, gmmidsz MEDIUM MIST SIZE; ?gmmid=0 without)
 const midMist = LIGHT_LOOK && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
@@ -1328,13 +1333,13 @@ const plunges = splash || (params.get('splash') !== '0' ? createRaplaSplash(scen
 // tools/race/rapla-damp.py and tools/race/audru-damp.py)
 // (Tallinn's, the same kind as Tartu's: where the Pirita-Kose lap's line and the velodrome's are worn, 2048 by 1024 px over
 // 2432 by 1216 m, the lap and the velodrome inside it, `asp` the picture's height to its width; tools/race/pirita-gloss.py)
-const DAMP_PIC = RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -650, size: 2432, asp: 0.5 } : RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
+const DAMP_PIC = HML ? { url: `${DATA}ahvenisto-gloss.png`, x: -500, z: -110, size: 720, asp: 0.75 } : RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -650, size: 2432, asp: 0.5 } : RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
 // (Tartu's is no damp: only where the Toomemägi lap's line is worn, so the gloss can be less there, the look's lgloss;
 // tools/race/toome-gloss.py; nothing of it is damp, its strength 0)
 // (not on an iPhone or a phone under 6 GB: 5.6 MB on the card and the picture again on the page, for a gloss a little less
 // on one lap's worn line; Martin, 19 Dec 2026, after an iPhone 13 reloaded on an ERM jump: "trim the look on iphones";
 // an iPhone of the 14 Pro's and later sizes keeps it, src/iphone.js)
-const LINE_PIC = SHEEN_ON && RICH_TOWN && params.get('lgloss') !== '0' && (!tightPhone || NEW_IPHONE || params.get('lgloss') === '1');
+const LINE_PIC = SHEEN_ON && (RICH_TOWN || HML) && params.get('lgloss') !== '0' && (!tightPhone || NEW_IPHONE || params.get('lgloss') === '1');
 if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
@@ -1517,7 +1522,7 @@ if (HML) {
   // towns' TARMAC MIRROR (THIN) 0.75, broken by MIRROR TEXTURE (STONES) 1 and MIRROR PATCHINESS (BROAD) 0.85 as there, and the DRY
   // ROAD CAP that held it to a tenth off. The film grain's shape has a name of its own since, `filmg`: as `film` it had moved
   // the tarmac's mirror instead, whose name that was)
-  LOOK_OPTS[2] += ',film:0.75,rough:1,patch:0.85,drycap:0,filmg:1,fringe:0.5,grain:0.016';
+  LOOK_OPTS[2] += ',film:0.75,rough:1,patch:0.85,drycap:0,filmg:1,fringe:0.5,grain:0.016,halo:0.6,print:0.6,autumn:1.9,tsat:0.7';
   LOOK_OPTS[3] = LOOK_OPTS[2] + ',curve:0.48,sat:0.84,green:0.06,vig:0.85,grain:0.006,dof:0.12,sunh:17,amber:0.24,dapple:0.42,carao:0.85,glow:0,mist:0,gmist:0';
   LOOK_OPTS[4] = LOOK_OPTS[3] + ',haze1:340,haze2:440';
 }
@@ -6477,7 +6482,7 @@ function frame(ts) {
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
-  skyClouds?.update(camera, elapsed, scene.fog.far, world); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
+  skyClouds?.update(camera, elapsed, scene.fog.far, world); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world); pondMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
   sunRays?.cloudBeams(skyClouds, camera, midMist);      // (beams under the clouds towards the sun: after both are placed)
   if (CAR_AO.value.y > 0) carAOPut();

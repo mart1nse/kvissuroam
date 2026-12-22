@@ -227,6 +227,7 @@ uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
 uniform float uAA;         // the edges smoothed (see smoothEdge; 0: not)
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
+uniform float uHalo, uPrint;     // (light bleeding warm round what is bright, and a cinema print's colours: the looks' halo, print; 0 as before)
 uniform float uFilm, uFringe;   // (film grain's shape and a lens's colour fringe at the frame's edges: the looks' film, fringe; 0 as before)
 uniform vec3 uDark, uLight;
 uniform vec4 uFlow;        // the streaks of speed: the point the picture streams out of (xy, across the frame), their
@@ -492,6 +493,9 @@ void main() {
   // and the light added are taken down to a third, from a little under the sun to a third of the frame lower)
   float under = 1.0 - 0.65 * lensNow.a * smoothstep(uSun.y - 0.08, uSun.y - 0.4, vUv.y);
   more *= under;
+  // (film's halation, the look's halo: light goes through the film, comes back off its base and lights the red layer round
+  // what is bright, wide and faint, with a tighter orange rim; Martin, 22 Dec 2026, of Ahvenisto: "a bit of artsy film like look")
+  more += (g * g * vec3(1.0, 0.26, 0.1) + g * g * g * vec3(0.5, 0.3, 0.12)) * uHalo * under;
   c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.45 * max(shut, 0.7 * lensNow.b)) * under) + more);
   // (the whole frame with it, as a camera's exposure goes: a little too bright while the open sun is in the frame and
   // the lens has not yet shut, a fifth darker once it has shut all the way for a frame full of light; Martin, 15 Dec 2026: "it can light up as it would like a real
@@ -506,6 +510,16 @@ void main() {
   c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, uSat);
   c += uDark * (1.0 - l) * (1.0 - l);
   c *= mix(vec3(1.0), uLight, l * l);
+  // (a cinema print, the look's print: the deep shade lifted a touch towards teal, skin and sky's light side towards cream,
+  // the strongest colours held together as dyes do, and white coming in on a soft shoulder)
+  if (uPrint > 0.0) {
+    float pl = dot(c, vec3(0.299, 0.587, 0.114)), dark = (1.0 - pl) * (1.0 - pl), hi = smoothstep(0.35, 0.9, pl), mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+    vec3 q = mix(vec3(pl), c, 1.0 - 0.3 * smoothstep(0.25, 0.75, (mx - mn) / max(mx, 0.05)));
+    q = q * mix(vec3(1.0), vec3(0.94, 1.03, 1.01), dark) + vec3(0.004, 0.017, 0.021) * dark;
+    q *= mix(vec3(1.0), vec3(1.06, 1.01, 0.9), hi);
+    q = q * 1.1 / (1.0 + 0.13 * q * q);
+    c = mix(c, q, uPrint);
+  }
   vec2 p = vUv - 0.5;
   c *= 1.0 - uVig * dot(p, p);
   if (uFogGrain > 0.0) {
@@ -550,7 +564,7 @@ const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.sea
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
-  const look = { film: 0, fringe: 0, ...given };
+  const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
   let up = 1, shrink = 1, scale = 1;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
   // a decal) leaves the frame's alpha as the surface behind it wrote it, so the wood behind a lamp's ray blurs as the
@@ -591,7 +605,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, tLight: { value: null }, uPx: v2(),
     uSharp: { value: 0 }, uAA: { value: FXAA ? 1 : 0 }, uTime: { value: 0 },
-    uFilm: { value: look.film }, uFringe: { value: look.fringe }, uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
+    uHalo: { value: look.halo }, uPrint: { value: look.print }, uFilm: { value: look.film }, uFringe: { value: look.fringe }, uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
@@ -723,7 +737,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
         // light round the sun and the lens's shutting all read their pictures; with all of those at 0 the passes are
         // left out, not only their light; Martin, 20 Dec 2026: "which are the sliders for glow? let me try perhaps
         // with them off")
-        const passes = glow && ((look.glow || 0) > 0 || (look.shaft || 0) > 0 || (look.lens || 0) > 0 || (look.mist || 0) > 0);
+        const passes = glow && ((look.glow || 0) > 0 || (look.shaft || 0) > 0 || (look.lens || 0) > 0 || (look.mist || 0) > 0 || (look.halo || 0) > 0);
         if (passes) {
           bright.uniforms.tMap.value = frame.texture; bright.uniforms.uPx.value.set(1 / w, 1 / h);
           pass(bright, dn[0]);

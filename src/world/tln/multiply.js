@@ -5,9 +5,12 @@
 //  2 a tyre mark (streaks along)                         3 a manhole lid with its rim and the repair round it
 //  4 a drain grate in its frame                          5, 6 a tram rail set in the road (steel head, dark groove;
 //                                                           5 has the groove on its uv 0 side, 6 on its uv 1 side)
+//  7 crumbs of rubber beside the racing line             9 a stretch laid anew, no soft edge (its joints are ribbons
+//    of kind 1)                                             (7 and 9 only where Finland's circuit is: src/world/hml/tarmac.js)
 // Ribbons carry uv = (0..1 across, metres along); the lid and the grate are squares with uv 0..1 both ways.
 import * as THREE from 'three';
 import { THIN } from '../thinfade.js';
+import { HML } from '../../city.js';
 
 const VERT = /* glsl */ `
 #include <common>
@@ -51,6 +54,20 @@ float vn(vec2 p) {
 void main() {
   float u = vUv.x;
   vec3 fc;
+#ifdef TRACK_MARKS
+  if (vK > 8.5) {
+    // (new tarmac over old: even close by, its colour a little uneven over metres)
+    fc = mix(vec3(1.0), vF, 0.8 + 0.3 * vn(vW * 0.45) + 0.12 * (vn(vW * 5.3) - 0.5));
+  } else if (vK > 6.5) {
+    // (crumbs: one or none in each cell of 7 cm, longer than wide, in drifts; farther off than a crumb shows their mean)
+    vec2 p = vW * 15.0, c = floor(p), q = fract(p) - 0.5;
+    float r = h21(c), a = r * 43.0, there = smoothstep(0.25, 0.8, vn(vW * 0.8) * (1.15 - abs(u - 0.5) * 2.0));
+    q += (vec2(h21(c + 7.3), h21(c + 3.1)) - 0.5) * 0.5;
+    q = vec2(cos(a) * q.x + sin(a) * q.y, cos(a) * q.y - sin(a) * q.x);
+    float crumb = step(r, there * 0.75) * (1.0 - smoothstep(0.16, 0.26, length(q * vec2(0.7, 1.9)) / (0.45 + 0.9 * h21(c + 1.7))));
+    fc = mix(vec3(1.0), vF, mix(crumb, there * 0.17, smoothstep(9.0, 24.0, vD)) * (1.0 - smoothstep(60.0, 110.0, vD)));
+  } else
+#endif
   if (vK < 2.5) {
     // a patch has a cut edge; a crack seal and a tyre mark fade out at theirs
     float soft = vK < 0.5 ? 0.03 : 0.42;
@@ -97,6 +114,7 @@ void main() {
   gl_FragColor = vec4(max(fc - 1.0 + al, 0.0), al);
 }`;
 const MULTIPLY = {
+  defines: HML ? { TRACK_MARKS: 1 } : {},
   fog: true, transparent: true, depthWrite: false, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,

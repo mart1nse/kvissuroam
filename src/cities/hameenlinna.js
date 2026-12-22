@@ -1,0 +1,7 @@
+// Hämeenlinna's hand-made places, as src/main.js asks for them: this file and all that only it reads is a piece of the built
+// page of its own, loaded on Hämeenlinna's pages alone (src/start.js). The order is the one main.js had them in.
+export { createHmlTown } from '../world/hml/town.js';
+export { createKerbWalks } from '../world/hml/kerbwalk.js';
+export { createHouseParts } from '../world/hml/houseparts.js';
+export { ahvenistoWorld, ahvenistoSpots, createAhvenisto } from '../world/hml/ahvenisto.js';
+export { FIN_PLANTS, BERRY_UV, loadPlantPictures, finPlants } from '../world/hml/plants.js';

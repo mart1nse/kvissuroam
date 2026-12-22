@@ -134,6 +134,8 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   if (FIN_BAKE) {
     // (the south block stands on the lower of its own foot and the one-storey part's, as its boxes did)
     const southY = footOf(SOUTH)[1];
+    // (a piece with no picture of its own shade, on a phone all of them, is of one material a kind, not one a building)
+    const plain = {}, matOf = (kind, tex) => (tex ? grainy(new THREE.MeshLambertMaterial({ vertexColors: true, aoMap: tex, aoMapIntensity: 1 }), kind) : plain[kind] ||= grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), kind));
     const stand = frame(STAND[0], STAND[1]), bays = Math.round(stand.len / 3), bw = stand.len / bays;
     for (const [name, outline] of [['racecontrol', TOWER], ['garages', GARAGES], ['hall', HALL], ['south', SOUTH], ['southhi', SOUTH_HI], ['standbay', STAND]]) {
       const b = yield* bakedBuilding(name, phone);
@@ -151,10 +153,10 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
       const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
       b.pieces.forEach((g, i) => {
         // (pieces: the walls, the metal, and what is too fine for the shade's picture: slats, seams)
-        const kind = i === 0 ? 'concrete' : 'metal', shade = i < 2 && b.tex ? { aoMap: b.tex, aoMapIntensity: 1 } : {};
+        const kind = i === 0 ? 'concrete' : 'metal';
         metreUV(g, kind);
         g.computeBoundingSphere();
-        const mat = grainy(new THREE.MeshLambertMaterial({ vertexColors: true, ...shade }), kind);
+        const mat = matOf(kind, i < 2 ? b.tex : null);
         let m;
         if (places.length === 1) {
           m = new THREE.Mesh(g, mat);
@@ -166,7 +168,7 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
           m.computeBoundingSphere();
         }
         m.name = `ahvenisto baked ${name} ${kind}`; m.castShadow = shadows; m.receiveShadow = true;
-        m.updateMatrix(); m.matrixAutoUpdate = false;
+        m.updateMatrix(); m.matrixAutoUpdate = false; m.userData.ahead = true;       // (its buffers to the card before it is let in)
         piece.add(m);
       });
       piece.updateMatrixWorld(true);

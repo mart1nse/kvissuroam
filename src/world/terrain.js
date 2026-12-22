@@ -13,6 +13,7 @@ import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, T
 const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poollamps=0/.test(location.search));
 import { ENV_FADE } from '../reflect.js';
 import { occlude } from '../occlude.js';
+import { BACKDROP, farGround, groundLate } from './backdrop.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
@@ -1268,73 +1269,82 @@ export function createTerrain(world, renderer, opts) {
   const rect = new THREE.Vector4(co.x0, co.z0, co.x1 - co.x0, co.z1 - co.z0);
   const matLow = groundMaterial(overview, detail, rect);
 
-  // ---- far scenery: a coarse mesh under everything. It does not write depth, so the
-  // detailed sectors (drawn afterwards) always win where they exist.
+  // ---- far scenery: a coarse mesh under everything. It stands at the picture's far end (backdrop.js), so the
+  // detailed sectors always win where they exist.
   // (In tiles of 2 km, so that what is behind the camera is not drawn; at the lower graphics levels every
   // second grid line only: as one mesh it was over a million triangles in every frame, most of the
   // graphics chip's work on a laptop with built-in graphics, Martin 20 Nov. setCoarse picks the grid.)
   const coarseMat = groundMaterial(overview, detail, rect);
-  coarseMat.depthWrite = false;
+  coarseMat.depthWrite = BACKDROP;                  // (behind everything either way: backdrop.js)
   const coarseSets = new Map();                  // grid step (1 or 2) -> its tiles
-  let coarseNrm = null;
-  function coarseTiles(step) {
-    const nx = co.nx, nz = co.nz, C = world.coarse;
-    if (!coarseNrm) {
-      // the normals of the whole grid, worked out the way the single mesh had them, so tiles meet without seams
-      const pos = new Float32Array(nx * nz * 3);
-      for (let r = 0; r < nz; r++) for (let c = 0; c < nx; c++) {
-        const k = r * nx + c;
-        pos[k * 3] = co.x0 + c * co.res; pos[k * 3 + 1] = C[k] * hs + hoff; pos[k * 3 + 2] = co.z0 + r * co.res;
-      }
-      const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-      let q = 0;
-      for (let r = 0; r < nz - 1; r++) for (let c = 0; c < nx - 1; c++) {
-        const a = r * nx + c, b = a + 1, c2 = a + nx, d = c2 + 1;
-        idx[q++] = a; idx[q++] = c2; idx[q++] = b;
-        idx[q++] = b; idx[q++] = c2; idx[q++] = d;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.setIndex(new THREE.BufferAttribute(idx, 1));
-      g.computeVertexNormals();
-      coarseNrm = g.attributes.normal.array;
+  // A tile's shape is made the first time it is about to be drawn (userData.fill, src/still.js), and all tiles of a size
+  // share one list of triangles: most of a city's far ground lies past the haze's end and is never seen, and
+  // Hämeenlinna's 60 tiles held 10 MB of a phone's page for as long as it was open (22 Dec 2026, the round of
+  // optimizations; Tallinn's more). Until then a tile is its bounds alone.
+  const T = 64;                                  // grid cells per tile side
+  const NOTHING = new THREE.BufferAttribute(new Float32Array(0), 3);
+  const lines = (n, step) => { const l = []; for (let i = 0; i < n - 1; i += step) l.push(i); l.push(n - 1); return l; };
+  const indexes = new Map();                     // "w_h_step" -> the triangles of a tile of w x h corners, every step-th line of them
+  function tileIndex(w, h, step) {
+    const key = `${w}_${h}_${step}`;
+    let a = indexes.get(key);
+    if (a) return a;
+    const cs = lines(w, step), rs = lines(h, step), idx = new Uint16Array((cs.length - 1) * (rs.length - 1) * 6);
+    let q = 0;
+    for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < cs.length - 1; i++) {
+      const a0 = rs[j] * w + cs[i], b0 = rs[j] * w + cs[i + 1], c2 = rs[j + 1] * w + cs[i], d = rs[j + 1] * w + cs[i + 1];
+      idx[q++] = a0; idx[q++] = c2; idx[q++] = b0;
+      idx[q++] = b0; idx[q++] = c2; idx[q++] = d;
     }
-    const T = 64, tiles = [];                    // grid cells per tile side (64 x 32 m = 2 km)
+    indexes.set(key, (a = new THREE.BufferAttribute(idx, 1)));
+    return a;
+  }
+  // a corner's normal as one mesh of the whole grid would have it, so tiles meet without seams: the mean of the slopes of
+  // the triangles round it (each cell's two, cut as tileIndex cuts them; all lie over the same area of the map)
+  function cornerNormal(c, r, out, o) {
+    const nx = co.nx, nz = co.nz, C = world.coarse, k = r * nx + c, h = C[k];
+    const e = c < nx - 1, w = c > 0, s = r < nz - 1, n = r > 0;
+    let sx = 0, sz = 0, m = 0;
+    if (e && s) { sx += C[k + 1] - h; sz += C[k + nx] - h; m++; }
+    if (w && s) { const l = C[k - 1], lb = C[k - 1 + nx], b = C[k + nx]; sx += h - l; sz += lb - l; sx += b - lb; sz += b - h; m += 2; }
+    if (e && n) { const t = C[k - nx], tr = C[k - nx + 1], rr = C[k + 1]; sx += tr - t; sz += h - t; sx += rr - h; sz += rr - tr; m += 2; }
+    if (w && n) { sx += h - C[k - 1]; sz += h - C[k - nx]; m++; }
+    const x = (-sx * hs) / co.res, z = (-sz * hs) / co.res, l = Math.sqrt(x * x + m * m + z * z) || 1;
+    out[o] = x / l; out[o + 1] = m / l; out[o + 2] = z / l;
+  }
+  function coarseTiles(step) {
+    const nx = co.nx, nz = co.nz, C = world.coarse, tiles = [];
     for (let r0 = 0; r0 < nz - 1; r0 += T) for (let c0 = 0; c0 < nx - 1; c0 += T) {
-      const cs = [], rs = [];
       const c1 = Math.min(nx - 1, c0 + T), r1 = Math.min(nz - 1, r0 + T);
-      for (let c = c0; c < c1; c += step) cs.push(c);
-      cs.push(c1);
-      for (let r = r0; r < r1; r += step) rs.push(r);
-      rs.push(r1);
-      const w = cs.length, h = rs.length;
-      const pos = new Float32Array(w * h * 3), nrm = new Float32Array(w * h * 3);
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const k = rs[j] * nx + cs[i], o = (j * w + i) * 3;
-        pos[o] = co.x0 + cs[i] * co.res; pos[o + 1] = C[k] * hs + hoff; pos[o + 2] = co.z0 + rs[j] * co.res;
-        nrm[o] = coarseNrm[k * 3]; nrm[o + 1] = coarseNrm[k * 3 + 1]; nrm[o + 2] = coarseNrm[k * 3 + 2];
-      }
-      const idx = new Uint16Array((w - 1) * (h - 1) * 6);
-      let q = 0;
-      for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
-        const a = j * w + i, b = a + 1, c2 = a + w, d = c2 + 1;
-        idx[q++] = a; idx[q++] = c2; idx[q++] = b;
-        idx[q++] = b; idx[q++] = c2; idx[q++] = d;
-      }
+      const x0 = co.x0 + c0 * co.res, x1 = co.x0 + c1 * co.res, z0 = co.z0 + r0 * co.res, z1 = co.z0 + r1 * co.res;
+      let lo = Infinity, hi = -Infinity;
+      for (let r = r0; r <= r1; r++) for (let k = r * nx + c0; k <= r * nx + c1; k++) { const h = C[k]; if (h < lo) lo = h; if (h > hi) hi = h; }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-      geo.setIndex(new THREE.BufferAttribute(idx, 1));
-      geo.computeBoundingSphere();
-      geo.userData.w = w; geo.userData.h = h;
-      // (the page's copy let go once on the graphics card, phones: cardonly.js; the second index at speed, fastIndex, is
-      // made from w and h alone, and the heights the car drives on are the map's own, world.coarse)
-      const mesh = new THREE.Mesh(cardOnly(geo), coarseMat);
+      geo.setAttribute('position', NOTHING);
+      geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, lo * hs + hoff, z0), new THREE.Vector3(x1, hi * hs + hoff, z1));
+      geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
+      const mesh = new THREE.Mesh(geo, coarseMat);
       mesh.matrixAutoUpdate = false;
-      mesh.renderOrder = -8;
+      farGround(mesh, -8);
       mesh.visible = false;
       // (its square, for the small looks round the car: src/still.js leaves a far one out of them)
-      mesh.userData.farGround = [co.x0 + c0 * co.res, co.z0 + r0 * co.res, co.x0 + c1 * co.res, co.z0 + r1 * co.res];
+      mesh.userData.farGround = [x0, z0, x1, z1];
+      mesh.userData.fill = () => {
+        const cs = lines(c1 - c0 + 1, step), rs = lines(r1 - r0 + 1, step), w = cs.length, h = rs.length;
+        const pos = new Float32Array(w * h * 3), nrm = new Float32Array(w * h * 3);
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+          const c = c0 + cs[i], r = r0 + rs[j], o = (j * w + i) * 3;
+          pos[o] = co.x0 + c * co.res; pos[o + 1] = C[r * nx + c] * hs + hoff; pos[o + 2] = co.z0 + r * co.res;
+          cornerNormal(c, r, nrm, o);
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+        geo.userData.w = w; geo.userData.h = h;
+        geo.setIndex(tileIndex(w, h, fastOn && step === 1 ? 2 : 1));
+        // (the page's copy let go once on the graphics card, phones: cardonly.js; the heights the car drives on are the
+        // map's own, world.coarse)
+        cardOnly(geo, { index: false });
+      };
       group.add(mesh);
       tiles.push(mesh);
     }
@@ -1348,58 +1358,23 @@ export function createTerrain(world, renderer, opts) {
     coarseStep = step;
   }
   setCoarse(opts.coarseStep || 1);
-  // At speed (src/speedcut.js) the full grid's tiles draw every second line too, through a second index over their
-  // own corners: nothing new to send but a small index a tile (12 KB) the first time, and switching back and forth is
-  // free. The indexes are made in the work queue the first time speed asks for them, and used once they are all there.
-  let fastWanted = false, fastOn = false, fastReady = false, fastQueued = false;
-  function fastIndex(geo) {
-    const w = geo.userData.w, h = geo.userData.h, cs = [], rs = [];
-    for (let i = 0; i < w - 1; i += 2) cs.push(i);
-    cs.push(w - 1);
-    for (let j = 0; j < h - 1; j += 2) rs.push(j);
-    rs.push(h - 1);
-    const idx = new Uint16Array((cs.length - 1) * (rs.length - 1) * 6);
-    let q = 0;
-    for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < cs.length - 1; i++) {
-      const a = rs[j] * w + cs[i], b = rs[j] * w + cs[i + 1], c2 = rs[j + 1] * w + cs[i], d = rs[j + 1] * w + cs[i + 1];
-      idx[q++] = a; idx[q++] = c2; idx[q++] = b;
-      idx[q++] = b; idx[q++] = c2; idx[q++] = d;
-    }
-    return new THREE.BufferAttribute(idx, 1);
-  }
-  function fastApply() {
-    const on = fastWanted && fastReady;
-    if (on === fastOn) return;
-    fastOn = on;
-    for (const m of coarseSets.get(1) || []) m.geometry.setIndex(on ? m.geometry.userData.fast : m.geometry.userData.full);
-  }
+  // At speed (src/speedcut.js) the full grid's tiles draw every second line too, by a second list of triangles over
+  // their own corners, one for all tiles of a size: nothing new to send but that, and switching back and forth is free.
+  let fastOn = false;
   function setCoarseFast(want) {
-    fastWanted = !!want;
-    if (fastWanted && !fastReady && !fastQueued && coarseSets.has(1)) {
-      fastQueued = true;
-      jobs.add(function* () {
-        let k = 0;
-        for (const m of coarseSets.get(1)) {
-          const g = m.geometry;
-          g.userData.full = g.index;
-          g.userData.fast = fastIndex(g);
-          if (++k % 24 === 0) yield;
-        }
-        fastReady = true;
-        fastApply();
-      }, 'terrain: far ground at speed');
-    }
-    fastApply();
+    if (!!want === fastOn) return;
+    fastOn = !!want;
+    for (const m of coarseSets.get(1) || []) { const u = m.geometry.userData; if (u.w) m.geometry.setIndex(tileIndex(u.w, u.h, fastOn ? 2 : 1)); }
   }
   {
     // a wide apron so the horizon is never empty
     const apron = new THREE.Mesh(
       new THREE.CircleGeometry(40000, 48),
-      new THREE.MeshLambertMaterial({ color: 0x3f5a3a, depthWrite: false }),
+      new THREE.MeshLambertMaterial({ color: 0x3f5a3a, depthWrite: BACKDROP }),
     );
     apron.rotation.x = -Math.PI / 2;
     apron.position.set((co.x0 + co.x1) / 2, world.coarseHeight(co.x0, co.z0) - 6, (co.z0 + co.z1) / 2);
-    apron.renderOrder = -9;
+    farGround(apron, -9);
     group.add(apron);
   }
 
@@ -1640,7 +1615,7 @@ export function createTerrain(world, renderer, opts) {
         mesh.matrixAutoUpdate = false;
         // (the square it covers: a small look round the car draws the sharp ground only near it, haze.aside in src/still.js)
         const sharp = [x0, z0, x0 + tile, z0 + tile];
-        mesh.userData.sharpGround = sharp;
+        mesh.userData.sharpGround = sharp; groundLate(mesh);
         group.add(mesh);
         occlude(mesh);                                 // (left out of the frame wholly behind something: src/occlude.js)
         // bridge spans and tunnel lids in this tile share its material
@@ -1650,7 +1625,7 @@ export function createTerrain(world, renderer, opts) {
           const top = new THREE.Mesh(cardOnly(dg), matLow);
           top.receiveShadow = true;
           top.matrixAutoUpdate = false;
-          top.userData.sharpGround = sharp;
+          top.userData.sharpGround = sharp; groundLate(top);
           group.add(top);
           occlude(top);                              // (a bridge's span may stand over the tile's box: a box of its own)
           mesh.userData.deck = top;
@@ -1670,7 +1645,7 @@ export function createTerrain(world, renderer, opts) {
           const km = new THREE.Mesh(cardOnly(kg), matLow);
           km.receiveShadow = true;
           km.matrixAutoUpdate = false;
-          km.userData.sharpGround = sharp;
+          km.userData.sharpGround = sharp; groundLate(km);
           group.add(km);
           occlude(km, mesh);                         // (10 cm over the tile: inside its box)
           mesh.userData.kerb = km;

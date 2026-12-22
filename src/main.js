@@ -8,6 +8,7 @@ import { PLANTED } from './world/plantings.js';
 import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
+import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
@@ -802,7 +803,7 @@ const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
 const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
 // (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
 const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
-const sky = createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS });
+const sky = skyLast(createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
@@ -3698,7 +3699,7 @@ function playerArrow(ctx, k, colour = '#2ff3ff') {
 // (other players' cars of the kind are on the page), the scanned body's model, materials and pictures (glbbody.js).
 // Freed, they went to the graphics card again inside the next drawing that showed any car wearing them.
 function freeModel(group, keepScan = false) {
-  const kept = (x) => !!x && (x.userData.shared || (keepScan && x.userData.glb));
+  const kept = (x) => !!x && (x.userData.shared || x.userData.onCard || (keepScan && x.userData.glb));    // (onCard: the page holds no copy to send again, glbbody.js)
   group.traverse((o) => {
     if (!o.isMesh) return;
     if (!kept(o.geometry)) o.geometry?.dispose();

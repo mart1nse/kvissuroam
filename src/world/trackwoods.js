@@ -19,7 +19,7 @@
 // area nearest the car puts its own there (a uniform's value, no program). `?woodfloor=0` none.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
-import { still, haze } from '../still.js';
+import { nearby, haze } from '../still.js';
 import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
@@ -151,7 +151,7 @@ export function createTrackWoods(scene, world, list, opts = {}) {
 }
 
 function createArea(scene, world, data, { phone = false, tight = false, send = null } = {}) {
-  const group = still(new THREE.Group());
+  const group = nearby(new THREE.Group());          // (hundreds of squares, each seen only near: src/still.js)
   group.name = `${data.name} woods`;
   scene.add(group);
   let built = false, floor = null, young = 0, ms = 0, tufts = 0;

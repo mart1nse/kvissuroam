@@ -319,6 +319,77 @@ BUILDINGS = [('racecontrol', 'TOWER', race_control, 512), ('garages', 'GARAGES',
              ('standbay', stand_len, stand_bay, 512)]
 
 
+# ---- the track's furniture (stage three): one unit of each kind, swept along the rail and wall runs by the game
+# (src/world/hml/kitsweep.js), so a unit is made at the origin: u 0..unit along the run, v across (both faces alike),
+# y up from the ground. PAINT is no colour of its own: the game puts each section's colour there (blue, white,
+# galvanised), so one unit serves every run.
+PAINT = 0xff00ff
+
+
+def w_beam(k, u0, u1, y0, h, base, sg):
+    # a three-wave beam's face as a W: flange, ridge, valley, ridge, flange (depth out from the post line)
+    ys = [0, 0.14, 0.34, 0.5, 0.66, 0.86, 1]
+    ds = [0, 0.035, 0.042, 0.016, 0.042, 0.035, 0]
+    quads = []
+    for i in range(6):
+        a, b = y0 + ys[i] * h, y0 + ys[i + 1] * h
+        da, db = (base + ds[i]) * sg, (base + ds[i + 1]) * sg
+        quads.append([(u0, da, a), (u1, da, a), (u1, db, b), (u0, db, b)])
+    k.poly('metal', quads, PAINT, (0, sg, 0))
+
+
+def rail_unit(k, L, D):
+    """A 2 m piece of the circuit's three-beam rail: beams on both faces of a sigma post at u 0, spacer blocks."""
+    for y0 in (0.28, 0.52, 0.76):
+        for sg in (-1, 1):
+            w_beam(k, 0, L, y0, 0.22, 0.075, sg)
+    # the post: a sigma of steel 0.1 by 0.1 from under the ground to 1.0 m (one box: its folds are under 4 cm), its cap,
+    # and a spacer through it behind each beam
+    k.box('wall', -0.05, 0.05, -0.05, 0.05, -0.3, 1.0, COL['steel'])
+    k.box('wall', -0.055, 0.055, -0.056, 0.056, 1.0, 1.012, COL['steelDark'])
+    for y0 in (0.28, 0.52, 0.76):
+        k.box('wall', -0.04, 0.04, -0.076, 0.076, y0 + 0.05, y0 + 0.17, COL['steelDark'])
+
+
+def wall_unit(k, L, D):
+    """A 2 m concrete block of the stadium's wall: the safety profile (a toe, a slope, a steep upper face), chamfered
+    ends with a joint between blocks, two round lifting holes through its upper part."""
+    prof = [(-0.3, 0.30), (0.08, 0.30), (0.33, 0.20), (1.06, 0.15), (1.1, 0.12)]     # (height, half thickness)
+    g = 0.012                          # half the joint
+    u0, u1 = g, L - g
+    ch = 0.025                         # the ends' chamfer
+    for sg in (-1, 1):
+        quads = []
+        for (ya, ta), (yb, tb) in zip(prof, prof[1:]):
+            quads.append([(u0 + ch, sg * ta, ya), (u1 - ch, sg * ta, ya), (u1 - ch, sg * tb, yb), (u0 + ch, sg * tb, yb)])
+            # the chamfers at both ends
+            quads.append([(u0, sg * (ta - ch), ya), (u0 + ch, sg * ta, ya), (u0 + ch, sg * tb, yb), (u0, sg * (tb - ch), yb)])
+            quads.append([(u1 - ch, sg * ta, ya), (u1, sg * (ta - ch), ya), (u1, sg * (tb - ch), yb), (u1 - ch, sg * tb, yb)])
+        k.poly('wall', quads, PAINT, (0, sg, 0))
+    top = prof[-1]
+    k.poly('wall', [[(u0 + ch, -top[1], top[0]), (u1 - ch, -top[1], top[0]), (u1 - ch, top[1], top[0]), (u0 + ch, top[1], top[0])],
+                    [(u0, -(top[1] - ch), top[0]), (u0 + ch, -top[1], top[0]), (u0 + ch, top[1], top[0]), (u0, top[1] - ch, top[0])],
+                    [(u1 - ch, -top[1], top[0]), (u1, -(top[1] - ch), top[0]), (u1, top[1] - ch, top[0]), (u1 - ch, top[1], top[0])]], COL['concrete'], (0, 0, 1))
+    for uu, so in ((u0, -1), (u1, 1)):
+        quads = []
+        for (ya, ta), (yb, tb) in zip(prof, prof[1:]):
+            quads.append([(uu, -(ta - ch), ya), (uu, ta - ch, ya), (uu, tb - ch, yb), (uu, -(tb - ch), yb)])
+        k.poly('wall', quads, COL['concrete'], (so, 0, 0))
+    # the lifting holes: a round recess on each face of the steep part, 7 cm across, 4 cm deep, dark at its back
+    for uc in (L * 0.3, L * 0.7):
+        for sg in (-1, 1):
+            yc, r, n = 0.82, 0.07, 10
+            t = 0.20 + (0.15 - 0.20) * (yc - 0.33) / (1.06 - 0.33)
+            ring = [(uc + r * math.cos(2 * math.pi * i / n), yc + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+            for i in range(n):
+                (ua, ya), (ub, yb) = ring[i], ring[(i + 1) % n]
+                k.poly('wall', [[(ua, sg * t, ya), (ub, sg * t, yb), (ub, sg * (t - 0.04), yb), (ua, sg * (t - 0.04), ya)]], COL['concrete'], (uc - (ua + ub) / 2, 0, yc - (ya + yb) / 2))
+            k.poly('slats', [[(u, sg * (t - 0.04), y) for u, y in (ring if sg > 0 else ring[::-1])]], 0x30343a, (0, sg, 0))
+
+
+FURNITURE = [('rail', rail_unit, 2.0, 256), ('wallblock', wall_unit, 2.0, 256)]
+
+
 def srgb(hexv):
     c = [((hexv >> s) & 255) / 255 for s in (16, 8, 0)]
     return c
@@ -436,7 +507,8 @@ def export(obs, path):
 def main():
     os.makedirs(OUT, exist_ok=True)
     man = {'recipe': RECIPE, 'samples': SAMPLES, 'blender': bpy.app.version_string, 'buildings': {}}
-    for name, const, fn, size in BUILDINGS:
+    if '--furniture' in args: man = json.load(open(os.path.join(OUT, 'manifest.json')))
+    for name, const, fn, size in ([] if '--furniture' in args else BUILDINGS):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         L, D = const() if callable(const) else outline(const)
         k = Kit(); fn(k, L, D)
@@ -450,6 +522,19 @@ def main():
         h = hashlib.sha1(open(bin_path, 'rb').read() + open(ao, 'rb').read()).hexdigest()[:12]
         man['buildings'][name] = {'len': round(L, 3), 'depth': D, 'tris': tris, 'bin': os.path.getsize(bin_path), 'ao': os.path.getsize(ao), 'aoSize': size, 'hash': h}
         print(name, man['buildings'][name], flush=True)
+    man['furniture'] = {}
+    for name, fn, unit, size in FURNITURE:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        k = Kit(); fn(k, unit, 1)
+        obs = [make_object(name + '-' + kind, k.parts[kind]) for kind in ('wall', 'metal') if k.parts[kind]]
+        fine = [make_object(name + '-slats', k.parts['slats'])] if k.parts['slats'] else []
+        ao = bake(obs, size, name)
+        bin_path = os.path.join(OUT, name + '.bin')
+        for ob in fine: ob.data.uv_layers.new(name='bake')
+        tris = export(obs + fine, bin_path)
+        h = hashlib.sha1(open(bin_path, 'rb').read() + open(ao, 'rb').read()).hexdigest()[:12]
+        man['furniture'][name] = {'unit': unit, 'pieces': len(obs) + len(fine), 'tris': tris, 'bin': os.path.getsize(bin_path), 'ao': os.path.getsize(ao), 'aoSize': size, 'hash': h}
+        print(name, man['furniture'][name], flush=True)
     json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 
 

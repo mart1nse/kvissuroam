@@ -22,7 +22,8 @@ import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import POND from './ahvenisto-pond.json';
 import RAILS from './ahvenisto-rails.json';
-import { buildPaddock, paddockSolids } from './paddock.js';
+import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
+import { furnitureUnit, layRun } from './furnkit.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { tyrePile, instanced } from '../tln/culture.js';
 import { RICH_LOOK, DATA } from '../../city.js';
@@ -330,6 +331,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
   const floor = (x, z, i) => world.floorAt(x, z, Y[i] + 0.4);      // (the bridge's deck where the lap is on it)
 
   function* build() {
+    askBaked(phone);
     // ---- the painted white lines along both edges and the start line: one flat mesh on the ground's own tilt
     {
       const pos = [], idx = [], W = 0.15;
@@ -412,14 +414,43 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       box(C[0] - ox * 0.9, y + H - 0.12, C[1] - oz * 0.9, 0.1, 0.1, 1.9, POST, -ox, -oz);               // the arm
       box(C[0] - ox * 1.85, y + H - 0.3, C[1] - oz * 1.85, 0.32, 0.2, 0.7, HOLE, -ox, -oz);             // the head
     }
+    // the Blender units (stage three of the film-like pass, on by default, `?finBake=0` without; a phone keeps the plain
+    // shapes). With them a run is cut in stretches of some 70 m, each the unit's copies within NEAR of the camera and
+    // the plain shapes beyond it (`userData.beyond`, the same sphere: one of the two is drawn), so the fine shapes are
+    // only ever the few hundred metres round the car
+    const kit = FIN_BAKE && !phone ? { rail: yield* furnitureUnit('rail', 'metal'), wall: yield* furnitureUnit('wallblock', 'concrete') } : {};
+    const NEAR = 120, STRETCH = 72, runs = [];
     for (const run of RAILS.runs) {
-      const q = run.pts, pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = wall && run.by === 'photo' && run.from > N / 2, wood = run.by === 'rule';
+      const wall = run.kind === 'wall';
+      if (!(wall ? kit.wall : kit.rail)) { runs.push({ run, pts: run.pts, k0: 0, along0: 0, sec0: 0 }); continue; }
+      let i0 = 0, len = 0, along0 = 0, sec0 = 0;
+      for (let i = 1; i < run.pts.length; i++) {
+        len += Math.hypot(run.pts[i][0] - run.pts[i - 1][0], run.pts[i][1] - run.pts[i - 1][1]);
+        if (len >= STRETCH || i === run.pts.length - 1) {
+          runs.push({ run, pts: run.pts.slice(i0, i + 1), k0: i0, along0, sec0 });
+          along0 += len; sec0 += Math.max(1, Math.round(len / 2)); len = 0; i0 = i;
+        }
+      }
+    }
+    for (const { run, pts: q, k0, along0, sec0 } of runs) {
+      const pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = wall && run.by === 'photo' && run.from > N / 2, wood = run.by === 'rule';
+      const fix = { pos: [], col: [], idx: [] };          // (what stands at every distance: the catch fence's posts and wires)
+      const unitKit = wall ? kit.wall : kit.rail;
+      let nearSphere = null;
+      if (unitKit) {
+        // the stretch as copies of the unit, coloured as the plain shapes are (by the section's number along the run)
+        const per = wall ? 1 : wood ? 2 : 3;
+        const colourAt = (j) => { const n = Math.floor((sec0 + j) / per); return wood ? ((Math.floor(n / 2) + run.from) % 5 === 2 ? BLUE : GALV) : n % 2 ? BLUE : WHITE; };
+        const ms = yield* layRun(unitKit, q, q.map(([x, z]) => world.heightAt(x, z)), colourAt, { shadows: shadows && wall, within: NEAR, name: wall ? 'wall' : 'rail' });
+        for (const m of ms) { if (!wall) haze.inAside(m, false); group.add(m); nearSphere = m.boundingSphere; }
+      }
       let c = WHITE;
-      const quad = (a, b, cc, d, k = c) => { const o = pos.length / 3; pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) col.push(k.r, k.g, k.b); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+      const quad = (a, b, cc, d, k = c, to = null) => { const t = to || { pos, col, idx }, o = t.pos.length / 3; t.pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) t.col.push(k.r, k.g, k.b); t.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
       const hs = q.map(([x, z]) => world.heightAt(x, z));
-      let along = 0;
-      for (let k = 0; k + 1 < q.length; k++) {
-        const A = q[k], B = q[k + 1], ya = hs[k], yb = hs[k + 1];
+      let along = along0;
+      for (let kk = 0; kk + 1 < q.length; kk++) {
+        const k = kk + k0;                 // (the point's number in its whole run: the fence's posts and lamps go by it)
+        const A = q[kk], B = q[kk + 1], ya = hs[kk], yb = hs[kk + 1];
         const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l, nz = (B[0] - A[0]) / l, tx = (B[0] - A[0]) / l, tz = (B[1] - A[1]) / l;
         // (a piece of the run cut at each panel's or section's end, so the colours change there)
         const unit = wall ? 2 : wood ? 4 : 6;
@@ -457,11 +488,11 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         }
         if (fence && k % 2 === 0) {
           // the catch fence over the pit wall: a post every 4 m and three wires, 3 m over the blocks
-          quad(at2(A, ya, nx, nz, -0.05, 1.1), at2(A, ya, nx, nz, 0.05, 1.1), at2(A, ya, nx, nz, 0.05, 4.1), at2(A, ya, nx, nz, -0.05, 4.1), POST);
-          quad([A[0] - tx * 0.05, ya + 1.1, A[1] - tz * 0.05], [A[0] + tx * 0.05, ya + 1.1, A[1] + tz * 0.05], [A[0] + tx * 0.05, ya + 4.1, A[1] + tz * 0.05], [A[0] - tx * 0.05, ya + 4.1, A[1] - tz * 0.05], POST);
+          quad(at2(A, ya, nx, nz, -0.05, 1.1), at2(A, ya, nx, nz, 0.05, 1.1), at2(A, ya, nx, nz, 0.05, 4.1), at2(A, ya, nx, nz, -0.05, 4.1), POST, fix);
+          quad([A[0] - tx * 0.05, ya + 1.1, A[1] - tz * 0.05], [A[0] + tx * 0.05, ya + 1.1, A[1] + tz * 0.05], [A[0] + tx * 0.05, ya + 4.1, A[1] + tz * 0.05], [A[0] - tx * 0.05, ya + 4.1, A[1] - tz * 0.05], POST, fix);
         }
         if (fence) {
-          for (const h of [1.12, 4.05]) quad(at2(A, ya, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h + 0.05), at2(A, ya, nx, nz, 0, h + 0.05), POST);
+          for (const h of [1.12, 4.05]) quad(at2(A, ya, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h), at2(B, yb, nx, nz, 0, h + 0.05), at2(A, ya, nx, nz, 0, h + 0.05), POST, fix);
           // (the mesh itself: one see-through sheet over the blocks, as Audru's)
           const o = mesh.pos.length / 3;
           mesh.pos.push(...at2(A, ya, nx, nz, 0, 1.15), ...at2(B, yb, nx, nz, 0, 1.15), ...at2(B, yb, nx, nz, 0, 4.05), ...at2(A, ya, nx, nz, 0, 4.05));
@@ -470,18 +501,23 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         }
         along += l;
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      metreUV(g, wall ? 'concrete' : 'metal');
-      const m = new THREE.Mesh(g, wall ? concrete : paint);
-      m.name = wall ? 'ahvenisto wall' : 'ahvenisto rail'; m.matrixAutoUpdate = false;
-      m.castShadow = shadows && wall; m.receiveShadow = true;
-      if (!wall) haze.inAside(m, false);           // (a thin rail is nothing in the looks the paint mirrors)
-      m.userData.within = phone ? 260 : 420;
-      group.add(m);
+      for (const t of [{ pos, col, idx }, fix]) {
+        if (!t.idx.length) continue;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(t.col, 3));
+        g.setIndex(t.idx);
+        g.computeVertexNormals();
+        metreUV(g, wall ? 'concrete' : 'metal');
+        const m = new THREE.Mesh(g, wall ? concrete : paint);
+        m.name = t === fix ? 'ahvenisto fence posts' : wall ? 'ahvenisto wall' : 'ahvenisto rail'; m.matrixAutoUpdate = false;
+        m.castShadow = shadows && wall; m.receiveShadow = true;
+        if (!wall) haze.inAside(m, false);           // (a thin rail is nothing in the looks the paint mirrors)
+        m.userData.within = phone ? 260 : 420;
+        // (the plain shapes give way to the unit's copies near: the same sphere as theirs, so one of the two is drawn)
+        if (t !== fix && nearSphere) { g.boundingSphere = nearSphere.clone(); m.userData.beyond = NEAR; }
+        group.add(m);
+      }
       if (jobs.late()) yield;
     }
     if (mesh.idx.length) {

@@ -15,19 +15,34 @@ import { DATA } from '../../city.js';
 // Stage one of the film-like pass (Martin, 22 Dec 2026, of ChatGPT's brief: "Target is to increase film like realism"):
 // race control and the garage row made in Blender with real depth (doors in reveals, recessed glazing behind mullions, a
 // deep roof fascia, the balcony on brackets, roller doors' slats) and their contact shade baked (tools/fin/blender/
-// build.py -> public/data/hml/bake/). Behind `?finBake=stadium` until judged against the boxes; the footprints, heights
+// build.py -> public/data/hml/bake/). On by default (`?finBake=0` the boxes); the footprints, heights
 // and collisions are the boxes' own (the same outlines, frames and feet). On any failure the boxes are built instead.
-const FIN_BAKE = typeof location !== 'undefined' && /[?&]finBake=stadium\b/.test(location.search);
+// (on by default since 22 Dec 2026, Martin: "should i see the changes now under regular fin=1?"; `?finBake=0` the boxes)
+export const FIN_BAKE = !(typeof location !== 'undefined' && /[?&]finBake=0\b/.test(location.search));
 const BAKE_URL = `${DATA}bake/`;
 
 // one baked building: its triangles (tools/fin/blender/build.py `export`) and its shade picture; null if either fails
 // (a phone takes the shapes alone: the shade's pictures are 1.3 megapixels, some 7 MB on the card with their mipmaps)
-function* bakedBuilding(name, phone) {
-  const got = {};
+// (asked for together before the first is built, `askBaked`: one after another each waited for its own trip, and the
+// grandstand, the last, stood some 20 s after the rest on a slow machine)
+const asked = new Map();
+function ask(name, phone) {
+  let got = asked.get(name);
+  if (got) return got;
+  asked.set(name, (got = {}));
   Promise.all([
     fetch(`${BAKE_URL}${name}.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)),
     phone ? null : new THREE.TextureLoader().loadAsync(`${BAKE_URL}${name}-ao.png`),
   ]).then(([buf, tex]) => { got.buf = buf; got.tex = tex; }, () => { got.buf = null; });
+  return got;
+}
+export function askBaked(phone) {
+  if (!FIN_BAKE) return;
+  for (const name of [...(phone ? [] : ['rail', 'wallblock']), 'racecontrol', 'garages', 'hall', 'south', 'southhi', 'standbay']) ask(name, phone);
+}
+export function* bakedBuilding(name, phone) {
+  const got = ask(name, phone);
+  asked.delete(name);
   const t0 = performance.now();
   while (got.buf === undefined && performance.now() - t0 < 10000) yield 'wait';
   if (!got.buf) return null;

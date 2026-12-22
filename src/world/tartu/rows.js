@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { loadUnits, tinted } from '../blenderkit.js';
 import { grainy, metreUV } from '../grain.js';
 import { cardOnly } from '../cardonly.js';
+import { jobs } from '../../jobs.js';
 
 const NEAR = { wall: 60, fence: 46 }, PHONE = { wall: 26, fence: 24 }, LONG = 30;      // m
 let file = null, small = false;
@@ -157,7 +158,8 @@ function fenceBays(group, bays, unit, { hh, tw, mat, tint = 0xffffff, shadows = 
 
 // Pieces bent along a line, all in one mesh: items [{ unit, s (where its u = 0 comes), k (its length's stretch), turn (its other end
 // first), tint }], y(x, z, s) the ground under them.
-export function bentRow(group, pts, items, y, { far = false, name = 'bent row' } = {}) {
+export function bentRow(...a) { const it = bending(...a); let r; do r = it.next(); while (!r.done); return r.value; }
+function* bending(group, pts, items, y, { far = false, name = 'bent row' } = {}) {
   if (!file) return null;
   const w = walk(pts), by = new Map();
   for (const it of items) for (const [g, m] of shapeOf(it.unit, it.tint ?? 0xffffff, far)) { if (!by.has(m)) by.set(m, []); by.get(m).push([g, it]); }
@@ -167,6 +169,7 @@ export function bentRow(group, pts, items, y, { far = false, name = 'bent row' }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = mat.map ? new Float32Array(nv * 2) : null, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let v = 0, t = 0;
     for (const [g, it] of list) {
+      if (jobs.late()) yield;
       const P = g.attributes.position.array, N = g.attributes.normal.array, k = it.k ?? 1, f = it.turn ? -1 : 1, n = P.length / 3;
       for (let i = 0; i < n; i++) {
         const u = P[i * 3] * k * f, s = it.s + u, [x, z, ux, uz] = w.at(s), o = (v + i) * 3, d = P[i * 3 + 2], a = N[i * 3] * f, c = N[i * 3 + 2];
@@ -185,19 +188,23 @@ export function bentRow(group, pts, items, y, { far = false, name = 'bent row' }
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     const m = new THREE.Mesh(cardOnly(g), mat);
     m.name = name; m.castShadow = m.receiveShadow = true;
-    group.add(m); out.push(m);
+    group?.add(m); out.push(m);
   }
   return out;
 }
-// a fine bent row and its simple form, one of the two drawn as with the straight ones
-export function bentWall(group, pts, items, y, name) {
-  const fine = bentRow(group, pts, items, y, { name });
-  if (!fine) return false;
-  const far = bentRow(group, pts, items, y, { name: `${name}, far`, far: true });
+// a fine bent row and its simple form, one of the two drawn as with the straight ones: a generator for the work queue (the wall
+// round the Lai corner is 45 thousand corners: a tenth of a second in one go), the ground asked each 0.25 m of the line
+export function* bentWall(group, pts, items, ground, name) {
+  if (!file) return;
+  const w = walk(pts), n = Math.max(1, Math.ceil(w.len / 0.25)), h = Float32Array.from({ length: n + 1 }, (_, i) => { const [x, z] = w.at(i * w.len / n); return ground(x, z); });
+  const y = (x, z, s) => { const t = Math.max(0, Math.min(n - 1e-6, s / w.len * n)), i = Math.floor(t); return h[i] + (h[i + 1] - h[i]) * (t - i); };
+  yield;
+  const fine = yield* bending(null, pts, items, y, { name });
+  const far = yield* bending(null, pts, items, y, { name: `${name}, far`, far: true });
   far[0].geometry.computeBoundingSphere();
   for (const m of fine) { m.geometry.boundingSphere = far[0].geometry.boundingSphere.clone(); m.userData.within = near('wall'); m.castShadow = false; }
   for (const m of far) { m.userData.beyond = near('wall'); m.userData.casts = true; }
-  return true;
+  group.add(...fine, ...far);
 }
 export const lengthOf = (pts) => walk(pts).len;
 export const bayOf = (unit) => bay(unit);

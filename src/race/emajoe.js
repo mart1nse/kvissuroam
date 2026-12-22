@@ -431,12 +431,12 @@ export function createEmajoe(world, group) {
 
   // the lap's remaster (src/world/tartu/rows.js): the same walls of real field stones, the street at their right hand. The
   // low wall as far as its pieces run on (a house in its way leaves a gap)
-  function lowStones(segs) {
+  function* lowStones(segs) {
     for (let i = 0; i < segs.length;) {
       const pts = [segs[i][0]];
       do pts.push(segs[i][1]); while (++i < segs.length && Math.hypot(segs[i][0][0] - pts.at(-1)[0], segs[i][0][1] - pts.at(-1)[1]) < 0.05);
       const line = streetRight(pts), len = lengthOf(line), L = bayOf('low0'), n = Math.max(1, Math.round(len / L));
-      bentWall(group, line, Array.from({ length: n }, (_, k) => ({ unit: 'low0', s: k * len / n, k: len / n / L })), (x, z) => world.heightAt(x, z), 'wall round the Lai corner');
+      yield* bentWall(group, line, Array.from({ length: n }, (_, k) => ({ unit: 'low0', s: k * len / n, k: len / n / L })), (x, z) => world.heightAt(x, z), 'wall round the Lai corner');
     }
   }
   // (a line turned so that the lap is at its right hand)
@@ -451,7 +451,7 @@ export function createEmajoe(world, group) {
   function drawLowWall(segs, thick) {
     if (lowBuilt) return;
     lowBuilt = true;
-    if (rowsReady()) { lowStones(segs); return; }
+    if (rowsReady()) { jobs.add(function* () { yield* lowStones(segs); }, 'wall round the Lai corner'); return; }
     const stone = { pos: [], uv: [] }, flat = { pos: [], col: [] };
     for (const [a, b] of segs) {
       wallParts([a, b], [

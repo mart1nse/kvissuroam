@@ -43,7 +43,8 @@ const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(lo
 // kept to a faint grazing sheen, a tenth at most, nothing seen from above, so no tree is seen in the road (`?drycap=0` the
 // film as in the other cities). A define of the one ground program a Finnish page has: no program more. And the look's
 // `drycap` DRY ROAD CAP (1; Martin, the same evening: "I really do like the mirror even in dry conditions so perhaps let's
-// keep those options available"): 0 is the full thin mirror again, between the two blended.
+// keep those options available"): 0 is the full thin mirror again, between the two blended; 0 is what a page opens with since
+// 22 Dec 2026 (he: "in ahvenisto enable tarmac mirror thin").
 const LAP_BOX = [-148, 164, 318, 232].map((v) => v.toFixed(1));   // (the Ahvenisto lap's box, its middle and half its sides, m: the photo as it is there)
 // The park's floor under the trees round the Toomemägi lap (the lap's remaster, TOOME_PREVIEW; Martin, 22 Dec 2026, of the
 // near-black banks by Vallikraavi and Baeri). The air photo has the crowns from above there, pale tops with black gaps

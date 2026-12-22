@@ -56,6 +56,8 @@ const LAP_BOX = [-148, 164, 318, 232].map((v) => v.toFixed(1));   // (the Ahveni
 const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
+// (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
+const FIN_SWARD = RICH && HML && !(typeof location !== 'undefined' && /[?&]sward=0/.test(location.search));
 export const DRY_CAP = RICH && HML && !(typeof location !== 'undefined' && /[?&]drycap=0/.test(location.search));
 const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
@@ -132,6 +134,23 @@ vec3 fieldLitter(vec3 c, vec2 p, float dist) {
   // (each stretch's own colour at the photo's own brightness, pastel and muted: straw, deep clover, fresh green)
   vec3 tint = mix(vec3(1.0), vec3(1.2, 1.07, 0.7), 0.7 * thatch) * mix(vec3(1.0), vec3(0.84, 1.04, 0.86), 0.8 * clover) * mix(vec3(1.0), vec3(0.95, 1.06, 0.84), 0.5 * fresh);
   vec3 fc = c * mf * tint;
+  #ifdef FIN_SWARD
+    // Ahvenisto's grass seen from further off (Martin, 22 Dec 2026: the air photo under it "is so low resultion ... it
+    // makes the sceenery and grass a bit square-y ... use the ortophoto more of an indication of what is there, but add
+    // some more realistic layering on it"): the photo says only the colour, and the field's own picture read again at
+    // some 17 and 29 m a side draws the tussocks, the clumps and the dark gaps between them, each lit on the sun's side
+    // and in shade on the other, from where the blades fade out to where the haze takes over
+    float sk = smoothstep(6.0, 34.0, dist) * (1.0 - smoothstep(190.0, 300.0, dist));
+    if (sk > 0.0) {
+      float sm = dot(uMeadowMean, LM), s0 = dot(texture2D(uMeadow, p / 17.0).rgb, LM) / sm, tuss = s0, side = 0.0;
+      #if FIN_SWARD > 1
+        // (a computer: the second size, turned, so nothing repeats, and the read a hand's width nearer the sun)
+        tuss = 0.55 * s0 + 0.45 * dot(texture2D(uMeadow, mat2(0.6, -0.8, 0.8, 0.6) * p / 29.0 + 0.17).rgb, LM) / sm;
+        side = clamp(s0 - dot(texture2D(uMeadow, (p + normalize(uSunDir.xz + 1e-4) * 0.32) / 17.0).rgb, LM) / sm, -1.0, 1.0);
+      #endif
+      fc *= mix(vec3(1.0), (0.26 + 0.6 * min(tuss, 2.4)) * (1.0 + 0.45 * side) * vec3(1.0, 1.03, 0.9), 0.85 * sk * (0.45 + 0.55 * fWild));
+    }
+  #endif
   // (bare worn earth: a soft brown at the photo's brightness, crumbs and stones from the field's picture)
   float crumb = dot(mix(ma.rgb, mb.rgb, 0.5), LM) / dot(uMeadowMean, LM);
   vec3 earth = vec3(lum) * vec3(1.18, 0.96, 0.72) * mix(1.0, 0.65 + 0.35 * crumb, fk) * 0.85;
@@ -503,7 +522,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')

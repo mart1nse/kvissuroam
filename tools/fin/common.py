@@ -93,3 +93,8 @@ def even_edge(w, med=7, sigma=4.0):
     from scipy import ndimage
     m = ndimage.median_filter(np.asarray(w, float), size=med, mode='wrap')
     return ndimage.gaussian_filter1d(m, sigma, mode='wrap')
+
+
+# Ahvenisto's yard round the south building, to the bank's crest: tarmac under the trailers and containers that stood there
+# in the 2026 photo (ahvenisto-aprons.py paves it, ahvenisto-photo.py gives it the tarmac's own colour)
+YARD = [(40, 168), (34, 195), (30, 208), (34, 225), (42, 240), (55, 251), (72, 255), (92, 256), (103, 252), (101, 222), (64, 208), (50, 196)]

@@ -22,7 +22,10 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-dress.py /tmp/track.json          # src/world/hml/ahvenisto-rails.json
     python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
     python3 tools/bake/under_decks.py public/data/hml             # the photo under the bridges, their tops (below)
+    python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
+    python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
+    python3 tools/fin/ahvenisto-grass.py                          # the tall grass's colours, from the photo as it is now
     node tools/race/pace-geometric.mjs ahvenisto                  # worker/pace-ahvenisto.json; LAP_MIN = 1.3 x its lap
     node tools/ahvenisto-test.mjs                                 # dev server: the key, the ground, the crossing, two laps
 
@@ -273,3 +276,20 @@ where they are is learnt from the streets that photographs show:
   of five, a pair of wheelie bins), so the car knocks them over. The lamps' light on the ground is laid over its slope (`drape`).
 - The gutter along the raised kerbs, and no grass on the tarmac there: `world.kerbLines` painted into the road picture's green
   (`roadtex.js`), read by `FIN_STREET` in the ground's program.
+
+## The lap's ground: tarmac where it is, the photo a guide (22 Dec 2026)
+Martin: "ahvenisto map layer that is taken from ortho has a lot painted in shades on the photo itself ... i think we should
+remove the darkess from the map layer", "in some places the asphalt "is running down the hill"", and "lets perhaps use the
+ortophoto more of an indication of what is there, but add some more realistic layering on it".
+- `ahvenisto-aprons.py` (after every bake, once): the pack's tarmac pieces were read off the photo as "grey and not green",
+  so dusty banks were tarmac. Each is drawn anew: nothing steeper than 0.19, its edge along the lap evened, its outline
+  calm, small pieces and holes gone, the paddock's yard one polygon (`YARD` in common.py). 91 pieces to 27, 4,114 m2 of bank
+  to 43. It writes `areas` in vectors.json and the surfaces of four squares, so the wheels feel what is seen.
+- `ahvenisto-photo.py` (after it; `--from <dir>` the bake's own tiles, so a second run does not work on its own output): the
+  2026 photo was flown in a low sun, the woods' shadows near black. Open ground becomes evened lit colours, the shadows
+  filled from the grass beside them; bare ground kept in pieces of 40 m2 and more; under the crowns a wood floor's tone;
+  the tarmac levelled, its shadows and parked cars out. Within 70 to 140 m of the lap's box; past it FIN_STREET's calm in
+  the ground's program does the lawns.
+- What lies on that colour is the game's: the field's and the wood's litter near the camera, the tall grass, and past the
+  litter the tussocks (`FIN_SWARD` in `src/world/terrain.js`, `?sward=0` without): the field's own picture read again at 17
+  and 29 m a side, lit on the sun's side, out to 300 m. A phone reads it once, a computer three times; no picture more.

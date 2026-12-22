@@ -1742,6 +1742,21 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     piece is another one after that: dump and forge it again.
     A house whose windows are to stand deep in it has its map walls left out of the drawing (`BARE` in `src/world/tartu/bare.js`, read by the
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
+    The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
+    more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
+  - What runs along the lap (Martin, 22 Dec 2026: "you can now cover the visual side of the hand built stuff also in toomemägi
+    lap. for instace the emajõe inside turn barrier to kroonuaia. if the shape stays the same then just remake them in blender to
+    look good"): walls, railings, arches, slat fences, gate piers and the yellow and black islands are units of one bay
+    (`rows.py` -> `rows.bin`) laid as copies along the old lines by `src/world/tartu/rows.js`, a simple `far` form past 46 to 60 m (a phone 25)
+    and for the shadow. The solids, the pieces a car breaks (`fine` twins in `src/world/breakfence.js`) and every height are
+    the old ones'. A new one is a unit there and a `single` or a row at its place; `tools/rowslab.html?row=isle` shows one.
+  - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
+    joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
+    are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
+    GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) was drawn on the road's side of its line while the car felt it on
+    the pavement's; the plain page still draws it so.
+  - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too
+    (Pärnu's `src/world/prn/wallgrain.js`, one program for all fronts).
   - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes
     each place's boxes and tubes down from the running game with the ground and the houses' walls round them; `forge.py` eases
     the edges where that is a pixel from the street, leaves out faces nobody sees, bakes 0.8 m of contact shade into the

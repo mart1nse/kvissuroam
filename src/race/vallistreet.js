@@ -18,6 +18,8 @@ import { streetKit, wallOf, addHouseColours } from '../world/streetkit.js';
 import { drapeGeometry } from '../world/drape.js';
 import { paintScale } from '../world/paintscale.js';
 import { paintBricks } from '../world/houseskin.js';
+import { reliefFor, covers, notesWindow, notesWall, addRelief } from '../world/relief.js';
+import { jobs } from '../jobs.js';
 
 // wall lines from the LOD2 model (game x, z), the street on the right-hand side going a -> b;
 // y: ground at the wall, top: the wall's top (world y)
@@ -118,7 +120,8 @@ export function valliStreetClear(data, out) {
 
 // ---------------------------------------------------------------- painting house fronts
 // A picture of a wall, drawn in metres: x along the wall, y up from the house's ground line.
-export function facade(wm, y0, y1, ppm, draw) {
+// (relief: src/world/relief.js, null almost everywhere)
+export function facade(wm, y0, y1, ppm, draw, relief = null) {
   const hm = y1 - y0;
   ppm = Math.min(ppm * paintScale(), 2048 / wm, 2048 / hm);
   const cv = document.createElement('canvas');
@@ -126,9 +129,10 @@ export function facade(wm, y0, y1, ppm, draw) {
   const c = cv.getContext('2d');
   const X = (x) => x * ppm, Y = (y) => (y1 - y) * ppm;
   const P = {
-    w: wm, y0, y1, c,
-    r(x0, ya, x1, yb, col) { c.fillStyle = col; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm); },
+    w: wm, y0, y1, c, X, Y, relief,
+    r(x0, ya, x1, yb, col) { if (relief !== null) covers(relief, x0, ya, x1, yb, col); c.fillStyle = col; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm); },
     grad(x0, ya, x1, yb, top, bottom) {
+      if (relief !== null) covers(relief, x0, ya, x1, yb, top);
       const g = c.createLinearGradient(0, Y(yb), 0, Y(ya));
       g.addColorStop(0, top); g.addColorStop(1, bottom);
       c.fillStyle = g; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm);
@@ -138,7 +142,7 @@ export function facade(wm, y0, y1, ppm, draw) {
       c.font = font.replace('%', Math.round(size * ppm)); c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle';
       c.fillText(str, 0, 0); c.restore();
     },
-    arc(x, y, r, col, a0 = 0, a1 = Math.PI * 2) { c.fillStyle = col; c.beginPath(); c.moveTo(X(x), Y(y)); c.arc(X(x), Y(y), r * ppm, a0, a1); c.fill(); },
+    arc(x, y, r, col, a0 = 0, a1 = Math.PI * 2) { if (relief !== null) covers(relief, x - r, y - r, x + r, y + r, col); c.fillStyle = col; c.beginPath(); c.moveTo(X(x), Y(y)); c.arc(X(x), Y(y), r * ppm, a0, a1); c.fill(); },
     // a window: surround, frame, glass with mullions; now and then one with the light on
     win(x0, ya, x1, yb, { frame = '#f4f1ea', glass = '#5d6f8c', fw = 0.08, bars = 1, rails = 0, surround = 0, sc = '#f4f1ea', lit = 0, hood = 0, sill = 0.1 } = {}) {
       if (surround) P.r(x0 - surround, ya - surround * 0.6, x1 + surround, yb + surround, sc);
@@ -148,9 +152,10 @@ export function facade(wm, y0, y1, ppm, draw) {
       if (lit) P.grad(x0 + fw, ya + fw, x1 - fw, yb - fw, '#fff0c4', '#f6d79a'); else P.grad(x0 + fw, ya + fw, x1 - fw, yb - fw, glass, shade(glass, 0.78));
       for (let k = 1; k <= bars; k++) { const x = x0 + (x1 - x0) * k / (bars + 1); P.r(x - fw / 2, ya, x + fw / 2, yb, frame); }
       for (let k = 1; k <= rails; k++) { const y = ya + (yb - ya) * k / (rails + 1); P.r(x0, y - fw / 2, x1, y + fw / 2, frame); }
+      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit });
     },
     // brickwork: courses of 9 cm, each brick its own shade
-    brick(x0, ya, x1, yb, rgb, seed = 1) { paintBricks(c, X, Y, ppm, [0, 0, cv.width, cv.height], x0, ya, x1, yb, rgb, seed); },
+    brick(x0, ya, x1, yb, rgb, seed = 1) { if (relief !== null) covers(relief, x0, ya, x1, yb); paintBricks(c, X, Y, ppm, [0, 0, cv.width, cv.height], x0, ya, x1, yb, rgb, seed); },
     // field stones in mortar
     rubble(x0, ya, x1, yb, seed = 1) {
       const r = rnd(seed);
@@ -190,6 +195,7 @@ export function facade(wm, y0, y1, ppm, draw) {
     },
   };
   draw(P);
+  if (relief?.wins.length) notesWall(P, {});
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -210,7 +216,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
     const K = streetKit(world, group, { shadows });
     const { p } = K;
     const h = (x, z) => world.heightAt(x, z);
-    const solids = [], extra = [], glow = [];
+    const solids = [], extra = [], glow = [], reliefs = [];
     const W = {};
     for (const [k, v] of Object.entries(WALLS)) { W[k] = wallOf(v.a, v.b, v.top); W[k].y = v.y; }
     const lit = rnd(41);
@@ -218,7 +224,9 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
 
     // a painted front on wall w from s0 to s1 (default: all of it), from 1 m under the ground line to the top
     const skin = (w, draw, { s0 = 0, s1 = w.len, y0 = -1.2, y1 = w.top - w.y, ppm = 26, off = 0.1 } = {}) => {
-      const tex = facade(s1 - s0, y0, y1, ppm, draw);
+      const relief = w.glassy ? null : reliefFor(w.at(s0, 0), w.at((s0 + s1) / 2, 0), w.at(s1, 0));
+      const tex = facade(s1 - s0, y0, y1, ppm, draw, relief);
+      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       extra.push([g, Object.assign(new THREE.MeshLambertMaterial({ map: tex }), w.glassy ? { userData: { glassWin: true } } : {})]);
@@ -688,6 +696,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
 
     K.finish();
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); }
+    if (reliefs.length) jobs.add(function* () { yield* addRelief(group, reliefs, () => jobs.late()); }, 'vallikraavi relief');      // (Toomemägi's remaster: src/world/relief.js)
     if (glow.length) {
       const pos = [];
       for (const g0 of glow) pos.push(...g0.toNonIndexed().attributes.position.array);

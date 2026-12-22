@@ -18,6 +18,7 @@ import { streetKit, wallOf, setHouseColours, grassTex } from '../world/streetkit
 import { facade } from './vallistreet.js';
 import { drapeGeometry } from '../world/drape.js';
 import { jobs } from '../jobs.js';
+import { reliefFor, addRelief } from '../world/relief.js';
 import { RICH_TOWN } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
 
@@ -325,7 +326,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
   function* build(zone) {
     const K = streetKit(world, group, { shadows });
     const { p } = K;
-    const extra = [], glow = [], solids = [];
+    const extra = [], glow = [], solids = [], reliefs = [];
     const iron = { pos: [], uv: [] }, boards = { pos: [], uv: [] };
     const lit = rnd(57 + zone);
     const on = (chance = 0.2) => lit() < chance;
@@ -340,7 +341,9 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
     }
     // a painted front on wall w from s0 to s1 (default: all of it), from 1.2 m under the ground line to the top
     const skin = (w, draw, { s0 = 0, s1 = w.len, y0 = -1.2, y1 = w.top - w.y, ppm = 26, off = 0.1 } = {}) => {
-      const tex = facade(s1 - s0, y0, y1, ppm, draw);
+      const relief = reliefFor(w.at(s0, 0), w.at((s0 + s1) / 2, 0), w.at(s1, 0));
+      const tex = facade(s1 - s0, y0, y1, ppm, draw, relief);
+      if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       extra.push([g, new THREE.MeshLambertMaterial({ map: tex })]);
@@ -949,6 +952,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
     K.finish();
     if (solids.length) world.addSolids(solids);
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); }
+    if (reliefs.length) yield* addRelief(group, reliefs, () => jobs.late());      // (Toomemägi's remaster: src/world/relief.js)
     const flat = (G, mat) => {
       if (!G.pos.length) return;
       const g = new THREE.BufferGeometry();

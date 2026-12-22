@@ -8,6 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
+import { reliefFor, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
 export const tone = (rgb, k) => `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k) | 0},${Math.min(255, rgb[2] * k) | 0})`;
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -142,12 +143,14 @@ export function paintBricks(c, X, Y, ppm, lim, x0, ya, x1, yb, rgb, seed = 1) {
 
 // ---------------------------------------------------------------- the paint box
 // Drawing in metres on a rectangle of an atlas canvas: x along the wall, y up from the house's ground line.
-export function painter(c, px, py, wm, y0, y1, ppm) {
+// `relief`: the front's windows and belts are noted there and shaded (relief.js; null almost everywhere)
+export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
   const X = (x) => px + x * ppm, Y = (y) => py + (y1 - y) * ppm;
   const P = {
-    w: wm, y0, y1, c, ppm, X, Y,
-    r(x0, ya, x1, yb, col) { c.fillStyle = col; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm); },
+    w: wm, y0, y1, c, ppm, X, Y, relief,
+    r(x0, ya, x1, yb, col) { if (relief !== null) covers(relief, x0, ya, x1, yb, col); c.fillStyle = col; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm); },
     grad(x0, ya, x1, yb, top, bottom) {
+      if (relief !== null) covers(relief, x0, ya, x1, yb, top);
       const g = c.createLinearGradient(0, Y(yb), 0, Y(ya));
       g.addColorStop(0, top); g.addColorStop(1, bottom);
       c.fillStyle = g; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm);
@@ -157,8 +160,8 @@ export function painter(c, px, py, wm, y0, y1, ppm) {
       c.font = font.replace('%', Math.max(4, Math.round(size * ppm))); c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle';
       c.fillText(str, 0, 0); c.restore();
     },
-    arc(x, y, r, col, a0 = 0, a1 = Math.PI * 2) { c.fillStyle = col; c.beginPath(); c.moveTo(X(x), Y(y)); c.arc(X(x), Y(y), r * ppm, a0, a1); c.fill(); },
-    poly(pts, col) { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); c.fill(); },
+    arc(x, y, r, col, a0 = 0, a1 = Math.PI * 2) { if (relief !== null) covers(relief, x - r, y - r, x + r, y + r, col); c.fillStyle = col; c.beginPath(); c.moveTo(X(x), Y(y)); c.arc(X(x), Y(y), r * ppm, a0, a1); c.fill(); },
+    poly(pts, col) { if (relief !== null) { const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); covers(relief, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), col); } c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); c.fill(); },
     line(x0, ya, x1, yb, col, w = 0.04) { c.strokeStyle = col; c.lineWidth = Math.max(1, w * ppm); c.beginPath(); c.moveTo(X(x0), Y(ya)); c.lineTo(X(x1), Y(yb)); c.stroke(); },
     // a window: surround, frame, glass with mullions. T: a cross bar a third down with one upright under it
     win(x0, ya, x1, yb, { frame = '#f4f1ea', glass = '#5d6f8c', fw = 0.07, bars = 1, rails = 0, T = false, surround = 0, sc = '#f4f1ea', lit = 0, hood = 0, sill = 0.08, apron = 0 } = {}) {
@@ -176,8 +179,9 @@ export function painter(c, px, py, wm, y0, y1, ppm) {
         for (let k = 1; k <= bars; k++) { const x = x0 + (x1 - x0) * k / (bars + 1); P.r(x - fw / 2, ya, x + fw / 2, yb, frame); }
         for (let k = 1; k <= rails; k++) { const y = ya + (yb - ya) * k / (rails + 1); P.r(x0, y - fw / 2, x1, y + fw / 2, frame); }
       }
+      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit });
     },
-    brick(x0, ya, x1, yb, rgb, seed = 1) { paintBricks(c, X, Y, ppm, [px - 2, py - 2, px + wm * ppm + 2, py + (y1 - y0) * ppm + 2], x0, ya, x1, yb, rgb, seed); },
+    brick(x0, ya, x1, yb, rgb, seed = 1) { if (relief !== null) covers(relief, x0, ya, x1, yb); paintBricks(c, X, Y, ppm, [px - 2, py - 2, px + wm * ppm + 2, py + (y1 - y0) * ppm + 2], x0, ya, x1, yb, rgb, seed); },
     // field stones in mortar
     rubble(x0, ya, x1, yb, seed = 1, mortar = '#6f675f', tones = [[176, 160, 140], [150, 138, 128], [190, 172, 150], [160, 140, 124], [140, 134, 136], [186, 150, 132]], size = 1) {
       const r = rnd(seed);
@@ -386,7 +390,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         const pg = atlas.pages[rect.k], c = pg.c;
         c.save();
         c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
-        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len);
+        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, front && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
         // helpers that know the wall's outline
         const k = (x) => Math.max(0, Math.min(W.top.length - 1, Math.floor(x / W.len * W.top.length)));
         W.topAt = (x) => W.top[k(x)] - W.yref;
@@ -399,8 +403,9 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         c.fillStyle = typeof spec.wall === 'string' ? spec.wall : tone(spec.wall || [200, 200, 200], 1);
         c.fillRect(rect.x - 2, rect.y - 2, pw + 4, ph + 4);
         paintWall(P, W, spec, over, H);
+        if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot });
         c.restore();
-        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass) });
+        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
         // (every 60 thousand pixels since 22 Nov 2026, was 150: the reading step paid for the walls before it)
@@ -472,6 +477,8 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       group.add(m);
       yield;
     }
+    // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster alone, src/world/relief.js)
+    if (done.some((d) => d.relief)) yield* addRelief(group, done.map(({ W, spec, relief, ylo }) => relief && { relief, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' }).filter(Boolean), () => work.late());
   }, label);                            // (a place can give its own name, so that the freeze profile says whose fronts took long)
 }
 
@@ -505,7 +512,7 @@ export function paintWall(P, W, spec, over = {}, H = {}) {
     if (pl.band) P.r(0, pl.h, len, pl.h + (pl.bandH || 0.14), css(pl.band));
     if (pl.vents) for (let x = 1.2 + r() * 1.5; x < len - 1.2; x += pl.vents) P.r(x, Math.max(0.12, pl.h - 0.5), x + 0.55, Math.max(0.3, pl.h - 0.18), '#2e2c33');
   }
-  for (const y of spec.belts || []) if (y < W.eaves - 0.2 && y > W.foot) P.r(0, y, len, y + 0.14, css(trim));
+  for (const y of spec.belts || []) if (y < W.eaves - 0.2 && y > W.foot) { P.r(0, y, len, y + 0.14, css(trim)); P.relief?.belts.push({ y0: y, y1: y + 0.14, col: css(trim) }); }
   if (spec.corners !== false && spec.kind !== 'brick' && spec.kind !== 'stone') {
     const cw = spec.corners || 0.14, y0 = raised ? low : pl.h;
     P.r(0, y0, cw, top, css(trim)); P.r(len - cw, y0, len, top, css(trim));

@@ -489,7 +489,7 @@ export function createTartuHouses(world, rest) {
       .replace('#include <common>', `#include <common>
         attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        int hid = int(aP.w + 0.5) * 2;
+        int hid = int(aP.w < 0.0 ? aP.w + 65536.5 : aP.w + 0.5) * 2;      // (sixteen bits: all of Tartu has more than 32767 rows)
         vA = texelFetch(uLooks, ivec2(hid & 255, hid >> 8), 0);
         vB = texelFetch(uLooks, ivec2((hid & 255) + 1, hid >> 8), 0).x;
         vN = ivec4(floor(vec4(aN.xyz, aF.w * 127.0) + 0.5)); vW = aW; vLN = normal;

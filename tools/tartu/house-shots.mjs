@@ -1,7 +1,7 @@
 // Pictures of Tartu's old centre and Karlova from a driver's place, with what a frame draws:
 //   node tools/tartu/house-shots.mjs <out dir> [q=<extra query>] [phone] [names...]   (dev server on :5198; software drawing, slow)
 // Each view names a point: the camera stands on the nearest street there, over its right half, 1.6 m up, looking along it
-// (`turn` the other way, `look` degrees to the side, `up` metres higher). q=toome=0 the page without the preview.
+// (`turn` the other way, `look` degrees to the side, `up` metres higher). A view of one's own: anne:3113,3042 or anne:3113,3042,t30 (turned, 30 degrees). q=toome=0 the page without the preview.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -21,11 +21,11 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const p = await b.newPage(phone ? { viewport: TINY, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: TINY, deviceScaleFactor: +process.env.DPR || 1 });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 p.on('console', (m) => { if (m.type() === 'error' && /shader|WebGL|THREE/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 900)); });
-await p.goto(`http://127.0.0.1:5198/?drive&nointro&fin=1&city=tartu&paint=1${q ? '&' + q : ''}`);
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&fin=1&city=tartu&paint=1${q ? '&' + q : ''}`);
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(3000);
 for (const name of names.length ? names : Object.keys(VIEWS)) {
-  const V = VIEWS[name];
+  const n = name.match(/^(?:(\w+):)?(-?[\d.]+),(-?[\d.]+)(?:,(t)?(-?\d+)?)?$/), V = n ? { p: [+n[2], +n[3]], turn: n[4] ? 1 : 0, look: +n[5] || 0 } : VIEWS[name];
   if (!V) { console.log('no view', name); continue; }
   const cam = await p.evaluate(async (V) => {
     const W = __game.world;
@@ -58,7 +58,7 @@ for (const name of names.length ? names : Object.keys(VIEWS)) {
   await p.setViewportSize(SIZE);
   await p.waitForTimeout(3000);
   const r = await p.evaluate(() => { const i = __game.renderer.info; return [i.render.calls, Math.round(i.render.triangles / 1000), i.programs.length]; });
-  await p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 });
+  await p.screenshot({ path: `${out}/${n?.[1] || name}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 });
   await p.setViewportSize(TINY);
   console.log(name.padEnd(9), cam.nm, r[0], 'pieces', r[1], 'thousand triangles', r[2], 'programs', cam.e.map((v) => +v.toFixed(1)).join(','), await p.evaluate(() => JSON.stringify(__game.hmlParts?.() || '')));
 }

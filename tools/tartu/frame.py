@@ -30,6 +30,7 @@ if CITY == 'parnu':
     KERBS = (1760.0, 160.0, 4960.0, 3760.0)                        # the town between the river's mouth and Papiniidu, both banks
     KERB_FILE = os.path.join(HERE, '..', 'prn', 'kerbs.npz')
     LOOKS = os.path.join(HERE, '..', 'prn', 'looks.txt')
+    KINDS, FIRST = [], []                                          # (Tartu's below)
     PAINTED, LAID = None, []                                       # (Tartu's below)
     LAP_HOUSES = False                                             # (a house within 45 m of a lap stays the map's)
     OLD = (2990.0, 2080.0, 330.0)                                  # the old town: Ruutli and the streets round it
@@ -38,13 +39,16 @@ else:
     E0, N0, H0 = 657800.0, 6477150.0, 34.0
     DATA = PUBLIC
     OUT = os.path.join(DATA, 'tartu')
-    LAPS = ['track.json']
-    SQUARES = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
-    SHEETS = '472658 472659 472660 473658 473659 473660 474658 474659 474660'.split()
+    LAPS = ['track.json', 'raadi.json', 'dragpath.json', 'ermland.json']      # (Toomemagi, Majoraadi, the drag strip, where the ERM's jump lands)
+    FIRST = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]      # the centre, Karlova and the lap, made first
+    SQUARES = FIRST + [k for k in squares_of(DATA, (-11, 13), (-20, 20)) if k not in FIRST]              # and since the same evening the whole map ("feel free to tackle all the rest of the city too")
+    SHEETS = [f'{n}6{e}' for n, es in {466: '52 58 59', 467: '52 53 58 59', 468: '52 57 58 59', 469: '57 58 59', 470: '55 56 57 58 59 60 62 63', 471: '52 54 55 56 57 58 59 60 61 62 63', 472: '55 56 57 58 59 60 61 62 63', 473: '56 57 58 59 60 61 62 63', 474: '56 57 58 59 60 61 62', 475: '56 57 58 59 60', 476: '56 58 59 60', 477: '54 57 58 59 60', 478: '57 60 61', 479: '60 61 62'}.items() for e in es.split()]        # (every sheet with 2 km of streets on it, 21 GB)
     YEAR = 2024
-    KERBS = (1120.0, 2400.0, 2400.0, 4960.0)
+    KERBS = (-7000.0, -3500.0, 8000.0, 12000.0)
     KERB_FILE = os.path.join(HERE, 'kerbs.npz')
     LOOKS = os.path.join(HERE, 'looks.txt')
+    KINDS = [os.path.join(HERE, 'looks-city.txt')]                 # the same for the rest of the town: kinds read by eye, colours sampled (kinds.py)
+    SEEN = os.path.join(HERE, 'seen.json')                         # walls' colours the photographs show (seen.py)
     PAINTED = os.path.join(HERE, 'painted.txt')                    # what the houses painted by hand are painted as (painted.mjs)
     LAID = ['vallistreet', 'baeristreet']                          # places that hang fronts of their own height before the houses (src/race)
     LAP_HOUSES = True                                              # the lap's houses are recipes too
@@ -53,7 +57,7 @@ else:
 
 # what sources.py takes of the country: the squares and a street more round them, W, S, E, N
 _x, _z = [k[0] for k in SQUARES], [k[1] for k in SQUARES]
-BOX = (658150, 6472100, 660750, 6475500) if CITY == 'tartu' else (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
+BOX = (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
 
 
 def lap():

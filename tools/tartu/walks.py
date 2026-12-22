@@ -1,7 +1,7 @@
-"""The kerbs and raised pavements of Tartu's centre and Karlova (22 Dec 2026, Martin: "include in these areas real life
+"""The kerbs and raised pavements of Tartu (22 Dec 2026, Martin: "include in these areas real life
 pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 
-    python tools/tartu/walks.py              # half a minute; kerbs.npz (tools/tartu/kerbs.py) and TT (/tmp/tt)/osmroads.json
+    python tools/tartu/walks.py              # some minutes; kerbs.npz (tools/tartu/kerbs.py) and TT (/tmp/tt)/osmroads.json
     AT='1863,4169,60' PNG=/tmp/tt/walks python tools/tartu/walks.py       # and a picture over the air photo
 
 Everything about a kerb is measured (kerbs.py, the Land Board's low flight of 2024): where it stands to 10 cm, how high it
@@ -15,12 +15,14 @@ Writes public/data/tartu/walks.bin (src/world/hml/walks.js draws it and lifts th
   the whole width (5 cm), kerb height (mm), grass strip's width (5 cm), the back's rise (2 mm). The carriageway lies on the
   left of a line's direction.
 """
+import gzip
 import importlib.util
 import json
 import math
 import os
 import struct
 import sys
+from multiprocessing import Pool
 
 import numpy as np
 import shapely
@@ -35,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def tool(name, path):
     s = importlib.util.spec_from_file_location(name, os.path.join(HERE, path))
     m = importlib.util.module_from_spec(s)
+    sys.modules[name] = m                                     # (a pool's processes find its functions by it)
     s.loader.exec_module(m)
     return m
 
@@ -127,15 +130,10 @@ class Ground:
 def fronts():
     """Every house's footprint in these squares and round them."""
     H = tool('tartuhouses', 'houses.py')
-    fp = []
-    for k in {(a + i, b + j) for a, b in H.SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}:
-        if os.path.exists(os.path.join(DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
-            s = W.load(k)
-            for a, e in W.houses(s):
-                g = H.footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3])
-                if g is not None and not g.is_empty:
-                    fp += list(g.geoms) if hasattr(g, 'geoms') else [g]
-    return [g for g in fp if g.geom_type == 'Polygon']
+    with Pool(4) as pool:
+        got = pool.map(H.feet, sorted({(a + i, b + j) for a, b in H.SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}), chunksize=8)
+    fp = [shapely.from_wkb(q) for g in got for q in g]
+    return [q for g in fp for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.geom_type == 'Polygon']
 
 
 def wall_ahead(fp, P, out, far=9.0):
@@ -252,6 +250,9 @@ def main():
         r['w'], r['h'], r['v'], r['b'] = np.clip(np.round(q[:, 2] / 0.05), 0, 255), np.round(q[:, 3] * 1000), np.clip(np.round(q[:, 4] / 0.05), 0, 255), np.clip(np.round(q[:, 5] * 500), 0, 255)
         o.append(r.tobytes())
     blob = b''.join(o)
+    if len(blob) > 600000:                                   # (a whole city's goes packed, walks.js unpacks it)
+        print(len(blob) // 1024, 'KB before it is packed')
+        blob = gzip.compress(blob, 9, mtime=0)
     open(os.path.join(frame.OUT, 'walks.bin'), 'wb').write(blob)
     print('walks.bin', len(blob) // 1024, 'KB')
     for i, at in enumerate(os.environ.get('AT', '').split(';') if os.environ.get('AT') else []):

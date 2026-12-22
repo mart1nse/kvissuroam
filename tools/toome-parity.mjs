@@ -19,6 +19,7 @@
 //   lap=audru | lap=rx: the same for the Audru circuit and its rallycross (the Pärnu preview, ?city=parnu&fin=1,
 //   PRN_PREVIEW), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
 //   field metre by metre (area=0 without)
+//   lap=raadi | lap=drag: the same along the Majoraadi stage and the drag strip of a Tartu page
 // prove=1: the second page gets a post 4 cm thick 5 m to the side of each station, and must be found out (exit 0 when it is).
 // Exit code 1 on any difference, with the first ones listed by station and what differed.
 import { createRequire } from 'module';
@@ -31,6 +32,8 @@ const port = arg('port', 5198), every = +arg('every', 40), only = arg('only', ''
 const COURSE = {
   toome: { file: 'track', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
   audru: { file: 'audru', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW', area: [-460, -470, 420, 640] },
+  raadi: { file: 'raadi', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  drag: { file: 'dragpath', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
   rx: { file: 'audrurx', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
 }[arg('lap', 'toome')];
 const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));

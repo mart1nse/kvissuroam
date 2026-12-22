@@ -8,17 +8,41 @@ a minute or less each. The same recipe gives the same file.
 | file | writes | what |
 | --- | --- | --- |
 | `blender/parts.py` | | the tool set: `Kit` (faces, boxes, bars, tubes, lathed shapes, any Blender object), `shade` (the dark where shapes meet, kept in the corners' colours), `facade` (a wall with real openings), `write` |
-| `blender/tiles.py [kind ...]` | `public/data/tiles/<kind>.jpg` | eleven tiling pictures of modelled stones, bricks, tiles and boards; metres a tile in `src/world/tiles.js` and `GRAIN` in parts.py (keep the two alike) |
+| `blender/tiles.py [kind ...]` | `public/data/tiles/<kind>.jpg` | fourteen tiling pictures of modelled stones, bricks, tiles, boards, kerb blocks, tarmac and gravel; metres a tile in `src/world/tiles.js` and `GRAIN` in parts.py (keep the two alike) |
 | `blender/things.py` | `public/data/tln/bake/things.bin` | furniture many places share: benches, picnic tables, bins, boulders, a basketball hoop, table tennis, an old lamp post, a notice board |
 | `blender/velodrome.py` | `.../velodrome.bin` | the velodrome's stands, main building, tunnels, goals, benches, masts. `velo-tunnels.json` is the tunnels' and the ground's own lines, written by `node tools/tln/velo-profile.mjs` from the running game: run that first when `velodroom.js` changes them |
 | `blender/start.py` | `.../start.bin` | the kiosk shelter and the curved wall by the laps' start |
+| `blender/oldtown.py [side ...]` | `.../oldtown.bin`, `src/world/tln/remaster.json` | Raekoja plats: the town hall (`townhall.py`) and the houses round the square; one side by itself goes to `oldtown-try.bin` to look at |
 
 In the game: `src/world/tln/bake.js` (`askBake` early, `yield* bakedModels(name)` in a queued job, then `bakedMesh` for one of a
 thing and `bakedCopies` for many), `src/world/tiles.js` (`tiled(material, kind)`), and what sets the velodrome's and the start's
 models down, `src/world/tln/veloblend.js`.
 
+## A place's houses
+
+A front is a recipe (`blender/fronts.py`: its width, its rows of windows, doors, shop windows, belts, cornice, gable, signs),
+measured on street photos: `tools/tln/elevation.py list <the wall's ends>` finds the photos that see it best, `... draw` draws one
+square on with a metre grid and the map's own walls over it, the camera fitted to a few ties. The photos stay out of the repo.
+`blender/mapdata.py` reads the ground and the houses' scanned bodies from the map's squares, so a front stands on the map's own wall
+and its roof is laid in tiles over the map's own roof. `blender/place.py` puts a place's fronts and roofs together (a model a side of
+the square) and writes the bake and `src/world/tln/remaster.json`: where the place stands, which map houses it covers and which of
+their walls and roofs are hidden, cut or painted in the new front's colour. `src/world/tln/remaster.js` does that in the game and builds the parts in the queue as the
+car comes near, their lamps, ironwork and awnings seen only from near. A new place: a file like `oldtown.py`, and its name.
+
+## Pavements, kerbs and stone streets
+
+`<python with shapely and pyogrio> tools/tln/pave.py TAR_aluskaart_gdb_<date>.gdb --write` reads the city's own base map (Tallinna
+aluskaart, the file `basemap.py` reads too) and writes `public/data/tln/pave/<square>.bin` for the squares of its `AREAS` (the file's
+head says the format): each pavement's outline and what it is laid of, every road edge with a kerb, where it is let down, and the
+streets laid in stone. Squares near the two timed laps are left out. `src/world/tln/pavefile.js` loads a square's file with the
+square; `pave.js` builds its 160 m tiles near the car (one mesh a tile, one material for all, its pictures the layers of one array) and
+lifts the wheels by the same triangles; `roadtex.js` marks the stone streets in the ground's own picture, each with the way it runs,
+and the ground's program lays the setts across it (`TLN_STONE` in `terrain.js`). `&pave=0` without the pavements and kerbs.
+Check: `node tools/tln-pave-test.mjs`.
+
 Looking at a model by itself: `tools/bakelab.html?name=start&models=shelter` on the dev server.
 
 Checks: `node tools/tln-parity.mjs` (nothing a car meets differs), `node tools/drawn-lap.cjs "q=city=tallinn&fin=1" route=velo`
 (nothing made or sent inside a drawing), `node tools/pirita-audit.cjs lap=velo q=fin=1` and `lap=kose` (nothing built on a lap),
-`node tools/phone-lap-memory.cjs track=kose q=fin=1` (an iPhone's memory).
+`node tools/phone-lap-memory.cjs track=kose q=fin=1` (an iPhone's memory). A place in the city: a drive through it, `node
+tools/freeze-profile.cjs route=tlnold "q=city=tallinn&fin=1"` (and `touch`), and `drawn-lap.cjs route=tlnold`.

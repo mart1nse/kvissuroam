@@ -6,7 +6,7 @@ import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TOOME_PREVIEW } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -55,6 +55,10 @@ const LAP_BOX = [-148, 164, 318, 232].map((v) => v.toFixed(1));   // (the Ahveni
 // photo's cold shade of trees and houses is lifted (the game's own sun casts the shade there). Lines in the ground's one
 // program within some 100 m of the lap's box: no picture read that was not there, no program more, nothing of it solid.
 const TOOME_FLOOR = RICH && TOOME_PREVIEW;
+// Tallinn's stone streets and squares behind ?fin=1 (Martin, 22 Dec 2026: "pavement: type"; street photos of Raekoja plats):
+// the ground's own setts in the granite's real shades, domed, with moss in their joints, and no flat grey where they are
+// too far to tell apart. Lines in the ground's one program, no picture.
+const TLN_STONE = RICH && TLN_PREVIEW;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 // (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
@@ -523,7 +527,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -541,7 +545,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         #ifdef FIN_STREET
           // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
@@ -680,6 +684,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float grain = texture2D(uDetail, vWxz * 2.3).r;
           float shade = clamp(pow(tn.r * 255.0 / 183.0, 1.25), 0.5, 1.3);
           float warm = (tn.g - 0.5) * 0.8;
+          #ifdef TLN_STONE
+            warm *= 1.0 - smoothstep(0.42, 0.6, tn.b);          // (there the green is the way the street runs: roadtex.js laid)
+          #endif
           #ifdef FIN_STREET
           // (Finland: the 2026 photo's houses throw long shadows over the streets and pavements, and a piece of pavement
           // lying in one took its dark blue as its tone: "what are the blue parts in the street ... is it grass but due to
@@ -763,7 +770,57 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec2 sD = cf - 0.5;
           setts *= 1.0 + 0.07 * sAa * (0.5 - 2.0 * dot(sD, sD));                                                  // worn, a touch lighter on top
           setts *= mix(0.42, 1.0, joint) * (0.8 + 0.3 * grain);
+          #ifdef TLN_STONE
+            // (Tallinn's Old Town, TLN_STONE at the top: setts of grey, warm and reddish granite, no two alike, each row's
+            // stones a length of their own, round corners, domed tops with the light from the sun's side, moss in the joints
+            // here and there; far off their shades run on in broader and broader patches, never one flat grey)
+            const vec2 tS = vec2(5.4, 6.6);
+            // (in rows across the street: the way it runs, from the tone's green, roadtex.js)
+            vec2 tUv = suv * vec2(textureSize(uTone, 0));
+            vec4 tL = texelFetch(uTone, ivec2(tUv), 0);
+            if (tn.b < 0.99) {                                       // (at a street's edge, whose dots are half the ground's beside it: the wholest dot near)
+              ivec2 tI = ivec2(tUv);
+              vec4 q1 = texelFetch(uTone, tI + ivec2(1, 0), 0), q2 = texelFetch(uTone, tI - ivec2(1, 0), 0), q3 = texelFetch(uTone, tI + ivec2(0, 1), 0), q4 = texelFetch(uTone, tI - ivec2(0, 1), 0);
+              if (q1.b > tL.b) tL = q1;
+              if (q2.b > tL.b) tL = q2;
+              if (q3.b > tL.b) tL = q3;
+              if (q4.b > tL.b) tL = q4;
+            }
+            float tA = tL.g * 3.14159265;
+            vec2 tAl = vec2(cos(tA), sin(tA)), tAc = vec2(tAl.y, -tAl.x);
+            vec2 tp = vec2(dot(vWxz, tAc), dot(vWxz, tAl)) + 0.11 * (vec2(texture2D(uDetail, vWxz * 0.0021).r, texture2D(uDetail, vWxz.yx * 0.0021 + 0.3).r) * 2.0 - 1.5);
+            float tRow = floor(tp.y * tS.y), tH = fract(sin(tRow * 91.7) * 4375.85), tLen = tS.x * (0.78 + 0.5 * fract(tH * 7.7));
+            tp = vec2(tp.x * tLen + tH, tp.y * tS.y);
+            vec2 tI = floor(tp), tF = fract(tp) - 0.5, tHalf = 0.5 / vec2(tLen, tS.y);
+            float h1 = fract(sin(dot(tI, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(h1 * 17.13 + 0.31), h3 = fract(h1 * 61.7 + 0.73), h4 = fract(h1 * 29.31 + 0.11), h5 = fract(h1 * 83.9 + 0.47);
+            vec2 tM = tF * 2.0 * tHalf;                              // (metres from the stone's middle, turned a few degrees)
+            float tT = (h2 - 0.5) * 0.14;
+            tM = vec2(tM.x - tT * tM.y, tM.y + tT * tM.x);
+            float tW = max(sFw.x, sFw.y), tAa = 1.0 - smoothstep(0.045, 0.12, tW);
+            vec2 tB = tHalf * (0.95 + 0.05 * h3) - 0.034;
+            float tD = length(max(abs(tM) - tB, 0.0)) - 0.034 + 0.006;      // (over 0: in the joint)
+            float tTop = 1.0 - smoothstep(-0.007 - 0.5 * tW, 0.003 + 0.5 * tW, tD);
+            vec3 sCol = mix(vec3(0.3, 0.27, 0.245), vec3(0.265, 0.27, 0.285), smoothstep(0.35, 0.65, h4));
+            sCol = mix(sCol, vec3(0.36, 0.235, 0.205), step(0.76, h5) * (0.5 + 0.5 * h4));
+            sCol = mix(sCol, vec3(0.43, 0.405, 0.37), step(h5, 0.1));
+            sCol *= 0.74 + 0.56 * h3;
+            // the dome: its slope at this point, and the sun's light and shade on it
+            vec2 sSl = tM / tHalf * smoothstep(-0.05, 0.0, tD) * 0.62 + (vec2(h2, h3) - 0.5) * 0.22;
+            sSl = tAc * sSl.x + tAl * sSl.y;
+            sCol *= 1.0 + 0.8 * dot(sSl, normalize(uSunDir.xz));
+            float sMoss = smoothstep(0.5, 0.75, texture2D(uDetail, vWxz * 0.013 + 0.23).r * 1.6 - 0.6) * smoothstep(0.35, 0.7, texture2D(uDetail, vWxz * 0.11 + 0.5).r);
+            vec3 sFill = mix(vec3(0.12, 0.105, 0.09), vec3(0.105, 0.135, 0.055), sMoss);
+            vec3 sNear = mix(sFill, sCol, tTop) * (0.82 + 0.36 * (grain - 0.25));
+            // beyond the single stone: courses and patches of a metre, of four and of twenty
+            float p0 = texture2D(uDetail, vWxz * vec2(0.055, 0.12) + 0.6).r * 2.0 - 1.0, p1 = texture2D(uDetail, vWxz * vec2(0.013, 0.027)).r * 2.0 - 1.0, p2 = texture2D(uDetail, vWxz * 0.0041 + 0.4).r * 2.0 - 1.0, p3 = texture2D(uDetail, vWxz * 0.0009 + 0.7).r * 2.0 - 1.0;
+            vec3 sFar = vec3(0.248, 0.224, 0.21) * (0.42 + 0.36 * p0 + 0.34 * p1 + 0.46 * p2);
+            setts = mix(sFar, sNear * (0.8 + 0.4 * p2), tAa) * (0.8 + 0.42 * p3) * mix(vec3(1.05, 0.98, 0.95), vec3(0.96, 1.0, 1.05), p1);
+            setts *= mix(vec3(1.0), tint, 0.5) * mix(1.0, shade, 0.35);
+            gSett = mix(1.0, mix(0.2 + 0.7 * p0, tTop * (0.3 + 1.1 * h3), tAa), stone);
+            gSettN = sSl * 0.16 * tAa * stone;
+          #else
           setts = mix(vec3(0.31, 0.285, 0.275) * (0.85 + 0.3 * dB), setts, nearK) * tint * mix(1.0, shade, 0.6);
+          #endif
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(asphalt, setts, stone), mix(mix(0.82, 0.95, fine), 0.92, stone) * paved);
           // kerb stone along streets
@@ -968,6 +1025,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             gTar = paved * (1.0 - 0.6 * stone) * (0.75 + 0.5 * grain) * (0.8 + 0.4 * dB);         // (the sun's streak: on all the tarmac, its grain glinting)
             // (a thin film over all the tarmac, the look's \`film\`, and the evening's dew on the grass, \`dew\`)
             gFilm = paved * (1.0 - 0.6 * stone) * (0.6 + 0.8 * (grain - 0.5));
+            #ifdef TLN_STONE
+              gFilm *= gSett; gTar *= gSett;           // (a stone's top shines, its joints do not)
+            #endif
             gDew = soft * green * (1.0 - paved);
             #ifdef EDGE_BLEND
               gWet *= 1.0 - eCov; gTar *= 1.0 - eCov; gFilm *= 1.0 - eCov;
@@ -1060,6 +1120,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             if (gMir > 0.0) {
               // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
               vec3 rr = wR + vec3(texture2D(uDetail, vWxz * 0.31).r - 0.75, 0.0, texture2D(uDetail, vWxz.yx * 0.29 + 0.5).r - 0.75) * (0.03 + 0.1 * gDew);
+              #ifdef TLN_STONE
+              rr.xz += gSettN;                // (each stone a little its own way)
+              #endif
               rr.xz += gWkN.xy;               // (a wake's ridges and ripples bend what the water mirrors)
               // (with POOL_NO_LAMPS without the lamps and the glowing arrows, which are for the cars' paint: Martin, 15 Dec
               // 2026, "remove reflections of the led lamps and track arrow leds from the tracks puddles and grass puddles",

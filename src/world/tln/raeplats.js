@@ -19,6 +19,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { xmasTree } from '../xmastree.js';
 import { marketHuts } from '../markethut.js';
+import { remastered } from './remaster.js';
 
 // the town hall's front on the square: its east corner, its west corner (the square on the left going west)
 const EAST = [-5686.1, 2967.0], WEST = [-5721.4, 2955.6], DEPTH = 15.4;
@@ -124,9 +125,8 @@ export function createRaeplats(scene, world, { shadows = true } = {}) {
   const at = (s, n) => [EAST[0] + ux * s - uz * n, EAST[1] + uz * s + ux * n];
   const YAW = Math.atan2(-uz, ux);
 
-  function* build() {
-    const h = (x, z) => world.heightAt(x, z);
-    const p = new Parts(), glow = new Parts();
+  // the hall's front, its parapet and the tower (behind ?fin=1 the whole hall is Blender's: src/world/tln/remaster.js)
+  function* hall(p, glow, h) {
     const Y0 = Math.min(h(...at(1, 1)), h(...at(L / 2, 1)), h(...at(L - 1, 1)));
     // a box in the front's frame
     const B = (s0, s1, n0, n1, y0, y1, hex, parts = p) => { const [x, z] = at((s0 + s1) / 2, (n0 + n1) / 2); parts.box(s1 - s0, y1 - y0, n1 - n0, hex, x, Y0 + (y0 + y1) / 2, z, YAW); };
@@ -230,7 +230,12 @@ export function createRaeplats(scene, world, { shadows = true } = {}) {
       p.box(0.06, 1.5, 0.06, COL.copper, ...Q(0.3, 1.5, 0), a);                           // the flagstaff
       p.box(0.9, 0.5, 0.03, COL.copper, ...Q(0.75, 1.95, 0), a);                          // his flag
       glow.box(0.12, 0.06, 0.05, COL.gold, ...Q(0, 1.4, 0.13), a); }
-    yield 'frame';
+  }
+
+  function* build() {
+    const h = (x, z) => world.heightAt(x, z);
+    const p = new Parts(), glow = new Parts();
+    if (!remastered('oldtown')) { yield* hall(p, glow, h); yield 'frame'; }
 
     // ---- the Christmas market
     if (XMAS) {

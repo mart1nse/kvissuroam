@@ -272,6 +272,48 @@ def boards():
     shoot('boards', W, W, sun=1.8)
 
 
-KINDS = dict(rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
+def kerb():
+    """Granite kerbstones, a metre long, split-faced and worn (rows of half a metre: a stone's top and face take one row's middle)."""
+    r = random.Random(52); W = 2.0; out = []
+    for j in range(4):
+        x = r.uniform(0, 1)
+        for i in range(2):
+            out.append(dict(cx=(x + i + 0.5) % W, cy=(j + 0.5) * 0.5, w=1 - 0.012, h=0.499, seed=r.randrange(1 << 30), z0=-0.01, depth=0.03 + r.uniform(-0.003, 0.003), r=0.012, rough=0.006, skew=0.0, div=22, tone=tone(r, 0.55, 0.14, 0.015)))
+    lay(W, W, out, joint=(0.16, 0.155, 0.14)); shoot('kerb', W, W, up=0.2)
+
+
+def speckle(name, W, grains, base, spread, broad, seed):
+    """Tarmac and gravel: small stones pressed together, each its own shade, lit from the top (too many to model one by one)."""
+    import numpy as np
+    from PIL import Image
+    g = np.random.default_rng(seed); n = PX * 2; A = np.full((n, n), base * 0.55); Z = np.zeros((n, n))
+    yy, xx = np.mgrid[0:n, 0:n]
+    for (count, lo, hi) in grains:
+        for _ in range(count):
+            c, d, rad, t, z = *g.uniform(0, n, 2), g.uniform(lo, hi) / W * n, base * (1 + spread * g.normal()), g.uniform(0, 1)
+            k = int(rad) + 2; ix = (np.arange(int(c) - k, int(c) + k + 1)); iy = (np.arange(int(d) - k, int(d) + k + 1))
+            dx = (ix - c)[None, :] / rad; dy = (iy - d)[:, None] / (rad * g.uniform(0.7, 1.0)); q = dx * dx + dy * dy
+            m = q < 1; J, I = np.ix_(iy % n, ix % n); sh = t * (1.0 - 0.28 * dy - 0.35 * q)
+            A[J, I] = np.where(m, sh, A[J, I])
+    f = np.fft.fftfreq(n)[:, None] ** 2 + np.fft.fftfreq(n)[None, :] ** 2
+    lowf = np.real(np.fft.ifft2(np.fft.fft2(g.normal(size=(n, n))) * np.exp(-f * (n / 5) ** 2))); lowf /= lowf.std()
+    A = np.clip(A * (1 + broad * lowf), 0.01, 1)
+    A = A.reshape(PX, 2, PX, 2).mean((1, 3)); A = np.clip(A * 0.52 / A.mean(), 0, 1)
+    s = np.where(A <= 0.0031308, A * 12.92, 1.055 * A ** (1 / 2.4) - 0.055)
+    path = os.path.join(OUT, f'{name}.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).convert('RGB').save(path, quality=84, subsampling=0)
+    print(name, os.path.getsize(path) // 1024, 'KB', flush=True)
+
+
+def tarmac():
+    """A footway's fine tarmac."""
+    speckle('tarmac', 1.6, [(26000, 0.003, 0.008)], 0.5, 0.2, 0.05, 5)
+
+
+def grit():
+    """A gravel path: crushed stone, a few bigger ones on top."""
+    speckle('grit', 1.6, [(16000, 0.004, 0.011), (900, 0.01, 0.02)], 0.5, 0.24, 0.08, 6)
+
+
+KINDS = dict(kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
 if __name__ == '__main__':
     for k in (sys.argv[1:] or KINDS): clean(); KINDS[k]()

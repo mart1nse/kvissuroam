@@ -1,6 +1,7 @@
 // Tartu's hand-made places as Blender made them again (tools/tartu/blender/forge.py; Martin, 22 Dec 2026: "review all the
 // elements that have been created by hand earlier, and use blender to convert these. essentially all of it. start with the
-// toomemägi lap and then continue over all tartu map"). A page with TOOME_PREVIEW alone (?city=tartu&fin=1; &forge=0 without).
+// toomemägi lap and then continue over all tartu map"). A page with TOOME_PREVIEW (?city=tartu&fin=1; &forge=0 without),
+// and Tallinn's with TLN_PREVIEW: its places the same way, but for the Pirita-Kose lap's own.
 //
 // A place still builds itself as it did, its boxes and tubes through Parts (src/race/landmarks.js) into one merged piece,
 // so everything that asks about it (its walls for the car, its lists, its place in the queue) is what it was. That piece is
@@ -9,14 +10,14 @@
 // where things meet, the same outline. A piece changed in the code since, moved or bent by its place afterwards, or drawn with
 // something else than a plain solid material keeps the shape it has.
 import * as THREE from 'three';
-import { TOOME_PREVIEW } from '../city.js';
+import { TLN_PREVIEW, TOOME_PREVIEW } from '../city.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { metreUV, grainy } from './grain.js';
 import { paintScale } from './paintscale.js';
 
-export const FORGE = TOOME_PREVIEW && new URLSearchParams(location.search).get('forge') !== '0';
-const DIR = '/data/tartu/bake/forge/';
+export const FORGE = (TOOME_PREVIEW || TLN_PREVIEW) && new URLSearchParams(location.search).get('forge') !== '0';
+const DIR = `/data/${TLN_PREVIEW ? 'tln' : 'tartu'}/bake/forge/`;
 const lin = Uint16Array.from({ length: 256 }, (_, i) => { const c = i / 255; return Math.round((c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * 65535); });
 let index = null;
 export const forged = { pieces: 0, swapped: 0, late: 0, left: [], world: null };     // (world: from main.js; the rest for tests)

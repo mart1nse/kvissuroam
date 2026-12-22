@@ -13,7 +13,7 @@
 // Nothing here is solid or known to the world: no wall, ledge or prop is added or moved, and where a car can reach
 // (under REACH) nothing stands out more than 4 cm of the painted front. tools/toome-parity.mjs holds that.
 import * as THREE from 'three';
-import { TOOME_PREVIEW, PRN_PREVIEW, HOUSE_SQUARES } from '../city.js';
+import { TOOME_PREVIEW, FINE_FRONTS, HOUSE_SQUARES } from '../city.js';
 import { layFronts } from './prn/frontfine.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
@@ -42,7 +42,7 @@ function nearLap(x, z) {
 const hasHouses = (x, z) => HOUSE_SQUARES.has(`${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`);
 // a front's notes for its painter to write its windows and belts in, or null (another page, or far from the lap)
 export function reliefFor(...at) {
-  return PRN_PREVIEW || (TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z) || hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
+  return FINE_FRONTS || (TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z) || hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
 }
 // (the centre's and Karlova's houses have eaves, gutters and rain pipes of their own: src/world/tartu/houses.js)
 export const ownEaves = (x, z) => TOOME_PREVIEW && hasHouses(x, z) && !nearLap(x, z);
@@ -68,7 +68,7 @@ export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, ho
 // eight points round its frame under paint and it gets no shapes, the paint's picture stands. Asked by the painters' own
 // strokes; a wash (rgba) covers nothing.
 export function covers(relief, x0, ya, x1, yb, col) {
-  if (PRN_PREVIEW && x0 < 0.02 && x1 > relief.w - 0.02) bandOf(relief, ya, yb, col);
+  if (FINE_FRONTS && x0 < 0.02 && x1 > relief.w - 0.02) bandOf(relief, ya, yb, col);
   const W = relief.wins;
   if (!W.length || (typeof col === 'string' && col.startsWith('rgba'))) return;
   for (let k = 0; k < W.length; k++) {
@@ -316,7 +316,7 @@ function noteKit(f) {
 // fronts: [{ relief (reliefFor's), x, z (the painted face at its left end), y (its ground line), ux, uz, nx, nz, len,
 //   line ([s, y] points of its upper edge, or none), out (how far its eaves stand out), trim, pipe, lay (layOf's) }]
 export function* addRelief(group, fronts, late) {
-  if (PRN_PREVIEW) { yield* layFronts(group, fronts, late); return; }        // (Pärnu's: Blender-made parts, its phones too)
+  if (FINE_FRONTS) { yield* layFronts(group, fronts, late); return; }        // (Pärnu's and Tallinn's: Blender-made parts, their phones too)
   if (!TOOME_PREVIEW || paintScale() < 1) return;
   const by = new Map();
   for (const f of fronts) {

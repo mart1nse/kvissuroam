@@ -3,7 +3,7 @@ created by hand earlier, and use blender to convert these. essentially all of it
 continue over all tartu map").
 
     node tools/tartu/forge-dump.mjs <dir> ...            (writes each place's pieces down from the game itself)
-    /path/to/python-with-bpy tools/tartu/blender/forge.py <dir> [--only key,key] [--samples 32]
+    /path/to/python-with-bpy tools/tartu/blender/forge.py <dir> [--only key,key] [--samples 32] [--city tallinn]
 
 Every hand-made place is a list of boxes, tubes and small shapes that src/race/landmarks.js (Parts) puts into one merged
 piece. The dump has those lists with the ground and the walls round them. Here each box gets eased edges (a chamfer the
@@ -32,17 +32,18 @@ import refine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake', 'forge')
 FOOT = ('Rada', 'Kergliiklustee', 'Kõnnitee', 'Trepp')
 args = sys.argv[1:]
 opt = lambda k, d: args[args.index(k) + 1] if k in args else d
+TLN = opt('--city', 'tartu') == 'tallinn'
+OUT = os.path.join(ROOT, 'public', 'data', 'tln' if TLN else 'tartu', 'bake', 'forge')
 SRC, ONLY, SAMPLES = args[0], opt('--only', None), int(opt('--samples', 32))
 REACH, TOL, DARK = 0.8, 0.06, 0.42               # m of shade; how far a cut may be from its neighbours' line; the deepest shade
 loose = [1.0]                                    # (more for a piece that would grow too heavy: see main)
 PX = 1 / 780                                     # an edge or a shade smaller than this share of its distance is under a pixel
 
 # how near a shape is ever seen: from the middle of the nearest street a car drives (the map's roads, not its foot paths)
-_v = json.load(open(os.path.join(ROOT, 'public', 'data', 'vectors.json')))
+_v = json.load(open(os.path.join(ROOT, 'public', 'data', *(['tln'] if TLN else []), 'vectors.json')))
 ROADS = np.concatenate([np.concatenate([np.linspace(a, b, max(2, int(math.dist(a, b) / 4) + 1)) for a, b in zip(r['pts'], r['pts'][1:])]) for r in _v['roads'] if r['type'] not in FOOT and len(r['pts']) > 1])
 
 enc = np.vectorize(lambda x: x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055, otypes=[float])

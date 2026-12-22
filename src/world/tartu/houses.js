@@ -95,12 +95,12 @@ function* geometrySteps(sector, D, row0, generic) {
 }
 
 const clamp = (v) => (v > 32767 ? 32767 : v < -32767 ? -32767 : Math.round(v));
-function corner(G, x, y, z, row, nx, ny, nz, part, a, b, c, d, e, f, g2, h) {
+function corner(G, x, y, z, row, nx, ny, nz, part, a, b, c, d, e, f, g2) {
   const i = G.n++, o = i * 4;
-  G.pos[o] = clamp(x); G.pos[o + 1] = clamp(y); G.pos[o + 2] = clamp(z); G.pos[o + 3] = row;
+  G.pos[o] = clamp(x); G.pos[o + 1] = clamp(y); G.pos[o + 2] = clamp(z); G.pos[o + 3] = row & 32767;
   G.nor[o] = nx; G.nor[o + 1] = ny; G.nor[o + 2] = nz; G.nor[o + 3] = part;
   G.aW[o] = clamp(a); G.aW[o + 1] = clamp(b); G.aW[o + 2] = clamp(c); G.aW[o + 3] = clamp(d);
-  G.aN[o] = e; G.aN[o + 1] = f; G.aN[o + 2] = g2; G.aN[o + 3] = h;
+  G.aN[o] = e; G.aN[o + 1] = f; G.aN[o + 2] = g2; G.aN[o + 3] = row >> 15;     // (Tallinn has 84,000 houses: over what a corner's fourth figure holds)
   return i;
 }
 function face(G, a, b, c) { G.idx[G.k++] = a; G.idx[G.k++] = b; G.idx[G.k++] = c; }
@@ -119,7 +119,7 @@ function roofOf(G, D, h, pq, nq, row0) {
       const q = i + k * 3, x = pq[q] * 4 - MID * SC, y = Math.round(pq[q + 1] * 0.8), z = pq[q + 2] * 4 - MID * SC;
       let v = -1;
       for (let j = Math.max(from, G.n - 40); j < G.n; j++) if (G.pos[j * 4] === x && G.pos[j * 4 + 1] === y && G.pos[j * 4 + 2] === z && G.nor[j * 4 + 3] === part) { v = j; break; }
-      if (v < 0) v = corner(G, x, y, z, row, nx, ny, nz, part, (x * -nz + z * nx) / 127 / 1.6, pq[q + 1] - y0, 32000, 900, 0, 0, 32000, 0);
+      if (v < 0) v = corner(G, x, y, z, row, nx, ny, nz, part, (x * -nz + z * nx) / 127 / 1.6, pq[q + 1] - y0, 32000, 900, 0, 0, 32000);
       if (k === 0) i0 = v; else if (k === 1) i1 = v; else face(G, i0, i1, v);
     }
   }
@@ -137,10 +137,10 @@ function wallOf(G, D, w, p, row0) {
   for (let i = 0; i < np; i++) {
     const u = D.pts[(p + i) * 2], t = D.pts[(p + i) * 2 + 1], f = u / L, x = x0 + dx * f, z = z0 + dz * f;
     if (i) {
-      const c0 = corner(G, x0 + dx * u0, y0 + foot * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, foot - up, L, y - foot, a, b, top, 0);
-      const c1 = corner(G, x, y0 + foot * 0.8, z, row, nx, 0, nz, 2, u, foot - up, L, t - foot, a, b, top, 0);
-      const c2 = corner(G, x, y0 + t * 0.8, z, row, nx, 0, nz, 2, u, t - up, L, 0, a, b, top, 0);
-      const c3 = corner(G, x0 + dx * u0, y0 + y * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, y - up, L, 0, a, b, top, 0);
+      const c0 = corner(G, x0 + dx * u0, y0 + foot * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, foot - up, L, y - foot, a, b, top);
+      const c1 = corner(G, x, y0 + foot * 0.8, z, row, nx, 0, nz, 2, u, foot - up, L, t - foot, a, b, top);
+      const c2 = corner(G, x, y0 + t * 0.8, z, row, nx, 0, nz, 2, u, t - up, L, 0, a, b, top);
+      const c3 = corner(G, x0 + dx * u0, y0 + y * 0.8, z0 + dz * u0, row, nx, 0, nz, 2, u0 * L, y - up, L, 0, a, b, top);
       face(G, c0, c1, c2); face(G, c0, c2, c3);
     }
     u0 = f; y = t; l0 = x; h0 = z;
@@ -155,10 +155,10 @@ function quad(G, row, part, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, u, v
   if (nx * nx + ny * ny + nz * nz < 1) { const f = cx - bx, g = cy - by, h = cz - bz; nx = e1y * h - e1z * g; ny = e1z * f - e1x * h; nz = e1x * g - e1y * f; }
   const l = Math.hypot(nx, ny, nz) || 1;
   nx = Math.round((nx / l) * 127); ny = Math.round((ny / l) * 127); nz = Math.round((nz / l) * 127);
-  const i = corner(G, ax, ay, az, row, nx, ny, nz, part, 0, 0, u, v, 0, 0, 0, 0);
-  corner(G, bx, by, bz, row, nx, ny, nz, part, u, 0, u, v, 0, 0, 0, 0);
-  corner(G, cx, cy, cz, row, nx, ny, nz, part, u, v, u, v, 0, 0, 0, 0);
-  corner(G, dx, dy, dz, row, nx, ny, nz, part, 0, v, u, v, 0, 0, 0, 0);
+  const i = corner(G, ax, ay, az, row, nx, ny, nz, part, 0, 0, u, v, 0, 0, 0);
+  corner(G, bx, by, bz, row, nx, ny, nz, part, u, 0, u, v, 0, 0, 0);
+  corner(G, cx, cy, cz, row, nx, ny, nz, part, u, v, u, v, 0, 0, 0);
+  corner(G, dx, dy, dz, row, nx, ny, nz, part, 0, v, u, v, 0, 0, 0);
   face(G, i, i + 1, i + 2); face(G, i, i + 2, i + 3);
 }
 
@@ -486,7 +486,7 @@ export function createTartuHouses(world, rest) {
       .replace('#include <common>', `#include <common>
         attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        int hid = int(aP.w + 0.5) * 2;
+        int hid = (int(aP.w + 0.5) + int(aN.w + 0.5) * 32768) * 2;
         vA = texelFetch(uLooks, ivec2(hid & 255, hid >> 8), 0);
         vB = texelFetch(uLooks, ivec2((hid & 255) + 1, hid >> 8), 0).x;
         vN = ivec4(floor(vec4(aN.xyz, aF.w * 127.0) + 0.5)); vW = aW; vLN = normal;

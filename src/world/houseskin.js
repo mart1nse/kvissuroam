@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { FINE_FRONTS, TLN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -413,6 +413,8 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         if (yhi - ylo < 0.6) continue;
         const front = faces(W);
         let q = (front ? (over.ppm || spec.ppm || ppm) : far) * paintScale();
+        // (Tallinn's preview: a wall painted at 4 to 7 pixels a metre is a blur beside the houses round it, src/world/tartu/houses.js)
+        if (TLN_PREVIEW && paintScale() === 1) q = Math.max(q, front ? 15 : 11);
         // (no wall wider or higher than 900 pixels, on any device since 22 Nov 2026: a 1290 x 436 px front on
         // Vanemuise was 20 ms of painting in one step and more than half a megapixel to the card in another)
         const most = 1024 * 0.88;
@@ -424,7 +426,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         const pg = atlas.pages[rect.k], c = pg.c;
         c.save();
         c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
-        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, front && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
+        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, (front || TLN_PREVIEW) && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
         // helpers that know the wall's outline
         const k = (x) => Math.max(0, Math.min(W.top.length - 1, Math.floor(x / W.len * W.top.length)));
         W.topAt = (x) => W.top[k(x)] - W.yref;
@@ -476,7 +478,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // tall glassy buldings are only somewhat glass")
     for (let pk = 0, pass = 0; pk < atlas.pages.length; pass ? (pk++, pass = 0) : (pass = 1)) {
       const pg = atlas.pages[pk];
-      const pos = [], nor = [], uv = [], grain = PRN_PREVIEW && !pass ? [] : null;
+      const pos = [], nor = [], uv = [], grain = FINE_FRONTS && !pass ? [] : null;
       for (const { W, rect, pw, ph, ylo, yhi, glass, clad, relief, spec } of done) {
         if (rect.k !== pk || glass !== !!pass) continue;
         const pl = relief?.plinth || (W.foot > 1.6 ? -99 : spec.plinth?.h ?? -99);
@@ -516,7 +518,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       group.add(m);
       yield;
     }
-    // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster and Pärnu's, src/world/relief.js)
+    // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster, Pärnu's and Tallinn's, src/world/relief.js)
     const deep = [];
     for (const { W, spec, relief, ylo } of done) {
       if (!relief) continue;

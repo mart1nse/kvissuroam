@@ -1806,6 +1806,17 @@ asks that, and a plain Pärnu page asks for none of its files.
   laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in `HAND` of `tools/tartu/frame.py`.
 - The air photo's blue and black shadow blots between the houses are read as lawn or hard ground (`PHOTO_CALM` in
   `src/world/terrain.js`, Hämeenlinna's block; pale sand and stone kept; not round Audru, `CALM_BOX`; `?calm=0`). No picture or program more.
+- What grows (`src/world/prn/greens.js`; `?greens=0`): 20 plants made leaf by leaf in Blender (`tools/prn/blender/greens.py`, one picture
+  `bake/greens.webp` with its own smaller copies under it), as three pieces of copies near the car filled again in the queue every 7 m: borders and
+  low hedges along the houses' own walls, shrubs in the yards, the gardens' measured hedges, reeds, dunes, meadows by the land's kinds
+  (`greens.bin`, 4 m a cell, `tools/prn/greens_zones.py`), petunias on the old town's lamp posts. Only for the eye, nothing of it is met. A new
+  kind of plant is a cell there and a line in `PLANT`; a flower is painted `KEY` magenta and gets its colour a copy. The beach is sand in the
+  ground's program (`gSand`), and a lawn only faintly green in the photo is lawn where the map has grass.
+- The gardens' fences and hedges stand where and as high as the Land Board's low laser flight has them (`tools/prn/yards.py` into `yards.bin`,
+  80 km of fences and 37 of hedges; `src/world/prn/yards.js`; `?yards=0`): the flight says place, height and gates, never what a fence is made of, so that is
+  picked a garden at a time in the tool. The panels and posts are Blender's (`tools/prn/blender/fences.py`) as copies near the car; netting and
+  thin bars are one sheet with the wires in the program (`WEAVE` in partkit.js), or they would blink. A car knocks a panel over; only a road's guard rail holds
+  it. A fence built by hand after a photo gets its line in `BYHAND` there.
 - Pictures: `node tools/prn/blend-shots.mjs <dir> "q=fin=1" [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
   own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
 

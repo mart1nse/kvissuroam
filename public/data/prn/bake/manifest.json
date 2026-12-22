@@ -46,5 +46,24 @@
   "samples": 48,
   "size": 2048,
   "units": 65
+ },
+ "fences": {
+  "units": {
+   "picket": 262,
+   "boards": 180,
+   "slats": 162,
+   "mesh": 28,
+   "link": 16,
+   "iron": 130,
+   "sheet": 204,
+   "post": 14,
+   "steel": 22,
+   "pillar": 26,
+   "rail": 80
+  },
+  "bin": 67488,
+  "ao": 216460,
+  "aoSize": 512,
+  "hash": "837fec62b7f8"
  }
 }

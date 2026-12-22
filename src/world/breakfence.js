@@ -97,9 +97,12 @@ function tick(F, car, dt, sound) {
 }
 
 // every frame after the car has moved (sound: the game's audio, for the snap; may be missing)
+const others = [];             // (fences of another make: Pärnu's garden fences, src/world/prn/yards.js)
+export const onFences = (fn) => { others.push(fn); };
 export function updateFences(car, dt, sound) {
-  if (!car || !fences.length) return;
+  if (!car || !(fences.length || others.length)) return;
   dt = Math.min(dt || 0.016, 0.05);
+  for (let k = 0; k < others.length; k++) others[k](car, dt, sound);
   for (const F of fences) tick(F, car, dt, sound);
 }
 

@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { paintScale } from './paintscale.js';
-import { paintPill, sharpSign } from './neonpill.js';
+import { paintPill, sharpSign, signOver } from './neonpill.js';
 import { pastel } from './pastel.js';
 
 const PH = 4.4, PW = PH * 4, LIFT = 4.5, NEAR = 600, OVER = 260, GAP = 1.2;
@@ -49,6 +49,7 @@ export function createSpawnPills(scene, world, { spot, ahead, pills, label }) {
     // drawn over everything near the spawn (as Tallinn's: seen through the trees), in the scene's depth further off;
     // only their faces (from behind they read backwards)
     mat = sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.FrontSide }));
+    signOver(mat, true);
     // (the first row is the canvas's top, v 0.5 to 1: the left pill)
     for (const [right, v0, v1] of [[-(PW / 2 + GAP / 2), 0.5, 1], [PW / 2 + GAP / 2, 0, 0.5]]) {
       const [x, z] = at(ahead, right), y = world.heightAt(x, z) + LIFT + PH / 2;
@@ -66,7 +67,7 @@ export function createSpawnPills(scene, world, { spot, ahead, pills, label }) {
       const d = Math.hypot(car.x - px, car.z - pz);
       if (built) {
         group.visible = d < 1500;
-        if (mat) mat.depthTest = d > OVER;
+        if (mat) signOver(mat, d <= OVER);
         return;
       }
       if (d > NEAR || !world.ready(px, pz)) return;

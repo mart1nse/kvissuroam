@@ -90,6 +90,20 @@ walls under them are ledges with a top of their own (a solid's top would count f
 both ways through under the wings go (`lauluWallHide`). The stone lines on the arena are `arenaLines` in `lauluvaljak.js`. Check:
 `node tools/tln-laulu-test.mjs` (1.5 minutes), `freeze-profile route=tlnlaulu`, `drawn-lap route=tlnlaulu`.
 
+## The airport
+
+`<python with bpy> tools/tln/blender/airport.py` (4 s; `term`, `pier`, `park`, `walk`, `floor` or `north` alone writes a try) makes the
+terminal with its ribbed roof, the glazed way north of it, the pier with its gates and bridges, the parking house's 1,093 twisted
+fins, the covered walk and the deck's paving (`airport.bin`), and the places of all that stands in rows and of what a car meets
+(`src/world/tln/airportplan.json`). Heights and lines from the Land Board's laser flights and slanted air photos, the rest from
+Martin's street pictures. `src/world/tln/airportblend.js` sets it down; the deck itself, its ramps and its edges are
+`airportdeck.js`'s as before. The deck's painted lines are strips of their own there (`deckLines` in `airport.js`), no picture. Its
+small boxes go through the forge: after a change to `airport.js` both forge tools at `at=-2648,5300`. Check: `node
+tools/airport-test.mjs` and `--fin`, `freeze-profile route=tlnairport`.
+
+A test that runs the physics in Node writes `data.js` with what it imports through `writeWorld` (`tools/world-node.mjs`): a new
+import of `data.js` gets its line there, or eleven such tests stop loading.
+
 ## Street furniture
 
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over

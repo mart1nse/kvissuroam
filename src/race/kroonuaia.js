@@ -17,7 +17,7 @@ import { shelterMesh } from '../world/blenderkit.js';
 import { skinHouses, rgbHex, paintTexture, tone } from '../world/houseskin.js';
 import { streetKit, setHouseColours } from '../world/streetkit.js';
 import { jobs } from '../jobs.js';
-import { rowsReady, fenceRow } from '../world/tartu/rows.js';
+import { rowsReady, fenceRow, single } from '../world/tartu/rows.js';
 
 const I0 = 1030, I1 = 1432;                 // the lap indexes this covers
 const ROOF = { tin: 0x9aa3b0, dark: 0x5c5e6c, red: 0xb46a58, blue: 0x8ea2b8, brown: 0x7a6258, green: 0x7f9a8a };
@@ -464,6 +464,7 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
     for (const I of ISLANDS) {
       // (the ground beside the island: under it the bump already lifts the height)
       const [x, z] = T(I, -0.2), [tx, tz] = track.tan[Math.floor(I)], yaw = Math.atan2(-tz, tx), y = (h(...T(I - 1, -0.2)) + h(...T(I + 1, -0.2))) / 2;
+      if (rowsReady() && single(group, 'isle', [x, z], tx, tz, () => y)) continue;          // (the remaster's, from Blender: the same oval and height)
       p.add(new THREE.CylinderGeometry(0.62, 0.74, 0.13, 14).scale(1.7, 1, 1), 0xf0c84a, x, y + 0.07, z, yaw);
       for (const a of [-0.8, 0, 0.8]) p.box(0.2, 0.135, 1.2, 0x2a2a30, x + tx * a, y + 0.07, z + tz * a, yaw);
     }

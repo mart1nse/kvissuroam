@@ -11,6 +11,7 @@ import { setHouseColours } from '../world/streetkit.js';
 import { drapeGeometry } from '../world/drape.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
 import { shelterMesh } from '../world/blenderkit.js';
+import { laid, metres } from './kerblook.js';
 
 const STOP = { i: 786, zig0: 779, zig1: 795, zigW: 1.7, wall0: 776, wall1: 800, wallOff: 3.7, shelterOff: 1.9 };
 const CENTRE = [1205, 2495];
@@ -122,9 +123,9 @@ export function createJakobiLai(world, group) {
         const a0 = -hw(i) + 0.25, a1 = -hw(i + 1) + 0.25;
         shapes.push([[T(i, a0), T(i + 1, a1), T(i + 1, a1 + C.w * Math.max(0.15, f1)), T(i, a0 + C.w * Math.max(0.15, f0))]]);
       }
-      const g = drapeGeometry(world, shapes, 0.06, 1, 1.5);
+      const g = drapeGeometry(world, shapes, 0.06, metres('tarmac'), 1.5);
       if (g) {
-        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COL.cycle, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, side: THREE.DoubleSide }));
+        const m = new THREE.Mesh(g, laid(new THREE.MeshLambertMaterial({ color: COL.cycle, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, side: THREE.DoubleSide }), 'tarmac'));
         m.receiveShadow = true;
         group.add(m);
       }

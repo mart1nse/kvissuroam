@@ -641,6 +641,33 @@ def kat_picket(k): fence(k, 2.0, 1.18, 0.125, 0.088, 0xeee6c4, (0.24, 0.95), 0xd
 def kat_board(k): fence(k, 2.0, 1.45, 0.14, 0.132, 0xc4843e, (0.3, 1.15), post=0.1, y0=0.03)
 
 
+# (the small islands before Kroonuaia's zebras: a rubber refuge bolted down in five yellow and black pieces, white studs round its rim)
+def isle(k, a=1.258, c=0.74, h=0.135):
+    def piece(to, u0, u1, levels, n, col):
+        rings = []
+        for q, y in levels:
+            A, C = a - q, c - q; t0, t1 = math.acos(max(-1.0, u0 / A)), math.acos(min(1.0, u1 / A)); us = [A * math.cos(t0 + (t1 - t0) * i / (n - 1)) for i in range(n)]
+            half = [(u, C * math.sqrt(max(0.0, 1 - (u / A) ** 2))) for u in us]
+            rings.append([(u, v, y) for u, v in half] + [(u, -v, y) for u, v in reversed(half)])
+        m, mid, up = 2 * n, (max(u0, -a) + min(u1, a)) / 2, len(rings) - 1
+        for r in range(up):
+            for i in range(m):
+                j = (i + 1) % m; p = [rings[r][i], rings[r][j], rings[r + 1][j], rings[r + 1][i]]
+                o = ((p[0][0] + p[1][0]) / 2 - mid, (p[0][1] + p[1][1]) / 2, 0.02 if r else 0.0)
+                k.parts[to].append(('quads', [p], shade(col, 0.8) if r == 0 else col, o))
+        t = rings[up]
+        k.parts[to].append(('quads', [[t[i], t[i + 1], t[m - 2 - i], t[m - 1 - i]] for i in range(n - 1)], shade(col, 1.04), (0, 0, 1)))
+    cuts = [-2, -0.755, -0.252, 0.252, 0.755, 2]
+    for i in range(5):
+        col = 0xe3b63c if i % 2 == 0 else 0x2f2e33
+        piece('wall', cuts[i] + 0.006, cuts[i + 1] - 0.006, [(0.0, -0.06), (0.0, 0.022), (0.012, 0.034), (0.09, h - 0.018), (0.12, h - 0.004), (0.15, h)], 9, col)
+        piece('far', cuts[i], cuts[i + 1], [(0.0, -0.06), (0.0, 0.03), (0.12, h - 0.006)], 5, col)
+    for i in range(12):
+        w = 2 * math.pi * (i + 0.5) / 12; u, v = (a - 0.052) * math.cos(w), (c - 0.052) * math.sin(w)
+        turned(k, [(0.028, 0.07), (0.028, 0.092), (0.018, 0.1), (0.0001, 0.102)], 8, 0xf4f2ee, u, v, to='wall')
+    turned(k, [(0.12, h - 0.01), (0.12, h + 0.012), (0.105, h + 0.018), (0.055, h + 0.02), (0.05, h + 0.09), (0.036, h + 0.095)], 14, 0x6d7078, 0.0, 0.0, to='wall')
+
+
 WALLP, POSTP, FENCEP, STEEL = ('stone', 'mortar', 'brick', 'wall', 'far'), ('stone', 'mortar', 'brick', 'wall', 'far'), ('wood', 'metal', 'wall', 'stone'), ('metal',)
 E, K = (2.10, 0.62), (2.10, 0.62)
 UNITS = [
@@ -655,7 +682,7 @@ UNITS = [
     ('grey', 2.0, grey, FENCEP), ('solid', 2.0, solid, FENCEP), ('black', 2.2, black, FENCEP), ('rail', 2.0, low_rail, FENCEP),
     ('laiRail', 2.0, lai_rail, FENCEP), ('laiGreen', 2.0, lai_green, FENCEP), ('laiGreenEnd', 0, lai_green_end, POSTP), ('plinthRail', 2.0, plinth_rail, FENCEP), ('stonePost', 0, stone_post, POSTP), ('pierBrick', 0, pier_brick, POSTP), ('pierStone', 0, pier_stone, POSTP), ('pierWhite', 0, pier_white, POSTP), ('pierPost', 0, pier_post, POSTP), ('laiBoards', 2.0, lai_boards, FENCEP), ('laiPicket', 1.6, lai_picket, FENCEP),
     ('baerIron', 2.0, baer_iron, FENCEP), ('baerBoards', 2.4, baer_boards, FENCEP), ('katPicket', 2.0, kat_picket, FENCEP), ('katBoard', 2.0, kat_board, FENCEP),
-    ('pickets', 1.2, pickets, FENCEP), ('boards', 1.2, boards, FENCEP), ('irons', 1.2, irons, FENCEP),
+    ('pickets', 1.2, pickets, FENCEP), ('boards', 1.2, boards, FENCEP), ('irons', 1.2, irons, FENCEP), ('isle', 0, isle, POSTP),
 ]
 
 if __name__ == '__main__':

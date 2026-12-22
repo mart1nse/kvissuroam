@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { createTrack, ROUND } from './race.js';
 import { rowsReady, bentRow, lengthOf } from '../world/tartu/rows.js';
+import { kerbsReady, kerbSkin, kerbStone, laid, mapUV } from './kerblook.js';
 
 const SIGN0 = 10, KEEP_RIGHT = SIGN0 + 13, BENCH = 3;
 const KROON = 1035;
@@ -140,6 +141,31 @@ export function createCorners(world, group, merged) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
+    if (kerbsReady()) {
+      // (the remaster: the same slab with a ring of granite stones round it and setts laid between them)
+      const at = (i, q) => pos.slice((i * 4 + q) * 3, (i * 4 + q) * 3 + 3), mid = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, t = Math.min(0.5, d / l); return a.map((v, c) => v + (b[c] - v) * t); };
+      const face = new THREE.Color(0xa9a5b5), stone = new THREE.Color(ISLAND.kerb), sett = [], six = [];
+      for (const [foot, lip, over] of [[0, 1, 2], [3, 2, 1]]) {
+        const s = kerbSkin([face, stone, stone], foot);
+        for (let i = 0; i < n; i++) s.row([at(i, foot), at(i, lip), mid(at(i, lip), at(i, over), 0.14)], along[i]);
+        const m = new THREE.Mesh(s.geometry(), kerbStone(-2));
+        m.receiveShadow = true;
+        group.add(m);
+      }
+      for (let i = 0; i < n; i++) {
+        sett.push(...mid(at(i, 1), at(i, 2), 0.14), ...mid(at(i, 2), at(i, 1), 0.14));
+        if (i) { const b = i * 2; six.push(b - 2, b, b - 1, b - 1, b, b + 1); }
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.Float32BufferAttribute(sett, 3));
+      sg.setIndex(six);
+      sg.computeVertexNormals();
+      const sm = new THREE.Mesh(mapUV(sg, 'setts'), laid(new THREE.MeshLambertMaterial({ color: ISLAND.top, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'setts'));
+      sm.receiveShadow = true;
+      group.add(sm);
+      k.built = true;
+      return;
+    }
     const flat = g.toNonIndexed();
     flat.computeVertexNormals();
     const top = new THREE.Color(ISLAND.top), kerb = new THREE.Color(ISLAND.kerb);
@@ -280,20 +306,36 @@ export function createCorners(world, group, merged) {
       for (let d = ST + 0.4; d < KERB.w; d += 0.4) D.push(d);
       D.push(KERB.w, KERB.w + KERB.b * 0.5, KERB.w + KERB.b);
       for (let q = 0; q < D.length - 1; q++) bands.push([D[q], 0.012, D[q + 1], 0.012, cT]);
-      for (let j = 0; j < f.curve.length - 1; j++) {
+      // (the remaster: the same points, the kerb as granite stones, the pavement behind it as pavers)
+      const fine = kerbsReady();
+      if (fine) {
+        const s = kerbSkin([cF, cF, cF, cF, cS, cS, cS, cS, cS], 3), g = new THREE.BufferGeometry(), top = [], ti = [], w = D.length;
+        for (let j = 0; j < f.curve.length; j++) {
+          s.row([at(j, -0.03, -0.03), ...R.map((d) => at(j, d, 0.012)), at(j, ST, 0.016)], cLen[j]);
+          for (const d of D) top.push(...at(j, d, 0.012));
+          if (j) for (let q = 0; q < w - 1; q++) { const b = j * w + q, a = b - w; ti.push(a, b, a + 1, a + 1, b, b + 1); }
+        }
+        g.setAttribute('position', new THREE.Float32BufferAttribute(top, 3));
+        g.setIndex(ti);
+        g.computeVertexNormals();
+        for (const m of [new THREE.Mesh(s.geometry(), kerbStone(-3)), new THREE.Mesh(mapUV(g, 'pavers'), laid(new THREE.MeshLambertMaterial({ color: KERB.top, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'pavers'))]) { m.receiveShadow = true; group.add(m); }
+      }
+      for (let j = 0; j < (fine ? 0 : f.curve.length - 1); j++) {
         for (const [d0, l0, d1, l1, c] of bands) {
           const A = at(j, d0, l0), B = at(j + 1, d0, l0), C = at(j, d1, l1), D2 = at(j + 1, d1, l1);
           pos.push(...A, ...B, ...C, ...C, ...B, ...D2);
           for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
         }
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-      m.receiveShadow = true;
-      group.add(m);
+      if (!fine) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+        m.receiveShadow = true;
+        group.add(m);
+      }
     }
   }
 

@@ -15,6 +15,7 @@ import { junctionCorners, cornerAt } from './junctionkerbs.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { cardOnly } from '../world/cardonly.js';
+import { kerbsReady, kerbSkin, kerbStone } from './kerblook.js';
 
 const H = KERBS.h;            // 0.09 m (Martin, 19 Nov: first 10, then 1 cm lower with a smoother edge)
 const EDGE = 0.1;             // the rounded edge of the kerb stone
@@ -162,8 +163,16 @@ export function createTrackKerbs(world, scene) {
   scene.add(group);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const cF = new THREE.Color(COL.face), cS = new THREE.Color(COL.stone);
+  // (the remaster's: the same points as one skin of granite stones, kerblook.js)
+  const SKIN = [cF, cF, cF, cF, cS, cS, cS, cS, cS];
+  function shown(skin) {
+    const m = new THREE.Mesh(cardOnly(skin.geometry()), kerbStone(-2));
+    m.receiveShadow = true;
+    group.add(m);
+  }
   // (queued, in steps: a run of kerb was up to 24 ms in one frame on a fast processor, 120 on an old one)
   function* build(r) {
+    const skin = kerbsReady() ? kerbSkin(SKIN, r.i0) : null;
     const pos = [], col = [];
     const quad = (A, B, C, D, c) => { pos.push(...A, ...B, ...C, ...C, ...B, ...D); for (let q = 0; q < 6; q++) col.push(c.r, c.g, c.b); };
     const P3 = (t, d, lift) => { const [x, z] = at(t, r.s * (hwAt(t) + val(r, 'f', t) + d)); return [x, world.heightAt(x, z) + lift, z]; };
@@ -179,9 +188,11 @@ export function createTrackKerbs(world, scene) {
       if (skip(r, t)) continue;
       const u = Math.min(r.i1, t + 0.5);
       const A = at0 === t ? row0 : across(t), B = across(u);
-      for (let q = 0; q < 8; q++) quad(A[q], B[q], A[q + 1], B[q + 1], q < 4 ? cF : cS);
+      if (skin) { if (at0 !== t) skin.row(A, t * 2, true); skin.row(B, u * 2); }
+      else for (let q = 0; q < 8; q++) quad(A[q], B[q], A[q + 1], B[q + 1], q < 4 ? cF : cS);
       at0 = u; row0 = B;
     }
+    if (skin) { if (skin.rows) shown(skin); return; }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -193,6 +204,8 @@ export function createTrackKerbs(world, scene) {
 
   // a corner's kerb stones, the same profile along its own line
   function* buildCorner(c) {
+    const skin = kerbsReady() ? kerbSkin(SKIN, 1) : null;
+    let along = 0;
     const pos = [], col = [];
     const quad = (A, B, C, D, k) => { pos.push(...A, ...B, ...C, ...C, ...B, ...D); for (let q = 0; q < 6; q++) col.push(k.r, k.g, k.b); };
     const P3 = (j, d, lift) => { const q = c.pts[j], n = c.vN[j], x = q[0] + n[0] * d, z = q[1] + n[1] * d; return [x, world.heightAt(x, z) + lift, z]; };
@@ -204,9 +217,11 @@ export function createTrackKerbs(world, scene) {
       if ((j & 7) === 7 && jobs.late()) yield;
       if (!c.draw[j] || !c.draw[j + 1]) continue;
       const A = at0 === j ? row0 : across(j), B = across(j + 1);
-      for (let q = 0; q < 8; q++) quad(A[q], B[q], A[q + 1], B[q + 1], q < 4 ? cF : cS);
+      if (skin) { if (at0 !== j) skin.row(A, along, true); skin.row(B, (along += Math.hypot(B[1][0] - A[1][0], B[1][2] - A[1][2]))); }
+      else for (let q = 0; q < 8; q++) quad(A[q], B[q], A[q + 1], B[q + 1], q < 4 ? cF : cS);
       at0 = j + 1; row0 = B;
     }
+    if (skin) { if (skin.rows) shown(skin); return; }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

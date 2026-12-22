@@ -19,6 +19,7 @@ import { shelterMesh } from '../world/blenderkit.js';
 import { rowsReady, wallRow, bentWall, wallCorner, lengthOf, bayOf } from '../world/tartu/rows.js';
 import { adAtlas, adCell, POSTER, clickablePoster } from '../world/adverts.js';
 import { jobs } from '../jobs.js';
+import { kerbsReady, kerbSkin, kerbStone } from './kerblook.js';
 
 const E = { i0: 941, i1: 1032 };                         // the Emajõe stretch of the lap
 const LAI_END = 948;                                      // the Lai junction (src/race/lai.js) has its own lines up to here
@@ -558,7 +559,7 @@ export function createEmajoe(world, group) {
         const cK = new THREE.Color(COL.kerb), cF = new THREE.Color(COL.kerbFace);
         const quad = (A, B, C, D, c) => { pos.push(...A, ...B, ...C, ...C, ...B, ...D); for (let q = 0; q < 6; q++) col.push(c.r, c.g, c.b); };
         const P3 = (t, d, lift) => { const [x, z] = atT(t, kerbFace(t) + d); return [x, world.heightAt(x, z) + lift, z]; };
-        const step = 0.5;
+        const step = 0.5, skin = kerbsReady() ? kerbSkin([cF, cF, cF, cK, cK, cK, cK, cK, cK], 3) : null;
         for (let t = PAVE.i0; t < last - 1e-6; t += step) {
           if (jobs.late()) yield;                 // (26 ms in one go on the lap check, 24 Nov)
           const u = Math.min(last, t + step);
@@ -567,16 +568,24 @@ export function createEmajoe(world, group) {
           const yRoad = (tt) => world.heightAt(...atT(tt, kerbFace(tt) - 0.02));
           const F = (tt, d, y) => { const [x, z] = atT(tt, kerbFace(tt) + d); return [x, y, z]; };
           const R = [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1].map((f) => f * KERB.edge);
+          if (skin) {                              // (the remaster: the same points, as granite stones: kerblook.js)
+            const row = (tt) => [F(tt, -0.01, yRoad(tt) - 0.04), ...R.map((d) => P3(tt, d, 0.012)), P3(tt, KERB.edge + 0.14, 0.055)];
+            if (!skin.rows) skin.row(row(t), t * 2, true);
+            skin.row(row(u), u * 2);
+            continue;
+          }
           quad(F(t, -0.01, yRoad(t) - 0.04), F(u, -0.01, yRoad(u) - 0.04), P3(t, R[0], 0.012), P3(u, R[0], 0.012), cF);
           for (let q = 0; q < R.length - 1; q++) quad(P3(t, R[q], 0.012), P3(u, R[q], 0.012), P3(t, R[q + 1], 0.012), P3(u, R[q + 1], 0.012), q < 2 ? cF : cK);
           quad(P3(t, KERB.edge, 0.012), P3(u, KERB.edge, 0.012), P3(t, KERB.edge + 0.14, 0.055), P3(u, KERB.edge + 0.14, 0.055), cK);
           // (the bank behind the pavement is the ground tiles' own: the bump's top above)
         }
-        const kg = new THREE.BufferGeometry();
-        kg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        kg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        kg.computeVertexNormals();
-        const km = new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        const kg = skin ? skin.geometry() : new THREE.BufferGeometry();
+        if (!skin) {
+          kg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          kg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+          kg.computeVertexNormals();
+        }
+        const km = new THREE.Mesh(kg, skin ? kerbStone(-2) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         km.receiveShadow = true;
         group.add(km);
       }

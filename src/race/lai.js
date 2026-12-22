@@ -18,6 +18,7 @@ import { drapeSteps } from '../world/drape.js';
 import { jobs } from '../jobs.js';
 import { RICH_TOWN } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
+import { laid, metres } from './kerblook.js';
 
 const BOX = [1370, 2296, 1515, 2440];
 const COL = { cycle: 0xb2a8c8, setts: 0xd9c3cf, red: 0xe9868f, white: 0xfaf8ff };
@@ -126,15 +127,16 @@ export function createLai(world, group) {
     yield;
     add(yield* drape(DATA.areas.setts, 0.075, 1.6), mat({ map: sett }, -4));
     yield;
-    add(yield* drape(DATA.areas.cycle, 0.07, 1), mat({ color: COL.cycle }, -4));
-    add(yield* drape(DATA.red.map((q) => [q]), 0.08, 1), mat({ color: COL.red }, -5));
+    add(yield* drape(DATA.areas.cycle, 0.07, metres('tarmac')), laid(mat({ color: COL.cycle }, -4), 'tarmac'));
+    add(yield* drape(DATA.red.map((q) => [q]), 0.08, metres('tarmac')), laid(mat({ color: COL.red }, -5), 'tarmac'));
     yield;
     add(yield* drape([...DATA.marks, ...ribbons(DATA.lines, 0.09)], 0.09, 1), mat({ color: COL.white }, -6));
     yield;
     // the kerb stones round the islands: from the road up to the setts, just outside the rounded edge
-    const pos = [];
+    const pos = [], uv = [], kerb = metres('kerb');
     for (const { r } of islands) {
       const n = r.length;
+      let u = 0;
       for (let k = 0; k < n; k++) {
         const a = r[k], b = r[(k + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
         if (l < 0.02) continue;
@@ -145,13 +147,17 @@ export function createLai(world, group) {
         const yA = world.heightAt(A[0], A[1]) - 0.03, yB = world.heightAt(B[0], B[1]) - 0.03;
         const yC = world.heightAt(C[0], C[1]) + 0.07, yD = world.heightAt(D[0], D[1]) + 0.07;
         pos.push(A[0], yA, A[1], B[0], yB, B[1], C[0], yC, C[1], C[0], yC, C[1], B[0], yB, B[1], D[0], yD, D[1]);
+        const u1 = u + l / kerb;
+        uv.push(u, 0.51, u1, 0.51, u, 0.74, u, 0.74, u1, 0.51, u1, 0.74);
+        u = u1;
       }
     }
     if (pos.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.computeVertexNormals();
-      add(g, mat({ color: ISLE.face }, -2));
+      add(g, laid(mat({ color: ISLE.face }, -2), 'kerb'));
     }
   }
 

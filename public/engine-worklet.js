@@ -13,6 +13,8 @@
 // up as it spools; on full boost the wastegate makes it waver, and after a lift it winds down. On the rev limiter
 // the ignition is cut: the cylinders only pump air until it returns with a bark. Firing order, bank
 // layout, pipe lengths and the silencer tune come from the car's config (src/engine-sounds.js).
+// A diesel knocks (knock): its fuel lights by itself, all at once, and that jolt rings the engine block, a hard
+// clatter from under the bonnet beside the soft note from the pipe.
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 // an upshift's swing as its gear goes in (below): how far the revs sit off the new gear's at each half swing,
@@ -85,6 +87,9 @@ export class EngineCore {
     // anti-lag (cfg.antilag): how long the throttle has been shut, the run of bangs going, the crack of the
     // last one and the rattle's tick; bangs counts the big ones (the processor tells the page: a flame each)
     this.liftT = 0; this.alsRun = 0; this.alsK = 0; this.crack = 0; this.rtl = 0; this.bangs = 0;
+    // a diesel's knock (cfg.knock): how hard it knocks now, and the jolts on their way to the block, two a firing:
+    // samples still to wait, strength, and what is left of the one sounding
+    this.knk = 0; this.kWait = [0, 0, 0, 0, 0, 0, 0, 0]; this.kAmp = [0, 0, 0, 0, 0, 0, 0, 0]; this.kNext = 0; this.kDue = 0; this.kRest = 0; this.kE = 0; this.kS = 0;
   }
 
   setConfig(c) {
@@ -127,6 +132,15 @@ export class EngineCore {
     this.crackHp = new Biquad().set('hp', c.crackF || 900, 0.7, sr);
     this.rtlBp1 = new Biquad().set('bp', c.rattleF || 2500, 5, sr); this.rtlBp2 = new Biquad().set('bp', (c.rattleF || 2500) * 1.62, 7, sr);
     this.pulses.length = 0;
+    // a diesel's knock: the block and its covers ring at a few notes of their own (knockRes, as res), and no two
+    // cylinders knock alike (knockBias), which is what makes the clatter lope along at half the crank's speed
+    this.knock = c.knock || 0;
+    if (this.knock) {
+      const k = rng((c.seed || 7) + 1000);
+      this.kBias = c.order.map(() => 1 + (k() * 2 - 1) * (c.knockBias ?? 0.35));
+      this.kRes = c.knockRes.map(([f, q, g]) => ({ f: new Biquad().set('bp', f, q, sr), g }));
+      this.kAmp.fill(0); this.kDue = 0; this.kRest = 0; this.kE = 0; this.kS = 0;
+    }
   }
 
   set(o) { Object.assign(this.in, o); }
@@ -189,11 +203,41 @@ export class EngineCore {
     // more so under load)
     const rise = tau * (1 - this.edge * (0.55 + 0.3 * ld));
     if (this.pulses.length < 24) this.pulses.push({ bank: ev.bank, amp, nz, tau, rise, t: -late });
+    if (this.knk > 0.001) this.knockAt(ev, rpm);
     // valvetrain / injector tick for this cylinder. With smoothTop it is heard at idle and low revs, then
     // lost under the engine (kept up on a loud engine, the ticks run together into a sharp hiss)
     const quiet = clamp(1 - (rpm - idle) / (0.3 * this.in.redline), 0, 1);
     this.clicks = Math.round(this.sr * 0.00035);
     this.clickAmp = c.tick * (this.smooth ? 0.12 + 0.88 * quiet : 0.4 + 0.6 * rpm / this.in.redline);
+  }
+
+  // one firing's knock: the small pilot injection lights first, a light tap, and the main one some 14 crank degrees
+  // after it, the hard one
+  knockAt(ev, rpm) {
+    const n = this.noise, a = this.knk * this.kBias[ev.cyl - 1] * (0.75 + 0.5 * n()), gap = (13 + 3 * n()) / (rpm * 6) * this.sr;
+    for (let j = 0; j < 2; j++) {
+      const i = this.kNext; this.kNext = (i + 1) & 7;
+      if (!(this.kAmp[i] > 0)) this.kDue++;
+      this.kWait[i] = Math.round(j * gap); this.kAmp[i] = j ? a : a * (this.cfg.pilot ?? 0.4);
+    }
+    this.kRest = Math.round(this.sr * 0.1);
+  }
+
+  // (the jolts due now, each a push of a quarter of a millisecond, through the block's own notes; nothing to work out
+  // from a tenth of a second after the last one, coasting with no fuel)
+  knockRun(fall) {
+    if (this.kRest <= 0) return 0;
+    if (this.kDue > 0) {
+      const w = this.kWait, a = this.kAmp;
+      for (let i = 0; i < 8; i++) if (a[i] > 0 && --w[i] < 0) { this.kE += a[i]; a[i] = 0; this.kDue--; }
+    }
+    const R = this.kRes;
+    if (--this.kRest === 0) { this.kE = this.kS = 0; for (let i = 0; i < R.length; i++) R[i].f.z1 = R[i].f.z2 = 0; return 0; }
+    this.kE *= fall; this.kS += (this.kE - this.kS) * 0.35;
+    const x = this.kS * (0.8 + 0.4 * this.noise());
+    let y = 0;
+    for (let i = 0; i < R.length; i++) y += R[i].f.run(x) * R[i].g;
+    return y;
   }
 
   // one anti-lag bang: a hard, short pulse, its crack on top, and the run it starts
@@ -327,6 +371,14 @@ export class EngineCore {
       this.alsK += (want - this.alsK) * (1 - Math.exp(-len / (sr * (want > this.alsK ? 0.03 : 0.08))));
     }
     const rpm = this.rpmE, load = this.ld, rr = rpm / I.redline, ov = this.ovr, bl = this.blip;
+    if (this.knock) {
+      // how hard a diesel knocks: most at idle and floored before the boost has come (cold, thin air: the fuel waits,
+      // then goes off at once), less at full boost and high revs, where it lights as it goes in; and not at all with
+      // the throttle shut over idle, where it gets no fuel
+      const fuel = Math.max(clamp(load * 12, 0, 1), clamp(1 - (rpm - I.idle - 150) / 450, 0, 1)), cut = I.shift || I.cut ? 0.15 : 1;
+      const want = fuel * cut * (1 - 0.15 * load * this.boost + 0.35 * load * (1 - this.boost)) * (1 - 0.35 * clamp(rr, 0, 1));
+      this.knk += (want - this.knk) * (1 - Math.exp(-len / (sr * 0.03)));
+    }
     const bright = c.lp0 + c.lpRpm * rpm / 1000 + c.lpLoad * load - (c.turbo ? c.turboMuffle * (1 - this.boost * 0.5) : 0);
     this.lp1.set('lp', bright, 0.6, sr); this.lp2.set('lp', bright * 1.6, 0.5, sr);
     const gain = c.gain * this.on * (c.idleVol + (1 - c.idleVol) * (0.45 * rr + 0.55 * load * (0.5 + 0.5 * rr))) * (1 + 0.45 * this.brk);
@@ -373,6 +425,8 @@ export class EngineCore {
     const crackFall = Math.exp(-1 / (sr * 0.0022)), rtlFall = Math.exp(-1 / (sr * 0.00035));
     const rtlRate = this.als ? this.alsK * (60 + 160 * this.alsRun) * this.alsRattle / sr : 0;
     const crackLv = (c.crack ?? 0.9) * c.gain * this.on, rtlLv = 0.2 * c.gain * this.on * this.alsRattle;
+    // (the knock comes from the engine, not the pipe: it grows with the throttle far less than the note does)
+    const knLv = this.knock * c.gain * this.on * (0.35 + 0.65 * load), knFall = Math.exp(-1 / (sr * 0.00025));
     for (let s = 0; s < len; s++) {
       const th0 = this.theta; let th1 = th0 + dTheta;
       for (let k = 0; k < ev.length; k++) {
@@ -421,6 +475,7 @@ export class EngineCore {
         const tk = this.rtl > 1e-3 ? w * this.rtl : 0;
         o += (this.rtlBp1.run(tk) + 0.7 * this.rtlBp2.run(tk)) * rtlLv; this.rtl *= rtlFall;
       }
+      if (knLv > 0) o += this.knockRun(knFall) * knLv;
       if (hl > 1e-4) {
         this.hp0 += hf; if (this.hp0 > 1) this.hp0 -= 1;
         o += (Math.sin(6.2832 * this.hp0) + 0.35 * Math.sin(12.566 * this.hp0)) * hl * (0.75 + 0.25 * Math.sin(6.2832 * this.theta / 720 * ev.length));

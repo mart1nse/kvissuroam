@@ -4,6 +4,7 @@
 // canvas or data textures (sent as pixels; with pack, the bigger canvases are left for the caller to send
 // as picture files instead: packs lists [index in texs, canvas], see worker.js and src/world/parked.js).
 import * as THREE from 'three';
+import { solidKind } from '../carkinds.js';
 
 const SKIP = new Set(['id', 'uuid', 'version', '_listeners']);
 // (by name, so that the bundle keeps only these of three.js)
@@ -113,7 +114,7 @@ export function deserializeCar(data) {
     const m = new M();
     for (const [k, x] of Object.entries(d.props)) m[k] = val(x);
     m.needsUpdate = true;
-    return m;
+    return solidKind(m);
   });
   const geos = data.geos.map((d) => {
     const g = new THREE.BufferGeometry();

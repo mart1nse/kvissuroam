@@ -193,7 +193,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
 
 // ------------------------------------------------------------------ what the game asks for
 // houses: what houses.js's builder keeps of the squares (`houses` of createTartuHouses)
-export function createTartuParts(scene, world, houses, { phone = false, shadows = true } = {}) {
+export function createTartuParts(scene, world, houses, { phone = false, shadows = true, send = null } = {}) {
   // a front painted by hand: the frames and hoods of its painted windows (src/world/relief.js)
   const painted = (h, out) => {
     for (const w of h.front.wins) {
@@ -227,7 +227,7 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
     return { l, D, row0: houses.first[key] };
   }
   const parts = createPartCopies(scene, world, {
-    units: UNITS, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index,
+    units: UNITS, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index, send,
     items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
   });
   let fronts = 0;

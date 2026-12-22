@@ -85,7 +85,7 @@ export function posts(p, want = 2.5) {
   return out;
 }
 
-export function createYards(scene, world, { phone = false, shadows = true } = {}) {
+export function createYards(scene, world, { phone = false, shadows = true, send = null } = {}) {
   if (!YARDS) return null;
   let runs = null, asked = false;                          // map square -> the lines that touch it; laid out as the square comes near
   const S = world.meta.sector.size, laid = { x0: 0, z0: 0 };
@@ -150,7 +150,7 @@ export function createYards(scene, world, { phone = false, shadows = true } = {}
     }
   }
   const kit = createPartCopies(scene, world, {
-    units: UNITS, url: '/data/prn/bake/fences', name: 'parnu fences', phone, shadows, weave: true,
+    units: UNITS, url: '/data/prn/bake/fences', name: 'parnu fences', phone, shadows, weave: true, send,
     index: (s) => (runs ? square(s) : null),
     items,
   });

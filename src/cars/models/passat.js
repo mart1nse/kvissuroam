@@ -198,11 +198,11 @@ function sootMap(pipeX, pipeY) {
 // The scanned body's own soot: a shell over the back of the scan (glbHooks.passatSoot, called once it is on)
 // (a generator: the shell is cut from every triangle of the scan, 20 to 55 ms in one piece, so it stops on the
 // way when it runs as queued work while somebody drives; see useGlbBody)
-function* sootOnScan(meshes, car) {
-  const mat = new THREE.MeshStandardMaterial({ map: sootMap(-0.42, 0.27),   // the tailpipe (spec.exhaust)
+function sootMat(map, k) {
+  const mat = new THREE.MeshStandardMaterial({ map,
      transparent: true, vertexColors: true, depthWrite: false, roughness: 0.95, metalness: 0,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  mat.userData.uK = { value: car.soot.k };
+  mat.userData.uK = { value: k };
   // (called on the material, so a copy of it uses its own uK)
   mat.onBeforeCompile = function (sh) {
     sh.uniforms.uK = this.userData.uK;
@@ -210,11 +210,25 @@ function* sootOnScan(meshes, car) {
       .replace('#include <map_fragment>', `vec4 sm = texture2D( map, clamp( vMapUv, 0.0, 1.0 ) );
         diffuseColor = vec4( 0.022, 0.019, 0.017, sm.g * smoothstep( 0.8 * sm.r - 0.1, 0.8 * sm.r + 0.3, uK ) );`);
   };
+  return mat;
+}
+function* sootOnScan(meshes, car) {
+  const mat = sootMat(sootMap(-0.42, 0.27), car.soot.k);   // (at the tailpipe: spec.exhaust)
   const sh = car.soot.shell = new THREE.Mesh(yield* sootShell(meshes), mat);
   sh.name = 'passat_soot_scan'; sh.renderOrder = 2; sh.visible = car.soot.k > 0.01;
   car.group.add(sh);
 }
 glbHooks.passatSoot = sootOnScan;
+// its material on a shape of one triangle, to have its program made at the start (src/cars/carkinds.js)
+export function sootKind() {
+  const g = new THREE.BufferGeometry(), t = new THREE.DataTexture(new Uint8Array(4), 1, 1), of = (a, n) => new THREE.Float32BufferAttribute(a, n);
+  t.needsUpdate = true;
+  g.setAttribute('position', of([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('normal', of([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  g.setAttribute('uv', of([0, 0, 1, 0, 0, 1], 2)); g.setAttribute('color', of(new Array(12).fill(1), 4));
+  const m = sootMat(t, 0);
+  m.userData.probe = g;
+  return m;
+}
 
 // how sooty the tailgate is: k 0 = clean .. 1 = black (on the procedural decal, or the scanned body's shell)
 export function setSoot(car, k) {

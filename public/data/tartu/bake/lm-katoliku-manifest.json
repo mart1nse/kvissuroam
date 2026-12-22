@@ -1,0 +1,13 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 720450,
+ "hash": "f22f319288e3",
+ "triangles": {
+  "tower": 7502,
+  "spire": 2168,
+  "nave": 7973,
+  "apse": 4988,
+  "porches": 4384
+ }
+}

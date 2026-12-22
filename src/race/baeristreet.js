@@ -22,6 +22,8 @@ import { reliefFor, addRelief, ownEaves } from '../world/relief.js';
 import { noteWall } from '../world/houseskin.js';
 import { RICH_TOWN, TOOME_PREVIEW } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
+import { rowsReady, fencePanels } from '../world/tartu/rows.js';
+import { grainFront } from '../world/prn/wallgrain.js';
 
 // wall lines from the LOD2 model (game x, z), the open side on the right-hand side going a -> b; top: world y
 // (on a page with TOOME_PREVIEW those houses are left to their recipes, tools/tartu/looks.txt, read off street photographs
@@ -357,7 +359,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && !w.tall ? 0 : 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
-      extra.push([g, new THREE.MeshLambertMaterial({ map: tex })]);
+      extra.push([g, grainFront(g, tex, s1 - s0, y0, y1)]);
     };
     const put = (w, geo, hex, s, y, n, yaw = w.yaw) => { const [x, z] = w.at(s, n); p.add(geo, hex, x, w.y + y, z, yaw); };
     const seg = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return { l, ux: dx / l, uz: dz / l, mx: (a[0] + b[0]) / 2, mz: (a[1] + b[1]) / 2, yaw: Math.atan2(-dz, dx) }; };
@@ -440,6 +442,9 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
 
     // ---- fences, walls, stairs (none of them solid)
     // iron bars on a low concrete footing between square concrete posts with caps
+    // (the lap's remaster lays both in real bars and boards, src/world/tartu/rows.js: bays with the lap at their right hand)
+    const fineBays = { iron: [], boards: [] };
+    const facing = (a, b) => { const n = track.nearest((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -1, 200), q = n ? track.P[n.i] : a, on = -(b[1] - a[1]) * (q[0] - a[0]) + (b[0] - a[0]) * (q[1] - a[1]) >= 0, y = (p0) => h(p0[0], p0[1]) - 0.05; return on ? [a, b, y(a), y(b)] : [b, a, y(b), y(a)]; };
     const ironFence = (pts, { height = 1.25, foot = 0.35, solid = false } = {}) => {
       for (let k = 0; k < pts.length; k++) {
         const q = pts[k], y = h(q[0], q[1]);
@@ -448,7 +453,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
         if (k === pts.length - 1) break;
         const S = seg(q, pts[k + 1]);
         p.box(S.l, foot, 0.2, 0x8a8680, S.mx, h(S.mx, S.mz) + foot / 2 - 0.02, S.mz, S.yaw);
-        quad(iron, q, pts[k + 1], foot - 0.03, height - foot, 0, S.l / 0.5);
+        if (rowsReady()) fineBays.iron.push(facing(q, pts[k + 1])); else quad(iron, q, pts[k + 1], foot - 0.03, height - foot, 0, S.l / 0.5);
         if (solid) solids.push({ x: S.mx, z: S.mz, yaw: S.yaw, hx: S.l / 2 + 0.2, hz: 0.22 });
       }
     };
@@ -466,7 +471,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       let run = 0;
       for (let k = 0; k < pts.length - 1; k++) {
         const S = seg(pts[k], pts[k + 1]);
-        quad(boards, pts[k], pts[k + 1], -0.05, height, run / 2.4, (run + S.l) / 2.4);
+        if (rowsReady()) fineBays.boards.push(facing(pts[k], pts[k + 1])); else quad(boards, pts[k], pts[k + 1], -0.05, height, run / 2.4, (run + S.l) / 2.4);
         run += S.l;
       }
     };
@@ -974,6 +979,8 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
     };
     flat(iron, new THREE.MeshLambertMaterial({ map: ironTex(), alphaTest: 0.5, side: THREE.DoubleSide }));
     flat(boards, new THREE.MeshLambertMaterial({ map: boardTex(), side: THREE.DoubleSide }));
+    if (fineBays.iron.length) fencePanels(group, fineBays.iron, 'baerIron', { hh: 1.25, tw: 0.5, mat: new THREE.MeshLambertMaterial({ map: ironTex(), alphaTest: 0.5, side: THREE.DoubleSide }), shadows: false });
+    if (fineBays.boards.length) fencePanels(group, fineBays.boards, 'baerBoards', { hh: 1.85, tw: 2.4, mat: new THREE.MeshLambertMaterial({ map: boardTex(), side: THREE.DoubleSide }), shadows: false });
     if (glow.length) {
       const pos = [];
       for (const g0 of glow) pos.push(...g0.toNonIndexed().attributes.position.array);

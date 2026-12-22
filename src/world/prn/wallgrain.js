@@ -7,6 +7,7 @@
 // program: one program more for all the fronts of the town, no picture a wall.
 import * as THREE from 'three';
 import { grainMap } from '../grain.js';
+import { TOOME_PREVIEW } from '../../city.js';
 
 const N = 256, NEAR = 22, FAR = 58;
 // metres (or boards, courses) a picture covers
@@ -20,7 +21,7 @@ const picture = (kind) => new Promise((ok) => {
   i.src = `${import.meta.env.BASE_URL}data/tiles/${kind}.jpg`;
 });
 export function askWallGrain() {
-  asked ||= Promise.all(['boards', 'brick', 'rubble'].map(picture)).then((got) => {
+  return asked ||= Promise.all(['boards', 'brick', 'rubble'].map(picture)).then((got) => {
     const c = document.createElement('canvas'); c.width = c.height = N;
     const x = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4).fill(128);
     // (each channel's mean is brought to a half, so a wall keeps its colour)
@@ -52,6 +53,19 @@ export function pushGrain(to, clad, s, y, pl) {
   else to.push(s / PLASTER_M, y / PLASTER_M, 2, y - pl);
 }
 
+// (Tartu's windows are panes in the paint behind Blender's sashes: what is bluer than any wall, a lit pane and white joinery keep smooth)
+const GLASS = TOOME_PREVIEW ? '\t\t\twn *= ( 1.0 - smoothstep( 1.12, 1.3, diffuseColor.b / max( wl, 0.02 ) ) ) * ( 1.0 - smoothstep( 0.85, 0.92, diffuseColor.r ) );\n' : '';
+// A front that is one plane (Vallikraavi's and Baeri's, race/vallistreet.js facade): s along it from 0 to len, y from y0 to y1, what it
+// is clothed in read off its picture (`clad`, from the lowest course up: plaster under that). The file has to be in.
+export function grainFront(g, tex, len, y0, y1) {
+  const m = new THREE.MeshLambertMaterial({ map: tex });
+  if (!uMap.value) return m;
+  const p = g.attributes.uv, to = [], clad = tex.userData.clad;
+  for (let i = 0; i < p.count; i++) pushGrain(to, clad, p.getX(i) * len, y0 + p.getY(i) * (y1 - y0), clad ? clad.ya : -99);
+  g.setAttribute('aWall', new THREE.Float32BufferAttribute(to, 4));
+  return wallGrain(m);
+}
+
 export function wallGrain(material) {
   if (!uMap.value) return material;
   const shared = THREE.MeshLambertMaterial.prototype.onBeforeCompile;           // (the windows' mirror, src/glass.js)
@@ -69,7 +83,7 @@ export function wallGrain(material) {
 			float wk = vWall.z < 0.5 ? wg.r : vWall.z < 1.5 ? wg.g : vWall.z < 2.5 ? wg.b : wg.a;
 			if ( vWall.w < 0.0 ) wk = wg.b;
 			float wl = max( diffuseColor.r, diffuseColor.g );
-			diffuseColor.rgb *= 1.0 + ( wk * 2.0 - 1.0 ) * wn * smoothstep( 0.03, 0.12, wl );
+${GLASS}			diffuseColor.rgb *= 1.0 + ( wk * 2.0 - 1.0 ) * wn * smoothstep( 0.03, 0.12, wl );
 		}
 	}`);
   };

@@ -66,6 +66,9 @@ import { createParked } from './world/parked.js';
 import { setFrontPacking } from './world/packfront.js';
 import { setCardOnly } from './world/cardonly.js';
 import { kitFile } from './world/blenderkit.js';
+import { rowsFile } from './world/tartu/rows.js';
+import { askWallGrain } from './world/prn/wallgrain.js';
+import { kerbPictures } from './race/kerblook.js';
 import { forged } from './world/forge.js';
 import { createBusStops, busStopProps, busStopClear, busStopHolds, loadBusStops, STOPS } from './world/busstops.js';
 import { adsReady, extraPosters } from './world/adverts.js';
@@ -2294,7 +2297,7 @@ async function boot() {
   world = await loadWorldData((p) => { barTo(p * 55, p < 1 ? p * 55 + 14 : 70, p < 1 ? 5 : 4); });
   forged.world = world;
   // (Tallinn's shelters: their file, while the rest is set up; and the pieces Blender made for Tartu's hand-made places)
-  const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile()]);
+  const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile(), TOOME_PREVIEW && rowsFile(isTouch), TOOME_PREVIEW && askWallGrain(), kerbPictures()]);
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
   const walksReady = HML ? walksFile() : TOWN_PREVIEW && !TALLINN ? (TOWN_DIR === 'tartu' ? walksList(`${DATA}tartu/walks/`) : walksFile(`${DATA}${TOWN_DIR}/walks.bin`)) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js)

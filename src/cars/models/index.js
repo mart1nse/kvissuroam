@@ -28,12 +28,13 @@ import { buildBus } from './bus.js';
 import { buildRocket } from './rocket.js';
 import { buildPassat, setSoot as setPassatSoot } from './passat.js';
 import { buildF31 } from './f31.js';
+import { buildE61 } from './e61.js';
 import { buildModel3, buildAccord } from './saloons.js';
 import { buildCeedSW } from './ceed.js';
 import { buildModelY, buildMercE, buildMercGLC } from './dealers.js';
 
-export const CAR_IDS = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'gt3rs', 'rocket', 'bus'];
-const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buildRAV4, mazda6: buildMazda6, bz4x: buildBZ4X, f40: buildF40, audi200: buildAudi200, m3: buildM3, impreza: buildImpreza, focus: buildFocus, cgt: buildCGT, lfa: buildLFA, gt3rs: buildGT3RS, murcielago: buildMurcielago, bus: buildBus, rocket: buildRocket, passat: buildPassat,
+export const CAR_IDS = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'gt3rs', 'e61', 'rocket', 'bus'];
+const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buildRAV4, mazda6: buildMazda6, bz4x: buildBZ4X, f40: buildF40, audi200: buildAudi200, m3: buildM3, impreza: buildImpreza, focus: buildFocus, cgt: buildCGT, lfa: buildLFA, gt3rs: buildGT3RS, e61: buildE61, murcielago: buildMurcielago, bus: buildBus, rocket: buildRocket, passat: buildPassat,
   // not drivable: the parked BMW on Jänese tänav (src/world/janese.js)
   f31: buildF31,
   // not drivable: parked saloons (src/world/parked.js)

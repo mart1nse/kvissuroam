@@ -3,7 +3,7 @@
 // the GLB has its wheels cut out and is already in game axes (metres, front -z, ground y = 0).
 // The GLB's emissive texture holds the tail lamps; they follow setLights like the procedural lamps.
 // A scan may carry its tail lamps as a mesh of their own with a finer picture (material 'lamps', the
-// Impreza), and bare metal parts with their colour in the vertices (material 'pipe', its tailpipe).
+// Impreza), its headlamps too (material 'headlamps', the 530d: lit whenever the lights are on, brakes or not), and bare metal parts with their colour in the vertices (material 'pipe', its tailpipe).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { sharedKtx2 } from '../../ktx2.js';
@@ -161,13 +161,14 @@ linerMat.userData.shared = true;
 // onLoad(meshes, car): called once the scanned body is on the car (for extras shaped to it); a name in
 // glbHooks, so that a car built in the worker (worker.js) can have its scan put on in the page
 export const glbHooks = {};
+const LIT_AS = { lamps: 'glbLamps', headlamps: 'glbHead' };   // (which of car.lit a lit material of the body is; any other: glb)
 export function useGlbBody(car, file, opts = {}) {
   // (no page here, in the worker or in node: the page puts the scan on, see deserializeCar)
   if (typeof window === 'undefined') { car.glbArgs = { file, opts }; return car; }
-  const { tail = 0.3, brake = 2, liner = { r: 0.5, len: 0.42, inset: 0.12, gap: 0.035 }, wheelOut = null, lower = 0 } = opts;
+  const { tail = 0.3, brake = 2, head = 1, liner = { r: 0.5, len: 0.42, inset: 0.12, gap: 0.035 }, wheelOut = null, lower = 0 } = opts;
   const onLoad = typeof opts.onLoad === 'string' ? glbHooks[opts.onLoad] : opts.onLoad;
-  // (setLights is applyLights in kit.js: it lights car.lit.glb and car.lit.glbLamps, set below, with these intensities)
-  car.glbGlow = { tail, brake };
+  // (setLights is applyLights in kit.js: it lights car.lit.glb, .glbLamps and .glbHead, set below, with these intensities)
+  car.glbGlow = { tail, brake, head };
   // the stand-in's own parts, hidden once the scan is on (not what the game puts on the car meanwhile: the thumbs up
   // board in the back window, src/kudos.js, was hidden with them when the scan came after it, Martin 30 Nov)
   const standIn = [...car.group.children];
@@ -186,7 +187,7 @@ export function useGlbBody(car, file, opts = {}) {
       const lit = !!src.material.emissiveMap;
       const m = new THREE.Mesh(src.geometry, lit ? src.material.clone() : src.material);
       if (lit) delete m.material.userData.glb;      // (the lamps' own copy is this car's: freed with it)
-      if (lit) car.lit[src.material.name === 'lamps' ? 'glbLamps' : 'glb'] = m.material;
+      if (lit) car.lit[LIT_AS[src.material.name] || 'glb'] = m.material;
       m.name = `${car.group.name}_glb`; m.position.y = -lower; m.castShadow = m.material.name !== 'lensglass'; m.receiveShadow = true;   // (lensglass: the F40's see-through headlamp covers, no shadow on the lamps under them)
       car.group.add(m);
       car.triangles = (car.triangles || 0) + src.geometry.index.count / 3;

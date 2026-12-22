@@ -740,6 +740,61 @@ export const CARS = {
     limiter: null,
     ref: { zeroTo100: 3.8, top: 330, powerKw: 426 },   // Lamborghini's 3.8 s and 330 km/h (Nardo: 330); road tests 0-60 mph 3.5 to 3.9
   },
+  e61: {
+    // BMW 530d Touring (E61, 2004) in the M Sport trim and on the 19" wheels of the car in Martin's photos (22 Dec
+    // 2026: "implement other aspects aswell"), its body a model made for the game in Blender from those photos. BMW's
+    // figures: 2993 cc straight six diesel (M57D30TU), 160 kW (218 PS) @ 4000, 500 Nm @ 2000 to 2750; 6-speed
+    // automatic; 1775 kg by the EU's rule, which has the driver in it; wheelbase 2886, tracks 1558 / 1581; cd 0.30;
+    // 0-100 7.4 s, top 241. Estimated and marked so: the frontal area, the weight split and height of its centre, the
+    // torque curve between its points.
+    tyreWidth: [0.245, 0.275],   // m, front and rear (for the tyre marks)
+    id: 'e61',
+    bodyLean: 0.8,   // drawn only: its firmer springs (M Sport) lean and dive a little less than an everyday car's
+    name: 'BMW 530d Touring',
+    short: '530d Touring',
+    tag: '530d',                // the online lists
+    year: 2004,
+    blurb: 'E61 · 3.0 R6 turbo diesel · 160 kW · 6-speed automatic · rear-wheel drive',
+    mass: 1775,                 // the EU's kerb weight, automatic: a driver of 75 kg and the fuel in it
+    wheelbase: 2.886,
+    track: 1.57,                // 1558 front / 1581 rear
+    cgFront: 0.49,              // near enough 50 : 50, a little to the front with nothing in the back (estimated)
+    cgHeight: 0.55,             // (estimated)
+    wheelRadius: 0.327,         // 245/35 ZR19 front (275/30 ZR19 rear, 0.324)
+    cdA: 0.30 * 2.26,           // (the frontal area estimated from its width and height)
+    drive: 'rwd',
+    tc: 1,                      // DSC: holds the tyres at their grip limit while the wheel is straight
+    tcSlip: 2,                  // ...its DTC button pressed: floored on the move the rears may spin up a little
+    abs: 0.8,
+    exhaust: { x: -0.44, y: 0.29, back: 1.05, twin: true },   // twin tips side by side, on the left
+    engine: {
+      type: 'ice',
+      idle: 700,
+      redline: 4700,
+      shiftRpm: 4300,
+      revDrop: 2600,            // a diesel's heavy flywheel: the revs sink slowly after a lift
+      // M57D30TU: 500 Nm @ 2000 to 2750, 160 kW @ 4000 with the variable-vane turbo up to pressure
+      torque: [[700, 230], [1000, 290], [1250, 365], [1500, 435], [1750, 480], [2000, 500], [2750, 500], [3000, 480], [3500, 431], [4000, 382], [4300, 338], [4700, 170], [5000, 60]],
+      // ...and with no boost, a 3 litre diesel on its own
+      turbo: {
+        torqueOff: [[700, 185], [1500, 218], [2500, 232], [3500, 215], [4500, 170], [5000, 60]],
+        onRpm: 1100,            // the variable vanes build boost from just over idle...
+        fullRpm: 1850,          // ...and are at full boost from here
+        spool: 2.4,             // quicker than the Passat's old turbo, a short wait all the same
+        dump: 6,
+        bov: { kind: 'diesel', level: 0.7 },     // no throttle and no valve: the boost only breathes off
+      },
+      stallRpm: 2100,
+      converterGain: 1.7,
+    },
+    gears: [4.17, 2.34, 1.52, 1.14, 0.87, 0.69],
+    reverse: 3.4,
+    finalDrive: 2.56,
+    efficiency: 0.9,
+    shiftTime: 0.28,
+    limiter: null,
+    ref: { zeroTo100: 7.4, top: 241, powerKw: 160 },
+  },
   gt3rs: {
     // Porsche 911 GT3 RS (992, model year 2023; Martin 2026-12-06: "lets build the car 2023 porsche 911 gt3 rs", "the
     // target car", stock and on its own tyres). Porsche's technical data: 4.0 litre flat six, 386 kW (525 PS) @ 8500,
@@ -950,7 +1005,7 @@ export const CARS = {
 // per car: it follows drive: 'awd' (`open` in substep, physics.js). It replaced the handbrake clutch
 // (engine.hbRevs, 22 Nov), which took the drive off all four wheels.
 
-export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'gt3rs', 'rocket', 'bus'];
+export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'e61', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'gt3rs', 'rocket', 'bus'];
 
 // Cars nobody is shown yet (Martin 2026-11-25: the Rocket is hidden from all until he says): not in the garage,
 // not on the lap board, not accepted by the server. Stealth mode (?off=100, src/net/stealth.js) drives them.
@@ -961,11 +1016,18 @@ export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', '
 // (the Murciélago hidden from 5 Dec, live since 8 Dec, Martin: "do the perf and lets release the car after all looks
 // good!": the server held nothing of it, and a stealth browser forgets its own once, as for the LFA)
 // (the 911 GT3 RS hidden from 6 Dec, live since 20 Dec 2026, Martin: "launch also the 911 gt3 rs": the same way)
-export const HIDDEN_CARS = [];
+export const HIDDEN_CARS = ['e61'];
+// ...and of those, the ones a page with ?fin=1 (the hidden Finnish city's key, src/city.js FIN_FLAG) shows and drives,
+// in every city it opens (the BMW 530d Touring, Martin, 22 Dec 2026: "add the bmw only under our latest fin=1").
+// Hämeenlinna's room, which only such pages reach, takes the car as any other; the other cities' rooms do not know it:
+// the others see a 190E there, and no lap of it goes on their boards. Its launch: out of both lists, and its line in
+// src/race/forget.js.
+export const FIN_CARS = ['e61'];
+export const carHidden = (id, fin) => HIDDEN_CARS.includes(id) && !(fin && FIN_CARS.includes(id));
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [
-  { name: 'EVERYDAY', ids: ['passat', 'crv', 'mazda6', 'rav4'] },
+  { name: 'EVERYDAY', ids: ['passat', 'e61', 'crv', 'mazda6', 'rav4'] },
   { name: 'ELECTRIC', ids: ['enyaq', 'bz4x', 'rocket'] },
   { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'lfa', 'impreza', 'focus', 'murcielago', 'gt3rs'] },
   { name: 'LOCAL HEROES', ids: ['w201', 'audi200', 'bus'] },   // the old Merc, the Audi wagon and the line 8 bus

@@ -613,9 +613,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
             float crack = (1.0 - smoothstep(0.003, 0.009, cr)) * smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, length(vViewPosition)));
             #ifdef FIN_STREET
-            // (Finland: fewer and fainter mended patches, the circuit's tarmac laid in long even stretches in Martin's photos)
-            mend *= step(0.55, texture2D(uDetail, (cell + 0.5) / 256.0 + 0.31).r * 2.0 - 1.0);
-            asphalt *= (0.86 + 0.22 * age) * (1.0 - 0.12 * mend) * (1.0 - 0.38 * crack);
+            // (Finland: no mended cells. They were rectangles of 3 by 6 m on one grid, and from a drone over Ahvenisto's
+            // paddock they read as a field of pixels (Martin, 22 Dec 2026: "the rectangular tarmac patches, are they as
+            // desired?"); the lap's own patches and crack seals are the wear mesh's in ahvenisto.js, placed one by one)
+            asphalt *= (0.86 + 0.22 * age) * (1.0 - 0.38 * crack);
             #else
             asphalt *= (0.84 + 0.3 * age) * (1.0 - 0.24 * mend) * (1.0 - 0.38 * crack);
             #endif

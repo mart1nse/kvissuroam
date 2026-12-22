@@ -57,5 +57,25 @@
    "aoSize": 512,
    "hash": "e518eec44f1e"
   }
+ },
+ "furniture": {
+  "rail": {
+   "unit": 2.0,
+   "pieces": 2,
+   "tris": 130,
+   "bin": 7812,
+   "ao": 46247,
+   "aoSize": 256,
+   "hash": "c4e8c950ed3e"
+  },
+  "wallblock": {
+   "unit": 2.0,
+   "pieces": 2,
+   "tris": 182,
+   "bin": 10932,
+   "ao": 43427,
+   "aoSize": 256,
+   "hash": "365cc2cde0ea"
+  }
  }
 }

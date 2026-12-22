@@ -206,8 +206,14 @@ each behind its own switch and compared with the shipped look before it grows.
   occlusion with the ground as an occluder, and writes `public/data/hml/bake/<name>.bin` (Int16 positions at 1/200 m,
   Int8 normals, sRGB colours, Uint16 bake UVs; pieces walls, metal, slats), `<name>-ao.png` (under a megapixel) and
   `manifest.json`. Not GLB: light-lint takes every GLB for a car body.
-- The game loads them with `?fin=1&finBake=stadium` (`bakedBuilding` in paddock.js) in the circuit's job, in the same
+- The game loads them by default under `?fin=1` (`?finBake=0` the plain boxes) (`bakedBuilding` in paddock.js) in the circuit's job, in the same
   frames and feet as the boxes, so the footprints, heights and collisions are the shipped ones; any failure builds the
   boxes. A phone takes the shapes without the shade pictures.
 - Figures (22 Dec): race control 1,058 triangles, 63 KB + 126 KB picture; garages 3,248 triangles, 195 KB + 458 KB
   picture (1024). Flown lap with the switch: 0 shader programs and 0 pictures inside a drawing.
+- Stage two (22 Dec): the green hall, the south building and its two-storey block, one grandstand bay laid as copies.
+- Stage three (22 Dec): the furniture's units (`FURNITURE`: a 2 m piece of the three-beam rail with its post and
+  spacers, 130 triangles; a 2 m wall block with its profile, joints and holes, 182), run with `--furniture` to bake only
+  them. The game lays each run as copies of the unit (`src/world/hml/furnkit.js` `layRun`: a section from the run's
+  point at its start to the one at its end, stretched and pitched), its PAINT faces (#ff00ff) in the section's colour.
+  The catch fence, lamp posts, tyres, marshal posts and boards are still the plain shapes.

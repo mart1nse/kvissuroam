@@ -194,6 +194,18 @@ function front(P, W, d) {
       for (let k = 0; k < (b.n ?? 4); k++) { const y = y1 - k * (b.pitch ?? 0.5); P.r(0, y - (b.w ?? 0.24), L, y, b.col); }
     }
     if (d.frieze) P.r(0, head + 0.12, L, head + 0.5, d.frieze);
+    if (d.belt && floors.length > 1) {   // a corbelled brick belt between the ground floor and the first (Wetterhoff's)
+      const t = d.belt, y = floors[1].sill - 0.95;
+      P.r(0, y, L, y + 0.62, t.col);
+      for (let x = 0.2; x < L - 0.3; x += 0.62) P.r(x, y + 0.08, x + 0.34, y + 0.5, t.block);
+      P.r(0, y + 0.62, L, y + 0.7, t.block);
+    }
+    if (d.banners) for (const f of d.banners.at) {   // long cloth banners hung down the front between the windows
+      const x = f * L, b = d.banners, y1 = head - 0.3, y0 = Math.max(g0 + 1.2, y1 - b.h);
+      P.r(x - 0.32, y0, x + 0.32, y1, b.cloth);
+      for (let k = 0; k < 3; k++) P.r(x - 0.32, y0 + 0.12 + k * 0.22, x + 0.32, y0 + 0.2 + k * 0.22, b.mark);
+      P.r(x - 0.06, y0 + 1.3, x + 0.06, y1 - 0.5, b.mark);
+    }
     if (roof > 0.4) darkRoof(P, L, top - roof, top, { cornice: d.trim || TRIM, col: d.roofCol });
     else P.r(0, top - 0.25, L, top, d.cap || 'rgba(40,40,44,0.55)');
   } });
@@ -248,6 +260,9 @@ const STREETS = [
   { at: [2751, 903], r: 30, d: { n: 5, kind: 'brick', wall: [150, 70, 50], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', fascia: '#e06a2a' }, parapet: 0.8 } }, // brick, orange shop
   { at: [2583, 735], r: 30, d: { n: 5, kind: 'smooth', wall: [235, 238, 242], ribbon: '#2f55a8', win: { pitch: 1.9, glass: '#33405a', frame: '#d0d2d6' }, shop: { h: 3.8, wall: '#6e6c6a', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1971 white and blue
   { at: [2362, 885], r: 30, d: { n: 5, kind: 'plaster', wall: [216, 216, 212], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e', awnings: '#2f7a5a' }, parapet: 0.8 } }, // 1962
+  // Wetterhoff's house (Palokunnankatu, Martin's street pictures of 22 Dec 2026): brick painted salmon pink, three floors
+  // of tall dark-framed windows, a corbelled belt over the ground floor, the green and white WETTERHOFFIN TALO banners
+  { at: [2752, 962], r: 30, d: { n: 3, kind: 'brick', wall: [196, 152, 136], trim: '#d6b4a4', plinth: { h: 0.7, type: 'plaster', col: '#8a7a72' }, win: { w: 1.15, pitch: 2.9, glass: '#2d3538', frame: '#3a3634' }, winH: 2.0, belt: { col: '#c69a88', block: '#a87c6c' }, banners: { at: [0.3, 0.62], h: 6, cloth: '#e8e4d4', mark: '#6aa84a' }, parapet: 0.8, cap: '#5a4a46' } }, // 1928 brick, Wetterhoff
   { at: [2764, 939], r: 30, d: { n: 4, kind: 'brick', wall: [120, 58, 44], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // 1928 dark brick
   { at: [2757, 989], r: 30, d: { n: 6, kind: 'plaster', wall: [190, 180, 110], win: { w: 1.2, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8, plinth: { h: 1.0, type: 'plaster', col: '#e8e4da' } } }, // 1974 olive render
   { at: [2379, 806], r: 30, d: { n: 5, kind: 'plaster', wall: [232, 232, 228], win: { w: 1.1, pitch: 2.4, glass: '#4a5468', frame: '#e6e0d6' }, shop: { h: 3.8, wall: '#7a7470', glass: '#3f4c5e' }, parapet: 0.8 } }, // white render

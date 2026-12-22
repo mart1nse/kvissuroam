@@ -7,6 +7,7 @@
 // (the zebras across the cross streets) and to a 3 cm lip at a courtyard's driveway, each over a smooth run.
 // LOOK ONLY: nothing of it reaches the ground's heights, the surfaces or the car (`?kerbwalk=0` without).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { grainy, metreUV } from '../grain.js';
 import { still } from '../../still.js';
 
@@ -21,7 +22,14 @@ const BLOCKS = [{
   line: [[2662.9, 1004.4], [2732.9, 977.1], [2785.9, 957.9]],
   hw: 3.0,
   // [side (+1 to the line's right in the map's x and z: south here, -1 north), from, to (m along the line), walk width]
-  walks: [[1, 9.5, 124.0, 3.4], [-1, 9.5, 124.0, 3.4]],
+  walks: [[1, 9.5, 124.0, 6.0], [-1, 9.5, 124.0, 3.4]],
+  // a parking bay: the kerb set back by `depth` between the bulges at the crossings, an S over `run` m each end (Martin's
+  // street pictures of 22 Dec 2026: cars along the south side, the kerb swinging out round them at each end); its setts
+  // are an area of the map (tools/fin/bake.py `_bay`, the same figures): [side, from, to, depth, run]
+  bays: [[1, 20, 112, 2.2, 3.5]],
+  // lamps hung on a wire across the street (the same pictures): metres along the line, and the wire's two ends (m from
+  // the line, north negative) on the house fronts
+  lamps: { at: [16, 44, 72, 100], ends: [-7.0, 12.5], up: 8.4, hang: 7.0, mid: 1.0 },
   // where the walk comes down: [side, from, to, lip (m over the street), run (m of the smooth fall each side)]
   cuts: [
     [1, -50, 9.5, 0, 1.8], [-1, -50, 9.5, 0, 1.8],            // the corner by the zebras (west)
@@ -29,6 +37,16 @@ const BLOCKS = [{
     [-1, 75.0, 79.0, 0.03, 1.5],                              // the courtyard's driveway on the north side
   ],
 }];
+
+function bayAt(s, side, bays) {
+  let d = 0;
+  for (const [bs, a, b, depth, run] of bays || []) {
+    if (bs !== side) continue;
+    const t = Math.min(1, Math.max(0, Math.min(s - a, b - s) / run));
+    d = Math.max(d, depth * t * t * (3 - 2 * t));
+  }
+  return d;
+}
 
 function lipAt(s, side, cuts) {
   let h = H;
@@ -66,25 +84,35 @@ function along(line, from, to, step, extra = []) {
 function walkGeometry(world, B, [side, from, to, W]) {
   // the cut points each get rows of their own so the falls are smooth
   const pos = [], col = [], idx = [];
-  const stone = [0.66, 0.66, 0.69], walk = [0.44, 0.435, 0.44], dark = [0.3, 0.3, 0.31];
+  const stone = [0.66, 0.66, 0.69], walk = [0.44, 0.435, 0.44], dark = [0.3, 0.3, 0.31], pale = [0.6, 0.595, 0.58];
   // (rows of their own at each cut's ends and where its falls end, so a lip is reached and flat where it should be)
   const keys = B.cuts.filter((c) => c[0] === side).flatMap(([, a, b, , run]) => [a - run, a, b, b + run]);
+  // (the bay's S curves get rows of their own every 0.35 m, so the kerb's swing is round)
+  for (const [bs, a, b, , run] of B.bays || []) {
+    if (bs !== side) continue;
+    for (const [s0, s1] of [[a, a + run], [b - run, b]]) for (let s = s0; s <= s1; s += 0.35) keys.push(s);
+  }
   const rows = along(B.line, from, to, 0.75, keys);
   // a cross-section: [offset from the line, height over the kerb's datum or 'g' for under the ground there, colour]
-  const NC = 7;
+  // (and in front of the kerb a pale band of flat stones a third of a metre wide, the gutter the pictures show between
+  // the setts and the granite)
+  const NC = 9, JOIN = 5;
   for (const [x, z, tx, tz, s] of rows) {
     const nx = -tz * side, nz = tx * side;            // out from the carriageway
-    const h = lipAt(s, side, B.cuts), y0 = world.heightAt(x + nx * B.hw, z + nz * B.hw);
-    const top = h, back = h + 0.015 * W;
-    const yb = world.heightAt(x + nx * (B.hw + W), z + nz * (B.hw + W));
+    const o = B.hw + bayAt(s, side, B.bays), w = B.hw + W - o;
+    const h = lipAt(s, side, B.cuts), y0 = world.heightAt(x + nx * o, z + nz * o);
+    const top = h, back = h + 0.015 * w;
+    const yb = world.heightAt(x + nx * (o + w), z + nz * (o + w));
     const sec = [
-      [B.hw, -0.06, dark],
-      [B.hw, Math.max(0, top - BEVEL), stone],
-      [B.hw + Math.min(BEVEL, top), top, stone],
-      [B.hw + CAP, top + 0.0015 * CAP, stone],
-      [B.hw + CAP, top + 0.0015 * CAP, walk],
-      [B.hw + W, back, walk],
-      [B.hw + W + 0.35, Math.min(back - 0.25, yb - y0 - 0.12), walk],
+      [o - 0.34, 0.012, pale],
+      [o - 0.01, 0.012, pale],
+      [o, -0.06, dark],
+      [o, Math.max(0, top - BEVEL), stone],
+      [o + Math.min(BEVEL, top), top, stone],
+      [o + CAP, top + 0.0015 * CAP, stone],
+      [o + CAP, top + 0.0015 * CAP, walk],
+      [o + w, back, walk],
+      [o + w + 0.35, Math.min(back - 0.25, yb - y0 - 0.12), walk],
     ];
     for (const [o, dy, c] of sec) {
       pos.push(x + nx * o, y0 + dy, z + nz * o);
@@ -93,7 +121,7 @@ function walkGeometry(world, B, [side, from, to, W]) {
   }
   for (let r = 0; r + 1 < rows.length; r++) {
     for (let k = 0; k + 1 < NC; k++) {
-      if (k === 3) continue;                           // (the stone's and the walk's colours meet at one place)
+      if (k === JOIN) continue;                        // (the stone's and the walk's colours meet at one place)
       const a = r * NC + k, b = a + 1, c = a + NC, d = c + 1;
       // (wound so the tops face up and the kerb's face looks at the street, on both sides: ChatGPT's replay of #2285, 22 Dec
       // 2026, found every top facing down, so the walk was drawn from below only)
@@ -109,10 +137,36 @@ function walkGeometry(world, B, [side, from, to, W]) {
   return g;
 }
 
+// The lamps hung on wires across the street: each wire two straight runs from the house fronts down to the lamp, a
+// shade of dark metal and under it the lit glass. One piece for the wires and shades, one for the glass.
+function lampGeometry(world, B) {
+  const L = B.lamps, wires = [], glass = [];
+  const grey = new THREE.Color(0x2c2e31);
+  const paint = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); return g; };
+  for (const s of L.at) {
+    const [[x, z, tx, tz]] = along(B.line, s, s + 0.01, 1);
+    const nx = -tz, nz = tx, at = (o) => [x + nx * o, z + nz * o];
+    const [lx, lz] = at(L.mid), ly = world.heightAt(lx, lz) + L.hang;
+    for (const e of L.ends) {
+      const [ex, ez] = at(e), ey = world.heightAt(ex, ez) + L.up;
+      const a = new THREE.Vector3(ex, ey, ez), b = new THREE.Vector3(lx, ly + 0.55, lz), len = a.distanceTo(b);
+      const g = new THREE.CylinderGeometry(0.012, 0.012, len, 4, 1, true);
+      g.applyMatrix4(new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)));
+      g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+      wires.push(paint(g, grey));
+    }
+    wires.push(paint(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 5, 1, true).translate(lx, ly + 0.35, lz), grey));
+    wires.push(paint(new THREE.CylinderGeometry(0.08, 0.34, 0.24, 14, 1, false).translate(lx, ly + 0.08, lz), grey));
+    glass.push(paint(new THREE.CylinderGeometry(0.3, 0.18, 0.08, 14, 1, false).translate(lx, ly - 0.08, lz), new THREE.Color(0xfff1d2)));
+  }
+  const strip = (gs) => { for (const g of gs) g.deleteAttribute('normal'); const m = mergeGeometries(gs); m.computeVertexNormals(); return m; };
+  return [strip(wires), strip(glass)];
+}
+
 // The pilot's walks, built once when the car comes within 450 m of the block and its ground is in.
 export function createKerbWalks(scene, world, { shadows = true } = {}) {
   const done = new Set();
-  let mat = null;
+  let mat = null, lampMat = null, glassMat = null;
   return {
     update(car) {
       if (!KERBWALK || !car) return;
@@ -129,6 +183,15 @@ export function createKerbWalks(scene, world, { shadows = true } = {}) {
           m.name = 'hml raised walk';
           m.castShadow = shadows; m.receiveShadow = shadows;
           group.add(m);
+        }
+        if (B.lamps) {
+          const [wg, gg] = lampGeometry(world, B);
+          lampMat ||= new THREE.MeshLambertMaterial({ vertexColors: true });
+          glassMat ||= new THREE.MeshBasicMaterial({ vertexColors: true });
+          const w = new THREE.Mesh(wg, lampMat), g = new THREE.Mesh(gg, glassMat);
+          w.name = 'hml hung lamps'; g.name = 'hml hung lamps glass';
+          w.castShadow = shadows;
+          group.add(w, g);
         }
         scene.add(group);
       }

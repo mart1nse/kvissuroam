@@ -10,6 +10,52 @@ import { jobs } from '../../jobs.js';
 import { Parts } from '../../race/landmarks.js';
 import { grainy, metreUV } from '../grain.js';
 import { cardOnly } from '../cardonly.js';
+import { DATA } from '../../city.js';
+
+// Stage one of the film-like pass (Martin, 22 Dec 2026, of ChatGPT's brief: "Target is to increase film like realism"):
+// race control and the garage row made in Blender with real depth (doors in reveals, recessed glazing behind mullions, a
+// deep roof fascia, the balcony on brackets, roller doors' slats) and their contact shade baked (tools/fin/blender/
+// build.py -> public/data/hml/bake/). Behind `?finBake=stadium` until judged against the boxes; the footprints, heights
+// and collisions are the boxes' own (the same outlines, frames and feet). On any failure the boxes are built instead.
+const FIN_BAKE = typeof location !== 'undefined' && /[?&]finBake=stadium\b/.test(location.search);
+const BAKE_URL = `${DATA}bake/`;
+
+// one baked building: its triangles (tools/fin/blender/build.py `export`) and its shade picture; null if either fails
+// (a phone takes the shapes alone: the shade's pictures are 1.3 megapixels, some 7 MB on the card with their mipmaps)
+function* bakedBuilding(name, phone) {
+  const got = {};
+  Promise.all([
+    fetch(`${BAKE_URL}${name}.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)),
+    phone ? null : new THREE.TextureLoader().loadAsync(`${BAKE_URL}${name}-ao.png`),
+  ]).then(([buf, tex]) => { got.buf = buf; got.tex = tex; }, () => { got.buf = null; });
+  const t0 = performance.now();
+  while (got.buf === undefined && performance.now() - t0 < 10000) yield 'wait';
+  if (!got.buf) return null;
+  const dv = new DataView(got.buf), pieces = [];
+  let o = 4;
+  for (let p = 0, np = dv.getUint32(0, true); p < np; p++) {
+    const n = dv.getUint32(o, true); o += 4;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++, o += 20) {
+      for (let k = 0; k < 3; k++) {
+        pos[i * 3 + k] = dv.getInt16(o + k * 2, true) / 200;
+        nor[i * 3 + k] = dv.getInt8(o + 8 + k) / 127;
+        col[i * 3 + k] = dv.getUint8(o + 12 + k) / 255;
+      }
+      uv[i * 2] = dv.getUint16(o + 16, true) / 65535; uv[i * 2 + 1] = dv.getUint16(o + 18, true) / 65535;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('uv1', new THREE.BufferAttribute(uv, 2));
+    pieces.push(g);
+    if (jobs.late()) yield;
+  }
+  const tex = got.tex;
+  if (tex) { tex.channel = 1; tex.flipY = true; tex.colorSpace = THREE.NoColorSpace; }
+  return { pieces, tex };
+}
 
 // a frame along a line: u metres along a -> b, v across (+v to the right of the way a -> b seen from above, z south)
 function frame(a, b) {
@@ -68,8 +114,35 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   const boxIn = (p, f, u, v, y, w, d, h, hex) => { const c = f.at(u, v); p.box(w, h, d, hex, c[0], y + h / 2, c[1], f.yaw); };
   const footOf = ([a, b, d], side = -1) => { const f = frame(a, b); return [f, ground([a, b, f.at(0, side * d), f.at(f.len, side * d), f.at(f.len / 2, side * d / 2)])]; };
 
+  // the baked buildings (stage one of the film-like pass), placed in the same frames as the boxes they stand for
+  const baked = {};
+  if (FIN_BAKE) {
+    for (const [name, outline] of [['racecontrol', TOWER], ['garages', GARAGES]]) {
+      const b = yield* bakedBuilding(name, phone);
+      if (!b) continue;
+      const [f, y] = footOf(outline);
+      const piece = new THREE.Group();
+      piece.name = `ahvenisto baked ${name}`;
+      const c = f.at(0, 0);
+      piece.position.set(c[0], y, c[1]); piece.rotation.y = f.yaw;
+      b.pieces.forEach((g, i) => {
+        // (pieces: the walls, the metal, and the roller doors' slats, which are too fine for the shade's picture)
+        const kind = i === 0 ? 'concrete' : 'metal', shade = i < 2 && !phone ? { aoMap: b.tex, aoMapIntensity: 1 } : {};
+        metreUV(g, kind);
+        g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, grainy(new THREE.MeshLambertMaterial({ vertexColors: true, ...shade }), kind));
+        m.name = `ahvenisto baked ${name} ${kind}`; m.castShadow = shadows; m.receiveShadow = true;
+        piece.add(m);
+      });
+      piece.updateMatrixWorld(true);
+      piece.traverse((m) => { m.matrixAutoUpdate = false; });
+      group.add(piece);
+      baked[name] = true;
+    }
+  }
+
   // ---- race control by the start line: a concrete ground floor, a glazed upper floor over the pit wall, a flat roof
-  {
+  if (!baked.racecontrol) {
     const [f, y] = footOf(TOWER), L = f.len, D = TOWER[2];
     boxIn(wall, f, L / 2, -D / 2, y - 0.5, L, D, 3.4, C.wallGrey);
     boxIn(wall, f, L / 2, -D / 2, y + 2.9, L, D, 0.25, C.base);                        // the floor's edge
@@ -106,7 +179,7 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   yield;
 
   // ---- the long narrow paddock structure: a row of pit garages, roller doors to the paddock (east)
-  {
+  if (!baked.garages) {
     const [f, y] = footOf(GARAGES), L = f.len, D = GARAGES[2], H = 2.55;
     boxIn(wall, f, L / 2, -D / 2, y - 0.4, L, D, H + 0.4, C.wall);
     boxIn(wall, f, L / 2, -D / 2, y + H, L + 0.5, D + 0.6, 0.18, C.roofLight);

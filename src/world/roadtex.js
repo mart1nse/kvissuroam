@@ -253,6 +253,14 @@ export function createRoadPainter(world, size) {
           for (let j = from[i + 1] - 1; j >= from[i]; j--) ctx.lineTo(x[j] - mx[j] * m * 1.6, z[j] - mz[j] * m * 1.6);
           ctx.closePath();
           ctx.fill();
+          // (and where the map's edge is metres short of the stone, the tarmac between them, or a loop of its painted edge stays there)
+          ctx.fillStyle = '#f00';
+          ctx.beginPath();
+          for (let j = from[i]; j < from[i + 1]; j++) ctx.lineTo(x[j], z[j]);
+          for (let j = from[i + 1] - 1; j >= from[i]; j--) ctx.lineTo(x[j] - mx[j] * m * 3, z[j] - mz[j] * m * 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ff0';
         }
         if (due(ctx)) yield;
       }

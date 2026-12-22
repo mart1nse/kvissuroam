@@ -262,7 +262,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_DIR, TOOME_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_DIR, TOOME_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
@@ -886,7 +886,10 @@ const lights = createLights(scene, quality.shadow);
 // 2026, the night's ideas: "keep the tree and house shadows still and only redraw what moves"; ?shadowcache=0 the old way).
 // Computers only: a phone casts no trees' shadows, its pass is the car's and a few things'.
 const SHADOW_STEP = 6;
-const shadowCache = !isTouch && params.get('shadowcache') !== '0' ? createShadowCache(renderer, lights.sun, scene) : null;
+// (?fin=1, CALM_SHADOW in src/city.js: the still part drawn in three frames, two on a phone, seldom while nothing changes, and
+// phones have it, an iPhone with little memory in one frame and one buffer; `&shadowparts=1`)
+const SHADOW_PARTS = CALM_SHADOW ? Math.min(3, Math.max(1, +(params.get('shadowparts') || (tightPhone ? 1 : isTouch ? 2 : 3)))) : 1;
+const shadowCache = (!isTouch || CALM_SHADOW) && params.get('shadowcache') !== '0' ? createShadowCache(renderer, lights.sun, scene, { parts: SHADOW_PARTS, calm: CALM_SHADOW }) : null;
 // what stands wholly behind something is left out of the frame's drawing (src/occlude.js): pages with the richer look
 const occlusion = createOcclusion(renderer, scene, camera, haze, RICH_LOOK || RICH_TOWN || params.get('occlude') === '1');
 // The light's height over the ground, the look's `sunh` (SUN HEIGHT, degrees; 26 as it has been): the sky's own sun stands
@@ -6730,7 +6733,7 @@ function frame(ts) {
       // (the water's pieces ask the card whether the frame showed any of them: the true mirror is drawn for those only)
       if (waterMirror) waterMirror.seeing = true;
       if (occlusion) { occlusion.frame(rawDt); occlusion.seeing = true; }
-      if (weighOff.shadow) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || lastFrame.car > 0);
+      if (weighOff.shadow) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || lastFrame.car > 0, jobs.pending === 0 && !warmer?.waiting);
       try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow) shadowCache?.done(); }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a

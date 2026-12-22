@@ -12,20 +12,36 @@
 // It works inside three's own shadow pass (renderer.shadowMap.render, wrapped), so three's own depth materials,
 // programs and matrices are the ones used: no program more. Only the frame's own drawing (`arm` before drawScene); the
 // car's look round and the water's mirror draw with the shadow as it stands, as before. ?shadowcache=0 the old way.
+//
+// Calmer still (`calm`; Martin, 22 Dec 2026, of the review of Strada Passo Sera: "Do 1 2 5 6 7 8 ... under fin=1"; the
+// eighth of its ideas; CALM_SHADOW in src/city.js, `&shadowparts=1` whole again): a page with it draws the still part in
+// `parts` frames, not one. A second kept buffer takes it piece by piece, a share of the casters a frame, while the shadow
+// on the screen stands as it was, box and all, and the two change places when the last share is in: at 100 km/h the box
+// moves four or five times a second, and each time was one frame that drew 60 to 130 pieces more than its neighbours.
+// Standing still with nothing being built it is drawn again every two seconds, not twice a second (`quiet`). And phones
+// have it: their shadow pass drew every wall, car and pole round the car again in every frame. (Old and new are not faded
+// into one another as in that game: its sun moves, ours stands, and the box moves by whole pixels of its picture, so
+// what stood in both is the same to the pixel, and what comes in does so at the box's edge, where the shadow fades.)
 import * as THREE from 'three';
 
 // roots of things that move by themselves and cast the sun's shadow (a place adds its own; gone from the scene, skipped)
 export const MOVING = new Set();
 // how long the still part may stand unredrawn, s
 const REFRESH = 0.5;
+const REFRESH_QUIET = 2;         // (the same with nothing being built and the box standing, `calm`)
 // how long a thing that moved is drawn with what moves after it last moved, s
 const REST = 2;
 
-export function createShadowCache(renderer, sun, scene) {
+// parts: in how many frames the still part is drawn (1: in one, one kept buffer); calm: seldom while nothing changes
+export function createShadowCache(renderer, sun, scene, { parts = 1, calm = false } = {}) {
   const sm = renderer.shadowMap, gl = renderer.getContext(), state = renderer.state, props = renderer.properties;
   const orig = sm.render;
-  let armed = false, dirty = true, since = 0, dt = 0, player = null, did = false;
+  let armed = false, dirty = true, whole = true, since = 0, dt = 0, player = null, did = false;
   let fbo = null, rb = null, w = 0, h = 0, lastMap = null;
+  // (the second buffer the next still part is drawn into, a share a frame: `at` is which share comes next, -1 none; it
+  // is given to three.js as a target of our own, a framebuffer of depths with no colours, so its own pass draws into it)
+  const next = { fbo: null, rb: null, rt: null, part: -1, at: new THREE.Vector3() }, SHARE = 1 << 28;
+  let checked = false, dead = false, partDraws = 0;
   const at = new THREE.Vector3(NaN, 0, 0), way = new THREE.Vector3();
   const roots = [], skip = new Set();
   // what casts in the kept part, and how each stood when it was drawn (a matrix's first and last column, the
@@ -88,18 +104,78 @@ export function createShadowCache(renderer, sun, scene) {
       else { movers.delete(o); dirty = true; why.rest++; }                  // (rested: back into the kept part)
     }
   }
+  function depths() {
+    const r = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, r);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);      // (three's shadow depth: DepthFormat, UnsignedIntType)
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    const f = gl.createFramebuffer();
+    state.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r);
+    state.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return [f, r];
+  }
   function ensure(map) {
     if (fbo && w === map.width && h === map.height) return;
     if (fbo) { gl.deleteFramebuffer(fbo); gl.deleteRenderbuffer(rb); }
+    if (next.fbo) { gl.deleteFramebuffer(next.fbo); gl.deleteRenderbuffer(next.rb); next.fbo = null; }
     w = map.width; h = map.height;
-    rb = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);      // (three's shadow depth: DepthFormat, UnsignedIntType)
-    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
-    fbo = gl.createFramebuffer();
-    state.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
-    state.bindFramebuffer(gl.FRAMEBUFFER, null);
+    [fbo, rb] = depths();
+    next.part = -1;
+    if (parts > 1) {
+      [next.fbo, next.rb] = depths();
+      next.rt = new THREE.WebGLRenderTarget(w, h);
+      renderer.setRenderTargetFramebuffer(next.rt, next.fbo);
+    }
+  }
+  // The casters shared out among the frames: each its own bit in its layers (28 up; the cameras look at none of those),
+  // so three's own pass, asked for that layer alone, draws that share. As many triangles near the box in each.
+  const load = new Float64Array(8), mid = new THREE.Vector3();
+  function share() {
+    skip.clear();
+    for (let i = 0; i < roots.length; i++) skip.add(roots[i]);
+    for (const o of movers.keys()) skip.add(o);
+    casters.length = 0;
+    collect(scene);
+    if (snap.length < casters.length * 8) snap = new Float64Array(casters.length * 10);
+    load.fill(0);
+    const c = next.at, all = ~(((1 << parts) - 1) * SHARE);
+    for (let i = 0; i < casters.length; i++) {
+      const o = casters[i], g = o.geometry, b = o.boundingSphere || g.boundingSphere;
+      put(o, i * 8);
+      if (o.layers.mask === 0) continue;                                     // (held by the warmer: not in the picture yet)
+      let k = 0;
+      for (let j = 1; j < parts; j++) if (load[j] < load[k]) k = j;
+      let far = false;
+      if (b) { mid.copy(b.center).applyMatrix4(o.matrixWorld); far = Math.hypot(mid.x - c.x, mid.z - c.z) > b.radius + 180; }
+      if (!far) load[k] += 300 + ((g.index ? g.index.count : g.attributes.position?.count || 0) / 3) * (o.isInstancedMesh ? Math.max(1, o.count) : 1);
+      o.layers.mask = (o.layers.mask & all) | (SHARE << k);
+    }
+  }
+  // the sun and its target stood where a box is, for three's own working out of the shadow's matrix
+  function stand(p) {
+    const s = sun.matrixWorld.elements, t = sun.target.matrixWorld.elements;
+    t[12] = p.x; t[13] = p.y; t[14] = p.z; s[12] = p.x + way.x; s[13] = p.y + way.y; s[14] = p.z + way.z;
+  }
+  // one share of the next still part, with what moves out of it (the shadow on the screen stands meanwhile)
+  function drawShare(lights, sc, camera) {
+    if (next.part === 0) { next.at.copy(sun.target.position); share(); }
+    const hid = [], map = sun.shadow.map, cam = sun.shadow.camera, clear = renderer.clear, bits = cam.layers.mask;
+    for (let i = 0; i < roots.length; i++) if (roots[i].visible) { hid.push(roots[i]); roots[i].visible = false; }
+    for (const o of movers.keys()) if (o.visible) { hid.push(o); o.visible = false; }
+    stand(next.at);
+    cam.layers.mask = SHARE << next.part;
+    sun.shadow.map = next.rt;
+    if (next.part > 0) renderer.clear = noClear;
+    sm.needsUpdate = true;
+    try { orig.call(sm, lights, sc, camera); } finally { renderer.clear = clear; cam.layers.mask = bits; sun.shadow.map = map; for (let i = 0; i < hid.length; i++) hid[i].visible = true; }
+    did = true; partDraws++;
+    if (++next.part < parts) return;
+    next.part = -1;
+    let x = fbo; fbo = next.fbo; next.fbo = x;
+    x = rb; rb = next.rb; next.rb = x;
+    renderer.setRenderTargetFramebuffer(next.rt, next.fbo);
+    at.copy(next.at); since = 0; statics++;
   }
   function blit(src, dst) {
     state.bindFramebuffer(gl.READ_FRAMEBUFFER, src);
@@ -119,14 +195,21 @@ export function createShadowCache(renderer, sun, scene) {
     moves++;
   }
   sm.render = function (lights, sc, camera) {
-    if (!armed || sc !== scene) return orig.call(sm, lights, sc, camera);
+    if (!armed || sc !== scene || dead) return orig.call(sm, lights, sc, camera);
     armed = false;
     if (lights.length !== 1 || lights[0] !== sun) { sm.needsUpdate = true; return orig.call(sm, lights, sc, camera); }
     const rt = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
     gather();
     look();
     let map = sun.shadow.map, mp = map && props.get(map).__webglFramebuffer;
-    if (dirty || !mp || map !== lastMap) {
+    // (a share a frame, once there is a kept part to stand meanwhile: not at a jump, `stir`)
+    if (parts > 1 && mp && map === lastMap && !whole && next.fbo && w === map.width && h === map.height) {
+      if (dirty && next.part < 0) { next.part = 0; dirty = false; }
+      if (next.part >= 0) drawShare(lights, sc, camera);
+      stand(at);
+      if (!roots.length && !movers.size) { sun.shadow.updateMatrices(sun, camera); }
+      blit(fbo, mp);
+    } else if (dirty || !mp || map !== lastMap) {
       // the still part: what moves out of it, drawn whole, kept
       const hid = [];
       for (let i = 0; i < roots.length; i++) if (roots[i].visible) { hid.push(roots[i]); roots[i].visible = false; }
@@ -137,7 +220,9 @@ export function createShadowCache(renderer, sun, scene) {
       if (!mp) return;
       ensure(map);
       blit(mp, fbo);
-      lastMap = map; dirty = false; since = 0; statics++; did = true;
+      lastMap = map; dirty = whole = false; since = 0; statics++; did = true; next.part = -1;
+      // (asked of the card once: one that cannot copy its depths so has three's own pass again, every frame whole)
+      if (!checked) { checked = true; if (gl.getError() !== gl.NO_ERROR) { dead = true; console.warn('shadow: this card cannot keep its shadow; drawn whole each frame'); sm.needsUpdate = true; return orig.call(sm, lights, sc, camera); } }
       at.copy(sun.target.position); way.copy(sun.position).sub(sun.target.position);
       record();
     } else blit(fbo, mp);
@@ -151,25 +236,29 @@ export function createShadowCache(renderer, sun, scene) {
     // 20 Dec 2026): the half-second redraw of the still part waits for a frame that sends nothing, a second at most;
     // a step of the box, the sun turning and things that moved or rested are drawn at once (the kept part would
     // stand in the wrong place). The look round and the water's mirror give way to a frame that drew it (`did`).
-    arm(dtNow, car, busy = false) {
+    // quiet: nothing is being built or let into the picture (`calm`: the still part again every two seconds, not twice a second)
+    arm(dtNow, car, busy = false, quiet = false) {
       player = car; did = false;
-      if (!sm.enabled || !sun.castShadow) { dirty = true; armed = false; return; }
+      if (dead) { sm.autoUpdate = true; return; }
+      if (!sm.enabled || !sun.castShadow) { dirty = whole = true; armed = false; return; }
       sm.autoUpdate = false;
       dt = dtNow; since += dtNow;
-      if (since >= REFRESH && (!busy || since >= REFRESH * 2)) { dirty = true; why.refresh++; }
-      else if (at.distanceToSquared(sun.target.position) > 1e-4) { dirty = true; why.box++; }
-      else { const dx = sun.position.x - sun.target.position.x - way.x, dy = sun.position.y - sun.target.position.y - way.y, dz = sun.position.z - sun.target.position.z - way.z; if (dx * dx + dy * dy + dz * dz > 1e-4) { dirty = true; why.sun++; } }
+      const every = calm && quiet ? REFRESH_QUIET : REFRESH;
+      if (next.part < 0 && since >= every && (!busy || since >= every * 2)) { dirty = true; why.refresh++; }
+      else if ((next.part < 0 ? at : next.at).distanceToSquared(sun.target.position) > 1e-4) { dirty = true; why.box++; }
+      else { const dx = sun.position.x - sun.target.position.x - way.x, dy = sun.position.y - sun.target.position.y - way.y, dz = sun.position.z - sun.target.position.z - way.z; if (dx * dx + dy * dy + dz * dz > 1e-4) { dirty = whole = true; why.sun++; } }
       armed = true;
     },
     // the frame's drawing is done: every other drawing (stills, the menu's) as three does it
     done() { armed = false; sm.autoUpdate = true; },
     // the still part again at the next frame (a jump, a level's change)
-    stir() { dirty = true; },
+    stir() { dirty = whole = true; },
     // the still part was drawn whole in this frame (after the frame's drawing)
     get did() { return did; },
     // a frame drawn without the cache (the effect weigh's shadow off): nothing drawn whole in it
     idle() { did = false; },
     get statics() { return statics; },
+    get shares() { return partDraws; }, get parts() { return parts; }, get dead() { return dead; },
     get moves() { return moves; },
     get movers() { return movers.size; },
     get learnt() { return learnt; },

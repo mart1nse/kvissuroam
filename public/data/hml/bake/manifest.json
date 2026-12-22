@@ -64,18 +64,54 @@
    "pieces": 2,
    "tris": 130,
    "bin": 7812,
-   "ao": 46247,
+   "ao": 51182,
    "aoSize": 256,
-   "hash": "c4e8c950ed3e"
+   "hash": "ed91572e31fd"
   },
   "wallblock": {
-   "unit": 2.0,
+   "unit": 3.0,
    "pieces": 2,
-   "tris": 182,
-   "bin": 10932,
-   "ao": 43427,
+   "tris": 166,
+   "bin": 9972,
+   "ao": 52220,
    "aoSize": 256,
-   "hash": "365cc2cde0ea"
+   "hash": "4c4f1a741e0e"
+  },
+  "tyres": {
+   "unit": 0.64,
+   "pieces": 2,
+   "tris": 400,
+   "bin": 24012,
+   "ao": 61362,
+   "aoSize": 256,
+   "hash": "81b513d81059"
+  },
+  "fencepost": {
+   "unit": 2.0,
+   "pieces": 3,
+   "tris": 78,
+   "bin": 4696,
+   "ao": 10730,
+   "aoSize": 128,
+   "hash": "0dfe7cf89ce3"
+  },
+  "lamppost": {
+   "unit": 1.0,
+   "pieces": 3,
+   "tris": 144,
+   "bin": 8656,
+   "ao": 24393,
+   "aoSize": 256,
+   "hash": "bef97b578726"
+  },
+  "marshal": {
+   "unit": 1.0,
+   "pieces": 3,
+   "tris": 190,
+   "bin": 11416,
+   "ao": 52865,
+   "aoSize": 256,
+   "hash": "91c7a5b2fe1f"
   }
  }
 }

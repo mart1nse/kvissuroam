@@ -34,17 +34,47 @@ function split(pieces) {
 }
 
 // a unit, ready to lay: null when its files cannot be had (the run's plain shapes are built then)
-export function* furnitureUnit(name, grain) {
+export function* furnitureUnit(name, grain, unit = 2) {
   const b = yield* bakedBuilding(name, false);
   if (!b) return null;
   const { paint, own } = split(b.pieces);
   for (const g of [paint, own]) if (g) metreUV(g, grain);
   const shade = b.tex ? { aoMap: b.tex, aoMapIntensity: 0.7 } : {};      // (whole, a rail's folds read as black stripes far off)
   return {
-    paint, own, unit: 2,
+    paint, own, unit,
     paintMat: grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, ...shade }), grain),
     ownMat: grainy(new THREE.MeshLambertMaterial({ vertexColors: true, ...shade }), grain),
   };
+}
+
+// copies of a unit standing on their own: list of [x, y, z, yaw, colour], the unit's +v turned to yaw's way
+// (yaw = atan2(fx, fz) for a thing facing f); in clumps of at most `per`, each with one sphere for both its pieces
+export function placeUnits(kit, list, { shadows = false, within = 420, name = 'unit', per = 60 } = {}) {
+  const out = [], up = new THREE.Vector3(0, 1, 0);
+  for (let o = 0; o < list.length; o += per) {
+    const part = list.slice(o, o + per), ms = [];
+    if (kit.paint) ms.push(new THREE.InstancedMesh(kit.paint, kit.paintMat, part.length));
+    if (kit.own) ms.push(new THREE.InstancedMesh(kit.own, kit.ownMat, part.length));
+    part.forEach(([x, y, z, yaw, c], k) => {
+      _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(up, yaw), _s.set(1, 1, 1));
+      ms.forEach((m) => m.setMatrixAt(k, _m));
+      if (kit.paint) ms[0].setColorAt(k, c);
+    });
+    finish(ms, { shadows, within, name });
+    out.push(...ms);
+  }
+  return out;
+}
+
+function finish(ms, { shadows, within, name }) {
+  const sphere = new THREE.Sphere();
+  ms.forEach((m, k) => { m.computeBoundingSphere(); if (k) sphere.union(m.boundingSphere); else sphere.copy(m.boundingSphere); });
+  for (const m of ms) {
+    m.boundingSphere = sphere.clone();
+    m.name = `ahvenisto ${name}`;
+    m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    m.userData.within = within;
+  }
 }
 
 // the sections of a run: q its points, hs the ground under them; colourAt(j) the colour of its j-th section. Both
@@ -75,15 +105,7 @@ export function* layRun(kit, q, hs, colourAt, { shadows = false, within = 420, n
     a = b;
     if (jobs.late()) yield;
   }
-  const sphere = new THREE.Sphere();
-  for (const m of [pm, om]) if (m) { m.computeBoundingSphere(); if (sphere.isEmpty()) sphere.copy(m.boundingSphere); else sphere.union(m.boundingSphere); }
-  for (const m of [pm, om]) {
-    if (!m) continue;
-    m.boundingSphere = sphere.clone();
-    m.name = `ahvenisto ${name}${m === pm ? ' paint' : ''}`;
-    m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false;
-    m.userData.within = within;
-    out.push(m);
-  }
+  out.push(...[pm, om].filter(Boolean));
+  finish(out, { shadows, within, name });
   return out;
 }

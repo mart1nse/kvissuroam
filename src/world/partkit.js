@@ -61,7 +61,7 @@ function material(ao, weave) {
 // items(I, h, sector, out): the parts of one house pushed into `out`, N figures each
 // ready(): the parts are in the scene
 // weave: some of its units are netting or bars (WEAVE)
-export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false }) {
+export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false, send = null }) {
   const R = Math.max(...units.map((u) => u[1])), kits = [], known = new Map();
   let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0;
   world.onSectorLoad(() => { come ||= performance.now(); });      // (a square that has come since the last filling)
@@ -71,7 +71,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     const t0 = performance.now();
     while (got.buf === undefined && performance.now() - t0 < 15000) yield 'wait';
     if (!got.buf) return;
-    if (got.tex) { got.tex.flipY = true; got.tex.colorSpace = THREE.NoColorSpace; got.tex.anisotropy = 4; }
+    if (got.tex) { got.tex.flipY = true; got.tex.colorSpace = THREE.NoColorSpace; got.tex.anisotropy = 4; send?.(got.tex); yield 'frame'; }       // (to the card now, not in the drawing that first shows a part)
     const dv = new DataView(got.buf), mat = material(got.tex, weave);
     for (let k = 0, o = 4; k < dv.getUint32(0, true); k++) {
       const n = dv.getUint32(o, true); o += 4;

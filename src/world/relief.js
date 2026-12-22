@@ -17,6 +17,7 @@ import { TOOME_PREVIEW, TLN_PREVIEW, FINE_FRONTS, HOUSE_SQUARES } from '../city.
 import { layFronts } from './prn/frontfine.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
+import { bytes3 } from './cardonly.js';
 
 const REACH = 2.3, NEAR = 95, CELL = 48;
 let material = null;
@@ -329,10 +330,11 @@ export function* addRelief(group, fronts, late) {
     }
     if (!G.idx.length) continue;
     const g = new THREE.BufferGeometry(), nv = G.pos.length / 3;
-    const nor = Int8Array.from(G.nor, (v) => Math.round(v * 127)), col = Uint8Array.from(G.col, (v) => Math.min(255, Math.round(v * 255)));
+    const nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4);
+    for (let k = 0; k < nv * 3; k++) { const at = (k / 3 | 0) * 4 + k % 3; nor[at] = Math.round(G.nor[k] * 127); col[at] = Math.min(255, Math.round(G.col[k] * 255)); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+    g.setAttribute('normal', bytes3(nor));
+    g.setAttribute('color', bytes3(col));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
     g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(G.idx, 1) : new THREE.Uint16BufferAttribute(G.idx, 1));
     g.computeBoundingSphere();

@@ -12,15 +12,15 @@ import { gunzipSync } from 'node:zlib';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').slice(5);
 const CITY = (process.argv.find((a) => a.startsWith('city=')) || 'city=tartu').slice(5);
-// (its switch off; its laps; its file, or Tartu's folder of one a map square; where the drawing is compared: Karlova, the old
+// (its switch off; its laps; its file, or its folder of one a map square; where the drawing is compared: Karlova, the old
 // town, Annelinn and Tammelinn; the old town and Endla; Rapla's church and Jaama tn)
-const { OFF, laps, file, DRAWN } = {
-  tartu: { OFF: 'toome=0', laps: ['track', 'raadi', 'dragpath'], DRAWN: [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]] },
-  parnu: { OFF: 'prnrev=0', laps: ['audru', 'audrurx'], file: 'public/data/prn/town/walks.bin', DRAWN: [[3230, 2160], [2790, 1870]] },
+const { OFF, laps, file, dir, DRAWN } = {
+  tartu: { OFF: 'toome=0', laps: ['track', 'raadi', 'dragpath'], dir: 'public/data/tartu/walks/', DRAWN: [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]] },
+  parnu: { OFF: 'prnrev=0', laps: ['audru', 'audrurx'], dir: 'public/data/prn/town/walks/', DRAWN: [[3230, 2160], [2790, 1870]] },
   rapla: { OFF: 'rplrev=0', laps: ['rapla', 'raplasm'], file: 'public/data/rpl/town/walks.bin', DRAWN: [[-2765, 2100], [-440, 3640]] },
 }[CITY];
 const root = new URL('../../', import.meta.url), lap = laps.flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
-const files = (file ? [file] : readdirSync(new URL('public/data/tartu/walks/', root)).filter((f) => f.endsWith('.bin')).map((f) => `public/data/tartu/walks/${f}`))
+const files = (file ? [file] : readdirSync(new URL(dir, root)).filter((f) => f.endsWith('.bin')).map((f) => dir + f))
   .map((f) => { const b = readFileSync(new URL(f, root)); return b[0] === 0x1f ? gunzipSync(b) : b; });
 // the lines as walks.js reads them
 const lines = [];
@@ -112,9 +112,15 @@ for (const [i, q] of r.cars.entries()) if ((q[2] === null || q[2] <= 1) && !q[4]
   const g = __game, a = Math.atan2(nx, -nz) + 0.85;
   await g.world.loadAround(x, z, 40);
   g.renderer.render = () => {};
-  g.place({ x: x - nx * 2, z: z - nz * 2, yaw: a }); g.sim(0.5, {});
-  for (let k = 0; k < 160; k++) { g.sim(1 / 60, { up: g.car.vx < 4 ? 0.5 : 0 }); if ((g.car.x - x) * nx + (g.car.z - z) * nz > 0.6) return false; }
-  return true;
+  // (some tries: what stands there may still be building itself on this page)
+  for (let n = 0; n < 5; n++) {
+    g.place({ x: x - nx * 2, z: z - nz * 2, yaw: a }); g.sim(0.5, {});
+    let over = false;
+    for (let k = 0; k < 160 && !over; k++) { g.sim(1 / 60, { up: g.car.vx < 4 ? 0.5 : 0 }); over = (g.car.x - x) * nx + (g.car.z - z) * nz > 0.6; }
+    if (!over) return true;
+    await new Promise((f) => setTimeout(f, 2000));
+  }
+  return false;
 }, pick[i]);
 const came = r.cars.filter((q) => q[2] !== null && (q[2] > 1 || !q[4])), walled = r.cars.filter((q) => (q[2] === null || q[2] <= 1) && q[4]);
 say(came.length >= 14 && came.length + walled.length === r.cars.length, `a car at 4 m/s got over ${came.length} of ${r.cars.length}, at ${walled.length} its nose met the house behind first, or a post that stands there without the kerb too`);

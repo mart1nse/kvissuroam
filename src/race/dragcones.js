@@ -52,8 +52,13 @@ export function createCones({ group, spots, groundY, mid, sound = null, size = 1
   // (the foot a darker orange than the body: it reads on the grey runway, as the black one did not)
   const foot = new THREE.InstancedMesh(g.foot, new THREE.MeshLambertMaterial({ color: footColor }), n);
   const meshes = [body, bands, foot];
-  // (they fly about, and the strip's own box is far bigger than where a cone can land)
-  for (const m of meshes) { m.frustumCulled = false; group.add(m); }
+  // (they fly about, so their bounds are the spots' own and 90 m more all round, further than a cone can land; without any
+  // the Audru circuit's were drawn in every picture of a drive through Pärnu's centre, 5 km off, 22 Dec 2026)
+  let sx = 0, sz = 0, sr = 0;
+  for (const [x, z] of spots) { sx += x / n; sz += z / n; }
+  for (const [x, z] of spots) sr = Math.max(sr, Math.hypot(x - sx, z - sz));
+  const round = new THREE.Sphere(new THREE.Vector3(sx, n ? groundY(sx, sz) : 0, sz), sr + 90);
+  for (const m of meshes) { m.boundingSphere = round; group.add(m); }
 
   // the points of a cone that meet the ground, from its middle of weight: the foot's eight corners and the tip
   const corners = [];

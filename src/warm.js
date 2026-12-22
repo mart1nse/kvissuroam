@@ -398,6 +398,8 @@ export const warm = {
   readyUnseen() { if (!off) readyUnseen(); },
   // what `fn` adds to the scene is held back until it is ready to be drawn
   scope(fn) { depth++; try { return fn(); } finally { depth--; } },
+  // (the other way round: what fn adds is not held back. For a piece whose buffers, pictures and program are all on the card already)
+  outside(fn) { const d = depth; depth = 0; try { return fn(); } finally { depth = d; } },
   get waiting() { return held.size; },
   // what the last tick did, in words ('' when nothing much): for the hitch line
   get did() { return did; },

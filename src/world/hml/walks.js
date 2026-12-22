@@ -10,7 +10,7 @@
 // And Tartu's centre and Karlova under ?fin=1 (22 Dec 2026, Martin: "include in these areas real life pavement, kerbs, with
 // correct heights etc. do not change any kerbs in the track"): the same lines from a laser flight (tools/tartu/walks.py,
 // 'TWK1'), each point with its measured kerb, the grass strip between the kerb and the
-// pavement and how high the pavement's back lies over the map's ground. All of Tartu's come a map square at a time
+// pavement and how high the pavement's back lies over the map's ground. All of Tartu's and Pärnu's come a map square at a time
 // (tartu/walks/<square>.bin, tools/tartu/walks.py `squares`): asked for with the square and gone with it, 0.3 MB on the page
 // round the car where the whole city's lists held 7; a square is not ready before its kerbs are, so nothing stands on
 // the flat ground. A line's marked parts are a neighbour's, reaching in: felt, not drawn.

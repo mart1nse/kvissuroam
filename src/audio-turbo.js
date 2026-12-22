@@ -4,7 +4,7 @@
 // - 'vent': a blow-off valve open to the air (F40). A knock as it pops open, a first blast, then the
 //   valve flutters on its spring and the air goes in pulses of steam, each one lower than the last and
 //   further apart, as the pressure runs out: "PSSH-sh-sh-sh-sh". A low chuff under it gives it weight.
-// - 'recirc': a diverter valve that sends the air back round to the intake (Audi 200, the bus): a muffled,
+// - 'recirc': a diverter valve that sends the air back round to the intake (Audi 200, the bus, the 530d): a muffled,
 //   gently pulsing whoosh, and if it opens a touch late, the compressor surges first: the "stu-tu-tu"
 //   flutter of air bouncing back through the compressor wheel.
 // - 'diesel': no throttle and no valve (the Passat TDI): only a soft breath of air as the boost bleeds off.

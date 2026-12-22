@@ -92,8 +92,8 @@ export const HML = CITY === 'hameenlinna';
 // alike; ?city=tartu is the page as it is. Visual only: nothing a car touches, times or is judged by changes under it
 // (tools/toome-parity.mjs holds that). ?toome=0 on a flagged page is the same page without it, for side by side looks.
 export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
-// (the map squares of its old centre and Karlova, whose houses, kerbs and pavements are drawn as they stand there, are
-// HOUSE_SQUARES under this: src/world/tartu/houses.js)
+// (the map squares of its old centre, Karlova and the Toomemägi lap, whose houses are drawn as they stand there, and in the
+// first two the kerbs and pavements too, are HOUSE_SQUARES under this: src/world/tartu/houses.js)
 // Pärnu's Blender revamp, not live (Martin 22 Dec 2026: "start pärnu blender realism revamp aswell. put behind fin=1 ... in
 // pärnu tackle all the track side boxes and whatever else was hand built. then move on to the city"): a Pärnu page whose
 // address says ?fin=1 shows it. Visual only at the circuit and its rallycross: nothing a car touches there changes

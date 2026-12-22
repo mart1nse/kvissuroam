@@ -116,6 +116,7 @@ function darkTimber(P, W) {                        // 6 Lai: dark boards, a whit
   if (!W.front || len < 8) return;
   P.r(len * 0.66, P.y0, len, top, '#ecebe7');
   P.grad(len * 0.56, 0.4, len * 0.64, top - 0.3, '#8fa5b6', '#4d6073');
+  P.relief?.panes.push([len * 0.55, len * 0.65]);                                 // (no rain pipe down over the glass: frontAt)
   for (let y = 0.4; y < top - 0.3; y += 1.5) P.r(len * 0.56, y, len * 0.64, y + 0.06, '#e6e6e2');
   P.r(len * 0.56, 0.4, len * 0.565, top - 0.3, '#e6e6e2'); P.r(len * 0.635, 0.4, len * 0.64, top - 0.3, '#e6e6e2');
   P.r(0, P.y0, len * 0.56, 2.4, '#2f2c2b');                                      // the parking under the house
@@ -127,6 +128,7 @@ function glassOffice(P, W) {                       // 8 Lai: two floors of glass
   const len = W.len, top = P.y1;
   P.r(0, P.y0, len, top, '#bfc1c3');
   P.r(0, P.y0, len, 0.5, '#8d8f91');
+  P.relief?.panes.push([0.3, len - 0.3]);
   for (const [a, b] of [[0.5, 3.4], [3.9, top - 0.9]]) {
     if (b - a < 1) continue;
     P.grad(0.2, a, len - 0.2, b, '#7d93a6', '#3f5162');

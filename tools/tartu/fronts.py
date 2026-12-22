@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sheets of Tartu's real house fronts: for each house the photograph that shows its street wall best,
 cut out round it, thirty to a sheet, so the kind of house, its storeys, its rows of windows and its door can be read
-off (tools/tartu/looks.json is what was read).
+off (tools/tartu/looks.txt is what was read; a house it has already is left out).
 
   python3 tools/tartu/fronts.py <images.jsonl> <workdir> <square> [<square> ...]      (a square as 3_7)
 
@@ -52,15 +52,22 @@ def main():
                 continue
             ws, used = W.walls_of(s, a, e)
             if ws:
-                s['hs'].append(dict(a=a, base=int(s['B'][a]), walls=ws, lap=W.by_lap(ws)))
+                s['hs'].append(dict(a=a, base=int(s['B'][a]), walls=ws))
         sqs[k] = s
+    known = {}                                                    # (the houses looks.txt has already, by their front's middle)
+    for ln in open(os.path.join(HERE, 'looks.txt')):
+        f = ln.split('#')[0].split()
+        if f and f[0][0] == '[':
+            sq = tuple(map(int, f[0][1:-1].split('_')))
+        elif f:
+            known.setdefault(sq, []).append((float(f[0]), float(f[1])))
     segs = segs_of(sqs)
     mid = (segs[:, :2] + segs[:, 2:]) / 2
     stree = cKDTree(mid)
     picks = []
     for k, s in sqs.items():
         for h in s['hs']:
-            if h['lap']:
+            if any(math.hypot(w['x'] + w['ux'] * w['L'] / 2 - x, w['z'] + w['uz'] * w['L'] / 2 - z) < 2.2 for x, z in known.get(k, []) for w in h['walls']):
                 continue
             cand = []
             for wi, w in enumerate(h['walls']):

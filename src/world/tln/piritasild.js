@@ -37,6 +37,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { setHouseColours, leafyPlants } from '../streetkit.js';
+import { FORGE, offer } from '../forge.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // a frame on the map: origin o, u the unit way from o towards a, w square to it (to the left of u seen from above);
@@ -160,6 +161,7 @@ export function shapes() {
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    if (FORGE) offer(m, pos, col, pos.length / 3);          // (the piece as Blender made it takes its place, if there is one)
     return m;
   }
   return { quad, tri, wall, box, bar, post, flat, prism, hip, gable, win, mesh, count };

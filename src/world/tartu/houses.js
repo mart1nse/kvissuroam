@@ -7,8 +7,9 @@
 //    sizes, a window a hole with the pane inside the wall (worked out in the pixel, src/world/hml/houses.js)
 //  - a house's colours stand once in one small table on the card (looks.bin), not on every corner: a square's houses
 //    take some two thirds of what the generic ones do there
-//  - a house a place has taken apart by hand (`hide`, `cut`, `plain`... in walls.extra) and the houses along the Toomemägi lap
-//    go to the generic builder as before; a colour set by hand is kept.
+//  - a house a place has taken apart by hand (`hide`, `cut`, `plain`... in walls.extra) goes to the generic builder as before; a
+//    colour set by hand is kept, and one painted by hand has its other sides in the paint's own kind and colours
+//    (tools/tartu/painted.txt). The Toomemägi lap's houses too since the same evening ("start with the toomemägi lap").
 // Pärnu's whole town the same way on ?city=parnu&fin=1 (its own files and colours, src/city.js TOWN_DIR).
 // Only for the eye: the world's walls, roofs and ground are the map's own (tools/toome-parity.mjs).
 import * as THREE from 'three';

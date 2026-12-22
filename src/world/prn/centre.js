@@ -3,7 +3,8 @@
 // As beach.js: the map's blocks in their colours, painted bays on them, the parts they lack by hand.
 //   - Endla: its colours here; its walls, front and canopy are painted in src/world/prn/akadeemia.js (8 Dec 2026), or
 //     Blender's in the preview (endlafine.js);
-//   - Concert Hall: the rounded glass hall under its white roof, glass all the way round in slim bays;
+//   - Concert Hall: the rounded glass hall under its white roof, glass all the way round in slim bays; in the preview Blender's
+//     (marksfine.js), as it is: folded steel between strips of window, the foyer's glass to the west, its walk on columns;
 //   - Port Artur 2: dark panels over a muted red shop floor on all four sides, its name on both long sides;
 //   - Koidula: the bronze figure on its granite plinth at the head of the garden.
 import * as THREE from 'three';
@@ -13,13 +14,16 @@ import { addHouseColours } from '../streetkit.js';
 import { kit, BAYS } from './beach.js';
 import { PRN_PREVIEW } from '../../city.js';
 import { endlaCut } from './endlafine.js';
+import { layHall } from './marksfine.js';
+import { askPage, bakedPage, pageMaterial } from './blend.js';
 
 export function centreWalls(walls) {
   addHouseColours(walls, '5_4', 2400, 1760, [
     // (Endla in a grid of entries: the colour survey has several of its own for this one block, and the nearest wins)
     ...[2726, 2744, 2762, 2780].flatMap((x) => [2018, 2036, 2054, 2072].map((z) => ({ base: 415, x, z, wall: 0xd3d3d0, roof: 0x5a5d63, reach: 24, plain: true, ...(PRN_PREVIEW && { cut: endlaCut }) }))),
     { base: 252, x: 2935, z: 1816, wall: 0x55626e, roof: 0xe9e9e6, reach: 40, plain: true },
-    { base: 573, x: 2935, z: 1815, wall: 0xe9e9e6, roof: 0xe9e9e6, reach: 44, plain: true },
+    // (the walk round the hall, which the map has as a slab at the roof's height: marksfine.js builds it where it is)
+    { base: 573, x: 2935, z: 1815, wall: 0xe9e9e6, roof: 0xe9e9e6, reach: 74, plain: true, hide: PRN_PREVIEW },
   ]);
   addHouseColours(walls, '6_4', 3040, 1760, [
     ...[[3170, 1800], [3205, 1798], [3240, 1796]].map(([x, z]) => ({ base: 18, x, z, wall: 0x4c4f57, roof: 0x4f5259, reach: 46, plain: true })),
@@ -44,6 +48,13 @@ Object.assign(BAYS, {
 });
 
 function* kontserdimaja(world, group, shadows) {
+  const page = PRN_PREVIEW ? yield* bakedPage('marks') : null;
+  if (page) {
+    const solids = [];
+    yield* layHall(page, group, pageMaterial(page, { shine: shadows }), { shadows, phone: !shadows }, solids);
+    for (let i = 0; i < solids.length; i += 30) { world.addSolids(solids.slice(i, i + 30)); yield; }
+    return;
+  }
   const K = kit(world, group, shadows), { face, drum, p } = K;
   // the hall's outline: a rectangle with round corners, turned a little off east-west
   const C = [2935.3, 1816.4], U = [0.9994, -0.034], V = [0.034, 0.9994], HX = 30.3, HZ = 18.75, R = 13;
@@ -66,7 +77,7 @@ function* kontserdimaja(world, group, shadows) {
 }
 
 function* portArtur(world, group, shadows) {
-  const K = kit(world, group, shadows), { face } = K, N = [-0.08, -1], S = [0.08, 1], W = [-0.96, 0.28], E = [1, -0.08];
+  const K = kit(world, group, shadows, { kind: 'smooth', belts: false }), { face } = K, N = [-0.08, -1], S = [0.08, 1], W = [-0.96, 0.28], E = [1, -0.08];
   for (const [a, b, n] of [[[3155.6, 1778.0], [3260.0, 1769.8], N], [[3159.6, 1828.8], [3264.0, 1820.7], S], [[3145.0, 1778.8], [3159.6, 1828.8], W], [[3260.0, 1769.8], [3264.0, 1820.7], E]]) {
     face(a, b, n, K.ground(a, b, n) - 0.05, 'pa');
     yield;
@@ -99,6 +110,7 @@ export function createCentre(scene, world, { shadows = true } = {}) {
     info: () => sites.map((s) => [s.name, s.built]),
     update(car) {
       if (!car) return;
+      if (PRN_PREVIEW && Math.hypot(car.x - 2935, car.z - 1816) < 700) askPage('marks');
       for (const s of sites) {
         if (s.built || Math.hypot(car.x - s.at[0], car.z - s.at[1]) > 450 || !world.ready(...s.at)) continue;
         s.built = true;

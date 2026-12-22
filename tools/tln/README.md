@@ -50,7 +50,7 @@ near it. A house a street photo shows otherwise gets a line in `tools/tln/looks.
 ## Everything built by hand
 
 Tartu's forge (`tools/tartu/README.md`): `node tools/tartu/forge-dump.mjs <dir> city=tallinn at=places` writes down the boxes and tubes of
-every hand-made place from the running game, `<venv python with bpy> tools/tartu/blender/forge.py <dir> --city tallinn` makes them anew
+every hand-made place from the running game, `CITY=tallinn <venv python with bpy> tools/tartu/blender/forge.py <dir>` makes them anew
 (`public/data/tln/bake/forge`, 114 pieces of some 50 places) and `src/world/forge.js` swaps the shapes. After a change to a place's code
 its piece shows plain until both ran again for it (`--only <key>`). `&forge=0` without.
 

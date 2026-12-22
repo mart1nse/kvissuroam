@@ -1,5 +1,5 @@
-// Depth for the painted house fronts along the Toomemägi lap (and since the same day in the centre and Karlova, whose other
-// houses are drawn with theirs: src/world/tartu/houses.js): the remaster's first step, on a page with TOOME_PREVIEW
+// Depth for the painted house fronts along the Toomemägi lap (and since the same day in the centre and Karlova; the houses
+// nobody has painted are drawn with theirs: src/world/tartu/houses.js): the remaster's first step, on a page with TOOME_PREVIEW
 // alone (?city=tartu&fin=1; Martin, 22 Dec 2026, of ChatGPT's plan in agents/from-chatgpt.md: "recessed windows, sills,
 // cornices ... Prefer modifying existing facade paint at its existing resolution"). A front is one flat picture a hand's
 // breadth before the map's wall (houseskin.js, `facade` in vallistreet.js), so from the car its windows lie in the wall
@@ -17,35 +17,18 @@ import { TOOME_PREVIEW, FINE_FRONTS, HOUSE_SQUARES } from '../city.js';
 import { layFronts } from './prn/frontfine.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
-import LAP from '../race/track.json';
 
-const REACH = 2.3, NEAR = 95, CELL = 48, LAP_R = 45;
-let cells = null, material = null;
+const REACH = 2.3, NEAR = 95, CELL = 48;
+let material = null;
 
-// is a wall within LAP_R of the lap (asked once a wall as it is painted; the lap's points in a grid made once)
-function nearLap(x, z) {
-  if (!cells) {
-    cells = new Map();
-    for (let i = 0; i < LAP.pts.length; i++) {
-      const k = `${Math.floor(LAP.pts[i][0] / LAP_R)},${Math.floor(LAP.pts[i][1] / LAP_R)}`;
-      const l = cells.get(k);
-      if (l) l.push(i); else cells.set(k, [i]);
-    }
-  }
-  const cx = Math.floor(x / LAP_R), cz = Math.floor(z / LAP_R);
-  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-    for (const i of cells.get(`${cx + a},${cz + b}`) || []) if ((LAP.pts[i][0] - x) ** 2 + (LAP.pts[i][1] - z) ** 2 < LAP_R * LAP_R) return true;
-  }
-  return false;
-}
-
+// (all of the lap and what stands within 45 m of it lies in those squares)
 const hasHouses = (x, z) => HOUSE_SQUARES.has(`${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`);
-// a front's notes for its painter to write its windows and belts in, or null (another page, or far from the lap)
+// a front's notes for its painter to write its windows and belts in, or null (another page, or another part of the town)
 export function reliefFor(...at) {
-  return FINE_FRONTS || (TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z) || hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
+  return FINE_FRONTS || (TOOME_PREVIEW && at.some(([x, z]) => hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], panes: [], strokes: [], arcs: [], texts: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
 }
-// (the centre's and Karlova's houses have eaves, gutters and rain pipes of their own: src/world/tartu/houses.js)
-export const ownEaves = (x, z) => TOOME_PREVIEW && hasHouses(x, z) && !nearLap(x, z);
+// (those squares' houses have eaves, gutters and rain pipes of their own: src/world/tartu/houses.js)
+export const ownEaves = (x, z) => TOOME_PREVIEW && hasHouses(x, z);
 
 const DARK = '26,20,34';
 function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest at its top (or its foot: up)
@@ -68,7 +51,7 @@ export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, ho
 // eight points round its frame under paint and it gets no shapes, the paint's picture stands. Asked by the painters' own
 // strokes; a wash (rgba) covers nothing.
 export function covers(relief, x0, ya, x1, yb, col) {
-  if (FINE_FRONTS && x0 < 0.02 && x1 > relief.w - 0.02) bandOf(relief, ya, yb, col);
+  if (FINE_FRONTS) { const all = x0 < 0.02 && x1 > relief.w - 0.02; if (all) bandOf(relief, ya, yb, col); if (x1 - x0 > 0.5 && x1 - x0 < 200 && yb - ya > (all ? 0.55 : 0.3) && !(all && (yb - ya > 3.5 || ya < 0.05 && yb < 1.4))) relief.strokes.push([Math.max(0, x0), ya, Math.min(relief.w, x1), yb, col]); }
   const W = relief.wins;
   if (!W.length || (typeof col === 'string' && col.startsWith('rgba'))) return;
   for (let k = 0; k < W.length; k++) {
@@ -95,7 +78,7 @@ function bandOf(R, ya, yb, col) {
 }
 // the wall as a whole, after everything on it is painted: under the eaves, at the foot
 export function notesWall(P, { eaves = P.y1, foot = 0, deep = 0.3 }) {
-  fade(P, 0, eaves - 0.75, P.w, eaves - 0.02, deep);
+  if (deep) fade(P, 0, eaves - 0.75, P.w, eaves - 0.02, deep);
   fade(P, 0, foot, P.w, foot + 0.55, 0.26, true);
 }
 

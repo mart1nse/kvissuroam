@@ -8,6 +8,7 @@ import { createTrack } from './race.js';
 import { crashHit } from '../cars/crash.js';
 import { TOOME_PREVIEW } from '../city.js';
 import { stoneSteps } from './vallisteps.js';
+import { kitNow, tinted } from '../world/blenderkit.js';
 
 const SIGN0 = 10, PROHIBIT = SIGN0 + 1, NO_ENTRY = SIGN0 + 2;
 const ENTRY_SIGN = 90;                       // lap index of the signs, right side against the wall (Martin's pink box)
@@ -68,6 +69,16 @@ export function createValli(world, group, merged) {
     const nr = track.nearest(x, z), tn = track.tan[Math.max(0, nr.i)];
     const yaw = Math.atan2(-tn[0], -tn[1]);
     const y = world.heightAt(x, z);
+    // the remaster's: the same steps, bench and men as Blender shaped them (tools/tartu/blender/kit.py `writers`)
+    const fine = TOOME_PREVIEW && kitNow()?.head.units.writers ? tinted(kitNow(), 'writers', { stone: 0xffffff, bronze: 0xffffff }) : null;
+    if (fine) {
+      statue = new THREE.Mesh(fine, new THREE.MeshLambertMaterial({ vertexColors: true }));
+      statue.position.set(x, y, z); statue.rotation.y = yaw;
+      statue.castShadow = statue.receiveShadow = true;
+      group.add(statue);
+      circles.push({ x, z, r: 1.3 });
+      return;
+    }
     const parts = [];
     const put = (g, lx, ly, lz, c) => {          // local: x across, z forward (away from the house)
       g.rotateY(yaw);

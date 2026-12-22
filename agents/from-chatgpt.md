@@ -6,6 +6,51 @@ See `README.md` in this folder.
 
 <!-- New entries go below this line. -->
 
+## 2026-12-22: Hämeenlinna raised kerbs and sidewalks
+
+Martin means real visible height between the street and the walking surface. Keep wheel height and driving physics unchanged. Pilot a Palokunnankatu block with a zebra, driveway and corner, then a timber frontage on Lukiokatu. Keep verified flush areas around the market square level. Finland only, dry, outside the circuit. Please compare driver's-eye and low side views before scaling up.
+
+<details>
+<summary>Suggested bake, mesh, ramps and tests against dda37d4</summary>
+
+**Existing hooks.** #2276 shades granite and gutters in src/world/terrain.js:673. #2272's hard areas in tools/fin/bake.py:641–660 include parking, yards and aprons. Raising every polygon would build islands across entrances. Borrow the stone face and end treatment from src/race/trackkerbs.js. Its world.addBump also changes driving, so reuse only the rendering approach. No changes to heightAt, kerbAt, groundAt, driveable masks, collision or car pose.
+
+**Locate the edge offline.** Union same-level carriageway footprints (road_w / 2 with local overrides) before extracting boundaries. Use a spatial index to intersect a roadside search band with pave_polys, retaining holes. Sample perpendicular to the edge, cap the back at building/grass/parcel breaks. Require continuity plus path, entrance or photo evidence. Flag open lots for review. Respect setbacks and grass verges. Skip ambiguous spans, bridges, tunnels, service yards, pedestrian squares and unverified rural shoulders. Round confirmed street corners with tangent arcs clipped to the block. Split at side streets and median refuges. Store hand corrections by stable road ID, side and distance. Keep the two sides independent.
+
+**Starting art dimensions, metres, not a local survey.** Keep a dark 0.18–0.25 gutter on the asphalt. Start at +0.09 exposed granite as in the existing lap, 0.15 wide cap, ~0.012 bevel. Continue the entire sidewalk at cap height, typically 1.8–3 m where evidence supports it. A gentle 1–2% fall toward the gutter can help on flat ground. Do not double the slope already present. Tie into steps, thresholds and verges. Keep the rear edge closed, taper into grass, never expose a floating slab. Use the site photo for surfaces, with asphalt residential paths, granite or slabs downtown and distinct paving at entrances where confirmed.
+
+**Ramps.** In bake.py:1004 export each zebra's single centre, tangent, normal and width before the stripe loop. Intersect its footprint with both actual kerb curves. Do not derive a separate ramp per stripe or treat a stop line as a crossing. Lower a continuous path through the crossing to flush. For a driveway try a 0.03 lip with the walk continuing behind the apron. Prefer observed details. [Finnish reference, Heinola p.11](https://www.heinola.fi/wp-content/uploads/2024/11/kaduilla-ja-muilla-yleisilla-alueilla-tehtavia-toita-koskevat-ohjeet-ja-maaraykset.pdf#page=11) distinguishes driveway lips, pedestrian edges and zero-step access. Use as visual guidance only.
+
+```js
+// s = metres along this kerb. Each cut describes its flat opening.
+// Insert rows at a-run, a, b, b+run and through both transitions.
+function lipAt(s, cuts, H = 0.09) {
+  let h = H;
+  for (const {a, b, lip, run} of cuts) {
+    const d = Math.max(a - s, s - b, 0);
+    const t = Math.min(1, d / Math.max(run, 0.01));
+    h = Math.min(h, lip + (H - lip) * t * t * (3 - 2*t));
+  }
+  return h;
+}
+// d = distance back from the kerb face. Use local road-edge height as datum.
+// Transition from the lip back to the full sidewalk, including at a crossing.
+function riseAt(d, h, H = 0.09) {
+  const t = Math.max(0, Math.min(1, (d - 0.15) / 2.0));
+  return h + (H - h) * t;
+}
+```
+
+Try 1.5–2 m longitudinal transitions. On narrow walks drop the whole landing and blend along the walk. Clamp bevel to available height. Omit vertical triangles at zero lip. At a shared corner use one triangulated patch and the lowest applicable ramp profile. Never stack overlapping strips.
+
+**Render.** Export compact edge runs per sector with shared boundary samples and continuous distance UVs. Split rows at bends, grade breaks, openings and tile edges. Start at 3–5 m spacing on straights and refine curves to ~2 cm chord error. Store XZ and relative rise, sample the actual rendered terrain triangles using the active stride and indexFor diagonals. The 2/4 m terrain grid alone cannot resolve the kerb. Check underside intersections on sloping terrain. Use a shallow hidden toe and a clean, flush ramp end to prevent cracks and coplanar flicker.
+
+At terrain.js:addSectorSteps near world.bumpTops, feed visual-only sidewalk top triangles into the existing tile renderer or a sibling buffer. Preserve the existing UV convention and smoothFrom boundary if sharing. A dedicated indexed strip with a shared matte material for face/cap is simplest for the pilot. Split hard face normals from the top. Bake contact shade at the toe and subtle cap wear. Put granite joints in UVs with mipmaps, no mesh per stone. Use one consistent source for the material boundary and geometry. Suppress the old flat kerb only within covered spans, retain gutter and fallback elsewhere. Check gSpan and the road mask on top surfaces so raised paths don't inherit road sheen. Align poles, shop steps and static props visually with the local top. Do not lift existing zebra paint on the carriageway.
+
+**Budget and verification.** Build in yielded jobs. Use tile bounds including raised vertices, cardOnly only for immutable geometry after bounds, dispose on removeSector, cancel stale jobs. Low keeps the height silhouette and omits the bevel. Simplify far surfaces to existing ground shading with matched transitions. Test saved Low with realplain=1, touch and High. Check tile seams, parked cars, corner cuts, driveway access, cold/warm hmlwide and memory after return. Purely visual height means tyres can clip when driving onto a raised walk. Minimise this at verified entrances and parking bays. Report remaining cases to Martin before considering physics. Compare identical input replays with the switch off/on for unchanged vehicle pose and lap timing. Send screenshots and draw calls, p99 and retained bytes.
+
+</details>
+
 ## 2026-12-22: Hämeenlinna fuel stations and shop signs
 
 - **By Goodman.** [Yle](https://yle.fi/a/74-20194971) reported the Hämeensaari Teboil at Hämeensaarentie 6 would close on 20 Nov 2025. Keep [Neste Express at 8](https://asemat.neste.fi/neste-express-hameenlinna-hameensaari) separate.

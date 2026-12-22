@@ -147,9 +147,10 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   if (this === hz.main && (o.userData.occ || o.userData.occOf?.userData.occ)?.out) { hz.left++; return false; }
   if (within > 0 && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius > within) { hz.left++; return false; }
   // (and a far form that gives way to a finer one near: userData.beyond in metres, the same measure, so with the finer
-  // one's `within` at that figure and the same bounding sphere exactly one of the two is drawn; Ahvenisto's rails)
+  // one's `within` at that figure and the same bounding sphere exactly one of the two is drawn; Ahvenisto's rails.
+  // `casts`: the far form throws the finer one's shadow too, tartu/rows.js)
   const beyond = o.userData.beyond;
-  if (beyond > 0 && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius <= beyond) { hz.left++; return false; }
+  if (beyond > 0 && !(o.userData.casts === true && this !== hz.main) && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius <= beyond) { hz.left++; return false; }
   const depth = (hs.center.x - hz.x) * hz.fx + (hs.center.y - hz.y) * hz.fy + (hs.center.z - hz.z) * hz.fz;
   if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }
   // (at speed, things small on the screen far off: see haze.small)

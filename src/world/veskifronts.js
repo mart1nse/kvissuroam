@@ -24,6 +24,7 @@ import { createTrack } from '../race/race.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { breakableFence } from './breakfence.js';
+import { rowsReady, fenceRow, panelOf, nearFence } from './tartu/rows.js';
 
 const DEBUG = typeof location !== 'undefined' && /veskidebug/.test(location.search);
 const SEC = { '2_5': [480, 2400], '2_6': [480, 3040] };
@@ -331,9 +332,11 @@ export function createVeskiFronts(scene, world, { shadows = true } = {}) {
     for (const [side, i0, i1, off, kind, pil] of FENCES[key]) {
       const [hh, tw] = KINDS[kind], B = (buckets[kind] ||= { pos: [], uv: [] });
       for (const pts of runs(side, i0, i1, off)) {
-        if (BREAKS[kind]) { breakableFence(world, group, pts, { h: hh, draw: BREAKS[kind], label: 'veski fence ' + kind }); continue; }
+        if (BREAKS[kind]) { breakableFence(world, group, pts, { h: hh, draw: BREAKS[kind], label: 'veski fence ' + kind, fine: panelOf(kind), reach: nearFence() }); continue; }
+        // (the lap's remaster: real slats, bars and rails near the car, the picture beyond: src/world/tartu/rows.js)
+        const fine = rowsReady() && fenceRow(group, side > 0 ? [...pts].reverse() : pts, kind, (x, z) => h(x, z) - 0.03, { hh, tw, mat: mats[kind], shadows });
         let u = 0;
-        for (let k = 0; k < pts.length - 1; k++) {
+        for (let k = 0; k < pts.length - 1 && !fine; k++) {
           const a = pts[k], b = pts[k + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
           const ya = h(a[0], a[1]) - 0.03, yb = h(b[0], b[1]) - 0.03, u1 = u + len / tw;
           const q = [[a[0], ya, a[1], u, 0], [b[0], yb, b[1], u1, 0], [b[0], yb + hh, b[1], u1, 1], [a[0], ya + hh, a[1], u, 1]];

@@ -4,6 +4,7 @@
 //   drive through with a jolt, and the bench on the right taken away
 import * as THREE from 'three';
 import { createTrack, ROUND } from './race.js';
+import { rowsReady, bentRow, lengthOf } from '../world/tartu/rows.js';
 
 const SIGN0 = 10, KEEP_RIGHT = SIGN0 + 13, BENCH = 3;
 const KROON = 1035;
@@ -194,7 +195,21 @@ export function createCorners(world, group, merged) {
     });
   }
   let barrier = null;
+  // (the lap's remaster, src/world/tartu/rows.js: the same rail in steel, bent round the corner on its posts)
+  function steelRail() {
+    const d = [bline[1][0] - bline[0][0], bline[1][1] - bline[0][1]], back = -d[1] * out[0][0] + d[0] * out[0][1] > 0;
+    const pts = back ? [...bline].reverse() : bline, S = [0];
+    for (let i = 1; i < pts.length; i++) S.push(S[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const hs = pts.map((p, i) => { const o = out[back ? pts.length - 1 - i : i]; return bare(p[0], p[1], o[0], o[1], 1.0); });
+    const y = (x, z, s) => { let k = 1; while (k < S.length - 1 && S[k] < s) k++; const t = Math.max(0, Math.min(1, (s - S[k - 1]) / (S[k] - S[k - 1]))); return hs[k - 1] + (hs[k] - hs[k - 1]) * t; };
+    const len = lengthOf(pts), n = Math.round(len), items = [{ unit: 'beamend', s: 0, turn: true }, { unit: 'beamend', s: len }];
+    for (let i = 0; i < n; i++) items.push({ unit: 'beam', s: i * len / n, k: len / n });
+    for (let i = 0; i < S.length; i += 2) items.push({ unit: 'beampost', s: S[i] });
+    for (let s = 4; s < len - 1; s += 4) items.push({ unit: 'beamjoint', s });
+    return bentRow(group, pts, items, y, { name: 'guard rail' })[0];
+  }
   function buildBarrier() {
+    if (rowsReady()) { barrier = steelRail(); paint(); return; }
     const parts = [];
     for (let i = 0; i < bline.length - 1; i++) {
       const a = bline[i], b = bline[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
@@ -217,6 +232,9 @@ export function createCorners(world, group, merged) {
     parts.push([post, 0x9a9eaa]);
     barrier = merged(parts);
     if (barrier) { barrier.castShadow = barrier.receiveShadow = true; group.add(barrier); }
+    paint();
+  }
+  function paint() {
     // the white edge line round the corner, 30 cm in from the kerb, from past the crossing on Emajõe on up
     // Kroonuaia (Martin, 19 Nov: the line follows the low fence, the kerb stones between them)
     {

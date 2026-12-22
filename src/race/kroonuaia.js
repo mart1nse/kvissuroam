@@ -17,6 +17,7 @@ import { shelterMesh } from '../world/blenderkit.js';
 import { skinHouses, rgbHex, paintTexture, tone } from '../world/houseskin.js';
 import { streetKit, setHouseColours } from '../world/streetkit.js';
 import { jobs } from '../jobs.js';
+import { rowsReady, fenceRow } from '../world/tartu/rows.js';
 
 const I0 = 1030, I1 = 1432;                 // the lap indexes this covers
 const ROOF = { tin: 0x9aa3b0, dark: 0x5c5e6c, red: 0xb46a58, blue: 0x8ea2b8, brown: 0x7a6258, green: 0x7f9a8a };
@@ -403,8 +404,16 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
       const board = paintTexture(0.5, 0, 1, 128, (P) => { P.r(0, 0, 0.5, 1, '#ffffff'); for (let x = 0; x < 0.5; x += 0.125) P.r(x, 0, x + 0.012, 1, '#b8b8b8'); P.r(0, 0.96, 0.5, 1, '#e4e4e4'); }, { repeat: true });
       const iron = paintTexture(0.5, 0, 1, 128, (P) => { P.c.clearRect(0, 0, 64, 128); for (let x = 0.03; x < 0.5; x += 0.125) P.r(x, 0, x + 0.03, 1, '#ffffff'); P.r(0, 0.1, 0.5, 0.14, '#ffffff'); P.r(0, 0.88, 0.5, 0.92, '#ffffff'); }, { repeat: true, alpha: true });
       const Q = { pickets: quads(pick, { alphaTest: 0.5, vertexColors: true }), boards: quads(board, { vertexColors: true }), iron: quads(iron, { alphaTest: 0.5, vertexColors: true }) };
+      // (the lap's remaster: the same fences in real slats and bars near the car, src/world/tartu/rows.js)
+      const FINE = { pickets: 'pickets', boards: 'boards', iron: 'irons' }, mats = {};
+      const picture = { pickets: pick, boards: board, iron };
+      const fine = (pts, side, height, rgb, style) => {
+        if (pts.length < 2) return;
+        const mat = (mats[style] ||= new THREE.MeshLambertMaterial({ map: picture[style], vertexColors: true, side: THREE.DoubleSide, alphaTest: style === 'boards' ? 0 : 0.5 }));
+        fenceRow(group, side > 0 ? [...pts].reverse() : pts, FINE[style], (x, z) => h(x, z) + 0.04, { hh: height - 0.04, tw: 0.5, mat, tint: (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], sy: height - 0.04, shadows });
+      };
       for (const [i0, i1, side, off, height, rgb, style] of FENCES) {
-        const n = Math.max(1, Math.round((i1 - i0) / 1.2));
+        const n = Math.max(1, Math.round((i1 - i0) / 1.2)), own = rowsReady() && FINE[style] ? [] : null;
         let prev = null, run = 0;
         for (let k = 0; k <= n; k++) {
           const i = i0 + (i1 - i0) * k / n, pt = T(i, side * (hw(i) + off));
@@ -414,11 +423,13 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
             if (style === 'rails') {
               const y = (h(pt[0], pt[1]) + h(prev[0], prev[1])) / 2, hexc = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
               for (const yy of [0.45, 0.9]) p.box(l, 0.1, 0.05, hexc, mx, y + yy, mz, yaw);
-            } else strip(Q[style] || Q.boards, prev, pt, 0.04, height, run / 0.5, (run + l) / 0.5, rgb);
+            } else if (!own) strip(Q[style] || Q.boards, prev, pt, 0.04, height, run / 0.5, (run + l) / 0.5, rgb);
             run += l;
             solids.push({ x: mx, z: mz, yaw, hx: l / 2, hz: 0.06 });
           }
           if (free) K.box(pt[0], pt[1], style === 'iron' ? 0.05 : 0.11, height + 0.08, style === 'iron' ? 0.05 : 0.11, style === 'iron' ? 0x2c2c36 : ((rgb[0] * 0.85) << 16) | ((rgb[1] * 0.85) << 8) | (rgb[2] * 0.85 | 0));
+          if (own && free) own.push(pt);
+          if (own && (!free || k === n)) fine(own.splice(0), side, height, rgb, style);
           prev = free ? pt : null;
         }
       }

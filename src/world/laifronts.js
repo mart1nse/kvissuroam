@@ -25,6 +25,7 @@ import { createTrack } from '../race/race.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { breakableFence } from './breakfence.js';
+import { rowsReady, wallRow, fenceRow, single, panelOf, nearFence } from './tartu/rows.js';
 
 const S25 = ['2_5', 480, 2400], S35 = ['3_5', 1120, 2400], S34 = ['3_4', 1120, 1760];
 const CENTRE = [1190, 2520];
@@ -286,6 +287,19 @@ function fenceTextures() {
   };
 }
 
+// The lap's remaster (src/world/tartu/rows.js): the same runs as Blender made them after street photographs of March 2024. The brick
+// wall is one of field stones and blind brick arches between piers, the right hand's slats are green between white rendered
+// posts, the botanical garden's wall is old salmon render flaked off its foot under clay tiles.
+const FINE_WALL = { brick: [['arch0', 'arch1'], 'archend'], white: [['whiteWall']], pink: [['salmon0', 'salmon1', 'salmon2']] };
+const FINE_FENCE = { slats: 'laiGreen', rail: 'laiRail', boards: 'laiBoards', iron: 'plinthRail' };
+function fineTextures() {
+  const opts = { repeat: true, alpha: true };
+  return {
+    slats: paintTexture(2, 0, 1.36, 64, (P) => { for (let x = 0.02; x < 2; x += 0.098) P.r(x, 0.1, x + 0.064, 1.12, '#9fb795'); P.r(0, 0.26, 2, 0.34, '#8fa786'); P.r(0, 0.91, 2, 0.99, '#8fa786'); for (const x of [0, 1.87]) { P.r(x, 0, x + 0.13, 1.2, '#eeeae2'); P.r(x, 1.2, x + 0.18, 1.3, '#dad5cb'); } }, opts),
+    iron: paintTexture(2, 0, 1.59, 64, (P) => { for (let x = 0.05; x < 2; x += 0.125) P.r(x, 0.46, x + 0.026, 1.57, '#2a2b30'); P.r(0, 0.58, 2, 0.62, '#2a2b30'); P.r(0, 1.34, 2, 1.38, '#2a2b30'); P.r(0, 0, 2, 0.46, '#97918a'); }, opts),
+  };
+}
+
 export function createLaiFronts(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
@@ -306,6 +320,7 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
   };
 
   function* fences() {
+    const fine = rowsReady(), F = fine ? fineTextures() : null, fmat = {};
     const p = new Parts(), T = fenceTextures(), quads = { picket: [], slats: [], rail: [], boards: [] };
     const h = (x, z) => world.heightAt(x, z);
     for (const [i0, i1, side, kind, H, pav] of FENCES) {
@@ -319,9 +334,26 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
         lat = Math.min(lat, d - 0.6);
         line.push(lat > hw + 1.2 ? [P[i][0] + nx * lat, P[i][1] + nz * lat] : null);
       }
+      if (fine) {
+        // (runs of it without a gap, the street at their right hand)
+        const mat = (k) => (fmat[k] ||= new THREE.MeshLambertMaterial({ map: F[k] || T[k], alphaTest: k === 'boards' ? 0 : 0.5, side: THREE.DoubleSide }));
+        let run = [];
+        for (let k = 0; k <= line.length; k++) {
+          const q = line[k], l = q && run.length ? Math.hypot(q[0] - run.at(-1)[0], q[1] - run.at(-1)[1]) : 0;
+          if (q && l <= 4) { if (!run.length || l > 0.2) run.push(q); continue; }
+          const pts = side > 0 ? run.reverse() : run;
+          run = q ? [q] : [];
+          if (pts.length < 2) continue;
+          if (FINE_WALL[kind]) wallRow(group, pts, FINE_WALL[kind][0], h, FINE_WALL[kind][1]);
+          else fenceRow(group, pts, FINE_FENCE[kind], h, { hh: { slats: 1.36, iron: 1.59, boards: 1.8 }[kind] ?? H, tw: 2, mat: mat(kind), shadows, sy: kind === 'rail' ? H / 0.99 : 1 });
+          const E = (i, unit) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; single(group, unit, pts[i], b[0] - a[0], b[1] - a[1], h); };
+          if (kind === 'slats') E(pts.length - 1, 'laiGreenEnd');
+          if (kind === 'iron') for (let i = 0; i < pts.length; i += 2) E(i, 'stonePost');
+        }
+      }
       for (let k = 0; k + 1 < line.length; k++) {
         const a = line[k], b = line[k + 1];
-        if (!a || !b) continue;
+        if (!a || !b || (fine && kind !== 'rail' && kind !== 'boards')) continue;
         const ya = h(a[0], a[1]), yb = h(b[0], b[1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (len < 0.2 || len > 4) continue;
         const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, yaw = Math.atan2(uz, -ux), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, ym = Math.min(ya, yb);
@@ -341,7 +373,7 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
         const post = kind === 'slats' ? 0xf1eee6 : kind === 'rail' ? 0x26272b : kind === 'boards' ? 0x6f6458 : 0x8f8d88;
         const pw = kind === 'slats' ? 0.14 : 0.08;
         if (kind !== 'boards' || k % 2 === 0) p.box(pw, H + 0.1, pw, post, a[0], ya + (H + 0.1) / 2, a[1], yaw);
-        quads[kind].push([a, b, ya, yb, H]);
+        if (!fine) quads[kind].push([a, b, ya, yb, H]);
       }
       yield;
     }
@@ -366,7 +398,7 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
       group.add(m);
       yield;
     }
-    for (const k of Object.keys(T)) if (!quads[k].length) T[k].dispose();
+    for (const k of Object.keys(T)) if (!quads[k].length && !(fmat[k] && fmat[k].map === T[k])) T[k].dispose();
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; group.add(m); }
   }
@@ -374,7 +406,7 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
 
   // ---- the breakable picket fence round the corner (src/world/breakfence.js: a panel is one instance)
   function* cornerFence() {
-    const F = breakableFence(world, group, CORNER.pts, { h: CORNER.h, label: 'lai corner fence', draw: (P, panel, H) => {
+    const F = breakableFence(world, group, CORNER.pts, { h: CORNER.h, label: 'lai corner fence', fine: panelOf('laiPicket'), reach: nearFence(), draw: (P, panel, H) => {
       for (let x = 0.04; x < panel - 0.05; x += 0.13) { P.r(x, 0.04, x + 0.08, H - 0.07, '#a9a7a2'); P.poly([[x, H - 0.07], [x + 0.08, H - 0.07], [x + 0.04, H - 0.01]], '#a9a7a2'); }
       P.r(0, 0.17, panel, 0.24, '#8f8d88'); P.r(0, H - 0.3, panel, H - 0.23, '#8f8d88');
       P.r(0, 0, 0.08, H, '#7f7d78');

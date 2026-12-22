@@ -14,7 +14,9 @@ const LAND_GAP = 0.05;          // s: and landings one clack
 
 // pts: the posts along the ground ([x, z] each), a panel between each two. h: the panel's height (m).
 // draw(P, panel, h): paints one panel (houseskin painter, metres from its bottom left), `panel` metres wide.
-export function breakableFence(world, group, pts, { h, draw, ppm = 128, label = 'fence' }) {
+// fine, reach: the panel in Blender's shape instead (tartu/rows.js panelOf: [geometry, material, its length] of each grain) within
+// `reach` metres of the camera, in the same places: a panel knocked off is knocked off in both.
+export function breakableFence(world, group, pts, { h, draw, ppm = 128, label = 'fence', fine = null, reach: seen = 0 }) {
   const n = pts.length - 1;
   if (n < 1) return null;
   let sum = 0;
@@ -42,7 +44,14 @@ export function breakableFence(world, group, pts, { h, draw, ppm = 128, label = 
   mesh.receiveShadow = true;
   mesh.name = label;
   group.add(mesh);
-  const F = { label, world, mesh, panels, at: [cx, cz], reach: reach + 12, flying: 0, snapT: -1, landT: -1, t: 0 };
+  const twins = (fine || []).map(([g, m, L]) => {
+    const im = new THREE.InstancedMesh(g.scale(panel / L, 1, 1), m, n);
+    im.instanceMatrix = mesh.instanceMatrix; im.boundingSphere = mesh.boundingSphere; im.receiveShadow = true;
+    im.name = `${label}, near`; im.userData.within = mesh.userData.beyond = seen;
+    group.add(im);
+    return im;
+  });
+  const F = { label, world, mesh, twins, panels, at: [cx, cz], reach: reach + 12, flying: 0, snapT: -1, landT: -1, t: 0 };
   fences.push(F);
   return F;
 }
@@ -89,7 +98,7 @@ function tick(F, car, dt, sound) {
     F.mesh.setMatrixAt(k, _m.compose(_v.set(p.pos[0], p.pos[1], p.pos[2]), _q2, _s.set(p.sx, 1, 1)));
     moved = true;
   }
-  if (moved) { F.mesh.instanceMatrix.needsUpdate = true; F.mesh.frustumCulled = F.flying === 0; if (!F.flying) F.mesh.computeBoundingSphere(); }
+  if (moved) { F.mesh.instanceMatrix.needsUpdate = true; for (const m of [F.mesh, ...F.twins]) m.frustumCulled = F.flying === 0; if (F.twins.length) F.mesh.visible = F.flying === 0; if (!F.flying) F.mesh.computeBoundingSphere(); }
   // the sound: a light crack of snapping wood for the panels knocked (louder the faster), a soft clack as one lands
   if (!sound || !sound.wood) return;
   if (knocked && F.t - F.snapT > SNAP_GAP) { F.snapT = F.t; sound.wood('snap', Math.min(1.3, (0.35 + speed / 22) * (1 + 0.15 * (knocked - 1)))); }

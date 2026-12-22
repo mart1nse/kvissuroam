@@ -16,6 +16,7 @@ import { drapeSteps } from '../world/drape.js';
 import { paverTex } from '../world/streetkit.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
 import { shelterMesh } from '../world/blenderkit.js';
+import { rowsReady, wallRow, bentWall, wallCorner, lengthOf, bayOf } from '../world/tartu/rows.js';
 import { adAtlas, adCell, POSTER, clickablePoster } from '../world/adverts.js';
 import { jobs } from '../jobs.js';
 
@@ -427,10 +428,29 @@ export function createEmajoe(world, group) {
     for (const m of out) { m.castShadow = m.receiveShadow = true; group.add(m); }
   }
 
+  // the lap's remaster (src/world/tartu/rows.js): the same walls of real field stones, the street at their right hand. The
+  // low wall as far as its pieces run on (a house in its way leaves a gap)
+  function lowStones(segs) {
+    for (let i = 0; i < segs.length;) {
+      const pts = [segs[i][0]];
+      do pts.push(segs[i][1]); while (++i < segs.length && Math.hypot(segs[i][0][0] - pts.at(-1)[0], segs[i][0][1] - pts.at(-1)[1]) < 0.05);
+      const line = streetRight(pts), len = lengthOf(line), L = bayOf('low0'), n = Math.max(1, Math.round(len / L));
+      bentWall(group, line, Array.from({ length: n }, (_, k) => ({ unit: 'low0', s: k * len / n, k: len / n / L })), (x, z) => world.heightAt(x, z), 'wall round the Lai corner');
+    }
+  }
+  // (a line turned so that the lap is at its right hand)
+  function streetRight(pts) {
+    const m = pts.length >> 1, a = pts[Math.max(0, m - 1)], b = pts[m || 1], n = track.nearest((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -1, 60), q = track.P[n.i];
+    return -(b[1] - a[1]) * (q[0] - a[0]) + (b[0] - a[0]) * (q[1] - a[1]) > 0 ? pts : [...pts].reverse();
+  }
+  const EMA = ['garden0', 'garden1', 'garden2'], KROON = ['kroon0', 'kroon1', 'kroon2'];
+  function highStones(pts, units) { wallRow(group, streetRight(pts), units, (x, z) => world.heightAt(x, z)); }
+
   // the low wall round the corner from Lai (its line and collisions live in trackside.js)
   function drawLowWall(segs, thick) {
     if (lowBuilt) return;
     lowBuilt = true;
+    if (rowsReady()) { lowStones(segs); return; }
     const stone = { pos: [], uv: [] }, flat = { pos: [], col: [] };
     for (const [a, b] of segs) {
       wallParts([a, b], [
@@ -626,11 +646,12 @@ export function createEmajoe(world, group) {
     const lead = [];
     const n = Math.ceil(Math.hypot(first[0] - postB[0], first[1] - postB[1]) / 2);
     for (let k = 0; k <= n; k++) lead.push([postB[0] + (first[0] - postB[0]) * k / n, postB[1] + (first[1] - postB[1]) * k / n]);
+    const leadRun = [];                                       // (the remaster's: where that piece stands clear, to the map's line)
     for (let k = 0; k < lead.length - 1; k++) {
       const a = lead[k], b = lead[k + 1];
       const free = k === lead.length - 2 || world.sdfAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) > 0.6;
       if (!free) continue;
-      wallParts([a, b], high, stone, flat);
+      if (rowsReady()) leadRun.push(b); else wallParts([a, b], high, stone, flat);
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: l / 2 + 0.05, hz: HIGH.thick / 2 });
     }
@@ -647,8 +668,15 @@ export function createEmajoe(world, group) {
       for (let j = 0; j < n; j++) dense.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
     }
     dense.push(GARDEN_WALL[3]);
-    wallParts(dense, high, stone, flat);
-    wallParts(GARDEN_WALL.slice(3), stoneHigh, stone, flat);
+    if (rowsReady()) {
+      if (leadRun.length > 1) highStones(leadRun, EMA);
+      for (let k = 0; k < 3; k++) highStones([GARDEN_WALL[k], GARDEN_WALL[k + 1]], EMA);
+      highStones(GARDEN_WALL.slice(3), KROON);
+      for (let k = 0; k < 4; k++) wallCorner(group, k === 3 ? 'kroonstub' : 'gardenstub', streetRight([k ? GARDEN_WALL[k - 1] : leadRun.at(-2) || GATE.a, GARDEN_WALL[k], GARDEN_WALL[k + 1]]), (x, z) => world.heightAt(x, z));
+    } else {
+      wallParts(dense, high, stone, flat);
+      wallParts(GARDEN_WALL.slice(3), stoneHigh, stone, flat);
+    }
     wallMeshes(stone, flat);
     yield;
     // brick gate posts with grey caps, and the iron gate between them

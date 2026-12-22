@@ -19,6 +19,7 @@
 // darker where they braked, and the grass torn up inside the apexes and on the outside of the exits.
 //
 // All built from src/race/raadi.json (tools/race/build-raadi.py) when the car comes within 600 m.
+import { splitTop } from './splitspot.js';
 import { setText } from '../settext.js';
 import * as THREE from 'three';
 import STAGE from './raadi.json';
@@ -803,13 +804,13 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, rec, 'BEST');
     const label = `SPLIT ${n + 1}/${SPLITS.length}`;
     onSplit?.(t, rec != null ? rec / 1000 : null, false);   // (for those watching this car: main.js mp.lapTell)
+    const r = panel.getBoundingClientRect(), top = splitTop(panel);   // (read before the write)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
     st.lastSplit = `${label} · ${fmtTime(t)}${ds ? ` ${ds}` : ''}`;
     st.splitPen = st.pen;
     // (under the stage panel, wherever it is on this screen)
-    const r = panel.getBoundingClientRect();
     split.style.left = `${Math.round(r.left + r.width / 2)}px`;
-    split.style.top = `${Math.round(r.bottom + 6)}px`;
+    split.style.top = `${top}px`;
     split.classList.remove('hidden');
     clearTimeout(splitTimer);
     splitTimer = setTimeout(() => split.classList.add('hidden'), 3200);

@@ -4,7 +4,7 @@ import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
-import { cardOnly, cardOnlyPhoto } from './cardonly.js';
+import { cardOnly, cardOnlyAttrs, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
 import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
@@ -14,6 +14,7 @@ const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poo
 import { ENV_FADE } from '../reflect.js';
 import { occlude } from '../occlude.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
+import { createGroundLod, pushBack } from './groundlod.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
@@ -555,7 +556,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 4.0 * gSpan;
         gDeck = step(1.5, gUv.x);
         gUv.x -= 2.0 * gDeck;
-        diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
+        // (the span tops' picture read on a span's top alone: one read of a sharp picture less for every other pixel)
+        vec4 gPh = texture2D(map, gUv);
+        if (gDeck > 0.5) gPh = texture2D(uTop, gUv);
+        diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
@@ -566,7 +570,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // is told what it is from the photo's colours, lawn (more green in it than red and blue) or hard ground, a
           // shadow by what lies some 15 m round it (one read of a coarse level), and drawn towards that at a calm
           // brightness, a third of the photo's own look kept. Not round the circuit, whose grass and woods have their own.)
-          {
+          vec2 lq = max(abs(vWxz - vec2(${CALM_BOX[0]}, ${CALM_BOX[1]})) - vec2(${CALM_BOX[2]}, ${CALM_BOX[3]}), 0.0);
+          float offAt = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck);
+          if (offAt > 0.0) {
             vec3 pc = diffuseColor.rgb, pm = textureLod(map, gUv, 4.6).rgb;
             const vec3 LF = vec3(0.2126, 0.7152, 0.0722);
             float pl = max(dot(pc, LF), 0.012), ml = max(dot(pm, LF), 0.012);
@@ -580,8 +586,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float gl = mix(0.19 * pow(pl / 0.19, pl < 0.19 ? 0.3 : 0.5), 0.105 * pow(pl / 0.105, 0.35), gv);
             vec3 hue = clamp(mix(pc / pl, vec3(1.0), cold), 0.4, 1.7);
             vec3 calm = gl * mix(hue, mix(vec3(1.03, 1.0, 0.95), vec3(0.876, 1.09, 0.487), gv), 0.65);
-            vec2 lq = max(abs(vWxz - vec2(${CALM_BOX[0]}, ${CALM_BOX[1]})) - vec2(${CALM_BOX[2]}, ${CALM_BOX[3]}), 0.0);
-            float off = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck)${HML ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML ? '' : '     // (pale sand and stone as they are: the beach)'}
+            float off = offAt${HML ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML ? '' : '     // (pale sand and stone as they are: the beach)'}
             diffuseColor.rgb = mix(pc, calm, off);
             finLawn = gv * off;
             gCalm = off;
@@ -676,8 +681,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               float eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))), eL1 = max(0.0, eLod - 1.0);
               vec4 rB = textureLod(uRoad, suv, eLod), rN = textureLod(uRoad, suv, eL1);
               float noKb = (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - gDeck) * (1.0 - stone);
-              eN = texture2D(uDetail, vWxz * 0.013 + 0.17).r * 1.6 + texture2D(uDetail, vWxz * 0.05 + 0.4).r * 0.4 - 1.0;
-              float eM = texture2D(uDetail, vWxz * 0.0035 + 0.61).r * 2.0 - 1.0;
+              // (the noises only where an edge is near: well inside a lawn or a road all they go into is nothing)
+              float eM = 0.0;
+              if (rB.b > 0.004 || (road > 0.0 && rB.r < 0.945)) {
+                eN = texture2D(uDetail, vWxz * 0.013 + 0.17).r * 1.6 + texture2D(uDetail, vWxz * 0.05 + 0.4).r * 0.4 - 1.0;
+                eM = texture2D(uDetail, vWxz * 0.0035 + 0.61).r * 2.0 - 1.0;
+              }
               if (rB.b > 0.02 && noKb > 0.0) {
                 float um = 1.0 / max(uSec.z, 1.0);
                 vec2 sl = vec2(textureLod(uRoad, suv + vec2(0.8 * um, 0.0), eL1).r, textureLod(uRoad, suv + vec2(0.0, 0.8 * um), eL1).r) - rN.r;
@@ -742,8 +751,11 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float age = smoothstep(0.3, 0.7, texture2D(uDetail, vWxz * 0.00021 + 0.37).r * 2.0 - 1.0);
             vec2 cell = floor(vWxz * vec2(0.31, 0.17) + vec2(0.0, 0.5 * floor(vWxz.x * 0.31)));
             float mend = step(0.7, texture2D(uDetail, (cell + 0.5) / 256.0).r * 2.0 - 1.0);
+            float crack = 0.0;
+            if (dist < 45.0) {
             float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
-            float crack = (1.0 - smoothstep(0.003, 0.009, cr)) * smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, length(vViewPosition)));
+            crack = (1.0 - smoothstep(0.003, 0.009, cr)) * smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, dist));
+            }
             #ifdef FIN_STREET
             // (Finland: no mended cells. They were rectangles of 3 by 6 m on one grid, and from a drone over Ahvenisto's
             // paddock they read as a field of pixels (Martin, 22 Dec 2026: "the rectangular tarmac patches, are they as
@@ -928,9 +940,15 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           // grass: blades and clumps on whatever is left
           float soft = (1.0 - smoothstep(0.3, 0.5, max(rd.r, mk.r))) * (1.0 - smoothstep(0.38, 0.5, rd.b)) * (1.0 - gDeck);
-          float blades = texture2D(uDetail, vWxz * vec2(4.3, 1.1)).r * texture2D(uDetail, vWxz.yx * vec2(3.7, 0.9) + 0.37).r;
           float green = smoothstep(0.0, 0.06, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) + 0.03);
-          diffuseColor.rgb *= mix(1.0, 0.72 + 1.3 * blades, soft * green * k);
+          float blades = 0.0, bladeK = soft * green * k;
+          #ifdef EDGE_BLEND
+          if (bladeK > 0.0 || eTuft > 0.0)
+          #else
+          if (bladeK > 0.0)
+          #endif
+          blades = texture2D(uDetail, vWxz * vec2(4.3, 1.1)).r * texture2D(uDetail, vWxz.yx * vec2(3.7, 0.9) + 0.37).r;
+          diffuseColor.rgb *= mix(1.0, 0.72 + 1.3 * blades, bladeK);
           #ifdef EDGE_BLEND
             if (eTuft > 0.0) {
               // (the photo's own colour there, drawn towards a quiet green where the photo shows the road's grey)
@@ -941,7 +959,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             }
           #endif
           #ifdef RICH_SHEEN
-          if (uWoodRect.z > 0.0) {
+          // (not on whole tarmac away from an edge, where all of this weighs nothing)
+          #ifdef EDGE_BLEND
+          if (uWoodRect.z > 0.0 && (paved < 1.0 || loose > 0.0 || eLit > 0.0)) {
+          #else
+          if (uWoodRect.z > 0.0 && paved < 1.0) {
+          #endif
             // (the wood's floor over the photo, WOOD at the top: needles, leaves, moss and twigs near the camera, in
             // broad patches of moss, of fallen leaves and of bare needles, the photo's own shade kept on average)
             vec2 wuv = (vWxz - uWoodRect.xy) * uWoodRect.z;
@@ -1445,6 +1468,10 @@ export function createTerrain(world, renderer, opts) {
   const OLD_LOD = typeof location !== 'undefined' && /[?&]groundlod=old/.test(location.search);
   const LOD2_AT = OLD_LOD ? 600 : 420, LOD4_AT = OLD_LOD ? 1100 : 800;
   let LOD2 = LOD2_AT, LOD4 = LOD4_AT;
+  // (since 22 Dec 2026 each tile by squares of 16 m, their blocks as large as a pixel allows: groundlod.js. The blocks of a
+  // whole tile above are for a tile the velodrome cuts holes in, and ?groundlod=0)
+  const lod = createGroundLod({ res, hn, scale: hs, stride, S, grid0: meta.sector.grid0, whole: indexFor });
+  let uvAll = null;                                  // (the tiles' places in their pictures, the same for all of a size)
 
   // Ground mask of a sector, built when the first of its tiles comes close and shared by them.
   const paint = createRoadPainter(world, opts.roadTex || 1024);
@@ -1590,7 +1617,6 @@ export function createTerrain(world, renderer, opts) {
       for (let tx = 0; tx < s.div; tx++) {
         const pos = new Float32Array(nv * nv * 3);
         const nor = new Float32Array(nv * nv * 3);
-        const uv = new Float32Array(nv * nv * 2);
         const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile;
         for (let j = 0; j < nv; j++) {
           for (let i = 0; i < nv; i++) {
@@ -1605,15 +1631,15 @@ export function createTerrain(world, renderer, opts) {
             const dz = (hAt(c, rd) - hAt(c, ru)) / ((rd - ru) * res);
             const l = Math.sqrt(dx * dx + 1 + dz * dz);
             nor[k * 3] = -dx / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = -dz / l;
-            uv[k * 2] = i / seg; uv[k * 2 + 1] = 1 - j / seg;
           }
         }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        geo.setAttribute('uv', uvFor(seg));
         geo.setIndex(indexFor(seg));
         geo.computeBoundingSphere();
+        cardOnlyAttrs(geo, ['normal']);
         // (its corners are kept in the page: the velodrome cuts holes in the tiles over its tunnel ramps, src/world/tln/velodroom.js
         // patchHoles, reading them as each level of detail comes on)
         const mesh = new THREE.Mesh(geo, matLow);
@@ -1659,11 +1685,24 @@ export function createTerrain(world, renderer, opts) {
         const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, gone: false };
         s.chunks.push(ch);
         chunks.add(ch);
+        lod.add(ch, H, tx * per, ty * per);
         yield;
         if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
       }
     }
   }
+  // (every place in the picture for a tile of seg by seg cells, one list for all of them: 0.2 MB a tile once)
+  function uvFor(seg) {
+    let a = (uvAll ||= new Map()).get(seg);
+    if (a) return a;
+    const nv = seg + 1, uv = new Float32Array(nv * nv * 2);
+    for (let j = 0, k = 0; j < nv; j++) for (let i = 0; i < nv; i++, k += 2) { uv[k] = i / seg; uv[k + 1] = 1 - j / seg; }
+    uvAll.set(seg, (a = new THREE.BufferAttribute(uv, 2)));
+    return a;
+  }
+  // a tile whose triangles another place cuts holes in: drawn as before groundlod.js, its list that place's to change
+  function plainTile(ch) { if (!ch.lod || ch.lod.plain) return false; lod.plain(ch); ch.B = 1; ch.mesh.geometry.setIndex(indexFor(ch.seg)); return true; }
+  world.plainTile = plainTile;
   function addSector(s) { jobs.run(addSectorSteps(s)); }
 
   function removeSector(s) {
@@ -1671,6 +1710,10 @@ export function createTerrain(world, renderer, opts) {
       ch.gone = true;
       chunks.delete(ch);
       group.remove(ch.mesh);
+      lod.remove(ch);
+      // (its list of triangles and its places in the picture are other tiles' too: they stay on the card)
+      if (!ch.mesh.geometry.userData.ownIndex) ch.mesh.geometry.setIndex(null);
+      ch.mesh.geometry.deleteAttribute('uv');
       ch.mesh.geometry.dispose();
       if (ch.mesh.userData.deck) { group.remove(ch.mesh.userData.deck); ch.mesh.userData.deck.geometry.dispose(); }
       if (ch.mesh.userData.kerb) { group.remove(ch.mesh.userData.kerb); ch.mesh.userData.kerb.geometry.dispose(); }
@@ -1783,7 +1826,7 @@ export function createTerrain(world, renderer, opts) {
           yield;
           if (ch.gone) { drop(); return; }
         }
-        const mat = groundMaterial(tex, detail, null, ch.mask, top);
+        const mat = pushBack(groundMaterial(tex, detail, null, ch.mask, top));
         yield* ready(ch, mat);
         if (ch.gone) { drop(); mat.dispose(); return; }
         ch.top = top;
@@ -1803,7 +1846,7 @@ export function createTerrain(world, renderer, opts) {
         const off = () => ch.gone || ch.state !== 'hi' || ch.xstate !== 'loading';
         if (off()) { tex.dispose(); if (ch.xstate === 'loading') ch.xstate = 'none'; return; }
         jobs.upload(tex);
-        const mat = groundMaterial(tex, detail, null, ch.mask, ch.top);
+        const mat = pushBack(groundMaterial(tex, detail, null, ch.mask, ch.top));
         yield* ready(ch, mat);
         if (off()) { tex.dispose(); mat.dispose(); if (ch.xstate === 'loading') ch.xstate = 'none'; return; }
         ch.matX = mat;
@@ -1822,8 +1865,9 @@ export function createTerrain(world, renderer, opts) {
   // hold.lazy: held ground is not fetched for the hold's sake, only kept once the camera has brought it (a lap's ground
   // stays from the first lap on: main.js groundKept)
   let heldWait = 0;
-  function update(camPos, hold = null) {
+  function update(camPos, hold = null, height = 0) {
     const want = [];
+    lod.update(camPos.x, camPos.z, height);
     heldWait = 0;
     for (const ch of chunks) {
       ch.d = Math.hypot(ch.cx - camPos.x, ch.cz - camPos.z);
@@ -1835,7 +1879,7 @@ export function createTerrain(world, renderer, opts) {
       }
       const held = !!hold && ch.held;
       if (held && !hold.lazy && ch.state !== 'hi' && ch.state !== 'failed') heldWait++;
-      const k = ch.B === 1 ? (ch.d > LOD2 + 30 ? 2 : 1) : ch.B === 2 ? (ch.d < LOD2 - 30 ? 1 : ch.d > LOD4 + 30 ? 4 : 2) : ch.d < LOD4 - 30 ? 2 : 4;
+      const k = ch.lod && !ch.lod.plain ? ch.B : ch.B === 1 ? (ch.d > LOD2 + 30 ? 2 : 1) : ch.B === 2 ? (ch.d < LOD2 - 30 ? 1 : ch.d > LOD4 + 30 ? 4 : 2) : ch.d < LOD4 - 30 ? 2 : 4;
       if (k !== ch.B) { ch.B = k; ch.mesh.geometry.setIndex(lodIndex(ch.seg, k)); }
       if (ch.xurl) {
         if (ch.state === 'hi' && ch.xstate === 'none' && ch.d < 200 && loading < 4) loadX(ch);
@@ -1867,7 +1911,7 @@ export function createTerrain(world, renderer, opts) {
     LOD4 = Math.min(LOD4_AT, Math.max(460, end * 1.1));
   }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
-  return { group, update, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
+  return { group, update, lod, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
 }
 
 // The triangles from vertex v0 on (a bump's rounded top, world.bumpTops smoothFrom): each corner the mean of the normals of

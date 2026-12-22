@@ -3,8 +3,8 @@
 // the sky's program (its clouds, the rays) and the ground's, the two heaviest of a frame, worked out for every pixel a
 // house, a wood or the sharp ground then hid. The coarse ground never hides anything (it lies under the sharp ground and
 // may stand over it), so it is given one depth just before the far end of the picture's: all that is solid stands before
-// it, and the sky, at the very end, is left out behind it. The same picture to the pixel; on the software card a frame of
-// Ahvenisto 10 to 21 % less, of Hämeenlinna's streets 10 to 17. `?backdrop=0` draws them first, as before.
+// it, and the sky, at the very end, is left out behind it. The same picture to the pixel; on the software card some 5 %
+// of a frame less at Ahvenisto and in Hämeenlinna's streets (0 to 14 by the view). `?backdrop=0` draws them first, as before.
 export const BACKDROP = typeof location === 'undefined' || !/[?&]backdrop=0\b/.test(location.search);
 
 const FAR = 1 - 2 ** -22;          // (a step a 24-bit depth buffer can hold, nearer than its end)

@@ -1724,6 +1724,13 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
     the browser wrote such a list again in the first drawing that used it.
   - A picture a job makes goes to the card (`jobs.upload`, `yield`) before anything else is told of it: each square's ground mask
     was handed to the water first and went up inside its drawing. The sharp ground's tiles and the roadside props are `ahead`.
+  - A loop over thousands of things written inside a generator runs slow for its first times (the browser speeds plain functions up,
+    a generator's own body late), so every queued build's hot loop is a function it calls: the ground's tiles and masks, the
+    woods' depth, the props' lists. `freeze-profile` over 16 ms on the drive through Mai: 15 stretches before, 1 after.
+  - The hidden-things check (`src/occlude.js`) takes one new piece's box a frame, straight off its list; a mesh that draws a part of
+    lists it shares gives its own box in `geometry.userData.box` (a house square's cells: the rows behind the street are left out).
+  - Something read off a car's body picture on the page takes `map.userData.small` (512 px, kept on computers; `glbbody.js`): the
+    picture itself is packed for the card, and from 17 to 22 Dec no parked M3 or Carrera GT was built because of it.
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 

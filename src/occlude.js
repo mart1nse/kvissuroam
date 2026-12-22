@@ -64,11 +64,13 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   const shown = (o) => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q === scene) return true; } return false; };
   // (a shape's box, read straight off its list: three.js's own way makes a vector of each corner, and the houses of a
   // square that came into the picture together took 27 ms of one frame, 22 Dec 2026)
+  // (`userData.box`: a piece that draws a part of a list it shares says where that part stands, the cells of a square's houses)
   function boxOf(g) {
-    const P = g.attributes.position, a = P.array;
-    if (P.isInterleavedBufferAttribute || P.itemSize !== 3 || !(a instanceof Float32Array) || g.morphAttributes.position) { g.computeBoundingBox(); return; }
+    if (g.userData.box) { g.boundingBox = g.userData.box; return; }
+    const P = g.attributes.position, a = P.array, w = P.itemSize;
+    if (P.isInterleavedBufferAttribute || P.normalized || w < 3 || g.morphAttributes.position) { g.computeBoundingBox(); return; }
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-    for (let i = 0, n = P.count * 3; i < n; i += 3) {
+    for (let i = 0, n = P.count * w; i < n; i += w) {
       const x = a[i], y = a[i + 1], z = a[i + 2];
       if (x < x0) x0 = x; if (x > x1) x1 = x;
       if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -120,7 +122,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   function fits(o) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false || o.renderOrder < 0 || o.onBeforeRender !== plainHook || o.morphTargetInfluences) return false;
     const g = o.geometry, n = g?.index ? g.index.count : g?.attributes?.position?.count || 0;
-    if (n < 3 * BIG || !g.attributes.position.array) return false;
+    if (g?.userData.box ? Math.min(n, g.drawRange.count) < BIG : n < 3 * BIG) return false;       // (a cell of a square's houses from a third of that)
+    if (!g.attributes.position.array) return false;
     if (Array.isArray(o.material) ? !o.material.every(solid) : !solid(o.material)) return false;
     // (and stood where it stood when last looked at: a car going by is not taken)
     const was = seenAt.get(o);

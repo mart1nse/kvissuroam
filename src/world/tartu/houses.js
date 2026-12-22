@@ -631,7 +631,7 @@ export function createTartuHouses(world, rest, send = null) {
       for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
       q.setIndex(g.index);
       q.setDrawRange(start, count);
-      q.boundingBox = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      q.boundingBox = q.userData.box = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
       const c = new THREE.Mesh(q, mat);
       c.matrixAutoUpdate = false; c.matrix.copy(m.matrix); c.matrixWorld.copy(m.matrixWorld); c.matrixWorldNeedsUpdate = true;
       c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow;

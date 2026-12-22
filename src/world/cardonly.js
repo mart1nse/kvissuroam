@@ -29,7 +29,7 @@ export function cardOnly(geo, { index = true } = {}) {
 // those pieces, two thirds of it these lists).
 export function cardOnlyAttrs(geo, names) {
   if (!on || !geo?.attributes) return geo;
-  for (const n of names) { const a = geo.attributes[n]; if (a && !a.isInterleavedBufferAttribute) a.onUpload(letGo); }
+  for (const n of names) { const a = geo.attributes[n]; if (a) (a.isInterleavedBufferAttribute ? a.data : a).onUpload(letGo); }
   return geo;
 }
 // A picture made as plain numbers on the page (a DataTexture: the trees' pictures, 2 MB a species, 12.6 MB on a Tartu

@@ -131,12 +131,15 @@ const big = (o) => { const g = o.geometry; return !!g && !sent.has(g) && !!g.att
 // colours too, go ahead with it, about 3 MB a frame with the rest.
 const sentAttr = new WeakSet();
 const arrOf = (a) => (a && !a.isInterleavedBufferAttribute ? a.array : null);
+// (and a list that shares its numbers with others, only of a piece that says `ahead`: the roadside props' packed colours)
+const listOf = (a) => (a ? (a.isInterleavedBufferAttribute ? a.data.array : a.array) : null);
 function aheadOf(o) {
   if (!o.userData?.within && !o.userData?.ahead && !o.isInstancedMesh) return null;   // (`ahead`: a big piece seen from far that says so, Hämeenlinna's houses)
   const g = o.geometry, pos = g?.attributes?.position;
   if (!arrOf(pos)) return null;
   const out = [];
-  for (const k in g.attributes) { const a = g.attributes[k]; if (arrOf(a) && !sentAttr.has(a)) out.push([pos, k, a, null]); }
+  const list = o.userData.ahead ? listOf : arrOf;
+  for (const k in g.attributes) { const a = g.attributes[k]; if (list(a) && !sentAttr.has(a)) out.push([pos, k, a, null]); }
   if (g.index?.array && !sentAttr.has(g.index)) out.push([pos, '', null, g.index]);
   if (o.isInstancedMesh) for (const [k, a] of [['instanceMatrix', o.instanceMatrix], ['instanceColor', o.instanceColor]]) if (arrOf(a) && !sentAttr.has(a)) out.push([pos, k, a, null]);
   return out;
@@ -474,7 +477,7 @@ export const warm = {
           // (gone already: an earlier buffer of the list sent it with itself, the corners go with every one, and a model
           // whose own copy is let go once on the card has none left to read; cardonly.js, parked.js, lapline.js. Read
           // as it stood, its null threw out of the frame: "reading 'byteLength'", 18 Dec 2026)
-          const arr = arrOf(a || idx);
+          const arr = listOf(a || idx);
           if (!arr) { sentAttr.add(a || idx); continue; }
           const n = arr.byteLength / 1048576;
           if (mb > 0 && mb + n > modelMB * k) { all = false; break; }

@@ -1652,6 +1652,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the car (`houseparts.js`); never a model a house. Kerbs and walks are one file of lines (`walks.bin`, `walks.js`): what is
   drawn is what `world.addBump` lifts the wheels by, so a change goes into `tools/fin/walks.py`, not a mesh of its own. After
   either: `node tools/hml-walks-test.mjs`, `freeze-profile route=hmltown` (and `touch`), `drawn-lap route=hmltown`.
+  Lamps, poles, letter boxes, bins and benches stand where street photographs show them (`tools/fin/furniture.py` into
+  `props.json`, the game's own props, so the car knocks them over).
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 

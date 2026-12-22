@@ -45,6 +45,9 @@ const TWINLAMP = 57;
 // where possible"): a grey post, the head toward the cars, the blue crossing sign under it and the walkers' head turned
 // over the crossing, to the post's left (TLIGHT_L) or its right (TLIGHT_R)
 const TLIGHT_L = 58, TLIGHT_R = 59;
+// Hämeenlinna's streets (tools/fin/furniture.py, 22 Dec 2026): the wooden pole with a lamp on it that lights a street of
+// houses there, two letter boxes on a post and a row of five on a rail at the roadside, a pair of wheelie bins
+const WOODLAMP = 60, LETTERS = 61, LETTERROW = 62, WHEELIE = 63;
 const isSign = (kind) => kind >= SIGN0 && kind < SIGN0 + FACES;
 
 function part(geo, hex) {
@@ -138,6 +141,15 @@ SOLID[IRONPOST] = [part(new THREE.CylinderGeometry(0.075, 0.1, 0.8, 8, 1, true).
   }
   SOLID[IRONCHAIN] = [...SOLID[IRONPOST], ...links];
 }
+{
+  const WOOD = 0x6b594d, bx = (x, hex, y = 1.02, k = 1) => [box(0.34 * k, 0.4, 0.3, x, y, 0.02, hex), box(0.37 * k, 0.045, 0.35, x, y + 0.215, 0.03, 0x4b4a55), box(0.22 * k, 0.035, 0.012, x, y + 0.1, 0.174, 0x2b2a32)];
+  SOLID[WOODLAMP] = [cyl(0.13, 8.9, 0, 4.45, 0, WOOD, 7), beam(7.7, 0.08, 8.2, 1.15, 0.06, 0x8a8c96), box(0.22, 0.09, 0.62, 0, 8.24, 1.42, 0x5d5c68)];
+  SOLID[LETTERS] = [box(0.09, 0.95, 0.09, 0, 0.475, 0, WOOD), ...bx(-0.2, 0x56705f), ...bx(0.2, 0x8d8f9c)];
+  SOLID[LETTERROW] = [box(0.09, 0.85, 0.09, -0.8, 0.425, 0, WOOD), box(0.09, 0.85, 0.09, 0.8, 0.425, 0, WOOD), box(2.05, 0.07, 0.12, 0, 0.81, 0, WOOD),
+    ...bx(-0.8, 0x3f3f4a), ...bx(-0.4, 0x56705f), ...bx(0, 0xa8a6b0), ...bx(0.4, 0x7c5460), ...bx(0.8, 0x4d6a80)];
+  const bin = (x, z, lid) => [box(0.54, 0.86, 0.6, x, 0.5, z, 0x55565f), box(0.58, 0.07, 0.72, x, 0.965, z, lid), box(0.46, 0.05, 0.06, x, 0.93, z - 0.38, 0x3a3a43), box(0.52, 0.16, 0.12, x, 0.09, z - 0.26, 0x26262c)];
+  SOLID[WHEELIE] = [...bin(-0.34, 0, 0x4f7060), ...bin(0.33, 0.04, 0x7b6a55)];
+}
 SOLID[STOOL] = [box(0.42, 0.04, 0.42, 0, 0.46, 0, 0x4c4858), part(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 6, 1, true).translate(0, 0.22, 0), 0x4c4858), box(0.3, 0.03, 0.3, 0, 0.015, 0, 0x4c4858)];
 const GLOW = {
   [LIGHT]: box(0.24, 0.05, 0.6, 0, 8.0, 1.75, 0xffe2a8),
@@ -146,17 +158,25 @@ const GLOW = {
 };
 GLOW[PARKBIN] = GLOW[PARK];
 GLOW[ROADLAMP] = [box(0.2, 0.03, 0.6, 0, 10.73, 2.6, 0xfff0d0)];
+GLOW[WOODLAMP] = [box(0.17, 0.03, 0.5, 0, 8.18, 1.42, 0xffecc6)];
 GLOW[TWINLAMP] = [...GLOW[ROADLAMP], box(0.2, 0.03, 0.6, 0, 10.73, -2.6, 0xfff0d0)];
 GLOW[CROSSLAMP] = [box(0.18, 0.03, 0.5, 0, 10.16, 1.5, 0xfff0d0), box(0.18, 0.03, 0.5, 0, 5.84, 1.35, 0xfff0d0)];
 GLOW[ISLELAMP] = [box(0.15, 0.03, 0.5, 0, 5.97, 0.12, 0xfff0d0)];
 const POOL = part(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2).translate(0, 0.07, 1.75), 0xffffff);
 // the pool of light under each kind of lamp that has one (the taller the lamp, the wider)
 const POOLS = {
-  [LIGHT]: POOL,
+  [LIGHT]: POOL, [WOODLAMP]: POOL,
   [ROADLAMP]: part(new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2).translate(0, 0.07, 2.6), 0xffffff),
   [CROSSLAMP]: part(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2).translate(0, 0.07, 1.5), 0xffffff),
   [TWINLAMP]: part(new THREE.PlaneGeometry(16, 21).rotateX(-Math.PI / 2).translate(0, 0.07, 0), 0xffffff),
 };
+// (and the same laid over the ground's own shape, in a city whose streets are steep and whose kerbs stand up (`drape`,
+// Hämeenlinna): a flat sheet went under the road's slope there in ragged pieces)
+const DRAPED = {
+  [LIGHT]: part(new THREE.PlaneGeometry(13, 13, 4, 4).rotateX(-Math.PI / 2).translate(0, 0, 1.75), 0xffffff),
+  [ROADLAMP]: part(new THREE.PlaneGeometry(16, 16, 4, 4).rotateX(-Math.PI / 2).translate(0, 0, 2.6), 0xffffff),
+};
+DRAPED[WOODLAMP] = DRAPED[LIGHT];
 const PLATE = part(new THREE.PlaneGeometry(0.72, 0.72).translate(0, 2.5, 0.05), 0xffffff);
 // kinds that are a post of their own with one sign face on it: [atlas column, how far below the usual 2.5 m]
 const FACED = { [KEEPPOST]: [13, 0.92], [EITHERPOST]: [22, 0.92], [TLIGHT_L]: [7, 0.85], [TLIGHT_R]: [7, 0.85] };
@@ -174,6 +194,7 @@ const SHAFT = {
 // (low: parts fixed to the foot of the pole, which stay with the bottom piece when it snaps)
 SHAFT[PARKBIN] = { ...SHAFT[PARK], low: SOLID.BIN };
 for (const [k, r, h] of [[ROADLAMP, 0.105, 10], [CROSSLAMP, 0.105, 10], [ISLELAMP, 0.075, 6], [TWINLAMP, 0.105, 10]]) SHAFT[k] = { r, h, hex: GALV, sides: 8, top: SOLID[k].slice(1), glow: GLOW[k] };
+SHAFT[WOODLAMP] = { r: 0.13, h: 8.9, hex: 0x6b594d, sides: 7, top: SOLID[WOODLAMP].slice(1), glow: GLOW[WOODLAMP] };
 for (const k of [TLIGHT_L, TLIGHT_R]) SHAFT[k] = { r: 0.065, h: 3.9, hex: 0x9a9ea6, sides: 8, top: SOLID[k].slice(1) };
 const shaftOf = (kind) => (isSign(kind) ? SHAFT.sign : SHAFT[kind]);
 // the stretch of a shaft between heights y0 and y1 (it tapers to 0.8 of its radius at the top)
@@ -300,12 +321,20 @@ class Batch {
     }
     if (uv) for (let i = 0; i < uv.length; i += 2) this.uv.push2(uOff + uv[i] * uScale, uv[i + 1]);
   }
-  mesh(mat, withUv) {
+  // (packed: the normals and colours in bytes, 20 bytes a corner for 36; not for what glows brighter than 1)
+  mesh(mat, withUv, packed) {
     if (!this.pos.length) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos.done(), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(this.nor.done(), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
+    if (packed) {
+      const n = this.pos.length / 3, N = this.nor.a, C = this.col.a, nb = new Int8Array(n * 4), cb = new Uint8Array(n * 4);
+      for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { nb[i * 4 + c] = Math.round(N[i * 3 + c] * 127); cb[i * 4 + c] = Math.round(C[i * 3 + c] * 255); }
+      g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nb, 4), 3, 0, true));
+      g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(cb, 4), 3, 0, true));
+    } else {
+      g.setAttribute('normal', new THREE.BufferAttribute(this.nor.done(), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
+    }
     if (withUv) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.done(), 2));
     cardOnlyAttrs(g, CARD_ONLY);      // (phones: what is never written again is let go once on the card, cardonly.js)
     const m = new THREE.Mesh(g, mat);
@@ -335,13 +364,14 @@ function head(p) {
   return h;
 }
 // physical guesses per kind: mass (kg) and how far from its centre line the car touches it (m)
-const MASS = { [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
-const REACH = { [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
+const MASS = { [WOODLAMP]: 260, [LETTERS]: 14, [LETTERROW]: 38, [WHEELIE]: 34, [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
+const REACH = { [WOODLAMP]: 0.16, [LETTERS]: 0.35, [LETTERROW]: 0.3, [WHEELIE]: 0.35, [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
 // long things the car meets along their length, not only at their middle: points in the prop's own frame
 // [x, z, reach] (a 4 m trailer would otherwise be touched as a square)
 const SPAN = {
   [KUUNIBENCH]: [[-0.6, 0, 0.4], [0.6, 0, 0.4]],
   [KVASS]: [[0, -1.3, 1.0], [0, 0, 1.0], [0, 1.3, 1.0], [0, 2.9, 0.2]],
+  [LETTERROW]: [[-0.8, 0, 0.2], [0, 0, 0.2], [0.8, 0, 0.2]], [WHEELIE]: [[-0.34, 0, 0.3], [0.33, 0.04, 0.3]],
   [CHEVL]: [[-0.32, 0, 0.12], [0.32, 0, 0.12]], [CHEVR]: [[-0.32, 0, 0.12], [0.32, 0, 0.12]],
   [CROWD]: [[-0.8, 0, 0.15], [0, 0, 0.15], [0.8, 0, 0.15]],
   [IRONCHAIN]: [[0, 0, 0.11], [0.9, 0, 0.06]],
@@ -374,6 +404,7 @@ export function createProps(world, opts = {}) {
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   // (the pools of light fade into a near haze towards black: src/fogblack.js; with the fog's colour they lay as pale squares)
   const poolMat = fogBlack(new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  if (opts.poolLight) poolMat.color.setScalar(opts.poolLight);
   const hazeMat = LAMP_HAZE;
   // sign plates face one way: from behind they are grey metal, but for the bus stop sign (atlas column 20),
   // which stands across the pavement with its face on both sides
@@ -436,7 +467,9 @@ export function createProps(world, opts = {}) {
           glow.add(g, x, y, z, cs, sn);
           if (hazeMat) { const [lx, ly, lz] = head(g); addRay(hz, x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs, ly * 0.1, { k: 0.6 }); }   // (Martin, 16 Dec 2026: "decrease street light glow ... no large rays from them ... the ray length can be like 10% what it is now": a tenth of the way down, the glow round the head 0.6)
         }
-        if (opts.pools !== false) pool.add(POOLS[kind], x, y, z, cs, sn);
+        const lay = opts.drape && DRAPED[kind], p0 = pool.pos.length;
+        if (opts.pools !== false) pool.add(lay || POOLS[kind], x, y, z, cs, sn);
+        if (lay) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) A[j + 1] = hAt(A[j], A[j + 2]) + 0.12;
       } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP) {
         for (const g of [GLOW[kind]].flat()) glow.add(g, x, y, z, cs, sn);
       } else if (kind === TLIGHT_L || kind === TLIGHT_R) {
@@ -463,7 +496,7 @@ export function createProps(world, opts = {}) {
     }
     if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
     const group = new THREE.Group();
-    const meshes = [solid.mesh(solidMat), glow.mesh(glowMat), pool.mesh(poolMat, true), sign.mesh(signMat, true), paint.mesh(paintMat), null];
+    const meshes = [solid.mesh(solidMat, false, opts.many), glow.mesh(glowMat), pool.mesh(poolMat, true, opts.many), sign.mesh(signMat, true), paint.mesh(paintMat), null];
     if (hz.length) {
       const m = rayMesh(hz, 'street lamps in the haze');
       meshes[5] = m;
@@ -475,6 +508,7 @@ export function createProps(world, opts = {}) {
     meshes.forEach((m, k) => {
       if (!m) return;
       if (k === 0) m.castShadow = !!opts.shadows;
+      if (opts.many && (k === 0 || k === 2)) m.userData.ahead = true;      // (a megabyte or two a square: to the card before it is let in, src/warm.js)
       if (k === 4) m.receiveShadow = true;
       if (k === 2) m.renderOrder = 2;
       group.add(m);

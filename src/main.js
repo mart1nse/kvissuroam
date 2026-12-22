@@ -36,7 +36,7 @@ import { createKerbWalks } from './world/hml/kerbwalk.js';
 import { createWalks, walksFile } from './world/hml/walks.js';
 import { createHouseParts } from './world/hml/houseparts.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
-import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
+import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
 import { driftTrail, holdOf } from './race/driftscore.js';
 import { TRACK as LAP_JSON } from './race/circuit.js';
 import { dimsOf } from './race/raplalimits.js';
@@ -253,7 +253,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
@@ -2082,7 +2082,8 @@ let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
 // (and on a test server on this computer with ?hidden=1: tools/rocket-online-test.mjs)
 const showHidden = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('hidden') === '1';
-const carShown = (id) => STEALTH || showHidden || !HIDDEN_CARS.includes(id);
+// (and those of FIN_CARS on a page with ?fin=1, on no other: not in stealth mode either)
+const carShown = (id) => showHidden || !carHidden(id, FIN_FLAG) || (STEALTH && !FIN_CARS.includes(id));
 const CAR_ORDER = CAR_ORDER_ALL.filter(carShown), CAR_GROUPS = CAR_GROUPS_ALL.map((g) => ({ ...g, ids: g.ids.filter(carShown) })).filter((g) => g.ids.length);
 if (!CARS[carId] || !carShown(carId)) carId = 'w201';
 let mode = 'loading';            // loading | menu | drive

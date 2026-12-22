@@ -834,6 +834,7 @@ export function applyLights(car, o = {}) {
   const g = car.glbGlow;
   if (L.glb && g) L.glb.emissiveIntensity = s.brake ? g.brake : s.headlights && !L.glbLamps ? g.tail : 0;
   if (L.glbLamps && g) L.glbLamps.emissiveIntensity = s.brake ? g.brake : s.headlights ? g.tail : 0;
+  if (L.glbHead && g) L.glbHead.emissiveIntensity = s.headlights ? g.head ?? 1 : 0;
 }
 
 // ---------------------------------------------------------------- small shared helpers

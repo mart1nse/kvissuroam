@@ -18,7 +18,7 @@
 // (worker/follow.js): a finish is taken only from a car it saw stand on the grid, start after its lights, pass
 // the lap's gates in order and cross the line, and at about the moment it saw that. (Until then "finished" was
 // the racer's word, and one sent two minutes after the lights won any race.)
-import { CARS, HIDDEN_CARS } from '../src/cars/specs.js';
+import { CARS, carHidden } from '../src/cars/specs.js';
 import { driven, TOOME } from './follow.js';
 import { VELO_COURSE } from './velofollow.js';
 import { VELO_RACE } from '../src/race/veloline.js';
@@ -146,7 +146,7 @@ export class RaceDesk {
   // (no Rocket in a race; on Tallinn's velodrome no bus either, Martin 3 Dec 2026: "roadster and bus not allowed on
   // velodroom race". Such a driver races in their last other car, as the Rocket's: swapCar)
   noRace(car) { const s = CARS[car]; return !!s?.thrusters || (this.lobby.city === 'tallinn' && (s?.halfLen ?? 0) > 4); }
-  swapCar(sw) { return typeof sw === 'string' && Object.hasOwn(CARS, sw) && !this.noRace(sw) && !HIDDEN_CARS.includes(sw) ? sw : null; }
+  swapCar(sw) { return typeof sw === 'string' && Object.hasOwn(CARS, sw) && !this.noRace(sw) && !carHidden(sw, this.lobby.city === 'hameenlinna') ? sw : null; }
   // the car a driver goes on the list in: their own, or for one that does not race the one they named
   raceCar(car, sw) { return this.noRace(car) ? this.swapCar(sw) : car; }
   // everyone connected and driving (not a ghost), id -> attachment

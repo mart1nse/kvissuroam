@@ -74,13 +74,20 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     const box = new THREE.Mesh(geo, mat);
     box.matrixAutoUpdate = false; box.renderOrder = 1e6; box.visible = false; box.name = 'occlusion box';
     box.onBeforeRender = before; box.onAfterRender = after;
-    const e = { o, box, bb, lb, mw: o.matrixWorld.clone(), pa: o.isInstancedMesh ? null : o.geometry.attributes.position, pv: o.isInstancedMesh ? -1 : o.geometry.attributes.position.version, q: gl.createQuery(), pending: false, zeros: 0, resF: -99, askF: -99, ax: 0, ay: 0, az: 0, aSlack: 0, q2: null, trying: false, tAsk: false, tPending: false, bad: 0, rx: 0, ry: 0, rz: 0, rSlack: 0, out: false, gone: 0 };
+    const e = { o, box, bb, lb, mw: o.matrixWorld.clone(), pa: o.isInstancedMesh ? null : o.geometry.attributes.position, pv: o.isInstancedMesh ? -1 : o.geometry.attributes.position.version, q: gl.createQuery(), pending: false, zeros: 0, resF: -99, askF: -99, ax: 0, ay: 0, az: 0, aSlack: 0, q2: null, trying: false, tAsk: false, tPending: false, bad: 0, rx: 0, ry: 0, rz: 0, rSlack: 0, sum: undefined, out: false, gone: 0 };
     box.userData.occ = e;
     o.userData.occ = e;
     if (o.onBeforeRender === plainHook && o.onAfterRender === THREE.Object3D.prototype.onAfterRender) { e.q2 = gl.createQuery(); o.onBeforeRender = tryBefore; o.onAfterRender = tryAfter; }
     boxes.add(box);
     haze.inAside(box, false);
     list.push(e);
+  }
+  // (the heights and places of 48 points spread over a shape, as one number)
+  function someOf(a) {
+    const n = (a.length / 3) | 0, step = Math.max(1, n / 48);
+    let t = n;
+    for (let i = 0; i < n; i += step) { const k = (i | 0) * 3; t = t * 1.0001 + a[k] + a[k + 1] * 3 + a[k + 2] * 7; }
+    return t;
   }
   const c = new THREE.Vector3(), sz = new THREE.Vector3();
   function drop(i) {
@@ -131,9 +138,11 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
       scan();
       // (a shape can be changed in place without the card being told, before its first drawing, as a place lays its
       // houses on the ground: one watched piece's box is taken again a frame, in turn)
+      // (told by 48 of its points: only a piece whose points moved has its whole shape gone over, 0.2 ms a frame before)
       if (list.length) {
-        const e = list[frame % list.length], g = e.o.geometry;
-        if (!e.o.isInstancedMesh && g?.attributes?.position?.array) {
+        const e = list[frame % list.length], g = e.o.geometry, sum = e.o.isInstancedMesh || !g?.attributes?.position?.array ? e.sum : someOf(g.attributes.position.array);
+        if (sum !== e.sum) {
+          e.sum = sum;
           const a = e.lb.min.x, b = e.lb.min.y, c0 = e.lb.min.z, d0 = e.lb.max.x, f0 = e.lb.max.y, h0 = e.lb.max.z;
           g.computeBoundingBox(); e.lb.copy(g.boundingBox);
           if (a !== e.lb.min.x || b !== e.lb.min.y || c0 !== e.lb.min.z || d0 !== e.lb.max.x || f0 !== e.lb.max.y || h0 !== e.lb.max.z) { e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }

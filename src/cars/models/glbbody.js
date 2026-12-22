@@ -40,6 +40,9 @@ function load(url) {
           const old = m.material.map;
           packed.colorSpace = old.colorSpace; packed.anisotropy = old.anisotropy; packed.wrapS = old.wrapS; packed.wrapT = old.wrapT;
           packed.channel = old.channel; packed.flipY = false; packed.name = old.name;
+          // (the page's copy, 5.6 MB a kind of car on a computer and 2.8 on a phone, goes once the card has the picture, and
+          // the card keeps it from then on, also when the last car of the kind goes: freeModel in main.js)
+          packed.onUpdate = () => { packed.onUpdate = null; for (const l of packed.mipmaps) l.data = null; packed.userData.onCard = true; };
           m.material.map = packed;
           old.image?.close?.(); old.dispose();
         }

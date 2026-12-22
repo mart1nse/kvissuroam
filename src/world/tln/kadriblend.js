@@ -13,6 +13,7 @@ import { still, haze } from '../../still.js';
 import { leafyPlants } from '../streetkit.js';
 import { bakedCopies, bakedMesh, bakedModels } from './bake.js';
 import { L, O, YAW, frameOf } from './kadrimesh.js';
+import { isFlat, ringPoints } from '../rings.js';
 
 const Y0 = 10, { n: N, s: S } = PLAN.court, HB = PLAN.hb, LAND = { a0: -0.15, a1: 3.45, b: 8.75, y: 14.28, edge: 4.95, hw: 5.0 };
 
@@ -82,9 +83,9 @@ export function kadriClear(data) {
 }
 export function kadriVectors(v) {
   if (!TLN_PREVIEW) return;
-  const [x, z] = L(-25.9, -64.7), i = v.areas.findIndex((q) => q.t === 2 && Math.hypot(q.outer[0][0] - x, q.outer[0][1] - z) < 3);
+  const [x, z] = L(-25.9, -64.7), i = v.areas.findIndex((q) => q.t === 2 && Math.hypot((isFlat(q.outer) ? q.outer[0] : q.outer[0][0]) - x, (isFlat(q.outer) ? q.outer[1] : q.outer[0][1]) - z) < 3);
   if (i < 0) return;
-  v.areas[i] = { ...v.areas[i], outer: v.areas[i].outer.filter((p) => frameOf(p[0], p[1])[0] > -25.8 && (p !== v.areas[i].outer[0])) };
+  v.areas[i] = { ...v.areas[i], outer: ringPoints(v.areas[i].outer).filter((p, k) => k > 0 && frameOf(p[0], p[1])[0] > -25.8) };
   const way = (w, ...pts) => v.roads.push({ name: '', type: 'Rada', w, s: 2, pts: pts.map(([a, b]) => L(a, b)) });
   way(11.8, [-31.4, -64.6], [-31.4, 0], [-31.4, 64.8]); way(4.4, [-60, 0], [-37, 0]);
   for (const sg of [-1, 1]) way(4.4, [-55.6, sg * 1.5], [-47.5, sg * 13.2], [-38.5, sg * 23]);

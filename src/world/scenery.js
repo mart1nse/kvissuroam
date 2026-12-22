@@ -9,6 +9,7 @@ import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
+import { ringIndex } from './ringindex.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -1533,23 +1534,18 @@ export function createWater(world, { clear = false, shore = false } = {}) {
     if (geos.length > 1) { for (const g of geos) g.dispose(); geo.computeBoundingSphere(); }
     addMesh(geo, 'own', level);
   }
-  const inside = (ring, x, z) => {
-    let hit = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, zi] = ring[i], [xj, zj] = ring[j];
-      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit;
-    }
-    return hit;
-  };
-  // water level lookup used by the physics: the pond or stream under the point, else the river
+  // water level lookup used by the physics, twice a frame and more: the pond or stream under the point, else the river
+  // (the ponds' boxes, 2 m wider, in one typed list; each one's shore sorted once, when the car is first in its box)
+  const PB = new Float64Array(ponds.length * 4), hasPoint = new Array(ponds.length).fill(null);
+  for (let i = 0; i < ponds.length; i++) { const p = ponds[i]; PB[i * 4] = p.minX - 2; PB[i * 4 + 1] = p.maxX + 2; PB[i * 4 + 2] = p.minZ - 2; PB[i * 4 + 3] = p.maxZ + 2; }
   world.waterLevelAt = (x, z) => {
     let near = null;
-    for (const p of ponds) {
-      if (x < p.minX - 2 || x > p.maxX + 2 || z < p.minZ - 2 || z > p.maxZ + 2) continue;
-      if (inside(p.ring, x, z)) return p.level;
-      near = near || p;
+    for (let i = 0, k = 0; i < ponds.length; i++, k += 4) {
+      if (x < PB[k] || x > PB[k + 1] || z < PB[k + 2] || z > PB[k + 3]) continue;
+      if ((hasPoint[i] ||= ringIndex(ponds[i].ring))(x, z)) return ponds[i].level;
+      near = near || ponds[i];
     }
-    if (near && Math.abs(world.heightAt(x, z) - near.level) < Math.abs(world.heightAt(x, z) - world.meta.riverLevel)) return near.level;
+    if (near) { const h = world.heightAt(x, z); if (Math.abs(h - near.level) < Math.abs(h - world.meta.riverLevel)) return near.level; }
     return world.meta.riverLevel;
   };
   const update = (t) => {

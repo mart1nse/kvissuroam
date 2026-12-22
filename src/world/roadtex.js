@@ -8,6 +8,7 @@
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
 import { HML, TLN_PREVIEW } from '../city.js';
+import { ringBox, ringPath } from './rings.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
 // (Hämeenlinna's kerbs are stones of their own, on the streets that have one: src/world/hml/walks.js; `?walks=0` painted)
@@ -36,11 +37,7 @@ export function createRoadPainter(world, size) {
     }
   };
   const boxes = new WeakMap();
-  const box = (pts) => {
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
-    return [x0, z0, x1, z1];
-  };
+  const box = ringBox;
   for (const r of world.vectors.roads) if (r.pts.length > 1 && r.s !== 4) add('roads', r, ...box(r.pts));
   for (const a of world.vectors.areas || []) if (a.t !== 4) add('areas', a, ...box(a.outer));
   // hand-made places that set the cover themselves, painted over everything else (src/race/lai.js)
@@ -85,11 +82,8 @@ export function createRoadPainter(world, size) {
   };
   const ring = (ctx, a) => {
     ctx.beginPath();
-    for (const r of [a.outer, ...(a.holes || [])]) {
-      ctx.moveTo(r[0][0], r[0][1]);
-      for (let i = 1; i < r.length; i++) ctx.lineTo(r[i][0], r[i][1]);
-      ctx.closePath();
-    }
+    ringPath(ctx, a.outer);
+    if (a.holes) for (const r of a.holes) ringPath(ctx, r);
   };
   const canvas = (n, s) => {
     const cv = document.createElement('canvas');

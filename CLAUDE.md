@@ -1773,7 +1773,7 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     each place's boxes and tubes down from the running game with the ground and the houses' walls round them; `forge.py` eases
     the edges where that is a pixel from the street, leaves out faces nobody sees, bakes 0.8 m of contact shade into the
     corners and writes a file a piece. The game builds the place as it did, knows the piece by its corners' count and sums and
-    swaps the shape once the warmer has sent it. All 148 such places of the Tartu map: 430 to 955 thousand triangles, 46 to 31
+    swaps the shape once the warmer has sent it; a phone's page lets its own copy go then (`cardOnly`, 15 MB along the lap). All 148 such places of the Tartu map: 430 to 955 thousand triangles, 46 to 31
     MB. After a change to such a place's code its piece shows plain until both tools ran again for it (`at=places`, then
     `--only <key>`); nothing breaks. Orident is left out. What a box stands for is told in `refine.py` by its shape, colour and
     what it stands on: cap stones, copings with joints, railing points, pickets, posts, flower lumps as blossoms, a tier of

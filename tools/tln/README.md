@@ -8,12 +8,14 @@ a minute or less each. The same recipe gives the same file.
 | file | writes | what |
 | --- | --- | --- |
 | `blender/parts.py` | | the tool set: `Kit` (faces, boxes, bars, tubes, lathed shapes, any Blender object), `shade` (the dark where shapes meet, kept in the corners' colours), `facade` (a wall with real openings), `write` |
-| `blender/tiles.py [kind ...]` | `public/data/tiles/<kind>.jpg` | fourteen tiling pictures of modelled stones, bricks, tiles, boards, kerb blocks, tarmac and gravel; metres a tile in `src/world/tiles.js` and `GRAIN` in parts.py (keep the two alike) |
+| `blender/tiles.py [kind ...]` | `public/data/tiles/<kind>.jpg` | fifteen tiling pictures of modelled stones, bricks, tiles, boards, kerb blocks, tarmac and gravel; metres a tile in `src/world/tiles.js` and `GRAIN` in parts.py (keep the two alike) |
 | `blender/things.py` | `public/data/tln/bake/things.bin` | furniture many places share: benches, picnic tables, bins, boulders, a basketball hoop, table tennis, an old lamp post, a notice board |
 | `blender/velodrome.py` | `.../velodrome.bin` | the velodrome's stands, main building, tunnels, goals, benches, masts. `velo-tunnels.json` is the tunnels' and the ground's own lines, written by `node tools/tln/velo-profile.mjs` from the running game: run that first when `velodroom.js` changes them |
 | `blender/start.py` | `.../start.bin` | the kiosk shelter and the curved wall by the laps' start |
 | `blender/oldtown.py [side ...]` | `.../oldtown.bin`, `src/world/tln/remaster.json` | Raekoja plats: the town hall (`townhall.py`) and the houses round the square; one side by itself goes to `oldtown-try.bin` to look at |
 | `blender/kadriorg.py` | `.../kadriorg.bin`, `src/world/tln/kadriplan.json` | Kadriorg palace, its gatehouses, forecourt walls, stairs, balustrades, benches and lamps, in the garden's own frame (`kadrimesh.js`); the plan has what the game needs of it: the walls' lines, the terraces' heights, where the balusters and the furniture stand |
+| `blender/vabaduse.py` | `.../vabaduse.bin`, `src/world/tln/vabaplan.json` | Vabaduse väljak itself, off the low laser flights of 2022 and 2023: the Victory Column with the Cross of Liberty, its terrace, stairs, pits and walls, the concrete slabs, the amphitheatre, lamp masts, flags, the stairs up Harju hill; the plan has the floors the wheels stand on, the walls' lines and what stands in copies (`src/world/tln/vabaduseblend.js`; `node tools/tln-vabaduse-test.mjs`) |
+| `blender/vabafronts.py [model ...]` | `.../vabafronts.bin`, its line in `remaster.json` | the houses round it: the City Government, the Art Hall, the grey house, the limestone house up Harju and St John's church, whole; one model by itself goes to `vabafronts-try.bin` |
 
 In the game: `src/world/tln/bake.js` (`askBake` early, `yield* bakedModels(name)` in a queued job, then `bakedMesh` for one of a
 thing and `bakedCopies` for many), `src/world/tiles.js` (`tiled(material, kind)`), and what sets the velodrome's and the start's

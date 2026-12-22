@@ -34,6 +34,7 @@ import numpy as np
 import pyogrio
 import shapely
 from shapely.geometry import LineString, Polygon, box as sbox
+from shapely.ops import unary_union
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 DATA = os.path.join(ROOT, 'public', 'data', 'tln')
@@ -49,6 +50,9 @@ HOUSE = 15
 
 # (the song festival grounds' arena: paving stones in the base map, asphalt in the air photos of May 2024)
 HAND.append(Polygon([(-2160.6, 2039.8), (-2211.3, 2161.7), (-2250.1, 2145.5), (-2269.0, 2118.1), (-2282.6, 2103.8), (-2251.8, 2030.0), (-2232.1, 2029.5), (-2199.4, 2023.7)]))
+# (Vabaduse väljak: the floors of its own, src/world/tln/vabaplan.json)
+_vaba = os.path.join(ROOT, 'src', 'world', 'tln', 'vabaplan.json')
+if os.path.exists(_vaba): HAND.append(unary_union([Polygon(r['p']).buffer(0.25) for r in json.load(open(_vaba))['reg']]).buffer(0.6).buffer(-0.8))
 GDB = sys.argv[1]
 WRITE = '--write' in sys.argv
 AT = next((tuple(float(v) for v in a.split(',')) for k, a in zip(sys.argv, sys.argv[1:]) if k == '--at'), None)

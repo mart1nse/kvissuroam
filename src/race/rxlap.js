@@ -2,6 +2,7 @@
 // rules are in src/race/rxrules.js. Made from the Pirita velodrome's (src/race/velolap.js): the lap clock is a
 // hotlap's, a lap starts at the line and the next starts as one ends (flying laps), a checkpoint half way, and the
 // laps are kept in this browser (no board on the server yet).
+import { splitTop } from './splitspot.js';
 import { setText } from '../settext.js';
 import { fmtTime } from './race.js';
 import { RX_PART_S } from './laplines.js';
@@ -72,10 +73,10 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     const own = at(ref?.own), recT = at(ref?.rec);
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
     onSplit?.(t, recT != null ? recT / 1000 : null, k === 'ms');   // (for those watching this car: main.js mp.lapTell)
+    const r = panel.getBoundingClientRect(), top = splitTop(panel);   // (read before the write)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
-    const r = panel.getBoundingClientRect();
     split.style.left = `${Math.round(r.left + r.width / 2)}px`;
-    split.style.top = `${Math.round(r.bottom + 6)}px`;
+    split.style.top = `${top}px`;
     split.classList.remove('hidden');
     clearTimeout(splitTimer);
     splitTimer = setTimeout(() => split.classList.add('hidden'), 3200);

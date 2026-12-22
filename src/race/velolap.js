@@ -7,6 +7,7 @@
 // `hotlap`: they pass through it, and it fades near them), so anyone may always lap.
 // Laps go to the server only when they beat this browser's best in that car of all time or of the day: a lap is
 // 11 to 20 s, and the board wants the bests (the server keeps a record's replay and judges it: worker/velocheck.js).
+import { splitTop } from './splitspot.js';
 import { setText } from '../settext.js';
 import { fmtVelo as fmtTime } from './race.js';             // (to the thousandth: race.js fmtVelo)
 import { VELO_PART_S } from './laplines.js';
@@ -61,10 +62,10 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, onPart = null
     const own = ref?.own?.[k] ?? null, recT = ref?.rec?.[k] ?? null;
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
     onSplit?.(t, recT != null ? recT / 1000 : null, k === 'ms');   // (for those watching this car: main.js mp.lapTell)
+    const r = panel.getBoundingClientRect(), top = splitTop(panel);   // (read before the write)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
-    const r = panel.getBoundingClientRect();
     split.style.left = `${Math.round(r.left + r.width / 2)}px`;
-    split.style.top = `${Math.round(r.bottom + 6)}px`;
+    split.style.top = `${top}px`;
     split.classList.remove('hidden');
     clearTimeout(splitTimer);
     splitTimer = setTimeout(() => split.classList.add('hidden'), 3200);

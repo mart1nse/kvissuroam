@@ -10,6 +10,7 @@
 // up Kroonuaia and back, the river loop backwards, Lai from the hill). On Pirita-Kose about every 10 m on its bends, so
 // more than about 14 m over a corner's inside cancels the lap (29 Nov 2026).
 // Near the track its edges glow faintly so the way is clear.
+import { splitTop } from './splitspot.js';
 import { setText } from '../settext.js';
 import { edgeLevel, pad } from './edgelevel.js';
 import * as THREE from 'three';
@@ -608,14 +609,15 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     const same = ref?.own != null && ref.own === ref.rec;
     const ds = (tag) => same ? delta(t, ref.own, 'ME · BEST', tag)
       : delta(t, ref?.own, 'ME', tag) + delta(t, ref?.rec, 'BEST', tag);
-    split.className = '';
-    split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds('i')}`;
-    // (a computer: clear of the lap box's foot, which grows a line for checkpoints and the drift record)
+    // (a computer: clear of the lap box's foot, which grows a line for checkpoints and the drift record; a phone:
+    // right under the timer's row, over the rows below it, src/race/splitspot.js. Read before the write.)
+    const box = document.querySelector('#lap:not(.hidden)');
     if (!document.body.classList.contains('touch')) {
-      const box = document.querySelector('#lap:not(.hidden)');
       const foot = box ? box.getBoundingClientRect().bottom + 10 : 0;
       split.style.top = foot > 178 ? `${Math.round(foot)}px` : '';
-    }
+    } else split.style.top = box ? `${splitTop(box)}px` : '';
+    split.className = '';
+    split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds('i')}`;
     st.lastSplit = `${label} · ${fmtTime(t)} ${ds('i')}`;
     // (the time and the car's record there, for those watching this car: main.js mp.lapTell)
     onSplit?.(t, ref?.rec ?? null, label === 'LAP');
@@ -739,6 +741,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     if (!offer && !quiet) toast(why, 2600);
     if (kind === 'cut') {
       // where the checkpoint time would have shown, in red
+      if (document.body.classList.contains('touch')) split.style.top = `${splitTop(panel)}px`;
       split.className = 'cut';
       split.innerHTML = '<span>SHORT CUT</span><b>LAP CANCELLED</b>';
       st.lastSplit = '';

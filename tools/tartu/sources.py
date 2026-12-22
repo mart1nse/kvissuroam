@@ -5,7 +5,7 @@ crossings round the centre and Karlova, in the game's own metres.
 
 estonia.osm.pbf: Geofabrik's extract (one lies in the project's shared folder); E_401_hoone_ka.shp: ETAK_Eesti_SHP_ehitised.zip
 from geoportaal.maaruum.ee. Writes etak.json, osm.json and osmroads.json into the work folder: never part of the build.
-Another city: its frame and its box (E and N, in the national grid) in the two lines under this.
+Another city: frame.py, and CITY=<its name> before every tool.
 """
 import json
 import os
@@ -15,8 +15,8 @@ import osmium
 import shapefile
 from pyproj import Transformer
 
-E0, N0 = 657800, 6477150                                          # the game's x = E - E0, z = N0 - N
-BOX = (658800, 6472100, 660750, 6475500)                          # W, S, E, N: the squares and a street more round them
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from frame import BOX, E0, N0                                      # noqa: E402  (the game's x = E - E0, z = N0 - N)
 
 
 def main():

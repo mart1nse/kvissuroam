@@ -5,6 +5,12 @@
   "size": 2048,
   "units": 43
  },
+ "endla": {
+  "hash": "12be4418b0e8",
+  "samples": 40,
+  "size": 2048,
+  "units": 56
+ },
  "fronts": {
   "hash": "19124fbe6761",
   "samples": 40,

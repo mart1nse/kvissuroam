@@ -41,15 +41,15 @@ def tool(name, path):
 
 W = tool('walls', 'walls.py')
 DATA = W.DATA
-TT = os.environ.get('TT', '/tmp/tt')
+frame, TT = W.frame, W.frame.TT
 STONE = 0.15                                                 # (the kerb stone's own width)
 SEEN, LOW = 0.045, 0.02                                      # a kerb is seen from this height on; what is lower is a dip in one
-OLD = (1590.0, 2790.0, 430.0)                                # the old town (the town hall square's middle), its pavements slabs where nothing says
+OLD = frame.OLD
 
 
 def edge():
     """kerbs.npz by point: x, z, the way out, its ring, and what was measured there."""
-    k = np.load(os.path.join(HERE, 'kerbs.npz'))
+    k = np.load(frame.KERB_FILE)
     ring = k['ring'].astype(int)
     st = np.r_[0, np.flatnonzero(np.diff(ring)) + 1]
     q = np.cumsum(np.c_[k['x'], k['z']].astype(np.int64), 0)
@@ -174,6 +174,7 @@ def main():
     wall = wall_ahead(fp, P, out)
     v = json.load(open(os.path.join(DATA, 'vectors.json')))
     decks = unary_union([LineString([p[:2] for p in d['pts']]).buffer(d['hw'] + 1.5, cap_style=2) for d in v['decks']])
+    decks = unary_union([decks] + [Point(x, z).buffer(r) for x, z, r in frame.HAND])
     shapely.prepare(decks)
     E['own'] &= ~shapely.contains_xy(decks, P[:, 0], P[:, 1])
     walk, street = pavings()
@@ -251,7 +252,7 @@ def main():
         r['w'], r['h'], r['v'], r['b'] = np.clip(np.round(q[:, 2] / 0.05), 0, 255), np.round(q[:, 3] * 1000), np.clip(np.round(q[:, 4] / 0.05), 0, 255), np.clip(np.round(q[:, 5] * 500), 0, 255)
         o.append(r.tobytes())
     blob = b''.join(o)
-    open(os.path.join(DATA, 'tartu', 'walks.bin'), 'wb').write(blob)
+    open(os.path.join(frame.OUT, 'walks.bin'), 'wb').write(blob)
     print('walks.bin', len(blob) // 1024, 'KB')
     for i, at in enumerate(os.environ.get('AT', '').split(';') if os.environ.get('AT') else []):
         picture(keep, at, f"{os.environ.get('PNG', '/tmp/tt/walks')}{i}.png")

@@ -1,6 +1,6 @@
 // What an iPhone 13 holds on a timed lap of a race track: Tallinn's Pirita-Kose lap, Pärnu's Audru circuit and Tartu's
 // Toomemägi lap (10 Dec 2026: the same iPhone reloading there).
-//   node tools/phone-lap-memory.cjs [track=kose|audru|toome|rapla|both|all] [laps=1] [port=5198] [q=extra&query] [json=out.json]
+//   node tools/phone-lap-memory.cjs [track=kose|audru|toome|rapla|both|all|a Tallinn route of freeze-routes.cjs, there and back] [laps=1] [port=5198] [q=extra&query] [json=out.json]
 //
 // Martin, 9 Dec 2026: his son's iPhone 13 "keeps refreshing/crashing when going on the racetrack", Pirita-Kose and Audru
 // alike, "was able to drive a bit". A timed lap is what the other phone passes of tools/perf-budget.cjs do not drive:
@@ -45,8 +45,9 @@ async function lapMemory({ port = 5198, track = 'kose', laps = 1, extra = '', lo
       const m = __perf();
       return { total: m.canvas + m.gl + m.heap, canvas: m.canvas, gl: m.gl, heap: m.heap };
     });
-    const ROUTE = await p.evaluate(() => __game.race().track.P.filter((_, i) => i % 4 === 0).map((q) => [q[0], q[1]]));
-    const lead = []; for (let i = ROUTE.length - 1, d = 0; i > 0 && d < 250; i--) { lead.unshift(ROUTE[i]); d += Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]); }
+    const road = require('./freeze-routes.cjs')[track];        // (track=tlnold: a drive in the city, not a lap)
+    const ROUTE = road || await p.evaluate(() => __game.race().track.P.filter((_, i) => i % 4 === 0).map((q) => [q[0], q[1]]));
+    const lead = road ? road.slice(0, 2) : []; if (!road) for (let i = ROUTE.length - 1, d = 0; i > 0 && d < 250; i--) { lead.unshift(ROUTE[i]); d += Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]); }
     await p.evaluate(async (r) => {
       const R = __game.renderer, real = R.render.bind(R); let n = 0;
       R.render = (...a) => { if (n++ % 4 === 0) real(...a); };
@@ -60,7 +61,7 @@ async function lapMemory({ port = 5198, track = 'kose', laps = 1, extra = '', lo
       __perfPeak(); window.__most = 0;
       setInterval(() => { const m = __perf(); __most = Math.max(__most, m.canvas + m.gl + m.heap); }, 250);
     });
-    const loop = ROUTE.concat([ROUTE[0]]), out = [];
+    const loop = road ? road.concat(road.slice(0, -1).reverse()) : ROUTE.concat([ROUTE[0]]), out = [];
     for (let k = 0; k < laps; k++) {
       await p.evaluate(({ r, step }) => __drive(r, step), { r: k ? loop : lead.concat(loop), step });
       let n = 0, run = 0;

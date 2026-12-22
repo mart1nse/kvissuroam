@@ -1716,6 +1716,14 @@ of its files. How each tool works: `tools/tln/README.md`.
   eleven tiling pictures all of Tallinn shares (`public/data/tiles/`, `tiled(material, kind)` in `src/world/tiles.js`): a new
   wall takes one of those, never a picture of its own. `tools/bakelab.html` (dev server) shows a model by itself.
 - The solids a place had stay as they were beside a new shape, or its laps and jumps mean another place.
+- A place's houses: a front is a recipe measured on street photos (`tools/tln/elevation.py` draws a photo square on with a metre
+  grid; the photos never in the repo), baked over the map's own walls and roofs (`tools/tln/blender/{fronts,mapdata,place}.py`, the
+  Old Town in `oldtown.py`), and `src/world/tln/remaster.js` takes the map's plain walls away under them (`remaster.json`).
+- Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py` for the
+  squares of its `AREAS`, none near the two laps; `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own
+  triangles), and streets laid in stone show setts in rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each
+  runs in the tone picture's green). A new area is a polygon in `AREAS` and a run of the tool, never kerbs drawn by hand; then
+  `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -

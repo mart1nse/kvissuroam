@@ -4,6 +4,7 @@
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
 import { DATA } from '../city.js';
+import { askPave } from './tln/pavefile.js';
 const BASE = DATA;              // (this city's map: src/city.js)
 
 // A map file that stops coming is asked for again (Martin, 16 Dec 2026: "the initial game loading screen sometimes get
@@ -366,7 +367,8 @@ export async function loadWorldData(onProgress = () => {}) {
     loading++;
     const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
     const bp = BM.has(`${s.sx}_${s.sz}`) ? fetchJson(`bm/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
-    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp]).then(([buf, vec, bm]) => {
+    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp, askPave(s.sx, s.sz)]).then(([buf, vec, bm, pave]) => {
+      s.pave = pave;                                    // (its pavements and stone streets, behind ?fin=1: src/world/tln/pavefile.js)
       s.vec = vec ? sectorVec(vec) : null;
       // (its shapes kept as 16-bit numbers: a phone's script engine holds a plain array's number in 8 bytes)
       if (bm) for (const k of ['drive', 'beside', 'cov']) if (bm[k]) bm[k] = bm[k].map((q) => Int16Array.from(q));
@@ -722,6 +724,7 @@ export async function loadWorldData(onProgress = () => {}) {
     vecSectors.delete(s);
     s.vec = null;
     s.bm = null;
+    s.pave = null;
     if (last === s) last = null;
     s.H = s.S = s.D = s.buildings = s.trees = s.bushes = s.fences = s.tgrid = s.kept = s.roofs = s.rtris = s.rjob = null;
     s.state = 'idle';
@@ -1040,6 +1043,12 @@ export async function loadWorldData(onProgress = () => {}) {
         else if (s.state === 'loading') jobs.push(s.promise);
       }
       return Promise.all(jobs);
+    },
+
+    // A square's pavements (src/world/tln/pave.js): undefined while the square is not in.
+    paveOf(sx, sz) {
+      const s = sectors.get(key(sx, sz));
+      return s === undefined || s.state === 'failed' ? null : s.H ? s.pave || null : undefined;
     },
 
     // True when the ground under the point is available in full detail (or never will be).

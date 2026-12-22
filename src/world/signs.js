@@ -246,6 +246,7 @@ export function createSigns(world) {
         const u0 = (f.px + 0.5) / ATLAS_W, u1 = (f.px + f.pw - 0.5) / ATLAS_W;
         const v1 = 1 - (f.row * ROW + 0.5) / cv.height, v0 = 1 - ((f.row + 1) * ROW - 0.5) / cv.height;
         for (const q of [f, ...f.copies]) quad(P, U, q.x, q.y, q.z, q.nx, q.nz, q.w, q.h, u0, v0, u1, v1);
+        if (jobs.late()) yield;
       }
       // (on a computer the page packed for the card and its canvas let go, as the house fronts' pages are)
       let tex = null;

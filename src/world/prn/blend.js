@@ -17,7 +17,7 @@ import { jobs } from '../../jobs.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { DATA } from '../../city.js';
 import { softHex } from '../pastel.js';
-import { cardOnly, cardOnlyAttrs } from '../cardonly.js';
+import { cardOnly, cardOnlyAttrs, bytes3 } from '../cardonly.js';
 
 // (the windows and doors of painted fronts are every city's: they lie with Pärnu's)
 const dirOf = (name) => (name === 'fronts' ? `${import.meta.env.BASE_URL}data/prn/bake/` : `${DATA}bake/`);
@@ -156,7 +156,7 @@ function writeUnit(u, e, at, o, pos, nor, uv, col) {
     const lx = N[k * 4], lz = N[k * 4 + 2];
     nor[j] = lx * ux + lz * nx; nor[j + 1] = N[k * 4 + 1]; nor[j + 2] = lx * uz + lz * nz;
     uv[t] = T[k * 2]; uv[t + 1] = T[k * 2 + 1];
-    col[i] = r; col[i + 1] = g; col[i + 2] = b;
+    col[j] = r; col[j + 1] = g; col[j + 2] = b;
   }
 }
 function writeIndex(u, o, at, idx) { const I = u.I; for (let k = 0; k < I.length; k++) idx[at + k] = I[k] + o; }
@@ -187,7 +187,7 @@ export function createLay(page, { cell = 64, near = 140, name = page.name } = {}
           const us = c.units.map((n) => (far && page.units.get(`${n}.lo`)) || page.units.get(n));
           let nv = 0, ni = 0;
           for (const u of us) { nv += u.n; ni += u.I.length; }
-          const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint8Array(nv * 3), idx = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
+          const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint8Array(nv * 4), idx = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
           let v = 0, i = 0;
           for (let k = 0; k < us.length; k++) {
             writeUnit(us[k], k * 15, c.at, v, pos, nor, uv, col); writeIndex(us[k], v, i, idx);
@@ -198,7 +198,7 @@ export function createLay(page, { cell = 64, near = 140, name = page.name } = {}
           g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
           g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
           g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
-          g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+          g.setAttribute('color', bytes3(col));
           g.setIndex(new THREE.BufferAttribute(idx, 1));
           if (sphere) g.boundingSphere = sphere.clone(); else { g.computeBoundingSphere(); sphere = g.boundingSphere; }
           if (moves) cardOnlyAttrs(g, ['normal', 'uv', 'color']); else cardOnly(g);

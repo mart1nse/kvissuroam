@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { DATA, HOUSE_SQUARES, TOWN_DIR } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
+import { warm } from '../../warm.js';
 import { cardOnly } from '../cardonly.js';
 import { HOUSE_GLSL } from '../hml/houses.js';
 import { bareTo } from './bare.js';
@@ -92,8 +93,56 @@ function* geometrySteps(sector, D, row0, generic) {
   g.setAttribute('aF', g.attributes.normal);       // (and this one's what it is a part of)
   g.setAttribute('aW', new THREE.BufferAttribute(G.aW.slice(0, G.n * 4), 4));
   g.setAttribute('aN', new THREE.BufferAttribute(G.aN.slice(0, G.n * 4), 4));
-  g.setIndex(new THREE.BufferAttribute(G.idx.slice(0, G.k), 1));
+  yield;
+  const sorted = G.idx.slice(0, G.k), of = new Uint8Array(G.k / 3), at0 = new Uint32Array(CELLS * CELLS + 1);
+  sortCells(G, sorted, of, at0);
+  g.setIndex(new THREE.BufferAttribute(sorted, 1));
+  yield;
+  g.userData.cells = cellBounds(G, sorted, at0);
   return g;
+}
+
+// ------------------------------------------------------------------ a square in pieces
+// A square's houses are one mesh, 20 to 70 thousand triangles over 640 m, and every drawing that saw a corner of it drew
+// all of them: the sun's shadow box, 140 m wide, up to 123 thousand, one look of the car's mirror up to 300 (Pärnu, 22 Dec
+// 2026). So the list of triangles is written by cells of 160 m, four cells that lie together after one another, and a square
+// near the car is drawn as those cells, each with its own bounds, on the same buffers (`nearer`, below); one further off
+// stays the one piece it was. A quarter with few houses stays whole.
+const CUT = !/[?&]housecells=0/.test(typeof location === 'undefined' ? '' : location.search);      // (?housecells=0: whole, to compare)
+const CELLS = 4, CELL = (MID * 2 * SC) / CELLS, FEW = 3000;      // cells a side, a cell in a corner's figures, triangles under which a quarter is not cut
+const Z_OF = [0, 1, 4, 5];                       // (a cell's place in the order: 2 x 2 of 2 x 2)
+function sortCells(G, out, of, at0) {
+  const { idx, pos, k: n } = G, half = MID * SC, last = CELLS - 1;
+  for (let t = 0, i = 0; i < n; t++, i += 3) {
+    const v = idx[i] * 4, cx = Math.min(last, Math.max(0, Math.floor((pos[v] + half) / CELL))), cz = Math.min(last, Math.max(0, Math.floor((pos[v + 2] + half) / CELL)));
+    at0[(of[t] = Z_OF[cx] + 2 * Z_OF[cz]) + 1]++;
+  }
+  for (let c = 1; c < at0.length; c++) at0[c] += at0[c - 1];
+  const to = at0.slice();
+  for (let t = 0, i = 0; i < n; t++, i += 3) {
+    const o = to[of[t]]++ * 3;
+    out[o] = idx[i]; out[o + 1] = idx[i + 1]; out[o + 2] = idx[i + 2];
+  }
+}
+// [first index, how many, its box] for each piece
+function cellBounds(G, idx, at0) {
+  const out = [], pos = G.pos;
+  for (let q = 0; q < at0.length - 1; q += 4) {
+    const whole = at0[q + 4] - at0[q] < FEW;
+    for (let c = q; c < q + 4; c += whole ? 4 : 1) {
+      const i0 = at0[c] * 3, i1 = at0[c + (whole ? 4 : 1)] * 3;
+      if (i1 === i0) continue;
+      let x0 = 32767, y0 = 32767, z0 = 32767, x1 = -32768, y1 = -32768, z1 = -32768;
+      for (let i = i0; i < i1; i++) {
+        const v = idx[i] * 4, x = pos[v], y = pos[v + 1], z = pos[v + 2];
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+      out.push([i0, i1 - i0, new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1))]);
+    }
+  }
+  return out;
 }
 
 const clamp = (v) => (v > 32767 ? 32767 : v < -32767 ? -32767 : Math.round(v));
@@ -208,11 +257,14 @@ const HEAD = `
   ${HOUSE_GLSL}
   // boards of w metres across t, laid along a: their joints, a tone a board, the grain
   vec3 tBoards(vec3 c, float t, float a, float w, float joint, float e, float near) {
+    if (near <= 0.0) return c * (1.0 - joint * hLine(t, w, 0.07, e));
     float b = floor(t / w);
     c *= 0.94 + 0.12 * mix(0.5, hR(vec2(b, floor(a / 4.1 + b * 0.37))), near);
     c *= 1.0 - joint * hLine(t, w, 0.07, e);
     return c * (0.96 + 0.08 * mix(0.5, hNo(vec2(a * 1.3, t * 42.0)), near));
   }
+  // a noise of k figures a metre where a pixel is small enough to show it (m across), its mean past that
+  float hFar(vec2 p, float k, float px) { float s = 1.0 - smoothstep(0.35, 0.8, k * px); return s > 0.0 ? mix(0.5, hNo(p), s) : 0.5; }
   vec3 tBricks(vec3 c, vec3 mortar, float u, float h, float eu, float eh, float px) {
     float row = floor(h / 0.077), x = u / 0.26 + mod(row, 2.0) * 0.5, id = hR(vec2(floor(x), row));
     c *= mix(1.0, 0.76 + 0.42 * id, 1.0 - smoothstep(0.03, 0.11, px));
@@ -278,7 +330,7 @@ const BODY = `
       int nc = vN.x & 255, nf = max(1, vN.x >> 8), dcol = vN.y & 255, style = vN.y >> 8, kind = style & 3;
       bool dormer = (style & 64) != 0, plain = part == 0;
       float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002), px = max(eu, eh), near = 1.0 - smoothstep(0.03, 0.1, px);
-      float mo = hNo(vec2(u, h) * 0.6 + seed * 50.0) * 0.55 + hNo(vec2(u, h) * 2.7 + seed * 9.0) * 0.3 + hNo(vec2(u, h) * 11.0) * 0.15;
+      float mo = hNo(vec2(u, h) * 0.6 + seed * 50.0) * 0.55 + hFar(vec2(u, h) * 2.7 + seed * 9.0, 2.7, px) * 0.3 + hFar(vec2(u, h) * 11.0, 11.0, px) * 0.15;
       float sh = top / float(nf);
       bool fire = kind == 3 && !dormer;
       bool wood = !fire && (rec <= 2 || rec == 11 || (rec == 3 && (h > sh || plain))), old = rec >= 1 && rec <= 3;
@@ -294,7 +346,7 @@ const BODY = `
         c = up ? tBoards(c, u, h, rec == 11 ? 0.11 : 0.13, 0.32, eu, near) : tBoards(c, h, u, 0.155, 0.27, eh, near);
         if (!up) c *= 1.0 + 0.07 * hBox(fract(h / 0.155), 0.55, 0.95, 0.1) * near;
         // worn paint: bare grey wood low down and in streaks, more on some houses
-        float worn = smoothstep(0.62 - 0.2 * s7 * s7, 0.95, hNo(vec2(u * (up ? 9.0 : 1.4), h * (up ? 1.1 : 9.0)) + seed * 70.0) * 0.6 + mo * 0.5 + 0.14 * exp(-max(h, 0.0)));
+        float worn = smoothstep(0.62 - 0.2 * s7 * s7, 0.95, hFar(vec2(u * (up ? 9.0 : 1.4), h * (up ? 1.1 : 9.0)) + seed * 70.0, 9.0, up ? eu : eh) * 0.6 + mo * 0.5 + 0.14 * exp(-max(h, 0.0)));
         c = mix(c, vec3(0.23, 0.215, 0.195), worn * (rec == 11 ? 0.15 : 0.5));
       } else if (fire && s5 < 0.6) c = tBricks(c, vec3(0.42, 0.4, 0.37), u, h, eu, eh, px);
       else if (rec == 7 || rec == 8) c = tBricks(c, rec == 7 ? base * 0.62 : vec3(0.42, 0.39, 0.35), u, h, eu, eh, px);
@@ -303,17 +355,16 @@ const BODY = `
         float cw = nc > 0 ? (L - ${E2}) / float(nc) : 3.0;
         c *= 0.96 + 0.08 * hR(vec2(floor((u - ${E}) / cw), floor(h / sh)) + seed * 31.0);
         c *= 1.0 - 0.45 * max(hLine(u - ${E}, cw, 0.012 / cw, eu), hLine(h, sh, 0.012 / sh, eh));
-        c *= 0.95 + 0.12 * (hR(floor(vec2(u, h) * 55.0)) - 0.3) * near;
+        if (near > 0.0) c *= 0.95 + 0.12 * (hR(floor(vec2(u, h) * 55.0)) - 0.3) * near; else c *= 0.95;
       } else if (rec == 10 && s7 > 0.45 || rec == 13) {
         // sheets on a new house's front
         float pw = 1.25, ph = sh * 0.5;
         c *= 0.95 + 0.09 * hR(vec2(floor(u / pw), floor(h / ph)) + seed * 13.0);
         c *= 1.0 - 0.38 * max(hLine(u, pw, 0.008, eu), hLine(h, ph, 0.008, eh));
       } else {
-        c *= 0.965 + 0.08 * (hNo(vec2(u, h) * 26.0) - 0.4) * near;
-        // old render: patches of another day, hair cracks
-        float pt = smoothstep(0.56, 0.6, hNo(vec2(u * 0.35, h * 0.5) + seed * 40.0));
-        if (rec == 4 || rec == 5) c *= 1.0 - 0.07 * pt + 0.035 * s5;
+        c *= 0.965 + (near > 0.0 ? 0.08 * (hNo(vec2(u, h) * 26.0) - 0.4) * near : 0.0);
+        // old render: patches of another day
+        if (rec == 4 || rec == 5) c *= 1.0 - 0.07 * smoothstep(0.56, 0.6, hNo(vec2(u * 0.35, h * 0.5) + seed * 40.0)) + 0.035 * s5;
       }
       c *= 0.88 + 0.22 * mo;
       if (rec == 0) c *= 0.92 + 0.2 * (hNo(vec2(u * 1.1, h * 0.2) + 3.0) - 0.5);
@@ -348,9 +399,11 @@ const BODY = `
       // the foot: field stones under the old wooden houses, render or limestone under the rest
       if (!dormer && rec != 12 && rec != 0 && !plain) {
         float pk = clamp(-h / eh + 0.5, 0.0, 1.0);
+        if (pk > 0.0) {
         vec2 sp = vec2(u / 0.62 + floor(h / 0.33) * 0.41, h / 0.33);
-        vec3 stone = old && s5 > 0.4 ? foot * (0.66 + 0.6 * hR(floor(sp))) * (1.0 - 0.4 * max(hLine(sp.x, 1.0, 0.06, eu / 0.62), hLine(sp.y, 1.0, 0.09, eh / 0.33))) : foot * (0.9 + 0.12 * hNo(vec2(u, h) * 9.0));
+        vec3 stone = old && s5 > 0.4 ? foot * (0.66 + 0.6 * hR(floor(sp))) * (1.0 - 0.4 * max(hLine(sp.x, 1.0, 0.06, eu / 0.62), hLine(sp.y, 1.0, 0.09, eh / 0.33))) : foot * (0.9 + 0.12 * hFar(vec2(u, h) * 9.0, 9.0, px));
         c = mix(c, stone * (0.78 + 0.34 * mo) * (0.72 + 0.28 * smoothstep(-0.9, 0.0, h)), pk);
+        }
         c *= 1.0 - 0.25 * hBox(h, -0.07, 0.0, eh) * near;
       }
 
@@ -359,6 +412,9 @@ const BODY = `
       vec3 T = vec3(wn.z, 0.0, -wn.x);
       float dn = max(-dot(dv, wn), 0.02 * length(dv)), cover = 0.0;
       vec2 way = vec2(dot(dv, T), dv.y) / dn;
+      // (the one opening a point can lie in is only picked under here and drawn once at the end: hWindow is a long function,
+      // and each call of it is another copy of it in the program the card gets)
+      bool win = false; vec2 wp = vec2(0.0), wf = vec2(1.0), wr = vec2(0.0); float wd = 0.1; int ws = 0; vec3 wc = vec3(0.0);
       vec3 frame = old ? (s5 < 0.5 ? vec3(0.76, 0.74, 0.68) : s5 < 0.66 ? vec3(0.2, 0.09, 0.05) : s5 < 0.8 ? vec3(0.09, 0.16, 0.11) : vec3(0.62, 0.52, 0.36))
         : rec == 4 || rec == 5 ? (s5 < 0.55 ? vec3(0.76, 0.75, 0.7) : s5 < 0.8 ? vec3(0.21, 0.11, 0.06) : vec3(0.42, 0.44, 0.4))
         : rec >= 10 ? (s5 > 0.35 ? vec3(0.07, 0.075, 0.08) : vec3(0.68)) : s5 > 0.4 ? vec3(0.7) : vec3(0.24, 0.13, 0.08);
@@ -368,7 +424,7 @@ const BODY = `
           float cw = L / float(nc), hy = clamp((top - 0.5) * 0.5, 0.25, 0.72), x = (fract(u / cw) - 0.5) * cw;
           vec2 p = vec2(x, h - 0.28 - hy), hf = vec2(min(cw * 0.5 - 0.14, 0.52), hy);
           c = mix(c, trim, hBox(p.x, -hf.x - 0.09, hf.x + 0.09, eu) * hBox(p.y, -hf.y - 0.09, hf.y + 0.1, eh) * (old || rec == 5 ? 0.9 : 0.3));
-          c = hWindow(c, p, hf, way, 0.07, 1, frame, hR(vec2(floor(u / cw), seed * 7.0)), s3, px, cover);
+          win = true; wp = p; wf = hf; wd = 0.07; ws = 1; wc = frame; wr = vec2(hR(vec2(floor(u / cw), seed * 7.0)), s3);
         }
       } else if (h > top + 0.1 && !plain) {
         int at = (style >> 4) & 3;
@@ -377,13 +433,13 @@ const BODY = `
           float x = at == 1 ? u - L * 0.5 : abs(u - L * 0.5) - 1.0;
           vec2 hf = vec2(rec == 4 || rec == 8 ? 0.42 : 0.44, 0.6), p = vec2(x, h - top - 1.0);
           c = mix(c, trim, hBox(p.x, -hf.x - 0.11, hf.x + 0.11, eu) * hBox(p.y, -hf.y - 0.11, hf.y + 0.14, eh) * (old || rec == 4 ? 0.9 : 0.4));
-          c = hWindow(c, p, hf, way, tDeep[rec], 2, frame, s7, s3, px, cover);
+          win = true; wp = p; wf = hf; wd = tDeep[rec]; ws = 2; wc = frame; wr = vec2(s7, s3);
         }
       } else if (cellar && !fire && u > ${E} && u < L - ${E}) {
         // the cellar's low windows in the foot
         float cw = (L - ${E2}) / float(nc), i = floor((u - ${E}) / cw);
         vec2 p = vec2(u - ${E} - (i + 0.5) * cw, h + 0.52), hf = vec2(0.4, 0.2);
-        if (int(i) != dcol && !hTwo(int(i), dcol, nc, style, rec, cw)) c = hWindow(c, p, hf, way, 0.12, 1, frame * 0.6, 0.2, 0.9, px, cover);
+        if (int(i) != dcol && !hTwo(int(i), dcol, nc, style, rec, cw)) { win = true; wp = p; wf = hf; wd = 0.12; ws = 1; wc = frame * 0.6; wr = vec2(0.2, 0.9); }
       }
       if (nc > 0 && kind != 1 && !fire && !dormer && h <= top + 0.1 && (h > -0.35 || rec == 4 && (style & 8) != 0) && u > ${E} && u < L - ${E} && h < top) {
         float cw = (L - ${E2}) / float(nc);
@@ -397,12 +453,11 @@ const BODY = `
         float w = min(tW[rec], cw - (rec == 13 ? 0.1 : 0.46)), hy = min(tH[rec], sh - tSill[rec] - 0.42) * 0.5, yc = tSill[rec] + hy;
         if (shop) {
           // a shop: a wide pane, its lit room behind it, a sign's board over the row
-          float y1 = min(sh - 0.62, 2.75), wd = rec == 4 || old ? min(cw * 0.5 - 0.3, 1.05) : cw * 0.5 - 0.16;
+          float y1 = min(sh - 0.62, 2.75), sw = rec == 4 || old ? min(cw * 0.5 - 0.3, 1.05) : cw * 0.5 - 0.16;
           vec3 fas = hR(vec2(floor(float(ci) / 3.0), seed * 9.0)) > 0.5 ? body * 0.5 : vec3(0.1, 0.12, 0.16) + 0.2 * vec3(s3, s7, 0.6);
           if (rec != 4) c = mix(c, fas, hBox(y, y1 + 0.12, y1 + 0.52, eh));
-          else c = mix(c, trim, hBox(x, -wd - 0.13, wd + 0.13, eu) * hBox(y, 0.3, y1 + 0.13, eh) * 0.8);
-          c = hWindow(c, vec2(x, y - (y1 + 0.4) * 0.5), vec2(wd, (y1 - 0.4) * 0.5), way, tDeep[rec], rec == 4 ? 2 : 4, vec3(0.07, 0.065, 0.06), r1, 9.0, px, cover);
-          kGlow *= 0.72;
+          else c = mix(c, trim, hBox(x, -sw - 0.13, sw + 0.13, eu) * hBox(y, 0.3, y1 + 0.13, eh) * 0.8);
+          if (!win) { win = true; wp = vec2(x, y - (y1 + 0.4) * 0.5); wf = vec2(sw, (y1 - 0.4) * 0.5); wd = tDeep[rec]; ws = rec == 4 ? 2 : 4; wc = vec3(0.07, 0.065, 0.06); wr = vec2(r1, 9.0); }
         } else if (door && fj == 0) {
           bool gate = two && rec == 4;
           float y0 = gate ? -pl - 0.6 : -min(pl, 0.3), dw = gate ? min(1.35, cw * 0.62) : block ? 0.85 : rec == 12 ? min(1.7, cw * 0.5 - 0.3) : old || rec == 4 ? 0.7 : rec == 0 ? min(0.5 + step(0.6, s7) * 0.7, cw * 0.5) : 0.55;
@@ -435,7 +490,7 @@ const BODY = `
         } else if (door && block) {
           // the stairs' windows, half a storey off the rooms'
           float y2 = h - (floor(h / sh - 0.5) + 0.5) * sh;
-          if (h > sh * 0.98 && h < top - sh * 0.3) c = hWindow(c, vec2(x, y2 - sh * 0.5), vec2(min(0.65, cw * 0.4), sh * 0.27), way, tDeep[rec], 1, frame, 0.1, 0.9, px, cover);
+          if (h > sh * 0.98 && h < top - sh * 0.3) { win = true; wp = vec2(x, y2 - sh * 0.5); wf = vec2(min(0.65, cw * 0.4), sh * 0.27); wd = tDeep[rec]; ws = 1; wc = frame; wr = vec2(0.1, 0.9); }
         } else if (!blank && w > 0.3 && !(rec == 12 && sh < 4.0) && !(rec == 0 && fj > 0)) {
           vec2 p = vec2(x, y - yc), hf = vec2(w * 0.5, hy);
           if (old) {
@@ -459,9 +514,10 @@ const BODY = `
             c *= 1.0 - 0.25 * un * hBox(p.y, -hf.y - 0.17, -hf.y - 0.06, 0.05);
             c *= 1.0 - 0.1 * hBox(abs(p.x), hf.x - 0.05, hf.x + 0.09, 0.05) * smoothstep(-hf.y - 1.0, -hf.y, p.y) * step(p.y, -hf.y);
           }
-          c = hWindow(c, p, hf, way, tDeep[rec], st, frame, r1, r2, px, cover);
+          if (!win) { win = true; wp = p; wf = hf; wd = tDeep[rec]; ws = st; wc = frame; wr = vec2(r1, r2); }
         }
       }
+      if (win) { c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover); if (wr.y > 8.0) kGlow *= 0.72; }
     }
     diffuseColor.rgb = c;
   }`;
@@ -565,6 +621,51 @@ export function createTartuHouses(world, rest, send = null) {
     return Object.assign(Object.create(sector), { buildings: { nv: n * 3, buf: out.buffer, offset: 0 } });
   }
 
+  // ---- the squares near the car as their cells, the others whole (asked every frame; made once a square, on its buffers)
+  const squares = [], IN = 170, OUT = 260;       // (m from a square's edge: cells from here, whole again from there)
+  function cut(sq) {
+    const m = sq.mesh, g = m.geometry;
+    sq.cells = [];
+    for (const [start, count, box] of g.userData.cells) {
+      const q = new THREE.BufferGeometry();
+      for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
+      q.setIndex(g.index);
+      q.setDrawRange(start, count);
+      q.boundingBox = q.userData.box = box; q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const c = new THREE.Mesh(q, mat);
+      c.matrixAutoUpdate = false; c.matrix.copy(m.matrix); c.matrixWorld.copy(m.matrixWorld); c.matrixWorldNeedsUpdate = true;
+      c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow;
+      c.name = m.name;
+      c.userData.seen = m.userData.seen;        // (its buffers and its program are on the card: a look aside may show it, src/still.js)
+      sq.cells.push(c);
+      warm.outside(() => m.parent.add(c));      // (in the picture in the same frame: nothing of it is new to the card)
+    }
+  }
+  function show(sq, near) {
+    sq.near = near;
+    if (near && !sq.cells) cut(sq);
+    sq.mesh.visible = !near;
+    for (const c of sq.cells) c.visible = near;
+  }
+  function nearer(x, z) {
+    for (let i = 0; i < squares.length; i++) {
+      const sq = squares[i], dx = Math.max(sq.x0 - x, 0, x - sq.x0 - MID * 2), dz = Math.max(sq.z0 - z, 0, z - sq.z0 - MID * 2);
+      const near = Math.max(dx, dz) < (sq.near ? OUT : IN);
+      if (near !== sq.near && sq.mesh.layers.mask !== 0) show(sq, near);        // (no layers: the warmer still holds it, src/warm.js)
+    }
+  }
+  // (o: what the square's houses are added to the scene as and taken out of it, `mesh` or what carries it)
+  function kept(o, mesh, sector) {
+    const sq = { mesh, x0: sector.x0, z0: sector.z0, near: false, cells: null };
+    o.addEventListener('added', () => squares.push(sq));
+    o.addEventListener('removed', () => {
+      squares.splice(squares.indexOf(sq), 1);
+      if (sq.cells) for (const c of sq.cells) { c.removeFromParent(); c.geometry.dispose(); }
+      sq.cells = null;
+    });
+    return o;
+  }
+
   function* steps(sector) {
     const key = `${sector.sx}_${sector.sz}`;
     if (!HOUSE_SQUARES.has(key) || !sector.buildings.nv) return yield* rest.steps(sector);
@@ -583,17 +684,17 @@ export function createTartuHouses(world, rest, send = null) {
     mesh.name = 'tartu houses'; mesh.userData.ahead = true;      // (2 to 4 MB: sent before it is let in, src/warm.js)
     yield;
     const left = leftOver(sector, D, own);
-    if (!left) return mesh;
+    if (!left) return kept(mesh, mesh, sector);
     yield;
     const root = yield* rest.steps(left);
     mesh.position.set(MID, 0, MID); mesh.updateMatrix();         // (the rest of the square's houses carry it)
     root.add(mesh);
     root.userData.dispose = () => mesh.geometry.dispose();
-    return root;
+    return kept(root, mesh, sector);
   }
   const build = (sector) => rest(sector);
   build.steps = steps;
   build.material = rest.material;
-  build.houses = { has: (key) => HOUSE_SQUARES.has(key), ask, first, rows: () => rows };        // (for the parts set on them: houseparts.js)
+  build.houses = { has: (key) => HOUSE_SQUARES.has(key), ask, first, rows: () => rows, nearer: CUT ? nearer : () => {} };        // (for the parts set on them: houseparts.js)
   return build;
 }

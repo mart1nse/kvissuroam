@@ -497,6 +497,41 @@ function treeSpecies(type, h, crown, r) {
 // Every tree is still drawn when the car comes near it (driving into a wood: no invisible trunks).
 const DEPTH_CELL = 4, DEPTH_EDGE = 96, DEPTH_Q = 8;
 const TIER_AT = [3.5, 5.5, 8.5];          // rows in front of a tree from which it is tier 1, 2, 3
+// (the two loops of treeDepths that go over every cell: plain functions, or the first woods of a drive ran them
+// unoptimized inside the generator, 21 ms in one frame of the old town in Pärnu, 22 Dec 2026)
+function sumRound(cnt, sum, nc, B) {        // first along the rows, then down the columns
+  for (let r = 0; r < nc; r++) {
+    let acc = 0;
+    for (let c = -B; c < nc; c++) {
+      if (c + B < nc) acc += cnt[r * nc + c + B];
+      if (c - B - 1 >= 0) acc -= cnt[r * nc + c - B - 1];
+      if (c >= 0) sum[r * nc + c] = acc;
+    }
+  }
+  for (let c = 0; c < nc; c++) {
+    let acc = 0;
+    for (let r = -B; r < nc; r++) {
+      if (r + B < nc) acc += sum[(r + B) * nc + c];
+      if (r - B - 1 >= 0) acc -= sum[(r - B - 1) * nc + c];
+      if (r >= 0) cnt[r * nc + c] = acc;
+    }
+  }
+}
+function spreadFrom(d, MAX, buckets, dist, cost, nc) {
+  const b = buckets[d];
+  for (let k = 0; k < b.length; k++) {
+    const i = b[k];
+    if (dist[i] !== d) continue;
+    const r = (i / nc) | 0, c = i - r * nc;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const rr = r + dr, cc = c + dc;
+      if (rr < 0 || cc < 0 || rr >= nc || cc >= nc) continue;
+      const j = rr * nc + cc, nd = d + (dr && dc ? Math.round(cost[j] * 1.414) : cost[j]);
+      if (nd < dist[j] && nd <= MAX) { dist[j] = nd; buckets[nd].push(j); }
+    }
+  }
+}
 export function* treeDepths(world, sector, n) {
   const tier = new Uint8Array(n);
   if (!world.openGround || n < 50) return tier;
@@ -515,24 +550,9 @@ export function* treeDepths(world, sector, n) {
     cnt[b * nc + a]++;
   });
   if (jobs.late()) yield;
-  // over 5 x 5 cells (20 m square): first along the rows, then down the columns
+  // over 5 x 5 cells (20 m square)
   const B = 2;
-  for (let r = 0; r < nc; r++) {
-    let acc = 0;
-    for (let c = -B; c < nc; c++) {
-      if (c + B < nc) acc += cnt[r * nc + c + B];
-      if (c - B - 1 >= 0) acc -= cnt[r * nc + c - B - 1];
-      if (c >= 0) sum[r * nc + c] = acc;
-    }
-  }
-  for (let c = 0; c < nc; c++) {
-    let acc = 0;
-    for (let r = -B; r < nc; r++) {
-      if (r + B < nc) acc += sum[(r + B) * nc + c];
-      if (r - B - 1 >= 0) acc -= sum[(r - B - 1) * nc + c];
-      if (r >= 0) cnt[r * nc + c] = acc;
-    }
-  }
+  sumRound(cnt, sum, nc, B);
   const AREA = (2 * B + 1) * (2 * B + 1) * DEPTH_CELL * DEPTH_CELL;
   if (jobs.late()) yield;
   // the cheapest way in from open ground, in 1/DEPTH_Q of a row; past the deepest tier nothing more is needed
@@ -546,19 +566,7 @@ export function* treeDepths(world, sector, n) {
     if (open[i] !== 0 || (edge && cost[i] === 0)) { dist[i] = 0; buckets[0].push(i); }
   }
   for (let d = 0; d <= MAX; d++) {
-    const b = buckets[d];
-    for (let k = 0; k < b.length; k++) {
-      const i = b[k];
-      if (dist[i] !== d) continue;
-      const r = (i / nc) | 0, c = i - r * nc;
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        if (!dr && !dc) continue;
-        const rr = r + dr, cc = c + dc;
-        if (rr < 0 || cc < 0 || rr >= nc || cc >= nc) continue;
-        const j = rr * nc + cc, nd = d + (dr && dc ? Math.round(cost[j] * 1.414) : cost[j]);
-        if (nd < dist[j] && nd <= MAX) { dist[j] = nd; buckets[nd].push(j); }
-      }
-    }
+    spreadFrom(d, MAX, buckets, dist, cost, nc);
     buckets[d] = null;
     if (jobs.late()) yield;
   }

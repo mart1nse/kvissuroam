@@ -243,7 +243,7 @@ export function createRoadPainter(world, size) {
     }
     // (the stones of a raised kerb, Hämeenlinna's: a green band along them keeps the grass off the tarmac's edge there and
     // lays the gutter, FIN_STREET in src/world/terrain.js)
-    const raised = world.kerbLines;
+    const raised = world.kerbLines?.(s);
     if (raised) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = '#0f0';

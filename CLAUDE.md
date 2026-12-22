@@ -1776,11 +1776,13 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   `tools/tartu/frame.py`) are two letters in `kinds.txt`, or the street photographs' own wall colours (`seen.json`), or `tartu_rule`
   in `houses.py`: a wrong one is mended there and its square made again, never in the game.
 - Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
-  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks.bin`, drawn and felt by `src/world/hml/walks.js` as
-  Hämeenlinna's, 366 km of pavement in the whole town. None within 45 m of the lap, Majoraadi, the drag strip or the ERM jump's
+  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks/`, drawn and felt by `src/world/hml/walks.js` as
+  Hämeenlinna's, 366 km of pavement in the whole town, a file a map square (`squares` in the tool) that comes with the square and
+  goes with it (`world.onSectorAsk`: a square is not ready before its kerbs are). None within 45 m of the lap, Majoraadi, the drag strip or the ERM jump's
   landing: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
-  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps a city's points
-  as bytes and 16-bit steps (5.4 MB for Tartu): what it hands on (`kerbLines`) says its own scales.
+  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps the points
+  as bytes and 16-bit steps: what it hands on (`kerbLines(square)`) says its own scales. Something new that a whole city has and only
+  matters near the car comes with the map squares the same way: all of Tartu's kerbs at once were 7 MB on a phone that has 8 to spare.
   And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
   terrain.js, not in the lap's box).
 - The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag` the other two), `freeze-profile

@@ -33,7 +33,7 @@ import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
 import { createHmlTown } from './world/hml/town.js';
 import { createKerbWalks } from './world/hml/kerbwalk.js';
-import { createWalks, walksFile } from './world/hml/walks.js';
+import { createWalks, walksFile, walksList } from './world/hml/walks.js';
 import { createHouseParts } from './world/hml/houseparts.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
@@ -2296,7 +2296,7 @@ async function boot() {
   const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile()]);
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
-  const walksReady = HML ? walksFile() : TOWN_PREVIEW && !TALLINN ? walksFile(`${DATA}${TOWN_DIR}/walks.bin`) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js)
+  const walksReady = HML ? walksFile() : TOWN_PREVIEW && !TALLINN ? (TOWN_DIR === 'tartu' ? walksList(`${DATA}tartu/walks/`) : walksFile(`${DATA}${TOWN_DIR}/walks.bin`)) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js)
   const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA, { phone: isTouch || !!xlow, tight: tightPhone }).catch((err) => { console.warn('track woods', err); return null; }) : null;
   $('#attribution').textContent = `Map data: ${world.meta.attribution}. Street furniture: © Mapillary, CC BY-SA. Shops${PRN_PREVIEW ? ' and land use' : ''}: © OpenStreetMap contributors, ODbL`;
   try {

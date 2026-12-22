@@ -1,4 +1,4 @@
-// Tartu's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks.bin, tools/tartu/walks.py;
+// Tartu's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks/, a file a map square, tools/tartu/walks.py;
 // 22 Dec 2026, Martin: "real life pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 // On a dev server (`npx vite --port 5198`), about a minute:
 //   node tools/tartu/walks-test.mjs [port=5198] [city=parnu]
@@ -7,23 +7,23 @@
 // - what is drawn is what the wheels stand on;
 // - a car driven over kerbs of many streets comes up on the pavement and is neither thrown nor stopped.
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').slice(5);
 const PARNU = process.argv.includes('city=parnu'), CITY = PARNU ? 'parnu' : 'tartu', OFF = PARNU ? 'prnrev=0' : 'toome=0';
 const root = new URL('../../', import.meta.url), lap = (PARNU ? ['audru', 'audrurx'] : ['track', 'raadi', 'dragpath']).flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
-let buf = readFileSync(new URL(PARNU ? 'public/data/prn/town/walks.bin' : 'public/data/tartu/walks.bin', root));
-if (buf[0] === 0x1f) buf = gunzipSync(buf);
+const files = (PARNU ? ['public/data/prn/town/walks.bin'] : readdirSync(new URL('public/data/tartu/walks/', root)).filter((f) => f.endsWith('.bin')).map((f) => `public/data/tartu/walks/${f}`))
+  .map((f) => { const b = readFileSync(new URL(f, root)); return b[0] === 0x1f ? gunzipSync(b) : b; });
 const DRAWN = PARNU ? [[3230, 2160], [2790, 1870]] : [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]];      // (where the drawing is compared: the old town and Endla; Karlova, the old town, Annelinn and Tammelinn)
 // the lines as walks.js reads them
 const lines = [];
-for (let i = 0, o = 8; i < buf.readUInt32LE(4); i++) {
+for (const buf of files) for (let i = 0, o = 8; i < buf.readUInt32LE(4); i++) {
   let x = buf.readInt32LE(o), z = buf.readInt32LE(o + 4);
-  const m = buf.readUInt16LE(o + 8), kind = buf[o + 10], pts = [];
+  const m = buf.readUInt16LE(o + 8), kind = buf[o + 10], felt = buf[o + 15], pts = [];
   o += 16;
   for (let j = 0; j < m; j++, o += 8) { x += buf.readInt16LE(o); z += buf.readInt16LE(o + 2); pts.push([x / 100, z / 100, buf[o + 4] * 0.05, buf[o + 5] / 1000, buf[o + 6] * 0.05, buf[o + 7] / 500]); }
-  lines.push({ kind, pts });
+  if (!felt) lines.push({ kind, pts });      // (a neighbour square's own, there once already)
 }
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };

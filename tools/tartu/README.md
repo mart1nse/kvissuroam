@@ -31,7 +31,7 @@ drag strip or where the ERM's jump lands.
    an hour). The 77 sheets of the low flight of 2024 with streets on them (`<sheet>_2024_madal.laz`, 21 GB) are fetched one by one
    into the folder and let go again, only their ground points near a street kept. They come from the Land Board:
    `https://geoportaal.maaruum.ee/index.php?lang_id=1&plugin_act=otsing&page_id=614&dl=1&kaardiruut=<sheet>&andmetyyp=lidar_laz_madal&f=<sheet>_2024_madal.laz`.
-6. `python tools/tartu/walks.py`: the pavements and kerbs as the game has them, `public/data/tartu/walks.bin`. Needs no
+6. `python tools/tartu/walks.py`: the pavements and kerbs as the game has them, a file a map square in `public/data/tartu/walks/`. Needs no
    flight, only `kerbs.npz`. `AT='x,z,r' PNG=prefix` draws them over the air photo.
 
 After a new bake of one of the squares: 3 and 6 again. After a change to a street's width or line: 5 and 6.

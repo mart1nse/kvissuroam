@@ -12,8 +12,10 @@
 // Each station waits until the world round it has loaded and the places near it have built, so a remastered piece that
 // builds later or differently is compared once it is there. The figures are rounded to a tenth of a millimetre.
 // Needs the dev server (npx vite --port 5198) and Playwright. The whole lap in three parts side by side
-// (from=0 to=800, from=800 to=1600, from=1600) is some 10 minutes on this machine.
+// (from=0 to=800, from=800 to=1600, from=1600) is some 10 minutes on this machine. Run it on a copy of the tree with its
+// own server (port=5199): a file saved meanwhile reloads the page under it.
 //   node tools/toome-parity.mjs [port=5198] [every=40] [from=0] [to=2390] [json=out.json] [only=off|on] [on=city=tartu] [prove=1]
+//        [at=1840,1920] (those stations alone: the ones a run found, after a fix)
 //   lap=audru | lap=rx: the same for the Audru circuit and its rallycross (the Pärnu preview, ?city=parnu&fin=1,
 //   PRN_PREVIEW), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
 //   field metre by metre (area=0 without)
@@ -32,10 +34,11 @@ const COURSE = {
   rx: { file: 'audrurx', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
 }[arg('lap', 'toome')];
 const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));
-const N = LAP.pts.length, from = +arg('from', 0), to = Math.min(N, +arg('to', N));
+const N = LAP.pts.length, at = arg('at', '').split(',').filter(Boolean).map(Number);
+const from = at.length ? Math.min(...at) : +arg('from', 0), to = at.length ? Math.max(...at) + 1 : Math.min(N, +arg('to', N));
 const CALM = +arg('calm', 40);      // frames in a row with nothing loading or queued before a station is read
-const stations = [];
-for (let i = from; i < to; i += every) stations.push(i);
+const stations = [...at];
+if (!at.length) for (let i = from; i < to; i += every) stations.push(i);
 
 async function run(q, post = false) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -147,9 +150,11 @@ function probe({ i, P, N, every }) {
     part('drive' + turn, () => {
       trace.push(`drive ${turn}`);
       // (what a knocked thing does is thrown by Math.random: the same throws on both pages, from the station and the drive)
+      // (three.js draws four of them for the id of every mesh it makes, and a knocked lamp is one mesh more where it shows
+      // its Blender shape: those take no throw from the drive)
       let seed = (i * 7919 + Math.round(turn * 100) + 12345) >>> 0;
       const rnd = Math.random;
-      Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+      Math.random = () => { if (/generateUUID/.test(new Error().stack)) return rnd(); seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
       g.place({ x: P[i][0], z: P[i][1], yaw: yaw + turn });
       // (a car put somewhere keeps what its last frames left in it, its wheels' spin, its clock, the ground's slope as it
       // was eased: every figure of it but where it is starts from nothing)

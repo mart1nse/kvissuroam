@@ -16,10 +16,12 @@ import { TARTU, DATA as MAP_DIR } from '../city.js';
 import { breakableShelter, shelterSolids } from './shelter.js';
 import { adAtlas, adCell, TIMETABLE, POSTER, POSTER_URL, extraPosters } from './adverts.js';
 import { jobs } from '../jobs.js';
+import { kitNow, shelterForm } from './blenderkit.js';
 
 const D = 1.55, H = 2.45;               // depth and height of a shelter
 const BUS_SIGN = 30, BIN = 4, ZEBRA = 7;
 const NEAR = 38, FAR = 90;              // m: a shelter becomes breakable within NEAR, goes back beyond FAR
+const NEAR_FINE = 60;                   // m: the same on a computer where that copy is Blender's (blenderkit.js), so the change is not seen
 const ZIG = { back: 6, ahead: 8, step: 1.45, in: 0.28, out: 1.2, w: 0.13 };   // the zigzag in the road
 // frame colours: Tartu's anthracite shelters, a few green ones, a few silver
 const STYLES = [
@@ -186,6 +188,14 @@ function benchGeo(style, L) {
   const g = merge(p);
   benches.set(key, g);
   return g;
+}
+// the same two as Blender made them, once a look and length ([frame, bench]; a page with TOOME_PREVIEW), or null
+const fines = new Map();
+function fineGeo(style, L) {
+  const file = kitNow(), key = `${STYLES.indexOf(style)}:${L}`;
+  if (!file) return null;
+  if (!fines.has(key)) { const { frame, bench } = shelterForm(file, 'shelter', style, L); fines.set(key, [frame, bench]); }
+  return fines.get(key);
 }
 function slabGeo(L) {
   if (slabs.has(L)) return slabs.get(L);
@@ -384,8 +394,9 @@ export function createBusStops(scene, world, opts = {}) {
 
   function activate(st) {
     const group = new THREE.Group();
-    const frame = new THREE.Mesh(frameGeo(st.style, st.L).clone(), frameMat);
-    const bench = new THREE.Mesh(benchGeo(st.style, st.L).clone(), frameMat);
+    const [fg, bg] = fineGeo(st.style, st.L) || [frameGeo(st.style, st.L), benchGeo(st.style, st.L)];
+    const frame = new THREE.Mesh(fg.clone(), frameMat);
+    const bench = new THREE.Mesh(bg.clone(), frameMat);
     for (const m of [frame, bench]) { m.castShadow = !!opts.shadows; m.receiveShadow = true; }
     const ad = new THREE.Mesh(adGeo(st), adMat);
     for (const m of [frame, bench, ad]) { m.position.set(st.x, st.y, st.z); m.rotation.y = st.yaw; }
@@ -436,7 +447,8 @@ export function createBusStops(scene, world, opts = {}) {
       for (const st of rec.stops) {
         if (st.on) continue;
         const dx = st.x - car.x, dz = st.z - car.z;
-        if (dx * dx + dz * dz < NEAR * NEAR) activate(st);
+        const near = kitNow() && opts.shadows ? NEAR_FINE : NEAR;
+        if (dx * dx + dz * dz < near * near) activate(st);
       }
     }
   }

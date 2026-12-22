@@ -1,0 +1,125 @@
+"""The pieces Tartu's hand-made places share, made in Blender (Martin, 22 Dec 2026: "review all the elements that have been
+created by hand earlier, and use blender to convert these. essentially all of it"): bus shelters first.
+
+    /path/to/python-with-bpy tools/tartu/blender/kit.py [--samples 48] [--only shelter]
+
+The shapes, the baked contact shade and the file are street.py's own (see its head); this one writes public/data/tartu/
+bake/kit.bin. A piece whose colour the game gives (a shelter's frame, a fence's boards) is made in white: what the file
+keeps is its shade, and the game multiplies the colour in. Frame: x along the thing, y up from the ground, z across it.
+"""
+import math
+
+import street as S
+from street import bar, loft, pipe, poly, shade, turned
+
+W = 0xffffff                                      # (the game's colour comes in here)
+STEEL, RUBBER = 0xb9bdc6, 0x26262b
+
+
+# ------------------------------------------------------------------ bus shelters (src/world/busstops.js; s along, n across, +n the back)
+def plate(k, s, n, to, w=0.065, col=W):
+    """A post's foot plate with two bolts."""
+    k.box(to, s - w, s + w, n - w, n + w, -0.03, 0.014, col)
+    for g in (-1, 1): turned(k, [(0.011, 0.014), (0.011, 0.03), (0.0001, 0.032)], 5, STEEL, s + g * 0.045, n + g * 0.045, to='own')
+
+
+def post(k, s, n, h, to='frame', w=0.035):
+    bar(k, s - w, s + w, n - w, n + w, -0.03, h, W, 0.009, to, along='y')
+    plate(k, s, n, to)
+
+
+def shelter(k, L=4.6, D=1.55, H=2.45, back=None, front=None, over=(0.175, 0.175, 0.2, 0.15), advert=True, board=True, ends=(False, True), bench=(0.08, 0.55), table=True):
+    """Square posts on foot plates, glass held in rails and clamps, a flat roof in an edge tray over cross beams with a
+    strip of light, a deep front board for the stop's name, a slatted bench on brackets, a lit cabinet for the advert at the
+    end the buses come from. What a car meets and where the panes and pictures hang is busstops.js's own, unchanged."""
+    back = back or [-L / 2, -L / 6, L / 6, L / 2]
+    front = front or [-L / 2, L / 2]
+    for s in back: post(k, s, D / 2, H - 0.02)
+    for s in front: post(k, s, -D / 2, H - 0.02)
+    # the back's rails: the glass stands in the lower one and under the upper one
+    for a, b in zip(back, back[1:]):
+        for y0, y1, w in ((0.09, 0.15, 0.03), (H - 0.105, H - 0.055, 0.025)):
+            bar(k, a + 0.035, b - 0.035, D / 2 - w, D / 2 + w, y0, y1, W, 0.007, 'frame')
+        for y in (0.62, 1.55):                              # a glass clamp each side of the post
+            for s in (a + 0.05, b - 0.05):
+                k.box('own', s - 0.018, s + 0.018, D / 2 - 0.02, D / 2 + 0.02, y, y + 0.045, STEEL)
+    for g, on in zip((-1, 1), ends):
+        s = g * L / 2
+        bar(k, s - 0.025, s + 0.025, -D / 2 + 0.035, D / 2 - 0.035, H - 0.105, H - 0.055, W, 0.007, 'frame', along='v')
+        if on:
+            bar(k, s - 0.03, s + 0.03, -D / 2 + 0.035, D / 2 - 0.035, 0.09, 0.15, W, 0.007, 'frame', along='v')
+            for y in (0.62, 1.55):
+                for n in (-D / 2 + 0.05, D / 2 - 0.05): k.box('own', s - 0.02, s + 0.02, n - 0.018, n + 0.018, y, y + 0.045, STEEL)
+    # the roof: a tray with a lip, its sheet a little lower with standing seams, cross beams under it
+    os_, _, of, ob = over
+    s0, s1, n0, n1 = -L / 2 - os_, L / 2 + os_, -D / 2 - of + 0.03, D / 2 + ob + 0.025
+    y0, y1 = H, H + 0.1
+    for a, b, c, d, ax in ((s0, s1, n0, n0 + 0.05, 'u'), (s0, s1, n1 - 0.05, n1, 'u')):
+        bar(k, a, b, c, d, y0 - 0.02, y1 + 0.012, W, 0.012, 'roof', along='u')
+    for a, b in ((s0, s0 + 0.05), (s1 - 0.05, s1)):
+        bar(k, a, b, n0 + 0.05, n1 - 0.05, y0 - 0.02, y1 + 0.012, W, 0.012, 'roof', along='v')
+    k.poly('roof', [[(s0 + 0.05, n0 + 0.05, y1 - 0.02), (s1 - 0.05, n0 + 0.05, y1 - 0.02), (s1 - 0.05, n1 - 0.05, y1 - 0.02), (s0 + 0.05, n1 - 0.05, y1 - 0.02)]], shade(W, 0.93), (0, 0, 1))
+    n = round((s1 - s0) / 0.55)
+    for i in range(1, n):
+        s = s0 + (s1 - s0) * i / n
+        k.box('roof', s - 0.012, s + 0.012, n0 + 0.05, n1 - 0.05, y1 - 0.021, y1 + 0.008, W)
+    k.poly('roof', [[(s0 + 0.05, n0 + 0.05, y0 + 0.02), (s1 - 0.05, n0 + 0.05, y0 + 0.02), (s1 - 0.05, n1 - 0.05, y0 + 0.02), (s0 + 0.05, n1 - 0.05, y0 + 0.02)]], shade(W, 1.0), (0, 0, -1))
+    for s in back:                                          # a beam over each pair of posts, tapering to the front
+        q = lambda n, t: [(s - 0.022, n, y0 + 0.02 - t), (s + 0.022, n, y0 + 0.02 - t), (s + 0.022, n, y0 + 0.02), (s - 0.022, n, y0 + 0.02)]
+        A, B = q(n1 - 0.05, 0.1), q(n0 + 0.05, 0.055)
+        for (i, j), o in (((0, 1), (0, 0, -1)), ((1, 2), (1, 0, 0)), ((3, 0), (-1, 0, 0))): k.poly('frame', [[A[i], A[j], B[j], B[i]]], W, o)
+    k.box('own', -L * 0.3, L * 0.3, 0.02, 0.1, y0 - 0.015, y0 + 0.02, 0xd9dbe2)          # the light under the roof
+    k.box('own', -L * 0.3 + 0.03, L * 0.3 - 0.03, 0.032, 0.088, y0 - 0.02, y0 - 0.015, 0xfff6e2)
+    # the front board with a thin frame round it (busstops.js hangs the stop's name 5 mm before it)
+    f = -D / 2 - of
+    if board:
+        k.box('board', s0, s1, f, f + 0.05, H - 0.185, H + 0.105, W)
+        for a, b in ((H - 0.2, H - 0.183), (H + 0.103, H + 0.12)): k.box('frame', s0 - 0.012, s1 + 0.012, f - 0.012, f + 0.062, a, b, W)
+        for s in (s0 - 0.012, s1 - 0.006): k.box('frame', s, s + 0.018, f - 0.012, f + 0.062, H - 0.2, H + 0.12, W)
+    # a gutter along the back and the pipe down its last post
+    if board:
+        bar(k, s0, s1, n1, n1 + 0.055, H - 0.02, H + 0.04, W, 0.014, 'frame')
+        pipe(k, [(L / 2 - 0.09, n1 + 0.028, H - 0.01), (L / 2 - 0.09, n1 + 0.028, H - 0.12), (L / 2 - 0.09, D / 2 + 0.06, H - 0.24), (L / 2 - 0.09, D / 2 + 0.06, 0.06), (L / 2 - 0.09, D / 2 + 0.11, 0.02)], 0.02, 6, W, 'frame')
+    if advert:
+        # the advert's cabinet: a body with a rim round each face, feet, a hinge line and two locks
+        s, hn, a, b = -L / 2, D * 0.46, 0.1, H - 0.15
+        k.box('frame', s - 0.079, s + 0.079, -hn, hn, a, b, W)
+        for g in (-1, 1):
+            x0, x1 = sorted((s + g * 0.079, s + g * 0.104))
+            pn, p0, p1 = D * 0.4, 0.325, 2.075
+            for u0, u1, v0, v1 in ((-hn, hn, a, p0), (-hn, hn, p1, b), (-hn, -pn, p0, p1), (pn, hn, p0, p1)): k.box('frame', x0, x1, u0, u1, v0, v1, W)
+            for y in (p0 - 0.05, p1 + 0.03): k.box('own', *sorted((s + g * 0.104, s + g * 0.108)), hn - 0.09, hn - 0.05, y, y + 0.02, STEEL)
+        for n in (-hn + 0.12, hn - 0.12): k.box('frame', s - 0.05, s + 0.05, n - 0.06, n + 0.06, -0.03, a, shade(W, 0.8))
+        k.box('frame', s - 0.095, s + 0.095, -hn - 0.012, hn + 0.012, b, b + 0.025, W)
+    if table:
+        c, n = L / 2 - 0.55, D / 2 - 0.035
+        k.box('own', c - 0.25, c + 0.25, n - 0.012, n + 0.015, 1.11, 1.79, 0xd8dce2)
+        for u0, u1, v0, v1 in ((c - 0.25, c + 0.25, 1.11, 1.135), (c - 0.25, c + 0.25, 1.765, 1.79), (c - 0.25, c - 0.225, 1.135, 1.765), (c + 0.225, c + 0.25, 1.135, 1.765)):
+            k.box('own', u0, u1, n - 0.028, n - 0.012, v0, v1, 0x9fa4ad)
+    if bench:
+        c, hl = L * bench[0], L * bench[1] / 2
+        for i, n in enumerate((D / 2 - 0.45, D / 2 - 0.345, D / 2 - 0.24, D / 2 - 0.135)):
+            bar(k, c - hl, c + hl, n - 0.045, n + 0.045, 0.445, 0.485, shade(W, (1, 0.93, 0.97, 0.9)[i]), 0.01, 'bench')
+        for i, y in enumerate((0.6, 0.73)): bar(k, c - hl, c + hl, D / 2 - 0.115, D / 2 - 0.08, y, y + 0.105, shade(W, (0.95, 1)[i]), 0.01, 'bench')
+        for s in (c - hl * 0.82, c + hl * 0.82):
+            S.strip(k, [(D / 2 - 0.5, 0.425), (D / 2 - 0.1, 0.425)], 0.035, s - 0.025, s + 0.025, W, 'legs')
+            S.strip(k, [(D / 2 - 0.3, 0.42), (D / 2 - 0.3, -0.02)], 0.06, s - 0.025, s + 0.025, W, 'legs')
+            S.strip(k, [(D / 2 - 0.12, 0.42), (D / 2 - 0.065, 0.55), (D / 2 - 0.06, 0.84)], 0.03, s - 0.025, s + 0.025, W, 'legs')
+            k.box('legs', s - 0.05, s + 0.05, D / 2 - 0.38, D / 2 - 0.22, -0.03, 0.012, W)
+
+
+def shelter_lai(k):
+    """Lai's by the delta (src/race/jakobilai.js): glass at both ends, no advert."""
+    shelter(k, L=4.2, D=1.45, advert=False, ends=(True, True), over=(0.175, 0.175, 0.18, 0.15), bench=(0.0, 0.6), table=False)
+
+
+def shelter_kroon(k):
+    """Kroonuaia's green one: three posts a side, a wide flat roof, glass on the back and part of one end."""
+    shelter(k, L=4.0, D=1.4, H=2.37, back=[-2, 0, 2], front=[-2, 0, 2], advert=False, board=False, ends=(True, True), over=(0.25, 0.25, 0.28, 0.225), bench=(0.0, 0.65), table=False)
+
+
+SHELTER = ('frame', 'roof', 'board', 'own', 'bench', 'legs')
+UNITS = [('shelter', ['shelter'], shelter, SHELTER), ('shelterlai', ['shelterlai'], shelter_lai, SHELTER), ('shelterkroon', ['shelterkroon'], shelter_kroon, SHELTER)]
+
+if __name__ == '__main__':
+    S.main(UNITS, 'kit')

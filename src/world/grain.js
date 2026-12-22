@@ -22,7 +22,7 @@
 // hand-built model that would otherwise be one colour.
 import * as THREE from 'three';
 
-const T = 128;
+const SIZE = 128;
 const KINDS = {
   //       metres a tile, how strong (0: flat, 1: full)
   plaster: { m: 2.4, k: 1 },
@@ -30,6 +30,7 @@ const KINDS = {
   metal: { m: 1.2, k: 1 },
   wood: { m: 1.4, k: 1 },
   stone: { m: 1.0, k: 1 },
+  brick: { m: 1.04, k: 1, px: 256 },          // (four bricks long, fourteen courses high: the hand-made places' walls, src/world/forge.js)
 };
 const made = new Map();
 
@@ -56,6 +57,14 @@ function painter(kind) {
     case 'concrete': return (u, v) => 0.89 + 0.06 * (n8(u, v) - 0.5) + 0.08 * (n32(u, v) - 0.5) + 0.07 * (rnd() - 0.5) - (rnd() < 0.02 ? 0.14 : 0) - 0.07 * Math.max(0, n4(u, v) - 0.62) * 2.6;
     case 'metal': return (u, v) => 0.92 + 0.03 * (n32(u * 0.25, v) - 0.5) + 0.03 * (rnd() - 0.5) - 0.07 * Math.max(0, n4(u, v * 0.25) - 0.55) * 2.2 * (0.6 + 0.4 * n16(u, v));
     case 'wood': return (u, v) => { const g = Math.sin((v + 0.03 * n4(u, v)) * Math.PI * 2 * 9 + 3 * n8(u * 0.5, v)); return 0.88 + 0.05 * g + 0.05 * (n16(u * 0.25, v * 2) - 0.5) + 0.03 * (rnd() - 0.5) - 0.05 * Math.max(0, n2(u, v) - 0.6) * 2.5; };
+    case 'brick': {
+      const tone = Array.from({ length: 56 }, () => rnd());
+      return (u, v) => {
+        const y = v * 14, row = Math.floor(y), x = u * 4 + (row & 1) * 0.5, i = Math.floor(x), fx = (x - i) * 0.26, fy = (y - row) * 0.0743;
+        const joint = Math.min(fx, 0.26 - fx, fy, 0.0743 - fy) < 0.0055;
+        return joint ? 0.99 + 0.02 * (rnd() - 0.5) : 0.77 + 0.13 * tone[(row * 4 + (i & 3)) % 56] + 0.06 * (n64(u, v) - 0.5) + 0.05 * (rnd() - 0.5);
+      };
+    }
     default: return (u, v) => 0.86 + 0.1 * (n32(u, v) - 0.5) + 0.1 * (n64(u, v) - 0.5) + 0.08 * (rnd() - 0.5) - 0.05 * Math.max(0, n4(u, v) - 0.6) * 2.5;   // stone
   }
 }
@@ -63,7 +72,7 @@ function painter(kind) {
 // the shared grain picture of a kind, and its mean brightness in linear light: { map, mean, metres }
 export function grainMap(kind = 'plaster') {
   if (made.has(kind)) return made.get(kind);
-  const spec = KINDS[kind] || KINDS.plaster, f = painter(kind);
+  const spec = KINDS[kind] || KINDS.plaster, f = painter(kind), T = spec.px || SIZE;
   const cv = document.createElement('canvas');
   cv.width = cv.height = T;
   const cx = cv.getContext('2d'), im = cx.createImageData(T, T), d = im.data;

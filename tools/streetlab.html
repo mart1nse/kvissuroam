@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Tartu's street furniture side by side: each kind plain (src/world/props.js) and as Blender made it (street.bin), under
+     the evening's light, for tuning tools/tartu/blender/street.py. On the dev server: /tools/streetlab.html
+     ?only=bench,bin (names of the units) &view=x,y,z,tx,ty,tz &low=0 (the Blender ones alone) &gap=2 &cut=1.2,3 -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#c9b9c4;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { streetUnits, cut, PALE, DARK } from '/src/world/streetforms.js';
+import { plainOf } from '/src/world/props.js';
+import { grainy } from '/src/world/grain.js';
+const q = new URLSearchParams(location.search), only = q.get('only')?.split(',');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.append(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd8c7cf);
+scene.add(new THREE.HemisphereLight(0xd6cfe6, 0x8a7a78, 1.6));
+const sun = new THREE.DirectionalLight(0xffdcb8, 2.6); sun.position.set(-9, 10, 12); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 16, bottom: -16, far: 60 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8b8488 })); floor.receiveShadow = true; scene.add(floor);
+const got = await streetUnits(), names = Object.keys(got.byName).filter((n) => !only || only.includes(n)), gap = +(q.get('gap') || 1.6);
+let x = 0;
+const kindOfName = Object.fromEntries(Object.entries(got.byKind).map(([k, n]) => [n, k]));
+const box = new THREE.Box3();
+for (const n of names) {
+  const u = got.byName[n], p = plainOf(kindOfName[n]);
+  const add = (o) => { o.position.x = x; o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+  const glow = () => { for (const g of p.glow) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3)); add(new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: 0xffe9bd }))).castShadow = false; } };
+  if (q.get('low') !== '0') {
+    for (const g of p.solid) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(g.nor, 3)); add(new THREE.Mesh(b, new THREE.MeshLambertMaterial({ color: new THREE.Color(...g.col) }))); }
+    glow(); x += gap;
+  }
+  if (q.get('cut') && u.shaft) {                       // (?cut=1.2,3: the shaft as it snaps at those heights, laid apart)
+    const ys = [0, ...q.get('cut').split(',').map(Number), 99], h = u.shaft.attributes.position.array.reduce((m, v, i) => (i % 3 === 1 ? Math.max(m, v) : m), 0), mat = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), u.grain);
+    ys.slice(1).forEach((y1, i) => { const o = add(new THREE.Mesh(cut(u.shaft, ys[i], Math.min(y1, h), h, n === 'pole' ? PALE : DARK), mat)); o.rotation.z = i * 0.25; o.position.x += i * 0.4; });
+    x += gap; continue;
+  }
+  add(new THREE.Mesh(u.all, grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), u.grain))); glow();
+  x += gap;
+}
+const v = q.get('view')?.split(',').map(Number) || [x / 2 - gap / 2, 2, 4 + x * 0.6, x / 2 - gap / 2, 1, 0];
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 45), innerWidth / innerHeight, 0.05, 300);
+cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], v[4], v[5]);
+r.render(scene, cam); document.title = 'ready ' + names.length;
+</script></body></html>

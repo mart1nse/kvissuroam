@@ -10,6 +10,7 @@ import { Parts, BOX } from './landmarks.js';
 import { setHouseColours } from '../world/streetkit.js';
 import { drapeGeometry } from '../world/drape.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
+import { shelterMesh } from '../world/blenderkit.js';
 
 const STOP = { i: 786, zig0: 779, zig1: 795, zigW: 1.7, wall0: 776, wall1: 800, wallOff: 3.7, shelterOff: 1.9 };
 const CENTRE = [1205, 2495];
@@ -171,7 +172,8 @@ export function createJakobiLai(world, group) {
         { a: W(-L / 2, -D / 2), b: W(-L / 2, D / 2), y0, y1 },
         { a: W(L / 2, -D / 2), b: W(L / 2, D / 2), y0, y1 },
       ];
-      const frame = sp.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+      const fmat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      const frame = shelterMesh('shelterlai', COL, cx, y, cz, yaw, fmat) || sp.mesh(fmat);
       if (frame) { frame.castShadow = frame.receiveShadow = true; group.add(frame); }
       const box = { x: cx, z: cz, yaw, hx: L / 2 + 0.1, hz: D / 2 + 0.1 };
       breakableShelter(world, group, { box, y, H: Hs, frame, panes, glass: COL.glass, opacity: 0.32 });

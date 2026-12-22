@@ -1,0 +1,11 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 123200,
+ "hash": "47ec946412e0",
+ "triangles": {
+  "shelter": 1704,
+  "shelterlai": 1518,
+  "shelterkroon": 1274
+ }
+}

@@ -10,14 +10,17 @@
 //   (`metal`: bars, lamps, pipes; `sheet`: awnings, flags) are drawn from near only, and neither is in the car's mirror.
 // Nothing solid is added or moved.
 import * as THREE from 'three';
-import AREAS from './remaster.json';
-import { RICH_TOWN, TLN_PREVIEW } from '../../city.js';
+import TLN_AREAS from './remaster.json';
+import RPL_AREAS from '../rpl/remaster.json';
+import { RICH_TOWN, RPL_PREVIEW, TLN_PREVIEW } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { askBake, bakedMesh, bakedModels } from './bake.js';
 
-const NEAR = RICH_TOWN ? 700 : 2200, ASK = NEAR + 600;       // m from the car to the area's point (the richer look's haze hides what is past 330 m)
+// (Rapla's culture centre and station are made with the same tools: tools/rpl/blender/places.py)
+const ON = TLN_PREVIEW || RPL_PREVIEW, AREAS = RPL_PREVIEW ? RPL_AREAS : TLN_AREAS;
+const NEAR = RICH_TOWN || RPL_PREVIEW ? 700 : 2200, ASK = NEAR + 600;       // m from the car to the area's point (the richer look's haze hides what is past 330 m)
 const WITHIN = { metal: 170, sheet: 320, lamp: 420 };
 const OFF = 0.5;                                    // m: how near a new wall's line the map's own wall is to be left out
 const S = 640, G0 = -800;                           // the map's squares
@@ -36,7 +39,7 @@ const cutter = (lines, roof) => (x, z, top, foot, kind) => {
 
 // the map's houses under the new ones (after every place has given its own colours)
 export function remasterWalls(walls) {
-  if (!TLN_PREVIEW || !walls || !walls.sectors) return;
+  if (!ON || !walls || !walls.sectors) return;
   for (const A of Object.values(AREAS)) {
     for (const h of A.houses) {
       const sx = Math.floor((h.x - G0) / S), sz = Math.floor((h.z - G0) / S), key = `${sx}_${sz}`, x0 = G0 + sx * S, z0 = G0 + sz * S;
@@ -55,10 +58,10 @@ export function remasterWalls(walls) {
     }
   }
 }
-export const remastered = (name) => TLN_PREVIEW && !!AREAS[name];
+export const remastered = (name) => ON && !!AREAS[name];
 
 export function createRemaster(scene, world, { shadows = true } = {}) {
-  if (!TLN_PREVIEW) return null;
+  if (!ON) return null;
   const group = still(new THREE.Group());
   scene.add(group);
   const areas = Object.entries(AREAS).map(([name, A]) => ({ name, at: A.at, asked: false, built: false, done: false }));

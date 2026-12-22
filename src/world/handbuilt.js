@@ -8,7 +8,7 @@ import { groundTextures, groundLayer, fenceMesh } from './arhitekti.js';
 import { streetKit } from './streetkit.js';
 import { createAtlas, painter } from './houseskin.js';
 import { paintScale } from './paintscale.js';
-import { PRN_PREVIEW } from '../city.js';
+import { TOWN_FINE } from '../city.js';
 import { reliefFor } from './relief.js';
 import { layFronts, wider } from './prn/frontfine.js';
 
@@ -194,7 +194,7 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
     c.save();
     c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
     c.fillStyle = base; c.fillRect(rect.x - 2, rect.y - 2, pw + 4, ph + 4);
-    const relief = PRN_PREVIEW ? reliefFor([0, 0]) : null;
+    const relief = TOWN_FINE ? reliefFor([0, 0]) : null;
     if (relief) relief.wall = base;
     draw(painter(c, rect.x, rect.y, w, y0, y1, pw / w, relief), w);
     c.restore();

@@ -3,6 +3,7 @@ greenery aswell, make it rich").
 
     python tools/prn/yards.py lines <dir of *_madal.laz> [sheet ...]      # two minutes a 1 km sheet: OUT/yards_<sheet>.npz
     python tools/prn/yards.py write                                       # public/data/prn/yards.bin from all of them
+    (Rapla's the same with CITY=rapla and the 2021 flight, tools/rpl/README.md)
 
 The map had none: its bake looks for them only round Tartu. The Land Board's low flight of 2023 (`<sheet>_2023_madal.laz`, some
 20 points a square metre; tools/tartu/README.md has the address) sees a fence mostly from above, as a thin row of points along
@@ -27,7 +28,10 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get('OUT', '/tmp/yards')
-E0, N0 = 526300.0, 6473800.0
+os.environ.setdefault('CITY', 'parnu')
+sys.path.insert(0, os.path.join(HERE, '..', 'tartu'))
+import frame                                                  # noqa: E402
+E0, N0 = frame.E0, frame.N0
 G = 0.25                                                      # a cell of the grids, m
 
 
@@ -210,12 +214,14 @@ COLOURS = {                                                                     
     PICKET: [0, 0, 0, 1, 2, 2, 3, 4], BOARDS: [0, 1, 1, 2, 3, 4], SLATS: [0, 0, 1, 2], MESH: [0, 0, 0, 1, 1, 2, 2], IRON: [0, 0, 1], SHEET: [0, 1, 2]}
 HOME, PARK, PLOTS, GRAVES = 5, 6, 8, 11                                                # (tools/prn/greens_zones.py)
 # fences the game builds by hand after a photograph: none of the flight's within a metre and a half
-BYHAND = [[[2760.2, 2287.4], [2767.6, 2287.4]], [[2884.3, 2277.4], [2896.0, 2276.6], [2932.8, 2273.9]],                                  # lounatn.js
+BYHAND = [[[-2764.0, 1727.0], [-2763.4, 1736.0], [-2762.0, 1749.2]], [[-2761.6, 1754.6], [-2760.6, 1765.0], [-2757.8, 1777.5]],                              # rpl/centre.js: the churchyard's wall
+          [[-2753.8, 1859.1], [-2751.75, 1884.9]], [[-2745.65, 1858.7], [-2743.7, 1884.9]]] if frame.CITY == 'rapla' else [] if frame.CITY != 'parnu' else [[[2760.2, 2287.4], [2767.6, 2287.4]], [[2884.3, 2277.4], [2896.0, 2276.6], [2932.8, 2273.9]],                                  # lounatn.js
           [[4891.0, 2913.7], [4987.2, 2987.2], [5062.4, 3044.7], [5082.8, 3060.3], [5079.0, 3064.8], [5113.9, 3097.1], [5145.5, 3126.3], [5187.7, 3165.3], [5239.7, 3213.3]],   # riianw.js
           [[2568.0, 2821.0], [2601.0, 2826.9]], [[2640.0, 2825.9], [2683.9, 2834.4], [2699.0, 2831.5]], [[2527.8, 2770.0], [2527.8, 2805.0], [2558.0, 2810.4]],          # supeluse.js
           [[3045.6, 2573.1], [3055.9, 2555.9]], [[3069.6, 2496.6], [3073.4, 2517.2]],
           [[2507.2, 2496], [2508.8, 2660]], [[2503.4, 2494.9], [2452.2, 2545.5]]]                                                                         # villas.js
-PLACES = [(2752.0, 3056.0, 44.0), (2722.0, 3100.0, 40.0)]                              # the Mud Baths' garden (tools/tartu/frame.py HAND)
+PLACES = frame.HAND                                                                   # (Pärnu's: the Mud Baths' garden)
+CIRCUIT = 320.0 if frame.CITY == 'rapla' else 0.0                                      # (m round the middle of Rapla's kart track, which keeps what it has)
 
 
 def thinned(L, plan, tall):
@@ -237,11 +243,12 @@ def thinned(L, plan, tall):
 
 
 def write(_):
-    raw = gzip.decompress(open(os.path.join(HERE, '..', '..', 'public', 'data', 'prn', 'greens.bin'), 'rb').read())
+    raw = gzip.decompress(open(os.path.join(frame.DATA, 'greens.bin'), 'rb').read())
+    X0, Z0 = frame.GREEN[:2]
     w, h = struct.unpack('<2H', raw[:4])
     zone = np.frombuffer(raw[4:], 'uint8').reshape(h, w)
-    zone_at = lambda x, z: int(zone[min(h - 1, max(0, int((z + 2400) // 4))), min(w - 1, max(0, int((x - 560) // 4)))])
-    hand = np.concatenate([np.linspace(a, b, max(2, int(math.dist(a, b) / 0.4))) for r in BYHAND for a, b in zip(r, r[1:])])
+    zone_at = lambda x, z: int(zone[min(h - 1, max(0, int((z - Z0) // 4))), min(w - 1, max(0, int((x - X0) // 4)))])
+    hand = np.concatenate([np.full((1, 2), 1e9)] + [np.linspace(a, b, max(2, int(math.dist(a, b) / 0.4))) for r in BYHAND for a, b in zip(r, r[1:])])
     hand = cKDTree(hand)
     fences, hedges = [], []
     for f in sorted(glob.glob(f'{OUT}/yards_*.npz')):
@@ -251,7 +258,7 @@ def write(_):
                 if not len(L):
                     continue
                 q = np.c_[d['x0'] + L[:, 0], d['z0'] - L[:, 1], L[:, 2], L[:, 4]]
-                if hand.query(q[:, :2])[0].min() < 1.5 or any(np.hypot(q[:, 0] - x, q[:, 1] - z).min() < r for x, z, r in PLACES):
+                if hand.query(q[:, :2])[0].min() < 1.5 or np.hypot(q[:, 0] - 20, q[:, 1]).min() < CIRCUIT or any(np.hypot(q[:, 0] - x, q[:, 1] - z).min() < r for x, z, r in PLACES):
                     continue
                 to.append(q)
     # (one fence found twice, at its foot and at its top or on both of its faces: the longer line stays)
@@ -319,7 +326,7 @@ def write(_):
         # (a hedge's half width is its points' spread: some 1.7 of it to each side)
         L = L.copy(); L[:, 2] = ndimage.uniform_filter1d(L[:, 2], 5, mode='nearest')
         line(thinned(L[:, :3], 0.15, 0.2), HEDGE, int(min(255, max(25, np.median(L[:, 3]) * 3.4 * 50))))
-    to = os.path.join(HERE, '..', '..', 'public', 'data', 'prn', 'yards.bin')
+    to = os.path.join(frame.DATA, 'yards.bin')
     data = gzip.compress(b'PYD1' + struct.pack('<I', count) + bytes(out), 9, mtime=0)
     open(to, 'wb').write(data)
     print(len(data) // 1024, 'KB;', {k: (a, round(b), c) for k, (a, b, c) in sorted(sums.items())}, '(lines, metres, points)')

@@ -37,6 +37,33 @@ if CITY == 'parnu':
     LAP_HOUSES = False                                             # (a house within 45 m of a lap stays the map's)
     OLD = (2990.0, 2080.0, 330.0)                                  # the old town: Ruutli and the streets round it
     HAND = [(2752.0, 3056.0, 44.0), (2722.0, 3100.0, 40.0)]        # places whose kerbs and walks are made by hand (x, z, radius): the Mud Baths' garden
+    # the kinds of the houses no photograph shows, by their height (houses.py town_rule): shares that add up, first in the old town's box, then past it
+    MIX = dict(old=(1700.0, 700.0, 3750.0, 3500.0),
+               low=[(('cottage', 0.66), ('plaster', 0.9), ('modern', 1)), (('cottage', 0.34), ('plaster', 0.6), ('silicate', 0.76), ('modern', 0.92), ('modernwood', 1))],
+               mid=[(('timber', 0.62), ('plaster', 0.92), ('modern', 1)), (('plaster', 0.4), ('silicate', 0.6), ('timber', 0.78), ('modern', 1))],
+               tall=[(('element', 0.75), ('silicate', 1)), (('silicate', 0.5), ('block', 0.75), ('modern', 1))])            # (five storeys and more; under that)
+    GREEN = (560.0, -2400.0, 8160.0, 6000.0)                       # the land whose kinds are told apart (tools/prn/greens_zones.py; src/world/prn/greens.js reads the same frame)
+elif CITY == 'rapla':
+    E0, N0, H0 = 548400.0, 6543000.0, 0.0
+    DATA = os.path.join(PUBLIC, 'rpl')
+    OUT = os.path.join(DATA, 'town')
+    LAPS = ['rapla.json', 'raplasm.json']
+    SQUARES = [k for k in squares_of(DATA, (-7, 2), (0, 9)) if not (0 <= k[0] <= 1 and k[1] <= 1)]       # (all but the kart track's own)
+    SHEETS = [f'{n}{e}' for n in (538, 539, 540, 541) for e in (544, 545, 546, 547, 548)]
+    YEAR = 2021
+    KERBS = (-4000.0, 1120.0, 480.0, 4960.0)                       # the town from Tallinna mnt's north end to the railway station
+    KERB_FILE = os.path.join(HERE, '..', 'rpl', 'kerbs.npz')
+    LOOKS = os.path.join(HERE, '..', 'rpl', 'looks.txt')
+    KINDS, FIRST = [], []
+    PAINTED, LAID = None, []
+    LAP_HOUSES = False
+    OLD = (-2790.0, 1960.0, 330.0)                                 # Tallinna mnt from the church to the central square
+    HAND = []
+    MIX = dict(old=(-3080.0, 1500.0, -2380.0, 2400.0),
+               low=[(('cottage', 0.6), ('plaster', 0.9), ('modern', 1)), (('cottage', 0.36), ('plaster', 0.64), ('silicate', 0.82), ('modern', 0.94), ('modernwood', 1))],
+               mid=[(('timber', 0.5), ('plaster', 0.92), ('modern', 1)), (('plaster', 0.5), ('silicate', 0.74), ('timber', 0.86), ('modern', 1))],
+               tall=[(('silicate', 0.7), ('element', 1)), (('silicate', 0.7), ('plaster', 0.9), ('modern', 1))])
+    GREEN = (-5280.0, -160.0, 1760.0, 5600.0)
 elif CITY == 'tallinn':
     E0, N0, H0 = 548000.0, 6592000.0, 0.0
     DATA = os.path.join(PUBLIC, 'tln')

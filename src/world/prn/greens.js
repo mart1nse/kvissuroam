@@ -1,4 +1,4 @@
-// Pärnu's green in the preview (PRN_PREVIEW; `?greens=0` without; Martin, 22 Dec 2026: "greenery aswell, make it rich. use
+// Pärnu's green in the preview, and Rapla's (TOWN_FINE; `?greens=0` without; Martin, 22 Dec 2026: "greenery aswell, make it rich. use
 // blender in all steps if possible"): what grows in the gardens of the wooden houses and along their walls, in the yards,
 // on the plots nobody mows, on the dunes, in the coastal meadow and on the river's banks, a vine up a wall here and there,
 // and the gardens' hedges where and as high as the laser flight has them (yards.js). Every plant is a cell of one picture made leaf by leaf in Blender
@@ -15,13 +15,14 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
-import { DATA, PRN_PREVIEW } from '../../city.js';
+import { DATA, TOWN_FINE } from '../../city.js';
+import { TOWN } from '../townfine.js';
 import { SURFACE } from '../data.js';
 import { treeTone } from '../realtrees.js';
 import { KIND, EDGE, DORMER, further } from '../tartu/houses.js';
 import { HEDGE, YARDS, yardLines, posts } from './yards.js';
 
-export const GREENS = PRN_PREVIEW && !(typeof location !== 'undefined' && /[?&]greens=0/.test(location.search));
+export const GREENS = TOWN_FINE && !(typeof location !== 'undefined' && /[?&]greens=0/.test(location.search));
 
 // the picture's cells
 const [LYME, REEDS, BULRUSH, GOLDENROD, MEADOW, PHLOX, HOLLYHOCK, DAHLIA, HOSTA, ASTER, BORDER, PLUME, ROSE, HYDRANGEA, SHRUB, FINE, BUCKTHORN, VINE, CONIFER, PETUNIA] = Array.from({ length: 20 }, (_, k) => k);
@@ -34,9 +35,8 @@ const PLANT = [
 const FRAYED = new Set([0, 1, 3, 4]);               // (grasses whose foot is frayed, tools/fin/blender/plants.py `footless`: set a little into the ground)
 const SHEET = 0, BUSH = 1, WALL = 2;                 // (the three pieces)
 const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, PLOTS = 8, BANK = 9, GRAVES = 11;      // (tools/prn/greens_zones.py)
-const GX = 560, GZ = -2400, GC = 4;
+const [GX, GZ] = TOWN.from, GC = 4;
 const N = 10;                                        // figures a plant: piece, cell, x, y, z, yaw, w, h, leaves' colour, flowers' colour
-const BASKETS = [[2700, 1930, 3330, 2330], [2560, 2330, 2860, 3200]];      // the old town; Supeluse and the streets down to the beach
 const STEP = 7, CHUNK = 32;                          // m driven between two fillings; a chunk of open ground
 
 // flowers' colours, muted as everything painted in this city
@@ -127,14 +127,14 @@ function materials(map, uniforms) {
       // (a sheet is lit alike from both its sides: it stands for leaves that face every way)
       .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
-  m.customProgramCacheKey = () => 'parnu greens';
+  m.customProgramCacheKey = () => 'town greens';
   treeTone(m, 'greens');
   const d = new THREE.MeshDepthMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
   d.onBeforeCompile = (sh) => {
     bind(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${HEAD}`).replace('#include <uv_vertex>', `#include <uv_vertex>${CELL}`).replace('#include <begin_vertex>', PLACE);
   };
-  d.customProgramCacheKey = () => 'parnu greens shade';
+  d.customProgramCacheKey = () => 'town greens shade';
   return { m, d };
 }
 
@@ -290,7 +290,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       g.instanceCount = 0;
       const mesh = new THREE.Mesh(g, m);
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
-      mesh.name = `parnu greens ${['sheets', 'bushes', 'walls'][k]}`; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
+      mesh.name = `${TOWN.name} greens ${['sheets', 'bushes', 'walls'][k]}`; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
       mesh.castShadow = shadows && k === BUSH; if (mesh.castShadow) mesh.customDepthMaterial = d;
       mesh.userData.shadowStill = true; mesh.userData.noOcc = true;           // (filled again as the car goes: that is no moving thing)
       haze.inAside(mesh, false);
@@ -361,7 +361,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
   }
 
   // two balls of petunias on each lamp post of the old town and the resort's streets, 3 m up, as the town hangs them
-  const baskets = [], inTown = (x, z) => BASKETS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+  const baskets = [], inTown = (x, z) => TOWN.baskets.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
   const basket = (x, y, z, yaw) => {
     const M = MIXES[Math.floor(hash(Math.floor(x / 90), Math.floor(z / 90)) * 5.99)], P = PLANT[PETUNIA], c = Math.cos(yaw + 1.571), n = Math.sin(yaw + 1.571);
     for (const e of [-1, 1]) baskets.push(SHEET, PETUNIA, x + n * 0.42 * e, y + 2.75, z + c * 0.42 * e, hash(x, z, e + 3) * 6.283, P[0] * 0.95, P[1] * 0.95, leaf(P[3]), M[e < 0 ? 0 : 1]);
@@ -436,10 +436,10 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
     update(car) {
       if (!car) return;
       if (state === 0) {
-        if (car.x < GX - 130) return;             // (nothing of it grows at the Audru laps: they ask for none of it)
+        if (!TOWN.away(car)) return;              // (nothing of it grows at the laps: they ask for none of it)
         state = 1; const g = got = {};
         Promise.all([picture('/data/prn/bake/greens.webp', phone ? 1 : 0), zones(), YARDS ? yardLines().catch(() => []) : []]).then(([tex, z, lines]) => { g.tex = tex; g.zone = z; g.lines = lines; g.ok = true; }, (err) => { console.warn('greens', err); g.ok = false; });
-        jobs.add(build, 'parnu greens');
+        jobs.add(build, `${TOWN.name} greens`);
         return;
       }
       if (state !== 2) return;
@@ -447,7 +447,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       if (filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900))) return;
       come = 0; lx = car.x; lz = car.z; filling = true;
       const x = car.x, z = car.z;
-      jobs.add(function* () { yield* fill(x, z); }, 'parnu greens');
+      jobs.add(function* () { yield* fill(x, z); }, `${TOWN.name} greens`);
     },
   };
 }

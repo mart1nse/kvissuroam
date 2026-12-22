@@ -4,7 +4,7 @@ continue over all tartu map").
 
     node tools/tartu/forge-dump.mjs <dir> ...            (writes each place's pieces down from the game itself)
     /path/to/python-with-bpy tools/tartu/blender/forge.py <dir> [--only key,key] [--samples 32]
-    (Pärnu's: the dump with city=parnu, then CITY=parnu here; out to public/data/prn/bake/forge. Tallinn's the same with tallinn)
+    (Pärnu's: the dump with city=parnu, then CITY=parnu here; out to public/data/prn/bake/forge. Tallinn's and Rapla's the same)
 
 Every hand-made place is a list of boxes, tubes and small shapes that src/race/landmarks.js (Parts) puts into one merged
 piece. The dump has those lists with the ground and the walls round them. Here each box gets eased edges (a chamfer the
@@ -33,8 +33,8 @@ import refine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-CITY = {'parnu': 'prn', 'tallinn': 'tln'}.get(os.environ.get('CITY'))
-PRN = CITY == 'prn'
+CITY = {'parnu': 'prn', 'tallinn': 'tln', 'rapla': 'rpl'}.get(os.environ.get('CITY'))
+PRN = CITY in ('prn', 'rpl')
 OUT = os.path.join(ROOT, 'public', 'data', CITY or 'tartu', 'bake', 'forge')
 FOOT = ('Rada', 'Kergliiklustee', 'Kõnnitee', 'Trepp')
 args = sys.argv[1:]

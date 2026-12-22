@@ -2,10 +2,10 @@
 // builds its boxes, tubes and small shapes with Parts (src/race/landmarks.js) gives them as one merged piece; this takes each
 // as it was made (corners, normals, colours, where each shape begins), the ground under it and the map's walls near it.
 //   node tools/tartu/forge-dump.mjs <dir> [port=5198] [at=lap|places|list|x,z;x,z...] [from=0] [to=2430] [every=60] [touch] [q=...]
-//        [city=parnu|tallinn]
+//        [city=parnu|tallinn|rapla]
 //     at=lap: along the Toomemägi lap; places: every hand-made place of the Tartu map (the middles and houses its modules name,
 //     the fuel stations and the stores), a stop each 150 m or so; list: print those and stop
-// Pärnu's places are written down the same way (its modules are in src/world/prn/). Most of them build with the other small
+// Pärnu's and Rapla's places are written down the same way (their modules are in src/world/prn/ and rpl/). Most of them build with the other small
 // builder, shapes() of src/world/tln/piritasild.js: that one is served to this page with a few lines more, which note what
 // each call made (`calls`: 'box', 'bar', 'post' and their figures), so Blender gets a box as a box and a post as a post.
 // Tallinn's too (city=tallinn; at=places: along its drives of tools/freeze-routes.cjs and round its map spots, a stop each 250 m),
@@ -17,12 +17,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2), dir = args[0], opt = (k, d) => { const a = args.find((s) => s.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
-const port = opt('port', 5198), at = opt('at', 'lap'), touch = args.includes('touch'), city = opt('city', 'tartu'), PRN = city === 'parnu', TLN = city === 'tallinn', DATA = `public/data/${PRN ? 'prn/' : TLN ? 'tln/' : ''}`;
+const port = opt('port', 5198), at = opt('at', 'lap'), touch = args.includes('touch'), city = opt('city', 'tartu'), TLN = city === 'tallinn', OWN = { parnu: 'prn', rapla: 'rpl' }[city], DATA = `public/data/${OWN ? OWN + '/' : TLN ? 'tln/' : ''}`;
+const RPL_TOWN = /^(jaama|centre|north|sights|roads)\./;               // (Rapla's town alone: its kart track and supermoto loop stay as they are)
 const here = (f) => new URL(`../../${f}`, import.meta.url), P = JSON.parse(readFileSync(here('src/race/track.json'))).pts;
 function places() {
   if (TLN) return tallinn();
   const all = [];
-  for (const d of PRN ? ['src/world/prn/'] : ['src/world/', 'src/race/']) for (const f of readdirSync(here(d)).filter((n) => n.endsWith('.js'))) {
+  for (const d of OWN ? [`src/world/${OWN}/`] : ['src/world/', 'src/race/']) for (const f of readdirSync(here(d)).filter((n) => n.endsWith('.js') && (city !== 'rapla' || RPL_TOWN.test(n)))) {
     const text = readFileSync(here(d + f), 'utf8');
     if (!/landmarks\.js|streetkit|handbuilt|houseskin|piritasild/.test(text)) continue;
     for (const m of text.matchAll(/\b(?:C|CENTRE|centre|at|AT|MID)\s*[:=]\s*\[\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\s*\]/g)) all.push([+m[1], +m[2]]);

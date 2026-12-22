@@ -8,7 +8,7 @@
 // Copies and filling: src/world/partkit.js. Only a garden porch is known to the world (a car stops at it), so within 45 m of the
 // Toomemägi lap no house has one: nothing there may stand that did not when its records were driven (tools/toome-parity.mjs).
 import { createPartCopies } from '../partkit.js';
-import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT, hash } from './houses.js';
+import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, DORMER, FRONT, hash, further } from './houses.js';
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
@@ -96,7 +96,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
     if (bal >= 0 && bare(EDGE + (bal + 0.5) * cw)) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
     let signed = false;
     for (let i = 0; i < n; i++) {
-      const x = EDGE + (i + 0.5) * cw, two = (w.style & TWODOORS) !== 0 && i === n - 1 - w.door && i !== w.door, door = i === w.door || two;
+      const x = EDGE + (i + 0.5) * cw, two = further(i, w.door, n, w.style, rec, cw), door = i === w.door || two;
       if (!bare(x)) continue;
       if (door) {
         const gate = two && classic, th = -Math.min(pl, 0.3);

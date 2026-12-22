@@ -99,16 +99,15 @@ export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
 // address says ?fin=1 shows it. Visual only at the circuit and its rallycross: nothing a car touches there changes
 // (node tools/toome-parity.mjs lap=audru and lap=rx hold that). ?prnrev=0 on a flagged page is the page as it is.
 export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
-// (its houses are drawn as they stand there in the whole town, by Tartu's builder: src/world/tartu/houses.js, the files
-// CITY=parnu python tools/tartu/houses.py makes; all squares but the Audru circuit's own, tools/tartu/frame.py SQUARES)
-const outOfAudru = (key) => { const [x, z] = key.split('_').map(Number); return x >= -3 && x <= 15 && z >= -5 && z <= 15 && !(x <= 2 && z <= 1); };
+// (its houses are drawn as they stand there in the whole city, by Tartu's builder: src/world/tartu/houses.js, the files
+// CITY=parnu python tools/tartu/houses.py makes; the few within 45 m of an Audru lap stay as they are, tools/tartu/frame.py)
 // Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
 // tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
 // again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):
 // what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
 export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
 // (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
-export const HOUSE_SQUARES = TALLINN ? { has: () => true } : PARNU ? { has: outOfAudru } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
+export const HOUSE_SQUARES = TALLINN || PARNU ? { has: () => true } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
 export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
 // (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
 export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW;

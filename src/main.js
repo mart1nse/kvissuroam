@@ -289,7 +289,7 @@ import { noblessnerWalls, noblessnerClear, createNoblessner } from './world/tln/
 import { createMarinas } from './world/tln/marinas.js';
 import { velodroomWalls, oldRampWall, createVelodroom, START as veloStart, onLink as veloLink, onDrive as veloDrive } from './world/tln/velodroom.js';
 import { noblessnerFrontWalls, createNoblessnerFronts } from './world/tln/noblessnerfronts.js';
-import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js';
+import { lauluvaljakWalls, createLauluvaljak, lauluWallHide } from './world/tln/lauluvaljak.js';
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
 import { piritaKloosterWalls, createPiritaKlooster } from './world/tln/piritaklooster.js';
 import { linnahallWalls, createLinnahall } from './world/tln/linnahall.js';
@@ -2464,7 +2464,7 @@ async function boot() {
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);
   const buildMarks = createRoadMarkings(world);
-  const buildWalls = createWalls(world, TALLINN ? (a) => oldRampWall(a) || kadriWallHide(a) : null);
+  const buildWalls = createWalls(world, TALLINN ? (a) => oldRampWall(a) || kadriWallHide(a) || lauluWallHide(a) : null);
   trackside = hand(createTrackside)(world, scene);       // before any sector loads: it adds a kerb to the ground
   trackKerbs = hand(createTrackKerbs)(world, scene);     // the 10 cm kerbs of the pavements along the lap (before any sector loads too)
   // the hand-placed props of the hand-made places (worked out once: the clear hook keeps lights and poles round them)

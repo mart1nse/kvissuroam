@@ -24,10 +24,12 @@ if CITY == 'parnu':
     DATA = os.path.join(PUBLIC, 'prn')
     OUT = os.path.join(DATA, 'town')
     LAPS = ['audru.json', 'audrurx.json']
-    SQUARES = [k for k in squares_of(DATA, (-3, 15), (-5, 15)) if not (k[0] <= 2 and k[1] <= 1)]       # (all but Audru's own)
-    SHEETS = [f'{n}{e}' for n in (470, 471, 472, 473) for e in (528, 529, 530, 531) if (n, e) != (473, 531)]
+    SQUARES = squares_of(DATA, (-3, 15), (-5, 15))                    # (Audru's too: LAP_HOUSES)
+    # (the town, then Papsaare, Raeküla, Sauga and Papiniidu's far side; none over the Audru laps)
+    SHEETS = [f'{n}{e}' for n in (470, 471, 472, 473) for e in (528, 529, 530, 531) if (n, e) != (473, 531)] + '''471527 472527 473527 474528 474529 475529 476529
+        469531 469532 469533 470532 470533 471532 471533 468532 468533 467533 467534'''.split()
     YEAR = 2023
-    KERBS = (1760.0, 160.0, 4960.0, 3760.0)                        # the town between the river's mouth and Papiniidu, both banks
+    KERBS = (704.0, -3200.0, 8680.0, 6780.0)                       # from Papsaare to the end of Raeküla, Sauga in the north
     KERB_FILE = os.path.join(HERE, '..', 'prn', 'kerbs.npz')
     LOOKS = os.path.join(HERE, '..', 'prn', 'looks.txt')
     PAINTED, LAID = None, []                                       # (Tartu's below)

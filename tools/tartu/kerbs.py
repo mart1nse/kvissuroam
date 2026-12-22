@@ -14,6 +14,7 @@ aeroplane. Across a street a kerb is a step of 5 to 16 cm in the ground points, 
 Writes tools/tartu/kerbs.npz (what tools/tartu/walks.py lays the walks by), 0.4 MB, so the walks can be laid again without
 the flight's 2.7 GB. Nothing within 45 m of the Toomemägi lap.
 """
+import glob
 import json
 import math
 import os
@@ -38,6 +39,7 @@ BOX = frame.KERBS                                            # x and z from, x a
 NOT = ('Rada', 'Kergliiklustee', 'Muu tee')
 LO, D, NB = -13.5, 0.1, 270                                  # the first pass's bins across a street
 OUT0, NO = -0.8, 90                                          # the second's, square to the kerb: from 0.8 m inside to 8.2 out
+SOME = 6_000_000                                             # points taken at a time
 
 
 def streets():
@@ -65,7 +67,7 @@ def points(src, S):
     import laspy
     T, out = cKDTree(S[:, :2]), []
     for sh in SHEETS:
-        for c in laspy.open(os.path.join(src, f'{sh}_{frame.YEAR}_madal.laz')).chunk_iterator(4_000_000):
+        for c in laspy.open((glob.glob(os.path.join(src, f'{sh}_{frame.YEAR}_madal.laz')) or sorted(glob.glob(os.path.join(src, f'{sh}_*_madal.laz'))))[-1]).chunk_iterator(4_000_000):
             m = np.asarray(c.classification) == 2
             x, z = np.asarray(c.x)[m] - E0, N0 - np.asarray(c.y)[m]
             k = (x > BOX[0] - 40) & (x < BOX[2] + 40) & (z > BOX[1] - 40) & (z < BOX[3] + 40)
@@ -94,12 +96,21 @@ def boxsum(a, lo, hi):
 def follow(S, P):
     """The step along each side of each street: metres from its middle, the step (m), by station."""
     n, cut = len(S), runs(S[:, 5])
-    i = P[:, 4].astype(int)
-    dx, dz = P[:, 0] - S[i, 0], P[:, 1] - S[i, 1]
-    o, al = -dx * S[i, 3] + dz * S[i, 2], dx * S[i, 2] + dz * S[i, 3]
-    mid = np.abs(o) < 1.3
-    order = np.argsort(i[mid], kind='stable')
-    im, hm = i[mid][order], P[mid, 2][order]
+
+    def across(k):                                           # (a city's points a part at a time)
+        p = np.asarray(P[k:k + SOME])
+        i = p[:, 4].astype(int)
+        dx, dz = p[:, 0] - S[i, 0], p[:, 1] - S[i, 1]
+        return p, i, -dx * S[i, 3] + dz * S[i, 2], dx * S[i, 2] + dz * S[i, 3]
+    im, hm = [], []
+    for k in range(0, len(P), SOME):
+        p, i, o, al = across(k)
+        mid = np.abs(o) < 1.3
+        im.append(i[mid].astype(np.int32))
+        hm.append(p[mid, 2])
+    im, hm = np.concatenate(im), np.concatenate(hm)
+    order = np.argsort(im, kind='stable')
+    im, hm = im[order], hm[order]
     st = np.searchsorted(im, np.arange(n + 1))
     c = np.array([np.median(hm[a:b]) if b - a > 4 else np.nan for a, b in zip(st, st[1:])])
     slope = np.zeros(n)
@@ -111,10 +122,15 @@ def follow(S, P):
         c[a:b] = gaussian_filter1d(median_filter(np.interp(np.arange(b - a), np.flatnonzero(ok), q[ok]), 5, mode='nearest'), 1.5, mode='nearest')
         if b - a > 2:
             slope[a:b] = np.gradient(c[a:b])
-    h = P[:, 2] - (c[i] + slope[i] * np.clip(al, -1, 1))
-    ok = np.isfinite(h) & (np.abs(h) < 1.2)
-    key = i[ok] * NB + np.clip(((o[ok] - LO) / D).astype(int), 0, NB - 1)
-    N, H = (np.bincount(key, w, n * NB).reshape(n, NB).astype(np.float32) for w in (None, h[ok]))
+    N, H = np.zeros((n, NB)), np.zeros((n, NB))
+    for k in range(0, len(P), SOME):
+        p, i, o, al = across(k)
+        h = p[:, 2] - (c[i] + slope[i] * np.clip(al, -1, 1))
+        ok = np.isfinite(h) & (np.abs(h) < 1.2)
+        key = i[ok] * NB + np.clip(((o[ok] - LO) / D).astype(int), 0, NB - 1)
+        N += np.bincount(key, None, n * NB).reshape(n, NB)
+        H += np.bincount(key, h[ok], n * NB).reshape(n, NB)
+    N, H = N.astype(np.float32), H.astype(np.float32)
 
     def along(a, k):
         r = np.empty_like(a)
@@ -232,16 +248,24 @@ def around(a, ring, k):
 
 
 def measure(Q, P):
-    """Square to the edge: heights over the gutter and greenness in 10 cm bins, by point."""
-    n = len(Q)
-    d, i = cKDTree(Q[:, :2]).query(P[:, :2], distance_upper_bound=8.4, workers=-1)
-    g = np.isfinite(d)
-    i, p = i[g], P[g]
-    dx, dz = p[:, 0] - Q[i, 0], p[:, 1] - Q[i, 1]
-    o, al = dx * Q[i, 2] + dz * Q[i, 3], dx * Q[i, 3] - dz * Q[i, 2]
+    """Square to the edge: heights over the gutter and greenness in 10 cm bins, by point (a city's points a part at a time)."""
+    n, tree = len(Q), cKDTree(Q[:, :2])
+    parts = range(0, len(P), SOME)
+
+    def near(k):
+        p = P[k:k + SOME]
+        d, i = tree.query(p[:, :2], distance_upper_bound=8.4, workers=-1)
+        g = np.isfinite(d)
+        i, p = i[g], np.asarray(p[g])
+        dx, dz = p[:, 0] - Q[i, 0], p[:, 1] - Q[i, 1]
+        return i, p, dx * Q[i, 2] + dz * Q[i, 3], dx * Q[i, 3] - dz * Q[i, 2]
     # the gutter's own height along the ring
-    m = (o > -0.6) & (o < -0.12)
-    s, c = np.bincount(i[m], p[m, 2], n), np.bincount(i[m], None, n).astype(float)
+    s, c = np.zeros(n), np.zeros(n)
+    for k in parts:
+        i, p, o, al = near(k)
+        m = (o > -0.6) & (o < -0.12)
+        s += np.bincount(i[m], p[m, 2], n)
+        c += np.bincount(i[m], None, n)
     s, c = around(s, Q[:, 4], 3), around(c, Q[:, 4], 3)
     gut = np.where(c > 5, s / np.maximum(c, 1), np.nan)
     for a, b in runs(Q[:, 4]):
@@ -254,12 +278,15 @@ def measure(Q, P):
     # the ground's way along the ring: a point's height set to its own place between two of the ring's
     slope = np.concatenate([(np.roll(gut[a:b], -1) - np.roll(gut[a:b], 1)) / 2 for a, b in runs(Q[:, 4])])
     way = np.concatenate([np.sum((np.roll(Q[a:b, :2], -1, 0) - np.roll(Q[a:b, :2], 1, 0)) * np.c_[Q[a:b, 3], -Q[a:b, 2]], 1) for a, b in runs(Q[:, 4])])
-    h = p[:, 2] - gut[i] - slope[i] * np.sign(way[i]) * np.clip(al, -0.6, 0.6)
-    ok = np.isfinite(h) & (h > -0.5) & (h < 1.0)
-    key = i[ok] * NO + np.clip(((o[ok] - OUT0) / D).astype(int), 0, NO - 1)
-    keep = (o[ok] >= OUT0) & (o[ok] < OUT0 + NO * D)
-    N, H, V = (np.bincount(key[keep], w, n * NO).reshape(n, NO).astype(np.float32) for w in (None, h[ok][keep], np.clip(p[ok, 3], -0.3, 0.6)[keep]))
-    return gut, N, H, V
+    N, H, V = (np.zeros((n, NO)) for _ in range(3))
+    for k in parts:
+        i, p, o, al = near(k)
+        h = p[:, 2] - gut[i] - slope[i] * np.sign(way[i]) * np.clip(al, -0.6, 0.6)
+        ok = np.isfinite(h) & (h > -0.5) & (h < 1.0) & (o >= OUT0) & (o < OUT0 + NO * D)
+        key = i[ok] * NO + np.clip(((o[ok] - OUT0) / D).astype(int), 0, NO - 1)
+        for A, w in ((N, None), (H, h[ok]), (V, np.clip(p[ok, 3], -0.3, 0.6))):
+            A += np.bincount(key, w, n * NO).reshape(n, NO)
+    return (gut, *(a.astype(np.float32) for a in (N, H, V)))
 
 
 def behind(N, H, Ng, V):
@@ -302,7 +329,7 @@ def main():
     t0 = time.time()
     v, R, S = streets()
     cache = os.path.join(src, 'ground.npy')
-    P = np.load(cache) if os.path.exists(cache) else points(src, S)
+    P = np.load(cache, mmap_mode='r') if os.path.exists(cache) else points(src, S)
     if not os.path.exists(cache):
         np.save(cache, P)
     print('ground points', len(P), round(time.time() - t0), 's', flush=True)

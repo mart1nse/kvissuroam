@@ -36,7 +36,7 @@ import { createKerbWalks } from './world/hml/kerbwalk.js';
 import { createWalks, walksFile } from './world/hml/walks.js';
 import { createHouseParts } from './world/hml/houseparts.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
-import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
+import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
 import { driftTrail, holdOf } from './race/driftscore.js';
 import { TRACK as LAP_JSON } from './race/circuit.js';
 import { dimsOf } from './race/raplalimits.js';
@@ -56,7 +56,7 @@ import { createHud, tyreIcon } from './hud.js';
 import { createStreetPhotos } from './world/streetphotos.js';
 import { createRoadMarkings } from './world/roads.js';
 import { buildDeckBodies } from './world/decks.js';
-import { createWalls } from './world/walls.js';
+import { createWalls, stoneWallsReady } from './world/walls.js';
 import { createProps } from './world/props.js';
 import { fixRoadProps, AUDRU_AREA } from './world/roadprops.js';
 import { thinProps, handZones } from './world/propspacing.js';
@@ -253,7 +253,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
@@ -278,7 +278,7 @@ import { patareiWalls, patareiClear, createPatarei } from './world/tln/patarei.j
 import { iglaClear, createIglupark } from './world/tln/iglupark.js';
 import { noblessnerWalls, noblessnerClear, createNoblessner } from './world/tln/noblessner.js';
 import { createMarinas } from './world/tln/marinas.js';
-import { velodroomWalls, createVelodroom, START as veloStart, onLink as veloLink, onDrive as veloDrive } from './world/tln/velodroom.js';
+import { velodroomWalls, oldRampWall, createVelodroom, START as veloStart, onLink as veloLink, onDrive as veloDrive } from './world/tln/velodroom.js';
 import { noblessnerFrontWalls, createNoblessnerFronts } from './world/tln/noblessnerfronts.js';
 import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js';
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
@@ -2082,7 +2082,8 @@ let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
 // (and on a test server on this computer with ?hidden=1: tools/rocket-online-test.mjs)
 const showHidden = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('hidden') === '1';
-const carShown = (id) => STEALTH || showHidden || !HIDDEN_CARS.includes(id);
+// (and those of FIN_CARS on a page with ?fin=1, on no other: not in stealth mode either)
+const carShown = (id) => showHidden || !carHidden(id, FIN_FLAG) || (STEALTH && !FIN_CARS.includes(id));
 const CAR_ORDER = CAR_ORDER_ALL.filter(carShown), CAR_GROUPS = CAR_GROUPS_ALL.map((g) => ({ ...g, ids: g.ids.filter(carShown) })).filter((g) => g.ids.length);
 if (!CARS[carId] || !carShown(carId)) carId = 'w201';
 let mode = 'loading';            // loading | menu | drive
@@ -2424,7 +2425,7 @@ async function boot() {
   } else if (HML) { ahvenistoWorld(world);      // Ahvenisto: the tarmac's exact edge, the rails and the pit wall (src/world/hml/ahvenisto.js)
   } else if (RAPLA) { raplaWorld(world); smWorld(world); raplaTownWorld(world);         // Rapla: no filled-in woods on the kart track's grass (src/world/rpl/kart.js)
   } else if (PARNU) { beachWalls(world.walls); mudWalls(world.walls); oldTownWalls(world.walls); centreWalls(world.walls); riverWalls(world.walls); ruutliWalls(world.walls); akadeemiaWalls(world.walls); kuningaWalls(world.walls); lounaWalls(world.walls); nikolaiWalls(world.walls); lounaEastWalls(world.walls); supeluseWalls(world.walls); tammsaareWorld(world); puhavaimuWalls(world.walls); prnRaekodaWalls(world.walls); ruutliEastWalls(world.walls); portArturWalls(world.walls); prnLaiWalls(world.walls); placesWalls(world.walls); sildDeck(world.decks); raamaWalls(world.walls); raamaDeck(world.decks); papiniiduDeck(world.decks); papiniiduVectors(world.vectors); haiglaWalls(world.walls); places2Walls(world.walls); audruPitsWalls(world.walls); rxVectors(world.vectors); audruLaneVectors(world.vectors); rxWorld(world); riiaMntWorld(world); papsaareWorld(world);     // Pärnu (the rallycross's gravel and tyres: src/world/prn/rallycross.js): the beach's landmarks in their own colours (src/world/prn/beach.js)
-  } else { lukatiDeck(world.decks); nommeDeck(world.decks); nommeWalls(world.walls); piritaVectors(world.vectors); const [cLines, tmData, pfGot] = await Promise.all([centreLines(), tmLoad(DATA), pfLoad(DATA)]); pfData = pfGot; centreVectors(world.vectors, cLines); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); piritaSildWorld(world); piritaSildWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kadripalaceWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); patareiWalls(world.walls); noblessnerWalls(world.walls); noblessnerFrontWalls(world.walls); velodroomWalls(world.walls); selverWalls(world.walls); peetriSouthWalls(world.walls); peetriEastWalls(world.walls); peetriNorthWalls(world.walls); peetriSelverWalls(world.walls); fahleWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); aroundWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); airportWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); ukVectors(world.vectors); ukWalls(world.walls); hbWalls(world.walls); krVectors(world.vectors); krWalls(world.walls); lpVectors(world.vectors); ptVectors(world.vectors); pfVectors(world.vectors, pfData); tmVectors(world.vectors, tmData); tpVectors(world.vectors); pkVectors(world.vectors); pyVectors(world.vectors); kdVectors(world.vectors); kdWalls(world.walls); peetriRowWalls(world.walls); lgWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); t1Walls(world.walls); estoniaPstWalls(world.walls); ravalaWalls(world.walls); kangaWalls(world.walls); liivalaiaWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); Tartu maantee's medians, islands and footways (tartumnt.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
+  } else { lukatiDeck(world.decks); nommeDeck(world.decks); nommeWalls(world.walls); piritaVectors(world.vectors); const [cLines, tmData, pfGot] = await Promise.all([centreLines(), tmLoad(DATA), pfLoad(DATA), stoneWallsReady()]); pfData = pfGot; centreVectors(world.vectors, cLines); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); piritaSildWorld(world); piritaSildWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kadripalaceWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); patareiWalls(world.walls); noblessnerWalls(world.walls); noblessnerFrontWalls(world.walls); velodroomWalls(world.walls); selverWalls(world.walls); peetriSouthWalls(world.walls); peetriEastWalls(world.walls); peetriNorthWalls(world.walls); peetriSelverWalls(world.walls); fahleWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); aroundWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); airportWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); ukVectors(world.vectors); ukWalls(world.walls); hbWalls(world.walls); krVectors(world.vectors); krWalls(world.walls); lpVectors(world.vectors); ptVectors(world.vectors); pfVectors(world.vectors, pfData); tmVectors(world.vectors, tmData); tpVectors(world.vectors); pkVectors(world.vectors); pyVectors(world.vectors); kdVectors(world.vectors); kdWalls(world.walls); peetriRowWalls(world.walls); lgWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); t1Walls(world.walls); estoniaPstWalls(world.walls); ravalaWalls(world.walls); kangaWalls(world.walls); liivalaiaWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); Tartu maantee's medians, islands and footways (tartumnt.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   if (PLANTED.length) world.addBushes(PLANTED);    // hand-laid hedges and shrub beds as the map's leafy lumps (src/world/plantings.js)
   quality.coarseStep = coarseStep();
   if (tightPhone || params.has('tilepad')) quality.tilePad = +params.get('tilepad') || 120;   // (see tightRest)
@@ -2440,7 +2441,7 @@ async function boot() {
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);
   const buildMarks = createRoadMarkings(world);
-  const buildWalls = createWalls(world);
+  const buildWalls = createWalls(world, TALLINN ? oldRampWall : null);
   trackside = hand(createTrackside)(world, scene);       // before any sector loads: it adds a kerb to the ground
   trackKerbs = hand(createTrackKerbs)(world, scene);     // the 10 cm kerbs of the pavements along the lap (before any sector loads too)
   // the hand-placed props of the hand-made places (worked out once: the clear hook keeps lights and poles round them)

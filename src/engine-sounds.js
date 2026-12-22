@@ -83,6 +83,23 @@ export const ENGINE_SOUNDS = {
     edge: 0.2, rasp: 0.1,
     turbo: true, turboMuffle: 320, hiss: 0.035, whistle: 0.85, whistleF: 1.15,
   },
+  // BMW M57D30TU (530d, E61): 3.0 litre 24-valve straight-six diesel, 1-5-3-6-2-4, second-generation common rail with a
+  // pilot injection that takes the knock out, one variable-vane turbo behind a single manifold, one big silencer and twin
+  // tips. Even firing, three to a turn: a low creamy drone that hardens into a deep growl under load, a soft patter of
+  // injectors at idle where the Passat's four clatters, a thin whistle as the boost comes, done by 4500.
+  e61: {
+    revUp: 15000, blipLag: 0.05,
+    crackle: 0,               // (a diesel: nothing to light in the exhaust)
+    seed: 57, order: [1, 5, 3, 6, 2, 4], banks: [0, 0, 0, 0, 0, 0],
+    pipes: [{ len: 1.85, fb: -0.42, damp: 0.5 }],
+    res: [[78, 1.3, 0.75], [165, 2, 0.55], [370, 2.4, 0.26], [980, 3, 0.08]], dry: 0.4,
+    lp0: 280, lpRpm: 125, lpLoad: 640, hp: 26,
+    base: 0.5, overrun: 0.6, pulseDeg: 28, noise: 0.12, rough: 0.055, bias: 0.035,
+    intake: 0.24, intakeF: 460, intakeQ: 1.3, tick: 0.05, tickF: 2900,
+    jitter: 0.9, lope: 4, drive: 1.9, gain: 0.85, idleVol: 0.38,
+    edge: 0.26, rasp: 0.16,
+    turbo: true, turboMuffle: 300, hiss: 0.025, whistle: 0.7, whistleF: 1.0,
+  },
   // Honda R20A2: 2.0 SOHC 16-valve i-VTEC four, 1-3-4-2, 4-2-1 manifold (1+4, 2+3), quiet SUV silencing.
   crv: {
     revUp: 20000, blipLag: 0.035,

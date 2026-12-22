@@ -95,8 +95,13 @@ export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
 // Pärnu's Blender revamp, not live (Martin 22 Dec 2026: "start pärnu blender realism revamp aswell. put behind fin=1 ... in
 // pärnu tackle all the track side boxes and whatever else was hand built. then move on to the city"): a Pärnu page whose
 // address says ?fin=1 shows it. Visual only at the circuit and its rallycross: nothing a car touches there changes
-// (tools/audru-parity.mjs holds that). ?prnrev=0 on a flagged page is the page as it is.
+// (node tools/toome-parity.mjs lap=audru and lap=rx hold that). ?prnrev=0 on a flagged page is the page as it is.
 export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
+// Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
+// tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
+// again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):
+// what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
+export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts

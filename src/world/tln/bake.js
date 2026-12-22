@@ -1,0 +1,116 @@
+// Tallinn's hand-built places made in Blender (Martin, 22 Dec 2026: "start blender revamp also in tallinn"): models with
+// real depth, written by tools/tln/blender/ into one gzipped file a place (public/data/tln/bake/<name>.bin), read here.
+// A model comes in parts, each one grain and one material that every such model shares ('plaster', 'concrete', 'metal',
+// 'wood', 'stone': the shared grain pictures of src/world/grain.js; 'rubble', 'cobbles', 'brick', 'pantiles' ...: the
+// pictures of real stones of src/world/tiles.js; 'glass': windows, which src/glass.js mirrors; 'net',
+// 'sheet': strings and thin shells seen from both sides; 'lamp': lit of its own). The shade where shapes meet is in the corners' colours, so there
+// is no picture to load and a phone has it too. A corner is 24 bytes on the card.
+//
+//   askBake('velodrome');                                   // the file, asked for before it is needed
+//   const M = yield* bakedModels('velodrome');              // in a job: { grandstand: [{ part, geo }...], ... } or null
+//   for (const { part, geo } of M.grandstand) group.add(bakedMesh(part, geo, { shadows }));
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { grainy } from '../grain.js';
+import { TILES, askTiles, tiled, tilesReady } from '../tiles.js';
+import { cardOnlyAttrs } from '../cardonly.js';
+import { DATA } from '../../city.js';
+
+const asked = new Map();
+export function askBake(name) {
+  let got = asked.get(name);
+  if (got) return got;
+  asked.set(name, (got = { buf: undefined }));
+  fetch(`${DATA}bake/${name}.bin`).then((r) => {
+    if (!r.ok) throw new Error(`${r.status}`);
+    // (a server that says the file is gzipped has it unpacked already)
+    return r.arrayBuffer();
+  }).then((b) => {
+    const h = new Uint8Array(b, 0, 2);
+    return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
+  }).then((b) => { got.buf = b; }, (e) => { got.buf = null; console.warn(`${name}: its models could not be loaded (${e.message})`); });
+  return got;
+}
+
+const UNIT = 1 / 200;
+const floats = (src) => { const out = new Float32Array(src.length); for (let i = 0; i < src.length; i++) out[i] = src[i] * UNIT; return out; };
+
+// a file's models, their lists laid over it (the corners' places alone are made anew). null when it cannot be had.
+export function* bakedModels(name) {
+  const got = askBake(name), t0 = performance.now();
+  while (got.buf === undefined && performance.now() - t0 < 15000) yield 'wait';
+  if (!got.buf) return null;
+  asked.delete(name);
+  const buf = got.buf, n0 = new DataView(buf).getUint32(0, true), out = {};
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
+  const kinds = [...new Set(head.map((q) => q.part))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
+  askTiles(kinds);
+  while (!tilesReady(kinds) && performance.now() - t0 < 15000) yield 'wait';
+  for (const q of head) {
+    let o = 4 + n0 + q.off;
+    const take = (T, k) => { const a = new T(buf.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += (k * T.BYTES_PER_ELEMENT + 3) & ~3; return a; };
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(floats(take(Int16Array, q.n * 3)), 3));
+    geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(take(Int8Array, q.n * 4), 4), 3, 0, true));
+    geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(take(Uint8Array, q.n * 4), 4), 3, 0, true));
+    geo.setAttribute('uv', new THREE.Float16BufferAttribute(take(Uint16Array, q.n * 2), 2));
+    geo.setIndex(new THREE.BufferAttribute(take(q.n < 65536 ? Uint16Array : Uint32Array, q.t * 3), 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...q.at), q.r);
+    (out[q.model] ||= []).push({ part: q.part, geo });
+    if (jobs.late()) yield;
+  }
+  return out;
+}
+
+// the materials, one a part, shared by every model of every file (never disposed with one); copies have their own, with and
+// without colours of their own (three.js works a material's program out again each time it goes between such things)
+const mats = new Map();
+export function bakeMat(part, kind = '') {
+  const key = part + kind;
+  let m = mats.get(key);
+  if (m) return m;
+  if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
+  else if (part === 'net' || part === 'sheet') m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
+  else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
+  m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
+  mats.set(key, m);
+  return m;
+}
+
+const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
+  m.castShadow = shadows && part !== 'glass' && part !== 'net' && part !== 'lamp'; m.receiveShadow = part !== 'lamp';
+  if (within) m.userData.within = within;
+  if (beyond) m.userData.beyond = beyond;
+  m.userData.ahead = true;                                       // (its buffers go to the card before it is first drawn: warm.js)
+  m.name = `${name} ${part}`.trim();
+  cardOnlyAttrs(m.geometry, ['position', 'normal', 'color', 'uv']);
+  m.updateMatrix(); m.matrixAutoUpdate = false;
+  return m;
+};
+
+// a part standing once: at x, y, z, turned by yaw (its u along (cos yaw, -sin yaw), as every box of a Parts)
+export function bakedMesh(part, geo, { x = 0, y = 0, z = 0, yaw = 0, ...o } = {}) {
+  const m = new THREE.Mesh(geo, bakeMat(part));
+  m.position.set(x, y, z); m.rotation.y = yaw;
+  return settle(m, o, part);
+}
+
+// copies of a model: list of [x, y, z, yaw, colour or none, size or none]; the colour goes to the faces the recipe left to it (PAINT)
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), WHITE = new THREE.Color(1, 1, 1);
+export function bakedCopies(parts, list, o = {}) {
+  const out = [], ball = new THREE.Sphere();
+  for (const { part, geo } of parts) {
+    const im = new THREE.InstancedMesh(geo, bakeMat(part, list[0][4] ? ' copies coloured' : ' copies'), list.length);
+    list.forEach(([x, y, z, yaw, c, k = 1], i) => {
+      im.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(UP, yaw), _s.setScalar(k)));
+      if (list[0][4]) im.setColorAt(i, c || WHITE);
+    });
+    im.computeBoundingSphere();
+    if (out.length) ball.union(im.boundingSphere); else ball.copy(im.boundingSphere);
+    out.push(settle(im, o, part));
+  }
+  for (const im of out) im.boundingSphere = ball.clone();        // (one ball for all its parts: `within` and `beyond` take them together)
+  return out;
+}

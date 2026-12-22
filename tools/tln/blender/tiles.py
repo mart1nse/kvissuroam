@@ -1,0 +1,277 @@
+"""Tiling pictures of what Tallinn is laid and built of, taken from real stones modelled in Blender (Martin, 22 Dec 2026:
+"real color, texture, 3d depth"): limestone rubble, thin limestone slabs, dressed limestone, flagstones, setts, round cobbles, concrete slabs,
+brick, clay pantiles, weatherboards. Each is a square of so many metres whose edges meet, seen from straight in front under
+an even sky with a little light from above, so its joints are dark and its stones round; near grey, so the model's own corner
+colours give it its colour. One small JPG a kind (256 px, 10 to 30 KB), shared by the whole city (src/world/tiles.js).
+
+  /tmp/bv/bin/python tools/tln/blender/tiles.py [kind ...]
+"""
+import math
+import os
+import random
+import sys
+import tempfile
+
+import bpy
+import bmesh
+from mathutils import Vector, noise
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+OUT = os.path.join(ROOT, 'public', 'data', 'tiles')
+PX = 256
+
+
+def clean():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def mat(name, rough=0.9):
+    """A plain stone: its colour the object's own, a little mottled."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough
+    b.inputs['Specular IOR Level'].default_value = 0.15
+    info = nt.nodes.new('ShaderNodeObjectInfo'); geo = nt.nodes.new('ShaderNodeNewGeometry')
+    return m, nt, b, info
+
+
+def stone_material():
+    m, nt, b, info = mat('stone')
+    at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'tone'; at.attribute_type = 'GEOMETRY'
+    nt.links.new(at.outputs['Color'], b.inputs['Base Color'])
+    return m
+
+
+def lump(bm, layer, cx, cy, w, h, z0, depth, rnd, r=0.02, rough=0.012, tone=(0.5, 0.5, 0.5), div=5, skew=0.0, dome=0.0, seed=None):
+    """One stone: its face w by h at (cx, cy), standing `depth` proud of z0, edges rounded by r, its face uneven."""
+    n = div; vs = []
+    sx = [rnd.uniform(-skew, skew) for _ in range(4)]; sy = [rnd.uniform(-skew, skew) for _ in range(4)]
+    s = rnd.uniform(0, 1000) if seed is None else seed
+    tilt = (rnd.uniform(-1, 1) * rough * 1.2, rnd.uniform(-1, 1) * rough * 1.2)
+    for j in range(n + 1):
+        for i in range(n + 1):
+            # (rows close to the edge, for the round of it)
+            f = lambda k: [0, 0.5 * r, 1.4 * r][k] if k < 3 else None
+            def at(k, size):
+                if k == 0: return 0.0
+                if k == 1: return min(r * 0.45, size * 0.2)
+                if k == n: return size
+                if k == n - 1: return size - min(r * 0.45, size * 0.2)
+                return min(r * 1.3, size * 0.35) + (size - 2 * min(r * 1.3, size * 0.35)) * (k - 2) / max(1, n - 4)
+            x, y = at(i, w), at(j, h); u, v = x / w, y / h
+            ox = (sx[0] * (1 - u) + sx[1] * u) * (1 - v) + (sx[2] * (1 - u) + sx[3] * u) * v
+            oy = (sy[0] * (1 - u) + sy[1] * u) * (1 - v) + (sy[2] * (1 - u) + sy[3] * u) * v
+            e = min(x, w - x, y, h - y)
+            z = depth * (1 if e > r else math.sqrt(max(0, 1 - (1 - e / r) ** 2)) if e > 0 else 0)
+            if e > 0: z += noise.noise(Vector((x * 9 + s, y * 9, s))) * rough + noise.noise(Vector((x * 28 + s, y * 28, s))) * rough * 0.5 + tilt[0] * (u - 0.5) + tilt[1] * (v - 0.5)
+            if dome: z += dome * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2)
+            px, py = cx - w / 2 + x + ox, cy - h / 2 + y + oy
+            if dome:                                       # (a cobble: its corners drawn in to a round outline)
+                a, b_ = 2 * u - 1, 2 * v - 1
+                px = cx + (w / 2) * a * math.sqrt(max(0, 1 - b_ * b_ * 0.42)); py = cy + (h / 2) * b_ * math.sqrt(max(0, 1 - a * a * 0.42))
+            vs.append(bm.verts.new((px, py, z0 + z)))
+            mott = 1 + 0.10 * noise.noise(Vector((px * 5, py * 5, s))) + 0.08 * noise.noise(Vector((px * 24, py * 24, s)))
+            vs[-1][layer] = (tone[0] * mott, tone[1] * mott, tone[2] * mott, 1)
+    fs = []
+    for j in range(n):
+        for i in range(n):
+            q = [vs[j * (n + 1) + i], vs[j * (n + 1) + i + 1], vs[(j + 1) * (n + 1) + i + 1], vs[(j + 1) * (n + 1) + i]]
+            f = bm.faces.new(q); f.smooth = True; fs.append(f)
+    return fs
+
+
+def lay(W, H, stones, joint=(0.42, 0.42, 0.41), jrough=0.006):
+    """The scene of one tile, itself and its neighbours: stones a list of lump keywords; the joint's plane under them."""
+    bm = bmesh.new(); layer = bm.verts.layers.float_color.new('tone')
+    for dx in (-W, 0, W):
+        for dy in (-H, 0, H):
+            for st in stones:
+                x, y = st['cx'] + dx, st['cy'] + dy
+                if x + st['w'] < -0.15 or x - st['w'] > W + 0.15 or y + st['h'] < -0.15 or y - st['h'] > H + 0.15: continue
+                rnd = random.Random(st['seed']); lump(bm, layer, **{**st, 'cx': x, 'cy': y, 'seed': st['seed'] % 997, 'rnd': rnd})
+    n = 40
+    g = [[bm.verts.new((-0.3 + (W + 0.6) * i / n, -0.3 + (H + 0.6) * j / n, 0)) for i in range(n + 1)] for j in range(n + 1)]
+    for row in g:
+        for v in row: v[layer] = (*joint, 1)
+    for j in range(n):
+        for i in range(n): bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
+    me = bpy.data.meshes.new('tile'); bm.to_mesh(me); bm.free()
+    me.materials.append(stone_material())
+    ob = bpy.data.objects.new('tile', me); bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def shoot(name, W, H, sun=1.5, sky=0.55, up=0.9, side=0.25, q=86):
+    """The tile's square from straight in front: an even sky, a softer light from the picture's top."""
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = False; sc.cycles.device = 'CPU'; sc.cycles.max_bounces = 3
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = max(W, H)
+    co = bpy.data.objects.new('c', cam); co.location = (W / 2, H / 2, 5); sc.collection.objects.link(co); sc.camera = co
+    w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = sky; sc.world = w
+    li = bpy.data.lights.new('s', 'SUN'); li.energy = sun; li.angle = 0.6
+    lo = bpy.data.objects.new('s', li); lo.rotation_euler = (-math.atan2(up, 1.0), -math.atan2(side, 1.0), 0); sc.collection.objects.link(lo)
+    sc.view_settings.view_transform = 'Standard'
+    sc.render.resolution_x = PX * 2; sc.render.resolution_y = round(PX * 2 * H / W); sc.render.film_transparent = False
+    sc.render.image_settings.file_format = 'PNG'; tmp = os.path.join(tempfile.gettempdir(), f'tile-{name}.png'); sc.render.filepath = tmp
+    bpy.ops.render.render(write_still=True)
+    from PIL import Image
+    im = Image.open(tmp).convert('RGB').resize((PX, round(PX * H / W)), Image.LANCZOS)
+    # (its mean brought to a light grey: the model's corner colours carry the stone's own)
+    import numpy as np
+    a = np.asarray(im).astype(float) / 255; l = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+    m = l.mean(); l = np.clip(l * 0.52 / m, 0, 1)
+    s = np.where(l <= 0.0031308, l * 12.92, 1.055 * l ** (1 / 2.4) - 0.055)
+    os.makedirs(OUT, exist_ok=True); path = os.path.join(OUT, f'{name}.jpg')
+    Image.fromarray((s * 255 + 0.5).astype('uint8')).save(path, quality=q, subsampling=0)
+    print(name, os.path.getsize(path) // 1024, 'KB, mean', round(float(l.mean()), 3), flush=True)
+
+
+def tone(rnd, base, spread, warm=0.02):
+    k = base * (1 + rnd.uniform(-spread, spread)); w = rnd.uniform(-warm, warm)
+    return (k * (1 + w), k, k * (1 - w))
+
+
+def courses(W, H, heights, lengths, rnd, joint, **o):
+    """Rows of stones that meet round the tile's edges: heights and lengths (least, most)."""
+    hs = []
+    while sum(hs) < H: hs.append(rnd.uniform(*heights))
+    k = H / sum(hs); hs = [h * k for h in hs]
+    y, out = 0.0, []
+    for h in hs:
+        ls = []
+        while sum(ls) < W: ls.append(rnd.uniform(*lengths))
+        k = W / sum(ls); x = rnd.uniform(0, W)
+        for l in ls:
+            l *= k; j = joint * rnd.uniform(0.6, 1.4)
+            out.append(dict(cx=(x + l / 2) % W, cy=y + h / 2, w=l - j, h=h - j, seed=rnd.randrange(1 << 30), z0=-0.01, **{a: (b(rnd) if callable(b) else b) for a, b in o.items()}))
+            x += l
+        y += h
+    return out
+
+
+def rubble():
+    r = random.Random(3); W = 2.4
+    lay(W, W, courses(W, W, (0.07, 0.24), (0.18, 0.62), r, 0.022, depth=lambda q: q.uniform(0.03, 0.055), r=0.022, rough=0.016, skew=0.012, div=7, tone=lambda q: tone(q, 0.56, 0.24, 0.05)), joint=(0.24, 0.23, 0.215))
+    shoot('rubble', W, W)
+
+
+def drystone():
+    """Thin limestone slabs laid on one another as they split (Tallinn's garden and park walls): long courses of 6 to 14 cm."""
+    r = random.Random(7); W = 2.4
+    lay(W, W, courses(W, W, (0.06, 0.135), (0.3, 1.1), r, 0.012, depth=lambda q: q.uniform(0.02, 0.075), r=0.02, rough=0.02, skew=0.014, div=8, tone=lambda q: tone(q, 0.55, 0.22, 0.05)), joint=(0.13, 0.125, 0.115))
+    shoot('drystone', W, W, up=1.1)
+
+
+def ashlar():
+    r = random.Random(5); W = 2.4
+    lay(W, W, courses(W, W, (0.28, 0.36), (0.45, 0.95), r, 0.012, depth=0.025, r=0.01, rough=0.004, skew=0.001, div=8, tone=lambda q: tone(q, 0.58, 0.1, 0.03)), joint=(0.3, 0.29, 0.275))
+    shoot('ashlar', W, W)
+
+
+def flags():
+    r = random.Random(8); W = 3.0
+    lay(W, W, courses(W, W, (0.35, 0.6), (0.4, 0.95), r, 0.018, depth=0.022, r=0.014, rough=0.006, skew=0.012, div=7, tone=lambda q: tone(q, 0.56, 0.16, 0.04)), joint=(0.2, 0.2, 0.185))
+    shoot('flags', W, W, up=0.15)
+
+
+def setts():
+    """Granite cubes of 9 to 11 cm in rows."""
+    r = random.Random(12); W = 1.6; n = 15; out = []
+    for j in range(n):
+        ls = [r.uniform(0.09, 0.125) for _ in range(14)]; k = W / sum(ls); x = r.uniform(0, W)
+        for l in ls:
+            l *= k; out.append(dict(cx=(x + l / 2) % W, cy=(j + 0.5) * W / n, w=l - 0.012, h=W / n - 0.012, seed=r.randrange(1 << 30), z0=-0.005, depth=r.uniform(0.018, 0.028), r=0.018, rough=0.006, skew=0.005, div=6, tone=tone(r, 0.52, 0.28, 0.05))); x += l
+    lay(W, W, out, joint=(0.17, 0.165, 0.15)); shoot('setts', W, W, up=0.15)
+
+
+def cobbles():
+    """Round field stones of 10 to 20 cm, set close (the Old Town's streets)."""
+    r = random.Random(21); W = 2.4; pts = []
+    for _ in range(9000):
+        rad = r.uniform(0.065, 0.12) * (1 if len(pts) < 150 else 0.62); x, y = r.uniform(0, W), r.uniform(0, W)
+        ok = True
+        for (a, b, c) in pts:
+            dx = min(abs(a - x), W - abs(a - x)); dy = min(abs(b - y), W - abs(b - y))
+            if math.hypot(dx, dy) < (c + rad) * 0.86: ok = False; break
+        if ok: pts.append((x, y, rad))
+    out = [dict(cx=x, cy=y, w=2 * c * r.uniform(1.0, 1.16), h=2 * c * r.uniform(0.94, 1.08), seed=r.randrange(1 << 30), z0=-0.01, depth=0.02, r=c * 0.6, rough=0.006, dome=0.028, div=8, tone=tone(r, 0.5, 0.34, 0.09)) for x, y, c in pts]
+    lay(W, W, out, joint=(0.17, 0.165, 0.145)); shoot('cobbles', W, W, up=0.15)
+
+
+def slabs():
+    """Concrete paving slabs, 30 by 30 cm, a few newer and a few sunk."""
+    r = random.Random(31); W = 2.4; n = 8
+    out = [dict(cx=(i + 0.5) * W / n, cy=(j + 0.5) * W / n, w=W / n - 0.008, h=W / n - 0.008, seed=r.randrange(1 << 30), z0=-0.01, depth=0.02 + r.uniform(-0.003, 0.003), r=0.007, rough=0.0025, skew=0.001, div=7, tone=tone(r, 0.57, 0.09, 0.015)) for i in range(n) for j in range(n)]
+    lay(W, W, out, joint=(0.18, 0.18, 0.165)); shoot('slabs', W, W, up=0.12)
+
+
+def pavers():
+    """Concrete blocks of 10 by 20 cm in a running bond (unikivi walks)."""
+    r = random.Random(33); W = 1.6; n = 16; out = []
+    for j in range(n):
+        for i in range(8):
+            x = (i + (0.5 if j % 2 else 0)) * 0.2 + 0.1
+            out.append(dict(cx=x % W, cy=(j + 0.5) * 0.1, w=0.2 - 0.007, h=0.1 - 0.007, seed=r.randrange(1 << 30), z0=-0.01, depth=0.02 + r.uniform(-0.002, 0.002), r=0.008, rough=0.002, skew=0.0008, div=6, tone=tone(r, 0.56, 0.12, 0.02)))
+    lay(W, W, out, joint=(0.18, 0.18, 0.165)); shoot('pavers', W, W, up=0.12)
+
+
+def brick():
+    r = random.Random(41); W = 1.56; rows = 20; H = W; out = []
+    for j in range(rows):
+        for i in range(6):
+            x = (i + (0.5 if j % 2 else 0)) * 0.26 + 0.13
+            out.append(dict(cx=x % W, cy=(j + 0.5) * H / rows, w=0.25, h=H / rows - 0.011, seed=r.randrange(1 << 30), z0=-0.004, depth=0.012 + r.uniform(-0.002, 0.002), r=0.005, rough=0.003, skew=0.001, div=6, tone=tone(r, 0.54, 0.2, 0.06)))
+    lay(W, H, out, joint=(0.6, 0.6, 0.58)); shoot('brick', W, H)
+
+
+def pantiles():
+    """Clay pantiles (S-kivi): rows of 32 cm that lap over the row under, waves of 20 cm."""
+    r = random.Random(51); W = 1.6; rows, cols = 5, 8
+    bm = bmesh.new(); layer = bm.verts.layers.float_color.new('tone'); cw, rh = W / cols, W / rows
+    tones = {(i, j): tone(r, 0.52, 0.2, 0.06) for i in range(cols) for j in range(rows)}
+    n, m = 12, 5
+    for j in range(-1, rows + 2):
+        for i in range(-2, cols + 2):
+            t = tones[(i % cols, j % rows)]; q = random.Random((i % cols) * 31 + (j % rows)); lift = q.uniform(-0.002, 0.004); s = q.uniform(0, 99)
+            g = []
+            for b in range(m + 2):
+                row = []
+                for a in range(n + 1):
+                    u = a / n; v = min(1, max(0, (b - 1) / m))
+                    x = (i + u * 1.04) * cw
+                    z = 0.034 * math.sin(u * 2 * math.pi + 0.6) + 0.03 * (1 - v) + lift - (0.02 if b == 0 else 0)
+                    y = j * rh + v * (rh + 0.05)
+                    vert = bm.verts.new((x, y, z)); k = 1 + 0.14 * noise.noise(Vector((x * 6, y * 6, s))) + 0.08 * noise.noise(Vector((x * 30, y * 30, s)))
+                    vert[layer] = (t[0] * k, t[1] * k, t[2] * k, 1); row.append(vert)
+                g.append(row)
+            for b in range(m + 1):
+                for a in range(n): f = bm.faces.new((g[b][a], g[b][a + 1], g[b + 1][a + 1], g[b + 1][a])); f.smooth = b > 0
+    me = bpy.data.meshes.new('t'); bm.to_mesh(me); bm.free(); me.materials.append(stone_material())
+    ob = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(ob)
+    shoot('pantiles', W, W, up=0.6, side=0.8)
+
+
+def boards():
+    """Horizontal weatherboards of 14 cm (a wooden house's front), nailed, their joints staggered."""
+    r = random.Random(61); W = 2.24; n = 16; out = []
+    bm = bmesh.new(); layer = bm.verts.layers.float_color.new('tone'); h = W / n
+    for j in range(-1, n + 1):
+        q = random.Random(j % n); t = tone(q, 0.58, 0.06, 0.015); s = q.uniform(0, 99); m = 60
+        prof = [(0, -0.012), (0.0, 0.016), (0.006, 0.02), (h * 0.5, 0.012), (h + 0.004, 0.003)]
+        rows = []
+        for (y, z) in prof:
+            row = []
+            for a in range(m + 1):
+                x = -0.3 + (W + 0.6) * a / m; xx = x % W
+                v = bm.verts.new((x, j * h + y, z + 0.0015 * math.sin(xx / W * 2 * math.pi * 2 + s))); k = 1 + 0.08 * noise.noise(Vector((math.cos(xx / W * 2 * math.pi) * 2 + s, math.sin(xx / W * 2 * math.pi) * 2, y * 40)))
+                v[layer] = (t[0] * k, t[1] * k, t[2] * k, 1); row.append(v)
+            rows.append(row)
+        for b in range(len(prof) - 1):
+            for a in range(m): f = bm.faces.new((rows[b][a], rows[b][a + 1], rows[b + 1][a + 1], rows[b + 1][a])); f.smooth = b > 1
+    me = bpy.data.meshes.new('t'); bm.to_mesh(me); bm.free(); me.materials.append(stone_material())
+    ob = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(ob)
+    shoot('boards', W, W, sun=1.8)
+
+
+KINDS = dict(rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
+if __name__ == '__main__':
+    for k in (sys.argv[1:] or KINDS): clean(); KINDS[k]()

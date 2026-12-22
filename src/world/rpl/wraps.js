@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { addTyreWall } from '../../cars/tyrewall.js';
 import { haze } from '../../still.js';
+import { PIECE_FX } from './grassfx.js';
 
 export const WRAP_R = 0.42, WRAP_H = 0.8;
 // the track's things mirroring the place (the film here, the black tyres and the lamp posts in kart.js and lamps.js)
@@ -269,7 +270,7 @@ function* filmMaterial(phone) {
 // list: [x, z, colour 1 red / 2 white]. The bundles are in the physics at once; build(group, h) (in the place's queued
 // job, h(x, z) the ground) draws them.
 export function wrapBundles(world, list, { phone = false, shadows = true } = {}) {
-  const n = list.length, NEAR_N = phone ? 10 : 18;
+  const n = list.length, NEAR_N = phone ? 10 : 18;      // (at most: a lower graphics level draws fewer of them fine, PIECE_FX)
   const W = addTyreWall(world, list.map(([x, z]) => ({ x, z, bx: 1, bz: 0, room: 1e3, tyres: 1 })),
     { name: 'rapla wrapped bundles', r: WRAP_R, h: WRAP_H, mass: MASS, slide: SLIDE, most: STRAY, take: TAKE, fly: Infinity, pop: Infinity, rock: 0.7 });
   const rnd = rndOf(41);
@@ -310,7 +311,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
     const d = [];
     for (let i = 0; i < n; i++) { const q = Math.hypot(base[i].x + W.dx[i] - car.x, base[i].z + W.dz[i] - car.z); if (q < NEAR_D) d.push([q, i]); }
     d.sort((p, q) => p[0] - q[0]);
-    const want = d.slice(0, NEAR_N).map((q) => q[1]).sort((p, q) => p - q);
+    const want = d.slice(0, Math.ceil(NEAR_N * PIECE_FX.value)).map((q) => q[1]).sort((p, q) => p - q);
     if (want.length === nearList.length && want.every((v, k) => v === nearList[k])) return;
     nearList = want;
     nearOf.fill(-1);
@@ -420,8 +421,9 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
   // rest in that shape thinned to 480 (`thinned`; 14 Dec 2026, a frame's parts timed: every block was drawn fine wherever it stood, 148
   // thousand triangles in each frame and as many again in the sun's shadow pass, a fifth of all a frame drew; past
   // 38 m a block is under thirty pixels wide and the film's creases are not seen). The fine ones' shadows are the
-  // simple shape's (shadowTwin). A phone's blocks and the plastic barriers are one piece of a light shape as before.
-  const LOD = !plastic && !phone, NEAR_B = 22, AHEAD = 7;
+  // simple shape's (shadowTwin). The plastic barriers are one piece of a light shape as before; a phone's blocks go by
+  // the same rule since 22 Dec 2026 (504 triangles near, 126 further off: 36 thousand a frame before, 15 now).
+  const LOD = !plastic, NEAR_B = phone ? 12 : 22, AHEAD = 7;
   let im = null, fine = null, twin = null, looks = [], redraw = true, tNear = -1, clock = 0, nearList = [];
   const nearOf = new Int16Array(n).fill(-1);
   const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -439,6 +441,16 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
     im.setMatrixAt(k, q < 0 ? _m : _zero);
     if (q >= 0) fine.setMatrixAt(q, _m);
   }
+  // the ball round all the blocks where they stand now (a block's own size and a metre to spare)
+  function bound() {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < 2 * n; i++) {
+      const x = W.rx[i] + W.dx[i], z = W.rz[i] + W.dz[i], y = base[i >> 1].y;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    im.boundingSphere.center.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.6, (z0 + z1) / 2);
+    im.boundingSphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 2.5;
+  }
   // which blocks are drawn fine: the NEAR_B nearest the car within NEAR_D
   function pickNear(car) {
     const d = [];
@@ -446,7 +458,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
     const yaw = car.yaw || 0, cx = car.x + Math.sin(yaw) * AHEAD, cz = car.z - Math.cos(yaw) * AHEAD;
     for (let k = 0; k < n; k++) { const i = 2 * k, q = Math.hypot(W.rx[i] + W.dx[i] - cx, W.rz[i] + W.dz[i] - cz); if (q < NEAR_D) d.push([q, k]); }
     d.sort((p, q) => p[0] - q[0]);
-    const want = d.slice(0, NEAR_B).map((q) => q[1]).sort((p, q) => p - q);
+    const want = d.slice(0, Math.ceil(NEAR_B * PIECE_FX.value)).map((q) => q[1]).sort((p, q) => p - q);
     if (want.length === nearList.length && want.every((v, k) => v === nearList[k])) return;
     const was = nearList;
     nearList = want;
@@ -470,7 +482,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
       const g = plastic ? plasticShape() : phone ? fineShape(18, 6, 3, 10, BLOCK_HALF / sc, 19) : fineShape(40, 16, 5, 18, BLOCK_HALF / sc, 19);
       yield;
       // (the fine shape's rows: 5 under it, 17 up its side, 5 over its top; 480 triangles of its 2080)
-      const far = LOD ? thinned(g, 41, [0, 4, 5, 8, 11, 14, 17, 19, 21, 22, 23, 24, 26], 2) : g;
+      const far = !LOD ? g : phone ? thinned(g, 19, [0, 4, 5, 7, 9, 11, 13, 14], 2) : thinned(g, 41, [0, 4, 5, 8, 11, 14, 17, 19, 21, 22, 23, 24, 26], 2);
       if (LOD) yield;
       im = new THREE.InstancedMesh(far, mat, n);
       if (LOD) {
@@ -483,7 +495,10 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
         fine.name = 'wrapped wall, near';
       }
       for (let k = 0; k < n; k++) { base[k].y = h(base[k].x, base[k].z) - 0.02; im.setColorAt(k, list[k][3] === 1 ? RED : WHITE); draw(k); }
-      im.frustumCulled = false; im.castShadow = shadows; im.matrixAutoUpdate = false;
+      im.castShadow = shadows; im.matrixAutoUpdate = false;
+      // (drawn only when any of it may be in the picture, and within its metres: it was in every frame wherever the car was,
+      // the town too, 34 thousand triangles, and in the shadow pass beside it)
+      im.boundingSphere = new THREE.Sphere(); bound();
       im.userData.within = 260;
       im.name = plastic ? 'plastic barriers' : 'wrapped wall';
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
@@ -520,7 +535,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
         if (im) draw(k);
       }
       redraw = false;
-      if (im) im.instanceMatrix.needsUpdate = true;
+      if (im) { im.instanceMatrix.needsUpdate = true; bound(); }
       if (fine) fine.instanceMatrix.needsUpdate = true;
     },
     mend() { redraw = true; W.anyDirty = true; },

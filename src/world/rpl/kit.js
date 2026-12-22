@@ -61,10 +61,13 @@ export function createSites(scene, world, SITES, label, { shadows = true } = {})
   const built = SITES.map(() => false);
   return {
     info: () => ({ built: built.filter(Boolean).length }),
+    // (every frame: by index and by the square of the distance, nothing made for a site that is far or built)
     update(car) {
       if (!car) return;
-      for (const [i, s] of SITES.entries()) {
-        if (built[i] || Math.hypot(car.x - s.at[0], car.z - s.at[1]) > (s.near || 420) || !world.ready(...s.at) || !(s.need || []).every((q) => world.ready(...q))) continue;
+      for (let i = 0; i < SITES.length; i++) {
+        if (built[i]) continue;
+        const s = SITES[i], dx = car.x - s.at[0], dz = car.z - s.at[1], R = s.near || 420;
+        if (dx * dx + dz * dz > R * R || !world.ready(...s.at) || !(s.need || []).every((q) => world.ready(...q))) continue;
         built[i] = true;
         const group = still(new THREE.Group());
         scene.add(group);

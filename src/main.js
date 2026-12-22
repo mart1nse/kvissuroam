@@ -21,7 +21,7 @@ import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP } from './world/terrain.js';
-import { GRASS_FX } from './world/rpl/grassfx.js';
+import { GRASS_FX, PIECE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
@@ -125,6 +125,7 @@ let cityRow = null;              // (the driving screen's city row for a country
 import { kindProbes } from './warmkinds.js';
 import { CAR_KINDS, carKindProbes } from './cars/carkinds.js';
 import { TRACK_WOODS, loadTrackWoods, createTrackWoods } from './world/trackwoods.js';
+import { floorFx } from './world/rpl/woodfloor.js';
 import { createRaplaMotes } from './world/rpl/motes.js';
 import { createGroundMist } from './world/groundmist.js';
 import { createSunRays } from './world/sunrays.js';
@@ -783,6 +784,13 @@ if (params.get('shadowedge') !== '0') {
     'return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, 0.1, min( min( shadowCoord.x, 1.0 - shadowCoord.x ), min( shadowCoord.y, 1.0 - shadowCoord.y ) ) ) );');
   if (THREE.ShaderChunk.shadowmap_pars_fragment === n0) console.warn('shadow edge fade: three\'s shadow lines not found');
 }
+// A shadow of no strength is not read at all: the sun's while it rests under the rung that has it (`rest` in src/quality.js).
+// The strength is a uniform, so the graphics card takes one way for the whole drawing and skips the reads.
+{
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, n1 = n0.replace('float shadow = 1.0;', 'if ( shadowIntensity <= 0.0 ) return 1.0;\n\n\t\t\tfloat shadow = 1.0;');
+  if (n1 === n0) console.warn('resting shadow: three\'s shadow lines not found');
+  THREE.ShaderChunk.shadowmap_pars_fragment = n1;
+}
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
@@ -998,10 +1006,12 @@ function lowCloudPut() {
 let fogShadeOn = false;
 // The sky's part of the fog shadows (src/world/sky.js FSKY): the same strength, reach and shadow picture as the
 // surfaces' fog lines, and the haze's share within the reach as fog_fragment's fsW has it for a far surface.
+// (is the sun's shadow drawn, its picture there to be read? Not while it rests under its rung: `rest` in src/quality.js)
+const sunShade = () => lights.sun.castShadow && renderer.shadowMap.enabled && !gfx.rests;
 function skyRaysPut() {
   if (!SKY_RAYS) return;
   const u = sky.material.uniforms, sh = lights.sun.shadow, map = sh.map?.depthTexture;
-  const on = FOG_SHADE.x > 0 && lights.sun.castShadow && renderer.shadowMap.enabled && map && scene.fog;
+  const on = FOG_SHADE.x > 0 && sunShade() && map && scene.fog;
   u.fsSky.value.x = on ? FOG_SHADE.x : 0;
   if (!on) return;
   const n = Math.max(scene.fog.near, 0), f = Math.floor(scene.fog.far);
@@ -1013,7 +1023,7 @@ function skyRaysPut() {
 function mistLightPut() {
   if (!groundMist && !midMist && !skyClouds) return;
   const u = MIST_LIGHT, sh = lights.sun.shadow, map = sh.map?.depthTexture, r = sunRays ? sunRays.amount : 0;
-  const read = r > 0 && !isTouch && lights.sun.castShadow && renderer.shadowMap.enabled && !!map;
+  const read = r > 0 && !isTouch && sunShade() && !!map;
   u.mlOn.value.set(0.55 * Math.min(1, r), 0.65 * r, read ? 1 : 0, 0.6 / (2 * Math.max(1, sh.camera.right)));
   if (read) { u.mlMap.value = map; u.mlMat.value = sh.matrix; }
 }
@@ -1022,7 +1032,7 @@ function mistLightPut() {
 const dappleSun = new THREE.Vector3(), DAPPLE_ON = params.get('dapple') !== '0', dappleK = { d: 1, c: 1, car: 0 };      // (the look's `dapple` SUN DAPPLE and `cshade` CLOUD SHADOWS, and `cdapple` CAR SUN DAPPLE: the same on the cars' paint, CAR_DAPPLE in src/reflect.js, 0 as it was)
 function dapplePut() {
   const r = sunRays && DAPPLE_ON ? Math.min(1.5, sunRays.amount) : 0, sh = lights.sun.shadow, u = DAPPLE.on.value;
-  const read = r > 0 && !isTouch && lights.sun.castShadow && renderer.shadowMap.enabled;
+  const read = r > 0 && !isTouch && sunShade();
   const clouds = r > 0 && dappleK.c > 0 && skyClouds?.mesh.visible ? 1 : 0;
   u.set(read ? 0.7 * r * dappleK.d : 0, 1 / (2 * Math.max(1, sh.camera.right)), clouds ? Math.min(0.85, Math.min(0.55, 0.4 * r) * dappleK.c) : 0, 0);
   CAR_DAPPLE.value.set(read ? 0.7 * r * dappleK.car : 0, u.y, 2 / Math.max(1, sh.camera.far - sh.camera.near), 0);
@@ -1031,7 +1041,7 @@ function dapplePut() {
 // (where the shade on the cars' paint reads the sun's shadow picture, CAR SHADE DIM: 1.2 m round a point, 2 m deep)
 function carAOPut() {
   const sh = lights.sun.shadow;
-  CAR_AO.value.z = 0.6 / Math.max(1, sh.camera.right); CAR_AO.value.w = 2 / Math.max(1, sh.camera.far - sh.camera.near);
+  CAR_AO.value.z = 0.6 / Math.max(1, sh.camera.right); CAR_AO.value.w = sunShade() ? 2 / Math.max(1, sh.camera.far - sh.camera.near) : 9;      // (a shadow that rests: read from before everything, lit)
 }
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
 // the haze of the place round (x, z) for this frame's camera, once a frame
@@ -1394,7 +1404,8 @@ function applyFx() {
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   mistDetail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs, and the hold's step, HOLD)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
-  GRASS_FX.value = isTouch || k === 1 ? 1 : k >= 0.6 ? 0.8 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on a computer's lower rungs, src/world/rpl/grassfx.js)
+  GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
+  PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
   LOW_AT.z = skyClouds ? 2 : lowFx ? 1 : 0;
@@ -1617,7 +1628,7 @@ function weighList() {
   if (look?.glow) L.push({ id: 'glow', name: 'GLOW PASSES (and blur, shafts on them)', off() { look.glow = false; }, on() { look.glow = true; } });
   if (reflect && fxReflect) L.push({ id: 'mirror', name: "CAR'S MIRROR (look round)", settle: 30, off() { weighOff.mirror = true; }, on() { weighOff.mirror = false; } });
   if (waterMirror && fxReflect) L.push({ id: 'water', name: "WATER'S TRUE MIRROR", settle: 20, off() { weighOff.water = true; }, on() { weighOff.water = false; } });
-  if (renderer.shadowMap.enabled && lights.sun.castShadow) L.push({ id: 'shadow', name: "SUN'S SHADOW PASS (kept + redraws)", settle: 20, off() { weighOff.shadow = true; }, on() { weighOff.shadow = false; renderer.shadowMap.autoUpdate = true; } });
+  if (sunShade()) L.push({ id: 'shadow', name: "SUN'S SHADOW PASS (kept + redraws)", settle: 20, off() { weighOff.shadow = true; }, on() { weighOff.shadow = false; renderer.shadowMap.autoUpdate = true; } });
   return L;
 }
 let weighStill = 0, weighUi = null, weighShown = '';
@@ -3655,8 +3666,12 @@ function buildMenu() {
 // stops moving on the way. Back on this city's own tracks, the moving drone (or the car) again.
 const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg', hameenlinna: 'menu-still-rapla.jpg' };      // (Hämeenlinna's own still when it has a face to show: Rapla's wood meanwhile, behind ?fin=1)
 let awayPic = null;
-// (fetched quietly once the garage is up, so that the first tap on the other city shows it at once)
-if (TLN_FLAG) setTimeout(() => { for (const c of OTHERS) new Image().src = `${import.meta.env.BASE_URL}${STILL_PIC[c]}`; }, 4000);
+// (fetched quietly once the garage is up, so that the first tap on the other city shows it at once; until 22 Dec 2026 4 s
+// after the page began, 0.7 MB in the middle of the loading bar beside this city's own map)
+if (TLN_FLAG) setTimeout(function quietly() {
+  if (!$('#loading').classList.contains('hidden')) { setTimeout(quietly, 1000); return; }
+  for (const c of OTHERS) new Image().src = `${import.meta.env.BASE_URL}${STILL_PIC[c]}`;
+}, 4000);
 function awayStill(city) {
   if (city === awayPic) return;
   const b = document.body.classList;
@@ -6507,8 +6522,8 @@ function frame(ts) {
       // (the water's pieces ask the card whether the frame showed any of them: the true mirror is drawn for those only)
       if (waterMirror) waterMirror.seeing = true;
       if (occlusion) { occlusion.frame(rawDt); occlusion.seeing = true; }
-      if (weighOff.shadow) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || lastFrame.car > 0);
-      try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow) shadowCache?.done(); }
+      if (weighOff.shadow || gfx.rests) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || lastFrame.car > 0);
+      try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow && !gfx.rests) shadowCache?.done(); }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)

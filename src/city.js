@@ -87,6 +87,11 @@ export const TALLINN = CITY === 'tallinn';
 export const PARNU = CITY === 'parnu';
 export const RAPLA = CITY === 'rapla';
 export const HML = CITY === 'hameenlinna';
+// Toomemägi's remaster, not live (Martin 22 Dec 2026: "create new thread for non-live toomemägi improvements", of
+// ChatGPT's plan in agents/from-chatgpt.md): a Tartu page whose address says ?fin=1 shows it, free drive and timed laps
+// alike; ?city=tartu is the page as it is. Visual only: nothing a car touches, times or is judged by changes under it
+// (tools/toome-parity.mjs holds that). ?toome=0 on a flagged page is the same page without it, for side by side looks.
+export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts

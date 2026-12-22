@@ -1646,6 +1646,29 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   (`tools/fin/README.md` has each step). Not built yet: the worn line (after laps are
   logged), stats and the nightly board audit for its room.
 
+## The Toomemägi remaster, behind `?fin=1` (22 Dec 2026)
+Martin: "check 2291 and create new thread for non-live toomemägi improevments". PR 2291 is ChatGPT's plan (`agents/from-chatgpt.md`,
+"Toomemägi visual remaster behind fin=1 with identical physics"): the lap's surroundings made better a piece at a time where
+only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PREVIEW` in `src/city.js` is the one switch
+(`?city=tartu&fin=1`; `&toome=0` takes the remaster off again for a comparison); every new piece of it asks that.
+- Nothing physical changes, or the lap's records mean another road: no wall, kerb, prop, tree, ledge, solid, deck or gate added
+  or moved, nothing of the look asked by the world. `node tools/toome-parity.mjs` (dev server) holds that: the plain page
+  against the flagged one, the world 16 m to each side of every 2 m of the lap, and three drives of 2.5 s through the game's own
+  physics from every 80 m, Orident's glass, the props, shelters and fences with them. Run it before every merge of the
+  remaster, the whole lap (three parts side by side, some 5 minutes). `prove=1` adds a 4 cm post to the second page and must
+  find it. A place that builds only when several squares of the map are loaded together (Kroonuaia) comes at another moment
+  on each page: the tool goes round its stretch once before it compares.
+- Depth on the painted house fronts (`src/world/relief.js`): the painters (`painter` in houseskin.js, `facade` in vallistreet.js)
+  note each window and belt they paint within 45 m of the lap. Every device gets shade in the same pictures (the head and
+  the reveal on the glass, under the sills and the eaves, the wall's foot): no picture more or bigger, a phone holds what it
+  held. A computer gets the casings, sills, heads, belts, eaves with gutters and rain pipes as shapes too, one merged piece a
+  48 m of street, seen within 95 m, one Lambert material of a kind the page has. Under 2.3 m nothing stands out more than 4 cm.
+  GOTCHA: a front's picture lies on the map's own wall triangles, which step in and out by up to 0.3 m, and is drawn out
+  downwards where the wall goes deeper into the ground than the picture (up to a metre at the ground floor): what is put on a
+  painted front asks `layOf` where the paint really is. A window painted over later (a vine, a panel) gets no shapes
+  (`covers`), nor does a glass house, whose panes `src/glass.js` mirrors.
+- Orident (Jakobi 40) keeps its breaking glass as it is: `src/world/orident.js` is not part of the remaster.
+
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -
 to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the

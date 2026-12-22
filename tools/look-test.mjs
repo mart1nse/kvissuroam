@@ -44,6 +44,9 @@ const CASES = [
   // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
   ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
   ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
+  // (the picture built up over several frames, ?fin=1 since 22 Dec 2026, src/temporal.js: no edge smoothing of the frame's own)
+  ['builtUp', `${RAPLA}&fin=1&aatest`, false, true, 0],
+  ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0],
   ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
@@ -116,6 +119,19 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
   check(name, pic.mean > 40 && pic.dev > 20, `the screen shows a picture (brightness ${pic.mean.toFixed(1)} over 40, contrast ${pic.dev.toFixed(1)} over 20)`);
   check(name, r.glError === 0, `no graphics error (${r.glError})`);
   check(name, !errs.length, `no page or shader errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
+  if (/fin=1/.test(q)) {
+    // (on, its kept picture the canvas's size, and the frame drawn at 75 % for a while: the kept picture stands, no program more)
+    await p.waitForTimeout(6000);
+    const t = await p.evaluate(async () => {
+      const g = __game, L = g.look, size = () => { const i = L.temporal.texture.image; return [i.width, i.height]; }, was = size();
+      g.drawScene();      // (a frame before counting: something the page was about to let in is not this check's)
+      const had = new Set(g.renderer.info.programs);
+      L.scale = 0.75; g.drawScene(); g.drawScene();
+      const small = [L.frame.width, L.frame.height], then = size(); L.scale = 1; g.drawScene();
+      return { on: L.taa, was, then, small, more: g.renderer.info.programs.filter((p) => !had.has(p)).map((p) => p.name || p.type), gl: g.renderer.getContext().getError() };
+    });
+    check(name, t.on && t.was.join() === r.canvas.join() && t.then.join() === t.was.join() && t.small[0] < t.was[0] && !t.more.length && !t.gl, `the picture built up at the canvas's size (${t.was.join(' x ')}), and with the frame at 75 % (${t.small.join(' x ')}; ${t.more.length} programs more${t.more.length ? ': ' + t.more.join(', ') : ''}, graphics error ${t.gl})`);
+  } else if (on) check(name, !(await p.evaluate(() => __game.look.taa)), 'the picture not built up over several frames without ?fin=1');
   if (on) check(name, r.samples === samples, `the frame's picture has ${samples} samples (${r.samples})`);
   if (on) {
     // the streaks of speed: none standing, some at 100 km/h, and the frame still a picture

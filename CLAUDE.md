@@ -1975,6 +1975,32 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplr
   the station, laid by Tallinn's `remaster.js` from `src/world/rpl/remaster.json`. A recipe changed is run again (5 s each); a hand-made
   place's code changed is dumped and forged again, or its piece shows plain.
 
+## Ideas from Strada Passo Sera, behind `?fin=1` in every city (22 Dec 2026)
+Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
+new all together once we feel it is ripe enough". Each is a switch of its own beside the flag, and a page without `?fin=1` draws as
+it did.
+- The picture built up over several frames (`src/temporal.js`, `BUILT_UP` in `src/city.js`; `&taa=0`): each frame is drawn a
+  fraction of a pixel to the side and laid into a picture kept from the frames before, moved to where each point stands now by the
+  frame's own depths. Edges, leaves, wires and thin lines are smooth and stand still, and a phone's canvas is half as sharp again
+  as what it draws (at most 1.2 megapixels, an older iPhone's 0.8). Four samples of edge smoothing and the finish's FXAA go for it.
+  What it asks of new things: a see-through thing up in the air with sharp marks on it (a sign, a pill of text) writes its depth
+  (`depthWrite`, and `signOver` in `src/world/neonpill.js` where it is to lie over what stands before it), or it is moved with
+  what is behind it and its letters smear; a thing that moves by itself and is looked at closely gets a box in `moversPut`
+  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. `__game.look.taa = false` compares in place.
+  Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
+- Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
+  BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
+  reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's
+  shadow alone.
+- Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
+  CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
+- The sun's kept shadow (`src/shadowcache.js`, `CALM_SHADOW`; `&calmshadow=0`) drawn a share a frame: when its box moves, a second
+  kept buffer takes the still casters in three frames (`&shadowparts=`; a phone two, an older iPhone one) while the old one stays on
+  the screen, then the two change places; every two seconds, not twice a second, while nothing is built or moves. Phones keep theirs
+  too. By Tartu's concert house: 377 thousand triangles in the frame that drew it whole, 191 at most now (20 on the frames
+  between, as before), the same picture. Shares are told apart by layers 28 to 30 on the sun's shadow camera: nothing else may use those.
+- `node tools/look-test.mjs only=builtUp,builtUpPhone` draws both ways after a change to the finish.
+
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -
 to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the

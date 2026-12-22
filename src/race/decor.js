@@ -1,7 +1,7 @@
 // Track furniture: glowing chevron boards hovering over each corner (pointing the way to turn)
 // and a start/finish gantry with a chequered line across Küüni. Built as the ground loads.
 import * as THREE from 'three';
-import { TARTU, PARNU, RAPLA, TOOME_PREVIEW } from '../city.js';
+import { TARTU, PARNU, RAPLA, TOOME_PREVIEW, BUILT_UP } from '../city.js';
 import { fader } from './fade.js';
 import { fogBlack } from '../fogblack.js';
 import { kitNow, tinted } from '../world/blenderkit.js';
@@ -223,7 +223,8 @@ export function createDecor(track, world) {
   const first = corners.reduce((b, c) => (((c.i - sp + N) % N) < ((b.i - sp + N) % N) ? c : b), corners[0]);
   const startTex = startBoardTex();
   // the billboard is not additive: it has to read as a solid sign in daylight
-  const matStart = new THREE.MeshBasicMaterial({ map: startTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  // (its distance kept where the picture is built up over several frames: src/temporal.js goes by it)
+  const matStart = new THREE.MeshBasicMaterial({ map: startTex, transparent: true, depthWrite: BUILT_UP, side: THREE.DoubleSide, fog: true });
   for (const c of corners) {
     // the board stands at the corner, over the outside kerb, facing the cars coming in
     const iin = (c.i - 14 + N) % N;

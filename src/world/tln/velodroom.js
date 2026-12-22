@@ -28,7 +28,7 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
-import { paintPill, sharpSign } from '../neonpill.js';
+import { paintPill, sharpSign, signOver } from '../neonpill.js';
 import { setHouseColours, addHouseColours, leafyPlants, lawnTex } from '../streetkit.js';
 import { painterFor, wallQuads, flatPaint, instanced } from './culture.js';
 import { thinFade, THIN_ON, THIN_W } from '../thinfade.js';
@@ -1477,9 +1477,10 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
     // headwall's sign over the tunnel's mouth
     const tex = neonTexture(); owned.push(tex);
     const signMat = (depthTest) => sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthTest, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    const signIn = (over) => { const m = signMat(!over); signOver(m, over); return m; };
     // the floating pills are drawn over everything, last (Martin 1 Dec: "show the signs through all the forestry and
     // leaves"); the headwall's sign stays in the scene's depth
-    const overMat = signMat(false), wallMat = signMat(true); owned.push(overMat, wallMat);
+    const overMat = signIn(true), wallMat = signIn(false); owned.push(overMat, wallMat);
     pills.mat = overMat;
     const plane = (w, h, u1, v0, v1, x, y, z, nx, nz, over = false) => {
       const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
@@ -2086,7 +2087,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
       const d = Math.hypot(car.x - MID[0], car.z - MID[1]);
       if (built) {
         near.visible = d < 420; group.visible = d < 1200;
-        if (pills.mat) pills.mat.depthTest = Math.hypot(car.x - pills.x, car.z - pills.z) > 260;
+        if (pills.mat) signOver(pills.mat, Math.hypot(car.x - pills.x, car.z - pills.z) <= 260);
         veloLine?.update(car);
         if (archNeon && near.visible) { const t = performance.now(), dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t; archNeon.update(dt); }
         if (holes.tri && d < 1500 && ++holes.every >= 6) { holes.every = 0; patchHoles(); }

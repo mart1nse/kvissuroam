@@ -1,0 +1,161 @@
+// Corner shade and sun shafts in one small pass (Martin, 22 Dec 2026, of the review of Strada Passo Sera: "Do 1 2 5 6 7 8
+// ... under fin=1"; the fifth of its ideas). Half the frame each way, out of what the frame leaves behind anyway: its
+// depths (kept for src/temporal.js) and the sun's shadow picture.
+//
+// - Corner shade (red): where a wall meets the pavement, under eaves, sills and parked cars, inside a hedge, less of
+//   the sky reaches a surface. For each pixel six points round it (five on a phone), within `REACH` metres, are asked whether they stand over
+//   its surface (Alchemy's way, McGuire and others 2011). The frame's own depths say it; nothing is baked.
+// - Sun shafts (green; computers with the sun's shadow): the way from the eye to each pixel is walked in a few steps
+//   through the shadow picture. How much of it is lit, and only where shade lies along it too, so an open road's haze
+//   stays as it is and a wood's gaps stand as light in the air. The finish adds it towards the sun (src/look.js).
+// - Few points a frame, other ones each time, laid into a picture kept from the frames before (the same moving back as
+//   the picture's own, and thrown away where another surface stood): some sixty points a pixel after ten frames for the
+//   price of six. Blue and alpha keep how far the surface stood.
+// The shade goes into the picture as src/temporal.js lays the frame in (four of these pixels, those at the surface's
+// own distance), so the glow and the grade see a shaded picture. One program, made ready with the finish's. Two pictures of a quarter of
+// the frame's pixels. `?corner=0` without; the look's `corner` CORNER SHADE and `airsun` LIGHT BETWEEN TREES.
+import * as THREE from 'three';
+
+const REACH = 1.1;                // m round a point that shade it
+const SPAN = 70;                  // m the shafts are walked at most: the shadow's box round the car
+// how far a surface is, in two bytes: finer near the eye
+const FAR_GLSL = /* glsl */ `
+vec2 farPut(float d) { float x = clamp(log2(1.0 + d) / 12.0, 0.0, 1.0) * 255.0, a = floor(x); return vec2(a / 255.0, x - a); }
+float farGet(vec2 q) { return exp2((floor(q.x * 255.0 + 0.5) + q.y) / 255.0 * 12.0) - 1.0; }
+`;
+
+// What the picture's own laying in reads of it (src/temporal.js): of the four pixels round this point those that stand
+// at its distance (dist), so a car's shade stays off the road behind it
+export const CORNER_READ = /* glsl */ `
+uniform sampler2D tCorner;
+uniform float uCorner;
+${FAR_GLSL}
+float cornerAt(vec2 uv, float dist) {
+  vec2 s = vec2(textureSize(tCorner, 0)), t = uv * s - 0.5, f = fract(t);
+  ivec2 b = ivec2(floor(t)), e = ivec2(s) - 1;
+  float sum = 0.0, ws = 0.0;
+  for (int k = 0; k < 4; k++) {
+    ivec2 o = ivec2(k & 1, k >> 1);
+    vec4 q = texelFetch(tCorner, clamp(b + o, ivec2(0), e), 0);
+    float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) + 0.02;
+    w *= exp(-24.0 * abs(farGet(q.ba) - dist) / (dist + 0.5)) + 0.0001;
+    sum += q.r * w; ws += w;
+  }
+  return sum / ws;
+}
+`;
+
+const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
+const FRAG = (was) => /* glsl */ `
+precision highp float;
+precision highp int;
+precision highp sampler2DShadow;
+uniform highp sampler2D tDepth;
+uniform sampler2D tOld;
+uniform sampler2DShadow tSun;
+uniform vec2 uSize, uJit;
+uniform float uKeep, uTurn, uPxM;       // uPxM: the frame's pixels a metre at one metre off
+uniform vec4 uSunOn;                    // x: 1 while the shadow picture is read, y: a metre in its units, z: its depths' lean
+uniform mat4 uSunMat, uInv;             // the camera's space to the shadow picture; the screen to the camera's space
+in vec2 vUv;
+out vec4 outColor;
+${was}
+${FAR_GLSL}
+vec3 spot(ivec2 q) {
+  float z = texelFetch(tDepth, clamp(q, ivec2(0), ivec2(uSize) - 1), 0).r;
+  vec4 e = uInv * vec4((vec2(q) + 0.5 + uJit) / uSize * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
+  return e.xyz / e.w;
+}
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy) * 2 + ivec2(int(uTurn * 64.0) & 1, (int(uTurn * 64.0) >> 1) & 1);
+  at = min(at, ivec2(uSize) - 1);
+  float z = texelFetch(tDepth, at, 0).r;
+  vec3 c = spot(at);
+  float d = -c.z, n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn);
+  float shade = 1.0, air = 0.0;
+  if (d < 90.0 && d > 1.2 && z < 0.99999) {
+    // (the surface's way: from the nearer neighbour of each two, so an edge does not bend it)
+    vec3 r = spot(at + ivec2(1, 0)) - c, l = c - spot(at - ivec2(1, 0)), u = spot(at + ivec2(0, 1)) - c, o = c - spot(at - ivec2(0, 1));
+    vec3 n = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(o.z) ? u : o);
+    n /= max(length(n), 1e-9);
+    float R = ${REACH.toFixed(2)} + 0.035 * d, px = min(uPxM * R / d, 0.22 * uSize.y), sum = 0.0, lean = 0.02 + 0.002 * d;
+    if (px > 2.0) {
+      for (int i = 0; i < POINTS; i++) {
+        float a = (float(i) + fract(n1 * 7.31 + uTurn)) / float(POINTS), w = 6.2831853 * (n1 + float(i) * 0.618034);
+        vec3 v = spot(at + ivec2(vec2(cos(w), sin(w)) * (1.5 + a * px))) - c;
+        float vv = dot(v, v), f = max(1.0 - vv / (R * R), 0.0);
+        sum += min(f * max(dot(v, n) - lean, 0.0) / (vv + 0.02) * R, 1.2) * (0.4 + a);
+      }
+      shade = clamp(1.0 - sum * 3.0 / float(POINTS), 0.15, 1.0);
+      shade = mix(shade, 1.0, smoothstep(40.0, 90.0, d));
+    }
+  }
+  #ifdef SHAFTS
+  if (uSunOn.x > 0.5) {
+    // (each read set off to the side across the sun's way by up to a metre, another way each: a crown's dapple of
+    // leaves averages out, and what is left is the gap between two crowns)
+    float len = length(c), T = min(len, ${SPAN.toFixed(1)}), lit = 0.0, seen = 0.0;
+    vec4 p0 = uSunMat * vec4(0.0, 0.0, 0.0, 1.0), dp = uSunMat * vec4(c / len, 0.0);
+    for (int i = 0; i < 8; i++) {
+      float w = 6.2831853 * fract(n1 * 3.7 + float(i) * 0.618034);
+      vec3 q = p0.xyz + dp.xyz * (T * (float(i) + n1) / 8.0);
+      q.xy += vec2(cos(w), sin(w)) * uSunOn.y * sqrt(fract(n1 * 5.3 + float(i) * 0.37));
+      if (q.x < 0.01 || q.y < 0.01 || q.x > 0.99 || q.y > 0.99 || q.z > 1.0) continue;
+      seen += 1.0;
+      lit += texture(tSun, vec3(q.xy, q.z - uSunOn.z));
+    }
+    if (seen > 0.5) { lit /= seen; air = lit * smoothstep(0.02, 0.5, 1.0 - lit) * (seen / 8.0) * T / ${SPAN.toFixed(1)}; }
+  }
+  #endif
+  // laid into what is kept, if the same surface stood there
+  vec4 was = wasAt(c, z);
+  shade = mix(shade, 1.0, 0.5 * onCar);      // (the player's car has its corners' shade worked out already: src/cars/carao.js)
+  vec2 uv = was.xy / was.w * 0.5 + 0.5;
+  float add = 1.0, addAir = 1.0;
+  vec2 old = vec2(1.0, 0.0);
+  if (uKeep > 0.5 && was.w > 0.0 && all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+    vec4 h = texelFetch(tOld, ivec2(uv * vec2(textureSize(tOld, 0))), 0);
+    old = textureLod(tOld, uv, 0.0).rg;
+    addAir = 0.08;
+    if (z >= 0.99999 || abs(farGet(h.ba) - was.w) < 0.08 * was.w + 0.1) add = 0.09;
+  }
+  vec2 k = mix(old, vec2(shade, sqrt(air)), vec2(add, addAir));
+  k += (n1 - 0.5) / 255.0;
+  outColor = vec4(k, farPut(z >= 0.99999 ? 4000.0 : d));
+}
+`;
+
+// `was`: the lines that say where a point stood in the frame before (src/temporal.js, wasAt), and `shared` their uniforms
+export function createCorner({ phone = false, was, shared }) {
+  const u = {
+    ...shared, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
+  };
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG(was), uniforms: u, defines: { POINTS: phone ? 5 : 6, ...(phone ? {} : { SHAFTS: '' }) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
+  let now = 0, no = 0, last = -9;
+  const api = {
+    on: true, mat,
+    get texture() { return kept[now].texture; }, get target() { return kept[now]; },
+    // the sun's shadow for this frame (null: none, no shafts): its picture of depths, the world to it, a metre in its units, the lean of its depths
+    sun(map, matrix, metre, lean, camera) {
+      const read = !phone && !!map;
+      u.uSunOn.value.set(read ? 1 : 0, metre, lean, 0);
+      if (read) { u.tSun.value = map; u.uSunMat.value.multiplyMatrices(matrix, camera.matrixWorld); }
+    },
+    // (frameNo, keep: the frame's number and whether what is kept may be used in it, src/temporal.js; a frame left out, or
+    // another size, and it begins anew)
+    draw(w, h, camera, pass, frameNo, keep) {
+      const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
+      if (kept[0].width !== a || kept[0].height !== b) { for (const k of kept) k.setSize(a, b); last = -9; }
+      u.uKeep.value = keep && last === frameNo - 1 ? 1 : 0;
+      last = frameNo;
+      no = (no + 1) % 64;
+      u.uTurn.value = (no * 0.618034) % 1;
+      u.uPxM.value = 0.5 * h * camera.projectionMatrix.elements[5];
+      u.tOld.value = kept[now].texture;
+      now = 1 - now;
+      pass(mat, kept[now]);
+    },
+  };
+  return api;
+}

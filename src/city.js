@@ -121,6 +121,15 @@ export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;
 // (a town with its gardens' fences and plants too, src/world/townfine.js)
 export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
 export const TOWN_DIR = PARNU || TALLINN || RAPLA ? 'town' : 'tartu';
+// Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
+// skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that shows
+// in every city on a page whose address says ?fin=1, each with its own switch in the address to compare with. CLAUDE.md has them.
+//   CAR_SHADE   the soft shade under every car (src/cars/carshade.js; ?undercar=0 without)
+export const CAR_SHADE = FIN_FLAG && q.get('undercar') !== '0';
+//   BUILT_UP    the picture built up over several frames (src/temporal.js; ?taa=0 the frame as before)
+export const BUILT_UP = FIN_FLAG && q.get('taa') !== '0';
+//   CALM_SHADOW the sun's kept shadow drawn a share a frame, and phones' kept too (src/shadowcache.js; ?calmshadow=0 as before)
+export const CALM_SHADOW = FIN_FLAG && q.get('calmshadow') !== '0';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts

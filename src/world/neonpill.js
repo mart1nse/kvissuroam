@@ -1,6 +1,9 @@
 // The floating neon pills over a start (Tallinn's spawn by Rummu tee, src/world/tln/velodroom.js; Audru's, src/world/prn/
 // audruhome.js): a dark translucent pill with a striped sun in one end, the name, a smaller word under it, and an arrow
 // in the other end turned the way the track goes. paintPill draws one into a 2D canvas context scaled to 256-high rows.
+import { AlwaysDepth, LessEqualDepth } from 'three';
+import { BUILT_UP } from '../city.js';
+
 const FONT = 'italic 800 {}px "Avenir Next", "Futura", "Trebuchet MS", sans-serif';
 
 // the sun and the arrow each in one end of the pill (sun: 'L' or 'R', the arrow the other end), the name between
@@ -57,6 +60,11 @@ export function sharpSign(mat) {
   };
   mat.customProgramCacheKey = () => 'sharpSign';
   mat.userData.dofSharp = true;          // (and out of the lens blur: src/look.js, Martin 19 Dec 2026)
+  if (BUILT_UP) mat.depthWrite = true;   // (its own distance kept: a picture built up over several frames goes by it, src/temporal.js)
   return mat;
 }
-
+// drawn over everything (`over`) or in the scene's depth; built up over several frames it writes its own distance either way
+export function signOver(mat, over) {
+  if (!BUILT_UP) { mat.depthTest = !over; return; }
+  mat.depthTest = true; mat.depthFunc = over ? AlwaysDepth : LessEqualDepth;
+}

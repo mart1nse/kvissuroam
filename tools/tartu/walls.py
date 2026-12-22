@@ -5,11 +5,15 @@ their real fronts out of street photographs)."""
 import gzip
 import os
 import struct
+import sys
 
 import numpy as np
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'data')
-S, GRID0 = 640.0, -800.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import frame                                      # noqa: E402
+
+DATA = frame.DATA
+S, GRID0 = frame.S, frame.GRID0
 
 
 def load(k):
@@ -140,6 +144,18 @@ def walls_of(s, a, e):
             if any(w['a'] - 0.05 <= m <= w['b'] + 0.05 for w in good) and (q[:, 0].max() - q[:, 0].min() > 1e-3):
                 used[t] = True
     return out, used
+
+
+_lap = None
+
+
+def by_lap(ws, r=45.0):
+    """Does a wall of it come within r metres of the Toomemägi lap? Those houses are the remaster's (src/world/relief.js)."""
+    global _lap
+    if _lap is None:
+        _lap = frame.lap()
+    q = np.concatenate([np.stack([w['x'] + w['ux'] * t, w['z'] + w['uz'] * t], 1) for w in ws for t in [np.linspace(0, w['L'], 2 + int(w['L'] / 8))]])
+    return bool((np.hypot(q[:, None, 0] - _lap[None, :, 0], q[:, None, 1] - _lap[None, :, 1]) < r + 3).any())
 
 
 def simplify(pts, tol=0.05):

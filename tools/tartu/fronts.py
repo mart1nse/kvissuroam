@@ -25,7 +25,7 @@ import colours                                                    # noqa: E402
 import walls as W                                                 # noqa: E402
 
 CAM = 1.9                                                         # (m) how high a photograph is taken from
-XW, XH = 380, 262                                                 # a house's picture on a sheet
+XW, XH, COLS, ROWS = {'1': (250, 172, 8, 7), '2': (200, 138, 10, 9)}.get(os.environ.get('SMALL'), (380, 262, 5, 6))       # a house's picture on a sheet; SMALL=1 or 2 more of them
 
 
 def segs_of(sqs):
@@ -191,7 +191,7 @@ def light(s, w, i, im, work):
 
 
 def sheets(k, s, mine, im, work):
-    n, idx, cols, rows = 0, [], 5, 6
+    n, idx, cols, rows = 0, [], COLS, ROWS
     for o in range(0, len(mine), cols * rows):
         sh = Image.new('RGB', (XW * cols, (XH + 13) * rows), (24, 24, 32))
         d = ImageDraw.Draw(sh)

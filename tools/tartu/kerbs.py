@@ -30,10 +30,11 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(HERE, '..', '..', 'public', 'data')
-E0, N0, H0 = 657800.0, 6477150.0, 34.0                       # the game's x = E - E0, z = N0 - N, height over H0
-SHEETS = '472658 472659 472660 473658 473659 473660 474658 474659 474660'.split()
-BOX = (1120.0, 2400.0, 2400.0, 4960.0)                       # the squares 3_5 to 4_8, x and z from, x and z to
+sys.path.insert(0, HERE)
+import frame                                                 # noqa: E402
+from frame import DATA, E0, H0, N0, SHEETS                   # noqa: E402  (the game's x = E - E0, z = N0 - N, height over H0)
+
+BOX = frame.KERBS                                            # x and z from, x and z to (Tartu's: the squares 3_5 to 4_8)
 NOT = ('Rada', 'Kergliiklustee', 'Muu tee')
 LO, D, NB = -13.5, 0.1, 270                                  # the first pass's bins across a street
 OUT0, NO = -0.8, 90                                          # the second's, square to the kerb: from 0.8 m inside to 8.2 out
@@ -64,7 +65,7 @@ def points(src, S):
     import laspy
     T, out = cKDTree(S[:, :2]), []
     for sh in SHEETS:
-        for c in laspy.open(os.path.join(src, f'{sh}_2024_madal.laz')).chunk_iterator(4_000_000):
+        for c in laspy.open(os.path.join(src, f'{sh}_{frame.YEAR}_madal.laz')).chunk_iterator(4_000_000):
             m = np.asarray(c.classification) == 2
             x, z = np.asarray(c.x)[m] - E0, N0 - np.asarray(c.y)[m]
             k = (x > BOX[0] - 40) & (x < BOX[2] + 40) & (z > BOX[1] - 40) & (z < BOX[3] + 40)
@@ -73,7 +74,7 @@ def points(src, S):
             r, n = np.asarray(c.red)[m][k].astype(np.float32), np.asarray(c.nir)[m][k].astype(np.float32)
             d, i = T.query(np.c_[x[k], z[k]], distance_upper_bound=13.5, workers=-1)
             g = np.isfinite(d)
-            out.append(np.c_[x[k][g], z[k][g], np.asarray(c.z)[m][k][g] - H0, ((n - r) / np.maximum(1, n + r))[g], i[g]])
+            out.append(np.c_[x[k][g], z[k][g], np.asarray(c.z)[m][k][g] - H0, ((n - r) / np.maximum(1, n + r))[g], i[g]].astype(np.float32))     # (0.5 mm at 5 km)
         print(sh, sum(len(o) for o in out), flush=True)
     return np.concatenate(out)
 
@@ -318,8 +319,7 @@ def main():
     edge = smooth_edges(S, res, poly)
     C = carriageway(S, edge, R)
     Q = ring_points(C)
-    lap = np.array([p[:2] for p in json.load(open(os.path.join(HERE, '..', '..', 'src', 'race', 'track.json')))['pts']], float)
-    d = cKDTree(lap).query(Q[:, :2])[0]
+    d = cKDTree(frame.lap()).query(Q[:, :2])[0]
     own = (d > 48) & (Q[:, 0] > BOX[0] + 4) & (Q[:, 0] < BOX[2] - 4) & (Q[:, 1] > BOX[1] + 4) & (Q[:, 1] < BOX[3] - 4)
     print('edge', len(Q), 'm, ours', own.sum(), round(time.time() - t0), 's', flush=True)
     gut, N, H, V = measure(Q, P)
@@ -329,10 +329,10 @@ def main():
     lo, hi = bins(h3, -0.5, -0.1) / np.maximum(1, bins(n3, -0.5, -0.1)), bins(h3, 0.1, 0.45) / np.maximum(1, bins(n3, 0.1, 0.45))
     kerb = np.where((bins(n3, -0.5, -0.1) > 7) & (bins(n3, 0.1, 0.45) > 7), hi - lo, np.nan)
     verge, width, back = behind(near(N, 9), near(H, 9), near(N, 13), near(V, 13))
-    np.savez_compressed(os.path.join(HERE, 'kerbs.npz'), ring=Q[:, 4].astype(np.int16), own=own, x=delta(Q[:, 0], Q[:, 4]), z=delta(Q[:, 1], Q[:, 4]), first=np.array([np.round(Q[a, :2] * 100) for a, _ in runs(Q[:, 4])], np.int32),
+    np.savez_compressed(frame.KERB_FILE, ring=Q[:, 4].astype(np.int16), own=own, x=delta(Q[:, 0], Q[:, 4]), z=delta(Q[:, 1], Q[:, 4]), first=np.array([np.round(Q[a, :2] * 100) for a, _ in runs(Q[:, 4])], np.int32),
                         way=np.round(np.arctan2(Q[:, 3], Q[:, 2]) * 40).astype(np.int8), kerb=np.clip(np.nan_to_num(np.round(kerb * 200), nan=-99), -99, 99).astype(np.int8),
                         verge=np.round(verge * 10).astype(np.int8), width=np.round(width * 10).astype(np.int8), back=np.clip(np.nan_to_num(np.round(back * 100), nan=-99), -99, 99).astype(np.int8))
-    print('kerbs.npz', os.path.getsize(os.path.join(HERE, 'kerbs.npz')) // 1024, 'KB; kerb seen on', round(float((kerb[own] > 0.045).mean()), 2), 'of', own.sum(), 'm,', round(time.time() - t0), 's')
+    print('kerbs.npz', os.path.getsize(frame.KERB_FILE) // 1024, 'KB; kerb seen on', round(float((kerb[own] > 0.045).mean()), 2), 'of', own.sum(), 'm,', round(time.time() - t0), 's')
 
 
 if __name__ == '__main__':

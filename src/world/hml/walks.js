@@ -168,7 +168,7 @@ function picture(phone, more) {
         if (Math.max(jx, jz) > 0.041) g *= 0.55;
       } else if (band === 4) {                      // short grass: blades light over dark gaps, a paler tuft here and there
         const tuft = soft(u, v, 8);
-        g = 0.7 + 0.5 * (tuft - 0.5) + 0.5 * (rnd() - 0.45);
+        g = 0.7 + 0.18 * (tuft - 0.5) + 0.5 * (rnd() - 0.45);         // (more of the tufts and a wide strip shows the picture coming round every 2 m)
         warm = 0.1 * (soft(u, v, 4) - 0.45);
       } else {
         const a = Math.floor(mx / 0.5), row = Math.floor(my / 0.5), sh = (row & 1) * 0.25, m2 = (mx + sh) % 0.5, q = Math.floor((mx + sh) / 0.5) % 4;
@@ -260,7 +260,8 @@ function* squareSteps(L, segs, raw) {
       let yv = y1;
       if (gv) {
         yv = raw(x + mx * gv, z + mz * gv);
-        put(x + mx * CAP, y1 + h, z + mz * CAP, 0, 1, 0, grass, 0.8, u, GR[0]); put(x + mx * gv, yv + up(gv), z + mz * gv, 0, 1, 0, grass, 1, u, GR[0] + (GR[1] - GR[0]) * Math.min(1, (gv - CAP) / 1.5));
+        const gn = 1 + 0.12 * Math.sin(x * 0.53 + z * 0.21) + 0.1 * Math.sin(x * 0.17 - z * 0.44);         // (greener and paler stretches)
+        put(x + mx * CAP, y1 + h, z + mz * CAP, 0, 1, 0, grass, 0.8 * gn, u, GR[0]); put(x + mx * gv, yv + up(gv), z + mz * gv, 0, 1, 0, grass, gn, u, GR[0] + (GR[1] - GR[0]) * Math.min(1, (gv - CAP) / 1.5));
       }
       const vw = band[0] + (band[1] - band[0]) * Math.min(1, (w - oa) / bm);
       // (the walk in three strips across, each edge on its own ground)

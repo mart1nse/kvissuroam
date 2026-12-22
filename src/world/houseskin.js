@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { PRN_PREVIEW, TOOME_PREVIEW } from '../city.js';
+import { PRN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -356,7 +356,7 @@ export const skinLog = [];
 // writes down what each is painted as, for the recipe under it)
 export const skinned = [];
 // the walls that have a painted front, by the 16 m square their pieces lie in: what is set on a house's own windows and
-// doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOOME_PREVIEW alone.
+// doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOWN_PREVIEW alone.
 const fronted = new Map();
 let frontedN = 0;
 function noteFront(W) {
@@ -454,7 +454,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         paintWall(P, W, spec, over, H);
         if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot, deep: TOOME_PREVIEW && W.peak - W.eaves > 1 ? 0 : 0.3 });       // (no eaves run across a gable)
         c.restore();
-        if (TOOME_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, relief: P.relief, glass: !!(over.glass ?? H.glass) });
+        if (TOWN_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, relief: P.relief, glass: !!(over.glass ?? H.glass) });
         done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief, clad: P.clad });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)

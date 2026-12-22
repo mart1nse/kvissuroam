@@ -48,9 +48,18 @@ them, none by the lap, none without the switch), `node tools/toome-parity.mjs` (
 tools/tartu/house-shots.mjs <dir> [names]` (pictures; `DPR=2` for showing), `node tools/freeze-profile.cjs route=karlova (and `oldtown`)
 q="fin=1&city=tartu"` (and `touch`).
 
-## Another city
+## Another city: Pärnu
 
-The frame is one line at the top of `kerbs.py`, `sources.py` and `walls.py` (Tartu: x = E - 657800, z = 6477150 - N, height
-over 34 m), the squares `BOX` / `SQUARES`, the folder `DATA`. What is Tartu's own: `looks.txt`, the lap the kerbs keep clear of
-(`kerbs.py` and `walls.py` read `src/race/track.json`), the streets named flat in `walks.py` and the kinds of house in `houses.py`. The game's side
-asks `HOUSE_SQUARES` and `${DATA}tartu/`; `createWalks` takes any 'TWK1' file.
+`tools/tartu/frame.py` holds what is a city's own: its frame in the national grid, its map's folder, the squares, the laser
+sheets and their year, the box the kerbs are measured in, the laps nothing comes near, the places made by hand, the files of
+colours and kerbs. `CITY=parnu` before a tool works on Pärnu, `TT=<folder>` says where its sources lie:
+
+    CITY=parnu TT=/tmp/pt python -I tools/tartu/sources.py <estonia.osm.pbf> <E_401_hoone_ka.shp>
+    CITY=parnu TT=/tmp/pt python tools/tartu/houses.py            # public/data/prn/town/houses, 15,500 houses
+    CITY=parnu TT=/tmp/pt python -I tools/tartu/kerbs.py <sheets>  # tools/prn/kerbs.npz, the 2023 flight
+    CITY=parnu TT=/tmp/pt python tools/tartu/walks.py             # public/data/prn/town/walks.bin
+    node tools/tartu/walks-test.mjs city=parnu                    # none within reach of Audru's laps, a car over 24 kerbs
+
+Its colours read off street photographs are `tools/prn/looks.txt` (934 houses, by square and number); the kinds are those of
+`SPEC` in `houses.py`. The next city is another branch in `frame.py`, `HOUSE_SQUARES` and `TOWN_DIR` in `src/city.js`, and its
+kerbs and parts in its line of `PLACES` in `src/main.js` (left out there, neither is ever drawn).

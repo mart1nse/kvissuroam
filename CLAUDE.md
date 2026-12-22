@@ -1781,6 +1781,14 @@ asks that, and a plain Pärnu page asks for none of its files.
   old town).
 - A place that is not on a lap may change what a car meets (the Mud Baths' garden is a raised walk with high kerbs).
 - No Porsche name, crest or lettering at Audru.
+- The town's houses are drawn as Tartu's old centre is, one recipe a house and one program for all (`src/world/tartu/houses.js`, all of the
+  town but Audru: `HOUSE_SQUARES`; files in `public/data/prn/town`, made by the tools of `tools/tartu` with `CITY=parnu`, its README's last
+  section): 15,500 of them, 934 with the kind and colours read off street photographs (`tools/prn/looks.txt`: a line there and
+  `houses.py` again, never a colour in the game). The made-up fronts along the main roads (`roadfronts.js`) are not built under them.
+  Kerbs and pavements are measured from the 2023 laser flight (`walks.bin`) and lift a car by what is drawn; none within 1.4 km of Audru's
+  laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in `HAND` of `tools/tartu/frame.py`.
+- The air photo's blue and black shadow blots between the houses are read as lawn or hard ground (`PHOTO_CALM` in
+  `src/world/terrain.js`, Hämeenlinna's block; pale sand and stone kept; not round Audru, `CALM_BOX`; `?calm=0`). No picture or program more.
 - Pictures: `node tools/prn/blend-shots.mjs <dir> "q=fin=1" [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
   own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
 

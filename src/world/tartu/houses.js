@@ -10,9 +10,10 @@
 //  - a house a place has taken apart by hand (`hide`, `cut`, `plain`... in walls.extra) goes to the generic builder as before; a
 //    colour set by hand is kept, and one painted by hand has its other sides in the paint's own kind and colours
 //    (tools/tartu/painted.txt). The Toomemägi lap's houses too since the same evening ("start with the toomemägi lap").
+// Pärnu's whole town the same way on ?city=parnu&fin=1 (its own files and colours, src/city.js TOWN_DIR).
 // Only for the eye: the world's walls, roofs and ground are the map's own (tools/toome-parity.mjs).
 import * as THREE from 'three';
-import { DATA, HOUSE_SQUARES } from '../../city.js';
+import { DATA, HOUSE_SQUARES, TOWN_DIR } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
@@ -35,7 +36,7 @@ export const hash = (a, b) => { let x = (a * 73 + b * 151 + 17) | 0; x ^= x >> 5
 
 // ------------------------------------------------------------------ the files
 async function unpack(name) {
-  const r = await fetch(`${DATA}tartu/houses/${name}.bin`);
+  const r = await fetch(`${DATA}${TOWN_DIR}/houses/${name}.bin`);
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
   const buf = await r.arrayBuffer(), u8 = new Uint8Array(buf, 0, 2);
   if (u8[0] !== 0x1f || u8[1] !== 0x8b) return buf;                       // (a server that unpacked it for us)

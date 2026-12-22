@@ -1,8 +1,8 @@
 // The centre's and Karlova's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks.bin, tools/tartu/walks.py;
 // 22 Dec 2026, Martin: "real life pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 // On a dev server (`npx vite --port 5198`), about a minute:
-//   node tools/tartu/walks-test.mjs [port=5198]
-// - nothing of it within 40 m of the Toomemägi lap, and nothing at all without ?fin=1 or with &toome=0;
+//   node tools/tartu/walks-test.mjs [port=5198] [city=parnu]
+// - nothing of it within 40 m of the city's timed laps, and nothing at all without ?fin=1 or with the remaster's off switch;
 // - the ground stands up by the measured height behind a kerb, not on the street before it, and is a pavement to the wheels;
 // - what is drawn is what the wheels stand on;
 // - a car driven over kerbs of many streets comes up on the pavement and is neither thrown nor stopped.
@@ -10,8 +10,10 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').slice(5);
-const root = new URL('../../', import.meta.url), lap = JSON.parse(readFileSync(new URL('src/race/track.json', root))).pts;
-const buf = readFileSync(new URL('public/data/tartu/walks.bin', root));
+const PARNU = process.argv.includes('city=parnu'), CITY = PARNU ? 'parnu' : 'tartu', OFF = PARNU ? 'prnrev=0' : 'toome=0';
+const root = new URL('../../', import.meta.url), lap = (PARNU ? ['audru', 'audrurx'] : ['track']).flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
+const buf = readFileSync(new URL(PARNU ? 'public/data/prn/town/walks.bin' : 'public/data/tartu/walks.bin', root));
+const DRAWN = PARNU ? [[3230, 2160], [2790, 1870]] : [[2060, 3930], [1420, 2640]];      // (where the drawing is compared: the old town and Endla; Karlova and the old town)
 // the lines as walks.js reads them
 const lines = [];
 for (let i = 0, o = 8; i < buf.readUInt32LE(4); i++) {
@@ -25,7 +27,7 @@ let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
 let near = 1e9;
 for (const l of lines) for (const p of l.pts) for (const q of lap) near = Math.min(near, Math.hypot(p[0] - q[0], p[1] - q[1]));
-say(near > 40, `the nearest of ${lines.length} lines stands ${near.toFixed(1)} m from the Toomemägi lap's middle line`);
+say(near > 40, `the nearest of ${lines.length} lines stands ${near.toFixed(1)} m from a timed lap's middle line`);
 // 24 kerbs of 5 cm and more spread over the file, each in the middle of a straight stretch with a pavement right behind it
 const spots = [];
 for (const l of lines) {
@@ -42,14 +44,14 @@ const errors = [];
 const open = async (q) => {
   const p = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tartu&gfx=low${q}`);
+  await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=${CITY}&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   return p;
 };
-const [p, plain, off] = await Promise.all([open('&fin=1'), open(''), open('&fin=1&toome=0')]);
+const [p, plain, off] = await Promise.all([open('&fin=1'), open(''), open(`&fin=1&${OFF}`)]);
 const flat = (pg) => pg.evaluate(async (l) => { let n = 0; for (const [x, z, nx, nz] of l) if (__game.world.kerbAt(x + nx, z + nz) > 0) n++; return [n, !!__game.walks()]; }, pick);
-for (const [pg, what] of [[plain, 'the page as everybody has it'], [off, '&toome=0']]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); await pg.close(); }
-const r = await p.evaluate(async (pick) => {
+for (const [pg, what] of [[plain, 'the page as everybody has it'], [off, `&${OFF}`]]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); await pg.close(); }
+const r = await p.evaluate(async ([pick, DRAWN]) => {
   const g = __game, W = g.world, wait = (ms) => new Promise((f) => setTimeout(f, ms)), raw = (x, z) => W.heightAt(x, z) - W.kerbAt(x, z), out = { cars: [], spots: [], drawn: [0, 0, 0], worst: [] };
   g.renderer.render = () => {};                              // (nothing here looks at the picture)
   for (const [x, z, nx, nz, h, w] of pick) {
@@ -72,7 +74,7 @@ const r = await p.evaluate(async (pick) => {
     out.cars.push([+top.toFixed(2), +most.toFixed(3), slow === 99 ? null : +slow.toFixed(1), +tilt.toFixed(2), W.sdfAt(c.x, c.z) < 2.4]);     // (its nose at a house's wall?)
   }
   out.t = [performance.now()];
-  for (const [x, z] of [[2060, 3930], [1420, 2640]]) {        // Karlova, the old town
+  for (const [x, z] of DRAWN) {
     out.t.push(performance.now());
     await W.loadAround(x, z, 200);
     g.place({ x, z, yaw: 0 });
@@ -91,7 +93,7 @@ const r = await p.evaluate(async (pick) => {
     });
   }
   return out;
-}, pick);
+}, [pick, DRAWN]);
 console.log(r.t.map((t) => Math.round(t / 1000)), r.info, JSON.stringify(r.stuck));
 const S = r.spots;
 say(S.every((q) => Math.abs(q[1] - q[0]) < 0.02), `${S.length} kerbs of ${Math.min(...S.map((q) => q[0] * 100)).toFixed(0)} to ${Math.max(...S.map((q) => q[0] * 100)).toFixed(0)} cm stand up by what the laser measured`);

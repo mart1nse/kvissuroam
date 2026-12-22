@@ -42,9 +42,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import walls as W                                 # noqa: E402
 
-TT = os.environ.get('TT', '/tmp/tt')
-OUT = os.path.join(W.DATA, 'tartu', 'houses')
-SQUARES = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
+TT = W.frame.TT
+OUT = os.path.join(W.frame.OUT, 'houses')
+SQUARES = W.frame.SQUARES
 KIND = {k: i for i, k in enumerate('shed timber cottage stonetimber classic plaster block silicate redbrick element modern modernwood hall office'.split())}
 WOOD = {'shed', 'timber', 'cottage', 'stonetimber', 'modernwood'}
 #          storey, plinth lo/hi, eave, rake, pitch of windows
@@ -64,7 +64,7 @@ def hexrgb(h):
 def read_looks():
     out = {}
     key = None
-    for ln in open(os.path.join(HERE, 'looks.txt')):
+    for ln in open(W.frame.LOOKS):
         ln = ln.split('#')[0].strip()
         if not ln:
             continue
@@ -80,8 +80,8 @@ def read_painted():
     """What the houses painted by hand are painted as (tools/tartu/painted.mjs), by their square."""
     out = {}
     kinds = dict(wood='timber', plaster='plaster', brick='redbrick', stone='classic', smooth='modern', glass='office')
-    f = os.path.join(HERE, 'painted.txt')
-    for ln in open(f) if os.path.exists(f) else []:
+    f = W.frame.PAINTED
+    for ln in open(f) if f else []:
         q = ln.split()
         if not q or q[0][0] == '#':
             continue
@@ -95,7 +95,7 @@ def laid_fronts():
     """The fronts two places on the lap hang before their houses by hand, up to a height of their own (world metres): an
     eave of the map's roof under that height would cut through the paint."""
     out = []
-    for f in ('vallistreet', 'baeristreet'):
+    for f in W.frame.LAID:
         text = open(os.path.join(HERE, '..', '..', 'src', 'race', f + '.js')).read()
         skip = set(re.findall(r"'(\w+)'", (re.search(r'const GUESSED = new Set\(\[(.*?)\]\)', text, re.S) or [0, ''])[1]))
         for m in re.finditer(r'^  (\w+): \{ a: \[([\d.]+), ([\d.]+)\], b: \[([\d.]+), ([\d.]+)\],(?: y: [\d.]+,)? top: ([\d.]+) \}', text, re.M):
@@ -112,6 +112,46 @@ def under_front(laid, x, z, y):
         if -0.2 < t < l + 0.2 and abs((x - ax) * uz - (z - az) * ux) < 0.8 and y < top - 0.35:
             return name
     return None
+
+
+PARNU = W.frame.CITY == 'parnu'
+# (colours where no photograph of a kind has been read yet)
+PLAIN = {'plaster': [[222, 205, 170], [226, 219, 205], [212, 186, 150], [205, 208, 200], [224, 200, 190]], 'cottage': [[214, 190, 128], [150, 118, 88], [176, 190, 168], [222, 214, 196], [128, 142, 128]],
+         'timber': [[218, 198, 142], [206, 212, 196], [160, 128, 98], [226, 220, 206]], 'silicate': [[204, 200, 190], [196, 190, 178]], 'element': [[206, 202, 194], [214, 200, 178]], 'modern': [[228, 226, 220], [170, 166, 160]],
+         'hall': [[190, 192, 194], [168, 172, 178]], 'office': [[150, 158, 166]], 'redbrick': [[156, 92, 76]], 'block': [[214, 200, 172]], 'classic': [[226, 206, 160], [222, 216, 200]]}
+
+
+def parnu_rule(h, read, e, A, r):
+    """Parnu's houses no photograph shows (CITY=parnu): by what the register and the open map say, by the part of the town, and
+    like the read ones round them. The old town and the resort have timber villas and plaster; Raama and Ulejoe cottages;
+    Mai and the edge of Ulejoe flats of concrete elements and silicate brick; past them private houses of all kinds."""
+    x, z, use, lv = h['c'].x, h['c'].y, h['use'], h['levels'] or 0
+    if use in ('garage', 'garages', 'shed', 'greenhouse', 'roof', 'carport', 'hut') or A < 45 or (h['tyyp'] == '20' and A < 130 and e < 4.4):
+        return 'shed'
+    if h['tyyp'] == '20' and A > 260 or use in ('industrial', 'warehouse', 'hangar', 'service'):
+        return 'hall'
+    if use in ('retail', 'supermarket', 'commercial') and A > 500:
+        return 'modern' if e > 5.5 or r < 0.5 else 'hall'
+    old = 1700 < x < 3750 and 700 < z < 3500
+    near = [q for d, q in sorted(((h['c'].distance(q['c']), q) for q in read if abs(q['eaves'] - e) < max(1.6, e * 0.25) and q['look']['kind'] not in ('hall', 'office', 'shed')), key=lambda v: v[0])[:6] if d < 300]
+    k = near[int(r * len(near))]['look']['kind'] if near else None
+    if e < 4.7:
+        if k in ('cottage', 'plaster', 'silicate', 'redbrick', 'modern', 'modernwood'):
+            return k
+        row = (('cottage', 0.66), ('plaster', 0.9), ('modern', 1)) if old else (('cottage', 0.34), ('plaster', 0.6), ('silicate', 0.76), ('modern', 0.92), ('modernwood', 1))
+    elif e < 9.4:
+        if A > 700:
+            return 'silicate' if r < 0.4 else 'plaster' if r < 0.75 else 'modern'
+        if k and not (k == 'classic' and not old):
+            return k
+        row = (('timber', 0.62), ('plaster', 0.92), ('modern', 1)) if old else (('plaster', 0.4), ('silicate', 0.6), ('timber', 0.78), ('modern', 1))
+    else:
+        if k and k not in ('cottage', 'shed', 'timber'):
+            return k
+        if A < 260:
+            return 'plaster' if r < 0.5 else 'modern'
+        row = (('element', 0.75), ('silicate', 1)) if lv >= 5 or e > 13.5 else (('silicate', 0.5), ('block', 0.75), ('modern', 1))
+    return next(k for k, p in row if r < p or p == 1)
 
 
 def footprint(P, K):
@@ -234,7 +274,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         c0 = s['C'][a:e]
         if (((c0 == [70, 70, 74]).all(1)) | ((c0 == [60, 60, 64]).all(1))).mean() > 0.3:
             continue
-        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, base=s['B'][a] * 0.01))
+        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws), base=s['B'][a] * 0.01))
     all_fp = near['fp']
     tree = near['tree']
     for h in H:
@@ -271,6 +311,9 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                     pass
     # the houses read off photographs, by their front's middle
     n_read = 0
+    for h in H:
+        h['seen'] = near['seen'].get((key, int(round(h['base'] * 100))), [])
+        h['seen'] = next((rgb for x, z, rgb in h['seen'] if h['c'].distance(Point(x, z)) < 4), None)
     for l in looks.get(key, []):
         best, bh = 2.2, None
         for h in H:
@@ -321,6 +364,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     def rule(h):
         """A house no photograph shows: like its neighbours of about its height."""
         e, A, r = h['eaves'], h['area'], rnd(h['id'])
+        if PARNU:
+            return parnu_rule(h, read, e, A, r)
         if h['use'] in ('garage', 'garages', 'shed', 'greenhouse', 'roof') or A < 45 or (h['tyyp'] == '20' and A < 130 and e < 4.4):
             return 'shed'
         if h['tyyp'] == '20' and A > 260 or h['use'] in ('industrial', 'warehouse'):
@@ -343,6 +388,12 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     hs, wl8, wl16, pts, eav, chim = [], [], [], [], [], []
     count = dict(read=n_read, painted=n_paint)
     for h in H:
+        if h['lap']:
+            continue
+        # (a hall that reaches further out of its square, or is longer, than the file's figures: as it was)
+        if max(max(abs(w['x'] - s['x0'] - 320), abs(w['z'] - s['z0'] - 320)) for w in h['ws']) > 400 or max(w['L'] for w in h['ws']) > 320:
+            count['too long'] = count.get('too long', 0) + 1
+            continue
         corners(h['ws'])
         others = [all_fp[i] for i in tree.query(h['fp'].buffer(24)) if all_fp[i].intersection(h['fp']).area < 0.6 * all_fp[i].area]
         front = []
@@ -386,10 +437,14 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         r = lambda *q: rnd(h['id'], *q)
         if not l:
             src = pool.get(kind) or [dict(wall=[176, 160, 140])]
+            if PARNU:                              # (a colour of its own part of the town; the old photograph pass's own, where it saw the wall)
+                src = sorted(src, key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:16] if 'x' in src[0] else [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])]
             l = dict(src[int(r('col') * len(src))])
             l.pop('d', None); l.pop('g', None); l.pop('r', None)
             if kind == 'shed':
                 l = dict(wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
+            elif h['seen']:
+                l['wall'] = h['seen']
         # (the strongest paint a little calmer: the town is in pastel)
         lum = sum(l['wall']) / 3
         ch = max(l['wall']) - min(l['wall'])
@@ -588,7 +643,14 @@ def main():
             g = footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3])
             if g is not None and not g.is_empty:
                 fp.append(g)
-    near = dict(fp=fp, tree=STRtree(fp))
+    seen = {}
+    if PARNU:                                      # (what tools/realism/colours.py sampled off the walls themselves, marked by 0x1000000)
+        for k, v in json.load(open(os.path.join(W.DATA, 'walls.json')))['sectors'].items():
+            k = tuple(int(q) for q in k.split('_'))
+            for b, x, z, c in zip(*[iter(v)] * 4):
+                if c >= 0x1000000:
+                    seen.setdefault((k, b), []).append((k[0] * 640 - 800 + x / 10, k[1] * 640 - 800 + z / 10, [c >> 16 & 255, c >> 8 & 255, c & 255]))
+    near = dict(fp=fp, tree=STRtree(fp), seen=seen)
     rows = json.load(open(os.path.join(TT, 'etak.json')))
     geo = [Polygon(q['ring']) if len(q['ring']) > 3 else Point(0, 0) for q in rows]
     etak = dict(rows=rows, geo=[g if g.is_valid else g.buffer(0) for g in geo])
@@ -619,6 +681,9 @@ def main():
         if only and k not in only:
             continue
         table = []
+        if not W.load(k)['nv']:                    # (a square of fields: no file, only no rows of the table)
+            open(os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin'), 'wb').close()
+            continue
         build(k, looks, near, etak, osm, {(k, *c): v for c, v in shops.items()}, streets, table, painted, laid)
         open(os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin'), 'wb').write(b''.join(table))
     # looks.bin is every square's rows in one, from what each run left in TT (so the squares can be run side by side)

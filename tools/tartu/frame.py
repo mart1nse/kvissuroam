@@ -30,6 +30,8 @@ if CITY == 'parnu':
     KERBS = (1760.0, 160.0, 4960.0, 3760.0)                        # the town between the river's mouth and Papiniidu, both banks
     KERB_FILE = os.path.join(HERE, '..', 'prn', 'kerbs.npz')
     LOOKS = os.path.join(HERE, '..', 'prn', 'looks.txt')
+    PAINTED, LAID = None, []                                       # (Tartu's below)
+    LAP_HOUSES = False                                             # (a house within 45 m of a lap stays the map's)
     OLD = (2990.0, 2080.0, 330.0)                                  # the old town: Ruutli and the streets round it
     HAND = [(2752.0, 3056.0, 44.0), (2722.0, 3100.0, 40.0)]        # places whose kerbs and walks are made by hand (x, z, radius): the Mud Baths' garden
 else:
@@ -37,18 +39,21 @@ else:
     DATA = PUBLIC
     OUT = os.path.join(DATA, 'tartu')
     LAPS = ['track.json']
-    SQUARES = [(3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
+    SQUARES = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
     SHEETS = '472658 472659 472660 473658 473659 473660 474658 474659 474660'.split()
     YEAR = 2024
     KERBS = (1120.0, 2400.0, 2400.0, 4960.0)
     KERB_FILE = os.path.join(HERE, 'kerbs.npz')
     LOOKS = os.path.join(HERE, 'looks.txt')
+    PAINTED = os.path.join(HERE, 'painted.txt')                    # what the houses painted by hand are painted as (painted.mjs)
+    LAID = ['vallistreet', 'baeristreet']                          # places that hang fronts of their own height before the houses (src/race)
+    LAP_HOUSES = True                                              # the lap's houses are recipes too
     HAND = []
     OLD = (1590.0, 2790.0, 430.0)                                  # the old town (the town hall square's middle), its pavements slabs where nothing says
 
 # what sources.py takes of the country: the squares and a street more round them, W, S, E, N
 _x, _z = [k[0] for k in SQUARES], [k[1] for k in SQUARES]
-BOX = (658800, 6472100, 660750, 6475500) if CITY == 'tartu' else (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
+BOX = (658150, 6472100, 660750, 6475500) if CITY == 'tartu' else (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
 
 
 def lap():

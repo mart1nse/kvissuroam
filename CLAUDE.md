@@ -1717,6 +1717,8 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   - Shared pieces of hand-made places (`kit.py` -> `kit.bin`, `src/world/blenderkit.js`): the bus shelters, white where the game
     gives the colour (`tinted`). The file is asked for with the page and there before a place builds, so `kitNow()` is asked at
     once. `tools/kitlab.html`.
+    The two writers on Vallikraavi are a unit of it (`writers`): a figure is a field of distances (`figures.py`: limbs, cloth, hats
+    melted into one another, surface nets, thinned to 2600 triangles); another statue is a few lines there.
   - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes
     each place's boxes and tubes down from the running game with the ground and the houses' walls round them; `forge.py` eases
     the edges where that is a pixel from the street, leaves out faces nobody sees, bakes 0.8 m of contact shade into the
@@ -1733,7 +1735,7 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   A byte colour in `bpy` reads back linear (`enc`); a long pole wants rings near its ends or the shade runs up it.
   The parity test runs on a copy of the tree served on a port of its own (`port=5199 at=780,968`): an edit under a dev server
   reloads the page being tested. three.js draws four random numbers for each new object's id, which moved the test's seeded dice.
-- The old centre and Karlova past 45 m of the lap (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
+- The old centre, Karlova and the lap's own houses (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
   order; Martin, 22 Dec: "perhaps try the city centre streets and houses lika küüni, rüütli magasiini and all the
   neghbourhood, also do karlova aswell"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
   parts as copies near the car (`houseparts.js` on `src/world/partkit.js`), never a model a house. A wall a place has painted by hand
@@ -1741,6 +1743,11 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   painted windows and doors again as shapes over the paint (`sash`, `doorShape`: 4 cm a pixel was a blur from the pavement),
   a window with a painted surround under a Blender one (`kitFronts`). The painters' `P.win` and `P.door` do it by themselves.
   A step of a few centimetres on a part leans its narrow faces to the front (`soften.py`), or it draws a row of dark dashes.
+  A painted house's sides that nobody has described are the recipe's, in the paint's kind and colours (`painted.txt`: run
+  `node tools/tartu/painted.mjs` after such a place's houses change, then `houses.py` for the square). A front hung higher than the map's
+  roof edge (vallistreet.js, baeristreet.js) gets no eaves behind it: `houses.py` prints which, `TALL` in baeristreet.js. A front guessed
+  for want of a photograph goes when one is found: the house gets its line in `looks.txt` (`GUESSED` in baeristreet.js).
+  A garden porch is solid, so no house within 50 m of the lap has one (`byLap` in houseparts.js): the parity test found nine.
 - Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
   heights etc. do not change any kerbs in the track"): `public/data/tartu/walks.bin`, drawn and felt by `src/world/hml/walks.js` as
   Hämeenlinna's. None within 45 m of the lap: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,

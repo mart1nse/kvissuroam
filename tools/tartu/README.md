@@ -1,9 +1,11 @@
-# Tartu's centre and Karlova, house by house and kerb by kerb
+# Tartu's centre, Karlova and the Toomemägi lap, house by house and kerb by kerb
 
 Only on `?city=tartu&fin=1` (`TOOME_PREVIEW` in `src/city.js`; `&toome=0` off), Martin, 22 Dec 2026: "perhaps try the city
 centre streets and houses lika küüni, rüütli magasiini and all the neghbourhood, also do karlova aswell and then lets see",
 then "use blender to convert thes" and "include in these areas real life pavement, kerbs, with correct heights etc. do not
-change any kerbs in the track". The squares are `HOUSE_SQUARES` in `src/city.js` (3_5 to 3_8, 4_6 to 4_8).
+change any kerbs in the track". The squares are `HOUSE_SQUARES` in `src/city.js`: 3_5 to 3_8 and 4_6 to 4_8, and
+since the same evening the lap's own 2_4, 2_5, 2_6 and 3_4 ("use blender to convert thes ... start with the toomemägi lap"), houses
+alone there: the kerbs and walks are the first seven's, and none within 45 m of the lap.
 
 ## In order
 
@@ -11,7 +13,11 @@ change any kerbs in the track". The squares are `HOUSE_SQUARES` in `src/city.js`
    houses, shops, ways and crossings into the work folder (`/tmp/tt`, or `TT`). Never in the build.
 2. `python tools/tartu/houses.py [square ...]` (two minutes, squares side by side): `public/data/tartu/houses/*.bin` and
    `looks.bin`. Reads the map's own houses (`walls.py` takes the LOD2 triangles apart into walls) and `looks.txt`, what was
-   read off the street photographs house by house (`fronts.py` cuts the photographs out into sheets to read from).
+   read off the street photographs house by house (`fronts.py` cuts the photographs out into sheets to read from), and
+   `painted.txt`, what the houses painted by hand (`skinHouses`) are painted as (`node tools/tartu/painted.mjs` on a dev server writes
+   it: run it again after such a place's houses change), so their other sides are of the same kind and colour. Behind the fronts
+   two places on the lap hang up to a height of their own (`WALLS` in vallistreet.js and baeristreet.js) it lays no eaves and prints
+   which: those names are `TALL` in baeristreet.js.
 3. `<python with bpy 5.3.1> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 28 shared parts into
    `public/data/tartu/bake/`.
 4. `python -I tools/tartu/kerbs.py <folder of lidar sheets>`: where the kerbs stand and how high, into `kerbs.npz`. The nine
@@ -25,14 +31,14 @@ After a new bake of one of the squares: 2 and 5 again. After a change to a stree
 ## What draws them
 
 - `src/world/tartu/houses.js`: one merged piece a square, one program for all houses (`HOUSE_GLSL` of
-  `src/world/hml/houses.js`), no picture. A house a place has taken apart by hand, and one within 45 m of the Toomemägi lap,
-  goes to the old builder.
+  `src/world/hml/houses.js`), no picture. A house a place has taken apart by hand (`hide`, `cut`, `plain`, `stone`) goes to
+  the old builder.
 - `src/world/tartu/houseparts.js` on `src/world/partkit.js` (`createPartCopies`: any list of Blender units as copies near the
   car). A wall that a place has painted by hand (`skinHouses`) gets none: the paint has its own windows (`frontAt` in
   `houseskin.js`), and depth from `src/world/relief.js`.
 - `src/world/relief.js`: the hand-painted fronts (`skinHouses`) in these squares keep their paint; on a computer their windows and
   doors are drawn again as shapes over it (`sash`, `doorShape`), and those with a painted surround get the Blender one
-  (`kitFronts`, laid by houseparts.js). `tools/tartu/blender/soften.py` runs by itself after the parts' bake.
+  (`kitFronts`, laid by houseparts.js). A painted house's sides that nobody has described get no paint there: the recipe draws them. `tools/tartu/blender/soften.py` runs by itself after the parts' bake.
 - `src/world/hml/walks.js`: the stones, slabs, setts, grass strips; what is drawn is what `world.addBump` lifts the wheels by.
 
 ## Checks

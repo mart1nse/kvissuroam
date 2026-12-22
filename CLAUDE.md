@@ -1699,6 +1699,28 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   handrail. The wall the car meets and the treads' heights are `valli.js`'s own, as they were.
 - Orident (Jakobi 40) keeps its breaking glass as it is: `src/world/orident.js` is not part of the remaster.
 
+## The Pärnu remaster in Blender, behind `?fin=1` (22 Dec 2026)
+Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever
+else was hand built. then move on to the city, starting from POI points and then moving to all other areas too. house fronts,
+real color, texture, 3d depth etc etc. pavement: type, high kerbs, sidewalks. greenery aswell, make it rich. use blender in all
+steps". `PRN_PREVIEW` in `src/city.js` is the one switch (`?city=parnu&fin=1`; `&prnrev=0` takes it off again); every new piece
+asks that, and a plain Pärnu page asks for none of its files.
+- Nothing a car meets changes on the Audru circuit, its rallycross or beside them (their records): walls, solids, kerbs, tyre
+  walls and garage doors are the old ones, only what is drawn over them is new. `node tools/toome-parity.mjs lap=audru` and
+  `lap=rx` (dev server; `from= to=` a part) compare the plain page and the flagged one; run both before a merge that touches
+  Audru, and `Q=fin=1 node tools/audru-garage-test.mjs` where the garages change.
+- How it is made: `tools/prn/blender/<page>.py` (`kit.py` the paints and the bake, `house.py` a house's walls, windows, cornices
+  and roofs) writes one page a place: `public/data/prn/bake/<page>.bin` (shapes), one 2048 colour picture and one of relief and
+  gloss, packed, with the shade of the models' own corners baked in. The game takes a page with `askPage` / `bakedPage`
+  (`src/world/prn/blend.js`) in a queued job and sets its units down with `createLay` (`stretch` along a line, `put` one),
+  merged a stretch at a time. `dress.js` lays bays, corners and cornices round a map block's walls, `plates.js` raised walks and
+  lawns (one raster the car is lifted by, `world.addBump`) with their kerbs and borders. A page that did not come leaves the
+  plain build standing.
+- A place that is not on a lap may change what a car meets (the Mud Baths' garden is a raised walk with high kerbs).
+- No Porsche name, crest or lettering at Audru.
+- Pictures: `node tools/prn/blend-shots.mjs <dir> "q=fin=1" [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
+  own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
+
 ## The Tallinn remaster in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "start blender revamp also in tallinn. first up - focus on the velodrome and its elements. then the spawn area. then
 ... all the POI points and all what has been created by hand previously. then ... the facades and real life location of and

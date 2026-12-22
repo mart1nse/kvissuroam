@@ -253,7 +253,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, goCity, DATA, api, countryOf, COUNTRY_NAMES, TOOME_PREVIEW } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, PRN_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES, TOOME_PREVIEW } from './city.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
@@ -313,6 +313,7 @@ import { fkVectors, fkWalls, createFkKart } from './world/tln/fkkart.js';
 import { createAudru } from './world/prn/audru.js';
 import { beachWalls, createBeach, sandClear } from './world/prn/beach.js';
 import { mudWalls, createMudBaths } from './world/prn/mudbaths.js';
+import { mudClear } from './world/prn/mudfine.js';
 import { oldTownWalls, createOldTown } from './world/prn/oldtown.js';
 import { centreWalls, createCentre } from './world/prn/centre.js';
 import { riverWalls, createRiver } from './world/prn/river.js';
@@ -2464,6 +2465,7 @@ async function boot() {
   // pavement or are left out (src/world/roadprops.js, 8 Dec 2026); the Audru circuit and rallycross keep theirs
   const parnuClear = (d) => {
     const out = sildClear(d);                     // Kesklinna sild's own lamps and rails are built by hand (src/world/prn/kesklinnasild.js)
+    if (PRN_PREVIEW) for (const id of mudClear(d)) out.add(id);   // (the preview's garden has its own lamps and benches)
     for (const id of sandClear(d)) out.add(id);   // the beach's lifeguard tower and a booth (src/world/prn/beach.js)
     if (params.get('roadprops') !== 'old') {
       roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: AUDRU_AREA });
@@ -2601,9 +2603,9 @@ async function boot() {
   // the sponsors' banners round it open their sites, the Anderson's ones counted as their own (src/world/prn/audruads.js, 'aa')
   if (audruPlace) bindAudruAds(() => audruPlace.adMeshes, camera, canvas, (id, url) => (id && adViews ? adViews.open(id, url) : window.open(url, '_blank', 'noopener')));
   prnHome = PARNU ? createAudruHome(scene, world) : null;   // the floating pills over Audru's spawn (src/world/prn/audruhome.js)
-  prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
-  prnPaddock = PARNU ? createAudruPaddock(scene, world, { shadows: !isTouch }) : null;   // the service yard, the paddock's tents, the pit lane's open garages and clutter (src/world/prn/audrupaddock.js)
-  prnEntry = PARNU ? createAudruEntry(scene, world, { shadows: !isTouch }) : null;   // the way in from road 102 to the paddock and the first hairpin's tyre and plank barrier (src/world/prn/audruentry.js)
+  prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch, shine: RICH && !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
+  prnPaddock = PARNU ? createAudruPaddock(scene, world, { shadows: !isTouch, shine: RICH && !isTouch, phone: isTouch }) : null;   // the service yard, the paddock's tents, the pit lane's open garages and clutter (src/world/prn/audrupaddock.js)
+  prnEntry = PARNU ? createAudruEntry(scene, world, { shadows: !isTouch, shine: RICH && !isTouch, phone: isTouch }) : null;   // the way in from road 102 to the paddock and the first hairpin's tyre and plank barrier (src/world/prn/audruentry.js)
   prnBeach = PARNU ? createBeach(scene, world, { shadows: !isTouch }) : null;   // Rannahotell, the Mud Baths, the beach café (src/world/prn/beach.js)
   prnMud = PARNU ? createMudBaths(scene, world, { shadows: !isTouch }) : null;   // the Mud Baths' old house, its garden and Suve Steffani (src/world/prn/mudbaths.js)
   prnOldTown = PARNU ? createOldTown(scene, world, { shadows: !isTouch }) : null;   // Tallinn Gate, the Red Tower, the two churches (src/world/prn/oldtown.js)

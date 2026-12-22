@@ -20,6 +20,9 @@ import { still } from '../../still.js';
 import { addHouseColours, leafyPlants } from '../streetkit.js';
 import { kit } from './beach.js';
 import { painter } from '../houseskin.js';
+import { PRN_PREVIEW } from '../../city.js';
+import { askPage, bakedPage, pageMaterial, createLay } from './blend.js';
+import { layPits } from './pitsfine.js';
 
 const WHITE = 0xeeeee9, ROOF = 0x6c7075, ROOF_SE = 0x7b7f85, TERRACE = 0x5d6065, RED = 0xc23b35, STEP = 0x8f9196;
 const DARK = 0x33363c, POLE = 0x9aa0a8, HVAC = 0xc5c8cc, POT = 0x3d4046, FLAG = 0xf2f0ea;
@@ -69,6 +72,34 @@ export function pitDoors() {
   }
   return out;
 }
+
+// what stops a car by the pit buildings (the map's own blocks aside): the pots at the tower's foot, the stairs, the
+// paddock's lamp posts and flags
+const lampAt = (k) => W(SE0 + (SE1 - SE0) / 21 * k, PAD + 2.2), flagAt = (k) => W(-17.0 + k * 1.5, PAD + 3.2), potAt = (k) => W(TOWER.r0 + 1.3 + k * 2.3, TOWER.p1 + 0.65);
+function pitsSolids(world) {
+  const out = [];
+  for (let k = 0; k < 5; k++) { const q = potAt(k); out.push({ x: q[0], z: q[1], yaw: YAW, hx: 0.3, hz: 0.3, tall: 1 }); }
+  {
+    const rIn = TOWER.r0 - 0.12, rOut = rIn - 1.5, pa = TOWER.p1 - 2.0, pb = TOWER.p0 - 0.1;
+    const foot = W((rIn + rOut) / 2, pa), mid = W((rIn + rOut) / 2, (pa + pb) / 2);
+    out.push({ x: mid[0], z: mid[1], yaw: YAW, hx: 0.8, hz: (pa - pb) / 2, tall: ROOF_419.pad - world.heightAt(foot[0], foot[1]) });
+  }
+  for (let k = 2; k <= 20; k += 2) { const q = lampAt(k); out.push({ x: q[0], z: q[1], yaw: YAW, hx: 0.12, hz: 0.12, tall: 9 }); }
+  for (let k = 0; k < 6; k++) { const q = flagAt(k); out.push({ x: q[0], z: q[1], yaw: YAW, hx: 0.06, hz: 0.06, tall: 6 }); }
+  return out;
+}
+
+// the stretches of a row's face as straight pieces, each with its way out
+const stretches = (pts, side) => {
+  const list = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    let n = [-u[1], u[0]];
+    if (n[0] * side[0] + n[1] * side[1] < 0) n = [-n[0], -n[1]];
+    list.push({ a, len, u, n });
+  }
+  return list;
+};
 
 // the map's blocks there: white with dark grey roofs, no made-up windows; the tower's block hidden (built by hand)
 export function audruPitsWalls(walls) {
@@ -195,14 +226,17 @@ const tag = (n) => [0.44, 0.44, '#c23b35', (P) => P.text(String(n), 0.22, 0.21, 
 
 const sKey = (key) => { const [n, S] = key.split(':'); return [n, +S]; };
 
-function* build(world, group, shadows) {
+function* build(world, group, shadows, shine) {
   const K = kit(world, group, shadows), { CK, p, bar } = K;
+  K.solids.push(...pitsSolids(world));
+  // (the preview's Blender page of these buildings; null: the painted cells and boxes below)
+  const fine = PRN_PREVIEW ? yield* bakedPage('pits') : null, flags = fine ? yield* bakedPage('audru') : null;
   const cell = (key) => { const [w, h, base, draw, ppm = 26] = key[0] === 'n' ? [...tag(+key.slice(1)), 70] : key[0] === 's' ? [...shrunk(...sKey(key)), 40] : CELLS[key]; return CK.cell(key, w, 0, h, base, draw, ppm); };
   const gAt = (q, n, out = 1.5) => world.heightAt(q[0] + n[0] * out, q[1] + n[1] * out);
   // a cell laid flat on the wall: centred at c along u, its foot y over gy, on n's side
   // (`w`: as wide as that, the cell stretched to it)
   function put(key, c, u, n, gy, y = 0, w = 0) {
-    const C = cell(key), o = key[0] === 's' ? 0.09 : 0.07, hw = (w || C.w) / 2;
+    const C = cell(key), o = key[0] === 's' ? (fine ? 0.175 : 0.09) : 0.07, hw = (w || C.w) / 2;
     let a = [c[0] - u[0] * hw + n[0] * o, c[1] - u[1] * hw + n[1] * o], b = [c[0] + u[0] * hw + n[0] * o, c[1] + u[1] * hw + n[1] * o];
     if (-(b[1] - a[1]) * n[0] + (b[0] - a[0]) * n[1] < 0) [a, b] = [b, a];
     const cut = key[0] === 's' && CUT[sKey(key)[0]];
@@ -223,6 +257,33 @@ function* build(world, group, shadows) {
     for (let i = 0; i <= k; i++) p.box(0.07, 1.1, 0.07, RED, a[0] + (b[0] - a[0]) * i / k, y + 0.55, a[1] + (b[1] - a[1]) * i / k);
   }
   const out = (q, s) => [q[0] + PN[0] * s, q[1] + PN[1] * s];         // (a step across the row)
+  if (fine) {
+    const phone = !shadows, nwPad = stretches(NW_PAD, PN).reverse(), nwPit = stretches(NW_PIT, [-PN[0], -PN[1]]).reverse();
+    const c = W((TOWER.r0 + TOWER.r1) / 2, (TOWER.p0 + TOWER.p1) / 2), g0 = world.heightAt(c[0], c[1]), l = W((LOW[0] + LOW[1]) / 2, (PIT + TOWER.p0) / 2), gl = world.heightAt(l[0], l[1]);
+    // (the tower's and its low block's own bodies behind the squares: the map's block for them is hidden)
+    p.box(TOWER.r1 - TOWER.r0 - 0.34, TOWER.tall - 0.12, TOWER.p1 - TOWER.p0 - 0.34, 0x4a4c50, c[0], g0 + TOWER.tall / 2 - 0.08, c[1], YAW);
+    p.box(LOW[1] - LOW[0], ROOF_LOW + 0.08 - (gl - 0.3), TOWER.p0 - PIT, 0xdcdad4, l[0], (ROOF_LOW + 0.08 + gl - 0.3) / 2, l[1], YAW);
+    const lay = yield* layPits(fine, world, { W, R, PN, YAW, PIT, PAD, SE0, SE1, TWO0, TWO1, B419, LOW, TOWER, nwPad, nwPit, open: PIT_OPEN, ends: { near: [NW_PAD.at(-1), NW_PIT.at(-1)], far: [NW_PAD[0], NW_PIT[0]] } }, { phone });
+    const mPN = [-PN[0], -PN[1]];
+    for (let k = 0; k < 21; k++) { const num = 21 - k, sg = SE_SIGNS[num], cl = W(SE0 + seBay * (k + 0.5), PIT); if (sg) sign(sg[0], 'se', W(SE0 + seBay * (k + 0.5) + sg[1], PIT), R, mPN, gAt(cl, mPN) - 0.03); }
+    let door = 0;
+    for (const s of nwPit) {
+      if (s.len < 4.5) continue;
+      const c2 = [s.a[0] + s.u[0] * s.len / 2, s.a[1] + s.u[1] * s.len / 2], sg = NW_SIGNS[++door];
+      if (sg) sign(sg[0], 'nw', [c2[0] + s.u[0] * sg[1], c2[1] + s.u[1] * sg[1]], s.u, s.n, gAt(c2, s.n) - 0.03);
+    }
+    const mat = pageMaterial(fine, { shine, env: 1.1 });
+    for (const m of yield* lay.meshes(mat, { shadows })) { group.add(m); yield; }
+    if (flags) {
+      const fl = createLay(flags, { cell: 200, name: 'paddock flags' });
+      for (let k = 0; k < 6; k++) { const q = flagAt(k); fl.put('flag', q[0], world.heightAt(q[0], q[1]), q[1], YAW + 0.15 * Math.sin(k * 2.3), 1, { sy: 0.85 }); }
+      for (const m of yield* fl.meshes(pageMaterial(flags, { shine }), { shadows })) group.add(m);
+    }
+    const leafy = leafyPlants(group, shadows);
+    if (leafy.ok) for (let k = 0; k < 5; k++) { const q = potAt(k); leafy.thuja(q[0], world.heightAt(q[0], q[1]) + 0.44, q[1], 1.7, 0.34, k); }
+    leafy.finish();
+    return yield* K.finish();
+  }
   // (the tall cells first: the small atlas is filled row by row, and the signs' low rows go in the room left at its foot)
   for (const k of ['go', 'gw', 'gd']) cell(k);
   const mR = [-R[0], -R[1]], mPN = [-PN[0], -PN[1]];
@@ -266,10 +327,9 @@ function* build(world, group, shadows) {
     // thujas in pots at the tower's foot, to the paddock
     const leafy = leafyPlants(group, shadows);
     for (let k = 0; k < 5; k++) {
-      const q = W(TOWER.r0 + 1.3 + k * 2.3, TOWER.p1 + 0.65), gy = world.heightAt(q[0], q[1]);
+      const q = potAt(k), gy = world.heightAt(q[0], q[1]);
       p.box(0.55, 0.5, 0.55, POT, q[0], gy + 0.25, q[1], YAW);
       if (leafy.ok) leafy.thuja(q[0], gy + 0.48, q[1], 1.5, 0.32, k);
-      K.solids.push({ x: q[0], z: q[1], yaw: YAW, hx: 0.3, hz: 0.3, tall: 1 });
     }
     leafy.finish();
   }
@@ -301,8 +361,6 @@ function* build(world, group, shadows) {
     }
     // the landing's posts down to the ground at its top end
     for (const r of [rIn, rOut]) { const q = W(r, pb + 0.3); p.box(0.12, top - g, 0.12, RED, q[0], (top + g) / 2, q[1], YAW); }
-    const mid = W((rIn + rOut) / 2, (pa + pb) / 2);
-    K.solids.push({ x: mid[0], z: mid[1], yaw: YAW, hx: 0.8, hz: run / 2, tall: top - g });
   }
   yield;
 
@@ -360,16 +418,6 @@ function* build(world, group, shadows) {
   // ---- the north west row along the bend: a garage on each stretch of its paddock face (two on the long ones),
   // numbered on from 24 by the tower's side; a sectional door on each stretch to the pit lane
   {
-    const stretches = (pts, side) => {
-      const list = [];
-      for (let i = 0; i + 1 < pts.length; i++) {
-        const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
-        let n = [-u[1], u[0]];
-        if (n[0] * side[0] + n[1] * side[1] < 0) n = [-n[0], -n[1]];
-        list.push({ a, len, u, n });
-      }
-      return list;
-    };
     let num = 24;
     for (const s of stretches(NW_PAD, PN).reverse()) {
       const k = s.len > 13 ? 2 : 1;
@@ -395,24 +443,23 @@ function* build(world, group, shadows) {
   // ---- along the paddock: lamp posts by the south east row, a row of plain white flags by the north west block
   {
     for (let k = 2; k <= 20; k += 2) {
-      const r = SE0 + (SE1 - SE0) / 21 * k, q = W(r, PAD + 2.2), g = world.heightAt(q[0], q[1]), arm = out(q, -0.6);
+      const q = lampAt(k), g = world.heightAt(q[0], q[1]), arm = out(q, -0.6);
       p.box(0.16, 9.0, 0.16, POLE, q[0], g + 4.5, q[1], YAW);
       p.box(0.12, 0.1, 1.3, POLE, (q[0] + arm[0]) / 2, g + 8.9, (q[1] + arm[1]) / 2, YAW);
       p.box(0.36, 0.14, 0.6, 0x5a5e66, arm[0], g + 8.8, arm[1], YAW);
-      K.solids.push({ x: q[0], z: q[1], yaw: YAW, hx: 0.12, hz: 0.12, tall: 9 });
     }
     for (let k = 0; k < 6; k++) {
-      const q = W(-17.0 + k * 1.5, PAD + 3.2), g = world.heightAt(q[0], q[1]), fl = [q[0] + R[0] * 0.38, q[1] + R[1] * 0.38];
+      const q = flagAt(k), g = world.heightAt(q[0], q[1]), fl = [q[0] + R[0] * 0.38, q[1] + R[1] * 0.38];
       p.box(0.05, 6.2, 0.05, POLE, q[0], g + 3.1, q[1], YAW);
       p.box(0.7, 3.4, 0.02, FLAG, fl[0], g + 4.2, fl[1], YAW);
-      K.solids.push({ x: q[0], z: q[1], yaw: YAW, hx: 0.06, hz: 0.06, tall: 6 });
     }
   }
   yield* K.finish();
 }
 
-export function createAudruPits(scene, world, { shadows = true } = {}) {
+export function createAudruPits(scene, world, { shadows = true, shine = false } = {}) {
   let built = false;
+  if (PRN_PREVIEW) askPage('pits');
   return {
     info: () => ({ built }),
     update(car) {
@@ -421,7 +468,7 @@ export function createAudruPits(scene, world, { shadows = true } = {}) {
       const group = still(new THREE.Group());
       group.name = 'audru pits';
       scene.add(group);
-      jobs.add(function* () { yield* build(world, group, shadows); }, 'audru pits');
+      jobs.add(function* () { yield* build(world, group, shadows, shine); }, 'audru pits');
     },
   };
 }

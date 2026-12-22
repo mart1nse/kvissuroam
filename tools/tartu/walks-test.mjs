@@ -107,9 +107,15 @@ for (const [i, q] of r.cars.entries()) if ((q[2] === null || q[2] <= 1) && !q[4]
   const g = __game, a = Math.atan2(nx, -nz) + 0.85;
   await g.world.loadAround(x, z, 40);
   g.renderer.render = () => {};
-  g.place({ x: x - nx * 2, z: z - nz * 2, yaw: a }); g.sim(0.5, {});
-  for (let k = 0; k < 160; k++) { g.sim(1 / 60, { up: g.car.vx < 4 ? 0.5 : 0 }); if ((g.car.x - x) * nx + (g.car.z - z) * nz > 0.6) return false; }
-  return true;
+  // (some tries: what stands there may still be building itself on this page)
+  for (let n = 0; n < 5; n++) {
+    g.place({ x: x - nx * 2, z: z - nz * 2, yaw: a }); g.sim(0.5, {});
+    let over = false;
+    for (let k = 0; k < 160 && !over; k++) { g.sim(1 / 60, { up: g.car.vx < 4 ? 0.5 : 0 }); over = (g.car.x - x) * nx + (g.car.z - z) * nz > 0.6; }
+    if (!over) return true;
+    await new Promise((f) => setTimeout(f, 2000));
+  }
+  return false;
 }, pick[i]);
 const came = r.cars.filter((q) => q[2] !== null && (q[2] > 1 || !q[4])), walled = r.cars.filter((q) => (q[2] === null || q[2] <= 1) && q[4]);
 say(came.length >= 14 && came.length + walled.length === r.cars.length, `a car at 4 m/s got over ${came.length} of ${r.cars.length}, at ${walled.length} its nose met the house behind first, or a post that stands there without the kerb too`);

@@ -142,19 +142,6 @@ def walls_of(s, a, e):
     return out, used
 
 
-_lap = None
-
-
-def by_lap(ws, r=45.0):
-    """Does a wall of it come within r metres of the Toomemägi lap? Those houses are the remaster's (src/world/relief.js)."""
-    global _lap
-    if _lap is None:
-        import json
-        _lap = np.array([p[:2] for p in json.load(open(os.path.join(DATA, '..', '..', 'src', 'race', 'track.json')))['pts']], float)
-    q = np.concatenate([np.stack([w['x'] + w['ux'] * t, w['z'] + w['uz'] * t], 1) for w in ws for t in [np.linspace(0, w['L'], 2 + int(w['L'] / 8))]])
-    return bool((np.hypot(q[:, None, 0] - _lap[None, :, 0], q[:, None, 1] - _lap[None, :, 1]) < r + 3).any())
-
-
 def simplify(pts, tol=0.05):
     """A line without the corners it runs straight through."""
     r = [pts[0]]

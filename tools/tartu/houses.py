@@ -1,12 +1,13 @@
 """How the game draws the houses of Tartu's centre and Karlova under ?city=tartu&fin=1 (22 Dec 2026, Martin: "perhaps try the
-city centre streets and houses lika kuuni, ruutli magasiini and all the neghbourhood, also do karlova aswell").
+city centre streets and houses lika kuuni, ruutli magasiini and all the neghbourhood, also do karlova aswell"), and along the
+Toomemagi lap (the same day: "essentially all of it. start with the toomemagi lap").
 
     python tools/tartu/houses.py             # all squares, two minutes; TT (/tmp/tt) has etak.json and osm.json (README)
     python tools/tartu/houses.py 4_8         # one of them (they can run side by side)
 
 The Land Board's houses are already on the map (public/data/sec), real roofs and all, but as bare triangles: a wall did not
 know where it begins and ends, so the generic windows ran on through the corners. Here each house gets a recipe (its kind,
-storeys, colours: read off street photographs for 600 of them, looks.txt; by its neighbours, its size and its use for the
+storeys, colours: read off street photographs for 980 of them, looks.txt; by its neighbours, its size and its use for the
 rest) and each wall that stands on the ground its ends, its top line, its windows' columns, its door. The roofs' own edges
 get eaves. Nothing solid: the world's walls and roofs are the map's as before.
 Writes public/data/tartu/houses/<square>.bin and looks.bin (src/world/tartu/houses.js reads them), gzipped:
@@ -25,6 +26,7 @@ import gzip
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import sys
@@ -42,7 +44,7 @@ import walls as W                                 # noqa: E402
 
 TT = os.environ.get('TT', '/tmp/tt')
 OUT = os.path.join(W.DATA, 'tartu', 'houses')
-SQUARES = [(3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
+SQUARES = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
 KIND = {k: i for i, k in enumerate('shed timber cottage stonetimber classic plaster block silicate redbrick element modern modernwood hall office'.split())}
 WOOD = {'shed', 'timber', 'cottage', 'stonetimber', 'modernwood'}
 #          storey, plinth lo/hi, eave, rake, pitch of windows
@@ -72,6 +74,44 @@ def read_looks():
         f = ln.split()
         out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=hexrgb(f[4]), **{k: hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))
     return out
+
+
+def read_painted():
+    """What the houses painted by hand are painted as (tools/tartu/painted.mjs), by their square."""
+    out = {}
+    kinds = dict(wood='timber', plaster='plaster', brick='redbrick', stone='classic', smooth='modern', glass='office')
+    f = os.path.join(HERE, 'painted.txt')
+    for ln in open(f) if os.path.exists(f) else []:
+        q = ln.split()
+        if not q or q[0][0] == '#':
+            continue
+        c = lambda v: None if v == '-' else hexrgb(v)
+        kind = kinds[q[5]]
+        out.setdefault(tuple(int(v) for v in q[0].split('_')), []).append(dict(base=int(q[1]), x=float(q[2]), z=float(q[3]), r=float(q[4]), kind='stonetimber' if q[6] == 'wood' and kind != 'timber' else kind, wall=c(q[7]), t=c(q[8]), g=c(q[9]), n=int(q[10]) or None))
+    return out
+
+
+def laid_fronts():
+    """The fronts two places on the lap hang before their houses by hand, up to a height of their own (world metres): an
+    eave of the map's roof under that height would cut through the paint."""
+    out = []
+    for f in ('vallistreet', 'baeristreet'):
+        text = open(os.path.join(HERE, '..', '..', 'src', 'race', f + '.js')).read()
+        skip = set(re.findall(r"'(\w+)'", (re.search(r'const GUESSED = new Set\(\[(.*?)\]\)', text, re.S) or [0, ''])[1]))
+        for m in re.finditer(r'^  (\w+): \{ a: \[([\d.]+), ([\d.]+)\], b: \[([\d.]+), ([\d.]+)\],(?: y: [\d.]+,)? top: ([\d.]+) \}', text, re.M):
+            if m[1] not in skip:
+                out.append((m[1], *(float(v) for v in m.groups()[1:])))
+    return out
+
+
+def under_front(laid, x, z, y):
+    for name, ax, az, bx, bz, top in laid:
+        l = math.hypot(bx - ax, bz - az)
+        ux, uz = (bx - ax) / l, (bz - az) / l
+        t = (x - ax) * ux + (z - az) * uz
+        if -0.2 < t < l + 0.2 and abs((x - ax) * uz - (z - az) * ux) < 0.8 and y < top - 0.35:
+            return name
+    return None
 
 
 def footprint(P, K):
@@ -179,8 +219,9 @@ def corners(ws):
                 w['p1'] = v
 
 
-def build(key, looks, near, etak, osm, shops, streets, table):
+def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     s = W.load(key)
+    cut = {}
     H = []
     for a, e in W.houses(s):
         P = s['P'][a:e].reshape(-1, 3, 3)
@@ -193,7 +234,7 @@ def build(key, looks, near, etak, osm, shops, streets, table):
         c0 = s['C'][a:e]
         if (((c0 == [70, 70, 74]).all(1)) | ((c0 == [60, 60, 64]).all(1))).mean() > 0.3:
             continue
-        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=W.by_lap(ws), base=s['B'][a] * 0.01))
+        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, base=s['B'][a] * 0.01))
     all_fp = near['fp']
     tree = near['tree']
     for h in H:
@@ -243,6 +284,34 @@ def build(key, looks, near, etak, osm, shops, streets, table):
         if 'look' not in bh:
             n_read += 1
         bh['look'] = l
+    # the ones painted by hand: what the paint is, for the sides it leaves
+    n_paint = 0
+    for l in painted.get(key, []):
+        c = [(math.hypot(h['c'].x - l['x'], h['c'].y - l['z']), i) for i, h in enumerate(H) if abs(h['base'] * 100 - l['base']) < 1.5]
+        d, i = min(c, default=(99, 0))
+        if d > l['r'] + 6:
+            continue
+        # (drawn stroke by stroke: a new building of its own, the paint says no colour for it)
+        if l['wall'] is None:
+            if 'look' not in H[i]:
+                H[i]['look'] = dict(x=l['x'], z=l['z'], kind='modern', n=None, wall=[120, 116, 112])
+            continue
+        h = H[i]
+        old = h.get('look', {})
+        q = dict(x=l['x'], z=l['z'], kind=l['kind'], wall=l['wall'], n=l['n'] or old.get('n'), hand=True)
+        # (two storeys of plaster and a flat roof are not a tenement: the photograph's own word stands where it is of the same stuff)
+        if old and (old['kind'] in WOOD) == (l['kind'] in WOOD) and (old['kind'] == 'redbrick') == (l['kind'] == 'redbrick'):
+            q['kind'] = old['kind']
+        elif l['kind'] == 'plaster' and h['eaves'] > 9.6:
+            q['kind'] = 'block'
+        for k in 'tg':
+            if l[k]:
+                q[k] = l[k]
+        for k in 'rd':
+            if k in old:
+                q[k] = old[k]
+        h['look'] = q
+        n_paint += 1
     pool = {}
     read = [h for h in H if 'look' in h]
     for sq in looks.values():
@@ -272,10 +341,8 @@ def build(key, looks, near, etak, osm, shops, streets, table):
 
     tri = np.zeros(s['nv'] // 3, np.uint8)
     hs, wl8, wl16, pts, eav, chim = [], [], [], [], [], []
-    count = dict(read=n_read)
+    count = dict(read=n_read, painted=n_paint)
     for h in H:
-        if h['lap']:
-            continue
         corners(h['ws'])
         others = [all_fp[i] for i in tree.query(h['fp'].buffer(24)) if all_fp[i].intersection(h['fp']).area < 0.6 * all_fp[i].area]
         front = []
@@ -327,7 +394,7 @@ def build(key, looks, near, etak, osm, shops, streets, table):
         lum = sum(l['wall']) / 3
         ch = max(l['wall']) - min(l['wall'])
         k = 0.84 * (1 if ch < 80 else (80 + (ch - 80) * 0.45) / ch)
-        wall = [int(v * k + (lum * 0.5 + 95) * 0.16 + lum * (0.84 - k)) for v in l['wall']]
+        wall = l['wall'] if l.get('hand') else [int(v * k + (lum * 0.5 + 95) * 0.16 + lum * (0.84 - k)) for v in l['wall']]
         trim = l.get('t') or ([min(255, int(v + (236 - v) * 0.72)) for v in wall] if kind in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic') else [min(255, int(v * 1.12 + 6)) for v in wall])
         # the air photograph's own colour of the roof, a little livened: what it says is grey stays grey
         roof = l.get('r') or [int(min(200, max(45, v))) for v in h['roofrgb']]
@@ -439,6 +506,10 @@ def build(key, looks, near, etak, osm, shops, streets, table):
                 mid = Point(w['x'] + w['ux'] * sm + w['nx'] * (o + 0.25), w['z'] + w['uz'] * sm + w['nz'] * (o + 0.25))
                 if any(p.intersects(mid) for p in others) or h['fp'].contains(mid):
                     continue
+                name = under_front(laid, w['x'] + w['ux'] * sm, w['z'] + w['uz'] * sm, ym)
+                if name:
+                    cut[name] = cut.get(name, 0) + 1
+                    continue
                 lines.append(dict(w=w, sa=sa, ya=ya, sb=sb, yb=yb, g=g, o=o))
         for ln in lines:
             w = ln['w']
@@ -501,11 +572,13 @@ def build(key, looks, near, etak, osm, shops, streets, table):
     z = gzip.compress(b, 9, mtime=0)
     open(os.path.join(OUT, f'{key[0]}_{key[1]}.bin'), 'wb').write(z)
     print(key, 'houses', len(hs), 'of', len(H), 'walls', len(wl8), 'points', len(pts), 'eaves', len(eav), 'chimneys', len(chim), f'{len(z) / 1024:.0f} KB', count, 'triangles kept', int((tri == 0).sum()), 'roof', int((tri == 1).sum()), 'dropped', int((tri == 2).sum()), 'odd', int((tri == 3).sum()))
+    if cut:
+        print('   no eaves behind the laid fronts', ' '.join(sorted(cut)))
 
 
 def main():
     only = {tuple(int(v) for v in a.split('_')) for a in sys.argv[1:]}
-    looks = read_looks()
+    looks, painted, laid = read_looks(), read_painted(), laid_fronts()
     fp = []
     for k in {(a + i, b + j) for a, b in SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}:
         if not os.path.exists(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
@@ -546,7 +619,7 @@ def main():
         if only and k not in only:
             continue
         table = []
-        build(k, looks, near, etak, osm, {(k, *c): v for c, v in shops.items()}, streets, table)
+        build(k, looks, near, etak, osm, {(k, *c): v for c, v in shops.items()}, streets, table, painted, laid)
         open(os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin'), 'wb').write(b''.join(table))
     # looks.bin is every square's rows in one, from what each run left in TT (so the squares can be run side by side)
     got = [open(f, 'rb').read() if os.path.exists(f) else None for f in [os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin') for k in SQUARES]]

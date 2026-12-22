@@ -10,6 +10,7 @@ import { markGround, LOOK } from './groundlook.js';
 import { jobs } from '../jobs.js';
 import { RICH_LOOK, RICH_TOWN } from '../city.js';
 import { lawnFloorOn } from './terrain.js';
+import { noteWall } from './houseskin.js';
 
 // A road frame over a centre line that runs steadily along one map axis (0: x, 1: z). at(t, lat) gives the
 // point at map coordinate t along that axis, `lat` metres sideways (+: to the left of the direction of travel).
@@ -329,7 +330,7 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
     const [x, z] = W.at((s0 + s1) / 2, off + thick / 2);
     p.box(s1 - s0, y1 - y0, thick, hex, x, W.y + (y0 + y1) / 2, z, W.yaw);
   };
-  const face = (W, hex, y0 = -1, y1 = W.top - W.y + 0.03) => slab(W, -0.04, W.len + 0.04, y0, y1, 0.03, 0.09, hex);
+  const face = (W, hex, y0 = -1, y1 = W.top - W.y + 0.03) => { noteWall(W); slab(W, -0.04, W.len + 0.04, y0, y1, 0.03, 0.09, hex); };
   // a window: frame, glass, `bars` uprights and `rails` cross bars
   const win = (W, s0, s1, y0, y1, { bars = 0, rails = 0, frame = KIT.frame, glass = KIT.glass, fw = 0.08, off = 0.12 } = {}) => {
     slab(W, s0 - fw, s1 + fw, y0 - fw, y1 + fw, off, 0.05, frame);

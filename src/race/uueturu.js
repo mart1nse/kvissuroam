@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { Parts, BOX } from './landmarks.js';
 import { leafyPlants } from '../world/streetkit.js';
+import { noteWall } from '../world/houseskin.js';
 
 const ZEBRAS = [
   { i: 2303.5, w: 4.0 },                                    // across Vanemuise, before the junction
@@ -187,7 +188,7 @@ export function createUueturu(world, group) {
       for (let k = 1; k <= bars; k++) slab(W, s0 + (s1 - s0) * k / (bars + 1) - 0.04, s0 + (s1 - s0) * k / (bars + 1) + 0.04, y0, y1, 0.2, 0.04, COL.frame);
     };
     // the wall itself, and a pale plinth that follows the ground
-    const face = (W) => slab(W, 0, W.len, Math.min(g(W.at(0, 0.5)), g(W.at(W.len, 0.5))) - 1, W.top + 0.05, 0.03, 0.11, COL.wall);
+    const face = (W) => { noteWall(W); slab(W, 0, W.len, Math.min(g(W.at(0, 0.5)), g(W.at(W.len, 0.5))) - 1, W.top + 0.05, 0.03, 0.11, COL.wall); };
     const plinth = (W, s0 = 0, s1 = W.len, off = 0.14) => {
       const n = Math.max(1, Math.round((s1 - s0) / 5));
       for (let k = 0; k < n; k++) {

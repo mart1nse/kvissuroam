@@ -1,7 +1,8 @@
 """The pieces Tartu's hand-made places share, made in Blender (Martin, 22 Dec 2026: "review all the elements that have been
-created by hand earlier, and use blender to convert these. essentially all of it"): bus shelters first.
+created by hand earlier, and use blender to convert these. essentially all of it"): bus shelters, and the two
+writers of Vallikraavi.
 
-    /path/to/python-with-bpy tools/tartu/blender/kit.py [--samples 48] [--only shelter]
+    /path/to/python-with-bpy tools/tartu/blender/kit.py [--samples 48] [--only writers] (one unit: a file in /tmp to look at)
 
 The shapes, the baked contact shade and the file are street.py's own (see its head); this one writes public/data/tartu/
 bake/kit.bin. A piece whose colour the game gives (a shelter's frame, a fence's boards) is made in white: what the file
@@ -9,6 +10,7 @@ keeps is its shade, and the game multiplies the colour in. Frame: x along the th
 """
 import math
 
+import figures as F
 import street as S
 from street import bar, loft, pipe, poly, shade, turned
 
@@ -118,8 +120,36 @@ def shelter_kroon(k):
     shelter(k, L=4.0, D=1.4, H=2.37, back=[-2, 0, 2], front=[-2, 0, 2], advert=False, board=False, ends=(True, True), over=(0.25, 0.25, 0.28, 0.225), bench=(0.0, 0.65), table=False)
 
 
+# ------------------------------------------------------------------ the two writers on Vallikraavi (src/race/valli.js; u along the bench, v towards the oncoming cars)
+def writers(k):
+    """Wilde and Vilde (Tiiu Kirsipuu, 1999), life size, at the ends of a long granite bench on three granite steps, each
+    turned to the other over the free place between them; behind them a cast iron lamp. The steps and where all of it
+    stands are the game's first shapes'."""
+    G = (0x9b8f8c, 0xa39794, 0x958986, 0x9e9290)
+    n = 0
+    for y0, y1, hu, v0, v1, cuts in ((-0.35, 0.16, 2.1, -1.2, 1.8, 4), (0.16, 0.32, 1.8, -1.1, 1.3, 3), (0.32, 0.48, 1.5, -1.0, 0.8, 3)):
+        w = 2 * hu / cuts                                   # slabs with open joints, their edges eased
+        for i in range(cuts):
+            bar(k, -hu + i * w + 0.004, -hu + (i + 1) * w - 0.004, v0, v1, y0, y1, G[n % 4], 0.016, 'stone'); n += 1
+    for g in (-1, 1): bar(k, g * 0.92 - 0.14, g * 0.92 + 0.14, -0.52, -0.1, 0.475, 0.8, G[1], 0.012, 'stone', along='y')
+    bar(k, -1.4, 1.4, -0.6, -0.04, 0.8, 0.92, G[0], 0.02, 'stone')
+    for who, g in ((F.wilde, -1), (F.vilde, 1)):
+        F.cast(k, 'bronze', who(), 2600, F.seated(-g * 0.62, g * 0.82, -0.36, 0.92))
+    C = 0x2e2b31
+    turned(k, [(0.11, 0.47), (0.11, 0.53), (0.085, 0.57), (0.08, 0.78), (0.06, 0.84), (0.066, 0.87), (0.05, 0.91), (0.04, 1.6), (0.048, 1.63), (0.04, 1.66), (0.03, 2.72), (0.05, 2.76), (0.09, 2.8)], 10, C, 0, -1.0, to='bronze')
+    for a in range(4):                                      # the lamp: four panes in a light frame, a little roof and its finial
+        c, s = math.cos(a * math.pi / 2), math.sin(a * math.pi / 2)
+        P = lambda r, t, y: (r * c - t * s, -1.0 + r * s + t * c, y)
+        k.poly('bronze', [[P(0.082, -0.082, 2.8), P(0.082, 0.082, 2.8), P(0.125, 0.125, 3.08), P(0.125, -0.125, 3.08)]], 0xf3dcae, (c, s, 0))
+        k.poly('bronze', [[P(0.155, -0.155, 3.08), P(0.155, 0.155, 3.08), P(0.03, 0.03, 3.2), P(0.03, -0.03, 3.2)]], C, (c, s, 0.8))
+        pipe(k, [P(0.085, 0.085, 2.8), P(0.128, 0.128, 3.08)], 0.01, 4, C, 'bronze')
+        pipe(k, [P(0.128, -0.128, 3.08), P(0.128, 0.128, 3.08)], 0.013, 4, C, 'bronze')
+    turned(k, [(0.03, 3.19), (0.014, 3.22), (0.026, 3.25), (0.0001, 3.31)], 8, C, 0, -1.0, to='bronze')
+
+
 SHELTER = ('frame', 'roof', 'board', 'own', 'bench', 'legs')
-UNITS = [('shelter', ['shelter'], shelter, SHELTER), ('shelterlai', ['shelterlai'], shelter_lai, SHELTER), ('shelterkroon', ['shelterkroon'], shelter_kroon, SHELTER)]
+UNITS = [('shelter', ['shelter'], shelter, SHELTER), ('shelterlai', ['shelterlai'], shelter_lai, SHELTER), ('shelterkroon', ['shelterkroon'], shelter_kroon, SHELTER),
+         ('writers', ['writers'], writers, ('stone', 'bronze'))]
 
 if __name__ == '__main__':
     S.main(UNITS, 'kit')

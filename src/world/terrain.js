@@ -1210,6 +1210,17 @@ function groundMaterial(map, detail, overview, mask, top = null) {
   return mat;
 }
 
+// A raised pavement reaches a step past its map square's border. Built before the next square is in, those corners took the
+// far ground's height, metres off (a spike of paving 3 m high at the lap's first corner): they take the border's own.
+function borderHeights(world, s, S, tris) {
+  for (let k = 0; k < tris.length; k += 3) {
+    const x = tris[k], z = tris[k + 2];
+    if ((x >= s.x0 && x < s.x0 + S && z >= s.z0 && z < s.z0 + S) || world.ready(x, z)) continue;
+    const bx = Math.min(Math.max(x, s.x0), s.x0 + S - 0.01), bz = Math.min(Math.max(z, s.z0), s.z0 + S - 0.01);
+    tris[k + 1] += world.heightAt(bx, bz) - world.heightAt(x, z);
+  }
+}
+
 export function createTerrain(world, renderer, opts) {
   const { meta } = world;
   const group = new THREE.Group();
@@ -1623,6 +1634,7 @@ export function createTerrain(world, renderer, opts) {
         // (their u four over as a span's top, gSpan: a footway over a river is a bridge's, and the banks' silt stays off it)
         const kt = world.bumpTops ? world.bumpTops(x0, z0, tile) : null;
         if (kt) {
+          if (TOOME_PREVIEW) borderHeights(world, s, S, kt);
           const kuv = new Float32Array((kt.length / 3) * 2);
           for (let k = 0, q = 0; k < kt.length; k += 3, q += 2) { kuv[q] = (kt[k] - x0) / tile + 4; kuv[q + 1] = 1 - (kt[k + 2] - z0) / tile; }
           const kg = new THREE.BufferGeometry();

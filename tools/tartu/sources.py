@@ -16,7 +16,7 @@ import shapefile
 from pyproj import Transformer
 
 E0, N0 = 657800, 6477150                                          # the game's x = E - E0, z = N0 - N
-BOX = (658800, 6472100, 660750, 6475500)                          # W, S, E, N: the squares and a street more round them
+BOX = (658150, 6472100, 660750, 6475500)                          # W, S, E, N: the squares and a street more round them
 
 
 def main():

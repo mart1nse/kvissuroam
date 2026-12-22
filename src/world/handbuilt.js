@@ -8,6 +8,9 @@ import { groundTextures, groundLayer, fenceMesh } from './arhitekti.js';
 import { streetKit } from './streetkit.js';
 import { createAtlas, painter } from './houseskin.js';
 import { paintScale } from './paintscale.js';
+import { PRN_PREVIEW } from '../city.js';
+import { reliefFor } from './relief.js';
+import { layFronts, wider } from './prn/frontfine.js';
 
 // A frame on the map: s metres along U from O, v metres across it (V is U turned a quarter to the left on the
 // map, so U = east gives V = south). YAW turns a BOX(s-size, h, v-size) to lie along the frame.
@@ -191,9 +194,11 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
     c.save();
     c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
     c.fillStyle = base; c.fillRect(rect.x - 2, rect.y - 2, pw + 4, ph + 4);
-    draw(painter(c, rect.x, rect.y, w, y0, y1, pw / w), w);
+    const relief = PRN_PREVIEW ? reliefFor([0, 0]) : null;
+    if (relief) relief.wall = base;
+    draw(painter(c, rect.x, rect.y, w, y0, y1, pw / w, relief), w);
     c.restore();
-    const out = { rect, pw, ph, w, y0, y1 };
+    const out = { rect, pw, ph, w, y0, y1, relief };
     cells.set(key, out);
     return out;
   }
@@ -231,5 +236,22 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
       group.add(m);
     });
   }
-  return { cell, put, finish, atlas };
+  // Pärnu's preview: the windows, doors and belts painted in the cells as Blender's parts on every piece that shows them
+  // (relief.js notes them, prn/frontfine.js lays them; `skip` the keys whose shapes a place builds itself)
+  function* fine(spec, late) {
+    const fronts = [], sized = new Map();
+    for (const j of pieces) {
+      const C = j.C, R = C.relief;
+      if (!R || spec.skip?.some((k) => cells.get(k) === C) || !(R.wins.length || R.doors.length || R.shops.length || R.arcs.length || R.belts.length)) continue;
+      const len = Math.hypot(j.b[0] - j.a[0], j.b[1] - j.a[1]), ux = (j.b[0] - j.a[0]) / len, uz = (j.b[1] - j.a[1]) / len, k = Math.round((len / C.w) * 50) / 50;
+      let of = sized.get(C);
+      if (!of) sized.set(C, of = new Map());
+      let r = of.get(k);
+      if (!r) of.set(k, r = k === 1 ? R : wider(R, k));
+      fronts.push({ relief: r, x: j.a[0] - uz * 0.02, y: j.gy, z: j.a[1] + ux * 0.02, ux, uz, nx: -uz, nz: ux, len, line: null, lay: FLAT, spec: { eaves: false, corners: false, ...spec }, W: { foot: 0, eaves: C.y1 + 9 }, trim: '#efece4' });
+    }
+    if (fronts.length) yield* layFronts(group, fronts, late);
+  }
+  return { cell, put, finish, fine, atlas };
 }
+const FLAT = { at: () => [0, 0, 0], y: (s, y) => y };

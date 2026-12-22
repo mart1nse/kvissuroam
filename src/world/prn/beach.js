@@ -21,6 +21,9 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { cellKit } from '../handbuilt.js';
+import { PRN_PREVIEW } from '../../city.js';
+
+const SMOOTH = { kind: 'smooth', belts: false };                 // (these places' windows: thin even frames, no old casings)
 
 const WHITE = 0xf3f1eb, WHITE2 = 0xe4e2db, RAIL = 0x4a4f57, GLASS = 0x56697f, WOOD = 0xc9b596, ROOFW = 0xdfe3e6;
 const HR = '6_6', HRX = 3040, HRZ = 3040;       // Rannahotell's map square
@@ -133,7 +136,8 @@ export const BAYS = {
   }],
 };
 
-export function kit(world, group, shadows) {
+// fine: what the preview's Blender windows and doors on the painted bays should be like (cellKit's `fine`), none without it
+export function kit(world, group, shadows, fine = null) {
   const CK = cellKit(group, { shadows, size: 512 }), p = new Parts(), geos = [], solids = [];
   const keep = (g) => (geos.push(g), g);
   const use = (key) => { const [w, h, base, draw, ppm = 40] = BAYS[key]; return CK.cell(key, w, 0, h, base, draw, ppm); };
@@ -167,6 +171,7 @@ export function kit(world, group, shadows) {
     yield 'frame';
     CK.finish();
     yield 'frame';
+    if (fine && PRN_PREVIEW) yield* CK.fine(fine, () => jobs.late());
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     for (const g of geos) g.dispose();
@@ -180,7 +185,7 @@ export function kit(world, group, shadows) {
 // ------------------------------------------------------------------------------------------------ Rannahotell
 const SEA = [-0.44, 0.9], LAND = [0.44, -0.9], EAST = [0.9, 0.44], WEST = [-0.9, -0.44];
 function* rannahotell(world, group, shadows) {
-  const K = kit(world, group, shadows), { p, face, bar, rail, drum } = K;
+  const K = kit(world, group, shadows, SMOOTH), { p, face, bar, rail, drum } = K;
   const F1 = 6.75, F2 = 10.0;
   const up = (a, b, n) => { face(a, b, n, F1, 'rib'); face(a, b, n, F2, 'rib'); };
   const all = (a, b, n) => { face(a, b, n, K.ground(a, b, n) - 0.05, 'gnd'); up(a, b, n); };
@@ -272,7 +277,7 @@ function* rannahotell(world, group, shadows) {
 
 // ------------------------------------------------------------------------------------------------ the Mud Baths
 function* mudaravila(world, group, shadows) {
-  const K = kit(world, group, shadows), { p, face, bar, drum } = K;
+  const K = kit(world, group, shadows, SMOOTH), { p, face, bar, drum } = K;
   const G = 1.9, STONE = 0xf7f3ea;
   // the Hedon wing: a dark glazed ground floor, three floors of glass rooms with balconies on every side
   const S1 = [-0.53, 0.85], S2 = [-0.21, 0.98], W = [-0.85, -0.53], E = [0.86, 0.52], N = [0.53, -0.85], N2 = [0.25, -0.97];
@@ -311,7 +316,7 @@ function* mudaravila(world, group, shadows) {
 // ------------------------------------------------------------------------------------------------ the Rannahoone
 // (the white 1930s beach house; Club Sunset to the land, the Lounge at its east end: Martin's shots of 8 Dec 2026)
 function* rannahoone(world, group, shadows) {
-  const K = kit(world, group, shadows), { p, face, bar, rail, drum } = K;
+  const K = kit(world, group, shadows, SMOOTH), { p, face, bar, rail, drum } = K;
   const S = [-0.46, 0.89], N = [0.46, -0.89], W = [-0.89, -0.46], E = [0.89, 0.46], yawE = Math.atan2(-E[1], E[0]);
   const a = [2840.7, 3289.3], b = [2887.8, 3313.6], gy = K.ground(a, b, S), F = 5.75;
   const on = (q, k) => [q[0] + E[0] * k, q[1] + E[1] * k];

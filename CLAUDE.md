@@ -1777,6 +1777,16 @@ asks that, and a plain Pärnu page asks for none of its files.
   size keeps its edges (`fit`). Up close the wall itself is its boards, bricks, stones or plaster at the painter's own pitch
   (`src/world/prn/wallgrain.js`, the four channels of one 256 px picture made from `public/data/tiles`; one program for all fronts).
   Phones have the parts' simple forms within 70 m.
+  Arched and round openings are told from the painter's half circles and discs (`openingsOf`), and a pane drawn with a plain stroke instead of
+  `win` from its blue-grey colour and its height (`panesOf`): both get sashes too. A painted bay repeated along a wall (`cellKit`) gives its
+  notes for each piece (`fine` in handbuilt.js; a place of smooth walls says `belts: false`).
+- Every other hand-built piece (squares, bridges, the beach, the quay, villas, fuel stations, shops: 65) is made again by the forge of the
+  Toomemägi remaster below, in Pärnu's own folder: `node tools/tartu/forge-dump.mjs <dir> city=parnu at=x,z`, then `CITY=parnu <venv python>
+  tools/tartu/blender/forge.py <dir> --only <key>` (`public/data/prn/bake/forge`). The street furniture and the bus shelters are Tartu's.
+- Landmarks with a page of their own: Endla (`endla.py`, `endlafine.js`), the Concert Hall and Tallinn Gate (`marks.py`, `marksfine.js`),
+  measured on street photos and the Land Board's slanted ones, laid round the map's block: `cut` in the block's colour entry takes the walls
+  that are Blender's out. An entry counts only where it is the nearest with its base: the colour survey's own may be nearer, so a cut gets an
+  entry at each wall it takes. A block the laser put at the wrong height (the hall's walk, at its roof) is hidden.
 - A merged piece of `createLay` says `userData.noOcc`: the hidden-things check took its box again whenever it came into the scene (40 ms at once in the
   old town).
 - A place that is not on a lap may change what a car meets (the Mud Baths' garden is a raised walk with high kerbs).

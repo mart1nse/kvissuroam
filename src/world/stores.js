@@ -163,7 +163,8 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
       const bw = Math.min(Math.max(w * 1.4, 4.5), L * 0.7, 10), bh = (bw * H_B) / W_B, ti = Math.max(0, texts.indexOf(s.t));
       const top = F[6], by = Math.min(y, top - 0.9 - bh / 2 - 0.15);
       p.box(bw + 0.16, bh + 0.16, 0.18, GREY.frame, x + nx * 0.1, by, z + nz * 0.1, wyaw);
-      quad(P, N, U, x + nx * 0.2, by, z + nz * 0.2, nx, nz, bw, bh, (ti % 3) * (W_B + 2), Math.floor(ti / 3) * (H_B + 2), W_B, H_B);
+      // (turned as the wall and the frame behind it: turned as the map's own sign, a quarter of a degree off, one end stood inside the frame)
+      quad(P, N, U, x + nx * 0.2, by, z + nz * 0.2, F[4], F[5], bw, bh, (ti % 3) * (W_B + 2), Math.floor(ti / 3) * (H_B + 2), W_B, H_B);
       const g = world.heightAt(x + nx * 2, z + nz * 2), gl = Math.min(10, L * 0.45);
       const cy = Math.min(3.25, by - bh / 2 - g - 0.35);           // the canopy, under the sign
       if (cy > 2.6) {

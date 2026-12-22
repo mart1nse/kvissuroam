@@ -261,3 +261,15 @@ where they are is learnt from the streets that photographs show:
 - The ground between the houses: the 2026 photo's black tree crowns and blue shadows are read as lawn or hard ground from
   their colours in the ground's own program (`FIN_STREET` in `src/world/terrain.js`; one read of the photo's coarse level),
   a third of the photo's own look kept; not round the circuit.
+
+## Its street furniture (22 Dec 2026)
+- `python tools/fin/furniture.py fetch` (2 minutes, needs graph.mapillary.com) asks Mapillary's map features where its
+  photographs show street lamps, wooden poles, letter boxes, bins, benches and cabinets -> `tools/fin/furniture-marks.json`
+  (positions only). `python tools/fin/furniture.py` (9 s; after `signs.py` and `walks.py`, whose lines it stands them by) lays
+  them into `public/data/hml/props.json`: 3,500 lamps, 690 poles, 430 letter boxes, 1,120 bins, 290 benches, 850 cabinets, and
+  2,400 lamps by rule (one side, every 38 m) on the streets nobody photographed. Each is moved to where it can stand: off the
+  carriageways, clear of the houses, at the kerb or behind the walk. It can run again as it is; the signs stay.
+- They are the game's own props (`src/world/props.js`: kinds 60 to 63 are the wooden pole with a lamp, two letter boxes, a row
+  of five, a pair of wheelie bins), so the car knocks them over. The lamps' light on the ground is laid over its slope (`drape`).
+- The gutter along the raised kerbs, and no grass on the tarmac there: `world.kerbLines` painted into the road picture's green
+  (`roadtex.js`), read by `FIN_STREET` in the ground's program.

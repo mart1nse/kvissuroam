@@ -262,6 +262,15 @@ export function createWalks(scene, world, { phone = false, shadows = true } = {}
     if (!buf) return;
     L = read(buf);
     world.addBump({ x0: X0, z0: Z0, x1: X0 + NX * TOP, z1: Z0 + NZ * TOP, at: riseOf(L) });
+    // (and the ground's painter lays the gutter along the stones: each line's points, and its box; src/world/roadtex.js)
+    const from = [0], boxes = [];
+    for (let i = 0, a = 0; i < L.n; i++) {
+      if (i + 1 < L.n && L.line[i + 1] === L.line[i]) continue;
+      const b = [1e9, 1e9, -1e9, -1e9];
+      for (let j = a; j <= i; j++) { b[0] = Math.min(b[0], L.x[j]); b[1] = Math.min(b[1], L.z[j]); b[2] = Math.max(b[2], L.x[j]); b[3] = Math.max(b[3], L.z[j]); }
+      boxes.push(...b); from.push(a = i + 1);
+    }
+    world.kerbLines = { x: L.x, z: L.z, from, boxes: new Float32Array(boxes) };
     squares = new Map();
     for (let i = 0; i + 1 < L.n; i++) {
       if (L.line[i] !== L.line[i + 1]) continue;

@@ -11,7 +11,7 @@ import { HML } from '../city.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
 // (Hämeenlinna's kerbs are stones of their own, on the streets that have one: src/world/hml/walks.js; `?walks=0` painted)
-const PAINTED = !HML || /[?&]walks=0/.test(typeof location === 'undefined' ? '' : location.search);
+export const PAINTED = !HML || /[?&]walks=0/.test(typeof location === 'undefined' ? '' : location.search);
 const STREET = new Set([...KERBED, 'Muu tee']);    // (the roads a base map's carriageways stand for)
 const TONE0 = [183, 136];                    // typical Tartu street in the photo: brightness, 128 + (red - blue)
 const DIRT_TONE = 8;                         // tone red on a bare earth road (anything paved is far brighter)
@@ -221,6 +221,22 @@ export function createRoadPainter(world, size) {
         if (!nearG(b, r.w)) continue;
         ctx.lineWidth = r.w;
         line(ctx, r.pts);
+        ctx.stroke();
+        if (due(ctx)) yield;
+      }
+    }
+    // (the stones of a raised kerb, Hämeenlinna's: a green band along them keeps the grass off the tarmac's edge there and
+    // lays the gutter, FIN_STREET in src/world/terrain.js)
+    const raised = world.kerbLines;
+    if (raised) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = '#0f0';
+      ctx.lineWidth = 1.3;
+      const { x, z, from, boxes: bx } = raised;
+      for (let i = 0; i + 1 < from.length; i++) {
+        if (bx[i * 4] > s.x0 + S + 2 || bx[i * 4 + 2] < s.x0 - 2 || bx[i * 4 + 1] > s.z0 + S + 2 || bx[i * 4 + 3] < s.z0 - 2) continue;
+        ctx.beginPath();
+        for (let j = from[i]; j < from[i + 1]; j++) ctx.lineTo(x[j], z[j]);
         ctx.stroke();
         if (due(ctx)) yield;
       }

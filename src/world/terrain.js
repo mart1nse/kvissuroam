@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sharedKtx2 } from '../ktx2.js';
 import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
-import { createRoadPainter } from './roadtex.js';
+import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
@@ -709,7 +709,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // (Finland's streets, ChatGPT's dry plan of 21 Dec 2026, #2274: "a narrow gutter, granite kerb and paving
             // transition": the kerb a paler, cooler granite with its flecks, and inside it a gutter of darker, gritty
             // tarmac about as wide again, fading out where the kerb's own band does)
-            float gut = smoothstep(0.42 + uKerb * 0.7, 0.42 + uKerb * 0.95, rdS.g) * (1.0 - smoothstep(0.42 + uKerb * 1.5, 0.42 + uKerb * 2.1, rdS.g)) * (1.0 - smoothstep(50.0, 130.0, dist));
+            ${PAINTED ? 'float gut = smoothstep(0.42 + uKerb * 0.7, 0.42 + uKerb * 0.95, rdS.g) * (1.0 - smoothstep(0.42 + uKerb * 1.5, 0.42 + uKerb * 2.1, rdS.g)) * (1.0 - smoothstep(50.0, 130.0, dist));'
+              : '// (the kerb is a stone of its own, src/world/hml/walks.js: the gutter alone is painted, along the stones)\n            kerb = 0.0;\n            float gut = smoothstep(0.35, 0.85, rdS.g) * (1.0 - smoothstep(50.0, 130.0, dist));'}
             diffuseColor.rgb *= 1.0 - gut * (0.16 + 0.1 * grain) * paved;
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.6, 0.63) * (0.82 + 0.3 * grain) * (0.92 + 0.16 * step(0.8, fract(grain * 37.0))), kerb * 0.88);
           #else

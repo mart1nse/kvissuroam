@@ -11,6 +11,7 @@
 // The far ground's overview.jpg is made square in a power of two (4096 when its long side is over 2600 px, else 2048)
 // as it is packed: a computer's card reads it packed (a 4096 picture 22 MB where Tartu's 3024 x 4292 JPG was 69); a
 // phone keeps the JPG, which its page shrinks to a small copy of its own.
+//   --odd  only those whose .ktx2 has a side that is no multiple of 4
 // Needs the basisu encoder: BASISU=/path/to/basisu, or on the PATH. Built from the official source:
 //   git clone --depth 1 --branch v1_60 https://github.com/BinomialLLC/basis_universal && cd basis_universal &&
 //   mkdir build && cd build && cmake .. -DCMAKE_BUILD_TYPE=Release -DSSE=TRUE && make -j4   (bin/basisu)
@@ -19,7 +20,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-const args = process.argv.slice(2), force = args.includes('--force');
+const args = process.argv.slice(2), force = args.includes('--force'), odd = args.includes('--odd');
+const isOdd = (f) => { if (!fs.existsSync(f)) return true; const b = fs.readFileSync(f); return !!(b.readUInt32LE(20) % 4 || b.readUInt32LE(24) % 4); };
 const dirs = args.filter((a) => !a.startsWith('--'));
 const BASISU = process.env.BASISU || 'basisu';
 if (!dirs.length) { console.error('usage: node tools/bake/ortho-ktx2.mjs <ortho dir> ...'); process.exit(1); }
@@ -43,8 +45,13 @@ for (const d of dirs) {
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith('.jpg')) continue;
       const src = path.join(dir, f), out = src.replace(/\.jpg$/, '.ktx2');
-      if (!force && fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs) continue;
+      if (odd && !isOdd(out)) continue;
+      if (!force && !odd && fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs) continue;
       if (f === 'overview.jpg' && sub === '') { const s = Math.max(...jpgSize(src)) > 2600 ? 4096 : 2048; jobs.push([src, out, ['-resample', `${s}`, `${s}`]]); continue; }
+      // (both sides a multiple of 4: a computer's card takes no packed picture of another size and draws it black. The span
+      // tops are rectangles of any size, Tallinn's and Hämeenlinna's were made without this until 22 Dec 2026)
+      const size = jpgSize(src), four = size.map((n) => Math.max(4, Math.round(n / 4) * 4));
+      if (size.some((n, i) => n !== four[i])) { jobs.push([src, out, ['-resample', `${four[0]}`, `${four[1]}`]]); continue; }
       jobs.push([src, out]);
     }
   }

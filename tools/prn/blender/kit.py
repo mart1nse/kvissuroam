@@ -13,7 +13,8 @@ So the game draws each kind with one plain material and no grain, and a repeated
 
 A unit's frame is the game's: x along (u), y up from the ground, z across, +z its front. Writes
 public/data/prn/bake/<page>.bin (a JSON head and every unit's corners and triangles), <page>.png's KTX2 at full size (a
-computer's) and half size (a phone's), and the half size as a JPG for a card that takes no KTX2. Seeded: the same input
+computer's) and half size (a phone's), the half size as a JPG for a card that takes no KTX2, and <page>-m.ktx2, how rough
+and how metal each place is (a computer's glass, steel and paint give the sky back each its own way). Seeded: the same input
 gives the same files. Needs bpy 5.3 (`pip install bpy==5.3.1` in a Python 3.13 venv), numpy, pillow, and basisu (see
 tools/bake/ortho-ktx2.mjs) at $BASISU.
 """
@@ -276,6 +277,11 @@ def flat(f):
 PAINT = {'concrete': concrete, 'steel': steel, 'rubber': rubber, 'tyre': tyre, 'painted': painted, 'wood': wood, 'cloth': cloth, 'glass': glass, 'sheet': sheet, 'flat': flat}
 
 
+# how rough each is, and how much of a metal (a paint may say its own, `f.r` and `f.m`, a number or a picture)
+ROUGH = {'concrete': 0.92, 'steel': 0.48, 'rubber': 0.78, 'tyre': 0.82, 'painted': 0.42, 'wood': 0.85, 'cloth': 0.95, 'glass': 0.06, 'sheet': 0.45, 'flat': 0.8}
+METAL = {'steel': 0.35}
+
+
 # ---------------------------------------------------------------- the shapes
 class Unit:
     """One thing: its faces as grids of points, each grid one chart in the picture."""
@@ -283,14 +289,16 @@ class Unit:
         self.name, self.seed, self.dens, self.near, self.ground = name, seed, dens, near, ground
         self.g = []
 
-    def grid(self, kind, P, col, out=None, smooth=False, dens=1.0, key=None, o=None, back=False, about=None):
+    def grid(self, kind, P, col, out=None, smooth=False, dens=1.0, key=None, o=None, back=False, about=None, holes=()):
         """P: rows of points [[(x, y, z), ...], ...]; out: a way its faces look (or `about`, a point they look away from);
-        key: a chart by that name (of any unit) is used again; back: the same faces once more, seen from behind."""
+        key: a chart by that name (of any unit) is used again; back: the same faces once more, seen from behind;
+        holes: cells left out, (column, row) or (first column, last, first row, last)."""
         P = np.array(P, float)
         n = np.cross(P[:-1, 1:] - P[:-1, :-1], P[1:, :-1] - P[:-1, :-1])
         if about is not None: o_ = (P[:-1, :-1] + P[1:, 1:]) / 2 - np.array(about, float); s = np.sum(n * o_)
         else: s = np.sum(n @ np.array(out, float)) if out is not None else 1
-        self.g.append(dict(kind=kind, P=P, base=rgb(col), flip=s < 0, smooth=smooth, dens=dens, key=key, o=o or {}, seed=self.seed * 101 + len(self.g) * 17))
+        gone = {(j, i) for q in holes for i in range(q[0], (q[1] if len(q) > 2 else q[0]) + 1) for j in range(q[2] if len(q) > 2 else q[1], (q[3] if len(q) > 2 else q[1]) + 1)}
+        self.g.append(dict(kind=kind, P=P, base=rgb(col), flip=s < 0, smooth=smooth, dens=dens, key=key, o=o or {}, gone=gone, seed=self.seed * 101 + len(self.g) * 17))
         if back:
             b = dict(self.g[-1]); b['flip'] = not b['flip']; b['of'] = len(self.g) - 1; self.g.append(b)
         return self
@@ -416,7 +424,7 @@ def chart_uv(c, P):
 
 
 def paint(charts, size):
-    img = np.full((size, size, 3), 0.35, np.float32)
+    img = np.full((size, size, 3), 0.35, np.float32); gloss = np.full((size, size, 2), (0.8, 0.0), np.float32)
     for c in charts:
         g = c['g']; pw, ph = c['px']
         xs = np.clip((np.arange(-PAD, pw + PAD)) / max(1, pw - 1), 0, 1); ys = np.clip((np.arange(-PAD, ph + PAD)) / max(1, ph - 1), 0, 1)
@@ -427,6 +435,7 @@ def paint(charts, size):
         fs = (S - c['s'][i]) / np.maximum(1e-9, c['s'][i + 1] - c['s'][i]); ft = (T - c['t'][j]) / np.maximum(1e-9, c['t'][j + 1] - c['t'][j])
         P = g['P']; Q = (P[j, i] * (1 - fs)[..., None] + P[j, i + 1] * fs[..., None]) * (1 - ft)[..., None] + (P[j + 1, i] * (1 - fs)[..., None] + P[j + 1, i + 1] * fs[..., None]) * ft[..., None]
         f = Face(); f.X, f.Y, f.Z = Q[..., 0], Q[..., 1], Q[..., 2]; f.S, f.T, f.w, f.h = S, T, c['w'], c['h']; f.base, f.seed, f.o = g['base'], g['seed'], g['o']
+        f.r, f.m = ROUGH.get(g['kind'], 0.8), METAL.get(g['kind'], 0.0)
         rgbs, h = PAINT[g['kind']](f)
         # (what stands out of the face catches the light from above on its upper side and is dark under it)
         if np.any(h):
@@ -436,7 +445,8 @@ def paint(charts, size):
             rgbs = rgbs * (1 + np.clip(-slope * 0.45, -0.45, 0.35))[..., None]
         if g['o'].get('shade') is not None: rgbs = rgbs * g['o']['shade'](f)[..., None]
         x, y = c['at']; img[y:y + rgbs.shape[0], x:x + rgbs.shape[1]] = np.clip(rgbs, 0, 1)
-    return img
+        gloss[y:y + rgbs.shape[0], x:x + rgbs.shape[1], 0] = np.clip(g['o'].get('rough', f.r), 0.03, 1); gloss[y:y + rgbs.shape[0], x:x + rgbs.shape[1], 1] = np.clip(g['o'].get('metal', f.m), 0, 1)
+    return img, gloss
 
 
 # ---------------------------------------------------------------- Blender: the contact shade
@@ -450,41 +460,58 @@ def shade(units, size, samples, reach):
     img.generated_color = (1, 1, 1, 1)
     mat = bpy.data.materials.new('m'); mat.use_nodes = True
     node = mat.node_tree.nodes.new('ShaderNodeTexImage'); node.image = img; mat.node_tree.nodes.active = node
-    obs = []
-    # (units stand apart on one floor, a square each, so none shades another)
+    # (units stand apart on one floor, a square each, so none shades another; all of them one mesh, as Blender goes over the
+    # whole picture once for every thing it bakes; a room with lamps of its own is a second one)
     side = math.ceil(math.sqrt(len(units))); STEP = 60.0
-    for k, u in enumerate(units):
-        ox, oy = (k % side) * STEP, (k // side) * STEP
+    def mesh(name, part):
         V, F, UV = [], [], []
-        for g in u.g:
-            if 'of' in g or g.get('shared'): continue
-            P = g['P']; U = chart_uv(g['chart'], P); m, n = P.shape[:2]; b = len(V)
-            V += [(p[0] + ox, -p[2] + oy, p[1]) for row in P for p in row]
-            for j in range(m - 1):
-                for i in range(n - 1):
-                    q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
-                    if g['flip']: q.reverse()
-                    if len({tuple(np.round(P[a], 5)) for a in q}) < 3: continue
-                    F.append([b + a * n + c for a, c in q]); UV += [U[a] for a in q]
-        if not F: continue                                    # (all of it on charts another unit has)
-        me = bpy.data.meshes.new(u.name); me.from_pydata(V, [], F); me.update()
+        for u, ox, oy in part:
+            for g in u.g:
+                if 'of' in g or g.get('shared'): continue
+                P = g['P']; U = chart_uv(g['chart'], P); m, n = P.shape[:2]; b = len(V)
+                V += [(p[0] + ox, -p[2] + oy, p[1]) for row in P for p in row]
+                for j in range(m - 1):
+                    for i in range(n - 1):
+                        if (j, i) in g['gone']: continue
+                        q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
+                        if g['flip']: q.reverse()
+                        if len({tuple(np.round(P[a], 5)) for a in q}) < 3: continue
+                        F.append([b + a * n + c for a, c in q]); UV += [U[a] for a in q]
+        me = bpy.data.meshes.new(name); me.from_pydata(V, [], F); me.update()
         lay = me.uv_layers.new(name='bake')
-        co = np.array([(x / size, 1 - y / size) for x, y in UV], np.float32).ravel()
-        lay.data.foreach_set('uv', co)
+        lay.data.foreach_set('uv', np.array([(x / size, 1 - y / size) for x, y in UV], np.float32).ravel())
         me.materials.append(mat)
-        ob = bpy.data.objects.new(u.name, me); sc.collection.objects.link(ob); obs.append(ob)
-        if u.ground:
-            bpy.ops.mesh.primitive_plane_add(size=STEP * 0.98, location=(ox, oy, 0))
+        ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
+        return ob
+    at = [(u, (k % side) * STEP, (k // side) * STEP) for k, u in enumerate(units) if any('of' not in g and not g.get('shared') for g in u.g)]
+    lit = [q for q in at if getattr(q[0], 'lamps', None)]
+    plain = mesh('units', [q for q in at if q not in lit]); rooms = mesh('rooms', lit) if lit else None
+    # what only throws shade: the floor under each, the cylinders and boxes beside it
+    V, F = [], []
+    def add(v, f): b = len(V); V.extend(v); F.extend([[b + i for i in q] for q in f])
+    for u, ox, oy in at:
+        if u.ground: h = STEP * 0.49; add([(ox - h, oy - h, 0), (ox + h, oy - h, 0), (ox + h, oy + h, 0), (ox - h, oy + h, 0)], [(0, 1, 2, 3)])
         for (x, z, r, h) in u.near:
-            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r, depth=h, location=(x + ox, -z + oy, h / 2))
-        for b in getattr(u, 'blocks', ()):                    # boxes beside it that only throw shade: x0 x1 y0 y1 z0 z1
-            bpy.ops.mesh.primitive_cube_add(size=1, location=((b[0] + b[1]) / 2 + ox, -(b[4] + b[5]) / 2 + oy, (b[2] + b[3]) / 2))
-            bpy.context.active_object.scale = (b[1] - b[0], b[5] - b[4], b[3] - b[2])
-    bpy.ops.object.select_all(action='DESELECT')
-    for ob in obs: ob.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]
-    sc.render.bake.margin = PAD; sc.render.bake.use_clear = False
-    bpy.ops.object.bake(type='AO')
+            c = [(x + ox + r * math.cos(k * math.pi / 6), -z + oy + r * math.sin(k * math.pi / 6)) for k in range(12)]
+            add([(*p, 0) for p in c] + [(*p, h) for p in c], [(k, (k + 1) % 12, (k + 1) % 12 + 12, k + 12) for k in range(12)] + [tuple(range(12, 24))])
+        for b in getattr(u, 'blocks', ()):                    # x0 x1 y0 y1 z0 z1
+            c = [(b[i] + ox, -b[4 + k] + oy, b[2 + j]) for j in (0, 1) for i, k in ((0, 0), (1, 0), (1, 1), (0, 1))]
+            add(c, [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    if V: me = bpy.data.meshes.new('shades'); me.from_pydata(V, [], F); sc.collection.objects.link(bpy.data.objects.new('shades', me))
+    def bake(ob, **k):
+        bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+        sc.render.bake.margin = PAD; sc.render.bake.use_clear = False
+        bpy.ops.object.bake(**k)
+    if rooms: rooms.hide_render = True
+    bake(plain, type='AO')
+    if rooms:                                                 # their lamps' light, once it has gone round the walls, in place of the plain shade
+        rooms.hide_render = False; plain.hide_render = True
+        sc.world.color = (0, 0, 0); sc.cycles.samples = samples * 3; sc.cycles.max_bounces = 5
+        for u, ox, oy in lit:
+            for x, y, z, w, l, power in u.lamps:
+                li = bpy.data.lights.new('l', 'AREA'); li.shape = 'RECTANGLE'; li.size = w; li.size_y = l; li.energy = power
+                o = bpy.data.objects.new('l', li); o.location = (ox + x, oy - z, y); sc.collection.objects.link(o)
+        bake(rooms, type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
     px = np.empty(size * size * 4, np.float32); img.pixels.foreach_get(px)
     return px.reshape(size, size, 4)[::-1, :, 0].copy()
 
@@ -514,6 +541,7 @@ def mesh_of(u, size):
             return k
         for j in range(m - 1):
             for i in range(n - 1):
+                if (j, i) in g['gone']: continue
                 q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
                 if g['flip']: q.reverse()
                 ks = [corner(a, b, vn_[a, b] if g['smooth'] else fn[j, i]) for a, b in q]
@@ -543,10 +571,10 @@ def write(page, units, size, extra=None):
     print(f'{page}: {len(units)} units, {tris} triangles, {os.path.getsize(path) // 1024} KB', flush=True)
 
 
-def bake_page(page, units, size=2048, samples=48, reach=0.8, ao=1.0, extra=None, look=None):
+def bake_page(page, units, size=2048, samples=48, reach=0.8, ao=1.0, extra=None):
     os.makedirs(OUT, exist_ok=True)
     charts = layout(units, size)
-    img = paint(charts, size)
+    img, gloss = paint(charts, size)
     cache = os.path.join('/tmp', f'ao-{page}-{size}.npy')
     if '--flat' in sys.argv: a = np.ones((size, size), np.float32)
     elif '--keepao' in sys.argv and os.path.exists(cache): a = np.load(cache)
@@ -564,6 +592,10 @@ def bake_page(page, units, size=2048, samples=48, reach=0.8, ao=1.0, extra=None,
         for src, dst in ((tmp, page + '.ktx2'), (tmp2, page + '-s.ktx2')):
             subprocess.run([basisu, '-ktx2', '-mipmap', '-q', '255', '-comp_level', '2', src, '-output_file', os.path.join(OUT, dst)], check=True, stdout=subprocess.DEVNULL)
             print(dst, os.path.getsize(os.path.join(OUT, dst)) // 1024, 'KB', flush=True)
+        # (a computer's gloss: three.js reads the roughness in green and the metal in blue)
+        g = np.zeros((size, size, 3), np.float32); g[..., 1:] = gloss
+        tmp3 = os.path.join('/tmp', f'{page}-m.png'); Image.fromarray(np.round(g * 255).astype(np.uint8)).resize((size // 2, size // 2), Image.BOX).save(tmp3)
+        subprocess.run([basisu, '-ktx2', '-linear', '-mipmap', '-q', '200', '-comp_level', '2', tmp3, '-output_file', os.path.join(OUT, page + '-m.ktx2')], check=True, stdout=subprocess.DEVNULL)
     man = os.path.join(OUT, 'manifest.json'); m = json.load(open(man)) if os.path.exists(man) else {}
     m[page] = {'hash': hashlib.sha1(open(os.path.join(OUT, page + '.bin'), 'rb').read() + pic.tobytes()).hexdigest()[:12], 'units': len(units), 'size': size, 'samples': samples}
     json.dump(m, open(man, 'w'), indent=1, sort_keys=True)

@@ -37,9 +37,9 @@ import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
 import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry, gantryLift } from './audruads.js';
-import { placePosts, postSolids, postBoxes, createPanels, hutKit, createHuts } from './audrumarshal.js';
+import { placePosts, postSolids, postBoxes, createPanels, hutKit, createHuts, finePosts } from './audrumarshal.js';
 import { RICH_AUDRU, PRN_PREVIEW, DATA } from '../../city.js';
-import { askPage, bakedPage } from './blend.js';
+import { askPage, bakedPage, pageMaterial } from './blend.js';
 import { layTrackside, fenceMaterial } from './audrufine.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 
@@ -242,7 +242,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
   let built = false, done = false, cones = null, panels = null, huts = null;
   const adMeshes = [];          // (the sponsors' banners: taps, src/world/prn/audruads.js bindAudruAds)
   let adSpots = null;           // (the Anderson's banners' points: seen, src/adviews.js 'aa')
-  if (PRN_PREVIEW) askPage('audru');
+  if (PRN_PREVIEW) { askPage('audru'); askPage('yard'); }
   const line = createAudruLine(group, world);      // (the worn racing line and tyre marks, src/world/prn/audruline.js)
   // The circuit is dressed in one go as the car comes, but its map squares come one by one: where a square's ground was
   // not in yet, the ground's height was the far coarse grid's, 5 to 15 cm under the real ground on the north and south
@@ -327,7 +327,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
   // the same points and heights; what stops a car above is the same either way
   function* fineTrackside(page, h, wallY) {
     const smooth = (pts) => { const raw = pts.map((q) => h(q[0], q[1])), n = raw.length; return raw.map((_, j) => { const r = Math.min(3, j, n - 1 - j); let t = 0; for (let k = j - r; k <= j + r; k++) t += raw[k]; return t / (2 * r + 1); }); };
-    const mat = shineMat({ map: page.map, vertexColors: true }, 0.62, 1.1), rub = shineMat({ map: page.map }, 0.7, 1.0), flags = [];
+    const mat = pageMaterial(page, { shine }), rub = pageMaterial(page, { shine, env: 1.0, colours: false }), flags = [];
     for (let n = 0; n < 8; n++) { const i = wrap(-18 + n * 2), [x, z] = at(i, FAR * (HW[i] + 2.0)); flags.push([x, h(x, z), z, Math.atan2(NX[i], NZ[i]) + (FAR > 0 ? Math.PI : 0) + Math.PI / 2 + 0.12 * Math.sin(n * 2.1)]); }
     const { pieces, tyres, fence } = yield* layTrackside(page, mat, rub, {
       walls: WALLS, wallY, side: railSide, secTone, secLen: SEC_LEN, h, tyreD: TYRE_D, flags, feet: FEET,
@@ -346,7 +346,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
   }
 
   function* build() {
-    const fine = PRN_PREVIEW ? yield* bakedPage('audru') : null;
+    const fine = PRN_PREVIEW ? yield* bakedPage('audru') : null, yard = PRN_PREVIEW ? yield* bakedPage('yard') : null;
     for (const s of world.sectors.values()) if (s.state !== 'ready') rough.add(s);
     const h = (x, z) => { const s = sectorAt(x, z); return s && rough.has(s) ? world.coarseHeight(x, z) : world.heightAt(x, z); };
     // a wall's own heights: the ground's under each of its points, evened out along it (the lidar's ground wobbles 3 to
@@ -646,12 +646,21 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       }
       // the marshal posts: the pads here; huts, roofs, the panels' poles and housings in their own mesh (a car breaks them)
       const kit = hutKit();
+      kit.hidden = !!yard;
       postBoxes(POSTS, box, h, kit);
       // (the walls, belts, rails, the gantry and the flags: with the richer look a satin finish that takes the place)
       const m = mesh(pos, col, idx, shineMat({ vertexColors: true, side: THREE.DoubleSide }, 0.55, 1.3));
       m.castShadow = shadows;
-      const hm = mesh(kit.pos, kit.col, kit.idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-      hm.castShadow = shadows;
+      let hm = null;
+      if (yard) {                                    // (the preview's: the kit's lists alone, for the parts that fly)
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(kit.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(kit.col, 3));
+        hm = { geometry: g };
+        for (const m of yield* finePosts(yard, POSTS, h, { shine, shadows, phone })) { group.add(m); laid.push(m); }
+      } else {
+        hm = mesh(kit.pos, kit.col, kit.idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+        hm.castShadow = shadows;
+      }
       // (the panels' faces of LEDs: green, yellow before a car stopped on the circuit)
       panels = createPanels(group, POSTS, h, P, HW);
       laidInst.push(panels.mesh);

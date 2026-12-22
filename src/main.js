@@ -2590,9 +2590,9 @@ async function boot() {
   // the sponsors' banners round it open their sites, the Anderson's ones counted as their own (src/world/prn/audruads.js, 'aa')
   if (audruPlace) bindAudruAds(() => audruPlace.adMeshes, camera, canvas, (id, url) => (id && adViews ? adViews.open(id, url) : window.open(url, '_blank', 'noopener')));
   prnHome = PARNU ? createAudruHome(scene, world) : null;   // the floating pills over Audru's spawn (src/world/prn/audruhome.js)
-  prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
-  prnPaddock = PARNU ? createAudruPaddock(scene, world, { shadows: !isTouch }) : null;   // the service yard, the paddock's tents, the pit lane's open garages and clutter (src/world/prn/audrupaddock.js)
-  prnEntry = PARNU ? createAudruEntry(scene, world, { shadows: !isTouch }) : null;   // the way in from road 102 to the paddock and the first hairpin's tyre and plank barrier (src/world/prn/audruentry.js)
+  prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch, shine: RICH && !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
+  prnPaddock = PARNU ? createAudruPaddock(scene, world, { shadows: !isTouch, shine: RICH && !isTouch, phone: isTouch }) : null;   // the service yard, the paddock's tents, the pit lane's open garages and clutter (src/world/prn/audrupaddock.js)
+  prnEntry = PARNU ? createAudruEntry(scene, world, { shadows: !isTouch, shine: RICH && !isTouch, phone: isTouch }) : null;   // the way in from road 102 to the paddock and the first hairpin's tyre and plank barrier (src/world/prn/audruentry.js)
   prnBeach = PARNU ? createBeach(scene, world, { shadows: !isTouch }) : null;   // Rannahotell, the Mud Baths, the beach café (src/world/prn/beach.js)
   prnMud = PARNU ? createMudBaths(scene, world, { shadows: !isTouch }) : null;   // the Mud Baths' old house, its garden and Suve Steffani (src/world/prn/mudbaths.js)
   prnOldTown = PARNU ? createOldTown(scene, world, { shadows: !isTouch }) : null;   // Tallinn Gate, the Red Tower, the two churches (src/world/prn/oldtown.js)

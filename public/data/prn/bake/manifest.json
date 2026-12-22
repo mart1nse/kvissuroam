@@ -1,8 +1,20 @@
 {
  "audru": {
-  "hash": "ed6e236ed96d",
+  "hash": "283c98802848",
   "samples": 48,
   "size": 2048,
   "units": 43
+ },
+ "pits": {
+  "hash": "ba7d62d2cf96",
+  "samples": 48,
+  "size": 2048,
+  "units": 89
+ },
+ "yard": {
+  "hash": "fbe264303f36",
+  "samples": 48,
+  "size": 2048,
+  "units": 65
  }
 }

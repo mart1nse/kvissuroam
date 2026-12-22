@@ -8,11 +8,13 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const P = JSON.parse(readFileSync(new URL('../../src/race/audru.json', import.meta.url))).pts, N = P.length;
 // L: a lap point, the eye ahead, up and to the right of it as the lap goes, what it looks at the same; G: the eye and the
 // target in the game's own frame, both over the ground there; F: in the pits' frame (r along the rows, p to the paddock)
-const L = (i, e, t, fov = 50) => {
-  const a = P[i % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]), fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l;
+const L = function (i, e, t, fov = 50) {
+  const Q = this?.P || P, a = Q[i % Q.length], b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l;
   const at = (f, r) => [a[0] + fx * f - fz * r, a[1] + fz * f + fx * r], q = at(e[0], e[2]), w = at(t[0], t[2]);
   return [q[0], e[1], q[1], w[0], t[1], w[1], fov];
 };
+const RX = JSON.parse(readFileSync(new URL('../../src/race/audrurx.json', import.meta.url)));
+const X = (...a) => L.apply({ P: RX.pts }, a);                       // the same along the rallycross course
 const G = (ex, up, ez, tx, ty, tz, fov = 50) => [ex, up, ez, tx, ty, tz, fov];
 const F = (er, eh, ep, lr, lh, lp, fov = 55) => { const w = (r, p) => [0.8161 * r + 0.5775 * p, 0.5775 * r - 0.8161 * p], e = w(er, ep), l = w(lr, lp); return [e[0], eh, e[1], l[0], lh, l[1], fov]; };
 const VIEWS = {
@@ -25,7 +27,9 @@ const VIEWS = {
   pitlane: F(130, 2.2, -187.5, 85, 1.6, -180), garage: F(152, 1.8, -187, 164, 1.3, -179.5, 60), garage2: F(85.9, 1.6, -189, 85.9, 1.3, -176, 60), lift: F(104, 1.8, -186.5, 115, 1.0, -180, 60),
   backs: F(70, 1.7, -160, 84, 1.7, -171, 60), yard: F(222, 3, -80, 248, 1.5, -125, 60), yard2: F(236, 1.8, -122, 247, 1.3, -130, 60), tractor: F(233, 1.8, -88, 239.5, 1.1, -95, 55),
   tents: F(62, 2.0, -126, 74, 1.1, -136, 60), marquee: F(116, 2, -92, 130, 1.8, -103, 60), hut2: F(240, 1.8, -84, 245, 1.4, -72, 60),
-  fork: G(-232, 1.8, -192, -214, 1.5, -207, 60), pylon: G(-194, 1.8, -216.5, -207.6, 3, -212.2, 55), arch: G(-184, 1.7, -62, -180, 3.5, -40, 55), tanks: G(-184, 1.7, -36, -189.4, 1, -26, 60), mouth: G(62, 1.7, -372, 55, 0.8, -345, 60), pylona: G(60, 1.8, -398, 70, 3, -386, 55),
+  fork: G(-232, 1.8, -192, -214, 1.5, -207, 60), pylon: G(-194, 1.8, -216.5, -207.6, 3, -212.2, 55), arch: G(-184, 1.7, -62, -180, 3.5, -40, 55), tanks: G(-184, 1.7, -36, -189.4, 1, -26, 60), mouth: G(62, 1.7, -372, 55, 0.8, -345, 60), rxtyres: X(150, [0, 1.4, 0], [22, 0.8, -3], 60), rxridges: X(300, [0, 1.4, 0], [16, 0.5, 3], 60), rxfinish: X(100, [0, 1.6, 0], [24, 2.6, 0], 60),
+  rxtractor: G(RX.tractor[0] - 6, 1.6, RX.tractor[1] - 5, RX.tractor[0], 2.2, RX.tractor[1], 62), rxstones: X(500, [0, 1.3, 1], [14, 0.4, 4], 60),
+  pylona: G(60, 1.8, -398, 70, 3, -386, 55),
 };
 const args = process.argv.slice(2), out = args.shift(), q = (args.find((a) => a.startsWith('q=')) || 'q=fin=1').slice(2), phone = args.includes('phone');
 const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone');

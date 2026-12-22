@@ -14,6 +14,9 @@
 // Needs the dev server (npx vite --port 5198) and Playwright. The whole lap in three parts side by side
 // (from=0 to=800, from=800 to=1600, from=1600) is some 10 minutes on this machine.
 //   node tools/toome-parity.mjs [port=5198] [every=40] [from=0] [to=2390] [json=out.json] [only=off|on] [on=city=tartu] [prove=1]
+//   lap=audru | lap=rx: the same for the Audru circuit and its rallycross (the Pärnu preview, ?city=parnu&fin=1,
+//   PRN_PREVIEW), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
+//   field metre by metre (area=0 without)
 // prove=1: the second page gets a post 4 cm thick 5 m to the side of each station, and must be found out (exit 0 when it is).
 // Exit code 1 on any difference, with the first ones listed by station and what differed.
 import { createRequire } from 'module';
@@ -23,7 +26,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: [process.cwd(), '/opt/node22/lib/node_modules', ...(process.env.NODE_PATH || '').split(':')] }));
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
 const port = arg('port', 5198), every = +arg('every', 40), only = arg('only', ''), json = arg('json', ''), prove = arg('prove', '') === '1';
-const LAP = JSON.parse(fs.readFileSync(new URL('../src/race/track.json', import.meta.url)));
+const COURSE = {
+  toome: { file: 'track', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  audru: { file: 'audru', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW', area: [-460, -470, 420, 640] },
+  rx: { file: 'audrurx', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
+}[arg('lap', 'toome')];
+const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));
 const N = LAP.pts.length, from = +arg('from', 0), to = Math.min(N, +arg('to', N));
 const CALM = +arg('calm', 40);      // frames in a row with nothing loading or queued before a station is read
 const stations = [];
@@ -40,7 +48,7 @@ async function run(q, post = false) {
     page.on('pageerror', (e) => out.errors.push(e.message));
     await page.goto(`http://localhost:${port}/?${q}`, { timeout: 300000 });
     await page.waitForFunction(() => window.__game?.step && __game.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 300000 });
-    out.flag = await page.evaluate(async () => (await import('/src/city.js')).TOOME_PREVIEW);
+    out.flag = await page.evaluate(async (f) => (await import('/src/city.js'))[f], COURSE.flag);
     // Put somewhere and settled: the ground round it loaded and nothing queued for `want` of the game's own frames in a
     // row (a place builds from its `update`, one place a frame, and the trackside's pieces a few a frame). Every square of
     // the map within `r` m is asked for by name: the game itself loads by where the camera is and how fast, and a drive
@@ -62,6 +70,15 @@ async function run(q, post = false) {
     const t1 = Date.now();
     for (let i = from - 300; i < to + 300; i += 100) await settle((i + N) % N, 700, 10);
     console.log(`${q.padEnd(22)} the places built, ${((Date.now() - t1) / 1000).toFixed(0)} s`);
+    // the whole place once: what stands anywhere in it
+    if (COURSE.area && arg('area', '1') !== '0') {
+      const [x0, z0, x1, z1] = COURSE.area;
+      await page.evaluate(async ([x, z, r]) => { await __game.world.loadAround(x, z, r); }, [(x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2]);
+      await settle(from, 700, CALM);
+      const r = await page.evaluate(place, COURSE.area);
+      out.area = r;
+      console.log(`${q.padEnd(22)} the whole place: ${r.solids.length} thin solids, ${r.walls} m2 within walls`);
+    }
     for (const i of stations) {
       const t0 = Date.now();
       await settle(i, 260, CALM);
@@ -77,6 +94,15 @@ async function run(q, post = false) {
 function pose(i) {
   const P = LAP.pts, a = P[(i + N - 1) % N], c = P[(i + 1) % N];
   return [P[i][0], P[i][1], Math.atan2(c[0] - a[0], -(c[1] - a[1]))];
+}
+
+// in the page: every thin solid of a place, and the walls' distance field at each metre of it
+function place([x0, z0, x1, z1]) {
+  const w = __game.world, out = [], sdf = [];
+  w.solidsNear((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2, out);
+  let walls = 0;
+  for (let z = z0; z < z1; z++) { const row = []; for (let x = x0; x < x1; x++) { const d = w.sdfAt(x, z); if (d < 0) walls++; row.push(Math.round(Math.min(d, 9) * 100)); } sdf.push(row); }
+  return { solids: out.map((b) => [b.x.toFixed(2), b.z.toFixed(2), b.hx.toFixed(2), b.hz.toFixed(2), b.yaw.toFixed(3), b.tall ?? ''].join(' ')).sort(), sdf, walls };
 }
 
 // in the page: the world along this station's stretch and three drives from it
@@ -146,8 +172,8 @@ function probe({ i, P, N, every }) {
 }
 
 const runs = [];
-if (only !== 'on') runs.push(await run('city=tartu'));
-const ON = arg('on', 'city=tartu&fin=1');   // (on=city=tartu: the plain page twice, how much the check itself wobbles)
+if (only !== 'on') runs.push(await run(COURSE.q));
+const ON = arg('on', `${COURSE.q}&fin=1`);   // (on=city=tartu: the plain page twice, how much the check itself wobbles)
 if (only !== 'off') runs.push(await run(ON, prove));
 if (json) fs.writeFileSync(json, JSON.stringify(runs, null, 1));
 let fail = 0;
@@ -157,7 +183,14 @@ for (const r of runs) {
 }
 if (runs.length === 2) {
   const [A, B] = runs;
-  if (ON === 'city=tartu&fin=1' && (A.flag || !B.flag)) { console.log('FAIL the switch: the plain page must be off and the flagged page on'); fail++; }
+  if (ON === `${COURSE.q}&fin=1` && (A.flag || !B.flag)) { console.log('FAIL the switch: the plain page must be off and the flagged page on'); fail++; }
+  if (A.area) {
+    const lone = (a, b) => { const has = new Set(b); return a.filter((v) => !has.has(v)); }, one = lone(A.area.solids, B.area.solids), two = lone(B.area.solids, A.area.solids);
+    let n = 0, first = '';
+    A.area.sdf.forEach((r, z) => r.forEach((v, x) => { if (Math.abs(v - B.area.sdf[z][x]) > 1) { if (!n++) first = `at ${COURSE.area[0] + x}, ${COURSE.area[1] + z}: ${v / 100} / ${B.area.sdf[z][x] / 100} m`; } }));
+    console.log(one.length || two.length || n ? `DIFF the whole place: ${one.length} thin solids only on the first page (${one.slice(0, 3).join(' | ')}), ${two.length} only on the second (${two.slice(0, 3).join(' | ')}), the walls' distance at ${n} places (${first})` : 'ok   the whole place: the same solids and walls');
+    if (one.length || two.length || n) fail++;
+  }
   let diff = 0;
   for (let k = 0; k < A.stations.length; k++) {
     const sa = A.stations[k], sb = B.stations[k];

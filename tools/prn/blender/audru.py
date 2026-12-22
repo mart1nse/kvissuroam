@@ -182,7 +182,9 @@ for j in range(9):
         s = i / 6; a = 0.03 + 0.10 * s * (0.3 + j / 8)
         r.append((0.05 + 0.9 * s, y - 0.05 * s * (j / 8), a * math.sin(s * 4.6 + j * 0.55)))
     rows.append(r)
-u.grid('cloth', rows[::-1], 0xe9e8ec, (0, 0, 1), smooth=True, back=True, o=dict(wide=0.9, word=(word('LINNARING', 0.42, 2.9), 0.26, 0.68, 3.95, 6.85), ink=0x6b6878), dens=1.3)
+# (the word reads the right way from both sides, as a flag of two cloths has it)
+w_ = word('LINNARING', 0.42, 2.9)
+for side in (1, -1): u.grid('cloth', [[(x, y, z + side * 0.004) for x, y, z in r] for r in rows[::-1]], 0xe9e8ec, (0, 0, side), smooth=True, o=dict(wide=0.9, word=(w_[:, ::side], 0.26, 0.68, 3.95, 6.85), ink=0x6b6878), dens=1.2)
 
 
 # ---- the start gantry 10 m past the line, as the onboard video has it: a flat white box beam on white legs, the start

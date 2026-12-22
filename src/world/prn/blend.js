@@ -7,7 +7,7 @@
 //   const lay = createLay(page, { cell: 64, near: 140 });
 //   lay.stretch('belt0', a, b, ya, yb, na, nb, tint);       // a 2 m unit laid from point a to b (na, nb: which way its front looks at each end)
 //   lay.put('flag', x, y, z, yaw);                          // one standing by itself, its front to yaw (atan2(fx, fz))
-//   for (const m of yield* lay.meshes(material, opts)) group.add(m);
+//   for (const m of yield* lay.meshes(pageMaterial(page, { shine }), opts)) group.add(m);
 //
 // A unit with a simpler form of itself ('<name>.lo', the same places in the picture) is drawn as that past `near`
 // metres (its `sphereOf` the fine piece: whoever moves one's corners gives the other the same sphere, or both or neither
@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { DATA } from '../../city.js';
+import { softHex } from '../pastel.js';
 
 const URL_ = `${DATA}bake/`;
 const pages = new Map();
@@ -30,8 +31,14 @@ async function picture(name, half) {
   t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+// how rough and how metal each place of the page is (a computer's alone; without it one figure for all of the page)
+async function glossOf(name) {
+  const k = ktx2Ready();
+  if (small() || !k || /[?&]ktx2=0/.test(location.search)) return null;
+  try { return await k.loadAsync(`${URL_}${name}-m.ktx2`); } catch { return null; }
+}
 async function load(name) {
-  const [buf, map] = await Promise.all([fetch(`${URL_}${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }), picture(name, small())]);
+  const [buf, map, gloss] = await Promise.all([fetch(`${URL_}${name}.bin`).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); }), picture(name, small()), glossOf(name)]);
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
   map.name = `blend ${name}`; map.anisotropy = small() ? 2 : 8;
   const units = new Map();
@@ -42,7 +49,8 @@ async function load(name) {
     const T = new Uint16Array(buf, o, u.v * 2); o += u.v * 4;
     units.set(k, { P, N, T, I: new Uint16Array(buf, o, u.i), q: u.q, n: u.v });
   }
-  return { name, head, map, units };
+  if (gloss) gloss.name = `blend ${name} gloss`;
+  return { name, head, map, gloss, units };
 }
 // ask for a page early (its files come while the place waits for its turn), and wait for it in a queued job
 export function askPage(name) {
@@ -54,6 +62,72 @@ export function* bakedPage(name) {
   while (!e.done) yield 'wait';
   return e.page;
 }
+
+// the page's one material: with the richer look on a computer (`shine`) a surface that takes the place's own light, each
+// part as rough and as metal as the page says; a plain one anywhere else
+export function pageMaterial(page, { shine = false, env = 1.1, rough = 0.62, colours = true } = {}) {
+  const o = { map: page.map, vertexColors: colours };
+  if (!shine) return new THREE.MeshLambertMaterial(o);
+  const g = page.gloss ? { roughness: 1, metalness: 1, roughnessMap: page.gloss, metalnessMap: page.gloss } : { roughness: rough, metalness: 0 };
+  return new THREE.MeshStandardMaterial({ ...o, ...g, envMapIntensity: env });
+}
+
+// A unit cut to x0..x1 along and y0..y1 up (a wall's module to the length that is left, or to what stands over a door), as
+// a unit of its own, its x counted from x0; its simpler form the same. Triangles are cut at the lines, their corners'
+// places in the picture with them, so the paint keeps its size.
+export function cropped(page, name, x0, x1, y0 = -1e3, y1 = 1e3) {
+  const key = `${name}@${x0.toFixed(2)},${x1.toFixed(2)},${y0.toFixed(2)},${y1.toFixed(2)}`;
+  if (!page.units.has(key)) {
+    page.units.set(key, cut(page.units.get(name), x0, x1, y0, y1));
+    const lo = page.units.get(`${name}.lo`);
+    if (lo) page.units.set(`${key}.lo`, cut(lo, x0, x1, y0, y1));
+  }
+  return key;
+}
+function cut(u, x0, x1, y0, y1) {
+  const seen = new Map(), P = [], N = [], T = [], I = [], q = u.q, Q = q * 2;   // (twice as coarse a step: moved to its new start it may reach further out)
+  const lim = [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]];
+  const corner = (c) => {
+    const k = c.map((v) => Math.round(v * 64)).join();
+    let i = seen.get(k);
+    if (i === undefined) { seen.set(k, i = P.length / 3); P.push(Math.round((c[0] - x0) / Q), Math.round(c[1] / Q), Math.round(c[2] / Q)); N.push(c[3], c[4], c[5], 0); T.push(Math.round(c[6]), Math.round(c[7])); }
+    return i;
+  };
+  for (let t = 0; t < u.I.length; t += 3) {
+    let poly = [0, 1, 2].map((j) => { const k = u.I[t + j]; return [u.P[k * 3] * q, u.P[k * 3 + 1] * q, u.P[k * 3 + 2] * q, u.N[k * 4], u.N[k * 4 + 1], u.N[k * 4 + 2], u.T[k * 2], u.T[k * 2 + 1]]; });
+    for (const [ax, at, way] of lim) {
+      const next = [];
+      for (let j = 0; j < poly.length; j++) {
+        const a = poly[j], b = poly[(j + 1) % poly.length], da = (a[ax] - at) * way, db = (b[ax] - at) * way;
+        if (da >= -1e-6) next.push(a);
+        if ((da > 1e-6 && db < -1e-6) || (da < -1e-6 && db > 1e-6)) { const f = da / (da - db); next.push(a.map((v, m) => v + (b[m] - v) * f)); }
+      }
+      poly = next;
+      if (poly.length < 3) break;
+    }
+    if (poly.length < 3) continue;
+    const c = poly.map(corner);
+    for (let j = 1; j + 1 < c.length; j++) if (c[0] !== c[j] && c[j] !== c[j + 1] && c[0] !== c[j + 1]) I.push(c[0], c[j], c[j + 1]);
+  }
+  return { P: Int16Array.from(P), N: Int8Array.from(N), T: Uint16Array.from(T), I: Uint16Array.from(I), q: Q, n: P.length / 3 };
+}
+
+// a unit with its corners moved, under another name (a room as wide, high and deep as its place): at(x, y, z) gives the
+// new place, in metres
+export function reshaped(page, name, key, at) {
+  const as = `${name}@${key}`;
+  if (!page.units.has(as)) {
+    const u = page.units.get(name), q = u.q * 1.5, P = new Int16Array(u.P.length);
+    for (let k = 0; k < P.length; k += 3) { const c = at(u.P[k] * u.q, u.P[k + 1] * u.q, u.P[k + 2] * u.q); for (let j = 0; j < 3; j++) P[k + j] = Math.round(c[j] / q); }
+    page.units.set(as, { ...u, P, q });
+  }
+  return as;
+}
+
+// what a unit painted in the pages' light grey (0xd6d5d3) is multiplied by to come out as `hex`, softened as every colour
+// painted by hand in Pärnu (src/world/pastel.js)
+const _c = new THREE.Color(), GREY = new THREE.Color(0xd6d5d3);
+export function tint(hex) { _c.setHex(softHex(hex)); return [Math.min(1, _c.r / GREY.r), Math.min(1, _c.g / GREY.g), Math.min(1, _c.b / GREY.b)]; }
 
 // one unit as a shape of its own (for copies)
 export function unitGeometry(page, name) {

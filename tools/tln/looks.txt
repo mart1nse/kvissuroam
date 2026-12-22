@@ -1,0 +1,3 @@
+# How houses of Tallinn look, read by eye off street photographs: tools/tartu/looks.txt says what a line is, by the map's square.
+# (None yet: their kinds are the rule's, by the part of town and what the open map says; their colours those tools/realism/colours.py
+# read off photographs, public/data/tln/walls.json. A house written down here goes over both.)

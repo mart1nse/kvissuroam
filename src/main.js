@@ -8,6 +8,7 @@ import { PLANTED } from './world/plantings.js';
 import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
+import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
@@ -33,7 +34,7 @@ import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
 import { createHmlTown } from './world/hml/town.js';
 import { createKerbWalks } from './world/hml/kerbwalk.js';
-import { createWalks, walksFile } from './world/hml/walks.js';
+import { createWalks, walksFile, walksList } from './world/hml/walks.js';
 import { createHouseParts } from './world/hml/houseparts.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
@@ -286,7 +287,7 @@ import { noblessnerWalls, noblessnerClear, createNoblessner } from './world/tln/
 import { createMarinas } from './world/tln/marinas.js';
 import { velodroomWalls, oldRampWall, createVelodroom, START as veloStart, onLink as veloLink, onDrive as veloDrive } from './world/tln/velodroom.js';
 import { noblessnerFrontWalls, createNoblessnerFronts } from './world/tln/noblessnerfronts.js';
-import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js';
+import { lauluvaljakWalls, createLauluvaljak, lauluWallHide } from './world/tln/lauluvaljak.js';
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
 import { piritaKloosterWalls, createPiritaKlooster } from './world/tln/piritaklooster.js';
 import { linnahallWalls, createLinnahall } from './world/tln/linnahall.js';
@@ -802,7 +803,7 @@ const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
 const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
 // (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
 const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
-const sky = createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS });
+const sky = skyLast(createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
@@ -2296,7 +2297,7 @@ async function boot() {
   const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile()]);
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
-  const walksReady = HML ? walksFile() : TOWN_PREVIEW ? walksFile(`${DATA}${TOWN_DIR}/walks.bin`) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's: asked for with the map)
+  const walksReady = HML ? walksFile() : TOWN_PREVIEW && !TALLINN ? (TOWN_DIR === 'tartu' ? walksList(`${DATA}tartu/walks/`) : walksFile(`${DATA}${TOWN_DIR}/walks.bin`)) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js)
   const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA, { phone: isTouch || !!xlow, tight: tightPhone }).catch((err) => { console.warn('track woods', err); return null; }) : null;
   $('#attribution').textContent = `Map data: ${world.meta.attribution}. Street furniture: © Mapillary, CC BY-SA. Shops${TOWN_FINE ? ' and land use' : ''}: © OpenStreetMap contributors, ODbL`;
   try {
@@ -2456,14 +2457,14 @@ async function boot() {
   await stopsReady;
   tartuKerbs = TOWN_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // Tartu's centre and Karlova, Pärnu's town: measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
   if (tartuKerbs) await tartuKerbs.load(walksReady);
-  const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height)) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
+  const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height), sendTex) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
   const buildTrees = createTrees(quality, renderer, world);
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);
   const buildMarks = createRoadMarkings(world);
   const rplWalls = RPL_PREVIEW ? (await import('./world/rpl/marks.js')).churchyardWall(world.vectors.walls || []) : null;
   if (rplWalls) await stoneWallsReady();
-  const buildWalls = createWalls(world, TALLINN ? (a) => oldRampWall(a) || kadriWallHide(a) : null, RPL_PREVIEW ? (s) => s.sx > -1 && s.sz < 3 : null, rplWalls || undefined);      // (Rapla's by its two laps stay plain)
+  const buildWalls = createWalls(world, TALLINN ? (a) => oldRampWall(a) || kadriWallHide(a) || lauluWallHide(a) : null, RPL_PREVIEW ? (s) => s.sx > -1 && s.sz < 3 : null, rplWalls || undefined);      // (Rapla's by its two laps stay plain)
   trackside = hand(createTrackside)(world, scene);       // before any sector loads: it adds a kerb to the ground
   trackKerbs = hand(createTrackKerbs)(world, scene);     // the 10 cm kerbs of the pavements along the lap (before any sector loads too)
   // the hand-placed props of the hand-made places (worked out once: the clear hook keeps lights and poles round them)
@@ -2522,7 +2523,7 @@ async function boot() {
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   karkna = hand(createKarkna)(scene, world, { shadows: !isTouch, view: isTouch ? 200 : 300 });    // the two boys by the Kärkna flats
   parked = createParked(scene, world, { shadows: !isTouch, touch: lite });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
-  if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch });
+  if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null });   // (by the Pirita-Kose lap as they were)
   pootsmani = hand(createPootsmani)(scene, world, { shadows: !isTouch });
   pootsmani12 = hand(createPootsmani12)(scene, world, { shadows: !isTouch });
   angerja = hand(createAngerja)(scene, world, { shadows: !isTouch });
@@ -2660,15 +2661,15 @@ async function boot() {
   rplTown = RAPLA ? createRaplaTown(scene, world, { shadows: !isTouch, water: (geo, y) => water.addPiece(geo, y) }) : [];   // Rapla town's hand-made places (src/world/rpl/town.js)
   trackWoods = woodsReady ? await woodsReady.then((d) => (d ? createTrackWoods(scene, world, d, { phone: isTouch || !!xlow, tight: tightPhone, send: sendTex, others: RAPLA ? () => rplGreen?.own?.() ?? null : null }) : null)) : null;   // the wood floor along the laps of Tallinn, Tartu and Pärnu, built in the garage (src/world/trackwoods.js)
   rplGreen = RAPLA && RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
-  tartuParts = TOWN_PREVIEW && buildBuildings.houses && params.get('houseparts') !== '0' ? (await import('./world/tartu/houseparts.js')).createTartuParts(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch }) : null;      // casings, tin roofs, steps, gutters on the houses near the car (src/world/tartu/houseparts.js)
-  prnYards = TOWN_FINE && params.get('yards') !== '0' ? (await import('./world/prn/yards.js')).createYards(scene, world, { phone: isTouch || !!xlow, shadows: !isTouch }) : null;      // the gardens' fences, measured, a car knocks them down (src/world/prn/yards.js)
+  tartuParts = TOWN_PREVIEW && buildBuildings.houses && params.get('houseparts') !== '0' ? (await import('./world/tartu/houseparts.js')).createTartuParts(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // casings, tin roofs, steps, gutters on the houses near the car (src/world/tartu/houseparts.js)
+  prnYards = TOWN_FINE && params.get('yards') !== '0' ? (await import('./world/prn/yards.js')).createYards(scene, world, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // the gardens' fences, measured, a car knocks them down (src/world/prn/yards.js)
   prnGreens = TOWN_FINE && buildBuildings.houses && params.get('greens') !== '0' ? (await import('./world/prn/greens.js')).createGreens(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex, lamps: (fn) => props?.lamps?.(fn) }) : null;      // the gardens, the dunes, the coastal meadow, the hedges' shoots (src/world/prn/greens.js)
   hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;
   hmlWalks = HML ? createKerbWalks(scene, world, { shadows: !isTouch }) : null;      // the raised sidewalks' pilot block (src/world/hml/kerbwalk.js)
   hmlKerbs = HML ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the whole city's kerbs and raised walks (src/world/hml/walks.js)
   if (hmlKerbs) await hmlKerbs.load(walksReady);
   hmlTown = HML ? createHmlTown(scene, world, { shadows: !isTouch }) : null;      // the town hall and the station's painted fronts (src/world/hml/town.js)   // the Ahvenisto circuit's lines, rails and pit wall (src/world/hml/ahvenisto.js)
-  hmlParts = HML ? createHouseParts(scene, world, world.meta.height, { phone: isTouch || !!xlow, shadows: !isTouch, skip: hmlTown.painted }) : null;      // porches, balconies, gutters on the houses near the car (src/world/hml/houseparts.js)
+  hmlParts = HML ? createHouseParts(scene, world, world.meta.height, { phone: isTouch || !!xlow, shadows: !isTouch, skip: hmlTown.painted, send: sendTex }) : null;      // porches, balconies, gutters on the houses near the car (src/world/hml/houseparts.js)
   rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
   rplHome = RAPLA ? createRaplaHome(scene, world) : null;   // the floating KART and SUPERMOTO pills over Rapla's spawn (src/world/rpl/home.js)
   rplSm = RAPLA ? createSupermoto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // Rapla's SUPERMOTO lap: its bridge over the pit lane and the start straight (src/world/rpl/supermoto.js)
@@ -3701,7 +3702,7 @@ function playerArrow(ctx, k, colour = '#2ff3ff') {
 // (other players' cars of the kind are on the page), the scanned body's model, materials and pictures (glbbody.js).
 // Freed, they went to the graphics card again inside the next drawing that showed any car wearing them.
 function freeModel(group, keepScan = false) {
-  const kept = (x) => !!x && (x.userData.shared || (keepScan && x.userData.glb));
+  const kept = (x) => !!x && (x.userData.shared || x.userData.onCard || (keepScan && x.userData.glb));    // (onCard: the page holds no copy to send again, glbbody.js)
   group.traverse((o) => {
     if (!o.isMesh) return;
     if (!kept(o.geometry)) o.geometry?.dispose();
@@ -6286,7 +6287,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= HML ? [hmlTrack, hmlTown, hmlWalks, hmlKerbs, hmlParts, trackWoods, fuel].filter(Boolean) : RAPLA ? [tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, trackWoods, remaster, pave, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts, tartuMarks].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
+      PLACES ||= HML ? [hmlTrack, hmlTown, hmlWalks, hmlKerbs, hmlParts, trackWoods, fuel].filter(Boolean) : RAPLA ? [tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, trackWoods, remaster, pave, tartuParts, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts, tartuMarks].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];

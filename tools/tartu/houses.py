@@ -2,8 +2,8 @@
 city centre streets and houses lika kuuni, ruutli magasiini and all the neghbourhood, also do karlova aswell"), and along the
 Toomemagi lap (the same day: "essentially all of it. start with the toomemagi lap").
 
-    python tools/tartu/houses.py             # all squares, two minutes; TT (/tmp/tt) has etak.json and osm.json (README)
-    python tools/tartu/houses.py 4_8         # one of them (they can run side by side)
+    python tools/tartu/houses.py             # all squares, four side by side; TT (/tmp/tt) has etak.json and osm.json (README)
+    python tools/tartu/houses.py 4_8         # one of them, the others' rows of looks.bin as they are there
 
 The Land Board's houses are already on the map (public/data/sec), real roofs and all, but as bare triangles: a wall did not
 know where it begins and ends, so the generic windows ran on through the corners. Here each house gets a recipe (its kind,
@@ -22,15 +22,16 @@ Writes public/data/tartu/houses/<square>.bin and looks.bin (src/world/tartu/hous
   looks.bin: 'TTL1', u32 squares; each i32 square x, z, u32 its first row; u32 rows; 32 bytes a row: wall rgb, kind; trim rgb, storeys; roof rgb, roof's kind; ground rgb,
   plinth (2 cm); door rgb, seed; 12 spare
 """
+import functools
 import gzip
 import json
 import math
 import os
 import re
-import shutil
 import struct
 import sys
 import zlib
+from multiprocessing import Pool
 
 import numpy as np
 import shapely
@@ -64,7 +65,7 @@ def hexrgb(h):
 def read_looks():
     out = {}
     key = None
-    for ln in open(W.frame.LOOKS):
+    for ln in (q for f in [W.frame.LOOKS, *W.frame.KINDS] if os.path.exists(f) for q in open(f)):
         ln = ln.split('#')[0].strip()
         if not ln:
             continue
@@ -72,14 +73,14 @@ def read_looks():
             key = tuple(int(v) for v in ln[1:-1].split('_'))
             continue
         f = ln.split()
-        out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=hexrgb(f[4]), **{k: hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))
+        out.setdefault(key, []).append(dict(x=float(f[0]), z=float(f[1]), kind=f[2], n=None if f[3] == '-' else int(f[3]), wall=None if f[4] == '-' else hexrgb(f[4]), **{k: hexrgb(v) for k, v in (q.split('=') for q in f[5:])}))
     return out
 
 
 def read_painted():
     """What the houses painted by hand are painted as (tools/tartu/painted.mjs), by their square."""
     out = {}
-    kinds = dict(wood='timber', plaster='plaster', brick='redbrick', stone='classic', smooth='modern', glass='office')
+    kinds = dict(wood='timber', boards='timber', plaster='plaster', brick='redbrick', stone='classic', smooth='modern', glass='office')
     f = W.frame.PAINTED
     for ln in open(f) if f else []:
         q = ln.split()
@@ -115,10 +116,12 @@ def under_front(laid, x, z, y):
 
 
 WHOLE = W.frame.CITY in ('parnu', 'rapla')              # (a whole town, most of its houses on no photograph)
+TALLINN = W.frame.CITY == 'tallinn'
 # (colours where no photograph of a kind has been read yet)
 PLAIN = {'plaster': [[222, 205, 170], [226, 219, 205], [212, 186, 150], [205, 208, 200], [224, 200, 190]], 'cottage': [[214, 190, 128], [150, 118, 88], [176, 190, 168], [222, 214, 196], [128, 142, 128]],
          'timber': [[218, 198, 142], [206, 212, 196], [160, 128, 98], [226, 220, 206]], 'silicate': [[204, 200, 190], [196, 190, 178]], 'element': [[206, 202, 194], [214, 200, 178]], 'modern': [[228, 226, 220], [170, 166, 160]],
-         'hall': [[190, 192, 194], [168, 172, 178]], 'office': [[150, 158, 166]], 'redbrick': [[156, 92, 76]], 'block': [[214, 200, 172]], 'classic': [[226, 206, 160], [222, 216, 200]]}
+         'hall': [[190, 192, 194], [168, 172, 178]], 'office': [[150, 158, 166]], 'redbrick': [[156, 92, 76]], 'block': [[214, 200, 172]], 'classic': [[226, 206, 160], [222, 216, 200]],
+         'modernwood': [[122, 108, 96], [168, 148, 124], [92, 92, 94]], 'stonetimber': [[206, 196, 160], [168, 146, 118], [196, 204, 190]]}
 
 
 def town_rule(h, read, e, A, r):
@@ -154,6 +157,108 @@ def town_rule(h, read, e, A, r):
             return 'plaster' if r < 0.5 else 'modern'
         row = X['tall'][0 if lv >= 5 or e > 13.5 else 1]
     return next(k for k, p in row if r < p or p == 1)
+
+
+def tartu_rule(h, read, e, A, r):
+    """Tartu past its centre and Karlova, a house no photograph shows: like the read ones of its height round it (a street is of
+    one age: Supilinn's timber, Tammelinn's and Tahtvere's plaster villas, Annelinn's elements), else by its size."""
+    use, lv = h['use'], h['levels'] or 0
+    if use in ('garage', 'garages', 'shed', 'greenhouse', 'roof', 'carport', 'hut', 'allotment_house', 'farm_auxiliary') or A < 45 or (h['tyyp'] == '20' and A < 130 and e < 4.4):
+        return 'shed'
+    if h['tyyp'] == '20' and (A > 260 or e > 6) or use in ('industrial', 'warehouse', 'hangar', 'service', 'storage_tank', 'slurry_tank', 'silo', 'cowshed'):
+        return 'hall'
+    if h['tyyp'] == '20':
+        return 'shed'
+    if use in ('retail', 'supermarket', 'commercial') and A > 500:
+        return 'modern' if e > 5.5 or r < 0.5 else 'hall'
+    near = [q for d, q in sorted(((h['c'].distance(q['c']), q) for q in read if abs(q['eaves'] - e) < max(1.6, e * 0.25) and q['look']['kind'] not in ('hall', 'office', 'shed')), key=lambda v: v[0])[:6] if d < 340]
+    k = near[int(r * len(near))]['look']['kind'] if near else None
+    if e < 4.7:
+        if k in ('cottage', 'plaster', 'silicate', 'redbrick', 'modern', 'modernwood'):
+            return k
+        row = (('cottage', 0.24), ('plaster', 0.5), ('silicate', 0.72), ('modern', 0.88), ('modernwood', 1))
+    elif e < 9.4:
+        if A > 700:
+            return k if k in ('silicate', 'plaster', 'modern', 'redbrick', 'element', 'block') else 'silicate' if r < 0.4 else 'plaster' if r < 0.7 else 'modern'
+        if k:
+            return k
+        row = (('plaster', 0.38), ('silicate', 0.62), ('timber', 0.74), ('modern', 1))
+    else:
+        if k and k not in ('cottage', 'shed', 'timber'):
+            return k
+        if A < 260:
+            return 'plaster' if r < 0.5 else 'modern'
+        row = (('element', 0.75), ('silicate', 1)) if lv >= 5 or e > 13.5 else (('silicate', 0.5), ('block', 0.75), ('modern', 1))
+    return next(k for k, p in row if r < p or p == 1)
+
+
+# the parts of Tallinn by what most of their houses are (tools/tln/asum.json has their bounds; the villages round the city are 'new')
+PARTS = {'old': 'Vanalinn', 'centre': 'Südalinn Maakri Sadama Kompassi Sibulaküla Tõnismäe',
+         'wood': 'Kalamaja Pelgulinn Kelmiküla Kassisaba Karjamaa Kopli Sitsi Kadriorg Raua Keldrimäe Juhkentali Tatari Uus_Maailm Veerenni Kitseküla Torupilli Luite',
+         'garden': 'Nõmme Hiiu Kivimäe Pääsküla Rahumäe Vana-Mustamäe Männiku Liiva Raudalu Laagri',
+         'panel': 'Mustamäe Sääse Siili Väike-Õismäe Astangu Pae Laagna Katleri Kuristiku Mustakivi Priisle Seli Tondiraba Uuslinn Paevälja Loopealse Sikupilli Pelguranna',
+         'works': 'Ülemiste Ülemistejärve Sõjamäe Väo Mustjõe Kadaka Järve Tondi Paljassaare Mäeküla'}
+PART = {n.replace('_', ' '): k for k, v in PARTS.items() for n in v.split()}
+# in each: what a house no photograph has shown yet is, by its height (one storey; two or three; more), as shares that add up
+MIX = {'old': ('classic 55 plaster 45', 'classic 60 plaster 40', 'classic 70 plaster 30'),
+       'centre': ('plaster 60 modern 40', 'classic 35 plaster 40 modern 25', 'plaster 30 classic 20 block 15 modern 35'),
+       'wood': ('cottage 68 plaster 20 silicate 12', 'timber 62 stonetimber 9 plaster 17 modern 12', 'plaster 34 block 24 modern 27 silicate 15'),
+       'garden': ('cottage 50 plaster 28 silicate 8 modern 14', 'timber 32 plaster 38 silicate 8 modern 22', 'modern 60 silicate 40'),
+       'panel': ('silicate 45 plaster 30 modern 25', 'silicate 55 plaster 20 modern 25', 'element 84 silicate 16'),
+       'works': ('silicate 55 modern 45', 'silicate 50 modern 35 redbrick 15', 'silicate 45 modern 40 office 15'),
+       'villa': ('plaster 40 silicate 18 cottage 17 modern 25', 'plaster 42 silicate 18 modern 30 modernwood 10', 'modern 62 silicate 38'),
+       'new': ('modern 40 plaster 25 cottage 20 modernwood 15', 'modern 54 plaster 30 modernwood 16', 'modern 76 silicate 24')}
+
+
+def tallinn_rule(h, e, A):
+    """Tallinn's houses (CITY=tallinn): by what the open map says one is built of and used for, else by the part of the city it
+    stands in. Flats side by side, and the houses of one row, take the same."""
+    use, lv, part = h['use'], h['levels'] or 0, h['part']
+    x, z = h['c'].x, h['c'].y
+    flats = use in ('apartments', 'dormitory', 'residential', 'terrace', 'semidetached_house') or e > 9.4
+    r = rnd('part', int(x // 130), int(z // 130)) if flats else rnd(h['id'])
+    if use in ('garage', 'garages', 'shed', 'greenhouse', 'roof', 'carport', 'hut') or A < 45 or (h['tyyp'] == '20' and A < 130 and e < 4.4):
+        return 'shed'
+    m = h['tags'].get('building:material', '')
+    if use in ('industrial', 'warehouse', 'hangar', 'storage_tank', 'livestock', 'stockoffice') or h['tyyp'] == '20' and A > 260 and use not in ('office', 'retail', 'commercial'):
+        return 'redbrick' if m == 'brick' and part in ('wood', 'centre') else 'office' if m == 'glass' else 'hall'
+    tall = lv >= 5 or e > 13.5
+    if m == 'wood' and e < 13:
+        return 'modernwood' if part == 'new' else 'cottage' if e < 4.7 else 'timber'
+    if m == 'brick':
+        return 'redbrick' if part in ('wood', 'centre', 'old') and e < 16 else 'silicate'
+    if m == 'glass':
+        return 'office'
+    if m in ('concrete', 'cement_block'):
+        return 'element' if tall else 'modern'
+    if m == 'metal':
+        return 'hall' if A > 200 else 'shed'
+    if m in ('plaster', 'stone', 'limestone'):
+        return 'classic' if part == 'old' or part == 'centre' and e > 6 else 'plaster' if e < 9.4 else 'block' if not tall or part != 'panel' else 'element'
+    if use in ('church', 'chapel', 'cathedral'):
+        return 'classic'
+    if use in ('office', 'commercial', 'hotel', 'government') and (e > 12 or A > 900 and e > 7):
+        return 'office'
+    if use in ('retail', 'supermarket', 'commercial', 'sports_centre', 'sports_hall', 'parking') and A > 500:
+        return 'modern' if e > 5.5 or r < 0.5 else 'hall'
+    if use in ('school', 'kindergarten', 'hospital', 'university'):
+        return 'classic' if part in ('old', 'centre') else 'silicate' if r < 0.55 else 'plaster'
+    if e > 24 and part in ('centre', 'works'):
+        return 'office'
+    if A > 1400 and e < 9.4 and part not in ('old', 'wood'):
+        return 'hall' if part in ('works', 'new') and r < 0.6 else 'modern'
+    mix = MIX[part][0 if e < 4.7 else 1 if e < 9.4 else 2]
+    if part == 'panel' and e > 9.4 and not tall:
+        mix = 'silicate 45 modern 35 block 20'
+    elif part not in ('panel', 'old', 'centre') and lv >= 5 and e > 13.5 and A < 1600:
+        mix = 'element 45 modern 35 silicate 20'
+    q = mix.split()
+    r *= 100
+    for k, share in zip(q[::2], q[1::2]):
+        r -= int(share)
+        if r < 0:
+            return k
+    return q[-2]
 
 
 def footprint(P, K):
@@ -277,6 +382,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         if (((c0 == [70, 70, 74]).all(1)) | ((c0 == [60, 60, 64]).all(1))).mean() > 0.3:
             continue
         H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws), base=s['B'][a] * 0.01))
+    # (Tartu's first eleven squares by the rule they were first made by, so they stay as they were looked at)
+    wide = WHOLE or not TALLINN and key not in W.frame.FIRST
     all_fp = near['fp']
     tree = near['tree']
     for h in H:
@@ -299,13 +406,15 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         rc = s['C'][h['a']:h['e']][np.repeat(h['K'], 3) == 1]
         h['roofrgb'] = [int(v) for v in np.median(rc, 0)]
         # what the register and the open map say of it
-        h['tyyp'], h['adr'], h['levels'], h['use'] = None, '', None, ''
+        h['tyyp'], h['adr'], h['levels'], h['use'], h['tags'] = None, '', None, '', {}
+        if TALLINN:
+            h['part'] = next((near['parts']['kind'][i] for i in near['parts']['tree'].query(h['c']) if near['parts']['geo'][i].contains(h['c'])), 'villa')
         for i in etak['tree'].query(h['c'].buffer(0.5)):
             if etak['geo'][i].intersects(h['c']):
                 h['tyyp'], h['adr'] = etak['rows'][i].get('tyyp'), etak['rows'][i].get('ads_lahiaa') or ''
         for i in osm['tree'].query(h['c'].buffer(0.5)):
             if osm['geo'][i].intersects(h['c']):
-                t = osm['tags'][i]
+                t = h['tags'] = osm['tags'][i]
                 h['use'] = t.get('building', '')
                 try:
                     h['levels'] = int(float(t['building:levels']))
@@ -316,6 +425,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     for h in H:
         h['seen'] = near['seen'].get((key, int(round(h['base'] * 100))), [])
         h['seen'] = next((rgb for x, z, rgb in h['seen'] if h['c'].distance(Point(x, z)) < 4), None)
+        if TALLINN:
+            q = h['P'][:, :, [0, 2]].reshape(-1, 2)
+            mx, mz = (q.min(0) + q.max(0)) / 2
+            h['seen'] = h['seen'] or next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), None)
     for l in looks.get(key, []):
         best, bh = 2.2, None
         for h in H:
@@ -359,8 +472,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         n_paint += 1
     pool = {}
     read = [h for h in H if 'look' in h]
-    for sq in looks.values():
-        for l in sq:
+    for sk, sq in looks.items():
+        for l in [q for q in sq if q['wall']] if wide or TALLINN or sk in W.frame.FIRST else ():
             pool.setdefault(l['kind'], []).append(l)
 
     def rule(h):
@@ -368,6 +481,13 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         e, A, r = h['eaves'], h['area'], rnd(h['id'])
         if WHOLE:
             return town_rule(h, read, e, A, r)
+        if TALLINN:
+            k, c = tallinn_rule(h, e, A), h['seen']
+            red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
+            # (what the photograph saw of a brick wall says which brick)
+            return 'redbrick' if red and k == 'silicate' else 'silicate' if c and not red and k == 'redbrick' else k
+        if wide:
+            return tartu_rule(h, read, e, A, r)
         if h['use'] in ('garage', 'garages', 'shed', 'greenhouse', 'roof') or A < 45 or (h['tyyp'] == '20' and A < 130 and e < 4.4):
             return 'shed'
         if h['tyyp'] == '20' and A > 260 or h['use'] in ('industrial', 'warehouse'):
@@ -386,6 +506,11 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         k = c[int(r * len(c))]['look']['kind'] if c else 'block'
         return k if k not in ('cottage', 'shed') else 'block'
 
+    if TALLINN:                                    # (the colours read off photographs, by kind: a house none has shown takes one of those round it)
+        for h in H:
+            h['kind'] = h['look']['kind'] if 'look' in h else rule(h)
+            if h['seen'] and h['kind'] != 'shed':
+                pool.setdefault(h['kind'], []).append(dict(x=h['c'].x, z=h['c'].y, wall=h['seen'], kind=h['kind']))
     tri = np.zeros(s['nv'] // 3, np.uint8)
     hs, wl8, wl16, pts, eav, chim = [], [], [], [], [], []
     count = dict(read=n_read, painted=n_paint)
@@ -433,25 +558,39 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 h['top'] += h['gr'] - g1
                 h['gr'] = g1
         l = h.get('look')
-        kind = l['kind'] if l else rule(h)
+        kind = l['kind'] if l else h['kind'] if TALLINN else rule(h)
         count[kind] = count.get(kind, 0) + 1
         st, pl0, pl1, eo, rk, pitch = SPEC[kind]
         r = lambda *q: rnd(h['id'], *q)
-        if not l:
+        if not l or not l['wall']:                 # (nobody has looked at it, or its colour could not be seen)
+            n_ = l and l['n']
             src = pool.get(kind) or [dict(wall=[176, 160, 140])]
-            if WHOLE:                              # (a colour of its own part of the town; the old photograph pass's own, where it saw the wall)
+            if wide:                               # (a colour of its own part of the town; the old photograph pass's own, where it saw the wall)
                 src = sorted(src, key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:16] if 'x' in src[0] else [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])]
-            l = dict(src[int(r('col') * len(src))])
+            elif TALLINN:                          # (and a few of the kind's own, where only a house or two was seen)
+                src = sorted(pool.get(kind, []), key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:12]
+                src = src + [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])[:max(0, 4 - len(src))]]
+            # (the flats of one estate are alike)
+            l = dict(src[int((rnd('estate', int(h['c'].x // 130), int(h['c'].y // 130)) if TALLINN and kind in ('element', 'silicate') and h['eaves'] > 9 else r('col')) * len(src))])
             l.pop('d', None); l.pop('g', None); l.pop('r', None)
             if kind == 'shed':
-                l = dict(wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
+                l = dict(n=None, wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
             elif h['seen']:
                 l['wall'] = h['seen']
+            if n_ or wide:                         # (another's storeys are not its own)
+                l['n'] = n_
         # (the strongest paint a little calmer: the town is in pastel)
         lum = sum(l['wall']) / 3
         ch = max(l['wall']) - min(l['wall'])
         k = 0.84 * (1 if ch < 80 else (80 + (ch - 80) * 0.45) / ch)
         wall = l['wall'] if l.get('hand') else [int(v * k + (lum * 0.5 + 95) * 0.16 + lum * (0.84 - k)) for v in l['wall']]
+        if wide and not WHOLE and kind in ('element', 'block', 'plaster', 'modern', 'hall', 'office') and wall[0] - wall[1] > 34:
+            k, lum = 34 / (wall[0] - wall[1]), sum(wall) / 3 * 0.6 + 170 * 0.4      # (a big smooth wall in brick red or deep orange burns under the evening sun: a faded one)
+            wall = [int(min(255, lum + (v - sum(wall) / 3) * k)) for v in wall]
+        if WHOLE and kind != 'redbrick' and not l.get('hand') and h['eaves'] > 6:      # (a whole block of flats in one strong colour stands out of the town)
+            hi_, lo_ = max(wall), min(wall)
+            if hi_ - lo_ > 0.32 * hi_:
+                wall = [min(255, int((hi_ - (hi_ - v) * (0.32 * hi_) / (hi_ - lo_)) * 1.1)) for v in wall]
         trim = l.get('t') or ([min(255, int(v + (236 - v) * 0.72)) for v in wall] if kind in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic') else [min(255, int(v * 1.12 + 6)) for v in wall])
         # the air photograph's own colour of the roof, a little livened: what it says is grey stays grey
         roof = l.get('r') or [int(min(200, max(45, v))) for v in h['roofrgb']]
@@ -485,6 +624,14 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             code[w['t']] = 2
         t0 = h['a'] // 3
         tri[t0:t0 + len(code)] = code
+        # a long block of flats: its stairs along one side (more often the yard's), its balconies along the other
+        stairs, rooms = None, None
+        if kind in ('block', 'silicate', 'element') and nf > 2:
+            long_ = sorted([w for w in h['ws'] if w['L'] > 22 and not w['party']], key=lambda w: -w['L'])
+            pair = next(((a_, b_) for i_, a_ in enumerate(long_) for b_ in long_[i_ + 1:] if a_['ux'] * b_['ux'] + a_['uz'] * b_['uz'] < -0.97), None)
+            if pair:
+                yard, street = sorted(pair, key=lambda w: -w['street'])
+                stairs, rooms = (yard, street) if r('stairs') < 0.72 else (street, yard)
         for w in h['ws'] + odd:
             ev = W.eaves_of(w) - y0
             wnf = max(1, int(ev / sh + 0.35))
@@ -522,6 +669,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                     # an old wooden house's end against a neighbour: bare brick or render, as the fire rules had it
                     if kind in ('timber', 'cottage', 'classic') and w['gap'] < 7 and w['street'] > 90 and gable > 1 and r('fire', L) < 0.5:
                         style = FIREWALL
+                if w is stairs:
+                    dcol, style = max(1, max(3, int(14.0 / ((L - 1.2) / n) + 0.5)) // 2), TWODOORS      # (a stairwell some 14 m: hTwo in src/world/tartu/houses.js)
+                elif w is rooms:
+                    dcol, style = 255, 0
                 if not isf and w['gap'] < 1.6:
                     style = WINDOWLESS
             if n and not w.get('odd') and gable > 1.9 and style & 3 not in (1, 3):
@@ -633,26 +784,53 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         print('   no eaves behind the laid fronts', ' '.join(sorted(cut)))
 
 
-def main():
-    only = {tuple(int(v) for v in a.split('_')) for a in sys.argv[1:]}
-    looks, painted, laid = read_looks(), read_painted(), laid_fronts()
-    fp = []
-    for k in {(a + i, b + j) for a, b in SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}:
-        if not os.path.exists(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
-            continue
-        s = W.load(k)
-        for a, e in W.houses(s):
-            g = footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3])
-            if g is not None and not g.is_empty:
-                fp.append(g)
+def feet(k):
+    """A square's footprints, as bytes."""
+    if not os.path.exists(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
+        return []
+    s = W.load(k)
+    g = (footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3]) for a, e in W.houses(s)) if s['nv'] else ()
+    return [shapely.to_wkb(q) for q in g if q is not None and not q.is_empty]
+
+
+def seen_walls():
+    """The walls' colours as street photographs have them (tools/realism/colours.py samples them), by square and base."""
     seen = {}
-    if WHOLE:                                      # (what tools/realism/colours.py sampled off the walls themselves, marked by 0x1000000)
-        for k, v in json.load(open(os.path.join(W.DATA, 'walls.json')))['sectors'].items():
+    if WHOLE or TALLINN:                           # (what tools/realism/colours.py sampled off the walls themselves, marked by 0x1000000)
+        sq = dict(json.load(open(os.path.join(W.DATA, 'walls.json')))['sectors'])
+        sv = os.path.join(W.DATA, 'sv')            # (Tallinn's outer squares bring theirs)
+        for f in sorted(os.listdir(sv)) if os.path.isdir(sv) else []:
+            sq[f[:-5]] = json.load(open(os.path.join(sv, f))).get('colours') or []
+        for k, v in sq.items():
             k = tuple(int(q) for q in k.split('_'))
             for b, x, z, c in zip(*[iter(v)] * 4):
                 if c >= 0x1000000:
                     seen.setdefault((k, b), []).append((k[0] * 640 - 800 + x / 10, k[1] * 640 - 800 + z / 10, [c >> 16 & 255, c >> 8 & 255, c & 255]))
-    near = dict(fp=fp, tree=STRtree(fp), seen=seen)
+    elif os.path.exists(W.frame.SEEN):             # (tools/tartu/seen.py)
+        for k, v in json.load(open(W.frame.SEEN)).items():
+            k = tuple(int(q) for q in k.split('_'))
+            for b, x, z, c in zip(*[iter(v)] * 4):
+                seen.setdefault((k, b), []).append((k[0] * 640 - 800 + x / 10, k[1] * 640 - 800 + z / 10, [c >> 16 & 255, c >> 8 & 255, c & 255]))
+    return seen
+
+
+@functools.cache
+def given():
+    """What every square asks of the town, once a process."""
+    looks, painted, laid = read_looks(), read_painted(), laid_fronts()
+    fp = [shapely.from_wkb(q) for q in given.feet]
+    near = dict(fp=fp, tree=STRtree(fp), seen=seen_walls())
+    if TALLINN:
+        own = os.path.join(HERE, '..', 'tln')
+        parts = [(PART.get(n, 'villa') if level == 10 else 'new', Polygon(r)) for n, (level, rings) in json.load(open(os.path.join(own, 'asum.json'))).items() for r in rings]
+        parts.sort(key=lambda p: p[0] == 'new')    # (a part of the city before the village it lies in)
+        near['parts'] = dict(kind=[p[0] for p in parts], geo=[p[1] if p[1].is_valid else p[1].buffer(0) for p in parts])
+        near['parts']['tree'] = STRtree(near['parts']['geo'])
+        near['read'] = {}                          # (tools/tln/house-colours.py: houses that pass did not see)
+        f = os.path.join(own, 'house-colours.json')
+        for x, z, c in json.load(open(f)) if os.path.exists(f) else []:
+            for i, j in {(int((x + a) // 20), int((z + b) // 20)) for a in (-2, 2) for b in (-2, 2)}:
+                near['read'].setdefault((i, j), []).append((x, z, [c >> 16 & 255, c >> 8 & 255, c & 255]))
     rows = json.load(open(os.path.join(TT, 'etak.json')))
     geo = [Polygon(q['ring']) if len(q['ring']) > 3 else Point(0, 0) for q in rows]
     etak = dict(rows=rows, geo=[g if g.is_valid else g.buffer(0) for g in geo])
@@ -662,6 +840,8 @@ def main():
     osm = dict(tags=[t for r, t in o['b']], geo=[g if g.is_valid else g.buffer(0) for g in og])
     osm['tree'] = STRtree(osm['geo'])
     V = json.load(open(os.path.join(W.DATA, 'vectors.json')))['roads']
+    own = os.path.join(W.DATA, 'sv')               # (Tallinn's outer squares bring their own roads, each in every square it crosses)
+    V += {r['id']: r for f in (sorted(os.listdir(own)) if os.path.isdir(own) else []) for r in json.load(open(os.path.join(own, f))).get('roads', [])}.values()
     rd = [r for r in V if len(r['pts']) > 1 and r['w'] >= 3.4 and r['type'] not in ('Rada', 'Kergliiklustee')]
     lines = [LineString([p[:2] for p in r['pts']]) for r in rd]
 
@@ -679,25 +859,49 @@ def main():
             if fp[i].distance(Point(x, z)) < 1.5:
                 c = fp[i].centroid
                 shops.setdefault((int(c.x), int(c.y)), []).append((x, z))
-    for k in SQUARES:
-        if only and k not in only:
-            continue
-        table = []
-        if not W.load(k)['nv']:                    # (a square of fields: no file, only no rows of the table)
-            open(os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin'), 'wb').close()
-            continue
+    return looks, near, etak, osm, shops, streets, painted, laid
+
+
+def square(k):
+    looks, near, etak, osm, shops, streets, painted, laid = given()
+    table = []
+    if W.load(k)['nv']:                            # (a square of fields: no file, only no rows of the table)
         build(k, looks, near, etak, osm, {(k, *c): v for c, v in shops.items()}, streets, table, painted, laid)
-        open(os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin'), 'wb').write(b''.join(table))
-    # looks.bin is every square's rows in one, from what each run left in TT (so the squares can be run side by side)
-    got = [open(f, 'rb').read() if os.path.exists(f) else None for f in [os.path.join(TT, f'looks_{k[0]}_{k[1]}.bin') for k in SQUARES]]
-    if None not in got:
-        n = [len(g) // 32 for g in got]
-        z = b'TTL1' + struct.pack('<I', len(SQUARES)) + b''.join(struct.pack('<2iI', *k, sum(n[:i])) for i, k in enumerate(SQUARES)) + struct.pack('<I', sum(n)) + b''.join(got)
-        with open(os.path.join(TT, f'looks.{os.getpid()}'), 'wb') as f:
-            f.write(gzip.compress(z, 9, mtime=0))
-        os.makedirs(OUT, exist_ok=True)
-        shutil.move(f.name, os.path.join(OUT, 'looks.bin'))
-        print('looks', sum(n))
+    return k, b''.join(table)
+
+
+def start(feet_):
+    given.feet = feet_
+
+
+def rows_now():
+    """looks.bin as it stands: every square's rows."""
+    f = os.path.join(OUT, 'looks.bin')
+    if not os.path.exists(f):
+        return {}
+    b = gzip.open(f).read()
+    n = struct.unpack_from('<I', b, 4)[0]
+    at = [struct.unpack_from('<2iI', b, 8 + 12 * i) for i in range(n)]
+    many, = struct.unpack_from('<I', b, 8 + 12 * n)
+    o, end = 12 + 12 * n, [a[2] for a in at[1:]] + [many]
+    return {(x, z): b[o + 32 * a:o + 32 * e] for (x, z, a), e in zip(at, end)}
+
+
+def main():
+    only = {tuple(int(v) for v in a.split('_')) for a in sys.argv[1:]}
+    todo = [k for k in SQUARES if not only or k in only]
+    with Pool(4) as pool:
+        fp = [q for g in pool.map(feet, sorted({(a + i, b + j) for a, b in todo for i in (-1, 0, 1) for j in (-1, 0, 1)}), chunksize=8) for q in g]
+    rows = rows_now() if only else {}
+    with Pool(min(4, len(todo)), start, (fp,)) as pool:
+        for k, t in pool.imap_unordered(square, sorted(todo, key=lambda k: -os.path.getsize(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')))):
+            rows[k] = t
+    n = [len(rows.get(k, b'')) // 32 for k in SQUARES]
+    z = b'TTL1' + struct.pack('<I', len(SQUARES)) + b''.join(struct.pack('<2iI', *k, sum(n[:i])) for i, k in enumerate(SQUARES)) + struct.pack('<I', sum(n)) + b''.join(rows.get(k, b'') for k in SQUARES)
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, 'looks.bin'), 'wb') as f:
+        f.write(gzip.compress(z, 9, mtime=0))
+    print('looks', sum(n), os.path.getsize(f.name) // 1024, 'KB')
 
 
 if __name__ == '__main__':

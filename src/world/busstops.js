@@ -394,7 +394,7 @@ export function createBusStops(scene, world, opts = {}) {
 
   function activate(st) {
     const group = new THREE.Group();
-    const [fg, bg] = fineGeo(st.style, st.L) || [frameGeo(st.style, st.L), benchGeo(st.style, st.L)];
+    const [fg, bg] = (!opts.plainOnly?.(st.x, st.z) && fineGeo(st.style, st.L)) || [frameGeo(st.style, st.L), benchGeo(st.style, st.L)];
     const frame = new THREE.Mesh(fg.clone(), frameMat);
     const bench = new THREE.Mesh(bg.clone(), frameMat);
     for (const m of [frame, bench]) { m.castShadow = !!opts.shadows; m.receiveShadow = true; }
@@ -448,7 +448,7 @@ export function createBusStops(scene, world, opts = {}) {
         if (st.on) continue;
         const dx = st.x - car.x, dz = st.z - car.z;
         const near = kitNow() && opts.shadows ? NEAR_FINE : NEAR;
-        if (dx * dx + dz * dz < near * near) activate(st);
+        if (dx * dx + dz * dz < near * near && (near === NEAR || dx * dx + dz * dz < NEAR * NEAR || !opts.plainOnly?.(st.x, st.z))) activate(st);
       }
     }
   }

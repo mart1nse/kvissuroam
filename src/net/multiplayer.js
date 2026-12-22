@@ -185,6 +185,10 @@ function haloMesh() {
 const noCast = (c) => { if (c.isMesh) c.castShadow = false; };
 function nearShown() { this.count = this.userData.shade; }
 function nearHidden() { this.count = 0; }
+// (drawn once, with none in it: its program and shape are on the card, and from then on it is in the scene only while a
+// whole car stands near. Twenty empty kinds went through the shadow pass and the frame every frame, 22 Dec 2026)
+function nearDrawn() { this.userData.drawn = true; }
+const NEAR_DEPTH = new THREE.MeshDepthMaterial();      // (their own depth material, the same program as three's: that one went from copies to plain shapes and back in every shadow pass, its program looked up anew each time)
 function farCars(scene, max) {
   const pos = [], col = [];
   const PAINT = [1, 1, 1], GLASS = [0.1, 0.11, 0.14], TYRE = [0.05, 0.05, 0.05];
@@ -291,7 +295,8 @@ function farCars(scene, max) {
     t.frustumCulled = false;
     t.castShadow = true;
     t.userData.shade = 0;
-    t.onBeforeShadow = nearShown; t.onAfterShadow = nearHidden;
+    t.onBeforeShadow = nearShown; t.onAfterShadow = nearHidden; t.onAfterRender = nearDrawn;
+    t.customDepthMaterial = NEAR_DEPTH;
     scene.add(t);
     MOVING.add(t);                       // (drawn over the kept shadow every frame: src/shadowcache.js)
     m.userData.near = t;
@@ -2065,6 +2070,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     for (const m of far.nears) {
       const u = m.userData;
       u.shade = u.n;
+      m.visible = u.n > 0 || !u.drawn || m === far.nears[0];      // (the first always: the kind's program for when shadows come on later)
       if (u.n) m.instanceMatrix.needsUpdate = true;
       if (u.rc) { m.instanceColor.needsUpdate = true; u.rc = false; }
       u.n = 0;

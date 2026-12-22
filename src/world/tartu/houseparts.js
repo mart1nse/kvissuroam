@@ -8,12 +8,14 @@
 // Copies and filling: src/world/partkit.js. Only a garden porch is known to the world (a car stops at it), so within 45 m of the
 // Toomemägi lap no house has one: nothing there may stand that did not when its records were driven (tools/toome-parity.mjs).
 import { createPartCopies } from '../partkit.js';
-import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT, hash } from './houses.js';
+import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, DORMER, FRONT, hash, further } from './houses.js';
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
 import { TARTU } from '../../city.js';
 import TRACK from '../../race/track.json';
+import STAGE from '../../race/raadi.json';
+import DRAG from '../../race/dragpath.json';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone (0: none there), whether it casts
 const UNITS = [
@@ -30,7 +32,7 @@ const CLOTH = [0xb06a72, 0x6c7fa0, 0x7f9a82, 0xb58b5a, 0x8a6f96];
 const BOARD = [0x6f4b57, 0x44546f, 0x4f6a58, 0x8a5c3e, 0x5b4a72, 0x3d3f47];
 const frac = (v) => v - Math.floor(v);
 const fract7 = (v, a, b) => frac(v * a + b);
-const LAP = TARTU ? TRACK.pts.filter((_, i) => i % 5 === 0) : [];     // (a point some 10 m; Pärnu's circuit has no such house near it)
+const LAP = TARTU ? [TRACK, STAGE, DRAG].flatMap((t) => t.pts.filter((_, i) => i % 5 === 0)) : [];     // (Toomemägi, Majoraadi, the drag strip, a point some 10 m; Pärnu's circuit has no such house near it)
 const byLap = (x, z) => { for (let i = 0; i < LAP.length; i++) { const p = LAP[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
 const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
 
@@ -96,7 +98,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
     if (bal >= 0 && bare(EDGE + (bal + 0.5) * cw)) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
     let signed = false;
     for (let i = 0; i < n; i++) {
-      const x = EDGE + (i + 0.5) * cw, two = (w.style & TWODOORS) !== 0 && i === n - 1 - w.door && i !== w.door, door = i === w.door || two;
+      const x = EDGE + (i + 0.5) * cw, two = further(i, w.door, n, w.style, rec, cw), door = i === w.door || two;
       if (!bare(x)) continue;
       if (door) {
         const gate = two && classic, th = -Math.min(pl, 0.3);
@@ -191,7 +193,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
 
 // ------------------------------------------------------------------ what the game asks for
 // houses: what houses.js's builder keeps of the squares (`houses` of createTartuHouses)
-export function createTartuParts(scene, world, houses, { phone = false, shadows = true } = {}) {
+export function createTartuParts(scene, world, houses, { phone = false, shadows = true, send = null } = {}) {
   // a front painted by hand: the frames and hoods of its painted windows (src/world/relief.js)
   const painted = (h, out) => {
     for (const w of h.front.wins) {
@@ -225,7 +227,7 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
     return { l, D, row0: houses.first[key] };
   }
   const parts = createPartCopies(scene, world, {
-    units: UNITS, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index,
+    units: UNITS, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index, send,
     items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
   });
   let fronts = 0;

@@ -6,7 +6,7 @@
 //    fence was there. Nothing stands on a road or in a house.
 //  - A car knocks them down: a panel or a post the car's body reaches flies off the way the car goes, lies where it lands
 //    and slows the car a touch, as the picket fences of breakfence.js do. None is near the Audru laps: the flight's squares
-//    begin past them.
+//    taken begin 370 m past them.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { DATA, TOWN_FINE } from '../../city.js';
@@ -85,7 +85,7 @@ export function posts(p, want = 2.5) {
   return out;
 }
 
-export function createYards(scene, world, { phone = false, shadows = true } = {}) {
+export function createYards(scene, world, { phone = false, shadows = true, send = null } = {}) {
   if (!YARDS) return null;
   let runs = null, asked = false;                          // map square -> the lines that touch it; laid out as the square comes near
   const S = world.meta.sector.size, laid = { x0: 0, z0: 0 };
@@ -150,7 +150,7 @@ export function createYards(scene, world, { phone = false, shadows = true } = {}
     }
   }
   const kit = createPartCopies(scene, world, {
-    units: UNITS, url: '/data/prn/bake/fences', name: `${TOWN.name} fences`, phone, shadows, weave: true,
+    units: UNITS, url: '/data/prn/bake/fences', name: `${TOWN.name} fences`, phone, shadows, weave: true, send,
     index: (s) => (runs ? square(s) : null),
     items,
   });

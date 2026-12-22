@@ -69,9 +69,9 @@ def lyme(seed):
 def reeds(seed):
     """Common reed, pilliroog, 2.3 m: a close stand of canes, long leaves all blown to one side, brown-violet plumes."""
     P = Plant(seed); r = P.r
-    for k in range(40):
-        x = edge(r, 0.62); H = 1.45 + 0.8 * r.random(); young = r.random() < 0.7
-        at = stem(P, Vector((x, 0.3 * (r.random() - 0.5), 0)), r.random() * 6.28, 0.07 * r.random(), H, 0.006, 0.003, hsl(62, 0.28, 0.42) if young else hsl(44, 0.34, 0.6), 0.03)
+    for k in range(44):
+        x = edge(r, 0.7); out = abs(x) / 0.7; H = (1.45 + 0.8 * r.random()) * (1 - 0.5 * out ** 2.4); young = r.random() < 0.7      # (lower towards its sides: a stand's edge, not a sheaf's)
+        at = stem(P, Vector((x, 0.3 * (r.random() - 0.5), 0)), (0 if x > 0 else math.pi) + (r.random() - 0.5) * 3, 0.05 * r.random() + 0.08 * out, H, 0.006, 0.003, hsl(62, 0.28, 0.42) if young else hsl(44, 0.34, 0.6), 0.03)
         for j in range(11):
             t = 0.12 + 0.76 * j / 11 + 0.03 * r.random(); a = (0 if r.random() < 0.72 else math.pi) + (r.random() - 0.5) * 1.3; c = hsl(76 + 22 * r.random(), 0.3 + 0.1 * r.random(), 0.34 + 0.14 * r.random()) if young or r.random() < 0.3 else hsl(46, 0.36, 0.56 + 0.08 * r.random())
             blade(P, at(t), a, 0.5 + 0.35 * r.random(), 0.3 + 0.2 * r.random(), 0.022 + 0.007 * r.random(), c, c, 0.5 + 0.8 * r.random())
@@ -96,13 +96,16 @@ def bulrush(seed):
 
 
 def goldenrod(seed):
-    """Goldenrod, kuldvits, on a plot nobody mows: leafy stems and yellow plumes that arch over."""
-    P = Plant(seed); r = P.r
-    for k in range(20):
-        a = r.random() * 6.28; o = Vector((edge(r, 0.27), 0.2 * (r.random() - 0.5), 0)); H = 0.7 + 0.32 * r.random()
-        at = stem(P, o, a, 0.06 + 0.26 * r.random(), H, 0.004, 0.002, hsl(60, 0.3, 0.4), 0.03)
-        for j in range(70):
-            t = 0.03 + 0.75 * j / 70; b = j * 2.4 + r.random(); P.leaf(at(t), way(b, 0.7 * r.random()), UP + Vector((0, -0.9, 0)) + rnd(r) * 0.9, 0.1 * (1.1 - 0.5 * t), 0.021, hsl(88 + 16 * r.random(), 0.32, 0.32 + 0.12 * r.random()), bend=0.5 + 0.7 * r.random())
+    """Goldenrod, kuldvits, on a plot nobody mows: leafy stems of every height, the outer ones lower and leaning out, yellow
+    plumes that arch over, and the grass they stand in. (Its first form, stems of one height from one spot, read as a pot.)"""
+    P = F.sward(seed, 0.35, 4); r = P.r
+    for k in range(30):
+        x = edge(r, 0.44); o = Vector((x, 0.26 * (r.random() - 0.5), 0)); out = abs(x) / 0.44
+        a = (0 if x > 0 else math.pi) + (r.random() - 0.5) * 2.2; H = (0.62 + 0.42 * r.random()) * (1 - 0.42 * out * out)
+        at = stem(P, o, a, 0.05 + 0.16 * r.random() + 0.14 * out, H, 0.004, 0.002, hsl(60, 0.3, 0.42), 0.03)
+        for j in range(44):
+            t = 0.16 + 0.62 * (j / 44) ** 0.8; b = j * 2.4 + r.random(); old = r.random() < 0.4 * (1 - t)
+            P.leaf(at(t), way(b, 0.7 * r.random()), UP + Vector((0, -0.9, 0)) + rnd(r) * 0.9, 0.1 * (1.1 - 0.5 * t), 0.018, hsl(56 + 16 * r.random(), 0.34, 0.46) if old else hsl(82 + 16 * r.random(), 0.32, 0.38 + 0.13 * r.random()), bend=0.5 + 0.7 * r.random())
         for j in range(16):
             t = 0.74 + 0.26 * j / 16; b = j * 2.4; L = 0.17 * (1.02 - t) / 0.26 + 0.03; d = way(b, 0.55).normalized()
             for m in range(26):
@@ -319,7 +322,7 @@ def petunia(seed):
 
 # name, builder, seed, the box in metres (w, h), how much its cover is thickened
 CELLS = [
-    ('lyme grass', lyme, 3, 1.4, 1.14, 1.3), ('reeds', reeds, 5, 1.7, 2.5, 1.35), ('bulrush', bulrush, 7, 1.24, 1.9, 1.35), ('goldenrod', goldenrod, 9, 0.98, 1.12, 1.3),
+    ('lyme grass', lyme, 3, 1.4, 1.14, 1.3), ('reeds', reeds, 5, 1.7, 2.5, 1.35), ('bulrush', bulrush, 7, 1.24, 1.9, 1.35), ('goldenrod', goldenrod, 9, 1.3, 1.16, 1.3),
     ('meadow flowers', meadow, 11, 1.24, 0.6, 1.35), ('phlox', phlox, 13, 0.86, 0.94, 1.2), ('hollyhock', hollyhock, 15, 0.92, 2.1, 1.25), ('dahlia', dahlia, 17, 1.02, 1.08, 1.2),
     ('hosta', hosta, 19, 0.98, 0.52, 1.1), ('aster', aster, 21, 0.84, 0.6, 1.25), ('border', border, 23, 0.94, 0.33, 1.1), ('plume grass', plume, 25, 1.6, 1.84, 1.4),
     ('rugosa sprig', rugosa, 27, 0.68, 0.66, 1.15), ('hydrangea sprig', hydrangea, 29, 0.66, 0.6, 1.1), ('shrub sprig', shrub, 31, 0.72, 0.68, 1.15), ('fine sprig', fine, 33, 0.66, 0.64, 1.2),
@@ -347,7 +350,7 @@ def main():
         P = fn(seed); ob = P.build(name); print(name, len(P.f), 'faces', flush=True)
         c, a = F.shoot(sc, ob, 'side', w, h, 256, 256, tmp)
         a[:2] = 0; a[:, :2] = 0; a[:, -2:] = 0; a = np.clip(a * thick, 0, 1)      # (nothing may touch the sides or the top: it would show in the next cell)
-        if name in ('lyme grass', 'meadow flowers', 'reeds'): c, a = F.footless(c, a, seed)
+        if name in ('lyme grass', 'meadow flowers', 'reeds', 'goldenrod'): c, a = F.footless(c, a, seed)
         y, x = (i // 4) * 256, (i % 4) * 256; rgb[y:y + 256, x:x + 256] = level(c, a); al[y:y + 256, x:x + 256] = a
     np.savez(part, rgb=rgb, al=al)
     F.save(rgb, al, os.path.join(A.out, 'greens.webp'), 256, 256)

@@ -8,11 +8,55 @@
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
 import { HML, TLN_PREVIEW } from '../city.js';
+import { ringBox, ringPath } from './rings.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
 // (Hämeenlinna's kerbs are stones of their own, on the streets that have one: src/world/hml/walks.js; `?walks=0` painted)
 export const PAINTED = !HML || /[?&]walks=0/.test(typeof location === 'undefined' ? '' : location.search);
 const STREET = new Set([...KERBED, 'Muu tee']);    // (the roads a base map's carriageways stand for)
+// (a street with the painted kerb along its edge: green laid with its tarmac, and the line where that green ends)
+const greenKerb = (r) => PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb;
+// The ground up to a measured kerb line's stones (Tartu's, Pärnu's; src/world/hml/walks.js): the tarmac brought to the stone where
+// the map's is short of it, and the green of the street beside it too, so that its painted kerb lies under the stone and
+// not a second time out on the tarmac. How far that green is out from each point, square to the stone, is looked for; none
+// within 7 m (a yard's way in, a car park) and only tarmac is laid there.
+const OUT = [0.2, 0.9, 1.6, 2.4, 3.2, 4.2, 5.4, 7];
+const inStreet = (x, z, roads, boxes) => {
+  for (const r of roads) {
+    const h = r.w / 2, b = boxes.get(r), P = r.pts;
+    if (x < b[0] - h || x > b[2] + h || z < b[1] - h || z > b[3] + h) continue;
+    for (let i = 1; i < P.length; i++) {
+      const ax = P[i - 1][0], az = P[i - 1][1], dx = P[i][0] - ax, dz = P[i][1] - az;
+      const u = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), ex = ax + dx * u - x, ez = az + dz * u - z;
+      if (ex * ex + ez * ez < h * h) return true;
+    }
+  }
+  return false;
+};
+function toTheStone(ctx, L, i, roads, boxes) {
+  const { x, z, mx, mz, m } = L, a = L.from[i], n = L.from[i + 1] - a, out = [];
+  for (let j = a; j < a + n; j++) {
+    let d = 0;
+    for (const o of OUT) if (inStreet(x[j] - mx[j] * m * o, z[j] - mz[j] * m * o, roads, boxes)) { d = Math.max(1.6, o + 0.8); break; }
+    out.push(d);
+  }
+  const strip = (from, to, far) => {
+    ctx.beginPath();
+    for (let j = from; j <= to; j++) ctx.lineTo(x[a + j] + mx[a + j] * m * 0.65, z[a + j] + mz[a + j] * m * 0.65);
+    for (let j = to; j >= from; j--) ctx.lineTo(x[a + j] - mx[a + j] * m * far(j), z[a + j] - mz[a + j] * m * far(j));
+    ctx.closePath();
+    ctx.fill();
+  };
+  ctx.fillStyle = '#f00';
+  strip(0, n - 1, (j) => out[j] || 2.6);
+  ctx.fillStyle = '#ff0';
+  for (let j = 0; j < n; j++) {
+    if (!out[j]) continue;
+    const from = j;
+    while (j + 1 < n && out[j + 1]) j++;
+    if (j > from) strip(from, j, (k) => out[k]);
+  }
+}
 const TONE0 = [183, 136];                    // typical Tartu street in the photo: brightness, 128 + (red - blue)
 const DIRT_TONE = 8;                         // tone red on a bare earth road (anything paved is far brighter)
 const RUTTED = 8.6;                          // gravel roads up to this wide (ETAK) get wheel tracks (one car wide: up to 4.6)
@@ -36,11 +80,7 @@ export function createRoadPainter(world, size) {
     }
   };
   const boxes = new WeakMap();
-  const box = (pts) => {
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
-    return [x0, z0, x1, z1];
-  };
+  const box = ringBox;
   for (const r of world.vectors.roads) if (r.pts.length > 1 && r.s !== 4) add('roads', r, ...box(r.pts));
   for (const a of world.vectors.areas || []) if (a.t !== 4) add('areas', a, ...box(a.outer));
   // hand-made places that set the cover themselves, painted over everything else (src/race/lai.js)
@@ -85,11 +125,8 @@ export function createRoadPainter(world, size) {
   };
   const ring = (ctx, a) => {
     ctx.beginPath();
-    for (const r of [a.outer, ...(a.holes || [])]) {
-      ctx.moveTo(r[0][0], r[0][1]);
-      for (let i = 1; i < r.length; i++) ctx.lineTo(r[i][0], r[i][1]);
-      ctx.closePath();
-    }
+    ringPath(ctx, a.outer);
+    if (a.holes) for (const r of a.holes) ringPath(ctx, r);
   };
   const canvas = (n, s) => {
     const cv = document.createElement('canvas');
@@ -161,7 +198,7 @@ export function createRoadPainter(world, size) {
     for (const a of e.areas) { ring(ctx, a); ctx.fill('evenodd'); if (due(ctx)) yield; }
     for (const r of e.roads) {
       if (r.s === 2 || r.s === 3 || byBm(r)) continue;
-      ctx.strokeStyle = PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';   // (noKerb: a road through woods, its asphalt ends in sand)
+      ctx.strokeStyle = greenKerb(r) ? '#ff0' : '#f00';   // (noKerb: a road through woods, its asphalt ends in sand)
       ctx.lineWidth = r.w;
       line(ctx, r.pts);
       ctx.stroke();
@@ -184,7 +221,7 @@ export function createRoadPainter(world, size) {
         let b = boxes.get(r);
         if (!b) boxes.set(r, (b = box(r.pts)));
         if (!near(b)) continue;
-        ctx.strokeStyle = PAINTED && KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';
+        ctx.strokeStyle = greenKerb(r) ? '#ff0' : '#f00';
         ctx.lineWidth = r.w;
         line(ctx, r.pts);
         ctx.stroke();
@@ -241,25 +278,22 @@ export function createRoadPainter(world, size) {
         if (due(ctx)) yield;
       }
     }
-    // (the stones of a raised kerb, Hämeenlinna's: a green band along them keeps the grass off the tarmac's edge there and
+    // (the stones of a raised kerb, Hämeenlinna's; Tartu's and Pärnu's: toTheStone: a green band along them keeps the grass off the tarmac's edge there and
     // lays the gutter, FIN_STREET in src/world/terrain.js)
-    const raised = world.kerbLines;
+    const raised = world.kerbLines?.(s);
     if (raised) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = '#0f0';
       ctx.lineWidth = 1.3;
-      const { x, z, mx, mz, from, boxes: bx, laid } = raised;
-      if (laid) ctx.fillStyle = ctx.strokeStyle = '#ff0';      // (Tartu's, measured: the tarmac brought to the stone where the map's is short of it, and the painted kerb pushed under it)
+      const { x, z, mx, mz, m, from, boxes: bx, laid } = raised;
+      const kerbed = laid ? e.roads.filter((r) => r.s !== 2 && r.s !== 3 && !byBm(r) && greenKerb(r)) : null;
+      if (kerbed) for (const r of kerbed) if (!boxes.has(r)) boxes.set(r, box(r.pts));
       for (let i = 0; i + 1 < from.length; i++) {
         if (bx[i * 4] > s.x0 + S + 2 || bx[i * 4 + 2] < s.x0 - 2 || bx[i * 4 + 1] > s.z0 + S + 2 || bx[i * 4 + 3] < s.z0 - 2) continue;
+        if (laid) { toTheStone(ctx, raised, i, kerbed, boxes); if (due(ctx)) yield; continue; }
         ctx.beginPath();
         for (let j = from[i]; j < from[i + 1]; j++) ctx.lineTo(x[j], z[j]);
         ctx.stroke();
-        if (laid) {
-          for (let j = from[i + 1] - 1; j >= from[i]; j--) ctx.lineTo(x[j] - mx[j] * 1.6, z[j] - mz[j] * 1.6);
-          ctx.closePath();
-          ctx.fill();
-        }
         if (due(ctx)) yield;
       }
     }

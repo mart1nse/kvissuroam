@@ -164,7 +164,7 @@ function partsOf(world, s, hg, D, i0, i1, out) {
 }
 
 // ------------------------------------------------------------------ what the game asks for
-export function createHouseParts(scene, world, hg, { phone = false, shadows = true, skip = null } = {}) {
+export function createHouseParts(scene, world, hg, { phone = false, shadows = true, skip = null, send = null } = {}) {
   if (!HOUSEPARTS) return null;
   // a square's houses: where each stands and which corners are its own
   function index(s) {
@@ -181,7 +181,7 @@ export function createHouseParts(scene, world, hg, { phone = false, shadows = tr
     return { D, l, key: `${Math.round((s.x0 - world.meta.sector.grid0) / world.meta.sector.size)}_${Math.round((s.z0 - world.meta.sector.grid0) / world.meta.sector.size)}` };
   }
   return createPartCopies(scene, world, {
-    units: UNITS, url: '/data/hml/bake/houseparts', name: 'hml', phone, shadows, index,
+    units: UNITS, url: '/data/hml/bake/houseparts', name: 'hml', phone, shadows, index, send,
     items(I, h, s, out) { if (!skip?.(I.key, h.b)) partsOf(world, s, hg, I.D, h.i0, h.i1, out); },
     ready() { PARTS.value = phone ? 100 : 170; },
   });

@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { TOWN_FINE, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { FINE_FRONTS, TLN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -429,8 +429,10 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         if (yhi - ylo < 0.6) continue;
         const front = faces(W);
         // (a side nobody has painted by hand, blurred at `far` pixels a metre: the house's own recipe draws it sharp, src/world/tartu/houses.js)
-        if (!front && TOOME_PREVIEW && W.len >= 3 && !over.near && !H.glass && ownEaves(W.mid[0], W.mid[1])) continue;
+        if (!front && W.len >= 3 && !over.near && !H.glass && ownEaves(W.mid[0], W.mid[1])) continue;
         let q = (front ? (over.ppm || spec.ppm || ppm) : far) * paintScale();
+        // (Tallinn's preview: a front painted at 10 pixels a metre is a blur beside the houses round it, src/world/tartu/houses.js)
+        if (TLN_PREVIEW && front && paintScale() === 1) q = Math.max(q, 15);
         // (no wall wider or higher than 900 pixels, on any device since 22 Nov 2026: a 1290 x 436 px front on
         // Vanemuise was 20 ms of painting in one step and more than half a megapixel to the card in another)
         const most = 1024 * 0.88;
@@ -494,7 +496,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // tall glassy buldings are only somewhat glass")
     for (let pk = 0, pass = 0; pk < atlas.pages.length; pass ? (pk++, pass = 0) : (pass = 1)) {
       const pg = atlas.pages[pk];
-      const pos = [], nor = [], uv = [], grain = TOWN_FINE && !pass ? [] : null;
+      const pos = [], nor = [], uv = [], grain = FINE_FRONTS && !pass ? [] : null;
       for (const { W, rect, pw, ph, ylo, yhi, glass, clad, relief, spec } of done) {
         if (rect.k !== pk || glass !== !!pass) continue;
         const pl = relief?.plinth || (W.foot > 1.6 ? -99 : spec.plinth?.h ?? -99);
@@ -534,7 +536,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       group.add(m);
       yield;
     }
-    // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster and Pärnu's, src/world/relief.js)
+    // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster, Pärnu's and Tallinn's, src/world/relief.js)
     const deep = [];
     for (const { W, spec, of, relief, ylo } of done) {
       if (!relief) continue;

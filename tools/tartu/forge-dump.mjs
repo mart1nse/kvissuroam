@@ -2,12 +2,14 @@
 // builds its boxes, tubes and small shapes with Parts (src/race/landmarks.js) gives them as one merged piece; this takes each
 // as it was made (corners, normals, colours, where each shape begins), the ground under it and the map's walls near it.
 //   node tools/tartu/forge-dump.mjs <dir> [port=5198] [at=lap|places|list|x,z;x,z...] [from=0] [to=2430] [every=60] [touch] [q=...]
-//        [city=parnu|rapla]
+//        [city=parnu|tallinn|rapla]
 //     at=lap: along the Toomemägi lap; places: every hand-made place of the Tartu map (the middles and houses its modules name,
 //     the fuel stations and the stores), a stop each 150 m or so; list: print those and stop
 // Pärnu's and Rapla's places are written down the same way (their modules are in src/world/prn/ and rpl/). Most of them build with the other small
 // builder, shapes() of src/world/tln/piritasild.js: that one is served to this page with a few lines more, which note what
 // each call made (`calls`: 'box', 'bar', 'post' and their figures), so Blender gets a box as a box and a post as a post.
+// Tallinn's too (city=tallinn; at=places: along its drives of tools/freeze-routes.cjs and round its map spots, a stop each 250 m),
+// but for what stands within 30 m of the Pirita-Kose lap, which stays as it is.
 // <dir>/index.json: [{ key, name, n, s: [sums the game knows it by], marks, ground, env }], <dir>/<key>.f32: positions,
 // normals, colours, the walls' triangles. Run it again into the same folder and what is there already stays.
 import { createRequire } from 'node:module';
@@ -15,10 +17,11 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2), dir = args[0], opt = (k, d) => { const a = args.find((s) => s.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
-const port = opt('port', 5198), at = opt('at', 'lap'), touch = args.includes('touch'), city = opt('city', 'tartu'), OWN = { parnu: 'prn', rapla: 'rpl' }[city], DATA = `public/data/${OWN ? OWN + '/' : ''}`;
+const port = opt('port', 5198), at = opt('at', 'lap'), touch = args.includes('touch'), city = opt('city', 'tartu'), TLN = city === 'tallinn', OWN = { parnu: 'prn', rapla: 'rpl' }[city], DATA = `public/data/${OWN ? OWN + '/' : TLN ? 'tln/' : ''}`;
 const RPL_TOWN = /^(jaama|centre|north|sights|roads)\./;               // (Rapla's town alone: its kart track and supermoto loop stay as they are)
 const here = (f) => new URL(`../../${f}`, import.meta.url), P = JSON.parse(readFileSync(here('src/race/track.json'))).pts;
 function places() {
+  if (TLN) return tallinn();
   const all = [];
   for (const d of OWN ? [`src/world/${OWN}/`] : ['src/world/', 'src/race/']) for (const f of readdirSync(here(d)).filter((n) => n.endsWith('.js') && (city !== 'rapla' || RPL_TOWN.test(n)))) {
     const text = readFileSync(here(d + f), 'utf8');
@@ -36,6 +39,19 @@ function places() {
   while (kept.length) { const [x, z] = way.at(-1); let b = 0; kept.forEach((k, i) => { if (Math.hypot(k[0] - x, k[1] - z) < Math.hypot(kept[b][0] - x, kept[b][1] - z)) b = i; }); way.push(...kept.splice(b, 1)); }
   return way;
 }
+function tallinn() {
+  const R = createRequire(import.meta.url)('../freeze-routes.cjs'), kept = [], take = (q) => { if (!kept.some((k) => Math.hypot(k[0] - q[0], k[1] - q[1]) < 250)) kept.push(q); };
+  for (const m of readFileSync(here('src/world/tln/spots.js'), 'utf8').matchAll(/\bx: (-?[\d.]+), z: (-?[\d.]+)/g)) take([+m[1], +m[2]]);
+  for (const f of readdirSync(here('src/world/tln/')).filter((n) => n.endsWith('.js'))) for (const m of readFileSync(here(`src/world/tln/${f}`), 'utf8').matchAll(/\b(?:C|O|CENTRE|centre|at|MID)\s*[:=]\s*\[\s*(-?\d{3,5}(?:\.\d+)?),\s*(-?\d{2,5}(?:\.\d+)?)\s*\]/g)) take([+m[1], +m[2]]);
+  for (const [k, l] of Object.entries(R)) if (k.startsWith('tln')) for (let i = 0; i < l.length; i++) {
+    take(l[i]);
+    if (i) { const [a, b] = [l[i - 1], l[i]], n = Math.floor(Math.hypot(b[0] - a[0], b[1] - a[1]) / 250); for (let j = 1; j <= n; j++) take([a[0] + (b[0] - a[0]) * j / (n + 1), a[1] + (b[1] - a[1]) * j / (n + 1)]); }
+  }
+  const way = [kept.shift()];
+  while (kept.length) { const [x, z] = way.at(-1); let b = 0; kept.forEach((k, i) => { if (Math.hypot(k[0] - x, k[1] - z) < Math.hypot(kept[b][0] - x, kept[b][1] - z)) b = i; }); way.push(...kept.splice(b, 1)); }
+  return way;
+}
+const LAP = TLN ? JSON.parse(readFileSync(here('src/race/pirita.json'))).pts : [], byLap = (r) => LAP.some(([x, z]) => x > r.lo[0] - 30 && x < r.hi[0] + 30 && z > r.lo[2] - 30 && z < r.hi[2] + 30);
 const part = (l) => l.filter((_, i) => i >= +opt('from', 0) && i < +opt('to', l.length));
 if (at === 'list') { const l = places(); console.log(l.map((q) => q.map(Math.round).join(',')).join(' '), l.length); process.exit(0); }
 const stops = at === 'lap' ? part(P).filter((_, i) => i % +opt('every', 60) === 0) : at === 'places' ? part(places()) : at.split(';').map((s) => s.split(',').map(Number));
@@ -162,6 +178,7 @@ for (const [x, z] of stops) {
   });
   for (const r of got) {
     const { data, H, ...e } = r;
+    if (!r.why && byLap(r)) r.why = 'by the lap';
     if (r.why) { left++; console.log(`   left out: ${r.name}:${r.line} ${r.n} corners, ${r.why}`); continue; }
     const bufs = data.map((s) => Buffer.from(s, 'base64'));
     e.key = `${r.name.replace(/\W+/g, '-')}-${createHash('sha1').update(bufs[0]).update(bufs[2]).digest('hex').slice(0, 8)}`;

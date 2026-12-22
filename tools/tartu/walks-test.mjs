@@ -1,4 +1,4 @@
-// The centre's and Karlova's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks.bin, tools/tartu/walks.py;
+// Tartu's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks/, a file a map square, tools/tartu/walks.py;
 // 22 Dec 2026, Martin: "real life pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 // On a dev server (`npx vite --port 5198`), about a minute:
 //   node tools/tartu/walks-test.mjs [port=5198] [city=parnu|rapla]
@@ -7,26 +7,29 @@
 // - what is drawn is what the wheels stand on;
 // - a car driven over kerbs of many streets comes up on the pavement and is neither thrown nor stopped.
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').slice(5);
 const CITY = (process.argv.find((a) => a.startsWith('city=')) || 'city=tartu').slice(5);
-// (its switch off; its laps; its file; where the drawing is compared: the old town and Endla, Karlova and the old town, Rapla's church and Jaama end)
+// (its switch off; its laps; its file, or Tartu's folder of one a map square; where the drawing is compared: Karlova, the old
+// town, Annelinn and Tammelinn; the old town and Endla; Rapla's church and Jaama tn)
 const { OFF, laps, file, DRAWN } = {
-  tartu: { OFF: 'toome=0', laps: ['track'], file: 'tartu', DRAWN: [[2060, 3930], [1420, 2640]] },
-  parnu: { OFF: 'prnrev=0', laps: ['audru', 'audrurx'], file: 'prn/town', DRAWN: [[3230, 2160], [2790, 1870]] },
-  rapla: { OFF: 'rplrev=0', laps: ['rapla', 'raplasm'], file: 'rpl/town', DRAWN: [[-2765, 2100], [-440, 3640]] },
+  tartu: { OFF: 'toome=0', laps: ['track', 'raadi', 'dragpath'], DRAWN: [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]] },
+  parnu: { OFF: 'prnrev=0', laps: ['audru', 'audrurx'], file: 'public/data/prn/town/walks.bin', DRAWN: [[3230, 2160], [2790, 1870]] },
+  rapla: { OFF: 'rplrev=0', laps: ['rapla', 'raplasm'], file: 'public/data/rpl/town/walks.bin', DRAWN: [[-2765, 2100], [-440, 3640]] },
 }[CITY];
 const root = new URL('../../', import.meta.url), lap = laps.flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
-const buf = readFileSync(new URL(`public/data/${file}/walks.bin`, root));
+const files = (file ? [file] : readdirSync(new URL('public/data/tartu/walks/', root)).filter((f) => f.endsWith('.bin')).map((f) => `public/data/tartu/walks/${f}`))
+  .map((f) => { const b = readFileSync(new URL(f, root)); return b[0] === 0x1f ? gunzipSync(b) : b; });
 // the lines as walks.js reads them
 const lines = [];
-for (let i = 0, o = 8; i < buf.readUInt32LE(4); i++) {
+for (const buf of files) for (let i = 0, o = 8; i < buf.readUInt32LE(4); i++) {
   let x = buf.readInt32LE(o), z = buf.readInt32LE(o + 4);
-  const m = buf.readUInt16LE(o + 8), kind = buf[o + 10], pts = [];
+  const m = buf.readUInt16LE(o + 8), kind = buf[o + 10], felt = buf[o + 15], pts = [];
   o += 16;
   for (let j = 0; j < m; j++, o += 8) { x += buf.readInt16LE(o); z += buf.readInt16LE(o + 2); pts.push([x / 100, z / 100, buf[o + 4] * 0.05, buf[o + 5] / 1000, buf[o + 6] * 0.05, buf[o + 7] / 500]); }
-  lines.push({ kind, pts });
+  if (!felt) lines.push({ kind, pts });      // (a neighbour square's own, there once already)
 }
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
@@ -55,7 +58,7 @@ const open = async (q) => {
 };
 const [p, plain, off] = await Promise.all([open('&fin=1'), open(''), open(`&fin=1&${OFF}`)]);
 const flat = (pg) => pg.evaluate(async (l) => { let n = 0; for (const [x, z, nx, nz] of l) if (__game.world.kerbAt(x + nx, z + nz) > 0) n++; return [n, !!__game.walks()]; }, pick);
-for (const [pg, what] of [[plain, 'the page as everybody has it'], [off, `&${OFF}`]]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); await pg.close(); }
+for (const [pg, what] of [[plain, 'the page as everybody has it'], [off, `&${OFF}`]]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); if (pg !== off) await pg.close(); }
 const r = await p.evaluate(async ([pick, DRAWN]) => {
   const g = __game, W = g.world, wait = (ms) => new Promise((f) => setTimeout(f, ms)), raw = (x, z) => W.heightAt(x, z) - W.kerbAt(x, z), out = { cars: [], spots: [], drawn: [0, 0, 0], worst: [] };
   g.renderer.render = () => {};                              // (nothing here looks at the picture)
@@ -104,8 +107,17 @@ const S = r.spots;
 say(S.every((q) => Math.abs(q[1] - q[0]) < 0.02), `${S.length} kerbs of ${Math.min(...S.map((q) => q[0] * 100)).toFixed(0)} to ${Math.max(...S.map((q) => q[0] * 100)).toFixed(0)} cm stand up by what the laser measured`);
 say(S.every((q) => q[2] < 0.005), 'and the street before each does not');
 say(S.filter((q) => q[3] !== 0).length === S.length || true, `the ground behind them, by surface: ${JSON.stringify(S.reduce((a, q) => ({ ...a, [q[3]]: (a[q[3]] || 0) + 1 }), {}))}`);
+// (one that stopped: the same drive on the page without the kerbs, where a lamp post or a fence stops it as well)
+for (const [i, q] of r.cars.entries()) if ((q[2] === null || q[2] <= 1) && !q[4]) q[4] = await off.evaluate(async ([x, z, nx, nz]) => {
+  const g = __game, a = Math.atan2(nx, -nz) + 0.85;
+  await g.world.loadAround(x, z, 40);
+  g.renderer.render = () => {};
+  g.place({ x: x - nx * 2, z: z - nz * 2, yaw: a }); g.sim(0.5, {});
+  for (let k = 0; k < 160; k++) { g.sim(1 / 60, { up: g.car.vx < 4 ? 0.5 : 0 }); if ((g.car.x - x) * nx + (g.car.z - z) * nz > 0.6) return false; }
+  return true;
+}, pick[i]);
 const came = r.cars.filter((q) => q[2] !== null && (q[2] > 1 || !q[4])), walled = r.cars.filter((q) => (q[2] === null || q[2] <= 1) && q[4]);
-say(came.length >= 14 && came.length + walled.length === r.cars.length, `a car at 4 m/s got over ${came.length} of ${r.cars.length}, at ${walled.length} its nose met the house behind first`);
+say(came.length >= 14 && came.length + walled.length === r.cars.length, `a car at 4 m/s got over ${came.length} of ${r.cars.length}, at ${walled.length} its nose met the house behind first, or a post that stands there without the kerb too`);
 say(came.filter((q) => q[0] > 0.4).length >= came.length - 1, `it comes up (two or three wheels of its four): ${came.map((q) => q[0]).join(' ')} of the kerb's height`);
 say(r.cars.every((q) => q[1] < 0.4 && q[3] < 0.22), `not thrown: ${Math.max(...r.cars.map((q) => q[1]))} m at most, ${Math.max(...r.cars.map((q) => q[3]))} rad`);
 say(came.every((q) => q[2] > 1), `nor stopped: ${Math.min(...came.map((q) => q[2]))} m/s at the slowest`);

@@ -19,7 +19,7 @@ import { DATA, TOWN_FINE } from '../../city.js';
 import { TOWN } from '../townfine.js';
 import { SURFACE } from '../data.js';
 import { treeTone } from '../realtrees.js';
-import { KIND, EDGE, DORMER } from '../tartu/houses.js';
+import { KIND, EDGE, DORMER, further } from '../tartu/houses.js';
 import { HEDGE, YARDS, yardLines, posts } from './yards.js';
 
 export const GREENS = TOWN_FINE && !(typeof location !== 'undefined' && /[?&]greens=0/.test(location.search));
@@ -29,9 +29,10 @@ const [LYME, REEDS, BULRUSH, GOLDENROD, MEADOW, PHLOX, HOLLYHOCK, DAHLIA, HOSTA,
 const ROWS = 5;
 // a cell's plant: metres wide and high in the picture, how far it is seen (m, a computer), how bright its leaves stand
 const PLANT = [
-  [1.4, 1.14, 75, 1.2], [1.7, 2.5, 120, 0.85], [1.24, 1.9, 95, 0.8], [1.1, 1.12, 80, 0.7], [1.24, 0.6, 55, 0.95], [0.94, 0.94, 65, 0.62], [0.98, 2.1, 95, 0.62], [1.02, 1.08, 70, 0.56],
+  [1.4, 1.14, 75, 1.2], [1.7, 2.5, 120, 0.85], [1.24, 1.9, 95, 0.8], [1.38, 1.16, 80, 0.85], [1.24, 0.6, 55, 0.95], [0.94, 0.94, 65, 0.62], [0.98, 2.1, 95, 0.62], [1.02, 1.08, 70, 0.56],
   [0.98, 0.52, 50, 0.6], [0.84, 0.6, 55, 0.6], [0.94, 0.33, 50, 0.6], [1.6, 1.84, 95, 0.8], [1, 1, 85, 0.6], [1, 1, 80, 0.56], [1, 1, 110, 0.6], [1, 1, 85, 0.62], [1, 1, 95, 0.8], [1.62, 1.6, 120, 0.55], [1, 1, 105, 0.5], [0.72, 0.66, 70, 0.6],
 ];
+const FRAYED = new Set([0, 1, 3, 4]);               // (grasses whose foot is frayed, tools/fin/blender/plants.py `footless`: set a little into the ground)
 const SHEET = 0, BUSH = 1, WALL = 2;                 // (the three pieces)
 const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, PLOTS = 8, BANK = 9, GRAVES = 11;      // (tools/prn/greens_zones.py)
 const [GX, GZ] = TOWN.from, GC = 4;
@@ -68,9 +69,13 @@ function geometryOf(quads) {
   return g;
 }
 const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]], TURNED = [[1, 0], [0, 0], [0, 1], [1, 1]];
-// two upright sheets crossed, a metre wide and high, lit as the ground under them is
+// two upright sheets crossed, a metre wide and high, lit as the ground under them is; the second narrower, lower, set aside and
+// not square to the first (as each other's mirror picture they drew a pattern of diamonds seen between the two)
 function sheetShape() {
-  return geometryOf([0, 1].map((k) => { const a = k * Math.PI / 2 + 0.3, c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; return [[[-c, 0, -s], [c, 0, s], [c, 1, s], [-c, 1, -s]], k ? TURNED : FULL, [0, 1, 0]]; }));
+  return geometryOf([[0.3, 1, 1, 0], [1.62, 0.8, 0.86, 0.13]].map(([a, w, h, off], k) => {
+    const c = Math.cos(a) * 0.5 * w, s = Math.sin(a) * 0.5 * w, x = -Math.sin(a) * off + Math.cos(a) * off * 0.6, z = Math.cos(a) * off + Math.sin(a) * off * 0.6;
+    return [[[x - c, 0, z - s], [x + c, 0, z + s], [x + c, h, z + s], [x - c, h, z - s]], k ? TURNED : FULL, [0, 1, 0]];
+  }));
 }
 // a bush a metre across and high: boughs standing out from its middle all round in three rows, each a sheet with its foot
 // in the bush, lit by the way it faces; the lowest hang over the ground
@@ -156,7 +161,7 @@ async function zones() {
 function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
   const grass = (x, z) => world.surfaceAt(x, z) === SURFACE.GRASS;
   const free = (x, z, r) => grass(x, z) && !(r > 0.7 && fenced(x, z)) && grass(x + r, z) && grass(x - r, z) && grass(x, z + r) && grass(x, z - r) && world.kerbAt(x, z) === 0 && world.roofAt(x, z) < world.heightAt(x, z) + 0.4;
-  const put = (piece, cell, x, z, w, h, col, flo = 0) => out.push(piece, cell, x, world.heightAt(x, z) - 0.04, z, hash(x, z, 5) * 6.283, w, h, col, flo);
+  const put = (piece, cell, x, z, w, h, col, flo = 0) => out.push(piece, cell, x, world.heightAt(x, z) - 0.04 - (FRAYED.has(cell) ? 0.035 * h : 0), z, hash(x, z, 5) * 6.283, w, h, col, flo);
   const one = (cell, x, z, k, hot = 0, flo = 0) => { const P = PLANT[cell], s = k * (0.82 + 0.36 * hash(x, z, 6)); put(SHEET, cell, x, z, P[0] * s, P[1] * s * (0.88 + 0.24 * hash(z, x, 7)), leaf(P[3] * (0.84 + 0.3 * hash(x, z, 8)), hot + 0.12 * (hash(z, x, 9) - 0.5)), flo); };
   const bush = (cell, x, z, w, h, hot = 0, flo = 0) => put(BUSH, cell, x, z, w * 1.05, h * 1.02, leaf(PLANT[cell][3] * (0.85 + 0.3 * hash(x, z, 8)), hot), flo);
   for (let a = 0; a * step < CHUNK; a++) {
@@ -170,7 +175,8 @@ function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
         // the coastal meadow: closed reeds, with lanes of low grass between them and reedmace by the pools
         if (near + 0.5 * broad < 0.52) { if (roll < 0.5 && free(x, z, 0.5)) one(roll < 0.07 ? GOLDENROD : MEADOW, x, z, 1.15, 0.12, MIXES[Math.floor(broad * 6) % 6][0]); continue; }
         if (!free(x, z, 0.9)) continue;
-        if (roll < 0.1) one(BULRUSH, x, z, 1.1); else one(REEDS, x, z, 0.72 + 0.4 * broad + 0.2 * near, 0.08);
+        // (lower towards the stand's edge)
+        if (roll < 0.1) one(BULRUSH, x, z, 1.1); else one(REEDS, x, z, (0.72 + 0.4 * broad + 0.2 * near) * (0.6 + 0.4 * Math.min(1, (near + 0.5 * broad - 0.52) / 0.14)), 0.08);
       } else if (q === BANK) {
         if (near < 0.42 || roll > 0.72 || !free(x, z, 0.8)) continue;
         if (roll < 0.34) one(REEDS, x, z, 0.62 + 0.3 * near); else if (roll < 0.5) one(BULRUSH, x, z, 0.85); else one(roll < 0.6 ? GOLDENROD : MEADOW, x, z, 1.1, 0, WHITE);
@@ -213,14 +219,16 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
     if (st & DORMER || D.w16[a + 6] > 90) continue;                       // (a dormer, a wall that stands on another roof)
     const ax = X + D.w16[a] / SC, az = Z + D.w16[a + 1] / SC, dx = (D.w16[a + 2] - D.w16[a]) / SC, dz = (D.w16[a + 3] - D.w16[a + 1]) / SC, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, nx = -uz, nz = ux, yaw = Math.atan2(nx, nz), top = D.w16[a + 4] * 0.01;
     if (L < 1.8 || top < 1.8) continue;
-    const nc = D.w8[b], door = D.w8[b + 2], at = nc && door < nc ? EDGE + (door + 0.5) * (L - 2 * EDGE) / nc : -9, h = hash(ax + az, L, 2);
+    const nc = D.w8[b], door = D.w8[b + 2], cw = (L - 2 * EDGE) / (nc || 1), h = hash(ax + az, L, 2);
+    // how far a place along the wall is from the nearest of its doors
+    const toDoor = (u) => { const i = Math.floor((u - EDGE) / cw); let d = 99; for (let k = i - 1; k <= i + 1; k++) if (nc && door < nc && (k === door || (k >= 0 && k < nc && further(k, door, nc, st, rec, cw)))) d = Math.min(d, Math.abs(u - EDGE - (k + 0.5) * cw)); return d; };
     // a vine up a wall: a bare gable first, the old masonry most
     if (vines < 1 && L > 3 && top > 3 && seed > (rec === KIND.classic || rec === KIND.redbrick ? 0.72 : home ? 0.88 : 0.95) && (nc < 2 || h > 0.8)) {
       vines++;
       const n = Math.max(1, Math.min(3, Math.floor(L / 2.6))), red = hash(H.z, H.x, 7);
       for (let k = 0; k < n; k++) {
         const u = L * (k + 0.5) / n, x = ax + ux * u, z = az + uz * u, hh = Math.min(top - 0.3, (0.62 + 0.38 * hash(k, seed, 1)) * Math.min(top, 6.5)), ww = Math.min(L / n * 1.25, 3.4);
-        if (Math.abs(u - at) < ww * 0.5 + 0.4) continue;
+        if (toDoor(u) < ww * 0.5 + 0.4) continue;
         out.push(WALL, VINE, x + nx * 0.03, y0 - 0.1, z + nz * 0.03, yaw, ww, hh, leaf(PLANT[VINE][3], red > 0.5 ? 0.35 : 0), 0);
       }
       continue;
@@ -229,7 +237,7 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
     // the bed along the wall: a row 0.6 m off it, before it lower things
     const shade = nz < -0.5, kind = flats || rec === KIND.office ? 6 : shade && style !== 2 ? 5 : style, gap = kind === 1 ? 1.05 : kind === 6 ? 0.8 : kind === 2 ? 1.15 : 0.62;
     for (let u = 0.5 + gap * 0.3; u < L - 0.4; u += gap * (0.9 + 0.2 * hash(u, seed, 2))) {
-      if (Math.abs(u - at) < 1.25) continue;
+      if (toDoor(u) < 1.25) continue;
       const off = 0.52 + 0.14 * hash(u, seed, 3), x = ax + ux * u + nx * off, z = az + uz * u + nz * off, r = hash(x, z, 4), fx = x + nx * 0.42, fz = z + nz * 0.42;
       if (!grass(x, z) || !grass(fx + nx * 0.4, fz + nz * 0.4) || Math.abs(world.heightAt(x, z) - y0) > 1.6) continue;
       if (kind === 1) { bush(HYDRANGEA, x, z, 1.15 + 0.3 * r, 0.9 + 0.35 * r, M[0] === RED ? WHITE : M[Math.floor(seed * 40) % 2]); continue; }

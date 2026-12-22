@@ -19,6 +19,18 @@ line and again before the PR. The sections under it say why and how; this is wha
 - Seen only near: `userData.within` (m), or a distance like the parked cars' `VIEW`; seen from far: a simple far form or
   a limit that follows the graphics level. Nothing off a lap builds or loads while lapping (`busy`, `keep`). A far-away
   hand-made area builds when the car comes near, never at start.
+- A group of hundreds of pieces with `userData.within` is a `nearby(group)` (`src/still.js`; `?nearby=0`), not a `still` one: while the
+  frame is drawn it holds only the pieces the camera may be near (looked for again every 6 m), so nothing asks after the rest. Ahvenisto's
+  2,079 plants, rails and litter pieces were asked twice a frame, in the town 2 km away too: a computer's work a frame 8.1 to 6.6 ms, a
+  phone's in the town 6.5 to 4.0 (22 Dec 2026, Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city").
+  The same night, for every city: a shape seen only now and then is made when it is about to be drawn (`userData.fill`, its bounds there from the
+  start: the far ground's tiles, 10 MB of a phone's page in Hämeenlinna); an outline asked "inside?" every frame or step goes through
+  `ringIndex(ring)` (`src/world/ringindex.js`, a lake's shore 17 to 0.4 microseconds); the map's area outlines are lists of numbers, not a
+  list a point (`src/world/rings.js`: a phone's scripts 68 to 47 MB there; `ringBox`, `ringPath`, `ringPoints` read both kinds).
+- What is behind is drawn last (`src/world/backdrop.js`; `?backdrop=0`): the solid things first, then the sharp ground, the far ground at the
+  picture's far end, the sky: their programs are the heaviest of a frame and were worked out under every house and tree. 10 to 20 % of a frame on the
+  software card in Hämeenlinna and on the lap, the same picture to the pixel. So a solid thing that writes no depth would be painted over
+  by them: a flat mark on the ground is see-through (`transparent: true`), as they all are.
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
   canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
   computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
@@ -1758,9 +1770,10 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   A byte colour in `bpy` reads back linear (`enc`); a long pole wants rings near its ends or the shade runs up it.
   The parity test runs on a copy of the tree served on a port of its own (`port=5199 at=780,968`): an edit under a dev server
   reloads the page being tested. three.js draws four random numbers for each new object's id, which moved the test's seeded dice.
-- The old centre, Karlova and the lap's own houses (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
+- All of Tartu's houses, 31,800 (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
   order; Martin, 22 Dec: "perhaps try the city centre streets and houses lika küüni, rüütli magasiini and all the
-  neghbourhood, also do karlova aswell"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
+  neghbourhood, also do karlova aswell", then "tartu looks also absolutely amazing. totally next level look. feel free to tackle all
+  the rest of the city too"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
   parts as copies near the car (`houseparts.js` on `src/world/partkit.js`), never a model a house. A wall a place has painted by hand
   (`skinHouses`) keeps its paint and gets no parts (`frontAt`), only depth (`relief.js`); in these squares a computer draws its
   painted windows and doors again as shapes over the paint (`sash`, `doorShape`: 4 cm a pixel was a blur from the pavement),
@@ -1770,11 +1783,22 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   `node tools/tartu/painted.mjs` after such a place's houses change, then `houses.py` for the square). A front hung higher than the map's
   roof edge (vallistreet.js, baeristreet.js) gets no eaves behind it: `houses.py` prints which, `TALL` in baeristreet.js. A front guessed
   for want of a photograph goes when one is found: the house gets its line in `looks.txt` (`GUESSED` in baeristreet.js).
-  A garden porch is solid, so no house within 50 m of the lap has one (`byLap` in houseparts.js): the parity test found nine.
+  A garden porch is solid, so no house within 50 m of a lap (Toomemägi, Majoraadi, the drag strip) has one (`byLap` in
+  houseparts.js): the parity test found nine. A house's kind and colour outside the first eleven squares (`FIRST` in
+  `tools/tartu/frame.py`) are two letters in `kinds.txt`, or the street photographs' own wall colours (`seen.json`), or `tartu_rule`
+  in `houses.py`: a wrong one is mended there and its square made again, never in the game.
 - Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
-  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks.bin`, drawn and felt by `src/world/hml/walks.js` as
-  Hämeenlinna's. None within 45 m of the lap: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
-  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again.
+  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks/`, drawn and felt by `src/world/hml/walks.js` as
+  Hämeenlinna's, 366 km of pavement in the whole town, a file a map square (`squares` in the tool) that comes with the square and
+  goes with it (`world.onSectorAsk`: a square is not ready before its kerbs are). None within 45 m of the lap, Majoraadi, the drag strip or the ERM jump's
+  landing: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
+  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps the points
+  as bytes and 16-bit steps: what it hands on (`kerbLines(square)`) says its own scales. Something new that a whole city has and only
+  matters near the car comes with the map squares the same way: all of Tartu's kerbs at once were 7 MB on a phone that has 8 to spare.
+  And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
+  terrain.js, not in the lap's box).
+- The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag` the other two), `freeze-profile
+  route=karlova | oldtown | tammelinn | annelinn` with `q="fin=1&city=tartu"`, plain and `touch`.
 
 ## The Pärnu remaster in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever
@@ -1814,12 +1838,15 @@ asks that, and a plain Pärnu page asks for none of its files.
   old town).
 - A place that is not on a lap may change what a car meets (the Mud Baths' garden is a raised walk with high kerbs).
 - No Porsche name, crest or lettering at Audru.
-- The town's houses are drawn as Tartu's old centre is, one recipe a house and one program for all (`src/world/tartu/houses.js`, all of the
-  town but Audru: `HOUSE_SQUARES`; files in `public/data/prn/town`, made by the tools of `tools/tartu` with `CITY=parnu`, its README's last
-  section): 15,500 of them, 934 with the kind and colours read off street photographs (`tools/prn/looks.txt`: a line there and
-  `houses.py` again, never a colour in the game). The made-up fronts along the main roads (`roadfronts.js`) are not built under them.
-  Kerbs and pavements are measured from the 2023 laser flight (`walks.bin`) and lift a car by what is drawn; none within 1.4 km of Audru's
-  laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in `HAND` of `tools/tartu/frame.py`.
+- The city's houses are drawn as Tartu's old centre is, one recipe a house and one program for all (`src/world/tartu/houses.js`, every square
+  of the map: `HOUSE_SQUARES`; files in `public/data/prn/town`, made by the tools of `tools/tartu` with `CITY=parnu`, its README's last
+  section): 16,000 of them, 934 with the kind and colours read off street photographs (`tools/prn/looks.txt`: a line there and
+  `houses.py` again, never a colour in the game). The four within 45 m of an Audru lap stay the map's. A long block of flats has its
+  stairs on one side, a door every 14 m (`further` in houses.js, `hTwo` in its program), and its balconies on the other. The made-up fronts
+  along the main roads (`roadfronts.js`) are not built under them.
+  Kerbs and pavements are measured from the 2023 laser flight (`walks.bin`) and lift a car by what is drawn, from Papsaare to the end of
+  Raeküla; none within 350 m of Audru's laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in
+  `HAND` of `tools/tartu/frame.py`.
 - The air photo's blue and black shadow blots between the houses are read as lawn or hard ground (`PHOTO_CALM` in
   `src/world/terrain.js`, Hämeenlinna's block; pale sand and stone kept; not round Audru, `CALM_BOX`; `?calm=0`). No picture or program more.
 - What grows (`src/world/prn/greens.js`; `?greens=0`): 20 plants made leaf by leaf in Blender (`tools/prn/blender/greens.py`, one picture
@@ -1829,7 +1856,7 @@ asks that, and a plain Pärnu page asks for none of its files.
   kind of plant is a cell there and a line in `PLANT`; a flower is painted `KEY` magenta and gets its colour a copy. The beach is sand in the
   ground's program (`gSand`), and a lawn only faintly green in the photo is lawn where the map has grass.
 - The gardens' fences and hedges stand where and as high as the Land Board's low laser flight has them (`tools/prn/yards.py` into `yards.bin`,
-  80 km of fences and 37 of hedges; `src/world/prn/yards.js`; `?yards=0`): the flight says place, height and gates, never what a fence is made of, so that is
+  124 km of fences and 64 of hedges; `src/world/prn/yards.js`; `?yards=0`): the flight says place, height and gates, never what a fence is made of, so that is
   picked a garden at a time in the tool. The panels and posts are Blender's (`tools/prn/blender/fences.py`) as copies near the car; netting and
   thin bars are one sheet with the wires in the program (`WEAVE` in partkit.js), or they would blink. A car knocks a panel over; only a road's guard rail holds
   it. A fence built by hand after a photo gets its line in `BYHAND` there.
@@ -1858,11 +1885,18 @@ of its files. How each tool works: `tools/tln/README.md`.
   Old Town in `oldtown.py`), and `src/world/tln/remaster.js` takes the map's plain walls away under them (`remaster.json`).
 - Kadriorg is measured (laser scan, slanted air photos): `tools/tln/blender/kadriorg.py` writes the models and the numbers a car
   meets (`kadriplan.json`), `src/world/tln/kadriblend.js` sets both down; a change to a wall or a stair goes into the recipe, then
-  `node tools/tln-kadri-test.mjs`. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
-- Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py` for the
-  squares of its `AREAS`, none near the two laps; `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own
-  triangles), and streets laid in stone show setts in rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each
-  runs in the tone picture's green). A new area is a polygon in `AREAS` and a run of the tool, never kerbs drawn by hand; then
+  `node tools/tln-kadri-test.mjs`. The song festival grounds the same way (`laulu.py`, `lauluplan.json`, `laulublend.js`,
+  `node tools/tln-laulu-test.mjs`). Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
+- Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
+  `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
+  its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a
+  model. Every hand-made place's boxes and tubes are Blender's (`src/world/forge.js`, Tartu's forge with `city=tallinn`): after a
+  change to such a place's code its piece shows plain until the dump and the bake ran again for it.
+- Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py`: all
+  1,500 km of them, none within 1.2 km of the two laps nor where a hand-made place lays its own ground, `handground.json`;
+  `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles), and streets laid in stone show setts in
+  rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each runs in the tone picture's green). Never kerbs drawn
+  by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
 
 ## The Rapla town in Blender, behind `?fin=1` (22 Dec 2026)

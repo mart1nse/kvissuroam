@@ -1,7 +1,7 @@
-"""The kerbs and raised pavements of Tartu's centre and Karlova (22 Dec 2026, Martin: "include in these areas real life
+"""The kerbs and raised pavements of Tartu (22 Dec 2026, Martin: "include in these areas real life
 pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 
-    python tools/tartu/walks.py              # half a minute; kerbs.npz (tools/tartu/kerbs.py) and TT (/tmp/tt)/osmroads.json
+    python tools/tartu/walks.py              # some minutes; kerbs.npz (tools/tartu/kerbs.py) and TT (/tmp/tt)/osmroads.json
     AT='1863,4169,60' PNG=/tmp/tt/walks python tools/tartu/walks.py       # and a picture over the air photo
 
 Everything about a kerb is measured (kerbs.py, the Land Board's low flight of 2024): where it stands to 10 cm, how high it
@@ -9,18 +9,21 @@ is, where it dips at a drive or a crossing, the grass strip behind it, the pavem
 makes lines of it: short holes closed (a parked car stood there), the figures evened along the street, a pavement stopped at
 the house fronts, its paving from OpenStreetMap (slabs, setts, asphalt), the ground's rise set against the map's own ground.
 The town's flat streets (Rüütli, Küüni, the town hall square) have no step in the flight and get none.
-Writes public/data/tartu/walks.bin (src/world/hml/walks.js draws it and lifts the car by it):
+Writes public/data/tartu/walks/, a file a map square (`squares`), or a smaller town's one walks.bin (src/world/hml/walks.js
+draws it and lifts the car by it):
   'TWK1', count; a line: Int32 x, z (cm), Uint16 points, Uint8 kind (1 a pavement, 2 a kerb with grass behind), Uint8 paving
-  (0 asphalt, 1 slabs, 2 setts), Uint8 r, g, b of the ground behind, 0; then a point: Int16 dx, dz (cm from the last), Uint8
+  (0 asphalt, 1 slabs, 2 setts), Uint8 r, g, b of the ground behind, 1 where it is a neighbour square's (felt, not drawn); then a point: Int16 dx, dz (cm from the last), Uint8
   the whole width (5 cm), kerb height (mm), grass strip's width (5 cm), the back's rise (2 mm). The carriageway lies on the
   left of a line's direction.
 """
+import gzip
 import importlib.util
 import json
 import math
 import os
 import struct
 import sys
+from multiprocessing import Pool
 
 import numpy as np
 import shapely
@@ -35,6 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def tool(name, path):
     s = importlib.util.spec_from_file_location(name, os.path.join(HERE, path))
     m = importlib.util.module_from_spec(s)
+    sys.modules[name] = m                                     # (a pool's processes find its functions by it)
     s.loader.exec_module(m)
     return m
 
@@ -132,15 +136,10 @@ class Ground:
 def fronts():
     """Every house's footprint in these squares and round them."""
     H = tool('tartuhouses', 'houses.py')
-    fp = []
-    for k in {(a + i, b + j) for a, b in H.SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}:
-        if os.path.exists(os.path.join(DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
-            s = W.load(k)
-            for a, e in W.houses(s):
-                g = H.footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3])
-                if g is not None and not g.is_empty:
-                    fp += list(g.geoms) if hasattr(g, 'geoms') else [g]
-    return [g for g in fp if g.geom_type == 'Polygon']
+    with Pool(4) as pool:
+        got = pool.map(H.feet, sorted({(a + i, b + j) for a, b in H.SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}), chunksize=8)
+    fp = [shapely.from_wkb(q) for g in got for q in g]
+    return [q for g in fp for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.geom_type == 'Polygon']
 
 
 def wall_ahead(fp, P, out, far=9.0):
@@ -217,7 +216,7 @@ def main():
                 ww = np.minimum(ww, vv + 3.4)
                 close = house < np.maximum(ww, vv + 2.0) + 1.0
                 ww = np.where(close, house + 0.04, ww)
-                ww = gaussian_filter1d(ww, 1.0, mode='nearest')
+                ww = gaussian_filter1d(median_filter(ww, 9, mode='nearest') if frame.CITY == 'parnu' else ww, 1.0, mode='nearest')      # (a tongue of tarmac or a tuft of grass in it is no walk's edge)
                 ww = np.where(house < 8.9, np.minimum(ww, house + 0.04), ww)
                 vv = np.minimum(vv, np.maximum(0, ww - 0.8))
             else:
@@ -228,7 +227,8 @@ def main():
             rb = E['back'][a:b][sel]
             rb = gaussian_filter1d(median_filter(np.where(np.isfinite(rb), rb, np.nan) if np.isfinite(rb).all() else np.nan_to_num(filled(rb, False)), 15, mode='nearest'), 2, mode='nearest') if np.isfinite(rb).any() else hh
             own = G.at(*(q + oo * ww[:, None]).T) - G.at(*q.T)
-            bk = np.clip(rb - own, 0.0, hh + 0.06)
+            low = 0.045 if k == 1 else 0.0      # (a paved walk stands some centimetres over the map's ground, or humps of that come through it)
+            bk = np.clip(rb - own, low, np.maximum(hh + 0.06, low))
             bk = gaussian_filter1d(bk, 1.5, mode='nearest')
             ring = s1 - s0 + 1 >= m
             if not ring:
@@ -247,20 +247,90 @@ def main():
     print('lines', len(keep), 'pavements km', round(km[0] / 1000, 1), 'kerbs with grass km', round(km[1] / 1000, 1), 'points', sum(len(q) for *_, q in keep))
     hh = np.concatenate([q[:, 3] for *_, q in keep])
     print('kerb heights, cm: a tenth under', round(np.percentile(hh, 10) * 100, 1), 'the middle', round(np.median(hh) * 100, 1), 'a tenth over', round(np.percentile(hh, 90) * 100, 1))
-    o = [struct.pack('<4sI', b'TWK1', len(keep))]
-    for k, pav, rgb, q in keep:
+    if frame.CITY == 'tartu':
+        squares([(k, pav, rgb, q, 0) for k, pav, rgb, q in keep])
+    else:
+        blob = packed([(k, pav, rgb, q, 0) for k, pav, rgb, q in keep])
+        if len(blob) > 600000:                                   # (a whole city's goes packed, walks.js unpacks it)
+            print(len(blob) // 1024, 'KB before it is packed')
+            blob = gzip.compress(blob, 9, mtime=0)
+        open(os.path.join(frame.OUT, 'walks.bin'), 'wb').write(blob)
+        print('walks.bin', len(blob) // 1024, 'KB')
+    for i, at in enumerate(os.environ.get('AT', '').split(';') if os.environ.get('AT') else []):
+        picture(keep, at, f"{os.environ.get('PNG', '/tmp/tt/walks')}{i}.png")
+
+
+def packed(lines):
+    """Lines [(kind, paving, colour, points, felt alone)] as src/world/hml/walks.js reads them."""
+    o = [struct.pack('<4sI', b'TWK1', len(lines))]
+    for k, pav, rgb, q, felt in lines:
         c = np.round(q[:, :2] * 100).astype(int)
-        o.append(struct.pack('<iiHBBBBBB', c[0, 0], c[0, 1], len(q), k, pav, *rgb, 0))
+        o.append(struct.pack('<iiHBBBBBB', c[0, 0], c[0, 1], len(q), k, pav, *rgb, felt))
         d = np.diff(c, axis=0, prepend=c[:1])
         r = np.zeros(len(q), [('x', '<i2'), ('z', '<i2'), ('w', 'u1'), ('h', 'u1'), ('v', 'u1'), ('b', 'u1')])
         r['x'], r['z'] = d[:, 0], d[:, 1]
         r['w'], r['h'], r['v'], r['b'] = np.clip(np.round(q[:, 2] / 0.05), 0, 255), np.round(q[:, 3] * 1000), np.clip(np.round(q[:, 4] / 0.05), 0, 255), np.clip(np.round(q[:, 5] * 500), 0, 255)
         o.append(r.tobytes())
-    blob = b''.join(o)
-    open(os.path.join(frame.OUT, 'walks.bin'), 'wb').write(blob)
-    print('walks.bin', len(blob) // 1024, 'KB')
-    for i, at in enumerate(os.environ.get('AT', '').split(';') if os.environ.get('AT') else []):
-        picture(keep, at, f"{os.environ.get('PNG', '/tmp/tt/walks')}{i}.png")
+    return b''.join(o)
+
+
+def squares(lines, near=11.0, reach=8.0):
+    """A file a map square (walks/<x>_<z>.bin, packed, and list.json), so a page holds the kerbs of the squares it has. A line
+    that leaves its square is cut in the middle of one of its longer straight pieces by the border (its two parts then turn
+    alike there, and meet without a gap); the square it belongs to draws it, and the squares within `near` m of it have it
+    too, marked: felt by the wheels where it reaches in, never drawn."""
+    of = lambda q: np.floor((q - W.GRID0) / W.S).astype(int)
+    out = {}
+    for k, pav, rgb, p, _ in lines:
+        ring = len(p) > 3 and np.hypot(*(p[0, :2] - p[-1, :2])) < 0.005
+        m = (p[:-1, :2] + p[1:, :2]) / 2
+        own = of(m)
+        at = np.flatnonzero((own[1:] != own[:-1]).any(1)) + 1                  # (the piece of line that is the next square's first)
+        if len(at):
+            l = np.hypot(*(p[1:, :2] - p[:-1, :2]).T)
+            s = np.r_[0, np.cumsum(l)]
+            cuts = set()
+            for i in at:
+                c = [j for j in range(max(0, i - 40), min(len(l), i + 40)) if abs(s[j] + l[j] / 2 - s[i]) < reach]
+                cuts.add(max(c or [i], key=lambda j: min(l[j] / 2, 1.5) - 0.05 * abs(s[j] + l[j] / 2 - s[i])))
+            cuts = sorted(cuts)
+            mid = [(p[j] + p[j + 1]) / 2 for j in cuts]
+            parts = [np.vstack([a[None], p[i + 1:j + 1], b[None]]) for (i, a), (j, b) in zip(zip(cuts, mid), zip(cuts[1:], mid[1:]))]
+            if ring:                                          # (begun at its first cut, not at its seam)
+                parts.append(np.vstack([mid[-1][None], p[cuts[-1] + 1:-1], p[:cuts[0] + 1], mid[0][None]]))
+            else:
+                parts = [np.vstack([p[:cuts[0] + 1], mid[0][None]]), *parts, np.vstack([mid[-1][None], p[cuts[-1] + 1:]])]
+        else:
+            parts = [p]
+        for q in parts:
+            l = np.hypot(*(q[1:, :2] - q[:-1, :2]).T)
+            c = of((q[:-1, :2] + q[1:, :2]) / 2)
+            u, n = np.unique(c, axis=0, return_inverse=True)
+            home = tuple(int(v) for v in u[np.argmax(np.bincount(n.ravel(), l))])
+            out.setdefault(home, []).append((k, pav, rgb, q, 0))
+            lo, hi = of(q[:, :2].min(0) - near), of(q[:, :2].max(0) + near)
+            for a in range(lo[0], hi[0] + 1):
+                for b in range(lo[1], hi[1] + 1):
+                    if (a, b) == home:
+                        continue
+                    x0, z0 = W.GRID0 + a * W.S - near, W.GRID0 + b * W.S - near
+                    e0, e1 = np.minimum(q[:-1, :2], q[1:, :2]), np.maximum(q[:-1, :2], q[1:, :2])
+                    f = (e0[:, 0] < x0 + W.S + 2 * near) & (e1[:, 0] > x0) & (e0[:, 1] < z0 + W.S + 2 * near) & (e1[:, 1] > z0)
+                    f = np.flatnonzero(f | np.r_[f[1:], False] | np.r_[False, f[:-1]]) if f.any() else ()
+                    for g in np.split(f, np.flatnonzero(np.diff(f) > 1) + 1) if len(f) else ():
+                        out.setdefault((a, b), []).append((k, pav, rgb, q[g[0]:g[-1] + 2], 1))
+    d = os.path.join(frame.OUT, 'walks')
+    os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d):
+        os.remove(os.path.join(d, f))
+    size, most = 0, (0, None)
+    for key in sorted(out):
+        b = gzip.compress(packed(out[key]), 9, mtime=0)
+        size += len(b)
+        most = max(most, (len(b), key))
+        open(os.path.join(d, f'{key[0]}_{key[1]}.bin'), 'wb').write(b)
+    json.dump([f'{a}_{b}' for a, b in sorted(out)], open(os.path.join(d, 'list.json'), 'w'), separators=(',', ':'))
+    print('walks/', len(out), 'squares', size // 1024, 'KB, the biggest', most)
 
 
 def paved(p, k, walk, TW, street, TS):

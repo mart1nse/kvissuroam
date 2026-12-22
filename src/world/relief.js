@@ -13,7 +13,7 @@
 // Nothing here is solid or known to the world: no wall, ledge or prop is added or moved, and where a car can reach
 // (under REACH) nothing stands out more than 4 cm of the painted front. tools/toome-parity.mjs holds that.
 import * as THREE from 'three';
-import { TOOME_PREVIEW, TOWN_FINE, HOUSE_SQUARES } from '../city.js';
+import { TOOME_PREVIEW, TLN_PREVIEW, FINE_FRONTS, HOUSE_SQUARES } from '../city.js';
 import { layFronts } from './prn/frontfine.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
@@ -25,10 +25,12 @@ let material = null;
 const hasHouses = (x, z) => HOUSE_SQUARES.has(`${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`);
 // a front's notes for its painter to write its windows and belts in, or null (another page, or another part of the town)
 export function reliefFor(...at) {
-  return TOWN_FINE || (TOOME_PREVIEW && at.some(([x, z]) => hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], panes: [], strokes: [], arcs: [], texts: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
+  return FINE_FRONTS || (TOOME_PREVIEW && at.some(([x, z]) => hasHouses(x, z))) ? { wins: [], belts: [], doors: [], shops: [], panes: [], strokes: [], arcs: [], texts: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
 }
-// (those squares' houses have eaves, gutters and rain pipes of their own: src/world/tartu/houses.js)
-export const ownEaves = (x, z) => TOOME_PREVIEW && hasHouses(x, z);
+// (those squares' houses have eaves, gutters and rain pipes of their own, and sides painted by nobody: src/world/tartu/houses.js.
+// All of Tallinn's do; no place with painted fronts is near its lap, whose houses are the map's)
+const HOUSES_ON = new URLSearchParams(location.search).get('houses') !== '0';
+export const ownEaves = (x, z) => (TOOME_PREVIEW || TLN_PREVIEW) && HOUSES_ON && hasHouses(x, z);
 
 const DARK = '26,20,34';
 function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest at its top (or its foot: up)
@@ -51,7 +53,7 @@ export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, ho
 // eight points round its frame under paint and it gets no shapes, the paint's picture stands. Asked by the painters' own
 // strokes; a wash (rgba) covers nothing.
 export function covers(relief, x0, ya, x1, yb, col) {
-  if (TOWN_FINE) { const all = x0 < 0.02 && x1 > relief.w - 0.02; if (all) bandOf(relief, ya, yb, col); if (x1 - x0 > 0.5 && x1 - x0 < 200 && yb - ya > (all ? 0.55 : 0.3) && !(all && (yb - ya > 3.5 || ya < 0.05 && yb < 1.4))) relief.strokes.push([Math.max(0, x0), ya, Math.min(relief.w, x1), yb, col]); }
+  if (FINE_FRONTS) { const all = x0 < 0.02 && x1 > relief.w - 0.02; if (all) bandOf(relief, ya, yb, col); if (x1 - x0 > 0.5 && x1 - x0 < 200 && yb - ya > (all ? 0.55 : 0.3) && !(all && (yb - ya > 3.5 || ya < 0.05 && yb < 1.4))) relief.strokes.push([Math.max(0, x0), ya, Math.min(relief.w, x1), yb, col]); }
   const W = relief.wins;
   if (!W.length || (typeof col === 'string' && col.startsWith('rgba'))) return;
   for (let k = 0; k < W.length; k++) {
@@ -299,7 +301,7 @@ function noteKit(f) {
 // fronts: [{ relief (reliefFor's), x, z (the painted face at its left end), y (its ground line), ux, uz, nx, nz, len,
 //   line ([s, y] points of its upper edge, or none), out (how far its eaves stand out), trim, pipe, lay (layOf's) }]
 export function* addRelief(group, fronts, late) {
-  if (TOWN_FINE) { yield* layFronts(group, fronts, late); return; }        // (Pärnu's and Rapla's: Blender-made parts, their phones too)
+  if (FINE_FRONTS) { yield* layFronts(group, fronts, late); return; }        // (Pärnu's and Tallinn's: Blender-made parts, their phones too)
   if (!TOOME_PREVIEW || paintScale() < 1) return;
   const by = new Map();
   for (const f of fronts) {

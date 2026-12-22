@@ -1812,6 +1812,9 @@ of its files. How each tool works: `tools/tln/README.md`.
 - A place's houses: a front is a recipe measured on street photos (`tools/tln/elevation.py` draws a photo square on with a metre
   grid; the photos never in the repo), baked over the map's own walls and roofs (`tools/tln/blender/{fronts,mapdata,place}.py`, the
   Old Town in `oldtown.py`), and `src/world/tln/remaster.js` takes the map's plain walls away under them (`remaster.json`).
+- Kadriorg is measured (laser scan, slanted air photos): `tools/tln/blender/kadriorg.py` writes the models and the numbers a car
+  meets (`kadriplan.json`), `src/world/tln/kadriblend.js` sets both down; a change to a wall or a stair goes into the recipe, then
+  `node tools/tln-kadri-test.mjs`. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
 - Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py` for the
   squares of its `AREAS`, none near the two laps; `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own
   triangles), and streets laid in stone show setts in rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each

@@ -1282,6 +1282,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const sx = -fz, sz = fx, flags = p[20] || 0, has = p[14] !== undefined;
     r.id = o.id; r.spec = s;
     r.x = p[0]; r.z = p[1]; r.y = p[2]; r.yaw = p[3]; r.steer = p[8];
+    r.hl = o.halfLen; r.hw = o.halfWid; r.fa = o.fa;              // (its shade on the road: src/cars/carshade.js)
     r.pitch = p[4]; r.roll = p[5]; r.noz = s.thrusters ? o.noz : null; r.lean = o.lean;   // (a Rocket's nozzles: see jets)
     r.a = s.wheelbase * s.cgFront; r.b = s.wheelbase * (1 - s.cgFront);
     r.vx = p[6] * fx + p[7] * fz; r.vy = p[6] * sx + p[7] * sz;

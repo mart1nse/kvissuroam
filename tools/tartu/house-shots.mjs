@@ -53,7 +53,7 @@ for (const name of names.length ? names : Object.keys(VIEWS)) {
     const n = await p.evaluate(() => { const i = __game.renderer.info; return i.memory.geometries * 1000 + i.memory.textures; });
     if (n === was) same++; else { same = 0; was = n; }
   }
-  await p.evaluate(({ e, t }) => { const h = (x, z) => __game.world.heightAt(x, z); window.__cam = [e[0], h(e[0], e[2]) + e[1], e[2], t[0], h(e[0], e[2]) + t[1], t[2], 62]; const c = __game.car; c.x += 400; }, cam);
+  await p.evaluate(({ e, t }) => { const h = (x, z) => __game.world.heightAt(x, z); window.__cam = [e[0], h(e[0], e[2]) + e[1], e[2], t[0], h(e[0], e[2]) + t[1], t[2], 62]; const c = __game.car, l = Math.hypot(t[0] - e[0], t[2] - e[2]); c.x -= (t[0] - e[0]) / l * 16; c.z -= (t[2] - e[2]) / l * 16; }, cam);      // (the car behind the camera: what is set on the houses goes by where it is)
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
   await p.setViewportSize(SIZE);
   await p.waitForTimeout(3000);

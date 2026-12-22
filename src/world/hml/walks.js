@@ -7,10 +7,15 @@
 // - for the eye, a piece for each 160 m square near the car, built in the work queue: a granite kerb of metre stones, its
 //   bevel, the walk of asphalt (slabs in the centre) and the ground behind it, all from one picture painted once.
 // `?walks=0` the flat streets with a painted kerb line, as before.
+// And Tartu's centre and Karlova under ?fin=1 (22 Dec 2026, Martin: "include in these areas real life pavement, kerbs, with
+// correct heights etc. do not change any kerbs in the track"): the same lines from a laser flight (tools/tartu/walks.py,
+// public/data/tartu/walks.bin, 'TWK1'), each point with its measured kerb, the grass strip between the kerb and the
+// pavement and how high the pavement's back lies over the map's ground.
 import * as THREE from 'three';
 import { DATA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
+import { SURFACE } from '../data.js';
 
 export const WALKS = !(typeof location !== 'undefined' && /[?&]walks=0/.test(location.search));
 
@@ -18,17 +23,18 @@ const CAP = 0.15, BEVEL = 0.014, FACE = 0.03;      // the kerb stone's top, its 
 const BACK = [0, 0.3, 0.6];                        // how far the ground takes to fall behind a walk, and behind a kerb alone
 const OUT = -1;                                    // (which side of a line is out, as the tool wrote them: the right)
 const CELL = 160, NEAR = 230, NEAR_PHONE = 120;    // a piece's square; built within (m from the car to the square)
-const X0 = -3400, Z0 = -2100, TOP = 32, SUB = 8, NX = 342, NZ = 222;   // the grid of the rise: squares of 32 m with 8 m ones in them
+const TOP = 32, SUB = 8;                           // the grid of the rise: squares of 32 m with 8 m ones in them
 
 // ------------------------------------------------------------------ the lines
 function read(buf) {
-  const v = new DataView(buf), lines = v.getUint32(4, true);
+  const v = new DataView(buf), lines = v.getUint32(4, true), full = v.getUint8(0) === 84, size = full ? 8 : 6;   // ('TWK1': each point's grass strip and back too)
   let o = 8, n = 0;
-  for (let i = 0; i < lines; i++) { const m = v.getUint16(o + 8, true); n += m; o += 16 + m * 6; }
+  for (let i = 0; i < lines; i++) { const m = v.getUint16(o + 8, true); n += m; o += 16 + m * size; }
   const L = {
     n, x: new Float32Array(n), z: new Float32Array(n), w: new Float32Array(n), h: new Float32Array(n), s: new Float32Array(n),
     mx: new Float32Array(n), mz: new Float32Array(n), line: new Uint16Array(n),       // the way out at the point, mitred
     kind: new Uint8Array(lines), slab: new Uint8Array(lines), tone: new Uint8Array(lines * 3),
+    v: full ? new Float32Array(n) : null, b: full ? new Float32Array(n) : null, grass: new Uint8Array(lines),       // the grass strip's width; the rise at the back; lines with such a strip
   };
   o = 8;
   let k = 0;
@@ -38,9 +44,10 @@ function read(buf) {
     L.kind[i] = v.getUint8(o + 10); L.slab[i] = v.getUint8(o + 11);
     for (let c = 0; c < 3; c++) L.tone[i * 3 + c] = v.getUint8(o + 12 + c);
     o += 16;
-    for (let j = 0; j < m; j++, k++, o += 6) {
+    for (let j = 0; j < m; j++, k++, o += size) {
       x += v.getInt16(o, true); z += v.getInt16(o + 2, true);
       L.x[k] = x / 100; L.z[k] = z / 100; L.w[k] = v.getUint8(o + 4) * 0.05; L.h[k] = v.getUint8(o + 5) / 1000; L.line[k] = i;
+      if (full) { L.v[k] = v.getUint8(o + 6) * 0.05; L.b[k] = v.getUint8(o + 7) / 500; if (L.v[k] > 0) L.grass[i] = 1; }
       if (j) L.s[k] = L.s[k - 1] + Math.hypot(L.x[k] - L.x[k - 1], L.z[k] - L.z[k - 1]);
     }
     // the way out from the carriageway (it lies on the line's left), at a corner of the line shared by its two pieces
@@ -62,6 +69,10 @@ function read(buf) {
 // The walk's height over the map's ground at a point: the kerb's face over 3 cm, its top and the walk, and the fall
 // behind. The pieces of line near a place are found through two grids, one inside the other.
 function riseOf(L) {
+  let X0 = 1e9, Z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  for (let i = 0; i < L.n; i++) { X0 = Math.min(X0, L.x[i]); x1 = Math.max(x1, L.x[i]); Z0 = Math.min(Z0, L.z[i]); z1 = Math.max(z1, L.z[i]); }
+  X0 = Math.floor(X0 / TOP - 1) * TOP; Z0 = Math.floor(Z0 / TOP - 1) * TOP;
+  const NX = Math.ceil((x1 - X0) / TOP + 1), NZ = Math.ceil((z1 - Z0) / TOP + 1);
   const top = new Uint16Array(NX * NZ), per = (TOP / SUB) ** 2;
   let blocks = 0;
   const each = (i, put) => {
@@ -83,8 +94,9 @@ function riseOf(L) {
   for (let i = 0; i < blocks * per; i++) start[i + 1] += start[i];
   const at = start.slice(), item = new Uint16Array(start[blocks * per]);
   for (let i = 0; i + 1 < L.n; i++) if (L.line[i] === L.line[i + 1]) each(i, (t, c) => { item[at[(top[t] - 1) * per + c]++] = i; });
-  const { x: X, z: Z, w: Wd, h: H, mx, mz, line, kind } = L;
-  return (x, z) => {
+  const { x: X, z: Z, w: Wd, h: H, mx, mz, line, kind, v: V, b: B } = L;
+  // (way: is it the pavement there, not its kerb's grass or the fall behind? 1 or 0)
+  const ask = (x, z, way) => {
     const a = Math.floor((x - X0) / SUB), b = Math.floor((z - Z0) / SUB), u = a >> 2, v = b >> 2;
     if (u < 0 || v < 0 || u >= NX || v >= NZ) return 0;
     const t = top[v * NX + u];
@@ -107,11 +119,14 @@ function riseOf(L) {
       const w = Wd[i] + (Wd[j] - Wd[i]) * f;
       if (o > w + fall) continue;
       let h = H[i] + (H[j] - H[i]) * f;
+      if (way) { if (kd === 1 && o < w && (V === null || o < CAP || o > V[i] + (V[j] - V[i]) * f)) return 1; continue; }
+      if (B !== null && o > CAP) h += (B[i] + (B[j] - B[i]) * f - h) * Math.min(1, (o - CAP) / Math.max(0.01, w - CAP));
       if (o < FACE) h *= o / FACE; else if (o > w) h *= 1 - (o - w) / fall;
       if (h > best) best = h;
     }
     return best;
   };
+  return { x0: X0, z0: Z0, x1: X0 + NX * TOP, z1: Z0 + NZ * TOP, at: (x, z) => ask(x, z, false), way: (x, z) => ask(x, z, true) === 1 };
 }
 
 // ------------------------------------------------------------------ the picture
@@ -119,8 +134,11 @@ function riseOf(L) {
 // its patches and grit, and slabs of half a metre (what multiplies the pieces' own colours; painted once).
 const BAND = { stone: [0.02, 0.055], tar: [0.08, 0.5], slab: [0.53, 0.97] };      // (v from, to; what lies between is the bands' own spread, for the small copies)
 const BANDM = { stone: 0.28, tar: 3.36, slab: 3.5 };                              // the metres each band is
-function picture(phone) {
-  const w = phone ? 128 : 256, h = w * 4, cv = document.createElement('canvas');
+// (Tartu's is half as tall again: under those three, small granite setts and a strip's grass)
+const BAND2 = { stone: [0.013, 0.037], tar: [0.053, 0.333], slab: [0.353, 0.647], sett: [0.677, 0.843], grass: [0.863, 0.99] };
+const BANDM2 = { ...BANDM, sett: 2, grass: 1.5 };
+function picture(phone, more) {
+  const w = phone ? 128 : 256, tall = more ? 12 : 8, h = w * tall / 2, cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   const cx = cv.getContext('2d'), im = cx.createImageData(w, h), d = im.data;
   let s = 7177;
@@ -133,7 +151,7 @@ function picture(phone) {
   };
   const stone = Array.from({ length: 64 }, rnd);
   for (let y = 0; y < h; y++) {
-    const v = y / h, band = v < 0.067 ? 0 : v < 0.515 ? 1 : 2, my = v * 8;
+    const v = y / h * tall / 8, band = v < 0.067 ? 0 : v < 0.515 ? 1 : v < 1 ? 2 : v < 1.28 ? 3 : 4, my = v * 8;
     for (let x = 0; x < w; x++) {
       const u = x / w, mx = u * 2;
       let g, warm = 0;
@@ -143,6 +161,15 @@ function picture(phone) {
         if (joint < 0.012) g *= 0.42;
       } else if (band === 1) {
         g = 0.84 + 0.14 * (soft(u, v, 4) - 0.5) + 0.1 * (soft(u, v, 16) - 0.5) + 0.16 * (rnd() - 0.5) + (rnd() < 0.02 ? 0.12 : 0);
+      } else if (band === 3) {                      // setts of a hand's width, their joints dark, no two alike
+        const row = Math.floor(my / 0.1), sh = (row & 1) * 0.05 + 0.02 * (stone[row & 63] - 0.5), q = Math.floor((mx + sh) / 0.1) % 20, jx = Math.abs(((mx + sh) % 0.1) - 0.05), jz = Math.abs((my % 0.1) - 0.05);
+        g = 0.72 + 0.36 * (stone[(row * 11 + q * 5) & 63] - 0.5) + 0.1 * (rnd() - 0.5);
+        warm = 0.05 * (stone[(row * 3 + q * 17 + 5) & 63] - 0.4);
+        if (Math.max(jx, jz) > 0.041) g *= 0.55;
+      } else if (band === 4) {                      // short grass: blades light over dark gaps, a paler tuft here and there
+        const tuft = soft(u, v, 8);
+        g = 0.62 + 0.5 * (tuft - 0.5) + 0.42 * (rnd() - 0.42);
+        warm = 0.1 * (soft(u, v, 4) - 0.45);
       } else {
         const a = Math.floor(mx / 0.5), row = Math.floor(my / 0.5), sh = (row & 1) * 0.25, m2 = (mx + sh) % 0.5, q = Math.floor((mx + sh) / 0.5) % 4;
         const jx = Math.min(m2, 0.5 - m2), jz = Math.min(my % 0.5, 0.5 - (my % 0.5)), tint = stone[(row * 7 + q * 13 + a * 0) & 63];
@@ -162,8 +189,9 @@ function picture(phone) {
 
 // ------------------------------------------------------------------ a square's piece
 const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-const STONE = [0.62, 0.62, 0.655], TAR = [0.3, 0.295, 0.305], SLAB = [0.47, 0.455, 0.45];
-const ROWS = 14;                                 // corners a cross-section: two to each edge between two faces
+const STONE = [0.62, 0.62, 0.655], TAR = [0.3, 0.295, 0.305], SLAB = [0.47, 0.455, 0.45], SETT = [0.46, 0.44, 0.44];
+// corners a cross-section, two to each edge between two faces: the stone's 6, a grass strip's 2, the walk's 6, the fall's 2
+const rowsOf = (L, ln) => (L.v === null ? 14 : 8 + (L.grass[ln] ? 2 : 0) + (L.kind[ln] === 1 ? 6 : 0));
 
 // is the ground under a piece of line cut in n more than 2 cm off the straight between the cuts?
 function uneven(L, i, n, raw) {
@@ -187,17 +215,19 @@ const YS = new Float64Array(3);
 function* squareSteps(L, segs, raw) {
   // the sections: a piece of line cut every 4 m at most, or 2 or 1 where the ground is not that even, so the walk
   // follows the ground (a hump of it stood through the slabs)
-  let nSec = 0, nStrip = 0;
+  let nVert = 0, nIdx = 0;
+  const BAND_ = L.v === null ? BAND : BAND2, BM_ = L.v === null ? BANDM : BANDM2, PAVED = [BAND_.tar, BAND_.slab, BAND_.sett], PM = [BM_.tar, BM_.slab, BM_.sett];
   const cuts = new Uint8Array(segs.length);
   for (let k = 0; k < segs.length; k++) {
     const i = segs[k];
     let n = Math.max(1, Math.ceil((L.s[i + 1] - L.s[i]) / 4));
     for (let g = 0; g < 2 && uneven(L, i, n, raw); g++) n = Math.min(120, n * 2);
-    cuts[k] = n; nSec += n + 1; nStrip += n;
+    const r = rowsOf(L, L.line[i]);
+    cuts[k] = n; nVert += (n + 1) * r; nIdx += n * r * 3;
     if (jobs.late()) yield;
   }
-  const pos = new Float32Array(nSec * ROWS * 3), nor = new Int8Array(nSec * ROWS * 4), col = new Uint8Array(nSec * ROWS * 4), uv = new Float32Array(nSec * ROWS * 2);
-  const idx = new (nSec * ROWS > 65535 ? Uint32Array : Uint16Array)(nStrip * (ROWS / 2) * 6);
+  const pos = new Float32Array(nVert * 3), nor = new Int8Array(nVert * 4), col = new Uint8Array(nVert * 4), uv = new Float32Array(nVert * 2);
+  const idx = new (nVert > 65535 ? Uint32Array : Uint16Array)(nIdx);
   let p = 0, q = 0;
   const put = (x, y, z, nx, ny, nz, c, f, u, v) => {
     const a = p * 3, b = p * 4;
@@ -208,32 +238,40 @@ function* squareSteps(L, segs, raw) {
   };
   const grass = [0, 0, 0], way = [0, 0, 0];
   for (let k = 0; k < segs.length; k++) {
-    const i = segs[k], j = i + 1, ln = L.line[i], kd = L.kind[ln], slab = L.slab[ln] === 1;
+    const i = segs[k], j = i + 1, ln = L.line[i], kd = L.kind[ln], pav = L.slab[ln], ROWS = rowsOf(L, ln);
     // the walk's own shade by the photo's there, a little; behind a kerb the photo's own ground
     const r = lin(L.tone[ln * 3]), g = lin(L.tone[ln * 3 + 1]), b = lin(L.tone[ln * 3 + 2]), lum = 0.3 * r + 0.59 * g + 0.11 * b;
-    const f = kd === 1 ? 0.88 + 0.24 * Math.min(1, lum / 0.35) : 1, top = slab ? SLAB : TAR;
+    const f = kd === 1 ? 0.88 + 0.24 * Math.min(1, lum / 0.35) : 1, top = pav === 2 ? SETT : pav === 1 ? SLAB : TAR;
     for (let c = 0; c < 3; c++) { way[c] = top[c]; grass[c] = 0.82 * (c === 0 ? r : c === 1 ? g : b); }
-    const band = slab ? BAND.slab : BAND.tar, bm = slab ? BANDM.slab : BANDM.tar;
+    const band = PAVED[pav], bm = PM[pav], STN = BAND_.stone, GR = BAND_.grass || BAND_.tar;
     for (let c = 0; c <= cuts[k]; c++) {
       const t = c / cuts[k], x = L.x[i] + (L.x[j] - L.x[i]) * t, z = L.z[i] + (L.z[j] - L.z[i]) * t;
       const mx = L.mx[i] + (L.mx[j] - L.mx[i]) * t, mz = L.mz[i] + (L.mz[j] - L.mz[i]) * t, w = Math.max(CAP + 0.01, L.w[i] + (L.w[j] - L.w[i]) * t), h = L.h[i] + (L.h[j] - L.h[i]) * t;
       const u = (L.s[i] + (L.s[j] - L.s[i]) * t) / 2, nl = Math.hypot(mx, mz) || 1, ox = mx / nl, oz = mz / nl, fall = BACK[kd], bv = Math.min(BEVEL, h);
       const y0 = raw(x, z), y1 = raw(x + mx * CAP, z + mz * CAP), y2 = raw(x + mx * w, z + mz * w), y3 = raw(x + mx * (w + fall), z + mz * (w + fall));
-      const v0 = BAND.stone[0], v1 = BAND.stone[1], vm = v0 + (v1 - v0) * 0.42;
+      const v0 = STN[0], v1 = STN[1], vm = v0 + (v1 - v0) * 0.42;
       // the kerb's face, its bevel, its top; the walk; the fall behind
       put(x, y0 - 0.08, z, -ox, 0, -oz, STONE, 0.62, u, v0); put(x, y0 + h - bv, z, -ox, 0, -oz, STONE, 0.9, u, vm);
       put(x, y0 + h - bv, z, -ox * 0.7, 0.7, -oz * 0.7, STONE, 1.08, u, vm); put(x + mx * bv, y0 + h, z + mz * bv, -ox * 0.7, 0.7, -oz * 0.7, STONE, 1.08, u, vm);
       put(x + mx * bv, y0 + h, z + mz * bv, 0, 1, 0, STONE, 1, u, vm); put(x + mx * CAP, y1 + h, z + mz * CAP, 0, 1, 0, STONE, 0.96, u, v1);
-      const vw = band[0] + (band[1] - band[0]) * Math.min(1, (w - CAP) / bm);
+      // (over the map's ground the back lies as the flight has it, and what is between on the line from the kerb's top to it)
+      const hb = L.b === null ? h : L.b[i] + (L.b[j] - L.b[i]) * t, up = (o) => h + (hb - h) * (o - CAP) / Math.max(0.01, w - CAP);
+      const gv = L.v === null || L.grass[ln] === 0 ? 0 : Math.min(w, Math.max(CAP + 0.01, L.v[i] + (L.v[j] - L.v[i]) * t)), oa = Math.max(CAP, gv);
+      let yv = y1;
+      if (gv) {
+        yv = raw(x + mx * gv, z + mz * gv);
+        put(x + mx * CAP, y1 + h, z + mz * CAP, 0, 1, 0, grass, 0.8, u, GR[0]); put(x + mx * gv, yv + up(gv), z + mz * gv, 0, 1, 0, grass, 1, u, GR[0] + (GR[1] - GR[0]) * Math.min(1, (gv - CAP) / 1.5));
+      }
+      const vw = band[0] + (band[1] - band[0]) * Math.min(1, (w - oa) / bm);
       // (the walk in three strips across, each edge on its own ground)
-      const wd = (w - CAP) / 3, dv = (vw - band[0]) / 3;
-      let ya = y1;
-      for (let e = 0; e < 3; e++) {
-        const o0 = CAP + wd * e, o1 = CAP + wd * (e + 1), yb = e === 2 ? y2 : raw(x + mx * o1, z + mz * o1);
-        put(x + mx * o0, ya + h, z + mz * o0, 0, 1, 0, way, e ? f : f * 0.86, u, band[0] + dv * e); put(x + mx * o1, yb + h, z + mz * o1, 0, 1, 0, way, e === 2 ? f * 0.9 : f, u, band[0] + dv * (e + 1));
+      const wd = (w - oa) / 3, dv = (vw - band[0]) / 3;
+      let ya = yv;
+      if (kd === 1 || L.v === null) for (let e = 0; e < 3; e++) {
+        const o0 = oa + wd * e, o1 = oa + wd * (e + 1), yb = e === 2 ? y2 : raw(x + mx * o1, z + mz * o1);
+        put(x + mx * o0, ya + up(o0), z + mz * o0, 0, 1, 0, way, e ? f : f * 0.86, u, band[0] + dv * e); put(x + mx * o1, yb + up(o1), z + mz * o1, 0, 1, 0, way, e === 2 ? f * 0.9 : f, u, band[0] + dv * (e + 1));
         ya = yb;
       }
-      put(x + mx * w, y2 + h, z + mz * w, ox * 0.3, 0.95, oz * 0.3, grass, 0.9, u, BAND.tar[0]); put(x + mx * (w + fall), y3 - 0.05, z + mz * (w + fall), ox * 0.3, 0.95, oz * 0.3, grass, 1, u, BAND.tar[0] + 0.05);
+      put(x + mx * w, y2 + hb, z + mz * w, ox * 0.3, 0.95, oz * 0.3, grass, 0.9, u, GR[0]); put(x + mx * (w + fall), y3 - 0.05, z + mz * (w + fall), ox * 0.3, 0.95, oz * 0.3, grass, 1, u, GR[0] + 0.05);
       if (c) {
         const a = p - ROWS * 2, d = p - ROWS;
         for (let e = 0; e < ROWS; e += 2) {
@@ -256,12 +294,21 @@ function* squareSteps(L, segs, raw) {
 export function createWalks(scene, world, { phone = false, shadows = true } = {}) {
   let L = null, mat = null, squares = null, lastX = 1e9, lastZ = 1e9, again = 0;
   const near = phone ? NEAR_PHONE : NEAR, live = new Map(), group = still(new THREE.Group());
-  group.name = 'hml walks';
+  group.name = 'walks';
   scene.add(group);
   const start = (buf) => {
     if (!buf) return;
     L = read(buf);
-    world.addBump({ x0: X0, z0: Z0, x1: X0 + NX * TOP, z1: Z0 + NZ * TOP, at: riseOf(L) });
+    const rise = riseOf(L);
+    world.addBump({ x0: rise.x0, z0: rise.z0, x1: rise.x1, z1: rise.z1, at: rise.at });
+    // (a pavement the flight measured is hard ground under the wheels, where the map's 1 m squares have a lawn)
+    if (L.v !== null) {
+      const was = world.surfaceAt;
+      world.surfaceAt = function (x, z, y) {
+        const s = was.call(this, x, z, y);
+        return s === SURFACE.GRASS && x > rise.x0 && x < rise.x1 && z > rise.z0 && z < rise.z1 && rise.way(x, z) ? SURFACE.PAVED : s;
+      };
+    }
     // (and the ground's painter lays the gutter along the stones: each line's points, and its box; src/world/roadtex.js)
     const from = [0], boxes = [];
     for (let i = 0, a = 0; i < L.n; i++) {
@@ -270,7 +317,7 @@ export function createWalks(scene, world, { phone = false, shadows = true } = {}
       for (let j = a; j <= i; j++) { b[0] = Math.min(b[0], L.x[j]); b[1] = Math.min(b[1], L.z[j]); b[2] = Math.max(b[2], L.x[j]); b[3] = Math.max(b[3], L.z[j]); }
       boxes.push(...b); from.push(a = i + 1);
     }
-    world.kerbLines = { x: L.x, z: L.z, from, boxes: new Float32Array(boxes) };
+    world.kerbLines = { x: L.x, z: L.z, mx: L.mx, mz: L.mz, from, boxes: new Float32Array(boxes), laid: L.v !== null };
     squares = new Map();
     for (let i = 0; i + 1 < L.n; i++) {
       if (L.line[i] !== L.line[i + 1]) continue;
@@ -287,17 +334,17 @@ export function createWalks(scene, world, { phone = false, shadows = true } = {}
     live.set(k, { mesh: null, x: sq[0], z: sq[1] });
     jobs.add(function* () {
       if (!mat) {
-        mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: picture(phone) });
+        mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: picture(phone, L.v !== null) });
         yield 'frame';
       }
       const geo = yield* squareSteps(L, squares.get(k), raw);
       if (!live.has(k)) { geo.dispose(); return; }        // (the car has gone on meanwhile)
       const m = new THREE.Mesh(geo, mat);
-      m.name = 'hml walk'; m.receiveShadow = shadows; m.userData.within = near + CELL;
+      m.name = 'walk'; m.receiveShadow = shadows; m.userData.within = near + CELL;
       haze.inAside(m, false);
       group.add(m);
       live.get(k).mesh = m;
-    }, 'hml walks');
+    }, 'walks');
   };
   return {
     // (the file is asked for as the page starts and waited for, so the ground is the raised one before anything stands on it)
@@ -326,4 +373,4 @@ export function createWalks(scene, world, { phone = false, shadows = true } = {}
   };
 }
 
-export const walksFile = () => (WALKS ? fetch(`${DATA}walks.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null);
+export const walksFile = (file = `${DATA}walks.bin`) => (WALKS ? fetch(file).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null);

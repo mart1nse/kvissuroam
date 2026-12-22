@@ -41,6 +41,9 @@ elif CITY == 'tallinn':
     LAPS = ['pirita.json']                                         # (and the velodrome inside it)
     SQUARES = squares_of(DATA, (-29, 17), (-18, 29))
     LOOKS = os.path.join(HERE, '..', 'tln', 'looks.txt')
+    PAINTED, LAID = os.path.join(HERE, '..', 'tln', 'painted.txt'), []
+    PAINTED = PAINTED if os.path.exists(PAINTED) else None
+    LAP_HOUSES = False
     OLD = (-5700.0, 2900.0, 520.0)                                 # the walled town and Toompea
     HAND = []                                                      # (its kerbs and walks are the city's own base map's: tools/tln/pave.py)
 else:

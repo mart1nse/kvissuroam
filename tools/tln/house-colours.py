@@ -1,6 +1,6 @@
 """The houses of Tallinn's outer parts and the villages round it in their own wall colours, read off street photographs
-(22 Dec 2026). The centre's were read before (public/data/tln/walls.json, tools/realism/colours.py); this is the squares that
-file has nothing of, for tools/tartu/houses.py alone (?city=tallinn&fin=1), so the plain page stays as it is.
+(22 Dec 2026). The centre's were read before (public/data/tln/walls.json, tools/realism/colours.py), and many of the outer squares' (their own files in sv/); this is
+the squares walls.json has nothing of, for the houses that pass did not see, for tools/tartu/houses.py alone (?city=tallinn&fin=1).
 
     python tools/tln/house-colours.py list /tmp/tl/images.jsonl       # every photo there since 2016: hours of small requests
     python tools/tln/house-colours.py /tmp/tl/images.jsonl /tmp/tl/col  # 4 processes

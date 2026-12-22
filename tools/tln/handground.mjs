@@ -2,7 +2,7 @@
 // from the running game, so that the city's pavements and kerbs (tools/tln/pave.py) are not laid over them a second time.
 //   node tools/tln/handground.mjs <cells.json> [port=5198] [at=x,z;x,z] [list=1]      then: python3 tools/tln/handground.py <cells.json> ...
 // Each stop: the car set down there, the map 500 m round and the places in, then every flat piece of a place's within 40 cm over
-// the ground (not the map's own, nor marks, shadows and lamps) as the metres of a 1 m grid it covers. list=1: which pieces it
+// the ground (not the map's own, nor the roads' paint, marks, shadows and lamps) as the metres of a 1 m grid it covers. list=1: which pieces it
 // found, and nothing written.
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,6 +28,7 @@ for (const [x, z] of stops) {
       if (!m.isMesh || m.isInstancedMesh || !m.geometry?.attributes?.position || !m.geometry.attributes.position.array) return;
       const mat = Array.isArray(m.material) ? m.material[0] : m.material;
       if (!mat || mat.transparent || mat.blending !== 1 || mat.isMeshStandardMaterial) return;
+      if (mat.polygonOffset && !mat.map && [0xdedbe6, 0xe6cf78, 0xf2c21b].includes(mat.color?.getHex())) return;      // (the roads' own paint: roads.js, props.js, busstops.js)
       if (!GROUND.has(mat)) GROUND.set(mat, /uMask|uRoad/.test(String(mat.onBeforeCompile)));    // (the map's own ground)
       if (GROUND.get(mat)) return;
       for (let o = m; o; o = o.parent) if (NOT.test(o.name) || o.userData.remoteCar || o === __game.car.object) return;

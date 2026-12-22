@@ -390,7 +390,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         if TALLINN:
             q = h['P'][:, :, [0, 2]].reshape(-1, 2)
             mx, mz = (q.min(0) + q.max(0)) / 2
-            h['seen'] = next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), h['seen'])
+            h['seen'] = h['seen'] or next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), None)
     for l in looks.get(key, []):
         best, bh = 2.2, None
         for h in H:
@@ -736,7 +736,11 @@ def main():
                 fp.append(g)
     seen = {}
     if PARNU or TALLINN:                           # (what tools/realism/colours.py sampled off the walls themselves, marked by 0x1000000)
-        for k, v in json.load(open(os.path.join(W.DATA, 'walls.json')))['sectors'].items():
+        sq = dict(json.load(open(os.path.join(W.DATA, 'walls.json')))['sectors'])
+        sv = os.path.join(W.DATA, 'sv')            # (Tallinn's outer squares bring theirs)
+        for f in sorted(os.listdir(sv)) if os.path.isdir(sv) else []:
+            sq[f[:-5]] = json.load(open(os.path.join(sv, f))).get('colours') or []
+        for k, v in sq.items():
             k = tuple(int(q) for q in k.split('_'))
             for b, x, z, c in zip(*[iter(v)] * 4):
                 if c >= 0x1000000:
@@ -748,7 +752,7 @@ def main():
         parts.sort(key=lambda p: p[0] == 'new')    # (a part of the city before the village it lies in)
         near['parts'] = dict(kind=[p[0] for p in parts], geo=[p[1] if p[1].is_valid else p[1].buffer(0) for p in parts])
         near['parts']['tree'] = STRtree(near['parts']['geo'])
-        near['read'] = {}                          # (tools/tln/house-colours.py: the squares walls.json has nothing of)
+        near['read'] = {}                          # (tools/tln/house-colours.py: houses that pass did not see)
         f = os.path.join(own, 'house-colours.json')
         for x, z, c in json.load(open(f)) if os.path.exists(f) else []:
             for i, j in {(int((x + a) // 20), int((z + b) // 20)) for a in (-2, 2) for b in (-2, 2)}:
@@ -762,6 +766,8 @@ def main():
     osm = dict(tags=[t for r, t in o['b']], geo=[g if g.is_valid else g.buffer(0) for g in og])
     osm['tree'] = STRtree(osm['geo'])
     V = json.load(open(os.path.join(W.DATA, 'vectors.json')))['roads']
+    own = os.path.join(W.DATA, 'sv')               # (Tallinn's outer squares bring their own roads, each in every square it crosses)
+    V += {r['id']: r for f in (sorted(os.listdir(own)) if os.path.isdir(own) else []) for r in json.load(open(os.path.join(own, f))).get('roads', [])}.values()
     rd = [r for r in V if len(r['pts']) > 1 and r['w'] >= 3.4 and r['type'] not in ('Rada', 'Kergliiklustee')]
     lines = [LineString([p[:2] for p in r['pts']]) for r in rd]
 

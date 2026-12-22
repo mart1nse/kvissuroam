@@ -460,8 +460,8 @@ const BODY = `
 const table = (rows, wide, high) => Object.assign(new THREE.DataTexture(rows, wide, high, THREE.RGBAIntegerFormat, THREE.UnsignedIntType), { internalFormat: 'RGBA32UI', needsUpdate: true });
 
 // world: the map, its walls with what the hand-made places say of theirs; rest: the generic builder (scenery.js), for all that
-// is not drawn here
-export function createTartuHouses(world, rest) {
+// is not drawn here; send: a picture to the card ahead of its drawing (main.js)
+export function createTartuHouses(world, rest, send = null) {
   const first = {}, files = new Map(), uLooks = { value: table(new Uint32Array(4), 1, 1) };
   let rows = null, sent = false;
   const ready = unpack('looks').then((buf) => {
@@ -471,6 +471,7 @@ export function createTartuHouses(world, rest) {
     rows.set(new Uint8Array(buf, o + 4, many * 32));
     uLooks.value = table(new Uint32Array(rows.buffer), 256, high);
     uLooks.value.onUpdate = () => { sent = true; };
+    send?.(uLooks.value);
   });
   const ask = (key) => {
     let f = files.get(key);
@@ -533,6 +534,7 @@ export function createTartuHouses(world, rest) {
     if (hi >= 0) {
       if (sent) for (let l = lo >> 7; l <= hi >> 7; l++) uLooks.value.addUpdateRange(l * 1024, 1024);
       uLooks.value.needsUpdate = true;
+      jobs.upload(uLooks.value);
     }
     return own;
   }

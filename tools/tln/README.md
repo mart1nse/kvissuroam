@@ -40,18 +40,21 @@ made by hand. The city's branch is in `tools/tartu/frame.py`; `TT` is a folder f
     CITY=tallinn TT=/tmp/tl python -I tools/tartu/sources.py <estonia.osm.pbf> <E_401_hoone_ka.shp>
     python tools/tln/house-colours.py list /tmp/tl/images.jsonl           # wall colours of the outer parts off street photos
     python tools/tln/house-colours.py /tmp/tl/images.jsonl /tmp/tl/col    # tools/tln/house-colours.json (the centre's: walls.json)
+    node tools/tartu/painted.mjs city=tallinn                             # tools/tln/painted.txt: what the painted fronts of hand-made places are
     CITY=tallinn TT=/tmp/tl python tools/tartu/houses.py                  # public/data/tln/town/houses
 
 A house's kind comes from its map tags (material, use, storeys) and the part of the city it stands in (`MIX` and `tallinn_rule` in
 `houses.py`: Kalamaja and Pelgulinn timber, Mustamäe panels, Nõmme villas), a colour no photo gave from the seen houses of its kind
 near it. A house a street photo shows otherwise gets a line in `tools/tln/looks.txt`. The painted fronts of hand-made places
-(`skinHouses`) take Blender's windows, doors and shop windows as Pärnu's do (`FINE_FRONTS`), on their side and back walls too.
+(`skinHouses`) take Blender's windows, doors and shop windows as Pärnu's do (`FINE_FRONTS`); those houses' other sides are the
+recipe's, in the paint's kind and colours. The outer squares' roads and wall colours are in files of their own (`public/data/tln/sv`):
+a tool that reads `vectors.json` and `walls.json` alone finds nothing there.
 
 ## Everything built by hand
 
 Tartu's forge (`tools/tartu/README.md`): `node tools/tartu/forge-dump.mjs <dir> city=tallinn at=places` writes down the boxes and tubes of
 every hand-made place from the running game, `CITY=tallinn <venv python with bpy> tools/tartu/blender/forge.py <dir>` makes them anew
-(`public/data/tln/bake/forge`, 114 pieces of some 50 places) and `src/world/forge.js` swaps the shapes. After a change to a place's code
+(`public/data/tln/bake/forge`, 116 pieces of some 50 places) and `src/world/forge.js` swaps the shapes. After a change to a place's code
 its piece shows plain until both ran again for it (`--only <key>`). `&forge=0` without.
 
 ## Pavements, kerbs and stone streets

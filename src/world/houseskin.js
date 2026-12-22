@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { FINE_FRONTS, PRN_PREVIEW, TLN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { FINE_FRONTS, TLN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -429,10 +429,10 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         if (yhi - ylo < 0.6) continue;
         const front = faces(W);
         // (a side nobody has painted by hand, blurred at `far` pixels a metre: the house's own recipe draws it sharp, src/world/tartu/houses.js)
-        if (!front && TOOME_PREVIEW && W.len >= 3 && !over.near && !H.glass && ownEaves(W.mid[0], W.mid[1])) continue;
+        if (!front && W.len >= 3 && !over.near && !H.glass && ownEaves(W.mid[0], W.mid[1])) continue;
         let q = (front ? (over.ppm || spec.ppm || ppm) : far) * paintScale();
-        // (Tallinn's preview: a wall painted at 4 to 7 pixels a metre is a blur beside the houses round it, src/world/tartu/houses.js)
-        if (TLN_PREVIEW && paintScale() === 1) q = Math.max(q, front ? 15 : 9);
+        // (Tallinn's preview: a front painted at 10 pixels a metre is a blur beside the houses round it, src/world/tartu/houses.js)
+        if (TLN_PREVIEW && front && paintScale() === 1) q = Math.max(q, 15);
         // (no wall wider or higher than 900 pixels, on any device since 22 Nov 2026: a 1290 x 436 px front on
         // Vanemuise was 20 ms of painting in one step and more than half a megapixel to the card in another)
         const most = 1024 * 0.88;
@@ -444,7 +444,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         const pg = atlas.pages[rect.k], c = pg.c;
         c.save();
         c.beginPath(); c.rect(rect.x - 2, rect.y - 2, pw + 4, ph + 4); c.clip();
-        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, (front || TLN_PREVIEW || (TOOME_PREVIEW && over.near)) && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
+        const P = painter(c, rect.x, rect.y, W.len, ylo - W.yref, yhi - W.yref, pw / W.len, (front || (TOOME_PREVIEW && over.near)) && !(over.glass ?? H.glass) ? reliefFor(W.a, W.mid, W.b) : null);
         // helpers that know the wall's outline
         const k = (x) => Math.max(0, Math.min(W.top.length - 1, Math.floor(x / W.len * W.top.length)));
         W.topAt = (x) => W.top[k(x)] - W.yref;

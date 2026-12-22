@@ -41,7 +41,7 @@ E0, N0 = 548000.0, 6592000.0
 S, G0, T = 640.0, -800.0, 160.0
 # the ground that hand-made places paint and kerb themselves, polygons in game metres (tools/tln/handground.py)
 _hand = os.path.join(ROOT, 'tools', 'tln', 'handground.json')
-HAND = [Polygon(p) for p in json.load(open(_hand))] if os.path.exists(_hand) else []
+HAND = [Polygon(p[0], p[1:]).buffer(0) for p in json.load(open(_hand))] if os.path.exists(_hand) else []
 BLOCK = 4                                                                   # squares a side, worked out at once
 KINDS = {'B': 0, 'pavers': 1, 'Mk': 2, 'Pk': 3, 'A': 4, 'Kr': 5}           # (the layers of pave.js)
 WALK, DRIVE = (410, 330, 320), (100, 110, 310)

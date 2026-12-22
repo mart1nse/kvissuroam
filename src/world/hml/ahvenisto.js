@@ -186,6 +186,48 @@ function furniture(world) {
   return { posts, signs };
 }
 
+// the kerbs' rise over the ground under them (0 off a kerb): the piece's shape in the drawing (`build`) less the ground
+const KERB_CELL = 2;
+let kerbHeight = () => 0;
+function kerbBump(runs) {
+  const seg = [], cells = new Map();
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const run of runs) for (let j = 0; j + 1 < run.length; j++) {
+    const [ex, ez, nx, nz] = run[j], [fx, fz] = run[j + 1], len = Math.hypot(fx - ex, fz - ez) || 1e-6;
+    const k = seg.length / 7;
+    seg.push(ex, ez, nx, nz, (fx - ex) / len, (fz - ez) / len, len);
+    const xs = [ex, fx, ex + nx * KERB_W, fx + nx * KERB_W], zs = [ez, fz, ez + nz * KERB_W, fz + nz * KERB_W];
+    const a0 = Math.floor((Math.min(...xs) - 0.3) / KERB_CELL), a1 = Math.floor((Math.max(...xs) + 0.3) / KERB_CELL);
+    const b0 = Math.floor((Math.min(...zs) - 0.3) / KERB_CELL), b1 = Math.floor((Math.max(...zs) + 0.3) / KERB_CELL);
+    for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) {
+      const key = a * 65536 + b;
+      let l = cells.get(key);
+      if (!l) cells.set(key, (l = []));
+      l.push(k);
+    }
+    x0 = Math.min(x0, ...xs); z0 = Math.min(z0, ...zs); x1 = Math.max(x1, ...xs); z1 = Math.max(z1, ...zs);
+  }
+  const S = new Float64Array(seg);
+  const at = (x, z) => {
+    const l = cells.get(Math.floor(x / KERB_CELL) * 65536 + Math.floor(z / KERB_CELL));
+    if (!l) return 0;
+    let h = 0;
+    for (let q = 0; q < l.length; q++) {
+      const o = l[q] * 7, dx = x - S[o], dz = z - S[o + 1];
+      const u = dx * S[o + 4] + dz * S[o + 5];
+      if (u < -0.02 || u > S[o + 6] + 0.02) continue;
+      const d = dx * S[o + 2] + dz * S[o + 3];
+      if (d < -0.05 || d > KERB_W + 0.05) continue;
+      const rim = Math.min(1, (d + 0.05) / 0.05, (KERB_W + 0.05 - d) / 0.05);
+      const v = 0.025 * rim + 0.04 * Math.max(0, 1 - Math.abs(d - KERB_W * 0.5) / (KERB_W * 0.5));
+      if (v > h) h = v;
+    }
+    return h;
+  };
+  kerbHeight = at;
+  return { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1, at };
+}
+
 export function ahvenistoWorld(world) {
   const places = P.map((_, i) => i);
   // the kerbs: hard ground to their far side, and the tyres rattle on them (src/race/rattle.js)
@@ -198,6 +240,10 @@ export function ahvenistoWorld(world) {
     }
     return run;
   });
+  // and the car rides up on them as they are drawn (Martin, 22 Dec 2026: "in all drivable places make sure to make the car
+  // interact accordingly - so a kerb raises the car accordingly"): 2.5 cm proud of the tarmac with a 4 cm crown at the
+  // middle, in a grid of 2 m cells of the kerbs' pieces (a lookup only near a kerb)
+  world.addBump(kerbBump(kerbRuns));
   const edge = trackEdge({ P, HW, NORM }, edgeAt, places, kerbRuns, { edge: TARMAC_OUT, out: 4.0, keep: (i) => inStadium(i) });
   const mapAt = world.surfaceAt;
   world.surfaceAt = function (x, z, y) {
@@ -569,7 +615,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
         const i = Math.floor(s) % N, e = edgeAt(s, side), n = [NORM[i][0] * side, NORM[i][1] * side], o = pos.length / 3;
         for (const [d, up] of [[-0.05, 0.0], [KERB_W * 0.5, 0.04], [KERB_W, 0.0]]) {
           const x = e[0] + n[0] * d, z = e[1] + n[1] * d;
-          pos.push(x, floor(x, z, i) + 0.025 + up, z); col.push(k.r, k.g, k.b);
+          pos.push(x, floor(x, z, i) - kerbHeight(x, z) + 0.025 + up, z); col.push(k.r, k.g, k.b);   // (the ground under the kerb, not its rise)
         }
         if (last >= 0) idx.push(last, last + 1, o + 1, last, o + 1, o, last + 1, last + 2, o + 2, last + 1, o + 2, o + 1);
         return o;

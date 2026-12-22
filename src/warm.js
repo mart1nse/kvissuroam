@@ -234,9 +234,15 @@ function programsOf(mats) {
   }
   return out;
 }
+// everything under an object but what is never drawn (`userData.under`: the drawn body under a scanned one, glbbody.js)
+function eachDrawn(o, f) {
+  if (o.userData.under) return;
+  f(o);
+  for (const c of o.children) eachDrawn(c, f);
+}
 function materialsOf(root) {
   const mats = new Set();
-  root.traverse((o) => { if (o.material) for (const m of [o.material].flat()) if (m) mats.add(m); });
+  eachDrawn(root, (o) => { if (o.material) for (const m of [o.material].flat()) if (m) mats.add(m); });
   return mats;
 }
 // first use of the programs of these materials (or of everything under an object): a promise for when done
@@ -255,6 +261,24 @@ function firstUse(what, pace = false) {
     for (const p of list) firsts.push([p, g]);
     if ((!jobs.live && !paced) || off) useFirsts(Infinity);
   });
+}
+// Is the browser through the building of every program made so far? Asked before any first use while somebody drives
+// (Martin, 22 Dec 2026, his Xiaomi in a race at Ahvenisto: "933 ms building (warmer: first use of 1 shader (physical))",
+// "725 ms ... (body)", "641 ms ... (physical)"): a question about one program waits for all that was asked of the
+// graphics process before it, and another player's car asks for its programs a piece at a time, so the first piece's
+// first use stood still for the next ones' building. The marker as above, put after the newest program made; 8 s at most.
+let mark = null, marked = -1, markT = 0;
+function builtSoFar() {
+  const n = renderer.info.programs?.length ?? 0;
+  if (n !== marked) {
+    if (mark) dropMarker(mark); else markT = now();
+    mark = marker(); marked = n;
+    if (mark) return false;
+  }
+  if (!mark) return true;
+  if (!passed(mark) && now() - markT < 8000) return false;
+  dropMarker(mark); mark = null;
+  return true;
 }
 // first uses until `budget` ms have gone (at least one: each a frame of its own on a phone that waits for it)
 function useFirsts(budget) {
@@ -320,7 +344,7 @@ function shadowPrograms(roots) {
       mats.push(d);
     }
   };
-  for (const r of roots) if (r) { if (r.traverse) r.traverse(visit); else visit(r); }
+  for (const r of roots) if (r) { if (r.traverse) eachDrawn(r, visit); else visit(r); }
   if (!probes.length) return mats;
   if (!shadeInto) shadeInto = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, generateMipmaps: false });
   const was = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel(), fog = scene.fog;
@@ -366,7 +390,7 @@ export const warm = {
   ready(obj) {
     onePassOf(obj);
     const shade = shadowPrograms([obj]);
-    return Promise.resolve(renderer.compileAsync(obj, camera, scene)).then(() => firstUse(obj)).then(() => (shade.length ? firstUse(new Set(shade)) : undefined));
+    return Promise.resolve(renderer.compileAsync({ traverseVisible() {}, traverse: (f) => eachDrawn(obj, f) }, camera, scene)).then(() => firstUse(obj)).then(() => (shade.length ? firstUse(new Set(shade)) : undefined));
   },
   // the shadow pass's programs for these things, asked for now: their depth materials, for firstUse
   shadows(roots) { return shadowPrograms(roots); },
@@ -407,6 +431,7 @@ export const warm = {
     if (fading.length) fadeTick();
     k = Math.max(1, Math.min(32, k));
     if (!jobs.live) { if (paced) useFirsts(2 * k); this.flush(); return; }
+    if (firsts.length && !builtSoFar()) { did = 'waiting for shaders to be built'; return; }
     if (firsts.length) { const n = firsts.length, p = firsts[0][0]; useFirsts(2 * k); did = `first use of ${n - firsts.length} ${n - firsts.length === 1 ? 'shader' : 'shaders'} (${p.name || String(p.cacheKey).split(',')[0]})`; if (firsts.length) return; }
     if (!stage) {
       if (!fresh.length) return;

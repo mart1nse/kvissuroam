@@ -358,7 +358,7 @@ export function createPave(scene, world, { phone = false, shadows = true } = {})
     if (at && at.x > e.x - 4 && at.x < e.x + TILE + 4 && at.z > e.z - 4 && at.z < e.z + TILE + 4) easing.add(feel); else feel.k = 1;
   }
   return {
-    info: () => { let tris = 0, n = 0; for (const e of live.values()) if (e.mesh) { n++; tris += e.mesh.geometry.index.count / 3; } return { tiles: live.size, built: n, tris, easing: easing.size }; },
+    info: () => { let tris = 0, n = 0; for (const e of live.values()) if (e.mesh) { n++; tris += e.mesh.geometry.index.count / 3; } return { tiles: live.size, built: n, tris, easing: easing.size, keys: [...live.keys()] }; },
     update(car) {
       if (!car) return;
       at = car;

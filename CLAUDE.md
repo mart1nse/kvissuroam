@@ -1859,10 +1859,16 @@ of its files. How each tool works: `tools/tln/README.md`.
 - Kadriorg is measured (laser scan, slanted air photos): `tools/tln/blender/kadriorg.py` writes the models and the numbers a car
   meets (`kadriplan.json`), `src/world/tln/kadriblend.js` sets both down; a change to a wall or a stair goes into the recipe, then
   `node tools/tln-kadri-test.mjs`. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
-- Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py` for the
-  squares of its `AREAS`, none near the two laps; `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own
-  triangles), and streets laid in stone show setts in rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each
-  runs in the tone picture's green). A new area is a polygon in `AREAS` and a run of the tool, never kerbs drawn by hand; then
+- Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
+  `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
+  its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a
+  model. Every hand-made place's boxes and tubes are Blender's (`src/world/forge.js`, Tartu's forge with `city=tallinn`): after a
+  change to such a place's code its piece shows plain until the dump and the bake ran again for it.
+- Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py`: all
+  1,500 km of them, none within 1.2 km of the two laps nor where a hand-made place lays its own ground, `handground.json`;
+  `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles), and streets laid in stone show setts in
+  rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each runs in the tone picture's green). Never kerbs drawn
+  by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

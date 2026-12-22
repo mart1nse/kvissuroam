@@ -101,10 +101,12 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       if (s.state !== 'ready' || !s.buildings?.nv) { known.delete(k); continue; }
       if (cx < s.x0 - far || cx > s.x0 + S + far || cz < s.z0 - far || cz > s.z0 + S + far) { known.delete(k); continue; }
       let I = known.get(k);
-      if (!I || I.H !== s.H) {
+      if (!I || I.H !== s.H || I.old) {
+        const was = I && I.H === s.H ? I.l : null;
         if (!(I = index(s))) { come ||= performance.now(); continue; }
         I.H = s.H;
-        for (const h of I.l) { h.items = null; h.solid = false; h.d = 0; }
+        // (a house that was there before has its solid steps in the world already)
+        for (let i = 0; i < I.l.length; i++) { const h = I.l[i], o = was && was[i]; h.items = null; h.solid = !!o && o.x === h.x && o.z === h.z && o.solid; h.d = 0; }
         known.set(k, I);
         if (jobs.late()) yield;
       }
@@ -165,7 +167,8 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
 
   return {
     info: () => ({ state, houses: near.length, parts: Object.fromEntries(kits.map((k, i) => [units[i][0], k ? k.n : 0])) }),
-    again() { lx = 1e9; for (const I of known.values()) for (const h of I.l) h.items = null; },
+    // (what stands on the houses has changed: every square's are asked for again)
+    again() { lx = 1e9; for (const I of known.values()) I.old = true; },
     update(car) {
       if (!car) return;
       if (state === 0) {

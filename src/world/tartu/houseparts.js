@@ -10,10 +10,11 @@ import { createPartCopies } from '../partkit.js';
 import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, TWODOORS, DORMER, FRONT, hash } from './houses.js';
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
+import { kitFronts } from '../relief.js';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone (0: none there), whether it casts
 const UNITS = [
-  ['casing', 60, 460, 0, 0, false], ['casingGable', 60, 260, 0, 0, false], ['surround', 60, 300, 0, 0, false], ['hood', 80, 110, 0, 0, false], ['pediment', 80, 110, 0, 0, false],
+  ['casing', 60, 460, 0, 0, false], ['casingGable', 60, 260, 0, 0, false], ['surround', 60, 460, 0, 0, false], ['hood', 80, 200, 0, 0, false], ['pediment', 80, 110, 0, 0, false],
   ['doorcase', 80, 80, 0, 0, false], ['tinroof', 130, 50, 80, 16, true], ['glassroof', 130, 30, 80, 12, true], ['portal', 90, 50, 0, 0, false], ['gatearch', 110, 24, 0, 0, false],
   ['step', 70, 200, 0, 0, false], ['porch', 150, 40, 90, 14, true], ['belt', 100, 200, 0, 0, false], ['cornice', 130, 120, 0, 0, false], ['string', 100, 100, 0, 0, false],
   ['balcony', 160, 24, 100, 10, true], ['balcSolid', 190, 160, 110, 50, true], ['balcRail', 160, 90, 100, 30, true], ['lantern', 90, 40, 0, 0, false], ['sign', 110, 40, 60, 12, true],
@@ -184,7 +185,19 @@ function partsOf(world, s, D, rows, row0, H, out) {
 // ------------------------------------------------------------------ what the game asks for
 // houses: what houses.js's builder keeps of the squares (`houses` of createTartuHouses)
 export function createTartuParts(scene, world, houses, { phone = false, shadows = true } = {}) {
+  // a front painted by hand: the frames and hoods of its painted windows (src/world/relief.js)
+  const painted = (h, out) => {
+    for (const w of h.front.wins) {
+      out.push(U.surround, w.x, w.y, w.z, h.front.yaw, 0, w.w / 1.12, w.h / 1.95, 1, w.col, 0);
+      if (w.hood) out.push(U.hood, w.x, w.y + w.h + 0.17 * w.h / 1.95, w.z, h.front.yaw, 0, w.w / 1.12, 1, 1, w.col, 0);
+    }
+  };
   function index(s) {
+    const I = own(s), size = world.meta.sector.size;
+    if (I) for (const f of kitFronts) if (f.x >= s.x0 && f.x < s.x0 + size && f.z >= s.z0 && f.z < s.z0 + size) I.l.push({ x: f.x, z: f.z, r: f.r, front: f });
+    return I;
+  }
+  function own(s) {
     const key = `${s.sx}_${s.sz}`, f = houses.has(key) ? houses.ask(key) : null;
     if (!f) return { l: [] };
     if (!f.done || (f.D && !f.own)) return null;
@@ -206,8 +219,8 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
   }
   const parts = createPartCopies(scene, world, {
     units: UNITS, url: '/data/tartu/bake/houseparts', name: 'tartu', phone, shadows, index,
-    items(I, h, s, out) { partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
+    items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
   });
-  let fronts = frontsCount();
-  return { ...parts, update(car) { if (frontsCount() !== fronts) { fronts = frontsCount(); parts.again(); } parts.update(car); } };
+  let fronts = 0;
+  return { ...parts, update(car) { const n = frontsCount() + kitFronts.length; if (n !== fronts) { fronts = n; parts.again(); } parts.update(car); } };
 }

@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 export const VIEWS = {
   magasini: { p: [1350, 2560] }, magasini2: { p: [1360, 2600], turn: 1 }, munga: { p: [1400, 2650] }, munga2: { p: [1290, 2690], turn: 1 },
   ruutli: { p: [1375, 2700] }, ruutli2: { p: [1395, 2790], turn: 1 }, kompanii: { p: [1450, 2700] }, kompanii2: { p: [1500, 2640], turn: 1 }, gildi: { p: [1400, 2680] },
-  kuutri: { p: [1400, 2745] }, kuuni: { p: [1470, 2900] }, plats: { p: [1480, 2825] }, vabaduse: { p: [1560, 2800] },
+  kuutri: { p: [1400, 2745] }, ulikooli: { p: [1307, 2785] }, ulikooli2: { p: [1360, 2865], turn: 1 }, vanemuise: { p: [1476, 3030] }, pepleri: { p: [1560, 3090] }, kuuni: { p: [1470, 2900] }, plats: { p: [1480, 2825] }, vabaduse: { p: [1560, 2800] },
   tahe: { p: [1700, 3900] }, tahe2: { p: [1840, 4300], turn: 1 }, kesk: { p: [1640, 4300] }, kesk2: { p: [1600, 4100], turn: 1 }, linda: { p: [1800, 4100] },
   salme: { p: [2050, 4200] }, eha: { p: [1700, 4000] }, lootuse: { p: [1700, 4150] }, kuu: { p: [1750, 4300] }, vaba: { p: [1750, 4400] }, sobra: { p: [1850, 4530] }, alevi: { p: [2100, 4000] },
 };
@@ -50,8 +50,8 @@ for (const name of names.length ? names : Object.keys(VIEWS)) {
   let was = -1;
   for (let k = 0, same = 0; k < 40 && same < 4; k++) {
     await p.waitForTimeout(700);
-    const n = await p.evaluate(() => { const i = __game.renderer.info; return i.memory.geometries * 1000 + i.memory.textures; });
-    if (n === was) same++; else { same = 0; was = n; }
+    const n = await p.evaluate(() => { const i = __game.renderer.info; if ((__game.hmlParts?.()?.state ?? 2) !== 2) return -2; return i.memory.geometries * 1000 + i.memory.textures; });
+    if (n === was && n > 0) same++; else { same = 0; was = n; }
   }
   await p.evaluate(({ e, t }) => { const h = (x, z) => __game.world.heightAt(x, z); window.__cam = [e[0], h(e[0], e[2]) + e[1], e[2], t[0], h(e[0], e[2]) + t[1], t[2], 62]; const c = __game.car, l = Math.hypot(t[0] - e[0], t[2] - e[2]); c.x -= (t[0] - e[0]) / l * 16; c.z -= (t[2] - e[2]) / l * 16; }, cam);      // (the car behind the camera: what is set on the houses goes by where it is)
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));

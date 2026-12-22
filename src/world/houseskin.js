@@ -180,7 +180,7 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
         for (let k = 1; k <= bars; k++) { const x = x0 + (x1 - x0) * k / (bars + 1); P.r(x - fw / 2, ya, x + fw / 2, yb, frame); }
         for (let k = 1; k <= rails; k++) { const y = ya + (yb - ya) * k / (rails + 1); P.r(x0, y - fw / 2, x1, y + fw / 2, frame); }
       }
-      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit });
+      if (relief) notesWindow(P, x0, ya, x1, yb, { frame, fw, surround, sc, hood, sill, lit, glass, bars, rails, T });
     },
     brick(x0, ya, x1, yb, rgb, seed = 1) { if (relief !== null) covers(relief, x0, ya, x1, yb); paintBricks(c, X, Y, ppm, [px - 2, py - 2, px + wm * ppm + 2, py + (y1 - y0) * ppm + 2], x0, ya, x1, yb, rgb, seed); },
     // field stones in mortar
@@ -223,6 +223,7 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
     door(x0, x1, h, col, { frame = '#f4f1ea', fw = 0.1, light = 0.35, panels = 2, glass = '#5d6f8c' } = {}) {
       P.r(x0 - fw, 0, x1 + fw, h + fw, frame);
       P.r(x0, 0, x1, h, col);
+      if (relief !== null) relief.doors.push({ x0, x1, h, col, frame, fw, light, panels, glass });
       const leaves = x1 - x0 > 1.25 ? 2 : 1, lw = (x1 - x0) / leaves, dark = shade(col, 0.78);
       const hh = h - (light ? light + 0.06 : 0);
       if (light) { P.r(x0, h - light - 0.05, x1, h - light, frame); P.r(x0 + 0.04, h - light, x1 - 0.04, h - 0.04, glass); }

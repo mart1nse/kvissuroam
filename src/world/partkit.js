@@ -70,7 +70,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
 
   function* load() {
     const t0 = performance.now();
-    while (got.buf === undefined && performance.now() - t0 < 15000) yield 'wait';
+    while (got.buf === undefined && performance.now() - t0 < 120000) yield 'wait';
     if (!got.buf) return;
     if (got.tex) { got.tex.flipY = true; got.tex.colorSpace = THREE.NoColorSpace; got.tex.anisotropy = 4; send?.(got.tex); yield 'frame'; }       // (to the card now, not in the drawing that first shows a part)
     const dv = new DataView(got.buf), mat = material(got.tex, weave);

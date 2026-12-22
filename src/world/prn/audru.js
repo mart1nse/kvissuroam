@@ -253,17 +253,27 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
   // laid on it is lifted by the difference, once, in the work queue (settle). Nothing is done in a frame meanwhile.
   const SEC = world.meta.sector, rough = new Set(), laid = [], laidInst = [];
   const sectorAt = (x, z) => world.sectors.get((Math.floor((x - SEC.grid0) / SEC.size) + 512) * 4096 + (Math.floor((z - SEC.grid0) / SEC.size) + 512));
+  function liftPart(a, i, n, s) {
+    let moved = false;
+    for (; i < n; i += 3) {
+      const x = a[i], z = a[i + 2];
+      if (x < s.x0 || x >= s.x1 || z < s.z0 || z >= s.z1) continue;
+      a[i + 1] += world.heightAt(x, z) - world.coarseHeight(x, z); moved = true;
+    }
+    return moved;
+  }
   function* settle(s) {
     if (s.state !== 'ready') { rough.add(s); return; }
     const lift = (x, z) => world.heightAt(x, z) - world.coarseHeight(x, z);
     const inS = (x, z) => x >= s.x0 && x < s.x1 && z >= s.z0 && z < s.z1;
     for (const m of laid) {
-      const pa = m.geometry.attributes.position, a = pa.array;
+      const pa = m.geometry.attributes.position, a = pa.array, b = m.geometry.boundingSphere;
+      // (a piece none of which stands in this square is not gone over: 16 ms of one frame coming to the circuit)
+      if (b && !m.userData.sphereOf && (b.center.x + b.radius < s.x0 || b.center.x - b.radius > s.x1 || b.center.z + b.radius < s.z0 || b.center.z - b.radius > s.z1)) continue;
       let moved = false;
-      for (let i = 0; i < a.length; i += 3) {
-        if (!inS(a[i], a[i + 2])) continue;
-        a[i + 1] += lift(a[i], a[i + 2]); moved = true;
-        if ((i & 3071) === 0 && jobs.late()) yield;
+      for (let i = 0; i < a.length; i += 3072) {
+        if (liftPart(a, i, Math.min(a.length, i + 3072), s)) moved = true;
+        if (jobs.late()) yield;
       }
       if (moved) { pa.needsUpdate = true; const near = m.userData.sphereOf; if (near) m.geometry.boundingSphere.copy(near.geometry.boundingSphere); else m.geometry.computeBoundingSphere(); }
     }

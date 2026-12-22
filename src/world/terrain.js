@@ -1495,6 +1495,7 @@ export function createTerrain(world, renderer, opts) {
       }
     }
   }
+  function firstOf4(px, to) { for (let k = 0, q = 0; k < to.length; k++, q += 4) to[k] = px[q]; return to; }       // (a function of its own: in the generator it ran slow, 15 ms)
   // (in steps: painting the roads and the passes over the grid are 40 ms a sector together. `gone` says the
   // tile that asked has been unloaded: then nothing is kept and null comes back)
   function* maskSteps(s, gone = () => false) {
@@ -1515,8 +1516,7 @@ export function createTerrain(world, renderer, opts) {
     if (lost()) return null;
     if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
     for (let j = 0; j < sn; j += BAND) { pixelRows(s, a, sn, px, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
-    const src = new Uint8Array(sn * sn);
-    for (let k = 0; k < sn * sn; k++) src[k] = px[k * 4];
+    const src = firstOf4(px, new Uint8Array(sn * sn));
     for (let j = 0; j < sn; j += BAND) { softenRows(sn, px, src, j, j + BAND); if (jobs.late()) { yield; if (lost()) return null; } }
     // (the banks' distances, SHORE at the top: only a sector with water, a few passes of a few ms)
     if (SHORE.value && hasWater(s.S)) {
@@ -1524,6 +1524,7 @@ export function createTerrain(world, renderer, opts) {
       shoreInit(s.S, dO, dI);
       for (let j = 0; j < sn; j += BAND) { chamferDown(sn, dO, dI, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
       for (let j = sn; j > 0; j -= BAND) { chamferUp(sn, dO, dI, Math.max(0, j - BAND), j); if (jobs.late()) { yield; if (lost()) return null; } }
+      if (jobs.late()) { yield; if (lost()) return null; }
       shoreRows(sn, dO, dI, px);
     }
     if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
@@ -1587,36 +1588,34 @@ export function createTerrain(world, renderer, opts) {
     }
   }
 
+  // a tile's corners, their normals and picture places (a plain function: inside the generator below its 26,000 corners
+  // took up to 11 ms of a frame); c0, r0: its first column and row in the square's heights H
+  function tileLists(H, x0, z0, c0, r0, seg) {
+    const nv = seg + 1, pos = new Float32Array(nv * nv * 3), nor = new Float32Array(nv * nv * 3), uv = new Float32Array(nv * nv * 2);
+    for (let j = 0, k = 0; j < nv; j++) {
+      const r = r0 + j * stride, ru = Math.max(r - 1, 0) * hn, rd = Math.min(r + 1, hn - 1) * hn, row = r * hn, z = z0 + j * stride * res, v = 1 - j / seg;
+      for (let i = 0; i < nv; i++, k++) {
+        const c = c0 + i * stride, cl = Math.max(c - 1, 0), cr = Math.min(c + 1, hn - 1);
+        const dx = ((H[row + cr] * hs + hoff) - (H[row + cl] * hs + hoff)) / ((cr - cl) * res);
+        const dz = ((H[rd + c] * hs + hoff) - (H[ru + c] * hs + hoff)) / ((rd - ru) / hn * res);
+        const l = Math.sqrt(dx * dx + 1 + dz * dz), a = k * 3;
+        pos[a] = x0 + i * stride * res; pos[a + 1] = H[row + c] * hs + hoff; pos[a + 2] = z;
+        nor[a] = -dx / l; nor[a + 1] = 1 / l; nor[a + 2] = -dz / l;
+        uv[k * 2] = i / seg; uv[k * 2 + 1] = v;
+      }
+    }
+    return { pos, nor, uv };
+  }
   // the ground of a sector, a tile at a time (each `yield` is a place to stop until the next frame: see jobs.js)
   function* addSectorSteps(s) {
     const H = s.H;
     const tile = S / s.div;
     const per = Math.round(tile / res);         // grid cells per tile
-    const seg = per / stride, nv = seg + 1;
-    const hAt = (c, r) => H[r * hn + c] * hs + hoff;
+    const seg = per / stride;
     s.chunks = [];
     for (let ty = 0; ty < s.div; ty++) {
       for (let tx = 0; tx < s.div; tx++) {
-        const pos = new Float32Array(nv * nv * 3);
-        const nor = new Float32Array(nv * nv * 3);
-        const uv = new Float32Array(nv * nv * 2);
-        const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile;
-        for (let j = 0; j < nv; j++) {
-          for (let i = 0; i < nv; i++) {
-            const c = tx * per + i * stride, r = ty * per + j * stride;
-            const k = j * nv + i;
-            pos[k * 3] = x0 + i * stride * res;
-            pos[k * 3 + 1] = hAt(c, r);
-            pos[k * 3 + 2] = z0 + j * stride * res;
-            const cl = Math.max(c - 1, 0), cr = Math.min(c + 1, hn - 1);
-            const ru = Math.max(r - 1, 0), rd = Math.min(r + 1, hn - 1);
-            const dx = (hAt(cr, r) - hAt(cl, r)) / ((cr - cl) * res);
-            const dz = (hAt(c, rd) - hAt(c, ru)) / ((rd - ru) * res);
-            const l = Math.sqrt(dx * dx + 1 + dz * dz);
-            nor[k * 3] = -dx / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = -dz / l;
-            uv[k * 2] = i / seg; uv[k * 2 + 1] = 1 - j / seg;
-          }
-        }
+        const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor, uv } = tileLists(H, x0, z0, tx * per, ty * per, seg);
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));

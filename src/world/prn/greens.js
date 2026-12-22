@@ -278,7 +278,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
 
   function* build() {
     const t0 = performance.now();
-    while (got.ok === undefined && performance.now() - t0 < 20000) yield 'wait';
+    while (got.ok === undefined && performance.now() - t0 < 120000) yield 'wait';
     if (!got.ok) return;
     zone = got.zone;
     yield* hedgesIn(got.lines);

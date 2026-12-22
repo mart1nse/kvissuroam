@@ -151,7 +151,9 @@ function sampler(tex) {
   if (!tex || !tex.image) return null;
   let p = pixels.get(tex);
   if (!p) {
-    const im = tex.image;
+    // (a scanned body's picture is packed for the card, which the page cannot read: its small copy, src/cars/models/glbbody.js)
+    const im = tex.isCompressedTexture ? tex.userData.small : tex.image;
+    if (!im) return null;
     // (a model that came from the worker has its pictures as pixels already)
     if (im.data && !im.getContext) { pixels.set(tex, (p = { d: im.data, w: im.width, h: im.height, flip: tex.flipY !== false })); return at(p); }
     // (a scanned body's 2048 picture is read at 512: one colour per triangle does not need more)
@@ -162,6 +164,7 @@ function sampler(tex) {
     g.drawImage(im, 0, 0, c.width, c.height);
     p = { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height, flip: tex.flipY !== false };
     pixels.set(tex, p);
+    if (im === tex.userData.small) { tex.userData.small = null; im.close?.(); }
   }
   return at(p);
 }

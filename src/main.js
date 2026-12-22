@@ -554,7 +554,7 @@ try {
   // (under the picture's finish the frame is drawn into a picture of its own, which has the edge smoothing: src/look.js)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: wantAA && !LOOK, powerPreference: 'high-performance' });
 } catch (err) { noGraphics(); throw err; }
-carKtx2(renderer);                                 // (the car bodies' packed pictures: src/cars/models/glbbody.js)
+carKtx2(renderer, !isTouch);                       // (the car bodies' packed pictures: src/cars/models/glbbody.js)
 // samples of the picture's edge smoothing, 0 without (asked now, with the picture itself still the place drawn to):
 // how a see-through ghost car is drawn, see setFade in net/multiplayer.js
 const aaSamples = (() => { try { const gl = renderer.getContext(); return LOOK ? (wantAA ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES) | 0) : 0) : gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
@@ -572,6 +572,9 @@ jobs.setUploader(sendTex);
 // warmer then sends none of its own): one picture, or about CARD_MB of the model's buffers, sent by drawing them
 // into a picture of one pixel (three.js sends a buffer when it first draws with it, wherever that is).
 const CARD_MB = 2;
+// (a list's bytes, one that steps by four too, `bytes3` in src/world/cardonly.js: those were left for the first drawing at
+// the start and at a jump, 22 Dec 2026)
+function listBytes(a) { return (a?.isInterleavedBufferAttribute ? a.data.array : a?.array)?.byteLength || 0; }
 const cardQueue = [];
 let cardRT = null, cardMesh = null, cardCam = null, cardWait = 0;
 // One buffer of a model (a piece's corners, its normals, its triangle list ...) to the graphics card: three.js
@@ -618,7 +621,7 @@ function toCard(obj) {
       // kind of scanned car once, as its first driver came near; 29 Nov 2026, an iPhone at the lap's start)
       for (const t of texs) { if (obj.userData.dropped) return; sendTex(t); yield (t.image?.width || 0) * (t.image?.height || 0) || 1; }
       let n = 0;
-      const size = (a) => (a?.isInterleavedBufferAttribute ? a.data.array : a?.array)?.byteLength || 0;
+      const size = listBytes;
       for (const g of geos) {
         const pos = g.attributes.position;
         for (const [k, a] of [...Object.entries(g.attributes), ['', g.index]]) {
@@ -4921,7 +4924,7 @@ function aheadFind(x, z, objs = null, R = AHEAD_R) {
       if (g && !aheadGeo.has(g)) {
         aheadGeo.add(g);
         let n = g.index?.array?.byteLength || 0;
-        for (const k in g.attributes) n += (g.attributes[k].isInterleavedBufferAttribute ? 0 : g.attributes[k].array?.byteLength) || 0;
+        for (const k in g.attributes) n += listBytes(g.attributes[k]);
         if (n >= AHEAD_BIG && g.attributes.position && !g.attributes.position.isInterleavedBufferAttribute) geos.push([g, n, o]);
       }
     }
@@ -4962,7 +4965,7 @@ async function aheadPass(x, z, t0) {
     for (let mb = 0; geos.length && mb < AHEAD_MB && performance.now() - f0 < 12;) {
       const [g, n] = geos.pop(), pos = g.attributes.position;
       try {
-        for (const k in g.attributes) if (!g.attributes[k].isInterleavedBufferAttribute) sendBuffer(pos, k, g.attributes[k], null);
+        for (const k in g.attributes) if (listBytes(g.attributes[k])) sendBuffer(pos, k, g.attributes[k], null);
         if (g.index) sendBuffer(pos, '', null, g.index);
       } catch (err) { console.warn(err); }
       mb += n / 1048576;
@@ -5002,7 +5005,7 @@ function cardAhead() {
   const away = (o) => { const e = o.matrixWorld.elements; return Math.hypot(e[12] - car.x, e[14] - car.z); };
   const texs = new Map([...found.texs].sort((a, b) => away(a[1]) - away(b[1])));
   geos.sort((a, b) => away(a[2]) - away(b[2]));
-  const size = (a) => (a?.isInterleavedBufferAttribute ? 0 : a?.array?.byteLength) || 0;
+  const size = listBytes;
   const live = (o) => { for (let q = o; q; q = q.parent) { if (q === scene) return true; if (!q.visible) return false; } return false; };
   const list = geos.filter(([g]) => !g._listeners?.dispose?.length);
   const px = (t) => (t.image?.width || t.image?.naturalWidth || 0) * (t.image?.height || t.image?.naturalHeight || 0);

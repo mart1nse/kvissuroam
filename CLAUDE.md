@@ -1735,6 +1735,15 @@ asks that, and a plain Pärnu page asks for none of its files.
   merged a stretch at a time. `dress.js` lays bays, corners and cornices round a map block's walls, `plates.js` raised walks and
   lawns (one raster the car is lifted by, `world.addBump`) with their kerbs and borders. A page that did not come leaves the
   plain build standing.
+- Painted house fronts (`skinHouses`, some 40 places) get Blender's windows, sashes, casings, sills, doors with their steps, shop windows, belts,
+  cornices, gutters and pipes (`tools/prn/blender/fronts.py`, the page `fronts`; `src/world/prn/frontfine.js`): what the painter paints is noted
+  (`relief.js`: `wins`, `doors`, `shops`, `belts`, its bars and colours), so a front built after a photo keeps the photo's windows. A new front needs
+  nothing for it but the painter's own `win`, `door`, `boards`, `brick`; a shop pane drawn by hand is pushed to `relief.shops`. A part laid to another
+  size keeps its edges (`fit`). Up close the wall itself is its boards, bricks, stones or plaster at the painter's own pitch
+  (`src/world/prn/wallgrain.js`, the four channels of one 256 px picture made from `public/data/tiles`; one program for all fronts).
+  Phones have the parts' simple forms within 70 m.
+- A merged piece of `createLay` says `userData.noOcc`: the hidden-things check took its box again whenever it came into the scene (40 ms at once in the
+  old town).
 - A place that is not on a lap may change what a car meets (the Mud Baths' garden is a raised walk with high kerbs).
 - No Porsche name, crest or lettering at Audru.
 - Pictures: `node tools/prn/blend-shots.mjs <dir> "q=fin=1" [phone] [views]`; `tools/prn/airview.py` an air photo with the game's

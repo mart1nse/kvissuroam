@@ -306,16 +306,19 @@ class House:
             self.box('stone_', x0 - wide, x1 + wide, y0 - hi, y0, z, z + out, c, skip='b', lo=None, o=dict(moss=0.1, dirt=0.3))
         return self
 
-    def sweep(self, kind, prof, x0, x1, z, col, ends='', o=None, dens=1.0, lo='same', mitre=(0, 0)):
+    def sweep(self, kind, prof, x0, x1, z, col, ends='', o=None, dens=1.0, lo='same', mitre=(0, 0), far=None):
         """A moulding along x: prof [(out, y), ...] from its foot up; ends: 'l', 'r' closed there; mitre: 1 where the
-        moulding goes round a corner that stands out (each point goes on by its own way out)."""
+        moulding goes round a corner that stands out (each point goes on by its own way out). far: the simple form's faces,
+        [(i, j), ...], each from the profile's point i to its point j, in the paint of the widest step between them; its
+        ends open and what looks down left out (a face of a few cm seen from below is a row of dark dashes)."""
         P = [[(x0 - p * mitre[0], y, z + p), (x1 + p * mitre[1], y, z + p)] for p, y in prof]
         # (each step of the profile a face of its own, or the light would run round its edges)
-        for j in range(len(prof) - 1): self.grid(kind, [P[j], P[j + 1]], col, (0, prof[j][0] - prof[j + 1][0], prof[j + 1][1] - prof[j][1]), lo=lo, o=o, dens=dens)
+        simple = {max(range(i, j), key=lambda k: math.dist(prof[k], prof[k + 1])): [P[i], P[j]] for i, j in far or ()}
+        for j in range(len(prof) - 1): self.grid(kind, [P[j], P[j + 1]], col, (0, prof[j][0] - prof[j + 1][0], prof[j + 1][1] - prof[j][1]), lo=simple.get(j) if far else lo, o=o, dens=dens)
         for e, x, nx in (('l', x0, -1), ('r', x1, 1)):
             if e in ends:
                 ys0 = [(x, y, z) for p, y in prof]; ys1 = [(x, y, z + p) for p, y in prof]
-                self.grid(kind, [ys0, ys1], col, (nx, 0, 0), lo=lo, o=o, dens=dens)
+                self.grid(kind, [ys0, ys1], col, (nx, 0, 0), lo=None if far else lo, o=o, dens=dens)
         return self
 
     def lathe(self, kind, cx, cz, prof, n, col, lo_n=None, o=None, dens=1.0, smooth=True, lo_prof=None, name=None):

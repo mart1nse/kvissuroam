@@ -175,13 +175,14 @@ export function createLay(page, { cell = 64, near = 140, name = page.name } = {}
       add(unit, x, z, [x, y, z, x + fz, y, z - fx, fx, fz, fx, fz, 1, sy, ...c.map((v) => Math.min(255, Math.round(v * 255)))]);
     },
     // the pieces, a square's each (two where some unit has a simpler form: the fine one near, the simple one beyond);
-    // `moves`: their corners are written again later (a phone's page keeps those, and lets go of all the rest once sent)
-    * meshes(mat, { shadows = false, within = 0, moves = false } = {}) {
+    // `moves`: their corners are written again later (a phone's page keeps those, and lets go of all the rest once sent);
+    // `simple`: the simple forms alone (a phone's)
+    * meshes(mat, { shadows = false, within = 0, moves = false, simple = false } = {}) {
       const out = [];
       for (const c of cells.values()) {
         const lo = c.units.some((n) => page.units.has(`${n}.lo`));
         let sphere = null;
-        for (const far of lo ? [false, true] : [false]) {
+        for (const far of simple ? [true] : lo ? [false, true] : [false]) {
           const us = c.units.map((n) => (far && page.units.get(`${n}.lo`)) || page.units.get(n));
           let nv = 0, ni = 0;
           for (const u of us) { nv += u.n; ni += u.I.length; }
@@ -201,8 +202,8 @@ export function createLay(page, { cell = 64, near = 140, name = page.name } = {}
           if (sphere) g.boundingSphere = sphere.clone(); else { g.computeBoundingSphere(); sphere = g.boundingSphere; }
           if (moves) cardOnlyAttrs(g, ['normal', 'uv', 'color']); else cardOnly(g);
           const m = new THREE.Mesh(g, mat);
-          m.name = `${name} blend${far ? ' far' : ''}`; m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = shadows && !far;
-          if (lo && far) { m.userData.beyond = near; m.userData.sphereOf = out[out.length - 1]; } else if (lo) m.userData.within = near; else if (within) m.userData.within = within;
+          m.name = `${name} blend${far ? ' far' : ''}`; m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = shadows && !far; m.userData.noOcc = m.userData.ahead = true;
+          if (simple) m.userData.within = within; else if (lo && far) { m.userData.beyond = near; m.userData.sphereOf = out[out.length - 1]; } else if (lo) m.userData.within = near; else if (within) m.userData.within = within;
           out.push(m);
           yield;
         }

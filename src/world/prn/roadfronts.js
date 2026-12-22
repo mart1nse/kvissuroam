@@ -42,6 +42,7 @@ function front(P, W, spec) {
             Q.r(a - 0.08, 0.47, b + 0.08, 2.83, '#3f454c');
             Q.grad(a, 0.55, b, 2.75, '#a9bccb', '#55687a');
             Q.r(a, 0.55, b, 0.95, '#6b6257');
+            Q.relief?.shops.push({ x0: a, x1: b, y0: 0.55, y1: 2.75, bars: Math.max(1, Math.round((b - a) / 1.6)) - 1, awning: sd % 4 === 2 ? sd % 3 : undefined });
             for (let j = 1, q = Math.max(1, Math.round((b - a) / 1.6)); j < q; j++) { const x = a + ((b - a) * j) / q; Q.r(x - 0.04, 0.55, x + 0.04, 2.75, '#3f454c'); }
           }
         }
@@ -58,7 +59,7 @@ function front(P, W, spec) {
 function specOf(h, i) {
   const [, , , , , col, eaves, style] = h;
   const c = rgb(softHex(col)), trim = lift(c, 0.55);
-  const spec = { style, seed: i % 97, wall: c, trim: css(trim), door: ['#5d4a3f', '#3f4a55', '#6a5a4a', '#4a5a50'][i % 4], lit: 0.12,
+  const spec = { generic: true, style, seed: i % 97, wall: c, trim: css(trim), door: ['#5d4a3f', '#3f4a55', '#6a5a4a', '#4a5a50'][i % 4], lit: 0.12,
     plinth: { h: 0.55, type: 'plaster', col: '#9a989b' }, attic: { w: 0.8, h: 1.0 }, weather: 0.06 };
   if (style === 2) Object.assign(spec, { kind: 'wood', pitch: 0.14, upright: i % 3 === 0, corners: 0.15, win: { w: 0.9, pitch: 2.3, T: true, surround: 0.1, sc: css(trim), frame: '#f4f1ea', glass: '#56647c', sill: 0.06 } });
   else if (style === 3) Object.assign(spec, { kind: 'brick', win: { w: 1.1, pitch: 2.6, T: true, frame: '#ece8e0', glass: '#55657a', sill: 0.08 } });

@@ -1,6 +1,7 @@
 // The Pärnu preview's places as the Blender pass sees them (Martin, 22 Dec 2026): the Audru circuit's trackside, pits,
 // paddock and way in, and the town's. The same views with and without, for a before and after.
 //   node tools/prn/blend-shots.mjs <out dir> [q=<extra query, default fin=1>] [phone] [names...]
+// (a view of one's own: name:ex,up,ez,tx,ty,tz[,fov], the eye and what it looks at, heights over the ground)
 // (vite dev server on PORT, 5198 by default; Playwright, software drawing: a check of the look only. The page is small
 // while it builds, a dozen frames a second for one, and full size only for the picture)
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -51,8 +52,8 @@ await p.waitForFunction(() => window.__game?.world && window.__game.car, null, {
 await p.waitForTimeout(+process.env.BUILD || 25000);
 await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e !== __game.renderer.domElement : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
 let last = null;
-for (const name of names.length ? names : Object.keys(VIEWS)) {
-  const c = VIEWS[name];
+for (const word of names.length ? names : Object.keys(VIEWS)) {
+  const [name, own] = word.split(':'), c = own ? G(...own.split(',').map(Number)) : VIEWS[name];
   if (!c) { console.log('no view', name); continue; }
   // (the car stands behind the eye, out of the picture)
   const dx = c[3] - c[0], dz = c[5] - c[2], l = Math.hypot(dx, dz), far = !last || Math.hypot(last[0] - c[0], last[1] - c[2]) > 60;

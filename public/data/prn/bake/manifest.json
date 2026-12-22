@@ -1,9 +1,15 @@
 {
  "audru": {
-  "hash": "283c98802848",
+  "hash": "c1cdbf7dfcb1",
   "samples": 48,
   "size": 2048,
   "units": 43
+ },
+ "fronts": {
+  "hash": "19124fbe6761",
+  "samples": 40,
+  "size": 2048,
+  "units": 116
  },
  "mud": {
   "hash": "3ea0ad8a8edc",

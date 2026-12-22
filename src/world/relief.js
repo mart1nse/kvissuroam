@@ -12,7 +12,8 @@
 // Nothing here is solid or known to the world: no wall, ledge or prop is added or moved, and where a car can reach
 // (under REACH) nothing stands out more than 4 cm of the painted front. tools/toome-parity.mjs holds that.
 import * as THREE from 'three';
-import { TOOME_PREVIEW } from '../city.js';
+import { TOOME_PREVIEW, PRN_PREVIEW } from '../city.js';
+import { layFronts } from './prn/frontfine.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
 import LAP from '../race/track.json';
@@ -39,7 +40,7 @@ function nearLap(x, z) {
 
 // a front's notes for its painter to write its windows and belts in, or null (another page, or far from the lap)
 export function reliefFor(...at) {
-  return TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z)) ? { wins: [], belts: [] } : null;
+  return PRN_PREVIEW || (TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z))) ? { wins: [], belts: [], doors: [], shops: [], w: 0, wall: null, plinth: 0, wood: false, brick: false } : null;
 }
 
 const DARK = '26,20,34';
@@ -49,9 +50,9 @@ function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest 
   c.fillStyle = g; c.fillRect(P.X(x0), P.Y(yb), P.X(x1) - P.X(x0), P.Y(ya) - P.Y(yb));
 }
 // a painted window: called by the painters' `win` after its own paint, with the options it was painted by
-export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, hood = 0, sill = 0, lit = 0 }) {
+export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, hood = 0, sill = 0, lit = 0, T = false, bars = 0, rails = 0 }) {
   const w = x1 - x0, h = yb - ya, bot = ya - surround * 0.6 - sill;
-  P.relief.wins.push({ x0, ya, x1, yb, m: surround || 0.055, col: surround ? sc : frame, sill, hood, under: 0, hid: false });
+  P.relief.wins.push({ x0, ya, x1, yb, m: surround || 0.055, col: surround ? sc : frame, sill, hood, under: 0, hid: false, frame, sc, surround, lit, T, bars, rails });
   if (w < 0.3 || h < 0.3) return;
   const k = lit ? 0.5 : 1;
   fade(P, x0 + fw, yb - fw - Math.min(0.34, h * 0.24), x1 - fw, yb - fw, 0.55 * k);                 // the head's shade on the glass
@@ -63,6 +64,7 @@ export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, ho
 // eight points round its frame under paint and it gets no shapes, the paint's picture stands. Asked by the painters' own
 // strokes; a wash (rgba) covers nothing.
 export function covers(relief, x0, ya, x1, yb, col) {
+  if (PRN_PREVIEW && x0 < 0.02 && x1 > relief.w - 0.02) bandOf(relief, ya, yb, col);
   const W = relief.wins;
   if (!W.length || (typeof col === 'string' && col.startsWith('rgba'))) return;
   for (let k = 0; k < W.length; k++) {
@@ -77,6 +79,15 @@ export function covers(relief, x0, ya, x1, yb, col) {
     }
     if (n >= 2) w.hid = true;
   }
+}
+// a stroke from end to end of a wall (Pärnu's painters, most of them written wall by wall): the first is its colour, one from
+// under the ground its plinth, a narrow one a belt (the one at the eaves: the trim, frontfine.js)
+function bandOf(R, ya, yb, col) {
+  if (typeof col !== 'string' || col.startsWith('rgba')) return;
+  const h = yb - ya;
+  if (R.wall === null) R.wall = col;
+  else if (ya < 0.05 && yb > 0.25 && yb < 1.4) R.plinth = yb;
+  else if (h >= 0.07 && h < 0.5 && ya > 1.2) R.belts.push({ y0: ya, y1: yb, col });
 }
 // the wall as a whole, after everything on it is painted: under the eaves, at the foot
 export function notesWall(P, { eaves = P.y1, foot = 0, deep = 0.3 }) {
@@ -226,6 +237,7 @@ function along(F, s0, s1, y, each) {
 // fronts: [{ relief (reliefFor's), x, z (the painted face at its left end), y (its ground line), ux, uz, nx, nz, len,
 //   line ([s, y] points of its upper edge, or none), out (how far its eaves stand out), trim, pipe, lay (layOf's) }]
 export function* addRelief(group, fronts, late) {
+  if (PRN_PREVIEW) { yield* layFronts(group, fronts, late); return; }        // (Pärnu's: Blender-made parts, its phones too)
   if (!TOOME_PREVIEW || paintScale() < 1) return;
   const by = new Map();
   for (const f of fronts) {

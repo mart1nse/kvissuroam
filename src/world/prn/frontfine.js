@@ -1,0 +1,207 @@
+// Blender-made windows, doors and edges on the painted house fronts of the Pärnu preview (?city=parnu&fin=1; Martin, 22 Dec
+// 2026: "house fronts, real color, texture, 3d depth etc etc"). A front is a picture on the map's own wall (houseskin.js);
+// its painters note where each window, door, belt and shop pane is (relief.js), and here every one of them gets the parts of
+// tools/prn/blender/fronts.py: the pane, its sash, the casing, a sill and a head, a door's leaves, frame, light and steps,
+// eaves with their gutter or a moulded cornice, belts, corner boards, downpipes. What a painter says of a window (its bars,
+// its surround, its colours) picks the parts, so a house built after a photo keeps the photo's windows. All of a street's
+// parts are one material, merged a square of CELL metres at a time: whole within NEAR metres, their fronts alone to FAR,
+// the picture by itself past that. A phone has the simple form alone, nearer.
+// Nothing here is solid or known to the world.
+import * as THREE from 'three';
+import { askPage, bakedPage, pageMaterial, createLay } from './blend.js';
+
+const CELL = 40, NEAR = 48, FAR = 150, FAR_PHONE = 70;
+const UW = 1.2, UT = 1.6;                                    // the opening the window's parts are made for
+let mat = null;
+const phone = () => matchMedia('(pointer: coarse)').matches;
+
+const _c = new THREE.Color(), GREY = new THREE.Color(0xd6d5d3), tints = new Map();
+// what the parts' light grey is multiplied by for a colour as a painter writes it (they are softened already)
+function toned(css) {
+  let t = tints.get(css);
+  if (!t) { _c.set(css); tints.set(css, t = [Math.min(1, _c.r / GREY.r), Math.min(1, _c.g / GREY.g), Math.min(1, _c.b / GREY.b)]); }
+  return t;
+}
+const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+// A part laid to an opening w by h: what lies within `e` of an edge keeps its size, the middle is drawn out; past the edge
+// (a casing's margin) `m` times as far, `mf` at the foot. The sizes go by 5 cm, so a street's windows share a few dozen.
+function fit(page, name, w, h, { L = UW, T = UT, e = 0.085, m = 1, mf = m, flip = false } = {}) {
+  const wi = Math.max(0.3, Math.round(w * 20) / 20), hi = Math.max(0.3, Math.round(h * 20) / 20);
+  const as = `${name}@${wi},${hi},${m.toFixed(1)},${mf.toFixed(1)}${flip ? 'f' : ''}`;
+  if (page.units.has(as)) return as;
+  const lay = (v, l, to, lo, up) => (v < 0 ? v * lo : v > l ? to + (v - l) * up : v < e ? v : v > l - e ? to - (l - v) : l > 2 * e ? e + (v - e) * (to - 2 * e) / (l - 2 * e) : v);
+  for (const far of ['', '.lo']) {
+    const u = page.units.get(name + far);
+    if (!u) continue;
+    const F = new Float32Array(u.P.length), P = new Int16Array(u.P.length), N = flip ? u.N.slice() : u.N, I = flip ? u.I.slice() : u.I;
+    let far_ = 0.01;
+    for (let k = 0; k < P.length; k += 3) {
+      const x = lay(u.P[k] * u.q, L, wi, m, m);
+      F[k] = flip ? wi - x : x; F[k + 1] = lay(u.P[k + 1] * u.q, T, hi, mf, m); F[k + 2] = u.P[k + 2] * u.q;
+      far_ = Math.max(far_, Math.abs(F[k]), Math.abs(F[k + 1]), Math.abs(F[k + 2]));
+    }
+    const q = far_ / 32000;
+    for (let k = 0; k < P.length; k++) P[k] = Math.round(F[k] / q);
+    if (flip) { for (let k = 0; k < N.length; k += 4) N[k] = -N[k]; for (let k = 0; k < I.length; k += 3) { const t = I[k]; I[k] = I[k + 1]; I[k + 1] = t; } }
+    page.units.set(as + far, { ...u, P, N, I, q });
+  }
+  return as;
+}
+
+// which sash a painted window has
+function sashOf(w, wide, old, flat) {
+  if (w.T) return wide < 0.72 ? 's0r' : old ? 'sTb' : 'sT';
+  if (w.bars >= 2) return 's2';
+  if (w.bars === 1) return w.rails ? 's1r' : flat && wide > 1.3 ? 'sm' : 's1';
+  return w.rails ? 's0r' : 's0';
+}
+
+export function askFronts() { askPage('fronts'); }
+
+// fronts: relief.js's list, each with its wall W and the house's spec beside
+export function* layFronts(group, fronts, late) {
+  const page = yield* bakedPage('fronts');
+  if (!page) return;
+  const small = phone();
+  mat ||= pageMaterial(page, { shine: !small });
+  const lay = createLay(page, { cell: CELL, near: small ? 0.1 : NEAR, name: 'fronts' });
+  for (const f of fronts) {
+    const { spec = {}, W, relief: R } = f, yaw = Math.atan2(f.nx, f.nz), n = [f.nx, f.nz], seed = Math.abs(Math.round((f.x * 3.1 + f.z * 7.7)));
+    const wood = spec.kind === 'wood' || (spec.kind === undefined && R.wood), flat = spec.kind === 'smooth', raised = W.foot > 1.6, old = wood && seed % 3 !== 0, carved = spec.generic && wood ? seed % 4 : 0;
+    const wall = typeof spec.wall === 'string' ? spec.wall : spec.wall ? `rgb(${spec.wall.map(Math.round).join()})` : R.wall || '#c8c8c8', crown = R.belts.filter((b) => b.y1 > W.eaves - 0.25).pop(), trim = crown ? crown.col : f.trim;
+    const at = (s, out) => [f.x + f.ux * s + f.nx * out, f.z + f.uz * s + f.nz * out];
+    const face = (s, y) => { const p = f.lay ? f.lay.at(s, y) : null; return p ? p[0] * s + p[1] * y + p[2] : null; };
+    const high = (s, y) => f.y + (f.lay ? f.lay.y(s, y) : y);
+    const put = (unit, s, y, out, t = 1, o) => { const [x, z] = at(s, out); lay.put(unit, x, y, z, yaw, t, o); };
+    const run = (unit, s0, s1, y0, y1, out, t = 1, o = {}) => lay.stretch(unit, at(s0, out), at(s1, out), y0, y1, n, n, t, { len: 1, ...o });
+
+    // the windows
+    for (const w of R.wins) {
+      const wide = w.x1 - w.x0, tall = w.yb - w.ya, mid = (w.x0 + w.x1) / 2;
+      if (w.hid === true || w.x0 < -0.01 || w.x1 > f.len + 0.01 || wide < 0.34 || tall < 0.34) continue;
+      const o = face(mid, (w.ya + w.yb) / 2);
+      if (o === null && f.lay) continue;
+      const out = (o || 0) + 0.004, y = high(mid, w.ya), h = high(mid, w.yb) - y, r = hash(mid + f.x, w.ya + f.z), frame = toned(w.frame), sc = w.sc ? toned(w.sc) : frame;
+      const big = wide > 2.3 && w.bars > 0;
+      put(fit(page, w.lit ? 'panel' : `pane${Math.floor(r * 5.99)}`, wide, h, { e: 0 }), w.x0, y, out + 0.008);
+      if (big) {                                              // a broad one: a thin frame, its uprights by the metre
+        put(fit(page, 'sshop', wide, h, { L: 2.4, T: 2.2 }), w.x0, y, out, frame);
+        for (let k = 1; k <= Math.min(9, w.bars); k++) put('smull', w.x0 + (wide * k) / (w.bars + 1), y, out, frame, { sy: h / 2.2 });
+      } else put(fit(page, sashOf(w, wide, old, flat), wide, h), w.x0, y, out, frame);
+      const m = Math.max(0.45, Math.min(2.6, (w.surround || 0.055) / 0.1));
+      put(fit(page, w.surround ? (wood ? (seed % 5 < 3 ? 'cflat' : 'cmould') : 'cplast') : 'cplast', wide, h, { m, mf: m * 0.6 }), w.x0, y, out, w.surround ? sc : toned(wall));
+      const mm = (w.surround || 0.055) + 0.03;
+      if (w.sill) run(spec.kind === 'stone' ? 'sills' : 'sill', w.x0 - mm, w.x1 + mm, y + 0.005, y + 0.005, out, spec.kind === 'stone' ? sc : 1);
+      const top = y + h + (w.surround || 0.055);
+      if (w.hood || (carved === 1 && !raised)) run('hood', w.x0 - mm - 0.05, w.x1 + mm + 0.05, top, top, out, sc);
+      else if (carved > 1 && wide < 1.4 && !raised && w.ya < 3) put(fit(page, carved === 2 ? 'lace' : 'ped', wide, UT, { e: 0 }), w.x0, top - (carved === 2 ? 0.05 : 0), out, sc);
+      if (late()) yield;
+    }
+    // the shops' panes
+    for (const s of R.shops) {
+      const wide = s.x1 - s.x0, o = face((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2), y = high((s.x0 + s.x1) / 2, s.y0), h = high((s.x0 + s.x1) / 2, s.y1) - y, t = toned(s.frame || '#3f454c');
+      if (o === null || wide < 0.6) continue;
+      put(fit(page, `shop${Math.floor(hash(s.x0, f.x) * 2.99)}`, wide, h, { L: 2.4, T: 2.2, e: 0 }), s.x0, y, o + 0.012);
+      put(fit(page, 'sshop', wide, h, { L: 2.4, T: 2.2 }), s.x0, y, o + 0.004, t);
+      for (let k = 1; k <= (s.bars || 0); k++) put('smull', s.x0 + (wide * k) / (s.bars + 1), y, o + 0.004, t, { sy: h / 2.2 });
+      if (s.awning !== undefined) {
+        const L = Math.max(1, Math.round((wide + 0.2) * 4) / 4), a = (s.x0 + s.x1 - L) / 2, u = `awn${s.awning % 3}`;
+        run(u, a, a + L, y + h - 0.05, y + h - 0.05, o + 0.02); for (const e of [a + 0.03, a + L - 0.03]) put('awna', e, y + h - 0.05, o + 0.02);
+      }
+      if (late()) yield;
+    }
+    // the doors
+    const gaps = [];
+    for (const d of R.doors) {
+      if (raised || d.x0 < 0 || d.x1 > f.len) continue;
+      const wide = d.x1 - d.x0, mid = (d.x0 + d.x1) / 2, o = face(mid, 1.0);
+      if (o === null) continue;
+      // (a front is drawn out downwards where its wall goes deeper than its picture: the door stands on the street's height)
+      const ground = f.ground ? f.ground(...at(mid, 0.5)) : null, foot = high(mid, 0), y = ground === null ? foot : Math.max(foot, Math.min(ground + 0.12, high(mid, d.h) - 1.9)), high_ = high(mid, d.h) - y;
+      const two = wide > 1.25, lw = two ? wide / 2 : wide, glazed = d.light > 0.75 || d.panels === 1, over = d.light > 0 && d.light <= 0.75 || high_ > 2.6 ? Math.max(d.light > 0.75 ? 0 : d.light, high_ - 2.3) : 0, lh = high_ - (over ? over + 0.05 : 0);
+      const t = toned(d.col), fr = toned(d.frame), unit = glazed ? 'dglass' : 'dleaf', b = o + 0.006, big = { L: 1, T: 2.1, e: 0.13 };
+      put(fit(page, unit, lw, lh, { ...big, flip: two }), d.x0, y, b, t);
+      if (two) put(fit(page, unit, lw, lh, big), d.x0 + lw, y, b, t);
+      if (over) put(fit(page, 'dlight', wide, over, { L: 1, T: 0.35, e: 0.02 }), d.x0, y + lh + 0.05, b, fr);
+      put('djamb', d.x0, y, b, fr, { sy: high_ / 2.1 }); put(fit(page, 'djamb', 0.3, 2.1, { L: 0, T: 2.1, e: 0, flip: true }), d.x1 - 0.3, y, b, fr, { sy: high_ / 2.1 });
+      run('dhead', d.x0 - 0.12, d.x1 + 0.12, y + high_, y + high_, b, fr);
+      const up = ground === null ? 1 : Math.max(1, Math.min(5, Math.ceil((y - ground - 0.03) / 0.15)));
+      for (let k = 0; k < up; k++) run('dstep', d.x0 - 0.15, d.x1 + 0.15, y - 0.15 * (k + 1), y - 0.15 * (k + 1), o + 0.02 + 0.3 * k);
+      const free = (s) => !R.wins.some((w) => w.hid !== true && w.ya < 2.4 && w.x0 - 0.3 < s && w.x1 + 0.3 > s) && !R.shops.some((w) => w.x0 - 0.3 < s && w.x1 + 0.3 > s) && s > 0.3 && s < f.len - 0.3;
+      if (d.canopy || (spec.generic && seed % 3 === 1)) put(flat ? 'dslab' : 'dhood', mid, y + high_ + (flat ? 0.25 : 0.18), o, flat ? 1 : fr);
+      const l = d.x1 + 0.42, r = d.x0 - 0.42;
+      if (free(l)) put('lamp', l, y + 2.05, o + 0.01);
+      if (free(r)) { put('plate', r, y + 1.95, o + 0.005); if (wood) put('boxm', r, y + 1.3, o + 0.005, [0.75 + 0.25 * hash(seed, 1), 0.75 + 0.25 * hash(seed, 2), 0.75 + 0.25 * hash(seed, 3)]); }
+      gaps.push([d.x0 - 0.13, d.x1 + 0.13]);
+      if (late()) yield;
+    }
+    // belts, the plinth's drip, corner boards (each cut where the wall steps)
+    const along = (s0, s1, y, each) => {
+      const k = Math.max(1, Math.ceil((s1 - s0) / 0.6)); let from = s0, on = face(s0 + (s1 - s0) / k / 2, y);
+      for (let j = 1; j <= k; j++) {
+        const s = s0 + ((s1 - s0) * j) / k, next = j < k ? face(s + (s1 - s0) / k / 2, y) : null;
+        if (j < k && next !== null && on !== null && Math.abs(next - on) < 0.02) continue;
+        if (on !== null && s - from > 0.05) each(from, s, on);
+        from = s; on = next;
+      }
+    };
+    for (const b of R.belts) if (b.y1 < W.eaves - 0.25) along(0, f.len, (b.y0 + b.y1) / 2, (a, e, o) => run('belt', a, e, high((a + e) / 2, b.y0), high((a + e) / 2, b.y0), o, toned(b.col), { sy: (b.y1 - b.y0) / 0.14 }));
+    const pl = R.plinth || (spec.plinth?.h ?? 0);
+    if (!raised && pl > 0.2 && spec.kind !== 'stone') {
+      let s = 0;
+      for (const [a, b] of [...gaps.sort((p, q) => p[0] - q[0]), [f.len, f.len]]) { if (a - s > 0.2) along(s, a, pl, (p, q, o) => run('drip', p, q, high((p + q) / 2, pl), high((p + q) / 2, pl), o)); s = Math.max(s, b); }
+    }
+    if (wood && spec.corners !== false && !R.plain) {
+      const y0 = raised ? W.foot : pl, y1 = W.eaves - 0.1, cw = spec.corners || 0.14, t = toned(trim);
+      if (y1 - y0 > 1) for (const s of [0, f.len - cw]) { const o = face(s + cw / 2, (y0 + y1) / 2); if (o !== null) put('cboard', s, high(s, y0), o + 0.003, t, { sy: y1 - y0 }); }
+    }
+    // the upper edge: eaves and gutter, a cornice, a gable's boards, a flat roof's tin
+    if (f.line?.length && spec.eaves !== false) {
+      const t = toned(trim), unit = wood ? 'eave' : flat || spec.kind === 'brick' ? (W.eaves > 8.5 && flat ? 'cap' : 'corn') : 'corn', reach = unit === 'eave' ? 0.34 : unit === 'corn' ? 0.225 : 0.05;
+      const ends = [turnOf(fronts, f, 0), turnOf(fronts, f, 1)];
+      for (let k = 1; k < f.line.length; k++) {
+        const [s0, y0] = f.line[k - 1], [s1, y1] = f.line[k], ds = s1 - s0;
+        if (ds < 0.25 || Math.abs(y1 - y0) > ds * 2.2 || Math.min(y0, y1) < 2.4) continue;
+        const o = face((s0 + s1) / 2, (y0 + y1) / 2 - 0.2) ?? 0, level = Math.abs(y1 - y0) < 0.06 * ds + 0.03;
+        if (!level) { if (unit !== 'cap') run('rakeb', s0, s1, f.y + y0, f.y + y1, o, t); continue; }
+        const a = k === 1 ? s0 - ends[0] * reach : s0, b = k === f.line.length - 1 ? s1 + ends[1] * reach : s1;
+        run(unit, a, b, f.y + y0, f.y + y1, o, unit === 'eave' || unit === 'corn' ? t : 1);
+        if (unit === 'eave' && k === 1 && ends[0] >= 0) put('eavec', a, f.y + y0, o, t);
+        if (unit === 'corn' && k === 1 && ends[0] === 0) put('cornc', a, f.y + y0, o, t);
+        if (unit !== 'cap' && !raised && ds > 4 && y0 > 2.6) {              // down from the gutter to the ground
+          for (const s of ds > 18 ? [s0 + 0.26, s1 - 0.26] : [(seed & 1 ? s0 + 0.26 : s1 - 0.26)]) {
+            const p = face(s, y0 / 2) ?? o, top = f.y + y0 - 0.1, foot = high(s, 0) + 0.12, len = top - 0.56 - foot - 0.45;
+            if (R.wins.some((w) => w.x0 - 0.1 < s && w.x1 + 0.1 > s) || gaps.some((g) => g[0] < s && g[1] > s) || len < 0.5) continue;
+            put('pbend', s, top, p); put('pipe', s, foot + 0.45, p, 1, { sy: len }); put('pshoe', s, foot, p);
+            for (let y = foot + 0.7; y < top - 0.6; y += 2.1) put('pclip', s, y, p);
+          }
+        }
+        if (late()) yield;
+      }
+    }
+    if (late()) yield;
+  }
+  for (const m of yield* lay.meshes(mat, { shadows: false })) {
+    const far = m.userData.beyond !== undefined;
+    if (small && !far && m.userData.within) { m.geometry.dispose(); continue; }             // (a phone: the simple form alone)
+    if (small) { delete m.userData.beyond; delete m.userData.sphereOf; m.userData.within = FAR_PHONE; } else if (far) m.userData.within = FAR; else m.userData.within ||= NEAR;
+    group.add(m);
+    yield;
+  }
+}
+
+// what a wall's upper edge does at its end (0 its left one, 1 its right one): 1 round a corner that stands out, -1 into one,
+// 0 nothing of this house there (it is closed off)
+function turnOf(fronts, f, end) {
+  const s = end ? f.len : 0, x = f.x + f.ux * s, z = f.z + f.uz * s, dx = end ? f.ux : -f.ux, dz = end ? f.uz : -f.uz;
+  for (const g of fronts) {
+    if (g === f) continue;
+    for (const e of [0, g.len]) {
+      if (Math.abs(g.x + g.ux * e - x) > 0.45 || Math.abs(g.z + g.uz * e - z) > 0.45) continue;
+      const k = g.nx * dx + g.nz * dz;
+      return k > 0.5 ? 1 : k < -0.5 ? -1 : 0;
+    }
+  }
+  return 0;
+}

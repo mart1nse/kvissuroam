@@ -176,15 +176,15 @@ u.lathe('painted', 0, 0, [(0.055, 0.0), (0.05, 2.5), (0.036, 7.55), (0.0, 7.6)],
 u.box('concrete', -0.3, 0.3, -0.05, 0.10, -0.3, 0.3, RAWT, dens=0.6)
 u.tube('painted', [(0, 7.42, 0), (0.98, 7.42, 0)], 0.014, 4, 0xd8d8dc, dens=0.4)
 rows = []
-for j in range(9):
-    y = 7.40 - j * 4.1 / 8; r = []
-    for i in range(7):
-        s = i / 6; a = 0.03 + 0.10 * s * (0.3 + j / 8)
-        r.append((0.05 + 0.9 * s, y - 0.05 * s * (j / 8), a * math.sin(s * 4.6 + j * 0.55)))
+for j in range(15):                                                  # (cells small enough that the two cloths' folds never cross each other)
+    v = j / 14; y = 7.40 - v * 4.1; r = []
+    for i in range(10):
+        s = i / 9; a = 0.03 + 0.10 * s * (0.3 + v)
+        r.append((0.05 + 0.9 * s, y - 0.05 * s * v, a * math.sin(s * 4.6 + v * 4.4)))
     rows.append(r)
 # (the word reads the right way from both sides, as a flag of two cloths has it)
 w_ = word('LINNARING', 0.42, 2.9)
-for side in (1, -1): u.grid('cloth', [[(x, y, z + side * 0.004) for x, y, z in r] for r in rows[::-1]], 0xe9e8ec, (0, 0, side), smooth=True, o=dict(wide=0.9, word=(w_[:, ::side], 0.26, 0.68, 3.95, 6.85), ink=0x6b6878), dens=1.2)
+for side in (1, -1): u.grid('cloth', [[(x, y, z + side * 0.009) for x, y, z in r] for r in rows[::-1]], 0xe9e8ec, (0, 0, side), smooth=True, o=dict(wide=0.9, word=(w_[:, ::side], 0.26, 0.68, 3.95, 6.85), ink=0x6b6878), dens=1.2)
 
 
 # ---- the start gantry 10 m past the line, as the onboard video has it: a flat white box beam on white legs, the start

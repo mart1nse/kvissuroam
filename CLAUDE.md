@@ -48,6 +48,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   Toomemägi, Audru or Ahvenisto, its map squares and sharp ground come under DRIVE's bar or GETTING READY, are kept while lapping and two minutes
   after, and let go once the car is 300 m from the lap. Toomemägi kept nothing before: every lap built 581 pieces again and sent 24 megapixels; 89
   and 0 now. Not a phone (its memory), not a long loop (Pirita's ground is 290 MB more).
+- Work over the trees round the car goes over plain lists sorted by cells of 8 m and the nearest first, stopping at what is kept (`gather` in
+  `src/world/sunrays.js`): the sun rays were a fifth of an old computer's busy time on the Ahvenisto lap (23 Dec 2026), each tree within 130 m
+  worked through in a Map of small lists for the nearest 240 beams; the same beams now in under half the time. A new search of that kind goes the same way.
 - A big merged piece that is seen in parts (a lap's lines, kerbs) is cut in squares of ground that share its lists (`cutSquares`,
   `src/world/cutsquares.js`): one upload, only the squares in view drawn.
 - The player's own car casts its shadow from light stand-ins (`src/cars/carshadow.js`; `?carshadow=0`): it was nine tenths of a phone's
@@ -1726,8 +1729,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   The film look's `halo` and `print` are 0 in every other city.
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
   every city with the recipe houses, the Blender parts and the bushes:
-  - A square's houses (`src/world/tartu/houses.js`) are one shape seen from afar and 160 m cells of the same buffers near the car
-    (`cellBounds`, `nearer`; `?housecells=0`), so the shadow pass and the mirror's looks draw what stands beside them only. A
+  - A square's houses (`src/world/tartu/houses.js`, Hämeenlinna's `hml/houses.js`) are one shape seen from afar and 160 m cells of the
+    same buffers near the car (`src/world/housecells.js`: `cellBounds`, `nearer`; `?housecells=0`), so the shadow pass and the mirror's looks draw what stands beside them only. A
     piece whose buffers and program are on the card already is added with `warm.outside(fn)`, or the warmer hides it first.
   - Copies near the car (`src/world/partkit.js`, `prn/greens.js`) are sorted by distance, and the shadow pass draws those within
     105 m (80 m) alone: `onBeforeShadow` lowers the count, `onAfterShadow` puts back the one it found.

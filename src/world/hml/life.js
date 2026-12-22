@@ -166,7 +166,7 @@ const ROWS = [[[59, 109], [111, 189], -1], [[44, 118], [93, 193], 1], [[37.5, 12
 export function* buildLife({ world, group, P, HW, NORM, posts, pit, stand, boxes, phone, shadows }) {
   let units; askLife().then((u) => { units = u; });
   const t0 = performance.now();
-  while (units === undefined && performance.now() - t0 < 10000) yield 'wait';
+  while (units === undefined && performance.now() - t0 < 120000) yield 'wait';
   if (!units) return null;
   const N = P.length, S = 48, SP = 24, K = phone ? 0.5 : 1, H = (x, z) => world.heightAt(x, z);
   const still = new Map(), folk = new Map(), low = new Map(), flags = [], solid = [];
@@ -336,10 +336,10 @@ function* buildFlags({ world, group, units, pit, P, mat, phone, far }) {
   const pos = [], nor = [], uv = [], life = [], idx = [];
   // a sheet of cloth: nu by nv cells, point(f across, g along) -> [u, y] in the flag's own plane, turned to yaw
   const cloth = (x, y, z, yaw, nu, nv, point, rect, along, clock) => {
-    const o = pos.length / 3, c = Math.cos(yaw), s = Math.sin(yaw);
+    const o = pos.length / 4, c = Math.cos(yaw), s = Math.sin(yaw);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const f = i / nu, g = j / nv, [u, h] = point(f, g);
-      pos.push((x + c * u - ref[0]) * 100, (y + h - rods.y) * 100, (z - s * u - ref[1]) * 100); nor.push(s * 127, 0, c * 127);
+      pos.push((x + c * u - ref[0]) * 100, (y + h - rods.y) * 100, (z - s * u - ref[1]) * 100, 0); nor.push(s * 127, 0, c * 127, 0);
       uv.push(rect[0] + (rect[2] - rect[0]) * f, rect[1] + (rect[3] - rect[1]) * g); life.push(3, Math.min(255, f * (along ? 90 : 255)), clock * 255, (along ? g * 0.6 + f * 0.3 : f) * 255);
       if (i < nu && j < nv) { const a = o + j * (nu + 1) + i; idx.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); }
     }
@@ -363,7 +363,7 @@ function* buildFlags({ world, group, units, pit, P, mat, phone, far }) {
   const rod = rods.mesh(mat, 'ahvenisto flag rods'); rod.userData.within = far; haze.inAside(rod, false); group.add(rod);
   yield 'frame';
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(Int16Array.from(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(nor), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('position', new THREE.BufferAttribute(Int16Array.from(pos), 4)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(nor), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aLife', new THREE.BufferAttribute(Uint8Array.from(life), 4, true)); g.setIndex(idx); g.computeBoundingSphere();
   const map = flagPicture(); jobs.upload(map);
   const cloths = new THREE.Mesh(g, alive(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12 }), '-flag'));

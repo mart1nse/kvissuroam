@@ -36,7 +36,7 @@ After a new bake of one of the squares: 2 and 5 again. After a change to a stree
 
 `npx vite --port 5198`, then `node tools/tartu/walks-test.mjs` (a minute and a half: the kerbs' heights, the car over 24 of
 them, none by the lap, none without the switch), `node tools/toome-parity.mjs` (the lap as it was), `node
-tools/tartu/house-shots.mjs <dir> [names]` (pictures; `DPR=2` for showing), `node tools/freeze-profile.cjs route=karlova
+tools/tartu/house-shots.mjs <dir> [names]` (pictures; `DPR=2` for showing), `node tools/freeze-profile.cjs route=karlova (and `oldtown`)
 q="fin=1&city=tartu"` (and `touch`).
 
 ## Another city

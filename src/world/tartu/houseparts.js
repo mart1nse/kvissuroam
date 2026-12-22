@@ -231,5 +231,5 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
     items(I, h, s, out) { if (h.front) painted(h, out); else partsOf(world, s, I.D, houses.rows(), I.row0, h, out); },
   });
   let fronts = 0;
-  return { ...parts, update(car) { const n = frontsCount() + kitFronts.length; if (n !== fronts) { fronts = n; parts.again(); } parts.update(car); } };
+  return { ...parts, update(car) { const n = frontsCount() + kitFronts.length; if (n !== fronts) { fronts = n; parts.again(); } if (car) houses.nearer?.(car.x, car.z); parts.update(car); } };
 }

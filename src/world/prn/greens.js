@@ -295,7 +295,10 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       mesh.userData.shadowStill = true; mesh.userData.noOcc = true;           // (filled again as the car goes: that is no moving thing)
       haze.inAside(mesh, false);
       mesh.onBeforeRender = (r, sc, cam) => { uniforms.eye.value.setFromMatrixPosition(cam.matrixWorld); };
-      pieces.push({ mesh, g, cap, aP, aS, aT, aF, n: 0 }); scene.add(mesh);
+      const p = { mesh, g, cap, aP, aS, aT, aF, n: 0, lead: 0, shade: 0, all: 0 };
+      // (the nearest first, so what can cast into the sun's shadow box leads the list: src/world/partkit.js)
+      if (mesh.castShadow) { mesh.onBeforeShadow = () => { p.all = g.instanceCount; g.instanceCount = Math.min(p.all, p.shade); }; mesh.onAfterShadow = () => { g.instanceCount = p.all; }; }
+      pieces.push(p); scene.add(mesh);
       yield;
     }
     state = 2;
@@ -407,9 +410,15 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
     if (lamps) { lamps((x, y, z, yaw) => { if (Math.hypot(x - cx, z - cz) < 70 * REACH + STEP && inTown(x, z)) basket(x, y, z, yaw); }); if (baskets.length) near.push([0, baskets]); if (jobs.late()) yield; }
     near.sort((a, b) => a[0] - b[0]);
     for (const p of pieces) p.n = 0;
-    for (let q = 0; q < near.length; q++) { put(near[q][1], cx, cz); if (jobs.late()) yield; }
+    let lead = true;
+    for (let q = 0; q < near.length; q++) {
+      if (lead && near[q][0] > 80) { lead = false; for (const p of pieces) p.lead = p.n; }
+      put(near[q][1], cx, cz);
+      if (jobs.late()) yield;
+    }
+    if (lead) for (const p of pieces) p.lead = p.n;
     for (const p of pieces) {
-      p.g.instanceCount = p.n;
+      p.g.instanceCount = p.n; p.shade = p.lead;
       for (const at of [p.aP, p.aS, p.aT, p.aF]) { at.clearUpdateRanges(); if (p.n) { at.addUpdateRange(0, p.n * 4); at.needsUpdate = true; } }
     }
     filling = false;

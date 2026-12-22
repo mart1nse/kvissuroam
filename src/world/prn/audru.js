@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { fadeInto } from '../../reflect.js';
 import { jobs } from '../../jobs.js';
-import { still } from '../../still.js';
+import { nearby } from '../../still.js';
 import { tyrePile, instanced } from '../tln/culture.js';
 import { buildArch } from '../../race/arch.js';
 import LAP from '../../race/audru.json';
@@ -236,7 +236,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
   // (the richer look's materials that read the environment the cars' paint mirrors: a computer's, SHINE above)
   const shine = SHINE && !phone;
   const shineMat = (o, rough, env) => (shine ? new THREE.MeshStandardMaterial({ ...o, roughness: rough, metalness: 0, envMapIntensity: env }) : new THREE.MeshLambertMaterial(o));
-  const group = still(new THREE.Group());
+  const group = nearby(new THREE.Group());          // (some 360 pieces, nine in ten seen only near: src/still.js)
   group.name = 'audru';
   scene.add(group);
   let built = false, done = false, cones = null, panels = null, huts = null;
@@ -789,8 +789,10 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       const far = HW[0] + 1.0, pit = PIT.off + PIT_T / 2 + 0.15;
       const [x, z] = at(0, (FAR * far + PIT_SIDE * pit) / 2);
       const arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false, lift: gantryLift((far + pit) / 2) });
+      yield;
       linnaringGantry(arch, arch.depth);
     }
+    yield;
     // ---- the richer look's tall grass (?rich=1, see SHINE at the top), last: the grass waits for its colours
     if (TALL) {
       const kerbW = { 1: new Float32Array(N), '-1': new Float32Array(N) };
@@ -806,6 +808,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
           const t = Math.max(0, Math.min(1, ((ex - a[0]) * dx + (ez - a[1]) * dz) / l2));
           if (Math.hypot(a[0] + dx * t - ex, a[1] + dz * t - ez) < 10) { byWall[i] = 1; break; }
         }
+        if (jobs.late()) yield;
       }
       const begins = (side, f) => { const k = wrap(Math.round(f)); return side === PIT_SIDE && byWall[k] ? null : kerbW[side][k] ? kerbW[side][k] + 0.1 : LINE_OUT + 0.06; };
       // (Martin, 20 Dec 2026: "the audru grass as a bit light or sharp ... blend in just a touch more ... cheaper too": the

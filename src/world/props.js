@@ -6,7 +6,7 @@
 // Poles and signs lying on the road are driven over with a small thump rather than pushed along, and
 // sometimes snap into two or three pieces, on the first impact or when a wheel rolls over them later.
 import * as THREE from 'three';
-import { cardOnlyAttrs } from './cardonly.js';
+import { cardOnlyAttrs, bytes3 } from './cardonly.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
@@ -330,8 +330,7 @@ class Batch {
     if (packed) {
       const n = this.pos.length / 3, N = this.nor.a, C = this.col.a, nb = new Int8Array(n * 4), cb = new Uint8Array(n * 4);
       for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { nb[i * 4 + c] = Math.round(N[i * 3 + c] * 127); cb[i * 4 + c] = Math.round(C[i * 3 + c] * 255); }
-      g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nb, 4), 3, 0, true));
-      g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(cb, 4), 3, 0, true));
+      g.setAttribute('normal', bytes3(nb)); g.setAttribute('color', bytes3(cb));
     } else {
       g.setAttribute('normal', new THREE.BufferAttribute(this.nor.done(), 3));
       g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
@@ -502,7 +501,7 @@ export function createProps(world, opts = {}) {
     }
     if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
     const group = new THREE.Group();
-    const meshes = [solid.mesh(solidMat, false, opts.many), glow.mesh(glowMat), pool.mesh(poolMat, true, opts.many), sign.mesh(signMat, true), paint.mesh(paintMat), null];
+    const meshes = [solid.mesh(solidMat, false, true), glow.mesh(glowMat), pool.mesh(poolMat, true, true), sign.mesh(signMat, true), paint.mesh(paintMat), null];
     if (hz.length) {
       const m = rayMesh(hz, 'street lamps in the haze');
       meshes[5] = m;
@@ -514,7 +513,7 @@ export function createProps(world, opts = {}) {
     meshes.forEach((m, k) => {
       if (!m) return;
       if (k === 0) m.castShadow = !!opts.shadows;
-      if (opts.many && (k === 0 || k === 2)) m.userData.ahead = true;      // (a megabyte or two a square: to the card before it is let in, src/warm.js)
+      if (k === 0 || k === 2) m.userData.ahead = true;      // (a megabyte or two a square: to the card before it is let in, src/warm.js)
       if (k === 4) m.receiveShadow = true;
       if (k === 2) m.renderOrder = 2;
       group.add(m);

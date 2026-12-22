@@ -1697,6 +1697,19 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; a crowd has a
   whole form near and a 65-triangle one beyond (`within` / `beyond`, the same sphere); nothing with a real name, sponsor or face.
   The film look's `halo` and `print` are 0 in every other city.
+- Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
+  every city with the recipe houses, the Blender parts and the bushes:
+  - A square's houses (`src/world/tartu/houses.js`) are one shape seen from afar and 160 m cells of the same buffers near the car
+    (`cellBounds`, `nearer`; `?housecells=0`), so the shadow pass and the mirror's looks draw what stands beside them only. A
+    piece whose buffers and program are on the card already is added with `warm.outside(fn)`, or the warmer hides it first.
+  - Copies near the car (`src/world/partkit.js`, `prn/greens.js`) are sorted by distance, and the shadow pass draws those within
+    105 m (80 m) alone: `onBeforeShadow` lowers the count, `onAfterShadow` puts back the one it found.
+  - What a program works out for a pattern too fine to see (boards, plaster, a brick's joints) goes to its mean by the pixel's size
+    in metres (`hFar`), and a heavy function is called once behind the branches, not in each.
+  - A list of three bytes a corner steps by four (`bytes3(list)` in `src/world/cardonly.js`): Apple's cards take no other step, so
+    the browser wrote such a list again in the first drawing that used it.
+  - A picture a job makes goes to the card (`jobs.upload`, `yield`) before anything else is told of it: each square's ground mask
+    was handed to the water first and went up inside its drawing. The sharp ground's tiles and the roadside props are `ahead`.
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 

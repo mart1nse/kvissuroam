@@ -8,6 +8,7 @@
 //   kerbs(lay, ring, y);                                    // a kerb of granite stones (tools/prn/blender/street.py) round it
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { bytes3 } from '../cardonly.js';
 
 export function within(ring, x, z) {
   let o = false;
@@ -131,7 +132,9 @@ export function* sheet(ring, y, { lift = 0.1, tile = 3, cell = 1, tone = () => 1
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(uv), 2));
-  g.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(col), 3, true));
+  const four = new Uint8Array(col.length / 3 * 4);
+  for (let k = 0; k < col.length; k++) four[(k / 3 | 0) * 4 + k % 3] = col[k];
+  g.setAttribute('color', bytes3(four));
   if (field !== null) g.setAttribute('aField', new THREE.BufferAttribute(Float32Array.from(fld), 1));
   g.setIndex(idx.length && pos.length / 3 > 65535 ? new THREE.BufferAttribute(Uint32Array.from(idx), 1) : new THREE.BufferAttribute(Uint16Array.from(idx), 1));
   g.computeVertexNormals(); g.computeBoundingSphere();

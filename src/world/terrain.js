@@ -4,7 +4,7 @@ import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
-import { cardOnly, cardOnlyPhoto } from './cardonly.js';
+import { cardOnly, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
 import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
@@ -1530,6 +1530,15 @@ export function createTerrain(world, renderer, opts) {
     const tex = new THREE.DataTexture(px, sn, sn, THREE.RGBAFormat);
     tex.magFilter = tex.minFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
+    yield;
+    if (lost()) return null;
+    if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
+    // (to the card before anybody is told of it: the water wears it in the very next drawing, and 0.4 megapixels went to
+    // the card inside that one, 22 Dec 2026; a phone's page lets its own copy go, 1.6 MB a square)
+    jobs.upload(cardOnlyData(tex));
+    yield;
+    if (lost()) { tex.dispose(); return null; }
+    if (s.mask) { tex.dispose(); road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
     const size = opts.roadTex || 1024;
     s.mask = { tex, cover: road.cover, tone: road.tone, kerb: Math.min(0.3, (0.16 * size) / S), x0: s.x0, z0: s.z0, size: S, refs: 1 };
     masked.add(s); world.onGroundMask?.(s.sx, s.sz, s.mask);
@@ -1622,6 +1631,7 @@ export function createTerrain(world, renderer, opts) {
         // (the square it covers: a small look round the car draws the sharp ground only near it, haze.aside in src/still.js)
         const sharp = [x0, z0, x0 + tile, z0 + tile];
         mesh.userData.sharpGround = sharp; groundLate(mesh);
+        mesh.userData.ahead = true;                    // (0.8 MB: sent before it is let in, src/warm.js; ten in one frame went to the card in the drawing that first showed them)
         group.add(mesh);
         occlude(mesh);                                 // (left out of the frame wholly behind something: src/occlude.js)
         // bridge spans and tunnel lids in this tile share its material
@@ -1778,7 +1788,7 @@ export function createTerrain(world, renderer, opts) {
         if (!mask || ch.gone) { drop(); return; }
         ch.mask = mask;
         // (each picture goes to the graphics card in a frame of its own)
-        for (const t of top ? [tex, top, mask.tex, mask.cover, mask.tone] : [tex, mask.tex, mask.cover, mask.tone]) {
+        for (const t of top ? [tex, top, mask.cover, mask.tone] : [tex, mask.cover, mask.tone]) {
           jobs.upload(t);
           yield;
           if (ch.gone) { drop(); return; }

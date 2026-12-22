@@ -907,7 +907,7 @@ let levelFar = Infinity;         // how far the graphics level sees
 // the map loads, builds and holds half as far round the car (loadR). The ERM stays: its hall builds within 850 m whatever
 // the haze, and its far form (src/world/ermfar.js) stands out to 3 km. ?hazek=1 the whole haze, ?hazek=0.7 another share.
 const HAZE_K = HAZE && (params.has('hazek') ? Math.min(1, Math.max(0.2, +params.get('hazek') || 1)) : IPHONE && !NEW_IPHONE ? 0.5 : 1);
-if (HAZE_K < 1) { HAZE.at[1] *= HAZE_K; console.info(`haze at ${HAZE_K} of its reach (an older iPhone)`); }
+if (HAZE && HAZE_K < 1) { HAZE.at[1] *= HAZE_K; console.info(`haze at ${HAZE_K} of its reach (an older iPhone)`); }
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
 let hazeKnee = 0;                // where the haze's thick part ends when far things are kept past it (m; 0: the haze as it was)

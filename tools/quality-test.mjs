@@ -377,6 +377,35 @@ function runSharp(start, card, seconds = 300, timed = true) {
   check(d.level === d.levels.length - 1, `a desktop starts at the top as before (${d.level + 1} of ${d.levels.length})`);
   delete globalThis.localStorage;
 }
+// 15c. the shadow goes off without a program made anew (it rests), comes back the same way, and a computer that started
+// without it waits for the garage, then starts with it the next time (22 Dec 2026)
+{
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const caps = { dpr: 1, shadow: 2048, trees: 150, load: 1000 };
+  let made = 0, calm = false;
+  const page = (enabled) => {
+    const sm = { enabled, autoUpdate: true, needsUpdate: false }, sun = { castShadow: enabled, shadow: { intensity: 1, mapSize: { x: 2048, set(v) { this.x = v; } }, map: null } };
+    const q = createQuality({ renderer: { getPixelRatio: () => 1, setPixelRatio() {}, shadowMap: sm, compileAsync() { made++; return Promise.resolve(); } }, scene: { traverse() {} }, camera: {}, sun, quality: {}, setTrees() {}, calm: () => calm }, caps, {});
+    return { q, sm, sun };
+  };
+  const a = page(true), first = a.q.levels.findIndex((l) => l.shadow > 0);
+  a.q.setMode('low');
+  check(a.q.rests && a.sun.shadow.intensity === 0 && a.sm.enabled && a.sun.castShadow && !a.sm.autoUpdate && made === 0, `LOW: the shadow rests, no program made (rests ${a.q.rests}, made ${made})`);
+  a.q.setMode('high');
+  check(!a.q.rests && a.sun.shadow.intensity === 1 && a.sm.autoUpdate && made === 0, `HIGH again: it is back, no program made (rests ${a.q.rests}, made ${made})`);
+  mem.clear();
+  mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: '1/2048/150/1000/soft', level: first - 1 }));
+  const b = page(true);
+  check(b.q.level === first - 1 && !b.sm.enabled, `a computer kept under the shadow starts without it (level ${b.q.level + 1}, shadows ${b.sm.enabled})`);
+  for (let t = 0; t < 300000; t += 16.7) b.q.frame(16.7, 3);
+  check(b.q.level === first - 1 && b.q.eager && made === 0, `with room it waits while driving (level ${b.q.level + 1}, waiting ${b.q.eager})`);
+  const kept = JSON.parse(mem.get('kvissuroam.gfxAuto3'));
+  check(kept.level === first, `and the next visit starts with the shadow (level ${kept.level + 1})`);
+  calm = true; b.q.frame(16.7, 3); calm = false;
+  check(b.q.level === first && made === 1, `in the garage it is taken (level ${b.q.level + 1})`);
+  delete globalThis.localStorage;
+}
 
 // card hitches where the card is not timed (Martin's phone, 2 Dec 2026: 60 FPS, level 7 of 8, 53 card hitches in 5 min):
 // three within 20 s take a rung down and bar it; two do not; never below rung 3

@@ -644,6 +644,26 @@ enough to make that happen at DRIVE.
   both sides, copies) are made ready behind the first bar as small never-drawn probes (`src/warmkinds.js`, `?warmkinds=0`;
   Martin, 17 Dec 2026: a Toomemägi lap with `?rich=1` had 10 hitches over 25 ms, 8 of the kinds first used out on the lap;
   1 after, 14 programs more at the start). A place that brings a new plain kind gets a line in `KINDS` there.
+- The sun's shadow rests, it does not go (`rest` in `src/quality.js`; `?shadowrest=0` the old way; 22 Dec 2026, Martin: "a thorough
+  performance, hitch, smoothness ... optimization in each city"). The players' own figures of four days: a computer froze for 1 s or more
+  46 times in 100 visits at Rapla and 13 to 16 elsewhere, and half of all those freezes came at the two levels between which AUTO
+  takes the sun's shadow off or puts it on. Off was the worse way: it comes to a machine that is already too slow, out on the road,
+  and gave every surface in sight a new program (86 at the kart track's start, 5.2 s on a page whose programs are built one after
+  another). Now a page that has the shadow in its programs keeps them: under the rung that has it the shadow's pass is not drawn and
+  its strength is 0, on which three's own lines leave at once (`shadowIntensity`, a line at the head of `getShadow` in `src/main.js`): 0
+  programs, 25 ms either way. And it is put on for the first time only in the garage or under GETTING READY, on computers too, as phones
+  have it since 29 Nov (a computer that had room for it for half a minute starts its next visit with it). So whatever reads the sun's
+  shadow picture asks `sunShade()` in `src/main.js`, not `renderer.shadowMap.enabled`: while the shadow rests its picture is an old one.
+  `node tools/shadow-rest-test.mjs` (dev server, 40 s; `q=`, `touch`) holds 0 programs both ways, on a page whose graphics process is
+  played by the test: each program takes its time and a question about one waits for the whole row, as on the computers that froze.
+- What a lower level keeps of the tracks' small pieces (`PIECE_FX` in `src/world/rpl/grassfx.js`, set in `applyFx`; the same day): LOW drew
+  473 thousand triangles at KART's start where HIGH draws 592. The wood floor's ferns, bilberry and scrub at every city's laps are
+  seven tenths and under half of themselves on the lower rungs (`thin` in `woodfloor.js`: a piece's plants stand in a mixed order,
+  so fewer of them is a thinner floor, not a bare patch), as many fewer of the wrapped bundles and blocks are drawn fine
+  (`wraps.js`), and a phone's tall grass thins too. A piece of copies that spans a whole place gets its own `boundingSphere`
+  and `userData.within`, never `frustumCulled = false`: the wrapped wall was drawn, shadow and all, with the car 3 km away in the town.
+- The other cities' garage pictures (0.7 MB) are fetched once the garage is up, not in the middle of the loading bar (`quietly` in
+  `src/main.js`): what the start does not need waits for `#loading`'s end the same way.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
   (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to
   improve performance on older machines"): under its sharpest rung at full sharpness come the same at 92 and 85 %, and
@@ -835,7 +855,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   leafy trees give way at 90 m (`IMP_LEAFY`, `?impleafy=` to try another), the deepest rows drawn as far as before.
   The views' tone under the haze differs from the flat pictures' by the sun's side (lit side paler, the far side darker).
   And the spruce's four cards are photographed sprays (`photoSpray`, `?photo=0` the painted ones): ambientCG's LeafSet019
-  (CC0, `public/data/rpl/spruce-sprays.png`) loaded with the module and laid along the cards in the same 1024 x 512
+  (CC0, `public/data/rpl/spruce-sprays.webp`) loaded with the module and laid along the cards in the same 1024 x 512
   picture if it is there when the pictures are painted at the start, else the painted sprays; never painted again.
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five

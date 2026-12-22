@@ -424,7 +424,7 @@ function makeAtlas(draw, fill) {
 const cells = (g, fn) => { for (let v = 0; v < 4; v++) fn(g, (v % 2) * 256, (v >> 1) * 256, v); };
 
 // Photographed spruce sprays (Martin, 15 Dec 2026, the greenery proposal's option 3; ?photo=0 the painted ones): three
-// sprays cut from ambientCG's LeafSet019 (CC0, public/data/rpl/spruce-sprays.png, 308 KB) laid along each of the spruce's
+// sprays cut from ambientCG's LeafSet019 (CC0, public/data/rpl/spruce-sprays.webp, 135 KB; the PNG it was until 22 Dec 2026 308) laid along each of the spruce's
 // four cards as the painted twigs are, the far ones darker. The same 1024 x 512 picture and cards: no memory more. The
 // photo loads with this module and is used if it is there when the trees' pictures are painted (the page's start), or
 // the painted sprays are: a picture is never painted again once it is shown.
@@ -433,7 +433,7 @@ const SPRAYS = [[0, 0, 218, 105], [0, 109, 420, 152], [0, 265, 455, 170]];   // 
 const SPRAY_PIC = PHOTO ? (() => {
   const o = { ready: false, shades: null };
   const im = new Image();
-  im.src = '/data/rpl/spruce-sprays.png';
+  im.src = '/data/rpl/spruce-sprays.webp';
   im.decode().then(() => {
     // each spray in four shades, made once (canvas filters are not in every browser): darkened on its own canvas,
     // and its colour a quarter of the way to grey

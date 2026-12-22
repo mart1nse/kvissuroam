@@ -1,4 +1,5 @@
-// Depth for the painted house fronts along the Toomemägi lap: the remaster's first step, on a page with TOOME_PREVIEW
+// Depth for the painted house fronts along the Toomemägi lap (and since the same day in the centre and Karlova, whose other
+// houses are drawn with theirs: src/world/tartu/houses.js): the remaster's first step, on a page with TOOME_PREVIEW
 // alone (?city=tartu&fin=1; Martin, 22 Dec 2026, of ChatGPT's plan in agents/from-chatgpt.md: "recessed windows, sills,
 // cornices ... Prefer modifying existing facade paint at its existing resolution"). A front is one flat picture a hand's
 // breadth before the map's wall (houseskin.js, `facade` in vallistreet.js), so from the car its windows lie in the wall
@@ -12,7 +13,7 @@
 // Nothing here is solid or known to the world: no wall, ledge or prop is added or moved, and where a car can reach
 // (under REACH) nothing stands out more than 4 cm of the painted front. tools/toome-parity.mjs holds that.
 import * as THREE from 'three';
-import { TOOME_PREVIEW } from '../city.js';
+import { TOOME_PREVIEW, HOUSE_SQUARES } from '../city.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
 import LAP from '../race/track.json';
@@ -37,10 +38,13 @@ function nearLap(x, z) {
   return false;
 }
 
+const hasHouses = (x, z) => HOUSE_SQUARES.has(`${Math.floor((x + 800) / 640)}_${Math.floor((z + 800) / 640)}`);
 // a front's notes for its painter to write its windows and belts in, or null (another page, or far from the lap)
 export function reliefFor(...at) {
-  return TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z)) ? { wins: [], belts: [] } : null;
+  return TOOME_PREVIEW && at.some(([x, z]) => nearLap(x, z) || hasHouses(x, z)) ? { wins: [], belts: [], doors: [] } : null;
 }
+// (the centre's and Karlova's houses have eaves, gutters and rain pipes of their own: src/world/tartu/houses.js)
+export const ownEaves = (x, z) => hasHouses(x, z) && !nearLap(x, z);
 
 const DARK = '26,20,34';
 function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest at its top (or its foot: up)
@@ -49,9 +53,9 @@ function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest 
   c.fillStyle = g; c.fillRect(P.X(x0), P.Y(yb), P.X(x1) - P.X(x0), P.Y(ya) - P.Y(yb));
 }
 // a painted window: called by the painters' `win` after its own paint, with the options it was painted by
-export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, hood = 0, sill = 0, lit = 0 }) {
+export function notesWindow(P, x0, ya, x1, yb, { frame, fw, surround = 0, sc, hood = 0, sill = 0, lit = 0, glass, bars = 0, rails = 0, T = false }) {
   const w = x1 - x0, h = yb - ya, bot = ya - surround * 0.6 - sill;
-  P.relief.wins.push({ x0, ya, x1, yb, m: surround || 0.055, col: surround ? sc : frame, sill, hood, under: 0, hid: false });
+  P.relief.wins.push({ x0, ya, x1, yb, m: surround || 0.055, col: surround ? sc : frame, sill, hood, under: 0, hid: false, frame, fw, glass, bars, rails, T, lit, kit: false });
   if (w < 0.3 || h < 0.3) return;
   const k = lit ? 0.5 : 1;
   fade(P, x0 + fw, yb - fw - Math.min(0.34, h * 0.24), x1 - fw, yb - fw, 0.55 * k);                 // the head's shade on the glass
@@ -116,6 +120,63 @@ function bar(G, F, s0, s1, y0, y1, n, col, ends = true) {
   if (!ends) return;
   quad(G, F, [s0, y0, 0], [s0, y0, n], [s0, y1, n], [s0, y1, 0], LEFT, col, 0.92);
   quad(G, F, [s1, y0, 0], [s1, y0, n], [s1, y1, n], [s1, y1, 0], RIGHT, col, 0.92);
+}
+// The window itself, frame, bars and panes at their real sharpness: the picture has some 4 cm a pixel, and from the pavement
+// its windows were blurs (22 Dec 2026, Martin: "review all the element sthat have been created by hand eralier"). The pane
+// a centimetre before the paint in the paint's own glass, dark under its head, the bars two more before it. Its colour is
+// glass's, so it mirrors the street (glassWin on the material, src/glass.js), a little over half as much as elsewhere: seen
+// flat along a street a whole mirror of the front across it took a pane's own dark away, and it read as boarded up.
+const DEEP = 0.028;
+function pane(G, F, x0, y0, x1, y1, col, k0, k1) {
+  quad(G, F, [x0, y0, 0.01], [x1, y0, 0.01], [x1, y1, 0.01], [x0, y1, 0.01], [0, 0, 1], col, 1);
+  const n = G.col.length, u = G.uv.length;
+  for (let v = 0; v < 4; v++) { const k = v < 2 ? k0 : k1; for (let c = 0; c < 3; c++) G.col[n - 12 + v * 3 + c] = col[c] * k; G.uv[u - 8 + v * 2] = 0.31; G.uv[u - 7 + v * 2] = 0.57; }
+}
+// (a bar of the sash: its face and its two long sides)
+function stile(G, F, x0, y0, x1, y1, col, up) {
+  quad(G, F, [x0, y0, DEEP], [x1, y0, DEEP], [x1, y1, DEEP], [x0, y1, DEEP], [0, 0, 1], col, 1);
+  if (up) {
+    quad(G, F, [x0, y0, 0.01], [x0, y0, DEEP], [x0, y1, DEEP], [x0, y1, 0.01], LEFT, col, 0.8);
+    quad(G, F, [x1, y0, 0.01], [x1, y0, DEEP], [x1, y1, DEEP], [x1, y1, 0.01], RIGHT, col, 0.8);
+  } else {
+    quad(G, F, [x0, y1, 0.01], [x1, y1, 0.01], [x1, y1, DEEP], [x0, y1, DEEP], [0, 1, 0], col, 1);
+    quad(G, F, [x0, y0, 0.01], [x1, y0, 0.01], [x1, y0, DEEP], [x0, y0, DEEP], UNDER, col, 0.9);
+  }
+}
+function sash(G, F, w) {
+  const { x0, ya, x1, yb, fw } = w, f = rgb(w.frame), glass = rgb(w.lit ? '#f2c877' : w.glass || '#5d6f8c'), head = Math.min(0.42, (yb - ya) * 0.3), dark = w.lit ? 0.62 : 0.4;
+  // (no two panes quite alike)
+  const t = 0.9 + 0.2 * ((x0 * 7.31 + ya * 3.17 + F.x * 0.77) % 1 + 1) % 1, a = x0 + fw * 0.5, b = x1 - fw * 0.5;
+  pane(G, F, a, ya + fw * 0.5, b, yb - head, glass, 0.62 * t, t);
+  pane(G, F, a, yb - head, b, yb - fw * 0.5, glass, t, dark * t);
+  stile(G, F, x0, ya, x0 + fw, yb, f, true); stile(G, F, x1 - fw, ya, x1, yb, f, true);
+  stile(G, F, x0 + fw, ya, x1 - fw, ya + fw, f, false); stile(G, F, x0 + fw, yb - fw, x1 - fw, yb, f, false);
+  if (w.T) {
+    const y = yb - (yb - ya) * 0.3, m = (x0 + x1) / 2;
+    stile(G, F, x0 + fw, y - fw / 2, x1 - fw, y + fw / 2, f, false); stile(G, F, m - fw / 2, ya + fw, m + fw / 2, y - fw / 2, f, true);
+  } else {
+    for (let k = 1; k <= w.bars; k++) { const m = x0 + (x1 - x0) * k / (w.bars + 1); stile(G, F, m - fw / 2, ya + fw, m + fw / 2, yb - fw, f, true); }
+    for (let k = 1; k <= w.rails; k++) { const y = ya + (yb - ya) * k / (w.rails + 1); stile(G, F, x0 + fw, y - fw / 2, x1 - fw, y + fw / 2, f, false); }
+  }
+}
+// a painted door: its frame, its leaves and their panels, the light over it, at the same sharpness
+function doorShape(G, F, d) {
+  const f = rgb(d.frame), c = rgb(d.col), hh = d.h - (d.light ? d.light + 0.06 : 0), leaves = d.x1 - d.x0 > 1.25 ? 2 : 1, lw = (d.x1 - d.x0) / leaves, n = 0.034;
+  const flat = (x0, y0, x1, y1, z, col, k) => quad(G, F, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], col, k);
+  for (const [a, b] of [[d.x0 - d.fw, d.x0], [d.x1, d.x1 + d.fw]]) { flat(a, 0, b, d.h + d.fw, n, f, 1); quad(G, F, [b, 0, 0], [b, 0, n], [b, d.h, n], [b, d.h, 0], RIGHT, f, 0.8); quad(G, F, [a, 0, 0], [a, 0, n], [a, d.h, n], [a, d.h, 0], LEFT, f, 0.8); }
+  bar(G, F, d.x0, d.x1, d.h, d.h + d.fw, n, f, false);
+  flat(d.x0, 0, d.x1, hh, 0.008, c, 1);
+  if (d.light) { pane(G, F, d.x0 + 0.03, d.h - d.light, d.x1 - 0.03, d.h - 0.02, rgb(d.glass), 1, 0.5); bar(G, F, d.x0, d.x1, hh, d.h - d.light, 0.026, f, false); }
+  for (let l = 0; l < leaves; l++) {
+    const a = d.x0 + l * lw;
+    for (let k = 0; k < d.panels; k++) {
+      const x0 = a + 0.1, x1 = a + lw - 0.1, y0 = 0.18 + (hh - 0.3) * k / d.panels, y1 = 0.1 + (hh - 0.3) * (k + 1) / d.panels;
+      if (x1 - x0 < 0.08 || y1 - y0 < 0.1) continue;
+      flat(x0, y0, x1, y1, 0.014, c, 0.5);                                     // (the groove round a panel, the raised panel in it)
+      flat(x0 + 0.03, y0 + 0.03, x1 - 0.03, y1 - 0.03, 0.02, c, 0.9); flat(x0 + 0.06, y0 + 0.06, x1 - 0.06, y1 - 0.06, 0.026, c, 1.08);
+    }
+    if (l) flat(a - 0.012, 0, a + 0.012, hh, 0.012, c, 0.4);
+  }
 }
 function windowShape(G, F, w) {
   const col = rgb(w.col), low = (F.lay ? F.lay.y(w.x0, w.ya) : w.ya) < REACH, n = low ? 0.035 : 0.06, m = w.m, b = w.m * (w.sill ? 0.6 : 1);
@@ -222,6 +283,24 @@ function along(F, s0, s1, y, each) {
   F.on = null;
 }
 
+// The painted windows with a plaster frame round them that get the old town's Blender frames, hoods and all as the houses
+// beside them (src/world/tartu/houseparts.js asks for them, by the map square): the same windows without the plain boxes.
+export const kitFronts = [];
+function noteKit(f) {
+  const wins = [];
+  for (const w of f.relief.wins) {
+    const wd = w.x1 - w.x0, h = w.yb - w.ya;
+    if (w.hid || w.m < 0.09 || !w.sill || wd < 0.6 || wd > 1.9 || h < 1 || h > 3.2 || w.x0 - w.m - 0.12 < 0 || w.x1 + w.m + 0.12 > f.len) continue;
+    const on = f.lay ? f.lay.at((w.x0 + w.x1) / 2, (w.ya + w.yb) / 2) : null, m = (w.x0 + w.x1) / 2;
+    if (f.lay && !on) continue;
+    // (low down a car would scrape them, and where the wall steps under the paint they would stand crooked)
+    const y = f.lay ? f.lay.y(m, w.ya) : w.ya, top = f.lay ? f.lay.y(m, w.yb) : w.yb, o = on ? on[0] * m + on[1] * w.ya + on[2] : 0;
+    w.kit = true;
+    wins.push({ x: f.x + f.ux * m + f.nx * o, y: f.y + y, z: f.z + f.uz * m + f.nz * o, w: wd, h: top - y, col: C.set(w.col).getHex(), hood: w.hood > 0 });
+  }
+  if (wins.length) kitFronts.push({ x: f.x + f.ux * f.len / 2, z: f.z + f.uz * f.len / 2, r: f.len / 2, yaw: Math.atan2(f.nx, f.nz), wins });
+}
+
 // The shapes of a place's fronts, in the place's own job: `yield* addRelief(group, fronts, yielder)`.
 // fronts: [{ relief (reliefFor's), x, z (the painted face at its left end), y (its ground line), ux, uz, nx, nz, len,
 //   line ([s, y] points of its upper edge, or none), out (how far its eaves stand out), trim, pipe, lay (layOf's) }]
@@ -237,11 +316,14 @@ export function* addRelief(group, fronts, late) {
   for (const list of by.values()) {
     const G = shapes();
     for (const f of list) {
-      const F = { x: f.x, y: f.y, z: f.z, ux: f.ux, uz: f.uz, nx: f.nx, nz: f.nz, hand: -f.uz * f.nx + f.ux * f.nz > 0 ? 1 : -1, lay: f.lay || null, on: null, drawn: true };
+      const F = { x: f.x, y: f.y, z: f.z, ux: f.ux, uz: f.uz, nx: f.nx, nz: f.nz, hand: -f.uz * f.nx + f.ux * f.nz > 0 ? 1 : -1, lay: f.lay || null, on: null, drawn: true }, sharp = ownEaves(f.x, f.z);
+      if (sharp) noteKit(f);
       for (const w of f.relief.wins) if (!w.hid && w.x0 > -0.01 && w.x1 < f.len + 0.01 && w.x1 - w.x0 > 0.3 && w.yb - w.ya > 0.3) {
         if (F.lay && !(F.on = F.lay.at((w.x0 + w.x1) / 2, (w.ya + w.yb) / 2))) continue;
-        windowShape(G, F, w);
+        if (sharp && w.glass) sash(G, F, w);
+        if (!w.kit) windowShape(G, F, w);
       }
+      if (sharp) for (const d of f.relief.doors) if (d.x0 > 0 && d.x1 < f.len && !(F.lay && !(F.on = F.lay.at((d.x0 + d.x1) / 2, d.h / 2)))) doorShape(G, F, d);
       for (const b of f.relief.belts) along(F, 0, f.len, b.y0, (s0, s1) => bar(G, F, s0, s1, b.y0, b.y1, b.y0 < REACH + 0.8 ? 0.035 : 0.08, rgb(b.col)));
       F.drawn = false;                    // (the eaves and the pipe go by the wall itself, not by its picture)
       if (f.line?.length && f.out) eaves(G, F, f.line, f.out, rgb(f.trim || '#e9e4da'));
@@ -257,7 +339,7 @@ export function* addRelief(group, fronts, late) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
     g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(G.idx, 1) : new THREE.Uint16BufferAttribute(G.idx, 1));
     g.computeBoundingSphere();
-    material ||= grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster');
+    if (!material) { material = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster'); material.userData.glassWin = 1.45; }
     const m = new THREE.Mesh(g, material);
     m.name = 'relief';
     m.receiveShadow = true;

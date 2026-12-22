@@ -1,0 +1,616 @@
+# How Tartu's houses look, read by eye off the sheets of tools/tartu/fronts.py (street photographs, 22 Dec 2026).
+# x z (the middle of the photographed front, game metres)  kind  storeys (- as the height says)  wall  [t=trim] [r=roof] [d=door] [g=ground floor or foot]
+# kinds: timber, cottage (one storey of timber), stonetimber (a stone or plastered ground floor under timber), classic (old
+# plaster with surrounds and cornice), plaster (plainer, 1920s to 50s), block (plastered flats), silicate, redbrick, element,
+# modern, modernwood, hall, office, shed. The colours are daylight's, a little calmer than the paint.
+[3_5]
+1331 2528 classic - d9cf9f t=e8e4ee
+1472 2531 classic 4 dcc3b0 t=eee4d8
+1357 2579 classic - e6dcc0 t=f0ead9 r=8c3f42
+1378 2556 plaster - dcc378
+1431 2592 classic - d9a3a0 t=f0e6dc
+1458 2577 classic 3 e3cb82 t=f2eee0
+1143 2682 classic 3 e2ca83 t=f2eee4
+1257 2627 cottage - 8d5b45 t=eae6da
+1267 2647 plaster 2 cfae66 g=8f9aa3 t=e8dcb8
+1318 2638 modern - dcdcd8
+1338 2614 classic 3 cfd0cc t=e6e6e2
+1343 2670 classic - d99a86 t=f0e4d6
+1338 2633 classic - cfa95c t=eee0bd
+1370 2623 classic - d2938c t=efe0d6
+1390 2616 plaster - c4bcab
+1401 2657 classic 2 cdc6b4 t=e6e1d4
+1391 2674 classic 2 e2cdbf t=f3ece2
+1415 2669 classic - d3d3cd t=ececE6 r=a5553f
+1429 2608 plaster - c0a06b
+1443 2647 classic - c2b6a0 t=e0d8c8
+1437 2664 classic 3 cfcfc9 t=e8e8e4
+1469 2658 classic - d5ddd3 t=f0f2ec
+1232 2666 cottage - d0ab57 t=eee6cc
+1239 2678 classic 3 e5dabb t=f3edda
+1313 2689 classic - bf9560 t=dcc394
+1375 2716 classic 1 dd9a5d t=f1e3cc
+1448 2679 classic - a9bd9b t=e6ead8
+1461 2727 classic - b2c3a4 t=e8ecda
+1227 2786 stonetimber 2 d3a09a t=ece4dc g=e4e2dc
+1518 2744 classic - 9a7558 t=c7a582
+1557 2763 classic - e0c070 t=f1e6c2
+1578 2767 classic - e2c988 t=f0e6cc r=b0644a
+1226 2811 classic 4 e4d8b8 t=f1ead6
+1428 2824 classic - dfaea3 t=f2e8de
+1560 2824 block - e8dcae t=f2ecd2
+1576 2845 block - e6d8a4 t=f0e8cb
+1430 2867 classic 3 e3b793 t=f2e6d4
+1367 2937 modern 3 a6a39c
+[4_8]
+1903 4329 timber 2 7e3f34 t=ebe6da r=6f4338
+1935 4324 plaster 3 d29a5c t=e0b98a
+1986 4324 cottage - c9d3a0 t=eef0dc r=8f3e3a
+2012 4338 plaster 2 d8bd68
+2036 4317 timber 2 d9c07c t=7a3531 r=5f5b57
+2087 4313 timber 2 94794f t=c9bfa4 r=55514c
+2108 4312 timber 2 97a196 t=e6e8e2 r=5a5f60
+2138 4328 timber - d9c47f t=eee9d8
+2179 4343 timber 2 92938c t=d5d6d0 r=5c5e5f
+2198 4340 plaster 2 8f8f8a t=b9b9b4 d=7c3436
+2280 4342 cottage 1 7a2f33 t=d9d2c6 r=6b3a39
+1887 4374 timber 2 7c342f t=e4ddd2 r=574a47
+1938 4398 timber 2 763a34 t=e8e2d8 r=5f4f4b
+1901 4358 plaster 3 cf9450 t=ddb27c
+2039 4402 cottage - 6e4b39 t=d8cfc0
+2077 4403 timber 2 ddb95b t=efe8d2
+2098 4403 timber 2 86794f t=cfc7a8 g=8b2f30
+2114 4407 timber 2 c3c6c2 t=e8eae6 r=6c7174
+2149 4396 timber 2 878f63 t=e9ebdd r=5a5b55
+2182 4405 timber 2 5c5e60 t=b9bcbd
+2186 4375 plaster 2 e2e2dc
+2212 4363 plaster 2 cfbf8b t=dfc07a r=6b4a42
+2205 4389 timber - b0693c t=e4d6c2 r=8b3a42
+2228 4365 cottage 1 a02f33 t=e2d8cc
+2239 4393 plaster 2 c0cabb t=e6eae2 r=7a4643
+2283 4380 plaster 2 9a9b98 r=5b5a58
+2284 4393 cottage - 75523d t=d8cbb8 r=8c3a3c
+2307 4358 silicate 3 cfc9bb
+2355 4406 plaster 1 cbc4b4 r=5c4c45
+2356 4388 plaster 2 c9a24d
+1767 4417 cottage - cbb68b t=e8e0cc r=8d2f3d
+1793 4412 timber 2 96423a t=ebe3d8
+1827 4409 cottage 1 ded1a5 t=efe8d2 r=95403c
+1852 4409 timber 2 5f4637 t=d9cfc0
+1874 4413 timber 2 574539 t=d8d0c4
+1897 4425 cottage - bccab0 t=eef0e4 d=4fa8a6 r=66625c
+1910 4412 timber 2 bd9640 t=ece2c4
+1912 4425 cottage 1 d5d7d4 t=9aa0a0
+1914 4459 timber 2 5fa9a4 t=e6efec r=5a5d5e
+1948 4426 plaster 2 a4a49e
+1976 4406 timber 2 a83632 t=ede4da r=545250
+1972 4422 timber 2 a9d1b8 t=f0f3ea
+1995 4410 timber 2 98352f t=f0eae0
+2059 4421 cottage 1 e2e0d6 t=8c2f30 r=7e3331
+2099 4425 cottage 1 74302e t=dcd4c8
+2121 4424 plaster 2 e3e2dc
+2167 4422 modern 3 9cb07a t=dcd3b4
+2180 4422 modern 3 d9cfae t=9cb07a
+2205 4452 cottage 1 dfc168 t=f0e8cf
+2285 4454 cottage 1 e0d5b0 t=efe9d8 r=95403c
+2311 4419 modern 3 a7a9a8
+2309 4447 cottage 1 e2d596 t=efe9cf
+1900 4485 timber 2 c09a44 t=eee5c8 d=c08a3a
+1921 4515 timber 2 c29a48 t=ece4cc r=8f3f3b
+2192 4497 cottage 1 dccfa3 t=5f4334
+2195 4524 plaster 2 e3e1da
+2212 4497 timber 2 e0ded4 t=93353a d=93353a
+2292 4497 cottage 1 dfdcd2 t=c9c5ba r=6b4a3c
+2318 4498 cottage 1 dddcd6 t=c0c0ba r=4f4d4c
+2382 4525 cottage - c8cbc6 t=e8eae6
+1798 4544 timber 2 d6a14a t=efe4c8
+1828 4548 timber 2 d59d95 t=7c302f
+1847 4544 timber 2 cbab96 t=ede2d6
+1859 4582 timber - cda33f t=efe6cd
+1873 4542 timber 2 a27c6d t=e6dbd0
+1894 4537 timber 2 755340 t=d8ccbc
+1918 4572 timber 2 90907f t=dcdcd0
+1953 4545 timber 2 bf9b48 t=ebe2c6
+1952 4570 timber 2 7f8a57 t=dfe0c8
+1989 4545 cottage 1 57432f t=cfc3b0
+2001 4573 timber 2 a79f55 t=e8e4c4
+2006 4546 cottage 1 5c4737 t=d2c8b8
+2043 4541 silicate 1 d5cda9 r=70757a
+2045 4573 timber 2 6b4d3c t=d2c6b6
+2073 4581 timber 2 6e513f t=ddd2c4
+2081 4571 timber 2 6d4f3c t=d2c6b6
+2121 4573 timber 2 6a4a38 t=d0c4b4
+2097 4543 timber 2 bca988 t=5b4a3c
+2119 4539 cottage - ddcb90 t=efe8cf r=5d6163
+2168 4569 timber 2 7d4637 t=dccfc0
+2187 4570 modern 3 e4e4e0 t=c9443f
+2219 4571 modern 3 e2e2de t=d98a34
+2197 4583 timber 2 46614a t=c98f93 r=4f7258
+2221 4592 modern 3 e0dfda r=8f4038
+2225 4637 modern 3 e2e0da r=8f4038
+2232 4651 modern 3 dcdbd6 r=8f4038
+2290 4537 timber 2 a19a88 t=c9c4b4
+2320 4534 cottage - b9c6cf t=e6ebee
+2354 4556 plaster 2 d9ac4a t=e8cf8e
+1932 4605 timber 2 c4a552 t=ece4c8
+1964 4616 timber - 6b5241 t=cbc0b0
+2105 4591 cottage 1 6a4c3a t=cfc4b4
+2206 4618 timber 2 a59f58 t=544733
+2292 4636 modern 3 e0e1de
+2295 4595 silicate 4 a5907a
+2329 4609 plaster 2 dfe0dc
+2327 4629 silicate 2 cdbf98
+2346 4653 plaster 2 aaaba7
+2349 4597 cottage 1 c69a45 t=e6d9b8 r=4c4a48
+1884 4662 stonetimber 2 97a393 t=e4e8e0 g=9a9b97 d=a9cdbb
+1902 4674 plaster 2 93908a
+1908 4660 plaster 2 8f8b85
+1926 4700 plaster 2 847e76
+1952 4686 cottage 1 54473d
+1948 4648 timber 2 bd943f t=e8dcbc
+1950 4701 silicate 5 e0dac8
+1976 4659 timber 2 a89f4b t=e6e2c4
+2012 4690 plaster 2 aecbb7 t=dfeae0
+2056 4676 plaster 2 d8c9a4 r=9c4340
+2107 4684 timber 2 cc8b78 t=6a4636
+2154 4713 cottage 1 dfd29a t=efe9cf r=9c3f3c
+2192 4684 plaster - dcdbd6
+2202 4651 timber 2 cda84c t=8a6a3a
+2232 4691 cottage 1 d9b654 t=ece2c2 r=4e4c4a
+2293 4665 silicate 4 7a5a48 t=e2dfd6
+2302 4701 timber - b3b0a2 t=dfddd4
+1966 4763 timber 2 e6c844 t=3a3632
+1974 4804 timber 2 dfc04a t=ece4c6
+1984 4735 plaster 2 86796a
+2029 4717 plaster 2 dcb856 t=ecd99c
+2107 4710 modernwood 2 45474a
+2138 4711 modernwood 2 3f4244
+2178 4720 plaster 2 dcc4b4 t=ece0d4
+2204 4770 cottage - dccfb0 t=ede5d2
+2206 4748 plaster 2 9a9a96
+2230 4710 timber 2 dcb08e t=8a9aa6
+2287 4752 shed 1 7b2f30
+2313 4720 cottage 1 c6bd8b
+2333 4722 cottage - bcc7cd t=e8ecee
+1995 4796 timber 2 7fb26a t=eff2e6
+2002 4820 cottage 1 b9c7d1 t=e6ecf0 r=4c4a4b
+2222 4822 plaster 2 9d9684 t=c9b98c
+2224 4773 cottage 1 b7c5cd t=e6ebee r=97403d
+2254 4827 plaster 2 b3aa9b
+2262 4810 cottage 1 4f4a44 t=b9b2a6 r=4a4846
+2284 4806 cottage 1 dcc36e t=ece4c8 r=93403a
+2323 4802 plaster 1 e0dfd9
+1997 4868 plaster 2 b4744f t=9a9690
+1998 4840 plaster 2 9e8577
+2110 4874 plaster - d9bd62
+2138 4888 plaster 2 cba44c r=5c4640
+2204 4827 plaster 2 6d6d6b t=e4e2dc
+2316 4877 plaster 2 d8c188 r=3f3e3f
+1978 4964 plaster 2 9fb08e
+2011 4931 plaster 2 b7c3b4 t=dfe6da
+2036 4924 redbrick 1 7c5f4e
+2081 4918 hall - b0b5b8
+2201 4884 plaster 2 cbb898
+2255 4924 element 4 b5b8b8
+2282 4937 hall - a9a8a2
+[3_8]
+1375 4342 cottage - cfa73f t=efe8d2 r=5e6464 g=7a5a3f
+1426 4335 timber 2 74553f t=dccfbe
+1435 4373 timber 2 5e3a34 t=e2d9d0
+1458 4395 timber 2 63493b t=d5cabc
+1473 4372 timber 2 b59a5a t=e4dcc2
+1468 4409 timber 2 8b8374 t=dedad0
+1492 4372 timber 2 b39f78 t=e6decb
+1497 4386 plaster 2 cfc0a0
+1548 4399 timber 2 65806f t=e8ece6 r=55595a
+1557 4379 timber 2 b08a4c t=e4dac4
+1598 4388 timber 2 a2773b t=ece3cf
+1602 4407 timber 2 6d4234 t=ddd2c4
+1612 4398 timber 2 9d7439 t=ece3cf
+1653 4404 timber 2 717d48 t=eceddc
+1660 4356 timber 2 cfc79c t=efead2
+1757 4405 cottage 1 7a7254 t=dcd8c4 r=7c2f38
+1439 4448 timber 2 cbc594 t=efecd2 r=5f6466
+1470 4476 timber 2 94937a t=e0dfce
+1473 4449 timber 2 5e554a t=cfc8ba
+1496 4421 timber 2 743a34 t=ddd2c6
+1517 4415 timber 2 bba06b t=5a332a d=4f2d26
+1558 4416 timber 2 82959a t=dfe5e6
+1575 4406 timber 2 744132 t=e6ddd0
+1582 4421 timber 2 a88f68 t=e6ddc8 d=5a4535
+1672 4403 cottage 1 97956a t=e8e7d2 r=5a5c5c
+1669 4424 plaster 2 dccf9f
+1701 4404 timber 2 857a6a t=ddd8cc
+1722 4418 timber 2 a0803f t=e4d9bd
+1719 4435 timber 2 bfc5ca t=e6eaec r=5b5350
+1750 4412 plaster 2 c9a68f
+1750 4438 timber 2 b4b8a2 t=e4e6d8
+1378 4484 cottage 1 82402f t=e8e0d2 r=3f403f
+1445 4473 timber 2 86a0a1 t=e4ebea r=55595b
+1445 4486 timber 2 62473a t=ddd3c6
+1446 4527 timber 2 a34533 t=ebe2d6
+1462 4507 plaster 2 e6dbb0 r=8a4f3e
+1488 4482 timber 2 6b6c4d t=d6d5c0
+1498 4502 plaster 2 77716a
+1513 4509 plaster 2 746e66
+1539 4486 timber 2 8c9082 t=dfe1d8
+1556 4520 plaster 2 9a6a56
+1561 4500 modernwood 3 c9ab60 t=5d5344
+1568 4529 timber 2 b9954f t=e8dfc6
+1643 4529 cottage 1 d8cda8
+1342 4516 redbrick 1 bd6943 r=8a3f3a
+1435 4583 timber 2 663a35 t=e4dad0
+1440 4551 timber 2 d2c592 t=4c4037
+1446 4557 timber 2 d2c592 t=4c4037
+1596 4539 cottage - 4f7f63 t=e6e8dc r=9a4038
+1627 4544 timber 2 5a4138 t=e6ddd2
+1636 4553 timber 2 bdc2bf t=e4e8e6
+1665 4562 timber 2 96794f t=dcd0b6 r=7c3a34
+1684 4568 timber 2 dedcd4 t=a34a40 r=8a4a3e
+1426 4655 timber 2 72776b t=b99a57
+1429 4626 plaster 2 dccf98
+1401 4712 cottage 1 b9c566 t=eef0d6
+1404 4750 plaster 2 e8dac8 t=d3a187 r=94403c
+1437 4728 plaster 2 a8a193 r=5a3f3a
+1436 4801 plaster 2 9d9c93
+1413 4852 plaster 2 e6d8c6 t=cf9a80 r=9a4540
+[3_7]
+1615 3689 timber 2 959a88 t=dfe2d6 r=5f6466
+1647 3683 timber 2 b0af8f t=e6e6d2
+1208 3704 classic 3 e6e8ea t=f4f5f5
+1472 3706 timber 2 51805f t=dfe3d2 r=8a4a40 d=a14f42
+1464 3728 timber 2 51805f t=dfe3d2 r=8a4a40
+1483 3709 timber 2 51805f t=dfe3d2 r=8a4a40 d=a14f42
+1506 3735 timber 2 66696a t=c9cccc r=4b4d4e
+1514 3722 timber 2 ddd6a6 t=a9b0b0 d=c3ccce
+1528 3726 plaster 2 d48f3a t=efe6d2
+1531 3740 cottage - e0d49c t=f0ecd8
+1566 3720 timber 2 dcd6b2 t=efecd8
+1563 3740 cottage 1 b8b37e t=55604f r=8a5f4c
+1582 3720 timber 2 91795a t=b99f73 d=b79a5c
+1593 3698 timber 2 938577 t=dcd6cc
+1604 3707 timber 2 a06449 t=dfd6ca
+1621 3720 timber 2 dccf94 t=6f2f3c r=7e9299
+1608 3725 timber 2 dccf94 t=6f2f3c r=7e9299
+1670 3724 timber 2 cfc38b t=7d3a35 d=9c2f33
+1441 3809 plaster 1 d8caa8 t=ece2cc r=a2293c
+1443 3782 plaster 1 d8caa8 t=ece2cc r=a2293c
+1457 3810 plaster 1 cbb98f t=e8dcc6 r=a2293c
+1429 3862 plaster 1 d8caa8 t=ece2cc r=a2293c
+1466 3772 timber 2 6f4a3d t=e4d9cc
+1470 3758 timber 2 754c3e t=e4d9cc
+1485 3772 timber 2 b9a878 t=e4ddc6
+1495 3760 timber 2 b9a878 t=e4ddc6
+1517 3777 timber 2 8f8f5e t=d9d8c0
+1530 3760 timber 2 949168 t=dfddc8
+1563 3764 cottage 1 b9ae76 t=4c5a48
+1674 3752 silicate 5 e3b271 t=efe0c4
+1708 3754 modernwood 4 545250
+1719 3770 modernwood 4 545250
+1201 3839 silicate 3 d9d9d4
+1225 3818 modern 4 a35340
+1247 3861 block 4 dcac4e t=eccf8f
+1357 3842 timber 2 a8976b t=dcd4bc
+1368 3851 plaster 2 85898c
+1411 3838 silicate 2 979899 r=4b4a49
+1435 3848 timber 2 62463a t=e0d6ca
+1434 3824 silicate 2 cfcdc4
+1218 3859 silicate 5 d5d5d0
+1296 3926 timber 2 846253 t=dccfc4
+1319 3918 cottage 1 a04b36 t=8fa58c
+1405 3927 timber 2 bcab62 t=e6e0c4
+1431 3927 timber 2 b0a457 t=e8e4c6 d=4a3f34
+1432 3873 silicate 4 958f83
+1688 3924 timber 2 d2a842 t=9fb4bd
+1728 3887 timber 2 dadcdb t=b9c6cc
+1288 3939 timber 2 97756a t=cdb8ac d=8a6257
+1295 3947 timber 2 abae8b t=e4e6d4
+1299 3959 timber 2 abae8b t=e4e6d4
+1316 3940 timber 2 6b4b3f t=d9cfc4
+1342 3978 timber 2 b8b2a0 t=3f4448
+1396 3973 plaster 3 cfd0cc
+1407 3949 plaster 3 ebe6d0
+1435 3983 plaster 2 d8be63 t=ecdca4
+1435 3950 timber 2 6f5a48 t=d2c8ba
+1551 3981 timber 2 77987c t=dfe6da
+1576 3963 plaster 2 d6cba0 t=ece6cc d=8a6f3c
+1606 3951 plaster 2 d9d2b6 t=ebe7d6
+1600 3969 timber 2 635040 t=ddd4c6
+1658 3941 timber 2 a94f54 t=ebe2dc
+1670 3934 timber 2 a94f54 t=ebe2dc
+1754 3930 block 3 d9ba4b t=e8d797
+1359 3999 timber 2 86493a t=dccfc2
+1383 4025 timber 2 585041 t=c9c3b2
+1501 4030 timber 2 d5cba9 t=403832 d=cfd3c4
+1500 4008 timber 2 d2c59b t=4a4038
+1527 3996 timber 2 625a50 t=d5d0c4
+1522 4019 timber 2 cbc2a4 t=574b3f d=a9a893
+1549 4003 timber 2 adb9aa t=8b5246 d=a85a4c
+1576 3990 timber 2 c0913d t=6b4a26 d=6b4a26
+1382 4049 timber 2 d8c89a t=ece4cc
+1396 4066 timber 2 bfb184 t=e0d9c0
+1404 4075 plaster 2 e0c98e t=8a4a38
+1421 4099 timber 2 928e7a t=dcdace
+1426 4065 plaster 2 d2be9f
+1438 4062 plaster 2 e0ba96
+1625 4092 timber 2 63524a t=cdc5bc
+1650 4091 timber 2 4b3e35 t=c9c0b4 r=7a5040
+1176 4113 timber 2 c0a35c t=e6dfc6
+1192 4123 timber 2 c0a35c t=e6dfc6
+1202 4108 office 5 a94a40 t=dcae5a
+1216 4123 office 5 a94a40 t=dcae5a
+1205 4137 modernwood 3 5b5f62
+1226 4141 plaster 1 9a7a64 r=6f7f88
+1219 4154 timber 2 74985a t=e6ecd8
+1252 4162 timber 2 83513f t=e4dacc
+1402 4144 modern 3 7a423c
+1420 4135 timber 2 af9552 t=e4dcc2
+1636 4142 timber 2 b88c3d t=6f7b4a
+1239 4177 timber 2 959285 t=dcdad0
+1256 4197 timber 2 82332f t=ebe2d8 d=b7a27a
+1270 4193 timber 2 93493a t=ebe0d4
+1268 4183 cottage 1 763d37 t=e8dfd4 r=3a3b3d
+1269 4212 timber 2 743936 t=e2d8ce
+1284 4208 timber 2 843e38 t=ece2d6 d=8fbfa5
+1304 4226 timber 2 ad6b40 t=ece0cc r=6c7a80
+1399 4213 timber 2 d5c79d t=e8e0c4
+1419 4188 timber 2 6c6e70 t=c9cbcc
+1423 4216 timber 2 d5d6d2 t=5f6567 g=5d6466
+1419 4235 timber 3 63504a t=d8cfc6
+1424 4172 timber 2 937341 t=e4d9c0
+1643 4226 timber 2 91a1a9 t=efeae0 d=b0503f
+1642 4177 timber 2 714a3b t=e2d9cc
+1644 4203 timber 2 65493a t=dcd3c6
+1672 4216 plaster 2 dfdfda
+1702 4224 timber 2 848b8d t=dfe2e2
+1713 4202 timber 2 d8a24b t=8b9499
+1737 4193 plaster 3 e6d383 t=f0e6b8
+1291 4238 timber 2 848d92 t=dfe3e4
+1313 4233 timber 2 883f39 t=ebe0d6
+1315 4245 timber 2 914837 t=e8ddd0
+1307 4256 timber 2 677470 t=dfe4e0
+1324 4283 timber 2 743a34 t=7f9a8c d=5f7a6e
+1342 4271 timber - ddc97e t=4f4a3e r=55504c
+1403 4235 silicate 1 c9c2ae
+1398 4262 silicate 1 a59383
+1424 4250 timber 2 645249 t=d8cfc6
+1435 4276 classic 2 b0a184 t=cfc3a6
+1461 4276 plaster 2 c4b295
+1478 4271 timber 2 684335 t=ddd2c6
+1525 4287 plaster 2 d2caa0 r=8f9799
+1541 4256 timber 2 abbdb3 t=e6eee8
+1544 4278 timber 2 416250 t=dfe6de
+1599 4266 timber 2 a1a881 t=8a916c r=56605a
+1603 4235 timber 2 3a5643 t=dfe8dc d=a9cdb4
+1620 4252 plaster 2 e4dead r=4b4a48
+1630 4231 plaster 2 e5ae49 t=f2ead6
+1645 4238 timber 2 5f4639 t=d5cabc
+1656 4282 timber 2 b08d7e t=e2d6cc
+1670 4240 timber 2 d5a23f t=efe4c4 r=8f979a
+1337 4299 timber 2 8a4a40 t=dcd5cc
+1356 4322 cottage 1 a8a68b t=e0dfcc r=5a3f3c
+1364 4294 timber - dfcb94 t=efe6c8 r=5a4436
+1424 4295 timber 2 633a34 t=ece2d8
+1430 4327 stonetimber 3 745140 t=e0d6ca g=8f8b84 d=c9a95a
+1659 4306 timber 2 624b3d t=ddd4c8
+[4_7]
+1769 3690 timber 2 b8ae6d t=dcd6b8
+1818 3685 timber 2 aa9660 t=a23b39
+2030 3679 cottage - cfb04c t=ece4c6 r=93a0a6
+2055 3684 cottage - b98f42 t=ddcda6
+1840 3734 modernwood 4 757370
+1899 3711 stonetimber 3 80786a t=d9d6cc g=8a6f63
+1911 3698 stonetimber 3 80786a t=d9d6cc g=8a6f63
+1909 3728 stonetimber 3 587961 t=d9e2d4 g=8d8a84
+1945 3693 plaster 1 d2c390 r=b64f43
+1957 3718 plaster 2 d5c694 g=8a3b38
+1989 3685 timber 3 57534f t=dcdad6
+2054 3710 timber 2 836a56 t=ddd2c4
+2082 3731 timber 2 84604f t=d5cabd
+2239 3728 cottage 1 74393a t=e8dfc6 r=a85a42
+2290 3746 cottage 1 c8a152 t=ece4cc r=a2aaac
+1804 3779 modernwood 4 545454
+1814 3756 modernwood 4 545454
+1805 3813 classic 3 e8daa0 t=f2f0e6 r=a5473f
+2116 3788 classic 4 ecdcab t=f4ecd0
+2318 3776 cottage 1 9a7a45 t=3f3a34 r=4c4a49
+2343 3798 timber 2 70382f t=e8dfd2 r=7f4a3e
+1776 3852 plaster 2 dcc46e t=ece0ac
+2130 3820 timber 2 987148 t=d9ccb4
+2140 3842 cottage 1 b0ae94 t=e6e6d8 g=9a9a94
+2359 3847 modern 3 95918a t=9c5a48
+2386 3836 redbrick 2 95503f
+1762 3891 timber 2 76827a t=d9ded8
+2132 3888 plaster 4 c9b382 g=9c5b47
+2149 3922 timber 3 aecb90 t=eaf0dc
+2382 3903 modern 3 e2e2de
+1765 3955 timber 2 e0d4ae t=f0ead4 d=c9a4a0
+1778 3944 timber 3 62483b t=dccfc2
+1777 3934 timber 3 62483b t=dccfc2
+1789 3973 timber 3 62483b t=dccfc2
+2146 3960 timber 2 c9bf95 t=e4deca
+2147 3940 timber 2 cfab8a t=e8dccb
+2174 3954 modern 3 c95a42 t=8f9698
+2176 3990 modern 3 c95a42 t=8f9698
+1778 3998 timber 3 e0ca8b t=f2ecd2 d=8a6a44
+1785 4013 timber 3 e0ca8b t=f2ecd2 d=8a6a44
+1805 4014 modern 4 8f8f8c
+1823 4041 timber 2 dfad54 t=f2ead0
+2152 4029 timber 2 95958c t=dfe0da
+2155 3989 timber 2 9f8d4a t=e4dec2
+2176 4027 timber 2 643e39 t=ddd3ca
+2175 4039 timber 2 643e39 t=ddd3ca
+1798 4092 timber 2 d8a252 t=8a6034 d=3a5fa8
+1812 4087 timber 2 d8a252 t=8a6034 d=3a5fa8
+1801 4046 timber 2 c5d8e1 t=eef4f6
+1806 4062 timber 2 727356 t=d9dac6
+1837 4092 timber 2 b86f56 t=ecdccc
+2155 4069 timber 2 93998c t=e6e8e0
+2158 4098 plaster 2 aa8c61
+2185 4061 silicate 1 d9d9d4
+2242 4085 plaster 2 e0dfd8 r=7c8a86
+2278 4053 plaster 2 e0dfd8 r=7c8a86
+2303 4047 plaster 2 e0dfd8 r=7c8a86
+1822 4163 timber 2 66a2b1 t=e4eef0 r=8d979b
+1822 4139 timber 2 94bfcd t=e8f1f3
+1831 4116 timber 2 aba983 t=3f4a42
+1840 4157 timber 2 93cedd t=f0f6f6
+1858 4130 timber 2 c8d4b4 t=f0f2e2
+1866 4150 timber 2 c8d4b4 t=f0f2e2
+1886 4168 timber 2 a9adae t=e2e5e6
+1898 4144 timber 2 bfccd4 t=8f9ba2 d=a5474a
+1910 4167 timber 2 aeae75 t=e4e4c6
+1942 4149 timber 2 bc8078 t=d9d5d0 d=a9acae
+1940 4165 timber 2 76a168 t=e2ebd8
+1984 4160 timber 2 846b4e t=ddd2c0 r=7a4a42
+2001 4144 cottage - d0a23a t=ece2c4 r=7f7f7c
+2011 4159 timber 2 8d673e t=dccfb8
+2068 4158 plaster - d9c59b
+2090 4140 timber 2 875138 t=e4dace
+2094 4166 timber 2 819595 t=dfe6e6
+2118 4157 timber 2 3b5d4e t=dfe6de r=7a3a36
+2167 4149 timber 2 dbbc6e t=efe6c6
+2223 4154 timber 2 764334 t=ddd2c6
+2305 4164 plaster 2 8a6a50
+1777 4198 timber 2 944c39 t=ebe2d6
+1799 4172 cottage - 6285a3 t=dfe7ee r=54524f
+1816 4184 timber 2 86a896 t=e8f0ea r=5f8a7c
+1826 4175 timber 2 b9c0ba t=e6eae6
+1859 4180 timber 2 96b0a8 t=f0f4f0 r=6f8a86
+1865 4196 timber 2 d8bab2 t=f3ece8
+1898 4210 timber 2 c8e2c6 t=f0f6ec
+1908 4231 plaster 3 e2d480 t=efe8b8
+2168 4210 timber 2 daae78 t=f0e6d2
+2185 4172 timber 2 d9c092 t=54382c
+2196 4204 modernwood 2 66504a
+2264 4178 silicate 2 bfbeb8 r=7e463f
+2261 4196 hall - 9a9b9c
+2363 4194 element 6 de9a38 t=ece2ba
+1866 4267 block 3 e5da91 t=f0e9bd
+1883 4234 timber 2 e8e7e2 t=8f979c d=9a3638
+1892 4271 timber 2 a2523c t=efe6da
+2175 4245 timber 2 cfbf8a t=5d4a38
+2174 4282 cottage - a29b73 t=ddd9c2 r=93403c
+2191 4289 timber 2 d2ae69 t=e8dcbc
+2191 4238 plaster 2 bc987f
+2193 4253 cottage 1 ccb894 t=e4d9c2 r=6f4238
+2264 4271 plaster 5 c9ccc9
+2307 4274 element 5 e2a435 t=a34638
+1896 4290 timber 2 dcdedb t=f0f0ec d=9ab3b3
+1898 4302 timber 2 86a168 t=f0f3e6
+1929 4304 block 5 ece5be
+1968 4302 block 5 ece5be
+1991 4308 cottage 1 dbe0a0 t=eff0d6 r=9a3f42
+2010 4307 timber 2 939268 t=eeefe0
+2033 4304 timber 2 d8b863 t=74322f
+2091 4297 cottage 1 cfa95f t=efe6cc r=5f9a72
+2105 4298 timber 2 e6c76d t=f2ecd2
+2137 4310 timber 2 ebdc8b t=f4f0da
+2124 4311 shed 1 6b5747
+2150 4309 shed 1 7a6547
+2151 4291 modern 2 e6e6e2 r=4a4a4a
+2198 4313 plaster 2 bf968c r=7a5650
+2310 4314 modern 5 9d968a
+[4_6]
+1848 3272 block 5 8f9294 t=c9ccce
+1932 3226 block 4 cfd1cf t=9a9d9c
+1962 3254 element 5 c4603a t=cfd0cc
+1770 3327 silicate 5 ab6a62 r=6a4640
+1790 3277 plaster 5 e3d9ac t=a98a72
+1843 3319 block 5 bfc0c0
+1881 3359 block 5 d9dbda
+1809 3451 classic 2 e8d8a8 t=f2e8c8 r=ba6440
+1814 3421 cottage 1 a5874c t=d9cfa8 r=a8503a
+1831 3406 block 4 d3d7d7 t=e8ebeb
+1840 3429 block 4 d3d7d7 t=e8ebeb
+1919 3398 block 5 dcc664 t=efe6b0
+1943 3421 block 4 e6bb46 t=f0e0ac
+1792 3489 timber 2 a9ada0 t=ecece2
+1836 3452 cottage 1 6a4a3a t=cfc4b4
+1842 3483 timber 2 a2a9ab t=e2e2d2
+1854 3478 timber 2 a2a9ab t=e2e2d2
+1861 3448 classic 3 c0cda2 t=e8ecd4 r=7d8a92
+1880 3475 classic 3 c0cda2 t=e8ecd4 r=7d8a92
+1868 3488 cottage 1 978944 t=dcd6b4
+1938 3500 hall - 6fb0b8 t=cfd36a
+1992 3468 block 4 c4524c
+2023 3463 block 5 cab484 t=e2d6b4
+2033 3482 block 5 cab484 t=e2d6b4
+2048 3502 block 5 cab484 t=e2d6b4
+2182 3505 silicate 5 c0965a
+1886 3512 cottage - 836a46 t=dcd2ba
+1907 3508 plaster 3 e8e8e5
+1912 3546 classic 2 d9caa2 t=ece2c6 r=923d3c
+1941 3555 timber 2 5f6b70 t=c5cccf
+2001 3528 timber 2 b9c9d3 t=eaf0f3 r=8a4a40
+2027 3535 timber 2 b0834e t=8a3f34 d=7a3430
+2035 3508 timber 2 b0834e t=ddcfb4
+2043 3523 timber 2 836052 t=8f9ba0 g=c08a3c
+2071 3546 timber 2 ad9043 t=e6dcbc
+2082 3527 timber 2 55673f t=b0a35c
+2087 3543 timber 2 b3a45f t=58684a
+2118 3562 plaster 3 e6d1b0 t=c9a88a r=8a4038
+2147 3529 block 6 e6dba8 r=8f3f3c
+2160 3557 plaster 2 cc8674 t=8f9090
+2177 3542 timber 2 d5a541 t=eedfae
+2186 3549 timber 2 d5a541 t=eedfae
+1831 3618 stonetimber 2 9a8060 t=7a6348
+1853 3630 timber 2 e8be44 t=f2e8c4 r=c06a44
+1855 3611 timber 2 e6d782 t=f2ecca
+1930 3584 plaster 2 ae8f58 t=c9ae7c
+1979 3611 timber 2 929b81 t=e2e6d6
+1992 3593 cottage 1 8a937c t=dce0d0
+2025 3626 timber 2 925939 t=eae0d0 r=5a6268
+2039 3610 timber 2 925939 t=eae0d0 r=5a6268
+2071 3594 timber 2 963f41 t=b8504c r=5a5a5c
+2092 3567 timber 2 963f41 t=b8504c r=5a5a5c
+2076 3615 timber 2 7b7358 t=d5d1bc
+2116 3590 timber 2 5f3630 t=b9a89a
+2125 3574 timber 2 e2e5e5 t=3e5464
+2140 3617 timber 2 e0d7c2 t=604a38
+1801 3668 timber 2 b09f70 t=bc5a62 d=8a4a40
+1820 3666 timber 2 d3c674 t=ece6b8
+1835 3646 timber 2 80352f t=e8ddd4
+1972 3630 cottage 1 b0b3aa t=8a5a50
+1980 3650 cottage 1 c0c092 t=e6e6cc
+2001 3642 plaster 2 cdd0d1
+1996 3662 plaster 2 d6c496 t=e6d9b6 g=a3b0a0
+2007 3681 stonetimber 2 822f30 t=d9b45a g=8f9da2
+2018 3665 timber 2 717a59 t=eef0e2
+2031 3675 timber 2 937645 t=dcd2ba
+2031 3639 timber 2 7f4a35 t=dcd2c4
+2045 3672 cottage - cfae58 t=e6dcb8
+[3_6]
+1192 3255 silicate 5 d2bf9c t=e8e2d2
+1223 3231 silicate 5 d2bf9c t=e8e2d2
+1264 3253 element 4 959a97
+1714 3277 block 5 e6ab40 t=f4f0e2
+1730 3221 plaster 4 76565a t=dcd6d2
+1501 3350 silicate 5 787676
+1539 3378 block 5 cdb595 t=dcc8ac g=b29a7c
+1554 3380 block 5 cdb595 t=dcc8ac g=b29a7c
+1580 3347 block 5 a18a76 t=c4b29e
+1422 3416 block 5 dcd8cc t=eae7de
+1426 3462 block 4 75807a t=9aa39e
+1476 3476 silicate 6 947563 t=cbb9a8
+1607 3503 plaster 6 dfd3bc t=c9ccce
+1613 3483 classic 2 dfb553 t=f0e2b4
+1145 3525 cottage 1 8c7a69 t=b9ab9a
+1249 3557 timber 2 6f6a63 t=dcd8d0
+1298 3559 classic 3 83453b t=dcc69c
+1373 3515 block 5 9a8a78 t=c4b8a6
+1409 3538 block 5 d2c6a8 t=e6dec8
+1517 3530 plaster 1 e2e2de
+1532 3554 redbrick 1 7c4638
+1572 3529 block 5 d3b569 t=e6d6a4
+1586 3539 block 5 d3b569 t=e6d6a4
+1307 3604 block 5 665f58 t=8a837b g=4c4844
+1322 3601 block 5 665f58 t=8a837b
+1501 3573 silicate 5 d8a95c t=7a4a3a
+1595 3586 silicate 5 dcae66 t=8a5a40
+1616 3617 redbrick 2 a65039 t=e2d6c4
+1303 3639 block 5 6a5348 t=8f7a6c
+1479 3678 cottage 1 a19776 t=e0dcc6 d=8f9078
+1484 3652 timber 2 a59343 t=cfae5a
+1490 3641 timber 2 a59343 t=cfae5a
+1639 3662 block 3 ebe0a0 t=8a4038

@@ -1698,6 +1698,18 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
 - The steps at the first right bend are drawn by `src/race/vallisteps.js` there: granite courses, a coping, one straight
   handrail. The wall the car meets and the treads' heights are `valli.js`'s own, as they were.
 - Orident (Jakobi 40) keeps its breaking glass as it is: `src/world/orident.js` is not part of the remaster.
+- The old centre and Karlova past 45 m of the lap (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
+  order; Martin, 22 Dec: "perhaps try the city centre streets and houses lika küüni, rüütli magasiini and all the
+  neghbourhood, also do karlova aswell"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
+  parts as copies near the car (`houseparts.js` on `src/world/partkit.js`), never a model a house. A wall a place has painted by hand
+  (`skinHouses`) keeps its paint and gets no parts (`frontAt`), only depth (`relief.js`); in these squares a computer draws its
+  painted windows and doors again as shapes over the paint (`sash`, `doorShape`: 4 cm a pixel was a blur from the pavement),
+  a window with a painted surround under a Blender one (`kitFronts`). The painters' `P.win` and `P.door` do it by themselves.
+  A step of a few centimetres on a part leans its narrow faces to the front (`soften.py`), or it draws a row of dark dashes.
+- Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
+  heights etc. do not change any kerbs in the track"): `public/data/tartu/walks.bin`, drawn and felt by `src/world/hml/walks.js` as
+  Hämeenlinna's. None within 45 m of the lap: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
+  not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again.
 
 ## The Pärnu remaster in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever

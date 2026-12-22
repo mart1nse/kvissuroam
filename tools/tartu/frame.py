@@ -1,0 +1,56 @@
+"""Which city the tools of this folder work on: `CITY=parnu python tools/tartu/houses.py`, Tartu without it. Its frame in the
+national grid (E, N in EPSG:3301, heights in EH2000), its map's folder, the squares whose houses and kerbs are made, the laser
+flight's sheets, and the laps nothing of it comes near."""
+import json
+import os
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, '..', '..')
+PUBLIC = os.path.join(ROOT, 'public', 'data')
+CITY = os.environ.get('CITY', 'tartu')
+TT = os.environ.get('TT', '/tmp/tt')
+S, GRID0 = 640.0, -800.0
+
+
+def squares_of(folder, x, z):
+    """The map's own squares from x to x, z to z."""
+    return [k for k in sorted(tuple(int(v) for v in f[:-4].split('_')) for f in os.listdir(os.path.join(folder, 'sec')) if f.endswith('.kvs')) if x[0] <= k[0] <= x[1] and z[0] <= k[1] <= z[1]]
+
+
+if CITY == 'parnu':
+    E0, N0, H0 = 526300.0, 6473800.0, 0.0
+    DATA = os.path.join(PUBLIC, 'prn')
+    OUT = os.path.join(DATA, 'town')
+    LAPS = ['audru.json', 'audrurx.json']
+    SQUARES = [k for k in squares_of(DATA, (-3, 15), (-5, 15)) if not (k[0] <= 2 and k[1] <= 1)]       # (all but Audru's own)
+    SHEETS = [f'{n}{e}' for n in (470, 471, 472, 473) for e in (528, 529, 530, 531) if (n, e) != (473, 531)]
+    YEAR = 2023
+    KERBS = (1760.0, 160.0, 4960.0, 3760.0)                        # the town between the river's mouth and Papiniidu, both banks
+    KERB_FILE = os.path.join(HERE, '..', 'prn', 'kerbs.npz')
+    LOOKS = os.path.join(HERE, '..', 'prn', 'looks.txt')
+    OLD = (2990.0, 2080.0, 330.0)                                  # the old town: Ruutli and the streets round it
+    HAND = [(2752.0, 3056.0, 44.0), (2722.0, 3100.0, 40.0)]        # places whose kerbs and walks are made by hand (x, z, radius): the Mud Baths' garden
+else:
+    E0, N0, H0 = 657800.0, 6477150.0, 34.0
+    DATA = PUBLIC
+    OUT = os.path.join(DATA, 'tartu')
+    LAPS = ['track.json']
+    SQUARES = [(3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]
+    SHEETS = '472658 472659 472660 473658 473659 473660 474658 474659 474660'.split()
+    YEAR = 2024
+    KERBS = (1120.0, 2400.0, 2400.0, 4960.0)
+    KERB_FILE = os.path.join(HERE, 'kerbs.npz')
+    LOOKS = os.path.join(HERE, 'looks.txt')
+    HAND = []
+    OLD = (1590.0, 2790.0, 430.0)                                  # the old town (the town hall square's middle), its pavements slabs where nothing says
+
+# what sources.py takes of the country: the squares and a street more round them, W, S, E, N
+_x, _z = [k[0] for k in SQUARES], [k[1] for k in SQUARES]
+BOX = (658800, 6472100, 660750, 6475500) if CITY == 'tartu' else (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
+
+
+def lap():
+    """The laps' points, (n, 2)."""
+    return np.concatenate([np.array([p[:2] for p in json.load(open(os.path.join(ROOT, 'src', 'race', f)))['pts']], float) for f in LAPS])

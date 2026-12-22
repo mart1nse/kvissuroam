@@ -21,6 +21,9 @@ import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { skinHouses } from '../houseskin.js';
 import { shapes } from '../tln/piritasild.js';
+import { PRN_PREVIEW } from '../../city.js';
+import { askPage, bakedPage, pageMaterial } from './blend.js';
+import { layEndla, endlaGround, endlaSolids } from './endlafine.js';
 
 const SQ = '5_4', SX = 2400, SZ = 1760;
 // (for tools/prn/roadfronts.py, which leaves out the blocks hand-made places paint: base: 275, base: 298, base: 327, base: 269, base: 415)
@@ -279,8 +282,8 @@ function* parts(world, group, shadows) {
     for (let k = 0; k < 4; k++) K.post(x - 2.4 + k * 1.6, z + 1.3, g - 0.1, g + 0.55, 0.38, 0x7f7a75, 8, 0.25);
   }
   yield;
-  // Endla: the curved dark canopy over the doors to the square, two broad steps; the east wing's flat canopy
-  {
+  // Endla: the curved dark canopy over the doors to the square, two broad steps; the east wing's flat canopy (Blender's in the preview)
+  if (!PRN_PREVIEW) {
     const a = [2737.0, 2018.35], b = [2757.8, 2016.55], nx = -0.087, nz = -0.996, g = h(2747.4, 2014.5), y = g + 4.35;
     const seg = 10, pts = [];
     for (let i = 0; i <= seg; i++) {
@@ -317,16 +320,25 @@ const SITES = [
   { name: 'keskvaljak', ppm: 14, at: [2700, 2010], need: [[2625, 1988], [2750, 2045]], fronts: [
     F('library', 327, 2627, 1988, 50, library),
     F('akadeemia 5', 269, 2684, 2022, 30, ak5),
-    F('endla', 415, 2750, 2048, 60, endla),
+    ...(PRN_PREVIEW ? [] : [F('endla', 415, 2750, 2048, 60, endla)]),
   ] },
+  ...(PRN_PREVIEW ? [{ name: 'endla', at: [2747, 2045], need: [[2712, 2020], [2785, 2080], [2747, 2000]], build: blenderEndla }] : []),
 ];
+function* blenderEndla(world, group, shadows) {
+  const page = yield* bakedPage('endla');
+  if (!page) return;
+  yield* layEndla(page, group, pageMaterial(page, { shine: shadows }), { shadows, phone: !shadows });
+  world.addSolids(endlaSolids());
+}
 
 export function createAkadeemia(scene, world, { shadows = true } = {}) {
   const built = SITES.map(() => false);
+  if (PRN_PREVIEW) endlaGround(world);
   return {
     info: () => ({ built: built.filter(Boolean).length }),
     update(car) {
       if (!car) return;
+      if (PRN_PREVIEW && Math.hypot(car.x - 2747, car.z - 2045) < 700) askPage('endla');
       for (const [i, s] of SITES.entries()) {
         if (built[i] || Math.hypot(car.x - s.at[0], car.z - s.at[1]) > 420 || !world.ready(...s.at) || !s.need.every((q) => world.ready(...q))) continue;
         built[i] = true;

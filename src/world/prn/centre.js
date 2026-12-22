@@ -1,7 +1,8 @@
 // Pärnu centre (Martin, 5 Dec 2026: "high definition replicas of the top10"): Endla theatre, the Concert Hall, Port
 // Artur and the Koidula monument, from the Land Board's oblique air photos of 2023 and 2024 (measured, never pasted).
 // As beach.js: the map's blocks in their colours, painted bays on them, the parts they lack by hand.
-//   - Endla: its colours here; its walls, front and canopy are painted in src/world/prn/akadeemia.js (8 Dec 2026);
+//   - Endla: its colours here; its walls, front and canopy are painted in src/world/prn/akadeemia.js (8 Dec 2026), or
+//     Blender's in the preview (endlafine.js);
 //   - Concert Hall: the rounded glass hall under its white roof, glass all the way round in slim bays;
 //   - Port Artur 2: dark panels over a muted red shop floor on all four sides, its name on both long sides;
 //   - Koidula: the bronze figure on its granite plinth at the head of the garden.
@@ -10,11 +11,13 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { kit, BAYS } from './beach.js';
+import { PRN_PREVIEW } from '../../city.js';
+import { endlaCut } from './endlafine.js';
 
 export function centreWalls(walls) {
   addHouseColours(walls, '5_4', 2400, 1760, [
     // (Endla in a grid of entries: the colour survey has several of its own for this one block, and the nearest wins)
-    ...[2726, 2744, 2762, 2780].flatMap((x) => [2018, 2036, 2054, 2072].map((z) => ({ base: 415, x, z, wall: 0xd3d3d0, roof: 0x5a5d63, reach: 24, plain: true }))),
+    ...[2726, 2744, 2762, 2780].flatMap((x) => [2018, 2036, 2054, 2072].map((z) => ({ base: 415, x, z, wall: 0xd3d3d0, roof: 0x5a5d63, reach: 24, plain: true, ...(PRN_PREVIEW && { cut: endlaCut }) }))),
     { base: 252, x: 2935, z: 1816, wall: 0x55626e, roof: 0xe9e9e6, reach: 40, plain: true },
     { base: 573, x: 2935, z: 1815, wall: 0xe9e9e6, roof: 0xe9e9e6, reach: 44, plain: true },
   ]);

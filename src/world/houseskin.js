@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { PRN_PREVIEW, TOOME_PREVIEW } from '../city.js';
+import { PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -348,7 +348,7 @@ export const skinLog = [];
 // the houses given painted fronts so far, { x, z, r } (src/world/stores.js leaves a store with a front of its own as it is)
 export const skinned = [];
 // the walls that have a painted front, by the 16 m square their pieces lie in: what is set on a house's own windows and
-// doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOOME_PREVIEW alone.
+// doors (src/world/tartu/houseparts.js) leaves those out, for the paint has its own. On a page with TOWN_PREVIEW alone.
 const fronted = new Map();
 let frontedN = 0;
 function noteFront(W) {
@@ -439,7 +439,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         paintWall(P, W, spec, over, H);
         if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot });
         c.restore();
-        if (TOOME_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len });
+        if (TOWN_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len });
         done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief, clad: P.clad });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)

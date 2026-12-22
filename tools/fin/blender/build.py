@@ -470,7 +470,7 @@ def srgb(hexv):
     return c
 
 
-def make_object(name, parts):
+def make_object(name, parts, ground=0.0):
     bm = bmesh.new()
     colours = bm.loops.layers.color.new('col')
     closed, open_ = [], []
@@ -507,7 +507,7 @@ def make_object(name, parts):
     for f, (ou, ov, oy) in open_:
         if f.normal.x * ou - f.normal.y * ov + f.normal.z * oy < 0: f.normal_flip()
     bm.normal_update()
-    gone = [f for f in bm.faces if max(v.co.z for v in f.verts) < 0.02 or (f.normal.z < -0.9 and f.calc_center_median().z < 0.1)]
+    gone = [f for f in bm.faces if max(v.co.z for v in f.verts) < ground + 0.02 or (f.normal.z < -0.9 and f.calc_center_median().z < ground + 0.1)]
     bmesh.ops.delete(bm, geom=gone, context='FACES_ONLY')
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     me = bpy.data.meshes.new(name)
@@ -517,21 +517,16 @@ def make_object(name, parts):
     return ob
 
 
-def bake(obs, size, name, near=()):
-    """Short-range ambient occlusion (1.2 m) into one shared lightmap UV of the building's pieces."""
+def bake_ao(obs, size, name, reach=1.2):
+    """Ambient occlusion over `reach` metres into one shared lightmap UV of these objects, whatever stands in the scene
+    throwing shade; the picture's path."""
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
     sc.cycles.samples = SAMPLES
     sc.cycles.seed = 42
     sc.world = sc.world or bpy.data.worlds.new('w')
-    sc.world.light_settings.distance = 1.2
-    # the ground under it, as an occluder only (contact shade at the foot)
-    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0))
-    ground = [bpy.context.active_object]
-    for u, v, r, h in near:                      # (what stands beside it, an occluder only)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r, depth=h, location=(u, -v, h / 2))
-        ground.append(bpy.context.active_object)
+    sc.world.light_settings.distance = reach
     for ob in obs:
         ob.data.uv_layers.new(name='bake')
     bpy.ops.object.select_all(action='DESELECT')
@@ -558,6 +553,18 @@ def bake(obs, size, name, near=()):
     img.filepath_raw = path; img.file_format = 'PNG'
     sc.render.image_settings.color_mode = 'BW'
     img.save()
+    return path
+
+
+def bake(obs, size, name, near=()):
+    """Short-range ambient occlusion (1.2 m) into one shared lightmap UV of the building's pieces."""
+    # the ground under it, as an occluder only (contact shade at the foot)
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0))
+    ground = [bpy.context.active_object]
+    for u, v, r, h in near:                      # (what stands beside it, an occluder only)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r, depth=h, location=(u, -v, h / 2))
+        ground.append(bpy.context.active_object)
+    path = bake_ao(obs, size, name)
     for o in ground: bpy.data.objects.remove(o)
     return path
 
@@ -638,4 +645,5 @@ def main():
     json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 
 
-main()
+if __name__ == '__main__':
+    main()

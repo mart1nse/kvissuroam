@@ -2058,6 +2058,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         g.userData.veloHoles = g.index;
         const { center: o, radius: r } = g.boundingSphere;
         if (o.x + r < hx0 || o.x - r > hx1 || o.z + r < hz0 || o.z - r > hz1) continue;
+        world.plainTile?.(ch);                         // (drawn whole here, its list changed by nothing but this: groundlod.js)
         const P = g.attributes.position.array, I = g.index.array, keep = new I.constructor(I.length);
         let n = 0;
         for (let t = 0; t < I.length; t += 3) {
@@ -2065,7 +2066,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
           if (holes.tri(P[a], P[a + 2], P[b], P[b + 2], P[c], P[c + 2])) continue;
           keep[n++] = I[t]; keep[n++] = I[t + 1]; keep[n++] = I[t + 2];
         }
-        if (n < I.length) { g.setIndex(new THREE.BufferAttribute(keep.slice(0, n), 1)); g.userData.veloHoles = g.index; return; }   // (one a call)
+        if (n < I.length) { g.setIndex(new THREE.BufferAttribute(keep.slice(0, n), 1)); g.userData.veloHoles = g.index; g.userData.ownIndex = true; return; }   // (one a call)
       }
     }
   }

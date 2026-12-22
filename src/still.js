@@ -212,6 +212,8 @@ function filled(o) {
 }
 THREE.Frustum.prototype.intersectsObject = function (o) {
   if (!hz.on) return plainHit.call(this, o) && filled(o);
+  // (what casts a shadow for something else and is never seen itself: src/cars/carshadow.js)
+  if (o.userData.shadowOnly === true && (hz.side || hz.main === null || this === hz.main)) return false;
   // (as three.js's own: the object's bounding sphere, or its geometry's, in the world)
   if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); hs.copy(o.boundingSphere); }
   else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); hs.copy(g.boundingSphere); }

@@ -441,6 +441,8 @@ def road_w(k, g):
 # Raatihuoneenkatu from the town hall along the market square's north side (setts) and on west as the walking street
 # (granite pavers); and the market square itself (setts). Game metres.
 STONE_STREET = LineString([(2627.8, 906.3), (2561.2, 928.5), (2495.4, 952.9), (2496.7, 958.6), (2437.9, 981.0), (2374.9, 1003.5)]).buffer(4.0)
+# (and Palokunnankatu between Linnankatu and Rauhankatu, grey setts in Martin's street pictures of 22 Dec 2026)
+STONE_STREET = STONE_STREET.union(LineString([(2662.9, 1004.4), (2732.9, 977.1), (2785.9, 957.9)]).buffer(4.0))
 STONE_SQUARE = Polygon([(2468.5, 865.5), (2593.0, 817.5), (2623.0, 903.5), (2498.0, 948.0)])
 def stone(g):
     return g.within(STONE_STREET)

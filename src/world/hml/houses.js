@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
+import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 
 // by recipe (tools/fin/houses.py RECIPES): shed, villa, rinta, brick, modern, mbrick, oldblock, fifties, element, eighties,
 // newblock, hall, public, church, office
@@ -80,13 +81,15 @@ function* geometrySteps(sector, hg) {
   const { nv, buf, offset } = sector.buildings;
   const pq = new Int16Array(buf.slice(offset, offset + nv * 6)), nq = new Int8Array(buf, offset + nv * 6, nv * 3);
   const cq = new Uint8Array(buf, offset + nv * 9, nv * 3), kq = new Uint8Array(buf, offset + nv * 12, nv), bq = new Int16Array(buf.slice(offset + nv * 13, offset + nv * 15));
-  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), aW = new Int16Array(nv * 4), aN = new Uint16Array(nv * 4);
-  const D = { pq, kq, bq };
+  // (a wall's two triangles share their corners, a roof's those of one plane: 28 bytes a corner and 6 or 12 a triangle where
+  // every triangle had three of 36, about half of it; 1.25 cm steps from the square's middle, src/world/housecells.js)
+  const G = { n: 0, k: 0, pos: new Int16Array(nv * 4), nor: new Int8Array(nv * 4), col: new Uint8Array(nv * 4), aW: new Int16Array(nv * 4), aN: new Uint16Array(nv * 4), idx: new (nv > 65535 ? Uint32Array : Uint16Array)(nv) };
+  const { pos, nor, col, aW, aN } = G, D = { pq, kq, bq };
   const clamp = (v) => Math.max(-32767, Math.min(32767, Math.round(v)));
   const house = (i0, i1) => {
-    const rec = kq[i0] >> 3, { y0, seed } = footOf(D, sector, hg, i0, i1);
+    const rec = kq[i0] >> 3, { y0, seed } = footOf(D, sector, hg, i0, i1), first = G.n;
     for (let i = i0; i < i1;) {
-      const part = kq[i] & 7, wall = part !== 1 && part !== 3, quad = wall && part !== 4, m = Math.min(i1 - i, quad ? 6 : 3), a = i * 3, b = a + 3;
+      const from = G.n, part = kq[i] & 7, wall = part !== 1 && part !== 3, quad = wall && part !== 4, m = Math.min(i1 - i, quad ? 6 : 3), a = i * 3, b = a + 3;
       let ux = 0, uz = 0, Lc = 0, top = 0, n = 0, every = 0, off = 0, nf = 1;
       if (wall) {
         ux = (pq[b] - pq[a]) * 0.05; uz = (pq[b + 2] - pq[a + 2]) * 0.05;
@@ -99,13 +102,21 @@ function* geometrySteps(sector, hg) {
         else if (part === 4) { const ap = ((pq[a + 6] - pq[a]) * 0.05 * ux + (pq[a + 8] - pq[a + 2]) * 0.05 * uz) / L; n = Math.abs(ap - 0.5) < 0.12 && pq[a + 7] * 0.01 - y0 - top > 1.9 && nq[a + 1] > 0 ? (L > 9 && pq[a + 7] * 0.01 - y0 - top > 3 ? 2 : 1) : 0; }
       }
       for (let k = i; k < i + m; k++) {
-        const q = k * 3, r = k * 4, x = pq[q] * 0.05, y = pq[q + 1] * 0.01, z = pq[q + 2] * 0.05;
-        pos[q] = x; pos[q + 1] = y; pos[q + 2] = z;
-        nor[r] = nq[q]; nor[r + 1] = wall ? 0 : nq[q + 1]; nor[r + 2] = nq[q + 2];
-        col[r] = cq[q]; col[r + 1] = cq[q + 1]; col[r + 2] = cq[q + 2]; col[r + 3] = kq[k];
-        aW[r] = wall ? clamp(((x - pq[a] * 0.05) * ux + (z - pq[a + 2] * 0.05) * uz) * 100) : 0;
-        aW[r + 1] = clamp((y - y0) * 100); aW[r + 2] = Lc; aW[r + 3] = clamp(top * 100);
-        aN[r] = n; aN[r + 1] = nf | seed << 8; aN[r + 2] = every; aN[r + 3] = off;
+        const q = k * 3, px = pq[q] * 4 - MID * SC, py = Math.round(pq[q + 1] * 0.8), pz = pq[q + 2] * 4 - MID * SC, nx = nq[q], ny = wall ? 0 : nq[q + 1], nz = nq[q + 2], c0 = cq[q], c1 = cq[q + 1], c2 = cq[q + 2], c3 = kq[k];
+        let v = -1;
+        for (let j = wall ? from : Math.max(first, G.n - 24), r = j * 4; j < G.n; j++, r += 4) {
+          if (pos[r] === px && pos[r + 1] === py && pos[r + 2] === pz && nor[r] === nx && nor[r + 1] === ny && nor[r + 2] === nz && col[r] === c0 && col[r + 1] === c1 && col[r + 2] === c2 && col[r + 3] === c3) { v = j; break; }
+        }
+        if (v < 0) {
+          const r = (v = G.n++) * 4, x = pq[q] * 0.05, z = pq[q + 2] * 0.05;
+          pos[r] = px; pos[r + 1] = py; pos[r + 2] = pz;
+          nor[r] = nx; nor[r + 1] = ny; nor[r + 2] = nz;
+          col[r] = c0; col[r + 1] = c1; col[r + 2] = c2; col[r + 3] = c3;
+          aW[r] = wall ? clamp(((x - pq[a] * 0.05) * ux + (z - pq[a + 2] * 0.05) * uz) * 100) : 0;
+          aW[r + 1] = clamp((pq[q + 1] * 0.01 - y0) * 100); aW[r + 2] = Lc; aW[r + 3] = clamp(top * 100);
+          aN[r] = n; aN[r + 1] = nf | seed << 8; aN[r + 2] = every; aN[r + 3] = off;
+        }
+        G.idx[G.k++] = v;
       }
       i += m;
     }
@@ -117,12 +128,19 @@ function* geometrySteps(sector, hg) {
     i = e;
     if (jobs.late()) yield;
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
-  g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true));
-  g.setAttribute('aW', new THREE.BufferAttribute(aW, 4));
-  g.setAttribute('aN', new THREE.BufferAttribute(aN, 4));
+  yield;
+  const g = new THREE.BufferGeometry(), own = (list, unit) => new THREE.BufferAttribute(list.slice(0, G.n * 4), 4, unit);
+  g.setAttribute('position', own(pos));
+  g.setAttribute('normal', own(nor, true));
+  g.setAttribute('aCol', own(col, true));
+  g.setAttribute('aW', own(aW));
+  g.setAttribute('aN', own(aN));
+  yield;
+  const sorted = new (G.n > 65535 ? Uint32Array : Uint16Array)(G.k), of = new Uint8Array(G.k / 3), at0 = cellPlaces();
+  sortCells(G, sorted, of, at0);
+  g.setIndex(new THREE.BufferAttribute(sorted, 1));
+  yield;
+  g.userData.cells = cellBounds(G, sorted, at0, 9000);
   return g;
 }
 
@@ -388,7 +406,7 @@ export function createHouses(world, hg) {
         attribute vec4 aCol; attribute vec4 aW; attribute vec4 aN;
         flat varying vec4 vCol; flat varying vec4 vN; flat varying float vSeed; varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vCol = aCol; vW = aW; vN = vec4(aN.x, mod(aN.y, 256.0), aN.zw); vLP = position; vLN = normal; vCam = cameraPosition - modelMatrix[3].xyz; vSeed = floor(aN.y / 256.0) / 127.0;`);
+        vCol = aCol; vW = aW; vN = vec4(aN.x, mod(aN.y, 256.0), aN.zw); vLP = position * ${(1 / SC).toFixed(5)} + vec3(${MID}.0, 0.0, ${MID}.0); vLN = normal; vCam = cameraPosition - modelMatrix[3].xyz + vec3(${MID}.0, 0.0, ${MID}.0); vSeed = floor(aN.y / 256.0) / 127.0;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${HEAD}`)
       .replace('#include <color_fragment>', BODY)
@@ -399,18 +417,21 @@ export function createHouses(world, hg) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += kGlow;`);
   };
+  const cells = createHouseCells();
   function* steps(sector) {
     if (!sector.buildings.nv) return null;
     const mesh = new THREE.Mesh(cardOnly(yield* geometrySteps(sector, hg)), mat);
-    mesh.position.set(sector.x0, 0, sector.z0);
+    mesh.position.set(sector.x0 + MID, 0, sector.z0 + MID);
+    mesh.scale.setScalar(1 / SC);
     mesh.updateMatrix();
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
-    mesh.name = 'hml houses'; mesh.userData.ahead = true;      // (up to 4 MB: sent before it is let in, src/warm.js)
-    return mesh;
+    mesh.name = 'hml houses'; mesh.userData.ahead = true;      // (up to 2 MB: sent before it is let in, src/warm.js)
+    return cells.kept(mesh, mesh, sector);
   }
   const build = (sector) => jobs.run(steps(sector));
   build.steps = steps;
   build.material = mat;
+  build.nearer = cells.nearer;      // (asked every frame: the squares near the car as their cells)
   return build;
 }

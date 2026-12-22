@@ -1711,6 +1711,24 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   Hämeenlinna's. None within 45 m of the lap: `node tools/tartu/walks-test.mjs`. A change goes into `tools/tartu/walks.py`,
   not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again.
 
+## The Tallinn remaster in Blender, behind `?fin=1` (22 Dec 2026)
+Martin: "start blender revamp also in tallinn. first up - focus on the velodrome and its elements. then the spawn area. then
+... all the POI points and all what has been created by hand previously. then ... the facades and real life location of and
+shape and size and visuals of sidewalk kerbs and streets. do not touch the pirita kose circuit as of yet in order to maintain
+lap time continuity", then "put tallinn revamp also behind fin=1". `TLN_PREVIEW` in `src/city.js` is the one switch
+(`?city=tallinn&fin=1`; `&blender=0` takes it off again); every piece of it asks that, and a plain Tallinn page asks for none
+of its files. How each tool works: `tools/tln/README.md`.
+- Nothing a car meets changes where laps are timed: the velodrome and the Pirita-Kose lap. `node tools/tln-parity.mjs` (dev
+  server, a minute a part: `area=velo`, `area=lap from= to=`) compares a plain page and a flagged one, the world and drives
+  through the game's own physics; `prove=1` adds a post and must find it. Run all of the lap before a merge that touches
+  anything near it. What the remaster sets down anew off both laps is a line in `NEW` there and in `START_NEW`.
+- Models: `tools/tln/blender/*.py` write `public/data/tln/bake/<name>.bin` (corners, their shade and colour baked in, no
+  pictures of their own); the game reads them with `bakedModels(name)` in a queued job (`src/world/tln/bake.js`) and sets them
+  down as one mesh a part or as copies. `things.py` has the furniture many places share. Stone, brick, boards and paving are
+  eleven tiling pictures all of Tallinn shares (`public/data/tiles/`, `tiled(material, kind)` in `src/world/tiles.js`): a new
+  wall takes one of those, never a picture of its own. `tools/bakelab.html` (dev server) shows a model by itself.
+- The solids a place had stay as they were beside a new shape, or its laps and jumps mean another place.
+
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -
 to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the

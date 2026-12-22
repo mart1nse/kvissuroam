@@ -95,6 +95,11 @@ export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
 // (the map squares of its old centre and Karlova, whose houses, kerbs and pavements are drawn as they stand there:
 // src/world/tartu/houses.js)
 export const HOUSE_SQUARES = new Set(['3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
+// Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
+// tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
+// again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):
+// what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
+export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts

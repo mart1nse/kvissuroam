@@ -24,7 +24,7 @@ import world
 
 E0, N0 = world.META['origin']['e'], world.META['origin']['n']
 S, G0 = world.S, world.G0
-T = Transformer.from_crs(4326, 3301, always_xy=True)
+T = Transformer.from_crs(4326, 3067 if world.CITY == 'hameenlinna' else 3301, always_xy=True)          # (Finland's grid, Estonia's)
 CAM_H = 1.5          # assumed camera height above the ground
 MAX_D = 42.0
 PER_BUILDING = 5
@@ -121,6 +121,9 @@ def select(B, heights, im):
             grid.setdefault(c, set()).add(i)
     picks = []
     for bi, b in enumerate(B):
+        if b.get('quiet'):                               # (only its walls in the way count: tools/fin/house-colours.py)
+            picks.append([])
+            continue
         W = b['walls']
         L = np.hypot(W[:, 2] - W[:, 0], W[:, 3] - W[:, 1])
         order = [i for i in np.argsort(-L) if L[i] >= 3.0][:8]

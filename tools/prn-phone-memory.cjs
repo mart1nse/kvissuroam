@@ -37,6 +37,13 @@ function hopsOf(R, every) {
   return out;
 }
 
+// (Hämeenlinna's routes have a point every 10 to 40 m, and each was a hop: 40 minutes; 22 Dec 2026)
+function thin(R, every) {
+  const out = [R[0]];
+  for (const q of R) if (Math.hypot(q[0] - out[out.length - 1][0], q[1] - out[out.length - 1][1]) >= every * 0.9) out.push(q);
+  return out;
+}
+
 // (extra: more of the address, e.g. rich=1 for the Audru circuit's trial of the richer look, 14 Dec 2026)
 async function measure({ port = 5198, part = 'both', extra = '', log = console.log } = {}) {
   const url = `http://localhost:${port}/?gfx=auto&${HML ? 'fin=1&city=hameenlinna' : 'audru=1&city=parnu'}${extra ? '&' + extra : ''}`;
@@ -117,7 +124,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       await p.waitForTimeout(15000);
       row('DRIVE (before the town)', await take());
       for (const name of TOWN) {
-        const hops = hopsOf(ROUTES[name], 120);
+        const hops = hopsOf(HML ? thin(ROUTES[name], 120) : ROUTES[name], 120);
         await p.evaluate(() => __perfPeak());
         const worst = await hop(hops);
         row(`then ${name} (${hops.length} hops)`, await take(), `   (most at a hop ${worst})`);

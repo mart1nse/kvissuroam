@@ -20,6 +20,7 @@ import struct
 import sys
 
 import bpy
+import numpy as np
 import bmesh
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
@@ -319,12 +320,157 @@ BUILDINGS = [('racecontrol', 'TOWER', race_control, 512), ('garages', 'GARAGES',
              ('standbay', stand_len, stand_bay, 512)]
 
 
+# ---- the track's furniture (stage three): one unit of each kind, swept along the rail and wall runs by the game
+# (src/world/hml/kitsweep.js), so a unit is made at the origin: u 0..unit along the run, v across (both faces alike),
+# y up from the ground. PAINT is no colour of its own: the game puts each section's colour there (blue, white,
+# galvanised), so one unit serves every run.
+PAINT = 0xff00ff
+
+
+def w_beam(k, u0, u1, y0, h, base, sg):
+    # a three-wave beam's face as a W: flange, ridge, valley, ridge, flange (depth out from the post line)
+    ys = [0, 0.14, 0.34, 0.5, 0.66, 0.86, 1]
+    ds = [0, 0.035, 0.042, 0.016, 0.042, 0.035, 0]
+    quads = []
+    for i in range(6):
+        a, b = y0 + ys[i] * h, y0 + ys[i + 1] * h
+        da, db = (base + ds[i]) * sg, (base + ds[i + 1]) * sg
+        quads.append([(u0, da, a), (u1, da, a), (u1, db, b), (u0, db, b)])
+    k.poly('metal', quads, PAINT, (0, sg, 0))
+
+
+def rail_unit(k, L, D):
+    """A 2 m piece of the circuit's three-beam rail: beams on both faces of a sigma post at u 0, spacer blocks."""
+    for y0 in (0.28, 0.52, 0.76):
+        for sg in (-1, 1):
+            w_beam(k, 0, L, y0, 0.22, 0.075, sg)
+    # the post: a sigma of steel 0.1 by 0.1 from under the ground to 1.0 m (one box: its folds are under 4 cm), its cap,
+    # and a spacer through it behind each beam
+    k.box('wall', -0.05, 0.05, -0.05, 0.05, -0.3, 1.0, COL['steel'])
+    k.box('wall', -0.055, 0.055, -0.056, 0.056, 1.0, 1.012, COL['steelDark'])
+    for y0 in (0.28, 0.52, 0.76):
+        k.box('wall', -0.04, 0.04, -0.076, 0.076, y0 + 0.05, y0 + 0.17, COL['steelDark'])
+
+
+def wall_unit(k, L, D):
+    """One 3 m panel of the stadium's wall as Martin's photos of the circuit show it (47225010, b18a660c in his
+    references, looked at only): three upright concrete slabs side by side, painted in one colour, two round holes high
+    up in each, a hair's joint between slabs, a wider one between panels, small notches at the foot, bare concrete on top."""
+    H, T = 1.1, 0.2
+    W = L / 3
+    for i in range(3):
+        g0, g1 = (0.012 if i == 0 else 0.004), (0.012 if i == 2 else 0.004)
+        u0, u1, ch = i * W + g0, (i + 1) * W - g1, 0.015
+        for sg in (-1, 1):
+            k.poly('wall', [
+                [(u0 + ch, sg * T, -0.3), (u1 - ch, sg * T, -0.3), (u1 - ch, sg * T, H - ch), (u0 + ch, sg * T, H - ch)],
+                [(u0, sg * (T - ch), -0.3), (u0 + ch, sg * T, -0.3), (u0 + ch, sg * T, H - ch), (u0, sg * (T - ch), H - ch)],
+                [(u1 - ch, sg * T, -0.3), (u1, sg * (T - ch), -0.3), (u1, sg * (T - ch), H - ch), (u1 - ch, sg * T, H - ch)],
+                [(u0 + ch, sg * T, H - ch), (u1 - ch, sg * T, H - ch), (u1 - ch, sg * (T - ch), H), (u0 + ch, sg * (T - ch), H)]], PAINT, (0, sg, 0.01))
+            for f in (0.27, 0.73):
+                uc, yc, r, n = u0 + (u1 - u0) * f, 0.84, 0.055, 8
+                ring = [(uc + r * math.cos(2 * math.pi * (q + 0.5) / n), yc + r * 1.25 * math.sin(2 * math.pi * (q + 0.5) / n)) for q in range(n)]
+                k.poly('slats', [[(u, sg * (T + 0.003), y) for u, y in ring]], 0x23262c, (0, sg, 0))
+                # (the hole's lit lower lip)
+                k.poly('slats', [[(uc - r * 0.75, sg * (T + 0.005), yc - r * 1.05), (uc + r * 0.75, sg * (T + 0.005), yc - r * 1.05), (uc + r * 0.55, sg * (T + 0.005), yc - r * 0.7), (uc - r * 0.55, sg * (T + 0.005), yc - r * 0.7)]], 0x8d8c90, (0, sg, 0))
+            # the notch at the foot, by the slab's middle
+            um = (u0 + u1) / 2
+            k.poly('slats', [[(um - 0.07, sg * (T + 0.003), -0.05), (um + 0.07, sg * (T + 0.003), -0.05), (um + 0.05, sg * (T + 0.003), 0.07), (um - 0.05, sg * (T + 0.003), 0.07)]], 0x23262c, (0, sg, 0))
+        k.poly('wall', [[(u0, -(T - ch), H), (u1, -(T - ch), H), (u1, T - ch, H), (u0, T - ch, H)]], COL['concrete'], (0, 0, 1))
+        for uu, so in ((u0, -1), (u1, 1)):
+            if (i == 0 and so < 0) or (i == 2 and so > 0):
+                k.poly('wall', [[(uu, -(T - ch), -0.3), (uu, T - ch, -0.3), (uu, T - ch, H), (uu, -(T - ch), H)]], COL['concrete'], (so, 0, 0))
+
+
+def lathe(k, kind, cu, cv, prof, n, col, turn=0.0):
+    """A round thing about an upright axis at (cu, cv): prof is (radius, height) from the foot up, smooth across."""
+    verts = [(cu + r * math.cos(2 * math.pi * i / n + turn), cv + r * math.sin(2 * math.pi * i / n + turn), y) for r, y in prof for i in range(n)]
+    faces, outs = [], []
+    for j in range(len(prof) - 1):
+        dr, dy = prof[j + 1][0] - prof[j][0], prof[j + 1][1] - prof[j][1]
+        for i in range(n):
+            a = 2 * math.pi * (i + 0.5) / n + turn
+            faces.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
+            outs.append((math.cos(a) * dy, math.sin(a) * dy, -dr))
+    k.parts[kind].append(('smooth', (verts, faces, outs), col))
+
+
+def tyre_unit(k, L, D):
+    """A stack of four road tyres 0.62 m across: each a round shoulder and tread, a deep crease between two."""
+    prof = []
+    for t in range(4):
+        y = t * 0.22
+        prof += [(0.262, y), (0.305, y + 0.045), (0.31, y + 0.11), (0.305, y + 0.175)]
+    prof.append((0.262, 0.88))
+    lathe(k, 'wall', 0, 0, prof, 10, PAINT)
+    lathe(k, 'wall', 0, 0, [(0.262, 0.88), (0.19, 0.872), (0.185, 0.80), (0.24, 0.74)], 10, PAINT)
+    lathe(k, 'slats', 0, 0, [(0.24, 0.74), (0.001, 0.70)], 10, 0x17181b)
+
+
+def fence_unit(k, L, D):
+    """A post of the catch fence behind the pit wall: a galvanised angle 3.3 m tall on a foot plate, clamps for the mesh."""
+    k.box('metal', -0.03, 0.03, -0.006, 0.006, -0.3, 3.3, COL['steel'])
+    k.box('metal', -0.03, -0.018, -0.045, 0.006, -0.3, 3.3, COL['steel'])
+    k.box('wall', -0.09, 0.09, -0.09, 0.09, -0.1, 0.03, COL['concrete'])
+    for y in (0.3, 1.25, 2.2, 3.15):
+        k.box('slats', -0.036, 0.036, 0.004, 0.02, y, y + 0.05, COL['steelDark'])
+
+
+def lamp_unit(k, L, D):
+    """The paddock's lamp post as in his photo of the grid: a round brown pole, a thin pale arm curving out of its top
+    over the wall (+v, towards the track), a flat head."""
+    lathe(k, 'wall', 0, 0, [(0.17, -0.3), (0.165, 0.0), (0.10, 10.0)], 10, 0x8a6b5c)
+    lathe(k, 'wall', 0, 0, [(0.10, 10.0), (0.001, 10.05)], 10, 0x6d5449)
+    lathe(k, 'metal', 0, 0, [(0.12, 9.45), (0.12, 9.6)], 10, COL['alu'])
+    # the arm: a tube up out of the pole and over in a quarter bend, then level
+    path = [(0.0, 9.6), (0.02, 10.35), (0.12, 10.62), (0.35, 10.78), (0.7, 10.84), (1.9, 10.9)]
+    n, r = 6, 0.035
+    verts, faces, outs = [], [], []
+    for j, (v, y) in enumerate(path):
+        a, b = path[max(0, j - 1)], path[min(len(path) - 1, j + 1)]
+        tv, ty = b[0] - a[0], b[1] - a[1]; l = math.hypot(tv, ty); tv /= l; ty /= l
+        for i in range(n):
+            q = 2 * math.pi * i / n
+            verts.append((r * math.cos(q), v - ty * r * math.sin(q), y + tv * r * math.sin(q)))
+    for j in range(len(path) - 1):
+        cv, cy = (path[j][0] + path[j + 1][0]) / 2, (path[j][1] + path[j + 1][1]) / 2
+        for i in range(n):
+            f = (j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)
+            m = [sum(verts[x][c] for x in f) / 4 for c in range(3)]
+            faces.append(f); outs.append((m[0], m[1] - cv, m[2] - cy))
+    k.parts['metal'].append(('smooth', (verts, faces, outs), COL['alu']))
+    k.box('metal', -0.14, 0.14, 1.75, 2.45, 10.86, 10.96, COL['alu'])
+    k.box('slats', -0.11, 0.11, 1.8, 2.38, 10.845, 10.86, 0xf4efdc)
+
+
+def marshal_unit(k, L, D):
+    """A marshal's post: a slab, a square post with its number plate's frame (the game puts the number on), the flag box
+    with its lid and flag sticks, a fire extinguisher on a hook."""
+    k.box('wall', -0.95, 0.45, -0.4, 0.4, -0.15, 0.05, COL['concrete'])
+    k.box('metal', -0.045, 0.045, -0.045, 0.045, 0.05, 2.3, COL['steel'])
+    k.box('metal', -0.055, 0.055, -0.055, 0.055, 2.3, 2.32, COL['steelDark'])
+    k.box('metal', -0.34, 0.34, 0.05, 0.075, 1.74, 2.26, COL['steel'])
+    k.box('metal', -0.82, -0.28, -0.2, 0.17, 0.09, 0.5, 0xd9743a)                       # the flag box, orange
+    k.box('metal', -0.84, -0.26, -0.22, 0.19, 0.5, 0.545, 0xb85f2f)                     # its lid
+    for u in (-0.78, -0.36):
+        k.box('metal', u, u + 0.05, -0.18, 0.15, 0.05, 0.09, COL['steelDark'])          # its feet
+    k.box('slats', -0.62, -0.48, 0.17, 0.185, 0.4, 0.45, COL['steelDark'])
+    lathe(k, 'metal', 0.17, 0.02, [(0.075, 0.42), (0.08, 0.46), (0.08, 0.86), (0.055, 0.93), (0.022, 0.95), (0.022, 1.0)], 8, 0xc0463f)
+    k.box('metal', 0.045, 0.1, 0.0, 0.03, 0.84, 0.9, COL['steelDark'])
+
+
+# (name, recipe, the unit's length along a run, the shade picture's size, what else throws shade there: (u, v, r, height))
+FURNITURE = [('rail', rail_unit, 2.0, 256, []), ('wallblock', wall_unit, 3.0, 256, []),
+             ('tyres', tyre_unit, 0.64, 256, [(-0.64, 0, 0.3, 0.88), (0.64, 0, 0.3, 0.88)]),
+             ('fencepost', fence_unit, 2.0, 128, []), ('lamppost', lamp_unit, 1.0, 256, []), ('marshal', marshal_unit, 1.0, 256, [])]
+
+
 def srgb(hexv):
     c = [((hexv >> s) & 255) / 255 for s in (16, 8, 0)]
     return c
 
 
-def make_object(name, parts):
+def make_object(name, parts, ground=0.0):
     bm = bmesh.new()
     colours = bm.loops.layers.color.new('col')
     closed, open_ = [], []
@@ -339,6 +485,14 @@ def make_object(name, parts):
                 face = bm.faces.new([vs[i] for i in f])
                 for l in face.loops: l[colours] = c
                 closed.append(face)
+        elif kind == 'smooth':
+            verts, fs, outs = geo
+            vs = [bm.verts.new((u, -v, y)) for u, v, y in verts]
+            for f, out in zip(fs, outs):
+                face = bm.faces.new([vs[i] for i in f])
+                face.smooth = True
+                for l in face.loops: l[colours] = c
+                open_.append((face, out))
         else:
             out = rest[0] if rest else None
             for q in geo:
@@ -353,7 +507,7 @@ def make_object(name, parts):
     for f, (ou, ov, oy) in open_:
         if f.normal.x * ou - f.normal.y * ov + f.normal.z * oy < 0: f.normal_flip()
     bm.normal_update()
-    gone = [f for f in bm.faces if max(v.co.z for v in f.verts) < 0.02 or (f.normal.z < -0.9 and f.calc_center_median().z < 0.1)]
+    gone = [f for f in bm.faces if max(v.co.z for v in f.verts) < ground + 0.02 or (f.normal.z < -0.9 and f.calc_center_median().z < ground + 0.1)]
     bmesh.ops.delete(bm, geom=gone, context='FACES_ONLY')
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     me = bpy.data.meshes.new(name)
@@ -363,18 +517,16 @@ def make_object(name, parts):
     return ob
 
 
-def bake(obs, size, name):
-    """Short-range ambient occlusion (1.2 m) into one shared lightmap UV of the building's pieces."""
+def bake_ao(obs, size, name, reach=1.2):
+    """Ambient occlusion over `reach` metres into one shared lightmap UV of these objects, whatever stands in the scene
+    throwing shade; the picture's path."""
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
     sc.cycles.samples = SAMPLES
     sc.cycles.seed = 42
     sc.world = sc.world or bpy.data.worlds.new('w')
-    sc.world.light_settings.distance = 1.2
-    # the ground under it, as an occluder only (contact shade at the foot)
-    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0))
-    ground = bpy.context.active_object
+    sc.world.light_settings.distance = reach
     for ob in obs:
         ob.data.uv_layers.new(name='bake')
     bpy.ops.object.select_all(action='DESELECT')
@@ -401,8 +553,30 @@ def bake(obs, size, name):
     img.filepath_raw = path; img.file_format = 'PNG'
     sc.render.image_settings.color_mode = 'BW'
     img.save()
-    bpy.data.objects.remove(ground)
     return path
+
+
+def bake(obs, size, name, near=()):
+    """Short-range ambient occlusion (1.2 m) into one shared lightmap UV of the building's pieces."""
+    # the ground under it, as an occluder only (contact shade at the foot)
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0))
+    ground = [bpy.context.active_object]
+    for u, v, r, h in near:                      # (what stands beside it, an occluder only)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=r, depth=h, location=(u, -v, h / 2))
+        ground.append(bpy.context.active_object)
+    path = bake_ao(obs, size, name)
+    for o in ground: bpy.data.objects.remove(o)
+    return path
+
+
+def open_spot(path):
+    """The middle of the shade picture's lightest 5 by 5 pixels (u, v from the foot)."""
+    img = bpy.data.images.load(path)
+    w, h = img.size
+    px = np.array(img.pixels[:]).reshape(h, w, 4)[:, :, 0]
+    low = np.min([px[2 + dy:h - 2 + dy, 2 + dx:w - 2 + dx] for dy in range(-2, 3) for dx in range(-2, 3)], axis=0)
+    y, x = np.unravel_index(int(np.argmax(low)), low.shape)
+    return ((x + 2.5) / w, (y + 2.5) / h)
 
 
 def export(obs, path):
@@ -417,8 +591,8 @@ def export(obs, path):
         col = me.color_attributes['col'].data
         rows = []
         for t in me.loop_triangles:
-            n = t.normal
             for li in t.loops:
+                n = me.corner_normals[li].vector          # (a flat face's own, a round thing's smooth one)
                 l = me.loops[li]; p = me.vertices[l.vertex_index].co
                 c = col[li].color
                 q = uv[li].uv
@@ -436,7 +610,8 @@ def export(obs, path):
 def main():
     os.makedirs(OUT, exist_ok=True)
     man = {'recipe': RECIPE, 'samples': SAMPLES, 'blender': bpy.app.version_string, 'buildings': {}}
-    for name, const, fn, size in BUILDINGS:
+    if '--furniture' in args: man = json.load(open(os.path.join(OUT, 'manifest.json')))
+    for name, const, fn, size in ([] if '--furniture' in args else BUILDINGS):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         L, D = const() if callable(const) else outline(const)
         k = Kit(); fn(k, L, D)
@@ -450,7 +625,25 @@ def main():
         h = hashlib.sha1(open(bin_path, 'rb').read() + open(ao, 'rb').read()).hexdigest()[:12]
         man['buildings'][name] = {'len': round(L, 3), 'depth': D, 'tris': tris, 'bin': os.path.getsize(bin_path), 'ao': os.path.getsize(ao), 'aoSize': size, 'hash': h}
         print(name, man['buildings'][name], flush=True)
+    man['furniture'] = {}
+    for name, fn, unit, size, near in FURNITURE:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        k = Kit(); fn(k, unit, 1)
+        obs = [make_object(name + '-' + kind, k.parts[kind]) for kind in ('wall', 'metal') if k.parts[kind]]
+        fine = [make_object(name + '-slats', k.parts['slats'])] if k.parts['slats'] else []
+        ao = bake(obs, size, name, near)
+        bin_path = os.path.join(OUT, name + '.bin')
+        # (what is too fine for the shade reads one open spot of it: the game draws a unit's own colours as one piece)
+        lit = open_spot(ao)
+        for ob in fine:
+            layer = ob.data.uv_layers.new(name='bake')
+            for d in layer.data: d.uv = lit
+        tris = export(obs + fine, bin_path)
+        h = hashlib.sha1(open(bin_path, 'rb').read() + open(ao, 'rb').read()).hexdigest()[:12]
+        man['furniture'][name] = {'unit': unit, 'pieces': len(obs) + len(fine), 'tris': tris, 'bin': os.path.getsize(bin_path), 'ao': os.path.getsize(ao), 'aoSize': size, 'hash': h}
+        print(name, man['furniture'][name], flush=True)
     json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 
 
-main()
+if __name__ == '__main__':
+    main()

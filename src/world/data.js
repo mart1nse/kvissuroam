@@ -6,6 +6,7 @@ import { topAt } from '../cars/tops.js';
 import { DATA } from '../city.js';
 import { askPave } from './tln/pavefile.js';
 import { packAreas } from './rings.js';
+import { VEC_FILE, VEC_PACK, decodeVectors } from './vecpack.js';
 const BASE = DATA;              // (this city's map: src/city.js)
 
 // A map file that stops coming is asked for again (Martin, 16 Dec 2026: "the initial game loading screen sometimes get
@@ -54,6 +55,14 @@ async function fetchBuf(name) {
 
 async function fetchJson(name) {
   return JSON.parse(new TextDecoder().decode(await fetchSure(name)));
+}
+
+// (the whole map's roads, water and areas: the packed file, a half to two fifths of the JSON's size over the wire, or the JSON)
+async function fetchVectors() {
+  if (VEC_PACK) {
+    try { return decodeVectors(await fetchBuf(VEC_FILE)); } catch (err) { console.warn(err); }
+  }
+  return fetchJson('vectors.json');
 }
 
 export const SURFACE = { GRASS: 0, PAVED: 1, GRAVEL: 2, DIRT: 3, WATER: 4 };
@@ -115,7 +124,7 @@ export async function loadWorldData(onProgress = () => {}) {
   let done = 0;
   const tick = (p) => p.then((v) => { onProgress(++done / 4); return v; });
   const [meta, coarseBuf, vectors, walls] = await Promise.all([
-    tick(fetchJson('meta.json')), tick(fetchBuf('coarse.bin')), tick(fetchJson('vectors.json')),
+    tick(fetchJson('meta.json')), tick(fetchBuf('coarse.bin')), tick(fetchVectors()),
     tick(fetchJson('walls.json').catch(() => null)),       // real wall colours, optional
   ]);
   packAreas(vectors.areas ||= []);                         // (their outlines as numbers, not a list a point: rings.js)

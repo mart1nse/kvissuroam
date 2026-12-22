@@ -28,9 +28,23 @@ line and again before the PR. The sections under it say why and how; this is wha
   `ringIndex(ring)` (`src/world/ringindex.js`, a lake's shore 17 to 0.4 microseconds); the map's area outlines are lists of numbers, not a
   list a point (`src/world/rings.js`: a phone's scripts 68 to 47 MB there; `ringBox`, `ringPath`, `ringPoints` read both kinds).
 - What is behind is drawn last (`src/world/backdrop.js`; `?backdrop=0`): the solid things first, then the sharp ground, the far ground at the
-  picture's far end, the sky: their programs are the heaviest of a frame and were worked out under every house and tree. 10 to 20 % of a frame on the
-  software card in Hämeenlinna and on the lap, the same picture to the pixel. So a solid thing that writes no depth would be painted over
-  by them: a flat mark on the ground is see-through (`transparent: true`), as they all are.
+  picture's far end, the sky: their programs are the heaviest of a frame and were worked out under every house and tree. Some 5 % of a frame on the
+  software card in Hämeenlinna (0 to 14 by the view; a tenth in Pärnu's old town), the same picture to the pixel. So a solid thing that
+  writes no depth would be painted over by them: a flat mark on the ground is see-through (`transparent: true`), as they all are.
+- The sharp ground is drawn in as few triangles as the eye can tell apart (`src/world/groundlod.js`; `?groundlod=0`; the same night, every
+  city): a tile's list of triangles is written again as the camera goes, squares of 16 m in blocks of 1 to 8 cells, the largest that stays
+  within about a pixel; near the car all of it, the points untouched. A half to nine tenths of what the ground drew went (Hämeenlinna's
+  centre 354 to 114 thousand, Rapla 156 to 47). A place that cuts a hole in a tile's own list calls `world.plainTile(tile)` first and marks
+  the shape `userData.ownIndex` (the velodrome's tunnels): that tile stays whole. What lies ON the ground needs nothing: the ground is
+  pushed back by what a pixel's error can bring it forward (`pushBack`).
+- The player's own car casts its shadow from light stand-ins (`src/cars/carshadow.js`; `?carshadow=0`): it was nine tenths of a phone's
+  shadow pass. A piece that only the shadow pass is to draw says `userData.shadowOnly = true` (`src/still.js`).
+- A city's vectors.json goes to a player's page packed (`vectors.kvv`: points as steps in tenths of a metre, `src/world/vecpack.js`;
+  `?vecpack=0`): 2.5 to 1.0 MB over the wire in Hämeenlinna, 3.1 to 1.7 in Tallinn, 1.5 to 0.8 in Tartu, and no list a point made on the
+  way. The build and the dev server make it from the JSON (`tools/vite-vectors.mjs`): nothing to do after a bake, and it is not in the repository.
+- The ground's program reads a picture only where its weight is over nothing (the edges' noises, the cracks, the blades, the wood's and the
+  driven masks: up to 9 of a phone's 39 reads a pixel). A new line there asks for its weight first, and its branch's edge is where that
+  weight comes to nothing (inside a branch no mipmap level is sure at the edge).
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
   canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
   computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG

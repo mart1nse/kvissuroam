@@ -183,3 +183,7 @@ raised pavements (the game has those only as hand-built `addBump`s).
 - Two stations' canopies (ABC Tiiriö, Aulangontie) are blocks in the map (the register's roofed areas are buildings
   there): their kit bands the block. Opening them up needs the bake to tell a canopy from a house.
 - Teboil is winding down in 2026; what the two Teboil stations wear now is asked of ChatGPT (agents/to-chatgpt.md).
+- ChatGPT's check of them (22 Dec 2026, agents/from-chatgpt.md): Hämeensaari's Teboil shut on 20 Nov 2025 and stands as
+  a closed station (the `closed` kit: canopy and pumps, every board blank); Hätilä's stays Teboil Express while it is
+  listed; St1 Tiiriö and two more Neste Express (Katsastusmiehentie 6, Liikekatu 1) placed by their addresses on
+  Digiroad's links (`ENS_TALO_*` / `VIIM_TAL_*`) and the air photo; Delta is Hedin Automotive, Asko/Sotka's sign gone.

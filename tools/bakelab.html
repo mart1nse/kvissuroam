@@ -1,0 +1,24 @@
+<!-- Bake lab: a place's Blender models on their own (src/world/tln/bake.js), for looking at them while they are made.
+     /tools/bakelab.html?city=tallinn&name=velodrome&models=grandstand,west&cam=x,y,z,tx,ty,tz on the dev server. -->
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { bakedModels, bakedMesh } from '../src/world/tln/bake.js';
+import { createLights } from '../src/world/sky.js';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(q.get('bg') || '#c9b6dc');
+createLights(scene, 0);
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 50), W / H, 0.1, 3000);
+const run = async (gen) => { for (;;) { const r = gen.next(); if (r.done) return r.value; await new Promise((ok) => setTimeout(ok, r.value === 'wait' ? 30 : 0)); } };
+const M = await run(bakedModels(q.get('name') || 'velodrome'));
+const want = q.get('models')?.split(',') || Object.keys(M);
+let at = 0;
+for (const n of want) { for (const { part, geo } of M[n]) scene.add(bakedMesh(part, geo, { shadows: true, x: q.has('apart') ? at : 0, yaw: +(q.get('yaw') || 0) })); at += +(q.get('apart') || 0); }
+if (q.has('ground')) scene.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2).translate(0, +q.get('ground'), 0), new THREE.MeshLambertMaterial({ color: 0x8d8a92 })));
+window.__look = (c, fov) => { if (fov) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3], c[4], c[5]); renderer.render(scene, cam); };
+__look((q.get('cam') || '0,20,-40,0,8,50').split(',').map(Number));
+window.__done = true;
+</script></body></html>

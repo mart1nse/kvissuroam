@@ -85,7 +85,7 @@ const HALL = [[159.0, 140.2], [177.8, 170.2], 15.2];               // the green-
 const GARAGES = [[19.4, 69.9], [26.3, 135.2], 5.6];                // the long narrow paddock structure (FID 8466), doors east
 const SOUTH = [[99.5, 228.3], [69.6, 217.9], 10.0];                // the south-end building's lower part (FID 8465), glazed north
 const SOUTH_HI = [[90.9, 236.0], [71.5, 229.2], 11.6];             // and its two-storey block, 5.5 to 6 m
-const STAND = [[85.4, 70.4], [125.8, 133.3], 12.1];                // the grandstand, front edge along the straight, 12 m deep
+export const STAND = [[85.4, 70.4], [125.8, 133.3], 12.1];                // the grandstand, front edge along the straight, 12 m deep
 const BOARDS = [[-42.9, 102.5], [-86.7, 25.0]];                    // the white boards west of the paddock loop, bleachers east
 
 // what stops a car: each building's box (no height of its own: src/world/data.js addSolids)

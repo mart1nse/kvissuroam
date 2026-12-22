@@ -1664,6 +1664,13 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   down the hill"): after every bake of the city, `ahvenisto-aprons.py` and `ahvenisto-photo.py`, then the KTX2 and
   `ahvenisto-grass.py` (`tools/fin/README.md`); and the ground's program draws tussocks over it out to 300 m (`FIN_SWARD`,
   the field's own picture read again at 17 and 29 m; `?sward=0`).
+- The circuit's life (22 Dec 2026; Martin: "list the 10 things that would make the whole track experience more life-like, with
+  still including a bit of artsy film like look ... implement them"; `tools/fin/README.md` has all ten and their switches): people,
+  tents, vans, flags, swans and birds are one file of Blender units (`tools/fin/blender/life.py`) laid by rule in
+  `src/world/hml/life.js`, merged by squares of ground and moved by one program from the clock and the car's place: nothing on
+  the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; a crowd has a
+  whole form near and a 65-triangle one beyond (`within` / `beyond`, the same sphere); nothing with a real name, sponsor or face.
+  The film look's `halo` and `print` are 0 in every other city.
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 

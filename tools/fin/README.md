@@ -187,3 +187,11 @@ raised pavements (the game has those only as hand-built `addBump`s).
   a closed station (the `closed` kit: canopy and pumps, every board blank); Hätilä's stays Teboil Express while it is
   listed; St1 Tiiriö and two more Neste Express (Katsastusmiehentie 6, Liikekatu 1) placed by their addresses on
   Digiroad's links (`ENS_TALO_*` / `VIIM_TAL_*`) and the air photo; Delta is Hedin Automotive, Asko/Sotka's sign gone.
+
+## Raised sidewalks, the pilot block (22 Dec 2026; ChatGPT's plan, Martin's coordinator: "go ahead with the pilot block")
+- `src/world/hml/kerbwalk.js`: Palokunnankatu 7-14, both sides: a granite kerb 9 cm over the carriageway's edge (the
+  bake's road half-width, 3 m), a 3.4 m walk behind it falling 1.5 % to the gutter, its back going into the ground; down
+  to the street's level at both corners (the zebras) and to a 3 cm lip at the courtyard driveway on the north side.
+  Look only: heights, surfaces and the car untouched, so a tyre can sink into it (`?kerbwalk=0` without). Shots
+  `walkeye walklow walkkerb walkzebra walkdrive walktop`. Not yet: the corners' own curve round to the cross streets,
+  the walk's back to the house wall (a seam shows where it goes into the ground), more streets.

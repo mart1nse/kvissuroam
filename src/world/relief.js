@@ -124,7 +124,8 @@ function bar(G, F, s0, s1, y0, y1, n, col, ends = true) {
 // The window itself, frame, bars and panes at their real sharpness: the picture has some 4 cm a pixel, and from the pavement
 // its windows were blurs (22 Dec 2026, Martin: "review all the element sthat have been created by hand eralier"). The pane
 // a centimetre before the paint in the paint's own glass, dark under its head, the bars two more before it. Its colour is
-// glass's, so it mirrors the street (glassWin on the material, src/glass.js).
+// glass's, so it mirrors the street (glassWin on the material, src/glass.js), a little over half as much as elsewhere: seen
+// flat along a street a whole mirror of the front across it took a pane's own dark away, and it read as boarded up.
 const DEEP = 0.028;
 function pane(G, F, x0, y0, x1, y1, col, k0, k1) {
   quad(G, F, [x0, y0, 0.01], [x1, y0, 0.01], [x1, y1, 0.01], [x0, y1, 0.01], [0, 0, 1], col, 1);
@@ -139,7 +140,7 @@ function stile(G, F, x0, y0, x1, y1, col, up) {
     quad(G, F, [x1, y0, 0.01], [x1, y0, DEEP], [x1, y1, DEEP], [x1, y1, 0.01], RIGHT, col, 0.8);
   } else {
     quad(G, F, [x0, y1, 0.01], [x1, y1, 0.01], [x1, y1, DEEP], [x0, y1, DEEP], [0, 1, 0], col, 1);
-    quad(G, F, [x0, y0, 0.01], [x1, y0, 0.01], [x1, y0, DEEP], [x0, y0, DEEP], UNDER, col, 0.62);
+    quad(G, F, [x0, y0, 0.01], [x1, y0, 0.01], [x1, y0, DEEP], [x0, y0, DEEP], UNDER, col, 0.9);
   }
 }
 function sash(G, F, w) {
@@ -338,7 +339,7 @@ export function* addRelief(group, fronts, late) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
     g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(G.idx, 1) : new THREE.Uint16BufferAttribute(G.idx, 1));
     g.computeBoundingSphere();
-    if (!material) { material = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster'); material.userData.glassWin = true; }
+    if (!material) { material = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster'); material.userData.glassWin = 1.45; }
     const m = new THREE.Mesh(g, material);
     m.name = 'relief';
     m.receiveShadow = true;

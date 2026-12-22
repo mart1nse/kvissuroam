@@ -381,3 +381,5 @@ UNITS = [('casing', casing, None, True), ('casingGable', casing_gable, None, Tru
 
 if __name__ == '__main__':
     bake_units(UNITS, 'houseparts', OUT, flush=True)
+    from soften import soften
+    soften(OUT)

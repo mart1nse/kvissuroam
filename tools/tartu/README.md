@@ -30,6 +30,9 @@ After a new bake of one of the squares: 2 and 5 again. After a change to a stree
 - `src/world/tartu/houseparts.js` on `src/world/partkit.js` (`createPartCopies`: any list of Blender units as copies near the
   car). A wall that a place has painted by hand (`skinHouses`) gets none: the paint has its own windows (`frontAt` in
   `houseskin.js`), and depth from `src/world/relief.js`.
+- `src/world/relief.js`: the hand-painted fronts (`skinHouses`) in these squares keep their paint; on a computer their windows and
+  doors are drawn again as shapes over it (`sash`, `doorShape`), and those with a painted surround get the Blender one
+  (`kitFronts`, laid by houseparts.js). `tools/tartu/blender/soften.py` runs by itself after the parts' bake.
 - `src/world/hml/walks.js`: the stones, slabs, setts, grass strips; what is drawn is what `world.addBump` lifts the wheels by.
 
 ## Checks

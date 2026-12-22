@@ -48,9 +48,9 @@ for (const name of names.length ? names : Object.keys(VIEWS)) {
   }, V);
   // (till what stands there is in: the picture kept tiny meanwhile, software drawing is what takes the time)
   let was = -1;
-  for (let k = 0, same = 0; k < 40 && same < 4; k++) {
+  for (let k = 0, same = 0; k < 60 && same < 4; k++) {
     await p.waitForTimeout(700);
-    const n = await p.evaluate(() => { const i = __game.renderer.info; if ((__game.hmlParts?.()?.state ?? 2) !== 2) return -2; return i.memory.geometries * 1000 + i.memory.textures; });
+    const n = await p.evaluate(async () => { const i = __game.renderer.info, { jobs } = await import('/src/jobs.js'); if (jobs.pending > 0 || (__game.hmlParts?.()?.state ?? 2) !== 2) return -2; return i.memory.geometries * 1000 + i.memory.textures; });
     if (n === was && n > 0) same++; else { same = 0; was = n; }
   }
   await p.evaluate(({ e, t }) => { const h = (x, z) => __game.world.heightAt(x, z); window.__cam = [e[0], h(e[0], e[2]) + e[1], e[2], t[0], h(e[0], e[2]) + t[1], t[2], 62]; const c = __game.car, l = Math.hypot(t[0] - e[0], t[2] - e[2]); c.x -= (t[0] - e[0]) / l * 16; c.z -= (t[2] - e[2]) / l * 16; }, cam);      // (the car behind the camera: what is set on the houses goes by where it is)

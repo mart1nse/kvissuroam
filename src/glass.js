@@ -96,7 +96,7 @@ uniform float glassWin;
 		#ifdef USE_MAP
 		if ( glassWin > 0.5 && gb > 0.001 ) {
 			vec3 gq = textureLod( map, vMapUv, glod ).rgb;
-			gm = clamp( dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) / max( dot( gq, vec3( 0.3, 0.5, 0.2 ) ), 0.02 ), 0.45, 1.5 );
+			gm = clamp( dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) / max( dot( gq, vec3( 0.3, 0.5, 0.2 ) ), 0.02 ), 0.45, 1.5 ) * ( 2.0 - max( glassWin, 1.0 ) );      // (glassWin 1.4: a pane that mirrors six tenths)
 		}
 		#endif
 		float gk = mix( glassO, glassK, gw );
@@ -122,6 +122,6 @@ uniform float glassWin;
     shader.defines = { ...(shader.defines || {}), GLASS_ENV: '' };
     shader.uniforms.glassEnv = env; shader.uniforms.glassPrev = prev; shader.uniforms.glassFade = fade;
     shader.uniforms.glassGain = gain; shader.uniforms.glassK = GLASS; shader.uniforms.glassO = GLASS_OTHER;
-    shader.uniforms.glassWin = { value: this.userData?.glassWin ? 1 : 0 };
+    shader.uniforms.glassWin = { value: Number(this.userData?.glassWin || 0) };
   };
 }

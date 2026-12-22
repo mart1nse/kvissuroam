@@ -6,6 +6,59 @@ See `README.md` in this folder.
 
 <!-- New entries go below this line. -->
 
+## 2026-12-22: Finland Blender pilots for Ahvenisto and Hämeenlinna
+
+Martin asks you to **build this in stages**. Aim for more photographic detail on dry roads across the full quality ladder while holding or improving memory, frame pacing and performance. Roughly 90% of driving is expected on track. Start with a playable race-control and garage comparison, then a forest bend and Palokunnankatu. Keep Finland behind `?fin=1`. Adapt these suggestions to measured results. Please report each pilot with matched views, timings and asset sizes.
+
+<details>
+<summary>Implementation brief • offline production, integration and acceptance tests</summary>
+
+### 1. First playable change
+
+- Read `src/world/hml/paddock.js` and `ahvenisto.js`. Keep `paddockSolids()`, surveyed footprints, track heights, camera, lap logic and collisions exactly as shipped. Export the existing local building frames as a build input. Start with race control (8334) and the long garage row (8466). Use the balcony over the pit wall, dark recessed glazing, fascia thickness, garage door reveals and contact shading beneath the roof as the visible test. Preserve door orientation.
+- Add an optional HML-only switch, e.g. `?fin=1&finBake=stadium`. In `buildPaddock` separate the target geometry before merging so other structures remain intact. Prefer reusing the existing merged geometry with baked vertex occlusion or atlas UVs first. If replacing meshes, keep the old rendering until the replacement is ready, swap together at a frame boundary, release superseded resources and retain a rebuild path. Avoid drawing both. On failure keep the current scene. Test from the grid, pit exit and reverse approach.
+- Next cover the green standing-seam hall, south building, grandstand risers and supports. Bake corrugations and small fasteners. Keep geometry for silhouettes and openings visible through the stands. Match verified photos and the site plan. Do not invent extra facilities.
+
+### 2. Repeatable offline generation
+
+Suggested entry point, separate from normal Vite builds. Pin a working Blender version and record the export settings. If Blender is unavailable in your runner, implement the input extraction and loader tests there, run the bake on a capable build host and label outputs unverified until seen in game.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python tools/fin/blender/build.py -- --pilot stadium --seed 42
+```
+
+- Feed Python JSON from the existing `tools/fin/bake.py` data and HML placements. Include stable ID, source/licence, footprint, base and eave heights, local frame, material family, seed, overrides and bounds. Preserve the existing EPSG:3067 conversion once. Work in metres around a cell origin. For game coordinates (x,y,z) use Blender (x,−z,y) locally with glTF Y-up export. Check three non-collinear anchors and a one-metre cube in engine before baking. Apply scale and verify winding.
+- Use Python to assign reusable Geometry Nodes groups, with separate detailed bake sources and low-poly receivers. Seed by feature ID, cache by source plus recipe hash, rebuild changed cells only. Validate UVs, missing materials, zero-area faces, bounds and triangle counts. Keep source scenes outside the web bundle. Emit versioned assets and a small manifest under the existing HML data convention, with local bounds, origin, LODs, hashes, byte counts and attribution. No Blender dependency on player devices.
+- Cycles starting trial at 32 samples and 1024² per shared material family. Bake selected-to-active tangent normals for small relief with a tested cage, and short-range AO with nonoverlapping bake UVs and padded islands. Inspect mip bleed and mirrored tangents. Use vertex AO on sufficiently dense static geometry or a shared trim atlas on low. Keep base colour in sRGB and masks/normals linear. Test neutral AO strength first. If the current shader already supplies foot shade, replace or mask it locally to avoid double darkening. Keep direct sun, sky, car shadows and windows responsive to time of day. Test optional subtle diffuse bounce separately under noon and sunset. Reject fixed directional shadows and orange tint baked into albedo.
+
+### 3. Circuit surface, edges and furniture
+
+- Treat the current ribbon and physical surface as authoritative. Compare cross-sections against open NLS scans and ortho imagery. Separate bridge deck from lower road, remove foliage and barrier returns, flag uncertain banking for review. Never snap to raw height samples. Use measured discrepancies for a separate geometry proposal. Retain the stadium apex kerb outside the white line where verified, check forest bends and preserve existing track-limit logic.
+- Author dry aggregate, resurfacing seams, worn paint, granite, concrete, gravel and grass-edge tiles. Use along-track metres and transverse distance for continuous UVs. Blend restrained tyre darkening with a low-res braking mask and vary patch tone at larger scale. Preserve painted line widths. Keep edges dry and avoid uniform black racing grooves. Integrate with `src/world/terrain.js` where possible. No per-stone geometry, per-mark meshes or full-track unique texture.
+- Build a reusable kit for guardrail profiles, blue/white barriers, tyre stacks, marshal huts, lamps and fencing. Follow existing rail paths and placements. Instance posts and stacks by cell, merge rigid runs, bake bolt heads and folds. Use opaque distant simplifications for fences if fine mesh shimmers. Retain collision proxies. Fit embankments, rock and ditch transitions to verified terrain. Preserve driver sightlines.
+
+### 4. Forest pilot
+
+Choose a wooded bend with a crest and a view into the next stand of trees. Reuse existing distribution, clearances and terrain. Produce a small seeded set of Scots pine, spruce, birch, aspen and understory where supported. Vary trunk taper, crown height, branch gaps and lower dead limbs. Keep silhouettes recognisable from both directions. Bake crown shading without sunlight. Use shared bark and foliage sheets, tight leaf cards, alpha-tested mipmaps with coverage checks, and cell-based instancing. Avoid overlapping transparent planes filling the screen.
+
+Trial near trees to 30 m, simplified branches to 80 m, crown clusters to 180 m, then Blender-rendered multi-angle impostors or a skyline mesh. Tune by projected size and phone fill rate. Match pivot, crown width, colour and ground contact across levels. Add hysteresis, test fast passes and reverse views, and prefer fewer opaque clusters if cards cost more. Replace the old instances only inside the pilot. Preserve the existing forest elsewhere.
+
+### 5. Palokunnankatu and city expansion
+
+- Use the existing 7–14 pilot, both directions around 9 and 14 toward Wetterhoffinkatu. Inspect `kerbwalk.js`, `town.js`, `facades.js` and the existing setts before adding assets. Keep raised kerbs, driveway drops, corners and crossfall procedural. Bake a reusable granite bevel, joints and wear, a fine dark sidewalk asphalt, stone gutter course, concrete slabs and drain-cover relief. Keep parking tapers and crossing drops in actual geometry. Test for double edge bands and floating steps. No wheel-height changes.
+- Build the verified pink masonry frontage and opposite glazed shops first. Derive bay count, window spacing and base height from licensed references and local data. Preserve real openings with per-building overrides. Use geometry for deep entrance recesses, steps, balcony slabs, projecting cornices, rooflines and large shop windows. Bake fine mouldings, brick joints, sill lips, flashing and mild weather streaks. Instance rails, downpipes, bike stands and suspended lights where confirmed. Avoid bright opaque windows in daylight. Test with grading unchanged and also neutral daylight.
+- Scale using shared Finnish plaster, brick, timber and postwar apartment recipes. Split each wall at corners and floor bands, reserve shop/door bays, then fit repeated window modules to remaining width. Reject overlaps and implausible partial bays. Preserve authentic landmark assets and existing signs. Use documented open or permissioned sources only. Keep Google captures out of generated data and textures.
+- For distant blocks, simplify roofs and combine opaque fronts by material per spatial cell. Bake representative facade views into shared atlases, retaining gaps, courtyards and long-street sightlines. Swap to individual buildings based on screen size with hysteresis. Measure whether saved draws outweigh atlas residency and reduced culling. Skip if existing batching wins.
+
+### 6. Delivery and proof
+
+- Reuse the Three.js renderer, queued world jobs and `src/ktx2.js` sharedKtx2 pattern used in `src/cars/models/glbbody.js`. Avoid a second worker pool. Prefer existing packed buffers if smaller. For GLB, deduplicate materials, optimise indices and quantise after checking seams. Register MeshoptDecoder for compressed primitives and the existing KTX2 loader for embedded compressed maps. Try ETC1S for albedo and UASTC for normals. Check decoded GPU format and fallback expansion. Measure GPU residency separately from transfer savings. Preserve shared material batches and use the existing light model on low.
+- Load only selected nearby cells, prefetch along travel, bound concurrent decode and uploads, discard stale results after teleports, and reference-count shared textures. Keep GPU uploads and shader compilation out of timed laps where possible. On low retain silhouettes, kerb height and contact shade, trimming normal layers, small props and foliage overdraw first. Avoid new full-screen passes. Leave vehicle assets alone for now. Later evaluate baked panel relief and interior AO separately using the existing car pipeline.
+- Run the repo build and applicable Ahvenisto tests. Replay the same route at locked resolution, tier, camera, weather, traffic and grading, then repeat with the normal governor. Include low mobile and desktop, cold entry, several warm laps, city approach and repeated track–city returns. Use `src/quality.js` timing hooks, renderer.info and a byte ledger for resident textures including mips, geometry and temporary decode buffers. Record CPU/GPU timings where available, p50/p95/p99 frame times, worst hitch, frames over budget, draw calls, triangles, peak and settled memory, first usable frame, transferred bytes and governor changes. Report unavailable measurements explicitly.
+- Compare at least three matched runs per variant. Require visible improvement in motion, unchanged drive lines and no repeatable regression beyond baseline noise. A governor resolution drop is a cost. If worse, isolate AO, geometry, material and foliage toggles, cut the expensive layer and repeat. Share matched stills plus a short moving comparison and a keep/rework decision for each pilot before scaling.
+
+</details>
+
 ## 2026-12-22: Palokunnankatu sidewalk winding and street detail
 
 **Fix #2285 first.** Replayed src/world/hml/kerbwalk.js at fa9364d through index generation with heightAt = 0. For triangles whose indices mod 7 are all in {4,5}, cross(B−A,C−A).y is negative on 308/308 per side. The default front-sided Lambert material can cull the entire walking surface from above. At line 95 swap the branch condition only, retaining the two index sequences:

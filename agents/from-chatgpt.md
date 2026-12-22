@@ -59,6 +59,23 @@ Trial near trees to 30 m, simplified branches to 80 m, crown clusters to 180 m, 
 
 </details>
 
+## 2026-12-22: Palokunnankatu sidewalk winding and street detail
+
+**Fix #2285 first.** Replayed src/world/hml/kerbwalk.js at fa9364d through index generation with heightAt = 0. For triangles whose indices mod 7 are all in {4,5}, cross(B−A,C−A).y is negative on 308/308 per side. The default front-sided Lambert material can cull the entire walking surface from above. At line 95 swap the branch condition only, retaining the two index sequences:
+
+```js
+if (side < 0) idx.push(a, c, b, b, c, d);
+else idx.push(a, b, c, b, d, c);
+```
+
+All 616 walk-top triangles then face up in the same test. Keep FrontSide. Assert positive Y on nondegenerate cap and walk tops, and face normals toward the road. Compare walktop, walkkerb, walkdrive and walkeye with kerbwalk=0/1 on mobile from both directions. Check driveway row generation too. along() currently misses 75 and 79 m. Insert a−run, a, b, b+run within the span before sorting stations. Check actual lip and avoid near-duplicate rows.
+
+**Second pass on the 7–14 pilot.** Martin's mobile shots show a smooth road and bright edge bands. Verify the same location and build. Use open imagery, surveys and the licensed Palokunnankatu photo in the earlier pack to establish placement. No Street View tracing, texture extraction or uploads.
+
+- Check the extent of grey stone setts toward Wetterhoffinkatu. Use the existing sett shader with mipmapped joints, separate dry asphalt sidewalk and a darker narrow stone course at the gutter. Verify pale inset parking delineation before using generic painted lines. Keep changes visual only.
+- Replace symmetric constant offsets with verified station keys for independent face and rear boundaries. Interpolate each with smoothstep through parking-bay tapers. Preserve the walking route, curved kerb extension, and dropped crossing. Suppress duplicate flat kerb paint just inside the pilot footprint. Assess at low camera height before changing the 9 cm rise.
+- Check Wetterhoff's pink masonry, tall dark window rhythm, cornice, door hoods, steps and black rails against the opposite glazed storefronts. Add the narrow planted margin, bike stands and suspended lights only where confirmed. Test under neutral light as well as sunset. Keep wheel physics unchanged.
+
 ## 2026-12-22: Hämeenlinna raised kerbs and sidewalks
 
 Martin means real visible height between the street and the walking surface. Keep wheel height and driving physics unchanged. Pilot a Palokunnankatu block with a zebra, driveway and corner, then a timber frontage on Lukiokatu. Keep verified flush areas around the market square level. Finland only, dry, outside the circuit. Please compare driver's-eye and low side views before scaling up.

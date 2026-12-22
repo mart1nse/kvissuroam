@@ -38,7 +38,9 @@ import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
 import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry, gantryLift } from './audruads.js';
 import { placePosts, postSolids, postBoxes, createPanels, hutKit, createHuts } from './audrumarshal.js';
-import { RICH_AUDRU, DATA } from '../../city.js';
+import { RICH_AUDRU, PRN_PREVIEW, DATA } from '../../city.js';
+import { askPage, bakedPage } from './blend.js';
+import { layTrackside, fenceMaterial } from './audrufine.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 
 const CENTRE = [20, 220], NEAR = 900;
@@ -240,6 +242,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
   let built = false, done = false, cones = null, panels = null, huts = null;
   const adMeshes = [];          // (the sponsors' banners: taps, src/world/prn/audruads.js bindAudruAds)
   let adSpots = null;           // (the Anderson's banners' points: seen, src/adviews.js 'aa')
+  if (PRN_PREVIEW) askPage('audru');
   const line = createAudruLine(group, world);      // (the worn racing line and tyre marks, src/world/prn/audruline.js)
   // The circuit is dressed in one go as the car comes, but its map squares come one by one: where a square's ground was
   // not in yet, the ground's height was the far coarse grid's, 5 to 15 cm under the real ground on the north and south
@@ -262,7 +265,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
         a[i + 1] += lift(a[i], a[i + 2]); moved = true;
         if ((i & 3071) === 0 && jobs.late()) yield;
       }
-      if (moved) { pa.needsUpdate = true; m.geometry.computeBoundingSphere(); }
+      if (moved) { pa.needsUpdate = true; const near = m.userData.sphereOf; if (near) m.geometry.boundingSphere.copy(near.geometry.boundingSphere); else m.geometry.computeBoundingSphere(); }
     }
     const mx = new THREE.Matrix4();
     for (const im of laidInst) {
@@ -273,7 +276,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
         if (!inS(e[12], e[14])) continue;
         e[13] += lift(e[12], e[14]); im.setMatrixAt(k, mx); moved = true;
       }
-      if (moved) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
+      if (moved) { im.instanceMatrix.needsUpdate = true; const near = im.userData.sphereOf; if (near) im.boundingSphere.copy(near.boundingSphere); else im.computeBoundingSphere(); }
       if (jobs.late()) yield;
     }
     cones?.reground();
@@ -320,7 +323,30 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
     world.addSolids(solids);
   }
 
+  // The Pärnu preview's Blender units in place of the plain boxes (?city=parnu&fin=1; src/world/prn/audrufine.js), on
+  // the same points and heights; what stops a car above is the same either way
+  function* fineTrackside(page, h, wallY) {
+    const smooth = (pts) => { const raw = pts.map((q) => h(q[0], q[1])), n = raw.length; return raw.map((_, j) => { const r = Math.min(3, j, n - 1 - j); let t = 0; for (let k = j - r; k <= j + r; k++) t += raw[k]; return t / (2 * r + 1); }); };
+    const mat = shineMat({ map: page.map, vertexColors: true }, 0.62, 1.1), rub = shineMat({ map: page.map }, 0.7, 1.0), flags = [];
+    for (let n = 0; n < 8; n++) { const i = wrap(-18 + n * 2), [x, z] = at(i, FAR * (HW[i] + 2.0)); flags.push([x, h(x, z), z, Math.atan2(NX[i], NZ[i]) + (FAR > 0 ? Math.PI : 0) + Math.PI / 2 + 0.12 * Math.sin(n * 2.1)]); }
+    const { pieces, tyres, fence } = yield* layTrackside(page, mat, rub, {
+      walls: WALLS, wallY, side: railSide, secTone, secLen: SEC_LEN, h, tyreD: TYRE_D, flags, feet: FEET,
+      gantryY: Math.min(h(FEET[0][0], FEET[0][1]), h(FEET[1][0], FEET[1][1])) - 0.1,
+      boards: BOARDS, boardY: (b) => smooth(b.pts), boardHi,
+    }, { phone, shadows });
+    for (const m of pieces) { group.add(m); laid.push(m); yield; }
+    for (const m of tyres) { group.add(m); laidInst.push(m); yield; }
+    if (fence) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(fence.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(fence.uv, 2));
+      g.setIndex(fence.idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, fenceMaterial(`${DATA}bake/mesh.png`));
+      m.name = 'audru fence'; m.matrixAutoUpdate = false; m.userData.within = 500; group.add(m); laid.push(m);
+    }
+  }
+
   function* build() {
+    const fine = PRN_PREVIEW ? yield* bakedPage('audru') : null;
     for (const s of world.sectors.values()) if (s.state !== 'ready') rough.add(s);
     const h = (x, z) => { const s = sectorAt(x, z); return s && rough.has(s) ? world.coarseHeight(x, z) : world.heightAt(x, z); };
     // a wall's own heights: the ground's under each of its points, evened out along it (the lidar's ground wobbles 3 to
@@ -500,7 +526,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       let wi = 0;
       for (const w of WALLS) {
         wi++;
-        if (w.k === 't') continue;
+        if (w.k === 't' || fine) continue;
         const T = w.k === 'p' ? PIT_T : BELT_T, Y = wallY(w);
         // (the belts in lengths of about 20 m, each a touch lighter or darker than the next: Martin 9 Dec 17:13 "add slight
         // difference in coloring toning every 20m or so"; the step falls on a joint between stretches)
@@ -589,9 +615,10 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
         }
         if (jobs.late()) yield;
       }
+      if (fine) yield* fineTrackside(fine, h, wallY);
       // the start gantry: a white lattice beam on two lattice legs, from the grass across from the pits over the track
       // and the pit wall; a dark box of start lights under it over the track's middle (no name on it)
-      {
+      if (!fine) {
         const [L, R] = FEET, y0 = Math.min(h(L[0], L[1]), h(R[0], R[1])) - 0.1, TOP = 6.4, D = 0.9, HB = 1.0;
         const dx = R[0] - L[0], dz = R[1] - L[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, vx = -uz, vz = ux;
         const pt = (s, y, e) => [L[0] + ux * s + vx * e * D / 2, y0 + y, L[1] + uz * s + vz * e * D / 2];
@@ -611,7 +638,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       }
       // the flags: eight poles on the grass across from the pits before the line (the photo shows their shadows), each a tall plain banner
       const flag = new THREE.Color(FLAG);
-      for (let n = 0; n < 8; n++) {
+      if (!fine) for (let n = 0; n < 8; n++) {
         const i = wrap(-18 + n * 2), [x, z] = at(i, FAR * (HW[i] + 2.0)), y0 = h(x, z);
         box(x, y0, z, 0.04, 7.5, 0.04, 0, post);
         const yaw = Math.atan2(-NZ[i], NX[i]) + Math.PI / 2;
@@ -655,7 +682,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       const pos = [], col = [], idx = [];
       for (const b of BOARDS) {
         const Y = ys(b.pts), side = faceTo(b.pts);
-        boardFaces(pos, col, idx, b.pts, Y, { lo: BOARD_LO, hi: boardHi(b), side });
+        if (!fine) boardFaces(pos, col, idx, b.pts, Y, { lo: BOARD_LO, hi: boardHi(b), side });
         if (!sets[b.kind]) yield 'frame';
         set(b.kind).strip(b.pts, Y, { lo: BOARD_LO + 0.1, hi: boardHi(b) - 0.1, out: 0.012, side, ...(b.kind === 'torepoodBanner' ? { centre: true } : { fit: true }) });
       }
@@ -691,7 +718,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
     }
     yield;
     // ---- the catch fence's mesh over the pit wall: one see-through sheet
-    {
+    if (!fine) {
       const pos = [], idx = [];
       for (const w of WALLS) {
         if (w.k !== 'p') continue;
@@ -706,7 +733,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
     }
     yield;
     // ---- the tyre walls: stacks a tyre apart along each, as high as the lidar found the wall
-    {
+    if (!fine) {
       const list = [], cols = TYRE.map((c) => new THREE.Color(c));
       let seed = 11;
       const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);

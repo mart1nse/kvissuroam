@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>blend lab</title>
+<!-- The Pärnu preview's Blender units alone, under a plain evening light: /tools/prn/blendlab.html?page=audru&units=belt0,belt1,flag
+     (dev server; &gap=0 pieces of a run end to end, &back=1 from behind, &az= &el= &d= the camera, &fov=, &lo=1 the simple forms, &plain=1 no picture) -->
+<style>body{margin:0;background:#cbb7c9}canvas{display:block}</style>
+<script type="module">
+import * as THREE from 'three';
+import { unitGeometry } from '/src/world/prn/blend.js';
+const q = new URLSearchParams(location.search), page = q.get('page') || 'audru';
+const buf = await (await fetch(`/data/prn/bake/${page}.bin`)).arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), units = new Map();
+for (const [k, u] of Object.entries(head.units)) {
+  let o = 4 + n + u.at; const P = new Int16Array(buf.slice(o, o + u.v * 6)); o += Math.ceil(u.v * 6 / 4) * 4;
+  const N = new Int8Array(buf, o, u.v * 4); o += u.v * 4; const T = new Uint16Array(buf, o, u.v * 2); o += u.v * 4;
+  units.set(k, { P, N, T, I: new Uint16Array(buf, o, u.i), q: u.q, n: u.v });
+}
+const map = await new THREE.TextureLoader().loadAsync(q.get('pic') || `/data/prn/bake/${page}-s.jpg`);
+map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; document.body.append(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xcbb7c9);
+sc.add(new THREE.HemisphereLight(0xe6d3ee, 0x8a7a76, 2.0));
+const sun = new THREE.DirectionalLight(0xffd2a8, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sc.add(sun, sun.target);
+const mat = new THREE.MeshStandardMaterial(q.get('plain') ? { color: 0xcccccc, roughness: 0.8 } : { map, roughness: 0.75 });
+const names = (q.get('units') || [...units.keys()].filter((k) => !k.endsWith('.lo')).join(',')).split(',').map((k) => (q.get('lo') ? `${k}.lo` : k)), all = new THREE.Box3(), gap = q.has('gap') ? +q.get('gap') : 0.6;
+let x = 0;
+for (const k of names) {
+  if (!units.has(k)) { console.log('no unit', k); continue; }
+  const g = unitGeometry({ units }, k); g.computeBoundingBox(); const b = g.boundingBox, m = new THREE.Mesh(g, mat);
+  m.position.x = x - (q.has('gap') ? 0 : b.min.x); x += (q.has('gap') ? 2 : b.max.x - b.min.x) + gap; m.castShadow = m.receiveShadow = true; sc.add(m); all.expandByObject(m);
+}
+const f = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x7d7a70 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; sc.add(f);
+const c = all.getCenter(new THREE.Vector3()), s = all.getSize(new THREE.Vector3()), fov = +(q.get('fov') || 30), cam = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.05, 500);
+const az = (+(q.get('az') || 25)) * Math.PI / 180 + (q.get('back') ? Math.PI : 0), el = (+(q.get('el') || 14)) * Math.PI / 180, k = 0.5 / Math.tan(fov * Math.PI / 360);
+if (q.has('at')) { const a = q.get('at').split(',').map(Number); c.set(a[0], a[1], a[2] || 0); }
+const d = +(q.get('d') || Math.max(s.y * k * 1.15, (s.x * Math.abs(Math.cos(az)) + s.z * Math.abs(Math.sin(az))) * k * innerHeight / innerWidth * 1.1) + s.z);
+cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(c);
+sun.target.position.copy(c); sun.position.set(c.x + (q.get('back') ? -14 : 14) * 1, c.y + 11, c.z + (q.get('back') ? -10 : 10)); const S = Math.max(s.x, s.y, s.z) * 0.7 + 1; Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 0.1, far: 80 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.01;
+r.render(sc, cam); document.title = 'ready';
+</script>

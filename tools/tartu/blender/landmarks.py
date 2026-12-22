@@ -727,9 +727,10 @@ class Face:
 def arc(c, y, r, n=10): return [(c - r * math.cos(math.pi * i / n), y + r * math.sin(math.pi * i / n)) for i in range(n + 1)]
 
 
-def pierced(k, f, s0, s1, y0, y1, d, col, wins, more=(), tone=0.0, seed=0, to='wall', trim=0.3, pad=0.32):
+def pierced(k, f, s0, s1, y0, y1, d, col, wins, more=(), tone=0.0, seed=0, to='wall', trim=0.3, pad=0.32, head=lambda c, y, r, t: arc(c, y, r + t)):
     """A wall's face with arched openings left out of it: wins (middle, sill, where the arch springs, half width). It ends
-    under their trim, with a band of its own round each, so the shade beside the trim stays there."""
+    under their trim, with a band of its own round each, so the shade beside the trim stays there. head: the arch's outline
+    over a half width r, t further out."""
     R0, R1 = trim - 0.04, trim - 0.04 + pad
     ys, tint = cuts(y0, y1, [(w[1] - 0.3, w[2]) for w in wins] + [(y, y) for y in more], 0.3), lambda *q: shade(col, 1 - tone / 2 + tone * rnd(seed, *q))
     edge = s0
@@ -746,11 +747,11 @@ def pierced(k, f, s0, s1, y0, y1, d, col, wins, more=(), tone=0.0, seed=0, to='w
         for p, q in ((c - r - R1, c - r), (c - r, c), (c, c + r), (c + r, c + r + R1)):
             for e, g in zip(yl, yl[1:]): f.quad(k, to, [(p, d, e), (q, d, e), (q, d, g), (p, d, g)], tint(round(c), 'u'))
         f.rect(k, to, c - r - R0, c + r + R0, lo, lo + 0.2, d, tint(round(c), 'u'))
-        A = arc(c, sp, r + R1); top = max(p[1] for p in A); m = min(y1, top + 0.5)
+        A = head(c, sp, r, R1); top = max(p[1] for p in A); m = min(y1, top + 0.5)
         for p, q in zip(A, A[1:]): f.quad(k, to, [(p[0], d, p[1]), (q[0], d, q[1]), (q[0], d, m), (p[0], d, m)], tint(round(c), 'o'))
         if y1 - m > 0.05:
             for p, q in ((A[0][0], c), (c, A[-1][0])): f.rect(k, to, p, q, m, y1, d, tint(round(c), 'o'))
-        A, B = [(c - r - R0, lo), *arc(c, sp, r + R0), (c + r + R0, lo)], [(c - r - R1, lo), *A, (c + r + R1, lo)]
+        A, B = [(c - r - R0, lo), *head(c, sp, r, R0), (c + r + R0, lo)], [(c - r - R1, lo), *A, (c + r + R1, lo)]
         for (p, q), (g, h) in zip(zip(A, A[1:]), zip(B, B[1:])): f.quad(k, to, [(p[0], d, p[1]), (q[0], d, q[1]), (h[0], d, h[1]), (g[0], d, g[1])], tint(round(c), 'o'))
 
 

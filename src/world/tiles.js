@@ -14,13 +14,15 @@ const MEAN = 0.52;
 export const TILES = {
   rubble: { m: 2.4 }, drystone: { m: 2.4 }, ashlar: { m: 2.4 }, flags: { m: 3.0 }, setts: { m: 1.6 }, cobbles: { m: 2.4 }, slabs: { m: 2.4 },
   pavers: { m: 1.6 }, brick: { m: 1.56 }, pantiles: { m: 1.6 }, boards: { m: 2.24 },
-  kerb: { m: 2.0 }, tarmac: { m: 1.6 }, grit: { m: 1.6 },                  // (granite kerb blocks in four rows, old tarmac, fine gravel: layers of tln/pave.js)
+  kerb: { m: 2.0 }, tarmac: { m: 1.6 }, grit: { m: 1.6 }, panels: { m: 6 },                  // (granite kerb blocks in four rows, old tarmac, fine gravel: layers of tln/pave.js; a square's concrete panels, 512 px)
 };
 const made = new Map();
 export function askTiles(kinds) {
   for (const kind of kinds) {
     if (made.has(kind) || !TILES[kind]) continue;
-    const t = { map: null, done: false };
+    const t = { map: null, done: false, there: null };
+    let tell;
+    t.there = new Promise((r) => { tell = r; });
     made.set(kind, t);
     const img = new Image();
     img.decoding = 'async';
@@ -28,13 +30,14 @@ export function askTiles(kinds) {
       const map = new THREE.Texture(img);
       map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
       map.name = `tiles ${kind}`; map.needsUpdate = true;
-      t.map = map; t.done = true;
+      t.map = map; t.done = true; tell();
     };
-    img.onerror = () => { t.done = true; console.warn(`the picture of ${kind} could not be loaded`); };
+    img.onerror = () => { t.done = true; tell(); console.warn(`the picture of ${kind} could not be loaded`); };
     img.src = `${import.meta.env.BASE_URL}data/tiles/${kind}.jpg`;
   }
 }
 export const tilesReady = (kinds) => kinds.every((k) => !TILES[k] || made.get(k)?.done);
+export const tilesThere = (kinds) => Promise.all(kinds.map((k) => made.get(k)?.there));        // (the start's loading bar waits for them)
 
 // a material given a kind's picture, its colour lifted by the picture's mean (none when it could not be had: its plain colour)
 export function tiled(material, kind) {

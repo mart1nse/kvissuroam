@@ -3,7 +3,7 @@
 // A model comes in parts, each one grain and one material that every such model shares ('plaster', 'concrete', 'metal',
 // 'wood', 'stone': the shared grain pictures of src/world/grain.js; 'rubble', 'cobbles', 'brick', 'pantiles' ...: the
 // pictures of real stones of src/world/tiles.js; 'glass': windows, which src/glass.js mirrors; 'net',
-// 'sheet': strings and thin shells seen from both sides; 'lamp': lit of its own). The shade where shapes meet is in the corners' colours, so there
+// 'sheet': strings and thin shells seen from both sides; 'milk': milky glass; 'lawn': grass; 'lamp': lit of its own). The shade where shapes meet is in the corners' colours, so there
 // is no picture to load and a phone has it too. A corner is 24 bytes on the card.
 //
 //   askBake('velodrome');                                   // the file, asked for before it is needed
@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { grainy } from '../grain.js';
 import { TILES, askTiles, tiled, tilesReady } from '../tiles.js';
+import { grassTex } from '../streetkit.js';
 import { cardOnlyAttrs } from '../cardonly.js';
 import { DATA } from '../../city.js';
 
@@ -32,20 +33,23 @@ export function askBake(name) {
   return got;
 }
 
+// (how long a place waits for its file, in ms: a slow line or a page busy with its start took over the 15 s this was, and the
+// place then stood without its stones' pictures, or not at all. A file that cannot be had says so at once.)
+const WAIT = 60000;
 const UNIT = 1 / 200;
 const floats = (src) => { const out = new Float32Array(src.length); for (let i = 0; i < src.length; i++) out[i] = src[i] * UNIT; return out; };
 
 // a file's models, their lists laid over it (the corners' places alone are made anew). null when it cannot be had.
 export function* bakedModels(name) {
   const got = askBake(name), t0 = performance.now();
-  while (got.buf === undefined && performance.now() - t0 < 15000) yield 'wait';
+  while (got.buf === undefined && performance.now() - t0 < WAIT) yield 'wait';
   if (!got.buf) return null;
   asked.delete(name);
   const buf = got.buf, n0 = new DataView(buf).getUint32(0, true), out = {};
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
   const kinds = [...new Set(head.map((q) => q.part))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
   askTiles(kinds);
-  while (!tilesReady(kinds) && performance.now() - t0 < 15000) yield 'wait';
+  while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
   for (const q of head) {
     let o = 4 + n0 + q.off;
     const take = (T, k) => { const a = new T(buf.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += (k * T.BYTES_PER_ELEMENT + 3) & ~3; return a; };
@@ -71,6 +75,9 @@ export function bakeMat(part, kind = '') {
   if (m) return m;
   if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
   else if (part === 'net' || part === 'sheet') m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  // (milky glass with a little light behind it, as the Victory Column stands at dusk; and grass)
+  else if (part === 'milk') m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x33453c });
+  else if (part === 'lawn') m = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex() });
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), part);

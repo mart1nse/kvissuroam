@@ -8,12 +8,13 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { centreMarksData } from './centre.js';
+import { vabaCityWall } from './vabaduseblend.js';
 
 const H = 11, T = 2.0, RIDGE = 1.3, EAVE = 0.3, SINK = 1.5;
 const MID = [-5750, 2750], NEAR = 1300;
 
 export function createCityWalls(scene, world, material) {
-  const pieces = centreMarksData()?.walls || [];
+  const pieces = (centreMarksData()?.walls || []).filter((P) => !vabaCityWall(P));       // (the bastion's by Vabaduse väljak is Blender's)
   let built = !pieces.length || !material;
   const group = still(new THREE.Group());
   scene.add(group);

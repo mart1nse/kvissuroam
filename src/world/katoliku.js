@@ -23,6 +23,7 @@ import { setHouseColours } from './streetkit.js';
 import { frame, areaKit, cellKit } from './handbuilt.js';
 import { BOX, rnd } from '../race/landmarks.js';
 import { jobs } from '../jobs.js';
+import { rowsReady, fencePanels } from './tartu/rows.js';
 
 // The school's frame: s along the yard front to the north-east (from the corner at the Oru end), v across it
 // to the back (south-east); the yard is at v < 0
@@ -610,7 +611,7 @@ export function createKatoliku(scene, world, { shadows = true } = {}) {
     const VESKI = [[740.25, 2579.0], [737.46, 2582.15], [711.47, 2611.43], [687.09, 2638.86]];
     const ORU = [[687.09, 2638.86], [719.05, 2663.96], [719.4, 2664.5]];
     const ORU2 = [[723.6, 2670.3], [731.92, 2681.2], [735.81, 2677.18], [737.22, 2675.71]];
-    const pk = picketKit(group, shadows);
+    const pk = picketKit(group, shadows, [735, 2630]);
     const picketLine = (pts, step = 2.65) => {
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / step));
@@ -766,10 +767,18 @@ function rubberTex() {
   return { map, tile: 1.5 };
 }
 // fences of one small repeating picture: cream pickets, or the ochre boards of the neighbours' fence
-function picketKit(group, shadows) {
+// (the lap's remaster: the same panels in real pickets and boards near the car, src/world/tartu/rows.js)
+function picketKit(group, shadows, yard) {
+  const fine = rowsReady() ? { picket: [], board: [] } : null;
   const lists = { picket: { pos: [], uv: [] }, board: { pos: [], uv: [] } };
   // a panel from a to b, its feet at y0, `hh` high (one picture = 1 m along it)
   function panel(a, b, y0, hh = 1.18, kind = 'picket') {
+    if (fine) {
+      // (the pickets' good side to the street, the neighbours' boards' to the lane)
+      const inside = -(b[1] - a[1]) * (yard[0] - a[0]) + (b[0] - a[0]) * (yard[1] - a[1]) >= 0;
+      fine[kind].push(inside === (kind === 'picket') ? [b, a, y0, y0] : [a, b, y0, y0]);
+      return;
+    }
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]), L = lists[kind];
     const q = [[a[0], y0, a[1], 0, 0], [b[0], y0, b[1], len, 0], [b[0], y0 + hh, b[1], len, 1], [a[0], y0 + hh, a[1], 0, 1]];
     for (const k of [0, 1, 2, 0, 2, 3]) { L.pos.push(q[k][0], q[k][1], q[k][2]); L.uv.push(q[k][3], q[k][4]); }
@@ -797,6 +806,10 @@ function picketKit(group, shadows) {
         }
       }),
     };
+    if (fine) {
+      for (const [kind, unit, hh] of [['picket', 'katPicket', 1.18], ['board', 'katBoard', 1.45]]) if (fine[kind].length) fencePanels(group, fine[kind], unit, { hh, tw: 1, mat: new THREE.MeshLambertMaterial({ map: tex[kind], alphaTest: 0.5, side: THREE.DoubleSide }), shadows });
+      return;
+    }
     for (const kind of ['picket', 'board']) {
       const L = lists[kind];
       if (!L.pos.length) continue;

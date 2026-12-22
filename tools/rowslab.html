@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- The bays that run along Tartu's streets as Blender made them (public/data/tartu/bake/rows.bin, tools/tartu/blender/rows.py)
+     alone under the evening's light, for tuning the script. On the dev server: /tools/rowslab.html?row=garden0,garden1,garden2
+     (unit names, end to end; several rows: `row=` again, 4 m behind one another) &far=1 the walls' simple form &black=1 whole white
+     pieces in a dark brown &view=x,y,z,tx,ty,tz &fov=45 -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#c9b9c4;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { loadUnits, tinted } from '/src/world/blenderkit.js';
+import { grainy, metreUV } from '/src/world/grain.js';
+const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.append(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd8c7cf);
+scene.add(new THREE.HemisphereLight(0xd6cfe6, 0x8a7a78, 1.6));
+const sun = new THREE.DirectionalLight(0xffdcb8, 2.6); sun.position.set(...(q.get('sun') || '-30,24,30').split(',').map(Number)); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 20, bottom: -20, far: 160 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8b8488 })); floor.receiveShadow = true; scene.add(floor);
+const file = await loadUnits(q.get('url') || '/data/tartu/bake/rows.bin');
+const GRAIN = { stone: 'stone', mortar: 'stone', wall: 'concrete', wood: 'wood' }, plain = () => new THREE.MeshLambertMaterial({ vertexColors: true }), mats = {};
+let z = 0;
+for (const row of q.getAll('row')) {
+  let x = 0;
+  for (const n of row.split(',')) {
+    const L = file.head.units[n].kinds, all = file.head.units[n].pieces;
+    for (const p in all) {
+      if ((p === 'far') !== (q.get('far') === '1') && all.far) continue;
+      const g = tinted(file, n, { [p]: q.get('black') ? 0x7a5a48 : 0xffffff }), m = new THREE.Mesh(GRAIN[p] ? metreUV(g, GRAIN[p]) : g, mats[p] ||= GRAIN[p] ? grainy(plain(), GRAIN[p]) : plain());
+      m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; scene.add(m);
+    }
+    x += L;
+  }
+  z -= 4;
+}
+const v = (q.get('view') || '6,1.7,7,6,1.1,0').split(',').map(Number), cam = new THREE.PerspectiveCamera(+(q.get('fov') || 45), innerWidth / innerHeight, 0.05, 600);
+cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], v[4], v[5]);
+r.render(scene, cam); document.title = 'ready';
+</script></body></html>

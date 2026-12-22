@@ -1,4 +1,4 @@
-// Landmarks of the Toomemägi lap as Blender made them (tools/tartu/blender/landmarks.py, from street photographs and the
+// Landmarks of the Toomemägi lap as Blender made them (tools/tartu/blender/landmarks.py and its neighbours, from street photographs and the
 // map's own walls; Martin, 22 Dec 2026: "review all the elements that have been created by hand earlier, and use blender to
 // convert these ... start with the toomemägi lap"). A page with TOOME_PREVIEW alone (?city=tartu&fin=1).
 // The drawing alone: each stands before the map's own walls, which the car meets as it did, and its walls are noted
@@ -35,6 +35,10 @@ const PLACES = [
   { file: 'playtech', a: [1590.75, 3127.25], b: [1613.55, 3104.05], y: 9.0, near: 560 },
   { file: 'seb', a: [1547.35, 3168.25], b: [1572.65, 3147.95], y: 9.3, near: 560 },
   { file: 'vanemuise', a: [1473.52, 3229.62], b: [1547.4, 3168.3], y: 16, near: 560 },                     // the stone wall up the street beside SEB (STONE there, its first 96 m)
+  // the Catholic church on Veski and the villa beside it, measured from the 2024 laser flight (katoliku.py, veski5.py); the
+  // churchyard's wall and gate and all that a car meets there are src/world/katoliku2.js's
+  { file: 'katoliku', a: [669.742, 2611.647], b: [691.03, 2617.202], y: 29.0, near: 700 },
+  { file: 'veski5', a: [645.546, 2639.749], b: [658.698, 2624.682], y: 30.0, near: 480 },
 ];
 
 const GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick', lime: 'brick' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)

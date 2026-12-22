@@ -28,7 +28,7 @@ OUT = os.path.join(ROOT, 'public', 'data', 'tln', 'bake')
 UNIT = 200                                   # a coordinate's steps a metre
 GRAIN = {'plaster': 2.4, 'concrete': 2.0, 'metal': 1.2, 'wood': 1.4, 'stone': 1.0, 'glass': 1.0,      # (src/world/grain.js: metres a tile)
          # (and what is laid of stones, tools/tln/blender/tiles.py: the same figures are in src/world/tiles.js)
-         'rubble': 2.4, 'drystone': 2.4, 'ashlar': 2.4, 'flags': 3.0, 'setts': 1.6, 'cobbles': 2.4, 'slabs': 2.4, 'pavers': 1.6, 'brick': 1.56, 'pantiles': 1.6, 'boards': 2.24}
+         'rubble': 2.4, 'drystone': 2.4, 'ashlar': 2.4, 'flags': 3.0, 'setts': 1.6, 'cobbles': 2.4, 'slabs': 2.4, 'pavers': 1.6, 'brick': 1.56, 'pantiles': 1.6, 'boards': 2.24, 'panels': 6.0, 'lawn': 10.0}
 
 # ---- colours: the pastel pass of the game, taken here once (src/world/pastel.js softRGB)
 lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4

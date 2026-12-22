@@ -15,6 +15,7 @@ import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { metreUV, grainy } from './grain.js';
 import { paintScale } from './paintscale.js';
+import { cardOnly } from './cardonly.js';
 
 export const FORGE = TOWN_PREVIEW && new URLSearchParams(location.search).get('forge') !== '0';
 const DIR = `/data/${PRN_PREVIEW ? 'prn' : TLN_PREVIEW ? 'tln' : RPL_PREVIEW ? 'rpl' : 'tartu'}/bake/forge/`;
@@ -117,6 +118,7 @@ function swap(mesh, plain, buf, key) {
       if (mat.length === 1) mat = mat[0]; else head.groups.forEach(([, start, count], j) => g.addGroup(start, count, j));
       yield;
     }
+    cardOnly(g);                                              // (a phone's page lets its own copy go: 15 MB along the Toomemägi lap)
     g.computeBoundingSphere(); g.computeBoundingBox();
     // its buffers go to the card with a stand-in nobody sees, then the mesh changes shape within a frame
     const ahead = new THREE.Mesh(g, mat);

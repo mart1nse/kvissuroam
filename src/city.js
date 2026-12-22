@@ -92,8 +92,8 @@ export const HML = CITY === 'hameenlinna';
 // alike; ?city=tartu is the page as it is. Visual only: nothing a car touches, times or is judged by changes under it
 // (tools/toome-parity.mjs holds that). ?toome=0 on a flagged page is the same page without it, for side by side looks.
 export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
-// (the map squares of its old centre, Karlova and the Toomemägi lap, whose houses are drawn as they stand there, and in the
-// first two the kerbs and pavements too, are HOUSE_SQUARES under this: src/world/tartu/houses.js)
+// (its houses are drawn as they stand there, and its kerbs and pavements measured, in the old centre, Karlova and round the
+// lap first, then the whole town: HOUSE_SQUARES under this, src/world/tartu/houses.js)
 // Pärnu's Blender revamp, not live (Martin 22 Dec 2026: "start pärnu blender realism revamp aswell. put behind fin=1 ... in
 // pärnu tackle all the track side boxes and whatever else was hand built. then move on to the city"): a Pärnu page whose
 // address says ?fin=1 shows it. Visual only at the circuit and its rallycross: nothing a car touches there changes
@@ -107,7 +107,8 @@ export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
 // what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
 export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
 // (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
-export const HOUSE_SQUARES = TALLINN || PARNU ? { has: () => true } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
+// (and all of Pärnu's and Tartu's: Martin, the evening of 22 Dec 2026, "feel free to tackle all the rest of the city too")
+export const HOUSE_SQUARES = { has: () => true };
 export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
 // (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
 export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW;

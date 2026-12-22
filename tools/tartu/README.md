@@ -1,32 +1,40 @@
-# Tartu's centre, Karlova and the Toomemägi lap, house by house and kerb by kerb
+# Tartu, house by house and kerb by kerb
 
 Only on `?city=tartu&fin=1` (`TOOME_PREVIEW` in `src/city.js`; `&toome=0` off), Martin, 22 Dec 2026: "perhaps try the city
 centre streets and houses lika küüni, rüütli magasiini and all the neghbourhood, also do karlova aswell and then lets see",
 then "use blender to convert thes" and "include in these areas real life pavement, kerbs, with correct heights etc. do not
-change any kerbs in the track". The squares are `HOUSE_SQUARES` in `src/city.js`: 3_5 to 3_8 and 4_6 to 4_8, and
-since the same evening the lap's own 2_4, 2_5, 2_6 and 3_4 ("use blender to convert thes ... start with the toomemägi lap"), houses
-alone there: the kerbs and walks are the first seven's, and none within 45 m of the lap.
+change any kerbs in the track". The first eleven squares (`FIRST` in `frame.py`) are the centre, Karlova and the lap's; that
+night, "tartu looks also absolutely amazing. totally next level look. feel free to tackle all the rest of the city too", the whole
+map (`HOUSE_SQUARES` in `src/city.js` says yes to every square). No kerb or walk within 45 m of the Toomemägi lap, Majoraadi, the
+drag strip or where the ERM's jump lands.
 
 ## In order
 
 1. `python -I tools/tartu/sources.py <estonia.osm.pbf> <E_401_hoone_ka.shp>`: the Land Board's houses and OpenStreetMap's
    houses, shops, ways and crossings into the work folder (`/tmp/tt`, or `TT`). Never in the build.
-2. `python tools/tartu/houses.py [square ...]` (two minutes, squares side by side): `public/data/tartu/houses/*.bin` and
-   `looks.bin`. Reads the map's own houses (`walls.py` takes the LOD2 triangles apart into walls) and `looks.txt`, what was
+2. What the photographs say of the houses. `tools/realism/list_images.py <images.jsonl>` lists them (Mapillary, a quarter of an
+   hour), `seen.py <images.jsonl> <workdir>` samples the walls' colours into `seen.json`, and `SMALL=2 fronts.py <images.jsonl>
+   <workdir> all 4000` cuts out the houses a photograph shows in the open, 90 a sheet, each with a swatch of its sampled colour;
+   read by eye, two letters a house (its kind, its colour), into `kinds.txt`, which `kinds.py <workdir>` makes into `looks-city.txt`. The first eleven
+   squares' `looks.txt` was read off bigger pictures (`fronts.py <images.jsonl> <workdir> 3_7`), colours and all.
+3. `python tools/tartu/houses.py [square ...]` (some minutes for the map, four squares side by side; given squares alone leave the
+   others' rows as they are): `public/data/tartu/houses/*.bin` and `looks.bin`. Houses no photograph shows go by the rules
+   `tartu_rule` (and in the first eleven squares by those they were made by, so they stay as they were looked at). Reads the map's own houses (`walls.py` takes the LOD2 triangles apart into walls) and `looks.txt`, what was
    read off the street photographs house by house (`fronts.py` cuts the photographs out into sheets to read from), and
    `painted.txt`, what the houses painted by hand (`skinHouses`) are painted as (`node tools/tartu/painted.mjs` on a dev server writes
    it: run it again after such a place's houses change), so their other sides are of the same kind and colour. Behind the fronts
    two places on the lap hang up to a height of their own (`WALLS` in vallistreet.js and baeristreet.js) it lays no eaves and prints
    which: those names are `TALL` in baeristreet.js.
-3. `<python with bpy 5.3.1> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 28 shared parts into
+4. `<python with bpy 5.3.1> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 28 shared parts into
    `public/data/tartu/bake/`.
-4. `python -I tools/tartu/kerbs.py <folder of lidar sheets>`: where the kerbs stand and how high, into `kerbs.npz`. The nine
-   1 km sheets of the low flight of 2024 (`<sheet>_2024_madal.laz`, 2.7 GB) come from the Land Board:
+5. `python -I tools/tartu/kerbs.py <folder>`: where the kerbs stand and how high, into `kerbs.npz` (`N` sheets side by side, 3; half
+   an hour). The 77 sheets of the low flight of 2024 with streets on them (`<sheet>_2024_madal.laz`, 21 GB) are fetched one by one
+   into the folder and let go again, only their ground points near a street kept. They come from the Land Board:
    `https://geoportaal.maaruum.ee/index.php?lang_id=1&plugin_act=otsing&page_id=614&dl=1&kaardiruut=<sheet>&andmetyyp=lidar_laz_madal&f=<sheet>_2024_madal.laz`.
-5. `python tools/tartu/walks.py` (15 s): the pavements and kerbs as the game has them, `public/data/tartu/walks.bin`. Needs no
+6. `python tools/tartu/walks.py`: the pavements and kerbs as the game has them, a file a map square in `public/data/tartu/walks/`. Needs no
    flight, only `kerbs.npz`. `AT='x,z,r' PNG=prefix` draws them over the air photo.
 
-After a new bake of one of the squares: 2 and 5 again. After a change to a street's width or line: 4 and 5.
+After a new bake of one of the squares: 3 and 6 again. After a change to a street's width or line: 5 and 6.
 
 ## What draws them
 

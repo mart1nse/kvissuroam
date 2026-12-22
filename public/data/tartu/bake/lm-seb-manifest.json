@@ -1,0 +1,12 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 456036,
+ "hash": "c174c899820f",
+ "triangles": {
+  "vanemuise": 4407,
+  "ulikooli": 6062,
+  "uphill": 2044,
+  "white": 5935
+ }
+}

@@ -31,6 +31,7 @@ import { ADJ, NOUN } from './names.js';
 import { badName } from '../../worker/badnames.js';
 import { cleanPlate } from './plates.js';
 import { setCarPlate, dropPlate } from '../cars/plate.js';
+import { fadeKind } from '../cars/carkinds.js';
 import { onTopOf } from '../cars/tops.js';
 import { STILL, STILL_S } from '../race/gatezone.js';
 
@@ -379,7 +380,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, gate = null, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, lodOf = () => null, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, gate = null, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, lodOf = () => null, warm = null, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -1314,15 +1315,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // screen door of whole pixels, plain to see as dots at their coarse picture, so there the pieces are blended as
   // before, patches and all (one side of each piece only was tried: the scans' triangles face either way, and it
   // looked worse). Glass and soot, see-through as they are, are blended as before everywhere.)
-  const cover = samples > 1;
-  // a solid piece's material see-through, or solid again
-  const see = (m, on) => {
-    if (cover) {
-      if (on) m.defines = { ...m.defines, COVER_FADE: (1 / samples).toFixed(4) }; else delete m.defines.COVER_FADE;
-      m.alphaToCoverage = on;
-    } else { m.transparent = on; oneGo(m); }   // (in one go at once: its warmed shader, src/still.js)
-    m.needsUpdate = true;
-  };
+  // a solid piece's material see-through, or solid again (fadeKind in src/cars/carkinds.js, where the kinds are made ready)
+  const see = fadeKind;
   see(far.ghost, true);              // (the stand-ins' see-through twins: see farCars)
   const FADE_MIN = 0.1, FADE_AHEAD = 10, FADE_SIDE = 5, TAG_MIN = 0.6;
   const FADE_CAR = 2.6;              // (half a long car: none of the game's cars is over it, only the bus)
@@ -1335,7 +1329,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const own = new Set([...Object.values(m.lit || {}), m.soot?.mesh?.material, m.soot?.shell?.material].filter(Boolean));
     const list = [];
     m.group.traverse((c) => {
-      if (!c.isMesh || c === o.halo || Array.isArray(c.material)) return;
+      if (!c.isMesh || c === o.halo || Array.isArray(c.material) || c.userData.under) return;
       const base = c.material, mine = own.has(base);
       list.push({ c, base, mine, op: base.opacity, tr: base.transparent, copy: mine ? base : null });
     });

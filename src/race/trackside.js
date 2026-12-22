@@ -311,9 +311,9 @@ export function createTrackside(world, scene) {
     const { K, line, inward, profile } = k;
     // cross-section across the kerb, from the road edge inwards
     const D = [0, K.edge * 0.5, K.edge, K.edge + 0.12, K.width / 2, K.width - K.back, K.width - K.back / 2, K.width].sort((a, b) => a - b);
-    // (the plain page has always drawn it mirrored, over the edge of the lane; the car feels it on the pavement side, and
-    // there the remaster draws it)
-    const fine = kerbsReady(), lay = fine ? -inward : inward;
+    // (drawn on the side of the line where the car feels it, the pavement's: until 22 Dec 2026 it lay mirrored over the edge
+    // of the lane, a pale slab on half of it from Jakobi into Lai that no wheel met)
+    const fine = kerbsReady(), lay = -inward;
     const pos = [], idx = [];
     let total = 0;
     const along = [0];
@@ -331,7 +331,7 @@ export function createTrackside(world, scene) {
         for (let q = 0; q < n - 1; q++) idx.push(r0 + q, r1 + q, r0 + q + 1, r0 + q + 1, r1 + q, r1 + q + 1);
       }
     }
-    // (the remaster: a row of granite stones along the road, and behind it pavers, or grass where the strip is a verge)
+    // (the remaster: a row of granite stones along the road, and behind it pavers; a verge is the grass veski.js's goes on with, on the plain page too)
     const n = D.length, back = D.indexOf(K.edge + 0.12);
     if (fine) {
       const face = new THREE.Color(0xa9a5b5), stone = new THREE.Color(0xc9c5d3), s = kerbSkin(D.slice(0, back + 1).map((d) => (d < K.edge * 0.9 ? face : stone)), 2);
@@ -347,7 +347,7 @@ export function createTrackside(world, scene) {
     g.setIndex(idx);
     g.computeVertexNormals();
     const top = lambert(K.colour, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    if (fine && K.lawn) { top.color.set(0xffffff); top.map = lawnTex(); mapUV(g, 4); if (RICH_TOWN) lawnFloorOn(top); } else if (fine) { mapUV(g, 'pavers'); laid(top, 'pavers'); }
+    if (K.lawn) { top.color.set(0xffffff); top.map = lawnTex(); mapUV(g, 4); if (RICH_TOWN) lawnFloorOn(top); } else if (fine) { mapUV(g, 'pavers'); laid(top, 'pavers'); }
     k.mesh = new THREE.Mesh(g, top);
     k.mesh.receiveShadow = true;
     group.add(k.mesh);

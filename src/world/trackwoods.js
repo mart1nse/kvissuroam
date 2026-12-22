@@ -20,10 +20,11 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { still, haze } from '../still.js';
-import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK } from '../city.js';
+import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
+import { FIN_PLANTS, BERRY_UV, loadPlantPictures, finPlants } from './hml/plants.js';
 import PIRITA from '../race/pirita.json';
 import VELO from '../race/velopath.json';
 import TOOME from '../race/track.json';
@@ -63,13 +64,16 @@ export const TRACK_WOODS = AREAS.length > 0 && typeof location !== 'undefined' &
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // the baked pictures and stems, fetched while the page loads (main.js waits for them behind the loading bar)
-export async function loadTrackWoods(DATA) {
+export async function loadTrackWoods(DATA, { phone = false, tight = false } = {}) {
   if (!TRACK_WOODS) return null;
-  const [list, driven] = await Promise.all([
+  const [list, driven, pictures] = await Promise.all([
     Promise.all(AREAS.map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
     DRIVEN ? loadDriven(DATA).catch((err) => { console.warn('driven squares', err); return null; }) : null,
+    // (Ahvenisto's plants' own pictures; a tight phone has no plants)
+    FIN_PLANTS && !tight ? loadPlantPictures(DATA, phone) : null,
   ]);
   list.driven = driven;
+  if (pictures) for (const d of list) d.pictures = { ...pictures, uv: BERRY_UV };
   return list;
 }
 // the squares players drive most (tools/race/driven-mask.py from the live /stats heat map; Martin, 17 Dec 2026: "consult
@@ -88,13 +92,23 @@ async function loadDriven(DATA) {
   tex.needsUpdate = true;
   return { tex, rect: new THREE.Vector4(meta.x0, meta.z0, 1 / meta.w, 1 / meta.h) };
 }
+const picture = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function loadArea(DATA, name) {
-  const [img, meta] = await Promise.all([
-    new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${DATA}${name}-woods.png`; }),
+  const [img, meta, over] = await Promise.all([
+    picture(`${DATA}${name}-woods.png`),
     fetch(`${DATA}${name}-woods.json`).then((r) => r.json()),
+    // (where the air photo has trees over the ground, for the park's floor of Toomemägi's remaster: TOOME_FLOOR in terrain.js)
+    TOOME_PREVIEW && name === 'toome' ? picture(`${DATA}toome-cover.png`).catch(() => null) : null,
   ]);
   const NC = meta.n, cv = document.createElement('canvas'); cv.width = cv.height = NC;
   const g = cv.getContext('2d', { willReadFrequently: true });
+  let cover = null;
+  if (over) {
+    g.drawImage(over, 0, 0);
+    const c = g.getImageData(0, 0, NC, NC).data;
+    cover = new Uint8Array(NC * NC);
+    for (let i = 0; i < NC * NC; i++) cover[i] = c[i * 4];
+  }
   g.drawImage(img, 0, 0);
   const px = g.getImageData(0, 0, NC, NC).data;
   const wood = new Uint8Array(NC * NC), H = new Float32Array(NC * NC).fill(NaN);
@@ -103,7 +117,7 @@ async function loadArea(DATA, name) {
     const h = px[i * 4 + 1] * 256 + px[i * 4 + 2];
     if (h) H[i] = (h - 10000) / 100;
   }
-  return { NC, C: meta.cell, x0: meta.x0, z0: meta.z0, reach: meta.reach, wood, H, mask: cv, trees: Float32Array.from(meta.trees) };
+  return { NC, C: meta.cell, x0: meta.x0, z0: meta.z0, reach: meta.reach, wood, H, cover, mask: cv, trees: Float32Array.from(meta.trees) };
 }
 
 // all the city's areas as one place: each built once in the work queue at the start, and the floor mask of the one the
@@ -140,7 +154,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
   const group = still(new THREE.Group());
   group.name = `${data.name} woods`;
   scene.add(group);
-  let built = false, floor = null, young = 0, ms = 0;
+  let built = false, floor = null, young = 0, ms = 0, tufts = 0;
   const { NC, C, x0, z0, H } = data;
   // the ground's height from the baked cells (their middles, bilinear), the map's where no cell has it
   const heightAt = (x, z) => {
@@ -183,8 +197,13 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
     const plantWood = tight || !plants ? new Uint8Array(NC * NC) : data.wood;
     floor = yield* buildWoodFloor(group, ground, {
       kit, distTo, ok: (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
-      grid: { NC, wood: plantWood, mask: data.mask }, send, openNear: data.openNear,
+      grid: { NC, wood: plantWood, mask: data.mask, cover: data.cover }, send, openNear: data.openNear, pictures: data.pictures ?? null,
     });
+    // (Ahvenisto's banks: the grasses, the willowherb and the heather shaped in Blender, once the map's squares are there)
+    if (data.pictures && plants && !tight && floor.own.mat) {
+      while (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((a) => world.ready(a[0], a[1]))) yield 'wait';
+      tufts = yield* finPlants(group, world, { data, dist, heightAt, phone, mat: floor.own.mat });
+    }
     // young trees between the stems within 55 m of the lap, by two trees in three, as at Rapla (undergrowth.js)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     const T = data.trees;
@@ -229,7 +248,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
   }
   return {
     name: data.name,
-    info: () => ({ built, floor, young, ms, pieces: group.children.length }),
+    info: () => ({ built, floor, young, tufts, ms, pieces: group.children.length }),
     own: () => floor?.own ?? null,
     update() {
       if (built) return;

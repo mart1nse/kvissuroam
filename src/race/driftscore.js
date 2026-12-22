@@ -20,7 +20,8 @@
 //     a second go at a corner after R and driving back and forth add nothing
 //   - the combo, as the Audru drift run of 7 Dec 2026 had it (Martin 14 Dec: "use the same drift scoring metrics
 //     displaay/view that was used then"): x 1 at the start of a slide, COMBO_RATE more for each second it goes on, to
-//     COMBO_MAX. A change of side keeps it: up to GRACE seconds (2) without a slide lose nothing. Straightening for longer,
+//     COMBO_MAX. A change of side keeps it: up to GRACE seconds (1.5; 2 for a rear-wheel drive car, holdOf) without a
+//     slide lose nothing. Straightening for longer,
 //     a spin, leaving the tarmac, R, or sliding on without getting further along the lap puts it back to 1.
 //   - a spin (the car over DRIFT_SPIN to its way for SPIN_HOLD seconds; Martin 19 Dec 2026: "move to 110 and add also the
 //     hold and make the hold 0,5s", DRIFT_V 8: a moment past it that is caught is no spin) while a slide's combo is still going throws away that slide's points
@@ -30,12 +31,18 @@
 // combo (about 100 000 for Rapla's 1027 m, which no drive gets near: the combo takes 33 s of one slide to fill).
 
 export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 110;     // degrees
-export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 2;              // (src/race/driftrules.js of the Audru run; GRACE 1 s until 19 Dec 2026, Martin: "ye 1.5", a slow car's flick to the other side; 2 since 20 Dec, "make rwd car drift transition hold from 1.5 to 2s", DRIFT_V 10)
+export const COMBO_RATE = 0.12, COMBO_MAX = 5;                      // (src/race/driftrules.js of the Audru run)
+// How long the combo lives without a slide, by the car: GRACE 1 s until 19 Dec 2026, Martin: "ye 1.5", a slow car's flick
+// to the other side; 20 Dec, "make rwd car drift transition hold from 1.5 to 2s" went to every car (DRIFT_V 10), and he, 22
+// Dec: "i asked indeed 2 sec only for rwd", then "can you recalculate top 20 4wd cars?" (DRIFT_V 11: every kept lap counted
+// again, the rear-wheel drive cars' to what they had).
+export const GRACE = 1.5, GRACE_RWD = 2;                            // s
+export const holdOf = (spec) => (spec?.drive === 'rwd' ? GRACE_RWD : GRACE);
 // (on the wider ground of Martin's blue lines a slide counts only within DRIFT_REACH m of the white line: 19 Dec 2026, "a
 // little bit is ok, but not to the full extent of the new borders, perhaps 12 meters or so for drift", then "sorry meant
 // 1-2m. perhaps 2m?", DRIFT_V 9)
 export const DRIFT_REACH = 2;
-export const DRIFT_V = 10;                                          // the rules' number: the server counts its kept laps again when it changes
+export const DRIFT_V = 11;                                          // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
 import { raplaLimits, DIMS, FREE } from './raplalimits.js';
 
@@ -60,7 +67,7 @@ export function driftScorer(LAP) {
   const L = S[N];
   let px = 0, pz = 0, pyaw = 0, has = false, hint = -1, prog = 0, cum = 0, far = 0, sum = 0, ang = 0, live = false;
   let combo = 1, slideT = 0, gap = 0, bestCombo = 1, bestAng = 0, lost = false, chain = 0, spun = 0, overT = 0;
-  let nd2 = 0, ni = 0, nt = 0, pturn = 0;
+  let nd2 = 0, ni = 0, nt = 0, pturn = 0, keep = GRACE;
   const seg = (i, x, z) => {
     const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
@@ -77,8 +84,9 @@ export function driftScorer(LAP) {
   return {
     reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = pturn = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = chain = 0; lost = false; spun = 0; overT = 0; },
     // one sample: the car's place (m) and heading (rad); the points it added
-    // (dims: the car's wheels, raplalimits.js dimsOf)
-    step(x, z, yaw, dims = DIMS) {
+    // (dims: the car's wheels, raplalimits.js dimsOf; hold: the seconds its combo lives without a slide, holdOf)
+    step(x, z, yaw, dims = DIMS, hold = GRACE) {
+      keep = hold;
       near(x, z);
       const out = limits.least(x, z, yaw, dims, has && Math.hypot(x - px, z - pz) <= HOP ? lhint : -1, DRIFT_REACH);
       lhint = limits.last;
@@ -126,7 +134,7 @@ export function driftScorer(LAP) {
         if (!live) {
           gap += STEP;
           // (while the car is past the line and not yet for SPIN_HOLD, the slide waits on it: caught, it goes on)
-          if (drop || (gap > GRACE + 1e-9 && !over)) {
+          if (drop || (gap > hold + 1e-9 && !over)) {
             // (a slide that ends in a spin: its points go, SPIN_KEEP of them kept)
             if (spin && chain > 0) { spun = chain * (1 - SPIN_KEEP); sum -= spun; }
             lost = combo > 1; combo = 1; slideT = 0; chain = 0;
@@ -143,7 +151,7 @@ export function driftScorer(LAP) {
     get live() { return live; },            // the last sample was a slide that counts
     get combo() { return combo; },          // the slide's multiplier now, 1 to COMBO_MAX
     get chain() { return Math.floor(chain); },
-    get grace() { return combo > 1 && !live ? Math.max(0, 1 - gap / GRACE) : 1; },   // (the share of the grace second left to catch a slide in; the pill only)  // the points of the slide going on (its combo's), 0 once the combo goes; for the pill only
+    get grace() { return combo > 1 && !live ? Math.max(0, 1 - gap / keep) : 1; },   // (the share of the hold left to catch a slide in; the pill only)  // the points of the slide going on (its combo's), 0 once the combo goes; for the pill only
     get lost() { return lost; },            // the combo went with the last sample
     get spun() { return Math.floor(spun); }, // the points a spin took with the last sample (0 none)
     get bestCombo() { return bestCombo; },
@@ -154,12 +162,12 @@ export function driftScorer(LAP) {
 // a replay's score as it goes, once when it is first watched (spectate.js): the points, the combo (x10), whether a slide
 // counted, the points of the slide going on (its chain, as the live pill's +n) and what a spin took, at each sample of
 // its frames (replay.js unpack: place in m, heading in radians)
-export function driftTrail(LAP, frames, dims = DIMS) {
+export function driftTrail(LAP, frames, dims = DIMS, hold = GRACE) {
   const sc = driftScorer(LAP), n = frames.length;
   const pts = new Int32Array(n), combo = new Uint8Array(n), live = new Uint8Array(n), chain = new Int32Array(n), spun = new Int32Array(n);
   for (let i = 0; i < n; i++) {
     const f = frames[i];
-    sc.step(f[0], f[1], f[3], dims);
+    sc.step(f[0], f[1], f[3], dims, hold);
     pts[i] = sc.points; combo[i] = Math.round(sc.combo * 10); live[i] = sc.live ? 1 : 0; chain[i] = sc.chain; spun[i] = sc.spun;
   }
   return { n, pts, combo, live, chain, spun, step: 0.1 };
@@ -167,8 +175,8 @@ export function driftTrail(LAP, frames, dims = DIMS) {
 
 // a whole drive's score. data: its samples as replay.js keeps them (whole numbers, f values a sample: place in cm,
 // heading in thousandths of a radian), n of them
-export function driftOf(LAP, data, n, f = 21, dims = DIMS) {
+export function driftOf(LAP, data, n, f = 21, dims = DIMS, hold = GRACE) {
   const sc = driftScorer(LAP);
-  for (let i = 0; i < n; i++) sc.step(data[i * f] / 100, data[i * f + 1] / 100, data[i * f + 3] / 1000, dims);
+  for (let i = 0; i < n; i++) sc.step(data[i * f] / 100, data[i * f + 1] / 100, data[i * f + 3] / 1000, dims, hold);
   return sc.points;
 }

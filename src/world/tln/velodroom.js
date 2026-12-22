@@ -219,6 +219,14 @@ function nearLane(L, x, z, m) {
 export const nearDrive = (x, z, m) => nearLane(DRIVE, x, z, m) || nearLane(LINK, x, z, m);
 // (on the link from the start pad onto the lap, within m of its edges: the start lane's apron, src/race/startlane.js)
 export const onLink = (x, z, m) => nearLane(LINK, x, z, m);
+// (on the drive from the start pad to the velodrome, its tunnel under the bank included, up to the field: the way to that
+// lap's line, src/race/startlane.js way)
+const TUN2_WAY = { hw: TUN2.hw[0], pts: [] };
+for (let k = 1; k < TUN2.pts.length; k++) {
+  const [u0, v0] = TUN2.pts[k - 1], [u1, v1] = TUN2.pts[k], n = Math.ceil(Math.hypot(u1 - u0, v1 - v0));
+  for (let j = 0; j < n; j++) { const [x, z] = toXZ(u0 + (u1 - u0) * j / n, v0 + (v1 - v0) * j / n); TUN2_WAY.pts.push({ x, z }); }
+}
+export const onDrive = (x, z, m) => nearLane(DRIVE, x, z, m) || nearLane(TUN2_WAY, x, z, m);
 if (TALLINN) {
   for (const T of [TUN, TUN2]) surfaceStrip(T.pts.map(([u, v]) => toXZ(u, v)), Math.max(...T.hw) + (T.widenR || 0) + 0.3, SURFACE.PAVED);
   surfaceArea(TUN2.hole.map(([u, v]) => toXZ(u, v)), SURFACE.PAVED);

@@ -293,3 +293,20 @@ ortophoto more of an indication of what is there, but add some more realistic la
 - What lies on that colour is the game's: the field's and the wood's litter near the camera, the tall grass, and past the
   litter the tussocks (`FIN_SWARD` in `src/world/terrain.js`, `?sward=0` without): the field's own picture read again at 17
   and 29 m a side, lit on the sun's side, out to 300 m. A phone reads it once, a computer three times; no picture more.
+
+## The lap's plants and its wear (22 Dec 2026)
+
+Martin: "make sure the grass gets also some randomness. if driving from 100m to the next one, then perhaps the shrubbery, the
+color and frequency etc changes", "add some wear and tear on the kerbs. then find a few places where the barriers might also
+have some more wear and perhaps some impact stripes".
+- `python-with-bpy tools/fin/blender/plants.py --samples 24 --out public/data/hml` models twelve plants leaf by leaf (sward,
+  hair-grass, willowherb, tansy, umbels, heather, reeds, willow, birch saplings, bilberry) and four ferns, and takes one
+  picture of each into `plants.webp` and `ferns.webp`, their smaller copies under them so thin blades stay from far.
+  `src/world/hml/plants.js` sets them as crossed sheets with the wood floor's one material: six mixes taken by a noise of
+  about 100 m, each with its own shares, tint and thickness, a tall belt behind the rails, reeds in the wet hollows,
+  nothing tall in the driver's view into a bend. `?finPlants=0` without.
+- `python3 tools/fin/wear.py` paints `wear.webp`: strips for a wall, a rail, a kerb (chips, rust runs, rubber, soil a channel
+  each) and one of impacts in true colour. `src/world/hml/wear.js` reads it in the furniture's own materials by an `aWear`
+  figure a section; `impactPlaces` finds where a car that never turned in, or turned too late, meets the first barrier, and
+  there the rail is bent, scraped in other cars' paint and scuffed. `?wear=0` without. The walls the car meets did not move.
+- Look: `node tools/ahvenisto-shots.mjs <dir> plantbank plantwood hit1 hit2 hit3 kerbwear`.

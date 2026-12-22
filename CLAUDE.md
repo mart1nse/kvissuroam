@@ -1622,6 +1622,11 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
   server answers, so a rule that asks "is this player free?" refuses the move it was called for.
 - What a place puts on the screen (its lights, its list, its slip) goes when the car is put elsewhere, and a mark
   it sets on `body` goes when the connection does.
+- A parked car never blocks a lap's start (Martin, 22 Dec 2026, of a bus before the SUPERMOTO gantry): a car put on a spawn
+  passes through the others all the way to the line (`src/race/startlane.js`, the way to a second track's line too), and one
+  standing in the last 80 m before a line is passed through by whoever drives there (`startGates` in `src/main.js`,
+  `src/race/gatezone.js`). A new lap gets its line in both and a way in `node tools/start-way-test.mjs city=...` (two
+  browsers, 4 minutes a city).
 
 ## Hämeenlinna and the Ahvenisto circuit, behind `?fin=1` (20 Dec 2026)
 Martin: "Let's go and start building ahvenisto and hämeenlinna ... the circuit deserves exceptional attention to detail ...
@@ -1683,6 +1688,15 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   downwards where the wall goes deeper into the ground than the picture (up to a metre at the ground floor): what is put on a
   painted front asks `layOf` where the paint really is. A window painted over later (a vine, a panel) gets no shapes
   (`covers`), nor does a glass house, whose panes `src/glass.js` mirrors.
+- The ground under the trees (Martin, 22 Dec, of the near-black banks by Vallikraavi and Baeri: "yep go aehad, nice"): the
+  summer air photo has the crowns there, pale tops with black gaps, drawn out down every bank. Where it does (46 % of the lap's
+  box; `public/data/toome-cover.png`, 4 m a pixel, in the alpha of the floor's mask, so no picture more on the card) the
+  ground's program lays a park floor (`TOOME_FLOOR` in `src/world/terrain.js`): grass, leaves and earth in stretches, on a bank
+  the litter laid from the side, a path up it trodden earth. `python3 tools/race/toome-cover.py` after `track-woods.py toome` or
+  a new bake or photo of the lap's squares. A raised pavement's top carries a bridge top's u (`gSpan`): such an effect takes it in and leaves
+  out only `gDeck` and the water.
+- The steps at the first right bend are drawn by `src/race/vallisteps.js` there: granite courses, a coping, one straight
+  handrail. The wall the car meets and the treads' heights are `valli.js`'s own, as they were.
 - Orident (Jakobi 40) keeps its breaking glass as it is: `src/world/orident.js` is not part of the remaster.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

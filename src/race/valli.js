@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { crashHit } from '../cars/crash.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { stoneSteps } from './vallisteps.js';
 
 const SIGN0 = 10, PROHIBIT = SIGN0 + 1, NO_ENTRY = SIGN0 + 2;
 const ENTRY_SIGN = 90;                       // lap index of the signs, right side against the wall (Martin's pink box)
@@ -129,7 +131,7 @@ export function createValli(world, group, merged) {
     world.addSolids?.(solid);
   }
   function buildSteps() {
-    const parts = [];
+    const parts = [], segs = [];
     const [f0, f1] = STEPS.flight;
     const ground = (x, z) => world.heightAt(x, z);
     for (let k = 0; k < front.length - 1; k++) {
@@ -146,6 +148,8 @@ export function createValli(world, group, merged) {
       const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz);
       const y = Math.min(ground(a.x, a.z), ground(b.x, b.z));
       const nx = (a.nx + b.nx) / 2, nz = (a.nz + b.nz) / 2;
+      if (h > 0.3) solids.push([[a.x, a.z], [b.x, b.z], 0.12]);
+      if (TOOME_PREVIEW) { segs.push({ h, y, depth }); continue; }       // (the remaster draws them its own way, vallisteps.js)
       const cx = mx + nx * depth / 2, cz = mz + nz * depth / 2;
       const box = new THREE.BoxGeometry(l + 0.04, h + 0.3, depth);
       box.rotateY(-Math.atan2(dz, dx));
@@ -170,9 +174,8 @@ export function createValli(world, group, merged) {
           parts.push([post, RAIL]);
         }
       }
-      if (h > 0.3) solids.push([[a.x, a.z], [b.x, b.z], 0.12]);
     }
-    steps = merged(parts);
+    steps = TOOME_PREVIEW ? stoneSteps(front, segs, STEPS) : merged(parts);
     if (steps) { steps.castShadow = steps.receiveShadow = true; group.add(steps); }
   }
 

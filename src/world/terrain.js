@@ -6,7 +6,7 @@ import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TOOME_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -43,8 +43,19 @@ const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(lo
 // kept to a faint grazing sheen, a tenth at most, nothing seen from above, so no tree is seen in the road (`?drycap=0` the
 // film as in the other cities). A define of the one ground program a Finnish page has: no program more. And the look's
 // `drycap` DRY ROAD CAP (1; Martin, the same evening: "I really do like the mirror even in dry conditions so perhaps let's
-// keep those options available"): 0 is the full thin mirror again, between the two blended.
+// keep those options available"): 0 is the full thin mirror again, between the two blended; 0 is what a page opens with since
+// 22 Dec 2026 (he: "in ahvenisto enable tarmac mirror thin").
 const LAP_BOX = [-148, 164, 318, 232].map((v) => v.toFixed(1));   // (the Ahvenisto lap's box, its middle and half its sides, m: the photo as it is there)
+// The park's floor under the trees round the Toomemägi lap (the lap's remaster, TOOME_PREVIEW; Martin, 22 Dec 2026, of the
+// near-black banks by Vallikraavi and Baeri). The air photo has the crowns from above there, pale tops with black gaps
+// between them, and the ground wore that picture. Where it does (the floor mask's alpha on such a page, from
+// toome-cover.png by tools/race/toome-cover.py) the ground has a floor of its own colours: grass in broad stretches, last
+// year's leaves and bare earth between them, more earth on a bank, a quarter of the photo's shade kept; the wood's litter
+// lies over all but the grass, and on a bank it is laid along the slope, not drawn out down it. Beside the crowns the
+// photo's cold shade of trees and houses is lifted (the game's own sun casts the shade there). Lines in the ground's one
+// program within some 100 m of the lap's box: no picture read that was not there, no program more, nothing of it solid.
+const TOOME_FLOOR = RICH && TOOME_PREVIEW;
+const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 // (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
 const FIN_SWARD = RICH && HML && !(typeof location !== 'undefined' && /[?&]sward=0/.test(location.search));
@@ -512,7 +523,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -530,7 +541,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         #ifdef FIN_STREET
           // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
@@ -554,6 +565,32 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float off = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck);
             diffuseColor.rgb = mix(pc, calm, off);
             finLawn = gv * off;
+          }
+        #endif
+        #ifdef TOOME_FLOOR
+          {
+            // (the park's floor, TOOME_FLOOR at the top)
+            float tb = (1.0 - smoothstep(40.0, 110.0, length(max(abs(vWxz - vec2(${TOOME_BOX[0]}, ${TOOME_BOX[1]})) - vec2(${TOOME_BOX[2]}, ${TOOME_BOX[3]}), 0.0)))) * (1.0 - gDeck);
+            // (a raised footway's top has a span's u too, gSpan; what is over or in water keeps the photo)
+            tb *= 1.0 - smoothstep(0.2, 0.45, texture2D(uMask, vSuv).b);
+            vec2 tuv = (vWxz - uWoodRect.xy) * uWoodRect.z;
+            if (tb > 0.0 && uWoodRect.z > 0.0 && tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0) {
+              const vec3 LT = vec3(0.2126, 0.7152, 0.0722);
+              vec3 pc = diffuseColor.rgb;
+              float pl = max(dot(pc, LT), 0.004);
+              float n1 = texture2D(uDetail, vWxz * 0.0042 + 0.13).r * 2.0 - 1.0, n2 = texture2D(uDetail, vWxz * 0.0011 + 0.37).r * 2.0 - 1.0, n3 = texture2D(uDetail, vWxz * 0.019 + 0.7).r * 2.0 - 1.0;
+              tfN = inverseTransformDirection(normalize(vNormal), viewMatrix);
+              tfS = smoothstep(0.1, 0.34, 1.0 - tfN.y);
+              tfW = max(smoothstep(0.25, 0.75, texture2D(uWood, tuv).a + 0.3 * (n1 - 0.5)), smoothstep(0.35, 0.8, tfS)) * tb;    // (and any bank steep enough to draw a photo out)
+              float gr = smoothstep(0.34, 0.58, 0.6 * n2 + 0.4 * n1) * (1.0 - 0.6 * tfS);
+              tfLeaf = 1.0 - gr;
+              vec3 bare = mix(vec3(0.118, 0.084, 0.044), vec3(0.17, 0.115, 0.042), smoothstep(0.35, 0.7, 0.5 * n1 + 0.5 * n3));
+              vec3 flo = mix(bare, mix(vec3(0.086, 0.122, 0.034), vec3(0.122, 0.14, 0.044), n3), gr) * (0.8 + 0.4 * n1) * mix(1.0, clamp(pl / 0.05, 0.6, 1.4), 0.25);
+              // beside the crowns: a shade lifted, green where there is green round about, else a neutral ground
+              float gn = smoothstep(0.02, 0.2, (pc.g - 0.5 * (pc.r + pc.b)) / pl);
+              vec3 lift = 0.115 * pow(pl / 0.115, 0.3) * mix(clamp(pc / pl, 0.5, 1.5), mix(vec3(1.05, 1.0, 0.86), vec3(0.88, 1.08, 0.48), gn), 0.75);
+              diffuseColor.rgb = mix(mix(pc, lift, (1.0 - smoothstep(0.05, 0.14, pl)) * tb), flo, tfW);
+            }
           }
         #endif
         float dA = texture2D(uDetail, vWxz * 0.9).r;
@@ -581,6 +618,13 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float ownRoad = smoothstep(0.12, 0.2, rdS.r) * (1.0 - smoothstep(0.36, 0.42, rdS.r));
           // (a span top keeps its photo, Martin 29 Nov "bridge tops pics should be how they look": half the tarmac's
           // grain over it, enough to take the cars in the photo off it)
+          #ifdef TOOME_FLOOR
+            // (no tarmac up a bank: a yard's is the photo's grey roof edges, a footpath's is a trodden earth path there)
+            float tfUp = tfW * smoothstep(0.3, 0.7, tfS);
+            mk.r *= 1.0 - tfUp;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.135, 0.078) * (0.75 + 0.5 * dA), 0.75 * road * tfUp);
+            road *= 1.0 - tfUp;
+          #endif
           float paved = max(max(road, smoothstep(0.45, 0.65, mk.r)), 0.5 * gDeck);
           // (further away the texture's smaller copies blur a narrow road into the grass: a lower threshold keeps it whole)
           float lfar = smoothstep(40.0, 160.0, length(vViewPosition));
@@ -816,6 +860,11 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // (and from the wood's edge out to the track, the mask's green: the litter blown out of the wood, thinner
             // where the open ground's grass is, the photo's shade kept as in the wood)
             vec3 wm3 = texture2D(uWood, wuv).rgb;
+            #ifdef TOOME_FLOOR
+              // (the park's litter by its own stretches of leaves and grass, not whole in the map's few squares of wood)
+              wm3.r = max(wm3.r * (1.0 - tfW), 0.95 * tfW * tfLeaf);
+              fWild = min(fWild, 1.0 - 0.9 * tfW);
+            #endif
             vec2 wm = wm3.rg;
             // the open field's floor near the laps, the mask's blue (Martin, 17 Dec 2026: "is there some other nice
             // litter types that could exist also on open grass fields?", "make them look really real life like and
@@ -852,6 +901,14 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
             if (wd > 0.0) {
               vec3 fa = texture2D(uWoodFloor, vWxz / 4.0).rgb, fb = texture2D(uWoodFloor, mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 6.7 + 0.31).rgb;
+              #ifdef TOOME_FLOOR
+                if (tfS > 0.0) {
+                  // (a bank: the floor's picture laid on it from the side)
+                  float tx = smoothstep(0.35, 0.65, abs(tfN.x) / max(abs(tfN.x) + abs(tfN.z), 1e-3));
+                  vec3 fs = mix(texture2D(uWoodFloor, vec2(vWxz.x, vWy) / 4.0).rgb, texture2D(uWoodFloor, vec2(vWxz.y, vWy) / 4.0 + 0.23).rgb, tx);
+                  fa = mix(fa, fs, tfS); fb = mix(fb, fs, 0.8 * tfS);
+                }
+              #endif
               vec3 fl = mix(fa, fb, 0.35) / uWoodMean;
               float pk = texture2D(uDetail, vWxz * 0.0042 + 0.13).r * 2.0 - 1.0, pk2 = texture2D(uDetail, vWxz * 0.0019 + 0.71).r * 2.0 - 1.0;
               vec3 tintW = mix(vec3(1.0), vec3(0.8, 1.12, 0.62), smoothstep(0.55, 0.85, pk)) * mix(vec3(1.0), vec3(1.25, 0.95, 0.62), smoothstep(0.6, 0.9, pk2));

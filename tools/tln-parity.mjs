@@ -83,7 +83,8 @@ function probe({ s, k, NEW, drives }) {
   const KEEP = new Set(['x', 'z', 'y', 'yaw', 'hy', 'a', 'b', 'iz', 'halfLen', 'halfWid', 'topH']);
   for (const turn of drives) {
     let seed = (k * 7919 + Math.round(turn * 100) + 12345) >>> 0; const rnd = Math.random;
-    Math.random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    // (a new three.js object's id is four throws of its own: a post knocked loose is made of more pieces on one page than on the other)
+    Math.random = () => { if (/generateUUID/.test(new Error().stack)) return rnd(); seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
     g.place({ x: s.x, z: s.z, yaw: s.yaw + turn });
     for (const f of Object.keys(car)) if (typeof car[f] === 'number' && !KEEP.has(f)) car[f] = 0;
     car.gear = 1; car.rpm = 750; car.load = 1; car.surface = 1; car.goodX = car.x; car.goodZ = car.z; car.goodYaw = car.yaw; car.goodY = car.y; car.lastGround = null; car.vx = 14;

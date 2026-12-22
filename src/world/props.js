@@ -580,7 +580,7 @@ export function createProps(world, opts = {}) {
     const c = box.getCenter(new THREE.Vector3());
     for (const m of obj.children) m.position.sub(c);
     // (the Blender shape in the plain one's place: what it weighs and where it touches is still the plain one's, above)
-    const fine = forms?.loose(kind, cs, sn, e.lift, sh, piece ? y0 : null, y1);
+    const fine = opts.plainOnly?.(e.x, e.z) ? null : forms?.loose(kind, cs, sn, e.lift, sh, piece ? y0 : null, y1);
     if (fine) {
       obj.remove(...obj.children.filter((m) => m.material === solidMat));
       for (const m of fine) { m.position.sub(c); if (m.userData.own) geos.push(m.geometry); obj.add(m); }

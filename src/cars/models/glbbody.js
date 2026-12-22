@@ -11,6 +11,7 @@ import { jobs } from '../../jobs.js';
 import { warm } from '../../warm.js';
 import { CAR_BACK } from '../carback.js';
 import { bakeCarAOSteps, aoFill, carAOBox } from '../carao.js';
+import { scanKind, solidKind } from '../carkinds.js';
 
 // The body's picture packed (KTX2 beside the GLB, tools/bake/car-ktx2.mjs; Martin, 17 Dec 2026, of the night's ideas:
 // "smaller car body pictures"): its 2048 JPG was 22 MB on the graphics card with its mipmaps for every kind of car on the
@@ -51,10 +52,12 @@ function load(url) {
           // plates and badges are flat quads a few mm proud of the body: keep them from z-fighting at a distance
           polygonOffset: s.name.startsWith('ov_'), polygonOffsetFactor: -2, polygonOffsetUnits: -2,
         });
+        m.material.userData.lit = !!s.emissiveMap;     // (tail lamps on its picture: they follow setLights)
         s.dispose();
         const back = CAR_BACK[url.split('/').pop().replace(/\.glb.*$/, '')];
         if (back !== undefined) m.material.userData.carBack = back;   // (src/cars/carback.js)
       }
+      for (const m of meshes) scanKind(m);              // (few kinds for all the scans: src/cars/carkinds.js)
       // These pictures belong to every car of this kind (the player's, parked ones, other players') and stay
       // in this cache: when the player changes car they are freed from the graphics card (freeModel in
       // main.js) and sent again from their image when this car is next drawn. So on phones and in light
@@ -121,7 +124,7 @@ function archLiner(meshes, p, opts, rMin) {
   const key = `${meshes[0]?.geometry.uuid}|${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}|${JSON.stringify(opts)}|${rMin.toFixed(4)}`;
   let geo = liners.get(key);
   if (!geo) { liners.set(key, (geo = archLinerGeometry(meshes, p, opts, rMin))); geo.userData.shared = true; }
-  return new THREE.Mesh(geo, linerMat);
+  return new THREE.Mesh(geo, solidKind(linerMat));
 }
 function archLinerGeometry(meshes, p, { r, len, inset, steps = 28 }, rMin) {
   const sx = Math.sign(p.x), x0 = p.x - sx * inset, x1 = x0 - sx * len;
@@ -151,9 +154,10 @@ function archLinerGeometry(meshes, p, { r, len, inset, steps = 28 }, rMin) {
   for (let i = 0; i < steps; i++) idx.push(c, i * 2 + 1, i * 2 + 3);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length).fill(1), 3));     // (a kind of the scans' bare parts: carkinds.js)
   return g;
 }
-const linerMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+const linerMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 1, metalness: 0, side: THREE.DoubleSide, vertexColors: true });
 linerMat.userData.shared = true;
 // tail: emissive intensity with { brake, tail (headlights on) }
 // wheelOut: { front, rear } metres to push the visible wheels outward to sit flush with the scanned arches
@@ -181,10 +185,10 @@ export function useGlbBody(car, file, opts = {}) {
     let aoProbes = null;
     if (wheelOut) for (const [k, w] of Object.entries(car.wheels)) w.steer.position.x += Math.sign(w.steer.position.x) * (k[0] === 'f' ? wheelOut.front : wheelOut.rear);
     const keep = new Set(Object.values(car.wheels).map((w) => w.steer));
-    for (const o of standIn) if (!keep.has(o)) o.visible = false;
+    for (const o of standIn) if (!keep.has(o)) { o.visible = false; o.userData.under = true; }     // (never drawn again: no programs made for it, src/warm.js)
     car.glbLoaded = true;
     for (const src of meshes) {
-      const lit = !!src.material.emissiveMap;
+      const lit = !!src.material.userData.lit;
       const m = new THREE.Mesh(src.geometry, lit ? src.material.clone() : src.material);
       if (lit) delete m.material.userData.glb;      // (the lamps' own copy is this car's: freed with it)
       if (lit) car.lit[LIT_AS[src.material.name] || 'glb'] = m.material;

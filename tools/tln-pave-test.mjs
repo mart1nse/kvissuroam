@@ -103,9 +103,11 @@ const d = await p.evaluate(() => {
 });
 say(r.places.length >= 6 && r.places.every((q) => q[1] > 0.1 && q[1] < 0.13 && q[2] < 0.03), `${r.places.length} kerbs: the pavement up behind each, the street beside it level ${JSON.stringify(r.places)}`);
 say(d.n > 500 && d.off < d.n * 0.02, `what is drawn lies on what the wheels stand on: ${d.off} of ${d.n} triangles off ${JSON.stringify(d.ex)}`);
-await p.evaluate(() => __game.place({ x: -4000, z: 2737, yaw: 0 }));
+// (pavements are laid all over the city: what must be gone is every tile that stood round the first place, 1.5 km back)
+const before = await p.evaluate(() => { const k = __game.pave().info().keys; __game.place({ x: -4000, z: 2737, yaw: 0 }); return k; });
 await p.waitForTimeout(4000);
-say(await p.evaluate(() => __game.pave().info().tiles === 0), 'left behind, they go');
+const left = await p.evaluate((b) => __game.pave().info().keys.filter((k) => b.includes(k)), before);
+say(before.length > 5 && !left.length, `left behind, they go: ${before.length} tiles before, ${left.length} of them left`);
 await open('&fin=1&pave=0');
 say(await p.evaluate(async () => { await __game.world.loadAround(-5560, 2792, 200); return !__game.pave() && __game.world.kerbAt(-5574, 2796) === 0; }), '&pave=0 has none');
 await open('');

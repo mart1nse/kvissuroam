@@ -23,6 +23,7 @@ import { noteWall } from '../world/houseskin.js';
 import { RICH_TOWN, TOOME_PREVIEW } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
 import { rowsReady, fencePanels } from '../world/tartu/rows.js';
+import { grainFront } from '../world/prn/wallgrain.js';
 
 // wall lines from the LOD2 model (game x, z), the open side on the right-hand side going a -> b; top: world y
 // (on a page with TOOME_PREVIEW those houses are left to their recipes, tools/tartu/looks.txt, read off street photographs
@@ -358,7 +359,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       if (relief?.wins.length) { const [fx, fz] = w.at(s0, off); reliefs.push({ relief, x: fx, z: fz, y: w.y, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, len: s1 - s0, line: [[0, y1], [s1 - s0, y1]], out: ownEaves(fx, fz) && !w.tall ? 0 : 0.14 }); }
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
-      extra.push([g, new THREE.MeshLambertMaterial({ map: tex })]);
+      extra.push([g, grainFront(g, tex, s1 - s0, y0, y1)]);
     };
     const put = (w, geo, hex, s, y, n, yaw = w.yaw) => { const [x, z] = w.at(s, n); p.add(geo, hex, x, w.y + y, z, yaw); };
     const seg = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return { l, ux: dx / l, uz: dz / l, mx: (a[0] + b[0]) / 2, mz: (a[1] + b[1]) / 2, yaw: Math.atan2(-dz, dx) }; };

@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { drawPlate, drawOldPlate } from './drawplate.js';
 import { paintScale } from '../world/paintscale.js';
+import { solidKind } from './carkinds.js';
 
 // each car's own plate, for the box's grey hint in the garage
 export const OWN_PLATE = {
@@ -131,7 +132,7 @@ export function setCarPlate(car, text) {
   const { list, layers } = spots(car);
   if (!list.length) return;
   const mat = new THREE.MeshStandardMaterial({ map: picture(text, list.some((q) => q.old)), alphaTest: 0.5, roughness: 0.45, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  const mesh = new THREE.Mesh(sheet(list), mat);
+  const mesh = new THREE.Mesh(sheet(list), solidKind(mat));
   mesh.name = `${car.group.name}_myplate`;
   mesh.castShadow = false; mesh.receiveShadow = false;
   if (layers != null) mesh.layers.mask = layers;

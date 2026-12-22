@@ -410,7 +410,7 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
       const fine = (pts, side, height, rgb, style) => {
         if (pts.length < 2) return;
         const mat = (mats[style] ||= new THREE.MeshLambertMaterial({ map: picture[style], vertexColors: true, side: THREE.DoubleSide, alphaTest: style === 'boards' ? 0 : 0.5 }));
-        fenceRow(group, side > 0 ? [...pts].reverse() : pts, FINE[style], (x, z) => h(x, z) + 0.04, { hh: height - 0.04, tw: 0.5, mat, tint: (rgb[0] << 16) | (rgb[1] << 8) | rgb[2], sy: height - 0.04, shadows });
+        fenceRow(group, side > 0 ? [...pts].reverse() : pts, FINE[style], (x, z) => h(x, z) + 0.04, { hh: height - 0.04, tw: 0.5, mat, tint: new THREE.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255).getHex(), sy: height - 0.04, shadows });
       };
       for (const [i0, i1, side, off, height, rgb, style] of FENCES) {
         const n = Math.max(1, Math.round((i1 - i0) / 1.2)), own = rowsReady() && FINE[style] ? [] : null;

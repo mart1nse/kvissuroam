@@ -12,6 +12,7 @@ import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
 import { carry } from '../src/cars/tops.js';
 import { refillTank } from '../src/cars/thrust.js';
+import { writeWorld } from './world-node.mjs';
 
 const verbose = process.argv.includes('--verbose'), TRACE = process.argv.includes('--trace');
 const dt = 1 / 120;
@@ -34,7 +35,7 @@ globalThis.fetch = async (name) => {
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 const url = (p) => pathToFileURL(join(root, p)).href;
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
-writeFileSync(join(dir, 'data.mjs'), readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''").replace("'../jobs.js'", "'./jobs.mjs'").replace("'../cars/tops.js'", `'${url('src/cars/tops.js')}'`));
+writeWorld(root, dir);
 // the cabin's module with what it draws with left out
 writeFileSync(join(dir, 'stub.mjs'), 'export class Parts {}\nexport const paintScale = () => 1, loadFont = () => null, FONT = "x", still = (g) => g;\nexport const jobs = { add() {}, late: () => false };\n');
 let src = readFileSync(join(root, 'src/world/winbaum.js'), 'utf8');

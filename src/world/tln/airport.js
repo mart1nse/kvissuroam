@@ -32,14 +32,16 @@ import { still } from '../../still.js';
 import { setHouseColours } from '../streetkit.js';
 import { paintScale } from '../paintscale.js';
 import { grainy, metreUV, grainOver } from '../grain.js';
-import { TALLINN } from '../../city.js';
+import { thinFade } from '../thinfade.js';
+import { TALLINN, TLN_PREVIEW } from '../../city.js';
 import * as plant from '../plantings.js';
 import { DECK, OUT, BX0, BX1, BZ0, BZ1, FACE, FZ0, FZ1, FTOP, WALK, LANE0, ISLE, COVER, LANE1, COV_Z0, COV_Z1, GAPS, RAMPS, RB, SIGN, FLAGS, PLANES, STANDS_N, STANDS_S, SEC, SX0, SZ0, DEBUG,
   deg, inPoly, AREA, along, onRamp, rampY, edgeKind, airportDeck, NEED } from './airportdeck.js';
+import { askAirport, layAirport } from './airportblend.js';
 export { airportClear } from './airportdeck.js';
 
 const COL = {
-  conc: 0xb9b6ae, concD: 0x8f8c86, white: 0xe9e8e3, tower: 0xd9d8d2, asphalt: 0x4c4e53, pavers: 0xa79a8e, kerb: 0xc8c6c0, rail: 0xa7adb3,
+  conc: 0xb9b6ae, concD: 0x8f8c86, white: 0xe9e8e3, tower: 0xd9d8d2, asphalt: TLN_PREVIEW ? 0x7f7e84 : 0x4c4e53, pavers: 0xa79a8e, kerb: 0xc8c6c0, rail: 0xa7adb3,
   orange: 0xc4542e, under: 0x3a3d44, roofG: 0x6e7279, post: 0x2c2f35, red: 0xc9252c, black: 0x1e1f22, green: 0x3e6a2f, green2: 0x557f39, cobble: 0xb3afa8,
   plane: 0xf2f2f0, planeU: 0xdfe0e0, nacelle: 0xe4e5e4, intake: 0x34363a, leg: 0xb9bdc3, tyre: 0x1d1d1f, yellow: 0xf1c21b, redL: 0xc23a2c, whiteL: 0xeeeeea,
 };
@@ -53,10 +55,12 @@ export function airportWalls(walls) {
   const a = walls.sectors[SEC] || [], extra = ((walls.extra ||= {})[SEC] ||= {});
   for (let i = 0; i < a.length; i += 4) {
     if (a[i] === 3858) extra[i / 4] = { ...extra[i / 4], reach: 140, hide: true };                 // the parking house and the deck: built here
-    if (a[i] === 3996) { a[i + 3] = (a[i + 3] & ~0xffffff) | 0x56636f; extra[i / 4] = { ...extra[i / 4], roof: 0x4a7fc0, reach: 200, plain: true }; }   // the terminal and the pier
+    if (a[i] === 3996) { a[i + 3] = (a[i + 3] & ~0xffffff) | 0x56636f; extra[i / 4] = { ...extra[i / 4], roof: 0x4a7fc0, reach: 200, plain: true, ...(TLN_PREVIEW && { hide: true }) }; }   // the terminal and the pier
   }
   setHouseColours(walls, SEC, SX0, SZ0, [
     { base: 4832, x: -2662, z: 5223, wall: 0x3a3d44, roof: 0x6e7279, reach: 90, hide: true },      // the covered walk's roof: built here
+    // (the walk beside the last gate and the covered stair off the pier: Blender's with the pier)
+    ...(TLN_PREVIEW ? [[4497, -2393, 5204], [4506, -2562, 5267]].map(([base, x, z]) => ({ base, x, z, wall: 0x8b9198, roof: 0x5e636b, reach: 20, hide: true })) : []),
     { base: 4109, x: -2623, z: 5080, wall: 0x8b9198, roof: 0x5e636b, reach: 50, plain: true },
     { base: 4795, x: -2622, z: 5030, wall: 0x6f757d, roof: 0x8a9097, reach: 40, plain: true },
   ]);
@@ -111,25 +115,27 @@ function paintFront(k) {
 }
 
 // the deck's top, seen from above: x across (BX0..BX1), z down (BZ0..BZ1)
-function paintDeck(k) {
+// (lines: a list the painted lines go into instead, for shapes with sharp edges: ?fin=1)
+function paintDeck(k, lines = null) {
   const c = canvas(512 * k, 1024 * k), g = c.getContext('2d');
   const sx = c.width / (BX1 - BX0), sz = c.height / (BZ1 - BZ0);
   const X = (x) => (x - BX0) * sx, Z = (z) => (z - BZ0) * sz;
-  const rect = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect(X(x0), Z(z0), X(x1) - X(x0), Z(z1) - Z(z0)); };
-  const line = (pts, w, col, dash = null) => {
+  let rect = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect(X(x0), Z(z0), X(x1) - X(x0), Z(z1) - Z(z0)); };
+  let line = (pts, w, col, dash = null) => {
     g.strokeStyle = col; g.lineWidth = Math.max(1, w * sx); g.setLineDash(dash ? dash.map((d) => d * sz) : []);
     g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); g.setLineDash([]);
   };
-  g.fillStyle = '#9e9d99'; g.fillRect(0, 0, c.width, c.height);                       // the parking deck's concrete
+  g.fillStyle = lines ? '#b3b0aa' : '#9e9d99'; g.fillRect(0, 0, c.width, c.height);                       // the parking deck's concrete
   for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '40,40,40'},0.05)`; g.fillRect(rnd() * c.width, rnd() * c.height, 2 + rnd() * 6, 2 + rnd() * 6); }
   for (let z = BZ0; z < BZ1; z += 8) line([[BX0, z], [LANE1, z]], 0.08, 'rgba(70,70,70,0.25)');     // joints
   // the forecourt
-  rect(LANE1, BZ0, WALK, BZ1, '#4f5156');
+  rect(LANE1, BZ0, WALK, BZ1, lines ? '#85848a' : '#4f5156');
   for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},0.05)`; g.fillRect(X(LANE1) + rnd() * (X(WALK) - X(LANE1)), rnd() * c.height, 2, 2); }
   rect(WALK, BZ0, -2641, BZ1, '#a5978b');                                                // the walk along the glass
   for (let z = BZ0; z < BZ1; z += 1.2) line([[WALK, z], [-2641, z]], 0.04, 'rgba(80,60,50,0.3)');
   rect(ISLE, COV_Z0, COVER, COV_Z1, '#a9a39b'); rect(LANE0, COV_Z0 - 2, ISLE, COV_Z1 + 2, '#c3c0b9');   // the covered walk, the island
-  const wear = deckWear(g, X, Z, sx, sz, c.width, c.height);
+  const wear = deckWear(g, X, Z, sx, sz, c.width, c.height, lines ? 0.4 : 1);
+  if (lines) { line = (pts, w, col, dash) => lines.push([pts, w, col, dash]); rect = (x0, z0, x1, z1, col) => lines.push([[[(x0 + x1) / 2, z0], [(x0 + x1) / 2, z1]], x1 - x0, col, null]); }
   line([[WALK + 0.15, BZ0], [WALK + 0.15, BZ1]], 0.15, '#d8d6d0'); line([[LANE1 + 0.25, BZ0], [LANE1 + 0.25, BZ1]], 0.15, '#e8e6e0');
   line([[(WALK + LANE0) / 2, BZ0 + 4], [(WALK + LANE0) / 2, BZ1 - 4]], 0.14, '#e8e6e0', [3, 6]);     // the front lanes' middle line
   line([[LANE0 + 0.3, BZ0 + 2], [LANE0 + 0.3, BZ1 - 2]], 0.14, '#e8e6e0'); line([[COVER - 0.3, BZ0 + 2], [COVER - 0.3, BZ1 - 2]], 0.14, '#e8e6e0');
@@ -155,13 +161,41 @@ function paintDeck(k) {
   return c;
 }
 
+// those lines as flat strips on the deck, the thin ones fading out far off as every thin line on the ground does
+function deckLines(lines) {
+  const pos = [], col = [], c = new THREE.Color(), y = DECK + 0.034;
+  const strip = (ax, az, bx, bz, w) => {
+    const l = Math.hypot(bx - ax, bz - az), nx = (-(bz - az) / l) * (w / 2), nz = ((bx - ax) / l) * (w / 2);
+    pos.push(ax - nx, y, az - nz, ax + nx, y, az + nz, bx + nx, y, bz + nz, ax - nx, y, az - nz, bx + nx, y, bz + nz, bx - nx, y, bz - nz);
+    for (let i = 0; i < 6; i++) col.push(c.r, c.g, c.b);
+  };
+  for (const [pts, w, hex, dash] of lines) {
+    c.set(hex);
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az), on = dash ? dash[0] : l, step = dash ? dash[0] + dash[1] : l;
+      const on2 = (s) => inPoly(OUT, ax + ((bx - ax) * s) / l, az + ((bz - az) * s) / l);
+      for (let s = 0; s < l - 0.01; s += step) {
+        let a = s, e = Math.min(l, s + on);                            // (cut off where the deck ends)
+        while (a < e && !on2(a)) a += 0.5;
+        while (e > a && !on2(e)) e -= 0.5;
+        if (e - a > 0.2) strip(ax + ((bx - ax) * a) / l, az + ((bz - az) * a) / l, ax + ((bx - ax) * e) / l, az + ((bz - az) * e) / l, w);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+  m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'airport deck lines';
+  return m;
+}
+
 // The deck's wear and weather (Martin, 17 Dec 2026: "airport barriers, asphalt and other elemnts need more character"),
 // in the deck's own picture at a few pixels a metre (the grain over it is the fine part, `grainOver`): on the forecourt's
 // asphalt older and newer stretches, mended patches with their sealed seams, sealed cracks, the dusty edges by the kerbs;
 // on the parking deck's concrete damp stains round its joints and pale lime along them; after the lines are painted, the
 // wheel paths worn darker through them, the oily middle of each lane, drips in the bays and where cars wait.
 // Its own little random (the other pictures keep theirs).
-function deckWear(g, X, Z, sx, sz, W, H) {
+function deckWear(g, X, Z, sx, sz, W, H, much = 1) {
   let s = 90217;
   const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
   const blot = (x, z, rad, col, a) => {          // a soft round stain, rad in metres
@@ -205,7 +239,7 @@ function deckWear(g, X, Z, sx, sz, W, H) {
   // after the lines: the wheel paths (darker, the paint worn through), the oily middle of each lane, the drips
   return () => {
     for (const c of [(LANE0 + WALK) / 2 - 2.1, (LANE0 + WALK) / 2 + 2.1, (COVER + LANE1) / 2]) {
-      for (const d of [-0.85, 0.85]) band(c + d - 0.55, c + d + 0.55, '62,63,68', 0.5);
+      for (const d of [-0.85, 0.85]) band(c + d - 0.55, c + d + 0.55, '62,63,68', 0.5 * much);
       band(c - 0.45, c + 0.45, '22,22,26', 0.16);
     }
     for (let z = 5288; z < 5318; z += 6) for (let i = 0; i < 3; i++) blot(WALK - 1.6 + (r() - 0.5), z + 3 + (r() - 0.5) * 2, 0.4 + r() * 0.6, '15,15,18', 0.25 + r() * 0.2);   // the taxis' bays
@@ -517,9 +551,12 @@ export function createAirport(scene, world, { shadows = true } = {}) {
     const rgb = (hex, f = 1) => { c3.setHex(hex); return [c3.r * f, c3.g * f, c3.b * f]; };
     const hash = (a) => { const v = Math.sin(a * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
 
+    // ---- what Blender made of the place (?fin=1): then none of its own front, slats, towers and covered walk
+    const fine = TLN_PREVIEW && (yield* layAirport(group, { shadows, touch: !shadows, solids }));
+
     // ---- the terminal's front
-    const frontC = paintFront(k), frontT = texOf(frontC);
-    {
+    const frontT = fine ? null : texOf(paintFront(k));
+    if (frontT) {
       const geo = new THREE.BufferGeometry();
       const P = [[FACE, DECK, FZ0], [FACE, DECK, FZ1], [FACE, FTOP, FZ1], [FACE, FTOP, FZ0]];
       geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3));
@@ -529,12 +566,13 @@ export function createAirport(scene, world, { shadows = true } = {}) {
       m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
     }
     yield 'frame';
-    jobs.upload(frontT);
+    if (frontT) jobs.upload(frontT);
     yield;
 
     // ---- the deck's top
-    const deckC = paintDeck(k), deckT = texOf(deckC);
+    const lines = fine ? [] : null, deckC = paintDeck(k, lines), deckT = texOf(deckC);
     yield;
+    if (lines) group.add(deckLines(lines));
     {
       const ring = AREA > 0 ? OUT.slice() : OUT.slice().reverse();
       const v2 = ring.map(([x, z]) => new THREE.Vector2(x, z));
@@ -556,8 +594,8 @@ export function createAirport(scene, world, { shadows = true } = {}) {
     yield;
 
     // ---- the parking house's sides: the slats on their dark floors, from the ground to the parapet's top
-    const slatC = paintSlats(k), slatT = texOf(slatC, { repeat: true });
-    {
+    const slatT = fine ? null : texOf(paintSlats(k), { repeat: true });
+    if (slatT) {
       const pos = [], uv = [], sgn = AREA > 0 ? 1 : -1;
       for (let i = 0; i < OUT.length; i++) {
         const a = OUT[i], b = OUT[(i + 1) % OUT.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 4));
@@ -586,18 +624,18 @@ export function createAirport(scene, world, { shadows = true } = {}) {
       }
     }
     yield 'frame';
-    jobs.upload(slatT);
+    if (slatT) jobs.upload(slatT);
     yield;
 
     // ---- on the deck: the stair towers at the wings' ends, the covered walk, the barriers, the bollards
-    for (const [x, z] of [[-2764, 5178], [-2744, 5211], [-2724, 5242], [-2704, 5274], [-2690, 5303]]) {
+    if (!fine) for (const [x, z] of [[-2764, 5178], [-2744, 5211], [-2724, 5242], [-2704, 5274], [-2690, 5303]]) {
       p.box(5.2, 4.2, 4.4, COL.tower, x, DECK + 2.1, z, -30 * deg);
       p.box(5.5, 0.25, 4.7, COL.concD, x, DECK + 4.3, z, -30 * deg);
       const ox = Math.cos(-30 * deg) * 2.62, oz = -Math.sin(-30 * deg) * 2.62;
       p.box(0.1, 2.2, 1.2, 0x3b4a58, x + ox, DECK + 1.1, z + oz, -30 * deg);
       solids.push({ x, z, yaw: -30 * deg, hx: 2.6, hz: 2.2, tall: 4.4 });
     }
-    {
+    if (!fine) {
       const cx = (ISLE + COVER) / 2, w = ISLE - COVER + 0.8, L = COV_Z1 - COV_Z0, cz = (COV_Z0 + COV_Z1) / 2;
       pm.box(w, 0.35, L, COL.under, cx, DECK + 3.25, cz);                       // the roof, its dark underside
       pm.box(w - 0.4, 0.3, L - 0.4, COL.roofG, cx, DECK + 3.55, cz);
@@ -843,7 +881,10 @@ export function createAirport(scene, world, { shadows = true } = {}) {
     update(car) {
       if (!car) return;
       deck.update(car);
-      if (built || Math.hypot(car.x - MID[0], car.z - MID[1]) > 700 || !NEED.every((q) => world.ready(...q))) return;
+      if (built) return;
+      const far = Math.hypot(car.x - MID[0], car.z - MID[1]);
+      askAirport(far);
+      if (far > 700 || !NEED.every((q) => world.ready(...q))) return;
       built = true;
       jobs.add(build, 'airport');
     },

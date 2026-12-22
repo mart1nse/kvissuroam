@@ -77,6 +77,8 @@ export function bakeMat(part, kind = '') {
   else if (part === 'net' || part === 'sheet') m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   // (milky glass with a little light behind it, as the Victory Column stands at dusk; and grass)
   else if (part === 'milk') m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x33453c });
+  // (thin plates of rusty steel, seen from both sides)
+  else if (part === 'rust') m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'concrete');
   else if (part === 'lawn') m = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex() });
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
@@ -104,14 +106,14 @@ export function bakedMesh(part, geo, { x = 0, y = 0, z = 0, yaw = 0, ...o } = {}
   return settle(m, o, part);
 }
 
-// copies of a model: list of [x, y, z, yaw, colour or none, size or none]; the colour goes to the faces the recipe left to it (PAINT)
+// copies of a model: list of [x, y, z, yaw, colour or none, size or none (one figure, or one each way)]; the colour goes to the faces the recipe left to it (PAINT)
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), WHITE = new THREE.Color(1, 1, 1);
 export function bakedCopies(parts, list, o = {}) {
   const out = [], ball = new THREE.Sphere();
   for (const { part, geo } of parts) {
     const im = new THREE.InstancedMesh(geo, bakeMat(part, list[0][4] ? ' copies coloured' : ' copies'), list.length);
     list.forEach(([x, y, z, yaw, c, k = 1], i) => {
-      im.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(UP, yaw), _s.setScalar(k)));
+      im.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(UP, yaw), Array.isArray(k) ? _s.set(...k) : _s.setScalar(k)));
       if (list[0][4]) im.setColorAt(i, c || WHITE);
     });
     im.computeBoundingSphere();

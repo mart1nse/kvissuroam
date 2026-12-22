@@ -14,7 +14,7 @@ const MEAN = 0.52;
 export const TILES = {
   rubble: { m: 2.4 }, drystone: { m: 2.4 }, ashlar: { m: 2.4 }, flags: { m: 3.0 }, setts: { m: 1.6 }, cobbles: { m: 2.4 }, slabs: { m: 2.4 },
   pavers: { m: 1.6 }, brick: { m: 1.56 }, pantiles: { m: 1.6 }, boards: { m: 2.24 },
-  kerb: { m: 2.0 }, tarmac: { m: 1.6 }, grit: { m: 1.6 },                  // (granite kerb blocks in four rows, old tarmac, fine gravel: layers of tln/pave.js)
+  kerb: { m: 2.0 }, tarmac: { m: 1.6 }, grit: { m: 1.6 }, panels: { m: 6 },                  // (granite kerb blocks in four rows, old tarmac, fine gravel: layers of tln/pave.js; a square's concrete panels, 512 px)
 };
 const made = new Map();
 export function askTiles(kinds) {

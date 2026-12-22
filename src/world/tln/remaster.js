@@ -42,11 +42,16 @@ export function remasterWalls(walls) {
       const sx = Math.floor((h.x - G0) / S), sz = Math.floor((h.z - G0) / S), key = `${sx}_${sz}`, x0 = G0 + sx * S, z0 = G0 + sz * S;
       const a = (walls.sectors[key] ||= []), extra = ((walls.extra ||= {})[key] ||= {});
       const own = { reach: h.reach || 45, ...(h.hide ? { hide: true } : { cut: cutter(A.walls, !!h.roof) }) };
-      let k = -1, best = 30;
-      for (let i = 0; i < a.length; i += 4) { const d = Math.hypot(a[i + 1] / 10 + x0 - h.x, a[i + 2] / 10 + z0 - h.z); if (a[i] === h.base && d < best) { best = d; k = i; } }
-      if (k < 0) { addHouseColours(walls, key, x0, z0, [{ base: h.base, x: h.x, z: h.z, wall: h.wall, ...own }]); continue; }
-      a[k + 3] = (a[k + 3] & 0x1000000) | h.wall;
-      extra[k / 4] = { ...extra[k / 4], ...own };
+      let n = 0;
+      // (every part of that house the map holds under the same number: the front stood before one part and the wall of the
+      // other, uncut, showed through its great window: the Art Hall)
+      for (let i = 0; i < a.length; i += 4) {
+        if (a[i] !== h.base || Math.hypot(a[i + 1] / 10 + x0 - h.x, a[i + 2] / 10 + z0 - h.z) > 30) continue;
+        a[i + 3] = (a[i + 3] & 0x1000000) | h.wall;
+        extra[i / 4] = { ...extra[i / 4], ...own };
+        n++;
+      }
+      if (!n) addHouseColours(walls, key, x0, z0, [{ base: h.base, x: h.x, z: h.z, wall: h.wall, ...own }]);
     }
   }
 }

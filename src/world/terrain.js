@@ -549,7 +549,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         #ifdef PHOTO_CALM
           // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
@@ -562,7 +562,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             vec3 pc = diffuseColor.rgb, pm = textureLod(map, gUv, 4.6).rgb;
             const vec3 LF = vec3(0.2126, 0.7152, 0.0722);
             float pl = max(dot(pc, LF), 0.012), ml = max(dot(pm, LF), 0.012);
-            float v0 = smoothstep(0.05, 0.25, (pc.g - 0.5 * (pc.r + pc.b)) / pl);
+            ${HML ? '' : `// (Pärnu's parks: where the map has grass, a dry or half shaded lawn that is only faintly green is lawn too)
+            vec4 so4 = texture2D(uRoad, vSuv);
+            float so = 1.0 - smoothstep(0.2, 0.5, max(max(so4.r, so4.b), texture2D(uMask, vSuv).r));`}
+            float v0 = smoothstep(0.05${HML ? '' : ' - 0.085 * so'}, 0.25${HML ? '' : ' - 0.12 * so'}, (pc.g - 0.5 * (pc.r + pc.b)) / pl);
             float vm = max(smoothstep(-0.08, 0.03, (pm.g - 0.5 * (pm.r + pm.b)) / ml), 1.0 - smoothstep(0.05, 0.11, ml));
             float cold = smoothstep(-0.1, 0.15, (pc.b - pc.g) / pl) * (1.0 - smoothstep(0.1, 0.22, pl)) * (1.0 - v0);
             float gv = mix(v0, vm, cold);
@@ -573,6 +576,20 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float off = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck)${HML ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML ? '' : '     // (pale sand and stone as they are: the beach)'}
             diffuseColor.rgb = mix(pc, calm, off);
             finLawn = gv * off;
+            ${HML ? '' : `
+            // (Pärnu's beach: the photo has the sand nearly white, and the lawn's blades were drawn over it. Pale ground along
+            // the shore is sand: its own warm grey-gold at a lit brightness, broad drifts and wind's furrows over it, small
+            // hollows of feet near the camera, darker and smooth where the photo has it wet; no blades, SAND_LINE at the top)
+            float bz = vWxz.y - max(2990.0 + 0.13 * (vWxz.x - 1650.0), 3072.0 + 0.414 * (vWxz.x - 2100.0));
+            gSand = smoothstep(0.24, 0.42, pl) * (1.0 - smoothstep(0.16, 0.27, (pc.g - 0.5 * (pc.r + pc.b)) / pl)) * (1.0 - smoothstep(95.0, 150.0, abs(bz))) * smoothstep(1500.0, 1600.0, vWxz.x) * (1.0 - gDeck);
+            if (gSand > 0.0) {
+              float d0 = length(vViewPosition), n1 = texture2D(uDetail, vWxz * 0.0037 + 0.2).r * 2.0 - 1.0, n2 = texture2D(uDetail, vWxz * 0.021 + 0.6).r * 2.0 - 1.0, n3 = texture2D(uDetail, vWxz * 0.19).r * 2.0 - 1.0;
+              float fw = sin(vWxz.x * 11.0 + vWxz.y * 27.0 + 9.0 * n2 + 3.0 * n1) * (1.0 - smoothstep(7.0, 22.0, d0)) * smoothstep(0.35, 0.6, n1 + 0.25 * n2);
+              float ft = (smoothstep(0.62, 0.8, n3) - 0.7 * smoothstep(0.4, 0.2, n3)) * (1.0 - smoothstep(12.0, 40.0, d0)) * (1.0 - smoothstep(0.45, 0.7, n1));
+              vec3 sd = mix(vec3(0.5, 0.42, 0.262), vec3(0.6, 0.525, 0.35), n1) * (0.86 + 0.2 * n2) * (1.0 + 0.1 * fw + 0.12 * ft) * mix(0.72, 1.04, smoothstep(0.28, 0.75, pl));
+              diffuseColor.rgb = mix(diffuseColor.rgb, sd, 0.88 * gSand);
+              finLawn *= 1.0 - gSand;
+            }`}
           }
         #endif
         #ifdef TOOME_FLOOR
@@ -877,6 +894,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float dirt = 1.0 - smoothstep(0.06, 0.12, tn.r);
           vec3 earth = vec3(0.2, 0.135, 0.03) * mix(0.86, 1.1, dB) * (0.76 + 0.48 * gGrain) * mix(1.0, gLit, k * 0.25);
           earth = mix(earth, vec3(0.12, 0.08, 0.018) * (0.9 + 0.2 * gGrain), rut * 0.75);
+          ${PRN_PREVIEW ? 'earth = mix(earth, vec3(0.45, 0.375, 0.235) * (0.8 + 0.4 * gGrain) * (1.0 - 0.2 * rut), 0.9 * gSand);        // (a path over the beach: trodden sand)' : ''}
           #ifdef RICH_SHEEN
             // (a gravel road's own life, GRAVEL_GLSL at the top: the look's gpatch, GRAVEL CHARACTER)
             if (uGrPat > 0.0 && loose > 0.01 && dist < 150.0) {
@@ -948,6 +966,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             #ifdef PHOTO_CALM
               // (and a lawn by a street near the camera has the kept field's own blades and thatch)
               if (0.7 * finLawn > mb) { fWild = 0.2; mb = 0.7 * finLawn; }
+              mb *= 1.0 - gSand;
             #endif
             float mw = mb * uField * soft * (1.0 - wm.r) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             mw *= smoothstep(-0.01, 0.04, diffuseColor.g - diffuseColor.b);     // (grass, green or dry: not a grey yard)

@@ -943,6 +943,8 @@ export function createProps(world, opts = {}) {
     }
     return best && { id: best.id, kind: best.kind, x: best.x, y: best.y, z: best.z };
   };
+  // the lamp posts of the squares that are in, still standing: fn(x, y, z, yaw) (the petunias on Pärnu's, src/world/prn/greens.js)
+  attach.lamps = (fn) => { for (const rec of live.values()) for (const e of rec.entries) if ((e.kind === LIGHT || e.kind === PARK) && !e.gone) fn(e.x, e.y, e.z, Math.atan2(e.sn, e.cs)); };
   // every surveyed and hand-placed prop with its id (for tests: node tools/road-props-check.mjs)
   attach.all = () => (data ? Object.entries(data.sectors).flatMap(([key, a]) => { const r = []; for (let k = 0; k < a.length; k += data.stride) r.push({ id: `${key}:${k / data.stride}`, kind: a[k], x: a[k + 1], z: a[k + 2], cleared: cleared.has(`${key}:${k / data.stride}`) }); return r; }) : []);
   attach.loose = (id) => { for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) return { p: b.obj.position.toArray(), q: b.obj.quaternion.toArray(), asleep: b.asleep, v: b.v.toArray(), w: b.w.toArray(), still: b.still }; return null; };

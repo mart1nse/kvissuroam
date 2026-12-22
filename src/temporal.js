@@ -1,0 +1,228 @@
+// The picture built up over several frames (Martin, 22 Dec 2026, of the review of Strada Passo Sera: "Do 1 2 5 6 7 8 ...
+// under fin=1"; the first of its ideas). Each frame is drawn a different fraction of a pixel to the side (`begin`, a set
+// row of places), and a pass over the screen (`resolve`) lays its samples into a picture kept from the frame before, moved
+// to where each point stands now. So every pixel of the kept picture is the mean of some ten places inside it: edges,
+// leaves, wires and lines at a distance are smooth and stand still, and a frame drawn with fewer pixels than the screen
+// (a phone's, or any while the card is at its limit) fills in the finer ones between over a few frames.
+//
+// - Where a point stood in the frame before is worked out from its depth (the frame keeps a depth picture for it) and
+//   the camera's two places; what stands on a car (the player's, the nearest others': a box each) by the car's own; the sky
+//   by the camera's turn alone; the far ground, whose depth is one value (src/world/backdrop.js), by a level plane.
+// - What is kept is held inside the range of what the nine pixels round it show now (their mean and spread), so what has
+//   come out from behind something, or has changed, does not trail.
+// - The kept pictures (two, taken in turn) are the canvas's size whatever the frame's, so a frame drawn less sharp for a
+//   while (src/dynres.js, src/hold.js, a graphics level) loses nothing of them. Eight bits a colour: what a frame adds is
+//   under a step of eight bits where little changes, so it is rounded by chance, as often up as its share says.
+// - Four samples of edge smoothing on a computer (16 bytes a pixel and more, all read back each frame) go for it.
+// The idea and the order of the steps are as in games' temporal smoothing generally; Strada (MIT, Leonxlnx) showed it runs
+// on phones. No line of its code is here. `?taa=0` the frame as before; `__game.look.taa` to compare in place.
+import * as THREE from 'three';
+import { createCorner, CORNER_READ } from './corner.js';
+
+const CARS = 4;                   // boxes of cars at most (the player's first)
+const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
+// Where a point of the camera's space (v, its depth in the depth picture z) stood on the screen in the frame before
+const WAS = /* glsl */ `
+uniform mat4 uWas;            // the camera's space to the screen of the frame before
+uniform vec4 uGround;         // the level plane under the camera, in the camera's space
+uniform int uCars;
+uniform mat4 uCarIn[${CARS}], uCarWas[${CARS}];
+uniform vec3 uCarLo[${CARS}], uCarHi[${CARS}];
+float onCar = 0.0;            // (1 where the point last asked for is a car's)
+vec4 wasAt(vec3 v, float z) {
+  if (z > 0.999999) {
+    float down = dot(uGround.xyz, v);
+    return down < -0.001 * length(v) ? uWas * vec4(v * (-uGround.w / down), 1.0) : uWas * vec4(v, 0.0);
+  }
+  for (int i = 0; i < ${CARS}; i++) {
+    if (i >= uCars) break;
+    vec3 c = (uCarIn[i] * vec4(v, 1.0)).xyz;
+    if (all(greaterThan(c, uCarLo[i])) && all(lessThan(c, uCarHi[i]))) { onCar = 1.0; return uCarWas[i] * vec4(c, 1.0); }
+  }
+  return uWas * vec4(v, 1.0);
+}
+`;
+const FRAG = /* glsl */ `
+precision highp float;
+precision highp int;
+uniform sampler2D tNow, tPast;
+uniform highp sampler2D tDepth;
+uniform vec2 uSize, uOut;     // the frame's pixels, the kept picture's
+uniform vec2 uJit;            // how far to the side this frame was drawn, in its own pixels
+uniform float uFine;          // the kept picture's pixels to one of the frame's, squared
+uniform float uKeep;          // 0: nothing kept (the first frame, a cut)
+uniform float uAdd;           // how much of a frame goes in where a sample lies right on the pixel
+uniform float uSeed;
+uniform mat4 uInv;            // the screen to the camera's space
+in vec2 vUv;
+out vec4 outColor;
+${WAS}
+#ifdef CORNERS
+${CORNER_READ}
+#endif
+vec3 toY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
+vec3 toC(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
+void main() {
+  // (a texel's middle saw what lies uJit further on, so among the texels this point lies that much back)
+  vec2 p = vUv * uSize - uJit;
+  ivec2 at = ivec2(floor(p)), end = ivec2(uSize) - 1;
+  vec2 o = floor(p) + 0.5 - p;
+  vec4 fine = vec4(0.0), wide = vec4(0.0), m1 = vec4(0.0), m2 = vec4(0.0), lo = vec4(9.0), hi = vec4(-9.0);
+  float wf = 0.0, ww = 0.0, z = 1.0, zc = 1.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    #ifdef FIVE
+      if (i != 0 && j != 0) continue;
+    #endif
+    ivec2 q = clamp(at + ivec2(i, j), ivec2(0), end);
+    vec4 c = texelFetch(tNow, q, 0);
+    vec2 d = o + vec2(float(i), float(j));
+    float dd = dot(d, d), w = exp(-2.3 * uFine * dd), v = exp(-1.7 * dd);
+    fine += c * w; wf += w; wide += c * v; ww += v;
+    vec4 y = vec4(toY(c.rgb), c.a);
+    m1 += y; m2 += y * y; lo = min(lo, y); hi = max(hi, y);
+    float zq = texelFetch(tDepth, q, 0).r;
+    z = min(z, zq);
+    if (i == 0 && j == 0) zc = zq;
+  }
+  wide /= ww;
+  #ifdef CORNERS
+  // The corner shade (src/corner.js) goes on the frame's own part before it is laid in, and on what bounds the kept part:
+  // by the surface at the pixel's middle, less where it is lit (the shade is the sky's light missing, not the sun's)
+  if (uCorner > 0.0 && zc < 0.99999) {
+    vec4 ce = uInv * vec4(0.0, 0.0, zc * 2.0 - 1.0, 1.0);
+    float dc = -ce.z / ce.w;
+    if (dc < 90.0) {
+      float k = 1.0 - uCorner * (1.0 - cornerAt(vUv, dc)) * (1.0 - 0.45 * dot(wide.rgb, vec3(0.299, 0.587, 0.114)));
+      fine.rgb *= k; wide.rgb *= k; m1.xyz *= k; m2.xyz *= k * k; lo.xyz *= k; hi.xyz *= k;
+    }
+  }
+  #endif
+  // Where the point stood in the frame before (the nearest depth of the nine: an edge moves with what stands before)
+  vec4 e = uInv * vec4(vUv * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
+  vec3 v = e.xyz / e.w;
+  vec4 was = wasAt(v, z);
+  vec2 uv = was.xy / was.w * 0.5 + 0.5;
+  if (uKeep < 0.5 || was.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { outColor = wide; return; }
+  // The kept picture there, by a Catmull-Rom curve in five filtered reads (a plain read would soften it a little each frame)
+  vec2 tc = uv * uOut, tp = floor(tc - 0.5) + 0.5, f = tc - tp;
+  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), w12 = w1 + w2;
+  vec2 t0 = (tp - 1.0) / uOut, t3 = (tp + 2.0) / uOut, t12 = (tp + w2 / w12) / uOut;
+  float k0 = w12.x * w0.y, k1 = w0.x * w12.y, k2 = w12.x * w12.y, k3 = w3.x * w12.y, k4 = w12.x * w3.y;
+  vec4 h = (textureLod(tPast, vec2(t12.x, t0.y), 0.0) * k0 + textureLod(tPast, vec2(t0.x, t12.y), 0.0) * k1 + textureLod(tPast, t12, 0.0) * k2
+    + textureLod(tPast, vec2(t3.x, t12.y), 0.0) * k3 + textureLod(tPast, vec2(t12.x, t3.y), 0.0) * k4) / (k0 + k1 + k2 + k3 + k4);
+  // held inside what is there now
+  float go = length((uv - vUv) * uOut), move = clamp(go * 0.5, 0.0, 1.0);
+  #ifdef FIVE
+    m1 *= 0.2; m2 *= 0.2;
+  #else
+    m1 /= 9.0; m2 /= 9.0;
+  #endif
+  vec4 s = sqrt(max(m2 - m1 * m1, 0.0)) * mix(2.2, 1.35, move) + 0.004;
+  vec4 y = vec4(toY(h.rgb), h.a), a = max(lo - 0.004, m1 - s), b = min(hi + 0.004, m1 + s), mid = 0.5 * (a + b), half4 = max(0.5 * (b - a), 0.0005), off = y - mid;
+  vec3 r = abs(off.xyz) / half4.xyz;
+  y.xyz = mid.xyz + off.xyz / max(1.0, max(r.x, max(r.y, r.z)));
+  h = vec4(toC(y.xyz), clamp(y.a, a.a, b.a));
+  // (a sample right on the pixel goes in whole, one a frame pixel's corner away hardly at all)
+  float add = uAdd * exp(-2.3 * uFine * dot(o, o)) * (1.0 + 0.8 * move);
+  vec4 c = mix(h, fine / wf, add);
+  c.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+  outColor = c;
+}
+`;
+
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+
+// The pictures on things read a step sharper than the frame's own pixels ask for (three.js's one line that reads a
+// material's picture): a frame drawn with fewer pixels picks a smaller copy of each picture, and what the frames together
+// could show of it, a number plate's letters, would never be drawn. Said once, before the first material is made ready.
+export function sharperPictures(steps) {
+  const c = THREE.ShaderChunk, read = 'texture2D( map, vMapUv )';
+  if (!c.map_fragment.includes(read)) { console.warn('temporal: no picture read found'); return; }
+  c.map_fragment = c.map_fragment.replace(read, `texture2D( map, vMapUv, ${(-steps).toFixed(2)} )`);
+}
+
+// five: the pixel and its four neighbours are read, not all nine (phones)
+// corners: with the corner shade and the sun shafts' small pass (src/corner.js)
+export function createTemporal({ five = false, corners = false } = {}) {
+  const m4 = () => Array.from({ length: CARS }, () => new THREE.Matrix4()), v3 = () => Array.from({ length: CARS }, () => new THREE.Vector3());
+  const u = {
+    tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
+    uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uSeed: { value: 0 },
+    uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
+    tCorner: { value: null }, uCorner: { value: 0 }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() },
+  };
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
+  const corner = corners ? createCorner({ phone: five, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi } }) : null;
+  let now = 0, step = 0, have = false, on = true, frameNo = 0;
+  let e8 = 0, e9 = 0, W = 4, H = 4;
+  const proj = new THREE.Matrix4(), projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), placeWas = new THREE.Vector3(), place = new THREE.Vector3();
+  // what moves on its own: { o: the object, lo, hi: its box in its own space }, and each one's place in the last frame
+  const movers = [], stood = new WeakMap();
+  const api = {
+    get on() { return on; }, set on(v) { if (!!v !== on) { on = !!v; have = false; } },
+    // the kept picture as it stands
+    get texture() { return kept[now].texture; },
+    // nothing of what is kept is used in the next frame (the camera put somewhere else)
+    cut() { have = false; },
+    // how much of a frame goes in (tests)
+    get add() { return u.uAdd.value; }, set add(v) { u.uAdd.value = v; },
+    get mat() { return mat; },
+    // the corner shade and the sun shafts (src/corner.js; null: not on this page), and how strong the shade is (0: the pass is left out unless the shafts want it)
+    corner, shade: 0, air: 0,
+    // the canvas's size and how high the camera stands over the ground (for the far ground, one depth)
+    size(w, h) { if (w === W && h === H) return; W = w; H = h; for (const k of kept) k.setSize(w, h); have = false; },
+    ground: 2,
+    // the cars whose own movement counts in this frame: called before the drawing, nearest first
+    clear() { movers.length = 0; },
+    mover(o, lo, hi) { if (o && movers.length < CARS * 3) movers.push(o, lo, hi); },
+    // the camera set off by a part of a pixel for the drawing of a frame of w x h, and set back after it
+    begin(camera, w, h) {
+      const e = camera.projectionMatrix.elements, fine = (W * H) / (w * h), n = Math.min(32, Math.max(8, Math.ceil(8 * fine)));
+      step = (step + 1) % n;
+      const jx = halton(step + 1, 2) - 0.5, jy = halton(step + 1, 3) - 0.5;
+      proj.copy(camera.projectionMatrix); e8 = e[8]; e9 = e[9];
+      e[8] += (2 * jx) / w; e[9] += (2 * jy) / h;
+      u.uJit.value.set(jx, jy); u.uSize.value.set(w, h); u.uFine.value = Math.max(1, fine);
+    },
+    end(camera) { const e = camera.projectionMatrix.elements; e[8] = e8; e[9] = e9; },
+    // the frame laid into what is kept: `pass(material, target)` draws it
+    resolve(frame, camera, pass) {
+      frameNo++;
+      place.setFromMatrixPosition(camera.matrixWorld);
+      const far = place.distanceToSquared(placeWas) > 40 * 40;
+      u.tNow.value = frame.texture; u.tDepth.value = frame.depthTexture; u.tPast.value = kept[now].texture;
+      u.uOut.value.set(W, H); u.uKeep.value = have && !far ? 1 : 0; u.uSeed.value = (frameNo * 5.588238) % 64;
+      u.uInv.value.copy(proj).invert();
+      // (the camera's space now to the frame before's: multiplied out here in full numbers, thousands of metres from the map's middle)
+      u.uWas.value.multiplyMatrices(viewWas, camera.matrixWorld).premultiply(projWas);
+      // the level plane `ground` metres under the camera, as the camera sees it: its upright is the world's up in the camera's space
+      const c = camera.matrixWorld.elements;
+      u.uGround.value.set(c[1], c[5], c[9], Math.max(0.5, api.ground));
+      let n = 0;
+      for (let i = 0; i < movers.length; i += 3) {
+        const o = movers[i], w = o.matrixWorld;
+        let s = stood.get(o);
+        if (!s) stood.set(o, s = { m: new THREE.Matrix4(), at: -9 });
+        if (s.at === frameNo - 1) {
+          u.uCarIn.value[n].copy(w).invert().multiply(camera.matrixWorld);
+          u.uCarWas.value[n].multiplyMatrices(viewWas, s.m).premultiply(projWas);
+          u.uCarLo.value[n].copy(movers[i + 1]); u.uCarHi.value[n].copy(movers[i + 2]);
+          n++;
+        }
+        s.m.copy(w); s.at = frameNo;
+      }
+      u.uCars.value = n;
+      const small = corner && corner.on && (api.shade > 0 || api.air > 0);
+      if (small) { corner.draw(frame.width, frame.height, camera, pass, frameNo, u.uKeep.value > 0); u.tCorner.value = corner.texture; }
+      u.uCorner.value = small ? api.shade : 0;
+      now = 1 - now;
+      pass(mat, kept[now]);
+      projWas.copy(proj); viewWas.copy(camera.matrixWorldInverse); placeWas.copy(place);
+      have = true;
+      return kept[now].texture;
+    },
+  };
+  return api;
+}

@@ -118,6 +118,8 @@ export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW;
 // in every city on a page whose address says ?fin=1, each with its own switch in the address to compare with. CLAUDE.md has them.
 //   CAR_SHADE   the soft shade under every car (src/cars/carshade.js; ?carshadow=0 without)
 export const CAR_SHADE = FIN_FLAG && q.get('carshadow') !== '0';
+//   BUILT_UP    the picture built up over several frames (src/temporal.js; ?taa=0 the frame as before)
+export const BUILT_UP = FIN_FLAG && q.get('taa') !== '0';
 export const TOWN_DIR = PARNU || TALLINN ? 'town' : 'tartu';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the

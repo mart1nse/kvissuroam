@@ -1930,6 +1930,27 @@ of its files. How each tool works: `tools/tln/README.md`.
   by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
 
+## Ideas from Strada Passo Sera, behind `?fin=1` in every city (22 Dec 2026)
+Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
+new all together once we feel it is ripe enough". Each is a switch of its own beside the flag, and a page without `?fin=1` draws as
+it did.
+- The picture built up over several frames (`src/temporal.js`, `BUILT_UP` in `src/city.js`; `&taa=0`): each frame is drawn a
+  fraction of a pixel to the side and laid into a picture kept from the frames before, moved to where each point stands now by the
+  frame's own depths. Edges, leaves, wires and thin lines are smooth and stand still, and a phone's canvas is half as sharp again
+  as what it draws (at most 1.2 megapixels, an older iPhone's 0.8). Four samples of edge smoothing and the finish's FXAA go for it.
+  What it asks of new things: a see-through thing up in the air with sharp marks on it (a sign, a pill of text) writes its depth
+  (`depthWrite`, and `signOver` in `src/world/neonpill.js` where it is to lie over what stands before it), or it is moved with
+  what is behind it and its letters smear; a thing that moves by itself and is looked at closely gets a box in `moversPut`
+  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. `__game.look.taa = false` compares in place.
+  Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
+- Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
+  BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
+  reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's
+  shadow alone.
+- Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&carshadow=0`; the look's `cshadow` SHADE UNDER
+  CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
+- `node tools/look-test.mjs only=builtUp,builtUpPhone` draws both ways after a change to the finish.
+
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -
 to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the

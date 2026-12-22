@@ -415,7 +415,7 @@ export function createProps(world, opts = {}) {
   const signMat = greyBack(new THREE.MeshLambertMaterial({ map: signAtlas(), alphaTest: 0.5 }), { twoSidedU: [20 / FACES, 21 / FACES] });
   const paintMat = new THREE.MeshLambertMaterial({ color: 0xdedbe6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   // (Toomemägi's remaster, ?fin=1: near the car every one of these in the shape Blender made, src/world/streetforms.js)
-  const forms = opts.forms ? createStreetForms(opts.forms, { phone: !opts.shadows, shadows: !!opts.shadows, plain: (kind) => SOLID[kind], live, meta: world.meta.sector, kindOf: (kind) => (isSign(kind) ? 'sign' : kind) }) : null;
+  const forms = opts.forms ? createStreetForms(opts.forms, { phone: !opts.shadows, shadows: !!opts.shadows, plain: (kind) => SOLID[kind], live, plainOnly: opts.plainOnly, meta: world.meta.sector, kindOf: (kind) => (isSign(kind) ? 'sign' : kind) }) : null;
   const red = [1, 0.16, 0.2], green = [0.2, 1, 0.55], amber = [1, 0.7, 0.2];
   const lamp = box(0.2, 0.2, 0.06, 0, 0, 0, 0xffffff), lampSide = box(0.03, 0.17, 0.17, 0, 0, 0, 0xffffff);
 

@@ -9,14 +9,14 @@
 // where things meet, the same outline. A piece changed in the code since, moved or bent by its place afterwards, or drawn with
 // something else than a plain solid material keeps the shape it has.
 import * as THREE from 'three';
-import { TOOME_PREVIEW, PRN_PREVIEW } from '../city.js';
+import { TOWN_PREVIEW, PRN_PREVIEW, RPL_PREVIEW } from '../city.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { metreUV, grainy } from './grain.js';
 import { paintScale } from './paintscale.js';
 
-export const FORGE = (TOOME_PREVIEW || PRN_PREVIEW) && new URLSearchParams(location.search).get('forge') !== '0';
-const DIR = PRN_PREVIEW ? '/data/prn/bake/forge/' : '/data/tartu/bake/forge/';
+export const FORGE = TOWN_PREVIEW && new URLSearchParams(location.search).get('forge') !== '0';
+const DIR = `/data/${PRN_PREVIEW ? 'prn' : RPL_PREVIEW ? 'rpl' : 'tartu'}/bake/forge/`;
 const lin = Uint16Array.from({ length: 256 }, (_, i) => { const c = i / 255; return Math.round((c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * 65535); });
 let index = null;
 export const forged = { pieces: 0, swapped: 0, late: 0, left: [], world: null };     // (world: from main.js; the rest for tests)

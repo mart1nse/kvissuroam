@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { frontPacking, packHeight, packPage } from './packfront.js';
-import { PRN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { TOWN_FINE, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -494,7 +494,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // tall glassy buldings are only somewhat glass")
     for (let pk = 0, pass = 0; pk < atlas.pages.length; pass ? (pk++, pass = 0) : (pass = 1)) {
       const pg = atlas.pages[pk];
-      const pos = [], nor = [], uv = [], grain = PRN_PREVIEW && !pass ? [] : null;
+      const pos = [], nor = [], uv = [], grain = TOWN_FINE && !pass ? [] : null;
       for (const { W, rect, pw, ph, ylo, yhi, glass, clad, relief, spec } of done) {
         if (rect.k !== pk || glass !== !!pass) continue;
         const pl = relief?.plinth || (W.foot > 1.6 ? -99 : spec.plinth?.h ?? -99);

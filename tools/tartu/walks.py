@@ -113,8 +113,13 @@ class Ground:
         i, j = np.floor((x - W.GRID0) / W.S).astype(int), np.floor((z - W.GRID0) / W.S).astype(int)
         for k in set(zip(i, j)):
             if k not in self.s:
-                self.s[k] = W.load((int(k[0]), int(k[1])))
+                try:
+                    self.s[k] = W.load((int(k[0]), int(k[1])))
+                except FileNotFoundError:                    # (past the map's edge)
+                    self.s[k] = None
             s = self.s[k]
+            if s is None:
+                continue
             m = (i == k[0]) & (j == k[1])
             H, n = s['H'], s['H'].shape[0]
             fx, fz = (x[m] - s['x0']) / 2.0, (z[m] - s['z0']) / 2.0

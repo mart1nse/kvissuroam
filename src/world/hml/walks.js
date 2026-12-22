@@ -12,7 +12,7 @@
 // public/data/tartu/walks.bin, 'TWK1'), each point with its measured kerb, the grass strip between the kerb and the
 // pavement and how high the pavement's back lies over the map's ground.
 import * as THREE from 'three';
-import { DATA, PRN_PREVIEW } from '../../city.js';
+import { DATA, TOWN_FINE } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { SURFACE } from '../data.js';
@@ -255,8 +255,8 @@ function* squareSteps(L, segs, raw) {
     const r = lin(L.tone[ln * 3]), g = lin(L.tone[ln * 3 + 1]), b = lin(L.tone[ln * 3 + 2]), lum = 0.3 * r + 0.59 * g + 0.11 * b;
     const f = kd === 1 ? 0.88 + 0.24 * Math.min(1, lum / 0.35) : 1, top = pav === 2 ? SETT : pav === 1 ? SLAB : TAR;
     for (let c = 0; c < 3; c++) { way[c] = top[c]; grass[c] = (L.v === null ? 0.82 : 1.9) * (c === 0 ? r : c === 1 ? g : b); }
-    // (Pärnu's lawns are told from the photo's shade by the ground's own program, PHOTO_CALM in terrain.js: a strip beside them the same)
-    if (PRN_PREVIEW) { const pl = Math.max(lum, 0.012), gl = 3.3 * 0.105 * (pl / 0.105) ** 0.35; for (let c = 0; c < 3; c++) grass[c] = gl * (0.2 * Math.min(1.7, Math.max(0.4, (c === 0 ? r : c === 1 ? g : b) / pl)) + 0.8 * LAWN[c]); }
+    // (Pärnu's and Rapla's lawns are told from the photo's shade by the ground's own program, PHOTO_CALM in terrain.js: a strip beside them the same)
+    if (TOWN_FINE) { const pl = Math.max(lum, 0.012), gl = 3.3 * 0.105 * (pl / 0.105) ** 0.35; for (let c = 0; c < 3; c++) grass[c] = gl * (0.2 * Math.min(1.7, Math.max(0.4, (c === 0 ? r : c === 1 ? g : b) / pl)) + 0.8 * LAWN[c]); }
     const band = PAVED[pav], bm = PM[pav], STN = BAND_.stone, GR = BAND_.grass || BAND_.tar;
     for (let c = 0; c <= cuts[k]; c++) {
       const t = c / cuts[k], x = L.x[i] + (L.x[j] - L.x[i]) * t, z = L.z[i] + (L.z[j] - L.z[i]) * t;

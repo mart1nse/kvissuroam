@@ -1,4 +1,4 @@
-// Pärnu's garden and yard fences in the preview (PRN_PREVIEW; `?yards=0` without; Martin, 22 Dec 2026: "house fronts, real
+// Pärnu's garden and yard fences, and Rapla's, in their previews (TOWN_FINE; `?yards=0` without; Martin, 22 Dec 2026: "house fronts, real
 // color, texture, 3d depth ... use blender in all steps if possible"): where they stand and how high they are is measured in
 // the Land Board's low laser flight (tools/prn/yards.py -> public/data/prn/yards.bin), the panels and posts are Blender's
 // (tools/prn/blender/fences.py), set as copies near the car (src/world/partkit.js). Its hedges are planted by greens.js.
@@ -9,13 +9,14 @@
 //    begin past them.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { DATA, PRN_PREVIEW } from '../../city.js';
+import { DATA, TOWN_FINE } from '../../city.js';
 import { SURFACE } from '../data.js';
 import { createPartCopies } from '../partkit.js';
 import { onFences } from '../breakfence.js';
 import { haze } from '../../still.js';
+import { TOWN } from '../townfine.js';
 
-export const YARDS = PRN_PREVIEW && !(typeof location !== 'undefined' && /[?&]yards=0/.test(location.search));
+export const YARDS = TOWN_FINE && !(typeof location !== 'undefined' && /[?&]yards=0/.test(location.search));
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone, whether it casts
 const UNITS = [
@@ -35,7 +36,6 @@ const KINDS = [
   [RAIL, -1, [0xa9adb0]],                       // (a road's guard rail: the one kind that holds a car)
 ];
 export const HEDGE = 9;
-const WEST = 1500;                               // (m: the first of them stands at 1700; an Audru lap asks for none of it)
 const RUN = 8;                                   // panels a piece of a line that is filled as one
 
 // ------------------------------------------------------------------ the file
@@ -150,7 +150,7 @@ export function createYards(scene, world, { phone = false, shadows = true } = {}
     }
   }
   const kit = createPartCopies(scene, world, {
-    units: UNITS, url: '/data/prn/bake/fences', name: 'parnu fences', phone, shadows, weave: true,
+    units: UNITS, url: '/data/prn/bake/fences', name: `${TOWN.name} fences`, phone, shadows, weave: true,
     index: (s) => (runs ? square(s) : null),
     items,
   });
@@ -167,7 +167,7 @@ export function createYards(scene, world, { phone = false, shadows = true } = {}
     for (const name of ['position', 'normal', 'aCol', 'aShade']) g.setAttribute(name, from.geometry.getAttribute(name));
     g.setAttribute('aIn', inst); g.boundingSphere = from.geometry.boundingSphere;
     const m = new THREE.InstancedMesh(g, from.material, KEEP);
-    m.count = 0; m.matrixAutoUpdate = false; m.boundingSphere = g.boundingSphere; m.castShadow = from.castShadow; m.receiveShadow = from.receiveShadow; m.name = `parnu fences knocked ${UNITS[k][0]}`;
+    m.count = 0; m.matrixAutoUpdate = false; m.boundingSphere = g.boundingSphere; m.castShadow = from.castShadow; m.receiveShadow = from.receiveShadow; m.name = `${TOWN.name} fences knocked ${UNITS[k][0]}`;
     haze.inAside(m, false);
     scene.add(m);
     pools.set(k, p = { m, inst, next: 0 });
@@ -234,11 +234,11 @@ export function createYards(scene, world, { phone = false, shadows = true } = {}
   return {
     info: () => ({ ...kit.info(), lines: runs ? [...runs.values()].reduce((n, l) => n + l.length, 0) : 0, down: flying.length }),
     update(car) {
-      if (!asked && car && car.x > WEST && world.sectors.size) {
+      if (!asked && car && TOWN.away(car) && world.sectors.size) {
         asked = true;
         const got = {};
         yardLines().then((l) => { got.l = l; }, (err) => { console.warn('yards', err); got.l = null; });
-        jobs.add(function* () { yield* sort(got); }, 'parnu fences laid');
+        jobs.add(function* () { yield* sort(got); }, `${TOWN.name} fences laid`);
       }
       kit.update(car);
     },

@@ -102,9 +102,15 @@ export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
 // (its houses are drawn as they stand there in the whole town, by Tartu's builder: src/world/tartu/houses.js, the files
 // CITY=parnu python tools/tartu/houses.py makes; all squares but the Audru circuit's own, tools/tartu/frame.py SQUARES)
 const outOfAudru = (key) => { const [x, z] = key.split('_').map(Number); return x >= -3 && x <= 15 && z >= -5 && z <= 15 && !(x <= 2 && z <= 1); };
-export const HOUSE_SQUARES = PARNU ? { has: outOfAudru } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
-export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW;           // (a page with such houses and measured kerbs, its files in TOWN_DIR)
-export const TOWN_DIR = PARNU ? 'town' : 'tartu';
+// Rapla's town the same way, not live (Martin, 22 Dec 2026: "first do the blender look for rapla city aswell", then "rapla
+// actually track wise is currently pretty fine ... focus only on rapla city"): a Rapla page whose address says ?fin=1 shows
+// it, &rplrev=0 takes it off again. The town alone: nothing of it within reach of the kart track and the supermoto loop
+export const RPL_PREVIEW = RAPLA && FIN_FLAG && q.get('rplrev') !== '0';
+const outOfKart = (key) => { const [x, z] = key.split('_').map(Number); return x >= -7 && x <= 2 && z >= 0 && z <= 9 && !(x >= 0 && x <= 1 && z <= 1); };
+export const HOUSE_SQUARES = PARNU ? { has: outOfAudru } : RAPLA ? { has: outOfKart } : new Set(['2_4', '2_5', '2_6', '3_4', '3_5', '3_6', '3_7', '3_8', '4_6', '4_7', '4_8']);
+export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;                 // (a whole town so: parts on the painted fronts, the gardens' fences and plants, the photo's shadow blots calmed)
+export const TOWN_PREVIEW = TOOME_PREVIEW || TOWN_FINE;             // (a page with such houses and measured kerbs, its files in TOWN_DIR)
+export const TOWN_DIR = PARNU || RAPLA ? 'town' : 'tartu';
 // Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
 // tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
 // again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):

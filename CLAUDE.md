@@ -1865,6 +1865,18 @@ of its files. How each tool works: `tools/tln/README.md`.
   runs in the tone picture's green). A new area is a polygon in `AREAS` and a run of the tool, never kerbs drawn by hand; then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
 
+## The Rapla town in Blender, behind `?fin=1` (22 Dec 2026)
+Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
+only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplrev=0` takes it off); a plain page asks for none of its files.
+`tools/rpl/README.md` has each tool and file.
+- The town alone: nothing new within 320 m of the kart track, and neither lap may meet anything else than on the plain page.
+  `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches Rapla under the switch.
+- The houses, kerbs, fences, plants and the forge are Pärnu's and Tartu's own code with Rapla's files (`TOWN_FINE`, `TOWN_DIR`): a change
+  there is a change here too, and Rapla has no recipe house within 50 m of its laps to be told apart.
+- Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
+  the station, laid by Tallinn's `remaster.js` from `src/world/rpl/remaster.json`. A recipe changed is run again (5 s each); a hand-made
+  place's code changed is dumped and forged again, or its piece shows plain.
+
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -
 to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the

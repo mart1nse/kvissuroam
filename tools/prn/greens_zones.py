@@ -1,4 +1,4 @@
-"""Where what grows in Pärnu: public/data/prn/greens.bin, a cell of 4 m a dot, one of the ZONES below each, for
+"""Where what grows in Pärnu (and in Rapla, CITY=rapla before it: public/data/rpl/greens.bin): public/data/prn/greens.bin, a cell of 4 m a dot, one of the ZONES below each, for
 src/world/prn/greens.js (Martin, 22 Dec 2026: "greenery aswell, make it rich").
 
     python tools/prn/greens_zones.py <estonia.osm.pbf>          # half a minute; needs osmium pyproj numpy scipy pillow
@@ -14,9 +14,12 @@ from PIL import Image, ImageDraw
 from pyproj import Transformer
 from scipy.ndimage import distance_transform_edt
 
-E0, N0 = 526300.0, 6473800.0
-X0, Z0, X1, Z1, C = 560.0, -2400.0, 8160.0, 6000.0, 4.0            # (src/world/prn/greens.js reads the same frame)
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/data/prn/greens.bin')
+os.environ.setdefault('CITY', 'parnu')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tartu'))
+import frame                                                      # noqa: E402
+E0, N0 = frame.E0, frame.N0
+(X0, Z0, X1, Z1), C = frame.GREEN, 4.0                            # (src/world/townfine.js `from`: the same corner)
+OUT = os.path.join(frame.DATA, 'greens.bin')
 WET, DUNE, SAND, WILD, HOME, PARK, WOOD, PLOTS, BANK, WATER, GRAVES = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 KIND = {('landuse', 'residential'): HOME, ('landuse', 'grass'): PARK, ('leisure', 'park'): PARK, ('leisure', 'garden'): HOME, ('landuse', 'village_green'): PARK,
         ('natural', 'scrub'): WILD, ('natural', 'grassland'): WILD, ('landuse', 'meadow'): WILD, ('landuse', 'brownfield'): WILD, ('natural', 'heath'): WILD,

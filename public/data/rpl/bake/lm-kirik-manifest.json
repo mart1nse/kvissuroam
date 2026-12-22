@@ -1,0 +1,19 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 1552400,
+ "hash": "6a5ee75498c2",
+ "triangles": {
+  "front": 6309,
+  "north": 4534,
+  "south": 4546,
+  "spiren": 772,
+  "spires": 772,
+  "nave": 9354,
+  "navee": 9646,
+  "choir": 15469,
+  "yardn": 2100,
+  "yards": 2156,
+  "monument": 144
+ }
+}

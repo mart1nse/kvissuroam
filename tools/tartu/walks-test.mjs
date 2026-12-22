@@ -1,7 +1,7 @@
 // The centre's and Karlova's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks.bin, tools/tartu/walks.py;
 // 22 Dec 2026, Martin: "real life pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 // On a dev server (`npx vite --port 5198`), about a minute:
-//   node tools/tartu/walks-test.mjs [port=5198] [city=parnu]
+//   node tools/tartu/walks-test.mjs [port=5198] [city=parnu|rapla]
 // - nothing of it within 40 m of the city's timed laps, and nothing at all without ?fin=1 or with the remaster's off switch;
 // - the ground stands up by the measured height behind a kerb, not on the street before it, and is a pavement to the wheels;
 // - what is drawn is what the wheels stand on;
@@ -10,10 +10,15 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').slice(5);
-const PARNU = process.argv.includes('city=parnu'), CITY = PARNU ? 'parnu' : 'tartu', OFF = PARNU ? 'prnrev=0' : 'toome=0';
-const root = new URL('../../', import.meta.url), lap = (PARNU ? ['audru', 'audrurx'] : ['track']).flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
-const buf = readFileSync(new URL(PARNU ? 'public/data/prn/town/walks.bin' : 'public/data/tartu/walks.bin', root));
-const DRAWN = PARNU ? [[3230, 2160], [2790, 1870]] : [[2060, 3930], [1420, 2640]];      // (where the drawing is compared: the old town and Endla; Karlova and the old town)
+const CITY = (process.argv.find((a) => a.startsWith('city=')) || 'city=tartu').slice(5);
+// (its switch off; its laps; its file; where the drawing is compared: the old town and Endla, Karlova and the old town, Rapla's church and Jaama end)
+const { OFF, laps, file, DRAWN } = {
+  tartu: { OFF: 'toome=0', laps: ['track'], file: 'tartu', DRAWN: [[2060, 3930], [1420, 2640]] },
+  parnu: { OFF: 'prnrev=0', laps: ['audru', 'audrurx'], file: 'prn/town', DRAWN: [[3230, 2160], [2790, 1870]] },
+  rapla: { OFF: 'rplrev=0', laps: ['rapla', 'raplasm'], file: 'rpl/town', DRAWN: [[-2765, 2100], [-440, 3640]] },
+}[CITY];
+const root = new URL('../../', import.meta.url), lap = laps.flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
+const buf = readFileSync(new URL(`public/data/${file}/walks.bin`, root));
 // the lines as walks.js reads them
 const lines = [];
 for (let i = 0, o = 8; i < buf.readUInt32LE(4); i++) {

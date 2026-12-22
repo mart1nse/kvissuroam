@@ -6,13 +6,14 @@ import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_FINE } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
 const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poollamps=0/.test(location.search));
 import { ENV_FADE } from '../reflect.js';
 import { occlude } from '../occlude.js';
+import { TOWN } from './townfine.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
@@ -60,10 +61,10 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 // too far to tell apart. Lines in the ground's one program, no picture.
 const TLN_STONE = RICH && TLN_PREVIEW;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
-// (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and Pärnu's town under ?fin=1,
-// whose summer photo has the same blue and black blots between the houses. Not round the city's circuit, CALM_BOX; `?calm=0`)
-const PHOTO_CALM = RICH && (HML || PRN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
-const CALM_BOX = HML ? LAP_BOX : [7, 215, 420, 480].map((v) => v.toFixed(1));
+// (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and Pärnu's and Rapla's towns under
+// ?fin=1, whose summer photo has the same blue and black blots between the houses. Not round the city's circuit, CALM_BOX; `?calm=0`)
+const PHOTO_CALM = RICH && (HML || TOWN_FINE) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
+const CALM_BOX = HML ? LAP_BOX : TOWN.circuit.map((v) => v.toFixed(1));
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 // (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
 const FIN_SWARD = RICH && HML && !(typeof location !== 'undefined' && /[?&]sward=0/.test(location.search));
@@ -576,7 +577,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float off = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck)${HML ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML ? '' : '     // (pale sand and stone as they are: the beach)'}
             diffuseColor.rgb = mix(pc, calm, off);
             finLawn = gv * off;
-            ${HML ? '' : `
+            ${!PRN_PREVIEW ? '' : `
             // (Pärnu's beach: the photo has the sand nearly white, and the lawn's blades were drawn over it. Pale ground along
             // the shore is sand: its own warm grey-gold at a lit brightness, broad drifts and wind's furrows over it, small
             // hollows of feet near the camera, darker and smooth where the photo has it wet; no blades, SAND_LINE at the top)

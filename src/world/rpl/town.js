@@ -7,13 +7,15 @@
 //   - roads.js: Viljandi mnt's crossing islands, zebras and keep-right posts, the station's turning circle, the guard
 //     rails (batch 5); its zebras and posts are props (raplaRoadProps, raplaRoadClear: main.js's createProps)
 //   - the fronts of every other house facing the main roads and the centre's streets: Pärnu's roadfronts.js with
-//     Rapla's list (public/data/rpl/fronts.json from tools/rpl/roadfronts.py; re-run it after adding a hand-made block)
+//     Rapla's list (public/data/rpl/fronts.json from tools/rpl/roadfronts.py; re-run it after adding a hand-made block);
+//     not under ?fin=1, where every house stands as it is (src/world/tartu/houses.js, tools/rpl/looks.txt)
 import { jaamaWalls, createJaama } from './jaama.js';
 import { centreWalls, createCentre } from './centre.js';
 import { northWalls, createNorth } from './north.js';
 import { sightsWalls, createSights } from './sights.js';
 import { raplaRoadsWorld, createRaplaRoads } from './roads.js';
 import { createRoadFronts } from '../prn/roadfronts.js';
+import { RPL_PREVIEW } from '../../city.js';
 
 export { raplaRoadProps, raplaRoadClear } from './roads.js';
 
@@ -37,6 +39,7 @@ export function raplaTownWorld(world) {
 
 // the places, each building its sites as the car comes near (main.js PLACES)
 export function createRaplaTown(scene, world, opts) {
+  const made = RPL_PREVIEW && !/[?&](roadfronts=1|houses=0)/.test(location.search);
   return [createJaama(scene, world, opts), createCentre(scene, world, opts), createNorth(scene, world, opts), createSights(scene, world, opts), createRaplaRoads(scene, world, opts),
-    createRoadFronts(scene, world, { ...opts, label: 'rpl road fronts' })];
+    ...(made ? [] : [createRoadFronts(scene, world, { ...opts, label: 'rpl road fronts' })])];
 }

@@ -55,7 +55,7 @@ def main():
                 s['hs'].append(dict(a=a, base=int(s['B'][a]), walls=ws))
         sqs[k] = s
     known = {}                                                    # (the houses looks.txt has already, by their front's middle)
-    for ln in open(os.path.join(HERE, 'looks.txt')):
+    for ln in open(W.frame.LOOKS):
         f = ln.split('#')[0].split()
         if f and f[0][0] == '[':
             sq = tuple(map(int, f[0][1:-1].split('_')))

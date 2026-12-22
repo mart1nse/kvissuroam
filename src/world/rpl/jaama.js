@@ -15,7 +15,7 @@
 // counts are fitted to each wall (guessed where no shot shows the wall). No street name anywhere.
 import { addHouseColours } from '../streetkit.js';
 import * as plant from '../plantings.js';
-import { RAPLA } from '../../city.js';
+import { RAPLA, RPL_PREVIEW } from '../../city.js';
 import { F, H, n, row, shopWin, sheet, gate, looks, mesh, board, shapes, createSites, paintWall, GLASS, DGLASS } from './kit.js';
 
 // (for tools/rpl/roadfronts.py, which leaves out the blocks hand-made places paint: base: 6337, base: 6345, base: 6313, base: 6370, base: 6375, base: 6247, base: 6264, base: 6223, base: 6216, base: 6195, base: 6290, base: 6170, base: 6189, base: 6205, base: 6179, base: 6273, base: 6130, base: 6187, base: 6196, base: 6172, base: 6144, base: 6169, base: 6176, base: 6171, base: 6142)
@@ -38,7 +38,7 @@ export function jaamaWalls(walls) {
     e(6187, -647, 3429, 0x984a38, 0x8a8c8e, 15),                                              // the brick barn
     e(6196, -628, 3397, 0x924a38, 0x6f7174, 24), e(6172, -626, 3421, 0xa9a8a2, 0x6c6e70, 16),  // the mill, its concrete hall
     e(6144, -595, 3420, 0xbdbab2, 0x5f6164, 34), e(6169, -569, 3404, 0xb3b1ab, 0x66686b, 20),
-    e(6176, -546, 3319, 0x9e4836, 0x4a4442, 18),                                              // the station
+    RPL_PREVIEW ? { base: 6176, x: -546, z: 3319, wall: 0x9e4836, reach: 20, hide: true } : e(6176, -546, 3319, 0x9e4836, 0x4a4442, 18),                                              // the station
     e(6171, -521, 3358, 0xa8433a, 0x3c3e42, 11),
     e(6142, -596, 3294, 0xcdcbc6, 0x7a7c80, 28),                                              // Jaama 7
     e(6170, -591, 3259, 0x9a4c3a, 0x8f9194, 11),                                              // the railway house
@@ -327,7 +327,7 @@ const SITES = [
     F('mill hall', '0_6', 6172, -626, 3421, 17, concrete), F('long hall', '0_6', 6144, -595, 3420, 38, concrete), F('panel hall', '0_6', 6169, -569, 3404, 21, concrete),
   ] },
   { name: 'station', ppm: 12, at: [-550, 3310], need: [[-546, 3319], [-596, 3294]], fronts: [
-    F('station', '0_6', 6176, -546, 3319, 18, station),
+    ...(RPL_PREVIEW ? [] : [F('station', '0_6', 6176, -546, 3319, 18, station)]),      // (the preview's is Blender's: tools/rpl/blender/places.py)
     H('red house', '0_6', 6171, -521, 3358, 12, redHouse, redPer),
     H('jaama 7', '0_6', 6142, -596, 3294, 30, flats7, flats7Per),
     H('railway house', '0_6', 6170, -591, 3259, 11, railHouse),

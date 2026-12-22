@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { loadUnits, tinted } from '../blenderkit.js';
 import { grainy, metreUV } from '../grain.js';
+import { cardOnly } from '../cardonly.js';
 
 const NEAR = { wall: 60, fence: 46 }, PHONE = { wall: 26, fence: 24 }, LONG = 30;      // m
 let file = null, small = false;
@@ -146,7 +147,7 @@ function fenceBays(group, bays, unit, { hh, tw, mat, tint = 0xffffff, shadows = 
     if (mat.vertexColors) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
     g.boundingSphere = sphere.clone();
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(cardOnly(g), mat);
     m.name = `fence ${unit}, far`; m.castShadow = shadows; m.receiveShadow = true;
     m.userData.beyond = near('fence'); m.userData.casts = true;
     group.add(m);
@@ -182,7 +183,7 @@ export function bentRow(group, pts, items, y, { far = false, name = 'bent row' }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(cardOnly(g), mat);
     m.name = name; m.castShadow = m.receiveShadow = true;
     group.add(m); out.push(m);
   }

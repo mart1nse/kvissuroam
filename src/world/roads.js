@@ -148,6 +148,7 @@ export function createRoadMarkings(world) {
   const bars = world.vectors.extraBars;
   if (bars) for (let i = 0; i + 5 < bars.length; i += 6) { level = bars[i + 5]; put(bars[i], bars[i + 1], bars[i + 2], bars[i + 3], bars[i + 4]); }
   level = 0;
+  for (const [k, a] of bySector) bySector.set(k, Float32Array.from(a));        // (kept for as long as the page: 4 bytes a number, not 8 and room to grow)
 
   const mat = new THREE.MeshLambertMaterial({ color: 0xdedbe6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   // the yellow of a Finnish centre line, softened to the pastel world (the same kind of material: no program more)
@@ -162,7 +163,7 @@ export function createRoadMarkings(world) {
     // whole, so it is walked from its own start and only the strokes whose middle falls in this square are kept
     const own = sector.vec && sector.vec.roads;
     if (own && own.length) {
-      sink = { key, a: a ? a.slice() : [] };
+      sink = { key, a: a ? Array.from(a) : [] };
       for (const r of own) { level = r.e || 0; markRoad(r); }
       a = sink.a.length ? sink.a : null;
       sink = null; level = 0;

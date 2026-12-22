@@ -19,6 +19,18 @@ line and again before the PR. The sections under it say why and how; this is wha
 - Seen only near: `userData.within` (m), or a distance like the parked cars' `VIEW`; seen from far: a simple far form or
   a limit that follows the graphics level. Nothing off a lap builds or loads while lapping (`busy`, `keep`). A far-away
   hand-made area builds when the car comes near, never at start.
+- A group of hundreds of pieces with `userData.within` is a `nearby(group)` (`src/still.js`; `?nearby=0`), not a `still` one: while the
+  frame is drawn it holds only the pieces the camera may be near (looked for again every 6 m), so nothing asks after the rest. Ahvenisto's
+  2,079 plants, rails and litter pieces were asked twice a frame, in the town 2 km away too: a computer's work a frame 8.1 to 6.6 ms, a
+  phone's in the town 6.5 to 4.0 (22 Dec 2026, Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city").
+  The same night, for every city: a shape seen only now and then is made when it is about to be drawn (`userData.fill`, its bounds there from the
+  start: the far ground's tiles, 10 MB of a phone's page in Hämeenlinna); an outline asked "inside?" every frame or step goes through
+  `ringIndex(ring)` (`src/world/ringindex.js`, a lake's shore 17 to 0.4 microseconds); the map's area outlines are lists of numbers, not a
+  list a point (`src/world/rings.js`: a phone's scripts 68 to 47 MB there; `ringBox`, `ringPath`, `ringPoints` read both kinds).
+- What is behind is drawn last (`src/world/backdrop.js`; `?backdrop=0`): the solid things first, then the sharp ground, the far ground at the
+  picture's far end, the sky: their programs are the heaviest of a frame and were worked out under every house and tree. 10 to 20 % of a frame on the
+  software card in Hämeenlinna and on the lap, the same picture to the pixel. So a solid thing that writes no depth would be painted over
+  by them: a flat mark on the ground is see-through (`transparent: true`), as they all are.
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
   canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
   computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG

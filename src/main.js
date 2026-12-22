@@ -528,7 +528,7 @@ function cornerPut() {
   if (!c) return;
   const sh = lights?.sun.shadow, map = sh?.map?.depthTexture;
   temporal.shade = cornerOn ? cornerK.shade : 0;
-  temporal.air = cornerOn && !isTouch && map && lights.sun.castShadow && renderer.shadowMap.enabled && look?.facing > 0 ? cornerK.air : 0;
+  temporal.air = cornerOn && !isTouch && map && sunShade() && look?.facing > 0 ? cornerK.air : 0;
   if (temporal.air > 0) { const d = sh.camera.far - sh.camera.near; c.sun(map, sh.matrix, 1 / (2 * Math.max(1, sh.camera.right)), 0.35 / d, camera); } else c.sun(null, null, 0, 0, camera);
 }
 const drawScene = () => { if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); };
@@ -6415,7 +6415,7 @@ function frame(ts) {
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);
   if (intro) lights.sun.target.position.copy(camLook);
   else lights.sun.target.position.set(tg.x, tg.y, tg.z);
-  carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.remotes() || NO_CARS, parked, camera.position, lights.sunOffset, renderer.shadowMap.enabled && lights.sun.castShadow, !isTouch);
+  carShade?.update(world, mode === 'loading' || (dragRp && watch?.id === '~replay') ? null : car, mp?.remotes() || NO_CARS, parked, camera.position, lights.sunOffset, sunShade(), !isTouch);
   snapSun(lights.sun);
   lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);
   water.update(elapsed);

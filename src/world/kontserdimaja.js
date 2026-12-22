@@ -17,6 +17,8 @@ import { BOX, rnd } from '../race/landmarks.js';
 import { addHouseColours } from './streetkit.js';
 import { paintScale } from './paintscale.js';
 import { STONE } from '../race/playtech.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { loadUnits } from './blenderkit.js';
 
 // s metres along the street from the house's north-west corner towards the park, v metres across it, into the house
 const F = frame([1485.0, 3237.5], [0.770, -0.637]);
@@ -219,11 +221,31 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = F.at(25, 5), READY = [F.at(-10, 0), F.at(60, 0), F.at(25, -15), F.at(25, 20)];
 
-  function build() {
+  // the yard under the north-west end, and the car park beside it: the gate's orange posts and red and white arm, the disabled bay
+  function yard(A) {
+    const { p } = A, at = F.at;
+    A.pave(F, S0, 4, FV, GV, 'slabs');
+    const [x, z] = at(-11.5, 3.3), y = h(x, z);
+    p.box(0.32, 1.05, 0.32, 0xe2672c, x, y + 0.52, z, F.YAW);
+    for (let k = 0; k < 9; k++) { const [ax, az] = at(-11.8 - 0.5 * k - 0.25, 3.3); p.box(0.5, 0.09, 0.07, k % 2 ? 0xf2f0ec : 0xd2312c, ax, y + 0.9, az, F.YAW); }
+    const [qx, qz] = at(-11.5, 6.4);
+    p.box(0.32, 0.9, 0.32, 0xe2672c, qx, h(qx, qz) + 0.45, qz, F.YAW);
+    const [bx, bz] = at(-6.5, 3.0), by = h(bx, bz);
+    p.box(2.6, 0.03, 5.0, 0x3d67c8, bx, by + 0.03, bz, F.YAW);
+    p.box(0.9, 0.035, 0.9, 0xf1f1ee, bx, by + 0.04, bz, F.YAW);
+    for (let k = 0; k < 4; k++) { const [lx, lz] = at(-4.6, 1.0 + k * 1.2); p.box(1.1, 0.03, 0.12, 0xe7c53a, lx, h(lx, lz) + 0.03, lz, F.YAW + 0.6); }
+  }
+
+  // (the remaster, ?fin=1 in Tartu: the house, its terrace and its steps are Blender's, src/world/tartu/landmarks.js, over the
+  // same ground, deck and walls; only the yard and the car park are built here, or all of it should that file not come)
+  function build(plain = !TOOME_PREVIEW) {
     built = true;
+    if (!plain) loadUnits('/data/tartu/bake/lm-kontserdimaja.bin').then((f) => { if (!f) build(true); });
     const A = areaKit(world, group, { shadows });
     const { p } = A;
     const at = F.at;
+    if (!plain || !TOOME_PREVIEW) yard(A);
+    if (!plain) { A.finish(); return; }
     // a box in the frame at absolute heights
     const blk = (s0, s1, v0, v1, y0, y1, c) => { const [x, z] = at((s0 + s1) / 2, (v0 + v1) / 2); p.box(s1 - s0, y1 - y0, v1 - v0, c, x, (y0 + y1) / 2, z, F.YAW); };
     // a bar along s from (sa, ya) to (sb, yb) at v, `t` thick
@@ -289,7 +311,6 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
     for (let s = 10.2; s < S1; s += 1.2) blk(s - 0.012, s + 0.012, -0.45, GV, TY, TY + 0.004, 0x8b8780);
     for (let v = 0.6; v < GV; v += 1.2) blk(9, S1, v - 0.012, v + 0.012, TY, TY + 0.004, 0x8b8780);
     slope(4, 9, (-0.3 + GV) / 2, YARD - 0.15, TY - 0.15, 0.3, GV + 0.3, 0x9d9992);
-    A.pave(F, S0, 4, FV, GV, 'slabs');
     // the ramp's railing: posts and a sloping rail on the wall
     for (let s = 4.3; s < 9; s += 1.15) { const [x, z] = at(s, -0.35); p.box(0.05, 1.0, 0.05, 0x80858b, x, deckY(s) + 0.4 + 0.5, z); }
     slope(4, 9, -0.35, YARD + 1.4, TY + 1.4, 0.05, 0.06, 0x80858b);
@@ -374,19 +395,6 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(0.07, 0.1, 3.9, 8), 0x2b2c30, x, y + 1.95, z);
       for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; p.add(new THREE.SphereGeometry(0.21, 12, 8), 0xf1f0ea, x + Math.cos(a) * 0.3, y + 4.05, z + Math.sin(a) * 0.3); }
       p.add(new THREE.SphereGeometry(0.23, 12, 8), 0xf1f0ea, x, y + 4.35, z);
-    }
-
-    // ---- the car park beside it: the gate's orange posts and red and white arm, the disabled bay
-    {
-      const [x, z] = at(-11.5, 3.3), y = h(x, z);
-      p.box(0.32, 1.05, 0.32, 0xe2672c, x, y + 0.52, z, F.YAW);
-      for (let k = 0; k < 9; k++) { const [ax, az] = at(-11.8 - 0.5 * k - 0.25, 3.3); p.box(0.5, 0.09, 0.07, k % 2 ? 0xf2f0ec : 0xd2312c, ax, y + 0.9, az, F.YAW); }
-      const [qx, qz] = at(-11.5, 6.4);
-      p.box(0.32, 0.9, 0.32, 0xe2672c, qx, h(qx, qz) + 0.45, qz, F.YAW);
-      const [bx, bz] = at(-6.5, 3.0), by = h(bx, bz);
-      p.box(2.6, 0.03, 5.0, 0x3d67c8, bx, by + 0.03, bz, F.YAW);
-      p.box(0.9, 0.035, 0.9, 0xf1f1ee, bx, by + 0.04, bz, F.YAW);
-      for (let k = 0; k < 4; k++) { const [lx, lz] = at(-4.6, 1.0 + k * 1.2); p.box(1.1, 0.03, 0.12, 0xe7c53a, lx, h(lx, lz) + 0.03, lz, F.YAW + 0.6); }
     }
 
     A.finish();

@@ -598,13 +598,14 @@ UNITS = [('light', [0], light), ('pole', [1], wood_pole), ('signal', [2], signal
          ('islepost', [46, 47], island_post), ('kuunibench', [48], kuuni_bench), ('kvass', [49], kvass), ('parasol', [50], parasol), ('stool', [51], stool)]
 
 
-def bake_ao(obs):
-    """0.6 m of ambient occlusion into the corners' colours, the ground under the thing."""
+def bake_ao(obs, floor=None):
+    """0.6 m of ambient occlusion into the corners' colours, the ground under the thing (flat at 0, or floor's faces)."""
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES; sc.cycles.seed = 42
     sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = 0.6
     sc.render.bake.target = 'VERTEX_COLORS'
-    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); ground = bpy.context.active_object
+    if floor is None: bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); ground = bpy.context.active_object
+    else: ground = make_object('floor', [('quads', floor, 0xffffff, (0, 0, 1))], -99.0)
     for ob in obs:
         m = bpy.data.materials.new(ob.name); m.use_nodes = True; ob.data.materials.append(m)
         at = ob.data.color_attributes.new('ao', 'FLOAT_COLOR', 'CORNER')
@@ -619,7 +620,7 @@ def bake_ao(obs):
 enc = lambda x: x * 12.92 if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055       # (make_object's colours are linear)
 
 
-def corners(ob):
+def corners(ob, at=(0.0, 0.0, 0.0), dark=0.42):
     me = ob.data
     me.calc_loop_triangles()
     col, ao = me.color_attributes['col'].data, me.color_attributes['ao'].data
@@ -628,8 +629,8 @@ def corners(ob):
         for li in t.loops:
             n, p, c = me.corner_normals[li].vector, me.vertices[me.loops[li].vertex_index].co, col[li].color
             a = max(0.0, min(1.0, ao[li].color[0]))
-            a = 0.42 + 0.58 * a                                       # (shade, never black: the game's own light does the rest)
-            out.append(struct.pack('<hhh bbb BBB', *(round(max(-16.3, min(16.3, x)) * 2000) for x in (p.x, p.z, -p.y)),
+            a = dark + (1 - dark) * a                                     # (shade, never black: the game's own light does the rest)
+            out.append(struct.pack('<hhh bbb BBB', *(round(max(-16.3, min(16.3, x)) * 2000) for x in (p.x - at[0], p.z - at[1], -p.y - at[2])),
                                    *(round(x * 127) for x in (n.x, n.z, -n.y)), *(round(enc(min(1.0, max(0.0, x * a))) * 255) for x in c[:3])))
     return out
 
@@ -642,14 +643,14 @@ def main(units, file):
         if ONLY and name not in ONLY: continue
         pieces = pieces[0] if pieces else ('shaft', 'low', 'body')
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        k = Kit(); k.parts = {p: [] for p in pieces}
+        k = Kit(); k.parts = {p: [] for p in pieces}; k.at, k.low, k.floor = (0.0, 0.0, 0.0), 0.0, None       # (the unit's own middle, u, y and v: corners reach 16 m from it; the height nothing is seen under; the ground's faces where it is not flat)
         fn(k)
-        obs = [(p, make_object(f'{name}-{p}', k.parts[p])) for p in pieces if k.parts[p]]
-        bake_ao([o for _, o in obs])
-        unit = {'kinds': kinds, 'pieces': {}}
+        obs = [(p, make_object(f'{name}-{p}', k.parts[p], k.low)) for p in pieces if k.parts[p]]
+        bake_ao([o for _, o in obs], k.floor)
+        unit = {'kinds': kinds, 'pieces': {}, **({'at': k.at} if any(k.at) else {})}
         for p, ob in obs:
             at, v0, idx = {}, len(verts), []
-            for c in corners(ob):
+            for c in corners(ob, k.at, 0.8 if p == 'lit' else 0.42):              # (what shines of its own is hardly shaded)
                 if c not in at: at[c] = len(verts) - v0; verts.append(c)
                 idx.append(at[c])
             assert len(verts) - v0 < 65536

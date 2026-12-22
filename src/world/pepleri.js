@@ -17,6 +17,8 @@ import { createTrack } from '../race/race.js';
 import { setHouseColours, leafyPlants, streetKit } from './streetkit.js';
 import { paintScale } from './paintscale.js';
 import { jobs } from '../jobs.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { loadUnits } from './blenderkit.js';
 
 const CENTRE = [1150, 3340];
 const COL = {
@@ -295,7 +297,11 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
 
     yield;
     // ================================================================ Maarja kirik
-    {
+    // (the remaster, ?fin=1 in Tartu: Blender's, src/world/tartu/landmarks.js, before the same walls; here only should its file not come)
+    let theirs = TOOME_PREVIEW ? undefined : null;
+    if (TOOME_PREVIEW) loadUnits('/data/tartu/bake/lm-maarja.bin').then((f) => { theirs = f || null; });
+    while (theirs === undefined) yield 'wait';
+    if (!theirs) {
       const G = 31.15, F0 = [1095.85, 3264.5], u = [0.4947, 0.8691], v = [0.8691, -0.4947];
       const yaw = Math.atan2(-v[1], v[0]);
       const at = (a, b) => [F0[0] + u[0] * a + v[0] * b, F0[1] + u[1] * a + v[1] * b];

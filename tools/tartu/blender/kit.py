@@ -1,6 +1,6 @@
 """The pieces Tartu's hand-made places share, made in Blender (Martin, 22 Dec 2026: "review all the elements that have been
-created by hand earlier, and use blender to convert these. essentially all of it"): bus shelters, and the two
-writers of Vallikraavi.
+created by hand earlier, and use blender to convert these. essentially all of it"): bus shelters, the two
+writers of Vallikraavi, the gantry over the lap's line and the LAP START board.
 
     /path/to/python-with-bpy tools/tartu/blender/kit.py [--samples 48] [--only writers] (one unit: a file in /tmp to look at)
 
@@ -147,9 +147,100 @@ def writers(k):
     turned(k, [(0.03, 3.19), (0.014, 3.22), (0.026, 3.25), (0.0001, 3.31)], 8, C, 0, -1.0, to='bronze')
 
 
+# ------------------------------------------------------------------ the lap's own steel (src/race/decor.js): the gantry over the line, the LAP START board
+ALU, GALV, INK, BACK = 0xc3c6d0, 0x9a9eaa, 0x443a5a, 0x7d7890
+
+
+def truss(k, a0, a1, h, bay, axis, c=(0.0, 0.0), to='steel', r=0.026, thin=0.0125, wide=None):
+    """A square stage truss from a0 to a1 along y or u: four tubes, a ladder and a zigzag on each face, a coupling plate at
+    each end. h and wide: half its depth (v) and half its width (u of a tower, y of a beam); c: its middle."""
+    w = wide or h
+    P = (lambda a, p, q: (c[0] + p, c[1] + q, a)) if axis == 'y' else (lambda a, p, q: (a, c[1] + q, c[0] + p))
+    n = max(1, round((a1 - a0) / bay))
+    at = [a0 + (a1 - a0) * i / n for i in range(n + 1)]
+    for p in (-w, w):
+        for q in (-h, h): pipe(k, [P(a0, p, q), P((a0 + a1) / 2, p, q), P(a1, p, q)], r, 6, ALU, to)
+    for f in range(4):                                       # (a face's two tubes: where along it they stand)
+        A, B = (((-w, -h), (w, -h)), ((w, -h), (w, h)), ((w, h), (-w, h)), ((-w, h), (-w, -h)))[f]
+        for i in range(n):
+            s, e = (A, B) if (i + f) % 2 else (B, A)
+            pipe(k, [P(at[i], *s), P(at[i + 1], *e)], thin, 4, ALU, to)
+            if i: pipe(k, [P(at[i], *A), P(at[i], *B)], thin, 4, ALU, to)
+
+
+def gantry(k):
+    """The truss over the start line: two towers beside the road, a beam of the same truss that carries the two banners,
+    corner blocks, six small lamps on arms over each banner. u across the road, v along it; the road's middle is 0. The
+    towers' feet are a piece of their own, each set on its own ground."""
+    H, Y0, Y1, D = 7.8, 4.64, 6.56, 0.17                      # (the posts' middle and the banner's lower and upper edge: decor.js)
+    for g in (-1, 1):
+        truss(k, -0.35, Y1, D, 0.46, 'y', (g * H, 0.0))
+        for y in (Y0, Y1):                                    # a corner block's plates, bolted
+            for v in (-1, 1): k.box('steel', g * H - D - 0.05, g * H + D + 0.05, *sorted((v * (D + 0.026), v * (D + 0.036))), y - 0.13, y + 0.13, GALV)
+        turned(k, [(0.05, Y1 + 0.02), (0.05, Y1 + 0.05), (0.02, Y1 + 0.06), (0.012, Y1 + 0.75), (0.0001, Y1 + 0.76)], 6, GALV, g * H, 0, to='steel')
+    truss(k, -H + D, H - D, D, 0.62, 'u', ((Y0 + Y1) / 2, 0.0), wide=(Y1 - Y0) / 2)
+    for v in (-1, 1):                                         # the banner's hem bars, and lamps on arms over it
+        for y in (Y0 - 0.02, Y1 + 0.02): k.box('steel', -H + D, H - D, *sorted((v * 0.2, v * 0.226)), y - 0.018, y + 0.018, INK)
+        for i in range(6):
+            u = -H + 2 * H * (i + 0.5) / 6
+            pipe(k, [(u, v * 0.17, Y1), (u, v * 0.3, Y1 + 0.2), (u, v * 0.72, Y1 + 0.24)], 0.014, 5, GALV, 'steel')
+            S.bar(k, u - 0.13, u + 0.13, *sorted((v * 0.66, v * 0.8)), Y1 + 0.15, Y1 + 0.24, INK, 0.012, 'steel')
+            k.box('light', u - 0.11, u + 0.11, *sorted((v * 0.675, v * 0.785)), Y1 + 0.142, Y1 + 0.152, 0xffffff)
+
+
+def gantryfoot(k):
+    """One tower's foot, its own ground at 0: a steel plate, two outriggers along the road with screw feet, struts."""
+    k.box('steel', -0.3, 0.3, -0.3, 0.3, -0.3, 0.03, GALV)
+    for u in (-0.2, 0.2):
+        S.bar(k, u - 0.04, u + 0.04, -0.75, 0.75, 0.03, 0.11, GALV, 0.01, 'steel', along='v')
+        for v in (-0.7, 0.7):
+            turned(k, [(0.075, -0.2), (0.075, 0.015), (0.02, 0.03), (0.02, 0.17), (0.0001, 0.18)], 7, INK, u, v, to='steel')
+    for v in (-1, 1):
+        for u in (-0.17, 0.17): pipe(k, [(u, v * 0.62, 0.1), (u, v * 0.18, 0.95)], 0.016, 5, ALU, 'steel')
+
+
+def lapboard(k):
+    """The LAP START board at the first corner: two steel columns with their foot plates and gussets, rails and a cross of
+    ties behind the board, its back a ribbed sheet in a frame, a walkway with a rail under it, lamps on arms over it. u along
+    the board, v towards the cars coming in; the board's picture hangs at v 0 (src/race/decor.js)."""
+    W2, L, B = 6.0, 4.6, 12 * 432 / 1024                      # half the board, its clearance, its height
+    T = L + B
+    for g in (-1, 1):
+        u = g * W2 * 0.72
+        for a, b, c, d in ((-0.15, 0.15, -0.5, -0.475), (-0.15, 0.15, -0.225, -0.2), (-0.012, 0.012, -0.475, -0.225)): k.box('steel', u + a, u + b, c, d, -0.5, T - 0.15, INK)      # a rolled H column
+        k.box('steel', u - 0.32, u + 0.32, -0.67, -0.03, -0.4, 0.035, GALV)
+        for i in (-1, 1):
+            for j in (-1, 1): turned(k, [(0.03, 0.035), (0.03, 0.075), (0.0001, 0.08)], 6, GALV, u + i * 0.25, -0.35 + j * 0.25, to='steel')
+            k.poly('steel', [[(u + i * 0.02, -0.5, 0.45), (u + i * 0.02, -0.5, 0.035), (u + i * 0.02, -0.65, 0.035)]], INK, (i, 0, 0))
+            k.poly('steel', [[(u + i * 0.02, -0.2, 0.45), (u + i * 0.02, -0.2, 0.035), (u + i * 0.02, -0.05, 0.035)]], INK, (i, 0, 0))
+    for y in (L + 0.35, L + B / 2, T - 0.35): S.bar(k, -W2, W2, -0.2, -0.12, y - 0.06, y + 0.06, INK, 0.012, 'steel')       # rails the sheet hangs on
+    x = W2 * 0.72
+    for g in (-1, 1): pipe(k, [(g * x, -0.35, 0.6), (-g * x, -0.35, L - 0.1)], 0.02, 5, GALV, 'steel')      # ties under it
+    S.bar(k, -x, x, -0.41, -0.29, L - 0.22, L - 0.06, INK, 0.012, 'steel')
+    k.box('steel', -W2, W2, -0.115, -0.04, L, T, BACK)        # the board's body and its ribs behind
+    for i in range(25):
+        u = -W2 + 0.12 + i * (2 * W2 - 0.24) / 24
+        k.box('steel', u - 0.03, u + 0.03, -0.135, -0.115, L + 0.05, T - 0.05, shade(BACK, 1.12))
+    for y0, y1 in ((L - 0.16, L), (T, T + 0.16)): S.bar(k, -W2 - 0.16, W2 + 0.16, -0.17, 0.05, y0, y1, INK, 0.025, 'steel')
+    for g in (-1, 1): S.bar(k, *sorted((g * W2, g * (W2 + 0.16))), -0.17, 0.05, L, T, INK, 0.025, 'steel', along='y')
+    # the walkway: a grating on brackets, a rail before it
+    for i in range(6): k.box('steel', -W2, W2, 0.1 + i * 0.1, 0.13 + i * 0.1, L - 0.42, L - 0.385, GALV)
+    for i in range(9):
+        u = -W2 + 0.1 + i * (2 * W2 - 0.2) / 8
+        k.box('steel', u - 0.025, u + 0.025, -0.3, 0.64, L - 0.47, L - 0.42, INK)
+        pipe(k, [(u, 0.62, L - 0.45), (u, 0.62, L + 0.42)], 0.015, 5, GALV, 'steel')
+    for y in (L + 0.02, L + 0.42): pipe(k, [(-W2 + 0.1, 0.62, y), (0, 0.62, y), (W2 - 0.1, 0.62, y)], 0.017, 5, GALV, 'steel')
+    for i in range(5):                                        # lamps over it
+        u = -W2 + 2 * W2 * (i + 0.5) / 5
+        pipe(k, [(u, -0.05, T + 0.1), (u, 0.25, T + 0.42), (u, 1.05, T + 0.46)], 0.02, 5, GALV, 'steel')
+        S.bar(k, u - 0.22, u + 0.22, 0.95, 1.2, T + 0.34, T + 0.46, INK, 0.02, 'steel')
+        k.box('light', u - 0.19, u + 0.19, 0.975, 1.175, T + 0.33, T + 0.342, 0xffffff)
+
+
 SHELTER = ('frame', 'roof', 'board', 'own', 'bench', 'legs')
 UNITS = [('shelter', ['shelter'], shelter, SHELTER), ('shelterlai', ['shelterlai'], shelter_lai, SHELTER), ('shelterkroon', ['shelterkroon'], shelter_kroon, SHELTER),
-         ('writers', ['writers'], writers, ('stone', 'bronze'))]
+         ('writers', ['writers'], writers, ('stone', 'bronze')),
+         ('gantry', ['gantry'], gantry, ('steel', 'light')), ('gantryfoot', ['gantryfoot'], gantryfoot, ('steel',)), ('lapboard', ['lapboard'], lapboard, ('steel', 'light'))]
 
 if __name__ == '__main__':
     S.main(UNITS, 'kit')

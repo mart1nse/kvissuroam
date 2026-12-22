@@ -1,9 +1,10 @@
 // Track furniture: glowing chevron boards hovering over each corner (pointing the way to turn)
 // and a start/finish gantry with a chequered line across Küüni. Built as the ground loads.
 import * as THREE from 'three';
-import { TARTU, PARNU, RAPLA } from '../city.js';
+import { TARTU, PARNU, RAPLA, TOOME_PREVIEW } from '../city.js';
 import { fader } from './fade.js';
 import { fogBlack } from '../fogblack.js';
+import { kitNow, tinted } from '../world/blenderkit.js';
 
 // Audru (Pärnu): the game's black gantry stands over the line there (src/world/prn/audru.js; Martin 5 Dec 2026: "Also add
 // our black gantry"), so the line gets no posts of light, and no START · FINISH banner either ("you can remove ... the
@@ -246,15 +247,44 @@ export function createDecor(track, world) {
   const BW = 12, BH = BW * 432 / 1024, LIFT = 4.6;      // billboard size and clearance (m)
   const postMat = new THREE.MeshBasicMaterial({ color: 0x2a1450, fog: true });
   const postGlow = fogBlack(new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
+  // Blender's steel for the gantry and the LAP START board (tools/tartu/blender/kit.py; the remaster alone, ?fin=1 in Tartu):
+  // a unit of it into a group, its lamps lit. Null where the plain shapes stay. Only for the eye: neither was ever solid.
+  const kit = TOOME_PREVIEW ? kitNow() : null;
+  const steelMat = kit && new THREE.MeshLambertMaterial({ vertexColors: true }), lampMat = kit && new THREE.MeshBasicMaterial({ color: 0xffe9c8 });
+  function steel(unit, x, y, z, yaw) {
+    if (!kit?.head.units[unit]) return null;
+    const g = new THREE.Group();
+    for (const [piece, mat] of [['steel', steelMat], ['light', lampMat]]) {
+      if (!kit.head.units[unit].pieces[piece]) continue;
+      const m = new THREE.Mesh(tinted(kit, unit, { [piece]: 0xffffff }), mat);
+      m.castShadow = m.receiveShadow = piece === 'steel';
+      m.userData.within = 170;                              // (tubes a few centimetres thick: past that the glowing posts and the board are what is seen)
+      g.add(m);
+    }
+    g.position.set(x, y, z); g.rotation.y = yaw;
+    return g;
+  }
   function buildBig(it) {
     const g = new THREE.Group();
     const y0 = world.topAt(it.x, it.z, 0);
     g.position.set(it.x, y0, it.z);
     g.rotation.y = it.yaw;
+    const fine = steel('lapboard', 0, 0, 0, 0);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), matStart);
     sign.position.y = LIFT + BH / 2;
     sign.renderOrder = 3;
     g.add(sign);
+    if (fine) {
+      g.add(fine);
+      for (const sx of [-1, 1]) {                           // (a neon tube up the front of each column)
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.07, LIFT - 0.6, 0.07), postGlow);
+        strip.position.set(sx * BW * 0.36, LIFT / 2, -0.15);
+        g.add(strip);
+      }
+      it.mesh = g;
+      fixed.add(g);
+      return;
+    }
     const back = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.12), postMat);
     back.position.set(0, LIFT + BH / 2, -0.1);
     g.add(back);
@@ -308,9 +338,12 @@ export function createDecor(track, world) {
     const postMat = fogBlack(new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
     const H = 6.2;
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);           // across the road
+    const truss = ON_ARCH || Math.abs(width - 15) > 0.01 ? null : steel('gantry', st.x, y0, st.z, yaw);
+    if (truss) fixed.add(truss);
     for (const s of ON_ARCH ? [] : [-1, 1]) {
       const px = st.x + rx * (width / 2 + 0.3) * s, pz = st.z + rz * (width / 2 + 0.3) * s;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, H, 0.35), postMat);
+      if (truss) fixed.add(steel('gantryfoot', px, world.topAt(px, pz, 0), pz, yaw));
+      const post = new THREE.Mesh(new THREE.BoxGeometry(truss ? 0.13 : 0.35, H, truss ? 0.13 : 0.35), postMat);       // (a tube of light up the middle of a truss tower)
       post.position.set(px, world.topAt(px, pz, 0) + H / 2, pz);
       fixed.add(post);
     }
@@ -331,7 +364,8 @@ export function createDecor(track, world) {
     for (const back of ON_ARCH ? [] : [0, 1]) {
       const b = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.6, (width + 0.6) / 8), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, fog: true }));
       b.rotation.y = yaw + (back ? 0 : Math.PI);
-      b.position.set(st.x - st.t[0] * (back ? -0.05 : 0.05), y0 + H - 0.6, st.z - st.t[1] * (back ? -0.05 : 0.05));
+      const off = (truss ? 0.21 : 0.05) * (back ? -1 : 1);      // (before and behind the truss)
+      b.position.set(st.x - st.t[0] * off, y0 + H - 0.6, st.z - st.t[1] * off);
       b.renderOrder = 3;
       fixed.add(b);
     }

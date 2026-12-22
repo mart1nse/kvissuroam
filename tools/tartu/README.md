@@ -1,0 +1,47 @@
+# Tartu's centre and Karlova, house by house and kerb by kerb
+
+Only on `?city=tartu&fin=1` (`TOOME_PREVIEW` in `src/city.js`; `&toome=0` off), Martin, 22 Dec 2026: "perhaps try the city
+centre streets and houses lika küüni, rüütli magasiini and all the neghbourhood, also do karlova aswell and then lets see",
+then "use blender to convert thes" and "include in these areas real life pavement, kerbs, with correct heights etc. do not
+change any kerbs in the track". The squares are `HOUSE_SQUARES` in `src/city.js` (3_5 to 3_8, 4_6 to 4_8).
+
+## In order
+
+1. `python -I tools/tartu/sources.py <estonia.osm.pbf> <E_401_hoone_ka.shp>`: the Land Board's houses and OpenStreetMap's
+   houses, shops, ways and crossings into the work folder (`/tmp/tt`, or `TT`). Never in the build.
+2. `python tools/tartu/houses.py [square ...]` (two minutes, squares side by side): `public/data/tartu/houses/*.bin` and
+   `looks.bin`. Reads the map's own houses (`walls.py` takes the LOD2 triangles apart into walls) and `looks.txt`, what was
+   read off the street photographs house by house (`fronts.py` cuts the photographs out into sheets to read from).
+3. `<python with bpy 5.3.1> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 28 shared parts into
+   `public/data/tartu/bake/`.
+4. `python -I tools/tartu/kerbs.py <folder of lidar sheets>`: where the kerbs stand and how high, into `kerbs.npz`. The nine
+   1 km sheets of the low flight of 2024 (`<sheet>_2024_madal.laz`, 2.7 GB) come from the Land Board:
+   `https://geoportaal.maaruum.ee/index.php?lang_id=1&plugin_act=otsing&page_id=614&dl=1&kaardiruut=<sheet>&andmetyyp=lidar_laz_madal&f=<sheet>_2024_madal.laz`.
+5. `python tools/tartu/walks.py` (15 s): the pavements and kerbs as the game has them, `public/data/tartu/walks.bin`. Needs no
+   flight, only `kerbs.npz`. `AT='x,z,r' PNG=prefix` draws them over the air photo.
+
+After a new bake of one of the squares: 2 and 5 again. After a change to a street's width or line: 4 and 5.
+
+## What draws them
+
+- `src/world/tartu/houses.js`: one merged piece a square, one program for all houses (`HOUSE_GLSL` of
+  `src/world/hml/houses.js`), no picture. A house a place has taken apart by hand, and one within 45 m of the Toomemägi lap,
+  goes to the old builder.
+- `src/world/tartu/houseparts.js` on `src/world/partkit.js` (`createPartCopies`: any list of Blender units as copies near the
+  car). A wall that a place has painted by hand (`skinHouses`) gets none: the paint has its own windows (`frontAt` in
+  `houseskin.js`), and depth from `src/world/relief.js`.
+- `src/world/hml/walks.js`: the stones, slabs, setts, grass strips; what is drawn is what `world.addBump` lifts the wheels by.
+
+## Checks
+
+`npx vite --port 5198`, then `node tools/tartu/walks-test.mjs` (a minute and a half: the kerbs' heights, the car over 24 of
+them, none by the lap, none without the switch), `node tools/toome-parity.mjs` (the lap as it was), `node
+tools/tartu/house-shots.mjs <dir> [names]` (pictures; `DPR=2` for showing), `node tools/freeze-profile.cjs route=karlova
+q="fin=1&city=tartu"` (and `touch`).
+
+## Another city
+
+The frame is one line at the top of `kerbs.py`, `sources.py` and `walls.py` (Tartu: x = E - 657800, z = 6477150 - N, height
+over 34 m), the squares `BOX` / `SQUARES`, the folder `DATA`. What is Tartu's own: `looks.txt`, the lap the kerbs keep clear of
+(`kerbs.py` and `walls.py` read `src/race/track.json`), the streets named flat in `walks.py` and the kinds of house in `houses.py`. The game's side
+asks `HOUSE_SQUARES` and `${DATA}tartu/`; `createWalks` takes any 'TWK1' file.

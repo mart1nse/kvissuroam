@@ -1622,6 +1622,11 @@ cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-p
   server answers, so a rule that asks "is this player free?" refuses the move it was called for.
 - What a place puts on the screen (its lights, its list, its slip) goes when the car is put elsewhere, and a mark
   it sets on `body` goes when the connection does.
+- A parked car never blocks a lap's start (Martin, 22 Dec 2026, of a bus before the SUPERMOTO gantry): a car put on a spawn
+  passes through the others all the way to the line (`src/race/startlane.js`, the way to a second track's line too), and one
+  standing in the last 80 m before a line is passed through by whoever drives there (`startGates` in `src/main.js`,
+  `src/race/gatezone.js`). A new lap gets its line in both and a way in `node tools/start-way-test.mjs city=...` (two
+  browsers, 4 minutes a city).
 
 ## Hämeenlinna and the Ahvenisto circuit, behind `?fin=1` (20 Dec 2026)
 Martin: "Let's go and start building ahvenisto and hämeenlinna ... the circuit deserves exceptional attention to detail ...

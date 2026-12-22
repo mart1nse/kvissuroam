@@ -1,9 +1,10 @@
 // A bus parked across the way from a spawn to a lap's start line (Martin 22 Dec 2026, at Rapla's SUPERMOTO gantry: "you
 // cant start a lap"). Two browsers in a city's room: B is a bus driven in and left standing across the way (its own start
 // lane over), A is put on the spawn by H and driven through where it stands. A must come to the line without a knock, its
-// lap running, and the bus must not move; and a car that did not come from a spawn still hits it.
+// lap running, and the bus must not move (src/race/startlane.js); the same for a car that drove there from elsewhere
+// (src/race/gatezone.js); and out on the lap, away from the line, the standing bus is hit as before.
 // Needs the game served with its server (npm run build && npx wrangler dev --port 8787) and Playwright.
-// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn] [port=8787] [shots=<folder>]
+// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn,tartu] [port=8787] [shots=<folder>]
 import { createRequire } from 'module';
 import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -65,15 +66,15 @@ const WAYS = {
   rapla: () => {
     const K = J('rapla').pts, S = J('raplasm'), i = near(K, 17.85, 30.9);
     return [
-      { name: 'SUPERMOTO', pts: [...along(K, i, 451), ...along(S.pts, 10, S.finish + 6)], bus: along(S.pts, S.finish - 7, S.finish - 6), runs: 'rx' },
-      { name: 'KART', pts: along(K, i, K.length + 4), bus: along(K, K.length - 12, K.length - 11), runs: 'race' },
+      { name: 'SUPERMOTO', pts: [...along(K, i, 451), ...along(S.pts, 10, S.finish + 6)], bus: along(S.pts, S.finish - 7, S.finish - 6), runs: 'rx', out: along(S.pts, 200, 216) },
+      { name: 'KART', pts: along(K, i, K.length + 4), bus: along(K, K.length - 12, K.length - 11), runs: 'race', out: along(K, 250, 258) },
     ];
   },
   parnu: () => {
     const C = J('audru').pts, R = J('audrurx');
     return [
-      { name: 'RALLYCROSS', pts: along(R.pts, 1034, R.pts.length + R.finish + 6), bus: along(R.pts, R.finish - 8, R.finish - 7), runs: 'rx' },
-      { name: 'AUDRU CIRCUIT', pts: along(C, near(C, 229, 131) + 2, C.length + 4), bus: along(C, C.length - 12, C.length - 11), runs: 'race' },
+      { name: 'RALLYCROSS', pts: along(R.pts, 1034, R.pts.length + R.finish + 6), bus: along(R.pts, R.finish - 8, R.finish - 7), runs: 'rx', out: along(R.pts, 500, 516) },
+      { name: 'AUDRU CIRCUIT', pts: along(C, near(C, 229, 131) + 2, C.length + 4), bus: along(C, C.length - 12, C.length - 11), runs: 'race', out: along(C, 700, 708) },
     ];
   },
   // (the velodrome's drive: from the pad along START_DRIVE and through its tunnel; TUN2 in src/world/tln/velodroom.js)
@@ -84,23 +85,40 @@ const WAYS = {
     const E = tun[0], O = [E[0] + (E[0] - tun[1][0]) / 7 * 12, E[1] + (E[1] - tun[1][1]) / 7 * 12], pts = [];
     const p1 = [pad[0] + Math.sin(pad[2]) * 18, pad[1] - Math.cos(pad[2]) * 18];
     for (let k = 0; k <= 40; k++) { const t = k / 40, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3; pts.push([0, 1].map((j) => a * pad[j] + b * p1[j] + c * O[j] + d * E[j])); }
-    return [{ name: 'VELODROME', pts: [...pts, ...tun.slice(1)], bus: [tun[0], tun[1]], runs: 'velo' }];
+    const K = J('pirita').pts, n = K.length;
+    return [{ name: 'PIRITA-KOSE', pts: along(K, n - 60, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', put: n - 60, out: along(K, 1400, 1408) }, { name: 'VELODROME', pts: [...pts, ...tun.slice(1)], bus: [tun[0], tun[1]], runs: 'velo' }];
+  },
+  // (Majoraadi: its button puts a car on the line at once; driven to, the circle round the line does, so the bus stands before
+  // that, on the way the stage's first metres point back along)
+  tartu: () => {
+    const K = J('track').pts, n = K.length, R = J('raadi').pts, l = Math.hypot(R[6][0] - R[0][0], R[6][1] - R[0][1]);
+    const back = (m) => [R[0][0] - (R[6][0] - R[0][0]) / l * m, R[0][1] - (R[6][1] - R[0][1]) / l * m];
+    return [
+      { name: 'TOOMEMÄGI', pts: along(K, near(K, ...K[J('track').spawn]) + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 1200, 1208) },
+      { name: 'MAJORAADI', pts: [18, 15, 12, 9, 6, 3, 0].map(back), bus: [back(6), back(5)], runs: 'stage', round: true },
+    ];
   },
 };
 
-for (const city of (arg.city || 'rapla,parnu,tallinn').split(',')) {
+for (const city of (arg.city || 'rapla,parnu,tallinn,tartu').split(',')) {
   const [[ba, A], [bb, B]] = await Promise.all([open(city, 'crv'), open(city, 'bus')]);
   await key(B, 'keydown', 'Space');                                       // (handbrake on)
   await A.evaluate(() => __game.goHome()); await A.waitForTimeout(1000);
+  const P = (q, q1) => ({ x: q[0], z: q[1], yaw: Math.atan2(q1[0] - q[0], -(q1[1] - q[1])) });
+  // (from the spawn: H, or put on the lap's road before the line, as R and the map do)
+  const spawn = (w) => A.evaluate((o) => { if (o) __game.place(o); else __game.goHome(); }, w.put === undefined ? null : P(w.pts[0], w.pts[1]));
+  const said = (r, moved, w) => `knock ${r.hit}, pushed ${r.push} m, bus moved ${moved.toFixed(2)} m, ${r[w.runs] ? 'at the lap' : 'NOT at the lap'}`;
   for (const w of await WAYS[city](A)) {
     await park(B, ...w.bus);
-    // from the spawn (5 s standing there first: the 2 s after any move are long over)
-    await A.evaluate(() => __game.goHome()); await A.waitForTimeout(5000);
-    const n = await A.evaluate(() => __game.lane().on);
     // (a bus on a slope creeps some 5 cm a second by itself, its handbrake on; one that is hit goes 10 m and more)
-    const b0 = await at(B), r = await drive(A, w.pts), b = await at(B);
-    const moved = Math.hypot(b.x - b0.x, b.z - b0.z);
-    check(n && r.hit < 0.5 && r.push < 0.3 && moved < 0.8 && !r.off && r[w.runs], `${city} ${w.name}: H, then through a bus across the way: knock ${r.hit}, pushed ${r.push} m, bus moved ${moved.toFixed(2)} m, ${r[w.runs] ? 'at the lap' : 'NOT at the lap'}${r.off ? `, ${r.off} frames not passing through (points ${r.offAt.join(' to ')} of ${w.pts.length})` : ''}`);
+    const through = async (pts) => { const b0 = await at(B), r = await drive(A, pts), b = await at(B); return [r, Math.hypot(b.x - b0.x, b.z - b0.z)]; };
+    const clean = (r, moved) => r.hit < 0.5 && r.push < 0.3 && moved < 0.8 && r[w.runs];
+    if (!w.round) {
+      // from the spawn (5 s standing there first: the 2 s after any move are long over)
+      await spawn(w); await A.waitForTimeout(5000);
+      const n = await A.evaluate(() => __game.lane().on), [r, moved] = await through(w.pts);
+      check(n && clean(r, moved) && !r.off, `${city} ${w.name}: from the spawn, through a bus across the way: ${said(r, moved, w)}${r.off ? `, ${r.off} frames not passing through (points ${r.offAt.join(' to ')} of ${w.pts.length})` : ''}`);
+    }
     if (arg.shots) {
       // (how A sees it from 9 m short of it)
       await A.evaluate(() => __game.goHome()); await A.waitForTimeout(1000);
@@ -113,13 +131,24 @@ for (const city of (arg.city || 'rapla,parnu,tallinn').split(',')) {
       await A.evaluate(() => { window.__free = true; __game.renderer.render = () => {}; });
       await A.waitForTimeout(300);
     }
-    // the same with the way from the spawn over, as a car that drove here from elsewhere: it hits
+    // driven there from elsewhere (no way from a spawn on), from 14 m before the bus
     const k = near(w.pts, ...w.bus[0]);
     let back = k, d = 0; while (back > 0 && d < 14) { d += Math.hypot(w.pts[back][0] - w.pts[back - 1][0], w.pts[back][1] - w.pts[back - 1][1]); back--; }
-    await A.evaluate((a) => { __game.place({ x: a[0], z: a[1], yaw: 0 }); __game.lane().end(); }, w.pts[back]);
-    await A.waitForTimeout(3000);
-    const s = await drive(A, w.pts.slice(back, k + 1));
-    check(s.hit > 0.5 || s.push > 0.3, `${city} ${w.name}: not from a spawn, the bus still stands in the way: knock ${s.hit}, pushed ${s.push} m`);
+    const round = async (pts) => { await A.evaluate((o) => { __game.goHome(); __game.place(o); __game.lane().end(); }, P(pts[0], pts[1])); await A.waitForTimeout(3000); };
+    await round(w.pts.slice(back));
+    {
+      const [r, moved] = await through(w.pts.slice(back));
+      if (w.runs === 'stage') { await A.waitForTimeout(1500); r.stage = await A.evaluate(() => ['count', 'run'].includes(__game.stage?.()?.phase ?? __game.stage?.phase)); }
+      // (r.off: with nothing of its own on that lets it through, no way from a spawn, no lap)
+      check(clean(r, moved) && r.off, `${city} ${w.name}: driven round to it, through the bus across the way: ${said(r, moved, w)}`);
+    }
+    // out on the lap the bus still stands in the way
+    if (w.out) {
+      await park(B, w.out.at(-1), [2 * w.out.at(-1)[0] - w.out.at(-2)[0], 2 * w.out.at(-1)[1] - w.out.at(-2)[1]]);
+      await round(w.out);
+      const s = await drive(A, w.out);
+      check(s.hit > 0.5 || s.push > 0.3, `${city} ${w.name}: out on the lap a standing bus is hit: knock ${s.hit}, pushed ${s.push} m`);
+    }
   }
   await ba.close(); await bb.close();
 }

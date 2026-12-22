@@ -89,7 +89,7 @@ def sash(f):
 FONT = next((p for p in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf') if os.path.exists(p)), None)
 def strokes(h, text, x, y, z, hi, w, t, col, gap=0.36, deep=0.1, kind='painted', lo='front'):
     """Letters of straight bars, hi high, w wide, t thick, from x on; returns where they end."""
-    B = {'E': ['l', 't', 'm', 'b'], 'L': ['l', 'b'], 'T': ['c', 't'], 'O': ['l', 'r', 't', 'b'], 'D': ['l', 'r', 't', 'b'], 'U': ['l', 'r', 'b'], 'H': ['l', 'r', 'm'], 'I': ['c'], 'R': ['l', 't', 'm', 'ru', 'rd'], 'N': ['l', 'r', 'dn'], 'A': ['l', 'r', 't', 'm'], 'K': ['l', 'ku', 'kd'], 'V': ['v1', 'v2'], 'S': ['t', 'm', 'b', 'ul', 'rd'], 'F': ['l', 't', 'm']}
+    B = {'E': ['l', 't', 'm', 'b'], 'L': ['l', 'b'], 'T': ['c', 't'], 'O': ['l', 'r', 't', 'b'], 'D': ['l', 'r', 't', 'b'], 'U': ['l', 'r', 'b'], 'H': ['l', 'r', 'm'], 'I': ['c'], 'R': ['l', 't', 'm', 'ru', 'rd'], 'N': ['l', 'r', 'dn'], 'A': ['l', 'r', 't', 'm'], 'K': ['l', 'ku', 'kd'], 'V': ['v1', 'v2'], 'S': ['t', 'm', 'b', 'ul', 'rd'], 'F': ['l', 't', 'm'], 'P': ['l', 't', 'm', 'ru'], 'M': ['l', 'r', 'm1', 'm2'], 'J': ['r', 'jl', 'b']}
     o = dict(mud=0, dirt=0.2, chips=0.9)
     for ch in text:
         if ch == ' ': x += w * 0.9; continue
@@ -97,7 +97,7 @@ def strokes(h, text, x, y, z, hi, w, t, col, gap=0.36, deep=0.1, kind='painted',
         box = lambda a, b, c, d, k: h.box(kind, x + a, x + b, y + c, y + d, z, z + deep, col, skip='b', lo=lo, o=o, name=n + k)
         bar = lambda a, c, b, d: h.grid(kind, [[(x + a - t / 2, y + c, z + deep), (x + a + t / 2, y + c, z + deep)], [(x + b - t / 2, y + d, z + deep), (x + b + t / 2, y + d, z + deep)]], col, (0, 0, 1), o=o, name=n + 'bar')
         tx = t * 0.62
-        for s in B['O' if ch == 'Õ' else ch]:
+        for s in B[{'Õ': 'O', 'Ä': 'A'}.get(ch, ch)]:
             if s == 'l': box(0, t, 0, hi, 'v')
             elif s == 'r' and ch == 'D':                              # its round side: an upright and two cut corners
                 c0, c1 = ww - t * 1.9, hi * 0.27; box(ww - t, ww, c1, hi - c1, 'v')
@@ -106,9 +106,9 @@ def strokes(h, text, x, y, z, hi, w, t, col, gap=0.36, deep=0.1, kind='painted',
                     h.grid(kind, q if ya else q[::-1], col, (0, 0, 1), o=o, name=n + 'cut')
             elif s == 'r': box(ww - t, ww, 0, hi, 'v')
             elif s == 'c': box(ww / 2 - t / 2, ww / 2 + t / 2, 0, hi, 'v')
-            elif s == 't': box(t if ch != 'T' else 0, ww - (t * 1.9 if ch == 'D' else t if ch in 'OAÕ' else 0), hi - tx, hi, 'h')
+            elif s == 't': box(t if ch != 'T' else 0, ww - (t * 1.9 if ch == 'D' else t if ch in 'OAÕPÄ' else 0), hi - tx, hi, 'h')
             elif s == 'b': box(t, ww - (t * 1.9 if ch == 'D' else t if ch in 'OUÕ' else 0), 0, tx, 'h')
-            elif s == 'm': box(t, ww - (t if ch in 'HAR' else ww * 0.12), hi * 0.46, hi * 0.46 + tx, 'h')
+            elif s == 'm': box(t, ww - (t if ch in 'HARPÄ' else ww * 0.12), hi * 0.46, hi * 0.46 + tx, 'h')
             elif s == 'ru': box(ww - t, ww, hi * 0.46, hi, 'u')
             elif s == 'ul': box(0, t, hi * 0.5, hi, 'u')
             elif s == 'rd': bar(ww * 0.5, hi * 0.46, ww - t / 2, 0) if ch == 'R' else box(ww - t, ww, 0, hi * 0.5, 'u')
@@ -117,6 +117,11 @@ def strokes(h, text, x, y, z, hi, w, t, col, gap=0.36, deep=0.1, kind='painted',
             elif s == 'kd': bar(t * 1.6, hi * 0.55, ww - t / 2, 0)
             elif s == 'v1': bar(t / 2, hi, ww / 2, 0)
             elif s == 'v2': bar(ww - t / 2, hi, ww / 2, 0)
+            elif s == 'm1': bar(t * 0.7, hi, ww / 2, hi * 0.30)
+            elif s == 'm2': bar(ww - t * 0.7, hi, ww / 2, hi * 0.30)
+            elif s == 'jl': box(0, t, 0, hi * 0.32, 'j')
+        if ch == 'Ä':
+            for c in (0.30, 0.70): box(ww * c - t * 0.45, ww * c + t * 0.45, hi * 1.10, hi * 1.10 + t * 0.85, 'd')
         if ch == 'Õ': box(ww * 0.2, ww * 0.8, hi * 1.12, hi * 1.12 + tx, 'h')
         x += ww + gap
     return x

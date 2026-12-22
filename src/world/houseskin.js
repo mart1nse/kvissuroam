@@ -158,12 +158,15 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
       g.addColorStop(0, top); g.addColorStop(1, bottom);
       c.fillStyle = g; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm);
     },
+    // (writing a place draws by itself: no glass is laid over it)
+    said(x0, y0, x1, y1) { if (relief !== null) relief.texts.push([x0, y0, x1, y1]); },
     text(str, x, y, size, col, font = '700 %px Arial, sans-serif', align = 'center', angle = 0) {
+      if (relief !== null) { const h = str.length * size * 0.29, x0 = x - (align === 'left' ? 0 : align === 'right' ? 2 * h : h); relief.texts.push([x0, y - size / 2, x0 + 2 * h, y + size / 2]); }
       c.save(); c.translate(X(x), Y(y)); c.rotate(angle);
       c.font = font.replace('%', Math.max(4, Math.round(size * ppm))); c.fillStyle = col; c.textAlign = align; c.textBaseline = 'middle';
       c.fillText(str, 0, 0); c.restore();
     },
-    arc(x, y, r, col, a0 = 0, a1 = Math.PI * 2) { if (relief !== null) covers(relief, x - r, y - r, x + r, y + r, col); c.fillStyle = col; c.beginPath(); c.moveTo(X(x), Y(y)); c.arc(X(x), Y(y), r * ppm, a0, a1); c.fill(); },
+    arc(x, y, r, col, a0 = 0, a1 = Math.PI * 2) { if (relief !== null) { covers(relief, x - r, y - r, x + r, y + r, col); relief.arcs.push([x, y, r, col, a0, a1]); } c.fillStyle = col; c.beginPath(); c.moveTo(X(x), Y(y)); c.arc(X(x), Y(y), r * ppm, a0, a1); c.fill(); },
     poly(pts, col) { if (relief !== null) { const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); covers(relief, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), col); } c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); c.fill(); },
     line(x0, ya, x1, yb, col, w = 0.04) { c.strokeStyle = col; c.lineWidth = Math.max(1, w * ppm); c.beginPath(); c.moveTo(X(x0), Y(ya)); c.lineTo(X(x1), Y(yb)); c.stroke(); },
     // a window: surround, frame, glass with mullions. T: a cross bar a third down with one upright under it
@@ -440,7 +443,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         if (P.relief) notesWall(P, { eaves: W.eaves, foot: W.foot });
         c.restore();
         if (TOWN_PREVIEW) noteFront({ a: W.a, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len });
-        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, relief: P.relief, clad: P.clad });
+        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass), spec, of: H, relief: P.relief, clad: P.clad });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
         // (every 60 thousand pixels since 22 Nov 2026, was 150: the reading step paid for the walls before it)
@@ -518,9 +521,9 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     }
     // (their windows' casings, sills and eaves as shapes: Toomemägi's remaster and Pärnu's, src/world/relief.js)
     const deep = [];
-    for (const { W, spec, relief, ylo } of done) {
+    for (const { W, spec, of, relief, ylo } of done) {
       if (!relief) continue;
-      deep.push({ relief, W, spec, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' });
+      deep.push({ relief, W, spec, of, ground: h, lay: layOf(W, ylo), x: W.a[0] + W.nx * OFF, z: W.a[1] + W.nz * OFF, y: W.yref, ux: W.ux, uz: W.uz, nx: W.nx, nz: W.nz, len: W.len, line: edgeOf(W.top, W.len).map(([s, y]) => [s, y - W.yref]), out: spec.eaves === false || ownEaves(W.mid[0], W.mid[1]) ? 0 : spec.kind === 'smooth' ? 0.06 : 0.22, trim: css(spec.trim || '#f1ede4'), pipe: W.len > 7 && W.peak - W.eaves < 0.6 && W.foot < 1.6 && spec.kind !== 'smooth' });
       if (work.late()) yield;
     }
     if (deep.length) yield* addRelief(group, deep, () => work.late());

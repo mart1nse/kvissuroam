@@ -97,7 +97,7 @@ sash('sm', 38, fw=0.055, mull=(W * 0.36,))                                 # a n
 
 # ---- casings round the opening, m = 0.1 of margin
 M = 0.10
-def casing(name, seed, kind, prof, dens=0.8, o=None):
+def casing(name, seed, kind, prof, dens=0.8, o=None, sides='lrud'):
     """prof [(out from the opening, how far it stands out), ...] from the opening's edge outwards, laid round all four sides."""
     h = H(name, seed, dens=dens)
     def side(a, b, n, lo):                                                  # a, b: the opening's corners; n: outwards in the wall
@@ -105,7 +105,8 @@ def casing(name, seed, kind, prof, dens=0.8, o=None):
             def q(p, d, z, end): t = 1 if end else -1; ax = (b[0] - a[0], b[1] - a[1]); l = math.hypot(*ax); return (p[0] + n[0] * d + ax[0] / l * d * t, p[1] + n[1] * d + ax[1] / l * d * t, z)
             nn = (n[0] * (z0 - z1), n[1] * (z0 - z1), abs(d1 - d0) + 1e-3)
             h.grid(kind, [[q(a, d0, z0, 0), q(b, d0, z0, 1)], [q(a, d1, z1, 0), q(b, d1, z1, 1)]], GREY, nn, lo='same' if lo and d1 - d0 > 0.03 else None, o=o or po)
-    side((0, 0), (0, T), (-1, 0), 1); side((W, 0), (W, T), (1, 0), 1); side((0, T), (W, T), (0, 1), 1); side((0, 0), (W, 0), (0, -1), 1)
+    for k, a, b, n in (('l', (0, 0), (0, T), (-1, 0)), ('r', (W, 0), (W, T), (1, 0)), ('u', (0, T), (W, T), (0, 1)), ('d', (0, 0), (W, 0), (0, -1))):
+        if k in sides: side(a, b, n, 1)
     return h
 casing('cflat', 41, 'coat', [(0, 0.0), (0, 0.068), (M, 0.068), (M, 0.0)])
 casing('cmould', 42, 'coat', [(0, 0.0), (0.0, 0.06), (0.018, 0.072), (0.035, 0.06), (M - 0.025, 0.06), (M - 0.018, 0.085), (M, 0.085), (M, 0.0)])
@@ -221,6 +222,46 @@ h = H('blade', 101); h.a.tube('steel', [(0, 0.42, 0), (0, 0.42, 0.78)], 0.012, 5
 h = H('chim', 103, reach=0.8)
 h.box('brick', -0.36, 0.36, -1.0, 1.0, -0.27, 0.27, 0xa8705f, skip='du', lo='same'); h.box('brick', -0.41, 0.41, 0.86, 1.0, -0.32, 0.32, 0xa8705f, skip='', lo=None); h.box('concrete', -0.43, 0.43, 1.0, 1.06, -0.34, 0.34, 0xb1aca5, skip='d', lo='same')
 for x in (-0.17, 0.17): h.box('brick', x - 0.09, x + 0.09, 1.06, 1.22, -0.1, 0.1, 0x8d5f52, skip='d', lo=None)
+
+# ---- arched and round openings (r 0.6, their middle at 0,0,0; an arch's foot is its spring line): laid to any size with the
+# frame and the casing kept as wide as they are (`fitRound` in frontfine.js)
+R0, HALF, FULL = 0.6, (0.0, PI, 14, 8), (0.0, 2 * PI, 24, 12)
+def ring(r, z, a, n): return [(r * math.cos(a[0] + (a[1] - a[0]) * i / n), r * math.sin(a[0] + (a[1] - a[0]) * i / n), z) for i in range(n + 1)]
+def turned(h, kind, prof, a, lo=True, col=GREY, o=None, dens=0.8):
+    """prof [(radius, how far it stands out), ...] from the inside outwards, laid round the opening."""
+    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+        far = lo and abs(r1 - r0) > 0.03; n = a[2]; want = (z0 - z1, abs(r1 - r0) + 1e-4)
+        h.grid(kind, [ring(r0, z0, a, n), ring(r1, z1, a, n)], col, (0, 0, 1), lo=[ring(r0, z0, a, a[3]), ring(r1, z1, a, a[3])] if far else None, o=o or po, dens=dens, smooth=abs(r1 - r0) < 0.02)
+        for u in (h.a, h.b) if far else (h.a,):                       # (which way it looks: by the profile, not by one way out)
+            g = u.g[-1]; p = g['P']; q = np.cross(p[0, 1] - p[0, 0], p[1, 0] - p[0, 0]); m = (p[0, 0] + p[0, 1]) / 2; m = m / max(1e-9, np.linalg.norm(m[:2]))
+            g['flip'] = bool(q[0] * m[0] * want[0] + q[1] * m[1] * want[0] + q[2] * want[1] < 0)
+def ray(h, ang, r0, r1, hw, z, lo=True):
+    """A glazing bar standing off the middle at an angle."""
+    c, s = math.cos(ang), math.sin(ang); at = lambda r, t, zz: (c * r - s * t, s * r + c * t, zz)
+    h.grid('coat', [[at(r0, -hw, z), at(r0, hw, z)], [at(r1, -hw, z), at(r1, hw, z)]], GREY, (0, 0, 1), lo='same' if lo else None, o=po)
+    for t in (-hw, hw): h.grid('coat', [[at(r0, t, 0), at(r0, t, z)], [at(r1, t, 0), at(r1, t, z)]], GREY, (-s * t, c * t, 0), lo=None, o=po)
+def disc(h, a, kind='pane', col=0xffffff, z=0.0, o=None):
+    f = lambda n: [ring(0.001, z, a, n), ring(R0, z, a, n)]
+    h.grid(kind, f(a[2]), col, (0, 0, 1), lo=f(a[3]), o=o or dict(xy=(-R0, -R0 if a is FULL else 0.0, 2 * R0), win=dict(curtain=0, n=3 + len(U) % 3)), dens=0.8)
+h = H('apane', 111); disc(h, HALF)
+h = H('rpane', 112); disc(h, FULL)
+def fan(f):
+    """Boards or panels of an arched door's head."""
+    c, H_ = coat(f); a = np.arctan2(f.Y, f.X); j = np.abs(np.mod(a / (PI / 6) + 0.5, 1.0) - 0.5) * (PI / 6) * np.hypot(f.X, f.Y)
+    return mix(c, c * 0.45, sm(0.014, 0.004, j) * (np.hypot(f.X, f.Y) > 0.12)), H_
+kit.PAINT['fan'] = fan; kit.ROUGH['fan'] = 0.5
+h = H('awood', 113); disc(h, HALF, 'fan', GREY, 0.02, po); turned(h, 'coat', [(0.52, 0.02), (0.52, 0.045), (0.6, 0.045)], HALF); turned(h, 'coat', [(0.09, 0.02), (0.09, 0.045), (0.14, 0.045), (0.14, 0.02)], HALF, lo=False)
+h = H('ahead', 114); turned(h, 'coat', [(0.535, 0.0), (0.535, 0.05), (0.6, 0.05)], HALF); ray(h, PI / 2, 0.0, 0.54, 0.028, 0.056); [ray(h, PI / 2 + s * PI / 3.6, 0.16, 0.54, 0.014, 0.034, lo=False) for s in (-1, 1)]; turned(h, 'coat', [(0.15, 0.0), (0.15, 0.034), (0.18, 0.034), (0.18, 0.0)], HALF, lo=False)
+h.box('coat', -0.535, 0.535, -0.045, 0.045, 0, 0.068, GREY, skip='blr', lo='front', o=po)
+h = H('asmall', 115); turned(h, 'coat', [(0.535, 0.0), (0.535, 0.05), (0.6, 0.05)], HALF); ray(h, PI / 2, 0.0, 0.54, 0.03, 0.056)
+h = H('rsash', 116); turned(h, 'coat', [(0.535, 0.0), (0.535, 0.05), (0.6, 0.05)], FULL); [ray(h, k * PI / 2, 0.0, 0.54, 0.02, 0.05) for k in range(4)]
+h = H('rsash1', 117); turned(h, 'coat', [(0.52, 0.0), (0.52, 0.055), (0.6, 0.055)], FULL)
+CAS = [(R0, 0.0), (R0, 0.066), (R0 + M - 0.012, 0.066), (R0 + M, 0.05), (R0 + M, 0.0)]; pl = dict(dirt=0.5, mud=0.1)
+h = H('archc', 118); turned(h, 'plaster', CAS, HALF, o=pl)
+h = H('roundc', 119); turned(h, 'plaster', CAS, FULL, o=pl)
+h = H('keys', 120); h.grid('plaster', [[(-0.055, -0.03, 0.105), (0.055, -0.03, 0.105)], [(-0.085, 0.2, 0.125), (0.085, 0.2, 0.125)]], GREY, (0, 0, 1), o=pl); [h.grid('plaster', [[(s * 0.055, -0.03, 0.0), (s * 0.055, -0.03, 0.105)], [(s * 0.085, 0.2, 0.0), (s * 0.085, 0.2, 0.125)]], GREY, (s, 0, 0), lo=None, o=pl) for s in (-1, 1)]; h.grid('plaster', [[(-0.085, 0.2, 0.125), (0.085, 0.2, 0.125)], [(-0.085, 0.2, 0.0), (0.085, 0.2, 0.0)]], GREY, (0, 1, 0), lo=None, o=pl)
+casing('cplastu', 121, 'plaster', [(0, 0.0), (0, 0.066), (M - 0.012, 0.066), (M, 0.05), (M, 0.0)], o=pl, sides='lrd')      # the casing under an arch: no head
+h = H('tbar', 122); h.box('coat', 0, 1, -0.022, 0.022, 0, 0.056, GREY, skip='blr', lo='front', o=po)                       # a crossbar, 1 m
 
 if __name__ == '__main__':
     bake_page('fronts', [u for h in U for u in h.units()], size=2048, samples=40, reach=0.5)

@@ -57,3 +57,7 @@ colours and kerbs. `CITY=parnu` before a tool works on Pärnu, `TT=<folder>` say
 Its colours read off street photographs are `tools/prn/looks.txt` (934 houses, by square and number); the kinds are those of
 `SPEC` in `houses.py`. The next city is another branch in `frame.py`, `HOUSE_SQUARES` and `TOWN_DIR` in `src/city.js`, and its
 kerbs and parts in its line of `PLACES` in `src/main.js` (left out there, neither is ever drawn).
+
+The hand-built places' forge works on Pärnu too: `node tools/tartu/forge-dump.mjs <dir> city=parnu at=places` (dev server), then
+`CITY=parnu <venv python with bpy> tools/tartu/blender/forge.py <dir>` into `public/data/prn/bake/forge` (`src/world/forge.js` reads the
+city's own folder). A place whose pieces go through `shapes()` (`src/world/tln/piritasild.js`) is offered there as `Parts` is.

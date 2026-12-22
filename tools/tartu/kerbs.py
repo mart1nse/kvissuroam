@@ -14,6 +14,7 @@ aeroplane. Across a street a kerb is a step of 5 to 16 cm in the ground points, 
 Writes tools/tartu/kerbs.npz (what tools/tartu/walks.py lays the walks by), so the walks can be laid again without
 the flight's 21 GB. Nothing within 45 m of a lap.
 """
+import glob
 import json
 import math
 import os
@@ -73,6 +74,8 @@ def sheet(job):
     name, out = os.path.join(src, f'{sh}_{frame.YEAR}_madal.laz'), os.path.join(src, f'g_{sh}.npy')
     if os.path.exists(out):
         return sh, len(np.load(out, mmap_mode='r'))
+    if not os.path.exists(name):                           # (Pärnu's outer sheets were flown in other years)
+        name = (sorted(glob.glob(os.path.join(src, f'{sh}_*_madal.laz'))) or [name])[-1]
     mine = not os.path.exists(name)
     if mine:
         url = f'https://geoportaal.maaruum.ee/index.php?lang_id=1&plugin_act=otsing&page_id=614&dl=1&kaardiruut={sh}&andmetyyp=lidar_laz_madal&f={sh}_{frame.YEAR}_madal.laz'

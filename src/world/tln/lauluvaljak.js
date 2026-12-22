@@ -28,6 +28,9 @@ import { still } from '../../still.js';
 import { setHouseColours } from '../streetkit.js';
 import { paintScale } from '../paintscale.js';
 import { flatPaint } from './culture.js';
+import { TLN_PREVIEW } from '../../city.js';
+import { createLauluBlend } from './laulublend.js';
+export { lauluWallHide } from './laulublend.js';
 
 // the shell's frame: O the north tip, E along the mouth to the south tip (L long), N out of the mouth to the field
 const O = [-2226.1, 2032.8], E = [-0.4006, 0.9163], N = [0.9163, 0.4006], L = 93.9;
@@ -198,7 +201,27 @@ function texOf(cv) {
   return t;
 }
 
-export function createLauluvaljak(scene, world, { shadows = true } = {}) {
+// the stone lines across the arena: a brown band between two white ones (the axis to the stage, the line across)
+// (front: more of it, a line of map points: along the stand's foot)
+export function arenaLines(h, front = []) {
+  const fp = flatPaint(h, 0.05);
+  const between = ([xa, za], [xb, zb]) => {
+    const dx = xb - xa, dz = zb - za, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, n = Math.ceil(l / 4);
+    const strip = (o0, o1, hex) => fp.quad([xa + nx * o0, za + nz * o0], [xb + nx * o0, zb + nz * o0], [xb + nx * o1, zb + nz * o1], [xa + nx * o1, za + nz * o1], hex, n);
+    strip(-0.24, -0.16, 0xe8e6df); strip(-0.16, 0.16, 0x8a6a4a); strip(0.16, 0.24, 0xe8e6df);
+  };
+  const line = (a, b) => between(at(...a), at(...b));
+  for (let i = 1; i < front.length; i++) between(front[i - 1], front[i]);
+  line([47.6, lerpT(VT, 47.6) - 0.3], [42.6, -85.3]);
+  line([5.5, -35.3], [85.9, -38.7]);
+  return fp.mesh();
+}
+
+export function createLauluvaljak(scene, world, o = {}) {
+  if (TLN_PREVIEW) return createLauluBlend(scene, world, { ...o, lines: arenaLines, plain: () => plainLaulu(scene, world, o) });
+  return plainLaulu(scene, world, o);
+}
+function plainLaulu(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   // the hump the map has here is hidden: its footprint is freed of the map's wall (the back wall drawn here is the
@@ -474,18 +497,7 @@ export function createLauluvaljak(scene, world, { shadows = true } = {}) {
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     yield;
-    // the stone lines across the arena: a brown band between two white ones (the axis to the stage, the line across)
-    {
-      const fp = flatPaint(h, 0.05);
-      const line = (a, b) => {
-        const [xa, za] = at(...a), [xb, zb] = at(...b), dx = xb - xa, dz = zb - za, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, n = Math.ceil(l / 4);
-        const strip = (o0, o1, hex) => fp.quad([xa + nx * o0, za + nz * o0], [xb + nx * o0, zb + nz * o0], [xb + nx * o1, zb + nz * o1], [xa + nx * o1, za + nz * o1], hex, n);
-        strip(-0.24, -0.16, 0xe8e6df); strip(-0.16, 0.16, 0x8a6a4a); strip(0.16, 0.24, 0xe8e6df);
-      };
-      line([47.6, lerpT(VT, 47.6) - 0.3], [42.6, -85.3]);
-      line([5.5, -35.3], [85.9, -38.7]);
-      group.add(fp.mesh());
-    }
+    group.add(arenaLines(h));
     yield 'frame';
     // the pictures: the shell's boards and the walls' stone
     const woodTex = texOf(paintWood(k)), stoneTex = texOf(paintStone(k));

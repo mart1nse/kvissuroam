@@ -585,6 +585,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         if wide and not PARNU and kind in ('element', 'block', 'plaster', 'modern', 'hall', 'office') and wall[0] - wall[1] > 34:
             k, lum = 34 / (wall[0] - wall[1]), sum(wall) / 3 * 0.6 + 170 * 0.4      # (a big smooth wall in brick red or deep orange burns under the evening sun: a faded one)
             wall = [int(min(255, lum + (v - sum(wall) / 3) * k)) for v in wall]
+        if PARNU and kind != 'redbrick' and not l.get('hand') and h['eaves'] > 6:      # (a whole block of flats in one strong colour stands out of the town)
+            hi_, lo_ = max(wall), min(wall)
+            if hi_ - lo_ > 0.32 * hi_:
+                wall = [min(255, int((hi_ - (hi_ - v) * (0.32 * hi_) / (hi_ - lo_)) * 1.1)) for v in wall]
         trim = l.get('t') or ([min(255, int(v + (236 - v) * 0.72)) for v in wall] if kind in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic') else [min(255, int(v * 1.12 + 6)) for v in wall])
         # the air photograph's own colour of the roof, a little livened: what it says is grey stays grey
         roof = l.get('r') or [int(min(200, max(45, v))) for v in h['roofrgb']]
@@ -618,6 +622,14 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             code[w['t']] = 2
         t0 = h['a'] // 3
         tri[t0:t0 + len(code)] = code
+        # a long block of flats: its stairs along one side (more often the yard's), its balconies along the other
+        stairs, rooms = None, None
+        if kind in ('block', 'silicate', 'element') and nf > 2:
+            long_ = sorted([w for w in h['ws'] if w['L'] > 22 and not w['party']], key=lambda w: -w['L'])
+            pair = next(((a_, b_) for i_, a_ in enumerate(long_) for b_ in long_[i_ + 1:] if a_['ux'] * b_['ux'] + a_['uz'] * b_['uz'] < -0.97), None)
+            if pair:
+                yard, street = sorted(pair, key=lambda w: -w['street'])
+                stairs, rooms = (yard, street) if r('stairs') < 0.72 else (street, yard)
         for w in h['ws'] + odd:
             ev = W.eaves_of(w) - y0
             wnf = max(1, int(ev / sh + 0.35))
@@ -655,6 +667,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                     # an old wooden house's end against a neighbour: bare brick or render, as the fire rules had it
                     if kind in ('timber', 'cottage', 'classic') and w['gap'] < 7 and w['street'] > 90 and gable > 1 and r('fire', L) < 0.5:
                         style = FIREWALL
+                if w is stairs:
+                    dcol, style = max(1, max(3, int(14.0 / ((L - 1.2) / n) + 0.5)) // 2), TWODOORS      # (a stairwell some 14 m: hTwo in src/world/tartu/houses.js)
+                elif w is rooms:
+                    dcol, style = 255, 0
                 if not isf and w['gap'] < 1.6:
                     style = WINDOWLESS
             if n and not w.get('odd') and gable > 1.9 and style & 3 not in (1, 3):

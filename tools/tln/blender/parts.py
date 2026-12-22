@@ -72,10 +72,10 @@ PAINT = 0xff00ff                             # a face that takes each copy's own
 
 
 class Face:
-    __slots__ = ('part', 'p', 'c', 'n', 'smooth', 'lit', 'uv')
+    __slots__ = ('part', 'p', 'c', 'n', 'smooth', 'lit', 'uv', 'lift')
 
     def __init__(self, part, p, c, n, smooth=None, lit=False, uv=None):
-        self.part, self.p, self.c, self.n, self.smooth, self.lit, self.uv = part, p, c, n, smooth, lit, uv
+        self.part, self.p, self.c, self.n, self.smooth, self.lit, self.uv = part, p, c, n, smooth, lit, uv; self.lift = 0.01        # (lift: where its shade is asked from)
 
 
 def normal_of(p):
@@ -83,16 +83,16 @@ def normal_of(p):
     for i in range(len(p)):
         a, b = p[i], p[(i + 1) % len(p)]
         n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1])
-    l = math.sqrt(sum(x * x for x in n)) or 1
-    return tuple(x / l for x in n)
+    l = math.sqrt(sum(x * x for x in n))
+    return tuple(x / l for x in n) if l > 1e-7 else (0.0, 0.0, 0.0)
 
 
 class Kit:
     """Faces in parts. A point is (u, y, v) inside, as the game has it (x, up, z); the calls take u, v, y in the order
     the recipes think in."""
 
-    def __init__(self, y0=0.0, seed=7):
-        self.f, self.y0, self.rnd = [], y0, random.Random(seed)
+    def __init__(self, y0=0.0, seed=7, fine=None):
+        self.f, self.y0, self.rnd, self.fine = [], y0, random.Random(seed), fine or {}      # (fine: a part's stones so many times their size)
 
     def face(self, part, pts, col, out, lit=False, uv=None):
         """One flat face: pts [(u, v, y)...] (3 or 4, any way round), col a hex or a function (u, v, y) -> hex, out the way
@@ -100,6 +100,7 @@ class Kit:
         stones' picture, in metres (none: along the face, level and up it)."""
         p = [(a, c - self.y0, b) for a, b, c in pts]
         n = normal_of(p)
+        if n == (0.0, 0.0, 0.0): return                                        # (a face of no size)
         if n[0] * out[0] + n[1] * out[2] + n[2] * out[1] < 0: p.reverse(); pts = pts[::-1]; uv = uv and uv[::-1]; n = tuple(-x for x in n)
         c = [soft(col(*q)) if callable(col) else ((1.0, 1.0, 1.0) if col == PAINT else soft(col)) for q in pts]
         self.f.append(Face(part, p, c, n, lit=lit, uv=uv))
@@ -167,6 +168,7 @@ class Kit:
         p = [(a[0], a[2] - self.y0, a[1]) for a in pts]
         m = [(a[0], a[2], a[1]) for a in nors]
         n = normal_of(p)
+        if n == (0.0, 0.0, 0.0): return
         mean = [sum(q[i] for q in m) for i in range(3)]
         if sum(a * b for a, b in zip(n, mean)) < 0: p.reverse(); m.reverse(); cols = cols[::-1]; n = tuple(-x for x in n)
         self.f.append(Face(part, p, cols, n, m))
@@ -210,7 +212,7 @@ class Kit:
             c = []
             for p, col in zip(f.p, f.c):
                 P = Vector(p); to = mid - P; l = to.length
-                P = P + to * (min(0.05, l * 0.25) / l if l > 1e-6 else 0) + n * 0.01
+                P = P + to * (min(reach * 0.16, l * 0.25) / l if l > 1e-6 else 0) + n * f.lift
                 shut = 0.0
                 for d in world:
                     h = tree.ray_cast(P, d, reach)
@@ -297,7 +299,7 @@ def pack(kit):
         seen = {}
         for f in kit.f:
             if f.part != part: continue
-            g = GRAIN.get(part, 2.0)
+            g = GRAIN.get(part, 2.0) * kit.fine.get(part, 1)
             if f.uv: T = f.uv
             elif abs(f.n[1]) > 0.96: T = [(p[0], p[2]) for p in f.p]
             else:                                                # (level along the face, and up it: a wall's courses, a roof's rows)

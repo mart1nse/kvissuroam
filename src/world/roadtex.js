@@ -7,7 +7,7 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { HML } from '../city.js';
+import { HML, TLN_PREVIEW } from '../city.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
 // (Hämeenlinna's kerbs are stones of their own, on the streets that have one: src/world/hml/walks.js; `?walks=0` painted)
@@ -107,6 +107,22 @@ export function createRoadPainter(world, size) {
     t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
     t.magFilter = THREE.LinearFilter;
     return t;
+  };
+
+  // Setts laid in rows across the street (Tallinn behind ?fin=1, TLN_STONE in terrain.js): the way a street runs in the
+  // tone's green, which says the photo's warmth on tarmac, half a turn over its 255 steps
+  const laidTone = (dx, dz) => `rgb(${TONE0[0]},${Math.round(((Math.atan2(dz, dx) / Math.PI + 1) % 1) * 255)},255)`;
+  const laid = (ctx, r, w) => {
+    ctx.save();
+    ctx.lineWidth = w; ctx.lineCap = 'butt';
+    for (let i = 0; i + 1 < r.pts.length; i++) {
+      const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], l = Math.hypot(bx - ax, bz - az);
+      if (l < 0.5) continue;
+      const kx = (bx - ax) / l * Math.min(1.5, l), kz = (bz - az) / l * Math.min(1.5, l);        // (a little over its ends: no gap outside a bend)
+      ctx.strokeStyle = laidTone(bx - ax, bz - az);
+      ctx.beginPath(); ctx.moveTo(ax - kx, az - kz); ctx.lineTo(bx + kx, bz + kz); ctx.stroke();
+    }
+    ctx.restore();
   };
 
   // paint(sector) -> { cover, tone, hard(i, j) } ; hard: is cell (i, j) of the 1 m surface grid on a painted road
@@ -257,7 +273,9 @@ export function createRoadPainter(world, size) {
       ctx.rect(s.x0 - 4, s.z0 - 4, S + 8, S + 8);
       for (const a of e.spans) { ctx.moveTo(a.outer[0][0], a.outer[0][1]); for (const p of a.outer) ctx.lineTo(p[0], p[1]); ctx.closePath(); }
       ctx.clip('evenodd');
-      for (const [part, col] of [['beside', '#000'], ['drive', '#ff0']]) {
+      // (with the pavements' own kerbstones, src/world/tln/pave.js, no kerb is painted: the green under what the line is
+      // drawn at, enough to keep the verge's grass off the road's edge)
+      for (const [part, col] of [['beside', '#000'], ['drive', s.pave ? '#ff4c00' : '#ff0']]) {
         if (!bm[part]) continue;
         ctx.beginPath();
         for (const q of bm[part]) {
@@ -294,11 +312,25 @@ export function createRoadPainter(world, size) {
     for (const a of e.areas) { tctx.fillStyle = toneOf(a.c, a.t === 2); ring(tctx, a); tctx.fill('evenodd'); if (due(tctx)) yield; }
     for (const r of e.roads) {
       if (r.s === 2 || r.s === 3) continue;
+      if (TLN_PREVIEW && r.s === 1) { if (!s.pave) { laid(tctx, r, r.w + 2.5); if (due(tctx)) yield; } continue; }
       tctx.strokeStyle = r.tone || toneOf(r.c, r.s === 1);           // (tone: a road's own, 'rgb(lum, warm, fine)', src/world/tln/pirita.js)
       tctx.lineWidth = r.w + 2.5;
       line(tctx, r.pts);
       tctx.stroke();
       if (due(tctx)) yield;
+    }
+    // (streets and squares laid in stone, by the city's base map: src/world/tln/pavefile.js)
+    if (s.pave && s.pave.stone.length) {
+      tctx.beginPath();
+      for (const q of s.pave.stone) { for (let i = 0; i < q.length; i += 2) { if (i) tctx.lineTo(s.x0 + q[i] / 50, s.z0 + q[i + 1] / 50); else tctx.moveTo(s.x0 + q[0] / 50, s.z0 + q[1] / 50); } tctx.closePath(); }
+      tctx.fillStyle = laidTone(0, 1);
+      tctx.fill('evenodd');
+      if (due(tctx, BATCH)) yield;
+      // (each street's setts in rows across it, not across the map)
+      tctx.save();
+      tctx.clip('evenodd');
+      for (const r of e.roads) if (r.w >= 3 && STREET.has(r.type)) { laid(tctx, r, r.w + 11); if (due(tctx)) yield; }
+      tctx.restore();
     }
     for (const a of e.tone) { tctx.fillStyle = a.tone; ring(tctx, a); tctx.fill(); if (due(tctx)) yield; }
     tctx.getImageData(0, 0, 1, 1);

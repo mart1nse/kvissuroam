@@ -1705,6 +1705,34 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
 - The steps at the first right bend are drawn by `src/race/vallisteps.js` there: granite courses, a coping, one straight
   handrail. The wall the car meets and the treads' heights are `valli.js`'s own, as they were.
 - Orident (Jakobi 40) keeps its breaking glass as it is: `src/world/orident.js` is not part of the remaster.
+- Everything made by hand goes through Blender (Martin, 22 Dec 2026: "also review all the elements that have been created by hand
+  earlier, and use blender to convert these. essentially all of it. start with the toomemägi lap and then continue over all tartu
+  map"), hidden with the rest. Headless `bpy` 5.3.1 in a venv of its own; the scripts are in `tools/tartu/blender/`, what they
+  write in `public/data/tartu/bake/` (never a GLB: light-lint takes each for a car body). What a car meets stays the plain
+  shapes' in every case; Blender's are what is drawn. Three ways:
+  - Street furniture (`street.py` -> `street.bin`, `src/world/streetforms.js`): 21 kinds (lamps, poles, signs, benches, bins,
+    bollards, signals ...) as copies within 80 m of the car (a phone 42), the plain ones in the map square's piece put 50 m down
+    meanwhile; shadows and the paint's mirror take the plain shape. A new kind: a unit in `street.py`, a line in `UNITS`.
+    `tools/streetlab.html` shows them alone.
+  - Shared pieces of hand-made places (`kit.py` -> `kit.bin`, `src/world/blenderkit.js`): the bus shelters, white where the game
+    gives the colour (`tinted`). The file is asked for with the page and there before a place builds, so `kitNow()` is asked at
+    once. `tools/kitlab.html`.
+  - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes
+    each place's boxes and tubes down from the running game with the ground and the houses' walls round them; `forge.py` eases
+    the edges where that is a pixel from the street, leaves out faces nobody sees, bakes 0.8 m of contact shade into the
+    corners and writes a file a piece. The game builds the place as it did, knows the piece by its corners' count and sums and
+    swaps the shape once the warmer has sent it. All 148 such places of the Tartu map: 430 to 955 thousand triangles, 46 to 31
+    MB. After a change to such a place's code its piece shows plain until both tools ran again for it (`at=places`, then
+    `--only <key>`); nothing breaks. Orident is left out. What a box stands for is told in `refine.py` by its shape, colour and
+    what it stands on: cap stones, copings with joints, railing points, pickets, posts, flower lumps as blossoms, a tier of
+    the Christmas tree as boughs; and which grain it takes on a computer (brick, plaster, stone, concrete, wood: shared
+    128 px pictures, one material a grain for all places). Steel stays plain (the metal grain is rivets and rust: on a white
+    window trim they read as a fault). A place can build itself before every map square under it is in, and then stands on
+    the coarse ground there, metres off (the Kaubamaja, Pepleri): such a piece takes Blender's once the real ground is in.
+    The dump writes a piece down only with all squares under it loaded, or its heights are wrong for good.
+  A byte colour in `bpy` reads back linear (`enc`); a long pole wants rings near its ends or the shade runs up it.
+  The parity test runs on a copy of the tree served on a port of its own (`port=5199 at=780,968`): an edit under a dev server
+  reloads the page being tested. three.js draws four random numbers for each new object's id, which moved the test's seeded dice.
 - The old centre and Karlova past 45 m of the lap (`HOUSE_SQUARES` in `src/city.js`; `tools/tartu/README.md` has the tools in
   order; Martin, 22 Dec: "perhaps try the city centre streets and houses lika küüni, rüütli magasiini and all the
   neghbourhood, also do karlova aswell"): each house a recipe drawn by one program (`src/world/tartu/houses.js`), 28 Blender
@@ -1774,6 +1802,14 @@ of its files. How each tool works: `tools/tln/README.md`.
   eleven tiling pictures all of Tallinn shares (`public/data/tiles/`, `tiled(material, kind)` in `src/world/tiles.js`): a new
   wall takes one of those, never a picture of its own. `tools/bakelab.html` (dev server) shows a model by itself.
 - The solids a place had stay as they were beside a new shape, or its laps and jumps mean another place.
+- A place's houses: a front is a recipe measured on street photos (`tools/tln/elevation.py` draws a photo square on with a metre
+  grid; the photos never in the repo), baked over the map's own walls and roofs (`tools/tln/blender/{fronts,mapdata,place}.py`, the
+  Old Town in `oldtown.py`), and `src/world/tln/remaster.js` takes the map's plain walls away under them (`remaster.json`).
+- Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py` for the
+  squares of its `AREAS`, none near the two laps; `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own
+  triangles), and streets laid in stone show setts in rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each
+  runs in the tone picture's green). A new area is a polygon in `AREAS` and a run of the tool, never kerbs drawn by hand; then
+  `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
 Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -

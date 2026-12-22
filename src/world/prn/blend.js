@@ -17,6 +17,7 @@ import { jobs } from '../../jobs.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { DATA } from '../../city.js';
 import { softHex } from '../pastel.js';
+import { cardOnly, cardOnlyAttrs } from '../cardonly.js';
 
 const URL_ = `${DATA}bake/`;
 const pages = new Map();
@@ -173,8 +174,9 @@ export function createLay(page, { cell = 64, near = 140, name = page.name } = {}
       const c = Array.isArray(t) ? t : [t, t, t], fx = Math.sin(yaw), fz = Math.cos(yaw);
       add(unit, x, z, [x, y, z, x + fz, y, z - fx, fx, fz, fx, fz, 1, sy, ...c.map((v) => Math.min(255, Math.round(v * 255)))]);
     },
-    // the pieces, a square's each (two where some unit has a simpler form: the fine one near, the simple one beyond)
-    * meshes(mat, { shadows = false, within = 0 } = {}) {
+    // the pieces, a square's each (two where some unit has a simpler form: the fine one near, the simple one beyond);
+    // `moves`: their corners are written again later (a phone's page keeps those, and lets go of all the rest once sent)
+    * meshes(mat, { shadows = false, within = 0, moves = false } = {}) {
       const out = [];
       for (const c of cells.values()) {
         const lo = c.units.some((n) => page.units.has(`${n}.lo`));
@@ -197,6 +199,7 @@ export function createLay(page, { cell = 64, near = 140, name = page.name } = {}
           g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
           g.setIndex(new THREE.BufferAttribute(idx, 1));
           if (sphere) g.boundingSphere = sphere.clone(); else { g.computeBoundingSphere(); sphere = g.boundingSphere; }
+          if (moves) cardOnlyAttrs(g, ['normal', 'uv', 'color']); else cardOnly(g);
           const m = new THREE.Mesh(g, mat);
           m.name = `${name} blend${far ? ' far' : ''}`; m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = shadows && !far;
           if (lo && far) { m.userData.beyond = near; m.userData.sphereOf = out[out.length - 1]; } else if (lo) m.userData.within = near; else if (within) m.userData.within = within;

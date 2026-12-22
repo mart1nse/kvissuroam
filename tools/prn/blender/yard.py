@@ -59,8 +59,8 @@ def canopy(f):
         e = 1.5 - np.maximum(np.abs(f.X), np.abs(f.Z)); c = mix(c, c * rgb(0xcfc8bf), sm(0.5, 0.0, e) * sm(0.35, 0.8, fbm(f.X * 3, f.Z * 3, f.seed + 4, 3)) * 0.8)
         p = sm(0.52, 0.8, fbm(f.X * 0.8 + 3, f.Z * 0.8, f.seed + 7, 2)); c = mix(c, c * 0.92, p * 0.6)                   # water that stood in it
     else:
-        c = mix(c, c * 0.86, sm(0.010, 0.004, np.abs(f.Y - f.o.get('hem', -9)))); c = mix(c, c * rgb(0xd2ccc4), sm(0.5, 0.85, vn(f.S * 9, f.Y * 1.2, f.seed + 3)) * 0.4)
-        c = _mud(f, c, f.o.get('mud', 0.0), 0.25)
+        c = mix(c, c * 0.86, sm(0.010, 0.004, np.abs(f.Y - f.o.get('hem', -9)))); c = mix(c, c * rgb(0xdedad4), sm(0.55, 0.95, vn(f.S * 5, f.Y * 0.9, f.seed + 3)) * 0.3)
+        c = _mud(f, c, f.o.get('mud', 0.0), 0.18)
     f.r = 0.7; return c, 0.003 * np.sin(f.S * 11 + 3 * vn(f.S * 2, f.Y * 2, f.seed))
 def marq(f):
     """The marquee's walls: white sheets between its frames, arched clear windows with cross bars, mud on the skirt."""
@@ -71,7 +71,7 @@ def marq(f):
         c = mix(c, rgb(0x93a2b2) * (0.75 + 0.3 * (y - 1))[..., None], gl); f.r = 0.7 - 0.55 * gl
         bars = np.minimum(np.abs(np.mod(x + 9.0, 0.46) - 0.23), np.abs(np.mod(y - 1.05, 0.40) - 0.20)); c = mix(c, rgb(0xe6e5e1), sm(0.017, 0.010, bars) * gl)
     fr = np.abs(np.abs(x) - 1.5); c = mix(c, c * 0.84, sm(0.09, 0.05, fr) * 0.8); c = mix(c, c * 0.72, sm(0.012, 0.0, fr))
-    return _mud(f, c, 0.75, 0.32), h
+    return _mud(f, c, 0.6, 0.2), h
 def stone(f):
     P = f.X * 1.0, f.Y * 1.0 + f.Z * 0.8
     c = f.base * (1 + 0.45 * (fbm(P[0] * 3, P[1] * 3, f.seed, 5) - 0.5) + 0.22 * (vn(P[0] * 55, P[1] * 55, f.seed + 1) - 0.5))[..., None]
@@ -471,9 +471,9 @@ def pyl(f):
     c = mix(c, rgb(0xb9524a) * (1 + 0.06 * (fbm(f.X * 3, f.Y * 3, 3, 3) - 0.5))[..., None], sm(RD0 - 0.004, RD0 + 0.004, y)); 
     for q in (1.35, 2.7, 4.05): c = mix(c, c * 0.55, sm(0.006, 0.003, np.abs(y - q)))
     return c, h
-kit.PAINT['pyl'] = pyl; kit.ROUGH['pyl'] = 0.4; o = dict(chips=0.80, dirt=0.6, top=F + LO, mud=0.8)
-u.grid('pyl', [[(-PW, F, PT), (PW, F, PT)], [(-PW, F + LO, PT), (PW, F + LO, PT)], [(-PW, F + HI, PT), (PW, F + LO + 0.001, PT)]], 0xeae9e4, (0, 0, 1), o=o); u.grid('pyl', [[(PW, F, -PT), (-PW, F, -PT)], [(PW, F + LO, -PT), (-PW, F + LO, -PT)], [(PW, F + LO + 0.001, -PT), (-PW, F + HI, -PT)]], 0xeae9e4, (0, 0, -1), o=o)
-u.quad('pyl', (-PW, F, -PT), (-PW, F, PT), (-PW, F + HI, PT), (-PW, F + HI, -PT), 0xdfded9, (-1, 0, 0), o=o); u.quad('pyl', (PW, F, PT), (PW, F, -PT), (PW, F + LO, -PT), (PW, F + LO, PT), 0xdfded9, (1, 0, 0), o=o); u.quad('pyl', (-PW, F + HI, PT), (PW, F + LO, PT), (PW, F + LO, -PT), (-PW, F + HI, -PT), 0xdfded9, (0, 1, 0), o=o, dens=0.5); u.quad('flat', (-PW, F, PT), (PW, F, PT), (PW, F, -PT), (-PW, F, -PT), 0x6d6f73, (0, -1, 0), dens=0.3)
+kit.PAINT['pyl'] = pyl; kit.ROUGH['pyl'] = 0.4; o = dict(chips=0.88, dirt=0.25, top=F + LO, mud=0.4)
+u.grid('pyl', [[(-PW, F, PT), (PW, F, PT)], [(-PW, F + LO, PT), (PW, F + LO, PT)], [(-PW, F + HI, PT), (PW, F + LO + 0.001, PT)]], 0xf6f5f1, (0, 0, 1), o=o); u.grid('pyl', [[(PW, F, -PT), (-PW, F, -PT)], [(PW, F + LO, -PT), (-PW, F + LO, -PT)], [(PW, F + LO + 0.001, -PT), (-PW, F + HI, -PT)]], 0xf6f5f1, (0, 0, -1), o=o)
+u.quad('pyl', (-PW, F, -PT), (-PW, F, PT), (-PW, F + HI, PT), (-PW, F + HI, -PT), 0xf0efea, (-1, 0, 0), o=o); u.quad('pyl', (PW, F, PT), (PW, F, -PT), (PW, F + LO, -PT), (PW, F + LO, PT), 0xf0efea, (1, 0, 0), o=o); u.quad('pyl', (-PW, F + HI, PT), (PW, F + LO, PT), (PW, F + LO, -PT), (-PW, F + HI, -PT), 0xf0efea, (0, 1, 0), o=o, dens=0.5); u.quad('flat', (-PW, F, PT), (PW, F, PT), (PW, F, -PT), (-PW, F, -PT), 0x6d6f73, (0, -1, 0), dens=0.3)
 for x in (-0.75, 0.75): u.box('steel', x - 0.07, x + 0.07, 0.05, F + 0.02, -0.11, 0.11, 0x8d929b, o=dict(rust=0.5))
 u.box('concrete', -1.35, 1.35, -0.1, 0.09, -0.4, 0.4, 0xa9a69f, o=dict(top=9, mud=0.7))
 for k in range(3):                                                   # boulders

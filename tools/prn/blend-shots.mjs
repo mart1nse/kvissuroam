@@ -1,6 +1,6 @@
-// The Audru circuit's trackside, pits, paddock and way in as the Blender pass sees them (Martin, 22 Dec 2026): the same
-// views with and without, for a before and after.
-//   node tools/prn/audru-blend-shots.mjs <out dir> [q=<extra query, default fin=1>] [phone] [names...]
+// The Pärnu preview's places as the Blender pass sees them (Martin, 22 Dec 2026): the Audru circuit's trackside, pits,
+// paddock and way in, and the town's. The same views with and without, for a before and after.
+//   node tools/prn/blend-shots.mjs <out dir> [q=<extra query, default fin=1>] [phone] [names...]
 // (vite dev server on PORT, 5198 by default; Playwright, software drawing: slow, a check of the look only)
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -17,7 +17,11 @@ const RX = JSON.parse(readFileSync(new URL('../../src/race/audrurx.json', import
 const X = (...a) => L.apply({ P: RX.pts }, a);                       // the same along the rallycross course
 const G = (ex, up, ez, tx, ty, tz, fov = 50) => [ex, up, ez, tx, ty, tz, fov];
 const F = (er, eh, ep, lr, lh, lp, fov = 55) => { const w = (r, p) => [0.8161 * r + 0.5775 * p, 0.5775 * r - 0.8161 * p], e = w(er, ep), l = w(lr, lp); return [e[0], eh, e[1], l[0], lh, l[1], fov]; };
+// M: before the Mud Baths' front (s along it, up, t out from it)
+const M = (es, eh, et, ls, lh, lt, fov = 55) => { const w = (s, t) => [2737.5 + 0.853 * s + 0.522 * t, 3086.9 + 0.522 * s - 0.853 * t], e = w(es, et), l = w(ls, lt); return [e[0], eh, e[1], l[0], lh, l[1], fov]; };
 const VIEWS = {
+  mud: M(0, 1.7, 34, 0, 5, 0), mudl: M(-38, 1.7, 12, -10, 4.5, -4), mudr: M(34, 1.7, 16, 6, 4.5, -4), mudp: M(20, 1.7, 14, 27, 2.8, -7, 60), mudc: M(5, 1.7, 9, -2, 4, 0, 65), mudb: M(-60, 2, -30, -34, 3, -22, 60),
+  mudgarden: M(-14, 6, 66, 4, 0.5, 26, 60), mudg2: M(10, 1.7, 22, 20, 0.6, 40, 60), steffani: G(2792, 1.8, 3122, 2797, 2, 3142, 60),
   straight: L(1500, [0, 1.3, 0], [60, 1.6, 4]), gantry: L(1562, [0, 1.4, 0], [50, 3.4, 0]), line: L(1578, [0, 1.4, -2], [16, 4.2, 1], 60),
   wall: L(20, [0, 1.2, 0], [14, 1.0, 9], 60), wallend: L(100, [-6, 1.6, -4], [25, 0.8, 8], 55), post1: G(-206, 1.9, -8, -217, 1.4, -10, 55),
   hairpin: G(-262, 1.5, -122, -284, 0.9, -150, 60), boards: G(-242, 1.7, -160, -236, 1.0, -183, 60), rail1: G(-205, 1.4, -112, -220, 0.8, -118, 55),

@@ -5,14 +5,26 @@
   "size": 2048,
   "units": 43
  },
+ "mud": {
+  "hash": "4d2c492bd276",
+  "samples": 40,
+  "size": 2048,
+  "units": 28
+ },
  "pits": {
   "hash": "ba7d62d2cf96",
   "samples": 48,
   "size": 2048,
   "units": 89
  },
+ "street": {
+  "hash": "ac8a7292ea88",
+  "samples": 40,
+  "size": 1024,
+  "units": 29
+ },
  "yard": {
-  "hash": "fbe264303f36",
+  "hash": "1c3e51cdb7a4",
   "samples": 48,
   "size": 2048,
   "units": 65

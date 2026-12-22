@@ -288,7 +288,7 @@ export function* finePosts(page, posts, h, { shine = false, shadows = false, pho
     const lay = createLay(page, { cell: 1e5, near: phone ? 50 : 110, name: 'marshal post' }), y0 = Math.min(h(p.x, p.z), h(p.pole[0], p.pole[1])) - 0.05;
     lay.put(p.kind === 'open' ? 'mopen' : 'mhut', p.x, y0, p.z, p.yaw + Math.PI / 2);
     lay.put('mpole', p.pole[0], y0, p.pole[1], p.face);
-    p.fine = yield* lay.meshes(mat, { shadows });         // (its near and its far form)
+    p.fine = yield* lay.meshes(mat, { shadows, moves: true });         // (its near and its far form)
     out.push(...p.fine);
   }
   return out;

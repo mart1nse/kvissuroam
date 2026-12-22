@@ -75,7 +75,7 @@ export function* layTrackside(page, mat, tyreMat, o, { phone = false, shadows = 
     lay.put('gantry', L[0], o.gantryY, L[1], Math.atan2(-(R[1] - L[1]), R[0] - L[0]));
   }
   yield;
-  const out = yield* lay.meshes(mat, { shadows });
+  const out = yield* lay.meshes(mat, { shadows, moves: true });
   // ---- the tyre walls: stacks a tyre apart, each turned its own way
   let seed = 11;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296), lists = [[], [], []], tones = [0.72, 0.86, 1].map((t) => new THREE.Color(t, t, t));

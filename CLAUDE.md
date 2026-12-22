@@ -1814,12 +1814,15 @@ asks that, and a plain Pärnu page asks for none of its files.
   old town).
 - A place that is not on a lap may change what a car meets (the Mud Baths' garden is a raised walk with high kerbs).
 - No Porsche name, crest or lettering at Audru.
-- The town's houses are drawn as Tartu's old centre is, one recipe a house and one program for all (`src/world/tartu/houses.js`, all of the
-  town but Audru: `HOUSE_SQUARES`; files in `public/data/prn/town`, made by the tools of `tools/tartu` with `CITY=parnu`, its README's last
-  section): 15,500 of them, 934 with the kind and colours read off street photographs (`tools/prn/looks.txt`: a line there and
-  `houses.py` again, never a colour in the game). The made-up fronts along the main roads (`roadfronts.js`) are not built under them.
-  Kerbs and pavements are measured from the 2023 laser flight (`walks.bin`) and lift a car by what is drawn; none within 1.4 km of Audru's
-  laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in `HAND` of `tools/tartu/frame.py`.
+- The city's houses are drawn as Tartu's old centre is, one recipe a house and one program for all (`src/world/tartu/houses.js`, every square
+  of the map: `HOUSE_SQUARES`; files in `public/data/prn/town`, made by the tools of `tools/tartu` with `CITY=parnu`, its README's last
+  section): 16,000 of them, 934 with the kind and colours read off street photographs (`tools/prn/looks.txt`: a line there and
+  `houses.py` again, never a colour in the game). The four within 45 m of an Audru lap stay the map's. A long block of flats has its
+  stairs on one side, a door every 14 m (`further` in houses.js, `hTwo` in its program), and its balconies on the other. The made-up fronts
+  along the main roads (`roadfronts.js`) are not built under them.
+  Kerbs and pavements are measured from the 2023 laser flight (`walks.bin`) and lift a car by what is drawn, from Papsaare to the end of
+  Raeküla; none within 350 m of Audru's laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in
+  `HAND` of `tools/tartu/frame.py`.
 - The air photo's blue and black shadow blots between the houses are read as lawn or hard ground (`PHOTO_CALM` in
   `src/world/terrain.js`, Hämeenlinna's block; pale sand and stone kept; not round Audru, `CALM_BOX`; `?calm=0`). No picture or program more.
 - What grows (`src/world/prn/greens.js`; `?greens=0`): 20 plants made leaf by leaf in Blender (`tools/prn/blender/greens.py`, one picture
@@ -1829,7 +1832,7 @@ asks that, and a plain Pärnu page asks for none of its files.
   kind of plant is a cell there and a line in `PLANT`; a flower is painted `KEY` magenta and gets its colour a copy. The beach is sand in the
   ground's program (`gSand`), and a lawn only faintly green in the photo is lawn where the map has grass.
 - The gardens' fences and hedges stand where and as high as the Land Board's low laser flight has them (`tools/prn/yards.py` into `yards.bin`,
-  80 km of fences and 37 of hedges; `src/world/prn/yards.js`; `?yards=0`): the flight says place, height and gates, never what a fence is made of, so that is
+  124 km of fences and 64 of hedges; `src/world/prn/yards.js`; `?yards=0`): the flight says place, height and gates, never what a fence is made of, so that is
   picked a garden at a time in the tool. The panels and posts are Blender's (`tools/prn/blender/fences.py`) as copies near the car; netting and
   thin bars are one sheet with the wires in the program (`WEAVE` in partkit.js), or they would blink. A car knocks a panel over; only a road's guard rail holds
   it. A fence built by hand after a photo gets its line in `BYHAND` there.

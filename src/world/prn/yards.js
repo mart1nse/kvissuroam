@@ -6,7 +6,7 @@
 //    fence was there. Nothing stands on a road or in a house.
 //  - A car knocks them down: a panel or a post the car's body reaches flies off the way the car goes, lies where it lands
 //    and slows the car a touch, as the picket fences of breakfence.js do. None is near the Audru laps: the flight's squares
-//    begin past them.
+//    taken begin 370 m past them.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { DATA, PRN_PREVIEW } from '../../city.js';
@@ -35,7 +35,7 @@ const KINDS = [
   [RAIL, -1, [0xa9adb0]],                       // (a road's guard rail: the one kind that holds a car)
 ];
 export const HEDGE = 9;
-const WEST = 1500;                               // (m: the first of them stands at 1700; an Audru lap asks for none of it)
+const WEST = 560;                                // (m: the first of them stands at 700, an Audru lap ends at 330: it asks for none of it)
 const RUN = 8;                                   // panels a piece of a line that is filled as one
 
 // ------------------------------------------------------------------ the file

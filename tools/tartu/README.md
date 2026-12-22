@@ -55,7 +55,7 @@ sheets and their year, the box the kerbs are measured in, the laps nothing comes
 colours and kerbs. `CITY=parnu` before a tool works on Pärnu, `TT=<folder>` says where its sources lie:
 
     CITY=parnu TT=/tmp/pt python -I tools/tartu/sources.py <estonia.osm.pbf> <E_401_hoone_ka.shp>
-    CITY=parnu TT=/tmp/pt python tools/tartu/houses.py            # public/data/prn/town/houses, 15,500 houses
+    CITY=parnu TT=/tmp/pt python tools/tartu/houses.py            # public/data/prn/town/houses, 16,000 houses
     CITY=parnu TT=/tmp/pt python -I tools/tartu/kerbs.py <sheets>  # tools/prn/kerbs.npz, the 2023 flight
     CITY=parnu TT=/tmp/pt python tools/tartu/walks.py             # public/data/prn/town/walks.bin
     node tools/tartu/walks-test.mjs city=parnu                    # none within reach of Audru's laps, a car over 24 kerbs

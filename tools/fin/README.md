@@ -219,3 +219,24 @@ each behind its own switch and compared with the shipped look before it grows.
   stretched and pitched) and single things with `placeUnits`; PAINT faces (#ff00ff) take each copy's colour. Rails, wall
   and tyres are the fine shapes within 120 m, the plain ones beyond (`userData.beyond`, one sphere for both, the same
   section numbers so no colour changes). A phone keeps the plain shapes. The catch fence stands behind the wall.
+
+## The whole city's houses (22 Dec 2026, Martin: "go all in on the city aswell and start doing the whole city, use blender for immersion")
+No model a house: every house keeps its real outline and gets its real roof, a kind of house drawn by one program, and
+shared parts made once in Blender.
+- `python tools/fin/houses.py 4` (20 s; numpy, shapely, mapbox_earcut, pyshp) rewrites only the houses of every map square
+  (`public/data/hml/sec/*.kvs`), and can run again as it is; `DRY=1`, `ONLY=5_2` one square. Sources in `FIN_HOUSES`
+  (/tmp/fin): the outlines of the topographic database, the building register's points (use, year, storeys, facade
+  material), the 2008 laser scan. An outline is cut into rectangles; each gets the roof that fits the scan's points best
+  (flat, gable, across, hip, one slope: 12,303 of 14,590 houses, median miss 0.17 m), its eaves' overhang, boards and
+  chimney. A corner's `kind` byte holds the part in its low three bits (wall, roof, windows, trim, gable, door, balconies,
+  shops) and the recipe over them (`RECIPES`: villa, rintamamiestalo, brick house, rendered block, element block...). The
+  centre's houses that the register has wrong are in `LOOKS`. Run it again after a bake of the squares (`bake.py` writes the
+  old plain boxes).
+- `src/world/hml/houses.js` draws them: one program, a merged piece a square, windows in whole columns between a wall's own
+  corners, set into the wall (worked out in the pixel). `columnsOf` and `cellOf` say where they are, for the program and the page.
+- `tools/fin/blender/houseparts.py` (20 s) makes sixteen parts with their contact shade in one 512 px picture (porch, canopy,
+  stair door, three balconies, gutter, downpipe in three pieces, ladder, chimney cap, window boards, awning, letter boxes,
+  a step): `houseparts.bin`, 150 KB. `src/world/hml/houseparts.js` (`?houseparts=0`) sets them on the houses near the car, a
+  piece of copies a kind filled again every 9 m driven in the work queue; each fades out by a screen pattern at its reach
+  (45 to 210 m). Porches and steps stop a car. A phone takes doors, balconies and awnings, to 80 to 120 m, and no picture.
+- `node tools/hml-street-shots.mjs <dir>` takes the streets.

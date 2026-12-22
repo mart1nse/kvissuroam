@@ -113,5 +113,29 @@
    "aoSize": 256,
    "hash": "91c7a5b2fe1f"
   }
+ },
+ "houseparts": {
+  "units": {
+   "porch": 489,
+   "canopy": 214,
+   "stairdoor": 314,
+   "balcSolid": 312,
+   "balcRail": 242,
+   "balcGlass": 240,
+   "gutter": 24,
+   "pipe": 16,
+   "pipetop": 48,
+   "pipeshoe": 58,
+   "ladder": 144,
+   "cap": 66,
+   "casing": 52,
+   "awning": 52,
+   "boxes": 234,
+   "step": 22
+  },
+  "bin": 151688,
+  "ao": 196929,
+  "aoSize": 512,
+  "hash": "3f20f86c5fb8"
  }
 }

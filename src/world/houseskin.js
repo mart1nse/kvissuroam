@@ -279,7 +279,7 @@ export function wallPlanes(world, secKey, base, pick) {
   if (!cache.byBase) {
     const { kind } = cache, bs = cache.base, m = (cache.byBase = new Map());
     for (let t = 0; t < nv; t += 3) {
-      if (kind[t] === 1 || Math.abs(nq[t * 3 + 1]) > 0.3 * 127) continue;
+      if ((kind[t] & 7) === 1 || (kind[t] & 7) === 3 || Math.abs(nq[t * 3 + 1]) > 0.3 * 127) continue;      // (Hämeenlinna's houses keep their recipe over the low three bits, and boards and chimneys are 3: tools/fin/houses.py)
       const l = m.get(bs[t]);
       if (l) l.push(t); else m.set(bs[t], [t]);
     }

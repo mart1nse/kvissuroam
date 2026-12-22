@@ -32,6 +32,7 @@ import { badName } from '../../worker/badnames.js';
 import { cleanPlate } from './plates.js';
 import { setCarPlate, dropPlate } from '../cars/plate.js';
 import { onTopOf } from '../cars/tops.js';
+import { STILL, STILL_S } from '../race/gatezone.js';
 
 const NAME_KEY = 'kvissuroam.name';
 const PLATE_KEY = 'kvissuroam.plate';     // our own number plate, '' for each car's own (src/net/plates.js)
@@ -378,7 +379,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, lodOf = () => null, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, gate = null, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, lodOf = () => null, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -1173,11 +1174,19 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     v.bus = o.spec?.id === 'bus'; v.h = o.model?.size?.height || (v.bus ? 3.3 : 1.45);
     return v;
   }
+  // Standing before a lap's start line: no obstacle there (gate: src/race/gatezone.js). it: another player's car or ours,
+  // with when it came to a stand (stillAt).
+  const ours = { stillAt: 0, gated: false };
+  function standsAtGate(it, x, z, vx, vz, hl, nowS) {
+    if (!gate || vx * vx + vz * vz > STILL * STILL) { it.stillAt = 0; return (it.gated = false); }
+    if (!it.stillAt) it.stillAt = nowS;
+    return (it.gated = nowS - it.stillAt > STILL_S && gate(x, z, hl));
+  }
   function collide(car) {
     tops.length = 0;
     if (STEALTH) return;                                         // they cannot see us, so nobody bumps
     // on a lap of our own, or just put on the start and in its lane: nobody can touch us
-    const mine = hotlap() || fresh(), nowS = performance.now() / 1000;
+    const nowS = performance.now() / 1000, mine = hotlap() || fresh() || standsAtGate(ours, car.x, car.z, car.vx, car.vy, car.halfLen, nowS);
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
     ourTop.x = car.x; ourTop.z = car.z; ourTop.y = car.y; ourTop.yaw = car.yaw; ourTop.hl = car.halfLen; ourTop.hw = car.halfWid;
     ourTop.bus = car.spec?.id === 'bus'; ourTop.h = car.topH || (ourTop.bus ? 3.3 : 1.45);
@@ -1186,10 +1195,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (!p) { o.top = null; continue; }
       if (o.flip) { o.top = null; continue; }                    // a Rocket in the air on a kickflip: over us
       const dx = car.x - p[0], dz = car.z - p[1];
+      const parked = standsAtGate(o, p[0], p[1], p[6] || 0, p[7] || 0, o.halfLen, nowS);
       if (dx * dx + dz * dz > 225) { o.thru = false; o.top = null; continue; }
       // they are on a lap or in the start lane: we pass through them (and in the race from the grid on, even
-      // before their flag arrives)
-      if (mine || (p[20] & THRU) || racing(o.id) || nowS - (o.newAt || 0) < NEW_S) { o.thru = true; o.top = null; continue; }
+      // before their flag arrives), or one of us stands in the way of a lap's start
+      if (mine || parked || (p[20] & THRU) || racing(o.id) || nowS - (o.newAt || 0) < NEW_S) { o.thru = true; o.top = null; continue; }
       const v = topOf(o, p);
       tops.push(v);
       if (dx * dx + dz * dz > 64 || Math.abs(car.y - p[2]) > 2.5) { o.thru = false; continue; }
@@ -1315,6 +1325,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   };
   see(far.ghost, true);              // (the stand-ins' see-through twins: see farCars)
   const FADE_MIN = 0.1, FADE_AHEAD = 10, FADE_SIDE = 5, TAG_MIN = 0.6;
+  const FADE_CAR = 2.6;              // (half a long car: none of the game's cars is over it, only the bus)
   const fadeWarm = new Map();        // car id -> 'busy' | true
   const fadeKeep = new Map();        // car id -> the see-through clones that keep its programs (see warmFade)
   const unFade = (id) => { fadeWarm.delete(id); for (const t of fadeKeep.get(id) || []) t.dispose(); fadeKeep.delete(id); };
@@ -1888,7 +1899,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     fxList.length = 0;
     tagList.length = 0;
     const pulse = 0.7 + 0.3 * Math.sin(now * 4.5);
-    const ghostMe = hotlap() || fresh(), me = active && car, racingMe = !!myId && racing(myId);
+    const ghostMe = hotlap() || fresh() || ours.gated, me = active && car, racingMe = !!myId && racing(myId);
     const cam = camera.position, detail = low() ? DETAIL_LOW : DETAIL, farMax = Math.min(FAR, camera.far);
     foeId = foe ? foe() || '' : '';
     let near2 = Infinity, copied = false;
@@ -1936,10 +1947,12 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // FADE_SIDE to the side (k 1 and over: solid), the whole car and the stand-in alike
       let k = 1;
       if (me) {
-        const dx = p[0] - me.x, dz = p[1] - me.z;
-        if (dx * dx + dz * dz < FADE_AHEAD ** 2 + FADE_SIDE ** 2 && (ghostMe || (p[20] & THRU) || racing(o.id))) {
+        // (a bus is measured from its ends, as much of it as is longer than a car: from its middle it was solid until a car
+        // behind it was 2 m from its back, 22 Dec 2026)
+        const dx = p[0] - me.x, dz = p[1] - me.z, more = Math.max(0, o.halfLen - FADE_CAR);
+        if (dx * dx + dz * dz < (FADE_AHEAD + more) ** 2 + (FADE_SIDE + more) ** 2 && (ghostMe || o.gated || (p[20] & THRU) || racing(o.id))) {
           const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
-          k = Math.max(Math.abs(dx * sy - dz * cy) / FADE_AHEAD, Math.abs(dx * cy + dz * sy) / FADE_SIDE);
+          k = Math.max((Math.abs(dx * sy - dz * cy) - more * Math.abs(fx * sy - fz * cy)) / FADE_AHEAD, (Math.abs(dx * cy + dz * sy) - more * Math.abs(fx * cy + fz * sy)) / FADE_SIDE, 0);
         }
       }
       // (on the drag strip, the other pairs' cars in our lanes: see-through wherever they are, src/race/drag.js faded)
@@ -1995,7 +2008,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         // see-through when passing through each other and close (k, above)
         let a = 1;
         // (made ready ahead, while the car is still a little way off)
-        if (me && d < FADE_EARLY && !fadeWarm.has(o.car) && (ghostMe || (p[20] & THRU) || racing(o.id))) warmFade(o);
+        if (me && d < FADE_EARLY && !fadeWarm.has(o.car) && (ghostMe || o.gated || (p[20] & THRU) || racing(o.id))) warmFade(o);
         if (k < 1) {
           const w = fadeWarm.get(o.car);
           if (w === true) a = FADE_MIN + (1 - FADE_MIN) * k;

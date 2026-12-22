@@ -16,7 +16,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { moved } from './moved.js';
 export { Stats } from './stats.js';
-import { CARS, HIDDEN_CARS } from '../src/cars/specs.js';
+import { CARS, carHidden } from '../src/cars/specs.js';
 import { RaceDesk, SEEN_EARLY } from './race.js';
 import { DragDesk } from './drag.js';
 import { DRAG_TRACK, stripDW, dragSeries } from '../src/race/dragrules.js';
@@ -49,7 +49,7 @@ import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair
 import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
-import { driftOf, DRIFT_TOP, DRIFT_LEAST, DRIFT_V } from '../src/race/driftscore.js';
+import { driftOf, holdOf, DRIFT_TOP, DRIFT_LEAST, DRIFT_V } from '../src/race/driftscore.js';
 const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 
@@ -122,13 +122,15 @@ const cleanName = (s) => String(s ?? '').normalize('NFC')
 // only cars the game has (anything else, such as "constructor", broke the other browsers)
 // (a car not shown to anyone yet is no car here: not driven online, no laps of it on the board; SHOW_HIDDEN=1
 // in a local test server's variables lets them in, for tools/rocket-online-test.mjs)
+// (`city`: the room's. Hämeenlinna's takes the cars only a page with ?fin=1 shows, FIN_CARS in specs.js: nobody else
+// comes there)
 let showHidden = false;
-const cleanCar = (s) => (typeof s === 'string' && Object.hasOwn(CARS, s) && (showHidden || !HIDDEN_CARS.includes(s)) ? s : '');
+const cleanCar = (s, city) => (typeof s === 'string' && Object.hasOwn(CARS, s) && (showHidden || !carHidden(s, city === 'hameenlinna')) ? s : '');
 // A car this room still hides but a page drives (8 Dec 2026: the Murciélago's release; the new page was served some
 // minutes before the room restarted on the new code, so the room took Martin's car for a 190E and refused his winning
 // 11.572 at 197 km/h as too quick for one, NO WINNER): kept on the socket as `hc` beside the car the room took, so the
 // drag strip judges the run by the car it was (worker/drag.js), off the board as a car not shown yet.
-const hiddenCar = (s) => (typeof s === 'string' && Object.hasOwn(CARS, s) && !cleanCar(s) ? s : '');
+const hiddenCar = (s, city) => (typeof s === 'string' && Object.hasOwn(CARS, s) && !cleanCar(s, city) ? s : '');
 const cleanWhere = (w) => (w === 'map' || w === 'garage' || w === 'away' || w === 'watch' ? w : '');
 // whom a spectator watches (Martin, 2026-11-23): another player's id, short letters and digits only
 // one received thumbs up: [sender id, their name then, when (ms)]; a bare id from pages before 24 Nov
@@ -683,7 +685,7 @@ export class Lobby extends DurableObject {
     if (!this.meta('restore-drag-fast')) {
       const rows = this.sql.exec("SELECT at, car, ms, name FROM replay_refused WHERE track = ? AND why = 'drag: fast' AND at > '2026-12-03T19:20:00Z'", DRAG_TRACK).toArray();
       for (const r of rows) {
-        if (!(r.ms > 0) || !cleanCar(r.car) || !r.name) continue;
+        if (!(r.ms > 0) || !cleanCar(r.car, this.city) || !r.name) continue;
         this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, splits, inp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', DRAG_TRACK, r.name, r.car, r.ms, r.at, tartuDay(new Date(r.at)), '{}', null);
       }
       for (const h of this.sql.exec("SELECT id, data FROM drag_hist WHERE at = '2026-12-03T19:45:23.199Z'").toArray()) {
@@ -702,7 +704,7 @@ export class Lobby extends DurableObject {
     if (!this.meta('restore-drag-fast-2')) {
       const rows = this.sql.exec("SELECT at, car, ms, name FROM replay_refused WHERE track = ? AND at > '2026-12-03T19:59:00Z' AND (why = 'drag: fast' OR (why = 'drag: clock' AND at = '2026-12-03T20:07:32.537Z'))", DRAG_TRACK).toArray();
       for (const r of rows) {
-        if (!(r.ms > 0) || !cleanCar(r.car) || !r.name) continue;
+        if (!(r.ms > 0) || !cleanCar(r.car, this.city) || !r.name) continue;
         this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, splits, inp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', DRAG_TRACK, r.name, r.car, r.ms, r.at, tartuDay(new Date(r.at)), '{}', null);
       }
       if (rows.length) this.sql.exec("DELETE FROM meta WHERE k = 'board'");
@@ -922,7 +924,7 @@ export class Lobby extends DurableObject {
   // "same logic as previous results"): on the board by its ET, the reaction and the splits kept beside it. Everyone
   // is sent the board only when it changed a car's best of all time or of today (a drag run takes 15 s, a lap 2 min).
   dragTime({ name, car, ip, inp, r }) {
-    if (!cleanCar(car) || !name) return;
+    if (!cleanCar(car, this.city) || !name) return;
     if (this.over(`D|${ip}`, 240, 3600000)) return;       // (a household behind one address, a run every 15 s)
     const ms = Math.round(r.et * 1000), at = new Date().toISOString(), day = tartuDay();
     const sp = {};
@@ -1027,7 +1029,7 @@ export class Lobby extends DurableObject {
     if (!Array.isArray(e?.l)) return false;
     let kept = false;
     for (const s of e.l) {
-      if (!s || s.nc || s.dnf || !Number.isFinite(s.et) || !cleanCar(s.car) || !s.name) continue;
+      if (!s || s.nc || s.dnf || !Number.isFinite(s.et) || !cleanCar(s.car, this.city) || !s.name) continue;
       const ms = Math.round(s.et * 1000);
       const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', DRAG_TRACK, s.car).one().m;
       if (best !== ms) continue;
@@ -1711,7 +1713,7 @@ export class Lobby extends DurableObject {
   // a drive's car: any of the game's cars; in Pärnu the hidden ones too (Martin's own test laps in the cars not shown yet,
   // ?off=100: 6 Dec 2026, "I am driving the new cars in audru ... do they log the tire data right?"). Drives are nameless
   // and only feed the painted racing line, never a board. Rapla's kart track the same (13 Dec 2026, laplines.js lineStealth)
-  lineCar(s) { return lineStealth(this.city) && typeof s === 'string' && Object.hasOwn(CARS, s) ? s : cleanCar(s); }
+  lineCar(s) { return lineStealth(this.city) && typeof s === 'string' && Object.hasOwn(CARS, s) ? s : cleanCar(s, this.city); }
   async takeLine(req, ip) {
     const text = await req.text();
     if (text.length > 300000) return json({ error: 'too big' }, 413);
@@ -1781,7 +1783,7 @@ export class Lobby extends DurableObject {
     if ((this.trackN[b.track] ??= this.sql.exec('SELECT COUNT(*) AS n FROM lap_lines WHERE track = ?', b.track).one().n) >= T.max) return json({ error: 'enough' }, 410);
     if (this.over(`${T.k}|${ip}`, T.hour, 3600000)) return json({ error: 'too many requests' }, 429);
     const part = b.part !== undefined;
-    const car = rx ? this.lineCar(b?.car) : cleanCar(b?.car), ms = Math.round(Number(b?.ms)), pen = part ? 0 : Math.round(Number(b?.pen) || 0), tk = await this.readTicket(b?.k);
+    const car = rx ? this.lineCar(b?.car) : cleanCar(b?.car, this.city), ms = Math.round(Number(b?.ms)), pen = part ? 0 : Math.round(Number(b?.pen) || 0), tk = await this.readTicket(b?.k);
     const minMs = part ? T.partS * 1000 - 200 : T.min;
     if (!car || !tk || (part && !PART_KINDS.includes(b.part)) || !(pen >= 0 && pen <= 120) || !(ms >= minMs && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     let bytes, n;
@@ -1807,7 +1809,7 @@ export class Lobby extends DurableObject {
     if (text.length > 120000) return json({ error: 'too big' }, 413);
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-    const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
+    const car = cleanCar(b?.car, this.city), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
     if (!car || !tk || (b.lane !== 0 && b.lane !== 1) || !(ms >= 400 && ms <= 130000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     let bytes, n;
     try {
@@ -1952,7 +1954,7 @@ export class Lobby extends DurableObject {
     if (text.length > 60000) return json({ error: 'too big' }, 413);
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-    const name = cleanName(b?.name), car = cleanCar(b?.car), tk = await this.readTicket(b?.k);
+    const name = cleanName(b?.name), car = cleanCar(b?.car, this.city), tk = await this.readTicket(b?.k);
     const m = Number(b?.m), air = Number(b?.air), drop = Number(b?.drop), bn = b?.bn == null ? 0 : Number(b.bn);
     if (!name || !car || !tk || typeof b?.z !== 'string' || b.z.length > 40000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     let bytes, a;
@@ -2013,7 +2015,7 @@ export class Lobby extends DurableObject {
     if (text.length > 200000) return json({ error: 'too big' }, 413);
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-    const name = cleanName(b?.name), car = cleanCar(b?.car), tk = await this.readTicket(b?.k), ms = Math.round(Number(b?.ms));
+    const name = cleanName(b?.name), car = cleanCar(b?.car, this.city), tk = await this.readTicket(b?.k), ms = Math.round(Number(b?.ms));
     if (!name || !car || !tk || !Number.isFinite(ms) || typeof b?.z !== 'string' || b.z.length > 150000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     const refuse = (why, n = 0) => {
       this.sql.exec('INSERT INTO replay_refused (at, track, car, ms, name, why, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), TLAP_TRACK, car, ms || 0, name, `towerlap: ${why}`, n);
@@ -2068,7 +2070,7 @@ export class Lobby extends DurableObject {
         try {
           const a = (await gunzip(new Uint8Array(r.data), 2000000)).split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
           for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
-          pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[r.car]));
+          pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[r.car]), holdOf(CARS[r.car]));
         } catch (err) { console.error('drift recount', r.id, err); }
         if (pts < 0 || pts === r.pts) continue;
         if (pts < DRIFT_LEAST) this.sql.exec('DELETE FROM driftlaps WHERE id = ?', r.id);
@@ -2091,7 +2093,7 @@ export class Lobby extends DurableObject {
     if (text.length > 400000) return json({ error: 'too big' }, 413);
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-    const car = cleanCar(b?.car), tk = await this.readTicket(b?.k), ms = Math.round(Number(b?.ms));
+    const car = cleanCar(b?.car, this.city), tk = await this.readTicket(b?.k), ms = Math.round(Number(b?.ms));
     if (!car || !tk || !(ms > 0) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     const lap = this.sql.exec('SELECT id, name, at, pen, hold, inp FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, TRACK).toArray()[0];
     if (!lap || lap.hold === 2) return json({ error: 'no such lap' }, 400);
@@ -2118,7 +2120,7 @@ export class Lobby extends DurableObject {
         // (the samples as whole numbers again, each the sum of its changes: what the page counted from)
         const a = raw.split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
         for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
-        pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[car]));
+        pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[car]), holdOf(CARS[car]));
         // and the car turned as the server saw it turned while the lap was driven (worker/driftcheck.js): of the
         // lap's rows by the server's clock, one whose headings the drive has
         if (pts >= DRIFT_LEAST) {
@@ -2187,7 +2189,7 @@ export class Lobby extends DurableObject {
     if (text.length > 400000) return json({ error: 'too big' }, 413);
     let body;
     try { body = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-    const car = cleanCar(body?.car), track = cleanTrack(body?.track), ms = Math.round(Number(body?.ms));
+    const car = cleanCar(body?.car, this.city), track = cleanTrack(body?.track), ms = Math.round(Number(body?.ms));
     const tk = await this.readTicket(body?.k);
     // a refusal is kept (the last 50) so a record without a replay can be told why: GET /api/replay?refused=1
     // (told: what the page hears, when the list should say more than the sender is told)
@@ -2360,11 +2362,11 @@ export class Lobby extends DurableObject {
       for (const track of [TRACK, ...Object.keys(STAGES), DRAG_TRACK]) {
         const cars = t.tracks[track] || {}, top = {}, place = {};
         for (const [car, c] of Object.entries(cars)) {
-          if (!cleanCar(car)) continue;                    // (a car not shown to anyone yet)
+          if (!cleanCar(car, this.city)) continue;                    // (a car not shown to anyone yet)
           top[car] = { all: topOf(c.all), today: topOf(c.today), n: c.all.size };
         }
         for (const p of String(url.searchParams.get(track) || '').split(',').slice(0, 40)) {
-          const [c0, m0] = p.split('.'), car = cleanCar(c0), ms = Number(m0);
+          const [c0, m0] = p.split('.'), car = cleanCar(c0, this.city), ms = Number(m0);
           if (car && top[car] && Number.isInteger(ms) && ms > 0 && ms <= 3600000) place[car] = [placeOf(cars[car].all, me, ms), ms];
         }
         out[track] = { top, place };
@@ -2437,7 +2439,7 @@ export class Lobby extends DurableObject {
       const added = [], ok = [], held = [], tickets = new Map();
       const heldOut = (car, ms, track) => held.push({ car, ms, ...(track !== TRACK ? { track } : {}) });
       for (const l of list) {
-        const name = cleanName(l?.name), car = cleanCar(l?.car), ms = Math.round(Number(l?.ms)), track = cleanTrack(l?.track);
+        const name = cleanName(l?.name), car = cleanCar(l?.car, this.city), ms = Math.round(Number(l?.ms)), track = cleanTrack(l?.track);
         // (penalty seconds: whole, and the driving itself must still be a believable time)
         // (a stage's own, and on any track CRASH_PEN for each hard crash into a wall: the replay is asked again)
         const pen = Number.isInteger(l?.pen) && l.pen > 0 && l.pen <= 600 ? l.pen : 0;
@@ -2568,14 +2570,14 @@ export class Lobby extends DurableObject {
     if (path === '/api/replay' && url.searchParams.get('track') === DRAG_TRACK) {
       // a best drag time's replay (dragBestKeep): the race's two cars and its entry on LAST DRAG RACES, as JSON
       if (this.over(`drg|${ip}`, 30, 60000)) return busy();
-      const car = cleanCar(url.searchParams.get('car'));
+      const car = cleanCar(url.searchParams.get('car'), this.city);
       const r = car && this.sql.exec('SELECT ms, data FROM replays WHERE track = ? AND car = ?', DRAG_TRACK, car).toArray()[0];
       if (!r) return json({ error: 'no replay' }, 404);
       return new Response(r.data, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-ms': String(r.ms) } });
     }
     if (path === '/api/replay') {
       // a record's replay: the gzipped samples as they came, with whose lap it is and its time in headers
-      const track = cleanTrack(url.searchParams.get('track')), car = cleanCar(url.searchParams.get('car'));
+      const track = cleanTrack(url.searchParams.get('track')), car = cleanCar(url.searchParams.get('car'), this.city);
       let r = car && this.sql.exec('SELECT ms, name, data FROM replays WHERE track = ? AND car = ?', track, car).toArray()[0];
       // (one of the three best drivers' drives when the record's own is not kept: see top_drives; ?lap= any of them)
       const want = car && this.board().rp?.[track]?.[car];
@@ -2707,7 +2709,7 @@ export class Lobby extends DurableObject {
       })();
       // (the plate: the one sent, or the one this socket had; a page that sends none keeps its cars' own)
       const pl = 'pl' in m ? okPlate(m.pl) : me?.pl || '';
-      const a = { id, name, car: cleanCar(m.car) || 'w201', ...(hiddenCar(m.car) ? { hc: m.car } : {}), at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}), ...(m.dg === 1 ? { dc: 1 } : {}) };
+      const a = { id, name, car: cleanCar(m.car, this.city) || 'w201', ...(hiddenCar(m.car, this.city) ? { hc: m.car } : {}), at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}), ...(m.dg === 1 ? { dc: 1 } : {}) };
       ws.serializeAttachment(a);
       // (tight: the server over 90 % full, so a car left standing goes to the garage, see room())
       ws.send(JSON.stringify({ t: 'welcome', id, key, name, players: this.players().filter((p) => p.id !== id), wn: this.watchCounts().get(id) || 0, ...(this.room() ? { tight: 1 } : {}), board: this.board() }));
@@ -2743,7 +2745,7 @@ export class Lobby extends DurableObject {
       me.pt = now; ws.serializeAttachment(me);
       if (!me.ghost) this.broadcast({ t: 'plate', id: me.id, pl }, ws);
     } else if (m.t === 'car') {
-      const car = cleanCar(m.car), hc = hiddenCar(m.car);
+      const car = cleanCar(m.car, this.city), hc = hiddenCar(m.car, this.city);
       // (another car on a lap voids it: its start mark goes, so its finish is timed by nothing and no record can come
       // of it, "clock: no marks"; Martin 16 Dec 2026 "car change during hotlapping everywhere should void the lap". The
       // page gives the lap up itself too: this is for a page that would not)

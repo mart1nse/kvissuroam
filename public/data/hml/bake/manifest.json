@@ -8,9 +8,9 @@
    "depth": 5.3,
    "tris": 1058,
    "bin": 63492,
-   "ao": 125630,
+   "ao": 126916,
    "aoSize": 512,
-   "hash": "7f5ef36635fb"
+   "hash": "b8d46613ae6e"
   },
   "garages": {
    "len": 65.664,
@@ -20,6 +20,42 @@
    "ao": 457684,
    "aoSize": 1024,
    "hash": "34ee76f1e51d"
+  },
+  "hall": {
+   "len": 35.404,
+   "depth": 15.2,
+   "tris": 1880,
+   "bin": 112816,
+   "ao": 574930,
+   "aoSize": 1024,
+   "hash": "d4f6ae6fb820"
+  },
+  "south": {
+   "len": 31.657,
+   "depth": 10.0,
+   "tris": 1384,
+   "bin": 83052,
+   "ao": 123539,
+   "aoSize": 512,
+   "hash": "d23e10405036"
+  },
+  "southhi": {
+   "len": 20.557,
+   "depth": 11.6,
+   "tris": 2412,
+   "bin": 144732,
+   "ao": 120048,
+   "aoSize": 512,
+   "hash": "954509f4387d"
+  },
+  "standbay": {
+   "len": 2.99,
+   "depth": 12.1,
+   "tris": 858,
+   "bin": 51492,
+   "ao": 188908,
+   "aoSize": 512,
+   "hash": "e518eec44f1e"
   }
  }
 }

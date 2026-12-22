@@ -5,7 +5,9 @@
 // 9 cm over the carriageway's edge and the walk behind it at that height, falling 1.5 % towards the gutter, its back
 // edge going down into the ground (no floating slab). It comes down to the street's own level at the corner's crossings
 // (the zebras across the cross streets) and to a 3 cm lip at a courtyard's driveway, each over a smooth run.
-// LOOK ONLY: nothing of it reaches the ground's heights, the surfaces or the car (`?kerbwalk=0` without).
+// Since 22 Dec 2026 the car rides up on it (Martin: "city kerbs also should actually impact car so that it drives actually
+// over them"): its rise is a bump of the world's ground (`walkRise`), so the wheels, the knock of a kerb and what stands
+// on the walk all go by it (`?kerbwalk=0` without).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { grainy, metreUV } from '../grain.js';
@@ -100,9 +102,10 @@ function walkGeometry(world, B, [side, from, to, W]) {
   for (const [x, z, tx, tz, s] of rows) {
     const nx = -tz * side, nz = tx * side;            // out from the carriageway
     const o = B.hw + bayAt(s, side, B.bays), w = B.hw + W - o;
-    const h = lipAt(s, side, B.cuts), y0 = world.heightAt(x + nx * o, z + nz * o);
+    const ground = (px, pz) => world.heightAt(px, pz) - (B.rise ? B.rise.at(px, pz) : 0);   // (under the walk, not its top)
+    const h = lipAt(s, side, B.cuts), y0 = ground(x + nx * o, z + nz * o);
     const top = h, back = h + 0.015 * w;
-    const yb = world.heightAt(x + nx * (o + w), z + nz * (o + w));
+    const yb = ground(x + nx * (o + w), z + nz * (o + w));
     const sec = [
       [o - 0.34, 0.012, pale],
       [o - 0.01, 0.012, pale],
@@ -163,9 +166,47 @@ function lampGeometry(world, B) {
   return [strip(wires), strip(glass)];
 }
 
+// What the walks raise the ground by, for the car and everything that stands on the ground (Martin, 22 Dec 2026: "city
+// kerbs also should actually impact car so that it drives actually over them"): the gutter band, the kerb's face over 3 cm,
+// the walk's top falling to the gutter and its back edge going down. 0 off the walks.
+function walkRise(B) {
+  const segs = [];
+  let L = 0;
+  for (let i = 1; i < B.line.length; i++) {
+    const [ax, az] = B.line[i - 1], [bx, bz] = B.line[i], l = Math.hypot(bx - ax, bz - az);
+    segs.push([ax, az, (bx - ax) / l, (bz - az) / l, L, l]); L += l;
+  }
+  const xs = B.line.map((p) => p[0]), zs = B.line.map((p) => p[1]), far = B.hw + Math.max(...B.walks.map((w) => w[3])) + 1;
+  const at = (x, z) => {
+    // (the nearest piece of the line: its place along and across)
+    let s = 0, lat = 0, best = Infinity;
+    for (let k = 0; k < segs.length; k++) {
+      const [ax, az, tx, tz, s0, l] = segs[k], dx = x - ax, dz = z - az;
+      const u = Math.max(0, Math.min(l, dx * tx + dz * tz)), px = dx - tx * u, pz = dz - tz * u, d = px * px + pz * pz;
+      if (d < best) { best = d; s = s0 + u; lat = -dx * tz + dz * tx; }
+    }
+    const side = lat >= 0 ? 1 : -1, a = Math.abs(lat);
+    if (a < B.hw - 0.5 || a > far) return 0;
+    let walk = null;
+    for (let k = 0; k < B.walks.length; k++) { const w = B.walks[k]; if (w[0] === side && s >= w[1] && s <= w[2]) { walk = w; break; } }
+    if (!walk) return 0;
+    const o = B.hw + bayAt(s, side, B.bays), end = B.hw + walk[3], h = lipAt(s, side, B.cuts);
+    if (a < o - 0.34) return 0;
+    if (a < o) return 0.012;
+    if (a < o + 0.03) return 0.012 + (h - 0.012) * (a - o) / 0.03;
+    if (a < end) return h + 0.015 * (a - o);
+    if (a < end + 0.35) return (h + 0.015 * (end - o)) * (1 - (a - end) / 0.35);
+    return 0;
+  };
+  return { x0: Math.min(...xs) - far, z0: Math.min(...zs) - far, x1: Math.max(...xs) + far, z1: Math.max(...zs) + far, at };
+}
+
 // The pilot's walks, built once when the car comes within 450 m of the block and its ground is in.
 export function createKerbWalks(scene, world, { shadows = true } = {}) {
   const done = new Set();
+  // (the rise goes into the world's ground at once, so the car meets the kerb wherever it comes from; the walks'
+  // drawing is made later, near, on the ground under them)
+  if (KERBWALK) for (const B of BLOCKS) { B.rise = walkRise(B); world.addBump(B.rise); }
   let mat = null, lampMat = null, glassMat = null;
   return {
     update(car) {

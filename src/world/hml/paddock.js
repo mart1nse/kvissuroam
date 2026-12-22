@@ -117,27 +117,47 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   // the baked buildings (stage one of the film-like pass), placed in the same frames as the boxes they stand for
   const baked = {};
   if (FIN_BAKE) {
-    for (const [name, outline] of [['racecontrol', TOWER], ['garages', GARAGES]]) {
+    // (the south block stands on the lower of its own foot and the one-storey part's, as its boxes did)
+    const southY = footOf(SOUTH)[1];
+    const stand = frame(STAND[0], STAND[1]), bays = Math.round(stand.len / 3), bw = stand.len / bays;
+    for (const [name, outline] of [['racecontrol', TOWER], ['garages', GARAGES], ['hall', HALL], ['south', SOUTH], ['southhi', SOUTH_HI], ['standbay', STAND]]) {
       const b = yield* bakedBuilding(name, phone);
       if (!b) continue;
-      const [f, y] = footOf(outline);
       const piece = new THREE.Group();
       piece.name = `ahvenisto baked ${name}`;
-      const c = f.at(0, 0);
-      piece.position.set(c[0], y, c[1]); piece.rotation.y = f.yaw;
+      // where each copy stands: one for a building, one a bay of the grandstand, each bay on its own ground
+      const places = [];
+      if (name === 'standbay') {
+        for (let k = 0; k < bays; k++) { const c = stand.at(k * bw, 0); places.push([c[0], world.heightAt(...stand.at((k + 0.5) * bw, -0.5)), c[1], stand.yaw]); }
+      } else {
+        const [f, y] = footOf(outline), c = f.at(0, 0);
+        places.push([c[0], name === 'southhi' ? Math.min(y, southY) : y, c[1], f.yaw]);
+      }
+      const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
       b.pieces.forEach((g, i) => {
-        // (pieces: the walls, the metal, and the roller doors' slats, which are too fine for the shade's picture)
-        const kind = i === 0 ? 'concrete' : 'metal', shade = i < 2 && !phone ? { aoMap: b.tex, aoMapIntensity: 1 } : {};
+        // (pieces: the walls, the metal, and what is too fine for the shade's picture: slats, seams)
+        const kind = i === 0 ? 'concrete' : 'metal', shade = i < 2 && b.tex ? { aoMap: b.tex, aoMapIntensity: 1 } : {};
         metreUV(g, kind);
         g.computeBoundingSphere();
-        const m = new THREE.Mesh(g, grainy(new THREE.MeshLambertMaterial({ vertexColors: true, ...shade }), kind));
+        const mat = grainy(new THREE.MeshLambertMaterial({ vertexColors: true, ...shade }), kind);
+        let m;
+        if (places.length === 1) {
+          m = new THREE.Mesh(g, mat);
+          const [x, y, z, yaw] = places[0];
+          m.position.set(x, y, z); m.rotation.y = yaw;
+        } else {
+          m = new THREE.InstancedMesh(g, mat, places.length);
+          places.forEach(([x, y, z, yaw], k) => m.setMatrixAt(k, mtx.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw), one)));
+          m.computeBoundingSphere();
+        }
         m.name = `ahvenisto baked ${name} ${kind}`; m.castShadow = shadows; m.receiveShadow = true;
+        m.updateMatrix(); m.matrixAutoUpdate = false;
         piece.add(m);
       });
       piece.updateMatrixWorld(true);
-      piece.traverse((m) => { m.matrixAutoUpdate = false; });
       group.add(piece);
       baked[name] = true;
+      yield;
     }
   }
 
@@ -159,7 +179,7 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   yield;
 
   // ---- the green-roofed hall: light grey walls, a teal band on its long side to the track, a green standing-seam roof
-  {
+  if (!baked.hall) {
     const [f, y] = footOf(HALL), L = f.len, D = HALL[2], eave = 4.1, rise = 1.1;
     boxIn(wall, f, L / 2, -D / 2, y - 0.6, L, D, eave + 0.6, C.wallGrey);
     for (const v of [-0.03, -D + 0.03]) boxIn(wall, f, L / 2, v, y - 0.6, L, 0.06, 1.0, C.base);
@@ -194,7 +214,7 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   yield;
 
   // ---- the south-end building: a one-storey part to the paddock and a two-storey block, dark roofs
-  {
+  if (!baked.south || !baked.southhi) {
     const [f, y] = footOf(SOUTH), L = f.len, D = SOUTH[2];
     boxIn(wall, f, L / 2, -D / 2, y - 0.6, L, D, 4.3, C.wall);
     boxIn(wall, f, L / 2, -D / 2, y + 3.7, L + 0.4, D + 0.4, 0.2, C.roof);
@@ -210,7 +230,7 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   yield;
 
   // ---- the grandstand east of the main straight: ten rows of benches on a steel frame, a walkway and rail at the back
-  {
+  if (!baked.standbay) {
     const f = frame(STAND[0], STAND[1]), L = f.len, D = STAND[2], ROWS = 10, TREAD = 0.9, RISE = 0.42, FRONT = 0.7;
     const bays = Math.round(L / 3), bw = L / bays;
     for (let b = 0; b < bays; b++) {

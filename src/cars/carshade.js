@@ -1,5 +1,5 @@
 // The soft shade under every car, on the ground it stands on (Martin, 22 Dec 2026, of the six ideas taken from a browser
-// game he admired: "Do 1 2 5 6 7 8 ... under fin=1"; `CAR_SHADE` in src/city.js, ?carshadow=0 without).
+// game he admired: "Do 1 2 5 6 7 8 ... under fin=1"; `CAR_SHADE` in src/city.js, ?undercar=0 without).
 //
 // A phone has no sun's shadow on most of its graphics levels, so its cars stood on the road without touching it, and
 // where a tree's or a house's shade takes the sun away a computer's did too: the sky's own light still reached the road

@@ -124,8 +124,8 @@ export const TOWN_DIR = PARNU || TALLINN || RAPLA ? 'town' : 'tartu';
 // Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
 // skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that shows
 // in every city on a page whose address says ?fin=1, each with its own switch in the address to compare with. CLAUDE.md has them.
-//   CAR_SHADE   the soft shade under every car (src/cars/carshade.js; ?carshadow=0 without)
-export const CAR_SHADE = FIN_FLAG && q.get('carshadow') !== '0';
+//   CAR_SHADE   the soft shade under every car (src/cars/carshade.js; ?undercar=0 without)
+export const CAR_SHADE = FIN_FLAG && q.get('undercar') !== '0';
 //   BUILT_UP    the picture built up over several frames (src/temporal.js; ?taa=0 the frame as before)
 export const BUILT_UP = FIN_FLAG && q.get('taa') !== '0';
 //   CALM_SHADOW the sun's kept shadow drawn a share a frame, and phones' kept too (src/shadowcache.js; ?calmshadow=0 as before)

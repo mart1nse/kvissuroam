@@ -1992,8 +1992,13 @@ it did.
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's
   shadow alone.
-- Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&carshadow=0`; the look's `cshadow` SHADE UNDER
+- Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
+- The sun's kept shadow (`src/shadowcache.js`, `CALM_SHADOW`; `&calmshadow=0`) drawn a share a frame: when its box moves, a second
+  kept buffer takes the still casters in three frames (`&shadowparts=`; a phone two, an older iPhone one) while the old one stays on
+  the screen, then the two change places; every two seconds, not twice a second, while nothing is built or moves. Phones keep theirs
+  too. By Tartu's concert house: 377 thousand triangles in the frame that drew it whole, 191 at most now (20 on the frames
+  between, as before), the same picture. Shares are told apart by layers 28 to 30 on the sun's shadow camera: nothing else may use those.
 - `node tools/look-test.mjs only=builtUp,builtUpPhone` draws both ways after a change to the finish.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

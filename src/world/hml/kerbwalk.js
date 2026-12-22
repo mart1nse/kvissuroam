@@ -12,7 +12,7 @@ import { still } from '../../still.js';
 
 export const KERBWALK = !(typeof location !== 'undefined' && /[?&]kerbwalk=0/.test(location.search));
 
-const H = 0.09;          // the kerb's exposed granite
+const H = 0.12;          // the kerb's exposed granite (12 cm: Martin's street pictures of 22 Dec 2026 show it about so)
 const CAP = 0.15;        // the kerb stone's top, then the walk
 const BEVEL = 0.012;
 // the carriageway's middle line (Digiroad's link, as the bake drew the street, 6 m wide) and the walks along it
@@ -41,7 +41,7 @@ function lipAt(s, side, cuts) {
 }
 
 // points along a polyline every `step` m (and at its corners): [x, z, tx, tz, s]
-function along(line, from, to, step) {
+function along(line, from, to, step, extra = []) {
   const out = [], segs = [];
   let L = 0;
   for (let i = 1; i < line.length; i++) {
@@ -58,6 +58,7 @@ function along(line, from, to, step) {
   for (let s = from; s < to; s += step) ss.add(+s.toFixed(3));
   ss.add(to);
   for (const q of segs) if (q[4] > from && q[4] < to) ss.add(q[4]);
+  for (const s of extra) if (s > from && s < to) ss.add(+s.toFixed(3));
   for (const s of [...ss].sort((a, b) => a - b)) out.push(at(s));
   return out;
 }
@@ -65,8 +66,10 @@ function along(line, from, to, step) {
 function walkGeometry(world, B, [side, from, to, W]) {
   // the cut points each get rows of their own so the falls are smooth
   const pos = [], col = [], idx = [];
-  const stone = [0.66, 0.66, 0.69], walk = [0.56, 0.55, 0.555], dark = [0.3, 0.3, 0.31];
-  const rows = along(B.line, from, to, 0.75);
+  const stone = [0.66, 0.66, 0.69], walk = [0.44, 0.435, 0.44], dark = [0.3, 0.3, 0.31];
+  // (rows of their own at each cut's ends and where its falls end, so a lip is reached and flat where it should be)
+  const keys = B.cuts.filter((c) => c[0] === side).flatMap(([, a, b, , run]) => [a - run, a, b, b + run]);
+  const rows = along(B.line, from, to, 0.75, keys);
   // a cross-section: [offset from the line, height over the kerb's datum or 'g' for under the ground there, colour]
   const NC = 7;
   for (const [x, z, tx, tz, s] of rows) {
@@ -92,7 +95,9 @@ function walkGeometry(world, B, [side, from, to, W]) {
     for (let k = 0; k + 1 < NC; k++) {
       if (k === 3) continue;                           // (the stone's and the walk's colours meet at one place)
       const a = r * NC + k, b = a + 1, c = a + NC, d = c + 1;
-      if (side > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+      // (wound so the tops face up and the kerb's face looks at the street, on both sides: ChatGPT's replay of #2285, 22 Dec
+      // 2026, found every top facing down, so the walk was drawn from below only)
+      if (side < 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
     }
   }
   let g = new THREE.BufferGeometry();

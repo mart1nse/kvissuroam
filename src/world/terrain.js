@@ -512,6 +512,20 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
+        #ifdef FIN_STREET
+          // (Finland: the 2026 photo's long house shadows are dark blue on the lawns and yards between the houses: Martin,
+          // 22 Dec 2026, "is it grass but due to some shadow it has been represented as dark blue?". A dark pixel bluer than
+          // it is green is a shadow in the photo: lifted towards the lit ground's brightness and its colder blue taken out.
+          // The game's own sun casts the shade there.)
+          {
+            vec3 pc = diffuseColor.rgb;
+            float pl = dot(pc, vec3(0.3, 0.59, 0.11));
+            float cold = smoothstep(-0.01, 0.05, pc.b - max(pc.r, pc.g) * 0.92);
+            float sh = cold * (1.0 - smoothstep(0.1, 0.24, pl));
+            vec3 lit = mix(vec3(pl), pc, 0.35) * vec3(1.0, 1.08, 0.82) * clamp(0.14 / max(pl, 0.02), 1.0, 3.0);
+            diffuseColor.rgb = mix(pc, lit, sh);
+          }
+        #endif
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
         float dist = length(vViewPosition);
@@ -592,6 +606,14 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float grain = texture2D(uDetail, vWxz * 2.3).r;
           float shade = clamp(pow(tn.r * 255.0 / 183.0, 1.25), 0.5, 1.3);
           float warm = (tn.g - 0.5) * 0.8;
+          #ifdef FIN_STREET
+          // (Finland: the 2026 photo's houses throw long shadows over the streets and pavements, and a piece of pavement
+          // lying in one took its dark blue as its tone: "what are the blue parts in the street ... is it grass but due to
+          // some shadow it has been represented as dark blue?", Martin, 22 Dec 2026. The game's own sun casts the shade, so
+          // the photo's is taken out of the tone: never darker than lit tarmac's middle, never colder than a touch.)
+          shade = max(shade, 0.92);
+          warm = max(warm, -0.03);
+          #endif
           vec3 tint = vec3(1.0 + warm, 1.0, 1.0 - warm);
           // (a tone with blue a little above zero marks newer, smoother tarmac laid by hand: finer grain,
           // and the patches of the photo show through less, src/race/emajoe.js)

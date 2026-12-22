@@ -2,6 +2,7 @@
 // photos (kaldaerofotod, 2024) and orthophoto: the row of white kiosks on Küüni, the café terrace at the start line and
 // the Barclay park playground. Modelled geometry only (no photos are pasted). Kiosks are solid.
 import * as THREE from 'three';
+import { FORGE, offer } from '../world/forge.js';
 
 // Kaubamaja footprint corners from the LOD2 building model (game x, z), and its roof height (world y)
 const KM = { N: [1735.2, 3015.6], S: [1713.8, 3144.9], W: [1659.6, 3088.7] };      // Kaubamaja itself: src/world/kaubamaja.js
@@ -101,8 +102,10 @@ export class Parts {
     g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, n), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, n), 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.C.slice(0, n), 3));
+    const m = new THREE.Mesh(g, mat);
+    if (FORGE) offer(m, this.P, this.C, this.count);         // (the piece as Blender made it takes its place, if there is one)
     this.P = this.N = this.C = new Float32Array(0); this.count = 0;
-    return new THREE.Mesh(g, mat);
+    return m;
   }
 }
 

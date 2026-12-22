@@ -68,7 +68,7 @@ export function breakableShelter(world, group, { box, y, H, frame, bendAlso = []
   for (const m of [frame, ...bendAlso]) {
     if (!m) continue;
     m.updateMatrix();
-    m.geometry = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+    if (m.geometry.index && !m.geometry.userData.fine) m.geometry = m.geometry.toNonIndexed();
     m.geometry.applyMatrix4(m.matrix);
     m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1);
     m.updateMatrix();

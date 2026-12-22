@@ -11,6 +11,7 @@ import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
 import { DATA, HML, RICH_LOOK, RICH_TOWN } from '../city.js';
+import { createStreetForms } from './streetforms.js';
 import { fogBlack } from '../fogblack.js';
 import { addRay, rayCount, rayMesh } from './lightrays.js';
 
@@ -392,6 +393,9 @@ function loadKnocked(key) {
   try { return JSON.parse(sessionStorage.getItem(key)) || {}; } catch { return {}; }
 }
 
+// (for tools/streetlab.html: a kind's plain parts and what glows of it)
+export const plainOf = (kind) => ({ solid: SOLID[kind] || [], glow: [GLOW[kind] || []].flat() });
+
 export function createProps(world, opts = {}) {
   let data = null, cleared = new Set();
   const knockKey = opts.city ? `${KNOCK_KEY}.${opts.city}` : KNOCK_KEY;
@@ -410,6 +414,8 @@ export function createProps(world, opts = {}) {
   // which stands across the pavement with its face on both sides
   const signMat = greyBack(new THREE.MeshLambertMaterial({ map: signAtlas(), alphaTest: 0.5 }), { twoSidedU: [20 / FACES, 21 / FACES] });
   const paintMat = new THREE.MeshLambertMaterial({ color: 0xdedbe6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  // (Toomemägi's remaster, ?fin=1: near the car every one of these in the shape Blender made, src/world/streetforms.js)
+  const forms = opts.forms ? createStreetForms(opts.forms, { phone: !opts.shadows, shadows: !!opts.shadows, plain: (kind) => SOLID[kind], live, meta: world.meta.sector, kindOf: (kind) => (isSign(kind) ? 'sign' : kind) }) : null;
   const red = [1, 0.16, 0.2], green = [0.2, 1, 0.55], amber = [1, 0.7, 0.2];
   const lamp = box(0.2, 0.2, 0.06, 0, 0, 0, 0xffffff), lampSide = box(0.03, 0.17, 0.17, 0, 0, 0, 0xffffff);
 
@@ -514,8 +520,9 @@ export function createProps(world, opts = {}) {
       group.add(m);
     });
     const key = `${sector.sx}_${sector.sz}`;
-    const rec = { entries, meshes, group, loose: [] };
+    const rec = { key, entries, meshes, group, loose: [] };
     live.set(key, rec);
+    forms?.touched();
     // props knocked earlier this session lie where they came to rest
     const lay = (b, pose) => {
       if (Array.isArray(pose)) { b.obj.position.fromArray(pose, 0); b.obj.quaternion.fromArray(pose, 3); }
@@ -532,7 +539,7 @@ export function createProps(world, opts = {}) {
     group.userData.dispose = () => {
       for (const m of meshes) m?.geometry.dispose();
       for (const b of rec.loose) { b.geos.forEach((g) => g.dispose()); moving.delete(b); }
-      if (live.get(key) === rec) live.delete(key);
+      if (live.get(key) === rec) { live.delete(key); forms?.touched(); }
     };
     return group;
   }
@@ -572,6 +579,12 @@ export function createProps(world, opts = {}) {
     }
     const c = box.getCenter(new THREE.Vector3());
     for (const m of obj.children) m.position.sub(c);
+    // (the Blender shape in the plain one's place: what it weighs and where it touches is still the plain one's, above)
+    const fine = forms?.loose(kind, cs, sn, e.lift, sh, piece ? y0 : null, y1);
+    if (fine) {
+      obj.remove(...obj.children.filter((m) => m.material === solidMat));
+      for (const m of fine) { m.position.sub(c); if (m.userData.own) geos.push(m.geometry); obj.add(m); }
+    }
     const corners = [];
     for (const X of [box.min.x, box.max.x]) for (const Y of [box.min.y, box.max.y]) for (const Z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(X - c.x, Y - c.y, Z - c.z));
     obj.position.set(e.x + c.x, e.y + c.y, e.z + c.z);
@@ -597,12 +610,14 @@ export function createProps(world, opts = {}) {
   // cut a prop out of its sector's merged meshes
   function hide(rec, e) {
     e.gone = true;
+    forms?.drop(e);
     for (const k of [0, 1, 2, 3, 5]) {
       const m = rec.meshes[k];
       const a = e.r0[k === 5 ? 4 : k], b = e.r1[k === 5 ? 4 : k];
       if (!m || b <= a) continue;
       const pos = m.geometry.attributes.position;
       for (let v = a; v < b; v++) pos.setXYZ(v, e.x, e.y - 50, e.z);
+      if (forms) pos.addUpdateRange(a * 3, (b - a) * 3);
       pos.needsUpdate = true;
     }
   }
@@ -807,6 +822,7 @@ export function createProps(world, opts = {}) {
   // check the car against the props around it, knock what it touches, move what is flying
   function update(car, dt) {
     if (!data) return;
+    forms?.update(car.x, car.z);
     clock += dt;
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
     const speed = Math.hypot(car.vx, car.vy);
@@ -916,6 +932,7 @@ export function createProps(world, opts = {}) {
   attach.update = update;
   attach.knockedCount = () => Object.keys(knocked).length;
   attach.moving = () => moving.size;
+  attach.forms = forms;
   // nearest standing prop (for tests)
   attach.nearest = (x, z, kindTest = () => true) => {
     let best = null, bd = Infinity;

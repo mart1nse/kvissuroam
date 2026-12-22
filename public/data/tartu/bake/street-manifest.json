@@ -1,0 +1,29 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 272830,
+ "hash": "2a38a3975f0c",
+ "triangles": {
+  "light": 616,
+  "pole": 814,
+  "signal": 720,
+  "bench": 548,
+  "bin": 556,
+  "rack": 376,
+  "cabinet": 213,
+  "bollard": 384,
+  "lantern": 824,
+  "sign": 236,
+  "raised": 206,
+  "park": 542,
+  "parkbin": 734,
+  "roadlamp": 632,
+  "crosslamp": 804,
+  "islelamp": 516,
+  "islepost": 294,
+  "kuunibench": 548,
+  "kvass": 2556,
+  "parasol": 728,
+  "stool": 304
+ }
+}

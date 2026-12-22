@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The pieces Tartu's hand-made places share as Blender made them (kit.bin, tools/tartu/blender/kit.py), under the evening's
+     light, for tuning the script. On the dev server: /tools/kitlab.html ?only=shelter &tint=frame:2d3038,roof:3b3f48
+     &view=x,y,z,tx,ty,tz &fov=45 &gap=6 &L=3.6 (a shelter stretched) -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#c9b9c4;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { kitFile, tinted, shelterForm } from '/src/world/blenderkit.js';
+const q = new URLSearchParams(location.search), only = q.get('only')?.split(',');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.append(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd8c7cf);
+scene.add(new THREE.HemisphereLight(0xd6cfe6, 0x8a7a78, 1.6));
+const sun = new THREE.DirectionalLight(0xffdcb8, 2.6); sun.position.set(-9, 10, 12).multiplyScalar(2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 16, bottom: -16, far: 90 }); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8b8488 })); floor.receiveShadow = true; scene.add(floor);
+const file = await kitFile(), names = Object.keys(file.head.units).filter((n) => !only || only.includes(n)), gap = +(q.get('gap') || 6);
+const tint = Object.fromEntries((q.get('tint') || 'frame:2d3038,roof:3b3f48,board:1f55b5,bench:8a6a48,legs:2d3038').split(',').map((s) => s.split(':')).map(([k, v]) => [k, parseInt(v, 16)]));
+const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+let x = 0;
+for (const n of names) {
+  const geos = n.startsWith('shelter') && q.get('L') ? Object.values(shelterForm(file, n, tint, +q.get('L'))) : [tinted(file, n, Object.fromEntries(Object.keys(file.head.units[n].pieces).map((p) => [p, tint[p] ?? 0xffffff])))];
+  for (const g of geos) { const m = new THREE.Mesh(g, mat); m.position.x = x; m.castShadow = m.receiveShadow = true; scene.add(m); }
+  x += gap;
+}
+const v = q.get('view')?.split(',').map(Number) || [x / 2 - gap / 2, 2, -4 - x * 0.6, x / 2 - gap / 2, 1, 0];
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 45), innerWidth / innerHeight, 0.05, 300);
+cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], v[4], v[5]);
+r.render(scene, cam); document.title = 'ready ' + names.length;
+</script></body></html>

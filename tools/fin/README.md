@@ -387,4 +387,12 @@ of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A
   Martin's line round it on a map, and 10 m past it, fading over 30 m into the town's 50: `src/race/ahvlock.js`, by where the
   car is at each step (`world.lockZone`), so nothing that moves a car needs to know of it. `node tools/ahvenisto-lock-test.mjs`
   (after `npm run build`; some 5 minutes): every way in and out of the area and the trips to the other four cities and back.
+- And there the wheels turn against a slide at 90 degrees a second on keys, buttons and a pad (`RATE` in the same file; `?opprate=0`
+  the game's own, `?opprate=N` another figure in the whole city). A key is all or nothing and the game winds the wheels on at 35
+  degrees a second at 45 km/h, 26 at 60 and 22 from 80 on; a powerful car's tail goes out at 65. Martin: "simulate the locks and
+  steering speed with keyboard on off nature": `node tools/keys-drift.mjs <car> <tyres> <lock>/<speed> ...`. Six rear-drive cars on
+  both kinds of tyres, slides from 55 to 110 km/h, Rapla's lock, the game's own speed against 45, 60, 90 and 130 degrees a second:
+  a slide held for 5 s 36, 58, 58, 66, 63 in 100; changed over and held 13, 32, 49, 54, 59; ended straight 79, 88, 93, 95, 97; spun
+  24, 18, 14, 9, 7. The lock itself hardly counts: at 50 degrees 38 and 12 in 100 with the game's own speed, 69 and 51 with 90. A car
+  that does not slide is the same to the last bit.
 - Not built: a scored drift run (zones, line, angle).

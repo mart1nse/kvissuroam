@@ -2766,10 +2766,10 @@ async function boot() {
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
     // (and Rapla's in the stadium area of Ahvenisto, where the drift layout is, the town's own everywhere else in
     // Hämeenlinna: Martin, 23 Dec 2026, src/race/ahvlock.js. Figures given in the address hold everywhere)
-    if (HML && !own) { world.lockZone = stadiumLock(world, town, kart); world.hotKw = 150; }
+    // (and there the wheels turn against a slide at RATE, 90 degrees a second: ?opprate=N another figure, in the whole city, 0 the
+    // game's own as everywhere else)
+    if (HML && !own) { world.lockZone = stadiumLock(world, town, kart, params.has('opprate') ? null : undefined); world.hotKw = 150; }
   }
-  // (a try for fast slides on Ahvenisto's drift layout, off as it stands: ?opprate=90, the wheels against a slide at 90 degrees
-  // a second; physics.js world.oppRate, 23 Dec 2026)
   if (HML && +params.get('opprate') > 0) world.oppRate = Math.min(400, +params.get('opprate')) * Math.PI / 180;
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
@@ -4293,8 +4293,9 @@ setInterval(() => { if (tabAside && !document.hidden && document.hasFocus()) con
 // like another player's car once we are on the map (from the garage: DRIVE first). A Raadi stage replay takes our
 // car to the stage's start first, so the stage's bales and tape are there around it.
 let replayAsk = 0;
-async function watchReplay(track, carOf) {
-  if (track === 'drag') { watchDragHist(null, carOf); return; }
+// (lap, place: another of the car's three best drivers' than the record, by its lap's id: src/race/board.js replayOf)
+async function watchReplay(track, carOf, lap = 0, place = 0) {
+  if (track === 'drag') { watchDragHist(null, carOf, lap); return; }
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
   const fromBoard = !!board?.open;               // (opened from LAP TIMES: BACK TO LAP TIMES beside BACK TO MY CAR, and Esc)
   const ask = ++replayAsk;
@@ -4302,7 +4303,7 @@ async function watchReplay(track, carOf) {
   // (an ERM jump's: carOf is its id on the jump board, src/world/ermboard.js)
   // (a terrace lap's: carOf is its id on the TV tower's board, src/world/tln/towerboard.js)
   // (a drift lap's: carOf is its id on Rapla's drift board, src/race/board.js)
-  try { rp = track === 'ermjump' ? await mp.loadJumpReplay(carOf) : track === 'towerlap' ? await mp.loadTowerReplay(carOf) : track === 'drift' ? await mp.loadDriftReplay(carOf) : await mp.loadReplay(track, carOf); } catch { /* none */ }
+  try { rp = track === 'ermjump' ? await mp.loadJumpReplay(carOf) : track === 'towerlap' ? await mp.loadTowerReplay(carOf) : track === 'drift' ? await mp.loadDriftReplay(carOf) : await mp.loadReplay(track, carOf, lap, place); } catch { /* none */ }
   if (ask !== replayAsk) return;
   if (!rp) { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
   board.hide();
@@ -4367,8 +4368,9 @@ function dragReplaySend() {
 // with the names, cars and what drove them as the list has them
 let dragHistAsk = 0;
 // (best: a car's best quarter mile on LAP TIMES, Martin 4 Dec 2026 "add replays to best drag times": the replay of the
-// race it was driven in, kept with the board's replays (worker/index.js dragBestKeep) with that race's entry for e)
-async function watchDragHist(e, best = null) {
+// race it was driven in, kept with the board's replays (worker/index.js dragBestKeep) with that race's entry for e; lap:
+// the second or third best driver's, by its id)
+async function watchDragHist(e, best = null, lap = 0) {
   if (!watch || !(e?.rp || best)) return;
   const fromBoard = !!board?.open;
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
@@ -4376,7 +4378,7 @@ async function watchDragHist(e, best = null) {
   const ask = ++dragHistAsk;
   let r = null;
   try {
-    const res = await fetch(api(best ? `/api/replay?track=drag&car=${encodeURIComponent(best)}` : `/api/dragreplay?id=${encodeURIComponent(e.id)}`), { cache: 'no-store' });
+    const res = await fetch(api(lap ? `/api/replay?lap=${lap}` : best ? `/api/replay?track=drag&car=${encodeURIComponent(best)}` : `/api/dragreplay?id=${encodeURIComponent(e.id)}`), { cache: 'no-store' });
     if (res.ok) { const j = await res.json(); if (best) e = j.e; r = await dragUnpack(j); }
   } catch { /* none */ }
   if (ask !== dragHistAsk) return;

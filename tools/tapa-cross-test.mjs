@@ -9,7 +9,8 @@
 //    and tyres, the record's drive passes the room's gates, car check and course rules, the board has its tab with them;
 //  - a lap under the least believed is refused.
 // Ends with exit code 1 when one does not hold.
-//   vite dev server on :5198 (PORT=...), then node tools/tapa-cross-test.mjs        (about 2 minutes)
+//  - every way out (the other tracks' buttons, H) ends a lap that is on.
+//   vite dev server on :5198 (PORT=...), then node tools/tapa-cross-test.mjs        (about 5 minutes; `laps`: the bot's laps alone, 3)
 import { register, createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
@@ -24,6 +25,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const port = process.env.PORT || 5198, root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { Lobby } = await import(root + '/worker/index.js');
 const { TAPA_RX: R, TAPA_LAP_MIN } = await import(root + '/src/race/taparules.js');
+const LAPS_ONLY = process.argv.includes('laps');
 let fails = 0;
 const check = (ok, what, d = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${d ? `  (${d})` : ''}`); };
 
@@ -68,9 +70,9 @@ async function open(q) {
 const buttons = (p) => p.evaluate(() => [...document.querySelectorAll('[data-act^="track-"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => `${e.dataset.act}:${e.textContent.trim()}`).join());
 
 // ---- a plain page
-{
+if (!LAPS_ONLY) {
   const { p, ctx, asked } = await open('');
-  const o = await p.evaluate(() => ({ place: !!__game.tapaCross(), rx: !!__game.rx() }));
+  const o = await p.evaluate(() => ({ place: !!__game.tapaCross(), rx: !!__game.rx }));
   check(!o.place && !o.rx && !/track-rx/.test(await buttons(p)), 'a plain Tallinn page has no button, place or lap of it', await buttons(p));
   const mine = asked.filter((u) => /tapacross|tapapaddock|tapa-grass|cities\/tapa\.js/.test(u));
   check(!mine.length, 'and asks for none of its files', mine.slice(0, 3).join(' '));
@@ -83,7 +85,7 @@ check(/track-rx:TAPA/.test(await buttons(p)), 'a TAPA button beside Tallinn\'s t
 await p.click('[data-act="track-rx"]');
 await p.waitForFunction(() => __game.tapaCross().info().built, null, { timeout: 60000 }).catch(() => {});
 await p.waitForFunction(() => __game.tyres === 'gravel', null, { timeout: 30000 }).catch(() => {});           // (put on once GETTING READY has gone)
-const start = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, tyres: __game.tyres, on: __game.rx().on, panel: document.querySelector('#rxlap')?.innerText || '' }));
+const start = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, tyres: __game.tyres, on: __game.rx.on, panel: document.querySelector('#rxlap')?.innerText || '' }));
 check(Math.hypot(start.x - R.spawnPose().x, start.z - R.spawnPose().z) < 1.5 && start.tyres === 'gravel' && start.on, 'it puts the car on the start straight, on gravel tyres, the lap\'s panel up', `${start.x.toFixed(1)}, ${start.z.toFixed(1)} ${start.tyres} ${start.panel.replace(/\s+/g, ' ').slice(0, 60)}`);
 const back = await p.evaluate(async () => { const g = __game, { TAPA_RX: Q } = await import('/src/race/taparules.js'); g.car.x = Q.P[600][0]; g.car.z = Q.P[600][1]; g.car.y = g.world.heightAt(g.car.x, g.car.z); return 1; });
 await p.waitForTimeout(1200);
@@ -122,21 +124,52 @@ const push = await p.evaluate(async () => {
   const { TAPA_RX: Q } = await import('/src/race/taparules.js'), q = Q.where(T.x, T.z), P = Q.P[q.i], yaw = Math.atan2(T.x - P[0], -(T.z - P[1]));
   Object.assign(car, { x: P[0], z: P[1], y: g.world.heightAt(P[0], P[1]), yaw, vx: 14, vy: 0, yawRate: 0 });
   for (let k = 0; k < 90; k++) g.sim(1 / 60, { up: 0, down: 0, steer: 0 });
+  const v = car.vx;
   await new Promise((r) => setTimeout(r, 1500));
   const n = moved();
   g.mode === 'drive' && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true }));
   await new Promise((r) => setTimeout(r, 1500));
-  return { n, v: car.vx, left: moved(), mode: g.mode };
+  return { n, v, left: moved(), mode: g.mode };
 });
 check(push.n >= 1, 'a car at 50 km/h shoves the tyres it hits', `${push.n} moved, the car at ${(push.v * 3.6).toFixed(0)} km/h after`);
 check(push.left === 0, 'the garage stands them where they were', `${push.left} still moved, ${push.mode}`);
 if (push.mode !== 'drive') { await p.keyboard.press('g'); await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 30000 }).catch(() => {}); }
 
+// ---- every way out ends a lap that is on, and TAPA brings the car back
+if (!LAPS_ONLY) {
+  // (over the line at 50 km/h: the lap starts)
+  const begin = async () => {
+    await p.evaluate(async () => { const g = __game, { TAPA_RX: Q } = await import('/src/race/taparules.js'), i = Q.FINISH_I - 9, a = Q.P[i], b = Q.P[i + 4]; await g.world.loadAround(a[0], a[1], 300); g.place({ x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }); g.car.vx = 14; });
+    await p.waitForFunction(() => __game.rx.running, null, { timeout: 25000 }).catch(() => {});
+    return p.evaluate(() => __game.rx.running);
+  };
+  const say = (o) => `${o.on ? 'still on it' : 'off it'}, lap ${o.lap ? 'STILL ON' : 'ended'}, ${o.far} m away, panel ${o.panel ? 'up' : 'down'}`;
+  const seen = (w) => p.evaluate(([x, z]) => ({ lap: __game.rx.running, on: __game.rx.on, far: Math.round(Math.hypot(__game.car.x - x, __game.car.z - z)), panel: (document.querySelector('#rxlap')?.getBoundingClientRect().width || 0) > 0 }), w);
+  const s0 = [R.spawnPose().x, R.spawnPose().z];
+  for (const [name, act] of [['PIRITA-KOSE', 'track-toome'], ['VELODROME', 'track-velo']]) {
+    const ran = await begin();
+    await p.evaluate((q) => document.querySelector(`[data-act="${q}"]`).click(), act);
+    await p.waitForFunction(() => !__game.rx.on && !__game.rx.running, null, { timeout: 40000 }).catch(() => {});
+    await p.waitForTimeout(1500);
+    const o = await seen(s0);
+    check(ran && !o.lap && !o.on && !o.panel && o.far > 3000, `${name} in the middle of a lap`, say(o));
+    await p.evaluate(() => document.querySelector('[data-act="track-rx"]').click());
+    await p.waitForFunction(() => __game.rx.on, null, { timeout: 40000 }).catch(() => {});
+    await p.waitForTimeout(1500);
+    const b = await seen(s0);
+    check(b.on && b.far < 3 && !b.lap && b.panel, `and TAPA from there`, say(b));
+  }
+  const ran = await begin();
+  await p.keyboard.press('h'); await p.waitForTimeout(2000);
+  const o = await seen(s0);
+  check(ran && !o.lap && o.on && o.far < 3, 'H in the middle of a lap: the lap ends, the car on the start straight', say(o));
+}
+
 // ---- a bot's laps
 await p.evaluate(async () => { const { TAPA_RX: Q } = await import('/src/race/taparules.js'); __game.place(Q.spawnPose()); });
 await p.waitForTimeout(1500);
 const lap = await p.evaluate(async () => {
-  const { TAPA_RX: Q } = await import('/src/race/taparules.js'), g = __game, car = g.car, rx = g.rx(), dt = 1 / 60, P = Q.P, N = Q.N, laps0 = rx.laps.length;
+  const { TAPA_RX: Q } = await import('/src/race/taparules.js'), g = __game, car = g.car, rx = g.rx, dt = 1 / 60, P = Q.P, N = Q.N, laps0 = rx.laps.length;
   const K = P.map((_, i) => { const a = P[(i - 6 + N) % N], m = P[i], d = P[(i + 6) % N]; let q = Math.atan2(d[1] - m[1], d[0] - m[0]) - Math.atan2(m[1] - a[1], m[0] - a[0]); while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI; return Math.abs(q) / 12; });
   let i = 0, on = false;
   for (let k = 0; k < 330 / dt && rx.laps.length < laps0 + 2; k++) {

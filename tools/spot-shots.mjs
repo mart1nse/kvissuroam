@@ -21,8 +21,8 @@ const CAM = {
   nomme: { eye: [-9155, 4, 8421], look: [-9196, 5, 8311] },
   fkkart: { eye: [-12474, 11, 6399], look: [-12530, -2, 6362] },
   kopli: { eye: [-9514.7, 5, 18.1], look: [-9559.4, 0, 34.3] },
-  // (q=fin=1) Tapa's autocross: over the start straight and the first bend, the tyres and flags along it
-  tapacross: { eye: [13534, 13, 3322], look: [13562, 0, 3420], fov: 58 },
+  // (q=fin=1) Tapa's autocross: along the bank to the finish, its tyres, boards and flags, the race trucks behind
+  tapacross: { eye: [13577.8, 6.8, 3399.2], look: [13563.1, 1.6, 3446.6], fov: 56 },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)

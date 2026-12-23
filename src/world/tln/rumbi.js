@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { paintScale } from '../paintscale.js';
+import { LH_BLEND } from './linnahallblend.js';
 
 const GROUND = 3.27;                                   // the street under the promenade (flat to a few cm)
 const CEIL = GROUND + 4.7, DECK_TOP = 10.15;           // the deck's underside; its top just under the roof (10.3)
@@ -88,7 +89,7 @@ export function createRumbi(scene, world, group, { shadows = true } = {}) {
     const k = paintScale();
     // ---- two small pictures: the limestone courses (repeating, 4 m square) and a strip of graffiti
     const stone = document.createElement('canvas');
-    stone.width = stone.height = Math.round(256 * k);
+    stone.width = stone.height = LH_BLEND ? 4 : Math.round(256 * k);          // (not drawn then)
     {
       const c = stone.getContext('2d'), s = stone.width / 4;          // pixels a metre
       c.fillStyle = '#aaa79f'; c.fillRect(0, 0, stone.width, stone.height);
@@ -184,7 +185,7 @@ export function createRumbi(scene, world, group, { shadows = true } = {}) {
     const grafMat = new THREE.MeshLambertMaterial({ map: grafTex, transparent: true, alphaTest: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
     const GP = [], GUV = [], GN = [], GI = [];
     const strip = (a, b, n, y0, y1, u0) => {     // a, b: [x, z] along a wall, n: outward
-      const i = GP.length / 3, L = Math.hypot(b[0] - a[0], b[1] - a[1]), e = 0.03;
+      const i = GP.length / 3, L = Math.hypot(b[0] - a[0], b[1] - a[1]), e = LH_BLEND ? 0.1 : 0.03;
       // (the words read left to right for someone facing the wall: a to b is to their right, or the picture runs back)
       const right = (b[0] - a[0]) * n[1] - (b[1] - a[1]) * n[0] > 0, ua = right ? u0 : u0 + L / 24, ub = right ? u0 + L / 24 : u0;
       for (const [p, y, u] of [[a, y0, ua], [b, y0, ub], [a, y1, ua], [b, y1, ub]]) { GP.push(p[0] + n[0] * e, y, p[1] + n[1] * e); GN.push(n[0], 0, n[1]); GUV.push(u, (y - y0) / (y1 - y0)); }
@@ -196,7 +197,7 @@ export function createRumbi(scene, world, group, { shadows = true } = {}) {
     strip(meet(WALLS[0], HW), meet(WALLS[1], HW), [-N[0], -N[1]], GROUND + 0.2, GROUND + 3.0, 0.37);
     WALLS.forEach((w, wi) => {
       const zm = END[wi][1];
-      for (const [z0, z1, u] of [[zm - HW - 14, zm - HW - 0.5, 0.11], [zm + HW + 0.5, zm + HW + 12, 0.63]]) strip(atZ(w, z0), atZ(w, z1), w.n, GROUND + 0.1, GROUND + 2.6, u + wi * 0.2);
+      for (const [z0, z1, u] of [[zm - HW - 14, zm - HW - 0.5, 0.11], LH_BLEND ? [zm + HW + 22, zm + HW + 28.5, 0.63] : [zm + HW + 0.5, zm + HW + 12, 0.63]]) strip(atZ(w, z0), atZ(w, z1), w.n, GROUND + 0.1, GROUND + 2.6, u + wi * 0.2);
     });
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(GP, 3));
@@ -239,8 +240,7 @@ export function createRumbi(scene, world, group, { shadows = true } = {}) {
     yield;
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
-    group.add(wm, im, gm);
-    jobs.upload(stoneTex);
+    if (LH_BLEND) { group.add(gm); wg.dispose(); ig.dispose(); } else { group.add(wm, im, gm); jobs.upload(stoneTex); }          // (from Blender: its long walls and the tunnel's sides are in that)
     yield 'frame';
     jobs.upload(grafTex);
   }

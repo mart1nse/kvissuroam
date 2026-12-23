@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { grainy } from '../grain.js';
-import { TILES, askTiles, tiled, tilesReady } from '../tiles.js';
+import { TILES, askTiles, tileToSend, tiled, tilesReady } from '../tiles.js';
 import { grassTex } from '../streetkit.js';
 import { cardOnlyAttrs } from '../cardonly.js';
 import { DATA } from '../../city.js';
@@ -50,6 +50,7 @@ export function* bakedModels(name) {
   const kinds = [...new Set(head.map((q) => q.part))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
   askTiles(kinds);
   while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
+  for (const k of kinds) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
   for (const q of head) {
     let o = 4 + n0 + q.off;
     const take = (T, k) => { const a = new T(buf.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += (k * T.BYTES_PER_ELEMENT + 3) & ~3; return a; };

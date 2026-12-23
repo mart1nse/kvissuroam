@@ -37,6 +37,8 @@ export function askTiles(kinds) {
   }
 }
 export const tilesReady = (kinds) => kinds.every((k) => !TILES[k] || made.get(k)?.done);
+// a kind's picture, once: for whoever sends it to the card ahead (null: not there, or taken before)
+export function tileToSend(kind) { const t = made.get(kind); if (!t?.map || t.sent) return null; t.sent = true; return t.map; }
 export const tilesThere = (kinds) => Promise.all(kinds.map((k) => made.get(k)?.there));        // (the start's loading bar waits for them)
 
 // a material given a kind's picture, its colour lifted by the picture's mean (none when it could not be had: its plain colour)

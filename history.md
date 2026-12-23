@@ -8528,3 +8528,7 @@ Commits merged in the 24 h before the run:
 - 39671243 mailbox: Hämeenlinna raised kerbs and sidewalks (#2282)
 - b22ba9ce mailbox: Hämeenlinna fuel stations and shop signs (#2280)
 - dda37d43 Hämeenlinna: no mended tarmac cells on Finnish tarmac (they read as a field of pixels from above) (#2281)
+
+### The count changed after this run (#2348, merged 23 Dec, main 447c4a84)
+
+Martin's pick on 23 Dec: the check counts a packed (compressed) picture at its true size on the graphics card, 0.5 or 1 byte a pixel, where it counted 4. **Graphics card and total memory figures of runs from here on read lower and do not compare with this run or older ones.** The limits are as they were. With the new count, one phone pass on the branch, the same night, read 166 MB on the card at DRIVE (187 above) and 6 MB of growth after three car changes (49 above, limit 20).

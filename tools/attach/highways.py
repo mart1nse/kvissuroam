@@ -12,7 +12,7 @@ wide as it is, a gravel shoulder beside it, every line as a stroke of the square
   write  python3 highways.py <town> write [dry]          the squares' files, and their 1 m grid of what a wheel stands on
 
 A road in the list: `pts` its middle line on the map (kept: the squares lose it), `edge` [s, left line, right line], `mid` [from, to, kind]
-(town: 3 m and 3 m, open: 3 and 9, warn: 9 and 3, solid, none; a fourth figure: where across), `tar` [s, left, right] the tarmac where it is
+(town: 3 m and 3 m, open: 3 and 9, small: 1 and 3, warn: 9 and 3, solid, none; a fourth figure: where across), `tar` [s, left, right] the tarmac where it is
 wider than its lines (a turning lane, a bus bay), `short` ranges whose edge lines are short dashes, `gap` [from, to, side] without a line,
 `part` [s, label, colour] what the map says of a stretch (the name the HUD shows), `city` 1 the city's own road on the way there, `street`
 ranges with kerbs, `flat` [from, to, side] where the flight's kerbs are none (a verge, a hedge), `paint` the rest: ["line", [[s, r], ...]], ["dash", [[s, r], ...], on, off], ["hatch", [[s, left, right], ...], step, lean],
@@ -311,7 +311,7 @@ def paint(r, w, side):
                 e = min(w.len, s + 5)
                 stroke(s, here(s), e, here(e))
                 s = e
-    KIND = {'town': (3, 3), 'open': (3, 9), 'warn': (9, 3), 'solid': (0, 0), 'dots': (1, 1)}
+    KIND = {'town': (3, 3), 'open': (3, 9), 'small': (1, 3), 'warn': (9, 3), 'solid': (0, 0), 'dots': (1, 1)}
     for a, b, kind, *at in r.get('mid') or [[0, w.len, 'open']]:
         if kind == 'none':
             continue
@@ -413,7 +413,8 @@ def write(dry=False):
         marks += paint(r, w, near)
     # the city's own squares on the way get such a file too, in the town's folder: only a page with the town asks for it
     at = lambda v: math.floor((v - G0) / S)
-    for k in sorted({(at((q[0] + q[2]) / 2), at((q[1] + q[3]) / 2)) for q in marks} - set(sq)):
+    ground = lambda k: any(os.path.exists(f'{d}/sec/{k[0]}_{k[1]}.kvs') for d in (OWN, CITY))      # (a highway goes on past the map's last square: nothing there)
+    for k in sorted(k for k in {(at((q[0] + q[2]) / 2), at((q[1] + q[3]) / 2)) for q in marks} - set(sq) if ground(k)):
         sq[k], files[k] = {'roads': [], 'areas': []}, f'{OWN}/sv/{k[0]}_{k[1]}.json'
     def over(pts, k, m=12.0):
         x0, z0 = G0 + k[0] * S, G0 + k[1] * S

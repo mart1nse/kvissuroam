@@ -1,6 +1,6 @@
 // The far form of the parts on the houses (tools/tartu/blender/parts of public/data/tartu/bake/houseparts.bin; Martin, 23 Dec
 // 2026, of ten ideas for Pärnu: "Do 1 2 3 4 5 6 7 8 10", the seventh simpler balconies and glass porches past 60 m): a balcony's
-// 306 triangles are 4 to 5 cm steps of rails, slabs and frames, a pixel at 60 m. Its far form is the same corners in a list that
+// 306 triangles are 4 to 5 cm steps of rails, slabs and frames, a pixel at 80 m. Its far form is the same corners in a list that
 // moves nothing more than ERR (src/cars/lighten.js), and the shade that a picture lays on the near one is its corners' own: a
 // corner's part of the picture says nothing between corners that were not neighbours.
 //   node tools/tartu/partsfar.mjs [public/data/tartu/bake/houseparts]      after every bake of the parts

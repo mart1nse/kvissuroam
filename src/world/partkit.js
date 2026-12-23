@@ -57,8 +57,9 @@ function material(ao, weave) {
 }
 
 // A part's far form (tools/tartu/partsfar.mjs; Martin, 23 Dec 2026: "Do 1 2 3 4 5 6 7 8 10", the seventh simpler balconies and glass
-// porches past 60 m): the same corners in a third of the triangles, nothing moved more than 5 cm, their shade their own. The
-// file says which near file it was made from; another bake's is left alone, and its parts stay whole at any distance.
+// porches past 60 m): the same corners in a third of the triangles, nothing moved more than 5 cm, their shade their own; past
+// 80 m (a phone 45), as nearer the ribs of a balcony's sheets still show. The file says which near file it was made from;
+// another bake's is left alone, and its parts stay whole at any distance. `?farparts=0` whole everywhere.
 const farOn = typeof location === 'undefined' || !/[?&]farparts=0\b/.test(location.search);
 function farForms(buf, size) {
   const out = new Map();
@@ -83,10 +84,10 @@ function corners(dv, o, n, far) {
 // index(sector): { l: its houses [{ x, z, r, ... }], ... }, or null while it cannot say yet
 // items(I, h, sector, out): the parts of one house pushed into `out`, N figures each
 // ready(): the parts are in the scene
-// weave: some of its units are netting or bars (WEAVE); roofs: `items` asks world.roofAt
-export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false, send = null, roofs = false }) {
+// weave: some of its units are netting or bars (WEAVE); roofs: `items` asks world.roofAt; fars: <url>-far.bin is there
+export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false, send = null, roofs = false, fars = false }) {
   // (kits: a piece of copies a unit, its far form at `far`; all: both kinds, one after another)
-  const R = Math.max(...units.map((u) => u[1])), FAR = phone ? 40 : 60, kits = [], all = [], known = new Map();
+  const R = Math.max(...units.map((u) => u[1])), FAR = phone ? 45 : 80, kits = [], all = [], known = new Map();
   let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0;
   world.onSectorLoad(() => { come ||= performance.now(); });      // (a square that has come since the last filling)
   const reachOf = (k) => units[k][phone ? 3 : 1], roomOf = (k) => units[k][phone ? 4 : 2];
@@ -246,7 +247,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
         state = 1; got = {};
         const g = got;
         const file = (name) => fetch(name).then((r) => (r.ok ? r.arrayBuffer() : null));
-        Promise.all([file(`${url}.bin`), farOn ? file(`${url}-far.bin`).catch(() => null) : null, phone ? null : new THREE.TextureLoader().loadAsync(`${url}-ao.png`)])
+        Promise.all([file(`${url}.bin`), fars && farOn ? file(`${url}-far.bin`).catch(() => null) : null, phone ? null : new THREE.TextureLoader().loadAsync(`${url}-ao.png`)])
           .then(([buf, far, tex]) => { g.tex = tex; g.far = far; g.buf = buf; }, () => { g.buf = null; });
         jobs.add(load, `${name} house parts`);
         return;

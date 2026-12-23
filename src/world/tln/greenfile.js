@@ -37,7 +37,8 @@ function rowsOf(p) {
   return Float32Array.from(out);
 }
 
-function read(buf, x0, z0) {
+// (x0, z0: the square's corner; exported for tools/prn/yards-test.mjs)
+export function read(buf, x0, z0) {
   const dv = new DataView(buf), nl = dv.getUint16(0, true), nb = dv.getUint16(2, true), nf = dv.getUint16(4, true), lines = [], bushes = new Float32Array(nb * 4), beds = [];
   let o = 8 + CELLS * CELLS;
   // (Pärnu's and Rapla's: each point with its own height, the line's place in the whole map's centimetres)
@@ -63,6 +64,12 @@ function read(buf, x0, z0) {
   return { v: new Uint8Array(buf, 8, CELLS * CELLS), lines, bushes, beds };
 }
 
+export function unpacked(buf) {
+  const top = new Uint8Array(buf, 0, 2);
+  if (top[0] !== 0x1f || top[1] !== 0x8b) return buf;                       // (the server unpacked it)
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
 let list = null;
 async function ask(s) {
   const key = `${s.sx}_${s.sz}`;
@@ -71,10 +78,7 @@ async function ask(s) {
   if (!HAS.has(key)) { s.green = BARE.has(key) ? EMPTY : null; return null; }
   return fetch(`${DATA}green/${key}.bin`).then(async (r) => {
     if (!r.ok) throw new Error(r.status);
-    let buf = await r.arrayBuffer();
-    const top = new Uint8Array(buf, 0, 2);
-    if (top[0] === 0x1f && top[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();    // (else the server unpacked it)
-    s.green = read(buf, FROM + s.sx * S, FROM + s.sz * S);
+    s.green = read(await unpacked(await r.arrayBuffer()), FROM + s.sx * S, FROM + s.sz * S);
   }).catch((err) => { console.warn(`gardens ${key}: ${err.message}`); s.green = EMPTY; });
 }
 

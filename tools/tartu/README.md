@@ -26,7 +26,7 @@ drag strip or where the ERM's jump lands.
    two places on the lap hang up to a height of their own (`WALLS` in vallistreet.js and baeristreet.js) it lays no eaves and prints
    which: those names are `TALL` in baeristreet.js.
 4. `<python with bpy 5.3.1> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 28 shared parts into
-   `public/data/tartu/bake/`.
+   `public/data/tartu/bake/`; then `node tools/tartu/partsfar.mjs` (a second), the simpler forms of the heavy ones for past 80 m.
 5. `python -I tools/tartu/kerbs.py <folder>`: where the kerbs stand and how high, into `kerbs.npz` (`N` sheets side by side, 3; half
    an hour). The 77 sheets of the low flight of 2024 with streets on them (`<sheet>_2024_madal.laz`, 21 GB) are fetched one by one
    into the folder and let go again, only their ground points near a street kept. They come from the Land Board:

@@ -240,12 +240,19 @@ def registered(h, e, A, k):
     if not s:                                      # (a wall of blocks or bricks is no wooden house)
         return 'plaster' if k in WOOD and h['reg'][4] and age != 0 else k
     if h['young']:
-        if (h['air'] or {}).get('wall'):           # (its own walls were read off the photographs)
-            return k
+        fin = F.finishes(h['reg'][3])
+        if (h['air'] or {}).get('wall'):           # (its own walls were read off the photographs: boards or bricks are no plastered villa's)
+            return 'funkis' if k == 'plaster' and fin and 'P' not in fin else k
         if s in ('wood', 'logs'):
             return 'modernwood'
+        if len(fin) > 1 or fin in ('B', 'S'):
+            return 'funkis' if k in ('plaster', 'modernwood') else k
         return ('funkis' if h['top'] - e < 1.1 else 'plaster') if k == 'modernwood' else k
+    if k in WOOD and s in ('plaster', 'brick') and ('W' in F.finishes(h['reg'][3]) or age == 0 and h.get('timbered')):
+        return k                                   # (boards over a plastered foot, 11 of 15 in Tartu; and in a street of timber the register's plaster was timber in 9 of 12)
     if s == 'brick':                               # (the register has no word for silicate brick and calls it this too: 28 white ones to one red in Rapla)
+        if W.frame.CITY == 'tartu' and not red and k in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic', 'block', 'redbrick') and (age == 0 or rnd(h['id'], 'brick') < 0.55):
+            return k                               # (plastered or boarded over there as often: of 33 a third white brick, no more red)
         return 'redbrick' if red or not c and age == 0 else 'silicate'
     if s == 'block':
         return 'silicate'
@@ -619,6 +626,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     def rule(h):
         """A house no photograph shows: what the plans and its neighbours say, then the building register's own word."""
         h['air'], h['young'] = shown(h), young(h)
+        by = [q for d, q in sorted(((h['c'].distance(q['c']), q) for q in read if q is not h), key=lambda v: v[0])[:8] if d < 200] if h['reg'] and h['age'] == 0 else []
+        h['timbered'] = len(by) > 3 and sum(q['look']['kind'] in WOOD for q in by) > 0.86 * len(by)
         k = guess(h)
         was = 'modernwood' if k == 'funkis' and h.get('wood') else k
         now = registered(h, h['eaves'], h['area'], was)

@@ -119,28 +119,40 @@ def register(f, x, z, r=170, down=2):
 
 
 PX = 0.06  # m a pixel of a straightened wall
+PAD = 28  # px round a house in its cut-out
 
 
 def frames_of(x, z, r=170):
+    """The best photograph each way over a cell: of the city's flights (frame.py), by how low, how early in the year and how new."""
     y = height(x, z)
     out = {}
-    F = {f['name']: f for f in frames(x, z) if f['name'][:4] in ('2024', '2023')}
+    G = W.frame
+    near = ((0, 0), (300, 0), (-300, 0), (0, 300), (0, -300)) if G.WIDE else ((0, 0),)
+    F = {f['name']: f for dx, dz in near for f in frames(x + dx, z + dz) if f['name'][:4] in G.FLIGHTS}
     C = []
     for f in F.values():
         s = solve(f)
         p = proj(s, [x, y, z])
         m = min(p[0], s['w'] - p[0], p[1], s['h'] - p[1])
-        if m < 1200 or s['tilt'] < 30:
+        if m < (800 if G.WIDE else 1200) or s['tilt'] < 30:
             continue
         off = abs((s['az'] + 45) % 90 - 45)
-        C.append((('NESW'[int(((s['az'] + 45) % 360) // 90)]), (s['name'][:4] == '2024') * 400 + min(m, 2600) - off * 12, s))
+        n = s['name']
+        good = G.LOW * (2600 - s['C'][1]) + (n[4] == '-' and n[5:7] in ('03', '04')) * G.BARE + (n[:4] >= G.NEW) * 400
+        C.append((('NESW'[int(((s['az'] + 45) % 360) // 90)]), good + min(m, 2600) - off * 12, s))
     for d in 'NESW':
         q = sorted([c for c in C if c[0] == d], key=lambda c: -c[1])[:5]
         best = None
         for _, _, s in q:
-            (dx, dy, a, b), n = register(s, x, z, r)
-            sh = np.array([dx * 4.0, dy * 4.0])
-            at, n, good = settle(s, sh, x, z, r)
+            try:
+                (dx, dy, a, b), n = register(s, x, z, r)
+                sh = np.array([dx * 4.0, dy * 4.0])
+                at, n, good = settle(s, sh, x, z, r)
+            except OSError as e:
+                print('  ', e, flush=True)
+                continue
+            if good > 1:  # (too few houses to say)
+                good = 0.45
             if best is None or good > best[0]:
                 best = (good, n, at, s, sh)
             if good > 0.6:
@@ -220,8 +232,9 @@ def zbuf(f, shift, H, X0, Y0, w, h, k):
     return Z
 
 
-def walls_in(x, z, r, want=None):
-    """[(house key, centre, [wall dict with 'pics': [(direction, rgb picture, seen mask, cos)]])]"""
+def walls_in(x, z, r, want=None, ways=None):
+    """[(house key, centre, [wall dict with 'pics': [(direction, rgb picture, seen mask, cos)]])]; ways(house, photographs): the
+    directions a house is wanted from, where all four are more than it is worth."""
     H = near_houses(x, z, r + 60)
     F = frames_of(x, z)
     out = []
@@ -235,22 +248,25 @@ def walls_in(x, z, r, want=None):
         if good < 0.4:
             continue
         bx = []
-        for h in hs:
+        of = [h for h in hs if ways is None or d in ways(h, F)]
+        for h in of:
             g = proj(f, h['q']['P'][h['a'] : h['e']])
             g = g + at(g.mean(0) + sh0)
-            bx.append((*(g.min(0) - 45), *(g.max(0) + 45)))
-        tiles(f, [b for b in bx if b[0] >= 0 and b[1] >= 0 and b[2] <= f['w'] and b[3] <= f['h']], 0)
-        for h in hs:
+            bx.append((*(g.min(0) - PAD), *(g.max(0) + PAD)))
+        tiles(f, [b for b in bx if b[0] >= 0 and b[1] >= 0 and b[2] <= f['w'] and b[3] <= f['h']])
+        for h in of:
             P = h['q']['P'][h['a'] : h['e']]
             g = proj(f, P)
             sh = at(g.mean(0) + sh0)
             g = g + sh
-            pad = 45
-            x0, y0 = g.min(0) - pad
-            x1, y1 = g.max(0) + pad
+            x0, y0 = g.min(0) - PAD
+            x1, y1 = g.max(0) + PAD
             if x0 < 0 or y0 < 0 or x1 > f['w'] or y1 > f['h']:
                 continue
-            im, X0, Y0 = crop(f, x0, y0, x1, y1)
+            try:
+                im, X0, Y0 = crop(f, x0, y0, x1, y1)
+            except OSError:
+                continue
             L = [l - [X0, Y0] + sh for l in outline(f, P, h['q']['N'][h['a'] : h['e']])]
             fx, fy, a2, b2 = match(im, L, 9, 5)
             s2 = sh + [fx, fy]

@@ -1,6 +1,6 @@
 // The small pictures of the map spots (Tallinn's src/world/tln/spots.js, Tartu's src/world/spots.js, Pärnu's
 // src/world/prn/spots.js): public/spots/<id>.webp, 384x216.
-//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla] [port=5173]
+//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla] [port=5173] [fin=1]   (fin=1: what only such a page has, Rõngu's)
 // Needs the vite dev server on :5173, Playwright and Python with Pillow (for the webp). Each spot: the car put
 // there, its picture taken from just above and behind it (or from the camera below), with the HUD hidden.
 import { createRequire } from 'module';
@@ -23,6 +23,8 @@ const CAM = {
   kopli: { eye: [-9514.7, 5, 18.1], look: [-9559.4, 0, 34.3] },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
+  // Rõngu: the bakery over the junction
+  rongupagar: { eye: [-8372, 6, 14184], look: [-8369, 5, 14262], fov: 50 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)
   prnmud: { eye: [2748, 4, 3046], look: [2737, 6, 3088], fov: 62 },
   // Endla over the flag lawn, the two towers at the edges
@@ -37,7 +39,7 @@ const CAM = {
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : '&tln=1&city=tallinn'}&q=high`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : '&tln=1&city=tallinn'}${arg.fin ? '&city=tartu&fin=1' : ''}&q=high`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, y, yaw }) => ({ id, x, z, y, yaw })));

@@ -9,6 +9,29 @@ export const JOIN = {
   tapa: { at: { x: 11360, z: 1143.8, yaw: 93.6 * Math.PI / 180 }, names: ['TAPA', 'TALLINN'] },
 };
 
+// The town's stars on the city's big map, as src/world/spots.js has the city's own (Martin, 23 Dec 2026: "also create poi rõngu pagar"):
+// on the highway before the junction, the bakery's red roof ahead on the left
+const STARS = {
+  rongu: [{ id: 'rongupagar', name: 'Rõngu Pagar', sub: 'The bakery in Rõngu', x: -8363.6, z: 14171.5, to: [-8380.9, 14196.2] }],
+};
+export const townSpots = () => (ATTACHED && STARS[ATTACHED]) || [];
+
+// The portal's line on the big map and the small round one (Martin, 23 Dec 2026: "add a portal line to teh map where it transitions"): neon
+// across the road where the city's ground ends and the town's begins, in the portal's own pink and cyan. Drawn with the map's middle on
+// the portal and turned the road's way: `half` its half length, `wide` its width, in whatever the map draws in
+export const PORTAL = ATTACHED && !/[?&]portal=0/.test(typeof location === 'undefined' ? '' : location.search) ? JOIN[ATTACHED] || null : null;
+export function portalLine(ctx, half, wide) {
+  ctx.lineCap = 'round';
+  for (const [w, pink, cyan] of [[3.4, 'rgba(255,43,214,.28)', 'rgba(47,243,255,.28)'], [1.7, '#ff2bd6', '#2ff3ff'], [0.6, '#fff', '#fff']]) {
+    ctx.lineWidth = wide * w;
+    for (const [side, c] of [[1, pink], [-1, cyan]]) {          // (pink on the town's side, cyan on the city's)
+      const y = -side * wide * 0.95;
+      ctx.strokeStyle = c;
+      ctx.beginPath(); ctx.moveTo(-half, y); ctx.lineTo(half, y); ctx.stroke();
+    }
+  }
+}
+
 const ask = (name) => fetch(`${TOWN_DATA}${name}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 // with(city's list, a promise; the town's file; how the two are put together)
@@ -17,8 +40,14 @@ export function withTown(city, name, join) {
   return Promise.all([city, ask(name)]).then(([c, t]) => (t ? join(c, t) : c));
 }
 
-// the whole map's water, walls, decks and wide areas (vectors.json; a square's roads come with the square, sv/)
+// the whole map's water, walls, decks and wide areas (vectors.json; a square's roads come with the square, sv/), and the city's own road
+// on the way there as wide as it is: `instead` names the city's pieces it takes the place of, `open` the box whose roads have no
+// painted kerb then (tools/attach/highways.py)
 export function townVectors(v, t) {
+  const gone = (t.instead || []).map((q) => q.join());
+  if (gone.length) v.roads = [...v.roads.filter((r) => !gone.includes([r.name, r.w, ...r.pts[0], ...r.pts[r.pts.length - 1]].join())), ...t.roads];
+  const o = t.open;
+  if (o && o.length) for (const r of v.roads) if (r.type !== 'Põhimaantee' && r.pts[0][0] > o[0] && r.pts[0][0] < o[2] && r.pts[0][1] > o[1] && r.pts[0][1] < o[3]) r.noKerb = 1;
   for (const k of ['water', 'areas', 'walls', 'decks']) if (t[k] && t[k].length) v[k] = [...(v[k] || []), ...t[k]];
   return v;
 }

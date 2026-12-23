@@ -129,7 +129,7 @@ import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
 import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
-import { JOIN } from './world/attached.js';
+import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
 import { CAR_KINDS, carKindProbes } from './cars/carkinds.js';
@@ -3322,10 +3322,23 @@ async function boot() {
     ctx.strokeStyle = `rgba(255,128,20,${alpha})`; ctx.lineWidth = width; ctx.lineJoin = 'round';
     ctx.stroke(stageLine);
   };
+  // (the town past the portal: the line, and each side's name along the road on its own side of it)
+  const portalOnMap = (ctx, mark, k) => mark(PORTAL.at.x, PORTAL.at.z, () => {
+    const { yaw } = PORTAL.at, half = Math.max(16, 50 * k);
+    ctx.save(); ctx.rotate(yaw); portalLine(ctx, half, 2.4); ctx.restore();
+    ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3.5; ctx.strokeStyle = '#160735';
+    const say = (text, x, y, c) => { ctx.strokeText(text, x, y); ctx.fillStyle = c; ctx.fillText(text, x, y); };
+    say('PORTAL', Math.cos(yaw) * -(half + 30), Math.sin(yaw) * -(half + 12), '#fff');
+    if (k > 0.12) PORTAL.names.forEach((n, i) => { const d = i ? -34 : 34; say(n, Math.sin(yaw) * d, -Math.cos(yaw) * d - 12, i ? '#8ff6ff' : '#ff8fe6'); });
+  });
   hud.setOverlay((ctx, scale, car) => {
     ctx.strokeStyle = 'rgba(255,43,214,.5)'; ctx.lineWidth = 16;
     strokeLap(ctx);
     strokeStage(ctx, 0.62, 14);
+    if (PORTAL && Math.abs(PORTAL.at.x - car.x) < 450 && Math.abs(PORTAL.at.z - car.z) < 450) {
+      ctx.save(); ctx.translate(PORTAL.at.x, PORTAL.at.z); ctx.rotate(PORTAL.at.yaw); portalLine(ctx, 42, 4); ctx.restore();
+    }
     // other players: arrows pointing the way they drive; anyone outside the minimap
     // gets a pointer on its rim showing which way they are from us
     // (spectating, the map is centred on the watched car, and our own parked car is a yellow arrow too)
@@ -3388,12 +3401,13 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null });
+  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null, more: townSpots() });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
     spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
     drawUnder: (ctx, k) => { ctx.strokeStyle = 'rgba(255,43,214,.6)'; ctx.lineWidth = Math.max(5, 3 / k); strokeLap(ctx); strokeStage(ctx, 0.72, Math.max(5, 3 / k)); },
-    drawOver: (ctx, mark) => {
+    drawOver: (ctx, mark, k) => {
+      if (PORTAL) portalOnMap(ctx, mark, k);
       const st = race.track.P[0], tg = race.track.tan[0];
       mark(st[0], st[1], () => {
         ctx.rotate(Math.atan2(tg[1], tg[0]));

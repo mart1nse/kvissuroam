@@ -8,7 +8,7 @@ beside it, and on it, by the traced course (src/race/tapacross.json) and the lan
  - the banks beside it: pale sand and limestone where the ground is steep, washed down in streaks;
  - the lanes the race did not use: dry sand, the grass coming back over them;
  - the diggers' and wheels' own marks out of the spring picture of 2022, when all of it was bare, as light and shade.
-Grass is the summer flight's. The videos and the slanted photos of 2023 were only looked at: nothing here is made of them.
+The meadow round it is painted from what the summer flight has growing where (`meadow`), without its black shadows. The videos and the slanted photos of 2023 were only looked at: nothing here is made of them.
 
 The ground's program reads what is bare from the colour (FIN_EARTH in src/world/terrain.js) and lays its stones there.
 Writes public/data/tln/ortho/2{1,2}_6_*.jpg and .ktx2 (BASISU=/path/to/basisu, tools/bake/ortho-ktx2.mjs says how to get
@@ -56,6 +56,33 @@ def blur(a, px):
     h, w = a.shape
     s = np.asarray(Image.fromarray(a.astype('float32')).resize((w // 4, h // 4), Image.BOX))
     return np.asarray(Image.fromarray(ndimage.gaussian_filter(s, px / 4)).resize((w, h), Image.BILINEAR))
+
+
+def meadow(photo, r):
+    """the open ground as it stood on race day: a summer meadow, green with dry stretches and yellow flowers in it, where the
+    flight has pale spring-like turf and black shadows of its own sun. What grew where is the flight's (its green, read broadly)
+    and so are the tufts (its fine light and shade, kept small). Gives the picture and how much of each pixel is open ground
+    (a roof, a yard or a road stays as it is)."""
+    p, sh = photo.astype('float32'), photo.shape[:2]
+    m = lambda metres: metres / r
+    y = p @ np.float32([0.2126, 0.7152, 0.0722])
+    g = (p[..., 1] - (p[..., 0] + p[..., 2]) / 2) / np.maximum(y, 24)
+    dark = 1 - step(46, 84, blur(y, m(0.6)))
+    lit = 1 - dark
+    share = np.maximum(blur(lit, m(7)), 0.03)
+    gl = blur(g * lit, m(7)) / share                                             # how green it is round here, the shadows left out
+    open_ = np.maximum(step(0.015, 0.06, blur(g * lit, m(1.6)) / np.maximum(blur(lit, m(1.6)), 0.05)), dark)
+    a, b, c = noise(sh, m(26)), noise(sh, m(6)), noise(sh, m(1.1), 2)
+    dry = np.clip(0.95 - 3.0 * gl + 0.4 * a + 0.3 * b, 0, 1)[..., None]
+    lush = np.clip(0.35 + 0.5 * a - 0.35 * b, 0, 1)[..., None]
+    col = np.float32([132, 140, 78]) * (1 - lush) + np.float32([108, 126, 60]) * lush
+    col = col + (np.float32([174, 164, 108]) - col) * dry
+    tuft = np.clip(blur(y, max(4, m(0.25))) / np.maximum(blur(y, m(1.8)), 20), 0.72, 1.3)
+    col = col * (0.5 + 0.5 * (tuft * lit + dark))[..., None] * (1 + 0.1 * c + 0.05 * b)[..., None]
+    # (buttercups and hawkbit in some stretches, a few pixels each)
+    fl = (rng.random(sh, 'float32') < 0.05 * r / R * step(0.35, 0.9, noise(sh, m(15)) + 0.4 * b)) & (dry[..., 0] < 0.6)
+    col[fl] = col[fl] * 0.35 + np.float32([232, 208, 56]) * 0.65
+    return col, open_
 
 
 def lanes():
@@ -148,23 +175,21 @@ def main():
     worn[i] = np.exp(-lq * lq) + 0.45 * np.exp(-((lq - 1.35) ** 2) * 4) + 0.45 * np.exp(-((lq + 1.35) ** 2) * 4)
     crumbs[i] = step(0.62, 0.98, e) * (1 - step(1.0, 1.35, e))
     on, streak, worn, crumbs, past = (a.reshape(PX, PX) for a in (on, streak, worn, crumbs, past))
-    bank = (1 - step(2.0, 6.5, past)) * step(0.12, 0.34, steep) * step(-0.8, 0.0, A * 0.5 + B * 0.7 + 0.4 * pale) * (1 - on)
-    bank = np.maximum(bank, (1 - step(0.2, 3.4, past + 1.6 * B + 0.8 * A)) * (1 - on) * 0.9 * (1 - 0.4 * leafy))
-    dry = pale * (1 - leafy) * step(0.12, 0.3, steep) * 0.8                                 # bare slopes further off
-    sand = np.clip(np.maximum(np.maximum(lane * (1 - 0.35 * leafy), bank), dry * (1 - on)), 0, 1)
+    bank = (1 - step(2.4, 7.5, past + 1.5 * A)) * step(0.08, 0.3, blur(steep, 6)) * step(-0.8, 0.0, A * 0.5 + B * 0.7 + 0.4 * pale) * (1 - on)
+    bank = np.maximum(bank, (1 - step(0.4, 3.8, past + 1.6 * B + 1.2 * A)) * (1 - on) * 0.95 * (1 - 0.3 * leafy))
+    dry = pale * (1 - leafy) * np.maximum(step(0.12, 0.32, steep) * 0.7, 0.45 * step(-0.1, 0.5, A + 0.5 * B))                                # bare slopes further off
+    sand = np.clip(np.maximum(np.maximum(lane * (0.98 - 0.5 * leafy + 0.3 * B), bank), dry * (1 - on)), 0, 1)
 
     # (how wet: the hollows, the line, broad patches; a crest dries first)
     wet = np.clip(0.36 - 0.55 * np.clip(lie, -0.8, 0.8) + 0.42 * A + 0.26 * B + 0.24 * worn - 0.5 * crumbs, 0, 1)[..., None]
     col = lambda *c: np.float32(c)
     # (little blue in all of it: the evening's violet sky light adds plenty, and with a photo's own share the clay read lilac)
-    clay = col(184, 155, 104) * (1 - wet) + col(112, 83, 47) * wet
+    clay = col(184, 164, 112) * (1 - wet) + col(133, 114, 72) * wet
     clay = clay * (1 + 0.17 * streak * (1 - 0.3 * worn) + 0.07 * C + 0.045 * fine)[..., None] * (0.55 + 0.45 * marks)[..., None]
     clay = clay + (col(198, 176, 128) - clay) * (0.7 * crumbs * step(-0.35, 0.5, B + 0.6 * C))[..., None]
     lime = col(203, 182, 131) * (1 + 0.1 * A + 0.07 * B)[..., None] + col(6, 8, 14) * (C * 2)[..., None]
     lime = lime * np.maximum(0.4 + 0.6 * marks, 0.93)[..., None] * (1 + 0.05 * fine)[..., None]
-    grass = summer.astype('float32')
-    lum = blur(Y, 6)
-    grass = grass * (1 + 0.06 * (1 - leafy))[..., None]
+    grass, _ = meadow(summer, R)
     out = grass + (lime - grass) * sand[..., None]
     out = out + (clay - out) * on[..., None]
     # (single stones and clods, limestone mostly: on the banks and along the borders)
@@ -181,6 +206,10 @@ def main():
     sectors = []
     with ThreadPoolExecutor(2) as p:
         wide = dict(zip((21, 22), p.map(lambda sx: ortho.photo('of2025pria', -800 + sx * 640, 3040, 640, 640, 2048), (21, 22))))
+    for sx in wide:
+        field, open_ = meadow(wide[sx], 640 / 2048)
+        p = wide[sx].astype('float32')
+        wide[sx] = np.clip(p + (field - p) * open_[..., None], 0, 255).astype('uint8')
     bare = np.zeros((640, 1280), bool)
     hard = np.asarray(Image.fromarray(((np.clip(on + sand, 0, 1)) * 255).astype('uint8')).resize((W, W), Image.BOX)) > 118
     bare[Z0 - 3040:Z0 - 3040 + W, X0 - 12640:X0 - 12640 + W] = hard
@@ -206,6 +235,8 @@ def main():
             q[2] = 4
     json.dump(d, open(meta, 'w'), separators=(',', ':') if ', ' not in text[:200] else (', ', ': '))
     basisu = os.environ.get('BASISU', 'basisu')
+    if basisu == 'none':
+        return print('the JPGs alone, to look at with ?ktx2=0')
     with ThreadPoolExecutor(4) as p:
         list(p.map(lambda f: subprocess.run([basisu, '-ktx2', '-mipmap', '-y_flip', '-q', '255', '-comp_level', '2', f, '-output_file', f[:-4] + '.ktx2'],
                                             check=True, stdout=subprocess.DEVNULL), sectors))

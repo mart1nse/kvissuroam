@@ -1000,7 +1000,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               float feY = max(dot(gPh.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.01), feG = (gPh.g - 0.5 * (gPh.r + gPh.b)) / feY;
               feE = feK * (1.0 - smoothstep(0.045, 0.14, feG));
               feS = ${TAPA ? 'mix(1.0, 0.55, smoothstep(0.5, 1.1, (gPh.r - gPh.b) / feY))' : '1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY)'};${TAPA ? '        // (clay with stones in it, the pale banks all rubble)' : ''}
-              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));
+${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));'}
               gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
             }
           #endif

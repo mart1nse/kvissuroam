@@ -2757,13 +2757,12 @@ async function boot() {
   // degrees of oppostie lock for higher power rwd cars"): the M3, F40, Carrera GT, LFA, GT3 RS and the rocket; the 190E
   // (90) and the bus keep 70. ?hotlock=N another figure (0: none).
   // And how fast the wheels turn against a slide on keys, buttons and a pad (physics.js world.oppRate), degrees a second: 90 in the
-  // stadium area of Ahvenisto and in all of Rapla, for everyone (Martin, 23 Dec 2026, after a drive with it at Ahvenisto: "the quick
-  // steering was quite nice, perhaps lets enable it for rapla too? can be in the live version and not behind fin"). A car that
-  // grips is driven as before to the last bit. ?opprate=N another figure, 0 the game's own, as in every other city: both cities whole.
-  const QUICK = 90, quick = params.has('opprate') ? Math.min(400, +params.get('opprate')) || 0 : RAPLA ? QUICK : 0;
+  // stadium area of Ahvenisto alone. All of Rapla had it for half an hour on 23 Dec 2026: simulated KART laps on keys came out 1 to 4 s
+  // slower with it in powerful cars and drift scores half as high again and more, and Martin: "if it has impact on current lap times,
+  // then leave it". ?opprate=N another figure, 0 the game's own, as in every other city: there and in Rapla, the whole city.
+  const QUICK = 90, quick = params.has('opprate') ? Math.min(400, +params.get('opprate')) || 0 : 0;
   if ((RAPLA || HML) && quick > 0) world.oppRate = quick * Math.PI / 180;
-  // (?oppfrom=20: only from 20 degrees of slide on, whole from 40. A trial: simulated KART laps on keys come out 1 to 4 s slower with it
-  // from the first degrees on in powerful cars, a tap against a small slide turning the wheels too far)
+  // (?oppfrom=20 with it: only from 20 degrees of slide on, whole from 40, to try)
   if ((RAPLA || HML) && +params.get('oppfrom') > 0) world.oppFrom = Math.min(60, +params.get('oppfrom')) * Math.PI / 180;
   if (params.get('opplock') !== '0') {
     const kart = { all: 60, rwd: 70, hot: 85 }, town = 50, own = ['opplock', 'rwdlock', 'hotlock'].some((k) => params.has(k));

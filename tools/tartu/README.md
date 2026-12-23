@@ -100,6 +100,15 @@ them, none by the lap, none without the switch), `node tools/toome-parity.mjs` (
 tools/tartu/house-shots.mjs <dir> [names]` (pictures; `DPR=2` for showing), `node tools/freeze-profile.cjs route=karlova (and `oldtown`)
 q="fin=1&city=tartu"` (and `touch`).
 
+## The song festival grounds
+
+`<python with bpy> tools/tartu/blender/laululava.py` (3 s) writes the models (`public/data/tartu/bake/laululava.bin`) and the numbers a car meets
+(`src/world/tartu/laululavaplan.json`). Everything is in the arch's own frame (u away from the benches, v to the right, y the map's height); its roof
+is a polynomial of the laser's points, its rows, walls and edges are tables read from them. What no air photo shows is a guess: the arch's
+underside (panels) and the walls under it. `tools/bakelab.html?city=tartu&fin=1&name=tartu/bake/laululava&models=shell,hall&ground=0.3`
+shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q="fin=1&city=tartu"` (and
+`touch`), `node tools/phone-lap-memory.cjs track=laululava q="fin=1&city=tartu"`.
+
 ## Another city: Pärnu
 
 `tools/tartu/frame.py` holds what is a city's own: its frame in the national grid, its map's folder, the squares, the laser

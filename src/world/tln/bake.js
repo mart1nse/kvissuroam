@@ -5,6 +5,7 @@
 // pictures of real stones of src/world/tiles.js; 'glass': windows, which src/glass.js mirrors; 'paint': lacquer and cloth; 'net',
 // 'sheet': strings and thin shells seen from both sides; 'milk': milky glass; 'lawn': grass; 'lamp': lit of its own). The shade where shapes meet is in the corners' colours, so there
 // is no picture to load and a phone has it too. A corner is 24 bytes on the card.
+// (another city's folder: the name with its way from that city's data, 'tartu/bake/laululava')
 //
 //   askBake('velodrome');                                   // the file, asked for before it is needed
 //   const M = yield* bakedModels('velodrome');              // in a job: { grandstand: [{ part, geo }...], ... } or null
@@ -22,7 +23,7 @@ export function askBake(name) {
   let got = asked.get(name);
   if (got) return got;
   asked.set(name, (got = { buf: undefined }));
-  fetch(`${DATA}bake/${name}.bin`).then((r) => {
+  fetch(`${DATA}${name.includes('/') ? name : `bake/${name}`}.bin`).then((r) => {
     if (!r.ok) throw new Error(`${r.status}`);
     // (a server that says the file is gzipped has it unpacked already)
     return r.arrayBuffer();

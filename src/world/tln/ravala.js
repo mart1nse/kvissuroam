@@ -26,6 +26,7 @@ import { TALLINN } from '../../city.js';
 import { Parts } from '../../race/landmarks.js';
 import { skinHouses } from '../houseskin.js';
 import { plainColours } from './culture.js';
+import { remastered } from './remaster.js';
 import * as plant from '../plantings.js';
 
 const S76 = { sec: '-7_6', x0: -5280, z0: 3040 };
@@ -218,7 +219,7 @@ const HOUSES = [
   { name: 'Maakri torn', glass: true, ...S76, base: 456, at: [-4869, 3375], r: 55, spec: PLAIN, walls: [ALL(maakriWall)] },
   { name: 'Maakri 19', ...S76, base: 405, at: [-4899, 3388], r: 35, spec: { ...PLAIN, wall: [146, 64, 46] }, walls: [ALL(brickWall)] },
   { name: 'Tornimäe towers', glass: true, ...S76, base: 453, at: [-4804, 3416], r: 60, spec: PLAIN, walls: [ALL(tornimaeWall)] },
-];
+].filter((H) => !(remastered('citytowers') && [506, 269, 456, 453].includes(H.base)));       // (those four are Blender's in the remaster)
 // the colours the map's own walls and roofs take (seen where the painted walls do not reach: roofs, parapets)
 const COLOURS = [
   { base: 506, pts: [[-4975, 3352], [-5000, 3360], [-4950, 3340], [-4960, 3370]], wall: 0xe8ebec, roof: 0x8f9499 },

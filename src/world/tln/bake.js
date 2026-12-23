@@ -83,6 +83,8 @@ export function bakeMat(part, kind = '') {
   else if (part === 'floor') m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'concrete');
   else if (part === 'lawn') m = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex() });
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  // (a glass tower's wall: windows with rooms behind them, a picture in its own colours, all of it mirroring)
+  else if (part === 'panes') { m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part); m.userData.glassWin = true; }
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)

@@ -296,9 +296,35 @@ FENCE = At(V, (-8147.9, 13729.3), (-8.6, -6.6), 38.6)
 def boards(k): fence(k, [(-1.6, 0), (12.2, 0)], k.ground, 1.55, 0x83786e, 'level', 'vf', 2.3, 0x5c524c, board=0.15, gap=0.05, over=0.04)
 
 
+FOOTING = At(V, (-8131, 13707), (0.7027, 0.7115), 38.3)
+SPRUCE = At(V, (-8169.85, 13735.6), (0.8825, -0.4704), 38.3)
+CLOUDS = ((-0.75, 0.1, 0.95), (0.62, 0.35, 0.8), (-0.2, -0.55, 1.18), (0.35, -0.15, 1.5), (-0.4, 0.45, 1.42), (0.02, 0.05, 1.86))       # (src/world/rongu/gardens.js plants a clump on each)
+
+
+def footing(k):
+    """The white foundation of a house not built yet, at the corner of the mown field: walls as low as a knee, one across the middle."""
+    W = spot(FOOTING); P = [W(*p) for p in ((-8134.07, 13699.76), (-8126.31, 13707.62), (-8131.77, 13713.02), (-8135.26, 13709.49), (-8135.41, 13707.51), (-8138.62, 13704.26))]
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])) > 0: P.reverse()
+    top, w, n, col = max(k.ground(*p) for p in P) + 0.42, 0.3, len(P), 0xd9d5cd
+    lay = slabs(col, 1.25, 0.24, 'ft', 0.05, 0.006, 0.86, old=0xb9b1a4, off=0.4)
+    for i in range(n):
+        a, b, c = P[i], P[(i + 1) % n], P[(i + 2) % n]; f = Face(a, b); bend = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); e = f.len + (w if bend > 0 else -w)
+        f.block(k, 'wall', 0, e, -w, -0.004, -0.5, top, col, 0.012); lay(k, f, 0, min(e, f.len), top - 0.62, top - 0.014, [], None, 0.0)
+    a, b = [tuple((p + q) / 2 for p, q in zip(P[i], P[j])) for i, j in ((0, 1), (3, 4))]; Face(a, b).block(k, 'wall', 0.25, Face(a, b).len - 0.25, -w / 2, w / 2, -0.5, top - 0.004, shade(col, 0.97), 0.012)
+
+
+def stems(k):
+    """The garden spruce cut in clouds: bare bent stems from one foot, a clump's twigs at the end of each."""
+    W = lambda x, z: spot(SPRUCE)(-8169.85 + x, 13735.6 + z); y = k.ground(0, 0); bark = 0x7a5f4e
+    tube(k, [(0, 0, y - 0.2), (0.05, 0.03, y + 0.35), (-0.04, 0.05, y + 0.85), (0.03, 0.0, y + 1.75)], 0.055, bark, 7, 'wood')
+    for i, (x, z, h) in enumerate(CLOUDS[:-1]):
+        s, r = W(x, z); y0 = y + 0.18 + 0.13 * i; m = 0.55
+        tube(k, [(0, 0.02, y0), (s * 0.35, r * 0.35, y0 + (h - y0 + y) * 0.2), (s * 0.8, r * 0.8, y0 + (h - y0 + y) * m), (s, r, y + h)], 0.03, shade(bark, 0.9 + 0.05 * i), 6, 'wood')
+
+
 VAHE = [unit('house', HOUSE, vahe8, (6.7, 5, 0), (-3, 17, -3, 14)), unit('barn', BARN, redbarn, (9, 2, 0), (-6, 24, -7, 12)), unit('shed', SHED, longshed, (8, 3.6, 0), (-3, 19, -4, 11)), unit('gate', GATE, gate, (2, 0, 0), (-2, 6, -3, 3)),
         unit('boards', FENCE, boards, (5.3, 0, 0), (-3, 14, -2, 2)), unit('garden', GARDEN, garden, (0, 0, 0), (-14, 14, -14, 14)), unit('canopy', CANOPY, canopy, (0, 0, 0), (-6, 6, -6, 6)),
-        unit('beds', BEDS, beds, (0, 0, 0), (-8, 8, -5, 5))]
+        unit('beds', BEDS, beds, (0, 0, 0), (-8, 8, -5, 5)), unit('footing', FOOTING, footing, (0, 0, 0), (-8, 8, -8, 8)), unit('stems', SPRUCE, stems, (0, 0, 0), (-2, 2, -2, 2))]
 
 
 # ================================================================== Põllu tn 9: the cream house with the brown dormer, its garage and the dark fence
@@ -416,9 +442,9 @@ POLLU9 = [unit('house', P9, pollu9, (6, 5, 0), (-3, 14, -3, 13)), unit('garage',
 
 # ================================================================== the old timber house at the corner of Pargi and Kooli (Pargi tn 7a) with its barn, and the substation across
 O = Ground('pargi7', (-8250.0, 13555.0), (0.5135, 0.8581), 44.0)
-TIMBER, TIMOLD = 0x9a918a, 0x6a605c
+TIMBER, TIMOLD = 0xb4ada6, 0x857c76
 P7, P7B, SUB = At(O, (-8228.24, 13546.08), (0.5135, 0.8581), 43.86), At(O, (-8212.7, 13535.1), (0.5306, 0.8476), 43.13), At(O, (-8290.82, 13569.41), (0.7647, -0.6444), 44.38)
-OLDROOF = dict(col=0x837b7a, old=0x8d5a50, amt=0.65, tone=0.14)
+OLDROOF = dict(col=0x8f8885, old=0x966e60, amt=0.5, tone=0.14)
 
 
 def worn_win(k, f, h, seed, us=2, col=0xa7a09a, broken=(), cas=None, casw=0.09, sill=True):
@@ -428,7 +454,7 @@ def worn_win(k, f, h, seed, us=2, col=0xa7a09a, broken=(), cas=None, casw=0.09, 
 
 
 def timber7(k):
-    log, up_ = lap(TIMBER, TIMOLD, 'p7', 0.15, 0.24, lean=0.018), upright(0xa09788, 0x776c60, 'p7g', 0.16, 0.26); front, right, back, left = box4(0, 12.19, 0, 9.08); lo = -0.4; st = plaster(0x8f8882, 0x6d6763, 'p7s', 0.8, 0.2, 'stone')
+    log, up_ = lap(TIMBER, TIMOLD, 'p7', 0.15, 0.24, lean=0.018), upright(0xb9b2a7, 0x90867b, 'p7g', 0.16, 0.22); front, right, back, left = box4(0, 12.19, 0, 9.08); lo = -0.4; st = plaster(0x8f8882, 0x6d6763, 'p7s', 0.8, 0.2, 'stone')
     H = lambda r: 3.17 + 0.955 * r if r < 4.7 else 7.66 - 0.905 * (r - 4.7)
     a = [(0.95, 1.95, 1.05, 2.4), (3.85, 4.85, 1.0, 2.4), (6.75, 7.75, 0.95, 2.4), (9.75, 10.9, 0.95, 2.42)]
     wall(k, front, 0, 12.19, [(-0.9, 0.2, st), (0.2, 3.6, log)], a)
@@ -437,7 +463,7 @@ def timber7(k):
     g = [(1.7, 2.6, 1.0, 2.35), (5.9, 6.8, 1.0, 2.35)]; gh = lambda s: H(s) - 0.1
     wall(k, left, 0, 9.08, [(-0.9, 0.2, st), (0.2, 3.35, log)], g, top(gh, 4.7)); wall(k, left, 0, 9.08, [(3.35, 7.6, up_)], [(4.0, 4.9, 3.6, 5.6)], top(gh, 4.7), 0.03); left.block(k, 'wood', 0, 9.08, 0.02, 0.09, 3.28, 3.38, 0x7f766c, 0.01)
     for i, h in enumerate(g): worn_win(k, left, h, ('p7l', i))
-    door(k, left, (4.0, 4.9, 3.6, 5.6), 0x958b7e, None, seed='p7hatch', deep=0.03, handle=0, d=0.03)
+    door(k, left, (4.0, 4.9, 3.6, 5.6), 0xb0a89e, None, seed='p7hatch', deep=0.03, handle=0, d=0.03)
     g2 = [(2.2, 3.1, 1.0, 2.35), (6.2, 7.1, 1.0, 2.35), (4.2, 5.0, 4.5, 5.5)]; wall(k, right, 0, 9.08, [(-0.9, 0.2, st), (0.2, 3.35, log), (3.35, 7.6, up_)], g2, top(lambda s: H(9.08 - s) - 0.1, 4.38))
     for i, h in enumerate(g2): worn_win(k, right, h, ('p7r', i), broken=((1, 0),) if i == 2 else ())
     b = [(2.0, 3.0, 1.0, 2.35), (5.2, 6.15, 0.2, 2.2), (8.3, 9.3, 1.0, 2.35)]; wall(k, back, 0, 12.19, [(-0.9, 0.2, st), (0.2, 3.05, log)], b); worn_win(k, back, b[0], 'p7b0'); worn_win(k, back, b[2], 'p7b1'); door(k, back, b[1], 0x857a70, 0x8d847e, seed='p7bd', handle=0)
@@ -445,7 +471,7 @@ def timber7(k):
     x0, x1, R0, R1 = -0.35, 12.55, -0.45, 9.55
     slope(k, [(x0, R1, H(R1)), (x1, R1, H(R1)), (x1, 4.7, 7.66), (x0, 4.7, 7.66)], 'eternit', (0, 0.9, 1), 'p7a', **OLDROOF); slope(k, [(x1, R0, H(R0)), (x0, R0, H(R0)), (x0, 4.7, 7.66), (x1, 4.7, 7.66)], 'eternit', (0, -0.95, 1), 'p7c', **OLDROOF); eaves(k, x0, x1, R0, R1, 4.7, H, 0, 12.19, 0, 9.08, 0x857c74, t=0.12, ridge=0x7a7070)
     # the wide dormer to the road, two windows of three lights in it
-    d0, d1, rf = 2.85, 8.35, 8.3; f = Face((d0, rf), (d1, rf)); T_ = lambda r: 6.24 + 0.355 * (8.95 - r); w = [(0.4, 2.15, 4.75, 6.05), (3.15, 4.95, 4.75, 6.05)]; dw = upright(0xa8a09a, 0x827974, 'p7d', 0.14, 0.2)
+    d0, d1, rf = 2.85, 8.35, 8.3; f = Face((d0, rf), (d1, rf)); T_ = lambda r: 6.24 + 0.355 * (8.95 - r); w = [(0.4, 2.15, 4.75, 6.05), (3.15, 4.95, 4.75, 6.05)]; dw = upright(0xbeb7b1, 0x988f89, 'p7d', 0.14, 0.18)
     wall(k, f, 0, d1 - d0, [(4.3, 6.4, dw)], w); f.block(k, 'wood', -0.03, d1 - d0 + 0.03, 0, 0.05, 4.42, 4.52, 0x9b928b, 0.006)
     for i, h in enumerate(w): worn_win(k, f, h, ('p7d', i), 3, 0xbab4ae, ((0, 0),) if i == 0 else ())
     for fc, r_ in ((Face((d0, 5.55), (d0, rf)), lambda s: 5.55 + s), (Face((d1, rf), (d1, 5.55)), lambda s: rf - s)):
@@ -456,11 +482,11 @@ def timber7(k):
 
 
 def barn7(k):
-    old = upright(0x9d958d, 0x746b66, 'b7', 0.16, 0.26); front, right, back, left = box4(0, 10.27, 0, 10.44); H = lambda r: 2.78 + 0.335 * r if r < 3.4 else 3.92 + 1.02 * (r - 3.4) if r < 6.9 else 7.49 - 0.9 * (r - 6.9); lo = -0.9
-    a = [(1.4, 3.6, 1.2, 2.1), (6.3, 8.6, 0.6, 2.7)]; wall(k, front, 0, 10.27, [(lo, 4.25, old)], a); worn_win(k, front, a[0], 'b7a', 3, 0xb5aea8, ((0, 0),)); door(k, front, a[1], 0x978d84, None, seed='b7d', leaves=2, handle=0, deep=0.03)
+    old = upright(0xb8b1aa, 0x8c837d, 'b7', 0.16, 0.22); front, right, back, left = box4(0, 10.27, 0, 10.44); H = lambda r: 2.78 + 0.335 * r if r < 3.4 else 3.92 + 1.02 * (r - 3.4) if r < 6.9 else 7.49 - 0.9 * (r - 6.9); lo = -0.9
+    a = [(1.4, 3.6, 1.2, 2.1), (6.3, 8.6, 0.6, 2.7)]; wall(k, front, 0, 10.27, [(lo, 4.25, old)], a); worn_win(k, front, a[0], 'b7a', 3, 0xb5aea8, ((0, 0),)); door(k, front, a[1], 0xb3aca3, None, seed='b7d', leaves=2, handle=0, deep=0.03)
     gh = top(lambda s: H(s) - 0.1, 3.4, 6.9); wall(k, left, 0, 10.44, [(lo, 7.45, old)], [(6.3, 7.4, 4.3, 5.9), (7.6, 9.6, 0.5, 2.7), (4.2, 5.2, 0.9, 2.6)], gh)
-    door(k, left, (6.3, 7.4, 4.3, 5.9), 0x8b8178, None, seed='b7h', deep=0.03, handle=0); door(k, left, (7.6, 9.6, 0.5, 2.7), 0x978d84, None, seed='b7g', leaves=2, handle=0, deep=0.03); door(k, left, (4.2, 5.2, 0.9, 2.6), 0x8b8178, None, seed='b7i', handle=0, deep=0.03)
-    wall(k, right, 0, 10.44, [(lo, 7.45, old)], (), top(lambda s: H(10.44 - s) - 0.1, 3.54, 7.04)); wall(k, back, 0, 10.27, [(lo, 2.7, old)], [(3.0, 5.4, 0.3, 2.4)]); door(k, back, (3.0, 5.4, 0.3, 2.4), 0x8b8178, None, seed='b7b', leaves=2, handle=0, deep=0.03)
+    door(k, left, (6.3, 7.4, 4.3, 5.9), 0xa9a198, None, seed='b7h', deep=0.03, handle=0); door(k, left, (7.6, 9.6, 0.5, 2.7), 0xb3aca3, None, seed='b7g', leaves=2, handle=0, deep=0.03); door(k, left, (4.2, 5.2, 0.9, 2.6), 0xa9a198, None, seed='b7i', handle=0, deep=0.03)
+    wall(k, right, 0, 10.44, [(lo, 7.45, old)], (), top(lambda s: H(10.44 - s) - 0.1, 3.54, 7.04)); wall(k, back, 0, 10.27, [(lo, 2.7, old)], [(3.0, 5.4, 0.3, 2.4)]); door(k, back, (3.0, 5.4, 0.3, 2.4), 0xa9a198, None, seed='b7b', leaves=2, handle=0, deep=0.03)
     x0, x1, R1 = -0.3, 10.6, 10.85; kw = dict(OLDROOF); tar = dict(col=0x44464c, old=0x5a5c62, amt=0.6, tone=0.1); rust = dict(col=0xa0685a, old=0x8a8480, amt=0.8, tone=0.1)
     for i, (p, q, m, c) in enumerate(((x0, 0.9, 'eternit', kw), (0.9, 2.15, 'felt', tar), (2.15, x1, 'eternit', kw))): slope(k, [(p, R1, H(R1)), (q, R1, H(R1)), (q, 6.9, 7.49), (p, 6.9, 7.49)], m, (0, 0.9, 1), ('b7r', i), **c)
     for i, (p, q, m, c) in enumerate(((x1, 6.4, 'eternit', kw), (6.4, 5.2, 'felt', tar), (5.2, x0, 'eternit', kw))): slope(k, [(p, 3.4, 3.92), (q, 3.4, 3.92), (q, 6.9, 7.49), (p, 6.9, 7.49)], m, (0, -1.02, 1), ('b7s', i), **c)

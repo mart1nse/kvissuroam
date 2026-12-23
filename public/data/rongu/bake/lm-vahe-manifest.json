@@ -1,12 +1,12 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 624098,
- "hash": "2758a1632a4b",
+ "bytes": 625030,
+ "hash": "767d4a03f70e",
  "triangles": {
-  "house": 6220,
-  "barn": 8208,
-  "shed": 3534,
+  "house": 6222,
+  "barn": 8226,
+  "shed": 3542,
   "gate": 1688,
   "boards": 336,
   "garden": 2171,

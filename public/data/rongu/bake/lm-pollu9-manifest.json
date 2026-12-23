@@ -1,11 +1,11 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 263648,
- "hash": "cc2ca25fc3d2",
+ "bytes": 263952,
+ "hash": "34a050d46499",
  "triangles": {
-  "house": 4308,
-  "garage": 2722,
+  "house": 4310,
+  "garage": 2728,
   "fence": 2358,
   "corner": 270
  }

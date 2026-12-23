@@ -22,7 +22,7 @@ R, S, T, noise, dense = marks.R, marks.S, marks.T, marks.noise, marks.dense
 from landmarks import GLASS, Face, bar_on, cuts, mix, mould, quad, rnd      # noqa: E402
 from street import pipe, shade, turned                            # noqa: E402
 
-PIECES = ('wall', 'wood', 'stone', 'brick', 'glass', 'clear', 'lit', 'trim')
+PIECES = ('wall', 'wood', 'board', 'stone', 'brick', 'glass', 'clear', 'lit', 'trim')
 
 
 class Ground:
@@ -125,8 +125,8 @@ def lap(col, old=None, seed=0, pitch=0.16, tone=0.12, to='wood', amt=0.8, lean=0
     return fn
 
 
-def upright(col, old=None, seed=0, pitch=0.15, tone=0.16, to='wood', amt=0.8, joint=0.009):
-    """Boards standing side by side, a dark line where two meet."""
+def upright(col, old=None, seed=0, pitch=0.15, tone=0.16, to='board', amt=0.8, joint=0.009):
+    """Boards standing side by side, a dark line where two meet (board: wood whose grain runs upwards)."""
     t = worn(col, old if old is not None else shade(col, 0.82), seed, amt)
 
     def fn(k, f, s0, s1, y0, y1, holes, lo, d):
@@ -241,10 +241,10 @@ def door(k, f, h, col, cas=None, casw=0.1, deep=0.07, seed=0, d=0.0, style='plan
     a, b, y0, y1 = h; g = d - deep; T.hollow(k, f, a, b, y0, y1, d, deep, frame if frame is not None else cas if cas is not None else col)
     if light:
         win(k, f, (a, b, y1 - light, y1), frame if frame is not None else col, None, deep=deep - 0.01, us=max(1, round((b - a) / 0.45)), seed=(seed, 'l'), d=d, edge=0.05); y1 -= light
-    w = (b - a) / leaves
+    w = (b - a) / leaves; f.rect(k, 'wall', a, b, y0, y1, g, shade(col, 0.22))                                   # (dark between the leaves)
     for i in range(leaves):
         p, q = a + w * i + 0.012, a + w * (i + 1) - 0.012; G = [(p + (q - p) * glass[0], p + (q - p) * glass[1], y0 + (y1 - y0) * glass[2], y0 + (y1 - y0) * glass[3])] if glass else []
-        if style == 'planks': upright(col, seed=(seed, i), pitch=0.13, tone=0.14, to=to, amt=0.5)(k, f, p, q, y0, y1, G, None, g + 0.02)
+        if style == 'planks': upright(col, seed=(seed, i), pitch=0.13, tone=0.14, to='board' if to == 'wood' else to, amt=0.5)(k, f, p, q, y0, y1, G, None, g + 0.02)
         else: T.plain(k, f, p, q, y0, y1, g + 0.02, col, G, to, 0.0, (seed, i), 9.0)
         if style == 'panel':
             for c, e in ((0.07, 0.4), (0.5, 0.92)):

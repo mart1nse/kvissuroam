@@ -1,0 +1,10 @@
+# Tapa's parking bays, read off the air photo by eye (tools/attach/zebras.py): ax az bx bz lines length turn
+15583 2404.6 15656 2391.6 28 5 90                # on Valve, before the flats, towards the station
+15905.4 2487 15912 2522.4 14 4.8 -90              # the new shop hall's, along Pikk
+15769.8 2523 15777.8 2582.5 23 4.9 -90            # the old one's, along its front
+15779.9 2527.6 15783 2563 14 9.4 -90              # and its middle, a car to each side
+15803 2528.6 15806.4 2556 11 4.6 90
+15631 2917.2 15652 2904.2 9 5 90                  # the culture house, on Hommiku puiestee
+16054.5 3176.5 16045.6 3185.6 5 5.4 -106          # the shop on Paide maantee: by its end wall
+16057.6 3180.2 16041 3196.6 9 10 -90              # the double row
+16070 3189.5 16061 3199.6 5 5.6 -90               # and by the fence

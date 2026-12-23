@@ -71,7 +71,9 @@ function block(world, [x, z, a, l, w, low, top]) {
 
 export function createRemaster(scene, world, { shadows = true } = {}) {
   if (!ON) return null;
-  for (const A of Object.values(AREAS)) for (const b of A.blocks || []) block(world, b);
+  const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
+  for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
+  if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
   const group = still(new THREE.Group());
   scene.add(group);
   const areas = Object.entries(AREAS).map(([name, A]) => ({ name, at: A.at, asked: false, built: false, done: false }));

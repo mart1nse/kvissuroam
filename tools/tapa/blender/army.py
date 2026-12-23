@@ -1,6 +1,6 @@
 """What is parked about Tapa's army base, made in Blender (Martin, 23 Dec 2026: "adding some blendered vehicles etc"): a
 covered truck, the same truck with an open bed, an off-roader, a wheeled and a tracked armoured carrier, a trailer, a
-container, a stack of crates, a camouflage net on poles.
+container and a stack of crates.
 
     /path/to/python-with-bpy tools/tapa/blender/army.py [only=truck,offroader]     (writes public/data/tln/bake/army.bin; half a minute)
 

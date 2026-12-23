@@ -146,7 +146,8 @@ if (need) {
   idB = await B.evaluate(() => __game.mp().id);
 }
 const drive = async (p = A) => { if (await p.evaluate(() => __game.mode === 'menu')) { await p.click('#drive'); await until(p, () => __game.mode === 'drive', 8000); } };
-const garage = async (p = A) => { if (await p.evaluate(() => __game.mode === 'drive')) await p.keyboard.press('KeyG'); await until(p, () => __game.mode === 'menu', 5000); await sleep(500); };
+// (not while DRIVE's own loading bar is up: G does nothing then)
+const garage = async (p = A) => { await until(p, () => !document.body.classList.contains('drivego'), 25000); if (await p.evaluate(() => __game.mode === 'drive')) await p.keyboard.press('KeyG'); await until(p, () => __game.mode === 'menu', 5000); await sleep(500); };
 // (does the car move when driven: with nothing drawn meanwhile, as a headless page draws Pärnu at two frames a second
 // and the car's clock goes by the frames, a third of a metre in these seconds)
 const moves = async () => {

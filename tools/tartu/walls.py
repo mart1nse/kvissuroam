@@ -16,9 +16,16 @@ DATA = frame.DATA
 S, GRID0 = frame.S, frame.GRID0
 
 
+def file_of(k):
+    """A map square's file: the one made again with the town past the city's old edge, where there is one (tools/attach/publish.py)."""
+    f = os.path.join('sec', f'{k[0]}_{k[1]}.kvs')
+    again = [os.path.join(frame.PUBLIC, t, f) for t, v in frame.TOWNS.items() if v[0] == frame.HOME]
+    return next((a for a in again if os.path.exists(a)), os.path.join(DATA, f))
+
+
 def load(k):
     """A map square: its houses' corners in game metres, its ground."""
-    d = gzip.open(os.path.join(DATA, 'sec', f'{k[0]}_{k[1]}.kvs')).read()
+    d = gzip.open(file_of(k)).read()
     hn, sn, dn, nv, nt = struct.unpack('<4s7I', d[:32])[1:6]
     H = np.frombuffer(d, '<u2', hn * hn, 32).reshape(hn, hn) * 0.01 - 100.0
     o = 32 + hn * hn * 2 + sn * sn + dn * dn

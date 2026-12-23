@@ -38,17 +38,14 @@ export function stadiumShare(x, z) {
   return Math.max(0, Math.min(1, (REACH - Math.sqrt(d2)) / FADE));
 }
 
-// How fast the wheels turn against a slide on keys, buttons and a pad there, degrees a second (physics.js world.oppRate; a
-// steering wheel has its own hand). A key is all or nothing, and the game winds the wheels on at 35 degrees a second at 45 km/h,
-// 26 at 60 and 22 from 80 on, while the tail of a powerful car goes out at 65: at the speeds of this layout the angle got away
-// before the wheels were there, whatever the lock. Martin, 23 Dec 2026: "simulate the locks and steering speed with keyboard on
-// off nature": the figures in tools/fin/README.md.
-export const RATE = 90;
-
 // The town's lock (degrees, every car alike) and the area's (Rapla's: every car, a rear-drive one, a powerful rear-drive one)
-// put into the world for the car at x, z, and the area's steering speed (rate; null: whatever the world has stays). Out of the
-// area all three figures are the town's and the speed is the game's own, so the physics work out what they do without any of it.
-export function stadiumLock(world, town, area, rate = RATE) {
+// put into the world for the car at x, z, and how fast the wheels turn against a slide there on keys, buttons and a pad (rate,
+// degrees a second: QUICK in src/main.js; physics.js world.oppRate; null: whatever the world has stays). A key is all or
+// nothing, and the game winds the wheels on at 35 degrees a second at 45 km/h, 26 at 60 and 22 from 80 on, while the tail of a
+// powerful car goes out at 65: at the speeds of this layout the angle got away before the wheels were there, whatever the lock.
+// Martin, 23 Dec 2026: "simulate the locks and steering speed with keyboard on off nature": the figures in tools/fin/README.md.
+// Out of the area all three locks are the town's and the speed is the game's own, so the physics work out what they do without any of it.
+export function stadiumLock(world, town, area, rate) {
   return (x, z) => {
     const k = stadiumShare(x, z);
     if (rate !== null) world.oppRate = rate * k * Math.PI / 180;

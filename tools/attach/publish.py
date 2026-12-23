@@ -205,6 +205,20 @@ for k in ('walls', 'decks'):
     S = {flat(v) for v in had[k]}
     pts = {end((v['pts'] if isinstance(v, dict) else v)[0]) for v in had[k]}
     add[k] = [v for v in vec[k] if flat(v) not in S and end((v['pts'] if isinstance(v, dict) else v)[0]) not in pts]
+# (what lies inside the city's own outline the city has: the same pond came again 2.5 m higher, a path got a bridge, 23 Dec 2026)
+EDGE = read(CITY, 'meta.json')['boundary']
+def inside(x, z):  # noqa
+    r, j = False, len(EDGE) - 1
+    for i, a in enumerate(EDGE):
+        b = EDGE[j]
+        if (a[1] > z) != (b[1] > z) and x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]:
+            r = not r
+        j = i
+    return r
+corners = lambda v: v if isinstance(v, list) else v['pts'] if 'pts' in v else v['outer'] if 'outer' in v else [q for p in v['polys'] for q in p['outer']]  # noqa
+for k in add:
+    had_at = {(round(q[0]), round(q[1])) for v in had.get(k) or [] for q in corners(v)}      # (a wide area cut at another window: most of its corners are the city's)
+    add[k] = [v for v in add[k] if sum(inside(q[0], q[1]) for q in corners(v)) < 0.9 * len(corners(v)) and sum((round(q[0]), round(q[1])) in had_at for q in corners(v)) < 0.7 * len(corners(v))]
 print({k: len(v) for k, v in add.items()}, 'for the whole map', write(OWN, 'vectors.json', add) // 1024, 'KB')
 
 # ---------------------------------------------------------------- props, signs, wall colours into the squares' files

@@ -19,9 +19,15 @@ neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` be
 5. `publish.py WORK public/data public/data/<town> DTM_25m_eesti.tif`: the new squares' own files beside the city's (no other page's `meta.json` lists them), what is
    the whole map's into the town's folder. The old squares' ground stays; the new runs into it over 60 m.
 6. `node tools/bake/ortho-ktx2.mjs public/data/ortho public/data/<town>/ortho` and `python3 tools/bake/overview-small.py public/data/<town>/ortho`.
-7. The houses, kerbs, fences and plants by the city's own tools with `CITY=<town>` (`tools/tartu/README.md`, last section).
+7. Trees where the Land Board's single-tree list has none (Elva's ends at N 6 446 853, half way through Rõngu): `laser_trees.py`, off the low
+   laser flight. Look at a picture of the list over the map before believing it: a bake does not notice.
+8. `ground.py`: the flight's black shadows and white yards out of the town's ground photo, and the yards' paving, gravel and earth into the
+   squares. Then 6 again (and `overview-small.py`).
+9. The houses, kerbs, fences and plants by the city's own tools with `CITY=<town>` (`tools/tartu/README.md`, last section).
+10. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front, KEVILI's grain terminal; `src/world/rongu/marks.js`).
 
 The game reads the town's folder in `src/world/attached.js`, `data.js`, `terrain.js` (the far photo) and `bigmap.js`; the towns' names are in `TOWN_OF`
 (`src/city.js`) and in `tools/vite-vectors.mjs` (the far ground's heights packed).
 
-Checks: `node tools/attach/files-test.mjs` (a page without the town asks for none of it), `node tools/attach/shots.mjs <dir> name:x,z,bearing`.
+Checks: `node tools/attach/files-test.mjs` (a page without the town asks for none of it), `node tools/attach/shots.mjs <dir> name:x,z,bearing`,
+`node tools/rongu/shots.mjs <dir>` (the town's views), `freeze-profile.cjs route=rongu q=fin=1&city=tartu`.

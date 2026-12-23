@@ -894,6 +894,27 @@ export function createAudio() {
     for (const [f, l] of [[523.25, 1], [659.25, 0.7], [783.99, 0.6]]) horn(f, t0 + 0.4, 0.9, l);
   }
 
+  // through the portal on a highway out of the city (src/world/portal.js): air drawn in and let go, a tone that bends down under
+  // it and a soft high shimmer after, about a second; the faster the car, the quicker and the brighter. v in m/s.
+  function portal(v = 20) {
+    if (!ctx || ctx.state !== 'running' || !noiseBuf) return;
+    const t0 = ctx.currentTime + 0.01, k = Math.min(1, Math.max(0, v / 45)), out = ctx.createGain(), peak = 0.10 - 0.04 * k;
+    out.gain.value = 0.16 + 0.12 * k; out.connect(master);
+    const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), ag = ctx.createGain();
+    air.buffer = noiseBuf; air.loop = true; band.type = 'bandpass'; band.Q.value = 1.1;
+    band.frequency.setValueAtTime(380, t0); band.frequency.exponentialRampToValueAtTime(2300 + 1500 * k, t0 + peak); band.frequency.exponentialRampToValueAtTime(260, t0 + 0.95);
+    ag.gain.setValueAtTime(0.0008, t0); ag.gain.exponentialRampToValueAtTime(1, t0 + peak); ag.gain.exponentialRampToValueAtTime(0.0008, t0 + 1);
+    air.connect(band); band.connect(ag); ag.connect(out); air.start(t0, Math.random()); air.stop(t0 + 1.02);
+    const tone = (type, f0, f1, dur, level, at = 0) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + at;
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(level, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+    };
+    tone('sine', 210, 48, 0.75, 0.9);
+    [880, 1318.5, 1760].forEach((f, i) => tone('sine', f, f * 1.02, 0.9 - i * 0.12, 0.10 - i * 0.02, 0.09 + i * 0.07));
+  }
+
   // disc golf putts on the Sireli lawn: 'chains' (the disc rattles into the chains and drops into the cage),
   // 'clang' (it glances off the cage or the top band), 'thud' (it lands on the grass). level 0..1 by distance.
   function putt(kind, level = 1) {
@@ -952,7 +973,7 @@ export function createAudio() {
   }
 
   return {
-    start, update, updateRemotes, updateSpace, chime, beep, drift, fanfare, putt, smash, plunge, wood, rubber, panel,
+    start, update, updateRemotes, updateSpace, chime, beep, drift, fanfare, portal, putt, smash, plunge, wood, rubber, panel,
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     get kerb() { return rattle ? rattle.state : null; },     // (for tests: the kerb rattle's last step)

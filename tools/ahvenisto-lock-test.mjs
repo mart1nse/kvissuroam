@@ -4,15 +4,16 @@
 //  - in place: a car taken out of the area and into it by each way there is (H, R, a jump on the map, the AHVENISTO button,
 //    the garage's DRIVE, another car, watching somebody and jumping to them, driving over the line), the figures the physics
 //    read and how far the wheels really turn against a slide there, for a powerful rear-drive car, a tame one and a 4WD one;
+//  - Rapla on the page everybody plays: its lock and the quick steering everywhere, ?opprate=0 the old steering;
 //  - from city to city: by the city button and by the garage, to each of the other four and back, each page with its own.
-//   npm run build, then node tools/ahvenisto-lock-test.mjs [only=inplace,trips,trips2] [port=]   (starts wrangler dev on 8795 itself; some 4 minutes)
+//   npm run build, then node tools/ahvenisto-lock-test.mjs [only=inplace,rapla,trips,trips2] [port=]   (starts wrangler dev on 8795 itself; some 4 minutes)
 import { createRequire } from 'module';
 import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { stadiumShare } from '../src/race/ahvlock.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
-const ONLY = arg.only ? arg.only.split(',') : ['inplace', 'trips', 'trips2'];
+const ONLY = arg.only ? arg.only.split(',') : ['inplace', 'rapla', 'trips', 'trips2'];
 const PORT = +(arg.port || 8795), base = `http://127.0.0.1:${PORT}`, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const J = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 let bad = 0;
@@ -49,7 +50,7 @@ async function open(name, q, car) {
   p.errs = []; p.on('pageerror', (e) => p.errs.push(String(e.message).slice(0, 300)));
   await p.addInitScript((n) => { if (!localStorage.getItem('kvissuroam.name')) localStorage.setItem('kvissuroam.name', n); }, name);
   await p.addInitScript(still);
-  await p.goto(`${base}/?q=low&trees=old&hidden=1&fin=1&${q}`, { timeout: 240000 });
+  await p.goto(`${base}/?q=low&trees=old&hidden=1&${/^fin=/.test(q) ? '' : 'fin=1&'}${q}`, { timeout: 240000 });
   await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
   await p.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
   await driving(p); await settle(p);
@@ -58,7 +59,7 @@ async function open(name, q, car) {
 // the lock as the page's own frames left it: [every car's, a rear-drive one's, a powerful one's], degrees (0: none of its own), and
 // how fast the wheels turn against a slide, degrees a second (0: the game's own)
 const lock = (p) => p.evaluate(() => { const w = __game.world, d = (v) => Math.round((v || 0) * 180 / Math.PI); return { is: [d(w.oppLock), d(w.oppLockRwd), d(w.oppLockHot), d(w.oppRate)].join(' '), at: [Math.round(__game.car.x), Math.round(__game.car.z)], tyres: __game.car.tyres, car: __game.car.spec.id }; });
-const AREA = '60 70 85 90', KART = '60 70 85 0', TOWN = '50 50 50 0', at = (l) => `${l.is} at ${l.at}, ${l.car}, ${l.tyres} tyres`;
+const AREA = '60 70 85 90', TOWN = '50 50 50 0', at = (l) => `${l.is} at ${l.at}, ${l.car}, ${l.tyres} tyres`;
 // how far the wheels turn against a slide where the car stands, held on that spot: into a right hander at 75 km/h for half a
 // second to 1.6, floored or on the handbrake, then the key against the slide (as tools/drift-score-test.mjs)
 const turn = (p) => p.evaluate(() => {
@@ -124,12 +125,18 @@ if (ONLY.includes('inplace')) {
   check('no page errors', !A.errs.length && !B.errs.length, [...A.errs, ...B.errs].join(' | '));
   await A.context().close(); await B.context().close();
   const C = await open('LockC', 'city=hameenlinna&opprate=0', 'm3'), l = await lock(C);
-  check('?opprate=0: the lock alone, the wheels as quick as everywhere else', l.is === KART, at(l));
+  check('?opprate=0: the lock alone, the wheels as quick as everywhere else', l.is === '60 70 85 0', at(l));
   await C.context().close();
+}
+// ---- Rapla has it everywhere, on the page everybody plays (no ?fin=1; Martin, 23 Dec 2026: "lets enable it for rapla too? can be in the live version")
+if (ONLY.includes('rapla')) for (const [q, want] of [['', AREA], ['&opprate=0', '60 70 85 0']]) {
+  const p = await open('LockR', `fin=0&city=rapla${q}`, 'm3'), l = await lock(p);
+  check(`Rapla as everybody plays it${q ? ' with ?opprate=0' : ''}`, l.is === want && !p.errs.length, `${at(l)} ${p.errs.join(' | ')}`);
+  await p.context().close();
 }
 
 const cityOf = (p) => p.evaluate(() => (['rpl', 'prn', 'tln', 'hml'].find((c) => document.body.classList.contains(c)) || 'trt'));
-const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0 0', tallinn: '50 0 0 0', parnu: '50 0 0 0', rapla: KART, hameenlinna: AREA };
+const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0 0', tallinn: '50 0 0 0', parnu: '50 0 0 0', rapla: AREA, hameenlinna: AREA };
 async function trips(name, from, list) {
   const p = await open(name, `city=${from}`, 'm3');
   let l = await lock(p); check(`${from}: its own lock`, l.is === WANT[from] && (await cityOf(p)) === BODY[from], at(l));

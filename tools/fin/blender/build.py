@@ -41,6 +41,7 @@ COL = {  # the shipped colours of paddock.js (sRGB hex), so the baked buildings 
     'frame': 0x3a3e44, 'inside': 0x3c3f44, 'concrete': 0xb5b2b0,
     'roof': 0x77787c, 'green': 0x5f8c63, 'greenDark': 0x4c7350, 'teal': 0x3e9aa6, 'tealLight': 0x7cc3c9,
     'seatBlue': 0x6b8fc8, 'alu': 0xbfc4c9, 'gutter': 0x8e959c,
+    'dark': 0x43484e, 'darkBase': 0x35393f, 'sheet': 0x9fa4a8, 'sheetLine': 0x8b9095, 'roofPale': 0x93aa92, 'roofLine': 0x7f977f, 'eave': 0xe4e5e3,
 }
 
 
@@ -58,41 +59,42 @@ class Kit:
 
 
 def race_control(k, L, D):
+    # (dark sheet with white window frames, as it stands in September 2026: Martin's in-car recordings of 23 Dec 2026)
     # ground floor: a concrete body set back 0.25 m behind piers, so the doors stand in real reveals
-    k.box('wall', 0, L, -D, -0.25, -0.5, 2.9, COL['wallGrey'])
+    k.box('wall', 0, L, -D, -0.25, -0.5, 2.9, COL['dark'])
     doors = [u for u in [2.0 + 4.5 * i for i in range(10)] if u < L - 1]
     edges = [0.0]
     for u in doors: edges += [u - 0.55, u + 0.55]
     edges.append(L)
     for i in range(0, len(edges), 2):
-        if edges[i + 1] - edges[i] > 0.02: k.box('wall', edges[i], edges[i + 1], -0.25, 0, -0.5, 2.9, COL['wallGrey'])
+        if edges[i + 1] - edges[i] > 0.02: k.box('wall', edges[i], edges[i + 1], -0.25, 0, -0.5, 2.9, COL['dark'])
     for u in doors:
-        k.box('wall', u - 0.55, u + 0.55, -0.25, 0, 2.2, 2.9, COL['wallGrey'])                   # the lintel
+        k.box('wall', u - 0.55, u + 0.55, -0.25, 0, 2.2, 2.9, COL['dark'])                   # the lintel
         k.box('metal', u - 0.5, u + 0.5, -0.22, -0.18, -0.02, 2.2, COL['door'])                     # the door in its reveal
         k.box('metal', u + 0.3, u + 0.38, -0.18, -0.12, 0.95, 1.05, COL['steel'])                   # its handle
         k.box('metal', u - 0.75, u + 0.75, -0.02, 0.6, 2.45, 2.55, COL['steelDark'])                # a small hood over it
-    k.box('wall', -0.02, L + 0.02, -D - 0.02, 0.02, -0.5, 0.35, COL['base'])                        # the plinth
+    k.box('wall', -0.02, L + 0.02, -D - 0.02, 0.02, -0.5, 0.35, COL['darkBase'])                        # the plinth
     # the floor's edge: a slab that runs out over the balcony
-    k.box('wall', -0.1, L + 0.1, -D - 0.1, 0.15, 2.9, 3.15, COL['base'])
+    k.box('wall', -0.1, L + 0.1, -D - 0.1, 0.15, 2.9, 3.15, COL['darkBase'])
     # upper floor: white walls, the glazing set 0.35 m back behind a head band and a sill, mullions in front of it
-    k.box('wall', 0.2, L - 0.2, -D + 0.2, -0.6, 3.15, 5.65, COL['wall'])
+    k.box('wall', 0.2, L - 0.2, -D + 0.2, -0.6, 3.15, 5.65, COL['dark'])
     k.box('metal', 0.45, L - 0.45, -0.36, -0.34, 3.35, 5.35, COL['glass'])
     k.box('metal', 0.45, L - 0.45, -0.6, -0.36, 3.35, 5.35, COL['inside'])                          # the room behind
     k.box('wall', 0.2, L - 0.2, -0.6, -0.2, 3.15, 3.35, COL['white'])                               # sill
     k.box('wall', 0.2, L - 0.2, -0.6, -0.2, 5.35, 5.65, COL['white'])                               # head
     for u in (0.2, L - 0.45): k.box('wall', u, u + 0.25, -0.6, -0.2, 3.35, 5.35, COL['white'])
     n = max(2, round((L - 0.9) / 1.25))
-    for i in range(1, n): u = 0.45 + (L - 0.9) * i / n; k.box('metal', u - 0.04, u + 0.04, -0.34, -0.26, 3.35, 5.35, COL['frame'])
-    k.box('metal', 0.45, L - 0.45, -0.34, -0.27, 4.55, 4.61, COL['frame'])                         # a transom
+    for i in range(1, n): u = 0.45 + (L - 0.9) * i / n; k.box('metal', u - 0.05, u + 0.05, -0.34, -0.26, 3.35, 5.35, COL['white'])
+    k.box('metal', 0.45, L - 0.45, -0.34, -0.27, 4.55, 4.61, COL['white'])                         # a transom
     # windows on the back and the ends, in frames standing out of the wall
     for u in [1.5 + 3.0 * i for i in range(8) if 1.5 + 3.0 * i < L - 1.5]:
         k.box('metal', u - 0.6, u + 0.6, -D + 0.16, -D + 0.2, 3.6, 4.8, COL['glass'])
         for (a, b, c, d) in ((u - 0.66, u + 0.66, 4.8, 4.88), (u - 0.66, u + 0.66, 3.52, 3.6)): k.box('metal', a, b, -D + 0.14, -D + 0.22, c, d, COL['white'])
     # the roof: a slab with a deep fascia, a low parapet and two boxes of plant on it
-    k.box('wall', -0.4, L + 0.4, -D - 0.4, 0.4, 5.65, 6.0, COL['white'])
-    k.box('wall', -0.4, L + 0.4, -D - 0.4, 0.4, 5.6, 5.65, COL['base'])                            # the fascia's shadow line
+    k.box('wall', -0.4, L + 0.4, -D - 0.4, 0.4, 5.65, 6.0, COL['darkBase'])
+    k.box('wall', -0.4, L + 0.4, -D - 0.4, 0.4, 5.6, 5.65, COL['darkBase'])                            # the fascia's shadow line
     for (a, b, c, d) in ((-0.4, L + 0.4, 0.3, 0.4), (-0.4, L + 0.4, -D - 0.4, -D - 0.3), (-0.4, -0.3, -D - 0.4, 0.4), (L + 0.3, L + 0.4, -D - 0.4, 0.4)):
-        k.box('wall', a, b, c, d, 6.0, 6.25, COL['white'])
+        k.box('wall', a, b, c, d, 6.0, 6.25, COL['dark'])
     k.box('metal', L * 0.3, L * 0.3 + 1.6, -D * 0.6, -D * 0.6 + 1.0, 6.0, 6.8, COL['steel'])
     k.box('metal', L * 0.65, L * 0.65 + 1.0, -D * 0.5, -D * 0.5 + 1.0, 6.0, 6.5, COL['steel'])
     # the balcony over the pit wall: a slab on brackets, posts, a top rail, a mid rail and glass between
@@ -176,16 +178,22 @@ def framed_window(k, u, face_v, out, y0, y1, w, glass=COL['glass'], frame=COL['f
 
 
 def hall(k, L, D):
+    # (grey sheet metal under a pale green roof with a white eave, as it stands in September 2026)
     eave, rise, over = 4.1, 1.1, 0.45
-    k.box('wall', 0, L, -D, 0, -0.6, eave, COL['wallGrey'])
-    for v in ((-0.04, 0.0), (-D, -D + 0.04)): pass
+    k.box('wall', 0, L, -D, 0, -0.6, eave, COL['sheet'])
     k.box('wall', -0.03, L + 0.03, -D - 0.03, 0.03, -0.6, 0.4, COL['base'])                        # the plinth
     # the gables: triangles over the eaves, with a verge board
     for u, out in ((0.0, -1), (L, 1)):
-        k.poly('wall', [[(u, 0, eave), (u, -D / 2, eave + rise), (u, -D, eave)]], COL['wallGrey'], (out, 0, 0))
-    # the teal band on the long side to the track (+v), proud of the wall, with its light stripe
-    k.box('wall', 0.5, L - 0.5, 0, 0.06, 1.9, 3.4, COL['teal'])
-    k.box('wall', 3.0, L - 3.0, 0.06, 0.08, 2.45, 2.85, COL['tealLight'])
+        k.poly('wall', [[(u, 0, eave), (u, -D / 2, eave + rise), (u, -D, eave)]], COL['sheet'], (out, 0, 0))
+    # grey sheet metal in cassettes: a joint every metre along the long sides and up the gables, two courses
+    for v, s in ((0.012, 1), (-D - 0.012, -1)):
+        u = 1.0
+        while u < L - 0.5: k.poly('slats', [[(u - 0.02, v, 0.4), (u + 0.02, v, 0.4), (u + 0.02, v, eave), (u - 0.02, v, eave)]], COL['sheetLine'], (0, s, 0)); u += 1.0
+        k.poly('slats', [[(0, v, 2.23), (L, v, 2.23), (L, v, 2.27), (0, v, 2.27)]], COL['sheetLine'], (0, s, 0))
+    for u, s in ((-0.012, -1), (L + 0.012, 1)):
+        v = -1.0
+        while v > -D + 0.5:
+            t = eave + rise * (1 - abs(v + D / 2) / (D / 2)); k.poly('slats', [[(u, v - 0.02, 0.4), (u, v + 0.02, 0.4), (u, v + 0.02, t), (u, v - 0.02, t)]], COL['sheetLine'], (s, 0, 0)); v -= 1.0
     # wide doors in both gable ends: a steel frame standing out 15 cm, slats in it
     for u, out in ((0.0, -1), (L, 1)):
         fu = u + out * 0.15
@@ -205,12 +213,12 @@ def hall(k, L, D):
     for side in (1, -1):
         v_e = over if side > 0 else -D - over
         top = [(-over, v_e, ye), (L + over, v_e, ye), (L + over, -D / 2, eave + rise), (-over, -D / 2, eave + rise)]
-        k.poly('metal', [top], COL['green'], (0, side * slope, 1))
+        k.poly('metal', [top], COL['roofPale'], (0, side * slope, 1))
         bot = [(p[0], p[1], p[2] - 0.12) for p in top]
-        k.poly('metal', [bot], COL['greenDark'], (0, -side * slope, -1))
-        k.poly('metal', [[top[0], top[1], bot[1], bot[0]]], COL['greenDark'], (0, side, 0))          # the fascia
+        k.poly('metal', [bot], COL['roofLine'], (0, -side * slope, -1))
+        k.poly('metal', [[top[0], top[1], bot[1], bot[0]]], COL['eave'], (0, side, 0))          # the fascia
         for u0, uo in ((-over, -1), (L + over, 1)):
-            k.poly('metal', [[(u0, v_e, ye), (u0, -D / 2, eave + rise), (u0, -D / 2, eave + rise - 0.12), (u0, v_e, ye - 0.12)]], COL['greenDark'], (uo, 0, 0))
+            k.poly('metal', [[(u0, v_e, ye), (u0, -D / 2, eave + rise), (u0, -D / 2, eave + rise - 0.12), (u0, v_e, ye - 0.12)]], COL['eave'], (uo, 0, 0))
         u = -over + 0.3
         nv, ny = side * slope, 1.0
         nl = math.hypot(nv, ny); nv, ny = nv / nl, ny / nl
@@ -218,12 +226,12 @@ def hall(k, L, D):
             h, w = 0.05, 0.02
             a, b = (v_e, ye), (-D / 2, eave + rise)
             def at(p, du, dh): return (u + du, p[0] + nv * dh, p[1] + ny * dh)
-            k.poly('slats', [[at(a, -w, h), at(a, w, h), at(b, w, h), at(b, -w, h)]], COL['greenDark'], (0, nv, ny))
-            k.poly('slats', [[at(a, -w, 0), at(a, -w, h), at(b, -w, h), at(b, -w, 0)]], COL['greenDark'], (-1, 0, 0))
-            k.poly('slats', [[at(a, w, h), at(a, w, 0), at(b, w, 0), at(b, w, h)]], COL['greenDark'], (1, 0, 0))
+            k.poly('slats', [[at(a, -w, h), at(a, w, h), at(b, w, h), at(b, -w, h)]], COL['roofLine'], (0, nv, ny))
+            k.poly('slats', [[at(a, -w, 0), at(a, -w, h), at(b, -w, h), at(b, -w, 0)]], COL['roofLine'], (-1, 0, 0))
+            k.poly('slats', [[at(a, w, h), at(a, w, 0), at(b, w, 0), at(b, w, h)]], COL['roofLine'], (1, 0, 0))
             u += 0.6
         # a ridge cap, the gutter and two downpipes
-        k.box('metal', -over, L + over, -D / 2 - 0.15, -D / 2 + 0.15, eave + rise - 0.02, eave + rise + 0.06, COL['greenDark'])
+        k.box('metal', -over, L + over, -D / 2 - 0.15, -D / 2 + 0.15, eave + rise - 0.02, eave + rise + 0.06, COL['roofLine'])
         gv = (over, over + 0.14) if side > 0 else (-D - over - 0.14, -D - over)
         k.box('metal', -over, L + over, *gv, ye - 0.2, ye - 0.04, COL['gutter'])
         for pu in (0.3, L - 0.3):
@@ -441,28 +449,6 @@ def lamp_unit(k, L, D):
     k.parts['metal'].append(('smooth', (verts, faces, outs), COL['alu']))
     k.box('metal', -0.14, 0.14, 1.75, 2.45, 10.86, 10.96, COL['alu'])
     k.box('slats', -0.11, 0.11, 1.8, 2.38, 10.845, 10.86, 0xf4efdc)
-
-
-def marshal_unit(k, L, D):
-    """A marshal's post: a slab, a square post with its number plate's frame (the game puts the number on), the flag box
-    with its lid and flag sticks, a fire extinguisher on a hook."""
-    k.box('wall', -0.95, 0.45, -0.4, 0.4, -0.15, 0.05, COL['concrete'])
-    k.box('metal', -0.045, 0.045, -0.045, 0.045, 0.05, 2.3, COL['steel'])
-    k.box('metal', -0.055, 0.055, -0.055, 0.055, 2.3, 2.32, COL['steelDark'])
-    k.box('metal', -0.34, 0.34, 0.05, 0.075, 1.74, 2.26, COL['steel'])
-    k.box('metal', -0.82, -0.28, -0.2, 0.17, 0.09, 0.5, 0xd9743a)                       # the flag box, orange
-    k.box('metal', -0.84, -0.26, -0.22, 0.19, 0.5, 0.545, 0xb85f2f)                     # its lid
-    for u in (-0.78, -0.36):
-        k.box('metal', u, u + 0.05, -0.18, 0.15, 0.05, 0.09, COL['steelDark'])          # its feet
-    k.box('slats', -0.62, -0.48, 0.17, 0.185, 0.4, 0.45, COL['steelDark'])
-    lathe(k, 'metal', 0.17, 0.02, [(0.075, 0.42), (0.08, 0.46), (0.08, 0.86), (0.055, 0.93), (0.022, 0.95), (0.022, 1.0)], 8, 0xc0463f)
-    k.box('metal', 0.045, 0.1, 0.0, 0.03, 0.84, 0.9, COL['steelDark'])
-
-
-# (name, recipe, the unit's length along a run, the shade picture's size, what else throws shade there: (u, v, r, height))
-FURNITURE = [('rail', rail_unit, 2.0, 256, []), ('wallblock', wall_unit, 3.0, 256, []),
-             ('tyres', tyre_unit, 0.64, 256, [(-0.64, 0, 0.3, 0.88), (0.64, 0, 0.3, 0.88)]),
-             ('fencepost', fence_unit, 2.0, 128, []), ('lamppost', lamp_unit, 1.0, 256, []), ('marshal', marshal_unit, 1.0, 256, [])]
 
 
 def srgb(hexv):

@@ -52,7 +52,7 @@ export function impactPlaces(P, turn, runs, most = 10) {
       out.push({ ...h, hard: Math.min(1, 0.62 + turn[i] * 0.9), s: i, from: (b + N) % N });
     }
   }
-  const pit = runs.find((r) => r.kind === 'wall' && r.from > N / 2);
+  const pit = runs.find((r) => r.fence);
   if (pit) out.push({ run: pit, at: 26, hard: 0.7, flip: false, s: pit.from, from: (pit.from + 4) % N }, { run: pit, at: 122, hard: 0.55, flip: true, s: pit.from, from: (pit.from + 48) % N });
   return out;
 }

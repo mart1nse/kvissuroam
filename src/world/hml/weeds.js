@@ -27,7 +27,7 @@ export function weedSpots(phone) {
       s += l;
     }
   };
-  RAILS.runs.forEach((run, k) => { if (run.kind === 'wall') along(run.pts, [-0.36, 0.36], k, 2); else if (run.by === 'photo' && run.from >= 90 && run.from <= 96) along(run.pts, [-0.3, 0.3], k + 50); });
+  RAILS.runs.forEach((run, k) => { if (run.kind === 'wall') along(run.pts, [-0.36, 0.36], k, 2); else if (run.tyres) along(run.pts, [-0.3, 0.3], k + 50); });
   paddockSolids().forEach((b, k) => {
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), at = (u, v) => [b.x + c * u + s * v, b.z - s * u + c * v], x = b.hx, z = b.hz;
     along([at(-x, -z), at(x, -z), at(x, z), at(-x, z), at(-x, -z)], [k === 5 ? 0.3 : 0.16, k === 5 ? -0.3 : -0.16], 100 + k);

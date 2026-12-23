@@ -21,7 +21,7 @@ which did, are left out.
 
 What it writes:
 - the json: `lines` [[width, points]], `boxes` (outlines, w the paint's width), `squares` [x, z, yaw, number], `dashes`, `cone`,
-  `runs` (walls as ahvenisto-rails.json has them; `tone` pale: bare concrete), `fence`, `mid` (the course's own line from the
+  `runs` (walls as ahvenisto-rails.json has them; `tone` pale: bare concrete now and then between white; `paint` bare: unpainted), `fence`, `mid` (the course's own line from the
   start boxes round to them again, every 4 m: the test's robot), `lane` (the loop's outline: src/race/ahvdrift.js), `fresh` (the
   course's own newer, darker tarmac over the loop and the link, laid in the ground's tone by src/world/hml/drift.js);
 - public/data/hml/vectors.json: the loop's tarmac out to the wall's foot (`c` WALLSIDE, by which a second run knows and
@@ -107,11 +107,11 @@ back = zone + np.c_[-t_[:, 1], t_[:, 0]] * WIDE
 if np.hypot(*(back[len(back) // 2] - [-30, 20])) < np.hypot(*(zone[len(zone) // 2] - [-30, 20])): back = zone - np.c_[-t_[:, 1], t_[:, 0]] * WIDE
 
 near_i = lambda q: int(np.argmin(np.hypot(P[:, 0] - q[0], P[:, 1] - q[1])))
-walls = [('wall', -1, wall, 'pale'), ('wall', 1, curve(PADDOCK, 3.0), None), ('wall', 1, curve(LINK_IN, 3.0), None)]
+walls = [('wall', -1, wall, 'pale'), ('wall', 1, curve(PADDOCK, 3.0), None), ('wall', 1, curve(LINK_IN, 3.0), 'bare')]
 runs = []
 for kind, side, pts, tone in walls:
     r = {'by': 'drift', 'kind': kind, 'side': side, 'from': near_i(pts[0]), 'pts': r2(pts)}
-    if tone: r['tone'] = tone
+    if tone: r['paint' if tone == 'bare' else 'tone'] = tone
     runs.append(r)
     print(f'  {kind} {np.hypot(*np.diff(pts, axis=0).T).sum():.0f} m, {min(lap.distance(Point(q)) for q in pts):.1f} m from the lap at the nearest')
 

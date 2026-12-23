@@ -22,6 +22,7 @@ from scipy.ndimage import gaussian_filter1d as smooth
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..', '..')
 OUT = os.path.join(ROOT, 'src/race/tapacross.json')
+OUTLINE = os.path.join(ROOT, 'src/race/tapaline.json')
 FINISH_AT = (13573.7, 3432.8)      # the finish: beside the big tyre the flag stood in, the board FINIS by it (his stills)
 CHECKPOINTS_AT = [(13307.0, 3544.0), (13262.0, 3438.0)]
 STRAIGHT_SPAWN = 1                 # the start straight's point the car is put at
@@ -92,5 +93,8 @@ if __name__ == '__main__':
         'walls': [], 'finish': near(FINISH_AT), 'checkpoints': [near(q) for q in CHECKPOINTS_AT],
     }
     json.dump(data, open(OUT, 'w'), separators=(',', ':'))
+    # the outline the garage's cards draw, from the line on, a point every 8 m: src/race/tapaline.json, in every page's file
+    Q = np.roll(P, -data['finish'], axis=0)[::8]
+    json.dump({'length': data['length'], 'pts': [[round(float(x), 1), round(float(z), 1)] for x, z in Q]}, open(OUTLINE, 'w'), separators=(',', ':'))
     w = wl + wr
     print(f"{len(P)} points, {length:.1f} m round; {w.min():.1f} to {w.max():.1f} m wide, {np.median(w):.1f} m as a rule; line at {data['finish']}, checkpoints {data['checkpoints']}")

@@ -14,6 +14,7 @@ import { streetKit, setHouseColours } from '../world/streetkit.js';
 import { drapeGeometry } from '../world/drape.js';
 import { realTreeKit } from '../world/scenery.js';
 import { jobs } from '../jobs.js';
+import { rowsReady, boardFence } from '../world/tartu/rows.js';
 
 const CENTRE = [830, 3245];
 const FENCE = { i0: 1772, i1: 1805, off: 3.4, height: 1.2, colour: 0xd98a68, dark: 0xbd7254 };
@@ -69,13 +70,14 @@ export function createVeskiEnd(world, group, { shadows = true } = {}) {
     if (jobs.late()) yield;
     // ---- the orange board fence behind the left pavement: boards 12 cm wide with a hairline gap, posts
     {
-      const pts = [];
+      const pts = [], fine = rowsReady(), segs = [];
       for (let i = FENCE.i0; i <= FENCE.i1; i += 1) pts.push(T(i, -(hwAt(i) + FENCE.off)));
       for (let k = 0; k < pts.length - 1; k++) {
         if (jobs.late()) yield;
         const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
         const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, yaw = Math.atan2(-dz, dx);
         if (!free(mx, mz)) continue;
+        if (fine) { segs.push([a, b]); solids.push({ x: mx, z: mz, yaw, hx: l / 2, hz: 0.08 }); continue; }
         for (let d = 0.07; d < l; d += 0.135) {
           const x = a[0] + ux * d, z = a[1] + uz * d;
           p.box(0.12, FENCE.height, 0.025, (Math.round(d * 7.4) + k) % 5 ? FENCE.colour : FENCE.dark, x, h(x, z) + 0.06 + FENCE.height / 2, z, yaw);
@@ -84,6 +86,7 @@ export function createVeskiEnd(world, group, { shadows = true } = {}) {
         p.box(0.1, FENCE.height + 0.12, 0.1, FENCE.dark, a[0], h(a[0], a[1]) + (FENCE.height + 0.12) / 2, a[1], yaw);
         solids.push({ x: mx, z: mz, yaw, hx: l / 2, hz: 0.08 });
       }
+      if (fine) boardFence(group, segs, h);
     }
 
     if (jobs.late()) yield;

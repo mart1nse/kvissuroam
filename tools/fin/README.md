@@ -388,8 +388,8 @@ of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A
   Martin's line round it on a map, and 10 m past it, fading over 30 m into the town's 50: `src/race/ahvlock.js`, by where the
   car is at each step (`world.lockZone`), so nothing that moves a car needs to know of it. `node tools/ahvenisto-lock-test.mjs`
   (after `npm run build`; some 5 minutes): every way in and out of the area and the trips to the other four cities and back.
-- And there the wheels turn against a slide at 90 degrees a second on keys, buttons and a pad (`RATE` in the same file; `?opprate=0`
-  the game's own, `?opprate=N` another figure in the whole city). A key is all or nothing and the game winds the wheels on at 35
+- And there the wheels turn against a slide at 90 degrees a second on keys, buttons and a pad (`QUICK` in `src/main.js`, all of Rapla's
+  since the same evening; `?opprate=0` the game's own, `?opprate=N` another figure in the whole city). A key is all or nothing and the game winds the wheels on at 35
   degrees a second at 45 km/h, 26 at 60 and 22 from 80 on; a powerful car's tail goes out at 65. Martin: "simulate the locks and
   steering speed with keyboard on off nature": `node tools/keys-drift.mjs <car> <tyres> <lock>/<speed> ...`. Six rear-drive cars on
   both kinds of tyres, slides from 55 to 110 km/h, Rapla's lock, the game's own speed against 45, 60, 90 and 130 degrees a second:
@@ -421,5 +421,5 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   container, distance boards, stones and pine roots in the cut banks. What of it a car meets is there too (`seenSolids`).
 - The lines (`src/world/hml/marks.js`): the paddock's parking bays, dashes and a strip beside the lap. The kerbs' blue is worn off
   to a hint.
-- To try, not on: `?tarmac=1` (`src/world/hml/tarmactry.js`) lays the tarmac as the recordings show it, light grey, reddish at the
-  bridge, a newer dark stretch, mended patches and dust where cars run wide (33 and 34). Martin asked for pictures of it first.
+- Not built: the tarmac as the recordings show it, light grey with patches and dust (33 and 34). Martin saw pictures of it: "lighter is
+  not better in my view, lets leave it".

@@ -161,8 +161,6 @@ const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farF
 // a green deeper than any photographed grass is a lawn (`feL`). Bare ground takes the crushed stone's own picture at three
 // sizes, crumbs near the car and stones of a hand's and a head's size up the banks, and none of the field's litter over it; a
 // lawn is a kept one, without thatch, molehills and flowers. Read only where a pixel is bare. `?earth=0` the ground without.
-// (to try: Ahvenisto's tarmac as light and as mended as in the recordings, src/world/hml/tarmactry.js)
-const TARMAC_TRY = HML && typeof location !== 'undefined' && /[?&]tarmac=1/.test(location.search);
 const FIN_EARTH = RICH && HML && !(typeof location !== 'undefined' && /[?&]earth=0/.test(location.search));
 export const FIELD_GLSL = `
 // (1 a wild field; 0 a kept one, a pitch: no bare earth, molehills or flowers)
@@ -816,7 +814,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // lying in one took its dark blue as its tone: "what are the blue parts in the street ... is it grass but due to
           // some shadow it has been represented as dark blue?", Martin, 22 Dec 2026. The game's own sun casts the shade, so
           // the photo's is taken out of the tone: never darker than lit tarmac's middle, never colder than a touch.)
-          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03), cs = max(shade, 0.92); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : HML ? '// (tarmac laid by hand keeps its own: the drift layout at Ahvenisto, the tone\'s blue as `fine` below)\n          float own = step(0.2, tn.b) * step(tn.b, 0.34);\n          shade = max(shade, 0.92 - 0.42 * own);\n          warm = max(warm, -0.03 - 0.05 * own);' + (TARMAC_TRY ? '\n          shade = mix(shade, 1.25 * pow(tn.r * 255.0 / 183.0, 2.2), own); warm *= 1.0 + 1.2 * own;' : '') : 'shade = max(shade, 0.92);\n          warm = max(warm, -0.03);'}
+          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03), cs = max(shade, 0.92); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : HML ? '// (tarmac laid by hand keeps its own: the drift layout at Ahvenisto, the tone\'s blue as `fine` below)\n          float own = step(0.2, tn.b) * step(tn.b, 0.34);\n          shade = max(shade, 0.92 - 0.42 * own);\n          warm = max(warm, -0.03 - 0.05 * own);' : 'shade = max(shade, 0.92);\n          warm = max(warm, -0.03);'}
           #endif
           vec3 tint = vec3(1.0 + warm, 1.0, 1.0 - warm);
           // (a tone with blue a little above zero marks newer, smoother tarmac laid by hand: finer grain,

@@ -2,6 +2,9 @@
 // The top is drawn with the ground material of the tile it is in, because the aerial photo shows the
 // topmost surface. The slab under it, the portal beams and the railings are plain concrete.
 import * as THREE from 'three';
+import { TOOME_PREVIEW } from '../city.js';
+import { laid, metres } from '../race/kerblook.js';
+import { slim } from './slim.js';
 
 const LIFT = 0.03, SLAB = 0.7, RAIL = 1.05;
 const mat = (color, extra) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...extra });
@@ -27,6 +30,55 @@ const inRect = (d, i, x0, z0, size) => {
   const P = d.pts, mx = (P[i][0] + P[i + 1][0]) / 2, mz = (P[i][1] + P[i + 1][1]) / 2;
   return mx >= x0 && mx < x0 + size && mz >= z0 && mz < z0 + size;
 };
+
+// Where a span comes ashore (Martin, 23 Dec 2026, of Vabadussild at the end of Lai: "bridge has some gaps when going onto it"): its end
+// is a straight edge 5 to 17 cm over a street that is not straight, so the slab's front showed as a dark strip right across, and
+// at the corners, where the bank falls away, the slab stood open. Drawn here, and only drawn (the wheels go by the deck and the ground
+// as they did): the street eased up to the deck over `out` metres, walls down into the bank at its sides and under the
+// span's first `in` metres, and one across under it there.
+const ASHORE = TOOME_PREVIEW ? { Vabadussild: { out: 3.2, in: 4.5 } } : {};
+const OUTS = [-0.03, 0, 0.08, 0.2, 0.36, 0.55, 0.77, 0.95, 1], ACROSS = 14;     // (its first row lies under the deck's edge, its last just in the street)
+// the end's own way out from the deck: at(t, u) is the point t metres out from its edge, u of the way across it from the left
+function ashore(world, d, last) {
+  const P = d.pts, i = last ? P.length - 1 : 0, q = P[i], n = P[last ? i - 1 : 1], l = Math.hypot(q[0] - n[0], q[1] - n[1]) || 1;
+  const ox = (q[0] - n[0]) / l, oz = (q[1] - n[1]) / l, e = edges(d, i, [0, 0, 0, 0]), m = q.length - 3, reach = ASHORE[d.name].out;
+  return (t, u) => {
+    const x = e[0] + (e[2] - e[0]) * u + ox * t, z = e[1] + (e[3] - e[1]) * u + oz * t, j = Math.min(m - 1, Math.floor(u * m));
+    const y = q[2 + j] + (q[3 + j] - q[2 + j]) * (u * m - j), k = t / reach, g = world.heightAt(x, z);
+    return [x, k < 0 ? y + LIFT - 0.008 : k === 1 ? g - 0.02 : Math.max(g, y + (g - y) * k * k * (3 - 2 * k)) + LIFT, z];
+  };
+}
+
+// The river bridges' footways, metres wide on each side: a deck's top takes the air photo and the road picture under it, and those are the
+// river's along the railings, two metres of black behind a ragged white edge. Pavers with a pale kerb line, 2 cm over the deck.
+const FOOTWAY = TOOME_PREVIEW ? { Vabadussild: 2.8, 'Kroonuaia sild': 2.5, 'Võidu sild': 2.4, 'Sõpruse sild': 1.9 } : {};
+let footMat = null;
+function footways(d, inside) {
+  const wide = FOOTWAY[d.name], P = d.pts, pos = [], uv = [], col = [], idx = [], k = 1 / metres('pavers'), e = [0, 0, 0, 0], c = new THREE.Color();
+  for (const side of [0, 1]) for (let i = 0, open = false; i < P.length - 1; i++) {
+    if (!inside(i)) { open = false; continue; }
+    for (let j = open ? i + 1 : i; j <= i + 1; j++) {
+      const q = P[j], w = d.ws ? d.ws[j] : d.hw, y = side ? q[q.length - 1] : q[2], mid = q.length > 4 ? q[(q.length + 1) >> 1] : (q[2] + q[q.length - 1]) / 2;
+      edges(d, j, e);
+      const x = e[side * 2], z = e[side * 2 + 1], n = pos.length / 3;
+      for (const [lat, hex] of [[0.02, 0xb3a9bd], [wide - 0.2, 0xb3a9bd], [wide - 0.2, 0xddd6e2], [wide, 0xddd6e2]]) {
+        const t = lat / w;
+        pos.push(x + (q[0] - x) * t, y + (mid - y) * t + LIFT + 0.02, z + (q[1] - z) * t);
+        uv.push(lat * k, d.cum[j] * k); c.setHex(hex); col.push(c.r, c.g, c.b);
+      }
+      if (j > i) for (const a of [n - 4, n - 2]) side ? idx.push(a, a + 1, a + 4, a + 1, a + 5, a + 4) : idx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5);
+    }
+    open = true;
+  }
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (!footMat) { footMat = laid(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'pavers'); footMat.userData.shared = true; }
+  return new THREE.Mesh(slim(g), footMat);
+}
 
 // Top surfaces of the deck segments inside one ground tile, with the tile's texture coordinates.
 export function deckTopGeometry(world, x0, z0, size, top = null) {
@@ -54,6 +106,15 @@ export function deckTopGeometry(world, x0, z0, size, top = null) {
           if (lt) uv.push((v[k][0] - top[0]) / (top[2] - top[0]) + 6, 1 - (v[k][2] - top[1]) / (top[3] - top[1]));
           else uv.push((v[k][0] - x0) / size + 4, 1 - (v[k][2] - z0) / size);
         }
+      }
+    }
+    if (ASHORE[d.name]) for (const last of [false, true]) {                 // (the street's own look: no four more on its u)
+      const at = ashore(world, d, last), { out } = ASHORE[d.name];
+      for (let i = 0; i < OUTS.length - 1; i++) for (let j = 0; j < ACROSS; j++) {
+        const [cx, , cz] = at((OUTS[i] + OUTS[i + 1]) / 2 * out, (j + 0.5) / ACROSS);
+        if (cx < x0 || cx >= x0 + size || cz < z0 || cz >= z0 + size) continue;
+        const v = [at(OUTS[i + 1] * out, j / ACROSS), at(OUTS[i + 1] * out, (j + 1) / ACROSS), at(OUTS[i] * out, j / ACROSS), at(OUTS[i] * out, (j + 1) / ACROSS)];
+        for (const k of last ? [0, 1, 2, 1, 3, 2] : [0, 2, 1, 1, 2, 3]) { pos.push(...v[k]); uv.push((v[k][0] - x0) / size, 1 - (v[k][2] - z0) / size); }
       }
     }
   }
@@ -315,6 +376,7 @@ function structure(world, d, out) {
 export function buildDeckBodies(world, s) {
   const S = world.meta.sector.size;
   const out = { concrete: [], rail: [], white: [], steel: [], dark: [], lamp: [], arch: [], red: [], stone: [] };
+  const group = new THREE.Group();
   const body = out.concrete, e0 = [0, 0, 0, 0], e1 = [0, 0, 0, 0];
   for (const d of world.decks) {
     if (d.own) continue;
@@ -325,6 +387,11 @@ export function buildDeckBodies(world, s) {
     const beam = (i) => {                                // across the end of a deck
       edges(d, i, e0);
       const q = P[i], r = q.length - 1, h = depth(d, i);
+      if (TOOME_PREVIEW) {                               // (its top along the deck's own dip: straight across it stood 12 cm over the middle of Vabadussild's road)
+        const n = r - 2, p = (k, y) => [e0[0] + (e0[2] - e0[0]) * k / n, y, e0[1] + (e0[3] - e0[1]) * k / n];
+        for (let k = 0; k < n; k++) quad(body, p(k, q[2 + k]), p(k + 1, q[3 + k]), p(k, q[2 + k] - h), p(k + 1, q[3 + k] - h));
+        return;
+      }
       quad(body, [e0[0], q[2], e0[1]], [e0[2], q[r], e0[3]], [e0[0], q[2] - h, e0[1]], [e0[2], q[r] - h, e0[3]]);
     };
     const railOn = (i, bit) => (d.rs ? (d.rs[i] & d.rs[i + 1] & bit) !== 0 : d.rail && i >= d.rail[0] && i < d.rail[1]);
@@ -337,6 +404,31 @@ export function buildDeckBodies(world, s) {
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, last)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const top = Math.min(P[k][2], P[k][P[k].length - 1]) - SLAB + 0.05;
       block(body, px, world.heightAt(px, pz) - 0.6, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, 0.45, (d.ws ? d.ws[k] : d.hw) * 0.8, top);
+    }
+    for (const end of ASHORE[d.name] ? [false, true] : []) {
+      const i0 = end ? last : 0, { out: reach, in: under } = ASHORE[d.name];
+      if (P[i0][0] < s.x0 || P[i0][0] >= s.x0 + S || P[i0][1] < s.z0 || P[i0][1] >= s.z0 + S) continue;
+      const at = ashore(world, d, end), foot = (p, y) => [p[0], Math.min(y - 0.3, world.heightAt(p[0], p[2]) - 0.7), p[2]];
+      for (const u of [0, 1]) for (let i = 0; i < OUTS.length - 1; i++) {
+        const p = at(OUTS[i] * reach, u), q = at(OUTS[i + 1] * reach, u);
+        quad(body, p, q, foot(p, p[1]), foot(q, q[1]));
+      }
+      let i = i0, on = 0;
+      for (const way = end ? -1 : 1; on < under; i += way) {
+        edges(d, i, e0); edges(d, i + way, e1); on += Math.hypot(P[i + way][0] - P[i][0], P[i + way][1] - P[i][1]);
+        const h0 = depth(d, i) - 0.05, h1 = depth(d, i + way) - 0.05;
+        for (const [k, c] of [[0, 2], [2, P[i].length - 1]]) {
+          const p = [e0[k], P[i][c] - h0, e0[k + 1]], q = [e1[k], P[i + way][c] - h1, e1[k + 1]];
+          quad(body, p, q, foot(p, p[1]), foot(q, q[1]));
+        }
+      }
+      edges(d, i, e0);
+      const h = depth(d, i) - 0.05, ya = P[i][2] - h, yb = P[i][P[i].length - 1] - h, on8 = (k) => [e0[0] + (e0[2] - e0[0]) * k / 8, ya + (yb - ya) * k / 8, e0[1] + (e0[3] - e0[1]) * k / 8];
+      for (let k = 0; k < 8; k++) { const p = on8(k), q = on8(k + 1); quad(body, p, q, foot(p, p[1]), foot(q, q[1])); }
+    }
+    if (FOOTWAY[d.name]) {
+      const f = footways(d, (i) => inRect(d, i, s.x0, s.z0, S));
+      if (f) { f.receiveShadow = true; f.matrixAutoUpdate = false; group.add(f); }
     }
     const mid = Math.floor(last / 2);
     if (d.w && inRect(d, Math.min(mid, last - 1), s.x0, s.z0, S)) structure(world, d, out);
@@ -382,7 +474,6 @@ export function buildDeckBodies(world, s) {
       }
     }
   }
-  const group = new THREE.Group();
   for (const [name, arr] of Object.entries(out)) {
     if (arr.length === 0) continue;
     const geo = new THREE.BufferGeometry();

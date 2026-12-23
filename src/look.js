@@ -162,8 +162,12 @@ export const DOF = { x: 0, y: 40, z: 1, w: 14 };
 // of the frame's width and height (an outside review, 20 Dec 2026: the shafts read the bright parts' picture ten times
 // at every pixel facing the sun, the streak the glow's picture ten times at every pixel of the frame, while what they
 // read is itself a picture of a quarter and an eighth of the frame; Martin: "and lets then do all you suggestions").
-// The finish reads the result once (LIGHT_SMALL), a sixteenth of the reads for the same light; its colour is kept as
+// The finish reads the result alone (LIGHT_SMALL), a sixteenth of the pixels for the same light; its colour is kept as
 // the square root of a quarter of the light, so the faint light in the dark keeps its steps in eight bits.
+// Where a pixel's reads begin along their line was set off by a pattern with no end to it, right for a pass at the
+// frame's own size and a lattice of dark spots four pixels wide once stretched (Martin, 23 Dec 2026: "it has this
+// honeycomb or fish skin features/look", on a dark arch and in the haze, most on a big screen). Now four beginnings over
+// 2 x 2 pixels, which the finish's reads bring together whole: 64 reads' worth of light for 16, and no pattern.
 // `?lightpass=0` the old way, all of it in the finish.
 const LIGHT = /* glsl */ `
 precision highp float;
@@ -175,6 +179,8 @@ uniform float uShaft, uLens, uMist;
 varying vec2 vUv;
 void main() {
   vec3 more = vec3(0.0);
+  vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
+  float j = cell.x * 0.5 + cell.y * 0.25 + 0.125;   // (0 to 1 in four steps over 2 x 2 pixels: see above)
   vec4 lensNow = texture2D(tLens, vec2(0.5));
   if (uSun.z * uShaft > 0.0) {
     vec2 a = vec2(uFlow.w, 1.0), to = uSun.xy - vUv;
@@ -182,14 +188,15 @@ void main() {
     vec2 kq = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
     float k = uSun.z * uShaft * (1.0 + 4.0 * uMist) * smoothstep(1.4, 0.1, far) * (0.55 + 0.45 * smoothstep(0.4, 2.6, length(kq)));
     if (k > 0.002) {
-      float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      // (the line's nearer part gives nothing where the sun is far: the reads begin where it starts to)
+      float f0 = max(0.0, 1.0 - 0.75 / max(far, 0.001)), st = (0.97 - f0) / 16.0;
       vec3 s = vec3(0.0);
-      for (int i = 0; i < 10; i++) {
-        float f = (float(i) + j) * 0.097;
+      for (int i = 0; i < 16; i++) {
+        float f = f0 + (float(i) + j) * st;
         vec3 q = texture2D(tBright, vUv + to * f).rgb;
         s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
       }
-      more += s * (k / 10.0) * (1.0 - 0.8 * lensNow.b) * vec3(1.0, 0.84, 0.7);
+      more += s * (k * st / 0.97) * (1.0 - 0.8 * lensNow.b) * vec3(1.0, 0.84, 0.7);
     }
   }
   if (uSun.z * uMist > 0.0) {
@@ -200,15 +207,15 @@ void main() {
   }
   if (uLens > 0.0) {
     vec3 s = vec3(0.0);
-    float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.00583715, 0.06711056)))) - 0.5;
     for (int i = 1; i <= 5; i++) {
-      float o = (float(i) + j) * 0.05 / uFlow.w, w = 0.36 - float(i) * 0.06;
+      float o = (float(i) + j - 0.5) * 0.05 / uFlow.w, w = 0.36 - float(i) * 0.06;
       vec3 l = texture2D(tGlow, vUv + vec2(o, 0.0)).rgb, r = texture2D(tGlow, vUv - vec2(o, 0.0)).rgb;
       s += (max(l * l - 0.55, 0.0) + max(r * r - 0.55, 0.0)) * w;
     }
     more += s * uLens * vec3(1.0, 0.72, 0.95);
   }
-  gl_FragColor = vec4(sqrt(clamp(more * 0.25, 0.0, 1.0)), 1.0);
+  // (and the eight bits' own steps set off the same way, so a wide soft light has no rings)
+  gl_FragColor = vec4(sqrt(clamp(more * 0.25, 0.0, 1.0)) + (fract(j + 0.5) - 0.5) / 255.0, 1.0);
 }
 `;
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
@@ -222,6 +229,7 @@ uniform sampler2D tSoft, tSoft2; // the lens blur's soft copies: a quarter and a
 uniform float uDof, uFocus, uLenstype, uBtone, uBgrain, uBgsize; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
 uniform float uDahead, uDside; // the lens blur less in an arc ahead of the car, more out to its sides and behind (see kBlur)
 uniform sampler2D tLight;  // the light added, at a quarter of the size (LIGHT_SMALL; see LIGHT)
+uniform vec2 uLightPx;     // one pixel of it
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
@@ -447,7 +455,13 @@ void main() {
   vec3 more = vec3(0.0);
 #ifdef LIGHT_SMALL
   // (worked out at a quarter of the size: LIGHT)
-  if (uShaft + uLens + uMist > 0.0) { vec3 lq = texture2D(tLight, vUv).rgb; more = 4.0 * lq * lq; }
+  // (four reads half a pixel of it apart: together they take each of the four beginnings of its reads alike, wherever
+  // between its pixels this one stands, so nothing of that pattern is left)
+  if (uShaft + uLens + uMist > 0.0) {
+    vec2 o = uLightPx * 0.5;
+    vec3 lq = 0.25 * (texture2D(tLight, vUv + o).rgb + texture2D(tLight, vUv - o).rgb + texture2D(tLight, vUv + vec2(o.x, -o.y)).rgb + texture2D(tLight, vUv + vec2(-o.x, o.y)).rgb);
+    more = 4.0 * lq * lq;
+  }
 #else
   // The sun's shafts through the trees: the bright parts' own small picture (the sky round the sun, dark where a crown
   // stands before it: the glow's second step, an eighth of the frame's size, not yet spread) read ten times along the line from here to the sun, so
@@ -625,7 +639,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   const lightM = LIGHT_PASS ? mat(LIGHT, { tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 } }) : null;
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
-    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, tLight: { value: null }, uPx: v2(),
+    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, tLight: { value: null }, uLightPx: v2(), uPx: v2(),
     uSharp: { value: 0 }, uAA: { value: FXAA ? 1 : 0 }, uCrisp: { value: 0 }, uAir: { value: 0 }, tCorner: { value: null }, uTime: { value: 0 },
     uHalo: { value: look.halo }, uPrint: { value: look.print }, uFilm: { value: look.film }, uFringe: { value: look.fringe }, uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
@@ -818,7 +832,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
           L.uShaft.value = F.uShaft.value; L.uLens.value = F.uLens.value; L.uMist.value = F.uMist.value;
           pass(lightM, lightT);
         }
-        fin.uniforms.tLight.value = lightT.texture;
+        fin.uniforms.tLight.value = lightT.texture; fin.uniforms.uLightPx.value.set(1 / lightT.width, 1 / lightT.height);
         fin.uniforms.uSharp.value = !built && up * shrink / scale > 1.001 ? Math.max(0.001, look.sharp ?? 0.5) : 0;
         fin.uniforms.uTime.value = (t = (t + 0.618) % 64);
         pass(fin, was);

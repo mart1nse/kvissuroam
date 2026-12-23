@@ -4,22 +4,25 @@ is too dear for: their colour alone, no windows. Every wall of a house is looked
 map's own house laid on the picture's edges; a photograph's light is made even by its own white walls, those in the sun and
 those in the shade apart; the colour is the one most of a house's walls agree on.
 
+    CITY=parnu TT=/tmp/pt python3 tools/tartu/slant/paint.py choose          (which photographs: a big town's 35,000 take six minutes)
     CITY=parnu TT=/tmp/pt python3 tools/tartu/slant/paint.py read 0 3        (process 0 of 3)
     CITY=parnu TT=/tmp/pt python3 tools/tartu/slant/paint.py pack            (into <city>/paint.json.gz, frame.py OWN, for houses.py)
 
 A house in the file: its square, its base (cm), its middle x and z (m), the colour, how much of what shows agrees on it (of a
 hundred), the m2 of it seen in the sun."""
 
+import functools
 import glob
 import gzip
 import json
 import math
 import os
 import pickle
+import struct
 import sys
 import time
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -45,21 +48,33 @@ def listed(c):
     return list({q['name']: q for q in json.load(open(f)) if q['name'][:4] in W.frame.FLIGHTS}.values())
 
 
+def camera(f):
+    try:
+        return solve(f)
+    except AttributeError:  # (four corners no camera has)
+        return None
+
+
+def sunlit(s):
+    """How much the sun is on the walls a photograph looks at, -1 to 1."""
+    S, a = sun(s['name']), math.radians(s['az'])
+    return S[2] * math.cos(a) - S[0] * math.sin(a)
+
+
 def chosen(cells):
-    """Which photographs the cells are read from: each cell twice from each side, by as few photographs as do that, the newer flight
-    and a cell nearer the picture's middle first. {photograph: its cells}"""
-    S, can = {}, defaultdict(dict)
+    """Which photographs the cells are read from: each cell twice from each side the sun was on (a wall in the shade shows the sky's
+    colour, not its own: beside 4,600 of Tallinn's street photographs it said nothing), by as few photographs as do that, the newer flight
+    and a cell nearer the picture's middle first. [(photograph, its cells)]"""
+    can = defaultdict(dict)
+    F = {f['name']: f for c in cells for f in listed(c)}
+    with ProcessPoolExecutor() as p:
+        S = dict(zip(F, p.map(camera, F.values(), chunksize=32)))
     for c in cells:
         x, z = (c[0] + 0.5) * CELL, (c[1] + 0.5) * CELL
         y = height(x, z)
         for f in listed(c) if y is not None else ():
-            if f['name'] not in S:
-                try:
-                    S[f['name']] = solve(f)
-                except AttributeError:  # (four corners no camera has)
-                    S[f['name']] = None
             s = S[f['name']]
-            if not s or s['tilt'] < 30:
+            if not s or s['tilt'] < 30 or sunlit(s) < 0:
                 continue
             p = proj(s, [x, y, z])
             m = min(p[0], s['w'] - p[0], p[1], s['h'] - p[1])
@@ -74,8 +89,14 @@ def chosen(cells):
             break
         for k in q:
             left[k] -= 1
-        out[n] = [c for c, _ in q]
-    return S, out
+        out[n] = q
+    # (those that show most walls for the first time are read first: a town left half read has every house once from most sides)
+    one, order = set(), []
+    while out:
+        n = max(out, key=lambda n: (sum(k not in one for k in out[n]), len(out[n]), n))
+        one.update(out[n])
+        order.append((S[n], [c for c, _ in out.pop(n)]))
+    return order
 
 
 def scaled(f, k):
@@ -93,7 +114,8 @@ def laid(f, E, size, H, c):
     im = Image.new('L', (x1 - x0, y1 - y0))
     dx, dy, *_ = match(im, np.concatenate(L) - [x0, y0], 60, 0, [m[y0:y1, x0:x1] for m in E])
     got = []
-    for (q, a, e, _), l in zip(H, L):
+    k = len(H) // 120 + 1  # (a hundred houses say it as well as three hundred do)
+    for (q, a, e, _), l in zip(H[::k], L[::k]):
         P = q['P'][a:e]
         if not len(l) or P[:, 1].max() - P[:, 1].min() < 3.5:
             continue
@@ -127,7 +149,42 @@ def wall_light(px):
     return np.median(px[sel], 0), float(sel.mean())
 
 
-def one(f, cells, tree=None):
+@functools.lru_cache(30)
+def grown(k):
+    """A map square's trees: x, the ground, z, height, the crown's width, the kind."""
+    try:
+        d = gzip.open(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')).read()
+    except FileNotFoundError:
+        return np.zeros((0, 6))
+    hn, sn, dn, nv, nt = struct.unpack('<4s7I', d[:32])[1:6]
+    return np.frombuffer(d, '<f4', nt * 6, 32 + hn * hn * 2 + sn * sn + dn * dn + nv * 15).reshape(-1, 6).astype(float)
+
+
+def trees(x, z, r):
+    """The trees round a place: their crowns' middles and half sizes."""
+    ks = {(int((x + a + 800) // 640), int((z + b + 800) // 640)) for a in (-r, r) for b in (-r, r)}
+    T = np.concatenate([grown(k) for k in ks])
+    T = T[(abs(T[:, 0] - x) < r) & (abs(T[:, 2] - z) < r)]
+    h, w = T[:, 3], T[:, 4] * 0.55
+    return np.stack([T[:, 0], T[:, 1] + h * 0.57, T[:, 2]], 1), np.stack([w, h * 0.44, w], 1)
+
+
+def behind(Q, C, T):
+    """Which places of a wall stand behind a tree's crown for the camera."""
+    c, a = T
+    m = Q.mean(0)
+    d = C - m
+    d /= np.linalg.norm(d)
+    p = c - m
+    t = p @ d
+    out = np.zeros(len(Q), bool)
+    for i in np.flatnonzero((t > 0) & (np.linalg.norm(p - t[:, None] * d, axis=1) < a.max(1) + np.linalg.norm(Q[0] - Q[-1]) / 2)):
+        q, e = (Q - c[i]) / a[i], d / a[i]
+        out |= (q * q).sum(1) - (q @ e) ** 2 / (e @ e) < 1
+    return out
+
+
+def one(f, cells):
     """All walls one photograph shows of its cells' houses."""
     try:
         im = small(f['name'], f['id'])
@@ -145,9 +202,12 @@ def one(f, cells, tree=None):
         if not H:
             continue
         at, n, good = laid(f, E, im.size, H, c)
-        if at is None or good < 0.2 or good * n < 3:  # (by chance one house in fifty would)
+        # (by chance one house in thirty would. In a garden suburb the crowns hide most houses' edges and only one in six lies right by
+        # itself, but a hundred of them together say well enough where they all are)
+        if at is None or good * n < 3 or good < 0.2 and good * n < 0.04 * n + 4 * math.sqrt(0.04 * n):
             print('  ', f['name'], c, 'does not lie on it:', n, 'houses, agree %.2f' % good, flush=True)
             continue
+        T = trees(x, z, CELL / 2 + 40)
         for q, a, e, m in H:
             if abs(m[0] - x) > CELL / 2 or abs(m[2] - z) > CELL / 2:
                 continue
@@ -189,6 +249,9 @@ def one(f, cells, tree=None):
                 seen = zz > far - 0.7
                 if seen.mean() < 0.45 or seen.sum() < 40:
                     continue
+                seen &= ~behind(Q, f['C'], T)  # (a crown before a wall gave a street of white houses its own olive)
+                if seen.mean() < 0.2 or seen.sum() < 40:
+                    continue
                 px = np.stack([nd.map_coordinates(A[:, :, i], [p[seen, 1], p[seen, 0]], order=1, mode='nearest') for i in range(3)], -1)
                 green = float(((px[:, 1] > px[:, 0] * 1.12) & (px[:, 1] > px[:, 2] * 1.2)).mean())
                 col, share = wall_light(px)
@@ -209,23 +272,30 @@ def town():
     return sorted((c for c in n if n[c] > 1), key=lambda c: -n[c])
 
 
-def read_all(me, of):
+def choose():
     for d in ('list', 'read'):
         os.makedirs(f'{OUT}/{d}', exist_ok=True)
     cells = town()
     print(len(cells), 'cells', flush=True)
-    list(ThreadPoolExecutor(4).map(listed, cells[me::of]))  # (each process a share of the lists, then all of them from the disk)
-    S, P = chosen(cells)
-    names = sorted(P)
-    print(len(names), 'photographs', flush=True)
-    for i, n in enumerate(names[me::of]):
-        f, t = f'{OUT}/read/{n}.pkl', time.time()
+    list(ThreadPoolExecutor(8).map(listed, cells))
+    P = chosen(cells)
+    with open(f'{OUT}/chosen.pkl', 'wb') as f:
+        pickle.dump(P, f)
+    print(len(P), 'photographs', flush=True)
+
+
+def read_all(me, of):
+    if not os.path.exists(f'{OUT}/chosen.pkl'):
+        sys.exit('paint.py choose first')
+    P = pickle.load(open(f'{OUT}/chosen.pkl', 'rb'))
+    for i, (s, cells) in enumerate(P[me::of]):
+        f, t = f"{OUT}/read/{s['name']}.pkl", time.time()
         if os.path.exists(f):
             continue
-        q = one(S[n], P[n])
+        q = one(s, cells)
         pickle.dump(q, open(f + '.t', 'wb'))
         os.replace(f + '.t', f)
-        print(i, n, len(P[n]), 'cells', len(q), 'walls', round(time.time() - t, 1), 's', flush=True)
+        print(i, s['name'], len(cells), 'cells', len(q), 'walls', round(time.time() - t, 1), 's', flush=True)
 
 
 # what the colours are worked out from the light by (the lightness, the hue's strength), graded on Parnu's 700 houses that street
@@ -310,6 +380,10 @@ def houses():
 
 # what an air photograph makes of a paint: the strength of its colour (Lab's a and b) and what it was, graded on the 600 houses of Parnu
 # that street photographs show too. Without it a street of yellow and green houses came out white.
+# Tallinn's own flight has another camera, and more trees and dark evenings: beside 91 of its houses read by eye off street photographs
+# half of the lightness and of the colour that came out was not the house's (CALM: the m2 of sunny wall it takes, then what is left of
+# the lightness and of the red and the yellow). Under 30 m2 of wall in the sun the colours had nothing to do with the houses.
+CALM = (30, 0.55, 0.5, 0.65) if W.frame.CITY == 'tallinn' else None
 FADED, TRUE = (0, 2, 3.2, 4.5, 8, 13, 20, 35, 60), (0, 3, 5.5, 10, 15, 22, 28, 42, 62)
 M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]) / [[0.9505], [1], [1.089]]
 
@@ -322,7 +396,11 @@ def unfaded(rgb):
     k = float(np.interp(c, FADED, TRUE)) / max(c, 1e-6)
     k = min(k, 1.15) if b < -3 else k  # (the sky puts blue in itself)
     y -= np.interp(c, (2, 8), (0.02, 0.085))  # (and darker than it looks in the sun, a strong paint most)
-    v = np.clip(np.linalg.solve(M, np.maximum([y + a * k / 500, y, y - b * k / 200], 0.05) ** 3), 0, 1)
+    a, b = a * k, b * k
+    if CALM:
+        y = (78 + CALM[1] * (116 * y - 91) + 16) / 116
+        a, b = a * CALM[2] if b > -2 else min(0, a), b * CALM[3]  # (nor is a house violet)
+    v = np.clip(np.linalg.solve(M, np.maximum([y + a / 500, y, y - b / 200], 0.05) ** 3), 0, 1)
     return np.clip(255 * np.where(v > 0.0031308, 1.055 * v ** (1 / 2.4) - 0.055, v * 12.92), 16, 240)
 
 
@@ -330,7 +408,7 @@ def pack():
     H, _ = houses()
     out = []
     for (key, base, x, z), (c, share, sl, area, sun_) in sorted(H.items()):
-        if share > 0.5 and (sun_ > 5 or area > 25):
+        if sun_ >= CALM[0] and share > 0.55 if CALM else share > 0.5 and (sun_ > 5 or area > 25):
             rgb = np.clip(c * [234, 231, 225], 16, 240)
             grey = rgb.mean() * np.array([1.015, 1.0, 0.985])
             if rgb[2] > rgb[1] * 1.05 and rgb[0] > rgb[1]:  # (nobody paints a house violet: the sky's light on it)
@@ -345,4 +423,4 @@ def pack():
 
 
 if __name__ == '__main__':
-    read_all(int(sys.argv[2]), int(sys.argv[3])) if sys.argv[1] == 'read' else pack()
+    {'choose': choose, 'read': lambda: read_all(int(sys.argv[2]), int(sys.argv[3])), 'pack': pack}[sys.argv[1]]()

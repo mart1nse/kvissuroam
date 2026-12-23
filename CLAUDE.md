@@ -884,6 +884,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     review: twenty reads at every pixel of small pictures) and the finish reads it once (`LIGHT_SMALL`); kept as the square
     root of a quarter of the light, so faint light keeps its steps in eight bits. `?lightpass=0` the old way. A new light
     of that kind read from the glow's pictures goes in that pass.
+    What sets the reads off there is four beginnings over 2 x 2 pixels, which the finish brings together whole with four
+    reads half a pixel apart (Martin, 23 Dec 2026, of the KART start on a big screen: "it has this honeycomb or fish skin
+    features/look"): the pattern of before, made for a pass at the frame's own size, was dark spots of four pixels in a
+    slanted lattice once stretched, plain on a dark arch or a rear window. So a pass drawn smaller than the frame never
+    takes such a pattern without its whole tile being averaged where it is read.
   - The lens shuts down for an open sun (`LENS`, `tLens`; he, 15 Dec: "when the sun is fully in front then the through
     the woods effect is awesome. however if there is no obstruction, perhaps try to tone it down", then "in some sort
     of a transition as well like a camera lens would react ... less light is being let in"): one pass more over ONE
@@ -1831,7 +1836,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
   In the stadium area the wheels have Rapla's lock against a slide, elsewhere in the city the town's 50 degrees (`src/race/ahvlock.js`):
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
-  And there alone the wheels turn against a slide at 90 degrees a second on keys (`RATE`), not some 22: that and not the lock is what
+  And there, and in all of Rapla for everyone, the wheels turn against a slide at 90 degrees a second on keys (`QUICK` in `src/main.js`), not some 22: that and not the lock is what
   loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
@@ -1955,6 +1960,9 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
     The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
     more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
+    Tüümian's house, Lai 34's columns and pediments and the white house at the end of Veski (`tyymian.py`, `lai34.py`, `kuperjanovi5.py`; Martin,
+    23 Dec 2026: "i think the next house got teh tüümian look?", as it had: the photographs had been read one house too far along Lai) are three more.
+    A front's u is 0 at the MIDDLE of its a to b, and a unit's corners reach 16 m from its own `at`: a longer front is cut in several.
   - The song festival grounds (Martin, 23 Dec 2026: "revamp it. It is hollow under the laulukaar etc"; `laululava.py`, `laululavaplan.json`,
     `src/world/tartu/laululava.js`; loaded only under the switch): measured on the 2024 laser flight and the slanted air photos, the map's three houses there hidden. The recipe says what
     is drawn, what is driven on (slabs, so there is a way under each) and every wall (`wall`: a ledge with a top, and a foot where a car may pass
@@ -1966,6 +1974,12 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     (`rows.py` -> `rows.bin`) laid as copies along the old lines by `src/world/tartu/rows.js`, a simple `far` form past 46 to 60 m (a phone 25)
     and for the shadow. The solids, the pieces a car breaks (`fine` twins in `src/world/breakfence.js`) and every height are
     the old ones'. A new one is a unit there and a `single` or a row at its place; `tools/rowslab.html?row=isle` shows one.
+    A wall whose top goes with the street takes its bays leaned along it, one line from end to end (the botanical garden's on Lai, whose ivy
+    hangs over it in places); one that is stepped in life has a level panel between its posts (Vallikraavi's granite blocks, no metal).
+  - A river bridge (`src/world/decks.js`, `ASHORE` and `FOOTWAY`; the same evening: "lai end bridge has some gaps when going onto it"): the street is drawn
+    eased up to the deck and its end closed with walls, the slab's front follows the road's own dip (straight across it stood 12 cm over the
+    middle of the road, a dark strip), and pavers lie along the railings, where the air photo gave the deck the river's black. Only drawn: the
+    wheels go by the deck and the ground as they did.
   - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
     joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
     are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
@@ -1985,7 +1999,9 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     128 px pictures, one material a grain for all places). Steel stays plain (the metal grain is rivets and rust: on a white
     window trim they read as a fault). A place can build itself before every map square under it is in, and then stands on
     the coarse ground there, metres off (the Kaubamaja, Pepleri): such a piece takes Blender's once the real ground is in.
-    The dump writes a piece down only with all squares under it loaded, or its heights are wrong for good.
+    The dump writes a piece down only with all squares under it loaded, or its heights are wrong for good. It hands Blender the map's walls
+    that are DRAWN: a house the place has hidden counted as walls round the piece in the first dumps, so whole panes and walls inside it were
+    left out as never seen and one looked through the house (40 pieces, made again on 23 Dec 2026).
   A byte colour in `bpy` reads back linear (`enc`); a long pole wants rings near its ends or the shade runs up it.
   The parity test runs on a copy of the tree served on a port of its own (`port=5199 at=780,968`): an edit under a dev server
   reloads the page being tested. three.js draws four random numbers for each new object's id, which moved the test's seeded dice.
@@ -2342,6 +2358,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   least (the track is 8 to 11 m wide, so its edges are 92.5 to 97 %); the kerbs as tarmac, the pit lane and paddock whole.
   The line is the worn band's middle (`node tools/race/rapla-line-grip.mjs` -> `src/race/raplaline.json`; run it after a
   new bake of the worn line). `?linegrip=0` whole everywhere. `node tools/rapla-line-grip-test.mjs` (dev server) holds it.
+- The wheels turn against a slide at 90 degrees a second on keys, buttons and a pad in all of Rapla (`QUICK` in `src/main.js`, physics.js
+  `world.oppRate`; `?opprate=0` the game's own 22 to 35; Martin, 23 Dec 2026, after Ahvenisto's stadium area: "the quick steering was quite
+  nice, perhaps lets enable it for rapla too? can be in the live version"). A car that grips is as before
+  to the bit, but KART's records are driven with the tail out for half to three quarters of the lap (read off their replays), so it reaches lap
+  times too, not the drift score alone. `node tools/ahvenisto-lock-test.mjs only=rapla`.
 - The bridge's railing scrubs and its glass cracks (Martin, 19 Dec 2026: "if i hit it then let it crack, but not fully break.
   make sure that a bit of speed is scrubbed of if a player wants to ride rthe railing for a quick corner"): a deck's `scrub`
   (0.3 here, `RAIL_SCRUB`; `world.railPush` hands it on, `moved` in physics.js takes that share of the speed into the

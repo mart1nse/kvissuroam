@@ -429,15 +429,29 @@ export function createEmajoe(world, group) {
     for (const m of out) { m.castShadow = m.receiveShadow = true; group.add(m); }
   }
 
-  // the lap's remaster (src/world/tartu/rows.js): the same walls of real field stones, the street at their right hand. The
-  // low wall as far as its pieces run on (a house in its way leaves a gap)
+  // the lap's remaster (src/world/tartu/rows.js): the high walls of real field stones, the street at their right hand. The low
+  // one (Martin, 23 Dec 2026, with street views: "after a building the barrier is stepped higher and lower in the game, but it
+  // should look like in the pics ... let it remain in the same place"): one wall from the pink house to the gate along the line a
+  // car meets (trackside.js, as it was), level on top as measured from the air in 2024: new peach plaster to the first bend, panels
+  // of a pale wash under a deep white cap round it, field stones for the last metres
+  const TOPS = { step: 17.2, stones: 13, high: 3.55, low: 3.22 };      // (m from the house to the step, of field stones before the gate; heights)
   function* lowStones(segs) {
-    for (let i = 0; i < segs.length;) {
-      const pts = [segs[i][0]];
-      do pts.push(segs[i][1]); while (++i < segs.length && Math.hypot(segs[i][0][0] - pts.at(-1)[0], segs[i][0][1] - pts.at(-1)[1]) < 0.05);
-      const line = streetRight(pts), len = lengthOf(line), L = bayOf('low0'), n = Math.max(1, Math.round(len / L));
-      yield* bentWall(group, line, Array.from({ length: n }, (_, k) => ({ unit: 'low0', s: k * len / n, k: len / n / L })), (x, z) => world.heightAt(x, z), 'wall round the Lai corner');
-    }
+    const pts = [segs[0][0]];
+    for (const [a, b] of segs) { if (Math.hypot(a[0] - pts.at(-1)[0], a[1] - pts.at(-1)[1]) > 0.05) pts.push(a); pts.push(b); }
+    const house = [1413.4, 2377.3];                           // (its corner: the line a car meets begins a little way off it)
+    if (Math.hypot(pts[0][0] - house[0], pts[0][1] - house[1]) < 5) pts.unshift(house);
+    const line = streetRight(pts), len = lengthOf(line), back = line[0] !== pts[0], items = [];
+    const at = (d) => (back ? len - d : d);
+    const run = (units, d0, d1, H, top) => {                  // (d: metres from the house)
+      const L = bayOf(units[0]), n = Math.max(1, Math.round((d1 - d0) / L)), k = (d1 - d0) / n / L;
+      for (let i = 0; i < n; i++) items.push({ unit: units[i % units.length], s: back ? at(d0 + (i + 1) * k * L) : d0 + i * k * L, k, H, top: () => top });
+    };
+    run(['peach0', 'peach1'], 0, TOPS.step, 2.24, TOPS.high);
+    items.push({ unit: 'peachstub', s: at(TOPS.step), H: 2.24, top: () => TOPS.high });
+    run(['panel0', 'panel1', 'panel2'], TOPS.step, len - TOPS.stones, 1.86, TOPS.low);
+    items.push({ unit: 'panelstub', s: at(len - TOPS.stones), H: 1.86, top: () => TOPS.low });
+    run(['kroon0', 'kroon1'], len - TOPS.stones, len, 2.27, TOPS.low);
+    yield* bentWall(group, line, items, (x, z) => world.heightAt(x, z), 'wall round the Lai corner');
   }
   // (a line turned so that the lap is at its right hand)
   function streetRight(pts) {

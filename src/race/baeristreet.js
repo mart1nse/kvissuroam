@@ -22,7 +22,7 @@ import { reliefFor, addRelief, ownEaves } from '../world/relief.js';
 import { noteWall } from '../world/houseskin.js';
 import { RICH_TOWN, TOOME_PREVIEW } from '../city.js';
 import { lawnFloorOn } from '../world/terrain.js';
-import { rowsReady, fencePanels } from '../world/tartu/rows.js';
+import { rowsReady, fencePanels, topRow, posts } from '../world/tartu/rows.js';
 import { grainFront } from '../world/prn/wallgrain.js';
 
 // wall lines from the LOD2 model (game x, z), the open side on the right-hand side going a -> b; top: world y
@@ -330,6 +330,24 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
     out.push(raw[raw.length - 1]);
     return out;
   };
+
+  // The stone wall up the hill before the flats as it is (Martin, 23 Dec 2026: "should this stone barrier be stepped? if yes then the
+  // metal part is off"; the Land Board's low laser flight and slanted photos of 2024: yes, a step at each of its square posts, some
+  // 3.2 m apart, level panels between them, no iron on it): a run from the gate up, one from the gate down. HILL: [lap index of its
+  // ends, metres from the kerb there]. Only drawn, no nearer the road than the plain page's, whose stretch of it is 8 m too far up.
+  const HILL = [{ i: [202.6, 194.1], off: [2.5, 1.7], n: 5 }, { i: [192.6, 187.0], off: [1.65, 1.6], n: 3 }], PANEL = 0.7;
+  function hillWall() {
+    for (const { i: [i0, i1], off: [o0, o1], n } of HILL) {
+      const A = T(i0, -(hw(i0) + o0)), B = T(i1, -(hw(i1) + o1)), l = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / l, uz = (B[1] - A[1]) / l;
+      const at = (s) => [A[0] + ux * s, A[1] + uz * s], bays = [];
+      for (let k = 0; k < n; k++) {
+        const s0 = l * k / n, s1 = l * (k + 1) / n, a = at(s0 + 0.31), b = at(s1 - 0.31), y = h(...at((s0 + s1) / 2)) + PANEL;
+        bays.push({ unit: 'graniteBay', a, b, ta: y, tb: y });
+      }
+      topRow(group, bays, h);
+      posts(group, 'granitePost', Array.from({ length: n + 1 }, (_, k) => [...at(l * k / n), ux, uz]), h);
+    }
+  }
 
   // (in steps, see ../jobs.js: the painted fronts of one stretch took 0.14 s in one go, on the lap)
   function* build(zone) {
@@ -703,7 +721,9 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
 
       // ---- along the street
       // the granite wall with its iron rail before the flats, and the hedge behind the pavement
-      {
+      const stone = rowsReady();
+      if (stone) hillWall();
+      if (!stone) {
         const pts = edge(199, 206.5, -1, 2.5, 2.2);
         for (let k = 0; k < pts.length - 1; k++) {
           const S = seg(pts[k], pts[k + 1]), y = Math.max(h(pts[k][0], pts[k][1]), h(pts[k + 1][0], pts[k + 1][1]));
@@ -713,7 +733,9 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
         }
         const q = pts[pts.length - 1];
         p.box(0.6, 1.9, 0.6, COL.granite, q[0], h(q[0], q[1]) + 0.75, q[1], seg(pts[pts.length - 2], q).yaw);
-        hedge(edge(208.5, 221, -1, 3.4, 0.95), 1.2, 1.25);
+      }
+      {
+        hedge(edge(stone ? 203.6 : 208.5, 221, -1, 3.4, 0.95), 1.2, 1.25);
         K.box(...T(207.6, -(hw(207) + 2.6)), 0.9, 1.25, 0.4, 0x8f9498, seg(T(207, -5), T(208, -5)).yaw);     // the electrical cabinet
       }
       // the rail fence along the yard between the flats and the villa

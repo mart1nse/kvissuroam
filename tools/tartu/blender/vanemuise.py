@@ -15,7 +15,6 @@ behind are the game's own (src/world/kontserdimaja.js levels both), the bank ove
 A unit is a stretch of up to 26 m in four pieces: `wall` (cap, bank, end stones) and `mortar`, drawn from afar too, `stone` (every
 stone with its rounded edge, near) and `far` (the same stones as flat faces, past that).
 """
-import bisect
 import hashlib
 import math
 
@@ -151,7 +150,7 @@ def cap(k, i, a, b):
     kind, col = CAP[i]; ct = CT[kind]; s = a
     while s < b - 0.05:
         e = min(b, s + (1.9 + 0.5 * rnd('cl', s) if kind == 'cast' else 0.75 + 0.6 * rnd('cl', s))); e = b if b - e < 0.35 else e
-        c = shade(col, 0.9 + 0.2 * rnd('cap', s)); v1 = VF + (0.045 if kind == 'cast' else 0.05 + 0.03 * rnd('co', s)); v0 = BACK[i] - 0.03; g = 0.004; m = 0.5 * lean(s, top(s, i)) * 2
+        c = shade(col, 0.9 + 0.2 * rnd('cap', s)); v1 = VF + (0.045 if kind == 'cast' else 0.05 + 0.03 * rnd('co', s)); v0 = BACK[i] - 0.03; g = 0.004; m = lean(s, top(s, i))
         A, B = top(s + g, i), top(e - g, i); t = 0 if kind == 'cast' else 0.012 * (rnd('ch', s) - 0.5)
         P = lambda w, v, y: (U(w), v - m, y)
         for to, out, pts, f in (('wall', (0, 1, 0), [(s + g, v1, A - ct), (e - g, v1, B - ct), (e - g, v1, B - 0.02 + t), (s + g, v1, A - 0.02 + t)], 1.0), ('wall', (0, 1, 1), [(s + g, v1, A - 0.02 + t), (e - g, v1, B - 0.02 + t), (e - g, v1 - 0.025, B + t), (s + g, v1 - 0.025, A + t)], 1.06),

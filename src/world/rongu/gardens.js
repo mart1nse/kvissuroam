@@ -57,6 +57,8 @@ const WIRES = [
 export function ronguGardens(world) {
   surfaceStrip(DRIVE, 1.15, SURFACE.GRAVEL);
   surfaceArea(YARD, SURFACE.GRAVEL);
+  world.vectors.roads.push({ name: '', type: 'Muu tee', w: 2.5, s: 2, pts: DRIVE });
+  world.vectors.overPaint = [...(world.vectors.overPaint || []), { cover: 'rgb(0,0,138)', outer: YARD }];       // (gravel in the ground's picture as well)
   world.addClearing({ x0: -8322, z0: 13480, x1: -8175, z1: 13740, test: (x, z) => WIRES.some(([a, b]) => (x - a) * (x - a) + (z - b) * (z - b) < 1.7) });
   world.addTrees([[-8209, 13707.5, 15, 5.2, 1], [-8181, 13734, 16, 5, 1]]);
   handGreen((G, s) => {

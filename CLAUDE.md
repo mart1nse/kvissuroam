@@ -2045,6 +2045,9 @@ asking `NEW_LOOK`.
 - A computer that cannot carry the richer look (`PLAIN_WHY`) keeps the page of before there, which is the lighter one. A phone has all but the picture built up
   over several frames (`BUILT_UP`; with it the corner shade and the light between trees), which nobody has driven on a real phone: `?taa=1` there.
 - What is still hidden asks `FIN_FLAG` itself: Hämeenlinna and its country picker, Rõngu, Tapa, the BMW of the Finnish garage.
+- Copies near the car that are laid again as it goes (`streetforms.js`, `partkit.js`) are laid when something comes into reach, not each 8 m: a filling
+  works out how far the car may go before that (`gap`, `free`). A lap in a field had 684 such jobs for a few farms and lamps; a new kind of near copies
+  does the same.
 - A tool that says "the plain page" of Pärnu or Rapla means `?blender=0` (`toome-parity.mjs`, `walks-test.mjs` know it), and "behind
   `?fin=1`" in the code of those two is `NEW_LOOK` now.
 

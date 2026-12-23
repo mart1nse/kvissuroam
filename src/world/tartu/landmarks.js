@@ -40,6 +40,11 @@ const PLACES = [
   // churchyard's wall and gate and all that a car meets there are src/world/katoliku2.js's
   { file: 'katoliku', a: [669.742, 2611.647], b: [691.03, 2617.202], y: 29.0, near: 700 },
   { file: 'veski5', a: [645.546, 2639.749], b: [658.698, 2624.682], y: 30.0, near: 480 },
+  // the white house of the 1930s where the lap turns off Veski (kuperjanovi5.py; the one built by hand is src/world/kuperjanovi.js's)
+  { file: 'kuperjanovi5', a: [899.7, 3280.15], b: [871.45, 3286.2], y: 31.4, near: 480 },
+  // Tüümian on Lai, the DUO lofts (tyymian.py), and what stands out from the pink house beside it (lai34.py; its walls are src/world/laifronts.js's)
+  { file: 'tyymian', a: [1284.4, 2468.8], b: [1248.5, 2483.3], y: 3.6, near: 480 },
+  { file: 'lai34', a: [1312.7, 2456.45], b: [1294.32, 2463.31], y: 3.3, near: 320 },
 ];
 
 const GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick', lime: 'brick' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)

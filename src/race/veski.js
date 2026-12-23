@@ -14,6 +14,7 @@ import { drapeGeometry } from '../world/drape.js';
 import { jobs } from '../jobs.js';
 import { crashHit } from '../cars/crash.js';
 import { laid, mapUV } from './kerblook.js';
+import { rowsReady, boardFence } from '../world/tartu/rows.js';
 const VCL = [1, 1, -1, -1, 0, 0, 1, -1, 0.5, 0.5], VCW = [1, -1, 1, -1, 1, -1, 0, 0, 1, -1];
 
 export const VESKI = { i0: 1655, i1: 1823, red: [0.15, 1.9], colour: 0xa27c7e };     // red: from the left road edge inwards; it runs out into the junction
@@ -218,10 +219,11 @@ export function createVeski(world, group, merged, { shadows = true } = {}) {
   let fenceSegs = null, fenceMesh = null;
   function buildFence() {
     fenceSegs = [];
-    const parts = [];
+    const parts = [], fine = rowsReady();
     for (let k = 0; k < fence.length - 1; k++) {
       const a = fence[k], b = fence[k + 1];
       if (world.sdfAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 0.6) continue;
+      if (fine) { fenceSegs.push([a, b]); continue; }
       const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
       const y = Math.min(world.heightAt(a[0], a[1]), world.heightAt(b[0], b[1]));
       // vertical boards in one panel, a top rail and a post at each end
@@ -238,6 +240,7 @@ export function createVeski(world, group, merged, { shadows = true } = {}) {
       parts.push([post, FENCE.post]);
       fenceSegs.push([a, b]);
     }
+    if (fine) { boardFence(group, fenceSegs, (x, z) => world.heightAt(x, z)); return; }
     fenceMesh = merged(parts);
     if (fenceMesh) { fenceMesh.castShadow = fenceMesh.receiveShadow = true; group.add(fenceMesh); }
   }

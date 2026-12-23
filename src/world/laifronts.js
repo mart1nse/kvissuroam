@@ -25,7 +25,9 @@ import { createTrack } from '../race/race.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { breakableFence } from './breakfence.js';
-import { rowsReady, wallRow, fenceRow, posts, panelOf, nearFence } from './tartu/rows.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { bareTo, came } from './tartu/bare.js';
+import { rowsReady, wallRow, topRow, aside, parts, lengthOf, fenceRow, posts, panelOf, nearFence } from './tartu/rows.js';
 
 const S25 = ['2_5', 480, 2400], S35 = ['3_5', 1120, 2400], S34 = ['3_4', 1120, 1760];
 const CENTRE = [1190, 2520];
@@ -255,6 +257,94 @@ function houses() {
   ];
 }
 
+// The remaster's own along Lai (Martin, 23 Dec 2026, with street views: "a pic of tüümian is added. i think the next house got teh tüümian
+// look?"; it had): Tüümian is the eastern half of base 351 and Blender's (tools/tartu/blender/tyymian.py), its western half the dark
+// house of the 1930s beside it, base 311 the pink house of about 1800 across the side street, whose portico, cornices and corners
+// are Blender's too (lai34.py: the heights here are its own), base 300 the yellow house of three storeys behind its garden.
+const ofTyymian = (W) => came.tyymian !== false && bareTo(W.a[0], W.a[1], W.b[0], W.b[1]) >= 0;
+const HOUSE34 = { y: 3.3, plinth: 1.15, belt: 4.6, low: { sill: 2.05, h: 1.9 }, up: { sill: 5.85, h: 1.8 } };
+function pinkSpec() {
+  const { plinth: h, belt, low, up } = HOUSE34;
+  return plaster([235, 198, 182], { upper: { from: belt, kind: 'plaster', wall: [242, 226, 206] }, plinth: { h, col: '#a9a198' }, corners: false, eaves: false, attic: null, weather: 0.35, lit: 0.1,
+    floors: [low, up], win: { w: 1.12, T: false, bars: 1, rails: 2, fw: 0.06, surround: 0.075, sc: '#b5a97e', frame: '#f0ede2', glass: '#4c5563', sill: 0 } });
+}
+// (over the lower windows a flat arch of plaster stones, under them the cellar's)
+function pinkMore(xs, blank = []) {
+  const { plinth, low } = HOUSE34, top = low.sill + low.h + 0.09;
+  return (P) => {
+    for (const x of xs) {
+      if (!blank.includes(x)) for (const k of [-1, 0, 1]) P.poly([[x + k * 0.3 - 0.13, top], [x + k * 0.3 + 0.13, top], [x + k * 0.36 + 0.16, top + 0.42], [x + k * 0.36 - 0.16, top + 0.42]], k ? '#eccdbc' : '#f0d8ca');
+      P.r(x - 0.42, 0.28, x + 0.42, 0.82, '#8b847d'); P.r(x - 0.36, 0.33, x + 0.36, 0.78, '#45434a'); P.r(x - 0.02, 0.33, x + 0.02, 0.78, '#8b847d');
+      P.r(x - 0.56, plinth + 0.2, x + 0.56, plinth + 0.22, '#d5ab99'); P.r(x - 0.56, low.sill - 0.24, x + 0.56, low.sill - 0.22, '#d5ab99');
+    }
+    for (const x of blank) { P.r(x - 0.62, low.sill - 0.05, x + 0.62, low.sill + low.h + 0.15, '#d9ad9b'); P.r(x - 0.56, low.sill, x + 0.56, low.sill + low.h + 0.1, '#e3bcab'); }      // (walled up long ago)
+  };
+}
+const LAI34 = [1.6, 4.0, 7.45, 9.98, 12.5, 15.9, 18.2], SIDE34 = [1.75, 4.55, 6.85, 9.25, 11.55, 14.9, 17.4, 21.25, 23.35, 25.45, 28.7, 31.2];
+function door34(P) {                                // the door between the columns, deep in a niche
+  const x = LAI34[3], y = HOUSE34.plinth;
+  P.r(x - 0.68, y, x + 0.68, 4.1, '#d3a593'); P.grad(x - 0.55, y, x + 0.55, 3.95, '#a87e70', '#c49584');
+  P.r(x - 0.48, y, x + 0.48, 3.3, '#6d4f45'); for (const [a, b] of [[y + 0.15, 1.95], [2.1, 3.15]]) for (const e of [-0.42, 0.04]) P.r(x + e, a, x + e + 0.38, b, '#5a4038');
+  P.r(x - 0.48, 3.36, x + 0.48, 3.85, '#4c5563'); P.r(x - 0.02, 3.36, x + 0.02, 3.85, '#8a6a5e');
+}
+// the yellow one: courses of plaster stone, dark yellow belts, brown sashes in white frames
+const YELLOW = [229, 211, 152], OCHRE = '#a8995c';
+function yellowSpec() {
+  return plaster(YELLOW, { trim: OCHRE, plinth: { h: 0.95, col: '#9c958b' }, corners: false, eaves: 0.4, attic: null, weather: 0.35, belts: [4.75, 8.4], lit: 0.12,
+    floors: [{ sill: 1.9, h: 1.85 }, { sill: 5.6, h: 1.9 }, { sill: 9.2, h: 1.75 }], win: { w: 1.1, T: true, surround: 0.16, sc: '#f1ecdf', frame: '#7d4a3b', fw: 0.08, glass: '#4c5563', sill: 0.1, hood: 0.12 } });
+}
+function courses(P, W, corners = []) {
+  for (let y = 1.25; y < 4.7; y += 0.34) P.r(0, y, W.len, y + 0.03, 'rgba(120,104,60,0.38)');
+  for (const x of corners) for (let y = 1.0, k = 0; y < W.eaves - 0.5; y += 0.37, k++) { const w = k % 2 ? 0.34 : 0.24; P.r(Math.max(0, x - w), y + 0.02, Math.min(W.len, x + w), y + 0.35, '#c9b97e'); }
+  P.r(0, 8.55, W.len, 8.9, '#d8c78a'); P.r(0, 4.9, W.len, 5.2, '#d8c78a');
+}
+function blindOnes(P, W) {                          // (its narrow end: windows that never were)
+  courses(P, W, [0, W.len]);
+  const x = W.len / 2;
+  for (const { sill, h } of yellowSpec().floors) { P.r(x - 0.72, sill - 0.18, x + 0.72, sill + h + 0.16, '#f1ecdf'); P.r(x - 0.86, sill + h + 0.16, x + 0.86, sill + h + 0.28, '#f1ecdf'); P.r(x - 0.55, sill, x + 0.55, sill + h, '#ddcc93'); }
+}
+function loggia300(P, W) {                          // the white porch in the garden: three round-headed windows
+  const len = W.len, n = 3;
+  P.r(0, P.y0, len, P.y1, '#f0ece4'); P.weather(0, P.y0, len, P.y1, 0.25, 300); P.r(0, P.y0, len, 0.9, '#9c958b');
+  P.r(0, 3.95, len, P.y1, '#b9b4aa'); P.r(0, 3.85, len, 3.95, '#d8d3c8');
+  for (let k = 0; k < n; k++) {
+    const x = (k + 0.5) * len / n, y1 = 2.75;
+    P.r(x - 0.92, 1.05, x + 0.92, y1, '#ddd8cd'); P.arc(x, y1, 0.92, '#ddd8cd', Math.PI, Math.PI * 2);
+    P.arc(x, y1, 0.78, '#8b8796', Math.PI, Math.PI * 2); P.arc(x, y1, 0.7, '#4c5563', Math.PI, Math.PI * 2);
+    P.win(x - 0.78, 1.2, x + 0.78, y1, { frame: '#8b8796', glass: '#4c5563', T: false, bars: 2, rails: 1, sill: 0 });
+    P.r(x - 0.03, y1, x + 0.03, y1 + 0.72, '#8b8796');
+  }
+}
+// the dark one: fluted strips between white windows over a plain ground floor
+const DARK = [112, 106, 105];
+function darkSpec() {
+  return plaster(DARK, { trim: '#8a8483', plinth: { h: 0.9, col: '#55525a' }, corners: false, eaves: 0.35, attic: null, weather: 0.5, lit: 0.12, belts: [4.45],
+    floors: [{ sill: 1.45, h: 2.15 }, { sill: 5.5, h: 2.1 }, { sill: 9.35, h: 2.1 }, { sill: 13.2, h: 2.0 }], win: { w: 1.2, pitch: 2.56, T: true, surround: 0, sc: '#7d7776', frame: '#f1efea', fw: 0.08, glass: '#46505f', sill: 0.09 } });
+}
+function strips(P, W) {
+  const n = Math.max(1, Math.round((W.len - 0.6) / 2.56));
+  for (let k = 0; k <= n; k++) {
+    const x = Math.max(0.3, Math.min(W.len - 0.3, k * W.len / n));
+    P.r(x - 0.3, 4.75, x + 0.3, 15.9, '#7f7877'); for (const e of [-0.2, -0.07, 0.06, 0.19]) P.r(x + e - 0.02, 4.95, x + e + 0.03, 15.7, '#5d5859');
+  }
+  P.r(0, 15.95, W.len, 16.15, '#8a8483');
+  const x = W.len - 1.28;                           // the way in, black, at the far end
+  P.r(x - 0.75, 0, x + 0.75, 3.7, '#2c2b31'); P.r(x - 0.6, 0.1, x - 0.04, 2.5, '#3b3a42'); P.r(x + 0.04, 0.1, x + 0.6, 2.5, '#3b3a42'); P.r(x - 0.6, 2.65, x + 0.6, 3.55, '#4c5563');
+}
+function laiNew() {
+  const at = (near, o, within = 2.5) => ({ near, within, ...o });
+  const rest = at([0, 0], { skip: (W) => !W.front || W.len < 1.5 }, 1e9);                       // (their yards' sides are the recipes': src/world/tartu/houses.js)
+  return [
+    { name: 'l351', sec: '3_5', base: 351, at: [1260.5, 2490.5], r: 34, spec: darkSpec(), walls: [at([1237.2, 2486.4], { draw: strips }, 4), at([1248.2, 2482.6], { floors: [] }, 0.8), at([0, 0], { skip: (W) => ofTyymian(W) || !W.front || W.len < 1.5 }, 1e9)] },
+    { name: 'l311', sec: '3_5', base: 311, at: [1313, 2472.5], r: 32, spec: pinkSpec(), walls: [
+      at([1303.5, 2459.9], { yref: HOUSE34.y, floors: [{ ...HOUSE34.low, xs: LAI34.filter((_, i) => i !== 2 && i !== 3) }, { ...HOUSE34.up, xs: LAI34 }], draw: (P) => { pinkMore(LAI34.filter((_, i) => i !== 3), [LAI34[2]])(P); door34(P); } }, 4),
+      at([1300.7, 2480.3], { yref: HOUSE34.y, floors: [{ ...HOUSE34.low, xs: SIDE34 }, { ...HOUSE34.up, xs: SIDE34 }], draw: pinkMore(SIDE34) }, 6), rest] },
+    { name: 'l300', sec: '3_5', base: 300, at: [1337, 2464], r: 24, spec: yellowSpec(), walls: [
+      at([1344.3, 2462.4], { yref: 3.4, xs: [2.6, 5.7, 9.4, 12.2, 15.0, 18.0, 20.7], doors: [{ x: 12.2, w: 1.3, h: 2.7, col: '#5d4438', frame: '#f1ecdf' }], draw: (P, W) => courses(P, W, [0.1, 7.6, 16.6, W.len - 0.1]) }, 4),
+      at([1338.1, 2452.85], { yref: 3.4, floors: [], draw: blindOnes }), at([1332.1, 2454.0], { yref: 3.5, only: loggia300 }), at([1327.0, 2456.6], { yref: 3.5, n: 1, draw: (P, W) => courses(P, W, [0, W.len]) }), rest] },
+  ];
+}
+
 // ---------------------------------------------------------------- fences and garden walls along the pavement
 // [i0, i1, side (1 right going up the lap, -1 left), kind, height, pavement from the kerb (m)]
 const FENCES = [
@@ -289,8 +379,14 @@ function fenceTextures() {
 
 // The lap's remaster (src/world/tartu/rows.js): the same runs as Blender made them after street photographs of March 2024. The brick
 // wall is one of field stones and blind brick arches between piers, the right hand's slats are green between white rendered
-// posts, the botanical garden's wall is old salmon render flaked off its foot under clay tiles.
-const FINE_WALL = { brick: [['arch0', 'arch1'], 'archend'], white: [['whiteWall']], pink: [['salmon0', 'salmon1', 'salmon2']] };
+// posts.
+// The botanical garden's wall (Martin, 23 Dec 2026, with street views: "when the botanical garden starts, barrier is missing in the
+// beginning ... the barrier is stepped higher and lower in the game, but it should look like in the pics. remodel the barrier. just let
+// it remain in the same place"): from the grey house's corner to the pink house, its top as the Land Board's low laser flight of 2024
+// has it, level for 58 m while the pavement falls away, then down to the house; salmon wash over a worn grey foot with small round
+// stones along it, creeper over all of it from 22 m on. Only drawn, as it was: a car meets nothing here.
+const GARDEN = { i0: 836, i1: 887, top: [[0, 5.92], [58, 5.92], [79, 5.4], [105, 4.7]], bare: 5, stones: 0.17 };      // [m along it, height]
+const FINE_WALL = { brick: [['arch0', 'arch1'], 'archend'], white: [['whiteWall']] };
 const FINE_FENCE = { slats: 'laiGreen', rail: 'laiRail', boards: 'laiBoards', iron: 'plinthRail' };
 function fineTextures() {
   const opts = { repeat: true, alpha: true };
@@ -319,11 +415,21 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
     return d < 36 && (W.nx * tx + W.nz * tz) / l > 0.35;
   };
 
+  function gardenWall(pts) {
+    const h = (x, z) => world.heightAt(x, z), Q = parts(pts, Math.round(lengthOf(pts) / 4)), T = GARDEN.top;
+    const top = (s) => { let k = 1; while (k < T.length - 1 && T[k][0] < s) k++; const f = Math.max(0, Math.min(1, (s - T[k - 1][0]) / (T[k][0] - T[k - 1][0]))); return T[k - 1][1] + (T[k][1] - T[k - 1][1]) * f; };
+    const bays = Q.slice(1).map((b, i) => ({ a: Q[i], b, ta: top(Q[i][2]), tb: top(b[2]) }));
+    topRow(group, bays.map((q, i) => ({ ...q, unit: `bot${(i * 2 + (i / 3 | 0)) % 3}` })), h);
+    topRow(group, bays.slice(GARDEN.bare).map((q, i) => ({ ...q, unit: i ? `vine${(i * 2 + (i / 3 | 0)) % 3}` : 'vineStart', hang: [1, 0.8, 1.15, 0.95, 1.25][i % 5] })), h);
+    wallRow(group, aside(pts, GARDEN.stones), ['cobbles'], h);
+  }
+
   function* fences() {
     const fine = rowsReady(), F = fine ? fineTextures() : null, fmat = {};
     const p = new Parts(), T = fenceTextures(), quads = { picket: [], slats: [], rail: [], boards: [] };
     const h = (x, z) => world.heightAt(x, z);
-    for (const [i0, i1, side, kind, H, pav] of FENCES) {
+    for (const [i00, i10, side, kind, H, pav] of FENCES) {
+      const [i0, i1] = fine && kind === 'pink' ? [GARDEN.i0, GARDEN.i1] : [i00, i10];
       // where the fence runs: the pavement's width out from the kerb, but never into a house
       const line = [];
       for (let i = i0; i <= i1; i++) {
@@ -344,7 +450,8 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
           const pts = side > 0 ? run.reverse() : run;
           run = q ? [q] : [];
           if (pts.length < 2) continue;
-          if (FINE_WALL[kind]) wallRow(group, pts, FINE_WALL[kind][0], h, FINE_WALL[kind][1]);
+          if (kind === 'pink') gardenWall(pts);
+          else if (FINE_WALL[kind]) wallRow(group, pts, FINE_WALL[kind][0], h, FINE_WALL[kind][1]);
           else fenceRow(group, pts, FINE_FENCE[kind], h, { hh: { slats: 1.36, iron: 1.59, boards: 1.8 }[kind] ?? H, tw: 2, mat: mat(kind), shadows, sy: kind === 'rail' ? H / 0.99 : 1 });
           const E = (i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; return [...pts[i], b[0] - a[0], b[1] - a[1]]; };
           if (kind === 'slats') posts(group, 'laiGreenEnd', [E(pts.length - 1)], h);
@@ -420,8 +527,10 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![P[I0], P[770], P[I1]].every((q) => world.ready(q[0], q[1]))) return;
+      if (TOOME_PREVIEW && came.tyymian === undefined) return;          // (whether Blender's Tüümian stands there: its painted walls only if not)
       built = true;
-      skinHouses(world, group, houses(), { label: 'laifronts fronts', faces, shadows, ppm: 18, far: 5 });
+      const list = TOOME_PREVIEW && came.tyymian ? [...houses().filter((H) => !['l351', 'l311', 'l300'].includes(H.name)), ...laiNew()] : houses();
+      skinHouses(world, group, list, { label: 'laifronts fronts', faces, shadows, ppm: 18, far: 5 });
       jobs.add(fences, 'lai fences');
       jobs.add(cornerFence, 'lai corner fence');
     },

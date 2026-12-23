@@ -1,0 +1,11 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 181496,
+ "hash": "b9fed2bdc05f",
+ "triangles": {
+  "lai": 4900,
+  "side0": 1398,
+  "side1": 1378
+ }
+}

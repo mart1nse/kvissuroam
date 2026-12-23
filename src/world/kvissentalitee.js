@@ -10,6 +10,7 @@ import { roadFrame, wallOf, streetKit, addHouseColours, KIT } from './streetkit.
 import { BOX } from '../race/landmarks.js';
 import { buildCarModel, buildCarInWorker } from '../cars/models/index.js';
 import { warm } from '../warm.js';
+import { jobs } from '../jobs.js';
 
 const ROAD = [[-176.9, 9.4], [145.4, -30.6], [333.6, -54.6]];
 const R = roadFrame(ROAD, 0);
@@ -146,7 +147,7 @@ export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
     group.add(net);
   }
 
-  function build() {
+  function* build() {
     built = true;
     const K = streetKit(world, group, { shadows, fenceColour: COL.fence });
 
@@ -159,6 +160,7 @@ export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
       K.p.add(new THREE.CylinderGeometry(1, 1, 0.3, 20).scale(2.6, 1, 1.35), COL.kerb, x, y, z, 0.35);
       K.p.add(new THREE.CylinderGeometry(1, 1, 0.3, 20).scale(2.4, 1, 1.15), COL.cobble, x, y + 0.03, z, 0.35); }
 
+    if (jobs.late()) yield;
     // ---- the drive: concrete from the road across the path, dark pavers to the gate and the forecourt
     K.ribbon(DRIVE, -18.6, -15.7, -2.6, 2.6, 'concrete');
     K.ribbon(DRIVE, -12.9, -5.5, -2.6, 2.6, 'dark');
@@ -168,18 +170,22 @@ export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
     // ---- the plots: lawns, mesh fence along the front with the double gate, rows of young thujas
     K.ribbon(R, 44, 96, FRONT - 0.2, FRONT - 42, 'lawn');
     K.fence(R, 44, 66.3, FRONT, 1.25, COL.fence); K.fence(R, 72.6, 96, FRONT, 1.25, COL.fence);
+    if (jobs.late()) yield;
     K.fence({ at: (t, lat) => [lat, t] }, R.at(44, FRONT)[1], 30, 44, 1.25, COL.fence);
     K.fence({ at: (t, lat) => [lat, t] }, R.at(96, FRONT)[1], 30, 96, 1.25, COL.fence);
     { const a = R.at(66.3, FRONT), b = R.at(72.6, FRONT), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       K.panel(a, m, 1.3); K.panel(m, b, 1.3);
       for (const q of [a, m, b]) K.box(q[0], q[1], 0.1, 1.45, 0.1, COL.fence); }
     for (let t = 73.6; t < 95.5; t += 1.05) { const q = R.at(t, FRONT - 0.9); K.thuja(q[0], q[1], 1.15 + ((Math.round(t * 3) % 4) * 0.08), 0.33, Math.round(t)); }
+    if (jobs.late()) yield;
     for (let z = -8; z < 30; z += 1.2) K.thuja(95.1, z, 1.2, 0.33, Math.round(z));
     for (let z = 6; z < 32; z += 1.1) { const q = DRIVE.at(z, 0); K.thuja(q[0], q[1], 1.5 + ((Math.round(z * 3) % 3) * 0.1), 0.4, Math.round(z)); }
     for (let z = -6; z < 30; z += 1.2) K.thuja(45, z, 1.1, 0.3, Math.round(z));
     for (const [x, z, r, c] of [[50, -5.5, 0.45, 1], [54.5, -6, 0.4, 0], [60, -5.2, 0.5, 2], [77.5, -4.2, 0.45, 1]]) K.shrub(x, z, r, KIT.shrub[c]);
+    if (jobs.late()) yield;
     // cabinets by the path: at the drive, west of the plots, east of them
     for (const [t, lat, w, hh] of [[73.3, PATH[1] - 1.5, 0.9, 1.2], [40.5, PATH[1] - 1.3, 1.1, 1.15], [97.5, PATH[1] - 1.2, 0.6, 0.9]]) {
+      if (jobs.late()) yield;
       const q = R.at(t, lat), yaw = Math.atan2(-R.dir(t)[1], R.dir(t)[0]);
       K.box(q[0], q[1], w, hh, 0.38, COL.cabinet, yaw); K.box(q[0], q[1], w + 0.06, 0.06, 0.44, 0xa9a9a6, yaw, hh);
     }
@@ -190,12 +196,14 @@ export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
       porsche356(K.p, x, K.h(x, z) + 0.02, z, f, 0x27325e);
       world.addSolids([{ x, z, yaw: Math.atan2(-f[1], f[0]), hx: 2.0, hz: 0.84 }]);
     }
+    if (jobs.late()) yield;
     // trampolines in the two back gardens (Martin, 18 Nov)
     trampoline(K, 52.5, 19.0); trampoline(K, 88.0, 17.5);
-    K.finish();
+    yield* K.finishSteps();
     // the Mercedes: the real model, standing still
     const up = new THREE.Vector3(0, 1, 0);
     for (const c of parked) {
+      if (jobs.late()) yield;
       const fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw);
       world.addSolids([{ x: c.x, z: c.z, yaw: Math.atan2(-fz, fx), hx: c.hl, hz: c.hw }]);
       // (built in the car worker: built here on the page it stood the game still for 0.1 to 0.2 s on the way in)
@@ -214,7 +222,7 @@ export function createKvissentaliTee(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;
-      if ([[0, -15], [70, 0], [150, -30], [200, -35], [70, 35]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[0, -15], [70, 0], [150, -30], [200, -35], [70, 35]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'kvissentalitee'); }
     },
   };
 }

@@ -421,7 +421,7 @@ export function createUlikooli(scene, world, { shadows = true } = {}) {
     }
     { const E = frame([1304.3, 2843.2], [-0.388, -0.922]); for (let k = 0; k < 3; k++) A.box(E, 5.2, 0.4 + k * 0.3, 2.6 + k * 0.5, 0.3, 0, 0.45 - k * 0.15, 0xa9a6a6); }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

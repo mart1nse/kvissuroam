@@ -705,8 +705,8 @@ export function createKatoliku(scene, world, { shadows = true } = {}) {
     }
 
     pk.finish();
-    CK.finish();
-    A.finish();
+    yield* CK.finishSteps();
+    yield* A.finishSteps();
     // the roof's tiles
     {
       const g = new THREE.BufferGeometry();

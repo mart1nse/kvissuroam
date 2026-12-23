@@ -356,7 +356,7 @@ export function createNarva2(scene, world, { shadows = true } = {}) {
     }
     world.addSolids(WALL.slice(1).map((b, i) => { const a = WALL[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: len / 2, hz: 0.3 }; }));
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

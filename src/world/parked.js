@@ -616,8 +616,8 @@ export function createParked(scene, world, opts = {}) {
       scanIn = 0.4;
       for (const s of spots) {
         if (s.done) continue;
-        const d = Math.min(Math.hypot(s.x - ex, s.z - ez), Math.hypot(s.x - car.x, s.z - car.z));
-        if (d > VIEW + 60 || !world.ready(s.x, s.z)) continue;
+        const ax = s.x - ex, az = s.z - ez, bx = s.x - car.x, bz = s.z - car.z;
+        if (Math.min(ax * ax + az * az, bx * bx + bz * bz) > (VIEW + 60) ** 2 || !world.ready(s.x, s.z)) continue;
         const T = want(s.id);
         if (T) spawn(s, T); else if (T === false) s.done = true;
       }
@@ -646,7 +646,7 @@ export function createParked(scene, world, opts = {}) {
       lodIn = 0.2;
       order.length = 0;
       for (const b of bodies) {
-        const d = Math.hypot(b.x - ex, b.z - ez);
+        const ax = b.x - ex, az = b.z - ez, d = Math.sqrt(ax * ax + az * az);
         b.g.visible = d < VIEW;
         b.d = d;
         const low = d > LOW * (b.isLow ? 0.9 : 1);

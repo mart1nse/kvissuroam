@@ -6,7 +6,9 @@
 // Poles and signs lying on the road are driven over with a small thump rather than pushed along, and
 // sometimes snap into two or three pieces, on the first impact or when a wheel rolls over them later.
 import * as THREE from 'three';
+import { feetBy, feetCame } from './feet.js';
 import { cardOnlyAttrs, bytes3 } from './cardonly.js';
+import { slim } from './slim.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
@@ -326,7 +328,8 @@ class Batch {
     }
     if (uv) for (let i = 0; i < uv.length; i += 2) this.uv.push2(uOff + uv[i] * uScale, uv[i + 1]);
   }
-  // (packed: the normals and colours in bytes, 20 bytes a corner for 36; not for what glows brighter than 1)
+  // (packed: the normals and colours in bytes, 20 bytes a corner for 36; not for what glows brighter than 1. The others' normals
+  // in bytes and colours in 16 bits, slim.js)
   mesh(mat, withUv, packed) {
     if (!this.pos.length) return null;
     const g = new THREE.BufferGeometry();
@@ -339,6 +342,7 @@ class Batch {
       g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
     }
     if (withUv) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.done(), 2));
+    slim(g);
     cardOnlyAttrs(g, CARD_ONLY);      // (phones: what is never written again is let go once on the card, cardonly.js)
     const m = new THREE.Mesh(g, mat);
     m.matrixAutoUpdate = false;
@@ -927,9 +931,18 @@ export function createProps(world, opts = {}) {
         (d.sectors[key] ||= []).push(kind, x, z, yaw, extra);
       }
     }
+    feetCame(feet);
     for (const f of waiting.splice(0)) f();
   }).catch(() => { /* no props baked: play without them */ });
 
+  // (the ground at the foot of a lamp, a pole, a signal, a sign: src/world/feet.js. Bins, benches and what stands on paving leave none)
+  function feet(s, line) {
+    if (!data) return;
+    for (const a of [s.vec && s.vec.props, data.sectors[`${s.sx}_${s.sz}`], s.bm && s.bm.lamps]) {
+      if (a) for (let i = 0; i < a.length; i += data.stride) if (a[i] <= SIGNAL || a[i] === BOLLARD || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
+    }
+  }
+  feetBy(feet);
   // attach(sector, add) calls add(group) once the sector's props exist (now, or when the data arrives)
   const attach = (sector, add) => {
     const run = () => { if (sector.state === 'ready') jobs.add(function* () { const g = yield* buildSteps(sector); if (g) add(g); }, 'props'); };

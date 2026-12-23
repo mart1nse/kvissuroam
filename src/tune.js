@@ -55,6 +55,7 @@ const ROWS = [
   ['carlow', 'CAR SHADING LOW PARTS (BUMPERS, SILLS)', 0, 4, 0.05],
   ['carshade', 'CAR SHADE DIM (TREES, BRIDGES)', 0, 2, 0.05],
   ['cshadow', 'SHADE UNDER CARS', 0, 1, 0.05],
+  ['feet', "SHADE AT THINGS' FEET", 0, 1.5, 0.05],
   ['corner', 'CORNER SHADE', 0, 2, 0.05],
   ['airsun', 'LIGHT BETWEEN TREES', 0, 4, 0.1],
   // haze and fog

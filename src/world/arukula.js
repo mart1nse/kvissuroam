@@ -178,7 +178,7 @@ export function createArukula(scene, world, { shadows = true } = {}) {
       for (const d of [-0.7, 0.7]) p.box(0.06, 0.45, 0.45, 0x26272b, x + c * d, g + 0.22, z - sn * d, yaw);
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

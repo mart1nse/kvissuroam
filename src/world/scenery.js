@@ -4,6 +4,7 @@ import { createRealTrees, TIER_NEAR, IMPOSTORS, IMP_LEAFY, DISSOLVE_OUT } from '
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
+import { upNormals } from './slim.js';
 import { fadeInto } from '../reflect.js';
 import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
@@ -517,9 +518,10 @@ function sumRound(cnt, sum, nc, B) {        // first along the rows, then down t
     }
   }
 }
-function spreadFrom(d, MAX, buckets, dist, cost, nc) {
-  const b = buckets[d];
-  for (let k = 0; k < b.length; k++) {
+// (from the k-th cell of its bucket on, 2,000 of them; gives back where it stopped)
+function spreadFrom(d, k, MAX, buckets, dist, cost, nc) {
+  const b = buckets[d], end = Math.min(b.length, k + 2000);
+  for (; k < end; k++) {
     const i = b[k];
     if (dist[i] !== d) continue;
     const r = (i / nc) | 0, c = i - r * nc;
@@ -531,6 +533,7 @@ function spreadFrom(d, MAX, buckets, dist, cost, nc) {
       if (nd < dist[j] && nd <= MAX) { dist[j] = nd; buckets[nd].push(j); }
     }
   }
+  return k;
 }
 export function* treeDepths(world, sector, n) {
   const tier = new Uint8Array(n);
@@ -565,10 +568,12 @@ export function* treeDepths(world, sector, n) {
     const edge = r === 0 || c === 0 || r === nc - 1 || c === nc - 1;
     if (open[i] !== 0 || (edge && cost[i] === 0)) { dist[i] = 0; buckets[0].push(i); }
   }
+  if (jobs.late()) yield;
+  // (2,000 cells at a time in a plain function: a wood's edge is one bucket of 20 thousand, a step of up to 27 ms, 22 Dec 2026)
   for (let d = 0; d <= MAX; d++) {
-    spreadFrom(d, MAX, buckets, dist, cost, nc);
+    const b = buckets[d];
+    for (let k = 0; k < b.length;) { k = spreadFrom(d, k, MAX, buckets, dist, cost, nc); if (jobs.late()) yield; }
     buckets[d] = null;
-    if (jobs.late()) yield;
   }
   const rec = sector.trees;
   for (let i = 0; i < n; i++) {
@@ -1370,13 +1375,13 @@ function waterTiles(P, I, level, TILE = 320, o = 0) {
   for (const [k, polys] of out) {
     let nv = 0, ni = 0;
     for (const p of polys) { nv += p.length / 2; ni += (p.length / 2 - 2) * 3; }
-    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+    const pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
     let v = 0, o = 0;
     for (const p of polys) {
       const n = p.length / 2;
       for (let j = 0; j < n; j++) {
         pos[(v + j) * 3] = p[j * 2]; pos[(v + j) * 3 + 1] = p.y; pos[(v + j) * 3 + 2] = p[j * 2 + 1];
-        nor[(v + j) * 3 + 1] = 1; uv[(v + j) * 2] = p[j * 2]; uv[(v + j) * 2 + 1] = p[j * 2 + 1];
+        uv[(v + j) * 2] = p[j * 2]; uv[(v + j) * 2 + 1] = p[j * 2 + 1];
       }
       // (a fan, wound as the triangle it came from: clipping keeps a polygon's turn)
       for (let j = 1; j < n - 1; j++) { idx[o++] = v; idx[o++] = v + j; idx[o++] = v + j + 1; }
@@ -1384,7 +1389,7 @@ function waterTiles(P, I, level, TILE = 320, o = 0) {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('normal', upNormals(nv));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();

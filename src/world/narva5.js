@@ -179,7 +179,7 @@ export function createNarva5(scene, world, { shadows = true } = {}) {
         { x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, yaw: Math.atan2(-(c[1] - a[1]), c[0] - a[0]), hx: Math.hypot(c[0] - a[0], c[1] - a[1]) / 2, hz: 0.2 }]);
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

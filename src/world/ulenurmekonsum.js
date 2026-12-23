@@ -156,7 +156,7 @@ export function createUlenurmeKonsum(scene, world, { shadows = true } = {}) {
     { const [x, z] = at(ENTRY + 3.5, 4.0), y = h(x, z);
       p.box(1.8, 0.08, 0.45, 0x8a6a48, x, y + 0.45, z, FRONT.YAW + Math.PI / 2);
       for (const d of [-0.7, 0.7]) { const [bx, bz] = at(ENTRY + 3.5 + d, 4.0); p.box(0.4, 0.42, 0.08, 0x3a3b40, bx, y + 0.21, bz, FRONT.YAW + Math.PI / 2); } }
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

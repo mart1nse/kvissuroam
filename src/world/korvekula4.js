@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const CENTRE = [4010, -2120];
 
@@ -82,19 +83,19 @@ export function createKorvekula4(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const debug = /kdebug/.test(location.search);
     skinHouses(world, group, houses(), { label: 'korvekula4 fronts', shadows, ppm: 22, far: 12, debug });
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 520) return;
-      if ([[3949, -2131], [3982, -2128], [4039, -2117], [4069, -2110], [4171, -2090]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[3949, -2131], [3982, -2128], [4039, -2117], [4069, -2110], [4171, -2090]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'korvekula4'); }
     },
   };
 }

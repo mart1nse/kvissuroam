@@ -76,6 +76,7 @@ import { createFuelStations } from './world/fuel.js';
 import { createStores } from './world/stores.js';
 import { createSkidMarks } from './skidmarks.js';
 import { createCarShade } from './cars/carshade.js';
+import { FEET } from './world/feet.js';
 import { createSmoke } from './smoke.js';
 import { createPlumes } from './cars/plumes.js';
 import { createRocketUi } from './rocketui.js';
@@ -122,7 +123,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_DIR, TOOME_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_DIR, TOOME_PREVIEW, goCity, DATA, api, countryOf, COUNTRY_NAMES } from './city.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
 import { CAR_KINDS, carKindProbes } from './cars/carkinds.js';
@@ -1228,7 +1229,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'cshadow' ? carShade?.k : k === 'corner' ? (temporal?.corner ? cornerK.shade : undefined) : k === 'airsun' ? (temporal?.corner ? cornerK.air : undefined) : k === 'carao' ? CAR_AO.value.x : k === 'carlow' ? carAOLow() : k === 'carshade' ? CAR_AO.value.y : k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE && HAZE.at[1] / HAZE_K : k === 'haze2' ? HAZE && HAZE.keep / HAZE_K : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'drycap' ? (DRY_CAP ? DAMP.dryk.value : undefined) : k === 'filmg' ? look?.values.film : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' || k === 'sroad' || k === 'froad' || k === 'topsky' ? (CAR_ROAD_ON ? CAR_ROAD.k.value[ROAD_KEY[k]] : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'crays' ? sunRays?.cloudAmount : k === 'mrays' ? sunRays?.mistAmount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cdapple' ? (SHEEN_RICH ? dappleK.car : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'mdark' ? (groundMist ? MIST_DARK.value : undefined) : k === 'msat' ? (groundMist ? MIST_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' || k === 'dahead' || k === 'dside' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'cshadow' ? carShade?.k : k === 'feet' ? (GROUND_FEET ? FEET.value : undefined) : k === 'corner' ? (temporal?.corner ? cornerK.shade : undefined) : k === 'airsun' ? (temporal?.corner ? cornerK.air : undefined) : k === 'carao' ? CAR_AO.value.x : k === 'carlow' ? carAOLow() : k === 'carshade' ? CAR_AO.value.y : k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE && HAZE.at[1] / HAZE_K : k === 'haze2' ? HAZE && HAZE.keep / HAZE_K : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'drycap' ? (DRY_CAP ? DAMP.dryk.value : undefined) : k === 'filmg' ? look?.values.film : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' || k === 'sroad' || k === 'froad' || k === 'topsky' ? (CAR_ROAD_ON ? CAR_ROAD.k.value[ROAD_KEY[k]] : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'crays' ? sunRays?.cloudAmount : k === 'mrays' ? sunRays?.mistAmount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cdapple' ? (SHEEN_RICH ? dappleK.car : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'mdark' ? (groundMist ? MIST_DARK.value : undefined) : k === 'msat' ? (groundMist ? MIST_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' || k === 'dahead' || k === 'dside' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v * HAZE_K, HAZE.at[0] + 20);
@@ -1278,6 +1279,7 @@ function lookPut(k, v) {
   else if (k === 'dapple') dappleK.d = Math.min(2, Math.max(0, v));
   else if (k === 'cdapple') dappleK.car = Math.min(2, Math.max(0, v));
   else if (k === 'cshadow') { if (carShade) carShade.k = v; }                        // (the shade under the cars: src/cars/carshade.js)
+  else if (k === 'feet') FEET.value = Math.min(1.5, Math.max(0, v));                // (shade, earth and long grass where things meet the ground: src/world/feet.js)
   else if (k === 'corner') cornerK.shade = Math.min(2, Math.max(0, v));             // (the shade in corners and the light between trees: src/corner.js)
   else if (k === 'airsun') cornerK.air = Math.min(4, Math.max(0, v));
   else if (k === 'carao') CAR_AO.value.x = Math.min(2, Math.max(0, v));
@@ -1551,7 +1553,7 @@ function waterMirrorFrame(busy) {
   waterMirror.held = waterHeld;
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
-  waterMirror.frame(scene, camera, water.group.children, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
+  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
 }
 function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
@@ -1663,7 +1665,7 @@ const WEIGH_LOOK = [['fshadow', 'FOG SHADOWS'], ['lens', 'LENS STREAK'], ['shaft
   ['lowc', 'LOW CLOUDS'], ['gmist', 'LOW MIST'], ['gmmid', 'MEDIUM MIST'], ['srays', 'SUN RAYS'], ['crays', 'CLOUD SUN RAYS'],
   ['mrays', 'MIST SUN RAYS'], ['cshade', 'CLOUD SHADOWS'], ['dapple', 'SUN DAPPLE'], ['cdapple', 'CAR SUN DAPPLE'],
   ['film', 'TARMAC MIRROR'], ['damp', 'DAMP TARMAC'], ['puddle', 'GRASS PUDDLES'], ['dew', 'DEW'], ['gloss', 'TARMAC GLOSS'],
-  ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],
+  ['dust', 'DUST'], ['leaves', 'LEAVES'], ['carao', 'CAR SHADING'], ['carshade', 'CAR SHADE DIM'], ['cshadow', 'SHADE UNDER CARS'], ['feet', "SHADE AT THINGS' FEET"], ['corner', 'CORNER SHADE'], ['airsun', 'LIGHT BETWEEN TREES'], ['glass', 'WINDOW MIRRORS'],
   ['fgrain', 'FOG GRAIN'], ['bgrain', 'BLUR GRAIN']];
 function weighList() {
   const L = [];
@@ -4391,6 +4393,7 @@ function place(pose, keep = false) {
   const moved = Math.hypot(car.x - pose.x, car.z - pose.z);
   placedAt = performance.now();
   drawnSincePlaced = 0;
+  if (moved > 400) jobs.finishPlaces();            // (while the squares under them are still there)
   if (!keep) fixBonnet(car);
   resetCar(car, { ...pose, y: pose.y ?? world.heightAt(pose.x, pose.z) });
   lane?.placed(pose.x, pose.z);                     // (onto the start lane's road, by R or the map: it passes through the others to the line)
@@ -4818,11 +4821,13 @@ function aheadFind(x, z, objs = null, R = AHEAD_R) {
       if (objs && !aheadSeen.has(o)) { aheadSeen.add(o); objs.push(o); }
       for (const m of [o.material].flat()) {
         if (!m) continue;
-        for (const v of Object.values(m)) {
-          if (!v?.isTexture || v.isRenderTargetTexture || v.isVideoTexture || texs.has(v) || warmer.onCard(v)) continue;
+        const look = (v) => {
+          if (!v?.isTexture || v.isRenderTargetTexture || v.isVideoTexture || texs.has(v) || warmer.onCard(v)) return;
           const im = v.image;
           if (im && im.complete !== false && (im.width || im.naturalWidth) > 0) texs.set(v, o);
-        }
+        };
+        for (const v of Object.values(m)) look(v);
+        if (m.isShaderMaterial) for (const k in m.uniforms) look(m.uniforms[k]?.value);   // (a shader's own pictures)
       }
       const g = o.geometry;
       if (g && !aheadGeo.has(g)) {
@@ -6198,7 +6203,8 @@ function frame(ts) {
         // (a Tallinn place's colours go pastel while its own work runs, src/world/pastel.js; the velodrome is
         // tuned by hand in its own right)
         pastel.on = !TARTU && P !== velodroom && P !== linnahallGate;
-        try { warmer.scope(() => P.update(placeCar)); } finally { pastel.on = false; }
+        jobs.place = true;                               // (what it queues is done before the car is put across the map: finishPlaces)
+        try { warmer.scope(() => P.update(placeCar)); } finally { pastel.on = jobs.place = false; }
         if (jobs.live && performance.now() - b0 > 6) { placeAt = (placeAt + k + 1) % PLACES.length; jobs.rest(); break; }
       }
     }

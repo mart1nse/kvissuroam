@@ -66,7 +66,7 @@ export function createIsaJaPoeg(scene, world, { shadows = true } = {}) {
     for (const g of spare) g.dispose();
     yield;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.42 });
-    mesh = p.mesh(mat);
+    mesh = yield* p.meshSteps(mat);
     mesh.castShadow = shadows; mesh.receiveShadow = shadows;
     mesh.position.set(X, world.heightAt(X, Z), Z);
     mesh.rotation.y = yaw;

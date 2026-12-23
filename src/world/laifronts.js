@@ -399,7 +399,7 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
       yield;
     }
     for (const k of Object.keys(T)) if (!quads[k].length && !(fmat[k] && fmat[k].map === T[k])) T[k].dispose();
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; group.add(m); }
   }
 

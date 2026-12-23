@@ -15,6 +15,7 @@ import { junctionCorners, cornerAt } from './junctionkerbs.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
 import { cardOnly } from '../world/cardonly.js';
+import { slim } from '../world/slim.js';
 import { kerbsReady, kerbSkin, kerbStone } from './kerblook.js';
 
 const H = KERBS.h;            // 0.09 m (Martin, 19 Nov: first 10, then 1 cm lower with a smoother edge)
@@ -72,12 +73,13 @@ export function createTrackKerbs(world, scene) {
     x0 = Math.min(x0, bx0); z0 = Math.min(z0, bz0); x1 = Math.max(x1, bx1); z1 = Math.max(z1, bz1);
   }
   // a run's kerb at (x, z)
+  const NEAR = { d: Infinity, d2: Infinity, i: -1, t: 0 };
   const runAt = (x, z) => {
     // (the nearest piece of the lap anywhere: a hint can settle on another stretch that passes within 30 m)
-    const n = track.nearest(x, z, -1, 14);
+    const n = track.nearest(x, z, -1, 14, NEAR);
     if (n.i < 0 || n.d > 14) return 0;
-    const [tx, tz] = tan[n.i], p = P[n.i];
-    const lat = (x - p[0]) * -tz + (z - p[1]) * tx, s = lat > 0 ? 1 : -1;
+    const v = tan[n.i], p = P[n.i];
+    const lat = (x - p[0]) * -v[1] + (z - p[1]) * v[0], s = lat > 0 ? 1 : -1;
     const k = by[s][n.i];
     if (k < 0) return 0;
     const r = runs[k], t = n.i + n.t;
@@ -89,7 +91,7 @@ export function createTrackKerbs(world, scene) {
     at(x, z) {
       if (!cells.has(cellKey(Math.floor(x / CELL), Math.floor(z / CELL)))) return 0;
       let v = runAt(x, z);
-      for (const c of corners) v = Math.max(v, cornerAt(c, x, z));     // where a corner and a run meet, the higher
+      for (let k = 0; k < corners.length; k++) v = Math.max(v, cornerAt(corners[k], x, z));     // where a corner and a run meet, the higher
       return v;
     },
     // the raised ground, for the ground tiles to draw in their own look: quads of half a lap index along
@@ -197,7 +199,7 @@ export function createTrackKerbs(world, scene) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(cardOnly(g), mat);        // (cardonly.js: never changed or read again)
+    const m = new THREE.Mesh(cardOnly(slim(g)), mat);        // (cardonly.js: never changed or read again)
     m.receiveShadow = true;
     group.add(m);
   }
@@ -226,7 +228,7 @@ export function createTrackKerbs(world, scene) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(cardOnly(g), mat);        // (cardonly.js: never changed or read again)
+    const m = new THREE.Mesh(cardOnly(slim(g)), mat);        // (cardonly.js: never changed or read again)
     m.receiveShadow = true;
     group.add(m);
   }

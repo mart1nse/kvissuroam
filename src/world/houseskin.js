@@ -290,20 +290,24 @@ export function wallPlanes(world, secKey, base, pick) {
   const { pq, nq } = cache;
   // (each house's upright triangles are looked up, not searched for: the square's list was walked from end to
   // end for every house of a street, and a triangle's corners were made before asking whether it was wanted)
-  if (!cache.byBase) {
-    const { kind } = cache, bs = cache.base, m = (cache.byBase = new Map());
-    for (let t = 0; t < nv; t += 3) {
+  // (one list for the whole square: `head` a base's first triangle, `next` the one after each)
+  if (!cache.head) {
+    const { kind } = cache, bs = cache.base, m = (cache.head = new Map()), next = (cache.next = new Int32Array(nv / 3).fill(-1));
+    for (let t = nv - 3; t >= 0; t -= 3) {
       if ((kind[t] & 7) === 1 || (kind[t] & 7) === 3 || Math.abs(nq[t * 3 + 1]) > 0.3 * 127) continue;      // (Hämeenlinna's houses keep their recipe over the low three bits, and boards and chimneys are 3: tools/fin/houses.py)
       const l = m.get(bs[t]);
-      if (l) l.push(t); else m.set(bs[t], [t]);
+      if (l !== undefined) next[t / 3] = l;
+      m.set(bs[t], t);
     }
   }
+  // (a triangle's corners, made only for those wanted: a street of houses shares its base with hundreds of others in the square)
+  const corners = (t) => [0, 3, 6].map((k) => [s.x0 + pq[t * 3 + k] * 0.05, pq[t * 3 + k + 1] * 0.01, s.z0 + pq[t * 3 + k + 2] * 0.05]);
   const groups = [], left = TOOME_PREVIEW ? [] : null;
-  for (const t of cache.byBase.get(base) || []) {
+  for (let t = cache.head.get(base) ?? -1; t >= 0; t = cache.next[t / 3]) {
     const a = t * 3, x0 = s.x0 + pq[a] * 0.05, y0 = pq[a + 1] * 0.01, z0 = s.z0 + pq[a + 2] * 0.05, x1 = s.x0 + pq[a + 3] * 0.05, y1 = pq[a + 4] * 0.01, z1 = s.z0 + pq[a + 5] * 0.05,
       x2 = s.x0 + pq[a + 6] * 0.05, y2 = pq[a + 7] * 0.01, z2 = s.z0 + pq[a + 8] * 0.05;
-    const v = [[x0, y0, z0], [x1, y1, z1], [x2, y2, z2]];
-    if (!pick((x0 + x1 + x2) / 3, (z0 + z1 + z2) / 3, Math.max(y0, y1, y2))) { left?.push(v); continue; }
+    if (!pick((x0 + x1 + x2) / 3, (z0 + z1 + z2) / 3, Math.max(y0, y1, y2))) { left?.push(t); continue; }
+    const v = corners(t);
     let nx = nq[t * 3] / 127, nz = nq[t * 3 + 2] / 127;
     const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
     const d = v[0][0] * nx + v[0][2] * nz;
@@ -314,10 +318,14 @@ export function wallPlanes(world, secKey, base, pick) {
   }
   // (the other half of a wall whose middle lies past the house's reach: a long wall was painted down to its diagonal alone)
   if (left?.length) for (const g of groups) {
-    const s = (p) => p[0] * g.nz - p[2] * g.nx, same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 0.02;
+    const along = (p) => p[0] * g.nz - p[2] * g.nx, same = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 0.02;
     let a = 1e9, b = -1e9;
-    for (const tr of g.tris) for (const p of tr) { a = Math.min(a, s(p)); b = Math.max(b, s(p)); }
-    for (const v of left) if (v.every((p) => Math.abs(p[0] * g.nx + p[2] * g.nz - g.d) < 0.3 && s(p) > a - 0.1 && s(p) < b + 0.1) && g.tris.some((tr) => v.filter((p) => tr.some((q) => same(p, q))).length === 2)) g.tris.push(v);
+    for (const tr of g.tris) for (const p of tr) { a = Math.min(a, along(p)); b = Math.max(b, along(p)); }
+    for (const t of left) {
+      if (Math.abs((s.x0 + pq[t * 3] * 0.05) * g.nx + (s.z0 + pq[t * 3 + 2] * 0.05) * g.nz - g.d) >= 0.3) continue;
+      const v = corners(t);
+      if (v.every((p) => Math.abs(p[0] * g.nx + p[2] * g.nz - g.d) < 0.3 && along(p) > a - 0.1 && along(p) < b + 0.1) && g.tris.some((tr) => v.filter((p) => tr.some((q) => same(p, q))).length === 2)) g.tris.push(v);
+    }
   }
   const out = [];
   for (const g of groups) {

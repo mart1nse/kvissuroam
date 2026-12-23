@@ -15,6 +15,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /lkdebug/.test(location.search);
 const S9 = ['-1_9', -1440, 4960], S10 = ['-1_10', -1440, 5600], T10 = ['0_10', -800, 5600];
@@ -217,7 +218,7 @@ export function createLounakeskus3(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [-880, 5680];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -233,8 +234,10 @@ export function createLounakeskus3(scene, world, { shadows = true } = {}) {
     };
     // Alexela: the band round the pump canopy, the pumps, the blue price sign (on the verge between the forecourt and the road)
     const ax = paintTexture(18, 0, 1.0, 24, (P) => { P.r(0, 0, 18, 1.0, '#ffffff'); P.r(0, 0, 18, 0.22, '#005eb8'); P.text('alexela', 9, 0.6, 0.62, '#005eb8', BOLD); });
+    if (jobs.late()) yield;
     fascia(group, [[-940.3, 5465.4], [-923.9, 5459.2], [-920.9, 5467.1], [-937.3, 5473.3]], 49.1, 1.0, ax, shadows);
     for (const [x, z] of [[-935.0, 5466.8], [-929.6, 5464.8], [-924.2, 5462.8]]) {
+      if (jobs.late()) yield;
       p.box(0.9, 0.25, 4.0, 0xb9bbbd, x, h(x, z) + 0.12, z + 2.0, -0.36);
       p.box(0.6, 1.9, 0.9, 0xeeeeec, x, h(x, z) + 1.2, z + 2.0, -0.36);
       p.box(0.62, 0.35, 0.92, 0x005eb8, x, h(x, z) + 2.0, z + 2.0, -0.36);
@@ -245,8 +248,10 @@ export function createLounakeskus3(scene, world, { shadows = true } = {}) {
     }), 1.1, new THREE.MeshLambertMaterial({ color: 0x005eb8 }));
     // Olerex: the yellow band round the canopy, the pumps, the yellow and black sign
     const ol = paintTexture(20, 0, 1.0, 24, (P) => { P.r(0, 0, 20, 1.0, '#ffd100'); P.r(0, 0, 20, 0.14, '#1d1e21'); P.text('OLEREX', 10, 0.58, 0.62, '#1d1e21', BOLD); });
+    if (jobs.late()) yield;
     fascia(group, [[-586.3, 5833.2], [-567.1, 5832.4], [-566.8, 5842.0], [-585.9, 5842.8]], 47.1, 1.0, ol, shadows);
     for (const x of [-582, -576.5, -571]) {
+      if (jobs.late()) yield;
       const z = 5837.6;
       p.box(0.9, 0.25, 4.0, 0xb9bbbd, x, h(x, z) + 0.12, z, 0.04);
       p.box(0.6, 1.9, 0.9, 0x2b2c30, x, h(x, z) + 1.2, z, 0.04);
@@ -256,6 +261,7 @@ export function createLounakeskus3(scene, world, { shadows = true } = {}) {
       P.r(0, 0, 1.7, 8, '#ffd100'); P.r(0, 0, 1.7, 1.4, '#1d1e21'); P.text('OLEREX', 0.85, 7.1, 0.36, '#1d1e21', BOLD);
       [['95', '1.680'], ['98', '1.738'], ['D', '1.954']].forEach(([a, b], k) => { P.r(0.1, 5.0 - k * 1.1, 1.6, 5.8 - k * 1.1, '#1d1e21'); P.text(a + ' ' + b, 0.85, 5.4 - k * 1.1, 0.4, '#ffd100', SANS); });
     }), Math.PI / 2, new THREE.MeshLambertMaterial({ color: 0xffd100 }));
+    if (jobs.late()) yield;
     // Stokker's red sign at the north end, Decora's on the grass inside the cycle path
     tall(-796, 5606, 1.8, 8, 0.6, paintTexture(1.8, 0, 8, 24, (P) => { P.r(0, 0, 1.8, 8, '#d2232a'); P.r(0.1, 5.6, 1.7, 7.8, '#ffffff'); P.text('STOKKER', 0.9, 6.7, 0.34, '#0d6fb8', BOLD); }), 0.57, new THREE.MeshLambertMaterial({ color: 0xd2232a }));
     tall(-1069, 5793, 2.4, 9, 0.6, paintTexture(2.4, 0, 9, 22, (P) => {
@@ -263,14 +269,15 @@ export function createLounakeskus3(scene, world, { shadows = true } = {}) {
       P.r(0.15, 6.2, 2.25, 8.6, '#232427'); P.text('DECORA', 1.2, 7.4, 0.44, '#ffffff', BOLD);
       P.text('ehitus', 1.2, 5.2, 0.36, '#ffffff', SANS); P.text('sisustus', 1.2, 4.5, 0.36, '#ffffff', SANS); P.text('aed', 1.2, 3.8, 0.36, '#ffffff', SANS);
     }), 0.5, new THREE.MeshLambertMaterial({ color: 0xd8562c }));
-    A.finish();
+    if (jobs.late()) yield;
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
-      if ([[-960, 5455], [-1135, 5864], [-760, 5640]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[-960, 5455], [-1135, 5864], [-760, 5640]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'lounakeskus3'); }
     },
   };
 }

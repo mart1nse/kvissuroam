@@ -263,7 +263,7 @@ export function createRehetare(scene, world, { shadows = true } = {}) {
       A.box(B, c, -1.6, 4.3, 3.8, 3.1, 3.38, 0x2d2f33, g);                                  // the flat roof
       A.box(B, c, -3.9, 2.2, 1.2, -0.3, 0.16, 0xb9b7b2, g);                                 // the step
     }
-    C.finish();
+    yield* C.finishSteps();
     yield;
 
     // ---- the roof: two red slopes over the walls, the ridge, the chimneys
@@ -375,7 +375,7 @@ export function createRehetare(scene, world, { shadows = true } = {}) {
       A.box(R, -6, 0.5, 1.25, 0.5, 3.6, 4.4, 0xeef2f6, y);
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

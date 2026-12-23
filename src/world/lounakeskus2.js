@@ -13,6 +13,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /lkdebug/.test(location.search);
 const S8 = ['-1_8', -1440, 4320], S9 = ['-1_9', -1440, 4960];
@@ -191,7 +192,7 @@ export function createLounakeskus2(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [-1260, 5000];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -207,8 +208,10 @@ export function createLounakeskus2(scene, world, { shadows = true } = {}) {
     };
     // Circle K: the band round the pump canopy, the pumps, the price sign
     const ck = paintTexture(18, 0, 1.1, 24, (P) => { P.r(0, 0, 18, 1.1, '#e3262e'); P.r(0, 0, 18, 0.18, '#f39200'); P.text('CIRCLE K', 9, 0.62, 0.7, '#ffffff', SANS); });
+    if (jobs.late()) yield;
     fascia(group, h, [[-1130.4, 5142.1], [-1114.3, 5134.8], [-1107.3, 5150.3], [-1123.4, 5157.6]], 6.6, 7.7, ck, shadows);
     for (const [x, z] of [[-1121.5, 5141.5], [-1118.3, 5148.5], [-1115.1, 5155.5 - 4]]) {
+      if (jobs.late()) yield;
       p.box(0.9, 0.25, 4.2, 0xb9bbbd, x, h(x, z) + 0.12, z, -0.43);
       p.box(0.6, 1.9, 0.9, 0xe9e9e7, x, h(x, z) + 1.2, z, -0.43);
       p.box(0.62, 0.35, 0.92, 0xe3262e, x, h(x, z) + 2.0, z, -0.43);
@@ -217,6 +220,7 @@ export function createLounakeskus2(scene, world, { shadows = true } = {}) {
       P.r(0, 0, 1.6, 9, '#e3262e'); P.r(0, 0, 1.6, 2.2, '#2b2c30'); P.arc(0.8, 7.8, 0.62, '#ffffff'); P.text('K', 0.8, 7.8, 0.8, '#e3262e', SANS);
       [['95', '1.759'], ['98', '1.820'], ['D', '2.026']].forEach(([a, b], k) => { P.r(0.1, 5.8 - k * 1.1, 1.5, 6.6 - k * 1.1, '#1d1e21'); P.text(a + ' ' + b, 0.8, 6.2 - k * 1.1, 0.42, '#ffd23f', SANS); });
     }), 0.4);
+    if (jobs.late()) yield;
     // the tall M by McDonald's, on the grass corner north of the drive-through road
     tall(-1185, 5141, 2.2, 12, 0.5, paintTexture(2.2, 0, 12, 22, (P) => {
       P.r(0, 0, 2.2, 12, '#55585c'); P.r(0, 8.4, 2.2, 12, '#da291c'); P.text('M', 1.1, 10.2, 2.6, '#ffc72c', '900 %px Arial, sans-serif');
@@ -224,15 +228,16 @@ export function createLounakeskus2(scene, world, { shadows = true } = {}) {
     }), 0.48);
     // the Neste canopy on Valguse
     const ne = paintTexture(13, 0, 0.9, 24, (P) => { P.r(0, 0, 13, 0.9, '#ffffff'); P.r(0, 0, 13, 0.16, '#00953a'); P.text('neste', 6.5, 0.5, 0.6, '#0f3b84', '900 %px Arial, sans-serif'); });
+    if (jobs.late()) yield;
     fascia(group, h, [[-1251.4, 4993.3], [-1246.8, 4981.4], [-1239.8, 4984.1], [-1244.4, 4996.0]], 4.6, 5.5, ne, shadows);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([[-1275, 5095], [-1220, 4865], [-1168, 5216]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[-1275, 5095], [-1220, 4865], [-1168, 5216]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'lounakeskus2'); }
     },
   };
 }

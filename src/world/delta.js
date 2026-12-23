@@ -138,7 +138,7 @@ export function createDelta(scene, world, { shadows = true } = {}) {
       yield;
     }
 
-    const mesh = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const mesh = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
   }
 

@@ -403,10 +403,10 @@ export function createJaneseMaja(scene, world, { shadows = true } = {}) {
       mesh.castShadow = shadows && !opt.ground;
       local.add(mesh);
     }
-    const body = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const body = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     body.castShadow = shadows; body.receiveShadow = true;
     local.add(body);
-    K.finish();
+    yield* K.finishSteps();
 
     // ---- what a car cannot drive through (the buildings are solid in the map already)
     const hard = (s0, s1, o0, o1) => { const [x, z] = along((s0 + s1) / 2, (o0 + o1) / 2); return { x, z, yaw: TURN, hx: Math.abs(s1 - s0) / 2, hz: Math.abs(o1 - o0) / 2 }; };

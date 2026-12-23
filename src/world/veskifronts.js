@@ -377,7 +377,7 @@ export function createVeskiFronts(scene, world, { shadows = true } = {}) {
       group.add(m);
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   const CENTRES = { north: [662, 2760], south: [745, 3110] };

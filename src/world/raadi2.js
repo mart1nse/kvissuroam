@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses, wallPlanes } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /raadidebug/.test(location.search);
 const ORIGINS = { '4_0': [1760, -800], '5_0': [2400, -800] };
@@ -133,7 +134,7 @@ export function createRaadi2(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [2350, -280];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -145,10 +146,12 @@ export function createRaadi2(scene, world, { shadows = true } = {}) {
       if (g0 > s0) for (let s = s0; s < g0 - 0.01; s += 4) A.bar(MR.at(s, 8.6), MR.at(Math.min(g0, s + 4), 8.6), 0.05, 0, 1.2, 0x3a3c40);
       s0 = g1;
     }
+    if (jobs.late()) yield;
     for (const [g0, g1] of GAPS) for (const s of [g0, g1]) A.box(MR, s, 8.6, 0.14, 0.14, 0, 1.4, 0x2e3034);
     // dark board fences between the plots, and along the back of them
     for (const b of BOUNDS) for (let v = 8.6; v < 50; v += 4) A.bar(MR.at(b, v), MR.at(b, Math.min(50, v + 4)), 0.06, 0, 1.6, 0x4a3a30);
     for (let s = 3; s < 134; s += 4) A.bar(MR.at(s, 50), MR.at(Math.min(134, s + 4), 50), 0.06, 0, 1.6, 0x4a3a30);
+    if (jobs.late()) yield;
     // the two zebras on the footway along Keskuse tee, across the mouths of the side roads by 3/1 and 1/1
     // (half-metre stripes lying along the side road; the map has no crossings here)
     for (const [x, z, w] of [[2353.8, -374.5, 7.0], [2387.6, -364.1, 4.6]]) {
@@ -163,14 +166,15 @@ export function createRaadi2(scene, world, { shadows = true } = {}) {
       A.box(F, 0, 0, l + 0.8, w + 0.8, -0.05, 0.12, 0xf0f0ee, g);
       A.box(F, 0, 0, l, w, -0.05, 0.14, 0x3fb6d8, g);
     }
-    A.finish();
+    if (jobs.late()) yield;
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 300) return;
-      if ([[2318, -350], [2413, -309], [2286, -285], [2399, -205]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2318, -350], [2413, -309], [2286, -285], [2399, -205]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'raadi2'); }
     },
   };
 }

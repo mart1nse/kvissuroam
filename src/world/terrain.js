@@ -5,8 +5,9 @@ import { deckTopGeometry } from './decks.js';
 import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
+import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -16,6 +17,9 @@ import { occlude } from '../occlude.js';
 import { TOWN } from './townfine.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
+import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
+import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
+import { BAND, FOOT_M, stretch, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
@@ -100,6 +104,7 @@ export const DAPPLE = { on: { value: new THREE.Vector4() }, sh: { value: Array.f
 // a ragged band and lays a dark green silt under the water; the clear water reads the same channel (scenery.js
 // `shore`) and goes shallow, darker and greener towards the bank. One channel of a picture already there: nothing more
 // to hold or draw. `?shore=0` the old cut.
+const FEET_ON = RICH && FEET.value > 0;            // (feet.js: what the ground is where things stand in it)
 export const SHORE = { value: RICH && !(typeof location !== 'undefined' && /[?&]shore=0/.test(location.search)) ? 1 : 0 };          // (the velodrome's own track takes the same, src/world/tln/velosheen.js)
 // Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
 // on a damp day: "on tarmac some wet patches and dampness that could be used as reflections in strategic off the main
@@ -538,10 +543,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; if (FEET_ON) shader.uniforms.uFeet = FEET; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -562,7 +567,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         if (gDeck > 0.5) gPh = texture2D(uTop, gUv);
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         #ifdef PHOTO_CALM
           // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
@@ -1012,6 +1017,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             #endif
             float wd = (wm.r + wo) * wOff * (1.0 - gDeck) * (1.0 - ownRoad) * uWoodRect.w;
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
+            gLitter = min(1.0, wd);
             if (wd > 0.0) {
               vec3 fa = texture2D(uWoodFloor, vWxz / 4.0).rgb, fb = texture2D(uWoodFloor, mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 6.7 + 0.31).rgb;
               #ifdef TOOME_FLOOR
@@ -1061,6 +1067,39 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           }
           #endif
           diffuseColor.rgb *= mix(0.55, 1.0, mk.g);                 // contact shadow along walls
+          #ifdef FEET
+            // (where things meet the ground: feet.js at its top says what of. In metres: fW to the nearest wall, fT to the
+            // nearest stem, hedge, fence or post, each made ragged by the noise; all of it nothing past 1.9 m and 120 m)
+            float fW = mk.g * ${FOOT_M.toFixed(1)}, fT = mk.a * ${FOOT_M.toFixed(1)};
+            float ftK = uFeet * (1.0 - gSpan) * (1.0 - smoothstep(60.0, 120.0, dist));
+            if (min(fW, fT) < 1.9 && ftK > 0.0) {
+              float ftN = texture2D(uDetail, vWxz * 0.31 + 0.23).r * 1.2 + texture2D(uDetail, vWxz.yx * 1.13 + 0.61).r * 0.8 - 1.5;
+              float ftS = (1.0 - paved) * (1.0 - loose) * (1.0 - gSand) * (1.0 - 0.9 * gLitter);    // (soft ground: grass or earth; a wood's floor has its own litter)
+              #ifdef TOOME_FLOOR
+                ftS *= 1.0 - 0.6 * tfW;
+              #endif
+              float ftL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+              vec3 ftT = diffuseColor.rgb / max(ftL, 0.01);       // (half its own tint: on a lilac square the grass's straight green stood out as yellow)
+              ftL = min(0.14, ftL);                                // (the photo's own shade, never paler than lit grass)
+              // the grass no mower reaches, out to some 1.3 m: the field's own blades (uMeadow) with their gaps, greener
+              float ftG = ftS * (1.0 - smoothstep(0.8, 1.6, min(fW + 0.25, fT) + 1.3 * ftN));
+              if (ftG > 0.0) {
+                float gr = dot(texture2D(uMeadow, vWxz / 1.7 + 0.37).rgb, vec3(0.2126, 0.7152, 0.0722)) / max(dot(uMeadowMean, vec3(0.2126, 0.7152, 0.0722)), 0.004);
+                diffuseColor.rgb = mix(diffuseColor.rgb, ftL * mix(vec3(0.95, 1.12, 0.45), ftT, 0.5) * clamp(gr * gr * 1.25, 0.12, 2.1), 0.8 * ftG * ftK);
+              }
+              // old leaves, needles and bare earth at a stem's or a fence's foot, less along a wall (the wood floor's litter)
+              float ftE = ftS * (1.0 - smoothstep(0.3, 0.95, min(fW + 0.45, fT) + 1.0 * ftN));
+              if (ftE > 0.0) {
+                vec3 le = clamp(texture2D(uWoodFloor, vWxz / 2.3).rgb / max(uWoodMean, vec3(0.004)), 0.0, 2.6);
+                diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.12, 0.98, 0.66), ftT, 0.3) * (0.72 * ftL + 0.016) * le, 0.8 * ftE * ftK);
+              }
+              // dirt blown to a wall's or a post's foot on what is paved
+              float ftD = max(paved, loose) * (1.0 - smoothstep(0.1, 0.65, min(fW, fT + 0.1) + 0.9 * ftN));
+              diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.61, 0.54), 0.75 * ftD * ftK);
+              // and the shade in the corner itself (a wall has its own, above)
+              diffuseColor.rgb *= 1.0 - 0.34 * ftK * (1.0 - smoothstep(0.0, 1.3, fT));
+            }
+          #endif
           gWet = paved * (1.0 - 0.6 * stone) * (1.0 - 0.5 * fine) * (0.55 + 0.9 * (dB - 0.5));   // damp asphalt, patchy
           #ifdef RICH_SHEEN
             gWet = max(gWet, gGrDamp * loose);        // (the gravel's damp packed patches: a faint sheen, no water)
@@ -1480,54 +1519,11 @@ export function createTerrain(world, renderer, opts) {
   // paving the bake found in the aerial photo, beside what the road data has. Thin slivers of it
   // along a road are the wobble of a 1 m grid, not a yard: an opening removes them.
   // (each pass takes the rows j0 to j1, so that maskSteps can stop between bands of rows)
-  const BAND = 64;
-  function pavingRows(s, road, sn, a, j0, j1) {
-    for (let j = j0; j < j1; j++) for (let i = 0; i < sn; i++) a[j * sn + i] = s.S[j * sn + i] === 1 && !road.hard(i, j) ? 1 : 0;
-  }
-  function erodeRows(sn, a, b, j0, j1) {
-    for (let j = Math.max(1, j0); j < Math.min(sn - 1, j1); j++) {
-      for (let i = 1; i < sn - 1; i++) {
-        const k = j * sn + i;
-        b[k] = a[k] & a[k - 1] & a[k + 1] & a[k - sn] & a[k + sn];
-      }
-    }
-  }
-  function dilateRows(sn, a, b, j0, j1) {
-    for (let j = Math.max(1, j0); j < Math.min(sn - 1, j1); j++) {
-      for (let i = 1; i < sn - 1; i++) {
-        const k = j * sn + i;
-        a[k] = b[k] | b[k - 1] | b[k + 1] | b[k - sn] | b[k + sn];
-      }
-    }
-  }
-  function pixelRows(s, a, sn, px, j0, j1) {
-    const dn = meta.sdf.n, step = (dn - 1) / sn;
-    const dmin = meta.sdf.min, dspan = meta.sdf.max - meta.sdf.min;
-    for (let j = j0; j < j1; j++) {
-      for (let i = 0; i < sn; i++) {
-        const k = j * sn + i;
-        const d = dmin + (s.D[Math.round((j + 0.5) * step) * dn + Math.round((i + 0.5) * step)] / 255) * dspan;
-        px[k * 4] = a[k] ? 255 : 0;
-        px[k * 4 + 1] = Math.max(0, Math.min(255, Math.round((d / 2.2) * 255)));
-        px[k * 4 + 3] = 255;
-      }
-    }
-  }
-  // soften the 1 m steps of the surface grid
-  function softenRows(sn, px, src, j0, j1) {
-    for (let j = Math.max(1, j0); j < Math.min(sn - 1, j1); j++) {
-      for (let i = 1; i < sn - 1; i++) {
-        const k = j * sn + i;
-        px[k * 4] = (src[k] * 4 + (src[k - 1] + src[k + 1] + src[k - sn] + src[k + sn]) * 2
-          + src[k - sn - 1] + src[k - sn + 1] + src[k + sn - 1] + src[k + sn + 1]) >> 4;
-      }
-    }
-  }
-  function firstOf4(px, to) { for (let k = 0, q = 0; k < to.length; k++, q += 4) to[k] = px[q]; return to; }       // (a function of its own: in the generator it ran slow, 15 ms)
   // (in steps: painting the roads and the passes over the grid are 40 ms a sector together. `gone` says the
   // tile that asked has been unloaded: then nothing is kept and null comes back)
   function* maskSteps(s, gone = () => false) {
     if (s.mask) { s.mask.refs++; return s.mask; }
+    if (farSquares.on && jobs.live) { const m = yield* farMask(s, gone); if (m !== undefined) return m; }
     const road = yield* paint.steps(s);
     yield;
     if (gone()) { road.cover.dispose(); road.tone.dispose(); return null; }
@@ -1537,13 +1533,13 @@ export function createTerrain(world, renderer, opts) {
     // as two steps they were 100 to 150 ms each on an old computer, see jobs.late)
     const a = new Uint8Array(sn * sn), b = new Uint8Array(sn * sn), px = new Uint8Array(sn * sn * 4);
     const lost = () => { if (!gone()) return false; road.cover.dispose(); road.tone.dispose(); return true; };
-    for (let j = 0; j < sn; j += BAND) { pavingRows(s, road, sn, a, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
+    for (let j = 0; j < sn; j += BAND) { pavingRows(s.S, road.hard, sn, a, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
     for (let j = 0; j < sn; j += BAND) { erodeRows(sn, a, b, j, j + BAND); if (jobs.late()) { yield; if (lost()) return null; } }
     for (let j = 0; j < sn; j += BAND) { dilateRows(sn, a, b, j, j + BAND); if (jobs.late()) { yield; if (lost()) return null; } }
     yield;
     if (lost()) return null;
     if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
-    for (let j = 0; j < sn; j += BAND) { pixelRows(s, a, sn, px, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
+    for (let j = 0; j < sn; j += BAND) { pixelRows(s.D, meta.sdf, a, sn, px, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
     const src = firstOf4(px, new Uint8Array(sn * sn));
     for (let j = 0; j < sn; j += BAND) { softenRows(sn, px, src, j, j + BAND); if (jobs.late()) { yield; if (lost()) return null; } }
     // (the banks' distances, SHORE at the top: only a sector with water, a few passes of a few ms)
@@ -1555,6 +1551,8 @@ export function createTerrain(world, renderer, opts) {
       if (jobs.late()) { yield; if (lost()) return null; }
       shoreRows(sn, dO, dI, px);
     }
+    // (how far the nearest stem, hedge, fence or post is, in the fourth channel: feet.js)
+    if (FEET_ON) { yield* feetSteps(s, px, sn, meta.lowres || 0.5, jobs.late, gone); if (lost()) return null; }
     if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
     const tex = new THREE.DataTexture(px, sn, sn, THREE.RGBAFormat);
     tex.magFilter = tex.minFilter = THREE.LinearFilter;
@@ -1568,14 +1566,53 @@ export function createTerrain(world, renderer, opts) {
     yield;
     if (lost()) { tex.dispose(); return null; }
     if (s.mask) { tex.dispose(); road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
+    return putMask(s, tex, road);
+  }
+  function putMask(s, tex, road) {
     const size = opts.roadTex || 1024;
     s.mask = { tex, cover: road.cover, tone: road.tone, kerb: Math.min(0.3, (0.16 * size) / S), x0: s.x0, z0: s.z0, size: S, refs: 1 };
     masked.add(s); world.onGroundMask?.(s.sx, s.sz, s.mask);
     return s.mask;
   }
+  // The same with the painting and the passes done in the background (groundfar.js): the page notes the strokes and waits.
+  // Undefined: it could not be had that way, the page does it. The square's tiles come one after another, each wanting the
+  // mask: the first asks, the others wait for its answer.
+  function* farMask(s, gone) {
+    while (s.maskAsk) { yield 'wait'; if (gone()) return null; }
+    if (s.mask) { s.mask.refs++; return s.mask; }
+    const ask = s.maskAsk = {};
+    try {
+      const { cover, tone } = yield* paint.steps(s, true);
+      if (gone() || !s.S) return null;
+      const sn = meta.surface.n, grid = s.S.slice(), field = s.D.slice(), feet = FEET_ON ? feetFor(s, sn, meta.lowres || 0.5) : null;
+      const a = askSquare({ size: opts.roadTex || 1024, S, x0: s.x0, z0: s.z0, cover, tone, sn, grid, field, sdf: { n: meta.sdf.n, min: meta.sdf.min, max: meta.sdf.max }, shore: SHORE.value > 0, feet },
+        [cover.ops.buffer, tone.ops.buffer, grid.buffer, field.buffer, ...(feet ? [feet.trees, feet.bushes, feet.fences, feet.lines].filter(Boolean).map((l) => l.buffer) : [])]);
+      while (a.got === undefined) { yield 'wait'; waitedOut(a); if (gone()) { a.dropped = true; if (a.got) { a.got.cover.close(); a.got.tone.close(); } return null; } }
+      if (!a.got) return undefined;
+      const road = { cover: squareTexture(a.got.cover, true), tone: squareTexture(a.got.tone, false) };
+      const tex = new THREE.DataTexture(a.got.px, sn, sn, THREE.RGBAFormat);
+      tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      jobs.upload(cardOnlyData(tex));               // (before anybody is told of it, as above)
+      yield;
+      // (a jump meanwhile, and the page had it done at once itself)
+      if (gone() || s.mask) { tex.dispose(); road.cover.dispose(); road.tone.dispose(); if (gone()) return null; s.mask.refs++; return s.mask; }
+      return putMask(s, tex, road);
+    } finally { if (s.maskAsk === ask) s.maskAsk = null; }
+  }
   // (the sectors whose mask is up, for the water: world.onGroundMask says when one comes or goes)
   const masked = new Set();
   world.eachGroundMask = (fn) => { for (const q of masked) fn(q.sx, q.sz, q.mask); };
+  // (things that came by a file of their own after a square's mask was made: feet.js `feetCame`)
+  if (FEET_ON) onFeetCame((fn) => {
+    for (const s of masked) jobs.add(() => {
+      const tex = s.mask?.tex, px = tex?.image.data, n = meta.surface.n;
+      if (!px || n !== Math.round(s.x1 - s.x0)) return;
+      let some = false;
+      fn(s, (ax, az, bx, bz, half) => { some = true; stretch(px, n, s.x0, s.z0, ax, az, bx, bz, half); });
+      if (some) { tex.needsUpdate = true; jobs.upload(tex); }
+    }, 'feet');
+  });
   function releaseMask(s) {
     const m = s.mask;
     if (!m || --m.refs > 0) return;
@@ -1583,52 +1620,19 @@ export function createTerrain(world, renderer, opts) {
     m.tex.dispose(); m.cover.dispose(); m.tone.dispose();
     s.mask = null;
   }
-  // (the banks' distances: a chamfer pass down the grid and one back up, in thirds of a metre, 255 at most; dO how far
-  // a dry metre is from the water, dI how far a wet one is from the bank)
-  function hasWater(S) { for (let k = 0; k < S.length; k++) if (S[k] === 4) return true; return false; }
-  function shoreInit(S, dO, dI) { for (let k = 0; k < S.length; k++) { const w = S[k] === 4; dO[k] = w ? 0 : 255; dI[k] = w ? 255 : 0; } }
-  function chamferDown(sn, dO, dI, j0, j1) {
-    for (let j = Math.max(1, j0); j < j1; j++) {
-      for (let i = 0; i < sn; i++) {
-        const k = j * sn + i, u = k - sn;
-        let o = dO[k], n = dI[k];
-        if (o) { o = Math.min(o, dO[u] + 3, i > 0 ? dO[k - 1] + 3 : 255, i > 0 ? dO[u - 1] + 4 : 255, i < sn - 1 ? dO[u + 1] + 4 : 255); dO[k] = o > 255 ? 255 : o; }
-        if (n) { n = Math.min(n, dI[u] + 3, i > 0 ? dI[k - 1] + 3 : 255, i > 0 ? dI[u - 1] + 4 : 255, i < sn - 1 ? dI[u + 1] + 4 : 255); dI[k] = n > 255 ? 255 : n; }
-      }
-    }
-  }
-  function chamferUp(sn, dO, dI, j0, j1) {
-    for (let j = Math.min(sn - 2, j1 - 1); j >= j0; j--) {
-      for (let i = sn - 1; i >= 0; i--) {
-        const k = j * sn + i, d = k + sn;
-        let o = dO[k], n = dI[k];
-        if (o) { o = Math.min(o, dO[d] + 3, i < sn - 1 ? dO[k + 1] + 3 : 255, i < sn - 1 ? dO[d + 1] + 4 : 255, i > 0 ? dO[d - 1] + 4 : 255); dO[k] = o > 255 ? 255 : o; }
-        if (n) { n = Math.min(n, dI[d] + 3, i < sn - 1 ? dI[k + 1] + 3 : 255, i < sn - 1 ? dI[d + 1] + 4 : 255, i > 0 ? dI[d - 1] + 4 : 255); dI[k] = n > 255 ? 255 : n; }
-      }
-    }
-  }
-  // (into the blue: 0.5 at the line between a wet metre and a dry one, 8 m to a unit)
-  function shoreRows(sn, dO, dI, px) {
-    for (let k = 0; k < sn * sn; k++) {
-      const m = dO[k] === 0 ? dI[k] / 3 - 0.5 : 0.5 - dO[k] / 3;
-      const v = Math.round((0.5 + m / 8) * 255);
-      px[k * 4 + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
-    }
-  }
-
   // a tile's corners and their normals (a plain function: inside the generator below its 26,000 corners
   // took up to 11 ms of a frame); c0, r0: its first column and row in the square's heights H
   function tileLists(H, x0, z0, c0, r0, seg) {
-    const nv = seg + 1, pos = new Float32Array(nv * nv * 3), nor = new Float32Array(nv * nv * 3);
+    const nv = seg + 1, pos = new Float32Array(nv * nv * 3), nor = new Int16Array(nv * nv * 4);      // (a normal 16 bits a side, four at a time: 8 bytes a corner for 12)
     for (let j = 0, k = 0; j < nv; j++) {
       const r = r0 + j * stride, ru = Math.max(r - 1, 0) * hn, rd = Math.min(r + 1, hn - 1) * hn, row = r * hn, z = z0 + j * stride * res;
       for (let i = 0; i < nv; i++, k++) {
         const c = c0 + i * stride, cl = Math.max(c - 1, 0), cr = Math.min(c + 1, hn - 1);
         const dx = ((H[row + cr] * hs + hoff) - (H[row + cl] * hs + hoff)) / ((cr - cl) * res);
         const dz = ((H[rd + c] * hs + hoff) - (H[ru + c] * hs + hoff)) / ((rd - ru) / hn * res);
-        const l = Math.sqrt(dx * dx + 1 + dz * dz), a = k * 3;
+        const l = Math.sqrt(dx * dx + 1 + dz * dz) / 32767, a = k * 3, b = k * 4;
         pos[a] = x0 + i * stride * res; pos[a + 1] = H[row + c] * hs + hoff; pos[a + 2] = z;
-        nor[a] = -dx / l; nor[a + 1] = 1 / l; nor[a + 2] = -dz / l;
+        nor[b] = Math.round(-dx / l); nor[b + 1] = Math.round(1 / l); nor[b + 2] = Math.round(-dz / l);
       }
     }
     return { pos, nor };
@@ -1642,16 +1646,20 @@ export function createTerrain(world, renderer, opts) {
     s.chunks = [];
     for (let ty = 0; ty < s.div; ty++) {
       for (let tx = 0; tx < s.div; tx++) {
+        // (the raised pavements in this tile first, in steps of their own: they are laid with it below)
+        const kt = world.bumpTops ? yield* world.bumpTops(s.x0 + tx * tile, s.z0 + ty * tile, tile) : null;
+        if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
         const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor } = tileLists(H, x0, z0, tx * per, ty * per, seg);
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
         geo.setAttribute('uv', uvFor(seg));
         geo.setIndex(indexFor(seg));
         geo.computeBoundingSphere();
-        cardOnlyAttrs(geo, ['normal']);
-        // (its corners are kept in the page: the velodrome cuts holes in the tiles over its tunnel ramps, src/world/tln/velodroom.js
-        // patchHoles, reading them as each level of detail comes on)
+        // (the places too, on a phone, but in Tallinn: the velodrome cuts holes in the tiles over its tunnel ramps, src/world/tln/velodroom.js
+        // patchHoles, reading them as each level of detail comes on; groundlod.js measures from the heights)
+        geo.computeBoundingBox();
+        cardOnlyAttrs(geo, TALLINN ? ['normal'] : ['position', 'normal']);
         const mesh = new THREE.Mesh(geo, matLow);
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
@@ -1675,7 +1683,6 @@ export function createTerrain(world, renderer, opts) {
         }
         // raised pavements on top of the ground (world.addBump with a top): the same look, 10 cm up
         // (their u four over as a span's top, gSpan: a footway over a river is a bridge's, and the banks' silt stays off it)
-        const kt = world.bumpTops ? world.bumpTops(x0, z0, tile) : null;
         if (kt) {
           if (TOOME_PREVIEW) borderHeights(world, s, S, kt);
           const kuv = new Float32Array((kt.length / 3) * 2);
@@ -1685,7 +1692,7 @@ export function createTerrain(world, renderer, opts) {
           kg.setAttribute('uv', new THREE.BufferAttribute(kuv, 2));
           kg.computeVertexNormals();
           if (kt.smoothFrom !== undefined) smoothNormals(kg, kt.smoothFrom / 3);
-          const km = new THREE.Mesh(cardOnly(kg), matLow);
+          const km = new THREE.Mesh(cardOnly(slimNormals(kg, true)), matLow);
           km.receiveShadow = true;
           km.matrixAutoUpdate = false;
           km.userData.sharpGround = sharp; groundLate(km);

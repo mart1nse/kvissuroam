@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const CENTRE = [-180, 4890];
 const S18 = '1_8', S08 = '0_8', S09 = '0_9';
@@ -135,19 +136,19 @@ export function createLounakeskus5(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const debug = typeof location !== 'undefined' && /lkdebug/.test(location.search);
     skinHouses(world, group, houses(), { label: 'lounakeskus5 fronts', shadows, ppm: 16, far: 8, faces: (W) => W.len > 5 && W.foot < 2, debug });
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 430) return;
-      if ([[60, 4720], [-180, 4890], [-400, 5080]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[60, 4720], [-180, 4890], [-400, 5080]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'lounakeskus5'); }
     },
   };
 }

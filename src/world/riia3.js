@@ -18,6 +18,7 @@ import { skinHouses, paintWall, paintTexture } from './houseskin.js';
 import { areaKit, cellKit } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
 import { RIIA2, railings } from './riia2.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /riia3debug/.test(location.search);
 const S27 = ['2_7', 480, 3680];
@@ -204,7 +205,7 @@ export function createRiia3(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(500, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -215,6 +216,7 @@ export function createRiia3(scene, world, { shadows = true } = {}) {
       if (PAINT[name]) H.walls = [{ near: [0, 0], within: 1e9, only: (P, W, spec) => PAINT[name](P, W, spec) }];
       return H;
     });
+    if (jobs.late()) yield;
     skinHouses(world, group, houses, { label: 'riia3 fronts', shadows, ppm: 14, far: 6, faces, debug: DEBUG });
 
     const CK = cellKit(group, { shadows });
@@ -232,6 +234,7 @@ export function createRiia3(scene, world, { shadows = true } = {}) {
       for (let s = RB.s0 + 0.9; s < RB.s1 - 0.5; s += 1.65) A.box(RIIA2, s, 0, 0.32, RB.wall * 2, RB.clear - 0.34, RB.clear + 0.01, 0x8c8e8a, gy);
       for (const v of [-RB.wall + 0.35, 0, RB.wall - 0.35]) A.box(RIIA2, sm, v, ls - 0.2, 0.7, RB.clear - 0.5, RB.clear + 0.01, 0x969894, gy);
       for (const sg of [-1, 1]) {
+        if (jobs.late()) yield;
         A.box(RIIA2, sm, sg * (RB.wall + RB.v) / 2, ls - 0.1, RB.v - RB.wall - 0.1, -0.6, RB.clear, 0x8f918d, gy);   // abutment
         for (const s of [RB.s0 - 0.25, RB.s1 + 0.25]) A.box(RIIA2, s, sg * (RB.wall + 1.9), 0.5, 3.8, -0.6, RB.top + 0.25, grey, gy);   // pilasters
       }
@@ -243,12 +246,14 @@ export function createRiia3(scene, world, { shadows = true } = {}) {
       CK.put(L(RB.s0, -RB.wall + 0.03), L(RB.s1, -RB.wall + 0.03), gy, 'rbW');
       CK.put(L(RB.s1, RB.wall - 0.03), L(RB.s0, RB.wall - 0.03), gy, 'rbW');
       for (const sg of [-1, 1]) {
+        if (jobs.late()) yield;
         const v0 = sg * RB.wall, v1 = sg * (RB.wall + 3.8);
         CK.put(L(RB.s0 - 0.52, sg < 0 ? v1 : v0), L(RB.s0 - 0.52, sg < 0 ? v0 : v1), gy, 'rbP');
         CK.put(L(RB.s1 + 0.52, sg < 0 ? v0 : v1), L(RB.s1 + 0.52, sg < 0 ? v1 : v0), gy, 'rbP');
       }
       // keep-right signs and striped posts on the dividing wall's ends
       for (const [s, d] of [[RB.s0 - 0.15, -1], [RB.s1 + 0.15, 1]]) {
+        if (jobs.late()) yield;
         const [x, z] = L(s, 0);
         p.box(0.12, 1.1, 0.12, 0xe9e9e6, x, gy + 1.55, z);
         p.add(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 20).rotateZ(Math.PI / 2), 0x1f5fb4, x + U[0] * d * 0.08, gy + 2.3, z + U[1] * d * 0.08, RIIA2.YAW);
@@ -258,6 +263,7 @@ export function createRiia3(scene, world, { shadows = true } = {}) {
       for (const s of [RB.s0 + 0.15, RB.s1 - 0.15]) R.add(L(s, -RB.v), L(s, RB.v), gy + RB.top + 0.25, gy + RB.top + 0.25, 1.15);
     }
 
+    if (jobs.late()) yield;
     // ---- the cycle bridge's stone faces, following its gentle arch
     {
       const out = (vFrom, vTo) => {
@@ -274,6 +280,7 @@ export function createRiia3(scene, world, { shadows = true } = {}) {
       }
     }
 
+    if (jobs.late()) yield;
     // ---- the radio mast on the railway land
     {
       const b = L(602, -32);
@@ -281,15 +288,15 @@ export function createRiia3(scene, world, { shadows = true } = {}) {
       p.box(5.6, 0.5, 5.6, 0x8d8f8b, b[0], h(b[0], b[1]) - 0.05, b[1], RIIA2.YAW);
     }
     R.finish();
-    CK.finish();
-    A.finish();
+    yield* CK.finishSteps();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 400) return;
-      if ([L(360, -20), L(480, 40), L(583, 0), L(630, 30)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(360, -20), L(480, 40), L(583, 0), L(630, 30)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'riia3'); }
     },
   };
 }

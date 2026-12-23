@@ -16,6 +16,8 @@ import { TARTU, DATA as MAP_DIR } from '../city.js';
 import { breakableShelter, shelterSolids } from './shelter.js';
 import { adAtlas, adCell, TIMETABLE, POSTER, POSTER_URL, extraPosters } from './adverts.js';
 import { jobs } from '../jobs.js';
+import { cardOnlyAttrs } from './cardonly.js';
+import { slim } from './slim.js';
 import { kitNow, shelterForm } from './blenderkit.js';
 
 const D = 1.55, H = 2.45;               // depth and height of a shelter
@@ -270,6 +272,7 @@ class Batch {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     if (this.col.length) g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     if (this.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    cardOnlyAttrs(slim(g), ['normal', 'color', 'uv']);      // (its corners stay: a stop knocked over is taken out of them)
     const m = new THREE.Mesh(g, mat);
     m.matrixAutoUpdate = false;
     return m;
@@ -369,24 +372,22 @@ export function createBusStops(scene, world, opts = {}) {
       group.add(m);
     }
     scene.add(group);
-    const base = {};
-    for (const k of ['frame', 'glass', 'ads']) if (meshes[k]) base[k] = meshes[k].geometry.attributes.position.array.slice();
-    live.set(key, { stops: list, meshes, base, group });
-    for (const st of list) st.rec = live.get(key);
+    live.set(key, { stops: list, meshes, group });
+    for (const st of list) { st.rec = live.get(key); st.was = null; }
     s.busJob = null;
     }, 'bus stops');
   }
 
   // hide a stop's part of the merged meshes (or bring it back)
   function show(st, on) {
-    const { meshes, base } = st.rec;
+    const { meshes } = st.rec, was = (st.was ||= {});       // (its corners as they stood, kept while it is out)
     for (const k of ['frame', 'glass', 'ads']) {
       const m = meshes[k], r = st.r[k];
       if (!m) continue;
       const a = m.geometry.attributes.position;
-      for (let v = r[0]; v < r[1]; v++) {
-        if (on) a.setXYZ(v, base[k][v * 3], base[k][v * 3 + 1], base[k][v * 3 + 2]);
-        else a.setXYZ(v, st.x, st.y - 60, st.z);
+      if (on) { if (was[k]) a.array.set(was[k], r[0] * 3); was[k] = null; } else {
+        was[k] ||= a.array.slice(r[0] * 3, r[1] * 3);
+        for (let v = r[0]; v < r[1]; v++) a.setXYZ(v, st.x, st.y - 60, st.z);
       }
       a.needsUpdate = true;
     }

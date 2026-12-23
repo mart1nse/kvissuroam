@@ -159,7 +159,7 @@ export function createNarva4(scene, world, { shadows = true } = {}) {
       m.position.set(x, 13.1 + 1.1, z); m.rotation.y = yaw(KF.u); m.castShadow = shadows; m.updateMatrix(); group.add(m);
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

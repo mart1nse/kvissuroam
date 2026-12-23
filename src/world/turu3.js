@@ -16,6 +16,7 @@ import { setHouseColours, addHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { TURU } from './turu.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /turudebug/.test(location.search);
 const S6 = ['4_6', 1760, 3040];
@@ -236,7 +237,7 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [2140, 3215];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -245,13 +246,16 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
 
     // ---- the AHHAA plaza: the rocket on its red ring
     const R = [2108.5, 3191.5], gr = h(R[0], R[1]);
+    if (jobs.late()) yield;
     p.add(new THREE.RingGeometry(8.2, 10.4, 48).rotateX(-Math.PI / 2), 0xb5675a, R[0], gr + 0.1, R[1]);
     p.add(new THREE.CircleGeometry(8.2, 40).rotateX(-Math.PI / 2), 0xb7aea6, R[0], gr + 0.09, R[1]);
     const white = 0xeeeeec, orange = 0xe8692c;
     p.add(new THREE.CylinderGeometry(1.05, 1.15, 10.6, 18), white, R[0], gr + 5.3, R[1]);
     p.add(new THREE.CylinderGeometry(0.05, 1.05, 3.4, 18), white, R[0], gr + 12.3, R[1]);
     for (const y of [3.4, 6.0, 8.2, 9.9]) p.add(new THREE.CylinderGeometry(1.08, 1.08, 0.3, 18), orange, R[0], gr + y, R[1]);
+    if (jobs.late()) yield;
     for (const s of [-1, 1]) {                                                   // the two boosters
+      if (jobs.late()) yield;
       const bx = R[0] + AF.U[0] * 1.75 * s, bz = R[1] + AF.U[1] * 1.75 * s;
       p.add(new THREE.CylinderGeometry(0.62, 0.66, 4.6, 14), white, bx, gr + 2.3, bz);
       p.add(new THREE.CylinderGeometry(0.05, 0.62, 1.7, 14), white, bx, gr + 5.45, bz);
@@ -263,6 +267,7 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
       for (const [dx, dy] of [[0.45, 1.15], [0.7, 1.25], [0.95, 1.15]]) { P.arc(dx, dy, 0.16, '#e8692c'); P.arc(dx, dy, 0.1, '#eeeeec'); }
       P.text('AHHAA', 0.7, 0.75, 0.24, '#e8692c', SANS); P.text('esa', 0.7, 0.3, 0.26, '#1f4e8c', SANS);
     }, { alpha: false });
+    if (jobs.late()) yield;
     const lm = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.6), new THREE.MeshLambertMaterial({ map: rl }));
     lm.position.set(R[0] + AF.V[0] * 1.13, gr + 8.9, R[1] + AF.V[1] * 1.13); lm.rotation.y = Math.atan2(AF.V[0], AF.V[1]); group.add(lm);
 
@@ -271,7 +276,9 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
     const gb = 0x8d9196;
     A.box(BF, 0, 0.0, 4.4, 1.5, 1.45, 1.7, gb);                                    // the seat
     A.box(BF, 0, -0.75, 4.4, 0.18, 1.7, 3.5, gb);                                  // the back, toward the rocket
+    if (jobs.late()) yield;
     for (const s of [-2.0, 2.0]) {
+      if (jobs.late()) yield;
       A.box(BF, s, 0.55, 0.22, 0.22, 0, 1.45, gb); A.box(BF, s, -0.65, 0.22, 0.22, 0, 3.5, gb);
       A.box(BF, s, -0.05, 0.22, 1.45, 2.3, 2.45, gb);                              // the arms
       A.box(BF, s, 0.55, 0.2, 0.2, 1.7, 2.3, gb);
@@ -281,8 +288,10 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
       const x = R[0] + Math.cos(a) * 11, z = R[1] + Math.sin(a) * 11;
       p.add(new THREE.BoxGeometry(1.9, 0.45, 0.5), 0x9ea2a6, x, h(x, z) + 0.23, z, -a + Math.PI / 2);
     }
+    if (jobs.late()) yield;
     // the round flower beds
     for (const [x, z, r] of [[2091.6, 3190.0, 2.4], [2115.8, 3175.6, 2.2]]) {
+      if (jobs.late()) yield;
       p.add(new THREE.CylinderGeometry(r, r, 0.3, 28), 0x5e4a3c, x, h(x, z) + 0.12, z);
       const fl = [];
       for (let k = 0; k < 9; k++) { const a = k * 2.4, d = (k % 3) * r * 0.3; fl.push([x + Math.cos(a) * d, z + Math.sin(a) * d, 1.0, 0.45, k % 2 ? [1.0, 0.62, 0.18] : [1.0, 0.82, 0.25]]); }
@@ -291,6 +300,7 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
     // the flags at the plaza's street edge
     const pole = new THREE.CylinderGeometry(0.06, 0.08, 10, 6);
     const flags = [[0xec6b2d, 0xec6b2d], [0x0057b7, 0xffd700], [0x0072ce, 0xffffff], [0xec6b2d, 0xec6b2d], [0xd52b1e, 0xffffff]];
+    if (jobs.late()) yield;
     flags.forEach(([c1, c2], k) => {
       const t = k / (flags.length - 1), x = 2083.0 + (2094.0 - 2083.0) * t, z = 3188.5 + (3203.0 - 3188.5) * t;
       p.add(pole, 0xf2f2f0, x, h(x, z) + 5, z);
@@ -298,6 +308,7 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
       p.add(new THREE.BoxGeometry(0.03, 0.75, 1.4), c1, fx, h(x, z) + 9.2, fz, yaw);
       p.add(new THREE.BoxGeometry(0.03, 0.75, 1.4), c2, fx, h(x, z) + 8.45, fz, yaw);
     });
+    if (jobs.late()) yield;
     // the canopy over the door, its solar panels and the screen at its edge
     A.box(AF, 38.7, 4.2, 8.5, 8.4, 5.0, 5.35, 0x5b5f64);
     A.box(AF, 38.7, 4.2, 8.1, 8.0, 5.35, 5.45, 0x2a3446);
@@ -308,11 +319,13 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
       for (let k = 0; k < 8; k++) P.arc(0.4 + (k % 4) * 0.8, 1.75 - Math.floor(k / 4) * 0.55, 0.2, cs[k % cs.length]);
       P.text('Arendavad mänguasjad', 1.6, 0.62, 0.17, '#ffffff', SANS); P.text('AHHAA teaduspoest!', 1.6, 0.36, 0.17, '#ffffff', SANS);
     });
+    if (jobs.late()) yield;
     const sm = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 0.15), [0x2a2c30, 0x2a2c30, 0x2a2c30, 0x2a2c30].map((c) => new THREE.MeshLambertMaterial({ color: c })).concat([new THREE.MeshLambertMaterial({ map: scr }), new THREE.MeshLambertMaterial({ map: scr })]));
     const [sx, sz] = AF.at(39.0, 8.6);
     sm.position.set(sx, h(sx, sz) + 2.1, sz); sm.rotation.y = AF.YAW; group.add(sm);
     for (const ds of [-1.3, 1.3]) A.box(AF, 39.0 + ds, 8.6, 0.12, 0.12, 0, 0.9, 0x3a3d42);
 
+    if (jobs.late()) yield;
     // ---- Turu 8: the clipped hedge between the cycle path and its lawn
     A.hedge([TURU.at(114, -21.0), TURU.at(180, -19.65)], 1.15, 1.3, [0.45, 0.66, 0.42]);
 
@@ -324,23 +337,25 @@ export function createTuru3(scene, world, { shadows = true } = {}) {
     // ---- Väike-Turu 3: the white round stair tower with the red letters at the north-west corner
     const C = [2164.6, 3139.6], gc = h(C[0], C[1]);
     p.add(new THREE.CylinderGeometry(2.6, 2.6, 11.2, 24), 0xeeeeea, C[0], gc + 5.6, C[1]);
+    if (jobs.late()) yield;
     p.add(new THREE.CylinderGeometry(2.65, 2.65, 0.3, 24), 0xd6d6d1, C[0], gc + 11.2, C[1]);
     const slot = paintTexture(0.7, 0, 7.0, 20, (P) => { P.r(0, 0, 0.7, 7, '#2f3a44'); for (let y = 0.8; y < 7; y += 1.4) P.r(0, y, 0.7, y + 0.06, '#d6d6d1'); });
     const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 7.0), new THREE.MeshLambertMaterial({ map: slot }));
     const out = [-0.69, -0.73];
     sl.position.set(C[0] + out[0] * 2.62, gc + 6.2, C[1] + out[1] * 2.62); sl.rotation.y = Math.atan2(out[0], out[1]); group.add(sl);
     const krc = paintTexture(2.6, 0, 1.0, 40, (P) => { P.r(0, 0, 2.6, 1.0, '#d6282e'); P.text('KRC', 1.3, 0.5, 0.75, '#ffffff', SANS); });
+    if (jobs.late()) yield;
     const km = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 0.12), [0xd6282e, 0xd6282e, 0xd6282e, 0xd6282e].map((c) => new THREE.MeshLambertMaterial({ color: c })).concat([new THREE.MeshLambertMaterial({ map: krc }), new THREE.MeshLambertMaterial({ map: krc })]));
     km.position.set(C[0], gc + 11.95, C[1]); km.rotation.y = Math.atan2(out[0], out[1]); group.add(km);
 
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([[2067, 3244], [2145, 3220], [2225, 3213], [2185, 3168]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2067, 3244], [2145, 3220], [2225, 3213], [2185, 3168]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'turu3'); }
     },
   };
 }

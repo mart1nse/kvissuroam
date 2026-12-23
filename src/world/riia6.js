@@ -12,6 +12,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, cellKit } from './handbuilt.js';
 import { RIIA2 } from './riia2.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /riia6debug/.test(location.search);
 const S18 = ['1_8', -160, 4320];
@@ -118,7 +119,7 @@ export function createRiia6(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(1520, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { h } = A;
@@ -128,16 +129,19 @@ export function createRiia6(scene, world, { shadows = true } = {}) {
 
     // ---- the rubble wall: a core, the painted street face in 8 m bays following the ground, a cap
     const CK = cellKit(group, { shadows, size: 512 });
+    if (jobs.late()) yield;
     wallCells(CK);
     const n = Math.round((WALL.s1 - WALL.s0) / 8);
     for (let i = 0; i < n; i++) {
+      if (jobs.late()) yield;
       const sa = WALL.s0 + (WALL.s1 - WALL.s0) * i / n, sb = WALL.s0 + (WALL.s1 - WALL.s0) * (i + 1) / n, g = Math.min(h(...L(sa, WALL.v)), h(...L(sb, WALL.v)));
       CK.put(L(sb, WALL.v - WALL.t / 2), L(sa, WALL.v - WALL.t / 2), g, i === 2 ? 'rwn' : 'rw');
       A.box(RIIA2, (sa + sb) / 2, WALL.v, sb - sa + 0.02, WALL.t - 0.04, -0.3, WALL.top - 0.02, 0x7a746a, g);
       A.box(RIIA2, (sa + sb) / 2, WALL.v, sb - sa + 0.02, WALL.t + 0.12, WALL.top - 0.02, WALL.top + 0.1, 0xa9a398, g);
     }
+    if (jobs.late()) yield;
     for (const s of [WALL.s0, WALL.s1]) A.box(RIIA2, s, WALL.v, 0.8, WALL.t + 0.2, -0.3, WALL.top + 0.15, 0x8a837a);   // end piers
-    CK.finish();
+    yield* CK.finishSteps();
 
     // ---- Riia 87: the dark board fence on its field stone plinth, the gate gap, thuja columns behind
     const gate = 1471.5;
@@ -145,18 +149,19 @@ export function createRiia6(scene, world, { shadows = true } = {}) {
       A.box(RIIA2, (a + b) / 2, F87.v, b - a, 0.5, -0.2, 0.45, 0x8a847b);
       A.picket([L(a, F87.v + 0.1), L(b, F87.v + 0.1)], 1.45, [70, 54, 44]);
     }
+    if (jobs.late()) yield;
     A.gate(L(gate - 1.5, F87.v), L(gate + 1.5, F87.v), 1.3, 0x3a2e28);
     const thuja = [];
     for (let s = F87.s0 + 1.2; s < F87.s1 - 0.5; s += 2.4) if (Math.abs(s - gate) > 2.2) { const [x, z] = L(s, F87.v + 1.1); thuja.push([x, z, 0.9, 3.0 + ((s * 7) % 3) * 0.3, [0.42, 0.66, 0.48]]); }
     A.bushes(thuja);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([L(1428, 19), L(1520, 0), L(1580, 8), L(1620, -37)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(1428, 19), L(1520, 0), L(1580, 8), L(1620, -37)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'riia6'); }
     },
   };
 }

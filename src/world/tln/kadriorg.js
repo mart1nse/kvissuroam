@@ -269,7 +269,7 @@ export function createKadriorg(scene, world, { shadows = true, touch = false, wa
     const gravelMat = new THREE.MeshLambertMaterial({ map: gt.gravel.map, color: 0xc4c6c4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     {
       const geo = yield* drapeSteps(world, [[ring(P0, WALL, PB0, PB1)]], 0.04, gt.gravel.tile, 2.0);
-      if (geo) { markGround(geo.attributes.position.array, LOOK.GRAVEL, 0.04); const m = new THREE.Mesh(geo, gravelMat); m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+      if (geo) { markGround(geo, LOOK.GRAVEL, 0.04); const m = new THREE.Mesh(geo, gravelMat); m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     }
     yield;
     {
@@ -658,6 +658,7 @@ function flowers() {
 
 function mergeGeos(list) {
   if (!list.length) return null;
+  list = list.map((g) => (g.index ? g.toNonIndexed() : g));
   let n = 0;
   for (const g of list) n += g.attributes.position.count;
   const P = new Float32Array(n * 3), U = new Float32Array(n * 2), N = new Float32Array(n * 3);
@@ -665,7 +666,7 @@ function mergeGeos(list) {
   for (const g of list) {
     const c = g.attributes.position.count;
     P.set(g.attributes.position.array, o * 3); U.set(g.attributes.uv.array, o * 2);
-    if (g.attributes.normal) N.set(g.attributes.normal.array, o * 3); else for (let i = 0; i < c; i++) N[(o + i) * 3 + 1] = 1;
+    if (g.attributes.normal?.itemSize === 3) N.set(g.attributes.normal.array, o * 3); else for (let i = 0; i < c; i++) N[(o + i) * 3 + 1] = 1;
     o += c; g.dispose();
   }
   const g = new THREE.BufferGeometry();

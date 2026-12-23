@@ -557,7 +557,7 @@ export function createCoop(scene, world, { shadows = true } = {}) {
     K.ribbon(FP, -64, 42, -13.2, -1.9, 'lawn', true);                    // the bank down to Aruküla tee
     K.ribbon(FN, -64, -4, 51.0, 53.0, 'lawn', true);                     // the east edge
     K.fence(FN, -64, -4, 52.2, 1.5, 0x4a6a58);
-    K.finish();
+    yield* K.finishSteps();
 
     yield;
     // ================= young trees, each between two stakes =================
@@ -611,10 +611,10 @@ export function createCoop(scene, world, { shadows = true } = {}) {
       loc.add(mesh);
     }
     for (const m of pictures) loc.add(m);
-    const body = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const body = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     body.castShadow = shadows; body.receiveShadow = true;
     loc.add(body);
-    const glowing = lit.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.3 }));
+    const glowing = yield* lit.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.3 }));
     glowing.castShadow = shadows;
     loc.add(glowing);
     for (const k of Object.keys(lay)) {

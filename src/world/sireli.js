@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { streetKit, addHouseColours } from './streetkit.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
+import { jobs } from '../jobs.js';
 
 const A = [4020.25, -2310.75], ROT = (10 * Math.PI) / 180, C = Math.cos(ROT), S = Math.sin(ROT);
 const at = (e, n) => [A[0] + e * C + n * S, A[1] + e * S - n * C];
@@ -132,7 +133,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const K = streetKit(world, group, { shadows, fenceColour: COL.fence });       // ground covers, fences, thujas (map coordinates)
     const Y0 = floorY(world);
@@ -156,6 +157,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       add(g, hex);
     };
 
+    if (jobs.late()) yield;
     // ---- patterned surfaces: quads with the pattern laid in metres
     const TEX = textures(), quads = {};
     for (const k of Object.keys(TEX)) quads[k] = { pos: [], uv: [] };
@@ -211,6 +213,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
 
     // ================= the main house =================
     const M = MAIN, tanM = (M.ridge - M.eaves) / (M.w / 2);
+    if (jobs.late()) yield;
     gabled(true, 0, M.w, 0, M.l, -1, M.eaves, M.ridge, COL.render);
     box(-0.03, M.w + 0.03, -0.03, M.l + 0.03, -1, 0.22, COL.plinth);
     {
@@ -225,14 +228,17 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       for (const e of [-ov - 0.06, M.w + ov + 0.06]) box(e - 0.07, e + 0.07, -g, M.l + g, M.eaves - ov * tanM - 0.04, M.eaves - ov * tanM + 0.08, COL.trim);
       box(-0.16, -0.06, 0.1, 0.2, 2.7, M.eaves - 0.2, COL.trim);
     }
+    if (jobs.late()) yield;
     // the east side and its corners are clad in dark shingles
     wall('shingle', M.w + 0.035, 0, M.w + 0.035, M.l, PORT.y1, M.eaves);
     wall('shingle', M.w + 0.035, 0, M.w + 0.035, M.l, 0, PORT.y0);
     for (const n of [0, M.l]) {                       // dark corner boards on both gables, up to the roof
+      if (jobs.late()) yield;
       const s = n ? 1 : -1;
       box(M.w - 0.22, M.w + 0.05, n, n + s * 0.05, 0, M.eaves + 0.1, COL.dark);
       box(-0.05, 0.14, n, n + s * 0.045, 0, M.eaves - 0.05, COL.trim);
     }
+    if (jobs.late()) yield;
     // windows. South gable: one upstairs west of the middle, a glazed door under the carport
     win(false, 0, -1, 1.5, 2.9, 3.9, 5.3, {});
     win(false, 0, -1, 3.9, 4.85, 0.25, 2.25, {});
@@ -241,11 +247,13 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     win(false, M.l, 1, 1.2, 2.1, 0.22, 2.3, { glass: 0x6a6c76, frame: 0x55565f });
     for (const e of [0.75, 2.6]) box(e - 0.08, e + 0.08, M.l, M.l + 0.1, 2.5, 2.66, COL.frame);
     add(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12).rotateX(Math.PI / 2).translate(M.w / 2, M.ridge - 0.9, -(M.l + 0.03)), COL.metal);
+    if (jobs.late()) yield;
     add(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12).rotateX(Math.PI / 2).translate(M.w / 2 - 0.2, M.ridge - 0.9, 0.03), COL.metal);
     // west wall: two-pane windows upstairs (one over the terrace, one over the annex), sliding door to the terrace
     win(true, 0, -1, 1.9, 3.4, 3.9, 5.3, { bars: 1 });
     win(true, 0, -1, 8.5, 10.1, 4.15, 5.45, { bars: 1 });
     win(true, 0, -1, 1.75, 4.1, 0.38, 2.5, { bars: 1 });
+    if (jobs.late()) yield;
     // east wall: three windows in a row upstairs with dark reveals, the front door under the canopy
     for (const n of [4.6, 6.8, 9.0]) {
       box(M.w + 0.03, M.w + 0.07, n - 0.22, n + 1.42, 4.05, 5.45, 0x26272c);
@@ -258,6 +266,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     // ================= the annex =================
     const X = ANNEX, nR = (X.n0 + X.n1) / 2, tanA = (X.ridge - X.eaves) / (nR - X.n0);
     const under = (n) => X.eaves + (nR - X.n0 - Math.abs(n - nR)) * tanA;          // underside of the roof at n
+    if (jobs.late()) yield;
     gabled(false, X.n0, X.n1, X.wall, 0.05, -1, X.eaves, X.ridge, COL.boards);
     box(X.wall - 0.02, 0.02, X.n0 - 0.03, X.n1 + 0.03, -1, 0.2, COL.plinth);
     {
@@ -276,6 +285,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       box(X.e0 + 0.2, X.wall, X.n1 - 0.16, X.n1, -0.5, X.eaves + 0.02, COL.boards);
       wall('boards', X.e0 + 0.2, X.n1 - 0.17, X.wall, X.n1 - 0.17, 0.32, X.eaves);
       for (const s of [-1, 1]) {
+        if (jobs.late()) yield;
         const nE = nR + s * (nR - X.n0 + ov);
         quad('boards', [X.e0 - 0.1, X.eaves - ov * tanA - 0.012, nE], [X.e0 - 0.1, X.ridge - 0.012, nR], [X.wall, X.eaves - ov * tanA - 0.012, nE]);
         // dark barge board along the rake, front and back faces
@@ -283,6 +293,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       }
       box(X.e0 - 0.24, X.e0 - 0.14, nR - 0.06, nR + 0.06, X.ridge - 0.75, X.ridge - 0.1, COL.white);       // the white drop at the ridge
     }
+    if (jobs.late()) yield;
     // walls: shingles on the north side, white boards to the terrace
     wall('shingle', X.e0, X.n1 + 0.03, 0, X.n1 + 0.03, 0.2, X.eaves);
     wall('boards', X.wall, X.n0 - 0.03, 0, X.n0 - 0.03, 0.2, X.eaves);
@@ -300,6 +311,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       const d1 = nR + 0.95;
       F(d1 - 0.05, d1, yb, 2.2); box(e - 0.14, e - 0.1, d1 - 0.16, d1 - 0.12, 1.25, 1.42, COL.metal);
     }
+    if (jobs.late()) yield;
     // south wall to the terrace: a tall slim window, the wide sliding door under the canopy
     win(false, X.n0 - 0.03, -1, -5.75, -5.0, 0.38, 2.45, {});
     win(false, X.n0 - 0.03, -1, -4.2, -1.3, 0.38, 2.5, { bars: 1 });
@@ -335,6 +347,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       for (const [e, n] of [[-0.75, 3.9], [-0.75, 4.4]]) chair(e, n, -Math.PI / 2, COL.white);       // two white chairs by the wall
       // two loungers west of the canopy
       for (const [e, n, yaw] of [[-6.6, 2.5, 0.25], [-7.4, 2.7, 0.1]]) {
+        if (jobs.late()) yield;
         boxAt(e, n, 0.6, 0.06, 1.25, 0x9a968c, yaw, DECK + 0.32);
         add(BOX(0.6, 0.06, 0.8).rotateX(-0.9).translate(0, 0.3, -0.25).rotateY(yaw).translate(e + Math.sin(yaw) * -0.75, DECK + 0.4, -(n + Math.cos(yaw) * 0.75)), 0x9a968c);
         boxAt(e, n, 0.5, 0.3, 0.9, COL.frame, yaw, DECK);
@@ -351,6 +364,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       box(-5.5, -5.1, 2.0, 2.2, DECK, DECK + 0.2, 0xf1c232);
     }
 
+    if (jobs.late()) yield;
     // ================= carport, stores and the canopy along the east side =================
     {
       const R = PORT, slatBox = (e0, e1, n0, n1, y1 = R.y0) => {
@@ -377,6 +391,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       for (const de of [-0.3, 0.3]) add(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12).rotateX(Math.PI / 2).rotateY(0.3).translate(7.6 + de * Math.cos(0.3), 0.19, -(5.6 - de * Math.sin(0.3))), 0x1a1a1e);
     }
 
+    if (jobs.late()) yield;
     // ================= the garden house (stands square to the map, not to the house) =================
     {
       const [ce, cn] = [-25, 18.2], y = gy(ce, cn), w = 5.6, l = 8.6, h0 = 2.45, h1 = 3.05;
@@ -392,6 +407,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       put(BOX(w - 1.2, 0.5, 2.0).translate(0.4, -0.12, l / 2 + 1.0), 0xe4dfd2);
     }
 
+    if (jobs.late()) yield;
     // ================= the garden =================
     // play set: timber swing frame with two swings, a tower with a yellow slide, a white frame swing
     {
@@ -418,6 +434,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       for (const s of [-0.2, 0.2]) bar([we + 0.95 + s, wy + 2.0, wn], [we + 0.95 + s, wy + 0.5, wn], 0.02, 0x565861);
       boxAt(we + 0.95, wn, 0.46, 0.05, 0.2, 0xd8413a, 0, wy + 0.47);
     }
+    if (jobs.late()) yield;
     // rotary dryer: white mast, four arms, three rounds of line
     {
       const [e, n] = [0.9, 23.8], y = gy(e, n), top = 1.95, mast = [e, y + 1.0, n];
@@ -428,6 +445,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
         for (const f of [0.45, 0.72, 1]) bar(tip(k, f), tip(k + 1, f), 0.014, 0xe9ecf2);
       }
     }
+    if (jobs.late()) yield;
     // sandpit with a timber rim, a raised bed further east
     {
       const [e, n] = [-15.6, 18.6], y = gy(e, n);
@@ -449,6 +467,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       add(new THREE.TorusGeometry(r, 0.03, 5, 28).rotateX(Math.PI / 2).translate(e, y + 2.5, -n), 0x3a3c44);
     }
 
+    if (jobs.late()) yield;
     // ================= ground: drive, paths, fences, the gate, thujas =================
     K.ribbon(FE, -0.3, 7.4, FENCE.s - 0.2, PORT.n0, 'dark', true);                 // the paved drive
     K.ribbon(FE, -0.2, PORT.e1 + 0.3, PORT.n0, 0, 'dark', true);                   // under the carport
@@ -456,6 +475,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     K.ribbon(FE, -0.6, MAIN.w, MAIN.l, MAIN.l + 1.6, 'dark', true);                // behind the north gable
     K.ribbon(FE, -0.3, 7.4, FENCE.s - 1.6, FENCE.s - 0.2, 'concrete', true);       // apron to the road
     const FH = 1.5;
+    if (jobs.late()) yield;
     K.fence(FE, FENCE.w, -0.6, FENCE.s, FH, COL.fence);
     K.fence(FE, 7.7, FENCE.e, FENCE.s, FH, COL.fence);
     K.fence(FN, FENCE.s, FENCE.n, FENCE.w, FH, COL.fence);
@@ -479,11 +499,12 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       K.p.add(new THREE.CylinderGeometry(rad * 0.8, rad, hgt * 0.5, 8), hex, x, y + hgt * 0.25, z, c);
       K.p.add(new THREE.ConeGeometry(rad * 0.8, hgt * 0.5, 8), hex, x, y + hgt * 0.75, z, c);
     };
+    if (jobs.late()) yield;
     for (let e = FENCE.w + 0.7; e < -1.3; e += 0.98) thuja(e, FENCE.s + 0.75, 1.45 + r() * 0.35, 0.4, Math.round(e * 3));
     for (let e = 8.4; e < FENCE.e - 0.4; e += 1.05) thuja(e, FENCE.s + 0.75, 1.0 + r() * 0.2, 0.3, Math.round(e * 3));
     for (let n = FENCE.s + 1.8; n < 12; n += 1.7) thuja(FENCE.e - 0.8, n, 0.9 + r() * 0.25, 0.28, Math.round(n * 3));
     for (const [e, n] of [[-2.4, -7.6], [-5.6, -8.0]]) thuja(e, n, 1.35, 0.36, 1);
-    K.finish();
+    yield* K.finishSteps();
 
     // ---- trees: the spruce hedge along the north side, apple trees round the lawn
     const kit = realTreeKit();
@@ -503,12 +524,14 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       return true;
     };
     const hedge = [], apples = [[-18.6, 20.4, 3.6, 4.4], [-13.2, 15.6, 3.9, 4.8], [-7.6, 15.0, 3.5, 4.2], [-3.0, 18.2, 3.8, 4.6], [7.2, 22.6, 3.6, 4.4]].map((t) => [...t, r()]);
+    if (jobs.late()) yield;
     for (let e = -28.6, k = 0; e < 23; e += 1.2, k++) hedge.push([e, 28.2 + (k % 2 ? 0.7 : -0.7) + r() * 0.4, 4.6 + r() * 1.1, 4.0 + r() * 0.8, r()]);
     if (!plant(kit && kit.species[4], hedge)) for (const t of hedge) { const q = at(t[0], t[1]); K.thuja(q[0], q[1], t[2], 1.4, 0); }
     plant(kit && kit.species[0], apples);
 
     // ---- assemble
     for (const k of Object.keys(quads)) {
+      if (jobs.late()) yield;
       const Q = quads[k];
       if (!Q.pos.length) continue;
       const g = new THREE.BufferGeometry();
@@ -519,8 +542,9 @@ export function createSireli(scene, world, { shadows = true } = {}) {
       mesh.receiveShadow = true;
       local.add(mesh);
     }
-    const body = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const body = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     body.castShadow = shadows; body.receiveShadow = true;
+    if (jobs.late()) yield;
     local.add(body);
 
     // ---- what a car cannot drive through (the house itself is solid in the map already)
@@ -535,7 +559,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;
-      if ([[0, 0], [-30, 30], [20, 30], [-30, -16], [14, -16]].every((q) => world.ready(...at(q[0], q[1])))) build();
+      if ([[0, 0], [-30, 30], [20, 30], [-30, -16], [14, -16]].every((q) => world.ready(...at(q[0], q[1])))) { built = true; jobs.add(build, 'sireli'); }
     },
   };
 }

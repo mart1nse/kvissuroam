@@ -344,6 +344,7 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
         else { cb(c - 0.04, c + 0.04, o - 0.02, o + 0.02, y0, y1 + r * 0.9, COL.white); for (let y = y0 + 0.9; y < y1; y += 0.9) cb(c - r, c + r, o - 0.02, o + 0.02, y - 0.03, y + 0.03, COL.white); }
       };
 
+      if (jobs.late()) yield;
       // ---- the brick nave
       const NW = 10.55, N0 = 7.6, N1 = 50.9, EAVE = 11.1, RIDGE = 16.8;
       cb(N0, N1, -NW, NW, -1.2, EAVE, COL.brick);
@@ -372,6 +373,7 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
         tris([[[N0, -NW, e], [N0, NW, e], [N0, 0, r]]], COL.white, [25, 0, 12]);          // the gable over the west front
       }
 
+      if (jobs.late()) yield;
       // ---- the west front: a broad two-storey block in blue with white dressings
       const FW = 11.3, FD = 8.0, FH = 11.5;
       cb(-0.4, FD, -FW, FW, -1.2, FH, COL.blue);
@@ -415,6 +417,7 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
       { const [x, z] = at(9.2, 11.0); p.add(BOX(0.05, 2.3, 0.05).translate(0, 1.15, 0).rotateX(-0.85).rotateY(-Math.PI / 2), 0xd9dbe3, x, G + 3.0, z, yaw);
         [0x3f77d6, 0x1c1c22, 0xf4f4f6].forEach((hex, j) => p.add(BOX(0.03, 1.25, 0.26).translate(0, 1.6, -(0.15 + 0.26 * j)).rotateX(-0.85).rotateY(-Math.PI / 2), hex, x, G + 3.0, z, yaw)); }
 
+      if (jobs.late()) yield;
       // ---- the tower, square stages stepping in, each with its cornice
       const TA = 3.4;                                                                        // its centre along the nave
       const stage = (half, y0, y1, hex = COL.blue) => cb(TA - half, TA + half, -half, half, y0, y1, hex);
@@ -442,7 +445,9 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
       const G = 32.21, EAVE = 12.8;
       const S = wallOf([1096.0, 3236.8], [1114.8, 3236.9]), E = wallOf([1114.8, 3236.9], [1115.0, 3221.3]);
       sheet(S, G - 0.6, EAVE + 0.6, painting(S.len, EAVE + 0.6, (P) => { P.c.translate(0, 0.6); P.r(0, -0.6, S.len, 0, '#b9bcc6'); P.h = EAVE; mainorFront(P); }));
+      if (jobs.late()) yield;
       sheet(E, G - 0.6, EAVE + 0.6, painting(E.len, EAVE + 0.6, (P) => { P.c.translate(0, 0.6); P.r(0, -0.6, E.len, 0, '#b9bcc6'); P.h = EAVE; mainorFront(P, { letters: false, cols: 6 }); }));
+      if (jobs.late()) yield;
       slab(S, G, -0.3, S.len + 0.3, EAVE - 0.3, EAVE + 0.05, 0, 0.35, COL.white);             // the cornice stands out
       slab(E, G, -0.3, E.len + 0.3, EAVE - 0.3, EAVE + 0.05, 0, 0.35, COL.white);
       // two flags over the door end: the tricolour and the school's green and white
@@ -471,7 +476,9 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
       const B = wallOf([1063.8, 3239.6], [1086.5, 3237.8]), BW = wallOf([1062.4, 3221.8], [1063.8, 3239.6]);
       const BE = 13.7;
       sheet(B, G - 0.6, BE + 0.6, painting(B.len, BE + 0.6, (P) => { P.c.translate(0, 0.6); P.r(0, -0.6, B.len, 0, '#b4b6c0'); P.h = BE; blockFront(P, { wall: '#f3f0e0', cols: 9, doors: [5], frame: '#3d3b42', glass: '#566279', panes: 2, ww: 1.45 }); }));
+      if (jobs.late()) yield;
       sheet(BW, G - 0.6, BE + 0.6, painting(BW.len, BE + 0.6, (P) => { P.c.translate(0, 0.6); P.r(0, -0.6, BW.len, 0, '#b4b6c0'); P.h = BE; blockFront(P, { wall: '#f3f0e0', cols: 4, frame: '#3d3b42', glass: '#566279', panes: 2, ww: 1.45 }); }));
+      if (jobs.late()) yield;
       slab(B, G, -0.3, B.len + 0.3, BE, BE + 0.16, 0, 0.5, 0x5e6070); slab(BW, G, -0.3, BW.len + 0.3, BE, BE + 0.16, 0, 0.3, 0x5e6070);
       { const [x, z] = B.at(B.len - 0.4, 0.14); p.add(new THREE.CylinderGeometry(0.06, 0.06, BE, 8), 0xd4d6de, x, G + BE / 2, z, 0); }
       { const [x, z] = B.at(3.0, -4); p.add(new THREE.CylinderGeometry(0.75, 0.75, 0.06, 16).rotateX(1.1), 0xe9eaee, x, G + 17.6, z, B.yaw); }      // the satellite dish
@@ -489,7 +496,9 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
       const G = 30.58, EAVE = 14.6;
       const W = wallOf([1128.3, 3237.1], [1153.0, 3281.6]), N = wallOf([1139.1, 3231.1], [1128.3, 3237.1]);
       sheet(W, G - 0.8, EAVE + 0.8, painting(W.len, EAVE + 0.8, (P) => { P.c.translate(0, 0.8); P.r(0, -0.8, W.len, 0, '#aeb0ba'); P.h = EAVE; blockFront(P, { wall: '#f2e49c', cols: 17, doors: [2, 8, 14], panes: 3, ww: 1.75, bands: true, f0: 2.0, fh: 3.1 }); }));
+      if (jobs.late()) yield;
       sheet(N, G - 0.8, EAVE + 0.8, painting(N.len, EAVE + 0.8, (P) => { P.c.translate(0, 0.8); P.r(0, -0.8, N.len, 0, '#aeb0ba'); P.h = EAVE; blockFront(P, { wall: '#f2e49c', cols: 3, panes: 2, ww: 1.3, bands: true, f0: 2.0, fh: 3.1 }); }));
+      if (jobs.late()) yield;
       // tube scaffolding: standards every 2.5 m in two rows, ledgers and planks at every lift, guard rails
       const scaffold = (F, top) => {
         const n = Math.round((F.len - 0.6) / 2.5), step = (F.len - 0.6) / n, y0 = Math.min(hAt(...F.at(0, 1)), hAt(...F.at(F.len, 1)), G) - 0.3;
@@ -515,10 +524,13 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
     {
       const bird = wallOf([1179.3, 3303.5], [1168.4, 3309.5]);
       sheet(bird, 29.03 - 0.6, 15.1, painting(bird.len, 17.3, (P) => { P.c.translate(0, 0.6); P.r(0, -0.6, bird.len, 0, '#b9b8b6'); P.h = 16.7; birdMural(P); }), { peak: 2.2 });
+      if (jobs.late()) yield;
       const blue = wallOf([1151.0, 3324.3], [1141.0, 3329.8]);
       sheet(blue, 29.57 - 0.6, 14.5, painting(blue.len, 16.6, (P) => { P.c.translate(0, 0.6); P.r(0, -0.6, blue.len, 0, '#b9b8b6'); P.h = 16.0; blueMural(P); }), { peak: 2.1 });
+      if (jobs.late()) yield;
       const band = wallOf([1235.0, 3429.9], [1245.8, 3423.9]);
       sheet(band, 27.25 - 0.6, 15.6, painting(band.len, 17.7, (P) => { P.c.translate(0, 0.6); P.r(0, -0.6, band.len, 0, '#cfcdcf'); P.h = 17.1; bandMural(P); }), { peak: 2.1 });
+      if (jobs.late()) yield;
     }
 
     yield;
@@ -585,12 +597,12 @@ export function createPepleri(scene, world, { shadows = true } = {}) {
         K.ribbon(left((t, u) => 0.13 + Math.max(0.05, 1.25 * nose(t)) + u * 0.14), 2056.5, 2066.8, 0, 1, 'kerb', true); }
       // Vanemuise: the solid lines of the two cycle lanes
       for (const side of [-1, 1]) K.ribbon(F, LANES.i0, LANES.i1, side * LANES.at - 0.07, side * LANES.at + 0.07, 'white', true);
-      K.finish();
+      yield* K.finishSteps();
     }
 
     yield;
     leafy.finish();
-    const mesh = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const mesh = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
   }
 

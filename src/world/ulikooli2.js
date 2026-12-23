@@ -222,7 +222,7 @@ export function createUlikooli2(scene, world, { shadows = true } = {}) {
     }
     for (const s of [22, 48]) { const [x, z] = FC.at(s, -8.9), y = h(x, z); p.add(new THREE.IcosahedronGeometry(0.45, 1), 0xe6c84a, x, y + 1.7, z); }     // the yellow flowers on the lanterns
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

@@ -8,7 +8,8 @@
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
 import { HML, TLN_PREVIEW } from '../city.js';
-import { ringBox, ringPath } from './rings.js';
+import { isFlat, ringBox, ringPath } from './rings.js';
+import { Strokes, outline, roadLine } from './strokes.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
 // (Hämeenlinna's kerbs are stones of their own, on the streets that have one: src/world/hml/walks.js; `?walks=0` painted)
@@ -109,26 +110,17 @@ export function createRoadPainter(world, size) {
     const lum = Math.round((c[0] + c[1] + c[2]) / 3), warm = Math.max(0, Math.min(255, 128 + (c[0] - c[2])));
     return `rgb(${lum},${warm},${stone ? 255 : 0})`;
   };
-  const line = (ctx, pts) => {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    // the kinks of the digitised centre line are rounded off, up to 6 m either side of a vertex
-    for (let i = 1; i < pts.length - 1; i++) {
-      const a = pts[i - 1], b = pts[i], c = pts[i + 1];
-      const la = Math.hypot(b[0] - a[0], b[1] - a[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
-      const d = Math.min(la, lc, 12) / 2;
-      if (d < 0.2) { ctx.lineTo(b[0], b[1]); continue; }
-      ctx.lineTo(b[0] + ((a[0] - b[0]) / la) * d, b[1] + ((a[1] - b[1]) / la) * d);
-      ctx.quadraticCurveTo(b[0], b[1], b[0] + ((c[0] - b[0]) / lc) * d, b[1] + ((c[1] - b[1]) / lc) * d);
-    }
-    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-  };
+  const flat = (pts) => { const a = new Float32Array(pts.length * 2); for (let i = 0; i < pts.length; i++) { a[i * 2] = pts[i][0]; a[i * 2 + 1] = pts[i][1]; } return a; };
+  const line = (ctx, pts) => { if (ctx.road) ctx.road(pts); else roadLine(ctx, flat(pts), 0, pts.length); };
+  // (an outline kept as one list of numbers, whole: strokes.js; one of points, a hand-made place's, a point at a time)
+  const path = (ctx, r) => { if (ctx.outline && isFlat(r)) ctx.outline(r, 1, 0, 0); else ringPath(ctx, r); };
+  const scaled = (ctx, q, k, x0, z0) => { if (ctx.outline) ctx.outline(q, k, x0, z0); else outline(ctx, q, 0, q.length >> 1, k, x0, z0); };
   const ring = (ctx, a) => {
     ctx.beginPath();
-    ringPath(ctx, a.outer);
-    if (a.holes) for (const r of a.holes) ringPath(ctx, r);
+    path(ctx, a.outer);
+    if (a.holes) for (const r of a.holes) path(ctx, r);
   };
-  const canvas = (n, s) => {
+  const page = (n, s) => {
     const cv = document.createElement('canvas');
     cv.width = cv.height = n;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -167,7 +159,9 @@ export function createRoadPainter(world, size) {
   // is first read: for a square of the centre that was 50 ms in one go. Reading one pixel after every few
   // dozen strokes makes it paint that much, and each `yield` is then a place to stop until the next frame.
   const BATCH = 12;      // (36 until 21 Nov 2026: a batch was up to 0.1 s on a slow computer)
-  function* steps(s) {
+  // (`noted`: nothing is painted here, the strokes are noted down for the background worker, strokes.js: { cover, tone })
+  function* steps(s, noted = false) {
+    const canvas = noted ? () => [null, new Strokes()] : page;
     let drawn = 0;
     const due = (ctx, k = 1) => { if ((drawn += k) < BATCH) return false; drawn = 0; ctx.getImageData(0, 0, 1, 1); return true; };
     let e = bySector.get(`${s.sx}_${s.sz}`) || { roads: [], areas: [], over: [], tone: [], spans: [] };
@@ -312,11 +306,7 @@ export function createRoadPainter(world, size) {
       for (const [part, col] of [['beside', '#000'], ['drive', s.pave ? '#ff4c00' : '#ff0']]) {
         if (!bm[part]) continue;
         ctx.beginPath();
-        for (const q of bm[part]) {
-          ctx.moveTo(s.x0 + q[0] / 10, s.z0 + q[1] / 10);
-          for (let i = 2; i < q.length; i += 2) ctx.lineTo(s.x0 + q[i] / 10, s.z0 + q[i + 1] / 10);
-          ctx.closePath();
-        }
+        for (const q of bm[part]) scaled(ctx, q, 0.1, s.x0, s.z0);
         ctx.fillStyle = col;
         ctx.fill('evenodd');
         if (due(ctx, BATCH)) yield;
@@ -356,7 +346,7 @@ export function createRoadPainter(world, size) {
     // (streets and squares laid in stone, by the city's base map: src/world/tln/pavefile.js)
     if (s.pave && s.pave.stone.length) {
       tctx.beginPath();
-      for (const q of s.pave.stone) { for (let i = 0; i < q.length; i += 2) { if (i) tctx.lineTo(s.x0 + q[i] / 50, s.z0 + q[i + 1] / 50); else tctx.moveTo(s.x0 + q[0] / 50, s.z0 + q[1] / 50); } tctx.closePath(); }
+      for (const q of s.pave.stone) scaled(tctx, q, 0.02, s.x0, s.z0);
       tctx.fillStyle = laidTone(0, 1);
       tctx.fill('evenodd');
       if (due(tctx, BATCH)) yield;
@@ -367,6 +357,7 @@ export function createRoadPainter(world, size) {
       tctx.restore();
     }
     for (const a of e.tone) { tctx.fillStyle = a.tone; ring(tctx, a); tctx.fill(); if (due(tctx)) yield; }
+    if (noted) return { cover: ctx.list(), tone: tctx.list() };
     tctx.getImageData(0, 0, 1, 1);
     yield;
     const img = ctx.getImageData(0, 0, size, size).data;

@@ -14,6 +14,7 @@ import { setHouseColours, addHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { TURU } from './turu.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /turudebug/.test(location.search);
 const S6 = ['4_6', 1760, 3040];
@@ -207,30 +208,33 @@ export function createTuru4(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [2150, 3370];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
     const houses = HOUSES.map(([name, S, base, at, r]) => ({ name, sec: S[0], base, at, r, spec: { wall: [220, 220, 218], floors: [], attic: null, eaves: false }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
     skinHouses(world, group, houses, { label: 'turu4 fronts', shadows, ppm: 11, far: 6, faces: (W) => W.len > 6 && W.foot < 2, debug: DEBUG });
 
+    if (jobs.late()) yield;
     // the row of Aura's flags by Turu, south of the building
     const pole = new THREE.CylinderGeometry(0.06, 0.08, 10, 6), flag = new THREE.BoxGeometry(0.03, 2.2, 1.0), ring = new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16).rotateZ(Math.PI / 2);
     for (const s of [289, 293.5, 298, 302.5, 307, 311.5]) {
+      if (jobs.late()) yield;
       const [x, z] = TURU.at(s, -22.5), g = h(x, z);
       p.add(pole, 0xf2f2f0, x, g + 5, z);
       p.add(flag, 0xd9b38a, x + TURU.V[0] * 0.55, g + 8.7, z + TURU.V[1] * 0.55, TURU.YAW);
       p.add(ring, 0x2f6fb3, x + TURU.V[0] * 0.55, g + 8.9, z + TURU.V[1] * 0.55, TURU.YAW);
     }
+    if (jobs.late()) yield;
     pole.dispose(); flag.dispose(); ring.dispose();
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([[2140, 3320], [2250, 3415], [2037, 3341], [2071, 3380]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2140, 3320], [2250, 3415], [2037, 3341], [2071, 3380]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'turu4'); }
     },
   };
 }

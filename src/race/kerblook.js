@@ -5,6 +5,7 @@
 // the page. A plain page, and a page whose pictures did not come, keeps the flat colours.
 import * as THREE from 'three';
 import { TOOME_PREVIEW } from '../city.js';
+import { slim } from '../world/slim.js';
 import { askTiles, tilesReady, tilesThere, tiled, TILES } from '../world/tiles.js';
 
 const KINDS = ['kerb', 'setts', 'pavers', 'tarmac'];
@@ -47,7 +48,7 @@ export function kerbSkin(colours, course = 0) {
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       g.setIndex(idx);
       g.computeVertexNormals();
-      return g;
+      return slim(g);
     },
   };
 }

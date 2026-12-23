@@ -17,6 +17,7 @@ import { addHouseColours } from './streetkit.js';
 import { drapeGeometry } from './drape.js';
 import { markGround, LOOK } from './groundlook.js';
 import { xmasTree } from './xmastree.js';
+import { jobs } from '../jobs.js';
 
 // the town hall front, south corner -> north corner (square on its right); depth back from the front
 const HALL = { a: [1402.65, 2873.9], b: [1386.1, 2841.5], depth: 18.6 };
@@ -153,7 +154,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const p = new Parts(), glow = new Parts();
     const h = (x, z) => world.heightAt(x, z);
@@ -167,6 +168,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     const G = (geo, hex, s, n, y, rot = 0, parts = p) => { const [x, z] = F.at(s, n); parts.add(geo, hex, x, Y0 + y, z, F.yaw + rot); };
     const front = (s) => (s > RISALIT.s0 && s < RISALIT.s1 ? RISALIT.out : 0);
 
+    if (jobs.late()) yield;
     // body: red ground floor, pink above, plinth, belt course, cornice
     B(0, L, -D, 0, -0.8, FLOORS.belt, COL.red);
     B(0, L, -D, 0, FLOORS.belt, FLOORS.top, COL.pink);
@@ -175,12 +177,14 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     B(-0.08, L + 0.08, -D - 0.08, 0.08, -0.8, 0.45, COL.cream);
     B(RISALIT.s0 - 0.08, RISALIT.s1 + 0.08, -0.2, RISALIT.out + 0.08, -0.8, 0.45, COL.cream);
     B(-0.12, L + 0.12, -D - 0.12, 0.12, FLOORS.belt - 0.05, FLOORS.belt + 0.35, COL.white);
+    if (jobs.late()) yield;
     B(RISALIT.s0 - 0.12, RISALIT.s1 + 0.12, -0.2, RISALIT.out + 0.12, FLOORS.belt - 0.05, FLOORS.belt + 0.35, COL.white);
     B(-0.35, L + 0.35, -D - 0.35, 0.35, FLOORS.top - 0.7, FLOORS.top, COL.white);
     B(RISALIT.s0 - 0.3, RISALIT.s1 + 0.3, -0.2, RISALIT.out + 0.35, FLOORS.top - 0.7, FLOORS.top, COL.white);
     B(-0.2, L + 0.2, -D - 0.2, 0.2, FLOORS.top - 1.05, FLOORS.top - 0.7, COL.white);           // frieze under the cornice
     // white pilasters: corners, the risalit edges and between its windows; also on the end walls
     const pil = (s, w, n0 = 0, out = 0.12) => B(s - w / 2, s + w / 2, n0 - 0.1, n0 + out, FLOORS.belt + 0.35, FLOORS.top - 1.05, COL.white);
+    if (jobs.late()) yield;
     pil(0.35, 0.7); pil(L - 0.35, 0.7);
     for (const s of [RISALIT.s0 + 0.35, RISALIT.s1 - 0.35]) pil(s, 0.7, RISALIT.out);
     for (const s of [16.0, 20.4]) pil(s, 0.5, RISALIT.out);
@@ -204,7 +208,9 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       if (hood) B(s - w / 2 - 0.3, s + w / 2 + 0.3, nf, nf + 0.24, y1 + 0.22, y1 + 0.4, COL.white);
       if (box) flowerBox(s, nf + 0.06, y0 - 0.06, w + 0.1);
     };
+    if (jobs.late()) yield;
     for (const s of BAYS) {
+      if (jobs.late()) yield;
       const nf = front(s);
       win(s, FLOORS.w1[0], FLOORS.w1[1], 1.3, nf);
       win(s, FLOORS.w2[0], FLOORS.w2[1], 1.3, nf);
@@ -230,6 +236,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
         p.box(0.14, y[1] - y[0], 1.3, COL.glass, cx + F.ux * dir * 0.03, Y0 + (y[0] + y[1]) / 2, cz + F.uz * dir * 0.03, F.yaw);
       }
     };
+    if (jobs.late()) yield;
     for (const n of [-4.5, -9.3, -14.1]) { endWin(n, 0, -1); endWin(n, L, 1); }
 
     // pediment over the risalit, white frame, pink field, oval window
@@ -239,6 +246,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       const geo = new THREE.ExtrudeGeometry(tri(w, hh), { depth, bevelEnabled: false });
       G(geo, hex, (RISALIT.s0 + RISALIT.s1) / 2, n, FLOORS.top);
     };
+    if (jobs.late()) yield;
     ped(pedW, pedH, 0.7, COL.white, RISALIT.out - 0.5);
     ped(pedW - 1.1, pedH - 0.55, 0.62, COL.pink, RISALIT.out - 0.5);
     const ring = new THREE.TorusGeometry(0.62, 0.11, 6, 18).scale(1.35, 1, 1);
@@ -269,12 +277,14 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       G(geo, COL.roof, 0, 0, 0);
       // tile courses: thin darker ribs along the front and back slopes
       for (let k = 1; k < 9; k++) {
+        if (jobs.late()) yield;
         const t = k / 9, yy = y + ROOF.rise * t, sA = s0 + ri * t, sB = s1 - ri * t;
         B(sA, sB, n1 - ri * t - 0.05, n1 - ri * t + 0.05, yy - FLOORS.top - 0.02 + FLOORS.top, yy + 0.06, COL.roofDark);
         B(sA, sB, n0 + ri * t - 0.05, n0 + ri * t + 0.05, yy - 0.02, yy + 0.06, COL.roofDark);
       }
       B(s0 + ri, s1 - ri, nm - 0.18, nm + 0.18, top - 0.1, top + 0.12, COL.roofDark);          // ridge
     }
+    if (jobs.late()) yield;
     // two white chimneys either side of the tower
     for (const s of [11.7, 24.7]) {
       B(s - 0.55, s + 0.55, -6.6, -5.4, FLOORS.top + 2, FLOORS.top + ROOF.rise + 1.3, COL.white);
@@ -288,6 +298,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       B(s - 1.8, s + 1.8, n - 1.8, n + 1.8, y0 - 1.5, y0 + 4.6, COL.tower);
       B(s - 2.0, s + 2.0, n - 2.0, n + 2.0, y0 + 4.6, y0 + 4.9, COL.towerDark);
       for (let k = 0; k < 4; k++) {
+        if (jobs.late()) yield;
         const a = (k * Math.PI) / 2, ds = Math.sin(a) * 1.83, dn = Math.cos(a) * 1.83;
         const disc = new THREE.CylinderGeometry(0.78, 0.78, 0.06, 20).rotateX(Math.PI / 2);
         G(disc, COL.gold, s + ds, n + dn, yC, a);
@@ -309,6 +320,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       G(BOX(0.7, 0.3, 0.03), COL.iron, s + 0.3, n, y0 + 13.3);                                                         // weathervane
     }
 
+    if (jobs.late()) yield;
     // ================= the Kissing Students fountain
     {
       const { x, z } = FOUNTAIN, y = Math.min(h(x - 6, z), h(x + 6, z), h(x, z - 6), h(x, z + 6));
@@ -321,6 +333,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(1.0, 1.0, 0.15, 16), COL.graniteDark, x, y + 2.4, z);
       // two figures leaning into the kiss under one umbrella
       for (const d of [-1, 1]) {
+        if (jobs.late()) yield;
         const fx = x + d * 0.3, b = 2.48 + y;
         p.add(new THREE.CylinderGeometry(0.22, 0.3, 1.35, 8).rotateZ(d * 0.12), COL.bronze, fx, b + 0.68, z);
         p.add(new THREE.SphereGeometry(0.17, 10, 8), COL.bronze, fx - d * 0.12, b + 1.5, z);
@@ -381,17 +394,20 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
         fn(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, -dz * side, dx * side, Math.atan2(-dz, dx));
       }
     };
+    if (jobs.late()) yield;
     along(SOUTH, -1, 16, 6, (x, z, nx, nz) => lantern(x + nx * 3.6, z + nz * 3.6));
     along(NORTH, 1, 16, 6, (x, z, nx, nz) => { if (!TERRACES.some(([a, b]) => x > a - 1 && x < b + 1)) lantern(x + nx * 3.6, z + nz * 3.6); else lantern(x + nx * 1.8, z + nz * 1.8, false); });
     along(SOUTH, -1, 16, 14, (x, z, nx, nz, yaw) => bench(x + nx * 4.2, z + nz * 4.2, yaw));
     for (const s of [2.5, 33.9]) { const [x, z] = F.at(s, 4.2); lantern(x, z); }
     for (const s of [6, 30.4]) { const [x, z] = F.at(s, 5.4); bench(x, z, F.yaw); }
+    if (jobs.late()) yield;
     // bollards across the mouth of Rüütli, between the hall and the north row
     for (let k = 0; k <= 4; k++) { const t = k / 4; bollard(1386.8 + (1391.6 - 1386.8) * t + 2.0, 2840.0 + (2831.4 - 2840.0) * t + 1.0); }
 
     // cafe terraces with a deck, white planter fence, square white umbrellas, tables and chairs
     for (const [xa, xb] of TERRACES) {
       // the stretch of the north row between xa and xb
+      if (jobs.late()) yield;
       const at = (x) => { for (let k = 1; k < NORTH.length; k++) { const a = NORTH[k - 1], b = NORTH[k]; if (x >= a[0] && x <= b[0]) { const t = (x - a[0]) / (b[0] - a[0]); return [x, a[1] + (b[1] - a[1]) * t]; } } return null; };
       const A = at(xa), Bq = at(xb);
       if (!A || !Bq) continue;
@@ -417,15 +433,18 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
       // umbrellas over pairs of tables
       const nU = Math.max(1, Math.round(len / 4.4));
       for (let k = 0; k < nU; k++) {
+        if (jobs.late()) yield;
         const s = ((k + 0.5) / nU) * len, a = (n0 + n1) / 2;
         const [x, z] = T.at(s, a);
         p.add(new THREE.CylinderGeometry(0.04, 0.04, 2.7, 6), COL.white, x, yT + 1.45, z);
         p.add(new THREE.ConeGeometry(3.0, 0.75, 4, 1, true), COL.umbrella, x, yT + 2.85, z, T.yaw + Math.PI / 4);
         for (const ds of [-1.05, 1.05]) {
+          if (jobs.late()) yield;
           const [tx, tz] = T.at(s + ds, a);
           p.box(0.75, 0.05, 0.75, 0x3e3a4a, tx, yT + 0.86, tz, T.yaw);
           p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 5), 0x3e3a4a, tx, yT + 0.48, tz);
           for (const da of [-0.62, 0.62]) {
+            if (jobs.late()) yield;
             const [cx, cz] = T.at(s + ds, a + da);
             p.box(0.44, 0.05, 0.44, COL.chair, cx, yT + 0.58, cz, T.yaw);
             p.box(0.44, 0.5, 0.05, COL.chair, ...T.at(s + ds, a + da * 1.32).flatMap((v, i) => (i ? [yT + 0.85, v] : [v])), T.yaw);
@@ -462,14 +481,16 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     const mat = (map, f) => new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
     const addG = (g, m) => { if (!g) return; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); };
     const square = drapeGeometry(world, [[SQUARE]], 0.06, 2, 2), slabG = drapeGeometry(world, slabs, 0.075, 3, 2);
+    if (jobs.late()) yield;
     markGround(square, LOOK.SETTS, 0.06); markGround(slabG, LOOK.PAVED, 0.075);      // for the tyre marks
     addG(square, mat(settTex(), -3));
     addG(slabG, mat(slabTex(), -4));
 
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)
-    const gm = glow.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    const gm = yield* glow.meshSteps(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     if (gm) group.add(gm);
+    if (jobs.late()) yield;
     world.addSolids(solids);
   }
 
@@ -477,7 +498,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
-      if ([HALL.a, HALL.b, NORTH[NORTH.length - 1], SOUTH[SOUTH.length - 1]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([HALL.a, HALL.b, NORTH[NORTH.length - 1], SOUTH[SOUTH.length - 1]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'raekoda'); }
     },
   };
 }

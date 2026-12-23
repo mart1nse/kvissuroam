@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { frame, areaKit } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 // ---------------------------------------------------------------- frames
 // the three gardens by the lane: s along the lane to the north, v east into the gardens
@@ -139,7 +140,7 @@ export function createKorvekula(scene, world, { shadows = true } = {}) {
   }
   world.addTrees(plant);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const faces = (W) => Math.abs(W.nx) + Math.abs(W.nz) > 0;
@@ -150,12 +151,14 @@ export function createKorvekula(scene, world, { shadows = true } = {}) {
     A.pave(lot([3463.5, -1316.5]), 1, 72, 0.5, 38.6, 'lawn');
     A.pave(lot([3478.6, -1278.4]), 1, 72, 0.5, 17.6, 'lawn');
     A.pave(lot([3481.8, -1261.4]), 1, 74, 0.5, 30, 'lawn');
+    if (jobs.late()) yield;
     // drives and yards
     A.pave(lot([3470.5, -1288.5]), 0, 9.5, -2.5, 5.5, 'pavers');                 // before the garage
     A.pave(lot([3481.0, -1292.0]), 0, 20, -1.5, 4.8, 'pavers');                 // between the garage and the house
     A.pave(lot([3476.6, -1272.4]), 0, 21, -0.5, 6.2, 'pavers');                 // Rähni 4's drive
     A.pave(frame([3489, -1251.5], [1, 0]), 0, 15.5, 0, 14, 'pavers');          // two cars' width south of it
     A.pave(lot([3503.5, -1291.0]), 0, 6, -1.5, 6.5, 'slabs');                    // terraces behind the houses
+    if (jobs.late()) yield;
     A.pave(lot([3513.5, -1278.6]), 0, 4, -0.5, 7.5, 'slabs');
     A.pave(lot([3519.0, -1250.0]), 0, 4, 0, 9.5, 'slabs');
     // the hedges: along the cycle path, between the gardens and at the south end
@@ -165,12 +168,14 @@ export function createKorvekula(scene, world, { shadows = true } = {}) {
     A.hedge([[3492, -1233], [3525, -1245.5], [3560, -1258.8]], 1.9, 0.9);
     // the black bar fence along the lane, open at the drives, the gate leaves pushed aside
     const fence = [[3461.8, -1316.5], [3465.6, -1302.8], [3468.4, -1292.4], [3470.4, -1284.8], [3474.4, -1271.6], [3476.2, -1265.2], [3480.0, -1255.0], [3484.0, -1243.6], [3488.6, -1233.5]];
+    if (jobs.late()) yield;
     for (const [a, b] of [[0, 1], [1, 2], [3, 4], [5, 6], [7, 8]]) A.gate(fence[a], fence[b], 1.15, 0x2c2e33);
     A.gate([3468.6, -1291.4], [3469.8, -1287], 1.4, 0x2c2e33);                  // the sliding gates, slid open
     A.gate([3474.6, -1270.8], [3475.6, -1266.8], 1.4, 0x2c2e33);
     A.gate([3480.4, -1253.8], [3482.4, -1248.6], 1.4, 0x2c2e33);
     A.greenhouse(lot([3522.4, -1298.5]), 2, 1.6, 4.2, 2.8, 2.3);                 // Rähni 2's glasshouse
     A.trampoline(3527.0, -1275.0, 1.8);                                         // in Rähni 4's garden
+    if (jobs.late()) yield;
     // the rockery beds before Rähni 2, low shrubs on gravel
     A.pave(lot([3468.8, -1309.0]), 2, 14, 1, 7, 'gravel');
     A.bushes([[3473, -1307, 1.2, 0.8], [3476.5, -1305, 0.9, 1.1, [0.5, 0.74, 0.56]], [3471, -1302.5, 1.0, 0.7], [3479, -1309.5, 1.3, 0.9],
@@ -178,6 +183,7 @@ export function createKorvekula(scene, world, { shadows = true } = {}) {
 
     // ================= where road 210 meets the highway =================
     A.island([[3643.1, -1445.8], [3645.6, -1436.4], [3648.1, -1427.2]], 1.0, 'red');
+    if (jobs.late()) yield;
     // the paint at the fork (the map's own lines are kept off it): the hatched wedge before the island, its two
     // edge lines meeting at the fork, and the give-way teeth across both branches at the highway
     {
@@ -185,6 +191,7 @@ export function createKorvekula(scene, world, { shadows = true } = {}) {
       const ax = [top[0] - tip[0], top[1] - tip[1]], L = Math.hypot(ax[0], ax[1]), U = [ax[0] / L, ax[1] / L];
       const W = frame(tip, U);
       for (const side of [-1, 1]) {                                     // the two edge lines of the wedge
+        if (jobs.late()) yield;
         const end = W.at(L, side * 1.05), d = [end[0] - tip[0], end[1] - tip[1]], l = Math.hypot(d[0], d[1]);
         A.pave(frame(tip, [d[0] / l, d[1] / l]), 0, l, -0.07, 0.07, 'white');
       }
@@ -195,12 +202,14 @@ export function createKorvekula(scene, world, { shadows = true } = {}) {
       };
       teeth([3636.8, -1425.4], [3642.4, -1426.2]);                     // the left branch, at the highway
     }
+    if (jobs.late()) yield;
     A.guardrail([[3640.2, -1480.0], [3643.1, -1470.0], [3645.6, -1463.0], [3648.2, -1457.5], [3651.4, -1452.2], [3654.8, -1446.0], [3659.4, -1440.4], [3664.8, -1436.8], [3670.8, -1435.4], [3676.5, -1435.2], [3684.0, -1436.6], [3700.0, -1441.6], [3740.0, -1455.0]]);
     A.guardrail([[3655.0, -1412.6], [3680.0, -1420.6], [3700.0, -1425.8], [3740.0, -1439.2]]);
 
     // ================= the village centre =================
     // the island between road 210 and the bus bay, red paving and black bollards
     const isl = [[3567.6, -1671.0], [3571.4, -1655.0], [3576.6, -1636.0], [3582.4, -1619.0], [3585.2, -1612.0]];
+    if (jobs.late()) yield;
     A.island(isl, 1.0, 'red');
     A.walk(isl, 5.2, ([x, z]) => A.bollard(x, z));
     // Vasula tee 3's garden
@@ -211,15 +220,16 @@ export function createKorvekula(scene, world, { shadows = true } = {}) {
     A.swing(V3, 0.7, 18.0, 2.4);
     A.hedge([[3608.0, -1609.0], [3607.6, -1600.0], [3607.2, -1594.0]], 1.0, 0.8, [0.62, 0.8, 0.58]);
     A.pave(frame([3601.5, -1612.0], [1, 0]), 0, 21, -1.6, 1.6, 'pavers');        // the drive from road 210 to the house
+    if (jobs.late()) yield;
     A.pave(frame([3612.0, -1644.0], [1, 0]), 0, 16, 0, 7.5, 'tarmac');           // the parking outside Pärna 1
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 520) return;
-      if ([[3496, -1290], [3640, -1440], [3620, -1640], [3510, -1250]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[3496, -1290], [3640, -1440], [3620, -1640], [3510, -1250]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'korvekula'); }
     },
   };
 }

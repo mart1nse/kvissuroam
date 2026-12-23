@@ -19,8 +19,10 @@ export function* takePartsSteps(id, model, tint = false) {
   model.setLights?.({ headlights: false });
   model.group.updateMatrixWorld(true);
   const parts = [];
-  const take = (o) => {
-    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+  const take = function* (o) {
+    const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    if (jobs.late()) yield;                                   // (a scanned body: 10 ms each half)
+    geo.applyMatrix4(o.matrixWorld);
     if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
     const scan = !!model.glbLoaded && o.name.endsWith('_glb') && !o.material.name.startsWith('ov_');
     parts.push({ geo, mat: o.material, paint: o.name === `${id}_paint`, scan, tint: scan && tint });
@@ -33,7 +35,7 @@ export function* takePartsSteps(id, model, tint = false) {
   } else model.group.traverse((o) => { if (o.isMesh && o.visible) meshes.push(o); });
   let n = 0;
   for (const o of meshes) {
-    take(o);
+    yield* take(o);
     n += o.geometry.attributes.position.count;
     if (n > 20000) { n = 0; yield; }
   }
@@ -75,18 +77,22 @@ export function shareCorners(g) {
     if (k === undefined) { k = src.length; seen.set(key, k); src.push(i); }
     idx[i] = k;
   }
-  const m = src.length, p = new Float32Array(m * 3), nn = new Float32Array(m * 3), u = new Float32Array(m * 2), ao = A ? new Uint8Array(m) : null;
+  // (the normals in 16 bits, fine enough for paint that mirrors, and the places in the picture too where they lie inside it:
+  // 24 bytes a corner for 32, 22 Dec 2026)
+  let inside = true;
+  for (let i = 0; i < U.length && inside; i++) inside = U[i] >= 0 && U[i] <= 1;
+  const m = src.length, p = new Float32Array(m * 3), nn = new Int16Array(m * 4), u = new (inside ? Uint16Array : Float32Array)(m * 2), ao = A ? new Uint8Array(m) : null, uk = inside ? 65535 : 1;
   for (let k = 0; k < m; k++) {
     const a = src[k] * 3, b = src[k] * 2;
     p[k * 3] = P[a]; p[k * 3 + 1] = P[a + 1]; p[k * 3 + 2] = P[a + 2];
-    nn[k * 3] = N[a]; nn[k * 3 + 1] = N[a + 1]; nn[k * 3 + 2] = N[a + 2];
-    u[k * 2] = U[b]; u[k * 2 + 1] = U[b + 1];
+    nn[k * 4] = Math.round(N[a] * 32767); nn[k * 4 + 1] = Math.round(N[a + 1] * 32767); nn[k * 4 + 2] = Math.round(N[a + 2] * 32767);
+    u[k * 2] = inside ? Math.round(U[b] * uk) : U[b]; u[k * 2 + 1] = inside ? Math.round(U[b + 1] * uk) : U[b + 1];
     if (ao) ao[k] = A[src[k]];
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
-  out.setAttribute('uv', new THREE.BufferAttribute(u, 2));
+  out.setAttribute('normal', new THREE.BufferAttribute(nn, 4, true));
+  out.setAttribute('uv', new THREE.BufferAttribute(u, 2, inside));
   if (ao) out.setAttribute('carAO', new THREE.BufferAttribute(ao, 1, true));
   out.setIndex(new THREE.BufferAttribute(m > 65535 ? idx : Uint16Array.from(idx), 1));
   for (const x of g.groups) out.addGroup(x.start, x.count, x.materialIndex);   // (the index runs in the old order)

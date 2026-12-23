@@ -142,8 +142,25 @@ line and again before the PR. The sections under it say why and how; this is wha
   tool of the place (the freeze route, the phone memory tool, `pirita-audit lap=`, `drawn-lap q=`, `fast-code q=`), the
   figures in the PR. The whole perf check for a heavy or cross-city change, alone on the machine. On Martin's Mac a
   screen recording judges smoothness, not the card's timer (15 Dec).
-- Not yet done, the next for whoever is near them: the hand-built areas' atlases (`cellKit` / `areaKit` in handbuilt.js,
-  `finish()` in one go) are not packed for the card; 56 places still build
+- Tartu's pass (23 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for every city:
+  - A shape made on the page is as small as its figures ask (`src/world/slim.js`): a normal is four signed bytes, a colour 16 bits a
+    figure in steps of four (`bytes3` in cardonly.js for bytes; never three alone: Apple's cards), and an index where corners repeat.
+    `slimNormals`, `slimColours` on a shape that is done; code that reads `attributes.normal.array` as floats does not take them, and
+    outside Tartu a colour stays floats until the pastel pass has softened it. A phone drops the page's copy once the card has it
+    (`cardOnly`; `cardOnlyLater` where a build still reads it first).
+  - A `Parts` piece in a queued build is `yield* p.meshSteps(material)`, a kit's `yield* K.finishSteps()` (streetkit.js, handbuilt.js:
+    `areaKit`, `cellKit`), a painted page `yield* canvasPage(cv)` (packfront.js: packed for the card on a computer, sides rounded up
+    to 64): never `p.mesh()` or `finish()` there, one step of 10 to 40 ms each. A plain `build()` is for the garage alone.
+  - What changes the ground's own heights as a square comes (a lap's shoulders, a bank) is `world.onSectorGround(f)`: done in steps before
+    the square counts as ready. `onSector` is for what only reads it.
+  - Every frame and every step without throwaway numbers: `Math.sqrt(x * x + z * z)`, not `Math.hypot`; `track.nearest(x, z, hint, maxD,
+    out)` with an answer object of one's own; typed lists of a known size, not `push`. A Toomemägi lap made 3.2 GB of them, 2.0 since.
+  - What the places queue is done before the car is put across the map (`jobs.finishPlaces()` in `place`), while their ground is there.
+  - The warmer sends the pictures in a shader material's uniforms ahead too (`texturesOf` in `src/warm.js`; only the material's own fields
+    before: the hologram on Küüni sent 2 megapixels in the drawing that first showed it). A thing shown later is put in the scene when it is
+    built, through `warm.scope`, never kept there hidden and switched on.
+  - To compare a pass like this shape by shape: visit every place on the old tree and the new, and hash each mesh's corners.
+- Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
   sent inside a drawing.
@@ -2017,11 +2034,22 @@ it did.
   shadow alone.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
+- Where things meet the ground (`src/world/feet.js`, `GROUND_FEET`; `&feet=0`; the look's `feet` SHADE AT THINGS' FEET): how far the
+  nearest stem, hedge, fence, lamp or sign stands is in the ground mask's fourth channel (nothing used it), as the walls' distance is
+  in its second, and the ground's program lays shade, old leaves and grass no mower reaches there, and dirt along a wall on paving.
+  No picture, sampler, program or drawing more. A list of things that comes by a file of its own says where they stand with
+  `feetBy((sector, line) => ...)`, and `feetCame` with the same function when the file is in; the car meets nothing of it. A wood's own floor keeps its litter (`gLitter`).
 - The sun's kept shadow (`src/shadowcache.js`, `CALM_SHADOW`; `&calmshadow=0`) drawn a share a frame: when its box moves, a second
   kept buffer takes the still casters in three frames (`&shadowparts=`; a phone two, an older iPhone one) while the old one stays on
   the screen, then the two change places; every two seconds, not twice a second, while nothing is built or moves. Phones keep theirs
   too. By Tartu's concert house: 377 thousand triangles in the frame that drew it whole, 191 at most now (20 on the frames
   between, as before), the same picture. Shares are told apart by layers 28 to 30 on the sun's shadow camera: nothing else may use those.
+- A map square's roads and ground mask are painted by a worker while somebody drives (`src/world/groundfar.js`, `groundworker.js`,
+  `SQUARE_WORKER`; `&bgsquares=0`): roadtex.js runs as it did, on a list that notes its strokes (`strokes.js`) where a canvas was, and
+  the worker paints that list and does the mask's passes (`groundmask.js`, plain functions both use). So a new thing painted in roadtex.js
+  uses only the canvas calls `Strokes` knows (it throws at another), and a new pass of the mask goes into `groundmask.js` and into
+  both `maskSteps` and `wholeMask`. Behind a loading bar, and in a browser whose workers cannot paint, the page does it itself.
+  `node tools/ground-worker-test.mjs` (dev server, a minute a city) holds that both ways paint the same pictures.
 - `node tools/look-test.mjs only=builtUp,builtUpPhone` draws both ways after a change to the finish.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

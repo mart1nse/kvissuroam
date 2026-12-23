@@ -385,7 +385,7 @@ export function createMandel(world, group, { shadows = true } = {}) {
     }
 
     yield;
-    K.finish();
+    yield* K.finishSteps();
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.castShadow = shadows && !m.polygonOffset; group.add(mesh); }
     if (glow.length) {
       const g = glow.length > 1 ? mergeAll(glow) : glow[0];

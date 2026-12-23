@@ -15,6 +15,7 @@ import { medianShift } from './keskustee.js';
 import { jobs } from '../jobs.js';
 import { posterPlane } from './adverts.js';
 import { winbaumLot } from './winbaum.js';
+import { frontPacking, packHeight, canvasPage } from './packfront.js';
 
 const O = [1659.6, 3088.7];                              // west corner of the roof (game x, z)
 const UA = [0.6943, 0.7197], UB = [0.7189, -0.6951];     // along Küüni (to the south corner), along the park face (to the north corner)
@@ -59,7 +60,10 @@ export function painter(len, y0, y1, ppm) {
   const c = document.createElement('canvas');
   ppm *= paintScale();
   c.width = Math.min(4096, Math.max(4, Math.round(len * ppm))); c.height = Math.max(4, Math.round((y1 - y0) * ppm));
-  const g = c.getContext('2d'), kx = c.width / len, ky = c.height / (y1 - y0);
+  // (packed for the card on a computer: sides its mipmaps can go down from, src/world/packfront.js)
+  const packing = frontPacking();
+  if (packing) { c.width = packHeight(c.width, 4096); c.height = packHeight(c.height, 4096); }
+  const g = c.getContext('2d', packing ? { willReadFrequently: true } : undefined), kx = c.width / len, ky = c.height / (y1 - y0);
   const X = (s) => s * kx, Y = (y) => (y1 - y) * ky;
   const P = {
     g, kx, ky, X, Y,
@@ -93,6 +97,8 @@ export function painter(len, y0, y1, ppm) {
       g.fillStyle = fill; g.font = `${font} ${h * ky}px "Helvetica Neue", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(str, 0, 0); g.restore();
     },
+    // (in a queued build: `yield* P.textureSteps()`)
+    textureSteps() { return canvasPage(c); },
     texture() {
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -227,7 +233,7 @@ function bandTexture(len, lettersAt, seed) {
   P.rect(lettersAt - 11, lettersAt + 11, 0.05, 2.25, '#fbfaf8');
   P.text('tartu', lettersAt - 7.1, 1.2, 2.0, '#dc5a2c', '500');
   P.text('kaubamaja', lettersAt + 3.3, 1.2, 2.0, '#dc5a2c', '800');
-  return P.texture();
+  return P;
 }
 
 export function createKaubamaja(scene, world, { shadows = true } = {}) {
@@ -279,12 +285,12 @@ export function createKaubamaja(scene, world, { shadows = true } = {}) {
     const letters = { kuuni: 27, riia: 43, vabaduse: 50, park: 22 };
     let seed = 3;
     for (const [name, S] of Object.entries(SIDES)) {
-      plane(S, -0.06, S.len + 0.06, BAND, TOP + 0.1, 0.06, bandTexture(S.len + 0.12, letters[name], seed++));
+      plane(S, -0.06, S.len + 0.06, BAND, TOP + 0.1, 0.06, yield* bandTexture(S.len + 0.12, letters[name], seed++).textureSteps());
       const len = S.len - 2 * INSET;
       const gy = (s) => { const [x, z] = S.at(INSET + s, 0.5); return h(x, z); };
       const P = painter(len, 0, 20, Math.min(22, 4096 / len));
       FACES[name](P, len, gy);
-      plane(S, INSET, S.len - INSET, 0, 20, -INSET + 0.07, P.texture());
+      plane(S, INSET, S.len - INSET, 0, 20, -INSET + 0.07, yield* P.textureSteps());
       yield;
     }
     // the TOREPOOD poster on the Küüni face: the poster's corner of the shared advert atlas, no texture of its
@@ -381,7 +387,7 @@ export function createKaubamaja(scene, world, { shadows = true } = {}) {
     }
 
     yield;
-    const mesh = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const mesh = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
     world.addSolids(solids);
   }

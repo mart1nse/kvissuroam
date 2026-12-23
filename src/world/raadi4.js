@@ -11,6 +11,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const SEC = '5_0', ORIGIN = [2400, -800];
 const DEBUG = typeof location !== 'undefined' && /raadidebug/.test(location.search);
@@ -115,7 +116,7 @@ export function createRaadi4(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [2860, -370];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -126,20 +127,21 @@ export function createRaadi4(scene, world, { shadows = true } = {}) {
     skinHouses(world, group, houses, { label: 'raadi4 fronts', shadows, ppm: 12, far: 6, debug: DEBUG });
     // the yellow plane on a pole on the lawn north-west of the Terminal tower, nose to the north
     const [x, z] = [2861.5, -302.0], g = h(x, z), F = frame([x, z], [0, -1]);
+    if (jobs.late()) yield;
     p.add(new THREE.CylinderGeometry(0.12, 0.16, 3.2, 8), 0x8e9298, x, g + 1.6, z);
     A.box(F, 0, 0, 6.4, 0.9, 3.2, 4.0, 0xf2c522, g);                    // body
     A.box(F, 0.6, 0, 1.3, 9.2, 3.9, 4.05, 0xf2c522, g);                 // wing
     A.box(F, -2.8, 0, 0.8, 3.0, 3.6, 3.7, 0xf2c522, g);                 // tail plane
     A.box(F, -2.9, 0, 0.9, 0.1, 3.7, 4.8, 0x2c8aa0, g);                 // fin
     A.box(F, 3.3, 0, 0.12, 2.0, 3.5, 3.7, 0x2c2c2c, g);                 // propeller
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 300) return;
-      if ([[2747, -300], [2941, -388], [2952, -466]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2747, -300], [2941, -388], [2952, -466]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'raadi4'); }
     },
   };
 }

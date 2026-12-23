@@ -1,0 +1,53 @@
+# What the city's own building guides (rakentamistapaohjeet) ask of its new districts, read on 23 Dec 2026, for the new houses
+# no street photograph shows (houses.py; Martin: "check perhaps detailplaneerings ... and let that guide the architecture",
+# "same approach could be done for other cities as well"). One plan a block:
+#   plan <name> <the guide>
+#   box x0 z0 x1 z1 <from year>        the district in game metres (several boxes may stand)
+#   of flats                          for blocks of flats (else for houses)
+#   roof gable|pent <slope>            for a house newer than the laser scan where the air photo says nothing else
+#   paint <walls> <colour> <windows> [second colour] ...    as in looks.txt; the houses the photographs show there count too
+# Where a guide only says "muted" or "as the old houses round it", the colours are what the photographs show of its likes.
+
+# 1 3/4 or 2 storeys, ridge roofs, open eaves; brick laid solid, render or covering paint, one stuff from plinth to eaves; muted dark tones
+plan Sampo III and Hirsimäki (2010) https://www.hameenlinna.fi/wp-content/uploads/2019/03/Sampo-III-rakentamistapaohjeet.pdf
+box -2920 2590 -1850 3370 2008
+box -1960 1640 -1330 2160 2008
+roof gable 0.5
+paint b 4e5254 d, b 5e564c w, b 6e6a62 w, b 7a3c30 w, b 52605e w, b 8a8272 w, b 7a6a50 w, b 4e6070 w, b a08c66 w, u 565a5c d, r c4beb2 d, r b2aca0 d, k 8a4a38 d, k 7a5040 d
+
+# a ridge, an uneven ridge or one or two slopes, 1:2 to 1:4; dark or red tiles or smooth dark metal; covering paint or stone; muted or medium strong
+plan Äikäälä 2456 (2014) https://www.hameenlinna.fi/wp-content/uploads/2019/05/RTO_Aikaala_15012014_etela.pdf
+box 6420 -700 7570 40 2008
+roof gable 0.36
+paint b e2e0d8 d, b c8c6be w, b 8e9698 d, b 6a7076 d, b 50565a d, b b89858 w, b 9a5a40 w, b 8c9c94 w, b d2c49a w, u 5a5e60 d, u e4e2da d, r e4e2dc d, r d6cebc d, r bcb6aa d 5a4a40
+
+# one to two storeys fitted to the slope, wood or render, the windows' frames dark or white (its streets as the photographs show their like of 2007 to 2018)
+plan Honkarinne and Kaskikaarre
+box 6130 -500 6520 -150 2005
+roof gable 0.4
+paint r e8e6e0 d, r dcd6c8 d, r e4e2dc w, r cfc8ba d 5a4a40, b e4e4de w, b c4c8c6 w, b d8c89c w, b 6e767c d
+
+# as the old wooden houses by the station: 1 1/2 storeys, ridge 1:1.5 to 1:2, boards or render in light muted colours
+plan Asemantausta (2021) https://www.hameenlinna.fi/wp-content/uploads/2021/02/Asemantaustan-rakennustapaohje-2021.pdf
+box 3210 0 3540 330 2011
+roof gable 0.6
+paint b e6dcc0 w, b d8dcd6 w, b c8d0c8 w, b dcc8a4 w, b d4ccc0 w, r e6e0d2 w
+
+# 1 1/2 storeys, to fit the quarter's own houses of the forties and fifties in stuff, colour and details
+plan Hätilä 2499 (2015) https://www.hameenlinna.fi/wp-content/uploads/2019/10/SEL_2499_Hatila17112015.pdf
+box 2900 -730 4110 50 2010
+roof gable 0.6
+paint b e8e2d0 w, b e4d8b4 w, b c8d0c4 w, b b8c4cc w, b d8c49c w, r e8e4da w, r e0d8c8 d
+
+# flats of 4 to 5 storeys, one slope of dark seamed metal, 15 degrees at most; render, light or dark brick; drawn-in glazed balconies
+plan Keinusaari II 2439 https://www.hameenlinna.fi/wp-content/uploads/2023/10/05_rto_2439_-keinusaari-ii.pdf
+box 3430 540 3680 1000 2012
+of flats
+roof pent 0.14
+paint r e4e0d6 d 3c444a, r dcd2c0 d a04a38, k d8cfbe d, k 6a4a40 d, r b07430 d
+
+# up to two storeys, set in the shore's woods beside its old ridge-roofed board houses
+plan Enkkeli 2412 (2016) https://www.hameenlinna.fi/wp-content/uploads/2019/04/2412_selostus_Enkkeli_11102016.pdf
+box 6120 60 6420 900 2012
+roof gable 0.5
+paint b 6a6a64 d, b 5a5248 d, b 8a4636 w, b d8d2c0 w

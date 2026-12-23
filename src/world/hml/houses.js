@@ -16,21 +16,26 @@ import { cardOnly } from '../cardonly.js';
 import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 
 // by recipe (tools/fin/houses.py RECIPES): shed, villa, rinta, brick, modern, mbrick, oldblock, fifties, element, eighties,
-// newblock, hall, public, church, office
-export const REC = { shed: 0, villa: 1, rinta: 2, brick: 3, modern: 4, mbrick: 5, oldblock: 6, fifties: 7, element: 8, eighties: 9, newblock: 10, hall: 11, public: 12, church: 13, office: 14 };
+// newblock, hall, public, church, office; and the houses built since 1990 (23 Dec 2026, Martin: "check perhaps
+// detailplaneerings ... and let that guide the architecture", "same approach could be done for other cities as well"): board
+// and batten (level and upright boards, white casings), boardd and battend (the same with slim dark frames, tall panes and
+// low ones under the eaves), rend and rendd (render), mbrickd (brick with dark frames; white-framed brick is mbrick)
+export const REC = { shed: 0, villa: 1, rinta: 2, brick: 3, modern: 4, mbrick: 5, oldblock: 6, fifties: 7, element: 8, eighties: 9, newblock: 10, hall: 11, public: 12, church: 13, office: 14, board: 15, batten: 16, boardd: 17, battend: 18, rend: 19, rendd: 20, mbrickd: 21 };
 export const HOUSE = {
-  //        shed  vil  rin  bri  mod  mbr  old  fif  ele  eig  new  hal  pub  chu  off
-  pitch:  [2.6, 2.5, 3.0, 3.3, 2.9, 3.1, 2.5, 2.9, 3.3, 3.1, 3.1, 5.2, 2.7, 3.6, 1.9],
-  w0:     [0.6, 0.95, 1.2, 1.9, 1.15, 1.3, 1.15, 1.45, 2.4, 1.7, 1.5, 3.6, 1.9, 1.0, 1.78],
-  w1:     [0.6, 0.95, 1.2, 1.2, 1.5, 1.7, 1.15, 1.45, 1.6, 1.3, 1.9, 3.6, 1.9, 1.0, 1.78],
-  w2:     [0.6, 0.7, 0.7, 0.65, 0.55, 0.6, 1.15, 0.9, 1.6, 0.9, 0.8, 3.6, 1.9, 1.0, 1.78],
-  h:      [0.6, 1.5, 1.25, 1.2, 1.35, 1.35, 1.75, 1.4, 1.35, 1.4, 1.95, 0.9, 1.6, 3.2, 1.75],
-  sill:   [1.1, 0.8, 0.85, 0.95, 0.8, 0.8, 0.85, 0.85, 0.9, 0.85, 0.45, 3.0, 0.9, 1.6, 0.85],
-  deep:   [0.05, 0.07, 0.07, 0.11, 0.08, 0.12, 0.16, 0.13, 0.1, 0.13, 0.12, 0.06, 0.11, 0.3, 0.08],
-  blank:  [12, 3, 3, 5, 5, 5, 1, 1, 2, 2, 2, 7, 1, 0, 0],          // of 16 columns on a wall without a door, how many are bare
-  storey: [2.4, 3.0, 2.7, 2.75, 2.8, 2.8, 3.4, 2.9, 2.8, 2.9, 3.0, 5.0, 3.5, 6.0, 3.4],
-  plinth: [0.12, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.12, 0.45, 0.45, 0.3],
+  //        shed  vil  rin  bri  mod  mbr  old  fif  ele  eig  new  hal  pub  chu  off  boa  bat  boD  baD  ren  reD  mbD
+  pitch:  [2.6, 2.5, 3.0, 3.3, 2.9, 3.1, 2.5, 2.9, 3.3, 3.1, 3.1, 5.2, 2.7, 3.6, 1.9, 2.9, 2.9, 3.1, 3.1, 3.0, 3.1, 3.1],
+  w0:     [0.6, 0.95, 1.2, 1.9, 1.15, 1.3, 1.15, 1.45, 2.4, 1.7, 1.5, 3.6, 1.9, 1.0, 1.78, 1.2, 1.2, 1.0, 1.0, 1.25, 1.05, 1.05],
+  w1:     [0.6, 0.95, 1.2, 1.2, 1.5, 1.7, 1.15, 1.45, 1.6, 1.3, 1.9, 3.6, 1.9, 1.0, 1.78, 1.6, 1.6, 2.3, 2.3, 1.75, 2.3, 2.2],
+  w2:     [0.6, 0.7, 0.7, 0.65, 0.55, 0.6, 1.15, 0.9, 1.6, 0.9, 0.8, 3.6, 1.9, 1.0, 1.78, 0.6, 0.6, 1.7, 1.7, 0.6, 1.7, 1.6],
+  h:      [0.6, 1.5, 1.25, 1.2, 1.35, 1.35, 1.75, 1.4, 1.35, 1.4, 1.95, 0.9, 1.6, 3.2, 1.75, 1.35, 1.35, 1.9, 1.9, 1.35, 1.95, 1.9],
+  sill:   [1.1, 0.8, 0.85, 0.95, 0.8, 0.8, 0.85, 0.85, 0.9, 0.85, 0.45, 3.0, 0.9, 1.6, 0.85, 0.8, 0.8, 0.3, 0.3, 0.8, 0.25, 0.3],
+  deep:   [0.05, 0.07, 0.07, 0.11, 0.08, 0.12, 0.16, 0.13, 0.1, 0.13, 0.12, 0.06, 0.11, 0.3, 0.08, 0.07, 0.07, 0.08, 0.08, 0.11, 0.12, 0.12],
+  blank:  [12, 3, 3, 5, 5, 5, 1, 1, 2, 2, 2, 7, 1, 0, 0, 5, 5, 4, 4, 5, 4, 4],          // of 16 columns on a wall without a door, how many are bare
+  storey: [2.4, 3.0, 2.7, 2.75, 2.8, 2.8, 3.4, 2.9, 2.8, 2.9, 3.0, 5.0, 3.5, 6.0, 3.4, 2.8, 2.8, 2.85, 2.85, 2.8, 2.9, 2.85],
+  plinth: [0.12, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.12, 0.45, 0.45, 0.3, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45],
 };
+// a wall's second colour by its number (0 none), as tools/fin/houses.py has them (TWO)
+const TWO = [0, 0xecece8, 0xece4d0, 0xd8bc98, 0xd6ac6c, 0xdcb85c, 0xc0896e, 0xae8858, 0xa0805a, 0xa07a64, 0x96695a, 0x8e4e46, 0x7e5a4c, 0x6a4a42, 0x75604c, 0x66574a, 0x4c423c, 0xa8a46c, 0xa0a2a4, 0x9cb2c8, 0x929088, 0x706e6a, 0x444444, 0x2e2d2c, 0x363e4c, 0xd0d8d6, 0x8e7466, 0x5a4e46, 0x7a604c];
 export const EDGE = 0.6;             // no window nearer a wall's end than this
 export const PARTS = { value: 0 };    // (m) within this the balconies are Blender's (houseparts.js) and the painted ones go; 0 none laid
 const hh = (a, b) => { let x = (a * 73 + b * 151 + 17) | 0; x ^= x >> 5; x = (x * 61) & 1023; x ^= x >> 3; return x & 1023; };
@@ -43,7 +48,7 @@ export function columnsOf(rec, part, Lc, seed) {
   if (part !== 5 && !(part === 7 && rec >= 6)) return [n, 0, 0];
   const block = rec >= REC.oldblock && rec <= REC.newblock;
   // a block's stairs every 17 m or so; a row of small houses' doors every 7.5; a hall's gates every other opening
-  const every = block ? Math.max(4, Math.round(17 / HOUSE.pitch[rec])) : rec === REC.hall ? 2 : rec >= REC.brick && rec <= REC.mbrick && L > 17 ? Math.max(2, Math.round(7.5 / HOUSE.pitch[rec])) : n;
+  const every = block ? Math.max(4, Math.round(17 / HOUSE.pitch[rec])) : rec === REC.hall ? 2 : ((rec >= REC.brick && rec <= REC.mbrick) || rec >= REC.board) && L > 17 ? Math.max(2, Math.round(7.5 / HOUSE.pitch[rec])) : n;
   const off = block ? Math.min(n - 1, every >> 1) : hh(Lc, seed) % Math.min(n, every);
   return [n, every, off];
 }
@@ -65,7 +70,7 @@ export function storeysOf(rec, given, top) { const nf = Math.max(1, given); retu
 // its shops stood on a blank wall two metres high; shops on the street in front of them
 const feet = [], foot = { y0: 0, seed: 0 };
 export function footOf({ pq, kq, bq }, { H }, hg, i0, i1) {
-  const hn = hg.n, res = hg.res, rec = kq[i0] >> 3, tall = rec >= REC.oldblock && rec !== REC.church;
+  const hn = hg.n, res = hg.res, rec = kq[i0] >> 3, tall = rec >= REC.oldblock && rec < REC.board && rec !== REC.church;
   const ground = (x, z) => H[Math.min(hn - 1, Math.max(0, Math.round(z / res))) * hn + Math.min(hn - 1, Math.max(0, Math.round(x / res)))] * hg.scale + hg.offset;
   feet.length = 0;
   let shops = false;
@@ -90,13 +95,13 @@ function* geometrySteps(sector, hg) {
     const rec = kq[i0] >> 3, { y0, seed } = footOf(D, sector, hg, i0, i1), first = G.n;
     for (let i = i0; i < i1;) {
       const from = G.n, part = kq[i] & 7, wall = part !== 1 && part !== 3, quad = wall && part !== 4, m = Math.min(i1 - i, quad ? 6 : 3), a = i * 3, b = a + 3;
-      let ux = 0, uz = 0, Lc = 0, top = 0, n = 0, every = 0, off = 0, nf = 1;
+      let ux = 0, uz = 0, Lc = 0, top = 0, n = 0, every = 0, off = 0, nf = 1, two = 0;
       if (wall) {
         ux = (pq[b] - pq[a]) * 0.05; uz = (pq[b + 2] - pq[a + 2]) * 0.05;
         const L = Math.hypot(ux, uz) || 1;
         ux /= L; uz /= L; Lc = Math.min(32000, Math.round(L * 100));
         nf = Math.max(1, nq[a + 1]);
-        if (quad) { top = pq[a + 7] * 0.01 - y0; nf = storeysOf(rec, nf, top); }
+        if (quad) { top = pq[a + 7] * 0.01 - y0; nf = storeysOf(rec, nf, top); const t = nq[a + 10]; two = t > 0 ? t : -t | 32; if (!t) two = 0; }
         else top = pq[a + 1] * 0.01 - y0;                                   // (a gable: its foot, the eaves)
         if (part && part !== 4) [n, every, off] = columnsOf(rec, part, Lc, seed);
         else if (part === 4) { const ap = ((pq[a + 6] - pq[a]) * 0.05 * ux + (pq[a + 8] - pq[a + 2]) * 0.05 * uz) / L; n = Math.abs(ap - 0.5) < 0.12 && pq[a + 7] * 0.01 - y0 - top > 1.9 && nq[a + 1] > 0 ? (L > 9 && pq[a + 7] * 0.01 - y0 - top > 3 ? 2 : 1) : 0; }
@@ -114,7 +119,7 @@ function* geometrySteps(sector, hg) {
           col[r] = c0; col[r + 1] = c1; col[r + 2] = c2; col[r + 3] = c3;
           aW[r] = wall ? clamp(((x - pq[a] * 0.05) * ux + (z - pq[a + 2] * 0.05) * uz) * 100) : 0;
           aW[r + 1] = clamp((pq[q + 1] * 0.01 - y0) * 100); aW[r + 2] = Lc; aW[r + 3] = clamp(top * 100);
-          aN[r] = n; aN[r + 1] = nf | seed << 8; aN[r + 2] = every; aN[r + 3] = off;
+          aN[r] = n | two << 7; aN[r + 1] = nf | seed << 8; aN[r + 2] = every; aN[r + 3] = off;
         }
         G.idx[G.k++] = v;
       }
@@ -144,7 +149,8 @@ function* geometrySteps(sector, hg) {
   return g;
 }
 
-const list = (a) => `float[15](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
+const N = HOUSE.pitch.length, list = (a) => `float[${N}](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
+const light = (h) => [h >> 16, h >> 8 & 255, h & 255].map((v) => ((v / 255) ** 2 * (0.68 + 0.32 * v / 255)).toFixed(3)).join(', ');       // (as the walls' own colour is taken to light)
 // what a wall's pixel is worked out with, Tartu's houses too (src/world/tartu/houses.js)
 export const HOUSE_GLSL = `
   int hHash(int a, int b) { int x = a * 73 + b * 151 + 17; x ^= x >> 5; x = (x * 61) & 1023; x ^= x >> 3; return x & 1023; }
@@ -207,13 +213,14 @@ export const HOUSE_GLSL = `
   }`;
 const HEAD = `
   flat varying vec4 vCol; flat varying vec4 vN; flat varying float vSeed; varying vec4 vW; varying vec3 vLP; varying vec3 vLN; varying vec3 vCam;
-  const float hPitch[15] = ${list(HOUSE.pitch)}; const float hW0[15] = ${list(HOUSE.w0)}; const float hW1[15] = ${list(HOUSE.w1)}; const float hW2[15] = ${list(HOUSE.w2)};
-  const float hH[15] = ${list(HOUSE.h)}; const float hSill[15] = ${list(HOUSE.sill)}; const float hDeep[15] = ${list(HOUSE.deep)}; const float hBlank[15] = ${list(HOUSE.blank)}; const float hPl[15] = ${list(HOUSE.plinth)};
+  const float hPitch[${N}] = ${list(HOUSE.pitch)}; const float hW0[${N}] = ${list(HOUSE.w0)}; const float hW1[${N}] = ${list(HOUSE.w1)}; const float hW2[${N}] = ${list(HOUSE.w2)};
+  const float hH[${N}] = ${list(HOUSE.h)}; const float hSill[${N}] = ${list(HOUSE.sill)}; const float hDeep[${N}] = ${list(HOUSE.deep)}; const float hBlank[${N}] = ${list(HOUSE.blank)}; const float hPl[${N}] = ${list(HOUSE.plinth)};
+  const vec3 hTwo[${TWO.length}] = vec3[${TWO.length}](${TWO.map((c) => `vec3(${light(c)})`).join(', ')});
   uniform float uParts;
   ${HOUSE_GLSL}`;
 const BODY = `
   {
-    int kd = int(vCol.a * 255.0 + 0.5), part = kd & 7, rec = min(kd >> 3, 14), sd = int(vSeed * 127.0 + 0.5);
+    int kd = int(vCol.a * 255.0 + 0.5), part = kd & 7, rec = min(kd >> 3, ${N - 1}), sd = int(vSeed * 127.0 + 0.5);
     float seed = vSeed, s7 = fract(seed * 7.31), s3 = fract(seed * 3.77);
     vec3 wn = normalize(vLN), base = vCol.rgb * vCol.rgb * (0.68 + 0.32 * vCol.rgb), c = base;     // (sRGB to light, near enough)
     vec3 dv = vLP - vCam;
@@ -224,8 +231,8 @@ const BODY = `
         vec2 ac = normalize(vec2(-wn.z, wn.x) + vec2(1e-5));
         float a = dot(vLP.xz, ac), s = vLP.y / max(sqrt(1.0 - wn.y * wn.y), 0.05), ea = max(fwidth(a), 0.004), es = max(fwidth(s), 0.004);
         // tiles, standing seams or felt: by the kind of house and the house
-        float tile = rec == 7 || rec == 5 || rec == 9 ? step(0.15, s7) : rec == 2 || rec == 4 ? step(0.4, s7) : rec == 3 ? step(0.6, s7) : rec == 1 ? step(0.8, s7) : 0.0;
-        float seam = (1.0 - tile) * (rec == 1 || rec == 6 || rec >= 11 || rec == 0 ? step(0.3, s3) : step(0.75, s3));
+        float tile = rec == 7 || rec == 5 || rec == 9 ? step(0.15, s7) : rec == 2 || rec == 4 ? step(0.4, s7) : rec == 3 ? step(0.6, s7) : rec == 1 ? step(0.8, s7) : rec >= 15 ? step(0.35, s7) : 0.0;
+        float seam = (1.0 - tile) * (rec == 1 || rec == 6 || (rec >= 11 && rec < 15) || rec == 0 ? step(0.3, s3) : rec >= 15 ? 1.0 : step(0.75, s3));
         if (tile > 0.5) {
           float row = floor(s / 0.34), fs = fract(s / 0.34), wv = sin(6.2831 * a / 0.3);
           float k = (1.0 - smoothstep(0.06, 0.16, ea)) ;
@@ -250,17 +257,26 @@ const BODY = `
     } else {
       // ---- walls: u along, h over the ground floor, top the eaves
       float u = vW.x * 0.01, h = vW.y * 0.01, L = vW.z * 0.01, top = vW.w * 0.01;
-      int Lc = int(vW.z + 0.5), nc = int(vN.x + 0.5), nf = max(1, int(vN.y + 0.5)), every = int(vN.z + 0.5), off = int(vN.w + 0.5);
+      int Lc = int(vW.z + 0.5), nx = int(vN.x + 0.5), nc = nx & 127, tw = nx >> 7, nf = max(1, int(vN.y + 0.5)), every = int(vN.z + 0.5), off = int(vN.w + 0.5);
       float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002), px = max(eu, eh);
       float mo = hNo(vec2(u, h) * 0.6 + seed * 50.0) * 0.55 + hNo(vec2(u, h) * 2.7 + seed * 9.0) * 0.3 + hNo(vec2(u, h) * 11.0) * 0.15;
-      bool wood = rec == 0 || rec == 1 || rec == 2 || rec == 4;
-      bool brick = rec == 3 || rec == 5 || rec == 9 || ((rec == 12 || rec == 11 || rec == 6 || rec == 10) && base.r > base.g * 1.75);
-      vec3 trim = wood ? (rec == 0 ? base * 1.25 : vec3(0.78, 0.76, 0.7)) : rec == 6 || rec == 7 || rec == 13 ? min(base * 1.25 + 0.04, vec3(0.86)) : base;
+      // (since 1990: slim, dark frames set in the wall and no casings)
+      bool slim = rec == 17 || rec == 18 || rec >= 20, small = rec <= 5 || rec >= 15;
+      // which column and storey this is, and whether the wall has its second colour here: over the ground floor, or in the
+      // fields by the door and round some windows (a block's from the ground to the eaves)
+      float cw = nc > 0 ? (L - ${(EDGE * 2).toFixed(1)}) / float(nc) : L, sh = top / float(nf);
+      int ci = clamp(int(floor((u - ${EDGE.toFixed(1)}) / cw)), 0, max(nc - 1, 0)), fj = clamp(int(floor(h / sh)), 0, nf - 1);
+      float x = u - ${EDGE.toFixed(1)} - (float(ci) + 0.5) * cw, y = h - float(fj) * sh;
+      bool door = every > 0 && ci % every == off, second = tw > 0 && part != 4 && ((tw & 32) == 0 ? h > sh - 0.12 : h > (small ? 0.0 : -0.3) && nc > 0 && ((door && small) || hHash(ci + 5, sd) % (small ? 4 : 3) == 0) && u > ${EDGE.toFixed(1)} && u < L - ${EDGE.toFixed(1)});
+      if (second) c = base = hTwo[min(tw & 31, ${TWO.length - 1})];
+      bool wood = rec == 0 || rec == 1 || rec == 2 || rec == 4 || (rec >= 15 && rec <= 18) || (second && small), cased = wood && !slim && !second;
+      bool brick = !second && (rec == 3 || rec == 5 || rec == 9 || rec == 21 || ((rec == 12 || rec == 11 || rec == 6 || rec == 10) && base.r > base.g * 1.75));
+      vec3 trim = wood ? (rec == 0 ? base * 1.25 : slim ? base * 0.9 : rec >= 15 ? vec3(0.86, 0.855, 0.82) : vec3(0.78, 0.76, 0.7)) : rec == 6 || rec == 7 || rec == 13 ? min(base * 1.25 + 0.04, vec3(0.86)) : base;
       if (rec == 2 && s3 > 0.7) trim = base * 1.12;
-      if (wood && base.g > 0.66) trim = mix(trim, vec3(0.3, 0.27, 0.25), step(0.72, s7));          // (a white house's darker boards)
+      if (wood && rec < 15 && base.g > 0.66) trim = mix(trim, vec3(0.3, 0.27, 0.25), step(0.72, s7));          // (a white house's darker boards)
       float near = 1.0 - smoothstep(0.03, 0.1, px);
       if (wood) {
-        bool up = rec == 0 || rec == 2 || (rec == 4 && s7 > 0.55);
+        bool up = rec == 0 || rec == 2 || rec == 16 || rec == 18 || (rec == 4 && s7 > 0.55);
         float t = up ? u : h, w = up ? 0.125 : 0.145, e = up ? eu : eh;
         float bd = floor(t / w);
         c *= 0.95 + 0.1 * hR(vec2(bd, up ? floor(h / 3.1) : floor(u / 4.3))) * near;
@@ -277,7 +293,7 @@ const BODY = `
         kRough = -0.25;
       } else if (rec == 8) {
         // concrete elements: a joint at each storey and between the columns, each panel its own shade, exposed stone
-        float cw = nc > 0 ? (L - 1.2) / float(nc) : 3.0, sh = top / float(nf);
+        if (nc == 0) cw = 3.0;
         vec2 id = vec2(floor((u - 0.6) / cw), floor(h / sh));
         c *= 0.96 + 0.08 * hR(id + seed * 31.0);
         c *= 1.0 - 0.45 * max(hLine(u - 0.6, cw, 0.012 / cw, eu), hLine(h, sh, 0.012 / sh, eh));
@@ -288,12 +304,12 @@ const BODY = `
       c *= 0.88 + 0.22 * mo;
       if (part != 4) {
         // the shade under the eaves, rain down from them, a grey splash at the foot
-        float reach = rec == 8 || rec >= 10 ? 0.16 : rec == 3 ? 0.7 : 0.5;
+        float reach = rec == 8 || (rec >= 10 && rec < 15) ? 0.16 : slim ? 0.3 : rec == 3 ? 0.7 : 0.5;
         c *= mix(0.6, 1.0, smoothstep(0.0, reach * 1.7, top - h + 0.05));
         c *= 1.0 - 0.13 * smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))) * (wood ? 0.6 : 1.0);
       } else c *= 0.8;
       c *= 1.0 - 0.2 * exp(-max(h + hPl[rec], 0.0) * 2.4);
-      if (wood && part != 4) {
+      if (wood && !slim && !second && part != 4) {
         float cb = max(hBox(u, -1.0, 0.11, eu), hBox(u, L - 0.11, L + 1.0, eu));
         if (rec == 1 && nf > 1) cb = max(cb, hBox(h, top / float(nf) - 0.16, top / float(nf) - 0.02, eh));
         c = mix(c, trim * (0.94 + 0.08 * mo), cb * (rec == 0 ? 0.5 : 0.92));
@@ -308,6 +324,8 @@ const BODY = `
       // the stone or concrete foot
       float pl = clamp(-h / eh + 0.5, 0.0, 1.0);
       vec3 stone = rec == 1 || rec == 6 ? vec3(0.27, 0.255, 0.245) * (0.75 + 0.5 * hR(floor(vec2(u / 0.9 + floor(h / 0.4) * 0.37, h / 0.4)))) : vec3(0.33, 0.325, 0.315);
+      // (a second colour's joint against the wall's own)
+      if (tw > 0 && (tw & 32) == 0 && part != 4) c *= 1.0 - 0.45 * hBox(h, sh - 0.15, sh - 0.12, eh);
       if (rec != 11 && rec != 0) c = mix(c, stone * (0.8 + 0.35 * mo), pl);
 
       // ---- openings
@@ -315,28 +333,32 @@ const BODY = `
       float dn = max(-dot(dv, wn), 0.02 * length(dv));
       vec2 way = vec2(dot(dv, T), dv.y) / dn;
       float cover = 0.0;
-      vec3 frame = rec == 3 ? (s3 > 0.5 ? vec3(0.16, 0.1, 0.07) : vec3(0.72)) : rec == 8 ? (s3 > 0.4 ? vec3(0.66) : vec3(0.2, 0.13, 0.09)) : rec == 10 || rec == 12 || rec == 11 || rec == 14 ? (s3 > 0.5 ? vec3(0.09, 0.095, 0.1) : vec3(0.68)) : vec3(0.76, 0.75, 0.71);
-      int st = rec == 1 || rec == 6 ? 2 : rec == 2 || rec == 7 ? 1 : rec == 12 || rec == 11 || rec == 13 ? 4 : rec == 14 ? 0 : 3;
+      vec3 frame = slim ? vec3(0.055, 0.06, 0.065) : rec >= 15 ? vec3(0.84, 0.835, 0.81) : rec == 3 ? (s3 > 0.5 ? vec3(0.16, 0.1, 0.07) : vec3(0.72)) : rec == 8 ? (s3 > 0.4 ? vec3(0.66) : vec3(0.2, 0.13, 0.09)) : rec == 10 || rec == 12 || rec == 11 || rec == 14 ? (s3 > 0.5 ? vec3(0.09, 0.095, 0.1) : vec3(0.68)) : vec3(0.76, 0.75, 0.71);
+      int st = rec == 1 || rec == 6 ? 2 : rec == 2 || rec == 7 ? 1 : rec == 12 || rec == 11 || rec == 13 ? 4 : rec == 14 || slim ? 0 : rec >= 15 ? (s7 < 0.4 ? 5 : s7 < 0.75 ? 1 : 3) : 3;
       if (part == 4) {
         if (nc > 0) {
           // an attic's window (or two) in the gable
           float x = nc == 1 ? u - L * 0.5 : abs(u - L * 0.5) - 1.15;
           vec2 hf = vec2(rec == 1 || rec == 0 ? 0.42 : 0.55, 0.55), p = vec2(x, h - top - 1.05);
           float cs = hBox(p.x, -hf.x - 0.1, hf.x + 0.1, eu) * hBox(p.y, -hf.y - 0.1, hf.y + 0.1, eh);
-          if (wood) c = mix(c, trim, cs);
-          c = hWindow(c, p, hf, way, hDeep[rec], 1, frame, s7, s3, px, cover);
+          if (cased) c = mix(c, trim, cs);
+          c = hWindow(c, p, hf, way, hDeep[rec], slim ? 0 : 1, frame, s7, s3, px, cover);
         }
       } else if (nc > 0 && h > -0.1 && u > ${EDGE.toFixed(1)} && u < L - ${EDGE.toFixed(1)} && h < top) {
-        float cw = (L - ${(EDGE * 2).toFixed(1)}) / float(nc), sh = top / float(nf);
-        int ci = clamp(int(floor((u - ${EDGE.toFixed(1)}) / cw)), 0, nc - 1), fj = clamp(int(floor(h / sh)), 0, nf - 1);
-        float x = u - ${EDGE.toFixed(1)} - (float(ci) + 0.5) * cw, y = h - float(fj) * sh;
         int k8 = hHash(ci, sd) % 8;
         float w = min(k8 < 4 ? hW0[rec] : k8 < 6 ? hW1[rec] : hW2[rec], cw - (rec == 14 ? 0.1 : 0.44));
-        bool door = every > 0 && ci % every == off;
         bool blank = !door && part == 2 && float(hHash(ci + 31, (sd * 3 + Lc) & 1023) % 16) < hBlank[rec];
         bool block = rec >= 6 && rec <= 10;
         float r1 = hR(vec2(float(ci) * 3.1 + seed * 77.0, float(fj) * 7.7)), r2 = hR(vec2(float(ci) * 5.3, float(fj) * 2.9 + seed * 41.0));
-        float hy = min(hH[rec], sh - hSill[rec] - 0.4) * 0.5, yc = hSill[rec] + hy;
+        float sill = hSill[rec], hw = hH[rec];
+        if (slim) {
+          // tall panes to the floor, a living room's wide one, a low one under the eaves; upstairs a sill over them
+          // (towards the street, beside the door, no wide ones: they look on the garden)
+          bool wide = k8 == 4 || k8 == 5;
+          if (k8 >= 6) { sill = 1.5; hw = 0.65; } else if (part == 5) { sill = wide ? 0.95 : 0.55; hw = wide ? 1.2 : 1.65; w = wide ? 1.3 : 0.8; } else if (fj > 0) { sill = 0.6; hw = 1.55; }
+          st = wide ? 3 : 0;
+        }
+        float hy = min(hw, sh - sill - 0.4) * 0.5, yc = sill + hy;
         if (part == 7 && fj == 0 && !(door && block)) {
           // shop windows under a fascia
           float y1 = min(sh - 0.75, 2.75);
@@ -348,7 +370,7 @@ const BODY = `
           if (fj == 0) {
             vec2 p = vec2(x, y - dh * 0.5), hf = vec2(dw, dh * 0.5), q = p + way * 0.09;
             float hole = hBox(p.x, -dw, dw, eu) * hBox(p.y, -hf.y, hf.y, eh);
-            if (wood) c = mix(c, trim, hBox(p.x, -dw - 0.11, dw + 0.11, eu) * hBox(p.y, -hf.y, hf.y + 0.11, eh));
+            if (cased) c = mix(c, trim, hBox(p.x, -dw - 0.11, dw + 0.11, eu) * hBox(p.y, -hf.y, hf.y + 0.11, eh));
             vec3 leaf = rec == 0 || rec == 11 ? base * (s3 > 0.5 ? 0.6 : 1.25) : s7 < 0.35 ? vec3(0.17, 0.085, 0.045) : s7 < 0.6 ? vec3(0.62, 0.61, 0.58) : s7 < 0.8 ? vec3(0.05, 0.1, 0.09) : vec3(0.09, 0.095, 0.11);
             leaf *= 1.0 - 0.3 * (rec == 11 ? hLine(q.y, 0.45, 0.04, eh) : hLine(q.x, block ? 0.85 : 0.17, 0.05, eu));
             float gl = block ? hBox(abs(q.x), 0.1, 0.74, eu) * hBox(q.y, -0.85, hf.y - 0.14, eh) : rec == 0 || rec == 11 ? 0.0 : hBox(q.x, -0.24, 0.24, eu) * hBox(q.y, 0.18, hf.y - 0.2, eh);
@@ -366,7 +388,7 @@ const BODY = `
           vec2 p = vec2(x, y - yc), hf = vec2(w * 0.5, hy);
           bool balc = part == 6 && block && fj > 0 && ((ci + (sd & 1)) % 2 == 0 || rec == 10);
           if (balc) { p.y = y - 1.12; hf = vec2(min(cw * 0.5 - 0.35, 1.25), 1.08); r2 = 0.9; }
-          if (wood && !balc) {
+          if (cased && !balc) {
             float cs = hBox(p.x, -hf.x - 0.12, hf.x + 0.12, eu) * hBox(p.y, -hf.y - 0.12, hf.y + (rec == 1 ? 0.2 : 0.12), eh);
             c = mix(c, trim * (0.95 + 0.06 * mo), cs);
             c *= 1.0 - 0.25 * hBox(p.x, -hf.x - 0.12, hf.x + 0.12, eu) * hBox(p.y, -hf.y - 0.17, -hf.y - 0.12, eh);

@@ -238,7 +238,7 @@ def registered(h, e, A, k):
         return k
     c = h['seen'] or (h['air'] or {}).get('wall')
     red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
-    white, light = c and min(c) > 195 and max(c) - min(c) < 30 and not (WHOLE and h['seen']), c and min(c) > 150 and max(c) - min(c) < 60
+    white, light = c and min(c) > 195 and max(c) - min(c) < 30 and not (h['paint'] if TALLINN else WHOLE and h['seen']), c and min(c) > 150 and max(c) - min(c) < 60
     if k == 'shed' or h['tyyp'] == '20':           # (a garage, a store: of brick or plastered, else the boards it had)
         if s in ('brick', 'block', 'plaster') and k != 'funkis' and e > 2 and use not in ('greenhouse', 'roof', 'carport'):
             h['out'] = True
@@ -295,6 +295,17 @@ def lab(c):
     r, g, b = (((q + 0.055) / 1.055) ** 2.4 if q > 0.04045 else q / 12.92 for q in v)
     x, y, z = (q ** (1 / 3) if q > 0.008856 else 7.787 * q + 16 / 116 for q in ((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))
     return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+def in_the_shade(c):
+    """Dark and blue off an air photograph: on an old house a tree's or the next house's shadow (five of five looked at), on a new one graphite."""
+    return sum(c) < 450 and c[2] - c[0] >= 8
+
+
+def in_the_sun(c):
+    """A grey street colour of Tallinn's as the wall is on a bright day (measured against 107 houses there read by eye: under a car's
+    dull sky a wall comes out dark and bluish)."""
+    return [int(min(255, v * 195 / max(c) * k)) for v, k in zip(c, (1.04, 1, 0.93))] if 0 < max(c) < 195 and max(c) - min(c) < 45 else c
 
 
 def beside_air(l, paint, reg):
@@ -487,6 +498,29 @@ def tallinn_word(h):
     return [*reg[:3], ['puit' if lot > (0.62 if timber else 1 if flats else 0.91) else 'krohv'], *reg[4:]]
 
 
+def of_its_size(h, k):
+    """The kind of one of Tallinn's older houses once its size is looked at: a works hall, a school or a block is no wooden cottage, whatever its street is."""
+    reg, e, A, age = h['reg'] or [0, 0, 0, [], []], h['eaves'], h['area'], h['age']
+    if h['young'] or h['tyyp'] == '20' or h['tags'].get('building:material') or k == 'funkis':
+        return k
+    town = h.get('part') in ('old', 'centre', 'wood')
+    timber = any(q in w for q in ('puit', 'palk', 'laudis') for w in reg[4]) and 'P' not in F.finishes(reg[3])
+    high = e > (11 if k == 'cottage' or age in (1, 2) else 14.5 if timber else 12.5) and (A > 240 or reg[1] > 3)      # (a small one so high has a tree over it in the scan)
+    if k in WOOD and (high or A > (1200 if timber and e < 11 else 650)):
+        if A > 1500 and not reg[3] and h['use'] not in ('apartments', 'residential', 'school', 'kindergarten'):
+            return 'hall'
+        return 'classic' if age in (0, None) and town and e > 7 else 'block' if e > 11 else 'plaster'
+    if k == 'cottage' and age in (1, 2) and e > 7.5 and A > 350:
+        return 'plaster'
+    if k == 'classic' and age in (1, 2) and reg[0] > 1945:
+        return 'block'
+    if k == 'silicate' and age in (0, None) and town and not any('silika' in w or 'sillika' in w for w in reg[3]):
+        return 'classic' if e > 6 else 'plaster'
+    if k == 'hall' and h['use'] in ('apartments', 'residential') and reg[1] > 3:
+        return 'block'
+    return k
+
+
 def tower(h, e):
     """A new house in Tallinn that is no plain modern box: an office tower, a glass or a metal one (tallinn_rule has them)."""
     use, m = h['use'], h['tags'].get('building:material', '')
@@ -662,19 +696,23 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                     h['levels'] = int(float(t['building:levels']))
                 except (KeyError, ValueError):
                     pass
+    young = lambda h: h['age'] is not None and (h['age'] > 2 or h['age'] == 2 and (plan_of(h, near['plans']) or (0, 0))[1])
     # the houses read off photographs, by their front's middle
     n_read = n_wrong = n_anew = 0
     for h in H:
         h['seen'] = near['seen'].get((key, int(round(h['base'] * 100))), [])
         h['seen'] = next((rgb for x, z, rgb in h['seen'] if h['c'].distance(Point(x, z)) < 4), None)
         h['paint'] = next((q for x, z, *q in near['paint'].get((key, int(round(h['base'] * 100))), []) if math.hypot(x - h['c'].x, z - h['c'].y) < 6), None)
-        if h['paint'] and h['paint'][1] > 0.55:
-            h['seen'] = h['paint'][0]
         if TALLINN:
             q = h['P'][:, :, [0, 2]].reshape(-1, 2)
             mx, mz = (q.min(0) + q.max(0)) / 2
             h['seen'] = h['seen'] or next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), None)
-    young = lambda h: h['age'] is not None and (h['age'] > 2 or h['age'] == 2 and (plan_of(h, near['plans']) or (0, 0))[1])
+        if TALLINN and h['paint'] and not young(h) and in_the_shade(h['paint'][0]):
+            h['paint'] = None
+        if h['paint'] and h['paint'][1] > 0.55:
+            # (Tallinn's street and air photographs are each half right: the middle of both was nearest to what the eye saw)
+            h['paint'][0] = [(a + b) // 2 for a, b in zip(h['paint'][0], in_the_sun(h['seen']))] if TALLINN and h['seen'] else h['paint'][0]
+            h['seen'] = h['paint'][0]
     alike([h for h in H if TALLINN and young(h) and h['tyyp'] != '20'])
     for l in looks.get(key, []):
         best, bh = 2.2, None
@@ -699,7 +737,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 del h['look']
         # (read by eye as boards or plaster, but newer than the kinds those words draw, with their old windows and casings: its own colour on a new house)
         l = h.get('look')
-        if WHOLE and l and young(h) and l['kind'] in ('timber', 'cottage', 'stonetimber', 'modernwood', 'plaster', 'modern'):
+        if (WHOLE or TALLINN) and l and young(h) and l['kind'] in ('timber', 'cottage', 'stonetimber', 'modernwood', 'plaster', 'modern'):
             k = new_house(h, near['plans'], h['eaves'], h['area'], rnd(h['id']))
             if k in ('funkis', 'modernwood'):
                 h['look'], h['wood'] = dict(l, kind='funkis'), l['kind'] in WOOD
@@ -744,7 +782,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         return next((q for q in near['slant'].get((key, int(round(h['base'] * 100))), []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 6), None)
 
     own_town = WHOLE and near['slant']             # (Pärnu and Rapla, once their slanted photographs are read)
-    if own_town:
+    if own_town or TALLINN:
         # (what was sampled off a street photograph is a wall in any light, a tree's shade as often: of 264 of Rapla's houses with both, the
         # street's grey was the air photograph's white. The air photograph comes first, and a grey street colour is taken as the wall in the sun)
         for h in H:
@@ -753,7 +791,9 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 continue
             if c and F.out_of_shade((shown(h) or {}).get('wall')):
                 h['seen'] = None
-            elif c and max(c) < 214 and max(c) - min(c) < 40:
+            elif c and TALLINN:
+                h['seen'] = in_the_sun(c)
+            elif c and WHOLE and max(c) < 214 and max(c) - min(c) < 40:
                 h['seen'] = [int(v * 214 / max(c)) for v in c]
 
     def rule(h):
@@ -766,6 +806,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         k = guess(h)
         was = 'modernwood' if k == 'funkis' and h.get('wood') else k
         now = registered(h, h['eaves'], h['area'], was)
+        if TALLINN:
+            now = of_its_size(h, now)
         if now == was:
             return k
         count['by the register'] = count.get('by the register', 0) + 1
@@ -893,7 +935,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             if wide:                               # (a colour of its own part of the town; the old photograph pass's own, where it saw the wall)
                 src = sorted(src, key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:16] if 'x' in src[0] else [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])]
             elif TALLINN:                          # (and a few of the kind's own, where only a house or two was seen)
-                src = sorted(pool.get(kind, []), key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:12]
+                src = sorted((q for q in pool.get(kind, []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 910), key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:12]
                 src = src + [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])[:max(0, 4 - len(src))]]
             # (the flats of one estate are alike)
             l = dict(src[int((rnd('estate', int(h['c'].x // 130), int(h['c'].y // 130)) if TALLINN and kind in ('element', 'silicate') and h['eaves'] > 9 else r('col')) * len(src))])
@@ -1221,7 +1263,8 @@ def seen_walls():
         for k, v in sq.items():
             k = tuple(int(q) for q in k.split('_'))
             for b, x, z, c in zip(*[iter(v)] * 4):
-                if c >= 0x1000000:
+                # (a bright cyan is the sky beside the wall: of five such houses in Tallinn the photographs show none blue)
+                if c >= 0x1000000 and not ((c & 255) > 228 and (c & 255) - (c >> 16 & 255) > 85):
                     seen.setdefault((k, b), []).append((k[0] * 640 - 800 + x / 10, k[1] * 640 - 800 + z / 10, [c >> 16 & 255, c >> 8 & 255, c & 255]))
     elif os.path.exists(W.frame.SEEN):             # (tools/tartu/seen.py)
         for k, v in json.load(open(W.frame.SEEN)).items():

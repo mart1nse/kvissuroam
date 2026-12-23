@@ -1,0 +1,2 @@
+# How Tapa's houses look, read by eye off street photographs (23 Dec 2026). The lines as in tools/tartu/looks.txt:
+# x z  kind  storeys (- as the height says)  wall  [t=trim] [r=roof] [d=door] [g=ground floor or foot]

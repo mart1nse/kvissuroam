@@ -158,8 +158,8 @@ function probe({ i, P, N, every, NEW, far }) {
     }
   });
   part('lists', () => {
-    // (within 8 km: a town at the end of the city's road, Rõngu, is on the flagged page alone and brings walls and decks of its own)
-    const here = (x, z) => Math.hypot(x - P[i][0], z - P[i][1]) < 8000, walls = (w.vectors.walls || []).filter((l) => !Array.isArray(l?.[0]) || here(l[0][0], l[0][1]));
+    // (within 7 km: a town at the end of the city's road, Rõngu, is on the new page alone and brings walls and decks of its own, 7.4 km from the drag strip)
+    const here = (x, z) => Math.hypot(x - P[i][0], z - P[i][1]) < 7000, walls = (w.vectors.walls || []).filter((l) => !Array.isArray(l?.[0]) || here(l[0][0], l[0][1]));
     mix('w' + walls.length + ',' + JSON.stringify(walls).length);
     mix('d' + w.decks.filter((d) => here(d.pts[0][0], d.pts[0][1])).length);
   });
@@ -229,7 +229,7 @@ if (runs.length === 2) {
     if (sa.hash === sb.hash) continue;
     diff++;
     const what = Object.keys(sa.parts).filter((p) => sa.parts[p] !== sb.parts[p]);
-    if (diff <= 20) console.log(`DIFF station ${sa.i} (lap point ${sa.i}, ${(sa.i * LAP.length / N).toFixed(0)} m): ${what.join(', ')}`);
+    if (diff <= 20) console.log(`DIFF station ${sa.i} (lap point ${sa.i}, ${((sa.i * (LAP.length || 0)) / N).toFixed(0)} m): ${what.join(', ')}`);
     if (diff > 20) continue;
     for (const [one, other, who] of [[sa, sb, 'first'], [sb, sa, 'second']]) { const has = new Set(other.near), odd = one.near.filter((v) => !has.has(v)); if (odd.length) console.log(`     ${odd.length} only on the ${who} page: ${odd.slice(0, 4).join(' | ')}`); }
     const g = sa.rows.map((v, n) => (v === sb.rows[n] ? -1 : n)).filter((n) => n >= 0);

@@ -2760,6 +2760,9 @@ async function boot() {
     if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
   }
+  // (a try for fast slides on Ahvenisto's drift layout, off as it stands: ?opprate=90, the wheels against a slide at 90 degrees
+  // a second; physics.js world.oppRate, 23 Dec 2026)
+  if (HML && +params.get('opprate') > 0) world.oppRate = Math.min(400, +params.get('opprate')) * Math.PI / 180;
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.

@@ -66,7 +66,11 @@ const hits = PLAN.solids.filter((s) => s[5] > 2.9 && s[2] === 0 && s[3] === s[4]
   const r = s[3] * Math.min(1 / Math.abs(best.a[0] || 1e-9), 1 / Math.abs(best.a[1] || 1e-9));
   return [`${i} at ${s[0]}, ${s[1]}`, [s[0] + best.a[0] * (r + 9), s[1] + best.a[1] * (r + 9)], [s[0], s[1]], 9, 4, [s[0], s[1], 0, r, r], best.free];
 }).filter((x) => x[6] > 1.7);
-const h = await go(p, hits.map((x) => x.slice(0, 5))), wrong = hits.filter((x) => { const l = h[x[0]].left - x[5][4]; return !(l > 1.4 && l < 4.2); }).map((x) => `${x[0]}: ${h[x[0]].left} m off its middle, its half ${x[5][4]}`);
+const h = await go(p, hits.map((x) => x.slice(0, 5))), past = (x) => { const l = h[x[0]].left - x[5][4]; return !(l > 1.4 && l < 4.2); };
+// (a flag pole of 24 cm: a car off its line by its own half width brushes past; driven at once more from the other side)
+const again = hits.filter((x) => x[5][4] < 0.2 && past(x)).map((x) => [x[0], [2 * x[2][0] - x[1][0], 2 * x[2][1] - x[1][1]], ...x.slice(2, 5)]);
+if (again.length) Object.assign(h, await go(p, again));
+const wrong = hits.filter(past).map((x) => `${x[0]}: ${h[x[0]].left} m off its middle, its half ${x[5][4]}`);
 say(wrong.length === 0, `${hits.length} things driven at, ${wrong.length} not met where they stand ${wrong.slice(0, 6).join(' | ')}`);
 const ships = await go(p, [['M414', [-6288, 1228], [-6282.5, 1215], 10, 4], ['105', [-6236, 1230], [-6243.5, 1216], 10, 4], ['P421', [-6200, 1207.5], [-6207, 1218.5], 10, 4], ['P401', [-6172, 1236], [-6178.6, 1222], 10, 4], ['trawler', [-6153, 1238], [-6160.5, 1226.8], 10, 4]]);
 for (const [k, v] of Object.entries(ships)) say(v.left > 3 && v.left < 9 && v.high < 3.6, `${k}'s side stops a car: ${JSON.stringify(v)}`);

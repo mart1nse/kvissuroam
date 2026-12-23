@@ -8,10 +8,13 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export function writeWorld(root, dir) {
-  if (!existsSync(join(dir, 'city.mjs'))) writeFileSync(join(dir, 'city.mjs'), "export const DATA = 'data/';\n");
-  // (Tallinn's pavements are left out: src/world/tln/pavefile.js)
+  if (!existsSync(join(dir, 'city.mjs'))) writeFileSync(join(dir, 'city.mjs'), "export const DATA = 'data/', ATTACHED = '', TOWN_DATA = '';\n");
+  // (Tallinn's pavements and the kinds of its ground are left out, and the town past the city's edge: src/world/tln/pavefile.js,
+  // coverfile.js, src/world/attached.js)
   writeFileSync(join(dir, 'pavefile.mjs'), 'export const askPave = () => null;\n');
-  const own = { '../city.js': './city.mjs', '../jobs.js': './jobs.mjs', './tln/pavefile.js': './pavefile.mjs' };
+  writeFileSync(join(dir, 'coverfile.mjs'), 'export const askCover = () => null, mendSurfaces = () => {};\n');
+  writeFileSync(join(dir, 'attached.mjs'), 'export const withTown = (city) => city, townVectors = (v) => v;\n');
+  const own = { '../city.js': './city.mjs', '../jobs.js': './jobs.mjs', './tln/pavefile.js': './pavefile.mjs', './tln/coverfile.js': './coverfile.mjs', './attached.js': './attached.mjs' };
   const src = readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''")
     .replace(/^(import .* from )'(\.[^']+)';/gm, (_, head, from) => `${head}'${own[from] || pathToFileURL(join(root, 'src/world', from)).href}';`);
   writeFileSync(join(dir, 'data.mjs'), src);

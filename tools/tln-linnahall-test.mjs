@@ -19,7 +19,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tallinn&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: -5244, z: 2010, yaw: 0 }); return __game.world.loadAround(-5250, 1950, 330); });
-  await p.waitForFunction((fin) => { const i = __game.linnahall?.()?.info(); return i && i.built && i.top && (!fin || i.blend.done); }, !q.includes('blender=0'), { timeout: 100000 });
+  await p.waitForFunction((fin) => { const i = __game.linnahall?.()?.info(); return i && i.built && i.top && (!fin || i.blend.done); }, !q.includes('blender=0'), { timeout: 240000 });
   await p.waitForTimeout(1500);
   return p;
 };

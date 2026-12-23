@@ -45,9 +45,9 @@ const CASES = [
   ['tartu', 'city=tartu&rich=1&aatest', false, true, 4],
   ['tartuPhone', 'city=tartu&rich=1', true, true, 0],
   // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
-  ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
+  ['tallinn', 'city=tallinn&rich=1&taa=0&aatest', false, true, 4],
   ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
-  // (the picture built up over several frames: a computer's Rapla and Pärnu page, a phone's only when asked, elsewhere ?fin=1)
+  // (the picture built up over several frames: a computer's page of a launched city, src/city.js LAUNCHED; a phone's only when asked, elsewhere ?fin=1)
   ['builtUp', `${RAPLA}&aatest`, false, true, 0, true],
   ['builtUpAudru', 'audru=1&city=parnu&aatest', false, true, 0, true],
   ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],

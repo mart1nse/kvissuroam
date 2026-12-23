@@ -1,6 +1,13 @@
-// The town at the end of the city's road (src/city.js ATTACHED: Rõngu past Tartu's Valga maantee): its own lists, added to the
+// The town at the end of the city's road (src/city.js ATTACHED: Rõngu past Tartu's Valga maantee, Tapa past Tallinn's Narva maantee): its own lists, added to the
 // city's as those come. Each is asked for only on a page that has the town; one that does not come leaves the city as it is.
 import { ATTACHED, TOWN_DATA } from '../city.js';
+
+// Where the city's road goes over into the town's, for the portal over it (portal.js): a point on the road's middle, the way to the
+// town (radians, 0 north, clockwise), and what stands over it on each side: the town's name for who drives out, the city's for who drives back
+export const JOIN = {
+  rongu: { at: { x: -7172, z: 13096, yaw: 246.1 * Math.PI / 180 }, names: ['RÕNGU', 'TARTU'] },
+  tapa: { at: { x: 11360, z: 1143.8, yaw: 93.6 * Math.PI / 180 }, names: ['TAPA', 'TALLINN'] },
+};
 
 const ask = (name) => fetch(`${TOWN_DATA}${name}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 

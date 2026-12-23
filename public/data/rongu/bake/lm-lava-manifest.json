@@ -1,0 +1,12 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 68208,
+ "hash": "df8210c3d02b",
+ "triangles": {
+  "stage": 1074,
+  "bench0": 432,
+  "bench1": 468,
+  "bench2": 324
+ }
+}

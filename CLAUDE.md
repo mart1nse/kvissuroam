@@ -2039,7 +2039,10 @@ it did.
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's
-  shadow alone.
+  shadow alone. A car that drives shades only itself in it (`goes` in `moversPut`, `src/main.js`; Martin, 23 Dec 2026, with a picture at
+  153 km/h: "car shadows look a touch odd"): what is kept lies on the road, and the car's shade went on behind it as a trail of dots. Its box
+  there holds the whole model (`BOX_L`, `BOX_W`): a new car whose bumper reaches over 0.4 m past its `halfLen` wants more. Something else
+  big that moves by itself close to the ground leaves the same trail, and goes in there too.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
 - Where things meet the ground (`src/world/feet.js`, `GROUND_FEET`; `&feet=0`; the look's `feet` SHADE AT THINGS' FEET): how far the

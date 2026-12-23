@@ -35,15 +35,17 @@ FILE = os.path.join(W.frame.OWN, 'slant.json.gz')
 
 
 def houses_of(every=False):
-    """[(footprint, of this century)] of the houses of this century (ages.json.gz), or with `every` of all but those whose looks a
-    street photograph has told already (looks.txt); sheds apart."""
-    f = os.path.join(W.frame.OWN, 'ages.json.gz')
+    """[(footprint, of this century)] of the houses of this century (ages.json.gz, or a sure year of the building register's,
+    ehr.json.gz), or with `every` of all but those whose looks a street photograph has told already (looks.txt); sheds apart."""
+    f, g = (os.path.join(W.frame.OWN, n) for n in ('ages.json.gz', 'ehr.json.gz'))
     ages = {i: a for a, l in enumerate(json.load(gzip.open(f))) for i in l}
+    reg = json.load(gzip.open(g)) if os.path.exists(g) else {}
     told = [Point(*[float(v) for v in ln.split()[:2]]).buffer(1) for ln in open(W.frame.LOOKS) if every and ln[0] in '-0123456789']
     told = STRtree(told)
     out = []
     for q in W.frame.etak():
-        new = ages.get(q['etak_id'], 0) > 2
+        year = reg.get(str(q.get('ehr_gid')).split('-')[0], [0])[0]
+        new = year > 2003 if year > 0 else ages.get(q['etak_id'], 0) > 2
         if (every or new) and q['tyyp'] not in ('30', '40') and (every or q['tyyp'] != '20') and len(q['ring']) > 3:
             p = Polygon(q['ring'])
             p = p if p.is_valid else p.buffer(0)

@@ -10,7 +10,8 @@ colour are read from the squares, and all the rest is worked out anew.
 What it reads, all open data (credits in tools/fin/README.md), none of it in the build:
   mtk/<sheet>/r_<sheet>_p.shp   the Topographic Database's footprints
   ryhti/pts.json                the building register: [x, z, use, year, floors, facade, floor area, built how]
-  lid.npy                       the 2008 laser scan's returns over the ground: x, z, height (N2000), game metres
+  lid.npy                       the 2008 laser scan's returns over the ground: x, z, height (N2000), game metres (scan.py)
+  looks.txt, plans.txt, roofs.txt, house-colours.json   beside this file: how the houses built since 1990 look (`styles`)
 What comes out of it for each house:
   - its footprint cut into the rectangles it is made of (an L is two), each with the roof that fits the scan's points
     best: flat, a gable along or across it, a hip, or one slope; a wing's roof runs into the main one's ridge
@@ -21,6 +22,8 @@ The record a corner's `kind` byte keeps: the part in its low three bits, the rec
          6 wall with balconies, 7 wall over shop windows.
 A wall's floors are in its normal's y (a number of 127ths, always under 32: no roof, no slope).
 A wall is always two triangles: foot left, foot right, top right; foot left, top right, top left (seen from outside).
+The second one's normal's y says the wall's second colour (TWO, 1 to 31; 0 none): over 0 the storeys over the ground floor
+have it, under 0 the boarded or painted fields between the windows.
 The game's side of it is src/world/hml/houses.js.
 """
 import gzip
@@ -46,11 +49,19 @@ SRC = os.environ.get('FIN_HOUSES', '/tmp/fin')
 E0, N0, H0, GRID0, S = 360365.0, 6765950.0, 100.0, -800.0, 640.0
 
 # ---- the kinds of house. eaves: the roof's reach past the wall; edge: the board along it; fh: a storey
-RECIPES = ['shed', 'villa', 'rinta', 'brick', 'modern', 'mbrick', 'oldblock', 'fifties', 'element', 'eighties', 'newblock', 'hall', 'public', 'church', 'office']
+RECIPES = ['shed', 'villa', 'rinta', 'brick', 'modern', 'mbrick', 'oldblock', 'fifties', 'element', 'eighties', 'newblock', 'hall', 'public', 'church', 'office',
+           'board', 'batten', 'boardd', 'battend', 'rend', 'rendd', 'mbrickd']
+# (the last seven are the houses built since 1990, by their walls and windows: level or upright boards with white casings,
+# the same with slim dark frames, render with white and with dark frames, brick with dark frames; white-framed brick is mbrick)
+NEW = {'b': ('board', 'boardd'), 'u': ('batten', 'battend'), 'r': ('rend', 'rendd'), 'k': ('mbrick', 'mbrickd'), 'v': ('villa', 'villa')}
+SMALL = ('villa', 'rinta', 'brick', 'modern', 'mbrick', 'board', 'batten', 'boardd', 'battend', 'rend', 'rendd', 'mbrickd')
 R = {n: i for i, n in enumerate(RECIPES)}
-EAVES = dict(shed=0.25, villa=0.5, rinta=0.4, brick=0.65, modern=0.5, mbrick=0.5, oldblock=0.4, fifties=0.45, element=0.12, eighties=0.4, newblock=0.1, hall=0.12, public=0.2, church=0.4, office=0.1)
-EDGE = dict(shed=0.14, villa=0.2, rinta=0.18, brick=0.32, modern=0.2, mbrick=0.22, oldblock=0.28, fifties=0.25, element=0.45, eighties=0.3, newblock=0.35, hall=0.35, public=0.45, church=0.3, office=0.5)
-FH = dict(shed=2.4, villa=3.0, rinta=2.7, brick=2.75, modern=2.8, mbrick=2.8, oldblock=3.4, fifties=2.9, element=2.8, eighties=2.9, newblock=3.0, hall=5.0, public=3.5, church=6.0, office=3.4)
+# a wall's second colour, by number (src/world/hml/houses.js has the same list): less red and less blue than by day, as
+# the evening's light gives both back (TWO_REAL in `paint` below: the colours by day)
+TWO = [None, 'ecece8', 'ece4d0', 'd8bc98', 'd6ac6c', 'dcb85c', 'c0896e', 'ae8858', 'a0805a', 'a07a64', '96695a', '8e4e46', '7e5a4c', '6a4a42', '75604c', '66574a', '4c423c', 'a8a46c', 'a0a2a4', '9cb2c8', '929088', '706e6a', '444444', '2e2d2c', '363e4c', 'd0d8d6', '8e7466', '5a4e46', '7a604c']
+EAVES = dict(shed=0.25, villa=0.5, rinta=0.4, brick=0.65, modern=0.5, mbrick=0.5, oldblock=0.4, fifties=0.45, element=0.12, eighties=0.4, newblock=0.1, hall=0.12, public=0.2, church=0.4, office=0.1, board=0.55, batten=0.55, boardd=0.4, battend=0.4, rend=0.5, rendd=0.35, mbrickd=0.4)
+EDGE = dict(shed=0.14, villa=0.2, rinta=0.18, brick=0.32, modern=0.2, mbrick=0.22, oldblock=0.28, fifties=0.25, element=0.45, eighties=0.3, newblock=0.35, hall=0.35, public=0.45, church=0.3, office=0.5, board=0.22, batten=0.22, boardd=0.2, battend=0.2, rend=0.22, rendd=0.2, mbrickd=0.2)
+FH = dict(shed=2.4, villa=3.0, rinta=2.7, brick=2.75, modern=2.8, mbrick=2.8, oldblock=3.4, fifties=2.9, element=2.8, eighties=2.9, newblock=3.0, hall=5.0, public=3.5, church=6.0, office=3.4, board=2.8, batten=2.8, boardd=2.85, battend=2.85, rend=2.8, rendd=2.9, mbrickd=2.85)
 # the walls' colours a kind has where no street photograph has said (tools/realism/colours.py says it for many)
 PAL = dict(
     shed=[(140, 86, 72), (168, 150, 120), (196, 190, 176), (120, 92, 70), (206, 190, 150), (150, 146, 138)],
@@ -69,7 +80,8 @@ PAL = dict(
     church=[(232, 222, 196), (226, 214, 186)],
     office=[(214, 214, 210), (196, 196, 192), (86, 88, 94)])
 TRIMS = dict(shed=(214, 208, 196), villa=(238, 234, 222), rinta=(236, 232, 222), brick=(92, 72, 62), modern=(236, 234, 228), mbrick=(232, 228, 218),
-             oldblock=(222, 212, 192), fifties=(226, 218, 200), element=(120, 120, 122), eighties=(224, 220, 210), newblock=(96, 98, 102), hall=(120, 124, 130), public=(110, 108, 108), church=(236, 230, 214), office=(74, 76, 80))
+             oldblock=(222, 212, 192), fifties=(226, 218, 200), element=(120, 120, 122), eighties=(224, 220, 210), newblock=(96, 98, 102), hall=(120, 124, 130), public=(110, 108, 108), church=(236, 230, 214), office=(74, 76, 80),
+             board=(240, 239, 233), batten=(240, 239, 233), boardd=(66, 68, 72), battend=(66, 68, 72), rend=(236, 234, 228), rendd=(66, 68, 72), mbrickd=(60, 60, 62))
 
 
 # The centre's houses as the street photographs show them (Mapillary, 2017 to 2021, looked at one by one on 21 Dec 2026):
@@ -302,13 +314,29 @@ class Out:
             n[1] = ny / 127
         self.p.append((a, b, c)); self.n.append(n); self.c.append(col); self.k.append(kind)
 
-    def quad(self, a, b, c, d, col, kind, ny=None):
+    def quad(self, a, b, c, d, col, kind, ny=None, ny2=None):
         self.tri(a, b, c, col, kind, ny)
-        self.tri(a, c, d, col, kind, ny)
+        self.tri(a, c, d, col, kind, ny if ny2 is None else ny2)
+
+
+def hexc(s):
+    return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
 
 
 def shade(c, f):
     return tuple(max(0, min(255, c[i] * f)) for i in range(3))
+
+
+def scanned(h):
+    """whether the 2008 scan's returns are this house's: not a later one's, with bare ground there then or a wood's crowns
+    (553 sheds stood as towers of up to 23 m by the crowns before, 23 Dec 2026)"""
+    P, name = h['pts'], h['rec']
+    if P is None or len(P) < max(6, 0.18 * h['area']) or (h['year'] or 0) >= 2008:
+        return False
+    tall = 5.4 if name == 'shed' else 10.8 if name == 'villa' else 9.4 if name in SMALL else 1e9
+    if np.percentile(P[:, 2], 70) < h['base'] + 1.9:
+        return False
+    return np.percentile(P[P[:, 2] > h['base'] + 1.6, 2], 50) < h['ground'] + tall
 
 
 def build(h):
@@ -316,9 +344,10 @@ def build(h):
     ring, base, name = h['ring'], h['base'], h['rec']
     rid = R[name] << 3
     area = h['area']
-    pal = PAL[name]
+    pal = PAL.get(name) or PAL['modern']
     wall = h.get('wall') or pal[h['seed'] % len(pal)]
     trim = TRIMS[name]
+    two, over = h.get('two') or 0, h.get('over')
     roofc = h['roof']
     eo, ed, fh = EAVES[name], EDGE[name], FH[name]
     foot = base - 2.0
@@ -329,14 +358,11 @@ def build(h):
     c, s = math.cos(t), math.sin(t)
     back = lambda u, v: (u * c - v * s, u * s + v * c)
     P = h['pts']
-    old = h['year'] and h['year'] >= 2008
-    enough = P is not None and len(P) >= max(6, 0.18 * area) and not old
-    if enough and np.percentile(P[:, 2], 70) < base + 1.9:      # (nothing stood there in 2008)
-        enough = False
+    enough = scanned(h)
     floors = h['floors']
     level = None                                       # eaves over the foot, for houses the scan does not know
     if not enough:
-        n = floors or (1 if name in ('shed', 'hall', 'brick', 'mbrick') else 2 if name in ('villa', 'rinta', 'modern', 'public') else 3)
+        n = floors or (1 if name in ('shed', 'hall', 'brick', 'mbrick') or R[name] >= R['board'] else 2 if name in ('villa', 'rinta', 'modern', 'public') else 3)
         level = g1 + plinth + n * fh + (0.1 if name != 'shed' else 0)
     if not rs or iou < 0.72:
         rs = []
@@ -365,6 +391,10 @@ def build(h):
                         du, dv = dv, -du
                     ty, (e, ridge, sl) = fit(du, dv, zz[lo], a, b)
                     got = (ty, ridge, sl, e)
+                    if i and sl > 1.3 and name in SMALL:             # (a wing steeper than any roof: a crown or a dormer in its returns)
+                        got = None
+                    elif name == 'shed' and ridge > g1 + 6.6:          # (a crown over it, still)
+                        got, level = None, g1 + plinth + fh
             used |= m
         if got is None:
             if i and out:
@@ -377,6 +407,16 @@ def build(h):
                 sl = 0.0 if flat else dict(villa=0.7, rinta=1.0, brick=0.33, modern=0.45, mbrick=0.4, shed=0.4).get(name, 0.45)
                 eav = level if level is not None else max(base + 2.4, h['top'] - sl * b * 0.6)
                 got = ('flat', eav, 0.0, 1.0) if flat else ('gable', eav + sl * b, sl, 1.0)
+                if h.get('cover') and area < 900 and (not flat or h['cover'][0] == 'shedv'):
+                    # (as the air photo or its district's guide has it; one slope is highest on its sunny side)
+                    ty, sl = h['cover']
+                    if ty == 'cross' and a > 1.5 * b:
+                        sl = min(sl, 0.3)
+                    if ty == 'shedv':
+                        across = (-math.sin(t), math.cos(t)) if not sw else (-math.cos(t), -math.sin(t))
+                        got = (ty, eav + sl * b, -sl if across[1] > -0.2 else sl, 1.0)
+                    else:
+                        got = (ty, eav + sl * (a if ty == 'cross' else b), sl, 1.0)
         ty, ridge, sl, e = got
         reach = dict(flat=0, gable=b, cross=a, hip=b, shedv=b, shedu=a)[ty]
         eav = ridge - abs(sl) * reach
@@ -408,7 +448,7 @@ def build(h):
         eav0 = m0['eav']
     else:
         eav0 = level if level is not None else (float(np.percentile(P[:, 2], 55)) if enough else h['top'])
-        eav0 = max(eav0, g1 + 2.4)
+        eav0 = min(max(eav0, g1 + 2.4), g1 + (4.5 if name == 'shed' else 1e3))
         floors = int(max(1, min(24, floors if floors and abs((eav0 - g1 - plinth) / floors - fh) < 1.1 else round((eav0 - g1 - plinth) / fh))))
     if name in ('shed', 'hall', 'church') and not (name == 'hall' and h['floors'] and h['floors'] > 1):
         floors = 1
@@ -469,9 +509,13 @@ def build(h):
             q = Point(mx + nx, mz + nz)
             if min((q.distance(g) - w for g, w in zip(roads, h['widths'])), default=40) < 7:
                 kind = 7
-        o.quad((a_[0], foot, a_[1]), (b_[0], foot, b_[1]), (b_[0], top, b_[1]), (a_[0], top, a_[1]), wall, rid | kind, floors)
+        o.quad((a_[0], foot, a_[1]), (b_[0], foot, b_[1]), (b_[0], top, b_[1]), (a_[0], top, a_[1]), wall, rid | kind, floors, 0 if not kind and not over else two if over else -two)
     # ---- roofs
     tc = roofc
+    # a brick house's second colour is its boards: the upper storey and the gables
+    gwall, grid = wall, rid
+    if two and name in ('brick', 'mbrick', 'mbrickd'):
+        gwall, grid = hexc(TWO[two]), R['board' if name == 'mbrick' else 'boardd'] << 3
     soff = shade(trim, 0.86)
 
     def lid(poly, y, over, under=None):
@@ -586,7 +630,7 @@ def build(h):
                     if inn and not any(ridge > e['ridge'] + 0.15 for e in out[:i]):
                         continue
                     A, B, C = W(side, -b, eav), W(side, b, eav), W(side, 0, ridge)
-                    gable(o, A, B, C, W(0, 0, 0), wall, rid | (4 if windows or name == 'shed' else 0), floors)
+                    gable(o, A, B, C, W(0, 0, 0), gwall, grid | (4 if windows or name == 'shed' else 0), floors)
             elif ty == 'hip':
                 ye = eav - sl * eo
                 A, B = a + eo, b + eo
@@ -644,7 +688,7 @@ def build(h):
                         lid(g, min(r['eav'] for r in out) - 0.1, 0.1)
         # chimneys: one by the ridge of a small house, some for a block
         m0 = out[0]
-        if name in ('villa', 'rinta', 'brick', 'modern', 'mbrick') and m0['ty'] in ('gable', 'cross', 'hip') and area > 45 and h['seed'] % 10 != 0:
+        if name in SMALL and m0['ty'] in ('gable', 'cross', 'hip') and area > 45 and h['seed'] % 10 != 0:
             sw, a, b = m0['sw'], m0['a'], m0['b']
             if m0['ty'] == 'cross':
                 a, b, sw = b, a, not sw
@@ -652,7 +696,7 @@ def build(h):
             q = 0.35 * (1 if h['seed'] & 8 else -1)
             u, v = (m0['mu'] - q, m0['mv'] + off) if sw else (m0['mu'] + off, m0['mv'] + q)
             chimney(o, back(u, v), t, m0['ridge'] - 0.6, m0['ridge'] + (0.85 if name in ('villa', 'rinta') else 0.65), 0.34 if name != 'villa' else 0.4, 0.28,
-                    (150, 86, 68) if name in ('villa', 'brick') and h['seed'] & 1 else (176, 170, 160) if name in ('rinta', 'modern') else (128, 116, 108), rid | 3)
+                    (150, 86, 68) if name in ('villa', 'brick') and h['seed'] & 1 else (176, 170, 160) if name in ('rinta', 'modern', 'board', 'batten', 'rend') else (74, 74, 76) if R[name] >= R['board'] else (128, 116, 108), rid | 3)
         elif name in ('oldblock', 'fifties') and m0['ty'] in ('gable', 'cross', 'hip'):
             a, b, sw = m0['a'], m0['b'], m0['sw']
             if m0['ty'] == 'cross':
@@ -666,7 +710,7 @@ def build(h):
     p = np.array(o.p, 'float32')
     p[:, :, 1] -= H0
     m = len(p)
-    return p, np.array(o.n, 'float32'), np.array(o.c, 'float32'), np.array(o.k, 'uint8'), np.full(m, base - H0), dict(rec=name, ty=[r['ty'] for r in out], iou=iou, err=out[0]['err'] if out else None, floors=floors, eav=eav0 - g1, scan=bool(enough))
+    return p, np.array(o.n, 'float32'), np.array(o.c, 'float32'), np.array(o.k, 'uint8'), np.full(m, base - H0), dict(rec=name, ty=[r['ty'] for r in out], s=[round(abs(r['s']), 2) for r in out], iou=iou, err=out[0]['err'] if out else None, floors=floors, eav=eav0 - g1, scan=bool(enough))
 
 
 def orient(rr):
@@ -737,6 +781,16 @@ def rgb(l):
     return tuple(int(round(255 * min(1, max(0, 12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)))) for v in q)
 
 
+def pale(c):
+    """a blue no stronger than its blue is a sixth over its red: the evening's shade makes light blue boards a strong blue"""
+    r, g, b = c
+    if b <= r * 1.17:
+        return c
+    m = (r + g + b) / 3
+    k = max(0.0, 0.17 * m / (b - r - 0.17 * (r - m)))       # (m + (b - m) k = 1.17 (m + (r - m) k))
+    return tuple(round(m + (v - m) * k) for v in c)
+
+
 def seen_wall(rec, x, z):
     """the wall's colour where street photographs saw the house (house-colours.py): towards the nearest one its kind is painted in"""
     if G['seen'] is None or rec == 'shed':
@@ -745,8 +799,173 @@ def seen_wall(rec, x, z):
     if d > 3:
         return None
     s = np.array(G['seen'][i][2:], float)
-    p = min((lab(c) for c in PAL[rec]), key=lambda q: (q[0] - s[0]) ** 2 * 0.5 + ((q[1:] - s[1:]) ** 2).sum() * 2)
-    return rgb(p * 0.55 + s * 0.45)
+    p = min((lab(c) for c in PAL.get(rec) or PAL['modern']), key=lambda q: (q[0] - s[0]) ** 2 * 0.5 + ((q[1:] - s[1:]) ** 2).sum() * 2)
+    return pale(rgb(p * 0.55 + s * 0.45))
+
+
+# ---------------------------------------------------------------- the houses built since 1990 as they are, or as they were asked to be
+# (23 Dec 2026, Martin, of Tartu's new districts: "can you check perhaps detailplaneerings ... and let that guide the
+# architecture?", then "same approach could be done for other cities as well? Check if you have mapillary or land board
+# photos or just photo search and do your best?")
+def notes(name):
+    with open(os.path.join(HERE, name)) as f:
+        return [q for q in (l.split('#')[0].strip() for l in f) if q]
+
+
+TWO_REAL = 'ecece8 ece4d0 d8b890 d8a458 e0b84c c86e4a b87030 a86c30 a8583c a04a38 9c2c28 8a3a2c 6c2622 7a4630 6a4430 4a3a34 a8a460 9aa2ac 94b0d0 8e9094 6a6e74 3c444a 2c2c2e 2c3c54 d0dcdc 96604e 5a4a40 7c4428'.split()       # (TWO as they are by day)
+
+
+def paint(words):
+    """'b 6e6a62 w a84c2c' -> (walls, colour, windows, number of the second colour)"""
+    two = 0
+    if len(words) > 3:
+        c = lab(hexc(words[3]))
+        two = 1 + int(np.argmin([((lab(hexc(t)) - c) ** 2).sum() for t in TWO_REAL]))
+    r, g, b = hexc(words[1])
+    # (the evening's light reddens a brick or a brown board, its shade turns a graphite wall navy and a light blue one strong)
+    if r > g * 1.25:
+        g, b, r = g + 0.25 * (r - g), b + 0.17 * (r - b), r - 0.04 * (r - g)
+    elif max(r, g, b) < 150 and max(r, g, b) - min(r, g, b) < 26:
+        m = (r + g + b) / 3
+        r, g, b = m * 0.65 + r * 0.35 + 2, m * 0.65 + g * 0.35, m * 0.65 + b * 0.35 - 4
+    m = (r + g + b) / 3
+    k = 0.48 if b > r * 1.06 else 0.8 if r > 1.3 * b and g > 0.7 * r else 1
+    r, g, b = (m + (v - m) * k for v in (r, g, b))
+    return words[0], (round(r), round(g), round(b)), words[2], two
+
+
+def plans():
+    out = []
+    for l in notes('plans.txt'):
+        k, _, v = l.partition(' ')
+        if k == 'plan':
+            out.append(dict(name=v, box=[], roof=None, use='Pientalo', paint=[]))
+        elif k == 'box':
+            out[-1]['box'].append([float(t) for t in v.split()])
+        elif k == 'of':
+            out[-1]['use'] = 'Kerrostalo'
+        elif k == 'roof':
+            a, b = v.split()
+            out[-1]['roof'] = ('shedv' if a == 'pent' else a, float(b))
+        elif k == 'paint':
+            out[-1]['paint'] += [paint(t.split()) for t in v.split(',')]
+    return out
+
+
+STUFF = dict(Puu='bu')                                 # (what a guide's paints can be for a house of the register's wood; any for the rest)
+
+
+def styles():
+    """by footprint: dict(rec, wall, two, over, cover) for the houses built since 1990.
+    1. a house read by eye off a photograph (looks.txt) is as it was read;
+    2. one of the same company (built within a year of it, of the same stuff and size, within 60 m) is its twin;
+    3. the rest take after a photographed house of their own stuff and years, or what their district's guide lists
+       (plans.txt); where the photographs gave a colour (house-colours.json) the likest of those, drawn towards it.
+    Houses of one company take after the same one."""
+    read = {}
+    pts, val = [], []
+    for l in notes('looks.txt'):
+        a, *w = l.split()
+        pts.append([float(t) for t in a.split(',')]); val.append(paint(w))
+    tree = STRtree([Point(p) for p in pts])
+    new = []
+    for n, (g, lk) in enumerate(G['foot']):
+        q = register(g)
+        if not q or q[2] not in ('Pientalo', 'Kerrostalo') or (q[3] or 0) < 1990 or g.area < 28:
+            continue
+        c = g.centroid
+        new.append((n, c.x, c.y, q[3], q[5], q[2], g.area, q[4] or 1))
+        near = [i for i in tree.query(g.buffer(2)) if math.hypot(pts[i][0] - c.x, pts[i][1] - c.y) < 1 or g.distance(Point(pts[i])) < 0.5]
+        if near:
+            read[n] = val[near[0]]
+    by = {e[0]: e for e in new}
+    at = cKDTree([(e[1], e[2]) for e in new])
+    # companies: chains of houses alike
+    lead = {}
+    for k, e in enumerate(new):
+        if e[0] in lead:
+            continue
+        todo, all_ = [k], []
+        lead[e[0]] = e[0]
+        while todo:
+            a = new[todo.pop()]
+            all_.append(a[0])
+            for j in at.query_ball_point(a[1:3], 60):
+                b = new[j]
+                if b[0] not in lead and abs(b[3] - a[3]) <= 1 and b[4] == a[4] and b[5] == a[5] and b[7] == a[7] and abs(b[6] - a[6]) < 0.1 * a[6]:
+                    lead[b[0]] = e[0]
+                    todo.append(j)
+        known = [m for m in all_ if m in read]
+        for m in all_:                                 # (its nearest photographed neighbour of the same company)
+            if known and m not in read:
+                o = min(known, key=lambda i: math.hypot(by[i][1] - by[m][1], by[i][2] - by[m][2]))
+                if math.hypot(by[o][1] - by[m][1], by[o][2] - by[m][2]) < 60:
+                    read[m] = read[o]
+    seen_n = len(read)
+    P = plans()
+    pool = [(by[m][3], by[m][4], by[m][5], by[m][1], by[m][2], v) for m, v in read.items()]
+    out, told = {}, {}
+    for e in new:
+        n, x, z, y, mat, use, area, fl = e
+        seed = (lead[n] * 7919 + 13) & 0xffff
+        plan = next((p for p in P if p['use'] == use and any(b[0] < x < b[2] and b[1] < z < b[3] and y >= b[4] for b in p['box'])), None)
+        look = read.get(n)
+        if look is None:
+            like = []
+            if plan:
+                like = [p for p in plan['paint'] if p[0] in STUFF.get(mat, 'bukr')]
+                like += [v for a, m, u, px, pz, v in pool if m == mat and u == use and any(b[0] < px < b[2] and b[1] < pz < b[3] and a >= b[4] for b in plan['box'])]
+            span = 2
+            while len(like) < 6 or (not plan and len(like) < 12 and span < 6):
+                like = [v for a, m, u, px, pz, v in pool if u == use and abs(a - y) <= span and (m == mat or span > 7)]
+                span += 1
+                if span > 40:
+                    break
+            col = None
+            d, i = G['stree'].query([x, z]) if G['seen'] else (9, 0)
+            if d < 3:
+                col = np.array(G['seen'][i][2:], float)
+                like = sorted(like, key=lambda p: ((lab(p[1]) - col) ** 2 * [0.5, 2, 2]).sum())[:3]
+            look = like[seed % len(like)]
+            if col is not None:
+                look = (look[0], rgb(lab(look[1]) * 0.6 + col * 0.4), *look[2:])
+            elif n != lead[n] or len(like) > 3:        # (no two streets of quite the same tin of paint)
+                l = lab(look[1]); l[0] = min(96, l[0] + (seed >> 5) % 7 - 3); l[2] += (seed >> 8) % 5 - 2
+                look = (look[0], rgb(l), *look[2:])
+        s, wall, frame, two = look
+        wall = pale(wall)
+        rec = NEW[s][frame == 'd']
+        if use == 'Kerrostalo' and not (s in 'bu' and fl <= 2):
+            rec = 'eighties' if s == 'k' and wall[0] > wall[2] * 1.4 else 'newblock'
+        elif rec == 'mbrickd' and y < 2005:
+            rec = 'brick'
+        cover = told_roof(x, z)
+        slope = plan['roof'][1] if plan and plan['roof'] else (0.45 if y < 2010 else 0.38)
+        if cover:
+            cover = ('shedv', 0.13) if cover == 'pent' else ('cross', slope)
+        else:
+            cover = plan['roof'] if plan and plan['roof'] else ('gable', slope)
+        out[n] = dict(rec=rec, wall=wall, two=two, over=bool(two) and s == 'k' and use == 'Pientalo' and fl >= 2, cover=cover)
+        key = plan['name'].split(' http')[0] if plan and n not in read else 'as photographed' if n in read else 'as its likes'
+        told[key] = told.get(key, 0) + 1
+    print('built since 1990', len(new), told)
+    return out
+
+
+def told_roof(x, z):
+    """what roofs.py saw on the air photo"""
+    if 'rooftree' not in G:
+        q = [l.split() for l in notes('roofs.txt')]
+        G['rooftree'], G['roofis'] = cKDTree([[float(t) for t in a.split(',')] for a, b in q]), [b for a, b in q]
+    d, i = G['rooftree'].query([x, z])
+    return G['roofis'][i] if d < 0.3 else None
+
+
+def register(g):
+    """the building register's record inside the footprint: the largest"""
+    c = g.centroid
+    q = [G['reg'][i] for i in G['rtree'].query_ball_point([c.x, c.y], math.sqrt(g.area) + 12) if g.buffer(1.5).contains(Point(G['reg'][i][0], G['reg'][i][1]))]
+    return max(q, key=lambda q: q[6] or 0) if q else None
 
 
 def footprints():
@@ -820,14 +1039,14 @@ def square(key):
         base = int(np.bincount(bs.astype(int) + 32768).argmax()) - 32768
         roof = roofs.get(base, (120, 120, 125))
         c = g.centroid
-        # the register's record inside the footprint: the largest
-        reg = [G['reg'][i] for i in G['rtree'].query_ball_point([c.x, c.y], math.sqrt(g.area) + 12) if g.buffer(1.5).contains(Point(G['reg'][i][0], G['reg'][i][1]))]
-        q = max(reg, key=lambda q: q[6] or 0) if reg else None
+        q = register(g)
         area = g.area
         rec = recipe(q[2] if q else None, q[3] if q else 0, q[4] if q else None, q[5] if q else None, lk, area)
         look = next((l for l in LOOKS if abs(l[0] - c.x) < 60 and abs(l[1] - c.y) < 60 and area > 200 and g.distance(Point(l[0], l[1])) < 1.0), None)
         if look:
             rec = 'office' if look[3] == 'office' else rec if rec in ('oldblock', 'fifties', 'eighties', 'newblock') else 'fifties'
+        style = {} if look else G['style'].get(n, {})
+        rec = style.get('rec', rec)
         P = None
         if ptree is not None:
             idx = ptree.query_ball_point([c.x, c.y], float(np.hypot(*(ring - [c.x, c.y]).T).max()))
@@ -844,7 +1063,13 @@ def square(key):
         h = dict(ring=ring, base=b2 * 0.01 + H0, roof=roof, rec=rec, floors=look[2] if look else int(q[4]) if q and q[4] else None, year=q[3] if q else None,
                  pts=P, seed=(int(c.x * 7) ^ int(c.y * 13)) & 1023, area=area, ground=float(np.percentile(gs, 80)),
                  roads=[G['rl'][i] for i in near] or None, widths=[G['rw'][i] for i in near],
-                 centre=look[5] if look else math.hypot(c.x - CENTRE[0], c.y - CENTRE[1]) < CENTRE[2], wall=look[4] if look else seen_wall(rec, (g.bounds[0] + g.bounds[2]) / 2, (g.bounds[1] + g.bounds[3]) / 2), top=0.0)
+                 centre=look[5] if look else math.hypot(c.x - CENTRE[0], c.y - CENTRE[1]) < CENTRE[2], two=style.get('two'), over=style.get('over'), cover=style.get('cover'),
+                 wall=look[4] if look else style['wall'] if style else seen_wall(rec, (g.bounds[0] + g.bounds[2]) / 2, (g.bounds[1] + g.bounds[3]) / 2), top=0.0)
+        # a house the register does not know and the scan did not see is a new one: it takes after the nearest new one
+        if not q and not look and rec == 'brick' and not scanned(h):
+            far, i = G['newtree'].query([c.x, c.y])
+            if far < 200:
+                h.update(G['style'][G['newis'][i]])
         # (what the bake raised it to, for a house nothing else says the height of)
         m = bq == base
         h['top'] = float(np.percentile(pq[m, 1], 99)) * 0.01 + H0 if m.any() else h['base'] + 4
@@ -889,6 +1114,9 @@ def main():
     f = os.path.join(HERE, 'house-colours.json')
     G['seen'] = json.load(open(f)) if os.path.exists(f) else None
     G['stree'] = cKDTree([q[:2] for q in G['seen']]) if G['seen'] else None
+    G['style'] = styles()
+    G['newis'] = [n for n, s in G['style'].items() if s['rec'] in SMALL]
+    G['newtree'] = cKDTree([(G['foot'][n][0].centroid.x, G['foot'][n][0].centroid.y) for n in G['newis']])
     v = json.load(open(os.path.join(DATA, 'vectors.json')))
     rl = [(LineString(r['pts']), r['w'] / 2) for r in v['roads'] if r['type'] not in ('Kergliiklustee', 'Rada') and len(r['pts']) > 1]
     G['rl'], G['rw'] = [a for a, b in rl], [b for a, b in rl]

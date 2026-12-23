@@ -2764,13 +2764,16 @@ async function boot() {
   // degrees of oppostie lock for higher power rwd cars"): the M3, F40, Carrera GT, LFA, GT3 RS and the rocket; the 190E
   // (90) and the bus keep 70. ?hotlock=N another figure (0: none).
   // And how fast the wheels turn against a slide on keys, buttons and a pad (physics.js world.oppRate), degrees a second: 90 in the
-  // stadium area of Ahvenisto alone. All of Rapla had it for half an hour on 23 Dec 2026: simulated KART laps on keys came out 1 to 4 s
-  // slower with it in powerful cars and drift scores half as high again and more, and Martin: "if it has impact on current lap times,
-  // then leave it". ?opprate=N another figure, 0 the game's own, as in every other city: there and in Rapla, the whole city.
-  const QUICK = 90, quick = params.has('opprate') ? Math.min(400, +params.get('opprate')) || 0 : 0;
-  if ((RAPLA || HML) && quick > 0) world.oppRate = quick * Math.PI / 180;
-  // (?oppfrom=20 with it: only from 20 degrees of slide on, whole from 40, to try)
-  if ((RAPLA || HML) && +params.get('oppfrom') > 0) world.oppFrom = Math.min(60, +params.get('oppfrom')) * Math.PI / 180;
+  // stadium area of Ahvenisto. Rapla had that for half an hour on 23 Dec 2026, and simulated KART laps on keys came out 1 to 4 s slower
+  // with it in powerful cars, a tap against a small slide turning the wheels too far. Martin: "if it has impact on current lap times,
+  // then leave it", then "or perhaps yes for bigger slides only? ... and do not add that quick of a steering as ahvenisto, slighlty
+  // slowe": so Rapla has WIDE, only from 20 degrees of slide on and whole from 40, and those laps are as quick as they were.
+  // ?opprate=N another figure (0: the game's own, as in every other city) and ?oppfrom=N where it begins (0: at once), in both cities whole.
+  const QUICK = 90, WIDE = 70, WIDE_FROM = 20, fig = (k, most, d) => params.has(k) ? Math.max(0, Math.min(most, +params.get(k) || 0)) : d;
+  if (RAPLA || HML) {
+    world.oppRate = fig('opprate', 400, RAPLA ? WIDE : 0) * Math.PI / 180;
+    world.oppFrom = fig('oppfrom', 60, RAPLA ? WIDE_FROM : 0) * Math.PI / 180;
+  }
   if (params.get('opplock') !== '0') {
     const kart = { all: 60, rwd: 70, hot: 85 }, town = 50, own = ['opplock', 'rwdlock', 'hotlock'].some((k) => params.has(k));
     const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? kart.all : town;

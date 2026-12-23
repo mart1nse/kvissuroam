@@ -175,7 +175,7 @@ function limestone(P) {
   let pat = tiles.get(k);
   if (!pat) {
     const cv = document.createElement('canvas');
-    cv.width = Math.max(8, Math.round(6 * k)); cv.height = Math.max(8, Math.round(3.6 * k));
+    cv.width = Math.max(8, Math.round(6 * k)); cv.height = Math.max(8, Math.round(3.6 * k)); cv.keptTile = true;
     const g = cv.getContext('2d');
     painter(g, 0, 0, cv.width / k, 0, cv.height / k, k).rubble(0, 0, cv.width / k, cv.height / k, 7, '#8e877c', LIME, 1.2);
     pat = P.c.createPattern(cv, 'repeat');

@@ -67,7 +67,7 @@ head says the format): each pavement's outline and what it is laid of, every roa
 streets laid in stone. The whole city in a minute (342 squares, 14 MB); the squares near the two timed laps are left out, and what
 hand-made places lay, paint and kerb themselves: `node tools/tln/handground.mjs <cells.json> at=x,z;x,z` writes that down from the
 running game, `python3 tools/tln/handground.py <cells.json> ...` makes `tools/tln/handground.json` of it. `--at x,z` one block. `src/world/tln/pavefile.js` loads a square's file with the
-square; `pave.js` builds its 160 m tiles near the car (one mesh a tile, one material for all, its pictures the layers of one array) and
+square; `pave.js` has its 160 m tiles near the car made (`pavetile.js`, on the shape worker: `src/world/shapework.js`; one mesh a tile, one material for all, its pictures the layers of one array) and
 lifts the wheels by the same triangles; `roadtex.js` marks the stone streets in the ground's own picture, each with the way it runs,
 and the ground's program lays the setts across it (`TLN_STONE` in `terrain.js`). `&pave=0` without the pavements and kerbs.
 Check: `node tools/tln-pave-test.mjs`.

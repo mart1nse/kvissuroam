@@ -8,7 +8,7 @@ export const PAVE = TLN_PREVIEW && !(typeof location !== 'undefined' && /[?&]pav
 const HAS = new Set(PAVE ? LIST : []);
 export const paveSquares = () => [...HAS];
 
-// { stone: [Int16Array of x, z in 2 cm from the square's corner], tiles: [{ tx, tz, at }], view } or null
+// { stone: [Int16Array of x, z in 2 cm from the square's corner], tiles: [{ tx, tz, at, end }], view } or null
 export function askPave(sx, sz) {
   const key = `${sx}_${sz}`;
   if (!HAS.has(key)) return null;
@@ -19,7 +19,7 @@ export function askPave(sx, sz) {
     for (let i = 0; i < n; i++) { const m = v.getUint16(o, true); stone.push(new Int16Array(buf, o + 2, m * 2)); o += 2 + m * 4; }
     const nt = v.getUint16(o, true);
     o += 2;
-    for (let i = 0; i < nt; i++) { tiles.push({ tx: v.getUint8(o), tz: v.getUint8(o + 1), at: o }); o += 14 + v.getUint32(o + 10, true); }
+    for (let i = 0; i < nt; i++) { const at = o; o += 14 + v.getUint32(at + 10, true); tiles.push({ tx: v.getUint8(at), tz: v.getUint8(at + 1), at, end: o }); }
     return { stone, tiles, view: v };
   }).catch((err) => { console.warn(`pavements ${key}: ${err.message}`); return null; });
 }

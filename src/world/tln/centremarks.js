@@ -228,7 +228,7 @@ export function createCentreMarks(scene, world) {
     if (c.mesh) group.add(c.mesh);
   }
 
-  let lastX = Infinity, lastZ = Infinity;
+  let lastX = Infinity, lastZ = Infinity, all = [];
   return {
     // (for the tests: how much is known and built)
     info: () => ({ cells: cells.size, roads: roads.length, holes: found, built: [...cells.values()].filter((c) => c.mesh).length }),
@@ -241,8 +241,9 @@ export function createCentreMarks(scene, world) {
         svDone.add(sq.vec);
         for (let x = sq.x0 + CELL / 2; x < sq.x1; x += CELL) for (let z = sq.z0 + CELL / 2; z < sq.z1; z += CELL) cellOf(x, z).sv = true;
       }
-      for (const c of cells.values()) {
-        const d = Math.hypot(c.cx - car.x, c.cz - car.z);
+      if (all.length !== cells.size) all = [...cells.values()];
+      for (let i = 0; i < all.length; i++) {
+        const c = all[i], x = c.cx - car.x, z = c.cz - car.z, d = Math.sqrt(x * x + z * z);
         if (!c.built && d < NEAR) { c.built = true; c.gen = (c.gen || 0) + 1; jobs.add(function* centreMarks() { yield* build(c); }, 'centre marks'); }
         else if (c.built && d > DROP) {
           c.built = false;

@@ -2,6 +2,7 @@
 // neither shows nor makes solid, these are in the obstacle field, so they are drawn.
 import * as THREE from 'three';
 import { askTiles, tiled, tilesReady, TILES } from './tiles.js';
+import { jobs } from '../jobs.js';
 import { RPL_PREVIEW, TLN_PREVIEW } from '../city.js';
 
 const H = 1.7, T = 0.3;
@@ -12,17 +13,27 @@ const mat = new THREE.MeshLambertMaterial({ color: 0x8a8490, side: THREE.DoubleS
 const STONE = TLN_PREVIEW || RPL_PREVIEW;
 if (STONE) askTiles(['rubble']);
 export async function stoneWallsReady() { for (let i = 0; STONE && i < 200 && !tilesReady(['rubble']); i++) await new Promise((ok) => setTimeout(ok, 40)); }
+const FOOT = [0.36, 0.335, 0.3], BODY = [0.52, 0.485, 0.43], CAP = [0.66, 0.63, 0.58];
 let stoneMat = null;
-function stoneWall(world, s, e, S) {
+// (in steps, into lists of the size it needs, each stretch by a plain function: a square of the Old Town's walls took 26 ms at once)
+function* stoneWall(world, s, e, S) {
   stoneMat ||= Object.assign(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'rubble'), { userData: { shared: true, pastel: true } });
-  const m = TILES.rubble.m, pos = [], uv = [], col = [], idx = [], cl = (v, lo) => Math.min(Math.max(v, lo + 0.01), lo + S - 0.01);
-  const FOOT = [0.36, 0.335, 0.3], BODY = [0.52, 0.485, 0.43], CAP = [0.66, 0.63, 0.58];
+  const m = TILES.rubble.m, cl = (v, lo) => Math.min(Math.max(v, lo + 0.01), lo + S - 0.01), stretches = (i) => Math.max(1, Math.round((Math.hypot(e[i + 2] - e[i], e[i + 3] - e[i + 1]) || 1) / 4));
+  let quads = 0;
+  for (let i = 0; i < e.length; i += 4) quads += stretches(i) * 7 + 2;
+  const pos = new Float32Array(quads * 12), nor = new Float32Array(quads * 12), uv = new Float32Array(quads * 8), col = new Float32Array(quads * 12), idx = new (quads * 4 > 65535 ? Uint32Array : Uint16Array)(quads * 6);
+  let o = 0;
+  const put = (q, k, u, v, c) => { pos[q * 3] = k[0]; pos[q * 3 + 1] = k[1]; pos[q * 3 + 2] = k[2]; uv[q * 2] = u / m; uv[q * 2 + 1] = v / m; col[q * 3] = c[0]; col[q * 3 + 1] = c[1]; col[q * 3 + 2] = c[2]; };
   const quad = (a, b, c, d, u0, u1, v0, v1, c0, c1) => {        // a b along the foot, d c over them
-    const o = pos.length / 3;
-    pos.push(...a, ...b, ...c, ...d); uv.push(u0 / m, v0 / m, u1 / m, v0 / m, u1 / m, v1 / m, u0 / m, v1 / m); col.push(...c0, ...c0, ...c1, ...c1); idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    put(o, a, u0, v0, c0); put(o + 1, b, u1, v0, c0); put(o + 2, c, u1, v1, c1); put(o + 3, d, u0, v1, c1);
+    const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], wx = d[0] - b[0], wy = d[1] - b[1], wz = d[2] - b[2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    for (let k = o * 3; k < o * 3 + 12; k += 3) { nor[k] = nx / l; nor[k + 1] = ny / l; nor[k + 2] = nz / l; }
+    const i = o / 4 * 6;
+    idx[i] = o; idx[i + 1] = o + 1; idx[i + 2] = o + 2; idx[i + 3] = o; idx[i + 4] = o + 2; idx[i + 5] = o + 3;
+    o += 4;
   };
-  for (let i = 0; i < e.length; i += 4) {
-    const L = Math.hypot(e[i + 2] - e[i], e[i + 3] - e[i + 1]) || 1, n = Math.max(1, Math.round(L / 4)), tx = (e[i + 2] - e[i]) / L, tz = (e[i + 3] - e[i + 1]) / L, nx = -tz * T, nz = tx * T;
+  const one = (i) => {
+    const L = Math.hypot(e[i + 2] - e[i], e[i + 3] - e[i + 1]) || 1, n = stretches(i), tx = (e[i + 2] - e[i]) / L, tz = (e[i + 3] - e[i + 1]) / L, nx = -tz * T, nz = tx * T;
     const Y = Array.from({ length: n + 1 }, (_, k) => world.heightAt(cl(e[i] + tx * L * k / n, s.x0), cl(e[i + 1] + tz * L * k / n, s.z0)));
     const P = (k, w, y) => [e[i] + tx * L * k / n + nx * w, Y[k] + y, e[i + 1] + tz * L * k / n + nz * w];
     for (let k = 0; k < n; k++) {
@@ -36,10 +47,11 @@ function stoneWall(world, s, e, S) {
       quad(P(k, 1.2, H), P(k + 1, 1.2, H), P(k + 1, -1.2, H), P(k, -1.2, H), a, b, 1.95, 2.15, CAP, CAP);
     }
     for (const [k, w] of [[0, -1], [n, 1]]) quad(P(k, w, -0.4), P(k, -w, -0.4), P(k, -w, H), P(k, w, H), 0, 2 * T, -0.4, H, FOOT, BODY);
-  }
+  };
+  for (let i = 0; i < e.length; i += 4) { one(i); if (jobs.late()) yield; }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
-  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   const mesh = new THREE.Mesh(g, stoneMat);
   mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = 'stone walls';
   return mesh;
@@ -60,11 +72,11 @@ export function createWalls(world, hide = null, plain = null, list = world.vecto
       e.push(a[0], a[1], b[0], b[1]);
     }
   }
-  // build(sector) -> mesh or null
-  return (s) => {
+  // build.steps(sector) -> mesh or null, in a queued job
+  return { *steps(s) {
     const e = bySector.get(`${s.sx}_${s.sz}`);
     if (!e) return null;
-    if (STONE && !plain?.(s)) return stoneWall(world, s, e, S);
+    if (STONE && !plain?.(s)) return yield* stoneWall(world, s, e, S);
     const pos = [];
     const quad = (p, q, r, t) => pos.push(...p, ...q, ...r, ...r, ...q, ...t);
     const cl = (v, lo) => Math.min(Math.max(v, lo + 0.01), lo + S - 0.01);
@@ -86,5 +98,5 @@ export function createWalls(world, hide = null, plain = null, list = world.vecto
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     return mesh;
-  };
+  } };
 }

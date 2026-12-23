@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { Parts } from '../race/landmarks.js';
 import { grainy, metreUV } from './grain.js';
 import { haze } from '../still.js';
+import { jobs } from '../jobs.js';
 
 // each look: its roof, the awning's stripe, the sign, the sign's letters and what it sells
 const LOOKS = [
@@ -42,7 +43,8 @@ const GOOD = {
 function rnd(seed) { let s = seed; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
 
 // one look of the hut: its lit-by-the-sun geometry (vertex colours, metre UVs) and its glowing geometry
-function hutGeometry(W, D, look, v) {
+// (in steps: a look is a few hundred boxes, 30 to 45 ms at once on a slow computer)
+function* hutGeometry(W, D, look, v) {
   const p = new Parts(), g = new Parts(), fine = new Parts(), F = D / 2, r = rnd(17 + v * 31);
   const bx = (w, h, d, hex, x, y0, z, parts = p) => parts.box(w, h, d, hex, x, y0 + h / 2, z);
   const add = (geo, hex, x, y, z, parts = p) => { parts.add(geo, hex, x, y, z); };
@@ -50,6 +52,7 @@ function hutGeometry(W, D, look, v) {
   const G = (geo) => { made.push(geo); return geo; };
   const Y0 = 0.25, EAVE = 2.45;
 
+  if (jobs.late()) yield;
   // ---- body
   bx(W + 0.06, Y0, D + 0.06, PLINTH, 0, 0, 0);                                         // plinth on its sleepers
   for (const sx of [-1, 1]) bx(0.12, 0.08, D + 0.12, 0x5e4a40, sx * (W / 2 - 0.25), 0, 0); // sleepers' ends
@@ -64,6 +67,7 @@ function hutGeometry(W, D, look, v) {
   for (const sx of [-1, 1]) { add(brace, RAIL, sx * (W / 2 + 0.01), Y0 + 0.4, 0); add(brace2, RAIL, sx * (W / 2 + 0.01), 1.7, 0); }
   bx(0.05, 0.08, D - 0.26, RAIL, -(W / 2 + 0.01), 2.0, 0); bx(0.05, 0.08, D - 0.26, RAIL, W / 2 + 0.01, 2.0, 0);
 
+  if (jobs.late()) yield;
   // ---- the front: counter wall with battens, counter, the opening's frame and the sign
   bx(W - 0.2, 1.05 - Y0, 0.07, WOOD, 0, Y0, F - 0.035);
   for (let j = 0; j < 7; j++) bx(0.05, 1.05 - Y0 - 0.04, 0.03, RAIL, -W / 2 + 0.32 + j * (W - 0.64) / 6, Y0 + 0.02, F + 0.01);
@@ -78,6 +82,7 @@ function hutGeometry(W, D, look, v) {
   { let x = -W * 0.3; const n = 6 + (v % 3);
     for (let j = 0; j < n; j++) { const w = 0.07 + r() * 0.06, h = j === 0 ? 0.17 : 0.11 + r() * 0.03; bx(w, h, 0.012, look.ink, x + w / 2, 2.09, F + 0.045, fine); x += w + 0.04; } }
 
+  if (jobs.late()) yield;
   // ---- the awning raised over the counter: stripes, a scalloped edge and bulbs under it
   const AW = W - 0.1, AL = 0.78, ADROP = 0.22, aA = Math.atan2(ADROP, AL), aLen = Math.hypot(AL, ADROP), NS = 6;
   const strip = G(new THREE.BoxGeometry(AW / NS, 0.03, aLen).rotateX(aA));
@@ -88,6 +93,7 @@ function hutGeometry(W, D, look, v) {
   const awb = G(new THREE.OctahedronGeometry(0.04, 0));
   for (let j = 0; j < 7; j++) add(awb, j % 3 === 1 ? 0xffc9a0 : LAMP, -AW / 2 + 0.2 + j * (AW - 0.4) / 6, 1.93 - ADROP - 0.15, F + AL - 0.02, g);
 
+  if (jobs.late()) yield;
   // ---- inside: the back lit warm, two shelves of goods, crates and a basket on the counter
   bx(W - 0.34, 0.95, 0.02, WARM, 0, 1.12, -F + 0.085, g);                               // the lit back
   bx(W - 0.4, 0.03, 0.03, LAMP, 0, 1.86, F - 0.1, g);                                   // a strip of light under the lintel
@@ -121,6 +127,7 @@ function hutGeometry(W, D, look, v) {
   const basket = G(new THREE.CylinderGeometry(0.17, 0.12, 0.13, 6, 1, true));
   add(basket, 0xb08a5a, 0, 1.175, F + 0.02); bx(0.26, 0.04, 0.26, look.goods.includes('heart') ? 0x8a5a3c : 0xd8323e, 0, 1.15, F + 0.02);
 
+  if (jobs.late()) yield;
   // ---- the roof: two halves over the ridge, the gables, its ridge cap and barge boards
   const rise = 0.8, run = F + 0.5, slope = Math.atan2(rise, run), len = Math.hypot(rise, run), eave = rise * (1 - F / run);
   add(G(new THREE.BoxGeometry(W + 0.5, 0.07, len).rotateX(slope).translate(0, rise / 2, run / 2)), look.roof, 0, EAVE, 0);
@@ -143,6 +150,7 @@ function hutGeometry(W, D, look, v) {
     bx(0.03, 0.08, 0.14, 0xc8404a, sx * (W / 2 + 0.1), 1.3, 0);
   }
 
+  if (jobs.late()) yield;
   // ---- garland swags along the front eave with bulbs, a lantern at each front corner
   const gz = run - 0.06, gy = EAVE - 0.12, x0 = -W / 2 - 0.2, x1 = W / 2 + 0.2, SW = 3, SEG = 4;
   const pts = [];
@@ -161,7 +169,11 @@ function hutGeometry(W, D, look, v) {
     bx(0.11, 0.18, 0.11, 0xffe2b0, lx, 1.86, lz, g);
   }
 
-  const body = p.mesh(null).geometry, goods = fine.mesh(null).geometry, glow = g.mesh(null).geometry;
+  if (jobs.late()) yield;
+  const body = (yield* p.meshSteps(null)).geometry;
+  if (jobs.late()) yield;
+  const goods = (yield* fine.meshSteps(null)).geometry, glow = (yield* g.meshSteps(null)).geometry;
+  if (jobs.late()) yield;
   metreUV(body, 'wood'); metreUV(goods, 'wood');
   for (const m of made) m.dispose();
   return { body, goods, glow };
@@ -202,7 +214,7 @@ export function marketHuts({ W = 3.0, D = 2.2, looks = LOOKS.length } = {}) {
       for (let v = 0; v < looks; v++) {
         const mine = list.filter((h) => (h[4] % looks) === v);
         if (!mine.length) continue;
-        const { body, goods, glow } = hutGeometry(W, D, LOOKS[v], v);
+        const { body, goods, glow } = yield* hutGeometry(W, D, LOOKS[v], v);
         const b = new THREE.InstancedMesh(body, mats.body, mine.length), gl = new THREE.InstancedMesh(glow, mats.glow, mine.length);
         const gd = new THREE.InstancedMesh(goods, mats.body, mine.length);
         mine.forEach((h, k) => {

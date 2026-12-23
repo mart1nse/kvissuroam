@@ -80,9 +80,9 @@ function frame(a, b) {
 
 // the outlines (frame metres; x = E - 360365, z = 6765950 - N): [a, b, depth], the face a -> b the one to the track or
 // the paddock, the building lying on its -v side (to the left of the way a -> b seen from above)
-const TOWER = [[20.1, 10.3], [9.7, -6.0], 5.3];                    // race control by the main straight (FID 8334), faces east
-const HALL = [[159.0, 140.2], [177.8, 170.2], 15.2];               // the green-roofed hall (FID 8387), its band to the west
-const GARAGES = [[19.4, 69.9], [26.3, 135.2], 5.6];                // the long narrow paddock structure (FID 8466), doors east
+export const TOWER = [[20.1, 10.3], [9.7, -6.0], 5.3];                    // race control by the main straight (FID 8334), faces east
+export const HALL = [[159.0, 140.2], [177.8, 170.2], 15.2];               // the green-roofed hall (FID 8387), a long side to the west
+export const GARAGES = [[19.4, 69.9], [26.3, 135.2], 5.6];                // the long narrow paddock structure (FID 8466), doors east
 const SOUTH = [[99.5, 228.3], [69.6, 217.9], 10.0];                // the south-end building's lower part (FID 8465), glazed north
 const SOUTH_HI = [[90.9, 236.0], [71.5, 229.2], 11.6];             // and its two-storey block, 5.5 to 6 m
 export const STAND = [[85.4, 70.4], [125.8, 133.3], 12.1];                // the grandstand, front edge along the straight, 12 m deep
@@ -104,7 +104,7 @@ const C = {
   wall: 0xe6e3df, wallGrey: 0xc9c7c6, base: 0x8d8c90, glass: 0x2b3440, door: 0x6f7a86, doorDark: 0x4d5560,
   roof: 0x77787c, roofLight: 0xd4d4d2, green: 0x5f8c63, greenDark: 0x4c7350, teal: 0x3e9aa6, tealLight: 0x7cc3c9,
   blue: 0x4f78b8, white: 0xeef0f2, steel: 0x9aa0a8, steelDark: 0x55595f, seatBlue: 0x6b8fc8, seatRed: 0xb86a6a,
-  alu: 0xbfc4c9, concrete: 0xb5b2b0,
+  alu: 0xbfc4c9, concrete: 0xb5b2b0, dark: 0x43484e, darkBase: 0x35393f, sheet: 0x9fa4a8, roofPale: 0x93aa92, roofLine: 0x7f977f,
 };
 
 // a gable roof over w x len, rise h: a prism along local x, ridge at local z 0
@@ -181,13 +181,13 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   // ---- race control by the start line: a concrete ground floor, a glazed upper floor over the pit wall, a flat roof
   if (!baked.racecontrol) {
     const [f, y] = footOf(TOWER), L = f.len, D = TOWER[2];
-    boxIn(wall, f, L / 2, -D / 2, y - 0.5, L, D, 3.4, C.wallGrey);
-    boxIn(wall, f, L / 2, -D / 2, y + 2.9, L, D, 0.25, C.base);                        // the floor's edge
-    boxIn(wall, f, L / 2, -D / 2, y + 3.15, L - 0.4, D - 0.4, 2.5, C.wall);
+    boxIn(wall, f, L / 2, -D / 2, y - 0.5, L, D, 3.4, C.dark);
+    boxIn(wall, f, L / 2, -D / 2, y + 2.9, L, D, 0.25, C.darkBase);                        // the floor's edge
+    boxIn(wall, f, L / 2, -D / 2, y + 3.15, L - 0.4, D - 0.4, 2.5, C.dark);
     boxIn(metal, f, L / 2, -0.17, y + 3.45, L - 0.8, 0.08, 1.9, C.glass);               // the glass over the track
     boxIn(metal, f, L / 2, -D + 0.17, y + 3.6, L - 2, 0.08, 1.2, C.glass);
     for (const u of [0.17, L - 0.17]) boxIn(metal, f, u, -D / 2, y + 3.6, 0.08, D - 2, 1.2, C.glass);
-    boxIn(wall, f, L / 2, -D / 2, y + 5.65, L + 0.8, D + 0.8, 0.35, C.white);            // the roof slab
+    boxIn(wall, f, L / 2, -D / 2, y + 5.65, L + 0.8, D + 0.8, 0.35, C.darkBase);            // the roof slab
     boxIn(metal, f, L / 2, 0.55, y + 2.95, L, 1.1, 0.12, C.steel);                       // a balcony over the pit wall
     for (let u = 0.6; u < L; u += 1.6) boxIn(metal, f, u, 1.05, y + 3.07, 0.05, 0.05, 1.0, C.steelDark);
     boxIn(metal, f, L / 2, 1.05, y + 4.05, L, 0.06, 0.06, C.steel);
@@ -195,23 +195,20 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   }
   yield;
 
-  // ---- the green-roofed hall: light grey walls, a teal band on its long side to the track, a green standing-seam roof
+  // ---- the green-roofed hall: grey sheet metal walls, a pale green standing-seam roof
   if (!baked.hall) {
     const [f, y] = footOf(HALL), L = f.len, D = HALL[2], eave = 4.1, rise = 1.1;
-    boxIn(wall, f, L / 2, -D / 2, y - 0.6, L, D, eave + 0.6, C.wallGrey);
+    boxIn(wall, f, L / 2, -D / 2, y - 0.6, L, D, eave + 0.6, C.sheet);
     for (const v of [-0.03, -D + 0.03]) boxIn(wall, f, L / 2, v, y - 0.6, L, 0.06, 1.0, C.base);
     // the gables' triangles as stepped boxes (seen low from the track)
-    for (const u of [0.03, L - 0.03]) for (let k = 0; k < 4; k++) boxIn(wall, f, u, -D / 2, y + eave + k * rise / 4, 0.06, D * (1 - k / 4), rise / 4, C.wallGrey);
-    // the band along the west long side (v = 0 runs along the side towards the track)
-    boxIn(wall, f, L / 2, 0.04, y + 1.9, L - 1, 0.06, 1.5, C.teal);
-    boxIn(wall, f, L / 2, 0.075, y + 2.45, L - 6, 0.02, 0.4, C.tealLight);
+    for (const u of [0.03, L - 0.03]) for (let k = 0; k < 4; k++) boxIn(wall, f, u, -D / 2, y + eave + k * rise / 4, 0.06, D * (1 - k / 4), rise / 4, C.sheet);
     // wide doors in the gable ends, a door and windows along the far side
     for (const u of [-0.04, L + 0.04]) boxIn(wall, f, u, -D / 2, y, 0.06, 5, 3.6, C.door);
     for (let u = 4; u < L - 3; u += 5) boxIn(metal, f, u, -D - 0.04, y + 1.6, 2.2, 0.06, 1.1, C.glass);
     const g = gable(L, D, rise, 0.45), c = f.at(L / 2, -D / 2);
-    metal.add(g, C.green, c[0], y + eave, c[1], f.yaw);
+    metal.add(g, C.roofPale, c[0], y + eave, c[1], f.yaw);
     g.dispose();
-    for (let u = 0.4; u < L; u += 0.6) { const q = f.at(u, -D / 2); metal.box(0.04, 0.05, D + 0.9, C.greenDark, q[0], y + eave + rise + 0.01, q[1], f.yaw); }
+    for (let u = 0.4; u < L; u += 0.6) { const q = f.at(u, -D / 2); metal.box(0.04, 0.05, D + 0.9, C.roofLine, q[0], y + eave + rise + 0.01, q[1], f.yaw); }
   }
   yield;
 

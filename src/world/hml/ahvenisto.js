@@ -8,8 +8,8 @@
 //  - what each wheel feels is exact at the tarmac's edge on the wooded lap (src/race/trackedge.js); in the stadium, where
 //    the paddock's tarmac joins the track on both sides, the map's own squares answer;
 //  - painted white lines along both edges, the start line, guard rails and the pit wall.
-// The rails' places are a rule, not a survey, but for the stadium's two (tools/fin/ahvenisto-dress.py says how): a later
-// stage puts each where it stands.
+// Where each rail and wall begins and ends is a list by lap metres (tools/fin/ahvenisto-dress.py), gone through against
+// two in-car recordings of the real lap on 23 Dec 2026; what else they showed beside the track is in seen.js.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby, haze } from '../../still.js';
@@ -24,10 +24,13 @@ import SHAPE from './ahvenisto-shape.json';
 import POND from './ahvenisto-pond.json';
 import RAILS from './ahvenisto-rails.json';
 import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, nearCone } from './drift.js';
-import { buildPaddock, paddockSolids, askBaked, FIN_BAKE, STAND } from './paddock.js';
+import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
+import { POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
 import { furnitureUnit, layRun, placeUnits } from './furnkit.js';
+import { placeMarks } from './marks.js';
+import { TARMAC_TRY, tryTarmac } from './tarmactry.js';
 import { WEAR, TILE, wearPicture, worn } from './wear.js';
 import { turnAhead, impactPlaces } from './impacts.js';
 import { LINE_ON, createAhvenistoLine, tarmacHistory, paintAge, oldPaint } from './tarmac.js';
@@ -53,9 +56,8 @@ const KERB_W = 1.0, KERB_STRIPE = 1.2;
 const RUNS = [...RAILS.runs, ...DRIFT_RUNS];
 // the barriers' paint, as Martin's photos show them all round the circuit: blue and white in turns
 const BLUE = new THREE.Color(0x2c5fae), WHITE = new THREE.Color(0xeceef0), HOLE = new THREE.Color(0x30343a);
-// (the realism run, 21 Dec 2026, against Martin's photos: in the woods the rails are bare galvanised steel with a blue
-// section of 8 m now and then; only the stadium's rails carry the long blue and white panels; posts galvanised too)
-const CONCRETE = new THREE.Color(0xa9a6a3), PIPE = new THREE.Color(0xa9bccb), GALV = new THREE.Color(0xb3b8bd), BARE = new THREE.Color(0xd3d1cd), POST = new THREE.Color(0x868c93);
+// (in the woods too, in sections of some 4 m: the recordings of 23 Dec 2026 show no bare steel anywhere; posts galvanised)
+const CONCRETE = new THREE.Color(0xa9a6a3), DARK = new THREE.Color(0x55534f), PIPE = new THREE.Color(0xa9bccb), BARE = new THREE.Color(0xd3d1cd), POST = new THREE.Color(0x868c93);
 const TARMAC_OUT = 0.15;       // m past the measured edge: the painted line's outer side (the bake paints to there)
 // the ground's colours for the lit tall grass along the lap (tools/fin/ahvenisto-grass.py: the game's own ground photo at
 // 2 m a dot, the tarmac, kerbs, paths and the crowns' deep shade filled from the grass beside them)
@@ -147,14 +149,12 @@ function tunnelLines(t) {
 let WALLS = [];
 
 // before the map squares load (main.js): what each wheel feels, exact at the edge
-// ---- the marshal posts and two boards (Martin, 21 Dec 2026, of ChatGPT's mailbox answer: "lets try yes"). ChatGPT read
-// them off the circuit's plan and old photos as places to look, not confirmed ones (±25 m): metres from the line and the
-// driver's side, -1 left, 1 right. A post stands 2 m behind the rail on its side, or 5 m past the edge where none is near,
-// never on tarmac or within 4 m of another stretch of the lap.
-const POSTS = [[150, -1], [270, 1], [410, 1], [570, 1], [690, 1], [810, 1], [900, 1], [1010, -1], [1200, -1],
-  [1460, 1], [1580, 1], [1800, 1], [1890, -1], [2010, 1], [2120, -1], [2200, -1], [2390, -1], [2640, -1]];
-// the boards: [station, side, metres behind the rail or edge, width, height, foot, row in the picture, the station it faces]
-const SIGNS = [[100, -1, 3, 8, 2, 1.2, 0, 84], [74, -1, 3, 4, 1, 0.8, 1, 58]];
+// ---- the marshals' places (seen.js: where the recordings of 23 Dec 2026 show them, instead of the plan's guesses of 21 Dec):
+// [metres from the line, the driver's side -1 left 1 right]. One stands 1.4 m behind the rail on its side, or 4.4 m past the
+// edge where none is near, never on tarmac or within 4 m of another stretch of the lap; and the place's name on a board
+// outside the first bend: [station, side, metres behind the rail or edge, width, height, foot, row in the picture, the
+// station it faces]
+const SIGNS = [[100, -1, 3, 8, 2, 1.2, 0, 84]];
 let FURN = null;
 function furniture(world) {
   const clearOfLap = (x, z, s) => {
@@ -184,9 +184,9 @@ function furniture(world) {
     return null;
   };
   const posts = [];
-  POSTS.forEach(([m, side], k) => {
-    const s = Math.round(m / 2), c = spot(s, side, 2);
-    if (c) { const l = Math.hypot(P[s][0] - c[0], P[s][1] - c[1]); posts.push({ x: c[0], z: c[1], fx: (P[s][0] - c[0]) / l, fz: (P[s][1] - c[1]) / l, num: k + 1 }); }
+  POSTS.forEach(([m, side, drums = 0, x, z], k) => {
+    const s = Math.round(m / 2), c = x === undefined ? spot(s, side, 1.4) : [x, z];
+    if (c) { const l = Math.hypot(P[s][0] - c[0], P[s][1] - c[1]); posts.push({ x: c[0], z: c[1], fx: (P[s][0] - c[0]) / l, fz: (P[s][1] - c[1]) / l, num: k + 1, drums }); }
   });
   const signs = [];
   for (const [s, side, back, w, h, foot, row, face] of SIGNS) {
@@ -239,7 +239,8 @@ function kerbBump(runs) {
 }
 
 export function ahvenistoWorld(world) {
-  driftTone(world);
+  if (TARMAC_TRY) tryTarmac(world);
+  driftTone(world); seenWorld(world);
   const places = P.map((_, i) => i);
   // the kerbs: hard ground to their far side, and the tyres rattle on them (src/race/rattle.js)
   const kerbRuns = KERBS.map(([side, a, b]) => {
@@ -291,12 +292,13 @@ export function ahvenistoWorld(world) {
     }
   }
   FURN = furniture(world);
-  for (const p of FURN.posts) solids.push({ x: p.x, z: p.z, yaw: 0, hx: 0.25, hz: 0.25 });
+  for (const p of FURN.posts) solids.push({ x: p.x - p.fx * 0.5, z: p.z - p.fz * 0.5, yaw: Math.atan2(p.fx, p.fz), hx: 1.28, hz: 0.55 });
   for (const b of FURN.signs) for (const sg of [-1, 1]) solids.push({ x: b.x - b.fz * sg * (b.w / 2 - 0.3), z: b.z + b.fx * sg * (b.w / 2 - 0.3), yaw: 0, hx: 0.2, hz: 0.2 });
-  world.addSolids(solids.concat(paddockSolids()));          // (and the stadium's buildings, src/world/hml/paddock.js)
+  // (and the stadium's buildings, src/world/hml/paddock.js, and what else stands round the lap, seen.js)
+  world.addSolids(solids.concat(paddockSolids(), seenSolids().filter((b) => !overDeck(b.x, b.z))));
   // the abutments stop a car on the lower road and never one up on the deck: piers, which have a top (src/world/data.js)
   const decks = world.vectors?.decks || [], deck = decks.find((d) => d.n === 'Ahvenisto'), tunnel = decks.find((d) => d.n === 'Ahvenisto tunnel');
-  WALLS = [...(deck ? abutments(deck, lowerLines()) : []), ...(tunnel?.under ? abutments(tunnel, tunnelLines(tunnel)) : [])];
+  WALLS = [...(deck ? abutments(deck, lowerLines()).map((w) => [...w, 1]) : []), ...(tunnel?.under ? abutments(tunnel, tunnelLines(tunnel)) : [])];
   // (under the deck at once; the wing walls when the circuit is built, their tops held to the bank the map has behind them)
   world.addPiers(WALLS.filter((w) => !w[10]).map(pierOf));
 }
@@ -312,7 +314,7 @@ function fitWings(world) {
     if (!w[10]) { out.push(w); continue; }
     const ta = top(w[0], w[1], w[8], w[9], w[6]), tb = top(w[2], w[3], w[8], w[9], w[7]);
     if (Math.max(ta - w[4], tb - w[5]) < 0.4) continue;
-    out.push([w[0], w[1], w[2], w[3], w[4], w[5], Math.max(ta, w[4]), Math.max(tb, w[5]), w[8], w[9], true]);
+    out.push([w[0], w[1], w[2], w[3], w[4], w[5], Math.max(ta, w[4]), Math.max(tb, w[5]), w[8], w[9], true, w[11]]);
   }
   return out;
 }
@@ -331,6 +333,43 @@ export function ahvenistoSpots({ lap }) {
   list.push({ id: 'hmltori', name: 'Kauppatori', sub: 'Hämeenlinna · the town hall', x: 2554, z: 911, to: [2565, 940] },
     { id: 'hmlasema', name: 'Rautatieasema', sub: 'Hämeenlinna · the railway station', x: 3248, z: 312, to: [3278, 284] });
   return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
+}
+
+// the faces' picture, 512 wide: the place's name at the top, the boards by the track, the marshals' numbers, the made-up
+// trades of the tall wall before the first corner (two across, three down) and the banner beside them
+const FACE_H = 704, CELL_W = 512 / 6;
+const numberCell = (n) => { const x = ((n - 1) % 6) * CELL_W, y = 256 + Math.floor((n - 1) / 6) * 64; return [x + 2, y + 2, x + CELL_W - 2, y + 62]; };
+const faceCell = (kind, n) => (kind === 'sign' ? [n * 128 + 2, 130, n * 128 + 126, 254] : kind === 'banner' ? [343, 450, 510, 702] : [(n % 2) * 170 + 1, 449 + Math.floor(n / 2) * 85, (n % 2) * 170 + 168, 532 + Math.floor(n / 2) * 85]);
+function paintFaces(c) {
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#eef0f2'; c.fillRect(0, 0, 512, 128); c.fillStyle = '#2c5fae'; c.fillRect(0, 102, 512, 26);
+  c.font = 'bold 66px sans-serif'; c.fillText('AHVENISTO', 256, 52, 470);
+  const word = (text, x, y, size, ink, w) => { c.fillStyle = ink; c.font = `bold ${size}px "Arial Narrow", sans-serif`; c.fillText(text, x, y, w); };
+  // the boards by the track: distance to the first corner, to the last one, the way in
+  [['100', '#e3c23c', '#201f1d', 62], ['50', '#e3c23c', '#201f1d', 74], ['ENTRY', '#eceded', '#26282b', 40]].forEach(([text, ground, ink, size], k) => {
+    c.fillStyle = ground; c.fillRect(k * 128, 128, 128, 128); c.strokeStyle = ink; c.lineWidth = 3; c.strokeRect(k * 128 + 6, 134, 116, 116); word(text, k * 128 + 64, 194, size, ink, 104);
+  });
+  c.fillStyle = '#9a9ea3'; c.fillRect(384, 128, 128, 128);
+  for (let n = 1; n <= 18; n++) {
+    const [x, y, x1, y1] = numberCell(n);
+    c.fillStyle = '#f2f2ef'; c.fillRect(x, y, x1 - x, y1 - y);
+    c.strokeStyle = '#1e1e1e'; c.lineWidth = 4; c.strokeRect(x + 4, y + 4, x1 - x - 8, y1 - y - 8);
+    word(String(n), (x + x1) / 2, y + 31, 40, '#141414');
+  }
+  // (no real trade's name or mark on any of them)
+  [['LINNARING', '#2b2c33', '#f0b6d8', '#4fb6bd'], ['VARIKKO', '#e9e8e4', '#33518c', '#3f63a4'], ['HÄMEENLINNA', '#2f4a39', '#e6e2d2', '#c9a45c'], ['KAHVIO', '#25262b', '#e4c26a', '#8d5a3c'], ['RATA 1967', '#e6e2d6', '#7d3f3a', '#9c4a45'], ['', '#3f63a4', '#e9e8ea', '#e9e8ea']].forEach(([text, ground, ink, band], n) => {
+    const [x, y, x1, y1] = faceCell('advert', n), w = x1 - x, h = y1 - y;
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    c.fillStyle = ground; c.fillRect(x, y, w, h); c.fillStyle = band;
+    if (n === 5) for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(x + k * 32 - 10, y + h); c.lineTo(x + k * 32 + 4, y + h); c.lineTo(x + k * 32 + 46, y); c.lineTo(x + k * 32 + 32, y); c.fill(); }
+    else if (n % 2) c.fillRect(x, y + h - 14, w, 8); else { c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + 44, y + h); c.lineTo(x + 22, y); c.lineTo(x, y); c.fill(); }
+    if (text) word(text, x + w / 2 + (n % 2 ? 0 : 12), y + h * 0.47, 32, ink, n % 2 ? 146 : 112);
+    // (rain and dust down it)
+    for (let k = 0; k < 14; k++) { c.fillStyle = k % 3 ? 'rgba(70,60,50,0.05)' : 'rgba(255,255,255,0.05)'; c.fillRect(x + (k * 47) % w, y, 3 + (k * 7) % 9, h); }
+    c.restore();
+  });
+  // the tall banner: rose cloth, a darker foot, two rings
+  { const g = c.createLinearGradient(0, 450, 0, 702); g.addColorStop(0, '#c9707f'); g.addColorStop(0.7, '#b04f62'); g.addColorStop(1, '#8f3f55'); c.fillStyle = g; c.fillRect(342, 448, 170, 256); c.strokeStyle = 'rgba(244,226,226,0.8)'; for (const [r, w] of [[52, 9], [32, 4]]) { c.lineWidth = w; c.beginPath(); c.arc(427, 540, r, 0, 7); c.stroke(); } word('AHVENISTO', 427, 640, 26, '#f3e6e4', 146); for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(30,10,30,0.06)'; c.fillRect(342 + k * 19, 448, 9, 256); } }
 }
 
 export function createAhvenisto(scene, world, { shadows = true, phone = false, sound = null } = {}) {
@@ -393,6 +432,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         }
       }
       yield* driftPaint(strip, P);
+      yield* placeMarks(strip, P, NORM, edgeAt);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
@@ -454,7 +494,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     if (FIN_BAKE && !phone) {
       kit.rail = yield* furnitureUnit('rail', 'metal', 2, { kind: 'rail', tex: wearTex }); kit.wall = yield* furnitureUnit('wallblock', 'concrete', 3, { kind: 'wall', tex: wearTex });
       kit.tyres = yield* furnitureUnit('tyres', 'concrete'); kit.fence = yield* furnitureUnit('fencepost', 'metal');
-      kit.lamp = yield* furnitureUnit('lamppost', 'metal'); kit.marshal = yield* furnitureUnit('marshal', 'metal');
+      kit.lamp = yield* furnitureUnit('lamppost', 'metal');
     }
     hitsAt = hits.map((h) => [h.s, h.run.kind || 'rail', Math.round(h.at)]);
     // (where cars hit the barriers, src/world/hml/wear.js: scrapes in other cars' paint and a tyre's smear over 8 or 9 m, the
@@ -467,6 +507,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       h.away = -trackSide(q[k], -(q[k + 1][1] - q[k][1]) / l, (q[k + 1][0] - q[k][0]) / l);
     }
     const NEAR = 120, STRETCH = 72, runs = [];
+    // (a rail over the bridge or the tunnel stands on the deck, or hard by its edge at its height, not on the road under it)
+    const tops = (world.vectors?.decks || []).filter((d) => d.n?.startsWith('Ahvenisto')).map(deckUnder);
+    const footAt = (run, x, z) => { const h = world.heightAt(x, z); if (run.deck) for (const f of tops) { const [out, top] = f(x, z); if (out < 1.6) return Math.max(h, top); } return h; };
     for (const run of RUNS) {
       const wall = run.kind === 'wall';
       if (!(wall ? kit.wall : kit.rail)) { runs.push({ run, pts: run.pts, k0: 0, sec0: 0 }); continue; }
@@ -480,20 +523,19 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       }
     }
     for (const { run, pts: q, k0, sec0 } of runs) {
-      const pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = wall && run.by === 'photo' && run.from > N / 2, wood = run.by === 'rule';
+      const pos = [], col = [], idx = [], wall = run.kind === 'wall', fence = !!run.fence, wood = run.by === 'wood';
       const fix = { pos: [], col: [], idx: [] };          // (what stands at every distance: the catch fence's posts and wires)
       const unitKit = wall ? kit.wall : kit.rail;
       let nearSphere = null;
       // the run's sections, the same in both forms so that no colour changes as the one gives way to the other: 3 m
-      // panels of the wall (Martin's photos: three slabs in one colour), 2 m of rail, coloured by twos in the wood and by
-      // threes in the stadium
+      // panels of the wall (Martin's photos: three slabs in one colour), 2 m of rail, coloured by twos
       let len = 0;
       for (let i = 1; i < q.length; i++) len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
-      const per = wall ? 1 : wood ? 2 : 3, step = len / Math.max(1, Math.round(len / (wall ? 3 : 2)));
+      const per = wall ? 1 : 2, step = len / Math.max(1, Math.round(len / (wall ? 3 : 2)));
       const tone = new THREE.Color(), chance = (n) => { const v = Math.sin((n + run.from * 7.7) * 91.7) * 43758.55; return v - Math.floor(v); };
       // (each section sun-bleached and dirty by its own chance; hit: where a car struck, darker in the plain shapes too)
       const colourAt = (j) => {
-        const n = Math.floor((sec0 + j) / per + 1e-6), c = wood ? ((Math.floor(n / 2) + run.from) % 5 === 2 ? BLUE : GALV) : run.tone ? (n % 3 ? WHITE : BARE) : n % 2 ? BLUE : WHITE;
+        const n = Math.floor((sec0 + j) / per + 1e-6), c = run.paint === 'dark' ? DARK : run.paint === 'bare' ? CONCRETE : run.tone ? (n % 3 ? WHITE : BARE) : n % 2 ? BLUE : WHITE;
         if (!WEAR) return c;
         const k = 0.86 + 0.14 * chance(n), g = 0.16 * chance(n + 0.5), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         return tone.setRGB((c.r + (l * 1.15 - c.r) * g) * k, (c.g + (l * 1.1 - c.g) * g) * k, (c.b + (l - c.b) * g) * k);
@@ -501,19 +543,19 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       // (how worn its sections are: in stretches, by a slow wave of the run's own, and the places cars hit)
       const mine = hits.filter((h) => h.run === run), sect = wall ? 3 : 2, tile = TILE[wall ? 'wall' : 'rail'], long = tile / sect;
       const wearAt = (j) => {
-        const n = sec0 + j, base = (wood ? 0.42 : 0.6) + 0.3 * Math.sin(n * 0.31 + run.from) * Math.sin(n * 0.083 + 1.7) + 0.16 * (chance(n + 0.25) - 0.5);
+        const n = sec0 + j, base = (wood ? 0.5 : 0.6) + 0.3 * Math.sin(n * 0.31 + run.from) * Math.sin(n * 0.083 + 1.7) + 0.16 * (chance(n + 0.25) - 0.5);
         let hard = 0, from = 0;
         for (const h of mine) { const j0 = Math.floor((h.at - tile * (h.flip ? 0.6 : 0.4)) / sect); if (n >= j0 && n < j0 + long) { hard = h.flip ? -h.hard : h.hard; from = j0 / long; } }
         return [Math.min(1, base + Math.abs(hard) * 0.35), hard, n / long, from];
       };
       const dent = mine.length ? (t) => { let o = 0; for (const h of mine) o += h.away * h.hard * (wall ? 0.05 : 0.17) * Math.exp(-(((sec0 * step + t - h.at) / 2.2) ** 2)); return o; } : null;
       if (unitKit) {
-        const ms = yield* layRun(unitKit, q, q.map(([x, z]) => world.heightAt(x, z)), colourAt, { shadows: shadows && wall, within: NEAR, name: wall ? 'wall' : 'rail', wear: wearTex && wearAt, bend: wearTex && dent, loose: wearTex && wall ? 0.018 : 0 });
+        const ms = yield* layRun(unitKit, q, q.map(([x, z]) => footAt(run, x, z)), colourAt, { shadows: shadows && wall, within: NEAR, name: wall ? 'wall' : 'rail', wear: wearTex && wearAt, bend: wearTex && dent, loose: wearTex && wall ? 0.018 : 0 });
         for (const m of ms) { if (!wall) haze.inAside(m, false); group.add(m); nearSphere = m.boundingSphere; }
       }
       let c = WHITE;
       const quad = (a, b, cc, d, k = c, to = null) => { const t = to || { pos, col, idx }, o = t.pos.length / 3; t.pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) t.col.push(k.r, k.g, k.b); t.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-      const hs = q.map(([x, z]) => world.heightAt(x, z));
+      const hs = q.map(([x, z]) => footAt(run, x, z));
       let along = 0;
       for (let kk = 0; kk + 1 < q.length; kk++) {
         const k = kk + k0;                 // (the point's number in its whole run: the fence's posts and lamps go by it)
@@ -607,6 +649,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     // (the fence's and the lamps' posts as Blender units, one shape each at every distance: 80 and 140 triangles)
     if (fences.length) for (const m of placeUnits(kit.fence, fences, { within: 260, name: 'fence post' })) { haze.inAside(m, false); group.add(m); }
     if (lamps.length) for (const m of placeUnits(kit.lamp, lamps, { shadows, within: 500, name: 'lamp post' })) group.add(m);
+    // (the high white fences' mesh with it, seen.js)
+    if (LIFE) seenMesh(world, (a, b, c, d) => { const o = mesh.pos.length / 3; mesh.pos.push(...a, ...b, ...c, ...d); mesh.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); });
     if (mesh.idx.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(mesh.pos, 3));
@@ -631,7 +675,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     // photo of the first right and the air photo's dark band along that rail): stacks four high, blue and white in turn,
     // from 190 to 245 m, against the rail (whose box stops a car), so a car touches tyres first
     {
-      const run = RAILS.runs.find((r) => r.by === 'photo' && r.side === -1 && r.from >= 90 && r.from <= 96);
+      const run = RAILS.runs.find((r) => r.tyres);
       if (run) {
         const list = [], q = run.pts, tyreB = new THREE.Color(0x3d6fc0), tyreW = new THREE.Color(0xe8eaec), D = 0.64;
         let carry = 0, n = 0;
@@ -661,26 +705,14 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         });
       }
     }
-    // ---- the marshal posts and the two boards (FURN, placed in ahvenistoWorld): one small picture for the boards' faces
-    // and the posts' numbers, painted once; the steel in one merged piece
+    // ---- the boards' faces and the marshals' numbers (FURN, placed in ahvenistoWorld, and seen.js): one small picture,
+    // painted once: the place's name, three track boards, the numbers, six boards of made-up trades and a banner
     if (FURN && (FURN.posts.length || FURN.signs.length)) {
-      const S = Math.round(512 * paintScale()), cv = document.createElement('canvas');
-      cv.width = cv.height = S;
+      const K = paintScale(), cv = document.createElement('canvas');
+      cv.width = Math.round(512 * K); cv.height = Math.round(FACE_H * K);
       const c = cv.getContext('2d');
-      c.scale(S / 512, S / 512);
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      for (const [y, text] of [[0, 'AHVENISTO'], [128, 'HÄMEENLINNA']]) {
-        c.fillStyle = '#eef0f2'; c.fillRect(0, y, 512, 128);
-        c.fillStyle = '#2c5fae'; c.fillRect(0, y + 102, 512, 26);
-        c.font = 'bold 66px sans-serif'; c.fillText(text, 256, y + 52, 470);
-      }
-      const CW = 512 / 6;
-      for (let n = 1; n <= 24; n++) {
-        const x = ((n - 1) % 6) * CW, y = 256 + Math.floor((n - 1) / 6) * 64;
-        c.fillStyle = '#f2f2ef'; c.fillRect(x + 2, y + 2, CW - 4, 60);
-        c.strokeStyle = '#1e1e1e'; c.lineWidth = 4; c.strokeRect(x + 6, y + 6, CW - 12, 52);
-        c.fillStyle = '#141414'; c.font = 'bold 40px sans-serif'; c.fillText(String(n), x + CW / 2, y + 33);
-      }
+      c.scale(cv.width / 512, cv.height / FACE_H);
+      paintFaces(c);
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
       const face = { pos: [], uv: [], idx: [] }, steel = { pos: [], col: [], idx: [] };
@@ -688,7 +720,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       const faceQuad = (x, y, z, fx, fz, w, h, u0, u1, t0, t1) => {
         const ax = -fz * w / 2, az = fx * w / 2, o = face.pos.length / 3;       // (a: the viewer's left)
         face.pos.push(x + ax, y, z + az, x - ax, y, z - az, x - ax, y + h, z - az, x + ax, y + h, z + az);
-        face.uv.push(u0 / 512, 1 - t1 / 512, u1 / 512, 1 - t1 / 512, u1 / 512, 1 - t0 / 512, u0 / 512, 1 - t0 / 512);
+        face.uv.push(u0 / 512, 1 - t1 / FACE_H, u1 / 512, 1 - t1 / FACE_H, u1 / 512, 1 - t0 / FACE_H, u0 / 512, 1 - t0 / FACE_H);
         face.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
       };
       const sq = (a, b, cc, d, k) => { const o = steel.pos.length / 3; steel.pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) steel.col.push(k.r, k.g, k.b); steel.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
@@ -698,7 +730,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         for (let e = 0; e < 4; e++) { const p = q[e], r = q[(e + 1) % 4]; sq([p[0], cy, p[1]], [r[0], cy, r[1]], [r[0], cy + h, r[1]], [p[0], cy + h, p[1]], k); }
         sq([q[0][0], cy + h, q[0][1]], [q[1][0], cy + h, q[1][1]], [q[2][0], cy + h, q[2][1]], [q[3][0], cy + h, q[3][1]], k);
       };
-      const GREY = new THREE.Color(0x8d939b), ORANGE = new THREE.Color(0xe0783a);
+      const GREY = new THREE.Color(0x8d939b);
       for (const b of FURN.signs) {
         const y = world.heightAt(b.x, b.z);
         box(b.x, y + b.foot, b.z, b.w + 0.1, b.h + 0.1, 0.1, GREY, b.fx, b.fz);                    // the panel's back
@@ -706,15 +738,11 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         faceQuad(b.x + b.fx * 0.07, y + b.foot + 0.05, b.z + b.fz * 0.07, b.fx, b.fz, b.w, b.h, 0, 512, b.row * 128, b.row * 128 + 128);
       }
       for (const p of FURN.posts) {
-        const y = world.heightAt(p.x, p.z), n = p.num - 1, u0 = (n % 6) * CW, t0 = 256 + Math.floor(n / 6) * 64;
-        if (kit.marshal) { faceQuad(p.x + p.fx * 0.085, y + 1.77, p.z + p.fz * 0.085, p.fx, p.fz, 0.62, 0.46, u0 + 2, u0 + CW - 2, t0 + 2, t0 + 62); continue; }
-        box(p.x, y - 0.3, p.z, 0.09, 2.5, 0.09, POST, p.fx, p.fz);                                // the post
-        box(p.x + p.fx * 0.06, y + 1.75, p.z + p.fz * 0.06, 0.66, 0.5, 0.03, GREY, p.fx, p.fz);   // the plate's back
-        faceQuad(p.x + p.fx * 0.085, y + 1.77, p.z + p.fz * 0.085, p.fx, p.fz, 0.62, 0.46, u0 + 2, u0 + CW - 2, t0 + 2, t0 + 62);
-        // the flag box at its foot, orange as the marshals' kit
-        box(p.x - p.fz * 0.5, y - 0.05, p.z + p.fx * 0.5, 0.5, 0.45, 0.35, ORANGE, p.fx, p.fz);
+        const y = world.heightAt(p.x, p.z), [u0, t0, u1, t1] = numberCell(p.num);
+        if (!LIFE) for (const sg of [-1, 1]) box(p.x - p.fz * sg * 1.25, y - 0.2, p.z + p.fx * sg * 1.25, 0.06, 2.5, 0.06, WHITE, p.fx, p.fz);       // (the frame itself: seen.js)
+        faceQuad(p.x + p.fx * 0.06, y + 1.71, p.z + p.fz * 0.06, p.fx, p.fz, 0.8, 0.46, u0, u1, t0, t1);
       }
-      if (kit.marshal) for (const m of placeUnits(kit.marshal, FURN.posts.map((p) => [p.x, world.heightAt(p.x, p.z), p.z, Math.atan2(p.fx, p.fz)]), { shadows, within: 260, name: 'marshal post', per: 1 })) group.add(m);
+      if (LIFE) seenFaces(world, (x, y, z, fx, fz, w, h, kind, n) => { const [u0, t0, u1, t1] = faceCell(kind, n); faceQuad(x, y, z, fx, fz, w, h, u0, u1, t0, t1); });
       const gs = new THREE.BufferGeometry();
       gs.setAttribute('position', new THREE.Float32BufferAttribute(steel.pos, 3));
       gs.setAttribute('color', new THREE.Float32BufferAttribute(steel.col, 3));
@@ -749,7 +777,11 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
           const x = e[0] + n[0] * d, z = e[1] + n[1] * d;
           pos.push(x, floor(x, z, i) - kerbHeight(x, z) + 0.025 + up, z);   // (the ground under the kerb, not its rise)
           // (its paint as old as the kerb: some fresh, some gone pale; worn most in its middle, where the bend's apex is)
-          old.setRGB(k.r + (0.62 - k.r) * worst.pale, k.g + (0.61 - k.g) * worst.pale, k.b + (0.6 - k.b) * worst.pale); col.push(old.r, old.g, old.b);
+          // (the white greys a little; the blue wears through to the white and the concrete under it, a stripe more than the next:
+          // in Martin's recording of 23 Dec 2026 the kerbs read as white with a little blue left)
+          const f = k === BLUE ? Math.min(0.94, worst.blue + 0.3 * worst.stripe) : worst.pale;
+          if (k === BLUE) old.setRGB(k.r + (0.7 - k.r) * f, k.g + (0.71 - k.g) * f, k.b + (0.73 - k.b) * f); else old.setRGB(k.r + (0.62 - k.r) * f, k.g + (0.61 - k.g) * f, k.b + (0.6 - k.b) * f);
+          col.push(old.r, old.g, old.b);
           const t = Math.min(1, Math.max(0, (s - worst.a) / (worst.b - worst.a)));
           wr.push(worst.k * (0.5 + 0.5 * Math.sin(Math.PI * t)), 0, s * 2 / TILE.kerb + worst.a * 0.37, 1 - Math.max(0, d) / KERB_W);
         }
@@ -759,7 +791,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       let worst = null;
       for (const [side, a, b] of KERBS) {
         const c = Math.sin(a * 12.9898 + side) * 43758.5453, u = c - Math.floor(c);
-        worst = { a, b, k: WEAR ? 0.72 + 0.28 * u : 0, pale: WEAR ? 0.05 + 0.27 * ((u * 7.3) % 1) : 0 };
+        worst = { a, b, k: WEAR ? 0.72 + 0.28 * u : 0, pale: WEAR ? 0.05 + 0.2 * ((u * 7.3) % 1) : 0, blue: WEAR ? 0.38 + 0.27 * ((u * 7.3) % 1) : 0, stripe: 0 };
         let along = 0, stripe = 0, last = row(a, side, a, WHITE, -1);
         for (let s = a; s < b - 1e-9; s += 0.25) {
           const t = Math.min(s + 0.25, b), e = edgeAt(s, side), f = edgeAt(t, side);
@@ -769,6 +801,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
             stripe++;
             const at = s + (t - s) * ((stripe * KERB_STRIPE - along) / len);
             last = row(at, side, a, stripe % 2 ? WHITE : BLUE, last);
+            worst.stripe = WEAR ? Math.abs(Math.sin(stripe * 12.9898 + a) * 43758.5453) % 1 : 0;
             last = row(at, side, a, stripe % 2 ? BLUE : WHITE, -1);
           }
           along += len;
@@ -926,37 +959,55 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     if (WALLS.length) {
       WALLS = fitWings(world);
       world.addPiers(WALLS.filter((w) => w[10]).map(pierOf));
-      const pos = [], idx = [];
-      const quad = (a, b, c, d) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-      for (const [ax, az, bx, bz, ra, rb, ta, tb, nx, nz] of WALLS) {
+      const pos = [], idx = [], col = [], GREY = new THREE.Color(0xb9b4bd), EARTH = new THREE.Color(0x8d7a66), PALE = new THREE.Color(0xa79a8a), TURF = new THREE.Color(0x7d8259);
+      const quad = (a, b, c, d, k = GREY, k2 = k) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); for (let j = 0; j < 4; j++) { const q = j < 2 ? k : k2; col.push(q.r, q.g, q.b); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+      WALLS.forEach(([ax, az, bx, bz, ra, rb, ta, tb, nx, nz, wing, bridge], i) => {
+        if (bridge && !wing) {
+          // (under the bridge no wall but the bank itself, brown and trodden, up to a sill under the deck (the recordings of
+          // 23 Dec 2026), its slanted legs before it from seen.js; what stops a car is the line it always was)
+          const at = (x, z, o, y) => [x + nx * o, y, z + nz * o];
+          quad(at(ax, az, 0.5, ra - 0.12), at(bx, bz, 0.5, rb - 0.12), at(bx, bz, 1.75, tb - 0.8), at(ax, az, 1.75, ta - 0.8), EARTH, PALE);
+          quad(at(ax, az, 1.75, ta - 0.8), at(bx, bz, 1.75, tb - 0.8), at(bx, bz, 1.75, tb), at(ax, az, 1.75, ta));
+          const w0 = WALLS[i - 1], w1 = WALLS[i + 1];
+          if (!w0 || w0[10] || w0[2] !== ax) quad(at(ax, az, 0.4, ra - 0.6), at(ax, az, 2.3, ra - 0.6), at(ax, az, 2.3, ta), at(ax, az, 1.6, ta), EARTH, PALE);
+          if (!w1 || w1[10] || w1[0] !== bx) quad(at(bx, bz, 0.4, rb - 0.6), at(bx, bz, 2.3, rb - 0.6), at(bx, bz, 2.3, tb), at(bx, bz, 1.6, tb), EARTH, PALE);
+          return;
+        }
+        if (bridge) {
+          // (and past the deck the bank goes on down to the road as earth and thin grass, no wall)
+          const back = (x, z) => [x + nx * 2.1, world.heightAt(x + nx * 2.1, z + nz * 2.1) + 0.04, z + nz * 2.1];
+          quad([ax + nx * 0.3, ra - 0.2, az + nz * 0.3], [bx + nx * 0.3, rb - 0.2, bz + nz * 0.3], back(bx, bz), back(ax, az), EARTH, TURF);
+          return;
+        }
         quad([ax, ra - 0.6, az], [bx, rb - 0.6, bz], [bx, tb, bz], [ax, ta, az]);
         quad([ax, ta, az], [bx, tb, bz], [bx + nx * 0.5, tb, bz + nz * 0.5], [ax + nx * 0.5, ta, az + nz * 0.5]);
-      }
+      });
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.setIndex(idx);
       g.computeVertexNormals();
       metreUV(g, 'concrete');
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xb9b4bd, map: concrete.map, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(g, grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), 'concrete'));
       m.name = 'ahvenisto abutments'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
       group.add(m);
     }
     yield;
     // ---- the stadium's buildings and stands (src/world/hml/paddock.js)
     yield* buildPaddock(world, group, { shadows, phone });
-    // ---- the race weekend: the paddock's teams, spectators, flags, boulders, swans (src/world/hml/life.js)
-    if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, posts: FURN?.posts, pit: RAILS.runs.find((r) => r.kind === 'wall' && r.from > N / 2), stand: STAND, boxes: paddockSolids(), phone, shadows });
+    // ---- the race weekend: the paddock's tents and vans, flags, boulders, swans (src/world/hml/life.js)
+    if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows });
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
     if (LEAVES) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)
     // ---- the tall grass along both edges, lit as the ground (src/world/rpl/tallgrass.js; the circuit look, Martin's list of
     // 21 Dec 2026): from just past the white line or a kerb's far side, only on the map's grass (not the paddock, the pit
-    // lane or the other road at the crossing) and where the photo is green; as Audru's, 0.5 of the tufts for a longer lap
+    // lane or the other road at the crossing) and where the photo is green; as Audru's, 0.5 of the tufts for a longer lap, and short: the strip is mown
     if (RICH_LOOK) {
       const kerbOut = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
       for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbOut[side][i % N] = 1;
       const begins = (side, f) => { const k = Math.round(f) % N; return kerbOut[side][k] ? TARMAC_OUT + KERB_W + 0.1 : TARMAC_OUT + 0.06; };
-      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.5, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.9, green: true });
+      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.5, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.55, green: true });
       // reeds round the pond inside the bend at 1,300 to 1,500 m (ChatGPT's review of 21 Dec 2026: "low reeds and an
       // irregular water edge"; the water itself is the bake's, tools/fin/bake.py): the same tufts, taller and thicker,
       // on the bank's first metres, the ring of the open water in src/world/hml/ahvenisto-pond.json
@@ -971,7 +1022,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     resetCones() { cone?.reset(); },
     info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null }),
     update(car) {
-      if (car && (life || leaves)) { const now = performance.now(); lifeTick(car, now); leafTick(car, now); }
+      if (car && (life || leaves)) { const now = performance.now(); lifeTick(now); leafTick(car, now); }
       if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) line.update(car);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 900) return;
       if (![[60, 50], [-135, 120], [-400, 300], [100, 300]].every((q) => world.ready(q[0], q[1]))) return;

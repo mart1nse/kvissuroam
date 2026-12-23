@@ -5,7 +5,8 @@ hollow under the laulukaar etc"). The map had the arch as one closed house, its 
 
 Measured in the arch's own frame from the Land Board's low laser flight of 2024 (the roof is a polynomial fitted to its
 points, 3 cm off on average; every row of steps and benches, each wall's top and the bridge's edges are read from them) and
-from its slanted air photos of October 2021 and May 2024. None of those are in the repo.
+from its slanted air photos of October 2021 and May 2024; what is under the arch after two photographs from the benches (2012 and
+2014, Wikimedia Commons): dark red-brown boards between a light grid. None of those are in the repo.
 The frame: u away from the benches, to the back (azimuth 39.6 degrees), v to the right as seen from the benches, y the map's height;
 O, U and V below are the map's places of it. Everything but the bridge's ends and the houses is the same on both sides of v = 0.
 
@@ -24,11 +25,12 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tln', 'blender'))
 import parts
-from parts import Kit, ROOT, dim, facade, mixed, opening, write
+from parts import BVHTree, Kit, ROOT, Vector, dim, facade, mixed, opening, write
 
 O, U, V = (240.919, 1990.933), (0.63777, -0.77023), (0.77023, 0.63777)
 Y0 = 8.0
-WHITE, WHITE2, SOFFIT, STEP, RISE, FLOOR, ROOF, BAND = 0xf1efea, 0xe3e1db, 0xdcdad4, 0xd8d3c8, 0xb9b4aa, 0xdedace, 0xb4c1cc, 0x9aa3a8
+WHITE, WHITE2, SOFFIT, STEP, RISE, FLOOR, ROOF, BAND = 0xf1efea, 0xe3e1db, 0xdcdad4, 0xdcd7cc, 0xc2bdb2, 0xdedace, 0xb4c1cc, 0x9aa3a8
+BOARDS, BOARDS2, GRID = 0xa06c46, 0x8a5838, 0xdccfbe
 WOOD, WOODF, IRON, GLASS, DARK, FELT, METAL, VAULT, STONE = 0xb98a6a, 0x9c7055, 0xe6e6e4, 0x43525f, 0x55585c, 0x5d6167, 0x9fb1be, 0x8fb4d0, 0xc9c3b7
 rnd = random.Random(17)
 rad, deg = math.radians, math.degrees
@@ -49,6 +51,7 @@ def round10(T, a):
     p0, p1, p2, p3 = g(i - 1), g(i), g(i + 1), g(i + 2)
     return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)))
 edge, edgey = (lambda a: round10(EDGE, a)), (lambda a: round10(EDGEY, a))
+spread = lambda a, b, n: [a + (b - a) * i / n for i in range(n + 1)]
 def at(a, r): return r * math.cos(rad(a)), r * math.sin(rad(a))
 def polar(u, v): return deg(math.atan2(v, u)), math.hypot(u, v)
 RIM, THICK = 1.5, 1.0
@@ -110,6 +113,13 @@ def post(u, v, hu, hv, top): POSTS.append([round(q, 2) for q in (u, v, hu, hv, t
 
 
 # ---------------------------------------------------------------- the arch
+def lean(faces):
+    """The underside has the light that comes back up from the stage before it: its corners look out to the benches a little."""
+    for f in faces:
+        if not f.smooth: f.smooth = [f.n] * len(f.p)
+        for i, n in enumerate(f.smooth): q = (n[0] - 1.1, n[1] + 0.75, n[2]); l = math.sqrt(sum(x * x for x in q)); f.smooth[i] = tuple(x / l for x in q)
+
+
 ANG = [i * 5 - 180 for i in range(72)]
 def shell():
     k, f = kit('shell'), kit('shell_fine')
@@ -133,10 +143,9 @@ def shell():
         c = BAND if j == 3 and aa < 77 else ROOF
         return dim(c, 0.95 + 0.07 * math.sin(m[0] * 0.9 + m[1] * 0.53) * math.sin(m[1] * 0.37 + 1.1))
     patch(skin, 'concrete', roofcol, (0, 0, 1), False)
-    def soffit(j, a, m): return lambda u, v, y: dim(SOFFIT, gloom(u, v))
-    first = len(k.f); patch(lambda u, v: skin(u, v) - THICK, 'panels', soffit, (0, 0, -1), True)
-    for f_ in k.f[first:]:                                          # (it has the light that comes back up from the stage before it: its corners look out to the benches a little)
-        for i, n_ in enumerate(f_.smooth): q = (n_[0] - 1.1, n_[1] + 0.75, n_[2]); l = math.sqrt(sum(x * x for x in q)); f_.smooth[i] = tuple(x / l for x in q)
+    def soffit(j, a, m): return lambda u, v, y: dim(mixed(BOARDS, BOARDS2, 0.5 + 0.5 * math.sin(u * 0.9 + 2 * math.sin(v * 0.31))), gloom(u, v))
+    first = len(k.f); patch(lambda u, v: skin(u, v) - THICK, 'boards', soffit, (0, 0, -1), True)
+    lean(k.f[first:])
     # the rim: a fat white tube all round, its section carried along (o: metres in from the outline)
     first = len(k.f); n = 12
     def section(a):
@@ -144,17 +153,21 @@ def shell():
         for q in range(n + 1): t = rad(200 - 300 * q / n); L.append((*at(a, e - 0.95 + 0.95 * math.cos(t)), y - 0.75 + 0.75 * math.sin(t)))
         L.append((*at(a, e - RIM), skin(*at(a, e - RIM)) - THICK))
         return L
-    S = [section(a) for a in ANG]
+    S = [section(a) for a in ANG]; tie = []
     for i, a in enumerate(ANG):
         A, B = S[i], S[(i + 1) % 72]; c = (*at(a + 2.5, edge(a + 2.5) - 0.95), edgey(a + 2.5) - 0.75); w = at(a + 2.5, 1)
         for j in range(len(A) - 1):
             q = [A[j], B[j], B[j + 1], A[j + 1]]; m = [sum(p[z] for p in q) / 4 - c[z] for z in range(3)]
             if j in (0, len(A) - 2):                                    # (the two strips that tie it to the roof's skin and to the underside)
                 t, l = (A[1], A[0]) if j == 0 else (A[-2], A[-1]); dr, dy = math.hypot(*t[:2]) - math.hypot(*l[:2]), t[2] - l[2]; z = 1 if j else -1; m = (w[0] * dy * z, w[1] * dy * z, -dr * z)
+            if j == len(A) - 2: k.face('boards', q, soffit(0, 0, 0), tuple(m), True, uv=[(p[1], p[0] * 1.15) for p in q]); tie.append(k.f[-1]); continue          # (the boards go on to the tube)
             low = min(1, max(0, (0.3 - m[2]) / 0.9))
             k.face('plaster', q, dim(mixed(WHITE, SOFFIT, low), 1 - 0.08 * (i % 9 == 0) * low), tuple(m))
     soften(k.f[first:], 0.7)
-    # its joints, the hatch, the railing inside the mouth's rim and the nine lamps on it
+    for q in tie: q.smooth = [(0.0, -1.0, 0.0)] * len(q.p)
+    lean(tie)
+    grid(f)
+    # its joints, the hatch, the railing inside the mouth's rim, the nine lamps on arms before it and the masts over its middle
     for a in range(-180, 180, 30):
         ring = section(a + 0.4); c = (*at(a + 0.4, edge(a) - 0.95), edgey(a) - 0.75); T = at(a + 90, 1)
         for p, q in zip(ring[1:-1], ring[2:-1]):
@@ -164,9 +177,46 @@ def shell():
     pts = [(*at(a, edge(a) - 2.25), skin(*at(a, edge(a) - 2.25))) for a in range(97, 264, 4)]
     rail(f, pts, 1.1, 1.9, (0.5, 1.0))
     for i in range(9):
-        a = 118 + 124 * i / 8; p = at(a, edge(a) - 0.5); e = at(a + 90, 1); yl = edgey(a) - 1.55
-        turned(f, 'paint', p, e, 0.5, 0.42, yl - 0.42, yl - 0.06, DARK, 't'); turned(f, 'lamp', at(a, edge(a) - 0.62), e, 0.38, 0.26, yl - 0.44, yl - 0.42, 0xffe9c9, 'ta', True)
-        f.bar('paint', (*p, yl - 0.1), (*p, yl + 0.5), 0.07, 0.07, DARK)
+        a = 118 + 124 * i / 8; E, y = edge(a), edgey(a); e = at(a + 90, 1); P = lambda o, h: (*at(a, E + o), y + h)
+        f.tube('paint', [P(-0.9, -0.02), P(-0.4, 0.22), P(0.15, 0.12), P(0.42, -0.45), P(0.42, -0.95)], 0.035, IRON, 4)
+        turned(f, 'paint', at(a, E + 0.42), e, 0.62, 0.34, y - 1.45, y - 0.95, WHITE2, 'b'); turned(f, 'lamp', at(a, E + 0.42), e, 0.54, 0.28, y - 1.46, y - 1.45, 0xffe9c9, 'taz', True)
+    for v in (-2.8, -1.9): f.bar('paint', (-17.0, v, 36.6), (-17.0, v, 38.7), 0.06, 0.06, BAND, 'a')
+    for h in (37.6, 38.65): f.bar('paint', (-17.0, -2.8, h), (-17.0, -1.9, h), 0.05, 0.05, BAND, 'az')
+
+
+def grid(f):
+    """On the boards of the underside: the light strips to the back and across, the lamps' white tubes between them."""
+    B = [q for q in K['shell'].f if q.part == 'boards']; tree = BVHTree.FromPolygons([p for q in B for p in q.p], [list(range(i, i + len(q.p))) for i, q in zip(np.cumsum([0] + [len(q.p) for q in B]).tolist(), B)])
+    def low(u, v, down):
+        for d in (0, 0.011, -0.013, 0.03, -0.05):                    # (a ray right between two boards' faces can miss both)
+            hit = tree.ray_cast(Vector((u + d, 0, v + d)), Vector((0, 1, 0)))[0]
+            if hit: return u, v, hit[1] + Y0 - down
+    def strip(at_, T, w, col, part='paint', down=0.1):
+        """A flat strip along at_(t) over the values T, w wide, up to the tube where it meets it."""
+        past = lambda t, k: math.hypot(*at_(t)) > edge(polar(*at_(t))[0]) - k
+        for k in (1.16, RIM + 0.02):                                # (a point of its own where it leaves the boards for the slant by the tube, and where that ends)
+            N = [T[0]]
+            for a, b in zip(T, T[1:]):
+                if past(a, k) != past(b, k):
+                    i, o = (b, a) if past(a, k) else (a, b)
+                    for _ in range(14): m = (i + o) / 2; i, o = (i, m) if past(m, k) else (m, o)
+                    N.append(i)
+                N.append(b)
+            T = N
+        for a, b in zip(T, T[1:]):
+            p, q = at_(a), at_(b)
+            if past((a + b) / 2, 1.16) or math.dist(p, q) < 0.02: continue
+            l = math.dist(p, q); n = (-(q[1] - p[1]) / l * w / 2, (q[0] - p[0]) / l * w / 2)
+            c = (lambda u, v, y: dim(col, gloom(u, v))) if part == 'paint' else col
+            Q = [low(a[0] + n[0] * z, a[1] + n[1] * z, down) for a, z in ((p, -1), (q, -1), (q, 1), (p, 1))]
+            if all(Q): f.face(part, Q, c, (0, 0, -1), part != 'paint')
+    first = len(f.f)
+    for v in (1.6 * i for i in range(-16, 17)): strip(lambda u: (u, v), spread(-20.4, 21.6, 28), 0.09, GRID)
+    for u in [-17.4 + 2.3 * i for i in range(17)]: strip(lambda v: (u, v), spread(-27.0, 27.0, 30), 0.055, GRID)
+    lean(f.f[first:])
+    for i in (-14, -12, -8, -6, -2, 0, 5, 7, 11, 13): strip(lambda u: (u, 1.6 * i + 0.1), [-9.6, -8.3], 0.16, 0xf6f3ea, 'lamp', 0.2)
+    for s in (-1, 1):
+        for u, v in ((-15.0, 11.0), (-12.0, 17.3), (-8.6, 21.4), (-6.2, 23.2), (-3.4, 24.5), (-0.6, 24.9), (2.2, 24.4), (5.0, 23.2)): strip(lambda t: (u, s * v + t), [-0.55, 0.55], 0.14, 0xf6f3ea, 'lamp', 0.2)
 
 
 # ---------------------------------------------------------------- the singers' steps: rows round a middle out on the stage
@@ -183,7 +233,8 @@ FRONT = R0 + RUN * 8                                                    # (the w
 TIN = meets(FRONT, INNER)
 rowr = lambda k: R0 + RUN * k
 rowy = lambda k: Y1 + RISER * k if k < ROWS else YT
-STANDR, STANDY, STANDN, STANDV = 64.2, 14.6, 12, 18.2                    # (the stand under the arch, over a way 1.3 m wide)
+STANDR, STANDY, STANDN = 64.2, 14.6, 12                                  # (the stand under the arch, over a way 1.3 m wide)
+STANDV = [20.2, 19.85, 19.45, 19.05, 18.6, 18.2] + [12.7] * 7            # (half its width at each row's front edge: from row 6 on a narrower block, a way in on both sides of it)
 DOORS = [(-6.6, -5.0), (5.7, 7.8), (15.7, 17.6)]
 
 
@@ -193,7 +244,6 @@ def arcs(k, part, r0, r1, y0, y1, T0, T1, col, out):
         q = [(*ring(r0, T0[i]), y0), (*ring(r0, T0[i + 1]), y0), (*ring(r1, T1[i + 1]), y1), (*ring(r1, T1[i]), y1)]
         u, v = (q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2
         k.face(part, q, dim(col, gloom(u, v) * (0.96 + 0.05 * rnd.random())), out)
-spread = lambda a, b, n: [a + (b - a) * i / n for i in range(n + 1)]
 
 
 def steps():
@@ -227,9 +277,12 @@ def steps():
         if any(c[0] - 1e-6 < m < c[1] + 1e-6 for c in cuts): continue
         arcs(k, 'concrete', FRONT, FRONT, 8.1, 8.6, [a, b], [a, b], dim(WHITE, 0.86), (-1, 0, 0)); arcs(k, 'concrete', FRONT, FRONT, 8.6, top - 0.12, [a, b], [a, b], WHITE, (-1, 0, 0))
     for a, b in cuts:
-        arcs(k, 'concrete', FRONT, FRONT, 10.45, top - 0.12, [a, b], [a, b], WHITE, (-1, 0, 0)); arcs(k, 'paint', FRONT + 0.4, FRONT + 0.4, 8.1, 10.45, [a, b], [a, b], 0x8d8f90, (-1, 0, 0))
-        arcs(k, 'concrete', FRONT, FRONT + 0.4, 10.45, 10.45, [a, b], [a, b], RISE, (0, 0, -1))
-        for t, s in ((a, 1), (b, -1)): p, q = ring(FRONT, t), ring(FRONT + 0.4, t); k.face('concrete', [(*p, 8.1), (*q, 8.1), (*q, 10.45), (*p, 10.45)], WHITE2, (0, s, 0))
+        arcs(k, 'concrete', FRONT, FRONT, 10.45, top - 0.12, [a, b], [a, b], WHITE, (-1, 0, 0)); arcs(k, 'paint', FRONT + 0.12, FRONT + 0.12, 8.1, 10.45, [a, b], [a, b], 0xc3cbd2, (-1, 0, 0))
+        arcs(k, 'concrete', FRONT, FRONT + 0.12, 10.45, 10.45, [a, b], [a, b], RISE, (0, 0, -1)); m = (a + b) / 2; w = deg(0.015 / FRONT)
+        arcs(f, 'paint', FRONT + 0.1, FRONT + 0.1, 8.1, 10.45, [m - w, m + w], [m - w, m + w], 0x8f989f, (-1, 0, 0))
+        for t, s in ((a, 1), (b, -1)): p, q = ring(FRONT, t), ring(FRONT + 0.12, t); k.face('concrete', [(*p, 8.1), (*q, 8.1), (*q, 10.45), (*p, 10.45)], WHITE2, (0, s, 0))
+    for t in spread(-TIN, TIN, 34)[1:-1]:                            # (the wall's slabs)
+        if not any(c[0] - 0.1 < t < c[1] + 0.1 for c in cuts): w = deg(0.014 / FRONT); arcs(f, 'concrete', FRONT - 0.02, FRONT - 0.02, 8.1, top - 0.12, [t - w, t + w], [t - w, t + w], dim(WHITE, 0.8), (-1, 0, 0))
     a = spread(-TIN, TIN, 14); arcs(k, 'concrete', FRONT - 0.05, FRONT - 0.05, top - 0.12, top + 0.03, a, a, WHITE, (-1, 0, 0)); arcs(k, 'concrete', FRONT - 0.05, FRONT + 0.28, top + 0.03, top + 0.03, a, a, WHITE, (0, 0, 1))
     rail(f, [(*ring(FRONT + 0.12, t), top + 0.03) for t in spread(-TIN, TIN, 20)], 1.0, 1.5, (0.33, 0.66, 1.0))
     for s in (-1, 1): rail(f, [(*ring(rowr(q), s * min(TIN, meets(rowr(q), INNER))), rowy(q)) for q in (0, 2, 4, 6, 7.9)], 0.95, 1.5, (0.5, 1.0))
@@ -267,6 +320,72 @@ def toedge(th):
     return r
 
 
+def stand(k, f):
+    """The stand under the arch: six rows as wide as it is, six more in a narrower block, a way in on each side of that with a
+    ramp up to it from the terrace, the walls round them. Over the last row's wall the trees behind show under the arch."""
+    lim = lambda j: deg(math.asin(STANDV[j] / (STANDR + RUN * j)))
+    for j in range(STANDN):
+        r, r2, y = STANDR + RUN * j, STANDR + RUN * (j + 1), STANDY + RISER * j; w2 = STANDV[j + 1] if j != 5 else 17.8
+        a, b = spread(-lim(j), lim(j), 10), spread(-deg(math.asin(w2 / r2)), deg(math.asin(w2 / r2)), 10)
+        arcs(k, 'concrete', r, r, y - RISER if j else YT, y - 0.045, a, a, RISE if j else WHITE2, (-1, 0, 0)); arcs(k, 'concrete', r, r, y - 0.045, y, a, a, WHITE2, (-1, 0, 0)); arcs(k, 'concrete', r, r2, y, y, a, b, STEP, (0, 0, 1))
+        if j: a = spread(deg(-1.2 / r), deg(1.2 / r), 1); arcs(f, 'concrete', r - 0.38, r - 0.38, y - RISER, y - RISER / 2, a, a, RISE, (-1, 0, 0)); arcs(f, 'concrete', r - 0.38, r, y - RISER / 2, y - RISER / 2, a, a, WHITE2, (0, 0, 1))
+    lit = lambda c: lambda u, v, y: dim(c, gloom(u, v))
+    # the wall behind the last row, its top a low arch
+    rb = STANDR + RUN * STANDN; yb = STANDY + RISER * (STANDN - 1); B = STANDV[-1] + 0.25; a = spread(-deg(math.asin(B / rb)), deg(math.asin(B / rb)), 12); top = lambda p: 19.96 - (p[1] / B) ** 2
+    for p, q in zip(a, a[1:]):
+        A, C, A2, C2 = ring(rb, p), ring(rb, q), ring(rb + 0.3, p), ring(rb + 0.3, q)
+        k.face('plaster', [(*A, yb), (*C, yb), (*C, top(C)), (*A, top(A))], lit(WHITE2), (-1, 0, 0)); k.face('plaster', [(*A2, YT), (*C2, YT), (*C2, top(C)), (*A2, top(A))], lit(WHITE2), (1, 0, 0))
+        k.face('plaster', [(*A, top(A)), (*C, top(C)), (*C2, top(C)), (*A2, top(A))], WHITE, (0, 0, 1))
+    for p, q in zip(a[::2], a[2::2]): wall(ring(rb, p), ring(rb, q), (-1, 0), 19.6, 15.5); wall(ring(rb + 0.3, p), ring(rb + 0.3, q), (1, 0), 19.6, 12.5)
+    for v in (-5.5, 5.5): turned(f, 'paint', (RC + rb - 0.3, v), (0, 1), 0.7, 0.5, 20.2, 20.95, DARK)             # (two loudspeakers hang in the gap)
+    a = spread(-lim(0), lim(0), 8)
+    for p, q in zip(a, a[1:]): wall(ring(STANDR, p), ring(STANDR, q), (-1, 0), STANDY + 0.95, 12.5)
+    rail(f, [(*ring(STANDR + 0.1, t), STANDY) for t in spread(-lim(0), lim(0), 16)], 1.0, 1.5, (0.5, 1.0))
+    r6, yp = STANDR + RUN * 6, STANDY + RISER * 5                    # (where the block begins; the floor of the way in beside it)
+    for s in (-1, 1):
+        # the block's side, its parapet sloping to the front
+        E = [(*ring(r, s * deg(math.asin((B - 0.25) / r))), y) for r, y in ((r6, 17.85), (r6 + 2.3, 18.45), (rb, 18.96))]
+        for p, q in zip(E, E[1:]):
+            k.face('plaster', [(p[0], p[1], yp), (q[0], q[1], yp), q, p], lit(WHITE), (0, -s, 0)); k.face('plaster', [(p[0], p[1] + s * 0.25, YT), (q[0], q[1] + s * 0.25, YT), (q[0], q[1] + s * 0.25, q[2]), (p[0], p[1] + s * 0.25, p[2])], lit(WHITE2), (0, s, 0))
+            k.face('plaster', [p, q, (q[0], q[1] + s * 0.25, q[2]), (p[0], p[1] + s * 0.25, p[2])], WHITE, (0, 0, 1))
+        p = E[0]; k.face('plaster', [(p[0], p[1], yp), (p[0], p[1] + s * 0.25, yp), (p[0], p[1] + s * 0.25, p[2]), p], lit(WHITE), (-1, 0, 0))
+        wall(E[0][:2], E[-1][:2], (0, -s), 18.0, 14.2); wall((E[0][0], E[0][1] + s * 0.25), (E[-1][0], E[-1][1] + s * 0.25), (0, s), 18.6, 12.5)
+        # the wall round the wide rows, from the front in along the way behind them: (row, v, its top)
+        W = [(0, 20.2, 16.2), (2, 19.45, 17.1), (4, 18.6, 18.1), (5.05, 18.1, 18.6), (5.65, 17.5, 18.62), (6, 16.5, 18.62), (6, 14.1, 18.62)]
+        line = [ring(STANDR + RUN * j, s * deg(math.asin(v / (STANDR + RUN * j)))) for j, v, _ in W]; T = [w[2] for w in W]
+        def off(d):
+            """The wall's line set out by d."""
+            L = []
+            for i, p in enumerate(line):
+                a, b = line[max(0, i - 1)], line[min(len(line) - 1, i + 1)]; l = math.dist(a, b); n = (-(b[1] - a[1]) / l, (b[0] - a[0]) / l); n = n if n[0] + n[1] * s > 0 else (-n[0], -n[1]); L.append((p[0] + n[0] * d, p[1] + n[1] * d))
+            return L
+        def run(L, M, foot, foot2, tops, col):
+            """A wall between the lines L (the stand's side) and M, its feet and its top given at each point."""
+            for i in range(len(L) - 1):
+                c = (M[i][0] - L[i][0] + M[i + 1][0] - L[i + 1][0], M[i][1] - L[i][1] + M[i + 1][1] - L[i + 1][1]); m = math.hypot(*c); c = (c[0] / m, c[1] / m)
+                k.face('plaster', [(*L[i], foot[i]), (*L[i + 1], foot[i + 1]), (*L[i + 1], tops[i + 1]), (*L[i], tops[i])], lit(col), (-c[0], -c[1], 0)); k.face('plaster', [(*M[i], foot2[i]), (*M[i + 1], foot2[i + 1]), (*M[i + 1], tops[i + 1]), (*M[i], tops[i])], lit(col), (*c, 0))
+                k.face('plaster', [(*L[i], tops[i]), (*L[i + 1], tops[i + 1]), (*M[i + 1], tops[i + 1]), (*M[i], tops[i])], WHITE, (0, 0, 1))
+            for i, j in ((0, 1), (-1, -2)): k.face('plaster', [(*L[i], min(foot[i], foot2[i])), (*M[i], min(foot[i], foot2[i])), (*M[i], tops[i]), (*L[i], tops[i])], lit(col), (L[i][0] - L[j][0], L[i][1] - L[j][1], 0))
+        N = len(line); run(line, off(0.28), [YT] * N, [YT] * N, T, WHITE)
+        # the ramp behind it, up from the terrace to the way in, and its low outer wall
+        S = [0.0]
+        for p, q in zip(line, line[1:]): S.append(S[-1] + math.dist(p, q))
+        Y = [YT + 0.02 + (yp - YT - 0.02) * min(1, max(0, (x - 1.2) / (S[-1] - 1.2))) for x in S]; I, M = off(0.28), off(1.75)
+        for i in range(N - 1): k.face('concrete', [(*I[i], Y[i]), (*I[i + 1], Y[i + 1]), (*M[i + 1], Y[i + 1]), (*M[i], Y[i])], lit(FLOOR), (0, 0, 1))
+        run(M, off(1.97), Y, [YT] * N, [y + 0.95 for y in Y], WHITE2)
+        # the way in: its floor beside the block, and the dark wall at its end
+        v0, q = B, 14.1; r9 = math.hypot(M[-1][0] - RC, M[-1][1]); F = lambda r, v: ring(r, s * deg(math.asin(v / r)))
+        k.face('concrete', [(*F(r6, v0), yp), (*F(r6, q), yp), (*F(r9, q), yp), (*F(r9, v0), yp)], lit(dim(FLOOR, 0.8)), (0, 0, 1))
+        for r, o, y0 in ((r9, -1, yp), (r9 + 0.22, 1, YT)): k.face('plaster', [(*F(r, v0), y0), (*F(r, q), y0), (*F(r, q), yp + 0.95), (*F(r, v0), yp + 0.95)], dim(WHITE2, 0.5 if o < 0 else 0.8), (o, 0, 0))
+        k.face('plaster', [(*F(r9, v0), yp + 0.95), (*F(r9, q), yp + 0.95), (*F(r9 + 0.22, q), yp + 0.95), (*F(r9 + 0.22, v0), yp + 0.95)], WHITE2, (0, 0, 1))
+        # what a car stops at: the wide wall from the rows and from outside, the ramp's outer wall and its open foot
+        for i in (0, 2, 4): wall(line[i], line[i + 2], (-0.3, -s), T[i + 2], 14.2)
+        M2 = off(1.97)
+        for i in (0, 2, 4): wall(M2[i], M2[i + 2], (0.3, s), Y[i + 2] + 0.9, 12.5)
+        wall(M2[-1], F(r9 + 0.22, v0), (1, 0), yp + 0.9, 12.5)
+        wall(line[0], M2[0], (-1, 0), 16.0, 12.5)
+
+
 def hall():
     """What is under and behind the arch: the way behind the steps, the stand, the house under them with its windows, its low
     wing at the back, the blades that carry the arch there, the lattice towers at the front."""
@@ -278,30 +397,7 @@ def hall():
     for s in (-1, 1):                                                # (by the towers, out to the bridge)
         e = (2.95, s * 27.05, YT); p = [(*ring(rowr(ROWS), s * t), YT) for t in spread(23.1, meets(rowr(ROWS), SIDE, 0.1), 3)] + [(-5.5, s * 27.0, YT)]
         for a, b in zip(p, p[1:]): k.face('concrete', [e, a, b], FLOOR, (0, 0, 1))
-    # the stand, between two white walls, and the wall behind it up to the arch
-    lim = lambda r: deg(math.asin(STANDV / r))
-    for j in range(STANDN):
-        r, r2, y = STANDR + RUN * j, STANDR + RUN * (j + 1), STANDY + RISER * j; a, b = spread(-lim(r), lim(r), 10), spread(-lim(r2), lim(r2), 10)
-        arcs(k, 'concrete', r, r, y - RISER if j else YT, y - 0.045, a, a, RISE if j else WHITE2, (-1, 0, 0)); arcs(k, 'concrete', r, r, y - 0.045, y, a, a, WHITE2, (-1, 0, 0)); arcs(k, 'concrete', r, r2, y, y, a, b, STEP, (0, 0, 1))
-    rb = STANDR + RUN * STANDN; yb = STANDY + RISER * (STANDN - 1); a = spread(-lim(rb), lim(rb), 12)
-    for i, (p, q) in enumerate(zip(a, a[1:])):
-        A, B = ring(rb, p), ring(rb, q)
-        if i in (3, 8): k.face('paint', [(*A, yb), (*B, yb), (*B, yb + 2.1), (*A, yb + 2.1)], 0x7d858c, (-1, 0, 0)); k.face('plaster', [(*A, yb + 2.1), (*B, yb + 2.1), (*B, under(*B) + 0.05), (*A, under(*A) + 0.05)], dim(WHITE2, 0.7), (-1, 0, 0))
-        else: k.face('plaster', [(*A, yb), (*B, yb), (*B, under(*B) + 0.05), (*A, under(*A) + 0.05)], dim(WHITE2, 0.7), (-1, 0, 0))
-        A, B = ring(rb + 0.3, p), ring(rb + 0.3, q); k.face('plaster', [(*A, YT), (*B, YT), (*B, under(*B) + 0.05), (*A, under(*A) + 0.05)], dim(WHITE2, 0.78), (1, 0, 0))
-    for s in (-1, 1):
-        w = [ring(STANDR + RUN * j, s * lim(STANDR + RUN * j)) for j in range(0, STANDN + 1, 2)]
-        for j, (p, q) in enumerate(zip(w, w[1:])):
-            y0, y1 = STANDY + RISER * 2 * j + 0.95, STANDY + RISER * 2 * (j + 1) + 0.95
-            for o, d in ((0.25, 1), (0.0, -1)): k.face('plaster', [(p[0], p[1] + s * o, YT), (q[0], q[1] + s * o, YT), (q[0], q[1] + s * o, y1), (p[0], p[1] + s * o, y0)], lambda u, v, y: dim(WHITE, gloom(u, v)), (0, s * d, 0))
-            k.face('plaster', [(*p, y0), (*q, y1), (q[0], q[1] + s * 0.25, y1), (p[0], p[1] + s * 0.25, y0)], WHITE, (0, 0, 1))
-        k.face('plaster', [(*w[0], YT), (w[0][0], w[0][1] + s * 0.25, YT), (w[0][0], w[0][1] + s * 0.25, STANDY + 0.95), (*w[0], STANDY + 0.95)], WHITE, (-1, 0, 0))
-        wall(w[0], w[-1], (0, s), 17.5, 12.5)
-        wall(w[0], w[-1], (0, -s), 17.5, 14.2)
-    for p, q in zip(a[::2], a[2::2]): wall(ring(rb, p), ring(rb, q), (-1, 0), 22.0, 15.5); wall(ring(rb + 0.3, p), ring(rb + 0.3, q), (1, 0), 20.0, 12.5)
-    a = spread(-lim(STANDR), lim(STANDR), 8)
-    for p, q in zip(a, a[1:]): wall(ring(STANDR, p), ring(STANDR, q), (-1, 0), STANDY + 0.95, 12.5)
-    rail(f, [(*ring(STANDR + 0.1, t), STANDY) for t in spread(-lim(STANDR), lim(STANDR), 16)], 1.0, 1.5, (0.5, 1.0))
+    stand(k, f)
     # the house under it: its round wall, windows two by two on two floors, a cornice, and the parapet round the terrace
     A = [84, 74, 64, 54, 44, 34, 25]
     for s in (-1, 1):
@@ -334,15 +430,15 @@ def hall():
     soften(k.f[first:], 0.9)
     for (v0, y0), (v1, y1) in zip(bow, bow[1:]): k.face('plaster', [(27.02, v0, 18.5), (27.02, v1, 18.5), (27.02, v1, y1), (27.02, v0, y0)], WHITE, (1, 0, 0)); k.face('paint', [(27.5, v0, y0 - 0.16), (27.5, v1, y1 - 0.16), (27.5, v1, y1 + 0.01), (27.5, v0, y0 + 0.01)], METAL, (1, 0, 0))
     ROOFS.append([18.4, 27.4, -6.7, 6.7, 19.3]); ROOFS.append([18.6, 24.4, -10.6, 10.6, 17.3])
-    # the white blades between the terrace and the arch
+    # white slabs that slope from the parapet up under the arch, and two short piers on the low wing's roof
     for s in (-1, 1):
-        for a, w in ((66, 0.35), (52, 1.0), (37, 0.45), (28, 0.45)):
-            e, d = at(s * a, 1), at(s * a + 90, w / 2); r0, r1, t0, t1 = podium(a) - 2.3, podium(a) - 0.3, edge(a) - 2.7, edge(a) - 0.7
-            y0, y1 = under(e[0] * t0, e[1] * t0) + 0.15, under(e[0] * t1, e[1] * t1) + 0.15
-            Q = [(e[0] * r0, e[1] * r0, YT), (e[0] * r1, e[1] * r1, YT), (e[0] * t1, e[1] * t1, y1), (e[0] * t0, e[1] * t0, y0)]
-            for z in (-1, 1): k.face('plaster', [(p[0] + d[0] * z, p[1] + d[1] * z, p[2]) for p in Q], WHITE, (d[0] * z, d[1] * z, 0))
-            for (p, q), o in ((((Q[0], Q[3])), -1), ((Q[1], Q[2]), 1)): k.face('plaster', [(p[0] - d[0], p[1] - d[1], p[2]), (p[0] + d[0], p[1] + d[1], p[2]), (q[0] + d[0], q[1] + d[1], q[2]), (q[0] - d[0], q[1] - d[1], q[2])], WHITE, (e[0] * o, e[1] * o, 0))
-            post((r0 + r1) / 2 * e[0], (r0 + r1) / 2 * e[1], 0.8, 0.5, 19.0)
+        e, d = at(s * 52, 1), at(s * 52 + 90, 0.5); r0, r1 = podium(52) - 4.2, podium(52) + 0.05; Q = [(r0, 16.1), (r1, 15.05), (r1, 14.85), (r0, 15.9)]
+        P = lambda q, z: (e[0] * q[0] + d[0] * z, e[1] * q[0] + d[1] * z, q[1])
+        for (a, b), o in (((Q[0], Q[1]), (0, 0, 1)), ((Q[2], Q[3]), (0, 0, -1)), ((Q[1], Q[2]), (*e, 0)), ((Q[3], Q[0]), (-e[0], -e[1], 0))): k.face('plaster', [P(a, -1), P(b, -1), P(b, 1), P(a, 1)], WHITE, o)
+        for z in (-1, 1): k.face('plaster', [P(q, z) for q in Q], WHITE2, (d[0] * z, d[1] * z, 0))
+        turned(k, 'plaster', at(s * 52, r0 + 0.35), at(s * 52 + 90, 1), 1.0, 0.3, YT, 15.95, WHITE2, 'tb'); post(*at(s * 52, r0 + 0.35), 0.4, 0.45, 16.1)
+        wall(P(Q[0], -1)[:2], P(Q[1], -1)[:2], (-d[0], -d[1]), 16.0, 12.5); wall(P(Q[0], 1)[:2], P(Q[1], 1)[:2], (d[0], d[1]), 16.0, 12.5)
+        turned(k, 'plaster', at(s * 27, 20.6), at(s * 27, 1), 1.3, 0.5, 17.0, 19.4, WHITE, 'b')
     towers()
 
 
@@ -373,6 +469,7 @@ def towers():
         for o in (27.0, 27.16): k.face('plaster', [(u, s * o, y) for u, y in A], WHITE, (0, s * (1 if o > 27.1 else -1), 0))
         for (u0, y0), (u1, y1) in zip(A[1:], A[2:] + A[:1]): k.face('plaster', [(u0, s * 27.0, y0), (u1, s * 27.0, y1), (u1, s * 27.16, y1), (u0, s * 27.16, y0)], WHITE, (0 if y0 == y1 else (1 if u0 == u1 else -1), 0, 1))
         # the two slanting plates over the terrace's corner
+        for v, y in ((25.6, 18.2), (26.9, 18.9)): f.bar('paint', (3.1, s * v, y), (8.8, s * v, y), 0.09, 0.09, WHITE2)
         for a, b in ((4.3, 6.3), (6.7, 8.8)): k.face('sheet', [(a, s * 25.0, 18.0), (b, s * 25.0, 18.0), (b, s * 27.2, 19.1), (a, s * 27.2, 19.1)], WHITE, (0, -s, 1))
         post(-5.6, s * 26.45, 0.55, 0.55, 26.0); post(3.3, s * 27.75, 0.35, 0.35, 26.0); post(-2.3, s * 26.9, 0.2, 0.75, 26.0); post(3.1, s * 26.55, 0.2, 0.75, 26.0)
         wall((-5.2, s * 27.0), (-2.4, s * 27.0), (0, -s), 16.0, 12.5); wall((-5.2, s * 27.16), (-2.4, s * 27.16), (0, s), 16.0, 12.5)
@@ -616,7 +713,7 @@ parts.OUT = os.path.join(ROOT, 'public', 'data', 'tartu', 'bake')
 write('laululava', K)
 R3 = lambda L, n=3: [round(float(q), n) for q in L]
 plan = dict(o=O, u=U, v=V, y0=Y0, roof=[[i, j, c] for i, j, c in ROOFP], edge=EDGE, edgey=EDGEY, rim=RIM,
-            steps=dict(c=RC, r0=R0, run=RUN, y=R3([rowy(i) for i in range(ROWS + 1)]), tin=round(TIN, 3), side=SIDE, inner=INNER, terrace=YT, stand=[STANDR, STANDY, STANDN, STANDV], podium=[[0, 25, 32, 67, 84], [21.6, 22.0, 22.5, 25.7, 27.4]]),
+            steps=dict(c=RC, r0=R0, run=RUN, y=R3([rowy(i) for i in range(ROWS + 1)]), tin=round(TIN, 3), side=SIDE, inner=INNER, terrace=YT, stand=[STANDR, STANDY, STANDN], half=STANDV, podium=[[0, 25, 32, 67, 84], [21.6, 22.0, 22.5, 25.7, 27.4]]),
             arms=[dict(s=s, t0=t0, inn=[list(I), list(I.values())], out=[list(Q), list(Q.values())], y=[list(Y), list(Y.values())]) for s, I, Q, Y, t0, _, _ in ARMS], cc=CC, close=CLOSE,
             seats=dict(c=SC, bench=SEAT, short=[SHORT, NARROW], fans=[dict(r=F['r'], run=F['run'], edge=F['edge'], y=R3([y + LIFT(F, i) for i, y in enumerate(F['y'])]), blocks=[[0 if a == 'c' else a, 0 if b == 'c' else b] for a, b in F['blocks']]) for F in FANS]),
             walls=WALLS, posts=POSTS, roofs=ROOFS)

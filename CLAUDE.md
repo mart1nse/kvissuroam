@@ -1955,6 +1955,9 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
     The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
     more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
+    Tüümian's house, Lai 34's columns and pediments and the white house at the end of Veski (`tyymian.py`, `lai34.py`, `kuperjanovi5.py`; Martin,
+    23 Dec 2026: "i think the next house got teh tüümian look?", as it had: the photographs had been read one house too far along Lai) are three more.
+    A front's u is 0 at the MIDDLE of its a to b, and a unit's corners reach 16 m from its own `at`: a longer front is cut in several.
   - The song festival grounds (Martin, 23 Dec 2026: "revamp it. It is hollow under the laulukaar etc"; `laululava.py`, `laululavaplan.json`,
     `src/world/tartu/laululava.js`; loaded only under the switch): measured on the 2024 laser flight and the slanted air photos, the map's three houses there hidden. The recipe says what
     is drawn, what is driven on (slabs, so there is a way under each) and every wall (`wall`: a ledge with a top, and a foot where a car may pass
@@ -1966,6 +1969,12 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     (`rows.py` -> `rows.bin`) laid as copies along the old lines by `src/world/tartu/rows.js`, a simple `far` form past 46 to 60 m (a phone 25)
     and for the shadow. The solids, the pieces a car breaks (`fine` twins in `src/world/breakfence.js`) and every height are
     the old ones'. A new one is a unit there and a `single` or a row at its place; `tools/rowslab.html?row=isle` shows one.
+    A wall whose top goes with the street takes its bays leaned along it, one line from end to end (the botanical garden's on Lai, whose ivy
+    hangs over it in places); one that is stepped in life has a level panel between its posts (Vallikraavi's granite blocks, no metal).
+  - A river bridge (`src/world/decks.js`, `ASHORE` and `FOOTWAY`; the same evening: "lai end bridge has some gaps when going onto it"): the street is drawn
+    eased up to the deck and its end closed with walls, the slab's front follows the road's own dip (straight across it stood 12 cm over the
+    middle of the road, a dark strip), and pavers lie along the railings, where the air photo gave the deck the river's black. Only drawn: the
+    wheels go by the deck and the ground as they did.
   - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
     joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
     are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
@@ -1985,7 +1994,9 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     128 px pictures, one material a grain for all places). Steel stays plain (the metal grain is rivets and rust: on a white
     window trim they read as a fault). A place can build itself before every map square under it is in, and then stands on
     the coarse ground there, metres off (the Kaubamaja, Pepleri): such a piece takes Blender's once the real ground is in.
-    The dump writes a piece down only with all squares under it loaded, or its heights are wrong for good.
+    The dump writes a piece down only with all squares under it loaded, or its heights are wrong for good. It hands Blender the map's walls
+    that are DRAWN: a house the place has hidden counted as walls round the piece in the first dumps, so whole panes and walls inside it were
+    left out as never seen and one looked through the house (40 pieces, made again on 23 Dec 2026).
   A byte colour in `bpy` reads back linear (`enc`); a long pole wants rings near its ends or the shade runs up it.
   The parity test runs on a copy of the tree served on a port of its own (`port=5199 at=780,968`): an edit under a dev server
   reloads the page being tested. three.js draws four random numbers for each new object's id, which moved the test's seeded dice.

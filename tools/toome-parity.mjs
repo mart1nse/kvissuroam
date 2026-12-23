@@ -154,8 +154,10 @@ function probe({ i, P, N, every, NEW, far }) {
     }
   });
   part('lists', () => {
-    mix('w' + (w.vectors.walls?.length ?? 0) + ',' + JSON.stringify(w.vectors.walls ?? 0).length);
-    mix('d' + w.decks.length);
+    // (within 8 km: a town at the end of the city's road, Rõngu, is on the flagged page alone and brings walls and decks of its own)
+    const here = (x, z) => Math.hypot(x - P[i][0], z - P[i][1]) < 8000, walls = (w.vectors.walls || []).filter((l) => !Array.isArray(l?.[0]) || here(l[0][0], l[0][1]));
+    mix('w' + walls.length + ',' + JSON.stringify(walls).length);
+    mix('d' + w.decks.filter((d) => here(d.pts[0][0], d.pts[0][1])).length);
   });
   // the drives: along the line and 20 degrees to each side, the props and glass as the drives before left them
   const a = P[(i + N - 1) % N], c = P[(i + 1) % N], yaw = Math.atan2(c[0] - a[0], -(c[1] - a[1]));

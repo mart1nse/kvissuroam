@@ -1,3 +1,200 @@
 # How houses of Tallinn look, read by eye off street photographs: tools/tartu/looks.txt says what a line is, by the map's square.
-# (None yet: their kinds are the rule's, by the part of town and what the open map says; their colours those tools/realism/colours.py
-# read off photographs, public/data/tln/walls.json. A house written down here goes over both.)
+# (23 Dec 2026: the fronts of the most driven streets that a photograph shows whole, from Viimsi and Pirita round to Nõmme, Männiku,
+# Jüri and Laagri. A house written down here goes over the rule and the sampled colours; on a new house the colour alone does, `modern` is only the word.)
+[-27_7]
+-17664 4179 element - e4dfd6
+[-24_6]
+-16061 3672 modern - e2d3b0
+[-20_23]
+-13006 13930 hall - e8dfc1
+[-19_22]
+-12976 13905 office - 666869
+[-18_18]
+-12128 11031 plaster - dabc6c
+-12122 11025 plaster - dec375
+-11980 11173 plaster - cdbca0
+-12249 11285 plaster - e2dacf
+[-18_19]
+-12050 11396 element - c8b18f
+-12021 11479 element - e5e0d8
+[-18_20]
+-11691 12406 modern - 656f78
+[-18_21]
+-11856 12737 modern - dbb1a6
+-11826 12816 modern - 8c6f56
+-11813 12834 modern - 8d7059
+-11899 12940 modern - a6a8a7
+[-16_14]
+-10463 8210 timber - c89259
+-10446 8212 plaster - cad7bb
+-10448 8283 silicate - e7e4de
+-10448 8296 cottage - a4a099
+-10492 8337 plaster - dcbf70
+-10645 8480 silicate - a6a7a5
+[-15_15]
+-9824 8894 plaster - e2d4b1
+-9773 8903 modern - a5a5a2
+-9770 8861 cottage - 8c6e56
+-9756 8856 timber - 8d7059
+-9939 8942 timber - 92a4b6
+-9845 8920 plaster - a8b0b4
+-9839 8910 plaster - a5a39e
+[-14_14]
+-9175 8466 block - dbbd6e
+-9140 8494 element - e7e6e0
+-9132 8525 block - e2dbcf
+[-14_15]
+-9746 8840 plaster - e1dace
+[-13_14]
+-8845 8404 timber - 92a8be
+-8830 8425 timber - e9e1c4
+-9018 8481 timber - dbb0a5
+-9000 8452 timber - cc8c61
+-8814 8488 plaster - 5c6957
+-9090 8527 office - e1d9cc
+-9090 8496 block - a8b0b4
+-9053 8505 modern - 8d715a
+-8953 8499 block - e3ded4
+-8888 8552 plaster - c4c7a3
+-8878 8570 timber - e6dbba
+-8870 8600 cottage - 98a487
+-9108 8648 silicate - e4e0d7
+-9083 8634 plaster - dbbe6e
+-9008 8624 element - e8e7e3
+-8999 8639 plaster - e1d2ae
+-8987 8612 silicate - e4e0d7
+-8782 8724 modern - e2dacf
+-8752 8690 timber - a7acae
+-8766 8740 timber - e7e5df
+[-12_15]
+-7972 8814 timber - c68e54
+-7856 8920 redbrick - cc8c62
+[-11_13]
+-7230 7899 plaster - eaebe7
+-7246 7987 element - a5a4a0
+[-11_16]
+-7276 9573 redbrick - ce9067
+-7223 9577 plaster - dfc679
+-7217 9611 plaster - a3766c
+-7241 9735 plaster - d7b766
+[-11_17]
+-7210 10670 hall - dec476
+[-10_13]
+-7045 7620 hall - e0c87b
+-6883 7651 modern - a5a39f
+-7021 7970 plaster - a4a29d
+-6604 7996 plaster - c8b08e
+-7134 8028 cottage - cdbc9f
+-7072 8047 plaster - ccb99b
+-7010 8066 hall - c8b18f
+-6614 8056 silicate - a7acae
+-6592 8061 timber - e7e4de
+-7123 8121 block - d3a390
+-6962 8086 timber - cab494
+-6960 8123 plaster - 828a7e
+-6891 8111 block - e6e3dc
+-6862 8113 plaster - a7acae
+-6851 8089 plaster - e2dbd0
+-6705 8099 plaster - ddc374
+-6686 8073 modern - e4dfd7
+-6664 8097 cottage - e9e0c2
+-6661 8168 modern - a6a9a8
+[-10_14]
+-7103 8186 plaster - e2dbcf
+-6871 8166 plaster - ebedeb
+-6661 8194 element - 8b694c
+-6601 8173 silicate - a8b0b4
+-7097 8210 plaster - e3dcd1
+-7004 8198 plaster - 8b6a4d
+-6887 8228 cottage - e1d8cb
+-6542 8220 hall - a6a6a4
+-7048 8251 silicate - a6a7a6
+-6964 8283 cottage - e1d8cc
+-6963 8274 cottage - eaeae7
+-6902 8289 modern - a3776f
+-7106 8398 cottage - e9e0c2
+-7091 8410 cottage - e8debf
+-7136 8447 cottage - 8c6e54
+-6999 8460 timber - a4a29c
+[-10_16]
+-7144 9607 timber - cbb797
+[-10_17]
+-7192 10482 plaster - c8935b
+-7173 10528 plaster - c8b18f
+-7146 10476 block - e4dfd6
+-7020 10699 modern - e7dcbc
+[-9_13]
+-6528 8115 plaster - cfc0a5
+-6507 8072 cottage - c9b392
+-6502 8093 modern - c7af8c
+[-3_3]
+-2417 1741 block - e2dbd0
+[-3_4]
+-2232 1761 modern - eae3c7
+[-2_-7]
+-1477 -4905 hall - a5a6a3
+[-2_2]
+-1617 535 modern - ebeeec
+[-1_-7]
+-1274 -4876 plaster - a68080
+-1149 -4768 modern - e3ded4
+[-1_-5]
+-1109 -3932 modern - 919fad
+-1037 -3732 modern - a8afb3
+[-1_0]
+-1280 -369 modern - e3d6b3
+[-1_1]
+-1264 -152 modern - e7e6e0
+-1170 -41 plaster - e6dbbb
+-1338 20 silicate - a6a8a6
+[-1_2]
+-906 602 plaster - ebeeec
+[0_2]
+-625 680 modern - e6e3dd
+-634 727 modern - e2dcd1
+-624 708 plaster - ebecea
+-628 695 plaster - e9e9e4
+-210 725 modern - e5e1d9
+-266 912 modern - e1d9cd
+[0_15]
+-472 9042 modern - 92a5b8
+[1_2]
+-176 731 modern - e8e7e2
+362 848 plaster - cdbc9f
+458 855 plaster - e4d6b4
+421 875 silicate - a4a19b
+[2_2]
+567 570 plaster - e5d9b8
+935 541 plaster - cab696
+556 567 cottage - e5d9b7
+583 570 plaster - ccba9c
+918 578 plaster - cfc0a5
+928 589 modern - ccba9c
+984 672 plaster - e6e2db
+568 863 plaster - e7dcbc
+599 873 plaster - a7abac
+631 822 plaster - e9e9e5
+[2_4]
+861 2272 modern - 676563
+[3_2]
+1130 687 cottage - e4d7b5
+1132 740 modern - eae4c7
+1274 760 plaster - e0cfaa
+1362 818 plaster - ebeeec
+1466 818 plaster - e7dcbd
+[3_18]
+1376 11010 hall - a8b0b5
+[4_-1]
+2243 -1102 modern - 8b6a4e
+[5_19]
+2840 11699 modern - c8925a
+2918 11754 hall - 666c72
+3030 11736 silicate - a5a5a3
+2902 11849 plaster - e5e1d9
+2799 11914 modern - a8aeb2
+[5_20]
+2838 12149 silicate - a6a7a6
+[6_19]
+3044 11834 plaster - a7acaf
+[6_21]
+3226 13256 hall - a47b77

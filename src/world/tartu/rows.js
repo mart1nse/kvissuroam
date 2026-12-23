@@ -121,6 +121,26 @@ export function posts(group, unit, list, y) {
   return true;
 }
 const _v = new THREE.Vector3();
+// A wall by its top, for one that stays level while the ground falls away under it: list of { unit, a, b, ta, tb (its top at both ends),
+// hang (a unit that lies on the top: how many times as high as made) }, y the ground: a bay is as high as the lowest ground under it asks
+const TALL = { bot: 2.63, graniteBay: 0.72 };                                // (m from the foot to the top, as made)
+export function topRow(group, list, y, name = '') {
+  if (!file) return false;
+  const bays = list.map(({ unit, a, b, ta, tb, hang }) => {
+    const g = Math.min(y(a[0], a[1]), y(b[0], b[1])), H = hang ? 0 : TALL[unit.replace(/\d+$/, '')], sy = hang || (Math.min(ta, tb) - g) / H, q = bayAt(unit, a, b, ta - H * sy, tb - H * sy, sy);
+    q.y = hang ? (ta + tb) / 2 - 1.3 : g;
+    return q;
+  });
+  for (const { list: some, sphere } of lots(bays)) for (const u of new Set(some.map((b) => b.unit))) {
+    const own = some.filter((b) => b.unit === u);
+    copies(group, own, u, 0xffffff, false, sphere, `wall ${u}${name}`); copies(group, own, u, 0xffffff, true, sphere, `wall ${u}${name}, far`);
+  }
+  return true;
+}
+// a line moved d metres to its right hand (to the street)
+export const aside = (pts, d) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; });
+// a line as n pieces of one length: the points between them
+export const parts = (pts, n) => { const w = walk(pts); return Array.from({ length: n + 1 }, (_, i) => { const [x, z] = w.at(w.len * i / n); return [x, z, w.len * i / n]; }); };
 export const single = (group, unit, p, ux, uz, y) => posts(group, unit, [[p[0], p[1], ux, uz]], y);
 // a pier of a wall's stones where it turns: at the middle one of three points
 export function wallCorner(group, unit, [a, p, b], y) {
@@ -130,6 +150,18 @@ export function wallCorner(group, unit, [a, p, b], y) {
 
 // A fence along pts, its foot at y(x, z), or of bays laid one by one ([a, b, ya, yb]). hh, tw, mat: the flat picture it was (its height,
 // how wide it is drawn, its material, see-through between the slats), kept as what is seen from afar and what throws the shadow.
+// The board fence at the end of Veski (Martin, 23 Dec 2026: "the fence is perhaps would need more character"): segs [[a, b] ...] in
+// the lap's way, the street at their right hand: runs of rust-red boards on their rails under a cap, uncut grass along the foot
+export function boardFence(group, segs, y) {
+  if (!file) return false;
+  for (let i = 0; i < segs.length;) {
+    const run = [segs[i][0], segs[i][1]];
+    for (i++; i < segs.length && Math.hypot(segs[i][0][0] - run.at(-1)[0], segs[i][0][1] - run.at(-1)[1]) < 0.05; i++) run.push(segs[i][1]);
+    wallRow(group, run, ['rustBoards'], y, 'rustCorner');
+    wallRow(group, run, ['grassFoot'], y);
+  }
+  return true;
+}
 export function fenceRow(group, pts, unit, y, o) { return file ? fenceBays(group, baysAlong(pts, [unit], y, o.sy), unit, o) : false; }
 export function fencePanels(group, panels, unit, o) { return file ? fenceBays(group, panels.map(([a, b, ya, yb]) => bayAt(unit, a, b, ya, yb, o.sy ?? 1)), unit, o) : false; }
 function fenceBays(group, bays, unit, { hh, tw, mat, tint = 0xffffff, shadows = true }) {
@@ -157,7 +189,8 @@ function fenceBays(group, bays, unit, { hh, tw, mat, tint = 0xffffff, shadows = 
 }
 
 // Pieces bent along a line, all in one mesh: items [{ unit, s (where its u = 0 comes), k (its length's stretch), turn (its other end
-// first), tint }], y(x, z, s) the ground under them.
+// first), tint, H and top (a wall by its top: made H high, it reaches top(s) from the ground wherever that lies) }], y(x, z, s) the ground.
+const rise = (p, foot, top, H) => (p <= 0 ? foot + p : p < H ? foot + p * (top - foot) / H : top + p - H);
 export function bentRow(...a) { const it = bending(...a); let r; do r = it.next(); while (!r.done); return r.value; }
 function* bending(group, pts, items, y, { far = false, name = 'bent row' } = {}) {
   if (!file) return null;
@@ -173,7 +206,7 @@ function* bending(group, pts, items, y, { far = false, name = 'bent row' } = {})
       const P = g.attributes.position.array, N = g.attributes.normal.array, k = it.k ?? 1, f = it.turn ? -1 : 1, n = P.length / 3;
       for (let i = 0; i < n; i++) {
         const u = P[i * 3] * k * f, s = it.s + u, [x, z, ux, uz] = w.at(s), o = (v + i) * 3, d = P[i * 3 + 2], a = N[i * 3] * f, c = N[i * 3 + 2];
-        pos[o] = x - uz * d; pos[o + 1] = y(x, z, s) + P[i * 3 + 1]; pos[o + 2] = z + ux * d;
+        pos[o] = x - uz * d; pos[o + 1] = it.top ? rise(P[i * 3 + 1], y(x, z, s), it.top(s), it.H) : y(x, z, s) + P[i * 3 + 1]; pos[o + 2] = z + ux * d;
         nor[o] = ux * a - uz * c; nor[o + 1] = N[i * 3 + 1]; nor[o + 2] = uz * a + ux * c;
       }
       col.set(g.attributes.color.array, v * 3);

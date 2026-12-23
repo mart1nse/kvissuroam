@@ -88,6 +88,16 @@ float lfn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   return m;
 }
 
+// a unit's corners' life, three bytes each: life(u, y, v) -> [kind, weight, w], kept under `key` for the next one like it
+function weights(g, life, key) {
+  const kept = key && (g.lives ||= new Map()).get(key);
+  if (kept) return kept;
+  const out = new Uint8Array(g.n * 3);
+  for (let i = 0; i < g.n; i++) { const L = life(g.at[i * 8] / 200, g.at[i * 8 + 1] / 200, g.at[i * 8 + 2] / 200); out[i * 3] = L[0]; out[i * 3 + 1] = Math.min(255, Math.max(0, L[1] * 255)); out[i * 3 + 2] = (L[2] || 0) * 255; }
+  if (key) g.lives.set(key, out);
+  return out;
+}
+
 // ---- one merged piece: units laid into it with their own colours
 class Piece {
   constructor(x, z, y, moving) {
@@ -101,29 +111,33 @@ class Piece {
     if (this.moving) { this.life = grow(this.life, (this.n + n) * 4); this.foot = grow(this.foot, (this.n + n) * 2); }
   }
   // g: a unit; at (x, y, z) turned so its front looks along yaw; c1, c2 its colours (0xrrggbb); s its size; tip: leant
-  // along with the ground (its slope along x and z); life: (u, y, v, slot) -> [kind, weight, w] for each corner, clock its phase
-  lay(g, x, y, z, yaw, c1 = 0xffffff, c2 = 0x2c2f3a, { s = 1, tip = null, life = null, clock = 0 } = {}) {
+  // along with the ground (its slope along x and z); life: (u, y, v) -> [kind, weight, w] for each corner, clock its phase
+  // (23 Dec 2026, his "save the circuit ready-built": 230 people of some 900 corners each went through a call and a small
+  // array a corner. The weights are the same for everyone of a kind, `key`, so they are worked out once a kind; the colours
+  // too, a table of a unit's few; and the loop's lists are its own names)
+  lay(g, x, y, z, yaw, c1 = 0xffffff, c2 = 0x2c2f3a, { s = 1, tip = null, life = null, key = null, clock = 0 } = {}) {
     this.room(g.n, g.idx.length);
-    const cs = Math.cos(yaw), sn = Math.sin(yaw), ox = (x - this.x) * 100, oy = (y - this.y) * 100, oz = (z - this.z) * 100, n0 = this.n, k5 = s * 0.5;
-    const r1 = c1 >> 16 & 255, g1 = c1 >> 8 & 255, b1 = c1 & 255, r2 = c2 >> 16 & 255, g2 = c2 >> 8 & 255, b2 = c2 & 255;
-    for (let i = 0; i < g.n; i++) {
-      const a = i * 4, q = i * 16, u = g.at[i * 8] * k5, h = g.at[i * 8 + 1] * k5, v = g.at[i * 8 + 2] * k5, o = (n0 + i) * 4;
-      const wx = u * cs + v * sn, wz = v * cs - u * sn;
-      this.at[o] = ox + wx; this.at[o + 1] = oy + h + (tip ? wx * tip[0] + wz * tip[1] : 0); this.at[o + 2] = oz + wz;
-      const nx = g.nor[q + 8], ny = g.nor[q + 9], nz = g.nor[q + 10];
-      this.nor[o] = nx * cs + nz * sn; this.nor[o + 1] = ny; this.nor[o + 2] = nz * cs - nx * sn;
-      const r = g.col[q + 12], gr = g.col[q + 13], b = g.col[q + 14], slot = g.col[q + 15];
-      if (slot === 0) { this.col[o] = LIN[r * r1 / 255 | 0]; this.col[o + 1] = LIN[gr * g1 / 255 | 0]; this.col[o + 2] = LIN[b * b1 / 255 | 0]; }
-      else if (slot === 128) { this.col[o] = LIN[r * r2 / 255 | 0]; this.col[o + 1] = LIN[gr * g2 / 255 | 0]; this.col[o + 2] = LIN[b * b2 / 255 | 0]; }
-      else { this.col[o] = LIN[r]; this.col[o + 1] = LIN[gr]; this.col[o + 2] = LIN[b]; }
-      if (this.moving) {
-        const L = life ? life(g.at[i * 8] / 200, g.at[i * 8 + 1] / 200, g.at[i * 8 + 2] / 200) : null;
-        this.life[o] = L ? L[0] : 0; this.life[o + 1] = L ? Math.min(255, Math.max(0, L[1] * 255)) : 0; this.life[o + 2] = clock * 255; this.life[o + 3] = L ? (L[2] || 0) * 255 : 0;
-        this.foot[(n0 + i) * 2] = ox; this.foot[(n0 + i) * 2 + 1] = oz;
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), ox = (x - this.x) * 100, oy = (y - this.y) * 100, oz = (z - this.z) * 100, n0 = this.n, k5 = s * 0.5, n = g.n;
+    const { at, nor, col, idx } = this, G = g.at, GN = g.nor, GC = g.col, tx = tip ? tip[0] : 0, tz = tip ? tip[1] : 0;
+    const R = [1, c1 >> 16 & 255, c2 >> 16 & 255], V = [1, c1 >> 8 & 255, c2 >> 8 & 255], B = [1, c1 & 255, c2 & 255];
+    for (let i = 0, a = 0, q = 0, o = n0 * 4; i < n; i++, a += 8, q += 16, o += 4) {
+      const u = G[a] * k5, h = G[a + 1] * k5, v = G[a + 2] * k5, wx = u * cs + v * sn, wz = v * cs - u * sn;
+      at[o] = ox + wx; at[o + 1] = oy + h + wx * tx + wz * tz; at[o + 2] = oz + wz;
+      const nx = GN[q + 8], nz = GN[q + 10], slot = GC[q + 15];
+      nor[o] = nx * cs + nz * sn; nor[o + 1] = GN[q + 9]; nor[o + 2] = nz * cs - nx * sn;
+      // (0 the first colour, 128 the second, anything else the unit's own)
+      const p = slot === 0 ? 1 : slot === 128 ? 2 : 0, r = GC[q + 12], gr = GC[q + 13], b = GC[q + 14];
+      col[o] = LIN[p ? r * R[p] / 255 | 0 : r]; col[o + 1] = LIN[p ? gr * V[p] / 255 | 0 : gr]; col[o + 2] = LIN[p ? b * B[p] / 255 | 0 : b];
+    }
+    if (this.moving) {
+      const L = life && weights(g, life, key), out = this.life, foot = this.foot, c = clock * 255;
+      for (let i = 0, o = n0 * 4, l = 0; i < n; i++, o += 4, l += 3) {
+        if (L) { out[o] = L[l]; out[o + 1] = L[l + 1]; out[o + 3] = L[l + 2]; } else out[o] = out[o + 1] = out[o + 3] = 0;
+        out[o + 2] = c; foot[(n0 + i) * 2] = ox; foot[(n0 + i) * 2 + 1] = oz;
       }
     }
-    for (let i = 0; i < g.idx.length; i++) this.idx[this.m + i] = g.idx[i] + n0;
-    this.n += g.n; this.m += g.idx.length;
+    for (let i = 0, m = this.m, I = g.idx, k = I.length; i < k; i++) idx[m + i] = I[i] + n0;
+    this.n += n; this.m += g.idx.length;
   }
   mesh(mat, name) {
     const g = new THREE.BufferGeometry(), four = (a, norm) => new THREE.BufferAttribute(a.slice(0, this.n * 4), 4, norm);
@@ -179,8 +193,8 @@ export function* buildLife({ world, group, P, HW, NORM, posts, pit, stand, boxes
   const person = (who, x, z, yaw, { y = H(x, z), coat = null, sit = false } = {}) => {
     const r = hash(x * 3.1, z * 1.7), r2 = hash(z * 2.3, x * 5.1), c1 = coat ?? pick(COATS, r), c2 = pick(LEGS, r2), s = who === 9 ? 0.92 + 0.2 * r : 0.95 + 0.09 * r;
     const hand = who === 5 || who === 9;
-    cell(folk, SP, x, z, true).lay(units.get('person' + who), x, y, z, yaw, c1, c2, { s, clock: r2, life: (u, h, v) => (hand && h > (who === 9 ? 1.15 : 1.5) && Math.abs(u) > 0.16 ? [2, Math.min(1, h / 1.9), 0] : [1, sit ? h * 0.35 : h / 1.9, 0]) });
-    cell(low, SP, x, z, true).lay(units.get(sit ? 'far2' : 'far1'), x, y, z, yaw, c1, c2, { s: s * (who === 9 ? 0.7 : 1), clock: r2, life: (u, h) => [1, h / 1.9, 0] });
+    cell(folk, SP, x, z, true).lay(units.get('person' + who), x, y, z, yaw, c1, c2, { s, clock: r2, key: sit ? 'sits' : 'stands', life: (u, h, v) => (hand && h > (who === 9 ? 1.15 : 1.5) && Math.abs(u) > 0.16 ? [2, Math.min(1, h / 1.9), 0] : [1, sit ? h * 0.35 : h / 1.9, 0]) });
+    cell(low, SP, x, z, true).lay(units.get(sit ? 'far2' : 'far1'), x, y, z, yaw, c1, c2, { s: s * (who === 9 ? 0.7 : 1), clock: r2, key: 'far', life: (u, h) => [1, h / 1.9, 0] });
     people++;
   };
   const paved = (x, z) => world.surfaceAt(x, z) === SURFACE.PAVED;

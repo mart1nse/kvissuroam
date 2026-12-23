@@ -21,21 +21,29 @@ const FULL = [[20, 0.8], [12, 0.85], [6, 0.9]];     // a grid of so many others:
 const EASY = 0.62;              // of a frame's time: a timed card's mean on the grid under this has room for the start as it is
 const QUIET = 300;              // s: left alone after steps that bought nothing (doubled each time)
 
+// was the card late with this frame? (the figures of `frame` below; the spots a lap is late at, src/spotsharp.js, ask it too)
+export const cardLate = (ms, js, card, budget, longest = budget) => (card != null && card > 0 && card < 1000 ? card > budget * LIMIT
+  : ms > Math.max(budget * 1.5, longest + budget * 0.5) && js < budget * 0.6);
+
 export function createDynres({ on = true } = {}) {
   let s = 1, n = 0, late = 0, sum = 0, timed = 0, over = 0, calm = 0, settle = 0, clock = 0;
   let ref = null;               // the window before the first step down from full: { share, mean }
+  let top = 1;                  // full, or what a phone that tires is left (`limit`)
   let ceil = 1, ceilUntil = 0, upAt = -1e9, quietUntil = 0, quiet = QUIET, why = '', last = null;
   const move = (to, w) => {
-    s = Math.round(Math.max(LOW, Math.min(1, to)) * 100) / 100;
+    s = Math.round(Math.max(LOW, Math.min(top, to)) * 100) / 100;
     why = w; n = late = sum = timed = 0; over = calm = 0; settle = 1;
     return s;
   };
   return {
     get scale() { return s; },
     get why() { return why; },
-    get on() { return on; }, set on(v) { on = !!v; if (!on && s < 1) move(1, 'off'); },
+    get on() { return on; }, set on(v) { on = !!v; if (!on && s < 1) { top = 1; move(1, 'off'); } },
     // frames not to be judged went by, or the load changed (the graphics level, the hold): begin the window again
     reset() { n = late = sum = timed = 0; over = calm = 0; settle = 1; },
+    // never sharper than this from now on (src/cool.js): the steps go on from there. The new sharpness, or null
+    get top() { return top; },
+    limit(v, w) { top = v; ref = null; return on && s > v ? move(v, w) : null; },
     // A full grid is about to start (Martin, 23 Dec 2026, of the optimizations to pick from: "9"): all of its cars pull away in
     // one picture with their smoke, the heaviest seconds of a race, and the steps above came only once frames had been late for
     // a second or two of it. So they are taken while the cars still stand on their spots, when nothing moves that could show
@@ -56,8 +64,8 @@ export function createDynres({ on = true } = {}) {
       if (!judge) { n = late = sum = timed = 0; return null; }
       clock += ms / 1000;
       n++;
-      if (card != null && card > 0 && card < 1000) { timed++; sum += card; if (card > budget * LIMIT) late++; }
-      else if (ms > Math.max(budget * 1.5, longest + budget * 0.5) && js < budget * 0.6) late++;
+      if (card != null && card > 0 && card < 1000) { timed++; sum += card; }
+      if (cardLate(ms, js, card, budget, longest)) late++;
       if (n < WINDOW) return null;
       const share = late / n, mean = timed > n / 2 ? sum / timed : null;
       last = mean == null ? null : mean / budget;
@@ -68,22 +76,22 @@ export function createDynres({ on = true } = {}) {
       // (a step back up that the card could not hold: no higher than where it was, for a minute)
       if (share >= OVER && clock - upAt < 10) { ceil = s; ceilUntil = clock + 60; }
       if ((over >= 2 || share >= BAD) && s > LOW) {
-        if (s === 1) ref = { share, mean };
+        if (s === top) ref = { share, mean };
         // (judged once a tenth of the width is given up: the late frames at least a third fewer, or a timed card's mean
         // a twentieth lower, or the pixels were not what made them late)
-        else if (ref && s <= 0.9 && !(share < ref.share * 0.67 || (mean != null && ref.mean != null && mean < ref.mean * 0.95))) {
+        else if (ref && s <= top - 0.095 && !(share < ref.share * 0.67 || (mean != null && ref.mean != null && mean < ref.mean * 0.95))) {
           quietUntil = clock + quiet; quiet *= 2; ref = null;
-          return move(1, 'no gain');
+          return move(top, 'no gain');
         }
         return move(s - (share >= BAD && s > LOW + STEP ? 2 * STEP : STEP), 'late');
       }
-      if (s < 1 && calm >= CALM) {
-        const next = Math.min(1, s + STEP);
+      if (s < top && calm >= CALM) {
+        const next = Math.min(top, s + STEP);
         if (clock < ceilUntil && next > ceil) return null;
         // (a timed card: the step's pixels must fit; they grow with the square of the sharpness)
         if (mean != null && mean * (next / s) ** 2 > budget * ROOM) return null;
         upAt = clock;
-        if (next === 1) ref = null;
+        if (next === top) ref = null;
         return move(next, 'room');
       }
       return null;

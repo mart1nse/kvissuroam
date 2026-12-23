@@ -198,6 +198,16 @@ line and again before the PR. The sections under it say why and how; this is wha
     picture's mean, so the mean stands there. The fine reads on tarmac (6, 16 a metre) go some 10 m from the car. A new fine read there goes inside
     `if (w > 0.0) v = mix(mean, read, w)` with `w = farFade(a quarter of its period)`. What few pixels need is asked at the corners first (`vCloud`: whether a cloud's
     shadow may be near). The ground is a sixth lighter for the card at Ahvenisto and Toomemägi, the same picture (under 0.15 of 255 in every city).
+  - What a place makes late is drawn a little less sharp from just before it the next time round (`src/spotsharp.js`; `?spotsharp=0`): 40 m of ground at a
+    time, a fifth of its frames late, and the next pass goes down to 90 or 85 % two seconds before it (75 at least), judged by what it bought and given back
+    for good where it bought nothing. `src/dynres.js` alone answers a bend after it: a simulated lap with one heavy bend, six times round, 549 late
+    frames, 91 with this. It asks nothing of a place's code; a change of the graphics level forgets it all. `node tools/spotsharp-test.mjs`.
+  - A phone that tires is eased before it is warm (`src/cool.js`; AUTO on a phone alone; `?cool=0`): no browser says how warm a phone is, so a phone that kept
+    its rate and after 150 s of driving loses it for most of 40 s is noted in the browser (`kvissuroam.tired`), and once two visits have said it, from six tenths of
+    that time on the frame is 90 % sharp at most, no level is climbed (`gfx.spare`) and the steady rate steps in sooner. It is only a rule about frames: a
+    simulated phone that warms up (`node tools/cool-test.mjs`) has fewer late ones with it, no real phone has been tried yet.
+  - A circuit saved ready-built was weighed and not made: building Ahvenisto's is some 2 s of the 25 s an old computer is busy after the start, and
+    its shapes would be several MB to fetch. What a build asks thousands of times (`near` in `src/world/hml/tarmac.js`) goes over plain typed lists instead.
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are

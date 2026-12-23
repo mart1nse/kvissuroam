@@ -121,12 +121,13 @@ export function softLevel(caps, level) {
 // left for a minute only, never for the session, and a step down for them that bought nothing is given back
 // gate(next, level): may the rung `next` be climbed to now? A rung the gate keeps shut is remembered (`eager`) for as
 // long as there is room for it, and take() climbs to it when the caller says the moment has come (see `calm` below).
+// rest(): true while no rung is to be climbed (a phone that tires, src/cool.js)
 // proven: a rung the player has just driven on by choice (HIGH, MEDIUM, LOW) with the frames keeping up (see `proof` in
 // createQuality), -1 for none. AUTO picked after that starts on it, and leaves it only for what is wrong in the frames
 // themselves: no step down from a sharpest rung only for being one (Martin, 19 Dec 2026: "when for some reason my graphics
 // is on a low level and I switch to high and play a bit. Then switching to auto should reduce it only when some actual
 // problems")
-export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false, brisk = false, gate = null, proven = -1, pin = false }) {
+export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false, brisk = false, gate = null, proven = -1, pin = false, rest = null }) {
   const WINDOW = 2000;              // ms of frames per verdict
   // (a start on a sharpest rung begins one below it, and climbs when the card shows room; a proven rung is started on)
   let level = proven >= 0 ? Math.max(0, Math.min(levels - 1, top, proven))
@@ -244,7 +245,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
       // the first minute (a fresh start, or AUTO picked again) climbs after 4 s with room, later after 6 s, or 8 s to a
       // rung that has failed to hold before (Martin, 15 Dec 2026: "something could be done bringing level back more
       // quickly if no actual issues")
-      if (highRun >= (slow ? (brisk ? 6 : 15) : clock < 60000 ? 2 : fails[next] ? 4 : 3) && next <= ceiling && clock >= barredUntil[next] && cardRoom) {
+      if (highRun >= (slow ? (brisk ? 6 : 15) : clock < 60000 ? 2 : fails[next] ? 4 : 3) && next <= ceiling && clock >= barredUntil[next] && cardRoom && !rest?.()) {
         if (gate && !gate(next, level)) { eager = next; return null; }
         flat = 0;
         return move(next, 'room');
@@ -610,7 +611,8 @@ export function createQuality(hooks, caps, opts = {}) {
   // its programs one after another stood still for seconds). A shadow that only rests (`rest` below) comes back at any time.
   const gate = hooks.calm ? (next, at) => resting || !(levels[next].shadow > 0 && !(levels[at].shadow > 0)) || !!hooks.calm() : null;
   const brisk = !!opts.phone && !!(opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || '')));
-  let gov = createGovernor({ levels: levels.length, start, top: cap, sharp, slow: !!opts.phone, brisk, gate });
+  let spare = false;               // a phone that tires (src/cool.js): no rung is climbed any more this visit
+  let gov = createGovernor({ levels: levels.length, start, top: cap, sharp, slow: !!opts.phone, brisk, gate, rest: () => spare });
   // the readout: averages, plus the frames that came more than half again later than the screen's
   // rate in the last two seconds (stutter the average hides) and the longest of them
   const meter = { frame: 16.7, js: 0, late: 0, worst: 0 };
@@ -754,6 +756,7 @@ export function createQuality(hooks, caps, opts = {}) {
       if (aside) markGone(); else if (typeof document === 'undefined' || !document.hidden) markAlive();
     },
     recheck() { gov.recheck(); },
+    get spare() { return spare; }, set spare(v) { spare = !!v; },
     // ms: the frame's length; jsMs: how much of it the game's own code took (the rest is the
     // browser and the graphics card), kept as a running average for the readout
     // k: the frames are held to a steady rate, k times the refreshes the screen and the level would give them (src/pace.js):
@@ -828,7 +831,7 @@ export function createQuality(hooks, caps, opts = {}) {
       store(KEY, m);
       if (m === 'auto') {
         const proven = was !== 'auto' && proof.level === current && proof.ms >= PROOF_MS ? Math.min(current, cap) : -1;
-        gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, brisk, gate, proven });
+        gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, brisk, gate, proven, rest: () => spare });
         // (and the level it proved is the one the next visit starts on, as one AUTO held itself)
         if (proven > savedLevel) { savedLevel = proven; heldBest = Math.max(heldBest, proven); slowRec = { slow: 0, low: -1 }; saveLevel(proven); }
       }

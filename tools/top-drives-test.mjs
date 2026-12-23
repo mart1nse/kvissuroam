@@ -2,7 +2,10 @@
 // per track and per car ... just in case sth needs to be removed in the future"): a room (a Lobby over node:sqlite)
 // keeps a drive that held up while its lap is among the three best drivers' in its car, lets go of the ones pushed
 // out, keeps those of laps taken off the board, fills the table once from what it had, and when a record is taken
-// off serves the lap that moved up from there.   node tools/top-drives-test.mjs  (no server, a few seconds)
+// off serves the lap that moved up from there. Since 23 Dec 2026 ("start recording (and being able to view by everyone)
+// top3 times on every track fro every car") the drag strip's three too, the times of GET /api/top say which can be
+// watched, and the drives still among the velodrome's and the rallycross's logged ones are taken in once.
+//   node tools/top-drives-test.mjs  (no server, a few seconds)
 import { register } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
@@ -72,5 +75,67 @@ g = await get('lap=999');
 check(g.st === 404, 'a lap with no drive kept: 404', g.st);
 g = await get('track=toomemagi&car=w201');
 check(g.st === 200 && g.body === 'line-e', 'a record with no replay of its own but a line drive is served from the three', `${g.st} ${g.body}`);
+
+// 4. GET /api/top says which times can be watched (rp: the lap's id), and ?lap= gives the car, the controller and the splits
+const top = async () => (await L.fetch(new Request('https://www.linnaring.com/api/top', { headers: { 'cf-connecting-ip': '10.1.2.3' } }))).json();
+const reTop = () => { L.tops = null; };
+sql.exec("UPDATE laps SET inp = 'gp', splits = '[30000,60000]', cp = 'x' WHERE id = 2");
+reTop();
+let t = (await top()).raadi.top.focus;
+check(t.all.map((r) => `${r.name}:${r.rp || '-'}`).join(' ') === 'F:7 a:3 B:2 C:- D:-', 'the three with a drive kept carry its lap, the rest nothing', t.all.map((r) => `${r.name}:${r.rp || '-'}`).join(' '));
+check(t.today.map((r) => r.rp || 0).join() === '7,3,2,0,0', 'and on today\'s list', t.today.map((r) => r.rp || 0).join());
+let r = await L.fetch(new Request('https://www.linnaring.com/api/replay?lap=2', { headers: { 'cf-connecting-ip': '10.1.2.3' } }));
+check(r.headers.get('x-car') === 'focus' && r.headers.get('x-inp') === 'gp' && r.headers.get('x-splits') === '[30000,60000]' && r.headers.get('content-type') === 'application/octet-stream', 'a drive by its lap comes with the car, the controller and the splits', `${r.headers.get('x-car')} ${r.headers.get('x-inp')} ${r.headers.get('x-splits')}`);
+put({ id: 9, name: 'G', ms: 99200 }); keep(9); reTop();
+t = (await top()).raadi.top.focus;
+check(t.all.map((x) => x.rp || 0).join() === '7,9,3,0,0', 'a new second place: its drive, and the one pushed out is offered no more', t.all.map((x) => x.rp || 0).join());
+
+// 5. the drag strip: a race's replay is kept for each of its two drivers whose time is among their car's three best
+const race = (id, l) => { sql.exec('INSERT INTO drag_hist (id, at, data) VALUES (?, ?, ?)', id, Date.now(), JSON.stringify({ at: now, l })); };
+const run = (name, car, ms) => ({ name, car, et: ms / 1000, rt: 0.1 });
+const data = (n) => JSON.stringify({ t0: -2, la: 0, a: `drv${n}`, b: null });
+for (const [i, n, ms, car] of [[20, 'A', 11000], [21, 'B', 11100], [22, 'C', 11200], [23, 'D', 11300], [24, 'E', 12000, 'w201']]) put({ id: i, track: 'drag', name: n, ms, car: car || 'm3' });
+race(1, [run('A', 'm3', 11000), run('B', 'm3', 11100)]); race(2, [run('C', 'm3', 11200), run('E', 'w201', 12000)]); race(3, [run('D', 'm3', 11300), run('X', 'm3', 10900)]);
+check(L.dragBestKeep(1, data(1)) && L.dragBestKeep(2, data(2)), 'two races with times among the three: kept, and the board told');
+check(!L.dragBestKeep(3, data(3)), 'a fourth place and a time that is not on the board: not kept');
+const drag = () => sql.exec("SELECT lap FROM top_drives WHERE track = 'drag' ORDER BY lap").toArray().map((x) => x.lap).join();
+check(drag() === '20,21,22,24', 'both cars of the first, both of the second', drag());
+reTop();
+t = (await top()).drag.top;
+check(t.m3.all.map((x) => x.rp || 0).join() === '20,21,22,0' && t.w201.all[0].rp === 24, 'the drag times offered', JSON.stringify(t.m3.all.map((x) => x.rp || 0)));
+r = await L.fetch(new Request('https://www.linnaring.com/api/replay?lap=21', { headers: { 'cf-connecting-ip': '10.1.2.3' } }));
+let j = await r.json();
+check(r.headers.get('content-type') === 'application/json' && j.a === 'drv1' && j.e.l[1].name === 'B' && !r.headers.get('x-splits'), 'a drag time by its lap: the race as JSON with its entry');
+r = await L.fetch(new Request('https://www.linnaring.com/api/replay?track=drag&car=m3', { headers: { 'cf-connecting-ip': '10.1.2.3' } }));
+check((await r.json()).e.l[0].name === 'A', 'the best one as before');
+sql.exec('UPDATE laps SET hold = 2 WHERE id = 20'); L.cache = L.rebuildBoard(); L.rpIndex = null;
+sql.exec("DELETE FROM replays WHERE track = 'drag'"); L.rpIndex = null;
+r = await L.fetch(new Request('https://www.linnaring.com/api/replay?track=drag&car=m3', { headers: { 'cf-connecting-ip': '10.1.2.3' } }));
+j = await r.json();
+check(L.board().rp.drag.m3 === 11100 && r.headers.get('x-ms') === '11100', 'the best one taken off: the one that moved up is watched', `${L.board().rp.drag.m3} ${r.headers.get('x-ms')}`);
+
+// 6. once, in a room from before 23 Dec: the velodrome's logged drives (no lap's id on them) and the drag races still there
+{
+  const d2 = new DatabaseSync(':memory:');
+  const sq = { exec: (q, ...a) => { const st = d2.prepare(q); return cursor(/^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...a).map((x) => ({ ...x })) : (st.run(...a), [])); } };
+  const c2 = { ...ctx, storage: { ...ctx.storage, sql: sq } };
+  let M = new Lobby(c2, env);
+  sq.exec("DELETE FROM meta WHERE k = 'top-drives-more'");
+  const t0 = Date.parse('2026-12-07T18:00:00Z'), iso = (s) => new Date(t0 + s * 1000).toISOString();
+  const lap = (id, track, name, car, ms, s) => sq.exec('INSERT INTO laps (id, track, name, car, ms, at, day) VALUES (?, ?, ?, ?, ?, ?, ?)', id, track, name, car, ms, iso(s), '2026-12-07');
+  const line = (track, car, ms, s, d, part = null) => sq.exec('INSERT INTO lap_lines (at, lap, car, ms, best, n, data, track, part) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', iso(s), -Math.round(1e6 * Math.random()) - 1, car, ms, ms, 10, bytes(d), track, part);
+  lap(1, 'velo', 'A', 'm3', 13000, 0); lap(2, 'velo', 'B', 'm3', 13100, 60); lap(3, 'velo', 'C', 'm3', 13200, 120); lap(4, 'velo', 'D', 'm3', 13300, 180);
+  lap(5, 'drag', 'A', 'm3', 11000, 0); lap(6, 'drag', 'B', 'm3', 11100, 0);
+  line('velo', 'm3', 13000, 1, 'v1'); line('velo', 'm3', 13100, 4000, 'late'); line('velo', 'focus', 13100, 61, 'other car');
+  line('velo', 'm3', 13200, 119, 'given up', 'off'); line('velo', 'm3', 13200, 121, 'v3'); line('velo', 'm3', 13300, 181, 'v4'); line('rx', 'm3', 13100, 62, 'other track');
+  sq.exec('INSERT INTO replays (track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?)', 'drag', 'm3', 11000, 'A', iso(0), '{"a":"best"}');
+  sq.exec('INSERT INTO drag_hist (id, at, data) VALUES (1, ?, ?)', t0, JSON.stringify({ l: [run('B', 'm3', 11100)] }));
+  sq.exec('INSERT INTO drag_rp (id, at, keys, data) VALUES (1, ?, ?, ?)', t0, 'k', data(9));
+  M = new Lobby(c2, env);
+  const got = sq.exec('SELECT lap, data FROM top_drives ORDER BY lap').toArray().map((x) => `${x.lap}:${typeof x.data === 'string' ? JSON.parse(x.data).a : new TextDecoder().decode(x.data)}`).join(' ');
+  check(got === '1:v1 3:v3 5:best 6:drv9', 'only the same car, time and track, right after the lap, a whole one; not the fourth', got);
+  sq.exec('DELETE FROM top_drives'); M = new Lobby(c2, env);
+  check(sq.exec('SELECT lap FROM top_drives').toArray().length === 0, 'and only once');
+}
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

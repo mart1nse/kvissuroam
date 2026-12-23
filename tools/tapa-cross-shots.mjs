@@ -31,8 +31,14 @@ for (const name of names.length ? names : Object.keys(SHOTS)) {
   const [i, cam, map] = shotOf(name);
   const a = P[i], c = P[(i + 2) % N];
   await p.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 300); __game.place({ x, z, yaw }); }, [a[0], a[1], Math.atan2(c[0] - a[0], -(c[1] - a[1]))]);
-  await p.waitForTimeout(first ? +process.env.WAIT || 20000 : +process.env.NEXT || 5000);
-  if (first) { await p.waitForFunction(() => __game.tapaCross()?.info().done, null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(8000); }
+  if (!first) await p.waitForTimeout(+process.env.NEXT || 5000);
+  if (first) {
+    // (the place builds a step a frame, and a frame is seconds in software: not drawn until it stands)
+    await p.evaluate(() => { const r = __game.renderer; r.realRender = r.render; r.render = () => {}; });
+    await p.waitForFunction(() => __game.tapaCross()?.info().done, null, { timeout: 120000 }).catch(() => {});
+    await p.evaluate(() => { const r = __game.renderer; r.render = r.realRender; });
+    await p.waitForTimeout(12000);
+  }
   first = false;
   await p.evaluate(([a, c, cam, m]) => {
     if (!cam) { window.__cam = null; return; }

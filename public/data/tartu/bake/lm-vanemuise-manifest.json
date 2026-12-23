@@ -1,14 +1,13 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 470702,
- "hash": "6717c7c48a4e",
+ "bytes": 881264,
+ "hash": "84c3fb751d88",
  "triangles": {
-  "wall0": 4254,
-  "wall1": 4367,
-  "wall2": 4223,
-  "wall3": 4257,
-  "wall4": 4079,
-  "wall5": 3653
+  "wall0": 7612,
+  "wall1": 6177,
+  "wall2": 5965,
+  "wall3": 13598,
+  "wall4": 11154
  }
 }

@@ -158,6 +158,7 @@
   .who .st b.hot.velo { color: #9ff2d8; }
   .who .st b.hot.audru { color: #c9b6ff; }
   .who .st b.hot.rapla { color: #b8f5a0; }
+  .who .st b.hot.tapa { color: #f0c79a; }
   .who .more { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; opacity: .8; }
   #regulars { margin: 14px 0 0; }
   #regulars .regs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 22px; margin-top: 8px; }
@@ -278,7 +279,7 @@
   var ago = function (ms) { var m = Math.floor(ms / 60000); return m < 1 ? 'just joined' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
   // (Tallinn has its own room and its own list, Martin 1 Dec 2026: both cities' lists, or the picked city's)
   var CITY_NAME = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla' };
-  var HOT = { pirita: 'Pirita-Kose', velo: 'Velodrome', toome: 'Toomemägi', audru: 'Audru', rapla: 'Rapla KART' };
+  var HOT = { pirita: 'Pirita-Kose', velo: 'Velodrome', toome: 'Toomemägi', audru: 'Audru', rapla: 'Rapla KART', tapa: 'Tapa autocross' };
   var DRAG = { race: 'drag race', prac: 'drag practice', line: 'on the drag line', done: 'drag run done' };
   function renderOnline() {
     var el = document.getElementById('online');

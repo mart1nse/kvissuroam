@@ -1965,6 +1965,9 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     piece is another one after that: dump and forge it again.
     A house whose windows are to stand deep in it has its map walls left out of the drawing (`BARE` in `src/world/tartu/bare.js`, read by the
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
+    The stone wall down Vanemuise (`vanemuise.py`; Martin, 23 Dec 2026, with street pictures: "just some tweaks to the left hand side barrier coming
+    down vanemuine") stands on the map's own line from end to end, measured on the laser scan. A wall of loose stones is made as it is there: stones
+    thrown big to small and cut half way to their neighbours (`cells`), round within `fine` metres of the car and flat past that (`nearAndFar`).
     The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
     more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
     Tüümian's house, Lai 34's columns and pediments and the white house at the end of Veski (`tyymian.py`, `lai34.py`, `kuperjanovi5.py`; Martin,
@@ -2201,6 +2204,21 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `?c
   country were gravel edges and ditches (`flat` in the list): no painted kerb there, only the measured stones.
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
+
+## Tapa's autocross lap, behind `?fin=1` (23 Dec 2026)
+Martin: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout, the look and feel of the
+whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn&fin=1`, the TAPA button;
+`tools/tapa/cross/README.md` has the frame, the tools in order and the checks.
+- A second track of Tallinn's room (`rx`, as Pärnu's rallycross), its course `src/race/tapacross.json`, its rules `src/race/taparules.js`: 1,415 m of clay,
+  the big outer ring of the in-car recordings. The club writes 1,100 m; he, told so: "not worth shortening".
+- The two map squares under it (21_6, 22_6) are the track's own work: ground picture, heights, trees, plants. A new bake of them runs `paint.py`,
+  `ground.py`, `green.py` and `track-woods.py tapacross` again, and a town's tool that writes a folder anew leaves these two files.
+- Everything beside the clay is a line in the lists of `src/world/tln/tapacross.js` and `tapatyres.js`, by metres along the lap and metres off its middle.
+  The tyres are bodies a car shoves (`addTyreWall`): one that lies over a border costs lap time, `node tools/tapa-cross-test.mjs` holds that none does.
+- His recordings, stills and the slanted photos are for looking at only; no people, no real firm's name; nothing is said or looked up about the training
+  ground beside it.
+- Plants that are to stay a fresh green on a Tallinn page pass the pastel pass by (`own: true` in `tallGrass` and `copies().mesh`): softened,
+  the blades came out frosty white in this light.
 
 ## Ideas from Strada Passo Sera, behind `?fin=1` in every city (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

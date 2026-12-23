@@ -138,6 +138,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(M.col, 4));
+      g.attributes.color.userData = { pastel: true };       // (light, not paint: Tallinn's pages leave it as it is, src/world/pastel.js)
       g.setIndex(M.idx);
       const m = new THREE.Mesh(g, M.mat);
       m.renderOrder = 2; m.matrixAutoUpdate = false; m.name = M.to.name;

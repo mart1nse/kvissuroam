@@ -7,6 +7,7 @@
 // Rapla's SUPERMOTO lap (src/race/smrules.js, 14 Dec 2026) is judged by the same, with its own course: rxChecker(rules).
 import { AUDRU_RX } from '../src/race/rxrules.js';
 import { SM_RULES } from '../src/race/smrules.js';
+import { TAPA_RX } from '../src/race/taparules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -59,3 +60,5 @@ return { rxCheck, rxLoose };
 }
 export const { rxCheck, rxLoose } = rxChecker(AUDRU_RX);
 export const SM_CHECK = rxChecker(SM_RULES);
+// (Tapa's autocross, Tallinn's room: src/race/taparules.js, 23 Dec 2026)
+export const TAPA_CHECK = rxChecker(TAPA_RX);

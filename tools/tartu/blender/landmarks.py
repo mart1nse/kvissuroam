@@ -1524,86 +1524,13 @@ def sb_white(k):
             kind, polys, cc, o = k.parts['lit'][i]; k.parts['lit'][i] = (kind, [[f.at(s + u, 0.02 + v, y + z) for u, v, z in p] for p in polys], cc, f.out(*o))
 
 
-# ------------------------------------------------------------------ the retaining wall up Vanemuise beside SEB (STONE in
-# src/race/playtech.js): granite boulders of every colour in brown mortar, stepping up with the street, a thin cast cap; from
-# photographs of April 2018 and May 2022. s runs up the street from SEB, y 0 at world 16; every 4 m the foot of its face and its top.
-WALL_L, WALL_V = 96.0, 0.36
-WALL_FOOT = [12.02, 12.33, 12.67, 13.0, 13.33, 13.64, 13.97, 14.34, 14.64, 14.98, 15.3, 15.64, 15.98, 16.31, 16.64, 16.96, 17.28, 17.6, 17.92, 18.23, 18.5, 18.81, 19.1, 19.4, 19.7]
-WALL_TOP = [16.63, 16.95, 17.29, 17.62, 17.93, 18.26, 18.61, 18.93, 19.28, 19.58, 19.93, 20.27, 20.6, 20.93, 21.25, 21.58, 21.89, 22.2, 22.38, 22.57, 22.73, 22.81, 22.85, 22.97]
-BOULDER = (0x7c736d, 0x6e6762, 0x7d6a64, 0x918577, 0x5f5d62, 0x696a65, 0x857570, 0x746b67, 0x9a8f83, 0x645f5b, 0x77635e, 0x716f73, 0x807a75, 0x6a625e)
-MORTAR = 0x6b645e
-
-
-def boulders():
-    """Stones thrown at the wall, big ones first, each where it touches none: (s, y, half its width)."""
-    out, cell = [], {}
-    y0 = lambda s: line([(4.0 * i, y - 16) for i, y in enumerate(WALL_FOOT)], s)
-    top = lambda s: WALL_TOP[min(23, int(s // 4))] - 16
-    for q, (r0, r1, n) in enumerate(((0.28, 0.38, 2200), (0.2, 0.27, 9000), (0.11, 0.16, 12000))):
-        for i in range(n):
-            s, h, r = WALL_L * rnd('bs', q, i), rnd('by', q, i), r0 + (r1 - r0) * rnd('br', q, i)
-            a, b = y0(s) - 0.12, top(s) - r * 0.8
-            y = a + (b - a) * h
-            if s < r or s > WALL_L - r or min(top(s - r * 0.9), top(s + r * 0.9)) < y + r * 0.8: continue
-            c = (int(s // 1), int(y // 1))
-            if any(((s - p[0]) / 1.12) ** 2 + (y - p[1]) ** 2 < ((r + p[2]) * 0.84) ** 2 for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in cell.get((c[0] + dx, c[1] + dy), ())): continue
-            out.append((s, y, r)); cell.setdefault(c, []).append((s, y, r))
-    return out, cell
-
-
-def vane_wall(k, i):
-    """One 16 m stretch of it, the i-th from SEB."""
-    global STONES
-    if 'STONES' not in globals(): STONES = boulders()
-    many, cell = STONES
-    s0, s1 = 16.0 * i, 16.0 * (i + 1); U = lambda s: WALL_L / 2 - s
-    foot, tops = lambda s: line([(4.0 * j, y - 16) for j, y in enumerate(WALL_FOOT)], s), WALL_TOP[i * 4:i * 4 + 4]
-    k.at = (U((s0 + s1) / 2), (foot(s0) + tops[-1] - 16) / 2, 0.0); k.low = -9.0
-    k.floor = [[(U(s0 + 4 * j), 0.3, foot(s0 + 4 * j)), (U(s0 + 4 * j + 4), 0.3, foot(s0 + 4 * j + 4)), (U(s0 + 4 * j + 4), 5, foot(s0 + 4 * j + 4)), (U(s0 + 4 * j), 5, foot(s0 + 4 * j))] for j in range(4)]
-    for j, t in enumerate(tops):
-        a, b, y1 = s0 + 4 * j, s0 + 4 * j + 4, t - 16
-        for c, d in ((a, a + 1.33), (a + 1.33, a + 2.67), (a + 2.67, b)):
-            ys = [(foot(c) - 0.4, foot(d) - 0.4), (foot(c) + 0.25, foot(d) + 0.25), (y1 - 0.25, y1 - 0.25), (y1, y1)]
-            for (p, q), (r, t2) in zip(ys, ys[1:]): quad(k, 'stone', [(U(c), WALL_V, p), (U(d), WALL_V, q), (U(d), WALL_V, t2), (U(c), WALL_V, r)], shade(MORTAR, 0.94 + 0.12 * rnd('m', round(c, 1), round(r, 1))), (0, 1, 0))
-        # its cap, cast in lengths of two metres
-        for c in (a, a + 2):
-            col = shade(0x8d8478, 0.92 + 0.16 * rnd('cap', c))
-            bar(k, U(c + 2) + 0.012, U(c) - 0.012, -0.36, WALL_V + 0.05, y1 - 0.02, y1 + 0.09, col, 0.02, 'stone')
-        prev = WALL_TOP[i * 4 + j - 1] - 16 if i * 4 + j else None
-        if prev is not None and y1 > prev: quad(k, 'stone', [(U(a), -0.36, prev), (U(a), WALL_V, prev), (U(a), WALL_V, y1), (U(a), -0.36, y1)], MORTAR, (1, 0, 0))
-        elif prev is None: quad(k, 'stone', [(U(a), -0.36, foot(a) - 0.4), (U(a), WALL_V, foot(a) - 0.4), (U(a), WALL_V, y1), (U(a), -0.36, y1)], MORTAR, (1, 0, 0))
-    N = 7
-    for s, y, r in many:
-        if not s0 <= s < s1: continue
-        near = [p for dx in (-1, 0, 1) for dy in (-1, 0, 1) for p in cell.get((int(s // 1) + dx, int(y // 1) + dy), ()) if p != (s, y, r)]
-        turn, wide, tall = 6.283 * rnd('t', s), 1.12 + 0.2 * (rnd('w', s) - 0.3), 0.98 + 0.16 * (rnd('h', s) - 0.5)
-        n = N if r > 0.22 else 6 if r > 0.17 else 5
-        rim = []
-        for j in range(n):
-            a = turn + 2 * math.pi * (j + 0.5 * (rnd('j', s, j) - 0.5)) / n; dx, dy = math.cos(a) * wide, math.sin(a) * tall
-            R = r * (1.12 + 0.2 * rnd('q', s, j))
-            for p in near:                                     # (never into its neighbour: half way to it, by their sizes)
-                ex, ey = p[0] - s, p[1] - y; L = math.hypot(ex, ey); g = (dx * ex + dy * ey) / L
-                if g > 0.05: R = min(R, (L * r / (r + p[2]) - 0.012) / g)
-            rim.append((dx * max(R, r * 0.5), dy * max(R, r * 0.5)))
-        d = min(0.11, 0.07 + 0.16 * r * rnd('d', s)); e = 0.035 * (rnd('e', s) - 0.5)
-        col = shade(BOULDER[int(len(BOULDER) * rnd('c', s))], 0.86 + 0.26 * rnd('k', s))
-        V = [(U(s + a), WALL_V - 0.02, y + b) for a, b in rim] + [(U(s + a * 0.74), WALL_V + d * (0.62 + 0.3 * rnd('i', s, j)) + e * b / r, y + b * 0.74) for j, (a, b) in enumerate(rim)]
-        if r < 0.17:                                           # (a small one: a low point)
-            k.parts['stone'].append(('smooth', (V[:n] + [(U(s), WALL_V + d * 0.8, y)], [(j, (j + 1) % n, n) for j in range(n)], [(0, 1, 0)] * n), col)); continue
-        F = [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)]; O = [(-(rim[j][0] + rim[(j + 1) % n][0]) * 3, 0.8, (rim[j][1] + rim[(j + 1) % n][1]) * 3) for j in range(n)]
-        for j in range(1, n - 1): F.append((n, n + j, n + j + 1)); O.append((0, 1, 0))
-        k.parts['stone'].append(('smooth', (V, F, O), col))
-
-
 FILES = {'kuuni7': [('north', ['north'], k7_north, PIECES), ('shop', ['shop'], k7_shop, PIECES), ('south', ['south'], k7_south, PIECES)],
          'kontserdimaja': [('west', ['west'], lambda k: kh_block(k, KS0, 21.3, True, False), PIECES), ('east', ['east'], lambda k: kh_block(k, 21.3, KS1, False, True), PIECES),
                            ('steps', ['steps'], kh_steps, PIECES), ('cases', ['cases'], kh_yard, PIECES)],
          'maarja': [('front', ['front'], mk_front, PIECES), ('tower', ['tower'], mk_tower, PIECES), ('spire', ['spire'], mk_spire, PIECES),
                     ('nave', ['nave'], lambda k: mk_nave(k, NA, 29.25, False), PIECES), ('east', ['east'], lambda k: mk_nave(k, 29.25, NZ, True), PIECES)],
          'playtech': [('front', ['front'], pl_front, PIECES), ('corner', ['corner'], pl_corner, PIECES), ('wing', ['wing'], pl_wing, PIECES)],
-         'seb': [('vanemuise', ['vanemuise'], sb_vanemuise, PIECES), ('ulikooli', ['ulikooli'], sb_ulikooli, PIECES), ('uphill', ['uphill'], sb_uphill, PIECES), ('white', ['white'], sb_white, PIECES)],
-         'vanemuise': [(f'wall{i}', [f'wall{i}'], lambda k, i=i: vane_wall(k, i), PIECES) for i in range(6)]}
+         'seb': [('vanemuise', ['vanemuise'], sb_vanemuise, PIECES), ('ulikooli', ['ulikooli'], sb_ulikooli, PIECES), ('uphill', ['uphill'], sb_uphill, PIECES), ('white', ['white'], sb_white, PIECES)]}
 
 if __name__ == '__main__':
     want = sys.argv[sys.argv.index('--file') + 1] if '--file' in sys.argv else None

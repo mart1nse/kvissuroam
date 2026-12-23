@@ -12,8 +12,8 @@ The tools are the other cities', told by `CITY=rapla` (its branch in `tools/tart
 | --- | --- | --- |
 | 3,900 houses, each a recipe | `CITY=rapla TT=… python tools/tartu/houses.py`; colours read off street photos in `tools/rpl/looks.txt` (417, `x z kind storeys wall …`) | `public/data/rpl/town/houses/` |
 | 34 km of pavements and kerbs, each point's height measured | `tools/tartu/kerbs.py` → `tools/rpl/kerbs.npz`, then `tools/tartu/walks.py`; `node tools/tartu/walks-test.mjs city=rapla` | `public/data/rpl/town/walks.bin` |
-| 44 km of garden fences and hedges | `CITY=rapla python tools/prn/yards.py lines …`, `write` | `public/data/rpl/yards.bin` |
-| what the land is, for the plants | `CITY=rapla python tools/prn/greens_zones.py` | `public/data/rpl/greens.bin` |
+| 44 km of garden fences and hedges | `CITY=rapla python tools/prn/yards.py lines …`, `write` | `tools/prn/town/rapla-yards.bin`, cut into `public/data/rpl/green/` |
+| what the land is, for the plants | `CITY=rapla python tools/prn/greens_zones.py` | `tools/prn/town/rapla-greens.bin`, cut into the same (`tools/prn/greensquares.py`) |
 | the church, its yard's walls, the memorial | `tools/rpl/blender/landmarks.py --file kirik --samples 48`; set down by `src/world/tartu/landmarks.js`, where: `src/world/rpl/marks.js` | `bake/lm-kirik.bin` |
 | the culture centre, the central square, the stone bridge, the railway station | `tools/rpl/blender/places.py [kultuur] [valjak] [sild] [jaam]` (Tallinn's kit, `tools/tln/blender`); set down by `src/world/tln/remaster.js` | `bake/<name>.bin`, `src/world/rpl/remaster.json` |
 | the other 16 hand-made pieces | `node tools/tartu/forge-dump.mjs <dir> city=rapla at=places "q=fin=1"`, then `CITY=rapla <venv python> tools/tartu/blender/forge.py <dir>` | `bake/forge/` |

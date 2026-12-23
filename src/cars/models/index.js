@@ -99,15 +99,17 @@ function thinKind(T) {
   T.group.traverse((o) => {
     const g = o.geometry, pos = g?.attributes?.position;
     if (!shown(o)) return;                          // (the drawn body under a scanned one is never drawn)
-    // (a scanned body's pieces: the drawn parts are separate flat triangles, which the simplifier cannot join without
-    // changing how they are lit, and were tried: 1 % fewer)
-    if (!o.isMesh || LODS.has(g) || !g.index || g.index.count < LOD_MIN || g.groups.length > 1) return;
+    // (a scanned body's pieces, and since 23 Dec 2026 the drawn ones: separate flat triangles, which the simplifier alone cannot
+    // join, are thinned over their own corners by src/cars/lighten.js: a drawn car 45 to 6 thousand triangles)
+    if (!o.isMesh || LODS.has(g) || (g.index ? g.index.count : pos?.count ?? 0) < LOD_MIN || g.groups.length > 1 || pieces.some((q) => q.geometry === g)) return;
     if (!pos || pos.isInterleavedBufferAttribute || !(pos.array instanceof Float32Array) || pos.itemSize !== 3) return;
     pieces.push(o);
   });
   for (const o of pieces) {
-    const g = o.geometry, n = g.index.count;
-    thinInWorker(id, Uint32Array.from(g.index.array), g.attributes.position.array, Math.floor(n / 12) * 3).then((idx) => {
+    const g = o.geometry, n = g.index ? g.index.count : g.attributes.position.count, a = g.attributes;
+    if (!g.index && !(a.normal?.array instanceof Float32Array && (!o.material.map || a.uv?.array instanceof Float32Array))) continue;
+    (g.index ? thinInWorker(id, Uint32Array.from(g.index.array), a.position.array, Math.floor(n / 12) * 3)
+      : lightenInWorker(id, { pos: a.position.array, nrm: a.normal.array, uv: o.material.map ? a.uv.array : null, list: null, err: 0.015 })).then((idx) => {
       if (!idx || idx.length > n * 0.75 || LODS.has(g)) return;
       const l = new THREE.BufferGeometry();
       for (const k of Object.keys(g.attributes)) l.setAttribute(k, g.attributes[k]);
@@ -202,6 +204,8 @@ function ask(msg) {
 export const buildParkedInWorker = (id, opts, parked) => ask({ id, opts, parked });
 // a triangle list thinned in the worker (src/world/parkedbake.js: thin); null where the page has to do it
 export const thinInWorker = (id, index, vp, target) => ask({ id, thin: { index, vp, target } });
+// a lighter list of triangles over a piece's own corners (src/cars/lighten.js: { pos, nrm, uv, list, err }), null without a worker
+export const lightenInWorker = (id, light) => ask({ id, light });
 
 // The pixels of a picture that the worker sent as a file (serial.js: userData.packed), as a Uint8Array.
 // In a small worker of its own where the browser can, else here on the page.

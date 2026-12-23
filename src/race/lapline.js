@@ -15,6 +15,7 @@
 // stretch is two meshes, the band's quads only where there is any wear, and none of it is a picture.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
+import { letGo } from '../world/cardonly.js';
 import { multiplySlopeMaterial, slopeLift } from '../world/tln/multiply.js';
 
 const TURN_M = 8;                    // (as tools/race/lap-line-bake.py TURN_M)
@@ -25,8 +26,7 @@ const SOIL = [0.8, 0.72, 0.6], SOIL_W = 0.7;
 const DROP = 900;                    // let go beyond this (built again when the car comes back: it holds little either way),
                                      // unless `keep()` (a hotlap: the whole Pirita-Kose lap's is 6 MB, and built again every lap it was 31 jobs a lap)
 // (the arrays are let go once on the graphics card: nothing reads them back, src/world/parked.js does the same)
-function letArrayGo() { this.array = null; }
-const onCard = (geo) => { for (const a of [...Object.values(geo.attributes), geo.index]) a?.onUpload(letArrayGo); return geo; };
+const onCard = (geo) => { for (const a of [...Object.values(geo.attributes), geo.index]) a?.onUpload(letGo); return geo; };
 
 const vert = (lift) => /* glsl */ `
 #include <common>

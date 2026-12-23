@@ -2,11 +2,11 @@
 // drawn there whole every frame: 25 to 67 thousand triangles into a picture whose dots are 7 cm on the ground, nine in
 // ten of all that pass drew on a phone. Now a wheel's shadow is a drum of its size, and that of a scanned body is the
 // same corners in the light list of triangles another player's car is drawn with past 25 m (thinned in the car worker,
-// no corner moved more than 3 cm). They are pieces that only the shadow pass draws (`userData.shadowOnly`, src/still.js),
+// no corner moved more than 3 cm), a drawn body's pieces the same corners in a list no place of which is over 2 cm off. They are pieces that only the shadow pass draws (`userData.shadowOnly`, src/still.js),
 // hung on what they stand for, so they steer and turn with it. The car as it is seen is untouched. `?carshadow=0` the
 // whole car, as before.
 import * as THREE from 'three';
-import { thinInWorker } from './models/index.js';
+import { lightenInWorker, thinInWorker } from './models/index.js';
 
 const ON = typeof location === 'undefined' || !/[?&]carshadow=0\b/.test(location.search);
 const MANY = 6000;                       // (corners in a list worth thinning)
@@ -54,13 +54,13 @@ export function lightShadow(model, id, still) {
     const big = [];
     top.traverse((o) => {
       const g = o.geometry, p = g?.attributes?.position;
-      if (!o.isMesh || !o.castShadow || o.userData.shadowOnly || !g.index?.array || g.index.count < MANY || g.groups.length > 1 || Array.isArray(o.material)) return;
+      if (!o.isMesh || !o.castShadow || o.userData.shadowOnly || !p || (g.index ? !g.index.array : !(g.attributes.normal?.array instanceof Float32Array)) || (g.index ? g.index.count : p.count) < MANY || o.material?.transparent || g.groups.length > 1 || Array.isArray(o.material)) return;
       if (!p || p.isInterleavedBufferAttribute || !(p.array instanceof Float32Array) || p.itemSize !== 3 || !shown(o, top)) return;
       big.push(o);
     });
     for (const o of big) {
-      const g = o.geometry, p = g.attributes.position, n = g.index.count;
-      thinInWorker(id, Uint32Array.from(g.index.array), p.array, Math.floor(n / 12) * 3).then((idx) => {
+      const g = o.geometry, p = g.attributes.position, n = g.index ? g.index.count : p.count;
+      (g.index ? thinInWorker(id, Uint32Array.from(g.index.array), p.array, Math.floor(n / 12) * 3) : lightenInWorker(id, { pos: p.array, nrm: g.attributes.normal.array, uv: null, list: null, err: 0.02 })).then((idx) => {
         if (!idx || idx.length > n * 0.75 || !still() || !o.parent) return;
         const l = new THREE.BufferGeometry();
         l.setAttribute('position', p);

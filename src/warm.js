@@ -403,6 +403,14 @@ export const warm = {
   scope(fn) { depth++; try { return fn(); } finally { depth--; } },
   // (the other way round: what fn adds is not held back. For a piece whose buffers, pictures and program are all on the card already)
   outside(fn) { const d = depth; depth = 0; try { return fn(); } finally { depth = d; } },
+  // the buffers of what is under `root` are off the card (src/world/farplace.js): sent ahead again when it comes back
+  forget(root) {
+    root.traverse((o) => {
+      if (!o.geometry) return;
+      sent.delete(o.geometry);
+      for (const a of [...Object.values(o.geometry.attributes), o.geometry.index, o.instanceMatrix, o.instanceColor]) if (a) sentAttr.delete(a);
+    });
+  },
   get waiting() { return held.size; },
   // what the last tick did, in words ('' when nothing much): for the hitch line
   get did() { return did; },

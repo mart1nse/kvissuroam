@@ -1,5 +1,5 @@
-"""Where what grows in Pärnu (and in Rapla, CITY=rapla before it: public/data/rpl/greens.bin): public/data/prn/greens.bin, a cell of 4 m a dot, one of the ZONES below each, for
-src/world/prn/greens.js (Martin, 22 Dec 2026: "greenery aswell, make it rich").
+"""Where what grows in Pärnu (and in Rapla, CITY=rapla before it): tools/prn/town/<city>-greens.bin, a cell of 4 m a dot, one of the
+ZONES below each, and the map squares' files cut from it (greensquares.py), for src/world/prn/greens.js (Martin, 22 Dec 2026: "greenery aswell, make it rich").
 
     python tools/prn/greens_zones.py <estonia.osm.pbf>          # half a minute; needs osmium pyproj numpy scipy pillow
 
@@ -17,9 +17,11 @@ from scipy.ndimage import distance_transform_edt
 os.environ.setdefault('CITY', 'parnu')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tartu'))
 import frame                                                      # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from greensquares import CITY, TOWN, cut                          # noqa: E402
 E0, N0 = frame.E0, frame.N0
 (X0, Z0, X1, Z1), C = frame.GREEN, 4.0                            # (src/world/townfine.js `from`: the same corner)
-OUT = os.path.join(frame.DATA, 'greens.bin')
+OUT = os.path.join(TOWN, f'{CITY}-greens.bin')
 WET, DUNE, SAND, WILD, HOME, PARK, WOOD, PLOTS, BANK, WATER, GRAVES = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 KIND = {('landuse', 'residential'): HOME, ('landuse', 'grass'): PARK, ('leisure', 'park'): PARK, ('leisure', 'garden'): HOME, ('landuse', 'village_green'): PARK,
         ('natural', 'scrub'): WILD, ('natural', 'grassland'): WILD, ('landuse', 'meadow'): WILD, ('landuse', 'brownfield'): WILD, ('natural', 'heath'): WILD,
@@ -55,3 +57,4 @@ near = distance_transform_edt(grid != WATER) * C
 grid[(near < 9) & np.isin(grid, (0, HOME, PARK, WILD, WOOD))] = BANK
 open(OUT, 'wb').write(gzip.compress(struct.pack('<2H', grid.shape[1], grid.shape[0]) + grid.astype(np.uint8).tobytes(), 9))          # (its width and height, then a byte a cell)
 print(OUT, W, 'x', H, os.path.getsize(OUT) // 1024, 'KB', {int(k): int(v) for k, v in zip(*np.unique(grid, return_counts=True))})
+cut()                                                             # (the map squares' own files)

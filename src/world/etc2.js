@@ -7,6 +7,10 @@
 // over the other, each a colour of its own and one step of four lighter or darker for every pixel, which is what boards,
 // bricks and window frames want. And the plane: three colours at the block's corners and an even slope between them, for
 // smooth plaster and glass, where the halves' colours would show in steps.
+//
+// The colours have five or six bits, a step of 4 to 8 in 255, and a smooth wall's blocks all round the same way over a
+// metre and then the other way: pink and blue patches on grey plaster. So what a block's mean colour misses goes on to its
+// neighbours (the way a picture is dithered), and over some ten pixels the wall has its own colour again.
 
 const STEPS = [[2, 8], [5, 17], [9, 29], [13, 42], [18, 60], [24, 80], [33, 106], [47, 183]];
 const SMALL = new Float64Array(STEPS.map((s) => s[0])), LARGE = new Float64Array(STEPS.map((s) => s[1])), HALF = new Float64Array(STEPS.map((s) => (s[0] + s[1]) / 2));
@@ -124,15 +128,43 @@ function writePlane(out, o) {
   out[o + 7] = ((gv & 3) << 6) | bv;
 }
 
+// what the block as it was written shows, all its pixels together, a colour each (into `T`)
+const T = new Float64Array(3);
+function shownPlane() { for (let c = 0; c < 3; c++) T[c] = 16 * F[c] + 6 * (F[3 + c] - F[c]) + 6 * (F[6 + c] - F[c]); }
+function shownHalves(W) {
+  const sides = SIDE[W.flip];
+  T.fill(0);
+  for (let k = 0; k < 16; k++) {
+    const h = sides[k] * 3, t = W.t[sides[k]], s = (P[k * 3] - W.rgb[h]) * WR + (P[k * 3 + 1] - W.rgb[h + 1]) * WG + (P[k * 3 + 2] - W.rgb[h + 2]) * WB;
+    const m = (s < 0 ? -1 : 1) * ((s < 0 ? -s : s) >= HALF[t] ? LARGE[t] : SMALL[t]);
+    T[0] += clamp(W.rgb[h] + m, 255); T[1] += clamp(W.rgb[h + 1] + m, 255); T[2] += clamp(W.rgb[h + 2] + m, 255);
+  }
+}
+
 // ETC2 blocks of a picture whose sides are multiples of 4
+const MISS = 6;                                       // (no more than this is handed on: past it the block is an edge)
 export function etc2(px, w, h) {
   const out = new Uint8Array((w / 4) * (h / 4) * 8);
+  // what the row's blocks have been handed, and what the next row's have so far (a block of room at either end)
+  let row = new Float64Array((w / 4 + 2) * 3), next = new Float64Array(row.length);
   let o = 0;
-  for (let by = 0; by < h; by += 4) for (let bx = 0; bx < w; bx += 4, o += 8) {
-    for (let k = 0; k < 16; k++) { const s = ((by + (k & 3)) * w + bx + (k >> 2)) * 4; P[k * 3] = px[s]; P[k * 3 + 1] = px[s + 1]; P[k * 3 + 2] = px[s + 2]; }
-    halves(0, W0); halves(1, W1);
-    const W = W0.e <= W1.e ? W0 : W1;
-    if (W.e > 0 && plane() < W.e) writePlane(out, o); else writeHalves(W, out, o);
+  for (let by = 0; by < h; by += 4) {
+    for (let bx = 0, j = 3; bx < w; bx += 4, j += 3, o += 8) {
+      const r = row[j], g = row[j + 1], b = row[j + 2];
+      let mr = 0, mg = 0, mb = 0;
+      for (let k = 0; k < 16; k++) {
+        const s = ((by + (k & 3)) * w + bx + (k >> 2)) * 4;
+        mr += P[k * 3] = clamp(px[s] + r, 255); mg += P[k * 3 + 1] = clamp(px[s + 1] + g, 255); mb += P[k * 3 + 2] = clamp(px[s + 2] + b, 255);
+      }
+      halves(0, W0); halves(1, W1);
+      const W = W0.e <= W1.e ? W0 : W1;
+      if (W.e > 0 && plane() < W.e) { writePlane(out, o); shownPlane(); } else { writeHalves(W, out, o); shownHalves(W); }
+      for (let c = 0; c < 3; c++) {
+        const miss = ((c === 0 ? mr : c === 1 ? mg : mb) - T[c]) / 16, d = miss > MISS ? MISS : miss < -MISS ? -MISS : miss;
+        row[j + 3 + c] += d * 0.4375; next[j - 3 + c] += d * 0.1875; next[j + c] += d * 0.3125; next[j + 3 + c] += d * 0.0625;
+      }
+    }
+    const t = row; row = next; next = t; next.fill(0);
   }
   return out;
 }

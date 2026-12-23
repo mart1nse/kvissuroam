@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { feetBy, feetCame } from './feet.js';
 import { cardOnlyAttrs, bytes3 } from './cardonly.js';
 import { slim } from './slim.js';
+import { createHouseCells } from './housecells.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
@@ -402,10 +403,31 @@ function loadKnocked(key) {
 // (for tools/streetlab.html: a kind's plain parts and what glows of it)
 export const plainOf = (kind) => ({ solid: SOLID[kind] || [], glow: [GLOW[kind] || []].flat() });
 
+// the 160 m cell of a map square something stands in, the square's things in the order of their cells (each keeps its number, which
+// is its name), and the corners of each cell in the merged piece as housecells.js wants them: [first, how many, their box]
+const CELLS = 4, FEW = 3000;                           // (cells a side; triangles under which a square's piece stays whole)
+const cellAt = (x, z, S) => { const a = Math.min(CELLS - 1, Math.max(0, Math.floor(x / S * CELLS))), b = Math.min(CELLS - 1, Math.max(0, Math.floor(z / S * CELLS))); return b * CELLS + a; };
+function byCell(a, stride, x0, z0, S) {
+  const n = Math.floor(a.length / stride), at = new Int32Array(CELLS * CELLS + 1), out = new Int32Array(n);
+  for (let i = 0; i < n; i++) at[cellAt(a[i * stride + 1] - x0, a[i * stride + 2] - z0, S) + 1]++;
+  for (let c = 1; c < at.length; c++) at[c] += at[c - 1];
+  for (let i = 0; i < n; i++) out[at[cellAt(a[i * stride + 1] - x0, a[i * stride + 2] - z0, S)]++] = i * stride;
+  return out;
+}
+function partsOf(starts, P, n) {
+  const out = [];
+  for (let k = 0; k < starts.length; k++) {
+    const v0 = starts[k], v1 = k + 1 < starts.length ? starts[k + 1] : n;
+    if (v1 > v0) out.push([v0, v1 - v0, new THREE.Box3().setFromArray(P.subarray(v0 * 3, v1 * 3))]);
+  }
+  return out;
+}
+
 export function createProps(world, opts = {}) {
   let data = null, cleared = new Set();
   const knockKey = opts.city ? `${KNOCK_KEY}.${opts.city}` : KNOCK_KEY;
   const knocked = loadKnocked(knockKey);              // id -> rest pose [x, y, z, qx, qy, qz, qw] (or 1 while flying)
+  const cells = createHouseCells();           // (a square's posts, lamps and signs in pieces near the car: housecells.js)
   const live = new Map();                     // sector key -> { entries, meshes, group }
   const moving = new Set();                   // loose bodies still in motion
   let saveTimer = 0;
@@ -440,8 +462,15 @@ export function createProps(world, opts = {}) {
     const mark = () => [solid.pos.length / 3, glow.pos.length / 3, pool.pos.length / 3, sign.pos.length / 3, rayCount(hz)];
     const S = world.meta.sector.size;
     const hAt = (x, z) => world.topAt(Math.min(Math.max(x, sector.x0 + 0.01), sector.x0 + S - 0.01), Math.min(Math.max(z, sector.z0 + 0.01), sector.z0 + S - 0.01));
-    for (let i = 0; i < a.length; i += data.stride) {
-      if (i % (data.stride * 16) === 0 && i && jobs.late()) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
+    // (a square's things in order of the 160 m cell they stand in, so near the car the solid piece is drawn a cell at a time:
+    // `parts` has where each cell's corners begin; Martin, 23 Dec 2026, of ten ideas for Pärnu: "Do 1 2 3 4 5 6 7 8 10")
+    const order = byCell(a, data.stride, sector.x0, sector.z0, S), parts = [];
+    let cell = -1;
+    for (let n = 0; n < order.length; n++) {
+      const i = order[n];
+      if (n % 16 === 0 && n && jobs.late()) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
+      const cw = cellAt(a[i + 1] - sector.x0, a[i + 2] - sector.z0, S);
+      if (cw !== cell) { cell = cw; parts.push(solid.pos.length / 3); }
       const kind = a[i], x = a[i + 1], z = a[i + 2], yaw = a[i + 3] * Math.PI / 180, extra = a[i + 4];
       // local +z points along the compass bearing "yaw" (0 = north = -z in the world)
       const cs = -Math.cos(yaw), sn = Math.sin(yaw);
@@ -508,7 +537,7 @@ export function createProps(world, opts = {}) {
     }
     if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
     const group = new THREE.Group();
-    const meshes = [];
+    const meshes = [], cut = solid.pos.length > FEW * 9 ? partsOf(parts, solid.pos.a, solid.pos.length / 3) : null;
     for (const make of [() => solid.mesh(solidMat, false, true), () => glow.mesh(glowMat), () => pool.mesh(poolMat, true, true), () => sign.mesh(signMat, true), () => paint.mesh(paintMat), () => null]) {
       meshes.push(make());
       if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
@@ -527,6 +556,7 @@ export function createProps(world, opts = {}) {
       if (k === 0 || k === 2) m.userData.ahead = true;      // (a megabyte or two a square: to the card before it is let in, src/warm.js)
       if (k === 4) m.receiveShadow = true;
       if (k === 2) m.renderOrder = 2;
+      if (k === 0 && cut?.length > 1) { m.geometry.userData.cells = cut; cells.kept(m, m, sector); }
       group.add(m);
     });
     const key = `${sector.sx}_${sector.sz}`;
@@ -547,6 +577,7 @@ export function createProps(world, opts = {}) {
       } else lay(makeBody(e, rec), k);
     }
     group.userData.dispose = () => {
+      meshes[0]?.removeFromParent();                        // (its cells go with it)
       for (const m of meshes) m?.geometry.dispose();
       for (const b of rec.loose) { b.geos.forEach((g) => g.dispose()); moving.delete(b); }
       if (live.get(key) === rec) { live.delete(key); forms?.touched(); }
@@ -832,6 +863,7 @@ export function createProps(world, opts = {}) {
   // check the car against the props around it, knock what it touches, move what is flying
   function update(car, dt) {
     if (!data) return;
+    cells.nearer(car.x, car.z);
     forms?.update(car.x, car.z);
     clock += dt;
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);

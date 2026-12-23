@@ -20,6 +20,7 @@
 // Built through the work queue in a few steps when the car comes within 700 m (like the pits), one mesh of plain colours
 // and the garages' insides. Colours go through the pastel paint like every place's.
 import * as THREE from 'three';
+import { farPlace } from '../farplace.js';
 import { jobs } from '../../jobs.js';
 import { still, stir } from '../../still.js';
 import { Parts } from '../../race/landmarks.js';
@@ -664,7 +665,7 @@ export function createAudruPaddock(scene, world, { shadows = true, shine = false
     update(car) {
       if (built || !car || Math.hypot(car.x - AT[0], car.z - AT[1]) > NEAR || !world.ready(...AT)) return;
       built = true;
-      const group = still(new THREE.Group());
+      const group = farPlace(still(new THREE.Group()));
       group.name = 'audru paddock';
       scene.add(group);
       jobs.add(function* () { yield* build(world, group, shadows, G, shine, phone); }, 'audru paddock');

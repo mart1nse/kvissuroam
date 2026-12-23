@@ -21,6 +21,7 @@
 //    finish text with the racing checkers").
 // Built once through the work queue when the car is at the circuit; what stops a car is known from the start.
 import * as THREE from 'three';
+import { farPlace } from '../farplace.js';
 import { fadeInto } from '../../reflect.js';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
@@ -236,7 +237,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
   // (the richer look's materials that read the environment the cars' paint mirrors: a computer's, SHINE above)
   const shine = SHINE && !phone;
   const shineMat = (o, rough, env) => (shine ? new THREE.MeshStandardMaterial({ ...o, roughness: rough, metalness: 0, envMapIntensity: env }) : new THREE.MeshLambertMaterial(o));
-  const group = nearby(new THREE.Group());          // (some 360 pieces, nine in ten seen only near: src/still.js)
+  const group = farPlace(nearby(new THREE.Group()));          // (some 360 pieces, nine in ten seen only near: src/still.js)
   group.name = 'audru';
   scene.add(group);
   let built = false, done = false, cones = null, panels = null, huts = null;

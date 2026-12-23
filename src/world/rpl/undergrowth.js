@@ -17,6 +17,7 @@ import { inOpen } from './kart.js';
 import { smNear } from './supermoto.js';
 import { buildWoodFloor } from './woodfloor.js';
 import { copies } from '../packcopies.js';
+import { SURFACE } from '../data.js';
 import SM from '../../race/raplasm.json';
 
 // the wood's floor in place of the even shrubs (./woodfloor.js; ?woodfloor=0 the shrubs as before)
@@ -33,6 +34,8 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
   group.name = 'rapla undergrowth';
   scene.add(group);
   let built = false, count = 0, young = 0, floor = null;
+  // where something may grow: not on a lap's own ground, nor out of tarmac (the paddock runs in under the first trees: 23 Dec 2026)
+  const free = (x, z, r) => !inOpen(x, z) && !smNear(x, z, r) && world.surfaceAt(x, z) !== SURFACE.PAVED;
   function* build() {
     const lump = realTreeKit()?.lump();
     if (!lump) return;                           // (?trees=old: the simple trees have no foliage to give)
@@ -54,7 +57,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
         if (jobs.late()) yield;
       }
       const distTo = (x, z) => { const gx = Math.round((x - CENTRE[0] + HALF) / G), gz = Math.round((z - CENTRE[1] + HALF) / G); return gx < 0 || gz < 0 || gx >= NG || gz >= NG ? 1e9 : dist[gx + gz * NG]; };
-      floor = yield* buildWoodFloor(group, world, { trees, kit: realTreeKit(), distTo, ok: (x, z) => !inOpen(x, z) && !smNear(x, z, 1.4), phone, reach: phone ? 55 : REACH, centre: CENTRE, size: 2 * HALF, send });
+      floor = yield* buildWoodFloor(group, world, { trees, kit: realTreeKit(), distTo, ok: (x, z) => free(x, z, 1.4), phone, reach: phone ? 55 : REACH, centre: CENTRE, size: 2 * HALF, send });
     }
     for (let t = 0; t < trees.length && !FLOOR; t += 2) {
       const x = trees[t], z = trees[t + 1];
@@ -68,8 +71,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
       for (let k = 0; k < n; k++) {
         const a = hash(x + k * 3.1, z) * 6.283, r = 0.7 + hash(x, z + k * 5.3) * 3.6;
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-        if (inOpen(px, pz)) continue;            // (the track's own grass stays mown)
-        if (smNear(px, pz, 1.4)) continue;       // (and none on the SUPERMOTO lap's gravel through the wood, nor reaching over its edge)
+        if (!free(px, pz, 1.4)) continue;        // (the track's own grass stays mown, the SUPERMOTO lap's gravel through the wood clear)
         at.push(px, pz, d, hash(px, pz));
       }
       if (jobs.late()) yield;
@@ -112,7 +114,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
         for (let k = 0; k < (phone ? 1 : 2); k++) {
           const a = hash(x + k * 7.7, z * 0.53) * 6.283, off = 2.2 + hash(z + k * 3.3, x * 0.29) * 3.2;
           const px = x + Math.cos(a) * off, pz = z + Math.sin(a) * off;
-          if (inOpen(px, pz) || smNear(px, pz, 1.6)) continue;
+          if (!free(px, pz, 1.6)) continue;
           list.push(px, pz, hash(px, pz));
         }
       }

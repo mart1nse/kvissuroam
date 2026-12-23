@@ -144,7 +144,7 @@ export async function loadWorldData(onProgress = () => {}) {
     const x0 = G0 + sx * S, z0 = G0 + sz * S;
     sectors.set(key(sx, sz), { sx, sz, div, x0, z0, x1: x0 + S, z1: z0 + S, state: 'idle', d: 0 });
   }
-  const onLoad = [], onUnload = [], onAsk = [];
+  const onLoad = [], onUnload = [], onAsk = [], onGround = [];
   let last = null, loading = 0;
   // Map squares that bring their own roads, paved areas, road markings, props, signs and wall colours
   // (sv/{sx}_{sz}.json, the Tallinn suburbs ring, 28 Nov 2026): so that what the page holds grows with the squares
@@ -395,15 +395,22 @@ export async function loadWorldData(onProgress = () => {}) {
       if (wallMoves.length) moveWalls(s, buf, o, nv);
       o += nv * 15;
       s.trees = new Float32Array(buf.slice(o, o + nt * 24)); o += nt * 24;
-      const gone = [];                                  // map trees moved or cleared away: [x, z, height] where they stood
-      if (treeMoves.length) moveTrees(s, gone);
-      if (clearings.length) s.trees = clearTrees(s.trees, gone);
-      if (treeAdds.length) addTreesTo(s);               // after the clearings: planted trees stay
       s.bushes = new Uint16Array(buf.slice(o, o + nb * 6)); o += nb * 6;      // ix, iz, height dm
       if (bushAdds.size) addBushesTo(s);
       s.fences = new Uint16Array(buf.slice(o, o + nf * 6));                    // ix, iz, height dm | angle << 8
-      const done = () => {
-        for (const b of solids) stamp(s, b);
+      let freed = 0;
+      const done = function* () {
+        const had = solids.slice(), rev = solidRev;
+        for (let i = 0; i < had.length; i++) { stamp(s, had[i]); if (jobs.late()) yield; }
+        for (const f of onGround) { if (jobs.late(2)) yield; f(s); }
+        if (jobs.late(2)) yield;
+        // (what came or went between these steps: ground freed, solids added, a shelter's back crashed through)
+        if (frees.length > freed) { carve(s, frees.slice(freed)); for (const b of solids) stamp(s, b); }
+        if (rev !== solidRev) {
+          const was = new Set(had), now = new Set(solids);
+          for (const b of solids) if (!was.has(b)) stamp(s, b);
+          putBack(s, had.filter((b) => !now.has(b)));
+        }
         if (s.vec) vecSectors.add(s);
         s.state = 'ready';
         loading--;
@@ -415,13 +422,19 @@ export async function loadWorldData(onProgress = () => {}) {
       // A tree's trunk is baked into the field as well: where a map tree was moved or cleared away the field is
       // freed round the spot it stood on (Vallikraavi, 24 Nov: the trunk of a tree moved behind the fence stayed
       // in front of it as an invisible post, the physics only leaves the field out round the trunks it knows of)
-      const stumps = gone.map(([x, z, h]) => { const r = Math.min(0.45, Math.max(0.14, 0.035 * h)) + 0.15; return { x, z, yaw: 0, hx: r, hz: r }; });
-      const freed = frees.some((b) => touches(s, b));
-      if (!freed && !stumps.length) return done();
+      // (all of it in the queue since 22 Dec 2026: the trees cleared and the solids written in were 20 ms in one go as a square
+      // came in on the Toomemägi lap)
       return new Promise((resolve) => jobs.add(function* () {
+        const gone = [];                                  // map trees moved or cleared away: [x, z, height] where they stood
+        if (treeMoves.length) moveTrees(s, gone);
+        if (clearings.length) { if (jobs.late()) yield; s.trees = clearTrees(s.trees, gone); }
+        if (jobs.late()) yield;
+        if (treeAdds.length) addTreesTo(s);               // after the clearings: planted trees stay
+        const stumps = gone.map(([x, z, h]) => { const r = Math.min(0.45, Math.max(0.14, 0.035 * h)) + 0.15; return { x, z, yaw: 0, hx: r, hz: r }; });
         if (stumps.length) yield* carveSteps(s, stumps, stumps, STUMP_R);
-        if (freed) yield* carveSteps(s, frees);
-        done();
+        freed = frees.length;
+        if (frees.some((b) => touches(s, b))) yield* carveSteps(s, frees);
+        yield* done();
         resolve();
       }, 'carve'));
     }, (err) => { loading--; s.state = 'failed'; console.warn(err); });
@@ -519,6 +532,7 @@ export async function loadWorldData(onProgress = () => {}) {
   // Extra solid boxes added at run time (parked cars, kiosks): written into the obstacle distance field
   // of every sector they touch, now and whenever that sector loads again. b: { x, z, yaw, hx, hz }
   const solids = [];
+  let solidRev = 0;                                  // (counts what is added and taken away: a square whose load stops between its steps looks)
 
   // The thin ones among them (guard rails, lane dividers, walls between carriageways, kiosks) and the map's
   // own walls also collide as exact boxes (world.solidsNear): the 0.5 m distance field blurs anything less
@@ -574,11 +588,12 @@ export async function loadWorldData(onProgress = () => {}) {
   let exStamp = 0;
   function stamp(s, b) {
     if (b.low !== undefined) return;          // (up over a street that passes under it: met as an exact box, by height)
-    const reach = Math.hypot(b.hx, b.hz) + dspan + dmin;
-    if (b.x + reach < s.x0 || b.x - reach > s.x1 || b.z + reach < s.z0 || b.z - reach > s.z1) return;
-    const c = Math.cos(b.yaw), sn = Math.sin(b.yaw);
-    const c0 = Math.max(0, Math.floor((b.x - reach - s.x0) / dres)), c1 = Math.min(dn - 1, Math.ceil((b.x + reach - s.x0) / dres));
-    const r0 = Math.max(0, Math.floor((b.z - reach - s.z0) / dres)), r1 = Math.min(dn - 1, Math.ceil((b.z + reach - s.z0) / dres));
+    const c = Math.cos(b.yaw), sn = Math.sin(b.yaw), out = dspan + dmin;
+    // (the square round the turned box, not round the circle it fits in: a wall along the map's grid is a few rows of cells)
+    const ex = Math.abs(c) * b.hx + Math.abs(sn) * b.hz + out, ez = Math.abs(sn) * b.hx + Math.abs(c) * b.hz + out;
+    if (b.x + ex < s.x0 || b.x - ex > s.x1 || b.z + ez < s.z0 || b.z - ez > s.z1) return;
+    const c0 = Math.max(0, Math.floor((b.x - ex - s.x0) / dres)), c1 = Math.min(dn - 1, Math.ceil((b.x + ex - s.x0) / dres));
+    const r0 = Math.max(0, Math.floor((b.z - ez - s.z0) / dres)), r1 = Math.min(dn - 1, Math.ceil((b.z + ez - s.z0) / dres));
     const D = s.D;
     // a box that may be taken away again (the back of a bus shelter a car crashes through) keeps the
     // field as it was under it, per sector
@@ -601,6 +616,26 @@ export async function loadWorldData(onProgress = () => {}) {
         const i = r * dn + col;
         if (v < D[i]) D[i] = v;
       }
+    }
+  }
+
+  // the field under boxes that went (removable ones, already off the list) put back in a square, and the solids still there
+  // that reach into it written in again
+  function putBack(s, list) {
+    if (!s.kept || !list.length) return;
+    let touched = false;
+    for (const b of [...list].reverse()) {
+      const k = s.kept.get(b);
+      if (!k) continue;
+      const w = k.c1 - k.c0 + 1;
+      for (let r = k.r0; r <= k.r1; r++) s.D.set(k.keep.subarray((r - k.r0) * w, (r - k.r0 + 1) * w), r * dn + k.c0);
+      s.kept.delete(b);
+      touched = true;
+    }
+    if (!touched) return;
+    for (const b of solids) {
+      const near = list.some((o) => Math.hypot(b.x - o.x, b.z - o.z) < Math.hypot(b.hx, b.hz) + Math.hypot(o.hx, o.hz) + 2 * (dspan + dmin));
+      if (near) stamp(s, b);
     }
   }
 
@@ -904,6 +939,8 @@ export async function loadWorldData(onProgress = () => {}) {
     onRoof: false,
     topHit: null,      // the vehicle whose top groundAt last gave (see setTops)
     onSectorLoad(f) { onLoad.push(f); },
+    // (those that level the square's own heights, s.H: before the square is ready, in steps, so nobody stands on the ground as it was)
+    onSectorGround(f) { onGround.push(f); },
     // f(s): a promise of what the square is not ready without (its kerbs: src/world/hml/walks.js), asked with its own file
     onSectorAsk(f) { onAsk.push(f); },
     onSectorUnload(f) { onUnload.push(f); },
@@ -934,6 +971,7 @@ export async function loadWorldData(onProgress = () => {}) {
 
     // Make boxes solid for the cars ({ x, z, yaw, hx, hz }: centre, rotation of the local x axis, half sizes).
     addSolids(list) {
+      solidRev++;
       solids.push(...list);
       for (const b of list) exAdd(b);
       for (const s of sectors.values()) if (s.state === 'ready') for (const b of list) stamp(s, b);
@@ -999,24 +1037,9 @@ export async function loadWorldData(onProgress = () => {}) {
     // Take away boxes added with removable: true: the field under each is put back as it was, and
     // the solids still there that reach into it are written in again.
     removeSolids(list) {
+      solidRev++;
       for (const b of list) { const k = solids.indexOf(b); if (k >= 0) { solids.splice(k, 1); exRemove(b); } }
-      for (const s of sectors.values()) {
-        if (s.state !== 'ready' || !s.kept) continue;
-        let touched = false;
-        for (const b of [...list].reverse()) {
-          const k = s.kept.get(b);
-          if (!k) continue;
-          const w = k.c1 - k.c0 + 1;
-          for (let r = k.r0; r <= k.r1; r++) s.D.set(k.keep.subarray((r - k.r0) * w, (r - k.r0 + 1) * w), r * dn + k.c0);
-          s.kept.delete(b);
-          touched = true;
-        }
-        if (!touched) continue;
-        for (const b of solids) {
-          const near = list.some((o) => Math.hypot(b.x - o.x, b.z - o.z) < Math.hypot(b.hx, b.hz) + Math.hypot(o.hx, o.hz) + 2 * (dspan + dmin));
-          if (near) stamp(s, b);
-        }
-      }
+      for (const s of sectors.values()) if (s.state === 'ready') putBack(s, list);
     },
 
     // Start loading sectors within rLoad of the point, drop those beyond rKeep
@@ -1129,10 +1152,12 @@ export async function loadWorldData(onProgress = () => {}) {
     // pushes triangles [x, y, z, ...] in that square), for the ground tiles to draw with their own look.
     // (a bump marked smooth, a rounded shape such as the Audru rallycross's earth banks, after the others, from
     // out.smoothFrom: the tiles give its triangles shared normals, not flat facets)
-    bumpTops(x0, z0, size) {
+    // (in steps, one shape after another: a tile on the Toomemägi lap with 4,000 of their triangles held a frame for 33 ms,
+    // 22 Dec 2026)
+    *bumpTops(x0, z0, size) {
       const out = [];
       let sm = null;
-      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) b.top(x0, z0, size, b.smooth ? (sm ||= []) : out);
+      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) { b.top(x0, z0, size, b.smooth ? (sm ||= []) : out); if (jobs.late()) yield; }
       if (sm?.length) { out.smoothFrom = out.length; for (let i = 0; i < sm.length; i++) out.push(sm[i]); }
       return out.length ? out : null;
     },

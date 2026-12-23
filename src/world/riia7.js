@@ -7,6 +7,7 @@
 // No street name is painted on the road.
 import * as THREE from 'three';
 import { areaKit, frame } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 // Riia from the Ravila lights to Raja: s along the street to the south-west, v + = the north-west side
 const RF = frame([65.2, 4697.1], [-0.819, 0.574]);
@@ -21,7 +22,7 @@ export function createRiia7(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(240, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const run = (s0, s1, v) => [L(s0, v), L(s1, v)];
@@ -33,6 +34,7 @@ export function createRiia7(scene, world, { shadows = true } = {}) {
     A.gate(L(3.1, -13.0), L(5.9, -13.0), 1.25, 0x3a302a);
     // Riia 114: white pickets
     A.picket(run(298, 309.5, -13.0), 1.1, [236, 236, 232]);
+    if (jobs.late()) yield;
     A.picket(run(312.5, 324, -13.0), 1.1, [236, 236, 232]);
     // Riia 118: green pickets
     A.picket(run(366, 377, -13.6), 1.0, [64, 150, 84]);
@@ -40,14 +42,14 @@ export function createRiia7(scene, world, { shadows = true } = {}) {
     // Riia 122: dark boards with the hedge behind
     A.picket(run(490.5, 501, -17.5), 1.3, [70, 52, 42]);
     A.hedge([L(490.5, -18.5), L(501, -18.5)], 1.8, 1.0);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
-      if ([L(0, -13), L(310, -13), L(495, -17)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(0, -13), L(310, -13), L(495, -17)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'riia7'); }
     },
   };
 }

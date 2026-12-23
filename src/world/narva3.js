@@ -200,7 +200,7 @@ export function createNarva3(scene, world, { shadows = true } = {}) {
       world.addSolids([{ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: len / 2, hz: 0.1 }]);
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

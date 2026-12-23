@@ -24,8 +24,10 @@ import * as THREE from 'three';
 import { greyBack } from './signback.js';
 import { roadFrame, streetKit, setHouseColours, lawnTex } from './streetkit.js';
 import { createAtlas, painter, tone } from './houseskin.js';
+import { cutPage, canvasPage } from './packfront.js';
 import { BOX, rnd } from '../race/landmarks.js';
 import { markGround, LOOK } from './groundlook.js';
+import { jobs } from '../jobs.js';
 
 const R = roadFrame([[-993.5, 3936.3], [-992.8, 3941.7], [-984.6, 4270.8]], 1);
 const Z0 = 4108, Z1 = 4200;                 // the stretch of street that is dressed
@@ -87,31 +89,33 @@ export function facadeKit(group, shadows) {
     c.restore();
     jobs.push({ a, b, gy, y0, y1, len, rect, pw, ph, off });
   }
-  function finish() {
-    const S = atlas.size;
-    atlas.pages.forEach((pg, pk) => {
-      const pos = [], nor = [], uv = [];
+  function finish() { for (const _ of finishSteps(false)) ; }      // eslint-disable-line no-unused-vars
+  // (in a queued build `yield* kit.finishSteps()`: a page at a time, packed for the card on a computer, src/world/packfront.js)
+  function* finishSteps(queued = true) {
+    for (let pk = 0; pk < atlas.pages.length; pk++) {
+      const pg = atlas.pages[pk], pos = [], nor = [], uv = [];
+      if (queued) { cutPage(pg); yield; }
       for (const j of jobs) {
         if (j.rect.k !== pk) continue;
         const ux = (j.b[0] - j.a[0]) / j.len, uz = (j.b[1] - j.a[1]) / j.len, nx = -uz, nz = ux;
         const P = (s, y) => [j.a[0] + ux * s + nx * j.off, j.gy + y, j.a[1] + uz * s + nz * j.off];
-        const U = (s, y) => [(j.rect.x + s / j.len * j.pw) / S, 1 - (j.rect.y + (j.y1 - y) / (j.y1 - j.y0) * j.ph) / S];
+        const U = (s, y) => [(j.rect.x + s / j.len * j.pw) / pg.w, 1 - (j.rect.y + (j.y1 - y) / (j.y1 - j.y0) * j.ph) / pg.h];
         const q = [[0, j.y0], [j.len, j.y0], [j.len, j.y1], [0, j.y1]];
         for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...P(...q[k])); nor.push(nx, 0, nz); uv.push(...U(...q[k])); }
       }
-      if (!pos.length) return;
+      if (!pos.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      const tex = new THREE.CanvasTexture(pg.cv);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      let tex;
+      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
       m.receiveShadow = shadows;
       group.add(m);
-    });
+    }
   }
-  return { wall, finish };
+  return { wall, finish, finishSteps };
 }
 
 // render with faint mottling and rain streaks
@@ -190,7 +194,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
   ];
   world.addTrees(TREES);
 
-  function build() {
+  function* build() {
     built = true;
     const K = streetKit(world, group, { shadows, fenceColour: 0x4f4c4a });
     const { p } = K;
@@ -230,6 +234,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     // ================= 24 and 26: the stepped terrace =================
     const G = h(-963, 4150) - 0.02;                       // the terrace's ground line
     const T = 2.9;                                         // the front block's roof terrace
+    if (jobs.late()) yield;
     // ---- 24's tall north box
     block(-966.9, -957.8, 4135.4, 4142.2, G, -0.6, 7.6, 0xd3cebd);
     flatRoof(-966.9, -957.8, 4135.4, 4142.2, G, 7.6);
@@ -239,6 +244,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       e: (P) => { P.r(0, -0.3, 6.8, 0.35, COL.plinth); win(P, 1.4, 1.0, 2.8, 2.3); win(P, 1.4, 4.4, 2.8, 5.7); win(P, 4.2, 4.4, 5.4, 5.7); },
       s: (P) => { P.r(0, -0.3, 9.1, 0.35, COL.plinth); win(P, 6.6, T + 0.9, 7.8, T + 2.2); P.r(5.8, T - 0.05, 9.1, T + 0.03, '#9b958c'); },
     });
+    if (jobs.late()) yield;
     // ---- the front block: 24's sage green half and 26's grey half, roof terraces on top
     block(-969.1, -963.6, 4142.2, 4147.3, G, -0.6, T, 0xd0d9b6);
     block(-969.05, -963.5, 4147.3, 4153.25, G, -0.6, T, 0xcfcdc4);
@@ -251,6 +257,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       P.r(1.72, 2.02, 1.84, 2.12, '#a9a9ad');                                                // a meter box
       P.r(0, T - 0.07, len, T + 0.02, COL.coping);
     });
+    if (jobs.late()) yield;
     F.wall([-969.05, 4147.3], [-969.05, 4153.25], G, -0.3, T + 0.02, COL.grey26, (P, len) => {
       render(P, len, -0.3, T + 0.02, COL.grey26, 23, 0.9);
       peel(P, 4.1, 1.9, 1.2, 0.7, 13); peel(P, 0.9, 2.2, 2.4, 0.35, 15);
@@ -260,11 +267,13 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       lantern(P, 4.5, 2.35);
       P.r(0, T - 0.07, len, T + 0.02, '#8f8a82');
     });
+    if (jobs.late()) yield;
     // its north end beside 24's tall box, and the little sage green box at the foot of it
     F.wall([-966.9, 4142.2], [-969.1, 4142.2], G, -0.3, T + 0.02, COL.green, (P, len) => { render(P, len, -0.3, T + 0.02, COL.green, 25, 0.8); P.r(0, T - 0.07, len, T + 0.02, COL.coping); });
     block(-969.75, -969.1, 4142.3, 4143.75, G, -0.4, 1.12, 0xd0d9b6);
     F.wall([-969.75, 4142.3], [-969.75, 4143.75], G, -0.3, 1.12, COL.green, (P, len) => { render(P, len, -0.3, 1.12, COL.green, 27, 0.6); P.r(0, 1.04, len, 1.12, COL.coping); });
     F.wall([-969.1, 4142.3], [-969.75, 4142.3], G, -0.3, 1.12, COL.green, (P, len) => { render(P, len, -0.3, 1.12, COL.green, 29, 0.6); P.r(0, 1.04, len, 1.12, COL.coping); });
+    if (jobs.late()) yield;
     block(-969.8, -969.05, 4142.25, 4143.8, G, 1.1, 1.16, COL.copingHex);
     // the terraces: dark floors, a brown coping on the edge, the dividing wall with its sloping top
     block(-969.0, -963.6, 4142.25, 4153.2, G, T, T + 0.03, COL.terrace);
@@ -278,6 +287,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
       p.add(g, 0xd8d3c6, 0, 0, 0);
     }
+    if (jobs.late()) yield;
     // ---- the set-back middle storeys: 24 beige, 26 white
     block(-963.6, -957.8, 4142.2, 4147.3, G, -0.6, 6.15, 0xddd2b6);
     flatRoof(-963.6, -957.8, 4142.2, 4147.3, G, 6.15);
@@ -288,6 +298,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       win(P, 2.55, T + 0.95, 3.95, T + 2.05);
     });
     F.wall([-957.8, 4147.3], [-957.8, 4142.2], G, -0.3, 6.15, COL.beige24, (P, len) => { render(P, len, -0.3, 6.15, COL.beige24, 33); win(P, 1.6, 1.0, 3.4, 2.3); win(P, 1.6, 3.9, 3.4, 5.2); });
+    if (jobs.late()) yield;
     block(-963.5, -957.7, 4147.3, 4152.8, G, -0.6, 6.9, 0xe9e8e1);
     flatRoof(-963.5, -957.7, 4147.3, 4152.8, G, 6.9);
     F.wall([-963.5, 4147.3], [-963.5, 4152.8], G, T, 6.9, COL.white2, (P, len) => {
@@ -296,12 +307,14 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       win(P, 4.3, 5.45, 4.65, 6.05, { bars: 0, glass: '#3d4552' });
       P.r(4.85, 4.95, 5.0, 5.12, '#e9d27a');                                                // the small yellow wall light
     });
+    if (jobs.late()) yield;
     F.wall([-957.7, 4152.8], [-957.7, 4147.3], G, -0.3, 6.9, COL.white2, (P, len) => { render(P, len, -0.3, 6.9, COL.white2, 37); win(P, 1.4, 3.9, 3.0, 5.3); });
     // the plastered chimney with its brick top between the two halves, a vent stack on 26's middle roof
     block(-964.25, -963.55, 4146.95, 4147.65, G, T, 7.2, COL.chimney);
     block(-964.3, -963.5, 4146.9, 4147.7, G, 7.2, 7.75, COL.chimneyTop);
     block(-964.35, -963.45, 4146.85, 4147.75, G, 7.75, 7.83, 0x8b8a90);
     block(-962.9, -962.1, 4151.95, 4152.78, G, 6.9, 7.75, 0xe6e5de);
+    if (jobs.late()) yield;
     // ---- 26's tall south box, its raised porch and the canopy over porch and shed
     block(-966.1, -957.1, 4152.8, 4159.8, G, -0.6, 7.7, 0xefeee8);
     flatRoof(-966.1, -957.1, 4152.8, 4159.8, G, 7.7);
@@ -311,12 +324,14 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       e: (P) => { P.r(0, -0.3, 7, 0.3, COL.plinth); win(P, 2.0, 1.0, 4.6, 2.4, { bars: 2 }); win(P, 2.4, 4.5, 4.2, 5.9); },
       n: false,
     });
+    if (jobs.late()) yield;
     F.wall([-957.1, 4152.8], [-963.5, 4152.8], G, 6.9, 7.7, COL.white, (P, len) => render(P, len, 6.9, 7.7, COL.white, 43));
     F.wall([-963.5, 4152.8], [-966.1, 4152.8], G, 4.35, 7.7, COL.white, (P, len) => render(P, len, 4.35, 7.7, COL.white, 45));
     // porch: a raised floor 1.2 m up behind a low charcoal wall, four steps up from the path at its north end
     const PF = 1.2;
     block(-969.0, -966.1, 4153.25, 4159.75, G, -0.3, PF, COL.porch);
     block(-969.05, -966.1, 4153.2, 4159.8, G, PF, PF + 0.05, COL.porchTop);
+    if (jobs.late()) yield;
     for (let k = 0; k < 4; k++) block(-970.3 + k * 0.3, -969.0, 4153.3, 4154.5, G, -0.2, (k + 1) * 0.3, COL.step);
     // the shed on 26's terrace: render at its north end, honey boards with a small window
     block(-967.6, -963.5, 4150.7, 4153.2, G, T, 4.35, 0xd8d6cf);
@@ -326,6 +341,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       P.boards(0.9, T, len, 4.35, [200, 148, 92], 0.13, true);
       P.r(1.5, T + 0.6, 1.85, T + 1.2, '#2c2f36');
     });
+    if (jobs.late()) yield;
     F.wall([-963.5, 4150.7], [-967.6, 4150.7], G, T, 4.35, '#d8d6cf', (P, len) => { render(P, len, T, 4.35, '#d8d6cf', 49, 0.4); P.boards(0, T, 1.6, 4.35, [200, 148, 92], 0.13, true); });
     // the corrugated sheet canopy, falling a little to the front, on timber posts
     const corrugated = new THREE.MeshLambertMaterial({ map: corrugatedTex(), side: THREE.DoubleSide });
@@ -337,6 +353,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       const m = new THREE.Mesh(g, corrugated); m.castShadow = shadows; m.receiveShadow = true; group.add(m);
       block(x0 - 0.05, x0 + 0.03, z0, z1, G, yb - 0.16, yb + 0.02, 0x8f6b4b);                // the fascia board
     };
+    if (jobs.late()) yield;
     sheet(-969.35, -963.5, 4150.5, 4153.25, 4.5, 4.28);
     sheet(-969.35, -966.1, 4153.25, 4159.95, 4.42, 4.28);
     for (const [z, y0] of [[4150.6, T], [4153.35, PF], [4156.6, PF], [4159.85, PF]]) block(-969.33, -969.21, z - 0.06, z + 0.06, G, y0, 4.2, COL.post);
@@ -351,6 +368,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     // a window with the concrete lintel over it that runs a little wider
     const win8 = (P, x0, ya, x1, yb) => { P.r(x0 - 0.18, yb + 0.02, x1 + 0.18, yb + 0.24, '#c9c6bf'); P.r(x0 - 0.05, ya - 0.08, x1 + 0.05, ya, '#bdbab3'); win(P, x0, ya, x1, yb, { sill: 0 }); };
     const storeys = [0.95, 3.95, 6.95];
+    if (jobs.late()) yield;
     block(-968.0, -956.9, 4170.1, 4181.7, G8, -0.6, H8, 0xe3ddcc);
     flatRoof(-968.0, -956.9, 4170.1, 4181.7, G8, H8, 0xa9a8ae);
     block(-962.5, -959.4, 4181.6, 4184.0, G8, -0.6, H8 - 0.35, 0xe3ddcc);
@@ -361,6 +379,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       P.r(0, y1 - 0.12, len, y1, '#9c9a9f');
       draw(P, len);
     });
+    if (jobs.late()) yield;
     wall8([-968.0, 4170.1], [-968.0, 4181.7], H8, 61, (P) => {
       for (const y of storeys.slice(1)) { win8(P, 1.8, y, 3.2, y + 1.4); win8(P, 8.3, y, 9.7, y + 1.4); }
       win8(P, 8.5, storeys[0], 9.7, storeys[0] + 1.3);
@@ -372,11 +391,13 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       for (const y of storeys) win8(P, 2.0, y, 3.3, y + 1.4);
       win8(P, 8.5, storeys[2], 9.7, storeys[2] + 1.4);
     });
+    if (jobs.late()) yield;
     wall8([-968.0, 4181.7], [-962.5, 4181.7], H8, 65, (P) => { for (const y of storeys) win8(P, 1.6, y, 3.0, y + 1.4); });
     wall8([-959.4, 4181.7], [-956.9, 4181.7], H8, 66, () => {});
     wall8([-956.9, 4181.7], [-956.9, 4170.1], H8, 67, (P) => { for (const y of storeys) { win8(P, 1.6, y, 3.2, y + 1.4); win8(P, 7.0, y, 8.6, y + 1.4); } });
     wall8([-962.5, 4181.6], [-962.5, 4184.0], H8 - 0.35, 68, () => {});
     wall8([-962.5, 4184.0], [-959.4, 4184.0], H8 - 0.35, 69, (P) => win8(P, 1.0, 4.3, 2.0, 6.6));
+    if (jobs.late()) yield;
     wall8([-959.4, 4184.0], [-959.4, 4181.6], H8 - 0.35, 70, () => {});
     // the porch annex with the brown door and its steps
     const A8 = 3.6;
@@ -384,6 +405,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     flatRoof(-975.9, -968.0, 4173.6, 4177.3, G8, A8, 0x9e9da4);
     wall8([-975.9, 4173.6], [-975.9, 4177.3], A8, 71, (P) => { door(P, 1.35, 2.35, 0.45, 2.1, '#6b4130', { frame: '#4b3026', boards: 0.1 }); win8(P, 2.75, 1.3, 3.3, 2.0); });
     wall8([-968.0, 4173.6], [-975.9, 4173.6], A8, 72, (P) => { win8(P, 2.0, 1.0, 3.2, 2.2); win8(P, 5.0, 1.0, 6.2, 2.2); });
+    if (jobs.late()) yield;
     wall8([-975.9, 4177.3], [-968.0, 4177.3], A8, 73, (P) => { win8(P, 2.4, 1.0, 3.6, 2.2); });
     for (let k = 0; k < 3; k++) block(-977.4 + k * 0.5, -975.9, 4174.5, 4176.2, G8, -0.3, 0.15 * (k + 1), COL.step);
 
@@ -392,7 +414,9 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     const yR = (z, lat) => h(...R.at(z, lat));
     // the kerb on the house side, lower at the gates and the drive
     const low = (z) => (z > 4141.1 && z < 4149.4) || (z > 4166.2 && z < 4169.7);
+    if (jobs.late()) yield;
     for (let z = Z0; z < Z1; z += 1) {
+      if (jobs.late()) yield;
       const a = R.at(z, KERB + 0.07), b = R.at(z + 1, KERB + 0.07), y = yR(z + 0.5, KERB);
       const top = low(z + 0.5) ? 0.05 : 0.12;
       p.box(0.15, top + 0.12, 0.98, COL.kerb, (a[0] + b[0]) / 2, y + (top - 0.12) / 2, (a[1] + b[1]) / 2, -Math.atan2(b[0] - a[0], b[1] - a[1]));
@@ -400,6 +424,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     // west side: the worn sandy edge, then grass under the trees
     lay(TX.sand, R, Z0, Z1, WEST - 0.85, WEST - 0.05, 0.05);
     K.ribbon(R, Z0, Z1, WEST - 0.6, -7.5, 'lawn', true);
+    if (jobs.late()) yield;
     // house side, north to south
     lay(TX.gravel, R, Z0, 4141.1, KERB + 0.15, KERB + 0.95, 0.07);
     K.ribbon(R, Z0, 4128.3, KERB + 0.9, 4.4, 'lawn', true);
@@ -407,10 +432,12 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     lay(TX.slabs, R, 4141.1, 4147.5, KERB + 0.15, 4.2, 0.085);                                 // the slab pavement in front of 24
     lay(TX.pavers, R, 4147.5, 4150.35, KERB + 0.15, 18.6, 0.085);                              // 26's paver path, from the kerb to the house
     lay(TX.gravel, R, 4150.35, 4163.3, KERB + 0.15, KERB + 0.85, 0.07);
+    if (jobs.late()) yield;
     K.ribbon(R, 4150.35, 4163.3, KERB + 0.8, 4.5, 'lawn', true);
     K.ribbon(R, 4163.3, Z1, KERB + 0.15, 4.6, 'lawn', true);
     lay(TX.soil, R, 4166.3, 4169.6, KERB + 0.15, 18.5, 0.075);                                 // 28's grass track to the garage door
     lay(TX.slabs, R, 4174.85, 4175.85, 4.4, 10.95, 0.085);                                     // 28's slab path to the porch steps
+    if (jobs.late()) yield;
     // 24: the dark drive, the lawn behind the hedge; 26: the pad before the garage, the lawn; 28: the wild lawn
     lay(TX.tarmac, R, 4141.25, 4146.65, 4.25, 18.45, 0.08);
     K.ribbon(R, 4128.6, 4141.25, 6.0, 20.6, 'lawn', true);
@@ -421,6 +448,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     K.ribbon(R, 4169.6, 4190, 7.0, 11.7, 'lawn', true);
     K.ribbon(R, 4169.6, 4173.5, 11.7, 19.5, 'lawn', true);
     K.ribbon(R, 4177.4, 4190, 11.7, 19.5, 'lawn', true);
+    if (jobs.late()) yield;
     // a manhole in 24's slabs, a drain grid at the kerb
     for (const [z, lat] of [[4143.4, 3.1]]) { const [x, zz] = R.at(z, lat); p.add(new THREE.CylinderGeometry(0.33, 0.33, 0.03, 16), 0x5c5862, x, h(x, zz) + 0.1, zz); }
     { const [x, z] = R.at(4160.2, KERB - 0.3); p.box(0.4, 0.03, 0.6, 0x3e3c44, x, h(x, z) + 0.035, z); }
@@ -428,6 +456,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     // ---- 24's front: the low rubble edging, the tall hedge, the brown picket gate and its grey leaf
     const stones = rnd(5);
     for (let z = 4128.6; z < 4141.0; z += 0.3 + stones() * 0.12) {
+      if (jobs.late()) yield;
       const [x, zz] = R.at(z, 4.15), w = 0.26 + stones() * 0.16, hh = 0.16 + stones() * 0.14;
       p.add(new THREE.DodecahedronGeometry(0.5, 0).scale(0.36, hh * 2, w * 1.4), COL.stone[Math.floor(stones() * 4)], x, h(x, zz) + hh * 0.55, zz, stones() * 3);
     }
@@ -447,6 +476,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
         }
       }
     };
+    if (jobs.late()) yield;
     hedge(4128.6, 4141.0, 4.4, 6.1, 2.7, 1.25, [0.78, 0.98, 0.74], 0.5, 3);
     for (let x = -982.4, k = 0; x < -962; x += 0.95, k++) { if (L.ok) L.bush(x, h(x, 4127.8) - 0.06, 4127.8, 2.3, 1.9 + (k % 3) * 0.12, x * 1.7, [0.8, 0.96, 0.76], 1.5); }      // between 22 and 24
     // the bush row between 24's drive and 26's path, taller near the house
@@ -454,16 +484,19 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       const k = (x + 982.6) / 13, ht = 1.6 + k * 1.1;
       if (L.ok) L.bush(x, h(x, 4147.0) - 0.06, 4147.0, ht * 1.25, ht, x * 2, [0.86, 1.0, 0.8], 1.4 + k * 0.5);
     }
+    if (jobs.late()) yield;
     // 26's clipped street hedge (bare stems at the foot, a flat top 1.75 m up)
     hedge(4150.45, 4163.2, 4.35, 5.45, 1.75, 0.9, [0.95, 1.06, 0.82], 0.05, 7);
     for (let z = 4150.6; z < 4163; z += 0.45) { const [x, zz] = R.at(z, 4.6 + (Math.round(z * 7) % 3) * 0.2); bar([x, h(x, zz), zz], [x, h(x, zz) + 0.45, zz], 0.04, 0x5a4a3a); }
     // 28's overgrown front: lilacs and a purple-leaved shrub, a gap for the car gate and the path
     const thicket = [[4163.4, 4166.2], [4169.8, 4174.6], [4176.1, 4190.0]];
     thicket.forEach(([a, b], i) => hedge(a, b, 5.0, 7.4, 2.7, 1.6, [0.74, 0.92, 0.72], 0.6, 11 + i));
+    if (jobs.late()) yield;
     for (const [z, lat, s] of [[4171.5, 6.4, 3.0], [4186.5, 6.0, 3.4], [4181.2, 5.6, 2.6]]) { const [x, zz] = R.at(z, lat); if (L.ok) L.bush(x, h(x, zz) - 0.05, zz, s, s * 1.05, z, [0.62, 0.42, 0.6], s * 0.9); }
     for (const [x, z, s] of [[-971.0, 4172.3, 2.4], [-969.6, 4184.5, 3.0], [-977.5, 4182.5, 2.2], [-970.0, 4164.0, 2.0]]) if (L.ok) L.bush(x, h(x, z) - 0.05, z, s, s, x, [0.78, 0.94, 0.74], s);
     // 26's lawn: a low shrub by the steps, the green tub, the black bin by the gate
     for (const [x, z, s] of [[-970.2, 4155.4, 1.2], [-981.5, 4151.6, 0.9]]) if (L.ok) L.bush(x, h(x, z) - 0.05, z, s * 1.3, s, x, [0.85, 1, 0.8], s);
+    if (jobs.late()) yield;
     p.add(new THREE.CylinderGeometry(0.52, 0.42, 0.32, 18).scale(1.4, 1, 1), COL.tub, -970.8, h(-970.8, 4153.9) + 0.16, 4153.9);
     { const x = -981.3, z = 4150.95, y = h(x, z);
       p.box(0.58, 0.98, 0.72, COL.bin, x, y + 0.49, z); p.box(0.62, 0.06, 0.8, 0x1d1e21, x, y + 1.0, z + 0.02);
@@ -473,17 +506,20 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     const pickets = (a, b, y0, top, rgb, seed, opts) => fenceMesh(group, a, b, y0, top, rgb, seed, opts, shadows);
     const at = (z, lat = 4.2) => R.at(z, lat);
     const gy = (z, lat = 4.2) => yR(z, lat) + 0.08;
+    if (jobs.late()) yield;
     // 24: the brown double gate, its tops dipping a little to the middle, the grey leaf beside it
     pickets(at(4141.25), at(4143.45), gy(4142), (u) => 1.28 - 0.07 * Math.sin(Math.PI * u), COL.picket, 3);
     pickets(at(4143.45), at(4145.65), gy(4144.5), (u) => 1.28 - 0.07 * Math.sin(Math.PI * u), COL.picket, 5);
     pickets(at(4145.7), at(4147.35), gy(4146.5), (u) => 1.22 + 0.05 * Math.sin(Math.PI * u), COL.pickedGrey, 7, { rails: '#7d776e' });
     for (const z of [4141.15, 4143.45, 4145.68, 4147.4]) { const [x, zz] = at(z); p.box(0.1, 1.42, 0.1, z === 4145.68 ? 0x6f5c4b : 0x4f3328, x, gy(z) + 0.66, zz); }
+    if (jobs.late()) yield;
     { const [x, z] = at(4142.75, 4.13); p.box(0.14, 0.32, 0.36, COL.mailRed, x, gy(4142.75) + 1.02, z); p.box(0.16, 0.04, 0.4, 0x6e2022, x, gy(4142.75) + 1.19, z); }
     { const [x, z] = at(4142.0, 4.12); signPlate(group, x, gy(4142) + 0.95, z, Math.PI / 2, 0.34, 0.2, (g, w, hh) => {
       g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, hh); g.fillStyle = '#c0282d'; g.fillRect(0, 0, w, hh * 0.34);
       g.fillStyle = '#ffffff'; g.font = `700 ${hh * 0.26 | 0}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('WARNING', w / 2, hh * 0.18);
       g.fillStyle = '#222'; g.font = `700 ${hh * 0.2 | 0}px Arial`; g.fillText('BADASS DOG', w / 2, hh * 0.55); g.fillText('ON DUTY', w / 2, hh * 0.8);
     }); }
+    if (jobs.late()) yield;
     // 26: the weathered wooden gate with its arched top, the red post and the number plate
     pickets(at(4149.4, 4.3), at(4150.32, 4.3), gy(4149.9, 4.3), (u) => 1.42 + 0.14 * Math.sin(Math.PI * u), COL.pickedGrey, 9, { gap: 0.012, width: 0.1, rails: '#857d72' });
     { const [x, z] = at(4149.3, 4.3); p.box(0.1, 1.62, 0.1, COL.gateRed, x, gy(4149.3) + 0.75, z); }
@@ -491,8 +527,10 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     { const [x, z] = at(4149.85, 4.24); signPlate(group, x, gy(4149.9) + 1.18, z, Math.PI / 2, 0.22, 0.12, (g, w, hh) => {
       g.fillStyle = '#9fa2a6'; g.fillRect(0, 0, w, hh); g.fillStyle = '#2a2c30'; g.font = `700 ${hh * 0.7 | 0}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('26', w / 2, hh * 0.54);
     }); }
+    if (jobs.late()) yield;
     // 28: the rusty mesh car gate (two leaves), the black mailbox on its post by the path
     for (const [a, b] of [[4166.35, 4167.95], [4167.98, 4169.55]]) {
+      if (jobs.late()) yield;
       const A = at(a, 4.15), B = at(b, 4.15), ya = gy(a, 4.15) + 0.05;
       K.panel(A, B, 1.2);
       for (const y of [0.05, 1.22]) bar([A[0], ya + y, A[1]], [B[0], ya + y, B[1]], 0.045, COL.rust);
@@ -500,6 +538,7 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; bar([m[0], ya, m[1]], [m[0], ya + 1.22, m[1]], 0.03, COL.rust);
     }
     for (const z of [4166.25, 4169.65]) { const [x, zz] = at(z, 4.15); p.box(0.08, 1.45, 0.08, COL.rust, x, gy(z, 4.15) + 0.68, zz); }
+    if (jobs.late()) yield;
     { const [x, z] = at(4174.45, 4.55), y = gy(4174.45, 4.55); bar([x, y - 0.1, z], [x, y + 1.0, z], 0.06, 0x3a3a3e); p.box(0.36, 0.44, 0.24, COL.mailBlack, x, y + 1.18, z); }
 
     // ---- the west verge: a grey cabinet by the lamp across from 26
@@ -509,12 +548,15 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
     const apples = [];
     const ap = rnd(17);
     for (const [x, z, ht, cr] of [TREES[0], TREES[1], TREES[2], TREES[4]]) {
+      if (jobs.late()) yield;
       const cy = h(x, z) + ht * 0.62, rx = cr * 0.42, ry = ht * 0.3;
       for (let k = 0; k < 70; k++) {
+        if (jobs.late()) yield;
         const a = ap() * Math.PI * 2, e = (ap() - 0.65) * 1.6, rr = 0.78 + ap() * 0.22;
         apples.push([x + Math.cos(a) * Math.cos(e) * rx * rr, cy + Math.sin(e) * ry * rr, z + Math.sin(a) * Math.cos(e) * rx * rr, ap() < 0.75]);
       }
     }
+    if (jobs.late()) yield;
     {
       const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshLambertMaterial(), apples.length);
       const m = new THREE.Matrix4(), c = new THREE.Color();
@@ -522,16 +564,16 @@ export function createArhitekti(scene, world, { shadows = true } = {}) {
       group.add(im);
     }
 
-    F.finish();
+    yield* F.finishSteps();
     lay.finish();
-    K.finish();
+    yield* K.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
-      if ([[-987, 4110], [-987, 4200], [-960, 4140], [-960, 4180]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[-987, 4110], [-987, 4200], [-960, 4140], [-960, 4180]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'arhitekti'); }
     },
   };
 }

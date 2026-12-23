@@ -21,6 +21,7 @@ import { haze, still } from '../../still.js';
 import { SURFACE } from '../data.js';
 import { calmAt } from '../terrain.js';
 import { outside } from '../../hitches.js';
+import { cardOnly } from '../cardonly.js';
 
 export const WALKS = !(typeof location !== 'undefined' && /[?&]walks=0/.test(location.search));
 
@@ -257,7 +258,8 @@ function* squareSteps(L, segs, raw) {
     uv[p * 2] = u; uv[p * 2 + 1] = v; p++;
   };
   const grass = [0, 0, 0], way = [0, 0, 0];
-  for (let k = 0; k < segs.length; k++) {
+  // (a piece of line, a plain function: written out in the generator it ran slow, 20 ms a step)
+  const lay = (k) => {
     const i = segs[k], j = i + 1, ln = L.line[i], kd = L.kind[ln], pav = L.slab[ln], ROWS = rowsOf(L, ln);
     // the walk's own shade by the photo's there, a little; behind a kerb the photo's own ground
     const r = lin(L.tone[ln * 3]), g = lin(L.tone[ln * 3 + 1]), b = lin(L.tone[ln * 3 + 2]), lum = 0.3 * r + 0.59 * g + 0.11 * b;
@@ -303,8 +305,8 @@ function* squareSteps(L, segs, raw) {
         }
       }
     }
-    if (jobs.late()) yield;
-  }
+  };
+  for (let k = 0; k < segs.length; k++) { lay(k); if (jobs.late()) yield; }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
@@ -312,7 +314,7 @@ function* squareSteps(L, segs, raw) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeBoundingSphere();
-  return geo;
+  return cardOnly(geo);             // (a phone's page lets its copy go once sent: nothing reads or changes it after this)
 }
 
 // (and the ground's painter lays the gutter along the stones: each line's points, and its box; src/world/roadtex.js)

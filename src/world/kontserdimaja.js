@@ -19,6 +19,7 @@ import { paintScale } from './paintscale.js';
 import { STONE } from '../race/playtech.js';
 import { TOOME_PREVIEW } from '../city.js';
 import { loadUnits } from './blenderkit.js';
+import { jobs } from '../jobs.js';
 
 // s metres along the street from the house's north-west corner towards the park, v metres across it, into the house
 const F = frame([1485.0, 3237.5], [0.770, -0.637]);
@@ -91,7 +92,7 @@ export function levelKontserdimaja(world) {
   const roadV = (s) => -5.9 - 1.4 * (s + 9.4) / 75.5;                          // the road's centre line by the house
   const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
   const box2 = [1430, 3150, 1570, 3275];
-  world.onSectorLoad((s) => {
+  world.onSectorGround((s) => {
     const H = s.H;
     if (!H) return;
     const span = (hn - 1) * res;
@@ -238,14 +239,14 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
 
   // (the remaster, ?fin=1 in Tartu: the house, its terrace and its steps are Blender's, src/world/tartu/landmarks.js, over the
   // same ground, deck and walls; only the yard and the car park are built here, or all of it should that file not come)
-  function build(plain = !TOOME_PREVIEW) {
+  function* build(plain) {
     built = true;
-    if (!plain) loadUnits('/data/tartu/bake/lm-kontserdimaja.bin').then((f) => { if (!f) build(true); });
+    if (!plain) loadUnits('/data/tartu/bake/lm-kontserdimaja.bin').then((f) => { if (!f) queue(true); });
     const A = areaKit(world, group, { shadows });
     const { p } = A;
     const at = F.at;
     if (!plain || !TOOME_PREVIEW) yard(A);
-    if (!plain) { A.finish(); return; }
+    if (!plain) { yield* A.finishSteps(); return; }
     // a box in the frame at absolute heights
     const blk = (s0, s1, v0, v1, y0, y1, c) => { const [x, z] = at((s0 + s1) / 2, (v0 + v1) / 2); p.box(s1 - s0, y1 - y0, v1 - v0, c, x, (y0 + y1) / 2, z, F.YAW); };
     // a bar along s from (sa, ya) to (sb, yb) at v, `t` thick
@@ -268,6 +269,7 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       quad([ax, b, az, va / 4, b / 2], [bx, b, bz, vb / 4, b / 2], [bx, t, bz, vb / 4, t / 2], [ax, t, az, va / 4, t / 2]);
     };
     const STEP = 1;
+    if (jobs.late()) yield;
     // the terrace wall and the ramp's wall, from under the pavement to the lip
     for (let s = 4; s < S1 - 1e-6; s += STEP) {
       const s1 = Math.min(S1, s + STEP), top = (q) => (q <= 9 ? deckY(q) + 0.3 : TY + 0.1);
@@ -276,10 +278,13 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
     // the cheeks of the steps: the street one (its outside and inside), the park one (inside and out)
     const CHEEK = 0.45, KEYS = [S1, LAND[1] - 14 * T, LAND[1], LAND[1] + 0.4, LAND[0] + T, FOOT, FOOT + 0.4];
     const cheek = (s) => (s <= LAND[1] - 14 * T ? TY + CHEEK : deckY(s) + CHEEK);
+    if (jobs.late()) yield;
     for (let i = 0; i < KEYS.length - 1; i++) {
+      if (jobs.late()) yield;
       const sa = KEYS[i], sb = KEYS[i + 1];
       const n = Math.max(1, Math.ceil((sb - sa) / 1));
       for (let j = 0; j < n; j++) {
+        if (jobs.late()) yield;
         const a = sa + (sb - sa) * j / n, b = sa + (sb - sa) * (j + 1) / n;
         faceV(FV, a, b, gy(a, FV - 0.3) - 0.4, gy(b, FV - 0.3) - 0.4, cheek(a), cheek(b));
         faceV(SV0, a, b, deckY(a) - 0.4, deckY(b) - 0.4, cheek(a), cheek(b));
@@ -290,6 +295,7 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       slope(sa, sb, (SV1 + 5.9) / 2, cheek(sa) + 0.05, cheek(sb) + 0.05, 0.1, 0.77, 0xcbc4b4);
     }
     const end = FOOT + 0.4;
+    if (jobs.late()) yield;
     faceS(end, FV, SV0, gy(end, -0.4) - 0.4, cheek(end));
     faceS(end, SV1, 5.9, gy(end, 5.5) - 0.4, cheek(end));
     faceS(S1, GV, BACK, Math.min(gy(S1 + 0.5, GV + 1), gy(S1 + 0.5, BACK - 1)) - 0.4, TY);          // the plinth under the glass at the park end
@@ -303,6 +309,7 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       m.receiveShadow = shadows;
       group.add(m);
     }
+    if (jobs.late()) yield;
     blk(9, S1, FV - 0.04, SV0, TY + 0.1, TY + 0.22, 0xc9c2b2);                // the terrace wall's coping
     for (let s = 4; s < 9; s += 1) slope(s, s + 1, -0.35, deckY(s) + 0.36, deckY(s + 1) + 0.36, 0.1, 0.58, 0xc9c2b2);
 
@@ -310,6 +317,7 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
     blk(9, S1, FV, GV, TY - 0.35, TY, 0xa7a39b);
     for (let s = 10.2; s < S1; s += 1.2) blk(s - 0.012, s + 0.012, -0.45, GV, TY, TY + 0.004, 0x8b8780);
     for (let v = 0.6; v < GV; v += 1.2) blk(9, S1, v - 0.012, v + 0.012, TY, TY + 0.004, 0x8b8780);
+    if (jobs.late()) yield;
     slope(4, 9, (-0.3 + GV) / 2, YARD - 0.15, TY - 0.15, 0.3, GV + 0.3, 0x9d9992);
     // the ramp's railing: posts and a sloping rail on the wall
     for (let s = 4.3; s < 9; s += 1.15) { const [x, z] = at(s, -0.35); p.box(0.05, 1.0, 0.05, 0x80858b, x, deckY(s) + 0.4 + 0.5, z); }
@@ -318,6 +326,7 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
 
     // ---- the steps: treads with darker nosings, the landing
     const CONC = 0xb7b3ab, NOSE = 0x8f8b84;
+    if (jobs.late()) yield;
     for (let k = 0; k < 14; k++) {
       const sh = FOOT - k * T, sl = sh - T, top = Y0 + (k + 1) * R;
       blk(sl, sh, SV0, SV1, top - R - 0.25, top, CONC);
@@ -335,7 +344,9 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       slope(sa, sb, v, deckY(sa) + 0.92, deckY(sb) + 0.92, 0.05, 0.05, STEEL);
       slope(sa, sb, v, deckY(sa) + 0.5, deckY(sb) + 0.5, 0.03, 0.03, STEEL);
     };
+    if (jobs.late()) yield;
     for (const v of [2.44, 2.56, 5.05]) {
+      if (jobs.late()) yield;
       rail(v, S1 + 0.5, LAND[1]); rail(v, LAND[1], LAND[0] + T); rail(v, LAND[0] + T, FOOT - 0.3);
       for (let s = S1 + 0.6; s < FOOT; s += 1.3) { const [x, z] = at(s, v); p.box(0.05, 0.92, 0.05, STEEL, x, deckY(s) + 0.46, z); }
     }
@@ -346,6 +357,7 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(0.33, 0.33, SY - base, 16), 0xbdbcb7, x, (SY + base) / 2, z);
     }
     const PANEL = 0x6c7177, GLASS = 0x5b7287, MULL = 0xc8cacc;
+    if (jobs.late()) yield;
     blk(S0, S1, BV, BACK, SY, RY, PANEL);
     blk(S0 - 0.06, S1 + 0.06, BV - 0.06, BACK + 0.06, RY - 0.05, RY + 0.12, 0x55595e);          // the flashing round the top
     blk(S0 + 0.2, S1 - 0.2, BV + 0.3, BACK - 0.3, RY + 0.12, RY + 0.14, 0x5d5e63);
@@ -353,13 +365,16 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
     blk(S0 + 0.15, S1 - 0.15, BV - 0.05, BV, 25.0, 27.7, GLASS);
     blk(S0 + 0.1, S1 - 0.1, BV - 0.1, BV - 0.02, 24.88, 25.0, 0x9ea3a8);
     blk(S0 + 0.1, S1 - 0.1, BV - 0.1, BV - 0.02, 27.7, 27.82, 0x9ea3a8);
+    if (jobs.late()) yield;
     for (let s = S0 + 0.15; s <= S1 - 0.1; s += 1.6) blk(s - 0.04, s + 0.04, BV - 0.09, BV - 0.02, 25.0, 27.7, MULL);
     for (const [s, dir] of [[S1, 1], [S0, -1]]) {
+      if (jobs.late()) yield;
       const v1 = dir > 0 ? BACK - 0.3 : 8.0;
       blk(s - (dir > 0 ? 0 : 0.05), s + (dir > 0 ? 0.05 : 0), BV + 0.15, v1, 25.0, 27.7, GLASS);
       for (let v = BV + 0.15; v <= v1; v += 1.6) blk(s - (dir > 0 ? -0.02 : 0.09), s + (dir > 0 ? 0.09 : -0.02), v - 0.04, v + 0.04, 25.0, 27.7, MULL);
     }
     blk(S0, S1, BV, GV, SY - 0.06, SY, 0xd9d8d3);
+    if (jobs.late()) yield;
     const disc = new THREE.CylinderGeometry(0.45, 0.45, 0.03, 18);
     for (let s = 5.5; s < S1; s += 4.5) for (const v of [-0.1, 3.4]) { const [x, z] = at(s, v); p.add(disc, 0x2b2c30, x, SY - 0.07, z); }
 
@@ -368,10 +383,12 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
     const DARK = 0x43464b, DOOR = 0x55687b, FRAME = 0x2a2c30;
     blk(S0, S1, GV, GV + 0.25, YARD - 0.4, SY, DARK);
     for (const [a, b] of [[13.5, 18.3], [24.0, 29.6], [33.6, 37.4]]) {
+      if (jobs.late()) yield;
       blk(a, b, GV - 0.04, GV, TY + 0.05, TY + 2.9, DOOR);
       for (let s = a; s <= b + 1e-6; s += (b - a) / Math.round((b - a) / 1.2)) blk(s - 0.04, s + 0.04, GV - 0.07, GV - 0.03, TY + 0.05, TY + 2.9, FRAME);
       blk(a - 0.04, b + 0.04, GV - 0.07, GV - 0.03, TY + 2.9, TY + 2.98, FRAME);
     }
+    if (jobs.late()) yield;
     blk(0.8, 3.6, GV - 0.04, GV, YARD, YARD + 3.2, 0x6a6d72);                                      // the yard's roller door
     for (let y = YARD + 0.2; y < YARD + 3.2; y += 0.2) blk(0.8, 3.6, GV - 0.06, GV - 0.04, y, y + 0.02, 0x55585c);
     blk(S1 - 0.05, S1, GV + 0.25, BACK, TY, SY, GLASS);
@@ -386,6 +403,7 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       blk(s - 0.5, s + 0.5, v - 0.1, v - 0.09, y + 0.6, y + 1.95, 0xd8d2c4);
       blk(s - 0.72, s + 0.72, v - 0.22, v + 0.22, y + 2.18, y + 2.28, 0x23392c);
     };
+    if (jobs.late()) yield;
     stand(10.4, 0.5, TY); stand(11.8, 0.5, TY);
     stand(56.4, 4.6, gy(56.4, 4.6)); stand(57.1, 4.6, gy(57.1, 4.6));
 
@@ -397,13 +415,15 @@ export function createKontserdimaja(scene, world, { shadows = true } = {}) {
       p.add(new THREE.SphereGeometry(0.23, 12, 8), 0xf1f0ea, x, y + 4.35, z);
     }
 
-    A.finish();
+    if (jobs.late()) yield;
+    yield* A.finishSteps();
   }
 
+  const queue = (plain) => { built = true; jobs.add(function* () { yield* build(plain); }, 'kontserdimaja'); };
   return {
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
-      if (READY.every((q) => world.ready(q[0], q[1]))) build();
+      if (READY.every((q) => world.ready(q[0], q[1]))) queue(!TOOME_PREVIEW);
     },
   };
 }

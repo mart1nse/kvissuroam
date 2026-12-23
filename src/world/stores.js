@@ -81,7 +81,7 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
     return false;
   }
 
-  function paint() {
+  function* paint() {
     const k = paintScale(), cv = document.createElement('canvas');
     cv.width = Math.round(AW * k); cv.height = Math.round(AH * k);
     const c = cv.getContext('2d');
@@ -96,7 +96,8 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
     };
     const black = (s) => `900 ${s}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
     const italic = (s) => `800 italic ${s}px Arial, sans-serif`, plain = (s) => `600 ${s}px Arial, sans-serif`;
-    texts.forEach((t, i) => {
+    for (const [i, t] of texts.entries()) {
+      if (jobs.late(3)) yield;
       const K = KITS[list.find((s) => s.t === t)?.b ?? (/selver/i.test(t) ? 0 : 1)], x = (i % 3) * (W_B + 2), y = Math.floor(i / 3) * (H_B + 2);
       c.fillStyle = css(K.board); c.fillRect(x, y, W_B, H_B);
       if (K.name === 'selver') {
@@ -111,7 +112,8 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
           fit(name, x + W_B * 0.78, y + H_B * 0.52, W_B * 0.38, H_B * 0.34, plain, K.ink);
         }
       }
-    });
+    }
+    if (jobs.late(3)) yield;
     KITS.forEach((K, i) => {          // the pylons' faces: the board's colour, the name at the head, opening hours under it
       const x = i * (W_F + 4), y = FACE_Y;
       c.fillStyle = css(K.pylon); c.fillRect(x, y, W_F, H_F);
@@ -140,7 +142,8 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
     if (!painted) {
       painted = true;
       yield 'frame';
-      const tex = paint();
+      const tex = yield* paint();
+      yield 'frame';
       jobs.upload(tex);
       yield 'frame';
     }
@@ -186,7 +189,7 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
     yield;
 
     const group = still(new THREE.Group());
-    const m = p.mesh(mat);
+    const m = yield* p.meshSteps(mat);
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     if (P.length) {
       const geo = new THREE.BufferGeometry();

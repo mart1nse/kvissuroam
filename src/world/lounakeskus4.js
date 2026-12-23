@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /lkdebug/.test(location.search);
 const T9 = ['0_9', -800, 4960], T10 = ['0_10', -800, 5600];
@@ -167,7 +168,7 @@ export function createLounakeskus4(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [-520, 5650];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { h } = A;
@@ -177,21 +178,23 @@ export function createLounakeskus4(scene, world, { shadows = true } = {}) {
 
     // K-Rauta's blue drum at the entrance corner
     const [dx, dz] = [-558.7, 5559.7];
+    if (jobs.late()) yield;
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 9.6, 20, 1, false), new THREE.MeshLambertMaterial({ color: 0x1d3f8f }));
     drum.position.set(dx, h(dx, dz) + 4.8, dz); drum.castShadow = shadows; group.add(drum);
     // Selver's white cube on the roof with the name
     const cube = paintTexture(4, 0, 4, 24, (P) => { P.r(0, 0, 4, 4, '#ffffff'); P.r(0.3, 1.3, 3.7, 2.7, '#ffd200'); P.text('SELVER', 2, 2.0, 0.7, '#e2001a', BOLD); });
     const cm = new THREE.MeshLambertMaterial({ map: cube });
+    if (jobs.late()) yield;
     const c = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), [cm, cm, new THREE.MeshLambertMaterial({ color: 0xf2f2f0 }), cm, cm, cm]);
     c.position.set(-540, 47.9 + 2.0, 5942); c.rotation.y = Math.atan2(0.55, 0.84); c.castShadow = shadows; group.add(c);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
-      if ([[-530, 5556], [-563, 5944], [-605, 5466]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[-530, 5556], [-563, 5944], [-605, 5466]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'lounakeskus4'); }
     },
   };
 }

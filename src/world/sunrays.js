@@ -457,7 +457,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   // (the camera over its middle) gives less again.
   const KD = Math.floor(CM / 3), K = Math.max(2, KD - 2);
   const pick = new Float32Array(KD), pickI = new Int32Array(KD);
-  let glow = null, score = null, want = null, held = null, lone = null, tBeam = 0;
+  let behind = null, turn = 0, glow = null, score = null, want = null, held = null, lone = null, tBeam = 0;
   const ease = (v) => v * v * (3 - 2 * v);
   // (cloud cover round the shown cloud i and behind it, seen from c: the others' strength where they overlap it on the
   // screen, more for a nearer middle; 0 alone in open sky, 1 and more in a bank)
@@ -479,7 +479,8 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     let m = 0;
     const now = performance.now(), dt = tBeam ? Math.min(0.1, Math.max(0, (now - tBeam) / 1000)) : 0;
     tBeam = now;
-    if (sc && !glow) { const N = sc.count; glow = new Float32Array(N); score = new Float32Array(N); want = new Uint8Array(N); held = new Uint8Array(N); lone = new Float32Array(N); }
+    if (sc && !glow) { const N = sc.count; glow = new Float32Array(N); score = new Float32Array(N); want = new Uint8Array(N); held = new Uint8Array(N); lone = new Float32Array(N); behind = new Float32Array(N).fill(-1); }
+    turn++;
     if (mesh.visible && sc && sc.mesh.visible) {
       const inst = sc.inst, shape = sc.shape, ids = sc.ids, c = camera.position, sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, gy = sc.ground;
       const sinE = Math.max(0.15, sy), shown = sc.shown, far = sc.far || 600;
@@ -492,7 +493,9 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         if (mu < 0.55) continue;
         const id = ids[i], H = shape[o + 1];
         // (alone in the sky a third, in a bank whole; seen from over its middle a fifth)
-        const ln = 0.3 + 0.7 * smoothstep01((backOf(inst, shape, shown, i, c) - 0.1) / 0.6);
+        // (each cloud set against all the others: a quarter of them a frame, in turn)
+        if (behind[id] < 0 || ((turn + id) & 3) === 0) behind[id] = backOf(inst, shape, shown, i, c);
+        const ln = 0.3 + 0.7 * smoothstep01((behind[id] - 0.1) / 0.6);
         const above = smoothstep01((c.y - inst[o + 1] + H * 0.2) / (H * 0.7));
         // (none from a cloud the camera cannot see: Martin, 18 Dec 2026, on Emajõe tänav, "One ray coming from thin air".
         // A cloud low over the horizon stands behind the houses and trees at a street's end, or in the haze, which paints

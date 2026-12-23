@@ -535,8 +535,8 @@ export function createKatoliku2(scene, world, { shadows = true } = {}) {
     }
 
     yield;
-    CK.finish();
-    A.finish();
+    yield* CK.finishSteps();
+    yield* A.finishSteps();
     metal.finish(group, metalTex(), shadows);
     tiles.finish(group, tileTex(), shadows);
     world.addSolids(solids);

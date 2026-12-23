@@ -24,6 +24,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 // ---------------------------------------------------------------- the road frame
 // s metres along Riia from the Küüni junction towards Pepleri (south-west), v metres across it, + to the
@@ -414,7 +415,7 @@ export function createRiia(scene, world, { shadows = true } = {}) {
     { centre: L(470, 0), ready: [L(300, 40), L(380, -50), L(500, 40), L(590, -40)], pick: (H) => H.at[1] > 3390, paint: [330, 700] },
   ];
 
-  function build(part) {
+  function* build(part) {
     part.built = true;
     const A = areaKit(world, group, { shadows });
     const { p } = A;
@@ -425,10 +426,11 @@ export function createRiia(scene, world, { shadows = true } = {}) {
       p.box(w, hh, d, c, px, W.yref + y, pz, Math.atan2(W.nx, W.nz));
     });
     skinHouses(world, group, houses(later).filter(part.pick), { label: 'riia fronts', faces, shadows, ppm: 16, far: 6, debug: DEBUG });
+    if (jobs.late()) yield;
     for (let k = 0; k < later.length; k++) later[k]();
     if (part.extra) part.extra(A);
     centreLines(world, group, ...part.paint);
-    A.finish();
+    yield* A.finishSteps();
   }
   // the steel railing along the pavement on the court and park side, from Kalevi to the Riia 8 lane
   function railing(A) {
@@ -464,7 +466,7 @@ export function createRiia(scene, world, { shadows = true } = {}) {
       if (!car) return;
       for (const part of parts) {
         if (part.built || Math.hypot(car.x - part.centre[0], car.z - part.centre[1]) > 300) continue;
-        if (part.ready.every((q) => world.ready(q[0], q[1]))) build(part);
+        if (part.ready.every((q) => world.ready(q[0], q[1]))) { part.built = true; jobs.add(function* () { yield* build(part); }, 'riia'); }
       }
     },
   };

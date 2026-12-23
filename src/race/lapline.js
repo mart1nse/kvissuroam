@@ -146,13 +146,18 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     const wq = new Float32Array((nr + 1) * cols).fill(-1), sq = new Float32Array((nr + 1) * cols);
     const pos = [], wa = [], sa = [], idx = [];
     let n = 0;
+    // (a row's place on the lap and its way, once for all its points: they were looked up anew for each, some 25 a row)
+    const at = new Float64Array((nr + 1) * 5);
+    for (let q = 0; q <= nr; q++) {
+      const c = centre((r0 + q) * os), t = frame((r0 + q) * os), k = q * 5;
+      at[k] = c[0]; at[k + 1] = c[1]; at[k + 2] = c[2]; at[k + 3] = t[0]; at[k + 4] = t[1];
+    }
     const wOf = (q, c) => {
       const k = q * cols + c;
       if (wq[k] >= 0) return wq[k];
       const bv = band[row(r0 + q) * cols + c];
       if (bv < 4) return (wq[k] = 0);
-      const s = (r0 + q) * os, d = -e + c * od, [cx, cz] = centre(s), [tx, tz] = frame(s);
-      const x = cx - tz * d, z = cz + tx * d;
+      const a = q * 5, d = -e + c * od, x = at[a] - at[a + 4] * d, z = at[a + 1] + at[a + 3] * d;
       const hs = roadShare(x, z), ss = soil ? soil(x, z) : 0;
       sq[k] = hs + ss > 0 ? ss / (hs + ss) : 0;
       return (wq[k] = (bv / 255) * Math.min(1, hs + soilW * ss));
@@ -160,9 +165,8 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     const vert = (q, c) => {
       const k = q * cols + c;
       if (vid[k] >= 0) return vid[k];
-      const s = (r0 + q) * os, d = -e + c * od, [cx, cz, i] = centre(s), [tx, tz] = frame(s);
-      const x = cx - tz * d, z = cz + tx * d;
-      pos.push(x, y(x, z, i) + 0.025, z);
+      const a = q * 5, d = -e + c * od, x = at[a] - at[a + 4] * d, z = at[a + 1] + at[a + 3] * d;
+      pos.push(x, y(x, z, at[a + 2]) + 0.025, z);
       wa.push(wq[k]); sa.push(sq[k]);
       return (vid[k] = n++);
     };
@@ -219,13 +223,12 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
         // (on hard ground rubber; where the slide ran over grass, gravel or dirt (a cut, a verge) worn soil, lighter: Martin
         // 1 Dec 2026, the marks too go on "sidewalks, any painted other structures / parts of the tracks and small cutting areas")
         const sh = roadShare(x, z), so = soil ? soil(x, z) : 0, sf = sh + so > 0 ? so / (sh + so) : 0;
-        const tint = [0, 1, 2].map((c) => TYRE[c] + (soilTint[c] - TYRE[c]) * sf);
-        for (const sd of [-1, 1]) {
+        const t = a * Math.min(1, sh + soilW * so), t0 = 1 + (TYRE[0] + (soilTint[0] - TYRE[0]) * sf - 1) * t, t1 = 1 + (TYRE[1] + (soilTint[1] - TYRE[1]) * sf - 1) * t, t2 = 1 + (TYRE[2] + (soilTint[2] - TYRE[2]) * sf - 1) * t;
+        for (let sd = -1; sd < 2; sd += 2) {
           const vx = x - (dz / l) * hw * sd, vz = z + (dx / l) * hw * sd;
           pos.push(vx, y(vx, vz, i) + 0.03, vz);
           uv.push(sd < 0 ? 0 : 1, along + 3);              // (+3: no fade-in of its own, the strength does that)
-          const t = a * Math.min(1, sh + soilW * so);
-          fa.push(1 + (tint[0] - 1) * t, 1 + (tint[1] - 1) * t, 1 + (tint[2] - 1) * t); ka.push(2);
+          fa.push(t0, t1, t2); ka.push(2);
         }
         if (k) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
         n += 2;

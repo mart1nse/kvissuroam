@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /turudebug/.test(location.search);
 const S6 = ['4_6', 1760, 3040];
@@ -153,12 +154,13 @@ export function createTuru2(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [2030, 3090];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const houses = HOUSES.map(([name, S, base, at, r, , , pick]) => ({ name, sec: S[0], base, at, r, pick, spec: { wall: [200, 200, 200], floors: [], attic: null, eaves: false }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
     skinHouses(world, group, houses, { label: 'turu2 fronts', shadows, ppm: 13, far: 6, faces: (W) => W.foot < 2 && W.len > 8, debug: DEBUG });
     const { p, h } = A;
+    if (jobs.late()) yield;
     // the canopy over the car park's ground floor on Soola
     A.bar([1979.4, 3083.3], [2006, 3057], 1.6, 4.1, 4.4, 0xeeeeec);
     A.bar([1959.4, 3102.0], [1973.9, 3087.8], 1.6, 4.1, 4.4, 0xeeeeec);
@@ -167,16 +169,17 @@ export function createTuru2(scene, world, { shadows = true } = {}) {
       P.r(0, 0, 1.4, 3.6, '#7a3f2c'); P.text('KALURI 2', 0.7, 3.35, 0.16, '#e9d8c8', SANS);
       [['CWT', '#ffffff'], ['NOTAR', '#ffffff'], ['Judent', '#ffffff'], ['PZU', '#ffffff']].forEach(([t, c], k) => P.text(t, 0.7, 2.8 - k * 0.62, 0.22, c, SANS));
     });
+    if (jobs.late()) yield;
     const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 3.6, 0.3), [0x7a3f2c, 0x7a3f2c, 0x7a3f2c, 0x7a3f2c].map((c) => new THREE.MeshLambertMaterial({ color: c })).concat([new THREE.MeshLambertMaterial({ map: tex }), new THREE.MeshLambertMaterial({ map: tex })]));
     m.position.set(2004.5, h(2004.5, 3108.5) + 1.8, 3108.5); m.rotation.y = Math.atan2(-0.78, -0.63); m.castShadow = shadows; group.add(m);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([[2029, 3130], [2091, 3080], [1993, 3068]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2029, 3130], [2091, 3080], [1993, 3068]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'turu2'); }
     },
   };
 }

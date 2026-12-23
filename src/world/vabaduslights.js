@@ -4,6 +4,7 @@
 // white lamps under the crown that light the deck. Two Points draw calls over one geometry (the dot, then
 // its glow added on top), built once the arch itself is.
 import * as THREE from 'three';
+import { warm } from '../warm.js';
 import { VABADUS_ARCH } from './decks.js';
 
 // blue, green, purple, yellow, red (sRGB, turned linear here, or they wash out pale)
@@ -93,7 +94,8 @@ export function createVabadusLights(scene) {
 
   return {
     update(time) {
-      if (!dots) { if (VABADUS_ARCH.pts) build(VABADUS_ARCH.pts); return; }
+      // (through the warmer: their two kinds of points were linked in the drawing that first showed them, out on the lap)
+      if (!dots) { if (VABADUS_ARCH.pts) warm.scope(() => build(VABADUS_ARCH.pts)); return; }
       // every light the same colour, fading smoothly from one to the next
       const n = COLOURS.length, c = ((time / STEP) % n + n) % n, i = c | 0;
       let t = c - i;

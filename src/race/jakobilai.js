@@ -12,6 +12,7 @@ import { drapeGeometry } from '../world/drape.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
 import { shelterMesh } from '../world/blenderkit.js';
 import { laid, metres } from './kerblook.js';
+import { jobs } from '../jobs.js';
 
 const STOP = { i: 786, zig0: 779, zig1: 795, zigW: 1.7, wall0: 776, wall1: 800, wallOff: 3.7, shelterOff: 1.9 };
 const CENTRE = [1205, 2495];
@@ -88,7 +89,7 @@ export function createJakobiLai(world, group) {
     world.addClearing({ x0: x - 3.2, z0: z - 3.2, x1: x + 3.2, z1: z + 3.2 });
   }
 
-  function build() {
+  function* build() {
     built = true;
     const p = new Parts(), solids = [];
     const h = (x, z) => world.heightAt(x, z);
@@ -115,10 +116,12 @@ export function createJakobiLai(world, group) {
       }
     }
 
+    if (jobs.late()) yield;
     // ---- the red cycle lane along the left kerb at the start of Lai, by the corner crossing
     {
       const shapes = [], C = CYCLE;
       for (let i = C.i0; i < C.i1; i++) {
+        if (jobs.late()) yield;
         const f0 = Math.min(1, (i - C.i0) / 2, (C.i1 - i) / 2), f1 = Math.min(1, (i + 1 - C.i0) / 2, (C.i1 - i - 1) / 2);
         const a0 = -hw(i) + 0.25, a1 = -hw(i + 1) + 0.25;
         shapes.push([[T(i, a0), T(i + 1, a1), T(i + 1, a1 + C.w * Math.max(0.15, f1)), T(i, a0 + C.w * Math.max(0.15, f0))]]);
@@ -131,10 +134,12 @@ export function createJakobiLai(world, group) {
       }
     }
 
+    if (jobs.late()) yield;
     // ---- the pink board wall behind the pavement: boards, a light cap, posts
     {
       const H = 2.2;
       for (let i = STOP.wall0; i < STOP.wall1; i++) {
+        if (jobs.late()) yield;
         const a = T(i, hw(i) + STOP.wallOff), b = T(i + 1, hw(i + 1) + STOP.wallOff);
         const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx);
         const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, y = Math.min(h(a[0], a[1]), h(b[0], b[1]));
@@ -149,6 +154,7 @@ export function createJakobiLai(world, group) {
       }
     }
 
+    if (jobs.late()) yield;
     // ---- the shelter: dark frame, glass back and ends, roof, bench; the bus stop sign before it
     // (it can be smashed: the glass bursts, the frame bends, src/world/shelter.js)
     {
@@ -182,15 +188,16 @@ export function createJakobiLai(world, group) {
       // (the bus stop sign before it is a prop that snaps off when hit: jakobiLaiProps)
     }
 
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
+    if (jobs.late()) yield;
     world.addSolids(solids);
   }
 
   return {
     update(x, z) {
       if (built || Math.hypot(x - CENTRE[0], z - CENTRE[1]) > 600) return;
-      if ([CYCLE.i0, STOP.wall0, STOP.i, STOP.wall1].every((i) => world.ready(...track.P[i]))) build();
+      if ([CYCLE.i0, STOP.wall0, STOP.i, STOP.wall1].every((i) => world.ready(...track.P[i]))) { built = true; jobs.add(build, 'jakobilai'); }
     },
   };
 }

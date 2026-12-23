@@ -71,30 +71,34 @@ export function createWaterMirror(renderer, { thin } = {}) {
   let seeing = false, asking = null;
   const SEEN_FOR = 400;            // (ms a piece counts as seen after its last answer that it was)
   const before = function () { const o = this.userData.oq; if (!seeing || asking || !o || o.pending) return; gl.beginQuery(ANY, o.q); asking = o; };
-  const after = function () { const o = this.userData.oq; if (!o || asking !== o) return; gl.endQuery(ANY); o.pending = true; asking = null; };
-  function ask(meshes) {
+  // (those with an answer on its way, and those seen of late: a city's water is several hundred pieces, and only these few
+  // are gone through a frame, 22 Dec 2026)
+  const waiting = [], lately = [];
+  const wait = (o) => { gl.endQuery(ANY); o.pending = true; asking = null; waiting.push(o); };
+  const after = function () { const o = this.userData.oq; if (!o || asking !== o) return; wait(o); };
+  function ask() {
     const now = performance.now();
-    for (const m of meshes) {
-      const o = m.userData.oq;
-      if (!o) continue;
-      if (o.pending && gl.getQueryParameter(o.q, gl.QUERY_RESULT_AVAILABLE)) { o.pending = false; if (gl.getQueryParameter(o.q, gl.QUERY_RESULT)) o.seen = now; }
+    for (let i = waiting.length - 1; i >= 0; i--) {
+      const o = waiting[i];
+      if (!gl.getQueryParameter(o.q, gl.QUERY_RESULT_AVAILABLE)) continue;
+      o.pending = false; waiting[i] = waiting[waiting.length - 1]; waiting.pop();
+      if (gl.getQueryParameter(o.q, gl.QUERY_RESULT)) { o.seen = now; if (!o.late) { o.late = true; lately.push(o); } }
     }
+    for (let i = lately.length - 1; i >= 0; i--) if (now - lately[i].seen > SEEN_FOR) { lately[i].late = false; lately[i] = lately[lately.length - 1]; lately.pop(); }
   }
 
   // the level of the nearest water the frame showed within reach, or NaN; and the part of the mirrored camera's
   // picture where those pieces of it can stand (box: NDC x0, y0, x1, y1; none: the whole picture)
   const box = new THREE.Vector4(), corner = new THREE.Vector4(), QUAD = new Float32Array(16), CUT = new Float32Array(16), NEAR_W = 0.05;
   let boxed = false;
-  function levelInView(camera, meshes) {
+  function levelInView(camera) {
+    if (!lately.length) return NaN;
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);
-    const now = performance.now();
     let best = Infinity, level = NaN;
-    for (const m of meshes) {
-      const g = m.geometry;
+    for (let i = 0; i < lately.length; i++) {
+      const m = lately[i].m, g = m.geometry;
       if (!g.boundingSphere) g.computeBoundingSphere();
-      const o = m.userData.oq;
-      if (o && now - o.seen > SEEN_FOR) continue;
       sph.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);
       const d = Math.max(0, sph.center.distanceTo(camera.position) - sph.radius);
       if (d > reach || d >= best || !frustum.intersectsSphere(sph)) continue;
@@ -105,12 +109,11 @@ export function createWaterMirror(renderer, { thin } = {}) {
     return level;
   }
   // (the box round the seen pieces at the plane y, through the mirrored camera's view and projection; false: the whole picture)
-  function boxOf(camera, meshes, y, vp) {
-    const now = performance.now();
+  function boxOf(camera, y, vp) {
     let x0 = 1, y0 = 1, x1 = -1, y1 = -1, any = false;
-    for (const m of meshes) {
-      const o = m.userData.oq;
-      if (m.userData.level !== y || (o && now - o.seen > SEEN_FOR)) continue;
+    for (let i = 0; i < lately.length; i++) {
+      const m = lately[i].m;
+      if (m.userData.level !== y) continue;
       sph.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
       if (!frustum.intersectsSphere(sph)) continue;
       any = true;
@@ -157,24 +160,24 @@ export function createWaterMirror(renderer, { thin } = {}) {
     watch(meshes) {
       for (const m of meshes) {
         if (m.userData.oq) continue;
-        m.userData.oq = { q: gl.createQuery(), pending: false, seen: -1e9 };
+        m.userData.oq = { m, q: gl.createQuery(), pending: false, seen: -1e9, late: false };
         m.onBeforeRender = before; m.onAfterRender = after;
       }
     },
     // around the frame's own drawing: the water's questions are asked there only (not in a look or the mirror itself)
     // the mirror was drawn in this frame (src/cardframes.js names such frames)
     get drew() { return drew; },
-    set seeing(v) { seeing = !!v; if (!seeing && asking) { gl.endQuery(ANY); asking.pending = true; asking = null; } },
-    // After the frame is drawn. scene, camera: the frame's; meshes: the water's pieces (userData.level); hide(fn):
+    set seeing(v) { seeing = !!v; if (!seeing && asking) wait(asking); },
+    // After the frame is drawn. scene, camera: the frame's (the water's pieces are those given to `watch`); hide(fn):
     // fn run with the sky's dome and the water out of the scene; aside(camera, thin, draw): haze.aside; busy: the frame
     // sent something to the card; quiet: the car's look round drew nothing in this frame; dt: the frame's time (s).
-    frame(scene, camera, meshes, hide, aside, busy, quiet = true, dt = 1 / 60) {
+    frame(scene, camera, hide, aside, busy, quiet = true, dt = 1 / 60) {
       drew = false;
-      ask(meshes);
+      ask();
       if (!on) return;
       since += dt;
       U.fade.value.x = Math.min(1, since / gap);
-      const y = levelInView(camera, meshes);
+      const y = levelInView(camera);
       if (!Number.isFinite(y)) {
         if (U.on.value.x > 0 || since < 1e8) skipped++;
         U.on.value.x = 0; U.fade.value.set(1, 0, 0, 0); since = 1e9; return;
@@ -214,7 +217,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
       // (so three.js also leaves out what stands outside it), drawn into that part of the picture at the same
       // sharpness; the water reads it through the whole picture's matrix as before, and past the box the look round.
       pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-      boxed = boxOf(camera, meshes, y, pv);
+      boxed = boxOf(camera, y, pv);
       let px0 = 0, py0 = 0, px1 = w, py1 = h;
       if (boxed) {
         px0 = Math.max(0, Math.floor((box.x + 1) / 2 * w)); px1 = Math.min(w, Math.ceil((box.z + 1) / 2 * w));

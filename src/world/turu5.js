@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { TURU } from './turu.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /turudebug/.test(location.search);
 const S6 = ['4_6', 1760, 3040], S47 = ['4_7', 1760, 3680], S57 = ['5_7', 2400, 3680];
@@ -179,7 +180,7 @@ export function createTuru5(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const houses = HOUSES.map(([name, S, base, at, r, , , pick]) => ({ name, sec: S[0], base, at, r, pick, spec: { wall: [220, 220, 218], floors: [], attic: null, eaves: false }, walls: [{ near: [0, 0], within: 1e9, only: (P, W) => PAINT[name](P, W) }] }));
     skinHouses(world, group, houses, { label: 'turu5 fronts', shadows, ppm: 10, far: 6, faces: (W) => W.len > 6 && W.foot < 2, debug: DEBUG });
@@ -189,7 +190,7 @@ export function createTuru5(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 400) return;
-      if ([[2132, 3438], [2316, 3516], [2360, 3693], [2440, 3845]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2132, 3438], [2316, 3516], [2360, 3693], [2440, 3845]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'turu5'); }
     },
   };
 }

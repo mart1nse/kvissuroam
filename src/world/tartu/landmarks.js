@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { loadUnits, spent, tinted } from '../blenderkit.js';
 import { cardOnly } from '../cardonly.js';
 import { grainy, metreUV } from '../grain.js';
+import { slim } from '../slim.js';
 import { noteWall } from '../houseskin.js';
 import { wallOf } from '../streetkit.js';
 import { still } from '../../still.js';
@@ -77,6 +78,7 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
       yield;
       const g = joined(parts);
       if (GRAIN[name]) metreUV(g, GRAIN[name], WIDE[name]);
+      slim(g);
       const m = new THREE.Mesh(g, make());
       m.castShadow = shadows && !!GRAIN[name]; m.receiveShadow = shadows && name !== 'lit';
       m.userData.within = p.near;

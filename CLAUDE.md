@@ -142,8 +142,25 @@ line and again before the PR. The sections under it say why and how; this is wha
   tool of the place (the freeze route, the phone memory tool, `pirita-audit lap=`, `drawn-lap q=`, `fast-code q=`), the
   figures in the PR. The whole perf check for a heavy or cross-city change, alone on the machine. On Martin's Mac a
   screen recording judges smoothness, not the card's timer (15 Dec).
-- Not yet done, the next for whoever is near them: the hand-built areas' atlases (`cellKit` / `areaKit` in handbuilt.js,
-  `finish()` in one go) are not packed for the card; 56 places still build
+- Tartu's pass (23 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for every city:
+  - A shape made on the page is as small as its figures ask (`src/world/slim.js`): a normal is four signed bytes, a colour 16 bits a
+    figure in steps of four (`bytes3` in cardonly.js for bytes; never three alone: Apple's cards), and an index where corners repeat.
+    `slimNormals`, `slimColours` on a shape that is done; code that reads `attributes.normal.array` as floats does not take them, and
+    outside Tartu a colour stays floats until the pastel pass has softened it. A phone drops the page's copy once the card has it
+    (`cardOnly`; `cardOnlyLater` where a build still reads it first).
+  - A `Parts` piece in a queued build is `yield* p.meshSteps(material)`, a kit's `yield* K.finishSteps()` (streetkit.js, handbuilt.js:
+    `areaKit`, `cellKit`), a painted page `yield* canvasPage(cv)` (packfront.js: packed for the card on a computer, sides rounded up
+    to 64): never `p.mesh()` or `finish()` there, one step of 10 to 40 ms each. A plain `build()` is for the garage alone.
+  - What changes the ground's own heights as a square comes (a lap's shoulders, a bank) is `world.onSectorGround(f)`: done in steps before
+    the square counts as ready. `onSector` is for what only reads it.
+  - Every frame and every step without throwaway numbers: `Math.sqrt(x * x + z * z)`, not `Math.hypot`; `track.nearest(x, z, hint, maxD,
+    out)` with an answer object of one's own; typed lists of a known size, not `push`. A Toomemägi lap made 3.2 GB of them, 2.0 since.
+  - What the places queue is done before the car is put across the map (`jobs.finishPlaces()` in `place`), while their ground is there.
+  - The warmer sends the pictures in a shader material's uniforms ahead too (`texturesOf` in `src/warm.js`; only the material's own fields
+    before: the hologram on Küüni sent 2 megapixels in the drawing that first showed it). A thing shown later is put in the scene when it is
+    built, through `warm.scope`, never kept there hidden and switched on.
+  - To compare a pass like this shape by shape: visit every place on the old tree and the new, and hash each mesh's corners.
+- Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
   sent inside a drawing.

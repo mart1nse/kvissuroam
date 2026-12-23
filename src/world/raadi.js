@@ -12,6 +12,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses, wallPlanes } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const SEC = '4_0', ORIGIN = [1760, -800];
 const DEBUG = typeof location !== 'undefined' && /raadidebug/.test(location.search);
@@ -154,7 +155,7 @@ export function createRaadi(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [2200, -420];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -164,14 +165,17 @@ export function createRaadi(scene, world, { shadows = true } = {}) {
 
     // bay lines where the photos show them (the ground under the car parks is the map's own)
     const lines = (F, s0, n, v0, v1) => { for (let k = 0; k <= n; k++) { const s = s0 + k * 2.6; A.pave(F, s - 0.06, s + 0.06, Math.min(v0, v1), Math.max(v0, v1), 'white'); } };
+    if (jobs.late()) yield;
     lines(FOXLOT, 5, 14, 0.9, 5.7); lines(FOXLOT, 56, 8, 0.9, 5.7); lines(FOXLOT, 4, 29, 13.2, 18);
     lines(LOT9, 3, 26, -1.2, -5.9); lines(LOT9, 3, 26, -13.6, -18.4);
     // three flags by the Foxway entrance, and the white kiosk at the car park's corner
     for (let k = 0; k < 3; k++) {
+      if (jobs.late()) yield;
       const [x, z] = FOXLOT.at(40 + k * 2.2, 21);
       p.add(new THREE.CylinderGeometry(0.05, 0.07, 9, 8), 0xe8e8ea, x, h(x, z) + 4.5, z);
       p.box(0.03, 1.2, 1.9, [0xffffff, 0x2c4f9e, 0x2b2b2b][k], x + FOXLOT.U[0] * 0.95, h(x, z) + 8.2, z + FOXLOT.U[1] * 0.95, Math.atan2(-FOXLOT.U[1], FOXLOT.U[0]) + Math.PI / 2);
     }
+    if (jobs.late()) yield;
     A.box(FOXLOT, 4, 22, 2.6, 2.2, 0, 2.4, 0xeeeeea);
     // the playground by 9/2: a sand ring with a play tower
     const [px, pz] = [2099, -406];
@@ -179,14 +183,15 @@ export function createRaadi(scene, world, { shadows = true } = {}) {
     const FP = frame([px, pz], [1, 0]);
     A.box(FP, 0, 0, 2.2, 2.2, 1.2, 1.3, 0x9a7a5a); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) A.box(FP, a, b, 0.12, 0.12, 0, 2.6, 0x8a6b4e);
     p.add(new THREE.ConeGeometry(1.7, 1.2, 4).rotateY(Math.PI / 4), 0x3d6f9a, px, h(px, pz) + 3.2, pz);
-    A.finish();
+    if (jobs.late()) yield;
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 300) return;
-      if ([[2066, -386], [2165, -405], [2335, -478], [2271, -370]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2066, -386], [2165, -405], [2335, -478], [2271, -370]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'raadi'); }
     },
   };
 }

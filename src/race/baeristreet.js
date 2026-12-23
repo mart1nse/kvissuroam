@@ -965,7 +965,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
     softMesh(soft.grass, { map: grassTex(1.6) }, 1, -5, 1, RICH_TOWN);     // the shared grass; this mesh's UVs count in 1.6 m
     // (with the richer look the lap's wood and field floor over it: lawnFloorOn in terrain.js)
     softMesh(soft.brick, { map: footpathTex() }, 1, -6, 2);
-    K.finish();
+    yield* K.finishSteps();
     if (solids.length) world.addSolids(solids);
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); }
     if (reliefs.length) yield* addRelief(group, reliefs, () => jobs.late());      // (Toomemägi's remaster: src/world/relief.js)

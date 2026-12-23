@@ -8,6 +8,7 @@
 // card without BC1 in sRGB (WEBGL_compressed_texture_s3tc_srgb: every computer's Chrome, Edge and Firefox has it, a
 // phone's has not). `?packfront=0` the canvases.
 import * as THREE from 'three';
+import { jobs } from '../jobs.js';
 
 let worker = null, nextId = 1;
 const waiting = new Map();
@@ -48,6 +49,35 @@ export function* packPage(cv) {
   waiting.set(id, (r) => { got.tex = r.error ? null : packed(r.levels, w, h); });
   worker.postMessage({ id, w, h, data: data.buffer }, [data.buffer]);
   return got;
+}
+
+// The pages of a hand-built place's own atlas (cellKit in handbuilt.js, facadeKit in arhitekti.js, hariduse10.js, keskus.js, kaubamaja.js), once every
+// wall of it is painted. Until 23 Dec 2026 they went over as whole canvases in the drawing's own time: 69 ms for the
+// 2048 pixels square of Elva 35b, and 21 MB on the card.
+// cutPage: a page { cv, w, h, y, row } cut down to the rows that were painted (every device: a page is rarely full)
+export function cutPage(pg) {
+  let used = Math.min(pg.h, pg.y + pg.row + 2);
+  if (worker) used = packHeight(used, pg.h);
+  if (used > pg.h * 0.85) return;
+  const cv = document.createElement('canvas');
+  cv.width = pg.w; cv.height = used;
+  cv.getContext('2d', { willReadFrequently: true }).drawImage(pg.cv, 0, 0);
+  pg.cv.width = pg.cv.height = 0;
+  pg.cv = cv; pg.c = null; pg.h = used;
+}
+// canvasPage: a canvas's texture for a queued build (`const tex = yield* canvasPage(cv)`), packed on a computer and its
+// canvas let go, and on its way to the card in a frame of its own
+export function* canvasPage(cv) {
+  let tex = null;
+  if (worker) {
+    const got = yield* packPage(cv);
+    while (got.tex === undefined) yield 'wait';
+    if ((tex = got.tex)) cv.width = cv.height = 0;
+  }
+  if (!tex) { tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
+  yield 'frame';
+  jobs.upload(tex);
+  return tex;
 }
 
 function packed(levels, w, h) {

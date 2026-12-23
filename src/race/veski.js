@@ -68,14 +68,14 @@ export function createVeski(world, group, merged, { shadows = true } = {}) {
       const p = at(i, -hwAt(i));
       x0 = Math.min(x0, p[0]); z0 = Math.min(z0, p[1]); x1 = Math.max(x1, p[0]); z1 = Math.max(z1, p[1]);
     }
-    const hint = Math.round((STRIP.i0 + STRIP.i1) / 2);
+    const hint = Math.round((STRIP.i0 + STRIP.i1) / 2), near = { d: Infinity, d2: Infinity, i: -1, t: 0 };
     world.addBump({
       x0: x0 - 3, z0: z0 - 3, x1: x1 + 3, z1: z1 + 3,
       at(x, z) {
-        const n = track.nearest(x, z, hint), t = n.i + n.t;
+        const n = track.nearest(x, z, hint, Infinity, near), t = n.i + n.t;
         if (n.i < 0 || t <= STRIP.i0 || t >= STRIP.i1) return 0;
-        const [tx, tz] = track.tan[n.i], P = track.P[n.i];
-        const d = (x - P[0]) * tz - (z - P[1]) * tx - track.HW[n.i], w = stripWidth(t);
+        const v = track.tan[n.i], P = track.P[n.i];
+        const d = (x - P[0]) * v[1] - (z - P[1]) * v[0] - track.HW[n.i], w = stripWidth(t);
         if (d <= 0 || d >= w) return 0;
         return STRIP.height * smooth(d / STRIP.edge) * smooth((w - d) / STRIP.back);
       },
@@ -171,7 +171,7 @@ export function createVeski(world, group, merged, { shadows = true } = {}) {
       }
     }
     yield;
-    K.finish();
+    yield* K.finishSteps();
   }
 
   // ---- the red lane: a band along the left edge of the road

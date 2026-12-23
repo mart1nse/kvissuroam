@@ -106,10 +106,11 @@ export function createAovere2(scene, world, { shadows = true } = {}) {
   {
     const hm = world.meta.height, hn = hm.n, res = hm.res, hs = hm.scale, ho = hm.offset;
     const C = frame([6141.25, -4771.9], [0.976, -0.219]), flat = Math.round((28.22 - ho) / hs);
-    world.onSectorLoad((sec) => {
+    world.onSectorGround((sec) => {
       const H = sec.H;
       if (!H || sec.x0 > 6170 || sec.x0 + (hn - 1) * res < 6135 || sec.z0 > -4748 || sec.z0 + (hn - 1) * res < -4778) return;
-      for (let r = 0; r < hn; r++) for (let c = 0; c < hn; c++) {
+      const at = (v) => Math.max(0, Math.min(hn - 1, Math.round(v / res)));
+      for (let r = at(-4781 - sec.z0); r <= at(-4748 - sec.z0); r++) for (let c = at(6134 - sec.x0); c <= at(6170 - sec.x0); c++) {
         const [s0, v0] = C.sv(sec.x0 + c * res, sec.z0 + r * res);
         if (s0 > -4.5 && s0 < 22.5 && v0 > -2.5 && v0 < 21.5 && H[r * hn + c] > flat) H[r * hn + c] = flat;
       }
@@ -280,7 +281,7 @@ export function createAovere2(scene, world, { shadows = true } = {}) {
       group.add(m);
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

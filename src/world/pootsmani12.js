@@ -239,10 +239,10 @@ export function createPootsmani12(scene, world, { shadows = true } = {}) {
     yield;
 
     // ---- one mesh for all the boxes, then the ground, fence and plants
-    const body = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const body = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     body.castShadow = shadows; body.receiveShadow = true;
     local.add(body);
-    K.finish();
+    yield* K.finishSteps();
 
     // (nothing added to what a car hits: the map's own block and carport stay solid under the hand-built ones)
   }

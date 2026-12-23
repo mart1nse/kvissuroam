@@ -260,7 +260,7 @@ export function createDragStrip({ world, scene, shadows = true, sound = null, ph
       board(boards, EIGHTH - 0.06, w, 1.7, 1.6, 2.02, CELL.eighth);
       solid(EIGHTH, w, 0.1, 0.1);
     }
-    const parts = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const parts = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (parts) { parts.castShadow = shadows; parts.receiveShadow = true; group.add(parts); }
     world.addSolids(solids);
     yield 'frame';

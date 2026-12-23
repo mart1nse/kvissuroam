@@ -89,7 +89,8 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
     list = (d?.st || []).map((s) => ({ ...s, kit: kitOf(s.b), state: 0, group: null, solid: false, cx: s.c ? s.c[0] : s.p[0], cz: s.c ? s.c[1] : s.p[1] }));
   });
 
-  function paint() {
+  // (a brand a step: the first station of a visit was 28 ms in one go)
+  function* paint() {
     const k = paintScale(), cv = document.createElement('canvas');
     cv.width = Math.round(AW * k); cv.height = Math.round(AH * k);
     const c = cv.getContext('2d');
@@ -102,7 +103,8 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
       if (tw > w) { size *= w / tw; c.font = `${weight} ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`; }
       c.fillStyle = css(colour); c.fillText(text, x, y);
     };
-    PAINT.forEach((K, i) => {
+    for (const [i, K] of PAINT.entries()) {
+      if (jobs.late()) yield;
       // the name board
       const y = i * (H_WORD + 2);
       c.fillStyle = css(K.wordBg); c.fillRect(0, y, W_WORD, H_WORD);
@@ -126,7 +128,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
         if (!K.blank) fit(prices[j], x + W_FACE / 2, py + H_FACE * 0.062, W_FACE * 0.7, H_FACE * 0.09, 700, j === 3 ? '#9fe07a' : '#ffb347');
       }
       if (ink !== bg) { c.fillStyle = css(ink); c.fillRect(x, H_FACE - 6, W_FACE, 6); }
-    });
+    }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     decalMat = new THREE.MeshLambertMaterial({ map: tex });
@@ -148,7 +150,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
     if (!painted) {
       painted = true;
       yield 'frame';
-      const tex = paint();
+      const tex = yield* paint();
       jobs.upload(tex);
       yield 'frame';
     }
@@ -221,7 +223,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
     yield;
 
     const group = still(new THREE.Group());
-    const m = p.mesh(mat);
+    const m = yield* p.meshSteps(mat);
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     if (P.length) {
       const geo = new THREE.BufferGeometry();

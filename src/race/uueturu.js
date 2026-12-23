@@ -9,6 +9,7 @@ import { createTrack } from './race.js';
 import { Parts, BOX } from './landmarks.js';
 import { leafyPlants } from '../world/streetkit.js';
 import { noteWall } from '../world/houseskin.js';
+import { jobs } from '../jobs.js';
 
 const ZEBRAS = [
   { i: 2303.5, w: 4.0 },                                    // across Vanemuise, before the junction
@@ -242,7 +243,7 @@ export function createUueturu(world, group) {
     group.add(m);
   }
 
-  function build() {
+  function* build() {
     built = true;
     // ---- the diamond paving: a grid over the street, clipped at buildings, uv in the street's own axes
     {
@@ -279,6 +280,7 @@ export function createUueturu(world, group) {
     }
     // ---- zebras on the lap and over Ülikooli
     const pos = [];
+    if (jobs.late()) yield;
     for (const z of ZEBRAS) {
       const [cx, cz] = lerpP(z.i), [ux, uz] = tanAt(z.i);
       zebra(pos, cx, cz, ux, uz, track.HW[Math.round(z.i)] - 0.2, z.w);
@@ -302,6 +304,7 @@ export function createUueturu(world, group) {
       for (let k = 0; k < Y.n; k++) line(F.at(Y.s0 + Y.step * k, Y.n0), F.at(Y.s0 + Y.step * k, Y.n1));
       meshFrom(lines, markMat);
     }
+    if (jobs.late()) yield;
     buildLeft(F, B);
   }
 
@@ -310,7 +313,7 @@ export function createUueturu(world, group) {
     update(x, z) {
       if (built || Math.hypot(ref[0] - x, ref[1] - z) > 700) return;
       if ([2296, 2318, 2346].every((i) => world.ready(...track.P[i])) && SIDE_ZEBRAS.every((s) => world.ready(...s.c))
-        && Object.values(WALLS).every((w) => world.ready(...w.a) && world.ready(...w.b))) build();
+        && Object.values(WALLS).every((w) => world.ready(...w.a) && world.ready(...w.b))) { built = true; jobs.add(build, 'uueturu'); }
     },
   };
 }

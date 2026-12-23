@@ -44,7 +44,7 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   const list = [];
   const stats = { trials: 0, shown: 0 };
   const plainHook = THREE.Object3D.prototype.onBeforeRender;
-  let seeing = false, asking = null, frame = 0, slack = 2, out = 0;
+  let seeing = false, asking = null, frame = 0, slack = 2, out = 0, made = 0;
   const cx = { x: 0, y: 0, z: 0 };
   const before = function (r, s, cam) {
     const e = this.userData.occ;
@@ -84,14 +84,20 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     o.updateMatrixWorld();
     const bb = new THREE.Box3();
     if (o.isInstancedMesh) { o.computeBoundingBox(); bb.copy(o.boundingBox); }
-    else { const g = o.geometry; if (!g?.attributes?.position?.array) return; boxOf(g); bb.copy(g.boundingBox); }       // (taken anew: a box of before may be from before the shape was laid on the ground)
+    else {
+      const g = o.geometry;
+      // (taken anew: a box of before may be from before the shape was laid on the ground. A shape a phone's page has let go,
+      // cardonly.js, had its box taken as it went)
+      if (g?.attributes?.position?.array) boxOf(g); else if (!g?.attributes?.position || !g.boundingBox) return;
+      bb.copy(g.boundingBox);
+    }
     if (bb.isEmpty()) return;
     const lb = bb.clone();
     bb.applyMatrix4(o.matrixWorld);
     const box = new THREE.Mesh(geo, mat);
     box.matrixAutoUpdate = false; box.renderOrder = 1e6; box.visible = false; box.name = 'occlusion box';
     box.onBeforeRender = before; box.onAfterRender = after;
-    const e = { o, box, bb, lb, mw: o.matrixWorld.clone(), pa: o.isInstancedMesh ? null : o.geometry.attributes.position, pv: o.isInstancedMesh ? -1 : o.geometry.attributes.position.version, q: gl.createQuery(), pending: false, zeros: 0, resF: -99, askF: -99, ax: 0, ay: 0, az: 0, aSlack: 0, q2: null, trying: false, tAsk: false, tPending: false, bad: 0, rx: 0, ry: 0, rz: 0, rSlack: 0, sum: undefined, out: false, gone: 0 };
+    const e = { o, box, bb, lb, mw: o.matrixWorld.clone(), pa: o.isInstancedMesh ? null : o.geometry.attributes.position, pv: o.isInstancedMesh ? -1 : o.geometry.attributes.position.version, q: gl.createQuery(), pending: false, zeros: 0, seen: 0, k: made++, resF: -99, askF: -99, ax: 0, ay: 0, az: 0, aSlack: 0, q2: null, trying: false, tAsk: false, tPending: false, bad: 0, rx: 0, ry: 0, rz: 0, rSlack: 0, sum: undefined, out: false, gone: 0 };
     box.userData.occ = e;
     o.userData.occ = e;
     if (o.onBeforeRender === plainHook && o.onAfterRender === THREE.Object3D.prototype.onAfterRender) { e.q2 = gl.createQuery(); o.onBeforeRender = tryBefore; o.onAfterRender = tryAfter; }
@@ -106,7 +112,9 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     for (let i = 0; i < n; i += step) { const k = (i | 0) * 3; t = t * 1.0001 + a[k] + a[k + 1] * 3 + a[k + 2] * 7; }
     return t;
   }
-  const c = new THREE.Vector3(), sz = new THREE.Vector3();
+  // (its place and its turn are all that tells: six figures of the sixteen)
+  const moved = (a, b) => a[12] !== b[12] || a[14] !== b[14] || a[13] !== b[13] || a[0] !== b[0] || a[2] !== b[2] || a[5] !== b[5];
+  const gap = (lo, hi, v) => (v < lo ? (lo - v) * (lo - v) : v > hi ? (v - hi) * (v - hi) : 0);
   function drop(i) {
     const e = list[i];
     if (asking === e) { gl.endQuery(ANY); asking = null; }
@@ -123,7 +131,7 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false || o.renderOrder < 0 || o.onBeforeRender !== plainHook || o.morphTargetInfluences) return false;
     const g = o.geometry, n = g?.index ? g.index.count : g?.attributes?.position?.count || 0;
     if (g?.userData.box ? Math.min(n, g.drawRange.count) < BIG : n < 3 * BIG) return false;       // (a cell of a square's houses from a third of that)
-    if (!g.attributes.position.array) return false;
+    if (!(g.attributes.position.array || g.boundingBox)) return false;
     if (Array.isArray(o.material) ? !o.material.every(solid) : !solid(o.material)) return false;
     // (and stood where it stood when last looked at: a car going by is not taken)
     const was = seenAt.get(o);
@@ -171,9 +179,15 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
         const e = list[i];
         if (!e.o.parent) { if (++e.gone > 120) drop(i); else { e.box.visible = false; e.out = false; } continue; }
         e.gone = 0;
+        // (one never left out, or one waiting for its answer or seen the last times it asked: no box to draw and nothing to
+        // work out this frame. Seen six times on end, it asks one frame in eight; from the first answer of no pixel, every
+        // frame it can. 22 Dec 2026: a frame on the Toomemägi lap went over a few hundred pieces and drew a box for each in
+        // view, 0.45 ms of the page's work and as many drawings again as there were pieces)
+        const turn = e.zeros > 0 || (e.zeros === 0 && (e.seen < 6 || ((frame + e.k) & 7) === 0));
+        if (!turn && !e.pending && !e.tPending) { e.box.visible = false; e.out = false; continue; }
         // (moved since its box was taken: stir in still.js; the box again, and no answer of before counts)
         // (or its shape changed: the box taken from it again where it can be)
-        if (!e.o.matrixWorld.equals(e.mw)) { e.mw.copy(e.o.matrixWorld); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
+        if (moved(e.o.matrixWorld.elements, e.mw.elements)) { e.mw.copy(e.o.matrixWorld); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
         if (e.pv >= 0) {
           const pa = e.o.geometry.attributes.position;
           if (pa !== e.pa || pa.version !== e.pv) {
@@ -184,7 +198,7 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
         }
         if (e.pending && gl.getQueryParameter(e.q, gl.QUERY_RESULT_AVAILABLE)) {
           e.pending = false;
-          if (gl.getQueryParameter(e.q, gl.QUERY_RESULT)) e.zeros = 0; else e.zeros++;
+          if (gl.getQueryParameter(e.q, gl.QUERY_RESULT)) { if (e.zeros > 0) e.zeros = 0; e.seen++; } else { e.zeros++; e.seen = 0; }
           e.resF = e.askF; e.rx = e.ax; e.ry = e.ay; e.rz = e.az; e.rSlack = e.aSlack;
         }
         if (e.tPending && gl.getQueryParameter(e.q2, gl.QUERY_RESULT_AVAILABLE)) {
@@ -192,19 +206,18 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
           stats.trials++;
           if (gl.getQueryParameter(e.q2, gl.QUERY_RESULT) && e.zeros >= 3) { stats.shown++; if (++e.bad >= 2) e.zeros = -1e9; }
         }
-        const bb = e.bb, d = Math.hypot(Math.max(bb.min.x - cx.x, 0, cx.x - bb.max.x), Math.max(bb.min.y - cx.y, 0, cx.y - bb.max.y), Math.max(bb.min.z - cx.z, 0, cx.z - bb.max.z));
+        const lo = e.bb.min, hi = e.bb.max, far = gap(lo.x, hi.x, cx.x) + gap(lo.y, hi.y, cx.y) + gap(lo.z, hi.z, cx.z);      // (metres squared)
         // (a piece drawn only near, past its distance: no box either)
-        const vis = shown(e.o) && !(e.o.userData.within > 0 && d > e.o.userData.within);
-        e.box.visible = vis;
-        e.out = vis && d > 8 && e.zeros >= 3 && frame - e.resF <= 4 && Math.hypot(cx.x - e.rx, cx.y - e.ry, cx.z - e.rz) < e.rSlack;
+        const w = e.o.userData.within, vis = shown(e.o) && !(w > 0 && far > w * w), ask = vis && turn && !e.pending && far > 64;
+        e.box.visible = ask;
+        e.out = vis && far > 64 && e.zeros >= 3 && frame - e.resF <= 4 && (cx.x - e.rx) ** 2 + (cx.y - e.ry) ** 2 + (cx.z - e.rz) ** 2 < e.rSlack * e.rSlack;
         // (one frame in 90 a piece left out is drawn and asks for itself)
-        if (e.out && e.q2 && !e.tPending && (frame + i) % 90 === 0) { e.out = false; e.trying = true; }
+        if (e.out && e.q2 && !e.tPending && (frame + e.k) % 90 === 0) { e.out = false; e.trying = true; }
         if (e.out) out++;
-        if (vis) {
-          bb.getCenter(c); bb.getSize(sz);
+        if (ask) {
           const m = e.box.matrix.elements;
-          m[0] = sz.x + 2 * slack; m[5] = sz.y + 2 * slack; m[10] = sz.z + 2 * slack;
-          m[12] = c.x; m[13] = c.y; m[14] = c.z;
+          m[0] = hi.x - lo.x + 2 * slack; m[5] = hi.y - lo.y + 2 * slack; m[10] = hi.z - lo.z + 2 * slack;
+          m[12] = (lo.x + hi.x) / 2; m[13] = (lo.y + hi.y) / 2; m[14] = (lo.z + hi.z) / 2;
           e.box.matrixWorld.copy(e.box.matrix);
         }
       }

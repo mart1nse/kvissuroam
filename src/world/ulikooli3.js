@@ -110,7 +110,7 @@ export function createUlikooli3(scene, world, { shadows = true } = {}) {
       for (let s = a + 0.14; s < b; s += 0.28) { const [px, pz] = G.at(s, 0); p.box(0.03, 1.5, 0.03, 0x26262a, px, y + 1.2, pz, G.YAW); }
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

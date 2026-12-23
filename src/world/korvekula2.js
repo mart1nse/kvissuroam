@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { frame, areaKit } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const CENTRE = [3620, -2120];
 
@@ -149,7 +150,7 @@ export function createKorvekula2(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const debug = /kdebug/.test(location.search);
@@ -162,6 +163,7 @@ export function createKorvekula2(scene, world, { shadows = true } = {}) {
       const y = world.heightAt(x, z);
       A.p.add(new THREE.CylinderGeometry(0.05, 0.07, 9, 10), 0xe9e9e6, x, y + 4.5, z);
     }
+    if (jobs.late()) yield;
     // hedges: along Kooli tn before Kooli 2, along Hariduse tn by Vasula tee 27, round Vasula tee 23
     A.hedge([[3556, -2078.6], [3583, -2075.2], [3611, -2071.4]], 1.6, 0.9);
     A.hedge([[3654.5, -2138.4], [3668.0, -2138.0]], 1.5, 0.8);
@@ -171,16 +173,17 @@ export function createKorvekula2(scene, world, { shadows = true } = {}) {
     A.box(D, 3.5, 2.2, 7.0, 4.4, -0.2, 0.32, 0x8a6a52);
     A.shed(frame([3728.6, -2126.7], [1, 0]), 0, 0, 3.4, 2.8, 2.3, 3.2, 0xeeeeea, 0x45464b);
     A.pave(frame([3682.0, -2128.5], [1, 0]), 0, 13, 0, 9, 'gravel');            // the yard between the barn and Hariduse 3
+    if (jobs.late()) yield;
     // the vegetable field behind Kooli 4
     A.pave(frame([3539.0, -2038.0], [1, 0]), 0, 36, 0, 11.5, 'soil');
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;
-      if ([[3510, -2160], [3600, -2120], [3700, -2130], [3530, -2055], [3690, -2195]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[3510, -2160], [3600, -2120], [3700, -2130], [3530, -2055], [3690, -2195]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'korvekula2'); }
     },
   };
 }

@@ -4,7 +4,8 @@
 // handbrake on, scrubbing to a stop). The rack is bolted down. Where the BMW ends up is remembered for
 // the browser session, like knocked-over street furniture (props.js).
 import * as THREE from 'three';
-import { buildCarModel } from '../cars/models/index.js';
+import { buildCarModel, buildCarInWorker } from '../cars/models/index.js';
+import { warm } from '../warm.js';
 import { buildRack, buildLifter } from './squatter.js';
 import { buildLiftBoard } from './liftboard.js';
 import { liftClock, liftsAt } from './regulars.js';
@@ -64,9 +65,15 @@ export function createJanese(scene, world, opts = {}) {
   const bmw = { ...HOME, hl: HL, hw: HW, vx: 0, vz: 0, w: 0, moving: false };
   try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && Number.isFinite(s.x)) Object.assign(bmw, { x: s.x, z: s.z, yaw: s.yaw }); } catch { /* none */ }
 
-  const model = buildCarModel('f31');
-  model.setLights({ headlights: false });
-  const carG = model.group;
+  // (the BMW's model comes when the car is on its way there, from the car worker: made with every Tartu page it held 6 MB of
+  // a phone's for the whole visit, wherever that went, 22 Dec 2026; the box the player's car meets needs none of it)
+  const carG = new THREE.Group();
+  let asked = false;
+  const model = (m) => {
+    m.setLights?.({ headlights: false });
+    m.group.traverse((o) => { if (o.isMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
+    warm.scope(() => carG.add(m.group));
+  };
   carG.visible = false;
   scene.add(carG);
   const rack = buildRack(), man = buildLifter();
@@ -180,6 +187,7 @@ export function createJanese(scene, world, opts = {}) {
     // drawn only within VIEW of the car (30 Nov 2026: the man and his rack are 120-odd small parts and the BMW a
     // dozen, all drawn in full from wherever they were in the picture, 1.2 km off from the Majoraadi stage: some 140
     // draw calls for a few pixels, at the two corners where a player felt the stage judder every lap)
+    if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2) { asked = true; buildCarInWorker('f31').then((m) => model(m || buildCarModel('f31'))).catch((err) => console.warn(err)); }
     const seen = (bmw.x - car.x) ** 2 + (bmw.z - car.z) ** 2 < VIEW * VIEW || dx * dx + dz * dz < VIEW * VIEW;
     if (carG.visible !== seen) { carG.visible = seen; gym.visible = seen; }
     if (!far) {

@@ -208,7 +208,8 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
   const runs = loadRuns();
   let built = false, asked = false, grown = !STAGE_GRASS;
   // (built behind the loading bar, `prebuild` below: shown to the warmer until the start has settled, and done)
-  let early = false, shownEarly = false, finished = false;
+  // (over: the start has settled; late: the frames it has been shown since, when it was built after that)
+  let early = false, shownEarly = false, finished = false, over = false, late = 0;
 
   // ---- HUD: the clock (the lap timer's look), the start lights, BACK TO STAGE START
   const hudEl = document.querySelector('#hud');
@@ -978,7 +979,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
     // (fetching or building it behind the bar: the start's settle waits for it, main.js keeps its squares)
     get prebuilding() { return early; },
     // the start has settled: hidden until the car comes near, as before
-    settled() { shownEarly = false; group.visible = false; },
+    settled() { over = true; shownEarly = false; group.visible = false; },
     get built() { return finished; },
     get pin() { return st.pin; },
     get running() { return st.phase === 'run'; },
@@ -1054,6 +1055,10 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
           jobs.add(build, 'raadi stage');
         }
       }
+      // (built after the start had settled, DRIVE pressed before its ground was in: shown some seconds for the warmer, then
+      // hidden as `settled` does. It stood in the picture for the whole visit, 10 pieces and 30 thousand triangles a frame
+      // from anywhere in the town, 23 Dec 2026)
+      if (shownEarly && over && finished && ++late > 240) shownEarly = false;
       group.visible = seen || shownEarly;
       // the stage clock: the car's own clock, but a stop (garage, map, another tab) counts at the wall clock's pace
       const wall = performance.now() / 1000;

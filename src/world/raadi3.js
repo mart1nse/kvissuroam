@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses, wallPlanes } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const SEC = '4_0', ORIGIN = [1760, -800];
 const DEBUG = typeof location !== 'undefined' && /raadidebug/.test(location.search);
@@ -98,7 +99,7 @@ export function createRaadi3(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = [2130, -295];
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     skinHouses(world, group, HOUSES.map((H) => house(world, H)), { label: 'raadi3 fronts', shadows, ppm: 14, far: 7, debug: DEBUG });
@@ -107,15 +108,16 @@ export function createRaadi3(scene, world, { shadows = true } = {}) {
     // the glass-roofed pool on the street side of Mõisahärra 1
     const F = frame([2104.5, -307.0], [0.95, 0.31]);
     A.box(F, 0, 0, 10.4, 4.6, -0.05, 0.15, 0xe8e8e6);
+    if (jobs.late()) yield;
     A.box(F, 0, 0, 9.8, 4.0, 0.15, 1.2, 0x9fc6d8);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 300) return;
-      if ([[2048, -325], [2232, -312], [2094, -256], [2000, -185], [2143, -178]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[2048, -325], [2232, -312], [2094, -256], [2000, -185], [2143, -178]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'raadi3'); }
     },
   };
 }

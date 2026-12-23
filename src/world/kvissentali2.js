@@ -133,7 +133,7 @@ export function createKvissentali2(scene, world, { shadows = true } = {}) {
     // ---- the corner plot at road 3: tall brown boards along Kvissentali tee and down road 3
     boards([RE.at(103, 8.2), RE.at(133, 8.2), [467.8, -66], [467.8, -41]], 1.75, 0x86604a, 0x6e4e3c);
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

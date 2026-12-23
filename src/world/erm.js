@@ -319,7 +319,7 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
 
     // ---- the A car park: lamp posts down its middle
     for (let s = 20; s < 160; s += 28) { const [x, z] = LOT.at(s, 20); A.lamp(x, z, LOT.V, 8, 0.6); A.lamp(x, z, [-LOT.V[0], -LOT.V[1]], 8, 0.6); }
-    A.finish();
+    yield* A.finishSteps();
     upAt = performance.now();
   }
 
@@ -351,7 +351,7 @@ export function createErm(scene, world, { shadows = true, placeHaze = false, pla
     A.box(HOUSE, 0, 0, 14.4, 7.2, 3.9, 4.1, 0x6e6a66, gh);
     A.box(HOUSE, 5.6, -2.0, 1.7, 1.7, -0.5, 16.5, dark, gh);
     A.box(HOUSE, 5.6, -2.0, 1.9, 1.9, 16.5, 17.2, 0xeeeeea, gh);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

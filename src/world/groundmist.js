@@ -145,7 +145,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   haze.inAside(mesh, false);             // (not in the small looks round the car, nor the water's mirror)
   scene.add(mesh);
 
-  let spot = null, amount = amount0, lift = lift0, spread = spread0, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
+  let spot = null, amount = amount0, lift = lift0, spread = spread0, size = 1, wide = 1, detail = 1, n = N, next = 0, turn = 0, sizeWas = 1, wideWas = 1;
   const sized = () => {
     // (the size slider reaches the height most: "how long it reaches from the lower level"; the width a little less)
     // (the width slider, `gmwide` LOW MIST WIDTH, widens them alone: Martin 17 Dec, "wider diameter ... as an additional tweaking option")
@@ -157,6 +157,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   // once a frame: every patch's place and how much of it shows
   function place(c, t, world) {
     const half = B / 2, edge = B * 0.14;
+    turn++;
     // (a few patches a frame are asked whether they stand in a house)
     for (let j = 0; j < 8; j++) {
       const i = next; next = (next + 1) % n;
@@ -175,7 +176,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       // (gone out at the box's faces, where a patch comes in again on the far side; thinning from some 14 m as the
       // camera nears it, a big one sooner, so driving into a patch it is mostly gone, Martin 17 Dec: "if i drive
       // through them make them disappear more"; never inside a sheet)
-      const d = Math.hypot(dx, dz);
+      const d = Math.sqrt(dx * dx + dz * dz);
       let a = Math.min(1, (half - Math.max(Math.abs(dx), Math.abs(dz))) / edge);
       a *= Math.min(1, Math.max(0, (d - 3 - hw * 0.3) / (8 + hw * 0.4)));
       // (in drifting stretches, not evenly: a broad slow pattern over the land says how many of them show there)
@@ -186,6 +187,13 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       // in a straight line, Martin 17 Dec, "the leading edge ... fairly straight cut"; and one level foot over a slope
       // stood off the road, "if i drive up or down it gets a bit off". Each column the higher of the ground there and
       // half way to the next, so the straight bottom between two columns stays over a hump between them)
+      // (past 22 m a patch's ground is asked again every fourth frame, in turn: it drifts and turns by centimetres meanwhile,
+      // and nine heights a patch a frame over a kerbed street were 0.25 ms of every frame, 22 Dec 2026)
+      if (d > 22 && inst[o + 3] > 0 && ((turn + i) & 3) !== 0) {
+        a *= Math.min(1, Math.max(0, 1.6 - 2.2 * (c.y - inst[o + 1] - h * 0.5) / d));
+        inst[o + 3] = a > 0.01 ? a : 0;
+        continue;
+      }
       const ex = -dz / Math.max(d, 0.001) * hw, ez = dx / Math.max(d, 0.001) * hw;
       const g0 = world.heightAt(x - ex, z - ez), g1 = world.heightAt(x - ex * 0.5, z - ez * 0.5), gm = world.heightAt(x, z);
       const g3 = world.heightAt(x + ex * 0.5, z + ez * 0.5), g4 = world.heightAt(x + ex, z + ez);

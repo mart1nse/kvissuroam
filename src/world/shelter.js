@@ -74,6 +74,7 @@ export function breakableShelter(world, group, { box, y, H, frame, bendAlso = []
     m.updateMatrix();
     const pos = m.geometry.attributes.position;
     pos.setUsage(THREE.DynamicDrawUsage);
+    m.geometry.userData.keep = true;                 // (its corners are bent later: cardonly.js)
     const base = Float32Array.from(pos.array), s = new Float32Array(pos.count);
     for (let k = 0; k < pos.count; k++) s[k] = local(base[k * 3], base[k * 3 + 2])[0];
     bent.push({ m, base, s });
@@ -223,6 +224,7 @@ export function breakableShelter(world, group, { box, y, H, frame, bendAlso = []
         a[k * 3] = base[k * 3] + ox; a[k * 3 + 1] = base[k * 3 + 1] + oy; a[k * 3 + 2] = base[k * 3 + 2] + oz;
       }
       pos.needsUpdate = true;
+      if (!(B.m.geometry.attributes.normal?.array instanceof Float32Array)) B.m.geometry.deleteAttribute('normal');      // (worked out anew in floats, slim.js)
       B.m.geometry.computeVertexNormals();
       B.m.geometry.computeBoundingSphere();
     }

@@ -165,16 +165,19 @@ function texturesOf(list) {
     if (!seen(o)) continue;           // (a hidden far or near version: its pictures go when it is first shown)
     for (const m of [o.material].flat()) {
       if (!m) continue;
-      for (const k in m) {
-        const t = m[k];
-        if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture) continue;
+      const look = (t, k) => {
+        if (!t || !t.isTexture || t.isRenderTargetTexture || t.isVideoTexture) return;
         const im = t.image;
-        if (!im || im.complete === false || !(im.width > 0)) continue;
+        if (!im || im.complete === false || !(im.width > 0)) return;
         const p = renderer.properties.get(t);
-        if (p.__webglTexture !== undefined && p.__version === t.version) continue;
+        if (p.__webglTexture !== undefined && p.__version === t.version) return;
         out.add(t);
         if (!whose.has(t)) whose.set(t, [o, k]);
-      }
+      };
+      for (const k in m) look(m[k], k);
+      // (a shader of its own keeps its pictures in its uniforms: the hologram on Küüni sent its 2 megapixels in the
+      // drawing that first showed it, a few metres into every Toomemägi lap; 23 Dec 2026)
+      if (m.isShaderMaterial) for (const k in m.uniforms) look(m.uniforms[k]?.value, k);
     }
   }
   return [...out];

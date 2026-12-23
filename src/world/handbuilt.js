@@ -7,8 +7,10 @@ import { BOX } from '../race/landmarks.js';
 import { groundTextures, groundLayer, fenceMesh } from './arhitekti.js';
 import { streetKit } from './streetkit.js';
 import { createAtlas, painter } from './houseskin.js';
+import { cutPage, canvasPage } from './packfront.js';
 import { paintScale } from './paintscale.js';
 import { TOWN_FINE } from '../city.js';
+import { jobs } from '../jobs.js';
 import { reliefFor } from './relief.js';
 import { layFronts, wider } from './prn/frontfine.js';
 
@@ -173,7 +175,7 @@ export function areaKit(world, group, { shadows = true, fenceColour = 0x6b6d72 }
 
   function finish() { lay.finish(); K.finish(); }
   // the same in steps, for a build in the work queue
-  function* finishSteps() { lay.finish(); yield; yield* K.finishSteps(); }
+  function* finishSteps() { yield 'frame'; lay.finish(); yield 'frame'; yield* K.finishSteps(); }
   return { K, p, h, pave, box, bar, walk, hedge, bushes, thuja, picket, mesh, gate, guardrail, bollard, island, trampoline, greenhouse, gazebo, swing, shed, lamp, finish, finishSteps };
 }
 
@@ -207,16 +209,19 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
     if (!C) throw new Error('no cell ' + key);
     pieces.push({ a, b, gy, C, outline: outline || [[0, C.y0], [C.w, C.y0], [C.w, C.y1], [0, C.y1]] });
   }
-  function finish() {
-    const S = atlas.size;
-    atlas.pages.forEach((pg, pk) => {
-      const pos = [], nor = [], uv = [];
+  function finish() { for (const _ of finishSteps(false)) ; }      // eslint-disable-line no-unused-vars
+  // (in a queued build `yield* kit.finishSteps()`: a page at a time, packed for the card on a computer, src/world/packfront.js)
+  function* finishSteps(queued = true) {
+    for (let pk = 0; pk < atlas.pages.length; pk++) {
+      const pg = atlas.pages[pk], pos = [], nor = [], uv = [];
+      if (queued) { cutPage(pg); yield; }
       for (const j of pieces) {
         const C = j.C;
         if (C.rect.k !== pk) continue;
+        if (queued && jobs.late()) yield;
         const len = Math.hypot(j.b[0] - j.a[0], j.b[1] - j.a[1]), ux = (j.b[0] - j.a[0]) / len, uz = (j.b[1] - j.a[1]) / len, nx = -uz, nz = ux;
         const P = ([s, y]) => [j.a[0] + ux * s * len / C.w + nx * 0.02, j.gy + y, j.a[1] + uz * s * len / C.w + nz * 0.02];
-        const T = ([s, y]) => [(C.rect.x + s / C.w * C.pw) / S, 1 - (C.rect.y + (C.y1 - y) / (C.y1 - C.y0) * C.ph) / S];
+        const T = ([s, y]) => [(C.rect.x + s / C.w * C.pw) / pg.w, 1 - (C.rect.y + (C.y1 - y) / (C.y1 - C.y0) * C.ph) / pg.h];
         const tris = THREE.ShapeUtils.triangulateShape(j.outline.map(([x, y]) => new THREE.Vector2(x, y)), []);
         for (let [i0, i1, i2] of tris) {
           const p0 = j.outline[i0], p1 = j.outline[i1], p2 = j.outline[i2];
@@ -224,17 +229,17 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
           for (const i of [i0, i1, i2]) { pos.push(...P(j.outline[i])); nor.push(nx, 0, nz); uv.push(...T(j.outline[i])); }
         }
       }
-      if (!pos.length) return;
+      if (!pos.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      const tex = new THREE.CanvasTexture(pg.cv);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      let tex;
+      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
       m.receiveShadow = shadows;
       group.add(m);
-    });
+    }
   }
   // Pärnu's preview: the windows, doors and belts painted in the cells as Blender's parts on every piece that shows them
   // (relief.js notes them, prn/frontfine.js lays them; `skip` the keys whose shapes a place builds itself)
@@ -252,6 +257,6 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
     }
     if (fronts.length) yield* layFronts(group, fronts, late);
   }
-  return { cell, put, finish, fine, atlas };
+  return { cell, put, finish, finishSteps, fine, atlas };
 }
 const FLAT = { at: () => [0, 0, 0], y: (s, y) => y };

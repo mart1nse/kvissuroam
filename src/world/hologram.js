@@ -3,6 +3,7 @@
 // (Montserrat, bundled), always turned to face the camera about the upright axis. It hangs over a round
 // projector pad with a faint beam and a few rising sparks. Clicking or tapping it opens the taproom's site.
 import * as THREE from 'three';
+import { warm } from '../warm.js';
 
 export const FONT = 'LinnaringMontserrat';
 let fontReady = null;
@@ -19,6 +20,7 @@ export function loadFont() {
 const CW = 1280, CH = 1600;
 export const DROP = { cx: 640, tip: 70, cy: 800, R: 320 };               // the drop: tip, bulb centre and radius (px)
 const TEXT = { y1: 1300, y2: 1475 };                             // the two lines of lettering (px, centres)
+const SPARKS = 250;                                              // m: the sparks (0.16 m each) are drawn, and moved, nearer than this
 // the parts that answer a click, as uv boxes [u0, v0, u1, v1] (v up)
 const HIT = [[(640 - 360) / CW, 1 - 1140 / CH, (640 + 360) / CW, 1 - 40 / CH], [60 / CW, 1 - 1560 / CH, 1220 / CW, 1 - 1200 / CH]];
 
@@ -184,8 +186,7 @@ function footprints(world, pts, origin) {
 
 export function createHologram(scene, world, { x, z, url, width = 13, lift = 1.6, steps = null }) {
   const group = new THREE.Group();
-  group.visible = false;
-  scene.add(group);
+  group.visible = false;       // (in the scene once built, through the warmer: shown there and then, its 2 megapixels went to the card in a drawing)
   const height = width * CH / CW;
   const cv = document.createElement('canvas');
   cv.width = CW; cv.height = CH;
@@ -236,7 +237,8 @@ export function createHologram(scene, world, { x, z, url, width = 13, lift = 1.6
   const sparkGeo = new THREE.BufferGeometry();
   sparkGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ color: 0x8cffe6, size: 0.16, ...add }));
-  sparks.frustumCulled = false;
+  sparkGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3 + beamH / 2, 0), beamH / 2 + width * 0.28 + 1);
+  sparks.userData.within = SPARKS;
   group.add(sparks);
 
   let built = false, t = 0;
@@ -258,6 +260,7 @@ export function createHologram(scene, world, { x, z, url, width = 13, lift = 1.6
       halo.material.uniforms.uSteps.value = f.n;
     }
     group.visible = true;
+    warm.scope(() => scene.add(group));
   }
 
   // click / tap: a short press that does not move, on the drop or the lettering
@@ -302,6 +305,7 @@ export function createHologram(scene, world, { x, z, url, width = 13, lift = 1.6
       // turn to the camera about the upright axis
       turn.rotation.y = Math.atan2(camPos.x - x, camPos.z - z);
       ringMat.opacity = 0.75 + 0.25 * Math.sin(t * 3);
+      if (camPos.distanceToSquared(group.position) > SPARKS * SPARKS) return;
       for (let i = 0; i < NP; i++) {
         const a = seeds[i * 3] + t * 0.2, k = (seeds[i * 3 + 1] + t * 0.07 * seeds[i * 3 + 2] * 0.5) % 1, r = 0.6 + k * width * 0.28;
         pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = 0.3 + k * beamH; pos[i * 3 + 2] = Math.sin(a) * r;

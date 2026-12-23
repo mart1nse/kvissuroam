@@ -145,7 +145,7 @@ export function createRaadiManor(scene, world, { shadows = true } = {}) {
       }
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

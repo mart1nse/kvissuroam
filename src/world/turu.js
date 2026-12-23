@@ -17,6 +17,7 @@ import { setHouseColours, addHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /turudebug/.test(location.search);
 const S6 = ['4_6', 1760, 3040];
@@ -242,7 +243,7 @@ export function createTuru(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(55, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -253,12 +254,14 @@ export function createTuru(scene, world, { shadows = true } = {}) {
       else H.spec = { kind: 'plaster', wall: [236, 235, 230], trim: '#f4f2ec', storey: 2.9, maxFloors: 5, win: { w: 1.3, pitch: 3.0, T: false, bars: 1, surround: 0, frame: '#f2f1ee', glass: '#5b6a7c' }, attic: null, plinth: { h: 0.6, type: 'plaster', col: '#8f8d8a' }, weather: 0.4 };
       return H;
     });
+    if (jobs.late()) yield;
     skinHouses(world, group, houses, { label: 'turu fronts', shadows, ppm: 14, far: 6, faces, debug: DEBUG });
 
     // ---- Circle K: the canopy (white roof, red fascia), its posts, the pumps, the tall K by Soola, flags
     const C = [[1964.4, 3177.3], [1977.5, 3163.8], [1965.8, 3152.4], [1952.6, 3165.9]];
     const cg = Math.min(...C.map((q) => h(q[0], q[1])));
     const ck = paintTexture(19, 0, 1.0, 24, (P) => { P.r(0, 0, 19, 1.0, '#e3262e'); P.r(0, 0, 19, 0.16, '#f39200'); P.text('CIRCLE K', 9.5, 0.56, 0.62, '#ffffff', SANS); });
+    if (jobs.late()) yield;
     fascia(group, cg, C, 4.9, 5.9, ck, shadows);
     const CF = frame(C[3], [C[0][0] - C[3][0], C[0][1] - C[3][1]]);       // s along the Turu side, v - toward the shop
     const [cx, cz] = CF.at(8.2, -9.45);
@@ -274,10 +277,12 @@ export function createTuru(scene, world, { shadows = true } = {}) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), [dark, dark, dark, dark, t, t]);
       m.position.set(x, h(x, z) + hh / 2, z); m.rotation.y = yaw; m.castShadow = shadows; group.add(m);
     };
+    if (jobs.late()) yield;
     tall(1953.5, 3151.5, 1.7, 9, 0.5, paintTexture(1.7, 0, 9, 24, (P) => {
       P.r(0, 0, 1.7, 9, '#e3262e'); P.r(0, 0, 1.7, 2.0, '#2b2c30'); P.arc(0.85, 7.8, 0.64, '#ffffff'); P.text('K', 0.85, 7.8, 0.82, '#e3262e', SANS);
       [['95', '1.759'], ['98', '1.820'], ['D', '2.026'], ['AUTOPESU', '']].forEach(([a, b], k) => { P.r(0.1, 5.9 - k * 1.05, 1.6, 6.7 - k * 1.05, '#1d1e21'); P.text(b ? a + ' ' + b : a, 0.85, 6.3 - k * 1.05, b ? 0.42 : 0.3, '#ffd23f', SANS); });
     }), Math.atan2(-0.94, 0.33));                                             // the prices face the junction
+    if (jobs.late()) yield;
     const pole = new THREE.CylinderGeometry(0.05, 0.07, 8, 6), flag = new THREE.BoxGeometry(0.03, 2.4, 0.9);
     for (let s = 34; s <= 64; s += 6) {
       const [x, z] = L(s, -21.6);
@@ -291,6 +296,7 @@ export function createTuru(scene, world, { shadows = true } = {}) {
       P.r(0.1, 6.3, 1.9, 7.4, '#2b2c30'); P.text('McDrive', 1.0, 6.85, 0.42, '#ffffff', SANS);
     }), TURU.YAW);
     const thuja = [];
+    if (jobs.late()) yield;
     for (let k = 0; k < 7; k++) { const [x, z] = L(97 + k * 1.6, -26.5); thuja.push([x, z, 0.9, 2.2, [0.42, 0.62, 0.45]]); }
     A.bushes(thuja);
 
@@ -305,6 +311,7 @@ export function createTuru(scene, world, { shadows = true } = {}) {
       P.r(4.0, 0, 5.0, 2.3, '#3a3a3c');
       P.r(3.2, 2.75, 7.6, 3.2, '#c4502a'); P.text('USABI', 5.4, 2.97, 0.36, '#ffffff', SANS);
     });
+    if (jobs.late()) yield;
     {
       const [x, z] = T5.at(21.5, 4.43);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.3), new THREE.MeshLambertMaterial({ map: annex }));
@@ -312,18 +319,19 @@ export function createTuru(scene, world, { shadows = true } = {}) {
     }
     A.box(T5, 34.0, 1.2, 4.2, 2.4, 2.75, 2.9, 0x8e9196, g5);                      // Henna's canopy by the north-west end
     for (const ds of [-1.6, 1.6]) A.box(T5, 34.0 + ds, 2.4, 0.1, 0.1, 0.0, 2.3, 0xa0322a, g5);         // the red arch at the door
+    if (jobs.late()) yield;
     A.box(T5, 34.0, 2.4, 3.3, 0.1, 2.25, 2.4, 0xa0322a, g5);
 
     // ---- the steel rail between the carriageways, Riia junction to Soola
     A.guardrail([[1852.0, 3105.5], [1873.5, 3127.3], [1894.0, 3148.9]]);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([L(0, 0), L(100, -30), L(120, 30), [1897, 3212]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(0, 0), L(100, -30), L(120, 30), [1897, 3212]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'turu'); }
     },
   };
 }

@@ -16,6 +16,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, cellKit } from './handbuilt.js';
 import { RIIA2 } from './riia2.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /riia5debug/.test(location.search);
 const S27 = ['2_7', 480, 3680], S28 = ['2_8', 480, 4320], S18 = ['1_8', -160, 4320];
@@ -196,7 +197,7 @@ export function createRiia5(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(1180, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -208,6 +209,7 @@ export function createRiia5(scene, world, { shadows = true } = {}) {
     const CK = cellKit(group, { shadows });
     selverCells(CK);
     const g = h(...L(1362, 12)) - 0.15;
+    if (jobs.late()) yield;
     {
       // the tall hall: street face, the SW end above the shop roof, the back and the NE end in bays
       CK.put(L(TB.s1, TB.v0), L(TB.s0, TB.v0), g, 'stb');
@@ -226,6 +228,7 @@ export function createRiia5(scene, world, { shadows = true } = {}) {
       for (const [s, v, ls, lv] of [[(TB.s0 + TB.s1) / 2, TB.v0, TB.s1 - TB.s0 + 0.3, 0.35], [(TB.s0 + TB.s1) / 2, TB.v1, TB.s1 - TB.s0 + 0.3, 0.35], [TB.s0, (TB.v0 + TB.v1) / 2, 0.35, TB.v1 - TB.v0], [TB.s1, (TB.v0 + TB.v1) / 2, 0.35, TB.v1 - TB.v0]])
         A.box(RIIA2, s, v, ls, lv, TB.top + 0.25, TB.top + 0.55, 0x2e2f33, g);
     }
+    if (jobs.late()) yield;
     {
       // the low shop front: street face, SW end with the entrance, back and NE end; the dark roof slab with eaves
       CK.put(L(LF.s1, LF.v0), L(LF.s0, LF.v0), g, 'slf');
@@ -244,7 +247,8 @@ export function createRiia5(scene, world, { shadows = true } = {}) {
       CK.put(L(1358.2, 10.27), L(1356.6, 10.27), g + 4.6, 'ssg');
       CK.put(L(1358.23, 11.3), L(1358.23, 10.3), g + 4.6, 'ssg');
     }
-    CK.finish();
+    if (jobs.late()) yield;
+    yield* CK.finishSteps();
     // the brick paved forecourt with its parking along the shop
     A.pave(RIIA2, 1336, 1381, CEN(1358) + HALF + 0.2, LF.v0, 'red', 0.06);
     A.pave(RIIA2, 1374, 1381, LF.v0, LF.v1, 'red', 0.06);
@@ -266,6 +270,7 @@ export function createRiia5(scene, world, { shadows = true } = {}) {
         } else A.box(RIIA2, (sa + sb) / 2, v, sb - sa, 0.06, 0.42, 1.3, panel);
       }
     };
+    if (jobs.late()) yield;
     pillarFence(1021, 1057, 13.4, 2.8, 0x4a3a32, true, [[1027.5, 1031]]);
     A.gate(L(1027.6, 13.4), L(1030.4, 13.4), 1.35, 0x3d332e);
     // across the road at Riia 52-54: the same pillars with grey panels behind the cycle path
@@ -274,14 +279,15 @@ export function createRiia5(scene, world, { shadows = true } = {}) {
     // ---- Riia 72: the clipped hedge along the pavement, a gap for the path to the door
     A.hedge([L(1287, -18.6), L(1301.8, -18.6)], 1.5, 0.9);
     A.hedge([L(1304.2, -18.6), L(1339, -18.7)], 1.5, 0.9);
-    A.finish();
+    if (jobs.late()) yield;
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([L(964, -30), L(1037, 21), L(1180, 0), L(1362, 20)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(964, -30), L(1037, 21), L(1180, 0), L(1362, 20)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'riia5'); }
     },
   };
 }

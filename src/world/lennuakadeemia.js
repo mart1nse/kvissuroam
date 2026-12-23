@@ -168,7 +168,7 @@ export function createLennuakadeemia(scene, world, { shadows = true } = {}) {
       for (let k = 0; k < 6; k++) p.box(0.16, 0.2, 0.16, k % 2 ? 0xf4f4f2 : 0x2f5fb8, x, y + 0.1 + k * 0.2, z);
       p.box(0.17, 0.05, 0.17, 0x202124, x, y + 1.22, z);
     }
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

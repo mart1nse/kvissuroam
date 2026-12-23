@@ -5,8 +5,9 @@ import { deckTopGeometry } from './decks.js';
 import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
+import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -1622,16 +1623,16 @@ export function createTerrain(world, renderer, opts) {
   // a tile's corners and their normals (a plain function: inside the generator below its 26,000 corners
   // took up to 11 ms of a frame); c0, r0: its first column and row in the square's heights H
   function tileLists(H, x0, z0, c0, r0, seg) {
-    const nv = seg + 1, pos = new Float32Array(nv * nv * 3), nor = new Float32Array(nv * nv * 3);
+    const nv = seg + 1, pos = new Float32Array(nv * nv * 3), nor = new Int16Array(nv * nv * 4);      // (a normal 16 bits a side, four at a time: 8 bytes a corner for 12)
     for (let j = 0, k = 0; j < nv; j++) {
       const r = r0 + j * stride, ru = Math.max(r - 1, 0) * hn, rd = Math.min(r + 1, hn - 1) * hn, row = r * hn, z = z0 + j * stride * res;
       for (let i = 0; i < nv; i++, k++) {
         const c = c0 + i * stride, cl = Math.max(c - 1, 0), cr = Math.min(c + 1, hn - 1);
         const dx = ((H[row + cr] * hs + hoff) - (H[row + cl] * hs + hoff)) / ((cr - cl) * res);
         const dz = ((H[rd + c] * hs + hoff) - (H[ru + c] * hs + hoff)) / ((rd - ru) / hn * res);
-        const l = Math.sqrt(dx * dx + 1 + dz * dz), a = k * 3;
+        const l = Math.sqrt(dx * dx + 1 + dz * dz) / 32767, a = k * 3, b = k * 4;
         pos[a] = x0 + i * stride * res; pos[a + 1] = H[row + c] * hs + hoff; pos[a + 2] = z;
-        nor[a] = -dx / l; nor[a + 1] = 1 / l; nor[a + 2] = -dz / l;
+        nor[b] = Math.round(-dx / l); nor[b + 1] = Math.round(1 / l); nor[b + 2] = Math.round(-dz / l);
       }
     }
     return { pos, nor };
@@ -1645,16 +1646,20 @@ export function createTerrain(world, renderer, opts) {
     s.chunks = [];
     for (let ty = 0; ty < s.div; ty++) {
       for (let tx = 0; tx < s.div; tx++) {
+        // (the raised pavements in this tile first, in steps of their own: they are laid with it below)
+        const kt = world.bumpTops ? yield* world.bumpTops(s.x0 + tx * tile, s.z0 + ty * tile, tile) : null;
+        if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
         const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor } = tileLists(H, x0, z0, tx * per, ty * per, seg);
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
         geo.setAttribute('uv', uvFor(seg));
         geo.setIndex(indexFor(seg));
         geo.computeBoundingSphere();
-        cardOnlyAttrs(geo, ['normal']);
-        // (its corners are kept in the page: the velodrome cuts holes in the tiles over its tunnel ramps, src/world/tln/velodroom.js
-        // patchHoles, reading them as each level of detail comes on)
+        // (the places too, on a phone, but in Tallinn: the velodrome cuts holes in the tiles over its tunnel ramps, src/world/tln/velodroom.js
+        // patchHoles, reading them as each level of detail comes on; groundlod.js measures from the heights)
+        geo.computeBoundingBox();
+        cardOnlyAttrs(geo, TALLINN ? ['normal'] : ['position', 'normal']);
         const mesh = new THREE.Mesh(geo, matLow);
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
@@ -1678,7 +1683,6 @@ export function createTerrain(world, renderer, opts) {
         }
         // raised pavements on top of the ground (world.addBump with a top): the same look, 10 cm up
         // (their u four over as a span's top, gSpan: a footway over a river is a bridge's, and the banks' silt stays off it)
-        const kt = world.bumpTops ? world.bumpTops(x0, z0, tile) : null;
         if (kt) {
           if (TOOME_PREVIEW) borderHeights(world, s, S, kt);
           const kuv = new Float32Array((kt.length / 3) * 2);
@@ -1688,7 +1692,7 @@ export function createTerrain(world, renderer, opts) {
           kg.setAttribute('uv', new THREE.BufferAttribute(kuv, 2));
           kg.computeVertexNormals();
           if (kt.smoothFrom !== undefined) smoothNormals(kg, kt.smoothFrom / 3);
-          const km = new THREE.Mesh(cardOnly(kg), matLow);
+          const km = new THREE.Mesh(cardOnly(slimNormals(kg, true)), matLow);
           km.receiveShadow = true;
           km.matrixAutoUpdate = false;
           km.userData.sharpGround = sharp; groundLate(km);

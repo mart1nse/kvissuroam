@@ -86,37 +86,59 @@ export function notesWall(P, { eaves = P.y1, foot = 0, deep = 0.3 }) {
 }
 
 // ---------------------------------------------------------------- the shapes
-function shapes() { return { pos: [], nor: [], col: [], uv: [], idx: [] }; }
+// The corners are written straight into the lists the card gets, at their size there, and those lists serve every place in
+// turn: gathered as plain arrays of numbers first they were a quarter of all the garbage of a drive round the Toomemägi lap
+// (800 MB of 3.2 GB), and the clearing away was the longest short stop left on it (23 Dec 2026).
+let SPARE = null;
+const typed = (n) => ({ pos: new Float32Array(n * 3), nor: new Int8Array(n * 4), col: new Uint8Array(n * 4), uv: new Float32Array(n * 2), idx: new Uint32Array(n * 1.5), nv: 0, ni: 0, cap: n });
+function shapes() { const G = SPARE || typed(8192); SPARE = null; G.nv = G.ni = 0; return G; }
+function more(G) {
+  const B = typed(G.cap * 2);
+  for (const k of ['pos', 'nor', 'col', 'uv', 'idx']) { B[k].set(G[k]); G[k] = B[k]; }
+  G.cap = B.cap;
+}
 const C = new THREE.Color();
 const rgb = (v) => { if (typeof v === 'number') C.setHex(v); else C.set(v); return [C.r, C.g, C.b]; };
+// The next four corners, each its place along the front, up it and out of it: a face to the street, a level one, an upright
+// one square to the wall; or any four (`free`). `put` writes them down.
+const Q = new Float64Array(12);
+function front(x0, y0, x1, y1, n) { Q[0] = Q[9] = x0; Q[3] = Q[6] = x1; Q[1] = Q[4] = y0; Q[7] = Q[10] = y1; Q[2] = Q[5] = Q[8] = Q[11] = n; }
+function level(s0, s1, y, n0, n1) { Q[0] = Q[9] = s0; Q[3] = Q[6] = s1; Q[1] = Q[4] = Q[7] = Q[10] = y; Q[2] = Q[5] = n0; Q[8] = Q[11] = n1; }
+function side(s, y0, y1, n0, n1) { Q[0] = Q[3] = Q[6] = Q[9] = s; Q[1] = Q[4] = y0; Q[7] = Q[10] = y1; Q[2] = Q[11] = n0; Q[5] = Q[8] = n1; }
+function free(a, b, c, d) { for (let k = 0; k < 3; k++) { Q[k] = a[k]; Q[k + 3] = b[k]; Q[k + 6] = c[k]; Q[k + 9] = d[k]; } }
+const byte = (v) => Math.min(255, Math.round(v * 255));
 // a front's frame: s along it, y up from its ground line, n out of its painted face
-function quad(G, F, a, b, c, d, n, col, k) {
-  const at = G.pos.length / 3;
-  for (const q of [a, b, c, d]) {
-    const o = q[2] + (F.on ? F.on[0] * q[0] + F.on[1] * q[1] + F.on[2] : 0);
-    G.pos.push(F.x + F.ux * q[0] + F.nx * o, F.y + (F.drawn && F.lay ? F.lay.y(q[0], q[1]) : q[1]), F.z + F.uz * q[0] + F.nz * o);
-    G.nor.push(F.ux * n[0] + F.nx * n[2], n[1], F.uz * n[0] + F.nz * n[2]);
-    G.col.push(col[0] * k, col[1] * k, col[2] * k);
-    G.uv.push((q[0] + q[2]) / 2.4, (q[1] + q[2]) / 2.4);
+function put(G, F, n, col, k) {
+  if (G.nv + 4 > G.cap) more(G);
+  const at = G.nv, on = F.on, lay = F.drawn ? F.lay : null, pos = G.pos, nor = G.nor, cl = G.col, uv = G.uv, idx = G.idx;
+  const nx = Math.round((F.ux * n[0] + F.nx * n[2]) * 127), ny = Math.round(n[1] * 127), nz = Math.round((F.uz * n[0] + F.nz * n[2]) * 127);
+  const r = byte(col[0] * k), g = byte(col[1] * k), b = byte(col[2] * k);
+  for (let v = 0; v < 4; v++) {
+    const s = Q[v * 3], y = Q[v * 3 + 1], q = Q[v * 3 + 2], o = q + (on ? on[0] * s + on[1] * y + on[2] : 0), i = (at + v) * 3, j = (at + v) * 2, k4 = (at + v) * 4;
+    pos[i] = F.x + F.ux * s + F.nx * o; pos[i + 1] = F.y + (lay ? lay.y(s, y) : y); pos[i + 2] = F.z + F.uz * s + F.nz * o;
+    nor[k4] = nx; nor[k4 + 1] = ny; nor[k4 + 2] = nz;
+    cl[k4] = r; cl[k4 + 1] = g; cl[k4 + 2] = b;
+    uv[j] = (s + q) / 2.4; uv[j + 1] = (y + q) / 2.4;
   }
   // (which way round: seen from where its normal points)
-  const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  const cross = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
-  if ((cross[0] * n[0] + cross[1] * n[1] + cross[2] * n[2]) * F.hand > 0) G.idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
-  else G.idx.push(at, at + 2, at + 1, at, at + 3, at + 2);
+  const e0 = Q[3] - Q[0], e1 = Q[4] - Q[1], e2 = Q[5] - Q[2], f0 = Q[6] - Q[0], f1 = Q[7] - Q[1], f2 = Q[8] - Q[2], i = G.ni;
+  const turn = ((e1 * f2 - e2 * f1) * n[0] + (e2 * f0 - e0 * f2) * n[1] + (e0 * f1 - e1 * f0) * n[2]) * F.hand > 0;
+  idx[i] = idx[i + 3] = at; idx[i + 1] = turn ? at + 1 : at + 2; idx[i + 2] = turn ? at + 2 : at + 1; idx[i + 4] = turn ? at + 2 : at + 3; idx[i + 5] = turn ? at + 3 : at + 2;
+  G.nv += 4; G.ni += 6;
 }
+const OUT = [0, 0, 1], UP = [0, 1, 0], DOWN = [0, -1, 0], BACK = [-1, 0, 0], ON = [1, 0, 0];
 // (the narrow faces to the sides and under lean to the front and are near its tone: a few centimetres deep, they are under
 // a pixel wide from the road, and square to the wall in a shade of their own they were a row of dark dashes along an edge;
 // the shade itself is in the paint)
 const LEFT = [-0.6, 0, 0.8], RIGHT = [0.6, 0, 0.8], UNDER = [0, -0.6, 0.8];
 // a bar on the wall, its back open: front, top, underside and its two ends, the underside in its own shade
 function bar(G, F, s0, s1, y0, y1, n, col, ends = true) {
-  quad(G, F, [s0, y0, n], [s1, y0, n], [s1, y1, n], [s0, y1, n], [0, 0, 1], col, 1);
-  quad(G, F, [s0, y1, 0], [s1, y1, 0], [s1, y1, n], [s0, y1, n], [0, 1, 0], col, 1);
-  quad(G, F, [s0, y0, 0], [s1, y0, 0], [s1, y0, n], [s0, y0, n], UNDER, col, 0.78);
+  front(s0, y0, s1, y1, n); put(G, F, OUT, col, 1);
+  level(s0, s1, y1, 0, n); put(G, F, UP, col, 1);
+  level(s0, s1, y0, 0, n); put(G, F, UNDER, col, 0.78);
   if (!ends) return;
-  quad(G, F, [s0, y0, 0], [s0, y0, n], [s0, y1, n], [s0, y1, 0], LEFT, col, 0.92);
-  quad(G, F, [s1, y0, 0], [s1, y0, n], [s1, y1, n], [s1, y1, 0], RIGHT, col, 0.92);
+  side(s0, y0, y1, 0, n); put(G, F, LEFT, col, 0.92);
+  side(s1, y0, y1, 0, n); put(G, F, RIGHT, col, 0.92);
 }
 // The window itself, frame, bars and panes at their real sharpness: the picture has some 4 cm a pixel, and from the pavement
 // its windows were blurs (22 Dec 2026, Martin: "review all the element sthat have been created by hand eralier"). The pane
@@ -125,19 +147,18 @@ function bar(G, F, s0, s1, y0, y1, n, col, ends = true) {
 // flat along a street a whole mirror of the front across it took a pane's own dark away, and it read as boarded up.
 const DEEP = 0.028;
 function pane(G, F, x0, y0, x1, y1, col, k0, k1) {
-  quad(G, F, [x0, y0, 0.01], [x1, y0, 0.01], [x1, y1, 0.01], [x0, y1, 0.01], [0, 0, 1], col, 1);
-  const n = G.col.length, u = G.uv.length;
-  for (let v = 0; v < 4; v++) { const k = v < 2 ? k0 : k1; for (let c = 0; c < 3; c++) G.col[n - 12 + v * 3 + c] = col[c] * k; G.uv[u - 8 + v * 2] = 0.31; G.uv[u - 7 + v * 2] = 0.57; }
+  front(x0, y0, x1, y1, 0.01); put(G, F, OUT, col, 1);
+  for (let v = 0, n = G.nv - 4; v < 4; v++, n++) { const k = v < 2 ? k0 : k1; for (let c = 0; c < 3; c++) G.col[n * 4 + c] = byte(col[c] * k); G.uv[n * 2] = 0.31; G.uv[n * 2 + 1] = 0.57; }
 }
 // (a bar of the sash: its face and its two long sides)
 function stile(G, F, x0, y0, x1, y1, col, up) {
-  quad(G, F, [x0, y0, DEEP], [x1, y0, DEEP], [x1, y1, DEEP], [x0, y1, DEEP], [0, 0, 1], col, 1);
+  front(x0, y0, x1, y1, DEEP); put(G, F, OUT, col, 1);
   if (up) {
-    quad(G, F, [x0, y0, 0.01], [x0, y0, DEEP], [x0, y1, DEEP], [x0, y1, 0.01], LEFT, col, 0.8);
-    quad(G, F, [x1, y0, 0.01], [x1, y0, DEEP], [x1, y1, DEEP], [x1, y1, 0.01], RIGHT, col, 0.8);
+    side(x0, y0, y1, 0.01, DEEP); put(G, F, LEFT, col, 0.8);
+    side(x1, y0, y1, 0.01, DEEP); put(G, F, RIGHT, col, 0.8);
   } else {
-    quad(G, F, [x0, y1, 0.01], [x1, y1, 0.01], [x1, y1, DEEP], [x0, y1, DEEP], [0, 1, 0], col, 1);
-    quad(G, F, [x0, y0, 0.01], [x1, y0, 0.01], [x1, y0, DEEP], [x0, y0, DEEP], UNDER, col, 0.9);
+    level(x0, x1, y1, 0.01, DEEP); put(G, F, UP, col, 1);
+    level(x0, x1, y0, 0.01, DEEP); put(G, F, UNDER, col, 0.9);
   }
 }
 function sash(G, F, w) {
@@ -159,8 +180,8 @@ function sash(G, F, w) {
 // a painted door: its frame, its leaves and their panels, the light over it, at the same sharpness
 function doorShape(G, F, d) {
   const f = rgb(d.frame), c = rgb(d.col), hh = d.h - (d.light ? d.light + 0.06 : 0), leaves = d.x1 - d.x0 > 1.25 ? 2 : 1, lw = (d.x1 - d.x0) / leaves, n = 0.034;
-  const flat = (x0, y0, x1, y1, z, col, k) => quad(G, F, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], col, k);
-  for (const [a, b] of [[d.x0 - d.fw, d.x0], [d.x1, d.x1 + d.fw]]) { flat(a, 0, b, d.h + d.fw, n, f, 1); quad(G, F, [b, 0, 0], [b, 0, n], [b, d.h, n], [b, d.h, 0], RIGHT, f, 0.8); quad(G, F, [a, 0, 0], [a, 0, n], [a, d.h, n], [a, d.h, 0], LEFT, f, 0.8); }
+  const flat = (x0, y0, x1, y1, z, col, k) => { front(x0, y0, x1, y1, z); put(G, F, OUT, col, k); };
+  for (const [a, b] of [[d.x0 - d.fw, d.x0], [d.x1, d.x1 + d.fw]]) { flat(a, 0, b, d.h + d.fw, n, f, 1); side(b, 0, d.h, 0, n); put(G, F, RIGHT, f, 0.8); side(a, 0, d.h, 0, n); put(G, F, LEFT, f, 0.8); }
   bar(G, F, d.x0, d.x1, d.h, d.h + d.fw, n, f, false);
   flat(d.x0, 0, d.x1, hh, 0.008, c, 1);
   if (d.light) { pane(G, F, d.x0 + 0.03, d.h - d.light, d.x1 - 0.03, d.h - 0.02, rgb(d.glass), 1, 0.5); bar(G, F, d.x0, d.x1, hh, d.h - d.light, 0.026, f, false); }
@@ -177,20 +198,20 @@ function doorShape(G, F, d) {
 }
 function windowShape(G, F, w) {
   const col = rgb(w.col), low = (F.lay ? F.lay.y(w.x0, w.ya) : w.ya) < REACH, n = low ? 0.035 : 0.06, m = w.m, b = w.m * (w.sill ? 0.6 : 1);
-  const o = [w.x0 - m, w.ya - b, w.x1 + m, w.yb + m], i = [w.x0, w.ya, w.x1, w.yb];
+  const o0 = w.x0 - m, o1 = w.ya - b, o2 = w.x1 + m, o3 = w.yb + m, i0 = w.x0, i1 = w.ya, i2 = w.x1, i3 = w.yb;
   // the casing's face, a ring; its inner sides (the reveal, dark at the head) and its outer ones
-  quad(G, F, [o[0], o[1], n], [i[0], i[1], n], [i[0], i[3], n], [o[0], o[3], n], [0, 0, 1], col, 1);
-  quad(G, F, [i[2], i[1], n], [o[2], o[1], n], [o[2], o[3], n], [i[2], i[3], n], [0, 0, 1], col, 1);
-  quad(G, F, [i[0], i[3], n], [i[2], i[3], n], [o[2], o[3], n], [o[0], o[3], n], [0, 0, 1], col, 1);
-  quad(G, F, [o[0], o[1], n], [o[2], o[1], n], [i[2], i[1], n], [i[0], i[1], n], [0, 0, 1], col, 1);
-  quad(G, F, [i[0], i[1], 0], [i[0], i[1], n], [i[0], i[3], n], [i[0], i[3], 0], RIGHT, col, 0.84);
-  quad(G, F, [i[2], i[1], 0], [i[2], i[1], n], [i[2], i[3], n], [i[2], i[3], 0], LEFT, col, 0.84);
-  quad(G, F, [i[0], i[3], 0], [i[2], i[3], 0], [i[2], i[3], n], [i[0], i[3], n], UNDER, col, 0.78);
-  quad(G, F, [o[0], o[1], 0], [o[0], o[1], n], [o[0], o[3], n], [o[0], o[3], 0], LEFT, col, 0.92);
-  quad(G, F, [o[2], o[1], 0], [o[2], o[1], n], [o[2], o[3], n], [o[2], o[3], 0], RIGHT, col, 0.92);
-  if (w.sill) bar(G, F, o[0] - 0.05, o[2] + 0.05, o[1] - w.sill, o[1], low ? 0.04 : 0.13, col);
-  else quad(G, F, [i[0], i[1], 0], [i[2], i[1], 0], [i[2], i[1], n], [i[0], i[1], n], [0, 1, 0], col, 0.95);
-  if (w.hood) bar(G, F, o[0] - 0.08, o[2] + 0.08, o[3], o[3] + w.hood, (F.lay ? F.lay.y(w.x0, o[3]) : o[3]) < REACH ? 0.04 : 0.13, col);
+  front(o0, o1, i0, i3, n); Q[4] = i1; Q[10] = o3; put(G, F, OUT, col, 1);
+  front(i2, i1, o2, o3, n); Q[4] = o1; Q[10] = i3; put(G, F, OUT, col, 1);
+  front(i0, i3, i2, o3, n); Q[6] = o2; Q[9] = o0; put(G, F, OUT, col, 1);
+  front(o0, o1, o2, i1, n); Q[6] = i2; Q[9] = i0; put(G, F, OUT, col, 1);
+  side(i0, i1, i3, 0, n); put(G, F, RIGHT, col, 0.84);
+  side(i2, i1, i3, 0, n); put(G, F, LEFT, col, 0.84);
+  level(i0, i2, i3, 0, n); put(G, F, UNDER, col, 0.78);
+  side(o0, o1, o3, 0, n); put(G, F, LEFT, col, 0.92);
+  side(o2, o1, o3, 0, n); put(G, F, RIGHT, col, 0.92);
+  if (w.sill) bar(G, F, o0 - 0.05, o2 + 0.05, o1 - w.sill, o1, low ? 0.04 : 0.13, col);
+  else { level(i0, i2, i1, 0, n); put(G, F, UP, col, 0.95); }
+  if (w.hood) bar(G, F, o0 - 0.08, o2 + 0.08, o3, o3 + w.hood, (F.lay ? F.lay.y(w.x0, o3) : o3) < REACH ? 0.04 : 0.13, col);
 }
 const TIN = [0.3, 0.285, 0.27];
 // the eaves along a wall's top edge, [s, y] points from its left end to its right: a board under, a face, a gutter where
@@ -201,17 +222,17 @@ function eaves(G, F, line, out, col) {
     if (ds < 0.2 || Math.abs(y1 - y0) > ds * 2.2 || Math.min(y0, y1) < REACH + 0.5) continue;
     F.on = F.lay ? F.lay.at((s0 + s1) / 2, (y0 + y1) / 2 - 0.15) : null;
     const t = 0.2, l = Math.hypot(ds, y1 - y0), nn = [-(y1 - y0) / l, ds / l];
-    quad(G, F, [s0, y0 - t, 0], [s1, y1 - t, 0], [s1, y1 - t, out], [s0, y0 - t, out], [-nn[0], -nn[1], 0], col, 0.5);
-    quad(G, F, [s0, y0 - t, out], [s1, y1 - t, out], [s1, y1, out], [s0, y0, out], [0, 0, 1], col, 1);
-    quad(G, F, [s0, y0 + 0.02, -0.12], [s1, y1 + 0.02, -0.12], [s1, y1, out], [s0, y0, out], [nn[0], nn[1], 0], TIN, 1);
-    if (k === 1) quad(G, F, [s0, y0 - t, 0], [s0, y0 - t, out], [s0, y0, out], [s0, y0, 0], [-1, 0, 0], col, 0.86);
-    if (k === line.length - 1) quad(G, F, [s1, y1 - t, 0], [s1, y1 - t, out], [s1, y1, out], [s1, y1, 0], [1, 0, 0], col, 0.86);
+    free([s0, y0 - t, 0], [s1, y1 - t, 0], [s1, y1 - t, out], [s0, y0 - t, out]); put(G, F, [-nn[0], -nn[1], 0], col, 0.5);
+    free([s0, y0 - t, out], [s1, y1 - t, out], [s1, y1, out], [s0, y0, out]); put(G, F, OUT, col, 1);
+    free([s0, y0 + 0.02, -0.12], [s1, y1 + 0.02, -0.12], [s1, y1, out], [s0, y0, out]); put(G, F, [nn[0], nn[1], 0], TIN, 1);
+    if (k === 1) { side(s0, y0 - t, y0, 0, out); put(G, F, BACK, col, 0.86); }
+    if (k === line.length - 1) { side(s1, y1 - t, y1, 0, out); put(G, F, ON, col, 0.86); }
     if (out > 0.15 && Math.abs(y1 - y0) < 0.1) {
       const f = out + 0.1, y = Math.min(y0, y1);
-      quad(G, F, [s0, y - 0.12, out], [s1, y - 0.12, out], [s1, y - 0.12, f], [s0, y - 0.12, f], [0, -1, 0], TIN, 0.6);
-      quad(G, F, [s0, y - 0.12, f], [s1, y - 0.12, f], [s1, y, f], [s0, y, f], [0, 0, 1], TIN, 1.15);
-      quad(G, F, [s0, y - 0.12, out], [s0, y - 0.12, f], [s0, y, f], [s0, y, out], [-1, 0, 0], TIN, 0.9);
-      quad(G, F, [s1, y - 0.12, out], [s1, y - 0.12, f], [s1, y, f], [s1, y, out], [1, 0, 0], TIN, 0.9);
+      level(s0, s1, y - 0.12, out, f); put(G, F, DOWN, TIN, 0.6);
+      front(s0, y - 0.12, s1, y, f); put(G, F, OUT, TIN, 1.15);
+      side(s0, y - 0.12, y, out, f); put(G, F, BACK, TIN, 0.9);
+      side(s1, y - 0.12, y, out, f); put(G, F, ON, TIN, 0.9);
     }
   }
 }
@@ -313,6 +334,7 @@ export function* addRelief(group, fronts, late) {
   }
   for (const list of by.values()) {
     const G = shapes();
+    let g = null;
     for (const f of list) {
       const F = { x: f.x, y: f.y, z: f.z, ux: f.ux, uz: f.uz, nx: f.nx, nz: f.nz, hand: -f.uz * f.nx + f.ux * f.nz > 0 ? 1 : -1, lay: f.lay || null, on: null, drawn: true }, sharp = ownEaves(f.x, f.z);
       if (sharp) noteKit(f);
@@ -328,15 +350,17 @@ export function* addRelief(group, fronts, late) {
       if (f.pipe && f.line?.length) { const y = f.line[0][1] - 0.2; F.on = F.lay ? F.lay.at(0.35, y / 2) : null; bar(G, F, 0.3, 0.39, 0.25, y, 0.04, TIN); }
       if (late()) yield;
     }
-    if (!G.idx.length) continue;
-    const g = new THREE.BufferGeometry(), nv = G.pos.length / 3;
-    const nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4);
-    for (let k = 0; k < nv * 3; k++) { const at = (k / 3 | 0) * 4 + k % 3; nor[at] = Math.round(G.nor[k] * 127); col[at] = Math.min(255, Math.round(G.col[k] * 255)); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
-    g.setAttribute('normal', bytes3(nor));
-    g.setAttribute('color', bytes3(col));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
-    g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(G.idx, 1) : new THREE.Uint16BufferAttribute(G.idx, 1));
+    const nv = G.nv, ni = G.ni;
+    if (ni) {
+      g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(G.pos.slice(0, nv * 3), 3));
+      g.setAttribute('normal', bytes3(G.nor.slice(0, nv * 4)));
+      g.setAttribute('color', bytes3(G.col.slice(0, nv * 4)));
+      g.setAttribute('uv', new THREE.BufferAttribute(G.uv.slice(0, nv * 2), 2));
+      g.setIndex(new THREE.BufferAttribute(nv > 65535 ? G.idx.slice(0, ni) : new Uint16Array(G.idx.subarray(0, ni)), 1));
+    }
+    SPARE = G;
+    if (!ni) continue;
     g.computeBoundingSphere();
     if (!material) { material = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster'); material.userData.glassWin = 1.45; }
     const m = new THREE.Mesh(g, material);

@@ -22,6 +22,7 @@ import { facade, tone } from './vallistreet.js';
 import { noteWall } from '../world/houseskin.js';
 import { TOOME_PREVIEW } from '../city.js';
 import { came } from '../world/tartu/bare.js';
+import { jobs } from '../jobs.js';
 
 // wall lines from the LOD2 model (game x, z), the street on the right-hand side going a -> b;
 // y: the level the picture is measured from (the ground at the junction end), top: the wall's top (world y)
@@ -103,7 +104,7 @@ export function playtechProps() {
 export function createPlaytech(world, group, { shadows = true } = {}) {
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const K = streetKit(world, group, { shadows });
     const { p } = K;
@@ -159,6 +160,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     // ---- the long front on Uueturu: the plain tower end with the name on top, three rows of six windows
     const F = W.PF, towerTop = TOWER.top - F.y;
     const plinth = (P, w, s0, hgt = 0.8) => { for (let x = 0; x < P.w; x += 0.5) P.r(x, P.y0, x + 0.5, gnd(w, s0 + x + 0.25, 0.8) + hgt, COL.plinth); };
+    if (jobs.late()) yield;
     skin(F, (P) => { tiles(P, 0, P.y0, P.w, P.y1, 3); plinth(P, F, 0); }, { s0: 0, s1: TOWER.s1, y0: -1.5, y1: towerTop });
     skin(F, (P) => {
       tiles(P, 0, P.y0, P.w, P.y1, 4);
@@ -186,6 +188,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
 
     // ---- the entrance wall: the door under the canopy, a roller door, three balcony doors above each other
     const E = W.PE, D0 = PODIUM.h;
+    if (jobs.late()) yield;
     skin(E, (P) => {
       tiles(P, 0, P.y0, P.w, P.y1, 5);
       P.r(0.2, D0, 4.5, 3.3, '#23242d');
@@ -213,6 +216,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
 
     // ---- the stair column's wall: tiles, and the glazed column standing a little proud of them
     const C = W.PC, colTop = C.top - C.y - 0.7;
+    if (jobs.late()) yield;
     skin(C, (P) => { tiles(P, 0, P.y0, P.w, P.y1, 6); P.r(0, P.y1 - 0.12, P.w, P.y1, '#3d3e4c'); });
     skin(C, (P) => {
       P.r(0, P.y0, P.w, P.y1, COL.frame);
@@ -232,6 +236,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
 
     // ---- the wing along Ülikooli: pairs of narrow windows, white shop windows, the pale set-back top floor
     const U = W.PU, eaves = 10.75;
+    if (jobs.late()) yield;
     skin(U, (P) => {
       tiles(P, 0, P.y0, P.w, eaves, 7);
       P.r(0, eaves, P.w, P.y1, COL.pale);                                         // the top floor
@@ -243,6 +248,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
         for (const ya of [4.55, 7.85]) { tileWin(P, x + 0.1, ya, x + 0.95, ya + 1.7); tileWin(P, x + 1.5, ya, x + 2.35, ya + 1.7); }
       }
     }, { s1: BLOCK.s0 });
+    if (jobs.late()) yield;
     skin(U, (P) => {
       tiles(P, 0, P.y0, P.w, P.y1, 8);
       for (const x of [0.9, 3.2]) { for (const ya of [4.55, 7.85, 11.3]) tileWin(P, x, ya, x + 0.95, ya + 1.7); tileWin(P, x - 0.1, 0.95, x + 1.05, 3.05); }
@@ -250,6 +256,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     }, { s0: BLOCK.s0, y1: BLOCK.top - U.y });
     skin(W.PN, (P) => { tiles(P, 0, P.y0, P.w, P.y1, 9); for (const ya of [4.55, 7.85]) tileWin(P, 2.8, ya, 4.4, ya + 1.7, 1); });
 
+    if (jobs.late()) yield;
     // ---- the podium in the entrance corner and its steps down to the plaza
     {
       const Q = PODIUM, top = Q.h, sm = (Q.s0 + Q.s1) / 2;
@@ -269,6 +276,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       solids.push({ x, z, yaw: C.yaw, hx: (Q.s1 - Q.s0) / 2, hz: d / 2 });
     }
 
+    if (jobs.late()) yield;
     // ---- the poster stand on the plaza: a lit poster on both sides
     {
       const [x, z] = POSTER, y = h(x, z), ux = 0.69, uz = 0.72, yaw = Math.atan2(-uz, ux);
@@ -331,6 +339,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       P.r(0, P.y1 - 0.18, P.w, P.y1, '#2c2a36');
     };
     const sebSkin = (w, seed, o) => skin(w, seb(w, seed, o), { ppm: 44, y0: -1.2 });
+    if (jobs.late()) yield;
     sebSkin(W.SN, 11, { pitch: 3.44, wide: 2.6, corner: 0, ground: 'shops' });
     sebSkin(W.SV, 12, { pitch: 3.6, wide: [2.8, 2.0], corner: 1 });
     skin(W.SW, seb(W.SW, 13, { pitch: 3.6, wide: [2.0, 2.8], corner: 2 }), { ppm: 40, y0: 2.4 });
@@ -346,6 +355,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     if (!done.seb) letters(W.SN, 5.2, FLOOR + 0.12, 0.42, 0.16);
     if (!done.seb) letters(W.SV, W.SV.len - 5.4, FLOOR + 0.12, 0.42, 0.16);
 
+    if (jobs.late()) yield;
     // ---- the white grid building next door on Ülikooli
     skin(W.LN, (P) => {
       P.r(0, P.y0, P.w, P.y1, tone(COL.white, 1));
@@ -365,6 +375,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       P.text('Postimees', 6.3, 18.0, 0.62, '#2a66c8', '700 %px Georgia, serif');
     }, { ppm: 30 });
 
+    if (jobs.late()) yield;
     // ================================================================ the stone wall up Vanemuise
     // The map has it as a low grey wall; here it gets its field stone face and its real height: it holds the
     // hillside, so it is as tall as the ground behind it, stepping down as the street climbs.
@@ -380,6 +391,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       };
       let prevTop = null;
       for (let s = 0; s < S.len; s += STEP) {
+        if (jobs.late()) yield;
         const s1 = Math.min(S.len, s + STEP), m = (s + s1) / 2;
         const at = (d, n) => [S.a[0] + ux * d + nx * n, S.a[1] + uz * d + nz * n];
         const A = at(s, 0.36), B = at(s1, 0.36), ya = h(...at(s, 1.2)), yb = h(...at(s1, 1.2));
@@ -411,7 +423,8 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       if (tex) extra.push([g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })]);
     }
 
-    K.finish();
+    if (jobs.late()) yield;
+    yield* K.finishSteps();
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); }
     world.addSolids(solids);
   }
@@ -420,7 +433,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     update(x, z) {
       if (built || Math.hypot(x - CENTRE[0], z - CENTRE[1]) > 700) return;
       if (TOOME_PREVIEW && (came.playtech === undefined || came.seb === undefined || came.vanemuise === undefined)) return;       // (until it is known which of them Blender's are)
-      if ([[1575, 3138], [1600, 3110], [1545, 3150], [1500, 3205], [1470, 3232]].every(([cx, cz]) => world.ready(cx, cz))) build();
+      if ([[1575, 3138], [1600, 3110], [1545, 3150], [1500, 3205], [1470, 3232]].every(([cx, cz]) => world.ready(cx, cz))) { built = true; jobs.add(build, 'playtech'); }
     },
   };
 }

@@ -162,7 +162,7 @@ export function createKaupmehe(scene, world, { shadows = true } = {}) {
       A.box(K12, (s0 + s1) / 2, (v0 + v1) / 2, (s1 - s0) * 0.3, (v1 - v0) * 0.3, K12_H + 0.4, K12_H + 2.6, 0xe4e4df, g + 0.05);   // the stair house
     }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

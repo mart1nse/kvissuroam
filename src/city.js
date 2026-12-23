@@ -216,9 +216,10 @@ export const DATA = `${import.meta.env.BASE_URL}data/${DEV_DIR ? `${DEV_DIR}/` :
 // Rõngu lies where Tartu's Valga maantee ended, moved there by the bake (tools/attach), so one drives straight in. Its new map
 // squares lie among the city's (no other page's meta.json lists them); what is the whole map's is in the town's own folder,
 // data/<town>/, and is read instead of the city's or added to it (src/world/attached.js). Only with ?fin=1; ?<town>=0 without.
-const TOWN_OF = { tartu: 'rongu' };
+const TOWN_OF = { tartu: 'rongu', tallinn: 'tapa' };
 export const ATTACHED = FIN_FLAG && !DEV_DIR && TOWN_OF[CITY] && q.get(TOWN_OF[CITY]) !== '0' ? TOWN_OF[CITY] : '';
 export const RONGU = ATTACHED === 'rongu';
+export const TAPA = ATTACHED === 'tapa';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)

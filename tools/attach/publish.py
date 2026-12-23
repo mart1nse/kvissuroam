@@ -150,7 +150,10 @@ print('far ground', C.shape, "of it the old map's", round(own.mean(), 2))
 vec, had = read(WORK, 'vectors.json'), read(CITY, 'vectors.json')
 end = lambda p: (round(p[0], 1), round(p[1], 1))  # noqa
 key = lambda r: tuple(sorted((end(r['pts'][0]), end(r['pts'][-1])))) + (len(r['pts']),)  # noqa
-HAVE = {key(r) for r in had['roads'] if len(r.get('pts') or []) > 1}
+# (a square of the city's may bring its own roads, sv/: those at the edge are the city's too, and a square the edge ran through keeps them)
+edge = {s for s in HAD if any(max(abs(s[0] - t[0]), abs(s[1] - t[1])) <= 2 for t in TOUCHED)}
+city_sv = {s: read(CITY, f'sv/{name(s)}.json') for s in edge if name(s) in was['sector'].get('sv', [])}
+HAVE = {key(r) for v in [had, *city_sv.values()] for r in v.get('roads', []) if len(r.get('pts') or []) > 1}
 per = {s: {'roads': [], 'areas': []} for s in MADE}
 
 
@@ -182,7 +185,7 @@ for i, r in enumerate(vec['roads']):
 print('roads', moved, 'new,', lost, 'of them reach into squares left as they were')
 add = {'water': [], 'areas': [], 'walls': [], 'decks': []}
 ring = lambda a: (end(a['outer'][0]), len(a['outer']))  # noqa
-A = {ring(a) for a in had['areas']}
+A = {ring(a) for v in [had, *city_sv.values()] for a in v.get('areas', [])}
 for a in vec['areas']:
     if ring(a) in A:
         continue
@@ -225,7 +228,17 @@ for s in MADE:
     if walls and k in walls['sectors']:
         per[s]['colours'] = walls['sectors'][k]
 sv = sorted(name(s) for s, v in per.items() if any(v.values()))
-size = sum(write(CITY, f'sv/{name(s)}.json', v) for s, v in per.items() if any(v.values()))
+both = [name(s) for s in sorted(TOUCHED) if s in city_sv]     # (these stand in the town's folder with the city's own in them; the city's file stays as it is)
+for s in TOUCHED & set(city_sv):
+    for k, v in city_sv[s].items():
+        q = per[s].get(k)
+        if k == 'signs' and q:
+            n = len(v['texts'])
+            q = {'list': v['list'] + [t + n if i % signs['stride'] == 7 else t for i, t in enumerate(q['list'])], 'texts': v['texts'] + q['texts']}
+        elif isinstance(v, list):
+            q = v + (q or [])
+        per[s][k] = q or v
+size = sum(write(OWN if name(s) in both else CITY, f'sv/{name(s)}.json', v) for s, v in per.items() if any(v.values()))
 print(len(sv), 'squares with roads of their own', round(size / 1024), 'KB; the big map', write(OWN, 'svmap.json', {'roads': far_roads + ((read(CITY, was['sector']['svmap']) or {}).get('roads', []) if was['sector'].get('svmap') else [])}) // 1024, 'KB')
 
 # ---------------------------------------------------------------- the lists
@@ -242,5 +255,7 @@ m['sector']['list'] = was['sector']['list'] + [s for s in meta['sector']['list']
 m['sector']['sv'] = sorted(set(was['sector'].get('sv', [])) | set(sv))
 m['sector']['svmap'] = 'svmap.json'
 m['sector']['own'] = sorted(name(s) for s in TOUCHED)         # the squares whose ground is in the town's folder
+if both:
+    m['sector']['ownsv'] = both                               # (and those whose roads are)
 m['coarse'], m['boundary'] = meta['coarse'], meta['boundary']
 print('meta.json', write(OWN, 'meta.json', m) // 1024, 'KB')

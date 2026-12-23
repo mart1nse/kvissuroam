@@ -68,6 +68,68 @@ k = int(np.argmin(np.abs(xs - J['x'])))
 print('missing', np.isnan(city[W < 1]).sum(), np.isnan(town[W > 0]).sum())
 D = np.where(W <= 0, city, np.where(W >= 1, town, np.nan_to_num(city, nan=0) * (1 - W) + np.nan_to_num(town, nan=0) * W))
 D[(W > 0) & (W < 1) & (np.isnan(city) | np.isnan(town))] = np.nan
+
+
+# ---------------------------------------------------------------- two carriageways into one road
+def at_x(line, x):
+    """The z of a line (points in the city's frame, x rising) at each x."""
+    p = np.array(line)
+    return np.interp(x, p[:, 0], p[:, 1])
+
+
+def carriageways():
+    """Each carriageway of the highway as one line by its number (soidutee), in the city's frame, x rising, with its width."""
+    got = {}
+    with fiona.open(next(p for p in glob.glob(f'{RAW}/etak/**/E_501_tee_j.shp', recursive=True))) as src:
+        for f in src.filter(bbox=(E0 + J['merge']['x0'] - 900, N0 - Z1, E0 + J['x'] + 900, N0 - Z0)):
+            if f['properties'].get('tee') == J['merge']['tee']:
+                got.setdefault(f['properties']['soidutee'], []).extend((c[0] - E0, N0 - c[1]) for c in f['geometry']['coordinates'])
+    return {k: sorted(v) for k, v in got.items()}
+
+
+if J.get('merge'):
+    M, WAYS = J['merge'], carriageways()
+    json.dump([[k, v] for k, v in WAYS.items()], open(f'{OUT}/ways.json', 'w'))                # (ortho.py takes them out of the photo)
+    lo, hi = sorted(WAYS.values(), key=lambda p: float(at_x(p, M['x0'])))
+    EDGE = 7.0
+    c0, c1 = int(M['x0'] - 60 - X0), int(J['x'] - X0)
+    za, zb = at_x(lo, xs[c0:c1]), at_x(hi, xs[c0:c1])
+    for i, c in enumerate(range(c0, c1)):                        # (the ditch between them filled: level from the one to the other)
+        r0, r1 = int(za[i] - EDGE - Z0), int(zb[i] + EDGE - Z0)
+        ha, hb = (np.median(D[int(z - Z0) - 2:int(z - Z0) + 3, max(c - 3, 0):c + 4]) for z in (za[i], zb[i]))
+        full = np.linspace(ha, hb, r1 - r0)
+        k = min(1.0, (c - c0) / 60)
+        D[r0:r1, c] = D[r0:r1, c] * (1 - k) + full * k
+
+
+def merged(got):
+    """The highway past merge.x0: its two carriageways drawn together piece by piece, then one road to the join."""
+    kept, like = [], {}
+    cut = box(E0 + X0, N0 - Z1, E0 + M['x0'], N0 - Z0)
+    for p, g, tw in got:
+        if tw or p.get('tee') != M['tee']:
+            kept.append([p, g, tw])
+            continue
+        like[p['soidutee']] = p
+        g = g.intersection(cut)
+        kept += [[p, q, tw] for q in getattr(g, 'geoms', [g]) if q.geom_type == 'LineString' and q.length > 0.5]
+    n = 10
+    X = np.linspace(M['x0'], M['x1'], n + 1)
+    mid = lambda x: (at_x(lo, x) + at_x(hi, x)) / 2  # noqa
+    for no, line in WAYS.items():
+        side, w0 = np.sign(at_x(line, M['x0']) - mid(M['x0'])), like[no]['laius']
+        for a, b in zip(X, X[1:]):
+            x = np.linspace(a, b, 4)
+            u = np.clip((x - M['x0']) / (M['x1'] - M['x0']), 0, 1)
+            u = u * u * (3 - 2 * u)
+            z = mid(x) + (at_x(line, x) - mid(x)) * (1 - u) + side * M['w'] / 4 * u
+            um = float(u[1] + u[2]) / 2
+            kept.append([dict(like[no], laius=round(w0 * (1 - um) + M['w'] / 2 * um, 1)), LineString(list(zip(E0 + x, N0 - z))), False])
+    x = np.linspace(M['x1'], J['x'], 5)
+    kept.append([dict(like[min(like)], laius=M['w'], liiklus=10, liiklus_t='Kahesuunaline'), LineString(list(zip(E0 + x, N0 - mid(x)))), False])
+    return kept
+
+
 with rasterio.open(f'{OUT}/dtm_{T["name"]}.tif', 'w', driver='GTiff', width=D.shape[1], height=D.shape[0], count=1, dtype='float32', crs='EPSG:3301', nodata=-9999,
                    transform=from_origin(E0 + X0, N0 - Z0, 1, 1), compress='deflate', tiled=True) as ds:
     ds.write(np.where(np.isnan(D), -9999, D).astype('float32'), 1)
@@ -96,8 +158,10 @@ for path in sorted(glob.glob(f'{RAW}/etak/**/*.shp', recursive=True) + glob.glob
                         got.append([dict(f['properties']), q, bool(de)])
     if key == 'E_501_tee_j':
         # the highway: its two ends at the join put into one point, the town's drawn over to it within 60 m
+        if J.get('merge'):
+            got = merged(got)
         at = lambda c: abs(c[0] - (E0 + J['x'])) < 0.01
-        mine = [(i, e) for i, (p, g, tw) in enumerate(got) if p.get('nimetus') == J['road'] for e in (0, -1) if at(g.coords[e])]
+        mine = [(i, e) for i, (p, g, tw) in enumerate(got) if p.get('nimetus') == (J.get('town_road', J['road']) if tw else J['road']) for e in (0, -1) if at(g.coords[e])]
         a, b = [m for m in mine if not got[m[0]][2]][0], [m for m in mine if got[m[0]][2]][0]
         pa, pb = got[a[0]][1].coords[a[1]], got[b[0]][1].coords[b[1]]
         print('the highway at the join: x', J['x'], 'z', round(N0 - pa[1], 2), 'and', round(N0 - pb[1], 2), 'widths', got[a[0]][0]['laius'], got[b[0]][0]['laius'])

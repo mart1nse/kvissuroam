@@ -63,12 +63,13 @@ p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await p.addInitScript(() => {
   window.__rec = [];
   import('/src/race/landmarks.js').then(({ Parts }) => {
-    const { put, mesh } = Parts.prototype;
+    const { put, meshSteps } = Parts.prototype;
     Parts.prototype.put = function (...a) { (this.marks ||= []).push(this.count); return put.apply(this, a); };
-    Parts.prototype.mesh = function (mat) {
+    // (mesh(mat) runs the same steps at once, so this sees both)
+    Parts.prototype.meshSteps = function* (mat) {
       const n = this.count, marks = this.marks || [], P = this.P.slice(0, n * 3), N = this.N.slice(0, n * 3), C = this.C.slice(0, n * 3);
       this.marks = [];
-      const m = mesh.call(this, mat);
+      const m = yield* meshSteps.call(this, mat);
       // (who asked: the first line of the call's stack outside landmarks.js and the kits' own wrappers)
       const who = new Error().stack.split('\n').slice(2).map((l) => l.match(/src\/([\w/.-]+?)\.js[^:]*:(\d+)/)).filter(Boolean).map((k) => [k[1].replace(/^(race|world)\//, ''), +k[2]]);
       const own = who.find(([f]) => !/landmarks|streetkit|handbuilt|jobs|houseskin/.test(f)) || who[0] || ['?', 0];

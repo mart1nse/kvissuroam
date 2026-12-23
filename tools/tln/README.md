@@ -154,6 +154,22 @@ striped flats at Maakri 36, Postimees, City Plaza). A name after the command tri
   its walls and roof (`blocks` in `remaster.json`). On the ground the map has its foot.
 - `ravala.js` and `liivalaia.js` leave their painted walls off the houses that are Blender's.
 
+## The kart track by Harku lake (FK Keskus)
+
+`blender/fk.py` makes what stands round the track into `fk` (the long house with its terrace and porch, the garage with the karts'
+shelves, the lap counter's hut, the paintball field's shelter, huts, chapel and lookout, the board, the barrier with its banners, the kerbs) and
+`fkthings` (a pile of tyres near and further off, stacks of four to six, a kart: copies). A name after the command tries that one alone
+and writes nothing. Read off the Land Board's 10 cm air photo and its
+slanted ones from four sides; the houses stand on the map's own walls.
+- The pieces are drawn in a `Loc` frame: `a` along a wall, `b` across it. A face that looks towards +b reads left to right with `a`;
+  one that looks the other way needs `L - a`, or its letters come out backwards.
+- `sheet()` is a wall of profiled steel or boards with its openings, `lid()` a roof of the same, `letters` and `badge` the painted signs.
+- What a car meets beside the old shapes (the barrier between the straights, the pit rail, the hut's counter, the shelter's end, the blue
+  fence) goes from the recipe into `src/world/tln/fkplan.json`; the tyres, kerbs' feel and the track's edge are `fkkart.js`'s own, as they were.
+- `src/world/tln/fkblend.js` lays the copies: the nearest 110 piles fine within 45 m (a phone 26 within 24 m) over the plain ones,
+  filled again every 6 m; stacks and karts fine within 70 m (30). The lamps, net fences and the hedge's boxes are the forge's.
+Check: `freeze-profile route=tlnfk` (and `touch`), `drawn-lap route=tlnfk`.
+
 ## Street furniture
 
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over

@@ -4,19 +4,23 @@
 // kept its own copy as well: a Tartu page at the start of a drive held about 330 MB of such pictures on the card and as
 // much again in the browser. Packed as BC1 (src/world/bc1.js, in a worker) a page is an eighth of that on the card, is
 // read by the card at an eighth of the cost for each pixel drawn, goes over in a fraction of the time, and the canvas
-// is let go. A phone keeps its canvases (its shrinker rests and packs its own, src/world/phonetex.js), and so does a
-// card without BC1 in sRGB (WEBGL_compressed_texture_s3tc_srgb: every computer's Chrome, Edge and Firefox has it, a
-// phone's has not). `?packfront=0` the canvases.
+// is let go. A phone's card reads no BC1 (WEBGL_compressed_texture_s3tc_srgb: every computer's Chrome, Edge and Firefox
+// has it), so its pages are packed as ETC2 (src/world/etc2.js) since 23 Dec 2026: the same eighth. Until then they stood
+// on its card as canvases, 58 of the 135 MB of pictures in Pärnu's old town, and a place left behind had to rest (its
+// pages freed and unpacked again on the way back, src/world/phonetex.js); a packed page just stays. A card with neither
+// keeps the canvases, as does `?packfront=0`.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 
-let worker = null, nextId = 1;
+let worker = null, nextId = 1, kind = 'bc1';       // (the kind of blocks this card reads: 'bc1' a computer's, 'etc2' a phone's)
 const waiting = new Map();
 
-export function setFrontPacking(renderer, want) {
+// (`only`: 'bc1' or 'etc2' asked for by name, `?packkind=`, for a test on a machine that reads both)
+export function setFrontPacking(renderer, want, only = '') {
   if (!want || worker) return;
   try {
-    if (!renderer.extensions.has('WEBGL_compressed_texture_s3tc') || !renderer.extensions.has('WEBGL_compressed_texture_s3tc_srgb')) return;
+    const has = (name) => renderer.extensions.has('WEBGL_compressed_texture_' + name);
+    if (only !== 'etc2' && has('s3tc') && has('s3tc_srgb')) kind = 'bc1'; else if (only !== 'bc1' && has('etc')) kind = 'etc2'; else return;
     worker = new Worker(new URL('./packfront.worker.js', import.meta.url), { type: 'module' });
   } catch (err) { console.warn('house fronts: no packing', err); worker = null; return; }
   worker.onmessage = (e) => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); w?.(e.data); };
@@ -47,7 +51,7 @@ export function* packPage(cv) {
   if (!worker) { got.tex = null; return got; }
   const id = nextId++;
   waiting.set(id, (r) => { got.tex = r.error ? null : packed(r.levels, w, h); });
-  worker.postMessage({ id, w, h, data: data.buffer }, [data.buffer]);
+  worker.postMessage({ id, w, h, kind, data: data.buffer }, [data.buffer]);
   return got;
 }
 
@@ -81,7 +85,7 @@ export function* canvasPage(cv) {
 }
 
 function packed(levels, w, h) {
-  const tex = new THREE.CompressedTexture(levels.map((l) => ({ data: l.data, width: l.width, height: l.height })), w, h, THREE.RGB_S3TC_DXT1_Format);
+  const tex = new THREE.CompressedTexture(levels.map((l) => ({ data: l.data, width: l.width, height: l.height })), w, h, kind === 'etc2' ? THREE.RGB_ETC2_Format : THREE.RGB_S3TC_DXT1_Format);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = levels.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;

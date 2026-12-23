@@ -355,7 +355,7 @@ def konsum():
         t = Kit(k.y0, 5); text(t, 'coop', 0, 0.02, 1.55, 0.72, WH, part='metal'); text(t, 'Konsum', 0, 0.02, 1.05, 0.26, WH, part='metal'); text(t, 'Ehituskeskus', 0, 0.02, 0.62, 0.26, WH, part='metal'); lay(k, t, (c[0] + n[0] * a, c[1] + n[1] * a), (n[1], -n[0]), y + 6.0)
     # the yard's green hood over the bottles
     u, v = 74.0, 19.5; y = M.ground(*m(u, v)); box(k, A, u - 1.6, u + 1.6, v - 1.1, v + 1.1, y - 0.1, y + 1.5, 0x3f8a5c); box(k, A, u - 1.3, u + 1.3, v - 0.7, v + 0.7, y + 1.5, y + 1.95, 0x4f9a6c)
-    PL.house(4998, 15982.7, 2511.6, COL, hide=True); PL.bare(15900, 2470, 16032, 2548); k.shade(1.3, 24, 0.75); PL.save({'maja': k})
+    PL.house(4998, 15982.7, 2511.6, COL, hide=True); PL.houses[-1]['reach'] = 62; PL.bare(15900, 2470, 16032, 2548); k.shade(1.3, 24, 0.75); PL.save({'maja': k})
 
 
 # ------------------------------------------------------------------ the department store of the seventies on Pikk ("meie"): two storeys with a row of glass right round the upper
@@ -539,15 +539,7 @@ def raamat():
     AN = 54.1; f = front(m(31.82, 0), m(31.82, -15.33), AN, 8); [f.win(s, 1.2, G0 + 0.1, G0 + 1.5, **o) for s in (3.4, 6.2, 9.0, 11.8)]; f.done(); f = front(m(31.82, -15.33), m(23.38, -15.33), AN, 9); [f.win(s, 1.2, G0 + 0.1, G0 + 1.5, **o) for s in (1.6, 3.4, 5.2, 7.0)]; f.done()
     f = front(m(23.38, -15.33), m(23.38, 0), AN, 10); [f.win(s, 1.2, G0 + 0.1, G0 + 1.5, **o) for s in (9.0, 11.6)]; f.door(4.2, 1.7, f.yg(4) + 0.1, f.yg(4) + 2.3, col=0x8b8f94, leaves=2); f.box('concrete', 3.0, 5.4, 0, 1.1, f.yg(4) + 2.5, f.yg(4) + 2.64, 0xa9a49b, ''); f.done()
     flat(k, PL, Polygon([m(23.38, 0), m(31.82, 0), m(31.82, -15.33), m(23.38, -15.33)]), AN, 0x8a8a8e, 0xb9b6ae, w=0.25, lip=0.12)
-    # (the map has three sheds of the yards behind as one house with it)
-    for C, ev, rg, col, rf, j in ((((15597.49, 2891.81), (15602.05, 2898.4), (15605.36, 2896.1), (15600.8, 2889.5)), 53.2, 54.75, 0x9c8268, 0x8f8a85, 20), (((15576.32, 2874.77), (15581.48, 2882.08), (15586.77, 2878.36), (15581.61, 2871.05)), 53.3, 55.75, 0xc9a878, 0x85807c, 30), (((15597.7, 2865.98), (15603.48, 2874.51), (15607.15, 2872.0), (15601.37, 2863.48)), 52.85, 54.6, 0x8d7a68, 0x97918a, 40)):
-        for i in range(4):
-            a, b = C[i], C[(i + 1) % 4]; w = math.dist(a, b); f = PL.front(k, a, b, gable(w, ev, rg) if i % 2 else ev, col, cut=False, proud=0.02, seed=j + i, lit=0.0, part='wood')
-            for t in np.arange(0.2, w, 0.3): f.box('wood', t, t + 0.025, 0, 0.012, f.y0, ev, dim(col, 0.8), 'tb')
-            if i == 1: f.door(w / 2, min(2.2, w - 1.4), f.yg(1) + 0.05, f.yg(1) + 2.0, col=dim(col, 0.8), leaves=2, kind='plank', depth=0.06)
-            f.done(rows=())
-        sheetroof(k, PL, [C[3], C[0], C[1], C[2]], ((*mid(C[3], C[0]), rg), (*mid(C[1], C[2]), rg)), ev, rf, over=0.3, pitch=0.9, gut=dim(rf, 0.8), soffit=0xb9ab98)
-    PL.house(5036, 15540.3, 2904.0, WH, hide=True); PL.bare(15490, 2885, 15540, 2942); k.shade(1.3, 24, 0.75); PL.save({'maja': k})
+    PL.house(5036, 15514.0, 2917.0, WH, hide=True); PL.houses[-1].update(x=15514.0, z=2917.0); PL.bare(15490, 2885, 15540, 2942); k.shade(1.3, 24, 0.75); PL.save({'maja': k})
 
 ALL = dict(jakobi=jakobi, maxima=maxima, grossi=grossi, konsum=konsum, meie=meie, linn=linn, kultuur=kultuur, metod=metod, raamat=raamat)
 if __name__ == '__main__':

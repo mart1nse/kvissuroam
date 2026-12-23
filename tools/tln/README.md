@@ -116,6 +116,19 @@ and the tunnel are `linnahalltop.js`'s and `rumbi.js`'s as before. After a chang
 Check: `node tools/tln-linnahall-test.mjs` (what is drawn on top is what a car stands on, every 1.5 m), `freeze-profile
 route=tlnlinnatop` and `tlnlinnahall`.
 
+## The seaplane harbour (Lennusadam)
+
+`tools/tln/blender/lennusadam.py` is the hangar in its own axes (`lennusadam.bin`): the domes from tables of the laser's heights, the arches,
+lanterns, towers, the tall steel doors. `harbour.py` is what lies before it (`harbour.bin`, 12 s): the icebreaker Suur Tõll, the five ships
+on land and the one at the pier, buoys, drums, masts, flags, the pen, the café, the playground, and the quay with its pier in setts. A ship
+is a `Hull`: half her breadth, her deck's height and her keel as tables along her length, how full she is and how far bow and stern draw in;
+`draw(bands)` paints her side from level to level, `words`, `ports`, `rail` and `band` lay letters, portholes, rails and slanted stripes
+on it. Where each lies, her outline, decks and masts are the laser's (2022 and 2023), her colours street photos'. The numbers a car
+meets go to `src/world/tln/harbourplan.json`. `src/world/tln/lennusadamblend.js` sets both down, lays the map's ground under water outside
+the quay's wall and 0.3 m under its setts (`world.onSectorGround`; the car stands on a slab at the setts' height), and levels the playground.
+The pavements of `pave.py` leave the quay out (its outline is the last polygon of `handground.json`).
+Check: `node tools/tln-harbour-test.mjs`, `freeze-profile route=tlnlennu`.
+
 ## Street furniture
 
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over

@@ -28,6 +28,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { paintScale } from '../paintscale.js';
+import { LS_BLEND, createLennusadamBlend } from './lennusadamblend.js';
 
 const XW = -6141.23, XE = -6088.22, ZN = 1268.47, ZS = 1393.6, ZARCH = 1387.0;   // the hangar's sides, its ends, the town end's arch wall
 const XM = -6114.7, HALF = 26.5;                                                  // the ends' arch: middle and half width
@@ -95,7 +96,7 @@ export function lennusadamClear(data) {
 }
 
 export function lennusadamWalls(walls) {
-  addHouseColours(walls, KEY, X0, Z0, [{ base: BASE, x: -6115, z: 1331, wall: COL.wall, roof: COL.roof, reach: 80, plain: true }]);
+  addHouseColours(walls, KEY, X0, Z0, [{ base: BASE, x: -6115, z: 1331, wall: COL.wall, roof: COL.roof, reach: 80, plain: true, ...(LS_BLEND ? { hide: true } : {}) }]);          // (hidden: lennusadamblend.js draws it)
 }
 
 // ---------------------------------------------------------------- pictures (each small, repeated)
@@ -340,9 +341,46 @@ function ringMaterial() {
   return m;
 }
 
+// where a stretch from a to b is cut: every 2 m or so, or (with LS_BLEND) on the ground's own 2 m lines, so that no hump of it
+// stands through the stones between two cuts
+const evenly = (a, b) => { const n = Math.max(1, Math.round((b - a) / 2)); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); };
+const onGrid = (a, b) => { const l = [a]; for (let v = Math.floor(a / 2) * 2 + 2; v < b - 0.01; v += 2) l.push(v); l.push(b); return l; };
+
+// the square's paving in rings and the playground's soft ground
+function* paving(world, group) {
+  const gy = (x, z) => world.heightAt(x, z);
+  // ---- the paving: flat pieces 2 m a side over each stretch, lying on the ground
+  {
+    const pos = [], idx = [];
+    for (const [x0, x1, z0, z1] of PAVE) {
+      const xs = LS_BLEND ? onGrid(x0, x1) : evenly(x0, x1), zs = LS_BLEND ? onGrid(z0, z1) : evenly(z0, z1), nx = xs.length - 1, nz = zs.length - 1, o = pos.length / 3;
+      for (const z of zs) for (const x of xs) pos.push(x, gy(x, z) + 0.04, z);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = o + j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      if (jobs.late()) yield;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const pm = new THREE.Mesh(geo, ringMaterial());
+    pm.receiveShadow = true; pm.matrixAutoUpdate = false; group.add(pm);
+  }
+  // the playground's blue ground, a little over the paving (Blender's own with LS_BLEND)
+  if (!LS_BLEND) {
+    const sh = new THREE.Shape(PLAY.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const geo = new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2);
+    const a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++) a.setY(i, gy(a.getX(i), a.getZ(i)) + 0.08);
+    geo.computeVertexNormals();
+    const bm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x4f93c6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    bm.receiveShadow = true; bm.matrixAutoUpdate = false; group.add(bm);
+  }
+}
+
 export function createLennusadam(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
+  const MID = [-6150, 1290], UNDER = [MID, [-6115, 1395], [-6105, 1180], [-6280, 1215]];          // (the map squares it all stands on)
+  if (LS_BLEND) return createLennusadamBlend(world, group, { shadows, clear: UNDER, play: PLAY, ground: (g) => paving(world, g) });
 
   function* build() {
     const gy = (x, z) => world.heightAt(x, z);
@@ -761,34 +799,7 @@ export function createLennusadam(scene, world, { shadows = true } = {}) {
     for (const g of geos) g.dispose();
     yield;
 
-    // ---- the paving: flat pieces 2 m a side over each stretch, lying on the ground
-    {
-      const pos = [], idx = [];
-      for (const [x0, x1, z0, z1] of PAVE) {
-        const nx = Math.max(1, Math.round((x1 - x0) / 2)), nz = Math.max(1, Math.round((z1 - z0) / 2)), o = pos.length / 3;
-        for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-          const x = x0 + ((x1 - x0) * i) / nx, z = z0 + ((z1 - z0) * j) / nz;
-          pos.push(x, gy(x, z) + 0.04, z);
-        }
-        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = o + j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-        if (jobs.late()) yield;
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
-      const pm = new THREE.Mesh(geo, ringMaterial());
-      pm.receiveShadow = true; pm.matrixAutoUpdate = false; group.add(pm);
-    }
-    // the playground's blue ground, a little over the paving
-    {
-      const sh = new THREE.Shape(PLAY.map(([x, z]) => new THREE.Vector2(x, -z)));
-      const geo = new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2);
-      const a = geo.attributes.position;
-      for (let i = 0; i < a.count; i++) a.setY(i, gy(a.getX(i), a.getZ(i)) + 0.08);
-      geo.computeVertexNormals();
-      const bm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x4f93c6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-      bm.receiveShadow = true; bm.matrixAutoUpdate = false; group.add(bm);
-    }
+    yield* paving(world, group);
     yield;
     // the ship is solid: its hull in three parts along it, the deck as its top
     for (const u of [-24, 0, 24]) { const [x, z] = at(u, 0); solids.push({ x, z, yaw: YAW, hx: u ? 11 : 13, hz: u ? 6.5 : 8.2, tall: DECK - world.heightAt(x, z) }); }
@@ -798,11 +809,10 @@ export function createLennusadam(scene, world, { shadows = true } = {}) {
   }
 
   let built = false;
-  const MID = [-6150, 1290];
   return {
     info: () => ({ built }),
     update(car) {
-      if (built || !car || Math.hypot(car.x - MID[0], car.z - MID[1]) > 450 || !world.ready(...MID) || !world.ready(-6115, 1395) || !world.ready(-6105, 1180) || !world.ready(-6280, 1215)) return;
+      if (built || !car || Math.hypot(car.x - MID[0], car.z - MID[1]) > 450 || !UNDER.every(([x, z]) => world.ready(x, z))) return;
       built = true;
       jobs.add(build, 'lennusadam');
     },

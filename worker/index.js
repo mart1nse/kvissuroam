@@ -718,7 +718,11 @@ export class Lobby extends DurableObject {
       for (const r of this.sql.exec('SELECT id, data FROM drag_rp WHERE data IS NOT NULL ORDER BY id').toArray()) this.dragBestKeep(r.id, r.data);
       this.setMeta('drag-best-rp', '1');
     }
-    if (!this.meta('top-drives-more')) { this.topDrivesMore(); this.setMeta('top-drives-more', '1'); }
+    if (!this.meta('top-drives-more')) {
+      // (whatever an old row holds, the room opens: then only its replay is missing)
+      try { this.topDrivesMore(); } catch (e) { console.log(`top-drives-more: ${e?.message}`); }
+      this.setMeta('top-drives-more', '1');
+    }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     // One-off (Martin, 19 Dec 2026, of Rapla's race 4 that evening: "did elvajonn really win? put the track limits seconds
     // during a race on top of the finish time and change results accordingly"): races there charged no track limits until

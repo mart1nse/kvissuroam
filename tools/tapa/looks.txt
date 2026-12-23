@@ -15,6 +15,9 @@
 14915.1 2992.1 shed - 5c5e60 r=6a5a3c
 14853 3040.7 plaster 2 938a7f r=a84a34 g=7a4a34
 
+[23_6]
+13949.2 3421.8 hall - 7f9a78 r=7c8794
+
 [24_6]
 14613.7 3324 silicate 1 c9c9c6 r=8a7a74
 14787.8 3356.6 cottage 1 dcb850 r=a83c38 t=e6ecf0

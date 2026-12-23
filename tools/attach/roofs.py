@@ -124,7 +124,7 @@ def main():
             if not X.size or jj.min() < 0 or ii.min() < 0 or jj.max() >= T.shape[0] or ii.max() >= T.shape[1]: continue
             Y = heights(q, X, Z); L = T[jj, ii]; on = Y > -90; have = on & (L > -90); seen += 1
             if have.sum() < 16 or have.sum() < 0.6 * on.sum() or min(jj.min(), ii.min()) < 1 or jj.max() + 1 >= T.shape[0] or ii.max() + 1 >= T.shape[1]: continue
-            M = np.max([T[jj + a, ii + b] for a in (-1, 0, 1) for b in (-1, 0, 1)], 0); spike = lambda Y: ((Y - M)[have] > 2.2).sum()          # (metres that stand well over all the laser saw round them)
+            M = np.max([T[jj + a, ii + b] for a in (-1, 0, 1) for b in (-1, 0, 1)], 0); spike = lambda Y: ((Y - M)[have] > 1.6).sum()          # (metres that stand well over all the laser saw round them)
             if np.mean(np.abs(Y - L)[have] > OFF) < SHARE and spike(Y) < 3: continue
             cx, cz = X[on].mean(), Z[on].mean(); wrong += 1; was = np.mean(np.minimum(np.abs(Y - L)[have], 2)); say = f'{sx}_{sz} base {base[i[0]]} at {cx:.0f}, {cz:.0f}: {on.sum()} m2, {np.abs(Y - L)[have].max():.1f} m off at most'
             if any(np.hypot(cx - x, cz - z) < 14 for x, z in skip): print(say, '- Blender\'s'); continue
@@ -135,8 +135,8 @@ def main():
             if near.sum() < 12: print(say, '- left (small)'); continue
             err, good, H, folds = roof((C @ d)[near], (C @ n)[near], L[have][near].astype(float), ln, wd); foot = P[i][..., 1].min()
             higher = np.median((L - Y)[have]) > 0.3
-            if good < (0.9 if higher else 0.72) or err > was - 0.25:
-                v = P[i].reshape(-1, 3).copy(); up = v[:, 1] > foot + 1.5; ground = np.array([T[int(z - gz) - 1:int(z - gz) + 2, int(x - gx) - 1:int(x - gx) + 2].max() for x, _, z in v]); down = up & (ground > foot + 1) & (v[:, 1] > ground + 1)
+            if good < (0.9 if higher else 0.72) or err > was - (0.04 if spike(Y) > 2 else 0.25):
+                v = P[i].reshape(-1, 3).copy(); up = v[:, 1] > foot + 1.5; ground = np.array([T[int(z - gz) - 1:int(z - gz) + 2, int(x - gx) - 1:int(x - gx) + 2].max() for x, _, z in v]); down = up & (ground > foot + 1) & (v[:, 1] > ground + 0.7)
                 v[down, 1] = ground[down]; v = v.reshape(-1, 3, 3); Yn = heights(v[kind[i] == 1], X, Z); now = np.mean(np.minimum(np.abs(Yn - L)[have], 2))
                 if not down.any() or now > was - (0 if spike(Yn) < spike(Y) / 2 else 0.12): print(say, f'- left (no plain roof: {good:.2f}, {err:.2f} for {was:.2f})'); continue
                 N = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]); old = np.cross(P[i][:, 1] - P[i][:, 0], P[i][:, 2] - P[i][:, 0]); size = np.linalg.norm(N, axis=1); ok = size > 0.02; side = np.sign((old * D['n'][i][:, 0]).sum(1)); N = N * side[:, None] / np.maximum(1e-9, size)[:, None]

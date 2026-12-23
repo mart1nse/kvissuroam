@@ -646,7 +646,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         r = lambda *q: rnd(h['id'], *q)
         air = next((q for q in near['slant'].get((key, int(round(h['base'] * 100))), []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 6), None)
         if kind == 'funkis':
-            wall, m1, second, m2, frame = F.colours(dict(wall=(l or {}).get('wall') or (air or {}).get('wall'), second=(air or {}).get('second')), lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
+            wall, m1, second, m2, frame = F.colours(dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')), second=(air or {}).get('second')), lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
             l = dict(l or {}, n=l and l.get('n'), wall=wall, t=(l or {}).get('t') or frame)
         elif not l or not l['wall']:               # (nobody has looked at it, or its colour could not be seen)
             n_ = l and l['n']

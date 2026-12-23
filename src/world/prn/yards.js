@@ -41,6 +41,7 @@ const KINDS = [
 ];
 export const HEDGE = 9;
 const RUN = 8;                                   // panels a piece of a line that is filled as one
+const GATE = 8;                                  // the longest gap that is a gate (m; `open` in items)
 
 // ------------------------------------------------------------------ the file
 let file = null;
@@ -191,9 +192,18 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     const g = q.map(([x, z]) => world.heightAt(x, z)), wood = foot === POST;
     let mid = 0;
     for (const p of q) mid += p[2] / q.length;
+    // where the ground is paved on both sides there is no panel: a road goes through, or a drive with its gate standing open. In
+    // Tallinn the line is the city map's, which crosses no street: a longer stretch is the fence between two yards, and stands
+    const open = new Uint8Array(q.length);
+    for (let k = 0, from = 0, run = 0; k < q.length; k++) {
+      const a = q[k], b = q[k + 1], L = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01 : 0;
+      if (b && road((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / L, (b[1] - a[1]) / L)) { open[k] = 1; run += L; continue; }
+      if (TOWN.squares && run > GATE) open.fill(0, from, k);
+      from = k + 1; run = 0;
+    }
     for (let k = 0; k + 1 < q.length; k++) {
       const [ax, az, ah] = q[k], [bx, bz, bh] = q[k + 1], L = Math.hypot(bx - ax, bz - az) || 0.01, ux = (bx - ax) / L, uz = (bz - az) / L, x = (ax + bx) / 2, z = (az + bz) / 2, t = world.heightAt(x, z);
-      if (road(x, z, ux, uz) || world.roofAt(x, z) > t + 0.4 || Math.abs(g[k] - t) > 1.5 || Math.abs(g[k + 1] - t) > 1.5 || (TOWN.squares && taken(x, z))) continue;
+      if (open[k] || world.roofAt(x, z) > t + 0.4 || Math.abs(g[k] - t) > 1.5 || Math.abs(g[k + 1] - t) > 1.5 || (TOWN.squares && taken(x, z))) continue;
       // (a fence is built to one height: the flight's own only where it truly changes)
       const own = (ah + bh) / 2, tall = Math.max(0.55, Math.abs(own - mid) < 0.16 ? mid : own);
       out.push(panel, x, Math.min(t, (g[k] + g[k + 1]) / 2), z, Math.atan2(-uz, ux) + side, 0, L / 2.5, tall / TALL[panel], 1, h.col, 0);

@@ -2005,6 +2005,10 @@ of its files. How each tool works: `tools/tln/README.md`.
 - Its fences, hedges, flower beds and what grows between them are the base map's too (`tools/tln/green.py`, a file a map square on it as
   `s.green`; `src/world/tln/greenfile.js`), set and planted by Pärnu's `yards.js` and `greens.js` with `TOWN.squares`: a change there is a change in
   Pärnu and Rapla as well. None within 1.2 km of the two laps nor in a hand-made place.
+- What each metre of ground is comes from that map too (`tools/tln/cover.py`, `src/world/tln/coverfile.js`, a file a map square; `&cover=0`), for the
+  eye and for the wheels: lawns are lawn whatever the air photo's colour, yards tarmac, paving stones, gravel or earth, painted into the square's
+  road picture by their real outlines (`roadtex.js`). Never a yard's ground laid by hand beside it; a place with ground of its own goes into
+  `handground.json` and the tool runs again.
 
 ## The Rapla town in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus

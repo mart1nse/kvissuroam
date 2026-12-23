@@ -326,6 +326,11 @@ have some more wear and perhaps some impact stripes".
   `src/world/hml/plants.js` sets them as crossed sheets with the wood floor's one material: six mixes taken by a noise of
   about 100 m, each with its own shares, tint and thickness, a tall belt behind the rails, reeds in the wet hollows,
   nothing tall in the driver's view into a bend. `?finPlants=0` without.
+  Green, with golden patches (Martin, 23 Dec 2026: "in some places bring back more the green in it. as a whole it gives a bit
+  of orange'ish vibe when looking from far. but it can be in patches"): the plants are painted green in `plants.py`, a little
+  greener than they should look, because the evening's light takes every leaf towards straw; `greenAt` in `plants.js` leaves
+  about three quarters of the ground so and tints the rest golden, in patches of 20 to 50 m with frayed edges (`FRESH`, `GOLD`,
+  and how much of each a kind takes in `KINDS`: a flower's own colour takes less, a grass more).
 - `python3 tools/fin/wear.py` paints `wear.webp`: strips for a wall, a rail, a kerb (chips, rust runs, rubber, soil a channel
   each) and one of impacts in true colour. `src/world/hml/wear.js` reads it in the furniture's own materials by an `aWear`
   figure a section; `impactPlaces` finds where a car that never turned in, or turned too late, meets the first barrier, and

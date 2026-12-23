@@ -164,8 +164,8 @@ def town_rule(h, read, e, A, r):
 def read_plans():
     """What the detailed plans ask for, street by street (plans.txt): {street: ({kind: share}, all of it young)}."""
     out = {}
-    f = os.path.join(HERE, 'plans.txt')
-    for ln in open(f) if W.frame.CITY == 'tartu' else []:
+    f = os.path.join(W.frame.OWN, 'plans.txt')
+    for ln in open(f) if os.path.exists(f) else []:
         ln = ln.split('#')[0].strip()
         if ln:
             streets, shares = ln.split(':')
@@ -570,9 +570,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 h['wood'] = k == 'modernwood'
                 return 'funkis' if h['wood'] else k
         if WHOLE:
-            return town_rule(h, read, e, A, r)
+            return of_its_time(town_rule(h, read, e, A, r), h['age'], r)
         if TALLINN:
             k, c = tallinn_rule(h, e, A), h['seen']
+            k = k if h['tags'].get('building:material') else of_its_time(k, h['age'], r)
             red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
             # (what the photograph saw of a brick wall says which brick)
             return 'redbrick' if red and k == 'silicate' else 'silicate' if c and not red and k == 'redbrick' else k
@@ -956,11 +957,10 @@ def given():
     looks, painted, laid = read_looks(), read_painted(), laid_fronts()
     fp = [shapely.from_wkb(q) for q in given.feet]
     near = dict(fp=fp, tree=STRtree(fp), seen=seen_walls(), ages={}, plans=read_plans(), slant={})
-    if W.frame.CITY == 'tartu':                    # (when a house was built, ages.py; its real windows, slant.py)
-        near['ages'] = {i: a for a, l in enumerate(json.load(gzip.open(os.path.join(HERE, 'ages.json.gz')))) for i in l}
-        f = os.path.join(HERE, 'slant.json.gz')
-        for q in json.load(gzip.open(f)) if os.path.exists(f) else []:
-            near['slant'].setdefault((tuple(q['k']), q['b']), []).append(q)
+    has = lambda f: json.load(gzip.open(os.path.join(W.frame.OWN, f))) if os.path.exists(os.path.join(W.frame.OWN, f)) else []
+    near['ages'] = {i: a for a, l in enumerate(has('ages.json.gz')) for i in l}      # (when a house was built, ages.py; a city without the file knows no age)
+    for q in has('slant.json.gz'):                 # (its real windows, slant/run.py)
+        near['slant'].setdefault((tuple(q['k']), q['b']), []).append(q)
     if TALLINN:
         own = os.path.join(HERE, '..', 'tln')
         parts = [(PART.get(n, 'villa') if level == 10 else 'new', Polygon(r)) for n, (level, rings) in json.load(open(os.path.join(own, 'asum.json'))).items() for r in rings]

@@ -17,7 +17,7 @@
 // (tools/tartu/funkis.py, from the slanted air photographs or by rule), drawn some centimetres before it.
 // Only for the eye: the world's walls, roofs and ground are the map's own (tools/toome-parity.mjs).
 import * as THREE from 'three';
-import { DATA, HOUSE_SQUARES, TARTU, TOWN_DIR } from '../../city.js';
+import { DATA, HOUSE_SQUARES, TOWN_DIR } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
@@ -269,8 +269,7 @@ const HEAD = `
     return mix(c, mortar, max(hLine(h, 0.077, 0.075, eh), hLine(x * 0.26, 0.26, 0.022, eu)) * 0.6);
   }`;
 const E = EDGE.toFixed(1), E2 = (EDGE * 2).toFixed(1);
-// ---- the new houses (Tartu's alone: another town's program goes without)
-const NEW = TARTU;
+// ---- the new houses (tools/tartu/funkis.py)
 // their plates: a pane, a garage's door, the front door (a panel is drawn as the wall is, in the second stuff)
 const NEW_PLATE = `
     else if (part == 5 && (vN.x & 15) != 2) {
@@ -371,12 +370,12 @@ const BODY = `
       c = mix(c, c * 0.75 + 0.02, hBox(h, H - 0.24, H - 0.17, eh));
       c *= mix(1.0, 0.5, smoothstep(H - 0.45, H, h)) * (0.85 + 0.25 * hNo(vec2(u, h) * 3.0 + seed * 20.0));
       if (wn.y > 0.5) c = vec3(0.035);
-      ${NEW ? 'if (rec == 14) c = vec3(0.32, 0.33, 0.34);' : ''}
-    }${NEW ? NEW_PLATE : ''} else {
+      if (rec == 14) c = vec3(0.32, 0.33, 0.34);
+    }${NEW_PLATE} else {
       // ---- walls: u along, h over the ground floor, d down from its top line, top the eaves
       float u = vW.x * 0.01, h = vW.y * 0.01, L = vW.z * 0.01, d = vW.w * 0.01, top = float(vN.z) * 0.01, pl = float(vA.w >> 24) * 0.02;
       int nc = vN.x & 255, nf = max(1, vN.x >> 8), dcol = vN.y & 255, style = vN.y >> 8, kind = style & 3;
-      bool dormer = (style & 64) != 0, plain = part == 0;${NEW ? NEW_PANEL : ''}
+      bool dormer = (style & 64) != 0, plain = part == 0;${NEW_PANEL}
       float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002), near = 1.0 - smoothstep(0.03, 0.1, max(eu, eh));
       px = max(eu, eh);
       float mo = hNo(vec2(u, h) * 0.6 + seed * 50.0) * 0.55 + hFar(vec2(u, h) * 2.7 + seed * 9.0, 2.7, px) * 0.3 + hFar(vec2(u, h) * 11.0, 11.0, px) * 0.15;
@@ -399,7 +398,7 @@ const BODY = `
         c = mix(c, vec3(0.23, 0.215, 0.195), worn * (rec == 11 ? 0.15 : 0.5));
       } else if (fire && s5 < 0.6) c = tBricks(c, vec3(0.42, 0.4, 0.37), u, h, eu, eh, px);
       else if (rec == 7 || rec == 8) c = tBricks(c, rec == 7 ? base * 0.62 : vec3(0.42, 0.39, 0.35), u, h, eu, eh, px);
-      ${NEW ? NEW_WALL : ''}else if (rec == 12) { c *= 1.0 - 0.17 * hLine(u, 0.2, 0.16, eu); c *= 1.0 - 0.12 * hLine(u, 6.0, 0.006, eu); kRough = -0.25; }
+      ${NEW_WALL}else if (rec == 12) { c *= 1.0 - 0.17 * hLine(u, 0.2, 0.16, eu); c *= 1.0 - 0.12 * hLine(u, 6.0, 0.006, eu); kRough = -0.25; }
       else if (rec == 9) {
         float cw = nc > 0 ? (L - ${E2}) / float(nc) : 3.0;
         c *= 0.96 + 0.08 * hR(vec2(floor((u - ${E}) / cw), floor(h / sh)) + seed * 31.0);
@@ -418,7 +417,7 @@ const BODY = `
       c *= 0.88 + 0.22 * mo;
       if (rec == 0) c *= 0.92 + 0.2 * (hNo(vec2(u * 1.1, h * 0.2) + 3.0) - 0.5);
       // the shade under the roof's edge, what rain washed down from it, the splash at the foot
-      float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;${NEW ? NEW_TOP : ''}
+      float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;${NEW_TOP}
       if (!plain) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
       float far = smoothstep(0.13, 0.31, px);
       c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (wood ? 0.5 : rec == 14 ? 0.3 : 1.0);

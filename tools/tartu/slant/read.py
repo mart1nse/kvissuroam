@@ -12,13 +12,18 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+from photos import E0, N0, T
 from straight import PX
+
+AT = T.transform(E0, N0)  # (the city's longitude and latitude)
 
 
 def sun(name):
-    """Which way the sun stood when a photograph was taken (its name has the clock's time, UTC+3), game frame."""
-    y, mo, d, h, mi, s = [int(v) for v in name.split('_')[0].split('-')]
-    t = datetime.datetime(y, mo, d, h, mi, s) - datetime.timedelta(hours=3)
+    """Which way the sun stood when a photograph was taken (its name has the clock's time, UTC+3, Tallinn's own flight's UTC), game frame."""
+    if name[4] == '-':
+        t = datetime.datetime(*[int(v) for v in name.split('_')[0].split('-')]) - datetime.timedelta(hours=3)
+    else:
+        t = datetime.datetime.strptime(name[:15], '%Y%m%d_%H%M%S')
     n = (t - datetime.datetime(2000, 1, 1, 12)).total_seconds() / 86400
     L = math.radians((280.46 + 0.9856474 * n) % 360)
     g = math.radians((357.528 + 0.9856003 * n) % 360)
@@ -27,8 +32,8 @@ def sun(name):
     ra = math.atan2(math.cos(ep) * math.sin(lam), math.cos(lam))
     de = math.asin(math.sin(ep) * math.sin(lam))
     gm = (18.697374558 + 24.06570982441908 * n) % 24
-    H = math.radians(gm * 15 + 26.72) - ra
-    la = math.radians(58.38)
+    lon, la = AT[0], math.radians(AT[1])
+    H = math.radians(gm * 15 + lon) - ra
     alt = math.asin(math.sin(la) * math.sin(de) + math.cos(la) * math.cos(de) * math.cos(H))
     az = math.atan2(-math.sin(H), math.tan(de) * math.cos(la) - math.sin(la) * math.cos(H))
     return np.array([math.sin(az) * math.cos(alt), math.sin(alt), -math.cos(az) * math.cos(alt)])

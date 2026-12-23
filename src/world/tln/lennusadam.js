@@ -362,8 +362,8 @@ function* paving(world, group) {
     const pm = new THREE.Mesh(geo, ringMaterial());
     pm.receiveShadow = true; pm.matrixAutoUpdate = false; group.add(pm);
   }
-  // the playground's blue ground, a little over the paving
-  {
+  // the playground's blue ground, a little over the paving (Blender's own with LS_BLEND)
+  if (!LS_BLEND) {
     const sh = new THREE.Shape(PLAY.map(([x, z]) => new THREE.Vector2(x, -z)));
     const geo = new THREE.ShapeGeometry(sh, 1).rotateX(-Math.PI / 2);
     const a = geo.attributes.position;
@@ -378,7 +378,7 @@ export function createLennusadam(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   const MID = [-6150, 1290], UNDER = [MID, [-6115, 1395], [-6105, 1180], [-6280, 1215]];          // (the map squares it all stands on)
-  if (LS_BLEND) return createLennusadamBlend(world, group, { shadows, clear: UNDER, ground: (g) => paving(world, g) });
+  if (LS_BLEND) return createLennusadamBlend(world, group, { shadows, clear: UNDER, play: PLAY, ground: (g) => paving(world, g) });
 
   function* build() {
     const gy = (x, z) => world.heightAt(x, z);

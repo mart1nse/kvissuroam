@@ -138,13 +138,13 @@ def lunette(P, N, W, y0, glazed, at):
         if glass:                                            # the steel between the panes: a thick one in the middle, thin ones, and rails
             mid = (a + b) / 2; hall_bar(P, N, W, mid - 0.13, mid + 0.13, y0, top(mid), -0.42, -0.12, CONCL)
             for lo, hi in ((a + 0.28, mid - 0.13), (mid + 0.13, b - 0.28)):
-                for k in range(1, 4): x = lo + (hi - lo) * k / 4; fine.face('steel', [P(x - 0.03, -0.37, y0), P(x + 0.03, -0.37, y0), P(x + 0.03, -0.37, top(x + 0.03)), P(x - 0.03, -0.37, top(x - 0.03))], BLACK, N)
+                for k in range(1, 4): x = lo + (hi - lo) * k / 4; fine.face('metal', [P(x - 0.03, -0.37, y0), P(x + 0.03, -0.37, y0), P(x + 0.03, -0.37, top(x + 0.03)), P(x - 0.03, -0.37, top(x - 0.03))], BLACK, N)
                 y = y0 + 0.62
                 while y < max(top(lo), top(hi)) - 0.1:
                     l, h = lo, hi
                     while top(l) < y and l < h: l += 0.05
                     while top(h) < y and h > l: h -= 0.05
-                    if h - l > 0.2: fine.face('steel', [P(l, -0.36, y - 0.03), P(h, -0.36, y - 0.03), P(h, -0.36, y + 0.03), P(l, -0.36, y + 0.03)], BLACK, N)
+                    if h - l > 0.2: fine.face('metal', [P(l, -0.36, y - 0.03), P(h, -0.36, y - 0.03), P(h, -0.36, y + 0.03), P(l, -0.36, y + 0.03)], BLACK, N)
                     y += 0.62
     for t in POSTS: hall_bar(P, N, W, t - 0.28, t + 0.28, y0, top(t) + 0.05, -0.42, -0.02, CONCL)
 
@@ -178,14 +178,14 @@ def east():
         hall_bar(P, N, W, -18, 18, BEAM - 0.28, BEAM + 0.28, -0.42, 0.26, CONCL, caps='tb')
         lunette(P, N, W, BEAM + 0.28, True, c); rim(P, N, 0.62, c)
         for t, w in ((-8.9, 1.2), (3.2, 2.2)):               # two steel doors a bay
-            hall_bar(P, N, W, t - w / 2 - 0.1, t + w / 2 + 0.1, g, g + 2.45, 0, 0.06, dim(CONCD, 0.9), caps='t'); hall_bar(P, N, W, t - w / 2, t + w / 2, g, g + 2.32, 0.02, 0.09, 0x8e9893, part='steel')
-            if w > 2: fine.face('steel', [P(t - 0.02, 0.1, g + 0.05), P(t + 0.02, 0.1, g + 0.05), P(t + 0.02, 0.1, g + 2.28), P(t - 0.02, 0.1, g + 2.28)], DARK, N)
+            hall_bar(P, N, W, t - w / 2 - 0.1, t + w / 2 + 0.1, g, g + 2.45, 0, 0.06, dim(CONCD, 0.9), caps='t'); hall_bar(P, N, W, t - w / 2, t + w / 2, g, g + 2.32, 0.02, 0.09, 0x8e9893, part='metal')
+            if w > 2: fine.face('metal', [P(t - 0.02, 0.1, g + 0.05), P(t + 0.02, 0.1, g + 0.05), P(t + 0.02, 0.1, g + 2.28), P(t - 0.02, 0.1, g + 2.28)], DARK, N)
     P = SIDE[1](0)
     for t in (-54.6, -HALF, HALF, 54.6):                     # the piers between the bays, a rain pipe down each
         g = gr(29, t); hall_bar(P, N, W, t - 0.75, t + 0.75, g - 0.5, 13.75, -0.3, 0.3, CONC, caps='t')
-        fine.tube('steel', [P(t + 0.05, 0.42, 13.2), P(t + 0.05, 0.42, g + 0.3), P(t + 0.05, 0.62, g + 0.12)], 0.09, BLACK, 7)
-        hall_bar(P, N, W, t - 0.2, t + 0.3, 13.0, 13.5, 0.3, 0.62, BLACK, k=fine, part='steel', caps='tb')
-        for y in (5.2, 8.0, 10.8): hall_bar(P, N, W, t - 0.1, t + 0.2, y, y + 0.07, 0.3, 0.52, BLACK, k=fine, part='steel')
+        fine.tube('metal', [P(t + 0.05, 0.42, 13.2), P(t + 0.05, 0.42, g + 0.3), P(t + 0.05, 0.62, g + 0.12)], 0.09, BLACK, 7)
+        hall_bar(P, N, W, t - 0.2, t + 0.3, 13.0, 13.5, 0.3, 0.62, BLACK, k=fine, part='metal', caps='tb')
+        for y in (5.2, 8.0, 10.8): hall_bar(P, N, W, t - 0.1, t + 0.2, y, y + 0.07, 0.3, 0.52, BLACK, k=fine, part='metal')
 
 
 # ---------------------------------------------------------------- the great doors
@@ -200,56 +200,56 @@ def leaf(P, N, a, b, lo, hi, cols, rows, col=STEEL, high=0.13, seam=True):
         for j in range(rows):
             k0, k1 = j / rows, (j + 1) / rows; s = 0.93 + 0.13 * ((i * 7 + j * 13) % 11) / 10 + 0.1 * (noise(t0, j * 1.2 + y0, 5.0, 15) - 0.5); m = R((t0 + t1) / 2, (k0 + k1) / 2, high)
             q = [R(t0, k0), R(t1, k0), R(t1, k1), R(t0, k1)]
-            for e in range(4): hall.face('steel', [q[e], q[(e + 1) % 4], m], dim(col, s * (0.92, 1.0, 1.1, 1.0)[e]), nn)
+            for e in range(4): hall.face('metal', [q[e], q[(e + 1) % 4], m], dim(col, s * (0.92, 1.0, 1.1, 1.0)[e]), nn)
     if not seam: return
-    for i in range(cols + 1): t = a + (b - a) * i / cols; fine.face('steel', [R(t - 0.022, 0, 0.012), R(t + 0.022, 0, 0.012), R(t + 0.022, 1, 0.012), R(t - 0.022, 1, 0.012)], STEELD, nn)
-    for j in range(rows + 1): k = j / rows; e = 0.022 / l; fine.face('steel', [R(a, k - e, 0.012), R(b, k - e, 0.012), R(b, k + e, 0.012), R(a, k + e, 0.012)], STEELD, nn)
+    for i in range(cols + 1): t = a + (b - a) * i / cols; fine.face('metal', [R(t - 0.022, 0, 0.012), R(t + 0.022, 0, 0.012), R(t + 0.022, 1, 0.012), R(t - 0.022, 1, 0.012)], STEELD, nn)
+    for j in range(rows + 1): k = j / rows; e = 0.022 / l; fine.face('metal', [R(a, k - e, 0.012), R(b, k - e, 0.012), R(b, k + e, 0.012), R(a, k + e, 0.012)], STEELD, nn)
     # (a door for people in it)
     for t in (a + (b - a) * 0.27,):
         w = (b - a) / cols
         if y0 < 4.5: 
-            for x in (t, t + 2 * w): fine.face('steel', [R(x - 0.03, 0.02, 0.1), R(x + 0.03, 0.02, 0.1), R(x + 0.03, 0.44, 0.1), R(x - 0.03, 0.44, 0.1)], STEELL, nn)
-            fine.face('steel', [R(t, 0.43, 0.1), R(t + 2 * w, 0.43, 0.1), R(t + 2 * w, 0.445, 0.1), R(t, 0.445, 0.1)], STEELL, nn)
+            for x in (t, t + 2 * w): fine.face('metal', [R(x - 0.03, 0.02, 0.1), R(x + 0.03, 0.02, 0.1), R(x + 0.03, 0.44, 0.1), R(x - 0.03, 0.44, 0.1)], STEELL, nn)
+            fine.face('metal', [R(t, 0.43, 0.1), R(t + 2 * w, 0.43, 0.1), R(t + 2 * w, 0.445, 0.1), R(t, 0.445, 0.1)], STEELL, nn)
 
 
 def door(P, N, W, a, b, g, open_=False):
     """One of the hangar's doors: a header with its boxes, two leaves that lean out from the wall; open_: folded up, a canopy
     over the glass wall behind it."""
     cols = round((b - a) / 1.16); M = tuple(-q for q in W)
-    hall_bar(P, N, W, a - 0.35, b + 0.35, 11.75, 13.25, -0.1, 1.05, STEELD, part='steel', caps='tb')
-    for t in (a - 0.6, b + 0.6): hall_bar(P, N, W, t - 0.42, t + 0.42, 12.95, 14.0, 0.1, 1.5, STEELD, part='steel', caps='tb'); hall_bar(P, N, W, t - 0.35, t + 0.35, g - 0.3, 12.95, -0.1, 0.62, STEELD, part='steel')
-    for t in ((a + b) / 2,): hall_bar(P, N, W, t - 0.3, t + 0.3, 13.25, 13.6, 0.3, 0.9, STEELD, part='steel', caps='t')
-    def cheek(Q, side): hall.face('steel', Q, dim(STEELD, 1.05), M if side < 0 else W)
+    hall_bar(P, N, W, a - 0.35, b + 0.35, 11.75, 13.25, -0.1, 1.05, STEELD, part='metal', caps='tb')
+    for t in (a - 0.6, b + 0.6): hall_bar(P, N, W, t - 0.42, t + 0.42, 12.95, 14.0, 0.1, 1.5, STEELD, part='metal', caps='tb'); hall_bar(P, N, W, t - 0.35, t + 0.35, g - 0.3, 12.95, -0.1, 0.62, STEELD, part='metal')
+    for t in ((a + b) / 2,): hall_bar(P, N, W, t - 0.3, t + 0.3, 13.25, 13.6, 0.3, 0.9, STEELD, part='metal', caps='t')
+    def cheek(Q, side): hall.face('metal', Q, dim(STEELD, 1.05), M if side < 0 else W)
     if not open_:
         up, lo = ((2.3, 8.0), (0.95, 11.75)), ((1.8, g + 0.06), (0.5, 8.1))
         leaf(P, N, a, b, *up, cols, 3); leaf(P, N, a, b, *lo, cols, 4)
-        hall.face('steel', [P(a, 0.4, 8.0), P(b, 0.4, 8.0), P(b, 2.3, 8.0), P(a, 2.3, 8.0)], dim(STEELD, 0.7), (0, 0, -1))
-        hall_bar(P, N, W, a, b, 7.82, 8.0, 2.12, 2.34, STEELD, part='steel', caps='b')
+        hall.face('metal', [P(a, 0.4, 8.0), P(b, 0.4, 8.0), P(b, 2.3, 8.0), P(a, 2.3, 8.0)], dim(STEELD, 0.7), (0, 0, -1))
+        hall_bar(P, N, W, a, b, 7.82, 8.0, 2.12, 2.34, STEELD, part='metal', caps='b')
         for t, sd in ((a, -1), (b, 1)):
             cheek([P(t, 0, 8.0), P(t, 2.3, 8.0), P(t, 0.95, 11.75), P(t, 0, 11.75)], sd); cheek([P(t, 0, g), P(t, 1.8, g), P(t, 0.5, 8.0), P(t, 0, 8.0)], sd)
-        hall_bar(P, N, W, a, b, g - 0.3, g + 0.1, 0, 1.92, STEELD, part='steel', caps='t')
+        hall_bar(P, N, W, a, b, g - 0.3, g + 0.1, 0, 1.92, STEELD, part='metal', caps='t')
         return
     fold, foot, top = (3.75, 8.75), (0.9, 5.0), (0.95, 11.75)
     leaf(P, N, a, b, fold, top, cols, 3)
-    hall_bar(P, N, W, a, b, fold[1] - 0.12, fold[1] + 0.1, fold[0] - 0.05, fold[0] + 0.14, STEELD, part='steel', caps='tb')
+    hall_bar(P, N, W, a, b, fold[1] - 0.12, fold[1] + 0.1, fold[0] - 0.05, fold[0] + 0.14, STEELD, part='metal', caps='tb')
     nn = (N[0] * 0.75, N[1] * 0.75, -0.6)
     for i in range(cols):                                    # the lower leaf, seen from under: ribbed sheets
         x0, x1 = a + (b - a) * i / cols, a + (b - a) * (i + 1) / cols; s = 0.9 + 0.16 * ((i * 5) % 7) / 6
         for j in range(4):
             k = lambda q: (fold[0] + (foot[0] - fold[0]) * q, fold[1] + (foot[1] - fold[1]) * q); (p0, h0), (p1, h1) = k(j / 4), k((j + 1) / 4)
-            hall.face('steel', [P(x0, p0, h0), P(x1, p0, h0), P(x1, p1, h1), P(x0, p1, h1)], dim(STEELL, s * (1.05 + 0.02 * j)), nn)
-        fine.face('steel', [P(x0 - 0.04, fold[0] - 0.06, fold[1] - 0.1), P(x0 + 0.04, fold[0] - 0.06, fold[1] - 0.1), P(x0 + 0.04, foot[0] - 0.01, foot[1] - 0.02), P(x0 - 0.04, foot[0] - 0.01, foot[1] - 0.02)], STEELD, nn)
+            hall.face('metal', [P(x0, p0, h0), P(x1, p0, h0), P(x1, p1, h1), P(x0, p1, h1)], dim(STEELL, s * (1.05 + 0.02 * j)), nn)
+        fine.face('metal', [P(x0 - 0.04, fold[0] - 0.06, fold[1] - 0.1), P(x0 + 0.04, fold[0] - 0.06, fold[1] - 0.1), P(x0 + 0.04, foot[0] - 0.01, foot[1] - 0.02), P(x0 - 0.04, foot[0] - 0.01, foot[1] - 0.02)], STEELD, nn)
     for t, sd in ((a, -1), (b, 1)): cheek([P(t, 0, 5.0), P(t, *foot), P(t, *fold), P(t, *top), P(t, 0, 11.75)], sd)
-    hall_bar(P, N, W, a, b, 4.86, 5.08, 0.1, 1.0, STEELD, part='steel', caps='tb')
+    hall_bar(P, N, W, a, b, 4.86, 5.08, 0.1, 1.0, STEELD, part='metal', caps='tb')
     # the glass wall under it, the museum's light behind it
     n = 14; w = (b - a) / n
     for i in range(n):
         x0, x1 = a + w * i, a + w * (i + 1); way = i in (6, 7); lit = 0.62 + 0.3 * noise(i * 1.7, 3, 1.4, 17)
         hall.face('lamp', [P(x0, 0.32, g), P(x1, 0.32, g), P(x1, 0.32, 3.9), P(x0, 0.32, 3.9)], lambda u, v, y, q=lit: dim(mixed(WARM, 0x4a3a44, 0.62 if y < 3.5 else 0.42), q), N, True)
         hall.face('lamp', [P(x0, 0.32, 3.9), P(x1, 0.32, 3.9), P(x1, 0.32, 4.9), P(x0, 0.32, 4.9)], lambda u, v, y, q=lit: dim(mixed(WARM, 0x5a4450, 0.42 if y < 4.4 else 0.2), q), N, True)
-        hall_bar(P, N, W, x0 - 0.05, x0 + 0.05, g, 4.9, 0.32, 0.5, BLACK, part='steel')
-        if way: hall_bar(P, N, W, x0 + w / 2 - 0.04, x0 + w / 2 + 0.04, g, g + 2.4, 0.32, 0.48, BLACK, k=fine, part='steel'); hall_bar(P, N, W, x0, x1, g + 2.35, g + 2.47, 0.32, 0.48, BLACK, k=fine, part='steel')
-    hall_bar(P, N, W, a, b, g - 0.3, g + 0.1, 0.2, 0.5, BLACK, part='steel', caps='t')
+        hall_bar(P, N, W, x0 - 0.05, x0 + 0.05, g, 4.9, 0.32, 0.5, BLACK, part='metal')
+        if way: hall_bar(P, N, W, x0 + w / 2 - 0.04, x0 + w / 2 + 0.04, g, g + 2.4, 0.32, 0.48, BLACK, k=fine, part='metal'); hall_bar(P, N, W, x0, x1, g + 2.35, g + 2.47, 0.32, 0.48, BLACK, k=fine, part='metal')
+    hall_bar(P, N, W, a, b, g - 0.3, g + 0.1, 0.2, 0.5, BLACK, part='metal', caps='t')
 
 
 def west():
@@ -278,9 +278,9 @@ def tower(u0, u1, v0, v1, faces, seed):
         if s in 'ns':
             for y in (4.25, 9.1):
                 o = f.cut(L / 2, 3.1, y, y + 1.78, None, 0, 0.24, reveal=CONC); f.pane(o, o['s0'], o['s1'], y, y + 1.78, 0.24, lambda u, v, h: dim(GLASS, 0.7 + 0.25 * (h - y)))
-                f.bars(o, 0.24, 0.17, STEELD, [(L / 2, 0.09)], [], 0.07, 'steel')
-                for i in (1, 2, 4, 5): x = o['s0'] + 3.1 * i / 6; fine.face('steel', [f.P(x - 0.025, -0.19, y), f.P(x + 0.025, -0.19, y), f.P(x + 0.025, -0.19, y + 1.78), f.P(x - 0.025, -0.19, y + 1.78)], STEELD, f.dirs()[0])
-                for i in (1, 2): h = y + 1.78 * i / 3; fine.face('steel', [f.P(o['s0'], -0.19, h - 0.025), f.P(o['s1'], -0.19, h - 0.025), f.P(o['s1'], -0.19, h + 0.025), f.P(o['s0'], -0.19, h + 0.025)], STEELD, f.dirs()[0])
+                f.bars(o, 0.24, 0.17, STEELD, [(L / 2, 0.09)], [], 0.07, 'metal')
+                for i in (1, 2, 4, 5): x = o['s0'] + 3.1 * i / 6; fine.face('metal', [f.P(x - 0.025, -0.19, y), f.P(x + 0.025, -0.19, y), f.P(x + 0.025, -0.19, y + 1.78), f.P(x - 0.025, -0.19, y + 1.78)], STEELD, f.dirs()[0])
+                for i in (1, 2): h = y + 1.78 * i / 3; fine.face('metal', [f.P(o['s0'], -0.19, h - 0.025), f.P(o['s1'], -0.19, h - 0.025), f.P(o['s1'], -0.19, h + 0.025), f.P(o['s0'], -0.19, h + 0.025)], STEELD, f.dirs()[0])
                 f.box('concrete', o['s0'] - 0.15, o['s1'] + 0.15, 0, 0.1, y - 0.18, y, conc(CONCL, 0.06), 'b')
         f.done(ends='', cap=False)
         for x0, x1 in ((0, 0.95), (L - 0.75, L)): f.box('concrete', x0, x1, 0, 0.16, g - 0.4, 12.55, conc(CONCL, 0.08, foot=g), 'bt')
@@ -291,7 +291,7 @@ def tower(u0, u1, v0, v1, faces, seed):
         # merlons, and a thin rail through them
         n = 4
         for i in range(n): x = 1.75 + (L - 3.4) * i / (n - 1); f.box('concrete', x - 0.2, x + 0.2, -0.32, 0.06, 12.72, 13.95, conc(CONC, 0.08), 'b')
-        fine.tube('steel', [f.P(0.5, -0.12, 13.9), f.P(L - 0.5, -0.12, 13.9)], 0.03, STEELD, 5); fine.tube('steel', [f.P(0.5, -0.12, 13.4), f.P(L - 0.5, -0.12, 13.4)], 0.02, STEELD, 4)
+        fine.tube('metal', [f.P(0.5, -0.12, 13.9), f.P(L - 0.5, -0.12, 13.9)], 0.03, STEELD, 5); fine.tube('metal', [f.P(0.5, -0.12, 13.4), f.P(L - 0.5, -0.12, 13.4)], 0.02, STEELD, 4)
         f.box('concrete', 0, L, -0.4, 0.0, 12.72, 13.2, conc(CONC), 'b')
     # its roof, the taller posts at the corners
     hall.face('concrete', [(u0, v0, 13.15), (u1, v0, 13.15), (u1, v1, 13.15), (u0, v1, 13.15)], felt, (0, 0, 1))
@@ -310,27 +310,27 @@ def lantern(c, turn):
         q = 2 * math.pi * (k + 1) / n; N = (math.cos(q), math.sin(q), 0); W = (-N[1], N[0], 0)
         hall.face('concrete', [pt(5.62, k, 24.3), pt(5.62, k + 1, 24.3), pt(5.55, k + 1, 25.15), pt(5.55, k, 25.15)], dim(STEELD, 1.1), N)
         hall.face('glass', [pt(5.4, k, 25.1), pt(5.4, k + 1, 25.1), pt(5.4, k + 1, 26.75), pt(5.4, k, 26.75)], lambda u, v, y: dim(GLASS, 0.9 + 0.2 * (y - 25)), N)
-        hall.bar('steel', pt(5.47, k, 25.1), pt(5.47, k, 26.8), 0.24, 0.24, STEELD, 'az')
+        hall.bar('metal', pt(5.47, k, 25.1), pt(5.47, k, 26.8), 0.24, 0.24, STEELD, 'az')
         A, B = pt(5.44, k, 0), pt(5.44, k + 1, 0); L = lambda t, y: (A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, y)
-        for t in (0.25, 0.5, 0.75): fine.face('steel', [L(t - 0.012, 25.15), L(t + 0.012, 25.15), L(t + 0.012, 26.75), L(t - 0.012, 26.75)], DARK, N)
-        for y in (25.62, 26.18): fine.face('steel', [L(0.03, y - 0.025), L(0.97, y - 0.025), L(0.97, y + 0.025), L(0.03, y + 0.025)], DARK, N)
-        hall.face('steel', [pt(5.95, k, 26.78), pt(5.95, k + 1, 26.78), pt(5.95, k + 1, 26.98), pt(5.95, k, 26.98)], STEELD, N)
-        hall.face('steel', [pt(5.95, k, 26.78), pt(5.95, k + 1, 26.78), pt(5.4, k + 1, 26.78), pt(5.4, k, 26.78)], DARK, (0, 0, -1))
+        for t in (0.25, 0.5, 0.75): fine.face('metal', [L(t - 0.012, 25.15), L(t + 0.012, 25.15), L(t + 0.012, 26.75), L(t - 0.012, 26.75)], DARK, N)
+        for y in (25.62, 26.18): fine.face('metal', [L(0.03, y - 0.025), L(0.97, y - 0.025), L(0.97, y + 0.025), L(0.03, y + 0.025)], DARK, N)
+        hall.face('metal', [pt(5.95, k, 26.78), pt(5.95, k + 1, 26.78), pt(5.95, k + 1, 26.98), pt(5.95, k, 26.98)], STEELD, N)
+        hall.face('metal', [pt(5.95, k, 26.78), pt(5.95, k + 1, 26.78), pt(5.4, k + 1, 26.78), pt(5.4, k, 26.78)], DARK, (0, 0, -1))
         for h in (0, 1):                                     # (two sheets a side, a standing seam between them)
             m = lambda r, j, y: tuple((pt(r, k, y)[i] * (2 - j) + pt(r, k + 1, y)[i] * j) / 2 for i in range(3))
-            hall.face('steel', [m(5.95, h, 26.98), m(5.95, h + 1, 26.98), m(0.3, h + 1, 28.2), m(0.3, h, 28.2)], dim(CAP, 0.93 + 0.1 * ((k * 2 + h) % 3) / 2), (N[0] * 0.2, N[1] * 0.2, 1))
-            fine.bar('steel', tuple(x + d for x, d in zip(m(5.95, h, 26.98), (0, 0, 0.02))), tuple(x + d for x, d in zip(m(0.4, h, 28.2), (0, 0, 0.02))), 0.04, 0.07, dim(CAP, 0.85), 'z')
-    hall.lathe('steel', 0, c, [(0.42, 28.1), (0.34, 28.5), (0.08, 28.75), (0.055, 30.4)], STEELD, 8)
+            hall.face('metal', [m(5.95, h, 26.98), m(5.95, h + 1, 26.98), m(0.3, h + 1, 28.2), m(0.3, h, 28.2)], dim(CAP, 0.93 + 0.1 * ((k * 2 + h) % 3) / 2), (N[0] * 0.2, N[1] * 0.2, 1))
+            fine.bar('metal', tuple(x + d for x, d in zip(m(5.95, h, 26.98), (0, 0, 0.02))), tuple(x + d for x, d in zip(m(0.4, h, 28.2), (0, 0, 0.02))), 0.04, 0.07, dim(CAP, 0.85), 'z')
+    hall.lathe('metal', 0, c, [(0.42, 28.1), (0.34, 28.5), (0.08, 28.75), (0.055, 30.4)], STEELD, 8)
     # the vane
     a = turn; F, S = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)); X = lambda f, s, y: (F[0] * f + S[0] * s, c + F[1] * f + S[1] * s, y); k = hall
     body = [(-1.35, 30.62, 0.05), (-0.5, 30.6, 0.14), (0.45, 30.58, 0.2), (0.95, 30.58, 0.17)]
-    k.tube('steel', [X(f, 0, y) for f, y, _ in body], 0.13, 0x3c4048, 7)
-    k.lathe('steel', X(0.98, 0, 0)[0], X(0.98, 0, 0)[1], [(0.02, 30.4), (0.2, 30.5), (0.2, 30.68), (0.02, 30.78)], 0x3c4048, 7)
+    k.tube('metal', [X(f, 0, y) for f, y, _ in body], 0.13, 0x3c4048, 7)
+    k.lathe('metal', X(0.98, 0, 0)[0], X(0.98, 0, 0)[1], [(0.02, 30.4), (0.2, 30.5), (0.2, 30.68), (0.02, 30.78)], 0x3c4048, 7)
     for y in (30.86,): 
         for s0, s1 in ((-1.55, 0), (0, 1.55)):
-            for out, h in ((1, 0.03), (-1, 0)): k.face('steel', [X(0.1, s0, y + h + 0.05 * abs(s0)), X(0.72, s0, y + h + 0.05 * abs(s0)), X(0.72, s1, y + h + 0.05 * abs(s1)), X(0.1, s1, y + h + 0.05 * abs(s1))], 0x8d7a5e, (0, 0, out))
-    for out in (1, -1): k.face('steel', [X(-1.45, -0.42, 30.64 + 0.01 * out), X(-1.05, -0.42, 30.64 + 0.01 * out), X(-1.05, 0.42, 30.64 + 0.01 * out), X(-1.45, 0.42, 30.64 + 0.01 * out)], 0x3c4048, (0, 0, out))
-    for out in (1, -1): k.face('steel', [X(-1.45, 0.01 * out, 30.6), X(-1.05, 0.01 * out, 30.6), X(-1.2, 0.01 * out, 31.05), X(-1.45, 0.01 * out, 31.05)], 0x3c4048, (S[0] * out, S[1] * out, 0))
+            for out, h in ((1, 0.03), (-1, 0)): k.face('metal', [X(0.1, s0, y + h + 0.05 * abs(s0)), X(0.72, s0, y + h + 0.05 * abs(s0)), X(0.72, s1, y + h + 0.05 * abs(s1)), X(0.1, s1, y + h + 0.05 * abs(s1))], 0x8d7a5e, (0, 0, out))
+    for out in (1, -1): k.face('metal', [X(-1.45, -0.42, 30.64 + 0.01 * out), X(-1.05, -0.42, 30.64 + 0.01 * out), X(-1.05, 0.42, 30.64 + 0.01 * out), X(-1.45, 0.42, 30.64 + 0.01 * out)], 0x3c4048, (0, 0, out))
+    for out in (1, -1): k.face('metal', [X(-1.45, 0.01 * out, 30.6), X(-1.05, 0.01 * out, 30.6), X(-1.2, 0.01 * out, 31.05), X(-1.45, 0.01 * out, 31.05)], 0x3c4048, (S[0] * out, S[1] * out, 0))
 
 
 # ---------------------------------------------------------------- the town end: the café on its terrace, glass under it
@@ -343,8 +343,8 @@ def south():
         for j in range(4):
             x0, x1 = a + (b - a) * j / 4, a + (b - a) * (j + 1) / 4; q = 0.7 + 0.3 * noise(i * 3 + j, 5, 1.2, 21)
             hall.face('lamp', [P(x0, -0.5, 8.9), P(x1, -0.5, 8.9), P(x1, -0.5, 11.85), P(x0, -0.5, 11.85)], lambda u, v, y, q=q: dim(mixed(WARM, 0x4d3742, 0.66 if y < 10 else 0.3), q), N, True)
-            hall_bar(P, N, W, x0 - 0.04, x0 + 0.04, 8.9, 11.85, -0.5, -0.38, BLACK, k=fine, part='steel')
-        hall_bar(P, N, W, a, b, 11.1, 11.2, -0.5, -0.4, BLACK, k=fine, part='steel')
+            hall_bar(P, N, W, x0 - 0.04, x0 + 0.04, 8.9, 11.85, -0.5, -0.38, BLACK, k=fine, part='metal')
+        hall_bar(P, N, W, a, b, 11.1, 11.2, -0.5, -0.4, BLACK, k=fine, part='metal')
     for t in POSTS: hall_bar(P, N, W, t - 0.3, t + 0.3, 8.6, 11.85, -0.5, 0.02, CONCL)
     # the two decks, the step between them with its boxes of plants
     D = lambda v0, v1, y: hall.face('boards', [(-17.9, v0, y), (17.9, v0, y), (17.9, v1, y), (-17.9, v1, y)], lambda u, v, h: dim(WOOD, 0.85 + 0.2 * noise(u, v * 3, 2.1, 22)), (0, 0, 1), uv=[(-17.9, v0), (17.9, v0), (17.9, v1), (-17.9, v1)])
@@ -366,22 +366,22 @@ def south():
             for e in (-1, 1): fine.box('wood', x - 0.75, x + 0.75, v + e * 0.62 - 0.13, v + e * 0.62 + 0.13, y + 0.42, y + 0.47, c, ''); fine.box('wood', x + e * 0.6 - 0.04, x + e * 0.6 + 0.04, v - 0.6, v + 0.6, y, y + 0.7, dim(c, 0.8), 'bt')
     for t in POSTS:
         for e in (-0.75, 0.75):
-            u, v = t + e, 56.0; fine.lathe('steel', u, v, [(0.24, 8.98), (0.24, 9.5), (0.05, 9.6), (0.05, 10.75), (0.11, 10.8), (0.13, 11.1)], CAP, 8, False); fine.lathe('steel', u, v, [(0.46, 11.12), (0.4, 11.2), (0.05, 11.32)], 0xb9c0c8, 10, False)
+            u, v = t + e, 56.0; fine.lathe('metal', u, v, [(0.24, 8.98), (0.24, 9.5), (0.05, 9.6), (0.05, 10.75), (0.11, 10.8), (0.13, 11.1)], CAP, 8, False); fine.lathe('metal', u, v, [(0.46, 11.12), (0.4, 11.2), (0.05, 11.32)], 0xb9c0c8, 10, False)
     # its edge: three dark bands, a rail, and the glass wall to the street under them
     F = lambda t, o, y: (t, 61.0 + o, y)
-    for y0, y1, o in ((7.7, 7.98, 0.95), (7.98, 8.24, 0.72), (8.24, 8.52, 0.46)): hall_bar(F, N, W, -17.9, 17.9, y0, y1, -0.1, o, dim(STEELD, 1.05), part='steel', caps='tb')
-    fine.tube('steel', [F(-17.9, 0.05, 9.45), F(17.9, 0.05, 9.45)], 0.045, DARK, 6); fine.tube('steel', [F(-17.9, 0.05, 8.98), F(17.9, 0.05, 8.98)], 0.02, DARK, 4)
-    for i in range(19): t = -17.85 + 35.7 * i / 18; fine.bar('steel', F(t, 0.05, 8.5), F(t, 0.05, 9.45), 0.05, 0.05, DARK, 'az')
+    for y0, y1, o in ((7.7, 7.98, 0.95), (7.98, 8.24, 0.72), (8.24, 8.52, 0.46)): hall_bar(F, N, W, -17.9, 17.9, y0, y1, -0.1, o, dim(STEELD, 1.05), part='metal', caps='tb')
+    fine.tube('metal', [F(-17.9, 0.05, 9.45), F(17.9, 0.05, 9.45)], 0.045, DARK, 6); fine.tube('metal', [F(-17.9, 0.05, 8.98), F(17.9, 0.05, 8.98)], 0.02, DARK, 4)
+    for i in range(19): t = -17.85 + 35.7 * i / 18; fine.bar('metal', F(t, 0.05, 8.5), F(t, 0.05, 9.45), 0.05, 0.05, DARK, 'az')
     for i, (a, b) in enumerate(zip(edges, edges[1:])):
         a, b = max(a, -17.9), min(b, 17.9); tone = (0x74b3b4, 0x6aa9ae, 0x3a4a62, 0x35445a, 0x3e4f68, 0x3a4a62)[i]
         for j in range(4):
             x0, x1 = a + (b - a) * j / 4, a + (b - a) * (j + 1) / 4; q = 0.86 + 0.24 * noise(i * 5 + j, 2, 1.3, 23)
             hall.face('glass', [F(x0, 0.3, g), F(x1, 0.3, g), F(x1, 0.3, 7.7), F(x0, 0.3, 7.7)], lambda u, v, y, q=q: dim(tone, q * (0.8 if y < g + 1 else 1.1)), N)
-            hall_bar(F, N, W, x0 - 0.045, x0 + 0.045, g, 7.7, 0.3, 0.42, BLACK, part='steel')
+            hall_bar(F, N, W, x0 - 0.045, x0 + 0.045, g, 7.7, 0.3, 0.42, BLACK, part='metal')
             if i < 2:                                        # (slats behind the first two)
-                for s in range(7): y = g + 0.6 + s * 0.58; fine.face('steel', [F(x0 + 0.1, 0.315, y), F(x1 - 0.1, 0.315, y), F(x1 - 0.1, 0.315, y + 0.13), F(x0 + 0.1, 0.315, y + 0.13)], 0xd5e6e2, N)
-        hall_bar(F, N, W, a, b, g + 2.5, g + 2.6, 0.3, 0.42, BLACK, k=fine, part='steel')
-        if i in (2, 3): hall_bar(F, N, W, (a + b) / 2 - 1.4, (a + b) / 2 + 1.4, g, g + 2.55, 0.3, 0.62, BLACK, part='steel', caps='t'); hall.face('lamp', [F((a + b) / 2 - 1.3, 0.63, g + 0.08), F((a + b) / 2 + 1.3, 0.63, g + 0.08), F((a + b) / 2 + 1.3, 0.63, g + 2.45), F((a + b) / 2 - 1.3, 0.63, g + 2.45)], lambda u, v, y: dim(mixed(WARM, 0x4d3742, 0.6 if y < g + 1 else 0.36), 0.8), N, True)
+                for s in range(7): y = g + 0.6 + s * 0.58; fine.face('metal', [F(x0 + 0.1, 0.315, y), F(x1 - 0.1, 0.315, y), F(x1 - 0.1, 0.315, y + 0.13), F(x0 + 0.1, 0.315, y + 0.13)], 0xd5e6e2, N)
+        hall_bar(F, N, W, a, b, g + 2.5, g + 2.6, 0.3, 0.42, BLACK, k=fine, part='metal')
+        if i in (2, 3): hall_bar(F, N, W, (a + b) / 2 - 1.4, (a + b) / 2 + 1.4, g, g + 2.55, 0.3, 0.62, BLACK, part='metal', caps='t'); hall.face('lamp', [F((a + b) / 2 - 1.3, 0.63, g + 0.08), F((a + b) / 2 + 1.3, 0.63, g + 0.08), F((a + b) / 2 + 1.3, 0.63, g + 2.45), F((a + b) / 2 - 1.3, 0.63, g + 2.45)], lambda u, v, y: dim(mixed(WARM, 0x4d3742, 0.6 if y < g + 1 else 0.36), 0.8), N, True)
     for t in POSTS: hall_bar(F, N, W, t - 0.27, t + 0.27, g - 0.4, 7.75, -0.1, 0.72, CONCL)
     for e in (-1, 1):                                        # the towers' inner sides, down to the decks
         hall.face('ashlar', [(e * 18.05, 55.1, 8.3), (e * 18.05, 61.8, 8.3), (e * 18.05, 61.8, 13.15), (e * 18.05, 55.1, 13.15)], lambda u, v, y: dim(BLOCK, 0.88 + 0.14 * noise(v, y, 3, 25)), (-e, 0, 0))
@@ -397,7 +397,7 @@ for c, a in zip(BAYS, (0.35, 0.55, 0.42)): lantern(c, a)
 # the little hoods over the roof's drains
 for c in BAYS:
     for u, v in ((-21.5, -9), (21.8, 9)):
-        y = ARCH(v); hall.box('steel', u - 0.35, u + 0.35, c + v - 0.35, c + v + 0.35, y - 0.3, y + 0.62, dim(FELT, 0.9), 'b')
+        y = ARCH(v); hall.box('metal', u - 0.35, u + 0.35, c + v - 0.35, c + v + 0.35, y - 0.3, y + 0.62, dim(FELT, 0.9), 'b')
 
 if __name__ == '__main__':
     for k in (hall, fine):

@@ -1,7 +1,7 @@
-# Rapla town in Blender, behind `?city=rapla&fin=1`
+# Rapla in Blender, behind `?city=rapla&fin=1`
 
 Martin, 22 Dec 2026: "do the blender look for rapla city aswell", and of the tracks "rapla actually track wise is currently pretty
-fine ... currently focus only on rapla city". So the town alone: within 320 m of the kart track nothing is new, and neither lap
+fine ... currently focus only on rapla city". So the town first; what stands round the two tracks followed on 23 Dec from his picks of a list. Neither lap
 meets anything else than before (`node tools/toome-parity.mjs lap=kart` and `lap=sm`). `RPL_PREVIEW` in `src/city.js`;
 `&rplrev=0` takes it off again. A plain Rapla page asks for none of these files.
 
@@ -16,6 +16,7 @@ The tools are the other cities', told by `CITY=rapla` (its branch in `tools/tart
 | what the land is, for the plants | `CITY=rapla python tools/prn/greens_zones.py` | `public/data/rpl/greens.bin` |
 | the church, its yard's walls, the memorial | `tools/rpl/blender/landmarks.py --file kirik --samples 48`; set down by `src/world/tartu/landmarks.js`, where: `src/world/rpl/marks.js` | `bake/lm-kirik.bin` |
 | the culture centre, the central square, the stone bridge, the railway station | `tools/rpl/blender/places.py [kultuur] [valjak] [sild] [jaam]` (Tallinn's kit, `tools/tln/blender`); set down by `src/world/tln/remaster.js` | `bake/<name>.bin`, `src/world/rpl/remaster.json` |
+| what stands round KART and SUPERMOTO: paddock, pit lane, gantries, bikes, bales, stones, bulbs, birds, the bridge's fittings (no people anywhere: Martin) | `tools/rpl/blender/tracks.py [pit] [paddock] [things]` (the karts are `kart()` in `tools/tln/blender/fk.py`); set down by `src/world/rpl/trackblend.js` | `bake/{pit,paddock,things}.bin`, `src/world/rpl/trackplan.json` |
 | the other 16 hand-made pieces | `node tools/tartu/forge-dump.mjs <dir> city=rapla at=places "q=fin=1"`, then `CITY=rapla <venv python> tools/tartu/blender/forge.py <dir>` | `bake/forge/` |
 
 The python with Blender is a 3.13 venv with `pip install bpy==5.3.1 numpy scipy shapely pillow`. The painted fronts (health centre, bank,

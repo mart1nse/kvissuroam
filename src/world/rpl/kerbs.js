@@ -16,6 +16,7 @@
 // Tartu, src/race/trackkerbs.js), so the tyres climb what the eye sees.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { RPL_PREVIEW } from '../../city.js';
 
 const NARROW = 1.0;          // a kerb up to this wide is a ramp, a wider one lies flat
 const STEEP = 0.2;           // the ramp's rise for each metre across (11 degrees), up to MOST
@@ -77,9 +78,13 @@ const KINDS = [
   { base: [224, 156, 120], bare: [182, 176, 164], ribs: 12 },
   { base: [218, 214, 205], bare: [182, 177, 166], ribs: 12 },
 ];
-function kerbPicture(T) {
+// Behind ?fin=1 (RICH; Martin, 23 Dec 2026: "enrichment: do 1, 2, 3, 4, 5 ...", the fifth: chipped paint, joints, rubber streaks, the
+// same heights) the picture is finer and has four of each kind: paint broken off in chips with their own small shadows, most along
+// the edges; joints with a lip and sand in them; long streaks of rubber where the tyres run over; the ribs' paint gone on their backs.
+const RICH = RPL_PREVIEW, KEEP = RICH ? 4 : 2;
+function* kerbPicture(T) {
   const cv = document.createElement('canvas');
-  cv.width = T * 4; cv.height = T * 2;
+  cv.width = T * 4; cv.height = T * KEEP;
   const ctx = cv.getContext('2d');
   const rnd = rndOf(77);
   const lattice = (n) => { const g = Float32Array.from({ length: n * n }, () => rnd()); return (u, v) => {
@@ -88,8 +93,9 @@ function kerbPicture(T) {
     return (at(i, j) * (1 - sx) + at(i + 1, j) * sx) * (1 - sy) + (at(i, j + 1) * (1 - sx) + at(i + 1, j + 1) * sx) * sy;
   }; };
   const k = T / 128;
-  for (let kind = 0; kind < 4; kind++) for (let second = 0; second < 2; second++) {
-    const K = KINDS[kind], X = kind * T, Y = second * T, img = ctx.createImageData(T, T), d = img.data;
+  for (let kind = 0; kind < 4; kind++) for (let no = 0; no < KEEP; no++) {
+    if (RICH) yield;
+    const second = no % 2, K = KINDS[kind], X = kind * T, Y = no * T, img = ctx.createImageData(T, T), d = img.data;
     const patch = lattice(5), blotch = lattice(11), grain = lattice(48);
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
       const u = x / T, v = y / T;
@@ -99,7 +105,8 @@ function kerbPicture(T) {
       let paint = (patch(u, v) * 0.7 + blotch(u, v) * 0.3) * 1.7 - 0.25 - run * (K.ribs ? 0.3 : 0.38);
       paint = Math.max(0, Math.min(1, paint * 3 + 0.5));
       let lum = 0.9 + (grain(u, v) - 0.5) * 0.16 + (blotch(v, u) - 0.5) * 0.14;
-      if (K.ribs) { const r = Math.sin(v * K.ribs * 6.2832); lum *= 0.93 + r * 0.09; paint = Math.max(0, paint - (r < -0.2 ? 0.12 : 0)); }      // (the ribs' troughs hold dirt)
+      if (RICH) lum += (grain(v * 3 % 1, u * 3 % 1) - 0.5) * 0.12 * (1.2 - paint);                       // (the concrete's stones where the paint is off)
+      if (K.ribs) { const r = Math.sin(v * K.ribs * 6.2832); if (RICH && r > 0.55) paint *= 1 - (r - 0.55) * 1.5 * (0.35 + 0.65 * run) * blotch(u, v) * 1.6; lum *= 0.93 + r * 0.09; paint = Math.max(0, paint - (r < -0.2 ? 0.12 : 0)); }      // (the ribs' troughs hold dirt)
       lum *= 1 - Math.max(0, run - 0.55) * 0.3;                                                                     // rubber and dust
       const o = (y * T + x) * 4;
       for (let c = 0; c < 3; c++) d[o + c] = Math.max(0, Math.min(255, (K.bare[c] + (K.base[c] - K.bare[c]) * paint) * lum));
@@ -124,6 +131,28 @@ function kerbPicture(T) {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len * k * (0.4 + rnd()), y + Math.sin(a) * len * k * (0.4 + rnd())); ctx.stroke();
       }
     };
+    if (RICH) {
+      // paint broken off: a bare patch of a few cm with a dark edge on one side and a light one on the other
+      for (let i = 0, n = K.ribs ? 16 : 24; i < n; i++) {
+        const side = rnd() < 0.55, x = side ? (rnd() < 0.6 ? rnd() * 0.07 : 1 - rnd() * 0.05) * T : rnd() * T, y = !side && rnd() < 0.5 ? (rnd() < 0.5 ? rnd() * 0.06 : 1 - rnd() * 0.06) * T : rnd() * T, r = (1.6 + 5.5 * rnd() * rnd()) * k, m = 6 + (rnd() * 3 | 0), t0 = rnd() * 6.283;
+        const pts = Array.from({ length: m }, (_, q) => { const a = t0 + q / m * 6.283, l = r * (0.6 + rnd() * 0.75); return [x + Math.cos(a) * l * 1.25, y + Math.sin(a) * l]; });
+        for (const [dx, dy, fill] of [[0.7, 0.8, 'rgba(255,250,240,0.35)'], [-0.6, -0.7, 'rgba(48,42,38,0.6)'], [0, 0, `rgb(${K.bare.map((c) => Math.round(c * (0.8 + rnd() * 0.04))).join(',')})`]]) {
+          ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([px, py], q) => (q ? ctx.lineTo(px + dx * k, py + dy * k) : ctx.moveTo(px + dx * k, py + dy * k))); ctx.fill();
+        }
+      }
+      // rubber: long soft streaks along the kerb, a pair here and there, right across the slab's joints
+      for (let i = 0, n = 5 + (rnd() * 4 | 0); i < n; i++) {
+        const x = (K.ribs ? 0.12 + rnd() * 0.72 : 0.02 + rnd() * 0.55) * T, lean = (rnd() - 0.5) * 0.22 * T, w = (4 + rnd() * 11) * k, a = 0.035 + rnd() * 0.06;
+        for (let q = 0; q < 4; q++) { ctx.strokeStyle = `rgba(30,27,31,${a})`; ctx.lineWidth = w * (1 - q * 0.23); ctx.beginPath(); ctx.moveTo(x - lean, -4 * k); ctx.quadraticCurveTo(x + (rnd() - 0.5) * 5 * k, T / 2, x + lean, T + 4 * k); ctx.stroke(); }
+      }
+      // the joint: a light lip, a deep dark gap, sand along it
+      const J = (K.ribs ? 1.1 : 1.6) * k;
+      for (const [y, sg] of [[0, 1], [T, -1]]) {
+        ctx.fillStyle = 'rgba(250,244,232,0.3)'; ctx.fillRect(0, y + sg * J - (sg < 0 ? 1.4 * k : 0), T, 1.4 * k);
+        ctx.fillStyle = 'rgba(34,29,27,0.92)'; ctx.fillRect(0, sg > 0 ? 0 : T - J, T, J);
+        for (let i = 0; i < 46; i++) { ctx.fillStyle = `rgba(${150 + rnd() * 50 | 0},${132 + rnd() * 40 | 0},${110 + rnd() * 34 | 0},0.65)`; ctx.fillRect(rnd() * T, y + sg * (J * 0.4 + rnd() * rnd() * 9 * k), (0.7 + rnd()) * k, (0.7 + rnd()) * k); }
+      }
+    }
     if (!K.ribs) {
       // a slab: the joints at both ends dark, earth and grass in them; chipped corners; grass over the high side
       ctx.fillStyle = 'rgba(58,52,44,0.9)';
@@ -150,13 +179,13 @@ function kerbPicture(T) {
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = RICH ? 8 : 4;
   return tex;
 }
 
 // the mesh, built in the place's queued job: h(x, z) the ground without the ramps
 export function* kerbMesh(group, shapes, h, { phone = false } = {}) {
-  const T = phone ? 64 : 128, inset = 1.5 / T;
+  const T = (phone ? 64 : 128) * (RICH ? 1.75 : 1), inset = 1.5 / T;
   const pos = [], uv = [], col = [], idx = [];
   const rnd = rndOf(5);
   for (const S of shapes) {
@@ -169,7 +198,7 @@ export function* kerbMesh(group, shapes, h, { phone = false } = {}) {
       cuts.push(1);
       for (let c = 0; c + 1 < cuts.length; c++) {
         const t0 = cuts[c], t1 = cuts[c + 1], no = Math.floor((along + seg * (t0 + t1) / 2) / SLAB);
-        if (no !== slabNo) { slabNo = no; second = rnd() < 0.3 ? 1 : 0; flip = rnd() < 0.5 ? 1 : 0; tint = 0.9 + rnd() * 0.14; }
+        if (no !== slabNo) { slabNo = no; second = RICH ? Math.floor(rnd() * KEEP) : rnd() < 0.3 ? 1 : 0; flip = rnd() < 0.5 ? 1 : 0; tint = 0.9 + rnd() * 0.14; }
         // a ramp: three orange slabs, two grey; a wide kerb: two metres orange, two white
         const kind = S.ramp ? (no % 5 < 3 ? 0 : 1) : (Math.floor(no / 2) % 2 ? 3 : 2);
         const point = (t, w, back) => {
@@ -179,8 +208,8 @@ export function* kerbMesh(group, shapes, h, { phone = false } = {}) {
           pos.push(x, h(x, z) + (S.ramp ? 0.02 : 0.035) + up, z);
           let v = m / SLAB - no; v = flip ? 1 - v : v;
           // (the bank behind: one dot of bare concrete, coloured as the grass)
-          if (back) { uv.push(1.5 / 4, 1 - 0.5 / 2); col.push(0.4, 0.56, 0.15); }
-          else { uv.push((kind + inset + w * (1 - 2 * inset)) / 4, 1 - (second + inset + Math.max(0, Math.min(1, v)) * (1 - 2 * inset)) / 2); col.push(tint, tint, tint); }
+          if (back) { uv.push(1.5 / 4, 1 - 0.5 / KEEP); col.push(0.4, 0.56, 0.15); }
+          else { uv.push((kind + inset + w * (1 - 2 * inset)) / 4, 1 - (second + inset + Math.max(0, Math.min(1, v)) * (1 - 2 * inset)) / KEEP); col.push(tint, tint, tint); }
         };
         // (a wide kerb in two strips across, to lie on the ground; a ramp in one, and its step down behind)
         const strips = S.ramp ? [[0, 1, 0], [1, 1, 1]] : [[0, 0.5, 0], [0.5, 1, 0]];
@@ -199,7 +228,7 @@ export function* kerbMesh(group, shapes, h, { phone = false } = {}) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
   yield 'frame';
-  const map = kerbPicture(T);
+  const map = yield* kerbPicture(T);
   yield;
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
   m.name = 'kerbs'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);

@@ -20,7 +20,8 @@
 //   PRN_PREVIEW), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
 //   field metre by metre (area=0 without)
 //   lap=raadi | lap=drag: the same along the Majoraadi stage and the drag strip of a Tartu page
-//   lap=kart | lap=sm: Rapla's two laps (?city=rapla&fin=1, RPL_PREVIEW), the kart track's whole place too
+//   lap=kart | lap=sm: Rapla's two laps (?city=rapla&fin=1, RPL_PREVIEW), the kart track's whole place too; what the paddock has
+//   new (the solids of src/world/rpl/trackplan.json, none within 16.5 m of a lap) is told apart and must all stand there
 // prove=1: the second page gets a post 4 cm thick 5 m to the side of each station, and must be found out (exit 0 when it is).
 // Exit code 1 on any difference, with the first ones listed by station and what differed.
 import { createRequire } from 'module';
@@ -40,6 +41,11 @@ const COURSE = {
   sm: { file: 'raplasm', q: 'city=rapla', flag: 'RPL_PREVIEW' },
 }[arg('lap', 'toome')];
 const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));
+// what stands there new on the flagged page, on purpose: [x, z, turn, half sizes] of each solid (a thick one is in the walls'
+// distance field, not in the solids' list: `fresh` says how far the nearest new one is, and where it is the nearest thing the
+// field may differ)
+const NEW = COURSE.file.startsWith('rapla') ? JSON.parse(fs.readFileSync(new URL('../src/world/rpl/trackplan.json', import.meta.url))).solids : [];
+const fresh = (x, z) => Math.min(1e3, ...NEW.map(([X, Z, yaw, hx, hz]) => { const c = Math.cos(yaw), s = Math.sin(yaw), dx = x - X, dz = z - Z; return Math.hypot(Math.max(0, Math.abs(c * dx - s * dz) - hx), Math.max(0, Math.abs(s * dx + c * dz) - hz)); }));
 const N = LAP.pts.length, at = arg('at', '').split(',').filter(Boolean).map(Number);
 const from = at.length ? Math.min(...at) : +arg('from', 0), to = at.length ? Math.max(...at) + 1 : Math.min(N, +arg('to', N));
 const CALM = +arg('calm', 40);      // frames in a row with nothing loading or queued before a station is read
@@ -89,10 +95,11 @@ async function run(q, post = false) {
       console.log(`${q.padEnd(22)} the whole place: ${r.solids.length} thin solids, ${r.walls} m2 within walls`);
     }
     for (const i of stations) {
+      const far = !NEW.length ? null : Array.from({ length: every }, (_, k) => { const j = (i + k) % N, a = LAP.pts[(j + N - 1) % N], b = LAP.pts[(j + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; return Array.from({ length: 33 }, (_, m) => fresh(LAP.pts[j][0] + nx * (m - 16), LAP.pts[j][1] + nz * (m - 16))); });
       const t0 = Date.now();
       await settle(i, 260, CALM);
       if (post) await page.evaluate(([x, z, yaw]) => __game.world.addSolids([{ x: x + Math.cos(yaw) * 5, z: z + Math.sin(yaw) * 5, yaw: 0, hx: 0.02, hz: 0.02 }]), pose(i));
-      const r = await page.evaluate(probe, { i, P: LAP.pts, N, every });
+      const r = await page.evaluate(probe, { i, P: LAP.pts, N, every, NEW, far });
       out.stations.push(r);
       console.log(`${q.padEnd(22)} station ${String(i).padStart(4)}  ${r.hash}  ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     }
@@ -115,7 +122,7 @@ function place([x0, z0, x1, z1]) {
 }
 
 // in the page: the world along this station's stretch and three drives from it
-function probe({ i, P, N, every }) {
+function probe({ i, P, N, every, NEW, far }) {
   const g = __game, w = g.world, car = g.car;
   const q = (v) => (v == null || v === false ? 'n' : v === true ? 't' : typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 1e4) : String(v)) : typeof v === 'object' ? 'o' : String(v));
   let h = 0x811c9dc5;
@@ -123,7 +130,7 @@ function probe({ i, P, N, every }) {
   const parts = {}, rows = [], near = new Set(), trace = [], say = (k, v) => { mix(v); trace.push(`${k} ${v}`); };      // (the drives' figures kept, so a difference can be named)
   const part = (name, fn) => { const h0 = h; h = 0x811c9dc5; fn(); parts[name] = h.toString(16); h = (h0 ^ h) >>> 0; mix(name); };
   const nrm = (k) => { const a = P[(k + N - 1) % N], b = P[(k + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
-  const out = [], tmp = [], rail = {};
+  const out = [], tmp = [], rail = {}, old = (b) => !NEW.some(([x, z]) => Math.abs(b.x - x) < 0.02 && Math.abs(b.z - z) < 0.02);
   const KEEP = new Set(['x', 'z', 'y', 'yaw', 'hy', 'a', 'b', 'iz', 'halfLen', 'halfWid', 'topH']);
   const row = (v) => { mix(v); rows.push(v); };
   part('ground', () => {
@@ -131,7 +138,7 @@ function probe({ i, P, N, every }) {
       const j = k % N, [nx, nz] = nrm(j);
       for (let m = -16; m <= 16; m++) {
         const x = P[j][0] + nx * m, z = P[j][1] + nz * m, y0 = w.heightAt(x, z), y = w.groundAt(x, z, y0 + 0.6);
-        row([q(y0), q(y), q(w.surfaceAt(x, z, y)), q(w.kerbAt(x, z)), q(w.sdfAt(x, z)), q(w.ceilAt(x, z, y)), q(w.topAt(x, z)), q(w.deckUnder(x, z, y)?.name), q(w.roofAt?.(x, z))].join(','));
+        row([q(y0), q(y), q(w.surfaceAt(x, z, y)), q(w.kerbAt(x, z)), far && far[k - i][m + 16] <= w.sdfAt(x, z) + 0.6 ? 'new' : q(w.sdfAt(x, z)), q(w.ceilAt(x, z, y)), q(w.topAt(x, z)), q(w.deckUnder(x, z, y)?.name), q(w.roofAt?.(x, z))].join(','));
       }
     }
   });
@@ -140,7 +147,7 @@ function probe({ i, P, N, every }) {
       const j = k % N, [nx, nz] = nrm(j);
       for (let m = -16; m <= 16; m += 2) {
         const x = P[j][0] + nx * m, z = P[j][1] + nz * m, y = w.groundAt(x, z, w.heightAt(x, z) + 0.6);
-        out.length = 0; w.solidsNear(x, z, 2, out); mix('s' + out.length); for (const b of out) { const v = `solid at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}, half sizes ${b.hx.toFixed(2)} x ${b.hz.toFixed(2)}, turned ${b.yaw.toFixed(3)}, tall ${q(b.tall)}`; mix(v); near.add(v); }
+        out.length = 0; w.solidsNear(x, z, 2, out); const had = out.filter(old); mix('s' + had.length); for (const b of had) { const v = `solid at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}, half sizes ${b.hx.toFixed(2)} x ${b.hz.toFixed(2)}, turned ${b.yaw.toFixed(3)}, tall ${q(b.tall)}`; mix(v); near.add(v); }
         tmp.length = 0; w.trunksNear?.(x, z, 2, tmp); mix('t' + tmp.length); for (const t of tmp) { const v = 'trunk ' + (typeof t === 'number' ? q(t) : [q(t.x ?? t[0]), q(t.z ?? t[1]), q(t.r ?? t[2])].join(',')); mix(v); near.add(v); }
         mix([q(w.pierAt(x, z, y, 1, rail) && rail.x), q(w.railPush(x, z, y, 1, rail) && rail.x), q(w.ledgePush(x, z, y, 1, rail) && rail.x), q(w.wallTop?.(x, z, y))].join(','));
       }
@@ -169,6 +176,8 @@ function probe({ i, P, N, every }) {
       car.vx = 18;
       for (let t = 0; t < 150; t++) {
         g.step({ throttle: t < 90 ? 0.6 : 0, brake: t >= 90 ? 0.5 : 0, steer: 0 }, 1);
+        // (as far as something that stands there new, off the lap: the drives part there on purpose)
+        if (NEW.length && NEW.some((b) => Math.abs(b[0] - car.x) < 5 + b[3] + b[4] && Math.abs(b[1] - car.z) < 5 + b[3] + b[4])) { say(`t${t}`, 'at something new'); break; }
         if (t % 15 === 14) say(`t${t}`, [q(car.x), q(car.z), q(car.y), q(car.yaw), q(car.vx), q(car.vy), q(car.hit), q(car.surface)].join(','));
       }
       Math.random = rnd;
@@ -196,9 +205,15 @@ if (runs.length === 2) {
   const [A, B] = runs;
   if (ON === `${COURSE.q}&fin=1` && (A.flag || !B.flag)) { console.log('FAIL the switch: the plain page must be off and the flagged page on'); fail++; }
   if (A.area) {
-    const lone = (a, b) => { const has = new Set(b); return a.filter((v) => !has.has(v)); }, one = lone(A.area.solids, B.area.solids), two = lone(B.area.solids, A.area.solids);
+    const lone = (a, b) => { const has = new Set(b); return a.filter((v) => !has.has(v)); }, one = lone(A.area.solids, B.area.solids), more = lone(B.area.solids, A.area.solids);
+    const isNew = (v) => { const [x, z] = v.split(' ').map(Number); return NEW.some((q) => Math.abs(q[0] - x) < 0.02 && Math.abs(q[1] - z) < 0.02); }, two = more.filter((v) => !isNew(v));
+    if (NEW.length) {
+      // (each new solid in the list, or a wall in the field at its middle)
+      const there = NEW.filter(([x, z]) => more.some((v) => { const [X, Z] = v.split(' ').map(Number); return Math.abs(X - x) < 0.02 && Math.abs(Z - z) < 0.02; }) || B.area.sdf[Math.round(z) - COURSE.area[1]]?.[Math.round(x) - COURSE.area[0]] < 60).length;
+      console.log(`${there === NEW.length ? 'ok  ' : 'FAIL'} the whole place: ${there} of the ${NEW.length} new solids stand on the second page`); if (there !== NEW.length) fail++;
+    }
     let n = 0, first = '';
-    A.area.sdf.forEach((r, z) => r.forEach((v, x) => { if (Math.abs(v - B.area.sdf[z][x]) > 1) { if (!n++) first = `at ${COURSE.area[0] + x}, ${COURSE.area[1] + z}: ${v / 100} / ${B.area.sdf[z][x] / 100} m`; } }));
+    A.area.sdf.forEach((r, z) => r.forEach((v, x) => { if (Math.abs(v - B.area.sdf[z][x]) > 1 && !(NEW.length && fresh(COURSE.area[0] + x, COURSE.area[1] + z) <= v / 100 + 0.6)) { if (!n++) first = `at ${COURSE.area[0] + x}, ${COURSE.area[1] + z}: ${v / 100} / ${B.area.sdf[z][x] / 100} m`; } }));
     console.log(one.length || two.length || n ? `DIFF the whole place: ${one.length} thin solids only on the first page (${one.slice(0, 3).join(' | ')}), ${two.length} only on the second (${two.slice(0, 3).join(' | ')}), the walls' distance at ${n} places (${first})` : 'ok   the whole place: the same solids and walls');
     if (one.length || two.length || n) fail++;
   }

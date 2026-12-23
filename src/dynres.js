@@ -17,12 +17,14 @@ const LIMIT = 0.94;             // of a frame's time on the card: at its limit
 const OVER = 0.05, BAD = 0.15;  // shares of a window's frames late: two windows over, or one bad, and a step down
 const ROOM = 0.8;               // of a frame's time: a timed card's mean must stay under this a step sharper
 const CALM = 4;                 // windows with no late frame before a step back up
+const FULL = [[20, 0.8], [12, 0.85], [6, 0.9]];     // a grid of so many others: the sharpness to start it at (`ahead`)
+const EASY = 0.62;              // of a frame's time: a timed card's mean on the grid under this has room for the start as it is
 const QUIET = 300;              // s: left alone after steps that bought nothing (doubled each time)
 
 export function createDynres({ on = true } = {}) {
   let s = 1, n = 0, late = 0, sum = 0, timed = 0, over = 0, calm = 0, settle = 0, clock = 0;
   let ref = null;               // the window before the first step down from full: { share, mean }
-  let ceil = 1, ceilUntil = 0, upAt = -1e9, quietUntil = 0, quiet = QUIET, why = '';
+  let ceil = 1, ceilUntil = 0, upAt = -1e9, quietUntil = 0, quiet = QUIET, why = '', last = null;
   const move = (to, w) => {
     s = Math.round(Math.max(LOW, Math.min(1, to)) * 100) / 100;
     why = w; n = late = sum = timed = 0; over = calm = 0; settle = 1;
@@ -34,6 +36,17 @@ export function createDynres({ on = true } = {}) {
     get on() { return on; }, set on(v) { on = !!v; if (!on && s < 1) move(1, 'off'); },
     // frames not to be judged went by, or the load changed (the graphics level, the hold): begin the window again
     reset() { n = late = sum = timed = 0; over = calm = 0; settle = 1; },
+    // A full grid is about to start (Martin, 23 Dec 2026, of the optimizations to pick from: "9"): all of its cars pull away in
+    // one picture with their smoke, the heaviest seconds of a race, and the steps above came only once frames had been late for
+    // a second or two of it. So they are taken while the cars still stand on their spots, when nothing moves that could show
+    // it: a tenth of the width for 6 others, a fifth for 20. Not where the card has room (its last window's mean), nor where the
+    // sharpness was found to buy nothing. Given back as ever, once the frames are calm.
+    ahead(others) {
+      const to = FULL.find(([m]) => others >= m)?.[1] ?? 1;
+      if (!on || to >= s || clock < quietUntil || (last != null && last < EASY)) return null;
+      ref = null;
+      return move(to, `a grid of ${others + 1}`);
+    },
     // ms: the frame's length; js: the game's own code in it; card: the card's time (null: cannot be timed);
     // budget: the time a frame has (a refresh, or more when the frame rate is held); judge: driving, nothing special.
     // longest: the longest gap the frame rate leaves on purpose (a cap by the clock, 40 or 50 on a 60 Hz screen, holds
@@ -47,6 +60,7 @@ export function createDynres({ on = true } = {}) {
       else if (ms > Math.max(budget * 1.5, longest + budget * 0.5) && js < budget * 0.6) late++;
       if (n < WINDOW) return null;
       const share = late / n, mean = timed > n / 2 ? sum / timed : null;
+      last = mean == null ? null : mean / budget;
       n = late = sum = timed = 0;
       if (settle > 0) { settle--; return null; }
       if (clock < quietUntil) return null;

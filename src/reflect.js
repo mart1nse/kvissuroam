@@ -32,6 +32,7 @@
 //    The look is taken from where the car will be when it shows.
 // Desktops on the graphics levels with the full shadow only (`applyFx` in main.js); ?reflect=0 without.
 import * as THREE from 'three';
+import { TREE_PIC, TREE_SHADE_DECL, TREE_SHADE_OPEN, treeShadeUniforms } from './world/treeshade.js';
 
 const FACES = [0, 1, 2, 4, 5];          // three.js's order: +x, -x, +y, -y, +z, -z; not the one straight down
 const ALL = [0, 1, 2, 3, 4, 5];
@@ -225,6 +226,7 @@ function physHook() {
       shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
       shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
     }
+    if (HOOK.tree) { treeShadeUniforms(shader); shader.vertexShader = '#define TREE_PIC\n' + shader.vertexShader; shader.fragmentShader = '#define TREE_PIC\n' + shader.fragmentShader; }
     if (HOOK.lift) { shader.uniforms.carLift = CAR_LIFT; shader.fragmentShader = '#define CAR_LIFT\n' + shader.fragmentShader; }
     if (HOOK.road && !this.userData.notCar) {
       shader.uniforms.carRoad = CAR_ROAD.k; shader.uniforms.carRoadAt = CAR_ROAD.at; shader.uniforms.carRoadWas = CAR_ROAD.was;
@@ -631,6 +633,7 @@ export const CAR_FACING = { side: 0.75, rear: 3, rglass: 1.667, low: 0.3 };
 export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut = true, dapple = false } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
   HOOK.lift = true;
+  HOOK.tree = TREE_PIC;
   if (back) HOOK.back = true;
   HOOK.road = road | 0; HOOK.roadCut = road > 0 && cut; HOOK.dapple = dapple;
   physHook();
@@ -695,6 +698,25 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 `;
   }
   C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
+  // (Rapla: the woods' long shadows on a car where the sun's own shadow does not reach, read a corner at a time from their
+  // one picture, src/world/treeshade.js: a phone's car stood in full sun under the trees)
+  if (TREE_PIC) {
+    C.common += `\n#if defined( PHYSICAL ) && defined( TREE_PIC )\n${TREE_SHADE_DECL}varying float vTreeShade;\n#endif\n`;
+    C.project_vertex += '\n#if defined( PHYSICAL ) && defined( TREE_PIC )\nvTreeShade = treePicShade( ( modelMatrix * vec4( transformed, 1.0 ) ).xyz );\n#endif\n';
+    C.lights_fragment_end += `
+#if defined( PHYSICAL ) && defined( TREE_PIC )
+{
+	${TREE_SHADE_OPEN}
+	float tpSun = 1.0 - tpOpen * vTreeShade;
+	reflectedLight.directDiffuse *= tpSun;
+	reflectedLight.directSpecular *= tpSun;
+	#ifdef USE_CLEARCOAT
+		clearcoatSpecularDirect *= tpSun;
+	#endif
+}
+#endif
+`;
+  }
   C.lights_fragment_maps += /* glsl */ `
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 	float carRoadDim = 1.0;

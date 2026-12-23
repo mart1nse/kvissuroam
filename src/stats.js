@@ -18,7 +18,7 @@ const params = new URLSearchParams(location.search);
 const on = CITY !== 'hameenlinna' && params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
 const EVERY = 300000;
 
-const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, err: [] });
+const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, frw: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, err: [] });
 let b = fresh();
 
 // this browser's [slot, rank] for the different players count (worker/uniq.js): from a lasting random number, which
@@ -57,7 +57,7 @@ function source() {
   return clean(host) || 'direct';
 }
 
-let first = null, sent = 0, loadMs = 0, loaded = false, drove = false, peak = 0, lapCp = -1, dev = '', wallAt = 0, perfAt = 0, driveAt = 0, frzN = 0, hitN = 0, onStage = false;
+let first = null, sent = 0, loadMs = 0, loaded = false, drove = false, peak = 0, lapCp = -1, dev = '', wallAt = 0, perfAt = 0, driveAt = 0, frzN = 0, hitN = 0, onStage = false, lvl;
 const once = new Set();
 const errSeen = new Set();
 
@@ -78,7 +78,7 @@ function device(isTouch) {
 }
 
 const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
-  && ['laps', 'smash', 'misc', 'death', 'frz', 'stage', 'ad', 'tl', 'wgt'].every((k) => !Object.keys(o[k]).length)
+  && ['laps', 'smash', 'misc', 'death', 'frz', 'frw', 'stage', 'ad', 'tl', 'wgt'].every((k) => !Object.keys(o[k]).length)
   && !(loadMs && !once.has('load')) && !(loaded && !once.has('loaded')) && !(drove && !once.has('drove'));
 
 function send(leaving = false, closing = false) {
@@ -121,7 +121,7 @@ function send(leaving = false, closing = false) {
 // a bundle that did not get through goes out with the next one
 function putBack(o) {
   for (const k of ['menu', 'drive', 'km']) b[k] += o[k] || 0;
-  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'wgt', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
+  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'frw', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'wgt', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
   b.err.push(...(o.err || []));
   if (o.mp) b.mp = true;
 }
@@ -143,6 +143,21 @@ function putBack(o) {
 //   stage), kmh, at (the 250 m square)
 // The page's thread is watched by a timer every 100 ms that does nothing but note the time: a gap between
 // its ticks as long as the freeze means the thread was busy. Nothing of it runs while stats are off.
+// And in one line what each one was (`frw`, from 23 Dec 2026; Martin, of the optimizations to pick from: "2", name the
+// cause of each long freeze on /stats): "device|system|what|before|length". What: the queue's job or the program or the
+// call that took it, in the game's own words (`whatWas`); before: what had happened in the 3 s before it, noted as it
+// happens (`mark`: a jump, the graphics level, new programs, another car to the card, back from another window).
+const marks = new Map();        // what happened -> when it last did
+const words = (v, n) => String(v || '').replace(/[^A-Za-z ,:'-]+/g, ' ').replace(/ +/g, ' ').trim().slice(0, n).trim();      // (no figures: the same cause is one line)
+function whatWas(why, f) {
+  const card = f.progs > 0 ? `new shaders ${words((f.pnames || '').split(',')[0], 30)}`.trim() : f.tex > 0 ? 'new pictures' : f.car ? "another player's car" : '';
+  if (why === 'game:build') return `building: ${words(f.bwhat, 48) || 'unnamed'}`;
+  if (why === 'game:draw') return `drawing: ${card || 'nothing new'}`;
+  if (why === 'game:other') return f.net > f.js * 0.4 ? 'game code: messages from other players' : 'game code';
+  return why === 'page' ? '' : `graphics card: ${card || 'nothing new'}`;
+}
+if (on) document.addEventListener('visibilitychange', () => { if (!document.hidden) marks.set('back from another window', performance.now()); });
+
 const beat = new Float64Array(64);
 let beatI = 0;
 if (on) setInterval(() => { beat[beatI++ & 63] = performance.now(); }, 100);
@@ -203,8 +218,11 @@ function freeze(s, ms) {
     at: `${Math.floor(s.x / HEAT)},${Math.floor(s.z / HEAT)}`,
   };
   if (heap && f.heap && f.heap - heap > 30e6) facts.gc = 'yes';
+  const before = [...marks].filter(([, t]) => t > from - 3000 && t < now - 1).map(([k]) => k).sort().slice(0, 3).join(', '), was = whatWas(why, f);      // (now: the frame's figures are written over by the next)
   setTimeout(() => {
-    if (why === 'page') facts.why = `page:${caller(from, now)}`;
+    const call = why === 'page' ? caller(from, now) : '';
+    if (call) facts.why = `page:${call}`;
+    inc(b.frw, `${dev || 'other'}|${os}|${was || `page: ${facts.gc ? 'script memory cleared' : words(call, 40) || 'unknown'}`}|${before}|${facts.len}`);
     for (const [k, v] of Object.entries(facts)) inc(b.frz, `${dev || 'other'}:${k}:${v}`);
   }, 1000);
 }
@@ -296,6 +314,8 @@ export const stats = {
     }
   },
   count(k, n = 1) { if (on) inc(b.misc, k, n); },
+  // something that happens as one drives, for a freeze that comes within 3 s of it (`frw` above)
+  mark(k) { if (on) marks.set(k, performance.now()); },
   // an advert in the world seen (src/adviews.js), by its id: 'wb:v' a view, 'wb:s' seconds on screen, 'wb:u' the first view of
   // a visit, 'wb:c' a tap that opened its site
   ad(k, n = 1) { if (on) inc(b.ad, k, n); },
@@ -387,6 +407,12 @@ export const stats = {
     if (s.felt && s.raw >= 1 && s.raw < 60 && drift < 500) {
       for (const [k, t] of [['frz1', 1], ['frz3', 3]]) if (s.raw >= t && !once.has(k)) { once.add(k); inc(b.trouble, k); }
       if (frzN < 8) { frzN++; try { freeze(s, s.raw * 1000); } catch { /* never in the way of the game */ } }
+    }
+    if (s.fz) {
+      if (s.fz.progs > 0) marks.set('new shaders', s.from);
+      if (s.fz.tex > 3) marks.set('new pictures', s.from);
+      if (s.fz.car) marks.set("another player's car to the card", s.from);
+      if (s.gfx !== lvl) { if (lvl !== undefined) marks.set(s.gfx > lvl ? 'graphics level up' : 'graphics level down', now); lvl = s.gfx; }
     }
     if (s.mode === 'menu') { b.menu += dt; return; }
     if (s.mode !== 'drive') return;

@@ -30,7 +30,6 @@ import { POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
 import { furnitureUnit, layRun, placeUnits } from './furnkit.js';
 import { placeMarks } from './marks.js';
-import { TARMAC_TRY, tryTarmac } from './tarmactry.js';
 import { WEAR, TILE, wearPicture, worn } from './wear.js';
 import { turnAhead, impactPlaces } from './impacts.js';
 import { LINE_ON, createAhvenistoLine, tarmacHistory, paintAge, oldPaint } from './tarmac.js';
@@ -239,7 +238,6 @@ function kerbBump(runs) {
 }
 
 export function ahvenistoWorld(world) {
-  if (TARMAC_TRY) tryTarmac(world);
   driftTone(world); seenWorld(world);
   const places = P.map((_, i) => i);
   // the kerbs: hard ground to their far side, and the tyres rattle on them (src/race/rattle.js)

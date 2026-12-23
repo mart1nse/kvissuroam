@@ -421,5 +421,5 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   container, distance boards, stones and pine roots in the cut banks. What of it a car meets is there too (`seenSolids`).
 - The lines (`src/world/hml/marks.js`): the paddock's parking bays, dashes and a strip beside the lap. The kerbs' blue is worn off
   to a hint.
-- To try, not on: `?tarmac=1` (`src/world/hml/tarmactry.js`) lays the tarmac as the recordings show it, light grey, reddish at the
-  bridge, a newer dark stretch, mended patches and dust where cars run wide (33 and 34). Martin asked for pictures of it first.
+- Not built: the tarmac as the recordings show it, light grey with patches and dust (33 and 34). Martin saw pictures of it: "lighter is
+  not better in my view, lets leave it".

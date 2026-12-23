@@ -1,5 +1,5 @@
 // Many players online: does the picture hitch?   node tools/crowd-hitch.cjs [n=60] [secs=30] [port=5198] [touch] [top=12] [churn=2]
-//                                                 [draw] [dry] [kinds=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn|parnu|rapla] [count]
+//                                                 [draw] [dry] [kinds=1] [arrive=1] [q=fin=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn|parnu|rapla] [count]
 //
 // Martin 2026-11-24: with 55 to 78 online, desktop at 59 FPS and the top level, "late frames 1 per 2 s,
 // longest 67 ms". Needs the dev server (npx vite --port 5198). No game server: the page's WebSocket is a fake
@@ -23,6 +23,9 @@
 //   count      (with draw) what the graphics card is given a frame while recording: draw calls and triangles by the
 //              picture drawn into (the frame, the sun's shadow, the car's look round ...), and the other players'
 //              cars' part of it (Martin, 19 Dec 2026, Rapla with a crowd: "seems a bit hitchy", the card at its limit)
+//   arrive=1   nobody is there at first: the n drivers come onto the grid one after another, a second apart, each kind of
+//              car among them, and when the last is in, their race starts, us in it (Martin, 23 Dec 2026: a nightly
+//              rehearsal of 30 cars arriving at Rapla's KART; q=fin=1 more of the page's address)
 //   city=rapla the crowd on Rapla's KART lap at the top level with the richer look (its lap is 512 points, about 2 m
 //              apart, laid out five times over, the line at point 1700 again)
 const { chromium, devices } = require('playwright');
@@ -30,7 +33,7 @@ const { stretches } = require('./freeze-profile.cjs');
 
 const CARS = ['impreza', 'f40', 'w201', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4', 'bz4x', 'crv', 'mazda6', 'focus', 'lfa', 'murcielago'];   // (the Focus WRC since it went live, 30 Nov; the LFA, 6 Dec; the Murciélago, 8 Dec)
 
-async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2, draw = false, shot = '', race = 0, onlook = false, slowLink = 0, menu = false, fly = 0, dry = false, settle = -1, kinds = 0, city = '', count = false } = {}) {
+async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2, draw = false, shot = '', race = 0, onlook = false, slowLink = 0, menu = false, fly = 0, dry = false, settle = -1, kinds = 0, city = '', count = false, arrive = 0, q = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 } : { viewport: draw && !dry ? { width: 480, height: 270 } : { width: 1280, height: 720 } });
@@ -128,7 +131,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : RPL ? '../src/race/rapla.json' : '../src/race/track.json'))).pts;
     if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
     if (PRN || RPL) { const Q = P, n = Q.length; P = Array.from({ length: (RPL ? 5 : 2) * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
-    await p.addInitScript(([P, N, CARS, CHURN, RACE, KINDS, ONLOOK]) => {
+    await p.addInitScript(([P, N, CARS, CHURN, RACE, KINDS, ONLOOK, ARRIVE]) => {
       const I0 = 1700;
       let seq = 0;
       const bots = [];
@@ -136,7 +139,8 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
       const mk = (k) => {
         const id = `bot${seq++}`;
         // a pack around us (16 to 130 m), the rest spread round the lap
-        const pack = k < 8, at = pack ? 8 + k * 7 : Math.round(Math.random() * (P.length - 120)) + 60;
+        // (arrive: all of them on the grid behind and ahead of us, two abreast, some 5 m a row)
+        const pack = ARRIVE > 0 || k < 8, at = ARRIVE ? 2 + (k >> 1) * 2.5 : pack ? 8 + k * 7 : Math.round(Math.random() * (P.length - 120)) + 60;
         // (kinds: everybody starts in the first `kinds` kinds of car, and the others arrive one by one in the pack
         // as its drivers change cars: what a kind of car first met while playing costs)
         // (each with a number plate of their own, 25 Nov: a picture per car on the page)
@@ -144,9 +148,11 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
         // the LFA added on 6 Dec, steps of 7 gave all sixty one of two kinds, and the other twelve arrived one by one
         // inside the measured half minute, each sending its pictures to the graphics card then: a step with no
         // factor in common with the number of kinds, 7 as long as that holds)
-        return { id, name: `Driver${String(seq).padStart(3, '0')}`, car: CARS[(seq * STRIDE) % (KINDS || CARS.length)], pl: `${String(100 + (seq % 900))} ÄBC`, w: 'map', pack, at, speed: pack ? 6 : 12 + (seq % 5) * 3, ph: Math.random() * 6 };
+        return { id, name: `Driver${String(seq).padStart(3, '0')}`, car: CARS[(seq * STRIDE) % (KINDS || CARS.length)], pl: `${String(100 + (seq % 900))} ÄBC`, w: 'map', pack, at, speed: ARRIVE ? 0 : pack ? 6 : 12 + (seq % 5) * 3, ph: Math.random() * 6 };
       };
       for (let k = 0; k < N; k++) bots.push(mk(k));
+      // (arrive: who has come so far; window.__come lets them start coming, once the test is recording)
+      const here = [];
       const pub = (o) => ({ id: o.id, name: o.name, car: o.car, pl: o.pl, w: o.w });
       class FakeWS {
         constructor() {
@@ -156,41 +162,51 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
             this.readyState = 1;
             this.onopen?.();
             const msg = (m) => this.onmessage?.({ data: JSON.stringify(m) });
-            msg({ t: 'welcome', id: 'me', players: bots.map(pub) });
+            msg({ t: 'welcome', id: 'me', players: ARRIVE ? [] : bots.map(pub) });
             const t0 = performance.now();
             let lastChurn = 0, step = 0;
             this.timer = setInterval(() => {
               const t = (performance.now() - t0) / 1000;
               const g = window.__game;
               const out = [];
-              for (const o of bots) {
+              if (ARRIVE && window.__come) {
+                this.c0 ??= t;
+                while (here.length < N && t - this.c0 > here.length * ARRIVE) { const o = bots[here.length]; here.push(o); msg({ t: 'join', ...pub(o) }); }
+                // (the last is in: three seconds on, their race, its lights out eight seconds later)
+                if (here.length === N && !this.raced && t - this.c0 > N * ARRIVE + 3) {
+                  this.raced = true;
+                  const g = Date.now() + 8000;
+                  msg({ t: 'race', r: { id: 1, on: true, seed: 1, tGrid: Date.now(), tGreen: g, racers: [{ id: 'me', name: 'Tester', car: 'm3' }, ...here.map((o) => ({ id: o.id, name: o.name, car: o.car }))], vote: { kind: 'none', ids: [], need: 1 } } });
+                }
+              }
+              for (const o of ARRIVE ? here : bots) {
                 if (o.w !== 'map') continue;
-                const f = o.pack ? I0 + o.at + 6 + 5 * Math.sin(t * 0.25 + o.ph) : I0 + o.at + (t * o.speed) / 2.045;
+                const f = ARRIVE ? I0 + o.at : o.pack ? I0 + o.at + 6 + 5 * Math.sin(t * 0.25 + o.ph) : I0 + o.at + (t * o.speed) / 2.045;
                 const i = Math.floor(f) % P.length, j = (i + 1) % P.length, u = f - Math.floor(f);
                 const x = P[i][0] + (P[j][0] - P[i][0]) * u, z = P[i][1] + (P[j][1] - P[i][1]) * u;
-                const yaw = Math.atan2(P[j][0] - P[i][0], -(P[j][1] - P[i][1])), side = ((o.at % 3) - 1) * 2.5;
+                const yaw = Math.atan2(P[j][0] - P[i][0], -(P[j][1] - P[i][1])), side = ARRIVE ? (bots.indexOf(o) & 1 ? 2 : -2) : ((o.at % 3) - 1) * 2.5;
                 const y = g?.world?.heightAt ? g.world.heightAt(x, z) : 0;
                 // (the pack slides now and then, as people do: tyre marks, smoke and squeal for their cars)
-                const sl = o.pack && Math.sin(t * 0.7 + o.ph * 3) > 0.4 ? 1 : 0;
+                const sl = !ARRIVE && o.pack && Math.sin(t * 0.7 + o.ph * 3) > 0.4 ? 1 : 0;
                 out.push([o.id, [x + Math.cos(yaw) * side, z + Math.sin(yaw) * side, y, yaw, 0, 0, Math.sin(yaw) * o.speed, -Math.cos(yaw) * o.speed, 0.1 * sl, 0, 0, 0, 0.6 + 0.4 * sl, 0, 4000 + 2500 * sl, 3 * sl, 0.3 * sl, 0.8 * sl, 0.4 * sl, 0.9 * sl, 4, Date.now() % 60000], 20]);
               }
               msg({ t: 'S', b: out });
               // a race vote filling up, one vote a second, then over (each vote changes every row's mark in the list)
               // or (race=N) a race of N under way, us in it (onlook: not), as the server tells it: started 10 s ago
-              if (RACE && !this.raced) {
+              if (RACE && !ARRIVE && !this.raced) {
                 this.raced = true;
                 const g = Date.now() - 10000;
                 const racers = [...(ONLOOK ? [] : [{ id: 'me', name: 'Tester', car: 'm3' }]), ...bots.slice(0, RACE - (ONLOOK ? 0 : 1)).map((o) => ({ id: o.id, name: o.name, car: o.car }))];
                 msg({ t: 'race', r: { id: 1, on: true, seed: 1, tGrid: g - 10000, tGreen: g, racers, vote: { kind: 'none', ids: [], need: 1 } } });
               }
               const vt = Math.floor(t) % 20;
-              if (!RACE && vt !== this.vt) {
+              if (!RACE && !ARRIVE && vt !== this.vt) {
                 this.vt = vt;
                 const ids = vt < 12 ? bots.slice(0, vt).map((o) => o.id) : [];
                 msg({ t: 'race', r: { id: 1, on: false, racers: [], vote: { kind: ids.length ? 'start' : 'none', ids, need: 12 } } });
               }
               // a full server: people come and go, change cars, step into the garage, get watched
-              if (CHURN > 0 && t - lastChurn >= CHURN) {
+              if (CHURN > 0 && !ARRIVE && t - lastChurn >= CHURN) {
                 lastChurn = t; step++;
                 const r = step % 4;
                 if (r === 0 || r === 2) {       // one leaves, another joins (the pack stays a pack)
@@ -222,8 +238,8 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
         close() { clearInterval(this.timer); this.readyState = 3; }
       }
       window.WebSocket = FakeWS;
-    }, [P, n, CARS, churn, race, kinds, onlook]);
-    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : RPL ? '?city=rapla&nointro' : ''}`, { timeout: 180000 });
+    }, [P, n, CARS, churn, race, kinds, onlook, arrive]);
+    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : RPL ? '?city=rapla&nointro' : ''}${q ? `${TLN || PRN || RPL ? '&' : '?'}${q}` : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     const I0 = 1700, yaw0 = Math.atan2(P[I0 + 1][0] - P[I0][0], -(P[I0 + 1][1] - P[I0][1]));
     // menu: as a player comes in, the menu's warm-up frames first, then DRIVE where the game puts the car
@@ -246,7 +262,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     await cdp.send('Profiler.start');
     const linksBefore = await p.evaluate(() => __links.length);
-    const tStart = await p.evaluate(() => { window.__rec = true; return performance.now(); });
+    const tStart = await p.evaluate(() => { window.__rec = true; window.__come = true; return performance.now(); });
     // fly: our car drives the lap from where it stands, `fly` metres a frame, the crowd all round the lap
     if (fly) await p.evaluate(([P, I0, step]) => { __fly([...P.slice(I0), ...P.slice(0, I0)], step); }, [P, I0, fly]);
     // (count: every piece three.js draws while recording, by the picture it goes into and whether it is another player's car)
@@ -324,7 +340,7 @@ module.exports = { crowd, summarise, report };
 if (require.main === module) {
   const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
   (async () => {
-    const r = await crowd({ city: arg('city', ''), port: +arg('port', 5198), n: +arg('n', 60), secs: +arg('secs', 30), touch: process.argv.includes('touch'), churn: +arg('churn', 2), draw: process.argv.includes('draw'), shot: arg('shot', ''), race: +arg('race', 0), onlook: process.argv.includes('onlook'), slowLink: +arg('slowLink', 0), menu: process.argv.includes('menu'), fly: +arg('fly', 0), dry: process.argv.includes('dry'), settle: +arg('settle', -1), kinds: +arg('kinds', 0), count: process.argv.includes('count') });
+    const r = await crowd({ city: arg('city', ''), port: +arg('port', 5198), n: +arg('n', 60), secs: +arg('secs', 30), touch: process.argv.includes('touch'), churn: +arg('churn', 2), draw: process.argv.includes('draw'), shot: arg('shot', ''), race: +arg('race', 0), onlook: process.argv.includes('onlook'), slowLink: +arg('slowLink', 0), menu: process.argv.includes('menu'), fly: +arg('fly', 0), dry: process.argv.includes('dry'), settle: +arg('settle', -1), kinds: +arg('kinds', 0), count: process.argv.includes('count'), arrive: +arg('arrive', 0), q: arg('q', '') });
     if (r.errs.length) console.log('PAGE ERRORS', r.errs.slice(0, 5));
     if (r.drawn) {
       const f = r.drawn.frames || 1;

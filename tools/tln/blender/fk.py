@@ -340,12 +340,13 @@ def bent(pts, n=3):
     return out + [tuple(pts[-1])]
 
 
-def kart(k, y, seed=0, fine=1):
-    """A rental kart, forward along a: its bumper all round, tubes, tray, seat, wheel, engine and four slicks; black, white and orange."""
-    B, W, Oc = 0x2c2e35, 0xeceae6, ORANGE; n = 6 if fine else 4
+def kart(k, y, seed=0, fine=1, paint=(0x2c2e35, 0xeceae6, ORANGE)):
+    """A rental kart, forward along a: its bumper all round, tubes, tray, seat, wheel, engine and four slicks; black, white and orange
+    (paint: another track's: bumpers, panels, stripes)."""
+    B, W, Oc = paint; n = 6 if fine else 4
     hull(k, [(0.62, -0.5), (0.98, -0.36), (1.04, 0.0), (0.98, 0.36), (0.62, 0.5)], y + 0.07, y + 0.24, B, 0.05)              # nose
     hull(k, [(0.55, -0.24), (0.93, -0.2), (0.97, 0.0), (0.93, 0.2), (0.55, 0.24)], y + 0.235, y + 0.262, W, 0.015); k.face('plaster', [(0.45, -0.17, y + 0.52), (0.45, 0.17, y + 0.52), (0.78, 0.19, y + 0.27), (0.78, -0.19, y + 0.27)], W, (0.5, 0, 1)); k.face('plaster', [(0.45, -0.17, y + 0.5), (0.45, 0.17, y + 0.5), (0.74, 0.19, y + 0.25), (0.74, -0.19, y + 0.25)], 0x55585e, (-0.5, 0, -1))
-    letters(k, str((seed * 7 + 3) % 24 + 1), 0, 0, 0.2, 0x2a2c33, lambda s, h: (0.65 - h * 0.8, s, y + 0.376 + h * 0.6), (0.5, 0, 1))
+    letters(k, str((seed * 7 + 3) % 24 + 1), 0, 0, 0.2, 0x2a2c33, lambda s, h: (0.65 - h * 0.8, -s, y + 0.376 + h * 0.6), (0.5, 0, 1))
     for s in (-1, 1):
         hull(k, [(-0.42, s * 0.46), (-0.36, s * 0.68), (0.3, s * 0.7), (0.4, s * 0.62), (0.4, s * 0.46)], y + 0.06, y + 0.25, B, 0.04)
         k.face('plaster', [(-0.3, s * 0.665, y + 0.257), (0.3, s * 0.675, y + 0.257), (0.33, s * 0.6, y + 0.257), (-0.33, s * 0.59, y + 0.257)], Oc, (0, 0, 1)); k.face('plaster', [(-0.32, s * 0.703, y + 0.11), (0.26, s * 0.713, y + 0.11), (0.24, s * 0.713, y + 0.19), (-0.32, s * 0.703, y + 0.19)], W, (0, s, 0))

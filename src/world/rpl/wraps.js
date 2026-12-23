@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { addTyreWall } from '../../cars/tyrewall.js';
 import { haze } from '../../still.js';
 import { PIECE_FX } from './grassfx.js';
+import { RPL_PREVIEW } from '../../city.js';
 
 export const WRAP_R = 0.42, WRAP_H = 0.8;
 // the track's things mirroring the place (the film here, the black tyres and the lamp posts in kart.js and lamps.js)
@@ -41,8 +42,16 @@ const ridge = (x) => 1 - Math.abs(Math.sin(x));         // a sharp fold's profil
 
 // the fine shape: S round, the body RB rings high, the top RT rings in to the knot. P: the pleats of the gathered top.
 // oval: two stacks side by side in one film, their middles `oval` m either side of the block's (along x)
+// Behind ?fin=1 (RICH; Martin, 23 Dec 2026, of the ideas for the track: "enrichment: do 1, 2, 3, 4 ...") the film ends a hand over
+// the ground in a rolled, wavy edge with the lowest tyre's tread under it, hangs in deeper folds, and two black straps are drawn
+// tight round it, each with its buckle; the same places, sizes and triangles, or a few more.
+const RICH = RPL_PREVIEW, STRAPS = [0.25, 0.56], STRAP_W = 0.017;
 function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
-  const rnd = rndOf(seed);
+  const rnd = rndOf(seed), rich = RICH && RB >= 12, dy = WRAP_H / RB;
+  // (where the rows run: as evenly as before, but for four at each strap's edges; kinds: which strap a row is of)
+  const ys = Array.from({ length: RB + 1 }, (_, j) => j * dy), strapOf = new Int8Array(RB + 1).fill(-1);
+  if (rich) STRAPS.forEach((y0, k) => { const j0 = Math.round(y0 / dy - 1.5); [-1, -0.8, 0.8, 1].forEach((q, i) => { ys[j0 + i] = y0 + q * STRAP_W; if (i === 1 || i === 2) strapOf[j0 + i] = k; }); });
+  const hem = [rnd() * 6.283, rnd() * 6.283], edge = (th) => 0.078 + 0.016 * Math.sin(th * 3 + hem[0]) + 0.011 * Math.sin(th * 7 + hem[1]);
   // (how much further out than a round bundle's the skin is, looking the way th)
   const out = (th) => { if (!oval) return 1; const c = Math.abs(Math.cos(th)), sn = Math.abs(Math.sin(th)), t = sn > 1e-6 ? WRAP_R / sn : Infinity; return (t * c <= oval ? t : oval * c + Math.sqrt(WRAP_R * WRAP_R - oval * oval * sn * sn)) / WRAP_R; };
   // the tyres a little off each other, and each a touch wider or narrower
@@ -50,10 +59,11 @@ function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
   // the long creases: [where round, lean, where up, how long, how wide (rad), how high (m)]
   const folds = Array.from({ length: 26 }, () => [rnd() * 6.283, (rnd() - 0.5) * 2.6, 0.1 + rnd() * 0.65, 0.1 + rnd() * 0.3, 0.06 + rnd() * 0.09, (rnd() < 0.3 ? -1 : 1) * (0.012 + rnd() * 0.02)]);
   // the film bunched in pleats round it, sagging: [how high up, where round, how far round (rad), sag (m), how thick (m), how high (m)]
-  const pleats = Array.from({ length: 14 }, () => [0.08 + rnd() * 0.66, rnd() * 6.283, 0.5 + rnd() * 1.3, 0.01 + rnd() * 0.05, 0.014 + rnd() * 0.012, 0.008 + rnd() * 0.012]);
+  const pleats = Array.from({ length: 14 }, () => [0.08 + rnd() * 0.66, rnd() * 6.283, 0.5 + rnd() * 1.3, (rich ? 0.03 : 0.01) + rnd() * (rich ? 0.08 : 0.05), 0.014 + rnd() * 0.012, 0.008 + rnd() * 0.012]);
   const ph = [rnd() * 6.283, rnd() * 6.283, rnd() * 6.283];
   const rows = [];                      // each row: S points [x, y, z, shade]
-  const body = (th, y) => {
+  // (kind: 0 film, 1 the bare tyre under its edge, 2 the edge itself rolled up, 3 and up a strap)
+  const body = (th, y, kind = 0) => {
     const t = Math.min(TYRES - 1e-6, y / (WRAP_H / TYRES)), k = Math.floor(t), f = t - k;
     // a tyre's shoulder under the film (the film bridges the groove between two tyres)
     const bulge = Math.pow(Math.sin(Math.PI * f), 0.5), prof = 0.935 + 0.065 * bulge;
@@ -76,17 +86,30 @@ function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
     d += 0.004 * ridge(th * 9 + 6 * Math.sin(y * 7 + ph[0]) + ph[1]) * (0.4 + 0.6 * Math.sin(y * 5 + th * 2 + ph[2]) ** 2);
     const foot = Math.max(0, 1 - y / 0.09);
     d += foot * foot * (0.012 + 0.014 * ridge(th * 6 + ph[0]));
+    let shade = Math.max(0.55, Math.min(1.1, 0.9 + d * 11 - (1 - bulge) * 0.22 - foot * 0.2));
+    if (kind === 1) { const block = Math.round(th / 6.283185 * S) % 2; d = -0.02 + 0.007 * block; shade = 0.05 + 0.05 * block; }
+    else if (kind === 2) { d += 0.013; shade = Math.min(1.12, shade + 0.12); }
+    else if (kind > 2) {
+      let q = th - hem[kind - 3] * 0.7; q -= Math.round(q / 6.283185) * 6.283185;
+      const buckle = Math.abs(q) < 4 / S;
+      d = d * 0.35 - 0.006 + (buckle ? 0.018 : 0); shade = buckle ? 0.42 : 0.07;
+    } else if (rich) for (const y0 of STRAPS) { const e = Math.abs(y - y0) - STRAP_W; if (e < 0.05) { const f = 1 - Math.max(0, e) / 0.05; d -= 0.009 * f * f; shade -= 0.16 * f * f; } }       // (the film drawn in at a strap)
     const r = WRAP_R * out(th) * prof * (a[2] + (b[2] - a[2]) * w) + d;
-    const shade = Math.max(0.55, Math.min(1.1, 0.9 + d * 11 - (1 - bulge) * 0.22 - foot * 0.2));
     return [Math.cos(th) * r + a[0] + (b[0] - a[0]) * w, y, Math.sin(th) * r + a[1] + (b[1] - a[1]) * w, shade, th / 6.283185, y / WRAP_H * 0.9];
   };
-  for (let j = 0; j <= RB; j++) rows.push(Array.from({ length: S }, (_, i) => body(i / S * 6.283185, WRAP_H * j / RB)));
+  // (under the film's edge: one row of the tyre on the ground, one half way where there is a row for it, one right under the edge)
+  const lip = rich ? Math.max(2, Math.round(0.078 / dy)) : -1;
+  for (let j = 0; j <= RB; j++) rows.push(Array.from({ length: S }, (_, i) => {
+    const th = i / S * 6.283185;
+    if (j < lip) return body(th, j === lip - 1 ? edge(th) - 0.004 : ys[j] * 0.7, 1);
+    return j === lip ? body(th, edge(th), 2) : body(th, ys[j], strapOf[j] < 0 ? 0 : 3 + strapOf[j]);
+  }));
   // the bottom (Martin 14 Dec 2026, of one knocked over: "the wrapped tire stacks are bottomless"): the film turned in
   // under the lowest tyre, the tyre's black side and its hole inside that
   {
     const foot = rows[0], c0 = off[0];
     const under = (q, y, shade) => Array.from({ length: S }, (_, i) => [c0[0] + (foot[i][0] - c0[0]) * q, y, c0[1] + (foot[i][2] - c0[1]) * q, shade, foot[i][4], 0]);
-    rows.unshift(under(0.01, 0.05, 0.08), under(0.5, 0.05, 0.1), under(0.52, 0.0, 0.26), under(0.8, 0.0, 0.3), under(0.83, 0.0, 0.7));
+    rows.unshift(under(0.01, 0.05, 0.08), under(0.5, 0.05, 0.1), under(0.52, 0.0, rich ? 0.16 : 0.26), under(0.8, 0.0, rich ? 0.12 : 0.3), under(0.83, 0.0, rich ? 0.1 : 0.7));
   }
   // the top: over the top tyre's rounded shoulder, flat across its side, down a little into its hole, up to the knot
   const top = off[TYRES], rim = rows[rows.length - 1];
@@ -133,7 +156,7 @@ function thinned(g, C, keep, step) {
 // the plain shape: a drum with a shoulder, the film's end tucked down its middle, and a dark bottom
 function plainShape(S) {
   const ring = (r, y, shade, v) => Array.from({ length: S }, (_, i) => { const th = i / S * 6.283185; return [Math.cos(th) * r, y, Math.sin(th) * r, shade, th / 6.283185, v]; });
-  return mesh([ring(0.004, 0.03, 0.08, 0), ring(WRAP_R * 0.5, 0, 0.26, 0), ring(WRAP_R * 0.82, 0, 0.3, 0), ring(WRAP_R + 0.012, 0, 0.66, 0), ring(WRAP_R, 0.1, 0.88, 0.11), ring(WRAP_R, WRAP_H - 0.03, 0.92, 0.87), ring(WRAP_R - 0.05, WRAP_H + 0.025, 0.95, 0.95),
+  return mesh([ring(0.004, 0.03, 0.08, 0), ring(WRAP_R * 0.5, 0, 0.26, 0), ring(WRAP_R * 0.82, 0, RICH ? 0.12 : 0.3, 0), ...(RICH ? [ring(WRAP_R - 0.02, 0, 0.09, 0), ring(WRAP_R - 0.02, 0.072, 0.07, 0.08), ring(WRAP_R + 0.01, 0.076, 0.95, 0.09)] : [ring(WRAP_R + 0.012, 0, 0.66, 0)]), ring(WRAP_R, 0.1, 0.88, 0.11), ring(WRAP_R, WRAP_H - 0.03, 0.92, 0.87), ring(WRAP_R - 0.05, WRAP_H + 0.025, 0.95, 0.95),
     ring(0.22, WRAP_H + 0.02, 0.84, 1.1), ring(0.1, WRAP_H - 0.1, 0.55, 1.2), ring(0.004, WRAP_H - 0.14, 0.45, 1.3)], S);
 }
 
@@ -479,10 +502,10 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
     W,
     *build(group, h) {
       const mat = plastic ? new THREE.MeshLambertMaterial({ vertexColors: true }) : yield* filmMaterial(phone);
-      const g = plastic ? plasticShape() : phone ? fineShape(18, 6, 3, 10, BLOCK_HALF / sc, 19) : fineShape(40, 16, 5, 18, BLOCK_HALF / sc, 19);
+      const g = plastic ? plasticShape() : phone ? fineShape(18, 6, 3, 10, BLOCK_HALF / sc, 19) : fineShape(40, RICH ? 22 : 16, 5, 18, BLOCK_HALF / sc, 19);
       yield;
       // (the fine shape's rows: 5 under it, 17 up its side, 5 over its top; 480 triangles of its 2080)
-      const far = !LOD ? g : phone ? thinned(g, 19, [0, 4, 5, 7, 9, 11, 13, 14], 2) : thinned(g, 41, [0, 4, 5, 8, 11, 14, 17, 19, 21, 22, 23, 24, 26], 2);
+      const far = !LOD ? g : phone ? thinned(g, 19, [0, 4, 5, 7, 9, 11, 13, 14], 2) : thinned(g, 41, RICH ? [0, 5, 6, 7, 9, 10, 15, 18, 24, 27, 28, 30, 32] : [0, 4, 5, 8, 11, 14, 17, 19, 21, 22, 23, 24, 26], 2);      // (RICH: the tyre under the film's edge kept, the straps' rows left out)
       if (LOD) yield;
       im = new THREE.InstancedMesh(far, mat, n);
       if (LOD) {

@@ -2021,7 +2021,7 @@ it did.
   nearest stem, hedge, fence, lamp or sign stands is in the ground mask's fourth channel (nothing used it), as the walls' distance is
   in its second, and the ground's program lays shade, old leaves and grass no mower reaches there, and dirt along a wall on paving.
   No picture, sampler, program or drawing more. A list of things that comes by a file of its own says where they stand with
-  `feetBy((sector, line) => ...)`; the car meets nothing of it. A wood's own floor keeps its litter (`gLitter`).
+  `feetBy((sector, line) => ...)`, and `feetCame` with the same function when the file is in; the car meets nothing of it. A wood's own floor keeps its litter (`gLitter`).
 - The sun's kept shadow (`src/shadowcache.js`, `CALM_SHADOW`; `&calmshadow=0`) drawn a share a frame: when its box moves, a second
   kept buffer takes the still casters in three frames (`&shadowparts=`; a phone two, an older iPhone one) while the old one stays on
   the screen, then the two change places; every two seconds, not twice a second, while nothing is built or moves. Phones keep theirs
@@ -2032,6 +2032,7 @@ it did.
   the worker paints that list and does the mask's passes (`groundmask.js`, plain functions both use). So a new thing painted in roadtex.js
   uses only the canvas calls `Strokes` knows (it throws at another), and a new pass of the mask goes into `groundmask.js` and into
   both `maskSteps` and `wholeMask`. Behind a loading bar, and in a browser whose workers cannot paint, the page does it itself.
+  `node tools/ground-worker-test.mjs` (dev server, a minute a city) holds that both ways paint the same pictures.
 - `node tools/look-test.mjs only=builtUp,builtUpPhone` draws both ways after a change to the finish.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

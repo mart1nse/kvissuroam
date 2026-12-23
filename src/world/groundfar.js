@@ -9,9 +9,9 @@
 import * as THREE from 'three';
 import { SQUARE_WORKER } from '../city.js';
 
-const SILENT = 20000;
+const SILENT = 20000, IDLE = 30000;             // (ms)
 const asked = new Map();
-let worker = null, id = 0, off = !SQUARE_WORKER || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined';
+let worker = null, rest = 0, id = 0, off = !SQUARE_WORKER || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined';
 export const farSquares = { get on() { return !off; }, done: 0, ms: 0, waited: 0, dropped: 0, get waiting() { return asked.size; } };
 
 function giveUp(why) {
@@ -30,6 +30,9 @@ function start() {
     if (data.err) { giveUp(data.err); if (a) a.got = null; return; }
     farSquares.done++; farSquares.ms += data.ms; if (a) farSquares.waited += performance.now() - a.t; if (a?.dropped) farSquares.dropped++;
     if (a && !a.dropped) a.got = data; else { data.cover.close(); data.tone.close(); }
+    // (nothing asked for a while: the worker goes, its canvases and its page's memory with it, and is started again when wanted)
+    clearTimeout(rest);
+    rest = setTimeout(() => { if (!asked.size) { worker?.terminate(); worker = null; } }, IDLE);
   };
 }
 // Hands a square over; the answer's `got` is undefined until it comes, then { px, cover, tone } or null (paint it yourself).
@@ -44,7 +47,13 @@ export function askSquare(q, transfer) {
   } catch (err) { giveUp(err); a.got = null; }
   return a;
 }
-export function waitedOut(a) { if (a.got === undefined && performance.now() - a.t > SILENT) { giveUp('no answer'); a.got = null; } }
+// (asked every frame while waiting: only time in which frames ran counts, not a tab in the background or a phone asleep)
+export function waitedOut(a) {
+  if (a.got !== undefined) return;
+  const t = performance.now();
+  a.quiet = (a.quiet || 0) + Math.min(200, t - (a.last ?? t)); a.last = t;
+  if (a.quiet > SILENT) { giveUp('no answer'); a.got = null; }
+}
 
 // a picture from the worker as the ground's program reads it (roadtex.js `texture`); its page copy goes once it is on the card
 export function squareTexture(bitmap, mips) {

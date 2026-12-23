@@ -6,8 +6,9 @@
 //  - It is a channel of the ground's mask that nothing used (a texel a metre, 0 at the thing to 255 from 2.2 m on, the walls' own
 //    measure): no picture, program, drawing or read of a picture more away from such a place; two reads of the noise at one.
 //  - Written once, when the square's mask is made in the work queue, from the lists the square came with. What comes by another
-//    file (the measured garden fences of Pärnu and Rapla, the lamps and signs) says so with `feetBy(fn)`; a file that is late
-//    only leaves its things without. Nothing the car meets.
+//    file (the measured garden fences of Pärnu and Rapla, the lamps and signs) says so with `feetBy(fn)`, and with
+//    `feetCame(fn)` when the file is in: the squares made before it, those round the start, get its things then (not a phone's,
+//    whose page has let the mask go by then). Nothing the car meets.
 import { GROUND_FEET } from '../city.js';
 import { BUSH, FENCE, cells, stems, stretch } from './groundmask.js';
 
@@ -15,6 +16,9 @@ export const FEET = { value: GROUND_FEET ? 1 : 0 };
 const more = [];
 // fn(sector, line): line(ax, az, bx, bz, half) for each thing that stands in the square, `half` its half thickness (m)
 export function feetBy(fn) { if (GROUND_FEET) more.push(fn); }
+let again = null;
+export function feetCame(fn) { again?.(fn); }
+export function onFeetCame(f) { again = f; }                // (terrain.js: over the squares whose mask is up)
 
 const LOT = 600;
 // The square's own things into `px` (RGBA, `n` a side, a metre each), some hundreds at a time; `late` as jobs.late, `lost` true when

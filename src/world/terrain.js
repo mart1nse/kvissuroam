@@ -16,9 +16,9 @@ import { occlude } from '../occlude.js';
 import { TOWN } from './townfine.js';
 import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
-import { FEET, feetFor, feetSteps } from './feet.js';
+import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
-import { BAND, FOOT_M, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
+import { BAND, FOOT_M, stretch, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
@@ -1077,18 +1077,20 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               #ifdef TOOME_FLOOR
                 ftS *= 1.0 - 0.6 * tfW;
               #endif
-              float ftL = min(0.14, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));     // (the photo's own shade, never paler than lit grass)
+              float ftL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+              vec3 ftT = diffuseColor.rgb / max(ftL, 0.01);       // (half its own tint: on a lilac square the grass's straight green stood out as yellow)
+              ftL = min(0.14, ftL);                                // (the photo's own shade, never paler than lit grass)
               // the grass no mower reaches, out to some 1.3 m: the field's own blades (uMeadow) with their gaps, greener
               float ftG = ftS * (1.0 - smoothstep(0.8, 1.6, min(fW + 0.25, fT) + 1.3 * ftN));
               if (ftG > 0.0) {
                 float gr = dot(texture2D(uMeadow, vWxz / 1.7 + 0.37).rgb, vec3(0.2126, 0.7152, 0.0722)) / max(dot(uMeadowMean, vec3(0.2126, 0.7152, 0.0722)), 0.004);
-                diffuseColor.rgb = mix(diffuseColor.rgb, ftL * vec3(0.95, 1.12, 0.45) * clamp(gr * gr * 1.25, 0.12, 2.6), 0.8 * ftG * ftK);
+                diffuseColor.rgb = mix(diffuseColor.rgb, ftL * mix(vec3(0.95, 1.12, 0.45), ftT, 0.5) * clamp(gr * gr * 1.25, 0.12, 2.1), 0.8 * ftG * ftK);
               }
               // old leaves, needles and bare earth at a stem's or a fence's foot, less along a wall (the wood floor's litter)
               float ftE = ftS * (1.0 - smoothstep(0.3, 0.95, min(fW + 0.45, fT) + 1.0 * ftN));
               if (ftE > 0.0) {
                 vec3 le = clamp(texture2D(uWoodFloor, vWxz / 2.3).rgb / max(uWoodMean, vec3(0.004)), 0.0, 2.6);
-                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.12, 0.98, 0.66) * (0.72 * ftL + 0.016) * le, 0.8 * ftE * ftK);
+                diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.12, 0.98, 0.66), ftT, 0.3) * (0.72 * ftL + 0.016) * le, 0.8 * ftE * ftK);
               }
               // dirt blown to a wall's or a post's foot on what is paved
               float ftD = max(paved, loose) * (1.0 - smoothstep(0.1, 0.65, min(fW, fT + 0.1) + 0.9 * ftN));
@@ -1600,6 +1602,16 @@ export function createTerrain(world, renderer, opts) {
   // (the sectors whose mask is up, for the water: world.onGroundMask says when one comes or goes)
   const masked = new Set();
   world.eachGroundMask = (fn) => { for (const q of masked) fn(q.sx, q.sz, q.mask); };
+  // (things that came by a file of their own after a square's mask was made: feet.js `feetCame`)
+  if (FEET_ON) onFeetCame((fn) => {
+    for (const s of masked) jobs.add(() => {
+      const tex = s.mask?.tex, px = tex?.image.data, n = meta.surface.n;
+      if (!px || n !== Math.round(s.x1 - s.x0)) return;
+      let some = false;
+      fn(s, (ax, az, bx, bz, half) => { some = true; stretch(px, n, s.x0, s.z0, ax, az, bx, bz, half); });
+      if (some) { tex.needsUpdate = true; jobs.upload(tex); }
+    }, 'feet');
+  });
   function releaseMask(s) {
     const m = s.mask;
     if (!m || --m.refs > 0) return;

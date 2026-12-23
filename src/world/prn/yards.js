@@ -15,7 +15,7 @@ import { createPartCopies } from '../partkit.js';
 import { onFences } from '../breakfence.js';
 import { haze } from '../../still.js';
 import { TOWN } from '../townfine.js';
-import { feetBy } from '../feet.js';
+import { feetBy, feetCame } from '../feet.js';
 
 export const YARDS = TOWN_FINE && !(typeof location !== 'undefined' && /[?&]yards=0/.test(location.search));
 
@@ -56,10 +56,12 @@ export function yardLines() {
       for (let i = 0; i < n; i++, o += 5) { x += dv.getInt16(o, true); z += dv.getInt16(o + 2, true); p[i * 3] = x / 100; p[i * 3 + 1] = z / 100; p[i * 3 + 2] = dv.getUint8(o + 4) / 50; }
       lines.push({ kind, x: v, p });
     }
-    return (have = lines);
+    have = lines;
+    feetCame(feetOf);
+    return lines;
   });
 }
-// (the ground under them, src/world/feet.js: a square made ready before the file came goes without. Each line's box first:
+// (the ground under them, src/world/feet.js: the squares made ready before the file came get theirs when it does. Each line's box first:
 // the 18,000 lines' corners were walked for every square)
 let have = null, boxes = null;
 function boxAll(lines) {

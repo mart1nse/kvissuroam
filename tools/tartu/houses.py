@@ -455,6 +455,29 @@ def tallinn_word(h):
     return [*reg[:3], ['puit' if lot > (0.62 if timber else 1 if flats else 0.91) else 'krohv'], *reg[4:]]
 
 
+def of_its_size(h, k):
+    """The kind of one of Tallinn's older houses once its size is looked at: a works hall, a school or a block is no wooden cottage, whatever its street is."""
+    reg, e, A, age = h['reg'] or [0, 0, 0, [], []], h['eaves'], h['area'], h['age']
+    if h['young'] or h['tyyp'] == '20' or h['tags'].get('building:material') or k == 'funkis':
+        return k
+    town = h.get('part') in ('old', 'centre', 'wood')
+    timber = any(q in w for q in ('puit', 'palk', 'laudis') for w in reg[4]) and 'P' not in F.finishes(reg[3])
+    high = e > (11 if k == 'cottage' or age in (1, 2) else 14.5 if timber else 12.5) and (A > 240 or reg[1] > 3)      # (a small one so high has a tree over it in the scan)
+    if k in WOOD and (high or A > (1200 if timber and e < 11 else 650)):
+        if A > 1500 and not reg[3] and h['use'] not in ('apartments', 'residential', 'school', 'kindergarten'):
+            return 'hall'
+        return 'classic' if age in (0, None) and town and e > 7 else 'block' if e > 11 else 'plaster'
+    if k == 'cottage' and age in (1, 2) and e > 7.5 and A > 350:
+        return 'plaster'
+    if k == 'classic' and age in (1, 2) and reg[0] > 1945:
+        return 'block'
+    if k == 'silicate' and age in (0, None) and town and not any('silika' in w or 'sillika' in w for w in reg[3]):
+        return 'classic' if e > 6 else 'plaster'
+    if k == 'hall' and h['use'] in ('apartments', 'residential') and reg[1] > 3:
+        return 'block'
+    return k
+
+
 def tower(h, e):
     """A new house in Tallinn that is no plain modern box: an office tower, a glass or a metal one (tallinn_rule has them)."""
     use, m = h['use'], h['tags'].get('building:material', '')
@@ -720,6 +743,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         k = guess(h)
         was = 'modernwood' if k == 'funkis' and h.get('wood') else k
         now = registered(h, h['eaves'], h['area'], was)
+        if TALLINN:
+            now = of_its_size(h, now)
         if now == was:
             return k
         count['by the register'] = count.get('by the register', 0) + 1
@@ -1175,7 +1200,8 @@ def seen_walls():
         for k, v in sq.items():
             k = tuple(int(q) for q in k.split('_'))
             for b, x, z, c in zip(*[iter(v)] * 4):
-                if c >= 0x1000000:
+                # (a bright cyan is the sky beside the wall: of five such houses in Tallinn the photographs show none blue)
+                if c >= 0x1000000 and not ((c & 255) > 228 and (c & 255) - (c >> 16 & 255) > 85):
                     seen.setdefault((k, b), []).append((k[0] * 640 - 800 + x / 10, k[1] * 640 - 800 + z / 10, [c >> 16 & 255, c >> 8 & 255, c & 255]))
     elif os.path.exists(W.frame.SEEN):             # (tools/tartu/seen.py)
         for k, v in json.load(open(W.frame.SEEN)).items():

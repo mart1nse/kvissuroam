@@ -231,11 +231,12 @@ def registered(h, e, A, k):
     if not h['reg'] or k in ('hall', 'office', None) or A < 22:
         return k
     c = h['seen'] or (h['air'] or {}).get('wall')
-    red = c and c[0] > c[1] * 1.14 and c[0] > c[2] * 1.2
+    red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
+    white, light = c and min(c) > 195 and max(c) - min(c) < 30 and not (WHOLE and h['seen']), c and min(c) > 150 and max(c) - min(c) < 60
     if k == 'shed' or h['tyyp'] == '20':           # (a garage, a store: of brick or plastered, else the boards it had)
         if s in ('brick', 'block', 'plaster') and k != 'funkis' and e > 2 and use not in ('greenhouse', 'roof', 'carport'):
             h['out'] = True
-            return 'plaster' if s == 'plaster' else 'redbrick' if red else 'silicate'
+            return 'redbrick' if red and s == 'brick' else 'plaster' if s == 'plaster' or c and not light else 'silicate'
         return k
     if not s:                                      # (a wall of blocks or bricks is no wooden house)
         return 'plaster' if k in WOOD and h['reg'][4] and age != 0 else k
@@ -253,9 +254,11 @@ def registered(h, e, A, k):
     if s == 'brick':                               # (the register has no word for silicate brick and calls it this too: 28 white ones to one red in Rapla)
         if W.frame.CITY == 'tartu' and not red and k in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic', 'block', 'redbrick') and (age == 0 or rnd(h['id'], 'brick') < 0.55):
             return k                               # (plastered or boarded over there as often: of 33 a third white brick, no more red)
-        return 'redbrick' if red or not c and age == 0 else 'silicate'
+        return 'redbrick' if red or not c and age == 0 else 'plaster' if c and not light else 'silicate'      # (a brick wall of another colour has been plastered)
     if s == 'block':
         return 'silicate'
+    if s == 'wood' and white and e < 9.4 and (age != 0 or not h['reg'][3]):      # (white all over: more of these were plaster than boards)
+        return 'plaster'
     if s in ('wood', 'logs'):
         return 'timber' if age == 0 and e > 4.7 and s == 'wood' else 'cottage' if age != 3 else 'modernwood'
     if e > 8.5 and A > 200 and age in (1, 2) and (s == 'element' or h['top'] - e < 1.6):      # (flats of elements or blocks, plastered over or not)
@@ -583,6 +586,11 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         if 'look' not in bh:
             n_read += 1
         bh['look'] = l
+        # (read by eye as boards or plaster, but newer than the kinds those words draw, with their old windows and casings: its own colour on a new house)
+        if WHOLE and young(bh) and l['kind'] in ('timber', 'cottage', 'stonetimber', 'modernwood', 'plaster', 'modern'):
+            k = new_house(bh, near['plans'], bh['eaves'], bh['area'], rnd(bh['id']))
+            if k in ('funkis', 'modernwood'):
+                bh['look'], bh['wood'] = dict(l, kind='funkis'), l['kind'] in WOOD
     # the ones painted by hand: what the paint is, for the sides it leaves
     n_paint = 0
     for l in painted.get(key, []):
@@ -622,6 +630,17 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     def shown(h):
         """What the slanted air photographs say of a house (slant.json.gz)."""
         return next((q for q in near['slant'].get((key, int(round(h['base'] * 100))), []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 6), None)
+
+    own_town = WHOLE and near['slant']             # (Pärnu and Rapla, once their slanted photographs are read)
+    if own_town:
+        # (what was sampled off a street photograph is a wall in any light, a tree's shade as often: of 264 of Rapla's houses with both, the
+        # street's grey was the air photograph's white. The air photograph comes first, and a grey street colour is taken as the wall in the sun)
+        for h in H:
+            c = h['seen']
+            if c and F.out_of_shade((shown(h) or {}).get('wall')):
+                h['seen'] = None
+            elif c and max(c) < 214 and max(c) - min(c) < 40:
+                h['seen'] = [int(v * 214 / max(c)) for v in c]
 
     def rule(h):
         """A house no photograph shows: what the plans and its neighbours say, then the building register's own word."""
@@ -735,7 +754,11 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         r = lambda *q: rnd(h['id'], *q)
         air = shown(h)
         if kind == 'funkis':
-            wall, m1, second, m2, frame = F.colours(dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')), second=(air or {}).get('second'), said=(h['reg'] or [0] * 4)[3]), lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
+            said = [] if WHOLE and l else (h['reg'] or [0] * 4)[3]      # (the eye has said it already)
+            seen = dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')), second=(air or {}).get('second'), said=said)
+            wall, m1, second, m2, frame = F.colours(seen, lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
+            if WHOLE and m1 in (F.PLASTER, F.BRICK) and not F.finishes(said) and (h.get('wood') or finish(h['reg']) == 'wood'):      # (light or brick-brown paint on boards, by the eye, the street's plan or its frame of wood)
+                m1 = F.LAID if r('laid') < 0.6 else F.BOARDS
             l = dict(l or {}, n=l and l.get('n'), wall=wall, t=(l or {}).get('t') or frame)
         elif not l or not l['wall']:               # (nobody has looked at it, or its colour could not be seen)
             n_ = l and l['n']
@@ -748,7 +771,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             # (the flats of one estate are alike)
             l = dict(src[int((rnd('estate', int(h['c'].x // 130), int(h['c'].y // 130)) if TALLINN and kind in ('element', 'silicate') and h['eaves'] > 9 else r('col')) * len(src))])
             l.pop('d', None); l.pop('g', None); l.pop('r', None)
-            if kind == 'shed':
+            if kind == 'shed' and not (air and air['wall'] and W.frame.CITY != 'tartu' and sum(air['wall']) > 180):
                 l = dict(n=None, wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
             elif h['seen']:
                 l['wall'] = h['seen']
@@ -794,7 +817,13 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             door = dc[int(r('door') * len(dc))]
         seed = int(r('seed') * 255)
         row = len(table)
-        spare = bytes([*second, m2, *frame, m1]) + bytes(4) if kind == 'funkis' else bytes(12)
+        # (a gable of boards over plastered or brick walls, as the air photographs show it: its colour, calmed like the wall's, and that there is one)
+        over = F.out_of_shade((air or {}).get('g')) if kind not in ('funkis', 'shed') and not flat else None
+        if over:
+            lum = sum(over) / 3
+            over = [int(v * 0.84 + (lum * 0.5 + 95) * 0.16) for v in over]
+            count['a gable of boards'] = count.get('a gable of boards', 0) + 1
+        spare = bytes([*second, m2, *frame, m1]) + bytes(4) if kind == 'funkis' else bytes([*over, 1]) + bytes(8) if over else bytes(12)
         table.append(bytes([*wall, KIND[kind], *trim, nf, *roof, rk_, *ground_, min(255, int(plinth * 50 + 0.5)), *door, seed]) + spare)
         me = len(hs)
         hs.append((h['a'] // 3, (h['e'] - h['a']) // 3, row, round(y0 * 100), round(h['base'] * 100), round((h['c'].x - s['x0']) * 20), round((h['c'].y - s['z0']) * 20)))
@@ -814,6 +843,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 yard, street = sorted(pair, key=lambda w: -w['street'])
                 stairs, rooms = (yard, street) if r('stairs') < 0.72 else (street, yard)
         own = new_front(h, h['ws'] + odd, front, y0, sh, nf, flat, air, r) if kind == 'funkis' else {}
+        shot = {q[0]: q for q in (air or {}).get('w', [])}
         for wi, w in enumerate(h['ws'] + odd):
             ev = W.eaves_of(w) - y0
             wnf = max(1, int(ev / sh + 0.35))
@@ -859,10 +889,21 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                     dcol, style = 255, 0
                 if not isf and w['gap'] < 1.6:
                     style = WINDOWLESS
-            if n and not w.get('odd') and gable > 1.9 and style & 3 not in (1, 3):
-                ap = max(w['pts'], key=lambda p: p[1])[0]
-                if abs(ap - L / 2) < L * 0.14:
-                    style |= (2 if gable > 3.2 and L > 9 else 1) << 4
+            ap = max(w['pts'], key=lambda p: p[1])[0]
+            end = n and not w.get('odd') and gable > 1.9 and abs(ap - L / 2) < L * 0.14
+            attic = (2 if gable > 3.2 and L > 9 else 1) if end and style & 3 not in (1, 3) else 0
+            # (as many windows as the wall was seen to have. A pale pane in the sun is not found on the photograph, so what it shows is the least there
+            # are: one alone, or half of a long front's, is not taken for all. The ends of Rapla's houses have two windows and one over them, not three)
+            if own_town and n and kind not in ('funkis', 'hall', 'shed') and not w.get('odd') and style & 3 != FIREWALL and not h.get('out'):
+                low, up = seen_windows(shot.get(wi), w, y0, sh, wnf, ev)
+                if low > 1 and (L < 16 or low > 0.6 * n):
+                    n, style, attic = min(low, int(L / 1.15)), style & ~3, attic or int(bool(end))
+                    count['walls with their own windows'] = count.get('walls with their own windows', 0) + 1
+                elif end and 6.3 < L < 11.5 and n > 2 and dcol == 255:
+                    n = 2
+                attic = attic and (min(2, up) or 1)
+                dcol = min(dcol, n - 1) if dcol < 255 else 255
+            style |= attic << 4
             for sx, sz in shops.get(h['id'], []) if kind != 'funkis' else ():
                 t = (sx - w['x']) * w['ux'] + (sz - w['z']) * w['uz']
                 dd = (sx - w['x']) * w['nx'] + (sz - w['z']) * w['nz']
@@ -1002,6 +1043,23 @@ def new_front(h, ws, front, y0, sh, nf, flat, air, r):
                 a = max(0.3, w['L'] * 0.18)
                 out[i] = [(a, w['L'] - a, up + 0.12, min(up + 2.25, q['top'](w['L'] / 2) - 0.25), F.GLASS)]
     return out
+
+
+def seen_windows(q, w, y0, sh, nf, ev):
+    """How many windows the slanted photographs show on a wall with rows of them: side by side on its fullest storey, and in the gable
+    over it."""
+    if not q or q[2] is None or abs(q[1] - w['L']) > 0.3:
+        return 0, 0
+    side, up = [0] * nf, 0
+    for u0, u1, a, b in q[2]:
+        y = (a + b) / 200 - y0
+        if u1 - u0 < 35 or b - a < 45 or y < 0.3:
+            continue
+        if y > ev + 0.1:
+            up += 1
+        else:
+            side[min(nf - 1, int(y / sh))] += 1
+    return max(side), up
 
 
 def feet(k):

@@ -384,6 +384,10 @@ const BODY = `
       bool wood = !fire && (rec <= 2 || rec == 11 || (rec == 3 && (h > sh || plain))), old = rec >= 1 && rec <= 3;
       if (rec == 3 && !wood) c = foot;
       if (fire) c = s5 < 0.6 ? vec3(0.3, 0.13, 0.08) : vec3(0.36, 0.34, 0.31);
+      // (a gable of boards in a colour of its own over plastered or brick walls: tools/tartu/slant/run.py, gable_of)
+      if (rec != 14 && (vB.y >> 24) != 0u && !fire && !dormer && !plain) {
+        if (h > top + 0.04) { c = tCol(vB.y); wood = true; } else c *= 1.0 - 0.4 * hBox(h, top - 0.09, top + 0.04, eh);
+      }
       vec3 body = c;
       if (wood) {
         // horizontal boards; upright ones in a gable, in the band under the windows of some, on sheds and new houses

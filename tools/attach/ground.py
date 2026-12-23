@@ -10,7 +10,8 @@ tree; the game took the first for sand and the second for hard ground, so lawns 
   sandy ones gravel, bare soil earth, told from the cleared photo; nothing under a crown, a house or water, and no road changes.
 The town's far picture takes the same colours. Then `node tools/bake/ortho-ktx2.mjs public/data/ortho public/data/<town>/ortho` and
 `python3 tools/bake/overview-small.py public/data/<town>/ortho`. Once only (`ortho.calm` in the town's meta.json): again with --from,
-a folder with the tiles as ortho.py wrote them (sec/ as the bake wrote them beside it). --skip: squares somebody has dressed by hand.
+a folder with the tiles as ortho.py wrote them (sec/ as the bake wrote them beside it). --skip: squares somebody has dressed by hand. --photo: the photos alone, and of those only the tiles that look different
+from the ones that stand there (the squares' surfaces as they are).
 """
 import gzip
 import json
@@ -70,6 +71,10 @@ def clear(rgb, h, roof, surf):
     pale = np.clip(L2 - 0.17, 0, None)
     down = np.where(L2 > 0.17, (0.17 + 0.35 * pale / (1 + 1.2 * pale)) / L2, 1)
     k = np.clip((0.16 - G(g2, 2.5)) / 0.1, 0, 1)              # (over 1.5 m: the photo's colour comes in blocks of that)
+    # (and so a yard's last metre and a half before a lawn read as lawn and stayed white: a pale line along every street. What is bright
+    # there belongs to the yard beside it)
+    k = np.maximum(k, G(ndimage.maximum_filter(k, 7) * np.clip((L2 - 0.19) / 0.05, 0, 1), 0.6))
+    k = np.maximum(k, G(np.clip((L2 - 0.3) / 0.12, 0, 0.85), 0.6))         # (no lawn is so bright: a path too narrow for either)
     out *= (1 - k + k * down)[..., None]
     out = np.clip(out, 0, 1)
     return (out ** (1 / 2.2) * 255 + 0.5).astype('uint8'), g2, L2, out
@@ -100,7 +105,7 @@ def yards(g2, L2, out, crown, roof, surf):
 def main():
     arg = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None  # noqa: E731
     grids, town, city, own = sys.argv[1:5]
-    src, dry = arg('--from'), arg('--dry')
+    src, dry, photo, again = arg('--from'), arg('--dry'), '--photo' in sys.argv, []
     T, e0, n0 = laser_trees.frame(town)
     meta, mine = json.load(open(f'{city}/meta.json')), json.load(open(f'{own}/meta.json'))
     if mine.get('ortho', {}).get('calm') and not src:
@@ -134,7 +139,7 @@ def main():
     okc, okr = (ci >= 0) & (ci < h.shape[1]), (ri >= 0) & (ri < h.shape[0])
     pick = lambda a: np.where(okr[:, None] & okc[None, :], a[np.clip(ri, 0, h.shape[0] - 1)][:, np.clip(ci, 0, h.shape[1] - 1)], 0)  # noqa: E731
     high, roof = pick(h).astype('uint8'), ndimage.binary_dilation(pick(house) > 2, iterations=2)
-    far = Image.open(os.path.join(src or own, 'ortho/overview.jpg')).convert('RGB')
+    far = Image.open(os.path.join(own if photo else src or own, 'ortho/overview.jpg')).convert('RGB')
     cx0, cz0, cx1, cz1 = (mine['coarse'][k] for k in ('x0', 'z0', 'x1', 'z1'))
 
     def square(s):
@@ -152,7 +157,13 @@ def main():
             t = np.asarray(Image.open(os.path.join(src or city, 'ortho', f)).convert('RGB')).astype('float32')
             d, w = (np.asarray(g.crop((u, v, u + e, v + e)).resize((t.shape[1], t.shape[0]), Image.BILINEAR)).astype('float32') for g in gain)
             t = np.clip(d * np.clip((t + 12) / (w + 12), 0.75, 1.3) + 0.5, 0, 255).astype('uint8')
-            Image.fromarray(t).save(os.path.join(dry or f'{city}/ortho', f), quality=80)
+            to = os.path.join(dry or f'{city}/ortho', f)
+            if photo and not dry:
+                was_ = np.asarray(Image.open(to).convert('RGB')).astype('int16')
+                if (np.abs(t.astype('int16') - was_).max(-1) > 16).mean() < 0.0025:
+                    continue
+                again.append(f)
+            Image.fromarray(t).save(to, quality=80)
         n = SN
         k = ((np.arange(n) + 0.5) * P / n).astype(int)
         q = np.frombuffer(sec[s], 'u1', n * n, 32 + HN * HN * 2).reshape(n, n)
@@ -160,7 +171,7 @@ def main():
         if dry:
             tint = np.array([[1, 1, 1], [.5, .5, 1], [1, .6, .3], [1, .3, .3], [.3, 1, 1]], 'float32')
             Image.fromarray(np.clip(done * tint[kinds], 0, 255).astype('uint8')).save(f'{dry}/{s[0]}_{s[1]}_kinds.jpg')
-        else:
+        elif not photo:
             o = 32 + HN * HN * 2
             open(f'{city}/sec/{s[0]}_{s[1]}.kvs', 'wb').write(gzip.compress(sec[s][:o] + small.tobytes() + sec[s][o + n * n:], 9, mtime=0))
         # and the far picture
@@ -174,6 +185,8 @@ def main():
         for im, at, k in ex.map(square, [s for s in new if s not in mine_not]):
             far.paste(im, at)
             count += k
+    if photo:
+        print(len(again), 'tiles written:', ' '.join(sorted(again)))
     print('cells of 1 m: grass, paved, gravel, earth, water', count.tolist())
     far.save(f'{dry}/overview.jpg' if dry else f'{own}/ortho/overview.jpg', quality=85)
     if not dry:

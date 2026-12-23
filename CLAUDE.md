@@ -1039,6 +1039,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     paint is a third less (he, the same day: "yep, the boost would help"; `CAR_LIFT` in `src/reflect.js`, set in
     `applyFx`, read in carFacing's lines; `?carlift=0` without, `?carlift=1.4` another figure): with no shadow the car
     stands in full sun everywhere, which lit dark paint warm brown over its mirror. One shared uniform, no program more.
+  - The looks' stepped edges are evened as they are written down (`evened`, `calmed` in `src/reflect.js`; `?mirroreven=0`; Martin,
+    23 Dec 2026, of the start gantry's light tubes in the Murcielago's lid: "anything to be doen with this sawtooth ligth
+    mirror?"): a look has no edge smoothing, and a flat lid shows one of its pixels some ten of the screen's wide. Each face
+    is written once more at its own 256 pixels, averaged along its edges and hardly across them, and the two sharp levels are read from that: a
+    round's writes 84 to 102 ms on the software card, where a frame is some 800 and a round takes 15 frames or more; no program and no
+    drawing of the scene more, 1.5 MB on a computer's card. Never in the paint's own program, which every pixel of a car
+    runs. Not a phone: its sharp levels are half as fine, and the teeth there are those levels' own pixels.
   - A car that stands still begins no new round until it has gone 0.3 m, or two seconds have passed (16 Dec 2026, the
     night's optimizations: `STILL_EVERY` in `src/reflect.js`): at the grid, the garage's door or a stop the round's
     drawings went on four times a second for the same picture.

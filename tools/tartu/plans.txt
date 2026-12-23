@@ -1,0 +1,31 @@
+# What Tartu's detailed plans (detailplaneeringud) ask of the houses along a street, for the houses of this century that no street
+# photograph shows (tools/tartu/houses.py new_house; how old a house is: ages.json.gz). Read on 23 Dec 2026 from the city's
+# register, info.raad.tartu.ee (Martin: "check perhaps detailplaneerings ofr tartu areas and let that guide the architecture").
+# streets: a kind and its share ...   (`all` before them: no house of the street is older than the plan, so also those the maps
+# of 2003 have already)
+# A street that stands in no line takes the rule nearly all of these plans share: a contemporary house of plaster with a second
+# material, roof flat or nearly so (funkis), before some 2009 also plastered houses with a pitched roof.
+
+# Kvissentali, plans of 1999 to 2018: "Planeeritavate hoonete arhitektuur peab olema kaasaegne ja korgetasemeline. Keelatud on
+# palkmaja ehitamine"; white plaster, light stuffs, roofs of 0 to 3 degrees by Kvissentali tee (gpunid GC2257578002E0C86, 2009; GC2257465003E3B1E,
+# 2008), one slope of 13 to 14 on Lootsi, two storeys and 9 m at most (GC22579B90031C6A5, 2012); Tüürimehe low, Kapteni flat, small flats in
+# the east (GC22580340028BB16, 2016 and 2018)
+Kvissentali tee, Kvissentali põik, Lootsi tn, Kapteni tn, Tüürimehe tn, Meruski tn, Hauskari tn, Madruse tn, Aruküla tee: all funkis 100
+# (gables of 15 to 30 degrees, tiles, plaster in cream among the white boxes; the same plan)
+Pootsmani tn: all funkis 72 plaster 28
+# Tamme, Raja 24 and round it, 2005 (DP03094): plaster in natural tones, some roofs of 20 to 35 degrees, others flat in light pastel tones
+Savi tn, Raja tn, Mureli tn, Sõstra, Vaarika tn, Tamme pst: funkis 74 plaster 26
+# Jaamamõisa, Ladva 7 and 8, Lehe 22, 2018: flats of three and four storeys, plaster and boards
+Ladva tn, Lehe tn, Pärna tn: funkis 100
+# Raadi-Kruusamäe, Vahi 62 and Kummeli (DP-05-019); Raadi by the museum, 2007 (DP-06-021): contemporary, flat or low roofs
+Kummeli tn, Vahi tn, Raadiraja tn, Pallase pst, Arroli tn, Mõisavälja tn, Kubjaringi tn: funkis 94 plaster 6
+# Ihaste: contemporary, one or two storeys, no logs, nothing that plays another stuff (tlvk2005_0540, tlvk2006_0277, DP-21-016: roofs of 0 to 15)
+Ihaste tee, Ihaste põik, A. Vabbe tn, A. Starkopfi tn, A. Laigo tn, J. Koorti tn, Koidu tn, Hõbepaju tn: funkis 78 plaster 14 modernwood 8
+# Vana-Ihaste, Supelranna and Kodukolde: wood before other stuffs (tlvk2005_0540)
+Supelranna tn, Kodukolde tn, Hipodroomi tn: modernwood 62 funkis 38
+# Karlova, the general plan of 2009 (UP-03-001): new ones as their neighbours, no contrast to the timber houses
+Tähe tn, Kesk tn, Päeva tn, Salme tn, Eha tn, Sõbra tn, Rebase tn, Aleksandri tn, Lina tn, Linda tn, Kalevi tn, Saekoja tn, Õnne tn, Tehase tn, Kuu tn, L. Koidula tn, Väike-Tähe tn, Pargi tn, Era tn, Kevade tn, Aardla tn: modernwood 48 plaster 30 funkis 22
+# Supilinn, the topic plan of 2014: contemporary wood of the district's own size
+Herne tn, Kartuli tn, Oa tn, Marja tn, Meloni tn, Tähtvere tn, Emajõe tn, Lepiku tn, Piiri tn: modernwood 66 timber 14 funkis 20
+# Kandiküla, Ilmatsalu tee 19, 2022 (DP20030): a village's gables, contemporary
+Ilmatsalu tee: funkis 60 modernwood 40

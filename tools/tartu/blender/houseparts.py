@@ -372,12 +372,85 @@ def stack(k):
         lathe(k, 'wall', u, 0, [(0.11, 0.24), (0.085, 0.24), (0.08, 0.1)], 8, 0x26231f)
 
 
+# ------------------------------------------------------------------ the new houses' (23 Dec 2026: Kvissentali, Ihaste, Raadi)
+def slab(k):
+    """A new house's roof over its door, 1.9 m wide, y 0 its underside: a thin slab with a sheet's edge, a light let into it."""
+    hw, d = 0.95, 1.05
+    k.box('metal', -hw, hw, 0, d, 0.0, 0.13, PAINT)
+    k.box('metal', -hw - 0.02, hw + 0.02, 0, d + 0.02, 0.13, 0.155, 0x4b4d50)
+    k.poly('wall', [[(-hw + 0.05, 0, -0.004), (hw - 0.05, 0, -0.004), (hw - 0.05, d - 0.05, -0.004), (-hw + 0.05, d - 0.05, -0.004)]], 0xd9d4ca, (0, 0, -1))
+    lathe(k, 'metal', 0, 0.55, [(0.06, -0.012), (0.001, -0.012)], 8, LIT)
+
+
+def rail(k):
+    """The railing before a glass door upstairs, a metre wide, y 0 its foot: a flat rail, thin bars."""
+    k.box('metal', -0.5, 0.5, 0.05, 0.09, 0.98, 1.02, IRON)
+    k.box('metal', -0.5, 0.5, 0.06, 0.08, 0.06, 0.09, IRON)
+    for i in range(10):
+        u = -0.47 + 0.94 * i / 9
+        k.box('slats', u - 0.007, u + 0.007, 0.063, 0.077, 0.09, 0.98, IRON)
+    for s in (-1, 1):
+        k.box('metal', s * 0.5 - 0.02 * (s > 0), s * 0.5 + 0.02 * (s < 0), 0, 0.09, 0.98, 1.02, IRON)
+        k.box('metal', s * 0.5 - 0.02 * (s > 0), s * 0.5 + 0.02 * (s < 0), 0, 0.09, 0.06, 0.09, IRON)
+
+
+def sill(k):
+    """A window's sheet of metal sill, a metre wide, y 0 the opening's foot."""
+    k.poly('metal', [[(-0.5, 0, 0.012), (0.5, 0, 0.012), (0.5, 0.085, -0.012), (-0.5, 0.085, -0.012)]], PAINT, (0, 0.2, 1))
+    k.poly('metal', [[(-0.5, 0.085, -0.045), (0.5, 0.085, -0.045), (0.5, 0.085, -0.012), (-0.5, 0.085, -0.012)]], PAINT, (0, 1, 0))
+    k.poly('metal', [[(-0.5, 0, -0.045), (0.5, 0, -0.045), (0.5, 0.085, -0.045), (-0.5, 0.085, -0.045)]], PAINT, (0, 0, -1))
+    for s in (-1, 1):
+        k.poly('metal', [[(s * 0.5, 0, -0.045), (s * 0.5, 0.085, -0.045), (s * 0.5, 0.085, -0.012), (s * 0.5, 0, 0.012)]], PAINT, (s, 0, 0))
+
+
+def shelf(k):
+    """The head or the foot of a box round a window, a metre wide: y 0 its middle."""
+    k.box('wall', -0.5, 0.5, 0, 0.26, -0.03, 0.03, PAINT)
+
+
+def fin(k):
+    """One side of that box, a metre high, y 0 its foot."""
+    k.box('wall', -0.03, 0.03, 0, 0.26, 0, 1, PAINT)
+
+
+def updown(k):
+    """A lamp by a new house's door that shines up and down the wall, y 0 its middle."""
+    k.box('metal', -0.045, 0.045, 0, 0.02, -0.09, 0.09, PAINT)
+    lathe(k, 'metal', 0, 0.075, [(0.048, -0.12), (0.048, 0.12)], 10, PAINT)
+    lathe(k, 'metal', 0, 0.075, [(0.001, 0.112), (0.042, 0.112)], 10, LIT)
+    lathe(k, 'metal', 0, 0.075, [(0.042, -0.112), (0.001, -0.112)], 10, LIT)
+
+
+def pump(k):
+    """A heat pump's box by a wall's foot, 0.95 m wide, y 0 the ground: on two feet, a fan behind its rings."""
+    for s in (-1, 1):
+        k.box('metal', s * 0.33 - 0.03, s * 0.33 + 0.03, 0.08, 0.5, 0, 0.16, 0x55585b)
+    k.box('metal', -0.475, 0.475, 0.12, 0.46, 0.16, 0.9, 0xd8d6cf)
+    c, y = -0.1, 0.53
+    ring = lambda r, v: [(c + r * math.cos(a * math.pi / 8), v, y + r * math.sin(a * math.pi / 8)) for a in range(16)]
+    k.poly('metal', [ring(0.31, 0.464)], 0x35373a, (0, 1, 0))
+    k.poly('slats', [ring(0.07, 0.472)], 0xb9b8b2, (0, 1, 0))
+    for r in (0.16, 0.24, 0.31):
+        tube(k, 'slats', ring(r, 0.474) + ring(r, 0.474)[:1], 0.007, 3, 0xc9c7c0)
+    k.box('slats', 0.29, 0.42, 0.46, 0.466, 0.3, 0.34, 0x8b8d8e)
+
+
+def flue(k):
+    """A new house's chimney: a steel pipe 1.1 m up from y 0, a collar at the roof, a hat."""
+    lathe(k, 'metal', 0, 0, [(0.19, -0.05), (0.13, 0.12)], 10, 0x6a6d70)
+    lathe(k, 'metal', 0, 0, [(0.115, -0.3), (0.115, 0.98)], 12, 0xaeb1b3)
+    lathe(k, 'metal', 0, 0, [(0.07, 0.98), (0.07, 1.04)], 8, 0x3a3b3d)
+    lathe(k, 'metal', 0, 0, [(0.16, 1.04), (0.001, 1.11)], 12, 0x9a9da0)
+
+
 UNITS = [('casing', casing, None, True), ('casingGable', casing_gable, None, True), ('surround', surround, None, True), ('hood', hood, None, True), ('pediment', pediment, None, True),
          ('doorcase', doorcase, -0.3, True), ('tinroof', tinroof, None, True), ('glassroof', glassroof, None, True), ('portal', portal, -0.3, True), ('gatearch', gatearch, -0.6, True),
          ('step', step, -0.17, False), ('porch', porch, -0.45, True), ('belt', belt, None, True), ('cornice', cornice, None, True), ('string', string, None, True),
          ('balcony', balcony, None, True), ('balcSolid', balc_solid, None, True), ('balcRail', balc_rail, None, True), ('lantern', lantern, None, True), ('sign', sign, None, True),
          ('awning', awning, None, True), ('gutter', gutter, None, True), ('pipe', pipe, None, True), ('pipetop', pipetop, None, True), ('pipeshoe', pipeshoe, 0.0, True),
-         ('ladder', ladder, None, True), ('cap', cap, None, False), ('stack', stack, None, False)]
+         ('ladder', ladder, None, True), ('cap', cap, None, False), ('stack', stack, None, False),
+         ('slab', slab, None, True), ('rail', rail, None, True), ('sill', sill, None, True), ('shelf', shelf, None, True), ('fin', fin, None, True), ('updown', updown, None, True),
+         ('pump', pump, 0.0, True), ('flue', flue, None, False)]
 
 if __name__ == '__main__':
     bake_units(UNITS, 'houseparts', OUT, flush=True)

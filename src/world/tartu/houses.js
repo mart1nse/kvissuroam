@@ -11,9 +11,13 @@
 //    colour set by hand is kept, and one painted by hand has its other sides in the paint's own kind and colours
 //    (tools/tartu/painted.txt). The Toomemägi lap's houses too since the same evening ("start with the toomemägi lap").
 // Pärnu's whole town the same way on ?city=parnu&fin=1 (its own files and colours, src/city.js TOWN_DIR).
+// Tartu's new houses (23 Dec 2026, Martin: "the architecture for instance in kvissentali, tartu is more funk style. can you check
+// perhaps detailplaneerings ofr tartu areas and let that guide the architecture?") are a kind of their own, `funkis`: no rows of
+// windows but plates, each a window, a glass door, a panel of the house's second stuff ... at its own place on the wall
+// (tools/tartu/funkis.py, from the slanted air photographs or by rule), drawn some centimetres before it.
 // Only for the eye: the world's walls, roofs and ground are the map's own (tools/toome-parity.mjs).
 import * as THREE from 'three';
-import { DATA, HOUSE_SQUARES, TOWN_DIR } from '../../city.js';
+import { DATA, HOUSE_SQUARES, TARTU, TOWN_DIR } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
@@ -22,17 +26,19 @@ import { HOUSE_GLSL } from '../hml/houses.js';
 import { bareTo } from './bare.js';
 
 // by kind (tools/tartu/houses.py KIND)
-export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13 };
+export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13, funkis: 14 };
 export const LOOK = {
-  //      shed  tim   cot   sto   cla   pla   blo   sil   red   ele   mod   mwo   hal   off
-  w:     [0.6, 1.02, 0.98, 1.02, 1.12, 1.25, 1.45, 1.5, 1.15, 1.75, 1.6, 1.1, 3.6, 1.8],
-  h:     [0.6, 1.62, 1.45, 1.6, 1.95, 1.45, 1.4, 1.4, 1.75, 1.4, 1.75, 1.6, 0.9, 2.3],
-  sill:  [1.1, 0.78, 0.75, 0.8, 0.85, 0.85, 0.88, 0.85, 0.9, 0.9, 0.55, 0.6, 3.0, 0.6],
-  deep:  [0.05, 0.06, 0.06, 0.07, 0.17, 0.13, 0.14, 0.12, 0.2, 0.1, 0.13, 0.08, 0.06, 0.08],
+  //      shed  tim   cot   sto   cla   pla   blo   sil   red   ele   mod   mwo   hal   off   fun
+  w:     [0.6, 1.02, 0.98, 1.02, 1.12, 1.25, 1.45, 1.5, 1.15, 1.75, 1.6, 1.1, 3.6, 1.8, 1.6],
+  h:     [0.6, 1.62, 1.45, 1.6, 1.95, 1.45, 1.4, 1.4, 1.75, 1.4, 1.75, 1.6, 0.9, 2.3, 1.5],
+  sill:  [1.1, 0.78, 0.75, 0.8, 0.85, 0.85, 0.88, 0.85, 0.9, 0.9, 0.55, 0.6, 3.0, 0.6, 0.8],
+  deep:  [0.05, 0.06, 0.06, 0.07, 0.17, 0.13, 0.14, 0.12, 0.2, 0.1, 0.13, 0.08, 0.06, 0.08, 0.17],
 };
 export const EDGE = 0.6;                         // no window nearer a wall's end than this
 export const WINDOWLESS = 1, SPARSE = 2, FIREWALL = 3, SHOP = 4, TWODOORS = 8, DORMER = 64, FRONT = 128;      // a wall's style
 const THICK = 0.15;                               // (m) the edge of a roof seen from the side
+// a plate of a new house's front: its code's low four bits, then flags (tools/tartu/funkis.py)
+export const PLATE = { window: 0, glass: 1, panel: 2, garage: 3, door: 4, slit: 5 }, FRAMED = 16, CANOPY = 32, RAIL = 64;
 export const hash = (a, b) => { let x = (a * 73 + b * 151 + 17) | 0; x ^= x >> 5; x = (x * 61) & 1023; x ^= x >> 3; return x & 1023; };
 
 // ------------------------------------------------------------------ the files
@@ -50,6 +56,10 @@ function read(buf) {
   let o = 28;
   const take = (T, len) => { const a = new T(buf, o, len); o += a.byteLength; return a; };
   const D = { tris, houses, walls, eaves, chims, h32: take(Int32Array, houses * 3), h16: take(Int16Array, houses * 4), w16: take(Int16Array, walls * 7), pts: take(Int16Array, pts * 2), e16: take(Int16Array, eaves * 13), c16: take(Int16Array, chims * 8), w8: take(Uint8Array, walls * 5), code: take(Uint8Array, tris) };
+  // (a square with new houses has their plates after the rest)
+  o = (o + 3) & ~3;
+  D.plates = o + 4 <= buf.byteLength ? new Uint32Array(buf, o, 1)[0] : 0;
+  if (D.plates) { o += 4; D.p16 = take(Int16Array, D.plates * 5); D.p8 = take(Uint8Array, D.plates * 2); }
   return D;
 }
 
@@ -60,11 +70,15 @@ function* geometrySteps(sector, D, row0, generic) {
   let nr = 0, np = 0;
   for (let t = 0; t < D.tris; t++) if (D.code[t] === 1 || D.code[t] === 3) nr++;
   for (let w = 0; w < D.walls; w++) np += D.w8[w * 5 + 4] - 1;
-  const max = nr * 3 + np * 4 + D.eaves * 12 + D.chims * 20;
+  const first = new Int32Array(D.plates ? D.walls : 0);          // (where a wall's top line begins)
+  let more = 0;
+  for (let w = 1; w < first.length; w++) first[w] = first[w - 1] + D.w8[w * 5 - 1];
+  for (let i = 0; i < D.plates; i++) more += (D.p8[i * 2] & 15) === PLATE.panel ? D.w8[D.p16[i * 5 + 4] * 5 + 4] - 1 : 1;
+  const max = nr * 3 + np * 4 + D.eaves * 12 + D.chims * 20 + more * 4;
   const G = {
     n: 0, k: 0, row: 0,
     pos: new Int16Array(max * 4), nor: new Int8Array(max * 4), aW: new Int16Array(max * 4), aN: new Int16Array(max * 4),
-    idx: new (max > 65535 ? Uint32Array : Uint16Array)(nr * 3 + np * 6 + D.eaves * 18 + D.chims * 30),
+    idx: new (max > 65535 ? Uint32Array : Uint16Array)(nr * 3 + np * 6 + D.eaves * 18 + D.chims * 30 + more * 6),
   };
   // ---- roofs and odd bits of wall: the map's own triangles, corners shared along a plane
   for (let h = 0; h < D.houses; h++) {
@@ -84,6 +98,11 @@ function* geometrySteps(sector, D, row0, generic) {
     if ((e & 63) === 0 && jobs.late()) yield;
   }
   for (let c = 0; c < D.chims; c++) if (!generic[D.c16[c * 8]]) chimneyOf(G, D, c, row0);
+  for (let i = 0; i < D.plates; i++) {
+    const w = D.p16[i * 5 + 4];
+    if (!generic[D.w16[w * 7 + 5]]) plateOf(G, D, i, w, first[w], row0);
+    if ((i & 63) === 0 && jobs.late()) yield;
+  }
   yield;
   const g = new THREE.BufferGeometry(), at = new THREE.BufferAttribute(G.pos.slice(0, G.n * 4), 4);
   g.setAttribute('position', at);
@@ -156,6 +175,25 @@ function wallOf(G, D, w, p, row0, mx, mz) {
   return l0 + h0;
 }
 
+// a plate on a new house's wall: 2.5 cm before it a panel (cut by the wall's own top line), 4 cm the rest
+function plateOf(G, D, i, w, p, row0) {
+  const W = D.w16, o = w * 7, h = W[o + 5], row = row0 + D.h32[h * 3 + 2], y0 = D.h16[h * 4] * 0.8, code = D.p8[i * 2], np = D.w8[w * 5 + 4], L = D.pts[(p + np - 1) * 2] || 1;
+  const a = D.p16[i * 5], b = D.p16[i * 5 + 1], lo = D.p16[i * 5 + 2], hi = D.p16[i * 5 + 3], dx = W[o + 2] - W[o], dz = W[o + 3] - W[o + 1], l = Math.hypot(dx, dz) || 1;
+  const nx = -dz / l, nz = dx / l, panel = (code & 15) === PLATE.panel, out = panel ? 2 : 3.2, x0 = W[o] + nx * out, z0 = W[o + 1] + nz * out, n8 = Math.round(nx * 127), m8 = Math.round(nz * 127);
+  const put = (u0, u1, t0, t1) => {
+    const f = u0 / L, g = u1 / L, at = (k, y, u) => corner(G, x0 + dx * k, y0 + y * 0.8, z0 + dz * k, row, n8, 0, m8, 5, u - a, y, b - a, hi - lo, code, D.p8[i * 2 + 1], lo);
+    const c0 = at(f, lo, u0), c1 = at(g, lo, u1), c2 = at(g, t1, u1), c3 = at(f, t0, u0);
+    face(G, c0, c1, c2); face(G, c0, c2, c3);
+  };
+  if (!panel) return put(a, b, hi, hi);
+  for (let k = 1; k < np; k++) {
+    const s = D.pts[(p + k - 1) * 2], e = D.pts[(p + k) * 2], ts = D.pts[(p + k - 1) * 2 + 1] - 8, te = D.pts[(p + k) * 2 + 1] - 8, u0 = Math.max(a, s), u1 = Math.min(b, e);
+    if (u1 - u0 < 4) continue;
+    const t0 = Math.min(hi, ts + ((te - ts) * (u0 - s)) / (e - s)), t1 = Math.min(hi, ts + ((te - ts) * (u1 - s)) / (e - s));
+    if (t0 > lo && t1 > lo) put(u0, u1, t0, t1);
+  }
+}
+
 function quad(G, row, part, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, u, v) {
   // a, b, c, d the way round as seen from outside
   const e1x = bx - ax, e1y = by - ay, e1z = bz - az, e2x = dx - ax, e2y = dy - ay, e2z = dz - az;
@@ -195,14 +233,14 @@ function chimneyOf(G, D, c, row0) {
 const RING = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
 
 // ------------------------------------------------------------------ the program
-const list = (a) => `float[14](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
+const list = (a) => `float[15](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
 // the same rule for what is set on the walls (houseparts.js, prn/greens.js): is column i a door besides the wall's first?
 export const further = (i, door, n, style, rec, cw) => (style & 8) !== 0 && i !== door
   && (rec === KIND.block || rec === KIND.silicate || rec === KIND.element ? i > door && (i - door) % Math.max(3, Math.floor(14 / cw + 0.5)) === 0 : i === n - 1 - door);
-const VARY = 'flat varying uvec4 vA; flat varying uint vB; flat varying ivec4 vN; flat varying vec3 vLN; varying vec4 vW; varying vec3 vLP; varying vec3 vDv;';
+const VARY = 'flat varying uvec4 vA; flat varying uvec4 vB; flat varying ivec4 vN; flat varying vec3 vLN; varying vec4 vW; varying vec3 vLP; varying vec3 vDv;';
 const HEAD = `
   ${VARY}
-  const float tW[14] = ${list(LOOK.w)}; const float tH[14] = ${list(LOOK.h)}; const float tSill[14] = ${list(LOOK.sill)}; const float tDeep[14] = ${list(LOOK.deep)};
+  const float tW[15] = ${list(LOOK.w)}; const float tH[15] = ${list(LOOK.h)}; const float tSill[15] = ${list(LOOK.sill)}; const float tDeep[15] = ${list(LOOK.deep)};
   // a wall's further doors (TWODOORS): the mirror of its first one, and on a block of flats one a stairwell, some 14 m apart
   bool hTwo(int i, int door, int n, int style, int rec, float cw) {
     if ((style & 8) == 0 || i == door) return false;
@@ -231,13 +269,62 @@ const HEAD = `
     return mix(c, mortar, max(hLine(h, 0.077, 0.075, eh), hLine(x * 0.26, 0.26, 0.022, eu)) * 0.6);
   }`;
 const E = EDGE.toFixed(1), E2 = (EDGE * 2).toFixed(1);
+// ---- the new houses (Tartu's alone: another town's program goes without)
+const NEW = TARTU;
+// their plates: a pane, a garage's door, the front door (a panel is drawn as the wall is, in the second stuff)
+const NEW_PLATE = `
+    else if (part == 5 && (vN.x & 15) != 2) {
+      int code = vN.x & 15;
+      vec2 hf = vec2(vW.z, vW.w) * 0.005, p = vec2(vW.x * 0.01, (vW.y - float(vN.z)) * 0.01) - hf;
+      float eu = max(fwidth(p.x), 0.002), eh = max(fwidth(p.y), 0.002), r1 = float(vN.y & 255) / 255.0, r2 = fract(r1 * 7.13 + s3), dn = max(-dot(dv, wn), 0.02 * length(dv));
+      px = max(eu, eh); way = vec2(dot(dv, vec3(wn.z, 0.0, -wn.x)), dv.y) / dn;
+      vec3 fr = tCol(vB.z);
+      if (code == 3 || code == 4) {
+        // a garage's door of ribbed sections, or a door's leaf with a slit of glass, 12 cm inside the wall
+        vec2 q = p + way * 0.12, o = abs(q) - hf;
+        if (max(o.x, o.y) > 0.0) c = base * (o.y > o.x ? 0.42 : 0.62);
+        else if (code == 3) {
+          float y = q.y + hf.y;
+          c = mix(s7 > 0.5 ? tCol(vB.y) : fr, vec3(dot(fr, vec3(0.33))), 0.35) * (0.95 + 0.1 * hR(vec2(floor(y / 0.53), seed)));
+          c *= 1.0 - 0.5 * hLine(y, 0.53, 0.015, eh); c *= 1.0 - 0.16 * hLine(y, 0.106, 0.09, eh);
+          c *= 1.0 - 0.5 * smoothstep(hf.y - 0.3, hf.y, q.y);
+          kRough = -0.25;
+        } else {
+          c = s3 > 0.45 ? fr : tCol(vB.x);
+          c *= 1.0 - 0.25 * hLine(q.y, 0.2, 0.02, eh); c = mix(c, vec3(0.6), hBox(q.x, hf.x * 0.7 - 0.012, hf.x * 0.7 + 0.012, eu) * hBox(q.y, -0.35, 0.45, eh));
+          float gl = hBox(q.x, -hf.x * 0.72, -hf.x * 0.38, eu) * hBox(q.y, -hf.y * 0.75, hf.y * 0.82, eh), ed = 1.0 - hBox(q.x, -hf.x + 0.05, hf.x - 0.05, eu) * hBox(q.y, -9.0, hf.y - 0.05, eh);
+          c = mix(mix(c, fr * 0.8, ed), vec3(0.05, 0.055, 0.06), gl); kGlass = gl; kGlow = vec3(1.0, 0.72, 0.42) * gl * 0.3 * step(0.35, r1);
+          c *= 1.0 - 0.45 * smoothstep(hf.y - 0.3, hf.y, q.y);
+        }
+      } else {
+        c = base; win = true; wp = p; wf = hf; wd = tDeep[14]; wc = fr; wr = vec2(r1, r2);
+        ws = code == 5 || hf.x < 0.56 ? 0 : code == 1 ? (hf.x < 1.05 ? 1 : 4) : hf.x < 0.95 ? (r1 > 0.45 ? 3 : 0) : hf.x < 1.35 ? 3 : 4;
+      }
+    }`;
+const NEW_PANEL = `
+      int stuff = int(vB.z >> 24);
+      if (part == 5) { L = vW.z * 0.01; d = 9.0; top = 99.0; pl = 0.0; nc = 0; nf = 1; style = 0; kind = 0; dormer = false; stuff = int(vB.y >> 24); base = tCol(vB.y); c = base; }`;
+// their walls: plaster, boards upright or level, sheets, bricks
+const NEW_WALL = `else if (rec == 14) {
+        if (stuff == 1 || stuff == 2) c = tBoards(c, stuff == 1 ? u : h, stuff == 1 ? h : u, stuff == 1 ? 0.118 : 0.142, 0.34, stuff == 1 ? eu : eh, near);
+        else if (stuff == 4) c = tBricks(c, vec3(0.42, 0.39, 0.35), u, h, eu, eh, px);
+        else if (stuff == 3) { c *= 0.95 + 0.09 * hR(vec2(floor(u / 1.2), floor(h / 0.75)) + seed * 13.0); c *= 1.0 - 0.42 * max(hLine(u, 1.2, 0.008, eu), hLine(h, 0.75, 0.012, eh)); kRough = -0.2; }
+        else c *= 0.975 + (near > 0.0 ? 0.05 * (hNo(vec2(u, h) * 30.0) - 0.4) * near : 0.0);
+      }
+      `;
+// a flat roof's sheet of metal along the wall's top
+const NEW_TOP = `
+      if (rec == 14 && part == 2 && int(vA.z >> 24) == 0) { c = mix(c, tCol(vB.z) * 0.9 + 0.02, hBox(d, -1.0, 0.09, eh)); c *= 1.0 - 0.25 * hBox(d, 0.09, 0.15, eh); }`;
 const BODY = `
   {
     int part = vN.w, rec = int(vA.x >> 24);
-    uint sd = vB >> 24;
+    uint sd = vB.x >> 24;
     float seed = float(sd) / 255.0, s7 = fract(seed * 7.31 + 0.13), s3 = fract(seed * 3.77 + 0.41), s5 = fract(seed * 5.19 + 0.7);
     vec3 wn = normalize(vLN), base = tCol(vA.x), trim = tCol(vA.y), roof = tCol(vA.z), foot = tCol(vA.w), c = base;
     vec3 dv = vDv;
+    // (the one opening a point can lie in is only picked under here and drawn once at the end: hWindow is a long function,
+    // and each call of it is another copy of it in the program the card gets)
+    bool win = false; vec2 wp = vec2(0.0), wf = vec2(1.0), wr = vec2(0.0), way = vec2(0.0); float wd = 0.1, px = 0.01, cover = 0.0; int ws = 0; vec3 wc = vec3(0.0);
     if (part == 1) {
       // ---- roofs: 0 felt, 1 metal with standing seams, 2 tiles, 3 corrugated sheets
       int rk = int(vA.z >> 24);
@@ -284,12 +371,14 @@ const BODY = `
       c = mix(c, c * 0.75 + 0.02, hBox(h, H - 0.24, H - 0.17, eh));
       c *= mix(1.0, 0.5, smoothstep(H - 0.45, H, h)) * (0.85 + 0.25 * hNo(vec2(u, h) * 3.0 + seed * 20.0));
       if (wn.y > 0.5) c = vec3(0.035);
-    } else {
+      ${NEW ? 'if (rec == 14) c = vec3(0.32, 0.33, 0.34);' : ''}
+    }${NEW ? NEW_PLATE : ''} else {
       // ---- walls: u along, h over the ground floor, d down from its top line, top the eaves
       float u = vW.x * 0.01, h = vW.y * 0.01, L = vW.z * 0.01, d = vW.w * 0.01, top = float(vN.z) * 0.01, pl = float(vA.w >> 24) * 0.02;
       int nc = vN.x & 255, nf = max(1, vN.x >> 8), dcol = vN.y & 255, style = vN.y >> 8, kind = style & 3;
-      bool dormer = (style & 64) != 0, plain = part == 0;
-      float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002), px = max(eu, eh), near = 1.0 - smoothstep(0.03, 0.1, px);
+      bool dormer = (style & 64) != 0, plain = part == 0;${NEW ? NEW_PANEL : ''}
+      float eu = max(fwidth(u), 0.002), eh = max(fwidth(h), 0.002), near = 1.0 - smoothstep(0.03, 0.1, max(eu, eh));
+      px = max(eu, eh);
       float mo = hNo(vec2(u, h) * 0.6 + seed * 50.0) * 0.55 + hFar(vec2(u, h) * 2.7 + seed * 9.0, 2.7, px) * 0.3 + hFar(vec2(u, h) * 11.0, 11.0, px) * 0.15;
       float sh = top / float(nf);
       bool fire = kind == 3 && !dormer;
@@ -310,7 +399,7 @@ const BODY = `
         c = mix(c, vec3(0.23, 0.215, 0.195), worn * (rec == 11 ? 0.15 : 0.5));
       } else if (fire && s5 < 0.6) c = tBricks(c, vec3(0.42, 0.4, 0.37), u, h, eu, eh, px);
       else if (rec == 7 || rec == 8) c = tBricks(c, rec == 7 ? base * 0.62 : vec3(0.42, 0.39, 0.35), u, h, eu, eh, px);
-      else if (rec == 12) { c *= 1.0 - 0.17 * hLine(u, 0.2, 0.16, eu); c *= 1.0 - 0.12 * hLine(u, 6.0, 0.006, eu); kRough = -0.25; }
+      ${NEW ? NEW_WALL : ''}else if (rec == 12) { c *= 1.0 - 0.17 * hLine(u, 0.2, 0.16, eu); c *= 1.0 - 0.12 * hLine(u, 6.0, 0.006, eu); kRough = -0.25; }
       else if (rec == 9) {
         float cw = nc > 0 ? (L - ${E2}) / float(nc) : 3.0;
         c *= 0.96 + 0.08 * hR(vec2(floor((u - ${E}) / cw), floor(h / sh)) + seed * 31.0);
@@ -329,10 +418,10 @@ const BODY = `
       c *= 0.88 + 0.22 * mo;
       if (rec == 0) c *= 0.92 + 0.2 * (hNo(vec2(u * 1.1, h * 0.2) + 3.0) - 0.5);
       // the shade under the roof's edge, what rain washed down from it, the splash at the foot
-      float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;
+      float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;${NEW ? NEW_TOP : ''}
       if (!plain) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
       float far = smoothstep(0.13, 0.31, px);
-      c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (wood ? 0.5 : 1.0);
+      c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
       c *= 1.0 - 0.22 * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);
 
       if (!plain && !fire && !dormer) {
@@ -371,11 +460,8 @@ const BODY = `
       // ---- openings
       bool cellar = nc > 0 && kind != 1 && !dormer && h < -0.1 && s7 > 0.3 && (rec >= 3 && rec <= 6 || rec == 1 || rec == 8);
       vec3 T = vec3(wn.z, 0.0, -wn.x);
-      float dn = max(-dot(dv, wn), 0.02 * length(dv)), cover = 0.0;
-      vec2 way = vec2(dot(dv, T), dv.y) / dn;
-      // (the one opening a point can lie in is only picked under here and drawn once at the end: hWindow is a long function,
-      // and each call of it is another copy of it in the program the card gets)
-      bool win = false; vec2 wp = vec2(0.0), wf = vec2(1.0), wr = vec2(0.0); float wd = 0.1; int ws = 0; vec3 wc = vec3(0.0);
+      float dn = max(-dot(dv, wn), 0.02 * length(dv));
+      way = vec2(dot(dv, T), dv.y) / dn;
       vec3 frame = old ? (s5 < 0.5 ? vec3(0.76, 0.74, 0.68) : s5 < 0.66 ? vec3(0.2, 0.09, 0.05) : s5 < 0.8 ? vec3(0.09, 0.16, 0.11) : vec3(0.62, 0.52, 0.36))
         : rec == 4 || rec == 5 ? (s5 < 0.55 ? vec3(0.76, 0.75, 0.7) : s5 < 0.8 ? vec3(0.21, 0.11, 0.06) : vec3(0.42, 0.44, 0.4))
         : rec >= 10 ? (s5 > 0.35 ? vec3(0.07, 0.075, 0.08) : vec3(0.68)) : s5 > 0.4 ? vec3(0.7) : vec3(0.24, 0.13, 0.08);
@@ -432,7 +518,7 @@ const BODY = `
             float cs = hBox(p.x, -dw - 0.15, dw + 0.15, eu) * hBox(p.y, -hf.y, hf.y + 0.15, eh), hd = hBox(p.x, -dw - 0.24, dw + 0.24, eu) * hBox(p.y, hf.y + 0.13, hf.y + 0.24, eh);
             if (!gate) { c = mix(c, trim * (0.92 + 0.14 * mo), max(cs, hd) * 0.93); c *= 1.0 - 0.3 * hBox(p.x, -dw - 0.24, dw + 0.24, eu) * hBox(p.y, hf.y + 0.07, hf.y + 0.13, eh); }
           }
-          vec3 leaf = tCol(vB);
+          vec3 leaf = tCol(vB.x);
           if (rec == 0 || rec == 12) leaf = body * (s3 > 0.5 ? 0.6 : 1.3);
           // two leaves with sunk panels and a light over them; boards on a shed; glass in a new one
           float lx = abs(abs(q.x) - dw * 0.5), ly = q.y + hf.y, tr = dh - y0;
@@ -478,8 +564,8 @@ const BODY = `
           if (!win) { win = true; wp = p; wf = hf; wd = tDeep[rec]; ws = st; wc = frame; wr = vec2(r1, r2); }
         }
       }
-      if (win) { c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover); if (wr.y > 8.0) kGlow *= 0.72; }
     }
+    if (win) { c = hWindow(c, wp, wf, way, wd, ws, wc, wr.x, wr.y, px, cover); if (wr.y > 8.0) kGlow *= 0.72; }
     diffuseColor.rgb = c;
   }`;
 
@@ -519,7 +605,7 @@ export function createTartuHouses(world, rest, send = null) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         int hid = (int(aP.w + 0.5) + int(aN.w + 0.5) * 32768) * 2;
         vA = texelFetch(uLooks, ivec2(hid & 255, hid >> 8), 0);
-        vB = texelFetch(uLooks, ivec2((hid & 255) + 1, hid >> 8), 0).x;
+        vB = texelFetch(uLooks, ivec2((hid & 255) + 1, hid >> 8), 0);
         vN = ivec4(floor(vec4(aN.xyz, aF.w * 127.0) + 0.5)); vW = aW; vLN = normal;
         vLP = position * ${(1 / SC).toFixed(5)}; vDv = vLP - (cameraPosition - modelMatrix[3].xyz);`);
     sh.fragmentShader = sh.fragmentShader

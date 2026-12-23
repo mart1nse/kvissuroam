@@ -17,6 +17,9 @@ drag strip or where the ERM's jump lands.
    <workdir> all 4000` cuts out the houses a photograph shows in the open, 90 a sheet, each with a swatch of its sampled colour;
    read by eye, two letters a house (its kind, its colour), into `kinds.txt`, which `kinds.py <workdir>` makes into `looks-city.txt`. The first eleven
    squares' `looks.txt` was read off bigger pictures (`fronts.py <images.jsonl> <workdir> 3_7`), colours and all.
+   What the city says of the new ones (23 Dec 2026; Martin, of Kvissentali: "the architecture for instance in kvissentali, tartu is
+   more funk style. can you check perhaps detailplaneerings ofr tartu areas and let that guide the architecture?"), three more
+   files that `houses.py` reads, below in "New houses".
 3. `python tools/tartu/houses.py [square ...]` (some minutes for the map, four squares side by side; given squares alone leave the
    others' rows as they are): `public/data/tartu/houses/*.bin` and `looks.bin`. Houses no photograph shows go by the rules
    `tartu_rule` (and in the first eleven squares by those they were made by, so they stay as they were looked at). Reads the map's own houses (`walls.py` takes the LOD2 triangles apart into walls) and `looks.txt`, what was
@@ -25,7 +28,7 @@ drag strip or where the ERM's jump lands.
    it: run it again after such a place's houses change), so their other sides are of the same kind and colour. Behind the fronts
    two places on the lap hang up to a height of their own (`WALLS` in vallistreet.js and baeristreet.js) it lays no eaves and prints
    which: those names are `TALL` in baeristreet.js.
-4. `<python with bpy 5.3.1> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 28 shared parts into
+4. `<python with bpy 5.3.1 and Pillow> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 36 shared parts into
    `public/data/tartu/bake/`; then `node tools/tartu/partsfar.mjs` (a second), the simpler forms of the heavy ones for past 80 m.
 5. `python -I tools/tartu/kerbs.py <folder>`: where the kerbs stand and how high, into `kerbs.npz` (`N` sheets side by side, 3; half
    an hour). The 77 sheets of the low flight of 2024 with streets on them (`<sheet>_2024_madal.laz`, 21 GB) are fetched one by one
@@ -35,6 +38,29 @@ drag strip or where the ERM's jump lands.
    flight, only `kerbs.npz`. `AT='x,z,r' PNG=prefix` draws them over the air photo.
 
 After a new bake of one of the squares: 3 and 6 again. After a change to a street's width or line: 5 and 6.
+
+## New houses, by the detail plans
+
+A house of this century is no old one: without a photograph the rules gave Kvissentali carved timber casings, where the plan says
+"Keelatud on palkmaja ehitamine". What a new house looks like is decided in this order: what a street photograph says (`looks.txt`,
+`kinds.txt`), what its own walls show on the slanted air photographs, what the plan of its street asks, the rule most plans share.
+
+- `python3 tools/tartu/ages.py` (some minutes): when each house was built, from the Land Board's old maps of about 1950, 1963, 2003
+  and 2009, into `ages.json.gz`. Every other tool here asks it which houses are new.
+- `plans.txt`: a line a street or two of the city's detailed plans (detailplaneeringud), the plan named: which kinds of house, how many of a
+  hundred. Read by hand from the register (`info.raad.tartu.ee`). A new plan is a line there.
+- `python3 tools/tartu/slant/run.py cells 0 3` (and `1 3`, `2 3`), then `pack`: every new house's walls cut out of the Land Board's
+  slanted air photographs (up to four ways), laid straight, tied to the house's own corners and read: the wall's colour, its
+  second stuff's, the openings and the panels in metres, into `slant.json.gz` (no picture kept). A cell of 300 m is a minute or two;
+  the cells with the most new houses first, those not read yet fall to the composed fronts.
+- `funkis.py`: the kind `funkis` (14), the modern plain house. Its front is a list of plates, not rows of windows: `from_photo` tidies
+  what the photographs showed (floors in line, bays alike in a block of flats), `compose` makes one up by the house's size, use and
+  side (big panes to the garden, slits to the street, the garage door, the door under a slab, the upper storey or the bays between
+  the windows in the second stuff). Colours in plaster's range, never the photo's shade.
+
+In the game a plate is a rectangle on the wall (`plateOf` in `houses.js`; the last section of a square's file, there only where a square has
+some) drawn by the same program, and near the car the Blender parts over it: `slab`, `rail`, `sill`, `shelf`, `fin`, `updown`,
+`pump`, `flue`. Tartu's alone: another city's page has none of the lines in its program (`NEW`).
 
 ## What draws them
 

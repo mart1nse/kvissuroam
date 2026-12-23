@@ -8,7 +8,7 @@
 // Copies and filling: src/world/partkit.js. Only a garden porch is known to the world (a car stops at it), so within 45 m of the
 // Toomemägi lap no house has one: nothing there may stand that did not when its records were driven (tools/toome-parity.mjs).
 import { createPartCopies } from '../partkit.js';
-import { KIND, LOOK, EDGE, WINDOWLESS, SPARSE, FIREWALL, SHOP, DORMER, FRONT, hash, further } from './houses.js';
+import { KIND, LOOK, EDGE, PLATE, FRAMED, CANOPY, RAIL, WINDOWLESS, SPARSE, FIREWALL, SHOP, DORMER, FRONT, hash, further } from './houses.js';
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
@@ -25,6 +25,9 @@ const UNITS = [
   ['balcony', 160, 24, 100, 10, true], ['balcSolid', 190, 160, 110, 50, true], ['balcRail', 160, 90, 100, 30, true], ['lantern', 90, 40, 0, 0, false], ['sign', 110, 40, 60, 12, true],
   ['awning', 140, 60, 80, 20, true], ['gutter', 90, 260, 0, 0, false], ['pipe', 90, 200, 0, 0, false], ['pipetop', 60, 150, 0, 0, false], ['pipeshoe', 45, 110, 0, 0, false],
   ['ladder', 110, 110, 0, 0, false], ['cap', 120, 90, 0, 0, false], ['stack', 140, 170, 0, 0, false],
+  // (the new houses': a roof over the door, a railing, sills, the box round a window, a lamp, a heat pump, a steel chimney)
+  ['slab', 110, 60, 70, 16, true], ['rail', 90, 80, 0, 0, false], ['sill', 50, 360, 0, 0, false], ['shelf', 110, 60, 0, 0, true], ['fin', 110, 60, 0, 0, true], ['updown', 60, 60, 0, 0, false],
+  ['pump', 90, 40, 0, 0, false], ['flue', 140, 60, 0, 0, false],
 ];
 const U = Object.fromEntries(UNITS.map(([n], k) => [n, k]));
 const PIPE = [0x8d9195, 0x8d9195, 0x7a5f52, 0xd9d6cd, 0x5f6f62];
@@ -36,6 +39,15 @@ const LAP = TARTU ? [TRACK, STAGE, DRAG].flatMap((t) => t.pts.filter((_, i) => i
 const byLap = (x, z) => { for (let i = 0; i < LAP.length; i++) { const p = LAP[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
 const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
 
+// the granite steps from a door's threshold down to the ground before it; false where the door stands too high or in the ground
+function stepsTo(world, at, out, w, y0, u, y, d, k) {
+  const nx = -w.uz, nz = w.ux, x = w.ax + w.ux * u, z = w.az + w.uz * u, g = world.heightAt(x + nx * (d + 0.4), z + nz * (d + 0.4)) - y0;
+  if (g > y + 0.5 || g < y - 2.2) return false;
+  let v = d, t = y;
+  for (let q = 0; q < 12 && t > world.heightAt(x + nx * (v + 0.25), z + nz * (v + 0.25)) - y0 + 0.05; q++) { at(u, t, 'step', k, 1, 1, -1); const i = out.length - 11; out[i + 1] += nx * v; out[i + 3] += nz * v; v += 0.31; t -= 0.16; }
+  return true;
+}
+
 // ------------------------------------------------------------------ what one house has
 // Walls of the house at hand, filled again (each its place, its way, its windows)
 const W = [];
@@ -46,7 +58,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
   const s7 = fract7(seed, 7.31, 0.13), s3 = fract7(seed, 3.77, 0.41), s5 = fract7(seed, 5.19, 0.7);
   const rgb = (a, k = 1) => (Math.round(rows[o + a] * k) << 16) | (Math.round(rows[o + a + 1] * k) << 8) | Math.round(rows[o + a + 2] * k);
   const base = rgb(0), trim = rgb(4), old = rec >= KIND.timber && rec <= KIND.stonetimber, classic = rec === KIND.classic, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element;
-  const pipeCol = PIPE[sd % PIPE.length];
+  const pipeCol = rec === KIND.funkis ? rgb(24) : PIPE[sd % PIPE.length];
   const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
   W.length = 0;
   for (let w = w0, p = p0; w < w1; p += D.w8[w * 5 + 4], w++) {
@@ -68,8 +80,44 @@ function partsOf(world, s, D, rows, row0, H, out) {
   };
 
   let climbs = null, hung = 0;
+  const fun = rec === KIND.funkis;
+  if (fun) {
+    // a new house: what its plates ask for (tools/tartu/funkis.py), a heat pump by a wall no street sees, a steel chimney
+    const metal = rgb(24), low = rows[o + 7] < 3;
+    let cold = s5 < 0.75;
+    for (let q = H.q0, w = w0; w < w1; w++) {
+      const v = W[w - w0], nx = -v.uz, nz = v.ux, yaw = Math.atan2(nx, nz), from = q;
+      const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, v.ax + v.ux * u, y0 + y, v.az + v.uz * u, yaw, 0, sx, sy, sz, col, solid);
+      for (; q < H.q1 && D.p16[q * 5 + 4] === w; q++) {
+        const a = D.p16[q * 5] * 0.01, b = D.p16[q * 5 + 1] * 0.01, lo = D.p16[q * 5 + 2] * 0.01, hi = D.p16[q * 5 + 3] * 0.01, code = D.p8[q * 2], what = code & 15, u = (a + b) / 2, l = b - a;
+        if (frontAt(v.ax + v.ux * u, v.az + v.uz * u, nx, nz)) continue;
+        if (what === PLATE.door) {
+          stepsTo(world, at, out, v, y0, u, -Math.min(pl, 0.3), 0, (l + 0.5) / 1.7);
+          if (code & CANOPY) at(u, hi + 0.14, 'slab', (l + 0.75) / 1.9, 1, 1, metal);
+          const s = u + (u < v.L / 2 ? 1 : -1) * (l / 2 + 0.3);
+          if (s > 0.2 && s < v.L - 0.2) at(s, 1.95, 'updown', 1, 1, 1, metal);
+        } else if (what === PLATE.window || what === PLATE.slit || what === PLATE.glass) {
+          if (code & FRAMED) {
+            for (const y of [lo - 0.03, hi + 0.03]) at(u, y, 'shelf', l + 0.12, 1, 1, metal);
+            for (const x of [a - 0.03, b + 0.03]) at(x, lo, 'fin', 1, hi - lo, 1, metal);
+          } else if (lo > 0.4) at(u, lo, 'sill', l + 0.06, 1, 1, metal);
+          if (code & RAIL) { if (low || l < 1.5) at(u, lo, 'rail', l + 0.12, 1, 1, -1); else at(u, lo - 0.04, 'balcRail', Math.min(1.1, (l + 0.9) / 3), 1, 1, base); }
+        }
+      }
+      if (cold && low && !(v.style & (FRONT | DORMER)) && v.L > 3 && v.foot < 0.2 && !frontAt(v.ax + v.ux * v.L / 2, v.az + v.uz * v.L / 2, nx, nz)) {
+        // (between its low windows, where there is room for a metre)
+        for (let k = 0; k < 4 && cold; k++) {
+          const u = 0.8 + (v.L - 1.6) * fract7(seed, 3 + k, 0.17 * k);
+          let free = true;
+          for (let i = from; i < q; i++) if ((D.p8[i * 2] & 15) !== PLATE.panel && D.p16[i * 5 + 2] < 110 && D.p16[i * 5] * 0.01 < u + 0.7 && D.p16[i * 5 + 1] * 0.01 > u - 0.7) free = false;
+          const g = world.heightAt(v.ax + v.ux * u + nx * 0.4, v.az + v.uz * u + nz * 0.4) - y0;
+          if (free && g > -1 && g < 0.4) { at(u, g, 'pump', 1, 1, 1, -1); cold = false; }
+        }
+      }
+    }
+  }
   for (const w of W) {
-    if (w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2) continue;
+    if (fun || w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2) continue;
     const nx = -w.uz, nz = w.ux, yaw = Math.atan2(nx, nz), sh = w.top / w.nf, kind = w.style & 3, face = (w.style & FRONT) !== 0;
     const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, 0, sx, sy, sz, col, solid);
     // ---- mouldings along the wall (none where a place has painted the front by hand: the paint has its own, and
@@ -85,14 +133,6 @@ function partsOf(world, s, D, rows, row0, H, out) {
     const n = w.nc, bare = (u) => !frontAt(w.ax + w.ux * u, w.az + w.uz * u, nx, nz);
     if (!n || kind === WINDOWLESS || w.L <= 2 * EDGE) continue;
     const cw = (w.L - 2 * EDGE) / n;
-    // the granite steps from a door's threshold down to the ground before it; false where the door stands too high or in the ground
-    const stairs = (u, y, d, k) => {
-      const x = w.ax + w.ux * u, z = w.az + w.uz * u, g = world.heightAt(x + nx * (d + 0.4), z + nz * (d + 0.4)) - y0;
-      if (g > y + 0.5 || g < y - 2.2) return false;
-      let v = d, t = y;
-      for (let q = 0; q < 12 && t > world.heightAt(x + nx * (v + 0.25), z + nz * (v + 0.25)) - y0 + 0.05; q++) { at(u, t, 'step', k, 1, 1, -1); const i = out.length - 11; out[i + 1] += nx * v; out[i + 3] += nz * v; v += 0.31; t -= 0.16; }
-      return true;
-    };
     // an old town balcony over the street, on some houses, where no door stands under it
     const bal = classic && face && w.nf > 1 && n >= 3 && sh > 3.3 && s7 > 0.66 && w.L > 7 && w.door !== n >> 1 && !(w.style & SHOP) ? n >> 1 : -1;
     if (bal >= 0 && bare(EDGE + (bal + 0.5) * cw)) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
@@ -107,7 +147,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
         const wx = w.ax + w.ux * x, wz = w.az + w.uz * x, garden = world.surfaceAt(wx + nx * 2.6, wz + nz * 2.6) === SURFACE.GRASS && world.surfaceAt(wx + nx * 5, wz + nz * 5) === SURFACE.GRASS;
         if (gate) { at(x, 0, 'gatearch', dw / 1.35, dh / 3.1, 1, trim); continue; }
         const porch = garden && !classic && !flats && w.nf < 3 && s7 > 0.3 && !byLap(wx, wz);
-        if (!stairs(x, th, porch ? 1.35 : 0, dw / 0.7)) continue;
+        if (!stepsTo(world, at, out, w, y0, x, th, porch ? 1.35 : 0, dw / 0.7)) continue;
         if (porch && x > 1.3 && x < w.L - 1.3) at(x, th, 'porch', 1, Math.min(1, (sh - 0.1 - th) / 3.05), 1, old ? trim : 0xd8d2c6, 1.3);
         else if (old) {
           if (s5 < 0.34 && x > 1.2 && x < w.L - 1.2) at(x, head + 0.12, 'tinroof', 1, 1, 1, trim); else at(x, 0, 'doorcase', dw / 0.7, head / 2.65, 1, trim);
@@ -176,6 +216,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
     const a = c * 8, x = X + C[a + 1] / SC, z = Z + C[a + 2] / SC, y = y0 + C[a + 4] * 0.01;
     first ||= [x, z];
     if (rec === KIND.modern || rec === KIND.modernwood || rec === KIND.office) continue;
+    if (fun) { add('flue', x, y, z, 0, 0, 1, 1, 1, -1); continue; }
     const brick = s5 < 0.62;
     if (brick || sd & 1) add(brick ? 'stack' : 'cap', x, y, z, C[a + 7] / 1000, 0, C[a + 5] * 0.02 / 0.8, 1, C[a + 6] * 0.02 / 0.6, -1);
   }
@@ -214,7 +255,7 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
     if (!D) return { l };
     // the walls, eaves and chimneys of a house stand together in the file
     const first = (n, of) => { const a = new Int32Array(D.houses + 1).fill(-1); for (let i = n - 1; i >= 0; i--) a[of(i)] = i; a[D.houses] = n; for (let h = D.houses - 1; h >= 0; h--) if (a[h] < 0) a[h] = a[h + 1]; return a; };
-    const fw = first(D.walls, (i) => D.w16[i * 7 + 5]), fe = first(D.eaves, (i) => D.e16[i * 13]), fc = first(D.chims, (i) => D.c16[i * 8]);
+    const fw = first(D.walls, (i) => D.w16[i * 7 + 5]), fe = first(D.eaves, (i) => D.e16[i * 13]), fc = first(D.chims, (i) => D.c16[i * 8]), fq = first(D.plates, (i) => D.w16[D.p16[i * 5 + 4] * 7 + 5]);
     const pt = new Int32Array(D.walls + 1);
     for (let w = 0; w < D.walls; w++) pt[w + 1] = pt[w] + D.w8[w * 5 + 4];
     for (let h = 0; h < D.houses; h++) {
@@ -222,7 +263,7 @@ export function createTartuParts(scene, world, houses, { phone = false, shadows 
       const x = s.x0 + D.h16[h * 4 + 2] * 0.05, z = s.z0 + D.h16[h * 4 + 3] * 0.05;
       let r = 0;
       for (let w = fw[h]; w < fw[h + 1]; w++) r = Math.max(r, Math.hypot(s.x0 + MID + D.w16[w * 7] / SC - x, s.z0 + MID + D.w16[w * 7 + 1] / SC - z));
-      l.push({ x, z, r, h, w0: fw[h], w1: fw[h + 1], p0: pt[fw[h]], e0: fe[h], e1: fe[h + 1], c0: fc[h], c1: fc[h + 1] });
+      l.push({ x, z, r, h, w0: fw[h], w1: fw[h + 1], p0: pt[fw[h]], e0: fe[h], e1: fe[h + 1], c0: fc[h], c1: fc[h + 1], q0: fq[h], q1: fq[h + 1] });
     }
     return { l, D, row0: houses.first[key] };
   }

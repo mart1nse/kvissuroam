@@ -2223,9 +2223,9 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `?c
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
 
-## Tapa's autocross lap, behind `?fin=1` (23 Dec 2026)
+## Tapa's autocross lap, live with the town since 24 Dec 2026 (23 Dec 2026)
 Martin: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout, the look and feel of the
-whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn&fin=1`, the TAPA button;
+whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn`, the TAPA button (`&tapa=0` without the town);
 `tools/tapa/cross/README.md` has the frame, the tools in order and the checks.
 - A second track of Tallinn's room (`rx`, as Pärnu's rallycross), its course `src/race/tapacross.json`, its rules `src/race/taparules.js`: 1,415 m of clay,
   the big outer ring of the in-car recordings. The club writes 1,100 m; he, told so: "not worth shortening".

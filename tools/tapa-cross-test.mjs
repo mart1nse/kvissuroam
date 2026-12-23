@@ -1,7 +1,7 @@
-// Tapa's autocross lap in the real game (?city=tallinn&fin=1; Martin, 23 Dec 2026: "create a timed lap on the autocross
+// Tapa's autocross lap in the real game (?city=tallinn; Martin, 23 Dec 2026: "create a timed lap on the autocross
 // tracks ... recreate the 2023 autokross tapa etapp track"; tools/tapa/cross/README.md, src/world/tln/tapacross.js,
 // src/race/taparules.js, the course src/race/tapacross.json; Tallinn's room's track 'rx', as the rallycross is Pärnu's):
-//  - a plain Tallinn page knows nothing of it: no button, no tab, none of its files asked for;
+//  - a Tallinn page without the town (?tapa=0) knows nothing of it: no button, no tab, none of its files asked for;
 //  - its button puts the car on the start straight on gravel tyres, its panel up; H comes back there;
 //  - the course: clay (gravel to a wheel) from border to border, nothing solid on it, no tyre lying over a border;
 //  - the tyres along it give when a car drives into them, and stand where they were after the garage;
@@ -71,18 +71,18 @@ const buttons = (p) => p.evaluate(() => [...document.querySelectorAll('[data-act
 
 check(TAPA_PRACTICE === true, 'the track is for practice');
 
-// ---- a plain page
+// ---- a page without the town
 if (does('course')) {
-  const { p, ctx, asked } = await open('');
+  const { p, ctx, asked } = await open('&tapa=0');
   const o = await p.evaluate(() => ({ place: !!__game.tapaCross(), rx: !!__game.rx }));
-  check(!o.place && !o.rx && !/track-rx/.test(await buttons(p)), 'a plain Tallinn page has no button, place or lap of it', await buttons(p));
+  check(!o.place && !o.rx && !/track-rx/.test(await buttons(p)), 'a Tallinn page without the town (?tapa=0) has no button, place or lap of it', await buttons(p));
   const mine = asked.filter((u) => /tapacross|tapapaddock|tapa-grass|cities\/tapa\.js/.test(u));
   check(!mine.length, 'and asks for none of its files', mine.slice(0, 3).join(' '));
   await ctx.close();
 }
 
 // ---- its button, the spawn, H
-const { p } = await open('&fin=1');
+const { p } = await open('');
 check(/track-rx:TAPA/.test(await buttons(p)), 'a TAPA button beside Tallinn\'s two', await buttons(p));
 await p.click('[data-act="track-rx"]');
 await p.waitForFunction(() => __game.tapaCross().info().built, null, { timeout: 60000 }).catch(() => {});

@@ -1,10 +1,11 @@
-# Tapa's autocross track, behind `?fin=1`
+# Tapa's autocross track, on every Tallinn page since 24 Dec 2026
 
 Martin, 23 Dec 2026: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout,
 the look and feel of the whole track with all the details (similar as in ahvenisto) and modeled in blender ... add all the grass,
 gravel, tires, tapes, buildings etc etc. do not add people."
 
-`?city=tallinn&fin=1`, the TAPA button (or the star on the big map, or H while there). `&tapa=0` leaves the town and the track out.
+`?city=tallinn`, the TAPA button (or the star on the big map, or H while there). `&tapa=0` leaves the town and the track out (`&blender=0` too, with
+the whole of Tallinn's new look; a computer that keeps the plain look has neither).
 Tapa stands at the end of Tallinn's map (`src/world/attached.js`), so the lap is a second track of Tallinn's room, its times track
 `rx` there as Pärnu's rallycross and Rapla's SUPERMOTO are in theirs, once they are kept.
 
@@ -69,8 +70,8 @@ After a new bake of the two squares: `paint.py`, `ground.py`, `green.py`, `track
 - `node tools/tapa-cross-test.mjs` (dev server, some 6 minutes; `part=course|ways|laps` side by side): the plain page knows nothing of
   it, the button, H, the ground, the tyres, the garage, the rules on the page, the ways out, a robot's laps timed and kept nowhere.
 - `node tools/tapa-cross-shots.mjs <dir>`: the views.
-- `node tools/freeze-profile.cjs route=tapax "q=city=tallinn&fin=1"` (and `touch`), `node tools/phone-lap-memory.cjs track=tapax
-  "q=city=tallinn&fin=1"`, `node tools/drawn-lap.cjs route=tapax "q=city=tallinn&fin=1"`; the perf check drives it as `tapacross`.
+- `node tools/freeze-profile.cjs route=tapax "q=city=tallinn"` (and `touch`), `node tools/phone-lap-memory.cjs track=tapax
+  "q=city=tallinn"`, `node tools/drawn-lap.cjs route=tapax "q=city=tallinn"`; the perf check drives it as `tapacross`.
 - `node tools/start-way-test.mjs city=tapa` (a built page with its server): a bus across the way to the line.
 
 ## Not done

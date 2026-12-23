@@ -341,6 +341,11 @@ function ringMaterial() {
   return m;
 }
 
+// where a stretch from a to b is cut: every 2 m or so, or (with LS_BLEND) on the ground's own 2 m lines, so that no hump of it
+// stands through the stones between two cuts
+const evenly = (a, b) => { const n = Math.max(1, Math.round((b - a) / 2)); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); };
+const onGrid = (a, b) => { const l = [a]; for (let v = Math.floor(a / 2) * 2 + 2; v < b - 0.01; v += 2) l.push(v); l.push(b); return l; };
+
 // the square's paving in rings and the playground's soft ground
 function* paving(world, group) {
   const gy = (x, z) => world.heightAt(x, z);
@@ -348,11 +353,8 @@ function* paving(world, group) {
   {
     const pos = [], idx = [];
     for (const [x0, x1, z0, z1] of PAVE) {
-      const nx = Math.max(1, Math.round((x1 - x0) / 2)), nz = Math.max(1, Math.round((z1 - z0) / 2)), o = pos.length / 3;
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-        const x = x0 + ((x1 - x0) * i) / nx, z = z0 + ((z1 - z0) * j) / nz;
-        pos.push(x, gy(x, z) + 0.04, z);
-      }
+      const xs = LS_BLEND ? onGrid(x0, x1) : evenly(x0, x1), zs = LS_BLEND ? onGrid(z0, z1) : evenly(z0, z1), nx = xs.length - 1, nz = zs.length - 1, o = pos.length / 3;
+      for (const z of zs) for (const x of xs) pos.push(x, gy(x, z) + 0.04, z);
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = o + j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
       if (jobs.late()) yield;
     }

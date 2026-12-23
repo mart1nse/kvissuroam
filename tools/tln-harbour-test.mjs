@@ -51,7 +51,7 @@ const flat = await p.evaluate((P) => {
   return { n, bad: bad.slice(0, 8), k: bad.length };
 }, PLAN);
 say(!flat.k, `${flat.n} places on the quay and beside it, ${flat.k} wrong ${JSON.stringify(flat.bad)}`);
-const ways = [['quay', [-6278, 1194], [-6070, 1201], 40, 9], ['pier', [-6053.6, 1206], [-6053, 1122], 24, 7], ['pierBack', [-6048.2, 1122], [-6048.5, 1206], 24, 7], ['ring', [-6140, 1215], [-6140, 1262], 14, 7], ['ships', [-6262, 1234], [-6254, 1206], 14, 6], ['ships2', [-6196, 1240], [-6187.2, 1206], 14, 6], ['play', [-6150, 1279], [-6160.5, 1279.5], 10, 4], ['hangar', [-6151, 1262], [-6149, 1375], 30, 7], ['square', [-6160, 1206], [-6075, 1258], 20, 8]];
+const ways = [['quay', [-6278, 1194], [-6070, 1201], 40, 9], ['pier', [-6053.6, 1206], [-6053, 1122], 24, 7], ['pierBack', [-6048.2, 1122], [-6048.5, 1206], 24, 7], ['ring', [-6140, 1215], [-6140, 1262], 14, 7], ['ships', [-6268, 1233], [-6254, 1205], 14, 6], ['ships2', [-6196, 1240], [-6187.2, 1206], 14, 6], ['play', [-6150, 1279], [-6160.5, 1279.5], 10, 4], ['hangar', [-6151, 1262], [-6149, 1375], 30, 7], ['square', [-6160, 1206], [-6075, 1258], 20, 8]];
 const [f, o] = await Promise.all([go(p, ways), go(q, ways)]);
 for (const [k] of ways) say(f[k].left < 1, `${k}: ${JSON.stringify(f[k])} plain ${JSON.stringify(o[k])}`);
 // driven at from 9 m off, along whichever of 16 ways has nothing else on it: the bumper is 2.2 m ahead of the car's middle, so it ends

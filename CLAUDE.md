@@ -48,6 +48,9 @@ line and again before the PR. The sections under it say why and how; this is wha
   Toomemägi, Audru or Ahvenisto, its map squares and sharp ground come under DRIVE's bar or GETTING READY, are kept while lapping and two minutes
   after, and let go once the car is 300 m from the lap. Toomemägi kept nothing before: every lap built 581 pieces again and sent 24 megapixels; 89
   and 0 now. Not a phone (its memory), not a long loop (Pirita's ground is 290 MB more).
+- Work over the trees round the car goes over plain lists sorted by cells of 8 m and the nearest first, stopping at what is kept (`gather` in
+  `src/world/sunrays.js`): the sun rays were a fifth of an old computer's busy time on the Ahvenisto lap (23 Dec 2026), each tree within 130 m
+  worked through in a Map of small lists for the nearest 240 beams; the same beams now in under half the time. A new search of that kind goes the same way.
 - A big merged piece that is seen in parts (a lap's lines, kerbs) is cut in squares of ground that share its lists (`cutSquares`,
   `src/world/cutsquares.js`): one upload, only the squares in view drawn.
 - The player's own car casts its shadow from light stand-ins (`src/cars/carshadow.js`; `?carshadow=0`): it was nine tenths of a phone's
@@ -641,6 +644,26 @@ enough to make that happen at DRIVE.
   both sides, copies) are made ready behind the first bar as small never-drawn probes (`src/warmkinds.js`, `?warmkinds=0`;
   Martin, 17 Dec 2026: a Toomemägi lap with `?rich=1` had 10 hitches over 25 ms, 8 of the kinds first used out on the lap;
   1 after, 14 programs more at the start). A place that brings a new plain kind gets a line in `KINDS` there.
+- The sun's shadow rests, it does not go (`rest` in `src/quality.js`; `?shadowrest=0` the old way; 22 Dec 2026, Martin: "a thorough
+  performance, hitch, smoothness ... optimization in each city"). The players' own figures of four days: a computer froze for 1 s or more
+  46 times in 100 visits at Rapla and 13 to 16 elsewhere, and half of all those freezes came at the two levels between which AUTO
+  takes the sun's shadow off or puts it on. Off was the worse way: it comes to a machine that is already too slow, out on the road,
+  and gave every surface in sight a new program (86 at the kart track's start, 5.2 s on a page whose programs are built one after
+  another). Now a page that has the shadow in its programs keeps them: under the rung that has it the shadow's pass is not drawn and
+  its strength is 0, on which three's own lines leave at once (`shadowIntensity`, a line at the head of `getShadow` in `src/main.js`): 0
+  programs, 25 ms either way. And it is put on for the first time only in the garage or under GETTING READY, on computers too, as phones
+  have it since 29 Nov (a computer that had room for it for half a minute starts its next visit with it). So whatever reads the sun's
+  shadow picture asks `sunShade()` in `src/main.js`, not `renderer.shadowMap.enabled`: while the shadow rests its picture is an old one.
+  `node tools/shadow-rest-test.mjs` (dev server, 40 s; `q=`, `touch`) holds 0 programs both ways, on a page whose graphics process is
+  played by the test: each program takes its time and a question about one waits for the whole row, as on the computers that froze.
+- What a lower level keeps of the tracks' small pieces (`PIECE_FX` in `src/world/rpl/grassfx.js`, set in `applyFx`; the same day): LOW drew
+  473 thousand triangles at KART's start where HIGH draws 592. The wood floor's ferns, bilberry and scrub at every city's laps are
+  seven tenths and under half of themselves on the lower rungs (`thin` in `woodfloor.js`: a piece's plants stand in a mixed order,
+  so fewer of them is a thinner floor, not a bare patch), as many fewer of the wrapped bundles and blocks are drawn fine
+  (`wraps.js`), and a phone's tall grass thins too. A piece of copies that spans a whole place gets its own `boundingSphere`
+  and `userData.within`, never `frustumCulled = false`: the wrapped wall was drawn, shadow and all, with the car 3 km away in the town.
+- The other cities' garage pictures (0.7 MB) are fetched once the garage is up, not in the middle of the loading bar (`quietly` in
+  `src/main.js`): what the start does not need waits for `#loading`'s end the same way.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
   (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to
   improve performance on older machines"): under its sharpest rung at full sharpness come the same at 92 and 85 %, and
@@ -832,7 +855,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   leafy trees give way at 90 m (`IMP_LEAFY`, `?impleafy=` to try another), the deepest rows drawn as far as before.
   The views' tone under the haze differs from the flat pictures' by the sun's side (lit side paler, the far side darker).
   And the spruce's four cards are photographed sprays (`photoSpray`, `?photo=0` the painted ones): ambientCG's LeafSet019
-  (CC0, `public/data/rpl/spruce-sprays.png`) loaded with the module and laid along the cards in the same 1024 x 512
+  (CC0, `public/data/rpl/spruce-sprays.webp`) loaded with the module and laid along the cards in the same 1024 x 512
   picture if it is there when the pictures are painted at the start, else the painted sprays; never painted again.
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
@@ -1726,8 +1749,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   The film look's `halo` and `print` are 0 in every other city.
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
   every city with the recipe houses, the Blender parts and the bushes:
-  - A square's houses (`src/world/tartu/houses.js`) are one shape seen from afar and 160 m cells of the same buffers near the car
-    (`cellBounds`, `nearer`; `?housecells=0`), so the shadow pass and the mirror's looks draw what stands beside them only. A
+  - A square's houses (`src/world/tartu/houses.js`, Hämeenlinna's `hml/houses.js`) are one shape seen from afar and 160 m cells of the
+    same buffers near the car (`src/world/housecells.js`: `cellBounds`, `nearer`; `?housecells=0`), so the shadow pass and the mirror's looks draw what stands beside them only. A
     piece whose buffers and program are on the card already is added with `warm.outside(fn)`, or the warmer hides it first.
   - Copies near the car (`src/world/partkit.js`, `prn/greens.js`) are sorted by distance, and the shadow pass draws those within
     105 m (80 m) alone: `onBeforeShadow` lowers the count, `onAfterShadow` puts back the one it found.

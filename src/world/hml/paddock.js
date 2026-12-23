@@ -44,7 +44,7 @@ export function* bakedBuilding(name, phone) {
   const got = ask(name, phone);
   asked.delete(name);
   const t0 = performance.now();
-  while (got.buf === undefined && performance.now() - t0 < 10000) yield 'wait';
+  while (got.buf === undefined && performance.now() - t0 < 120000) yield 'wait';
   if (!got.buf) return null;
   const dv = new DataView(got.buf), pieces = [];
   let o = 4;

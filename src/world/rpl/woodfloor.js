@@ -19,6 +19,7 @@ import { haze } from '../../still.js';
 import { WOOD } from '../terrain.js';
 import { treeTone } from '../realtrees.js';
 import { occlude } from '../../occlude.js';
+import { PIECE_FX } from './grassfx.js';
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 function vnoise(x, z) {
@@ -29,6 +30,12 @@ function vnoise(x, z) {
 }
 const fbm = (x, z) => 0.55 * vnoise(x, z) + 0.3 * vnoise(x * 2.03 + 7.1, z * 2.03 - 3.3) + 0.15 * vnoise(x * 4.1 - 1.7, z * 4.1 + 9.2);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// Every piece of plants on the page: a lower graphics level draws the first share of each (PIECE_FX; `applyFx` in
+// src/main.js), and as a piece's plants are written in no order of place, the share is an even thinning.
+const PLANT_PIECES = [];
+const thin = (im) => { im.count = Math.max(1, Math.round(im.instanceMatrix.count * PIECE_FX.value)); };
+export function floorFx() { for (const im of PLANT_PIECES) thin(im); }
 
 let SHARED = null;          // the plants' pictures and materials and the floor's picture, one set for the page
 
@@ -393,6 +400,9 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
     }
     const out = [];
     for (const idx of cells.values()) {
+      // (in no order of place, for `floorFx`: the ones a lower graphics level keeps stand evenly)
+      const key = new Map(idx.map((i) => [i, hash(list[i] * 5.7, list[i + 1] * 3.9)]));
+      idx.sort((a, b) => key.get(a) - key.get(b));
       const im = new THREE.InstancedMesh(geo, mat, idx.length);
       idx.forEach((i, n) => {
         const x = list[i], z = list[i + 1], h = list[i + 2], k = list[i + 3];
@@ -402,6 +412,7 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
       });
       im.instanceMatrix.needsUpdate = true; im.name = name; im.matrixAutoUpdate = false; im.receiveShadow = true;
       im.computeBoundingSphere(); im.userData.within = within * NEAR;
+      if (name !== 'wood floor logs') { PLANT_PIECES.push(im); thin(im); }
       if (name === 'wood floor logs') im.userData.list = idx.flatMap((i) => [list[i], list[i + 1], list[i + 2], list[i + 3]]);
       haze.inAside(im, false);
       occlude(im);                         // (left out of the frame wholly behind something: src/occlude.js)

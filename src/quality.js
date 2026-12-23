@@ -38,6 +38,8 @@ const BAR_MAX = 15 * 60000;
 // a rung down, never below this rung
 // the steady rate an Android phone on a fast screen keeps its detail for (see `forty` in the governor)
 const FORTY = 40;
+// (?shadowrest=0 the old way: the programs made anew without the shadow, for a comparison)
+const REST = !/[?&]shadowrest=0/.test(typeof location !== 'undefined' ? location.search : '');
 const ROUGH_N = 3, ROUGH_SPAN = 20000, ROUGH_LOW = 3;
 export const LADDER = [
   { dpr: 0.5,  shadow: 0,    trees: 40,  load: 340, far: 1500 },
@@ -603,14 +605,17 @@ export function createQuality(hooks, caps, opts = {}) {
   // of driving, the longest 727 ms, read on the rung with shadows it had just reached. The switch gives nearly
   // every surface in sight a new shader program (79 at the lap's start), and an iPhone waits for each one where it
   // is first used: one after another ahead of the switch (see setShadows), every one of them a frame late.
-  const gate = opts.phone && hooks.calm ? (next, at) => !(levels[next].shadow > 0 && !(levels[at].shadow > 0)) || !!hooks.calm() : null;
+  // Computers too since 22 Dec 2026 (the players' own figures of 19 to 22 Dec, /stats: of the freezes of 1 s and more on
+  // computers half came at the two levels the shadow goes on and off between, in every city; a computer whose browser builds
+  // its programs one after another stood still for seconds). A shadow that only rests (`rest` below) comes back at any time.
+  const gate = hooks.calm ? (next, at) => resting || !(levels[next].shadow > 0 && !(levels[at].shadow > 0)) || !!hooks.calm() : null;
   const brisk = !!opts.phone && !!(opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || '')));
   let gov = createGovernor({ levels: levels.length, start, top: cap, sharp, slow: !!opts.phone, brisk, gate });
   // the readout: averages, plus the frames that came more than half again later than the screen's
   // rate in the last two seconds (stutter the average hides) and the longest of them
   const meter = { frame: 16.7, js: 0, late: 0, worst: 0 };
   let win = [], winMs = 0;
-  let current = -1, stableMs = 0, savedLevel = start, heldBest = -1, listeners = [];
+  let current = -1, stableMs = 0, savedLevel = start, heldBest = -1, eagerMs = 0, listeners = [];
   // How the level picked by hand (HIGH, MEDIUM, LOW) has run while driving: the seconds of the governor's verdicts in which
   // the frames kept up and the card had room, at that level, and the card hitches where it cannot be timed. Two slow
   // windows in a row (as the governor steps down on) or three card hitches within 20 s start it again. AUTO picked after
@@ -631,6 +636,19 @@ export function createQuality(hooks, caps, opts = {}) {
   // setting are compiled first, in the background where the browser can (KHR_parallel_shader_compile),
   // and the switch is made once they are ready.
   const flip = (want) => { const { renderer, sun } = hooks; renderer.shadowMap.enabled = want; sun.castShadow = want; renderer.shadowMap.needsUpdate = true; };
+  // And off it goes without any program at all (22 Dec 2026): a page that has the sun's shadow in its programs keeps them, and
+  // under the rung that has it the shadow RESTS: its pass is not drawn, its strength is 0, and three's own shadow lines
+  // leave at once on that (`shadowIntensity` in src/main.js: a uniform, so the card skips the reads), as do the lines of
+  // our own that read the shadow's picture (`rests`, asked in src/main.js). The way down was the worse half of the switch:
+  // it comes to a computer or a phone that is already too slow, out on the road, and was 86 new programs in one frame
+  // at Rapla's start (tools/shadow-rest-test.mjs). The next visit starts on the lower rung, without the shadow's lines.
+  let resting = false;
+  function rest(on) {
+    if (resting === on) return;
+    const { renderer, sun } = hooks;
+    resting = on; sun.shadow.intensity = on ? 0 : 1;
+    renderer.shadowMap.autoUpdate = !on; renderer.shadowMap.needsUpdate = !on;
+  }
   function setShadows(want) {
     const { renderer, sun, scene, camera } = hooks;
     if (!scene || !camera || !booted || !renderer.compileAsync) { flip(want); return; }
@@ -687,7 +705,8 @@ export function createQuality(hooks, caps, opts = {}) {
       sun.shadow.mapSize.set(l.shadow, l.shadow);
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     }
-    if (renderer.shadowMap.enabled !== want) setShadows(want);
+    if (renderer.shadowMap.enabled && booted && REST) rest(!want);
+    else if (renderer.shadowMap.enabled !== want) setShadows(want);
     hooks.setTrees(l.trees);
     hooks.setFar?.(l.far);
     quality.loadRadius = l.load;
@@ -723,6 +742,8 @@ export function createQuality(hooks, caps, opts = {}) {
     // the shaders of another shadow setting are being made ready (see setShadows); and: the rung with shadows is
     // waiting for a moment when nobody watches the road (see `gate`)
     get switching() { return warmFor !== null || flipMs > 0; },
+    // the sun's shadow is in the programs but not drawn nor read (see `rest`): a reader of its picture asks this as well
+    get rests() { return resting; },
     get eager() { return mode === 'auto' && auto && gov.eager; },
     onChange(f) { listeners.push(f); },
     // pause judging for s seconds (coming back to the tab, a jump across the map)
@@ -774,6 +795,9 @@ export function createQuality(hooks, caps, opts = {}) {
         store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap + 1, v: 3 }));
       }
       if (stableMs > 30000 && current > heldBest) heldBest = current;
+      // (a computer that had room for the rung with the shadow for half a minute and met no moment to take it: the next
+      // visit starts on it, its programs made behind the loading bar)
+      if (!opts.phone && gov.eager && (eagerMs += ms) > 30000) heldBest = Math.max(heldBest, Math.min(cap, current + 1));
       keepLevel();
       return null;
     },

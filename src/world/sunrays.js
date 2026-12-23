@@ -181,151 +181,180 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   // drawn, so a gap "at the crown's edge" stood up to two crown radii out in the open air: Martin's ray on Emajõe
   // tänav "from thin air", a garden tree's beam over the street)
   const CROWN_R = 0.6;
-  function* gather(world, cx, cz, sx, sy, sz, cellKey) {
-    const tx = [], ty = [], tz = [], th = [], tr = [];
-    world.treesNear(cx, cz, REACH + 12, (s, i) => {
-      const o = i * 6, r = s.trees;
-      tx.push(r[o]); ty.push(r[o + 1]); tz.push(r[o + 2]); th.push(r[o + 3]); tr.push(Math.max(1.2, r[o + 4] * CROWN_R));
-    });
-    yield;
-    // (a grid of 8 m cells of the trees, for their neighbours)
-    const cell = new Map(), key = (a, b) => a * 100003 + b;
-    for (let i = 0; i < tx.length; i++) {
-      const k = key(Math.floor(tx[i] / 8), Math.floor(tz[i] / 8));
-      let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i);
+  // The trees round a gathering's middle, by cells of 8 m that lie one after another in plain lists of numbers, so a look
+  // round a point goes along three short stretches of them. (Until 23 Dec 2026 they stood in a Map of small lists, and every
+  // tree within the reach was worked through though only the nearest MAX beams are kept: on an old computer a gathering
+  // every 15 m was the page's heaviest work round Ahvenisto's woods, a fifth of all its busy time. The openings between the
+  // crowns are looked at the nearest first now and the look stops at MAX: the same beams)
+  const CW = 2 * Math.ceil((REACH + 12) / 8) + 3;       // cells a side
+  const T = { n: 0, c0: 0, r0: 0, x: null, y: null, z: null, h: null, r: null, from: new Int32Array(CW * CW + 1) };
+  let found = [];
+  const findTree = (s, i) => { const o = i * 6, r = s.trees; found.push(r[o], r[o + 1], r[o + 2], r[o + 3], Math.max(1.2, r[o + 4] * CROWN_R)); };
+  function sortTrees(cx, cz) {
+    const n = found.length / 5, c0 = Math.floor(cx / 8) - ((CW - 1) >> 1), r0 = Math.floor(cz / 8) - ((CW - 1) >> 1), from = T.from, cellIn = new Int32Array(n);
+    if (!T.x || T.x.length < n) for (const k of ['x', 'y', 'z', 'h', 'r']) T[k] = new Float64Array(n + 500);
+    T.n = n; T.c0 = c0; T.r0 = r0;
+    from.fill(0);
+    for (let i = 0; i < n; i++) from[(cellIn[i] = (Math.floor(found[i * 5 + 2] / 8) - r0) * CW + Math.floor(found[i * 5] / 8) - c0) + 1]++;
+    for (let c = 1; c < from.length; c++) from[c] += from[c - 1];
+    const to = from.slice();
+    for (let i = 0, o = 0; i < n; i++, o += 5) {
+      const q = to[cellIn[i]]++;
+      T.x[q] = found[o]; T.y[q] = found[o + 1]; T.z[q] = found[o + 2]; T.h[q] = found[o + 3]; T.r[q] = found[o + 4];
     }
-    // (trees within 12 m of a tree)
-    const woodN = (x, z, self) => {
-      let n = 0;
-      const c0 = Math.floor(x / 8), r0 = Math.floor(z / 8);
-      for (let c = c0 - 2; c <= c0 + 2; c++) for (let rr = r0 - 2; rr <= r0 + 2; rr++) {
-        const l = cell.get(key(c, rr)); if (!l) continue;
-        for (const j of l) if (j !== self && (tx[j] - x) ** 2 + (tz[j] - z) ** 2 < 144) n++;
+    found = [];
+  }
+  // (the stretch of trees in row rr of the cells, k cells to each side of column c: its first and its end in CUT)
+  const CUT = new Int32Array(2);
+  const cut = (c, rr, k) => {
+    const r = rr - T.r0, a = Math.max(0, c - T.c0 - k), b = Math.min(CW - 1, c - T.c0 + k);
+    if (r < 0 || r >= CW || a > b) { CUT[0] = CUT[1] = 0; return; }
+    CUT[0] = T.from[r * CW + a]; CUT[1] = T.from[r * CW + b + 1];
+  };
+  // (trees within 12 m of a tree)
+  function woodN(x, z, self) {
+    const c0 = Math.floor(x / 8), r0 = Math.floor(z / 8), X = T.x, Z = T.z;
+    let n = 0;
+    for (let rr = r0 - 2; rr <= r0 + 2; rr++) {
+      cut(c0, rr, 2);
+      for (let j = CUT[0], e = CUT[1]; j < e; j++) if (j !== self && (X[j] - x) * (X[j] - x) + (Z[j] - z) * (Z[j] - z) < 144) n++;
+    }
+    return n;
+  }
+  // (some tree's crown at a point: `low` the share of its height its crown starts at, `up` how much over its top counts)
+  function crownAt(px, py, pz, low, up, self) {
+    const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8), X = T.x, Y = T.y, Z = T.z, H = T.h, R = T.r;
+    for (let rr = r0 - 1; rr <= r0 + 1; rr++) {
+      cut(c0, rr, 1);
+      for (let j = CUT[0], e = CUT[1]; j < e; j++) {
+        const dx = X[j] - px, dz = Z[j] - pz;
+        if (dx * dx + dz * dz < R[j] * R[j] && j !== self && py <= Y[j] + H[j] + up && py >= Y[j] + H[j] * low) return true;
       }
-      return n;
-    };
-    // (how far up towards the sun from the gap the way still runs through another tree's crown, 0 if it does not; only
-    // as far as it runs through crowns with no more than one 2 m step of air between them: Martin, 18 Dec 2026, on
-    // Emajõe tänav, a ray "from thin air" over a row of trees, "it appears to be a tree shadow". A beam went up to the
-    // last crown found within 26 m along the sun's way, across the open air between, which stood in the sky as a column)
-    const canopyUp = (x, y, z, ux, uy, uz, self) => {
-      let last = 0;
-      for (let t = 2; t <= UP * 1.6; t += 2) {
-        if (t - last > 4) break;
-        const px = x + ux * t, py = y + uy * t, pz = z + uz * t;
-        const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8);
-        let hit = false;
-        for (let c = c0 - 1; c <= c0 + 1 && !hit; c++) for (let rr = r0 - 1; rr <= r0 + 1 && !hit; rr++) {
-          const l = cell.get(key(c, rr)); if (!l) continue;
-          for (const j of l) {
-            if (j === self || py > ty[j] + th[j] + 1 || py < ty[j] + th[j] * 0.35) continue;
-            if ((tx[j] - px) ** 2 + (tz[j] - pz) ** 2 < tr[j] * tr[j]) { hit = true; break; }
-          }
-        }
-        if (hit) last = t;
+    }
+    return false;
+  }
+  // (how far up towards the sun from the gap the way still runs through another tree's crown, 0 if it does not; only
+  // as far as it runs through crowns with no more than one 2 m step of air between them: Martin, 18 Dec 2026, on
+  // Emajõe tänav, a ray "from thin air" over a row of trees, "it appears to be a tree shadow". A beam went up to the
+  // last crown found within 26 m along the sun's way, across the open air between, which stood in the sky as a column)
+  function canopyUp(x, y, z, ux, uy, uz, self) {
+    let last = 0;
+    for (let t = 2; t <= UP * 1.6 && t - last <= 4; t += 2) if (crownAt(x + ux * t, y + uy * t, z + uz * t, 0.35, 1, self)) last = t;
+    return last ? Math.min(UP * 1.6, last + 2) : 0;
+  }
+  // (how far down along the light from a beam's top it still runs over the wood: a tree's stem within its crown's
+  // radius and 2 m, with no more than one 2 m step of open ground between. Martin, 18 Dec 2026, the third look at the
+  // ray on Emajõe tänav, with SUN RAYS on and off: a garden tree's beam went on 30 m over the wall and the street
+  // towards the camera, lit air with nothing shaded beside it, and stood against the sky at the street's end)
+  // And only where some crown round that step reaches up to the beam's height there (the same day, the fourth look,
+  // the low sun behind the trees on the wall: "tree shadows still there in the air": a tall tree's beam ran on over
+  // lower crowns and stood against the sky over them, lit air with no shade either side of it)
+  // And only where, seen from the camera, crowns stand behind it (the same look: a beam in a wood of tall thin trees
+  // crossed the view with the open sky behind it, a bar of light in the air): from the step on along the camera's line
+  // of sight, 3 to 27 m past it, some crown in that line's way, or the line at the horizon or under it (far woods,
+  // the ground). The camera as it was at the gathering, its eye 1.6 m over the ground.
+  function backed(px, py, pz, cx, cz, eye) {
+    const hx = px - cx, hz = pz - cz, d = Math.hypot(hx, hz);
+    if (d < 3) return true;
+    const ux = hx / d, uz = hz / d, up = (py - eye) / d;
+    if (up < 0.05) return true;
+    for (let h = 3; h <= 27; h += 3) if (crownAt(px + ux * h, py + up * h, pz + uz * h, 0.3, 0, -1)) return true;
+    return false;
+  }
+  function wooded(px, py, pz) {
+    const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8), X = T.x, Y = T.y, Z = T.z, H = T.h, R = T.r;
+    for (let rr = r0 - 1; rr <= r0 + 1; rr++) {
+      cut(c0, rr, 1);
+      for (let j = CUT[0], e = CUT[1]; j < e; j++) {
+        const dx = X[j] - px, dz = Z[j] - pz, w = R[j] + 2;
+        if (dx * dx + dz * dz < w * w && Y[j] + H[j] >= py) return true;
       }
-      return last ? Math.min(UP * 1.6, last + 2) : 0;
-    };
-    // (how far down along the light from a beam's top it still runs over the wood: a tree's stem within its crown's
-    // radius and 2 m, with no more than one 2 m step of open ground between. Martin, 18 Dec 2026, the third look at the
-    // ray on Emajõe tänav, with SUN RAYS on and off: a garden tree's beam went on 30 m over the wall and the street
-    // towards the camera, lit air with nothing shaded beside it, and stood against the sky at the street's end)
-    // And only where some crown round that step reaches up to the beam's height there (the same day, the fourth look,
-    // the low sun behind the trees on the wall: "tree shadows still there in the air": a tall tree's beam ran on over
-    // lower crowns and stood against the sky over them, lit air with no shade either side of it)
-    // And only where, seen from the camera, crowns stand behind it (the same look: a beam in a wood of tall thin trees
-    // crossed the view with the open sky behind it, a bar of light in the air): from the step on along the camera's line
-    // of sight, 3 to 27 m past it, some crown in that line's way, or the line at the horizon or under it (far woods,
-    // the ground). The camera as it was at the gathering, its eye 1.6 m over the ground.
-    const eye = (world.heightAt?.(cx, cz) ?? 0) + 1.6;
-    const backed = (px, py, pz) => {
-      const hx = px - cx, hz = pz - cz, d = Math.hypot(hx, hz);
-      if (d < 3) return true;
-      const ux = hx / d, uz = hz / d, up = (py - eye) / d;
-      if (up < 0.05) return true;
-      for (let h = 3; h <= 27; h += 3) {
-        const qx = px + ux * h, qy = py + up * h, qz = pz + uz * h;
-        const c0 = Math.floor(qx / 8), r0 = Math.floor(qz / 8);
-        for (let c = c0 - 1; c <= c0 + 1; c++) for (let rr = r0 - 1; rr <= r0 + 1; rr++) {
-          const l = cell.get(key(c, rr)); if (!l) continue;
-          for (const j of l) if (qy <= ty[j] + th[j] && qy >= ty[j] + th[j] * 0.3 && (tx[j] - qx) ** 2 + (tz[j] - qz) ** 2 < tr[j] * tr[j]) return true;
-        }
-      }
-      return false;
-    };
-    const overWood = (x, y, z, dx, dy, dz, full) => {
-      let last = 0;
-      for (let t = 2; t < full; t += 2) {
-        if (t - last > 4) break;
-        const px = x + dx * t, py = y + dy * t - 1, pz = z + dz * t;
-        const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8);
-        let hit = false;
-        for (let c = c0 - 1; c <= c0 + 1 && !hit; c++) for (let rr = r0 - 1; rr <= r0 + 1 && !hit; rr++) {
-          const l = cell.get(key(c, rr)); if (!l) continue;
-          for (const j of l) if (ty[j] + th[j] >= py && (tx[j] - px) ** 2 + (tz[j] - pz) ** 2 < (tr[j] + 2) ** 2) { hit = true; break; }
-        }
-        if (hit && backed(px, py + 1, pz)) last = t;
-      }
-      return last;
-    };
-    const sinE = Math.max(0.15, sy), cand = [];
-    for (let i = 0; i < tx.length; i++) {
-      if (jobs.late()) yield;
-      if (th[i] < 7 || (NO_RAYS.length && noRay(tx[i], tz[i]))) continue;
+    }
+    return false;
+  }
+  function overWood(x, y, z, dx, dy, dz, full, cx, cz, eye) {
+    let last = 0;
+    for (let t = 2; t < full && t - last <= 4; t += 2) {
+      const px = x + dx * t, py = y + dy * t - 1, pz = z + dz * t;
+      if (wooded(px, py, pz) && backed(px, py + 1, pz, cx, cz, eye)) last = t;
+    }
+    return last;
+  }
+  // the openings by the crowns within the reach, three tries a tree: [a place in the order of distance, ...]
+  function openings(cx, cz) {
+    const at = [], X = T.x, Z = T.z, H = T.h, R = T.r;
+    for (let i = 0; i < T.n; i++) {
+      if (H[i] < 7 || (NO_RAYS.length && noRay(X[i], Z[i]))) continue;
       for (let e = 0; e < 3; e++) {
-      const h0 = e * 10;
-      if (hash(tx[i], tz[i], 1 + h0) > 0.7) continue;
-      const a = hash(tx[i], tz[i], 2 + h0) * 6.2832, d = tr[i] * (0.8 + 0.5 * hash(tx[i], tz[i], 3 + h0));
-      const gx = tx[i] + Math.cos(a) * d, gz = tz[i] + Math.sin(a) * d;
-      let near = 0, covered = false;
-      const c0 = Math.floor(gx / 8), r0 = Math.floor(gz / 8);
-      for (let c = c0 - 1; c <= c0 + 1 && !covered; c++) for (let rr = r0 - 1; rr <= r0 + 1 && !covered; rr++) {
-        const l = cell.get(key(c, rr)); if (!l) continue;
-        for (const j of l) {
-          if (j === i) continue;
-          const dd = (tx[j] - gx) ** 2 + (tz[j] - gz) ** 2;
-          if (dd < (tr[j] * 0.5) ** 2) { covered = true; break; }
-          if (dd < 100) near++;
-        }
-      }
-      if (covered || near < 2) continue;
-      const dc = (gx - cx) ** 2 + (gz - cz) ** 2;
-      if (dc > REACH * REACH) continue;
-      // (Martin, 16 Dec 2026, of a ray drawn from over its tree down across the tree's face and of rays standing in the
-      // open air beside a row of trees: "let the ray start from the left edge of the tree", "perhaps remove the upper
-      // ray", "if there are lone trees then tone the effect down a bit ... if there are more trees, then it looks nice")
-      // How thick the wood is round the tree: a row's or a lone tree's ray a third, a wood's whole.
-      const dense = 0.3 + 0.7 * smoothstep01((woodN(tx[i], tz[i], i) - 2) / 5);
-      const gy = ty[i] + th[i] * (0.55 + 0.3 * hash(tx[i], tz[i], 4 + h0)) + 1.5;
-      // The light is seen only where shade lies on both sides of it: past the crowns towards the sun only where another
-      // crown stands that way along the beam in a wood, and else from where it leaves its own crown on the side away
-      // from the sun (the crown taken as a body round the upper two thirds of the tree).
-      const up = dense > 0.8 ? canopyUp(gx, gy, gz, sx, sy, sz, i) : 0;
-      let x0, y0, z0, fadeM;
-      if (up > 0) {
-        x0 = gx + sx * up; y0 = gy + sy * up; z0 = gz + sz * up; fadeM = 14;
-      } else {
-        const t = crownExit(gx, gy, gz, -sx, -sy, -sz, tx[i], ty[i] + th[i] * 0.67, tz[i], tr[i], th[i] * 0.33);
-        x0 = gx - sx * t; y0 = gy - sy * t; z0 = gz - sz * t; fadeM = 4;
-        if (y0 < ty[i] + 3) continue;
-      }
-      // (and only as far as it runs over the wood, the end coming in over its last tenth)
-      const full = (y0 - ty[i]) / sinE + 1, way = overWood(x0, y0, z0, -sx, -sy, -sz, full);
-      const len = Math.min(full, way + 4);
-      if (len < 8) continue;
-      cand.push(dc, x0, y0, z0, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), (0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0)) * dense, fadeM + Math.min(0.999, hash(tx[i], tz[i], 7 + h0)));
+        const h0 = e * 10;
+        if (hash(X[i], Z[i], 1 + h0) > 0.7) continue;
+        const a = hash(X[i], Z[i], 2 + h0) * 6.2832, d = R[i] * (0.8 + 0.5 * hash(X[i], Z[i], 3 + h0));
+        const gx = X[i] + Math.cos(a) * d - cx, gz = Z[i] + Math.sin(a) * d - cz, dc = gx * gx + gz * gz;
+        if (dc <= REACH * REACH) at.push(Math.floor(dc * 1048576) * 65536 + i * 3 + e);
       }
     }
+    return Float64Array.from(at).sort();
+  }
+  // one opening's beam into c8 at place n: true if there is one
+  function beam(i, e, cx, cz, sx, sy, sz, eye, c8, n) {
+    const X = T.x, Z = T.z, R = T.r, h0 = e * 10, x = X[i], z = Z[i], y = T.y[i], h = T.h[i];
+    const a = hash(x, z, 2 + h0) * 6.2832, d = R[i] * (0.8 + 0.5 * hash(x, z, 3 + h0));
+    const gx = x + Math.cos(a) * d, gz = z + Math.sin(a) * d, c0 = Math.floor(gx / 8), r0 = Math.floor(gz / 8);
+    let near = 0;
+    for (let rr = r0 - 1; rr <= r0 + 1; rr++) {
+      cut(c0, rr, 1);
+      for (let j = CUT[0], q = CUT[1]; j < q; j++) {
+        if (j === i) continue;
+        const dd = (X[j] - gx) * (X[j] - gx) + (Z[j] - gz) * (Z[j] - gz);
+        if (dd < R[j] * R[j] * 0.25) return false;                  // (under a crown)
+        if (dd < 100) near++;
+      }
+    }
+    if (near < 2) return false;
+    // (Martin, 16 Dec 2026, of a ray drawn from over its tree down across the tree's face and of rays standing in the
+    // open air beside a row of trees: "let the ray start from the left edge of the tree", "perhaps remove the upper
+    // ray", "if there are lone trees then tone the effect down a bit ... if there are more trees, then it looks nice")
+    // How thick the wood is round the tree: a row's or a lone tree's ray a third, a wood's whole.
+    const dense = 0.3 + 0.7 * smoothstep01((woodN(x, z, i) - 2) / 5);
+    const gy = y + h * (0.55 + 0.3 * hash(x, z, 4 + h0)) + 1.5;
+    // The light is seen only where shade lies on both sides of it: past the crowns towards the sun only where another
+    // crown stands that way along the beam in a wood, and else from where it leaves its own crown on the side away
+    // from the sun (the crown taken as a body round the upper two thirds of the tree).
+    const up = dense > 0.8 ? canopyUp(gx, gy, gz, sx, sy, sz, i) : 0;
+    let x0, y0, z0, fadeM;
+    if (up > 0) {
+      x0 = gx + sx * up; y0 = gy + sy * up; z0 = gz + sz * up; fadeM = 14;
+    } else {
+      const t = crownExit(gx, gy, gz, -sx, -sy, -sz, x, y + h * 0.67, z, R[i], h * 0.33);
+      x0 = gx - sx * t; y0 = gy - sy * t; z0 = gz - sz * t; fadeM = 4;
+      if (y0 < y + 3) return false;
+    }
+    // (and only as far as it runs over the wood, the end coming in over its last tenth)
+    const full = (y0 - y) / Math.max(0.15, sy) + 1, len = Math.min(full, overWood(x0, y0, z0, -sx, -sy, -sz, full, cx, cz, eye) + 4);
+    if (len < 8) return false;
+    const o = n * 8;
+    c8[o] = (gx - cx) * (gx - cx) + (gz - cz) * (gz - cz); c8[o + 1] = x0; c8[o + 2] = y0; c8[o + 3] = z0; c8[o + 4] = len;
+    c8[o + 5] = 0.7 + 1.5 * hash(x, z, 5 + h0); c8[o + 6] = (0.55 + 0.45 * hash(x, z, 6 + h0)) * dense; c8[o + 7] = fadeM + Math.min(0.999, hash(x, z, 7 + h0));
+    return true;
+  }
+  function* gather(world, cx, cz, sx, sy, sz, cellKey) {
+    found = [];
+    world.treesNear(cx, cz, REACH + 12, findTree);
     yield;
-    const n0 = cand.length / 8, order = new Array(n0);
-    for (let i = 0; i < n0; i++) order[i] = i;
-    order.sort((p, q) => cand[p * 8] - cand[q * 8]);
-    const n = Math.min(MAX, n0), c8 = new Float32Array(n * 8);
-    for (let b = 0; b < n; b++) for (let j = 0; j < 8; j++) c8[b * 8 + j] = cand[order[b] * 8 + j];
+    sortTrees(cx, cz);
+    const eye = (world.heightAt?.(cx, cz) ?? 0) + 1.6, at = openings(cx, cz), all = new Float32Array(MAX * 8);
+    yield;
+    let n = 0;
+    for (let k = 0; k < at.length && n < MAX; k++) {
+      const q = at[k] % 65536;
+      if (beam((q / 3) | 0, q % 3, cx, cz, sx, sy, sz, eye, all, n)) n++;
+      if ((k & 15) === 15 && jobs.late()) yield;
+    }
+    const c8 = all.slice(0, n * 8);
     present(c8, n);
     // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
     reachTo = n === MAX ? Math.sqrt(c8[(n - 1) * 8]) : REACH;
-    keep(cellKey, cx, cz, c8, n, tx.length, sy);
+    keep(cellKey, cx, cz, c8, n, T.n, sy);
     busy = false;
   }
 

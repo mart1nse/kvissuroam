@@ -23,6 +23,34 @@ function lines(v, take) {
   for (let i = 0; i < (v.walls || []).length; i++) take(v.walls, i, false);
 }
 
+// The far ground's heights (coarse.bin, 16 bits each, nx a row) the same way (23 Dec 2026): coarse.kvc, each height as what it
+// differs from the plane through the three before it, the low bytes first and then the high ones, which gzip makes two
+// fifths of (1.1 MB to 0.45 in Tartu, 0.39 in Tallinn; the server packs no .bin by itself).
+export const COARSE_FILE = 'coarse.kvc';
+export function encodeCoarse(u8, nx) {
+  const n = u8.length >> 1, out = new Uint8Array(12 + 2 * n), dv = new DataView(out.buffer), H = new Uint16Array(u8.buffer.slice(u8.byteOffset, u8.byteOffset + 2 * n));
+  out.set([75, 86, 67, 49]); dv.setUint32(4, nx, true); dv.setUint32(8, n, true);
+  for (let i = 0; i < n; i++) {
+    const left = i % nx ? H[i - 1] : 0, up = i >= nx ? H[i - nx] : 0, p = left + up - (i % nx && i >= nx ? H[i - nx - 1] : 0);
+    const e = ((H[i] - p) << 16) >> 16, u = e < 0 ? -2 * e - 1 : 2 * e;
+    out[12 + i] = u & 255; out[12 + n + i] = u >> 8;
+  }
+  return out;
+}
+export function decodeCoarse(buf) {
+  const b = new Uint8Array(buf), dv = new DataView(buf);
+  if (dv.getUint32(0) !== 0x4b564331) throw new Error('coarse.kvc: not such a file');
+  const nx = dv.getUint32(4, true), n = dv.getUint32(8, true), H = new Uint16Array(n), hi = 12 + n;
+  for (let i = 0; i < n; i += nx) {
+    for (let x = 0, k = i, left = 0, corner = 0; x < nx; x++, k++) {
+      const u = b[12 + k] | (b[hi + k] << 8), up = i ? H[k - nx] : 0;
+      left = H[k] = left + up - corner + (u & 1 ? -((u + 1) >> 1) : u >> 1);
+      left &= 65535; corner = up;
+    }
+  }
+  return H;
+}
+
 const tenth = (n) => typeof n === 'number' && Math.abs(n * 10 - Math.round(n * 10)) < 1e-6;
 const packable = (l) => Array.isArray(l) && l.length > 0 && l.every((p) => Array.isArray(p) && p.length === 2 && tenth(p[0]) && tenth(p[1]));
 

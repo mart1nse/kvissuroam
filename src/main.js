@@ -3752,6 +3752,8 @@ function buildMenu() {
 // stops moving on the way. Back on this city's own tracks, the moving drone (or the car) again.
 const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg', hameenlinna: 'menu-still-rapla.jpg' };      // (Hämeenlinna's own still when it has a face to show: Rapla's wood meanwhile, behind ?fin=1)
 let awayPic = null;
+// (a computer's far ground goes from its small photo to the packed one once the garage is up: src/world/terrain.js farPhoto)
+setTimeout(function sharper() { if (!$('#loading').classList.contains('hidden')) setTimeout(sharper, 400); else terrain?.farPhoto(); }, 1000);
 // (fetched quietly once the garage is up, so that the first tap on the other city shows it at once; until 22 Dec 2026 4 s
 // after the page began, 0.7 MB in the middle of the loading bar beside this city's own map)
 if (TLN_FLAG) setTimeout(function quietly() {

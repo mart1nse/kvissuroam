@@ -137,6 +137,16 @@ export const SHORE = { value: RICH && !(typeof location !== 'undefined' && /[?&]
 export const GREEN = { at: { value: new THREE.Vector4(0, 0, 0, 1) }, amt: { value: 0 }, vary: { value: 0 } };
 export const GREEN_TINT = [0.62, 1.18, 0.42];      // (also the stage's tall grass, src/race/raadi.js)
 export const WOOD = { tex: { value: null }, floor: { value: null }, mean: { value: new THREE.Vector3(0.05, 0.035, 0.02) }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, open: { value: 1 }, meadow: { value: null }, mmean: { value: new THREE.Vector3(0.03, 0.03, 0.01) }, field: { value: 1 }, ok: { value: 0 }, drive: { value: null }, drect: { value: new THREE.Vector4(0, 0, 0, 0) } };
+// Where the ground's program stops asking after what cannot be seen (Martin, 23 Dec 2026, his pick of ten ideas: "Draw the
+// ground past 200 m in a simpler way"). Weighed, the ground past 200 m was a hundredth of a flat town's ground and the near
+// tarmac's fine reads the most of its cost, and both are looked at the same way: a picture's read whose pixel is so big on
+// the ground (`gM`, metres, the long way: 2 cm at 5 m from the car, 30 cm at 21, 2.3 m at 59 on a computer's screen, more
+// on a phone's) that all of the picture's grains fall into it gives the picture's mean, so the mean stands there and nothing
+// is read. `farFade(m)`: 1 up to a pixel of m metres, 0 from two and a half times that; m about a quarter of the read's period
+// (the reads are taken along the view up to four at a time). The rest that has faded out by 95 m is not asked past it.
+// `?farground=0`: every read everywhere.
+const FAR_M = typeof location !== 'undefined' && /[?&]farground=0/.test(location.search) ? 0 : 1;
+const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farFade(float m) { return 1.0 - smoothstep(m, 2.5 * m, gM); }\n`;
 // The open field's floor near the laps (Martin, 17 Dec 2026, of the open grass by the tracks: "is there some other nice
 // litter types that could exist also on open grass fields?", then "make them look really real life like and beautiful,
 // photorealistic, but still fitting into the surrounding"), one function for the ground's program and the velodrome's
@@ -153,7 +163,10 @@ vec3 fieldLitter(vec3 c, vec2 p, float dist) {
   float thatch = smoothstep(0.42, 0.72, 0.6 * nA + 0.4 * nD), clover = smoothstep(0.5, 0.75, nB) * (1.0 - thatch), fresh = smoothstep(0.55, 0.8, 1.0 - nA) * (1.0 - clover);
   float worn = smoothstep(0.7, 0.86, 0.55 * nC + 0.45 * nB) * (1.0 - clover) * fWild;
   float fk = 1.0 - smoothstep(30.0, 85.0, dist);
-  vec4 ma = texture2D(uMeadow, p / 3.0), mb = texture2D(uMeadow, mat2(0.8, 0.6, -0.6, 0.8) * p / 5.3 + 0.31);
+  fk *= 1.0 - smoothstep(1.0, 2.5, max(length(dFdx(p)), length(dFdy(p))));       // (a pixel wider than its tufts: farFade in the ground's program)
+  // (where the field's picture has faded out its mean stands, and nothing is read)
+  vec4 ma = vec4(uMeadowMean, 0.0), mb = ma;
+  if (fk > 0.0) { ma = texture2D(uMeadow, p / 3.0); mb = texture2D(uMeadow, mat2(0.8, 0.6, -0.6, 0.8) * p / 5.3 + 0.31); }
   vec3 mf = mix(vec3(1.0), clamp(mix(ma.rgb, mb.rgb, 0.35) / uMeadowMean, 0.0, 2.2), 0.6 * fk);
   vec3 LM = vec3(0.2126, 0.7152, 0.0722);
   float lum = dot(c, LM);
@@ -178,7 +191,7 @@ vec3 fieldLitter(vec3 c, vec2 p, float dist) {
     }
   #endif
   // (bare worn earth: a soft brown at the photo's brightness, crumbs and stones from the field's picture)
-  float crumb = dot(mix(ma.rgb, mb.rgb, 0.5), LM) / dot(uMeadowMean, LM);
+  float crumb = mix(1.0, dot(mix(ma.rgb, mb.rgb, 0.5), LM) / dot(uMeadowMean, LM), min(1.0, 4.0 * fk));
   vec3 earth = vec3(lum) * vec3(1.18, 0.96, 0.72) * mix(1.0, 0.65 + 0.35 * crumb, fk) * 0.85;
   fc = mix(fc, earth, worn * 0.75);
   // (molehills: one or none in each 9 m square, in the stretches where moles are, a mound of fresh dark earth
@@ -571,16 +584,25 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; if (FEET_ON) shader.uniforms.uFeet = FEET; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; if (TREE_PIC) treeShadeUniforms(shader); }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
+    mat.userData.top = shader.uniforms.uTop;                 // (a tile that waits for its photo wears the far one, which may be changed for a sharper: farPhoto below)
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}), ...(TREE_PIC ? { TREE_PIC: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;' + (RICH && mask ? `\nuniform vec4 uCloudSh[${CLOUD_SH_N}];\nvarying float vCloud;` : ''))
       // the place in the sector's road textures, worked out per vertex, so that phones with lower
       // precision in the fragment shader do not lose centimetres off a world position in thousands of metres
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWxz = position.xz;\nvSuv = (position.xz - uSec.xy) / max(uSec.z, 1.0);\nvWy = position.y;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWxz = position.xz;\nvSuv = (position.xz - uSec.xy) / max(uSec.z, 1.0);\nvWy = position.y;' + (RICH && mask ? `
+        // (whether a cloud's shadow may fall near this corner, over 0 then: a little wide of it, so that no pixel between
+        // corners 16 m apart is left out; most of the ground has none, and its pixels do not go over the clouds)
+        vCloud = 0.0;
+        for (int i = 0; i < ${CLOUD_SH_N}; i++) {
+          vec2 cd = position.xz - uCloudSh[i].xy;
+          float cr = 1.11 * uCloudSh[i].z + 16.0;
+          if (uCloudSh[i].w > 0.0) vCloud = max(vCloud, 1.0 - dot(cd, cd) / (cr * cr));
+        }` : ''));
     // (every span's top comes with its u four tiles over, gSpan, so the banks' look under it stays off it; the top of a span over land comes with its u two tiles over more, src/world/decks.js: the photo there shows the
     // ground under it, tools/bake/under_decks.py, so the top is plain asphalt, laid below)
-    const sample = overview
+    const sample = overview && !mask
       ? `diffuseColor *= texture2D(map, vec2((vWxz.x - uRect.x) / uRect.z, 1.0 - (vWxz.y - uRect.y) / uRect.w));`
       : `vec2 gUv = vMapUv;
         gSpan = step(3.5, gUv.x);
@@ -588,12 +610,20 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gDeck = step(1.5, gUv.x);
         gUv.x -= 2.0 * gDeck;
         // (the span tops' picture read on a span's top alone: one read of a sharp picture less for every other pixel)
-        vec4 gPh = texture2D(map, gUv);
-        if (gDeck > 0.5) gPh = texture2D(uTop, gUv);
+        // (a tile that waits for its photo reads the far one by the world's place, uRect, with all the map's own lines on it)
+        vec2 gPu = uRect.z > 0.0 ? vec2((vWxz.x - uRect.x) / uRect.z, 1.0 - (vWxz.y - uRect.y) / uRect.w) : gUv;
+        vec4 gPh = texture2D(map, gPu);
+        if (gDeck > 0.5) gPh = texture2D(uTop, gPu);
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifndef TREE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifndef TREE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
+        float dist = length(vViewPosition);
+        gM = FAR_M * max(length(dFdx(vWxz)), length(dFdy(vWxz)));
+        #ifdef USE_MASK
+          // (each read once: the lawns under PHOTO_CALM and the park floor ask the same place of the same two)
+          vec4 rd = texture2D(uRoad, vSuv), mk = texture2D(uMask, vSuv);
+        #endif
         #ifdef PHOTO_CALM
           // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
           // 2026, "is it grass but due to some shadow it has been represented as dark blue?"; and the crowns of its trees
@@ -604,18 +634,17 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec2 lq = max(abs(vWxz - vec2(${CALM_BOX[0]}, ${CALM_BOX[1]})) - vec2(${CALM_BOX[2]}, ${CALM_BOX[3]}), 0.0);
           float offAt = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck);
           if (offAt > 0.0) {
-            vec3 pc = diffuseColor.rgb, pm = textureLod(map, gUv, 4.6).rgb;
+            vec3 pc = diffuseColor.rgb, pm = textureLod(map, gPu, uRect.z > 0.0 ? 0.0 : 4.6).rgb;
             const vec3 LF = vec3(0.2126, 0.7152, 0.0722);
             float pl = max(dot(pc, LF), 0.012), ml = max(dot(pm, LF), 0.012);
             ${HML ? '' : `// (Pärnu's parks, and Tartu's: where the map has grass, a dry or half shaded lawn that is only faintly green is lawn too)
-            vec4 so4 = texture2D(uRoad, vSuv);
-            float so = 1.0 - smoothstep(0.2, 0.5, max(max(so4.r, so4.b), texture2D(uMask, vSuv).r${COVER ? ' * (1.0 - smoothstep(0.055, 0.072, so4.g))' : ''}));`}
+            float so = 1.0 - smoothstep(0.2, 0.5, max(max(rd.r, rd.b), mk.r${COVER ? ' * (1.0 - smoothstep(0.055, 0.072, rd.g))' : ''}));`}
             float v0 = smoothstep(0.05${HML ? '' : ' - 0.085 * so'}, 0.25${HML ? '' : ' - 0.12 * so'}, (pc.g - 0.5 * (pc.r + pc.b)) / pl);
             float vm = max(smoothstep(-0.08, 0.03, (pm.g - 0.5 * (pm.r + pm.b)) / ml), 1.0 - smoothstep(0.05, 0.11, ml));
             float cold = smoothstep(-0.1, 0.15, (pc.b - pc.g) / pl) * (1.0 - smoothstep(0.1, 0.22, pl)) * (1.0 - v0);
             float gv = mix(v0, vm, cold);
             ${COVER ? `// (what the city's own map has as green is lawn, whatever the photo's colour: LAWN in roadtex.js)
-            float kn = smoothstep(0.015, 0.04, so4.g) * so;
+            float kn = smoothstep(0.015, 0.04, rd.g) * so;
             gv = max(gv, kn);` : ''}
             float gl = mix(0.19 * pow(pl / 0.19, pl < 0.19 ? 0.3 : 0.5), 0.105 * pow(pl / 0.105, 0.35), gv);
             ${COVER ? 'gl = mix(gl, 0.118 * pow(pl / 0.118, 0.22), kn);' : ''}
@@ -646,7 +675,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // (the park's floor, TOOME_FLOOR at the top)
             float tb = (1.0 - smoothstep(40.0, 110.0, length(max(abs(vWxz - vec2(${TOOME_BOX[0]}, ${TOOME_BOX[1]})) - vec2(${TOOME_BOX[2]}, ${TOOME_BOX[3]}), 0.0)))) * (1.0 - gDeck);
             // (a raised footway's top has a span's u too, gSpan; what is over or in water keeps the photo)
-            tb *= 1.0 - smoothstep(0.2, 0.45, texture2D(uMask, vSuv).b);
+            tb *= 1.0 - smoothstep(0.2, 0.45, mk.b);
             vec2 tuv = (vWxz - uWoodRect.xy) * uWoodRect.z;
             if (tb > 0.0 && uWoodRect.z > 0.0 && tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0) {
               const vec3 LT = vec3(0.2126, 0.7152, 0.0722);
@@ -667,26 +696,28 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             }
           }
         #endif
-        float dA = texture2D(uDetail, vWxz * 0.9).r;
-        float dB = texture2D(uDetail, vWxz * 0.11).r;
-        float dist = length(vViewPosition);
+        // (the detail sheet's mean is 0.75: farFade at the top. Its broad size is tarmac's and gravel's too, below)
         float k = 1.0 - smoothstep(25.0, 90.0, dist);
+        float dA = 0.75, dB = 0.75, dAk = farFade(0.27);
+        if (dAk > 0.0) dA = mix(0.75, texture2D(uDetail, vWxz * 0.9).r, dAk);
+        if (k > 0.0) dB = texture2D(uDetail, vWxz * 0.11).r;
         diffuseColor.rgb *= mix(1.0, (dA * 0.75 + dB * 0.55) * 1.02, k * 0.85);
         #ifdef USE_MASK
           vec2 suv = vSuv;
           #ifdef EDGE_BLEND
             vec3 g0 = diffuseColor.rgb;          // (the photo before any paving: the grass that reaches over the tarmac's edge)
           #endif
-          vec4 mk = texture2D(uMask, suv);
-          vec4 rd = texture2D(uRoad, suv);
-          vec4 tn = texture2D(uTone, suv);
           ${COVER ? `// (no paving over what the city's map has as green: the 1 m grid's ran out beyond the pavements' edges)
           mk.r *= 1.0 - smoothstep(0.055, 0.072, rd.g) * (1.0 - smoothstep(0.05, 0.3, rd.r));` : ''}
           // The road texture blurred by a texel: up close it is magnified, and an edge drawn along it,
           // anti-aliased texel by texel, wavered from texel to texel. Four bilinear taps half a texel
           // apart make a smooth 3x3 tent filter, so the road edge and kerb line run straight.
           vec2 tx = 0.5 / vec2(textureSize(uRoad, 0));
-          vec4 rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
+          // (far off one read of the picture's next smaller copy is that filter: some 0.7 of a level is as wide as it)
+          bool gFar = dist * FAR_M > 95.0;
+          vec4 rdS;
+          if (gFar) rdS = texture2D(uRoad, suv, 0.7);
+          else rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
           float road = smoothstep(0.4, 0.6, rdS.r);
           // (a red under the road's own, 0.3: a course's tarmac that the map leaves to the photo, the Audru rallycross's
@@ -705,6 +736,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // (further away the texture's smaller copies blur a narrow road into the grass: a lower threshold keeps it whole)
           float lfar = smoothstep(40.0, 160.0, length(vViewPosition));
           float loose = smoothstep(0.44 - 0.2 * lfar, 0.56 - 0.18 * lfar, rd.b) * (1.0 - road);
+          // (the tone picture is tarmac's, stone's and gravel's alone: further off a field does not ask it, nor for the broad noise)
+          vec4 tn = vec4(0.72, 0.5, 0.0, 1.0);
+          if (!gFar || paved > 0.0 || loose > 0.0) {
+            tn = texture2D(uTone, suv);
+            if (k <= 0.0) dB = texture2D(uDetail, vWxz * 0.11).r;
+          }
           float stone = smoothstep(0.4, 0.6, tn.b) * road;
           #ifdef EDGE_BLEND
             // (the edges, EDGES at the top: rB is the road picture some 2.4 m across, so rB.r rises over the metre or so
@@ -757,7 +794,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           // tarmac: the shade and warmth come from what this road looks like in the aerial photo,
           // the grain is generated, and painted lines and light patches of the photo stay readable
-          float grain = texture2D(uDetail, vWxz * 2.3).r;
+          float grain = 0.75, grK = farFade(0.11);
+          if (grK > 0.0) grain = mix(0.75, texture2D(uDetail, vWxz * 2.3).r, grK);
           float shade = clamp(pow(tn.r * 255.0 / 183.0, 1.25), 0.5, 1.3);
           float warm = (tn.g - 0.5) * 0.8;
           #ifdef TLN_STONE
@@ -790,8 +828,11 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float mend = step(0.7, texture2D(uDetail, (cell + 0.5) / 256.0).r * 2.0 - 1.0);
             float crack = 0.0;
             if (dist < 45.0) {
-            float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
-            crack = (1.0 - smoothstep(0.003, 0.009, cr)) * smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, dist));
+            crack = smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, dist));
+            if (crack > 0.0) {                 // (the stretches that have any)
+              float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
+              crack *= 1.0 - smoothstep(0.003, 0.009, cr);
+            }
             }
             #ifdef FIN_STREET
             // (Finland: no mended cells. They were rectangles of 3 by 6 m on one grid, and from a drone over Ahvenisto's
@@ -1171,12 +1212,14 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
                 vec4 dm = texture2D(uDamp, duv);
                 float wet = dm.r * uDampRect.w;
-                float brk = 0.6 * (texture2D(uDetail, vWxz * 0.0035 + 0.4).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.013).r * 2.0 - 1.0);
+                // (the noises where something is damp alone: a town's page has the racing line's gloss in this picture and no water)
+                float brk = 0.0, pudCut = 0.0;
+                if (max(wet, dm.b * uGrav * loose) > 0.0) brk = 0.6 * (texture2D(uDetail, vWxz * 0.0035 + 0.4).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.013).r * 2.0 - 1.0);
                 float damp = smoothstep(0.1, 0.5, wet * (0.6 + 0.8 * brk)) * paved * (0.75 + 0.5 * dB);
                 float pool = smoothstep(0.5, 0.56, wet * (0.45 + 1.1 * brk) - 0.25 * (grain - 0.75)) * paved;
                 // (the grass's puddles, the look's puddle; fewer of them with pudamt: whole puddles go, the broad noise
                 // deciding which, before the rest shrink)
-                float pudCut = (1.0 - uPudN) * (0.45 + 0.6 * texture2D(uDetail, vWxz * 0.0047 + 0.61).r);
+                if (dm.g > 0.0 && uPudN < 1.0) pudCut = (1.0 - uPudN) * (0.45 + 0.6 * texture2D(uDetail, vWxz * 0.0047 + 0.61).r);
                 float pud = smoothstep(0.35 + pudCut, 0.6 + pudCut, dm.g) * min(1.0, uPud) * (1.0 - paved);
                 // (the tyres' wakes, WAKE_GLSL above: the water parted where a wheel went through, closing up again)
                 float gdw = dm.b * uGrav * loose;
@@ -1228,8 +1271,13 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float stones = 1.0, patches = 1.0;
             float wetC = clamp(max(gPool, gDampC), 0.0, 1.0);
             if (gPool > 0.0 || uFilm * gFilm > 0.0) {
-            float peb = (texture2D(uDetail, vWxz * 6.1).r * 2.0 - 1.0) * (texture2D(uDetail, vWxz.yx * 15.7 + 0.3).r * 2.0 - 1.0);
-            float blot = (texture2D(uDetail, vWxz * 0.83 + 0.6).r * 2.0 - 1.0) * (texture2D(uDetail, vWxz.yx * 2.3).r * 2.0 - 1.0);   // (and in blotches of a hand's width, which still show 20 m off)
+            // (each read's mean from where its grains are under a pixel, farFade at the top: 1 and 3 cm grains some 10 m off)
+            float pA = 0.5, pB = 0.5, bA = 0.5, bB = 0.5, pk1 = farFade(0.04), pk2 = farFade(0.016), bk1 = farFade(0.3), bk2 = farFade(0.11);
+            if (pk1 > 0.0) pA = mix(0.5, texture2D(uDetail, vWxz * 6.1).r * 2.0 - 1.0, pk1);
+            if (pk2 > 0.0) pB = mix(0.5, texture2D(uDetail, vWxz.yx * 15.7 + 0.3).r * 2.0 - 1.0, pk2);
+            if (bk1 > 0.0) bA = mix(0.5, texture2D(uDetail, vWxz * 0.83 + 0.6).r * 2.0 - 1.0, bk1);
+            if (bk2 > 0.0) bB = mix(0.5, texture2D(uDetail, vWxz.yx * 2.3).r * 2.0 - 1.0, bk2);
+            float peb = pA * pB, blot = bA * bB;       // (blot: in blotches of a hand's width, which still show 20 m off)
             // (and the thin film in broad patches of a few metres, the look's patch; he: "not an even flat mirror, but
             // with some texture and character to it": here the film is gone, there it is half again as strong)
             float pch = texture2D(uDetail, vWxz * 0.0031 + 0.37).r + texture2D(uDetail, vWxz.yx * 0.0012 + 0.11).r - 1.5;
@@ -1326,7 +1374,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           }
           #endif
           // (the clouds' shadows: soft broken spots under the low clouds, the sun's light taken out there)
-          if (uDapple.z > 0.0) {
+          // (and only where one is near, which each corner says: vCloud)
+          if (uDapple.z > 0.0 && vCloud > 0.0) {
             float gCs = 0.0, gNz = texture2D(uDetail, vWxz * 0.0045).r - 0.75;
             for (int i = 0; i < ${CLOUD_SH_N}; i++) {
               vec4 c = uCloudSh[i];
@@ -1342,7 +1391,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           totalEmissiveRadiance += vec3(1.0, 0.6, 0.38) * (uStreak * gTar * gSun * gSun * gFr * pow(max(gH.y, 0.0), 80.0) * 1.7);
         #endif`);
   };
-  mat.customProgramCacheKey = () => (overview ? 'ground-overview' : mask ? `ground-tile-mask${RICH ? '-sheen' : ''}` : 'ground-tile');
+  mat.customProgramCacheKey = () => (overview && !mask ? 'ground-overview' : mask ? `ground-tile-mask${RICH ? '-sheen' : ''}` : 'ground-tile');
   return mat;
 }
 
@@ -1374,8 +1423,23 @@ export function createTerrain(world, renderer, opts) {
   // (the far ground's picture: on a computer the packed one, asked for below once the packed tiles' loader is made; a
   // phone's page keeps the JPG, which its shrinker turns into a small copy of its own)
   const packedOverview = opts.packedOverview && meta.ortho?.ktx2 === 1 && !(typeof location !== 'undefined' && /[?&](ktx2|ktxov)=0/.test(location.search));
-  const jpgOverview = () => { const t = loader.load(`${BASE}overview.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
-  const overview = packedOverview ? new THREE.Texture() : jpgOverview();
+  // (23 Dec 2026, Martin's pick of ten ideas, "ground photos small first and sharpen them after": the far photo was 1 to 4 MB
+  // of the 5 to 9 a start fetches, and a phone made a megapixel of its 13. That megapixel is a file of its own now, a tenth
+  // of the size, tools/bake/overview-small.py: all a phone needs, and what a computer starts with until its loading bar is
+  // done and `farPhoto` puts the packed one in its place. `?farsmall=0` as before.)
+  const small = meta.ortho?.small === 1 && !(typeof location !== 'undefined' && /[?&]farsmall=0/.test(location.search));
+  const dressFar = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
+  const bigOverview = () => dressFar(loader.load(`${BASE}overview.jpg`));
+  const jpgOverview = () => (small ? dressFar(loader.load(`${BASE}../overview-s.jpg`, undefined, undefined, () => { overview = setFar(bigOverview()); })) : bigOverview());
+  let overview = packedOverview && !small ? new THREE.Texture() : jpgOverview();
+  // another picture of the far ground in the place of the one there is, on everything that wears it
+  function setFar(tex) {
+    const was = overview;
+    matLow.map = coarseMat.map = tex;
+    for (const ch of chunks) if (ch.early) { ch.early.map = tex; if (ch.early.userData.top) ch.early.userData.top.value = tex; }
+    was.dispose();
+    return tex;
+  }
   const rect = new THREE.Vector4(co.x0, co.z0, co.x1 - co.x0, co.z1 - co.z0);
   const matLow = groundMaterial(overview, detail, rect);
 
@@ -1749,7 +1813,7 @@ export function createTerrain(world, renderer, opts) {
           occlude(km, mesh);                         // (10 cm over the tile: inside its box)
           mesh.userData.kerb = km;
         }
-        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, half: tile / 2, gone: false };
+        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, early: null, askedAt: 0, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, half: tile / 2, gone: false };
         s.chunks.push(ch);
         chunks.add(ch);
         lod.add(ch, H, tx * per, ty * per);
@@ -1784,6 +1848,7 @@ export function createTerrain(world, renderer, opts) {
       ch.mesh.geometry.dispose();
       if (ch.mesh.userData.deck) { group.remove(ch.mesh.userData.deck); ch.mesh.userData.deck.geometry.dispose(); }
       if (ch.mesh.userData.kerb) { group.remove(ch.mesh.userData.kerb); ch.mesh.userData.kerb.geometry.dispose(); }
+      if (ch.early && ch.early !== true) ch.early.dispose();
       if (ch.matHi) { ch.matHi.map.dispose(); ch.matHi.dispose(); }
       if (ch.top) { ch.top.dispose(); ch.top = null; }
       if (ch.matX) { ch.matX.map.dispose(); ch.matX.dispose(); }
@@ -1837,11 +1902,16 @@ export function createTerrain(world, renderer, opts) {
   // The far ground's overview packed too, on a computer (the same evening): Tartu's 3024 x 4292 JPG was 69 MB on the
   // card with its mipmaps and unpacked on the page at start, its 4096 x 4096 KTX2 is 22 (made square in a power of
   // two by tools/bake/ortho-ktx2.mjs: it is read by the world's place, not by its own shape). `?ktxov=0` the JPG.
-  if (packedOverview) {
-    const put = (tex) => { matLow.map = coarseMat.map = tex; overview.dispose(); };
-    if (ktxLoader()) loadPacked(`${BASE}overview.jpg`, put, () => put(jpgOverview()));
-    else put(jpgOverview());
+  let farAsked = false;
+  function farPhoto() {
+    if (!packedOverview || farAsked) return;
+    farAsked = true;
+    const put = (tex) => { overview = setFar(tex); };
+    const plain = () => { if (!small) put(bigOverview()); };
+    if (ktxLoader()) loadPacked(`${BASE}overview.jpg`, small ? (tex) => jobs.add(() => { jobs.upload(tex); put(tex); }, 'the far photo') : put, plain);
+    else plain();
   }
+  if (!small) farPhoto();
   function loadPhoto(url, done, fail) {
     if (ktx !== false && ktxLoader()) { loadPacked(url, done, () => loadJpg(url, done, fail)); return; }
     loadJpg(url, done, fail);
@@ -1879,8 +1949,32 @@ export function createTerrain(world, renderer, opts) {
   function setReach(end, now) { rSee = end * 0.9; rNow = Math.max(end, now) * 0.9; }
   // (how far the tile's nearest point is from (x, z), across the ground)
   const nearOf = (ch, x, z) => { const dx = Math.max(0, Math.abs(ch.cx - x) - ch.half), dz = Math.max(0, Math.abs(ch.cz - z) - ch.half); return Math.sqrt(dx * dx + dz * dz); };
+  // On a slow line a tile stood as the far ground, a colour every few metres and no road's edge, until its photo of 0.3 MB
+  // was in, a second and more each (a jump on 4 Mbit/s: five seconds after the map square had come). There (SLOW_MS without
+  // an answer) the tiles near the car are given all that the map itself knows at once, the roads, kerbs, gravel, grass and
+  // their grain, over the far photo's colours, and the photo takes its place when it comes; and neither GETTING READY nor
+  // DRIVE's bar waits for the photos any more. On a quick line nothing of this happens. `?earlyground=0` never.
+  const SLOW_MS = 900, EARLY_R = 330, EARLY = !(typeof location !== 'undefined' && /[?&]earlyground=0/.test(location.search));
+  let slowLine = false;
+  function early(ch) {
+    ch.early = true;
+    jobs.add(function* () {
+      const out = () => ch.gone || ch.state === 'hi' || ch.early !== true;
+      if (out()) { if (ch.early === true) ch.early = null; return; }
+      const mask = yield* maskSteps(ch.sector, () => ch.gone);
+      if (!mask || ch.gone) return;
+      if (ch.mask || out()) { releaseMask(ch.sector); if (out()) return; } else ch.mask = mask;
+      for (const t of [mask.cover, mask.tone]) { jobs.upload(t); yield; if (out()) return; }
+      const mat = pushBack(groundMaterial(overview, detail, rect, mask));
+      yield* ready(ch, mat);
+      if (out()) { mat.dispose(); return; }
+      ch.early = mat;
+      setMat(ch, mat);
+    }, 'ground tile, its photo on the way');
+  }
+  function dropEarly(ch) { if (ch.early && ch.early !== true) ch.early.dispose(); ch.early = null; }
   function load(ch) {
-    ch.state = 'loading';
+    ch.state = 'loading'; ch.askedAt = performance.now();
     loading++;
     // (a tile with span tops brings their own small picture as well, src/world/decks.js; a tile is never sharp without it)
     const both = (done, fail) => loadPhoto(ch.url, (tex) => {
@@ -1889,12 +1983,13 @@ export function createTerrain(world, renderer, opts) {
     }, fail);
     both((tex, top) => {
       loading--;
+      if (performance.now() - ch.askedAt < SLOW_MS / 2) slowLine = false;
       const drop = () => { tex.dispose(); if (top) top.dispose(); };
       jobs.add(function* () {
         if (ch.gone) { drop(); return; }
         const mask = yield* maskSteps(ch.sector, () => ch.gone);
         if (!mask || ch.gone) { drop(); return; }
-        ch.mask = mask;
+        if (ch.mask) releaseMask(ch.sector); else ch.mask = mask;      // (it may have it already, from `early`)
         // (each picture goes to the graphics card in a frame of its own)
         for (const t of top ? [tex, top, mask.cover, mask.tone] : [tex, mask.cover, mask.tone]) {
           jobs.upload(t);
@@ -1908,6 +2003,7 @@ export function createTerrain(world, renderer, opts) {
         ch.matHi = mat;
         setMat(ch, ch.matHi);
         ch.state = 'hi';
+        dropEarly(ch);
       }, 'ground tile');
     }, () => { loading--; ch.state = 'failed'; });
   }
@@ -1939,11 +2035,11 @@ export function createTerrain(world, renderer, opts) {
   // at its start, and nothing new comes onto the graphics card during a run; Martin 26 Nov: "no surprises")
   // hold.lazy: held ground is not fetched for the hold's sake, only kept once the camera has brought it (a lap's ground
   // stays from the first lap on: main.js groundKept)
-  let heldWait = 0;
+  let heldWait = 0, nearWait = 0;
   function update(camPos, hold = null, height = 0) {
-    const want = [];
+    const want = [], now = performance.now();
     lod.update(camPos.x, camPos.z, height);
-    heldWait = 0;
+    heldWait = nearWait = 0;
     for (const ch of chunks) {
       ch.d = Math.hypot(ch.cx - camPos.x, ch.cz - camPos.z);
       if (hold && ch.holdFor !== hold) {
@@ -1954,6 +2050,13 @@ export function createTerrain(world, renderer, opts) {
       }
       const held = !!hold && ch.held;
       if (held && !hold.lazy && ch.state !== 'hi' && ch.state !== 'failed') heldWait++;
+      if (EARLY && ch.state !== 'hi') {
+        if (ch.state === 'loading' && now - ch.askedAt > SLOW_MS) slowLine = true;
+        const near = nearOf(ch, camPos.x, camPos.z);
+        if (slowLine && !ch.early && near < Math.min(EARLY_R, rNow)) early(ch);
+        else if (ch.early && ch.early !== true && ch.state !== 'loading' && near > EARLY_R + rPad) { setMat(ch, matLow); dropEarly(ch); releaseMask(ch.sector); ch.mask = null; }
+        if (near < 200 && ch.early === true) nearWait++;
+      }
       const k = ch.lod && !ch.lod.plain ? ch.B : ch.B === 1 ? (ch.d > LOD2 + 30 ? 2 : 1) : ch.B === 2 ? (ch.d < LOD2 - 30 ? 1 : ch.d > LOD4 + 30 ? 4 : 2) : ch.d < LOD4 - 30 ? 2 : 4;
       if (k !== ch.B) { ch.B = k; ch.mesh.geometry.setIndex(lodIndex(ch.seg, k)); }
       if (ch.xurl) {
@@ -1986,7 +2089,7 @@ export function createTerrain(world, renderer, opts) {
     LOD4 = Math.min(LOD4_AT, Math.max(460, end * 1.1));
   }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
-  return { group, update, lod, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, setReach, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
+  return { group, update, lod, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, setReach, farPhoto, pending: () => (slowLine ? nearWait : loading + heldWait), held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
 }
 
 // The triangles from vertex v0 on (a bump's rounded top, world.bumpTops smoothFrom): each corner the mean of the normals of

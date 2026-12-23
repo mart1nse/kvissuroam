@@ -270,7 +270,7 @@ def edge(r, half):
         if r.random() < 1 - max(0, (abs(x) / half - 0.55) / 0.45) ** 1.6: return x
 
 
-def sward(seed, dry_share=0.3, heads=16):
+def sward(seed, dry_share=0.16, heads=16):
     """A strip of unmown bank, 1.3 m long: fescue and bent of every height leaning over one another, last summer's straw
     among the green, a few stalks with narrow heads. Its blades are drawn as wide as a small copy of the picture can still
     hold (a centimetre: real ones of 3 mm were gone ten metres off and left the tuft's foot alone), and strips laid a step
@@ -279,8 +279,8 @@ def sward(seed, dry_share=0.3, heads=16):
     for k in range(330):
         x = edge(r, 0.6); o = Vector((x, 0.16 * (r.random() - 0.5), -0.01)); dry = r.random() < dry_share; e = 1 - 0.55 * max(0, abs(x) / 0.6 - 0.4) / 0.6
         L = (0.13 + 0.36 * r.random() ** 1.7) * e; az = r.random() * 6.283
-        c0 = hsl(42, 0.3, 0.34) if dry else hsl(86 + 10 * r.random(), 0.34, 0.24)
-        c1 = hsl(43 + 8 * r.random(), 0.4, 0.6 + 0.08 * r.random()) if dry else hsl(70 + 28 * r.random(), 0.36 + 0.14 * r.random(), 0.4 + 0.14 * r.random())
+        c0 = hsl(42, 0.3, 0.34) if dry else hsl(96 + 12 * r.random(), 0.38, 0.23)
+        c1 = hsl(43 + 8 * r.random(), 0.4, 0.6 + 0.08 * r.random()) if dry else hsl(80 + 30 * r.random(), 0.42 + 0.14 * r.random(), 0.36 + 0.14 * r.random())
         blade(P, o, az, 0.04 + 0.4 * r.random(), L, 0.008 + 0.006 * r.random(), c0, c1, 0.3 + 1.5 * r.random())
     for k in range(heads):
         x = edge(r, 0.55); o = Vector((x, 0.1 * (r.random() - 0.5), 0)); az = r.random() * 6.283
@@ -293,7 +293,7 @@ def sward(seed, dry_share=0.3, heads=16):
     return P
 
 
-def sward2(seed): return sward(seed, 0.5, 26)
+def sward2(seed): return sward(seed, 0.3, 26)
 
 
 def hairgrass(seed):
@@ -301,13 +301,13 @@ def hairgrass(seed):
     heads, straw with a touch of rose, as on a sunny bank in August."""
     P = Plant(seed); r = P.r
     for k in range(190):
-        x = edge(r, 0.5); o = Vector((x, 0.14 * (r.random() - 0.5), -0.01)); dry = r.random() < 0.45
-        c0 = hsl(42, 0.3, 0.34) if dry else hsl(86, 0.32, 0.25); c1 = hsl(44, 0.38, 0.6) if dry else hsl(70 + 24 * r.random(), 0.36, 0.41 + 0.1 * r.random())
+        x = edge(r, 0.5); o = Vector((x, 0.14 * (r.random() - 0.5), -0.01)); dry = r.random() < 0.24
+        c0 = hsl(42, 0.3, 0.34) if dry else hsl(98, 0.38, 0.24); c1 = hsl(44, 0.38, 0.6) if dry else hsl(82 + 26 * r.random(), 0.42, 0.37 + 0.1 * r.random())
         blade(P, o, r.random() * 6.283, 0.05 + 0.45 * r.random(), 0.12 + 0.26 * r.random() ** 1.4, 0.0085 + 0.005 * r.random(), c0, c1, 0.4 + 1.4 * r.random())
     for k in range(30):
         x = edge(r, 0.46); a = r.random() * 6.283; o = Vector((x, 0.1 * (r.random() - 0.5), 0)); H = 0.46 + 0.32 * r.random(); lean = 0.03 + 0.2 * r.random()
         pts = [o + Vector((math.cos(a) * math.sin(lean) * H * t * (0.5 + 0.8 * t), math.sin(a) * math.sin(lean) * H * t * (0.5 + 0.8 * t), H * t * (1 - 0.05 * t))) for t in [j / 9 for j in range(10)]]
-        P.stalk(pts, 0.0034, 0.0018, hsl(46, 0.36, 0.5), 3)
+        P.stalk(pts, 0.0034, 0.0018, hsl(66, 0.34, 0.46), 3)
         rose = r.random() < 0.15
         for j in range(20):
             t = 0.55 + 0.45 * r.random(); i = min(8, int(t * 9)); p = pts[i].lerp(pts[i + 1], t * 9 - i); b = r.random() * 6.283; l = (0.085 * (1 - t) / 0.45 + 0.02) * (0.7 + 0.5 * r.random())
@@ -329,8 +329,8 @@ def willowherb(seed):
         P.stalk([at(j / 12) for j in range(13)], 0.0036, 0.0018, hsl(16, 0.3, 0.42), 5)
         for j in range(46):
             t = 0.05 + 0.63 * j / 46; b = j * 2.4 + r.random() * 0.5; l = (0.115 - 0.05 * abs(t - 0.35) / 0.35) * (0.8 + 0.35 * r.random())
-            turn = r.random() < 0.16 + 0.35 * max(0, 0.3 - t)
-            c = hsl(14 + 26 * r.random(), 0.52, 0.42) if turn else hsl(90 + 16 * r.random(), 0.32 + 0.1 * r.random(), 0.33 + 0.12 * r.random())
+            turn = r.random() < 0.07 + 0.3 * max(0, 0.3 - t)
+            c = hsl(14 + 26 * r.random(), 0.52, 0.42) if turn else hsl(98 + 16 * r.random(), 0.38 + 0.1 * r.random(), 0.32 + 0.12 * r.random())
             P.leaf(at(t), Vector((math.cos(b), math.sin(b), 0.42 - 0.3 * r.random())), up + Vector((0, -0.4, 0)), l, 0.024, c, belly=0.4, bend=0.42)
         for j in range(44):
             t = 0.66 + 0.33 * j / 44; b = j * 2.4; d = Vector((math.cos(b), math.sin(b), 0.7)).normalized(); p = at(t)
@@ -415,39 +415,49 @@ def tansy(seed):
 
 
 def umbels(seed):
-    """Cow parsley and angelica over, 1.1 m: hollow stems gone rust and straw, their flat wheels of seed, a few still white."""
+    """Cow parsley and angelica, 1.1 m: most still green in the stem with white wheels and cut leaves, the rest gone to seed,
+    rust and straw."""
     P = Plant(seed); r = P.r; up = Vector((0, 0, 1))
 
     def wheel(p, d, R, white):
         n = 15; f = d.normalized(); s = f.cross(Vector((0.2, 1, 0.1))).normalized(); u = s.cross(f)
         for k in range(n):
             a = k / n * 6.283 + r.random() * 0.3; q = R * (0.45 + 0.55 * r.random()); e = p + s * (math.cos(a) * q) + u * (math.sin(a) * q) + f * (0.42 * R * (1.15 - 0.4 * q / R))
-            P.stalk([p, e], 0.0016, 0.0013, hsl(28, 0.3, 0.42), 3)
+            P.stalk([p, e], 0.0016, 0.0013, hsl(88, 0.28, 0.42) if white else hsl(28, 0.3, 0.42), 3)
             for m in range(8):
                 g = e + Vector((r.random() - 0.5, r.random() - 0.5, 0.25 * r.random())) * 0.034
                 P.leaf(g, Vector((r.random() - 0.5, r.random() - 0.5, 0.3)), Vector((r.random() - 0.5, -1, 0.7)), 0.014, 0.0105, hsl(70, 0.12, 0.84) if white else hsl(28 + 10 * r.random(), 0.24, 0.42 + 0.14 * r.random()))
     for k in range(8):
-        a = r.random() * 6.283; rr = 0.3 * math.sqrt(r.random()); o = Vector((math.cos(a) * rr, math.sin(a) * rr * 0.4, 0)); H = 0.62 + 0.4 * r.random(); lean = 0.18 * r.random(); white = r.random() < 0.3
-        at = lambda t: o + Vector((math.cos(a) * lean * H * t, math.sin(a) * lean * H * t, H * t)); c = hsl(28 + 14 * r.random(), 0.24, 0.42)
+        a = r.random() * 6.283; rr = 0.3 * math.sqrt(r.random()); o = Vector((math.cos(a) * rr, math.sin(a) * rr * 0.4, 0)); H = 0.62 + 0.4 * r.random(); lean = 0.18 * r.random(); white = r.random() < 0.62
+        at = lambda t: o + Vector((math.cos(a) * lean * H * t, math.sin(a) * lean * H * t, H * t)); c = hsl(92 + 10 * r.random(), 0.3, 0.36) if white else hsl(28 + 14 * r.random(), 0.24, 0.42)
         P.stalk([at(j / 8) for j in range(9)], 0.0058, 0.003, c, 5); wheel(at(1), Vector((math.cos(a) * 0.2, math.sin(a) * 0.2, 1)), 0.085 + 0.03 * r.random(), white)
         for j in range(3):
             t = 0.5 + 0.15 * j; b = a + 2.1 * j + r.random(); e = at(t) + Vector((math.cos(b) * 0.12, math.sin(b) * 0.05, 0.2 + 0.06 * r.random())); P.stalk([at(t), at(t).lerp(e, 0.5) + Vector((math.cos(b) * 0.03, 0, -0.02)), e], 0.003, 0.002, c, 3)
             wheel(e, Vector((math.cos(b) * 0.4, math.sin(b) * 0.4, 1)), 0.05 + 0.02 * r.random(), white)
+        # (the leaves: a stalk out from the stem's lower half with toothed leaflets along both sides)
+        for j in range(5 if white else 2):
+            t = 0.1 + 0.11 * j + 0.04 * r.random(); b = a + 2.4 * j + r.random(); d = Vector((math.cos(b), 0.5 * math.sin(b), 0.5)).normalized(); l = 0.2 * (1 - 0.5 * t) * (0.8 + 0.4 * r.random())
+            P.stalk([at(t), at(t) + d * l], 0.0028, 0.0014, hsl(96, 0.3, 0.36), 3); s = d.cross(up).normalized()
+            for m in range(9):
+                q = (m // 2 + 1.5) / 6; g = 0 if m == 8 else (1 if m % 2 else -1)
+                P.leaf(at(t) + d * (l * min(1, q)), d * 0.6 + s * g + Vector((0, 0, 0.1)), up + Vector((0, -0.5, 0)), 0.1 * (1.25 - 0.6 * q), 0.045 * (1.25 - 0.6 * q), hsl(94 + 16 * r.random(), 0.4, 0.31 + 0.12 * r.random()), belly=0.4, bend=0.35, teeth=1)
     for k in range(60):
-        x = edge(r, 0.36); blade(P, Vector((x, 0.1 * (r.random() - 0.5), -0.01)), r.random() * 6.283, 0.05 + 0.4 * r.random(), 0.12 + 0.26 * r.random(), 0.01, hsl(80, 0.32, 0.32), hsl(66 + 26 * r.random(), 0.36, 0.44 + 0.1 * r.random()), 0.4 + 1.2 * r.random())
+        x = edge(r, 0.36); blade(P, Vector((x, 0.1 * (r.random() - 0.5), -0.01)), r.random() * 6.283, 0.05 + 0.4 * r.random(), 0.12 + 0.26 * r.random(), 0.01, hsl(94, 0.36, 0.28), hsl(80 + 26 * r.random(), 0.42, 0.39 + 0.1 * r.random()), 0.4 + 1.2 * r.random())
     return P
 
 
 def reeds(seed):
-    """Common reed at the pond and in the wet ditches, 1.8 m: canes with long leaves all blown one way, brown-violet plumes."""
+    """Common reed at the pond and in the wet ditches, 1.8 m: canes with long leaves all blown one way, brown-violet plumes.
+    Green, a cane in ten gone to straw (Martin, 23 Dec 2026: "bring back more the green in it": two in five were, and the
+    evening's light took the rest there too); where a stretch is to stand golden the game tints it."""
     P = Plant(seed); r = P.r; up = Vector((0, 0, 1))
     for k in range(40):
-        x = edge(r, 0.52); o = Vector((x, 0.2 * (r.random() - 0.5), 0)); H = (1.0 + 0.68 * r.random()) * (1 - 0.3 * abs(x) / 0.52); lean = 0.05 + 0.1 * r.random(); dry = r.random() < 0.35
-        at = lambda t: o + Vector((lean * H * t * t, 0.03 * t, H * t)); c = hsl(48, 0.3, 0.52) if dry else hsl(74, 0.28, 0.42)
+        x = edge(r, 0.52); o = Vector((x, 0.2 * (r.random() - 0.5), 0)); H = (1.0 + 0.68 * r.random()) * (1 - 0.3 * abs(x) / 0.52); lean = 0.05 + 0.1 * r.random(); dry = r.random() < 0.1
+        at = lambda t: o + Vector((lean * H * t * t, 0.03 * t, H * t)); c = hsl(48, 0.3, 0.52) if dry else hsl(86, 0.3, 0.39)
         P.stalk([at(j / 8) for j in range(9)], 0.0052, 0.0034, c, 4)
         for j in range(9):
             t = 0.16 + 0.68 * j / 9; b = (0.3 if r.random() < 0.72 else 2.8) + (r.random() - 0.5); L = 0.3 + 0.14 * r.random()
-            P.leaf(at(t), Vector((math.cos(b), math.sin(b) * 0.7, 0.9)), Vector((0.2, -1, 0.3)), L, 0.02, hsl(46 + 8 * r.random(), 0.34, 0.5) if dry or r.random() < 0.15 else hsl(76 + 20 * r.random(), 0.32, 0.36 + 0.13 * r.random()), belly=0.3, bend=0.75)
+            P.leaf(at(t), Vector((math.cos(b), math.sin(b) * 0.7, 0.9)), Vector((0.2, -1, 0.3)), L, 0.02, hsl(46 + 8 * r.random(), 0.34, 0.5) if dry or r.random() < 0.05 else hsl(86 + 20 * r.random(), 0.34, 0.33 + 0.13 * r.random()), belly=0.3, bend=0.75)
         if r.random() < 0.72:
             for j in range(60):
                 t = r.random(); q = at(1) + Vector((0.06 * t * t + 0.02 * (r.random() - 0.5), 0.02 * (r.random() - 0.5), 0.2 * t - 0.03)); b = r.random() * 6.283
@@ -467,8 +477,8 @@ def birchling(seed):
             pts = [p + d.normalized() * (L * q) - up * (0.42 * L * q * q) for q in [m / 6 for m in range(7)]]
             P.stalk(pts, 0.0034, 0.0014, hsl(14, 0.22, 0.32), 3)
             for m in range(int(16 + 50 * L)):
-                i = min(5, int(r.random() * 6)); q = pts[i].lerp(pts[i + 1], r.random()); g = r.random() * 6.283; gold = r.random() < 0.12 + 0.6 * t * t
-                c = hsl(42 + 9 * r.random(), 0.62, 0.48 + 0.08 * r.random()) if gold else hsl(74 + 20 * r.random(), 0.38, 0.37 + 0.13 * r.random())
+                i = min(5, int(r.random() * 6)); q = pts[i].lerp(pts[i + 1], r.random()); g = r.random() * 6.283; gold = r.random() < 0.05 + 0.4 * t * t
+                c = hsl(42 + 9 * r.random(), 0.62, 0.48 + 0.08 * r.random()) if gold else hsl(84 + 20 * r.random(), 0.42, 0.35 + 0.13 * r.random())
                 P.leaf(q, Vector((math.cos(g), math.sin(g), -0.5)), Vector((r.random() - 0.5, -1, 0.5)), 0.042 + 0.014 * r.random(), 0.031, c, belly=0.36, bend=0.2)
     return P
 
@@ -479,7 +489,7 @@ CELLS = [
     ('heather', moor, 9, 'side', 0.7, 0.34, 1.3, 0.2), ('willow bush', willow, 12, 'side', 1.5, 1.3, 1.3, 0.2),
     ('sward', sward, 5, 'side', 1.3, 0.56, 1.35, 0.2), ('sward gone to seed', sward2, 26, 'side', 1.3, 0.56, 1.35, 0.2),
     ('hair-grass', hairgrass, 7, 'side', 1.14, 0.84, 1.5, 0.2), ('willowherb', willowherb, 8, 'side', 0.72, 1.12, 1.4, 0.2),
-    ('tansy', tansy, 31, 'side', 0.9, 0.86, 1.3, 0.2), ('umbels', umbels, 14, 'side', 0.9, 1.16, 1.4, 0.2),
+    ('tansy', tansy, 31, 'side', 0.9, 0.86, 1.3, 0.2), ('umbels', umbels, 14, 'side', 0.98, 1.16, 1.4, 0.2),
     ('reeds', reeds, 15, 'side', 1.24, 1.86, 1.4, 0.2), ('birch sapling', birchling, 16, 'side', 1.5, 2.2, 1.3, 0.2),
 ]
 

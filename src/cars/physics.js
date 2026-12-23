@@ -1002,6 +1002,8 @@ export function stepCar(car, input, world, dtFrame) {
   // for good, the speedo reading NaN and the car gone from the picture: a frame the browser ran while the page was
   // hidden, where three's Timer gives 0, 2 Dec 2026)
   if (!(dtFrame > 0)) return;
+  // (a world whose opposite lock is another from place to place sets it for where the car is: src/race/ahvlock.js)
+  if (world.lockZone) world.lockZone(car.x, car.z);
   stepInner(car, input, world, dtFrame);
   // (whatever else breaks it: the car back where it last was whole, at a stop; carSaved tells the game)
   if (Number.isFinite(car.x + car.z + car.hy + car.vx + car.vy + car.yaw + car.pitch + car.roll + car.vyUp + car.yawRate)) {

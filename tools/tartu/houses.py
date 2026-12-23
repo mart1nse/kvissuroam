@@ -269,6 +269,8 @@ def registered(h, e, A, k):
     if s == 'brick':                               # (the register has no word for silicate brick and calls it this too: 28 white ones to one red in Rapla)
         if W.frame.CITY == 'tartu' and not red and k in ('timber', 'cottage', 'stonetimber', 'plaster', 'classic', 'block', 'redbrick') and (age == 0 or rnd(h['id'], 'brick') < 0.55):
             return k                               # (plastered or boarded over there as often: of 33 a third white brick, no more red)
+        if W.frame.CITY == 'parnu' and not red and rnd(h['id'], 'brick') < 0.7:
+            return 'plaster'                       # (of 25 there that street photographs show 19 are plastered)
         return 'redbrick' if red or not c and age == 0 else 'plaster' if c and not light else 'silicate'      # (a brick wall of another colour has been plastered)
     if s == 'block':
         return 'silicate'
@@ -283,6 +285,36 @@ def registered(h, e, A, k):
     if s == 'element':
         return 'element' if e > 5.5 and A > 200 else 'plaster'
     return 'block' if age in (0, 1) and e > 6 and A > 330 else 'classic' if k == 'classic' else 'plaster'
+
+
+STUFF = dict(timber='wood', cottage='wood', modernwood='wood', stonetimber='wood', plaster='plaster', classic='plaster', block='plaster', funkis='plaster', silicate='brick', redbrick='brick')
+
+
+def lab(c):
+    v = [q / 255 for q in c]
+    r, g, b = (((q + 0.055) / 1.055) ** 2.4 if q > 0.04045 else q / 12.92 for q in v)
+    x, y, z = (q ** (1 / 3) if q > 0.008856 else 7.787 * q + 16 / 116 for q in ((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))
+    return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+def beside_air(l, paint, reg):
+    """A house's look off a street photograph beside its paint off the air ones (slant/paint.py). Those are tied to the house's own corners,
+    where a street photograph's heading is some degrees out and now and then shows the neighbour: far from each other, and the
+    building register does not know the look's stuff either, it was another house (None). The stuff right and the wall seen broad in the
+    sun, the colour is the air's. (Of 15 such houses of Parnu looked at on the photographs the air was right for 12.)"""
+    c, share, sunny = paint
+    if share < 0.68 or not l['wall'] or l.get('hand') or l['kind'] in ('hall', 'office', 'shed'):
+        return l
+    a, b = lab(l['wall']), lab(c)
+    if math.hypot(0.6 * (a[0] - b[0]), a[1] - b[1], a[2] - b[2]) < 26:
+        return l
+    word, mine = finish(reg), STUFF.get(l['kind'])
+    word = 'wood' if word == 'logs' else 'brick' if word == 'block' else word
+    if word and mine and word != mine:
+        return None
+    if share < 0.75 or sunny < 60 or c[2] > c[0]:
+        return l
+    return {k: v for k, v in dict(l, wall=c).items() if k != 'g'}
 
 
 ROOFING = ((3, ('eterniit', 'laine', 'ondu', 'plaatmaterjal')), (2, ('katusekivi',)), (1, ('plekk', 'metall')))      # (houses.js's roofs: 1 metal, 2 tiles, 3 corrugated sheets)
@@ -654,10 +686,13 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 except (KeyError, ValueError):
                     pass
     # the houses read off photographs, by their front's middle
-    n_read = 0
+    n_read = n_wrong = n_anew = 0
     for h in H:
         h['seen'] = near['seen'].get((key, int(round(h['base'] * 100))), [])
         h['seen'] = next((rgb for x, z, rgb in h['seen'] if h['c'].distance(Point(x, z)) < 4), None)
+        h['paint'] = next((q for x, z, *q in near['paint'].get((key, int(round(h['base'] * 100))), []) if math.hypot(x - h['c'].x, z - h['c'].y) < 6), None)
+        if h['paint'] and h['paint'][1] > 0.55:
+            h['seen'] = h['paint'][0]
         if TALLINN:
             q = h['P'][:, :, [0, 2]].reshape(-1, 2)
             mx, mz = (q.min(0) + q.max(0)) / 2
@@ -677,11 +712,20 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         if 'look' not in bh:
             n_read += 1
         bh['look'] = l
+    for h in H:
+        if 'look' in h and h['paint']:
+            now = beside_air(h['look'], h['paint'], h['reg'])
+            n_wrong += now is None
+            n_anew += now is not None and now is not h['look']
+            h['look'] = now
+            if now is None:
+                del h['look']
         # (read by eye as boards or plaster, but newer than the kinds those words draw, with their old windows and casings: its own colour on a new house)
-        if (WHOLE or TALLINN) and young(bh) and l['kind'] in ('timber', 'cottage', 'stonetimber', 'modernwood', 'plaster', 'modern'):
-            k = new_house(bh, near['plans'], bh['eaves'], bh['area'], rnd(bh['id']))
+        l = h.get('look')
+        if (WHOLE or TALLINN) and l and young(h) and l['kind'] in ('timber', 'cottage', 'stonetimber', 'modernwood', 'plaster', 'modern'):
+            k = new_house(h, near['plans'], h['eaves'], h['area'], rnd(h['id']))
             if k in ('funkis', 'modernwood'):
-                bh['look'], bh['wood'] = dict(l, kind='funkis'), l['kind'] in WOOD
+                h['look'], h['wood'] = dict(l, kind='funkis'), l['kind'] in WOOD
     # the ones painted by hand: what the paint is, for the sides it leaves
     n_paint = 0
     for l in painted.get(key, []):
@@ -728,6 +772,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         # street's grey was the air photograph's white. The air photograph comes first, and a grey street colour is taken as the wall in the sun)
         for h in H:
             c = h['seen']
+            if c and h['paint'] and c is h['paint'][0]:      # (off some four air photographs, its strength given back: it stays)
+                continue
             if c and F.out_of_shade((shown(h) or {}).get('wall')):
                 h['seen'] = None
             elif c and max(c) < 214 and max(c) - min(c) < 40:
@@ -794,7 +840,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         k = c[int(r * len(c))]['look']['kind'] if c else 'block'
         return k if k not in ('cottage', 'shed') else 'block'
 
-    count = dict(read=n_read, painted=n_paint)
+    count = dict(read=n_read, painted=n_paint, **{k: n for k, n in (('another house in the photograph', n_wrong), ('its paint off the air', n_anew)) if n})
     if TALLINN:                                    # (the colours read off photographs, by kind: a house none has shown takes one of those round it)
         for h in H:
             h['kind'] = h['look']['kind'] if 'look' in h else rule(h)
@@ -861,7 +907,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         air = shown(h)
         if kind == 'funkis':
             said = [] if WHOLE and l else (h['reg'] or [0] * 4)[3]      # (the eye has said it already)
-            seen = dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')) or TALLINN and h['seen'] or None, second=(air or {}).get('second'), said=said)
+            seen = dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')) or TALLINN and h['seen'] or (h['paint'] or [None])[0], second=(air or {}).get('second'), said=said)
             wall, m1, second, m2, frame = F.colours(seen, lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
             if WHOLE and m1 in (F.PLASTER, F.BRICK) and not F.finishes(said) and (h.get('wood') or finish(h['reg']) == 'wood'):      # (light or brick-brown paint on boards, by the eye, the street's plan or its frame of wood)
                 m1 = F.LAID if r('laid') < 0.6 else F.BOARDS
@@ -1220,6 +1266,9 @@ def given():
     has = lambda f: json.load(gzip.open(os.path.join(W.frame.OWN, f))) if os.path.exists(os.path.join(W.frame.OWN, f)) else []
     near['ages'] = {i: a for a, l in enumerate(has('ages.json.gz')) for i in l}      # (when a house was built, ages.py; a city without the file knows no age)
     near['reg'] = dict(has('ehr.json.gz'))          # (the building register's word, ehr.py)
+    near['paint'] = {}
+    for i, k, b, x, z, c, share, sunny in has('paint.json.gz'):      # (its paint off the slanted photographs, slant/paint.py)
+        near['paint'].setdefault(((i, k), b), []).append((x, z, hexrgb(c), share / 100, sunny))
     for q in has('slant.json.gz'):                 # (its real windows, slant/run.py)
         near['slant'].setdefault((tuple(q['k']), q['b']), []).append(q)
     if TALLINN:

@@ -97,30 +97,39 @@ function sheets(cells) {
   g.attributes.color.userData = { pastel: true };
   return g;
 }
-// name: its sheets' cells, metres wide and high, seen within (m), how much of the ground's hue it takes, metres of a piece
+// name: its sheets' cells, metres wide and high, seen within (m), how much of the ground's hue it takes, how much of a golden
+// patch's tint (less where a flower's own colour would turn with it) and of a green one's (1; the grasses more: their heads are
+// straw and are most of what a small copy of the picture keeps), metres of a piece
 const KINDS = [
-  { name: 'sward', cells: [4, 5], w: 1.4, h: 0.6, within: 85, hue: 0.55 },
-  { name: 'hair-grass', cells: [6, 6], w: 1.25, h: 0.92, within: 100, hue: 0.4 },
-  { name: 'willowherb', cells: [7, 7], w: 0.8, h: 1.15, within: 120, hue: 0.12 },
-  { name: 'tansy', cells: [8, 8], w: 0.95, h: 0.85, within: 100, hue: 0.12 },
-  { name: 'umbels', cells: [9, 9], w: 0.9, h: 1.15, within: 100, hue: 0.12 },
-  { name: 'heather', cells: [2, 2], w: 0.8, h: 0.36, within: 70, hue: 0.15 },
-  { name: 'reeds', cells: [10, 10], w: 1.3, h: 1.85, within: 130, hue: 0.12 },
-  { name: 'willows', cells: [3, 3, 3], w: 1.7, h: 1.45, within: 170, hue: 0.12, sq: 160 },
-  { name: 'birch saplings', cells: [11, 11, 11], w: 1.7, h: 2.5, within: 190, hue: 0.08, sq: 160 },
+  { name: 'sward', cells: [4, 5], w: 1.4, h: 0.6, within: 85, hue: 0.55, gold: 1, fresh: 2 },
+  { name: 'hair-grass', cells: [6, 6], w: 1.25, h: 0.92, within: 100, hue: 0.4, gold: 1, fresh: 2 },
+  { name: 'willowherb', cells: [7, 7], w: 0.8, h: 1.15, within: 120, hue: 0.12, gold: 0.35 },
+  { name: 'tansy', cells: [8, 8], w: 0.95, h: 0.85, within: 100, hue: 0.12, gold: 0.35 },
+  { name: 'umbels', cells: [9, 9], w: 0.98, h: 1.15, within: 100, hue: 0.12, gold: 0.5 },
+  { name: 'heather', cells: [2, 2], w: 0.8, h: 0.36, within: 70, hue: 0.15, gold: 0.2 },
+  { name: 'reeds', cells: [10, 10], w: 1.3, h: 1.85, within: 130, hue: 0.12, gold: 0.8 },
+  { name: 'willows', cells: [3, 3, 3], w: 1.7, h: 1.45, within: 170, hue: 0.12, gold: 0.4, sq: 160 },
+  { name: 'birch saplings', cells: [11, 11, 11], w: 1.7, h: 2.5, within: 190, hue: 0.08, gold: 0.6, sq: 160 },
   // (in the joints of slabs and at the foot of walls: small, their own green, src/world/hml/weeds.js)
   { name: 'weeds', cells: [4, 5], w: 0.62, h: 0.4, within: 60, hue: 0, own: [0.2, 0.225, 0.085] },
 ];
 const SWARD = 0, HAIR = 1, HERB = 2, TANSY = 3, UMBEL = 4, HEATH = 5, REED = 6, WILLOW = 7, BIRCH = 8, WEED = 9;
 // a stretch's mix: how thick its drifts lie (added to where a drift begins), its plants by share, its tint (r, g, b)
 const MIXES = [
-  { full: 0.10, share: [[HAIR, 0.9], [SWARD, 1]], tint: [1.12, 0.98, 0.72] },                                    // tawny hair-grass, close and tall
+  { full: 0.10, share: [[HAIR, 0.9], [SWARD, 1]], tint: [1.07, 1.0, 0.76] },                                    // tawny hair-grass, close and tall
   { full: 0.02, share: [[SWARD, 0.8], [TANSY, 0.93], [UMBEL, 1]], tint: [0.88, 1.06, 0.74] },                    // green, with yellow heads
   { full: -0.07, share: [[SWARD, 0.94], [HAIR, 1]], tint: [1.0, 1.02, 0.86] },                                    // short and thin
   { full: 0.04, share: [[HERB, 0.4], [SWARD, 0.76], [HAIR, 0.94], [UMBEL, 1]], tint: [0.98, 1.0, 0.8] },          // willowherb stands
-  { full: 0.05, share: [[UMBEL, 0.24], [HAIR, 0.62], [SWARD, 1]], tint: [1.14, 0.92, 0.72] },                     // rust and seed heads
+  { full: 0.05, share: [[UMBEL, 0.24], [HAIR, 0.62], [SWARD, 1]], tint: [1.08, 0.97, 0.76] },                     // rust and seed heads
   { full: 0.0, share: [[TANSY, 0.12], [HAIR, 0.42], [HERB, 0.48], [SWARD, 1]], tint: [1.04, 1.06, 0.7] },         // a bit of all
 ];
+// Green and golden patches some 20 to 50 m across (Martin, 23 Dec 2026: "bring back more the green in it. as a whole it gives a
+// bit of orange'ish vibe when looking from far. but it can be in patches"): the plants are painted green (plants.py), and in
+// a quarter of the banks last summer's straw comes over them, its edge frayed plant by plant. 1 is green.
+const greenAt = (x, z) => smooth(0.32, 0.46, fbm(x / 34 + 13.7, z / 34 - 8.2) + 0.12 * (hash(x * 2.3, z * 1.1) - 0.5));
+const FRESH = [0.9, 1.03, 0.86], GOLD = [1.26, 1.03, 0.72];
+// one of a plant's three colours: c the ground's there, l its brightness, hue how much of it, T the stretch's tint, G green
+const tinted = (c, l, hue, T, K, G, i) => (l + (c - l) * hue) * (1 + (T[i] - 1) * Math.min(1, hue * 2.2)) * (1 + (FRESH[i] - 1) * (K.fresh || 1) * G) * (1 + (GOLD[i] - 1) * K.gold * (1 - G));
 const SQ = 40;
 const camAt = new THREE.Vector3();
 function thinning(im, n, within) {
@@ -204,9 +213,9 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
         // (a grass the colour of the ground it grows on, half its hue and all its brightness; the others its brightness alone)
         const o = (Math.min(under.h - 1, Math.max(0, Math.floor((z - G_Z0) / G_RES))) * under.w + Math.min(under.w - 1, Math.max(0, Math.floor((x - G_X0) / G_RES)))) * 4;
         col.setRGB(under.px[o] / 255, under.px[o + 1] / 255, under.px[o + 2] / 255, THREE.SRGBColorSpace);
-        const l = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b, hue = K.hue, t = Math.min(1, hue * 2.2), b = (1.5 + 0.6 * hash(x, z)) / BRIGHT * Math.min(1, Math.max(0.07, l) / l);
+        const l = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b, G = greenAt(x, z), hue = K.hue * (1 - 0.6 * G), b = (1.5 + 0.6 * hash(x, z)) / BRIGHT * Math.min(1, Math.max(0.07, l) / l);
         if (K.own) { const f = (0.7 + 0.7 * hash(x * 1.3, z)) / BRIGHT * 0.5, dry = hash(z, x * 2.1) ** 2; all.put(x, y - 0.05, z, turn, wide, high, K.own[0] * f * (1 + 0.6 * dry), K.own[1] * f, K.own[2] * f, nv.x, nv.z); continue; }
-        all.put(x, y - 0.05, z, turn, wide, high, (l + (col.r - l) * hue) * b * (1 + (T[0] - 1) * t), (l + (col.g - l) * hue) * b * (1 + (T[1] - 1) * t), (l + (col.b - l) * hue) * b * (1 + (T[2] - 1) * t), nv.x, nv.z);
+        all.put(x, y - 0.05, z, turn, wide, high, b * tinted(col.r, l, hue, T, K, G, 0), b * tinted(col.g, l, hue, T, K, G, 1), b * tinted(col.b, l, hue, T, K, G, 2), nv.x, nv.z);
       }
       const im = all.mesh(geo, mat, { own: true });         // (each in 16 bytes: src/world/packcopies.js)
       im.name = `ahvenisto ${K.name}`; im.castShadow = false; im.receiveShadow = true;

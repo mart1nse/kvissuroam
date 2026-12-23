@@ -4,7 +4,7 @@ and the lines of parking bays, as `marks` of the map squares (sv/<square>.json: 
     python3 tools/attach/zebras.py tapa [nodes.json] [--skip 21_5,21_6]
 
 nodes.json: places.py's list of OpenStreetMap's points ((c) OpenStreetMap contributors, ODbL); the crossings found in it are kept in
-tools/<town>/crossings.json, so a later run needs nothing; tools/<town>/crossings.txt has those read off the air photo by eye (`x z` a line). A zebra lies across the road its point is on: bars of half a metre
+tools/<town>/crossings.json (with the road register's from the bake), so a later run needs nothing; tools/<town>/crossings.txt has those read off the air photo by eye (`x z` a line). A zebra lies across the road its point is on: bars of half a metre
 and 3 m along the road, over the tarmac's width. tools/<town>/bays.txt, read off the air photo by eye, a row of bays a line:
 `ax az bx bz lines length turn`: the first line's and the last one's beginning, how many, how long, and which way they go (degrees from
 the row's own way, clockwise as the map lies). Run again after a road's width changes; what it wrote before is taken out first."""
@@ -51,6 +51,17 @@ if len(args) > 1:
 for q in squares.values():
     m = q.get('marks') or []
     q['marks'] = [v for i in range(0, len(m), 6) if m[i + 5] not in (MARK, LINE) for v in m[i:i + 6]]
+# (the bake set the road register's own crossings down as things of the street, src/world/props.js kind 7, as wide as the map's road: taken over here,
+# or a zebra seen twice was painted twice, half a metre apart)
+known = json.load(open(KEPT)) if os.path.exists(KEPT) else []
+was = len(known)
+for q in squares.values():
+    p = q.get('props') or []
+    if 7 in p[::5]:
+        known += [p[i + 1:i + 3] for i in range(0, len(p), 5) if p[i] == 7 and all(math.hypot(p[i + 1] - x, p[i + 2] - z) > 7 for x, z in known)]
+        q['props'] = [v for i in range(0, len(p), 5) if p[i] != 7 for v in p[i:i + 5]]
+if len(known) > was:
+    json.dump(known, open(KEPT, 'w'), separators=(',', ':'))
 wide = {k: list({tuple(map(tuple, r['pts'])): r for r in q['roads'] if r['type'] in WAYS and r['w'] >= 4}.values()) for k, q in squares.items()}
 
 
@@ -63,7 +74,6 @@ def put(x0, z0, x1, z1, w):
 
 
 zebras = bars = 0
-known = json.load(open(KEPT)) if os.path.exists(KEPT) else []
 f = f'{HERE}/../{town}/crossings.txt'
 known += [list(map(float, r.split('#')[0].split()[:2])) for r in (open(f) if os.path.exists(f) else []) if r.split('#')[0].strip()]
 for x, z in known:

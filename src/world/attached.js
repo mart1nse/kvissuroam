@@ -10,11 +10,13 @@ export const JOIN = {
 };
 
 // The town's stars on the city's big map, as src/world/spots.js has the city's own (Martin, 23 Dec 2026: "also create poi rõngu pagar"):
-// on the highway before the junction, the bakery's red roof ahead on the left
+// on the highway before the junction, the bakery's red roof ahead on the left. (He, the same night: "add poi to tallinn/tapa map: raudteejaam and
+// autocross": the station from the car park at its end; the autocross track's is src/cities/tapa.js)
 const STARS = {
   rongu: [{ id: 'rongupagar', name: 'Rõngu Pagar', sub: 'The bakery in Rõngu', x: -8363.6, z: 14171.5, to: [-8380.9, 14196.2] }],
+  tapa: [{ id: 'tapajaam', name: 'Tapa Station', sub: 'Tapa · raudteejaam', x: 15719.5, z: 2474.5, to: [15658.9, 2448.2] }],
 };
-export const townSpots = () => (ATTACHED && STARS[ATTACHED]) || [];
+export const townSpots = () => ((ATTACHED && STARS[ATTACHED]) || []).map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, s.z - s.to[1]), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
 
 // The portal's line on the big map and the small round one (Martin, 23 Dec 2026: "add a portal line to teh map where it transitions"): neon
 // across the road where the city's ground ends and the town's begins, in the portal's own pink and cyan. Drawn with the map's middle on

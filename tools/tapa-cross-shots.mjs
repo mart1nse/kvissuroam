@@ -20,7 +20,7 @@ const q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.
 const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone' && a !== 'x2');
 const shotOf = (n) => SHOTS[n] || (/^p\d+$/.test(n) ? [+n.slice(1)] : /^v\d+$/.test(n) ? [+n.slice(1), [-7, 1.5, 0, 30, 0.8, 0, 62]] : /^d\d+$/.test(n) ? [+n.slice(1), [0.5, 130, 0, 0, 0, 0, 60]] : null);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: args.includes('x2') ? 2 : 1 });
+const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : args.includes('x2') ? { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 p.on('console', (m) => { if (m.type() === 'error' && /shader|WebGL|THREE/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 600)); });
 await p.goto(`http://127.0.0.1:5198/?drive&nointro&fin=1&city=tallinn${q ? '&' + q : ''}`);

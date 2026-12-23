@@ -51,7 +51,7 @@ A house of this century is no old one: without a photograph the rules gave Kviss
   hundred. Read by hand from the register (`info.raad.tartu.ee`). A new plan is a line there.
 - `python3 tools/tartu/slant/run.py cells 0 3` (and `1 3`, `2 3`), then `pack`: every new house's walls cut out of the Land Board's
   slanted air photographs (up to four ways), laid straight, tied to the house's own corners and read: the wall's colour, its
-  second stuff's, the openings and the panels in metres, into `slant.json.gz` (no picture kept). A cell of 300 m is half a minute;
+  second stuff's, the openings and the panels in metres, into `slant.json.gz` (no picture kept). A cell of 300 m is one to three minutes;
   the cells with the most new houses first, those not read yet fall to the composed fronts.
 - `funkis.py`: the kind `funkis` (14), the modern plain house. Its front is a list of plates, not rows of windows: `from_photo` tidies
   what the photographs showed (floors in line, bays alike in a block of flats), `compose` makes one up by the house's size, use and
@@ -64,12 +64,21 @@ In the game a plate is a rectangle on the wall (`plateOf` in `houses.js`; the la
 some) drawn by the same program, and near the car the Blender parts over it: `slab`, `rail`, `sill`, `shelf`, `fin`, `updown`,
 `pump`, `flue`.
 
+What the country's building register says of each house (`python3 tools/tartu/ehr.py get`, then `pack`; any `CITY`; Martin, 23 Dec 2026,
+allowed the site): the year, the storeys, what the walls are finished with and what lies on the roof, into the city's `ehr.json.gz`. `houses.py`
+takes its word after `looks.txt` and before what a house's neighbours or its street's plan say (`registered`). A year it only presumes is
+written under nought and not used (its fillers are 1999, 1977 and 1947); a sure one goes before the maps' (a house drawn anew looks new on them).
+It has no word for silicate brick and calls it `keraamiline tellis` too: red only where the photograph saw red. Boards may have been plastered since.
+
 The other Estonian cities the same way (Martin, the same day: "same approach could be done for other cities as well?"): `CITY=parnu`,
 `rapla` or `tallinn` before each tool, and the three files lie beside that city's `looks.txt` (`OWN` in `frame.py`: `tools/prn`, `tools/rpl`,
 `tools/tln`). A file that is not there is not asked: a city without `ages.json.gz` has its houses as before. The old maps are the whole
 country's in the same colours; the slanted flights of 2023 and 2024 are of one camera in all of them, Tallinn's own of May 2024 of another
 (`LENS_BIG` in `slant/photos.py`). Try one cell first: `run.py cells 0 1 at=x,z every`, then `read.py` draws what it read. `every` reads the old houses
-too, for hardly more time: lining the photograph up is most of it.
+too, but those `looks.txt` has, from their two sunny sides. The photographs' site answers 429 to an address that asks some 240 things in a
+minute, and a tile that did not come used to be a black patch the houses' lines "fitted" (a photograph that agreed by 1.00, a whole direction
+lost): all processes ask through one pace now (`ask` in `slant/photos.py`), and a photograph is lined up on the site's own small copy of it, one
+request for some 180 tiles. Which flights a city's walls are read off is `FLIGHTS` and the figures beside it in `frame.py`.
 
 ## What draws them
 

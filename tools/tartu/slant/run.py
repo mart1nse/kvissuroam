@@ -1,11 +1,11 @@
 """The real fronts of a city's new houses, read off the slanted air photographs into its slant.json.gz (frame.py OWN) for houses.py (23 Dec
-2026; Martin, of Kvissentali: "the architecture ... is more funk style"). A cell of 300 m takes about half a minute and half a gigabyte
-of tiles, which go as they get old.
+2026; Martin, of Kvissentali: "the architecture ... is more funk style"). The site lets
+everybody ask about 240 things a minute (photos.py), so a cell of 300 m takes one to three minutes; its tiles go as they get old.
 
     TT=/tmp/tt python3 tools/tartu/slant/run.py cells 0 3      (process 0 of 3; the cells with the most new houses first; those the file has are left)
     TT=/tmp/tt python3 tools/tartu/slant/run.py pack           (what the cells say, into the file)
     CITY=parnu TT=/tmp/pt python3 tools/tartu/slant/run.py cells 0 3 at=1200,3400      (another city; at= the one cell with that place in it, a try first)
-    ... cells 0 3 every                                         (all houses of the cells, not only this century's: what a town with few street photographs has)
+    ... cells 0 3 every                                         (all houses but those looks.txt has, the older ones from their two sunny sides: for a town with few street photographs)
 
 A house in the file: k its square, b its base (cm), x, z, its wall's and its second stuff's colour, and w: a wall's number in
 walls_of, its length, its openings and its panels, each [from, to along the wall, foot, head over the sea], cm."""
@@ -26,23 +26,36 @@ from PIL import Image
 from shapely.geometry import Point, Polygon
 from shapely.strtree import STRtree
 from photos import TMP, W
-from read import read
+from read import read, sun
 from straight import walls_in
 
 CELL, CELLS = 300, os.path.join(TMP, 'cells')
 FILE = os.path.join(W.frame.OWN, 'slant.json.gz')
 
 
-def new_houses(every=False):
-    """The footprints of the houses of this century (ages.json.gz), or of every house, sheds apart."""
-    ages = {} if every else {i: a for a, l in enumerate(json.load(gzip.open(os.path.join(W.frame.OWN, 'ages.json.gz')))) for i in l}
+def houses_of(every=False):
+    """[(footprint, of this century)] of the houses of this century (ages.json.gz), or with `every` of all but those whose looks a
+    street photograph has told already (looks.txt); sheds apart."""
+    f = os.path.join(W.frame.OWN, 'ages.json.gz')
+    ages = {i: a for a, l in enumerate(json.load(gzip.open(f))) for i in l}
+    told = [Point(*[float(v) for v in ln.split()[:2]]).buffer(1) for ln in open(W.frame.LOOKS) if every and ln[0] in '-0123456789']
+    told = STRtree(told)
     out = []
     for q in W.frame.etak():
-        if (every or ages.get(q['etak_id'], 0) > 2) and q['tyyp'] not in ('20', '30', '40') and len(q['ring']) > 3:
+        new = ages.get(q['etak_id'], 0) > 2
+        if (every or new) and q['tyyp'] not in ('30', '40') and (every or q['tyyp'] != '20') and len(q['ring']) > 3:
             p = Polygon(q['ring'])
-            if p.area >= 40:
-                out.append(p if p.is_valid else p.buffer(0))
+            p = p if p.is_valid else p.buffer(0)
+            if p.area >= (90 if q['tyyp'] == '20' else 40) and not len(told.query(p, predicate='intersects')):
+                out.append((p, new and q['tyyp'] != '20'))
     return out
+
+
+def lit(F):
+    """Of the photographs of a cell the two that show its walls in the sun: from the south, and from the west or the east."""
+    side = [d for d, s in (('E', -1), ('W', 1)) if d in F and F[d][0] >= 0.4 and sun(F[d][3]['name'])[0] * s > 0.15]
+    side = side or [d for d in 'EW' if d in F]
+    return {'N' if 'N' in F and F['N'][0] >= 0.4 else 'S', max(side, key=lambda d: F[d][0]) if side else 'S'}
 
 
 def held():
@@ -58,20 +71,23 @@ def packed(p):
 
 
 def cells(me, of, at=None, every=False):
-    G = new_houses(every)
+    G, new = zip(*houses_of(every))
     n = defaultdict(int)
     for p in G:
         n[(int(p.centroid.x // CELL), int(p.centroid.y // CELL))] += 1
     tree = STRtree(G)
-    want = lambda h: any(G[i].distance(Point(h[3][0], h[3][2])) < 1 for i in tree.query(Point(h[3][0], h[3][2]).buffer(1)))
+    at_ = lambda x, z: [i for i in tree.query(Point(x, z).buffer(1)) if G[i].distance(Point(x, z)) < 1]
+    want = lambda h: len(at_(h[3][0], h[3][2])) > 0
+    # (an old house from two sides, for its colours: its windows are its kind's, houses.py)
+    ways = lambda h, F: 'NESW' if any(new[i] for i in at_(h['c'][0], h['c'][2])) else lit(F)
     known = Counter((int(h['x'] // CELL), int(h['z'] // CELL)) for h in held())
     os.makedirs(CELLS, exist_ok=True)
-    for c in [tuple(int(v // CELL) for v in at)] if at else sorted((c for c in n if n[c] > 2), key=lambda c: -n[c])[me::of]:
+    for c in [tuple(int(v // CELL) for v in at)] if at else sorted((c for c in n if n[c] > (1 if every else 2)), key=lambda c: -n[c])[me::of]:
         f, t = f'{CELLS}/{c[0]}_{c[1]}.pkl', time.time()
-        if os.path.exists(f) or known[c] * 3 > n[c]:
+        if not at and (os.path.exists(f) or known[c] * 3 > n[c]):
             continue
         try:
-            hs = walls_in((c[0] + 0.5) * CELL, (c[1] + 0.5) * CELL, CELL / 2, want)
+            hs = walls_in((c[0] + 0.5) * CELL, (c[1] + 0.5) * CELL, CELL / 2, want, ways)
             for h in hs:
                 h.pop('q')
                 for w in h['ws']:

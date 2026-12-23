@@ -99,6 +99,10 @@ else:
 
 # what a city knows of its new houses (README, "New houses"): ages.json.gz, plans.txt, slant.json.gz. A file that is not there is not asked
 OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln')[CITY]) if CITY != 'tartu' else HERE
+# the slanted photographs (slant/straight.py): which years' flights, how much a lower flight counts (points a metre: 7 cm a pixel from
+# 900 m, 19 from 2500), one before the leaves, from which year on it counts as new, and whether to look 300 m round a cell for them
+# (Rapla: low flights in the Aprils of 2021 and 2022, its centre on those of 2019 alone)
+FLIGHTS, LOW, BARE, NEW, WIDE = (('2019', '2020', '2021', '2022', '2023', '2024'), 2.0, 500, '2021', True) if CITY == 'rapla' else (('2023', '2024'), 0, 0, '2024', False)
 
 # what sources.py takes of the country: the squares and a street more round them, W, S, E, N
 _x, _z = [k[0] for k in SQUARES], [k[1] for k in SQUARES]

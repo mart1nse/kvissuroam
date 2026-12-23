@@ -28,6 +28,11 @@ neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` be
    tarmac is and with their own paint, read off the photo straightened along them, for the national map counts gravel shoulders and bus bays
    as road and the game painted four lanes on two. After 5 and 9, and again after either was run again; a second run changes nothing.
 11. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front, KEVILI's grain terminal; `src/world/rongu/marks.js`).
+    Whole houses after somebody's own pictures: `homes.py` beside it is the kit (walls of boards, bricks and plaster laid round their windows, casements,
+    roofs, gutters, chimneys, steps, fences), `places.py` the houses round Vahe tn 8, `centre.py` the community centre with its clock, the market's stalls and flags,
+    `highway.py` the houses along the highway. Each file: `cd tools/rongu/blender; <Blender's python> <script>.py --file <name>` (5 to 20 s), its ground in
+    `ground.json` (`world.heightAt` every 2 m), a line in `MARKS` (`marks.js`), where the map's own houses are hidden and what a car meets is set.
+    Gardens (hedges, fences, single plants, gravel drives, trees out and in) are lists in `src/world/rongu/gardens.js`.
 
 The game reads the town's folder in `src/world/attached.js`, `data.js`, `terrain.js` (the far photo) and `bigmap.js`; the towns' names are in `TOWN_OF`
 (`src/city.js`) and in `tools/vite-vectors.mjs` (the far ground's heights packed).

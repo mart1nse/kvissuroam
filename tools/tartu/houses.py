@@ -712,14 +712,17 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             count['too long'] = count.get('too long', 0) + 1
             continue
         corners(h['ws'])
-        others = [all_fp[i] for i in tree.query(h['fp'].buffer(24)) if all_fp[i].intersection(h['fp']).area < 0.6 * all_fp[i].area]
+        others = [(all_fp[i], *near['tops'][i]) for i in tree.query(h['fp'].buffer(24)) if all_fp[i].intersection(h['fp']).area < 0.6 * all_fp[i].area]
         front = []
         for w in h['ws']:
             mx, mz = w['x'] + w['ux'] * w['L'] / 2, w['z'] + w['uz'] * w['L'] / 2
             probe = LineString([(mx + w['nx'] * 0.4, mz + w['nz'] * 0.4), (mx + w['nx'] * 26, mz + w['nz'] * 26)])
-            gap = min([Point(mx, mz).distance(probe.intersection(o)) for o in others if probe.intersects(o)] + [99])
+            # (what hides the wall: no roof on posts before it, no garage half as high. A row of houses with a carport before each had no windows)
+            up = w['foot'] + 0.6 * (W.eaves_of(w) - w['foot'])
+            solid = [o for o, top, bare in others if not bare and top > up]
+            gap = min([Point(mx, mz).distance(probe.intersection(o)) for o in solid if probe.intersects(o)] + [99])
             # a neighbour right against it, all along?
-            close = [any(o.distance(Point(w['x'] + w['ux'] * w['L'] * f + w['nx'] * 0.7, w['z'] + w['uz'] * w['L'] * f + w['nz'] * 0.7)) < 0.25 for o in others) for f in (0.15, 0.5, 0.85)]
+            close = [any(o.distance(Point(w['x'] + w['ux'] * w['L'] * f + w['nx'] * 0.7, w['z'] + w['uz'] * w['L'] * f + w['nz'] * 0.7)) < 0.25 for o in solid) for f in (0.15, 0.5, 0.85)]
             w['party'] = sum(close) >= 2
             d = 99
             for i in streets['tree'].query(probe):
@@ -937,7 +940,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 along = abs(yb - ya) / (sb - sa)
                 o = eo if along < 0.12 else rk
                 mid = Point(w['x'] + w['ux'] * sm + w['nx'] * (o + 0.25), w['z'] + w['uz'] * sm + w['nz'] * (o + 0.25))
-                if any(p.intersects(mid) for p in others) or h['fp'].contains(mid):
+                if any(top > ym - 0.6 and p.intersects(mid) for p, top, _ in others) or h['fp'].contains(mid):
                     continue
                 name = under_front(laid, w['x'] + w['ux'] * sm, w['z'] + w['uz'] * sm, ym)
                 if name:
@@ -1063,12 +1066,12 @@ def seen_windows(q, w, y0, sh, nf, ev):
 
 
 def feet(k):
-    """A square's footprints, as bytes."""
+    """A square's footprints: [(as bytes, the height of its top, whether it is a roof on posts, nothing of it a wall)]."""
     if not os.path.exists(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')):
         return []
     s = W.load(k)
-    g = (footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3]) for a, e in W.houses(s)) if s['nv'] else ()
-    return [shapely.to_wkb(q) for q in g if q is not None and not q.is_empty]
+    g = ((footprint(s['P'][a:e].reshape(-1, 3, 3), s['K'][a:e][::3]), float(s['P'][a:e, 1].max()), not (s['K'][a:e] == 2).any()) for a, e in W.houses(s)) if s['nv'] else ()
+    return [(shapely.to_wkb(q), top, bare) for q, top, bare in g if q is not None and not q.is_empty]
 
 
 def seen_walls():
@@ -1096,8 +1099,8 @@ def seen_walls():
 def given():
     """What every square asks of the town, once a process."""
     looks, painted, laid = read_looks(), read_painted(), laid_fronts()
-    fp = [shapely.from_wkb(q) for q in given.feet]
-    near = dict(fp=fp, tree=STRtree(fp), seen=seen_walls(), ages={}, plans=read_plans(), slant={}, reg={})
+    fp = [shapely.from_wkb(q) for q, _, _ in given.feet]
+    near = dict(fp=fp, tops=[q[1:] for q in given.feet], tree=STRtree(fp), seen=seen_walls(), ages={}, plans=read_plans(), slant={}, reg={})
     has = lambda f: json.load(gzip.open(os.path.join(W.frame.OWN, f))) if os.path.exists(os.path.join(W.frame.OWN, f)) else []
     near['ages'] = {i: a for a, l in enumerate(has('ages.json.gz')) for i in l}      # (when a house was built, ages.py; a city without the file knows no age)
     near['reg'] = dict(has('ehr.json.gz'))          # (the building register's word, ehr.py)

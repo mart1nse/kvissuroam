@@ -75,6 +75,8 @@ Graded on the houses read by eye off street photographs, each guessed as if it h
 for 51 of a hundred without it, 58 with. What it is not taken for, by the same grading: plaster or brick on an old house among timber ones
 (it was timber in nine of twelve; `timbered`), plaster where it names boards as well, and in Tartu every other `tellis` (plastered over).
 A new house by a sure year is new to `slant/run.py` as well.
+A wall is blind only behind a neighbour that hides it: a carport (a roof on posts) or a garage half as high no longer takes the windows off
+the house behind it, nor the street from its front (Künni's row houses had none on that side).
 
 The other Estonian cities the same way (Martin, the same day: "same approach could be done for other cities as well?"): `CITY=parnu`,
 `rapla` or `tallinn` before each tool, and the three files lie beside that city's `looks.txt` (`OWN` in `frame.py`: `tools/prn`, `tools/rpl`,

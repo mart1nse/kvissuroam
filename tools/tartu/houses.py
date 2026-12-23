@@ -678,7 +678,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             n_read += 1
         bh['look'] = l
         # (read by eye as boards or plaster, but newer than the kinds those words draw, with their old windows and casings: its own colour on a new house)
-        if WHOLE and young(bh) and l['kind'] in ('timber', 'cottage', 'stonetimber', 'modernwood', 'plaster', 'modern'):
+        if (WHOLE or TALLINN) and young(bh) and l['kind'] in ('timber', 'cottage', 'stonetimber', 'modernwood', 'plaster', 'modern'):
             k = new_house(bh, near['plans'], bh['eaves'], bh['area'], rnd(bh['id']))
             if k in ('funkis', 'modernwood'):
                 bh['look'], bh['wood'] = dict(l, kind='funkis'), l['kind'] in WOOD
@@ -872,7 +872,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             if wide:                               # (a colour of its own part of the town; the old photograph pass's own, where it saw the wall)
                 src = sorted(src, key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:16] if 'x' in src[0] else [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])]
             elif TALLINN:                          # (and a few of the kind's own, where only a house or two was seen)
-                src = sorted(pool.get(kind, []), key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:12]
+                src = sorted((q for q in pool.get(kind, []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 910), key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:12]
                 src = src + [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])[:max(0, 4 - len(src))]]
             # (the flats of one estate are alike)
             l = dict(src[int((rnd('estate', int(h['c'].x // 130), int(h['c'].y // 130)) if TALLINN and kind in ('element', 'silicate') and h['eaves'] > 9 else r('col')) * len(src))])

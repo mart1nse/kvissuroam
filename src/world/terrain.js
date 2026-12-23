@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { ATTACHED, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -24,6 +24,7 @@ import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js'
 import { BAND, FOOT_M, stretch, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
+const FAR_BASE = ATTACHED ? `${TOWN_DATA}ortho/` : BASE;       // (the far photo, with the town at the end of the city's road on it)
 
 const SUN = sunDirection();
 // The dry tarmac's gloss, tried in Rapla with the richer look (Martin, 14 Dec 2026, of a browser demo's dry tunnel road
@@ -1429,8 +1430,8 @@ export function createTerrain(world, renderer, opts) {
   // done and `farPhoto` puts the packed one in its place. `?farsmall=0` as before.)
   const small = meta.ortho?.small === 1 && !(typeof location !== 'undefined' && /[?&]farsmall=0/.test(location.search));
   const dressFar = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
-  const bigOverview = () => dressFar(loader.load(`${BASE}overview.jpg`));
-  const jpgOverview = () => (small ? dressFar(loader.load(`${BASE}../overview-s.jpg`, undefined, undefined, () => { overview = setFar(bigOverview()); })) : bigOverview());
+  const bigOverview = () => dressFar(loader.load(`${FAR_BASE}overview.jpg`));
+  const jpgOverview = () => (small ? dressFar(loader.load(`${FAR_BASE}../overview-s.jpg`, undefined, undefined, () => { overview = setFar(bigOverview()); })) : bigOverview());
   let overview = packedOverview && !small ? new THREE.Texture() : jpgOverview();
   // another picture of the far ground in the place of the one there is, on everything that wears it
   function setFar(tex) {
@@ -1908,7 +1909,7 @@ export function createTerrain(world, renderer, opts) {
     farAsked = true;
     const put = (tex) => { overview = setFar(tex); };
     const plain = () => { if (!small) put(bigOverview()); };
-    if (ktxLoader()) loadPacked(`${BASE}overview.jpg`, small ? (tex) => jobs.add(function* () { yield* packedSteps(renderer, tex); yield 'frame'; put(tex); }, 'the far photo') : put, plain);
+    if (ktxLoader()) loadPacked(`${FAR_BASE}overview.jpg`, small ? (tex) => jobs.add(function* () { yield* packedSteps(renderer, tex); yield 'frame'; put(tex); }, 'the far photo') : put, plain);
     else plain();
   }
   if (!small) farPhoto();

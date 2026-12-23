@@ -1,0 +1,27 @@
+# A town at the end of a city's road
+
+A town too far for the city's map is set down where the city's own highway ended: moved by whole metres, never turned, joined where the
+two pieces of highway have the same bearing, so one drives straight in (Rõngu on Tartu's map, 23 Dec 2026; Martin: "it can
+essentially just be dropped in the tartu map right next to tartu"). Hidden: only a page with `?fin=1` has it (`ATTACHED` in `src/city.js`).
+
+`<town>.json` says it all (its fields: `town.py`). `SRC` holds the Land Board's downloads and what these tools make of them, `WORK` the bake;
+neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` before it. Rõngu: about 15 minutes with the downloads.
+
+1. Find the join and fill in `<town>.json`: the shift, the line, the new squares, those the old edge runs through (`touched`), `like`
+   (a few old photo tiles beside the edge whose colours the new ones take).
+2. `sources.py ... SRC`: heights, ETAK, LOD2 houses and trees of both sides as one source in the city's frame (its head names the downloads).
+3. `ortho.py SRC public/data`: the new squares' photo tiles from one flight, without the Land Board's stamps, in the city's colours, and
+   the far ground's picture.
+4. `BAKE_ONLY=<new and touched squares> RIVER_LEVEL=31.5 DTM_DETAIL=1 python3 tools/bake/bake.py SRC WORK`, then as for any bake
+   `stream_crossings.py`, `road_banks.py`, `street_labels.py`, and with `DATA_DIR=WORK` `busstops.py`, `osm_pois`, signs, props
+   (`tools/mapillary/features.py`), `fuel.py`, `stores.py`; `places.py` makes the moved OpenStreetMap, ETAK and Mapillary files those read.
+   `stream_crossings.py` overwrites `tools/bake/stream_crossings.json` (the city's): `git checkout` it afterwards.
+5. `publish.py WORK public/data public/data/<town> DTM_25m_eesti.tif`: the new squares' own files beside the city's (no other page's `meta.json` lists them), what is
+   the whole map's into the town's folder. The old squares' ground stays; the new runs into it over 60 m.
+6. `node tools/bake/ortho-ktx2.mjs public/data/ortho public/data/<town>/ortho` and `python3 tools/bake/overview-small.py public/data/<town>/ortho`.
+7. The houses, kerbs, fences and plants by the city's own tools with `CITY=<town>` (`tools/tartu/README.md`, last section).
+
+The game reads the town's folder in `src/world/attached.js`, `data.js`, `terrain.js` (the far photo) and `bigmap.js`; the towns' names are in `TOWN_OF`
+(`src/city.js`) and in `tools/vite-vectors.mjs` (the far ground's heights packed).
+
+Checks: `node tools/attach/files-test.mjs` (a page without the town asks for none of it), `node tools/attach/shots.mjs <dir> name:x,z,bearing`.

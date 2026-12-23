@@ -2762,6 +2762,9 @@ async function boot() {
   // grips is driven as before to the last bit. ?opprate=N another figure, 0 the game's own, as in every other city: both cities whole.
   const QUICK = 90, quick = params.has('opprate') ? Math.min(400, +params.get('opprate')) || 0 : RAPLA ? QUICK : 0;
   if ((RAPLA || HML) && quick > 0) world.oppRate = quick * Math.PI / 180;
+  // (?oppfrom=20: only from 20 degrees of slide on, whole from 40. A trial: simulated KART laps on keys come out 1 to 4 s slower with it
+  // from the first degrees on in powerful cars, a tap against a small slide turning the wheels too far)
+  if ((RAPLA || HML) && +params.get('oppfrom') > 0) world.oppFrom = Math.min(60, +params.get('oppfrom')) * Math.PI / 180;
   if (params.get('opplock') !== '0') {
     const kart = { all: 60, rwd: 70, hot: 85 }, town = 50, own = ['opplock', 'rwdlock', 'hotlock'].some((k) => params.has(k));
     const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? kart.all : town;

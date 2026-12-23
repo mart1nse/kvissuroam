@@ -1831,6 +1831,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
   In the stadium area the wheels have Rapla's lock against a slide, elsewhere in the city the town's 50 degrees (`src/race/ahvlock.js`):
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
+  And there alone the wheels turn against a slide at 90 degrees a second on keys (`RATE`), not some 22: that and not the lock is what
+  loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -2183,6 +2185,11 @@ it did.
   A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
+  Each tyre has a dark foot of its own in it (Martin, 23 Dec 2026, of the M3 at Ahvenisto: "the tire looks as if it is somewhat in the
+  air?"; it stood on the road to within 6 mm, but nothing dark lay where the two meet, and wide rear tyres reach out past the
+  box): from the wheels as they are drawn and `spec.tyreWidth`, turned with the steering, gone as the car leaves the ground, so a new car
+  needs nothing. The quad lies a hand's breadth nearer than the road, so where the camera sees a rim there it draws nothing (`behind`),
+  and it is brought nearer by one share for all its corners: a share each laid the shade beside the wheels on a slope.
 - Where things meet the ground (`src/world/feet.js`, `GROUND_FEET`; `&feet=0`; the look's `feet` SHADE AT THINGS' FEET): how far the
   nearest stem, hedge, fence, lamp or sign stands is in the ground mask's fourth channel (nothing used it), as the walls' distance is
   in its second, and the ground's program lays shade, old leaves and grass no mower reaches there, and dirt along a wall on paving.

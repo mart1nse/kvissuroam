@@ -2388,10 +2388,12 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   least (the track is 8 to 11 m wide, so its edges are 92.5 to 97 %); the kerbs as tarmac, the pit lane and paddock whole.
   The line is the worn band's middle (`node tools/race/rapla-line-grip.mjs` -> `src/race/raplaline.json`; run it after a
   new bake of the worn line). `?linegrip=0` whole everywhere. `node tools/rapla-line-grip-test.mjs` (dev server) holds it.
-- No quick steering against a slide here (`QUICK` in `src/main.js`, 90 degrees a second on keys, is Ahvenisto's stadium area's alone;
-  `?opprate=90` tries it): all of Rapla had it for half an hour on 23 Dec 2026, and Martin: "if it has impact on current lap times, then leave
-  it". KART's records are driven with the tail out for half to three quarters of the lap, so whatever changes how a slide steers changes lap
-  times and drift scores both; simulate it before it goes live.
+- The wheels turn quicker against a WIDE slide alone, on keys, buttons and a pad (`WIDE` 70 degrees a second and `WIDE_FROM` 20 in
+  `src/main.js`: from 20 degrees of slide on, whole from 40; `?opprate=0` the game's own, `?opprate=N`, `?oppfrom=N`). All of Rapla had
+  Ahvenisto's 90 from the first degrees for half an hour on 23 Dec 2026, and Martin: "if it has impact on current lap times, then leave it",
+  then "perhaps yes for bigger slides only? ... do not add that quick of a steering as ahvenisto". Simulated KART laps on keys were 1 to 4 s
+  slower with that one in powerful cars and are as quick as before with this. KART's records are driven with the tail out for half to three
+  quarters of the lap, so whatever changes how a slide steers changes lap times and drift scores both: simulate it before it goes live.
 - The bridge's railing scrubs and its glass cracks (Martin, 19 Dec 2026: "if i hit it then let it crack, but not fully break.
   make sure that a bit of speed is scrubbed of if a player wants to ride rthe railing for a quick corner"): a deck's `scrub`
   (0.3 here, `RAIL_SCRUB`; `world.railPush` hands it on, `moved` in physics.js takes that share of the speed into the

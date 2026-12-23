@@ -1850,12 +1850,17 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   `ahvenisto-grass.py` (`tools/fin/README.md`); and the ground's program draws tussocks over it out to 300 m (`FIN_SWARD`,
   the field's own picture read again at 17 and 29 m; `?sward=0`).
 - The circuit's life (22 Dec 2026; Martin: "list the 10 things that would make the whole track experience more life-like, with
-  still including a bit of artsy film like look ... implement them"; `tools/fin/README.md` has all ten and their switches): people,
+  still including a bit of artsy film like look ... implement them"; `tools/fin/README.md` has all ten and their switches):
   tents, vans, flags, swans and birds are one file of Blender units (`tools/fin/blender/life.py`) laid by rule in
   `src/world/hml/life.js`, merged by squares of ground and moved by one program from the clock and the car's place: nothing on
-  the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; a crowd has a
-  whole form near and a 65-triangle one beyond (`within` / `beyond`, the same sphere); nothing with a real name, sponsor or face.
+  the page a frame. A new thing of the kind is a unit in that file and a line there, not a mesh of its own; nothing with a
+  real name or sponsor. No people at Ahvenisto (Martin, 23 Dec 2026: "remove people over all ahvenisto"): none come back.
   The film look's `halo` and `print` are 0 in every other city.
+- What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
+  `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
+  stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`); the rails stand where the recordings
+  have one; everything else is a line in the lists of `src/world/hml/seen.js` by metres along the lap. A recording is for looking at only:
+  no frame of it in the repository or the build.
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
   every city with the recipe houses, the Blender parts and the bushes:
   - A square's houses (`src/world/tartu/houses.js`, Hämeenlinna's `hml/houses.js`) are one shape seen from afar and 160 m cells of the

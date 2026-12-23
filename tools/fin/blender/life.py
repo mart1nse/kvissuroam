@@ -1,15 +1,16 @@
 """What makes a race weekend at Ahvenisto, made in Blender (Martin, 22 Dec 2026: "list the 10 things that would make the
 whole track experience more life-like ... review some initial ahvenisto input pictures to draw some inspiration ... implement
-them"; his photos: the paddock full of pop-up tents, vans and trailers, spectators along a blue pipe railing on the bank, a
-food stall, flags along the fence, red and white plastic blocks; boulders and dead stems in the wood).
+them"; his photos: the paddock full of pop-up tents, vans and trailers, a blue pipe railing on the bank, a food stall, flags
+along the fence, red and white plastic blocks; boulders and dead stems in the wood), and what stands round the lap (23 Dec).
 
-    /path/to/python-with-bpy tools/fin/blender/life.py [--samples 48] [--only van,person1] [--look out.png]
+    /path/to/python-with-bpy tools/fin/blender/life.py [--samples 48] [--only van,rock1] [--look out.png]
 
-Kinds of things and people, never a real one: no names, numbers of real cars or sponsors, nothing traced from his photos.
+Kinds of things, never a real one: no names, numbers of real cars or sponsors, nothing traced from his photos. No people
+(he, 23 Dec 2026: "remove people over all ahvenisto").
 Every unit's frame: u to its right, +v its front, y up from the ground. Their contact shade is baked into the corners'
 colours, so the game needs no picture for them (src/world/hml/life.js). One file, life.bin: count, then a unit after the
 other: its name, how many corners and how many of the list, a corner each Int16 u, y, v (1/200 m), 0; Int8 normal, 0; Uint8
-sRGB colour and what it takes in the game, then the triangles' list, Uint16. What a corner takes: 255 its own, 0 the copy's first colour (a tent's roof, a van's paint, a jacket), 128 its second (trousers).
+sRGB colour and what it takes in the game, then the triangles' list, Uint16. What a corner takes: 255 its own, 0 the copy's first colour (a tent's roof, a van's paint), 128 its second.
 """
 import hashlib
 import json
@@ -29,7 +30,6 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 arg = lambda k, d: args[args.index(k) + 1] if k in args else d
 A, B2 = 0xff00ff, 0x00ff00                        # the copy's first and second colour
 STEEL, DARK, RUBBER, GLASS, WHITE, WOOD = 0x9aa0a8, 0x3c3f45, 0x1d1e21, 0x27303b, 0xe9e9e6, 0x8a705c
-SKIN, SHOE = 0xc99a80, 0x34322f
 
 
 def loft(k, rings, n, col, kind='wall', caps=True, flat=False):
@@ -384,77 +384,7 @@ def snag(k):
         tube(k, [(b[0], b[1], y), (b[0] + math.cos(q) * l * 0.6, b[1] + math.sin(q) * l * 0.6, y - 0.06 * l), (b[0] + math.cos(q) * l, b[1] + math.sin(q) * l, y - 0.3 * l)], [0.022, 0.014, 0.005], 4, 0x8c8480)
 
 
-# ------------------------------------------------------------------ people
-def lerp(a, b, t): return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
-
-
-def person(k, h=1.75, hat=0, hair=0x4a3a2e, lean=0.0, hands=None, elbows=None, seat=False, legs=None, long=False, prop=None, coat=False, turn=0.0):
-    """Somebody standing or sitting, facing +v. hands: where the two hands are (u, v, y for a height of 1.75), elbows the
-    same. The jacket takes the copy's first colour, the trousers its second."""
-    s = h / 1.75; S = lambda p: tuple(x * s for x in p)
-    hip = 0.5 if seat else 0.93
-    tilt = lambda u, v, y: (u, v + (y - hip) * math.sin(lean), hip + (y - hip) * math.cos(lean))
-    # legs
-    for i, sd in enumerate((-1, 1)):
-        a = (sd * 0.085, 0.0, hip)
-        if seat: kn, an = (sd * 0.13, 0.42, 0.5), (sd * 0.13, 0.46 + 0.06 * sd, 0.09)
-        else:
-            f = (legs or ((-0.13, 0.02), (0.13, -0.02)))[i]; an = (f[0], f[1], 0.09); kn = lerp(a, an, 0.5); kn = (kn[0], kn[1] + 0.03, kn[2])
-        tube(k, [S(p) for p in (a, lerp(a, kn, 0.5), kn, lerp(kn, an, 0.4), an)], [0.092 * s, 0.085 * s, 0.062 * s, 0.062 * s, 0.05 * s], 7, B2)
-        fx = an[0] + 0.02 * sd
-        loft(k, [(fx * s, (an[1] + 0.05) * s, 0.0, 0.048 * s, 0.135 * s), (fx * s, (an[1] + 0.05) * s, 0.05 * s, 0.05 * s, 0.135 * s), (fx * s, (an[1] + 0.0) * s, 0.12 * s, 0.045 * s, 0.07 * s)], 6, SHOE)
-    # the body: hips, waist, chest, shoulders
-    T = lambda u, v, y, a, b: (*S(tilt(u, v, y)), a * s, b * s, turn * max(0, (y - hip) / 0.55))
-    base = hip - (0.02 if seat else 0.16 if coat else 0.07)
-    loft(k, [T(0, 0, base, 0.17, 0.125), T(0, 0, hip + 0.04, 0.168, 0.122), T(0, 0.0, hip + 0.2, 0.155, 0.112), T(0, 0.01, hip + 0.38, 0.182, 0.125), T(0, 0, hip + 0.5, 0.178, 0.105), T(0, -0.01, hip + 0.565, 0.075, 0.07)], 9, A)
-    # head and neck
-    n0, n1 = tilt(0, -0.005, hip + 0.55), tilt(0, 0.015, hip + 0.66)
-    tube(k, [S(n0), S(n1)], 0.052 * s, 6, SKIN)
-    hy = hip + 0.745; c = tilt(0, 0.03, hy)
-    ring = lambda y, a, b, v=0: (c[0] * s, (c[1] + v) * s, (c[2] + y) * s, a * s, b * s, turn * 1.6)
-    loft(k, [ring(-0.115, 0.035, 0.045, 0.02), ring(-0.08, 0.062, 0.078, 0.01), ring(-0.02, 0.075, 0.095), ring(0.04, 0.077, 0.098), ring(0.09, 0.062, 0.08), ring(0.118, 0.025, 0.032)], 8, SKIN)
-    if hat == 1:     # a cap
-        loft(k, [ring(0.03, 0.084, 0.106), ring(0.085, 0.078, 0.098), ring(0.125, 0.045, 0.058), ring(0.135, 0.012, 0.015)], 8, B2); loft(k, [ring(0.03, 0.07, 0.07, 0.115), ring(0.045, 0.066, 0.06, 0.11)], 6, B2)
-    elif hat == 2:   # a knitted hat
-        loft(k, [ring(0.0, 0.088, 0.11), ring(0.035, 0.09, 0.112), ring(0.1, 0.08, 0.1), ring(0.15, 0.045, 0.055), ring(0.165, 0.01, 0.012)], 8, A)
-    else:
-        loft(k, [ring(-0.06 if long else 0.0, 0.082, 0.07, -0.045), ring(0.05, 0.087, 0.1, -0.015), ring(0.1, 0.072, 0.09, -0.005), ring(0.13, 0.03, 0.04)], 8, hair)
-        if long: loft(k, [ring(-0.22, 0.07, 0.03, -0.09), ring(-0.05, 0.08, 0.05, -0.065)], 7, hair)
-    # arms
-    hands = hands or ((-0.25, 0.05, 0.83), (0.25, 0.05, 0.83)); elbows = elbows or ((-0.27, -0.04, 1.08), (0.27, -0.04, 1.08))
-    ct, st = math.cos(turn), math.sin(turn)
-    for i, sd in enumerate((-1, 1)):
-        sh = tilt(sd * 0.185 * ct, sd * 0.185 * st, hip + 0.475)
-        e, w = elbows[i], hands[i]
-        tube(k, [S(sh), S(lerp(sh, e, 0.55)), S(e), S(lerp(e, w, 0.8))], [0.062 * s, 0.055 * s, 0.046 * s, 0.038 * s], 6, A)
-        d = lerp(e, w, 1.12); tube(k, [S(lerp(e, w, 0.8)), S(w), S(d)], [0.03 * s, 0.042 * s, 0.022 * s], 5, SKIN)
-    if prop == 'phone': m = lerp(hands[0], hands[1], 0.5); k.box('wall', (m[0] - 0.075) * s, (m[0] + 0.075) * s, (m[1] + 0.02) * s, (m[1] + 0.03) * s, (m[2] - 0.0) * s, (m[2] + 0.08) * s, 0x1b1d22)
-    if prop == 'lens': m = lerp(hands[0], hands[1], 0.5); k.box('wall', (m[0] - 0.07) * s, (m[0] + 0.07) * s, (m[1] - 0.05) * s, (m[1] + 0.02) * s, (m[2] - 0.02) * s, (m[2] + 0.09) * s, 0x1b1d22); tube(k, [(m[0] * s, m[1] * s, (m[2] + 0.035) * s), (m[0] * s, (m[1] + 0.3) * s, (m[2] + 0.03) * s)], [0.042, 0.055], 8, 0xd8d5cd)
-    if prop == 'cup': k.box('wall', (hands[1][0] - 0.03) * s, (hands[1][0] + 0.03) * s, (hands[1][1] + 0.03) * s, (hands[1][1] + 0.09) * s, (hands[1][2] - 0.03) * s, (hands[1][2] + 0.08) * s, WHITE)
-
-
-def person1(k): person(k, 1.78, 1, hands=((0.1, 0.17, 1.2), (-0.1, 0.19, 1.15)), elbows=((-0.24, 0.08, 1.13), (0.24, 0.08, 1.12)))                      # arms folded
-def person2(k): person(k, 1.82, 0, hands=((-0.2, 0.1, 0.93), (0.2, 0.1, 0.93)), elbows=((-0.31, -0.06, 1.1), (0.31, -0.06, 1.1)), coat=True, legs=((-0.1, 0.05), (0.14, -0.06)))    # hands in the pockets
-def person3(k): person(k, 1.74, 1, hair=0x2e2a28, lean=0.42, hands=((-0.17, 0.52, 1.13), (0.2, 0.52, 1.13)), elbows=((-0.25, 0.34, 1.1), (0.27, 0.34, 1.1)), legs=((-0.12, -0.12), (0.12, 0.05)))   # leaning on the railing
-def person4(k): person(k, 1.67, 0, hair=0xa07a4c, long=True, hands=((-0.05, 0.36, 1.45), (0.06, 0.36, 1.45)), elbows=((-0.2, 0.2, 1.2), (0.21, 0.2, 1.2)), prop='phone')         # filming
-def person5(k): person(k, 1.76, 2, hands=((-0.42, 0.1, 1.98), (0.25, 0.08, 0.84)), elbows=((-0.33, 0.05, 1.6), (0.27, -0.03, 1.08)), legs=((-0.15, 0), (0.12, 0.05)), turn=0.15)                      # an arm up
-def person6(k): person(k, 1.72, 0, hair=0x6b4a33, long=True, coat=True, hands=((-0.24, 0.06, 0.85), (0.17, 0.27, 1.17)), elbows=((-0.27, -0.03, 1.08), (0.27, 0.05, 1.08)), prop='cup', turn=-0.3)       # a cup in the hand
-def person7(k): person(k, 1.8, 1, hands=((-0.06, 0.24, 1.55), (0.07, 0.3, 1.53)), elbows=((-0.26, 0.14, 1.27), (0.26, 0.16, 1.25)), prop='lens', legs=((-0.17, 0.08), (0.14, -0.08)))                       # with a long lens
-def person8(k): person(k, 1.74, 0, hair=0x8f8a84, seat=True, hands=((-0.12, 0.33, 0.62), (0.14, 0.34, 0.62)), elbows=((-0.25, 0.06, 0.72), (0.26, 0.06, 0.72)))                                            # sitting
-def person9(k): person(k, 1.22, 2, hands=((-0.24, 0.12, 0.95), (0.3, 0.12, 1.75)), elbows=((-0.27, 0.02, 1.1), (0.3, 0.03, 1.45)))                                                                         # a child, waving
-
-
-def far(k, seat=False):
-    """The same people from far off: a body, legs, a head, 60 triangles."""
-    h = 0.5 if seat else 0.93
-    if seat: loft(k, [(0, 0.05, 0.38, 0.16, 0.12), (0, 0.42, 0.42, 0.15, 0.1), (0, 0.46, 0.0, 0.14, 0.09)], 4, B2)
-    else: loft(k, [(0, 0, 0, 0.17, 0.1), (0, 0, h, 0.16, 0.12)], 5, B2)
-    loft(k, [(0, 0, h - 0.05, 0.19, 0.13), (0, 0, h + 0.45, 0.25, 0.13), (0, 0, h + 0.57, 0.08, 0.07)], 5, A)
-    loft(k, [(0, 0.02, h + 0.58, 0.06, 0.07), (0, 0.02, h + 0.72, 0.09, 0.105), (0, 0.02, h + 0.87, 0.04, 0.05)], 5, 0x9a7564)
-def far1(k): far(k)
-def far2(k): far(k, True)
-
-
+# ------------------------------------------------------------------ the pond
 def swan(k):
     """A whooper swan on the water: a long hull, folded wings, the neck straight up, a yellow bill."""
     loft(k, [(0, 0.0, -0.06, 0.1, 0.34), (0, 0.0, 0.05, 0.2, 0.52), (0, -0.04, 0.17, 0.215, 0.54), (0, -0.08, 0.28, 0.15, 0.44), (0, -0.14, 0.34, 0.05, 0.22)], 9, 0xf0ede6)
@@ -463,8 +393,361 @@ def swan(k):
     tube(k, [(0, 0.5, 0.88), (0, 0.6, 0.87), (0, 0.66, 0.85)], [0.045, 0.045, 0.025], 6, 0xf0ede6); tube(k, [(0, 0.655, 0.852), (0, 0.72, 0.838)], [0.024, 0.02], 5, 0xd9a93a); tube(k, [(0, 0.72, 0.838), (0, 0.78, 0.826)], [0.02, 0.01], 5, 0x26241f)
 
 
+# ------------------------------------------------------------------ what stands round the lap (23 Dec 2026)
+# (Martin picked these from two in-car recordings of the real lap: "do all except for 18 , 23, 33, 34". The kinds of
+# things and their sizes come from there; every shape is made up here, and no lettering or sponsor of theirs is in it)
+TUBE, TARP, PLANK, TIMBER, DARKBOX = 0xe4e5e4, 0x202227, 0xdcd9d1, 0x7d5f4b, 0x41474e
+
+
+def mframe(k):
+    """A marshal's place: a frame of white tubes like a small goal, a mesh box on its cross bar, a bench board."""
+    for s in (-1, 1):
+        tube(k, [(s * 1.25, 0, -0.2), (s * 1.25, 0, 2.3)], 0.032, 6, TUBE); tube(k, [(s * 1.25, -1.05, -0.2), (s * 1.25, -1.05, 1.1), (s * 1.25, 0, 2.28)], 0.028, 6, TUBE)
+        tube(k, [(s * 1.25, 0, 0.32), (s * 1.25, -1.05, 0.32)], 0.024, 5, TUBE)
+    for v, y in ((0, 2.3), (0, 0.98), (-1.05, 1.1), (-1.05, 0.32)): tube(k, [(-1.25, v, y), (1.25, v, y)], 0.03 if y > 2 else 0.024, 6, TUBE)
+    k.box('wall', -1.2, 1.2, -1.02, -0.72, 0.44, 0.48, 0x9d8a77)
+    # (the mesh box: a frame and its thin wires)
+    for y in (0.5, 0.96):
+        for v in (-0.02, -0.36): tube(k, [(0.35, v, y), (1.15, v, y)], 0.012, 4, STEEL, 'slats')
+    for i in range(7):
+        u = 0.35 + 0.8 * i / 6; k.box('slats', u - 0.005, u + 0.005, -0.03, -0.018, 0.5, 0.96, STEEL)
+    for i in range(5): k.box('slats', 0.35, 1.15, -0.03, -0.018, 0.5 + 0.092 * (i + 0.5) - 0.004, 0.5 + 0.092 * (i + 0.5) + 0.004, STEEL)
+    k.box('wall', 0.5, 0.8, -0.3, -0.1, 0.5, 0.84, 0xb23f36)                               # (the extinguisher's box in it)
+    k.box('wall', -0.42, 0.42, 0.03, 0.05, 1.68, 2.2, 0xe9e9e6)                              # (the number's plate)
+
+
+def barrel(k):
+    """A plastic drum by a marshal's place, its two hoops."""
+    lathe(k, 'wall', 0, 0, [(0.27, 0), (0.29, 0.05), (0.29, 0.28), (0.305, 0.3), (0.305, 0.33), (0.29, 0.35), (0.29, 0.58), (0.305, 0.6), (0.305, 0.63), (0.29, 0.65), (0.285, 0.86), (0.25, 0.89), (0.001, 0.885)], 12, A)
+
+
+def container(k):
+    """A shipping container, 6.1 m: its sides' corrugations, the corner posts and castings, the doors' four bars at +u."""
+    L, W, H = 6.06, 2.44, 2.59
+    fr = lambda u0, u1, v0, v1, y0, y1: k.box('wall', u0, u1, v0, v1, y0, y1, A)
+    for su in (-1, 1):
+        for sv in (-1, 1):
+            fr(su * (L / 2 - 0.16), su * L / 2, sv * (W / 2 - 0.14), sv * W / 2, 0, H)
+            for y in (0, H - 0.12): k.box('wall', su * (L / 2 - 0.18), su * (L / 2 + 0.006), sv * (W / 2 - 0.16), sv * (W / 2 + 0.006), y, y + 0.12, 0x5d6167)
+        fr(su * (L / 2 - 0.12), su * L / 2, -W / 2, W / 2, 0.0, 0.16); fr(su * (L / 2 - 0.12), su * L / 2, -W / 2, W / 2, H - 0.12, H)
+    n = 22
+    for sv in (-1, 1):
+        fr(-L / 2, L / 2, sv * (W / 2 - 0.1), sv * W / 2, 0, 0.15); fr(-L / 2, L / 2, sv * (W / 2 - 0.08), sv * W / 2, H - 0.07, H)
+        q = []; prof = [(0, 0.012), (0.3, 0.012), (0.5, 0.05), (0.8, 0.05)]
+        pts = [(-L / 2 + 0.16 + (i + f) * (L - 0.32) / n, sv * (W / 2 - d)) for i in range(n) for f, d in prof] + [(L / 2 - 0.16, sv * (W / 2 - 0.012))]
+        for a, b in zip(pts, pts[1:]): q.append([(*a, 0.15), (*b, 0.15), (*b, H - 0.07), (*a, H - 0.07)])
+        k.poly('wall', q, A, (0, sv, 0))
+    k.poly('wall', [[(-L / 2 + 0.05, -W / 2 + 0.1, 0.16), (-L / 2 + 0.05, W / 2 - 0.1, 0.16), (-L / 2 + 0.05, W / 2 - 0.1, H - 0.12), (-L / 2 + 0.05, -W / 2 + 0.1, H - 0.12)]], A, (-1, 0, 0))
+    k.box('wall', -L / 2 + 0.05, L / 2 - 0.05, -W / 2 + 0.05, W / 2 - 0.05, H - 0.09, H - 0.03, A)
+    for s in (-1, 1):
+        k.box('wall', L / 2 - 0.05, L / 2 - 0.02, s * 0.01, s * (W / 2 - 0.14), 0.16, H - 0.12, A)
+        for v in (0.3, 0.82): tube(k, [(L / 2, s * v, 0.18), (L / 2, s * v, H - 0.16)], 0.017, 5, 0xb9bdc2, 'slats'); k.box('slats', L / 2 - 0.01, L / 2 + 0.03, s * v - 0.02, s * (v + 0.2), 1.02, 1.07, 0xb9bdc2)
+
+
+def tpole(k):
+    """A brown timber pole, 9.4 m: checks down it, a short arm with two insulators, a band of steel at a man's height."""
+    tube(k, [(0, 0, -0.5), (0.0, 0.0, 0.2), (0.012, 0.008, 3.2), (0.0, 0.02, 6.4), (0.02, 0.01, 9.4)], [0.17, 0.155, 0.142, 0.125, 0.105], 9, TIMBER)
+    for a, y0, y1 in ((0.4, 0.5, 2.6), (2.2, 1.5, 5.0), (3.9, 0.3, 3.4), (5.2, 3.6, 7.8)):
+        r = 0.146 - 0.0045 * (y0 + y1) / 2 * 0.9; c, s = math.cos(a), math.sin(a)
+        k.poly('slats', [[(r * c - 0.006 * s, r * s + 0.006 * c, y0), (r * c + 0.006 * s, r * s - 0.006 * c, y0), ((r - 0.004) * c + 0.004 * s, (r - 0.004) * s - 0.004 * c, y1), ((r - 0.004) * c - 0.004 * s, (r - 0.004) * s + 0.004 * c, y1)]], 0x4a382d, (c, s, 0))
+    lathe(k, 'wall', 0.006, 0.004, [(0.153, 1.72), (0.158, 1.73), (0.158, 1.79), (0.152, 1.8)], 9, STEEL)
+    k.box('wall', -0.42, 0.42, -0.05, 0.04, 8.9, 9.0, 0x6e5443)
+    for u in (-0.36, 0.36): lathe(k, 'wall', u, 0, [(0.02, 9.0), (0.045, 9.04), (0.05, 9.1), (0.03, 9.15), (0.001, 9.17)], 6, 0xcfd2d2)
+
+
+def ring_tyre(k, u, v, y, r=0.32, w=0.2, col=RUBBER, n=11, hole=True):
+    """One tyre lying: its tread bulging, the hole with the bead's lip (none where another lies on it)."""
+    lathe(k, 'wall', u, v, [(r * 0.8, y), (r * 0.97, y + w * 0.16), (r, y + w * 0.5), (r * 0.97, y + w * 0.84), (r * 0.8, y + w)], n, col)
+    if hole: lathe(k, 'wall', u, v, [(r * 0.8, y + w), (r * 0.6, y + w * 0.93), (r * 0.56, y + w * 0.6), (r * 0.5, y + w * 0.15), (0.001, y + w * 0.14)], n, 0x141519)
+
+
+def tyrebale(k):
+    """A round bale of black tyre stacks strapped together, 1.9 m across: seven stacks of five and two bands."""
+    rnd = random.Random(4)
+    for i in range(7):
+        a = i * math.pi / 3; u, v = (0, 0) if i == 6 else (0.635 * math.cos(a), 0.635 * math.sin(a))
+        for t in range(5): ring_tyre(k, u + rnd.uniform(-0.02, 0.02), v + rnd.uniform(-0.02, 0.02), t * 0.2, 0.315, 0.2, RUBBER if (i + t) % 3 else 0x26272b, 9, t == 4)
+    for y in (0.3, 0.72):
+        q = []; n = 18
+        ring = [((0.965 + 0.008) * math.cos(2 * math.pi * i / n), (0.965 + 0.008) * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        for i in range(n): q.append([(*ring[i], y), (*ring[(i + 1) % n], y), (*ring[(i + 1) % n], y + 0.05), (*ring[i], y + 0.05)])
+        for f in q: k.poly('slats', [f], 0xb9b2a0, (f[0][0], f[0][1], 0))
+
+
+def tyresloose(k):
+    """A few tyres left lying: a low stack fallen over, two on the grass, one leaning."""
+    for u, v, y in ((0, 0, 0), (0.03, 0.02, 0.2), (0.78, 0.2, 0), (-0.72, -0.34, 0), (0.35, 0.86, 0)): ring_tyre(k, u, v, y, 0.32, 0.2, RUBBER if y or u > 0.5 else 0x2a2b2f)
+
+
+def crumple(k, seed, col, ends=0.0, H=1.12, D=0.86):
+    """2 m of a tyre wall wrapped in tarpaulin (from u 0 to 2): the stacks push through as four soft bulges, the sheet sags
+    and creases between them, a strap at each end of the bay where the next one is tied on."""
+    from mathutils import Vector, noise
+    nu, prof = 16, [(-0.5, 0.0), (-0.5, 0.3), (-0.5, 0.62), (-0.47, 0.92), (-0.36, 1.0), (-0.12, 1.02), (0.12, 1.02), (0.36, 1.0), (0.47, 0.92), (0.5, 0.62), (0.5, 0.3), (0.5, 0.0)]
+    verts, faces, outs = [], [], []
+    off = Vector((seed * 5.3, seed * 2.7, 1.3))
+    for i in range(nu + 1):
+        u = 2.0 * i / nu; hold = math.sin(math.pi * i / nu) ** 0.5                         # (0 at the bay's two ends: they meet the next one's)
+        for j, (f, h) in enumerate(prof):
+            v, y = f * D, h * H
+            bulge = 0.05 * math.cos(2 * math.pi * u / 0.5 + math.pi) * (1 if h < 0.95 else 0.4)
+            q = Vector((u * 1.9, v * 2.2, y * 2.4)) + off
+            crease = 0.075 * noise.noise(q) + 0.05 * abs(noise.noise(q * 2.3)) - 0.02
+            out = (bulge * 0.7 + crease * 1.25) * hold - 0.045 * (1 - hold)
+            side_ = 1 if f > 0 else -1
+            if h < 0.95: v += side_ * out * (0.35 if h == 0 else 1)
+            else: y += out * 0.9 - 0.05 * hold * (1 - abs(f) * 2)                           # (the top hangs between the stacks)
+            verts.append((u, v, max(0.0, y)))
+    m = len(prof)
+    for i in range(nu):
+        for j in range(m - 1):
+            a = i * m + j; faces.append((a, a + 1, a + m + 1, a + m)); f0, h0 = prof[j]; f1, h1 = prof[j + 1]
+            outs.append((0, f0 + f1, 1.2 if h0 > 0.9 and h1 > 0.9 else 0.05))
+    k.parts['wall'].append(('smooth', (verts, faces, outs), col))
+    # the strap round the bay's start
+    strap = [(f * D * 0.97, h * H - (0.03 if h > 0.9 else 0)) for f, h in prof]
+    for (v0, y0), (v1, y1) in zip(strap, strap[1:]):
+        o = (0, (v0 + v1), 1 if y0 > 0.9 * H and y1 > 0.9 * H else 0); s = 1.015
+        k.poly('slats', [[(-0.03, v0 * s, y0 + 0.012), (0.03, v0 * s, y0 + 0.012), (0.03, v1 * s, y1 + 0.012), (-0.03, v1 * s, y1 + 0.012)]], 0x55585d, o)
+
+
+def wrapa(k): crumple(k, 1, A)
+def wrapb(k): crumple(k, 2, A)
+def wrapend(k):
+    """The end of a wrapped wall: the sheet folded in over the last stack (closes u 0, looks along -u)."""
+    prof = [(-0.41, 0.0), (-0.41, 0.35), (-0.4, 0.7), (-0.36, 1.0), (-0.1, 1.06), (0.1, 1.06), (0.36, 1.0), (0.4, 0.7), (0.41, 0.35), (0.41, 0.0)]
+    n = len(prof); verts = [(0, v, y) for v, y in prof] + [(-0.09, v * 0.7, 0.1 + y * 0.74) for v, y in prof]
+    faces = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)] + [tuple(range(n, 2 * n))]
+    k.parts['wall'].append(('smooth', (verts, faces, [(-1, 0, 0.1)] * len(faces)), A))
+
+
+def shard(k, rnd, u, v, r, cols):
+    """A broken stone of 14 or so faces, half in the ground."""
+    from mathutils import Vector
+    bm = bmesh.new()
+    for _ in range(9):
+        p = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized(); bm.verts.new((p.x * r * rnd.uniform(0.75, 1.15), p.y * r * rnd.uniform(0.6, 1.0), max(-0.25 * r, p.z * r * 0.66)))
+    h = bmesh.ops.convex_hull(bm, input=bm.verts[:]); bm.normal_update()
+    y = r * 0.18
+    for f in bm.faces: k.poly('wall', [[(u + q.co.x, v - q.co.y, max(-0.04, y + q.co.z)) for q in f.verts]], rnd.choice(cols), (f.normal.x, -f.normal.y, f.normal.z))
+    bm.free()
+
+
+def scree(k, seed, n, rmin, rmax, cols, su=1.5, sv=0.9):
+    """Stones that have come down a cut: large ones at its foot (+v), small ones between."""
+    rnd = random.Random(seed)
+    for i in range(n):
+        q = rnd.random(); r = rmin + (rmax - rmin) * q ** 3
+        shard(k, rnd, rnd.gauss(0, su * 0.5), rnd.uniform(-sv, sv) * (0.6 + 0.4 * q), r, cols)
+
+
+GREYS = (0xa39a8e, 0x918a81, 0xb3a895, 0x857d74); REDS = (0x9c8069, 0x8a7566, 0xa88f78, 0x7f7068)
+def screea(k): scree(k, 11, 13, 0.07, 0.34, GREYS)
+def screeb(k): scree(k, 23, 11, 0.06, 0.24, GREYS, 1.2, 1.0)
+def screec(k): scree(k, 37, 11, 0.05, 0.22, REDS, 1.3, 1.0)
+
+
+def roots(k):
+    """Pine roots hanging out of a cut's upper edge (the edge along u at v 0, the cut falling to +v): the turf's lip and
+    what grew down over the sand."""
+    rnd = random.Random(9)
+    for i in range(9):
+        u = -1.5 + 3.0 * (i + rnd.uniform(0.1, 0.9)) / 9; l = rnd.uniform(0.5, 1.5); path = [(u, -0.25, 0.1), (u + rnd.uniform(-0.1, 0.1), 0.06, 0.09)]
+        for j in range(1, 5):
+            t = j / 4; path.append((u + rnd.uniform(-0.28, 0.28) * t + 0.12 * math.sin(3 * t + i), 0.1 + l * 0.75 * t + 0.05 * math.sin(5 * t), 0.09 - l * 0.6 * t + 0.03 * math.sin(6 * t)))
+        r = rnd.uniform(0.018, 0.042); tube(k, path, [r, r, r * 0.9, r * 0.7, r * 0.5, r * 0.25], 5, rnd.choice((0x6d5443, 0x7c624f, 0x5d4a3d)))
+
+
+def boards(k, tones, W=4.0, H=2.3, seed=1):
+    """4 m of an old board wall (from u 0 to 4), seven boards lying one over the other, each weathered its own way, the
+    posts behind."""
+    rnd = random.Random(seed); n = 7; h = H / n
+    for i in range(n):
+        cut = rnd.choice((0, 0, 1.4, 2.3)); parts = [(0, W)] if not cut else [(0, cut), (cut, W)]
+        for a, b in parts:
+            off = rnd.uniform(-0.008, 0.008); k.box('wall', a + 0.006, b - 0.006, -0.028 + off, off, 0.12 + i * h + 0.012, 0.12 + (i + 1) * h - 0.012, rnd.choice(tones))
+    for u in (0.02, 2.0): k.box('wall', u, u + 0.11, -0.16, -0.03, -0.4, H + 0.05, 0x7b7067)
+
+
+def boardsa(k): boards(k, (0xdedbd3, 0xd3cfc6, 0xe3e1da, 0xc9c4ba), seed=3)
+def boardsb(k): boards(k, (0xd8d4ca, 0xc5bfb4, 0xe0ddd5, 0xd0cbc2), seed=8)
+
+
+def adwall(k):
+    """4 m of the tall wall behind the first corner's boards (from u 0 to 4): sheets of old plywood on a frame, brown
+    with weather, stained from the top."""
+    rnd = random.Random(6)
+    for i in range(4):
+        for j in range(2):
+            c = rnd.choice((0xb59b8b, 0xa68c7d, 0xbda598, 0x9b8377)); k.box('wall', i + 0.008, i + 0.992, -0.03 + rnd.uniform(-0.006, 0.006), 0, 0.05 + j * 1.3, 1.34 + j * 1.3, c)
+    for u in (0.03, 1.95): k.box('wall', u, u + 0.1, -0.2, -0.03, -0.5, 4.9, 0x6d5a4e); tube(k, [(u + 0.05, -0.15, 2.6), (u + 0.05, -1.6, -0.2)], 0.045, 5, 0x6d5a4e)
+    k.box('wall', 0, 4, -0.03, 0.02, 2.66, 2.74, 0x8b7669)
+
+
+def bannerframe(k):
+    """The steel frame of a tall banner, 4.4 m by 5.4: its cloth's face is the game's own picture, on the front."""
+    for u in (-2.2, 0, 2.2): k.box('wall', u - 0.05, u + 0.05, -0.12, -0.03, -0.4, 6.4, STEEL)
+    for y in (0.95, 3.6, 6.3): k.box('wall', -2.25, 2.25, -0.09, -0.03, y, y + 0.08, STEEL)
+    for u in (-2.2, 2.2): tube(k, [(u, -0.1, 4.6), (u, -2.4, -0.2)], 0.045, 5, STEEL)
+    k.box('wall', -2.2, 2.2, -0.03, -0.01, 1.0, 6.36, 0xd9d7d2)
+
+
+def gallery(k):
+    """One bay, 4.377 m (from u 0), of the white gallery along the paddock house's track side: posts from the ground, a deck
+    at the first floor with its white board parapet and wires over it, a counter below."""
+    W = 4.377
+    k.box('wall', 0, 0.12, 1.22, 1.34, -0.5, 5.35, 0xe8e8e5)
+    k.box('wall', 0, W, 0.02, 1.36, 2.62, 2.8, 0xdfdfdc); k.box('wall', 0, W, 1.34, 1.4, 2.5, 2.86, 0xecece9)                      # the deck and its white edge
+    k.box('wall', 0, W, 1.3, 1.36, 3.42, 3.86, 0xecece9); k.box('wall', 0, W, 1.24, 1.42, 3.86, 3.9, 0xd4d4d0)                      # the parapet's board
+    k.box('wall', 0, W, 1.25, 1.33, 5.25, 5.37, 0xe8e8e5); k.box('wall', 0, 0.1, 0.0, 1.3, 5.25, 5.35, 0xe8e8e5)
+    for y in (4.2, 4.52, 4.86): k.box('slats', 0, W, 1.29, 1.302, y, y + 0.012, 0xb9bdc1)
+    k.box('wall', 0.5, W - 0.4, 0.9, 1.3, 1.02, 1.08, 0xe2e2de); k.box('wall', 0.5, W - 0.4, 1.24, 1.3, 0.72, 1.02, 0xd9d9d5)
+    k.box('slats', 1.2, 2.9, 0.021, 0.04, 0.95, 2.1, 0x34383e)                                                                        # (the dark opening behind it)
+    for u in (0.9, 2.0, 3.2): k.box('wall', u, u + 0.42, 0.45, 0.85, 0.42, 0.47, 0x4b4f55); k.box('wall', u, u + 0.42, 0.41, 0.45, 0.42, 0.92, 0x4b4f55)
+    for u in (0.94, 2.04, 3.24):
+        for du in (0, 0.34):
+            for v in (0.45, 0.82): k.box('slats', u + du - 0.012, u + du + 0.012, v - 0.012, v + 0.012, 0, 0.42, 0x3a3d42)
+
+
+def whiteboard(k):
+    """The great white board at the gallery's end: 5 m by 3.6 on a frame, a ring drawn on it."""
+    k.box('wall', -2.5, 2.5, -0.06, 0, 0.25, 3.85, 0xedeeec); k.box('wall', -2.56, 2.56, -0.1, 0.03, 3.85, 3.93, 0xc9cbcb)
+    for u in (-2.3, 0, 2.3): k.box('wall', u - 0.05, u + 0.05, -0.16, -0.06, -0.4, 3.9, STEEL); tube(k, [(u, -0.12, 2.9), (u, -1.6, -0.2)], 0.04, 5, STEEL)
+    n = 28
+    for r0, r1, a0, a1 in ((0.98, 1.06, 0, 28), (0.62, 0.72, 3, 25)):
+        for i in range(a0, a1):
+            p = lambda r, j: (r * math.cos(2 * math.pi * j / n), 0.006, 2.05 + r * math.sin(2 * math.pi * j / n))
+            k.poly('slats', [[p(r0, i), p(r0, i + 1), p(r1, i + 1), p(r1, i)]], 0x5b7fb4, (0, 1, 0))
+
+
+def cabin(k, u0, u1, y, col=DARKBOX, W=2.44, H=2.75, v0=0.0, front=(), back=(), door=None):
+    """A container made into offices: its ribbed sheet, frame, white windows (list of their u) and a door."""
+    v1 = v0 + W
+    k.box('wall', u0 + 0.05, u1 - 0.05, v0 + 0.05, v1 - 0.05, y + 0.1, y + H - 0.08, col)
+    for u in (u0, u1 - 0.14):
+        for v in (v0, v1 - 0.14): k.box('wall', u, u + 0.14, v, v + 0.14, y, y + H, 0x353a40)
+    for yy in (y, y + H - 0.14):
+        for v in (v0, v1 - 0.12): k.box('wall', u0, u1, v, v + 0.12, yy, yy + 0.14, 0x353a40)
+        for u in (u0, u1 - 0.12): k.box('wall', u, u + 0.12, v0, v1, yy, yy + 0.14, 0x353a40)
+    n = int((u1 - u0) / 0.28)
+    for i in range(1, n):
+        u = u0 + (u1 - u0) * i / n
+        for v, s in ((v1 - 0.04, 1), (v0 + 0.04, -1)): k.poly('slats', [[(u - 0.03, v, y + 0.14), (u + 0.03, v, y + 0.14), (u + 0.03, v, y + H - 0.14), (u - 0.03, v, y + H - 0.14)]], 0x4b525a, (0, s, 0))
+    for lst, v, s in ((front, v1 - 0.03, 1), (back, v0 + 0.03, -1)):
+        for u, w, a, b in lst:
+            k.box('wall', u - w / 2 - 0.07, u + w / 2 + 0.07, min(v, v + s * 0.05), max(v, v + s * 0.05), y + a - 0.07, y + b + 0.07, 0xecedec)
+            k.box('slats', u - w / 2, u + w / 2, min(v + s * 0.05, v + s * 0.055), max(v + s * 0.05, v + s * 0.055), y + a, y + b, GLASS)
+            k.box('slats', u - 0.02, u + 0.02, min(v + s * 0.055, v + s * 0.062), max(v + s * 0.055, v + s * 0.062), y + a, y + b, 0xecedec)
+    if door is not None:
+        k.box('wall', door - 0.52, door + 0.52, v1 - 0.03, v1 + 0.02, y + 0.12, y + 2.25, 0xecedec); k.box('slats', door - 0.42, door + 0.42, v1 + 0.02, v1 + 0.03, y + 0.18, y + 2.17, 0x59616a)
+        k.box('slats', door + 0.26, door + 0.36, v1 + 0.03, v1 + 0.06, y + 1.1, y + 1.14, STEEL)
+
+
+def handrail(k, pts, posts=1.5, h=1.05, col=STEEL):
+    """A steel railing along points (u, v, y of the floor)."""
+    for hh in (h, h * 0.55): tube(k, [(u, v, y + hh) for u, v, y in pts], 0.02 if hh == h else 0.014, 5, col, 'wall' if hh == h else 'slats')
+    for (a, b) in zip(pts, pts[1:]):
+        l = math.dist(a, b); n = max(1, round(l / posts))
+        for i in range(n + 1): t = i / n; u, v, y = (a[c] + (b[c] - a[c]) * t for c in range(3)); tube(k, [(u, v, y), (u, v, y + h)], 0.017, 4, col, 'slats')
+
+
+def stairs(k, u0, u1, v0, v1, y0, y1, col=STEEL):
+    """A straight steel stair climbing along u from (u0, y0) to (u1, y1), its strings, treads and railings."""
+    n = max(3, round((y1 - y0) / 0.19)); s = 1 if u1 > u0 else -1
+    for i in range(n): u = u0 + (u1 - u0) * i / n; y = y0 + (y1 - y0) * (i + 1) / n; k.box('wall', u, u + s * 0.27, v0 + 0.03, v1 - 0.03, y - 0.035, y, col)
+    for v in (v0, v1): k.poly('wall', [[(u0, v, y0 - 0.02), (u1, v, y1 - 0.02), (u1, v, y1 - 0.24), (u0 + s * 0.2, v, y0 - 0.1)]], 0x7e848b, (0, 1 if v == v1 else -1, 0)); k.poly('wall', [[(u0, v, y0 - 0.02), (u1, v, y1 - 0.02), (u1, v, y1 - 0.24), (u0 + s * 0.2, v, y0 - 0.1)]], 0x7e848b, (0, -1 if v == v1 else 1, 0))
+    for v in (v0, v1): handrail(k, [(u0, v, y0), (u1, v, y1)], 1.3)
+
+
+def acunit(k, u, v, y, s=1):
+    k.box('wall', u - 0.4, u + 0.4, min(v, v + s * 0.3), max(v, v + s * 0.3), y, y + 0.56, 0xe7e8e7)
+    n = 12; k.poly('slats', [[(u - 0.1 + 0.21 * math.cos(6.2832 * i / n), v + s * 0.305, y + 0.28 + 0.21 * math.sin(6.2832 * i / n)) for i in range(n)]], 0x6c7177, (0, s, 0))
+
+
+def offices(k):
+    """The dark container offices by the paddock's end, +v to the track: three below, two over them, a terrace with its
+    railing, a steel stair at the left, white windows, the coolers."""
+    cabin(k, -4.6, 1.4, 0.2, front=((-3.2, 1.0, 0.95, 2.0), (-0.6, 1.0, 0.95, 2.0)), back=((-2, 1, 1, 2),), door=-1.9)
+    cabin(k, 1.44, 4.6, 0.2, front=((2.3, 0.7, 0.95, 2.0), (3.6, 0.7, 0.95, 2.0)))
+    cabin(k, -1.6, 4.4, 2.95, front=((0.2, 1.3, 0.7, 2.05), (3.0, 1.3, 0.7, 2.05)), back=((1, 1, 1, 2),), door=1.6)
+    cabin(k, -4.6, 4.6, 0.2, v0=-2.48)
+    k.box('wall', -4.6, 4.6, -2.4, 2.44, -0.4, 0.2, 0x6e6f70)
+    k.box('wall', -4.62, 4.62, -2.5, 2.5, 2.95, 3.01, 0x8b8f93)
+    handrail(k, [(-1.7, 2.4, 3.01), (-4.55, 2.4, 3.01), (-4.55, -2.4, 3.01), (4.55, -2.4, 3.01), (4.55, -0.1, 3.01)])
+    stairs(k, -8.6, -4.62, 0.2, 1.2, 0.0, 3.0)
+    for u, v, y in ((-4.0, 2.42, 0.2), (0.7, 2.42, 0.3), (-0.9, 2.42, 3.2)): acunit(k, u, v, y)
+    k.box('wall', -1.6, 4.4, 0, 2.44, 5.7, 5.76, 0x7b8086); tube(k, [(3.9, 0.5, 5.7), (3.9, 0.5, 8.4)], 0.03, 5, STEEL)
+
+
+def scaffold(k):
+    """The stair tower beside race control: four storeys' worth of scaffold tubes, two flights, plank decks, its nets."""
+    W, D = 2.6, 1.6
+    for u in (0, W):
+        for v in (0, D): tube(k, [(u, v, -0.3), (u, v, 7.2)], 0.026, 6, 0xb4b9be)
+    for y in (0.3, 2.95, 4.0, 5.65, 6.7):
+        for v in (0, D): tube(k, [(0, v, y), (W, v, y)], 0.022, 5, 0xb4b9be)
+        for u in (0, W): tube(k, [(u, 0, y), (u, D, y)], 0.022, 5, 0xb4b9be)
+    for y in (2.95, 5.65): k.box('wall', 0.0, W, 0.02, 0.8, y, y + 0.05, 0xa89279)
+    stairs(k, 0.15, 2.5, 0.85, 1.55, 0.0, 2.98); stairs(k, 2.45, 0.1, 0.85, 1.55, 3.0, 5.68)
+    for v in (0, D): tube(k, [(0, v, 0.3), (W, v, 2.95)], 0.018, 4, 0xb4b9be, 'slats'); tube(k, [(W, v, 2.95), (0, v, 5.65)], 0.018, 4, 0xb4b9be, 'slats')
+
+
+def wfence(k, H):
+    """2 m of a high mesh fence's white steel (from u 0 to 2), its foot on whatever it stands on: a post, the top and
+    middle rail. The mesh itself is one see-through sheet, the game's."""
+    k.box('wall', -0.035, 0.035, -0.035, 0.035, 0, H, 0xe7e8e7); k.box('wall', 0, 2, -0.02, 0.02, H - 0.05, H, 0xe7e8e7)
+    k.box('wall', 0, 2, -0.014, 0.014, H * 0.5, H * 0.5 + 0.028, 0xdcdddc)
+
+
+def fencehi(k): wfence(k, 4.6)
+def fencelo(k): wfence(k, 3.2)
+
+
+def chainfence(k):
+    """2 m of the chain-link fence on top of a cut (from u 0 to 2): a thin post, its wires."""
+    tube(k, [(0, 0, -0.4), (0, 0, 1.75)], 0.024, 5, 0x8f959a)
+    for y in (0.08, 0.9, 1.72): k.box('slats', 0, 2, -0.006, 0.006, y, y + 0.012, 0x9ba0a5)
+
+
+def vlegs(k):
+    """One side of the bridge's slanted legs: two of concrete from one foot, parting along u to a girder's width 4.4 m up."""
+    for s in (-1, 1):
+        a, b = (s * 0.2, 0.0, -0.4), (s * 2.1, 0.0, 4.5); w = 0.17
+        q = [[(a[0] - w, v, a[2]), (a[0] + w, v, a[2]), (b[0] + w, v, b[2]), (b[0] - w, v, b[2])] for v in (w, -w)]
+        k.poly('wall', [q[0]], 0xa8a5a1, (0, 1, 0)); k.poly('wall', [q[1]], 0xa8a5a1, (0, -1, 0))
+        for d in (-1, 1): k.poly('wall', [[(a[0] + d * w, w, a[2]), (a[0] + d * w, -w, a[2]), (b[0] + d * w, -w, b[2]), (b[0] + d * w, w, b[2])]], 0x9c9995, (d, 0, 0))
+    k.box('wall', -0.75, 0.75, -0.4, 0.4, -0.5, 0.14, 0x9a9793)
+
+
+def flare(k):
+    """A rail's flared end, 4 m (from u 0, bending away to -v): two tiers of beam on their posts."""
+    pts = [(4.0 * i / 8, -1.5 * (i / 8) ** 2.4) for i in range(9)]
+    for y in (0.3, 0.72):
+        for i, ((u0, v0), (u1, v1)) in enumerate(zip(pts, pts[1:])):
+            for (ya, da), (yb, db) in zip([(0, 0.0), (0.09, 0.05), (0.16, 0.0), (0.23, 0.05), (0.32, 0.0)], [(0.09, 0.05), (0.16, 0.0), (0.23, 0.05), (0.32, 0.0)]):
+                k.poly('wall', [[(u0, v0 + da, y + ya), (u1, v1 + da, y + ya), (u1, v1 + db, y + yb), (u0, v0 + db, y + yb)]], A if i < 4 else B2, (0, 1, 0))
+                k.poly('wall', [[(u0, v0 + da - 0.012, y + ya), (u1, v1 + da - 0.012, y + ya), (u1, v1 + db - 0.012, y + yb), (u0, v0 + db - 0.012, y + yb)]], 0x9a9fa5, (0, -1, 0))
+    for i in (0, 4, 8): u, v = pts[i]; k.box('wall', u - 0.05, u + 0.05, v - 0.16, v - 0.03, -0.4, 1.06, 0x868c93)
+
+
+def hut(k):
+    """A small white cabin on skids, 3 m by 2.2: a marshal's or a timekeeper's shelter."""
+    k.box('wall', -1.5, 1.5, -1.1, 1.1, 0.18, 2.4, 0xe2e2de); k.box('wall', -1.62, 1.62, -1.22, 1.22, 2.4, 2.5, 0x8d9094)
+    for v in (-0.8, 0.8): k.box('wall', -1.5, 1.5, v - 0.08, v + 0.08, 0, 0.18, 0x6d5a4e)
+    k.box('wall', -0.9, 0.5, 1.1, 1.13, 1.1, 1.95, 0xf0f0ee); k.box('slats', -0.84, 0.44, 1.13, 1.135, 1.16, 1.89, GLASS)
+    k.box('wall', 1.5, 1.53, -0.6, 0.2, 0.25, 2.2, 0xcfd2d2); k.box('slats', 1.53, 1.56, 0.0, 0.08, 1.15, 1.2, DARK)
+
+
+def boardlegs(k):
+    """A trackside board's back and its two legs, 1 m by 1 (its face is the game's picture on +v)."""
+    k.box('wall', -0.52, 0.52, -0.04, 0, 0.78, 1.82, 0xb9bdc0)
+    for u in (-0.4, 0.4): k.box('wall', u - 0.03, u + 0.03, -0.09, -0.04, -0.3, 1.8, 0x868c93)
+
+
 UNITS = [tent3, tent6, tent8, van, camper, boxtrailer, flattrailer, saloon, kitpile, table, chair, stall, toilet, mast, pole, feather, piperail, plastic,
-         rock1, rock2, rock3, snag, person1, person2, person3, person4, person5, person6, person7, person8, person9, far1, far2, swan]
+         rock1, rock2, rock3, snag, swan,
+         mframe, barrel, container, tpole, tyrebale, tyresloose, wrapa, wrapb, wrapend, screea, screeb, screec, roots, boardsa, boardsb, adwall,
+         bannerframe, gallery, whiteboard, offices, scaffold, fencehi, fencelo, chainfence, vlegs, flare, hut, boardlegs]
 STEP = 14.0
 
 

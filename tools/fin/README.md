@@ -25,7 +25,9 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
     python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
+    python3 tools/fin/ahvenisto-earth.py                          # the banks' bare earth and the mown strips (last section)
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
+    python3 tools/bake/overview-small.py                          # the far ground's small first picture
     python3 tools/fin/ahvenisto-grass.py                          # the tall grass's colours, from the photo as it is now
     node tools/race/pace-geometric.mjs ahvenisto                  # worker/pace-ahvenisto.json; LAP_MIN = 1.3 x its lap
     node tools/ahvenisto-test.mjs                                 # dev server: the key, the ground, the crossing, two laps
@@ -42,7 +44,8 @@ Rules that came out of the first stage:
 - The scans class the bridge's deck as ground: its returns are taken out before the ground is gridded.
 - The cutting under the bridge is hard-edged only under the deck and 2.2 m wider than the abutments drawn in it; the
   abutments stop cars as piers (they have a top), never as solids, which would stop a car up on the deck too.
-- The rails of the wooded lap stand by a rule (`ahvenisto-dress.py`), not by survey: each run says `rule` or `photo`.
+- The rails of the wooded lap stood by a rule at first; since 23 Dec 2026 they stand where Martin's recordings of a real lap
+  show one, their line from the air photo (`ahvenisto-dress.py`): each run says `wood` or `photo`.
 
 ## The edges from six years of air photos (20 Dec 2026)
 `ahvenisto-refit.py` wants the circuit cut from every flight of orthophoto sheet M4131A as `rgb<year>.tif` in one scratch
@@ -111,9 +114,8 @@ it again after a new bake of the circuit's squares, a new lap or new kerbs.
 ## The realism run (21 Dec 2026)
 Martin: "Do an additional realism run on ahvenisto and all its elements". Every element was looked at beside his reference
 photos (never in the build) and the air photos:
-- The wooded lap's rails are bare galvanised steel, an 8 m blue section now and then (`GALV`, the run's `by: 'rule'` in
-  `src/world/hml/ahvenisto.js`); only the stadium's rails carry long blue and white panels (6 m), the walls their 2 m
-  blocks. Posts are galvanised (`POST`).
+- Rails in blue and white sections, the walls their 2 m blocks, posts galvanised (`POST`). (The wooded lap's were bare steel
+  until the recordings of 23 Dec 2026 showed them painted all round.)
 - The pit wall's catch fence has its mesh (one see-through sheet, Audru's material) and posts both ways, and tall lamp
   posts stand about every 24 m along the pit straight behind it, their heads over the wall (`lampAt`).
 - The forest floor, scrub and young trees along the lap, as the other cities' laps (`src/world/trackwoods.js` area
@@ -349,12 +351,11 @@ film like look ... once you have finished the top 10 things, implement them". Wh
 2. A tarmac with a history (`tarmacHistory`, `paintAge`, `oldPaint` in the same file): stretches laid anew with their joints
    before the sharpest bends, oil trails, crumbs of rubber outside the line, the grid's launch marks, moss at the walls'
    feet, white lines that flake where cars cross them. Two kinds more in the marks' program, behind a define of this city's.
-3. to 5. The race weekend (`src/world/hml/life.js`, `?finLife=0`): the paddock's three rows of teams, food stall, people on the
-   grandstand, along the blue pipe railing (`bank.js`: where it runs) and at the marshals' posts, feather flags and poles.
-   Made in Blender: `python-with-bpy tools/fin/blender/life.py` writes `public/data/hml/bake/life.bin` (34 units, 0.3 MB, their
-   shade in the corners' colours, no picture). One program for all of it: the card sways people, waves flags, drifts swans
-   and turns the flock; a person steps out of the car's way, and what a car would hit is solid. Whole people within 45 m,
-   a 65-triangle one beyond. No name, sponsor or person of a photo is in it.
+3. to 5. The race weekend (`src/world/hml/life.js`, `?finLife=0`): the paddock's three rows of teams, the food stall, feather
+   flags and poles. No people: Martin, 23 Dec 2026, "remove people over all ahvenisto", and none come back.
+   Made in Blender: `python-with-bpy tools/fin/blender/life.py` writes `public/data/hml/bake/life.bin` (0.5 MB, the shade in
+   the corners' colours, no picture). One program for all of it: the card waves flags, drifts swans and turns the flock;
+   what a car would hit is solid. No name or sponsor of a photo is in it.
 6. Weeds in the joints and at the feet of walls and buildings (`src/world/hml/weeds.js`, drawn by `plants.js`).
 7. Leaves on the tarmac by the trees that lift behind a passing car (`src/world/hml/leaves.js`, `?finLeaves=0`), and Rapla's
    falling leaves and dust (`motes.js`) placed round this lap.
@@ -388,3 +389,29 @@ of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A
   car is at each step (`world.lockZone`), so nothing that moves a car needs to know of it. `node tools/ahvenisto-lock-test.mjs`
   (after `npm run build`; some 5 minutes): every way in and out of the area and the trips to the other four cities and back.
 - Not built: a scored drift run (zones, line, angle).
+
+## What two in-car recordings of the real lap show (23 Dec 2026)
+
+Martin sent two recordings of a lap driven some three months before: "try to go through all frames and check all the
+surroundings ... it shows quite nicely were bare earth is sees and to mimic this would add a lot of realism nealry in all parts
+of the track". Of the 35 things listed to him he picked "all except for 18 , 23, 33, 34" (the grandstand and a covered mound stay as
+they are), and "remove people over all ahvenisto". The recordings say what is there and about where; exactly where comes from the
+Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of a picture is in the build.
+- The earth (`tools/fin/ahvenisto-earth.py`, its list `STRETCHES`): on 27 stretches of bank the ground photo is turned to soil,
+  red-brown earth, sand, grey rubble or dry grass, whole or in level streaks with the grass between, and the strip from the tarmac to the
+  rail and the inside of the bends to a mown lawn (`LAWN`). Bare ground is gravel to a wheel (the squares' surfaces). It reads
+  the tiles as `ahvenisto-photo.py` left them and refuses a second run; `--from <folder>` takes the tiles, overview.jpg and
+  .kvs of before from there, `--dry <folder>` writes pictures only.
+- In the game the ground's program tells bare ground and lawns by the photo's colour (`FIN_EARTH` in `src/world/terrain.js`;
+  `?earth=0` without): crumbs and stones from the gravel picture at three sizes, no field litter on it, a short lawn. The plants keep off the lawn
+  (`plants.js`), the tall grass along the tarmac is shorter there.
+- The rails: where the recordings have one and nowhere else, all of them blue and white; the wall of blocks at 1508 to 1568 m.
+- What stands beside them (`src/world/hml/seen.js`, by metres along the lap and side; units in `tools/fin/blender/life.py`):
+  tyre walls wrapped in tarpaulin, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the
+  board wall before the first corner (invented boards) and the long pale one on the last wood's bank, mesh fences and the
+  V-shaped legs of the bridge, a low dark wall with a white railing and flagpoles, the paddock's gallery, offices and stair tower, a
+  container, distance boards, stones and pine roots in the cut banks. What of it a car meets is there too (`seenSolids`).
+- The lines (`src/world/hml/marks.js`): the paddock's parking bays, dashes and a strip beside the lap. The kerbs' blue is worn off
+  to a hint.
+- To try, not on: `?tarmac=1` (`src/world/hml/tarmactry.js`) lays the tarmac as the recordings show it, light grey, reddish at the
+  bridge, a newer dark stretch, mended patches and dust where cars run wide (33 and 34). Martin asked for pictures of it first.

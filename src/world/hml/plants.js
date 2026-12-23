@@ -158,7 +158,9 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
       // (none within some 3 m of the tarmac, but right behind a rail that stands nearer)
       if (d < 6.5 || d > REACH) continue;
       const by = rails(px, pz);
-      if (d < 8.5 && by !== 2) continue;
+      // (and none on the lawn: what lies between the tarmac and a rail is mown, and some 6 m where there is no rail, as in the
+      // in-car recordings of 23 Dec 2026, tools/fin/ahvenisto-earth.py)
+      if (by === 1 || (d < 11.5 && by !== 2)) continue;
       const roll = hash(px * 1.37, pz * 0.71), h = hash(px * 0.43, pz * 2.1), broad = fbm(px / 38 + 4.4, pz / 38 - 2.7), near = fbm(px / 8 - 1.9, pz / 8 + 6.3);
       // (the stretch: read a few metres off its place, so one mix's edge is ragged in the next)
       const jx = px + (h - 0.5) * 16, jz = pz + (roll - 0.5) * 16, MX = MIXES[Math.min(5, Math.floor(smooth(0.2, 0.8, vnoise(jx / 58 + 31.7, jz / 58 - 12.3)) * 6))];
@@ -170,7 +172,7 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
       } else {
         // (a bank nobody mows is thick with it, a flat has small drifts; short by the track, whole 6 m further)
         const sx = heightAt(px + 1.5, pz) - heightAt(px - 1.5, pz), sz = heightAt(px, pz + 1.5) - heightAt(px, pz - 1.5);
-        wild = by === 2 ? 1 : (0.4 + 0.6 * smooth(0.05, 0.2, Math.hypot(sx, sz) / 3)) * (0.3 + 0.7 * smooth(8.5, 14, d)) * (by === 1 ? 0.45 : 1);
+        wild = by === 2 ? 1 : (0.4 + 0.6 * smooth(0.05, 0.2, Math.hypot(sx, sz) / 3)) * (0.3 + 0.7 * smooth(11.5, 17, d));
         // (drifts wide on a wild bank and small on a flat, each lower towards its edge)
         full = smooth(0, 0.1, near - 0.66 + 0.25 * wild + MX.full + (by === 2 ? 0.16 : 0));
         // a wet hollow: the ground 0.35 m under what lies 7 m round it
@@ -180,12 +182,12 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
         else if (full > 0.02 && roll < 0.55 + 0.45 * full) {
           for (const [kind, to] of MX.share) if (h <= to) { k = kind; break; }
           if (by === 2 && k === SWARD && near > 0.4) k = HAIR;
-          if (by === 1 || d < 10) k = SWARD;                 // (nothing tall in the driver's way of seeing the bend)
+          if (by !== 2 && d < 13) k = SWARD;                 // (nothing tall in the driver's way of seeing the bend)
         }
       }
       if (k < 0 || by === 3 || !grass(px, pz) || !grass(px + 0.7, pz) || !grass(px - 0.7, pz) || !grass(px, pz + 0.7) || !grass(px, pz - 0.7)) continue;
       if (world.roofAt(px, pz) > heightAt(px, pz) + 0.5 || trodden(px, pz)) continue;
-      lists[k].push(px, pz, hash(pz * 3.3, px * 1.7) * (0.35 + 0.65 * full) - 0.45 * (1 - full) + (by === 2 ? 0.25 : by === 1 ? -0.3 : 0), hash(pz * 1.9, px * 0.6), MIXES.indexOf(MX));
+      lists[k].push(px, pz, hash(pz * 3.3, px * 1.7) * (0.35 + 0.65 * full) - 0.45 * (1 - full) + (by === 2 ? 0.25 : 0), hash(pz * 1.9, px * 0.6), MIXES.indexOf(MX));
     }
     if (jobs.late()) yield;
   }

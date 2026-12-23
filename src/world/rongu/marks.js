@@ -3,6 +3,7 @@
 // Michael, the ruin of the castle in the field by the river, the song stage on Hiugemäe, the Coop's front, KEVILI's grain terminal by the highway. Set down by src/world/tartu/landmarks.js.
 // a, b: the front's ends, a to the left as seen from before it; y: where the model's y 0 stands.
 import { addHouseColours } from '../streetkit.js';
+import { ronguGardens } from './gardens.js';
 
 const about = (x, z, tx, tz, half) => ({ a: [x - tx * half, z - tz * half], b: [x + tx * half, z + tz * half] });
 const LINNUS = [-9648.63, 12966.23, -0.34125, -0.93997], LAVA = [-8552.1, 13365.95, 0.97862, -0.20565], KEVILI = [-9345, 13600, 0.264, 0.9645], VAHE = [-8160, 13728, 0.8825, -0.4704], POLLU = [-8200, 13690, -0.6821, 0.7312], PARGI = [-8250, 13555, 0.5135, 0.8581];
@@ -37,6 +38,7 @@ const round = ([x, z, r]) => [0, 1, 2, 3].map((i) => ({ x, z, yaw: Math.PI / 4 *
 // Before the squares load: the map's own church is left out of the drawing (a car meets its walls all the same), and the two the map
 // has no house for stop a car where they stand. The ruin's doorway and its low arch can be driven through.
 export function ronguWorld(world) {
+  ronguGardens(world);
   addHouseColours(world.walls, '-13_23', -9120, 13920, [{ base: 3102, x: -8516.8, z: 14099.3, wall: 0xdfcdab, reach: 40, hide: true }]);
   addHouseColours(world.walls, '-13_22', -9120, 13280, [{ base: 4061, x: -8553, z: 13360, wall: 0xdfe3e8, reach: 20, shelter: true, hide: true }]);          // (the stage's roof as the map has it, a flat sheet on four posts)
   addHouseColours(world.walls, '-14_22', -9760, 13280, [

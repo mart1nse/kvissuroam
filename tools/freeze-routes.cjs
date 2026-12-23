@@ -71,6 +71,9 @@ const ROUTES = {
   // Kumu and on along Valge (src/world/tln/kadriorg.js, kumu.js; 29 Nov)
   tlnkadriorg: [[-3800, 2751], [-3620, 2752], [-3441, 2755], [-3310, 2794], [-3200, 2770], [-3130, 2730], [-3000, 2800], [-2900, 2900], [-2860, 2950], [-2760, 2950], [-2700, 2990], [-2690, 3060], [-2650, 3150], [-2550, 3250]],
   // Kloostrimetsa tee past the TV tower (needs q=tln=1&city=tallinn; src/world/tln/teletorn.js, 29 Nov)
+  // off Kloostrimetsa tee into the TV tower's car park, up its entrance walk to the round building and back, past the playground
+  // (needs q=fin=1&city=tallinn; src/world/tln/teletornblend.js, 23 Dec 2026)
+  tlntower: [[2777, -1259], [2584, -1301], [2470, -1249], [2378, -1197], [2326, -1112], [2298, -1078], [2281, -1046], [2286, -985], [2280, -1046], [2262, -1062], [2248, -1030], [2262, -985]],
   tlnteletorn: [[1413, -711], [1593, -831], [1704, -936], [1846, -980], [1989, -1028], [2194, -1110], [2276, -1146], [2378, -1197], [2470, -1249], [2584, -1301], [2777, -1259], [2859, -1241]],
   // Pirita tee past the convent ruin and on along Kloostrimetsa tee, as the lap goes (needs q=tln=1&city=tallinn;
   // src/world/tln/piritaklooster.js, 29 Nov)

@@ -1,4 +1,4 @@
-// The song festival grounds from Blender (src/world/tln/laulublend.js, behind ?fin=1). On a dev server, a minute:
+// The song festival grounds from Blender (src/world/tln/laulublend.js, against ?blender=0, the city of before). On a dev server, a minute:
 //   node tools/tln-laulu-test.mjs [port=5198]
 // - a car climbs the singers' stand from the arena to the wall behind the last row, standing on what is drawn, and is stopped there;
 // - the ways in through the stand, the wings, the towers and the glass behind stop it, the ways through under both wings let it by;
@@ -17,7 +17,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tallinn&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: -2190, z: 2100, yaw: 0 }); return __game.world.loadAround(-2220, 2085, 250); });
-  await p.waitForFunction((from) => { const i = __game.lauluvaljak?.()?.info(); return i && i.built && (!from || i.there); }, q.includes('fin'), { timeout: 60000 });
+  await p.waitForFunction((from) => { const i = __game.lauluvaljak?.()?.info(); return i && i.built && (!from || i.there); }, !q.includes('blender=0'), { timeout: 60000 });
   await p.waitForTimeout(2500);
   return p;
 };
@@ -59,7 +59,7 @@ const drawn = (p) => p.evaluate((P) => {
   }
   return { n, off };
 }, P);
-const [p, q] = await Promise.all([open('&fin=1'), open('')]);
+const [p, q] = await Promise.all([open(''), open('&blender=0')]);
 say(await q.evaluate(() => __game.lauluvaljak().info().there === undefined), 'a plain page has the place as before');
 const r = await drives(p), e = await drawn(p);
 // how far (d, w) stands from the wall behind the last row, and how high the row under it is

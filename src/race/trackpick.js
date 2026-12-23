@@ -46,7 +46,7 @@ const smPath = RAPLA_FLAG ? loopPath([...SM.pts.slice(SM.finish), ...SM.pts.slic
 // Hämeenlinna's Ahvenisto circuit (?fin=1, 20 Dec 2026): the lap crosses itself, the upper road over the lower one
 const ahvenisto = FIN_FLAG ? loopPath(AHVENISTO.pts, 1000, 60, 2) : null;
 // Tapa's autocross track, at the end of Tallinn's Narva maantee (?fin=1, Martin 23 Dec 2026), from its line on
-const tapa = FIN_FLAG && new URLSearchParams(location.search).get('tapa') !== '0' ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
+const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)

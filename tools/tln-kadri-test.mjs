@@ -1,4 +1,4 @@
-// Kadriorg from Blender (src/world/tln/kadriblend.js, behind ?fin=1). On a dev server, a minute:
+// Kadriorg from Blender (src/world/tln/kadriblend.js, against ?blender=0, the city of before). On a dev server, a minute:
 //   node tools/tln-kadri-test.mjs [port=5198]
 // - the forecourt's terraces, stairs and walks stand where they are drawn, and the car is lifted onto them;
 // - a car drives up the steps from the forecourt and on up the side stairs to the walk; walls, balustrades and houses stop it;
@@ -17,7 +17,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tallinn&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: -3130, z: 2790, yaw: 0 }); return __game.world.loadAround(-3130, 2790, 200); });
-  await p.waitForFunction((from) => { const i = __game.kadripalace?.()?.info(); return i && i.built && (!from || i.blender); }, q.includes('fin'), { timeout: 60000 }).catch(() => {});
+  await p.waitForFunction((from) => { const i = __game.kadripalace?.()?.info(); return i && i.built && (!from || i.blender); }, !q.includes('blender=0'), { timeout: 60000 }).catch(() => {});
   return p;
 };
 const drives = (p) => p.evaluate(async (C) => {
@@ -65,7 +65,7 @@ const drawn = (p) => p.evaluate(async (C) => {
   });
   return { n, off };
 }, C);
-const [p, q] = await Promise.all([open('&fin=1'), open('')]);
+const [p, q] = await Promise.all([open(''), open('&blender=0')]);
 say(await p.evaluate(() => __game.kadripalace().info().blender === true), 'the flagged page has the place from Blender');
 say(await q.evaluate(() => !__game.kadripalace().info().blender), 'a plain page has the one before');
 const [r, d] = [await drives(p), await drawn(p)];

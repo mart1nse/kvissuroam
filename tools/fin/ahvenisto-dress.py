@@ -90,7 +90,7 @@ STADIUM_RUNS = [
     (116, 350, 1, 0.5, 0.5, 'wall'),       # the paddock's wall on, round the first hairpin's inside
     (350, 480, 1, 2.0, 2.0, 'rail'),
     (480, 590, 1, 1.0, 1.0, 'wall'),       # the wall along the apron's paddock side
-    (610, 690, 1, 2.0, 2.0, 'rail'),
+    # (610 to 690 m: the paddock's wall as it really stands, up to the drift layout's link, tools/fin/ahvenisto-drift.py)
     (700, 760, 1, 4.0, 4.0, 'rail'),
     (186, 240, -1, 10.0, 12.0, 'rail'),    # the first hairpin's outside, past its paved run-off (from the tunnel's west mouth on)
     (240, 345, -1, 12.0, 6.0, 'rail'),

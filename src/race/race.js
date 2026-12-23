@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { TRACK } from './circuit.js';
 import { TARTU, TALLINN, PARNU, RAPLA, HML, CITY, LAPS_KEY } from '../city.js';
 import { ahvLimits } from './ahvlimits.js';
+import { parts } from '../cities/parts.js';
 import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
 import { jobs } from '../jobs.js';
@@ -405,6 +406,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   // Rapla's kart track and the Ahvenisto circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js)
   const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : null;
+  // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js)
+  const lane = HML ? parts.hameenlinna : null;
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
   if (!GATES) {
     const out = [];
@@ -678,6 +681,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     cut: 0,           // which of the lap's penalty corners were cut in this lap (bits, piritacuts.js / audrucuts.js)
     cutDeep: 0,       // (and of Audru's, which were cut past the +2 s metre: +5 s)
     red: {},          // (Martin's red line at Audru: its crossing, audruredline.js)
+    hush: 0,          // (seconds of the track's limits not called out yet: Ahvenisto's drift layout, ahvdrift.js)
     cutPen: 0,        // (the seconds of Audru's corner cuts in st.pen: an online race adds these to its finish, racemode.js)
     cutH: -1,         // (the lap point nearest the car when the Audru cuts last looked)
     pen: 0,           // penalty seconds in this lap's time: CRASH_PEN for each hard crash into a wall (cars/crash.js)
@@ -842,8 +846,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
         if (o && o[1] > LIM_FREE) {
           const bit = 1 << o[0], deep = o[1] > LIM_FREE + LIM_STEP;
           const add = deep && !(st.cutDeep & bit) ? (st.cut & bit ? LIM_PEN - LIM_LIGHT : LIM_PEN) : !deep && !(st.cut & bit) ? LIM_LIGHT : 0;
-          if (add) { st.cut |= bit; if (deep) st.cutDeep |= bit; st.pen += add; st.cutPen += add; toast(`TRACK LIMITS · +${add} S`, 2600); }
+          if (add) { st.cut |= bit; if (deep) st.cutDeep |= bit; st.pen += add; st.cutPen += add; st.hush += add; }
         }
+        if (st.hush && !lane?.inLane(x, z)) { toast(`TRACK LIMITS · +${st.hush} S`, 2600); st.hush = 0; }
       } else st.cutH = -1;
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
@@ -885,6 +890,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       st.hint = near.d < 30 ? near.i : -1;
       const hw = track.HW[near.i] ?? 6;
       const onTrack = near.d < hw + OFF_MARGIN;
+      if (lane && st.running && near.d > hw + lane.LANE_OFF && lane.inLane(x, z) && !racing?.()) cancel('DRIFT LAYOUT · NO LAP', false, 'off', true);
       st.near = near.d < hw + NEAR;
 
       if (st.prev) {
@@ -959,7 +965,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);
               onEvent?.('start');
-              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; drift?.reset(); rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.dims = null; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
+              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; drift?.reset(); rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.hush = 0; st.dims = null; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap
             }
           }

@@ -1825,6 +1825,10 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   and the lit tall grass along the lap in the ground photo's own colours (`tools/fin/ahvenisto-grass.py`), and since the realism run steel rails in the woods, the fence's mesh, lamp posts on the pit straight and the forest floor (`track-woods.py ahvenisto`)
   (`tools/fin/README.md` has each step). Not built yet: the worn line (after laps are
   logged), stats and the nightly board audit for its room.
+- The drift layout beside the lap (23 Dec 2026; Martin: "open the barrier to allow for the drift layout too be driven in parallel"):
+  the Drift Masters' course of July 2026 round the paddock's loop, from the air photo (`tools/fin/ahvenisto-drift.py`, run after a bake
+  between the aprons and the photo; `src/world/hml/drift.js`). The timed lap knows nothing of it but that a car gone off round the loop
+  ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street

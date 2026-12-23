@@ -7,16 +7,21 @@
 //    and a car on the lower road is stopped by the abutment and not by anything up on the deck;
 //  - what each wheel feels on the wooded lap: tarmac between the edges, none from 0.2 m past an edge out to 3 m;
 //  - a robot's two laps in the 190E through the lap's own clock: both timed, both checkpoints, the car never over 2 m
-//    past the tarmac (it is no tidy driver), never stopped, over the bridge and under it each lap; and how long the game's own code took a step.
+//    past the tarmac (it is no tidy driver), never stopped, over the bridge and under it each lap; and how long the game's own code took a step;
+//  - the drift layout beside it (Martin, 23 Dec 2026: "open the barrier to allow for the drift layout too be driven in parallel";
+//    src/world/hml/drift.js): the same robot round its whole course on tarmac, nothing hit; the lap it began over the line
+//    ends quietly out on the loop, with no penalty called out; its walls and its barrier stop a car; its cone goes over and
+//    stands again; and everything of it is 3 m and more outside the lap's edge (the cone, which gives, half a metre).
 // Ends with exit code 1 when one does not hold.
-//   node tools/ahvenisto-test.mjs [port=5198] [secs=380]        (vite dev server; Playwright; about 3 minutes)
+//   node tools/ahvenisto-test.mjs [port=5198] [secs=380] [only=drift]        (vite dev server; Playwright; about 3 minutes, the drift layout alone one)
 import { createRequire } from 'module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.slice(2).find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
 const here = (p) => new URL(p, import.meta.url);
 const LAP = JSON.parse(readFileSync(here('../src/race/ahvenisto.json'))), SHAPE = JSON.parse(readFileSync(here('../src/world/hml/ahvenisto-shape.json'))), RAILS = JSON.parse(readFileSync(here('../src/world/hml/ahvenisto-rails.json')));
-const PORT = arg('port', '5198');
+const DRIFT = JSON.parse(readFileSync(here('../src/world/hml/ahvenisto-drift.json')));
+const PORT = arg('port', '5198'), ALONE = arg('only', '') === 'drift';
 let bad = 0;
 const check = (n, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${note ? `  (${note})` : ''}`); if (!ok) bad++; };
 
@@ -44,6 +49,52 @@ const p = await open('fin=1&city=hameenlinna');
 }
 await p.waitForFunction(() => { const w = __game.world; return typeof w.surfaceAt.map === 'function' && w.ready(__game.car.x, __game.car.z) && w.ready(-400, 300) && w.ready(-135, 120) && w.ready(100, 300); }, null, { timeout: 180000 });
 await p.waitForTimeout(6000);
+
+// ---- the drift layout beside the lap
+await p.waitForFunction(() => typeof __game.ahv()?.info().cone === 'number', null, { timeout: 180000 });
+const dr = await p.evaluate(({ D, P, HW }) => {
+  const g = __game, car = g.car, w = g.world, race = g.race(), dt = 1 / 60, M = D.mid, n = M.length, o = { msgs: [], surf: {}, bumps: [] };
+  const dAt = (k) => { const a = M[(k + n - 1) % n], b = M[(k + 1) % n]; return Math.atan2(b[0] - a[0], -(b[1] - a[1])); };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const told = document.querySelector('#lapmsg'), toasts = () => [...document.querySelectorAll('#toast, .toast')].map((e) => e.textContent).join(' ');
+  // round it once at some 4 m/s2 across, 18 m/s at most, and on to the line again
+  g.place({ x: M[0][0], z: M[0][1], yaw: dAt(0) }); g.sim(1, {});
+  const laps0 = race.laps.length;
+  let i = 0, t = 0, was = 0, ended = -1;
+  for (; t < 110 && i < n - 3; t += dt) {
+    let d = 1e9, j = i; for (let k = i; k <= Math.min(n - 1, i + 3); k++) { const e = Math.hypot(car.x - M[k][0], car.z - M[k][1]); if (e < d) { d = e; j = k; } } i = j;
+    let sp = 18; for (let a = 1; a < 7; a++) sp = Math.min(sp, Math.sqrt(4 / Math.max(Math.abs(wrap(dAt(Math.min(n - 1, i + a + 1)) - dAt(Math.min(n - 1, i + a - 1)))) / 8, 1e-3) + 2 * 3 * Math.max(0, a - 1) * 4));
+    const q = M[Math.min(n - 1, i + 2 + Math.round(car.vx / 12))], e = wrap(Math.atan2(q[0] - car.x, -(q[1] - car.z)) - car.yaw);
+    g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: car.vx > sp + 1.5 ? 0.8 : 0, steer: Math.max(-1, Math.min(1, e * 2)) });
+    race.update(car, car.spec.id, car.spec.short, 'kb');
+    o.surf[car.surface] = (o.surf[car.surface] || 0) + 1;
+    if (was - car.vx > 1.5) o.bumps.push([i, +was.toFixed(1), +car.vx.toFixed(1)]);
+    was = car.vx;
+    const m = told?.textContent; if (m && o.msgs.at(-1) !== m) { o.msgs.push(m); if (/DRIFT LAYOUT/.test(m)) ended = i; }
+    if (/TRACK LIMITS/.test(toasts())) o.blamed = i;
+  }
+  Object.assign(o, { round: i >= n - 3, secs: +t.toFixed(1), ended, laps: race.laps.length - laps0 });
+  // into a thing from 8 m off at 12 m/s, square on: how far past its middle the car's middle came
+  const into = (x, z, nx, nz) => { g.place({ x: x + nx * 9, z: z + nz * 9, yaw: Math.atan2(-nx, nz) }); car.vx = 12; let past = -9; for (let k = 0; k < 150; k++) { g.sim(dt, { up: 0.4 }); past = Math.max(past, -((car.x - x) * nx + (car.z - z) * nz)); } return +past.toFixed(2); };
+  o.walls = D.runs.map((r) => { const k = r.pts.length >> 1, a = r.pts[k - 1], b = r.pts[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (w.surfaceAt(m[0] + nx * 5, m[1] + nz * 5) !== 1) { nx = -nx; nz = -nz; } return into(m[0], m[1], nx, nz); });
+  { const k = D.fence.length >> 1, a = D.fence[k], b = D.fence[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; if (w.surfaceAt(a[0] + nx * 5, a[1] + nz * 5) !== 1) { nx = -nx; nz = -nz; } o.fence = into((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, nx, nz); }
+  // its cone: a car over it, then a new start
+  { const [x, z] = D.cone, near = P.reduce((m, q, k) => (Math.hypot(q[0] - x, q[1] - z) < Math.hypot(P[m][0] - x, P[m][1] - z) ? k : m), 0), a = P[near], b = P[near + 1], yaw = Math.atan2(b[0] - a[0], -(b[1] - a[1]));
+    g.place({ x: x - Math.sin(yaw) * 12, z: z + Math.cos(yaw) * 12, yaw }); car.vx = 15;
+    const down = () => g.ahv().info().cone, c0 = down(); for (let k = 0; k < 90; k++) { g.sim(dt, {}); g.ahv().cones(car, dt, () => null); } const c1 = down();
+    g.place({ x: 40, z: 40, yaw: 0 }); o.cone = [c0, c1, down()]; }
+  // how far each piece stands outside the lap's edge
+  const off = (x, z) => { let d = 1e9; for (let k = 0; k < P.length; k++) d = Math.min(d, Math.hypot(P[k][0] - x, P[k][1] - z) - HW[k]); return d; };
+  o.clear = { walls: +Math.min(...D.runs.flatMap((r) => r.pts.map((q) => off(...q)))).toFixed(2), fence: +Math.min(...D.fence.map((q) => off(...q))).toFixed(2), cone: +off(...D.cone).toFixed(2) };
+  return o;
+}, { D: DRIFT, P: LAP.pts, HW: LAP.hw });
+console.log(JSON.stringify(dr));
+check('the drift layout driven once round on tarmac, nothing hit', dr.round && !dr.bumps.length && (dr.surf[1] || 0) / Object.values(dr.surf).reduce((a, b) => a + b, 0) > 0.98, `${dr.secs} s, ${JSON.stringify(dr.surf)}`);
+check('the lap begun over the line ends quietly out on the loop', dr.ended > 0 && dr.laps === 0 && dr.blamed === undefined && !dr.msgs.some((m) => /OFF TRACK|LIMITS/.test(m)), JSON.stringify(dr.msgs));
+check('its walls and its barrier stop a car', [...dr.walls, dr.fence].every((v) => v > -4 && v < 0), JSON.stringify([dr.walls, dr.fence]));
+check('its cone goes over and stands again', dr.cone.join() === '0,1,0', dr.cone.join(' '));
+check('all of it outside the lap: walls and barrier 3 m, the cone half a metre', dr.clear.walls > 3 && dr.clear.fence > 3 && dr.clear.cone > 0.5, JSON.stringify(dr.clear));
+if (ALONE) { check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | ')); await b.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0); }
 
 // ---- the ground, the crossing, the edges
 const g = await p.evaluate(({ P, HW, S }) => {

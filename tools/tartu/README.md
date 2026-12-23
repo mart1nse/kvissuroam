@@ -93,7 +93,7 @@ plaster or silicate brick): `houses.py` writes the colour into the house's row a
 are small is read half from those in the shade at most, and one that reads as black is not read at all. In Pärnu and Rapla the colour off the air
 photograph goes before what `tools/realism/colours.py` sampled off a street photograph (a wall in the shade as often as not).
 
-A whole town's old houses too, their colour alone (`CITY=parnu python3 tools/tartu/slant/paint.py read 0 3`, and `1 3`, `2 3`, then `pack`; any city):
+A whole town's old houses too, their colour alone (`CITY=parnu python3 tools/tartu/slant/paint.py choose`, `read 0 3`, `read 1 3`, `read 2 3`, then `pack`; any city):
 from the site's small copies of the same photographs, a megabyte each and some 300 houses in one, so Pärnu took 894 requests and half an hour. Each
 photograph is laid on the map's houses, its light made even by its own white walls, and a house's paint is what most of its walls agree on
 (`paint.json.gz`), its strength given back by what the air takes off the 600 houses street photographs show too (`unfaded`). `houses.py` gives it to

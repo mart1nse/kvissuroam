@@ -238,7 +238,7 @@ def registered(h, e, A, k):
         return k
     c = h['seen'] or (h['air'] or {}).get('wall')
     red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
-    white, light = c and min(c) > 195 and max(c) - min(c) < 30 and not (WHOLE and h['seen']), c and min(c) > 150 and max(c) - min(c) < 60
+    white, light = c and min(c) > 195 and max(c) - min(c) < 30 and not (h['paint'] if TALLINN else WHOLE and h['seen']), c and min(c) > 150 and max(c) - min(c) < 60
     if k == 'shed' or h['tyyp'] == '20':           # (a garage, a store: of brick or plastered, else the boards it had)
         if s in ('brick', 'block', 'plaster') and k != 'funkis' and e > 2 and use not in ('greenhouse', 'roof', 'carport'):
             h['out'] = True
@@ -295,6 +295,12 @@ def lab(c):
     r, g, b = (((q + 0.055) / 1.055) ** 2.4 if q > 0.04045 else q / 12.92 for q in v)
     x, y, z = (q ** (1 / 3) if q > 0.008856 else 7.787 * q + 16 / 116 for q in ((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089))
     return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+def in_the_sun(c):
+    """A grey street colour of Tallinn's as the wall is on a bright day (measured against 107 houses there read by eye: under a car's
+    dull sky a wall comes out dark and bluish)."""
+    return [int(min(255, v * 195 / max(c) * k)) for v, k in zip(c, (1.04, 1, 0.93))] if 0 < max(c) < 195 and max(c) - min(c) < 45 else c
 
 
 def beside_air(l, paint, reg):
@@ -691,12 +697,14 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         h['seen'] = near['seen'].get((key, int(round(h['base'] * 100))), [])
         h['seen'] = next((rgb for x, z, rgb in h['seen'] if h['c'].distance(Point(x, z)) < 4), None)
         h['paint'] = next((q for x, z, *q in near['paint'].get((key, int(round(h['base'] * 100))), []) if math.hypot(x - h['c'].x, z - h['c'].y) < 6), None)
-        if h['paint'] and h['paint'][1] > 0.55:
-            h['seen'] = h['paint'][0]
         if TALLINN:
             q = h['P'][:, :, [0, 2]].reshape(-1, 2)
             mx, mz = (q.min(0) + q.max(0)) / 2
             h['seen'] = h['seen'] or next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), None)
+        if h['paint'] and h['paint'][1] > 0.55:
+            # (Tallinn's street and air photographs are each half right: the middle of both was nearest to what the eye saw)
+            h['paint'][0] = [(a + b) // 2 for a, b in zip(h['paint'][0], in_the_sun(h['seen']))] if TALLINN and h['seen'] else h['paint'][0]
+            h['seen'] = h['paint'][0]
     young = lambda h: h['age'] is not None and (h['age'] > 2 or h['age'] == 2 and (plan_of(h, near['plans']) or (0, 0))[1])
     alike([h for h in H if TALLINN and young(h) and h['tyyp'] != '20'])
     for l in looks.get(key, []):
@@ -776,8 +784,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 continue
             if c and F.out_of_shade((shown(h) or {}).get('wall')):
                 h['seen'] = None
-            elif c and TALLINN and max(c) < 195 and max(c) - min(c) < 45:      # (measured against 107 houses there read by eye: under a car's dull sky a wall comes out dark and bluish)
-                h['seen'] = [int(min(255, v * 195 / max(c) * k)) for v, k in zip(c, (1.04, 1, 0.93))]
+            elif c and TALLINN:
+                h['seen'] = in_the_sun(c)
             elif c and WHOLE and max(c) < 214 and max(c) - min(c) < 40:
                 h['seen'] = [int(v * 214 / max(c)) for v in c]
 

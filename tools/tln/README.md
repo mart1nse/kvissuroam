@@ -59,7 +59,7 @@ cities as well?") go before those rules, in the order and by the tools of `tools
     python3 tools/tartu/ehr.py get                                        # the building register, 67,000 houses, half an hour
     python3 tools/tartu/ehr.py pack                                       # tools/tln/ehr.json.gz
     python3 tools/tartu/slant/run.py cells 0 2   (and 1 2), then pack     # tools/tln/slant.json.gz, off the slanted air photographs
-    python3 tools/tartu/slant/paint.py read 0 3  (1 3, 2 3), then pack    # tools/tln/paint.json.gz, every house's paint off their small copies
+    python3 tools/tartu/slant/paint.py choose, read 0 4 (to 3 4), pack    # tools/tln/paint.json.gz, every house's paint off their small copies
 
 - `plans.txt`: what the detailed plans ask, by the part of the city (`@ Merirahu`) or a street in it (`Kroosi tee @ Peetri alevik`).
 - Tallinn's register presumes the year of whole quarters at once (`FILLERS` in `houses.py`: 1987, 1994, 1995, 2002): there the maps' word stands.
@@ -70,8 +70,11 @@ cities as well?") go before those rules, in the order and by the tools of `tools
 - Houses of one builder's row look alike (`alike`): the same size within 60 m, the same windows, door and colours.
 - `looks.txt`: 154 houses along the most driven streets, their stuff and colour read by eye off street photographs (`tools/tartu/fronts.py ... all`
   makes the sheets). On a new house only the colour counts.
-- A colour sampled off a street photograph is a wall under a car's dull sky, dark and bluish: the paint off the air goes before it, and where the
-  air shows none a grey one is taken lighter and warmer (measured on 107 houses that were read by eye too). A bright cyan is the sky.
+- A colour sampled off a street photograph is a wall under a car's dull sky, dark and bluish: a grey one is taken lighter and warmer
+  (measured on 107 houses that were read by eye too). A bright cyan is the sky.
+- `paint.json.gz`: on the air photographs only a wall with the sun on it (30 m2 of it at least) and none of the map's trees before it tells its
+  colour, and half of the strength that comes out is not the house's (`CALM` in `paint.py`). A house with both colours gets their middle, the nearest
+  to what the eye saw (11.4 off in Lab on average, the street's alone 13.2, the air's 15.3, any other house's 18).
 - `of_its_size`: no works hall, block or school as a wooden cottage, whatever the rest says.
 - What a photograph saw goes to a house's neighbours only if it is a colour of that stuff (`usual`): white silicate brick seen in the shade
   is dark blue there.

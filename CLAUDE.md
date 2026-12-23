@@ -2062,6 +2062,8 @@ asks that, and a plain Pärnu page asks for none of its files.
   `houses.py` again, never a colour in the game). The four within 45 m of an Audru lap stay the map's. A long block of flats has its
   stairs on one side, a door every 14 m (`further` in houses.js, `hTwo` in its program), and its balconies on the other. The made-up fronts
   along the main roads (`roadfronts.js`) are not built under them.
+  Its new houses go by their streets' detail plans (`tools/prn/plans.txt`) and every house by the building register and its own paint off the slanted
+  air photos (23 Dec 2026; Martin, of Tartu's: "same approach could be done for other cities as well?"; `tools/tartu/README.md`, "New houses").
   Kerbs and pavements are measured from the 2023 laser flight (`town/walks/`, a file a map square) and lift a car by what is drawn, from Papsaare to the end of
   Raeküla; none within 350 m of Audru's laps: `node tools/tartu/walks-test.mjs city=parnu`. A place whose kerbs are made by hand is a circle in
   `HAND` of `tools/tartu/frame.py`.

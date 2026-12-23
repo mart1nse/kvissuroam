@@ -1,0 +1,55 @@
+# What Pärnu's detailed plans (detailplaneeringud) ask of the houses along a street, for the houses of this century that no street
+# photograph shows (tools/tartu/houses.py new_house with CITY=parnu; how old a house is: ages.json.gz). Read on 23 Dec 2026
+# (Martin, of Tartu's: "check perhaps detailplaneerings ... and let that guide the architecture", then "same approach could be done
+# for other cities as well?"); what no plan was found for is by what the Land Board's slanted photographs of 2023 and 2024 show there.
+# streets: a kind and its share ...   (`all` before them: no house of the street is older than the plan, so also those the map of
+# 2003 has already). A house with a flat roof, or whose own windows a photograph showed, is never the pitched-roof plaster villa.
+# A street that stands in no line takes the general rule: contemporary plaster with a second material, before some 2009 also
+# plastered houses with a pitched roof.
+
+# Rääma's new end by Madara and Kaevu: white boxes of two storeys, low hipped bungalows beside them
+Madara tn: all funkis 100
+Kaevu tn, Humala tn, Tulika tn, Tihniku tn, Hariduse tn: plaster 56 funkis 44
+# Rääma's small streets of the nineties and after (Karikakra to Tikri), one and a half storeys under steep tin roofs, pale plaster and boards
+Karikakra tn, Nelgi tn, Kibuvitsa tn, Kreegi tn, Mureli tn, Mündi tn, Sireli tn, Tikri tn, Pähkli tn, Kirsi tn: plaster 46 modernwood 28 funkis 26
+# Rääma between its timber houses. Rääma tn 38 (2025): facades of boards, plaster and glass, roofs of 0 to 15 or 30 to 45 degrees;
+# Rääma tn 19a: light tones, small flats of two and three storeys
+Rääma tn, Oja tn, Rohu tn, Roheline tn, Lille tn, Lubja tn, Kitse tn, Kadri tn, Mihkli tn, Voorimehe tn, Turu tn, Piiri tn, Ilvese tn, Allika tn, Nurme tn, Hobuse tn, Tamme tn, Timuti tn, Pirni tn, Mäe tn, Kuu tn, Õuna tn, Lina tn, Ploomi tn, Tähe tn, Jakobi tn, Telliskivi tn: modernwood 40 funkis 34 plaster 26
+
+# the resort. Esplanaadi 32 and 34, Mere pst 8: smooth plaster, brick and imitations not allowed, flat roofs and terraces, two
+# storeys and a smaller third; Seedri's new houses among the best of their time
+Seedri tn, Mere pst, Ranna pst, Supeluse tn, Esplanaadi tn, Lõuna tn, Suvituse tn, Side tn, Remmelga tn, Kuuse tn, Tulbi tn, Papli tn, Auli tn, Kajaka tn: funkis 84 plaster 16
+# the old town and the streets round it: plaster, no timber played
+Pikk tn, Lai tn, Aida tn, Kuninga tn, Ringi tn, Aia tn, Väike-Kuke tn, Rüütli tn, Hommiku tn, Vee tn, Õhtu tn: funkis 72 plaster 28
+# Ülejõe and the streets towards Mai, new ones between the timber and the villas
+Aisa tn, Karja tn, Karusselli tn, Suur-Kuke tn, Väike-Posti tn, Suur-Posti tn, Kanali tn, Karjamaa tn, Suur-Veski tn, Kooli tn, Pardi tn, Suur-Sepa tn, Kalamehe tn, Vikerkaare tn, Liiva tn, Pilli tn, Vesiroosi tn: funkis 50 plaster 28 modernwood 22
+# Tammsaare pst 39 (2026), Villa and Tiiru round it: contemporary, plaster with stone, wood or sheet, roofs of 0 to 35 degrees, houses in a park
+A. H. Tammsaare pst, Villa tn, Tiiru tn, Mai tn, Papiniidu tn, Suur-Jõe tn, Riia mnt, Metsa tn, Kastani põik, Ruudu tn, Niidu tn, Pae tn: funkis 90 plaster 10
+
+# Tammiste and the river's bank by Vesikaare and Vesikupu, boxes on the canals and wide bungalows
+Kaasiku tn, Lepiku tn: all funkis 100
+Vesikaare tee, Vesikupu tee, Vesiroosi tee, Vesiranna tee, Pilliroo tn, Nurmenuku tn, Pääsusilma põik: all funkis 82 plaster 18
+Kullerkupu tn, Pääsusilma tn, Sinilille tn, Kasteheina tn, Karukella tn, Piibelehe tn, Kuremõõga tn, Uuemetsa tee, Mesika tn, Mesika põik: all plaster 62 funkis 38
+# Soovikusalu (2019): wood and plaster, no imitations nor bare logs, gables of 35 to 45 degrees
+Tammiste tee: plaster 40 modernwood 30 funkis 30
+
+# Raeküla: private houses of every roof in the pine wood, plaster and boards
+Karu tn, Merimetsa tn, Harju tn, Viru tn, Lehola tn, Haraka tn, Tarva tn, Uku põik, Männimetsa tee, Kalevi pst: funkis 40 plaster 38 modernwood 22
+
+# Papsaare. Mõrra 17 (2020): pastel muted walls, stone and wood, two storeys, no log houses, roofs of 2 to 10 degrees; Silla 22 (2025): "ei
+# ole välja kujunenud ühtset arhitektuurset joont", gables of 30 to 50, plaster, stone, wood; Elu tee 38 (2025): gables of 30
+# to 45, wood, brick, stone, plaster, no bare logs, no sheet or plastic; Kullimänniku tee 1 (2025): 0 to 45, no imitations
+Puraviku tee, Sirmiku tee, Heiniku tee, Pilviku tee, Mampli tee, Linavästriku tee, Nurmiku tee, Pääsu tee: all plaster 42 funkis 34 modernwood 24
+Elu tee, Angervaksa tee, Muuluka tee, Helmika tee, Kotka tee, Elise tee, Leevikese tee: funkis 46 plaster 26 modernwood 28
+Kasteheina tee, Niidu tee, Jõesuudme tee: all funkis 100
+Mõrra tn, Kesk tn, Tallinna mnt, Haapsalu mnt, Maarja tn, Mardi tn, Merekalda tn, Kahva tee, Papsaare põik, Vahe tn, Rahu tn, Luha tn, Vana-Sauga tn, Rõugu tn, Peetri tn: funkis 44 plaster 32 modernwood 24
+
+# Sauga's edge: long low houses of one storey under dark roofs of 20 to 30 degrees, white or red boards and plaster
+Suvilate tee, Helmiku tee, Sõnajala tee, Tulika tee, Soobli tee, Naaritsa tee, Mägra tee, Palmimetsa tee: funkis 56 modernwood 44
+Maagi tn, Terase tn, Kroomi tn, Kulla tn, Pronksi tn, Ehitajate tee: funkis 100
+Nigula tee, Tiigi tn, Lõo tn: funkis 50 plaster 26 modernwood 24
+
+# Paikuse (general plan 2012, Uue-Jakobi, Silla, Seljametsa): wood or plaster, gables of 20 to 45 degrees, no bare logs, no imitations;
+# Pulga tee's and Viigi's houses white boxes and low roofs among pines
+Pulga tee, Viigi tee, Haaviku tee: all funkis 88 modernwood 12
+Reiu tee, Reiujõe tee: plaster 40 modernwood 36 funkis 24

@@ -64,6 +64,7 @@ const settle = async (p, ms = 1500) => { await sleep(300); await until(p, () => 
 const CITIES = ['tartu', 'tallinn', 'parnu'];
 async function page(name, { viewport = { width: 1200, height: 700 }, store = {} } = {}) {
   const ctx = await b.newContext({ viewport });
+  ctx.setDefaultTimeout(120000);      // (two pages with the city's look drawn in software: a click waits for the page's next frames, and for the page after it)
   const p = await ctx.newPage();
   p.errs = []; p.reqs = [];
   p.on('pageerror', (e) => p.errs.push(String(e.message).slice(0, 300)));

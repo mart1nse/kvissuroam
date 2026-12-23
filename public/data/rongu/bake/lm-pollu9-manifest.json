@@ -1,0 +1,12 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 263648,
+ "hash": "cc2ca25fc3d2",
+ "triangles": {
+  "house": 4308,
+  "garage": 2722,
+  "fence": 2358,
+  "corner": 270
+ }
+}

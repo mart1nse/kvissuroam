@@ -5,7 +5,7 @@
 import { addHouseColours } from '../streetkit.js';
 
 const about = (x, z, tx, tz, half) => ({ a: [x - tx * half, z - tz * half], b: [x + tx * half, z + tz * half] });
-const LINNUS = [-9648.63, 12966.23, -0.34125, -0.93997], LAVA = [-8552.1, 13365.95, 0.97862, -0.20565], KEVILI = [-9345, 13600, 0.264, 0.9645];
+const LINNUS = [-9648.63, 12966.23, -0.34125, -0.93997], LAVA = [-8552.1, 13365.95, 0.97862, -0.20565], KEVILI = [-9345, 13600, 0.264, 0.9645], VAHE = [-8160, 13728, 0.8825, -0.4704], POLLU = [-8200, 13690, -0.6821, 0.7312], PARGI = [-8250, 13555, 0.5135, 0.8581];
 
 export const MARKS = [
   { file: 'kirik', dir: 'rongu', ...about(-8537.58, 14103.15, 0.1865, 0.9825, 11), y: 31.3, near: 700 },
@@ -13,6 +13,10 @@ export const MARKS = [
   { file: 'lava', dir: 'rongu', ...about(...LAVA, 7), y: 40.7, near: 420 },
   { file: 'coop', dir: 'rongu', a: [-8333.4, 14063.85], b: [-8320.25, 14050.15], y: 32.12, near: 320 },         // (the Konsum's front to its car park)
   { file: 'kevili', dir: 'rongu', ...about(...KEVILI, 30), y: 22.1, near: 900 },                                       // (36 m high in open fields: seen from the highway a long way off)
+  // the houses Martin showed in pictures of his own (tools/rongu/blender/places.py)
+  { file: 'vahe', dir: 'rongu', ...about(...VAHE, 20), y: 38.3, near: 300 },
+  { file: 'pollu9', dir: 'rongu', ...about(...POLLU, 20), y: 39, near: 300 },
+  { file: 'pargi7', dir: 'rongu', ...about(...PARGI, 20), y: 44, near: 300 },
 ];
 
 // a box in a landmark's own frame, u0 to u1 along its front and v0 to v1 out from it, turned by `turn` about its middle
@@ -38,6 +42,10 @@ export function ronguWorld(world) {
   addHouseColours(world.walls, '-14_22', -9760, 13280, [
     { base: 2216, x: -9385.9, z: 13610, wall: 0xe6b64a, reach: 60, hide: true }, { base: 2211, x: -9343, z: 13598, wall: 0xe6b64a, reach: 40, hide: true },     // (KEVILI's hall and its tower)
   ]);
+  addHouseColours(world.walls, '-12_22', -8480, 13280, [
+    [3820, -8167.9, 13729.3], [3823, -8180.3, 13720.5], [3834, -8148.6, 13737],                                                                                 // (Vahe tn 8, its barn and its shed)
+    [3849, -8206.3, 13698.5], [3926, -8195.4, 13687.9], [4381, -8229, 13553.6], [4307, -8214.4, 13542.3], [4431, -8287.5, 13569.5],                // (Põllu tn 9 and its garage; the old timber house and barn at Pargi tn 7a; the substation)
+  ].map(([base, x, z]) => ({ base, x, z, wall: 0xd9c9aa, reach: 16, hide: true })));
   world.addClearing({ x0: -9400, z0: 13530, x1: -9255, z1: 13720, test: (x, z) => SILOS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 2.5) });       // (the laser flight took some silos' tops for trees)
   const prev = world.signSkip;                             // (the Coop's own front: not the map's sign and shop kit as well)
   world.signSkip = (x, z) => Math.hypot(x + 8344, z - 14042) < 24 || (prev ? prev(x, z) : false);

@@ -24,6 +24,7 @@ S, W, C = 640, 160, 4
 def cut():
     meta = json.load(open(os.path.join(frame.DATA, 'meta.json')))['sector']
     G0 = meta['grid0']
+    squares = frame.SQUARES if frame.TOWN else [k[:2] for k in meta['list'] if frame.mine(k)]
     raw = gzip.decompress(open(os.path.join(TOWN, f'{CITY}-greens.bin'), 'rb').read())
     w, h = struct.unpack('<2H', raw[:4])
     grid = np.frombuffer(raw[4:], 'uint8').reshape(h, w)
@@ -44,9 +45,14 @@ def cut():
         o = end
     folder = os.path.join(frame.DATA, 'green')
     os.makedirs(folder, exist_ok=True)
-    for f in os.listdir(folder): os.remove(os.path.join(folder, f))
-    files, bare, total = [], [], 0
-    for sx, sz, *_ in meta['list']:
+    # (a town at the end of a city's road, or the city, has its squares in the same folder and list)
+    at, theirs = os.path.join(folder, 'list.json'), dict(files=[], bare=[])
+    not_mine = lambda n: not frame.mine(tuple(int(v) for v in n.split('_')))
+    if os.path.exists(at): theirs = {k: [n for n in v if not_mine(n)] for k, v in json.load(open(at)).items()}
+    for f in os.listdir(folder):
+        if f[:-4] not in theirs['files']: os.remove(os.path.join(folder, f))
+    files, bare, total = theirs['files'], theirs['bare'], 0
+    for sx, sz in squares:
         z = np.zeros((W, W), 'uint8')
         a, b = round((G0 + sx * S - X0) / C), round((G0 + sz * S - Z0) / C)
         x0, x1, z0, z1 = max(0, a), min(w, a + W), max(0, b), min(h, b + W)

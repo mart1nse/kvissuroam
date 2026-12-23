@@ -23,6 +23,7 @@ import { paintScale } from './paintscale.js';
 import { keepColour, softHex, softStyle } from './pastel.js';
 import { skinned } from './houseskin.js';
 import { DATA } from '../city.js';
+import { townFuel, withTown } from './attached.js';
 
 const NEAR = 400, FAR = 750;
 keepColour('#c2101b', '#d4232c');                    // (the Selver red stays red: src/world/pastel.js)
@@ -38,7 +39,7 @@ const W_B = 340, H_B = 120, W_F = 96, H_F = 248, AW = 1024, AH = 512, FACE_Y = 2
 
 let loading = null;
 export function loadStores() {
-  loading ||= fetch(`${DATA}stores.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  loading ||= withTown(fetch(`${DATA}stores.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null), 'stores.json', townFuel);
   return loading;
 }
 // the dressed stores' signs and pylons, for signs.js to leave out

@@ -4,6 +4,7 @@ house outlines lie on its edges (over a 340 m cell, then house by house), the ne
 import math
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import fft as ft
 from scipy import ndimage as nd
 from photos import W, crop, frames, height, proj, sec, solve, tiles
 
@@ -55,12 +56,18 @@ K_ = 6
 
 def edges_of(im):
     """The picture's edges by the way they run: K_ sheets."""
-    a = np.asarray(im.convert('L')).astype(np.float32)
-    a = nd.gaussian_filter(a, 1.0)
+    a = nd.gaussian_filter(np.asarray(im.convert('L')).astype(np.float32), 1.0, truncate=3.0)
     gy, gx = nd.sobel(a, 0), nd.sobel(a, 1)
-    m = np.minimum(np.hypot(gx, gy), 170)
-    t = np.arctan2(gx, -gy)  # (the way the edge runs)
-    return [m * np.maximum(0, np.cos(t - np.pi * k / K_)) ** 8 + m * np.maximum(0, -np.cos(t - np.pi * k / K_)) ** 8 for k in range(K_)]
+    m2 = gx * gx + gy * gy
+    m = np.sqrt(m2)
+    k_ = np.minimum(m, 170) / np.maximum(m2, 1e-6) ** 4
+    out = []
+    for k in range(K_):                                        # (the way the edge runs: (-gy, gx); its cosine to the sheet's way, to the eighth)
+        c = -gy * np.float32(math.cos(np.pi * k / K_)) + gx * np.float32(math.sin(np.pi * k / K_))
+        c *= c
+        c *= c
+        out.append(k_ * c * c)
+    return out
 
 
 def match(im, lines, reach, soft=0, fine=None):
@@ -82,7 +89,8 @@ def match(im, lines, reach, soft=0, fine=None):
         for i in sel:
             d.line([tuple(lines[i][0]), tuple(lines[i][1])], fill=int(255 * np.cos(q[i]) ** 4))
         m = nd.gaussian_filter(np.asarray(m).astype(np.float32), 0.9)
-        F = F + np.fft.irfft2(np.fft.rfft2(g) * np.conj(np.fft.rfft2(m)), g.shape)
+        q = [ft.next_fast_len(n, True) for n in g.shape]
+        F = F + ft.irfft2(ft.rfft2(g, q) * np.conj(ft.rfft2(m, q)), q)
     if np.isscalar(F):
         return 0, 0, 0.0, 0.0
     F = np.roll(F, (reach, reach), (0, 1))[: 2 * reach + 1, : 2 * reach + 1]

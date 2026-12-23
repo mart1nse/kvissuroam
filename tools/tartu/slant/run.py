@@ -1,9 +1,11 @@
-"""The real fronts of Tartu's new houses, read off the slanted air photographs into tools/tartu/slant.json.gz for houses.py (23 Dec
-2026; Martin, of Kvissentali: "the architecture ... is more funk style"). A cell of 300 m takes about a minute and half a gigabyte
+"""The real fronts of a city's new houses, read off the slanted air photographs into its slant.json.gz (frame.py OWN) for houses.py (23 Dec
+2026; Martin, of Kvissentali: "the architecture ... is more funk style"). A cell of 300 m takes about half a minute and half a gigabyte
 of tiles, which go as they get old.
 
     TT=/tmp/tt python3 tools/tartu/slant/run.py cells 0 3      (process 0 of 3; the cells with the most new houses first; those the file has are left)
     TT=/tmp/tt python3 tools/tartu/slant/run.py pack           (what the cells say, into the file)
+    CITY=parnu TT=/tmp/pt python3 tools/tartu/slant/run.py cells 0 3 at=1200,3400      (another city; at= the one cell with that place in it, a try first)
+    ... cells 0 3 every                                         (all houses of the cells, not only this century's: what a town with few street photographs has)
 
 A house in the file: k its square, b its base (cm), x, z, its wall's and its second stuff's colour, and w: a wall's number in
 walls_of, its length, its openings and its panels, each [from, to along the wall, foot, head over the sea], cm."""
@@ -23,20 +25,20 @@ import numpy as np
 from PIL import Image
 from shapely.geometry import Point, Polygon
 from shapely.strtree import STRtree
-from photos import HERE, TMP
+from photos import TMP, W
 from read import read
 from straight import walls_in
 
 CELL, CELLS = 300, os.path.join(TMP, 'cells')
-FILE = os.path.join(HERE, '..', 'slant.json.gz')
+FILE = os.path.join(W.frame.OWN, 'slant.json.gz')
 
 
-def new_houses():
-    """The footprints of the houses of this century (ages.json.gz), sheds apart."""
-    ages = {i: a for a, l in enumerate(json.load(gzip.open(os.path.join(HERE, '..', 'ages.json.gz')))) for i in l}
+def new_houses(every=False):
+    """The footprints of the houses of this century (ages.json.gz), or of every house, sheds apart."""
+    ages = {} if every else {i: a for a, l in enumerate(json.load(gzip.open(os.path.join(W.frame.OWN, 'ages.json.gz')))) for i in l}
     out = []
-    for q in json.load(open(os.path.join(TMP, '..', 'w', 'etak.json'))):
-        if ages.get(q['etak_id'], 0) > 2 and q['tyyp'] not in ('20', '30', '40') and len(q['ring']) > 3:
+    for q in W.frame.etak():
+        if (every or ages.get(q['etak_id'], 0) > 2) and q['tyyp'] not in ('20', '30', '40') and len(q['ring']) > 3:
             p = Polygon(q['ring'])
             if p.area >= 40:
                 out.append(p if p.is_valid else p.buffer(0))
@@ -55,8 +57,8 @@ def packed(p):
     return d, b.getvalue(), np.packbits(seen), pic.shape, cos, foot, top
 
 
-def cells(me, of):
-    G = new_houses()
+def cells(me, of, at=None, every=False):
+    G = new_houses(every)
     n = defaultdict(int)
     for p in G:
         n[(int(p.centroid.x // CELL), int(p.centroid.y // CELL))] += 1
@@ -64,7 +66,7 @@ def cells(me, of):
     want = lambda h: any(G[i].distance(Point(h[3][0], h[3][2])) < 1 for i in tree.query(Point(h[3][0], h[3][2]).buffer(1)))
     known = Counter((int(h['x'] // CELL), int(h['z'] // CELL)) for h in held())
     os.makedirs(CELLS, exist_ok=True)
-    for c in sorted((c for c in n if n[c] > 2), key=lambda c: (np.hypot(c[0] * CELL + 150, c[1] * CELL + 100) > 700, -n[c]))[me::of]:  # (Kvissentali first)
+    for c in [tuple(int(v // CELL) for v in at)] if at else sorted((c for c in n if n[c] > 2), key=lambda c: -n[c])[me::of]:
         f, t = f'{CELLS}/{c[0]}_{c[1]}.pkl', time.time()
         if os.path.exists(f) or known[c] * 3 > n[c]:
             continue
@@ -109,7 +111,8 @@ def said(f):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'cells':
-        cells(int(sys.argv[2]), int(sys.argv[3]))
+        at = next((a[3:].split(',') for a in sys.argv[4:] if a.startswith('at=')), None)
+        cells(int(sys.argv[2]), int(sys.argv[3]), at and [float(v) for v in at], 'every' in sys.argv[4:])
     else:
         files = sorted(glob.glob(CELLS + '/*.pkl'))
         with ProcessPoolExecutor(3) as ex:

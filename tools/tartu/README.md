@@ -51,7 +51,7 @@ A house of this century is no old one: without a photograph the rules gave Kviss
   hundred. Read by hand from the register (`info.raad.tartu.ee`). A new plan is a line there.
 - `python3 tools/tartu/slant/run.py cells 0 3` (and `1 3`, `2 3`), then `pack`: every new house's walls cut out of the Land Board's
   slanted air photographs (up to four ways), laid straight, tied to the house's own corners and read: the wall's colour, its
-  second stuff's, the openings and the panels in metres, into `slant.json.gz` (no picture kept). A cell of 300 m is a minute or two;
+  second stuff's, the openings and the panels in metres, into `slant.json.gz` (no picture kept). A cell of 300 m is half a minute;
   the cells with the most new houses first, those not read yet fall to the composed fronts.
 - `funkis.py`: the kind `funkis` (14), the modern plain house. Its front is a list of plates, not rows of windows: `from_photo` tidies
   what the photographs showed (floors in line, bays alike in a block of flats), `compose` makes one up by the house's size, use and
@@ -62,7 +62,14 @@ A house of this century is no old one: without a photograph the rules gave Kviss
 
 In the game a plate is a rectangle on the wall (`plateOf` in `houses.js`; the last section of a square's file, there only where a square has
 some) drawn by the same program, and near the car the Blender parts over it: `slab`, `rail`, `sill`, `shelf`, `fin`, `updown`,
-`pump`, `flue`. Tartu's alone: another city's page has none of the lines in its program (`NEW`).
+`pump`, `flue`.
+
+The other Estonian cities the same way (Martin, the same day: "same approach could be done for other cities as well?"): `CITY=parnu`,
+`rapla` or `tallinn` before each tool, and the three files lie beside that city's `looks.txt` (`OWN` in `frame.py`: `tools/prn`, `tools/rpl`,
+`tools/tln`). A file that is not there is not asked: a city without `ages.json.gz` has its houses as before. The old maps are the whole
+country's in the same colours; the slanted flights of 2023 and 2024 are of one camera in all of them, Tallinn's own of May 2024 of another
+(`LENS_BIG` in `slant/photos.py`). Try one cell first: `run.py cells 0 1 at=x,z every`, then `read.py` draws what it read. `every` reads the old houses
+too, for hardly more time: lining the photograph up is most of it.
 
 ## What draws them
 

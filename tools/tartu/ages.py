@@ -1,9 +1,10 @@
-"""When Tartu's houses were built, into tools/tartu/ages.json.gz: five lists of the Land Board's house numbers (etak_id), before 1950,
+"""When a city's houses were built, into its ages.json.gz (Tartu's in tools/tartu, frame.py OWN): five lists of the Land Board's house numbers (etak_id), before 1950,
 1950 to 1980, 1980 to 2003, 2003 to 2009, after (23 Dec 2026; Martin: "check perhaps detailplaneerings ofr tartu areas and let
 that guide the architecture"). A house stands in a list by the first of the Land Board's old maps its footprint is on: the Soviet
 1 : 25 000 of about 1950 and 1963, the base map of about 2003, the 1 : 10 000 of 2009 and today's.
 
     TT=/tmp/tt python3 tools/tartu/ages.py      (sources.py first; five maps of 240 pieces each into $TT/maps, some minutes)
+    CITY=parnu TT=/tmp/pt python3 tools/tartu/ages.py      (another city: look at a few of its pieces first, whether its sheets have the same greys)
 
 Two maps say a house's age with an error of a street's width, so an old house is asked for twice: on the 1950 sheet, or in a
 quarter thick with houses there, and on the 1963 one too."""
@@ -17,8 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
-HERE, TMP = os.path.dirname(os.path.abspath(__file__)), os.environ.get('TT', '/tmp/tt')
-E0, N0 = 657800.0, 6477150.0
+from frame import E0, N0, OWN, TT as TMP, etak
 SIZE, PX = 1280, 1.25                                  # (a piece of map: metres, pixels a metre)
 MAPS = ('pk_vr2026', 'pohi_vr', 'pk_vr2009', 'nltopo_c63_25T_uuem', 'nltopo_vanem_25T')
 
@@ -53,7 +53,7 @@ def era(now, c09, c03, c63, c50, thick):
 
 
 def main():
-    rows = json.load(open(f'{TMP}/w/etak.json'))
+    rows = etak()
     by = defaultdict(list)
     for q in rows:
         r = np.array(q['ring'], float)
@@ -97,7 +97,7 @@ def main():
                 return round(float(best), 2)
             cx, cy = [int(np.clip(v, 0, 1599)) for v in p.mean(0)]
             out[era(*[share(*s) for s in sheets], round(float(thick[cy, cx]), 2))].append(name)
-    with open(os.path.join(HERE, 'ages.json.gz'), 'wb') as f:
+    with open(os.path.join(OWN, 'ages.json.gz'), 'wb') as f:
         f.write(gzip.compress(json.dumps([sorted(l) for l in out], separators=(',', ':')).encode(), 9, mtime=0))
     print('before 1950, to 1980, to 2003, to 2009, after:', [len(l) for l in out])
 

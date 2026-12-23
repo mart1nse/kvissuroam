@@ -97,9 +97,18 @@ else:
     HAND = []
     OLD = (1590.0, 2790.0, 430.0)                                  # the old town (the town hall square's middle), its pavements slabs where nothing says
 
+# what a city knows of its new houses (README, "New houses"): ages.json.gz, plans.txt, slant.json.gz. A file that is not there is not asked
+OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln')[CITY]) if CITY != 'tartu' else HERE
+
 # what sources.py takes of the country: the squares and a street more round them, W, S, E, N
 _x, _z = [k[0] for k in SQUARES], [k[1] for k in SQUARES]
 BOX = (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
+
+
+def etak():
+    """The Land Board's houses as sources.py wrote them (in TT itself, or in its folder w)."""
+    f = os.path.join(TT, 'etak.json')
+    return json.load(open(f if os.path.exists(f) else os.path.join(TT, 'w', 'etak.json')))
 
 
 def lap():

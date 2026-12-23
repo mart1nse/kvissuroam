@@ -1,5 +1,5 @@
-"""The Land Board's slanted air photographs over Tartu (fotoladu.maaruum.ee, flights of 2023 and 2024, 4 to 8 cm a pixel), each with
-its camera: solved from the four ground corners the site gives, on the map's own ground, for the flight's one focal length. The
+"""The Land Board's slanted air photographs (fotoladu.maaruum.ee, flights of 2023 and 2024, 4 to 8 cm a pixel), each with
+its camera: solved from the four ground corners the site gives, on the map's own ground, for the lens it was taken with (LENS). The
 photographs are read a tile at a time into $TT/slant and never go into the build. Used by walls.py and read.py here."""
 
 import functools
@@ -19,8 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 import walls as W  # noqa: E402
 
-E0, N0 = 657800.0, 6477150.0  # (the game's zero, L-EST97)
-TMP = os.environ.get('TT', '/tmp/tt') + '/slant'
+E0, N0 = W.frame.E0, W.frame.N0  # (the game's zero, L-EST97: the city's, CITY)
+TMP = os.path.join(W.frame.TT, 'slant')
 T = Transformer.from_crs(3301, 4326, always_xy=True)
 TB = Transformer.from_crs(4326, 3301, always_xy=True)
 HOST = 'https://fotoladu.maaruum.ee/'
@@ -34,6 +34,9 @@ def curl(url):
     return b''
 
 
+LENS, LENS_BIG = 18843.0, 38831.0 / 2  # (px; the same in every flight of 2023 and 2024 looked at, in Tartu, Parnu, Rapla and Tallinn)
+
+
 def frames(x, z):
     lon, lat = T.transform(E0 + x, N0 - z)
     h = curl(f'{HOST}api.php?B={lat}&L={lon}&azimuthmin=0&azimuthmax=360&div=X').decode('utf8', 'replace')
@@ -41,7 +44,10 @@ def frames(x, z):
     for m in re.finditer(r"pilt\('(\d+)','([^']+)','\d','[^']*','(\d+)',(\d+),[\d.]+,[\d.]+,([\d.,]+?),(\d+),", h):
         c = [float(v) for v in m[5].split(',')]
         if len(c) == 8:
-            out.append(dict(name=m[2], w=int(m[3]), h=int(m[4]), g=[TB.transform(c[i], c[i + 1]) for i in (0, 2, 4, 6)], alt=int(m[6])))
+            w, h, lens = int(m[3]), int(m[4]), LENS
+            if w > 10000:  # (Tallinn's flight of May 2024 with a camera of 150 megapixels: taken at half its size, as sharp as the others)
+                w, h, lens = w // 2, h // 2, LENS_BIG
+            out.append(dict(name=m[2], w=w, h=h, F=lens, g=[TB.transform(c[i], c[i + 1]) for i in (0, 2, 4, 6)], alt=int(m[6])))
     return out
 
 
@@ -82,7 +88,6 @@ def solve_flat(f):
     return dict(R=Ro.from_rotvec(q[:3]).as_matrix().tolist(), C=q[3:6].tolist(), f=q[6], err=math.sqrt(2 * best.cost / 8))
 
 
-F0 = 18843.0
 TD = os.path.join(TMP, 'tiles')
 sec = functools.lru_cache(40)(W.load)
 
@@ -110,7 +115,7 @@ def solve(f):
 
     def res(q):
         p = (P - q[3:6]) @ Ro.from_rotvec(q[:3]).as_matrix().T
-        return (p[:, :2] / p[:, 2:] * F0 - px).ravel()
+        return (p[:, :2] / p[:, 2:] * f['F'] - px).ravel()
 
     r = least_squares(res, [*v0, *C0], x_scale=[0.01, 0.01, 0.01, 100, 100, 100])
     R = Ro.from_rotvec(r.x[:3]).as_matrix()
@@ -127,7 +132,7 @@ def solve(f):
 
 def proj(f, P):
     p = (np.asarray(P, float) - f['C']) @ f['R'].T
-    return np.stack([p[..., 0] / p[..., 2] * F0 + f['w'] / 2, p[..., 1] / p[..., 2] * F0 + f['h'] / 2], -1)
+    return np.stack([p[..., 0] / p[..., 2] * f['F'] + f['w'] / 2, p[..., 1] / p[..., 2] * f['F'] + f['h'] / 2], -1)
 
 
 def tiles(f, boxes, down):

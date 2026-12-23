@@ -53,12 +53,12 @@ function shellY(u, v) {
 }
 
 // the singers' steps, the terrace behind them out to the bridge, and the stand under the arch
-const [SR, SY, SN, SV] = S.stand, FRONT = S.r0 + S.run * 8, TOP = S.r0 + S.run * (S.y.length - 1), RISE = S.y[1] - S.y[0];
+const [SR, SY, SN] = S.stand, HALF = Float32Array.from(S.half), FRONT = S.r0 + S.run * 8, TOP = S.r0 + S.run * (S.y.length - 1), RISE = S.y[1] - S.y[0];
 function stepsY(u, v) {
   const q = Math.abs(v), a = u - S.c, r = Math.sqrt(a * a + v * v);
   if (r < S.r0 - 0.9) return -Infinity;
   const n = Math.sqrt(u * u + v * v);
-  if (r >= SR && q < SV && r < SR + S.run * SN) return SY + RISE * Math.max(0, Math.min(SN - 1, (r - SR) / S.run - 0.25));
+  if (r >= SR && r < SR + S.run * SN && q < HALF[Math.floor((r - SR) / S.run)]) return SY + RISE * Math.max(0, Math.min(SN - 1, (r - SR) / S.run - 0.25));
   if (r >= TOP) {
     if (u > 2.9 ? n < read(PODIUM, Math.atan2(q, u) * DEG) : q < 27.05) return S.terrace;
     return -Infinity;

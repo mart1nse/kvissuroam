@@ -117,8 +117,9 @@ q="fin=1&city=tartu"` (and `touch`).
 
 `<python with bpy> tools/tartu/blender/laululava.py` (3 s) writes the models (`public/data/tartu/bake/laululava.bin`) and the numbers a car meets
 (`src/world/tartu/laululavaplan.json`). Everything is in the arch's own frame (u away from the benches, v to the right, y the map's height); its roof
-is a polynomial of the laser's points, its rows, walls and edges are tables read from them. What no air photo shows is a guess: the arch's
-underside (panels) and the walls under it. `tools/bakelab.html?city=tartu&fin=1&name=tartu/bake/laululava&models=shell,hall&ground=0.3`
+is a polynomial of the laser's points, its rows, walls and edges are tables read from them. What no air photo shows (the arch's underside: brown
+boards, light strips, lamp tubes; the stand and the walls under it) is after two photographs from the benches, of 2012 and 2014 (Wikimedia
+Commons, "Tartu Song Festival Grounds"; the boards were painted anew in 2018, their shade since is not known here). `tools/bakelab.html?city=tartu&fin=1&name=tartu/bake/laululava&models=shell,hall&ground=0.3`
 shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q="fin=1&city=tartu"` (and
 `touch`), `node tools/phone-lap-memory.cjs track=laululava q="fin=1&city=tartu"`.
 

@@ -1,6 +1,6 @@
 // Tartu's song festival grounds from Blender (src/world/tartu/laululava.js, behind ?city=tartu&fin=1). On a dev server, a minute:
 //   node tools/tartu/laululava-test.mjs [port=5198]
-// - a car climbs the singers' steps on both sides to the terrace under the arch, and the middle wall stops it;
+// - a car climbs the singers' steps on both sides to the terrace under the arch and round the stand there, and the middle wall stops it;
 // - it goes under the ring bridge between its columns and stands on the deck above; the closed part, the parapets and the houses stop it;
 // - it climbs the benches and the middle way to the back wall; it comes down on the arch and stands on it;
 // - the wheels stand on what is drawn; no tree stands in it; a plain page has the place as it was.
@@ -50,6 +50,9 @@ const drives = (p) => p.evaluate((P) => {
     if (q > 26.8 || (k < 8 && (Math.abs(a) < S.tin + 1.5))) continue;
     look('step', u, v, S.y[k], -0.3, 0.12);
   }
+  const [SR, SY, SN] = S.stand;
+  for (let k = 0; k < SN; k++) for (let v = -S.half[k] + 1; v < S.half[k]; v += 2.7) { const r = SR + S.run * (k + 0.5); look('stand', S.c + Math.sqrt(r * r - v * v), v, SY + (S.y[1] - S.y[0]) * k, -0.3, 0.12); }
+  for (const v of [-15.5, 15.5]) look('behind the stand', 11, v, S.terrace, -0.05, 0.05);
   for (const A of P.arms) for (let t = A.t0 + 4; t < 84; t += 5) { const m = mid(A.s, t); look('deck', ...arm(A.s, t, m.r), m.y, -0.05, 0.05); }
   const B = P.seats;
   B.fans.forEach((F, f) => { for (let i = 1; i < F.y.length; i += 3) for (const [a, b] of F.blocks) {
@@ -63,7 +66,7 @@ const drives = (p) => p.evaluate((P) => {
     under: [ring(-1, 30, 21, 39, 8), ring(1, 49.5, 19, 37, 8)], closed: ring(-1, -20, 20, 40, 6),
     deck: [[-1, 30, m1], [1, 49.5, m2], [-1, -20, m3]].map(([s, t, m]) => { const p = arm(s, t, m.r), r = go(...p, ...p, 0, { y: m.y + 1.5 }); r.deck = m.y; return r; }),
     parapet: ring(1, 49.5, m2.r - 0.6, m2.r + 12, 4, { y: m2.y + 0.6 }),
-    way: go(-34, 0, -104, 0, 22), benches: go(-36, 9, -100, 26, 20), arch: go(0, 2, 0, 3, 0, { y: 34 }), house: go(-8, -69, -34, -69, 8),
+    round: [1, -1].map((s) => go(0, s * 24, 9.5, s * 19, 8, { y: P.steps.terrace + 1.5 })), way: go(-34, 0, -104, 0, 22), benches: go(-36, 9, -100, 26, 20), arch: go(0, 2, 0, 3, 0, { y: 34 }), house: go(-8, -69, -34, -69, 8),
     n, off, trees,
   };
 }, P);
@@ -76,6 +79,7 @@ for (const o of r.under) say(o.left < 0.5 && o.high < 12.4, `under the bridge be
 for (const o of r.deck) say(Math.abs(o.y - o.deck) < 0.4, `on the bridge above ${J(o)}`);
 say(r.closed.left > 8, `stopped where the bridge is closed ${J(r.closed)}`);
 say(Math.hypot(r.parapet.u - P.cc[0], r.parapet.v - P.cc[1]) < 28.6 && r.parapet.y > 13, `held on the bridge by its parapet ${J(r.parapet)}`);
+for (const o of r.round) say(o.left < 1 && Math.abs(o.y - P.steps.terrace) < 0.3, `round the stand's side on the terrace ${J(o)}`);
 say(r.way.y > 19.3 && r.way.u < -88 && r.way.u > -97, `up the middle way between the benches to the pavilion's floor ${J(r.way)}`);
 say(r.benches.y > 20, `up over the benches ${J(r.benches)}`);
 say(r.arch.y > 23 && r.arch.y < 27, `down on the arch ${J(r.arch)}`);

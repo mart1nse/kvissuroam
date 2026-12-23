@@ -30,9 +30,10 @@ class Place:
         if cut: self.walls.append([round(float(q), 2) for q in (*a, *b)])
         return Front(k, A, B, top, lo - 0.5, col, yg=yg, **o)
 
-    def house(self, base, x, z, col=None, hide=False, roof=False):
-        """What the game does with that house of the map: hide it whole, or leave out its roof and the walls the fronts stand on."""
-        Q = M.house(base, x, z, 60)[0]; m = Q.mean(1); self.houses.append(dict(base=base, x=round(float(m[:, 0].mean()), 1), z=round(float(m[:, 2].mean()), 1), wall=col or self.last, **(dict(hide=1) if hide else dict(roof=1) if roof else {})))
+    def house(self, base, x, z, col=None, hide=False, roof=False, r=60, reach=0):
+        """What the game does with that house of the map: hide it whole, or leave out its roof and the walls the fronts stand on.
+        (A number is the house's foot in centimetres: a small one with another of the same number near it gives r and reach, m.)"""
+        Q = M.house(base, x, z, r)[0]; m = Q.mean(1); self.houses.append(dict(base=base, x=round(float(m[:, 0].mean()), 1), z=round(float(m[:, 2].mean()), 1), wall=col or self.last, **(dict(reach=reach) if reach else {}), **(dict(hide=1) if hide else dict(roof=1) if roof else {})))
 
     def roof(self, k, base, x, z, col=0x9a5a48, wall=None, **o):
         self.house(base, x, z, wall, roof=True); return M.roof(k, base, x, z, self.o, col, r=60, **o)

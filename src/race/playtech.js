@@ -378,21 +378,23 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     if (jobs.late()) yield;
     // ================================================================ the stone wall up Vanemuise
     // The map has it as a low grey wall; here it gets its field stone face and its real height: it holds the
-    // hillside, so it is as tall as the ground behind it, stepping down as the street climbs.
-    {
-      const tex = done.wall ? null : facade(8, 0, 2.4, 48, (P) => P.rubble(0, 0, 8, 2.4, 77));
-      if (tex) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    // hillside, so it is as tall as the ground behind it, stepping down as the street climbs. (On the page with TOOME_PREVIEW the
+    // wall and the bank behind it are Blender's, tools/tartu/blender/vanemuise.py: this stands there, the map's whole
+    // line of it, only if that file did not come.)
+    if (!done.wall) {
+      const tex = facade(8, 0, 2.4, 48, (P) => P.rubble(0, 0, 8, 2.4, 77));
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       const S = STONE, dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
       const nx = uz, nz = -ux;                                                    // towards the street
-      const pos = [], uv = [], STEP = 4;
+      const pos = [], uv = [], STEP = 4, len = TOOME_PREVIEW ? 122.9 : S.len;
       const quad = (A, B, y0a, y0b, y1, u0, u1) => {
         const q = [[A, y0a, u0], [B, y0b, u1], [B, y1, u1], [A, y1, u0]];
         for (const j of [0, 2, 1, 0, 3, 2]) { const [pt, y, u] = q[j]; pos.push(pt[0], y, pt[1]); uv.push(u / 8, y / 2.4); }
       };
       let prevTop = null;
-      for (let s = 0; s < S.len; s += STEP) {
+      for (let s = 0; s < len; s += STEP) {
         if (jobs.late()) yield;
-        const s1 = Math.min(S.len, s + STEP), m = (s + s1) / 2;
+        const s1 = Math.min(len, s + STEP), m = (s + s1) / 2;
         const at = (d, n) => [S.a[0] + ux * d + nx * n, S.a[1] + uz * d + nz * n];
         const A = at(s, 0.36), B = at(s1, 0.36), ya = h(...at(s, 1.2)), yb = h(...at(s1, 1.2));
         const behind = Math.max(h(...at(s, -5.5)), h(...at(s1, -5.5)), h(...at(m, -5.5)));     // past the strip kontserdimaja.js levels behind it
@@ -403,7 +405,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
           quad(prevTop > top ? A2 : A, prevTop > top ? A : A2, Math.min(prevTop, top), Math.min(prevTop, top), Math.max(prevTop, top), 0, 0.72);
         }
         const [cx, cz] = at(m, 0);
-        if (!done.wall) p.box(s1 - s + 0.06, 0.12, 0.84, 0x9a9288, cx, top + 0.05, cz, Math.atan2(-uz, ux));
+        p.box(s1 - s + 0.06, 0.12, 0.84, 0x9a9288, cx, top + 0.05, cz, Math.atan2(-uz, ux));
         p.box(s1 - s, 1.0, 0.7, 0x7d766f, cx, top - 0.5, cz, Math.atan2(-uz, ux));
         // the hillside from the back of the wall's top down to the ground 5.5 m behind it (the strip just behind
         // the wall is levelled with the street so that the pavement meets the wall square)
@@ -420,7 +422,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.computeVertexNormals();
-      if (tex) extra.push([g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })]);
+      extra.push([g, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })]);
     }
 
     if (jobs.late()) yield;

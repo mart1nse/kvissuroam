@@ -16,6 +16,7 @@ a minute or less each. The same recipe gives the same file.
 | `blender/kadriorg.py` | `.../kadriorg.bin`, `src/world/tln/kadriplan.json` | Kadriorg palace, its gatehouses, forecourt walls, stairs, balustrades, benches and lamps, in the garden's own frame (`kadrimesh.js`); the plan has what the game needs of it: the walls' lines, the terraces' heights, where the balusters and the furniture stand |
 | `blender/vabaduse.py` | `.../vabaduse.bin`, `src/world/tln/vabaplan.json` | Vabaduse väljak itself, off the low laser flights of 2022 and 2023: the Victory Column with the Cross of Liberty, its terrace, stairs, pits and walls, the concrete slabs, the amphitheatre, lamp masts, flags, the stairs up Harju hill; the plan has the floors the wheels stand on, the walls' lines and what stands in copies (`src/world/tln/vabaduseblend.js`; `node tools/tln-vabaduse-test.mjs`) |
 | `blender/vabafronts.py [model ...]` | `.../vabafronts.bin`, its line in `remaster.json` | the houses round it: the City Government, the Art Hall, the grey house, the limestone house up Harju and St John's church, whole; one model by itself goes to `vabafronts-try.bin` |
+| `blender/citywall.py [area ...]` | `.../muur-<area>.bin`, their lines in `remaster.json` | the old town's wall and 17 of its towers, and the walls and round towers of Toompea castle (13 areas, 4 to 180 KB each): `WALLS`, `TOWERS`, `CASTLE` and `ROUND` hold the heights, read off the low laser flights, and what street photographs show (arches in the wall, slits, roofs, the covered walk) |
 
 In the game: `src/world/tln/bake.js` (`askBake` early, `yield* bakedModels(name)` in a queued job, then `bakedMesh` for one of a
 thing and `bakedCopies` for many), `src/world/tiles.js` (`tiled(material, kind)`), and what sets the velodrome's and the start's
@@ -31,6 +32,11 @@ and its roof is laid in tiles over the map's own roof. `blender/place.py` puts a
 the square) and writes the bake and `src/world/tln/remaster.json`: where the place stands, which map houses it covers and which of
 their walls and roofs are hidden, cut or painted in the new front's colour. `src/world/tln/remaster.js` does that in the game and builds the parts in the queue as the
 car comes near, their lamps, ironwork and awnings seen only from near. A new place: a file like `oldtown.py`, and its name.
+
+The town wall is the same with `blender/citywall.py`. What a car meets there stays `src/world/tln/citywalls.js`'s (its pieces are solids alone under the
+switch) and the map's towers', but for the gate tower at the foot of Pikk jalg, whose way is open there as in life. Three towers are part of
+a bigger house in the map: `STANDS` in `tools/tartu/houses.py` leaves their walls and roofs out of it (`houses.py -8_5` after a change). After a
+change to any of it: `node tools/tln-wall-test.mjs` (dev server, a minute).
 
 ## The houses of the whole city
 

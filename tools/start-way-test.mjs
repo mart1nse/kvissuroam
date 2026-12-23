@@ -4,7 +4,7 @@
 // lap running, and the bus must not move (src/race/startlane.js); the same for a car that drove there from elsewhere
 // (src/race/gatezone.js); and out on the lap, away from the line, the standing bus is hit as before.
 // Needs the game served with its server (npm run build && npx wrangler dev --port 8787) and Playwright.
-// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn,tartu] [port=8787] [shots=<folder>]
+// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn,tartu,tapa] [port=8787] [shots=<folder>]
 import { createRequire } from 'module';
 import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -15,10 +15,12 @@ const args = ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '-
 let fails = 0;
 const check = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
 
+// (Tapa's autocross is on Tallinn's map, behind the flag: city=tapa)
+const PAGE = { tapa: 'tallinn&fin=1' };
 const open = async (city, car) => {
   const b = await chromium.launch({ args }), p = await b.newPage({ viewport: { width: 800, height: 450 } });
   p.on('pageerror', (e) => console.log('PAGEERR', city, car, e.message));
-  await p.goto(`http://localhost:${PORT}/?city=${city}&q=low&rich=0&trees=old`);
+  await p.goto(`http://localhost:${PORT}/?city=${PAGE[city] || city}&q=low&rich=0&trees=old`);
   await p.waitForFunction(() => window.__game?.car, null, { timeout: 240000 });
   await p.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
   await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 180000 });
@@ -87,6 +89,11 @@ const WAYS = {
     for (let k = 0; k <= 40; k++) { const t = k / 40, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3; pts.push([0, 1].map((j) => a * pad[j] + b * p1[j] + c * O[j] + d * E[j])); }
     const K = J('pirita').pts, n = K.length;
     return [{ name: 'PIRITA-KOSE', pts: along(K, n - 60, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', put: n - 60, out: along(K, 1400, 1408) }, { name: 'VELODROME', pts: [...pts, ...tun.slice(1)], bus: [tun[0], tun[1]], runs: 'velo' }];
+  },
+  // (from the start straight, where its button puts a car, onto the ring and over the line)
+  tapa: () => {
+    const T = J('tapacross'), C = T.corridor.pts.slice(T.corridor.spawn), join = near(T.pts, ...C.at(-1));
+    return [{ name: 'AUTOCROSS', pts: [...C, ...along(T.pts, join + 3, T.finish + 6)], bus: along(T.pts, T.finish - 8, T.finish - 7), runs: 'rx', put: true, out: along(T.pts, 600, 616) }];
   },
   // (Majoraadi: its button puts a car on the line at once; driven to, the circle round the line does, so the bus stands before
   // that, on the way the stage's first metres point back along)

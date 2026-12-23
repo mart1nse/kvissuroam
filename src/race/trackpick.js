@@ -8,7 +8,9 @@
 import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO } from './circuit.js';
 import RX from './audrurx.json';
 import SM from './raplasm.json';
-import { TALLINN, PARNU, RAPLA, HML, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
+import TAPA_LINE from './tapaline.json';
+import { TAPA_PRACTICE } from './tapapractice.js';
+import { TALLINN, PARNU, RAPLA, HML, TAPA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './stagepath.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
@@ -44,6 +46,8 @@ const rapla = RAPLA_FLAG ? loopPath(RAPLA_LAP.pts, 1000, 60, 1, true, 16) : null
 const smPath = RAPLA_FLAG ? loopPath([...SM.pts.slice(SM.finish), ...SM.pts.slice(0, SM.finish)], 1000, 60, 1, true, 10) : null;
 // Hämeenlinna's Ahvenisto circuit (?fin=1, 20 Dec 2026): the lap crosses itself, the upper road over the lower one
 const ahvenisto = FIN_FLAG ? loopPath(AHVENISTO.pts, 1000, 60, 2) : null;
+// Tapa's autocross track, at the end of Tallinn's Narva maantee (?fin=1, Martin 23 Dec 2026), from its line on
+const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
@@ -55,7 +59,8 @@ export const TRACK_ICON = {
   raadi: `<svg class="trk rd" viewBox="0 0 ${raadi.w} ${raadi.h}" role="img" aria-label="MAJORAADI"><title>MAJORAADI</title><path d="${raadi.d}"/></svg>`,
   // (the drag strip: its quarter mile, the start line across its foot)
   // (the Pirita velodrome's oval, Tallinn: src/race/velolap.js)
-  rx: RAPLA && smPath ? `<svg class="trk" viewBox="0 0 ${smPath.w} ${smPath.h}" role="img" aria-label="SUPERMOTO"><title>SUPERMOTO</title><path d="${smPath.d}"/></svg>`
+  rx: TAPA ? `<svg class="trk" viewBox="0 0 ${tapa.w} ${tapa.h}" role="img" aria-label="TAPA"><title>TAPA</title><path d="${tapa.d}"/></svg>`
+    : RAPLA && smPath ? `<svg class="trk" viewBox="0 0 ${smPath.w} ${smPath.h}" role="img" aria-label="SUPERMOTO"><title>SUPERMOTO</title><path d="${smPath.d}"/></svg>`
     : rxPath ? `<svg class="trk" viewBox="0 0 ${rxPath.w} ${rxPath.h}" role="img" aria-label="RALLYCROSS"><title>RALLYCROSS</title><path d="${rxPath.d}"/></svg>` : '',
   velo: '<svg class="trk vl" viewBox="0 0 1000 1000" role="img" aria-label="VELODROME"><title>VELODROME</title><path d="M330 220H670A280 280 0 0 1 670 780H330A280 280 0 0 1 330 220Z"/></svg>',
   drag: '<svg class="trk dg" viewBox="0 0 1000 1000" role="img" aria-label="ÜLENURME"><title>ÜLENURME</title><path d="M500 940L500 60M330 940H670"/></svg>',
@@ -80,6 +85,8 @@ const veloPath = () => {
   return loopPath(pts, 1000, 60, 1, true, 9);
 };
 const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 'VELODROME'], km: '0.333', surface: 'CONCRETE', meta: 'BANKED OVAL', modes: [['', 'TIME ATTACK']], path: veloPath(), loop: true, secs: 3, fmt: (ms) => fmtTime(ms / 1000, 3) };
+// Tapa's autocross (Martin 23 Dec 2026), Tallinn's room's track 'rx': DRIVE with it picked puts the car on its start straight
+export const TAPA_CARD = !TAPA_PRACTICE && tapa && { id: 'rx', name: 'TAPA', rows: ['TAPA', 'AUTOCROSS'], km: (TAPA_LINE.length / 1000).toFixed(2), surface: 'CLAY', meta: 'THE 2023 COURSE · BANKS AND A JUMP', modes: [['', 'TIME ATTACK']], path: tapa, loop: true, secs: 4 };
 // Pärnu's one circuit (?audru=1): the Audru circuit, Porsche Ring, under Toomemägi's id as Pirita-Kose is
 const AUDRU_CARD = AUDRU_FLAG && { id: 'toome', name: 'AUDRU CIRCUIT', rows: ['AUDRU', 'CIRCUIT'], km: (AUDRU.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'PAPSAARE · START ON THE PIT STRAIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: audru, loop: true, secs: 6 };
 // and its rallycross (Martin 8 Dec 2026: "add rallycross to the pärnu garage section as an additional card"): DRIVE with
@@ -93,9 +100,9 @@ const RAPLA_CARD = RAPLA_FLAG && { id: 'toome', name: 'KART', rows: ['RAPLA', 'K
 const SM_CARD = RAPLA_FLAG && { id: 'rx', name: 'SUPERMOTO', rows: ['RAPLA', 'SUPERMOTO'], km: (SM.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL LOOP AND BRIDGE · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: smPath, loop: true, secs: 2 };
 // Hämeenlinna's one track (?fin=1): the Ahvenisto circuit as it was measured, under Toomemägi's id as every city's circuit
 const AHVENISTO_CARD = FIN_FLAG && { id: 'toome', name: 'AHVENISTO', rows: ['AHVENISTO', 'CIRCUIT'], km: (AHVENISTO.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'HÄMEENLINNA · 32 M OF HEIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: ahvenisto, loop: true, secs: 6 };
-export const TRACKS = HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
+export const TRACKS = HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose

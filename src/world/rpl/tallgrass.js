@@ -46,7 +46,7 @@ const F = 9;                                // a tuft's figures while a piece is
 // A piece's tufts into a mesh in the order of their ranks, a tuft in 16 bytes (src/world/packcopies.js; a matrix and a colour
 // were 76), and only those a far piece keeps drawn. list: F plain numbers a tuft, one after another (an array a tuft was
 // 70 thousand small arrays for the collector at Majoraadi)
-function thinned(shape, mat, list) {
+function thinned(shape, mat, list, own = false) {
   const n = list.length / F, ranks = new Float32Array(n), order = new Uint32Array(n), sr = new Float32Array(n), all = copies(n);
   for (let k = 0; k < n; k++) { ranks[k] = rankOf(list[k * F], list[k * F + 2]); order[k] = k; }
   order.sort((a, b) => ranks[a] - ranks[b]);
@@ -55,7 +55,7 @@ function thinned(shape, mat, list) {
     all.put(list[o], list[o + 1], list[o + 2], list[o + 3], list[o + 4], list[o + 5], list[o + 6], list[o + 7], list[o + 8]);
     sr[k] = ranks[order[k]];
   }
-  const im = all.mesh(shape, mat);
+  const im = all.mesh(shape, mat, { own });
   if (THIN.keep < 1) {
     const s = im.userData.sphere;
     im.onBeforeRender = (r, sc_, cam) => {
@@ -102,9 +102,10 @@ function tuftShape(blades, spread = 1, tip = 1, tall = 1) {
 // tint: [r, g, b, amount], the picture's colour drawn towards that hue at its own brightness (Majoraadi's greener grass).
 // tip: how much lighter a blade's tip is than its foot and how much it glows with the sun behind it (1; under 1 the
 // blades sit into the ground's colour, the Audru circuit's); blades: a tuft's blades (10, a phone's 8); tall: their height.
+// own: the blades keep their green where a place's paint goes pastel (src/world/pastel.js: a meadow is not paint).
 // green: only where the picture's ground is not pale (Majoraadi's pale worn verges, the drag strip's pale shoulders beside
 // the runway: blades of their colour stood like frost on them).
-export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false, tint = null, tip = 1, blades = 0, tall = 1 } = {}) {
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false, tint = null, tip = 1, blades = 0, tall = 1, own = false } = {}) {
   const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
   // the ground's colours: asked for first, waited for without holding the frame, decoded off the page
   // (createImageBitmap) and read off a canvas a strip a step (Majoraadi's megapixel read in one go was 10 ms)
@@ -235,7 +236,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         if (jobs.late()) yield;
       }
       if (!list.length) continue;
-      const im = thinned(shape, mat, list);
+      const im = thinned(shape, mat, list, own);
       im.name = 'tall grass'; im.userData.within = WITHIN; im.receiveShadow = LIT;
       group.add(im);
       tufts += list.length / F;

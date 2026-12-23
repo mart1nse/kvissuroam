@@ -7,6 +7,7 @@
 // Rapla's SUPERMOTO lap (src/race/smrules.js, 14 Dec 2026) is judged by the same, with its own course: rxChecker(rules).
 import { AUDRU_RX } from '../src/race/rxrules.js';
 import { SM_RULES } from '../src/race/smrules.js';
+import { TAPA_RX } from '../src/race/taparules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -15,8 +16,9 @@ const NEAR_LINE = 6;             // m: how near the line (along the course) the 
 export function rxChecker(rules) {
 const { newLap, judgeStep, crossed, lapDone, where, FINISH_I, N, RX } = rules;
 // xs, zs: the lap's places 0.1 s apart from the line to the line; pen: the penalty seconds its time carries.
+// yaws, dims: its headings and its car's wheels (raplalimits.js dimsOf), for a course judged by the wheels (src/race/rxwheels.js).
 // '' when it holds, else what is wrong with it.
-function rxCheck(xs, zs, pen = 0) {
+function rxCheck(xs, zs, pen = 0, yaws = null, dims = undefined) {
   const n = xs.length;
   if (n < 50) return 'too short';
   const along = (k) => { const w = where(xs[k], zs[k]); return { d: Math.min(Math.abs(w.i - FINISH_I), Math.abs(w.i - FINISH_I + N), Math.abs(w.i - FINISH_I - N)), w }; };
@@ -28,7 +30,7 @@ function rxCheck(xs, zs, pen = 0) {
     if (Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]) > HOP) return 'a jump';
     // (the line crossed again before the course was driven: the page starts the lap there again)
     if (i > 1 && i < n - 1 && crossed(xs[i - 1], zs[i - 1], xs[i], zs[i]) >= 0 && !lapDone(st)) return 'over the line early';
-    const ev = judgeStep(st, xs[i], zs[i], 0.1);
+    const ev = judgeStep(st, xs[i], zs[i], 0.1, yaws?.[i], dims);
     if (ev?.cancel) return `the lap ends at ${(i / 10).toFixed(1)} s: ${ev.cancel.toLowerCase()}`;
   }
   if (along(n - 1).d > NEAR_LINE) return 'not over the line';
@@ -59,3 +61,5 @@ return { rxCheck, rxLoose };
 }
 export const { rxCheck, rxLoose } = rxChecker(AUDRU_RX);
 export const SM_CHECK = rxChecker(SM_RULES);
+// (Tapa's autocross, Tallinn's room: src/race/taparules.js, 23 Dec 2026)
+export const TAPA_CHECK = rxChecker(TAPA_RX);

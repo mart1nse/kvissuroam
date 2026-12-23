@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { ATTACHED, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -56,6 +56,7 @@ const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(lo
 // keep those options available"): 0 is the full thin mirror again, between the two blended; 0 is what a page opens with since
 // 22 Dec 2026 (he: "in ahvenisto enable tarmac mirror thin").
 const LAP_BOX = [-148, 164, 318, 232].map((v) => v.toFixed(1));   // (the Ahvenisto lap's box, its middle and half its sides, m: the photo as it is there)
+const TAPA_BOX = [13355, 3450, 237, 214].map((v) => v.toFixed(1));   // (Tapa's autocross track inside its outline, tools/tapa/cross/ground.py: its tiles are painted by paint.py there, and are the ground as it is)
 // The park's floor under the trees round the Toomemägi lap (the lap's remaster, TOOME_PREVIEW; Martin, 22 Dec 2026, of the
 // near-black banks by Vallikraavi and Baeri). The air photo has the crowns from above there, pale tops with black gaps
 // between them, and the ground wore that picture. Where it does (the floor mask's alpha on such a page, from
@@ -78,8 +79,8 @@ const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85,
 // (how much of it at a point: what is laid beside the photo by its colours, a pavement's grass strip, asks this)
 export const calmAt = (x, z) => {
   if (!PHOTO_CALM) return 0;
-  const d = Math.hypot(Math.max(0, Math.abs(x - CALM_BOX[0]) - CALM_BOX[2]), Math.max(0, Math.abs(z - CALM_BOX[1]) - CALM_BOX[3])), t = Math.min(1, Math.max(0, (d - 20) / 100));
-  return t * t * (3 - 2 * t);
+  const off = (b) => { const d = Math.hypot(Math.max(0, Math.abs(x - b[0]) - b[2]), Math.max(0, Math.abs(z - b[1]) - b[3])), t = Math.min(1, Math.max(0, (d - 20) / 100)); return t * t * (3 - 2 * t); };
+  return off(CALM_BOX) * (TAPA ? off(TAPA_BOX) : 1);
 };
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 // (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
@@ -161,7 +162,9 @@ const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farF
 // a green deeper than any photographed grass is a lawn (`feL`). Bare ground takes the crushed stone's own picture at three
 // sizes, crumbs near the car and stones of a hand's and a head's size up the banks, and none of the field's litter over it; a
 // lawn is a kept one, without thatch, molehills and flowers. Read only where a pixel is bare. `?earth=0` the ground without.
-const FIN_EARTH = RICH && HML && !(typeof location !== 'undefined' && /[?&]earth=0/.test(location.search));
+// (And the clay, the pale banks and the bare infield of Tapa's autocross track, painted into its tiles by tools/tapa/cross/paint.py)
+const EARTH_BOX = HML ? LAP_BOX : TAPA_BOX;
+const FIN_EARTH = RICH && (HML || TAPA) && !(typeof location !== 'undefined' && /[?&]earth=0/.test(location.search));
 export const FIELD_GLSL = `
 // (1 a wild field; 0 a kept one, a pitch: no bare earth, molehills or flowers)
 float fWild = 1.0;
@@ -641,6 +644,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // brightness, a third of the photo's own look kept. Not round the circuit, whose grass and woods have their own.)
           vec2 lq = max(abs(vWxz - vec2(${CALM_BOX[0]}, ${CALM_BOX[1]})) - vec2(${CALM_BOX[2]}, ${CALM_BOX[3]}), 0.0);
           float offAt = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck);
+          ${TAPA ? `offAt *= smoothstep(20.0, 120.0, length(max(abs(vWxz - vec2(${TAPA_BOX[0]}, ${TAPA_BOX[1]})) - vec2(${TAPA_BOX[2]}, ${TAPA_BOX[3]}), 0.0)));` : ''}
           if (offAt > 0.0) {
             vec3 pc = diffuseColor.rgb, pm = textureLod(map, gPu, uRect.z > 0.0 ? 0.0 : 4.6).rgb;
             const vec3 LF = vec3(0.2126, 0.7152, 0.0722);
@@ -990,13 +994,13 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #ifdef FIN_EARTH
             // (what the tile says lies here: bare ground, how stony, or a lawn; only round the lap)
             float feE = 0.0, feS = 0.0;
-            vec2 feQ = abs(vWxz - vec2(${LAP_BOX[0]}, ${LAP_BOX[1]})) - vec2(${LAP_BOX[2]}, ${LAP_BOX[3]});
+            vec2 feQ = abs(vWxz - vec2(${EARTH_BOX[0]}, ${EARTH_BOX[1]})) - vec2(${EARTH_BOX[2]}, ${EARTH_BOX[3]});
             float feK = (1.0 - smoothstep(20.0, 45.0, max(feQ.x, feQ.y))) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             if (feK > 0.0) {
               float feY = max(dot(gPh.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.01), feG = (gPh.g - 0.5 * (gPh.r + gPh.b)) / feY;
-              feE = feK * (1.0 - smoothstep(0.045, 0.14, feG));
-              feS = 1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY);
-              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));
+              feE = feK * (1.0 - smoothstep(${TAPA ? '0.2, 0.29' : '0.045, 0.14'}, feG));
+              feS = ${TAPA ? 'mix(1.0, 0.55, smoothstep(0.5, 1.1, (gPh.r - gPh.b) / feY))' : '1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY)'};${TAPA ? '        // (clay with stones in it, the pale banks all rubble)' : ''}
+${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));'}
               gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
             }
           #endif
@@ -1131,7 +1135,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
             #ifdef FIN_EARTH
               // (bare ground keeps its own look under the trees, a few needles on it, and no litter lies on a mown lawn)
-              wd *= (1.0 - 0.75 * feE) * (0.25 + 0.75 * max(fWild, wm.r));
+              wd *= (1.0 - ${TAPA ? '1.0' : '0.75'} * feE) * (0.25 + 0.75 * max(fWild, wm.r));
             #endif
             gLitter = min(1.0, wd);
             if (wd > 0.0) {

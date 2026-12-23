@@ -1966,6 +1966,9 @@ piece of it asks that. What is merged here everybody drives in now.
     piece is another one after that: dump and forge it again.
     A house whose windows are to stand deep in it has its map walls left out of the drawing (`BARE` in `src/world/tartu/bare.js`, read by the
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
+    The stone wall down Vanemuise (`vanemuise.py`; Martin, 23 Dec 2026, with street pictures: "just some tweaks to the left hand side barrier coming
+    down vanemuine") stands on the map's own line from end to end, measured on the laser scan. A wall of loose stones is made as it is there: stones
+    thrown big to small and cut half way to their neighbours (`cells`), round within `fine` metres of the car and flat past that (`nearAndFar`).
     The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
     more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
     Tüümian's house, Lai 34's columns and pediments and the white house at the end of Veski (`tyymian.py`, `lai34.py`, `kuperjanovi5.py`; Martin,
@@ -2158,6 +2161,8 @@ of its files. How each tool works: `tools/tln/README.md`.
   `node tools/tln-laulu-test.mjs`). Vabaduse väljak the same way (Martin,
   22 Dec: "add some detail and blender wizardry to vabaduse väljak"; `vabaduse.py`, `vabaplan.json`, `vabaduseblend.js`, `node tools/tln-vabaduse-test.mjs`), its houses and St John's church a place's houses
   (`vabafronts.py`). The airport the same way (`airport.py`, `airportplan.json`, `airportblend.js`, `node tools/airport-test.mjs --fin`), Linnahall (`linnahall.py`, `linnahallplan.json`, `linnahallblend.js`, `node tools/tln-linnahall-test.mjs`), and the seaplane harbour (`lennusadam.py` the hangar, `harbour.py` the ships, quay, pier and square, `harbourplan.json`, `lennusadamblend.js`, `node tools/tln-harbour-test.mjs`: a place that levels a map square writes the square's own steps, `(y - offset) / scale`, not metres), and the TV tower (`tvtower.py`, `teletornblend.js`: only what is drawn, never on a lap, `node tools/tower-glass-test.mjs --fin`). The glass towers on Tartu maantee and Rävala, SKYON with them (newer than the map: `Place.block` gives the car its walls and roof), are `citytowers.py`, on the map houses' own outlines (`walls`, `roofs` there), their glass the picture `panes`; a new tower is a function there. The kart track by Harku lake is `fk.py`, `fkplan.json`, `fkblend.js`. A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
+- The old town's wall, 17 of its towers and Toompea castle's old walls (`citywall.py`, 13 `muur-` areas in `remaster.json`) are drawn over what a car met there
+  before: a height or an arch is a figure in its tables, never a wall in the game. Pikk jalg's gate tower is open (`addFree` in `citywalls.js`): `node tools/tln-wall-test.mjs`.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
   `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
   its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a
@@ -2210,9 +2215,35 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `&r
   (`src/world/attached.js`) bring it and its portal (`src/world/portal.js`: one piece of quads, one program, four uniforms a frame).
 - The town's houses, kerbs, fences and plants are the shared tools' with `CITY=rongu` (`tools/rongu/looks.txt`: a house that looks wrong is
   a line there and `houses.py` again). Church, castle ruins, song stage, the Coop's front and KEVILI's grain terminal are Blender's: `tools/rongu/blender/landmarks.py`,
-  `src/world/rongu/marks.js`. Nothing of it is a map star or a spawn.
+  `src/world/rongu/marks.js`. Its one map star is the bakery's (`STARS` in `src/world/attached.js`; Martin, the same evening: "create poi rõngu pagar"), and the
+  portal is a neon line across the road on both maps (`portalLine` there).
+- A highway in the national map is as wide as its gravel shoulders and bus bays, so the game painted four lanes on two (Martin: "is two wide not
+  four wide"). `tools/attach/highways.py` reads the painted lines off the straightened photo into `<town>-highways.json` and writes the tarmac, the
+  shoulders and every stroke of paint into the squares; a wrong line is mended in that list, never in the game. The laser's kerbs along open
+  country were gravel edges and ditches (`flat` in the list): no painted kerb there, only the measured stones.
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
+
+## Tapa's autocross lap, behind `?fin=1` (23 Dec 2026)
+Martin: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout, the look and feel of the
+whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn&fin=1`, the TAPA button;
+`tools/tapa/cross/README.md` has the frame, the tools in order and the checks.
+- A second track of Tallinn's room (`rx`, as Pärnu's rallycross), its course `src/race/tapacross.json`, its rules `src/race/taparules.js`: 1,415 m of clay,
+  the big outer ring of the in-car recordings. The club writes 1,100 m; he, told so: "not worth shortening".
+- For practice, for now (24 Dec 2026; he: "keep the timing, but show that it is practice mode and do not save lap times as of yet"): `TAPA_PRACTICE` in
+  `src/race/tapapractice.js`. No garage card, no TAPA tab, no lap posted or kept, by the page or by Tallinn's room; the README says what to do when it ends.
+- Its limits go by the wheels (`src/race/rxwheels.js`; he: "4 wheels over edge + 50cm ... the gates and reverse blocks"): +2 s past half a metre, +5 s past 1.5,
+  hidden gates every 10 m, 50 m the wrong way ends the lap. Another gravel lap takes the same by `wheels: { free, step }` in its `rxRules`; Audru's rallycross and
+  SUPERMOTO judge the car's middle as their boards were driven. After any change to the course or the rules: `node tools/tapa-cuts-test.mjs`.
+- A track on no road of the map is drawn on both maps by itself (`strokeTapa` in `src/main.js`).
+- The two map squares under it (21_6, 22_6) are the track's own work: ground picture, heights, trees, plants. A new bake of them runs `paint.py`,
+  `ground.py`, `green.py` and `track-woods.py tapacross` again, and a town's tool that writes a folder anew leaves these two files.
+- Everything beside the clay is a line in the lists of `src/world/tln/tapacross.js` and `tapatyres.js`, by metres along the lap and metres off its middle.
+  The tyres are bodies a car shoves (`addTyreWall`): one that lies over a border costs lap time, `node tools/tapa-cross-test.mjs` holds that none does.
+- His recordings, stills and the slanted photos are for looking at only; no people, no real firm's name; nothing is said or looked up about the training
+  ground beside it.
+- Plants that are to stay a fresh green on a Tallinn page pass the pastel pass by (`own: true` in `tallGrass` and `copies().mesh`): softened,
+  the blades came out frosty white in this light.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

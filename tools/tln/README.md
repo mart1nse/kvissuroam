@@ -129,6 +129,15 @@ the quay's wall and 0.3 m under its setts (`world.onSectorGround`; the car stand
 The pavements of `pave.py` leave the quay out (its outline is the last polygon of `handground.json`).
 Check: `node tools/tln-harbour-test.mjs`, `freeze-profile route=tlnlennu`.
 
+## The TV tower and its garden
+`<python with bpy> tools/tln/blender/tvtower.py` (12 s) writes two files from the numbers `teletorn.js` and `teletornfront.js` have:
+`tvtower.bin`, the round building (panels, windows let into the wall, balcony, slatted saucer, what stands on its roof), the shaft's
+round windows, the collar, deck, lattice and mast, built within 900 m of the car; and `tvgarden.bin`, the entrance walk with its halls
+and the glass wall's frames, the plaza's kiosk, tanker and ambulance, the playground, the café and the flags, built within 450 m.
+Neither on a lap. `src/world/tln/teletornblend.js` sets them down. What a car meets, the panes that break, the lawn roof, the lift, the
+terrace's near detail and the jump are the old files' own: change a shape's place there and in the recipe both.
+Check: `node tools/tower-front-test.mjs --fin`, `node tools/tower-glass-test.mjs --fin`, `freeze-profile route=tlntower`.
+
 ## Street furniture
 
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over

@@ -36,6 +36,7 @@ import { flatPaint } from './culture.js';
 import { glassShards } from '../shards.js';
 import { stats } from '../../stats.js';
 import { TERRACE, TER_OUT, railPieces } from './teletornlift.js';
+import { NOTHING, TT_BLEND, gardenSteps, grassOver } from './teletornblend.js';
 
 const T = [2307.2, -940.2];
 const ZN = -1050, ZS = -958;                 // the gateway's north end (the plaza) and where it meets the podium
@@ -418,7 +419,9 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
 
   // ---- the gateway, the playground, the café, the exhibits, the car park
   function* buildFront() {
-    const p = new Parts(), gl = new Parts(), lawn = new Sheet(), panes = new Panes();
+    // (Blender's walk and garden, ?fin=1: then only the glass, the grass and the car park's lines are made here)
+    const blend = TT_BLEND && (yield* gardenSteps(near, h(T[0], T[1]), T, { shadows }));
+    const p = blend ? NOTHING : new Parts(), gl = new Parts(), lawn = new Sheet(), panes = new Panes();
     gateway(p, gl, lawn, h, false, panes);
     yield;
     // the plaza's end of the hall: the roof slab cantilevered north-west over it, the mural under it, the sign
@@ -469,7 +472,8 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
     }
     yield;
     // ---- the playground: grass over the tower's picture on the ground first, then the pads and the things on them
-    {
+    if (blend) near.add(grassOver(h, [{ z0: -1018, z1: -970, west: (z) => 2266 + Math.max(0, z + 990) * 0.25, east: (z) => xw(z) - 0.05, soft: [4, 0] }, { z0: -1018, z1: -970, west: () => XL - 0.3, east: () => XL + 6, soft: [0, 4] }]));
+    else {
       const grass = new Sheet(), z0 = -1013, z1 = -974, n = 10;
       for (let k = 0; k < n; k++) {
         const za = z0 + ((z1 - z0) * k) / n, zb = z0 + ((z1 - z0) * (k + 1)) / n;
@@ -491,7 +495,7 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
     pad(2239, -993, 4.3, 0xc9a27c); pad(2239, -993, 3.4, 0x3d4248, 0.08);
     pad(2273, -985, 2.4, 0x2d3238); pad(2273, -985, 1.6, 0x86b4d6, 0.08);
     pad(2270, -967, 5.8, 0x9d9b95, 0.05, 36);                                              // the café's round plaza
-    {
+    if (!blend) {
       const F = flatPaint(h, 0.05);
       // the dark rubber path between the dish and the carousel, the blue strip by the walk
       // (flatPaint's quad: the strip between the line a-b and the line d-c, cut n times along them)
@@ -527,7 +531,7 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
     }
     yield;
     // ---- the café: the white dome tent, its see-through lower panels, the porch; tables by the podium; three flags
-    {
+    if (!blend) {
       const [x, z] = [2279, -962], y = h(x, z), ico = new THREE.IcosahedronGeometry(4.3, 2).toNonIndexed(), P = ico.attributes.position.array;
       for (let i = 0; i < P.length; i += 9) {
         const cy = (P[i + 1] + P[i + 4] + P[i + 7]) / 3;
@@ -571,7 +575,7 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
       near.add(m);
     }
     yield 'frame';
-    const solid = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const solid = blend ? null : p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (solid) { solid.castShadow = shadows; solid.receiveShadow = true; near.add(solid); }
     const glass = gl.mesh(glassMat());
     if (glass) near.add(glass);

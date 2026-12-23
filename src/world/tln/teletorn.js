@@ -22,6 +22,7 @@ import { paintScale } from '../paintscale.js';
 import { createTeletornLift, LIFT_AT } from './teletornlift.js';
 import { createTeletornFront } from './teletornfront.js';
 import { createTeletornJump } from './teletornjump.js';
+import { NOTHING, TT_BLEND, askTower, towerSteps } from './teletornblend.js';
 
 const C = [2307.2, -940.2];
 const KEY = '4_-1', BASE = 2413, X0 = 1760, Z0 = -1440;
@@ -92,7 +93,8 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
   const front = createTeletornFront(scene, world, { shadows, busy, TOWER: C });
 
   function* build() {
-    const p = new Parts(), solids = [], geos = [];
+    const blend = TT_BLEND && (yield* towerSteps(group, world.heightAt(C[0], C[1]), C, { shadows }));
+    const p = blend ? NOTHING : new Parts(), solids = [], geos = [];
     const keep = (g) => (geos.push(g), g);
     const g = world.heightAt(C[0], C[1]);
     const [cx, cz] = C;
@@ -235,7 +237,7 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
     yield 'frame';
 
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const m = p.mesh(mat);
+    const m = blend ? null : p.mesh(mat);
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     const gm = gp.mesh(mat);
     if (gm) { gm.castShadow = shadows; gm.receiveShadow = true; gm.matrixAutoUpdate = false; group.add(gm); front.setFar(gm); }
@@ -263,6 +265,8 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
       jump.update(car, busy());
       if (done && !jumpQueued && car && !busy()) { jumpQueued = true; jobs.add(buildJump, 'teletorn jump'); }
       if (built || !car || !world.ready(C[0], C[1]) || !world.ready(2285, -1050)) return;
+      // (Blender's: from as near as the haze shows it, and never on a lap)
+      if (TT_BLEND && !askTower(car, C, busy())) return;
       built = true;
       jobs.add(build, 'teletorn');
     },

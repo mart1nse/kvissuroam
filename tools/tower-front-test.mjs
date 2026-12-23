@@ -1,13 +1,15 @@
 // The TV tower's front (src/world/tln/teletornfront.js, Martin 30 Nov 2026): the gateway's walk drives up to the
-// podium's balcony, the glass wall and the glazed west side stop a car on the ground and on the walk, the lawn roof
+// podium's balcony, the glass wall lets a hard hit into the hall (since 1 Dec), the glazed west side stops a car, the lawn roof
 // can be driven up from the east, and nothing of it is built or drawn from the Pirita lap or while hotlapping.
-//   node tools/tower-front-test.mjs        (vite dev server on :5173)
+//   node tools/tower-front-test.mjs [--fin]        (vite dev server on :5173)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 640, height: 360 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto('http://127.0.0.1:5173/?drive&nointro&tln=1&city=tallinn&q=low', { timeout: 240000 });
+// (--fin: with the tower and its garden from Blender, ?fin=1; PORT another server's)
+const FIN = process.argv.includes('--fin') ? '&fin=1' : '';
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5173}/?drive&nointro&tln=1&city=tallinn&q=low${FIN}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 // first on the lap's nearest point to the tower: nothing of the front is built or drawn there
 await p.evaluate(async () => { await __game.world.loadAround(1274, -472, 400); __game.place({ x: 1274, z: -472, yaw: 0 }); });
@@ -34,7 +36,8 @@ const res = await p.evaluate(async () => {
   g.place({ x: 2284, z: -1000, y: 27.1, yaw: Math.PI / 2 + 0.2 }); hold(30, {});
   let xMax = -Infinity, y0 = car.y;
   for (let k = 0; k < 60 * 4; k++) { step({ up: 1 }); xMax = Math.max(xMax, car.x); }
-  check(y0 > 26.5 && xMax < 2292.6 && Math.abs(car.y - y0) < 0.6, 'the glass wall holds a car on the walk', `furthest x ${xMax.toFixed(2)}, on the walk ${car.y.toFixed(2)}`);
+  // (since 1 Dec 2026 a hard hit breaks the glass, tools/tower-glass-test.mjs: the car ends up in the hall, held by its back wall)
+  check(y0 > 26.5 && xMax > 2293 && xMax < 2299 && car.y < y0 - 0.3, 'through the glass wall into the hall, held there', `furthest x ${xMax.toFixed(2)}, in the hall ${car.y.toFixed(2)}`);
   // 3: into the glazed west side from the lawn
   g.place({ x: 2266, z: -985, yaw: Math.PI / 2 }); hold(30, {});
   xMax = -Infinity;

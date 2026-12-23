@@ -378,4 +378,8 @@ of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A
   ends the lap without a word once it is 8 m gone round it. The server knows nothing of it.
 - Where the event stood in the lap's way it gave way: its west wall and the link's outside blocks end short of the lap's road.
 - `node tools/ahvenisto-test.mjs only=drift` (a minute): once round it on tarmac, the quiet end of the lap, the walls, the cone.
+- The wheels' lock against a slide is Rapla's (60 degrees, 70 rear-drive, 85 a powerful rear-drive car) in the stadium area,
+  Martin's line round it on a map, and 10 m past it, fading over 30 m into the town's 50: `src/race/ahvlock.js`, by where the
+  car is at each step (`world.lockZone`), so nothing that moves a car needs to know of it. `node tools/ahvenisto-lock-test.mjs`
+  (after `npm run build`; some 5 minutes): every way in and out of the area and the trips to the other four cities and back.
 - Not built: a scored drift run (zones, line, angle).

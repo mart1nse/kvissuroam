@@ -214,7 +214,7 @@ const {
   raplaRoadProps, raplaRoadClear,
 } = parts.rapla;
 const {
-  createHmlTown, createKerbWalks, createHouseParts, ahvenistoWorld, ahvenistoSpots, createAhvenisto,
+  createHmlTown, createKerbWalks, createHouseParts, ahvenistoWorld, ahvenistoSpots, createAhvenisto, stadiumLock,
 } = parts.hameenlinna;
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js)
 const RX_RULES = RAPLA ? SM_RULES : AUDRU_RX;
@@ -2757,12 +2757,16 @@ async function boot() {
   // degrees of oppostie lock for higher power rwd cars"): the M3, F40, Carrera GT, LFA, GT3 RS and the rocket; the 190E
   // (90) and the bus keep 70. ?hotlock=N another figure (0: none).
   if (params.get('opplock') !== '0') {
-    const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? 60 : 50;
-    const rl = params.has('rwdlock') ? +params.get('rwdlock') : RAPLA ? 70 : 0;
-    const hl = params.has('hotlock') ? +params.get('hotlock') : RAPLA ? 85 : 0;
+    const kart = { all: 60, rwd: 70, hot: 85 }, town = 50, own = ['opplock', 'rwdlock', 'hotlock'].some((k) => params.has(k));
+    const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? kart.all : town;
+    const rl = params.has('rwdlock') ? +params.get('rwdlock') : RAPLA ? kart.rwd : 0;
+    const hl = params.has('hotlock') ? +params.get('hotlock') : RAPLA ? kart.hot : 0;
     if (ol > 0) world.oppLock = ol * Math.PI / 180;
     if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
+    // (and Rapla's in the stadium area of Ahvenisto, where the drift layout is, the town's own everywhere else in
+    // Hämeenlinna: Martin, 23 Dec 2026, src/race/ahvlock.js. Figures given in the address hold everywhere)
+    if (HML && !own) { world.lockZone = stadiumLock(world, town, kart); world.hotKw = 150; }
   }
   // (a try for fast slides on Ahvenisto's drift layout, off as it stands: ?opprate=90, the wheels against a slide at 90 degrees
   // a second; physics.js world.oppRate, 23 Dec 2026)

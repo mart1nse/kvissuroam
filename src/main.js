@@ -800,6 +800,7 @@ let levelFar = Infinity;         // how far the graphics level sees
 // the haze, and its far form (src/world/ermfar.js) stands out to 3 km. ?hazek=1 the whole haze, ?hazek=0.7 another share.
 const HAZE_K = HAZE && (params.has('hazek') ? Math.min(1, Math.max(0.2, +params.get('hazek') || 1)) : IPHONE && !NEW_IPHONE ? 0.5 : 1);
 if (HAZE && HAZE_K < 1) { HAZE.at[1] *= HAZE_K; console.info(`haze at ${HAZE_K} of its reach (an older iPhone)`); }
+const GROUND_REACH = !!HAZE && params.get('groundreach') !== '0';
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
 let hazeKnee = 0;                // where the haze's thick part ends when far things are kept past it (m; 0: the haze as it was)
@@ -2589,7 +2590,7 @@ async function boot() {
   rplTown = RAPLA ? createRaplaTown(scene, world, { shadows: !isTouch, water: (geo, y) => water.addPiece(geo, y) }) : [];   // Rapla town's hand-made places (src/world/rpl/town.js)
   trackWoods = woodsReady ? await woodsReady.then((d) => (d ? createTrackWoods(scene, world, d, { phone: isTouch || !!xlow, tight: tightPhone, send: sendTex, others: RAPLA ? () => rplGreen?.own?.() ?? null : null }) : null)) : null;   // the wood floor along the laps of Tallinn, Tartu and Pärnu, built in the garage (src/world/trackwoods.js)
   rplShade = RAPLA && TREE_PIC ? createClearShade(renderer, world, { phone: isTouch || !!xlow, sunOffset: lights.sunOffset, cast: quality.treeShadows }) : null;   // the woods' long shadows round Rapla's tracks as one picture (src/world/rpl/clearshade.js)
-  rplGreen = RAPLA && RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
+  rplGreen = RAPLA && RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow, send: sendTex }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
   tartuParts = TOWN_PREVIEW && buildBuildings.houses && params.get('houseparts') !== '0' ? (await import('./world/tartu/houseparts.js')).createTartuParts(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // casings, tin roofs, steps, gutters on the houses near the car (src/world/tartu/houseparts.js)
   prnYards = TOWN_GREEN && params.get('yards') !== '0' ? (await import('./world/prn/yards.js')).createYards(scene, world, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // the gardens' fences, measured, a car knocks them down (src/world/prn/yards.js)
   prnGreens = TOWN_GREEN && buildBuildings.houses && params.get('greens') !== '0' ? (await import('./world/prn/greens.js')).createGreens(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex, lamps: (fn) => props?.lamps?.(fn) }) : null;      // the gardens, the dunes, the coastal meadow, the hedges' shoots (src/world/prn/greens.js)
@@ -6508,6 +6509,7 @@ function frame(ts) {
     // (the Pirita hotlap's hold keeps the map squares only: its sharp ground kept round the whole lap was 290 MB more on
     // the graphics card, for pictures that otherwise come back one a frame as the car nears them)
     if (HAZE && params.get('groundlod') !== '0') terrain.setLodHaze(hazeEnd);      // (coarser ground sooner under a place's own haze, terrain.js)
+    if (GROUND_REACH) terrain.setReach(hazeEnd, hazeNow);      // (and the sharp photos no further than the haze shows them)
     { const gh = watch?.active ? null : sh || groundHold(); terrain.update(watch?.scrubbing ? WF : camera.position, gh?.keep ? gh.ground : gh, renderer.domElement.height); }      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
   }

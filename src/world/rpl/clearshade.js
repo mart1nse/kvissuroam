@@ -9,11 +9,11 @@ import { realTreeKit } from '../scenery.js';
 import { clearFill } from '../impostor.js';
 import { TREE_SHADE } from '../treeshade.js';
 
-const MID = [55, -20], SIZE = 512, REACH = 340;      // m: the clearing's middle, the picture's width, the trees asked for round it
 const STRENGTH = 0.94;                               // (as dark as the sun's own shadow: the leaves let a little through)
 const BLACK = new THREE.Color(0, 0, 0);
 
-export function createClearShade(renderer, world, { phone = false, sunOffset, cast = true } = {}) {
+// mid, size (m): the picture's middle and width; reach: how far round the middle trees are asked for. Another lap in a wood gives its own
+export function createClearShade(renderer, world, { phone = false, sunOffset, cast = true, mid: MID = [55, -20], size: SIZE = 512, reach: REACH = SIZE * 0.66 } = {}) {
   TREE_SHADE.cast.value = cast ? 1 : 0;
   let rt = null, made = '', asked = false, mat = null, base = 0;
   const sun = new THREE.Vector3();

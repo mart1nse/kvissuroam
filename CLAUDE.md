@@ -693,6 +693,11 @@ enough to make that happen at DRIVE.
   past the 70 m of its shadow's box, with the dapple's contrast (the shade by itself hardly shows under that sky). Where the shadow is on and the trees cast into it
   the picture is silent. The ground's program has all of a card's 16 pictures in use: it took the place of the heat map's, which Rapla
   has none of. Another lap as compact in a wood can have it (its own middle and width in `createClearShade`) once a picture there is freed.
+- The sharp ground's photos come no further than the place's haze shows them, in every city with a haze of its own (the same list; `setReach` in
+  `src/world/terrain.js`; `?groundreach=0`): a computer fetched and held them to 560 m where Rapla's haze ends at 380 m and the towns' at 330. A tile
+  whose nearest point is past nine tenths of it stays the far ground's picture. And a tile under the woods is packed at half size
+  (`python3 tools/bake/wood-tiles.py <city folder> <laps>`, then `ortho-ktx2.mjs <ortho> --half`; `ortho.half` in the city's meta.json, Rapla's ten
+  so far): crowns from above, a quarter of the file and of the card. Rapla's ground at the start and round a lap 13.5 to 9.5 MB.
 - The other cities' garage pictures (0.7 MB) are fetched once the garage is up, not in the middle of the loading bar (`quietly` in
   `src/main.js`): what the start does not need waits for `#loading`'s end the same way.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level

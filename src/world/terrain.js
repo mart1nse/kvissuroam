@@ -1741,7 +1741,7 @@ export function createTerrain(world, renderer, opts) {
           occlude(km, mesh);                         // (10 cm over the tile: inside its box)
           mesh.userData.kerb = km;
         }
-        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, gone: false };
+        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, half: tile / 2, gone: false };
         s.chunks.push(ch);
         chunks.add(ch);
         lod.add(ch, H, tx * per, ty * per);
@@ -1863,6 +1863,14 @@ export function createTerrain(world, renderer, opts) {
   let loading = 0;
   const rHi = opts.tileRadius;
   const rPad = opts.tilePad ?? 260;            // (metres past rHi before a sharp tile is let go again)
+  // Under a place's own haze the sharp ground reaches as far as it is told apart from the far ground and no further
+  // (Martin, 23 Dec 2026, of ten ideas for Rapla: "8", smaller ground photos): a computer fetched and held it to 560 m where
+  // Rapla's haze ends at 380 and Tartu's at 330, more than half of all its tiles. `rSee` (m to a tile's nearest
+  // point) for a camera on the ground, which is what a lap's hold goes by, `rNow` for one as high as it is now. `?groundreach=0` all of it (main.js).
+  let rSee = Infinity, rNow = Infinity;
+  function setReach(end, now) { rSee = end * 0.9; rNow = Math.max(end, now) * 0.9; }
+  // (how far the tile's nearest point is from (x, z), across the ground)
+  const nearOf = (ch, x, z) => { const dx = Math.max(0, Math.abs(ch.cx - x) - ch.half), dz = Math.max(0, Math.abs(ch.cz - z) - ch.half); return Math.sqrt(dx * dx + dz * dz); };
   function load(ch) {
     ch.state = 'loading';
     loading++;
@@ -1934,7 +1942,7 @@ export function createTerrain(world, renderer, opts) {
         // (as far as the camera loads sharp ground, unless the hold says less: the tiles a drive along the points loads)
         const r = hold.r ?? rHi;
         ch.holdFor = hold;
-        ch.held = hold.pts.some(([x, z]) => Math.hypot(ch.cx - x, ch.cz - z) < r);
+        ch.held = hold.pts.some(([x, z]) => Math.hypot(ch.cx - x, ch.cz - z) < r && nearOf(ch, x, z) < rSee);
       }
       const held = !!hold && ch.held;
       if (held && !hold.lazy && ch.state !== 'hi' && ch.state !== 'failed') heldWait++;
@@ -1944,8 +1952,8 @@ export function createTerrain(world, renderer, opts) {
         if (ch.state === 'hi' && ch.xstate === 'none' && ch.d < 200 && loading < 4) loadX(ch);
         else if (ch.xstate === 'on' && ch.d > 300) dropX(ch);
       }
-      if (ch.state === 'low' && (ch.d < rHi || (held && !hold.lazy))) want.push(ch);
-      else if (ch.state === 'hi' && ch.d > rHi + rPad && !held) {
+      if (ch.state === 'low' && ((ch.d < rHi && nearOf(ch, camPos.x, camPos.z) < rNow) || (held && !hold.lazy))) want.push(ch);
+      else if (ch.state === 'hi' && (ch.d > rHi + rPad || nearOf(ch, camPos.x, camPos.z) > rNow + rPad) && !held) {
         dropX(ch);
         setMat(ch, matLow);
         ch.matHi.map.dispose();
@@ -1970,7 +1978,7 @@ export function createTerrain(world, renderer, opts) {
     LOD4 = Math.min(LOD4_AT, Math.max(460, end * 1.1));
   }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
-  return { group, update, lod, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
+  return { group, update, lod, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, setReach, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
 }
 
 // The triangles from vertex v0 on (a bump's rounded top, world.bumpTops smoothFrom): each corner the mean of the normals of

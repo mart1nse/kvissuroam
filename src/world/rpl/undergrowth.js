@@ -27,7 +27,7 @@ const CENTRE = [60, -20], REACH = 75;
 const BOX = [[-95, -230], [220, -230], [-95, 185], [220, 185], [60, -20], [-95, -20], [220, -20], [60, -230], [60, 185]];
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
+export function createRaplaUndergrowth(scene, world, { phone = false, send = null } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'rapla undergrowth';
   scene.add(group);
@@ -53,7 +53,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
         if (jobs.late()) yield;
       }
       const distTo = (x, z) => { const gx = Math.round((x - CENTRE[0] + HALF) / G), gz = Math.round((z - CENTRE[1] + HALF) / G); return gx < 0 || gz < 0 || gx >= NG || gz >= NG ? 1e9 : dist[gx + gz * NG]; };
-      floor = yield* buildWoodFloor(group, world, { trees, kit: realTreeKit(), distTo, ok: (x, z) => !inOpen(x, z) && !smNear(x, z, 1.4), phone, reach: phone ? 55 : REACH, centre: CENTRE, size: 2 * HALF });
+      floor = yield* buildWoodFloor(group, world, { trees, kit: realTreeKit(), distTo, ok: (x, z) => !inOpen(x, z) && !smNear(x, z, 1.4), phone, reach: phone ? 55 : REACH, centre: CENTRE, size: 2 * HALF, send });
     }
     for (let t = 0; t < trees.length && !FLOOR; t += 2) {
       const x = trees[t], z = trees[t + 1];

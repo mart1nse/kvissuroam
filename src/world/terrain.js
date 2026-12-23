@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sharedKtx2 } from '../ktx2.js';
+import { sharedKtx2, packedSteps } from '../ktx2.js';
 import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter, PAINTED } from './roadtex.js';
@@ -1908,7 +1908,7 @@ export function createTerrain(world, renderer, opts) {
     farAsked = true;
     const put = (tex) => { overview = setFar(tex); };
     const plain = () => { if (!small) put(bigOverview()); };
-    if (ktxLoader()) loadPacked(`${BASE}overview.jpg`, small ? (tex) => jobs.add(() => { jobs.upload(tex); put(tex); }, 'the far photo') : put, plain);
+    if (ktxLoader()) loadPacked(`${BASE}overview.jpg`, small ? (tex) => jobs.add(function* () { yield* packedSteps(renderer, tex); yield 'frame'; put(tex); }, 'the far photo') : put, plain);
     else plain();
   }
   if (!small) farPhoto();

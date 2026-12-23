@@ -190,7 +190,8 @@ line and again before the PR. The sections under it say why and how; this is wha
     trees are drawn over what is there as it comes, all of them in one drawing. Another lap wants `TREE_PIC`, its middle, width and pixels in main.js, and a
     place among the ground program's 16 pictures (it takes the driven picture's).
   - Photos small first, then sharp: the far ground starts with `overview-s.jpg` (a megapixel, 120 to 300 KB where the JPG was 1 to 4 MB; `?farsmall=0`), which is
-    all a phone needs, and a computer gets the packed 4096 one once its loading bar is done (`farPhoto` in `src/world/terrain.js`). After any change to a city's
+    all a phone needs, and a computer gets the packed 4096 one once its loading bar is done (`farPhoto` in `src/world/terrain.js`), 2 MB a step: `yield* packedSteps(renderer, tex)` in
+    `src/ktx2.js`, for any packed picture of more than that a queued job sends; 72 ms in one go, 12 steps of 1 ms). After any change to a city's
     `overview.jpg`: `python3 tools/bake/overview-small.py`. The coarse ground's heights go packed too (`coarse.kvc`, made by the build as `vectors.kvv`: nothing to do).
     On a slow line (a photo asked for and not there after 0.9 s) a tile near the car is drawn with its own roads, kerbs and grass over the far photo and takes its
     photo when it comes (`early`; `?earlyground=0`), and GETTING READY and DRIVE's bar do not wait for it.

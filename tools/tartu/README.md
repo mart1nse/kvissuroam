@@ -56,7 +56,9 @@ A house of this century is no old one: without a photograph the rules gave Kviss
 - `funkis.py`: the kind `funkis` (14), the modern plain house. Its front is a list of plates, not rows of windows: `from_photo` tidies
   what the photographs showed (floors in line, bays alike in a block of flats), `compose` makes one up by the house's size, use and
   side (big panes to the garden, slits to the street, the garage door, the door under a slab, the upper storey or the bays between
-  the windows in the second stuff). Colours in plaster's range, never the photo's shade.
+  the windows in the second stuff). Colours in plaster's range, never the photo's shade: a dark wall in the shade is blue there
+  and graphite in truth (`out_of_shade`). A plan's share of plain plastered houses never falls on a flat roof nor on a house whose own
+  windows were read (`rule` in `houses.py`).
 
 In the game a plate is a rectangle on the wall (`plateOf` in `houses.js`; the last section of a square's file, there only where a square has
 some) drawn by the same program, and near the car the Blender parts over it: `slab`, `rail`, `sill`, `shelf`, `fin`, `updown`,

@@ -303,6 +303,20 @@ def warm(c):
     return [int(r * k), int(g * k), int(b * k)]
 
 
+def out_of_shade(c):
+    """The colour of a wall on an air photograph without the sky's blue that lies on it in the shade: a dark wall is graphite there, not
+    navy, and what is pale blue is a tin roof the wall slipped onto on the photograph (none). A real blue is stronger than either."""
+    if not c:
+        return None
+    r, g, b = (int(v) for v in c)
+    if b <= max(r, g) * 1.15 or b > 90 and r < b * 0.4:
+        return [r, g, b]
+    if b > 170:
+        return None
+    lum = (r + g + b) / 3
+    return [int(lum * 1.05), int(lum), int(lum * 0.97)]
+
+
 def colours(seen, r, wood=False, flats=False):
     """wall rgb, its stuff, second rgb, its stuff, the frames' rgb. wood: the plan of its street asks for boards."""
     if wood and not (seen and seen.get('wall')):

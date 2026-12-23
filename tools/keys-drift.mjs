@@ -9,7 +9,9 @@
 //  - they know the car and its steering: 90 ways of driving are tried for each setting, the best bent a little three times over,
 //    and the best two driven again with a person's scatter.
 //   node tools/keys-drift.mjs m3 gravel 85/0 85/90 [n=40]     car, tyres, then lock/speed (degrees, degrees a second; 0: the game's own)
-// Some 15 seconds a setting. The figures vary by about 5 in 100 from one run's seeds to another's: compare settings over several cars.
+// Some 35 seconds a setting (a process each for several). The two ways of driving it settles on are the best over all eight slides, so one slide's
+// figure alone may come out 50 in 100 apart from one search to another (the M3 from 60 km/h at 85/90: 20 here, 73 in the sweep of 23 Dec,
+// which tried every car's ways on every setting), a car's mean some 10: compare settings by the means of several cars.
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
 

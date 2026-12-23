@@ -2,6 +2,7 @@ import { pastel, softHex } from './pastel.js';
 import * as THREE from 'three';
 import { createRealTrees, TIER_NEAR, IMPOSTORS, IMP_LEAFY, DISSOLVE_OUT } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
 import { upNormals } from './slim.js';
@@ -11,6 +12,7 @@ import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
 import { ringIndex } from './ringindex.js';
+import { copies } from './packcopies.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -139,7 +141,8 @@ function* buildingGeometrySteps(sector, walls, hg) {
       if (kind[i] === 1 && y < g.eaves) g.eaves = y;       // lowest roof point
     }
   } };
-  const PART = 6000;
+  if (jobs.late(3)) yield;
+  const PART = 1500;
   for (let t = 0; t < nv; t += PART) { corners(t, Math.min(nv, t + PART)); if (jobs.late()) yield; }
   const fgrid = facades && facades.grid(sector.sx, sector.sz, sector.vec && sector.vec.facades);     // (a map square's own: src/world/data.js sv files)
   for (const g of groups.values()) {
@@ -919,27 +922,26 @@ export function createTrees(opts, renderer, world) {
       const list = lists[type];
       if (!list.length) continue;
       const sp = real[type];
-      const im = sp ? new THREE.InstancedMesh(sp.imp ? sp.imp.geo : sp.far, sp.imp ? sp.imp.mat : sp.farMat, list.length) : new THREE.InstancedMesh(far[type], mat, list.length);
+      // (a textured tree's place in 16 bytes: src/world/packcopies.js)
+      const all = sp ? copies(list.length) : null;
+      let im = sp ? null : new THREE.InstancedMesh(far[type], mat, list.length);
       list.forEach((i, k) => {
         const h = rec[i * 6 + 3], c = rec[i * 6 + 4];
-        p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]);
         let turn = rnd() * 6.283;
         if (type === ROADSIDE && roadTurn[i] === roadTurn[i]) turn = roadTurn[i];
-        q.setFromAxisAngle(up, turn);
         if (bagTurn) bagTurn[i] = turn;
-        s.set(c, h, c);
-        m.compose(p, q, s);
-        im.setMatrixAt(k, m);
         const v = 0.78 + rnd() * 0.4, warm = type < 4 && rnd() < 0.12 ? 0.25 + rnd() * 0.3 : 0;   // a few already turning
         // (a textured tree carries its own colour: only a light tint on top)
         if (sp) { const t = 0.86 + (v - 0.78) * 0.7; col.setRGB(t * (1 + warm * 0.9), t * (0.97 + rnd() * 0.06), t * (0.94 - warm * 0.8)); }
         else col.setRGB(v * (1 + warm), v * (0.95 + rnd() * 0.1), v * (0.9 - warm * 0.6));
         if (look) { look[i * 4] = turn; look[i * 4 + 1] = col.r; look[i * 4 + 2] = col.g; look[i * 4 + 3] = col.b; }
         if (sp && tier) col.r += tier[i] * 4;           // (the tier rides in the tint: realtrees.js)
+        if (all) { all.put(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2], turn, c, h, col.r, col.g, col.b); return; }
+        im.setMatrixAt(k, m.compose(p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]), q.setFromAxisAngle(up, turn), s.set(c, h, c)));
         im.setColorAt(k, col);
       });
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
+      if (all) im = all.mesh(sp.imp ? sp.imp.geo : sp.far, sp.imp ? sp.imp.mat : sp.farMat);
+      else { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
       im.matrixAutoUpdate = false;
       group.add(im);
       if (sp) {
@@ -1075,29 +1077,22 @@ export function createLowObjects(world, opts) {
       const step = opts.thinTrees ? 2 : 1;        // phones: every other cell, drawn fatter
       // leafy lumps in the realistic trees' foliage, or the plain green lumps when the simple trees are on
       const leafy = realTrees && realTrees.lump ? realTrees.lump() : null;
-      const im = new THREE.InstancedMesh(leafy ? leafy.geometry : bushGeo, leafy ? leafy.material : bushMat, Math.ceil(nb / step));
-      let k = 0;
+      const all = copies(Math.ceil(nb / step));       // (each lump in 16 bytes: src/world/packcopies.js)
       for (let i = 0; i < nb; i += step) {
         const x = sector.x0 + (B[i * 3] + 0.5) * res, z = sector.z0 + (B[i * 3 + 1] + 0.5) * res;
         const h = (B[i * 3 + 2] & 255) / 10;
-        p.set(x + (rnd() - 0.5) * 0.15, world.heightAt(x, z) - 0.1, z + (rnd() - 0.5) * 0.15);
-        q.setFromAxisAngle(up, rnd() * 6.283);
+        const px = x + (rnd() - 0.5) * 0.15, pz = z + (rnd() - 0.5) * 0.15, turn = rnd() * 6.283;
         const w = (1.2 + rnd() * 0.45) * (step === 2 ? 1.45 : 1) * (res / 0.5);
-        sc.set(w * (0.85 + rnd() * 0.3), h * (0.95 + rnd() * 0.14) + 0.25, w * (0.85 + rnd() * 0.3));
-        m.compose(p, q, sc);
-        im.setMatrixAt(k, m);
+        const wide = w * (0.85 + rnd() * 0.3), high = h * (0.95 + rnd() * 0.14) + 0.25, deep = w * (0.85 + rnd() * 0.3);
         // one tint per few metres, so a hedge keeps its kind of green, plus a little per lump
         const hsh = Math.abs((Math.floor(x / 6) * 73856093) ^ (Math.floor(z / 6) * 19349663)) % 997 / 997;
         const v = 0.82 + rnd() * 0.3;
         if (leafy) col.setRGB((0.8 + hsh * 0.22) * v * 0.92, (0.9 + hsh * 0.08) * v * 0.92, (0.74 + (1 - hsh) * 0.2) * v * 0.92);
         else col.setRGB((0.78 + hsh * 0.3) * v, (0.95 + hsh * 0.1) * v, (0.7 + (1 - hsh) * 0.25) * v);
-        im.setColorAt(k++, col);
+        all.put(px, world.heightAt(x, z) - 0.1, pz, turn, wide, high, col.r, col.g, col.b, 0, 0, deep);
       }
-      im.count = k;
-      im.castShadow = opts.treeShadows;
+      const im = all.mesh(leafy ? leafy.geometry : bushGeo, leafy ? leafy.material : bushMat, { shadows: opts.treeShadows });
       im.receiveShadow = true;
-      im.computeBoundingSphere();
-      im.matrixAutoUpdate = false;
       group.add(im);
     }
     if (nf) {
@@ -1548,15 +1543,19 @@ export function createWater(world, { clear = false, shore = false } = {}) {
     addMesh(geo, 'own', level);
   }
   // water level lookup used by the physics, twice a frame and more: the pond or stream under the point, else the river
-  // (the ponds' boxes, 2 m wider, in one typed list; each one's shore sorted once, when the car is first in its box)
-  const PB = new Float64Array(ponds.length * 4), hasPoint = new Array(ponds.length).fill(null);
-  for (let i = 0; i < ponds.length; i++) { const p = ponds[i]; PB[i * 4] = p.minX - 2; PB[i * 4 + 1] = p.maxX + 2; PB[i * 4 + 2] = p.minZ - 2; PB[i * 4 + 3] = p.maxZ + 2; }
+  // (the ponds by the squares of ground they lie over, their boxes 2 m wider; each one's shore sorted once, when the car is
+  // first in its box)
+  const pondsOver = overSquares(ponds, (p, o) => { o[0] = p.minX - 2; o[1] = p.minZ - 2; o[2] = p.maxX + 2; o[3] = p.maxZ + 2; }), hasPoint = new Map();
   world.waterLevelAt = (x, z) => {
+    const over = pondsOver(x, z);
     let near = null;
-    for (let i = 0, k = 0; i < ponds.length; i++, k += 4) {
-      if (x < PB[k] || x > PB[k + 1] || z < PB[k + 2] || z > PB[k + 3]) continue;
-      if ((hasPoint[i] ||= ringIndex(ponds[i].ring))(x, z)) return ponds[i].level;
-      near = near || ponds[i];
+    for (let i = 0; i < over.length; i++) {
+      const p = over[i];
+      if (x < p.minX - 2 || x > p.maxX + 2 || z < p.minZ - 2 || z > p.maxZ + 2) continue;
+      let has = hasPoint.get(p);
+      if (has === undefined) hasPoint.set(p, has = ringIndex(p.ring));
+      if (has(x, z)) return p.level;
+      near = near || p;
     }
     if (near) { const h = world.heightAt(x, z); if (Math.abs(h - near.level) < Math.abs(h - world.meta.riverLevel)) return near.level; }
     return world.meta.riverLevel;

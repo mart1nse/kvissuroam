@@ -73,7 +73,22 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
     // (and a buffer's data, to say at the end whose it is: three.js sends a model's buffers when it is first put in a
     // frame's list, before anything of that frame is drawn, so "what was being drawn" is the frame before's last thing)
     window.__bufs = [];
-    wrap('bufferData', (a) => { const nb = typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0; if (nb < 60e3) return; const [d, s] = stack(); __bufs.push(a[1] && a[1].buffer ? a[1] : null); __log.push([__n, 'buffer', Math.round(nb / 1024) + ' KB', d, s, window.__lastObj || '', __bufs.length - 1]); });
+    // (one sent inside a drawing is looked for there and then: a shape swapped for another since has no owner at the end)
+    const whose = (arr) => {
+      let nm = '';
+      __game.scene.traverse((o) => {
+        if (nm || !o.geometry) return;
+        const has = (at) => at && (at.isInterleavedBufferAttribute ? at.data.array : at.array) === arr, G = o.geometry;
+        for (const k in G.attributes) if (has(G.attributes[k])) nm = k;
+        if (has(G.index)) nm = 'index';
+        if (!nm) return;
+        let top = o; while (top.parent && top.parent !== __game.scene) top = top.parent;
+        const c = G.boundingSphere?.center;
+        nm = `${top.name || top.type}/${o.name || o.type}${o.name || !c ? '' : ` at ${Math.round(c.x + o.matrixWorld.elements[12])},${Math.round(c.z + o.matrixWorld.elements[14])}`}/${nm}`;
+      });
+      return nm;
+    };
+    wrap('bufferData', (a) => { const nb = typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0; if (nb < 60e3) return; const [d, s] = stack(); __bufs.push(a[1] && a[1].buffer ? a[1] : null); const own = d && a[1]?.buffer ? whose(a[1]) : ''; __log.push([__n, 'buffer', Math.round(nb / 1024) + ' KB', d, s, window.__lastObj || '', __bufs.length - 1, own]); });
     wrap('linkProgram', () => { const [d, s] = stack(); __log.push([__n, 'program', '', d, s, window.__lastObj || '']); });
   });
   await p.goto(`http://127.0.0.1:${port}/?nointro&aatest${q ? '&' + q : ''}`, { timeout: 240000 });
@@ -138,7 +153,7 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
   for (const l of inDraw.filter((l) => l[1] === 'picture')) L.push(`     frame ${l[0]}  ${l[2]}  its material: ${l[6]}  (drawn just before: ${l[5]})  ${l[4]}`);
   L.push(`  buffers of over 60 KB sent inside a drawing: ${res.buffersInDrawingMB} MB, at most ${res.buffersMostInAFrameKB} KB in a frame (shown, not judged)`);
   // (by the model it belongs to; one gone from the scene by the lap's end, or sent from data made for the sending, by where it was sent from)
-  const by = {}; for (const l of inDraw) if (l[1] === 'buffer') { const k = l[6] ? l[6].split('/').slice(0, 2).join('/') : `(not in the scene at the end) ${l[4]}`; by[k] = (by[k] || 0) + parseInt(l[2]); }
+  const by = {}; for (const l of inDraw) if (l[1] === 'buffer') { const k = l[7] || l[6] ? (l[7] || l[6]).split('/').slice(0, 2).join('/') : `(not in the scene at the end) ${l[4]}`; by[k] = (by[k] || 0) + parseInt(l[2]); }
   for (const [k, v] of Object.entries(by).sort((a, c) => c[1] - a[1]).slice(0, 8)) L.push(`     ${Math.round(v)} KB  ${k}`);
   if (errors.length) L.push(`  page errors: ${errors.length}`);
   return { ...res, lines: L };

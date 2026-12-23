@@ -296,37 +296,87 @@ function poolTexture() {
 // (the numbers go straight into float arrays that double as they fill: a square of the centre holds over a
 // thousand lamps, posts and signs since Tallinn's base map, 1 Dec 2026, and plain arrays of them, eight bytes a
 // number and copied as they grew, made enough garbage to double the short hitches on a drive through it)
+// (and the arrays of the square before are written over again: a new array of a megabyte is mostly the computer clearing it, 72 of
+// a drive's 200 ms of lamps and signs, 23 Dec 2026. Given up when no square has come for ten seconds)
+const spare = [];
+let spareOut = 0;
+function giveBack(a) {
+  if (a.length < 4096 || spare.length > 11) return;
+  spare.push(a); spare.sort((p, q) => p.length - q.length);
+  clearTimeout(spareOut); spareOut = setTimeout(() => { spare.length = 0; }, 10000);
+}
 class Grow {
-  constructor(n) { this.a = new Float32Array(n); this.length = 0; }
+  constructor(n) { this.a = null; this.n0 = n; this.length = 0; }
+  // a bigger array, k numbers at least: a spare one that holds twice as much, else a new one
+  more(k) {
+    const need = Math.max(this.a ? this.a.length * 2 : this.n0, this.length + k);
+    let i = 0;
+    while (i < spare.length && spare[i].length < need) i++;
+    const b = i < spare.length ? spare.splice(i, 1)[0] : new Float32Array(need);
+    if (this.a) { b.set(this.length === this.a.length ? this.a : this.a.subarray(0, this.length)); giveBack(this.a); }
+    this.a = b;
+  }
   push3(x, y, z) {
-    if (this.length + 3 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+    if (this.a === null || this.length + 3 > this.a.length) this.more(3);
     const a = this.a, n = this.length;
     a[n] = x; a[n + 1] = y; a[n + 2] = z;
     this.length = n + 3;
   }
   push2(x, y) {
-    if (this.length + 2 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+    if (this.a === null || this.length + 2 > this.a.length) this.more(2);
     this.a[this.length] = x; this.a[this.length + 1] = y;
     this.length += 2;
   }
-  done() { return this.a.slice(0, this.length); }
+  // room for k numbers more, to be written straight into `a` from `length` on
+  room(k) {
+    if (this.a === null || this.length + k > this.a.length) this.more(k);
+    return this.a;
+  }
+  // the numbers in an array of their own; the one they grew in goes to the next square
+  done() { const b = this.a ? this.a.slice(0, this.length) : new Float32Array(0); this.free(); return b; }
+  free() { if (this.a) giveBack(this.a); this.a = null; }
 }
 const CARD_ONLY = ['normal', 'color', 'uv'];
 function inBytes(a, n, to, k) {
   for (let i = 0, j = 0, q = 0; i < n; i++, j += 3, q += 4) { to[q] = Math.round(a[j] * k); to[q + 1] = Math.round(a[j + 1] * k); to[q + 2] = Math.round(a[j + 2] * k); }
   return to;
 }
+// how far a shape reaches from its foot, and its lowest and highest corner
+const reachOf = new WeakMap();
+function reach(pos) {
+  let r = reachOf.get(pos);
+  if (!r) {
+    let d = 0, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < pos.length; i += 3) { d = Math.max(d, pos[i] * pos[i] + pos[i + 2] * pos[i + 2]); y0 = Math.min(y0, pos[i + 1]); y1 = Math.max(y1, pos[i + 1]); }
+    reachOf.set(pos, (r = { d: Math.sqrt(d), y0, y1 }));
+  }
+  return r;
+}
 class Batch {
-  constructor() { this.pos = new Grow(768); this.nor = new Grow(768); this.col = new Grow(768); this.uv = new Grow(256); }
+  constructor() { this.pos = new Grow(768); this.nor = new Grow(768); this.col = new Grow(768); this.uv = new Grow(256); this.lo = [Infinity, Infinity, Infinity]; this.hi = [-Infinity, -Infinity, -Infinity]; }
   add(p, x, y, z, cs, sn, uOff = 0, uScale = 1, tint = null) {
-    const { pos, nor, uv } = p, col = tint || p.col;
-    const P = this.pos, N = this.nor, C = this.col;
-    for (let i = 0; i < pos.length; i += 3) {
-      P.push3(x + pos[i] * cs + pos[i + 2] * sn, y + pos[i + 1], z - pos[i] * sn + pos[i + 2] * cs);
-      N.push3(nor[i] * cs + nor[i + 2] * sn, nor[i + 1], -nor[i] * sn + nor[i + 2] * cs);
-      C.push3(col[0], col[1], col[2]);
+    const { pos, nor, uv } = p, col = tint || p.col, { lo, hi } = this, r = reach(pos);
+    // (the piece's box by its things as they are laid: its hundred thousand corners were gone over at its first drawing, and
+    // by the hidden-things check again each time a thing in it moved, 23 Dec 2026)
+    if (x - r.d < lo[0]) lo[0] = x - r.d; if (x + r.d > hi[0]) hi[0] = x + r.d;
+    if (z - r.d < lo[2]) lo[2] = z - r.d; if (z + r.d > hi[2]) hi[2] = z + r.d;
+    if (y + r.y0 < lo[1]) lo[1] = y + r.y0; if (y + r.y1 > hi[1]) hi[1] = y + r.y1;
+    const m = pos.length, P = this.pos.room(m), N = this.nor.room(m), C = this.col.room(m), a = this.pos.length, b = this.nor.length, c = this.col.length, c0 = col[0], c1 = col[1], c2 = col[2];
+    for (let i = 0; i < m; i += 3) {
+      P[a + i] = x + pos[i] * cs + pos[i + 2] * sn; P[a + i + 1] = y + pos[i + 1]; P[a + i + 2] = z - pos[i] * sn + pos[i + 2] * cs;
+      N[b + i] = nor[i] * cs + nor[i + 2] * sn; N[b + i + 1] = nor[i + 1]; N[b + i + 2] = -nor[i] * sn + nor[i + 2] * cs;
+      C[c + i] = c0; C[c + i + 1] = c1; C[c + i + 2] = c2;
     }
+    this.pos.length += m; this.nor.length += m; this.col.length += m;
     if (uv) for (let i = 0; i < uv.length; i += 2) this.uv.push2(uOff + uv[i] * uScale, uv[i + 1]);
+  }
+  // one corner by itself
+  at(x, y, z) {
+    const { lo, hi } = this;
+    if (x < lo[0]) lo[0] = x; if (x > hi[0]) hi[0] = x;
+    if (y < lo[1]) lo[1] = y; if (y > hi[1]) hi[1] = y;
+    if (z < lo[2]) lo[2] = z; if (z > hi[2]) hi[2] = z;
+    this.pos.push3(x, y, z);
   }
   // (packed: the normals and colours in bytes, 20 bytes a corner for 36; not for what glows brighter than 1. The others' normals
   // in bytes and colours in 16 bits, slim.js)
@@ -337,12 +387,16 @@ class Batch {
     if (packed) {
       const n = this.pos.length / 3;
       g.setAttribute('normal', bytes3(inBytes(this.nor.a, n, new Int8Array(n * 4), 127))); g.setAttribute('color', bytes3(inBytes(this.col.a, n, new Uint8Array(n * 4), 255)));
+      this.nor.free(); this.col.free();
     } else {
       g.setAttribute('normal', new THREE.BufferAttribute(this.nor.done(), 3));
       g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
     }
     if (withUv) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.done(), 2));
     slim(g);
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(...this.lo), new THREE.Vector3(...this.hi));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    g.userData.boxed = true;
     cardOnlyAttrs(g, CARD_ONLY);      // (phones: what is never written again is let go once on the card, cardonly.js)
     const m = new THREE.Mesh(g, mat);
     m.matrixAutoUpdate = false;
@@ -441,7 +495,7 @@ export function createProps(world, opts = {}) {
     const S = world.meta.sector.size;
     const hAt = (x, z) => world.topAt(Math.min(Math.max(x, sector.x0 + 0.01), sector.x0 + S - 0.01), Math.min(Math.max(z, sector.z0 + 0.01), sector.z0 + S - 0.01));
     for (let i = 0; i < a.length; i += data.stride) {
-      if (i % (data.stride * 16) === 0 && i && jobs.late()) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
+      if (i % (data.stride * 4) === 0 && i && jobs.late(4)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
       const kind = a[i], x = a[i + 1], z = a[i + 2], yaw = a[i + 3] * Math.PI / 180, extra = a[i + 4];
       // local +z points along the compass bearing "yaw" (0 = north = -z in the world)
       const cs = -Math.cos(yaw), sn = Math.sin(yaw);
@@ -462,7 +516,7 @@ export function createProps(world, opts = {}) {
             const px = cx + fx * l - fz * t, pz = cz + fz * l + fx * t;
             return [px, hAt(px, pz) + 0.055, pz];
           });
-          for (const k of [0, 2, 1, 1, 2, 3]) { paint.pos.push3(q[k][0], q[k][1], q[k][2]); paint.nor.push3(0, 1, 0); paint.col.push3(1, 1, 1); }
+          for (const k of [0, 2, 1, 1, 2, 3]) { paint.at(q[k][0], q[k][1], q[k][2]); paint.nor.push3(0, 1, 0); paint.col.push3(1, 1, 1); }
         }
         continue;
       }
@@ -481,7 +535,7 @@ export function createProps(world, opts = {}) {
         }
         const lay = opts.drape && DRAPED[kind], p0 = pool.pos.length;
         if (opts.pools !== false) pool.add(lay || POOLS[kind], x, y, z, cs, sn);
-        if (lay) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) A[j + 1] = hAt(A[j], A[j + 2]) + 0.12;
+        if (lay) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) { const yy = A[j + 1] = hAt(A[j], A[j + 2]) + 0.12; if (yy < pool.lo[1]) pool.lo[1] = yy; if (yy > pool.hi[1]) pool.hi[1] = yy; }
       } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP) {
         for (const g of [GLOW[kind]].flat()) glow.add(g, x, y, z, cs, sn);
       } else if (kind === TLIGHT_L || kind === TLIGHT_R) {
@@ -580,7 +634,7 @@ export function createProps(world, opts = {}) {
     for (const [b, mat, uv] of [[solid, solidMat, false], [glow, glowMat, false], [sign, signMat, true]]) {
       const m = b.mesh(mat, uv);
       if (!m) continue;
-      m.geometry.computeBoundingBox();
+      m.geometry.computeBoundingBox();      // (its true one: what it weighs and where it touches goes by it)
       box.union(m.geometry.boundingBox);
       geos.push(m.geometry);
       m.matrixAutoUpdate = true;
@@ -962,8 +1016,13 @@ export function createProps(world, opts = {}) {
     }
     return best && { id: best.id, kind: best.kind, x: best.x, y: best.y, z: best.z };
   };
-  // the lamp posts of the squares that are in, still standing: fn(x, y, z, yaw) (the petunias on Pärnu's, src/world/prn/greens.js)
-  attach.lamps = (fn) => { for (const rec of live.values()) for (const e of rec.entries) if ((e.kind === LIGHT || e.kind === PARK) && !e.gone) fn(e.x, e.y, e.z, Math.atan2(e.sn, e.cs)); };
+  // the lamp posts within r of (cx, cz) still standing: fn(x, y, z, yaw) (the petunias on Pärnu's, src/world/prn/greens.js)
+  attach.lamps = (fn, cx, cz, r) => {
+    for (const rec of live.values()) for (let i = 0, l = rec.entries; i < l.length; i++) {
+      const e = l[i];
+      if ((e.kind === LIGHT || e.kind === PARK) && !e.gone && (e.x - cx) * (e.x - cx) + (e.z - cz) * (e.z - cz) < r * r) fn(e.x, e.y, e.z, Math.atan2(e.sn, e.cs));
+    }
+  };
   // every surveyed and hand-placed prop with its id (for tests: node tools/road-props-check.mjs)
   attach.all = () => (data ? Object.entries(data.sectors).flatMap(([key, a]) => { const r = []; for (let k = 0; k < a.length; k += data.stride) r.push({ id: `${key}:${k / data.stride}`, kind: a[k], x: a[k + 1], z: a[k + 2], cleared: cleared.has(`${key}:${k / data.stride}`) }); return r; }) : []);
   attach.loose = (id) => { for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) return { p: b.obj.position.toArray(), q: b.obj.quaternion.toArray(), asleep: b.asleep, v: b.v.toArray(), w: b.w.toArray(), still: b.still }; return null; };

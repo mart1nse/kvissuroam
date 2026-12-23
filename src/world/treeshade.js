@@ -7,9 +7,9 @@
 // Here is what the programs read it by: the ground (terrain.js), the tall grass (tallgrass.js) and the cars' paint
 // (reflect.js). Inside the shadow's box, where the shadow is on, the shadow speaks and the picture is silent.
 import * as THREE from 'three';
-import { RAPLA, RICH_LOOK } from '../city.js';
+import { RAPLA, HML, RICH_LOOK } from '../city.js';
 
-export const TREE_PIC = RAPLA && RICH_LOOK && !(typeof location !== 'undefined' && /[?&]treepic=0/.test(location.search));
+export const TREE_PIC = (RAPLA || HML) && RICH_LOOK && !(typeof location !== 'undefined' && /[?&]treepic=0/.test(location.search));
 
 // tex the picture; at its corner x, z, 1 / its size in metres, its strength (0 while there is none); sun: metres a point
 // moves on the map for each metre of height towards the sun (x, z), the height the picture is taken at, and

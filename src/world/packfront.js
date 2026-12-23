@@ -7,37 +7,72 @@
 // is let go. A phone keeps its canvases (its shrinker rests and packs its own, src/world/phonetex.js), and so does a
 // card without BC1 in sRGB (WEBGL_compressed_texture_s3tc_srgb: every computer's Chrome, Edge and Firefox has it, a
 // phone's has not). `?packfront=0` the canvases.
+//
+// Since 23 Dec 2026 the worker paints the pages too: a page is a `Paper` (src/world/paper.js), which only notes down what the
+// painters ask of it. Phones as well, whose pages come back painted instead of packed. `?paper=0` the page paints.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
+import { Paper, tileData } from './paper.js';
 
-let worker = null, nextId = 1;
+let worker = null, pack = false, paint = false, nextId = 1;
 const waiting = new Map();
+let given = 0;                                     // how many of the patterns' tiles the worker has
+export const papers = { done: 0, real: 0, failed: 0 };          // (for the tools)
 
+// want: { pack, paint }: pages packed for the card (a computer), pages painted by the worker
 export function setFrontPacking(renderer, want) {
-  if (!want || worker) return;
-  try {
-    if (!renderer.extensions.has('WEBGL_compressed_texture_s3tc') || !renderer.extensions.has('WEBGL_compressed_texture_s3tc_srgb')) return;
-    worker = new Worker(new URL('./packfront.worker.js', import.meta.url), { type: 'module' });
-  } catch (err) { console.warn('house fronts: no packing', err); worker = null; return; }
+  if (worker) return;
+  pack = want.pack && renderer.extensions.has('WEBGL_compressed_texture_s3tc') && renderer.extensions.has('WEBGL_compressed_texture_s3tc_srgb');
+  paint = want.paint && typeof OffscreenCanvas !== 'undefined' && typeof DOMMatrix !== 'undefined';
+  if (pack) start();                               // (a phone's when it is first wanted)
+}
+function start() {
+  try { worker = new Worker(new URL('./packfront.worker.js', import.meta.url), { type: 'module' }); } catch (err) { console.warn('house fronts: no worker', err); worker = null; pack = paint = false; return; }
   worker.onmessage = (e) => { const w = waiting.get(e.data.id); waiting.delete(e.data.id); w?.(e.data); };
   worker.onerror = (e) => {
     console.warn('house fronts: packing failed, canvases from now on', e.message);
-    worker = null;
+    worker = null; pack = paint = false;
     for (const w of waiting.values()) w({ error: 'worker' });
     waiting.clear();
   };
 }
 
-export const frontPacking = () => !!worker;
+export const frontPacking = () => pack;
+
+// A page to be painted: a Paper where the worker paints it, else a canvas. `queued`: the page is given to packPage or canvasPage
+// in the end, from a job of the queue. (a phone paints behind its loading screens itself: a wait there costs more than it saves)
+export function paperPage(w, h, queued = true) {
+  if (paint && queued && (pack || jobs.live)) {
+    if (!worker) start();
+    if (paint) return new Paper(w, h);
+  }
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  return cv;
+}
 
 // A page's height rounded so that its mipmaps can go down (each level a multiple of 4 in both sides; see bc1.js)
 export const packHeight = (h, max) => Math.min(max, Math.ceil(h / 64) * 64);
 
-// Reads the page's canvas a strip at a time (a step of the queue each) and sends it to be packed. Returns
-// { tex } later: the packed picture, or null where it cannot be (then the canvas stays and is sent as it is).
+// Reads the page's canvas a strip at a time (a step of the queue each) and sends it to be packed. Returns { cv, tex } with
+// tex undefined until it is known: the packed picture, or null where it cannot be (then `cv` is the canvas to be sent as it is).
+// A Paper goes to the worker as it was noted, and comes back packed or painted.
 export function* packPage(cv) {
-  const w = cv.width, h = cv.height, got = {};
-  if (!worker || w % 4 || h % 4) { got.tex = null; return got; }
+  const w = cv.width, h = cv.height, got = { cv, tex: undefined }, packed4 = pack && w % 4 === 0 && h % 4 === 0;
+  if (cv instanceof Paper) {
+    if (cv.live) { papers.real++; cv = got.cv = cut(cv.cv, h); } else if (!worker) { got.cv = cv.real(); got.tex = null; return got; } else {
+      const id = nextId++, sheet = cv, list = cv.list(), tiles = [], most = Math.max(-1, ...list.patterns.map((p) => p.tile));
+      for (; given <= most; given++) tiles.push({ k: given, ...tileData(given) });
+      waiting.set(id, (r) => {
+        if (r.error) { papers.failed++; console.warn('house fronts: a page painted here instead', r.error); got.cv = sheet.real(); got.tex = null; return; }
+        papers.done++;
+        if (r.picture) { got.cv = canvasOf(r.picture, w, h); got.tex = null; } else got.tex = packed(r.levels, w, h);
+      });
+      worker.postMessage({ id, w, h, list, tiles, pack: packed4 }, [list.ops.buffer]);
+      return got;
+    }
+  }
+  if (!worker || !packed4) { got.tex = null; return got; }
   const c = cv.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y += 128) {
     const n = Math.min(128, h - y);
@@ -57,22 +92,34 @@ export function* packPage(cv) {
 // cutPage: a page { cv, w, h, y, row } cut down to the rows that were painted (every device: a page is rarely full)
 export function cutPage(pg) {
   let used = Math.min(pg.h, pg.y + pg.row + 2);
-  if (worker) used = packHeight(used, pg.h);
+  if (pack) used = packHeight(used, pg.h);
   if (used > pg.h * 0.85) return;
-  const cv = document.createElement('canvas');
-  cv.width = pg.w; cv.height = used;
-  cv.getContext('2d', { willReadFrequently: true }).drawImage(pg.cv, 0, 0);
-  pg.cv.width = pg.cv.height = 0;
-  pg.cv = cv; pg.c = null; pg.h = used;
+  if (pg.cv instanceof Paper) pg.cv.height = used; else pg.cv = cut(pg.cv, used);
+  pg.c = null; pg.h = used;
 }
+function cut(of, h) {
+  if (of.height === h) return of;
+  const cv = canvasOf(of, of.width, h);
+  of.width = of.height = 0;
+  return cv;
+}
+function canvasOf(picture, w, h) {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  cv.getContext('2d', { willReadFrequently: true }).drawImage(picture, 0, 0);
+  picture.close?.();
+  return cv;
+}
+// A page's own canvas at once, for a build that is not queued
+export const realCanvas = (cv) => (cv instanceof Paper ? cut(cv.real(), cv.height) : cv);
 // canvasPage: a canvas's texture for a queued build (`const tex = yield* canvasPage(cv)`), packed on a computer and its
 // canvas let go, and on its way to the card in a frame of its own
 export function* canvasPage(cv) {
   let tex = null;
-  if (worker) {
+  if (pack || cv instanceof Paper) {
     const got = yield* packPage(cv);
     while (got.tex === undefined) yield 'wait';
-    if ((tex = got.tex)) cv.width = cv.height = 0;
+    if ((tex = got.tex)) got.cv.width = got.cv.height = 0; else cv = got.cv;
   }
   if (!tex) { tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
   yield 'frame';

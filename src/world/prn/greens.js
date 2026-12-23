@@ -458,9 +458,21 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
   };
   const near = [];
   const sectorOf = (x, z) => { const S = world.meta.sector.size; for (const s of world.sectors.values()) if (x >= s.x0 && x < s.x0 + S && z >= s.z0 && z < s.z0 + S) return s; return null; };
+  // (a square's thousands of houses gone over in a plain function: how many stand within `far`, in `hits`, their distances in `hitD`)
+  const hits = [], hitD = [];
+  function within(l, cx, cz, far) {
+    let n = 0;
+    for (let i = 0; i < l.length; i++) {
+      const h = l[i], x = h.x - cx, z = h.z - cz, d = Math.sqrt(x * x + z * z) - h.r;
+      if (d > far) { if (d > far * 2 && h.items !== null) h.items = null; continue; }
+      hits[n] = h; hitD[n++] = d;
+    }
+    return n;
+  }
   function* fill(cx, cz) {
     const S = world.meta.sector.size, far = FAR + STEP;
     near.length = 0;
+    yield* world.roofSteps(cx, cz, far);
     for (const [k, s] of world.sectors) {
       if (s.state !== 'ready' || cx < s.x0 - far || cx > s.x0 + S + far || cz < s.z0 - far || cz > s.z0 + S + far) { known.delete(k); continue; }
       let I = known.get(k);
@@ -476,9 +488,9 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
         }
       }
       if (!I.houses && s.buildings?.nv) { I.houses = housesOf(s); if (!I.houses) come ||= performance.now(); if (jobs.late()) yield; }
-      for (const h of I.houses?.l ?? []) {
-        const d = Math.hypot(h.x - cx, h.z - cz) - h.r;
-        if (d > far) { if (d > far * 2) h.items = null; continue; }
+      const hl = I.houses?.l ?? [], hn = hl.length ? within(hl, cx, cz, far) : 0;
+      for (let q = 0; q < hn; q++) {
+        const h = hits[q], d = hitD[q];
         if (h.items === null) { const a = []; housePlants(world, zoneAt, fenced, s, I.houses.D, houses.rows(), I.houses.row0, h, a); h.items = Float64Array.from(a); if (jobs.late()) yield; }
         if (h.items.length) near.push([d, h.items]);
       }
@@ -495,6 +507,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
           if (!s || s.state !== 'ready' || !I) { come ||= performance.now(); continue; }
           if (TOWN.squares && !s.green) { if (s.green === undefined) come ||= performance.now(); continue; }
           const out = [];
+          yield* world.roofSteps(X + CHUNK / 2, Z + CHUNK / 2, CHUNK);      // (a square that came in while this one was planted)
           if (!TOWN.squares || s.green.v) yield* chunkPlants(world, zoneAt, fenced, X, Z, phone ? 2.6 : 1.9, out);
           hedgePlants((I.hedges ?? hedges).get(key) || [], out);
           if (I.single) lonePlants(s.green?.bushes, I.single.get(key) || [], out);
@@ -506,7 +519,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       }
     }
     baskets.length = 0;
-    if (lamps) { lamps((x, y, z, yaw) => { if (Math.hypot(x - cx, z - cz) < 70 * REACH + STEP && inTown(x, z)) basket(x, y, z, yaw); }); if (baskets.length) near.push([0, baskets]); if (jobs.late()) yield; }
+    if (lamps) { lamps((x, y, z, yaw) => { if (inTown(x, z)) basket(x, y, z, yaw); }, cx, cz, 70 * REACH + STEP); if (baskets.length) near.push([0, baskets]); if (jobs.late()) yield; }
     near.sort((a, b) => a[0] - b[0]);
     for (const p of pieces) p.n = 0;
     let lead = true;

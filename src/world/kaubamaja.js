@@ -15,7 +15,7 @@ import { medianShift } from './keskustee.js';
 import { jobs } from '../jobs.js';
 import { posterPlane } from './adverts.js';
 import { winbaumLot } from './winbaum.js';
-import { frontPacking, packHeight, canvasPage } from './packfront.js';
+import { canvasPage, frontPacking, packHeight, paperPage, realCanvas } from './packfront.js';
 
 const O = [1659.6, 3088.7];                              // west corner of the roof (game x, z)
 const UA = [0.6943, 0.7197], UB = [0.7189, -0.6951];     // along Küüni (to the south corner), along the park face (to the north corner)
@@ -57,12 +57,12 @@ function rnd(seed) {
 
 // a canvas painted in metres: s along the wall, y up from y0
 export function painter(len, y0, y1, ppm) {
-  const c = document.createElement('canvas');
   ppm *= paintScale();
-  c.width = Math.min(4096, Math.max(4, Math.round(len * ppm))); c.height = Math.max(4, Math.round((y1 - y0) * ppm));
+  let cw = Math.min(4096, Math.max(4, Math.round(len * ppm))), ch = Math.max(4, Math.round((y1 - y0) * ppm));
   // (packed for the card on a computer: sides its mipmaps can go down from, src/world/packfront.js)
   const packing = frontPacking();
-  if (packing) { c.width = packHeight(c.width, 4096); c.height = packHeight(c.height, 4096); }
+  if (packing) { cw = packHeight(cw, 4096); ch = packHeight(ch, 4096); }
+  const c = paperPage(cw, ch);
   const g = c.getContext('2d', packing ? { willReadFrequently: true } : undefined), kx = c.width / len, ky = c.height / (y1 - y0);
   const X = (s) => s * kx, Y = (y) => (y1 - y) * ky;
   const P = {
@@ -100,7 +100,7 @@ export function painter(len, y0, y1, ppm) {
     // (in a queued build: `yield* P.textureSteps()`)
     textureSteps() { return canvasPage(c); },
     texture() {
-      const t = new THREE.CanvasTexture(c);
+      const t = new THREE.CanvasTexture(realCanvas(c));
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       return t;
     },

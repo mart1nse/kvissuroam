@@ -160,6 +160,35 @@ line and again before the PR. The sections under it say why and how; this is wha
     before: the hologram on Küüni sent 2 megapixels in the drawing that first showed it). A thing shown later is put in the scene when it is
     built, through `warm.scope`, never kept there hidden and switched on.
   - To compare a pass like this shape by shape: visit every place on the old tree and the new, and hash each mesh's corners.
+- Tallinn's pass (23 Dec 2026, the same ask), for every city:
+  - Painted house fronts, shop signs and a place's own painted pages are not drawn on the page while somebody drives: the painters draw as
+    ever, but on a sheet that notes the strokes down (`Paper`, `src/world/paper.js`; `paperPage`, `packPage`, `cutPage`, `canvasPage` in
+    packfront.js), and the packing worker paints it and packs it for the card (`?paper=0` on the page). It knows the canvas calls the
+    painters use and says so of one it does not; a small canvas used as a pattern that is not painted again says `cv.keptTile = true`, or the page paints the sheet itself. `node tools/paper-test.mjs`
+    (dev server, `city=` one or more) holds that both ways paint the same.
+  - A shape that is only arithmetic is made by the other core: `askShape({ kind, ... })` (`src/world/shapework.js`, `shapes.worker.js`;
+    `?shapework=0`), its code a file without three.js that the page runs itself where there is no worker (`src/world/tln/pavetile.js`, the
+    pavements: 5 to 40 ms of a frame's time each before).
+  - A list of the whole city that a wheel asks about (bridges, raised shapes, ledges, ponds) goes through `overSquares(list)`
+    (`src/world/oversquares.js`): the ones over a 128 m square, in the list's order. A thing's box is right before it goes on the list,
+    or `.again()` is said.
+  - What asks for a roof every frame asks `world.roofSoon(x, z)` (undefined: not known yet) or makes them ahead, `yield* world.roofSteps(x, z, r)`:
+    the first `roofAt` in an Old Town square made its table at once, 60 to 90 ms. The roofs a car can stand on are made as it comes within 60 m.
+  - A shape whose maker knows its box says so (`geometry.userData.boxed = true`, with `boundingBox` and `boundingSphere`): the hidden-things
+    check (`src/occlude.js`) goes over every corner of any other when it first sees it and each time its points change. A square's street
+    furniture was gone over each time a lamp took its Blender form, 90 times in 1.3 km, up to 44 ms in one frame.
+- What came of Martin's pick of the ten ideas of 23 Dec 2026 ("Do 1 2 3 5 6 7 8 9 10"), for every city:
+  - Copies that stand still (trees, bushes, plants, ferns) are laid with `copies(room)` (`src/world/packcopies.js`; `?packcopies=0`):
+    `all.put(x, y, z, turn, wide, high, r, g, b, leanX, leanZ, deep)`, then `all.mesh(shape, material, { shadows, own })`. A copy's place, turn, size and
+    tint are 16 bytes for 76, worked out by the card; the program goes on reading `instanceMatrix`, `instanceColor` and `modelMatrix` as if they were
+    there, one twin material a material. `im.userData.sphere` is where the piece stands on the map, `im.userData.copies` how many it holds (a
+    thinner floor sets `im.count` from it); there are no matrices to read back or write again. Ahvenisto's copies 11 to 3.5 MB on the card. Something written
+    again as the car goes (a pool, the parts near the car) keeps its matrices.
+  - The pastel pass works a colour out in plain numbers (`soften`, `softList` in `src/world/pastel.js`), 14 times as quick and with no Map of all
+    colours seen: a list of colours a place makes in a queued build costs next to nothing now.
+  - The woods' long shadows as one picture (`clearshade.js`) are Ahvenisto's too (0.4 m a pixel over 800 m; `?treepic=0`), phones with them: a map square's
+    trees are drawn over what is there as it comes, all of them in one drawing. Another lap wants `TREE_PIC`, its middle, width and pixels in main.js, and a
+    place among the ground program's 16 pictures (it takes the driven picture's).
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are

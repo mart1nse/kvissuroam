@@ -95,21 +95,27 @@ export function addRay(arr, x, y, z, len, { halo = true, w = 0.2, r = 1, g = 0.9
 const STRIDE = 11;
 export const rayCount = (arr) => arr.length / STRIDE;
 
+// (a plain function over numbers alone: with a string a point it was 15 ms at once for a square of the Old Town)
+function sortRays(arr, n, pos, cor, tint, crowd) {
+  // how many other lamps of this piece stand within 45 m of each (a lamp is its head's place, halo and ray alike)
+  const heads = new Map(), which = new Uint32Array(n), hx = [], hz = [];
+  for (let v = 0; v < n; v++) {
+    const o = v * STRIDE, p = v * 3, q = v * 4, x = arr[o], z = arr[o + 2], key = Math.round(x * 10) * 1048576 + Math.round(z * 10);
+    pos[p] = x; pos[p + 1] = arr[o + 1]; pos[p + 2] = z;
+    cor[q] = arr[o + 3]; cor[q + 1] = arr[o + 4]; cor[q + 2] = arr[o + 5]; cor[q + 3] = arr[o + 6];
+    tint[q] = arr[o + 7]; tint[q + 1] = arr[o + 8]; tint[q + 2] = arr[o + 9]; tint[q + 3] = arr[o + 10];
+    let h = heads.get(key);
+    if (h === undefined) { heads.set(key, h = hx.length); hx.push(x); hz.push(z); }
+    which[v] = h;
+  }
+  const m = hx.length, X = Float64Array.from(hx), Z = Float64Array.from(hz), near = new Uint16Array(m);
+  for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) { const dx = X[i] - X[j], dz = Z[i] - Z[j]; if (dx * dx + dz * dz < 2025) { near[i]++; near[j]++; } }
+  for (let v = 0; v < n; v++) crowd[v] = near[which[v]];
+}
 // the piece for the lamps in `arr`
 export function rayMesh(arr, name) {
-  const all = new Float32Array(arr), n = all.length / STRIDE;
-  const pos = new Float32Array(n * 3), cor = new Float32Array(n * 4), tint = new Float32Array(n * 4);
-  for (let v = 0; v < n; v++) {
-    const o = v * STRIDE;
-    pos.set(all.subarray(o, o + 3), v * 3); cor.set(all.subarray(o + 3, o + 7), v * 4); tint.set(all.subarray(o + 7, o + 11), v * 4);
-  }
-  // how many other lamps of this piece stand within 45 m of each (a lamp is its head's place, halo and ray alike)
-  const heads = new Map();
-  for (let v = 0; v < n; v++) heads.set(`${Math.round(pos[v * 3] * 10)},${Math.round(pos[v * 3 + 2] * 10)}`, [pos[v * 3], pos[v * 3 + 2]]);
-  const pts = [...heads.values()], near = new Map();
-  for (const [key, [x, z]] of heads) { let c = 0; for (const [ox, oz] of pts) if ((ox - x) ** 2 + (oz - z) ** 2 < 2025 && (ox !== x || oz !== z)) c++; near.set(key, c); }
-  const crowd = new Float32Array(n);
-  for (let v = 0; v < n; v++) crowd[v] = near.get(`${Math.round(pos[v * 3] * 10)},${Math.round(pos[v * 3 + 2] * 10)}`);
+  const n = arr.length / STRIDE, pos = new Float32Array(n * 3), cor = new Float32Array(n * 4), tint = new Float32Array(n * 4), crowd = new Float32Array(n);
+  sortRays(arr, n, pos, cor, tint, crowd);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('crowd', new THREE.BufferAttribute(crowd, 1));

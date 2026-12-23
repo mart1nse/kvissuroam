@@ -122,9 +122,9 @@ export function createVabaduse(scene, world, { shadows = true, touch = !shadows 
   let built = false, group = null;
   function* build() {
     // (each stands as high as its own top over whatever ground is under its middle)
-    for (let i = 0; i < boxes.length; i += 12) {
-      world.addSolids(boxes.slice(i, i + 12).map(({ top, ...b }) => ({ ...b, tall: top - world.heightAt(b.x, b.z) })));
-      yield;
+    for (let i = 0; i < boxes.length; i++) {
+      world.addSolids(boxes.slice(i, i + 1).map(({ top, ...b }) => ({ ...b, tall: top - world.heightAt(b.x, b.z) })));
+      if (jobs.late(3)) yield;
     }
     const M = yield* bakedModels('vabaduse');
     if (!M) return;

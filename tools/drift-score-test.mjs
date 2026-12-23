@@ -199,6 +199,26 @@ console.log('3. the lock against a slide');
   hold(h1.against > 70.2 && h1.against <= 85.2 && Math.abs(h1.into - a0.into) < 1e-9, 'a powerful rear-drive car (the M3) reaches past 70, up to 85, and into the turn as before', `${h1.against.toFixed(1)}, into ${h1.into.toFixed(2)}`);
   hold(Math.abs(w1.against - w0.against) < 1e-9, 'the 190E keeps the 70', `${w1.against.toFixed(1)} and ${w0.against.toFixed(1)}`);
   hold(Math.abs(f1.against - q0.against) < 1e-9, 'a powerful four-wheel-drive car keeps the 60', `${f1.against.toFixed(1)}`);
+  // (Rapla's wheels quicker against a wide slide, world.oppRate from world.oppFrom on: WIDE and WIDE_FROM in src/main.js. Martin, 23 Dec 2026:
+  // "perhaps yes for bigger slides only? ... not add that quick of a steering as ahvenisto": the same drive with and without)
+  const wide = (rate, from) => {
+    const world = flat({ oppLock: 60 * RAD, oppLockRwd: 70 * RAD, oppLockHot: 85 * RAD, hotKw: 150, oppRate: rate * RAD, oppFrom: from * RAD }), car = createCar(CARS.m3, { x: 0, z: 0, y: 0, yaw: 0 });
+    const way = [];
+    let ph = 0, t1 = 0, over = -1, t15 = 0, t45 = 0;
+    car.tyres = 'road';
+    for (let i = 0; i < 60 * 14; i++) {
+      const v = Math.hypot(car.vx, car.vy), al = Math.atan2(car.vy + car.a * car.yawRate, car.vx);
+      if (ph === 0 && v >= 80 / 3.6) { ph = 1; t1 = i; } else if (ph === 1 && i - t1 > 72) { ph = 2; t1 = i; }
+      stepCar(car, ph === 1 ? { right: 1, up: 1 } : ph === 2 ? { right: al > 0.05 ? 1 : 0, left: al < -0.05 ? 1 : 0, up: 1 } : { up: 1 }, world, 1 / 60);
+      if (over < 0 && Math.abs(car.slipR || 0) > 20 * RAD) over = i;
+      if (ph === 2 && car.steer * al > 0) { const s = Math.abs(car.steer); if (!t15 && s > 15 * RAD) t15 = i; if (!t45 && s > 45 * RAD) t45 = i; }
+      way.push([car.x, car.z, car.yaw, car.steer]);
+    }
+    return { way, over, took: t15 && t45 ? (t45 - t15) / 60 : 0 };
+  };
+  const k0 = wide(0, 0), k1 = wide(70, 20);
+  hold(k0.over > 60 && k0.way.slice(0, k0.over).every((q, i) => q.every((x, k) => x === k1.way[i][k])), 'with the quicker wheels a slide of under 20 degrees is driven the same to the last figure', `${(k0.over / 60).toFixed(1)} s of driving`);
+  hold(k1.took > 0.4 && k0.took > k1.took * 1.3, 'and against a wide one they come round quicker, never over 70 degrees a second', `from 15 to 45 degrees in ${k0.took.toFixed(2)} and ${k1.took.toFixed(2)} s`);
   // a car that grips: a slalom on the wheel at 60 km/h, the same to the last figure with and without
   const grips = (opp) => {
     const world = flat(opp ? { oppLock: opp, oppLockRwd: 70 * RAD } : {}), car = createCar(CARS.w201, { x: 0, z: 0, y: 0, yaw: 0 });

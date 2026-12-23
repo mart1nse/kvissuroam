@@ -82,7 +82,7 @@ const { p } = await open('&fin=1');
 check(/track-rx:TAPA/.test(await buttons(p)), 'a TAPA button beside Tallinn\'s two', await buttons(p));
 await p.click('[data-act="track-rx"]');
 await p.waitForFunction(() => __game.tapaCross().info().built, null, { timeout: 60000 }).catch(() => {});
-await p.waitForTimeout(3000);
+await p.waitForFunction(() => __game.tyres === 'gravel', null, { timeout: 30000 }).catch(() => {});           // (put on once GETTING READY has gone)
 const start = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, tyres: __game.tyres, on: __game.rx().on, panel: document.querySelector('#rxlap')?.innerText || '' }));
 check(Math.hypot(start.x - R.spawnPose().x, start.z - R.spawnPose().z) < 1.5 && start.tyres === 'gravel' && start.on, 'it puts the car on the start straight, on gravel tyres, the lap\'s panel up', `${start.x.toFixed(1)}, ${start.z.toFixed(1)} ${start.tyres} ${start.panel.replace(/\s+/g, ' ').slice(0, 60)}`);
 const back = await p.evaluate(async () => { const g = __game, { TAPA_RX: Q } = await import('/src/race/taparules.js'); g.car.x = Q.P[600][0]; g.car.z = Q.P[600][1]; g.car.y = g.world.heightAt(g.car.x, g.car.z); return 1; });

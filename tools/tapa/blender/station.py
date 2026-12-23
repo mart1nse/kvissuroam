@@ -10,7 +10,8 @@ import sys
 import numpy as np
 
 from houses import M, PVC, chimney, dim, gable, grey_roof, hips, mid, mixed, place, ribs, sheetroof, tops, walls  # noqa: F401
-from parts import Kit
+import parts
+from parts import Kit, soft
 
 OCHRE, DARK, STONE, PLANK = 0xbf8450, 0x7d4a3a, 0xc4b092, 0x4f2f2b
 
@@ -195,7 +196,271 @@ def veetorn():
     PL.house(B, X, Z, BR, hide=True); sheetroof(k, PL, [NE, SE, SW, NW], ((*mid(NE, SE), RIDGE), (*mid(SW, NW), RIDGE)), EAVE, 0xc2c9cc, over=0.3, pitch=0.6, gut=0xb9bfc2, soffit=0xe4e3df)
     k.shade(1.3, 24, 0.75); PL.save({'maja': k})
 
+# ------------------------------------------------------------------ a thing made in its own frame (u along it, v to its right side, y over its foot)
+# and set down turned
+def lay(k, e, at, d, y=0.0):
+    """Kit e's faces into k: its u along d (x, z), its nought at the point `at` (k's u, v) and the height y."""
+    c, s = d; R = lambda p, o=0.0: (p[0] * c - p[2] * s, p[1] + o, p[0] * s + p[2] * c)
+    for f in e.f:
+        p = [R(q, y - k.y0 + e.y0) for q in f.p]; f.p = [(a + at[0], b, g + at[1]) for a, b, g in p]; f.n = R(f.n)
+        if f.smooth: f.smooth = [R(q) for q in f.smooth]
+        k.f.append(f)
 
-ALL = ('jaam', 'veetorn')
+
+def cut(e, part, levels, w0, w1, col, ends=False):
+    """A board cut to a shape and w0 to w1 thick: levels [(y, from u, to u)...] from its foot up."""
+    for (y0, a0, b0), (y1, a1, b1) in zip(levels, levels[1:]):
+        for w, o in ((w0, -1), (w1, 1)): e.face(part, [(a0, w, y0), (b0, w, y0), (b1, w, y1), (a1, w, y1)], col, (0, o, 0))
+        e.face(part, [(a0, w0, y0), (a0, w1, y0), (a1, w1, y1), (a1, w0, y1)], dim(col, 0.92), (y0 - y1, 0, a1 - a0)); e.face(part, [(b0, w0, y0), (b0, w1, y0), (b1, w1, y1), (b1, w0, y1)], dim(col, 0.92), (y1 - y0, 0, b0 - b1))
+    if ends:
+        for (y, a, b), o in ((levels[0], -1), (levels[-1], 1)): e.face(part, [(a, w0, y), (b, w0, y), (b, w1, y), (a, w1, y)], col, (0, 0, o))
+
+
+def text(e, s, u, v, y, h, col, across=False, flip=1, part='plaster'):
+    """Flat letters, h high, their middle at (u, v), their foot at y, on a face that looks along v (or along u: across), towards flip."""
+    import bpy
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = s; cu.size = h / 0.72; cu.align_x = 'CENTER'; cu.resolution_u = 2
+    ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob); ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); vs = [(q.co.x, q.co.y) for q in me.vertices]
+    P = (lambda a, b: (u, v - a * flip, y + b)) if across else (lambda a, b: (u + a * flip, v, y + b)); o = (flip, 0, 0) if across else (0, flip, 0)
+    for poly in me.polygons:
+        V = [vs[i] for i in poly.vertices]
+        for i in range(1, len(V) - 1): e.face(part, [P(*V[0]), P(*V[i]), P(*V[i + 1])], col, o, lit=True)
+    ev.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
+
+
+def disc(e, part, u, v, y, r, col, o, n=12, r0=0.0, dy=0.0):
+    """A round plate looking along v (o = -1 or 1), or a ring of it from r0; o a (u, v) way for any other."""
+    way = (0, o) if not isinstance(o, tuple) else o; t = (way[1], -way[0])
+    P = lambda q, a: (u + t[0] * q * math.cos(a), v + t[1] * q * math.cos(a), y + q * math.sin(a))
+    for i in range(n if r0 else n // 2):
+        a, b = (2 * math.pi * j / n for j in (i, i + 1))
+        if r0: e.face(part, [P(r0, a), P(r, a), P(r, b), P(r0, b)], col, (*way, 0))
+        else: a, b, c, d = (P(r, 2 * math.pi * j / n) for j in ((i, i + 1, n - i - 1, n - i) if i else (0, 1, n - 1, n - 1))); e.face(part, [a, b, c] if i == 0 else [a, b, c, d], col, (*way, 0))
+
+
+def drum(e, part, u0, u1, v, y, r, col, n=16, r1=None, caps='', a0=0.0, a1=2 * math.pi):
+    """A round body lying along u, smooth; caps: 'a' its first end shut, 'z' its last."""
+    r1 = r if r1 is None else r1
+    for i in range(n):
+        q = [a0 + (a1 - a0) * j / n for j in (i, i + 1)]; N = [(0.0, math.cos(a), math.sin(a)) for a in q]
+        e._smooth(part, [(u0, v + r * N[0][1], y + r * N[0][2]), (u1, v + r1 * N[0][1], y + r1 * N[0][2]), (u1, v + r1 * N[1][1], y + r1 * N[1][2]), (u0, v + r * N[1][1], y + r * N[1][2])], [N[0], N[0], N[1], N[1]], [soft(col)] * 4)
+    if 'a' in caps: disc(e, part, u0, v, y, r, col, (-1, 0), n)
+    if 'z' in caps: disc(e, part, u1, v, y, r1, col, (1, 0), n)
+
+
+# ------------------------------------------------------------------ the two island platforms: concrete edges, ramps with railings, a row of bent dark
+# lamp posts leaning now one way, now the other, a wavy roof of three parts on each, and the edges of the station's own island
+T = 51.05                                                                  # (their top over the rails' bed at some 50.3)
+NORTH = ([(15552.4, 2443.1), (15598.0, 2434.4), (15640.0, 2425.7), (15700.2, 2414.1)], [(15553.3, 2447.5), (15608.0, 2437.3), (15640.0, 2430.3), (15701.3, 2417.9)])
+SOUTH = ([(15560.2, 2483.6), (15608.0, 2474.8), (15661.4, 2464.3), (15707.5, 2455.5)], [(15561.3, 2488.7), (15608.0, 2479.8), (15661.0, 2469.0), (15708.6, 2459.3)])
+IRON, MAST, PALE_, ZINC, YELL = 0x2c2c32, 0x74777d, 0xe3e5e6, 0xa9adb0, 0xd8b85e
+
+
+def at_x(line, x):
+    """The point of a line of points at that x."""
+    for (x0, z0), (x1, z1) in zip(line, line[1:]):
+        if x <= x1 or (x1, z1) == line[-1]: return (x, z0 + (z1 - z0) * (x - x0) / (x1 - x0))
+
+
+def lamp(lean):
+    """A platform's lamp post: a boot to sit on, a mast bent over it, two flat heads across the platform."""
+    e = Kit(0.0, 5); g = lean; S = lambda q: [(y, *sorted((a * g, b * g))) for y, a, b in q]
+    cut(e, 'metal', S([(0.0, -0.3, 0.72), (0.42, -0.27, 0.68)]), -0.17, 0.17, IRON, ends=True)
+    M_ = [(0.42, -0.27, 0.32), (0.6, -0.27, 0.24), (1.1, -0.25, 0.19), (1.8, -0.2, 0.2), (2.6, -0.06, 0.29), (3.4, 0.2, 0.5), (4.2, 0.58, 0.84), (4.75, 0.94, 1.16), (5.0, 1.12, 1.34)]
+    cut(e, 'metal', S(M_[:4]), -0.14, 0.14, IRON); cut(e, 'metal', S(M_[3:]), -0.12, 0.12, MAST, ends=True)
+    for o in (-1, 1):
+        a, b = (1.24 * g, 0.05 * o, 4.95), (1.24 * g, 1.85 * o, 5.32); e.bar('metal', a, b, 0.2, 0.07, PALE_)
+        e.face('lamp', [(1.24 * g - 0.08, 0.7 * o, 5.04), (1.24 * g + 0.08, 0.7 * o, 5.04), (1.24 * g + 0.08, 1.8 * o, 5.27), (1.24 * g - 0.08, 1.8 * o, 5.27)], 0xfff0d2, (0, 0, -1), lit=True)
+    return e
+
+
+def shelter(number):
+    """A platform's roof, 26 m: three waves on three bent legs, dark ribs under a pale skin, half round panes of red and grey glass before the legs."""
+    e = Kit(0.0, 6); W, M_ = 1.95, 7.7; legs = (-M_, 0.0, M_); E = 1.5 * M_ + 1.55
+    def y(t):
+        a = abs(t)
+        if a > 1.5 * M_: return 2.78 + (a - 1.5 * M_) * 0.2
+        q = (t + 1.5 * M_) % M_ / M_; return 2.78 + 0.36 * math.sin(math.pi * q) ** 1.4
+    n = 52; U = [-E + 2 * E * i / n for i in range(n + 1)]
+    for a, b in zip(U, U[1:]):
+        o = (y(a) - y(b), 0, b - a); e.face('plaster', [(a, -W, y(a) + 0.06), (b, -W, y(b) + 0.06), (b, W, y(b) + 0.06), (a, W, y(a) + 0.06)], 0xe6e7e4, o); e.face('plaster', [(a, -W, y(a) + 0.03), (b, -W, y(b) + 0.03), (b, W, y(b) + 0.03), (a, W, y(a) + 0.03)], 0xcfd0cd, (-o[0], 0, -o[2]))
+        for w in (-W, W): e.face('metal', [(a, w * 1.02, y(a) - 0.2), (b, w * 1.02, y(b) - 0.2), (b, w * 1.02, y(b) + 0.09), (a, w * 1.02, y(a) + 0.09)], MAST, (0, w, 0)); e.face('metal', [(a, w * 0.98, y(a) - 0.2), (b, w * 0.98, y(b) - 0.2), (b, w * 0.98, y(b) + 0.05), (a, w * 0.98, y(a) + 0.05)], IRON, (0, -w, 0)); e.face('metal', [(a, w * 1.02, y(a) - 0.2), (b, w * 1.02, y(b) - 0.2), (b, w * 0.98, y(b) - 0.2), (a, w * 0.98, y(a) - 0.2)], IRON, (0, 0, -1))
+    for i in range(n // 2 + 1): t = -E + 2 * E * i / (n // 2); t = min(max(t, -E + 0.04), E - 0.04); e.box('metal', t - 0.035, t + 0.035, -W * 0.98, W * 0.98, y(t) - 0.17, y(t) + 0.03, IRON, 't')
+    for t in legs:
+        cut(e, 'metal', [(0.0, t - 2.35, t + 2.0), (0.4, t - 2.3, t + 1.95)], -0.26, 0.26, IRON, ends=True)
+        L = [(0.4, -1.5, 1.35), (0.55, -1.0, 0.98), (0.85, -0.6, 0.66), (1.3, -0.38, 0.42), (1.7, -0.42, 0.36), (2.1, -0.7, 0.5), (2.4, -1.15, 0.84), (2.6, -1.72, 1.4), (2.76, -2.4, 2.2)]
+        cut(e, 'metal', [(h, t + a, t + b) for h, a, b in L], -0.17, 0.17, 0x3a3a41)
+        # (the pane fills the round of the leg's west side, its other edge a straight slanting line)
+        edge = lambda h: t - 1.95 - 0.5 * (h - 0.4) / 2.36
+        for (h0, a0, _), (h1, a1, _) in zip(L, L[1:]):
+            for w, o in ((-0.03, -1), (0.03, 1)):
+                m0, m1 = (max(edge(h), min(t + a, t - 1.25 + 0.35 * math.sin(h * 1.3))) for h, a in ((h0, a0), (h1, a1)))
+                e.face('glass', [(edge(h0), w, h0), (m0, w, h0), (m1, w, h1), (edge(h1), w, h1)], 0xb7b4b0, (0, o, 0)); e.face('glass', [(m0, w, h0), (t + a0, w, h0), (t + a1, w, h1), (m1, w, h1)], 0xb25a50, (0, o, 0))
+        for i in range(3):
+            for o in (-1, 1): e.box('metal', t - 0.16, t + 0.2, 0.171 * o, 0.185 * o, 2.02 + 0.13 * i, 2.1 + 0.13 * i, 0xc2443c, '')
+    for g in (-1, 1):                                                      # (the name under each end, a post with the time table, a bin)
+        c = g * (1.5 * M_ - 0.4); e.box('plaster', c - 0.05, c + 0.05, -0.72, 0.72, 2.12, 2.5, 0xf0efea, '')
+        for o in (-1, 1): text(e, 'TAPA', c + 0.052 * o, 0, 2.21, 0.2, 0x2a2a2e, True, o); e.bar('metal', (c, 0.5 * o, 2.5), (c, 0.5 * o, 2.72), 0.03, 0.03, IRON)
+        e.box('metal', c + g * 0.2, c + g * 0.42, -0.62, -0.12, 0, 2.05, IRON); e.box('plaster', c + g * 0.425, c + g * 0.43, -0.56, -0.18, 1.2, 1.85, 0xe9e4da, ''); e.box('metal', c + g * 1.3, c + g * 1.7, -0.2, 0.2, 0, 1.0, IRON)
+        for w, s in ((-0.75, number[0]), (0.75, number[1])):
+            q = g * (E + 1.6)
+            for o in (-1, 1): disc(e, 'plaster', q + 0.03 * o, w, 2.4, 0.27, 0xf2f1ec, (o, 0), 14); text(e, s, q + 0.04 * o, w, 2.26, 0.28, 0x2a2a2e, True, o)
+        e.box('metal', g * (E + 1.6) - 0.02, g * (E + 1.6) + 0.02, -0.6, 0.6, 2.37, 2.43, IRON, ''); e.box('metal', g * (E + 1.6) - 0.06, g * (E + 1.6) + 0.06, -0.06, 0.06, 0, 2.5, IRON)
+    return e
+
+
+def fence(k, P, y, h=1.05, step=1.9, col=ZINC):
+    """A railing of pipes along the points P [(u, v, y)...]: two rails and posts."""
+    for (a, b) in zip(P, P[1:]):
+        a, b = np.array(a, float), np.array(b, float); L = float(np.hypot(*(b - a)[:2])); n = max(1, round(L / step))
+        for q in (h, h * 0.52): k.tube('metal', [(*a[:2], a[2] + q), (*b[:2], b[2] + q)], 0.024, col, 5)
+        for i in range(n + 1): p = a + (b - a) * i / n; k.tube('metal', [(*p[:2], p[2] - 0.05), (*p[:2], p[2] + h)], 0.024, col, 5)
+
+
+def perroon():
+    X, Z = 15632.0, 2452.0; G = 50.4; PL = place.Place('tapa-perroon', (X, Z), G); k = Kit(PL.y0, 63); CON, TOP_ = 0xb3aa9c, 0xc9bca6
+    def slab(N, S, x0, x1):
+        n = 40; X_ = [x0 + (x1 - x0) * i / n for i in range(n + 1)]; a = [PL.uv(at_x(N, x)) for x in X_]; b = [PL.uv(at_x(S, x + (S[0][0] - N[0][0]) * (1 - (x - x0) / (x1 - x0)) + (S[-1][0] - N[-1][0]) * (x - x0) / (x1 - x0))) for x in X_]
+        for i in range(n):
+            q = lambda t, j: tuple(np.array(a[j]) * (1 - t) + np.array(b[j]) * t)
+            for t0, t1, c, p in ((0.0, 0.07, 0xd2ccc0, 'concrete'), (0.07, 0.175, TOP_, 'pavers'), (0.175, 0.195, YELL, 'plaster'), (0.195, 0.5, TOP_, 'pavers'), (0.5, 0.805, TOP_, 'pavers'), (0.805, 0.825, YELL, 'plaster'), (0.825, 0.93, TOP_, 'pavers'), (0.93, 1.0, 0xd2ccc0, 'concrete')): k.face(p, [(*q(t0, i), T), (*q(t0, i + 1), T), (*q(t1, i + 1), T), (*q(t1, i), T)], c, (0, 0, 1))
+            for l, o in ((a, -1), (b, 1)): u0, u1 = l[i], l[i + 1]; w = (0.17 * o, 0.98 * o); k.face('concrete', [(*u0, T - 0.95), (*u1, T - 0.95), (*u1, T - 0.14), (*u0, T - 0.14)], CON, (*w, 0)); g = np.array(w) * 0.09; k.face('concrete', [(*(u0 + g), T - 0.14), (*(u1 + g), T - 0.14), (*(u1 + g), T), (*(u0 + g), T)], 0xc9c3b7, (*w, 0)); k.face('concrete', [(*u0, T), (*u1, T), (*(u1 + g), T), (*(u0 + g), T)], 0xd2ccc0, (0, 0, 1)); k.face('concrete', [(*u0, T - 0.14), (*u1, T - 0.14), (*(u1 + g), T - 0.14), (*(u0 + g), T - 0.14)], CON, (0, 0, -1))
+        for l, r, o in ((a[0], b[0], -1), (a[-1], b[-1], 1)): k.face('concrete', [(*l, T - 0.95), (*r, T - 0.95), (*r, T), (*l, T)], CON, (0.98 * o, -0.17 * o, 0))
+        for j in range(0, n, 5):                                           # (a car's floor and walls, a piece at a time: the platforms bend a little)
+            c0, c1 = (np.array(a[j]) + b[j]) / 2, (np.array(a[j + 5]) + b[j + 5]) / 2; m = (c0 + c1) / 2; v = c1 - c0; w = float(np.hypot(*(np.array(a[j]) - b[j]))); PL.block(m[0] + X, m[1] + Z, math.atan2(v[1], v[0]), float(np.hypot(*v)) + 0.3, w * 0.985, -9.0, T)
+        # each end: three steps on one side, a ramp on the other, railings along both
+        for l, r, o in ((np.array(a[0]), np.array(b[0]), -1), (np.array(a[-1]), np.array(b[-1]), 1)):
+            d = np.array(a[1 if o < 0 else -1]) - np.array(a[0 if o < 0 else -2]); d = d / np.hypot(*d) * o; e = r - l; w = float(np.hypot(*e)); e = e / w; P = lambda s, t: tuple(l + e * s + d * t)
+            g = lambda s, t: M.ground(P(s, t)[0] + X, P(s, t)[1] + Z)
+            for i in range(3): y = T - 0.19 * (i + 1); q = [P(0.35, 0.33 * i), P(1.85, 0.33 * i), P(1.85, 0.33 * (i + 1)), P(0.35, 0.33 * (i + 1))]; k.face('concrete', [(*p, y) for p in q], TOP_, (0, 0, 1)); k.face('concrete', [(*q[2], y - 0.6), (*q[3], y - 0.6), (*q[3], y), (*q[2], y)], CON, (*d, 0)); [k.face('concrete', [(*p, y - 0.6), (*p1, y - 0.6), (*p1, y), (*p, y)], CON, (*(e * s), 0)) for p, p1, s in ((q[0], q[3], -1), (q[1], q[2], 1))]
+            s0, s1, R = w - 2.0, w - 0.3, 7.0; y1 = g((s0 + s1) / 2, R) + 0.03
+            k.face('concrete', [(*P(s0, 0), T), (*P(s1, 0), T), (*P(s1, R), y1), (*P(s0, R), y1)], 0xb9b4aa, (0, 0, 1))
+            for s, q in ((s0, -1), (s1, 1)): k.face('concrete', [(*P(s, 0), T), (*P(s, R), y1), (*P(s, R), y1 - 0.3), (*P(s, 0), T - 0.9)], CON, (*(e * q), 0)); fence(k, [(*P(s, 0.0), T), (*P(s, R), y1), (*P(s, R + 1.2), g(s, R + 1.2))], 0)
+            for s in (0.32, 1.88): fence(k, [(*P(s, -0.6), T), (*P(s, 0.0), T), (*P(s, 1.1), T - 0.6)], 0)
+    for (N, S), num, hole in ((NORTH, '21', (15609.0, 15643.5)), (SOUTH, '34', (15616.5, 15651.5))):
+        slab(N, S, N[0][0], N[-1][0]); x = N[0][0] + 5.5; i = 0; m = lambda x: tuple((np.array(at_x(N, x)) + at_x(S, x + 0.85)) / 2)
+        way = lambda x: (lambda v: tuple(v / np.hypot(*v)))(np.array(m(x + 3)) - m(x - 3))
+        while x < N[-1][0] - 3:
+            if not hole[0] - 1 < x < hole[1] + 1: lay(k, lamp((1, -1)[i % 2]), PL.uv(m(x)), way(x), T)
+            x += 9.85; i += 1
+        c = (hole[0] + hole[1]) / 2; lay(k, shelter(num), PL.uv(m(c)), way(c), T)
+    for b, x, z in ((5346, 15626.6, 2430.8), (5345, 15634.5, 2472.1)): PL.house(b, x, z, 0xe6e7e4, hide=True)
+    # the edges of the station's island on both sides
+    for E, o in (([(15490, 2468.5), (15537.5, 2459.0), (15608, 2446.2), (15640, 2439.4), (15711.4, 2426.4)], -1), ([(15490, 2493.1), (15548, 2482.5), (15608, 2470.9), (15640, 2464.9), (15715.4, 2450.0)], 1)):
+        for (x0, z0), (x1, z1) in zip(E, E[1:]):
+            L = math.hypot(x1 - x0, z1 - z0); n = max(1, round(L / 6)); d = ((x1 - x0) / L, (z1 - z0) / L); w = (d[1] * o * -1, d[0] * o)
+            for i in range(n):
+                p, q = ((x0 + (x1 - x0) * j / n, z0 + (z1 - z0) * j / n) for j in (i, i + 1)); yp, yq = (max(50.82, M.ground(r[0] - w[0] * 1.2, r[1] - w[1] * 1.2) + 0.05) for r in (p, q)); A = [PL.uv(r) for r in (p, q)]; g = np.array(w) * 0.42
+                k.face('concrete', [(*A[0], yp), (*A[1], yq), (*(A[1] - g), yq), (*(A[0] - g), yp)], 0xd9d3c7, (0, 0, 1)); k.face('concrete', [(*A[0], yp), (*A[1], yq), (*A[1], yq - 0.85), (*A[0], yp - 0.85)], CON, (*w, 0)); k.face('concrete', [(*(A[0] - g), yp), (*(A[1] - g), yq), (*(A[1] - g), yq - 0.2), (*(A[0] - g), yp - 0.2)], 0xc4beb2, (-w[0], -w[1], 0))
+    # the park's thin lamp posts, two flat heads each
+    for x, z in ((15560.8, 2458.0), (15579.0, 2454.6), (15597.4, 2451.0), (15615.0, 2447.5), (15564.0, 2475.0), (15582.0, 2471.9), (15600.5, 2468.4), (15618.7, 2465.0), (15546.5, 2478.4), (15541.0, 2461.5)):
+        g = M.ground(x, z); u = PL.uv((x, z)); k.tube('metal', [(*u, g - 0.2), (*u, g + 5.6)], 0.05, ZINC, 6); d = (-0.17, -0.98) if z > 2463 else (0.17, 0.98)
+        for h, r in ((5.6, 0.55), (4.7, 0.28)): e = (u[0] + d[0] * r, u[1] + d[1] * r, g + h + 0.06); k.bar('metal', (*u, g + h), e, 0.16 if h > 5 else 0.1, 0.06, 0x8d9194)
+    k.shade(1.2, 20, 0.75); PL.save({'maja': k})
+
+
+# ------------------------------------------------------------------ the steam locomotive L-1361 on its piece of track, its nose to the west
+def wheel(e, u, o, y, r, red, spokes, turn=0.0, crank=None):
+    """A wheel on side o (-1, 1): white tyre, spokes in its colour, a counterweight."""
+    v = 0.8 * o; f = v + 0.1 * o; RED, W_ = 0x9c1a1f, 0xe8e6e0; c = RED if red else 0x2b2b30; n = 22
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; N = [(math.cos(q), 0.0, math.sin(q)) for q in (a, b)]; e._smooth('metal', [(u + r * N[0][0], v - 0.06 * o, y + r * N[0][2]), (u + r * N[0][0], f, y + r * N[0][2]), (u + r * N[1][0], f, y + r * N[1][2]), (u + r * N[1][0], v - 0.06 * o, y + r * N[1][2])], [N[0], N[0], N[1], N[1]], [soft(0x6d6a68)] * 4)
+    disc(e, 'plaster', u, f, y, r, W_, o, n, r - 0.055); disc(e, 'metal', u, f - 0.012 * o, y, r - 0.055, c, o, n, r - 0.14); disc(e, 'metal', u, v, y, r - 0.1, 0x1d1c20, o, n)
+    if not spokes: disc(e, 'metal', u, f - 0.03 * o, y, r - 0.14, dim(c, 0.86), o, n); disc(e, 'metal', u, f + 0.02 * o, y, r * 0.3, dim(c, 1.1), o, 10); return
+    for i in range(spokes): a = 2 * math.pi * i / spokes + turn; t = np.array((math.cos(a), math.sin(a))); s = np.array((-t[1], t[0])) * 0.03; p, q = t * 0.12, t * (r - 0.12); e.face('metal', [(u + p[0] - s[0], f - 0.02 * o, y + p[1] - s[1]), (u + p[0] + s[0], f - 0.02 * o, y + p[1] + s[1]), (u + q[0] + s[0], f - 0.02 * o, y + q[1] + s[1]), (u + q[0] - s[0], f - 0.02 * o, y + q[1] - s[1])], c, (0, o, 0))
+    disc(e, 'metal', u, f + 0.02 * o, y, 0.17, c, o, 12)
+    if crank is not None:                                                 # (the weight opposite the crank)
+        A = [crank + math.pi + q for q in (-0.75, -0.38, 0.0, 0.38, 0.75)]; R = r - 0.13
+        for a, b in zip(A, A[1:]): e.face('metal', [(u + R * math.cos(a), f - 0.005 * o, y + R * math.sin(a)), (u + R * math.cos(b), f - 0.005 * o, y + R * math.sin(b)), (u + R * 0.62 * math.cos(b), f - 0.005 * o, y + R * 0.62 * math.sin(b)), (u + R * 0.62 * math.cos(a), f - 0.005 * o, y + R * 0.62 * math.sin(a))], c, (0, o, 0))
+
+
+def vedur():
+    parts.hold(0.35)                                                      # (its red is what it is known by)
+    X, Z = 15583.2, 2462.9; G = 50.86; PL = place.Place('tapa-vedur', (X, Z), G); k = Kit(PL.y0, 64); e = Kit(0.0, 65); rnd = e.rnd
+    BL, DK, SM, RED, CR, GR = 0x4c4c54, 0x393940, 0x43434b, 0x9c1a1f, 0xece4c8, 0x8f8c88
+    # the nose: the red cowcatcher with its slots, the beam with the coupling and two lamps, ladders with a red edge
+    # (its face is bent: drawn in small squares, the slots just before them)
+    N_ = lambda s, t, d=0.0: (0.55 * t + 0.07 * abs(s) * t + 0.35 * abs(s) * (1 - t) - d, s * (1.42 * (1 - t) + 0.68 * t), 0.14 + 0.84 * t)
+    for i in range(-10, 10):
+        for j in range(4): e.face('metal', [N_(i / 10, j / 4), N_((i + 1) / 10, j / 4), N_((i + 1) / 10, (j + 1) / 4), N_(i / 10, (j + 1) / 4)], RED, (-1, 0.25 * (1 if i >= 0 else -1), 0.6))
+    for o in (-1, 1): e.face('metal', [(0.62, 0.68 * o, 0.98), (0.35, 1.42 * o, 0.14), (0.85, 1.42 * o, 0.14), (0.8, 0.68 * o, 0.98)], dim(RED, 0.8), (0, o, 0.4))
+    for i in range(-4, 5):
+        for t0, t1 in ((0.13, 0.42), (0.54, 0.83)): e.face('metal', [N_(i * 0.21 - 0.04, t0, 0.02), N_(i * 0.21 + 0.04, t0, 0.02), N_(i * 0.21 + 0.045, t1, 0.02), N_(i * 0.21 - 0.045, t1, 0.02)], 0x2a292d, (-1, 0, 0.6))
+    e.box('metal', 0.58, 0.82, -1.5, 1.5, 0.98, 1.62, DK); e.box('metal', 0.16, 0.6, -0.15, 0.15, 1.0, 1.36, 0x35353c); e.box('metal', 0.1, 0.3, -0.2, 0.02, 1.04, 1.32, 0x414044); e.tube('metal', [(0.5, -0.32, 1.2), (0.38, -0.36, 0.75), (0.44, -0.4, 0.3)], 0.035, 0x303035, 6)
+    for i in range(-6, 7): e.box('metal', 0.565, 0.58, i * 0.22 - 0.02, i * 0.22 + 0.02, 1.5, 1.54, 0x63636b, 'e')
+    for o in (-1, 1):
+        drum(e, 'metal', 0.66, 0.9, 0.92 * o, 1.93, 0.21, DK, 14, caps='z'); disc(e, 'lamp', 0.67, 0.92 * o, 1.93, 0.175, CR, (-1, 0), 14); disc(e, 'metal', 0.66, 0.92 * o, 1.93, 0.21, 0x2e2e34, (-1, 0), 14, 0.175); e.box('metal', 0.72, 0.84, 0.88 * o, 0.96 * o, 1.6, 1.74, DK)
+        a, b, c = (0.62, 0.0, 0.66), (2.0, 0.0, 2.36), (2.35, 0.0, 3.55)
+        for v, col, w in ((1.62, RED, 0.07), (1.2, DK, 0.05)): e.bar('metal', (a[0], v * o, a[2]), (b[0], v * o, b[2]), w, 0.09, col); 
+        for i in range(6): t = i / 6 + 0.06; e.box('metal', a[0] + (b[0] - a[0]) * t - 0.05, a[0] + (b[0] - a[0]) * t + 0.12, 1.2 * o, 1.62 * o, a[2] + (b[2] - a[2]) * t, a[2] + (b[2] - a[2]) * t + 0.035, DK, '')
+        e.tube('metal', [(0.75, 1.42 * o, 1.6), (1.35, 1.32 * o, 3.0), (2.3, 1.12 * o, 4.0), (5.0, 1.1 * o, 4.12), (12.6, 1.16 * o, 4.05)], 0.024, 0x63636a, 5)
+    e.box('metal', 0.8, 2.6, -1.4, 1.4, 1.56, 1.63, DK, ''); e.box('metal', 1.0, 13.6, -0.56, 0.56, 0.62, 1.42, 0x563f41, ''); e.box('metal', 2.2, 3.7, -0.72, 0.72, 1.4, 2.5, SM)
+    for v in (-0.5, 0.5): e.bar('metal', (0.85, v, 1.65), (1.95, v * 1.15, 2.55), 0.09, 0.09, DK); e.tube('metal', [(1.5, v * 1.5, 1.6), (1.6, v * 1.4, 2.5)], 0.17, SM, 10)
+    # the boiler, its smokebox's face with a door, hinges and rivets, the big lamp before a short wide chimney, a long hood over the domes
+    A, R = 3.26, 1.02
+    drum(e, 'metal', 1.95, 4.35, 0, A, R + 0.02, BL, 28); drum(e, 'metal', 4.35, 10.4, 0, A, R - 0.03, 0x52525c, 28); disc(e, 'metal', 1.95, 0, A, R + 0.02, 0x47474f, (-1, 0), 28); disc(e, 'metal', 1.93, 0, A - 0.05, 0.66, 0x54545e, (-1, 0), 24); disc(e, 'metal', 1.935, 0, A - 0.05, 0.7, 0x343439, (-1, 0), 24, 0.655)
+    drum(e, 'metal', 1.84, 1.93, 0, A - 0.05, 0.09, SM, 10, r1=0.42, caps='a')
+    for u in (4.35, 5.55, 6.75, 7.95, 9.15, 10.35): drum(e, 'metal', u - 0.045, u + 0.045, 0, A, R - 0.01, 0x64646f, 28)
+    for i in range(30): a = 2 * math.pi * i / 30; e.box('metal', 1.93, 1.95, 0.94 * math.cos(a) - 0.018, 0.94 * math.cos(a) + 0.018, A + 0.94 * math.sin(a) - 0.018, A + 0.94 * math.sin(a) + 0.018, 0x6b6b75, 'e')
+    for h in (A - 0.4, A + 0.3): e.box('metal', 1.9, 1.94, -0.86, -0.3, h - 0.045, h + 0.045, 0x39393f, 'e')
+    e.tube('metal', [(1.88, -0.55, A - 0.78), (1.85, 0, A - 0.86), (1.88, 0.55, A - 0.78)], 0.022, 0x6a6a72, 5)
+    drum(e, 'metal', 1.72, 2.4, 0, 4.42, 0.37, DK, 18, caps='z'); disc(e, 'lamp', 1.74, 0, 4.42, 0.33, CR, (-1, 0), 18); disc(e, 'metal', 1.715, 0, 4.42, 0.375, 0x2c2c31, (-1, 0), 18, 0.33); e.box('metal', 1.95, 2.35, -0.2, 0.2, 4.0, 4.2, DK)
+    e.lathe('metal', 3.05, 0, [(0.5, 4.1), (0.45, 4.35), (0.44, 4.86), (0.5, 4.93), (0.5, 5.02), (0.4, 5.02), (0.38, 4.6)], SM, 18, cap=False); e.lathe('metal', 3.05, 0, [(0.39, 4.7), (0.0, 4.71)], 0x1e1e21, 18, cap=False)
+    O_ = [(-0.5, 4.02), (-0.46, 4.5), (-0.3, 4.72), (0.0, 4.79), (0.3, 4.72), (0.46, 4.5), (0.5, 4.02)]
+    for (v0, y0), (v1, y1) in zip(O_, O_[1:]): e.face('metal', [(3.75, v0, y0), (9.9, v0, y0), (9.9, v1, y1), (3.75, v1, y1)], 0x56565f, (0, (v0 + v1) / 2, 0.35 if abs(v0 + v1) < 0.9 else 0.02))
+    for u, o in ((3.75, -1), (9.9, 1)): e.face('metal', [(u, *O_[1]), (u, *O_[2]), (u, *O_[4]), (u, *O_[5])], SM, (o, 0, 0)); e.face('metal', [(u, *O_[2]), (u, *O_[3]), (u, *O_[4])], SM, (o, 0, 0)); e.face('metal', [(u, *O_[0]), (u, *O_[1]), (u, *O_[5]), (u, *O_[6])], SM, (o, 0, 0))
+    for u in (5.0, 6.6, 8.2): e.box('metal', u - 0.25, u + 0.25, -0.2, 0.2, 4.76, 4.88, 0x63636d)
+    # the firebox, the running boards with their red edge, what hangs under and stands on them
+    F_ = [(-1.22, 1.5), (-1.24, 3.1), (-1.08, 3.75), (-0.62, 4.2), (0.0, 4.36), (0.62, 4.2), (1.08, 3.75), (1.24, 3.1), (1.22, 1.5)]
+    for (v0, y0), (v1, y1) in zip(F_, F_[1:]): e.face('metal', [(10.4, v0, y0), (12.8, v0, y0), (12.8, v1, y1), (10.4, v1, y1)], 0x4f4f58, (0, (v0 + v1) / 2, max(0.01, (y0 + y1) / 2 - 3.2)))
+    for a, b in zip(F_[:4], F_[::-1][:4]): i = F_.index(a); e.face('metal', [(10.4, *a), (10.4, *b), (10.4, *F_[8 - i - 1]), (10.4, *F_[i + 1])], SM, (-1, 0, 0))
+    for o in (-1, 1):
+        e.box('metal', 2.0, 12.8, 0.92 * o, 1.62 * o, 2.34, 2.4, DK, ''); e.box('metal', 1.95, 12.8, 1.62 * o, 1.66 * o, 2.28, 2.42, RED, ''); 
+        for i in range(8): u = 3.4 + 1.25 * i; e.bar('metal', (u, 1.0 * o, 2.0), (u, 1.55 * o, 2.34), 0.05, 0.06, DK)
+        drum(e, 'metal', 7.4, 11.6, 1.3 * o, 1.98, 0.27, 0x54545e, 16, caps='az'); drum(e, 'metal', 4.0, 5.1, 1.34 * o, 2.72, 0.26, SM, 14, caps='az')
+        e.box('metal', 5.5, 6.2, 1.05 * o, 1.5 * o, 2.4, 3.2, SM); e.lathe('metal', 6.7, 1.3 * o, [(0.2, 2.4), (0.2, 3.25), (0.12, 3.35)], 0x54545e, 12); e.tube('metal', [(5.9, 1.2 * o, 3.2), (5.9, 1.12 * o, 3.8), (7.2, 1.04 * o, 3.95)], 0.045, 0x6a6a72, 6); e.tube('metal', [(4.4, 1.12 * o, 2.95), (6.0, 1.09 * o, 3.05), (12.6, 1.12 * o, 3.0)], 0.05, 0x66666f, 6)
+        # the cylinder and its valve chest, the rods
+        drum(e, 'metal', 2.15, 3.75, 1.2 * o, 0.98, 0.47, BL, 20, caps='az'); drum(e, 'metal', 2.05, 2.15, 1.2 * o, 0.98, 0.3, SM, 16, caps='a'); drum(e, 'metal', 2.0, 3.9, 1.18 * o, 1.72, 0.25, BL, 16, caps='az'); e.box('metal', 2.3, 3.6, 0.7 * o, 1.36 * o, 1.0, 1.75, BL)
+        AX = (5.0, 6.6, 8.2, 9.8, 11.4); ca = -0.9 if o > 0 else 2.0; cx, cy = 0.35 * math.cos(ca), 0.35 * math.sin(ca)
+        for i, u in enumerate(AX): wheel(e, u, o, 0.75, 0.75, True, 14, 0.1 * i, ca)
+        wheel(e, 1.55, o, 0.45, 0.45, True, 10, 0.2)
+        e.bar('metal', (AX[0] + cx, 1.04 * o, 0.75 + cy), (AX[-1] + cx, 1.04 * o, 0.75 + cy), 0.05, 0.13, GR)
+        for u in AX: disc(e, 'metal', u + cx, 1.075 * o, 0.75 + cy, 0.12, 0xa6a39e, o, 10)
+        e.bar('metal', (3.75, 1.2 * o, 0.98), (5.2, 1.2 * o, 0.98), 0.07, 0.07, 0xb5b2ac); e.box('metal', 3.75, 5.6, 1.12 * o, 1.28 * o, 1.14, 1.22, SM, ''); e.box('metal', 5.05, 5.4, 1.1 * o, 1.3 * o, 0.8, 1.14, 0x6a6a72, ''); e.bar('metal', (5.2, 1.17 * o, 0.98), (AX[2] + cx, 1.17 * o, 0.75 + cy), 0.06, 0.14, GR)
+        e.bar('metal', (5.6, 1.12 * o, 1.7), (AX[2] + cx * 0.6, 1.24 * o, 0.75 + cy * 0.5), 0.05, 0.08, GR); e.bar('metal', (3.9, 1.18 * o, 1.72), (5.6, 1.14 * o, 1.62), 0.05, 0.06, 0xa6a39e); e.box('metal', 5.4, 5.75, 0.9 * o, 1.2 * o, 1.2, 2.34, SM)
+        for u in (6.6, 9.8): e.box('metal', u + 0.55, u + 1.05, 0.62 * o, 0.8 * o, 0.35, 1.3, RED)
+        # the cab: a window, a door's gap, the number; its steps
+        e.box('metal', 12.7, 15.3, 1.5 * o, 1.56 * o, 1.42, 3.05, BL); e.box('metal', 12.7, 13.15, 1.5 * o, 1.56 * o, 3.05, 3.95, BL); e.box('metal', 14.85, 15.3, 1.5 * o, 1.56 * o, 3.05, 3.95, BL); e.box('metal', 12.7, 15.3, 1.5 * o, 1.56 * o, 3.95, 4.16, BL); e.box('glass', 13.15, 14.0, 1.51 * o, 1.53 * o, 3.05, 3.95, 0x57626d); e.box('metal', 13.98, 14.04, 1.5 * o, 1.57 * o, 3.05, 3.95, DK); e.box('metal', 14.04, 14.85, 1.42 * o, 1.46 * o, 3.05, 3.95, 0x252529); text(e, 'L-1361', 13.95, 1.567 * o, 2.2, 0.24, 0xe6e4dc, False, o)
+        for i in range(3): e.box('metal', 14.9, 15.3, 1.42 * o, 1.7 * o, 0.42 + 0.36 * i, 0.46 + 0.36 * i, DK, '')
+        e.box('metal', 15.28, 15.33, 1.42 * o, 1.62 * o, 0.42, 1.42, DK); e.tube('metal', [(15.36, 1.62 * o, 1.6), (15.36, 1.62 * o, 3.3)], 0.022, CR, 5)
+        # the tender: a red beam, a tall black tank with its rim, two bogies
+        e.box('metal', 16.0, 23.75, 1.42 * o, 1.52 * o, 1.12, 1.34, RED, ''); e.box('metal', 15.95, 23.8, 0.6 * o, 1.44 * o, 1.05, 1.3, DK, '')
+        for u in (17.0, 18.8, 21.1, 22.9): wheel(e, u, o, 0.46, 0.46, False, 0)
+        for u in (17.9, 22.0): e.box('metal', u - 1.45, u + 1.45, 0.98 * o, 1.08 * o, 0.42, 0.72, 0x47474f, ''); e.box('metal', u - 0.28, u + 0.28, 0.95 * o, 1.12 * o, 0.3, 1.05, 0x4e4e56, ''); [e.box('metal', u + g * 0.9 - 0.16, u + g * 0.9 + 0.16, 0.97 * o, 1.14 * o, 0.3, 0.66, 0x575760, '') for g in (-1, 1)]
+        S = [(15.95, 1.34, 3.5), (18.6, 1.34, 3.5), (19.3, 1.34, 3.95), (23.7, 1.34, 3.95)]
+        for (u0, y0, y1), (u1, _, y2) in zip(S, S[1:]): e.face('metal', [(u0, 1.54 * o, y0), (u1, 1.54 * o, y0), (u1, 1.54 * o, y2), (u0, 1.54 * o, y1)], dim(0x4a4b54, 0.86), (0, o, 0), lit=True); e.bar('metal', (u0, 1.55 * o, y1), (u1, 1.55 * o, y2), 0.09, 0.07, 0x63636d)
+        for u in (17.2, 18.5, 19.8, 21.1, 22.4): e.box('metal', u - 0.03, u + 0.03, 1.54 * o, 1.565 * o, 1.34, 3.45, 0x585a63, '')
+        e.tube('metal', [(23.72, 1.45 * o, 1.6), (23.72, 1.45 * o, 3.4)], 0.022, 0x8d8b86, 5)
+    e.box('metal', 12.7, 12.76, -1.5, 1.5, 2.4, 4.16, SM); e.box('metal', 15.2, 15.3, -1.5, 1.5, 1.42, 1.5, DK, ''); e.box('metal', 12.76, 15.3, -1.5, 1.5, 1.42, 1.48, DK, '')
+    for o in (-1, 1): e.box('glass', 12.68, 12.7, 1.08 * o, 1.44 * o, 3.2, 3.95, 0x57626d, 'e')
+    R_ = [(-1.68, 4.12), (-1.3, 4.42), (-0.7, 4.66), (0, 4.75), (0.7, 4.66), (1.3, 4.42), (1.68, 4.12)]
+    for (v0, y0), (v1, y1) in zip(R_, R_[1:]): e.face('metal', [(12.5, v0, y0), (15.9, v0, y0), (15.9, v1, y1), (12.5, v1, y1)], 0x54545e, (0, (v0 + v1) / 2 * 0.3, 1)); e.face('metal', [(12.55, v0, y0 - 0.05), (15.85, v0, y0 - 0.05), (15.85, v1, y1 - 0.05), (12.55, v1, y1 - 0.05)], DK, (0, -(v0 + v1) / 2 * 0.3, -1)); e.face('metal', [(12.7, v0, 4.1), (12.7, v1, 4.1), (12.7, v1, y1), (12.7, v0, y0)], SM, (-1, 0, 0))
+    e.box('metal', 23.7, 23.76, -1.54, 1.54, 1.34, 3.95, 0x474852); e.box('metal', 15.95, 16.02, -1.54, 1.54, 1.34, 3.5, 0x393940); e.face('metal', [(19.3, -1.54, 3.85), (23.7, -1.54, 3.85), (23.7, 1.54, 3.85), (19.3, 1.54, 3.85)], 0x404047, (0, 0, 1)); e.face('metal', [(16, -1.54, 3.1), (18.7, -1.54, 3.1), (18.7, 1.54, 3.1), (16, 1.54, 3.1)], 0x2e2d31, (0, 0, 1)); e.face('metal', [(18.7, -1.54, 3.1), (19.3, -1.54, 3.85), (19.3, 1.54, 3.85), (18.7, 1.54, 3.1)], 0x35353b, (-1, 0, 1)); e.lathe('metal', 22.2, 0, [(0.4, 3.85), (0.4, 4.05), (0.3, 4.1)], 0x54545e, 14)
+    e.box('metal', 23.76, 23.95, -1.5, 1.5, 0.98, 1.4, DK); e.box('metal', 23.95, 24.3, -0.15, 0.15, 1.0, 1.36, 0x35353c); disc(e, 'lamp', 23.77, 0, 3.4, 0.16, CR, (1, 0), 12)
+    d = np.array((15594.95 - 15571.35, 2460.85 - 2465.05)); d = d / np.hypot(*d); at = PL.uv((15571.35, 2465.05)); RAIL = G + 0.36; lay(k, e, at, tuple(d), RAIL)
+    # its bed: a kerb round the stones, two rusty rails on sleepers
+    b = Kit(0.0, 66); a0, a1, w = -2.2, 25.6, 1.75
+    for u0, u1, v0, v1 in ((a0, a1, -w, -w + 0.13), (a0, a1, w - 0.13, w), (a0, a0 + 0.13, -w + 0.13, w - 0.13), (a1 - 0.13, a1, -w + 0.13, w - 0.13)): b.box('concrete', u0, u1, v0, v1, -0.3, 0.13, 0xc2bdb3)
+    nu, nv = 56, 8; H = [[(0.1 + 0.09 * rnd.random()) if 0 < i < nu and 0 < j < nv else 0.06 for j in range(nv + 1)] for i in range(nu + 1)]; Q = lambda i, j: (a0 + 0.13 + (a1 - a0 - 0.26) * i / nu, -w + 0.13 + (2 * w - 0.26) * j / nv, H[i][j])
+    for i in range(nu):
+        for j in range(nv): b.face('rubble', [Q(i, j), Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1)], rnd.choice((0xa79c94, 0x9b928c, 0xb3a79c, 0x958a86)), (0, 0, 1))
+    for i in range(36): u = a0 + 0.7 + (a1 - a0 - 1.4) * i / 35; b.box('wood', u - 0.12, u + 0.12, -1.3, 1.3, 0.0, 0.2, mixed(0x6d5a50, 0x57494a, rnd.random()))
+    for o in (-1, 1): b.box('metal', a0 + 0.4, a1 - 0.4, 0.73 * o, 0.8 * o, 0.19, 0.36, 0x7e5a4c); b.box('metal', a0 + 0.4, a1 - 0.4, 0.69 * o, 0.84 * o, 0.19, 0.22, 0x6b4c42)
+    lay(k, b, at, tuple(d), G)
+    c = np.array((15571.35, 2465.05)) + d * 12.0; PL.block(c[0], c[1], math.atan2(d[1], d[0]), 24.4, 3.2, -9.0, G + 5.0)
+    k.shade(0.9, 20, 0.7); PL.save({'maja': k}); parts.hold(1.0)
+
+
+ALL = ('jaam', 'veetorn', 'perroon', 'vedur')
 if __name__ == '__main__':
     for name in sys.argv[1:] or ALL: globals()[name]()

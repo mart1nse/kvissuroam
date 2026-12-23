@@ -2002,6 +2002,9 @@ of its files. How each tool works: `tools/tln/README.md`.
   rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each runs in the tone picture's green). Never kerbs drawn
   by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
+- Its fences, hedges, flower beds and what grows between them are the base map's too (`tools/tln/green.py`, a file a map square on it as
+  `s.green`; `src/world/tln/greenfile.js`), set and planted by Pärnu's `yards.js` and `greens.js` with `TOWN.squares`: a change there is a change in
+  Pärnu and Rapla as well. None within 1.2 km of the two laps nor in a hand-made place.
 
 ## The Rapla town in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus

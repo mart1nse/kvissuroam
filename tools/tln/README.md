@@ -72,6 +72,21 @@ lifts the wheels by the same triangles; `roadtex.js` marks the stone streets in 
 and the ground's program lays the setts across it (`TLN_STONE` in `terrain.js`). `&pave=0` without the pavements and kerbs.
 Check: `node tools/tln-pave-test.mjs`.
 
+## What grows, and the gardens' fences
+
+`<python with pyogrio, shapely, numpy, scipy, pillow> tools/tln/green.py TAR_aluskaart_gdb_<date>.gdb --write` (a minute; after `pave.py`,
+whose squares and hand-made places it leaves out too) reads the same base map: every fence with what it is made of and its height
+class (2,240 km), every hedge (650 km with those along fences), 2,195 flower beds in their outlines, 2,956 single bushes, and the kinds of the land in cells of
+4 m. It writes `public/data/tln/green/<square>.bin` (2.2 MB for all 489; the file's head says the format) and `list.json`. The map does not tell
+a picket fence from boards or netting from bars, so that is picked a garden at a time, the same all round one house; another kind for a
+street is a line in the tool's `kind = ` rules, never in the game.
+`src/world/tln/greenfile.js` loads a square's file with the square, `src/world/prn/yards.js` sets the fences (Pärnu's Blender panels; a car knocks
+them down; none where a hand-made place has a solid already), `src/world/prn/greens.js` plants the rest with Pärnu's 20 Blender plants:
+hedges, gardens round the recipe houses, lawns, thickets, reeds, graves, and the beds in six ways of planting (`bedPlants`). The ground
+has bare earth and old leaves under them (`feet.js`). None within 1.2 km of a race track: a lap loads no file of it. Past the city's
+border (Viimsi, Peetri, Saue) only the houses' own gardens grow. `&greens=0`, `&yards=0` without.
+Check: `freeze-profile route=tlnnomme` (and `touch`), `drawn-lap route=tlnnomme`.
+
 ## A palace: Kadriorg
 
 `src/world/tln/kadriblend.js` sets the models down and says what a car meets. The map's 2 m ground smears a 2 m wall into a bank, so

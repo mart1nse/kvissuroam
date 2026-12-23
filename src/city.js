@@ -120,6 +120,8 @@ export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_P
 export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;
 // (a town with its gardens' fences and plants too, src/world/townfine.js)
 export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
+// (and Tallinn's, which come with its map squares: src/world/tln/greenfile.js)
+export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW;
 export const TOWN_DIR = PARNU || TALLINN || RAPLA ? 'town' : 'tartu';
 // Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
 // skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that shows

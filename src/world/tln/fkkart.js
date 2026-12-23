@@ -21,6 +21,9 @@
 //  - the paintball field north of the yard: grey tyre stacks on the lawn, its wooden huts and the small "church".
 // Parked cars at the long house (FK_CARS, src/world/parked.js).
 // Built in small steps through the work queue when the car comes within 380 m; what stops a car is known at once.
+// Behind ?fin=1 (23 Dec 2026) the houses, the terrace, the lean-to, the huts, the board, the kerbs and the banners are Blender's
+// (tools/tln/blender/fk.py, set down by remaster.js), and the tyres, stacks and karts near the car its copies (fkblend.js): what
+// is left here of them is what a car meets and the far forms.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
@@ -33,6 +36,10 @@ import { plainColours, inRing, boxOf, painterFor, corrugated, wallQuads, tyrePil
 import { TRACK, YARD, PATCHES, BARS, TYRES, STACKS, KERBS, SOLIDS } from './fkdata.js';
 import { addRattleStrip, RIB } from '../../race/rattle.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
+import { askBake } from './bake.js';
+import { remastered } from './remaster.js';
+import { createFkCopies } from './fkblend.js';
+import PLAN from './fkplan.json';
 
 const SEC = '-19_11', SX0 = -12960, SZ0 = 6240;
 const CENTRE = [-12560, 6378];
@@ -224,7 +231,8 @@ function alongTyres([x, z, yaw, hx, hz]) {
   const c = Math.cos(yaw), sn = Math.sin(yaw);
   return TYRES.some(([tx, tz]) => { const dx = tx - x, dz = tz - z; return Math.abs(dx * c - dz * sn) < hx + 0.1 && Math.abs(dx * sn + dz * c) < hz + 0.1; });
 }
-export function createFkKart(scene, world, { shadows = true } = {}) {
+const FINE = remastered('fk');
+export function createFkKart(scene, world, { shadows = true, phone = !shadows } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   // no map tree on the asphalt (the lidar's crowns reach over its edge in places)
@@ -243,6 +251,8 @@ export function createFkKart(scene, world, { shadows = true } = {}) {
   const mainYaw = Math.atan2(-(MAIN.NE[1] - MAIN.NW[1]), MAIN.NE[0] - MAIN.NW[0]);
   const TER = frame(MAIN.NW, [MAIN.NE[0] - MAIN.NW[0], MAIN.NE[1] - MAIN.NW[1]]);     // s east along the long house's yard wall, v south
   { const [x, z] = TER.at(-2.5, 4.0); solids.push({ x, z, yaw: mainYaw, hx: 2.3, hz: 4.2 }); }
+  // (what is new in the remaster: the barrier between the straights, the pit's rail, the hut's counter, the shelter's west end, a fence)
+  if (FINE) for (const [x, z, yaw, hx, hz] of PLAN.solids) solids.push({ x, z, yaw, hx, hz });
   world.addSolids(solids);
   // the painted kerbs rattle under the tyres (src/race/rattle.js)
   for (const run of KERBS) addRattleStrip(run, run.map((q) => [q[2], q[3]]), -0.18, 0.6, RIB);
@@ -257,7 +267,7 @@ export function createFkKart(scene, world, { shadows = true } = {}) {
     // ---- the tyres along the track and the stacks on the paintball field: one shape, drawn in clumps
     const pile = tyrePile();
     const tyreMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const list = [];
+    const list = [], stacks = [];
     const sorted = TYRES.slice().sort((a, b) => a[0] - b[0]);
     for (let i = 0; i < sorted.length; i++) {
       const [x, z, c] = sorted[i];
@@ -265,11 +275,11 @@ export function createFkKart(scene, world, { shadows = true } = {}) {
       if ((i & 127) === 127 && jobs.late()) yield;
     }
     yield;
-    for (const [x, z] of STACKS) list.push([x, h(x, z) - 0.02, z, rnd() * 6.283, 1.9 + rnd() * 1.1, rnd() < 0.5 ? C.grey : C.pale]);
+    for (const [x, z] of STACKS) (FINE ? stacks : list).push([x, h(x, z) - 0.02, z, rnd() * 6.283, 1.9 + rnd() * 1.1, rnd() < 0.5 ? C.grey : C.pale]);
     for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; group.add(im); yield; }
 
     // ---- the red and white painted kerbs: flat strips along the asphalt's edge, a metre a colour
-    {
+    if (!FINE) {
       const pos = [], col = [], idx = [];
       const red = new THREE.Color(0xc9453c), white = new THREE.Color(0xe9e7e2);
       for (const run of KERBS) {
@@ -289,85 +299,91 @@ export function createFkKart(scene, world, { shadows = true } = {}) {
     yield;
 
     // ---- the picture of the walls
-    const k = paintScale(), cv = document.createElement('canvas');
-    cv.width = Math.round(AW * k); cv.height = Math.round(AH * k);
-    const g = cv.getContext('2d');
-    g.fillStyle = WHITE; g.fillRect(0, 0, cv.width, cv.height);
-    paintMain(g, k);
-    yield;
-    paintHut(g, k); paintShed(g, k);
-    yield;
-    paintSigns(g, k);
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mat = new THREE.MeshLambertMaterial({ map: tex });
-    yield 'frame';
-    const Q = wallQuads(AW, AH, PPM);
-    const walls4 = (B, regs) => {
-      const gy = Math.min(h(...B.NW), h(...B.NE), h(...B.SE), h(...B.SW)) - 0.1;
-      Q.wall(B.NW, B.NE, B.c, gy, B.top + 0.02, regs[0]); Q.wall(B.SW, B.SE, B.c, gy, B.top + 0.02, regs[1]);
-      Q.wall(B.NE, B.SE, B.c, gy, B.top + 0.02, regs[2]); Q.wall(B.NW, B.SW, B.c, gy, B.top + 0.02, regs[3]);
-    };
-    walls4(MAIN, [R.mainN, R.mainS, R.mainE, R.mainW]);
-    walls4(SHED, [R.shedN, R.shedS, R.cont, R.shedW]);
-    walls4(HUT, [R.hutN, R.hutS, R.hutE, R.hutE]);
-    // the chequered board, seen from both sides
-    { const gy = h(...BOARD[0]); Q.face(BOARD[0], BOARD[1], gy + 0.5, gy + 3.3, R.board); Q.face(BOARD[1], BOARD[0], gy + 0.5, gy + 3.3, R.board); }
-    // the banners on the fence by the pit, facing the track
-    for (let i = 0; i < 6; i++) {
-      const x0 = -12462 - i * 6.5, x1 = x0 - 4, a = [x0, pathZ(x0) - 0.06], b = [x1, pathZ(x1) - 0.06], gy = (h(...a) + h(...b)) / 2;
-      Q.face(a, b, gy + 0.25, gy + 1.25, R.banners, i * 4, i * 4 + 4);
+    if (!FINE) {
+      const k = paintScale(), cv = document.createElement('canvas');
+      cv.width = Math.round(AW * k); cv.height = Math.round(AH * k);
+      const g = cv.getContext('2d');
+      g.fillStyle = WHITE; g.fillRect(0, 0, cv.width, cv.height);
+      paintMain(g, k);
+      yield;
+      paintHut(g, k); paintShed(g, k);
+      yield;
+      paintSigns(g, k);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const mat = new THREE.MeshLambertMaterial({ map: tex });
+      yield 'frame';
+      const Q = wallQuads(AW, AH, PPM);
+      const walls4 = (B, regs) => {
+        const gy = Math.min(h(...B.NW), h(...B.NE), h(...B.SE), h(...B.SW)) - 0.1;
+        Q.wall(B.NW, B.NE, B.c, gy, B.top + 0.02, regs[0]); Q.wall(B.SW, B.SE, B.c, gy, B.top + 0.02, regs[1]);
+        Q.wall(B.NE, B.SE, B.c, gy, B.top + 0.02, regs[2]); Q.wall(B.NW, B.SW, B.c, gy, B.top + 0.02, regs[3]);
+      };
+      walls4(MAIN, [R.mainN, R.mainS, R.mainE, R.mainW]);
+      walls4(SHED, [R.shedN, R.shedS, R.cont, R.shedW]);
+      walls4(HUT, [R.hutN, R.hutS, R.hutE, R.hutE]);
+      // the chequered board, seen from both sides
+      { const gy = h(...BOARD[0]); Q.face(BOARD[0], BOARD[1], gy + 0.5, gy + 3.3, R.board); Q.face(BOARD[1], BOARD[0], gy + 0.5, gy + 3.3, R.board); }
+      // the banners on the fence by the pit, facing the track
+      for (let i = 0; i < 6; i++) {
+        const x0 = -12462 - i * 6.5, x1 = x0 - 4, a = [x0, pathZ(x0) - 0.06], b = [x1, pathZ(x1) - 0.06], gy = (h(...a) + h(...b)) / 2;
+        Q.face(a, b, gy + 0.25, gy + 1.25, R.banners, i * 4, i * 4 + 4);
+      }
+      const wm = Q.mesh(mat);
+      wm.material.side = THREE.DoubleSide;
+      group.add(wm);
+      yield 'frame';
+      jobs.upload(tex);
+      yield;
     }
-    const wm = Q.mesh(mat);
-    wm.material.side = THREE.DoubleSide;
-    group.add(wm);
-    yield 'frame';
-    jobs.upload(tex);
-    yield;
 
     // ---- the boxes
     const A = areaKit(world, group, { shadows, fenceColour: 0x8f959b });
     const p = A.p;
-    // the long house: its porch roof and step, the terrace at its west end with its rail and tables
-    {
-      const [x, z] = TER.at(10.9, -0.75), y = h(x, z);          // (the porch is 16.2 m from the east end: 10.9 from the west)
-      p.box(3.2, 0.1, 1.5, 0x4a3a30, x, y + 2.55, z, mainYaw);
-      for (const s of [9.4, 12.4]) { const q = TER.at(s, -1.4); p.box(0.08, 2.5, 0.08, 0x3a2c24, q[0], y + 1.25, q[1], mainYaw); }
-      const st = TER.at(10.9, -0.5); p.box(1.6, 0.16, 1.0, 0x8a8a84, st[0], y + 0.08, st[1], mainYaw);
-      const [tx, tz] = TER.at(-2.5, 4.0), ty = h(tx, tz);
-      p.box(4.6, 0.35, 8.4, 0x3d3a37, tx, ty + 0.17, tz, mainYaw);
-      for (const [s, v, ls, lv] of [[-4.8, 4.0, 0.06, 8.4], [-2.5, -0.2, 4.6, 0.06], [-2.5, 8.2, 4.6, 0.06]]) { const q = TER.at(s, v); p.box(ls, 0.06, lv, 0x26272b, q[0], ty + 1.3, q[1], mainYaw); p.box(ls, 0.05, lv, 0x26272b, q[0], ty + 0.85, q[1], mainYaw); }
-      for (const v of [1.4, 4.0, 6.6]) {
-        const q = TER.at(-2.6, v);
-        p.box(1.8, 0.06, 0.8, 0x9a7a55, q[0], ty + 1.1, q[1], mainYaw);
-        for (const d of [-0.62, 0.62]) { const b = TER.at(-2.6, v + d); p.box(1.8, 0.05, 0.28, 0x8a6b4e, b[0], ty + 0.8, b[1], mainYaw); }
-        for (const e of [-0.7, 0.7]) { const l = TER.at(-2.6 + e, v); p.box(0.08, 0.75, 1.3, 0x6f5740, l[0], ty + 0.72, l[1], mainYaw); }
+    if (!FINE) {
+      // the long house: its porch roof and step, the terrace at its west end with its rail and tables
+      {
+        const [x, z] = TER.at(10.9, -0.75), y = h(x, z);          // (the porch is 16.2 m from the east end: 10.9 from the west)
+        p.box(3.2, 0.1, 1.5, 0x4a3a30, x, y + 2.55, z, mainYaw);
+        for (const s of [9.4, 12.4]) { const q = TER.at(s, -1.4); p.box(0.08, 2.5, 0.08, 0x3a2c24, q[0], y + 1.25, q[1], mainYaw); }
+        const st = TER.at(10.9, -0.5); p.box(1.6, 0.16, 1.0, 0x8a8a84, st[0], y + 0.08, st[1], mainYaw);
+        const [tx, tz] = TER.at(-2.5, 4.0), ty = h(tx, tz);
+        p.box(4.6, 0.35, 8.4, 0x3d3a37, tx, ty + 0.17, tz, mainYaw);
+        for (const [s, v, ls, lv] of [[-4.8, 4.0, 0.06, 8.4], [-2.5, -0.2, 4.6, 0.06], [-2.5, 8.2, 4.6, 0.06]]) { const q = TER.at(s, v); p.box(ls, 0.06, lv, 0x26272b, q[0], ty + 1.3, q[1], mainYaw); p.box(ls, 0.05, lv, 0x26272b, q[0], ty + 0.85, q[1], mainYaw); }
+        for (const v of [1.4, 4.0, 6.6]) {
+          const q = TER.at(-2.6, v);
+          p.box(1.8, 0.06, 0.8, 0x9a7a55, q[0], ty + 1.1, q[1], mainYaw);
+          for (const d of [-0.62, 0.62]) { const b = TER.at(-2.6, v + d); p.box(1.8, 0.05, 0.28, 0x8a6b4e, b[0], ty + 0.8, b[1], mainYaw); }
+          for (const e of [-0.7, 0.7]) { const l = TER.at(-2.6 + e, v); p.box(0.08, 0.75, 1.3, 0x6f5740, l[0], ty + 0.72, l[1], mainYaw); }
+        }
       }
+      yield;
+      // the kart garage's lean-to: a dark profiled roof on steel posts over its open bays
+      {
+        const SF = frame(SHED.NW, [SHED.NE[0] - SHED.NW[0], SHED.NE[1] - SHED.NW[1]]), sy = Math.atan2(-(SHED.NE[1] - SHED.NW[1]), SHED.NE[0] - SHED.NW[0]);
+        const [x, z] = SF.at(14.9, -2.7), y = h(x, z);
+        p.box(7.2, 0.08, 5.6, 0x5b6066, x, y + 2.62, z, sy);
+        for (const s of [11.5, 18.3]) for (const v of [-5.3, -0.2]) { const q = SF.at(s, v); p.box(0.09, 2.6, 0.09, 0x7d8288, q[0], y + 1.3, q[1], sy); }
+      }
+      // the board's legs
+      for (const q of BOARD) p.box(0.12, 3.3, 0.12, 0x6d7076, q[0], h(...q) + 1.65, q[1]);
     }
-    yield;
-    // the kart garage's lean-to: a dark profiled roof on steel posts over its open bays
-    {
-      const SF = frame(SHED.NW, [SHED.NE[0] - SHED.NW[0], SHED.NE[1] - SHED.NW[1]]), sy = Math.atan2(-(SHED.NE[1] - SHED.NW[1]), SHED.NE[0] - SHED.NW[0]);
-      const [x, z] = SF.at(14.9, -2.7), y = h(x, z);
-      p.box(7.2, 0.08, 5.6, 0x5b6066, x, y + 2.62, z, sy);
-      for (const s of [11.5, 18.3]) for (const v of [-5.3, -0.2]) { const q = SF.at(s, v); p.box(0.09, 2.6, 0.09, 0x7d8288, q[0], y + 1.3, q[1], sy); }
-    }
-    // the board's legs
-    for (const q of BOARD) p.box(0.12, 3.3, 0.12, 0x6d7076, q[0], h(...q) + 1.65, q[1]);
     // the lamps round the track: a mast with a head each way
     for (const [x, z] of LAMPS) { A.lamp(x, z, [0.94, 0.34], 7.5, 1.1); A.lamp(x, z, [-0.94, -0.34], 7.5, 1.1); }
     yield;
-    // the paintball field: weathered board huts, the small church, a net fence on its yard side
-    for (const [x, z, yaw, l, d, wh, rh] of HUTS) A.shed(frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]), 0, 0, l, d, wh, rh, 0x9a9488, 0x6f6a63);
-    {
-      const F = frame([CHURCH[0], CHURCH[1]], [Math.cos(CHURCH[2]), -Math.sin(CHURCH[2])]), [x, z] = F.at(-3.4, 0), y = h(x, z);
-      A.shed(F, 0, 0, 6.0, 2.8, 2.6, 4.2, 0xcfccc4, 0x77736d);
-      A.box(F, -3.4, 0, 1.4, 1.4, 0, 4.6, 0xcfccc4, y);
-      p.add(new THREE.ConeGeometry(1.15, 1.5, 4).rotateY(Math.PI / 4), 0x77736d, x, y + 5.35, z, F.YAW);
+    if (!FINE) {
+      // the paintball field: weathered board huts, the small church, a net fence on its yard side
+      for (const [x, z, yaw, l, d, wh, rh] of HUTS) A.shed(frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]), 0, 0, l, d, wh, rh, 0x9a9488, 0x6f6a63);
+      {
+        const F = frame([CHURCH[0], CHURCH[1]], [Math.cos(CHURCH[2]), -Math.sin(CHURCH[2])]), [x, z] = F.at(-3.4, 0), y = h(x, z);
+        A.shed(F, 0, 0, 6.0, 2.8, 2.6, 4.2, 0xcfccc4, 0x77736d);
+        A.box(F, -3.4, 0, 1.4, 1.4, 0, 4.6, 0xcfccc4, y);
+        p.add(new THREE.ConeGeometry(1.15, 1.5, 4).rotateY(Math.PI / 4), 0x77736d, x, y + 5.35, z, F.YAW);
+      }
+      yield;
     }
-    yield;
     A.mesh([[-12459, 6388.2], [-12448.5, 6389.2]], 3.0, 0x3a3d42);
-    A.mesh([[-12438.5, 6389.6], [-12431.5, 6389.4]], 3.0, 0x3a3d42);
+    A.mesh([[-12438.5, 6389.6], FINE ? [-12434.1, 6389.5] : [-12431.5, 6389.4]], 3.0, 0x3a3d42);          // (up to the shelter that stands there in the remaster)
     // the fence between the track and the path, from the western hairpin to the kart garage
     {
       const pts = [];
@@ -383,18 +399,28 @@ export function createFkKart(scene, world, { shadows = true } = {}) {
 
     // ---- the karts
     const kartMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const karts = instanced(kartShape(), kartMat, KARTS.map(([x, z, yaw]) => [x, h(x, z) + 0.02, z, Math.PI / 2 - yaw, 1, null]), 32);
+    const kartList = KARTS.map(([x, z, yaw]) => [x, h(x, z) + 0.02, z, Math.PI / 2 - yaw, 1, null]);
+    const karts = instanced(kartShape(), kartMat, kartList, 32);
     for (const im of karts) { im.castShadow = shadows; group.add(im); }
+    // ---- Blender's, near the car
+    if (FINE) {
+      const old = instanced(pile, tyreMat, stacks, 150);
+      for (const im of old) { im.castShadow = shadows; group.add(im); }
+      yield;
+      fine = yield* createFkCopies(group, { tyres: list, stacks, karts: kartList, oldStacks: old, oldKarts: karts, phone, shadows });
+    }
     done = true;
   }
 
-  let built = false, done = false;
+  let built = false, done = false, fine = null;
   return {
     info: () => ({ built, done, tyres: TYRES.length }),
     update(car) {
+      fine?.update(car);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
       if (![[-12730, 6370], [-12600, 6375], [-12480, 6390], [-12410, 6410], [-12445, 6350]].every((q) => world.ready(q[0], q[1]))) return;
       built = true;
+      if (FINE) askBake('fkthings');
       jobs.add(build, 'fk kart track');
     },
   };

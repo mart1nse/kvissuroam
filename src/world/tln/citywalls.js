@@ -9,9 +9,15 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { centreMarksData } from './centre.js';
 import { vabaCityWall } from './vabaduseblend.js';
+import { TLN_PREVIEW } from '../../city.js';
 
 const H = 11, T = 2.0, RIDGE = 1.3, EAVE = 0.3, SINK = 1.5;
 const MID = [-5750, 2750], NEAR = 1300;
+
+// The map's wall goes round the outside of Kiek in de Kök as well, a metre of it out through the tower's face up to half its height, its
+// shingles in shreds round it: there it only stops a car, as before, and is not drawn (23 Dec 2026)
+const inTower = (x, z) => TLN_PREVIEW && Math.hypot(x + 5933.37, z - 3227.34) < 11.2;
+const solidOf = (x0, z0, x1, z1, ux, uz, len) => ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: Math.atan2(-uz, ux), hx: len / 2, hz: T / 2 });
 
 export function createCityWalls(scene, world, material) {
   const pieces = (centreMarksData()?.walls || []).filter((P) => !vabaCityWall(P));       // (the bastion's by Vabaduse väljak is Blender's)
@@ -49,6 +55,7 @@ export function createCityWalls(scene, world, material) {
         for (let t = 0.25; t < 1; t += 0.25) gmin = Math.min(gmin, world.heightAt(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t));
         const f0 = gmin - SINK, t0 = g0 + H, t1 = g1 + H;
         const gys = [g0, g1];
+        if (inTower((x0 + x1) / 2, (z0 + z1) / 2)) { solids.push(solidOf(x0, z0, x1, z1, ux, uz, l + e)); count++; continue; }
         for (const sd of [1, -1]) {
           const ox = nx * sd * T / 2, oz = nz * sd * T / 2;
           // a face of the wall
@@ -67,7 +74,7 @@ export function createCityWalls(scene, world, material) {
           const a = [ex + nx * T / 2 * s, f0, ez + nz * T / 2 * s], b = [ex - nx * T / 2 * s, f0, ez - nz * T / 2 * s];      // (wound to face out)
           quad(a, b, [a[0], top, a[2]], [b[0], top, b[2]], ux * s, 0, uz * s, STONE, 0, [gy, gy], seed);
         }
-        solids.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: Math.atan2(-uz, ux), hx: (l + e) / 2, hz: T / 2 });
+        solids.push(solidOf(x0, z0, x1, z1, ux, uz, l + e));
         count++;
         if (jobs.late()) yield;
       }

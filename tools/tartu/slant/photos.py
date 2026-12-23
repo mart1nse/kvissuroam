@@ -4,7 +4,8 @@ photographs are read a tile at a time into $TT/slant and never go into the build
 
 The site answers 429 after some 240 requests in a minute from one address, and then to all of them for five minutes: everything here
 asks through one pace (ask), whatever the number of processes, and a photograph is lined up on the site's own small copy of it
-(small, one request) in place of 180 tiles."""
+(small, one request) in place of 180 tiles. A few photographs have no tiles at all there: the site answers 200 with nothing, for every one of
+them (served; such a one used to hold a cell up for an hour, each empty tile asked for again six times)."""
 
 import fcntl
 import functools
@@ -53,11 +54,11 @@ def turn(rest=0):
         time.sleep(max(0, t - now))
 
 
-def ask(url):
+def ask(url, tries=6):
     """What the site answers, b'' where it does not; it rests as long as the site says it wants to be left alone."""
     if not hasattr(_own, 's'):
         _own.s = requests.Session()
-    for wait in (0, 1, 3, 8, 15, 15):
+    for wait in (0, 1, 3, 8, 15, 15)[:tries]:
         time.sleep(wait)
         turn()
         try:
@@ -187,6 +188,18 @@ def small(name, id_):
             h.write(b)
         os.replace(h.name, p)
     return Image.open(p).convert('RGB')
+
+
+@functools.lru_cache(None)
+def served(name):
+    """Whether the site has a photograph's tiles: one is asked for, once, and what came of it kept."""
+    p = f'{TMP}/served/{name}'
+    if not os.path.exists(p):
+        got = any(ask(f'{HOST}read_tiles.php?{name}/{lvl}/0_0.jpg', 3)[:2] == b'\xff\xd8' for lvl in (10, 9))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w') as h:
+            h.write('1' if got else '0')
+    return open(p).read() == '1'
 
 
 def tiles(f, boxes):

@@ -2227,6 +2227,15 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `?c
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
 
+## Tapa at the end of Tallinn's Narva maantee (23 Dec 2026)
+Martin: "Lets do the same for Tapa ... an extension to Tallinn. Driving out from the tallinn narva maantee". Rõngu's way, moved to Tallinn's map
+(`tools/tapa/README.md` has the frame, the tools in order and the checks); `&tapa=0` leaves the town out, `&army=0` the vehicles on the big yards.
+- What stands there is data and recipes, never code a house: a house that looks wrong is a line in `tools/tapa/looks.txt`, a wrong roof is
+  `tools/attach/roofs.py` (any attached town: the 3D houses held against the laser flight), a hand-made place a recipe in `tools/tapa/blender`.
+- The army base stays generic: real shapes of houses, roads and courts from the public air photo, plain vehicles without a make set out by a rule
+  (`tools/tapa/yards.py`). No word on what a building is for, nothing of bunkers, gates, fences or guarding, no other source looked up.
+- Squares 21_6 and 22_6 are the autocross track's: a tool that writes the town's squares anew skips them.
+
 ## Tapa's autocross lap, behind `?fin=1` (23 Dec 2026)
 Martin: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout, the look and feel of the
 whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn&fin=1`, the TAPA button;

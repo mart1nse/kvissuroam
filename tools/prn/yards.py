@@ -216,7 +216,7 @@ COLOURS = {                                                                     
 HOME, PARK, PLOTS, GRAVES = 5, 6, 8, 11                                                # (tools/prn/greens_zones.py)
 # fences the game builds by hand after a photograph: none of the flight's within a metre and a half
 BYHAND = [[[-2764.0, 1727.0], [-2763.4, 1736.0], [-2762.0, 1749.2]], [[-2761.6, 1754.6], [-2760.6, 1765.0], [-2757.8, 1777.5]],                              # rpl/centre.js: the churchyard's wall
-          [[-2753.8, 1859.1], [-2751.75, 1884.9]], [[-2745.65, 1858.7], [-2743.7, 1884.9]]] if frame.CITY == 'rapla' else [] if frame.CITY != 'parnu' else [[[2760.2, 2287.4], [2767.6, 2287.4]], [[2884.3, 2277.4], [2896.0, 2276.6], [2932.8, 2273.9]],                                  # lounatn.js
+          [[-2753.8, 1859.1], [-2751.75, 1884.9]], [[-2745.65, 1858.7], [-2743.7, 1884.9]]] if frame.CITY == 'rapla' else [[[15661.2, 2359.4], [15663.3, 2377.2], [15664.5, 2384.3], [15644.9, 2386.5], [15641.4, 2366.4]], [[15221.2, 2773.3], [15216.8, 2767.2], [15307.7, 2701.0]]] if frame.CITY == 'tapa' else [] if frame.CITY != 'parnu' else [[[2760.2, 2287.4], [2767.6, 2287.4]], [[2884.3, 2277.4], [2896.0, 2276.6], [2932.8, 2273.9]],                                  # lounatn.js
           [[4891.0, 2913.7], [4987.2, 2987.2], [5062.4, 3044.7], [5082.8, 3060.3], [5079.0, 3064.8], [5113.9, 3097.1], [5145.5, 3126.3], [5187.7, 3165.3], [5239.7, 3213.3]],   # riianw.js
           [[2568.0, 2821.0], [2601.0, 2826.9]], [[2640.0, 2825.9], [2683.9, 2834.4], [2699.0, 2831.5]], [[2527.8, 2770.0], [2527.8, 2805.0], [2558.0, 2810.4]],          # supeluse.js
           [[3045.6, 2573.1], [3055.9, 2555.9]], [[3069.6, 2496.6], [3073.4, 2517.2]],
@@ -259,7 +259,7 @@ def write(_):
                 if not len(L):
                     continue
                 q = np.c_[d['x0'] + L[:, 0], d['z0'] - L[:, 1], L[:, 2], L[:, 4]]
-                if hand.query(q[:, :2])[0].min() < 1.5 or np.hypot(q[:, 0] - 20, q[:, 1]).min() < CIRCUIT or any(np.hypot(q[:, 0] - x, q[:, 1] - z).min() < r for x, z, r in PLACES):
+                if hand.query(q[:, :2])[0].min() < 1.5 or zone_at(*q[len(q) // 2, :2]) == 15 or np.hypot(q[:, 0] - 20, q[:, 1]).min() < CIRCUIT or any(np.hypot(q[:, 0] - x, q[:, 1] - z).min() < r for x, z, r in PLACES):
                     continue
                 to.append(q)
     # (one fence found twice, at its foot and at its top or on both of its faces: the longer line stays)

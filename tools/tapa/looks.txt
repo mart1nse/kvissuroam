@@ -1,2 +1,119 @@
-# How Tapa's houses look, read by eye off street photographs (23 Dec 2026). The lines as in tools/tartu/looks.txt:
+# How Tapa's houses look, read by eye off street photographs (23 Dec 2026): Mapillary's (tools/tartu/fronts.py, CITY=tapa: the through roads
+# alone have any) and Martin's of the station's quarter. The lines as in tools/tartu/looks.txt:
 # x z  kind  storeys (- as the height says)  wall  [t=trim] [r=roof] [d=door] [g=ground floor or foot]
+
+[24_5]
+15197.8 2756.9 timber 2 b8802e t=7a3424 r=4a4644
+15106.8 2852.7 cottage 1 7f8b79 t=e8ebe4 r=4a4c50
+15141 2796.7 plaster 1 dddbd3 r=4a4a4c
+15158.8 2787.3 plaster 1 c6c1b0 r=4a4a4c
+15018.1 2912.6 cottage 1 61707b t=e8e8e6 r=34363a
+15040.4 2876.2 plaster 2 ab8650 r=6a4038 d=7a3a30
+15055 2891.7 cottage 1 dcd8c6 t=f0eee6 r=6a6660
+14958.5 2956.6 plaster 2 cfcdc8 r=5a5654
+15001.8 2925.5 plaster 1 b3a888 r=5a5048
+14915.1 2992.1 shed - 5c5e60 r=6a5a3c
+14853 3040.7 plaster 2 938a7f r=a84a34 g=7a4a34
+
+[24_6]
+14613.7 3324 silicate 1 c9c9c6 r=8a7a74
+14787.8 3356.6 cottage 1 dcb850 r=a83c38 t=e6ecf0
+15000.4 3358.1 silicate 1 a08c7c r=5a5450 t=3c8a5a
+15143.7 3356.6 plaster 2 8a7f70 r=4a4844
+15166.9 3354.8 plaster 2 8a7c74
+15200.4 3345.7 redbrick 2 a5604c r=5a3030
+
+[25_4]
+15765.1 1937.5 silicate 1 a9a69a r=6a6a68
+15791.6 1920.3 timber 2 dcdfe2 r=9a3030
+15823.3 1929.1 plaster 2 c9c5b8 r=55504a
+15693.6 2001.8 cottage 1 cfc79a r=3c4044
+15666.8 2064.2 silicate 5 b3afa4
+15717.2 2038.9 silicate 5 b5a98c
+15612.1 2110.7 silicate 5 aaa79c
+15787.7 2116.4 block 5 dfcab2 t=b5573c
+15262.9 2153.1 silicate 1 a5a897 t=7fa39a d=7fa39a r=6a6a62
+15289.9 2162.8 silicate 1 a39e92 t=6f9086 r=5a4238
+15345.1 2175.4 silicate 1 cfccc2
+15355.2 2178.9 silicate 1 b9b8a6
+15546.6 2126.5 cottage 1 c9c7a4 r=4c5038 t=e8e8e2
+15620.4 2188.3 cottage 1 9ea3a8 t=f0f0f0 r=a9afb4
+15635.2 2159.1 plaster 2 b39a7c t=6a4034
+15677.8 2143.2 plaster 2 b8a89f
+15703.1 2167.9 silicate 2 a9a595
+15371.6 2198.2 silicate 2 b5b1a4 t=c07a44
+15466.3 2188.9 plaster 1 d9dada r=4e4c4a
+15819.2 2188.2 silicate 5 b9ab90 d=8a3a34
+
+[25_5]
+15415.2 2600.5 timber 2 d8d8d4 r=a03430
+15802.7 2606.8 plaster 2 a89a5c r=5a5650 g=8a8470
+15342.5 2644.9 plaster 2 b5a98a r=5a5650
+15404.6 2638.5 plaster 1 a9a69a r=3c3c40
+15377.1 2674.3 plaster 2 cdb5a2 r=6a6460
+15757.1 2680.5 plaster 2 ecebe4 r=b5583a
+15789.3 2689.7 classic 2 c2a060 r=4a4440 g=8a7c5c
+15768.9 2798.2 classic 3 dfe2e8 r=55565c
+15680.1 2863.8 block 4 dfd8da t=d39aa0
+15845 2872.8 element 4 bfc8bb
+15749.3 2943.5 silicate 4 a38c70
+15771.8 2925.2 modern 1 8a9496
+15814.3 2970.9 plaster 2 4e4c50 d=5a5b60
+15794.1 2711.8 classic 2 c2a060 r=b9bcbc g=8a7c5c
+15770.4 2760.6 block 3 d8743c r=5a5450 g=5a5654
+15752.7 2758.8 block 3 dd9ca4 r=c8c8c6 g=7a7478
+15761.3 2713.3 plaster 2 ecebe4 r=b5583a
+15742.2 2825 classic 2 e6d68c t=f0ead0 r=55564f d=3f6a58
+15716.8 2848 timber 2 dcae6a r=b03a30
+15832.9 2827.2 element 4 9fb888 t=e0b070
+15743.4 2558 plaster 2 d9d7d0 r=9aa0a6
+15772.5 2481.4 plaster 1 7a2f2c r=5a5654 t=e8e2d6
+
+[25_6]
+15224.6 3352.1 redbrick 2 943f33
+15319.3 3338.9 plaster 1 b0a48a r=8a8068
+15341.8 3342.8 silicate 2 a59f90 r=8c8c88
+15353.8 3327 plaster 2 a59c8c
+
+[26_4]
+15941.3 1776.5 plaster 1 cdb84e r=3a3c48
+15956.7 1824.2 plaster 1 a68c5e r=8a2c30
+15990.5 1799.7 plaster 1 b9bbc0 r=55504c
+15853.4 1859.6 shed - 4a4440 r=6a6a3c
+15921.6 1849.3 cottage 1 9a9690 r=5a5854
+15849.2 1906.9 plaster 2 8f8f86 g=55685e r=3a3c40
+15864.6 1893.8 cottage 1 c9a45a t=efe6cc r=b03c30
+15855.3 2155.1 modern 2 d5d6d8 t=b02a30
+15872.6 2263.7 element 4 cfc3be
+16374.8 2299.7 hall - 6a2c30
+15896.7 2334.1 plaster 2 d5d8d8 r=6a5448
+
+[26_5]
+15889.5 2512.8 plaster 1 a8946c r=3f9a52 d=5a3a2c
+15897.1 2617.1 cottage 1 6e4a44 r=4a4644
+15901.7 2597 cottage 1 5a4e48 r=4a4a48
+15908 2578.9 cottage 1 747b80 r=3c5c8a
+15870.9 2630.8 plaster 2 cfae6a r=6a6460
+15869.9 2644.8 plaster 2 eac08e g=8fa4c4 t=f0e4d0
+15859.9 2697.5 classic 2 d9b878 g=9a9486 t=4a3a30 r=4a4440
+15848.4 2752.9 block 3 e8cfc4 g=8a8886 t=6a3a34
+15872.4 2824.2 timber 2 7a6a54 t=d8c8b0 r=7a4a40
+15867.2 2864.1 silicate 1 c0bdb2 d=a0763a
+15915.7 2960.6 block 3 e0a83c r=4a4440
+15952.2 2961 plaster 1 c9b8a2 r=a04038
+15861.1 2990.1 cottage 1 c6b48e t=efe8d4 r=8a98a0 d=e0d4b0
+15884.6 3014 block 4 c07f72 g=4c4a50 r=4a4440
+15938.4 2976 cottage 1 dcc870 t=a04440 r=9a4a3a
+15972.5 2977.4 silicate 1 c5beb2 d=7a3c34 r=8a8a88
+15861.4 2652 plaster 2 eac08e g=8fa4c4 t=f0e4d0 r=5a5450
+
+[26_6]
+15844.9 3045.8 plaster 2 c2924c t=8a5a34
+15949.9 3139.2 cottage 1 e2c23c t=b03c30 r=8a8480
+16217.8 3534.4 plaster 1 a9a49c r=55504c
+16246.8 3522.6 cottage 1 5f98c8 t=e8eef2 r=55585c
+16261 3525.1 cottage 1 6a88b0 r=3c3c42
+16326.8 3534.1 plaster 1 dcdcd8
+
+[29_5]
+18193 2894.2 shed - 5a4a3c

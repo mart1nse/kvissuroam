@@ -504,7 +504,7 @@ def crossgable(f, s, w, h, ye, slope, proj=0.0, over=0.35, roof=0x8b8782, board=
     k = f.k; e = 1 + over / (w / 2); back = h / slope; o = proj + over; Y = lambda t: ye + h * (1 - abs(t)) + thick
     for g in (-1, 1):
         n = (f.d[0] * g * h, f.d[1] * g * h, w / 2); q = lambda t, d: (s + g * t * w / 2, d, Y(t))
-        f.quad('metal', [q(e, o), q(0, o), q(0, -back), q(1, -0.05), q(e, 0.0)], roof, n, True) if False else (f.quad('metal', [q(e, o), q(0, o), q(0, -back), q(e, -0.0)], roof, n, True))
+        f.quad('metal', [q(e, o), q(0, o), q(0, -back), q(e, -0.0)], roof, n, True)
         for i in range(1, max(2, round(o / pitch) + 2)): d = o - i * pitch; f.quad('metal', [(s + g * t * w / 2, d + c, Y(t) + 0.02) for t, c in ((e, -0.02), (e, 0.02), (0, 0.02), (0, -0.02))], dim(roof, 0.86), n) if d > 0 else None
         a, b = s + g * e * w / 2, s
         f.quad('wood', [(a, o, Y(e) - 0.22), (b, o, Y(0) - 0.22), (b, o, Y(0) + 0.01), (a, o, Y(e) + 0.01)], board, (*f.n, 0))
@@ -632,7 +632,7 @@ def lai10():
     for e in (0, L - 1.3): f.box('brick', e, e + 1.3, 0, 0.07, EAVE - 0.75, EAVE - 0.45, 0xb5644c, '')
     f.box('plaster', L - 0.32, L, 0, 0.03, f.y0, EAVE - 1.3, 0xe9d3a0, ''); f.done()
     PL.house(B, X, Z, COL, hide=True); sheetroof(k, PL, [NE, NW, SW, SE], ((*mid(NE, NW), RIDGE), (*mid(SW, SE), RIDGE)), EAVE, 0xa9b1b8, over=0.42, pitch=0.6, gut=0xb4b8b8, soffit=0xe6dfcd)
-    for t in (0.27, 0.5, 0.68): p = mid(mid(NE, NW), mid(SW, SE), t); chimney(k, PL, *p, 59.8, 61.2, 1.1, 0.5, 0xb77860, turn=(0.158, 0.987) if False else (-0.158, 0.987), cap=0xa38a7a)
+    for t in (0.27, 0.5, 0.68): p = mid(mid(NE, NW), mid(SW, SE), t); chimney(k, PL, *p, 59.8, 61.2, 1.1, 0.5, 0xb77860, turn=(-0.158, 0.987), cap=0xa38a7a)
     k.shade(1.2, 24, 0.75); PL.save({'maja': k})
 
 
@@ -685,7 +685,7 @@ def lai7():
             f.quad('metal', [(w_(1 + e / h), 0.32, Yy(1 + e / h) - 0.16), (w_(0), 0.32, Yy(0) - 0.16), (w_(0), 0.32, Yy(0)), (w_(1 + e / h), 0.32, Yy(1 + e / h))], 0x9aa8ac, (*f.n, 0))
             f.quad('ashlar', [(w_(1 + e / h), 0, Yy(1 + e / h) - 0.13), (w_(1 + e / h), 0.32, Yy(1 + e / h) - 0.13), (w_(0), 0.32, Yy(0) - 0.13), (w_(0), 0, Yy(0) - 0.13)], TR, (0, 0, -1))
             f.quad('metal', [(w_(1 + e / h), 0.32, Yy(1 + e / h) - 0.16), (w_(1 + e / h), bk(DE), Yy(1 + e / h) - 0.16), (w_(1 + e / h), bk(DE), Yy(1 + e / h)), (w_(1 + e / h), 0.32, Yy(1 + e / h))], 0x9aa8ac, (f.d[0] * g, f.d[1] * g, 0))
-        if a == 0: k.lathe('metal', *f.P(0.42, 0.03, 0)[:2], [(0.0, 0), (0.0, 0)], 0x2f55a8) if False else f.box('metal', 0.28, 0.6, 0, 0.03, G + 2.9, G + 3.1, 0x33529a, ''); f.sign(0.44, G + 2.94, '7', 0.13, 0xf4f3ee, 0.006, 'plaster', 0.031) if a == 0 else None
+        if a == 0: f.box('metal', 0.28, 0.6, 0, 0.03, G + 2.9, G + 3.1, 0x33529a, ''); f.sign(0.44, G + 2.94, '7', 0.13, 0xf4f3ee, 0.006, 'plaster', 0.031) if a == 0 else None
     f = front(at(s1), at(s2), EAVE, 3); L = f.L
     for i, s in enumerate((4.2, 6.75, 9.35, 11.9, 14.35)):
         q = s - s1; up(f, q)

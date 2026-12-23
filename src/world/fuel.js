@@ -23,6 +23,7 @@ import { still } from '../still.js';
 import { paintScale } from './paintscale.js';
 import { keepColour, softHex, softStyle } from './pastel.js';
 import { DATA } from '../city.js';
+import { townFuel, withTown } from './attached.js';
 
 const NEAR = 450, FAR = 800;
 keepColour('#d6150c', '#f2f1ed');                     // (the Circle K red stays red: src/world/pastel.js)
@@ -64,7 +65,7 @@ const W_WORD = 512, H_WORD = 48, W_FACE = 96, H_FACE = 248, AW = 1024, AH = 256;
 let loading = null;
 // fuel.json, once for the page (signs.js asks too): null when there is none
 export function loadFuel() {
-  loading ||= fetch(`${DATA}fuel.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  loading ||= withTown(fetch(`${DATA}fuel.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null), 'fuel.json', townFuel);
   return loading;
 }
 // the dressed stations' pylon spots, for signs.js to leave its own pylon out

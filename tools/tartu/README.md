@@ -153,3 +153,14 @@ The hand-built places' forge works on Pärnu too: `node tools/tartu/forge-dump.m
 city's own folder). A place whose pieces go through `shapes()` (`src/world/tln/piritasild.js`) is offered there as `Parts` is.
 
 Rapla is the third city made so (`CITY=rapla`, the 2021 flight): what differs is in `tools/rpl/README.md`.
+
+## A town at the end of a city's road: Rõngu, Tapa
+
+A town moved to where a city's own road ends (`tools/attach`) is a `CITY` of these tools as well: `CITY=rongu` (on Tartu's map), `CITY=tapa`
+(on Tallinn's). It is moved by whole metres and not turned, so with an origin of its own (the city's less the move) its x and z are the
+city map's, and nothing else changes: the same tools in the same order, its `looks.txt`, `plans.txt`, `ages.json.gz`, `ehr.json.gz`,
+`slant.json.gz` and `kerbs.npz` in `tools/<town>/`. What is its own is a line of `TOWNS` (whose map, which squares) and one in the branch under
+it in `frame.py` (origin, laser sheets, year). `sources.py`, `ages.py` and `ehr.py` need no baked map, the rest do.
+
+The files go into the city's folders beside the city's own. `houses.py`, `walks.py` and `greensquares.py` write and clear only the squares that are
+theirs (`frame.mine`) and keep the others' rows and names in the shared table and lists, so either can be made again without the other.

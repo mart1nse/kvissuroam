@@ -17,7 +17,7 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 CITY = os.environ.get('CITY', 'tartu')
 E0, N0 = (548000.0, 6592000.0) if CITY == 'tallinn' else (526300.0, 6473800.0) if CITY == 'parnu' else (548400.0, 6543000.0) if CITY == 'rapla' else (657800.0, 6477150.0)
 BOUNDARY = 'tools/bake/boundary' + ('' if CITY == 'tartu' else '_' + CITY) + '.json'
-DATA = 'public/data/' + {'tallinn': 'tln/', 'parnu': 'prn/', 'rapla': 'rpl/'}.get(CITY, '')
+DATA = os.environ['DATA_DIR'] + '/' if os.environ.get('DATA_DIR') else 'public/data/' + {'tallinn': 'tln/', 'parnu': 'prn/', 'rapla': 'rpl/'}.get(CITY, '')
 AREA = os.environ.get('AREA')
 SECTOR, GRID0 = 640.0, -800.0
 API = 'https://graph.mapillary.com'

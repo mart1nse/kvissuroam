@@ -1,6 +1,7 @@
 """Which city the tools of this folder work on: `CITY=parnu python tools/tartu/houses.py`, Tartu without it. Its frame in the
 national grid (E, N in EPSG:3301, heights in EH2000), its map's folder, the squares whose houses and kerbs are made, the laser
-flight's sheets, and the laps nothing of it comes near."""
+flight's sheets, and the laps nothing of it comes near. A town at the end of a city's road (TOWNS) is a CITY of its own here:
+CITY=rongu, CITY=tapa."""
 import json
 import os
 
@@ -13,11 +14,31 @@ CITY = os.environ.get('CITY', 'tartu')
 TT = os.environ.get('TT', '/tmp/tt')
 S, GRID0 = 640.0, -800.0
 
+# Towns further off, moved to the end of a city's own road (23 Dec 2026, Martin, of Rõngu: "it can essentially just be dropepd in the
+# tartu map right next to tartu"; tools/attach): the city, and the squares of its map they lie in, sx from and to, sz from and to.
+# Moved by whole metres and never turned, so with an origin of its own such a town's x and z are the city map's, and every tool here
+# works on it as on a city. Its files lie in the city's folders beside the city's own: whoever writes there leaves the others be (mine)
+TOWNS = dict(rongu=('tartu', (-15, -11), (20, 25)), tapa=('tallinn', (19, 31), (0, 13)))
+TOWN = CITY in TOWNS
+HOME = TOWNS[CITY][0] if TOWN else CITY                               # (whose map it is)
+
+
+def mine(k):
+    """Is a square of the map this city's, and no town's at the end of its road; or, of a town, the town's own?"""
+    within = lambda t: t[1][0] <= k[0] <= t[1][1] and t[2][0] <= k[1] <= t[2][1]
+    return within(TOWNS[CITY]) if TOWN else not any(t[0] == CITY and within(t) for t in TOWNS.values())
+
 
 def squares_of(folder, x, z):
     """The map's own squares from x to x, z to z."""
-    return [k for k in sorted(tuple(int(v) for v in f[:-4].split('_')) for f in os.listdir(os.path.join(folder, 'sec')) if f.endswith('.kvs')) if x[0] <= k[0] <= x[1] and z[0] <= k[1] <= z[1]]
+    return [k for k in sorted(tuple(int(v) for v in f[:-4].split('_')) for f in os.listdir(os.path.join(folder, 'sec')) if f.endswith('.kvs')) if x[0] <= k[0] <= x[1] and z[0] <= k[1] <= z[1] and mine(k)]
 
+
+# the kinds of a small town's houses that nobody has looked at (MIX, under Pärnu): Rapla's, past its old street
+SMALL = dict(old=(0.0, 0.0, 0.0, 0.0),
+             low=[(('cottage', 1),), (('cottage', 0.36), ('plaster', 0.64), ('silicate', 0.82), ('modern', 0.94), ('modernwood', 1))],
+             mid=[(('timber', 1),), (('plaster', 0.5), ('silicate', 0.74), ('timber', 0.86), ('modern', 1))],
+             tall=[(('silicate', 0.7), ('element', 1)), (('silicate', 0.7), ('plaster', 0.9), ('modern', 1))])
 
 if CITY == 'parnu':
     E0, N0, H0 = 526300.0, 6473800.0, 0.0
@@ -64,12 +85,28 @@ elif CITY == 'rapla':
                mid=[(('timber', 0.5), ('plaster', 0.92), ('modern', 1)), (('plaster', 0.5), ('silicate', 0.74), ('timber', 0.86), ('modern', 1))],
                tall=[(('silicate', 0.7), ('element', 1)), (('silicate', 0.7), ('plaster', 0.9), ('modern', 1))])
     GREEN = (-5280.0, -160.0, 1760.0, 5600.0)
+elif TOWN:
+    # (E0, N0, H0: the city's own less what the town was moved by; the laser flight's sheets there, and its year)
+    E0, N0, H0, SHEETS, YEAR = dict(
+        rongu=(640741.0, 6461043.0, 48.2, [f'{n}{e}' for n in range(445, 449) for e in range(630, 634)], 2022),
+        tapa=(596193.0, 6573785.0, 47.25, [f'{n}{e}' for n in range(566, 573) for e in range(607, 616)], 2021))[CITY]
+    DATA, OUT, LAPS = dict(tartu=(PUBLIC, os.path.join(PUBLIC, 'tartu'), ['track.json']), tallinn=(os.path.join(PUBLIC, 'tln'), os.path.join(PUBLIC, 'tln', 'town'), ['pirita.json']))[HOME]
+    _x, _z = TOWNS[CITY][1:]
+    SQUARES = squares_of(DATA, _x, _z)                             # (none before the town is baked; sources.py, ages.py and ehr.py need none)
+    KERBS = GREEN = (GRID0 + S * _x[0], GRID0 + S * _z[0], GRID0 + S * (_x[1] + 1), GRID0 + S * (_z[1] + 1))
+    KERB_FILE = os.path.join(HERE, '..', CITY, 'kerbs.npz')
+    LOOKS = os.path.join(HERE, '..', CITY, 'looks.txt')
+    KINDS, FIRST = [], []
+    PAINTED, LAID = None, []
+    LAP_HOUSES = False
+    OLD, HAND = (0.0, 0.0, 0.0), []
+    MIX = SMALL
 elif CITY == 'tallinn':
     E0, N0, H0 = 548000.0, 6592000.0, 0.0
     DATA = os.path.join(PUBLIC, 'tln')
     OUT = os.path.join(DATA, 'town')
     LAPS = ['pirita.json']                                         # (and the velodrome inside it)
-    SQUARES = squares_of(DATA, (-29, 17), (-18, 29))
+    SQUARES = squares_of(DATA, (-29, 18), (-18, 29))                  # (18: the road's own last squares before Tapa)
     LOOKS = os.path.join(HERE, '..', 'tln', 'looks.txt')
     KINDS, FIRST = [], []
     PAINTED, LAID = os.path.join(HERE, '..', 'tln', 'painted.txt'), []
@@ -83,7 +120,7 @@ else:
     OUT = os.path.join(DATA, 'tartu')
     LAPS = ['track.json', 'raadi.json', 'dragpath.json', 'ermland.json']      # (Toomemagi, Majoraadi, the drag strip, where the ERM's jump lands)
     FIRST = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]      # the centre, Karlova and the lap, made first
-    SQUARES = FIRST + [k for k in squares_of(DATA, (-11, 13), (-20, 20)) if k not in FIRST]              # and since the same evening the whole map ("feel free to tackle all the rest of the city too")
+    SQUARES = FIRST + [k for k in squares_of(DATA, (-11, 13), (-20, 25)) if k not in FIRST]              # and since the same evening the whole map ("feel free to tackle all the rest of the city too")
     SHEETS = [f'{n}6{e}' for n, es in {466: '52 58 59', 467: '52 53 58 59', 468: '52 57 58 59', 469: '57 58 59', 470: '55 56 57 58 59 60 62 63', 471: '52 54 55 56 57 58 59 60 61 62 63', 472: '55 56 57 58 59 60 61 62 63', 473: '56 57 58 59 60 61 62 63', 474: '56 57 58 59 60 61 62', 475: '56 57 58 59 60', 476: '56 58 59 60', 477: '54 57 58 59 60', 478: '57 60 61', 479: '60 61 62'}.items() for e in es.split()]        # (every sheet with 2 km of streets on it, 21 GB)
     YEAR = 2024
     KERBS = (-7000.0, -3500.0, 8000.0, 12000.0)
@@ -98,14 +135,14 @@ else:
     OLD = (1590.0, 2790.0, 430.0)                                  # the old town (the town hall square's middle), its pavements slabs where nothing says
 
 # what a city knows of its new houses (README, "New houses"): ages.json.gz, plans.txt, slant.json.gz. A file that is not there is not asked
-OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln')[CITY]) if CITY != 'tartu' else HERE
+OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln').get(CITY, CITY)) if CITY != 'tartu' else HERE
 # the slanted photographs (slant/straight.py): which years' flights, how much a lower flight counts (points a metre: 7 cm a pixel from
 # 900 m, 19 from 2500), one before the leaves, from which year on it counts as new, and whether to look 300 m round a cell for them
-# (Rapla: low flights in the Aprils of 2021 and 2022, its centre on those of 2019 alone)
-FLIGHTS, LOW, BARE, NEW, WIDE = (('2019', '2020', '2021', '2022', '2023', '2024'), 2.0, 500, '2021', True) if CITY == 'rapla' else (('2023', '2024'), 0, 0, '2024', False)
+# (Rapla: low flights in the Aprils of 2021 and 2022, its centre on those of 2019 alone; the towns by the road the same)
+FLIGHTS, LOW, BARE, NEW, WIDE = (('2019', '2020', '2021', '2022', '2023', '2024'), 2.0, 500, '2021', True) if CITY == 'rapla' or TOWN else (('2023', '2024'), 0, 0, '2024', False)
 
 # what sources.py takes of the country: the squares and a street more round them, W, S, E, N
-_x, _z = [k[0] for k in SQUARES], [k[1] for k in SQUARES]
+_x, _z = TOWNS[CITY][1:] if TOWN else ([k[0] for k in SQUARES], [k[1] for k in SQUARES])
 BOX = (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
 
 
@@ -113,6 +150,21 @@ def etak():
     """The Land Board's houses as sources.py wrote them (in TT itself, or in its folder w)."""
     f = os.path.join(TT, 'etak.json')
     return json.load(open(f if os.path.exists(f) else os.path.join(TT, 'w', 'etak.json')))
+
+
+def vectors():
+    """The map's lines (vectors.json), with the roads of the outer squares that bring their own (sv/, each road in every square
+    it crosses). A town has nothing but those."""
+    v = dict(roads=[], decks=[]) if TOWN else json.load(open(os.path.join(DATA, 'vectors.json')))
+    d = os.path.join(DATA, 'sv')
+    more = {}
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if mine(tuple(int(q) for q in f[:-5].split('_'))):
+            q = json.load(open(os.path.join(d, f)))
+            more.update((r['id'], r) for r in q.get('roads', []))
+            v['decks'] += q.get('decks', [])
+    v['roads'] += more.values()
+    return v
 
 
 def lap():

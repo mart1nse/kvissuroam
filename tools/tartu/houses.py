@@ -118,7 +118,7 @@ def under_front(laid, x, z, y):
     return None
 
 
-WHOLE = W.frame.CITY in ('parnu', 'rapla')              # (a whole town, most of its houses on no photograph)
+WHOLE = W.frame.CITY in ('parnu', 'rapla') or W.frame.TOWN      # (a whole town, most of its houses on no photograph)
 TALLINN = W.frame.CITY == 'tallinn'
 # (colours where no photograph of a kind has been read yet)
 PLAIN = {'plaster': [[222, 205, 170], [226, 219, 205], [212, 186, 150], [205, 208, 200], [224, 200, 190]], 'cottage': [[214, 190, 128], [150, 118, 88], [176, 190, 168], [222, 214, 196], [128, 142, 128]],
@@ -1300,9 +1300,7 @@ def given():
     og = [Polygon(r) if len(r) > 3 else Point(0, 0) for r, t in o['b']]
     osm = dict(tags=[t for r, t in o['b']], geo=[g if g.is_valid else g.buffer(0) for g in og])
     osm['tree'] = STRtree(osm['geo'])
-    V = json.load(open(os.path.join(W.DATA, 'vectors.json')))['roads']
-    own = os.path.join(W.DATA, 'sv')               # (Tallinn's outer squares bring their own roads, each in every square it crosses)
-    V += {r['id']: r for f in (sorted(os.listdir(own)) if os.path.isdir(own) else []) for r in json.load(open(os.path.join(own, f))).get('roads', [])}.values()
+    V = W.frame.vectors()['roads']
     rd = [r for r in V if len(r['pts']) > 1 and r['w'] >= 3.4 and r['type'] not in ('Rada', 'Kergliiklustee')]
     lines = [LineString([p[:2] for p in r['pts']]) for r in rd]
 
@@ -1353,12 +1351,15 @@ def main():
     todo = [k for k in SQUARES if not only or k in only]
     with Pool(4) as pool:
         fp = [q for g in pool.map(feet, sorted({(a + i, b + j) for a, b in todo for i in (-1, 0, 1) for j in (-1, 0, 1)}), chunksize=8) for q in g]
-    rows = rows_now() if only else {}
+    # (a town at the end of the city's road has its rows in the same table)
+    rows = {k: v for k, v in rows_now().items() if only or not W.frame.mine(k)}
+    other = [k for k in rows if not W.frame.mine(k)]
+    every = other + SQUARES if W.frame.TOWN else SQUARES + other
     with Pool(min(4, len(todo)), start, (fp,)) as pool:
         for k, t in pool.imap_unordered(square, sorted(todo, key=lambda k: -os.path.getsize(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')))):
             rows[k] = t
-    n = [len(rows.get(k, b'')) // 32 for k in SQUARES]
-    z = b'TTL1' + struct.pack('<I', len(SQUARES)) + b''.join(struct.pack('<2iI', *k, sum(n[:i])) for i, k in enumerate(SQUARES)) + struct.pack('<I', sum(n)) + b''.join(rows.get(k, b'') for k in SQUARES)
+    n = [len(rows.get(k, b'')) // 32 for k in every]
+    z = b'TTL1' + struct.pack('<I', len(every)) + b''.join(struct.pack('<2iI', *k, sum(n[:i])) for i, k in enumerate(every)) + struct.pack('<I', sum(n)) + b''.join(rows.get(k, b'') for k in every)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, 'looks.bin'), 'wb') as f:
         f.write(gzip.compress(z, 9, mtime=0))

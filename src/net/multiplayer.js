@@ -1282,7 +1282,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const sx = -fz, sz = fx, flags = p[20] || 0, has = p[14] !== undefined;
     r.id = o.id; r.spec = s;
     r.x = p[0]; r.z = p[1]; r.y = p[2]; r.yaw = p[3]; r.steer = p[8];
-    r.hl = o.halfLen; r.hw = o.halfWid; r.fa = o.fa;              // (its shade on the road: src/cars/carshade.js)
+    r.hl = o.halfLen; r.hw = o.halfWid; r.fa = o.fa; r.wheels = o.near ? o.model?.wheels : null;      // (its shade on the road: src/cars/carshade.js)
     r.pitch = p[4]; r.roll = p[5]; r.noz = s.thrusters ? o.noz : null; r.lean = o.lean;   // (a Rocket's nozzles: see jets)
     r.a = s.wheelbase * s.cgFront; r.b = s.wheelbase * (1 - s.cgFront);
     r.vx = p[6] * fx + p[7] * fz; r.vy = p[6] * sx + p[7] * sz;
@@ -1596,12 +1596,19 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const ms = Number(r.headers.get('x-ms'));
     return { ...rp, track: 'toomemagi', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, drift: true, tag: `REPLAY · DRIFT ${r.headers.get('x-pts')} · ${fmtTime(ms / 1000)}` };
   }
-  // the record lap of a car on a circuit, from the server (null: none kept)
-  async function loadReplay(track, car) {
-    const r = await fetch(api(`/api/replay?track=${encodeURIComponent(track)}&car=${encodeURIComponent(car)}`), { cache: 'no-store' });
+  // the record lap of a car on a circuit, from the server (null: none kept), or with lap (its id) another of the car's
+  // three best drivers' (place: which), whose controller and split times come with it
+  async function loadReplay(track, car, lap = 0, place = 0) {
+    const r = await fetch(api(lap ? `/api/replay?lap=${lap}` : `/api/replay?track=${encodeURIComponent(track)}&car=${encodeURIComponent(car)}`), { cache: 'no-store' });
     if (!r.ok) return null;
     const name = decodeURIComponent(r.headers.get('x-name') || ''), ms = Number(r.headers.get('x-ms'));
     const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
+    if (lap) {
+      let splits = null;
+      try { splits = JSON.parse(r.headers.get('x-splits')); } catch { /* none */ }
+      const what = track === 'raadi' ? 'STAGE' : 'LAP';
+      return { ...rp, track, car, name, lapMs: ms, inp: r.headers.get('x-inp') || null, splits: Array.isArray(splits) ? splits : null, label: `${what} REPLAY${place === 2 ? ' · 2ND' : place === 3 ? ' · 3RD' : ''}` };
+    }
     // what drove it (Martin 27 Nov: "show in small the controller icon too"): the record's line on the board, which
     // has the lap's `inp` (null on a lap from before 20 Nov: then no mark)
     // (each circuit's own part of the board: Toomemägi's / Pirita-Kose's is the board itself, the stage's and the
@@ -2275,6 +2282,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // a record replay's split times (the car's fastest lap with split times on the board is the record's own when its time is
     // the replay's): ms each, or null
     replaySplits(rp) {
+      if (rp?.splits) return rp.splits;             // (another of the three best: they came with it, loadReplay)
       const part = !rp?.track ? null : rp.track === 'toomemagi' || rp.track === board?.track ? board : board?.[rp.track];
       const r = part?.refs?.find((x) => x.car === rp.car && x.ms === rp.lapMs && Array.isArray(x.splits));
       return r ? r.splits : null;

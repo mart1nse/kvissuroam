@@ -14,7 +14,7 @@
 
 const PATH = new Set(['Rada', 'Kergliiklustee']);
 
-import { DATA } from './city.js';
+import { ATTACHED, DATA, TOWN_DATA } from './city.js';
 
 export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spots = [], onSpot }) {
   const root = document.querySelector('#bigmap');
@@ -43,7 +43,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
   const farRoads = () => {
     if (!svFile || far || farLoading) return;
     farLoading = true;
-    fetch(DATA + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farBoxes = far.map(boxOf); farLoading = false; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch(() => { farLoading = false; });
+    fetch((ATTACHED ? TOWN_DATA : DATA) + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farBoxes = far.map(boxOf); farLoading = false; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch(() => { farLoading = false; });
   };
   const eachRoad = (f) => { roads.forEach((r, i) => f(r, boxes[i])); if (far) far.forEach((r, i) => f(r, farBoxes[i])); };
 

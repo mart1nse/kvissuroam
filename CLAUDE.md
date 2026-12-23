@@ -2017,11 +2017,22 @@ it did.
   shadow alone.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
+- Where things meet the ground (`src/world/feet.js`, `GROUND_FEET`; `&feet=0`; the look's `feet` SHADE AT THINGS' FEET): how far the
+  nearest stem, hedge, fence, lamp or sign stands is in the ground mask's fourth channel (nothing used it), as the walls' distance is
+  in its second, and the ground's program lays shade, old leaves and grass no mower reaches there, and dirt along a wall on paving.
+  No picture, sampler, program or drawing more. A list of things that comes by a file of its own says where they stand with
+  `feetBy((sector, line) => ...)`, and `feetCame` with the same function when the file is in; the car meets nothing of it. A wood's own floor keeps its litter (`gLitter`).
 - The sun's kept shadow (`src/shadowcache.js`, `CALM_SHADOW`; `&calmshadow=0`) drawn a share a frame: when its box moves, a second
   kept buffer takes the still casters in three frames (`&shadowparts=`; a phone two, an older iPhone one) while the old one stays on
   the screen, then the two change places; every two seconds, not twice a second, while nothing is built or moves. Phones keep theirs
   too. By Tartu's concert house: 377 thousand triangles in the frame that drew it whole, 191 at most now (20 on the frames
   between, as before), the same picture. Shares are told apart by layers 28 to 30 on the sun's shadow camera: nothing else may use those.
+- A map square's roads and ground mask are painted by a worker while somebody drives (`src/world/groundfar.js`, `groundworker.js`,
+  `SQUARE_WORKER`; `&bgsquares=0`): roadtex.js runs as it did, on a list that notes its strokes (`strokes.js`) where a canvas was, and
+  the worker paints that list and does the mask's passes (`groundmask.js`, plain functions both use). So a new thing painted in roadtex.js
+  uses only the canvas calls `Strokes` knows (it throws at another), and a new pass of the mask goes into `groundmask.js` and into
+  both `maskSteps` and `wholeMask`. Behind a loading bar, and in a browser whose workers cannot paint, the page does it itself.
+  `node tools/ground-worker-test.mjs` (dev server, a minute a city) holds that both ways paint the same pictures.
 - `node tools/look-test.mjs only=builtUp,builtUpPhone` draws both ways after a change to the finish.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

@@ -1,0 +1,228 @@
+// What stands round the real Ahvenisto beside its barriers (Martin, 23 Dec 2026, with two in-car recordings of the lap: "try
+// to go through all frames and check all the surroundings", then of the 35 things found "do all except for 18 , 23, 33, 34").
+// The recordings said what is there and about where; the National Land Survey's air photo of 2026 where exactly. The things
+// are Blender's (tools/fin/blender/life.py) and lie in life.js's merged pieces; no picture, name or sponsor of the real
+// place is in them. Here are the lists, by metres along the lap and the driver's side, and what of it a car meets:
+//  - marshals' places (white tube frames with a mesh box), drums, the timber poles, the high white fences;
+//  - tyre walls wrapped in tarpaulin, bales of black tyres, loose ones, a rail's flared ends;
+//  - the board walls: the long white one on the last wood's bank, the tall one before the first corner with its boards;
+//  - the paddock's gallery, offices and stair tower, the container, the huts, the flagpoles;
+//  - stones and pine roots on the banks the road was cut through (the banks' bare earth is in the ground's own photo:
+//    tools/fin/ahvenisto-earth.py).
+import { AHVENISTO } from '../../race/circuit.js';
+import { SURFACE } from '../data.js';
+import SHAPE from './ahvenisto-shape.json';
+import RAILS from './ahvenisto-rails.json';
+import { GARAGES, TOWER } from './paddock.js';
+
+const P = AHVENISTO.pts, HW = AHVENISTO.hw, N = P.length, { L, R, y: Y } = SHAPE;
+const BLUE = 0x47699b, WHITE = 0xe6e7e8, BLACK = 0x2a2b2f, BOX = 0x3f6fa9;
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+// ---- places: m metres along the lap, side -1 left, 1 right, d metres past the tarmac's edge
+function at(m, side, d) {
+  const s = ((m / 2) % N + N) % N, i = Math.floor(s), j = (i + 1) % N, f = s - i, E = side > 0 ? R : L;
+  const mix = (a, b, k) => a[k] + (b[k] - a[k]) * f, ex = mix(E[i], E[j], 0), ez = mix(E[i], E[j], 1);
+  let nx = mix(R[i], R[j], 0) - mix(L[i], L[j], 0), nz = mix(R[i], R[j], 1) - mix(L[i], L[j], 1);
+  const l = Math.hypot(nx, nz) * side; nx /= l; nz /= l;
+  return [ex + nx * d, ez + nz * d, -nx, -nz, Y[i] + (Y[j] - Y[i]) * f];           // (and the way to the track, the road's height)
+}
+// a line along the lap that has the track on its right hand, as a unit laid along it looks at the track: on the driver's
+// right it runs backwards; ds: the distances past the edge spread along it
+function run(m0, m1, side, ds, step = 2) {
+  const out = [], n = Math.max(1, Math.round((m1 - m0) / step));
+  for (let k = 0; k <= n; k++) {
+    const t = (k / n) * (ds.length - 1), a = Math.min(ds.length - 2, Math.floor(t)), d = ds.length < 2 ? ds[0] : ds[a] + (ds[a + 1] - ds[a]) * (t - a);
+    const q = at(m0 + (m1 - m0) * k / n, side, d); out.push([q[0], q[1], q[4]]);
+  }
+  return side > 0 ? out.reverse() : out;
+}
+// a line cut in bays of one length: [x, z, x, z] a bay, the road's height beside it kept where the line had it
+function bays(line, len) {
+  const S = [0];
+  for (let k = 1; k < line.length; k++) S.push(S[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
+  const total = S[S.length - 1], n = Math.max(1, Math.round(total / len)), out = [];
+  let k = 0;
+  const point = (s) => { while (k + 2 < S.length && S[k + 1] < s) k++; const f = (s - S[k]) / (S[k + 1] - S[k] || 1), a = line[k], b = line[k + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] === undefined ? undefined : a[2] + (b[2] - a[2]) * f]; };
+  for (let i = 0, a = point(0); i < n; i++) { const b = point(total * (i + 1) / n); out.push([a, b, i]); a = b; }
+  return out;
+}
+
+// ---- the marshals' places: [m, side, drums beside it] behind the rail on their side (ahvenisto.js `furniture`), or [m, side,
+// drums, x, z] where they stand clear of the lap
+export const POSTS = [[118, -1], [390, 1], [399, 1], [668, 1, 0, -33, -17.5], [803, 1], [876, 1, 2], [1000, -1, 1], [1148, -1], [1386, 1], [1525, 1], [1758, 1, 2],
+  [1872, -1], [1972, 1], [2172, -1], [2320, -1], [2386, 1]];
+// brown timber poles behind the rails: [from m, to m, side, past the edge, how far apart]
+const POLES = [[772, 962, 1, 6.6, 36], [1018, 1082, -1, 6.2, 32], [1296, 1500, 1, 6.2, 34], [1596, 1790, 1, 9, 36], [1846, 1902, -1, 8.4, 34], [2112, 2202, -1, 8.4, 36], [2302, 2604, -1, 4.6, 36]];
+// tyre walls wrapped in tarpaulin, two bays of 2 m in one colour: [line, first colour, second]
+const WRAPS = [
+  [[[148.5, 139.5], [148.7, 146], [149.5, 153], [151.3, 161], [153.4, 168.6], [155.2, 174.2]], WHITE, BLUE],
+  [run(704, 744, 1, [3.1, 3.1]), BLUE, WHITE],
+  [run(940, 1012, -1, [4.6, 4.3, 3.9, 3.1]), WHITE, BLUE],
+  [run(1230, 1287, 1, [9, 7.6, 5.2, 3.4, 2.7]), BLUE, BLACK],
+  [run(1056, 1064, 1, [5.6, 4.8]), WHITE, BLUE],
+];
+const BALES = [[160.6, 159], [163.8, 165.8], [157.8, 152.4], [9.3, 43.6], [at(1291.5, 1, 3.4), 1]], LOOSE = [[1116, -1, 4.4], [1134, -1, 4.6], [1147, -1, 6.4], [1294, 1, 4.4]];
+// the long white board wall on the bank, and the tall wall before the first corner on the edge of the access road's tunnel
+const BOARDS = run(2200, 2620, -1, [6, 10, 15.4, 14, 8.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5]);
+const ADWALL = run(159, 187, -1, [1.95, 1.45, 1.4, 1.5, 1.8]);
+// the high white mesh fences: [line, how high, on the road's own height (over the bridge)]
+const FENCES = [
+  [run(1092, 1130, -1, [0.62, 0.62]), 4.6, true], [run(1090, 1128, 1, [0.62, 0.62]), 4.6, true],
+  [run(481, 590, 1, [1.42, 1.42]), 4.6, false], [run(112, 134, -1, [5.6, 5.4]), 3.2, false],
+];
+const CHAIN = run(1528, 1612, 1, [16, 15.5, 16]);
+// the last bend's low dark walls carry a white pipe railing (ahvenisto-rails.json `paint`)
+const LOWWALLS = RAILS.runs.filter((r) => r.paint === 'dark').map((r) => r.pts);
+const FLAGPOLES = [[66.5, 31.5], [69.4, 34.2], [72.4, 36.8], [75.4, 39.3], [78.5, 41.8], [81.6, 44.2]];
+// single things: [unit, x, z, the way it looks (x, z), first colour, half its length and depth for a car]
+const toLap = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return [P[bi][0] - x, P[bi][1] - z]; };
+const SINGLE = [
+  ['container', -303, 238, toLap(-303, 238), BOX, 3.05, 1.25], ['container', -66, -52.5, [-0.12, 1], WHITE, 3.05, 1.25],
+  ['hut', -132.8, -17.8, toLap(-132.8, -17.8), 0, 1.55, 1.2], ['bannerframe', 160.8, 176.4, [-0.94, -0.35], 0, 2.25, 0.15],
+  ['whiteboard', 25.2, 140.4, [-1, 0.1], 0, 2.5, 0.12], ['offices', 18.6, 45.6, [-1, 0.06], 0, 4.7, 2.5], ['tyrebale', ...BALES[0], [0, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[1], [0.4, 1], 0, 0.95, 0.95],
+  ['tyrebale', ...BALES[2], [0.8, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[3], [1, 0.3], 0, 0.95, 0.95], ['tyrebale', BALES[4][0][0], BALES[4][0][1], [1, 0], 0, 0.95, 0.95],
+];
+// a rail's flared end where it starts by the road: [m, side]
+const FLARES = [[748, 1], [896, 1], [1066, 1], [2545, 1], [1240, -1], [1906, -1], [2205, -1]];
+
+// what lies on the cuts: [from m, to m, side, from and to past the edge, units, how many]
+const STONES = [[1090, 1212, 1, 7.5, 12.5, ['screea', 'screeb', 'screea'], 34], [1532, 1612, 1, 7, 12.5, ['screea', 'screeb'], 18], [1645, 1760, 1, 7, 13, ['screec'], 15],
+  [1980, 2072, 1, 5.5, 12, ['screec', 'screeb'], 18], [2076, 2132, 1, 3.5, 8, ['screeb'], 7], [2230, 2266, 1, 7, 12, ['screea', 'screeb'], 9], [2354, 2392, 1, 7, 12, ['screea', 'screeb'], 9],
+  [302, 388, -1, 6.5, 11, ['screec'], 8], [402, 482, -1, 9, 15, ['screec', 'screeb'], 10]];
+const ROOTS = [[982, 1014, 1, 11.4, 5], [1100, 1200, 1, 13.4, 7], [1984, 2066, 1, 12.6, 6], [1660, 1750, 1, 13, 4]];
+
+// the boards by the track, their faces in ahvenisto.js's one picture: [m, side, past the edge, over the ground, cell]
+export const CELLS = { 100: 0, 50: 1, ENTRY: 2 };
+const SIGNS = [[40, 1, 0.72, 1.18, 100, false], [2546, -1, 3.0, 1.0, 50, true], [384, 1, 3.1, 1.0, 'ENTRY', true]];
+
+// ---- before the map squares: the trees that are not there, the bridge's and the tunnel's own thin railings left out
+export function seenWorld(world) {
+  for (const d of world.decks) if (d.name === 'Ahvenisto' || d.name === 'Ahvenisto tunnel') d.nr = 1;
+  // (between the first corner and the hall the photo has grass and a few bushes; and no trunk stands in a wall or a hut)
+  const boxes = seenSolids().map((b) => ({ ...b, c: Math.cos(b.yaw), s: Math.sin(b.yaw) }));
+  const lawn = [[146, 122], [157, 122], [161, 138], [180, 169], [177, 180], [172, 190], [160, 190], [150, 165]];
+  const inside = (x, z) => { let c = false; for (let i = 0, j = lawn.length - 1; i < lawn.length; j = i++) { const a = lawn[i], b = lawn[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  world.addClearing({ x0: -480, z0: -80, x1: 200, z1: 420, test: (x, z) => x > -480 && x < 200 && z > -80 && z < 420 && (inside(x, z) || boxes.some((b) => { const dx = x - b.x, dz = z - b.z; return Math.abs(dx * b.c - dz * b.s) < b.hx + 0.9 && Math.abs(dx * b.s + dz * b.c) < b.hz + 0.9; })) });
+}
+
+// ---- what a car meets of it (world.addSolids): boxes, hx along, hz across
+let solidList = null;
+export function seenSolids() {
+  if (solidList) return solidList;
+  const out = [], along = (a, b, hz) => out.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.03, hz });
+  for (const [line] of WRAPS) for (const [a, b] of bays(line, 4)) along(a, b, 0.42);
+  for (const [a, b] of bays(BOARDS, 4)) along(a, b, 0.12);
+  for (const [, x, z, [fx, fz], , hx, hz] of SINGLE) out.push({ x, z, yaw: Math.atan2(fx, fz), hx, hz });
+  for (const [x, z] of FLAGPOLES) out.push({ x, z, yaw: 0, hx: 0.12, hz: 0.12 });
+  // (the gallery's posts, one a bay)
+  for (const [a, b] of bays(GARAGES.slice(0, 2), 4.377)) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; out.push({ x: a[0] + nx * 1.28, z: a[1] + nz * 1.28, yaw: Math.atan2(nx, nz), hx: 0.1, hz: 0.1 }); }
+  return (solidList = out);
+}
+
+// ---- the poles' places: on the map's own ground off every road, not under a roof
+function poles(world) {
+  const out = [];
+  for (const [m0, m1, side, d, gap] of POLES) for (let m = m0 + 3; m <= m1; m += gap) {
+    const [x, z] = at(m, side, d + 1.2 * (hash(m, 1) - 0.5));
+    if (world.surfaceAt(x, z) === SURFACE.PAVED) continue;
+    let near = false;
+    for (let i = 0; i < N && !near; i += 2) if ((P[i][0] - x) ** 2 + (P[i][1] - z) ** 2 < (HW[i] + 1.5) ** 2) near = true;
+    if (!near) out.push([x, z, hash(m, 2) * 0.6 - 0.3 + Math.atan2(at(m, side, 0)[2], at(m, side, 0)[3])]);
+  }
+  return out;
+}
+
+// ---- the see-through sheets of the high fences' mesh, into the catch fence's piece: quad(a, b, c, d)
+export function seenMesh(world, quad) {
+  for (const [line, high, deck] of FENCES) for (const [a, b] of bays(line, 4)) {
+    const y0 = deck ? a[2] : world.heightAt(a[0], a[1]), y1 = deck ? b[2] : world.heightAt(b[0], b[1]);
+    quad([a[0], y0 + 0.1, a[1]], [b[0], y1 + 0.1, b[1]], [b[0], y1 + high - 0.03, b[1]], [a[0], y0 + high - 0.03, a[1]]);
+  }
+  for (const [a, b] of bays(CHAIN, 4)) { const y0 = world.heightAt(a[0], a[1]), y1 = world.heightAt(b[0], b[1]); quad([a[0], y0, a[1]], [b[0], y1, b[1]], [b[0], y1 + 1.72, b[1]], [a[0], y0 + 1.72, a[1]]); }
+}
+
+// ---- the faces of the boards: face(x, y of its foot, z, the way it looks x, z, width, height, kind, which)
+export function seenFaces(world, face) {
+  for (const [m, side, d, up, text] of SIGNS) {
+    const [x, z] = at(m, side, d), [tx, tz] = at(m - 26, side, -3), l = Math.hypot(tx - x, tz - z), fx = (tx - x) / l, fz = (tz - z) / l;
+    face(x + fx * 0.014, world.heightAt(x, z) + up, z + fz * 0.014, fx, fz, 1, 1, 'sign', CELLS[text]);
+  }
+  // the tall wall's boards over its plywood: one or two a bay, dark and white in turns
+  for (const [a, b, i] of bays(ADWALL, 4)) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, y = (a[2] + b[2]) / 2 - 0.05, one = i % 3 === 1;
+    for (const [c, w] of one ? [[0.5, 3.86]] : [[0.25, 1.92], [0.75, 1.92]]) face(a[0] + ux * l * c - uz * 0.03, y + 2.8, a[1] + uz * l * c + ux * 0.03, -uz, ux, w, one ? 1.8 : 1.5 + 0.5 * hash(i, c), 'advert', (i * 2 + (c > 0.5 ? 1 : 0)) % 6);
+  }
+  const [, x, z, [fx, fz]] = SINGLE.find((s) => s[0] === 'bannerframe'), l = Math.hypot(fx, fz);
+  face(x + fx / l * 0.012, world.heightAt(x, z) + 1.0, z + fz / l * 0.012, fx / l, fz / l, 4.4, 5.36, 'banner', 0);
+}
+
+// ---- the things themselves: put(unit, x, z, yaw, first colour, second, y, { s, tip }) of life.js
+export function* laySeen({ world, put, posts, phone, late }) {
+  const H = (x, z) => world.heightAt(x, z), K = phone ? 0.5 : 1;
+  const tip = (x, z, d = 1) => [(H(x + d, z) - H(x - d, z)) / (2 * d), (H(x, z + d) - H(x, z - d)) / (2 * d)];
+  // a bay from a to b: its u along them, leant along their slope, drawn to their own length by the units' overlap
+  const bay = (name, a, b, c1, c2, ya = H(a[0], a[1]), yb = H(b[0], b[1])) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, g = (yb - ya) / l2; put(name, a[0], a[1], Math.atan2(-dz, dx), c1, c2, ya, { tip: [g * dx, g * dz] }); };
+
+  for (const p of posts) {
+    const yaw = Math.atan2(p.fx, p.fz), y = H(p.x, p.z);
+    put('mframe', p.x, p.z, yaw, 0xffffff, 0, y);
+    for (let k = 0; k < (p.drums || 0); k++) { const u = 1.75 + 0.66 * k; put('barrel', p.x + Math.cos(yaw) * u - Math.sin(yaw) * 0.4, p.z - Math.sin(yaw) * u - Math.cos(yaw) * 0.4, k, k % 2 ? WHITE : BLUE); }
+  }
+  for (const [x, z, yaw] of poles(world)) put('tpole', x, z, yaw, 0xffffff, 0, H(x, z), { tip: [0.02 * (hash(x, z) - 0.5), 0.02 * (hash(z, x) - 0.5)] });
+  yield;
+  // (the wrapped walls: two bays a colour, no two creased alike beside each other, a folded end each way)
+  for (const [line, c1, c2] of WRAPS) {
+    const all = bays(line, 2);
+    for (const [a, b, i] of all) bay(i % 2 ? 'wrapa' : 'wrapb', a, b, (i >> 1) % 2 ? c2 : c1, 0);
+    const a = all[0], b = all[all.length - 1], yaw = Math.atan2(-(a[1][1] - a[0][1]), a[1][0] - a[0][0]), yb = Math.atan2(-(b[1][1] - b[0][1]), b[1][0] - b[0][0]);
+    put('wrapend', a[0][0], a[0][1], yaw, c1); put('wrapend', b[1][0], b[1][1], yb + Math.PI, ((all.length - 1) >> 1) % 2 ? c2 : c1);
+    if (late()) yield;
+  }
+  for (const [m, side, d] of LOOSE) { const [x, z] = at(m, side, d); put('tyresloose', x, z, m, 0xffffff, 0, H(x, z), { tip: tip(x, z) }); }
+  for (const [m, side] of FLARES) {
+    const r = RAILS.runs.filter((q) => q.side === side && q.kind === 'rail').map((q) => (side > 0 ? q.pts[0] : q.pts[q.pts.length - 1])), c = at(m, side, 3);
+    const q = r.reduce((a, b) => (Math.hypot(a[0] - c[0], a[1] - c[1]) < Math.hypot(b[0] - c[0], b[1] - c[1]) ? a : b)), [, , fx, fz] = at(m, side, 0);
+    put('flare', q[0], q[1], Math.atan2(fx, fz), WHITE, BLUE, H(q[0], q[1]));
+  }
+  yield;
+  for (const [a, b, i] of bays(BOARDS, 4)) { bay((i * 7) % 3 ? 'boardsa' : 'boardsb', a, b, 0xffffff, 0, H(a[0], a[1]) - 0.1, H(b[0], b[1]) - 0.1); if (late()) yield; }
+  for (const [a, b] of bays(ADWALL, 4)) bay('adwall', a, b, 0xffffff, 0, a[2] - 0.05, b[2] - 0.05);
+  for (const [line, high, deck] of FENCES) {
+    for (const [a, b] of bays(line, 2)) bay(high > 4 ? 'fencehi' : 'fencelo', a, b, 0xffffff, 0, deck ? a[2] : undefined, deck ? b[2] : undefined);
+    if (late()) yield;
+  }
+  for (const [a, b] of bays(CHAIN, 2)) bay('chainfence', a, b, 0xffffff, 0);
+  for (const pts of LOWWALLS) for (const [a, b] of bays(pts, 2)) bay('piperail', a, b, WHITE, 0, H(a[0], a[1]) + 1.06, H(b[0], b[1]) + 1.06);
+  for (const [x, z] of FLAGPOLES) put('pole', x, z, 0);
+  yield;
+  for (const [name, x, z, [fx, fz], c] of SINGLE) { put(name, x, z, Math.atan2(fx, fz), c || 0xffffff, 0, H(x, z)); if (late()) yield; }
+  // the paddock: the gallery along its house's side to the track, the stair tower at race control's end
+  {
+    const [a, b] = GARAGES, y = Math.min(H(...a), H(...b));
+    for (const [p, q] of bays([a, b], 4.377)) { bay('gallery', p, q, 0xffffff, 0, y, y); if (late()) yield; }
+    const [s, e] = TOWER, l = Math.hypot(e[0] - s[0], e[1] - s[1]), ux = (e[0] - s[0]) / l, uz = (e[1] - s[1]) / l;
+    const x = s[0] - ux * 2.75 + uz * 2.4, z = s[1] - uz * 2.75 - ux * 2.4; put('scaffold', x, z, Math.atan2(-uz, ux), 0xffffff, 0, H(x, z));
+  }
+  yield;
+  // the bridge's slanted legs, a pair each side of the lower road from one foot, leaning back with the bank behind them
+  // (ahvenisto.js draws that bank; the deck is some 11 m wide along the road)
+  if (SHAPE.lower) for (const side of [-1, 1]) for (const o of [-1.45, 1.45]) {
+    const [x, z, fx, fz, y] = at((SHAPE.lower + o) * 2, side, 1.05);
+    put('vlegs', x, z, Math.atan2(fx, fz), 0xffffff, 0, y, { lean: [-fx * 0.3, -fz * 0.3] });
+  }
+  for (const [m, side, d, up, , legs] of SIGNS) if (legs) { const [x, z] = at(m, side, d), [tx, tz] = at(m - 26, side, -3); put('boardlegs', x, z, Math.atan2(tx - x, tz - z), 0xffffff, 0, H(x, z) + up - 0.78); }
+  // the banks: stones down them where they are bare, roots at their upper edge
+  STONES.forEach(([m0, m1, side, d0, d1, units, n], r) => {
+    for (let k = 0; k < n * K; k++) {
+      const [x, z, fx, fz] = at(m0 + (m1 - m0) * (k + hash(k, r)) / (n * K), side, d0 + (d1 - d0) * hash(k, r + 20) ** 1.4), T = tip(x, z, 1.5);
+      if (world.surfaceAt(x, z) === SURFACE.PAVED || Math.hypot(...T) > 1.6) continue;
+      put(units[k % units.length], x, z, Math.atan2(fx, fz) + (hash(k, r + 40) - 0.5) * 0.8, 0xffffff, 0, H(x, z) - 0.02, { s: 0.75 + 0.6 * hash(k, r + 60), tip: T });
+    }
+  });
+  yield;
+  if (!phone) for (const [m0, m1, side, d, n] of ROOTS) for (let k = 0; k < n; k++) {
+    const m = m0 + (m1 - m0) * (k + 0.8 * hash(k, m0)) / n, [x, z, fx, fz] = at(m, side, d);
+    put('roots', x, z, Math.atan2(fx, fz), 0xffffff, 0, H(x, z), { s: 0.9 + 0.4 * hash(k, d) });
+  }
+}

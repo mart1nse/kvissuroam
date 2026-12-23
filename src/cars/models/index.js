@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { applyLights, forgetPlates } from './kit.js';
 import { setCarPlate } from '../plate.js';
-import { deserializeCar } from './serial.js';
+import { deserializeCar, deserializeSteps } from './serial.js';
 import { useGlbBody } from './glbbody.js';
 import { markBack } from '../carback.js';
 import { solidKind } from '../carkinds.js';
+import { jobs } from '../../jobs.js';
 import { outside } from '../../hitches.js';
 import { CITY } from '../../city.js';
 import { buildW201 } from './w201.js';
@@ -107,7 +108,7 @@ function thinKind(T) {
   });
   for (const o of pieces) {
     const g = o.geometry, n = g.index.count;
-    thinInWorker(id, Uint32Array.from(g.index.array), g.attributes.position.array, Math.floor(n / 12) * 3).then((idx) => {
+    thinInWorker(id, new Uint32Array(g.index.array), g.attributes.position.array, Math.floor(n / 12) * 3).then((idx) => {
       if (!idx || idx.length > n * 0.75 || LODS.has(g)) return;
       const l = new THREE.BufferGeometry();
       for (const k of Object.keys(g.attributes)) l.setAttribute(k, g.attributes[k]);
@@ -167,17 +168,26 @@ function startWorker() {
       done?.(error ? null : data);
       return;
     }
-    pending.delete(id);
-    if (unwanted.delete(id)) return;
-    if (templates.has(id)) return;
-    if (error) { console.warn('car worker', id, error); workerOk = false; return; }
-    try {
-      const T = deserializeCar(data);
-      T.setLights = (o = {}) => applyLights(T, o);
-      if (T.soot) { T.sootFor = SOOT[id]; T.setSoot = (k) => T.sootFor(T, k); }
-      if (T.glbArgs) useGlbBody(T, T.glbArgs.file, T.glbArgs.opts);
-      adopt(id, T);
-    } catch (err) { console.warn('car from worker', id, err); workerOk = false; }
+    if (error) {
+      pending.delete(id);
+      if (unwanted.delete(id) || templates.has(id)) return;
+      console.warn('car worker', id, error); workerOk = false; return;
+    }
+    // (put together in the work queue, a part a step: until then it is still being waited for)
+    jobs.add(function* carFromWorker() {
+      const left = () => { const t = unwanted.has(id) || templates.has(id); if (t) { pending.delete(id); unwanted.delete(id); } return t; };
+      if (left()) return;
+      try {
+        const T = yield* deserializeSteps(data);
+        T.setLights = (o = {}) => applyLights(T, o);
+        if (T.soot) { T.sootFor = SOOT[id]; T.setSoot = (k) => T.sootFor(T, k); }
+        yield;
+        if (left()) return;                          // (let go of, or built here, meanwhile)
+        if (T.glbArgs) useGlbBody(T, T.glbArgs.file, T.glbArgs.opts);
+        pending.delete(id);
+        adopt(id, T);
+      } catch (err) { console.warn('car from worker', id, err); pending.delete(id); workerOk = false; }
+    }, 'a car from the worker');
   };
   worker.onerror = (e) => { console.warn('car worker failed', e.message); workerOk = false; pending.clear(); for (const done of asked.values()) done(null); asked.clear(); };
   return worker;

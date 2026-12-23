@@ -88,21 +88,25 @@ function load(url) {
 // so the rays are tested against those alone, double sided like the old THREE.Raycaster probe: the same
 // liner as before in a few milliseconds instead of a second or more (it froze the game when another
 // player in one of these cars came online).
-function archTris(meshes, p, x0, x1, reach) {
+// (four thousand of the scan's triangles a go, in a plain function: a phone's step for one liner was 21 ms, 23 Dec 2026)
+function archSome(out, P, I, t0, t1, lo, hi) {
+  for (let t = t0; t < t1; t += 3) {
+    const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3;
+    let skip = false;
+    for (let k = 0; k < 3 && !skip; k++) {
+      const va = P[a + k], vb = P[b + k], vc = P[c + k];
+      if ((va < lo[k] && vb < lo[k] && vc < lo[k]) || (va > hi[k] && vb > hi[k] && vc > hi[k])) skip = true;
+    }
+    if (!skip) out.push(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]);
+  }
+}
+function* archTris(meshes, p, x0, x1, reach) {
   const lo = [Math.min(x0, x1), p.y - reach, p.z - reach], hi = [Math.max(x0, x1), p.y + reach, p.z + reach];
   const out = [];
   for (const m of meshes) {
     const P = m.geometry.attributes.position.array, I = m.geometry.index?.array;
     const n = I ? I.length : P.length / 3;
-    for (let t = 0; t < n; t += 3) {
-      const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3;
-      let skip = false;
-      for (let k = 0; k < 3 && !skip; k++) {
-        const va = P[a + k], vb = P[b + k], vc = P[c + k];
-        if (Math.max(va, vb, vc) < lo[k] || Math.min(va, vb, vc) > hi[k]) skip = true;
-      }
-      if (!skip) out.push(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]);
-    }
+    for (let t = 0; t < n; t += 12000) { archSome(out, P, I, t, Math.min(n, t + 12000), lo, hi); if (jobs.late()) yield; }
   }
   return out;
 }
@@ -128,16 +132,16 @@ function nearestHit(T, ox, oy, oz, dx, dy, dz, far) {
 }
 // a liner's shape depends only on the scan, the hub and the options: worked out once per car type
 const liners = new Map();
-function archLiner(meshes, p, opts, rMin) {
+function* archLiner(meshes, p, opts, rMin) {
   const key = `${meshes[0]?.geometry.uuid}|${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}|${JSON.stringify(opts)}|${rMin.toFixed(4)}`;
   let geo = liners.get(key);
-  if (!geo) { liners.set(key, (geo = archLinerGeometry(meshes, p, opts, rMin))); geo.userData.shared = true; }
+  if (!geo) { liners.set(key, (geo = yield* archLinerGeometry(meshes, p, opts, rMin))); geo.userData.shared = true; }
   return new THREE.Mesh(geo, solidKind(linerMat));
 }
-function archLinerGeometry(meshes, p, { r, len, inset, steps = 28 }, rMin) {
+function* archLinerGeometry(meshes, p, { r, len, inset, steps = 28 }, rMin) {
   const sx = Math.sign(p.x), x0 = p.x - sx * inset, x1 = x0 - sx * len;
   const a0 = -0.35, a1 = Math.PI + 0.35, rad = [];
-  const far = r + 0.02, T = archTris(meshes, p, x0, x1, far);
+  const far = r + 0.02, T = yield* archTris(meshes, p, x0, x1, far);
   for (let i = 0; i <= steps; i++) {
     const a = a0 + (a1 - a0) * i / steps;
     const dy = Math.sin(a), dz = -Math.cos(a);
@@ -146,6 +150,7 @@ function archLinerGeometry(meshes, p, { r, len, inset, steps = 28 }, rMin) {
       const hit = nearestHit(T, x, p.y, p.z, 0, dy, dz, far);
       if (hit < Infinity) best = Math.min(best, hit - 0.012);
     }
+    if (jobs.late()) yield;
     rad.push(Math.max(best, rMin));   // hits inside that are scan bits in the arch, not bodywork
   }
   // a ray that slipped through a vent or gap in the scan must not push the liner out through the panel
@@ -242,7 +247,7 @@ export function useGlbBody(car, file, opts = {}) {
     if (liner) for (const w of Object.values(car.wheels)) {
       yield 'frame';
       const p = w.steer.position.clone(); p.y += lower - (w.steer.userData.susY || 0);   // (where the wheel stands at rest: src/cars/suspension.js)
-      const l = archLiner(meshes, p, liner, p.y + (liner.gap ?? 0.035)); l.position.y = -lower;
+      const l = yield* archLiner(meshes, p, liner, p.y + (liner.gap ?? 0.035)); l.position.y = -lower;
       car.group.add(l);
     }
     if (car.ownAO) { aoFill(car.group); carAOBox(car.group); }

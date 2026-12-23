@@ -177,6 +177,18 @@ line and again before the PR. The sections under it say why and how; this is wha
   - A shape whose maker knows its box says so (`geometry.userData.boxed = true`, with `boundingBox` and `boundingSphere`): the hidden-things
     check (`src/occlude.js`) goes over every corner of any other when it first sees it and each time its points change. A square's street
     furniture was gone over each time a lamp took its Blender form, 90 times in 1.3 km, up to 44 ms in one frame.
+- What came of Martin's pick of the ten ideas of 23 Dec 2026 ("Do 1 2 3 5 6 7 8 9 10"), for every city:
+  - Copies that stand still (trees, bushes, plants, ferns) are laid with `copies(room)` (`src/world/packcopies.js`; `?packcopies=0`):
+    `all.put(x, y, z, turn, wide, high, r, g, b, leanX, leanZ, deep)`, then `all.mesh(shape, material, { shadows, own })`. A copy's place, turn, size and
+    tint are 16 bytes for 76, worked out by the card; the program goes on reading `instanceMatrix`, `instanceColor` and `modelMatrix` as if they were
+    there, one twin material a material. `im.userData.sphere` is where the piece stands on the map, `im.userData.copies` how many it holds (a
+    thinner floor sets `im.count` from it); there are no matrices to read back or write again. Ahvenisto's copies 11 to 3.5 MB on the card. Something written
+    again as the car goes (a pool, the parts near the car) keeps its matrices.
+  - The pastel pass works a colour out in plain numbers (`soften`, `softList` in `src/world/pastel.js`), 14 times as quick and with no Map of all
+    colours seen: a list of colours a place makes in a queued build costs next to nothing now.
+  - The woods' long shadows as one picture (`clearshade.js`) are Ahvenisto's too (0.4 m a pixel over 800 m; `?treepic=0`), phones with them: a map square's
+    trees are drawn over what is there as it comes, all of them in one drawing. Another lap wants `TREE_PIC`, its middle, width and pixels in main.js, and a
+    place among the ground program's 16 pictures (it takes the driven picture's).
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
@@ -717,6 +729,18 @@ enough to make that happen at DRIVE.
   whose nearest point is past nine tenths of it stays the far ground's picture. And a tile under the woods is packed at half size
   (`python3 tools/bake/wood-tiles.py <city folder> <laps>`, then `ortho-ktx2.mjs <ortho> --half`; `ortho.half` in the city's meta.json, Rapla's ten
   so far): crowns from above, a quarter of the file and of the card. Rapla's ground at the start and round a lap 13.5 to 9.5 MB.
+- Far woods as one painted band were weighed and not built (the same list, "4"; 23 Dec 2026): with every far tree behind the third row taken away
+  a Rapla frame lost 2 %, because the deepest rows are left out already. What the far trees cost is reading their pictures, so a view of a far tree with
+  under a twentieth of a share is not read, and which way the leaves face only where there are leaves (`src/world/impostor.js`): 174 to 110 ms of a
+  1,350 ms frame on the software card, every city.
+- The tracks' tall grass ends at 32 m (a phone's 26), sinks into the ground over the last quarter of that and thins from 5 m (`THIN`, `END` in
+  `src/world/rpl/tallgrass.js`; the same list, "7"): 58 to 42 ms of that frame, and nothing painted in its place, as the ground there looks the same. A tuft is
+  16 bytes (`packcopies.js`): 9.8 to 2.1 MB at Rapla, 8.7 to 1.8 at Audru.
+- A list of rows on the screen that comes or changes whole while somebody drives (`putRows` in `src/race/racemode.js`): rows that change side by side are
+  written in one go, and nothing of it is measured in the frame that wrote it, `scrollTop` neither; a ResizeObserver told to look again (`unobserve`, `observe`)
+  answers once the browser has laid the page out, before it paints (`seeOwn`). Thirty cars onto Rapla's grid: the page held for 21 ms before, 4 after.
+  `node tools/crowd-hitch.cjs city=rapla n=30 secs=50 arrive=1 draw dry slowLink=40` (a minute and a half) has 30 drivers arrive one a second and their race
+  start, and the perf check runs it (`arrival` in `tools/perf-budget.json`; the same list, "10").
 - The other cities' garage pictures (0.7 MB) are fetched once the garage is up, not in the middle of the loading bar (`quietly` in
   `src/main.js`): what the start does not need waits for `#loading`'s end the same way.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level

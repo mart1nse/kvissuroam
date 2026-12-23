@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { GRASS_FX } from './grassfx.js';
 import { jobs } from '../../jobs.js';
+import { copies } from '../packcopies.js';
 import { DATA } from '../../city.js';
 import { DAMP } from '../terrain.js';
 import { TREE_PIC, TREE_SHADE_DECL, TREE_SHADE_OPEN, treeShadeUniforms } from '../treeshade.js';
@@ -33,27 +34,31 @@ const PIECE = 16;                           // lap points (32 m) a piece
 // card) until only THIN.keep of them stand, each a little wider; a piece's tufts are in the order of that rank, so
 // a piece wholly far off is drawn as its first ones only (`count`) and the card is not even given the rest.
 // `?grassthin=0` all of them.
-const THIN = { near: 12, far: 45, keep: /[?&](grassthin|grasslit|rich)=0/.test(location.search) ? 1 : 0.3 };
+// And no blade past END (23 Dec 2026, Martin's pick of ten ideas: "7", blades only near the car): 32 m where it was 45 (a phone's
+// 26, 30 before). They sink into the ground over the last quarter of the way; the ground's own picture there is the same to the
+// eye, so nothing is painted in their place. And they thin out from 5 m, not 12, to a fifth, not three tenths, each wider for it. On the
+// software card 57.6 to 41.7 ms of a frame's 1,250 at KART, half of the rest of it the two pieces beside the car.
+const ALL = /[?&](grassthin|grasslit|rich)=0/.test(location.search);
+const THIN = { near: 5, far: ALL ? 45 : 32, keep: ALL ? 1 : 0.2 }, END = (phone) => (phone ? (ALL ? 30 : 26) : THIN.far);
 const rankOf = (x, z) => { const r = Math.fround(Math.fround(x * 0.7548777) + Math.fround(z * 0.5698403)); return r - Math.floor(r); };
 const camAt = new THREE.Vector3();
-// sort a piece's tufts by rank into the mesh, and draw only those a far piece keeps. mats: the tufts' matrices one
-// after another (16 numbers each), cols: their colours (3 each), in flat lists of plain numbers (an array a tuft was
+const F = 9;                                // a tuft's figures while a piece is made: x y z, turn, width, height, its colour
+// A piece's tufts into a mesh in the order of their ranks, a tuft in 16 bytes (src/world/packcopies.js; a matrix and a colour
+// were 76), and only those a far piece keeps drawn. list: F plain numbers a tuft, one after another (an array a tuft was
 // 70 thousand small arrays for the collector at Majoraadi)
-function thinned(im, mats, cols) {
-  const n = mats.length / 16, ranks = new Float32Array(n), order = new Uint32Array(n);
-  for (let k = 0; k < n; k++) { ranks[k] = rankOf(mats[k * 16 + 12], mats[k * 16 + 14]); order[k] = k; }
+function thinned(shape, mat, list) {
+  const n = list.length / F, ranks = new Float32Array(n), order = new Uint32Array(n), sr = new Float32Array(n), all = copies(n);
+  for (let k = 0; k < n; k++) { ranks[k] = rankOf(list[k * F], list[k * F + 2]); order[k] = k; }
   order.sort((a, b) => ranks[a] - ranks[b]);
-  const sr = new Float32Array(n), M = im.instanceMatrix.array, C = new Float32Array(n * 3);
   for (let k = 0; k < n; k++) {
-    const o = order[k];
-    for (let e = 0; e < 16; e++) M[k * 16 + e] = mats[o * 16 + e];
-    C[k * 3] = cols[o * 3]; C[k * 3 + 1] = cols[o * 3 + 1]; C[k * 3 + 2] = cols[o * 3 + 2];
-    sr[k] = ranks[o];
+    const o = order[k] * F;
+    all.put(list[o], list[o + 1], list[o + 2], list[o + 3], list[o + 4], list[o + 5], list[o + 6], list[o + 7], list[o + 8]);
+    sr[k] = ranks[order[k]];
   }
-  im.instanceColor = new THREE.InstancedBufferAttribute(C, 3);
+  const im = all.mesh(shape, mat);
   if (THIN.keep < 1) {
+    const s = im.userData.sphere;
     im.onBeforeRender = (r, sc_, cam) => {
-      const s = im.boundingSphere;
       camAt.setFromMatrixPosition(cam.matrixWorld);
       const d = Math.max(0, camAt.distanceTo(s.center) - s.radius), t = Math.min(1, Math.max(0, (d - THIN.near) / (THIN.far - THIN.near)));
       const keep = (1 - (1 - THIN.keep) * t * t * (3 - 2 * t)) * GRASS_FX.value;      // (and the graphics level's share: grassfx.js)
@@ -62,6 +67,7 @@ function thinned(im, mats, cols) {
       im.count = Math.min(n, lo + 1);
     };
   }
+  return im;
 }
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 const KX0 = -114, KZ0 = -172, KRES = 0.5;    // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
@@ -144,7 +150,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   const ok = green && px ? (x, z) => (!bandOk || bandOk(x, z)) && greenAt(x, z) : bandOk;
   yield 'frame';
   const PER_M = (phone ? 13 : 38) * thin;       // (thin: a second track's share of the tufts a metre)
-  const WITHIN = phone ? 30 : 45, TONE = tone;     // (TONE: the ground's own shading of its photo)
+  const WITHIN = END(phone), TONE = tone;     // (TONE: the ground's own shading of its photo)
   const shape = tuftShape(blades ? (phone ? Math.min(8, blades) : blades) : (phone ? 8 : 10), 1, tip, tall);
   // Lit as the ground under it is (Martin, 14 Dec 2026, of the grass as "a very large part of the view": it stood
   // unlit, so it was bright in the trees' shade and dull in the sun). Every blade takes the light as flat ground
@@ -159,19 +165,20 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew; sh.uniforms.uGrassFx = GRASS_FX; sh.uniforms.uTip = tipU;
       if (TREE_PIC) treeShadeUniforms(sh);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;${TREE_PIC ? '\n        varying vec3 vTuft;' : ''}\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
+        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;${TREE_PIC ? '\n        varying vec3 vTuft;' : ''}\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}\n        #define THIN_END ${WITHIN.toFixed(1)}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTip = clamp(position.y / 0.15, 0.0, 1.0);
         #ifdef USE_INSTANCING
         {
           vec2 at = instanceMatrix[3].xz;${TREE_PIC ? '\n          vTuft = instanceMatrix[3].xyz;' : ''}
           // (fewer and wider tufts further off: see THIN at the top)
-          float far_ = smoothstep(THIN_NEAR, THIN_FAR, length((modelViewMatrix * instanceMatrix[3]).xyz));
+          float off_ = length((modelViewMatrix * instanceMatrix[3]).xyz), far_ = smoothstep(THIN_NEAR, THIN_FAR, off_);
           bool gone = fract(at.x * 0.7548777 + at.y * 0.5698403) > (1.0 - (1.0 - THIN_KEEP) * far_) * uGrassFx;
-          transformed.xz *= 1.0 + 0.45 * far_ + 0.5 * (1.0 - uGrassFx);      // (and a little wider where the level keeps fewer)
+          transformed.xz *= 1.0 + 0.8 * far_ + 0.5 * (1.0 - uGrassFx);      // (and a little wider where the level keeps fewer)
           float ph = uTime * 1.3 + at.x * 0.21 + at.y * 0.17;
           transformed.xz += position.y * (vec2(0.16, 0.11) * (sin(ph) + 0.5 * sin(ph * 2.3 + 1.7)) + 0.05 * vec2(sin(uTime * 3.7 + at.y * 2.1), cos(uTime * 3.1 + at.x * 1.9)));
-          if (gone) transformed = vec3(0.0);        // (all three corners at one point: nothing to draw)
+          transformed.y *= 1.0 - smoothstep(THIN_END * 0.75, THIN_END, off_);
+          if (gone || off_ > THIN_END) transformed = vec3(0.0);        // (all three corners at one point: nothing to draw)
         }
         #endif`);
       sh.fragmentShader = sh.fragmentShader
@@ -198,15 +205,15 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         }
         #endif`);
     };
-    mat.customProgramCacheKey = () => 'tall grass lit';
+    mat.customProgramCacheKey = () => `tall grass lit ${WITHIN}`;
     mat.onBeforeRender = () => { clock.value = (performance.now() / 1000) % 3600; };
   }
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+  const c = new THREE.Color();
   const rnd = rndOf(31);
   let tufts = 0;
   for (const side of [1, -1]) {
     for (let p0 = 0; p0 < N; p0 += PIECE) {
-      let mats = [], cols = [];
+      const list = [];
       for (let i = p0; i < Math.min(N, p0 + PIECE); i++) {
         const j = (i + 1) % N, len = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]);
         for (let k = Math.round(len * PER_M); k > 0; k--) {
@@ -222,19 +229,16 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           const far = Math.max(0, b0 + 0.75 - d);
           if (world.surfaceAt(x + nx * far, z + nz * far) !== 0) continue;
           if (ok && !ok(x, z)) continue;
-          v.set(x, world.heightAt(x, z) + lift - 0.005, z); q.setFromAxisAngle(up, yaw); sc.set(size, size * (0.8 + rnd() * 0.45), size);
-          for (const e of m4.compose(v, q, sc).elements) mats.push(e);
-          under(x, z, shade); cols.push(c.r, c.g, c.b);
+          under(x, z, shade);
+          list.push(x, world.heightAt(x, z) + lift - 0.005, z, yaw, size, size * (0.8 + rnd() * 0.45), c.r, c.g, c.b);
         }
         if (jobs.late()) yield;
       }
-      if (!mats.length) continue;
-      const im = new THREE.InstancedMesh(shape, mat, mats.length / 16);
-      thinned(im, mats, cols);
-      im.computeBoundingSphere();
-      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;
+      if (!list.length) continue;
+      const im = thinned(shape, mat, list);
+      im.name = 'tall grass'; im.userData.within = WITHIN; im.receiveShadow = LIT;
       group.add(im);
-      tufts += mats.length / 16;
+      tufts += list.length / F;
       yield;
     }
   }
@@ -246,22 +250,19 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
     const PER_M2 = phone ? 0.4 : 1.6, wide = tuftShape(phone ? 5 : 7, 2.2, tip, tall), eps = 0.25;
     const grass = (x, z) => world.surfaceAt(x, z) === 0;
     for (let cx = box[0]; cx < box[2]; cx += CELL) for (let cz = box[1]; cz < box[3]; cz += CELL) {
-      let mats = [], cols = [];
+      const list = [];
       for (let k = Math.round(CELL * CELL * PER_M2); k > 0; k--) {
         if ((k & 31) === 0 && jobs.late()) yield;        // (before a point is turned down: a square outside the clearing turns them all down)
         const x = cx + rnd() * CELL, z = cz + rnd() * CELL, size = 1 + rnd() * 0.6, yaw = rnd() * 6.283, tall = 0.8 + rnd() * 0.45, shade = TONE * (0.84 + rnd() * 0.3);
         if (!inside(x, z) || !grass(x, z) || !grass(x + eps, z) || !grass(x - eps, z) || !grass(x, z + eps) || !grass(x, z - eps)) continue;
-        v.set(x, world.heightAt(x, z) + lift - 0.005, z); q.setFromAxisAngle(up, yaw); sc.set(size, tall, size);
-        for (const e of m4.compose(v, q, sc).elements) mats.push(e);
-        under(x, z, shade); cols.push(c.r, c.g, c.b);
+        under(x, z, shade);
+        list.push(x, world.heightAt(x, z) + lift - 0.005, z, yaw, size, tall, c.r, c.g, c.b);
       }
-      if (!mats.length) continue;
-      const im = new THREE.InstancedMesh(wide, mat, mats.length / 16);
-      thinned(im, mats, cols);
-      im.computeBoundingSphere();
-      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;
+      if (!list.length) continue;
+      const im = thinned(wide, mat, list);
+      im.name = 'tall grass'; im.userData.within = WITHIN; im.receiveShadow = LIT;
       group.add(im);
-      tufts += mats.length / 16;
+      tufts += list.length / F;
       yield;
     }
   }

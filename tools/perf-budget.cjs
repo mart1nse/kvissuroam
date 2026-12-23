@@ -108,6 +108,13 @@
 //            Why: Martin, 25 Nov 2026, 85 to 95 online on a fast desktop: stutters now and then that the frame times
 //            on his screen did not show. A kind of car's whole model (4 to 6 MB with a scanned body) went to the
 //            card in the frame that first drew such a car, each kind once, whenever one first came near.
+//   30 cars arriving at Rapla's KART (tools/crowd-hitch.cjs arrive=1 draw dry, as a desktop at the top level): alone on the
+//            grid at first, then 30 drivers of every kind of car come onto it a second apart, and three seconds after the
+//            last their race starts, us in it; 50 s. Judged: shader programs made meanwhile (0), the frames that sent over
+//            3 MB of model, and the online code's times over 5 ms and its most in one go (run again when over, the lower
+//            counts, as the race of 30). Why: a group of friends on the track at once is how a race at Rapla begins, and
+//            most of the long freezes on /stats there had others online (Martin, 23 Dec 2026, his pick of ten ideas). Its first
+//            runs found the race list: 21 ms in one go as the grid formed, 4 since.
 //   shaders the iPhone way (tools/crowd-hitch.cjs, as a phone, drawing on, 60 online): the menu's warm-up frames,
 //            DRIVE, 25 s standing where the game puts the car, with a graphics driver made to behave like an iPhone's:
 //            no KHR_parallel_shader_compile, and the first question about each new shader program waits 150 ms for it
@@ -779,6 +786,24 @@ async function waitForServer(url, ms) {
       const mb = (r.gl || []).map((g) => g[2]);
       out.newCars = { framesOver3MB: mb.filter((x) => x > 3).length, mostMBInAFrame: +Math.max(0, ...mb).toFixed(2), sentMB: +mb.reduce((a, x) => a + x, 0).toFixed(1), mostMPInAFrame: +Math.max(0, ...(r.gl || []).map((g) => g[1])).toFixed(2), errors: r.errs.slice(0, 5) };
     } catch (e) { out.newCars = null; console.warn(`the new-kinds-of-car run failed: ${e.message}`); }
+    // ---- 30 cars arriving at Rapla's KART and their race starting (see the top)
+    try {
+      const go = async () => {
+        const r = await crowd({ port: PORT, city: 'rapla', n: 30, secs: 50, arrive: 1, draw: true, dry: true, slowLink: 40 });
+        const S = crowdSummary(r), gl = r.gl || [], mb = gl.map((g) => g[2]);
+        return { r, S: { came: r.online, online5: S.online5, onlineMax: S.onlineMax, busy25: S.busy25, busyLongest: S.busyLongest, programs: gl.reduce((a, g) => a + g[3], 0), framesOver3MB: mb.filter((x) => x > 3).length,
+          mostMBInAFrame: +Math.max(0, ...mb).toFixed(2), sentMB: +mb.reduce((a, x) => a + x, 0).toFixed(1), sentMP: +gl.reduce((a, g) => a + g[1], 0).toFixed(1), errors: r.errs.slice(0, 5) } };
+      };
+      let a = await go();
+      const B = budget.arrival;
+      if (a.S.onlineMax > B.onlineLongestMs || a.S.online5 > B.onlineOver5ms) {
+        const b = await go(), runs = [a.S.onlineMax, b.S.onlineMax], errors = [...a.S.errors, ...b.S.errors];
+        if (b.S.onlineMax < a.S.onlineMax) a = b;
+        Object.assign(a.S, { runs, errors });
+      }
+      out.arrival = a.S;
+      out.arrivalReport = crowdReport(a.r, 8);
+    } catch (e) { out.arrival = null; console.warn(`the 30 cars arriving at Rapla failed: ${e.message}`); }
     // ---- shaders the iPhone way (see the top): programs first used in the drawing of a frame after DRIVE
     try {
       const r = await crowd({ port: PORT, n: 60, secs: 25, touch: true, draw: true, slowLink: 150, menu: true });
@@ -1044,6 +1069,19 @@ async function waitForServer(url, ms) {
     );
   }
   {
+    // 30 cars arriving at Rapla's KART (see the top)
+    const D = out.arrival, B = budget.arrival;
+    checks.push(
+      ['30 cars arriving at Rapla: shader programs made meanwhile', D?.programs, B.programs],
+      ['30 cars arriving at Rapla: frames that sent over 3 MB of model to the graphics card', D?.framesOver3MB, B.framesOver3MB],
+      ['30 cars arriving at Rapla: times the online code kept the page busy for over 5 ms in 50 s', D?.online5, B.onlineOver5ms],
+      ['30 cars arriving at Rapla: the online code\'s most in one stretch (ms)', D?.onlineMax, B.onlineLongestMs],
+      ['30 cars arriving at Rapla: drivers missing', D ? 30 - D.came : null, 0],
+      ['30 cars arriving at Rapla: page errors', D ? D.errors.length : null, 0],
+      ['30 cars arriving at Rapla: times the game was busy for over 25 ms, not judged', D?.busy25, null],
+    );
+  }
+  {
     // shaders the iPhone way (see the top)
     const S = out.shaders, B = budget.shaders;
     checks.push(
@@ -1102,9 +1140,11 @@ async function waitForServer(url, ms) {
   if (out.crowd) console.log(`60 players online ${JSON.stringify(out.crowd)}`);
   if (out.crowdRace) console.log(`a race of 30 ${JSON.stringify(out.crowdRace)}`);
   if (out.newCars) console.log(`new kinds of car in a crowd ${JSON.stringify(out.newCars)}`);
+  if (out.arrival) console.log(`30 cars arriving at Rapla ${JSON.stringify(out.arrival)}`);
   if (out.firstMinutes) console.log(`a new phone's first minutes ${JSON.stringify(out.firstMinutes)}`);
   if (out.carChange) console.log(`a car change at the velodrome ${JSON.stringify(out.carChange)}`);
   if (out.over.some((n) => n.startsWith('a race of 30')) && out.crowdRaceReport) console.log(`what the page was busy with, a race of 30:\n${out.crowdRaceReport}`);
+  if (out.over.some((n) => n.startsWith('30 cars')) && out.arrivalReport) console.log(`what the page was busy with, 30 cars arriving at Rapla:\n${out.arrivalReport}`);
   if (out.over.some((n) => n.startsWith('60 players')) && out.crowdReport) console.log(`what the page was busy with, 60 players online:\n${out.crowdReport}`);
   if (out.phone.errors?.length) console.log('page errors:', out.phone.errors.slice(0, 5).join(' | '));
   console.log('lowest level', JSON.stringify(out.lowest));

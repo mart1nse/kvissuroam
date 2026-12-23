@@ -24,30 +24,45 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
 const KEEP = new Set();
 export function keepColour(...cs) { for (const c of cs) KEEP.add(typeof c === 'number' ? c : parseInt(c.slice(1), 16)); }
 
-// r, g, b in 0..1 (sRGB) -> the pastel take, [r, g, b] in 0..1, or null when it needs no change
-export function softRGB(r, g, b) {
-  if (KEEP.size && KEEP.has((Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255))) return null;
-  const R = lin(r), G = lin(g), B = lin(b);
+// linear R, G, B -> the pastel take, linear too, into OUT; false when the colour needs no change. No list made and no
+// colour remembered: grass has a colour a blade, and a Map of up to 200,000 small lists was 10 MB of a page and a third of
+// what laying the Ahvenisto lap's grass took an old computer (23 Dec 2026)
+const OUT = new Float64Array(3);
+function soften(R, G, B) {
   const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
   const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
   const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
-  let L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
   const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
   const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  const C = Math.hypot(A, Bb);
-  if (C <= C_MAX) return null;
+  const C = Math.sqrt(A * A + Bb * Bb);
+  if (C <= C_MAX) return false;
+  if (KEEP.size && KEEP.has((Math.round(srgb(R) * 255) << 16) | (Math.round(srgb(G) * 255) << 8) | Math.round(srgb(B) * 255))) return false;
+  let L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
   const C2 = C_MAX + (C - C_MAX) * 0.2;
   const t = 0.6 * Math.min(1, (C - C_MAX) / 0.06);
   if (L < L_TO) L += (L_TO - L) * t;
   const a = A * C2 / C, bb = Bb * C2 / C;
-  const l2 = (L + 0.3963377774 * a + 0.2158037573 * bb) ** 3;
-  const m2 = (L - 0.1055613458 * a - 0.0638541728 * bb) ** 3;
-  const s2 = (L - 0.0894841775 * a - 1.291485548 * bb) ** 3;
-  return [
-    clamp(srgb(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2)),
-    clamp(srgb(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2)),
-    clamp(srgb(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2)),
-  ];
+  const l1 = L + 0.3963377774 * a + 0.2158037573 * bb, m1 = L - 0.1055613458 * a - 0.0638541728 * bb, s1 = L - 0.0894841775 * a - 1.291485548 * bb;
+  const l2 = l1 * l1 * l1, m2 = m1 * m1 * m1, s2 = s1 * s1 * s1;
+  OUT[0] = clamp(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2);
+  OUT[1] = clamp(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2);
+  OUT[2] = clamp(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2);
+  return true;
+}
+// r, g, b in 0..1 (sRGB) -> the pastel take, [r, g, b] in 0..1, or null when it needs no change
+export const softRGB = (r, g, b) => (soften(lin(r), lin(g), lin(b)) ? [srgb(OUT[0]), srgb(OUT[1]), srgb(OUT[2])] : null);
+// a list of colours as three.js keeps them (linear), `n` figures long, one every `step` figures, softened where they lie
+export function softList(A, n, step, from = 0) {
+  let R0 = NaN, G0 = NaN, B0 = NaN, r = 0, g = 0, b = 0, take = false;
+  for (let i = from; i + 2 < n; i += step) {
+    const R = A[i], G = A[i + 1], B = A[i + 2];
+    if (R !== R0 || G !== G0 || B !== B0) {           // (a painted piece's corners come in runs of one colour)
+      R0 = R; G0 = G; B0 = B;
+      take = !(Math.abs(R - G) < 0.02 && Math.abs(G - B) < 0.02 && Math.abs(R - B) < 0.02) && soften(R, G, B);      // (grey: as it is)
+      if (take) { r = OUT[0]; g = OUT[1]; b = OUT[2]; }
+    }
+    if (take) { A[i] = r; A[i + 1] = g; A[i + 2] = b; }
+  }
 }
 
 // [r, g, b] in 0..255 -> its pastel take, the same (pixel sheets: src/world/houseskin.js)
@@ -98,9 +113,7 @@ export function softStyle(st) {
   return v;
 }
 
-// a mesh's own colours: its material's (once a material) and its vertex colours (once a geometry), each
-// distinct colour worked out once
-const vcCache = new Map();
+// a mesh's own colours: its material's (once a material) and its vertex colours (once a geometry)
 function softMesh(o, THREE) {
   for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
     if (!m || m.userData.pastel) continue;
@@ -110,16 +123,8 @@ function softMesh(o, THREE) {
   for (const a of [o.geometry?.attributes?.color, o.instanceColor]) {
     if (!a || a.userData?.pastel || !(a.array instanceof Float32Array) || a.isInterleavedBufferAttribute) continue;
     (a.userData ||= {}).pastel = true;
-    // vertex colours are linear, as three.js colours keep them (a hex through THREE.Color, as Parts and the kits do)
-    const A = a.array, n = a.count * a.itemSize, step = a.itemSize;
-    for (let i = 0; i + 2 < n; i += step) {
-      const R = A[i], G = A[i + 1], B = A[i + 2];
-      if (Math.abs(R - G) < 0.02 && Math.abs(G - B) < 0.02 && Math.abs(R - B) < 0.02) continue;      // grey: as it is
-      const key = (Math.round(R * 1023) * 1024 + Math.round(G * 1023)) * 1024 + Math.round(B * 1023);
-      let v = vcCache.get(key);
-      if (v === undefined) { v = softRGB(srgb(R), srgb(G), srgb(B)); v = v ? v.map(lin) : 0; if (vcCache.size < 200000) vcCache.set(key, v); }
-      if (v) { A[i] = v[0]; A[i + 1] = v[1]; A[i + 2] = v[2]; }
-    }
+    // (vertex colours are linear, as three.js colours keep them: a hex through THREE.Color, as Parts and the kits do)
+    softList(a.array, a.count * a.itemSize, a.itemSize);
     a.needsUpdate = true;
   }
 }

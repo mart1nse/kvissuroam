@@ -14,6 +14,7 @@ import { lawnFloorOn } from './terrain.js';
 import { noteWall } from './houseskin.js';
 import { kerbsReady, laid, metres } from '../race/kerblook.js';
 import { grainy } from './grain.js';
+import { copies } from './packcopies.js';
 
 // A road frame over a centre line that runs steadily along one map axis (0: x, 1: z). at(t, lat) gives the
 // point at map coordinate t along that axis, `lat` metres sideways (+: to the left of the direction of travel).
@@ -172,19 +173,14 @@ export function leafyPlants(group, shadows = true) {
   };
   function finish() {
     if (!proto || !list.length) return null;
-    const im = new THREE.InstancedMesh(proto.geometry, proto.material, list.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-    list.forEach((b, k) => {
-      m.compose(new THREE.Vector3(b[0], b[1], b[2]), q.setFromAxisAngle(up, b[6]), new THREE.Vector3(b[3], b[4], b[5]));
-      im.setMatrixAt(k, m);
-      im.setColorAt(k, col.setRGB(b[7][0], b[7][1], b[7][2]));
-    });
-    im.castShadow = shadows; im.receiveShadow = true;
+    const all = copies(list.length);          // (each in 16 bytes: src/world/packcopies.js)
+    for (const b of list) all.put(b[0], b[1], b[2], b[6], b[3], b[4], b[7][0], b[7][1], b[7][2], 0, 0, b[5]);
+    const im = all.mesh(proto.geometry, proto.material, { shadows });
+    im.receiveShadow = true;
     // (drawn only when some of them can be in the picture, since 22 Nov 2026: each place's bushes and hedges
     // were drawn in every frame, and again for the shadows, wherever the camera looked. Four places' worth on
     // the lap was 415 bushes, 80 thousand triangles a frame. The round they must fit in is measured here.)
-    im.computeBoundingSphere();
-    im.boundingSphere.radius += 1.5;        // (the leaves sway)
+    im.boundingSphere.radius += 1.5 / im.scale.x;        // (the leaves sway)
     group.add(im);
     return im;
   }

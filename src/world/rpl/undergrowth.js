@@ -16,6 +16,8 @@ import { realTreeKit } from '../scenery.js';
 import { inOpen } from './kart.js';
 import { smNear } from './supermoto.js';
 import { buildWoodFloor } from './woodfloor.js';
+import { copies } from '../packcopies.js';
+import { SURFACE } from '../data.js';
 import SM from '../../race/raplasm.json';
 
 // the wood's floor in place of the even shrubs (./woodfloor.js; ?woodfloor=0 the shrubs as before)
@@ -32,6 +34,8 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
   group.name = 'rapla undergrowth';
   scene.add(group);
   let built = false, count = 0, young = 0, floor = null;
+  // where something may grow: not on a lap's own ground, nor out of tarmac (the paddock runs in under the first trees: 23 Dec 2026)
+  const free = (x, z, r) => !inOpen(x, z) && !smNear(x, z, r) && world.surfaceAt(x, z) !== SURFACE.PAVED;
   function* build() {
     const lump = realTreeKit()?.lump();
     if (!lump) return;                           // (?trees=old: the simple trees have no foliage to give)
@@ -53,7 +57,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
         if (jobs.late()) yield;
       }
       const distTo = (x, z) => { const gx = Math.round((x - CENTRE[0] + HALF) / G), gz = Math.round((z - CENTRE[1] + HALF) / G); return gx < 0 || gz < 0 || gx >= NG || gz >= NG ? 1e9 : dist[gx + gz * NG]; };
-      floor = yield* buildWoodFloor(group, world, { trees, kit: realTreeKit(), distTo, ok: (x, z) => !inOpen(x, z) && !smNear(x, z, 1.4), phone, reach: phone ? 55 : REACH, centre: CENTRE, size: 2 * HALF, send });
+      floor = yield* buildWoodFloor(group, world, { trees, kit: realTreeKit(), distTo, ok: (x, z) => free(x, z, 1.4), phone, reach: phone ? 55 : REACH, centre: CENTRE, size: 2 * HALF, send });
     }
     for (let t = 0; t < trees.length && !FLOOR; t += 2) {
       const x = trees[t], z = trees[t + 1];
@@ -67,31 +71,25 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
       for (let k = 0; k < n; k++) {
         const a = hash(x + k * 3.1, z) * 6.283, r = 0.7 + hash(x, z + k * 5.3) * 3.6;
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-        if (inOpen(px, pz)) continue;            // (the track's own grass stays mown)
-        if (smNear(px, pz, 1.4)) continue;       // (and none on the SUPERMOTO lap's gravel through the wood, nor reaching over its edge)
+        if (!free(px, pz, 1.4)) continue;        // (the track's own grass stays mown, the SUPERMOTO lap's gravel through the wood clear)
         at.push(px, pz, d, hash(px, pz));
       }
       if (jobs.late()) yield;
     }
     count = at.length / 4;
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     if (count) {
-    const im = new THREE.InstancedMesh(lump.geometry, lump.material, count);
+    const all = copies(count);
     for (let i = 0; i < count; i++) {
       const x = at[i * 4], z = at[i * 4 + 1], deep = at[i * 4 + 2] / REACH, h = at[i * 4 + 3];
       // a low broad shrub, or one in three a taller one
       const tall = hash(z, x) < 0.34, w = tall ? 1.7 + h * 1.4 : 1.4 + h * 1.2, hi = tall ? 1.8 + h * 1.9 : 0.7 + h * 0.9;
-      p.set(x, world.heightAt(x, z) - 0.08, z);
-      q.setFromAxisAngle(up, h * 6.283);
-      im.setMatrixAt(i, m.compose(p, q, sc.set(w, hi, w)));
       // (its own green: darker and bluer deeper in under the crowns, some yellowed)
       const g = 0.6 + 0.28 * hash(x * 1.7, z) - 0.2 * deep, warm = hash(x, z * 2.3);
-      im.setColorAt(i, col.setRGB(g * (0.8 + 0.3 * warm), g, g * (0.82 - 0.2 * warm)));
+      all.put(x, world.heightAt(x, z) - 0.08, z, h * 6.283, w, hi, g * (0.8 + 0.3 * warm), g, g * (0.82 - 0.2 * warm));
       if (i % 200 === 199 && jobs.late()) yield;
     }
-    im.instanceMatrix.needsUpdate = true;
+    const im = all.mesh(lump.geometry, lump.material);
     im.name = 'undergrowth';
-    im.matrixAutoUpdate = false;
     haze.inAside(im, false);          // (not in the small looks round the car that its paint mirrors: the flat trees are the wood there)
     yield;
     group.add(im);
@@ -116,24 +114,20 @@ export function createRaplaUndergrowth(scene, world, { phone = false, send = nul
         for (let k = 0; k < (phone ? 1 : 2); k++) {
           const a = hash(x + k * 7.7, z * 0.53) * 6.283, off = 2.2 + hash(z + k * 3.3, x * 0.29) * 3.2;
           const px = x + Math.cos(a) * off, pz = z + Math.sin(a) * off;
-          if (inOpen(px, pz) || smNear(px, pz, 1.6)) continue;
+          if (!free(px, pz, 1.6)) continue;
           list.push(px, pz, hash(px, pz));
         }
       }
       if (!list.length) continue;
-      const ym = new THREE.InstancedMesh(sap.geometry, sap.material, list.length / 3);
+      const all = copies(list.length / 3);
       for (let i = 0; i < list.length / 3; i++) {
         const x = list[i * 3], z = list[i * 3 + 1], h = list[i * 3 + 2];
         const hi = 2 + h * 3.5, w = hi * (id === 4 ? 0.62 : 0.55);
-        p.set(x, world.heightAt(x, z) - 0.05, z);
-        q.setFromAxisAngle(up, h * 6.283);
-        ym.setMatrixAt(i, m.compose(p, q, sc.set(w, hi, w)));
         const g = 0.78 + 0.22 * hash(x * 2.1, z);
-        ym.setColorAt(i, col.setRGB(g, g, g * 0.95));
+        all.put(x, world.heightAt(x, z) - 0.05, z, h * 6.283, w, hi, g, g, g * 0.95);
       }
-      ym.instanceMatrix.needsUpdate = true;
+      const ym = all.mesh(sap.geometry, sap.material);
       ym.name = 'young trees';
-      ym.matrixAutoUpdate = false;
       haze.inAside(ym, false);
       young += list.length / 3;
       yield;

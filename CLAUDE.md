@@ -2228,6 +2228,12 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 `tools/tapa/cross/README.md` has the frame, the tools in order and the checks.
 - A second track of Tallinn's room (`rx`, as Pärnu's rallycross), its course `src/race/tapacross.json`, its rules `src/race/taparules.js`: 1,415 m of clay,
   the big outer ring of the in-car recordings. The club writes 1,100 m; he, told so: "not worth shortening".
+- For practice, for now (24 Dec 2026; he: "keep the timing, but show that it is practice mode and do not save lap times as of yet"): `TAPA_PRACTICE` in
+  `src/race/tapapractice.js`. No garage card, no TAPA tab, no lap posted or kept, by the page or by Tallinn's room; the README says what to do when it ends.
+- Its limits go by the wheels (`src/race/rxwheels.js`; he: "4 wheels over edge + 50cm ... the gates and reverse blocks"): +2 s past half a metre, +5 s past 1.5,
+  hidden gates every 10 m, 50 m the wrong way ends the lap. Another gravel lap takes the same by `wheels: { free, step }` in its `rxRules`; Audru's rallycross and
+  SUPERMOTO judge the car's middle as their boards were driven. After any change to the course or the rules: `node tools/tapa-cuts-test.mjs`.
+- A track on no road of the map is drawn on both maps by itself (`strokeTapa` in `src/main.js`).
 - The two map squares under it (21_6, 22_6) are the track's own work: ground picture, heights, trees, plants. A new bake of them runs `paint.py`,
   `ground.py`, `green.py` and `track-woods.py tapacross` again, and a town's tool that writes a folder anew leaves these two files.
 - Everything beside the clay is a line in the lists of `src/world/tln/tapacross.js` and `tapatyres.js`, by metres along the lap and metres off its middle.

@@ -6,6 +6,8 @@ import { splitTop } from './splitspot.js';
 import { setText } from '../settext.js';
 import { fmtTime } from './race.js';
 import { RX_PART_S } from './laplines.js';
+import { dimsOf } from './raplalimits.js';
+import { BACK_SAY, BACK_MAX } from './rxwheels.js';
 
 import { RX_TRACK, AUDRU_RX } from './rxrules.js';
 
@@ -26,18 +28,20 @@ export function tyresOf(tyT, now) {
 // names for the panel, the browser's key its laps are kept under, and own(x, z, y): is a car there on this lap's own ground
 // (a course that crosses another track on a bridge: the panel is not for those driving under it)
 export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false,
-  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null }) {
-  const { onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } = rules;
+  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null, practice = false }) {
+  const { WHEELS, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } = rules;
   let laps = [];
-  try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
+  // (practice: the laps are timed and judged, but they are this visit's alone, neither read from the browser nor kept in it,
+  // and the panel says so: Tapa's autocross, src/race/tapapractice.js)
+  if (!practice) try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
   laps = laps.filter((l) => l && Number.isFinite(l.ms) && typeof l.car === 'string');
 
   const hud = document.querySelector('#hud');
   const panel = document.createElement('div');
   panel.id = 'rxlap';
-  panel.className = 'hidden idle';
-  panel.innerHTML = `<div class="lt"><span class="lbl"><span class="lg">${names.lg}</span><span class="sm">${names.sm}</span></span><b>0:00.00</b></div>
+  panel.className = `hidden idle${practice ? ' practice' : ''}`;
+  panel.innerHTML = `<div class="lt"><span class="lbl"><span class="lg">${names.lg}</span><span class="sm">${names.sm}</span></span><b>0:00.00</b></div>${practice ? '<div class="pr">PRACTICE<span> · TIMES ARE NOT SAVED</span></div>' : ''}
     <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol><div class="msg"></div>`;
   hud?.appendChild(panel);
   const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg'), elMine = panel.querySelector('.mine');
@@ -83,7 +87,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   }
   function hideSplit() { clearTimeout(splitTimer); split.classList.add('hidden'); }
 
-  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, cps: [], inpT: {}, tyT: {}, msg: '', msgUntil: 0, last: null };
+  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, cps: [], inpT: {}, tyT: {}, msg: '', msgUntil: 0, last: null, wi: -1, wrong: 0 };
   const say = (t, s = 2.2) => { st.msg = t; st.msgUntil = performance.now() / 1000 + s; };
 
   // onPart(trace, kind, car): a lap given up after RX_PART_S seconds of it, its drive so far (src/race/laplines.js LINE_RX)
@@ -108,13 +112,24 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   let bestKey = '', lastTrace = null;
   function renderBest(id, short) {
     const net = bestFor?.(id), { mine } = best(id);
-    const b = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms, name: 'YOU' } : null;
+    const b = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms, name: practice ? 'THIS VISIT' : 'YOU' } : null;
     const k = `${id}|${b?.ms}|${b?.name}|${mine?.ms}`;
     if (k === bestKey) return;
     bestKey = k;
-    elMine.innerHTML = mine ? `<li><em>YOUR BEST</em> <b>${fmtTime(mine.ms / 1000)}</b></li>` : '';
+    elMine.innerHTML = mine && !practice ? `<li><em>YOUR BEST</em> <b>${fmtTime(mine.ms / 1000)}</b></li>` : '';
     elCar.textContent = short || '';
     elBest.innerHTML = b ? `${fmtTime(b.ms / 1000)}<small>${String(b.name || '').replace(/[<>&]/g, '')}</small>` : '–';
+  }
+
+  // the course driven the wrong way round with no lap on: metres of it, which going the right way pays back (a course judged by
+  // the wheels, rxwheels.js; a lap counts its own)
+  const WRONG_SAY = 25, WRONG_MAX = 40;
+  function wrongWay(x, z) {
+    const w = where(x, z, st.wi), n = rules.N;
+    let d = st.wi < 0 ? 0 : w.i - st.wi;
+    if (d > n / 2) d -= n; else if (d < -n / 2) d += n;
+    st.wi = w.i;
+    st.wrong = w.out < 6 ? Math.min(WRONG_MAX, Math.max(0, st.wrong - d)) : 0;
   }
 
   return {
@@ -129,7 +144,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     // a word in the panel's message line (main.js: the circuit's lap given up for this one)
     note(t, s = 2.6) { say(t, s); },
     // the car was put somewhere (a jump, R, the map, the garage): the lap ends without a word
-    teleported() { cancel('', false); st.prev = null; },
+    teleported() { cancel('', false); st.prev = null; st.wi = -1; st.wrong = 0; },
     refreshBest() { bestKey = ''; },
     update(car, carId, carShort, inp = 'kb') {
       const x = car.x, z = car.z;
@@ -187,9 +202,9 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
                 showSplit(CPS.length > 1 ? `CHECKPOINT ${k + 1}` : 'CHECKPOINT', t, st.ref, k);
               }
             }
-            const ev = judgeStep(st.j, x, z, Math.max(0, time - st.prevT));
+            const ev = judgeStep(st.j, x, z, Math.max(0, time - st.prevT), car.yaw, st.dims);
             if (ev?.cancel) cancel(ev.cancel);
-            else if (ev?.pen) { say(`${ev.cut ? 'PENALTY' : ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
+            else if (ev?.pen) { say(`${ev.limits ? 'TRACK LIMITS' : ev.cut ? 'PENALTY' : ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
           }
           const f = crossed(st.prev.x, st.prev.z, x, z);
           if (f >= 0) {
@@ -209,13 +224,13 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
                 const top = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms } : null;
                 const record = !top || lap.ms < top.ms;
                 const own = !mine || lap.ms < mine.ms, day = !today || lap.ms < today.ms;
-                showSplit('LAP', total, st.ref || refLaps(carId), 'ms');
+                showSplit(practice ? 'PRACTICE LAP' : 'LAP', total, st.ref || refLaps(carId), 'ms');
                 laps.push(lap);
                 if (laps.length > 300) laps.splice(0, laps.length - 300);
-                try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
+                if (!practice) try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
                 st.last = lap; bestKey = '';
                 const gap = !record && own && top ? ` · +${((lap.ms - top.ms) / 1000).toFixed(2)} TO RECORD` : '';
-                say(`${record ? `${names.lg} RECORD` : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}${gap}`, 4);
+                say(`${practice ? 'PRACTICE LAP' : record ? `${names.lg} RECORD` : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}${gap}`, 4);
                 // (prev: the record it beat; mine: your best it beat when it is not the record: the banners, racemode.js)
                 onLap?.(lap, { trace, record, send: own || day, prev: top && { ms: top.ms, name: top.name }, mine: !record && own && mine ? { ms: mine.ms } : null });
               }
@@ -227,7 +242,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
               if (!st.running) onEvent?.('start');
               onEvent?.('lap');
               st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.tyT = {}; st.j = newLap(); st.cps = []; st.ref = null;
-              rec?.begin(tc); st.lapCar = carId;
+              rec?.begin(tc); st.lapCar = carId; if (WHEELS) st.dims = dimsOf(car.spec);
             }
           }
         }
@@ -242,9 +257,11 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
       panel.classList.toggle('idle', !st.running);
       setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.00');
       renderBest(carId, carShort);
+      if (WHEELS) { if (st.running) { st.wi = -1; st.wrong = 0; } else wrongWay(x, z); }
       let m = '';
-      if (wall < st.msgUntil) m = st.msg;
-      else if (!st.running) m = 'CROSS THE LINE TO START THE LAP';
+      if (WHEELS && st.running && st.j.back >= BACK_SAY) m = `WRONG WAY ${Math.round(st.j.back)} / ${BACK_MAX} M`;       // (before all else: the lap is about to end)
+      else if (wall < st.msgUntil) m = st.msg;
+      else if (!st.running) m = st.wrong > WRONG_SAY ? 'WRONG WAY · TURN ROUND' : practice ? 'CROSS THE LINE TO START' : 'CROSS THE LINE TO START THE LAP';
       else if (st.j.exc) m = st.j.offIn > 0 ? `OFF THE TRACK ${st.j.offIn.toFixed(1)} / ${OFF_LONG} S` : `OFF THE TRACK ${st.j.off.toFixed(1)} / ${OFF_OUT} S`;
       else if (st.j.pen) m = `PENALTIES +${st.j.pen} S`;
       if (elMsg.textContent !== m) elMsg.textContent = m;

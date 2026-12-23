@@ -6,7 +6,7 @@
 // roof): a record that comes then waits, the newest a track, and shows once the player is free, unless it is old by then.
 // Light: one small element made at the first record, text and a class changed, the fading done by CSS.
 import { badName } from '../worker/badnames.js';
-import { FIN_FLAG } from './city.js';
+import { TAPA_PRACTICE } from './race/tapapractice.js';
 import { fmtTime } from './race/race.js';
 
 const SHOW_MS = 5200;                    // in view this long, then fades (.5 s, style.css)
@@ -17,7 +17,7 @@ const GAP_MS = 1200;                     // between two records shown one after 
 // each city's tracks as its room names them: what the pill calls them and how their figure reads
 const TRACKS = {
   tartu: { lap: 'TOOMEMÄGI', raadi: 'MAJORAADI', jump: 'ERM JUMP' },
-  tallinn: { lap: 'PIRITA-KOSE', velo: 'VELODROME', tower: 'TV TOWER TERRACE', ...(FIN_FLAG ? { rx: 'TAPA AUTOCROSS' } : {}) },
+  tallinn: { lap: 'PIRITA-KOSE', velo: 'VELODROME', tower: 'TV TOWER TERRACE', ...(TAPA_PRACTICE ? {} : { rx: 'TAPA AUTOCROSS' }) },
   parnu: { lap: 'AUDRU CIRCUIT', rx: 'AUDRU RALLYCROSS' }, // (?audru=0: Pärnu's room is not asked at all)
   rapla: { lap: 'RAPLA KART', rx: 'RAPLA SUPERMOTO', drift: 'RAPLA KART DRIFT' }, // (live since 19 Dec 2026; ?rapla=0 off)
 };

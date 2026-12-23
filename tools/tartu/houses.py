@@ -251,11 +251,13 @@ def registered(h, e, A, k):
         if s in ('wood', 'logs'):
             return 'modernwood'
         return ('funkis' if h['top'] - e < 1.1 else 'plaster') if k == 'modernwood' else k
-    town = h.get('part') in ('old', 'centre', 'wood') and age == 0 and e > 6      # (Tallinn's tenements and town houses from before the war)
-    if town and (s in ('plaster', 'stone') or s == 'brick' and c and not red):
-        return 'classic'
-    if s == 'wood' and k == 'stonetimber' and age == 0:
-        return k
+    if h.get('part') in ('old', 'centre', 'wood') and age in (0, None) and e > 6:      # (Tallinn's tenements and town houses from before the war)
+        timber = any(q in w for q in ('puit', 'palk', 'laudis') for w in h['reg'][4])
+        both = {next((n for n, q in FINISH if any(t in w for t in q)), '') for w in h['reg'][3]}
+        if timber and e < 14 and (both >= {'stone', 'wood'} or both >= {'brick', 'wood'} or both >= {'plaster', 'wood'} or s == 'wood' and k == 'stonetimber'):
+            return 'stonetimber'
+        if s in ('plaster', 'stone') or s == 'brick' and c and not red:
+            return 'plaster' if timber else 'classic'
     if s == 'brick':                               # (the register has no word for silicate brick and calls it this too: 28 white ones to one red in Rapla)
         return 'redbrick' if red or not c and age == 0 else 'silicate'
     if s == 'block':
@@ -398,6 +400,30 @@ def tallinn_rule(h, e, A):
         if r < 0:
             return k
     return q[-2]
+
+
+FILLERS = (1987, 1994, 1995, 2002)                # (years Tallinn's register presumes of whole quarters at once)
+
+
+def usual(kind, c):
+    """Whether a colour seen on one house of a kind may be given to its neighbours too: a silicate brick is pale, a block of flats no strong blue."""
+    lum, sat = sum(c) / 3, (max(c) - min(c)) / max(1, max(c))
+    if kind == 'silicate':
+        return lum > 112 and sat < 0.3 and c[2] < c[0] * 1.06
+    return kind == 'redbrick' or kind in WOOD or lum > 84 and sat < (0.34 if kind in ('element', 'block') else 0.45)
+
+
+def tallinn_age(h):
+    """When a house in Tallinn was built: the register's year; the one it presumes where the maps have an old house too; the maps' own word, but
+    not in the old quarters, which their sheets draw as one block, and Nomme, whose villas under the pines they hardly draw at all."""
+    age, y = h['age'], h['reg'][0] if h['reg'] else 0
+    if y > 0 or age is None or age > 2:
+        return age
+    if y < 0 and -y not in FILLERS:
+        return bisect.bisect_right((1950, 1981, 2004), -y)
+    if h['part'] in ('old', 'centre', 'wood', 'garden'):
+        return 0 if h['reg'] and any(s in w for s in ('puit', 'palk', 'laudis') for w in h['reg'][4]) else None
+    return age
 
 
 def tower(h, e):
@@ -554,14 +580,19 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         h['tyyp'], h['adr'], h['levels'], h['use'], h['tags'], h['age'], h['reg'] = None, '', None, '', {}, None, None
         if TALLINN:
             h['part'], h['place'] = next((near['parts']['kind'][i] for i in near['parts']['tree'].query(h['c']) if near['parts']['geo'][i].contains(h['c'])), ('villa', None))
-        for i in etak['tree'].query(h['c'].buffer(0.5)):
-            if etak['geo'][i].intersects(h['c']):
-                h['tyyp'], h['adr'] = etak['rows'][i].get('tyyp'), etak['rows'][i].get('ads_lahiaa') or ''
-                h['age'] = near['ages'].get(etak['rows'][i].get('etak_id'))
-                h['reg'] = near['reg'].get(str(etak['rows'][i].get('ehr_gid')).split('-')[0])
-                if h['reg'] and h['reg'][0] > 0:   # (the register's year before the maps', where a house drawn anew looks new)
-                    h['age'] = bisect.bisect_right((1950, 1981, 2004, 2010), h['reg'][0])
-                h['levels'] = h['reg'] and h['reg'][1] or None
+        mine = [i for i in etak['tree'].query(h['c'].buffer(0.5)) if etak['geo'][i].intersects(h['c'])]
+        if TALLINN and not mine:                   # (two houses the laser took for one, its middle in the gap between them)
+            c = [(etak['geo'][i].intersection(fp).area, i) for i in etak['tree'].query(fp) if etak['geo'][i].intersects(fp)]
+            mine = [i for a, i in sorted(c)[-1:] if a > fp.area * 0.2]
+        for i in mine:
+            h['tyyp'], h['adr'] = etak['rows'][i].get('tyyp'), etak['rows'][i].get('ads_lahiaa') or ''
+            h['age'] = near['ages'].get(etak['rows'][i].get('etak_id'))
+            h['reg'] = near['reg'].get(str(etak['rows'][i].get('ehr_gid')).split('-')[0])
+            if h['reg'] and h['reg'][0] > 0:   # (the register's year before the maps', where a house drawn anew looks new)
+                h['age'] = bisect.bisect_right((1950, 1981, 2004, 2010), h['reg'][0])
+            h['levels'] = h['reg'] and h['reg'][1] or None
+        if TALLINN:
+            h['age'] = tallinn_age(h)
         for i in osm['tree'].query(h['c'].buffer(0.5)):
             if osm['geo'][i].intersects(h['c']):
                 t = h['tags'] = osm['tags'][i]
@@ -580,6 +611,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             mx, mz = (q.min(0) + q.max(0)) / 2
             h['seen'] = h['seen'] or next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), None)
     young = lambda h: h['age'] is not None and (h['age'] > 2 or h['age'] == 2 and (plan_of(h, near['plans']) or (0, 0))[1])
+    alike([h for h in H if TALLINN and young(h) and h['tyyp'] != '20'])
     for l in looks.get(key, []):
         best, bh = 2.2, None
         for h in H:
@@ -647,7 +679,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
 
     def guess(h):
         """Like its neighbours of about its height; a new one as the plan of its street asks."""
-        e, A, r = h['eaves'], h['area'], rnd(h['id'])
+        e, A, r = h['eaves'], h['area'], rnd(h.get('like', h['id']))
         if young(h) and not (TALLINN and tower(h, e)):
             k = new_house(h, near['plans'], e, A, r)
             # (its plain neighbours' windows and porch are no flat roofed box's, nor one's whose own windows a photograph showed)
@@ -663,8 +695,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             k, c = tallinn_rule(h, e, A), h['seen']
             if h['age'] is not None and h['age'] > 2:
                 k = {'silicate': 'modern', 'element': 'modern', 'block': 'modern', 'classic': 'modern', 'timber': 'modernwood', 'stonetimber': 'modernwood', 'cottage': 'modernwood'}.get(k, k)
-            elif not h['tags'].get('building:material') and (h['part'] not in ('old', 'centre', 'wood', 'garden') or h['reg'] and h['reg'][0] > 0):
-                # (the old sheets draw the closed quarters as one block and Nomme's villas under its pines hardly at all: only the register's age is asked there)
+            elif not h['tags'].get('building:material') and h['age'] is not None:
                 k = of_its_time(k, h['age'], r)
             red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
             # (what the photograph saw of a brick wall says which brick)
@@ -693,7 +724,12 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     if TALLINN:                                    # (the colours read off photographs, by kind: a house none has shown takes one of those round it)
         for h in H:
             h['kind'] = h['look']['kind'] if 'look' in h else rule(h)
-            if h['seen'] and h['kind'] != 'shed':
+            # (a wall photographed in the shade is blue; white brick seen dark is no colour of its own)
+            if h['seen'] and h['kind'] not in WOOD:
+                h['seen'] = F.out_of_shade(h['seen'])
+                if h['kind'] == 'silicate':
+                    h['seen'] = [int(v * max(1, 540 / sum(h['seen']))) for v in h['seen']] if usual('silicate', h['seen'] or [0, 0, 0]) else None
+            if h['seen'] and h['kind'] != 'shed' and usual(h['kind'], h['seen']):
                 pool.setdefault(h['kind'], []).append(dict(x=h['c'].x, z=h['c'].y, wall=h['seen'], kind=h['kind']))
     tri = np.zeros(s['nv'] // 3, np.uint8)
     hs, wl8, wl16, pts, eav, chim, plates = [], [], [], [], [], [], []
@@ -744,7 +780,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         kind = l['kind'] if l else h['kind'] if TALLINN else rule(h)
         count[kind] = count.get(kind, 0) + 1
         st, pl0, pl1, eo, rk, pitch = SPEC[kind]
-        r = lambda *q: rnd(h['id'], *q)
+        r = lambda *q: rnd(h.get('like', h['id']) if kind == 'funkis' else h['id'], *q)
         air = shown(h)
         if kind == 'funkis':
             wall, m1, second, m2, frame = F.colours(dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')) or TALLINN and h['seen'] or None, second=(air or {}).get('second'), said=(h['reg'] or [0] * 4)[3]), lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
@@ -980,6 +1016,18 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     print(key, 'houses', len(hs), 'of', len(H), 'walls', len(wl8), 'points', len(pts), 'eaves', len(eav), 'chimneys', len(chim), 'plates', len(plates), f'{len(z) / 1024:.0f} KB', count, 'triangles kept', int((tri == 0).sum()), 'roof', int((tri == 1).sum()), 'dropped', int((tri == 2).sum()), 'odd', int((tri == 3).sum()))
     if cut:
         print('   no eaves behind the laid fronts', ' '.join(sorted(cut)))
+
+
+def alike(H):
+    """The new houses of one builder's row, the same footprint and height a few steps from each other (or the same words and year in the register,
+    and nearly the footprint), take one of them's number for what is drawn by lot."""
+    def row(q, h):
+        said = q['reg'] and h['reg'] and q['reg'][0] and q['reg'][0] == h['reg'][0] and q['reg'][3:] == h['reg'][3:]
+        near = 0.2 if said else 0.05
+        return (q['c'].distance(h['c']) < 60 and abs(q['area'] - h['area']) < near * h['area'] and abs(q['fp'].length - h['fp'].length) < near * h['fp'].length
+                and abs(q['eaves'] - h['eaves']) < 0.5 and abs(q['top'] - h['top']) < 0.5)
+    for i, h in enumerate(H):
+        h['like'] = next((q['like'] for q in H[:i] if row(q, h)), h['id'])
 
 
 def new_front(h, ws, front, y0, sh, nf, flat, air, r):

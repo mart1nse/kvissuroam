@@ -147,7 +147,8 @@ const BANDM = { stone: 0.28, tar: 3.36, slab: 3.5 };                            
 // (Tartu's is half as tall again: under those three, small granite setts and a strip's grass)
 const BAND2 = { stone: [0.013, 0.037], tar: [0.053, 0.333], slab: [0.353, 0.647], sett: [0.677, 0.843], grass: [0.863, 0.99] };
 const BANDM2 = { ...BANDM, sett: 2, grass: 1.5 };
-function picture(phone, more) {
+// (in steps: 60 ms in one go on a slow computer, as the first square with kerbs came up on the road)
+function* picture(phone, more) {
   const w = phone ? 128 : 256, tall = more ? 12 : 8, h = w * tall / 2, cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   const cx = cv.getContext('2d'), im = cx.createImageData(w, h), d = im.data;
@@ -160,7 +161,7 @@ function picture(phone, more) {
     return (q(i, j) * (1 - fa) + q(i + 1, j) * fa) * (1 - fb) + (q(i, j + 1) * (1 - fa) + q(i + 1, j + 1) * fa) * fb;
   };
   const stone = Array.from({ length: 64 }, rnd);
-  for (let y = 0; y < h; y++) {
+  const line = (y) => {
     const v = y / h * tall / 8, band = v < 0.067 ? 0 : v < 0.515 ? 1 : v < 1 ? 2 : v < 1.28 ? 3 : 4, my = v * 8;
     for (let x = 0; x < w; x++) {
       const u = x / w, mx = u * 2;
@@ -190,17 +191,19 @@ function picture(phone, more) {
       const i = (y * w + x) * 4;
       d[i] = 255 * Math.min(1, g + warm); d[i + 1] = 255 * Math.min(1, g); d[i + 2] = 255 * Math.min(1, g - warm); d[i + 3] = 255;
     }
-  }
+  };
+  for (let y = 0; y < h; y++) { line(y); if (jobs.late()) yield; }
   cx.putImageData(im, 0, 0);
   if (more) {                                       // (and the grass's own blades over its grain, across the picture's end too)
     const y0 = Math.ceil(1.28 / 1.5 * h), k = w / 256;
-    cx.save(); cx.beginPath(); cx.rect(0, y0, w, h - y0); cx.clip(); cx.lineCap = 'round';
-    for (let i = 0; i < 2400; i++) {
+    const blade = () => {
       const x = rnd() * w, y = y0 + rnd() * (h - y0), a = (rnd() - 0.5) * 2.6, l = (4 + 8 * rnd()) * k, lit = rnd();
       cx.strokeStyle = lit < 0.42 ? `rgba(38,44,24,${0.25 + 0.3 * rnd()})` : `rgba(${240 + 15 * rnd() | 0},255,${190 + 40 * rnd() | 0},${0.22 + 0.4 * rnd()})`; cx.lineWidth = (0.8 + 0.7 * rnd()) * Math.max(k, 0.7);
       const at = (o) => { cx.moveTo(x + o, y); cx.lineTo(x + o + Math.sin(a) * l, y - Math.cos(a) * l * 0.6); };
       cx.beginPath(); at(0); if (x < 14 * k) at(w); else if (x > w - 14 * k) at(-w); cx.stroke();
-    }
+    };
+    cx.save(); cx.beginPath(); cx.rect(0, y0, w, h - y0); cx.clip(); cx.lineCap = 'round';
+    for (let i = 0; i < 2400; i++) { blade(); if (i % 32 === 31 && jobs.late()) yield; }
     cx.restore();
   }
   const t = new THREE.CanvasTexture(cv);
@@ -407,7 +410,7 @@ export function createWalks(scene, world, { phone = false, shadows = true } = {}
     live.set(k, { mesh: null, x: sq[0], z: sq[1] });
     jobs.add(function* () {
       if (!mat) {
-        mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: picture(phone, !L || L.v !== null) });
+        mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: yield* picture(phone, !L || L.v !== null) });
         yield 'frame';
       }
       const e = squares.get(k);

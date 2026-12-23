@@ -17,7 +17,7 @@ const WAGONS = ['cistern', 'hopper', 'gondola'], LONG = [6.1, 7.4, 7.05];
 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 210 : 340, FAR = NEAR + 120;
-  let R = null, asked = false, tex = null, models = null, last = '';
+  let R = null, asked = false, tex = null, models = null, last = '', _bed = null, _wire = null;
   const cells = new Map();                                       // 'i_j' -> { runs, masts, wires, wagons, bars, group, built }
   const cell = (x, z) => {
     const k = `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
@@ -63,12 +63,11 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   }
 
   function* load() {
-    let d, m;
+    let d;
     fetch('/data/tapa/rails.json').then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
-    bakedModels('tapa-wagons').then((q) => { m = q; }, () => { m = null; });
-    while (d === undefined || m === undefined) yield 'wait';
+    while (d === undefined) yield 'wait';
     if (!d) return;
-    models = m;
+    models = yield* bakedModels('tapa-wagons');
     yield* sort(d);
     tex = yield* bedPicture(phone ? 256 : 512);
     last = '';
@@ -145,7 +144,6 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
 
   function put(m, x, z, within) { m.position.set(x, 0, z); m.userData.within = within; m.userData.ahead = true; m.name = 'tapa rails'; return m; }
 
-  let _bed = null, _wire = null;
   function bedMat() {
     if (!_bed) { _bed = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); _bed.userData.shared = true; }
     return _bed;

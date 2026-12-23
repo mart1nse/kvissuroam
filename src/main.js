@@ -6753,6 +6753,7 @@ const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test
 window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
   hmlParts: () => (hmlParts || tartuParts)?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
+  tapaRails: () => tapaRails?.info(),
   hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack,
   portal: () => portal,
   hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,

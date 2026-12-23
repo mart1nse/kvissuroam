@@ -8,7 +8,7 @@ import { ronguGardens } from './gardens.js';
 const about = (x, z, tx, tz, half) => ({ a: [x - tx * half, z - tz * half], b: [x + tx * half, z + tz * half] });
 const LINNUS = [-9648.63, 12966.23, -0.34125, -0.93997], LAVA = [-8552.1, 13365.95, 0.97862, -0.20565], KEVILI = [-9345, 13600, 0.264, 0.9645], VAHE = [-8160, 13728, 0.8825, -0.4704], POLLU = [-8200, 13690, -0.6821, 0.7312], PARGI = [-8250, 13555, 0.5135, 0.8581];
 const KESKUS = [-8366, 14128, 0.98507, -0.17217], KOGU = [-8385.5, 14139.6, 0.98507, -0.17217];
-const TARTUMNT = [-8288, 14112, -0.674, 0.738], GUEST = [-8293.9, 14106.6, -0.674, 0.738];
+const TARTUMNT = [-8288, 14112, -0.674, 0.738], GUEST = [-8293.9, 14106.6, -0.674, 0.738], PAGAR = [-8380.3, 14245.2, -0.275, 0.9615];
 
 export const MARKS = [
   { file: 'kirik', dir: 'rongu', ...about(-8537.58, 14103.15, 0.1865, 0.9825, 11), y: 31.3, near: 700 },
@@ -24,10 +24,11 @@ export const MARKS = [
   { file: 'keskus', dir: 'rongu', ...about(...KESKUS, 20), y: 30.3, near: 340 },                                     // (the community centre with its clock, the market's stalls, the flags)
   // and what stands along the highway there (tools/rongu/blender/highway.py)
   { file: 'tartumnt', dir: 'rongu', ...about(...TARTUMNT, 20), y: 30.7, near: 320 },                                 // (the grey timber guesthouse with its porch, its barn and plank fence)
+  { file: 'pagar', dir: 'rongu', ...about(-8372, 14250, -0.275, 0.9615, 20), y: 29.82, near: 360 },                  // (Rõngu Pagar, its shop and hall, Terminal and its price sign: tools/rongu/blender/pagar.py)
 ];
 
 // the survey's street things that stand where a house made by hand is now: [x, z, metres round it] (src/world/props.js skipOwn)
-const GONE = [[-8378.4, 14131.5, 2], [-8364.5, 14134.8, 2], [-8303.4, 14114.5, 2], [-8296.1, 14105.8, 2]];                 // (a lamp and a pole through the community centre's long roof; the guesthouse's pole stands before its hedge)
+const GONE = [[-8378.4, 14131.5, 2], [-8364.5, 14134.8, 2], [-8303.4, 14114.5, 2], [-8296.1, 14105.8, 2], [-8365, 14240.3, 2], [-8373.3, 14224.2, 1], [-8376.6, 14216, 1], [-8371.6, 14217.9, 1], [-8372.6, 14238, 1], [-8375.7, 14253.9, 1], [-8389.6, 14269.4, 1]];                 // (a lamp and a pole through the community centre's long roof; the guesthouse's pole stands before its hedge; the bakery's yard has its lamp by the lawn, and no signs in it)
 export const ronguSkip = (x, z) => x < -8000 && GONE.some(([a, b, r]) => Math.abs(x - a) < r && Math.abs(z - b) < r);
 
 // a box in a landmark's own frame, u0 to u1 along its front and v0 to v1 out from it, turned by `turn` about its middle
@@ -53,6 +54,7 @@ export function ronguWorld(world) {
   addHouseColours(world.walls, '-12_23', -8480, 13920, [
     [2992, -8375.2, 14132.3, 30], [3475, -8371, 14138, 30, 1], [3257, -8345.4, 14104, 9, 1], [3278, -8337.9, 14096.1, 9, 1],                 // (the community centre and its long roof; the market's stalls)
     [3038, -8296.1, 14117.4, 16], [3012, -8279.9, 14104.8, 14],                                                                              // (the guesthouse and its barn)
+    [2964, -8364, 14260, 40], [2982, -8376, 14277, 30], [2980, -8336.5, 14255, 16], [3424, -8334.6, 14248.3, 14, 1],                         // (the bakery's pub and hall, its shop; Terminal's hut and canopy)
   ].map(([base, x, z, reach, shelter]) => ({ base, x, z, wall: 0xb8a06f, reach, hide: true, shelter: !!shelter })));
   addHouseColours(world.walls, '-13_22', -9120, 13280, [{ base: 4061, x: -8553, z: 13360, wall: 0xdfe3e8, reach: 20, shelter: true, hide: true }]);          // (the stage's roof as the map has it, a flat sheet on four posts)
   addHouseColours(world.walls, '-14_22', -9760, 13280, [
@@ -63,8 +65,9 @@ export function ronguWorld(world) {
     [3849, -8206.3, 13698.5], [3926, -8195.4, 13687.9], [4381, -8229, 13553.6], [4307, -8214.4, 13542.3], [4431, -8287.5, 13569.5],                // (Põllu tn 9 and its garage; the old timber house and barn at Pargi tn 7a; the substation)
   ].map(([base, x, z]) => ({ base, x, z, wall: 0xd9c9aa, reach: 16, hide: true })));
   world.addClearing({ x0: -9400, z0: 13530, x1: -9255, z1: 13720, test: (x, z) => SILOS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 2.5) });       // (the laser flight took some silos' tops for trees)
-  const prev = world.signSkip;                             // (the Coop's own front: not the map's sign and shop kit as well)
-  world.signSkip = (x, z) => Math.hypot(x + 8344, z - 14042) < 24 || (prev ? prev(x, z) : false);
+  const prev = world.signSkip;                             // (the Coop's own front, the bakery's, its shop's and Terminal's: not the map's signs and shop kit as well)
+  const baker = (x, z) => { const [a, b, tx, tz] = PAGAR, s = (x - a) * tx + (z - b) * tz, r = (z - b) * tx - (x - a) * tz; return s > -18 && s < 42 && r > -58 && r < 6; };
+  world.signSkip = (x, z) => Math.hypot(x + 8344, z - 14042) < 24 || baker(x, z) || (prev ? prev(x, z) : false);
   const side = Math.atan2(2.7, 8.9);                       // (the stage's side walls run in towards its back)
   world.addSolids([
     box(LINNUS, -11.9, 1.1, -0.9, 0.9), box(LINNUS, 4.2, 5.4, -0.9, 0.9), box(LINNUS, 8.4, 13.2, -0.9, 0.9), box(LINNUS, -1.95, -0.25, 2.3, 9.6),
@@ -73,6 +76,11 @@ export function ronguWorld(world) {
     box(KOGU, 31.8, 32, -4.1, 2.1), box(KOGU, 26.7, 36.9, -2.75, -2.25), box(KOGU, 27.3, 29.4, -0.7, -0.5), box(KOGU, 17.2, 17.4, -0.6, -0.4), box(KOGU, -3.3, -3.1, 4.8, 5), box(KOGU, 23.7, 25.3, -2.2, -1.6),       // (its end wall, the stone wall, the clock's legs, posts, the parcel machine)
     ...[[-8345.45, 14104], [-8337.86, 14096.13]].flatMap((o) => [1, -1].map((w) => box([...o, 0.648, 0.761], -4.1, 4.1, 1.8 * w - 0.4, 1.8 * w + 0.4))), box([-8331.8, 14092.6, 0.625, 0.78], -1.4, 1.4, -0.75, 0.75),              // (the stalls' counters, the skip)
     box(GUEST, 8.2, 8.5, 1.45, 1.75), box(GUEST, 10.4, 12.3, 1.45, 1.75), box(GUEST, -7, -0.1, 0.25, 0.55), box(GUEST, 5.78, 6.02, 1.68, 1.92), box(GUEST, 0.7, 1.7, 1.85, 2.1),               // (the guesthouse's porch, the plank fence, the pole and its stay)
+    box(PAGAR, -0.45, 16.1, 2.2, 2.45), box(PAGAR, -3.15, -2.95, -8.5, -1.1), box(PAGAR, 21.95, 24.1, 0.3, 2.4), ...[17.45, 20].map((s) => box(PAGAR, s - 0.1, s + 0.1, 2.2, 2.4)),                           // (the pub's railing, its north posts, the spiral stair, the balcony's legs)
+    ...[31.2, 34.3, 38.3].map((s) => box(PAGAR, s - 0.1, s + 0.1, 2.1, 2.3)), ...[-1.1, -4.3, -7.5, -10.7, -13.9].map((r) => box(PAGAR, 38.25, 38.45, r - 0.1, r + 0.1)),                                     // (the shop's canopy)
+    ...[-12.4, -7.4].map((s) => box(PAGAR, s - 0.5, s + 0.5, -46.8, -40.7)), box(PAGAR, -3, -0.2, -55, -49.1), box([-8360.9, 14221.3, -0.968, -0.25], -0.3, 2.7, -0.7, 0.3),                                  // (Terminal's two islands, its second hut, the price sign)
+    box(PAGAR, -6, -5.8, -23.3, -21), box(PAGAR, -5.8, -5.5, -24.75, -24.45), ...[0.45, 1.75, 3.4, 4.75].map((s) => box([-8378.55, 14217.3, 0.02, -1], s - 0.06, s + 0.06, -0.12, 0)),                         // (the map board, the lamp, the direction boards)
+    ...[[-8352.8, 14249], [-8347.1, 14251], [-8345.2, 14251.6], [-8353, 14252.4], [-8349.7, 14253.5], [-8346.9, 14254.2], [-8367.1, 14223.4], [-8364.2, 14224.2]].map(([x, z], i) => box([x, z, -0.275, 0.9615], i < 6 ? -0.7 : -1.5, i < 6 ? 0.7 : 1.5, -0.7, 0.7)),     // (rings of flowers, two trailers)
     box([-8326.83, 14057, 0.69248, -0.72144], 4.8, 8.2, 0.1, 0.95),                              // (the Coop's parcel locker)
     ...SILOS.flatMap(round), box([-9343.1, 13549.9, 0.264, 0.9645], -7.4, 7.4, -6.2, 6.2), box([-9296.6, 13684.6, 0.264, 0.9645], -5.4, 5.4, -6.2, 6.2),               // (KEVILI's shed and hut)
   ]);

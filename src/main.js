@@ -2763,6 +2763,14 @@ async function boot() {
   // And 85 for a powerful rear-drive one, 150 kW a tonne and more (Martin 20 Dec 2026: "on rapla kart, perhaps 15 more
   // degrees of oppostie lock for higher power rwd cars"): the M3, F40, Carrera GT, LFA, GT3 RS and the rocket; the 190E
   // (90) and the bus keep 70. ?hotlock=N another figure (0: none).
+  // And how fast the wheels turn against a slide on keys, buttons and a pad (physics.js world.oppRate), degrees a second: 90 in the
+  // stadium area of Ahvenisto alone. All of Rapla had it for half an hour on 23 Dec 2026: simulated KART laps on keys came out 1 to 4 s
+  // slower with it in powerful cars and drift scores half as high again and more, and Martin: "if it has impact on current lap times,
+  // then leave it". ?opprate=N another figure, 0 the game's own, as in every other city: there and in Rapla, the whole city.
+  const QUICK = 90, quick = params.has('opprate') ? Math.min(400, +params.get('opprate')) || 0 : 0;
+  if ((RAPLA || HML) && quick > 0) world.oppRate = quick * Math.PI / 180;
+  // (?oppfrom=20 with it: only from 20 degrees of slide on, whole from 40, to try)
+  if ((RAPLA || HML) && +params.get('oppfrom') > 0) world.oppFrom = Math.min(60, +params.get('oppfrom')) * Math.PI / 180;
   if (params.get('opplock') !== '0') {
     const kart = { all: 60, rwd: 70, hot: 85 }, town = 50, own = ['opplock', 'rwdlock', 'hotlock'].some((k) => params.has(k));
     const ol = params.has('opplock') ? +params.get('opplock') : RAPLA ? kart.all : town;
@@ -2773,11 +2781,9 @@ async function boot() {
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
     // (and Rapla's in the stadium area of Ahvenisto, where the drift layout is, the town's own everywhere else in
     // Hämeenlinna: Martin, 23 Dec 2026, src/race/ahvlock.js. Figures given in the address hold everywhere)
-    // (and there the wheels turn against a slide at RATE, 90 degrees a second: ?opprate=N another figure, in the whole city, 0 the
-    // game's own as everywhere else)
-    if (HML && !own) { world.lockZone = stadiumLock(world, town, kart, params.has('opprate') ? null : undefined); world.hotKw = 150; }
+    // (and the quick steering with it, unless the address says how fast)
+    if (HML && !own) { world.lockZone = stadiumLock(world, town, kart, params.has('opprate') ? null : QUICK); world.hotKw = 150; }
   }
-  if (HML && +params.get('opprate') > 0) world.oppRate = Math.min(400, +params.get('opprate')) * Math.PI / 180;
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.

@@ -1,24 +1,24 @@
-"""Where Ahvenisto's guard rails stand in this first stage: src/world/hml/ahvenisto-rails.json.
+"""Ahvenisto's guard rails, walls and kerbs: src/world/hml/ahvenisto-rails.json.
 
-  FIN_SRC=/path/to/the/unzipped/pack python3 tools/fin/ahvenisto-dress.py /path/track.json
+  python3 tools/fin/ahvenisto-dress.py /path/track.json
 
-The open scan (0.5 points a square metre) does not show a rail, and nothing here is copied from a photograph of one. So
-the wooded lap's rails are put by a rule that says where a circuit in a wood has them: along each side where the scan has
-trees (returns over 3 m above the ground) within 14 m of the tarmac, a metre before the first of them and 2 to 6 m from
-the edge, in runs of 30 m and more. Each run is marked `rule`. The stadium's (the pit wall, the rail before the stand)
-are read off the air photo by hand and marked `photo`. A later stage replaces the ruled ones with surveyed ones.
+Every run is a line of WOOD_RUNS or STADIUM_RUNS below: metres along the lap, the driver's side, metres past the
+tarmac's edge. In the wooded lap they stood by a rule until 23 Dec 2026 (a rail wherever the scan has trees within 14 m
+of the tarmac, for the open scan shows no rail). That day the lap was gone through against two in-car recordings Martin
+had found, and he picked what to mend ("do all except for 18 , 23, 33, 34"): the rule had put rails below banks that have
+none, so those are gone, the concrete wall outside the bend at 1,510 to 1,570 m is new, and everything is painted blue
+and white. The recordings said where a barrier begins and ends (good to some 10 m); how far from the tarmac it stands is
+still the rule's figure (behind the mown strip, before the first trees) where the ground allows it. No picture of theirs
+is kept here or anywhere in the game.
 """
 import json
 import os
 import sys
 
 import numpy as np
-from scipy import ndimage
-from scipy.interpolate import LinearNDInterpolator
-from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import E0, N0, lidar, crossing_widths
+from common import E0, N0, crossing_widths
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 tr = json.load(open(sys.argv[1]))
@@ -27,59 +27,38 @@ n = len(p); step = tr['step']
 L, R = crossing_widths(tr)
 t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]
 rt = np.c_[-t[:, 1], t[:, 0]]
-iu, il = tr['crossing']['upper'], tr['crossing']['lower']
 
-G = []; V = []
-for yr in (20, 26):
-    xyz, cls, _ = lidar(yr)
-    q = np.c_[xyz[:, 0] - E0, N0 - xyz[:, 1], xyz[:, 2]]
-    G.append(q[cls == 2]); V.append(q[cls != 2])
-G = np.concatenate(G); V = np.concatenate(V)
-gh = LinearNDInterpolator(G[:, :2], G[:, 2])(V[:, :2])
-tall = V[np.isfinite(gh) & (V[:, 2] - gh > 3.0)][:, :2]
-T = cKDTree(tall)
-
-STADIUM = tuple(tr.get('wood', (385, 1312)))   # stations outside these are the stadium: by hand below
-def wooded(i):
-    return STADIUM[0] <= i < STADIUM[1] and min(abs(i - iu), abs(i - il)) * step > 22
-
-runs = []
-for side, W in ((-1, L), (1, R)):
-    off = np.full(n, np.nan)
-    for i in range(n):
-        if not wooded(i):
-            continue
-        e = p[i] + rt[i] * side * W[i]
-        best = np.inf
-        for d in np.arange(1.5, 14.01, 0.5):
-            if T.query_ball_point(e + rt[i] * side * d, 1.2):
-                best = d; break
-        if np.isfinite(best):
-            off[i] = min(max(best - 1.0, 2.0), 6.0)
-    # close gaps of under 16 m, drop runs of under 30 m, and even the distance out along each run
-    ok = np.isfinite(off)
-    lab, k = ndimage.label(~ok)
-    for j in range(1, k + 1):
-        w = np.nonzero(lab == j)[0]
-        if len(w) * step < 16 and w[0] > 0 and w[-1] < n - 1 and ok[w[0] - 1] and ok[w[-1] + 1]:
-            off[w] = np.interp(w, [w[0] - 1, w[-1] + 1], [off[w[0] - 1], off[w[-1] + 1]])
-    ok = np.isfinite(off)
-    lab, k = ndimage.label(ok)
-    for j in range(1, k + 1):
-        w = np.nonzero(lab == j)[0]
-        if len(w) * step < 30:
-            continue
-        o = ndimage.uniform_filter1d(ndimage.minimum_filter1d(off[w], 9, mode='nearest'), 15, mode='nearest')
-        pts = p[w] + rt[w] * side * (W[w] + o)[:, None]
-        runs.append({'by': 'rule', 'side': side, 'from': int(w[0]), 'pts': np.round(pts[::2], 2).tolist()})
-
-def along(a, b, side, d0, d1, kind):
+def along(a, b, side, d, kind, by='photo', **more):
+    """a run from station a to b; d: its distances past the edge, evenly spread along it; more: `fence` the catch fence
+    stands behind it, `tyres` stacks of tyres before it, `deck` it goes over a bridge, `paint` one colour of its own"""
     k = [(a + j) % n for j in range((b - a) % n + 1)]
     W = L if side < 0 else R
-    d = np.linspace(d0, d1, len(k))
-    pts = np.array([p[i] + rt[i] * side * (W[i] + dd) for i, dd in zip(k, d)])
-    return {'by': 'photo', 'kind': kind, 'side': side, 'from': int(a), 'pts': np.round(pts[::2], 2).tolist()}
+    out = np.interp(np.linspace(0, 1, len(k)), np.linspace(0, 1, len(d)), d)
+    pts = np.array([p[i] + rt[i] * side * (W[i] + dd) for i, dd in zip(k, out)])
+    return {'by': by, 'kind': kind, 'side': side, 'from': int(a), 'pts': np.round(pts[::2], 2).tolist(), **more}
 
+def line(pts, side, kind, by='photo', **more):
+    """a run along points read off the air photo of 2026 (game metres), a point every 4 m or so"""
+    q = np.array(pts, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    at_ = np.linspace(0, s[-1], max(2, round(s[-1] / 4) + 1))
+    out = np.c_[np.interp(at_, s, q[:, 0]), np.interp(at_, s, q[:, 1])]
+    a = int(np.argmin(np.linalg.norm(p - out[0], axis=1)))
+    return {'by': by, 'kind': kind, 'side': side, 'from': a, 'pts': np.round(out, 2).tolist(), **more}
+
+# round the wood: (from m, to m, side: -1 left, 1 right, metres past the edge along it, kind)
+WOOD_RUNS = [
+    (1000, 1240, -1, (4.2, 3.2, 1.4, 0.55, 0.55, 2.6, 4.4, 5.4, 5.3), 'rail', {'deck': 1}),    # and over the bridge
+    (1838, 1906, -1, (6.0, 4.7, 3.4, 4.3), 'rail'),
+    (2100, 2205, -1, (4.0, 4.6, 5.4, 6.0), 'rail'),
+    (2290, 2602, -1, (6.0, 5.4, 3.9, 2.1, 2.0, 2.0, 2.0, 2.0), 'rail'),   # along the foot of the white board wall's bank
+    (748, 840, 1, (3.6, 2.4, 2.0, 2.0, 4.1), 'rail'),
+    (896, 965, 1, (5.7, 3.5, 2.4, 3.8), 'rail'),
+    (1066, 1132, 1, (4.0, 2.4, 0.55, 0.55, 0.55, 1.6), 'rail', {'deck': 1}),                   # over the bridge
+    (1268, 1508, 1, (2.5, 2.1, 2.0, 2.0, 2.0, 2.4), 'rail'),
+    (1508, 1568, 1, (4.2, 5.6, 5.8, 4.6), 'wall'),                        # blue and white blocks behind a strip of sand
+    (1568, 1800, 1, (5.2, 6.0, 6.0, 4.2, 5.2, 5.3, 4.0, 3.5, 3.9, 4.2), 'rail'),
+    (2545, 2596, 1, (5.8, 6.0, 5.5), 'rail'),
+]
 # The stadium and the kerbs off the air photos (Martin, 21 Dec 2026: "review the placement and sizing of all the track
 # furniture like kerbs barriers etc", with an oblique photo of the whole circuit and his earlier reference photos). Read by
 # eye from the lap straightened (2026 and 2018 side by side, every metre along, every quarter metre across): metres along
@@ -87,13 +66,11 @@ def along(a, b, side, d0, d1, kind):
 # steel rails elsewhere, the stand's fence along the pit straight's left.
 STADIUM_RUNS = [
     # (from m, to m, side, past the edge at its start, at its end, kind)
-    (116, 350, 1, 0.5, 0.5, 'wall'),       # the paddock's wall on, round the first hairpin's inside
-    (350, 480, 1, 2.0, 2.0, 'rail'),
-    (480, 590, 1, 1.0, 1.0, 'wall'),       # the wall along the apron's paddock side
+    (350, 480, 1, (2.0, 2.0), 'rail'),
+    (480, 590, 1, (1.0, 1.0), 'wall'),     # the wall along the apron's paddock side (its high white fence: src/world/hml/seen.js)
     # (610 to 690 m: the paddock's wall as it really stands, up to the drift layout's link, tools/fin/ahvenisto-drift.py)
-    (700, 760, 1, 4.0, 4.0, 'rail'),
-    (186, 240, -1, 10.0, 12.0, 'rail'),    # the first hairpin's outside, past its paved run-off (from the tunnel's west mouth on)
-    (240, 345, -1, 12.0, 6.0, 'rail'),
+    (700, 760, 1, (4.0, 4.0), 'rail'),
+    (240, 312, -1, (12.0, 9.5), 'rail'),   # the first hairpin's outside; none further up the climb, whose bank is bare
 ]
 # the kerbs: blue and white, flat, outside the white line (metres along the lap)
 KERBS = {-1: [(235, 262), (425, 480), (715, 730), (865, 890), (1232, 1262), (1488, 1530), (1708, 1760), (2228, 2265), (2718, 2795)],
@@ -103,11 +80,24 @@ STAND_RAIL = ((360358.0, 6765987.0), (360506.3, 6765782.4))
 # (stations of the pit straight, found by place: the lap's count changed with the lines Martin drew, ahvenisto-lines.py)
 def at(e, n_):
     return int(np.argmin(np.linalg.norm(p - np.array([e - E0, N0 - n_]), axis=1)))
-runs.append(along(at(*PIT_WALL[0]), int(round(350 / step)), 1, 0.5, 0.5, 'wall'))   # the pit wall, on round the paddock
-runs.append(along(at(*STAND_RAIL[0]), at(*STAND_RAIL[1]), -1, 5.5, 3.0, 'rail'))
-for m0, m1, side, d0, d1, kind in STADIUM_RUNS[1:]:
-    runs.append(along(int(round(m0 / step)), int(round(m1 / step)), side, d0, d1, kind))
-kerbs = [[side, int(round(m0 / step)), int(round(m1 / step))] for side in (-1, 1) for m0, m1 in KERBS[side]]
+def st(m):
+    return int(round(m / step))
+runs = [along(st(a), st(b), side, d, kind, 'wood', **(more[0] if more else {})) for a, b, side, d, kind, *more in WOOD_RUNS]
+runs.append(along(at(*PIT_WALL[0]), st(350), 1, (0.5, 0.5), 'wall', fence=1))   # the pit wall, on round the paddock
+runs.append(along(st(2792), at(*STAND_RAIL[1]), -1, (4.4, 3.0), 'rail'))
+# outside the last bend, behind its wide strip of sand: a low dark wall with a white pipe railing on it, a gap where the
+# yard behind drives in, and blue and white blocks closing it to the straight's rail
+runs += [line(((-8.5, -49.9), (1, -49.5)), -1, 'rail'),
+         line(((1.5, -49.3), (10, -44), (17, -38), (24, -31), (29, -25.6)), -1, 'wall', paint='dark'),
+         line(((36.5, -20), (40, -10), (45, 0), (51, 9), (57, 19), (61.5, 27.5)), -1, 'wall', paint='dark'),
+         line(((61.8, 28), (64.2, 33.5), runs[-1]['pts'][0]), -1, 'wall')]
+# the first hairpin's way in: a rail hard by the tarmac before the tall board wall, over the access road's tunnel, then out
+# along the paved run-off with stacks of tyres before it
+runs.append(along(st(154), st(196), -1, (3.4, 1.0, 0.75, 0.75, 0.8, 1.9), 'rail', deck=1))
+runs.append(along(st(196), st(240), -1, (1.9, 4.3, 7.4, 10.0, 11.8, 12.2, 12.0, 12.0), 'rail', tyres=1))
+for a, b, side, d, kind in STADIUM_RUNS:
+    runs.append(along(st(a), st(b), side, d, kind))
+kerbs = [[side, st(m0), st(m1)] for side in (-1, 1) for m0, m1 in KERBS[side]]
 json.dump({'runs': runs, 'kerbs': kerbs}, open(f'{ROOT}/src/world/hml/ahvenisto-rails.json', 'w'), separators=(',', ':'))
 m = sum(np.linalg.norm(np.diff(np.array(r['pts']), axis=0), axis=1).sum() for r in runs)
-print('%d runs, %.0f m of rail and wall (%d by the rule)' % (len(runs), m, sum(r['by'] == 'rule' for r in runs)) + ', %d kerbs' % len(kerbs))
+print('%d runs, %.0f m of rail and wall, %d kerbs' % (len(runs), m, len(kerbs)))

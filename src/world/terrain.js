@@ -155,6 +155,13 @@ const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farF
 // bare worn earth in a few places, molehills where moles are, seed heads and the last flowers in some stretches; the
 // field's picture (WOOD.meadow, src/world/rpl/woodfloor.js) near the camera, in the photo's own shade. Reads uDetail,
 // uMeadow, uMeadowMean and uSunDir, which the program declares (FIELD_DECL where it does not have them).
+// The Ahvenisto lap's bare ground and mown lawns (Martin, 23 Dec 2026, of a real lap seen from a car: "it shows quite nicely
+// were bare earth is sees and to mimic this would add a lot of realism"). The tiles say where: tools/fin/ahvenisto-earth.py
+// paints earth, sand and rubble into them, and what has no green in its colour is bare (`feE`), the greyer the stonier (`feS`);
+// a green deeper than any photographed grass is a lawn (`feL`). Bare ground takes the crushed stone's own picture at three
+// sizes, crumbs near the car and stones of a hand's and a head's size up the banks, and none of the field's litter over it; a
+// lawn is a kept one, without thatch, molehills and flowers. Read only where a pixel is bare. `?earth=0` the ground without.
+const FIN_EARTH = RICH && HML && !(typeof location !== 'undefined' && /[?&]earth=0/.test(location.search));
 export const FIELD_GLSL = `
 // (1 a wild field; 0 a kept one, a pitch: no bare earth, molehills or flowers)
 float fWild = 1.0;
@@ -586,7 +593,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     mat.userData.top = shader.uniforms.uTop;                 // (a tile that waits for its photo wears the far one, which may be changed for a sharper: farPhoto below)
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}), ...(TREE_PIC ? { TREE_PIC: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(FIN_EARTH ? { FIN_EARTH: '' } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}), ...(TREE_PIC ? { TREE_PIC: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;' + (RICH && mask ? `\nuniform vec4 uCloudSh[${CLOUD_SH_N}];\nvarying float vCloud;` : ''))
@@ -980,6 +987,19 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #ifdef EDGE_BLEND
             gNeed = max(gNeed, eSpill);
           #endif
+          #ifdef FIN_EARTH
+            // (what the tile says lies here: bare ground, how stony, or a lawn; only round the lap)
+            float feE = 0.0, feS = 0.0;
+            vec2 feQ = abs(vWxz - vec2(${LAP_BOX[0]}, ${LAP_BOX[1]})) - vec2(${LAP_BOX[2]}, ${LAP_BOX[3]});
+            float feK = (1.0 - smoothstep(20.0, 45.0, max(feQ.x, feQ.y))) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
+            if (feK > 0.0) {
+              float feY = max(dot(gPh.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.01), feG = (gPh.g - 0.5 * (gPh.r + gPh.b)) / feY;
+              feE = feK * (1.0 - smoothstep(0.045, 0.14, feG));
+              feS = 1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY);
+              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));
+              gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
+            }
+          #endif
           vec4 gA = vec4(0.5), gB = vec4(0.5);
           if (gNeed > 0.0) {
             gA = texture2D(uGravel, vWxz / ${GRAVEL_TILE.toFixed(2)});
@@ -1009,6 +1029,16 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             }
           #endif
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
+          #ifdef FIN_EARTH
+            if (gNeed > 0.0 && feE > 0.0) {
+              // (bare ground: crumbs and small stones near the car, larger ones to a hundred metres, hardly any in soil)
+              float feB = 1.0 - smoothstep(70.0, 130.0, dist);
+              vec4 feA = texture2D(uGravel, mat2(0.96, 0.28, -0.28, 0.96) * vWxz / 14.3 + 0.19), feC = texture2D(uGravel, vWxz.yx / 37.0 + 0.61);
+              float feN = (0.72 + 0.56 * mix(0.5, gGrain, 1.0 - 0.6 * smoothstep(20.0, 60.0, dist))) * mix(1.0, gLit, k * (0.35 + 0.65 * feS));
+              feN *= mix(1.0, (feA.g / 0.5) * (0.1 + 1.8 * feA.r), feB * (0.5 + 0.45 * feS)) * mix(1.0, (feC.b / 0.5) * (0.1 + 1.8 * feC.r), feB * (0.45 + 0.3 * feS));
+              diffuseColor.rgb *= mix(1.0, clamp(feN, 0.3, 1.9), feE);
+            }
+          #endif
           #ifdef EDGE_BLEND
             float eCov = eOut;                   // (no tarmac's gloss where gravel was laid over it)
             if (eSpill > 0.0) {
@@ -1087,6 +1117,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             #endif
             float mw = mb * uField * soft * (1.0 - wm.r) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             mw *= smoothstep(-0.01, 0.04, diffuseColor.g - diffuseColor.b);     // (grass, green or dry: not a grey yard)
+            #ifdef FIN_EARTH
+              mw *= 1.0 - feE;
+            #endif
             if (mw > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, fieldLitter(diffuseColor.rgb, vWxz, dist), mw);
             float wo = min(1.0, wm.g * uWoodOpen) * (1.0 - wm.r);
             float wOff = (1.0 - paved) * (1.0 - loose);
@@ -1096,6 +1129,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             #endif
             float wd = (wm.r + wo) * wOff * (1.0 - gDeck) * (1.0 - ownRoad) * uWoodRect.w;
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
+            #ifdef FIN_EARTH
+              // (bare ground keeps its own look under the trees, a few needles on it, and no litter lies on a mown lawn)
+              wd *= (1.0 - 0.75 * feE) * (0.25 + 0.75 * max(fWild, wm.r));
+            #endif
             gLitter = min(1.0, wd);
             if (wd > 0.0) {
               vec3 fa = texture2D(uWoodFloor, vWxz / 4.0).rgb, fb = texture2D(uWoodFloor, mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 6.7 + 0.31).rgb;

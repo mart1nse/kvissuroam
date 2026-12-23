@@ -147,17 +147,9 @@ def tiles(k, L, T, y, h, col=0xa3695a, over=0.09, pitch=0.21, to='brick'):
         for j in range(1, m): quad(k, to, [(a, ring[0][0], ring[0][1]), (a, *ring[j]), (a, *ring[j + 1])], shade(c, 0.7), (-1, 0, 0))
 
 
-def coping(k, L, T, y, h, col, over=0.05, pitch=0.12):
-    """Bricks laid across a low wall's top."""
-    n = round(L / pitch); w = L / n; E = T / 2 + over
-    for i in range(n):
-        bar(k, i * w + 0.005, (i + 1) * w - 0.005, -E, E, y, y + h * (0.94 + 0.08 * rnd('cope', i)), shade(col, 0.84 + 0.28 * rnd('copec', i)), 0.012, 'brick', along='v')
-    k.box('brick', 0, L, -E + 0.012, E - 0.012, y - 0.01, y + h * 0.82, shade(MORTAR, 0.9))
-
-
 def wall(k, seed, L, H, T, kind):
     """A bay of the botanical garden's wall, H to under its coping, T thick. kind: 'emajoe' boulders in much mortar, over them
-    thin courses under what is left of a pale render, green and dark at the foot; 'kroon' boulders to the top; 'low' the same, low."""
+    thin courses under what is left of a pale render, green and dark at the foot; 'kroon' boulders to the top."""
     v = T / 2 - 0.02
     def size(y, q, f):
         t = y / H
@@ -191,9 +183,7 @@ def wall(k, seed, L, H, T, kind):
         proud = 0.018 if kind == 'emajoe' and y / H > 0.62 else 0.03 + 0.10 * r
         stone(k, u, y, r, ring, v, c, own, proud)
         here.append((u, y, r * r, c))
-    cap = None
-    if kind == 'low': coping(k, L, T, H, 0.13, 0xa87262); cap = (H, 0.13, T / 2 + 0.05, 0x9c6a58)
-    else: tiles(k, L, T, H, 0.17); cap = (H, 0.17, T / 2 + 0.09, 0x99614f)
+    tiles(k, L, T, H, 0.17); cap = (H, 0.17, T / 2 + 0.09, 0x99614f)
     # the far form: the stones' colours round each corner of its cells
     def blend(u, y):
         got = [(c, q / (0.06 + min(abs(u - a), L - abs(u - a)) ** 2 + (y - b) ** 2)) for a, b, q, c in here if min(abs(u - a), L - abs(u - a)) < 0.7 and abs(y - b) < 0.6]
@@ -206,11 +196,9 @@ def wall(k, seed, L, H, T, kind):
         for c, d in zip(ys, ys[1:]): quad(k, 'far', [(a, v - 0.012, c), (b, v - 0.012, c), (b, v - 0.012, d), (a, v - 0.012, d)], [blend(a, c), blend(b, c), blend(b, d), blend(a, d)], (0, 1, 0))
     quad(k, 'far', [(0, -v, -0.5), (L, -v, -0.5), (L, -v, H), (0, -v, H)], shade(MORTAR, 0.8), (0, -1, 0))
     y, h, E, c = cap
-    if kind == 'low': k.box('far', 0, L, -E + 0.01, E - 0.01, y, y + h - 0.015, c)
-    else:
-        for side in (1, -1):
-            for i in range(4): quad(k, 'far', [(L * i / 4, 0, y + h - 0.02), (L * (i + 1) / 4, 0, y + h - 0.02), (L * (i + 1) / 4, side * E, y - 0.035), (L * i / 4, side * E, y - 0.035)], shade(c, 0.95 + 0.1 * rnd('f', i)), (0, side * h, E))
-        quad(k, 'far', [(0, -E, y - 0.045), (L, -E, y - 0.045), (L, E, y - 0.045), (0, E, y - 0.045)], shade(c, 0.6), (0, 0, -1))
+    for side in (1, -1):
+        for i in range(4): quad(k, 'far', [(L * i / 4, 0, y + h - 0.02), (L * (i + 1) / 4, 0, y + h - 0.02), (L * (i + 1) / 4, side * E, y - 0.035), (L * i / 4, side * E, y - 0.035)], shade(c, 0.95 + 0.1 * rnd('f', i)), (0, side * h, E))
+    quad(k, 'far', [(0, -E, y - 0.045), (L, -E, y - 0.045), (L, E, y - 0.045), (0, E, y - 0.045)], shade(c, 0.6), (0, 0, -1))
 
 
 def stub(k, H, T, kind):
@@ -227,12 +215,10 @@ def stub(k, H, T, kind):
                 if side > 0: stone(k, mx, my, 0.12, [(p - mx, q - my) for p, q in ring], v - 0.03, c, 'stub', 0.035)
             y += h; j += 1
         quad(k, 'stone', [(-L / 2, side * (v - 0.03), -0.5), (L / 2, side * (v - 0.03), -0.5), (L / 2, side * (v - 0.03), H), (-L / 2, side * (v - 0.03), H)], MORTAR, (0, side, 0))
-    if kind == 'low': k.box('brick', -L / 2, L / 2, -T / 2 - 0.052, T / 2 + 0.052, H - 0.005, H + 0.134, 0x9c6a58)
-    else:
-        E = T / 2 + 0.092
-        for side in (1, -1):
-            quad(k, 'brick', [(-L / 2, 0, H + 0.198), (L / 2, 0, H + 0.198), (L / 2, side * E, H + 0.008), (-L / 2, side * E, H + 0.008)], 0x9f6655, (0, side * 0.17, E))
-            quad(k, 'brick', [(-L / 2, side * E, H + 0.008), (L / 2, side * E, H + 0.008), (L / 2, side * E, H - 0.02), (-L / 2, side * E, H - 0.02)], 0x7f5042, (0, side, 0))
+    E = T / 2 + 0.092
+    for side in (1, -1):
+        quad(k, 'brick', [(-L / 2, 0, H + 0.198), (L / 2, 0, H + 0.198), (L / 2, side * E, H + 0.008), (-L / 2, side * E, H + 0.008)], 0x9f6655, (0, side * 0.17, E))
+        quad(k, 'brick', [(-L / 2, side * E, H + 0.008), (L / 2, side * E, H + 0.008), (L / 2, side * E, H - 0.02), (-L / 2, side * E, H - 0.02)], 0x7f5042, (0, side, 0))
     k.box('far', -L / 2, L / 2, -v, v, -0.5, H + 0.08, shade(MORTAR, 0.8))
 
 
@@ -569,11 +555,6 @@ def render(k, seed, L, H, T, base, stain, foot, band, foot_h=0.42):
     for p in ('wall', 'far'): quad(k, p, [(0, -v, -0.4), (L, -v, -0.4), (L, -v, H), (0, -v, H)], shade(base, 0.86), (0, -1, 0))
 
 
-def salmon(k, seed):
-    render(k, seed, 4.0, 2.3, 0.3, 0xe4bca8, 0xc8a294, 0xd2ccc0, 0xe4ddd2); tiles(k, 4.0, 0.3, 2.3, 0.12, over=0.06)
-    k.box('far', 0, 4.0, -0.2, 0.2, 2.28, 2.36, 0x99614f)
-
-
 def white_wall(k):
     render(k, 'w', 4.0, 2.2, 0.3, 0xece7de, 0xd2cabd, 0xbdb7ac, 0xf0ece4, 0.3); tiles(k, 4.0, 0.3, 2.2, 0.12, over=0.06)
     k.box('far', 0, 4.0, -0.2, 0.2, 2.18, 2.26, 0x99614f)
@@ -668,21 +649,261 @@ def isle(k, a=1.258, c=0.74, h=0.135):
     turned(k, [(0.12, h - 0.01), (0.12, h + 0.012), (0.105, h + 0.018), (0.055, h + 0.02), (0.05, h + 0.09), (0.036, h + 0.095)], 14, 0x6d7078, 0.0, 0.0, to='wall')
 
 
+# ------------------------------------------------------------------ the botanical garden's long wall on Lai and round its corner to Vabaduse
+# (Martin, 23 Dec 2026, with street views of 2024 and 2026: "remodel the barrier ... remake it in blender with the correct look"; its
+# heights from the Land Board's low laser flight of 2024: the TOP is level for tens of metres while the pavement falls away under it,
+# so these are laid by their tops, rows.js topRow, and are as high as the wall is where it is lowest)
+UNDER = -0.42                                     # (their faces under the ground stay: the pavement is not level along a bay)
+
+
+def clouds(seed, L):
+    """A smooth noise over a bay's face, (u, y, how many a metre), the same at every bay's two ends."""
+    def g(f, a, b):
+        n = max(1, round(L * f)); return rnd('cl', f, a % n, b, seed if 0 < a % n else 's')
+    def at(u, y, f):
+        a, b = u * f, y * f + 9; i, j = math.floor(a), math.floor(b); p, q = a - i, b - j; p, q = p * p * (3 - 2 * p), q * q * (3 - 2 * q)
+        return (g(f, i, j) * (1 - p) + g(f, i + 1, j) * p) * (1 - q) + (g(f, i, j + 1) * (1 - p) + g(f, i + 1, j + 1) * p) * q
+    return at
+
+
+def old_wall(k, seed, L, H, T, coat, stain, under, damp, edge, wave, lost=0, seam=False):
+    """A lime-washed wall whose coat has come off its lower part along a ragged line (edge its height, wave how ragged), with
+    `lost` patches of the under-coat higher up."""
+    k.low = UNDER; v, n, nu = T / 2, clouds(seed, L), round(L / 0.105)
+    ragged = lambda u: 0.09 * (rnd('rag', round(u % L, 2), seed if 0.05 < u % L < L - 0.05 else 's') - 0.5) * min(1.0, wave / 0.3)
+    lip = lambda u: edge + wave * (1.3 * (n(u, 3.0, 0.75) - 0.5) + 0.7 * (n(u, 5.0, 2.5) - 0.5)) + ragged(u)
+    def tone(u, y, bare):
+        a, b = n(u, y, 0.75), n(u, y, 2.5)
+        if bare:
+            wet = max(0.0, 1 - max(y, 0) / 0.55)
+            return shade(mix(mix(under, damp, max(0.0, min(1.0, 0.9 * wet + 1.5 * (b - 0.55)))), coat, 0.25 * a), 0.9 + 0.2 * b)
+        run = max(0.0, 1 - (H - y) / 0.5) * max(0.0, b - 0.35)                 # (rain has run down from the cap)
+        return shade(mix(coat, stain, max(0.0, min(1.0, (0.6 * a + 0.4 * b - 0.42) * 2.4 + run))), 0.95 + 0.09 * b)
+    low, high = (0.0, 0.1, 0.3, 0.6, 0.86, 1.0), (0.0, 0.05, 0.25, 0.5, 0.75, 0.92, 1.0)
+    U = [L * i / nu for i in range(nu + 1)]
+    for i in range(nu):
+        a, b = U[i], U[i + 1]; la, lb = lip(a), lip(b)
+        rows = [(-0.45, -0.45, v - 0.014, True)] + [(la * t, lb * t, v - 0.014, True) for t in low]
+        for (ya, yb, d, _), (za, zb, e, _) in zip(rows, rows[1:]): quad(k, 'mortar', [(a, d, ya), (b, d, yb), (b, e, zb), (a, e, za)], [tone(a, ya, 1), tone(b, yb, 1), tone(b, zb, 1), tone(a, za, 1)], (0, 1, 0))
+        quad(k, 'mortar', [(a, v - 0.014, la), (b, v - 0.014, lb), (b, v, lb + 0.012), (a, v, la + 0.012)], shade(mix(coat, damp, 0.5), 0.82), (0, 1, -1))      # (the coat's broken edge)
+        rows = [(la + 0.012 + (H - la - 0.012) * t, lb + 0.012 + (H - lb - 0.012) * t) for t in high]
+        for (ya, yb), (za, zb) in zip(rows, rows[1:]): quad(k, 'wall', [(a, v, ya), (b, v, yb), (b, v, zb), (a, v, za)], [tone(a, ya, 0), tone(b, yb, 0), tone(b, zb, 0), tone(a, za, 0)], (0, 1, 0))
+    chips = []
+    for j in range(lost):                                    # (a place where it has come away, small ones round it)
+        R = lambda *q: rnd(seed, 'lost', j, *q)
+        r, u, y = 0.1 + 0.22 * R('r'), 0.45 + (L - 0.9) * (j + 0.2 + 0.6 * R('u')) / lost, edge + (H - edge - 0.1) * R('y') ** 1.5
+        chips.append((u, y, r, 13, 1.5))
+        for q in range(4): t = 2 * math.pi * R('t', q); chips.append((u + math.cos(t) * r * (1.6 + R('d', q)) * 1.4, y + math.sin(t) * r * (1.3 + R('e', q)), 0.025 + 0.06 * R('s', q) ** 2, 7, 1.2))
+    for j, (u, y, r, m, wide) in enumerate(chips):
+        R = lambda q: rnd(seed, 'chip', j, q)
+        ring = [(min(L - 0.04, max(0.04, u + math.cos(2 * math.pi * q / m) * r * (0.6 + 0.75 * R(q)) * wide)), min(H - 0.02, max(0.03, y + math.sin(2 * math.pi * q / m) * r * (0.6 + 0.75 * R(q))))) for q in range(m)]
+        for q in range(m):
+            a, b = ring[q], ring[(q + 1) % m]; f = lambda p: shade(tone(*p, 1), 0.84 if p[1] > y + 0.2 * r else 1.03)
+            quad(k, 'mortar', [(u, v + 0.003, y), (a[0], v + 0.003, a[1]), (b[0], v + 0.003, b[1])], [tone(u, y, 1), f(a), f(b)], (0, 1, 0))
+    if seam:                                                 # (where two lengths of it meet: a groove with its edges broken)
+        quad(k, 'mortar', [(0, v + 0.004, -0.4), (0.022, v + 0.004, -0.4), (0.016, v + 0.004, H), (0, v + 0.004, H)], shade(damp, 0.6), (0, 1, 0))
+        quad(k, 'mortar', [(L - 0.018, v + 0.004, -0.4), (L, v + 0.004, -0.4), (L, v + 0.004, H), (L - 0.024, v + 0.004, H)], shade(damp, 0.62), (0, 1, 0))
+    quad(k, 'wall', [(0, -v, -0.45), (L, -v, -0.45), (L, -v, H), (0, -v, H)], shade(mix(coat, under, 0.4), 0.88), (0, -1, 0))
+    m = 8
+    for i in range(m):
+        a, b = L * i / m, L * (i + 1) / m; ys = [-0.45, 0.0, edge * 0.5, edge, edge + 0.12, H * 0.8, H]; f = lambda u, y, j: tone(u, max(0, y), j <= 2)
+        for j, (c, d) in enumerate(zip(ys, ys[1:])): quad(k, 'far', [(a, v - 0.02, c), (b, v - 0.02, c), (b, v - 0.02, d), (a, v - 0.02, d)], [f(a, c, j), f(b, c, j), f(b, d, j + 1), f(a, d, j + 1)], (0, 1, 0))
+    quad(k, 'far', [(0, -v, -0.45), (L, -v, -0.45), (L, -v, H), (0, -v, H)], shade(coat, 0.86), (0, -1, 0))
+
+
+def lime_cap(k, seed, L, T, y, deep, over, rise, col, dirt, every=0.0):
+    """A white cap over a wall from y up: a band `deep` high standing out by `over`, its top falling to both sides from a ridge."""
+    n, E, m = clouds((seed, 'cap'), L), T / 2 + over, round(L / 0.5)
+    c = lambda u, q: shade(mix(col, dirt, max(0.0, min(1.0, (n(u, q, 1) * 0.5 + n(u, q, 3) * 0.5 - 0.36) * 2.2))), 0.97 + 0.05 * n(u, q, 3))
+    for side in (1, -1):
+        for i in range(m):
+            a, b = L * i / m, L * (i + 1) / m
+            quad(k, 'wall', [(a, side * E, y), (b, side * E, y), (b, side * E, y + deep - 0.02), (a, side * E, y + deep - 0.02)], [shade(c(a, 1), 0.88), shade(c(b, 1), 0.88), c(b, 2), c(a, 2)], (0, side, 0))
+            quad(k, 'wall', [(a, side * E, y + deep - 0.02), (b, side * E, y + deep - 0.02), (b, side * (E - 0.02), y + deep), (a, side * (E - 0.02), y + deep)], c(a, 2), (0, side, 1))
+            quad(k, 'wall', [(a, side * (E - 0.02), y + deep), (b, side * (E - 0.02), y + deep), (b, 0, y + deep + rise), (a, 0, y + deep + rise)], [c(a, 3), c(b, 3), shade(c(b, 4), 0.95), shade(c(a, 4), 0.95)], (0, side * rise, E))
+        if over > 0.005: quad(k, 'wall', [(0, side * T / 2, y), (L, side * T / 2, y), (L, side * E, y), (0, side * E, y)], shade(dirt, 0.6), (0, 0, -1))
+        for i in range(round(L / every) if every else 0):
+            u = every * i; quad(k, 'mortar', [(u, side * (E + 0.002), y + 0.01), (u + 0.012, side * (E + 0.002), y + 0.01), (u + 0.012, side * (E + 0.002), y + deep - 0.02), (u, side * (E + 0.002), y + deep - 0.02)], shade(dirt, 0.6), (0, side, 0))
+    quad(k, 'far', [(0, E - 0.02, y), (L, E - 0.02, y), (L, E - 0.02, y + deep - 0.015), (0, E - 0.02, y + deep - 0.015)], mix(col, dirt, 0.25), (0, 1, 0))
+    for side in (1, -1): quad(k, 'far', [(0, side * (E - 0.02), y + deep - 0.015), (L, side * (E - 0.02), y + deep - 0.015), (L, 0, y + deep + rise - 0.02), (0, 0, y + deep + rise - 0.02)], mix(col, dirt, 0.2), (0, side * rise, E))
+
+
+def bot(k, i):                                               # (Lai: salmon wash over a worn grey foot, a pale cap)
+    old_wall(k, f'b{i}', 4.0, 2.5, 0.34, 0xe3b9a4, 0xcfa290, 0xb9ab9d, 0x938b81, 1.05, 0.5, lost=1); lime_cap(k, f'b{i}', 4.0, 0.34, 2.5, 0.06, 0.05, 0.07, 0xe8e2da, 0xb7aca1)
+def peach(k, i):                                             # (after the house: newly plastered, white cap)
+    old_wall(k, f'p{i}', 4.0, 2.1, 0.34, 0xe6c0a5, 0xdaae93, 0xc9b5a5, 0xa2988d, 0.24, 0.16); lime_cap(k, f'p{i}', 4.0, 0.34, 2.1, 0.07, 0.05, 0.07, 0xf2eee8, 0xcfc7be)
+def panel(k, i):                                             # (round the corner: panels of a pale pink wash flaking off, a deep white cap)
+    old_wall(k, f'n{i}', 4.0, 1.5, 0.4, 0xe8d0c8, 0xdab6ae, 0xbda99c, 0x938a81, 0.22, 0.34, lost=4, seam=True); lime_cap(k, f'n{i}', 4.0, 0.4, 1.5, 0.27, 0.035, 0.09, 0xf0ece6, 0xb9afa5, 2.0)
+def stub_of(k, H, T, deep, over, rise, col, cap):            # (where such a wall turns: a pillar's width of it between two bays)
+    e, y = T / 2 + 0.004, H + deep
+    k.box('wall', -0.16, 0.16, -e, e, -0.45, H, col); k.box('wall', -0.16, 0.16, -e - over, e + over, H, y, cap); k.box('far', -0.15, 0.15, -e + 0.01, e - 0.01, -0.45, H, col); k.box('far', -0.15, 0.15, -e - over + 0.01, e + over - 0.01, H, y - 0.01, cap)
+    for side in (1, -1): quad(k, 'wall', [(-0.16, side * (e + over), y), (0.16, side * (e + over), y), (0.16, 0, y + rise), (-0.16, 0, y + rise)], cap, (0, side * rise, e))
+
+
+def cobbles(k, L=2.0):
+    """The strip of small round stones along the wall's foot, v from 0 to 0.24: laid with the pavement's own slope."""
+    quad(k, 'stone', [(0, -0.05, 0.03), (L, -0.05, 0.03), (L, 0.24, 0.006), (0, 0.24, 0.006)], 0x8a8076, (0, 0, 1))
+    for r in range(3):
+        n = 17
+        for i in range(n):
+            f = lambda q: rnd('cob', r, i, q)
+            u, v, a, b = (i + 0.5 * (r % 2) + 0.25 + 0.2 * f('u')) * L / n, 0.045 + r * 0.078 + 0.012 * (f('v') - 0.5), 0.05 + 0.014 * f('a'), 0.034 + 0.01 * f('b')
+            y, c = 0.026 - 0.1 * v, shade(STONES[int(f('c') * len(STONES))], 0.92 + 0.22 * f('s'))
+            V = [(u + math.cos(q * math.pi / 3 + f('t')) * a, v + math.sin(q * math.pi / 3 + f('t')) * b, y - 0.01) for q in range(6)] + [(u, v, y + 0.03 + 0.016 * f('h'))]
+            k.parts['stone'].append(('smooth', (V, [(q, (q + 1) % 6, 6) for q in range(6)], [(V[q][0] + V[(q + 1) % 6][0] - 2 * u, V[q][1] + V[(q + 1) % 6][1] - 2 * v, 0.09) for q in range(6)]), c))
+
+
+LEAVES = [0x7c9450, 0x8a9f5a, 0x6c8447, 0x99aa66, 0x627a42, 0x839656]
+
+
+def vine(k, seed, L=4.0, least=0.32, most=0.85, start=False):
+    """Creeper lying over a wall's top (y = 0) and hanging down its street side: leaves of a hand's width over a dark body, its lower
+    edge in tongues. As thick at both ends as every other one; `start`: it comes from nothing."""
+    n = clouds(seed, L); T = 0.21; k.low = -9.0
+    k.floor = [[(-1, -T + 0.04, 0), (L + 1, -T + 0.04, 0), (L + 1, T - 0.04, 0), (-1, T - 0.04, 0)], [(-1, T - 0.04, 0), (L + 1, T - 0.04, 0), (L + 1, T - 0.04, -2.5), (-1, T - 0.04, -2.5)]]      # (what shades it is the wall it lies on)
+    grow = lambda u: min(1.0, (u / 2.2) ** 0.7) if start else 1.0
+    hang = lambda u: grow(u) * least + grow(u) * (most - least) * max(0.0, min(1.0, 1.5 * n(u, 0, 0.75) - 0.35 + 0.5 * (n(u, 3, 2.5) - 0.5)))
+    bulge = lambda u, t: grow(u) * (0.05 + 0.13 * n(u, t * 2, 1.5) + 0.17 * n(u, 7, 0.75))
+    def at(u, t):
+        """t from 0 (behind the wall) over its top (0.4) to 1, the lower edge."""
+        b, h = bulge(u, t), hang(u)
+        if t < 0.2: return (u, -T - b * 0.6, -0.35 + t * 5 * (0.35 + b * 0.5))
+        if t < 0.55: q = (t - 0.2) / 0.35; return (u, -T - b * 0.6 + q * (2 * T + 1.5 * b), 0.06 + (0.1 + b) * math.sin(math.pi * (0.25 + 0.6 * q)))
+        q = (t - 0.55) / 0.45; return (u, T + b * (0.9 - 0.55 * q), 0.06 + (0.1 + b) * 0.45 - q * (h + 0.1))
+    nu, ts = 14, (0.0, 0.2, 0.38, 0.55, 0.7, 0.85, 1.0)
+    for i in range(nu):
+        a, b = L * i / nu, L * (i + 1) / nu
+        for s, t in zip(ts, ts[1:]):
+            q = [at(a, s), at(b, s), at(b, t), at(a, t)]
+            c = lambda u, w: shade(mix(LEAVES[2], LEAVES[1], n(u, w * 3 + 5, 2.5)), 0.72 + 0.4 * n(u, w * 3, 1.5) - 0.18 * (w > 0.95))
+            out = (0, (q[0][2] - q[3][2]) if s >= 0.55 else (0.0 if s >= 0.2 else -1.0), (q[3][1] - q[0][1]) if s >= 0.2 else 0.0)
+            quad(k, 'far', q, [c(a, s), c(b, s), c(b, t), c(a, t)], out)
+            quad(k, 'mortar', [(u, v * 0.96, y - 0.012) for u, v, y in q], [shade(x, 0.62) for x in (c(a, s), c(b, s), c(b, t), c(a, t))], out)
+    R = random.Random(repr((seed, 'leaves')))
+    for j in range(760):
+        u, t = L * R.random(), 0.16 + 0.88 * R.random() ** 0.85
+        if grow(u) < R.random() * 0.9: continue
+        x, v, y = at(u, min(t, 1.0)); y -= max(0, t - 1) * 0.6
+        # its way out from the body, the tip hanging down and a little to a side
+        f = max(0.0, min(1.0, (t - 0.25) / 0.45)); N = (R.uniform(-0.35, 0.35), 0.25 + 0.85 * f, 0.95 - 0.8 * f)
+        l = math.sqrt(sum(q * q for q in N)); N = tuple(q / l for q in N)
+        side = R.uniform(-0.8, 0.8); D = (side, 0.45 * (1 - f), -1.0 * f - 0.15)
+        d = sum(a * b for a, b in zip(D, N)); D = tuple(a - b * d for a, b in zip(D, N)); l = math.sqrt(sum(q * q for q in D)) or 1; D = tuple(q / l for q in D)
+        W_ = (N[1] * D[2] - N[2] * D[1], N[2] * D[0] - N[0] * D[2], N[0] * D[1] - N[1] * D[0])
+        s, o = R.uniform(0.06, 0.1), R.uniform(0.0, 0.06)
+        P = lambda along, across, up: tuple(c + D[i] * along * s + W_[i] * across * s + N[i] * (up * s + o) for i, c in enumerate((x, v, y)))
+        a, b, c, e = P(-0.75, 0, 0), P(0.0, 0.8, -0.18), P(1.15, 0, -0.1), P(0.0, -0.8, -0.18)
+        col = shade(LEAVES[R.randrange(len(LEAVES))], 0.86 + 0.3 * R.random() - (0.12 if t > 0.95 else 0))
+        k.parts['leaf'].append(('quads', [[a, b, c]], [shade(col, 0.82), col, shade(col, 1.1)], N)); k.parts['leaf'].append(('quads', [[a, c, e]], [shade(col, 0.82), shade(col, 1.1), shade(col, 0.95)], N))
+
+
+# ------------------------------------------------------------------ Vallikraavi's wall below the flats: level panels between square posts, each a step higher up the hill
+GRANITE = [0x8a878b, 0x7e7c82, 0x949094, 0x86827f, 0x79777d]
+
+
+def ashlar(k, u0, u1, v0, v1, y0, y1, seed, c=0.014):
+    col = shade(GRANITE[int(rnd(seed, 'g') * len(GRANITE))], 0.94 + 0.14 * rnd(seed, 'h'))
+    bar(k, u0 + 0.004, u1 - 0.004, v0, v1, y0 + 0.004, y1 - 0.004, col, c, 'stone')
+
+
+def granite_bay(k, L=2.6, H=0.72, T=0.36):                   # (y = 0.72 its panel's top: laid by that height, its foot in the ground)
+    k.low = UNDER
+    k.box('mortar', 0.01, L - 0.01, -T / 2 + 0.012, T / 2 - 0.012, -0.55, H - 0.005, 0x68656a)
+    for r, (y0, y1) in enumerate(((-0.55, -0.02), (-0.02, 0.32), (0.32, H - 0.1))):
+        us = [0.0, *((0.95, 1.82) if r % 2 else (0.6, 1.4, 2.05)), L]
+        for i, (a, b) in enumerate(zip(us, us[1:])): ashlar(k, a, b, -T / 2, T / 2, y0, y1, ('gb', r, i))
+    for i in range(2): bar(k, i * L / 2 + 0.003, (i + 1) * L / 2 - 0.003, -T / 2 - 0.05, T / 2 + 0.05, H - 0.1, H, shade(0xa19da0, 0.96 + 0.07 * i), 0.018, 'stone')
+    k.box('far', 0, L, -T / 2 + 0.01, T / 2 - 0.01, -0.55, H - 0.1, 0x858287); k.box('far', 0, L, -T / 2 - 0.04, T / 2 + 0.04, H - 0.1, H - 0.01, 0xa09c9f)
+
+
+def granite_post(k, W_=0.66, H=1.4):                         # (y = 1.4 under its cap)
+    e = W_ / 2; k.low = UNDER
+    k.box('mortar', -e + 0.014, e - 0.014, -e + 0.014, e - 0.014, -0.6, H, 0x68656a)
+    ys = [-0.6, 0.0, 0.4, 0.74, 1.08, H]
+    for r, (a, b) in enumerate(zip(ys, ys[1:])):
+        if r % 2: ashlar(k, -e, e, -e, e, a, b, ('gp', r), 0.018)
+        else: q = 0.08 * (1 if r % 4 else -1); ashlar(k, -e, q, -e, e, a, b, ('gp', r, 0), 0.018); ashlar(k, q, e, -e, e, a, b, ('gp', r, 1), 0.018)
+    bar(k, -e - 0.06, e + 0.06, -e - 0.06, e + 0.06, H, H + 0.1, 0xa19da0, 0.022, 'stone')
+    T = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; q = e + 0.035
+    for i in range(4):
+        a, b = T[i], T[(i + 1) % 4]; k.parts['stone'].append(('quads', [[(a[0] * q, a[1] * q, H + 0.1), (b[0] * q, b[1] * q, H + 0.1), (0, 0, H + 0.2)]], 0xa6a2a5, (a[0] + b[0], a[1] + b[1], 4)))
+    far_post(k, W_, H, 0x858287, 0xa09c9f, 0.05)
+
+
+# ------------------------------------------------------------------ the painted board fence round the green at Veski and Kuperjanovi (street view of June 2026: narrow upright boards under a flat rail)
+def rust_boards(k, L=2.0, H=1.15):
+    col = 0xc4673c; at, w = spread(L, 0.1)
+    for i, u in enumerate(at):
+        f = lambda q: rnd('rb', i, q); c = shade(mix(col, 0xa85a3c, 0.5 * f('m')), 0.93 + 0.14 * f('s')); y0 = 0.045 + 0.018 * f('y')
+        for a, b, p, q in ((y0, 0.2, 0.74, 0.9), (0.2, H - 0.08, 0.96, 1.0), (H - 0.08, H, 1.0, 0.86)):      # (splashed with earth at the foot, in the rail's shade on top)
+            for v, o in ((0.022, 1), (0.0, -1)): quad(k, 'wood', [(u + 0.005, v, a), (u + w - 0.005, v, a), (u + w - 0.005, v, b), (u + 0.005, v, b)], [shade(c, p)] * 2 + [shade(c, q)] * 2, (0, o, 0))
+        for s, o in ((u + 0.005, -1), (u + w - 0.005, 1)): quad(k, 'wood', [(s, 0.0, y0), (s, 0.022, y0), (s, 0.022, H), (s, 0.0, H)], shade(c, 0.66), (o, 0, 0))
+        if i % 2 == 0:
+            for y in (0.3, 0.92): turned(k, [(0.006, 0.0215), (0.006, 0.0245), (0.0001, 0.025)], 5, 0x7d4a38, u + w / 2, y, to='metal', axis='v')
+    for y in (0.3, 0.92): bar(k, 0, L, -0.045, 0.0, y - 0.045, y + 0.045, shade(col, 0.72), 0.005, 'wood')
+    bar(k, 0.002, L - 0.002, -0.055, 0.05, H, H + 0.034, shade(col, 0.98), 0.007, 'wood')
+    bar(k, -0.045, 0.045, -0.135, -0.045, -0.35, H, shade(col, 0.7), 0.006, 'wood', along='y')
+    for i in range(5):
+        a, b = L * i / 5, L * (i + 1) / 5; c = shade(col, 0.93 + 0.05 * rnd('rbf', i)); quad(k, 'far', [(a, 0.012, 0.04), (b, 0.012, 0.04), (b, 0.012, H), (a, 0.012, H)], [shade(c, 0.84)] * 2 + [c] * 2, (0, 1, 0))
+    quad(k, 'far', [(0, 0.008, 0.04), (L, 0.008, 0.04), (L, 0.008, H), (0, 0.008, H)], shade(col, 0.85), (0, -1, 0)); k.box('far', 0, L, -0.05, 0.045, H, H + 0.03, shade(col, 1.0))
+
+
+def rust_corner(k):
+    bar(k, -0.06, 0.06, -0.06, 0.06, -0.3, 1.2, 0xb95f38, 0.008, 'wood', along='y'); k.box('far', -0.055, 0.055, -0.055, 0.055, -0.3, 1.19, 0xb95f38)
+
+
+def grass_foot(k, L=2.0):
+    """Uncut grass along a fence's foot, v 0 to 0.3: tufts of blades, a dandelion here and there."""
+    R = random.Random('grass foot')
+    for j in range(46):
+        u, v = L * R.random(), 0.02 + 0.26 * R.random() ** 1.5; h0 = (0.24 - 0.4 * v) * R.uniform(0.6, 1.25)
+        for q in range(3):
+            a, w = R.uniform(0, 2 * math.pi), 0.012; du, dv = math.cos(a), math.sin(a); s = h0 * R.uniform(0.7, 1.1); lean = s * R.uniform(0.15, 0.5)
+            c = mix(0x7d9a4c, 0x9aa75c, R.random()); A, B, C = (u - dv * w, v + du * w, -0.02), (u + dv * w, v - du * w, -0.02), (u + du * lean, v + dv * lean, s)
+            for o in (1, -1): k.parts['leaf'].append(('quads', [[A, B, C]], [shade(c, 0.6), shade(c, 0.6), shade(c, 1.12)], (du * o, dv * o, 0.6)))
+    for j in range(3): turned(k, [(0.0001, 0.0), (0.02, 0.004), (0.022, 0.012), (0.0001, 0.018)], 6, 0xe8c64a, 0.3 + 0.62 * j + 0.3 * R.random(), 0.2 * R.random() + 0.1, to='leaf')
+
+
+def banner(k):
+    """A painted cloth tied to the fence: a yellow house before hills and a blue sky, a pale label (nothing to read on it)."""
+    U, Y = 1.2, (0.12, 1.08); v = 0.05
+    def on(u0, u1, y0, y1, col, d=0.0): quad(k, 'leaf', [(u0, v + d, y0), (u1, v + d, y0), (u1, v + d, y1), (u0, v + d, y1)], col, (0, 1, 0))
+    n = 8
+    for i in range(n):
+        a, b = -U + 2 * U * i / n, -U + 2 * U * (i + 1) / n; f = lambda u: 0.68 + 0.09 * math.sin(u * 3.1 + 0.7) + 0.04 * math.sin(u * 7)
+        quad(k, 'leaf', [(a, v, f(a)), (b, v, f(b)), (b, v, Y[1]), (a, v, Y[1])], [0xbfd9ea, 0xbfd9ea, 0x86b6dc, 0x86b6dc], (0, 1, 0))
+        quad(k, 'leaf', [(a, v, Y[0]), (b, v, Y[0]), (b, v, f(b)), (a, v, f(a))], [0x8fae5c, 0x99b566, 0xd9c26c, 0xcdb95f], (0, 1, 0))
+    on(0.42, 1.04, 0.2, 0.82, 0xe3b344, 0.002); k.parts['leaf'].append(('quads', [[(0.36, v + 0.003, 0.82), (1.1, v + 0.003, 0.82), (0.73, v + 0.003, 1.03)]], 0xa3543a, (0, 1, 0)))
+    for u in (0.52, 0.8): on(u, u + 0.14, 0.5, 0.68, 0x5d7488, 0.004); on(u, u + 0.14, 0.26, 0.42, 0x5d7488, 0.004)
+    on(-0.62, 0.22, 0.2, 0.66, 0xb9e0df, 0.002)
+    for i, w in enumerate((0.6, 0.42, 0.68, 0.36)): on(-0.54, -0.54 + w, 0.55 - i * 0.095, 0.585 - i * 0.095, 0x4f8f97, 0.004)
+    for u, y in ((-1.02, 0.42), (-0.86, 0.36), (-0.75, 0.46)): on(u, u + 0.05, y - 0.16, y, 0x4d5a3a, 0.003); on(u - 0.03, u + 0.08, y - 0.02, y + 0.12, 0x6d8c46, 0.004)
+    for a, b in ((-U, -U + 0.02), (U - 0.02, U)): on(a, b, *Y, 0xf0ece4, 0.003)
+    for y in Y: on(-U, U, y - 0.01, y + 0.012, 0xf0ece4, 0.003)
+    quad(k, 'far', [(-U, v - 0.005, Y[0]), (U, v - 0.005, Y[0]), (U, v - 0.005, Y[1]), (-U, v - 0.005, Y[1])], [0xa8b468, 0xc9b05c, 0xa9c4d2, 0x9cc3dc], (0, 1, 0))
+
+
 WALLP, POSTP, FENCEP, STEEL = ('stone', 'mortar', 'brick', 'wall', 'far'), ('stone', 'mortar', 'brick', 'wall', 'far'), ('wood', 'metal', 'wall', 'stone'), ('metal',)
+LEAFP, RUSTP = ('leaf', 'mortar', 'far'), ('wood', 'metal', 'far')
 E, K = (2.10, 0.62), (2.10, 0.62)
 UNITS = [
     *[(f'garden{i}', 6.0, lambda k, i=i: wall(k, f'e{i}', 6.0, *E, 'emajoe'), WALLP) for i in range(3)], ('gardenstub', 0, lambda k: stub(k, *E, 'emajoe'), WALLP),
     *[(f'kroon{i}', 6.0, lambda k, i=i: wall(k, f'k{i}', 6.0, *K, 'kroon'), WALLP) for i in range(3)], ('kroonstub', 0, lambda k: stub(k, *K, 'kroon'), WALLP),
-    ('low0', 3.0, lambda k: wall(k, 'l0', 3.0, 0.95, 0.45, 'low'), WALLP), ('lowstub', 0, lambda k: stub(k, 0.95, 0.45, 'low'), WALLP),
+    
     ('beam', 1.0, beam, STEEL), ('beamjoint', 0, beam_joint, STEEL), ('beampost', 0, beam_post, STEEL), ('beamend', 0, beam_end, STEEL),
     *[(f'arch{i}', 4.0, lambda k, i=i: arches(k, f'a{i}'), WALLP) for i in range(2)], ('archend', 0, arch_end, WALLP),
-    *[(f'salmon{i}', 4.0, lambda k, i=i: salmon(k, f's{i}'), WALLP) for i in range(3)], ('whiteWall', 4.0, white_wall, WALLP),
+    ('whiteWall', 4.0, white_wall, WALLP),
     ('whiteBase', 2.0, white_base, FENCEP), ('whiteRail', 2.0, white_rail, FENCEP), ('iron', 2.4, iron, FENCEP), ('cream', 2.0, cream, FENCEP), ('green', 1.5, green, FENCEP),
     ('dark', 2.0, dark, FENCEP), ('wave', 2.4, wave, FENCEP), ('greenBoard', 2.0, green_board, FENCEP), ('holes', 2.4, holes, FENCEP), ('board', 2.0, board, FENCEP),
     ('grey', 2.0, grey, FENCEP), ('solid', 2.0, solid, FENCEP), ('black', 2.2, black, FENCEP), ('rail', 2.0, low_rail, FENCEP),
     ('laiRail', 2.0, lai_rail, FENCEP), ('laiGreen', 2.0, lai_green, FENCEP), ('laiGreenEnd', 0, lai_green_end, POSTP), ('plinthRail', 2.0, plinth_rail, FENCEP), ('stonePost', 0, stone_post, POSTP), ('pierBrick', 0, pier_brick, POSTP), ('pierStone', 0, pier_stone, POSTP), ('pierWhite', 0, pier_white, POSTP), ('pierPost', 0, pier_post, POSTP), ('laiBoards', 2.0, lai_boards, FENCEP), ('laiPicket', 1.6, lai_picket, FENCEP),
     ('baerIron', 2.0, baer_iron, FENCEP), ('baerBoards', 2.4, baer_boards, FENCEP), ('katPicket', 2.0, kat_picket, FENCEP), ('katBoard', 2.0, kat_board, FENCEP),
     ('pickets', 1.2, pickets, FENCEP), ('boards', 1.2, boards, FENCEP), ('irons', 1.2, irons, FENCEP), ('isle', 0, isle, POSTP),
+    *[(f'bot{i}', 4.0, lambda k, i=i: bot(k, i), WALLP) for i in range(3)], *[(f'peach{i}', 4.0, lambda k, i=i: peach(k, i), WALLP) for i in range(2)], *[(f'panel{i}', 4.0, lambda k, i=i: panel(k, i), WALLP) for i in range(3)],
+    ('peachstub', 0, lambda k: stub_of(k, 2.1, 0.34, 0.07, 0.05, 0.07, 0xe2b697, 0xeae5de), WALLP), ('panelstub', 0, lambda k: stub_of(k, 1.5, 0.4, 0.27, 0.035, 0.09, 0xdcc2b9, 0xe4ded7), WALLP),
+    ('cobbles', 2.0, cobbles, WALLP), *[(f'vine{i}', 4.0, lambda k, i=i: vine(k, f'v{i}'), LEAFP) for i in range(3)], ('vineStart', 4.0, lambda k: vine(k, 'v9', start=True), LEAFP),
+    ('graniteBay', 2.6, granite_bay, WALLP), ('granitePost', 0, granite_post, WALLP),
+    ('rustBoards', 2.0, rust_boards, RUSTP), ('rustCorner', 0, rust_corner, RUSTP), ('grassFoot', 2.0, grass_foot, LEAFP), ('banner', 0, banner, LEAFP),
 ]
 
 if __name__ == '__main__':

@@ -148,11 +148,13 @@ for (const [x, z] of stops) {
       if (!plain && rigid) for (const [box, side] of [[lo, 0], [hi, 1]]) box.splice(0, 3, ...[0, 1, 2].map((k) => { const all = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => { const q = [c & 1 ? L1[0] : L0[0], c & 2 ? L1[1] : L0[1], c & 4 ? L1[2] : L0[2]]; return e[k] * q[0] + e[k + 4] * q[1] + e[k + 8] * q[2] + e[k + 12]; }); return side ? Math.max(...all) : Math.min(...all); }));
       const rec = { name: r.name, line: r.line, n, marks: r.marks, lo, hi, why: why || (moved ? 'moved' : plain || rigid ? null : 'placed'), matrix: plain ? null : e.map((v) => +v.toFixed(7)), grain: m.material?.userData?.grain || null, side: m.material?.side };
       if (!rec.why) {
-        let col = g.attributes.color?.array || C;
+        // (the card's colours may be slim ones, four 16-bit figures a corner: src/world/slim.js)
+        const c4 = g.attributes.color, slim = c4 && (c4.itemSize !== 3 || !(c4.array instanceof Float32Array));
+        let col = c4 ? (slim ? Float32Array.from({ length: c4.count * 3 }, (_, i) => c4.getComponent((i / 3) | 0, i % 3)) : c4.array) : C;
         if (r.corner) { const all = col; col = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) col[i] = all[r.corner[Math.floor(i / 3)] * 3 + i % 3]; rec.calls = r.calls; rec.sums = r.sums; }
         else {
           // (a city whose colours are softened as a piece is added: the sums are of the colours it was made with)
-          let off = false; for (let i = 0; i < col.length && !off; i += 31) off = col[i] !== r.raw[i];
+          let off = false; for (let i = 0; i < col.length && !off; i += 31) off = Math.abs(col[i] - r.raw[i]) > 2e-5;
           if (off) { const s = [0, 0, 0, 0]; for (let i = 0; i < n; i++) { const w = ((Math.floor(i / 36) * 40503) & 65535) / 65536 - 0.5; for (let c = 0; c < 3; c++) { s[c] += P[i * 3 + c] * w; s[3] += r.raw[i * 3 + c] * w; } } rec.sums = { n, s }; }
         }
         // the ground under it, half a metre apart (a metre where it is wide)
@@ -160,13 +162,28 @@ for (const [x, z] of stops) {
         const nx = Math.ceil((hi[0] + 2 - x0) / st) + 1, nz = Math.ceil((hi[2] + 2 - z0) / st) + 1;
         if (nx * nz < 1.2e6) { const H = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = W.heightAt(x0 + i * st, z0 + j * st); rec.ground = [x0, z0, st, nx, nz]; rec.H = b64(H); }
         // the map's houses within its box (their walls and roofs as the squares keep them)
-        const T = [];
+        // (but for a house a place has hidden or cut to model it itself: the white house on Kuperjanovi's corner lost its rounded corner's
+        // windows behind the map's own square one, 23 Dec 2026; the same choice of an entry as buildingGeometrySteps in src/world/scenery.js)
+        const T = [], gone = (s) => {
+          const key = `${s.sx}_${s.sz}`, own = s.vec?.colours || [], hand = W.walls?.sectors?.[key] || [], extra = W.walls?.extra?.[key] || {}, by = new Map(), { nv, buf, offset } = s.buildings;
+          const add = (l, i, e) => { const at = by.get(l[i]) || []; by.set(l[i], at); at.push({ x: l[i + 1] * 0.1, z: l[i + 2] * 0.1, ...e }); };
+          for (let i = 0; i < hand.length; i += 4) add(hand, i, extra[i / 4]);
+          for (let i = 0; i < own.length; i += 4) if (!(by.get(own[i]) || []).some((e) => Math.hypot(e.x - own[i + 1] * 0.1, e.z - own[i + 2] * 0.1) < 30)) add(own, i, {});
+          const kind = new Uint8Array(buf, offset + nv * 12, nv), base = new Int16Array(buf.slice(offset + nv * 13, offset + nv * 15));
+          return (t, q) => {
+            const x = (q[0] + q[3] + q[6]) * 0.05 / 3, z = (q[2] + q[5] + q[8]) * 0.05 / 3;
+            let e = null, best = 1e18;
+            for (const k of by.get(base[t]) || []) { const d = (k.x - x) ** 2 + (k.z - z) ** 2; if (d < best && !(k.reach && d > k.reach * k.reach)) { best = d; e = k; } }
+            return !!e && !!(e.hide || e.cut?.(s.x0 + x, s.z0 + z, Math.max(q[1], q[4], q[7]) * 0.01, Math.min(q[1], q[4], q[7]) * 0.01, kind[t]));
+          };
+        };
         for (const s of W.sectors.values()) {
           if (!s.buildings?.nv || s.x1 < lo[0] - 1 || s.x0 > hi[0] + 1 || s.z1 < lo[2] - 1 || s.z0 > hi[2] + 1) continue;
           const { nv, buf, offset } = s.buildings, q = new Int16Array(buf.slice(offset, offset + nv * 6));
           const x0 = (lo[0] - 1 - s.x0) / 0.05, x1 = (hi[0] + 1 - s.x0) / 0.05, z0 = (lo[2] - 1 - s.z0) / 0.05, z1 = (hi[2] + 1 - s.z0) / 0.05;
           for (let t = 0; t < nv * 3; t += 9) {
             if (Math.max(q[t], q[t + 3], q[t + 6]) < x0 || Math.min(q[t], q[t + 3], q[t + 6]) > x1 || Math.max(q[t + 2], q[t + 5], q[t + 8]) < z0 || Math.min(q[t + 2], q[t + 5], q[t + 8]) > z1) continue;
+            if ((s.goneOf ||= gone(s))(t / 3, q.subarray(t, t + 9))) continue;
             for (let c = 0; c < 9; c += 3) T.push(s.x0 + q[t + c] * 0.05, q[t + c + 1] * 0.01, s.z0 + q[t + c + 2] * 0.05);
           }
         }

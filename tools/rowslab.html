@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- The bays that run along Tartu's streets as Blender made them (public/data/tartu/bake/rows.bin, tools/tartu/blender/rows.py)
      alone under the evening's light, for tuning the script. On the dev server: /tools/rowslab.html?row=garden0,garden1,garden2
-     (unit names, end to end; several rows: `row=` again, 4 m behind one another) &far=1 the walls' simple form &black=1 whole white
+     (unit names, end to end; `a+b@2.6,0.2`: b set down with a, that high and that far out; several rows: `row=` again, 4 m behind one another,
+     its cells parted by ; where there is such a comma) &far=1 the walls' simple form &black=1 whole white
      pieces in a dark brown &view=x,y,z,tx,ty,tz &fov=45 -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;background:#c9b9c4;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
 import * as THREE from 'three';
@@ -19,15 +20,15 @@ const file = await loadUnits(q.get('url') || '/data/tartu/bake/rows.bin');
 const GRAIN = { stone: 'stone', mortar: 'stone', wall: 'concrete', wood: 'wood' }, plain = () => new THREE.MeshLambertMaterial({ vertexColors: true }), mats = {};
 let z = 0;
 for (const row of q.getAll('row')) {
-  let x = 0;
-  for (const n of row.split(',')) {
-    const L = file.head.units[n].kinds, all = file.head.units[n].pieces;
+  let x = 0, last = 0;
+  for (const cell of row.split(/[;+]/.test(row) ? ';' : ',')) for (const [i, it] of cell.split('+').entries()) {
+    const [n, at = '0,0'] = it.split('@'), [up, out = 0] = at.split(',').map(Number), L = i ? 0 : file.head.units[n].kinds, all = file.head.units[n].pieces;
+    if (i === 0) x += last; if (i === 0) last = L;
     for (const p in all) {
       if ((p === 'far') !== (q.get('far') === '1') && all.far) continue;
       const g = tinted(file, n, { [p]: q.get('black') ? 0x7a5a48 : 0xffffff }), m = new THREE.Mesh(GRAIN[p] ? metreUV(g, GRAIN[p]) : g, mats[p] ||= GRAIN[p] ? grainy(plain(), GRAIN[p]) : plain());
-      m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; scene.add(m);
+      m.position.set(x, up, z + out); m.castShadow = m.receiveShadow = true; scene.add(m);
     }
-    x += L;
   }
   z -= 4;
 }

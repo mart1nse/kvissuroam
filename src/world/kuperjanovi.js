@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { Parts, BOX } from '../race/landmarks.js';
 import { setHouseColours } from './streetkit.js';
+import { TOOME_PREVIEW } from '../city.js';
+import { came } from './tartu/bare.js';
 import { jobs } from '../jobs.js';
 
 // the four walls from the LOD2 model (game x, z): north along Kuperjanovi, west towards the junction
@@ -251,6 +253,10 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
+      if (TOOME_PREVIEW) {                                              // (Blender's stands there, tools/tartu/blender/kuperjanovi5.py, unless its file did not come)
+        if (came.kuperjanovi5) built = true;
+        if (came.kuperjanovi5 !== false) return;
+      }
       if ([N[0], N[1], S[0], S[1]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'kuperjanovi'); }
     },
   };

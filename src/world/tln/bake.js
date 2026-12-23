@@ -16,6 +16,8 @@ import { grainy } from '../grain.js';
 import { TILES, askTiles, tileToSend, tiled, tilesReady } from '../tiles.js';
 import { grassTex } from '../streetkit.js';
 import { cardOnlyAttrs } from '../cardonly.js';
+import { WIRE } from '../partkit.js';
+import { thinFade } from '../thinfade.js';
 import { DATA } from '../../city.js';
 
 const asked = new Map();
@@ -86,6 +88,9 @@ export function bakeMat(part, kind = '') {
   // (a thin floor laid over paving: in front of it at any angle)
   else if (part === 'floor') m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'concrete');
   else if (part === 'lawn') m = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex() });
+  // (thin painted lines on the ground: gone with distance, thinfade.js; welded mesh and goal nets: a sheet whose wires the program leaves)
+  else if (part === 'line') m = thinFade(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  else if (part === 'mesh' || part === 'twine') m = woven(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), part);
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   // (a glass tower's wall: windows with rooms behind them, a picture in its own colours, all of it mirroring)
   else if (part === 'panes') { m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part); m.userData.glassWin = true; }
@@ -96,8 +101,22 @@ export function bakeMat(part, kind = '') {
   return m;
 }
 
+const NO_SHADOW = new Set(['glass', 'net', 'lamp', 'line', 'mesh', 'twine']);
+// a sheet of wires, its uv in metres (the garden fences' own way: partkit.js WEAVE): panels of upright wires every 5 cm and a level one every
+// 20 ('mesh'), or a net of 10 cm squares ('twine'); each wire a pixel wide at least and as much fainter, the sheet gone by 70 m
+const woven = (m, part) => {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n  varying vec3 vWire;').replace('#include <project_vertex>', '#include <project_vertex>\n  vWire = vec3(uv, -mvPosition.z);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n  varying vec3 vWire;${WIRE}`).replace('#include <color_fragment>', `#include <color_fragment>
+      { float w = ${part === 'mesh' ? 'max(wire(vWire.x, 0.05, 0.005), wire(vWire.y, 0.2, 0.009))' : 'max(wire(vWire.x, 0.1, 0.006), wire(vWire.y, 0.1, 0.006))'};
+        if (w * (1.0 - smoothstep(34.0, 70.0, vWire.z)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.94 + 0.04) discard; }`);
+  };
+  m.customProgramCacheKey = () => `woven ${part}`;
+  return m;
+};
+
 const settle = (m, { shadows = false, within = 0, beyond = 0, name = '' }, part) => {
-  m.castShadow = shadows && part !== 'glass' && part !== 'net' && part !== 'lamp'; m.receiveShadow = part !== 'lamp';
+  m.castShadow = shadows && !NO_SHADOW.has(part); m.receiveShadow = part !== 'lamp';
   if (within) m.userData.within = within;
   if (beyond) m.userData.beyond = beyond;
   m.userData.ahead = true;                                       // (its buffers go to the card before it is first drawn: warm.js)

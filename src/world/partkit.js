@@ -18,12 +18,13 @@ const VERT = `
   flat varying vec3 vPCol; flat varying float vLit; varying vec2 vShadeAt; varying float vGone; varying vec3 vPP;`;
 // A sheet of netting or of thin bars (tools/prn/blender/fences.py WEAVES), for a kit that says `weave`: the wires' share of
 // each pixel (each line drawn at least a pixel wide and as much fainter), left out by a screen pattern, gone by 60 m
-const WEAVE = `
-        flat varying float vWeave;
+export const WIRE = `
         float wire(float p, float period, float w) {
           float d = max(fwidth(p), 1e-5), dw = min(max(w, d), period * 0.5), g = abs(fract(p / period + 0.5) - 0.5) * period;
           return mix(1.0 - smoothstep(dw * 0.5 - d * 0.5, dw * 0.5 + d * 0.5, g), 1.0, smoothstep(0.5, 1.0, d / period)) * clamp(w / dw, 0.0, 1.0);
         }`;
+const WEAVE = `
+        flat varying float vWeave;${WIRE}`;
 const WOVEN = `
         if (vWeave > 0.5) {
           float wv = vWeave > 2.5 ? wire(vPP.x, 0.125, 0.018) : vWeave > 1.5 ? max(wire(vPP.x + vPP.y, 0.075, 0.0045), wire(vPP.x - vPP.y, 0.075, 0.0045)) : max(wire(vPP.x, 0.05, 0.005), wire(vPP.y, 0.2, 0.009));

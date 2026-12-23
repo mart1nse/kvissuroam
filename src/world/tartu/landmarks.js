@@ -12,7 +12,7 @@ import { cardOnly } from '../cardonly.js';
 import { grainy, metreUV } from '../grain.js';
 import { slim } from '../slim.js';
 import { noteWall } from '../houseskin.js';
-import { wallOf } from '../streetkit.js';
+import { leafyPlants, wallOf } from '../streetkit.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { BARE, came } from './bare.js';
@@ -35,7 +35,14 @@ export const PLACES = [
   // and poster stand are src/race/playtech.js's
   { file: 'playtech', a: [1590.75, 3127.25], b: [1613.55, 3104.05], y: 9.0, near: 560 },
   { file: 'seb', a: [1547.35, 3168.25], b: [1572.65, 3147.95], y: 9.3, near: 560 },
-  { file: 'vanemuise', a: [1473.52, 3229.62], b: [1547.4, 3168.3], y: 16, near: 560 },                     // the stone wall up the street beside SEB (STONE there, its first 96 m)
+  // the stone wall up Vanemuise beside SEB (vanemuise.py), on the map's own line from end to end, whose plain block is left out of the
+  // drawing (vaneWallHide); each stretch has its stones round near the car and flat past that
+  { file: 'vanemuise', a: [1452.7, 3246.9], b: [1547.4, 3168.3], y: 16, near: 560, fine: 55,
+    // what grows behind it and hangs over its cap from 21 to 62 m up the street: [along from a, up, out, width, height, turn, green]
+    bushes: Array.from({ length: 30 }, (_, i) => {
+      const f = (k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1, s = 21 + 1.4 * i + 0.8 * f(1);
+      return [123.07 - s, 0.5 + (s - 20) * 0.071 + 0.2 * f(2), -0.35 - 1.1 * f(3), 1.7 + 1.0 * f(4), 1.0 + 0.8 * f(5), 6.28 * f(6), 0.66 + 0.24 * f(7)];
+    }) },
   // the Catholic church on Veski and the villa beside it, measured from the 2024 laser flight (katoliku.py, veski5.py); the
   // churchyard's wall and gate and all that a car meets there are src/world/katoliku2.js's
   { file: 'katoliku', a: [669.742, 2611.647], b: [691.03, 2617.202], y: 29.0, near: 700 },
@@ -47,7 +54,9 @@ export const PLACES = [
   { file: 'lai34', a: [1312.7, 2456.45], b: [1294.32, 2463.31], y: 3.3, near: 320 },
 ];
 
-const GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick', lime: 'brick' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)
+export const vaneWallHide = (a) => Math.abs(a[0] - 1452.7) < 0.5 && Math.abs(a[1] - 3246.9) < 0.5;       // (createWalls' `hide`)
+
+const GRAIN = { wall: 'concrete', stone: 'stone', mortar: 'stone', brick: 'brick', lime: 'brick' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)
 
 export function createLandmarks(scene, world, { shadows = true, places = PLACES, dir = 'tartu' } = {}) {
   const skip = world.signSkip;
@@ -59,7 +68,7 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
     for (const [s, d0, d1, way] of p.ends || []) noteWall({ ...wallOf(way > 0 ? at(s, d1) : at(s, d0), way > 0 ? at(s, d0) : at(s, d1), 0), glassy: true });
     for (const [x0, z0, x1, z1, y] of BARE[p.file] || []) noteWall({ ...wallOf([x0, z0], [x1, z1], y), glassy: true });
     const [x, z] = at(L / 2, 0);
-    return { ...p, x, z, yaw: Math.atan2(nx, nz), built: false };
+    return { ...p, at, x, z, yaw: Math.atan2(nx, nz), built: false };
   });
 
   function* build(p) {
@@ -72,11 +81,13 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
     for (const [name, make] of [
       ['wall', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
       ['stone', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone')],
+      ['mortar', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone')],
       ['brick', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
       ['lime', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
       ['glass', () => Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } })],
       ['lit', () => new THREE.MeshBasicMaterial({ vertexColors: true })],
     ]) {
+      if (p.fine && name === 'stone') { yield* nearAndFar(p, file, group, make()); continue; }
       const parts = [];
       for (const unit in file.head.units) { if (file.head.units[unit].pieces[name]) parts.push(tinted(file, unit, { [name]: 0xffffff })); if (jobs.late()) yield; }
       if (!parts.length) continue;
@@ -94,8 +105,30 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
     group.position.set(p.x, p.y, p.z); group.rotation.y = p.yaw;
     group.name = `landmark ${p.file}`;
     scene.add(group);
+    if (p.bushes) {
+      const green = still(new THREE.Group()), plants = leafyPlants(green, shadows);
+      for (const [s, y, d, w, h, turn, g] of p.bushes) { const [x, z] = p.at(s, d); plants.bush(x, p.y + y, z, w, h, turn, [g * 0.9, g, g * 0.86]); }
+      const im = plants.finish();
+      if (im) { im.userData.within = 260; scene.add(green); }
+    }
     p.group = group; came[p.file] = true;
     spent(url);
+  }
+
+  // a mesh a unit: `stone` as near as p.fine metres (a phone 0.6 of it), `far` past that, which throws the shadow of both (`casts`, src/still.js)
+  function* nearAndFar(p, file, group, mat) {
+    const near = p.fine * (shadows ? 1 : 0.6);
+    for (const unit in file.head.units) {
+      const pair = ['stone', 'far'].map((piece) => { const g = tinted(file, unit, { [piece]: 0xffffff }); metreUV(g, 'stone'); slim(g); return g; });
+      pair[0].computeBoundingSphere(); pair[1].boundingSphere = pair[0].boundingSphere.clone();
+      pair.forEach((g, far) => {
+        const m = new THREE.Mesh(g, mat);
+        m.receiveShadow = shadows; m.castShadow = shadows && !!far;
+        if (far) { m.userData.beyond = near; m.userData.casts = true; } else m.userData.within = near;
+        cardOnly(g); group.add(m);
+      });
+      yield;
+    }
   }
 
   return {

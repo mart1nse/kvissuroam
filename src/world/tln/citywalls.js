@@ -9,14 +9,17 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { centreMarksData } from './centre.js';
 import { vabaCityWall } from './vabaduseblend.js';
-import { TLN_PREVIEW } from '../../city.js';
+import { remastered } from './remaster.js';
 
 const H = 11, T = 2.0, RIDGE = 1.3, EAVE = 0.3, SINK = 1.5;
 const MID = [-5750, 2750], NEAR = 1300;
 
-// The map's wall goes round the outside of Kiek in de Kök as well, a metre of it out through the tower's face up to half its height, its
-// shingles in shreds round it: there it only stops a car, as before, and is not drawn (23 Dec 2026)
-const inTower = (x, z) => TLN_PREVIEW && Math.hypot(x + 5933.37, z - 3227.34) < 11.2;
+// Behind ?fin=1 the wall is Blender's, each stretch at its measured height (tools/tln/blender/citywall.py, 23 Dec 2026): here it only
+// stops a car then, as before, and is not drawn. The great arch over Suur-Kloostri street, which the map leaves open, stands on two piers.
+const FINE = remastered('muur-nunna');
+const GATE = [[-5882.63, 2702.38], [-5881.63, 2712.91]];
+// And the street goes through the gate tower at the foot of Pikk jalg, as it does in life: the map's house there was shut
+const THROUGH = { x: -5855.28, z: 2895.33, yaw: 0.669, hx: 7, hz: 1.75 };
 const solidOf = (x0, z0, x1, z1, ux, uz, len) => ({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: Math.atan2(-uz, ux), hx: len / 2, hz: T / 2 });
 
 export function createCityWalls(scene, world, material) {
@@ -55,7 +58,7 @@ export function createCityWalls(scene, world, material) {
         for (let t = 0.25; t < 1; t += 0.25) gmin = Math.min(gmin, world.heightAt(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t));
         const f0 = gmin - SINK, t0 = g0 + H, t1 = g1 + H;
         const gys = [g0, g1];
-        if (inTower((x0 + x1) / 2, (z0 + z1) / 2)) { solids.push(solidOf(x0, z0, x1, z1, ux, uz, l + e)); count++; continue; }
+if (FINE) { solids.push(solidOf(x0, z0, x1, z1, ux, uz, l + e)); count++; continue; }
         for (const sd of [1, -1]) {
           const ox = nx * sd * T / 2, oz = nz * sd * T / 2;
           // a face of the wall
@@ -78,6 +81,13 @@ export function createCityWalls(scene, world, material) {
         count++;
         if (jobs.late()) yield;
       }
+    }
+    if (FINE) {
+      world.addFree([THROUGH]);
+      yield;
+      for (const [x, z] of GATE) solids.push({ x, z, yaw: -1.477, hx: 0.9, hz: T / 2 });
+      for (let i = 0; i < solids.length; i += 80) { yield; world.addSolids(solids.slice(i, i + 80)); }
+      return;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

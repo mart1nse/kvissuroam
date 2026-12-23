@@ -24,7 +24,10 @@ neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` be
 8. `ground.py`: the flight's black shadows and white yards out of the town's ground photo, and the yards' paving, gravel and earth into the
    squares. Then 6 again (and `overview-small.py`).
 9. The houses, kerbs, fences and plants by the city's own tools with `CITY=<town>` (`tools/tartu/README.md`, last section).
-10. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front, KEVILI's grain terminal; `src/world/rongu/marks.js`).
+10. `highways.py <town> look OUT`, then `highways.py <town> write` (its head has every field of `<town>-highways.json`): the highways as wide as their
+   tarmac is and with their own paint, read off the photo straightened along them, for the national map counts gravel shoulders and bus bays
+   as road and the game painted four lanes on two. After 5 and 9, and again after either was run again; a second run changes nothing.
+11. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front, KEVILI's grain terminal; `src/world/rongu/marks.js`).
 
 The game reads the town's folder in `src/world/attached.js`, `data.js`, `terrain.js` (the far photo) and `bigmap.js`; the towns' names are in `TOWN_OF`
 (`src/city.js`) and in `tools/vite-vectors.mjs` (the far ground's heights packed).

@@ -37,6 +37,7 @@ AREAS = {
     'audru': ('prn/', ['audru', 'audrurx'], None, 6, 22.0),                             # Pärnu: the circuit and its rallycross
     'ermland': ('', ['ermland'], None, 3, 8.0),                                       # Tartu: the ERM jump's landing ground
     'ahvenisto': ('hml/', ['ahvenisto'], None, 6, 22.0),                               # Hämeenlinna: the Ahvenisto circuit
+    'tapacross': ('tln/', ['tapacross'], None, 6, 12.0),                               # Tapa's autocross track (its floor alone, no plants)
     'drag': ('', ['dragpath'], None, 6, 22.0),                                         # Tartu: the Ülenurme drag strip (open
                                                                                        # airfield: no wood, the field litter alone)
 }

@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from houses import PVC, chimney, corners, flat, gable, grey_roof, hips, mid, ribs, sheetroof, stoop  # noqa: F401  (its first lines find Tallinn's tools)
+from houses import PVC, Polygon, chimney, corners, flat, gable, grey_roof, hips, mid, ribs, sheetroof, stoop, unary_union  # noqa: F401  (its first lines find Tallinn's tools)
 import mapdata as M
 import parts
 import place
@@ -510,6 +510,246 @@ def ringtee():
     k.shade(1.2, 24, 0.75); PL.save({'maja': k})
 
 
-ALL = ('pollu8', 'oigeusu', 'bussijaam', 'ringtee')
+# ------------------------------------------------------------------ Ambla maantee 12: the school. A frame of its own (s along the long wing's street side from
+# its south-west corner, t inwards): the four storey wing, the hall block across it with tall windows, the old gym and its links, and the new sports
+# hall with its dark stair block and foyer, which the map does not have. Walls in panels of cream, sand, brown and near black.
+SO, SD, SN = (15374.88, 2737.68), (0.8020, -0.5973), (-0.5973, -0.8020)
+def SL(s, t): return (SO[0] + SD[0] * s + SN[0] * t, SO[1] + SD[1] * s + SN[1] * t)
+
+
+def kool():
+    X, Z = 15388.0, 2698.0; G = 50.35; PL = place.Place('tapa-kool', (X, Z), G); k = Kit(PL.y0, 77)
+    CR, SA, BR, DK, WH, FR = 0xf0e4cd, 0xe2d0ab, 0xcf9268, 0x4a454c, 0xf3f1ec, 0xf2f0ea; FELT, PUR = 0x5c5a60, 0x6a68a8
+    def front(p, q, top, col, seed, **o): f = PL.front(k, SL(*p), SL(*q), top, col, cut=False, proud=0.02, seed=seed, lit=o.pop('lit', 0.14), part='plaster', **o); f.zones.append((0.0, f.L, f.y0, 50.75, 0xa9a39b, 'concrete')); return f
+    def win(f, s, w, y0, y1, n=3, **o): f.win(s, w, y0, y1, **{**dict(panes=(n, 1), frame=FR, fw=0.05, mull=0.05, bar=0.05, depth=0.13, sill=0xdad6cd, curtain=False), **o})
+    def rect(s0, s1, t0, t1): return Polygon([SL(s0, t0), SL(s1, t0), SL(s1, t1), SL(s0, t1)])
+    def join(*r): return unary_union([q.buffer(0.02, join_style=2) for q in r])
+    def bays(f, s, cols, y0, y1):                                 # (panels: a joint of shade between two colours, the wall's own where they are alike)
+        for i, c in enumerate(cols):
+            if c != f.col: f.zones.insert(0, (s[i], s[i + 1], y0, y1, c, 'plaster'))
+        for q in s[1:-1]: f.box('plaster', q - 0.02, q + 0.02, 0, 0.012, y0, y1 - 0.1, dim(f.col, 0.8), 'bt')
+    ROWS = ((61.45, 63.1), (57.85, 59.5), (54.25, 55.9), (51.05, 51.8))
+
+    # the long wing: fourteen bays to the street, a dark one in their middle; its yard side with a stair at the far end
+    f = front((0, 0), (60.24, 0), 63.95, CR, 1); st = 60.24 / 14; C = [CR, BR, CR, SA, CR, CR, CR, BR, CR, CR, CR, CR, BR, SA]
+    bays(f, [i * st for i in range(15)], C, f.y0, 63.95); f.zones += [(6 * st + 0.75, 7 * st - 0.75, a, b, DK, 'plaster') for a, b in ((50.8, 51.05), (51.8, 54.25), (55.9, 57.85), (59.5, 61.45), (63.1, 63.7))]; f.ys += [51.05, 51.8, 63.7]
+    for i in range(14):
+        for y0, y1 in ROWS: win(f, (i + 0.5) * st, 2.7, y0, y1)
+    [f.pipe(s, 51.0, 63.8, 0xcfc9bd, 0.05) for s in (st, 5 * st, 9 * st, 13 * st)]; f.done()
+    f = front((48.8, 11.45), (7.66, 11.45), 64.1, CR, 2); st = f.L / 10; bays(f, [i * st for i in range(11)], [CR, CR, BR, CR, BR, CR, CR, CR, BR, CR], f.y0, 64.1)
+    for i in range(10):
+        for y0, y1 in ROWS[:3]: win(f, (i + 0.5) * st, 2.5, y0, y1)
+    f.door(3.5 * st, 1.8, 50.45, 52.7, col=0x8a8784, leaves=2, kind='glass'); f.done()
+    f = front((0, 6.3), (0, 0), 63.95, BR, 3)
+    for y0, y1 in ROWS[:3]: win(f, 2.0, 1.2, y0, y1, 2)
+    f.done(); f = front((60.24, 0), (60.24, 14.58), 64.2, BR, 4); f.done()
+    f = front((60.24, 14.58), (48.8, 14.58), 63.8, WH, 5); [win(f, 5.5, 2.4, y0, y1) for y0, y1 in ROWS[:3]]; f.done(); f = front((48.8, 14.58), (48.8, 11.45), 63.8, WH, 6); f.done()
+    flat(k, PL, join(rect(0, 60.24, 0, 11.45), rect(48.8, 60.24, 11.45, 14.58)), 64.2, FELT, 0x8f8a88, lip=0.2, vents=[(*SL(s, t), 0.9, 0.9, 0.9, 0) for s, t in ((12.0, 6.2), (31.0, 6.0))])
+    for p, q in (((47.4, 7.1), (56.4, 7.1)), ((56.4, 7.1), (56.4, 11.4)), ((56.4, 11.4), (47.4, 11.4)), ((47.4, 11.4), (47.4, 7.1))): f = PL.front(k, SL(*p), SL(*q), 67.4, 0xb9bdc4, cut=False, proud=0.0, seed=7, part='metal'); f.y0 = 63.6; f.yg = lambda s: 60.0; f.done()
+    flat(k, PL, rect(47.4, 56.4, 7.1, 11.4), 67.45, FELT, 0x9a9896, lip=0.15); u, v = PL.uv(SL(46.6, 9.0)); k.lathe('metal', u, v, [(0.55, 64.0), (0.55, 65.9), (0.75, 65.95), (0.75, 66.4), (0.1, 66.6)], 0xd2d4d6, 12)
+
+    # the hall block: tall windows of the assembly hall over two storeys, a dark stair bay, sand and brown panels, its roof in two heights
+    T1, T0 = 67.55, 65.95; f = front((-10.1, 43.36), (-10.1, 6.33), T1, SA, 10); L = f.L; sb = [0, 4.95, 9.55, 14.15, 18.75, 23.95, 27.2, 32.4, 33.7, L]
+    bays(f, sb, [BR, SA, SA, SA, SA, DK, SA, BR, SA], f.y0, T1)
+    for i, s in enumerate((2.6, 7.2, 11.8, 16.4, 21.0, 25.6, 29.9)):
+        w = 2.3 if i != 5 else 1.9; win(f, s, 1.2, 66.2, 66.65, 2, sill=None)
+        if i: win(f, s, 1.7, 60.9, 64.9, 2, trans=0.24)
+        else: win(f, s, 2.0, 63.95, 65.0, 3); win(f, s, 2.0, 60.9, 63.3, 3, trans=0.24)
+        win(f, s, w, 57.2, 59.2, 3, trans=0.24); win(f, s, w, 53.3, 55.3, 3, trans=0.24)
+        win(f, s, w * 0.8, 50.75, 51.6, 3)
+    for y in np.arange(52.1, 66.0, 1.9): win(f, 33.05, 0.7, y, y + 1.0, 1); win(f, 35.4, 1.5, y, y + 1.0, 2)
+    f.done()
+    f = front((7.66, 43.4), (-10.1, 43.36), [(0, T0), (6.9, 66.3), (6.9, 67.3), (17.8, T1)], BR, 11); f.zones += [(12.9, 16.0, 50.75, T1, SA, 'plaster')]
+    for y in np.arange(51.4, 65.5, 1.9): win(f, 9.2, 0.7, y, y + 1.05, 1)
+    f.done()
+    f = front((-10.1, 6.33), (7.66, 6.33), [(0, T1), (10.9, T1), (10.9, 66.3), (17.76, T0)], 0xe9c19c, 12); win(f, 4.2, 2.9, 56.0, 64.4, 3, trans=0.5, tone=0x3a3f4a, frame=0x4a4a50)
+    for y0, y1 in ROWS[:3]: win(f, 8.6, 1.5, y0, y1, 2)
+    f.done()
+    f = front((7.66, 6.33), (7.66, 43.4), T0, CR, 13); st = f.L / 9; bays(f, [i * st for i in range(10)], [CR, CR, BR, CR, CR, CR, BR, CR, BR], f.y0, T0)
+    for i in range(1, 9):
+        for y0, y1 in ((63.2, 64.9), (59.6, 61.3), (56.0, 57.7), (52.5, 54.2)):
+            if i == 8: win(f, (i + 0.5) * st, 1.4, y0 + 0.3, y1, 2)
+            else: win(f, (i + 0.5) * st, 1.9, y0, y1, 2)
+    f.done(); f = PL.front(k, SL(0.8, 6.33), SL(0.8, 43.38), T1, 0xcfc4ae, cut=False, proud=0.0, seed=14); f.y0 = 65.8; f.yg = lambda s: 60.0; f.done()
+    flat(k, PL, rect(-10.1, 0.8, 6.33, 43.38), T1 + 0.12, FELT, 0x8f8a88, lip=0.18, vents=[(*SL(-4.5, t), 0.8, 0.6, 1.0, 0.64) for t in (36.0, 40.2)]); flat(k, PL, rect(0.8, 7.66, 6.33, 43.38), 66.1, FELT, 0x8f8a88, lip=0.16, vents=[(*SL(2.0, t), 0.9, 0.7, 1.1, 0.64) for t in (25.0, 31.0, 37.0)])
+    for t in (20.0, 23.5): u, v = PL.uv(SL(5.2, t)); k.lathe('metal', u, v, [(0.42, 65.9), (0.42, 67.1), (0.6, 67.15), (0.6, 67.5), (0.1, 67.7)], 0xd2d4d6, 12)
+    u, v = PL.uv(SL(-6.0, 39.0)); k.tube('metal', [(u, v, 67.4), (u, v, 72.2)], 0.035, 0xb9bcbe, 5)
+    # the low entrance at its south corner, the links to the gym
+    f = front((-10.1, -6.19), (0, -6.18), 55.75, 0xf1e2cc, 15); win(f, 2.6, 2.4, 51.9, 52.6, 3); f.door(7.2, 1.9, 51.0, 53.3, col=0x6f6a68, leaves=2, kind='glass'); f.box('concrete', 5.4, 9.2, 0, 2.6, 49.9, 51.0, 0xb9b3a8, ''); [f.box('concrete', 5.4, 9.2, 2.6 + 0.32 * i, 2.92 + 0.32 * i, 49.9, 50.85 - 0.15 * i, 0xb3ada2, '') for i in range(4)]; f.done()
+    f = front((-10.1, 6.33), (-10.1, -6.19), 55.75, 0xe2d0ab, 16); win(f, 3.5, 2.6, 52.6, 53.9); f.box('metal', 7.6, 10.6, 0.02, 0.06, 53.1, 54.6, 0x8f8a88, ''); f.done(); f = front((0, -6.18), (0, 0), 55.75, SA, 17); f.done()
+    flat(k, PL, rect(-10.1, 0, -6.19, 6.33), 55.85, FELT, 0x77747a, lip=0.22)
+    f = front((13.5, 49.8), (-0.28, 49.8), 54.0, 0xe3dccf, 18); f.door(1.6, 1.1, 50.5, 52.6, col=0x8d5b4c, leaves=1); win(f, 5.6, 1.5, 51.5, 52.6, 2); win(f, 9.6, 1.5, 51.5, 52.6, 2); f.done()
+    f = front((-0.28, 49.8), (-0.28, 43.36), 54.0, 0xe3dccf, 19); win(f, 3.2, 1.5, 51.5, 52.6, 2); f.done(); flat(k, PL, rect(-0.28, 13.5, 43.36, 49.8), 54.08, FELT, 0x6d6a70, lip=0.2)
+    for p, q in (((13.5, 47.0), (7.7, 47.0)), ((7.7, 47.0), (7.7, 42.3)), ((7.7, 42.3), (13.5, 42.3))): f = front(p, q, 56.0, 0xe6ddcb, 20); f.done()
+    flat(k, PL, rect(7.7, 13.5, 42.3, 47.0), 56.05, FELT, 0xd8d2c6, lip=0.35)
+    # the old gym: brick columns of brown and sand to the road, high windows to the yard over its low side
+    f = front((39.6, 56.88), (13.52, 56.88), 59.05, SA, 21); st = f.L / 7; bays(f, [i * st for i in range(8)], [SA, BR, SA, SA, SA, BR, SA], f.y0, 59.05)
+    for i in range(7):
+        if i not in (3,): win(f, (i + 0.5) * st, 1.9, 54.3, 56.9, 3, trans=0.5)
+    f.done(); f = front((13.5, 56.86), (13.5, 42.3), 59.05, SA, 22)
+    for i in range(12): a = math.pi * i / 6; f.box('metal', 5.0 + 1.35 * math.cos(a) - 0.12, 5.0 + 1.35 * math.cos(a) + 0.12, 0, 0.04, 56.2 + 1.35 * math.sin(a) - 0.12, 56.2 + 1.35 * math.sin(a) + 0.12, 0x5a4f4a, '')      # (the clock's twelve marks)
+    f.done(); f = front((39.6, 36.0), (39.6, 56.88), [(0, 53.4), (6.2, 54.0), (6.2, 59.05), (20.88, 59.05)], SA, 23); f.done()
+    f = front((13.5, 42.3), (39.6, 42.3), 59.05, CR, 24); st = f.L / 9; f.zones += [(st, 2 * st, f.y0, 59.05, 0xe6b48c, 'plaster'), (7 * st, 8 * st, f.y0, 59.05, 0xe6b48c, 'plaster')]
+    for i in range(9):
+        if i != 4: win(f, (i + 0.5) * st, 2.1, 55.0, 57.0)
+    f.box('plaster', 4.3 * st, 4.7 * st, 0, 0.4, 54.0, 59.6, CR, 'b'); f.done()
+    flat(k, PL, rect(13.5, 39.6, 42.3, 56.88), 59.15, FELT, 0x8f8a88, lip=0.18, vents=[(*SL(s, t), 1.0, 0.9, 0.7, 0.64) for s, t in ((18.0, 52.5), (35.0, 53.0), (18.0, 47.0), (35.0, 47.5))])
+    f = front((9.35, 36.0), (39.6, 36.0), 53.4, WH, 25); [win(f, s, 1.6, 51.7, 52.5, 3) for s in (2.6, 11.5, 20.5, 24.0)]; win(f, 7.0, 1.6, 51.5, 52.6, 3); f.door(15.4, 1.0, 50.45, 52.55, col=0x7d3a3a, leaves=1); f.zones.append((5.6, 8.4, 50.75, 53.4, 0xe6b48c, 'plaster')); f.door(28.0, 2.2, 50.45, 52.9, col=0x7d3a3a, leaves=2, kind='panel'); f.done()
+    f = front((9.35, 42.3), (9.35, 36.0), [(0, 54.0), (6.3, 53.4)], WH, 26); f.done()
+    q = [PL.uv(SL(*p)) for p in ((9.2, 35.8), (39.7, 35.8), (39.7, 42.3), (9.2, 42.3))]; k.face('concrete', [(*q[0], 53.42), (*q[1], 53.42), (*q[2], 54.02), (*q[3], 54.02)], FELT, (0, 0, 1)); k.face('metal', [(*q[0], 53.27), (*q[1], 53.27), (*q[1], 53.42), (*q[0], 53.42)], 0x8f8a88, (-SN[0], -SN[1], 0))
+    PL.house(4967, 15382.0, 2708.5, CR, hide=True); PL.houses[-1]['reach'] = 62
+
+    # the sports hall: white boxes, bands of dark windows in threes, a glass foot behind blue columns, a bowed roof with skylights
+    E = 64.3; SW_, SE_, TS, TN = 48.3, 73.6, 23.9, 66.4; bow = lambda s: E + 1.05 * (1 - ((s - (SW_ + SE_) / 2) / ((SE_ - SW_) / 2)) ** 2); cut_ = [(SE_ - SW_) * i / 8 for i in range(9)]
+    f = front((SE_, TS), (SE_, TN), E, WH, 30, lit=0.0); w3 = lambda s, y0, y1, w=1.55, n=3, g=0.16: [win(f, s + w / 2 + (w + g) * i, w, y0, y1, 1, tone=0x3d4350, frame=0x55565e, sill=None) for i in range(n)]
+    [w3(6.4 + 5.8 * i, 59.2, 61.2) for i in range(5)]; [w3(6.4 + 5.8 * i, 55.0, 56.9) for i in range(3)]
+    f.cut(24.0, 35.4, 50.3, 53.3, None, 0, 1.6)
+    for i in range(18): f.quad('glass', [(6.35 + 1.966 * i, -1.6, 50.7), (8.24 + 1.966 * i, -1.6, 50.7), (8.24 + 1.966 * i, -1.6, 53.3), (6.35 + 1.966 * i, -1.6, 53.3)], 0x3c424e, (*f.n, 0))
+    f.quad('metal', [(6.3, -1.62, 50.2), (41.7, -1.62, 50.2), (41.7, -1.62, 53.3), (6.3, -1.62, 53.3)], 0x55565e, (*f.n, 0)); f.quad('concrete', [(6.3, 0, 50.42), (41.7, 0, 50.42), (41.7, -1.6, 50.42), (6.3, -1.6, 50.42)], 0xb9b5ad, (0, 0, 1))
+    for i in range(7): u, v, _ = f.P(6.6 + 5.8 * i, -0.25, 0); k.tube('metal', [(u, v, 50.2), (u, v, 53.35)], 0.16, PUR, 9)
+    f.done()
+    f = front((SE_, TN), (SW_, TN), [(c, bow(SE_ - c)) for c in cut_], WH, 31, lit=0.0); [win(f, s, 1.1, y, y + 1.3, 1, tone=0x3d4350, frame=0x55565e, sill=None) for s, y in ((3.0, 53.4), (8.6, 53.4), (14.4, 53.4), (8.6, 58.5))]; f.door(22.6, 2.2, 50.5, 53.0, col=0x4a4a52, leaves=2, kind='panel'); f.done()
+    f = front((SW_, TS), (SE_, TS), [(c, bow(SW_ + c)) for c in cut_], WH, 32); f.done(); f = PL.front(k, SL(SW_, TN), SL(SW_, TS), E, WH, cut=False, proud=0.0, seed=33); f.y0 = 61.5; f.yg = lambda s: 55.0; f.done()
+    for i in range(8):
+        a, b = SW_ + cut_[i], SW_ + cut_[i + 1]; q = [(*PL.uv(SL(s, t)), bow(s) + 0.02) for s, t in ((a, TS - 0.1), (b, TS - 0.1), (b, TN + 0.1), (a, TN + 0.1))]; k.face('concrete', q, 0x8d8b8e, (0, 0, 1), lit=True)
+        for t, o in ((TS - 0.1, -1), (TN + 0.1, 1)): q = [(*PL.uv(SL(s, t)), bow(s) + d) for s, d in ((a, 0.06), (b, 0.06), (b, -0.16), (a, -0.16))]; k.face('metal', q, 0x4f4d53, (SN[0] * o, SN[1] * o, 0))
+    for s, o in ((SW_ - 0.08, -1), (SE_ + 0.08, 1)): p, q = PL.uv(SL(s, TS)), PL.uv(SL(s, TN)); k.face('metal', [(*p, E - 0.2), (*q, E - 0.2), (*q, E + 0.16), (*p, E + 0.16)], 0x4f4d53, (SD[0] * o, SD[1] * o, 0))
+    for s, t in ((60.9, 33.0), (59.2, 39.0), (62.6, 39.0), (59.2, 45.0), (62.6, 45.0), (59.2, 51.0), (62.6, 51.0), (60.9, 57.0)):          # (the skylights: a white curb, a milky dome)
+        e = Kit(PL.y0, 3); y = bow(s); e.box('metal', -1.1, 1.1, -0.75, 0.75, y - 0.1, y + 0.45, 0xe4e4e2, 'bt')
+        for i in range(6): a, b = (math.pi * j / 6 for j in (i, i + 1)); e.face('milk', [(-1.1, -0.75 * math.cos(a), y + 0.45 + 0.42 * math.sin(a)), (1.1, -0.75 * math.cos(a), y + 0.45 + 0.42 * math.sin(a)), (1.1, -0.75 * math.cos(b), y + 0.45 + 0.42 * math.sin(b)), (-1.1, -0.75 * math.cos(b), y + 0.45 + 0.42 * math.sin(b))], 0xf1f4f4, (0, -math.cos((a + b) / 2), math.sin((a + b) / 2)))
+        [e.face('milk', [(g_ * 1.1, 0.75 * math.cos(math.pi * j / 6), y + 0.45 + 0.42 * math.sin(math.pi * j / 6)) for j in q], 0xe6eaea, (g_, 0, 0)) for g_ in (-1, 1) for q in ((0, 1, 5, 6), (1, 2, 4, 5), (2, 3, 4))]
+        lay(k, e, PL.uv(SL(s, t)), SN)
+    # its lower strip to the yard, round its south end; the dark stair block; the foyer
+    A0, A1 = 20.0, 62.3; f = front((43.8, A1), (43.8, A0), 62.0, WH, 34, lit=0.0); [w3(10.2 + 5.95 * i, 57.4, 59.2) for i in range(4)]; [win(f, 16.6 + 3.05 * i, 2.5, 54.7, 55.5, 2, tone=0x3d4350, frame=0x55565e, sill=None) for i in range(6)]
+    f.zones.append((39.4, 41.6, 50.75, 62.0, DK, 'plaster')); f.door(5.0, 2.0, 50.4, 52.7, col=0x4a4a52, leaves=2, kind='panel'); f.done()
+    f = front((SW_, A1), (43.8, A1), 62.0, WH, 35); f.done(); f = front((43.8, A0), (58.7, A0), 62.0, WH, 36); win(f, 12.6, 1.6, 57.3, 58.3, 2, tone=0x3d4350, frame=0x55565e, sill=None); f.done()
+    flat(k, PL, join(rect(43.8, SW_, A0, A1), rect(SW_, 58.7, A0, TS)), 62.1, 0x6b696e, 0x55535a, lip=0.35)
+    BK = 0x44424a; f = front((58.7, 12.7), (71.5, 12.7), 64.3, BK, 37, lit=0.0); f.box('metal', 9.0, 11.6, 0.0, 0.05, 60.3, 62.2, 0xb9bcc2, '')
+    for s in (5.6, 6.1): f.box('metal', s - 0.02, s + 0.02, 0.1, 0.14, 60.0, 64.6, 0xc4c5c6, '')
+    [f.box('metal', 5.6, 6.1, 0.1, 0.13, y, y + 0.03, 0xc4c5c6, '') for y in np.arange(60.3, 64.6, 0.32)]; f.done(); f = front((58.7, TS), (58.7, 12.7), 64.3, BK, 38); f.done()
+    f = front((71.5, 12.7), (71.5, TS), 64.3, BK, 39, lit=0.3); [win(f, 1.2 + 1.75 * i, 1.5, y, y + 1.7, 1, tone=0x353b47, frame=0x33333a, sill=None) for i in range(6) for y in (55.4, 60.2)]; f.zones.append((0, f.L, f.y0, 54.6, WH, 'plaster')); f.done()
+    flat(k, PL, rect(58.7, 71.5, 12.7, TS), 64.4, 0x77757a, 0x4a484f, lip=0.45)
+    for s in (62.6, 67.0): u, v = PL.uv(SL(s, 19.0)); k.lathe('metal', u, v, [(0.6, 63.8), (0.6, 65.5), (0.8, 65.55), (0.8, 66.0), (0.62, 66.2), (0.1, 66.25)], 0xe2e4e5, 14)
+    f = front((64.0, -2.5), (71.5, -2.5), 60.1, WH, 40); e = Kit(PL.y0, 5); text(e, 'TAPA GÜMNAASIUM', 0, 0, 0, 0.34, 0x5c5a68, part='metal'); lay(k, e, f.P(3.75, 0.03, 0)[:2], f.d, 52.0); f.done()
+    f = front((64.0, 0.4), (64.0, -2.5), 60.1, WH, 41); f.done()
+    f = front((60.24, 0.4), (64.0, 0.4), 60.1, BK, 42, lit=0.5)                                      # (the way in: three storeys of glass set back beside the white box, a blue column)
+    for j, (y0, y1) in enumerate(((53.4, 56.2), (56.5, 59.4))): [win(f, 0.75 + 1.13 * i, 1.0, y0, y1, 1, tone=0x353b47, frame=0x33333a, sill=None) for i in range(3)]
+    f.door(1.9, 2.4, 50.55, 53.0, col=0x5a5a62, leaves=2, kind='glass', light=0.8); f.done(); u, v, _ = f.P(0.35, 2.3, 0); k.tube('metal', [(u, v, 50.0), (u, v, 60.0)], 0.2, PUR, 10)
+    q = [PL.uv(SL(*p)) for p in ((60.24, -2.4), (64.0, -2.4), (64.0, 0.5), (60.24, 0.5))]; k.face('plaster', [(*p, 59.55) for p in q], 0xd8d5cf, (0, 0, -1)); k.face('plaster', [(*q[0], 59.55), (*q[1], 59.55), (*q[1], 60.1), (*q[0], 60.1)], BK, (-SN[0], -SN[1], 0)); k.face('plaster', [(*q[0], 59.55), (*q[3], 59.55), (*q[3], 60.1), (*q[0], 60.1)], BK, (-SD[0], -SD[1], 0))
+    a = [(*PL.uv(SL(s, t)), 50.52) for s, t in ((60.3, -4.2), (71.5, -4.2), (71.5, 0.4), (60.3, 0.4))]; k.face('concrete', a, 0xb5b0a6, (0, 0, 1)); [k.face('concrete', [a[i], a[j], (*a[j][:2], 49.7), (*a[i][:2], 49.7)], 0xa8a298, o) for i, j, o in ((0, 1, (-SN[0], -SN[1], 0)), (1, 2, (*SD, 0)), (3, 0, (-SD[0], -SD[1], 0)))]
+    f = front((71.5, -2.5), (71.5, 12.7), 60.1, BK, 43, lit=0.4); f.zones += [(0.0, 0.7, f.y0, 60.1, BK, 'plaster'), (0.7, 2.2, f.y0, 60.1, 0xd99a66, 'wood'), (3.4, f.L, f.y0, 54.4, WH, 'plaster')]
+    [win(f, 3.5 + 1.75 * i, 1.55, y, y + 1.8, 1, tone=0x353b47, frame=0x33333a, sill=None) for i in range(7) for y in (55.2, 57.8)]; win(f, 8.6, 7.0, 51.6, 53.2, 5, tone=0x3d4350, frame=0x55565e, sill=None); f.box('wood', 0.7, 2.2, 0, 0.35, f.y0, 60.1, 0xd99a66, 'b'); f.done()
+    flat(k, PL, join(rect(60.24, 71.5, 0.0, 12.7), rect(60.24, 71.5, -2.5, 0.0)), 60.2, 0x77757a, 0x4a484f, lip=0.4, vents=[(*SL(66.0, 6.0), 1.0, 1.0, 0.8, 0.64)])
+    def solid(s0, s1, t0, t1, top): c = SL((s0 + s1) / 2, (t0 + t1) / 2); PL.block(c[0], c[1], math.atan2(SD[1], SD[0]), s1 - s0, t1 - t0, 49.6, top)
+    solid(SW_, SE_, TS, TN, 64.8); solid(43.8, SW_, A0, A1, 61.8); solid(SW_, 58.7, A0, TS, 61.8); solid(58.7, 71.5, 12.7, TS, 64.0); solid(60.24, 71.5, -2.5, 12.7, 59.8)
+    k.shade(1.3, 24, 0.75); PL.save({'maja': k})
+
+
+# the school's sports field: a lawn of plastic grass with its lines, the red track round it, the ball court in its end, goals, four masts of
+# lamps, the tall fence of welded mesh along the road, the shed, and the ice rink's boards behind. A frame of its own: a along the field (towards
+# the school), b across it (away from the road), its nought in the middle circle.
+def staadion():
+    import shapely
+    X, Z = 15274.5, 2761.5; EA, EB = (0.8080, -0.5892), (0.5892, 0.8080); W = lambda a, b: (X + EA[0] * a + EB[0] * b, Z + EA[1] * a + EB[1] * b)
+    PL = place.Place('tapa-staadion', (X, Z), 50.3); k, n = Kit(PL.y0, 78), Kit(PL.y0, 79); U = lambda a, b: PL.uv(W(a, b)); g = lambda a, b: M.ground(*W(a, b)); WH = 0xf4f2ec
+    RED, CT = 0xb0685a, 0x9a5c56
+    def drape(part, poly, col, lift, cell=4.0):                      # (a flat thing over the ground: cut in the map's own squares, so that it lies as they do)
+        P = Polygon([W(*p) for p in poly.exterior.coords], [[W(*p) for p in r.coords] for r in poly.interiors]) if hasattr(poly, 'exterior') else poly
+        x0, z0, x1, z1 = P.bounds; i0, j0 = math.floor(x0 / cell), math.floor(z0 / cell)
+        for i in range(i0, math.ceil(x1 / cell)):
+            for j in range(j0, math.ceil(z1 / cell)):
+                Q = P.intersection(shapely.box(i * cell, j * cell, (i + 1) * cell, (j + 1) * cell))
+                for q in getattr(Q, 'geoms', [Q]):
+                    if q.geom_type != 'Polygon' or q.area < 0.003: continue
+                    c = list(q.exterior.coords)[:-1]; T = [c] if len(c) <= 4 and q.convex_hull.area - q.area < 1e-4 else [list(t.exterior.coords)[:-1] for t in shapely.constrained_delaunay_triangles(q).geoms]
+                    for t in T: k.face(part, [(*PL.uv(p), M.ground(*p) + lift) for p in t], col, (0, 0, 1), lit=True)
+    def arc(ca, cb, r, a0, a1, m=24, rb=None): return [(ca + r * math.cos(a0 + (a1 - a0) * i / m), cb + (rb or r) * math.sin(a0 + (a1 - a0) * i / m)) for i in range(m + 1)]
+    H = math.pi / 2
+    inner = Polygon([(33.0, -22.0), *arc(33.0, 0.6, 22.6, -H, H), (-28.0, 23.2), *arc(-28.0, 0.6, 21.8, H, 3 * H, rb=22.6), (33.0, -22.0)]).buffer(0)
+    outer = unary_union([Polygon([(33.0, -28.0), *arc(33.0, 0.6, 27.6, -H, H), (-28.0, 28.4), *arc(-28.0, 0.6, 26.8, H, 3 * H, rb=28.2)]).buffer(0), shapely.box(-45.0, -28.0, 50.5, -22.0), shapely.box(-55.0, 23.2, 66.5, 28.4)])
+    end = inner.intersection(shapely.box(35.3, -40, 80, 40)); court = shapely.box(37.0, -11.5, 50.3, 13.2)
+    parts.hold(0.6)
+    for part, q, c, l in (('concrete', outer.difference(inner), RED, 0.05), ('concrete', end.difference(court), RED, 0.05), ('concrete', court, CT, 0.05), ('plaster', inner.difference(shapely.box(35.3, -40, 80, 40)), 0x86a868, 0.05), ('concrete', unary_union([shapely.box(51.0, -29.0, 60.5, -22.5)]), 0xe8d6ae, 0.05)):
+        for p in getattr(q, 'geoms', [q]): drape(part, p, c, l)
+    parts.hold(1.0)
+    def line(P, col=WH, w=0.09):
+        for (a0, b0), (a1, b1) in zip(P, P[1:]):
+            l = math.hypot(a1 - a0, b1 - b0); m = max(1, round(l / 4)); u = ((a1 - a0) / l, (b1 - b0) / l); o = (-u[1] * w / 2, u[0] * w / 2); e = w / 2 if l > 1.5 else 0.0
+            for i in range(m):
+                s0, s1 = l * i / m - (e if i == 0 else 0), l * (i + 1) / m + (e if i == m - 1 else 0); q = [(a0 + u[0] * s + o[0] * t, b0 + u[1] * s + o[1] * t) for s, t in ((s0, -1), (s1, -1), (s1, 1), (s0, 1))]
+                k.face('line', [(*U(*p), g(*p) + 0.075) for p in q], col, (0, 0, 1), lit=True)
+    R = lambda a0, a1, b0, b1, **o: line([(a0, b0), (a1, b0), (a1, b1), (a0, b1), (a0, b0)], **o); YL = 0xf1c964
+    R(-32.3, 32.0, -21.6, 21.8); line([(0, -21.6), (0, 21.8)]); line(arc(0, 0.2, 6.0, 0, 4 * H, 32))
+    for d in (-1, 1): e = 32.0 if d > 0 else -32.3; line([(e, -14.6), (e - d * 14.1, -14.6), (e - d * 14.1, 15.3), (e, 15.3)]); line([(e, -6.8), (e - d * 4.5, -6.8), (e - d * 4.5, 7.4), (e, 7.4)]); line(arc(e - d * 9.6, 0.3, 6.0, H * (1 if d > 0 else -1) - (-0.72 if d > 0 else 0.72), H * (3 if d > 0 else 1) - (0.72 if d > 0 else -0.72), 8))
+    for a in (-16.0, 16.0): R(a - 14.5, a + 14.5, -20.6, 20.8, col=YL); line([(a - 14.5, 0), (a + 14.5, 0)], col=YL)                                                # (two small fields across the big one, yellow)
+    for i in range(1, 5):                                              # (the lanes)
+        r = 22.6 + 1.13 * (i - 1) + 0.06; line([(-28.0, 0.6 - r), (33.0, 0.6 - r), *arc(33.0, 0.6, r, -H, H)[1:], (-28.0, 0.6 + r), *arc(-28.0, 0.6, r - 0.8, H, 3 * H, rb=r)[1:]], w=0.07)
+    line([(33.0, -28.0), (33.0, -22.1)]); line([(-28.0, 23.2), (-28.0, 28.4)])
+    R(37.6, 49.7, -11.0, 12.7); line([(37.6, 0.9), (49.7, 0.9)]); line(arc(43.65, 0.9, 1.8, 0, 4 * H, 16))
+    for b, d in ((12.7, -1), (-11.0, 1)): line([(41.2, b), (41.2, b + d * 5.8), (46.1, b + d * 5.8), (46.1, b)]); line([(43.65 + 5.6 * math.cos(t), b + d * (1.2 + 5.6 * math.sin(t))) for t in np.linspace(0, math.pi, 13)])
+    # goals with nets, baskets, masts, the players' benches
+    def tube(P, r=0.05, c=WH, m=6): k.tube('metal', [(*U(a, b), y) for a, b, y in P], r, c, m)
+    def goal(a, b, d, w, h, deep, across=True):
+        A = (lambda s, o: (a + d * o, b + s)) if across else (lambda s, o: (a + s, b + d * o)); y = g(a, b) + 0.05; h0, w2 = y + h, w / 2; P = lambda s, o, q: (*A(s, o), q)
+        tube([P(-w2, 0, y), P(-w2, 0, h0), P(w2, 0, h0), P(w2, 0, y)], 0.055)
+        for s in (-w2, w2): tube([P(s, 0, h0), P(s, deep * 0.45, h0), P(s, deep, y + 0.05), P(s, 0, y + 0.03)], 0.025)
+        tube([P(-w2, deep, y + 0.05), P(w2, deep, y + 0.05)], 0.025); tube([P(-w2, deep * 0.45, h0), P(w2, deep * 0.45, h0)], 0.02)
+        l = math.hypot(deep * 0.55, h); D = lambda s, o, q: (*U(*A(s, o)), q)
+        for q, uv in (([D(-w2, deep * 0.45, h0), D(w2, deep * 0.45, h0), D(w2, deep, y + 0.05), D(-w2, deep, y + 0.05)], [(-w2, 0), (w2, 0), (w2, l), (-w2, l)]), ([D(-w2, 0, h0), D(w2, 0, h0), D(w2, deep * 0.45, h0), D(-w2, deep * 0.45, h0)], [(-w2, 0), (w2, 0), (w2, deep * 0.45), (-w2, deep * 0.45)]),
+                      *(([D(s, 0, y), D(s, 0, h0), D(s, deep * 0.45, h0), D(s, deep, y + 0.05)], [(0, 0), (0, h), (deep * 0.45, h), (deep, 0)]) for s in (-w2, w2))): n.face('twine', q, 0xf3f1ea, (0, 0, 1), lit=True, uv=uv)
+    goal(32.3, 0.7, 1, 5.0, 2.0, 1.6); goal(-32.6, 0.0, -1, 5.0, 2.0, 1.6); goal(13.6, -23.0, -1, 3.0, 2.0, 1.1, False); goal(3.6, -23.0, -1, 3.0, 2.0, 1.1, False); goal(-39.7, -17.6, -1, 3.0, 2.0, 1.1); goal(-0.4, 24.6, 1, 3.0, 2.0, 1.1, False)
+    for b, d in ((13.9, -1), (-12.3, 1)):
+        a, y = 43.65, g(43.65, b); k.box('metal', *(lambda p: (p[0] - 0.09, p[0] + 0.09, p[1] - 0.09, p[1] + 0.09))(U(a, b)), y - 0.2, y + 3.0, 0x8b8f94, ''); tube([(a, b, y + 2.9), (a, b + d * 1.0, y + 3.45)], 0.06, 0x8b8f94)
+        for q in (0.0, 0.05): k.face('plaster', [(*U(a + s, b + d * (1.05 + q)), y + 2.9 + t) for s, t in ((-0.9, 0), (0.9, 0), (0.9, 1.05), (-0.9, 1.05))], WH if q else 0xd8d6d0, (EB[0] * d * (1 if q else -1), EB[1] * d * (1 if q else -1), 0))
+        for s0, s1, t0, t1 in ((-0.3, 0.3, 0.15, 0.2), (-0.3, 0.3, 0.55, 0.6), (-0.3, -0.25, 0.15, 0.6), (0.25, 0.3, 0.15, 0.6)): k.face('plaster', [(*U(a + s, b + d * 1.115), y + 2.9 + t) for s, t in ((s0, t0), (s1, t0), (s1, t1), (s0, t1))], 0xd86d5c, (EB[0] * d, EB[1] * d, 0))
+        tube([(a + 0.225 * math.cos(t), b + d * (1.42 + 0.225 * math.sin(t)), y + 3.05) for t in np.linspace(0, 4 * H, 11)], 0.012, 0xe2795f, 5)
+        for t in np.linspace(0, 4 * H, 9)[:-1]: tube([(a + 0.225 * math.cos(t), b + d * (1.42 + 0.225 * math.sin(t)), y + 3.05), (a + 0.12 * math.cos(t + 0.4), b + d * (1.42 + 0.12 * math.sin(t + 0.4)), y + 2.62)], 0.006, WH, 3)
+    for a, b, d in ((-23.3, -28.75, 1), (24.9, -28.75, 1), (-23.3, 29.1, -1), (25.6, 29.1, -1)):
+        y = g(a, b); u, v = U(a, b); k.lathe('concrete', u, v, [(0.42, y - 0.3), (0.42, y + 0.25), (0.1, y + 0.26)], 0xb7b2a9, 10); k.lathe('metal', u, v, [(0.2, y + 0.2), (0.17, y + 6.0), (0.09, y + 15.6)], 0xbfc3c6, 10); tube([(a - 1.5, b, y + 15.3), (a + 1.5, b, y + 15.3)], 0.05, 0xb2b6b9)
+        for s in (-1.35, 0.0, 1.35):                                     # (a round lamp tipped to the field)
+            c = (*U(a + s, b + d * 0.25), y + 15.25); o = np.array((EB[0] * d * 0.75, EB[1] * d * 0.75, -0.66)); t1 = np.array((EA[0], EA[1], 0.0)); t2 = np.cross(o, t1); ring_ = [np.array(c) + o * 0.3 + (t1 * math.cos(q) + t2 * math.sin(q)) * 0.3 for q in np.linspace(0, 4 * H, 11)[:-1]]
+            back = np.array(c) - o * 0.12
+            for i in range(10): k.face('metal', [tuple(back), tuple(ring_[i]), tuple(ring_[(i + 1) % 10])], 0x6d7074, tuple((ring_[i] + ring_[(i + 1) % 10]) / 2 - np.array(c)))
+            for i in range(1, 9): k.face('milk', [tuple(ring_[0]), tuple(ring_[i]), tuple(ring_[i + 1])], 0xf6f4ea, tuple(o), lit=True)
+    # the fence along the road: posts every 2.5 m, their tops bent in, panels of mesh
+    FB = -29.35; A = list(np.arange(-50.0, 62.6, 2.5)); FG = 0x7f858a
+    path = [(a, FB) for a in A] + [(-50.0, FB + 2.5 * i) for i in range(1, 4)]
+    def post(a, b, h=3.75, o=(0, 0.3)): y = g(a, b); tube([(a, b, y - 0.3), (a, b, y + h - 0.35), (a + o[0], b + o[1], y + h)], 0.035, FG, 4)
+    for p in path: post(*p, o=(0, 0.3) if p[1] == FB else (0.3, 0))
+    segs = [((a, FB), (b, FB)) for a, b in zip(A, A[1:])] + [((-50.0, FB + 2.5 * i), (-50.0, FB + 2.5 * (i + 1))) for i in range(3)]
+    for p, q in segs:
+        o = (0, 0.3) if p[1] == q[1] else (0.3, 0); y0, y1 = g(*p) + 0.06, g(*q) + 0.06; l = math.dist(p, q)
+        n.face('mesh', [(*U(*p), y0), (*U(*q), y1), (*U(*q), y1 + 3.35), (*U(*p), y0 + 3.35)], FG, (0, -1, 0), lit=True, uv=[(0, 0), (l, 0), (l, 3.35), (0, 3.35)])
+        n.face('mesh', [(*U(*p), y0 + 3.35), (*U(*q), y1 + 3.35), (*U(q[0] + o[0], q[1] + o[1]), y1 + 3.7), (*U(p[0] + o[0], p[1] + o[1]), y0 + 3.7)], FG, (0, -1, 0), lit=True, uv=[(0, 0), (l, 0), (l, 0.46), (0, 0.46)])
+    ang = math.atan2(EA[1], EA[0])
+    for i in range(0, len(A) - 5, 5):                                  # (what a car stops at: thin boxes along it)
+        a0, a1 = A[i], A[i + 5]; c = W((a0 + a1) / 2, FB); PL.block(*c, ang, a1 - a0, 0.16, g((a0 + a1) / 2, FB) - 0.6, g((a0 + a1) / 2, FB) + 3.6)
+    # the shed at its end: brown boards, open to the field; two benches, a bin
+    c = (15328.6, 2727.3); d = (0.6097, 0.7926); o = (0.7926, -0.6097); S = lambda s, t: (c[0] + d[0] * s + o[0] * t, c[1] + d[1] * s + o[1] * t); y = M.ground(*c); BW = 0x9a6a50
+    for p, q, top in ((S(-4, -1.9), S(-4, 1.9), 2.75), (S(4, 1.9), S(4, -1.9), 2.75), (S(4, -1.9), S(-4, -1.9), 2.6), (S(-4, 1.9), S(4, 1.9), 2.6)):
+        f = PL.front(k, q, p, y + top, BW, cut=False, proud=0.0, seed=4, part='wood', lit=0.0)
+        if f.L > 5: f.cut(2.4, 3.0, y + 0.05, y + 2.2, None, 0, 0.15); f.quad('wood', [(0.9, -0.5, y), (3.9, -0.5, y), (3.9, -0.5, y + 2.3), (0.9, -0.5, y + 2.3)], 0x5f4a44, (*f.n, 0)); f.cut(6.0, 1.6, y + 0.05, y + 2.2, None, 0, 0.15); f.quad('wood', [(5.2, -0.3, y), (6.8, -0.3, y), (6.8, -0.3, y + 2.3), (5.2, -0.3, y + 2.3)], 0x6b5148, (*f.n, 0))
+        for s in np.arange(0.18, f.L, 0.18): f.box('wood', s - 0.01, s + 0.01, 0, 0.015, y, y + top, dim(BW, 0.82), 'bt') if not (f.L > 5 and (0.9 < s < 3.9 or 5.2 < s < 6.8)) else None
+        f.done()
+    q = [(*PL.uv(S(s, t)), y + h) for s, t, h in ((-4.6, -2.7, 2.72), (4.6, -2.7, 2.72), (4.6, 2.5, 2.95), (-4.6, 2.5, 2.95))]; k.face('concrete', q, 0x55535a, (0, 0, 1)); k.face('wood', [(*p[:2], p[2] - 0.16) for p in q], 0x7a5a4a, (0, 0, -1))
+    for i in range(4): p, r = q[i], q[(i + 1) % 4]; m = ((p[0] + r[0]) / 2 - PL.uv(c)[0], (p[1] + r[1]) / 2 - PL.uv(c)[1], 0); k.face('metal', [p, r, (*r[:2], r[2] - 0.16), (*p[:2], p[2] - 0.16)], 0x4a474e, m)
+    PL.block(*c, math.atan2(d[1], d[0]), 8.0, 3.8, y - 0.5, y + 2.8)
+    # the ice rink: boards a man's hip high round tarmac, rounded corners, a red rail on top, a net at each end; a row of steps for those who look on
+    RX = (-42.4, -8.2, 30.6, 50.4); r = 6.0; box_ = shapely.box(RX[0] + r, RX[2] + r, RX[1] - r, RX[3] - r).buffer(r, quad_segs=6); drape('concrete', box_, 0xa5a1a0, 0.04)
+    P = list(shapely.segmentize(box_.exterior, 2.6).coords); cc = ((RX[0] + RX[1]) / 2, (RX[2] + RX[3]) / 2)
+    for p, q in zip(P, P[1:]):
+        y0, y1 = g(*p), g(*q); m = ((p[0] + q[0]) / 2 - cc[0], (p[1] + q[1]) / 2 - cc[1]); oo = (EA[0] * m[0] + EB[0] * m[1], EA[1] * m[0] + EB[1] * m[1]); l = math.hypot(*m); t = 0.06; e = lambda p, s: U(p[0] + m[0] / l * s, p[1] + m[1] / l * s)
+        for s, z in ((t, 1), (-t, -1)):
+            k.face('plaster', [(*e(p, s), y0 - 0.1), (*e(q, s), y1 - 0.1), (*e(q, s), y1 + 0.24), (*e(p, s), y0 + 0.24)], 0xf0d27c, (oo[0] * z, oo[1] * z, 0)); k.face('plaster', [(*e(p, s), y0 + 0.24), (*e(q, s), y1 + 0.24), (*e(q, s), y1 + 1.12), (*e(p, s), y0 + 1.12)], WH, (oo[0] * z, oo[1] * z, 0))
+        k.face('plaster', [(*e(p, t), y0 + 1.12), (*e(q, t), y1 + 1.12), (*e(q, -t), y1 + 1.12), (*e(p, -t), y0 + 1.12)], 0xd5776c, (0, 0, 1)); L_ = math.dist(p, q)
+        if L_ > 0.8: w = W((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); e0, e1 = W(*p), W(*q); PL.block(*w, math.atan2(e1[1] - e0[1], e1[0] - e0[0]), L_ + 0.1, 0.18, y0 - 0.5, y0 + 1.1)
+    for i in range(3):                                                 # (the steps to sit on between the track and the rink's end)
+        k_ = [U(a, b) for a, b in ((-6.0, 31.2 + 0.8 * i), (6.0, 31.2 + 0.8 * i), (6.0, 32.0 + 0.8 * i), (-6.0, 32.0 + 0.8 * i))]; y = g(0, 32) + 0.42 * (i + 1); k.face('wood', [(*p, y) for p in k_], 0xc3a88a, (0, 0, 1)); k.face('metal', [(*k_[0], y - 0.42), (*k_[1], y - 0.42), (*k_[1], y), (*k_[0], y)], 0x9aa0a4, (-EB[0], -EB[1], 0)); k.face('metal', [(*k_[3], y - 0.42 * (i + 1)), (*k_[2], y - 0.42 * (i + 1)), (*k_[2], y), (*k_[3], y)], 0x8b9094, (*EB, 0))
+        for z, s in ((0, -1), (1, 1)): p, q = (k_[0], k_[3]) if s < 0 else (k_[1], k_[2]); k.face('metal', [(*p, y - 0.42 * (i + 1)), (*q, y - 0.42 * (i + 1)), (*q, y), (*p, y)], 0x8b9094, (EA[0] * s, EA[1] * s, 0))
+    PL.block(*W(0, 32.4), ang, 12.0, 2.4, g(0, 32) - 0.5, g(0, 32) + 1.2)
+    k.shade(1.0, 20, 0.7); PL.save({'maa': k, 'aed': n})
+
+
+ALL = ('pollu8', 'oigeusu', 'bussijaam', 'ringtee', 'kool', 'staadion')
 if __name__ == '__main__':
     for name in sys.argv[1:] or ALL: globals()[name]()

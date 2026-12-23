@@ -13,6 +13,7 @@ import { KD_CARS } from '../world/tln/kadaka.js';
 import { ES_CARS } from '../world/tln/estoniapst.js';
 import { PS_CARS } from '../world/tln/peetriselver.js';
 import { PE_CARS } from '../world/tln/peetrieast.js';
+import { TAPA_CARS } from '../world/tapa/cars.js';
 export { TLN_ROWS as CAR_ROWS } from '../world/tln/parkedtln.js';
 
 export const CAR_LISTS = [
@@ -29,4 +30,5 @@ export const CAR_LISTS = [
   ['ep', ES_CARS],
   ['ps', PS_CARS],
   ['pe', PE_CARS],
+  ['ta', TAPA_CARS],
 ];

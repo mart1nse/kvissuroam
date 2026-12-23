@@ -133,7 +133,7 @@ def rimi():
     q = [PL.uv(p) for p in (C0, A0, A3, C3)]; k.face('metal', [(*p, 54.2) for p in q], 0x8a8890, (0, 0, 1), lit=True); k.face('plaster', [(*p, 53.75) for p in q], 0xd9d5cc, (0, 0, -1))
     for a, b, o in ((q[3], q[0], (-1, 0.2, 0)), (q[0], q[1], (0.2, -1, 0)), (q[2], q[3], (-0.2, 1, 0))): k.face('metal', [(*a, 53.7), (*b, 53.7), (*b, 54.25), (*a, 54.25)], RED, o, lit=True)
     for t in (0.04, 0.35, 0.65, 0.96): p = mid(C0, C3, t); p = (p[0] + 0.25, p[1] + 0.05); k.lathe('metal', *PL.uv(p), [(0.07, M.ground(*p) - 0.2), (0.07, 53.75)], 0xb0473f, 8)
-    PL.house(B, OX, OZ, WH, hide=True)
+    PL.house(B, OX, OZ, WH, hide=True); PL.bare(15828, 2530, 15886, 2602)
     k.shade(1.3, 24, 0.75); PL.save({'maja': k})
 
 

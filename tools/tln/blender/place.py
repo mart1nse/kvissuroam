@@ -19,7 +19,7 @@ LIST = os.path.join(ROOT, 'src', 'world', 'tln', 'remaster.json')
 
 class Place:
     def __init__(self, name, origin, y0):
-        self.name, self.o, self.y0 = name, origin, y0; self.houses, self.walls, self.blocks, self.last = [], [], [], 0xd8d2c6
+        self.name, self.o, self.y0 = name, origin, y0; self.houses, self.walls, self.blocks, self.signs, self.last = [], [], [], [], 0xd8d2c6
 
     def uv(self, p): return (p[0] - self.o[0], p[1] - self.o[1])
 
@@ -42,9 +42,13 @@ class Place:
         up on the roofs round it (over `low`) is stopped by its walls and stands on its roof at `top`."""
         self.blocks.append([round(v, 3) for v in (x, z, a, l, w, low, top)])
 
+    def bare(self, x0, z0, x1, z1):
+        """No shop sign of the map's own hangs in this box: the model has what the house has."""
+        self.signs.append([x0, z0, x1, z1])
+
     def save(self, kits, name=None):
         write(name or self.name, kits)
         if name: return
         D = json.load(open(LIST)) if os.path.exists(LIST) else {}
-        D[self.name] = dict(at=[self.o[0], self.y0, self.o[1]], models=list(kits), houses=self.houses, walls=self.walls, **(dict(blocks=self.blocks) if self.blocks else {}))
+        D[self.name] = dict(at=[self.o[0], self.y0, self.o[1]], models=list(kits), houses=self.houses, walls=self.walls, **(dict(blocks=self.blocks) if self.blocks else {}), **(dict(signs=self.signs) if self.signs else {}))
         with open(LIST, 'w') as fh: fh.write('{\n' + ',\n'.join(f' {json.dumps(n)}: {json.dumps(v, separators=(",", ":"))}' for n, v in sorted(D.items())) + '\n}\n')

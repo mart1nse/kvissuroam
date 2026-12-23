@@ -13,7 +13,7 @@ import { bytes3, cardOnly } from '../cardonly.js';
 const CELL = 160, STEP = 4, GAUGE = 0.76, HALF = 1.8;         // (a rail's middle and a bed's edge from the track's middle)
 const HEAD = 0.17, WIRE = 5.6, HUNG = 7.05;                   // (a rail's top, the contact wire and the one that carries it over the ground)
 const PAINTS = [[0x77706c, 0x5d6a70, 0x8a5a4a], [0xc9c5be, 0x9fb0a6, 0xb9a98c], [0x7f6257, 0x5f6b74, 0x8a7a5c]];       // (a tank's, a hopper's, an open wagon's)
-const WAGONS = ['cistern', 'hopper', 'gondola'], LONG = [6.1, 7.4, 7.05];
+const WAGONS = ['cistern', 'hopper', 'gondola', 'endcar', 'middlecar'], LONG = [6.1, 7.4, 7.05, 10.2, 8.9];      // (the last two: the electric train at the platform)
 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 210 : 340, FAR = NEAR + 120;
@@ -22,7 +22,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   const cell = (x, z) => {
     const k = `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
     let c = cells.get(k);
-    if (!c) cells.set(k, c = { i: Math.floor(x / CELL), j: Math.floor(z / CELL), runs: [], masts: [], wires: [], wagons: [[], [], []], bars: [], built: false, group: null });
+    if (!c) cells.set(k, c = { i: Math.floor(x / CELL), j: Math.floor(z / CELL), runs: [], masts: [], wires: [], wagons: WAGONS.map(() => []), bars: [], built: false, group: null });
     return c;
   };
 
@@ -131,7 +131,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     if (models) {
       WAGONS.forEach((name, k) => {
         if (!c.wagons[k].length) return;
-        const list = c.wagons[k].map(([x, z, w], i) => [x, world.heightAt(x, z) + HEAD, z, -w, new THREE.Color(PAINTS[k][(Math.abs(Math.round(x * 0.37 + z)) + (i % 5 === 3)) % 3])]);
+        const list = c.wagons[k].map(([x, z, w], i) => [x, world.heightAt(x, z) + HEAD, z, -w, new THREE.Color(PAINTS[k] ? PAINTS[k][(Math.abs(Math.round(x * 0.37 + z)) + (i % 5 === 3)) % 3] : 0xffffff)]);
         const near = phone ? 30 : 60, fine = bakedCopies(models[name], list, { shadows, within: near, name }), far = bakedCopies(models[`${name}far`], list, { shadows, beyond: near, within: NEAR, name });
         for (const im of far) im.boundingSphere = fine[0].boundingSphere.clone();              // (one ball for both, so one of the two is always drawn)
         for (const im of [...fine, ...far]) group.add(im);

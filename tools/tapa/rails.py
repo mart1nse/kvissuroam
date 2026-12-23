@@ -25,7 +25,8 @@ T = json.load(open(os.path.join(ROOT, 'tools/attach/tapa.json')))
 S, G = 640, -800
 land = unary_union([box(G + a * S, G + b * S, G + (a + 1) * S, G + (b + 1) * S) for a, b in T['new']]).buffer(-2)
 # (the portals over the station as the air photo has them: one end and the other)
-SEEN = [((15438, 2466), (15445, 2482)), ((15483, 2452), (15488, 2472)), ((15521, 2441), (15527, 2466)), ((15730, 2402), (15735, 2424)), ((15783, 2390), (15790, 2413))]
+SEEN = [((15438, 2466), (15445, 2482)), ((15483, 2452), (15488, 2472)), ((15521, 2441), (15527, 2466)), ((15731, 2403), (15734, 2420)), ((15782, 2384), (15790, 2413)), ((15850, 2380), (15853, 2403)), ((15901, 2372), (15903, 2388)),
+        ((15583.6, 2478), (15586, 2491)), ((15650, 2464), (15652, 2478)), ((15691, 2457), (15694, 2470)), ((15760, 2442), (15762, 2456)), ((15797, 2431), (15801, 2448))]
 
 raw = json.load(open(sys.argv[1]))
 kinds = {}
@@ -134,6 +135,12 @@ for g, others in sorted(rest, key=lambda q: -q[0].length)[:14]:
         p = g.interpolate(s)
         if p.distance(others) < 3.9 or any(p.distance(r) < 22 for r in roads): continue
         wagons.append([round(p.x * 10), round(p.y * 10), round(yaw_at(g, s) * 1000), kind if rng.random() < 0.85 else int(rng.integers(0, 3))])
+# the electric train at the platform, two of four cars one behind the other, as the air photo has them (3 an end car, its nose along its yaw; 4 a middle one)
+g = min((g for _, g in tracks), key=lambda g: g.distance(Point(15640, 2437.6))); s = g.project(Point(15709.4, 2424.5)); on = 1 if g.interpolate(s + 5).x < g.interpolate(s - 5).x else -1
+for _ in range(2):
+    for i, (kind, half) in enumerate(((3, 10.1), (4, 8.6), (4, 8.6), (3, 10.1))):
+        s += on * (half + (0.0 if i else 0.4)); p = g.interpolate(s); w = yaw_at(g, s); w = w if math.cos(w) > 0 else w + math.pi
+        wagons.append([round(p.x * 10), round(p.y * 10), round((w if i < 3 else w + math.pi) * 1000), kind]); s += on * (half + 0.3)
 print(len(wagons), 'wagons')
 
 out = dict(t=[], m=masts, c=spans, w=wagons, x=over, b=bars)

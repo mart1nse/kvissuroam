@@ -22,6 +22,8 @@ for (const [name, x, z, deg, height = 0, back = 20] of shots) {
   const yaw = (deg * Math.PI) / 180;
   await p.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 300); __game.place({ x, z, yaw }); }, [x, z, yaw]);
   await p.waitForTimeout(wait);
+  // (the houses made in Blender come through the work queue, a step a frame, and a frame of software drawing is a second long)
+  await p.waitForFunction(() => { const a = window.__game.remaster?.()?.info(); return !a || a.every((q) => q.done || !q.built); }, null, { timeout: 90000, polling: 1000 }).catch(() => console.log(name, 'not all built'));
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
   if (height) {
     await p.evaluate(([x, z, yaw, h, back]) => {

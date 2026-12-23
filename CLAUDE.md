@@ -1968,6 +1968,12 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   houseparts.js): the parity test found nine. A house's kind and colour outside the first eleven squares (`FIRST` in
   `tools/tartu/frame.py`) are two letters in `kinds.txt`, or the street photographs' own wall colours (`seen.json`), or `tartu_rule`
   in `houses.py`: a wrong one is mended there and its square made again, never in the game.
+- Its new houses look as the city's detail plans ask (23 Dec 2026; Martin, of Kvissentali: "more funk style. can you check perhaps
+  detailplaneerings ofr tartu areas and let that guide the architecture?"; `tools/tartu/README.md`, "New houses"): how old a house is comes from the old maps
+  (`ages.json.gz`), its kind from its street's plan (`plans.txt`), its colours, windows and panels from its own walls on the slanted air photos
+  (`slant.json.gz`) where they were read, else composed (`funkis.py`, kind 14: a front of plates, not of window rows). A style that is wrong is a line in
+  `plans.txt` or `looks.txt` and its square made again (`houses.py`), never a change in the game. No old carved timber on a house newer than 1950
+  unless a photograph shows it.
 - Its kerbs and pavements are measured from the Land Board's low laser flight of 2024 ("real life pavement, kerbs, with correct
   heights etc. do not change any kerbs in the track"): `public/data/tartu/walks/`, drawn and felt by `src/world/hml/walks.js` as
   Hämeenlinna's, 366 km of pavement in the whole town, a file a map square (`squares` in the tool) that comes with the square and

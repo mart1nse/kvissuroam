@@ -28,11 +28,19 @@
    "pipeshoe": 56,
    "ladder": 140,
    "cap": 66,
-   "stack": 132
+   "stack": 132,
+   "slab": 38,
+   "rail": 184,
+   "sill": 10,
+   "shelf": 10,
+   "fin": 10,
+   "updown": 70,
+   "pump": 360,
+   "flue": 84
   },
-  "bin": 248636,
-  "ao": 226015,
+  "bin": 294628,
+  "ao": 214466,
   "aoSize": 512,
-  "hash": "98eff953b35b"
+  "hash": "b1c2d5aae4f7"
  }
 }

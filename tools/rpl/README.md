@@ -10,7 +10,7 @@ The tools are the other cities', told by `CITY=rapla` (its branch in `tools/tart
 
 | What | Tool | File |
 | --- | --- | --- |
-| 3,900 houses, each a recipe | `CITY=rapla TT=… python tools/tartu/houses.py`; colours read off street photos in `tools/rpl/looks.txt` (417, `x z kind storeys wall …`) | `public/data/rpl/town/houses/` |
+| 3,900 houses, each a recipe | `CITY=rapla TT=… python tools/tartu/houses.py`; colours read off street photos in `tools/rpl/looks.txt` (417, `x z kind storeys wall …`), the rest as "How a house gets its look" below | `public/data/rpl/town/houses/` |
 | 34 km of pavements and kerbs, each point's height measured | `tools/tartu/kerbs.py` → `tools/rpl/kerbs.npz`, then `tools/tartu/walks.py`; `node tools/tartu/walks-test.mjs city=rapla` | `public/data/rpl/town/walks.bin` |
 | 44 km of garden fences and hedges | `CITY=rapla python tools/prn/yards.py lines …`, `write` | `tools/prn/town/rapla-yards.bin`, cut into `public/data/rpl/green/` |
 | what the land is, for the plants | `CITY=rapla python tools/prn/greens_zones.py` | `tools/prn/town/rapla-greens.bin`, cut into the same (`tools/prn/greensquares.py`) |
@@ -22,6 +22,24 @@ The tools are the other cities', told by `CITY=rapla` (its branch in `tools/tart
 The python with Blender is a 3.13 venv with `pip install bpy==5.3.1 numpy scipy shapely pillow`. The painted fronts (health centre, bank,
 Konsum, Selver ...) keep their paint and get Pärnu's Blender windows, doors, sills and gutters (`src/world/prn/frontfine.js`,
 `src/world/townfine.js`).
+
+## How a house gets its look
+
+Martin, 23 Dec 2026, of Tartu's new houses with old carved casings, then of the others: "same approach could be done for other cities as well?
+Check if you have mapillary or land board photos or just photo search and do your best?" In this order, the first that says something:
+
+1. `looks.txt`: the 417 houses street photographs show, by eye. One newer than its kind can be (boards or plaster read on a house of 2015)
+   keeps its colour and gets a new house's windows and doors.
+2. `slant.json.gz`: the walls of the others read off the Land Board's slanted air photographs (`tools/tartu/slant/run.py cells 0 3 every`, then
+   `pack`; flights of 2019 to 2024 by `FLIGHTS` in `frame.py`): the wall's colour, a second one, a new house's windows, and `g`, the colour of
+   gables of boards over plastered or brick walls, as many houses of 1955 to 1990 have (`gable_of`; the program draws the boards).
+   It goes before the colours sampled off street photographs (`walls.json`): of 264 houses with both, those were mostly a wall in the shade.
+3. `ehr.json.gz`: the country's building register (`tools/tartu/ehr.py get`, `pack`): the walls' finish, the roofing, the year where it is sure.
+   Graded on the 411 of (1) by hiding them: the wall's stuff right for 231, 185 without the register.
+4. `plans.txt`: what the detail plans on rapla.ee ask of a street's new houses, and `ages.json.gz`: when a house first stood on the old maps.
+5. Its neighbours, as before.
+
+A house that looks wrong is a line in `looks.txt` and `houses.py <square>` again.
 
 Pictures: `node tools/rpl/town-shots.mjs <dir> church square bridge …` (dev server, some 25 s a view; `PORT=`, `DPR=2`).
 

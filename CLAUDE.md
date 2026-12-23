@@ -1825,6 +1825,10 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   and the lit tall grass along the lap in the ground photo's own colours (`tools/fin/ahvenisto-grass.py`), and since the realism run steel rails in the woods, the fence's mesh, lamp posts on the pit straight and the forest floor (`track-woods.py ahvenisto`)
   (`tools/fin/README.md` has each step). Not built yet: the worn line (after laps are
   logged), stats and the nightly board audit for its room.
+- The drift layout beside the lap (23 Dec 2026; Martin: "open the barrier to allow for the drift layout too be driven in parallel"):
+  the Drift Masters' course of July 2026 round the paddock's loop, from the air photo (`tools/fin/ahvenisto-drift.py`, run after a bake
+  between the aprons and the photo; `src/world/hml/drift.js`). The timed lap knows nothing of it but that a car gone off round the loop
+  ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street
@@ -1834,6 +1838,10 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   either: `node tools/hml-walks-test.mjs`, `freeze-profile route=hmltown` (and `touch`), `drawn-lap route=hmltown`.
   Lamps, poles, letter boxes, bins and benches stand where street photographs show them (`tools/fin/furniture.py` into
   `props.json`, the game's own props, so the car knocks them over).
+- Its houses built since 1990 (23 Dec 2026; Martin, of Tartu's new districts: "same approach could be done for other cities as well?"; `tools/fin/README.md`):
+  as street photographs show them (`tools/fin/looks.txt`), else as their district's building guide asks (`plans.txt`), else as a photographed house of the same
+  years and walls (the building register has both for every house). A house that looks wrong is a line in `looks.txt` or `plans.txt` and `houses.py` again
+  (half a minute, the city's squares written anew, the ground in them untouched), never a colour or a kind in the game.
 - The lap's ground photo is a colour guide, not a picture (22 Dec 2026; Martin: "remove the darkess from the map layer", "use the
   ortophoto more of an indication of what is there, but add some more realistic layering on it", "the asphalt is running
   down the hill"): after every bake of the city, `ahvenisto-aprons.py` and `ahvenisto-photo.py`, then the KTX2 and
@@ -1938,6 +1946,11 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
     The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
     more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
+  - The song festival grounds (Martin, 23 Dec 2026: "revamp it. It is hollow under the laulukaar etc"; `laululava.py`, `laululavaplan.json`,
+    `src/world/tartu/laululava.js`; loaded only under the switch): measured on the 2024 laser flight and the slanted air photos, the map's three houses there hidden. The recipe says what
+    is drawn, what is driven on (slabs, so there is a way under each) and every wall (`wall`: a ledge with a top, and a foot where a car may pass
+    under it; never `addSolids` there, whose boxes stand on whatever floor the car is on). A change goes into the recipe; then
+    `node tools/tartu/laululava-test.mjs` (a minute, alone) and `freeze-profile route=laululava`. Its bake is read by Tallinn's `tln/bake.js` (`'tartu/bake/laululava'`: any city's).
   - What runs along the lap (Martin, 22 Dec 2026: "you can now cover the visual side of the hand built stuff also in toomemägi
     lap. for instace the emajõe inside turn barrier to kroonuaia. if the shape stays the same then just remake them in blender to
     look good"): walls, railings, arches, slat fences, gate piers and the yellow and black islands are units of one bay
@@ -2126,6 +2139,9 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplr
 - Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
   the station, laid by Tallinn's `remaster.js` from `src/world/rpl/remaster.json`. A recipe changed is run again (5 s each); a hand-made
   place's code changed is dumped and forged again, or its piece shows plain.
+- Its 3,900 houses follow, in this order, what street photographs show, their own walls on the Land Board's slanted air photographs, the building
+  register, their street's detail plan (23 Dec 2026; `tools/rpl/README.md`, "How a house gets its look"): a house that looks wrong is a line in
+  `tools/rpl/looks.txt` and its square made again, never a change in the game.
 - What stands round the two laps too since 23 Dec 2026 (Martin's picks of a list of ideas, "with one caveat - do not add people
   anywhere": no mechanic, spectator, marshal or photographer): `tools/rpl/blender/tracks.py` writes the paddock, the pit lane, the gantries, bikes,
   bales, stones and the bridge's fittings, `src/world/rpl/trackblend.js` sets them down. What a lap was driven with is as it was; the 30

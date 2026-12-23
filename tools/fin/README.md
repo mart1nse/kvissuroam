@@ -23,6 +23,7 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
     python3 tools/bake/under_decks.py public/data/hml             # the photo under the bridges, their tops (below)
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
+    python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
     python3 tools/fin/ahvenisto-grass.py                          # the tall grass's colours, from the photo as it is now
@@ -244,6 +245,26 @@ shared parts made once in Blender.
   (45 to 210 m). Porches and steps stop a car. A phone takes doors, balconies and awnings, to 80 to 120 m, and no picture.
 - `node tools/hml-street-shots.mjs <dir>` takes the streets.
 
+### Houses built since 1990 as they are, or as the city asked for them (23 Dec 2026)
+Martin, of Tartu's new districts: "can you check perhaps detailplaneerings ... and let that guide the architecture?", then
+"same approach could be done for other cities as well? Check if you have mapillary or land board photos or just photo search
+and do your best?". 2,925 of the 14,590 houses; which rule each of them follows, the first that has an answer (`styles` in houses.py):
+1. What a street photograph shows: `looks.txt`, 373 houses read by eye (walls, colour, window frames, second colour), and the
+   houses the same company built beside them the same year. A house that is wrong is a line there, then houses.py again.
+2. Its district's building guide (rakentamistapaohje), read as PDFs on the city's own site: `plans.txt`, a box, the roof and
+   the paints a guide asks for, its address beside it. 350 houses in Sampo III and Hirsimäki, Äikäälä, Honkarinne, Hätilä,
+   Keinusaari II and Asemantausta. A new guide is a block there.
+3. A photographed house of the same use, wall material and years (the building register has all three), and where a photograph
+   gave only a colour (`house-colours.json`), the likest of those, drawn towards it.
+Seven new kinds in the houses' program carry them: level and upright boards, render and brick, with white casings or slim dark
+frames; a second colour in fields or on the upper floor (`TWO`). Colours are calmed for the evening's light (`paint`, `pale`):
+its shade makes a graphite wall navy and a light blue one strong.
+- `roofs.txt` (`roofs.py`): 1,379 houses are newer than the 2008 scan; the air photo's lit and shaded roof halves say which of
+  them have one slope or the ridge across (163; right for 71 and 75 of 100 on roofs the scan knows). The rest take the guide's roof, or a ridge.
+- The scan saw the wood's crowns over some 460 sheds and small houses, which stood as towers of up to 24 m: `scanned` throws such returns out.
+- In order, on an empty scratch folder: the topographic sheets, `register.py`, `scan.py`, `houses.py` (`DRY=1`), `roofs.py`,
+  `houses.py`; and for more readings by eye `fronts.py`, which cuts each new house out of the street photographs (kept in the scratch folder, never here).
+
 ## The city's kerbs and walks (22 Dec 2026)
 Martin: "city kerbs also should actually impact car so that it drives actually over them". No open data has the walks, so
 where they are is learnt from the streets that photographs show:
@@ -337,3 +358,24 @@ film like look ... once you have finished the top 10 things, implement them". Wh
    swans, a flock over the wood.
 10. The film look, two values of the finish (0 in every other city): `halo` WARM RIM ROUND LIGHTS (film's halation) and `print`
    CINEMA PRINT COLOURS, both on `?tune=1`.
+
+## The drift layout beside the circuit (23 Dec 2026)
+
+Martin: "In ahvenisto there is also a drift layout in the stadium area ... perhaps open the barrier to allow for the drift layout
+too be driven in parallel as well ... can you teach the track layout and details for it". It is the course of the Drift Masters'
+fourth round (11 and 12 July 2026, layout by Juha Rintanen), 874 m round: the main straight, a slide begun past a cone on the
+left, the climb round the paddock's hairpin, down the hill, left into the loop, along its west wall, the finish line, and the
+link back to the straight. Sources: the judges' briefing (dm.gp, "dm26-rd4-finland-qualifying-battle-briefing") for the order
+of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A) for where its paint, walls and barriers are.
+- `python3 tools/fin/ahvenisto-drift.py` (after `ahvenisto-aprons.py`; a second run changes nothing) holds the points read off
+  the photo and writes `src/world/hml/ahvenisto-drift.json`, the loop's tarmac in `vectors.json` and its surface in the
+  squares. `--look out.jpg` (with FIN_SRC) draws them over the photo.
+- `src/world/hml/drift.js` builds what the circuit has no kind for (the paint, the darker tarmac, the red and white barrier, the
+  cone); its concrete walls are runs like the circuit's own (`by: 'drift'`). The rail that shut the loop (station 610 to 690
+  of `ahvenisto-dress.py`) is gone.
+- The lap beside it is as it was: ground, edges, limits and gates alike, every wall 3 m and more outside its edge. Both start
+  over the one line, so `src/race/ahvdrift.js` holds a limit's penalty back while the car is on the loop's own ground and
+  ends the lap without a word once it is 8 m gone round it. The server knows nothing of it.
+- Where the event stood in the lap's way it gave way: its west wall and the link's outside blocks end short of the lap's road.
+- `node tools/ahvenisto-test.mjs only=drift` (a minute): once round it on tarmac, the quiet end of the lap, the walls, the cone.
+- Not built: a scored drift run (zones, line, angle).

@@ -101,7 +101,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     if (G === null || !G.lines.length) return { l: [] };
     if (G.laid === undefined) {
       G.laid = null;
-      jobs.add(function* () { const l = []; for (const L of G.lines) { if (L.kind < KINDS.length) pieces(L, TOWN.cityMap ? null : s, l); if (jobs.late()) yield; } G.laid = { l }; }, `${TOWN.name} fences laid`);
+      jobs.add(function* () { const l = []; for (const L of G.lines) { if (L.kind < KINDS.length) pieces(L, TOWN.cityMap && !G.whole ? null : s, l); if (jobs.late()) yield; } G.laid = { l }; }, `${TOWN.name} fences laid`);
     }
     return G.laid;
   }
@@ -136,7 +136,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     for (let k = 0, from = 0, run = 0; k < q.length; k++) {
       const a = q[k], b = q[k + 1], L = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01 : 0;
       if (b && road((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / L, (b[1] - a[1]) / L)) { open[k] = 1; run += L; continue; }
-      if (TOWN.cityMap && run > GATE) open.fill(0, from, k);
+      if (TOWN.cityMap && !s.green?.whole && run > GATE) open.fill(0, from, k);
       from = k + 1; run = 0;
     }
     for (let k = 0; k + 1 < q.length; k++) {

@@ -1,0 +1,7 @@
+# Tapa's zebra crossings that OpenStreetMap has no mark for, read off the air photo by eye (tools/attach/zebras.py)
+15676 2387        # on Valve, by the station
+15710.6 2394.4
+15811 2527.6      # by the church
+15830 2457.6
+15894.4 2563      # on Pikk
+15689.6 2553      # by the roundabout

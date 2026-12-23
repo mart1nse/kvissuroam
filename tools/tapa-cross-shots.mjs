@@ -32,6 +32,7 @@ for (const name of names.length ? names : Object.keys(SHOTS)) {
   const a = P[i], c = P[(i + 2) % N];
   await p.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 300); __game.place({ x, z, yaw }); }, [a[0], a[1], Math.atan2(c[0] - a[0], -(c[1] - a[1]))]);
   await p.waitForTimeout(first ? +process.env.WAIT || 20000 : +process.env.NEXT || 5000);
+  if (first) { await p.waitForFunction(() => __game.tapaCross()?.info().done, null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(8000); }
   first = false;
   await p.evaluate(([a, c, cam, m]) => {
     if (!cam) { window.__cam = null; return; }

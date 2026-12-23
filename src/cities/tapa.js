@@ -8,4 +8,4 @@ export { createTapaCross, tapaWorld } from '../world/tln/tapacross.js';
 export const TAPA_FLOOR = { name: 'tapacross', laps: [TX.pts], openNear: 30, plants: false };
 // its star on Tallinn's big map: the start straight, facing down it (src/world/tln/spots.js has the city's own)
 const at = { x: 13543.6, z: 3292, to: [13551.6, 3338] };
-export const TAPA_SPOT = { id: 'tapacross', name: 'Tapa', sub: 'Autocross track', ...at, yaw: Math.atan2(at.to[0] - at.x, at.z - at.to[1]), img: `${import.meta.env.BASE_URL}spots/tapacross.webp` };
+export const TAPA_SPOT = { id: 'tapacross', name: 'Tapa autocross', sub: '2023 course', ...at, yaw: Math.atan2(at.to[0] - at.x, at.z - at.to[1]), img: `${import.meta.env.BASE_URL}spots/tapacross.webp` };

@@ -5,8 +5,17 @@ the look and feel of the whole track with all the details (similar as in ahvenis
 gravel, tires, tapes, buildings etc etc. do not add people."
 
 `?city=tallinn&fin=1`, the TAPA button (or the star on the big map, or H while there). `&tapa=0` leaves the town and the track out.
-Tapa stands at the end of Tallinn's map (`src/world/attached.js`), so the lap is a second track of Tallinn's room: its times are
-kept as track `rx`, as Pärnu's rallycross and Rapla's SUPERMOTO are in theirs.
+Tapa stands at the end of Tallinn's map (`src/world/attached.js`), so the lap is a second track of Tallinn's room, its times track
+`rx` there as Pärnu's rallycross and Rapla's SUPERMOTO are in theirs, once they are kept.
+
+## For practice, for now
+Martin, 24 Dec 2026: "lets currently remove autocross from the garage menu as a separate track. keep the timing, but show that it is
+practice mode and do not save lap times as of yet." One switch, `TAPA_PRACTICE` in `src/race/tapapractice.js`. While it is true the garage
+has no card of it (from Tapa its DRIVE goes back there), the panel says PRACTICE and shows the visit's best alone, LAP TIMES has no
+TAPA tab, a lap is neither posted nor kept in the browser, and Tallinn's room answers a posted one and keeps none (`worker/index.js`).
+The TAPA button, the map's star and H stay. When it goes false: wipe the `rx` laps Tallinn's room had before it (one, 71.88 s, of 23
+December), let the drives' lines go to the room too (`sendRxLine` in `src/net/multiplayer.js` sends Pärnu's and Rapla's alone), or
+the worn line has nothing to be baked from, and look at the rows on /stats.
 
 ## The frame
 Game x = E - 596193, z = 6573785 - N, y = height - 47.25 (EPSG:3301, Tapa moved and not turned). The track lies in the map squares
@@ -34,8 +43,14 @@ After a new bake of the two squares: `paint.py`, `ground.py`, `green.py`, `track
 `tools/prn/greensquares.py` clears a city's green files that are not in its own list: `21_6` and `22_6` are this track's, leave them.
 
 ## In the game
-- `src/race/taparules.js`: the course as a rallycross course (`rxRules`), its bends and the cut penalties; the server's check is
-  `TAPA_CHECK` in `worker/rxcheck.js`, laps under 42 s are refused.
+- `src/race/taparules.js`: the course as a rallycross course (`rxRules`) and its bends; the server's check is `TAPA_CHECK` in
+  `worker/rxcheck.js`, laps under 42 s are refused.
+- `src/race/rxwheels.js`: judged by the wheels, not the car's middle (Martin, 24 Dec 2026: "implement track limits (4 wheels over edge +
+  50cm). also add the gates and reverse blocks and the usual shebang"). Limits: all four wheels over 0.5 m past a border, the wheel nearest
+  the track counting, +2 s, over 1.5 m +5 s, the worst once in each of the lap's 19 parts (a bend, the straight before and after it).
+  Gates nobody sees every 10 m of the lap, from border to border and 3.5 m past a bend's inside: one missed is let go, two running end
+  the lap (SHORT CUT). The wrong way is told from 10 m back and ends the lap past 50. The start straight counts as track.
+- `strokeTapa` in `src/main.js`: the ring, its way round, the start straight and the line on both maps (no road of the map shows it).
 - `src/world/tln/tapacross.js`: what stands there, by metres along the lap and metres off its middle (+ left, the outside).
 - `src/world/tln/tapatyres.js`: the 1,055 old tyres, each where the photo has one. A car shoves them; a row with a bank behind it
   gives half a metre, a tractor's tyre stands like a rock. H and the garage put them back.
@@ -48,8 +63,11 @@ After a new bake of the two squares: `paint.py`, `ground.py`, `green.py`, `track
 - The training ground next door: nothing about it is built or described here beyond what the town's own map has.
 
 ## Checks
-- `node tools/tapa-cross-test.mjs` (dev server, some 4 minutes): the plain page knows nothing of it, the button, H, the ground, the
-  tyres, a robot's laps through the clock into the room, the board.
+- `node tools/tapa-cuts-test.mjs [longest cut, m]` (no page; half a minute): drives laid by hand through the rules: the middle and both
+  borders free, the limits in every part, the wrong way, a lap driven backwards, and every straight way across from each metre of the
+  lap to each up to 300 m on: none may save time once its seconds are added. The room's check of a clean and a cut drive.
+- `node tools/tapa-cross-test.mjs` (dev server, some 6 minutes; `part=course|ways|laps` side by side): the plain page knows nothing of
+  it, the button, H, the ground, the tyres, the garage, the rules on the page, the ways out, a robot's laps timed and kept nowhere.
 - `node tools/tapa-cross-shots.mjs <dir>`: the views.
 - `node tools/freeze-profile.cjs route=tapax "q=city=tallinn&fin=1"` (and `touch`), `node tools/phone-lap-memory.cjs track=tapax
   "q=city=tallinn&fin=1"`, `node tools/drawn-lap.cjs route=tapax "q=city=tallinn&fin=1"`; the perf check drives it as `tapacross`.

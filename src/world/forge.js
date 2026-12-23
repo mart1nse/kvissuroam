@@ -71,6 +71,21 @@ function* materials(mat, groups) {
   }
   return out;
 }
+// Whether a triangle is of an upright round wall, its corners' normals turning with the curve, and the curve's radius (from its longest step
+// across). A flat wall's measure along its own face runs wild there: each corner's face points another way, thousands of metres from the
+// map's middle, and Kiek in de Kök's plaster came out as one stripe of zigzags up a plain tower (23 Dec 2026).
+const CURVE = { r: 0 };
+function round(P, N, I, t) {
+  let far = 0;
+  for (let a = 0; a < 3; a++) {
+    const i = I[t + a], j = I[t + (a + 1) % 3], x = N.getX(i), z = N.getZ(i), X = N.getX(j), Z = N.getZ(j);
+    if (Math.abs(N.getY(i)) > 0.6) return false;
+    const turn = Math.abs(Math.atan2(x * Z - z * X, x * X + z * Z));
+    if (turn > 1.2) return false;
+    if (turn > 0.03 && turn > far) { far = turn; const dx = P[i * 3] - P[j * 3], dz = P[i * 3 + 2] - P[j * 3 + 2]; CURVE.r = Math.sqrt(dx * dx + dz * dz) / (2 * Math.sin(turn / 2)); }
+  }
+  return far > 0;
+}
 const METRES = { brick: 1.04, plaster: 2.4, stone: 1, concrete: 2, wood: 1.4 };
 function* faceUV(g, groups) {
   const P = g.attributes.position.array, N = g.attributes.normal, I = g.index.array, uv = new Float32Array(P.length / 3 * 2), done = new Uint8Array(P.length / 3);
@@ -79,6 +94,9 @@ function* faceUV(g, groups) {
     for (let t = start; t < start + count; t++) {
       if ((t & 4095) === 4095 && jobs.late()) yield;
       const i = I[t];
+      if ((t - start) % 3 === 0 && round(P, N, I, t)) {      // (a tower's: along its curve)
+        for (let c = t; c < t + 3; c++) { const j = I[c]; if (!done[j]) { done[j] = 1; const u = CURVE.r * Math.atan2(N.getX(j), N.getZ(j)) * k, v = P[j * 3 + 1] * k; uv[j * 2] = up ? v : u; uv[j * 2 + 1] = up ? u : v; } }
+      }
       if (done[i]) continue;
       done[i] = 1;
       const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), l = Math.hypot(nx, nz), x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];

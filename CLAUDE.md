@@ -2180,6 +2180,11 @@ it did.
   A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
+  Each tyre has a dark foot of its own in it (Martin, 23 Dec 2026, of the M3 at Ahvenisto: "the tire looks as if it is somewhat in the
+  air?"; it stood on the road to within 6 mm, but nothing dark lay where the two meet, and wide rear tyres reach out past the
+  box): from the wheels as they are drawn and `spec.tyreWidth`, turned with the steering, gone as the car leaves the ground, so a new car
+  needs nothing. The quad lies a hand's breadth nearer than the road, so where the camera sees a rim there it draws nothing (`behind`),
+  and it is brought nearer by one share for all its corners: a share each laid the shade beside the wheels on a slope.
 - Where things meet the ground (`src/world/feet.js`, `GROUND_FEET`; `&feet=0`; the look's `feet` SHADE AT THINGS' FEET): how far the
   nearest stem, hedge, fence, lamp or sign stands is in the ground mask's fourth channel (nothing used it), as the walls' distance is
   in its second, and the ground's program lays shade, old leaves and grass no mower reaches there, and dirt along a wall on paving.

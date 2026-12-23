@@ -171,6 +171,10 @@ export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierN
         vec3 q = rgt * position.x * rw + upv * position.y * rh;
         // (the nearest view leads: an even blend of three views of the leaves is a blur of them)
         w = w * w * w; w /= w.x + w.y + w.z;
+        // (a view of under a twentieth is left out, the others taking its share smoothly: mostly one or two are read, not three.
+        // A far tree's reads were most of its cost, and the far trees 12 % of a frame at Rapla, on the software card 174 to 110 ms
+        // of 1,350, 23 Dec 2026)
+        w = max(w - 0.05, 0.0); w /= w.x + w.y + w.z;
         vA = vec3(c0, w.x); vB = vec3(c1, w.y); vC = vec3(c2, w.z);
         vLa = inView(c0, q); vLb = inView(c1, q); vLc = inView(c2, q);
         vec4 wp = M * vec4(C + q, 1.0);
@@ -210,7 +214,10 @@ export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierN
         float mipI = min(2.0, max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy)))));
         // a view's point outside its frame has nothing there
         vec3 inside = vec3(step(max(abs(vLa.x), abs(vLa.y)), 1.0), step(max(abs(vLb.x), abs(vLb.y)), 1.0), step(max(abs(vLc.x), abs(vLc.y)), 1.0));
-        vec4 sa = textureLod(tAlb, ua, mipI), sb = textureLod(tAlb, ub, mipI), sc = textureLod(tAlb, uc, mipI);
+        vec4 sa = vec4(0.0), sb = vec4(0.0), sc = vec4(0.0);
+        if (vA.z > 0.0) sa = textureLod(tAlb, ua, mipI);
+        if (vB.z > 0.0) sb = textureLod(tAlb, ub, mipI);
+        if (vC.z > 0.0) sc = textureLod(tAlb, uc, mipI);
         vec3 ww = vec3(vA.z, vB.z, vC.z) * inside * vec3(sa.a, sb.a, sc.a);
         float cover = vA.z * inside.x * sa.a + vB.z * inside.y * sb.a + vC.z * inside.z * sc.a;
         vec3 albI = (sa.rgb * ww.x + sb.rgb * ww.y + sc.rgb * ww.z) / max(ww.x + ww.y + ww.z, 1e-4);
@@ -231,7 +238,13 @@ export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierN
         diffuseColor.rgb *= mix(0.86 + 0.75 * smoothstep(0.05, 0.3, lumI), 1.45, rimI) * ${f(lift)};
         cover = min(1.0, cover * 2.0);` : ''}
         diffuseColor.a *= cover * (1.0 + 0.5 * mipI);
-        vec3 nI = textureLod(tNor, ua, mipI).xyz * ww.x + textureLod(tNor, ub, mipI).xyz * ww.y + textureLod(tNor, uc, mipI).xyz * ww.z;
+        // (which way the leaves face, only where there are any: the rest of the quad, half of it and more, is thrown away below)
+        vec3 nI = vec3(0.0);
+        if (diffuseColor.a > 0.4) {
+          if (ww.x > 0.0) nI += textureLod(tNor, ua, mipI).xyz * ww.x;
+          if (ww.y > 0.0) nI += textureLod(tNor, ub, mipI).xyz * ww.y;
+          if (ww.z > 0.0) nI += textureLod(tNor, uc, mipI).xyz * ww.z;
+        }
         nI = nI / max(ww.x + ww.y + ww.z, 1e-4) * 2.0 - 1.0;
         // (lit as the flat tree's sheets are, nearly level: a crown's own normals look up into the bright sky)
         nI.y = nI.y * 0.4 + 0.15;`)

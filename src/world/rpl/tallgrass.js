@@ -33,7 +33,12 @@ const PIECE = 16;                           // lap points (32 m) a piece
 // card) until only THIN.keep of them stand, each a little wider; a piece's tufts are in the order of that rank, so
 // a piece wholly far off is drawn as its first ones only (`count`) and the card is not even given the rest.
 // `?grassthin=0` all of them.
-const THIN = { near: 12, far: 45, keep: /[?&](grassthin|grasslit|rich)=0/.test(location.search) ? 1 : 0.3 };
+// And no blade past END (23 Dec 2026, Martin's pick of ten ideas: "7", blades only near the car): 32 m where it was 45 (a phone's
+// 26, 30 before). They sink into the ground over the last quarter of the way; the ground's own picture there is the same to the
+// eye, so nothing is painted in their place. And they thin out from 5 m, not 12, to a fifth, not three tenths, each wider for it. On the
+// software card 57.6 to 41.7 ms of a frame's 1,250 at KART, half of the rest of it the two pieces beside the car.
+const ALL = /[?&](grassthin|grasslit|rich)=0/.test(location.search);
+const THIN = { near: 5, far: ALL ? 45 : 32, keep: ALL ? 1 : 0.2 }, END = (phone) => (phone ? (ALL ? 30 : 26) : THIN.far);
 const rankOf = (x, z) => { const r = Math.fround(Math.fround(x * 0.7548777) + Math.fround(z * 0.5698403)); return r - Math.floor(r); };
 const camAt = new THREE.Vector3();
 // sort a piece's tufts by rank into the mesh, and draw only those a far piece keeps. mats: the tufts' matrices one
@@ -144,7 +149,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   const ok = green && px ? (x, z) => (!bandOk || bandOk(x, z)) && greenAt(x, z) : bandOk;
   yield 'frame';
   const PER_M = (phone ? 13 : 38) * thin;       // (thin: a second track's share of the tufts a metre)
-  const WITHIN = phone ? 30 : 45, TONE = tone;     // (TONE: the ground's own shading of its photo)
+  const WITHIN = END(phone), TONE = tone;     // (TONE: the ground's own shading of its photo)
   const shape = tuftShape(blades ? (phone ? Math.min(8, blades) : blades) : (phone ? 8 : 10), 1, tip, tall);
   // Lit as the ground under it is (Martin, 14 Dec 2026, of the grass as "a very large part of the view": it stood
   // unlit, so it was bright in the trees' shade and dull in the sun). Every blade takes the light as flat ground
@@ -159,19 +164,20 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew; sh.uniforms.uGrassFx = GRASS_FX; sh.uniforms.uTip = tipU;
       if (TREE_PIC) treeShadeUniforms(sh);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;${TREE_PIC ? '\n        varying vec3 vTuft;' : ''}\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
+        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;${TREE_PIC ? '\n        varying vec3 vTuft;' : ''}\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}\n        #define THIN_END ${WITHIN.toFixed(1)}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTip = clamp(position.y / 0.15, 0.0, 1.0);
         #ifdef USE_INSTANCING
         {
           vec2 at = instanceMatrix[3].xz;${TREE_PIC ? '\n          vTuft = instanceMatrix[3].xyz;' : ''}
           // (fewer and wider tufts further off: see THIN at the top)
-          float far_ = smoothstep(THIN_NEAR, THIN_FAR, length((modelViewMatrix * instanceMatrix[3]).xyz));
+          float off_ = length((modelViewMatrix * instanceMatrix[3]).xyz), far_ = smoothstep(THIN_NEAR, THIN_FAR, off_);
           bool gone = fract(at.x * 0.7548777 + at.y * 0.5698403) > (1.0 - (1.0 - THIN_KEEP) * far_) * uGrassFx;
-          transformed.xz *= 1.0 + 0.45 * far_ + 0.5 * (1.0 - uGrassFx);      // (and a little wider where the level keeps fewer)
+          transformed.xz *= 1.0 + 0.8 * far_ + 0.5 * (1.0 - uGrassFx);      // (and a little wider where the level keeps fewer)
           float ph = uTime * 1.3 + at.x * 0.21 + at.y * 0.17;
           transformed.xz += position.y * (vec2(0.16, 0.11) * (sin(ph) + 0.5 * sin(ph * 2.3 + 1.7)) + 0.05 * vec2(sin(uTime * 3.7 + at.y * 2.1), cos(uTime * 3.1 + at.x * 1.9)));
-          if (gone) transformed = vec3(0.0);        // (all three corners at one point: nothing to draw)
+          transformed.y *= 1.0 - smoothstep(THIN_END * 0.75, THIN_END, off_);
+          if (gone || off_ > THIN_END) transformed = vec3(0.0);        // (all three corners at one point: nothing to draw)
         }
         #endif`);
       sh.fragmentShader = sh.fragmentShader
@@ -198,7 +204,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         }
         #endif`);
     };
-    mat.customProgramCacheKey = () => 'tall grass lit';
+    mat.customProgramCacheKey = () => `tall grass lit ${WITHIN}`;
     mat.onBeforeRender = () => { clock.value = (performance.now() / 1000) % 3600; };
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();

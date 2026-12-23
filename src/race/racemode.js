@@ -168,7 +168,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     return r.racers.filter((x) => !x.out).map((x) => ({ ...x, k: gridSlot(x), gap: '', where: 'GRID' })).sort((p, q) => p.k - q.k);
   }
 
-  const lp = { hd: null, tb: null, ft: null, body: null, head: '', rows: [], key: '' };   // the list's three parts (see render) and its table's rows (putRows)
+  const lp = { hd: null, tb: null, ft: null, body: null, head: '', rows: [], key: '', ro: null, ask: false, top: undefined, at: 0 };   // the list's three parts (see render) and its table's rows (putRows)
   function setText(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
   function show(el, on) { el.classList.toggle('hidden', !on); }
   // (in a car that does not race, noRace: a vote or a join says which car it races in instead, swapTo, the last one
@@ -416,7 +416,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   const inTb = (e) => !!lp.tb && lp.tb.contains(e.target);
   for (const ev of ['touchstart', 'wheel']) list.addEventListener(ev, (e) => { if (inTb(e)) byHand(); }, { passive: true });
   // (any scroll the list did not make itself: the scroll bar dragged, a flick still running after the finger is off)
-  list.addEventListener('scroll', (e) => { if (e.target === lp.tb && Math.abs(lp.tb.scrollTop - ownTop) > 1) byHand(); }, { capture: true, passive: true });
+  list.addEventListener('scroll', (e) => { if (e.target !== lp.tb || lp.ask) return; lp.at = lp.tb.scrollTop; if (Math.abs(lp.at - ownTop) > 1) byHand(); }, { capture: true, passive: true });
   const handHeld = () => performance.now() - handAt < HAND_MS;
   function keepScroll(top = lp.tb.scrollTop) {
     const tb = lp.tb;
@@ -433,31 +433,49 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
         handBack = false;
       }
     }
-    ownTop = tb.scrollTop;
+    ownTop = lp.at = tb.scrollTop;
   }
   // The table: its rows are kept, only those that changed are written again, and your row is looked for again only
   // when it moved or rows came or went (27 Nov, a race of 30: the whole table was written whenever a gap changed and
   // read back at once for its scroll, which made the page lay it out there and then, 4 to 6 ms each time on a slow
   // computer. A gap changing leaves every row's height and place as it was, so the scroll needs nothing then.)
+  // (And looked for only once the browser has laid the page out, before it paints: a ResizeObserver told to look again
+  // answers just then, so nothing is measured in the middle of a frame; and rows that change side by side are written in one
+  // go. 23 Dec 2026, thirty cars onto Rapla's grid in tools/crowd-hitch.cjs: the list's first drawing held the page for
+  // 21 ms, 7 of them that measuring, and each new order of all thirty for 7.)
+  const seeOwn = (top) => {
+    if (!lp.ro) { keepScroll(top); return; }
+    lp.ask = true; if (top !== undefined) lp.top = top;
+    lp.ro.unobserve(lp.tb); lp.ro.observe(lp.tb);
+  };
+  const laidOut = () => {
+    const ask = lp.ask, top = lp.top;
+    lp.ask = false; lp.top = undefined;
+    if (ask || !handHeld()) keepScroll(top);
+  };
   const HEAD_ROW = '<tr class="th"><td></td><td class="f"></td><td>DRIVER</td><td>CAR</td><td>GAP</td><td class="w">WHERE</td></tr>';
   function putRows(rows, compact) {
     const tb = lp.tb, html = rowsHtml(rows, compact), head = compact ? '' : HEAD_ROW;
     let top;
     if (!lp.body || lp.body.parentNode?.parentNode !== tb || lp.head !== head) {
-      top = tb.scrollTop;
+      top = lp.at;                                      // (kept at each scroll: asked for here, the page is laid out first)
       tb.innerHTML = `<table><tbody>${head}</tbody></table>`;
       lp.body = tb.querySelector('tbody'); lp.head = head; lp.rows = []; lp.key = '';
     }
     const body = lp.body, had = lp.rows, off = head ? 1 : 0;
-    for (let i = 0; i < html.length; i++) {
+    for (let i = 0, j; i < html.length; i = j) {
+      j = i + 1;
       if (had[i] === html[i]) continue;
-      if (i < had.length) body.rows[i + off].outerHTML = html[i]; else body.insertAdjacentHTML('beforeend', html[i]);
+      while (j < html.length && had[j] !== html[j]) j++;
+      const some = html.slice(i, j).join(''), at = body.rows[i + off];
+      if (at) at.insertAdjacentHTML('beforebegin', some); else body.insertAdjacentHTML('beforeend', some);
+      for (let k = Math.min(j, had.length) - i; k > 0; k--) body.rows[j + off].remove();       // (the old ones, after the new)
     }
     for (let i = had.length; i > html.length; i--) body.lastElementChild.remove();
     lp.rows = html;
     const key = `${html.length}:${rows.findIndex((x) => x.id === mp.id)}`;
-    if (key !== lp.key) { lp.key = key; keepScroll(top); }
-    else if (handBack && !handHeld()) keepScroll();   // (30 s after a scroll by hand, back to your row)
+    if (key !== lp.key) { lp.key = key; seeOwn(top); }
+    else if (handBack && !handHeld()) seeOwn();   // (30 s after a scroll by hand, back to your row)
   }
 
   // ---- drawn four times a second (and at once after a click or a message)
@@ -647,7 +665,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
         lp.hd = list.querySelector('.hd'); lp.tb = list.querySelector('.tb'); lp.ft = list.querySelector('.ft');
         // (the box's height is set from the online list's room after it shows, and changes with it: your row put
         // back in the middle then, unless it was scrolled by hand)
-        if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (!handHeld()) keepScroll(); }).observe(lp.tb);
+        lp.ro?.disconnect(); lp.ro = null; lp.at = 0;
+        if (typeof ResizeObserver === 'function') { lp.ro = new ResizeObserver(laidOut); lp.ro.observe(lp.tb); }
       }
       setText(lp.hd, `${head}${xBtn}`);
       putRows(rows, compact);

@@ -633,7 +633,8 @@ enough to make that happen at DRIVE.
   and the card makes no mipmaps. `node tools/bake/ortho-ktx2.mjs <ortho dir>` (Basis Universal's `basisu`, built from
   its source, see the tool's head) encodes every tile beside its JPG, y-flipped, and sets `ortho.ktx2` in the city's
   meta.json; run it after any new ortho bake. The JPGs stay as the fallback (`?ktx2=0`, and a page whose card or worker
-  cannot take them). The perf check's memory count takes every picture at 4 bytes a pixel, so it does not see this.
+  cannot take them). The perf check counts a packed picture at its true size since 23 Dec 2026 (at 4 bytes a pixel before, so its memory
+  figures of older nights read higher and do not compare).
   The far ground's `overview.jpg` too, on a computer (`overview.ktx2`, square in a power of two, made by the same tool;
   Tartu's 69 MB on the card is 22; `?ktxov=0` the JPG). A phone keeps the JPG: its page shrinks it to a small copy.
 - The scanned cars' body pictures packed (`<car>.body.ktx2` beside each GLB, ETC1S at quality 255, made by

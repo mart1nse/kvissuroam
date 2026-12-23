@@ -255,6 +255,11 @@ const budget = JSON.parse(fs.readFileSync(path.join(__dirname, 'perf-budget.json
 // counts what the page holds: canvases (CPU pictures), texture and buffer bytes on the graphics card
 const tracker = () => {
   const sizes = new WeakMap(); let tex = 0, buf = 0, peak = 0;
+  // bytes a pixel of a picture's kind on the card: a packed one (KTX2, BC1 and the like: ETC1 / ETC2 RGB, BC1, BC4 half a byte,
+  // BC3, BC5, BC6, BC7, ETC2 with alpha, ASTC 4x4 one), every other kind 4
+  const HALF = new Set([0x83F0, 0x83F1, 0x8C4C, 0x8C4D, 0x8DBB, 0x8DBC, 0x8D64, 0x9270, 0x9271, 0x9274, 0x9275, 0x9276, 0x9277]);
+  const ONE = new Set([0x83F2, 0x83F3, 0x8C4E, 0x8C4F, 0x8DBD, 0x8DBE, 0x8E8C, 0x8E8D, 0x8E8E, 0x8E8F, 0x9272, 0x9273, 0x9278, 0x9279, 0x93B0, 0x93D0]);
+  const perPixel = (fmt) => (HALF.has(fmt) ? 0.5 : ONE.has(fmt) ? 1 : 4);
   const note = () => { peak = Math.max(peak, tex + buf); };
   const P = WebGL2RenderingContext.prototype;
   const tI = P.texImage2D, tS = P.texStorage2D, bD = P.bufferData, dT = P.deleteTexture, dB = P.deleteBuffer;
@@ -267,7 +272,7 @@ const tracker = () => {
   };
   P.texStorage2D = function (target, levels, fmt, w, h) {
     const t = this.getParameter(this.TEXTURE_BINDING_2D);
-    if (t) { tex -= sizes.get(t) || 0; const n = w * h * 4 * (levels > 1 ? 1.33 : 1); sizes.set(t, n); tex += n; note(); }
+    if (t) { tex -= sizes.get(t) || 0; const n = w * h * perPixel(fmt) * (levels > 1 ? 1.33 : 1); sizes.set(t, n); tex += n; note(); }
     return tS.apply(this, arguments);
   };
   P.bufferData = function (target, data) {

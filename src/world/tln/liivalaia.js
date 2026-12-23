@@ -18,6 +18,7 @@ import { still } from '../../still.js';
 import { TALLINN } from '../../city.js';
 import { skinHouses } from '../houseskin.js';
 import { plainColours } from './culture.js';
+import { remastered } from './remaster.js';
 import { classic } from './estoniapst.js';
 
 const S76 = { sec: '-7_6', x0: -5280, z0: 3040 }, S77 = { sec: '-7_7', x0: -5280, z0: 3680 };
@@ -126,7 +127,7 @@ const HOUSES = [
   { name: 'Radisson Blu Hotel Olümpia', ...S77, base: 1004, at: [-5005, 3720], r: 55, spec: PLAIN, walls: [ALL(olympiaWall)] },
   { name: 'Liivalaia 40', ...S77, base: 695, at: [-4805, 3705], r: 60, spec: PLAIN, walls: [ALL((P, W) => classic(P, W, L40))] },
   { name: 'Liivalaia 42', ...S76, base: 680, at: [-4737, 3560], r: 38, spec: PLAIN, walls: [ALL(ribbonWall)] },
-];
+].filter((H) => !(H.base === 642 && remastered('cityplaza')));       // (that one is Blender's in the remaster)
 const COLOURS = [
   { ...S76, base: 642, pts: [[-4850, 3593]], wall: 0x3f74aa, roof: 0x8b8f93 },
   { ...S76, base: 1063, pts: [[-4902, 3668]], wall: 0xe2d4a8, roof: 0x7a6a62 },

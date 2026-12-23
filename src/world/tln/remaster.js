@@ -8,7 +8,8 @@
 //   scenery.js), its other walls painted as its front is.
 // - An area's file is fetched within ASK metres and its models set down in the work queue within NEAR; small things
 //   (`metal`: bars, lamps, pipes; `sheet`: awnings, flags) are drawn from near only, and neither is in the car's mirror.
-// Nothing solid is added or moved.
+// - Nothing solid is added or moved, but for a house that is newer than the map (`blocks`: SKYON, Maakri 30): four walls that
+//   stop a car up on the roofs round it, and its own roof to stand on. (On the ground the map has its foot.)
 import * as THREE from 'three';
 import TLN_AREAS from './remaster.json';
 import RPL_AREAS from '../rpl/remaster.json';
@@ -60,8 +61,17 @@ export function remasterWalls(walls) {
 }
 export const remastered = (name) => ON && !!AREAS[name];
 
+// (walls with a top of their own, one a side, and a slab over them: a box of addSolids would stand on that slab again)
+function block(world, [x, z, a, l, w, low, top]) {
+  const c = Math.cos(a), s = Math.sin(a), R = (l + w) / 2;
+  world.addLedges([[c, s, l, w], [-c, -s, l, w], [-s, c, w, l], [s, -c, w, l]].map(([nx, nz, deep, wide]) =>
+    ({ x: x + nx * (deep / 2 - 0.8), z: z + nz * (deep / 2 - 0.8), yaw: Math.atan2(-nx, -nz), hx: wide / 2, hz: 0.8, low, top: top - 0.3 })));
+  world.addSlab({ x0: x - R, x1: x + R, z0: z - R, z1: z + R, at: (px, pz) => (Math.abs((px - x) * c + (pz - z) * s) < l / 2 && Math.abs((pz - z) * c - (px - x) * s) < w / 2 ? top : -Infinity) });
+}
+
 export function createRemaster(scene, world, { shadows = true } = {}) {
   if (!ON) return null;
+  for (const A of Object.values(AREAS)) for (const b of A.blocks || []) block(world, b);
   const group = still(new THREE.Group());
   scene.add(group);
   const areas = Object.entries(AREAS).map(([name, A]) => ({ name, at: A.at, asked: false, built: false, done: false }));

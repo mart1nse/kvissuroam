@@ -138,6 +138,22 @@ Neither on a lap. `src/world/tln/teletornblend.js` sets them down. What a car me
 terrace's near detail and the jump are the old files' own: change a shape's place there and in the recipe both.
 Check: `node tools/tower-front-test.mjs --fin`, `node tools/tower-glass-test.mjs --fin`, `freeze-profile route=tlntower`.
 
+## The towers on Tartu maantee and Rävala
+
+`blender/citytowers.py` makes nine houses into two files, because a model's corners reach 160 m from its point: `citytowers` (Tornimäe,
+Maakri torn with the old house at its foot, SEB, SKYON, the Radisson Collection, the hotel at Laikmaa 5) and `cityplaza` (the
+striped flats at Maakri 36, Postimees, City Plaza). A name after the command tries that one alone and writes nothing.
+- The map's own houses give the shape: `walls()` joins a house's upright triangles into planes (the biggest triangle of a plane says where it
+  stands; the scan's walls step by some centimetres, and planes left apart drew a pale seam across the glass), `roofs()` lays the
+  tops. Every map wall of such a house is hidden (`PL.house(..., hide=True)`), what a car meets stays the map's.
+- Glass is the picture `panes` (`blender/tiles.py panes`): 8 windows by 8 floors with rooms, lamps and blinds behind them, modelled and
+  lit in Blender, in its own colours. `Wall.panes(area, bay, row, y0)` counts its corners in windows and floors, so a window of the
+  picture is a window of the house, and lays the bars, ledges and floor lines as shapes. In the game the part `panes` mirrors the street
+  as other glass walls do (`userData.glassWin`).
+- SKYON is newer than the map: its outline, roof (98.5 m) and place are read off the laser flight of 2023, and `Place.block` hands the car
+  its walls and roof (`blocks` in `remaster.json`). On the ground the map has its foot.
+- `ravala.js` and `liivalaia.js` leave their painted walls off the houses that are Blender's.
+
 ## Street furniture
 
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over

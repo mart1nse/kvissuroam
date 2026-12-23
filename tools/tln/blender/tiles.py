@@ -331,6 +331,78 @@ def panels():
     path = os.path.join(OUT, 'panels.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).convert('RGB').save(path, quality=80, subsampling=0); print('panels', os.path.getsize(path) // 1024, 'KB', flush=True)
 
 
-KINDS = dict(panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
+def panes():
+    """A glass tower's wall: eight bays by eight floors (a picture is 8 cells each way: `panes` in parts.py), seen from the
+    street, a little from below. Rooms behind the glass with their ceilings, lamps, back walls and blinds, modelled and lit;
+    over them the glass's own tint and what it gives back of an evening sky, a pane at a time a shade off; between them
+    the floors' panels and the bars. In its own colours, not grey: a tower's corner colours only tint it."""
+    import numpy as np
+    from PIL import Image
+    clean(); r = random.Random(29); N, bw, fh = 8, 1.5, 3.4; W, H = N * bw, N * fh; PX2 = 512
+    sc = bpy.context.scene
+    def flat(name, col, e=0.0):
+        m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = 0.9; b.inputs['Specular IOR Level'].default_value = 0.1
+        if e: b.inputs['Emission Color'].default_value = (*col, 1); b.inputs['Emission Strength'].default_value = e
+        return m
+    M = {k: flat(k, *v) for k, v in dict(ceil=((.62, .62, .6),), wall=((.42, .42, .43),), wall2=((.32, .26, .2),), floor=((.16, .15, .15),), blind=((.42, .43, .43),), dark=((.05, .06, .07),),
+                                         lamp=((1, .82, .55), 1.0), cool=((.95, .97, 1), 0.85), lampceil=((1, .7, .4), .62), coolceil=((.8, .84, .8), .5), lampwall=((1, .62, .34), .4), coolwall=((.62, .66, .62), .36), desk=((.3, .24, .18),), panel=((.085, .11, .15),), bar=((.27, .31, .36),), slab=((.12, .13, .15),)).items()}
+    def quads(name, Q):
+        """Q: [(material, four corners (x, y, z))...]: z back from the glass is under 0; what lies deeper stands lower, as from the street."""
+        me = bpy.data.meshes.new(name); V, F, I = [], [], []; keys = list(dict.fromkeys(k for k, _ in Q))
+        for k, c in Q: F.append(tuple(range(len(V), len(V) + 4))); V += [(x, y + (z * 0.42 if z < 0 else 0), z) for x, y, z in c]; I.append(keys.index(k))
+        me.from_pydata(V, [], F)
+        for k in keys: me.materials.append(M[k])
+        for p, i in zip(me.polygons, I): p.material_index = i
+        ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); return ob
+    def block(k, x0, x1, y0, y1, z0, z1):
+        return [(k, [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]), (k, [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]), (k, [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)]),
+                (k, [(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)]), (k, [(x1, y0, z0), (x1, y0, z1), (x1, y1, z1), (x1, y1, z0)])]
+    rooms, cells = [], {}
+    for j in range(N):
+        i = r.randrange(3); end = i + N
+        while i < end:
+            n = min(end - i, r.choice((1, 2, 2, 3, 4))); lit = r.choice(('lamp', 'lamp', 'cool')) if r.random() < 0.2 else ''; rooms.append((i, n, j, r.randrange(1 << 30), lit))
+            for q in range(i, i + n): cells[(q % N, j)] = lit
+            i += n
+    IN, FR = [], []
+    for i, n, j, seed, lit in rooms:
+        for dx in (-N, 0):
+            for dy in (-N, 0, N):
+                q = random.Random(seed); x0, x1 = (i + dx) * bw, (i + dx + n) * bw; y0, y1, d = (j + dy) * fh, (j + dy) * fh + 2.9, -q.uniform(3.5, 6)
+                IN += [(lit + 'ceil', [(x0, y1, 0), (x1, y1, 0), (x1, y1, d), (x0, y1, d)]), ('floor', [(x0, y0, 0), (x1, y0, 0), (x1, y0, d), (x0, y0, d)]),
+                       (lit + 'wall' if lit else q.choice(('wall', 'wall', 'wall2')), [(x0, y0, d), (x1, y0, d), (x1, y1, d), (x0, y1, d)]), ('wall', [(x0, y0, 0), (x0, y1, 0), (x0, y1, d), (x0, y0, d)]), ('wall', [(x1, y0, 0), (x1, y1, 0), (x1, y1, d), (x1, y0, d)])]
+                for k in range(n):                                    # lamps in the ceiling, on in a few rooms
+                    for z in ((-0.9, -2.3, -3.2) if q.random() < 0.5 else (-1.5, -2.9)):
+                        w0 = -0.02 if n > 1 else 0.2                                       # (rows that run on through a room, thin: a short one a pane read as a sign on it)
+                        if lit: IN += [(lit, [(x0 + (k + w0) * bw, y1 - 0.03, z), (x0 + (k + 1 - w0) * bw, y1 - 0.03, z), (x0 + (k + 1 - w0) * bw, y1 - 0.03, z - 0.11), (x0 + (k + w0) * bw, y1 - 0.03, z - 0.11)])]
+                    if q.random() < 0.3: h = q.choice((0.7, 1.1, 1.6, 2.1)); IN += [('blind', [(x0 + (k + 0.04) * bw, y1 - h, -0.12), (x0 + (k + 0.96) * bw, y1 - h, -0.12), (x0 + (k + 0.96) * bw, y1, -0.12), (x0 + (k + 0.04) * bw, y1, -0.12)])]
+                    if q.random() < 0.5: IN += block('desk', x0 + (k + 0.1) * bw, x0 + (k + 0.9) * bw, y0 + 0.85, y0 + 0.95, -1.4, -0.7) + block('dark', x0 + (k + (o := q.uniform(0.12, 0.6))) * bw, x0 + (k + o + 0.26) * bw, y0 + 1.0, y0 + 1.3, -1.0, -0.95)
+    for j in range(-1, N + 2): FR += block('panel', -bw, W + bw, j * fh - 0.5, j * fh + 0.42, -0.3, 0.0) + block('bar', -bw, W + bw, j * fh - 0.53, j * fh - 0.46, 0, 0.07) + block('bar', -bw, W + bw, j * fh + 0.40, j * fh + 0.47, 0, 0.07)
+    for i in range(-1, N + 2): FR += block('bar', i * bw - 0.035, i * bw + 0.035, -fh, H + fh, 0, 0.12)
+    a, b = quads('rooms', IN), quads('bars', FR)
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = W; cam.sensor_fit = 'HORIZONTAL'
+    co = bpy.data.objects.new('c', cam); co.location = (W / 2, H / 2, 9); sc.collection.objects.link(co); sc.camera = co
+    w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.86, 0.93, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.9; sc.world = w
+    li = bpy.data.lights.new('s', 'SUN'); li.energy = 1.2; li.angle = 0.5; lo = bpy.data.objects.new('s', li); lo.rotation_euler = (-0.8, 0.5, 0); sc.collection.objects.link(lo)
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.use_denoising = False; sc.cycles.device = 'CPU'; sc.cycles.max_bounces = 3; sc.view_settings.view_transform = 'Standard'
+    sc.render.resolution_x = PX2; sc.render.resolution_y = PX2; sc.render.pixel_aspect_x = 1; sc.render.pixel_aspect_y = H / W; sc.render.film_transparent = True; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
+    def go(hide, name):
+        for o in (a, b): o.hide_render = o is hide
+        p = os.path.join(tempfile.gettempdir(), f'tile-{name}.png'); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        A = np.asarray(Image.open(p).convert('RGBA')).astype('f4') / 255; C = A[..., :3]; return np.where(C <= 0.04045, C / 12.92, ((C + 0.055) / 1.055) ** 2.4), A[..., 3:]
+    room, _ = go(b, 'rooms'); bars, cover = go(a, 'bars')
+    # the glass: what comes through it, blue-grey, and what it gives back of the sky, each pane a shade and a slant of its own
+    back = np.zeros((PX2, PX2, 3), 'f4'); c = PX2 // N; yy, xx = np.mgrid[0:c, 0:c] / c
+    for j in range(N):
+        for i in range(N):
+            k, t, u = r.uniform(0.55, 1.15) + (0.55 if r.random() < 0.08 else 0), r.uniform(-0.3, 0.45), r.uniform(-0.2, 0.2); g = k * (1 + t * (0.5 - yy) + u * (xx - 0.5) + 0.05 * np.sin(6 * (yy + xx * r.uniform(-1, 1)) + r.uniform(0, 6)))
+            back[(N - 1 - j) * c:(N - j) * c, i * c:(i + 1) * c] = g[..., None] * np.array([0.075, 0.115, 0.175], 'f4')
+    out = (room * np.array([0.46, 0.50, 0.54], 'f4') * 1.05 + back) * (1 - cover) + bars * cover
+    s = np.clip(np.where(out <= 0.0031308, out * 12.92, 1.055 * np.clip(out, 1e-6, None) ** (1 / 2.4) - 0.055), 0, 1)
+    path = os.path.join(OUT, 'panes.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).save(path, quality=84, subsampling=0); print('panes', os.path.getsize(path) // 1024, 'KB', s.reshape(-1, 3).mean(0) * 255)
+
+
+KINDS = dict(panes=panes, panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
 if __name__ == '__main__':
     for k in (sys.argv[1:] or KINDS): clean(); KINDS[k]()

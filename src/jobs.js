@@ -141,6 +141,10 @@ export const jobs = {
   // sending a picture to the graphics card ahead of the frame that first shows it (set by main.js)
   setUploader(f) { uploader = f; },
   upload(tex) { if (uploader && live) { sent += (tex.image?.width || 0) * (tex.image?.height || 0) || 1; try { uploader(tex); } catch (err) { console.warn(err); } } },
+  // (a small picture that many places share, sent as soon as it is there, while nobody drives too: what is built behind the
+  // loading bar over 400 m from the start sends nothing ahead, and Tallinn's glass towers' windows went up in the drawing that
+  // first showed them, 23 Dec 2026. Never a page of one place's own: a phone's card has no room for all of them)
+  sendNow(tex) { if (uploader) try { uploader(tex); } catch (err) { console.warn(err); } },
   // pixels the queue has sent to the graphics card in this frame (the warmer then sends none of its own)
   get sentPx() { return sent; },
   // something else sent this much in this frame (another player's car on its way to the card, main.js): counted

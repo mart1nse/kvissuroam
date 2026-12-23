@@ -14,7 +14,7 @@ const MEAN = 0.52;
 export const TILES = {
   rubble: { m: 2.4 }, drystone: { m: 2.4 }, ashlar: { m: 2.4 }, flags: { m: 3.0 }, setts: { m: 1.6 }, cobbles: { m: 2.4 }, slabs: { m: 2.4 },
   pavers: { m: 1.6 }, brick: { m: 1.56 }, pantiles: { m: 1.6 }, boards: { m: 2.24 },
-  kerb: { m: 2.0 }, tarmac: { m: 1.6 }, grit: { m: 1.6 }, panels: { m: 6 },                  // (granite kerb blocks in four rows, old tarmac, fine gravel: layers of tln/pave.js; a square's concrete panels, 512 px)
+  kerb: { m: 2.0 }, tarmac: { m: 1.6 }, grit: { m: 1.6 }, panels: { m: 6 }, panes: { m: 8, own: true },                  // (granite kerb blocks in four rows, old tarmac, fine gravel: layers of tln/pave.js; a square's concrete panels, 512 px)
 };
 const made = new Map();
 export function askTiles(kinds) {
@@ -37,13 +37,15 @@ export function askTiles(kinds) {
   }
 }
 export const tilesReady = (kinds) => kinds.every((k) => !TILES[k] || made.get(k)?.done);
+// a kind's picture, once: for whoever sends it to the card ahead (null: not there, or taken before)
+export function tileToSend(kind) { const t = made.get(kind); if (!t?.map || t.sent) return null; t.sent = true; return t.map; }
 export const tilesThere = (kinds) => Promise.all(kinds.map((k) => made.get(k)?.there));        // (the start's loading bar waits for them)
 
 // a material given a kind's picture, its colour lifted by the picture's mean (none when it could not be had: its plain colour)
 export function tiled(material, kind) {
   const map = made.get(kind)?.map;
   if (!map) return material;
-  material.map = map; material.color?.multiplyScalar(1 / MEAN);
+  material.map = map; if (!TILES[kind].own) material.color?.multiplyScalar(1 / MEAN);
   material.userData.tiles = kind;
   return material;
 }

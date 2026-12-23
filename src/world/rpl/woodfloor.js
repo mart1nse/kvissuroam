@@ -20,6 +20,7 @@ import { WOOD } from '../terrain.js';
 import { treeTone } from '../realtrees.js';
 import { occlude } from '../../occlude.js';
 import { PIECE_FX } from './grassfx.js';
+import { copies } from '../packcopies.js';
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 function vnoise(x, z) {
@@ -34,7 +35,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // Every piece of plants on the page: a lower graphics level draws the first share of each (PIECE_FX; `applyFx` in
 // src/main.js), and as a piece's plants are written in no order of place, the share is an even thinning.
 const PLANT_PIECES = [];
-const thin = (im) => { im.count = Math.max(1, Math.round(im.instanceMatrix.count * PIECE_FX.value)); };
+const thin = (im) => { im.count = Math.max(1, Math.round(im.userData.copies * PIECE_FX.value)); };
 export function floorFx() { for (const im of PLANT_PIECES) thin(im); }
 
 let SHARED = null;          // the plants' pictures and materials and the floor's picture, one set for the page
@@ -403,17 +404,27 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
       // (in no order of place, for `floorFx`: the ones a lower graphics level keeps stand evenly)
       const key = new Map(idx.map((i) => [i, hash(list[i] * 5.7, list[i + 1] * 3.9)]));
       idx.sort((a, b) => key.get(a) - key.get(b));
-      const im = new THREE.InstancedMesh(geo, mat, idx.length);
-      idx.forEach((i, n) => {
-        const x = list[i], z = list[i + 1], h = list[i + 2], k = list[i + 3];
-        const [w, hi, c] = place(x, z, h, k);
-        pv.set(x, world.heightAt(x, z) - 0.05, z); q.setFromAxisAngle(up, h * 6.283);
-        im.setMatrixAt(n, m.compose(pv, q, sc.set(w, hi, w))); im.setColorAt(n, c);
-      });
-      im.instanceMatrix.needsUpdate = true; im.name = name; im.matrixAutoUpdate = false; im.receiveShadow = true;
-      im.computeBoundingSphere(); im.userData.within = within * NEAR;
-      if (name !== 'wood floor logs') { PLANT_PIECES.push(im); thin(im); }
-      if (name === 'wood floor logs') im.userData.list = idx.flatMap((i) => [list[i], list[i + 1], list[i + 2], list[i + 3]]);
+      let im;
+      if (name === 'wood floor logs') {
+        im = new THREE.InstancedMesh(geo, mat, idx.length); im.matrixAutoUpdate = false;
+        idx.forEach((i, n) => {
+          const x = list[i], z = list[i + 1], h = list[i + 2], [w, hi, c] = place(x, z, h, list[i + 3]);
+          pv.set(x, world.heightAt(x, z) - 0.05, z); q.setFromAxisAngle(up, h * 6.283);
+          im.setMatrixAt(n, m.compose(pv, q, sc.set(w, hi, w))); im.setColorAt(n, c);
+        });
+        im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+        im.userData.list = idx.flatMap((i) => [list[i], list[i + 1], list[i + 2], list[i + 3]]);
+      } else {
+        // (each plant's place in 16 bytes: src/world/packcopies.js)
+        const all = copies(idx.length);
+        for (const i of idx) {
+          const x = list[i], z = list[i + 1], h = list[i + 2], [w, hi, c] = place(x, z, h, list[i + 3]);
+          all.put(x, world.heightAt(x, z) - 0.05, z, h * 6.283, w, hi, c.r, c.g, c.b);
+        }
+        im = all.mesh(geo, mat, { own: true });
+        PLANT_PIECES.push(im); thin(im);
+      }
+      im.name = name; im.receiveShadow = true; im.userData.within = within * NEAR;
       haze.inAside(im, false);
       occlude(im);                         // (left out of the frame wholly behind something: src/occlude.js)
       out.push(im);

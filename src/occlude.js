@@ -65,21 +65,26 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   // (a shape's box, read straight off its list: three.js's own way makes a vector of each corner, and the houses of a
   // square that came into the picture together took 27 ms of one frame, 22 Dec 2026)
   // (`userData.box`: a piece that draws a part of a list it shares says where that part stands, the cells of a square's houses)
-  function boxOf(g) {
-    if (g.userData.box) { g.boundingBox = g.userData.box; return; }
-    const P = g.attributes.position, a = P.array, w = P.itemSize;
-    if (P.isInterleavedBufferAttribute || P.normalized || w < 3 || g.morphAttributes.position) { g.computeBoundingBox(); return; }
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-    for (let i = 0, n = P.count * w; i < n; i += w) {
+  function boxPart(a, w, from, to, lo, hi) {
+    let x0 = lo[0], y0 = lo[1], z0 = lo[2], x1 = hi[0], y1 = hi[1], z1 = hi[2];
+    for (let i = from * w, n = to * w; i < n; i += w) {
       const x = a[i], y = a[i + 1], z = a[i + 2];
       if (x < x0) x0 = x; if (x > x1) x1 = x;
       if (y < y0) y0 = y; if (y > y1) y1 = y;
       if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
-    g.boundingBox ||= new THREE.Box3();
-    g.boundingBox.min.set(x0, y0, z0); g.boundingBox.max.set(x1, y1, z1);
+    lo[0] = x0; lo[1] = y0; lo[2] = z0; hi[0] = x1; hi[1] = y1; hi[2] = z1;
   }
-  function watch(o) {
+  function boxOf(g) {
+    if (g.userData.box) { g.boundingBox = g.userData.box; return; }
+    const P = g.attributes.position, a = P.array, w = P.itemSize;
+    if (P.isInterleavedBufferAttribute || P.normalized || w < 3 || g.morphAttributes.position) { g.computeBoundingBox(); return; }
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    boxPart(a, w, 0, P.count, lo, hi);
+    g.boundingBox ||= new THREE.Box3();
+    g.boundingBox.min.fromArray(lo); g.boundingBox.max.fromArray(hi);
+  }
+  function watch(o, boxed = false) {
     if (o.userData.occ) return;
     o.updateMatrixWorld();
     const bb = new THREE.Box3();
@@ -88,7 +93,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
       const g = o.geometry;
       // (taken anew: a box of before may be from before the shape was laid on the ground. A shape a phone's page has let go,
       // cardonly.js, had its box taken as it went)
-      if (g?.attributes?.position?.array) boxOf(g); else if (!g?.attributes?.position || !g.boundingBox) return;
+      // (`userData.boxed`: whoever made it says its box is right as it stands)
+      if (boxed || (g?.userData.boxed && g.boundingBox)); else if (g?.attributes?.position?.array) boxOf(g); else if (!g?.attributes?.position || !g.boundingBox) return;
       bb.copy(g.boundingBox);
     }
     if (bb.isEmpty()) return;
@@ -101,6 +107,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     box.userData.occ = e;
     o.userData.occ = e;
     if (o.onBeforeRender === plainHook && o.onAfterRender === THREE.Object3D.prototype.onAfterRender) { e.q2 = gl.createQuery(); o.onBeforeRender = tryBefore; o.onAfterRender = tryAfter; }
+    // (its points' sum from the start: without it each piece had its whole shape gone over a second time, 23 Dec 2026)
+    if (!o.isInstancedMesh && o.geometry.attributes.position.array) e.sum = someOf(o.geometry.attributes.position.array);
     boxes.add(box);
     haze.inAside(box, false);
     list.push(e);
@@ -139,14 +147,36 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     if (!was.equals(o.matrixWorld)) { was.copy(o.matrixWorld); return false; }
     return true;
   }
+  // A big shape's box found a part a frame, then watched as any other.
+  const PART = 30000;
+  let half = null;
+  function measureLater(o) {
+    const g = o.geometry, P = g.attributes.position;
+    if (g.userData.box || (g.userData.boxed && g.boundingBox) || !P.array || P.isInterleavedBufferAttribute || P.normalized || P.itemSize < 3 || g.morphAttributes.position || P.count <= PART) return false;
+    half = { o, g, P, v: P.version, sum: someOf(P.array), i: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] };
+    return true;
+  }
+  function measure() {
+    const h = half, a = h.P.array, w = h.P.itemSize;
+    if (!h.o.parent || !a || h.g.attributes.position !== h.P || h.P.version !== h.v || h.o.userData.occ) { half = null; return; }      // (gone, let go or changed meanwhile: looked at again in the next round)
+    boxPart(a, w, h.i, h.i = Math.min(h.P.count, h.i + PART), h.lo, h.hi);
+    if (h.i < h.P.count) return;
+    half = null;
+    if (someOf(a) !== h.sum) return;      // (moved in place while it was measured)
+    h.g.boundingBox ||= new THREE.Box3();
+    h.g.boundingBox.min.fromArray(h.lo); h.g.boundingBox.max.fromArray(h.hi);
+    watch(h.o, true);
+  }
   function scan() {
+    if (half) { measure(); return; }
     if (!stack.length) { const now = performance.now(); if (now - restAt < 2000) return; restAt = now; for (const c of scene.children) if (c !== boxes) stack.push(c); }
     for (let k = 0; k < 300 && stack.length; k++) {
       const o = stack.pop();
       for (const c of o.children) stack.push(c);
       if (looked.has(o) || o.userData.occ || o.userData.occOf || o.userData.noOcc) continue;      // (noOcc: a merged piece seen only from near, its box dearer than what it saves)
       if (!o.isMesh) continue;
-      if (fits(o)) { watch(o); return; }      // (one a frame: each has its whole shape gone over)
+      // (one a frame, and a shape of many corners over the next frames, a part a frame: an Old Town place's merged piece took 25 ms at once)
+      if (fits(o)) { if (!measureLater(o)) watch(o); return; }
       if (o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false) looked.add(o);
     }
   }
@@ -165,9 +195,11 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
       scan();
       // (a shape can be changed in place without the card being told, before its first drawing, as a place lays its
       // houses on the ground: one watched piece's box is taken again a frame, in turn)
+      // (not one that says its box is right as it stands: a square's props change places as the car goes, and each time their piece's
+      // hundred thousand corners were gone over again, 23 Dec 2026)
       // (told by 48 of its points: only a piece whose points moved has its whole shape gone over, 0.2 ms a frame before)
       if (list.length) {
-        const e = list[frame % list.length], g = e.o.geometry, sum = e.o.isInstancedMesh || !g?.attributes?.position?.array ? e.sum : someOf(g.attributes.position.array);
+        const e = list[frame % list.length], g = e.o.geometry, sum = e.o.isInstancedMesh || g?.userData.boxed || !g?.attributes?.position?.array ? e.sum : someOf(g.attributes.position.array);
         if (sum !== e.sum) {
           e.sum = sum;
           const a = e.lb.min.x, b = e.lb.min.y, c0 = e.lb.min.z, d0 = e.lb.max.x, f0 = e.lb.max.y, h0 = e.lb.max.z;
@@ -192,7 +224,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
           const pa = e.o.geometry.attributes.position;
           if (pa !== e.pa || pa.version !== e.pv) {
             e.pa = pa; e.pv = pa.version;
-            if (pa.array) { boxOf(e.o.geometry); e.lb.copy(e.o.geometry.boundingBox); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
+            if (e.o.geometry.userData.boxed);           // (its box holds whatever moves in it: a square's street furniture, written every few metres driven)
+            else if (pa.array) { boxOf(e.o.geometry); e.lb.copy(e.o.geometry.boundingBox); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
             else e.zeros = -1e9;           // (no shape on the page to take a box from: never left out)
           }
         }

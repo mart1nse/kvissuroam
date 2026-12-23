@@ -160,6 +160,23 @@ line and again before the PR. The sections under it say why and how; this is wha
     before: the hologram on Küüni sent 2 megapixels in the drawing that first showed it). A thing shown later is put in the scene when it is
     built, through `warm.scope`, never kept there hidden and switched on.
   - To compare a pass like this shape by shape: visit every place on the old tree and the new, and hash each mesh's corners.
+- Tallinn's pass (23 Dec 2026, the same ask), for every city:
+  - Painted house fronts, shop signs and a place's own painted pages are not drawn on the page while somebody drives: the painters draw as
+    ever, but on a sheet that notes the strokes down (`Paper`, `src/world/paper.js`; `paperPage`, `packPage`, `cutPage`, `canvasPage` in
+    packfront.js), and the packing worker paints it and packs it for the card (`?paper=0` on the page). It knows the canvas calls the
+    painters use and says so of one it does not; a small canvas used as a pattern that is not painted again says `cv.keptTile = true`, or the page paints the sheet itself. `node tools/paper-test.mjs`
+    (dev server, `city=` one or more) holds that both ways paint the same.
+  - A shape that is only arithmetic is made by the other core: `askShape({ kind, ... })` (`src/world/shapework.js`, `shapes.worker.js`;
+    `?shapework=0`), its code a file without three.js that the page runs itself where there is no worker (`src/world/tln/pavetile.js`, the
+    pavements: 5 to 40 ms of a frame's time each before).
+  - A list of the whole city that a wheel asks about (bridges, raised shapes, ledges, ponds) goes through `overSquares(list)`
+    (`src/world/oversquares.js`): the ones over a 128 m square, in the list's order. A thing's box is right before it goes on the list,
+    or `.again()` is said.
+  - What asks for a roof every frame asks `world.roofSoon(x, z)` (undefined: not known yet) or makes them ahead, `yield* world.roofSteps(x, z, r)`:
+    the first `roofAt` in an Old Town square made its table at once, 60 to 90 ms. The roofs a car can stand on are made as it comes within 60 m.
+  - A shape whose maker knows its box says so (`geometry.userData.boxed = true`, with `boundingBox` and `boundingSphere`): the hidden-things
+    check (`src/occlude.js`) goes over every corner of any other when it first sees it and each time its points change. A square's street
+    furniture was gone over each time a lamp took its Blender form, 90 times in 1.3 km, up to 44 ms in one frame.
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are

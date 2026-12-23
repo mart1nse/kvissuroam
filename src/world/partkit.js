@@ -61,8 +61,8 @@ function material(ao, weave) {
 // index(sector): { l: its houses [{ x, z, r, ... }], ... }, or null while it cannot say yet
 // items(I, h, sector, out): the parts of one house pushed into `out`, N figures each
 // ready(): the parts are in the scene
-// weave: some of its units are netting or bars (WEAVE)
-export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false, send = null }) {
+// weave: some of its units are netting or bars (WEAVE); roofs: `items` asks world.roofAt
+export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false, send = null, roofs = false }) {
   const R = Math.max(...units.map((u) => u[1])), kits = [], known = new Map();
   let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0;
   world.onSectorLoad(() => { come ||= performance.now(); });      // (a square that has come since the last filling)
@@ -118,9 +118,21 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
   }
 
   const near = [], solids = [], leadEnds = () => { for (const kit of kits) if (kit) kit.lead = kit.n; };
+  // (a square's thousands of houses gone over in a plain function: those near are known, or want their parts made)
+  const wants = [];
+  function within(l, cx, cz, far) {
+    wants.length = 0;
+    for (let i = 0; i < l.length; i++) {
+      const h = l[i], x = h.x - cx, z = h.z - cz, d = Math.sqrt(x * x + z * z) - h.r;
+      if (d > far) { if (d > far * 2 && h.items !== null) h.items = null; continue; }
+      h.d = d;
+      if (h.items === null) wants.push(h); else if (h.items.length) near.push(h);
+    }
+  }
   function* fill(cx, cz) {
     const S = world.meta.sector.size, far = phone ? 130 : R + STEP;
     near.length = 0;
+    if (roofs) yield* world.roofSteps(cx, cz, far);
     for (const [k, s] of world.sectors) {
       if (s.state !== 'ready' || !s.buildings?.nv) { known.delete(k); continue; }
       if (cx < s.x0 - far || cx > s.x0 + S + far || cz < s.z0 - far || cz > s.z0 + S + far) { known.delete(k); continue; }
@@ -134,17 +146,13 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
         known.set(k, I);
         if (jobs.late()) yield;
       }
-      for (const h of I.l) {
-        const d = Math.hypot(h.x - cx, h.z - cz) - h.r;
-        if (d > far) { if (d > far * 2) h.items = null; continue; }
-        if (h.items === null) {
-          const a = [];
-          items(I, h, s, a);
-          h.items = Float32Array.from(a);
-          if (jobs.late()) yield;
-        }
-        h.d = d;
+      within(I.l, cx, cz, far);
+      for (let i = 0; i < wants.length; i++) {
+        const h = wants[i], a = [];
+        items(I, h, s, a);
+        h.items = Float32Array.from(a);
         if (h.items.length) near.push(h);
+        if (jobs.late()) yield;
       }
     }
     near.sort((a, b) => a.d - b.d);

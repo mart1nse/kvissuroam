@@ -65,7 +65,6 @@ function cellAt(G, x, z) {
 export function addTyreStacks(world, list, { deck = null } = {}) {
   const T = { pts: [], segs: [], grid: null, sgrid: null, stamp: 0, seen: null, x0: 0, z0: 0, x1: 0, z1: 0, deck };
   T.bump = { x0: 0, z0: 0, x1: 0, z1: 0, at: (x, z) => edgeAt(T, x, z) };
-  world.addBump(T.bump);
   (world.tyreStacks ||= []).push(T);
   const P = T.pts;
   // the barrier: a capsule from (ax, az) to (bx, bz), r wide (a stack on its own: both ends the same)
@@ -103,6 +102,7 @@ export function addTyreStacks(world, list, { deck = null } = {}) {
   T.sgrid = pack(sbox, m, SEG_CELL);
   T.seen = new Int32Array(m);
   Object.assign(T.bump, { x0: T.x0, z0: T.z0, x1: T.x1, z1: T.z1 });
+  world.addBump(T.bump);                    // (once its box is known: data.js looks up the shapes over a place by their boxes)
   return T;
 }
 

@@ -2072,7 +2072,7 @@ let shrinker = (lite || params.has('smalltex')) && params.get('smalltex') !== '0
 // (and the page's own copy of the houses, the far ground and the lap's kerbs let go once the card has them: cardonly.js)
 setCardOnly(!!shrinker);
 if (cloudPass) void cloudPass.ready;      // (the 3D clouds' noise made now, behind the loading bar, and sent by sendTex, which reads `shrinker`)
-setFrontPacking(renderer, !shrinker && params.get('packfront') !== '0');   // (a computer's house fronts packed for the card: src/world/packfront.js)
+setFrontPacking(renderer, { pack: !shrinker && params.get('packfront') !== '0', paint: params.get('paper') !== '0' });   // (a computer's house fronts packed for the card: src/world/packfront.js)
 const part = { build: 0, draw: 0 };   // ms a frame of queued building work, and of handing the drawing to the graphics card (running averages, for the readout)
 let pace = 16.7;                 // the usual frame time in ms, for the building work's share of a frame
 let xlowRun = 0, xlowWas = 0; // seconds of driving on the two lowest levels, or above them (the mark for extra low at the next start)
@@ -2573,7 +2573,7 @@ async function boot() {
   rplGreen = RAPLA && RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
   tartuParts = TOWN_PREVIEW && buildBuildings.houses && params.get('houseparts') !== '0' ? (await import('./world/tartu/houseparts.js')).createTartuParts(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // casings, tin roofs, steps, gutters on the houses near the car (src/world/tartu/houseparts.js)
   prnYards = TOWN_GREEN && params.get('yards') !== '0' ? (await import('./world/prn/yards.js')).createYards(scene, world, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // the gardens' fences, measured, a car knocks them down (src/world/prn/yards.js)
-  prnGreens = TOWN_GREEN && buildBuildings.houses && params.get('greens') !== '0' ? (await import('./world/prn/greens.js')).createGreens(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex, lamps: (fn) => props?.lamps?.(fn) }) : null;      // the gardens, the dunes, the coastal meadow, the hedges' shoots (src/world/prn/greens.js)
+  prnGreens = TOWN_GREEN && buildBuildings.houses && params.get('greens') !== '0' ? (await import('./world/prn/greens.js')).createGreens(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex, lamps: (fn, x, z, r) => props?.lamps?.(fn, x, z, r) }) : null;      // the gardens, the dunes, the coastal meadow, the hedges' shoots (src/world/prn/greens.js)
   hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;
   hmlWalks = HML ? createKerbWalks(scene, world, { shadows: !isTouch }) : null;      // the raised sidewalks' pilot block (src/world/hml/kerbwalk.js)
   hmlKerbs = HML ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the whole city's kerbs and raised walks (src/world/hml/walks.js)
@@ -2739,7 +2739,9 @@ async function boot() {
       s.marks = buildMarks(s);
       if (s.marks) scene.add(s.marks);
       yield; if (!here()) return;
-      s.walls = buildWalls(s);
+      const walls = yield* buildWalls.steps(s);
+      if (!here()) { walls?.geometry.dispose(); return; }
+      s.walls = walls;
       if (s.walls) scene.add(s.walls);
       yield; if (!here()) return;
       s.decks = buildDeckBodies(world, s);

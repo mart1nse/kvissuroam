@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { greyBack } from './signback.js';
 import { roadFrame, streetKit, setHouseColours, lawnTex } from './streetkit.js';
 import { createAtlas, painter, tone } from './houseskin.js';
-import { cutPage, canvasPage } from './packfront.js';
+import { canvasPage, cutPage, realCanvas } from './packfront.js';
 import { BOX, rnd } from '../race/landmarks.js';
 import { markGround, LOOK } from './groundlook.js';
 import { jobs } from '../jobs.js';
@@ -75,7 +75,7 @@ const COL = {
 // A wall is a flat rectangle from a to b (seen from outside, a on the left) from y0 to y1 above the house's
 // ground line gy, painted in metres by draw(P) (x along the wall from a, y up from gy) into a shared atlas.
 export function facadeKit(group, shadows) {
-  const atlas = createAtlas(2048), jobs = [];
+  const atlas = createAtlas(2048, 2048, true), jobs = [];
   function wall(a, b, gy, y0, y1, base, draw, { ppm = 36, off = 0.025 } = {}) {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const q = Math.min(ppm, 1400 / len, 1400 / (y1 - y0));
@@ -109,7 +109,7 @@ export function facadeKit(group, shadows) {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       let tex;
-      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
+      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(realCanvas(pg.cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
       m.receiveShadow = shadows;
       group.add(m);

@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { createAtlas, painter } from './houseskin.js';
-import { cutPage, canvasPage } from './packfront.js';
+import { canvasPage, cutPage, realCanvas } from './packfront.js';
 import { paintScale } from './paintscale.js';
 import { frame, areaKit } from './handbuilt.js';
 import { door, signPlate } from './arhitekti.js';
@@ -69,7 +69,7 @@ const COL = {
 // painted walls of any outline on one small shared atlas: outline [[x, y]] in metres along a -> b (the outside
 // on the right going from a to b) and up from gy
 function faceKit(group, shadows) {
-  const atlas = createAtlas(1024), jobs = [];
+  const atlas = createAtlas(1024, 1024, true), jobs = [];
   function face(a, b, gy, outline, base, draw, ppm = 30) {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ys = outline.map((p) => p[1]);
     const y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -107,7 +107,7 @@ function faceKit(group, shadows) {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       let tex;
-      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
+      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(realCanvas(pg.cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
       m.receiveShadow = shadows;
       group.add(m);

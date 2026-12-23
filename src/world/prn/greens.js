@@ -20,7 +20,7 @@ import { TOWN_GREEN } from '../../city.js';
 import { TOWN } from '../townfine.js';
 import { SURFACE } from '../data.js';
 import { treeTone } from '../realtrees.js';
-import { KIND, EDGE, DORMER, further } from '../tartu/houses.js';
+import { KIND, EDGE, DORMER, PLATE, further } from '../tartu/houses.js';
 import { HEDGE, posts } from './yards.js';
 import { CELLS, greenSquares } from '../tln/greenfile.js';
 
@@ -253,21 +253,39 @@ function* bedPlants(world, b, phone, out) {
 const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
 const GARDEN = new Set([KIND.timber, KIND.cottage, KIND.stonetimber, KIND.modernwood, KIND.modern, KIND.plaster]);
 function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
-  const o = (row0 + D.h32[H.h * 3 + 2]) * 32, rec = rows[o + 3], seed = hash(H.x, H.z), home = GARDEN.has(rec) && H.r < 15, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element, X = s.x0 + MID, Z = s.z0 + MID;
+  const o = (row0 + D.h32[H.h * 3 + 2]) * 32, rec = rows[o + 3], seed = hash(H.x, H.z), modern = rec === KIND.funkis && H.r < 17, home = (GARDEN.has(rec) && H.r < 15) || modern, flats = rec === KIND.block || rec === KIND.silicate || rec === KIND.element, X = s.x0 + MID, Z = s.z0 + MID;
   if (!home && !flats && rec !== KIND.classic && rec !== KIND.redbrick && rec !== KIND.office) return;
   const y0 = D.h16[H.h * 4] * 0.01, M = MIXES[Math.floor(seed * 5.99)], style = Math.floor(hash(H.z, H.x, 1) * 8), f = (x, z) => M[Math.floor(hash(x, z, 3) * 2.99)];
   const grass = (x, z) => world.surfaceAt(x, z) === SURFACE.GRASS && world.kerbAt(x, z) === 0, clear = (x, z, r) => grass(x, z) && grass(x + r, z) && grass(x - r, z) && grass(x, z + r) && grass(x, z - r);
   const sheet = (cell, x, z, k, yaw, flo = 0, hot = 0) => { const P = PLANT[cell], v = k * (0.86 + 0.28 * hash(x, z, 6)); out.push(SHEET, cell, x, world.heightAt(x, z) - 0.03, z, yaw, P[0] * v, P[1] * v, leaf(P[3] * (0.86 + 0.28 * hash(x, z, 8)), hot), flo); };
   const bush = (cell, x, z, w, h, flo = 0, hot = 0) => out.push(BUSH, cell, x, world.heightAt(x, z) - 0.03, z, hash(x, z, 5) * 6.283, w * 1.05, h * 1.02, leaf(PLANT[cell][3] * (0.86 + 0.28 * hash(x, z, 8)), hot), flo);
-  let vines = 0;
+  let vines = 0, pl = 0;
+  if (modern) while (pl < D.plates && D.p16[pl * 5 + 4] < H.w0) pl++;
   for (let w = H.w0; w < H.w1; w++) {
-    const a = w * 7, b = w * 5, st = D.w8[b + 3];
+    const a = w * 7, b = w * 5, st = D.w8[b + 3], p0 = pl;
+    if (modern) while (pl < D.plates && D.p16[pl * 5 + 4] === w) pl++;
     if (st & DORMER || D.w16[a + 6] > 90) continue;                       // (a dormer, a wall that stands on another roof)
     const ax = X + D.w16[a] / SC, az = Z + D.w16[a + 1] / SC, dx = (D.w16[a + 2] - D.w16[a]) / SC, dz = (D.w16[a + 3] - D.w16[a + 1]) / SC, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, nx = -uz, nz = ux, yaw = Math.atan2(nx, nz), top = D.w16[a + 4] * 0.01;
     if (L < 1.8 || top < 1.8) continue;
     const nc = D.w8[b], door = D.w8[b + 2], cw = (L - 2 * EDGE) / (nc || 1), h = hash(ax + az, L, 2);
     // how far a place along the wall is from the nearest of its doors
     const toDoor = (u) => { const i = Math.floor((u - EDGE) / cw); let d = 99; for (let k = i - 1; k <= i + 1; k++) if (nc && door < nc && (k === door || (k >= 0 && k < nc && further(k, door, nc, st, rec, cw)))) d = Math.min(d, Math.abs(u - EDGE - (k + 0.5) * cw)); return d; };
+    if (modern) {
+      // a new house's bed is one plant in a straight row (plumes, clipped balls, low green, dwarf pines), and none before its glass, its doors and its garage
+      if (h > 0.6 || L < 2.6) continue;
+      const kind = style & 3, gap = kind === 0 ? 0.95 : kind === 3 ? 1.6 : 1.1;
+      for (let u = 0.7; u < L - 0.5; u += gap) {
+        let shut = false;
+        for (let i = p0; i < pl && !shut; i++) { const q = i * 5, c = D.p8[i * 2] & 15; shut = c !== PLATE.panel && (c === PLATE.door || c === PLATE.garage || D.p16[q + 2] < 70) && u > D.p16[q] / 100 - 0.7 && u < D.p16[q + 1] / 100 + 0.7; }
+        const x = ax + ux * u + nx * 0.62, z = az + uz * u + nz * 0.62;
+        if (shut || !grass(x, z) || !grass(x + nx * 0.6, z + nz * 0.6) || Math.abs(world.heightAt(x, z) - y0) > 1.6) continue;
+        if (kind === 0) sheet(PLUME, x, z, 0.62, yaw + hash(x, z, 4) - 0.5);
+        else if (kind === 1) bush(FINE, x, z, 0.85, 0.75, 0, seed > 0.7 ? 0.4 : 0);
+        else if (kind === 2) { sheet(HOSTA, x, z, 0.95, yaw, WHITE); sheet(ASTER, x + ux * 0.5, z + uz * 0.5, 0.8, yaw, VIOLET); }
+        else bush(CONIFER, x, z, 1.0, 0.8 + 0.3 * hash(x, z, 4));
+      }
+      continue;
+    }
     // a vine up a wall: a bare gable first, the old masonry most
     if (vines < 1 && L > 3 && top > 3 && seed > (rec === KIND.classic || rec === KIND.redbrick ? 0.72 : home ? 0.88 : 0.95) && (nc < 2 || h > 0.8)) {
       vines++;
@@ -302,6 +320,11 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
     const a = 6.283 * hash(seed * 90, k, 1), d = H.r + 1.4 + 7.5 * hash(seed * 90, k, 2), x = H.x + Math.cos(a) * d, z = H.z + Math.sin(a) * d, r = hash(x, z, 4), q = zoneAt(x, z);
     if (q !== HOME && q !== 0 && q !== PLOTS) continue;
     if (!clear(x, z, 1.5) || fenced(x, z) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4 || world.roofAt(x + 1.2, z + 1.2) > world.heightAt(x, z) + 0.4 || world.roofAt(x - 1.2, z - 1.2) > world.heightAt(x, z) + 0.4) continue;
+    if (modern) {
+      if (k > 6) break;
+      if (r < 0.34) bush(CONIFER, x, z, 0.8, 1.2 + 1.5 * hash(z, x, 2)); else if (r < 0.58) sheet(PLUME, x, z, 0.8, a); else if (r < 0.8) bush(FINE, x, z, 1.0, 0.85, 0, r > 0.72 ? 0.45 : 0); else bush(SHRUB, x, z, 1.7, 1.9);
+      continue;
+    }
     if (r < 0.3) { const v = 1.5 + 1.0 * hash(z, x, 2); bush(SHRUB, x, z, v * 1.1, v, 0, hash(x, z, 7) > 0.82 ? 0.75 : 0); }
     else if (r < 0.5) bush(FINE, x, z, 1.3 + r, 1.0 + r, 0, r > 0.44 ? 0.5 : 0);
     else if (r < 0.64) bush(HYDRANGEA, x, z, 1.35, 1.15, M[0] === RED ? WHITE : M[0]);

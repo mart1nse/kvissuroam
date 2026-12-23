@@ -47,7 +47,7 @@ def main():
         dist = line.query(xz)[0].reshape(W, W)
         ring = inside(x, z, ring=[list(p) for p in P])
         near = ring | (dist < 75)
-        near &= ~((x > YARD[0]) & (x < YARD[2]) & (z > YARD[1]) & (z < YARD[3]))
+        yard = (x > YARD[0]) & (x < YARD[2]) & (z > YARD[1]) & (z < YARD[3])
         stems = np.zeros((W, W), np.float32)
         a, b = ((tr[:, 0] - x0) / C).astype(int).clip(0, W - 1), ((tr[:, 2] - z0) / C).astype(int).clip(0, W - 1)
         np.add.at(stems, (b, a), 1)
@@ -63,6 +63,7 @@ def main():
         else:
             head, v, rest = struct.pack('<4H', 0, 0, 0, 1), np.zeros((W, W), 'u1'), b''
         v[near] = kind[near]
+        v[yard] = 0                             # (cleared, not only left out: weeds grew up through the slab and the trucks)
         with open(at, 'wb') as f:
             f.write(gzip.compress(head + v.tobytes() + rest, 9, mtime=0))
         if key not in listed['files']:

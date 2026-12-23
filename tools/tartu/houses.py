@@ -205,7 +205,7 @@ def new_house(h, plans, e, A, r):
         return None
     if use in ('office', 'commercial', 'hotel', 'university', 'school', 'kindergarten', 'hospital', 'public', 'civic', 'sports_centre', 'sports_hall', 'government') and A > 250:
         return 'office' if e > 6.5 and r < 0.45 else 'funkis' if r < 0.75 else 'modern'
-    if h['tags'].get('building:material') == 'wood':
+    if TALLINN and h['tags'].get('building:material') == 'wood':
         return 'modernwood'
     q = plan_of(h, plans)
     if q:
@@ -581,7 +581,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         if TALLINN:
             h['part'], h['place'] = next((near['parts']['kind'][i] for i in near['parts']['tree'].query(h['c']) if near['parts']['geo'][i].contains(h['c'])), ('villa', None))
         mine = [i for i in etak['tree'].query(h['c'].buffer(0.5)) if etak['geo'][i].intersects(h['c'])]
-        if TALLINN and not mine:                   # (two houses the laser took for one, its middle in the gap between them)
+        if not mine:                               # (two houses the laser took for one, its middle in the gap between them)
             c = [(etak['geo'][i].intersection(fp).area, i) for i in etak['tree'].query(fp) if etak['geo'][i].intersects(fp)]
             mine = [i for a, i in sorted(c)[-1:] if a > fp.area * 0.2]
         for i in mine:

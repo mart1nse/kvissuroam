@@ -20,12 +20,18 @@ export const LINE_ON = !/[?&]finline=0/.test(location.search);
 export function createAhvenistoLine(group, world, lap, HW, floor) {
   const P = lap.pts, N = P.length;
   // the lap point nearest (x, z) within 45 points of i, its distance kept in `away` (the lap crosses itself, so never farther)
+  // (asked for every corner of every mark, 91 lists of two each time: the points stand in one plain list now, and every
+  // fifth is looked at first, then the four to each side of the best. Two metres apart, they cannot hide a nearer one)
   let away = 0;
+  const XZ = new Float64Array(N * 2);
+  for (let i = 0; i < N; i++) { XZ[i * 2] = P[i][0]; XZ[i * 2 + 1] = P[i][1]; }
   const near = (x, z, i) => {
-    let b = i, bd = 1e9;
-    for (let k = -45; k <= 45; k++) { const j = (i + k + N) % N, dx = P[j][0] - x, dz = P[j][1] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = j; } }
+    let b = 0, bd = 1e18;
+    for (let k = -45; k <= 45; k += 5) { const j = (i + k + N) % N * 2, dx = XZ[j] - x, dz = XZ[j + 1] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = k; } }
+    const lo = Math.max(-45, b - 4), hi = Math.min(45, b + 4); let c = b;
+    for (let k = lo; k <= hi; k++) { const j = (i + k + N) % N * 2, dx = XZ[j] - x, dz = XZ[j + 1] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; c = k; } }
     away = Math.sqrt(bd);
-    return b;
+    return (i + c + N) % N;
   };
   // how much hard ground, and how much grass, gravel or earth, round a point: four reads half a metre apart, so an edge is soft
   let lx = NaN, lz = NaN, hard = 0, loose = 0;

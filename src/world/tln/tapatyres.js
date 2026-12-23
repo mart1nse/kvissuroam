@@ -60,8 +60,8 @@ function lay(at, half) {
     const K = KIND[kind], side = Math.sign(oa);
     for (let k = 0; k < n; k++) {
       const t = n > 1 ? k / (n - 1) : 0, m = a + (b - a) * t + (rnd() - 0.5) * 2 * along;
-      // (never on the clay: its edge and a hand's breadth clear at least)
-      const off = side * Math.max(half(m, side) + K.r + 0.12, Math.abs(oa + (ob - oa) * t + (rnd() - 0.5) * 2 * across));
+      // (never on the clay: its edge and a hand's breadth clear at least, a metre for a tractor's tyre, which hardly gives)
+      const off = side * Math.max(half(m, side) + K.r + (kind === 'b' ? 1 : 0.12), Math.abs(oa + (ob - oa) * t + (rnd() - 0.5) * 2 * across));
       const [x, z, tx, tz] = at(m, off);
       // (one that comes down on others lies on them, tipped off them)
       let up = 0, px = 0, pz = 0;

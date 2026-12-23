@@ -120,6 +120,15 @@ def under_front(laid, x, z, y):
 
 WHOLE = W.frame.CITY in ('parnu', 'rapla') or W.frame.TOWN      # (a whole town, most of its houses on no photograph)
 TALLINN = W.frame.CITY == 'tallinn'
+# Three towers of Tallinn's town wall that the map has as a part of the house beside them: Blender's stand there (tools/tln/blender/citywall.py),
+# so what of that house stands within r of x, z and rises over y is left out here (x, z, r, y)
+STANDS = [(-5830.7, 2575.9, 7.2, 37.0), (-5475.5, 2398.5, 6.2, 34.0), (-5497.3, 2704.6, 6.4, 23.7)] if TALLINN else []
+
+
+def stood(P):
+    """Whether these corners (n, 3) are such a tower's."""
+    return any(np.hypot(P[:, 0] - x, P[:, 2] - z).max() < r and P[:, 1].max() > y for x, z, r, y in STANDS)
+
 # (colours where no photograph of a kind has been read yet)
 PLAIN = {'plaster': [[222, 205, 170], [226, 219, 205], [212, 186, 150], [205, 208, 200], [224, 200, 190]], 'cottage': [[214, 190, 128], [150, 118, 88], [176, 190, 168], [222, 214, 196], [128, 142, 128]],
          'timber': [[218, 198, 142], [206, 212, 196], [160, 128, 98], [226, 220, 206]], 'silicate': [[204, 200, 190], [196, 190, 178]], 'element': [[206, 202, 194], [214, 200, 178]], 'modern': [[228, 226, 220], [170, 166, 160]],
@@ -1001,6 +1010,12 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         odd = odd_walls(s, h['a'], h['e'], h['used'])
         for w in odd:
             code[w['t']] = 2
+        if any(h['fp'].distance(Point(q[:2])) < 1 for q in STANDS):
+            gone = [stood(q) for q in s['P'][h['a']:h['e']].reshape(-1, 3, 3)]
+            code[gone] = 2
+            wall_ = lambda w: np.array([(w['x'] + w['ux'] * q[0], q[1], w['z'] + w['uz'] * q[0]) for q in w['pts']])
+            h['ws'], odd = [w for w in h['ws'] if not stood(wall_(w))], [w for w in odd if not stood(wall_(w))]
+            count['of a tower that is Blender\'s'] = sum(gone)
         t0 = h['a'] // 3
         tri[t0:t0 + len(code)] = code
         # a long block of flats: its stairs along one side (more often the yard's), its balconies along the other
@@ -1136,7 +1151,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 ends.append(((x, y, z), (ox, oy, oz)))
             (il, ol), (ir, or_) = ends
             c = lambda p: (round((p[0] - s['x0'] - 320) * 80), round(p[1] * 80), round((p[2] - s['z0'] - 320) * 80))
-            eav.append((me, *c(il), *c(ir), *c(ol), *c(or_)))
+            if not stood(np.array([il, ir])):
+                eav.append((me, *c(il), *c(ir), *c(ol), *c(or_)))
         # ---- its chimneys
         if kind in ('timber', 'cottage', 'stonetimber', 'classic', 'plaster', 'redbrick') and not flat or kind == 'plaster' or kind == 'classic' or kind == 'funkis' and nf < 3 and 80 < h['area'] < 330 and h['eaves'] > 2.6 and r('flue') < 0.62:
             want = 1 if h['area'] < 95 or kind == 'funkis' else 2 if h['area'] < 190 else 3 if h['area'] < 330 else 4

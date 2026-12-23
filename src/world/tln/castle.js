@@ -18,6 +18,7 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
+import { remastered } from './remaster.js';
 
 // the front's frame: s from the north end along the wall (82.2 m to the south end), v out over the square
 const N0 = [-6119.4, 3088.3], D = [0.1363, 0.9907], O = [0.9907, -0.1363], LEN = 82.2;
@@ -34,7 +35,11 @@ const COL = {
 export function castleWalls(walls) {
   // the castle's LOD2 block: no generated windows (the front is drawn here); its Pikk Hermann is drawn here too. The
   // colour survey has points on it already (whichever is nearest takes a triangle): all of them get the same
-  const look = { roof: 0xc96a44, reach: 120, plain: true, cut: (x, z) => Math.hypot(x - PH.x, z - PH.z) < 5.4 };
+  const old = (x, z) => Math.hypot(x - PH.x, z - PH.z) < 5.4;
+  // (with the old walls in limestone, citywalls.js, the map's own shafts of all three round towers go: [x, z, radius])
+  const ROUND = [[PH.x, PH.z, 5.34], [-6126.25, 3046, 5.13], [-6179.8, 3046.75, 2.72]];
+  const all = (x, z, top, foot, kind) => ROUND.some((t) => Math.hypot(x - t[0], z - t[1]) < t[2] + (kind === 1 ? -0.1 : 0.55));
+  const look = { roof: 0xc96a44, reach: 120, plain: true, cut: remastered('muur-loss') ? all : old };
   const a = walls && walls.sectors && walls.sectors[KEY];
   const extra = a && ((walls.extra ||= {})[KEY] ||= {});
   let seen = false;

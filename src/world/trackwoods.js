@@ -69,7 +69,8 @@ export async function loadTrackWoods(DATA, { phone = false, tight = false } = {}
   if (!TRACK_WOODS) return null;
   const fin = parts.hameenlinna;               // (src/world/hml/plants.js, on Hämeenlinna's pages alone)
   const [list, driven, pictures] = await Promise.all([
-    Promise.all(AREAS.map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
+    // (Tapa's autocross track on a Tallinn page that has the town: src/cities/tapa.js)
+    Promise.all([...AREAS, ...(parts.tapa.TAPA_FLOOR ? [parts.tapa.TAPA_FLOOR] : [])].map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
     DRIVEN ? loadDriven(DATA).catch((err) => { console.warn('driven squares', err); return null; }) : null,
     // (Ahvenisto's plants' own pictures; a tight phone has no plants)
     fin.FIN_PLANTS && !tight ? fin.loadPlantPictures(DATA, phone) : null,

@@ -19,7 +19,8 @@ export const RX_TRACK = 'rx';
 // has its city's, the server each room's (worker/rxcheck.js).
 //   lapMin: the least lap believed, ms; moved, bendEnds, bendStarts, noBend: Martin's notes on Audru's penalty maps;
 //   red: { step, pen } a line that costs seconds (audruredline.js); finOutL: the finish gantry's left tower, m past the
-//   border; spawn: the spawn's point (or the file's); spawnAhead: the spawn faces the course this many points on.
+//   border; spawn: the spawn's point (or the file's); spawnAhead: the spawn faces the course this many points on;
+//   fromCorridor: the spawn is on the start corridor's line.
 export function rxRules(RX, O = {}) {
   const P = RX.pts, N = P.length;
   const LEN = N;                      // m (1 m a point)
@@ -264,6 +265,8 @@ export function rxRules(RX, O = {}) {
   // puts the gravel tyres on.
   const SPAWN_I = O.spawn ?? RX.spawn ?? 0;
   function spawnPose() {
+    // (O.fromCorridor: from the start straight, as the heats go; Tapa's autocross, src/race/taparules.js)
+    if (O.fromCorridor) return corridorPose();
     // (O.spawnAhead: facing along the course, a spawn the line is not straight ahead of; y: one up on a bridge's deck)
     const a = P[SPAWN_I], b = O.spawnAhead ? P[wrap(SPAWN_I + O.spawnAhead)] : P[FINISH_I];
     const pose = { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };      // (yaw as main.js has it: atan2(forward x, -forward z))
@@ -271,7 +274,8 @@ export function rxRules(RX, O = {}) {
     return pose;
   }
   // near it (m): the rallycross's own halo shows there before a lap starts, as in the start corridor
-  const nearSpawn = (x, z) => Math.hypot(x - P[SPAWN_I][0], z - P[SPAWN_I][1]) < 45;
+  const SPAWN = O.fromCorridor ? RX.corridor.pts[RX.corridor.spawn] : P[SPAWN_I];
+  const nearSpawn = (x, z) => Math.hypot(x - SPAWN[0], z - SPAWN[1]) < 45;
   // the start corridor's line (the spawn until 8 Dec 2026, kept for races from its grid): on its painted line, facing along
   // it (the corridor runs east to the circuit)
   function corridorPose() {

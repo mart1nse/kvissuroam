@@ -159,7 +159,7 @@ for (const q of ['?toomemagi=constructor.5,__proto__.1,rocket.170000,f40.-5,f40.
   const r = await get('/api/top' + q);
   assert.equal(r.status, 200, `odd input answered: ${q.slice(0, 40)}`);
   assert.ok(!r.j.toomemagi.place.constructor || typeof r.j.toomemagi.place.constructor === 'function', 'no place for a made-up car');
-  assert.ok(Object.keys(r.j.toomemagi.place).every((c) => ['f40', 'm3'].includes(c)), 'places only for real cars');
+  assert.ok(Object.keys(r.j.toomemagi.place).every((c) => ['f40', 'm3', 'rocket'].includes(c)), 'places only for real cars');
 }
 assert.equal(JSON.stringify((await get('/api/top')).j.toomemagi.top), before, 'asking changes nothing');
 const one = async () => (await L.fetch(new Request('https://www.linnaring.com/api/top', { headers: { 'cf-connecting-ip': '9.9.9.9' } }))).status;

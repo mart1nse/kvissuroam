@@ -24,7 +24,7 @@ neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` be
 8. `ground.py`: the flight's black shadows and white yards out of the town's ground photo, and the yards' paving, gravel and earth into the
    squares. Then 6 again (and `overview-small.py`).
 9. The houses, kerbs, fences and plants by the city's own tools with `CITY=<town>` (`tools/tartu/README.md`, last section).
-10. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage; `src/world/rongu/marks.js`).
+10. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front; `src/world/rongu/marks.js`).
 
 The game reads the town's folder in `src/world/attached.js`, `data.js`, `terrain.js` (the far photo) and `bigmap.js`; the towns' names are in `TOWN_OF`
 (`src/city.js`) and in `tools/vite-vectors.mjs` (the far ground's heights packed).

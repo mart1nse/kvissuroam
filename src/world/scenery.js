@@ -2,6 +2,7 @@ import { pastel, softHex } from './pastel.js';
 import * as THREE from 'three';
 import { createRealTrees, TIER_NEAR, IMPOSTORS, IMP_LEAFY, DISSOLVE_OUT } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
 import { upNormals } from './slim.js';
@@ -139,7 +140,8 @@ function* buildingGeometrySteps(sector, walls, hg) {
       if (kind[i] === 1 && y < g.eaves) g.eaves = y;       // lowest roof point
     }
   } };
-  const PART = 6000;
+  if (jobs.late(3)) yield;
+  const PART = 1500;
   for (let t = 0; t < nv; t += PART) { corners(t, Math.min(nv, t + PART)); if (jobs.late()) yield; }
   const fgrid = facades && facades.grid(sector.sx, sector.sz, sector.vec && sector.vec.facades);     // (a map square's own: src/world/data.js sv files)
   for (const g of groups.values()) {
@@ -1548,15 +1550,19 @@ export function createWater(world, { clear = false, shore = false } = {}) {
     addMesh(geo, 'own', level);
   }
   // water level lookup used by the physics, twice a frame and more: the pond or stream under the point, else the river
-  // (the ponds' boxes, 2 m wider, in one typed list; each one's shore sorted once, when the car is first in its box)
-  const PB = new Float64Array(ponds.length * 4), hasPoint = new Array(ponds.length).fill(null);
-  for (let i = 0; i < ponds.length; i++) { const p = ponds[i]; PB[i * 4] = p.minX - 2; PB[i * 4 + 1] = p.maxX + 2; PB[i * 4 + 2] = p.minZ - 2; PB[i * 4 + 3] = p.maxZ + 2; }
+  // (the ponds by the squares of ground they lie over, their boxes 2 m wider; each one's shore sorted once, when the car is
+  // first in its box)
+  const pondsOver = overSquares(ponds, (p, o) => { o[0] = p.minX - 2; o[1] = p.minZ - 2; o[2] = p.maxX + 2; o[3] = p.maxZ + 2; }), hasPoint = new Map();
   world.waterLevelAt = (x, z) => {
+    const over = pondsOver(x, z);
     let near = null;
-    for (let i = 0, k = 0; i < ponds.length; i++, k += 4) {
-      if (x < PB[k] || x > PB[k + 1] || z < PB[k + 2] || z > PB[k + 3]) continue;
-      if ((hasPoint[i] ||= ringIndex(ponds[i].ring))(x, z)) return ponds[i].level;
-      near = near || ponds[i];
+    for (let i = 0; i < over.length; i++) {
+      const p = over[i];
+      if (x < p.minX - 2 || x > p.maxX + 2 || z < p.minZ - 2 || z > p.maxZ + 2) continue;
+      let has = hasPoint.get(p);
+      if (has === undefined) hasPoint.set(p, has = ringIndex(p.ring));
+      if (has(x, z)) return p.level;
+      near = near || p;
     }
     if (near) { const h = world.heightAt(x, z); if (Math.abs(h - near.level) < Math.abs(h - world.meta.riverLevel)) return near.level; }
     return world.meta.riverLevel;

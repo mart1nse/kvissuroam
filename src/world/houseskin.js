@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
-import { frontPacking, packHeight, packPage } from './packfront.js';
+import { cutPage, packPage, paperPage } from './packfront.js';
 import { FINE_FRONTS, TLN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
@@ -81,7 +81,7 @@ function brickTile(rgb, ppm, seed) {
   let T = TILES.get(key);
   if (T) return T;
   const cv = document.createElement('canvas');
-  cv.width = tw; cv.height = th;
+  cv.width = tw; cv.height = th; cv.keptTile = true;                 // (never painted again: src/world/paper.js)
   const c = cv.getContext('2d', { willReadFrequently: true });
   const sh = pixelSheet(c, 0, 0, tw, th, [Math.min(255, rgb[0] * 0.8) | 0, Math.min(255, rgb[1] * 0.8) | 0, Math.min(255, rgb[2] * 0.8) | 0]);
   if (!sh) return null;
@@ -247,12 +247,12 @@ export function painter(c, px, py, wm, y0, y1, ppm, relief = null) {
 
 // ---------------------------------------------------------------- the atlas
 // `high`: the height of a page where it is not square (skinHouses: half-height pages)
-export function createAtlas(size = paintScale() < 1 ? 1024 : 2048, high = size) {
+// (`away`: the pages are given to packPage or canvasPage in the end, so the worker may paint them: src/world/paper.js)
+export function createAtlas(size = paintScale() < 1 ? 1024 : 2048, high = size, away = false) {
   const pages = [];
   let cur = null;                // the page being filled
   const page = (w = size, h = high) => {
-    const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
+    const cv = paperPage(w, h, away);
     // (willReadFrequently: the canvas is painted by the processor from the start. Painting is made to happen
     // wall by wall by reading a pixel (see skinHouses), and on a canvas the graphics card paints, each such
     // read waits for the card and fetches the picture back; after two of them the browser moves the canvas
@@ -279,9 +279,33 @@ export function createAtlas(size = paintScale() < 1 ? 1024 : 2048, high = size) 
 // ---------------------------------------------------------------- the walls of a house
 // All upright wall faces of the buildings in a sector that share `base` (the LOD2 base height in cm) and
 // whose triangles pass pick(x, z), sorted into flat walls.
+const squareOf = (world, secKey) => { const [sx, sz] = secKey.split('_').map(Number); return world.sectors.get((sx + 512) * 4096 + (sz + 512)); };
+// (a square's list of upright triangles by base, one part of it: triangles t1 - 3 down to t0)
+function skinHeads(cache, t0, t1) {
+  const { kind, nq, base: bs, head: m, next } = cache;
+  for (let t = t1 - 3; t >= t0; t -= 3) {
+    if ((kind[t] & 7) === 1 || (kind[t] & 7) === 3 || Math.abs(nq[t * 3 + 1]) > 0.3 * 127) continue;      // (Hämeenlinna's houses keep their recipe over the low three bits, and boards and stones have kinds of their own)
+    const l = m.get(bs[t]);
+    if (l !== undefined) next[t / 3] = l;
+    m.set(bs[t], t);
+  }
+}
+// The same made ahead in steps, for a queued job: a big square's list was 20 to 37 ms in one go.
+export function* wallIndexSteps(world, secKey) {
+  const s = squareOf(world, secKey);
+  if (!s || !s.buildings || !s.buildings.nv || (s.buildings.skin && s.buildings.skin.head)) return;
+  const { nv, buf, offset } = s.buildings;
+  const cache = s.buildings.skin || {
+    pq: new Int16Array(buf.slice(offset, offset + nv * 6)), nq: new Int8Array(buf, offset + nv * 6, nv * 3),
+    kind: new Uint8Array(buf, offset + nv * 12, nv), base: new Int16Array(buf.slice(offset + nv * 13, offset + nv * 15)),
+  };
+  const list = { ...cache, head: new Map(), next: new Int32Array(nv / 3).fill(-1) };
+  if (work.late(3)) yield;
+  for (let t1 = nv; t1 > 0; t1 -= 6000) { skinHeads(list, Math.max(0, t1 - 6000), t1); if (work.late(3)) yield; }
+  if (!s.buildings.skin || !s.buildings.skin.head) s.buildings.skin = list;
+}
 export function wallPlanes(world, secKey, base, pick) {
-  const [sx, sz] = secKey.split('_').map(Number);
-  const s = world.sectors.get((sx + 512) * 4096 + (sz + 512));
+  const s = squareOf(world, secKey);
   if (!s || !s.buildings || !s.buildings.nv) return [];
   const { nv, buf, offset } = s.buildings;
   const cache = (s.buildings.skin ||= {
@@ -292,15 +316,7 @@ export function wallPlanes(world, secKey, base, pick) {
   // (each house's upright triangles are looked up, not searched for: the square's list was walked from end to
   // end for every house of a street, and a triangle's corners were made before asking whether it was wanted)
   // (one list for the whole square: `head` a base's first triangle, `next` the one after each)
-  if (!cache.head) {
-    const { kind } = cache, bs = cache.base, m = (cache.head = new Map()), next = (cache.next = new Int32Array(nv / 3).fill(-1));
-    for (let t = nv - 3; t >= 0; t -= 3) {
-      if ((kind[t] & 7) === 1 || (kind[t] & 7) === 3 || Math.abs(nq[t * 3 + 1]) > 0.3 * 127) continue;      // (Hämeenlinna's houses keep their recipe over the low three bits, and boards and chimneys are 3: tools/fin/houses.py)
-      const l = m.get(bs[t]);
-      if (l !== undefined) next[t / 3] = l;
-      m.set(bs[t], t);
-    }
-  }
+  if (!cache.head) { cache.head = new Map(); cache.next = new Int32Array(nv / 3).fill(-1); skinHeads(cache, 0, nv); }
   // (a triangle's corners, made only for those wanted: a street of houses shares its base with hundreds of others in the square)
   const corners = (t) => [0, 3, 6].map((k) => [s.x0 + pq[t * 3 + k] * 0.05, pq[t * 3 + k + 1] * 0.01, s.z0 + pq[t * 3 + k + 2] * 0.05]);
   const groups = [], left = TOOME_PREVIEW ? [] : null;
@@ -415,13 +431,14 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // (and half as high since 22 Nov 2026: with four streets of new fronts on the lap, a lap sent a quarter
     // more picture to the graphics card than the day before, a megapixel at a time, and Martin's MacBook
     // Pro, smooth until then, had the faintest of hitches coming down Vanemuise. Half a megapixel a step.)
-    const atlas = createAtlas(paintScale() < 0.5 ? 512 : 1024, 512);
+    const atlas = createAtlas(paintScale() < 0.5 ? 512 : 1024, 512, true);
     const done = [];
     let inked = 0;                      // pixels painted since the canvas was last made to paint
     const h = (x, z) => world.heightAt(x, z);
     for (const H of houses) {
       const r2 = (H.r || 16) ** 2;
       let planes;
+      yield* wallIndexSteps(world, H.sec);
       try { planes = wallPlanes(world, H.sec, H.base, (x, z, top) => (x - H.at[0]) ** 2 + (z - H.at[1]) ** 2 < r2 && (!H.pick || H.pick(x, z, top))); } catch { continue; }      // (its square of the map was unloaded while this waited)
       if (work.late(3)) yield;            // (finding a big house's walls is a step's worth by itself on a slow machine)
       if (debug) console.log('house', H.name || H.base, planes.map((w) => `${w.mid[0].toFixed(1)},${w.mid[1].toFixed(1)} L${w.len.toFixed(1)} n${w.nx.toFixed(2)},${w.nz.toFixed(2)}`).join(' | '));
@@ -473,7 +490,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
         // (every 60 thousand pixels since 22 Nov 2026, was 150: the reading step paid for the walls before it)
-        if (work.live && (inked += pw * ph) > 60000) { inked = 0; c.getImageData(rect.x, rect.y, 1, 1); }
+        if (work.live && (inked += pw * ph) > 60000) { inked = 0; c.getImageData(rect.x, rect.y, 1, 1); }      // (nothing on a Paper: src/world/paper.js)
         { const d = performance.now() - s0; log.walls++; log.px += pw * ph; log.ms += d; if (d > log.longest) { log.longest = d; log.at = [Math.round(W.mid[0]), Math.round(W.mid[1]), pw, ph]; } }
         yield;
       }
@@ -481,22 +498,11 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // (a page is rarely full, the last one of a place least of all: each is cut down to the rows that were
     // painted, so that a place with a few fronts does not hold a whole 1024 px page, in memory and on the
     // graphics card. The phone's memory through the centre stood at 848 of its 870 MB, 22 Nov.)
-    const packing = frontPacking();
-    for (const pg of atlas.pages) {
-      let used = Math.min(pg.h, pg.y + pg.row + 2);
-      if (packing) used = packHeight(used, pg.h);    // (packed: a height its mipmaps can go down from, src/world/packfront.js)
-      if (used > pg.h * 0.85) continue;
-      const cv = document.createElement('canvas');
-      cv.width = pg.w; cv.height = used;
-      cv.getContext('2d', { willReadFrequently: true }).drawImage(pg.cv, 0, 0);
-      pg.cv.width = pg.cv.height = 0;
-      pg.cv = cv; pg.c = null; pg.h = used;
-      yield;
-    }
+    for (const pg of atlas.pages) { cutPage(pg); yield; }
     if (debug) console.log('fronts', label, done.length, 'walls,', atlas.pages.map((q) => q.w + 'x' + q.h).join(' '));
     // (on a computer the pages are packed for the card in a worker while the walls' shapes are made: packfront.js)
-    const packs = packing ? [] : null;
-    if (packing) for (const pg of atlas.pages) packs.push(yield* packPage(pg.cv));
+    const packs = [];
+    for (const pg of atlas.pages) packs.push(yield* packPage(pg.cv));
     // geometry: every wall's own triangles, pushed 7 cm out, one mesh per atlas page
     const OFF = 0.07;
     // (a glass building's walls, `glass` on the house or the wall, are a piece of their own on the same page whose material
@@ -529,10 +535,10 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       if (grain) { askWallGrain(); while (!wallGrainReady()) yield 'wait'; g.setAttribute('aWall', new THREE.Float32BufferAttribute(grain, 4)); }
       let tex = pg.tex || null;
-      if (!tex && packs) {
+      if (!tex) {
         const got = packs[pk];
         while (got.tex === undefined) yield 'wait';
-        if ((tex = got.tex)) { pg.cv.width = pg.cv.height = 0; pg.cv = null; }   // (the canvas let go: the card has the packed page)
+        if ((tex = got.tex)) { got.cv.width = got.cv.height = 0; got.cv = pg.cv = null; } else pg.cv = got.cv;   // (the canvas let go: the card has the packed page)
       }
       const sent = !!pg.tex;
       if (!tex) { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }

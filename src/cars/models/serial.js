@@ -91,6 +91,12 @@ export function serializeCar(car, pack = false) {
 }
 
 export function deserializeCar(data) {
+  const steps = deserializeSteps(data);
+  for (;;) { const r = steps.next(); if (r.done) return r.value; }
+}
+// The same a piece at a time, for the work queue while somebody drives: another player's car put together in one go in
+// the worker's message was 10 to 24 ms on a phone, outside every frame's account (23 Dec 2026)
+export function* deserializeSteps(data) {
   const texs = data.texs.map((d) => {
     const t = new THREE.DataTexture(d.data, d.w, d.h, d.format, d.type);
     for (const [k, v] of Object.entries(d.p)) { if (Array.isArray(v)) t[k].set(v[0], v[1]); else t[k] = v; }
@@ -108,6 +114,7 @@ export function deserializeCar(data) {
     if ('j' in x) return x.j;
     return undefined;
   };
+  yield;
   const mats = data.mats.map((d) => {
     const M = MATERIALS[d.type];
     if (!M) throw new Error(`car material ${d.type}`);
@@ -116,6 +123,7 @@ export function deserializeCar(data) {
     m.needsUpdate = true;
     return solidKind(m);
   });
+  yield;
   const geos = data.geos.map((d) => {
     const g = new THREE.BufferGeometry();
     g.name = d.name;
@@ -128,6 +136,7 @@ export function deserializeCar(data) {
     g.boundingBox = new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5]));
     return g;
   });
+  yield;
   const nodes = [];
   const node = (d) => {
     const o = d.type === 'Mesh' ? new THREE.Mesh(geos[d.geo], Array.isArray(d.mat) ? d.mat.map((i) => mats[i]) : mats[d.mat])

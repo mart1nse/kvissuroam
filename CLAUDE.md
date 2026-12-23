@@ -160,6 +160,23 @@ line and again before the PR. The sections under it say why and how; this is wha
     before: the hologram on Küüni sent 2 megapixels in the drawing that first showed it). A thing shown later is put in the scene when it is
     built, through `warm.scope`, never kept there hidden and switched on.
   - To compare a pass like this shape by shape: visit every place on the old tree and the new, and hash each mesh's corners.
+- Tallinn's pass (23 Dec 2026, the same ask), for every city:
+  - Painted house fronts, shop signs and a place's own painted pages are not drawn on the page while somebody drives: the painters draw as
+    ever, but on a sheet that notes the strokes down (`Paper`, `src/world/paper.js`; `paperPage`, `packPage`, `cutPage`, `canvasPage` in
+    packfront.js), and the packing worker paints it and packs it for the card (`?paper=0` on the page). It knows the canvas calls the
+    painters use and says so of one it does not; a small canvas used as a pattern that is not painted again says `cv.keptTile = true`, or the page paints the sheet itself. `node tools/paper-test.mjs`
+    (dev server, `city=` one or more) holds that both ways paint the same.
+  - A shape that is only arithmetic is made by the other core: `askShape({ kind, ... })` (`src/world/shapework.js`, `shapes.worker.js`;
+    `?shapework=0`), its code a file without three.js that the page runs itself where there is no worker (`src/world/tln/pavetile.js`, the
+    pavements: 5 to 40 ms of a frame's time each before).
+  - A list of the whole city that a wheel asks about (bridges, raised shapes, ledges, ponds) goes through `overSquares(list)`
+    (`src/world/oversquares.js`): the ones over a 128 m square, in the list's order. A thing's box is right before it goes on the list,
+    or `.again()` is said.
+  - What asks for a roof every frame asks `world.roofSoon(x, z)` (undefined: not known yet) or makes them ahead, `yield* world.roofSteps(x, z, r)`:
+    the first `roofAt` in an Old Town square made its table at once, 60 to 90 ms. The roofs a car can stand on are made as it comes within 60 m.
+  - A shape whose maker knows its box says so (`geometry.userData.boxed = true`, with `boundingBox` and `boundingSphere`): the hidden-things
+    check (`src/occlude.js`) goes over every corner of any other when it first sees it and each time its points change. A square's street
+    furniture was gone over each time a lamp took its Blender form, 90 times in 1.3 km, up to 44 ms in one frame.
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
@@ -680,6 +697,24 @@ enough to make that happen at DRIVE.
   so fewer of them is a thinner floor, not a bare patch), as many fewer of the wrapped bundles and blocks are drawn fine
   (`wraps.js`), and a phone's tall grass thins too. A piece of copies that spans a whole place gets its own `boundingSphere`
   and `userData.within`, never `frustumCulled = false`: the wrapped wall was drawn, shadow and all, with the car 3 km away in the town.
+- What each long freeze was, in the game's own words (Martin, 23 Dec 2026, of ten ideas: "2"; `frw` in `src/stats.js`, the card "What each
+  long freeze was" on /stats): a freeze of 1 s and more says what the page was in (building and the job's name, drawing new shaders,
+  the page outside the game, the graphics card) and what had happened in the 3 s before it. What may cause one and is not told yet
+  says so with `stats.mark('in a few words')`, at most a handful of kinds. `node tools/freeze-names-test.mjs` (dev server) holds it.
+- A full grid starts a little less sharp where the card has no room (the same list; `ahead` in `src/dynres.js`, `gridSharp` in
+  `src/main.js`): 6, 12 or 20 others on the grid while it still stands, on a card already past six tenths of a refresh, and the frame goes to 90, 85 or 80 %
+  before the lights, not in the first bend. The sharpness steps give it back as ever.
+- The trees' long shadows round Rapla's two laps are one picture made once (the same list; `src/world/treeshade.js` what reads it,
+  `src/world/rpl/clearshade.js` what makes it; `?treepic=0`): every tree's flat sheet looked at along the sun's way, 2048 px over 512 m (a phone's
+  1024, 1.4 MB), behind the bar. A phone and the levels without the sun's shadow have the evening's shade on the track, the grass and the cars, and a computer
+  past the 70 m of its shadow's box, with the dapple's contrast (the shade by itself hardly shows under that sky). Where the shadow is on and the trees cast into it
+  the picture is silent. The ground's program has all of a card's 16 pictures in use: it took the place of the heat map's, which Rapla
+  has none of. Another lap as compact in a wood can have it (its own middle and width in `createClearShade`) once a picture there is freed.
+- The sharp ground's photos come no further than the place's haze shows them, in every city with a haze of its own (the same list; `setReach` in
+  `src/world/terrain.js`; `?groundreach=0`): a computer fetched and held them to 560 m where Rapla's haze ends at 380 m and the towns' at 330. A tile
+  whose nearest point is past nine tenths of it stays the far ground's picture. And a tile under the woods is packed at half size
+  (`python3 tools/bake/wood-tiles.py <city folder> <laps>`, then `ortho-ktx2.mjs <ortho> --half`; `ortho.half` in the city's meta.json, Rapla's ten
+  so far): crowns from above, a quarter of the file and of the card. Rapla's ground at the start and round a lap 13.5 to 9.5 MB.
 - The other cities' garage pictures (0.7 MB) are fetched once the garage is up, not in the middle of the loading bar (`quietly` in
   `src/main.js`): what the start does not need waits for `#loading`'s end the same way.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
@@ -2015,13 +2050,18 @@ of its files. How each tool works: `tools/tln/README.md`.
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
 only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplrev=0` takes it off); a plain page asks for none of its files.
 `tools/rpl/README.md` has each tool and file.
-- The town alone: nothing new within 320 m of the kart track, and neither lap may meet anything else than on the plain page.
+- The town: no house, kerb or plant of it within 320 m of the kart track, and neither lap may meet anything else than on the plain page.
   `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches Rapla under the switch.
 - The houses, kerbs, fences, plants and the forge are Pärnu's and Tartu's own code with Rapla's files (`TOWN_FINE`, `TOWN_DIR`): a change
   there is a change here too, and Rapla has no recipe house within 50 m of its laps to be told apart.
 - Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
   the station, laid by Tallinn's `remaster.js` from `src/world/rpl/remaster.json`. A recipe changed is run again (5 s each); a hand-made
   place's code changed is dumped and forged again, or its piece shows plain.
+- What stands round the two laps too since 23 Dec 2026 (Martin's picks of a list of ideas, "with one caveat - do not add people
+  anywhere": no mechanic, spectator, marshal or photographer): `tools/rpl/blender/tracks.py` writes the paddock, the pit lane, the gantries, bikes,
+  bales, stones and the bridge's fittings, `src/world/rpl/trackblend.js` sets them down. What a lap was driven with is as it was; the 30
+  new solids are the paddock's, 16 m and more from either lap (`trackplan.json`, which `toome-parity.mjs` reads to tell the new from the changed). A fine form
+  near the camera, the plain piece past it and in the paint's mirror (`setPit`'s `NEAR`). A new thing there is a unit in `tracks.py`.
 
 ## Ideas from Strada Passo Sera, behind `?fin=1` in every city (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

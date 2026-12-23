@@ -162,8 +162,8 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     for (let j = 0; j < 8; j++) {
       const i = next; next = (next + 1) % n;
       const x = inst[i * 4], z = inst[i * 4 + 2];
-      const rf = world.roofAt(x, z), gh = world.heightAt(x, z);
-      inHouse[i] = rf > gh + 0.5 && rf > gh + lift ? 1 : 0;      // (the medium mist floats over a low roof)
+      const rf = world.roofSoon(x, z), gh = world.heightAt(x, z);
+      inHouse[i] = rf === undefined || (rf > gh + 0.5 && rf > gh + lift) ? 1 : 0;      // (the medium mist floats over a low roof; a square's roofs not known yet: not shown)
     }
     for (let i = 0; i < n; i++) {
       const r = own[i], s = speed[i];

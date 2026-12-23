@@ -20,6 +20,7 @@ import { GRASS_FX } from './grassfx.js';
 import { jobs } from '../../jobs.js';
 import { DATA } from '../../city.js';
 import { DAMP } from '../terrain.js';
+import { TREE_PIC, TREE_SHADE_DECL, TREE_SHADE_OPEN, treeShadeUniforms } from '../treeshade.js';
 
 export const GRIP = 0.9, DRAG = 0.03;       // the tall grass's share of plain grass's grip, and its extra rolling drag
 const BAND = 7;                             // m of blades outside where the grass begins, thinning all the way (d = BAND u^3)
@@ -156,13 +157,14 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   if (LIT) {
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew; sh.uniforms.uGrassFx = GRASS_FX; sh.uniforms.uTip = tipU;
+      if (TREE_PIC) treeShadeUniforms(sh);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
+        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        uniform float uGrassFx;\n        varying float vTip;${TREE_PIC ? '\n        varying vec3 vTuft;' : ''}\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTip = clamp(position.y / 0.15, 0.0, 1.0);
         #ifdef USE_INSTANCING
         {
-          vec2 at = instanceMatrix[3].xz;
+          vec2 at = instanceMatrix[3].xz;${TREE_PIC ? '\n          vTuft = instanceMatrix[3].xyz;' : ''}
           // (fewer and wider tufts further off: see THIN at the top)
           float far_ = smoothstep(THIN_NEAR, THIN_FAR, length((modelViewMatrix * instanceMatrix[3]).xyz));
           bool gone = fract(at.x * 0.7548777 + at.y * 0.5698403) > (1.0 - (1.0 - THIN_KEEP) * far_) * uGrassFx;
@@ -173,11 +175,16 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         }
         #endif`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n        varying float vTip;\n        uniform float uDew;\n        uniform float uTip;')
+        .replace('#include <common>', `#include <common>\n        varying float vTip;\n        uniform float uDew;\n        uniform float uTip;${TREE_PIC ? '\nvarying vec3 vTuft;' + TREE_SHADE_DECL : ''}`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
         // (the blades' colours were set for an unlit blade, a little under the photo's: as bright as the ground here)
         .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb *= 1.4;')
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        ${!TREE_PIC ? '' : `// (in the woods' long shadows where the sun's own does not reach: treeshade.js)
+        {
+          ${TREE_SHADE_OPEN}
+          if (tpOpen > 0.0) reflectedLight.directDiffuse *= 1.0 - tpOpen * treePicShade(vTuft);
+        }`}
         #if NUM_DIR_LIGHTS > 0
         {
           float back = max(0.0, dot(normalize(-vViewPosition), directionalLights[0].direction));

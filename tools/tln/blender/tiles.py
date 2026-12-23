@@ -314,6 +314,22 @@ def grit():
     speckle('grit', 1.6, [(16000, 0.004, 0.011), (900, 0.01, 0.02)], 0.5, 0.24, 0.08, 6)
 
 
+def straw():
+    """The side of a straw bale: straws of 3 to 5 mm lying mostly along it, the nearer ones paler, dark where one sees in between."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    g = np.random.default_rng(12); n = PX * 2; im = Image.new('L', (n, n), 40); d = ImageDraw.Draw(im); px = n / 0.56
+    for i in range(5200):
+        t = i / 5200; l = g.uniform(0.03, 0.15) * px / 2; a = g.normal(0, 0.2) if g.random() > 0.12 else g.uniform(-1.4, 1.4); x, y = g.uniform(0, n, 2)
+        c = int(np.clip((44 + 118 * t) * g.normal(1, 0.16), 14, 235)); w = int(round(g.uniform(0.0026, 0.0048) * px)); du, dv = np.cos(a) * l, np.sin(a) * l
+        for ox in (-n, 0, n):
+            for oy in (-n, 0, n):
+                if not (-l < x + ox < n + l and -l < y + oy < n + l): continue
+                e = (x + ox - du, y + oy - dv, x + ox + du, y + oy + dv); d.line([q + 1.6 * (j % 2) for j, q in enumerate(e)], fill=max(10, c - 62), width=w); d.line(e, fill=c, width=max(1, w - 1))
+    A = (np.asarray(im, 'f4') / 255).reshape(PX, 2, PX, 2).mean((1, 3)); A = np.clip(A * 0.52 / A.mean(), 0, 1); s = np.where(A <= 0.0031308, A * 12.92, 1.055 * A ** (1 / 2.4) - 0.055)
+    path = os.path.join(OUT, 'straw.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).convert('RGB').save(path, quality=80, subsampling=0); print('straw', os.path.getsize(path) // 1024, 'KB')
+
+
 def panels():
     """The square's great concrete panels (Vabaduse väljak): four by two of them to a picture, 1.25 by 3 m each (so a picture is 5
     by 6 m; the recipe stretches its u), dark joints, each pale in its middle where it dries first and darker along its edges."""
@@ -403,6 +419,6 @@ def panes():
     path = os.path.join(OUT, 'panes.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).save(path, quality=84, subsampling=0); print('panes', os.path.getsize(path) // 1024, 'KB', s.reshape(-1, 3).mean(0) * 255)
 
 
-KINDS = dict(panes=panes, panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
+KINDS = dict(panes=panes, straw=straw, panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
 if __name__ == '__main__':
     for k in (sys.argv[1:] or KINDS): clean(); KINDS[k]()

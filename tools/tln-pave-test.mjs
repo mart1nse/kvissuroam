@@ -21,6 +21,29 @@ const settle = (n) => p.waitForFunction((n) => { const i = __game.pave().info();
 await open('&fin=1&cover=0');                                  // (the ground between the streets as the plain page has it: a car rolls further on what the city's map knows as tarmac)
 await p.evaluate(() => __game.place({ x: -5560, z: 2792, yaw: Math.PI / 2 }));
 await settle(6);
+{ // the shape worker's pieces against the page's own, list by list (src/world/tln/pavetile.js), every tile of the square
+  const r = await p.evaluate(async () => {
+    const T = await import('/src/world/tln/pavetile.js'), S = await import('/src/world/shapework.js'), { ShapeUtils } = await import('/node_modules/three/src/extras/ShapeUtils.js');
+    const W = __game.world, c = __game.car, sx = Math.floor((c.x - T.G0) / T.S), sz = Math.floor((c.z - T.G0) / T.S), sq = W.paveOf(sx, sz), out = { used: S.shapeWork.done, on: S.shapeWork.on, tiles: 0, own: 0, off: 0, ms: 0, page: 0 };
+    for (const rec of sq.tiles) {
+      const x0 = T.G0 + sx * T.S + rec.tx * T.TILE, z0 = T.G0 + sz * T.S + rec.tz * T.TILE, H = W.groundOf(x0, z0, T.TILE);
+      if (!H) { out.own++; continue; }
+      const raw = (x, z) => { const a = Math.min(x0 + T.TILE - 0.001, Math.max(x0, x)), b = Math.min(z0 + T.TILE - 0.001, Math.max(z0, z)); return W.heightAt(a, b) - W.kerbAt(a, b); };
+      let t = performance.now();
+      const it = T.tileSteps(T.readTile(sq.view, rec.at), x0, z0, raw, ShapeUtils.triangulateShape, () => false);
+      let d; do d = it.next(); while (!d.done);
+      out.page += performance.now() - t;
+      t = S.shapeWork.ms;
+      const a = S.askShape({ kind: 'pave', bytes: sq.view.buffer.slice(rec.at, rec.end), H: H.H, hs: H.hs, hoff: H.hoff, ox: x0, oz: z0 });
+      while (a.got === undefined) await new Promise((ok) => setTimeout(ok, 5));
+      out.ms += S.shapeWork.ms - t; out.tiles++;
+      const cmp = (A, B) => { for (const k in A) { const u = A[k], v = B[k]; if (typeof u === 'object') { if (u.length !== undefined) { if (u.length !== v.length || u.constructor !== v.constructor) out.off = Infinity; else for (let i = 0; i < u.length; i++) out.off = Math.max(out.off, Math.abs(u[i] - v[i])); } else cmp(u, v); } } };
+      if (a.got) cmp(d.value, a.got); else out.off = Infinity;
+    }
+    return out;
+  });
+  say(r.on && r.used >= 6 && r.tiles > 6 && r.off < 1e-4, `the pieces come from the browser's other core (${r.used} so far) and are the page's own to ${r.off.toExponential(1)}: ${r.tiles} tiles, ${Math.round(r.ms)} ms there, ${Math.round(r.page)} on the page (${r.own} the page makes itself)`);
+}
 // Each kerb driven at from 2.6 to 5 m before it, for four seconds or until the whole car is up. Driven on the plain page
 // too: where a wall or a post stands behind the kerb the car stops on both, and only what differs between the two is the
 // kerb's doing.

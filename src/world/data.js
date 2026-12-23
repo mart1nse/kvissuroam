@@ -1,6 +1,7 @@
 // Loads the baked map data and answers "what is under this point" queries.
 // The map is cut into square sectors that are streamed in around the car.
 
+import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
 import { DATA } from '../city.js';
@@ -191,26 +192,36 @@ export async function loadWorldData(onProgress = () => {}) {
     return false;
   };
   function roofGrid(s) {
-    if (s.roofs) return s.roofs;
-    const top = new Float32Array(RN * RN).fill(-1e9), b = s.buildings;
+    if (!s.roofs) for (const it = roofGridSteps(s, () => false); !it.next().done;);
+    return s.roofs;
+  }
+  // (in steps ahead of the first who asks, `roofSteps` below: an Old Town square's took 60 to 90 ms of one frame, 23 Dec 2026)
+  function* roofGridSteps(s, late) {
+    if (s.roofs) return;
+    const known = noRoofs.length, top = new Float32Array(RN * RN).fill(-1e9), b = s.buildings;
     if (b && b.nv) {
       const pq = b.skin ? b.skin.pq : new Int16Array(b.buf.slice(b.offset, b.offset + b.nv * 6));
-      const put = (x, z, y) => {
-        const c = Math.floor(x / RC) + RM, r = Math.floor(z / RC) + RM;
-        if (c >= 0 && r >= 0 && c < RN && r < RN && y > top[r * RN + c]) top[r * RN + c] = y;
-      };
       const drop = noRoofIn(s), bases = drop.length ? new DataView(b.buf, b.offset + b.nv * 13, b.nv * 2) : null;
-      for (let t = 0; t + 2 < b.nv; t += 3) {
-        const a = t * 3;
-        if (bases && noRoofHit(drop, bases.getInt16(t * 2, true), (pq[a] + pq[a + 3] + pq[a + 6]) / 3, (pq[a + 2] + pq[a + 5] + pq[a + 8]) / 3)) continue;
-        const ax = pq[a] * 0.05, az = pq[a + 2] * 0.05, ux = pq[a + 3] * 0.05 - ax, uz = pq[a + 5] * 0.05 - az, vx = pq[a + 6] * 0.05 - ax, vz = pq[a + 8] * 0.05 - az;
-        const y = Math.max(pq[a + 1], pq[a + 4], pq[a + 7]) * 0.01;
-        // (points over the triangle no further apart than half a square)
-        const n = Math.max(1, Math.ceil(Math.max(Math.abs(ux), Math.abs(uz), Math.abs(vx), Math.abs(vz)) / (RC / 2)));
-        for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) put(ax + (ux * i + vx * j) / n, az + (uz * i + vz * j) / n, y);
+      for (let t = 0; t + 2 < b.nv; t += 384) {
+        if (late(3)) { yield; if (s.roofs || s.buildings !== b || noRoofs.length !== known) return; }
+        roofGridPart(pq, bases, drop, top, t, Math.min(b.nv - 2, t + 384));
       }
     }
-    return (s.roofs = top);
+    s.roofs = top;
+  }
+  function roofGridPart(pq, bases, drop, top, t0, t1) {
+    for (let t = t0; t < t1; t += 3) {
+      const a = t * 3;
+      if (bases && noRoofHit(drop, bases.getInt16(t * 2, true), (pq[a] + pq[a + 3] + pq[a + 6]) / 3, (pq[a + 2] + pq[a + 5] + pq[a + 8]) / 3)) continue;
+      const ax = pq[a] * 0.05, az = pq[a + 2] * 0.05, ux = pq[a + 3] * 0.05 - ax, uz = pq[a + 5] * 0.05 - az, vx = pq[a + 6] * 0.05 - ax, vz = pq[a + 8] * 0.05 - az;
+      const y = Math.max(pq[a + 1], pq[a + 4], pq[a + 7]) * 0.01;
+      // (points over the triangle no further apart than half a square)
+      const n = Math.max(1, Math.ceil(Math.max(Math.abs(ux), Math.abs(uz), Math.abs(vx), Math.abs(vz)) / (RC / 2)));
+      for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) {
+        const c = Math.floor((ax + (ux * i + vx * j) / n) / RC) + RM, r = Math.floor((az + (uz * i + vz * j) / n) / RC) + RM;
+        if (c >= 0 && r >= 0 && c < RN && r < RN && y > top[r * RN + c]) top[r * RN + c] = y;
+      }
+    }
   }
   const roofIn = (s, x, z) => {
     if (s === undefined || s.state !== 'ready') return -1e9;
@@ -389,6 +400,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const nv = head[4], nt = head[5], nb = head[6], nf = head[7];
       let o = 32;
       s.H = new Uint16Array(buf.slice(o, o + hn * hn * 2)); o += hn * hn * 2;
+      decksOver.again(); bumpsOver.again();
       s.S = new Uint8Array(buf, o, sn * sn); o += sn * sn;
       if ((s.cover = cover)) mendSurfaces(s.S, cover);        // (its metres as the city's map has them, behind ?fin=1: src/world/tln/coverfile.js)
       if (strips.length) stampStrips(s, sn, sres);
@@ -429,7 +441,7 @@ export async function loadWorldData(onProgress = () => {}) {
       return new Promise((resolve) => jobs.add(function* () {
         const gone = [];                                  // map trees moved or cleared away: [x, z, height] where they stood
         if (treeMoves.length) moveTrees(s, gone);
-        if (clearings.length) { if (jobs.late()) yield; s.trees = clearTrees(s.trees, gone); }
+        if (clearings.length) { if (jobs.late()) yield; s.trees = clearTrees(s, s.trees, gone); }
         if (jobs.late()) yield;
         if (treeAdds.length) addTreesTo(s);               // after the clearings: planted trees stay
         const stumps = gone.map(([x, z, h]) => { const r = Math.min(0.45, Math.max(0.14, 0.035 * h)) + 0.15; return { x, z, yaw: 0, hx: r, hz: r }; });
@@ -521,11 +533,12 @@ export async function loadWorldData(onProgress = () => {}) {
 
   // Rectangles kept free of trees (hand-made places such as the Toome tennis courts): { x0, z0, x1, z1 }
   const clearings = [];
-  function clearTrees(rec, gone) {
-    const keep = [];
+  function clearTrees(s, rec, gone) {
+    const keep = [], near = clearings.filter((c) => !(c.x1 < s.x0 - 60 || c.x0 > s.x1 + 60 || c.z1 < s.z0 - 60 || c.z0 > s.z1 + 60));      // (one with a test of its own has no box: always asked)
+    if (!near.length) return rec;
     for (let i = 0; i < rec.length; i += 6) {
       const x = rec[i], z = rec[i + 2];
-      if (!clearings.some((c) => (c.test ? c.test(x, z) : x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1))) for (let k = 0; k < 6; k++) keep.push(rec[i + k]);
+      if (!near.some((c) => (c.test ? c.test(x, z) : x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1))) for (let k = 0; k < 6; k++) keep.push(rec[i + k]);
       else gone.push([x, z, rec[i + 3]]);
     }
     return keep.length === rec.length ? rec : new Float32Array(keep);
@@ -751,17 +764,19 @@ export async function loadWorldData(onProgress = () => {}) {
   // local -z side. A car meets one while its body is more than 30 cm below the top and its middle is not past the
   // wall's back, and is put back out on the street side; one only just below the top (dropping off the terrace
   // over the wall) is eased out rather than thrown.
-  const ledges = [];
+  const LEDGE_R = 4;        // m: the widest anybody asks with
+  const ledges = [], ledgesOver = overSquares(ledges, (b, o) => { const m = b.reach + LEDGE_R; o[0] = b.x - m; o[1] = b.z - m; o[2] = b.x + m; o[3] = b.z + m; });
   function ledgePush(x, z, y, r, out) {
-    for (let k = 0; k < ledges.length; k++) {
-      const b = ledges[k];
+    const over = r <= LEDGE_R ? ledgesOver(x, z) : ledges;
+    for (let i = 0; i < over.length; i++) {
+      const b = over[i];
       if (y > b.top + 0.1 || y < b.low || Math.abs(x - b.x) > b.reach + r || Math.abs(z - b.z) > b.reach + r) continue;
       const c = Math.cos(b.yaw), sn = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z;
       const al = dx * c - dz * sn, ac = dx * sn + dz * c;              // along the box's x, along its z
       if (Math.abs(al) > b.hx + r * 0.7 || ac > b.hz) continue;
       const pen = ac + b.hz - b.dent + r - b.snug;
       if (pen <= 0) continue;
-      out[0] = -sn; out[1] = -c; out[2] = y > b.top - 0.6 ? Math.min(pen, 0.06) : pen; out[3] = k;
+      out[0] = -sn; out[1] = -c; out[2] = y > b.top - 0.6 ? Math.min(pen, 0.06) : pen; out[3] = b.k;
       return true;
     }
     return false;
@@ -815,13 +830,17 @@ export async function loadWorldData(onProgress = () => {}) {
     }
     return false;
   }
+  // (each list by the squares of ground its boxes lie over: oversquares.js. Looked up again as a square of the map comes, for a
+  // place may have changed a deck's box before that)
+  const decksOver = overSquares(decks);
   // The deck over the point, if any: fills "hit" and returns true. Decks can be stacked (a viaduct over
   // the lid of a tunnel), so of those over the point it is the highest one that is below yMax; with
   // low set (and the terrain height t), spans with room to drive under do not count.
   function deckAt(x, z, yMax = Infinity, low = false, t = 0) {
+    const over = decksOver(x, z);
     let found = false;
-    for (let k = 0; k < decks.length; k++) {
-      const d = decks[k];
+    for (let k = 0; k < over.length; k++) {
+      const d = over[k];
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
       if (!onDeck(d, x, z) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
       if (low && d.kind === 1 && cand.y - t > 1.5) continue;
@@ -836,7 +855,7 @@ export async function loadWorldData(onProgress = () => {}) {
   const ROOF_UP = 0.9;      // a car asking from this far over the ground can be on a roof (the physics asks from 0.4 over its wheels)
   const ROOF_MAKE = 1.6;    // ...and from this far its map square's roofs are put in their grid when it is at a house (a car that hops on the street asks too)
   const ROOF_AHEAD = 3;     // ...and from this far, in the work queue ahead of need, wherever it is in the square
-  let roofMake = true, roofAhead = false;
+  let roofMake = true, roofAhead = false, roofAsked = false;
   const tops = new Map();      // vehicles a car can stand on (setTops)
   let topCount = 0;
 
@@ -887,14 +906,15 @@ export async function loadWorldData(onProgress = () => {}) {
     return g;
   }
 
-  const bumps = [];
+  const bumps = [], bumpsOver = overSquares(bumps);
   // (kerbs: leave out the shapes marked noKerb, ground dug or raised in steps too tall to be a kerb, such as a
   // tunnel's floor under a deck (src/world/tln/velodroom.js): a car on the deck over it meets no kerb there, and one
   // down in it meets the sides as it meets a trench in the map's own ground)
   function bumpAt(x, z, kerbs = false) {
+    const over = bumpsOver(x, z);
     let h = 0;
-    for (let k = 0; k < bumps.length; k++) {
-      const b = bumps[k];
+    for (let k = 0; k < over.length; k++) {
+      const b = over[k];
       if (kerbs && b.noKerb) continue;
       if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) h += b.at(x, z);
     }
@@ -904,11 +924,12 @@ export async function loadWorldData(onProgress = () => {}) {
   // Hand-built roofs a car can drive on (ERM, 23 Nov): { x0, z0, x1, z1, at(x, z) -> top, or -Infinity where
   // there is none }. Like a deck: a car up level with one (or above it) stands on it, one well below it is on the
   // ground under it.
-  const slabs = [], ceilings = [];
+  const slabs = [], slabsOver = overSquares(slabs), ceilings = [];
   function slabAt(x, z, yMax) {
     let y = -Infinity;
-    for (let k = 0; k < slabs.length; k++) {
-      const b = slabs[k];
+    const over = slabsOver(x, z);
+    for (let k = 0; k < over.length; k++) {
+      const b = over[k];
       if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
       const t = b.at(x, z);
       if (t < yMax && t > y) y = t;
@@ -1018,6 +1039,7 @@ export async function loadWorldData(onProgress = () => {}) {
         const q = b.give ? b : { ...b };
         if (q.low === undefined) q.low = -Infinity;
         q.reach = Math.hypot(b.hx, b.hz); q.dent = q.dent || 0; q.snug = q.snug || 0;
+        q.k = ledges.length;
         ledges.push(q);
       }
     },
@@ -1065,6 +1087,9 @@ export async function loadWorldData(onProgress = () => {}) {
         } else s.pri = s.d;
         if (along && s.alongFor !== along) { s.alongFor = along; s.alongD = Math.min(...along.map(([px, pz]) => rectDist(s, px, pz))); }
         const d = along && !keepOnly ? Math.min(s.d, s.alongD) : s.d;
+        // (its roofs for a car made in the queue before the car stands at a wall there, which made them at once: 60 ms by
+        // Vabaduse väljak's houses, 23 Dec 2026)
+        if (s.state === 'ready' && s.d < 60 && !s.rtris && !s.rjob && s.buildings) roofTris(s, false);
         if (s.state === 'idle' && d < rLoad) want.push(s);
         else if (s.state === 'ready' && d > rKeep && !held(s, hold) && !(keepOnly && along && s.alongD < rLoad)) unload(s);
       }
@@ -1147,6 +1172,17 @@ export async function loadWorldData(onProgress = () => {}) {
     dropRoofs(list) {
       noRoofs.push(...list);
       for (const s of sectors.values()) { s.roofs = null; if (s.rtris) s.rtris = s.rjob = null; }
+    },
+    // The ground alone (no kerb) of a square stretch of a loaded map square, its heights as the map has them: { H, hs, hoff },
+    // H row by row from (x, z), a node each 2 m, both ends in. null where it is not in, or a raised shape that is ground (a
+    // mound, `noKerb`) stands on it: then heightAt less kerbAt says what is there.
+    groundOf(x, z, size) {
+      const s = find(x, z), n = size / hres + 1, i0 = s === null ? 0 : (x - s.x0) / hres, j0 = s === null ? 0 : (z - s.z0) / hres;
+      if (s === null || n % 1 !== 0 || i0 % 1 !== 0 || j0 % 1 !== 0 || i0 + n > hn || j0 + n > hn) return null;
+      for (let k = 0; k < bumps.length; k++) { const b = bumps[k]; if (b.noKerb && b.x0 < x + size && b.x1 > x && b.z0 < z + size && b.z1 > z) return null; }
+      const H = new Uint16Array(n * n);
+      for (let j = 0; j < n; j++) H.set(s.H.subarray((j0 + j) * hn + i0, (j0 + j) * hn + i0 + n), j * n);
+      return { H, hs, hoff };
     },
     // How much those raised shapes add at the point: the physics feels a kerb as a step by it.
     kerbAt(x, z) { return bumps.length === 0 ? 0 : bumpAt(x, z, true); },
@@ -1374,6 +1410,15 @@ export async function loadWorldData(onProgress = () => {}) {
       return out;
     },
 
+    // Gets the squares within r of a point ready for `roofAt`, in steps: `yield* world.roofSteps(x, z, r)` in a queued job that
+    // is about to ask for many places.
+    *roofSteps(x, z, r) {
+      const m = r + RM * RC;
+      for (let i = Math.floor((x - m - G0) / S); i <= Math.floor((x + m - G0) / S); i++) for (let j = Math.floor((z - m - G0) / S); j <= Math.floor((z + m - G0) / S); j++) {
+        const s = sectors.get(key(i, j));
+        if (s !== undefined && s.state === 'ready' && !s.roofs) { yield* roofGridSteps(s, jobs.late); if (jobs.late()) yield; }
+      }
+    },
     // The top of the houses at a point (m, as heights are; far below the ground where no house stands within a
     // couple of metres): what a car in the air has to be above to pass over the wall the distance field has there.
     roofAt(x, z) {
@@ -1388,6 +1433,17 @@ export async function loadWorldData(onProgress = () => {}) {
       return y;
     },
 
+    // The same for who asks every frame and can wait: undefined while a table it needs is not made yet (it is asked for).
+    roofSoon(x, z) {
+      const m = RM * RC;
+      for (let i = Math.floor((x - m - G0) / S), i1 = Math.floor((x + m - G0) / S); i <= i1; i++) for (let j = Math.floor((z - m - G0) / S), j1 = Math.floor((z + m - G0) / S); j <= j1; j++) {
+        const s = sectors.get(key(i, j));
+        if (s === undefined || s.state !== 'ready' || s.roofs) continue;
+        if (!roofAsked) { roofAsked = true; const steps = this.roofSteps(x, z, 0); jobs.add(function* () { yield* steps; roofAsked = false; }, 'roofs'); }
+        return undefined;
+      }
+      return this.roofAt(x, z);
+    },
     // The highest roof of the map's houses over the point that is below yMax (-Infinity: none there).
     roofTop(x, z, yMax = Infinity) { return roofOver(x, z, yMax); },
     // The top of a solid box (addSolids) for a car asking at height y: NO_ROOF over what it stands on, or its own

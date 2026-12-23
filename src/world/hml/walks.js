@@ -356,6 +356,7 @@ export function createWalks(scene, world, { phone = false, shadows = true } = {}
       const s = was.call(this, x, z, y);
       return s === SURFACE.GRASS && x > rise.x0 && x < rise.x1 && z > rise.z0 && z < rise.z1 && way(x, z) ? SURFACE.PAVED : s;
     };
+    if (was.map) world.surfaceAt.map = was.map;          // (a kart track's own way to the grid under it, for its tests)
   };
   const start = (buf) => {
     if (!buf) return;

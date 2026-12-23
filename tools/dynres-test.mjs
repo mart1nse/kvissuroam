@@ -87,5 +87,26 @@ for (const fps of [50, 40]) {
   for (let t = 0, s = 1; t < 30 * 60; t++) { ema += (beat(t, s) - ema) * 0.1; const v = e.frame(R, 3, ema, R, true); if (v != null) s = v; }
   ok(e.scale === 1, `the same by its running average: never seen (${e.scale})`);
 }
+// a full grid about to start: less sharp while the cars still stand, only where the card has no room, given back afterwards
+{
+  const d = createDynres();
+  run(d, 10, { pix: 10 });
+  ok(d.ahead(4) === null && d.scale === 1, 'five on the grid: nothing');
+  ok(d.ahead(24) === 0.8 && d.scale === 0.8, `25 on the grid, the card at three quarters of a frame: ${d.scale}, ${d.why}`);
+  run(d, 20, { pix: 19 });
+  ok(d.scale >= 0.75 && d.scale <= 0.9, `the start is heavy: stays about there (${d.scale})`);
+  const back = run(d, 60, { pix: 9 });
+  ok(back === 1, `the field spreads out: back to full (${back})`);
+  const e = createDynres();
+  run(e, 10, { pix: 6 });
+  ok(e.ahead(24) === null && e.scale === 1, 'the same grid, a card with room: nothing');
+  const f = createDynres();
+  run(f, 10, { pix: 8, timed: false });
+  ok(f.ahead(12) === 0.85, `a phone whose card cannot be timed, 13 on the grid: ${f.scale}`);
+  ok(run(f, 60, { pix: 8, timed: false }) === 1, 'and back up when nothing is late');
+  const g = createDynres();
+  run(g, 60, { pix: 2, rest: 16.5 });
+  ok(g.ahead(24) === null, 'a card late whatever the sharpness: left alone');
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

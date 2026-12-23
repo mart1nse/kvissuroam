@@ -7,7 +7,7 @@ import { BOX } from '../race/landmarks.js';
 import { groundTextures, groundLayer, fenceMesh } from './arhitekti.js';
 import { streetKit } from './streetkit.js';
 import { createAtlas, painter } from './houseskin.js';
-import { cutPage, canvasPage } from './packfront.js';
+import { canvasPage, cutPage, realCanvas } from './packfront.js';
 import { paintScale } from './paintscale.js';
 import { TOWN_FINE } from '../city.js';
 import { jobs } from '../jobs.js';
@@ -187,7 +187,7 @@ export function areaKit(world, group, { shadows = true, fenceColour = 0x6b6d72 }
 //     cell's y0..y1 above gy, the cell stretched along it; outline [[s, y]] (s in the cell's metres) cuts it
 //     to any shape (gables)
 export function cellKit(group, { shadows = true, size = 1024 } = {}) {
-  const atlas = createAtlas(size), cells = new Map(), pieces = [];
+  const atlas = createAtlas(size, size, true), cells = new Map(), pieces = [];
   function cell(key, w, y0, y1, base, draw, ppm = 30) {
     if (cells.has(key)) return cells.get(key);
     const q = Math.min(ppm * paintScale(), (size / 2 - 8) / w, (size / 2 - 8) / (y1 - y0));
@@ -235,7 +235,7 @@ export function cellKit(group, { shadows = true, size = 1024 } = {}) {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       let tex;
-      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
+      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(realCanvas(pg.cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
       m.receiveShadow = shadows;
       group.add(m);

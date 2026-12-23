@@ -155,7 +155,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     }
   }
   const kit = createPartCopies(scene, world, {
-    units: UNITS, url: '/data/prn/bake/fences', name: `${TOWN.name} fences`, phone, shadows, weave: true, send,
+    units: UNITS, url: '/data/prn/bake/fences', name: `${TOWN.name} fences`, phone, shadows, weave: true, roofs: true, send,
     index: ofSquare,
     items,
   });

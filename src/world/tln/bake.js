@@ -2,7 +2,7 @@
 // real depth, written by tools/tln/blender/ into one gzipped file a place (public/data/tln/bake/<name>.bin), read here.
 // A model comes in parts, each one grain and one material that every such model shares ('plaster', 'concrete', 'metal',
 // 'wood', 'stone': the shared grain pictures of src/world/grain.js; 'rubble', 'cobbles', 'brick', 'pantiles' ...: the
-// pictures of real stones of src/world/tiles.js; 'glass': windows, which src/glass.js mirrors; 'net',
+// pictures of real stones of src/world/tiles.js; 'glass': windows, which src/glass.js mirrors; 'paint': lacquer and cloth; 'net',
 // 'sheet': strings and thin shells seen from both sides; 'milk': milky glass; 'lawn': grass; 'lamp': lit of its own). The shade where shapes meet is in the corners' colours, so there
 // is no picture to load and a phone has it too. A corner is 24 bytes on the card.
 //
@@ -75,6 +75,8 @@ export function bakeMat(part, kind = '') {
   let m = mats.get(key);
   if (m) return m;
   if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
+  // (lacquer, cloth, rubber: no grain, their shade and dirt are in the corners' colours)
+  else if (part === 'paint') m = new THREE.MeshLambertMaterial({ vertexColors: true });
   else if (part === 'net' || part === 'sheet') m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   // (milky glass with a little light behind it, as the Victory Column stands at dusk; and grass)
   else if (part === 'milk') m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x33453c });

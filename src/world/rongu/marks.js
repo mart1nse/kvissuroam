@@ -7,6 +7,7 @@ import { ronguGardens } from './gardens.js';
 
 const about = (x, z, tx, tz, half) => ({ a: [x - tx * half, z - tz * half], b: [x + tx * half, z + tz * half] });
 const LINNUS = [-9648.63, 12966.23, -0.34125, -0.93997], LAVA = [-8552.1, 13365.95, 0.97862, -0.20565], KEVILI = [-9345, 13600, 0.264, 0.9645], VAHE = [-8160, 13728, 0.8825, -0.4704], POLLU = [-8200, 13690, -0.6821, 0.7312], PARGI = [-8250, 13555, 0.5135, 0.8581];
+const KESKUS = [-8366, 14128, 0.98507, -0.17217], KOGU = [-8385.5, 14139.6, 0.98507, -0.17217];
 
 export const MARKS = [
   { file: 'kirik', dir: 'rongu', ...about(-8537.58, 14103.15, 0.1865, 0.9825, 11), y: 31.3, near: 700 },
@@ -18,7 +19,13 @@ export const MARKS = [
   { file: 'vahe', dir: 'rongu', ...about(...VAHE, 20), y: 38.3, near: 300 },
   { file: 'pollu9', dir: 'rongu', ...about(...POLLU, 20), y: 39, near: 300 },
   { file: 'pargi7', dir: 'rongu', ...about(...PARGI, 20), y: 44, near: 300 },
+  // the centre, after his street pictures (tools/rongu/blender/centre.py)
+  { file: 'keskus', dir: 'rongu', ...about(...KESKUS, 20), y: 30.3, near: 340 },                                     // (the community centre with its clock, the market's stalls, the flags)
 ];
+
+// the survey's street things that stand where a house made by hand is now: [x, z, metres round it] (src/world/props.js skipOwn)
+const GONE = [[-8378.4, 14131.5, 2], [-8364.5, 14134.8, 2]];                                                          // (a lamp and a pole through the community centre's long roof)
+export const ronguSkip = (x, z) => x < -8000 && GONE.some(([a, b, r]) => Math.abs(x - a) < r && Math.abs(z - b) < r);
 
 // a box in a landmark's own frame, u0 to u1 along its front and v0 to v1 out from it, turned by `turn` about its middle
 const box = ([x, z, tx, tz], u0, u1, v0, v1, turn = 0) => {
@@ -40,6 +47,9 @@ const round = ([x, z, r]) => [0, 1, 2, 3].map((i) => ({ x, z, yaw: Math.PI / 4 *
 export function ronguWorld(world) {
   ronguGardens(world);
   addHouseColours(world.walls, '-13_23', -9120, 13920, [{ base: 3102, x: -8516.8, z: 14099.3, wall: 0xdfcdab, reach: 40, hide: true }]);
+  addHouseColours(world.walls, '-12_23', -8480, 13920, [
+    [2992, -8375.2, 14132.3, 30], [3475, -8371, 14138, 30, 1], [3257, -8345.4, 14104, 9, 1], [3278, -8337.9, 14096.1, 9, 1],                 // (the community centre and its long roof; the market's stalls)
+  ].map(([base, x, z, reach, shelter]) => ({ base, x, z, wall: 0xb8a06f, reach, hide: true, shelter: !!shelter })));
   addHouseColours(world.walls, '-13_22', -9120, 13280, [{ base: 4061, x: -8553, z: 13360, wall: 0xdfe3e8, reach: 20, shelter: true, hide: true }]);          // (the stage's roof as the map has it, a flat sheet on four posts)
   addHouseColours(world.walls, '-14_22', -9760, 13280, [
     { base: 2216, x: -9385.9, z: 13610, wall: 0xe6b64a, reach: 60, hide: true }, { base: 2211, x: -9343, z: 13598, wall: 0xe6b64a, reach: 40, hide: true },     // (KEVILI's hall and its tower)
@@ -56,6 +66,8 @@ export function ronguWorld(world) {
     box(LINNUS, -11.9, 1.1, -0.9, 0.9), box(LINNUS, 4.2, 5.4, -0.9, 0.9), box(LINNUS, 8.4, 13.2, -0.9, 0.9), box(LINNUS, -1.95, -0.25, 2.3, 9.6),
     box(LAVA, -5.75, 5.75, -0.75, -0.2), box(LAVA, -3.2, 3.2, -9.9, -9.4), box(LAVA, -7.3, -7.0, 0, 0.3), box(LAVA, 7.0, 7.3, 0, 0.3),
     { ...box(LAVA, 4.25, 4.55, -9.8, -0.5, side) }, { ...box(LAVA, -4.55, -4.25, -9.8, -0.5, -side) },
+    box(KOGU, 31.8, 32, -4.1, 2.1), box(KOGU, 26.7, 36.9, -2.75, -2.25), box(KOGU, 27.3, 29.4, -0.7, -0.5), box(KOGU, 17.2, 17.4, -0.6, -0.4), box(KOGU, -3.3, -3.1, 4.8, 5), box(KOGU, 23.7, 25.3, -2.2, -1.6),       // (its end wall, the stone wall, the clock's legs, posts, the parcel machine)
+    ...[[-8345.45, 14104], [-8337.86, 14096.13]].flatMap((o) => [1, -1].map((w) => box([...o, 0.648, 0.761], -4.1, 4.1, 1.8 * w - 0.4, 1.8 * w + 0.4))), box([-8331.8, 14092.6, 0.625, 0.78], -1.4, 1.4, -0.75, 0.75),              // (the stalls' counters, the skip)
     box([-8326.83, 14057, 0.69248, -0.72144], 4.8, 8.2, 0.1, 0.95),                              // (the Coop's parcel locker)
     ...SILOS.flatMap(round), box([-9343.1, 13549.9, 0.264, 0.9645], -7.4, 7.4, -6.2, 6.2), box([-9296.6, 13684.6, 0.264, 0.9645], -5.4, 5.4, -6.2, 6.2),               // (KEVILI's shed and hut)
   ]);

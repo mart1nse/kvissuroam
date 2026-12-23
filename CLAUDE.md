@@ -1831,7 +1831,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
   In the stadium area the wheels have Rapla's lock against a slide, elsewhere in the city the town's 50 degrees (`src/race/ahvlock.js`):
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
-  And there alone the wheels turn against a slide at 90 degrees a second on keys (`RATE`), not some 22: that and not the lock is what
+  And there, and in all of Rapla for everyone, the wheels turn against a slide at 90 degrees a second on keys (`QUICK` in `src/main.js`), not some 22: that and not the lock is what
   loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
@@ -2342,6 +2342,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   least (the track is 8 to 11 m wide, so its edges are 92.5 to 97 %); the kerbs as tarmac, the pit lane and paddock whole.
   The line is the worn band's middle (`node tools/race/rapla-line-grip.mjs` -> `src/race/raplaline.json`; run it after a
   new bake of the worn line). `?linegrip=0` whole everywhere. `node tools/rapla-line-grip-test.mjs` (dev server) holds it.
+- The wheels turn against a slide at 90 degrees a second on keys, buttons and a pad in all of Rapla (`QUICK` in `src/main.js`, physics.js
+  `world.oppRate`; `?opprate=0` the game's own 22 to 35; Martin, 23 Dec 2026, after Ahvenisto's stadium area: "the quick steering was quite
+  nice, perhaps lets enable it for rapla too? can be in the live version"). A car that grips is as before
+  to the bit, but KART's records are driven with the tail out for half to three quarters of the lap (read off their replays), so it reaches lap
+  times too, not the drift score alone. `node tools/ahvenisto-lock-test.mjs only=rapla`.
 - The bridge's railing scrubs and its glass cracks (Martin, 19 Dec 2026: "if i hit it then let it crack, but not fully break.
   make sure that a bit of speed is scrubbed of if a player wants to ride rthe railing for a quick corner"): a deck's `scrub`
   (0.3 here, `RAIL_SCRUB`; `world.railPush` hands it on, `moved` in physics.js takes that share of the speed into the

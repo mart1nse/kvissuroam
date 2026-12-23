@@ -1,13 +1,14 @@
-// Each city's vectors.json packed as vectors.kvv (src/world/vecpack.js), gzipped: written into the built site beside the
-// JSON, and made on the spot by the dev server. So the packed file is always the JSON's own and nobody has to make it
+// Each city's vectors.json packed as vectors.kvv and its coarse.bin as coarse.kvc (src/world/vecpack.js), gzipped: written into the built site beside the
+// ones they are made of, and made on the spot by the dev server. So the packed file is always their own and nobody has to make it
 // again after a bake.
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { encodeVectors } from '../src/world/vecpack.js';
+import { encodeCoarse, encodeVectors } from '../src/world/vecpack.js';
 
 const DIRS = ['', 'tln/', 'prn/', 'rpl/', 'hml/'];
-const pack = (file, level) => gzipSync(encodeVectors(readFileSync(file, 'utf8')), { level });
+const MADE = { 'vectors.kvv': 'vectors.json', 'coarse.kvc': 'coarse.bin' };
+const pack = (file, level) => gzipSync(file.endsWith('.json') ? encodeVectors(readFileSync(file, 'utf8')) : encodeCoarse(readFileSync(file), JSON.parse(readFileSync(join(file, '..', 'meta.json'), 'utf8')).coarse.nx), { level });
 
 export function packedVectors() {
   let from = 'public', to = 'dist';
@@ -17,9 +18,9 @@ export function packedVectors() {
     configureServer(server) {
       const kept = new Map();
       server.middlewares.use((req, res, next) => {
-        const m = /\/data\/((?:tln|prn|rpl|hml)\/)?vectors\.kvv(?:$|\?)/.exec(req.url || '');
+        const m = /\/data\/((?:tln|prn|rpl|hml)\/)?(vectors\.kvv|coarse\.kvc)(?:$|\?)/.exec(req.url || '');
         if (!m) return next();
-        const file = join(from, 'data', m[1] || '', 'vectors.json');
+        const file = join(from, 'data', m[1] || '', MADE[m[2]]);
         if (!existsSync(file)) return next();
         const at = statSync(file).mtimeMs, k = kept.get(file);
         const it = k && k.at === at ? k : { at, buf: pack(file, 6) };
@@ -29,8 +30,10 @@ export function packedVectors() {
     },
     closeBundle() {
       for (const d of DIRS) {
-        const file = join(from, 'data', d, 'vectors.json'), out = join(to, 'data', d);
-        if (existsSync(file) && existsSync(out)) writeFileSync(join(out, 'vectors.kvv'), pack(file, 9));
+        for (const [made, of] of Object.entries(MADE)) {
+          const file = join(from, 'data', d, of), out = join(to, 'data', d);
+          if (existsSync(file) && existsSync(out)) writeFileSync(join(out, made), pack(file, 9));
+        }
       }
     },
   };

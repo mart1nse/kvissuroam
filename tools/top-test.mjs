@@ -117,7 +117,7 @@ const m3 = plain(laps, 'toomemagi', 'm3');
 add({ track: 'toomemagi', name: 'NewFace', car: 'm3', ms: m3[2].ms - 1 });                 // into third
 add({ track: 'toomemagi', name: m3[4].name.toUpperCase(), car: 'm3', ms: m3[0].ms - 1 });  // the fifth, in other capitals, now first
 add({ track: 'toomemagi', name: m3[1].name, car: 'm3', ms: m3[1].ms + 5000 });             // slower than their own best: no change
-add({ track: 'raadi', name: 'StageNew', car: 'f40', ms: 150000, pen: 5 });                // a car with no stage time yet
+add({ track: 'raadi', name: 'StageNew', car: 'f40', ms: (plain(laps, 'raadi', 'f40')[0]?.ms ?? 150001) - 1, pen: 5 });   // the car's best on the stage
 ({ j: top } = await get('/api/top'));
 const kept = JSON.stringify(top);
 L.tops = null;
@@ -136,7 +136,7 @@ const want = 1 + imp.filter((r) => r.name.toLowerCase() !== me.toLowerCase() && 
 assert.deepEqual(top.toomemagi.place.impreza, [want, mine], 'place of a time');
 assert.equal(top.toomemagi.place.f40[0], 1, 'faster than all: first');
 assert.equal(top.toomemagi.place.bus[0], plain(laps, 'toomemagi', 'bus').length + 1, 'slower than all: last');
-assert.equal(top.raadi.place.f40[0], 2, 'on the stage too');
+assert.equal(top.raadi.place.f40[0], plain(laps, 'raadi', 'f40').filter((r) => r.ms < 200000).length + 1, 'on the stage too');
 ({ j: top } = await get(`/api/top?me=${encodeURIComponent(imp[0].name.toLowerCase())}&toomemagi=impreza.${imp[0].ms + 1}`));
 assert.equal(top.toomemagi.place.impreza[0], 1, "one's own faster best does not count against one");
 console.log(`4. places: ${me} at ${mine} ms is place ${want} of ${imp.length}, own times not counted`);

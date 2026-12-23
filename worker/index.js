@@ -65,6 +65,7 @@ function splitsHold(sent, cp, drive, crashPen = 0) {
 const TRACK = 'toomemagi';
 const TOP_N = 10;                 // a lap among its car's ten best waits for its drive to be judged (wouldLead)
 const TOP_DRIVES = 3;             // the drives kept of each car's best drivers on each track (top_drives)
+const DRIVE_NEAR = 10 * 60000;    // ms from a lap's end within which its logged drive came (topDrivesMore)
 // The shortest time believed on each circuit (driving time, penalty seconds left out). Until 25 Nov 2026 these were
 // 60 s and 45 s, and a lap of 61 s posted by hand would have topped the board (security review: the record was
 // 2:40.25). Raadi's stage, 1.73 km of gravel: 70 s is 89 km/h (the best on 1 Dec 2026: 1:40.95).
@@ -538,6 +539,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS drag_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, car TEXT NOT NULL, lane INTEGER NOT NULL, ms INTEGER NOT NULL, n INTEGER NOT NULL, r TEXT, data BLOB NOT NULL)');
     this.dragN = null;
     this.rpIndex = null;          // track -> { car: ms } of the replays kept (with the board)
+    this.drvIndex = null;         // the kept drives of the three best drivers, by whose time it is -> the lap's id (driveOf)
     if (!hadTop) this.topDrivesFill();   // (after lap_lines is there: a new room has none yet)
     this.tops = null;             // the five best drivers per car, made when first asked for (worker/tops.js, topsNow)
     this.lapSum = null;           // the boards' laps in a few numbers for /stats, made with it (worker/lapsum.js, lapSummary)
@@ -716,6 +718,7 @@ export class Lobby extends DurableObject {
       for (const r of this.sql.exec('SELECT id, data FROM drag_rp WHERE data IS NOT NULL ORDER BY id').toArray()) this.dragBestKeep(r.id, r.data);
       this.setMeta('drag-best-rp', '1');
     }
+    if (!this.meta('top-drives-more')) { this.topDrivesMore(); this.setMeta('top-drives-more', '1'); }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     // One-off (Martin, 19 Dec 2026, of Rapla's race 4 that evening: "did elvajonn really win? put the track limits seconds
     // during a race on top of the finish time and change results accordingly"): races there charged no track limits until
@@ -1022,6 +1025,7 @@ export class Lobby extends DurableObject {
   // quarter mile is now its car's best on the board is kept with the board's replays too (replays, track 'drag', a few
   // KB a car), with the race's entry for its names and figures, so the ▶ stays on that time after the race has left
   // LAST DRAG RACES. The board offers it as a lap record's (board.rp.drag[car] = ms; GET /api/replay?track=drag).
+  // And one of a car's three best drivers' best is kept as the laps' are (top_drives, 23 Dec 2026).
   // Returns true when one was kept.
   dragBestKeep(id, data) {
     let e;
@@ -1031,17 +1035,25 @@ export class Lobby extends DurableObject {
     for (const s of e.l) {
       if (!s || s.nc || s.dnf || !Number.isFinite(s.et) || !cleanCar(s.car, this.city) || !s.name) continue;
       const ms = Math.round(s.et * 1000);
-      const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', DRAG_TRACK, s.car).one().m;
-      if (best !== ms) continue;
-      const lap = this.sql.exec('SELECT name, at FROM laps WHERE track = ? AND car = ? AND ms = ? AND name = ? AND hold IS NULL LIMIT 1', DRAG_TRACK, s.car, ms, s.name).toArray()[0];
+      const lap = this.dragLap(s.car, ms, s.name);
       if (!lap) continue;
+      const race = JSON.stringify({ ...JSON.parse(data), e });
+      if (this.keepTopDrive(lap, DRAG_TRACK, s.car, ms, race)) kept = true;
+      const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', DRAG_TRACK, s.car).one().m;
       const had = this.sql.exec('SELECT ms FROM replays WHERE track = ? AND car = ?', DRAG_TRACK, s.car).toArray()[0];
-      if (had && had.ms <= ms) continue;
-      this.sql.exec('INSERT OR REPLACE INTO replays (track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?)', DRAG_TRACK, s.car, ms, lap.name, lap.at, JSON.stringify({ ...JSON.parse(data), e }));
+      if (best !== ms || (had && had.ms <= ms)) continue;
+      this.sql.exec('INSERT OR REPLACE INTO replays (track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?)', DRAG_TRACK, s.car, ms, lap.name, lap.at, race);
       kept = true;
     }
-    if (kept) this.rpIndex = null;
+    if (kept) this.rpIndex = this.drvIndex = null;
     return kept;
+  }
+  // the stored quarter mile of that very time (of two of a driver's alike the one topLaps names)
+  dragLap(car, ms, name) {
+    const l = this.sql.exec('SELECT id, name, at FROM laps WHERE track = ? AND car = ? AND ms = ? AND name = ? AND hold IS NULL ORDER BY id', DRAG_TRACK, car, ms, name).toArray();
+    if (l.length < 2) return l[0];
+    const ids = this.topLaps(DRAG_TRACK, car);
+    return l.find((r) => ids.includes(r.id)) || l[0];
   }
   // a drag time the desk did not believe: kept with the refused replays (GET /api/replay?refused=1)
   dragRefused(me, r, why) {
@@ -2163,11 +2175,54 @@ export class Lobby extends DurableObject {
   }
   // a drive that held up (takeReplay): kept if its lap is one of those, and the ones that are no longer go (but not
   // those of laps taken off the board, hold 2: what a lap was taken off for stays to be seen)
+  // (true: kept)
   keepTopDrive(lap, track, car, ms, bytes) {
-    const ids = this.topLaps(track, car);
-    if (ids.includes(lap.id)) this.sql.exec('INSERT OR REPLACE INTO top_drives (lap, track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?, ?)', lap.id, track, car, ms, lap.name, lap.at, bytes);
+    const ids = this.topLaps(track, car), keep = ids.includes(lap.id);
+    if (keep) this.sql.exec('INSERT OR REPLACE INTO top_drives (lap, track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?, ?)', lap.id, track, car, ms, lap.name, lap.at, bytes);
     this.sql.exec(`DELETE FROM top_drives WHERE track = ? AND car = ? AND lap NOT IN (${[0, ...ids].join(',')}) AND lap NOT IN (SELECT id FROM laps WHERE hold = 2)`, track, car);
-    this.rpIndex = null;
+    this.rpIndex = this.drvIndex = null;
+    return keep;
+  }
+  // The three best drivers' drives, to be watched by everyone (Martin 23 Dec 2026: "start recording (and being able to
+  // view by everyone) top3 times on every track fro every car"): the id of the lap whose drive is kept behind a time on
+  // the lists of LAP TIMES (GET /api/top marks such a line with it as rp; GET /api/replay?lap= gives the drive), or none
+  driveOf(track, car, r) {
+    if (!this.drvIndex) {
+      this.drvIndex = new Map();
+      for (const d of this.sql.exec('SELECT lap, track, car, ms, name FROM top_drives').toArray()) this.drvIndex.set(`${d.track}|${d.car}|${d.ms}|${d.name.toLowerCase()}`, d.lap);
+    }
+    return this.drvIndex.get(`${track}|${car}|${r.ms}|${r.name.toLowerCase()}`);
+  }
+  // Once (23 Dec 2026), what else is still there of the laps among the three from before their drives were kept: the
+  // velodrome's and the rallycross's logged drives (lap_lines), which carry no lap's id but came from the same page
+  // right after the lap, so the one of that car and that very time (ms) within DRIVE_NEAR of its end is its drive;
+  // and the drag strip's, from the best times' replays and the races still on LAST DRAG RACES.
+  topDrivesMore() {
+    const want = new Map(), have = new Set(this.sql.exec('SELECT lap FROM top_drives').toArray().map((r) => r.lap));
+    for (const { track, car } of this.sql.exec('SELECT DISTINCT track, car FROM laps WHERE hold IS NULL AND track IN (?, ?)', VELO_TRACK, RX_TRACK).toArray()) {
+      for (const id of this.topLaps(track, car)) {
+        if (have.has(id)) continue;
+        const l = this.sql.exec('SELECT id, track, car, name, ms, at FROM laps WHERE id = ?', id).one(), k = `${car}|${l.ms}`;
+        want.set(k, [...(want.get(k) || []), l]);
+      }
+    }
+    const put = 'INSERT OR REPLACE INTO top_drives (lap, track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?, ?)';
+    // (the columns before the drive only: the table is some 200 MB with them)
+    if (want.size) for (const r of this.sql.exec('SELECT id, at, car, ms FROM lap_lines').toArray()) {
+      for (const l of want.get(`${r.car}|${r.ms}`) || []) {
+        if (have.has(l.id) || Math.abs(Date.parse(r.at) - Date.parse(l.at)) > DRIVE_NEAR) continue;
+        const d = this.sql.exec('SELECT track, part, data FROM lap_lines WHERE id = ?', r.id).one();
+        if (d.track !== l.track || d.part) continue;
+        this.sql.exec(put, l.id, l.track, l.car, l.ms, l.name, l.at, d.data);
+        have.add(l.id);
+      }
+    }
+    for (const r of this.sql.exec('SELECT car, ms, name, data FROM replays WHERE track = ?', DRAG_TRACK).toArray()) {
+      const l = this.dragLap(r.car, r.ms, r.name);
+      if (l) this.keepTopDrive(l, DRAG_TRACK, r.car, r.ms, r.data);
+    }
+    for (const r of this.sql.exec('SELECT id, data FROM drag_rp WHERE data IS NOT NULL ORDER BY id').toArray()) this.dragBestKeep(r.id, r.data);
+    this.rpIndex = this.drvIndex = null;
   }
   // once, when the table is new (16 Dec 2026): the drives already kept of laps that are among the three now, the
   // records' replays (replays) and the fast laps' drives kept for the painted lines (lap_lines, same packing)
@@ -2287,7 +2342,7 @@ export class Lobby extends DurableObject {
     // (kept as the car's record replay only when it is the record: a held lap may have been the best of its day only)
     if (record && !(had && had.ms <= ms)) {
       this.sql.exec('INSERT OR REPLACE INTO replays (track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?)', track, car, ms, lap.name, lap.at, bytes);
-      this.rpIndex = null;
+      this.rpIndex = this.drvIndex = null;
     }
     this.broadcast({ t: 'board', board: this.board(), ...ann });
     return json({ ok: true });
@@ -2356,6 +2411,7 @@ export class Lobby extends DurableObject {
       // LAP TIMES with a car opened: its five best drivers of all time and of today, on each circuit, and the place
       // the page's own best in each car would have among that car's drivers: ?me=<name>&toomemagi=car.ms,car.ms
       // &raadi=...&drag=... (the page's own laps; me's own times on the board do not count against them). Only read.
+      // (rp on a line: its drive is kept and can be watched, GET /api/replay?lap=<rp>)
       if (this.over(`T|${ip}`, 40, 60000)) return busy();
       const t = this.topsNow(), me = cleanName(url.searchParams.get('me'));
       const out = { day: t.day };
@@ -2363,7 +2419,8 @@ export class Lobby extends DurableObject {
         const cars = t.tracks[track] || {}, top = {}, place = {};
         for (const [car, c] of Object.entries(cars)) {
           if (!cleanCar(car, this.city)) continue;                    // (a car not shown to anyone yet)
-          top[car] = { all: topOf(c.all), today: topOf(c.today), n: c.all.size };
+          const seen = (list) => list.map((r) => { const rp = this.driveOf(track, car, r); return rp ? { ...r, rp } : r; });
+          top[car] = { all: seen(topOf(c.all)), today: seen(topOf(c.today)), n: c.all.size };
         }
         for (const p of String(url.searchParams.get(track) || '').split(',').slice(0, 40)) {
           const [c0, m0] = p.split('.'), car = cleanCar(c0, this.city), ms = Number(m0);
@@ -2571,7 +2628,9 @@ export class Lobby extends DurableObject {
       // a best drag time's replay (dragBestKeep): the race's two cars and its entry on LAST DRAG RACES, as JSON
       if (this.over(`drg|${ip}`, 30, 60000)) return busy();
       const car = cleanCar(url.searchParams.get('car'), this.city);
-      const r = car && this.sql.exec('SELECT ms, data FROM replays WHERE track = ? AND car = ?', DRAG_TRACK, car).toArray()[0];
+      let r = car && this.sql.exec('SELECT ms, data FROM replays WHERE track = ? AND car = ?', DRAG_TRACK, car).toArray()[0];
+      const want = car && this.board().rp?.[DRAG_TRACK]?.[car];      // (one that moved up: from the three best, as a lap's below)
+      if (want != null && r?.ms !== want) r = this.sql.exec('SELECT ms, data FROM top_drives WHERE track = ? AND car = ? AND ms = ? ORDER BY lap LIMIT 1', DRAG_TRACK, car, want).toArray()[0] || r;
       if (!r) return json({ error: 'no replay' }, 404);
       return new Response(r.data, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-ms': String(r.ms) } });
     }
@@ -2583,9 +2642,12 @@ export class Lobby extends DurableObject {
       const want = car && this.board().rp?.[track]?.[car];
       if (car && want != null && r?.ms !== want) r = this.sql.exec('SELECT ms, name, data FROM top_drives WHERE track = ? AND car = ? AND ms = ? ORDER BY lap LIMIT 1', track, car, want).toArray()[0] || r;
       const lapId = Math.round(Number(url.searchParams.get('lap')));
-      if (lapId > 0) r = this.sql.exec('SELECT ms, name, data FROM top_drives WHERE lap = ?', lapId).toArray()[0];
+      // (by lap: with its car, what drove it and its split times too, which the board has of the record's only; a drag
+      // time's is its race as JSON, as the best one's above)
+      if (lapId > 0) r = this.sql.exec('SELECT d.ms, d.name, d.track, d.car, d.data, l.inp, l.splits FROM top_drives d LEFT JOIN laps l ON l.id = d.lap WHERE d.lap = ?', lapId).toArray()[0];
       if (!r) return json({ error: 'no replay' }, 404);
-      return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-name': encodeURIComponent(r.name) } });
+      return new Response(r.data, { headers: { 'content-type': r.track === DRAG_TRACK ? 'application/json' : 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-name': encodeURIComponent(r.name),
+        ...(r.car ? { 'x-car': r.car } : {}), ...(r.inp ? { 'x-inp': r.inp } : {}), ...(r.splits && r.track !== DRAG_TRACK ? { 'x-splits': r.splits } : {}) } });
     }
 
     if (path === '/api/laps.csv' || path === '/api/laps.json') {

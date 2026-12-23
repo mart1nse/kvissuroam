@@ -36,7 +36,8 @@ const EVERYDAY = new Set(['crv', 'enyaq', 'rav4', 'mazda6', 'bz4x']);
 const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5 3 8.5"/></svg>';
 
 // stage: the Raadi rally stage (on unless ?raadi=0): then a track picker in place of the outline, and both circuits' times
-// onWatch(track, car): watch a record's replay (on phones too since 2 Dec 2026)
+// onWatch(track, car, lap, place): watch a record's replay (on phones too since 2 Dec 2026), or, with lap, the drive of
+// that lap, the place-th best driver's in that car
 // carNow(): the car picked in the garage, whose row is open when the board opens
 // drag: the drag strip (src/race/drag.js) when its card is in the garage (?drag=1 on a desktop), else null
 // nearTrack(): the track LAP TIMES opens on ('toome', 'raadi', 'drag'; main.js boardTrack), or null for the garage's pick
@@ -271,10 +272,25 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // 2026-11-24: no underline or button, something people find as they click around): wherever that time shows.
   // track: the server's name for the circuit ('toomemagi' or 'raadi')
   const watchable = (track, r) => !!(onWatch && r && mp.board?.rp?.[track]?.[r.car] === r.ms);
+  // The three best drivers' drives in each car are kept (top_drives in worker/index.js) and everyone can watch them
+  // (Martin 23 Dec 2026: "start recording (and being able to view by everyone) top3 times on every track fro every
+  // car"): such a line of the server's lists says so with its lap's id (rp). The place it is told with: among that
+  // car's drivers of all time, on today's list too (0: not known).
+  const placeOf = (track, r) => (topOf(track)?.top?.[r.car]?.all || []).findIndex((x) => x.rp === r.rp) + 1;
+  // where a time's replay is: `track|car` the car's record, `track|car|lap|place` another of the three (''; none)
+  const replayOf = (track, r) => {
+    if (!onWatch || !r || track.startsWith('other-')) return '';
+    const pl = r.rp > 0 ? placeOf(track, r) : 0;
+    return pl > 1 || (r.rp > 0 && !watchable(track, r)) ? `${track}|${r.car}|${r.rp}|${pl}` : watchable(track, r) ? `${track}|${r.car}` : '';
+  };
   // (a drag strip's time in seconds and thousandths, as on its timeslip)
   const fmtOf = (track, ms) => (track === 'drag' || track === 'other-drag' ? (ms / 1000).toFixed(3) : track === 'velo' || track === 'other-velo' ? fmtTime(ms / 1000, 3) : fmtTime(ms / 1000));
-  // (a best drag time's: a ▶ after it as on LAST DRAG RACES, Martin 4 Dec 2026 "add replays to best drag times")
-  const time = (track, r) => (watchable(track, r) ? `<b class="rp${track === 'drag' ? ' dbp' : ''}" data-rp="${track}|${escapeHtml(r.car)}"${track === 'drag' ? ' title="Watch the replay"' : ''}>${fmtOf(track, r.ms)}${track === 'drag' ? '<i aria-hidden="true">▶</i>' : ''}</b>` : `<b>${fmtOf(track, r.ms)}</b>`);
+  // (a best drag time's: a ▶ after it as on LAST DRAG RACES, Martin 4 Dec 2026 "add replays to best drag times"; a lap's
+  // has the same ▶ only in the rows of a car that is opened, style.css, so the closed table stays plain as he wanted it)
+  const time = (track, r) => {
+    const rp = replayOf(track, r);
+    return rp ? `<b class="rp ${track === 'drag' ? 'dbp' : 'tp'}" data-rp="${escapeHtml(rp)}"${track === 'drag' ? ' title="Watch the replay"' : ''}>${fmtOf(track, r.ms)}<i aria-hidden="true">▶</i></b>` : `<b>${fmtOf(track, r.ms)}</b>`;
+  };
   const srv = (t) => (t === 'raadi' ? 'raadi' : 'toomemagi');
   const least = (list) => list.reduce((m, r) => (!m || r.ms < m.ms ? r : m), null);
   // a circuit's record over all cars: the time (its replay where there is one), the driver and the car
@@ -708,7 +724,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const ot = e.target.closest('[data-otab]');
     if (ot) { otab = ot.dataset.otab; render(); return; }
     const rp = e.target.closest('[data-rp]');
-    if (rp) { keepPlace(); const [track, car] = rp.dataset.rp.split('|'); onWatch(track, car); return; }
+    if (rp) { keepPlace(); const [track, car, lap, place] = rp.dataset.rp.split('|'); onWatch(track, car, +lap || 0, +place || 0); return; }
     if (e.target.closest('[data-dhrp]')) keepPlace();      // (a race of LAST DRAG RACES: its own click plays it)
     // the everyday cars' row opens or closes the group, in every table at once
     if (e.target.closest('tr.gmain')) {

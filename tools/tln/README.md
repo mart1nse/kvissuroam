@@ -59,6 +59,7 @@ cities as well?") go before those rules, in the order and by the tools of `tools
     python3 tools/tartu/ehr.py get                                        # the building register, 67,000 houses, half an hour
     python3 tools/tartu/ehr.py pack                                       # tools/tln/ehr.json.gz
     python3 tools/tartu/slant/run.py cells 0 2   (and 1 2), then pack     # tools/tln/slant.json.gz, off the slanted air photographs
+    python3 tools/tartu/slant/paint.py read 0 3  (1 3, 2 3), then pack    # tools/tln/paint.json.gz, every house's paint off their small copies
 
 - `plans.txt`: what the detailed plans ask, by the part of the city (`@ Merirahu`) or a street in it (`Kroosi tee @ Peetri alevik`).
 - Tallinn's register presumes the year of whole quarters at once (`FILLERS` in `houses.py`: 1987, 1994, 1995, 2002): there the maps' word stands.
@@ -67,6 +68,11 @@ cities as well?") go before those rules, in the order and by the tools of `tools
 - A house of the old quarters with timber walls and stone, brick or plaster among its finishes is a Tallinn house, a stone stair between two
   wooden halves (`stonetimber`); all plaster over timber stays plain plaster.
 - Houses of one builder's row look alike (`alike`): the same size within 60 m, the same windows, door and colours.
+- `looks.txt`: 154 houses along the most driven streets, their stuff and colour read by eye off street photographs (`tools/tartu/fronts.py ... all`
+  makes the sheets). On a new house only the colour counts.
+- A colour sampled off a street photograph is a wall under a car's dull sky, dark and bluish: the paint off the air goes before it, and where the
+  air shows none a grey one is taken lighter and warmer (measured on 107 houses that were read by eye too). A bright cyan is the sky.
+- `of_its_size`: no works hall, block or school as a wooden cottage, whatever the rest says.
 - What a photograph saw goes to a house's neighbours only if it is a colour of that stuff (`usual`): white silicate brick seen in the shade
   is dark blue there.
 

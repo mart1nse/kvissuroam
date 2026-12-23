@@ -767,7 +767,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         return next((q for q in near['slant'].get((key, int(round(h['base'] * 100))), []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 6), None)
 
     own_town = WHOLE and near['slant']             # (Pärnu and Rapla, once their slanted photographs are read)
-    if own_town:
+    if own_town or TALLINN:
         # (what was sampled off a street photograph is a wall in any light, a tree's shade as often: of 264 of Rapla's houses with both, the
         # street's grey was the air photograph's white. The air photograph comes first, and a grey street colour is taken as the wall in the sun)
         for h in H:
@@ -776,7 +776,9 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 continue
             if c and F.out_of_shade((shown(h) or {}).get('wall')):
                 h['seen'] = None
-            elif c and max(c) < 214 and max(c) - min(c) < 40:
+            elif c and TALLINN and max(c) < 195 and max(c) - min(c) < 45:      # (measured against 107 houses there read by eye: under a car's dull sky a wall comes out dark and bluish)
+                h['seen'] = [int(min(255, v * 195 / max(c) * k)) for v, k in zip(c, (1.04, 1, 0.93))]
+            elif c and WHOLE and max(c) < 214 and max(c) - min(c) < 40:
                 h['seen'] = [int(v * 214 / max(c)) for v in c]
 
     def rule(h):

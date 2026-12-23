@@ -67,8 +67,8 @@ const hits = PLAN.solids.filter((s) => s[5] > 2.9 && s[2] === 0 && s[3] === s[4]
   return [`${i} at ${s[0]}, ${s[1]}`, [s[0] + best.a[0] * (r + 9), s[1] + best.a[1] * (r + 9)], [s[0], s[1]], 9, 4, [s[0], s[1], 0, r, r], best.free];
 }).filter((x) => x[6] > 1.7);
 const h = await go(p, hits.map((x) => x.slice(0, 5))), past = (x) => { const l = h[x[0]].left - x[5][4]; return !(l > 1.4 && l < 4.2); };
-// (a flag pole of 24 cm: a car off its line by its own half width brushes past; driven at once more from the other side)
-const again = hits.filter((x) => x[5][4] < 0.2 && past(x)).map((x) => [x[0], [2 * x[2][0] - x[1][0], 2 * x[2][1] - x[1][1]], ...x.slice(2, 5)]);
+// (a flag pole of 24 cm: a car off its line by its own half width brushes past; driven at once more from a quarter round)
+const again = hits.filter((x) => x[5][4] < 0.2 && past(x)).map((x) => [x[0], [x[2][0] + x[1][1] - x[2][1], x[2][1] - x[1][0] + x[2][0]], ...x.slice(2, 5)]);
 if (again.length) Object.assign(h, await go(p, again));
 const wrong = hits.filter(past).map((x) => `${x[0]}: ${h[x[0]].left} m off its middle, its half ${x[5][4]}`);
 say(wrong.length === 0, `${hits.length} things driven at, ${wrong.length} not met where they stand ${wrong.slice(0, 6).join(' | ')}`);

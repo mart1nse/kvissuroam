@@ -12,7 +12,7 @@ import { SQUARE_WORKER } from '../city.js';
 const SILENT = 20000;
 const asked = new Map();
 let worker = null, id = 0, off = !SQUARE_WORKER || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined';
-export const farSquares = { get on() { return !off; }, done: 0, ms: 0, get waiting() { return asked.size; } };
+export const farSquares = { get on() { return !off; }, done: 0, ms: 0, waited: 0, dropped: 0, get waiting() { return asked.size; } };
 
 function giveUp(why) {
   if (!off) console.warn('ground worker: the page paints its squares itself from now on:', why);
@@ -28,7 +28,7 @@ function start() {
     const a = asked.get(data.id);
     asked.delete(data.id);
     if (data.err) { giveUp(data.err); if (a) a.got = null; return; }
-    farSquares.done++; farSquares.ms += data.ms;
+    farSquares.done++; farSquares.ms += data.ms; if (a) farSquares.waited += performance.now() - a.t; if (a?.dropped) farSquares.dropped++;
     if (a && !a.dropped) a.got = data; else { data.cover.close(); data.tone.close(); }
   };
 }

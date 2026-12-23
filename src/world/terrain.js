@@ -1592,7 +1592,8 @@ export function createTerrain(world, renderer, opts) {
       tex.needsUpdate = true;
       jobs.upload(cardOnlyData(tex));               // (before anybody is told of it, as above)
       yield;
-      if (gone()) { tex.dispose(); road.cover.dispose(); road.tone.dispose(); return null; }
+      // (a jump meanwhile, and the page had it done at once itself)
+      if (gone() || s.mask) { tex.dispose(); road.cover.dispose(); road.tone.dispose(); if (gone()) return null; s.mask.refs++; return s.mask; }
       return putMask(s, tex, road);
     } finally { if (s.maskAsk === ask) s.maskAsk = null; }
   }

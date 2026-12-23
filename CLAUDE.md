@@ -2027,6 +2027,11 @@ it did.
   the screen, then the two change places; every two seconds, not twice a second, while nothing is built or moves. Phones keep theirs
   too. By Tartu's concert house: 377 thousand triangles in the frame that drew it whole, 191 at most now (20 on the frames
   between, as before), the same picture. Shares are told apart by layers 28 to 30 on the sun's shadow camera: nothing else may use those.
+- A map square's roads and ground mask are painted by a worker while somebody drives (`src/world/groundfar.js`, `groundworker.js`,
+  `SQUARE_WORKER`; `&bgsquares=0`): roadtex.js runs as it did, on a list that notes its strokes (`strokes.js`) where a canvas was, and
+  the worker paints that list and does the mask's passes (`groundmask.js`, plain functions both use). So a new thing painted in roadtex.js
+  uses only the canvas calls `Strokes` knows (it throws at another), and a new pass of the mask goes into `groundmask.js` and into
+  both `maskSteps` and `wholeMask`. Behind a loading bar, and in a browser whose workers cannot paint, the page does it itself.
 - `node tools/look-test.mjs only=builtUp,builtUpPhone` draws both ways after a change to the finish.
 
 ## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)

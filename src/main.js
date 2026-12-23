@@ -143,6 +143,7 @@ import { carWetShader, createCarWet } from './cars/carwet.js';
 import { carAOShader, CAR_AO, carAOLow, carAOKind, bakeCarAO, carAOBox, carAOFrame } from './cars/carao.js';
 import { SM_RULES } from './race/smrules.js';
 import { AUDRU_RX } from './race/rxrules.js';
+import { TAPA_PRACTICE } from './race/tapapractice.js';
 import { parts } from './cities/parts.js';
 
 // (what two cities have, in both their files: the rallycross's timed lap, Pärnu's and Rapla's; the places made in Blender,
@@ -222,6 +223,7 @@ const {
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js,
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js)
 const RX_RULES = RAPLA ? SM_RULES : TAPA ? parts.tapa.TAPA_RX : AUDRU_RX;
+const RX_PRACTICE = TAPA && TAPA_PRACTICE;       // (Tapa's autocross, a practice track for now: src/race/tapapractice.js)
 const { spawnPose: rxSpawn, inBox: rxBox, nearSpawn: rxNear, where: rxWhere, P: RX_P, CPS: RX_CPS } = RX_RULES;
 
 // Tallinn (?tln=1, src/city.js): none of Tartu's hand-built places, its trackside and kerbs along Toomemägi, its parked
@@ -3127,8 +3129,9 @@ async function boot() {
   // again there (worker/rxcheck.js)
   // (Rapla, 14 Dec 2026: its SUPERMOTO gravel lap the same way, Rapla's room's track 'rx': src/race/smrules.js)
   // (and Tapa's autocross, 23 Dec 2026, Tallinn's room's: src/race/taparules.js)
+  // (which is a practice track until src/race/tapapractice.js says otherwise: timed and judged, nothing kept or sent)
   if (PARNU || RAPLA || TAPA) rx = createRxLap({
-    ...(TAPA ? { rules: RX_RULES, names: { lg: 'TAPA AUTOCROSS', sm: 'TAPA' }, key: 'kvissuroam.rxLaps.tallinn' } : {}),
+    ...(TAPA ? { rules: RX_RULES, names: { lg: RX_PRACTICE ? 'TAPA' : 'TAPA AUTOCROSS', sm: 'TAPA' }, key: 'kvissuroam.rxLaps.tallinn', practice: RX_PRACTICE } : {}),
     ...(RAPLA ? { rules: SM_RULES, names: { lg: 'SUPERMOTO', sm: 'SM' }, key: 'kvissuroam.rxLaps.rapla', own: smOwn } : {}),
     rec: createRecorder(mp.pose),
     // (every lap's drive and the laps given up, for the course's racing line later: src/race/laplines.js LINE_RX)
@@ -3142,8 +3145,10 @@ async function boot() {
     hidden: () => !!race?.running,
     // (the banners of a record or a personal best; never during a race of ours, where a lap is the race's finish)
     onLap: (lap, info) => {
-      timedOn('rx'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
+      timedOn('rx');
       stats.short('rx', 'finish', lap.car);
+      if (RX_PRACTICE) return;
+      mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
       if (info.trace) mp.sendRxLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
       // (its split times under the server's way of naming checkpoints: their points, comma between)
       if ((info.send || info.record) && !lap.loop) mp.submitLap({ ...lap, cp: lap.splits ? RX_CPS.join(',') : undefined }, info.trace);
@@ -3154,13 +3159,13 @@ async function boot() {
       // (the circuit's lap given up without a toast: the rallycross's panel, the one shown from here, says so; its drive so far
       // goes as a given-up lap's, and the start mark that follows is this lap's, so the server times the rallycross lap)
       if (k === 'start' && race?.running) { race.cancel(RAPLA ? 'KART LAP CANCELLED' : 'CIRCUIT LAP CANCELLED', false, 'reset', true); rx.note(RAPLA ? 'KART LAP CANCELLED' : 'CIRCUIT LAP CANCELLED'); }
-      if (k === 'lap') { mp.lapMark('s'); mp.lapTell('s'); timedOn('rx'); if (car.rocket) refillTank(car.spec.id); }
+      if (k === 'lap') { if (!RX_PRACTICE) mp.lapMark('s'); mp.lapTell('s'); timedOn('rx'); if (car.rocket) refillTank(car.spec.id); }
       if (k === 'cancel') mp.lapTell('x');
       // (the game stats since Pärnu's launch, as the velodrome's: lap clocks started, laps cancelled, laps given seconds)
       if (k === 'lap' || k === 'cancel' || k === 'pen') stats.short('rx', k === 'lap' ? 'start' : k === 'cancel' ? 'x' : 'pen');
     },
-    bestFor: (id) => mp.bestFor(id, 'rx'),
-    refFor: (id) => mp.refFor(id, RX_CPS.join(','), 'rx'),
+    bestFor: (id) => (RX_PRACTICE ? null : mp.bestFor(id, 'rx')),
+    refFor: (id) => (RX_PRACTICE ? null : mp.refFor(id, RX_CPS.join(','), 'rx')),
   });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({
@@ -3276,7 +3281,7 @@ async function boot() {
     }
     $('#hud').appendChild(tp);
   }
-  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
+  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx: RX_PRACTICE ? null : rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
     // (Tartu's last drag races on its ÜLENURME tab seen from the other cities, desktops as there: src/race/draghist.js)
     dragHistAway: DRAG_CALL && TLN_FLAG && !isTouch ? createDragHist({ cars: CARS, me: () => mp.name, city: 'tartu' }) : null,
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
@@ -3336,6 +3341,35 @@ async function boot() {
     ctx.strokeStyle = `rgba(255,128,20,${alpha})`; ctx.lineWidth = width; ctx.lineJoin = 'round';
     ctx.stroke(stageLine);
   };
+  // Tapa's autocross on both maps, a course no road of the map shows (Martin 24 Dec 2026, of a small map empty but for the
+  // access road: "in tapa let the minimap show the track, so it is better to learn where to steer"): the lap's own pink round
+  // a pale line, the start straight that joins it, arrowheads the way it goes, the line white. Shapes made once.
+  let tapaShape = null;
+  const strokeTapa = (ctx, wide, core, arrow) => {
+    if (!TAPA) return;
+    if (!tapaShape) {
+      const { P, N, WL, WR, NX, NZ, FINISH_I, RX } = RX_RULES, ring = new Path2D(), way = new Path2D(), join = new Path2D(), line = new Path2D();
+      for (let i = 0; i < N; i += 3) { if (i) ring.lineTo(P[i][0], P[i][1]); else ring.moveTo(P[i][0], P[i][1]); }
+      ring.closePath();
+      RX.corridor.pts.forEach(([x, z], i) => (i ? join.lineTo(x, z) : join.moveTo(x, z)));
+      join.lineTo(P[104][0], P[104][1]);
+      for (let k = 0, i = FINISH_I + 30; k < Math.floor((N - 30) / 60); k++, i += 60) {
+        const j = i % N, [x, z] = P[j], fx = -NZ[j], fz = NX[j];       // (NX, NZ to the left: ahead is that turned back)
+        way.moveTo(x + fx * 7, z + fz * 7); way.lineTo(x - fx * 5 + NX[j] * 7, z - fz * 5 + NZ[j] * 7); way.lineTo(x - fx * 2, z - fz * 2); way.lineTo(x - fx * 5 - NX[j] * 7, z - fz * 5 - NZ[j] * 7); way.closePath();
+      }
+      const f = FINISH_I, l = WL[f] + 4, r = WR[f] + 4;
+      line.moveTo(P[f][0] + NX[f] * l, P[f][1] + NZ[f] * l); line.lineTo(P[f][0] - NX[f] * r, P[f][1] - NZ[f] * r);
+      tapaShape = { ring, way, join, line };
+    }
+    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+    ctx.strokeStyle = 'rgba(255,43,214,.62)'; ctx.lineWidth = wide;
+    ctx.stroke(tapaShape.join); ctx.stroke(tapaShape.ring);
+    ctx.strokeStyle = 'rgba(255,225,245,.95)'; ctx.lineWidth = core;
+    ctx.stroke(tapaShape.join); ctx.stroke(tapaShape.ring);
+    if (arrow) { ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(120,10,120,.9)'; ctx.lineWidth = 1.6; ctx.stroke(tapaShape.way); ctx.fill(tapaShape.way); }
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, core * 0.8);
+    ctx.stroke(tapaShape.line);
+  };
   // (the town past the portal: the line, and each side's name along the road on its own side of it)
   const portalOnMap = (ctx, mark, k) => mark(PORTAL.at.x, PORTAL.at.z, () => {
     const { yaw } = PORTAL.at, half = Math.max(16, 50 * k);
@@ -3350,6 +3384,7 @@ async function boot() {
     ctx.strokeStyle = 'rgba(255,43,214,.5)'; ctx.lineWidth = 16;
     strokeLap(ctx);
     strokeStage(ctx, 0.62, 14);
+    if (TAPA && rxBox(car.x, car.z, 320)) strokeTapa(ctx, 14, 5, true);
     if (PORTAL && Math.abs(PORTAL.at.x - car.x) < 450 && Math.abs(PORTAL.at.z - car.z) < 450) {
       ctx.save(); ctx.translate(PORTAL.at.x, PORTAL.at.z); ctx.rotate(PORTAL.at.yaw); portalLine(ctx, 42, 4); ctx.restore();
     }
@@ -3415,11 +3450,11 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? (TAPA ? [...TLN_SPOTS, TAPA_SPOT] : TLN_SPOTS) : tartuSpots({ toome: startPose, raadi: stage?.start || null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null, more: townSpots() });
+  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? (TAPA ? [...TLN_SPOTS, TAPA_SPOT, ...townSpots()] : TLN_SPOTS) : tartuSpots({ toome: startPose, raadi: stage?.start || null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null, more: townSpots() });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
     spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
-    drawUnder: (ctx, k) => { ctx.strokeStyle = 'rgba(255,43,214,.6)'; ctx.lineWidth = Math.max(5, 3 / k); strokeLap(ctx); strokeStage(ctx, 0.72, Math.max(5, 3 / k)); },
+    drawUnder: (ctx, k) => { ctx.strokeStyle = 'rgba(255,43,214,.6)'; ctx.lineWidth = Math.max(5, 3 / k); strokeLap(ctx); strokeStage(ctx, 0.72, Math.max(5, 3 / k)); strokeTapa(ctx, Math.max(9, 4 / k), Math.max(3, 1.5 / k), k > 0.7); },
     drawOver: (ctx, mark, k) => {
       if (PORTAL) portalOnMap(ctx, mark, k);
       const st = race.track.P[0], tg = race.track.tan[0];
@@ -3805,7 +3840,7 @@ function layoutMenu() {
   // (the other city's track picked, ?tln=1: DRIVE says where it goes)
   const aw = board?.away;
   awayStill(aw?.city || null);
-  if (d) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && board?.track === 'rx' ? `${CARS[carId].short} · TAPA AUTOCROSS` : PARNU && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : CARS[carId].short;
+  if (d) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · TAPA AUTOCROSS` : PARNU && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : CARS[carId].short;
 }
 
 function buildMenu() {
@@ -4228,7 +4263,7 @@ function openGarage() {
   // a timed lap's own track), so that DRIVE leaves it there; a pick in the garage still moves it. Pärnu and Tallinn too
   // (Martin 10 Dec 2026: the Audru circuit driven, the garage still showed the rallycross and DRIVE said RALLYCROSS)
   const here = trackPicked ? null : stage ? (atRaadi() ? 'raadi' : atDrag() ? 'drag' : 'toome')
-    : (PARNU || RAPLA) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : TAPA && rxBack() ? 'rx' : velo ? (veloBack() ? 'velo' : 'toome') : null;
+    : (PARNU || RAPLA) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : TAPA && rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo ? (veloBack() ? 'velo' : 'toome') : null;
   drivenOnce = true;
   stats.count('garage');
   stats.phase('menu');
@@ -4259,7 +4294,7 @@ function openGarage() {
   carWet?.reset();                                    // (and washes the car: src/cars/carwet.js)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
-  if (here) { board?.follow(here); layoutMenu(); }
+  if (here !== null) { board?.follow(here); layoutMenu(); }      // ('': at a track with no card, none lit)
 }
 
 // A car left standing on the map with nobody at the controls goes to the garage, off the map for everyone
@@ -4574,7 +4609,7 @@ function boardTrack() {
   if (!watching) {
     if (stageBusy()) return 'raadi';
     if (velo?.running || velo?.on) return 'velo';          // (on the Pirita velodrome: its own tab)
-    if (rx?.running || rx?.on) return 'rx';                // (on the Audru rallycross: its own tab)
+    if (!RX_PRACTICE && (rx?.running || rx?.on)) return 'rx';                // (on the Audru rallycross: its own tab)
     if (ermJump && ermJump.ago < JUMP_SHOW_S && mode === 'drive') return 'ermjump';     // (on the ERM's roof, or just off it)
     if (dragOn && drag.busy) return 'drag';
     if (race.running || raceMode?.holding || raceMode?.ghost) return 'toome';
@@ -4586,7 +4621,7 @@ function boardTrack() {
   if (!Number.isFinite(dl)) for (const [x, z] of race.track.P) dl = Math.min(dl, Math.hypot(at.x - x, at.z - z));
   const d = { toome: dl };
   if (RAADI) d.raadi = Math.max(0, Math.hypot(at.x - 2660, at.z - 470) - 280);
-  if (TAPA) d.rx = rxBox(at.x, at.z) ? 0 : Math.hypot(at.x - RX_P[0][0], at.z - RX_P[0][1]);
+  if (TAPA && !RX_PRACTICE) d.rx = rxBox(at.x, at.z) ? 0 : Math.hypot(at.x - RX_P[0][0], at.z - RX_P[0][1]);
   if (velo) d.velo = Math.max(0, Math.hypot(at.x + 849.67, at.z + 9.96) - 80);
   if (dragOn) d.drag = Math.max(0, Math.hypot(at.x - DRAG_MID[0], at.z - DRAG_MID[1]) - 200);
   // at one: within the reach that puts the car on it (the stage's 600 m circle, the strip's 2 km one, 300 m of the lap)

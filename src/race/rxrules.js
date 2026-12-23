@@ -12,6 +12,7 @@
 // areas moved out by his notes on the maps (17:56, MOVED). Nothing of it is drawn on the ground.
 import AUDRU from './audrurx.json';
 import { redStep, RED_PEN } from './audruredline.js';
+import { rxWheels } from './rxwheels.js';
 
 export const RX_TRACK = 'rx';
 // The rules for one course (a file of the shape of audrurx.json) and what is its own (O): the Audru rallycross's are this
@@ -20,7 +21,9 @@ export const RX_TRACK = 'rx';
 //   lapMin: the least lap believed, ms; moved, bendEnds, bendStarts, noBend: Martin's notes on Audru's penalty maps;
 //   red: { step, pen } a line that costs seconds (audruredline.js); finOutL: the finish gantry's left tower, m past the
 //   border; spawn: the spawn's point (or the file's); spawnAhead: the spawn faces the course this many points on;
-//   fromCorridor: the spawn is on the start corridor's line.
+//   fromCorridor: the spawn is on the start corridor's line;
+//   wheels: { free, step } the limits by the car's four wheels on both sides, hidden gates and the wrong way by metres
+//   (rxwheels.js), instead of the middle's metres past a bend's inside and the sectors' wrong way. Tapa's.
 export function rxRules(RX, O = {}) {
   const P = RX.pts, N = P.length;
   const LEN = N;                      // m (1 m a point)
@@ -191,7 +194,9 @@ export function rxRules(RX, O = {}) {
   // (ease: metres every measure is taken in the car's favour, the server's check of a replay: worker/rxcheck.js)
   function newLap(ease = 0) { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, cut: {}, offIn: 0, ease }; }
   // one step of a lap: the car now at (x, z), dt s after the step before; null or { cancel: why }
-  function judgeStep(st, x, z, dt) {
+  // (yaw, dims: the car's heading and its wheels' places, raplalimits.js dimsOf, for a course judged by the wheels)
+  function judgeStep(st, x, z, dt, yaw, dims) {
+    if (WHEELS) return judgeWheels(st, x, z, dt, yaw, dims);
     // (Martin's red line beside the circuit, either way, once a lap: audruredline.js, the server ease m past it)
     const red = O.red && O.red.step(st.red ||= {}, x, z, st.ease || 0) ? O.red.pen : 0;
     if (red) st.pen += red;
@@ -227,6 +232,34 @@ export function rxRules(RX, O = {}) {
       }
     }
     return red ? { pen: red, zone: 0, cut: true } : null;
+  }
+  // the same for a course judged by the wheels: too far out, too long out, a sector or two gates left out and the metres driven
+  // back cancel it; the seconds are the limits' own
+  const WHEELS = O.wheels ? rxWheels({ RX, P, N, NX, NZ, inCorridor }, O.wheels) : null;
+  function judgeWheels(st, x, z, dt, yaw, dims) {
+    const from = st.i < 0 ? FINISH_I : st.i, w = where(x, z, st.i), arch = archRoom(w), ease = st.ease || 0;
+    w.out -= ease + arch;
+    st.i = w.i;
+    if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
+    const why = WHEELS.along(st, from, w);
+    if (why) return { cancel: why };
+    // (its middle between the borders, as nearly always: a wheel is too)
+    const over = w.out > -ease - arch ? WHEELS.least(x, z, Number.isFinite(yaw) ? yaw : WHEELS.wayAt(w.i), dims || WHEELS.DIMS, w.i, w.off) - WHEELS.free - arch - ease : -1;
+    if (over > 0) {
+      const inside = BEND[w.i] !== 0 && (w.off >= 0 ? 1 : -1) === BEND[w.i];
+      st.exc = 1; st.off += dt;
+      if (inside) st.offIn = (st.offIn || 0) + dt;
+      if (st.offIn > OFF_LONG || st.off > OFF_OUT) return { cancel: 'TOO LONG OFF THE TRACK' };
+    } else { st.exc = 0; st.off = 0; st.offIn = 0; }
+    if (w.out < 6) {
+      const k = (w.sec - st.sec + SECTORS) % SECTORS;
+      if (k === 1) { st.sec = w.sec; st.secs++; }
+      else if (k >= 2 && k <= SECTORS / 2) return { cancel: 'SHORT CUT' };
+    }
+    const pen = over > 0 ? WHEELS.owes(st, w.i, over) : 0;
+    if (!pen) return null;
+    st.pen += pen;
+    return { pen, zone: 1, cut: true, limits: true };
   }
   // a line across the course at point i, from the left border to the right (a little past each)
   function across(i, room = 1) {
@@ -283,7 +316,7 @@ export function rxRules(RX, O = {}) {
     const C = RX.corridor.pts, i = RX.corridor.spawn, a = C[i], b = C[Math.min(i + 3, C.length - 1)];
     return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };      // (yaw as main.js has it: atan2(forward x, -forward z))
   }
-  return { RX, P, N, LEN, SECTORS, OUT_ROOM, OFF_LONG, OFF_OUT, FAR_OUT, LAP_MIN_MS, CPS, SPLIT_KEY, FINISH_I, NX, NZ, WL, WR, CUT_FREE, CUT_STEP, CUT_LIGHT, CUT_DEEP, CUT_TRACTOR, BEND, BEND_K, SHIFT, BENDS, BEHIND, WALL_OUT, WALL_SIDE, behindWall, cutAt, BOX, inBox, where, onCourse, inCorridor, newLap, judgeStep, FIN_OUT_L, FIN_OUT_R, FINISH, crossed, crossedCp, cpSecs, lapDone, SPAWN_I, spawnPose, nearSpawn, corridorPose };
+  return { RX, P, N, LEN, SECTORS, OUT_ROOM, OFF_LONG, OFF_OUT, FAR_OUT, LAP_MIN_MS, CPS, SPLIT_KEY, FINISH_I, NX, NZ, WL, WR, CUT_FREE, CUT_STEP, CUT_LIGHT, CUT_DEEP, CUT_TRACTOR, BEND, BEND_K, SHIFT, BENDS, BEHIND, WALL_OUT, WALL_SIDE, behindWall, cutAt, BOX, inBox, where, onCourse, inCorridor, newLap, judgeStep, FIN_OUT_L, FIN_OUT_R, FINISH, crossed, crossedCp, cpSecs, lapDone, SPAWN_I, spawnPose, nearSpawn, corridorPose, WHEELS };
 }
 
 // the Audru rallycross (Pärnu)

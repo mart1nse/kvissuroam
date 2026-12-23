@@ -23,6 +23,8 @@ const CAM = {
   kopli: { eye: [-9514.7, 5, 18.1], look: [-9559.4, 0, 34.3] },
   // (q=fin=1) Tapa's autocross: along the bank to the finish, its tyres, boards and flags, the race trucks behind
   tapacross: { eye: [13577.8, 6.8, 3399.2], look: [13563.1, 1.6, 3446.6], fov: 56 },
+  // Tapa's station over the end of its first platform, the bus yard behind the camera
+  tapajaam: { eye: [15720, 11, 2473], look: [15668, 1.5, 2449], fov: 58 },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
   // Rõngu: the bakery over the junction

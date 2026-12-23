@@ -34,7 +34,7 @@ from shapely.strtree import STRtree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import frame                                                 # noqa: E402
-from frame import DATA, E0, H0, N0, SHEETS                   # noqa: E402  (the game's x = E - E0, z = N0 - N, height over H0)
+from frame import E0, H0, N0, SHEETS                         # noqa: E402  (the game's x = E - E0, z = N0 - N, height over H0)
 
 BOX = frame.KERBS                                            # x and z from, x and z to (Tartu's: the squares 3_5 to 4_8)
 NOT = ('Rada', 'Kergliiklustee', 'Muu tee')
@@ -43,7 +43,7 @@ OUT0, NO = -0.8, 90                                          # the second's, squ
 
 
 def streets():
-    v = json.load(open(os.path.join(DATA, 'vectors.json')))
+    v = frame.vectors()
     R = [q for q in v['roads'] if q['type'] not in NOT and not q.get('e') and len(q['pts']) > 1 and q.get('s') not in (2, 3)
          and any(BOX[0] - 40 < p[0] < BOX[2] + 40 and BOX[1] - 40 < p[1] < BOX[3] + 40 for p in q['pts'])]
     S = []

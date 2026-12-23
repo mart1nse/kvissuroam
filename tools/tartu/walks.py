@@ -138,7 +138,7 @@ def fronts():
     H = tool('tartuhouses', 'houses.py')
     with Pool(4) as pool:
         got = pool.map(H.feet, sorted({(a + i, b + j) for a, b in H.SQUARES for i in (-1, 0, 1) for j in (-1, 0, 1)}), chunksize=8)
-    fp = [shapely.from_wkb(q) for g in got for q in g]
+    fp = [shapely.from_wkb(q) for g in got for q, *_ in g]
     return [q for g in fp for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.geom_type == 'Polygon']
 
 
@@ -176,7 +176,7 @@ def main():
     P, out, n = E['P'], E['out'], len(E['P'])
     fp, G = fronts(), Ground()
     wall = wall_ahead(fp, P, out)
-    v = json.load(open(os.path.join(DATA, 'vectors.json')))
+    v = frame.vectors()
     decks = unary_union([LineString([p[:2] for p in d['pts']]).buffer(d['hw'] + 1.5, cap_style=2) for d in v['decks']])
     decks = unary_union([decks] + [Point(x, z).buffer(r) for x, z, r in frame.HAND])
     shapely.prepare(decks)
@@ -313,15 +313,21 @@ def squares(lines, near=11.0, reach=8.0):
                         out.setdefault((a, b), []).append((k, pav, rgb, q[g[0]:g[-1] + 2], 1))
     d = os.path.join(frame.OUT, 'walks')
     os.makedirs(d, exist_ok=True)
+    theirs = []                                               # (a town's at the end of the city's road, or the city's)
     for f in os.listdir(d):
-        os.remove(os.path.join(d, f))
+        k = tuple(int(q) for q in f[:-4].split('_')) if f.endswith('.bin') else None
+        if k and not frame.mine(k):
+            theirs.append(k)
+        else:
+            os.remove(os.path.join(d, f))
+    out = {k: v for k, v in out.items() if frame.mine(k)}
     size, most = 0, (0, None)
     for key in sorted(out):
         b = gzip.compress(packed(out[key]), 9, mtime=0)
         size += len(b)
         most = max(most, (len(b), key))
         open(os.path.join(d, f'{key[0]}_{key[1]}.bin'), 'wb').write(b)
-    json.dump([f'{a}_{b}' for a, b in sorted(out)], open(os.path.join(d, 'list.json'), 'w'), separators=(',', ':'))
+    json.dump([f'{a}_{b}' for a, b in sorted([*out, *theirs])], open(os.path.join(d, 'list.json'), 'w'), separators=(',', ':'))
     print('walks/', len(out), 'squares', size // 1024, 'KB, the biggest', most)
 
 

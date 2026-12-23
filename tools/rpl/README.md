@@ -1,9 +1,9 @@
-# Rapla in Blender, behind `?city=rapla&fin=1`
+# Rapla in Blender, live since 23 Dec 2026
 
 Martin, 22 Dec 2026: "do the blender look for rapla city aswell", and of the tracks "rapla actually track wise is currently pretty
 fine ... currently focus only on rapla city". So the town first; what stands round the two tracks followed on 23 Dec from his picks of a list. Neither lap
 meets anything else than before (`node tools/toome-parity.mjs lap=kart` and `lap=sm`). `RPL_PREVIEW` in `src/city.js`;
-`&rplrev=0` takes it off again. A plain Rapla page asks for none of these files.
+`&rplrev=0` takes it off again, `&blender=0` the engine's new ideas with it. A page without it asks for none of these files.
 
 The tools are the other cities', told by `CITY=rapla` (its branch in `tools/tartu/frame.py`). `TT=<folder>` is where the sources lie
 (OpenStreetMap, the building register, the Land Board's low flight of 2021: addresses in `tools/tartu/README.md`).

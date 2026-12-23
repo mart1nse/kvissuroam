@@ -11,7 +11,7 @@ import numpy as np
 
 from houses import M, PVC, chimney, dim, gable, grey_roof, hips, mid, mixed, place, ribs, sheetroof, tops, walls  # noqa: F401
 import parts
-from parts import Kit, soft
+from parts import PAINT, Kit, soft
 
 OCHRE, DARK, STONE, PLANK = 0xbf8450, 0x7d4a3a, 0xc4b092, 0x4f2f2b
 
@@ -243,7 +243,7 @@ def drum(e, part, u0, u1, v, y, r, col, n=16, r1=None, caps='', a0=0.0, a1=2 * m
     r1 = r if r1 is None else r1
     for i in range(n):
         q = [a0 + (a1 - a0) * j / n for j in (i, i + 1)]; N = [(0.0, math.cos(a), math.sin(a)) for a in q]
-        e._smooth(part, [(u0, v + r * N[0][1], y + r * N[0][2]), (u1, v + r1 * N[0][1], y + r1 * N[0][2]), (u1, v + r1 * N[1][1], y + r1 * N[1][2]), (u0, v + r * N[1][1], y + r * N[1][2])], [N[0], N[0], N[1], N[1]], [soft(col)] * 4)
+        e._smooth(part, [(u0, v + r * N[0][1], y + r * N[0][2]), (u1, v + r1 * N[0][1], y + r1 * N[0][2]), (u1, v + r1 * N[1][1], y + r1 * N[1][2]), (u0, v + r * N[1][1], y + r * N[1][2])], [N[0], N[0], N[1], N[1]], [(1.0, 1.0, 1.0) if col == PAINT else soft(col)] * 4)
     if 'a' in caps: disc(e, part, u0, v, y, r, col, (-1, 0), n)
     if 'z' in caps: disc(e, part, u1, v, y, r1, col, (1, 0), n)
 

@@ -1,7 +1,7 @@
 // Tartu's kerbs and pavements (src/world/hml/walks.js with public/data/tartu/walks/, a file a map square, tools/tartu/walks.py;
 // 22 Dec 2026, Martin: "real life pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 // On a dev server (`npx vite --port 5198`), about a minute:
-//   node tools/tartu/walks-test.mjs [port=5198] [city=parnu|rapla]
+//   node tools/tartu/walks-test.mjs [port=5198] [city=parnu|rapla|tapa]
 // - nothing of it within 40 m of the city's timed laps, and nothing at all without ?fin=1 or with the remaster's off switch;
 // - the ground stands up by the measured height behind a kerb, not on the street before it, and is a pavement to the wheels;
 // - what is drawn is what the wheels stand on;
@@ -18,6 +18,7 @@ const { OFF, PLAIN = '', laps, file, dir, DRAWN } = {
   tartu: { OFF: 'toome=0', laps: ['track', 'raadi', 'dragpath'], dir: 'public/data/tartu/walks/', DRAWN: [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]] },
   parnu: { OFF: 'prnrev=0', PLAIN: '&blender=0', laps: ['audru', 'audrurx'], dir: 'public/data/prn/town/walks/', DRAWN: [[3230, 2160], [2790, 1870]] },
   rapla: { OFF: 'rplrev=0', PLAIN: '&blender=0', laps: ['rapla', 'raplasm'], file: 'public/data/rpl/town/walks.bin', DRAWN: [[-2765, 2100], [-440, 3640]] },
+  tapa: { OFF: 'tapa=0', laps: ['pirita'], dir: 'public/data/tln/town/walks/', DRAWN: [[15800, 2700], [15600, 2530]] },      // (the town at the end of Tallinn's road)
 }[CITY];
 const root = new URL('../../', import.meta.url), lap = laps.flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
 const files = (file ? [file] : readdirSync(new URL(dir, root)).filter((f) => f.endsWith('.bin')).map((f) => dir + f))
@@ -52,7 +53,7 @@ const errors = [];
 const open = async (q) => {
   const p = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=${CITY}&gfx=low${q}`);
+  await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=${CITY === 'tapa' ? 'tallinn' : CITY}&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   return p;
 };

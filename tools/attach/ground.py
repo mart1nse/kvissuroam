@@ -1,6 +1,6 @@
 """The attached town's yards, and its ground photo without the flight's shadows and glare (23 Dec 2026, Rõngu).
 
-    CITY=tartu python tools/attach/ground.py GRIDS TOWN.json public/data public/data/<town> [--from DIR] [--dry DIR]
+    CITY=tartu python tools/attach/ground.py GRIDS TOWN.json public/data public/data/<town> [--from DIR] [--dry DIR] [--skip 21_5,21_6]
 
 GRIDS: the laser grids of laser_trees.py. The summer flight at midday has its yards nearly white and black shadows beside every house and
 tree; the game took the first for sand and the second for hard ground, so lawns had pale and purple blotches. In the new squares:
@@ -10,7 +10,7 @@ tree; the game took the first for sand and the second for hard ground, so lawns 
   sandy ones gravel, bare soil earth, told from the cleared photo; nothing under a crown, a house or water, and no road changes.
 The town's far picture takes the same colours. Then `node tools/bake/ortho-ktx2.mjs public/data/ortho public/data/<town>/ortho` and
 `python3 tools/bake/overview-small.py public/data/<town>/ortho`. Once only (`ortho.calm` in the town's meta.json): again with --from,
-a folder with the tiles as ortho.py wrote them (sec/ as the bake wrote them beside it).
+a folder with the tiles as ortho.py wrote them (sec/ as the bake wrote them beside it). --skip: squares somebody has dressed by hand.
 """
 import gzip
 import json
@@ -29,6 +29,7 @@ import laser_trees  # noqa: E402
 R, RIM = 0.625, 96                                            # m a cell, cells round a square that are read with it
 LUM = np.array([0.2126, 0.7152, 0.0722], 'float32')
 GRASS, PAVED, GRAVEL, DIRT, WATER = range(5)
+WOOD = (np.array([88, 99, 66], 'float32') / 255) ** 2.2
 G = lambda a, s: ndimage.gaussian_filter(a, s if a.ndim == 2 else (s, s, 0), mode='nearest', truncate=2.5)  # noqa: E731
 
 
@@ -42,24 +43,33 @@ def clear(rgb, h, roof, surf):
     dark = ndimage.binary_closing(dark, iterations=1)
     dark |= ndimage.binary_dilation(dark, iterations=2) & (L < 0.11)      # (its half lit rim)
     lit = land & ~crown & ~ndimage.binary_dilation(dark, iterations=1) & (surf != PAVED)
-    lawn, hard = lit & (green > 0.03), lit & (green <= 0.03)
+    lawn, hard = lit & (green > 0.03), lit & (green <= 0.03) & (L > 0.12)       # (greyish and darker: a half lit crown)
     leaf = crown & land & (L > 0.045) & (green > 0.05)
     fill, sure = np.zeros_like(lin), np.zeros(L.shape, 'float32')
     for m, s, w0 in ((lawn, 7, 1.0), (hard, 7, 1.0), (lawn, 28, 0.01), (leaf, 20, 0.002)):
         w = G(m.astype('float32'), s)
         c = G(lin * m[..., None], s) / np.maximum(w, 1e-4)[..., None]
         k = (w * w0) ** 3                                     # (whichever there is more of, not a mud of the two)
+        if m is hard:
+            k *= np.where(crown, 0.1, 1)                      # (under a tree it is grass before it is paving)
         fill += c * k[..., None]
         sure += k
     fill /= np.maximum(sure, 1e-30)[..., None]
     uneven = np.clip(L / np.maximum(G(L, 2.0), 1e-3), 0.6, 1.5) ** 0.5
     soft = G((dark & land & (surf != PAVED) & (sure > 1e-20)).astype('float32'), 1.0)[..., None]
     out = lin * (1 - soft) + fill * uneven[..., None] * soft
+    # (a closed wood has hardly a lit spot of ground to take a colour from, and the few made it blue and grey in blotches: its own floor's
+    # green, lighter and darker as the wood is over some 15 m, with a little of the crowns' own unevenness)
+    wood = np.clip((np.maximum(G(crown.astype('float32'), 9), G((dark & (surf == GRASS)).astype('float32'), 9) * 1.25) - 0.45) / 0.25, 0, 1) * (land & (surf != PAVED))
+    broad = np.clip(G(L, 12) / 0.085, 0.45, 1.9) ** 0.45
+    floor = WOOD * (broad * (0.45 + 0.55 * uneven))[..., None]
+    wood = G(wood, 1.0)[..., None]
+    out = out * (1 - wood) + floor * wood
     L2 = out @ LUM + 1e-4
     g2 = (out[..., 1] - 0.5 * (out[..., 0] + out[..., 2])) / L2
     pale = np.clip(L2 - 0.17, 0, None)
     down = np.where(L2 > 0.17, (0.17 + 0.35 * pale / (1 + 1.2 * pale)) / L2, 1)
-    k = np.clip((0.16 - g2) / 0.1, 0, 1)
+    k = np.clip((0.16 - G(g2, 2.5)) / 0.1, 0, 1)              # (over 1.5 m: the photo's colour comes in blocks of that)
     out *= (1 - k + k * down)[..., None]
     out = np.clip(out, 0, 1)
     return (out ** (1 / 2.2) * 255 + 0.5).astype('uint8'), g2, L2, out
@@ -98,6 +108,7 @@ def main():
     size, g0 = meta['sector']['size'], meta['sector']['grid0']
     HN, SN = meta['height']['n'], meta['surface']['n']
     new = [tuple(s) for s in T['new']]
+    mine_not = {tuple(map(int, s.split('_'))) for s in (arg('--skip') or '').split(',') if s}
     ax, az = min(s[0] for s in new), min(s[1] for s in new)
     P = int(size / R)
     W, H = (max(s[0] for s in new) + 1 - ax) * P, (max(s[1] for s in new) + 1 - az) * P
@@ -160,7 +171,7 @@ def main():
 
     count = np.zeros(5, int)
     with ThreadPoolExecutor(4) as ex:
-        for im, at, k in ex.map(square, new):
+        for im, at, k in ex.map(square, [s for s in new if s not in mine_not]):
             far.paste(im, at)
             count += k
     print('cells of 1 m: grass, paved, gravel, earth, water', count.tolist())

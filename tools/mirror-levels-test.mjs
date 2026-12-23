@@ -9,7 +9,9 @@
 // No graphics card here can say what a frame costs, so this holds what can be held: the environment a car standing
 // still ends up with is the same picture written either way (?mirrorspread=0 the old way), level by level and face by
 // face, after six rounds (each of the three pictures shown twice), with no graphics error; and a phone's lighter
-// mirror goes round the same way.
+// mirror goes round the same way. Both ways with the looks drawn at their full size and without the evening of their stepped edges:
+// only the spread way has the half-size looks (since 15 Dec, so the two were some 4 % apart in contrast) and `evened`. Then
+// those are switched on on the first page, one after the other: evening moves light along an edge and adds or takes little.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
@@ -20,18 +22,18 @@ const bad = [];
 const check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad.push(what); };
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function run(spread, phone) {
-  const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 960, height: 540 } });
+async function run(spread, phone) {      // (a small window: the looks are the same size in any, and the frames between them come sooner)
+  const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 480, height: 270 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   // (no dust: it moves by the clock, and the two pages are not read at the same moment)
   await p.goto(`http://localhost:${PORT}/?audru=1&rapla=1&city=rapla&reflect=1&dust=0&mirrorspread=${spread ? 1 : 0}${spread && TEST ? '&mirrortest=' + TEST : ''}`, { timeout: 180000 });
   await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
   await p.waitForTimeout(2000);
-  await p.evaluate(() => __game.startDriving());
+  await p.evaluate((phone) => { const rf = __game.reflect; if (rf && !phone) { rf.even = false; rf.small = false; } __game.startDriving(); }, phone);
   // four rounds done and the fifth's looks drawn: the blurred levels of the fourth are written by then
-  const went = await p.waitForFunction(() => __game.reflect && __game.reflect.rounds >= 6 && (__game.reflect.step === 5 || /mirrortest=apart/.test(location.search)), null, { timeout: 240000, polling: 'raf' }).then(() => true, () => false);
-  const r = await p.evaluate(() => {
+  const round = (n) => p.waitForFunction((n) => __game.reflect && __game.reflect.rounds >= n && (__game.reflect.step === 5 || /mirrortest=apart/.test(location.search)), n, { timeout: 240000, polling: 'raf' }).then(() => true, () => false);
+  const read = () => p.evaluate(() => {
     const g = __game, R = g.renderer, gl = R.getContext(), rf = g.reflect;
     if (!rf) return null;
     const was = R.getRenderTarget(), size = rf.env.width, res = [];
@@ -49,8 +51,16 @@ async function run(spread, phone) {
     R.setRenderTarget(was);
     return { size, rounds: rf.rounds, holds: rf.holds, stage: !!rf.stage, rest: !!rf.rest, glError: gl.getError(), res };
   });
+  const went = await round(6), r = await read();
+  let half = null, ev = null;
+  if (spread && !phone) {
+    await p.evaluate(() => { __game.reflect.small = true; });
+    half = { went: await round(r.rounds + 5), ...await read() };
+    await p.evaluate(() => { __game.reflect.even = true; });
+    ev = { went: await round(half.rounds + 5), ...await read() };
+  }
   await p.close();
-  return { went, errs, ...r };
+  return { went, errs, half, ev, ...r };
 }
 
 const NAMES = ['right', 'left', 'up', 'down', 'behind', 'ahead'];
@@ -74,9 +84,20 @@ check(a.res?.length === o.res?.length && a.res.length >= 30, `every level and fa
 check(seen >= 15, `the place is in them, not the sky alone (${seen} with something to see)`);
 check(worst < 0.02, `the two ways write the same light and the same contrast in the five ways looked (most apart ${(worst * 100).toFixed(2)} %, ${worstAt})`);
 check(floor < 0.02, `and the same dark floor straight down in the sharp levels (${(floor * 100).toFixed(2)} % apart)`);
+console.log('the looks\' stepped edges evened as they are written, on the first page');
+let edges = 0, blurred = 0;
+for (let i = 0; i < (a.res?.length || 0); i++) {
+  const x = a.ev.res[i], y = a.half.res[i];
+  const d = Math.max(Math.abs(x.mean - y.mean), Math.abs(x.dev - y.dev)) / Math.max(0.01, y.mean);
+  if (x.lod < 2) edges = Math.max(edges, d); else blurred = Math.max(blurred, d);
+}
+check(a.half.went && a.ev.went && a.ev.holds && a.ev.glError === 0, `it goes on round (${a.ev.rounds} rounds, graphics error ${a.ev.glError})`);
+// (the clouds go on drifting between two reads of one page: with nothing switched the levels were 0.3 to 2.3 % apart)
+check(edges < 0.05, `the sharp levels hold nearly the light and the contrast they held (${(edges * 100).toFixed(2)} % apart at most)`);
+check(blurred < 0.04, `and the blurred ones what they held (${(blurred * 100).toFixed(2)} % apart)`);
 console.log('a phone, its lighter mirror');
 const ph = await run(true, true);
-check(ph.went && ph.holds && ph.stage && !ph.rest && ph.glError === 0 && !ph.errs.length, `it goes round and holds the place (${ph.rounds} rounds, ${ph.size} pixels, graphics error ${ph.glError}${ph.errs.length ? ', ' + ph.errs[0] : ''})`);
+check(ph.went && ph.holds && ph.stage && ph.rest && ph.glError === 0 && !ph.errs.length, `it goes round and holds the place (${ph.rounds} rounds, ${ph.size} pixels, graphics error ${ph.glError}${ph.errs.length ? ', ' + ph.errs[0] : ''})`);
 await b.close();
 console.log(bad.length ? `\nFAILED\n${bad.map((x) => '  ' + x).join('\n')}` : '\nall ok');
 process.exit(bad.length ? 1 : 0);

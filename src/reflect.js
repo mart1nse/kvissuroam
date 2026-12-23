@@ -64,6 +64,9 @@ uniform float uGain;          // light for one of the screen's curve undone (0.6
 uniform float uOn;            // 0: the sky alone
 uniform float uMirror;        // how much of it all the paint is given (1: as much light as is there)
 uniform float uRidge;         // the mirror off: a made-up line of woods along the horizon, how much of it (0 none)
+#ifdef EVEN
+uniform float uEven;          // 1: the look itself written again with its stepped edges evened (calmed, below)
+#endif
 // What was drawn for the screen, back to light. Drawn over nothing, so a colour comes times its own cover; in the
 // screen's steps (sRGB); through three.js's tone curve (ACESFilmicToneMapping: its two matrices turned round, its fit
 // solved for what went in). A full white would be endless light: held at 0.97, five times a white wall in the sun.
@@ -77,9 +80,81 @@ vec3 light(vec4 t) {
   vec3 v = (-B - sqrt(max(B * B - 4.0 * A * C, 0.0))) / (2.0 * A);
   return max(IN_INV * v, 0.0) * uGain;
 }
+#ifdef EVEN
+// A look is drawn with no edge smoothing, and a flat boot lid or rear window shows one of its pixels some ten of the screen's
+// wide: a straight thing that crosses the picture aslant (the start gantry's light tubes over a car at the line) came out
+// as a saw's teeth (Martin, 23 Dec 2026, of the Murcielago's lid: "anything to be doen with this sawtooth ligth mirror?").
+// So a pixel with an edge by it is averaged ALONG that edge, four pixels each way: the steps run into one line. Hardly
+// across it (0.4 of a pixel, the reads taken to one side and the other in turn, and none where the edge runs with the pixels
+// and has no steps), so the mirror stays as sharp as it was. Which way the edge runs comes from the eight reads round the
+// pixel (their differences squared and added up, so a thin line's two sides do not cancel), of the brightness and of the
+// cover (the sky is not in the picture, only a hole). Where the first four reads differ by nothing it stops there, and
+// where no one way leads, the leaves of a crown, the picture stays as drawn. The average is of the squares: the screen's own
+// figures left a bright tube beaded, light itself (five times a white wall) left the teeth in its faint outer edge. All of it
+// in the round's own small writes: the paint's program, which every pixel of a car runs, is what it was.
+vec4 squared(vec4 t) { return vec4(t.rgb * t.rgb, t.a); }
+vec2 mark(vec4 t) { return vec2(dot(t.rgb, vec3(0.3, 0.59, 0.11)), t.a); }
+vec4 evened(vec3 d) {
+  vec4 t = textureLod(tWorld, d, uRead);
+  vec3 m = abs(d);
+  float k = max(m.x, max(m.y, m.z)), px = 2.0 / float(textureSize(tWorld, 0).x);
+  vec3 p = d / k, a = m.x >= k ? vec3(0.0, px, 0.0) : vec3(px, 0.0, 0.0), b = m.z >= k ? vec3(0.0, px, 0.0) : vec3(0.0, 0.0, px);
+  vec2 c = mark(t);
+  vec2 c00 = mark(textureLod(tWorld, p - (a + b) * 1.25, uRead)), c22 = mark(textureLod(tWorld, p + (a + b) * 1.25, uRead));
+  vec2 c20 = mark(textureLod(tWorld, p + (a - b) * 1.25, uRead)), c02 = mark(textureLod(tWorld, p - (a - b) * 1.25, uRead));
+  vec2 span = max(max(max(c00, c22), max(c20, c02)), c) - min(min(min(c00, c22), min(c20, c02)), c);
+  float there = smoothstep(0.03, 0.1, max(span.x, span.y));
+  if (there <= 0.0) return t;
+  vec2 c10 = mark(textureLod(tWorld, p - b * 1.25, uRead)), c12 = mark(textureLod(tWorld, p + b * 1.25, uRead));
+  vec2 c01 = mark(textureLod(tWorld, p - a * 1.25, uRead)), c21 = mark(textureLod(tWorld, p + a * 1.25, uRead));
+  // (the four squares of 2 x 2 reads: each one's slope along a and along b)
+  vec2 u0 = c10 + c - c00 - c01, u1 = c20 + c21 - c10 - c, u2 = c + c12 - c01 - c02, u3 = c21 + c22 - c - c12;
+  vec2 v0 = c01 + c - c00 - c10, v1 = c + c21 - c10 - c20, v2 = c02 + c12 - c01 - c, v3 = c12 + c22 - c - c21;
+  float uu = dot(u0, u0) + dot(u1, u1) + dot(u2, u2) + dot(u3, u3), vv = dot(v0, v0) + dot(v1, v1) + dot(v2, v2) + dot(v3, v3);
+  float uv2 = 2.0 * (dot(u0, v0) + dot(u1, v1) + dot(u2, v2) + dot(u3, v3));
+  float lean = length(vec2(uu - vv, uv2)), sure = there * smoothstep(0.25, 0.6, lean / max(uu + vv, 1e-5));
+  if (sure <= 0.0) return t;
+  float turn = 0.5 * atan(uv2, uu - vv);
+  float cs = cos(turn), sn = sin(turn);
+  vec3 way = b * cs - a * sn, over = (a * cs + b * sn) * 0.4 * min(1.0, 4.0 * abs(cs * sn));
+  vec4 sum = squared(t);
+  for (int i = 1; i <= 4; i++) {
+    float r = float(i), w = exp(-r * r * 0.125);
+    vec3 to = way * r + ((i & 1) == 1 ? over : -over);
+    sum += (squared(textureLod(tWorld, p + to, uRead)) + squared(textureLod(tWorld, p - to, uRead))) * w;
+  }
+  sum /= 4.898;
+  return mix(t, vec4(sqrt(sum.rgb), sum.a), sure);
+}
+#endif
 void main() {
   vec3 d = normalize(vWorldDirection);
-  vec3 sky = textureLod(tSky, d, uLod).rgb;
+  #ifdef EVEN
+  if (uEven > 0.5) { gl_FragColor = evened(d); return; }
+  #endif
+  vec4 sum = vec4(0.0);
+  float lamp = 0.0;
+  if (uOn > 0.5) {
+    vec4 t = textureLod(tWorld, d, uRead);
+    if (uRing > 0.0) {
+      vec3 a = normalize(cross(d, abs(d.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), b = cross(d, a);
+      sum = vec4(light(t) * t.a, t.a) * 0.2;
+      for (int i = 0; i < 8; i++) {
+        float f = float(i) * 0.7853982 + 0.39;
+        vec4 q = textureLod(tWorld, d + (a * cos(f) + b * sin(f)) * uRing, uRead);
+        sum += vec4(light(q) * q.a, q.a) * 0.1;
+      }
+    } else if (t.a > 0.0) sum = vec4(light(t) * t.a, t.a);
+    // (what is a light of its own in the look round, a neon tube or a glowing arrow: brighter than anything
+    // lit by an evening sun is, a tube with its halo near white. The picture's cover says so, 0 there and 1 elsewhere, for the standing water,
+    // which is to mirror the place without its lamps, src/world/terrain.js; the paint reads the colour alone.)
+    vec3 c = clamp(t.rgb / max(t.a, 0.004), 0.0, 1.0);
+    float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
+    lamp = t.a * smoothstep(0.74, 0.9, top) * smoothstep(0.3, 0.5, low + (top - low) * 1.5);
+  }
+  // (the sky only where it shows: a look's lower half is covered whole)
+  vec3 sky = vec3(0.0);
+  if (sum.a < 0.998) sky = textureLod(tSky, d, uLod).rgb;
   // (the mirror off: what a look round would mostly hold, made up. A ragged dark line of crowns and roofs from the
   // horizon to some 3 to 12 degrees up and under it the lit ground, both from the sky's own colour at the horizon,
   // softer in each blurred level: what makes paint read as glossy is a sharp edge of light and dark in it, and the
@@ -93,26 +168,6 @@ void main() {
     float ground = 1.0 - smoothstep(-0.03 - soft, -0.03 + soft, d.y);
     vec3 made = mix(hz * 0.06, hz * 0.2, ground);
     sky = mix(sky, made, wood * uRidge);
-  }
-  vec4 sum = vec4(0.0);
-  float lamp = 0.0;
-  if (uOn > 0.5) {
-    vec4 t = textureLod(tWorld, d, uRead);
-    if (uRing > 0.0) {
-      vec3 a = normalize(cross(d, abs(d.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), b = cross(d, a);
-      sum = vec4(light(t) * t.a, t.a) * 0.2;
-      for (int i = 0; i < 8; i++) {
-        float f = float(i) * 0.7853982 + 0.39;
-        vec4 q = textureLod(tWorld, d + (a * cos(f) + b * sin(f)) * uRing, uRead);
-        sum += vec4(light(q) * q.a, q.a) * 0.1;
-      }
-    } else sum = vec4(light(t) * t.a, t.a);
-    // (what is a light of its own in the look round, a neon tube or a glowing arrow: brighter than anything
-    // lit by an evening sun is, a tube with its halo near white. The picture's cover says so, 0 there and 1 elsewhere, for the standing water,
-    // which is to mirror the place without its lamps, src/world/terrain.js; the paint reads the colour alone.)
-    vec3 c = clamp(t.rgb / max(t.a, 0.004), 0.0, 1.0);
-    float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
-    lamp = t.a * smoothstep(0.74, 0.9, top) * smoothstep(0.3, 0.5, low + (top - low) * 1.5);
   }
   gl_FragColor = vec4((sum.rgb + sky * (1.0 - sum.a)) * uMirror, 1.0 - lamp);
 }`;
@@ -254,7 +309,7 @@ function physHook() {
 // smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
 // magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true, even = true } = {}) {
   let offKey = NaN;      // (the `mirror` the sky's picture was last written with, the mirror off)
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
@@ -286,6 +341,11 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     half.texture.name = 'look round, half size';
     renderer.initRenderTarget(half);
   }
+  // (the half-size look with its edges evened, `evened` above: worked out once a face at the look's own 256 pixels, not at each
+  // of the 512 and the 256 pixels of the two levels it is then read for, a fifth of the work; 1.5 MB on the card. Computers
+  // alone: a phone's sharp levels are half as fine, its teeth are those pixels themselves, and evening them bought nothing there)
+  const calmed = half && even ? new THREE.WebGLCubeRenderTarget(size >> 1, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }) : null;
+  if (calmed) { calmed.texture.name = 'look round, its edges evened'; renderer.initRenderTarget(calmed); }
   let cur = world, shift = 0, upIn = null, small = false;
   // (both made on the graphics card now, nobody driving, not at the first look)
   renderer.initRenderTarget(world);
@@ -337,10 +397,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   eye.updateMatrixWorld(true);
   const U = {
     tWorld: { value: world.texture }, tSky: { value: sky }, uLod: { value: 0 }, uRead: { value: 0 }, uRing: { value: 0 },
-    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 }, uRidge: { value: 0 },
+    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 }, uRidge: { value: 0 }, uEven: { value: 0 },
   };
   const box = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), new THREE.ShaderMaterial({
-    name: 'reflect', uniforms: U, vertexShader: THREE.ShaderChunk.cube_vert, fragmentShader: FILTER,
+    name: 'reflect', defines: calmed ? { EVEN: 1 } : {}, uniforms: U, vertexShader: THREE.ShaderChunk.cube_vert, fragmentShader: FILTER,
     side: THREE.BackSide, blending: THREE.NoBlending, depthTest: false, depthWrite: false, toneMapped: false, fog: false,
   }));
   box.frustumCulled = false;
@@ -428,7 +488,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // at start: the sky's own in every level (and the levels' program made ready, nobody driving)
   let ok = true;
   try { aside(() => { for (let lod = 0; lod <= last; lod++) { level(lod, false); if (stage) level(lod, false, ALL, stage); if (rest) level(lod, false, ALL, rest); } }); } catch (err) { console.warn('reflections off:', err); ok = false; }
-  if (!ok) { env.dispose(); world.dispose(); half?.dispose(); stage?.dispose(); rest?.dispose(); return null; }
+  if (!ok) { env.dispose(); world.dispose(); half?.dispose(); calmed?.dispose(); stage?.dispose(); rest?.dispose(); return null; }
 
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
@@ -467,7 +527,18 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // (`test`, ?mirrortest= on a page: what the card's time is spent on, read on a real card in the options window's
   // line. 'looks': the looks drawn and nothing written down, the paint keeps the sky; 'base': only the sharpest
   // level written, no smaller level of any picture touched; 'sharp': the two sharp levels, no blurred ones.)
-  function sharp(f) { if (test === 'looks') return; level(0, true, ONE[f], stage, 0); if (test !== 'base') level(1, true, ONE[f], stage, 0); }
+  function sharp(f) {
+    if (test === 'looks') return;
+    const once = even && calmed && cur === half;
+    if (once) {
+      U.uEven.value = 1; U.uRead.value = 0;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(calmed, f); renderer.render(box, eye.children[f]);
+      U.tWorld.value = calmed.texture; U.uEven.value = 0;
+    }
+    level(0, true, ONE[f], stage, 0); if (test !== 'base') level(1, true, ONE[f], stage, 0);
+    U.tWorld.value = cur.texture;
+  }
   function lookStep(scene, f, copies, round) {
     // (straight up: drawn every third round; the look round keeps the face it drew last, which is written as ever)
     // (and drawn whenever the round's look round is not the one it was last drawn into)
@@ -554,6 +625,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get small() { return small; }, set small(v) { small = !!v; },
     // looks a frame, as given at the start; 0.5 draws a look every other frame (src/hold.js: a card at its limit)
     get rate() { return rate; }, set rate(v) { rate = v > 0 && v < 1 ? v : 1; if (rate === 1) acc = 0; },
+    // the look round's edges evened as it is written down (`evened` in FILTER; to compare in place)
+    get even() { return even; }, set even(v) { even = !!v; },
+    // the look round being drawn into, full or half size (for the tests)
+    get look() { return cur; },
     world, env, stage, rest,
     // Once a frame, after the frame is drawn. at: the car (x, y, z); dt: the frame's seconds; view: how far the frame's
     // camera sees (m); round(camera, draw): the scene made ready for a look from `camera`, draw() called, and put back
@@ -605,7 +680,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       did = step;
       step = (step + 1) % ROUND;
     },
-    dispose() { env.dispose(); world.dispose(); half?.dispose(); stage?.dispose(); rest?.dispose(); box.geometry.dispose(); box.material.dispose(); },
+    dispose() { env.dispose(); world.dispose(); half?.dispose(); calmed?.dispose(); stage?.dispose(); rest?.dispose(); box.geometry.dispose(); box.material.dispose(); },
   };
 }
 

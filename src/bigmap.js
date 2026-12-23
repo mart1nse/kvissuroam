@@ -345,7 +345,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
       ctx.fill(); ctx.stroke();
     });
     drawSpots(mark);
-    drawOver?.(ctx, mark);
+    drawOver?.(ctx, mark, k);
     if (car) mark(car.x, car.z, () => {
       ctx.rotate(car.yaw);
       ctx.fillStyle = '#ffd45e'; ctx.strokeStyle = '#160735'; ctx.lineWidth = 2;

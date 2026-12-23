@@ -25,6 +25,8 @@ const CAM = {
   tapacross: { eye: [13577.8, 6.8, 3399.2], look: [13563.1, 1.6, 3446.6], fov: 56 },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
+  // Rõngu: the bakery over the junction
+  rongupagar: { eye: [-8372, 6, 14184], look: [-8369, 5, 14262], fov: 50 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)
   prnmud: { eye: [2748, 4, 3046], look: [2737, 6, 3088], fov: 62 },
   // Endla over the flag lawn, the two towers at the edges

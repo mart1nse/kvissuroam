@@ -2196,7 +2196,12 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `?c
   (`src/world/attached.js`) bring it and its portal (`src/world/portal.js`: one piece of quads, one program, four uniforms a frame).
 - The town's houses, kerbs, fences and plants are the shared tools' with `CITY=rongu` (`tools/rongu/looks.txt`: a house that looks wrong is
   a line there and `houses.py` again). Church, castle ruins, song stage, the Coop's front and KEVILI's grain terminal are Blender's: `tools/rongu/blender/landmarks.py`,
-  `src/world/rongu/marks.js`. Nothing of it is a map star or a spawn.
+  `src/world/rongu/marks.js`. Its one map star is the bakery's (`STARS` in `src/world/attached.js`; Martin, the same evening: "create poi rõngu pagar"), and the
+  portal is a neon line across the road on both maps (`portalLine` there).
+- A highway in the national map is as wide as its gravel shoulders and bus bays, so the game painted four lanes on two (Martin: "is two wide not
+  four wide"). `tools/attach/highways.py` reads the painted lines off the straightened photo into `<town>-highways.json` and writes the tarmac, the
+  shoulders and every stroke of paint into the squares; a wrong line is mended in that list, never in the game. The laser's kerbs along open
+  country were gravel edges and ditches (`flat` in the list): no painted kerb there, only the measured stones.
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
 

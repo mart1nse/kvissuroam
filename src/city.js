@@ -127,14 +127,17 @@ export const PLAIN_WHY = (() => {
 // all!"). NEW_LOOK is every page of a city in LAUNCHED, and of the others a page whose address says ?fin=1. ?blender=0 on a
 // page of a launched city is that city as it was before (the place, and the engine's ideas further down with it); taking a
 // city out of the list does that for everyone. A computer that cannot carry the richer look (PLAIN_WHY) keeps the page as it
-// was here too: it is the lighter one.
-const LAUNCHED = ['parnu', 'rapla', 'tallinn'];
-export const NEW_LOOK = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' && (FIN_FLAG || !PLAIN_WHY) : FIN_FLAG;
-// Toomemägi's remaster, not live (Martin 22 Dec 2026: "create new thread for non-live toomemägi improvements", of
-// ChatGPT's plan in agents/from-chatgpt.md): a Tartu page whose address says ?fin=1 shows it, free drive and timed laps
-// alike; ?city=tartu is the page as it is. Visual only: nothing a car touches, times or is judged by changes under it
-// (tools/toome-parity.mjs holds that). ?toome=0 on a flagged page is the same page without it, for side by side looks.
-export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
+// was here too: it is the lighter one. Tartu since 24 Dec 2026 (Martin: "lets move this whoel tartu new revamp to live! include
+// Rõngu then aswell"), Tallinn the same night ("launch tallinn new blendered look (under fin=1 until now) and
+// launch also the tapa extension!"); OPENED is what such a city has for every page, a weak computer's too: the town at the end of its road.
+const LAUNCHED = ['tartu', 'tallinn', 'parnu', 'rapla'];
+const OPENED = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' : FIN_FLAG;
+export const NEW_LOOK = OPENED && (FIN_FLAG || !PLAIN_WHY);
+// Toomemägi's remaster and with it all of Tartu's, every Tartu page's since 24 Dec 2026 (Martin 22 Dec 2026: "create new
+// thread for non-live toomemägi improvements", of ChatGPT's plan in agents/from-chatgpt.md), free drive and timed laps
+// alike; ?toome=0 is the city as it was with the engine's new ideas kept, ?blender=0 all as it was. Visual only on the laps:
+// nothing a car touches, times or is judged by there changes under it (tools/toome-parity.mjs holds that).
+export const TOOME_PREVIEW = TARTU && NEW_LOOK && q.get('toome') !== '0';
 // (its houses are drawn as they stand there, and its kerbs and pavements measured, in the old centre, Karlova and round the
 // lap first, then the whole town: HOUSE_SQUARES under this, src/world/tartu/houses.js)
 // Pärnu's Blender revamp, every Pärnu page's since 23 Dec 2026 (Martin 22 Dec 2026: "start pärnu blender realism revamp aswell.
@@ -220,20 +223,21 @@ const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenli
 const DEV_DIR = import.meta.env.DEV && /^[a-z0-9_-]+$/.test(q.get('mapdir') || '') ? q.get('mapdir') : null;
 export const DATA = `${import.meta.env.BASE_URL}data/${DEV_DIR ? `${DEV_DIR}/` : DIR[CITY]}`;
 
-// A town at the end of a city's own road, live with its city's new look (23 Dec 2026, Martin: "a tartu map extension idea ... create a "portal"
+// A town at the end of a city's own road, live with its city (Rõngu and Tapa since 24 Dec 2026; 23 Dec, Martin: "a tartu map extension idea ... create a "portal"
 // (also visually cool ...) which takes you to just before rõngu on the same highway ... it can essentially just be dropped in the
 // tartu map right next to tartu", then "the jump can just also be visual if the map is possible to attach right next to tartu"):
 // Rõngu lies where Tartu's Valga maantee ended, moved there by the bake (tools/attach), so one drives straight in. Its new map
 // squares lie among the city's (no other page's meta.json lists them); what is the whole map's is in the town's own folder,
-// data/<town>/, and is read instead of the city's or added to it (src/world/attached.js). With NEW_LOOK; ?<town>=0 without.
+// data/<town>/, and is read instead of the city's or added to it (src/world/attached.js). ?<town>=0 without. A weak computer has it
+// too, with the plain page's houses: it loads as the car comes, and the others in the room drive there.
 const TOWN_OF = { tartu: 'rongu', tallinn: 'tapa' };
-export const ATTACHED = NEW_LOOK && !DEV_DIR && TOWN_OF[CITY] && q.get(TOWN_OF[CITY]) !== '0' ? TOWN_OF[CITY] : '';
+export const ATTACHED = OPENED && !DEV_DIR && TOWN_OF[CITY] && q.get(TOWN_OF[CITY]) !== '0' ? TOWN_OF[CITY] : '';
 export const RONGU = ATTACHED === 'rongu';
 export const TAPA = ATTACHED === 'tapa';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
 // (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, and Rõngu's on
 // Tartu's page, whose own squares have none)
-export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || RONGU;
+export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || (RONGU && NEW_LOOK);
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {

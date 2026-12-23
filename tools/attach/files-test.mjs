@@ -1,4 +1,5 @@
-// Holds that a page without the town at the end of the city's road asks for none of its files, and that one with it does (dev server;
+// Holds that a page without the town at the end of the city's road asks for none of its files, and that one with it does (Tartu's as
+// everybody has it since 24 Dec 2026, ?blender=0 the one of before; elsewhere ?fin=1 brings the town; dev server;
 // half a minute): node tools/attach/files-test.mjs [port=5198] [town=rongu] [city=tartu] [at=x,z,bearing: a spot by the city's old edge]
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';

@@ -2,7 +2,8 @@
 
 A town too far for the city's map is set down where the city's own highway ended: moved by whole metres, never turned, joined where the
 two pieces of highway have the same bearing, so one drives straight in (Rõngu on Tartu's map, 23 Dec 2026; Martin: "it can
-essentially just be dropped in the tartu map right next to tartu"). Hidden: only a page with `?fin=1` has it (`ATTACHED` in `src/city.js`).
+essentially just be dropped in the tartu map right next to tartu"). A page has it with its city's new look (`ATTACHED` in `src/city.js`):
+Rõngu everybody since 24 Dec 2026, Tapa with `?fin=1`.
 
 `<town>.json` says it all (its fields: `town.py`). `SRC` holds the Land Board's downloads and what these tools make of them, `WORK` the bake;
 neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` before it. Rõngu: about 15 minutes with the downloads.
@@ -33,4 +34,4 @@ The game reads the town's folder in `src/world/attached.js`, `data.js`, `terrain
 (`src/city.js`) and in `tools/vite-vectors.mjs` (the far ground's heights packed).
 
 Checks: `node tools/attach/files-test.mjs` (a page without the town asks for none of it), `node tools/attach/shots.mjs <dir> name:x,z,bearing`,
-`node tools/rongu/shots.mjs <dir>` (the town's views), `freeze-profile.cjs route=rongu q=fin=1&city=tartu`.
+`node tools/rongu/shots.mjs <dir>` (the town's views), `freeze-profile.cjs route=rongu q=city=tartu`.

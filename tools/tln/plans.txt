@@ -1,0 +1,35 @@
+# What the detailed plans (detailplaneeringud) in and round Tallinn ask of new houses, for the houses of this century that no photograph
+# shows (tools/tartu/houses.py new_house; how old a house is: ages.json.gz). Read on 23 Dec 2026 (Martin, of Tartu's plans: "same
+# approach could be done for other cities as well?") from map.rae.ee, gis.sauevald.ee, harku.ee and the plans' own papers.
+# streets @ places: a kind and its share ...   (`all` before them: no house there is older than the plan, so also those the maps of
+# 2003 have already; without a place the street wherever it is; `@ places` alone: all the rest there; places as in asum.json)
+# What stands in no line takes the rule nearly all of these plans share, the same as in Tartu: a contemporary house of two stuffs, plaster
+# with wood, concrete or panels, no logs, nothing that plays another stuff, a roof flat or low; before some 2009 also plastered houses
+# with a pitched roof.
+
+# Jarvekula and Peetri (Rae). Sepa, 2007 (DP0262): one outside all along a group, "kas kivi, puit voi kivi kombineeritud puiduga", roofs of 0 to 15
+# degrees, 30 to 45 on some. Sepa-Maidu, 2015 (DP0789): "Plastvooder ja imiteerivad materjalid on keelatud", 0 to 15. Tohvre-Kivi, 2019
+# (DP0859): "moodne, atraktiivne", never one stuff alone, natural pastel warm tones, row houses flat, "Mitte projekteerida umarpalkhooneid".
+# Kindlusepealse, 2020 (DP1028): 0 to 20. Kuti tee 43, 2024 (DP1182): painted plaster, concrete, wood, "Valtida tuleks liiga kirevaid"
+@ Järveküla: funkis 84 plaster 9 modernwood 7
+# Kasemetsa, 2017 (DP0740): simple, two stuffs, pastel warm tones, dark roofs. Uuemardi, Mardi and Kroosi, 2006 (DP0374): gables or flat, wood
+# the first choice, plaster and stone allowed
+@ Peetri alevik: funkis 80 plaster 12 modernwood 8
+Kroosi tee, Mardi tee, Klaokse tee @ Peetri alevik, Järveküla: modernwood 52 funkis 40 plaster 8
+# Viskaripollu (DP0363, 2008): flats of two storeys, "puit, betoon, vineer, klaas, keraamika", little plaster, two tones, flat with a parapet
+Reti tee, Krati tee, Lepiku tee @ Peetri alevik, Alliku küla: funkis 74 modernwood 26
+# Tabasalu, Apametsa, 2002 to 2004: small and row houses, 9 m, the municipality's architect asked; Tiskre, Moldri: stone, concrete, glass,
+# plaster, wood, roofs of 20 to 45 degrees
+@ Tabasalu alevik: funkis 66 plaster 24 modernwood 10
+Nõmme tee, Alasniidu tee, Männi tee @ Tiskre küla: funkis 62 plaster 28 modernwood 10
+# Haabersti: Vabaohumuuseumi tee 97, 2025: two storeys, boards, plaster, concrete or brick, 0 to 20, "umar- ja ristpalki" not; Paldiski mnt 88, 2025:
+# stone, plaster, wood, glass, concrete, 0 to 20
+@ Vismeistri, Pikaliiva, Haabersti, Mustjõe: funkis 90 modernwood 10
+# Merirahu: villas of concrete and glass, white (Postimees, 14 June 2003), its first houses there before the map of 2003
+Merirahu tn, Merekalju tn: all funkis 100
+
+# The old wooden suburbs, valuable as they stand (miljoovaartuslikud hoonestusalad): a new house has their size, and boards on a part
+# of it at least. Noblessner's flats (PLUSS, 2019): white with natural timber slats
+@ Kalamaja, Pelgulinn, Karjamaa, Kelmiküla, Kassisaba, Uus Maailm, Kopli, Sitsi, Kadriorg, Raua, Torupilli: funkis 56 modernwood 40 plaster 4
+# Nomme under its pines: single houses, seven dwellings a hectare, its general plan of 2021 with the building rules of the garden town
+@ Nõmme, Hiiu, Kivimäe, Pääsküla, Rahumäe, Männiku, Vana-Mustamäe: funkis 60 modernwood 28 plaster 12

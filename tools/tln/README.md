@@ -52,6 +52,24 @@ near it. A house a street photo shows otherwise gets a line in `tools/tln/looks.
 recipe's, in the paint's kind and colours. The outer squares' roads and wall colours are in files of their own (`public/data/tln/sv`):
 a tool that reads `vectors.json` and `walls.json` alone finds nothing there.
 
+How old each house is and what it is finished with (23 Dec 2026; Martin, of Tartu's new houses: "same approach could be done for other
+cities as well?") go before those rules, in the order and by the tools of `tools/tartu/README.md`, "New houses", with `CITY=tallinn TT=/tmp/tl`:
+
+    python3 tools/tartu/ages.py                                           # tools/tln/ages.json.gz, off the old maps
+    python3 tools/tartu/ehr.py get                                        # the building register, 67,000 houses, half an hour
+    python3 tools/tartu/ehr.py pack                                       # tools/tln/ehr.json.gz
+    python3 tools/tartu/slant/run.py cells 0 2   (and 1 2), then pack     # tools/tln/slant.json.gz, off the slanted air photographs
+
+- `plans.txt`: what the detailed plans ask, by the part of the city (`@ Merirahu`) or a street in it (`Kroosi tee @ Peetri alevik`).
+- Tallinn's register presumes the year of whole quarters at once (`FILLERS` in `houses.py`: 1987, 1994, 1995, 2002): there the maps' word stands.
+  And in the old quarters and Nomme the maps' own is not used (`tallinn_age`): their sheets draw Kalamaja as one block, and Nomme's villas under
+  the pines not at all.
+- A house of the old quarters with timber walls and stone, brick or plaster among its finishes is a Tallinn house, a stone stair between two
+  wooden halves (`stonetimber`); all plaster over timber stays plain plaster.
+- Houses of one builder's row look alike (`alike`): the same size within 60 m, the same windows, door and colours.
+- What a photograph saw goes to a house's neighbours only if it is a colour of that stuff (`usual`): white silicate brick seen in the shade
+  is dark blue there.
+
 ## Everything built by hand
 
 Tartu's forge (`tools/tartu/README.md`): `node tools/tartu/forge-dump.mjs <dir> city=tallinn at=places` writes down the boxes and tubes of

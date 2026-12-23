@@ -138,7 +138,7 @@ def frames_of(x, z, r=170):
             continue
         off = abs((s['az'] + 45) % 90 - 45)
         n = s['name']
-        good = G.LOW * (2600 - s['C'][1]) + (n[4] == '-' and n[5:7] in ('03', '04')) * G.BARE + (n[:4] >= G.NEW) * 400
+        good = G.LOW * (2600 - s['C'][1]) + (n[4] == '-' and n[5:7] in ('03', '04')) * G.BARE + (n[:4] >= G.NEW) * 400 + (s['F'] > 19000) * 300      # (Tallinn's big camera sees twice as far to the side)
         C.append((('NESW'[int(((s['az'] + 45) % 360) // 90)]), good + min(m, 2600) - off * 12, s))
     for d in 'NESW':
         q = sorted([c for c in C if c[0] == d], key=lambda c: -c[1])[:5]
@@ -155,7 +155,7 @@ def frames_of(x, z, r=170):
                 good = 0.45
             if best is None or good > best[0]:
                 best = (good, n, at, s, sh)
-            if good > 0.6:
+            if good > 0.6 or s['F'] > 19000 and good > 0.45:
                 break
         if best:
             out[d] = best

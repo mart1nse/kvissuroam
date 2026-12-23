@@ -19,6 +19,7 @@ import requests
 from frame import OWN, TT, etak
 
 URL = 'https://livekluster.ehr.ee/api/building/v2/buildingsData'
+KEPT = ('ehitiseAndmed', 'ehitisePohiandmed', 'ehitiseTehnilisedNaitajad')  # (of an answer's 45 KB: Tallinn's 67,000 houses would be 3 GB)
 STUFF = ('KONS_VALISV', 'KONS_VSEIN', 'KONS_KATUS')  # (what a wall is finished with, what it is, what lies on the roof)
 
 
@@ -55,7 +56,7 @@ def get():
             n = str(((h.get('ehitis') or {}).get('ehitiseAndmed') or {}).get('ehrKood') or '')
             if n.isdigit():
                 with open(f'{d}/{n}.t', 'w') as f:
-                    json.dump(h, f, ensure_ascii=False)
+                    json.dump({'ehitis': {k: h['ehitis'].get(k) for k in KEPT}}, f, ensure_ascii=False)
                 os.replace(f.name, f'{d}/{n}.json')
                 got += 1
         if i % 1000 == 0:

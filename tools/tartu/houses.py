@@ -297,6 +297,11 @@ def lab(c):
     return 116 * y - 16, 500 * (x - y), 200 * (y - z)
 
 
+def in_the_shade(c):
+    """Dark and blue off an air photograph: on an old house a tree's or the next house's shadow (five of five looked at), on a new one graphite."""
+    return sum(c) < 450 and c[2] - c[0] >= 8
+
+
 def in_the_sun(c):
     """A grey street colour of Tallinn's as the wall is on a bright day (measured against 107 houses there read by eye: under a car's
     dull sky a wall comes out dark and bluish)."""
@@ -691,6 +696,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                     h['levels'] = int(float(t['building:levels']))
                 except (KeyError, ValueError):
                     pass
+    young = lambda h: h['age'] is not None and (h['age'] > 2 or h['age'] == 2 and (plan_of(h, near['plans']) or (0, 0))[1])
     # the houses read off photographs, by their front's middle
     n_read = n_wrong = n_anew = 0
     for h in H:
@@ -701,11 +707,12 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             q = h['P'][:, :, [0, 2]].reshape(-1, 2)
             mx, mz = (q.min(0) + q.max(0)) / 2
             h['seen'] = h['seen'] or next((rgb for x, z, rgb in near['read'].get((int(mx // 20), int(mz // 20)), []) if math.hypot(x - mx, z - mz) < 1.5), None)
+        if TALLINN and h['paint'] and not young(h) and in_the_shade(h['paint'][0]):
+            h['paint'] = None
         if h['paint'] and h['paint'][1] > 0.55:
             # (Tallinn's street and air photographs are each half right: the middle of both was nearest to what the eye saw)
             h['paint'][0] = [(a + b) // 2 for a, b in zip(h['paint'][0], in_the_sun(h['seen']))] if TALLINN and h['seen'] else h['paint'][0]
             h['seen'] = h['paint'][0]
-    young = lambda h: h['age'] is not None and (h['age'] > 2 or h['age'] == 2 and (plan_of(h, near['plans']) or (0, 0))[1])
     alike([h for h in H if TALLINN and young(h) and h['tyyp'] != '20'])
     for l in looks.get(key, []):
         best, bh = 2.2, None

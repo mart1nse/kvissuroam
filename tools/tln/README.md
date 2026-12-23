@@ -75,6 +75,7 @@ cities as well?") go before those rules, in the order and by the tools of `tools
 - `paint.json.gz`: on the air photographs only a wall with the sun on it (30 m2 of it at least) and none of the map's trees before it tells its
   colour, and half of the strength that comes out is not the house's (`CALM` in `paint.py`). A house with both colours gets their middle, the nearest
   to what the eye saw (11.4 off in Lab on average, the street's alone 13.2, the air's 15.3, any other house's 18).
+  A dark blue on an old house is a tree's or the next house's shadow and is not taken (`in_the_shade` in `houses.py`); on a new one it is graphite.
 - `of_its_size`: no works hall, block or school as a wooden cottage, whatever the rest says.
 - What a photograph saw goes to a house's neighbours only if it is a colour of that stuff (`usual`): white silicate brick seen in the shade
   is dark blue there.

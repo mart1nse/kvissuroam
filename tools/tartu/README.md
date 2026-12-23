@@ -80,6 +80,11 @@ minute, and a tile that did not come used to be a black patch the houses' lines 
 lost): all processes ask through one pace now (`ask` in `slant/photos.py`), and a photograph is lined up on the site's own small copy of it, one
 request for some 180 tiles. Which flights a city's walls are read off is `FLIGHTS` and the figures beside it in `frame.py`.
 
+`run.py pack` also finds gables of another stuff than the walls under them (`gable_of`: `g` in the file; brown, red or yellow boards over white
+plaster or silicate brick): `houses.py` writes the colour into the house's row and the program draws upright boards there. A house whose only lit walls
+are small is read half from those in the shade at most, and one that reads as black is not read at all. In Pärnu and Rapla the colour off the air
+photograph goes before what `tools/realism/colours.py` sampled off a street photograph (a wall in the shade as often as not).
+
 ## What draws them
 
 - `src/world/tartu/houses.js`: one merged piece a square, one program for all houses (`HOUSE_GLSL` of

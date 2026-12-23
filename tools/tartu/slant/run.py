@@ -8,7 +8,8 @@ everybody ask about 240 things a minute (photos.py), so a cell of 300 m takes on
     ... cells 0 3 every                                         (all houses but those looks.txt has, the older ones from their two sunny sides: for a town with few street photographs)
 
 A house in the file: k its square, b its base (cm), x, z, its wall's and its second stuff's colour, and w: a wall's number in
-walls_of, its length, its openings and its panels, each [from, to along the wall, foot, head over the sea], cm."""
+walls_of, its length, its openings and its panels, each [from, to along the wall, foot, head over the sea], cm; g: its gables' colour where
+they are of another stuff than the walls."""
 
 import glob
 import gzip
@@ -26,7 +27,7 @@ from PIL import Image
 from shapely.geometry import Point, Polygon
 from shapely.strtree import STRtree
 from photos import TMP, W
-from read import read, sun
+from read import PX, lab, read, sun
 from straight import walls_in
 
 CELL, CELLS = 300, os.path.join(TMP, 'cells')
@@ -100,6 +101,47 @@ def cells(me, of, at=None, every=False):
             print(c, 'FAILED', traceback.format_exc()[-300:], flush=True)
 
 
+def most(A):
+    """The colour most of a patch has (lab), and how much of it."""
+    m = np.median(A, 0)
+    for r in (30, 20, 16):
+        d = np.linalg.norm((A - m) * [0.8, 1.2, 1.2], axis=1) < r
+        m = np.median(A[d], 0) if d.any() else m
+    return m, (np.linalg.norm((A - m) * [0.8, 1.2, 1.2], axis=1) < 16).mean()
+
+
+def gable_of(ws, wall):
+    """The colour of a house's gables where they are of another stuff than the walls under them (boards over brick or plaster, as on
+    most private houses of 1955 to 1990), or None."""
+    best = None
+    for q in ws:
+        y = [p[1] for p in q['w']['pts']]
+        e = max(y[0], y[-1])
+        if max(y) - e < 1.6 or q['green'] > 0.3:
+            continue
+        up = q['top'] - (np.arange(q['mask'].shape[0]) + 0.5) * PX
+        m = q['s'] & q['m']                        # (its windows with it: a dark gable over a white wall reads as one big window)
+        a, b = m & (up > e + 0.4)[:, None], m & ((up < e - 0.3) & (up > q['foot'] + 0.7))[:, None]
+        if min(a.sum(), b.sum()) * PX * PX < 1.2:
+            continue
+        (ma, na), (mb, nb) = most(lab(q['even'][a])), most(lab(q['even'][b]))
+        # (each mostly of one colour, and those two apart: no tree's shade, no window)
+        if min(na, nb) < 0.45 or np.linalg.norm((ma - mb) * [0.8, 1.2, 1.2]) < 18:
+            continue
+        s = a.sum() * (3 if q['lit'] > 0.12 else 1)
+        if best is None or s > best[0]:
+            of = lambda P, m: np.median(P[np.linalg.norm((lab(P) - m) * [0.8, 1.2, 1.2], axis=1) < 14], 0)
+            g, u = of(q['even'][a], ma), of(q['even'][b], mb)
+            if np.linalg.norm((lab(u) - lab(wall)) * [0.8, 1.2, 1.2]) > 14:      # (a wall in the shade: by what its own lower half is in truth)
+                g = np.clip(wall * np.clip(g / np.maximum(u, 1), 0.1, 1.2), 0, 255) if u.max() > 45 and g.sum() < u.sum() else None
+            # (near black, or blue in the shade: that is no paint)
+            if g is None or lab(g)[0] < 14 or q['lit'] <= 0.12 and g[2] > g[0] * 1.08:
+                continue
+            if np.linalg.norm((lab(g) - lab(wall)) * [0.8, 1.2, 1.2]) > 17:
+                best = (s, g)
+    return best and best[1]
+
+
 def said(f):
     out = []
     cm = lambda o, foot: [round(o[0] * 100), round(o[1] * 100), round((o[2] + foot) * 100), round((o[3] + foot) * 100)]
@@ -110,6 +152,7 @@ def said(f):
             for q in ws
             if q['ok'] or len(q['pan'])
         ]
+        g = gable_of(ws, col['wall']) if col else None
         if col or W:
             out.append(
                 dict(
@@ -120,6 +163,7 @@ def said(f):
                     wall=rgb(col['wall']) if col else None,
                     second=rgb(col['second']) if col and col['f2'] > 0.045 else None,
                     w=W,
+                    **({} if g is None else dict(g=rgb(g))),
                 )
             )
     return out

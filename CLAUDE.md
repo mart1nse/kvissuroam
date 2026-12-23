@@ -2124,6 +2124,9 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplr
 - Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
   the station, laid by Tallinn's `remaster.js` from `src/world/rpl/remaster.json`. A recipe changed is run again (5 s each); a hand-made
   place's code changed is dumped and forged again, or its piece shows plain.
+- Its 3,900 houses follow, in this order, what street photographs show, their own walls on the Land Board's slanted air photographs, the building
+  register, their street's detail plan (23 Dec 2026; `tools/rpl/README.md`, "How a house gets its look"): a house that looks wrong is a line in
+  `tools/rpl/looks.txt` and its square made again, never a change in the game.
 - What stands round the two laps too since 23 Dec 2026 (Martin's picks of a list of ideas, "with one caveat - do not add people
   anywhere": no mechanic, spectator, marshal or photographer): `tools/rpl/blender/tracks.py` writes the paddock, the pit lane, the gantries, bikes,
   bales, stones and the bridge's fittings, `src/world/rpl/trackblend.js` sets them down. What a lap was driven with is as it was; the 30

@@ -1958,6 +1958,9 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
     piece is another one after that: dump and forge it again.
     A house whose windows are to stand deep in it has its map walls left out of the drawing (`BARE` in `src/world/tartu/bare.js`, read by the
     recipe houses' `wallOf`; the car meets them as ever), and its place's old painted fronts are built only if the file did not come (`came`).
+    The stone wall down Vanemuise (`vanemuise.py`; Martin, 23 Dec 2026, with street pictures: "just some tweaks to the left hand side barrier coming
+    down vanemuine") stands on the map's own line from end to end, measured on the laser scan. A wall of loose stones is made as it is there: stones
+    thrown big to small and cut half way to their neighbours (`cells`), round within `fine` metres of the car and flat past that (`nearAndFar`).
     The Catholic church and the villa behind it (`katoliku.py`, `veski5.py`; `src/world/katoliku2.js` keeps the plain look) are two
     more, the church measured on the laser scan first: the one by hand was 17 m too low and had a transept it lacks.
     Tüümian's house, Lai 34's columns and pediments and the white house at the end of Veski (`tyymian.py`, `lai34.py`, `kuperjanovi5.py`; Martin,

@@ -390,13 +390,14 @@ def hut():
         turned(F, a, b, [(0.1, y, dim(c, 0.6)), (0.125, y + 0.05, c), (0.135, y + 0.13, c), (0.11, y + 0.21, c), (0.06, y + 0.25, dim(c, 1.05)), (0.0, y + 0.26, c)], 9); F.box('glass', a - 0.09, a + 0.09, b + 0.09, b + 0.135, y + 0.1, y + 0.17, 0x2a2f38)
     F.solid(4.3, D + 1.95, 1.75, 0.3); F.solid(a0 + 0.08, b1 - 0.08, 0.08, 0.08); F.solid(a1 - 0.08, b1 - 0.08, 0.08, 0.08)
     F.box('metal', 7.35, 8.05, D + 0.05, D + 0.09, G + 1.0, G + 1.95, 0xf1f1ee, skip=''); [F.box('metal', 7.42, 7.42 + w, D + 0.085, D + 0.1, G + 1.8 - i * 0.12, G + 1.84 - i * 0.12, 0xc4493f if i == 0 else 0x6d747b, skip='') for i, w in enumerate((0.5, 0.42, 0.55, 0.36, 0.5, 0.45))]
-    # ---- the pit's rail along the bent row of tyres: white and dark tubes on posts, the round signs behind it
-    pts = [(-12439.0, 6398.95), (-12437.75, 6400.5), (-12436.65, 6402.75)]
+    # ---- the pit's rail along the bent row of tyres: white and dark tubes on posts, the round signs behind it. (It goes 2.6 m
+    # further in the photo, up to the parked karts: a car could not get from the yard out onto the track then, as it always could)
+    pts = [(-12439.0, 6398.95), (-12437.75, 6400.5)]
     for p, q in zip(pts, pts[1:]):
         X = Loc(k, p, (q[0] - p[0], q[1] - p[1])); l = math.hypot(q[0] - p[0], q[1] - p[1]); g = X.g(l / 2, 0); X.solid(l / 2, 0, l / 2, 0.08)
         for a in (0.04, l / 2, l - 0.04): X.box('metal', a - 0.03, a + 0.03, -0.03, 0.03, g - 0.25, g + 1.05, 0x3a3d45)
         for h, c in ((0.3, 0x3a3d45), (0.62, 0xeceae6), (1.0, 0x3a3d45)): X.box('metal', 0, l, -0.05, -0.02, g + h - 0.07, g + h + 0.07, c, skip='')
-    for (x, z), kind in (((-12438.1, 6399.6), 0), ((-12437.0, 6401.4), 1), ((-12436.3, 6403.1), 2)):
+    for (x, z), kind in (((-12438.75, 6398.6), 0), ((-12438.0, 6399.55), 1), ((-12437.25, 6400.5), 2)):
         X = Loc(k, (x, z), (0.75, 0.66)); g = X.g(0, 0); tyre(X, 0, 0, g - 0.02, 0.2, 0.28, 14); X.tube('metal', [(0, 0, g), (0, 0, g + 1.75)], 0.025, 0xb9bfc4, 6)
         for s in (-1, 1):
             P = lambda e: (lambda a, y, s=s: (a, s * (0.03 + e), y)); n = (0, s, 0); disc(X, P(0), n, 0, g + 1.75, 0.3, 0xc4493f if kind < 2 else 0x34363c)

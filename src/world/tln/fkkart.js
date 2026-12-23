@@ -64,7 +64,9 @@ const LAMPS = [[-12721.9, 6364.7], [-12693.4, 6360.9], [-12629.7, 6352.7], [-125
 // the karts in their bays: [x, z, yaw]
 const KARTS = [];
 for (let k = 0; k < 4; k++) { KARTS.push([-12456.7, 6402.4 + k * 1.75, Math.PI / 2 + 0.06 * (k % 2)], [-12455.0, 6402.6 + k * 1.75, Math.PI / 2 - 0.05 * (k % 3)]); }
-KARTS.push([-12442.6, 6403.4, 0.5], [-12441.4, 6405.3, 0.62], [-12443.9, 6407.4, 0.4], [-12447.2, 6400.6, 1.4]);
+// (four more before the garage; in the remaster in a row along it, so the way between the yard and the track stands open)
+if (remastered('fk')) KARTS.push([-12441.6, 6407.4, 0.62], [-12444.1, 6408.2, 0.4], [-12446.7, 6409.0, 0.5], [-12449.3, 6409.8, 0.36]);
+else KARTS.push([-12442.6, 6403.4, 0.5], [-12441.4, 6405.3, 0.62], [-12443.9, 6407.4, 0.4], [-12447.2, 6400.6, 1.4]);
 // the paintball field's huts: [x, z, yaw of its ridge, length, depth, wall height, ridge height]
 const HUTS = [[-12452.5, 6348.2, 0.2, 4.2, 3.0, 2.3, 3.1], [-12435.5, 6347.2, -0.15, 3.4, 3.2, 4.4, 5.0], [-12425.8, 6357, 1.3, 4.0, 3.0, 2.2, 2.9],
   [-12456.5, 6380.5, 1.35, 5.0, 3.2, 2.4, 3.3], [-12442, 6384.2, 0.1, 3.2, 3.0, 2.1, 2.8]];

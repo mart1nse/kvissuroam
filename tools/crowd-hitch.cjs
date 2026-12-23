@@ -151,13 +151,14 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
         return { id, name: `Driver${String(seq).padStart(3, '0')}`, car: CARS[(seq * STRIDE) % (KINDS || CARS.length)], pl: `${String(100 + (seq % 900))} ÄBC`, w: 'map', pack, at, speed: ARRIVE ? 0 : pack ? 6 : 12 + (seq % 5) * 3, ph: Math.random() * 6 };
       };
       for (let k = 0; k < N; k++) bots.push(mk(k));
-      // (arrive: who has come so far; window.__come lets them start coming, once the test is recording)
-      const here = [];
       const pub = (o) => ({ id: o.id, name: o.name, car: o.car, pl: o.pl, w: o.w });
       class FakeWS {
         constructor() {
           this.readyState = 0;
           window.__fakeWs = this;
+          // (arrive: who has come so far, a list a socket: the dev server's own page opens one too and is given this fake;
+          // window.__come lets them start coming, once the test is recording)
+          const here = [];
           setTimeout(() => {
             this.readyState = 1;
             this.onopen?.();

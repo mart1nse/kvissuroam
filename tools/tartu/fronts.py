@@ -27,6 +27,8 @@ sys.path.insert(1, os.path.join(HERE, '..', 'realism'))
 import colours                                                    # noqa: E402
 import walls as W                                                 # noqa: E402
 
+colours.E0, colours.N0 = W.frame.E0, W.frame.N0                  # (a town at the end of a city's road has its own: frame.py)
+
 CAM = 1.9                                                         # (m) how high a photograph is taken from
 XW, XH, COLS, ROWS = {'1': (250, 172, 8, 7), '2': (200, 138, 10, 9)}.get(os.environ.get('SMALL'), (380, 262, 5, 6))       # a house's picture on a sheet; SMALL=1 or 2 more of them
 

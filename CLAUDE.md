@@ -2175,6 +2175,21 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplr
   new solids are the paddock's, 16 m and more from either lap (`trackplan.json`, which `toome-parity.mjs` reads to tell the new from the changed). A fine form
   near the camera, the plain piece past it and in the paint's mirror (`setPit`'s `NEAR`). A new thing there is a unit in `tracks.py`.
 
+## Rõngu at the end of Valga maantee: a town set down beside a city, behind `?fin=1` (23 Dec 2026)
+Martin: "currently the tartu map drives out ... via valga maantee towards rõngu. then the map ends. would it be possible to create a
+"portal" ... it can essentially just be dropped in the tartu map right next to tartu? ... build rõngu, with the realism from all land
+board pics etc ... slider setting etc same as tartu and no new POIs needed". `?city=tartu&fin=1`; `&rongu=0` leaves the town out, `&portal=0` the portal.
+- Nobody is moved by the portal: the town's ground lies right behind it, shifted by whole metres and not turned, joined where both
+  pieces of highway have the same bearing. So other players, physics, the map and the room are Tartu's own. `ATTACHED` in `src/city.js`
+  is the one switch; a page without it asks for none of the town's files (`node tools/attach/files-test.mjs`).
+- Another town takes the same way: `tools/attach/README.md` has the steps, a line in `TOWN_OF` (`src/city.js`) and one in `JOIN`
+  (`src/world/attached.js`) bring it and its portal (`src/world/portal.js`: one piece of quads, one program, four uniforms a frame).
+- The town's houses, kerbs, fences and plants are the shared tools' with `CITY=rongu` (`tools/rongu/looks.txt`: a house that looks wrong is
+  a line there and `houses.py` again). Church, castle ruins, song stage, the Coop's front and KEVILI's grain terminal are Blender's: `tools/rongu/blender/landmarks.py`,
+  `src/world/rongu/marks.js`. Nothing of it is a map star or a spawn.
+- The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
+  spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
+
 ## Ideas from Strada Passo Sera, behind `?fin=1` in every city (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
 new all together once we feel it is ripe enough". Each is a switch of its own beside the flag, and a page without `?fin=1` draws as

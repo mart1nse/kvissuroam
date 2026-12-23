@@ -5,7 +5,7 @@
 // (noteWall) so that no recipe's window, gutter or cornice is set on them; an office house whose windows stand deep in it has
 // its map walls left out of the drawing altogether (bare.js). A file each, fetched as the car comes near:
 // one piece a kind of surface (concrete with the grain every place shares, glass that mirrors the street, what shines of
-// its own), of kinds the page has anyway. Rapla's (src/world/rpl/marks.js) are set down by the same lines.
+// its own), of kinds the page has anyway. Rapla's (src/world/rpl/marks.js) and Rõngu's (rongu/marks.js) are set down by the same lines.
 import * as THREE from 'three';
 import { loadUnits, spent, tinted } from '../blenderkit.js';
 import { cardOnly } from '../cardonly.js';
@@ -20,7 +20,7 @@ import { BARE, came } from './bare.js';
 // a, b: the front's ends on the map, a to the left as seen from the street; y: the height its y 0 stands at.
 // walls: what of the map's walls it covers, metres along from a, metres out from the front's line
 const at = (s) => [1485.0 + 0.77051 * s, 3237.5 - 0.63743 * s];         // (kontserdimaja.js's frame, s metres along)
-const PLACES = [
+export const PLACES = [
   {
     // Küüni 7, the Kesklinna centre by the start line
     file: 'kuuni7', a: [1605.9, 3063.35], b: [1571.35, 3026.35], y: 4.65, near: 560,
@@ -64,7 +64,7 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
 
   function* build(p) {
     let file;
-    const url = `/data/${dir}/bake/lm-${p.file}.bin`;
+    const url = `/data/${p.dir || dir}/bake/lm-${p.file}.bin`;
     loadUnits(url).then((f) => { file = f; });
     while (file === undefined) yield 'wait';
     if (!file) { came[p.file] = false; return; }

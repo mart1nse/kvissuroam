@@ -2766,10 +2766,10 @@ async function boot() {
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
     // (and Rapla's in the stadium area of Ahvenisto, where the drift layout is, the town's own everywhere else in
     // Hämeenlinna: Martin, 23 Dec 2026, src/race/ahvlock.js. Figures given in the address hold everywhere)
-    if (HML && !own) { world.lockZone = stadiumLock(world, town, kart); world.hotKw = 150; }
+    // (and there the wheels turn against a slide at RATE, 90 degrees a second: ?opprate=N another figure, in the whole city, 0 the
+    // game's own as everywhere else)
+    if (HML && !own) { world.lockZone = stadiumLock(world, town, kart, params.has('opprate') ? null : undefined); world.hotKw = 150; }
   }
-  // (a try for fast slides on Ahvenisto's drift layout, off as it stands: ?opprate=90, the wheels against a slide at 90 degrees
-  // a second; physics.js world.oppRate, 23 Dec 2026)
   if (HML && +params.get('opprate') > 0) world.oppRate = Math.min(400, +params.get('opprate')) * Math.PI / 180;
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house

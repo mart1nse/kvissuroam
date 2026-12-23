@@ -1,4 +1,4 @@
-// Rapla's opposite lock in Ahvenisto's stadium area and the town's own everywhere else (src/race/ahvlock.js; Martin, 23 Dec
+// Rapla's opposite lock and faster steering against a slide in Ahvenisto's stadium area, the town's own everywhere else (src/race/ahvlock.js; Martin, 23 Dec
 // 2026, then "check also H and other changes coming and going from other cities"). On the built page and its rooms:
 //  - which part of the lap has it, all of the drift layout inside it, and no step anywhere along the lap;
 //  - in place: a car taken out of the area and into it by each way there is (H, R, a jump on the map, the AHVENISTO button,
@@ -55,9 +55,10 @@ async function open(name, q, car) {
   await driving(p); await settle(p);
   return p;
 }
-// the lock as the page's own frames left it: [every car's, a rear-drive one's, a powerful one's], degrees (0: none of its own)
-const lock = (p) => p.evaluate(() => { const w = __game.world, d = (v) => Math.round((v || 0) * 180 / Math.PI); return { is: [d(w.oppLock), d(w.oppLockRwd), d(w.oppLockHot)].join(' '), at: [Math.round(__game.car.x), Math.round(__game.car.z)], tyres: __game.car.tyres, car: __game.car.spec.id }; });
-const AREA = '60 70 85', TOWN = '50 50 50', at = (l) => `${l.is} at ${l.at}, ${l.car}, ${l.tyres} tyres`;
+// the lock as the page's own frames left it: [every car's, a rear-drive one's, a powerful one's], degrees (0: none of its own), and
+// how fast the wheels turn against a slide, degrees a second (0: the game's own)
+const lock = (p) => p.evaluate(() => { const w = __game.world, d = (v) => Math.round((v || 0) * 180 / Math.PI); return { is: [d(w.oppLock), d(w.oppLockRwd), d(w.oppLockHot), d(w.oppRate)].join(' '), at: [Math.round(__game.car.x), Math.round(__game.car.z)], tyres: __game.car.tyres, car: __game.car.spec.id }; });
+const AREA = '60 70 85 90', KART = '60 70 85 0', TOWN = '50 50 50 0', at = (l) => `${l.is} at ${l.at}, ${l.car}, ${l.tyres} tyres`;
 // how far the wheels turn against a slide where the car stands, held on that spot: into a right hander at 75 km/h for half a
 // second to 1.6, floored or on the handbrake, then the key against the slide (as tools/drift-score-test.mjs)
 const turn = (p) => p.evaluate(() => {
@@ -122,10 +123,13 @@ if (ONLY.includes('inplace')) {
   await see('jumping to them: the town\'s', TOWN);
   check('no page errors', !A.errs.length && !B.errs.length, [...A.errs, ...B.errs].join(' | '));
   await A.context().close(); await B.context().close();
+  const C = await open('LockC', 'city=hameenlinna&opprate=0', 'm3'), l = await lock(C);
+  check('?opprate=0: the lock alone, the wheels as quick as everywhere else', l.is === KART, at(l));
+  await C.context().close();
 }
 
 const cityOf = (p) => p.evaluate(() => (['rpl', 'prn', 'tln', 'hml'].find((c) => document.body.classList.contains(c)) || 'trt'));
-const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0', tallinn: '50 0 0', parnu: '50 0 0', rapla: AREA, hameenlinna: AREA };
+const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0 0', tallinn: '50 0 0 0', parnu: '50 0 0 0', rapla: KART, hameenlinna: AREA };
 async function trips(name, from, list) {
   const p = await open(name, `city=${from}`, 'm3');
   let l = await lock(p); check(`${from}: its own lock`, l.is === WANT[from] && (await cityOf(p)) === BODY[from], at(l));

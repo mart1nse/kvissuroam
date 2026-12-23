@@ -5,6 +5,7 @@ import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
 import { DATA } from '../city.js';
 import { askPave } from './tln/pavefile.js';
+import { askCover, mendSurfaces } from './tln/coverfile.js';
 import { packAreas } from './rings.js';
 import { VEC_FILE, VEC_PACK, decodeVectors } from './vecpack.js';
 const BASE = DATA;              // (this city's map: src/city.js)
@@ -378,7 +379,7 @@ export async function loadWorldData(onProgress = () => {}) {
     loading++;
     const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
     const bp = BM.has(`${s.sx}_${s.sz}`) ? fetchJson(`bm/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
-    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp, askPave(s.sx, s.sz), ...onAsk.map((f) => f(s))]).then(([buf, vec, bm, pave]) => {
+    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp, askPave(s.sx, s.sz), bp && askCover(s.sx, s.sz), ...onAsk.map((f) => f(s))]).then(([buf, vec, bm, pave, cover]) => {
       s.pave = pave;                                    // (its pavements and stone streets, behind ?fin=1: src/world/tln/pavefile.js)
       s.vec = vec ? sectorVec(vec) : null;
       // (its shapes kept as 16-bit numbers: a phone's script engine holds a plain array's number in 8 bytes)
@@ -389,6 +390,7 @@ export async function loadWorldData(onProgress = () => {}) {
       let o = 32;
       s.H = new Uint16Array(buf.slice(o, o + hn * hn * 2)); o += hn * hn * 2;
       s.S = new Uint8Array(buf, o, sn * sn); o += sn * sn;
+      if ((s.cover = cover)) mendSurfaces(s.S, cover);        // (its metres as the city's map has them, behind ?fin=1: src/world/tln/coverfile.js)
       if (strips.length) stampStrips(s, sn, sres);
       s.D = new Uint8Array(buf, o, dn * dn); o += dn * dn;
       s.buildings = { nv, buf, offset: o };
@@ -770,7 +772,7 @@ export async function loadWorldData(onProgress = () => {}) {
     vecSectors.delete(s);
     s.vec = null;
     s.bm = null;
-    s.pave = null;
+    s.pave = s.cover = null;
     if (last === s) last = null;
     s.H = s.S = s.D = s.buildings = s.trees = s.bushes = s.fences = s.tgrid = s.kept = s.roofs = s.rtris = s.rjob = null;
     s.state = 'idle';

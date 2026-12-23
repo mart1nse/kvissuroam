@@ -443,7 +443,8 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       const cell = tall > 1.9 && seed < 0.45 ? SHRUB : seed < 0.4 ? CONIFER : FINE, hot = seed > 0.9 ? 0.5 : 0, step = Math.min(1.5, wide * 0.62) * (phone ? 1.35 : 1), n = Math.max(1, Math.round(L / step));
       for (let k = 0; k < n; k++) {
         const f = (k + 0.5) / n, x = ax + (l[i + 3] - ax) * f, z = az + (l[i + 4] - az) * f;
-        if (world.surfaceAt(x, z) === SURFACE.PAVED || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
+        // (Tallinn's stand where the city's map has them, beside its streets and never on one: the grid's metre may be half road)
+        if ((!TOWN.squares && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
         out.push(BUSH, cell, x, world.heightAt(x, z) - 0.05, z, hash(x, z, 5) * 6.283, wide * (0.95 + 0.2 * hash(z, x, 3)), Math.min(4.8, l[i + 2] + (l[i + 5] - l[i + 2]) * f + 0.12), leaf(PLANT[cell][3] * (0.8 + 0.2 * hash(x, z, 8)), hot), 0);
       }
     }

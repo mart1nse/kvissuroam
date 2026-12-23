@@ -505,21 +505,31 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, qu
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
 warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer, modelMB: isTouch && params.get('phonemb') !== '3' ? 1.5 : 3 });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
-// (the cars whose own way the kept picture goes by: ours and the three nearest others, and how high the camera stands)
+// (the cars whose own way the kept picture goes by: ours and the three nearest others, and how high the camera stands.
+// Their boxes hold the whole model: a bumper reaches up to 0.34 m past the length the car meets things with, the
+// 530d's and the Passat's most, a mirror 0.18 m past the width; what stood out of the box was taken for the road's)
 const moveLo = Array.from({ length: 4 }, () => new THREE.Vector3()), moveHi = Array.from({ length: 4 }, () => new THREE.Vector3());
-const moverCars = [];
+const BOX_W = 0.25, BOX_L = 0.45, boxTop = (hl) => (hl > 4 ? 3.6 : 2.1);
+const moverCars = [], goMats = Array.from({ length: 7 }, () => new THREE.Matrix4());
 function moversPut() {
-  temporal.clear();
+  const small = temporal.corner;
+  temporal.clear(); small?.clear();
   temporal.ground = camera.position.y - (world ? world.groundAt(camera.position.x, camera.position.z, camera.position.y) : 0);
   let n = 0;
-  const put = (g, hw, hl) => { if (n < 4 && g?.visible) { moveLo[n].set(-hw - 0.2, 0.025, -hl - 0.25); moveHi[n].set(hw + 0.2, hl > 4 ? 3.6 : 2.1, hl + 0.25); temporal.mover(g, moveLo[n], moveHi[n]); n++; } };
-  if (model && car) put(model.group, car.halfWid, car.halfLen);
+  const put = (g, hw, hl) => { if (n < 4 && g?.visible) { moveLo[n].set(-hw - BOX_W, 0.04, -hl - BOX_L); moveHi[n].set(hw + BOX_W, boxTop(hl), hl + BOX_L); temporal.mover(g, moveLo[n], moveHi[n]); n++; } };
+  if (model && car) { put(model.group, car.halfWid, car.halfLen); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L); }
   if (!mp) return;
   moverCars.length = 0;
   const l = mp.remotes(), c = camera.position;
   for (let i = 0; i < l.length; i++) { const o = l[i]; o.camD = Math.hypot(o.x - c.x, o.z - c.z); if (o.camD < 60) moverCars.push(o); }
   if (moverCars.length > 3) moverCars.sort((a, b) => a.camD - b.camD);
   for (let i = 0; i < moverCars.length && i < 3; i++) put(mp.carOf(moverCars[i].id)?.group, moverCars[i].hw, moverCars[i].hl);
+  // (no car that drives throws the corner shade on the road, a far one's stand-in neither: src/corner.js)
+  for (let i = 0; small && i < moverCars.length && i < goMats.length; i++) {
+    const o = moverCars[i], off = o.a - o.spec.wheelbase / 2, m = goMats[i];
+    m.makeRotationY(-o.yaw).setPosition(o.x + Math.sin(o.yaw) * off, o.y, o.z - Math.cos(o.yaw) * off);
+    small.goes(m, o.hw + BOX_W, boxTop(o.hl), o.hl + BOX_L);
+  }
 }
 // The corner shade and the sun shafts of src/corner.js for this frame: how strong each is (the look's `corner` CORNER SHADE
 // and `airsun` LIGHT BETWEEN TREES), on the rungs with the effects, and the sun's shadow picture the shafts are read from.

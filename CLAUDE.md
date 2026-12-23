@@ -2019,6 +2019,10 @@ of its files. How each tool works: `tools/tln/README.md`.
 - Its fences, hedges, flower beds and what grows between them are the base map's too (`tools/tln/green.py`, a file a map square on it as
   `s.green`; `src/world/tln/greenfile.js`), set and planted by Pärnu's `yards.js` and `greens.js` with `TOWN.squares`: a change there is a change in
   Pärnu and Rapla as well. None within 1.2 km of the two laps nor in a hand-made place.
+- What each metre of ground is comes from that map too (`tools/tln/cover.py`, `src/world/tln/coverfile.js`, a file a map square; `&cover=0`), for the
+  eye and for the wheels: lawns are lawn whatever the air photo's colour, yards tarmac, paving stones, gravel or earth, painted into the square's
+  road picture by their real outlines (`roadtex.js`). Never a yard's ground laid by hand beside it; a place with ground of its own goes into
+  `handground.json` and the tool runs again.
 
 ## The Rapla town in Blender, behind `?fin=1` (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
@@ -2053,7 +2057,10 @@ it did.
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's
-  shadow alone.
+  shadow alone. A car that drives shades only itself in it (`goes` in `moversPut`, `src/main.js`; Martin, 23 Dec 2026, with a picture at
+  153 km/h: "car shadows look a touch odd"): what is kept lies on the road, and the car's shade went on behind it as a trail of dots. Its box
+  there holds the whole model (`BOX_L`, `BOX_W`): a new car whose bumper reaches over 0.4 m past its `halfLen` wants more. Something else
+  big that moves by itself close to the ground leaves the same trail, and goes in there too.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
 - Where things meet the ground (`src/world/feet.js`, `GROUND_FEET`; `&feet=0`; the look's `feet` SHADE AT THINGS' FEET): how far the

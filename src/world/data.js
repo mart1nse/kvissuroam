@@ -165,6 +165,7 @@ export async function loadWorldData(onProgress = () => {}) {
   const SV = new Set(meta.sector.sv || []);
   // (squares the city's old edge ran through, made again with the town past it: tools/attach/publish.py)
   const OWN = new Set(ATTACHED ? meta.sector.own || [] : []);
+  const OWNSV = new Set(ATTACHED ? meta.sector.ownsv || [] : []);          // (and those whose roads are: the city's own and the town's in one)
   // Map squares with the city's own base map of their streets (bm/{sx}_{sz}.json, Tallinn's centre, 1 Dec 2026,
   // tools/tln/basemap.py): the carriageways' real outline, painted in place of the national road lines'
   // (src/world/roadtex.js). Kept on the square (s.bm) while it is loaded and dropped with it.
@@ -399,7 +400,7 @@ export async function loadWorldData(onProgress = () => {}) {
   function load(s) {
     s.state = 'loading';
     loading++;
-    const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
+    const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`, OWNSV.has(`${s.sx}_${s.sz}`) ? WHOLE : BASE).catch((err) => { console.warn(err); return null; }) : null;
     const bp = BM.has(`${s.sx}_${s.sz}`) ? fetchJson(`bm/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
     s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`, OWN.has(`${s.sx}_${s.sz}`) ? WHOLE : BASE), vp, bp, askPave(s.sx, s.sz), bp && askCover(s.sx, s.sz), ...onAsk.map((f) => f(s))]).then(([buf, vec, bm, pave, cover]) => {
       s.pave = pave;                                    // (its pavements and stone streets, behind ?fin=1: src/world/tln/pavefile.js)

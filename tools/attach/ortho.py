@@ -35,7 +35,7 @@ KEEP = f'{SRC}/photo'
 for d in (OUT, OWN, KEEP):
     os.makedirs(d, exist_ok=True)
 BOARD = 'https://kaart.maaamet.ee/wms/fotokaart?layers=EESTIFOTO'
-FLIGHT = 'https://kaart.maaamet.ee/wms/ajalooline?layers=' + T['photo']
+FLIGHT = 'https://kaart.maaamet.ee/wms/ajalooline?layers=' + T['photo'] if T['photo'] else BOARD      # (none: the board's own newest, untouched)
 JX, JB = T['join']['x'], 40.0
 
 
@@ -109,10 +109,12 @@ def colours():
     return M
 
 
-MIX = colours()
+MIX = colours() if T['photo'] else None
 
 
 def toned(a):
+    if MIX is None:
+        return a.astype('float32')
     return np.clip(a.astype('float32') @ MIX[:, :3].T.astype('float32') + 100 * MIX[:, 3].astype('float32'), 0, 255)
 
 
@@ -131,6 +133,29 @@ def to_old(x, z):
     return d
 
 
+def carriageways():
+    """The two carriageways the highway has in the photo past join.merge, where the map has them drawn together (sources.py): [z at each x], north first."""
+    got = {}
+    for f in json.load(open(f'{SRC}/ways.json')):
+        got.setdefault(f[0], []).extend(f[1])
+    return sorted((np.array(sorted(v)) for v in got.values()), key=lambda p: p[:, 1].mean())
+
+
+MERGE = T['join'].get('merge')
+WAYS = carriageways() if MERGE else []
+
+
+def cleared(a, x0, z0, t, X, Z):
+    """The old carriageways taken out of the photo there: the ground beside the northern one stands in their place."""
+    if not (x0 < JX and x0 + t > MERGE['x0'] and z0 < WAYS[1][:, 1].max() + 20 and z0 + t > WAYS[0][:, 1].min() - 20):
+        return a
+    for k, up in ((0, 19.0), (1, 41.0)):
+        d = np.abs(Z - np.interp(X, WAYS[k][:, 0], WAYS[k][:, 1])[None, :])
+        w = np.clip((9.5 - d) / 2, 0, 1) * np.clip((X - MERGE['x0'] - 20) / 80, 0, 1)[None, :]
+        a = a * (1 - w[..., None]) + toned(photo(FLIGHT, 'city', x0, z0 - up, t, TILE_PX)) * w[..., None]
+    return a
+
+
 def tile(job):
     sx, sz, i, j, x0, z0, t = job
     path = f'{OUT}/{sx}_{sz}_{i}_{j}.jpg'
@@ -145,11 +170,13 @@ def tile(job):
     m = t / TILE_PX
     X = x0 + (np.arange(TILE_PX, dtype='float32') + .5) * m
     Z = (z0 + (np.arange(TILE_PX, dtype='float32') + .5) * m)[:, None]
+    if MERGE and here == 'city':
+        a = cleared(a, x0, z0, t, X, Z)
     if min(abs(x0 - JX), abs(x0 + t - JX)) < 1 and z0 + t > T['join']['z0'] and z0 < T['join'].get('z1', 1e9):
         b = toned(photo(FLIGHT, 'city' if here == 'town' else 'town', x0, z0, t, TILE_PX))
         w = np.clip(.5 - np.abs(X - JX) / (2 * JB), 0, .5)[None, :, None]
         a = a * (1 - w) + b * w
-    if here == 'city':
+    if here == 'city' and T['photo']:
         d = to_old(X[None, :], Z)
         if d.min() < 260:
             w = np.clip(1 - d / 260, 0, 1)
@@ -179,8 +206,8 @@ for sx, sz in NEW + [tuple(s) for s in T['touched']]:
         old_tile(sx, sz, GRID0 + sx * SECTOR + i * 320, GRID0 + sz * SECTOR + j * 320, 320., px // 2) for i in range(2)]) for j in range(2)])
 np.save(f'{SRC}/ortho_mosaic.npy', mos)
 
-# the far ground's picture: the city's own where it reaches, the board's photo in the strips the bigger rectangle adds, the town's
-# flight on the town's side
+# the far ground's picture: the city's own where it reaches, the board's photo in the strips the bigger rectangle adds (west, south,
+# east), the town's flight on the town's side
 old = Image.open(f'{OUT}/overview.jpg').convert('RGB')
 om = json.load(open(f'{CITY_DIR}/meta.json'))['coarse']
 W, H = OVERVIEW_PX
@@ -225,18 +252,20 @@ def far(base, frame, xa, za, xb, zb, tone):
     ov[r0:r1, c0:c1] = q
 
 
-far(BOARD, 'city', CX0, CZ0, om['x0'], CZ1, False)
-far(BOARD, 'city', om['x0'], om['z1'], CX1, CZ1, False)
+for strip in ((CX0, CZ0, om['x0'], CZ1), (om['x0'], om['z1'], CX1, CZ1), (om['x1'], CZ0, CX1, om['z1'])):
+    if strip[2] > strip[0] and strip[3] > strip[1]:
+        far(BOARD, 'city', *strip, False)
 c0, r0 = int(round((om['x0'] - CX0) / mx)), int(round((om['z0'] - CZ0) / mz))
 c1, r1 = int(round((om['x1'] - CX0) / mx)), int(round((om['z1'] - CZ0) / mz))
 ov[r0:r1, c0:c1] = np.asarray(old.resize((c1 - c0, r1 - r0), Image.LANCZOS))
 # (the added strips in the old picture's own tone: the board's photo there against the same photo's old rendering, by their spread)
-strip = np.concatenate([ov[:, :c0].reshape(-1, 3)[::37], ov[r1:, c0:].reshape(-1, 3)[::37]])
-rim = np.concatenate([ov[r0:r1, c0:c0 + 300].reshape(-1, 3)[::37], ov[r1 - 300:r1, c0:].reshape(-1, 3)[::37]])
-for part in (np.s_[:, :c0], np.s_[r1:, c0:]):
-    for c in range(3):
-        k, b = np.polyfit(np.percentile(strip[:, c], np.arange(5, 96, 5)), np.percentile(rim[:, c], np.arange(5, 96, 5)), 1)
-        ov[part][..., c] = np.clip(ov[part][..., c] * k + b, 0, 255)
+if T['photo']:
+    strip = np.concatenate([ov[:, :c0].reshape(-1, 3)[::37], ov[r1:, c0:].reshape(-1, 3)[::37]])
+    rim = np.concatenate([ov[r0:r1, c0:c0 + 300].reshape(-1, 3)[::37], ov[r1 - 300:r1, c0:].reshape(-1, 3)[::37]])
+    for part in (np.s_[:, :c0], np.s_[r1:, c0:]):
+        for c in range(3):
+            k, b = np.polyfit(np.percentile(strip[:, c], np.arange(5, 96, 5)), np.percentile(rim[:, c], np.arange(5, 96, 5)), 1)
+            ov[part][..., c] = np.clip(ov[part][..., c] * k + b, 0, 255)
 east = T['join'].get('side') == 'east'
 far(FLIGHT, 'town', JX if east else CX0, T['join']['z0'], CX1 if east else JX, min(CZ1, T['join'].get('z1', 1e9)), True)
 Image.fromarray(np.clip(ov + .5, 0, 255).astype('uint8')).save(f'{OWN}/overview.jpg', quality=84)

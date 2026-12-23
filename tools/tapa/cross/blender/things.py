@@ -70,6 +70,7 @@ def tyrefar(r, w, n=9):
         for (s0, h0, d0), (s1, h1, d1) in zip(prof, prof[1:]):
             k.face('paint', [f(s0, h0, t0), f(s0, h0, t1), f(s1, h1, t1), f(s1, h1, t0)], mixed(rub, dust, (d0 + d1) / 2), ((h1 - h0) * w * math.cos(t), (h1 - h0) * w * math.sin(t), (s0 - s1) * r))
         k.face('paint', [f(0.6, 0.95, t0), f(0.6, 0.95, t1), (0, 0, w * 0.55)], mixed(CLAY, 0x33363c, 0.5), (0, 0, 1))
+        k.face('paint', [f(1.0, 0.0, t1), f(1.0, 0.0, t0), (0, 0, w * 0.3)], mixed(rub, 0x202226, 0.5), (0, 0, -1))        # (its underside: the ones that stand up)
     return k
 
 
@@ -183,14 +184,6 @@ def banner(txt, w, h, face, ink):
     for s in (-1, 1):
         for y in (0.4, 0.32 + h): k.tube('paint', [(s * w / 2, 0, y), (s * (w / 2 + 0.12), 0, y + 0.02)], 0.008, 0xd8d4ca, 4)
     return shaded(k, 0.7, 0.5)
-
-
-def stake():
-    """A stake cut from an alder, its bark on, the tape's knot round it."""
-    k = Kit(); k.tube('paint', [(0, 0, -0.25), (0.01, 0, 0.5), (-0.01, 0.01, 1.12)], [0.026, 0.022, 0.017], 0x7f6b55, 6) if False else None
-    k.lathe('paint', 0, 0, [(0.026, -0.25), (0.024, 0.4), (0.019, 1.1), (0.001, 1.12)], 0x86735c, 6)
-    k.lathe('paint', 0, 0, [(0.027, 0.86), (0.03, 0.9), (0.027, 0.95)], 0xd9d2cc, 6, cap=False)
-    return k
 
 
 def marker():
@@ -343,12 +336,12 @@ def suv(k, long=0.0, high=0.0):
 
 def things():
     K = {}
-    K['tyre'] = tyre(0.5, 0.28, 16, 0.05); K['tyrelow'] = tyre(0.5, 0.28, 9, 0.05, seed=4); K['tyrefar'] = tyrefar(0.5, 0.28)
+    K['tyre'] = tyre(0.5, 0.28, 16, 0.05); K['tyrelow'] = tyre(0.5, 0.28, 9, 0.05, seed=4); K['tyrefar'] = tyrefar(0.5, 0.28); K['tyrecream'] = tyre(0.5, 0.28, 12, 0.04, seed=6, rub=0xe6dcc0)
     K['big'] = tyre(0.86, 0.5, 17, 0.075, rim=0.6, seed=3, deep=0.4); K['bigfar'] = tyrefar(0.86, 0.5, 11)
     K['heap1'], K['heap2'], K['heap3'] = heap(1, 1.7, 0.6), heap(2, 2.3, 0.85), heap(3, 1.35, 0.42)
     K['blocks1'], K['blocks2'] = blocks(1, 9, 0.9, 0.08, 0.26), blocks(2, 14, 1.4, 0.06, 0.2)
     K['slabstone'] = blocks(5, 1, 0.01, 0.62, 0.62)
-    K['stake'], K['marker'], K['barrier'] = stake(), marker(), barrier()
+    K['marker'], K['barrier'] = marker(), barrier()
     K['finis'], K['flagstand'] = finis(), flagstand()
     for t in ('3', '2', '1'): K[f'lap{t}'] = lapboard(t)
     K['start'] = aframe('START', 0xe8c95a, BLACK); K['tapa'] = aframe('TAPA', 0xeceae4, 0x3c4f7c)

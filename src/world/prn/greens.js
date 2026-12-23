@@ -36,7 +36,7 @@ const PLANT = [
 ];
 const FRAYED = new Set([0, 1, 3, 4]);               // (grasses whose foot is frayed, tools/fin/blender/plants.py `footless`: set a little into the ground)
 const SHEET = 0, BUSH = 1, WALL = 2;                 // (the three pieces)
-const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, WOOD = 7, PLOTS = 8, BANK = 9, GRAVES = 11, BUSHES = 12, BOG = 14;      // (tools/prn/greens_zones.py, tools/tln/green.py)
+const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, WOOD = 7, PLOTS = 8, BANK = 9, GRAVES = 11, BUSHES = 12, BOG = 14, PIT = 15;      // (tools/prn/greens_zones.py, tools/tln/green.py; PIT: tools/tapa/cross/green.py)
 const GC = 4;
 const N = 10;                                        // figures a plant: piece, cell, x, y, z, yaw, w, h, leaves' colour, flowers' colour
 const STEP = 7, CHUNK = 32;                          // m driven between two fillings; a chunk of open ground
@@ -57,6 +57,10 @@ const leaf = (b, hot = 0) => {
   const f = (v) => Math.max(0, Math.min(255, Math.round(v * 127)));
   return (f(b * (1 + hot)) << 16) | (f(b * (1 - 0.25 * Math.abs(hot))) << 8) | f(b * (1 - 0.7 * hot));
 };
+
+// (red, green and blue each its own times the picture's: the shader squares what is kept)
+const hue = (r, g, b) => { const f = (v) => Math.min(255, Math.round(v * 127)); return (f(r) << 16) | (f(g) << 8) | f(b); };
+const CRESS = hue(1.1, 2, 0.8), FRESH = hue(1.02, 2, 0.45), STRAW = hue(1.5, 1.95, 0.8), WILLOW = hue(0.95, 1.8, 0.55), BUTTER = 0xffe640, CHALK = 0xfff9e4;      // (Tapa's meadow in June)
 
 // ------------------------------------------------------------------ shapes
 function geometryOf(quads) {
@@ -185,6 +189,15 @@ function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
         if (near < 0.45 || roll > 0.5 || !free(x, z, 0.7)) continue;
         const M = MIXES[Math.floor(hash(Math.floor(x / 14), Math.floor(z / 14)) * 6)], f = M[Math.floor(hash(x, z, 3) * 3)];
         if (roll < 0.12) bush(SHRUB, x, z, 1.3, 1.1); else one(roll < 0.24 ? DAHLIA : roll < 0.36 ? PHLOX : roll < 0.42 ? HOLLYHOCK : ASTER, x, z, 0.95, 0, f);
+      } else if (q === PIT) {
+        // Tapa's autocross track in its old sand pit: rough grass in June, winter cress in yellow drifts, young willows on the heaps
+        const own = (piece, cell, k, col, flo = 0) => { const P = PLANT[cell], s = k * (0.82 + 0.36 * hash(x, z, 6)); put(piece, cell, x, z, P[0] * s, P[1] * s * (0.88 + 0.24 * hash(z, x, 7)), col, flo); };
+        if (roll < 0.022) { if (broad > 0.42 && free(x, z, 1.2)) own(BUSH, roll < 0.013 ? FINE : SHRUB, 0.9 + 1.5 * hash(z, x, 2), WILLOW); continue; }
+        if (near < 0.2 || !free(x, z, 0.45)) continue;
+        if (near > 0.54 && broad > 0.48 && roll < 0.72) own(SHEET, roll < 0.42 ? GOLDENROD : MEADOW, 0.62 + 0.4 * near, roll < 0.42 ? CRESS : FRESH, BUTTER);
+        else if (roll < 0.66) own(SHEET, MEADOW, 1.05 + 0.6 * near, FRESH, roll < 0.4 ? BUTTER : CHALK);
+        else if (roll < 0.86) own(SHEET, LYME, 0.5 + 0.3 * near, STRAW);
+        else if (roll < 0.9) own(SHEET, REEDS, 0.34 + 0.1 * near, FRESH);
       } else if (TOWN.cityMap && q === BOG) {
         if (near > 0.44 && roll < 0.55 && free(x, z, 0.6)) one(roll < 0.05 ? BULRUSH : MEADOW, x, z, roll < 0.05 ? 0.8 : 1.2, 0.16, WHITE);
       } else if (TOWN.cityMap && q === BUSHES) {

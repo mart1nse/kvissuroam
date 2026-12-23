@@ -2644,7 +2644,7 @@ async function boot() {
   rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
   rplHome = RAPLA ? createRaplaHome(scene, world) : null;   // the floating KART and SUPERMOTO pills over Rapla's spawn (src/world/rpl/home.js)
   rplSm = RAPLA ? createSupermoto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // Rapla's SUPERMOTO lap: its bridge over the pit lane and the start straight (src/world/rpl/supermoto.js)
-  tapaCross = TAPA ? createTapaCross(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // Tapa's autocross track: its tyres, boards and tapes (src/world/tln/tapacross.js)
+  tapaCross = TAPA ? createTapaCross(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, water: (geo, y) => { const m = water.addPiece(geo, y); waterMirror?.watch([m]); return m; } }) : null;   // Tapa's autocross track: its tyres, boards and tapes (src/world/tln/tapacross.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)
   kopliLiinid = TALLINN ? createKopliLiinid(scene, world, { shadows: !isTouch }) : null;   // Kopli liinid's houses and lanes and the seaside promenade (src/world/tln/kopliliinid.js)
   laike = TALLINN ? createLaike(scene, world, { shadows: !isTouch }) : null;     // the Mercedes and Tesla dealers on Läike tee in Peetri (src/world/tln/laike.js)
@@ -6396,6 +6396,7 @@ function frame(ts) {
       // the rallycross's halo (Martin 8 Dec 2026): all round on a rallycross lap, none on a circuit lap or in a race,
       // otherwise its own stretches beside the circuit's (src/world/prn/rxhalo.js)
       rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
+      tapaCross?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !atTapa() ? 'off' : 'own');
     }
     if (velo) {
       velo.update(car, carId, s0Short(), inpNow());

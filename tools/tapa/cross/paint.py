@@ -73,10 +73,10 @@ def meadow(photo, r):
     gl = blur(g * lit, m(7)) / share                                             # how green it is round here, the shadows left out
     open_ = np.maximum(step(0.015, 0.06, blur(g * lit, m(1.6)) / np.maximum(blur(lit, m(1.6)), 0.05)), dark)
     a, b, c = noise(sh, m(26)), noise(sh, m(6)), noise(sh, m(1.1), 2)
-    dry = np.clip(0.95 - 3.0 * gl + 0.4 * a + 0.3 * b, 0, 1)[..., None]
+    dry = np.clip(0.7 - 3.0 * gl + 0.4 * a + 0.3 * b, 0, 1)[..., None]
     lush = np.clip(0.35 + 0.5 * a - 0.35 * b, 0, 1)[..., None]
-    col = np.float32([132, 140, 78]) * (1 - lush) + np.float32([108, 126, 60]) * lush
-    col = col + (np.float32([174, 164, 108]) - col) * dry
+    col = np.float32([114, 134, 64]) * (1 - lush) + np.float32([88, 116, 48]) * lush
+    col = col + (np.float32([160, 156, 94]) - col) * dry
     tuft = np.clip(blur(y, max(4, m(0.25))) / np.maximum(blur(y, m(1.8)), 20), 0.72, 1.3)
     col = col * (0.5 + 0.5 * (tuft * lit + dark))[..., None] * (1 + 0.1 * c + 0.05 * b)[..., None]
     # (buttercups and hawkbit in some stretches, a few pixels each)

@@ -998,7 +998,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float feK = (1.0 - smoothstep(20.0, 45.0, max(feQ.x, feQ.y))) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             if (feK > 0.0) {
               float feY = max(dot(gPh.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.01), feG = (gPh.g - 0.5 * (gPh.r + gPh.b)) / feY;
-              feE = feK * (1.0 - smoothstep(0.045, 0.14, feG));
+              feE = feK * (1.0 - smoothstep(${TAPA ? '0.2, 0.29' : '0.045, 0.14'}, feG));
               feS = ${TAPA ? 'mix(1.0, 0.55, smoothstep(0.5, 1.1, (gPh.r - gPh.b) / feY))' : '1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY)'};${TAPA ? '        // (clay with stones in it, the pale banks all rubble)' : ''}
 ${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));'}
               gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
@@ -1135,7 +1135,7 @@ ${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
             #ifdef FIN_EARTH
               // (bare ground keeps its own look under the trees, a few needles on it, and no litter lies on a mown lawn)
-              wd *= (1.0 - 0.75 * feE) * (0.25 + 0.75 * max(fWild, wm.r));
+              wd *= (1.0 - ${TAPA ? '1.0' : '0.75'} * feE) * (0.25 + 0.75 * max(fWild, wm.r));
             #endif
             gLitter = min(1.0, wd);
             if (wd > 0.0) {

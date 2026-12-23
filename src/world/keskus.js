@@ -14,6 +14,7 @@ import { realTreeKit } from './scenery.js';
 import { leafyPlants, addHouseColours } from './streetkit.js';
 import { still } from '../still.js';
 import { posterPlane } from './adverts.js';
+import { jobs } from '../jobs.js';
 
 const CENTRE = [1840, 3080];
 const COL = {
@@ -208,13 +209,13 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const p = new Parts(), solids = [];
     const h = (x, z) => world.heightAt(x, z);
 
     // a painted skin over a wall line: quads `out` metres in front of it, from y0 up to top
-    const skin = (pts, y0, top, paint, out = 0.09, ppm = 20) => {
+    const skin = function* (pts, y0, top, paint, out = 0.09, ppm = 20) {
       const cum = [0];
       for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
       const len = cum[cum.length - 1];
@@ -227,7 +228,9 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       const gy = (s) => { const q = where(Math.min(len, Math.max(0, s))); return h(q[0], q[1]); };
       const P = painter(len, y0, top, Math.min(ppm, 4096 / len));
       P.top = top;
+      yield 'frame';
       paint(P, len, gy);
+      const map = yield* P.textureSteps();
       const pos = [], uv = [], nor = [];
       for (let k = 1; k < pts.length; k++) {
         const a = pts[k - 1], b = pts[k], l = cum[k] - cum[k - 1], dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = -dz, nz = dx;
@@ -241,7 +244,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       // pulled a little toward the camera in depth as well, so a map wall standing just behind never shows through
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: P.texture(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
       m.receiveShadow = true;
       group.add(m);
       return { len, where, gy };
@@ -264,12 +267,15 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       far: [['P kvartal', 8, '#ffffff', 0.7], ['Swedbank', 22, '#ffb14a', 0.7]],
     };
     let seed = 11;
+    if (jobs.late()) yield;
     for (const W of [...KV_RIIA, ...KV_TURU]) {
       // 0.3 m out: the map's walls of the end and far blocks stand 7 to 11 cm in front of these lines, which with
       // the old 9 cm made the painted face and the grey block fight for the same depth (Martin, 20 Nov: "kvartal
       // has a flickering wall")
-      skin(W.pts, 0, W.top, (P, len, gy) => kvartal(P, len, gy, { seed: seed++, names: names[W.kind], penthouse: W.kind === 'corner' || W.kind === 'turu', banners: W.kind !== 'middle' }), 0.3);
+      if (jobs.late()) yield;
+      yield* skin(W.pts, 0, W.top, (P, len, gy) => kvartal(P, len, gy, { seed: seed++, names: names[W.kind], penthouse: W.kind === 'corner' || W.kind === 'turu', banners: W.kind !== 'middle' }), 0.3);
     }
+    if (jobs.late()) yield;
     {
       // the canopy along Riia: from the junction corner to the block that steps forward, on steel posts
       const c = KV_RIIA[0].pts[0], dx = -0.7224, dz = 0.6915, nx = -0.6915, nz = -0.7224;        // along Riia away from the corner, out to the street
@@ -291,7 +297,8 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       }
       const face = yaw;                                                                           // a plane turned to look out over the street
       const word = (text, s, w, hh, y, colour = '#ffffff', font = '700') => { const [x, z] = q(s, D + 0.42); sign(text, x, top + y, z, w, hh, face, colour, font); };
-      word('kvartal', 3.2, 7.5, 1.7, -1.2); word('kvartal', 12, 7.5, 1.7, -1.2);
+      if (jobs.late()) yield;
+      word('kvartal', 3.2, 7.5, 1.7, -1.2); if (jobs.late()) yield; word('kvartal', 12, 7.5, 1.7, -1.2);
       word('H&M', 22, 3.2, 1.0, -0.5, '#ff4a4a', '800'); word('coop', 30, 3.4, 1.0, -0.5); word('weekend', 38.5, 5.4, 0.9, -0.5); word('MELIVA', 48, 5.2, 0.9, -0.5); word('JUHU', 55.5, 3.2, 0.8, -0.5);
       { const [x, z] = q(S0 - 0.45, D / 2); sign('kvartal', x, top - 1.2, z, 8, 1.8, yaw - Math.PI / 2, '#ffffff'); }
       // the big screen under the corner of the canopy: one face to Riia, one to the junction
@@ -307,6 +314,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       for (const ox of [-7, 0, 7]) p.box(0.12, 4.2, 0.12, COL.steel, c[0] + 1.5 + ox, cy + 2.0, c[1] + 7.8);
       // benches and shrub planters under the canopy
       for (const s of [20, 34, 48]) {
+        if (jobs.late()) yield;
         const [x, z] = q(s, 4.2), y = h(x, z);
         p.box(6, 0.5, 1.6, COL.planter, x, y + 0.25, z, yaw);
         p.box(6.4, 0.1, 0.5, COL.wood, x + nx * 1.05, y + 0.5, z + nz * 1.05, yaw);
@@ -316,10 +324,11 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
     }
 
     // ================= Tasku =================
-    const curve = skin(TASKU_CURVE, 0, 23.8, (P, len, gy) => glassFront(P, len, gy, { board: [len * 0.52, len * 0.52 + 12, 12.5, 18.5], entrance: [len * 0.62, len * 0.62 + 7] }));
-    skin([[1864.6, 3079.7], [1872.8, 3087.6]], 0, 23.8, (P, len, gy) => glassFront(P, len, gy));
-    skin(TASKU_TURU, 0, 23.8, (P, len, gy) => glassFront(P, len, gy, { entrance: [4, 10] }));
-    skin(TASKU_LOW, 0, 12.8, stoneWing);
+    const curve = yield* skin(TASKU_CURVE, 0, 23.8, (P, len, gy) => glassFront(P, len, gy, { board: [len * 0.52, len * 0.52 + 12, 12.5, 18.5], entrance: [len * 0.62, len * 0.62 + 7] }));
+    if (jobs.late()) yield;
+    yield* skin([[1864.6, 3079.7], [1872.8, 3087.6]], 0, 23.8, (P, len, gy) => glassFront(P, len, gy));
+    yield* skin(TASKU_TURU, 0, 23.8, (P, len, gy) => glassFront(P, len, gy, { entrance: [4, 10] }));
+    yield* skin(TASKU_LOW, 0, 12.8, stoneWing);
     {
       // the stone pylon between the curve and the Turu face
       const x = 1870.6, z = 3091.4, y = h(x, z);
@@ -332,6 +341,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       sign('tasku', q[0] + q[3] * 0.4, 26.6, q[1] - q[2] * 0.4, 16, 4.6, yawOf(q[2], q[3]), '#bfe9ee', '500');
       for (const e of [-6, 0, 6]) p.box(0.14, 3.6, 0.14, COL.steel, q[0] + q[3] * 0.7 + q[2] * e, 25.4, q[1] - q[2] * 0.7 + q[3] * e);
     }
+    if (jobs.late()) yield;
     {
       // the TOREPOOD banner on the corner over the junction (Martin, 25 Nov), clickable like the bus stops' posters:
       // hung flat across the end of the curve on two steel arms, facing Narva mnt (TASKU_BANNER: its two ends)
@@ -345,6 +355,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       group.add(m);
       for (const yy of [y + 7 - 0.1, y + 7 + H + 0.1]) p.box(W + 0.2, 0.16, OUT + 0.1, COL.steel, mx - nx * OUT / 2, yy, mz - nz * OUT / 2, yaw);
     }
+    if (jobs.late()) yield;
     {
       // the glass tower: a curved front on the river side, a flat back
       const { a, b, sag, top } = TOWER, n = 18, arc = [];
@@ -359,33 +370,36 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
         for (let s = 0; s <= len; s += 1.35) P.rect(s - 0.03, s + 0.03, 0, top, 'rgba(225,232,245,0.8)');
         P.rect(0, len, top - 1.2, top, '#e8edf5');
       };
-      skin(front, y0, top, tower, 0, 12);
-      skin([[a[0] + 4.6, a[1] + 3.4], [b[0] + 0.6, b[1] + 8.6]], y0, top, tower, 0.2, 12);
-      skin([[a[0] + 4.6, a[1] + 3.4], a], y0, top, tower, 0, 12);
-      skin([b, [b[0] + 0.6, b[1] + 8.6]], y0, top, tower, 0, 12);
+      yield* skin(front, y0, top, tower, 0, 12);
+      yield* skin([[a[0] + 4.6, a[1] + 3.4], [b[0] + 0.6, b[1] + 8.6]], y0, top, tower, 0.2, 12);
+      yield* skin([[a[0] + 4.6, a[1] + 3.4], a], y0, top, tower, 0, 12);
+      yield* skin([b, [b[0] + 0.6, b[1] + 8.6]], y0, top, tower, 0, 12);
       const cap = new THREE.Shape([...arc, [b[0] + 0.6, b[1] + 8.6], [a[0] + 4.6, a[1] + 3.4]].map(([x, z]) => new THREE.Vector2(x, -z)));
       p.add(new THREE.ShapeGeometry(cap).rotateX(-Math.PI / 2), COL.towerCap, 0, top + 0.02, 0);
       sign('tasku', (a[0] + b[0]) / 2 + nx * (sag + 0.4), top - 3.2, (a[1] + b[1]) / 2 + nz * (sag + 0.4), 9, 2.6, yawOf(-dx / l, -dz / l), '#ffffff', '500');
     }
 
+    if (jobs.late()) yield;
     // ================= the market hall =================
     {
       const { a, b, c, d, y0, top } = TURG;
-      for (const W of [[a, d], [d, c], [c, b], [b, a]]) skin(W, y0, top, (P, len) => hall(P, len), 0.08, 22);
-      skin([[1756.8, 2992.4], [1779.3, 3015.8]], 0, 5.45, (P, len, gy) => plinth(P, len, gy), 0.08, 22);
-      skin([[1790.5, 2960.0], [1756.8, 2992.4]], 0, 5.45, (P, len, gy) => plinth(P, len, gy), 0.08, 22);
-      skin([[1795.4, 3018.1], [1815.4, 2998.8]], 0, 3.65, (P, len, gy) => plinth(P, len, gy, { kiosks: true }), 0.08, 22);
+      for (const W of [[a, d], [d, c], [c, b], [b, a]]) yield* skin(W, y0, top, (P, len) => hall(P, len), 0.08, 22);
+      yield* skin([[1756.8, 2992.4], [1779.3, 3015.8]], 0, 5.45, (P, len, gy) => plinth(P, len, gy), 0.08, 22);
+      yield* skin([[1790.5, 2960.0], [1756.8, 2992.4]], 0, 5.45, (P, len, gy) => plinth(P, len, gy), 0.08, 22);
+      yield* skin([[1795.4, 3018.1], [1815.4, 2998.8]], 0, 3.65, (P, len, gy) => plinth(P, len, gy, { kiosks: true }), 0.08, 22);
       const [mx, mz] = [(a[0] + d[0]) / 2 - 0.72 * 0.2, (a[1] + d[1]) / 2 + 0.7 * 0.2];
       sign('TURUHOONE', mx, top - 0.42, mz, 9, 0.6, yawOf(0.7, 0.72), '#f3e6da', '700');
     }
 
     // ================= green things =================
     const r = rnd(23), trees = [];
+    if (jobs.late()) yield;
     for (let k = 0; k < 6; k++) trees.push([1872.5 + k * 7.6, 3103.2 + k * 7.9, 5.2 + r() * 1.4, 0]);       // the row along Tasku's Turu side
     for (const [x, z] of [[1838, 3008], [1846, 3001], [1829, 3016], [1857, 2992]]) trees.push([x, z, 8 + r() * 2.5, 0]);    // by the market hall lawn
     for (const [x, z] of [[1858, 3072], [1862, 3062]]) trees.push([x, z, 6 + r() * 1.5, 1]);                // the lawn at Tasku's corner
     const kit = realTreeKit();
     for (const sp of [0, 1]) {
+      if (jobs.late()) yield;
       const list = trees.filter((t) => t[3] === sp), S = kit && kit.species && kit.species[sp];
       if (!list.length) continue;
       if (S && S.near) {
@@ -396,6 +410,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
         group.add(im);
       } else for (const [x, z, hh] of list) { p.add(new THREE.CylinderGeometry(0.08, 0.12, hh * 0.5, 6), 0x6b5444, x, h(x, z) + hh * 0.25, z); p.add(new THREE.IcosahedronGeometry(hh * 0.3, 1), 0x7fbf6a, x, h(x, z) + hh * 0.68, z); }
     }
+    if (jobs.late()) yield;
     // shrubs: the planter beside Kvartal's car park ramp, the ring of the flower bed by the market hall
     for (let k = 0; k < 7; k++) plants.push([1839 + k * 1.5, h(1839 + k * 1.5, 3119 + k * 3.1) - 0.05, 3119 + k * 3.1, 3.2, 1.5 + (k % 3) * 0.3, k, 3.2]);
     for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, x = 1814 + Math.cos(a) * 4.6, z = 3033 + Math.sin(a) * 4.6; plants.push([x, h(x, z) - 0.05, z, 2.3, 0.8, a, 2.3]); }
@@ -405,9 +420,10 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
       if (leafy.ok) leafy.bush(x, y, z, w, hh, yaw, [0.95, 1, 0.92], depth);
       else p.add(new THREE.IcosahedronGeometry(0.5, 1).scale(w, hh * 1.2, depth), 0x5fa565, x, y + hh * 0.5, z, yaw);
     }
+    if (jobs.late()) yield;
     leafy.finish();
 
-    const mesh = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const mesh = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
     world.addSolids(solids);
   }
@@ -417,7 +433,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 900) return;
-      if ([[1750, 3175], [1884, 3184], [1927, 3020], [1947, 2982], [1757, 2992], [1814, 3033], [1920, 3137]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[1750, 3175], [1884, 3184], [1927, 3020], [1947, 2982], [1757, 2992], [1814, 3033], [1920, 3137]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'keskus'); }
     },
   };
 }

@@ -149,9 +149,8 @@ export function createSigns(world) {
 
   // a quad facing "normal" (nx, nz) with centre (x, y, z): positions and uvs pushed onto arrays
   function quad(P, U, x, y, z, nx, nz, w, h, u0, v0, u1, v1) {
-    const rx = nz * w / 2, rz = -nx * w / 2, hy = h / 2;
-    const a = [x - rx, y - hy, z - rz], b = [x + rx, y - hy, z + rz], c = [x + rx, y + hy, z + rz], d = [x - rx, y + hy, z - rz];
-    P.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const rx = nz * w / 2, rz = -nx * w / 2, hy = h / 2, xa = x - rx, xb = x + rx, za = z - rz, zb = z + rz, ya = y - hy, yb = y + hy;
+    P.push(xa, ya, za, xb, ya, zb, xb, yb, zb, xa, ya, za, xb, yb, zb, xa, yb, za);
     U.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
   }
 
@@ -203,6 +202,7 @@ export function createSigns(world) {
       }
     };
     for (let i = 0; i < a.length; i += st) {
+      if (jobs.late()) yield;
       if (world.signSkip && world.signSkip(a[i + 1], a[i + 3])) continue;   // drawn by hand instead (e.g. a name painted on the wall)
       if (a[i] === 1 && a[i + 8] >= 7 && a[i + 8] <= 11 && data.fuelSkip(a[i + 1], a[i + 3])) continue;   // a dressed station's own pylon instead (fuel.js)
       if ((a[i + 8] === 1 || a[i + 8] === 2) && data.storeSkip(a[i + 1], a[i + 3])) continue;   // a dressed store's own sign and pylon instead (stores.js)
@@ -241,6 +241,7 @@ export function createSigns(world) {
       const c = cv.getContext('2d', packing ? { willReadFrequently: true } : undefined);
       const P = [], U = [];
       for (let j = start; j < k; j++) {
+        if (jobs.late()) yield;
         const f = firsts[j];
         drawFace(c, f.px, f.row * ROW, f.pw, ROW, f.text, f.style);
         const u0 = (f.px + 0.5) / ATLAS_W, u1 = (f.px + f.pw - 0.5) / ATLAS_W;
@@ -267,6 +268,7 @@ export function createSigns(world) {
       if (k < firsts.length) yield;
     }
     for (const [list, mat] of [[frames, boxMat], [poles, poleMat]]) {
+      if (jobs.late()) yield;
       const geo = merge(list);
       if (!geo) continue;
       const mesh = new THREE.Mesh(geo, mat);

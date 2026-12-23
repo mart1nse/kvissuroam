@@ -189,22 +189,30 @@ function sideLine(track, i0, i1, side, extra) {
   return pts;
 }
 
-// distance along the normal (positive away from the road, given which side the road is on) to a polyline
-function polyDist(pts, x, z) {
-  let best = Infinity, lat = 0, along = 0, total = 0, at = 0;
-  for (let i = 0; i < pts.length - 1; i++) {
+// A kerb's line as the car's wheels ask for it: its points and each piece's way, length and place along it, worked out
+// once. Asked for every wheel several times a frame, and by the drifting mist for its patches' ground: an answer writes
+// into `DIST` and makes nothing (with a hypot a piece it was 330 MB of garbage a Toomemägi lap, 23 Dec 2026).
+function lineOf(pts) {
+  const n = pts.length - 1, X = new Float64Array(n), Z = new Float64Array(n), DX = new Float64Array(n), DZ = new Float64Array(n), L = new Float64Array(n), S = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[i + 1];
-    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l)));
-    const d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
-    if (d < best) { best = d; lat = ((x - a[0]) * -dz + (z - a[1]) * dx) / l; at = total + t * l; }
-    total += l;
+    X[i] = a[0]; Z[i] = a[1]; DX[i] = b[0] - a[0]; DZ[i] = b[1] - a[1]; L[i] = Math.hypot(DX[i], DZ[i]) || 1; S[i + 1] = S[i] + L[i];
   }
-  along = at;
-  DIST.d = best; DIST.lat = lat; DIST.along = along; DIST.total = total;
-  return DIST;
+  return { n, X, Z, DX, DZ, L, S };
 }
-const DIST = { d: 0, lat: 0, along: 0, total: 0 };       // (the same one every time: the kerbs ask for every wheel, several times a frame)
+// distance along the normal (positive away from the road, given which side the road is on) to a polyline:
+// [how far, across it, along it]
+const DIST = new Float64Array(3);
+function polyDist(l, x, z) {
+  let best = Infinity, at = 0, u = 0;
+  for (let i = 0; i < l.n; i++) {
+    const ax = x - l.X[i], az = z - l.Z[i], dx = l.DX[i], dz = l.DZ[i];
+    const t = Math.max(0, Math.min(1, (ax * dx + az * dz) / (l.L[i] * l.L[i])));
+    const ex = ax - dx * t, ez = az - dz * t, d = ex * ex + ez * ez;
+    if (d < best) { best = d; at = i; u = t; }
+  }
+  DIST[0] = Math.sqrt(best); DIST[1] = ((x - l.X[at]) * -l.DZ[at] + (z - l.Z[at]) * l.DX[at]) / l.L[at]; DIST[2] = l.S[at] + u * l.L[at];
+}
 
 // a point `off` metres beyond the road edge on one side of track point i (side +1 right, -1 left)
 function edgePoint(track, i, side, off) {
@@ -284,15 +292,16 @@ export function createTrackside(world, scene) {
   const kerbs = KERBS.map((K) => {
     const line = sideLine(track, K.i0, K.i1, K.side, K.off);
     const inward = K.side < 0 ? -1 : 1;
+    const way = lineOf(line), total = way.S[way.n];
     const bb = line.reduce((b, [x, z]) => [Math.min(b[0], x), Math.min(b[1], z), Math.max(b[2], x), Math.max(b[3], z)], [Infinity, Infinity, -Infinity, -Infinity]);
     const profile = (d, along, total) => K.height * smooth(d / K.edge) * smooth((K.width - d) / K.back) * smooth(along / 1.2) * smooth((total - along) / 1.2);
     world.addBump({
       x0: bb[0] - K.width - 1, z0: bb[1] - K.width - 1, x1: bb[2] + K.width + 1, z1: bb[3] + K.width + 1,
       at(x, z) {
-        const q = polyDist(line, x, z);
-        const d = q.lat * inward;
-        if (d <= 0 || d >= K.width || q.d > K.width + 0.1) return 0;
-        return profile(d, q.along, q.total);
+        polyDist(way, x, z);
+        const d = DIST[1] * inward;
+        if (d <= 0 || d >= K.width || DIST[0] > K.width + 0.1) return 0;
+        return profile(d, DIST[2], total);
       },
     });
     return { K, line, inward, profile, mesh: null };

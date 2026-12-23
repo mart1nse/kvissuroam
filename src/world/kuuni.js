@@ -19,6 +19,7 @@ import { drapeGeometry } from './drape.js';
 import { skinHouses } from './houseskin.js';
 import { createHologram } from './hologram.js';
 import { markGround, LOOK } from './groundlook.js';
+import { jobs } from '../jobs.js';
 
 // ---- frames
 // the pedestrian stretch: s along the east fronts from the Poe corner towards Raekoja plats, w across to the west
@@ -257,7 +258,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
   const STREET_TREES = PLANTERS.map((s, k) => lime(N(s, 4.6), 12.5 + (k % 3) * 1.0, (12.5 + (k % 3) * 1.0) * 0.58));
   world.addTrees([...PARK_TREES, ...STREET_TREES]);
 
-  function build() {
+  function* build() {
     built = true;
     const faces = (W) => nearSeg(W.mid[0], W.mid[1], N(-20, 10), N(76, 10), 16) || Math.hypot(W.mid[0] - HOLOGRAM.x, W.mid[1] - HOLOGRAM.z) < 20;
     skinHouses(world, group, HOUSES, { label: 'kuuni fronts', faces, shadows, debug: !!window.__skinDebug });
@@ -272,18 +273,21 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
     const nb = (s, w, len, wid, y0, y1, hex, yaw = 0) => { const [x, z] = N(s, w); p.box(len, y1 - y0, wid, hex, x, h(x, z) + (y0 + y1) / 2, z, NYAW + yaw); };
     const sb = (t, r, len, wid, y0, y1, hex, yaw = 0) => { const [x, z] = S(t, r); p.box(len, y1 - y0, wid, hex, x, h(x, z) + (y0 + y1) / 2, z, SYAW + yaw); };
 
+    if (jobs.late()) yield;
     // ================= the park stretch
     // the clipped hedge along the park, on a granite edging flush with the paving. Cars drive through it and
     // over the edging into the park (Martin, 27 Nov: room for donuts after the finish), as through other bushes.
     {
       const t0 = 12, t1 = 49.5, n = Math.round((t1 - t0) / 1.6), hr = 1.0;
       for (let k = 0; k <= n; k++) {
+        if (jobs.late()) yield;
         const t = t0 + ((t1 - t0) * k) / n, [x, z] = S(t, hr - 0.75), y = h(x, z);
         if (K.leafy.ok) K.leafy.bush(x, y - 0.02, z, 2.0, 1.15, SYAW + k, [0.82, 0.95, 0.82], 1.25);
         else p.box(1.7, 1.05, 1.2, 0x5e9a5e, x, y + 0.52, z, SYAW);
       }
       sb((t0 + t1) / 2, hr - 0.04, t1 - t0 + 1, 0.18, -0.2, 0.03, 0xd6d2dc);
     }
+    if (jobs.late()) yield;
     // gravel beds round the lindens, lamp posts between (the benches facing the street, the kvass trailer, its
     // umbrella and stools are knockable props: kuuniProps below)
     for (const t of ROW_T) {
@@ -296,6 +300,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
     {
       const F = [1479.6, 2946.0], y = h(...F), yaw = Math.atan2(-0.2, 0.98);
       for (const [dx, dz] of [[-0.6, -1.4], [0.9, 0.6], [-0.4, 1.9]]) {
+        if (jobs.late()) yield;
         const bx = F[0] + dx, bz = F[1] + dz, by = h(bx, bz);
         p.add(new THREE.CylinderGeometry(0.34, 0.3, 1.0, 12), 0x8a5a3e, bx, by + 0.5, bz);
         for (const hy of [0.22, 0.78]) p.add(new THREE.CylinderGeometry(0.355, 0.355, 0.05, 12), 0x3a3640, bx, by + hy, bz);
@@ -304,15 +309,18 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(0.04, 0.04, 2.5, 6), 0xf2eee6, F[0] + 0.2, y + 1.25, F[1]);
       p.add(new THREE.ConeGeometry(2.1, 0.6, 4, 1, true), 0xf6f2ea, F[0] + 0.2, y + 2.55, F[1], yaw + Math.PI / 4);
       for (const dz of [-2.6, 2.9]) {
+        if (jobs.late()) yield;
         const [px, pz] = [F[0] + 1.6, F[1] + dz];
         p.box(1.1, 0.55, 0.5, 0x8a5a3e, px, h(px, pz) + 0.27, pz, yaw);
         for (let k = 0; k < 4; k++) p.add(new THREE.IcosahedronGeometry(0.17, 0), [0xe8456a, 0xfaf0f4, 0xf06a8c, 0x5f9a5e][k], px - 0.4 + k * 0.27, h(px, pz) + 0.65, pz, yaw);
       }
     }
 
+    if (jobs.late()) yield;
     // ================= the pedestrian stretch
     // lindens in square planters with a timber edge, concrete benches beside them
     for (const [k, s] of PLANTERS.entries()) {
+      if (jobs.late()) yield;
       for (const [ds, dw, l, wd] of [[0, -1.1, 2.4, 0.16], [0, 1.1, 2.4, 0.16], [-1.1, 0, 0.16, 2.2], [1.1, 0, 0.16, 2.2]]) nb(s + ds, 4.6 + dw, l, wd, -0.1, 0.38, 0x9a7a62);
       nb(s, 4.6, 2.1, 2.05, -0.1, 0.3, 0xb8ab9a);                          // bark and gravel inside
       const [px, pz] = N(s, 4.6);
@@ -326,8 +334,10 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
       }
       if (k % 3 === 1) { const [bx, bz] = N(s + 2.0, 6.0); p.add(new THREE.CylinderGeometry(0.28, 0.28, 0.95, 10), 0x8e8a96, bx, h(bx, bz) + 0.47, bz); }
     }
+    if (jobs.late()) yield;
     // cafe terraces between the trees and the middle of the street
     for (const [s0, s1, seed] of [[10, 20, 1], [28, 43, 2], [50, 64, 3]]) {
+      if (jobs.late()) yield;
       const w0 = 7.0, w1 = 10.4, sm = (s0 + s1) / 2, len = s1 - s0;
       nb(sm, (w0 + w1) / 2, len, w1 - w0, -0.15, 0.1, 0x9a8a92);                // the deck
       // the fence: green lattice panels between dark planter boxes of flowers
@@ -338,6 +348,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
       };
       const nP = Math.max(2, Math.round(len / 2.5));
       for (let j = 0; j <= nP; j++) {
+        if (jobs.late()) yield;
         const s = s0 + (len * j) / nP;
         planter(s, w1);
         if (j < nP) {
@@ -351,10 +362,12 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
       // square umbrellas over pairs of tables
       const nU = Math.max(1, Math.round(len / 4.6));
       for (let j = 0; j < nU; j++) {
+        if (jobs.late()) yield;
         const s = s0 + ((j + 0.5) * len) / nU, w = (w0 + w1) / 2 - 0.2, [x, z] = N(s, w), y = h(x, z);
         p.add(new THREE.CylinderGeometry(0.045, 0.045, 2.7, 6), 0xf0ece4, x, y + 1.45, z);
         p.add(new THREE.ConeGeometry(2.6, 0.7, 4, 1, true), 0xf8f3e8, x, y + 2.85, z, NYAW + Math.PI / 4);
         for (const ds of [-1.0, 1.0]) {
+          if (jobs.late()) yield;
           nb(s + ds, w, 0.72, 0.72, 0.84, 0.88, 0x3e3a4a);
           const [tx, tz] = N(s + ds, w);
           p.add(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 5), 0x3e3a4a, tx, h(tx, tz) + 0.48, tz);
@@ -377,6 +390,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
         p.add(new THREE.IcosahedronGeometry(0.12, 0), [0xe8456a, 0xf06a8c, 0xfaf0f4, 0x5f9a5e][k % 4], x + Math.cos(a) * 0.22, g + y - 0.35 - (k % 3) * 0.12, z + Math.sin(a) * 0.22);
       }
     };
+    if (jobs.late()) yield;
     for (const s of [6, 15.5, 31, 39.5, 47.5, 66]) wallLantern(s, 3.5);
     const flag = (s, stripes) => {
       const wf = westW(s), [x0, z0] = N(s, wf), g = h(x0, z0), a = 0.6;
@@ -385,6 +399,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
       const ex = 2.6 * Math.sin(a), ey = 2.6 * Math.cos(a), hh = 1.1 / stripes.length;
       stripes.forEach((col, k) => { const [cx, cz] = N(s, wf - ex + 0.06); p.box(0.03, hh, 1.6, col, cx, g + 4.4 + ey - 0.05 - hh * (k + 0.5), cz, NYAW); });
     };
+    if (jobs.late()) yield;
     flag(19.9, [0x3a7bd5, 0x1c1c22, 0xf4f4f6]); flag(22.6, [0xf4f4f6, 0xd8323c]);
     flag(70.4, [0x3a7bd5, 0x1c1c22, 0xf4f4f6]);
     // bicycles parked along Küüni 5
@@ -396,15 +411,16 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
       p.box(0.5, 0.04, 0.06, 0x22222a, ...N(s, w - 0.45).flatMap((v, i) => (i ? [y + 0.95, v] : [v])), NYAW);
       p.box(0.12, 0.05, 0.26, 0x22222a, ...N(s, w + 0.18).flatMap((v, i) => (i ? [y + 0.88, v] : [v])), NYAW);
     };
+    if (jobs.late()) yield;
     [[18.6, 0x3c6ea0], [19.6, 0xd8d4dc], [20.5, 0x9a3f48], [21.6, 0x2c2a34]].forEach(([s, c]) => bike(s, westW(s) - 1.0, c));
     // the street's lamp posts on the park stretch: tall poles with a flat head
     // (knockable props, see kuuniProps)
 
     const gp = new Parts();
     for (const g of glow) gp.add(...g);
-    const gm = gp.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    const gm = yield* gp.meshSteps(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     if (gm) group.add(gm);
-    K.finish();
+    yield* K.finishSteps();
     world.addSolids(solids);
   }
 
@@ -413,7 +429,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;
-      if ([N(-2, 10), N(74, 10), S(12, 6), [1470, 2948]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([N(-2, 10), N(74, 10), S(12, 6), [1470, 2948]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'kuuni'); }
     },
     frame(dt, camera) { holo.update(dt, camera); },
   };

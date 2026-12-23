@@ -52,7 +52,7 @@ export const jobs = {
     // them for the perf check.)
     if (live) for (const q of queue) if (q.fn === fn && !q.done) { doubles++; if (doubles === 1) console.warn('queued twice:', label); return q; }
     const job = { fn, it: fn instanceof GEN ? fn() : (function* () { fn(); })(), done: false, label, n: 0, t: now(), pastel: pastel.on,   // (pastel: queued by a place whose paint goes pastel, src/world/pastel.js)
-      cancel() { this.done = true; } };
+      place: this.place, cancel() { this.done = true; } };
     if (live) queue.push(job); else finish(job);
     return job;
   },
@@ -126,6 +126,18 @@ export const jobs = {
   },
   // (a job that waits on something ('wait') goes back into the queue: once round, not round and round)
   drain() { for (const job of queue.splice(0)) if (!job.done) finish(job); },
+  // A hand-made place is queued once the map squares under it are in (`place`: set by main.js while it asks the places).
+  // When the car is then put across the map, those squares go, and a place still waiting its turn would be laid on the
+  // coarse ground, up to metres off, for the rest of the visit (Baeri's paving in a test, 23 Dec 2026). So such builds are done
+  // first, under GETTING READY. One that waits on something ('wait') stays in the queue.
+  place: false,
+  finishPlaces() {
+    for (const job of queue.filter((q) => q.place && !q.done)) {
+      const was = pastel.on;
+      pastel.on = job.pastel;
+      try { let r; do r = job.it.next(); while (!r.done && r.value !== 'wait'); job.done = r.done; } catch (err) { console.error(err); job.done = true; } finally { pastel.on = was; }
+    }
+  },
   // sending a picture to the graphics card ahead of the frame that first shows it (set by main.js)
   setUploader(f) { uploader = f; },
   upload(tex) { if (uploader && live) { sent += (tex.image?.width || 0) * (tex.image?.height || 0) || 1; try { uploader(tex); } catch (err) { console.warn(err); } } },

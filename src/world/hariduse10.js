@@ -16,10 +16,12 @@
 import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { createAtlas, painter } from './houseskin.js';
+import { cutPage, canvasPage } from './packfront.js';
 import { paintScale } from './paintscale.js';
 import { frame, areaKit } from './handbuilt.js';
 import { door, signPlate } from './arhitekti.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 // The house frame: s east along the south front (from the south-west corner), v south (the house is at v < 0)
 const H = frame([3913.61, -2133.17], [0.995, 0.1]);
@@ -81,15 +83,17 @@ function faceKit(group, shadows) {
     c.restore();
     jobs.push({ a, b, gy, y0, y1, len, rect, pw, ph, outline });
   }
-  function finish() {
-    const S = atlas.size;
-    atlas.pages.forEach((pg, pk) => {
-      const pos = [], nor = [], uv = [];
+  function finish() { for (const _ of finishSteps(false)) ; }      // eslint-disable-line no-unused-vars
+  // (in a queued build `yield* kit.finishSteps()`: a page at a time, packed for the card on a computer, src/world/packfront.js)
+  function* finishSteps(queued = true) {
+    for (let pk = 0; pk < atlas.pages.length; pk++) {
+      const pg = atlas.pages[pk], pos = [], nor = [], uv = [];
+      if (queued) { cutPage(pg); yield; }
       for (const j of jobs) {
         if (j.rect.k !== pk) continue;
         const ux = (j.b[0] - j.a[0]) / j.len, uz = (j.b[1] - j.a[1]) / j.len, nx = -uz, nz = ux;
         const P = ([s, y]) => [j.a[0] + ux * s + nx * 0.02, j.gy + y, j.a[1] + uz * s + nz * 0.02];
-        const T = ([s, y]) => [(j.rect.x + s / j.len * j.pw) / S, 1 - (j.rect.y + (j.y1 - y) / (j.y1 - j.y0) * j.ph) / S];
+        const T = ([s, y]) => [(j.rect.x + s / j.len * j.pw) / pg.w, 1 - (j.rect.y + (j.y1 - y) / (j.y1 - j.y0) * j.ph) / pg.h];
         const tris = THREE.ShapeUtils.triangulateShape(j.outline.map(([x, y]) => new THREE.Vector2(x, y)), []);
         for (let [i0, i1, i2] of tris) {
           const p0 = j.outline[i0], p1 = j.outline[i1], p2 = j.outline[i2];
@@ -97,19 +101,19 @@ function faceKit(group, shadows) {
           for (const i of [i0, i1, i2]) { pos.push(...P(j.outline[i])); nor.push(nx, 0, nz); uv.push(...T(j.outline[i])); }
         }
       }
-      if (!pos.length) return;
+      if (!pos.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      const tex = new THREE.CanvasTexture(pg.cv);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      let tex;
+      if (queued) { yield; tex = yield* canvasPage(pg.cv); } else { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
       m.receiveShadow = shadows;
       group.add(m);
-    });
+    }
   }
-  return { face, finish };
+  return { face, finish, finishSteps };
 }
 
 // ---------------------------------------------------------------- the wall painting
@@ -145,7 +149,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
   trees.push([3906.0, -2203.0, 15, 6, 0], [3911.0, -2208.5, 14, 4.6, 1], [3902.0, -2209.0, 12, 5, 0]);        // north of the beach
   world.addTrees(trees);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows, fenceColour: 0x3d5a45 });
     const { p, h, box } = A;
@@ -158,6 +162,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
     const face = (a, b, outline, draw, ppm) => FK.face(at(...a), at(...b), G, outline, '#eeeeea', draw, ppm);
     const rect = (w, y1) => [[0, -0.5], [w, -0.5], [w, y1], [0, y1]];
 
+    if (jobs.late()) yield;
     // ---- the body
     blk(0, PS, -D, 0, -0.6, EAVE, COL.white);
     blk(PS, SM, -D, PV, -0.6, EAVE, COL.white);
@@ -172,6 +177,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
       bay(P, 5.0, 2.6); bay(P, 10.4, 1.9);
       pane(P, 3.8, 3.1, 6.2, 5.3, 2); pane(P, 9.6, 3.1, 11.2, 5.3, 1);
     });
+    if (jobs.late()) yield;
     // the south front west of the porch, the porch's back wall and ends, the wing's front
     face([0, 0], [PS, 0], rect(PS, EAVE), (P) => { boards(P, 0, -0.5, PS, EAVE); brick(P, 0, -0.5, PS, 2.9, 12); bay(P, 1.8, 1.3); });
     face([PS, 0], [PS, PV], rect(-PV, 3.0), (P) => brick(P, 0, -0.5, -PV, 3.0, 13));
@@ -180,10 +186,12 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
       P.r(1.05, 0, 2.35, 2.4, COL.frame); P.grad(1.15, 0.05, 2.25, 2.3, '#4a5560', '#2e363e'); P.r(1.67, 0.05, 1.73, 2.3, COL.frame);   // the glazed door
       bay(P, 4.1, 1.9, 3.0); bay(P, 6.6, 1.6, 3.0);
     });
+    if (jobs.late()) yield;
     face([SM, PV], [SM, 0], rect(-PV, 3.0), (P) => brick(P, 0, -0.5, -PV, 3.0, 15));
     face([SM, 0], [SE, 0], rect(SE - SM, WING), (P) => { boards(P, 0, -0.5, SE - SM, WING); brick(P, 0, -0.5, SE - SM, 2.6, 16); bay(P, 2.1, 1.4, 2.6); });
     // the east end (not in the pictures): the wing's wall and the main gable over its roof
     face([SE, 0], [SE, -D], rect(D, WING), (P) => { boards(P, 0, -0.5, D, WING); brick(P, 0, -0.5, D, 2.6, 17); for (const x of [3, 7.5, 12]) bay(P, x, 1.3, 2.6); }, 16);
+    if (jobs.late()) yield;
     face([SM, 0], [SM, -D], [[0, 2.9], [D, 2.9], [D, EAVE], [D / 2, RIDGE], [0, EAVE]], (P) => { boards(P, 0, 2.9, D, RIDGE); pane(P, 6.9, 5.0, 8.1, 6.4, 1); }, 14);
     // the back: the wing, then the main block with the north-west porch at its west end
     face([SE, -D], [SM, -D], rect(SE - SM, WING), (P) => { boards(P, 0, -0.5, SE - SM, WING); brick(P, 0, -0.5, SE - SM, 2.6, 18); bay(P, 2.1, 1.2, 2.6); }, 16);
@@ -212,6 +220,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
       tris([[a, b, cc], [a, cc, d]], c);
     };
     const S0 = -0.45, S1 = SM + 0.3, VN = -D - 0.55, VS = 0.55, VR = -D / 2;
+    if (jobs.late()) yield;
     plane(S0, S1, VR, VS, COL.roof); plane(S0, S1, VN, VR, COL.roof);
     // the white undersides of the overhangs
     plane(S0, S1, 0, VS, COL.soffit, 0.07); plane(S0, S1, VN, -D, COL.soffit, 0.07);
@@ -219,6 +228,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
     // tile courses
     for (let v = VR + 0.38; v < VS; v += 0.38) blk(S0, S1, v - 0.02, v + 0.02, yR(v) - G + 0.005, yR(v) - G + 0.035, COL.course);
     for (let v = VR - 0.38; v > VN; v -= 0.38) blk(S0, S1, v - 0.02, v + 0.02, yR(v) - G + 0.005, yR(v) - G + 0.035, COL.course);
+    if (jobs.late()) yield;
     blk(S0, S1, VR - 0.14, VR + 0.14, RIDGE - 0.08, RIDGE + 0.1, COL.course);                       // the ridge tiles
     for (const v of [VS, VN]) blk(S0, S1, v - 0.07, v + 0.07, yR(v) - G - 0.16, yR(v) - G - 0.02, COL.gutter);
     // the wing's low hipped roof, its ridge north to south
@@ -231,6 +241,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
     }
     // the solar panels: the whole south slope, five rows of ten
     const tilt = Math.atan(K), step = 1.72 / Math.sqrt(1 + K * K);
+    if (jobs.late()) yield;
     for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) {
       const s = 0.55 + c * 1.04 + 0.5, v = -6.9 + (r + 0.5) * step, [x, z] = at(s, v);
       p.add(BOX(1.0, 0.04, 1.68).rotateX(tilt), COL.panel, x, yR(v) + 0.09, z, H.YAW);
@@ -240,6 +251,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
     for (const s of [4.0, 6.6, 9.1, 11.3]) blk(s - 0.25, s + 0.25, -0.5, 0, -0.3, 2.78, COL.brick3);
     blk(PS, SM, -0.45, 0.05, 2.75, 3.02, COL.white);
     blk(PS, SM, PV, VS - 0.05, 2.97, 3.0, COL.soffit);
+    if (jobs.late()) yield;
     blk(PS, SM, PV, 0, -0.3, 0.1, COL.floor);
     blk(-0.3, 0.3, -D - 0.3, -D + 0.3, -0.3, 2.9, COL.brick3);                                  // the north-west porch's pillar
     // downpipes, the hanging flower baskets
@@ -249,6 +261,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
       p.add(new THREE.IcosahedronGeometry(0.26, 1), 0xb24a96, x, G + 2.25, z);
       p.add(new THREE.IcosahedronGeometry(0.2, 0), 0x3f6b3a, x, G + 2.1, z);
     }
+    if (jobs.late()) yield;
     blk(-0.6, PS + 0.4, 0.15, 1.6, -0.3, 0.06, COL.floor);                                      // the paved strip by the front
 
     // ---- the flagpole with the Estonian pennant, hanging
@@ -261,6 +274,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
 
     // ---- the hedge over the mesh fence along Kubjaringi; the fence alone along Hariduse
     const HEDGE = [[3905.0, -2125.8], [3907.5, -2138.9], [3910.5, -2149.3], [3914.6, -2168.0], [3915.5, -2172.5]];
+    if (jobs.late()) yield;
     A.hedge(HEDGE, 2.0, 1.1);
     A.mesh(HEDGE.map(([x, z]) => [x - 0.62, z - 0.12]), 1.5, 0x2f4a38);
     A.mesh([[3904.4, -2125.9], [3913.3, -2124.4], [3923.6, -2122.7]], 1.5, 0x2f4a38);
@@ -273,7 +287,9 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
     const rv = (q) => R.sv(q[0], q[1]);
     // concrete flower planters along the road edge, each with its flowers
     const flowers = [0xd04a8a, 0xf0f0f2, 0x9b5bc4, 0xe86a7a];
+    if (jobs.late()) yield;
     for (const t of [11, 20, 29, 38, 47]) {
+      if (jobs.late()) yield;
       const gy = h(...R.at(t, -4.0));
       box(R, t, -4.0, 1.1, 0.7, 0, 0.45, 0xb5b2aa, gy);
       box(R, t, -4.0, 0.95, 0.55, 0.45, 0.6, 0x4d6b3d, gy);
@@ -282,6 +298,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
         p.add(new THREE.IcosahedronGeometry(0.12, 0), flowers[(k + t) % 4], x, gy + 0.68, z);
       }
     }
+    if (jobs.late()) yield;
     // the street lamp and the big boulder at its foot, the field boulders
     A.lamp(...R.at(25.7, -5.0), [0.972, 0.234], 7.5, 1.6);
     const boulders = [[3901.0, -2168.9, 0.6], [3899.2, -2178.2, 0.55], [3897.8, -2195.5, 0.32], [3899.2, -2198.0, 0.3], [3900.6, -2200.6, 0.34],
@@ -291,6 +308,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
       const geo = new THREE.IcosahedronGeometry(r, 0).scale(1.15, 0.7, 1).rotateY(x * 1.7);
       p.add(geo, 0x8d8a83, x, h(x, z) + r * 0.35, z);
     }
+    if (jobs.late()) yield;
     // the green wheelie bin and the information board on two posts with its little roof, facing the road
     box(R, 34.2, -5.6, 0.6, 0.72, 0, 1.0, 0x2f6b3a);
     box(R, 34.2, -5.6, 0.66, 0.78, 1.0, 1.06, 0x2a5f34);
@@ -307,6 +325,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
         c.fillStyle = '#5a5552'; for (let k = 0; k < 7; k++) c.fillRect(w * 0.7, hh * (0.12 + k * 0.11), w * (0.2 - (k % 3) * 0.04), hh * 0.035);
       });
     }
+    if (jobs.late()) yield;
     // the bench looking over the pond
     {
       const s = 41.5, v = -9.5, gy = h(...R.at(s, v));
@@ -326,6 +345,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
       const reed = new THREE.IcosahedronGeometry(1, 1).scale(1.8, 0.45, 1.1).rotateY(0.6);
       p.add(reed, 0xa59873, 3888.4, h(3888.4, -2196.6) + 0.12, -2196.6);
     }
+    if (jobs.late()) yield;
     // the portable toilet by the corner and its round bushes by the water
     box(R, rv([3894.2, -2130.0])[0], rv([3894.2, -2130.0])[1], 1.15, 1.15, 0, 2.2, 0x2c5e43);
     box(R, rv([3894.2, -2130.0])[0], rv([3894.2, -2130.0])[1], 1.25, 1.25, 2.2, 2.32, 0xd5d5ce);
@@ -333,6 +353,7 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
     // the plates under the no-parking signs: the arrows up and down (the sign applies both ways); they face
     // north with their signs (bearing 0), on the same side of the post
     for (const [x, z] of [[3896.6, -2136.5], [3915.0, -2176.0]]) {
+      if (jobs.late()) yield;
       signPlate(group, x, h(x, z) + 1.93, z - 0.05, Math.PI, 0.3, 0.22, (c, w, hh) => {
         c.fillStyle = '#f4f2f0'; c.fillRect(0, 0, w, hh); c.strokeStyle = '#18161c'; c.lineWidth = w * 0.04; c.strokeRect(w * 0.04, w * 0.04, w * 0.92, hh - w * 0.08);
         c.fillStyle = '#18161c'; c.fillRect(w * 0.47, hh * 0.25, w * 0.06, hh * 0.5);
@@ -344,17 +365,18 @@ export function createHariduse10(scene, world, { shadows = true } = {}) {
     // the zebra across the mouth of Kubjaringi tänav, on the footway line along Hariduse (half-metre stripes
     // lying along the street they cross)
     const Z = frame([3897.67, -2125.6], [0.294, -0.956]);
+    if (jobs.late()) yield;
     for (let v = -3.25; v + 0.5 <= 3.3; v += 1.0) A.pave(Z, -1.25, 1.25, v, v + 0.5, 'white');
 
-    FK.finish();
-    A.finish();
+    yield* FK.finishSteps();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
-      if ([[3922, -2140], [3905, -2165], [3888, -2192], [3894, -2130]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[3922, -2140], [3905, -2165], [3888, -2192], [3894, -2130]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'hariduse10'); }
     },
   };
 }

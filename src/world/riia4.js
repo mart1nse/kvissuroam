@@ -13,6 +13,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, cellKit } from './handbuilt.js';
 import { RIIA2 } from './riia2.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /riia4debug/.test(location.search);
 const S27 = ['2_7', 480, 3680];
@@ -70,7 +71,7 @@ export function createRiia4(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(790, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -80,6 +81,7 @@ export function createRiia4(scene, world, { shadows = true } = {}) {
 
     // ---- the Coop pylon on the car park corner, its faces to the traffic both ways
     const CK = cellKit(group, { shadows, size: 512 });
+    if (jobs.late()) yield;
     coopCells(CK);
     {
       const s = 672, v = 19.5, [x, z] = L(s, v), g = h(x, z);
@@ -89,15 +91,15 @@ export function createRiia4(scene, world, { shadows = true } = {}) {
       A.box(RIIA2, s, v, 1.0, 2.2, -0.2, 0.25, 0x8a8c88, g);
       world.addSolids([{ x, z, yaw: Math.atan2(-U[1], U[0]), hx: 0.3, hz: 0.85 }]);
     }
-    CK.finish();
-    A.finish();
+    yield* CK.finishSteps();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([L(660, -30), L(735, 20), L(830, 0), L(925, -30)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(660, -30), L(735, 20), L(830, 0), L(925, -30)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'riia4'); }
     },
   };
 }

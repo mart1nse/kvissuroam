@@ -361,7 +361,7 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(0.06, 0.09, 6, 8), 0xe9e9e4, x, y + 3, z);
       for (let k = 0; k < 5; k++) p.add(new THREE.CylinderGeometry(0.42 - k * 0.05, 0.37 - k * 0.05, 0.75, 10, 1, true).rotateZ(Math.PI / 2 - 0.12), k % 2 ? 0xf3f3f0 : 0xff6a1f, x + 0.45 + k * 0.74, y + 5.85 - k * 0.09, z);
     }
-    A.finish();
+    yield* A.finishSteps();
     if (DEBUG) console.log('runway', sa, sb, surf.pos.length / 9, 'tris');
   }
 
@@ -492,7 +492,7 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
         for (let x = x0 + 1.5; x < x1; x += 6) { p.box(0.08, 1.9, 0.08, 0x9a9da4, x, y + 0.95, z0 + 1.2); p.box(0.08, 1.0, 0.08, 0x9a9da4, x, y + 0.5, z0 - 1.2); }
       }
     }
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

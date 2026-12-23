@@ -1,26 +1,30 @@
 // Flat ground meshes from polygons: shapes are [outer, ...holes] rings of [x, z] map points. The triangles are
 // split down to `maxEdge` metres so they follow the terrain, draped `lift` metres above it, wound to face
-// up, with world-space UVs of `tile` metres.
+// up, with world-space UVs of `tile` metres. A corner is kept once however many triangles meet there (an index): a quarter of
+// what the loose triangles weighed, and it is these that a Toomemägi lap has most of on the ground.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
+import { upNormals } from './slim.js';
 
 // drapeSteps: the same as a job's steps (`yield*` it inside a queued build): it stops between the shape's first
 // triangles when the step has grown long (jobs.late). Lai's island and the Emajõe bank were 25 to 35 ms in
 // one go on a fast processor, 120 to 170 on an old one.
 export function drapeGeometry(world, shapes, lift, tile = 1, maxEdge = 1.5) { return jobs.run(drapeSteps(world, shapes, lift, tile, maxEdge)); }
 export function* drapeSteps(world, shapes, lift, tile = 1, maxEdge = 1.5) {
-  const pos = [], uv = [];
+  const pos = [], uv = [], idx = [];
   // (a corner belongs to six triangles or so: its ground height is looked up once. Near the track's kerbs a
   // height costs a search along the track, and Lai's island and the Emajõe bank took 0.1 s each to lay)
   const seen = new Map();
-  const ground = (x, z) => {
-    let row = seen.get(x);
-    if (!row) seen.set(x, (row = new Map()));
-    let h = row.get(z);
-    if (h === undefined) row.set(z, (h = world.heightAt(x, z)));
-    return h;
+  const v = (p) => {
+    let row = seen.get(p[0]);
+    if (!row) seen.set(p[0], (row = new Map()));
+    let i = row.get(p[1]);
+    if (i === undefined) {
+      row.set(p[1], (i = pos.length / 3));
+      pos.push(p[0], world.heightAt(p[0], p[1]) + lift, p[1]); uv.push(p[0] / tile, p[1] / tile);
+    }
+    idx.push(i);
   };
-  const v = (p) => { pos.push(p[0], ground(p[0], p[1]) + lift, p[1]); uv.push(p[0] / tile, p[1] / tile); };
   const tri = (a, b, c) => {
     const ab = Math.hypot(a[0] - b[0], a[1] - b[1]), bc = Math.hypot(b[0] - c[0], b[1] - c[1]), ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
     const m = Math.max(ab, bc, ca);
@@ -47,8 +51,7 @@ export function* drapeSteps(world, shapes, lift, tile = 1, maxEdge = 1.5) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const nor = new Float32Array(pos.length);
-  for (let k = 1; k < nor.length; k += 3) nor[k] = 1;            // lit from above whichever way it winds
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('normal', upNormals(pos.length / 3));            // lit from above whichever way it winds
+  g.setIndex(new THREE.BufferAttribute(new (pos.length / 3 > 65535 ? Uint32Array : Uint16Array)(idx), 1));
   return g;
 }

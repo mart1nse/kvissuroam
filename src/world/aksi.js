@@ -103,7 +103,7 @@ export function createAksi(scene, world, opts = {}) {
   scene.add(decor);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const g = (x, z) => world.heightAt(x, z);
     const solids = [];
@@ -114,12 +114,14 @@ export function createAksi(scene, world, opts = {}) {
       p.add(new THREE.CylinderGeometry(r - 0.1, r - 0.1, 0.03, 28), 0x16161a, x, y + 0.9, z);
       p.add(new THREE.TorusGeometry(r, 0.13, 6, 28).rotateX(Math.PI / 2), 0x2a63c4, x, y + 0.92, z);
       for (let i = 0; i < 6; i++) {
+        if (jobs.late()) yield;
         const a = (i / 6) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         p.box(0.06, 0.9, 0.06, 0x5a5d66, px, y + 0.45, pz);
         p.add(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 6), 0x2a63c4, px, y + 1.8, pz);
       }
       p.add(new THREE.TorusGeometry(r, 0.03, 4, 28).rotateX(Math.PI / 2), 0x2a63c4, x, y + 2.7, z);
     }
+    if (jobs.late()) yield;
     // above-ground pool: grey-blue wall, light water inside, a small ladder
     {
       const [x, z, r] = POOL, y = g(x, z);
@@ -135,8 +137,9 @@ export function createAksi(scene, world, opts = {}) {
       p.box(0.42, 0.3, 0.24, 0x2b5f8a, x, y + 1.17, z, Math.PI / 2 + 0.4);
       p.add(new THREE.CylinderGeometry(0.12, 0.12, 0.42, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), 0x2b5f8a, x, y + 1.32, z, Math.PI / 2 + 0.4);
     }
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = !!opts.shadows; m.receiveShadow = true; decor.add(m); }
+    if (jobs.late()) yield;
     decor.traverse((o) => { if (o.isMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
     solids.push({ x: TRAMPOLINE[0], z: TRAMPOLINE[1], yaw: 0, hx: 1.6, hz: 1.6 }, { x: POOL[0], z: POOL[1], yaw: 0, hx: 2.0, hz: 2.0 });
     world.addSolids(solids);
@@ -220,7 +223,7 @@ export function createAksi(scene, world, opts = {}) {
       for (const b of boys) b.fig.group.visible = false;
       return;
     }
-    if (!built) build();
+    if (!built) { built = true; jobs.add(build, 'aksi'); }
     if (!boysQueued) { boysQueued = true; jobs.add(buildBoys, 'aksi boys'); }
     const dist = window.__joggerS ?? (Date.now() / 1000) * SPEED;       // __joggerS: test hook
     place(him, car, dist, 0, dt);

@@ -6,6 +6,7 @@
 // sideways from the centre line, + east, - west.
 import * as THREE from 'three';
 import { roadFrame, wallOf, streetKit, addHouseColours, KIT } from './streetkit.js';
+import { jobs } from '../jobs.js';
 
 const ROAD = [[-287.6, 30.8], [-289.2, 62.1], [-286.9, 94.8], [-285.3, 106.4], [-276.8, 146.1], [-269.7, 168.2], [-265.9, 177.9], [-255.4, 201.2]];
 const F = roadFrame(ROAD, 1);
@@ -66,7 +67,7 @@ export function createPootsmani(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const K = streetKit(world, group, { shadows });
     const wall = (a, b, top) => { const W = wallOf(a, b, top); W.y = Math.min(K.h(...W.at(0, 0.6)), K.h(...W.at(W.len, 0.6))); return W; };
@@ -80,12 +81,14 @@ export function createPootsmani(scene, world, { shadows = true } = {}) {
       return out;
     };
     const pavedOn = (side) => PAVED.filter((q) => Math.sign(q[2] + q[3]) === side && Math.abs(q[2]) === EDGE).map((q) => [q[0], q[1]]).sort((a, b) => a[0] - b[0]);
+    if (jobs.late()) yield;
     for (const [a, b] of cut(36, 200, pavedOn(1))) K.ribbon(F, a, b, EDGE - 0.15, FENCE_E + 0.6, 'lawn');
     for (const [a, b] of cut(40, 200, pavedOn(-1))) K.ribbon(F, a, b, -EDGE + 0.15, FENCE_W - 0.6, 'lawn');
     K.ribbon(F, 135, 147, FENCE_W - 0.6, -11, 'lawn');                  // front lawn of the yellow house
     K.ribbon(F, 145, 153, FENCE_E + 0.6, 13, 'lawn');
     for (const [t0, t1, l0, l1, kind] of PAVED) K.ribbon(F, t0, t1, l0, l1, kind);
 
+    if (jobs.late()) yield;
     // ---- fences: mesh panels on both sides, open at the drives; gates stand half open
     for (const [a, b] of cut(60, 200, GAPS_E)) K.fence(F, a, b, FENCE_E);
     for (const [a, b] of cut(42, 200, GAPS_W)) K.fence(F, a, b, FENCE_W);
@@ -93,6 +96,7 @@ export function createPootsmani(scene, world, { shadows = true } = {}) {
     K.panel(F.at(124, FENCE_W), F.at(127.6, FENCE_W - 0.5)); K.panel(F.at(134.5, FENCE_W), F.at(130.9, FENCE_W - 0.5));
     // cream brick posts along the fence of the brown-roofed house, half lost in shrubs
     for (let t = 101; t <= 121.5; t += 3.4) { const q = F.at(t, FENCE_W); K.box(q[0], q[1], 0.5, 1.35, 0.5, COL.post); K.box(q[0], q[1], 0.6, 0.08, 0.6, KIT.post, 0, 1.35); }
+    if (jobs.late()) yield;
     for (let k = 0; k < 15; k++) {
       const q = F.at(101.5 + k * 1.4, -7.1 - (k % 3) * 0.45), r = 0.85 + ((k * 7) % 5) * 0.12;
       K.shrub(q[0], q[1], r, KIT.shrub[k % 3], 1.05);
@@ -114,6 +118,7 @@ export function createPootsmani(scene, world, { shadows = true } = {}) {
       K.slab(W, -0.3, W.len + 0.3, top - 0.12, top + 0.05, 0.1, 0.5, 0xd4d6de);                                        // eaves
       for (const [t, lat, hgt, r, c] of [[66.2, -8.6, 3.6, 0.7, 0], [67.6, -8.7, 3.9, 0.75, 1], [64.3, -8.2, 1.9, 0.8, 2]]) { const q = F.at(t, lat); K.thuja(q[0], q[1], hgt, r, c); }
     }
+    if (jobs.late()) yield;
     // ---- the cream house with brown tiles (west): plain windows behind the shrubs
     {
       const W = wall([-295.65, 119.65], [-298.15, 104.1], 5.8);
@@ -136,39 +141,45 @@ export function createPootsmani(scene, world, { shadows = true } = {}) {
       K.win(N, 2.0, 3.6, 3.7, 4.8, { bars: 1, frame: KIT.white }); K.slab(N, 1.2, 2.2, 0.1, 2.25, 0.12, 0.06, COL.wood);
       // hydrangeas and clipped balls under the front, a small tree by the drive
       for (const [t, lat, r, hex] of [[137.5, -9.4, 0.75, KIT.bloom], [139.2, -9.0, 0.9, KIT.bloom], [141, -9.3, 0.8, 0xdfead8], [143, -9.6, 0.7, KIT.shrub[1]], [136, -8.4, 0.6, KIT.thuja[1]], [144.6, -9.9, 0.65, KIT.thuja[0]]]) {
+        if (jobs.late()) yield;
         const q = F.at(t, lat); K.shrub(q[0], q[1], r, hex);
       }
       const q = F.at(121.6, -8.1); K.box(q[0], q[1], 0.12, 1.6, 0.12, 0x7a6a66); K.shrub(q[0], q[1], 1.25, KIT.shrub[0], 2.1);
     }
+    if (jobs.late()) yield;
     // ---- the white house with the grey band and sun panels (east)
     for (const [a, b, top, wins] of [
       [[-262.9, 144.05], [-260.4, 152.7], 5.35, [[1.2, 2.8, 1.1, 2.2], [5.0, 7.6, 1.1, 2.2], [1.6, 3.0, 3.6, 4.5]]],
       [[-264.75, 134.8], [-262.15, 143.8], 4.25, [[1.0, 2.4, 1.3, 2.0], [6.4, 8.4, 1.0, 2.2]]],
     ]) {
+      if (jobs.late()) yield;
       const W = wall(a, b, top), y1 = W.top - W.y;
       K.face(W, KIT.white);
       K.slab(W, 0, W.len, 2.45, 3.05, 0.12, 0.04, COL.band);
       for (const [s0, s1, y0, y1w] of wins) K.win(W, s0, s1, y0, y1w, { frame: KIT.white, bars: s1 - s0 > 1.8 ? 1 : 0 });
       K.slab(W, -0.2, W.len + 0.2, y1 - 0.1, y1 + 0.06, 0.1, 0.45, COL.band);
     }
+    if (jobs.late()) yield;
     { const W = wall([-264.75, 134.8], [-262.15, 143.8], 4.25); K.slab(W, 3.6, 4.6, 0.1, 2.2, 0.12, 0.06, COL.band); }
     for (const [t, lat, hgt, r, c] of [[127.2, 7.6, 4.6, 1.1, 0], [129.6, 7.9, 5.0, 1.2, 1], [132.1, 7.7, 4.4, 1.05, 2]]) { const q = F.at(t, lat); K.thuja(q[0], q[1], hgt, r, c); }
 
     // ---- street furniture: wheelie bins, cable cabinets
     const yawAt = (t) => Math.atan2(-F.dir(t)[1], F.dir(t)[0]);
     for (const [t, lat, hex] of [[136, 4.6, COL.bin], [122.6, -5.3, COL.binDark], [92.5, -4.9, COL.bin], [174.3, 4.7, COL.binDark]]) {
+      if (jobs.late()) yield;
       const q = F.at(t, lat);
       K.box(q[0], q[1], 0.58, 0.92, 0.55, hex, yawAt(t)); K.box(q[0], q[1], 0.64, 0.08, 0.62, hex, yawAt(t), 0.92);
     }
+    if (jobs.late()) yield;
     for (const [t, lat] of [[126.2, 4.5], [120.8, -4.4], [60.5, 4.8]]) { const q = F.at(t, lat); K.box(q[0], q[1], 0.72, 1.15, 0.36, COL.cabinet, yawAt(t)); K.box(q[0], q[1], 0.78, 0.06, 0.42, 0x9da1ad, yawAt(t), 1.15); }
-    K.finish();
+    yield* K.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;
-      if (ROAD.every((q) => world.ready(q[0], q[1])) && world.ready(-305, 110) && world.ready(-258, 140)) build();
+      if (ROAD.every((q) => world.ready(q[0], q[1])) && world.ready(-305, 110) && world.ready(-258, 140)) { built = true; jobs.add(build, 'pootsmani'); }
     },
   };
 }

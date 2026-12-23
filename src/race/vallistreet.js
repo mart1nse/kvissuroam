@@ -217,7 +217,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
   const track = createTrack();
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const K = streetKit(world, group, { shadows });
     const { p } = K;
@@ -238,6 +238,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
       extra.push([g, w.glassy ? Object.assign(new THREE.MeshLambertMaterial({ map: tex }), { userData: { glassWin: true } }) : grainFront(g, tex, s1 - s0, y0, y1)]);
     };
+    if (jobs.late()) yield;
     // the curtain walls: their panes mirror the street as windows whatever their tint (src/glass.js, glassWin)
     for (const k of ['G1', 'G2', 'G3', 'G4', 'G5', 'V1', 'V2', 'V3']) W[k].glassy = true;
     const put = (w, geo, hex, s, y, n, yaw = w.yaw) => { const [x, z] = w.at(s, n); p.add(geo, hex, x, w.y + y, z, yaw); };
@@ -254,6 +255,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.r(19.2, 2.9, 25.4, 3.1, '#8b8f9a');
       P.text('Aasia Köök', 5.6, 3.02, 0.36, '#e9dfb8', 'italic 600 %px Georgia, serif');
     });
+    if (jobs.late()) yield;
     skin(W.G3, (P) => {
       P.glass(0, 0.5, P.w, P.y1, { ...GL, seed: 5 });
       P.r(0, -1.2, P.w, 0.5, '#4a4f5a');
@@ -280,6 +282,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.text('restoranis', 30.0, 6.7, 0.7, '#d8c890', 'italic 600 %px "Brush Script MT", "Segoe Script", Georgia, serif');
       P.text('O', 23.6, 13.6, 1.1, '#e8a04a'); P.text('R', 23.6, 12.1, 1.1, '#e8a04a'); P.text('D', 23.6, 10.6, 1.1, '#e8a04a'); P.text('I', 23.6, 9.1, 1.1, '#e8a04a');
     });
+    if (jobs.late()) yield;
     skin(W.G5, (P) => {
       P.glass(0, 3.3, P.w, P.y1, { ...GL, seed: 8, trees: 0.2 });
       P.r(0, -1.2, P.w, 3.3, '#3d4450');
@@ -290,11 +293,14 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
     {
       const w = W.G4;
       for (const [s0, s1] of [[8.6, 18.4]]) {
+        if (jobs.late()) yield;
         const sm = (s0 + s1) / 2, y = gnd(w, sm, 2.2);
         put(w, BOX(s1 - s0, 0.85, 3.0), COL.concrete, sm, y + 0.42, 2.1);
         put(w, BOX(s1 - s0 + 0.1, 0.07, 3.1), 0xdedce4, sm, y + 0.88, 2.1);
         for (let s = s0 + 0.5, k = 0; s < s1 - 0.3; s += 0.8, k++) {
+          if (jobs.late()) yield;
           for (const n of [1.2, 2.2, 3.1]) {
+            if (jobs.late()) yield;
             const flowering = (k + Math.round(n)) % 4 === 0, ss = s + (n - 2) * 0.2;
             if (!K.leafy.ok) { put(w, new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.08, 1).scale(1.1, 0.7, 1), flowering ? COL.bloom[k % 2] : COL.shrub[(k + Math.round(n * 2)) % 3], ss, y + 1.1, n, k); continue; }
             // leafy: dark juniper, and spiraea with its pink flower heads over the leaves
@@ -321,6 +327,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       for (let y = 3.6; y < 14.6; y += 1.1) P.r(P.w / 2 - 0.38, y, P.w / 2 + 0.38, y + 0.95, '#7f93a8');
       if (clock) { P.arc(P.w / 2, 16.6, 0.72, '#2a2c34'); P.arc(P.w / 2, 16.6, 0.6, '#f0ece2'); P.r(P.w / 2 - 0.03, 16.6, P.w / 2 + 0.03, 17.05, '#2a2c34'); P.r(P.w / 2, 16.57, P.w / 2 + 0.34, 16.63, '#2a2c34'); }
     };
+    if (jobs.late()) yield;
     skin(W.T0, (P) => tower(P, true), { ppm: 30 });
     skin(W.T1, (P) => tower(P, true), { ppm: 30 });
     skin(W.TE, (P) => {
@@ -357,6 +364,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       for (let f = 0; f < 4; f++) for (let x = 0.8; x + 1.3 < P.w; x += 2.3) whiteWin(P, x, 4.5 + f * 3.0, 1.3, 1.6, { bars: 1 });
       for (let x = 0.8; x + 1.5 < P.w; x += 2.6) { P.grad(x, 0.3, x + 1.6, 2.3, '#ffe9b8', '#e9c58a'); P.arc(x + 0.8, 2.3, 0.8, '#ffe9b8', Math.PI, Math.PI * 2); }
     };
+    if (jobs.late()) yield;
     skin(W.T3, (P) => render(P, 14));
     skin(W.T4, (P) => render(P, 15));
     skin(W.T5, (P) => {
@@ -373,6 +381,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.text('Laevapiletid', 7.8, 1.05, 0.38, '#f4f4fa', 'italic 700 %px Arial, sans-serif');
       P.r(13.2, 4.3, 16.6, 4.7, '#f1eff4'); P.text('Vallikraavi 2', 14.9, 4.5, 0.26, '#3a3c48', '600 %px Arial, sans-serif');
     });
+    if (jobs.late()) yield;
     // the canopy over the ISAMAA door and its lamps
     put(W.T2, BOX(11.2, 0.22, 1.5), 0x4a3a36, 6.2, 3.5, 0.75);
     for (const s of [2.7, 6.2, 9.8]) { const [x, z] = W.T2.at(s, 0.8); glow.push(new THREE.SphereGeometry(0.1, 8, 6).translate(x, W.T2.y + 3.32, z)); }
@@ -401,6 +410,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.r(x0 - 0.15, y + hh, x1 + 0.15, y + hh + 0.14, '#fbfaff');            // the thin sun shelf over each band
     };
     const proTop = (P) => { P.r(0, P.y1 - 3.1, P.w, P.y1, '#3d4252'); P.glass(0, P.y1 - 3.0, P.w, P.y1 - 0.5, { cw: 1.2, ch: 2.5, top: [150, 160, 190], bottom: [86, 98, 124], mull: '#f1f0f6', seed: 21, trees: 0 }); P.r(0, P.y1 - 0.5, P.w, P.y1, '#8e4a48'); };
+    if (jobs.late()) yield;
     skin(W.P1, (P) => {
       tiles(P);
       for (let f = 0; f < 4; f++) {
@@ -417,6 +427,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.r(0, 3.9, P.w, 4.15, '#c9c8d2');
       P.text('PROEKSPERT', 31.0, 4.85, 1.1, '#3f9fc4', '800 %px Arial, sans-serif');
     });
+    if (jobs.late()) yield;
     skin(W.P2, (P) => {
       tiles(P);
       for (let f = 0; f < 4; f++) ribbon(P, 5.4, 13.6, 5.6 + f * 3.25);
@@ -427,6 +438,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       for (let x = 0.5; x < P.w - 2; x += 2.45) P.win(x, 0.15, x + 2.2, 3.2, { frame: '#1f2128', glass: '#56677c', bars: 0, lit: on(0.35), sill: 0 });
       P.r(0, 3.9, P.w, 4.15, '#c9c8d2');
     });
+    if (jobs.late()) yield;
     skin(W.P3, (P) => {
       tiles(P);
       for (let f = 0; f < 5; f++) for (const x of [3.0, 9.5, 16.0]) P.win(x, 2.2 + f * 3.25, x + 1.5, 3.7 + f * 3.25, { frame: '#f7f6fa', glass: '#4e5a70', bars: 1, lit: on(), sill: 0 });
@@ -437,6 +449,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
 
     // ================= Vabank =================
     const VG = { cw: 1.55, ch: 1.55, top: [92, 100, 140], bottom: [44, 48, 72], mull: '#c9cbd8', trees: 0.3 };
+    if (jobs.late()) yield;
     skin(W.V1, (P) => {
       P.r(0, -1.2, P.w, P.y1, '#30323e');
       P.glass(0, 0.4, P.w, P.y1 - 0.6, { ...VG, seed: 31 });
@@ -456,6 +469,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.r(3.6, -1.2, 10.4, 3.0, '#24252d');                                   // the entrance under its canopy
       P.win(5.6, 0, 8.2, 2.5, { frame: '#1a1b20', glass: '#5a6a84', bars: 1, sill: 0, lit: 1 });
     });
+    if (jobs.late()) yield;
     skin(W.V3, (P) => {
       P.r(0, -1.2, P.w, P.y1, '#3a3c48');
       P.glass(0, 7.6, P.w, P.y1, { ...VG, seed: 34, trees: 0 });
@@ -464,7 +478,9 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.rubble(0, -1.2, 5.2, 4.2, 35);
     });
     put(W.V2, BOX(6.8, 0.3, 2.2), 0x2a2b33, 7.0, 3.1, 1.1);
+    if (jobs.late()) yield;
     for (const s of [4.0, 8.0, 12.0]) {                                       // flag poles in front of the glass grid
+      if (jobs.late()) yield;
       const [x, z] = W.V1.at(s, 1.5), y = h(x, z);
       p.add(new THREE.CylinderGeometry(0.04, 0.06, 8.5, 8), 0xe6e6ee, x, y + 4.25, z, 0);
       solids.push({ x, z, yaw: 0, hx: 0.07, hz: 0.07 });
@@ -494,6 +510,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
         P.win(x + 0.1, P.y1 - 1.75, x + 1.15, P.y1 - 1.0, { frame: '#f6f3ec', glass: '#4a5568', bars: 1, surround: 0.1, sc: TRIM, sill: 0 });   // attic lights
       }
     };
+    if (jobs.late()) yield;
     skin(W.B1, (P) => brickHouse(P, 6, 1.9, 2.85, 51, { door: 0, blind: [2] }), { ppm: 34 });
     skin(W.B2, (P) => brickHouse(P, 11, 1.6, 2.85, 61, { blind: [4, 9] }), { ppm: 34 });
     // the balcony on the statue front: slab on brackets, white iron railing, flower boxes
@@ -507,6 +524,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       for (let s = s0 + 0.3, k = 0; s < s1; s += 0.45, k++) put(w, new THREE.IcosahedronGeometry(0.2, 1), k % 3 ? COL.shrub[k % 3] : 0xf2f2f6, s, 7.75, 1.2, k);
       put(w, new THREE.CylinderGeometry(0.02, 0.02, 2.4, 6).rotateX(0.9), 0xd8d4cc, 13.0, 8.4, 1.3);        // the flag staff
     }
+    if (jobs.late()) yield;
     // the hanging sign at the street corner and the downpipe
     put(W.B2, BOX(0.08, 1.9, 1.5), 0x34343c, 0.5, 6.4, 0.95);
     put(W.B2, BOX(0.1, 1.5, 1.2), 0xe8e4dc, 0.5, 6.4, 0.95);
@@ -516,11 +534,13 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       // "Vilde ja Vine" on the sign board, both sides
       const tex = facade(1.2, 0, 1.5, 96, (P) => { P.r(0, 0, 1.2, 1.5, '#34343c'); P.text('Vilde', 0.6, 1.0, 0.32, '#f1ede4', 'italic 700 %px Georgia, serif'); P.text('ja Vine', 0.6, 0.62, 0.26, '#f1ede4', 'italic 700 %px Georgia, serif'); P.r(0.2, 0.3, 1.0, 0.33, '#f1ede4'); });
       for (const d of [-1, 1]) {
+        if (jobs.late()) yield;
         const [x, z] = W.B2.at(0.5 + d * 0.06, 0.95);
         const g = new THREE.PlaneGeometry(1.2, 1.5).rotateY(Math.atan2(W.B2.ux * d, W.B2.uz * d)).translate(x, W.B2.y + 6.4, z);
         extra.push([g, new THREE.MeshLambertMaterial({ map: tex })]);
       }
     }
+    if (jobs.late()) yield;
     // the stone step along the statue front
     put(W.B1, BOX(6.0, 0.3, 1.6), 0x9b8f8c, 11.2, gnd(W.B1, 11.2, 0.9) + 0.1, 0.9);
 
@@ -537,6 +557,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
         if (plinth < 1.6) P.win(x, 1.6, x + 1.15, 3.3, { frame: '#f3ecd6', glass: '#56647c', bars: 1, rails: 1, surround: 0.1, sc: '#d8d0c0', lit: on(0.3) });
       }
     };
+    if (jobs.late()) yield;
     skin(W.H1, (P) => greenHouse(P, 71, [1.6, 4.4, 7.4], 2.4), { ppm: 30 });
     skin(W.H2, (P) => greenHouse(P, 73, [1.2, 4.0], 1.0), { ppm: 30 });
     skin(W.H3, (P) => {
@@ -554,6 +575,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.win(1.2, 1.3, 2.5, 3.2, { frame: '#f3ecd6', glass: '#56647c', bars: 1, rails: 1, surround: 0.2, sc: CREAM, hood: 0.3 });
       P.text('3', 3.8, 2.9, 0.32, '#f1ede4');
     }, { ppm: 30 });
+    if (jobs.late()) yield;
     put(W.H1, new THREE.CylinderGeometry(0.07, 0.07, 8.4, 8), 0xa7adb6, 0.25, 4.3, 0.2);
     skin(W.L1, (P) => {
       const DB = [150, 84, 76];
@@ -570,6 +592,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       P.r(29.4, 2.3, 29.46, P.y1, '#1f1e24'); P.r(29.9, 2.3, 29.96, P.y1, '#1f1e24');
       for (let y = 2.5; y < P.y1; y += 0.3) P.r(29.4, y, 29.96, y + 0.04, '#1f1e24');
     }, { ppm: 28 });
+    if (jobs.late()) yield;
     // fence across the gap between the wooden house and no. 3
     {
       const a = WALLS.L1.b, b = WALLS.H3.a, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
@@ -577,6 +600,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       p.box(l, 2.0, 0.08, 0xc4c896, (a[0] + b[0]) / 2, y + 1.0, (a[1] + b[1]) / 2 + 0.05, Math.atan2(-dz, dx));
       for (let k = 0; k <= 5; k++) p.box(0.04, 2.0, 0.1, 0xa9ae80, a[0] + dx * k / 5, y + 1.0, a[1] + dz * k / 5 + 0.06, Math.atan2(-dz, dx));
     }
+    if (jobs.late()) yield;
     // the painted gable: a theatre stage full of people, in faded colours
     skin(W.M1, (P) => {
       const r = rnd(91);
@@ -615,7 +639,9 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
     };
     // bays square to the road on the park side, parallel bays under the tower house
     const rows = [PARK_BAYS, ...[32, 33].map((s) => PARKING.find((r) => r.seed === s))];
+    if (jobs.late()) yield;
     for (const row of rows.slice(0, 2)) {
+      if (jobs.late()) yield;
       const dx = row.b[0] - row.a[0], dz = row.b[1] - row.a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
       const depth = row.perp ? 2.5 : 1.1, back = row.back ?? depth;     // reach towards the road, and away from it
       let nx = -uz, nz = ux;
@@ -627,6 +653,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       }
       line(blues, [row.a[0] + nx * depth, row.a[1] + nz * depth], [row.b[0] + nx * depth, row.b[1] + nz * depth], 0.1);
     }
+    if (jobs.late()) yield;
     // the car park under the hill: paving, bay lines, then the asphalt bays with blue lines along the street
     K.ribbon(F, 106.5, 116, -(hw(110) + 0.4), -(hw(110) + 9.5), 'dark');
     {
@@ -636,13 +663,16 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       line(blues, T(117, -(hw(117) + 2.6)), T(128, -(hw(128) + 2.6)), 0.1);
     }
     for (const [list, hex] of [[whites, COL.white], [blues, COL.blue]]) {
+      if (jobs.late()) yield;
       const g = drapeGeometry(world, list, 0.1, 1, 1.5);
       if (g) extra.push([g, new THREE.MeshLambertMaterial({ color: hex, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7, side: THREE.DoubleSide })]);
     }
+    if (jobs.late()) yield;
     // waste containers along the back of the car park: big dark ones on wheels, a green one, a small brown one
     {
       const bins = [[1407.2, COL.bin, 1.35], [1410.4, COL.bin, 1.35], [1413.6, COL.bin, 1.35], [1416.2, COL.binBrown, 0.7], [1418.6, COL.bin, 1.35], [1421.6, COL.binGreen, 1.35]];
       for (const [x, hex, wd] of bins) {
+        if (jobs.late()) yield;
         let z = 3104.6;
         while (z > 3099 && world.surfaceAt && world.surfaceAt(x, z) === 0) z -= 0.4;
         const y = h(x, z), tall = wd > 1 ? 1.15 : 0.95;
@@ -658,6 +688,7 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       p.add(new THREE.ConeGeometry(0.24, 0.2, 4).rotateY(Math.PI / 4), COL.iron, x, y + 0.36, z, 0);
       glow.push(new THREE.SphereGeometry(0.1, 8, 6).translate(x, y + 0.05, z));
     };
+    if (jobs.late()) yield;
     for (const s of [6.5, 16.5, 26.5]) {
       const [x, z] = W.L1.at(s, 0.75);
       put(W.L1, BOX(0.05, 0.05, 0.75), COL.iron, s, 4.1, 0.4);
@@ -672,7 +703,9 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       const pos = [], uv = [];
       let run = 0;
       for (const wl of world.vectors.walls || []) {
+        if (jobs.late()) yield;
         for (let k = 0; k < wl.length - 1; k++) {
+          if (jobs.late()) yield;
           const a = wl[k], b = wl[k + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
           if (mx < 1428 || mx > 1462 || mz < 3040 || mz > 3092) continue;
           const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
@@ -701,7 +734,8 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       }
     }
 
-    K.finish();
+    if (jobs.late()) yield;
+    yield* K.finishSteps();
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); }
     if (reliefs.length) jobs.add(function* () { yield* addRelief(group, reliefs, () => jobs.late()); }, 'vallikraavi relief');      // (Toomemägi's remaster: src/world/relief.js)
     if (glow.length) {
@@ -711,13 +745,14 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe6b0 })));
     }
+    if (jobs.late()) yield;
     world.addSolids(solids);
   }
 
   return {
     update(x, z) {
       if (built || Math.hypot(x - CENTRE[0], z - CENTRE[1]) > 600) return;
-      if ([[1545, 3010], [1500, 3030], [1470, 3050], [1440, 3080], [1395, 3095]].every(([cx, cz]) => world.ready(cx, cz))) build();
+      if ([[1545, 3010], [1500, 3030], [1470, 3050], [1440, 3080], [1395, 3095]].every(([cx, cz]) => world.ready(cx, cz))) { built = true; jobs.add(build, 'vallistreet'); }
     },
   };
 }

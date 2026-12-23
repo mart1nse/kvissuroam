@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { streetKit, addHouseColours, lawnTex, KIT } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { SURFACE } from './data.js';
+import { jobs } from '../jobs.js';
 
 const SEC = '-2_-20', SX0 = -2080, SZ0 = -13600;
 const ZONE = { x0: -1834, x1: -1734, z0: -13300, z1: -13202 };    // the gardens that get lawn laid
@@ -269,7 +270,7 @@ export function createAngerja(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     skinHouses(world, group, HOUSES.map((H) => ({ sec: SEC, base: H.base, at: [H.x, H.z], r: H.r, spec: H.spec, walls: H.walls || [], name: H.name })),
       { label: 'angerja fronts', faces: () => true, shadows, debug: !!window.__skinDebug });
@@ -281,6 +282,7 @@ export function createAngerja(scene, world, { shadows = true } = {}) {
     const { box } = K;
     // thuja rows: by the garage pad, south of the greenhouses, along the brown house's garden
     const row = (a, b, n, hgt, r) => { for (let k = 0; k < n; k++) { const t = n > 1 ? k / (n - 1) : 0; K.thuja(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, hgt * (0.92 + 0.16 * ((k * 7) % 5) / 5), r, k); } };
+    if (jobs.late()) yield;
     row([-1752.5, -13265], [-1744, -13270.5], 9, 2.6, 0.45);
     row([-1752, -13250.5], [-1741.5, -13256.5], 11, 2.2, 0.42);
     row([-1733.5, -13217], [-1733.5, -13205], 10, 3.0, 0.5);
@@ -289,6 +291,7 @@ export function createAngerja(scene, world, { shadows = true } = {}) {
       const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.4));
       for (let k = 0; k <= n; k++) { const t = k / n; K.shrub(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, wd, KIT.shrub[k % 3], hgt / wd); }
     };
+    if (jobs.late()) yield;
     hedge([-1825, -13271.5], [-1809.5, -13278.5], 1.4, 0.75);
     hedge([-1818.5, -13301], [-1803, -13289.5], 1.5, 0.8);
     hedge([-1797.5, -13216], [-1790.5, -13210.5], 1.2, 0.7);
@@ -299,6 +302,7 @@ export function createAngerja(scene, world, { shadows = true } = {}) {
       K.p.add(new THREE.CylinderGeometry(w / 2, w / 2, l, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), 0xe4eef2, x, y + 0.3 + 0.6, z, yaw);
       K.p.add(new THREE.BoxGeometry(l, 0.6, w), 0xdde8ee, x, y + 0.6, z, yaw);
     };
+    if (jobs.late()) yield;
     glasshouse(-1747.5, -13265, 2.6, 4.2, 0.55);
     glasshouse(-1746, -13257, 2.4, 3.6, 0.55);
     glasshouse(-1822, -13236.5, 2.6, 5.5, 0.6);
@@ -313,23 +317,27 @@ export function createAngerja(scene, world, { shadows = true } = {}) {
       K.p.add(new THREE.BoxGeometry(2.8, 0.1, 0.1), 0x7a5a44, sx, sy + 2.2, sz, 0);
       for (const s of [-0.5, 0.5]) K.p.add(new THREE.BoxGeometry(0.45, 0.05, 0.2), 0x3a8ad0, sx + s, sy + 0.5, sz, 0);
     }
+    if (jobs.late()) yield;
     // wood stacks against the shed and the long building, compost bins, a washing line
     for (const [x, z, l, yaw] of [[-1771.2, -13236.6, 3.2, 0.6], [-1752.5, -13232.7, 4.0, 0.6], [-1815.5, -13212.5, 2.6, 0.55]]) {
+      if (jobs.late()) yield;
       box(x, z, l, 1.3, 0.6, 0xb08868, yaw);
       for (let k = 0; k < 7; k++) K.p.add(new THREE.BoxGeometry(l, 0.05, 0.62), 0x8a6650, x, K.h(x, z) + 0.12 + k * 0.18, z, yaw);
       box(x, z, l + 0.3, 0.06, 0.9, 0x5a5c66, yaw, 1.35);
     }
     for (const [x, z] of [[-1823.5, -13218.5], [-1744.5, -13248.5]]) { box(x, z, 1.1, 0.9, 1.1, 0x4f6a48, 0.5); box(x + 1.3, z - 0.8, 1.1, 0.9, 1.1, 0x5a7650, 0.5); }
+    if (jobs.late()) yield;
     {
       const a = [-1813, -13247.5], b = [-1806.5, -13243.5];
       for (const q of [a, b]) { box(q[0], q[1], 0.08, 1.9, 0.08, 0xd4d2da); box(q[0], q[1], 0.9, 0.06, 0.06, 0xd4d2da, 0.55, 1.85); }
       const ya = K.h(...a) + 1.8, yb = K.h(...b) + 1.8, l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (const o of [-0.3, 0, 0.3]) K.p.add(new THREE.BoxGeometry(l, 0.015, 0.015), 0xf2f0f6, (a[0] + b[0]) / 2 + o * 0.53, (ya + yb) / 2, (a[1] + b[1]) / 2 + o * 0.85, Math.atan2(-(b[1] - a[1]), b[0] - a[0]));
     }
+    if (jobs.late()) yield;
     // the white house's wooden deck and the yellow house's porch steps
     box(-1756.5, -13281.2, 4.5, 0.3, 3.0, 0xc89a70, 0.0);
     box(-1774.6, -13274.0, 1.6, 0.35, 1.0, 0xb8b6be, 0.38);
-    K.finish();
+    yield* K.finishSteps();
   }
 
   return {
@@ -337,7 +345,7 @@ export function createAngerja(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
-      if ([[ZONE.x0, ZONE.z0], [ZONE.x1, ZONE.z1], [ZONE.x0, ZONE.z1], [ZONE.x1, ZONE.z0]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[ZONE.x0, ZONE.z0], [ZONE.x1, ZONE.z1], [ZONE.x0, ZONE.z1], [ZONE.x1, ZONE.z0]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'angerja'); }
     },
   };
 }

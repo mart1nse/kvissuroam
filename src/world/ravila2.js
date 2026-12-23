@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { RV } from './ravila.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /raviladebug/.test(location.search);
 const S18 = ['1_8', -160, 4320], S08 = ['0_8', -800, 4320], S07 = ['0_7', -800, 3680];
@@ -104,7 +105,7 @@ export function createRavila2(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(430, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const houses = HOUSES.map(([name, sec, base, at, r, , , pick, paint]) => ({
       name, sec: sec[0], base, at, r, pick, spec: { kind: 'plaster', wall: [236, 236, 232] },
@@ -117,7 +118,7 @@ export function createRavila2(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
-      if ([L(296, -52), L(450, -74), L(512, 72)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(296, -52), L(450, -74), L(512, 72)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'ravila2'); }
     },
   };
 }

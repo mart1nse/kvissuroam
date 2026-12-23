@@ -271,7 +271,7 @@ export function createTennis(world, group) {
     }
 
     yield;
-    const m = p.mesh(solidMat);
+    const m = yield* p.meshSteps(solidMat);
     if (m) { m.castShadow = m.receiveShadow = true; group.add(m); }
 
     yield;

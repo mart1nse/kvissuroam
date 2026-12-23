@@ -265,7 +265,7 @@ export function createRaadiStart(scene, world, { shadows = true } = {}) {
     geo.computeVertexNormals();
     group.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide })));
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

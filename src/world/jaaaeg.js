@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { addHouseColours, leafyPlants } from './streetkit.js';
 import { Parts, BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const A = [-1930.1, -13218.8], ROT = Math.atan2(-9.1, 21.5), C = Math.cos(ROT), S = Math.sin(ROT);
 const at = (e, n) => [A[0] + e * C + n * S, A[1] + e * S - n * C];
@@ -233,7 +234,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     let Y0 = 0;
     for (const n of [6, 16, 26, 36]) Y0 += world.heightAt(...at(26, n)) / 4;
@@ -279,6 +280,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       m.receiveShadow = true;
       pictures.push(m);
     };
+    if (jobs.late()) yield;
     // tiled surfaces in space: a quad a -> b (u) and a -> d (v), points (e, y, n)
     const TEX = { solar: [solarTex(), [1.05, 1.75]], rib: [ribTex(), [0.36, 1]] }, quads = {};
     for (const k of Object.keys(TEX)) quads[k] = { pos: [], uv: [] };
@@ -288,6 +290,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       const u = P[1].distanceTo(P[0]) / tu, v = P[2].distanceTo(P[0]) / tv;
       for (const [q, uu, vv] of [[P[0], 0, 0], [P[1], u, 0], [c, u, v], [P[0], 0, 0], [c, u, v], [P[2], 0, v]]) { Q.pos.push(q.x, q.y, q.z); Q.uv.push(uu, vv); }
     };
+    if (jobs.late()) yield;
     const GLASS = glassTex(), GLASS_DARK = glassTex('#3a3d44');
     // a band of windows: panes side by side in one frame
     const windows = (Wl, s0, s1, y0, y1, panes, { frame = 0xe4e3df, tex = GLASS, off = 0.05 } = {}) => {
@@ -302,6 +305,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       for (const [a, b, c, d] of [[e0 - 0.03, e1 + 0.03, n0 - 0.03, n0 + 0.28], [e0 - 0.03, e1 + 0.03, n1 - 0.28, n1 + 0.03], [e0 - 0.03, e0 + 0.28, n0, n1], [e1 - 0.28, e1 + 0.03, n0, n1]]) box(a, b, c, d, top, top + 0.04, COL.cap);
     };
 
+    if (jobs.late()) yield;
     // ================= the hall =================
     block(0, HW, 0, HL, HALL, COL.white);
     box(-2.4, 0, 26.4, 35.4, -3.5, HALL - 1.0, COL.white);                         // the stair tower on the garden side
@@ -310,6 +314,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
     // the long wall to the car park and the north end: grey facets
     picture(WE, facetTex(5, 9, 3), 0, HL, -0.6, HALL, 0.03);
     picture(WN, facetTex(8, 5, 3), 0, HW, 0, HALL, 0.03);
+    if (jobs.late()) yield;
     // three banners
     const banners = [bannerTex(3), bannerTex(11), bannerTex(17)];
     [16, 24.7, 33.2].forEach((s, k) => {
@@ -319,6 +324,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
     // the white end wall: the mark, four small windows, the goods canopy and dock
     picture(WS, logoTex(), 14.3, 21.9, 4.75, 10.1, 0.035, { clear: true });
     for (const s of [2.2, 5.9, 9.6, 13.2]) windows(WS, s - 0.4, s + 0.4, 4.6, 6.3, 1, { frame: 0xdddcd8 });
+    if (jobs.late()) yield;
     {
       const d = 2.6, y = gy(9, -1.5);              // the yard in front of the dock
       wbox(WS, 0.8, 17.2, y + 3.0, y + 3.22, 0, d, 0x8b8b8d);                     // canopy
@@ -332,6 +338,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       wbar(WS, [13.6, y + 1.95, d - 0.06], [19.8, y + 1.0, d - 0.06], 0.05, COL.metal);      // the ramp's rail
       for (const [s, yy] of [[13.6, 0.95], [16.7, 0.48], [19.8, 0]]) wbar(WS, [s, y + yy, d - 0.06], [s, y + yy + 1.0, d - 0.06], 0.05, COL.metal);
     }
+    if (jobs.late()) yield;
     // the side door at the corner of the long wall: glass, a small canopy, two steps
     wbox(WE, 0.7, 4.3, 2.75, 2.93, 0, 1.9, 0x8b8b8d);
     wbox(WE, 0.6, 4.4, -0.6, 0.34, 0, 1.7, COL.concrete); wbox(WE, 0.4, 4.6, -0.6, 0.17, 1.7, 2.05, COL.concrete);
@@ -339,6 +346,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
     for (const s of [0.8, 4.2]) wbar(WE, [s, 0.34, 1.75], [s, 2.75, 1.75], 0.08, COL.metal);
     // a narrow light slot high on the north end, and the garden side: white, a few windows
     for (const s of [7.3, 8.8, 10.3]) windows(WN, s - 0.2, s + 0.2, 6.9, 10.1, 1, { frame: 0x5d5e62, tex: GLASS_DARK });
+    if (jobs.late()) yield;
     for (const s of [3.5, 9.5, 20, 26, 32, 38]) windows(WW, s - 0.6, s + 0.6, 5.2, 6.9, 1, { frame: 0xdddcd8 });
     for (const s of [20, 26, 32, 38]) windows(WW, s - 0.6, s + 0.6, 1.4, 3.1, 1, { frame: 0xdddcd8 });
 
@@ -354,6 +362,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       box(18.6, 21.4, 1.6, 3.4, R, R + 1.05, 0xb1b4ba); box(1.6, 3.4, 1.6, 4.4, R, R + 0.8, 0xb1b4ba);
     }
 
+    if (jobs.late()) yield;
     // ================= the entrance block and the wing to the lake =================
     block(10.5, 19.4, HL - 0.3, 55.3, ENT, COL.grey);
     block(-2.4, 10.5, HL - 0.3, 65.9, WING, 0xa2a1a2);
@@ -379,6 +388,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       for (let k = 0; k < 7; k++) { const s = 6.6 + k * 1.22; wbar(WX, [s, 3.27, 3.15], [s + 0.9, 4.75, 0.04], 0.09, 0xf1f0ec); }
       wbox(WX, 0.9, 1.5, 2.2, 2.5, 0.03, 0.3, 0xe8e8ea);                           // a lamp by the oval
     }
+    if (jobs.late()) yield;
     // the wing: bands of glass towards the lake and the square, a door on the square
     windows(WL, 0.8, 12.1, 5.0, 6.7, 9, { frame: 0x77787b });
     windows(WL, 0.8, 7.4, 1.2, 3.0, 5, { frame: 0x77787b });
@@ -388,6 +398,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
     windows(WLW, 1.0, 23.6, 5.0, 6.7, 16, { frame: 0x77787b });
     windows(WLW, 1.0, 23.6, 1.2, 3.0, 16, { frame: 0x77787b });
     for (const [e, n] of [[1, 46], [5, 52], [7.5, 60]]) box(e - 0.7, e + 0.7, n - 0.6, n + 0.6, WING - 0.24, WING + 0.3, 0xcfd1d5);
+    if (jobs.late()) yield;
     box(12.5, 14.5, 44, 46, ENT - 0.24, ENT + 0.5, 0xb1b4ba);
 
     // ================= in front: the stone bed, boulders, grasses, lamps, the flag =================
@@ -399,6 +410,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       box(HW, HW + 2.5, 5.2, HL, -0.5, 0.12, 0x9c8f88);
       const tones = [0xb7a59c, 0xa9a29c, 0xc2b0a4, 0x9a9390, 0xb39a90];
       for (let n = 5.5; n < HL; n += 0.62) {
+        if (jobs.late()) yield;
         rock(HW + 0.3 + r() * 0.3, n, 0.3 + r() * 0.2, tones[Math.floor(r() * 5)], 0.85);
         rock(HW + 1.1 + r() * 0.4, n + 0.3, 0.24 + r() * 0.14, tones[Math.floor(r() * 5)]);
         rock(HW + 2.0 + r() * 0.4, n + 0.1, 0.16 + r() * 0.12, tones[Math.floor(r() * 5)]);
@@ -411,6 +423,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       for (const [e, n] of [[30.5, 81], [35, 84.5], [27, 88]]) rock(e, n, 0.55, 0xb9b3ab, 0.75);       // on the lawn by the lake
       // a globe lamp at each end of the long wall
       for (const [e, n] of [[27.1, 8.5], [25.2, 45.2]]) {
+        if (jobs.late()) yield;
         const y = gy(e, n);
         add(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 10).translate(e, y + 1.8, -n), 0x8e9197);
         add(new THREE.SphereGeometry(0.24, 14, 10).translate(e, y + 3.75, -n), COL.lamp, glow);
@@ -427,12 +440,14 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       // tufts of grass in the bed between the paving and the square
       const leafy = leafyPlants(group, shadows);
       for (const [e, n, s] of [[26.4, 42.5, 1], [27.6, 46.5, 1.2], [26.0, 50.2, 0.9], [27.2, 58.6, 1.1], [29.0, 57.4, 0.9], [26.6, 3.0, 1], [29.2, 44.0, 0.8]]) {
+        if (jobs.late()) yield;
         const [x, z] = at(e, n), y = world.heightAt(x, z);
         if (leafy.ok) leafy.bush(x, y - 0.05, z, 0.9 * s, 1.0 * s, e, [1.25, 1.2, 0.8]);
         else add(new THREE.ConeGeometry(0.4 * s, 0.9 * s, 7).translate(e, y - Y0 + 0.45 * s, -n), 0xa9c27a);
       }
       leafy.finish();
     }
+    if (jobs.late()) yield;
     solid(21.6, 48.2, 2.3, 4.6);            // the terrace
     solid(25.0, 2.5, 1.0, 2.1);             // the side door's steps
     solid(8.6, -1.3, 7.4, 1.3); solid(16.7, -1.3, 3.1, 1.3);       // the dock and its ramp
@@ -447,6 +462,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       windows(WJ, 4.5, 5.15, 3.3, 5.7, 1, pane);
       // the long low part: seven windows with flower boxes, the sign at the far end
       for (let k = 0; k < 7; k++) {
+        if (jobs.late()) yield;
         const s = 11.5 + k * 1.55;
         windows(WJ, s - 0.5, s + 0.5, 1.1, 2.15, 1, pane);
         wbox(WJ, s - 0.55, s + 0.55, 0.86, 1.02, 0.05, 0.3, 0x5a4a3c);                                  // flower boxes
@@ -515,6 +531,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       };
     };
     const post = (x, z, h = 1.0) => wood.add(new THREE.CylinderGeometry(0.07, 0.07, h + 0.9, 8), 0x7c7f86, x, PIER_Y + (h - 0.9) / 2, z, 0);
+    if (jobs.late()) yield;
     {
       // the long pier past the centre, with its bathing platform on the south side
       const [dx, dz] = unit(BIG.shore, BIG.end), land = [BIG.shore[0] - dx * BIG.land, BIG.shore[1] - dz * BIG.land];
@@ -535,6 +552,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       // a ladder into the water
       for (const o of [-0.25, 0.25]) wood.add(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 6), 0xc9ccd2, c[0] + dx * o + qx * (P.lat1 + 0.06), PIER_Y + 0.1, c[1] + dz * o + qz * (P.lat1 + 0.06), 0);
     }
+    if (jobs.late()) yield;
     {
       // the short pier north of the Järve building: a concrete landing at the end of the road, then the pontoon
       const [lx, lz] = unit(SMALL.from, SMALL.shore), [dx, dz] = unit(SMALL.shore, SMALL.end);
@@ -543,6 +561,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       const R = ribbon(start, SMALL.end, PIER_HW, 3.0, level);
       for (let s = 8; s < R.len; s += 12) for (const side of [-1, 1]) post(start[0] + dx * s - dz * side * (PIER_HW + 0.1), start[1] + dz * s + dx * side * (PIER_HW + 0.1), 0.5);
     }
+    if (jobs.late()) yield;
     world.decks.push(...decks);
 
     // ================= the car park's lines =================
@@ -556,6 +575,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       }
     };
     const fr = (kind, a, b, w) => stripe(kind, at(...a), at(...b), w);       // the same between two points of the hall's frame
+    if (jobs.late()) yield;
     {
       // the double row down the middle: a spine with bays on both sides
       stripe('white', [MID.x, MID.z0], [MID.x, MID.z0 - BAY * MID.count]);
@@ -576,7 +596,9 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       fr('yellow', [29.4, 5], [29.4, 41]);
       stripe('yellow', [MID.x - MID.len - 1.2, MID.z0 + 1.6], [MID.x + MID.len + 1.2, MID.z0 + 1.6]);       // across the south end of the rows
     }
+    if (jobs.late()) yield;
     for (const [kind, hex] of [['white', 0xf3f1f7], ['yellow', 0xe9c53a]]) {
+      if (jobs.late()) yield;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(paint[kind], 3));
       const nor = new Float32Array(paint[kind].length);
@@ -587,8 +609,10 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       group.add(m);
     }
 
+    if (jobs.late()) yield;
     // ---- assemble
     for (const k of Object.keys(quads)) {
+      if (jobs.late()) yield;
       const Q = quads[k];
       if (!Q.pos.length) continue;
       const g = new THREE.BufferGeometry();
@@ -599,14 +623,16 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       mesh.receiveShadow = true;
       loc.add(mesh);
     }
+    if (jobs.late()) yield;
     for (const m of pictures) loc.add(m);
-    const body = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const body = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     body.castShadow = shadows; body.receiveShadow = true;
     loc.add(body);
-    const lamps = glow.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xfff2cc, emissiveIntensity: 0.55 }));
+    const lamps = yield* glow.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xfff2cc, emissiveIntensity: 0.55 }));
     if (lamps) loc.add(lamps);
     {
       for (const [T, mat] of [[plank, { map: plankTex() }], [slabTop, { color: COL.concrete }]]) {
+        if (jobs.late()) yield;
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(T.uv, 2));
@@ -615,10 +641,11 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
         m.receiveShadow = true;
         group.add(m);
       }
-      const w = wood.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+      const w = yield* wood.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
       w.castShadow = shadows; w.receiveShadow = true;
       group.add(w);
     }
+    if (jobs.late()) yield;
     world.addSolids(solids);
   }
 
@@ -627,7 +654,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       if (built || !car) return;
       const c = at(15, 55);
       if (Math.hypot(car.x - c[0], car.z - c[1]) > 520) return;
-      if ([[0, 0], [23, 41], [-3, 66], [54, 74], [47, 94]].every((q) => world.ready(...at(q[0], q[1]))) && world.ready(...BIG.end) && world.ready(...SMALL.end)) build();
+      if ([[0, 0], [23, 41], [-3, 66], [54, 74], [47, 94]].every((q) => world.ready(...at(q[0], q[1]))) && world.ready(...BIG.end) && world.ready(...SMALL.end)) { built = true; jobs.add(build, 'jaaaeg'); }
     },
   };
 }

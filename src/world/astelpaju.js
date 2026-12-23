@@ -266,7 +266,7 @@ export function createAstelpaju(scene, world, { shadows = true } = {}) {
       p.add(new THREE.BoxGeometry(0.03, 1.2, 0.9), c1, x, h(x, z) + 6.0, z + 0.5);
     });
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

@@ -198,7 +198,7 @@ export function levelEmajoeWall(world) {
   }));
   const xs = segs.flat().map((p) => p[0]), zs = segs.flat().map((p) => p[1]);
   const box = [Math.min(...xs) - 6, Math.min(...zs) - 6, Math.max(...xs) + 6, Math.max(...zs) + 6];
-  world.onSectorLoad((s) => {
+  world.onSectorGround((s) => {
     const H = s.H;
     if (!H) return;
     const span = (hn - 1) * res;
@@ -262,14 +262,14 @@ export function createEmajoe(world, group) {
         x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z);
       }
     }
-    const hint = Math.round((KERB.i0 + KERB.i1) / 2);
+    const hint = Math.round((KERB.i0 + KERB.i1) / 2), near = { d: Infinity, d2: Infinity, i: -1, t: 0 };
     world.addBump({
       x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1,
       at(x, z) {
-        const n = track.nearest(x, z, hint), t = n.i + n.t;
+        const n = track.nearest(x, z, hint, Infinity, near), t = n.i + n.t;
         if (n.i < 0 || t <= KERB.i0 || t >= KERB.i1) return 0;
-        const [tx, tz] = track.tan[n.i], P = track.P[n.i];
-        return kerbProfile(t, (x - P[0]) * -tz + (z - P[1]) * tx - kerbFace(t));
+        const v = track.tan[n.i], P = track.P[n.i];
+        return kerbProfile(t, (x - P[0]) * -v[1] + (z - P[1]) * v[0] - kerbFace(t));
       },
       // the grass bank behind the pavement, down to the river's ground, drawn by the ground tiles in their own
       // look (grass, the richer look's litter): it was flat quads of one green, a band beside the pavers that
@@ -710,7 +710,7 @@ export function createEmajoe(world, group) {
     }
 
     yield;
-    const m = p.mesh(solidMat);
+    const m = yield* p.meshSteps(solidMat);
     if (m) { m.castShadow = m.receiveShadow = true; group.add(m); }
     // the shelter can be smashed: its glass bursts and its frame bends (src/world/shelter.js)
     const panes = glass.map(([[x, z], w, yaw, y, H]) => {

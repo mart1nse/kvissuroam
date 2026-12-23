@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { Parts, BOX } from '../race/landmarks.js';
 import { setHouseColours } from './streetkit.js';
+import { jobs } from '../jobs.js';
 
 // the four walls from the LOD2 model (game x, z): north along Kuperjanovi, west towards the junction
 const N = [[899.7, 3280.15], [871.45, 3286.2]];
@@ -61,7 +62,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const p = new Parts();
     const y0 = BASE;
@@ -74,6 +75,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
     };
     const body = outline(0);
     prism(outline(0.02).pts, -0.8, 0.45, COL.groundDark);          // plinth
+    if (jobs.late()) yield;
     prism(outline(0.01).pts, 0.45, FLOORS[1], COL.ground);          // the dark ground floor
     prism(body.pts, FLOORS[1] - 0.02, EAVE, COL.render);
     prism(outline(0.06).pts, FLOORS[1] - 0.06, FLOORS[1] + 0.1, COL.ledge);
@@ -93,6 +95,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
       // wind every face outwards (up)
       const P = g.attributes.position.array;
       for (let t = 0; t < P.length; t += 9) {
+        if (jobs.late()) yield;
         const ux = P[t + 3] - P[t], uy = P[t + 4] - P[t + 1], uz = P[t + 5] - P[t + 2], vx = P[t + 6] - P[t], vy = P[t + 7] - P[t + 1], vz = P[t + 8] - P[t + 2];
         if (uz * vx - ux * vz >= 0) continue;                       // y of the cross product is up already
         for (let q = 0; q < 3; q++) { const s = P[t + 3 + q]; P[t + 3 + q] = P[t + 6 + q]; P[t + 6 + q] = s; }
@@ -146,6 +149,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
     };
     const pipe = (F, s) => { const [x, z] = F.at(s, 0.12); p.add(new THREE.CylinderGeometry(0.06, 0.06, EAVE - 0.2, 8), COL.pipe, x, y0 + EAVE / 2, z); };
 
+    if (jobs.late()) yield;
     // ---- the junction side (west face)
     for (const f of [1, 2]) balcony(FW, 0.15, 3.05, f);
     pipe(FW, 3.35);
@@ -159,6 +163,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
     shop(FW, 3.9, 6.2); door(FW, 7.35, 8.35); shop(FW, 9.2, 10.6);
     porthole(FW, 1.6, 10.7); porthole(FW, 5.9, 10.7);
     for (const s of [3.4, 9.9]) slab(FW, s - 0.18, s + 0.18, 10.55, 10.91, 0.02, 0.04, COL.mullion);
+    if (jobs.late()) yield;
     win(FW, 7.3, 8.4, 9.9, 11.3, 2);
 
     // ---- along Kuperjanovi (north face)
@@ -167,6 +172,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
     pipe(FN, 3.15);
     door(FN, 0.6, 1.5, COL.clad);
     for (let s = 3.7, k = 0; s < LN - 1.6; s += 3.05, k++) {
+      if (jobs.late()) yield;
       const wide = k % 2 === 0, w = wide ? 2.2 : 1.4;
       for (const f of [1, 2]) win(FN, s, s + w, FLOORS[f] + 0.85, FLOORS[f] + 2.4, wide ? 3 : 2);
       if (k % 3 === 1) porthole(FN, s + w / 2, 10.7); else win(FN, s + (w - 1.1) / 2, s + (w + 1.1) / 2, 9.9, 11.3, 2);
@@ -174,6 +180,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
       if (k % 3 === 2) pipe(FN, s + w + 0.4);
     }
 
+    if (jobs.late()) yield;
     // ---- the corner bay: curved window bands on the first and second floors, ledges, the shop door below
     {
       const { O, a0, da } = body;
@@ -181,8 +188,10 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
       const tang = (a) => Math.atan2(-Math.cos(a), -Math.sin(a));     // yaw so that local x runs along the arc
       const n = 7, m = 0.12;
       for (const f of [1, 2]) {
+        if (jobs.late()) yield;
         const y = FLOORS[f], ya = y + 0.75, yb = y + 2.5;
         for (let k = 0; k < n; k++) {
+          if (jobs.late()) yield;
           const a = a0 + da * (k + 0.5) / n, w = Math.abs(da) * R / n;
           const [x, z] = at(a, R + 0.04);
           p.box(w - m, yb - ya, 0.05, COL.glass, x, y0 + (ya + yb) / 2, z, tang(a));
@@ -195,6 +204,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
         }
         // the white ledges under and over the band
         for (const [yy, out] of [[ya - 0.1, 0.22], [yb + 0.1, 0.16]]) {
+          if (jobs.late()) yield;
           for (let k = 0; k < 16; k++) {
             const a = a0 + da * (k + 0.5) / 16, w = Math.abs(da) * (R + out / 2) / 16 + 0.04;
             const [x, z] = at(a, R + out / 2);
@@ -219,11 +229,13 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
       }
     }
 
+    if (jobs.late()) yield;
     // ---- skylights and chimneys on the roof
     {
       const { pts } = outline(-1.6);
       const ne = pts[0], se = pts[pts.length - 1];
       for (let k = 1; k <= 4; k++) {
+        if (jobs.late()) yield;
         const t = k / 5, x = N[1][0] + (N[0][0] - N[1][0]) * t, z = N[1][1] + (N[0][1] - N[1][1]) * t;
         const [ox, oz] = [x - body.nN[0] * 1.4, z - body.nN[1] * 1.4];
         p.add(BOX(0.8, 0.12, 1.0).rotateX(-0.45), COL.skylight, ox, y0 + EAVE + 0.95, oz, FN.yaw);
@@ -231,7 +243,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
       for (const [x, z] of [[ne[0] - 6, ne[1] + 4], [se[0] - 9, se[1] - 3]]) p.box(0.7, 1.4, 0.7, COL.chimney, x, y0 + RIDGE + 0.4, z, FN.yaw);
     }
 
-    const mesh = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const mesh = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
   }
 
@@ -239,7 +251,7 @@ export function createKuperjanovi(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
-      if ([N[0], N[1], S[0], S[1]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([N[0], N[1], S[0], S[1]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'kuperjanovi'); }
     },
   };
 }

@@ -160,10 +160,12 @@ export function kaluriVectors(vectors) {
 // ---------------------------------------------------------------- ground pictures (small, tiled)
 function rng(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 // asphalt: fine speckle on a base tone, a few darker blotches and (old) hair cracks
-function asphaltTex(base, seed, old) {
+// (in steps: a picture was up to 29 ms in one go)
+function* asphaltTex(base, seed, old) {
   const N = paintScale() < 1 ? 256 : 512;
-  return canvasTex(N, N, (g, w) => {
-    const r = rng(seed), k = w / 512;
+  let g = null;
+  const tex = canvasTex(N, N, (c) => { g = c; }), w = N, r = rng(seed), k = w / 512;
+  {
     g.fillStyle = `rgb(${base.join(',')})`; g.fillRect(0, 0, w, w);
     for (let i = 0; i < 26; i++) {                                  // soft blotches, wrapped round the edges
       const x = r() * w, y = r() * w, rad = (30 + r() * 80) * k, dark = r() < 0.6;
@@ -174,16 +176,13 @@ function asphaltTex(base, seed, old) {
         g.fillStyle = gr; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
       }
     }
-    // (the 26 000 grains go on in one piece: drawn one by one they were most of the 0.17 s the car park took)
-    const sh = pixelSheet(g, 0, 0, w, w);
-    for (let i = 0; i < 26000 * k * k; i++) {
-      const v = 1 + (r() - 0.5) * (old ? 0.5 : 0.36);
-      const cr = Math.max(0, Math.min(255, base[0] * v)) | 0, cg = Math.max(0, Math.min(255, base[1] * v)) | 0, cb = Math.max(0, Math.min(255, base[2] * v)) | 0;
-      const x = r() * w, y = r() * w, sw = 1 + r() * 1.6, sv = 1 + r() * 1.6;
-      if (sh) sh.add(x, y, x + sw, y + sv, cr, cg, cb);
-      else { g.fillStyle = `rgb(${cr},${cg},${cb})`; g.fillRect(x, y, sw, sv); }
-    }
-    if (sh) sh.lay();
+    yield 'frame';
+    // (the 26 000 grains go on in two sheets: drawn one by one they were most of the 0.17 s the car park took. No stop
+    // between a sheet's first grain and its `lay`: all sheets share one list of numbers)
+    grains(g, w, base, r, old, 13000 * k * k);
+    yield 'frame';
+    grains(g, w, base, r, old, 13000 * k * k);
+    yield;
     if (old) {
       g.strokeStyle = 'rgba(52,48,60,0.5)'; g.lineWidth = Math.max(1, 1.3 * k);
       for (let i = 0; i < 7; i++) {
@@ -193,7 +192,19 @@ function asphaltTex(base, seed, old) {
         g.stroke();
       }
     }
-  });
+  }
+  return tex;
+}
+function grains(g, w, base, r, old, n) {
+  const sh = pixelSheet(g, 0, 0, w, w), b0 = base[0], b1 = base[1], b2 = base[2], far = old ? 0.5 : 0.36;
+  for (let i = 0; i < n; i++) {
+    const v = 1 + (r() - 0.5) * far;
+    const cr = Math.max(0, Math.min(255, b0 * v)) | 0, cg = Math.max(0, Math.min(255, b1 * v)) | 0, cb = Math.max(0, Math.min(255, b2 * v)) | 0;
+    const x = r() * w, y = r() * w, sw = 1 + r() * 1.6, sv = 1 + r() * 1.6;
+    if (sh) sh.add(x, y, x + sw, y + sv, cr, cg, cb);
+    else { g.fillStyle = `rgb(${cr},${cg},${cb})`; g.fillRect(x, y, sw, sv); }
+  }
+  if (sh) sh.lay();
 }
 // fieldstone cobbles: rounded stones of many greys, browns and dull reds in dark joints; one tile is 1.7 m
 function cobbleTex() {
@@ -335,11 +346,11 @@ export function createKaluri(scene, world, { shadows = true } = {}) {
     // ---- textured ground: one mesh for each picture
     const layers = {};
     const layer = (name, map, tile, lift, order) => (layers[name] = { map, tile, lift, order, pos: [], uv: [] });
-    layer('park', asphaltTex([158, 154, 168], 3, true), 6, 0.04, -3);
+    layer('park', yield* asphaltTex([158, 154, 168], 3, true), 6, 0.04, -3);
     yield;
-    layer('lane', asphaltTex([108, 106, 120], 9, false), 5, 0.045, -3.5);
+    layer('lane', yield* asphaltTex([108, 106, 120], 9, false), 5, 0.045, -3.5);
     yield;
-    layer('patch', asphaltTex([138, 135, 149], 21, false), 5, 0.045, -3.5);
+    layer('patch', yield* asphaltTex([138, 135, 149], 21, false), 5, 0.045, -3.5);
     yield;
     layer('cobble', cobbleTex(), 1.7, 0.05, -4);
     layer('red', paverTex([216, 150, 136], 5), 1.6, 0.05, -4);
@@ -589,7 +600,7 @@ export function createKaluri(scene, world, { shadows = true } = {}) {
     }
     yield;
     leafy.finish();
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; group.add(m); }
   }
 

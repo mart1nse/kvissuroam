@@ -9,6 +9,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit } from './handbuilt.js';
 import { RV } from './ravila.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /raviladebug/.test(location.search);
 const S07 = ['0_7', -800, 3680];
@@ -85,7 +86,7 @@ export function createRavila3(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(700, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const houses = [
       ...HOUSES.map(([name, base, at, r, , , pick, spec]) => ({ name, sec: S07[0], base, at, r, pick, spec })),
@@ -93,19 +94,20 @@ export function createRavila3(scene, world, { shadows = true } = {}) {
         walls: [{ near: [0, 0], within: 1e9, only: (P, W) => coop(P, W) }] },
     ];
     skinHouses(world, group, houses, { label: 'ravila3 fronts', shadows, ppm: 10, far: 5, faces: (W) => W.len > 5, debug: DEBUG });
+    if (jobs.late()) yield;
     const A = areaKit(world, group, { shadows });
     for (const [s0, s1, kind] of FRONTS) {
       if (kind === 'hedge') A.hedge([L(s0, VF), L(s1, VF)], 1.6, 0.8);
       else A.picket([L(s0, VF), L(s1, VF)], 1.5, [60, 54, 50]);
     }
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([L(600, 0), L(770, -66), L(750, 20)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(600, 0), L(770, -66), L(750, 20)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'ravila3'); }
     },
   };
 }

@@ -1553,7 +1553,7 @@ function waterMirrorFrame(busy) {
   waterMirror.held = waterHeld;
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
-  waterMirror.frame(scene, camera, water.group.children, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
+  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
 }
 function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
@@ -4393,6 +4393,7 @@ function place(pose, keep = false) {
   const moved = Math.hypot(car.x - pose.x, car.z - pose.z);
   placedAt = performance.now();
   drawnSincePlaced = 0;
+  if (moved > 400) jobs.finishPlaces();            // (while the squares under them are still there)
   if (!keep) fixBonnet(car);
   resetCar(car, { ...pose, y: pose.y ?? world.heightAt(pose.x, pose.z) });
   lane?.placed(pose.x, pose.z);                     // (onto the start lane's road, by R or the map: it passes through the others to the line)
@@ -4820,11 +4821,13 @@ function aheadFind(x, z, objs = null, R = AHEAD_R) {
       if (objs && !aheadSeen.has(o)) { aheadSeen.add(o); objs.push(o); }
       for (const m of [o.material].flat()) {
         if (!m) continue;
-        for (const v of Object.values(m)) {
-          if (!v?.isTexture || v.isRenderTargetTexture || v.isVideoTexture || texs.has(v) || warmer.onCard(v)) continue;
+        const look = (v) => {
+          if (!v?.isTexture || v.isRenderTargetTexture || v.isVideoTexture || texs.has(v) || warmer.onCard(v)) return;
           const im = v.image;
           if (im && im.complete !== false && (im.width || im.naturalWidth) > 0) texs.set(v, o);
-        }
+        };
+        for (const v of Object.values(m)) look(v);
+        if (m.isShaderMaterial) for (const k in m.uniforms) look(m.uniforms[k]?.value);   // (a shader's own pictures)
       }
       const g = o.geometry;
       if (g && !aheadGeo.has(g)) {
@@ -6200,7 +6203,8 @@ function frame(ts) {
         // (a Tallinn place's colours go pastel while its own work runs, src/world/pastel.js; the velodrome is
         // tuned by hand in its own right)
         pastel.on = !TARTU && P !== velodroom && P !== linnahallGate;
-        try { warmer.scope(() => P.update(placeCar)); } finally { pastel.on = false; }
+        jobs.place = true;                               // (what it queues is done before the car is put across the map: finishPlaces)
+        try { warmer.scope(() => P.update(placeCar)); } finally { pastel.on = jobs.place = false; }
         if (jobs.live && performance.now() - b0 > 6) { placeAt = (placeAt + k + 1) % PLACES.length; jobs.rest(); break; }
       }
     }

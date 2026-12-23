@@ -30,6 +30,21 @@ export function cardOnly(geo, { index = true } = {}) {
 // card, in the first drawing that used it (22 Dec 2026, Pärnu's optimization). The attribute has three figures, so no program
 // knows (three.js makes another one for a colour of four).
 export const bytes3 = (list) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(list, 4), 3, 0, true);
+// The same for pieces nobody has looked at one by one (the merged boxes and tubes of Tartu's hand-made places, `Parts` in
+// src/race/landmarks.js): let go as each list is sent, its bounds worked out then, unless the piece says by then that it is
+// read or bent later (`geo.userData.keep`, a shelter's frame, or corners marked as written again).
+export function cardOnlyLater(geo) {
+  if (!on || !geo?.attributes?.position) return geo;
+  const pos = geo.attributes.position, stays = () => geo.userData.keep || pos.usage !== THREE.StaticDrawUsage;
+  pos.onUpload(function () {
+    if (stays()) return;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    this.array = null;
+  });
+  for (const k in geo.attributes) if (k !== 'position') { const a = geo.attributes[k]; (a.isInterleavedBufferAttribute ? a.data : a).onUpload(function () { if (!stays()) this.array = null; }); }
+  return geo;
+}
 // Only some of a model's lists, by name: one whose corners are written again later while the rest never is (the
 // roadside props' merged pieces, src/world/props.js: a knocked prop is cut out by moving its corners, its normals,
 // colours and picture places stay as sent; the night of 19 Dec 2026, an iPhone's page in Tartu's centre held 24 MB of

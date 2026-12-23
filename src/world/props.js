@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { feetBy, feetCame } from './feet.js';
 import { cardOnlyAttrs, bytes3 } from './cardonly.js';
+import { slim } from './slim.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
@@ -327,7 +328,8 @@ class Batch {
     }
     if (uv) for (let i = 0; i < uv.length; i += 2) this.uv.push2(uOff + uv[i] * uScale, uv[i + 1]);
   }
-  // (packed: the normals and colours in bytes, 20 bytes a corner for 36; not for what glows brighter than 1)
+  // (packed: the normals and colours in bytes, 20 bytes a corner for 36; not for what glows brighter than 1. The others' normals
+  // in bytes and colours in 16 bits, slim.js)
   mesh(mat, withUv, packed) {
     if (!this.pos.length) return null;
     const g = new THREE.BufferGeometry();
@@ -340,6 +342,7 @@ class Batch {
       g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
     }
     if (withUv) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.done(), 2));
+    slim(g);
     cardOnlyAttrs(g, CARD_ONLY);      // (phones: what is never written again is let go once on the card, cardonly.js)
     const m = new THREE.Mesh(g, mat);
     m.matrixAutoUpdate = false;

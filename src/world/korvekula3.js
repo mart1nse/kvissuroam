@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { frame, areaKit } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const CENTRE = [3730, -2210];
 
@@ -75,7 +76,7 @@ export function createKorvekula3(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const debug = /kdebug/.test(location.search);
@@ -83,6 +84,7 @@ export function createKorvekula3(scene, world, { shadows = true } = {}) {
 
     // the wooden balconies on the green side of Kubjaringi 1 and 3, two floors
     for (const [mid, n] of [[[3687.0, -2239.1], [0.45, 0.89]], [[3725.6, -2241.1], [-0.35, 0.94]]]) {
+      if (jobs.late()) yield;
       const F = frame(mid, [n[1], -n[0]]), g = world.heightAt(mid[0], mid[1]);
       for (const s of [-9.5, -3.2, 3.2, 9.5]) for (const y of [0.75, 3.55]) {
         A.box(F, s, 0.62, 2.8, 1.2, y - 0.15, y, 0x9a958d, g);              // the slab
@@ -93,6 +95,7 @@ export function createKorvekula3(scene, world, { shadows = true } = {}) {
 
     // the play place in the middle of the green: swing, a little tower with a roof, the sand box
     const R = frame([3715.5, -2217.5], [1, 0]);
+    if (jobs.late()) yield;
     A.swing(R, -2.5, -1.2, 2.6);
     const gy = world.heightAt(3718.5, -2215.5);
     for (const [ds, dv] of [[-0.75, -0.75], [0.75, -0.75], [-0.75, 0.75], [0.75, 0.75]]) A.box(R, 3 + ds, 2 + dv, 0.1, 0.1, 0, 2.6, 0x8a6b4e, gy);
@@ -100,21 +103,24 @@ export function createKorvekula3(scene, world, { shadows = true } = {}) {
     A.box(R, 3, 2, 1.9, 1.9, 2.6, 2.7, 0xb04a3a, gy);
     A.box(R, 3, 3.6, 0.6, 1.6, 0.4, 0.5, 0xd0c56a, gy);                  // the slide
     A.box(R, -1.5, 2.5, 2.2, 0.12, 0, 0.3, 0x8a6b4e); A.box(R, -1.5, 4.5, 2.2, 0.12, 0, 0.3, 0x8a6b4e);
+    if (jobs.late()) yield;
     A.box(R, -2.6, 3.5, 0.12, 2.1, 0, 0.3, 0x8a6b4e); A.box(R, -0.4, 3.5, 0.12, 2.1, 0, 0.3, 0x8a6b4e);
     // the field boulders north-east and south-west of the sand circle
     for (const [x, z, r] of [[3718.0, -2227.5, 0.7], [3721.5, -2228.5, 0.55], [3724.5, -2226.5, 0.65], [3720.5, -2225.0, 0.45],
       [3702.0, -2206.5, 0.6], [3704.5, -2204.5, 0.7], [3707.5, -2205.5, 0.5], [3705.5, -2208.5, 0.55], [3709.0, -2203.5, 0.45]]) {
+      if (jobs.late()) yield;
       const geo = new THREE.IcosahedronGeometry(r, 0).scale(1.15, 0.7, 1).rotateY(x * 1.7);
       A.p.add(geo, 0x8d8a83, x, world.heightAt(x, z) + r * 0.35, z);
     }
-    A.finish();
+    if (jobs.late()) yield;
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 500) return;
-      if ([[3684, -2245], [3728, -2247], [3754, -2168], [3777, -2209], [3798, -2113], [3700, -2291]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[3684, -2245], [3728, -2247], [3754, -2168], [3777, -2209], [3798, -2113], [3700, -2291]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'korvekula3'); }
     },
   };
 }

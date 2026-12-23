@@ -21,6 +21,7 @@ import { skinHouses, wallPlanes } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { buildCarModel, buildCarInWorker } from '../cars/models/index.js';
 import { warm } from '../warm.js';
+import { jobs } from '../jobs.js';
 
 // ---------------------------------------------------------------- the road frame
 // s metres along Nõela tee from route 41, v metres across it, + to the west (left going north)
@@ -184,12 +185,12 @@ export function createNoela(scene, world, { shadows = true } = {}) {
     { centre: R(830), ready: [R(610, -25), R(760, -30), R(985, -30), R(990, 45)], names: /^[h-k]-/, extra: north },
   ];
 
-  function build(part) {
+  function* build(part) {
     part.built = true;
     const A = areaKit(world, group, { shadows });
     skinHouses(world, group, HOUSES.filter((H) => part.names.test(H[0])).map((H) => withDoor(world, H)), { label: 'noela fronts', faces, shadows, ppm: 14, far: 6, debug: DEBUG });
     part.extra(A);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   // by route 41, the bend, the ochre and yellow houses, the white house, the dark red farmhouse
@@ -250,7 +251,7 @@ export function createNoela(scene, world, { shadows = true } = {}) {
       if (!car) return;
       for (const part of parts) {
         if (part.built || Math.hypot(car.x - part.centre[0], car.z - part.centre[1]) > 300) continue;
-        if (part.ready.every((q) => world.ready(q[0], q[1]))) build(part);
+        if (part.ready.every((q) => world.ready(q[0], q[1]))) { part.built = true; jobs.add(function* () { yield* build(part); }, 'noela'); }
       }
     },
   };

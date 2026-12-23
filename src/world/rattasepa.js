@@ -137,7 +137,7 @@ export function createRattasepa(scene, world, { shadows = true } = {}) {
     C.put(R.at(LEN, 0), R.at(0, 0), g, 'e');
     C.put(R.at(LEN, DEP), R.at(LEN, 0), g, 's');
     C.put(R.at(0, 0), R.at(0, DEP), g, 'n');
-    C.finish();
+    yield* C.finishSteps();
     A.box(R, LEN / 2, DEP / 2, LEN - 0.1, DEP - 0.1, -0.6, EAV, 0xe7e6e0, g);
     yield;
 
@@ -183,7 +183,7 @@ export function createRattasepa(scene, world, { shadows = true } = {}) {
     // the green bin by the garage
     { const [x, z] = R.at(15.2, DEP + 0.5), y = h(x, z); p.box(0.58, 1.05, 0.72, 0x2f6b3a, x, y + 0.52, z, R.YAW); }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

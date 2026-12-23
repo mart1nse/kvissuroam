@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { setHouseColours } from './streetkit.js';
 import { skinHouses } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /raviladebug/.test(location.search);
 const S18 = ['1_8', -160, 4320];
@@ -108,7 +109,7 @@ export function createRavila(scene, world, { shadows = true } = {}) {
   let built = false;
   const CENTRE = L(140, 0);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { h } = A;
@@ -118,6 +119,7 @@ export function createRavila(scene, world, { shadows = true } = {}) {
 
     const run = (s0, s1, v) => [L(s0, v), L(s1, v)];
     for (const [s0, s1, kind, side] of FRONTS) {
+      if (jobs.late()) yield;
       const v = vOf(side);
       if (kind === 'hedge') A.hedge([L(s0, v + side * 0.3), L(s1, v + side * 0.3)], 1.8, 1.0);
       else if (kind === 'ochre') A.picket(run(s0, s1, v), 1.2, [196, 158, 98]);
@@ -133,6 +135,7 @@ export function createRavila(scene, world, { shadows = true } = {}) {
         A.bar(L(s0, v), L(s1, v), 0.05, 0.22, 0.27, 0x3a3a3c);
       }
     }
+    if (jobs.late()) yield;
     // Ravila 4's gate between its two taller posts, Ravila 3's and 5's drive gates
     A.gate(L(69.6, VW), L(72.4, VW), 1.1, 0x3a3a3c);
     A.gate(L(84.3, VE), L(87.2, VE), 1.15, 0x484c4e);
@@ -142,14 +145,14 @@ export function createRavila(scene, world, { shadows = true } = {}) {
       [...L(55, VW - 1.6), 1.6, 1.3], [...L(60, VW - 2.0), 1.4, 1.0], [...L(66, VW - 1.5), 1.8, 1.2],
       [...L(76, VW - 1.7), 1.5, 1.4], [...L(128.5, VE + 1.4), 2.2, 2.0],
     ]);
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([L(20, 0), L(140, 0), L(250, 0)].every((q) => world.ready(q[0], q[1]))) build();
+      if ([L(20, 0), L(140, 0), L(250, 0)].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'ravila'); }
     },
   };
 }

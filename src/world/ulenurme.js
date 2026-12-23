@@ -195,7 +195,7 @@ export function createUlenurme(scene, world, { shadows = true } = {}) {
       spots.forEach(([x, z], i) => { const y = h(x, z); body.setMatrixAt(i, M.makeTranslation(x, y + 0.4, z)); band.setMatrixAt(i, M.makeTranslation(x, y + 0.925, z)); });
       group.add(body, band);
     }
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

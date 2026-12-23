@@ -224,7 +224,7 @@ export function createKuperjanovi2(scene, world, { shadows = true } = {}) {
     // the black bar fence along the kindergarten's car park
     bars(A, FENCES.kinder, 1.3, 0x222327);
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

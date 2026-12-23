@@ -96,8 +96,9 @@ export function createTrack() {
   // nearest point on the track; with a hint, only near the hint (the track crosses itself at Jakobi).
   // maxD: the caller has no use for anything further than that, so the cells further away are not looked at
   // (the answer is the same whenever it is within maxD; beyond it, it may be any point or none)
-  function nearest(x, z, hint = -1, maxD = Infinity) {
-    const out = { d: Infinity, d2: Infinity, i: -1, t: 0 };
+  // out: an answer of the caller's own to write into (the kerbs, asked for every wheel and every patch of mist)
+  function nearest(x, z, hint = -1, maxD = Infinity, out = { d: Infinity, d2: Infinity, i: -1, t: 0 }) {
+    out.d = out.d2 = Infinity; out.i = -1; out.t = 0;
     if (hint >= 0) {
       for (let k = -50; k <= 50; k++) segDist((hint + k + N) % N, x, z, out);
       if (out.d2 < 900) { out.d = Math.sqrt(out.d2); return out; }
@@ -1121,7 +1122,7 @@ export function levelTrackShoulders(world) {
     const R = REACH + seg;
     for (let cx = Math.floor((P[i][0] - R) / SQ); cx <= Math.floor((P[i][0] + R) / SQ); cx++) for (let cz = Math.floor((P[i][1] - R) / SQ); cz <= Math.floor((P[i][1] + R) / SQ); cz++) squares.add(sqKey(cx, cz));
   }
-  world.onSectorLoad((s) => {
+  world.onSectorGround((s) => {
     const H = s.H;
     if (!H) return;
     const span = (hn - 1) * res;

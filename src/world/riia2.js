@@ -349,9 +349,9 @@ export function createRiia2(scene, world, { shadows = true } = {}) {
     for (let s = 268; s < 342; s += 6) R.add(L(s, 12.6), L(s + 6, 12.6), h(...L(s, 12.6)) - 0.02, h(...L(s + 6, 12.6)) - 0.02, 1.2);
     R.finish();
     yield;
-    CK.finish();
+    yield* CK.finishSteps();
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

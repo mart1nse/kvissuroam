@@ -3,6 +3,10 @@
 // the Barclay park playground. Modelled geometry only (no photos are pasted). Kiosks are solid.
 import * as THREE from 'three';
 import { FORGE, offer } from '../world/forge.js';
+import { TARTU } from '../city.js';
+import { slimFrom } from '../world/slim.js';
+import { cardOnlyLater } from '../world/cardonly.js';
+import { jobs } from '../jobs.js';
 
 // Kaubamaja footprint corners from the LOD2 building model (game x, z), and its roof height (world y)
 const KM = { N: [1735.2, 3015.6], S: [1713.8, 3144.9], W: [1659.6, 3088.7] };      // Kaubamaja itself: src/world/kaubamaja.js
@@ -96,15 +100,21 @@ export class Parts {
   }
   // a box of w x h x d: the same as add(BOX(w, h, d), ...) without the geometry in between
   box(w, h, d, hex, x, y, z, yaw = 0) { const u = unit(); this.put(u[0], u[1], null, 36, w, h, d, hex, x, y, z, yaw); }
-  mesh(mat) {
+  mesh(mat) { return jobs.run(this.meshSteps(mat)); }
+  // the same in steps, inside a queued build: `const m = yield* p.meshSteps(mat)`
+  *meshSteps(mat) {
     if (!this.count) return null;
-    const n = this.count * 3, g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, n), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, n), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(this.C.slice(0, n), 3));
-    const m = new THREE.Mesh(g, mat);
-    if (FORGE) offer(m, this.P, this.C, this.count);         // (the piece as Blender made it takes its place, if there is one)
+    const { P, N, C, count } = this, n = count * 3, g = new THREE.BufferGeometry();
     this.P = this.N = this.C = new Float32Array(0); this.count = 0;
+    g.setAttribute('position', new THREE.BufferAttribute(P.slice(0, n), 3));
+    // (Tartu's: fewer bytes a corner, and a phone's page lets its copy go once the card has it, slim.js and cardonly.js; in the
+    // other cities some places soften or read their pieces' lists afterwards; a piece made without a material is one to go on with)
+    if (TARTU && mat) { yield* slimFrom(g, N, C, count); cardOnlyLater(g); } else {
+      g.setAttribute('normal', new THREE.BufferAttribute(N.slice(0, n), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(C.slice(0, n), 3));
+    }
+    const m = new THREE.Mesh(g, mat);
+    if (FORGE) offer(m, P, C, count);         // (the piece as Blender made it takes its place, if there is one)
     return m;
   }
 }
@@ -140,7 +150,7 @@ export function createLandmarks(world, track) {
     return n.d < (track.HW[n.i] ?? 6) + margin;
   }
 
-  function build() {
+  function* build() {
     built = true;
     const p = new Parts(), solids = [];
     const g = (x, z) => world.heightAt(x, z);
@@ -154,6 +164,7 @@ export function createLandmarks(world, track) {
       const roof = new THREE.ConeGeometry(1.95, 1.5, 4, 1).rotateY(Math.PI / 4);
       const r = rnd(7);
       for (let i = 0; i < n; i++) {
+        if (jobs.late()) yield;
         if (i < from) { if (r() < 0.6) r(); continue; }   // (the name boards of those left stay as they were)
         const t = i / (n - 1), x = a[0] + dx * t, z = a[1] + dz * t, y = g(x, z);
         p.box(2.5, 2.5, 2.3, 0xf1efe9, x, y + 1.25, z, yaw);
@@ -165,6 +176,7 @@ export function createLandmarks(world, track) {
       }
     }
 
+    if (jobs.late()) yield;
     // ---- café terrace beside the start line: parasols, tables and a low fence, on the building side
     {
       const n = track.nearest(TERRACE[0], TERRACE[1], -1), [tx, tz] = track.tan[n.i], P = track.P[n.i];
@@ -176,12 +188,14 @@ export function createLandmarks(world, track) {
       const yaw = Math.atan2(-tz, tx);
       const r = rnd(11);
       for (let i = -2; i <= 2; i++) {
+        if (jobs.late()) yield;
         const x = cx + tx * i * 3.2, z = cz + tz * i * 3.2, y = g(x, z);
         p.add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), 0x777777, x, y + 1.2, z);
         p.add(new THREE.ConeGeometry(1.5, 0.55, 8), i % 2 ? 0xf3d24a : 0xf6f1e4, x, y + 2.55, z);
         p.add(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 10), 0x2b2b2e, x, y + 0.74, z);
         p.add(new THREE.CylinderGeometry(0.05, 0.05, 0.74, 6), 0x2b2b2e, x, y + 0.37, z);
         for (let c = 0; c < 4; c++) {
+          if (jobs.late()) yield;
           const a = c * Math.PI / 2 + r() * 0.4, chx = x + Math.cos(a) * 0.75, chz = z + Math.sin(a) * 0.75;
           p.box(0.42, 0.45, 0.42, 0x5a3a26, chx, y + 0.22, chz, a);
           p.box(0.42, 0.45, 0.05, 0x5a3a26, chx + Math.cos(a) * 0.2, y + 0.65, chz + Math.sin(a) * 0.2, a + Math.PI / 2);
@@ -192,6 +206,7 @@ export function createLandmarks(world, track) {
       p.box(16.5, 0.9, 0.08, 0x3d2f2a, fx, g(fx, fz) + 0.45, fz, yaw);
     }
 
+    if (jobs.late()) yield;
     // ---- playground in Barclay park: green rubber discs, a climbing frame with a slide, swings
     for (const [x, z, rad] of PLAY) {
       const y = g(x, z);
@@ -214,8 +229,9 @@ export function createLandmarks(world, track) {
       for (const s of [-0.7, 0.7]) p.box(0.5, 0.06, 0.25, 0xd6352f, sx + s, sy + 0.5, sz);
     }
 
-    const m = p.mesh(solidMat);
+    const m = yield* p.meshSteps(solidMat);
     if (m) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
+    if (jobs.late()) yield;
     world.addSolids(solids);
   }
 
@@ -225,7 +241,7 @@ export function createLandmarks(world, track) {
       if (built) return;
       const [kx, kz] = KM.W;
       if (Math.hypot(kx - x, kz - z) < 900 && world.ready(KM.N[0], KM.N[1]) && world.ready(KM.S[0], KM.S[1])
-        && world.ready(TERRACE[0], TERRACE[1]) && world.ready(...PARKING.find((r) => r.seed === 2).a)) build();
+        && world.ready(TERRACE[0], TERRACE[1]) && world.ready(...PARKING.find((r) => r.seed === 2).a)) { built = true; jobs.add(build, 'landmarks'); }
     },
   };
 }

@@ -207,7 +207,7 @@ export function createVanemuise(scene, world, { shadows = true } = {}) {
       for (let k = 0; k < later.length; k++) { later[k](); if (jobs.late()) yield; }        // (draw callbacks queue boxes that queue more)
       flags();
       yield;
-      K.finish();
+      yield* K.finishSteps();
     }, 'vanemuise boxes');
     // the three flags on the theatre's forecourt by the front entrance
     function flags() {

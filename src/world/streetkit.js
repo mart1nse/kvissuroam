@@ -4,6 +4,7 @@
 // line and a distance sideways from it.
 import * as THREE from 'three';
 import { cardOnly } from './cardonly.js';
+import { upNormals } from './slim.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
 import { markGround, LOOK } from './groundlook.js';
@@ -368,10 +369,8 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(G.pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
-      const nor = new Float32Array(G.pos.length);
-      for (let k = 1; k < nor.length; k += 3) nor[k] = 1;
-      g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-      const m = new THREE.Mesh(g, mat);
+      g.setAttribute('normal', upNormals(G.pos.length / 3));
+      const m = new THREE.Mesh(cardOnly(g), mat);
       m.receiveShadow = true;
       group.add(m);
     };
@@ -400,11 +399,11 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       g.setAttribute('position', new THREE.Float32BufferAttribute(mesh.pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(mesh.uv, 2));
       g.computeVertexNormals();
-      group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: meshTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: fenceColour })));
+      group.add(new THREE.Mesh(cardOnly(g), new THREE.MeshBasicMaterial({ map: meshTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: fenceColour })));
     }
     leafy.finish();
     yield;
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)
   }
 

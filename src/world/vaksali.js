@@ -188,7 +188,7 @@ export function createVaksali(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(5.6, 5.3, 0.55, 28), 0x6f3528, T.x, T.top - 0.3, T.z);               // the cornice
       p.add(new THREE.ConeGeometry(5.65, T.peak - T.top + 0.8, 28), 0x6c564a, T.x, T.top + (T.peak - T.top + 0.8) / 2 - 0.02, T.z);
       p.box(0.3, 2.3, 1.4, 0x4a3328, T.x - 5.2, g + 2.4 + 1.15, T.z); }                                    // the door on the street side
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

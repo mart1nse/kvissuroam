@@ -19,6 +19,7 @@ import { setHouseColours } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { BOX } from '../race/landmarks.js';
+import { jobs } from '../jobs.js';
 
 const DEBUG = typeof location !== 'undefined' && /lkdebug/.test(location.search);
 const S9 = ['-1_9', -1440, 4960], S10 = ['-1_10', -1440, 5600];
@@ -339,7 +340,7 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
   for (const s of [10, 22, 34, 46, 58, 70, 82]) trees.push([...frame([-1151.8, 5318.2], [-0.89, -0.46]).at(s, 4.0), 3.4, 0.9, 1]);
   world.addTrees(trees);
 
-  function build() {
+  function* build() {
     built = true;
     const A = areaKit(world, group, { shadows });
     const { p, h } = A;
@@ -349,6 +350,7 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
       H.walls = [{ near: [-1178.2, 5376.0], within: 3, skip: true }, { near: [0, 0], within: 1e9, only: (P, W) => paint(P, W) }];
     }
     const front = houses.filter((H) => FRONTS.has(H.name)), rest = houses.filter((H) => !FRONTS.has(H.name));
+    if (jobs.late()) yield;
     skinHouses(world, group, front, { label: 'lounakeskus fronts', shadows, ppm: 10, far: 6, faces: (W) => W.foot < 2 && (W.nx * NNE[0] + W.nz * NNE[1] > 0.9 || W.peak > HOTEL_FROM), debug: DEBUG });
     skinHouses(world, group, rest, { label: 'lounakeskus fronts', shadows, ppm: 8, far: 5, debug: DEBUG });
 
@@ -356,6 +358,7 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
     const dark = new THREE.MeshLambertMaterial({ color: 0x1d1e21 });
     const add = (m, x, y, z, yaw) => { m.position.set(x, y, z); m.rotation.y = yaw; m.castShadow = shadows; group.add(m); return m; };
     const faceYaw = Math.atan2(NNE[0], NNE[1]);                        // a plane's front (+z) turned to the north-north-east
+    if (jobs.late()) yield;
     // the tall sign by the car park entrance
     {
       const [x, z] = at(24, 31.5), g = h(x, z), t = pylonTex();
@@ -367,6 +370,7 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
       const t = cubeTex(), [x, z] = BAY.at(6.5, -6.5), g = h(...BAY.at(0, 2)), mats = [0, 1, 2, 3].map((k) => { const c = t.clone(); c.repeat.set(0.25, 1); c.offset.set(k * 0.25, 0); c.needsUpdate = true; return mat(c); });
       add(new THREE.Mesh(new THREE.BoxGeometry(12, 13, 12), [mats[3], mats[1], dark, dark, mats[0], mats[2]]), x, g + 6.5 + 6.2, z, faceYaw);
     }
+    if (jobs.late()) yield;
     // the gold letters on their frame over the west half's front
     {
       const F = frame([-1156.1, 5333.2], [-0.89, -0.46]), [x, z] = F.at(30, -1.2), g = h(...F.at(30, 6)), R = 13.4;
@@ -376,10 +380,12 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
       A.box(F, 30, -1.6, 28.5, 0.12, R + 0.6, R + 0.75, 0x6f7276, g);
       A.box(F, 30, -1.6, 28.5, 0.12, R + 5.25, R + 5.4, 0x6f7276, g);
     }
+    if (jobs.late()) yield;
     // Rimi Hyper: two red boxes on the roof of the west end
     {
       const t = rimiTex(), F = frame([-1330, 5354], [-0.89, -0.46]);
       for (const [s, turn] of [[3, 0], [11, -0.5]]) {
+        if (jobs.late()) yield;
         const [x, z] = F.at(s, -4), g = h(...F.at(s, 3)) + 14.3;
         add(new THREE.Mesh(new THREE.BoxGeometry(9, 3, 0.4), [dark, dark, dark, dark, mat(t), mat(t)]), x, g + 1.5, z, faceYaw + turn + 1.2);
         p.box(0.2, 1.2, 0.2, 0x2b2c30, x, g - 0.4, z);
@@ -387,28 +393,31 @@ export function createLounakeskus(scene, world, { shadows = true } = {}) {
     }
     // lamp posts down the car park, double heads
     for (let s = BAY0 + 6; s < BAY1; s += 26) {
+      if (jobs.late()) yield;
       const [x, z] = at(s, 23.5), y = h(x, z);
       p.add(new THREE.CylinderGeometry(0.08, 0.13, 10, 8), 0x9a9da2, x, y + 5, z);
       for (const d of [-1, 1]) {
+        if (jobs.late()) yield;
         const q = BAY.at(s + d * 1.4, 23.5);
         p.box(2.8, 0.08, 0.08, 0x9a9da2, (x + q[0]) / 2, y + 10, (z + q[1]) / 2, Math.atan2(0.46, -0.89));
         p.box(0.7, 0.14, 0.3, 0x6d7076, q[0], y + 9.95, q[1], Math.atan2(0.46, -0.89));
       }
     }
+    if (jobs.late()) yield;
     // the car park's tarmac (the air photo under it is bleached pale) and the bay lines
     A.pave(BAY, 0, BAY1 + 3, 6.2, 47, 'asphalt');
     for (const [v0, v1] of ROWS) {
       for (let s = BAY0; s <= BAY1 + 0.01; s += BW) A.pave(BAY, s - 0.06, s + 0.06, v0, v1, 'white');
     }
     for (const v of [7, 28.5, 35, 45]) A.pave(BAY, BAY0, BAY1, v - 0.06, v + 0.06, 'white');
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 380) return;
-      if ([[-1280, 5385], [-1100, 5430], [-1085, 5618]].every((q) => world.ready(q[0], q[1]))) build();
+      if ([[-1280, 5385], [-1100, 5430], [-1085, 5618]].every((q) => world.ready(q[0], q[1]))) { built = true; jobs.add(build, 'lounakeskus'); }
     },
   };
 }

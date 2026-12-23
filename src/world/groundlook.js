@@ -25,11 +25,11 @@ function setCell(x, z, v) {
   if ((a[i] >> 3) <= (v >> 3)) a[i] = v;
 }
 
-// the cells (1 m, by their centres) inside each triangle of a flat [x, y, z, ...] list, from triangle t0 to t1
-function markRange(pos, t0, t1, v) {
+// the cells (1 m, by their centres) inside each triangle of a flat [x, y, z, ...] list (through idx if given), from triangle t0 to t1
+function markRange(pos, idx, t0, t1, v) {
   for (let t = t0; t < t1; t++) {
-    const o = t * 9;
-    const ax = pos[o], az = pos[o + 2], bx = pos[o + 3], bz = pos[o + 5], cx = pos[o + 6], cz = pos[o + 8];
+    const o = t * 3, a = (idx ? idx[o] : o) * 3, b = (idx ? idx[o + 1] : o + 1) * 3, c = (idx ? idx[o + 2] : o + 2) * 3;
+    const ax = pos[a], az = pos[a + 2], bx = pos[b], bz = pos[b + 2], cx = pos[c], cz = pos[c + 2];
     const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
     if (Math.abs(d) < 1e-6) continue;
     const x0 = Math.ceil(Math.min(ax, bx, cx) - 0.5), x1 = Math.floor(Math.max(ax, bx, cx) - 0.5);
@@ -44,19 +44,20 @@ function markRange(pos, t0, t1, v) {
 }
 
 // A ground layer of `look` laid `lift` metres over the terrain: pos is its triangles, [x, y, z, ...] (an array,
-// a typed array or a BufferGeometry, non-indexed).
+// a typed array or a BufferGeometry).
 export function markGround(pos, look, lift = 0.07) {
   if (!look || !pos) return;
+  let idx = null;
   if (pos.isBufferGeometry) {
-    if (pos.index) return;
+    idx = pos.index?.array ?? null;
     pos = pos.attributes.position.array;
   }
-  const n = Math.floor(pos.length / 9);
+  const n = Math.floor((idx || pos).length / (idx ? 3 : 9));
   if (!n) return;
   const v = (Math.min(31, Math.max(0, Math.round(lift * 100))) << 3) | look;
   jobs.add(function* () {
     for (let t = 0; t < n; t += 1500) {
-      markRange(pos, t, Math.min(n, t + 1500), v);
+      markRange(pos, idx, t, Math.min(n, t + 1500), v);
       if (jobs.late()) yield;
     }
   }, 'ground look');

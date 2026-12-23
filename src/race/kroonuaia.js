@@ -543,7 +543,7 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
     }
 
     yield;
-    K.finish();
+    yield* K.finishSteps();
     for (const q of extra) {
       if (!q.pos.length) continue;
       const g = new THREE.BufferGeometry();

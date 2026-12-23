@@ -181,7 +181,7 @@ export function createAovere(scene, world, { shadows = true } = {}) {
       A.box(M, 9.5, 5.5, 18.6, 10.6, WH - 0.02, WH + 0.02, 0x3f4247, g);       // the roofs' membrane inside the copings
       A.box(M, 22.9, 6.1, 7.4, 11.8, CH - 0.02, CH + 0.02, 0x3f4247, g);
       A.box(M, 21.5, 4.0, 1.2, 1.2, CH, CH + 0.6, 0xd8d7d2, g);                // the hatch to the cube's roof
-      C.finish();
+      yield* C.finishSteps();
       // the deck along the cube's garden side, its planters and black rail
       const dg = h(...M.at(22, 14));
       A.box(M, 22.6, 14.3, 8.6, 4.2, -0.3, 0.4, 0x8b6e52, dg);
@@ -249,7 +249,7 @@ export function createAovere(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(0.12, 0.15, 9, 8), 0x6e5a45, x, g + 4.5, z);
       p.box(1.6, 0.1, 0.1, 0x6e5a45, x, g + 8.4, z, 0.66); }
     yield;
-    A.finish();
+    yield* A.finishSteps();
   }
 
   return {

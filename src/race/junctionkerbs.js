@@ -162,7 +162,7 @@ export function cornerAt(k, x, z) {
   for (let j = 0; j < k.pts.length - 1; j++) {
     const a = k.pts[j], b = k.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-9;
     const t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2, tc = Math.max(0, Math.min(1, t));
-    const d = Math.hypot(x - a[0] - dx * tc, z - a[1] - dz * tc);
+    const ex = x - a[0] - dx * tc, ez = z - a[1] - dz * tc, d = ex * ex + ez * ez;     // (squared: only compared)
     if (d < best) { best = d; bj = j; bt = t; }
   }
   if ((bj === 0 && bt < 0) || (bj === k.pts.length - 2 && bt > 1)) return 0;

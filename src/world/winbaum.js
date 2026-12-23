@@ -387,7 +387,7 @@ export function createWinbaum(scene, world, { shadows = true } = {}) {
     // the sign's back board and posts (the sign itself comes with its picture)
     p.box(SW + 0.14, SH + 0.14, 0.12, 0x15101f, 0, SY, SZ);
     for (const x of [-SW * 0.33, SW * 0.33]) p.box(0.12, 0.34, 0.12, 0x101014, x, YT + 0.17, SZ);
-    const outside = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const outside = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     outside.castShadow = shadows; outside.receiveShadow = true;
     group.add(outside);
     yield;

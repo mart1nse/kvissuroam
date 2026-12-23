@@ -2426,7 +2426,7 @@ async function boot() {
   const buildMarks = createRoadMarkings(world);
   const rplWalls = RPL_PREVIEW ? (await import('./world/rpl/marks.js')).churchyardWall(world.vectors.walls || []) : null;
   if (rplWalls) await stoneWallsReady();
-  const buildWalls = createWalls(world, TALLINN ? (a) => oldRampWall(a) || kadriWallHide(a) || lauluWallHide(a) || vabaWallHide(a) : null, RPL_PREVIEW ? (s) => s.sx > -1 && s.sz < 3 : null, rplWalls || undefined);      // (Rapla's by its two laps stay plain)
+  const buildWalls = createWalls(world, TALLINN ? (a) => oldRampWall(a) || kadriWallHide(a) || lauluWallHide(a) || vabaWallHide(a) : TOOME_PREVIEW ? (await import('./world/tartu/landmarks.js')).vaneWallHide : null, RPL_PREVIEW ? (s) => s.sx > -1 && s.sz < 3 : null, rplWalls || undefined);      // (Rapla's by its two laps stay plain)
   trackside = hand(createTrackside)(world, scene);       // before any sector loads: it adds a kerb to the ground
   trackKerbs = hand(createTrackKerbs)(world, scene);     // the 10 cm kerbs of the pavements along the lap (before any sector loads too)
   // the hand-placed props of the hand-made places (worked out once: the clear hook keeps lights and poles round them)

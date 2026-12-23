@@ -3,7 +3,7 @@
 // depths (kept for src/temporal.js) and the sun's shadow picture.
 //
 // - Corner shade (red): where a wall meets the pavement, under eaves, sills and parked cars, inside a hedge, less of
-//   the sky reaches a surface. For each pixel six points round it (five on a phone), within `REACH` metres, are asked whether they stand over
+//   the sky reaches a surface (a car that drives shades only itself: see `uGoers`). For each pixel six points round it (five on a phone), within `REACH` metres, are asked whether they stand over
 //   its surface (Alchemy's way, McGuire and others 2011). The frame's own depths say it; nothing is baked.
 // - Sun shafts (green; computers with the sun's shadow): the way from the eye to each pixel is walked in a few steps
 //   through the shadow picture. How much of it is lit, and only where shade lies along it too, so an open road's haze
@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 
 const REACH = 1.1;                // m round a point that shade it
+const GOERS = 8;                  // cars that drive, at most (the player's first, then the nearest)
 const SPAN = 70;                  // m the shafts are walked at most: the shadow's box round the car
 // how far a surface is, in two bytes: finer near the eye
 const FAR_GLSL = /* glsl */ `
@@ -57,6 +58,9 @@ uniform vec2 uSize, uJit;
 uniform float uKeep, uTurn, uPxM;       // uPxM: the frame's pixels a metre at one metre off
 uniform vec4 uSunOn;                    // x: 1 while the shadow picture is read, y: a metre in its units, z: its depths' lean
 uniform mat4 uSunMat, uInv;             // the camera's space to the shadow picture; the screen to the camera's space
+uniform int uGoers;                     // the cars that drive: how many, the camera's space to each one's own,
+uniform mat4 uGoIn[${GOERS}];
+uniform vec4 uGoBox[${GOERS}], uGoAt[${GOERS}];      // its half width, height and half length and how far its corners are from its middle, and that middle as the camera sees it
 in vec2 vUv;
 out vec4 outColor;
 ${was}
@@ -65,6 +69,10 @@ vec3 spot(ivec2 q) {
   float z = texelFetch(tDepth, clamp(q, ivec2(0), ivec2(uSize) - 1), 0).r;
   vec4 e = uInv * vec4((vec2(q) + 0.5 + uJit) / uSize * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
   return e.xyz / e.w;
+}
+bool inCar(int i, vec3 p, float low) {
+  vec3 q = (uGoIn[i] * vec4(p, 1.0)).xyz;
+  return abs(q.x) < uGoBox[i].x && abs(q.z) < uGoBox[i].z && q.y > low && q.y < uGoBox[i].y;
 }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy) * 2 + ivec2(int(uTurn * 64.0) & 1, (int(uTurn * 64.0) >> 1) & 1);
@@ -79,10 +87,19 @@ void main() {
     vec3 n = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(o.z) ? u : o);
     n /= max(length(n), 1e-9);
     float R = ${REACH.toFixed(2)} + 0.035 * d, px = min(uPxM * R / d, 0.22 * uSize.y), sum = 0.0, lean = 0.02 + 0.002 * d;
+    // (a car that drives shades nothing but itself here: what is kept lies on the road and would go on behind the car as a
+    // trail of dots, and the car has its own soft shade under it, src/cars/carshade.js. The two nearest whose box is in reach)
+    int ga = -1, gb = -1;
+    for (int i = 0; i < ${GOERS}; i++) {
+      if (i >= uGoers) break;
+      if (distance(c, uGoAt[i].xyz) < uGoBox[i].w + R && !inCar(i, c, 0.12)) { if (ga < 0) ga = i; else { gb = i; break; } }
+    }
     if (px > 2.0) {
       for (int i = 0; i < POINTS; i++) {
         float a = (float(i) + fract(n1 * 7.31 + uTurn)) / float(POINTS), w = 6.2831853 * (n1 + float(i) * 0.618034);
-        vec3 v = spot(at + ivec2(vec2(cos(w), sin(w)) * (1.5 + a * px))) - c;
+        vec3 v = spot(at + ivec2(vec2(cos(w), sin(w)) * (1.5 + a * px)));
+        if ((ga >= 0 && inCar(ga, v, -0.4)) || (gb >= 0 && inCar(gb, v, -0.4))) continue;
+        v -= c;
         float vv = dot(v, v), f = max(1.0 - vv / (R * R), 0.0);
         sum += min(f * max(dot(v, n) - lean, 0.0) / (vv + 0.02) * R, 1.2) * (0.4 + a);
       }
@@ -129,10 +146,12 @@ void main() {
 export function createCorner({ phone = false, was, shared }) {
   const u = {
     ...shared, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
+    uGoers: { value: 0 }, uGoIn: { value: Array.from({ length: GOERS }, () => new THREE.Matrix4()) }, uGoBox: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) }, uGoAt: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) },
   };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG(was), uniforms: u, defines: { POINTS: phone ? 5 : 6, ...(phone ? {} : { SHAFTS: '' }) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  let now = 0, no = 0, last = -9;
+  let now = 0, no = 0, last = -9, goers = 0;
+  const goer = new Array(GOERS).fill(null);
   const api = {
     on: true, mat,
     get texture() { return kept[now].texture; }, get target() { return kept[now]; },
@@ -142,6 +161,10 @@ export function createCorner({ phone = false, was, shared }) {
       u.uSunOn.value.set(read ? 1 : 0, metre, lean, 0);
       if (read) { u.tSun.value = map; u.uSunMat.value.multiplyMatrices(matrix, camera.matrixWorld); }
     },
+    // the cars that drive, said anew each frame before it is drawn, nearest first: each one's place (a matrix read as the
+    // frame is laid in), its half width, height and half length
+    clear() { goers = 0; },
+    goes(m, hw, h, hl) { if (goers < GOERS) { goer[goers] = m; u.uGoBox.value[goers++].set(hw, h, hl, Math.hypot(hw, h / 2, hl)); } },
     // (frameNo, keep: the frame's number and whether what is kept may be used in it, src/temporal.js; a frame left out, or
     // another size, and it begins anew)
     draw(w, h, camera, pass, frameNo, keep) {
@@ -153,6 +176,13 @@ export function createCorner({ phone = false, was, shared }) {
       u.uTurn.value = (no * 0.618034) % 1;
       u.uPxM.value = 0.5 * h * camera.projectionMatrix.elements[5];
       u.tOld.value = kept[now].texture;
+      u.uGoers.value = goers;
+      for (let i = 0; i < goers; i++) {
+        const w = goer[i], at = u.uGoAt.value[i];
+        u.uGoIn.value[i].copy(w).invert().multiply(camera.matrixWorld);
+        const e = w.elements, h = u.uGoBox.value[i].y / 2;
+        at.set(e[12] + e[4] * h, e[13] + e[5] * h, e[14] + e[6] * h, 1).applyMatrix4(camera.matrixWorldInverse);
+      }
       now = 1 - now;
       pass(mat, kept[now]);
     },

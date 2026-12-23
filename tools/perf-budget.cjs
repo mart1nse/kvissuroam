@@ -226,10 +226,10 @@ const TRACK_DRIVES = [
   ['audru', 'lap', 'audru=1&city=parnu', 0.8, 'Audru circuit drive, a lap (Pärnu)'],
   ['rx', 'prnrx', 'audru=1&city=parnu', 0.5, 'Audru rallycross drive, a lap'],
   ['drag', 'drag', '', 0.8, 'drag strip drive, there and back (Ülenurme)'],
-  ['rapla', 'lap', 'rapla=1&city=rapla', 0.4, 'Rapla kart track drive, a lap (Rapla, ?rapla=1)'],
-  ['raplasm', 'rplsm', 'rapla=1&city=rapla', 0.4, 'Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla, ?rapla=1)'],
+  ['rapla', 'lap', 'rapla=1&city=rapla', 0.4, 'Rapla kart track drive, a lap (Rapla)'],
+  ['raplasm', 'rplsm', 'rapla=1&city=rapla', 0.4, 'Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla)'],
   ['ahvenisto', 'lap', 'fin=1&city=hameenlinna', 0.8, 'Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1)'],
-  ['prnmai', 'prnmai', 'fin=1&city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu, ?fin=1)', 'phone'],
+  ['prnmai', 'prnmai', 'city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu)', 'phone'],
 ];
 const byDevice = ([who, , , , , only]) => [[who, ''], [who + 'Phone', ' as a phone']].filter(([, as]) => as || only !== 'phone');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');

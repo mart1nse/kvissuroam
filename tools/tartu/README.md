@@ -69,6 +69,12 @@ allowed the site): the year, the storeys, what the walls are finished with and w
 takes its word after `looks.txt` and before what a house's neighbours or its street's plan say (`registered`). A year it only presumes is
 written under nought and not used (its fillers are 1999, 1977 and 1947); a sure one goes before the maps' (a house drawn anew looks new on them).
 It has no word for silicate brick and calls it `keraamiline tellis` too: red only where the photograph saw red. Boards may have been plastered since.
+A new house's plates take their stuff from it too (`finishes` and `by_register` in `funkis.py`): an air photograph gives the colour and
+cannot tell white boards from white plaster, so the colour is the photograph's and the stuff the register's, one stuff all over or two.
+Graded on the houses read by eye off street photographs, each guessed as if it had none (Tartu, 1,311 older ones): the wall's stuff right
+for 51 of a hundred without it, 58 with. What it is not taken for, by the same grading: plaster or brick on an old house among timber ones
+(it was timber in nine of twelve; `timbered`), plaster where it names boards as well, and in Tartu every other `tellis` (plastered over).
+A new house by a sure year is new to `slant/run.py` as well.
 
 The other Estonian cities the same way (Martin, the same day: "same approach could be done for other cities as well?"): `CITY=parnu`,
 `rapla` or `tallinn` before each tool, and the three files lie beside that city's `looks.txt` (`OWN` in `frame.py`: `tools/prn`, `tools/rpl`,

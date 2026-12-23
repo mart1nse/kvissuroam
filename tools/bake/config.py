@@ -114,6 +114,22 @@ if CITY == 'rapla':
 _rural = os.path.join(_here, f'rural_sectors{SFX}.json')
 RURAL_SECTORS = {tuple(s) for s in json.load(open(_rural))} if os.path.exists(_rural) else set()
 
+# ATTACH=<name>: the bake is of a town attached to the city's map (tools/attach/town.py): its squares, the outline with it, the
+# far ground's bigger rectangle
+ATTACHED = None
+if os.environ.get('ATTACH'):
+    from shapely.geometry import Polygon as _P
+    from shapely.affinity import translate as _move
+    from shapely.ops import unary_union as _all
+    ATTACHED = json.load(open(os.path.join(_here, '..', 'attach', os.environ['ATTACH'] + '.json')))
+    _s = ATTACHED['shift']
+    _u = _all([_P(BOUNDARY), _P(ATTACHED['way']), _move(_P(ATTACHED['town']), _s['dE'], _s['dN'])]).buffer(3).buffer(-3)
+    assert _u.geom_type == 'Polygon'
+    BOUNDARY = [list(c) for c in _u.exterior.coords]
+    CX0, CX1, CZ0, CZ1 = ATTACHED['coarse']
+    OVERVIEW_PX = tuple(ATTACHED['overview'])
+    RURAL_SECTORS |= {tuple(k) for k in ATTACHED.get('rural', [])}
+
 
 def tile_div(sx, sz):
     """Orthophoto tiles per sector side."""
@@ -128,6 +144,8 @@ def sectors():
     from shapely.geometry import Polygon, box
     if os.environ.get('BAKE_ONLY'):
         return [tuple(s) for s in json.load(open(os.environ['BAKE_ONLY']))]
+    if ATTACHED:
+        return [tuple(s) for s in ATTACHED['new'] + ATTACHED['touched']]
     poly = Polygon(BOUNDARY)
     minx, miny, maxx, maxy = poly.bounds
     out = []

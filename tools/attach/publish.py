@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""The baked town put into the city's data so that only a page that asks for it reads it.
+
+  ATTACH=rongu CITY=tartu python3 tools/attach/publish.py WORK public/data public/data/rongu
+
+WORK is what bake.py and the tools after it wrote (meta.json, vectors.json, sec/, props.json, signs.json, busstops.json, fuel.json,
+stores.json). The new squares' own files go beside the city's (sec/, sv/: no page asks for a square its meta.json does not list);
+what is the whole map's goes into the town's folder: meta.json (every square, the outline, what brings its own roads), the few
+vectors that are made once for the whole map (water, walls, decks, wide areas), the squares the old edge ran through made again
+(sec/), the far ground's heights (coarse.bin), svmap.json, bus stops, fuel stations and stores.
+The ground of the city's own squares stays what it was, and runs into the new over 60 m past the old edge.
+"""
+import gzip
+import json
+import math
+import os
+import struct
+import sys
+
+import numpy as np
+from scipy import ndimage
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE]
+from town import GRID0, SECTOR, is_town, load  # noqa
+
+WORK, CITY, OWN = sys.argv[1:4]
+T = load()
+read = lambda d, f: json.load(open(f'{d}/{f}')) if os.path.exists(f'{d}/{f}') else None  # noqa
+
+
+def write(d, f, v):
+    os.makedirs(os.path.dirname(f'{d}/{f}'), exist_ok=True)
+    with open(f'{d}/{f}', 'w') as fh:
+        json.dump(v, fh, separators=(',', ':'), ensure_ascii=False)
+    return os.path.getsize(f'{d}/{f}')
+
+
+meta, was = read(WORK, 'meta.json'), read(CITY, 'meta.json')
+NEW, TOUCHED = {tuple(s) for s in T['new']}, {tuple(s) for s in T['touched']}
+MADE = NEW | TOUCHED
+HAD = {tuple(s[:2]) for s in was['sector']['list']}
+sq = lambda x, z: (math.floor((x - GRID0) / SECTOR), math.floor((z - GRID0) / SECTOR))  # noqa
+name = lambda s: f'{s[0]}_{s[1]}'  # noqa
+HN, Q, OFF = meta['height']['n'], meta['height']['scale'], meta['height']['offset']
+STEP = SECTOR / (HN - 1)
+
+# ---------------------------------------------------------------- the ground: the old map's own where it had one
+sx0, sz0 = min(a for a, _ in MADE) - 1, min(b for _, b in MADE) - 1
+nx, nz = max(a for a, _ in MADE) - sx0 + 2, max(b for _, b in MADE) - sz0 + 2
+G = lambda: np.full((nz * (HN - 1) + 1, nx * (HN - 1) + 1), np.nan, 'float32')  # noqa
+fresh, old = G(), G()
+blob = {}
+
+
+def heights(path):
+    d = gzip.open(path).read()
+    return d, np.frombuffer(d, '<u2', HN * HN, 32).reshape(HN, HN) * Q + OFF
+
+
+at = lambda s: np.s_[(s[1] - sz0) * (HN - 1):(s[1] - sz0) * (HN - 1) + HN, (s[0] - sx0) * (HN - 1):(s[0] - sx0) * (HN - 1) + HN]  # noqa
+for s in MADE:
+    blob[s], h = heights(f'{WORK}/sec/{name(s)}.kvs')
+    fresh[at(s)] = h
+near = {s for s in HAD if sx0 <= s[0] < sx0 + nx and sz0 <= s[1] < sz0 + nz}
+for s in near:
+    old[at(s)] = heights(f'{CITY}/sec/{name(s)}.kvs')[1]
+xs, zs = GRID0 + sx0 * SECTOR + np.arange(fresh.shape[1]) * STEP, GRID0 + sz0 * SECTOR + np.arange(fresh.shape[0]) * STEP
+from PIL import Image, ImageDraw  # noqa: E402
+im = Image.new('L', (len(xs), len(zs)))
+ImageDraw.Draw(im).polygon([((x - xs[0]) / STEP, (z - zs[0]) / STEP) for x, z in was['boundary']], fill=1)
+kept = np.asarray(im) > 0                                    # the old map's drivable ground, and every square that stays as it was
+for s in near - TOUCHED:
+    kept[at(s)] = True
+kept &= np.isfinite(old)
+far, (r, c) = ndimage.distance_transform_edt(~kept, sampling=STEP, return_indices=True)
+diff = np.where(np.isfinite(old) & np.isfinite(fresh), old - fresh, np.nan)
+known = np.isfinite(diff)
+rr, cc = ndimage.distance_transform_edt(~known, return_distances=False, return_indices=True)
+diff = diff[rr, cc]
+w = np.clip(1 - far / 60, 0, 1)
+w = w * w * (3 - 2 * w)
+out = fresh + diff * w
+print('ground at the old edge: moved by', np.round(np.nanpercentile(np.abs(diff[kept & np.isfinite(fresh)]), [50, 95, 99.5]), 3).tolist(), 'm (median, 95 %, 99.5 %)')
+DN, SN = meta['sdf']['n'], meta['surface']['n']
+size = 0
+for s in sorted(MADE):
+    d, h = blob[s], out[at(s)]
+    hq = np.ascontiguousarray(np.clip(np.round((h - OFF) / Q), 0, 65535).astype('<u2')).tobytes()
+    new = d[:32] + hq + d[32 + len(hq):]
+    nv, nt = struct.unpack_from('<2I', d, 16)
+    o = 32 + len(hq) + SN * SN + DN * DN + nv * 15
+    if nt:                                                    # trees go with the ground
+        tr = np.frombuffer(d, '<f4', nt * 6, o).reshape(-1, 6).copy()
+        u, v = (tr[:, 0] - (GRID0 + s[0] * SECTOR)) / STEP, (tr[:, 2] - (GRID0 + s[1] * SECTOR)) / STEP
+        ok = (u >= 0) & (v >= 0) & (u <= HN - 1) & (v <= HN - 1)
+        mv = h - fresh[at(s)]
+        tr[ok, 1] += mv[np.round(v[ok]).astype(int), np.round(u[ok]).astype(int)]
+        new = new[:o] + tr.astype('<f4').tobytes() + new[o + nt * 24:]
+    p = f'{CITY if s in NEW else OWN}/sec/{name(s)}.kvs'
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, 'wb').write(gzip.compress(new, 9))
+    size += os.path.getsize(p)
+print(len(MADE), 'squares', round(size / 1e6, 1), 'MB')
+
+# ---------------------------------------------------------------- the far ground: the old map's heights where it had them
+co, cw = meta['coarse'], was['coarse']
+C = np.fromfile(f'{WORK}/coarse.bin', '<u2').reshape(co['nz'], co['nx']).copy()
+O = np.fromfile(f'{CITY}/coarse.bin', '<u2').reshape(cw['nz'], cw['nx'])
+assert co['res'] == cw['res']
+cx, cz = co['x0'] + np.arange(co['nx']) * co['res'], co['z0'] + np.arange(co['nz']) * co['res']
+i0, j0 = int((cw['x0'] - co['x0']) / co['res']), int((cw['z0'] - co['z0']) / co['res'])
+own = np.zeros(C.shape, bool)
+own[j0:j0 + cw['nz'], i0:i0 + cw['nx']] = True
+own &= ~is_town(T, cx[None, :], cz[:, None])
+P = np.zeros_like(C)
+P[j0:j0 + cw['nz'], i0:i0 + cw['nx']] = O
+C[own] = P[own]
+C.astype('<u2').tofile(f'{OWN}/coarse.bin')
+print('far ground', C.shape, 'of it the old map\'s', round(own.mean(), 2))
+
+# ---------------------------------------------------------------- roads and areas: what the old map does not have, a file a square
+vec, had = read(WORK, 'vectors.json'), read(CITY, 'vectors.json')
+end = lambda p: (round(p[0], 1), round(p[1], 1))  # noqa
+key = lambda r: tuple(sorted((end(r['pts'][0]), end(r['pts'][-1])))) + (len(r['pts']),)  # noqa
+HAVE = {key(r) for r in had['roads'] if len(r.get('pts') or []) > 1}
+per = {s: {'roads': [], 'areas': []} for s in MADE}
+
+
+def squares(pts, pad):
+    ks = set()
+    for a, b in zip(pts, pts[1:] if len(pts) > 1 else pts):
+        n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 10) + 1)
+        for k in range(n + 1):
+            x, z = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+            ks |= {sq(x + i, z + j) for i in (-pad, 0, pad) for j in (-pad, 0, pad)}
+    return ks
+
+
+def simple(p, tol=3.0):
+    from shapely.geometry import LineString
+    return [[round(x), round(z)] for x, z in LineString(p).simplify(tol).coords]
+
+
+base, moved, lost, far_roads = len(had['roads']) + 100000, 0, 0, []
+for i, r in enumerate(vec['roads']):
+    if len(r.get('pts') or []) < 2 or key(r) in HAVE:
+        continue
+    ks = squares(r['pts'], r.get('w', 6) / 2 + 6)
+    lost += bool(ks & (HAD - TOUCHED))
+    for k in ks & MADE:
+        per[k]['roads'].append(dict(r, id=base + i))
+    moved += 1
+    far_roads.append({kk: r[kk] for kk in ('name', 'label', 'type', 'w') if kk in r} | {'pts': simple(r['pts'])})
+print('roads', moved, 'new,', lost, 'of them reach into squares left as they were')
+add = {'water': [], 'areas': [], 'walls': [], 'decks': []}
+ring = lambda a: (end(a['outer'][0]), len(a['outer']))  # noqa
+A = {ring(a) for a in had['areas']}
+for a in vec['areas']:
+    if ring(a) in A:
+        continue
+    ks = squares(a['outer'] + a['outer'][:1], 6) & MADE
+    if len(ks) > 6:
+        add['areas'].append(a)
+    else:
+        for k in ks:
+            per[k]['areas'].append(a)
+flat = lambda v: json.dumps(v, sort_keys=True)  # noqa
+W = {(p['outer'][0][0], p['outer'][0][1], len(p['outer'])) for w in had['water'] for p in w['polys']}
+for w in vec['water']:
+    q = [p for p in w['polys'] if (p['outer'][0][0], p['outer'][0][1], len(p['outer'])) not in W]
+    if q:
+        add['water'].append(dict(w, polys=q))
+for k in ('walls', 'decks'):
+    S = {flat(v) for v in had[k]}
+    pts = {end((v['pts'] if isinstance(v, dict) else v)[0]) for v in had[k]}
+    add[k] = [v for v in vec[k] if flat(v) not in S and end((v['pts'] if isinstance(v, dict) else v)[0]) not in pts]
+print({k: len(v) for k, v in add.items()}, 'for the whole map', write(OWN, 'vectors.json', add) // 1024, 'KB')
+
+# ---------------------------------------------------------------- props, signs, wall colours into the squares' files
+props, signs, walls = read(WORK, 'props.json'), read(WORK, 'signs.json'), read(WORK, 'walls.json')
+here = read(CITY, 'props.json')['sectors']
+for s in MADE:
+    k = name(s)
+    if props and k in props['sectors']:
+        a, n = props['sectors'][k], props['stride']
+        q = here.get(k, [])                                   # (a touched square's own stay; what is new comes where none of its kind stands)
+        P = [(q[i], q[i + 1], q[i + 2]) for i in range(0, len(q), n)]
+        per[s]['props'] = [v for i in range(0, len(a), n) if not any(p[0] == a[i] and math.hypot(p[1] - a[i + 1], p[2] - a[i + 2]) < 12 for p in P) for v in a[i:i + n]]
+    if signs and k in signs['sectors']:
+        a, st, texts, idx = list(signs['sectors'][k]), signs['stride'], [], {}
+        for i in range(0, len(a), st):
+            if a[i + 7] not in idx:
+                idx[a[i + 7]] = len(texts)
+                texts.append(signs['texts'][a[i + 7]])
+            a[i + 7] = idx[a[i + 7]]
+        per[s]['signs'] = {'list': a, 'texts': texts}
+    if walls and k in walls['sectors']:
+        per[s]['colours'] = walls['sectors'][k]
+sv = sorted(name(s) for s, v in per.items() if any(v.values()))
+size = sum(write(CITY, f'sv/{name(s)}.json', v) for s, v in per.items() if any(v.values()))
+print(len(sv), 'squares with roads of their own', round(size / 1024), 'KB; the big map', write(OWN, 'svmap.json', {'roads': far_roads}) // 1024, 'KB')
+
+# ---------------------------------------------------------------- the lists
+stops = read(WORK, 'busstops.json')
+if stops:                                                     # (none where the city has one already)
+    q = read(os.path.join(HERE, '..', '..', 'src', 'world'), 'busstops.json') if T['city'] == 'tartu' else read(CITY, 'busstops.json')
+    stops['stops'] = [s for s in stops['stops'] if not any(math.hypot(s[0] - o[0], s[1] - o[1]) < 40 for o in q['stops'])]
+    write(OWN, 'busstops.json', stops)
+for f in ('fuel.json', 'stores.json'):
+    if read(WORK, f):
+        write(OWN, f, read(WORK, f))
+m = json.loads(json.dumps(was))
+m['sector']['list'] = was['sector']['list'] + [s for s in meta['sector']['list'] if tuple(s[:2]) in NEW]
+m['sector']['sv'] = sorted(set(was['sector'].get('sv', [])) | set(sv))
+m['sector']['svmap'] = f'{os.path.basename(os.path.normpath(OWN))}/svmap.json'
+m['sector']['own'] = sorted(name(s) for s in TOUCHED)         # the squares whose ground is in the town's folder
+m['coarse'], m['boundary'] = meta['coarse'], meta['boundary']
+print('meta.json', write(OWN, 'meta.json', m) // 1024, 'KB')

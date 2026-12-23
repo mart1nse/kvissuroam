@@ -18,7 +18,7 @@ const open = async (q) => {
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
 };
 const settle = (n) => p.waitForFunction((n) => { const i = __game.pave().info(); return i.built >= n && i.built === i.tiles && !i.easing; }, n, { timeout: 120000 });
-await open('&fin=1');
+await open('&fin=1&cover=0');                                  // (the ground between the streets as the plain page has it: a car rolls further on what the city's map knows as tarmac)
 await p.evaluate(() => __game.place({ x: -5560, z: 2792, yaw: Math.PI / 2 }));
 await settle(6);
 // Each kerb driven at from 2.6 to 5 m before it, for four seconds or until the whole car is up. Driven on the plain page

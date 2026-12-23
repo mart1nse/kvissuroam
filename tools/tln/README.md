@@ -196,3 +196,21 @@ Checks: `node tools/tln-parity.mjs` (nothing a car meets differs), `node tools/d
 (nothing made or sent inside a drawing), `node tools/pirita-audit.cjs lap=velo q=fin=1` and `lap=kose` (nothing built on a lap),
 `node tools/phone-lap-memory.cjs track=kose q=fin=1` (an iPhone's memory). A place in the city: a drive through it, `node
 tools/freeze-profile.cjs route=tlnold "q=city=tallinn&fin=1"` (and `touch`), and `drawn-lap.cjs route=tlnold`.
+
+## What the ground is made of
+
+`cover.py TAR_aluskaart_gdb_20261027.gdb --write` (75 s, three processes; `--at -12_14` a square alone) reads what the base map says of
+every metre between the streets and writes `public/data/tln/cover/{sx}_{sz}.bin`, 4.1 MB in all, some 11 KB with a square; how the file is
+laid out is at the tool's head. Two things from it, in the squares whose streets are painted from the base map (`basemap.py`'s, none
+within 1.2 km of the two laps) less the hand-made places' own ground (`handground.json`) and what lies under a bridge:
+
+- the 1 m grid of surfaces put right as a square loads (`mendSurfaces`, `src/world/tln/coverfile.js`): 610 hectares of tarmac yards the
+  wheels took for grass, 310 of gravel and earth, 140 of lawns they took for tarmac. Strips under 3 m are left: they are the wobble of two grids.
+- the ground under what the map has as built is told by what lies round it (lawn, tarmac, a big plot gravel with a tarmac rim), for the
+  house or canopy the game has not; where it has the house, only the foot of its walls (`plot`, `stands`).
+- the shapes painted into the square's road picture (`src/world/roadtex.js`): what is known to be green gets a green of its own under any
+  street's (`LAWN`), which the ground's program lays as lawn whatever the air photo's colour; gravel and earth yards are gravel and
+  earth; yards of concrete are paving stones or half-metre slabs along the yard's long side (`pavers` in `src/world/terrain.js`).
+
+`&cover=0` leaves it all out. After `basemap.py`, a new bake of the squares, or a change of `handground.json`, run it again. A yard the
+map has wrong is mended in the tool, never in the game.

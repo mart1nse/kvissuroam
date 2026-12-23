@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { HML, TLN_PREVIEW } from '../city.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
+import { OTHER, LOOSE, EARTH, STONES, HANDS, FLOOR } from './tln/coverfile.js';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
 // (Hämeenlinna's kerbs are stones of their own, on the streets that have one: src/world/hml/walks.js; `?walks=0` painted)
@@ -60,6 +61,10 @@ function toTheStone(ctx, L, i, roads, boxes) {
 }
 const TONE0 = [183, 136];                    // typical Tartu street in the photo: brightness, 128 + (red - blue)
 const DIRT_TONE = 8;                         // tone red on a bare earth road (anything paved is far brighter)
+const PAVER_TONE = 60;                       // tone red of a yard laid in paving stones (with the setts' blue, TLN_STONE in terrain.js)
+const LAWN = '#001400', LAWN_BY_HAND = '#000c00';      // cover where the city's map has green (terrain.js reads it as lawn; no street's green is under 0.3), and
+                                             // where that is a hand-made place's, whose own paving stays
+const UNDER = { [OTHER]: '#000', [HANDS]: LAWN_BY_HAND, [FLOOR]: '#ff4c00' };
 const RUTTED = 8.6;                          // gravel roads up to this wide (ETAK) get wheel tracks (one car wide: up to 4.6)
 
 // gravel roads that keep no painted wheel tracks of their own (the Raadi rally stage lays its own along the racing line)
@@ -115,6 +120,7 @@ export function createRoadPainter(world, size) {
   // (an outline kept as one list of numbers, whole: strokes.js; one of points, a hand-made place's, a point at a time)
   const path = (ctx, r) => { if (ctx.outline && isFlat(r)) ctx.outline(r, 1, 0, 0); else ringPath(ctx, r); };
   const scaled = (ctx, q, k, x0, z0) => { if (ctx.outline) ctx.outline(q, k, x0, z0); else outline(ctx, q, 0, q.length >> 1, k, x0, z0); };
+  const shape = (ctx, a, s) => { ctx.beginPath(); for (const q of a.rings) scaled(ctx, q, 0.1, s.x0, s.z0); };      // (a shape of coverfile.js)
   const ring = (ctx, a) => {
     ctx.beginPath();
     path(ctx, a.outer);
@@ -303,13 +309,44 @@ export function createRoadPainter(world, size) {
       ctx.clip('evenodd');
       // (with the pavements' own kerbstones, src/world/tln/pave.js, no kerb is painted: the green under what the line is
       // drawn at, enough to keep the verge's grass off the road's edge)
-      for (const [part, col] of [['beside', '#000'], ['drive', s.pave ? '#ff4c00' : '#ff0']]) {
+      // (with the square's ground told by the city's map, src/world/tln/coverfile.js, what is known to be green has a green of
+      // its own, far under any street's: the ground's program lays lawn there whatever the photo's colour; and the gravel
+      // and earth ones of the drivable yards are that, not tarmac)
+      const known = s.cover ? s.cover.shapes : null;
+      for (const [part, col] of [['beside', known ? LAWN : '#000'], ['drive', s.pave ? '#ff4c00' : '#ff0']]) {
         if (!bm[part]) continue;
         ctx.beginPath();
         for (const q of bm[part]) scaled(ctx, q, 0.1, s.x0, s.z0);
         ctx.fillStyle = col;
         ctx.fill('evenodd');
         if (due(ctx, BATCH)) yield;
+        if (known && part === 'beside') {
+          for (const a of known) if (UNDER[a.kind]) { shape(ctx, a, s); ctx.fillStyle = UNDER[a.kind]; ctx.fill('evenodd'); if (due(ctx, BATCH)) yield; }
+        }
+      }
+      if (known) for (const a of known) {
+        if (a.kind !== LOOSE && a.kind !== EARTH) continue;
+        shape(ctx, a, s);
+        ctx.fillStyle = '#00f';
+        ctx.fill('evenodd');
+        if (due(ctx, BATCH)) yield;
+        // (a gravel road's own slope from its middle, for its wheel tracks, laid over that again)
+        ctx.save();
+        ctx.clip('evenodd');
+        for (const r of e.roads) {
+          if ((r.s !== 2 && r.s !== 3) || r.w > RUTTED || unrutted(r)) continue;
+          const h = r.w / 2, n = Math.max(2, Math.round(h / 0.35)), step = h / n;
+          line(ctx, r.pts);
+          for (let i = 1; i < n; i++) {
+            const d = h - i * step, v = 1 - (d - step / 2) / r.w;
+            if (v < 0.62) continue;
+            ctx.strokeStyle = `rgb(0,0,${Math.round(255 * v)})`;
+            ctx.lineWidth = 2 * d;
+            ctx.stroke();
+          }
+          if (due(ctx, n)) yield;
+        }
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -355,6 +392,14 @@ export function createRoadPainter(world, size) {
       tctx.clip('evenodd');
       for (const r of e.roads) if (r.w >= 3 && STREET.has(r.type)) { laid(tctx, r, r.w + 11); if (due(tctx)) yield; }
       tctx.restore();
+    }
+    // (yards of paving stones, each along its own long side, and earth ones: src/world/tln/coverfile.js)
+    if (s.cover) for (const a of s.cover.shapes) {
+      if (a.kind !== STONES && a.kind !== EARTH) continue;
+      shape(tctx, a, s);
+      tctx.fillStyle = a.kind === STONES ? `rgb(${PAVER_TONE},${a.way},255)` : `rgb(${DIRT_TONE},${TONE0[1]},0)`;
+      tctx.fill('evenodd');
+      if (due(tctx, 4)) yield;
     }
     for (const a of e.tone) { tctx.fillStyle = a.tone; ring(tctx, a); tctx.fill(); if (due(tctx)) yield; }
     if (noted) return { cover: ctx.list(), tone: tctx.list() };

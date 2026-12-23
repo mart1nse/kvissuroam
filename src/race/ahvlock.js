@@ -1,0 +1,51 @@
+// Rapla's opposite lock in the stadium area of Ahvenisto (Martin, 23 Dec 2026, with a pink line round it on a map: "when the
+// players is driving in the stadium area (with some buffer outward just in case), then oppostie lock setting change to the
+// setting in rapla,once player is back on the other parts of the track then regular lock applies. It is fine if the lock is
+// enable for regular circuit laps when being on the stadium area"). STADIUM is that line in the map's metres.
+//
+// It goes by where the car stands and by nothing else, worked out again at every step (physics.js world.lockZone): whatever
+// puts the car somewhere (H, R, the map, the garage, a race's grid) needs to know nothing of it, and there is nothing to put
+// back afterwards. Past the line Rapla's lock goes on for FULL metres and fades into the town's own over the next FADE, so
+// the wheels of a car that slides out of the area never lose a third of their lock in one step.
+import { ringIndex } from '../world/ringindex.js';
+
+export const STADIUM = [[69, 357], [57, 357], [41, 351], [-12, 322], [-24, 314], [-36, 302], [-58, 277], [-66, 266], [-87, 213],
+  [-103, 187], [-107, 169], [-108, 127], [-114, 85], [-113, 64], [-110, 45], [-106, 32], [-106, 24], [-112, 5], [-131, -28],
+  [-134, -44], [-133, -53], [-130, -62], [-115, -73], [-92, -77], [-54, -78], [-33, -83], [-11, -83], [2, -79], [16, -72],
+  [44, -61], [61, -53], [74, -43], [95, -18], [129, 36], [185, 86], [192, 97], [199, 130], [212, 176], [223, 208], [228, 265],
+  [226, 289], [220, 304], [214, 314], [199, 319], [189, 329], [184, 332], [158, 339], [134, 339], [118, 346]];
+export const FULL = 10, FADE = 30;
+
+const inside = ringIndex(STADIUM), N = STADIUM.length, REACH = FULL + FADE;
+const E = new Float64Array(N * 4), BOX = [Infinity, Infinity, -Infinity, -Infinity];
+for (let i = 0; i < N; i++) {
+  const [x, z] = STADIUM[i], [x1, z1] = STADIUM[(i + 1) % N];
+  E[i * 4] = x; E[i * 4 + 1] = z; E[i * 4 + 2] = x1 - x; E[i * 4 + 3] = z1 - z;
+  BOX[0] = Math.min(BOX[0], x); BOX[1] = Math.min(BOX[1], z); BOX[2] = Math.max(BOX[2], x); BOX[3] = Math.max(BOX[3], z);
+}
+
+// How much of Rapla's lock there is at a spot: 1 in the stadium area and FULL metres round it, 0 from REACH metres out.
+export function stadiumShare(x, z) {
+  if (!(x > BOX[0] - REACH && z > BOX[1] - REACH && x < BOX[2] + REACH && z < BOX[3] + REACH)) return 0;
+  if (inside(x, z)) return 1;
+  let d2 = Infinity;
+  for (let o = 0; o < N * 4; o += 4) {
+    const ex = E[o + 2], ez = E[o + 3], px = x - E[o], pz = z - E[o + 1];
+    const t = Math.max(0, Math.min(1, (px * ex + pz * ez) / (ex * ex + ez * ez))), dx = px - ex * t, dz = pz - ez * t;
+    const q = dx * dx + dz * dz;
+    if (q < d2) d2 = q;
+  }
+  return Math.max(0, Math.min(1, (REACH - Math.sqrt(d2)) / FADE));
+}
+
+// The town's lock (degrees, every car alike) and the area's (Rapla's: every car, a rear-drive one, a powerful rear-drive one)
+// put into the world for the car at x, z. Out of the area all three figures are the town's, so the physics work out what
+// they do with the one.
+export function stadiumLock(world, town, area) {
+  return (x, z) => {
+    const k = stadiumShare(x, z);
+    world.oppLock = (town + (area.all - town) * k) * Math.PI / 180;
+    world.oppLockRwd = (town + (area.rwd - town) * k) * Math.PI / 180;
+    world.oppLockHot = (town + (area.hot - town) * k) * Math.PI / 180;
+  };
+}

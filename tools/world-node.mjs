@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 export function writeWorld(root, dir) {
   if (!existsSync(join(dir, 'city.mjs'))) writeFileSync(join(dir, 'city.mjs'), "export const DATA = 'data/';\n");
-  // (Tallinn's pavements come with ?fin=1 alone: src/world/tln/pavefile.js)
+  // (Tallinn's pavements are left out: src/world/tln/pavefile.js)
   writeFileSync(join(dir, 'pavefile.mjs'), 'export const askPave = () => null;\n');
   const own = { '../city.js': './city.mjs', '../jobs.js': './jobs.mjs', './tln/pavefile.js': './pavefile.mjs' };
   const src = readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''")

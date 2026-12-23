@@ -341,7 +341,7 @@ export function velodroomWalls(walls) {
   }
   // the map's block for the kiosk shelter (a flat box 2.7 m up): drawn here instead
   // and the kiosk's own (base 526 there, with a 10 m slab standing on it); the main building white, as it is
-  // (behind ?fin=1 the building is the Blender one, src/world/tln/veloblend.js: the map's is hidden, its walls still stop a car)
+  // (with TLN_PREVIEW the building is the Blender one, src/world/tln/veloblend.js: the map's is hidden, its walls still stop a car)
   setHouseColours(walls, KEY, X0, Z0, [{ base: 780, x: -945, z: 41, hide: true }]);
   addHouseColours(walls, KEY, X0, Z0, [{ base: 526, x: -950.5, z: 29, hide: true, reach: 9 }, TLN_PREVIEW ? { base: 653, x: -808, z: 28, hide: true, reach: 40 } : { base: 653, x: -808, z: 28, wall: 0xe6e5df, roof: 0x6b6e70, reach: 40, plain: true }]);
 }
@@ -1140,7 +1140,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
     }
 
     // ---------------- goals, benches, the ramp's walls, floodlights
-    // (behind ?fin=1 the main building, the stands, the goals, benches and masts are Blender's: M, veloblend.js; what a
+    // (with TLN_PREVIEW the main building, the stands, the goals, benches and masts are Blender's: M, veloblend.js; what a
     // car touches is the same either way)
     const M = TLN_PREVIEW ? yield* bakedModels('velodrome') : null;
     const net = new Parts();
@@ -1244,7 +1244,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
     yield;
 
     // ---------------- the start area: the kiosk shelter, its walls, tables, stones, hedges, the board
-    // (behind ?fin=1 the shelter, its walls and what stands there are Blender's: S, veloblend.js; its solids are the ones below)
+    // (with TLN_PREVIEW the shelter, its walls and what stands there are Blender's: S, veloblend.js; its solids are the ones below)
     const S = M ? yield* bakedModels('start') : null, TH = S ? yield* bakedModels('things') : null, own = !(S && TH);
     const lime = own ? limestoneTexture() : null, atlas = paintAtlas(); if (lime) owned.push(lime); owned.push(atlas);
     const T = texBoxes();

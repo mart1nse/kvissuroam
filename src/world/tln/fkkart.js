@@ -21,7 +21,7 @@
 //  - the paintball field north of the yard: grey tyre stacks on the lawn, its wooden huts and the small "church".
 // Parked cars at the long house (FK_CARS, src/world/parked.js).
 // Built in small steps through the work queue when the car comes within 380 m; what stops a car is known at once.
-// Behind ?fin=1 (23 Dec 2026) the houses, the terrace, the lean-to, the huts, the board, the kerbs and the banners are Blender's
+// With TLN_PREVIEW (23 Dec 2026) the houses, the terrace, the lean-to, the huts, the board, the kerbs and the banners are Blender's
 // (tools/tln/blender/fk.py, set down by remaster.js), and the tyres, stacks and karts near the car its copies (fkblend.js): what
 // is left here of them is what a car meets and the far forms.
 import * as THREE from 'three';

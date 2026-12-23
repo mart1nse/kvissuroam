@@ -1,5 +1,5 @@
 // Kadriorg palace, its gatehouses and forecourt from Blender (tools/tln/blender/kadriorg.py: measured from the Land Board's low
-// laser flights and slanted air photos), in place of kadripalace.js's painted ones on a page with TLN_PREVIEW (?fin=1). Here: the
+// laser flights and slanted air photos), in place of kadripalace.js's painted ones on a page with TLN_PREVIEW (live since 24 Dec 2026). Here: the
 // ground under the forecourt, what a car meets, and the models set down. The numbers are the recipe's own (kadriplan.json).
 // - The map's ground is a 2 m grid, so it smeared the forecourt's 2.2 m walls into banks that stood up through its terraces. As the
 //   map square comes, its points under the terraces are taken down below them (`lower`); the terraces, stairs (as ramps) and the

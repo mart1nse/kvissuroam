@@ -1,4 +1,4 @@
-// What grows and what fences it in, in Tallinn, Pärnu and Rapla (behind ?fin=1): a map square's own file, asked for with the square and
+// What grows and what fences it in, in Tallinn, Pärnu and Rapla (their new look): a map square's own file, asked for with the square and
 // kept on it (s.green) while it is loaded, for the plants (src/world/prn/greens.js) and the gardens' fences (src/world/prn/yards.js).
 // Tallinn's as the city's base map has it (tools/tln/green.py): a square within 1.2 km of a race track has none, so a lap asks for
 // nothing of it. Pärnu's and Rapla's as the laser flight has the fences (tools/prn/greensquares.py; Martin, 23 Dec 2026: one file for the

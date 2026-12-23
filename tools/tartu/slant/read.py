@@ -250,23 +250,28 @@ def house(ws):
     """A house's colours: the one of most of its wall, and a second one where there is enough of it."""
     P = []
     Wt = []
-    good = lambda q: q['noise'] < 0.2 and q['green'] < 0.3
+    G = []
+    painted = lambda q: q['green'] > 0.8 and np.median(lab(q['even'][::4, ::4][q['mask'][::4, ::4]])[:, 1]) < -21      # (greener than leaves in early spring: paint)
+    good = lambda q: q['noise'] < 0.2 and q['green'] < 0.3 or painted(q)
     ws = [q for q in ws if good(q)] or ws
     bright = lambda q: q['bright'].mean() > 0.72 * q['white'].mean()
     al = sum(q['mask'].sum() for q in ws if q['lit'] > 0.12 or bright(q))
-    sh = 0.06 if al * PX * PX > 12 else 0.9
+    # (walls in the shade say little of a colour: next to nothing beside a lit wall, never more than half as much as the little that is lit)
+    dark = sum(q['mask'].sum() for q in ws if not (q['lit'] > 0.12 or bright(q)))
+    sh = 0.06 if al * PX * PX > 12 else min(0.9, 0.5 * al / max(1, dark)) if al * PX * PX > 2.5 else 0.9
     for q in ws:
         e = q['even'][::4, ::4][q['mask'][::4, ::4]]
         if len(e) < 20:
             continue
         P.append(e)
+        G.append(np.full(len(e), painted(q)))
         Wt.append(np.full(len(e), q['cs'] * ((1.0 if q['ok'] else 0.3) if q['lit'] > 0.12 or bright(q) else sh)))
     if not P:
         return None
     P = np.concatenate(P)
     Wt = np.concatenate(Wt)
     A = lab(P)
-    g = (A[:, 1] < -9) & (A[:, 2] > 4)
+    g = (A[:, 1] < -9) & (A[:, 2] > 4) & ~np.concatenate(G)
     A, P, Wt = A[~g], P[~g], Wt[~g]
     if len(A) < 60:
         return None
@@ -294,6 +299,10 @@ def house(ws):
         near2 &= rest
         second = np.median(P[near2], 0)
         f2 = Wt[near2].sum() / Wt.sum()
+        if c1[0] < 26 and lab(second)[0] > 46:     # (a black wall is a shade, not a paint)
+            first, f1, second, f2 = second, f2, first, 0
+    if lab(first)[0] < 12:
+        return None
     return dict(wall=first, f1=float(f1), second=second, f2=float(f2))
 
 

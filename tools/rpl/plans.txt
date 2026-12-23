@@ -1,0 +1,25 @@
+# What Rapla's detailed plans (detailplaneeringud) and its general plan ask of the houses along a street, for the houses of this
+# century that no street photograph shows (tools/tartu/houses.py new_house; how old a house is: ages.json.gz). Read on 23 Dec 2026
+# from rapla.ee (Martin: "same approach could be done for other cities as well?"; for Tartu: "check perhaps detailplaneerings ofr
+# tartu areas and let that guide the architecture").
+# streets: a kind and its share ...   (`all` before them: no house of the street is older than the plan)
+# A street that stands in no line takes houses.py's own rule for a new house. Every plan here forbids round logs and stuffs that
+# play another; nearly all want two storeys and 9 m at most, wood, plaster and stone, and calm pastel or earth colours.
+
+# Sulupere, the Kopramae plan and those round it (built 2005 to 2021; plan of Nurga tee, 2023): two storeys, natural stuffs before
+# others, neighbours' roofs alike
+Kopramäe tn, Kopramäe põik, Käbi tee, Sokuoru tn, Jõetaguse tee, Hellenurme tn, Kaare tn, Vastla tn, Jõeääre tn: funkis 46 plaster 32 modernwood 22
+# Väljataguse, Vesiallika (plan of Juhani, Juuli and Linda, 2026): detached houses of up to two storeys, no gable beside a flat roof
+Allika tn, Külmallika tn, Lätte tn, Männiallika tee: all plaster 46 funkis 30 modernwood 24
+# Nelgi, Niidu, Puukooli and Tulbi, 2022: gable and hip roofs of 30 to 45 degrees; wood, brick and plaster, warm walls, dark roofs
+Nelgi tn, Niidu tn, Puukooli tn, Tulbi tn: plaster 52 modernwood 34 redbrick 14
+# Suve and Sugise, 2023: at least half of a front of wood, pastel tones, roofs of 15 to 45 degrees or flat
+Suve tn, Sügise tn, Kevade tn, Talve tn: modernwood 62 funkis 38
+# Kuku, Tammiku and round it, 2024: a gable or one slope of 10 to 45 degrees, wood and limestone
+Tammiku tee, Kuku tee: modernwood 66 plaster 34
+# Uuskula, Saula and Sonajala, 2009: gables of 10 to 20 degrees, wood, glass and plaster in pastel tones, no tin or plastic cladding
+Saula tee, Sõnajala tee, Uusküla tee, Linda tn: plaster 60 funkis 22 modernwood 18
+# Noiamae and Harri, 2014: 30 to 45 degrees, wood, plaster, stone, colours near to nature's
+Metsa tn, Männi tn: plaster 58 modernwood 42
+# Lepa 4a, 2021: gable and hip roofs of 10 to 30 degrees; plaster, stone, wood
+Lepa tn, Võsa tn: plaster 70 modernwood 30

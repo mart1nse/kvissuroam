@@ -276,13 +276,6 @@ export function* buildLife({ world, group, P, HW, NORM, posts, pit, stand, boxes
     if (k % 4 === 0) person(7, ...by(-1.7, -0.3), yaw);
   });
   yield;
-  // ---- red and white water blocks where the paddock opens onto the lap
-  for (let i = 303, n = 0; i < 316; i += 0.68, n++) {
-    const k = Math.floor(i), o = HW[k] + 2.6, sgn = (52 - P[k][0]) * NORM[k][0] + (90 - P[k][1]) * NORM[k][1] > 0 ? 1 : -1, x = P[k][0] + (P[k + 1][0] - P[k][0]) * (i - k) + sgn * NORM[k][0] * o, z = P[k][1] + (P[k + 1][1] - P[k][1]) * (i - k) + sgn * NORM[k][1] * o;
-    if (!paved(x, z) || !free(x, z)) continue;
-    const yaw = Math.atan2(sgn * NORM[k][0], sgn * NORM[k][1]) + (hash(n, 1) - 0.5) * 0.12;
-    put('plastic', x, z, yaw, n % 2 ? 0xe6e3dd : 0xa8473f); solid.push({ x, z, yaw, hx: 0.6, hz: 0.24 });
-  }
   // ---- boulders the ice left and dead pines, in the wood off the road: where three trees and more stand within 9 m
   {
     let stones = 0, dead = 0;

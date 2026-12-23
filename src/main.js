@@ -2624,7 +2624,7 @@ async function boot() {
   tartuParts = TOWN_PREVIEW && buildBuildings.houses && params.get('houseparts') !== '0' ? (await import('./world/tartu/houseparts.js')).createTartuParts(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // casings, tin roofs, steps, gutters on the houses near the car (src/world/tartu/houseparts.js)
   prnYards = TOWN_GREEN && params.get('yards') !== '0' ? (await import('./world/prn/yards.js')).createYards(scene, world, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // the gardens' fences, measured, a car knocks them down (src/world/prn/yards.js)
   prnGreens = TOWN_GREEN && buildBuildings.houses && params.get('greens') !== '0' ? (await import('./world/prn/greens.js')).createGreens(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex, lamps: (fn, x, z, r) => props?.lamps?.(fn, x, z, r) }) : null;      // the gardens, the dunes, the coastal meadow, the hedges' shoots (src/world/prn/greens.js)
-  hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;
+  hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;
   hmlWalks = HML ? createKerbWalks(scene, world, { shadows: !isTouch }) : null;      // the raised sidewalks' pilot block (src/world/hml/kerbwalk.js)
   hmlKerbs = HML ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the whole city's kerbs and raised walks (src/world/hml/walks.js)
   if (hmlKerbs) await hmlKerbs.load(walksReady);
@@ -2764,6 +2764,9 @@ async function boot() {
     if (rl > 0) world.oppLockRwd = rl * Math.PI / 180;
     if (hl > 0) { world.oppLockHot = hl * Math.PI / 180; world.hotKw = 150; }
   }
+  // (a try for fast slides on Ahvenisto's drift layout, off as it stands: ?opprate=90, the wheels against a slide at 90 degrees
+  // a second; physics.js world.oppRate, 23 Dec 2026)
+  if (HML && +params.get('opprate') > 0) world.oppRate = Math.min(400, +params.get('opprate')) * Math.PI / 180;
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.
@@ -4480,7 +4483,7 @@ function place(pose, keep = false) {
   wetAt = null; wreckAt = null; roofPut = null;
   ermJump?.reset();
   towerLap?.reset();
-  if (!keep) audruPlace?.resetCones();            // (the Audru circuit's knocked cones stand again; R leaves them lying)
+  if (!keep) { audruPlace?.resetCones(); hmlTrack?.resetCones(); }            // (the Audru circuit's knocked cones stand again; R leaves them lying)
   if (!keep) { rxPlace?.resetRidges(); rplSm?.resetRidges(); }             // (and the Audru rallycross's cut markers)
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
@@ -6390,6 +6393,7 @@ function frame(ts) {
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
+    hmlTrack?.cones(watch?.focus ? null : car, dt, () => mp.players());    // (Ahvenisto's drift layout's cone)
     audruPlace?.marshals(watch?.focus || car, dt, () => mp.players());   // (its marshal posts' flag panels: yellow before a stopped car)
     rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
     rplSm?.ridges(watch?.focus ? null : car, dt, () => mp.players());     // (and Rapla's supermoto loop's, inside its second bend)
@@ -6722,7 +6726,7 @@ const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test
 window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
   hmlParts: () => (hmlParts || tartuParts)?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
-  hmlKerbs: () => hmlKerbs?.info(),
+  hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack,
   hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },

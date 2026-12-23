@@ -45,6 +45,8 @@ const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`
 // distance field, not in the solids' list: `fresh` says how far the nearest new one is, and where it is the nearest thing the
 // field may differ)
 const NEW = COURSE.file.startsWith('rapla') ? JSON.parse(fs.readFileSync(new URL('../src/world/rpl/trackplan.json', import.meta.url))).solids : [];
+// (a town set down at the end of the city's road, src/world/attached.js: its walls and decks, by their first points, are its own)
+const TOWN = /tartu/.test(COURSE.q) ? ['walls', 'decks'].flatMap((k) => (JSON.parse(fs.readFileSync(new URL('../public/data/rongu/vectors.json', import.meta.url)))[k] ?? []).map((v) => (v.pts ?? v)[0].slice(0, 2))) : [];
 const fresh = (x, z) => Math.min(1e3, ...NEW.map(([X, Z, yaw, hx, hz]) => { const c = Math.cos(yaw), s = Math.sin(yaw), dx = x - X, dz = z - Z; return Math.hypot(Math.max(0, Math.abs(c * dx - s * dz) - hx), Math.max(0, Math.abs(s * dx + c * dz) - hz)); }));
 const N = LAP.pts.length, at = arg('at', '').split(',').filter(Boolean).map(Number);
 const from = at.length ? Math.min(...at) : +arg('from', 0), to = at.length ? Math.max(...at) + 1 : Math.min(N, +arg('to', N));
@@ -99,7 +101,7 @@ async function run(q, post = false) {
       const t0 = Date.now();
       await settle(i, 260, CALM);
       if (post) await page.evaluate(([x, z, yaw]) => __game.world.addSolids([{ x: x + Math.cos(yaw) * 5, z: z + Math.sin(yaw) * 5, yaw: 0, hx: 0.02, hz: 0.02 }]), pose(i));
-      const r = await page.evaluate(probe, { i, P: LAP.pts, N, every, NEW, far });
+      const r = await page.evaluate(probe, { i, P: LAP.pts, N, every, NEW, far, TOWN });
       out.stations.push(r);
       console.log(`${q.padEnd(22)} station ${String(i).padStart(4)}  ${r.hash}  ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     }
@@ -122,7 +124,7 @@ function place([x0, z0, x1, z1]) {
 }
 
 // in the page: the world along this station's stretch and three drives from it
-function probe({ i, P, N, every, NEW, far }) {
+function probe({ i, P, N, every, NEW, far, TOWN }) {
   const g = __game, w = g.world, car = g.car;
   const q = (v) => (v == null || v === false ? 'n' : v === true ? 't' : typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 1e4) : String(v)) : typeof v === 'object' ? 'o' : String(v));
   let h = 0x811c9dc5;
@@ -154,8 +156,9 @@ function probe({ i, P, N, every, NEW, far }) {
     }
   });
   part('lists', () => {
-    mix('w' + (w.vectors.walls?.length ?? 0) + ',' + JSON.stringify(w.vectors.walls ?? 0).length);
-    mix('d' + w.decks.length);
+    const city = (q) => !TOWN.some(([x, z]) => Math.abs(q[0] - x) < 0.02 && Math.abs(q[1] - z) < 0.02), walls = (w.vectors.walls ?? []).filter((v) => city((v.pts ?? v)[0]));
+    mix('w' + walls.length + ',' + JSON.stringify(walls).length);
+    mix('d' + w.decks.filter((d) => city(d.pts[0])).length);
   });
   // the drives: along the line and 20 degrees to each side, the props and glass as the drives before left them
   const a = P[(i + N - 1) % N], c = P[(i + 1) % N], yaw = Math.atan2(c[0] - a[0], -(c[1] - a[1]));

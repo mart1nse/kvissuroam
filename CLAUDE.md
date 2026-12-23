@@ -2164,7 +2164,7 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `?c
 - Another town takes the same way: `tools/attach/README.md` has the steps, a line in `TOWN_OF` (`src/city.js`) and one in `JOIN`
   (`src/world/attached.js`) bring it and its portal (`src/world/portal.js`: one piece of quads, one program, four uniforms a frame).
 - The town's houses, kerbs, fences and plants are the shared tools' with `CITY=rongu` (`tools/rongu/looks.txt`: a house that looks wrong is
-  a line there and `houses.py` again). Church, castle ruins, song stage and the Coop's front are Blender's: `tools/rongu/blender/landmarks.py`,
+  a line there and `houses.py` again). Church, castle ruins, song stage, the Coop's front and KEVILI's grain terminal are Blender's: `tools/rongu/blender/landmarks.py`,
   `src/world/rongu/marks.js`. Nothing of it is a map star or a spawn.
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.

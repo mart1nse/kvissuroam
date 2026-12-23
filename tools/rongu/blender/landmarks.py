@@ -2,7 +2,7 @@
 can find"): the church of St Michael, the ruin of the bishop's vassals' castle, the song stage on Hiugemäe. A Tartu page with
 Rõngu on it alone (?city=tartu&fin=1); src/world/tartu/landmarks.js sets them down as Tartu's (src/world/rongu/marks.js says where).
 
-    /path/to/python-with-bpy tools/rongu/blender/landmarks.py [--file kirik|linnus|lava|coop] [--samples 48] [--only spire]
+    /path/to/python-with-bpy tools/rongu/blender/landmarks.py [--file kirik|linnus|lava|coop|kevili] [--samples 48] [--only spire]
 
 The toolbox, the frame (u along the front to the right as seen from before it, y up, v out to the viewer) and the files' form are
 tools/tartu/blender/landmarks.py's; the files go to public/data/rongu/bake/lm-<file>.bin. Measured on the Land Board's laser flight
@@ -729,7 +729,240 @@ def co_front(k):
 
 COOP = [('front', ['front'], co_front, PIECES)]
 
-FILES = {'kirik': KIRIK, 'linnus': LINNUS, 'lava': LAVA, 'coop': COOP}
+# ------------------------------------------------------------------ KEVILI's grain terminal by the highway
+# Measured on the laser flight of 2022 (every silo's middle, width and height) and the slanted air photos of 2023 and 2024 (the two
+# great silos, the hut and its bins came then), the hall's bays off a Mapillary photograph of 2023. u runs south along the hall,
+# v out to the highway, u 0 v 0 at the yard's middle, y 0 the yard.
+KY, KG, KW, KC, STEEL, DARKST = 0xe6b64a, 0x948d8c, 0xe9e7ea, 0x9d99a0, 0xc3c7d2, 0x7f8290
+KEV = (-9345.0, 13600.0, 0.264, 0.9645)
+
+
+def kev(x, z):
+    dx, dz = x - KEV[0], z - KEV[1]; return dx * KEV[2] + dz * KEV[3], -dx * KEV[3] + dz * KEV[2]
+
+
+def stick(k, a, b, w, h, col, foot=False):
+    """A plain bar between two points (u, v, y), w wide and h high (one that stands: w each way), four sides without ends."""
+    if foot: c = [(-w, -w), (w, -w), (w, w), (-w, w)]; P = lambda p, i: (p[0] + c[i % 4][0], p[1] + c[i % 4][1], p[2])
+    else:
+        l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; s, t = -(b[1] - a[1]) / l * w, (b[0] - a[0]) / l * w; c = [(-1, 0), (1, 0), (1, 1), (-1, 1)]; P = lambda p, i: (p[0] + s * c[i % 4][0], p[1] + t * c[i % 4][0], p[2] + h * c[i % 4][1])
+    m = [(a[j] + b[j]) / 2 + (h / 2 if j == 2 and not foot else 0) for j in range(3)]
+    for i in range(4):
+        q = [P(a, i), P(a, i + 1), P(b, i + 1), P(b, i)]; o = [sum(x[j] for x in q) / 4 - m[j] for j in range(3)]; quad(k, 'wall', q, shade(col, 1.06 if o[2] > 0.01 else 0.8 if o[2] < -0.01 else 0.96), o)
+
+
+def ring(k, cu, cv, r, y0, y1, n, col):
+    for i in range(n):
+        a, b = -2 * math.pi * i / n, -2 * math.pi * (i + 1) / n
+        Face((cu + r * math.cos(a), cv + r * math.sin(a)), (cu + r * math.cos(b), cv + r * math.sin(b))).rect(k, 'wall', 0, 2 * r * math.sin(math.pi / n), y0, y1, 0, col)
+
+
+def drum(k, cu, cv, r, y0, y1, n, seed, rows=2, ribs=True):
+    """A silo's wall: sheets each a little its own tone, brighter on one side as rolled steel is, a post on every other joint."""
+    for i in range(n):
+        a, b = -2 * math.pi * i / n, -2 * math.pi * (i + 1) / n
+        f = Face((cu + r * math.cos(a), cv + r * math.sin(a)), (cu + r * math.cos(b), cv + r * math.sin(b)))
+        L = 2 * r * math.sin(math.pi / n); lit = 0.93 + 0.07 * math.cos((a + b) / 2 - 1.1)
+        for j in range(rows):
+            p, q = y0 + (y1 - y0) * j / rows, y0 + (y1 - y0) * (j + 1) / rows
+            f.rect(k, 'wall', 0, L, p, q, 0, shade(STEEL, lit * (0.93 + 0.11 * rnd(seed, i, j)) * (0.93 if j == 0 else 1)))
+        if ribs and i % 2 == 0:
+            w, d = 0.09, 0.1
+            f.rect(k, 'wall', -w, w, y0, y1, d, shade(STEEL, lit * 1.04))
+            for e, o in ((-w, -1), (w, 1)): f.quad(k, 'wall', [(e, 0, y0), (e, d, y0), (e, d, y1), (e, 0, y1)], shade(STEEL, lit * 0.74), (o, 0, 0))
+
+
+def cone(k, cu, cv, r, y0, y1, n, seed, top=0.5):
+    """Its roof: sheets laid up to a cap, a seam on each joint, vents round it."""
+    P = lambda i, q: (cu + q * math.cos(-2 * math.pi * i / n), cv + q * math.sin(-2 * math.pi * i / n))
+    H = lambda q: y0 + (y1 - y0) * (r - q) / (r - top)
+    for i in range(n):
+        m = -2 * math.pi * (i + 0.5) / n; o = (math.cos(m) * 0.5, math.sin(m) * 0.5, 0.86)
+        for q0, q1 in ((r, r * 0.55), (r * 0.55, top)):
+            quad(k, 'wall', [(*P(i, q0), H(q0)), (*P(i + 1, q0), H(q0)), (*P(i + 1, q1), H(q1)), (*P(i, q1), H(q1))], shade(STEEL, (1.03 + 0.05 * math.cos(m - 1.1)) * (0.95 + 0.09 * rnd(seed, 'c', i))), o)
+        if i % 2 == 0:
+            a = -2 * math.pi * i / n; w = 0.07; t = (-math.sin(a) * w, math.cos(a) * w); A, B = P(i, r), P(i, top)
+            quad(k, 'wall', [(A[0] - t[0], A[1] - t[1], H(r) + 0.07), (A[0] + t[0], A[1] + t[1], H(r) + 0.07), (B[0] + t[0], B[1] + t[1], y1 + 0.07), (B[0] - t[0], B[1] - t[1], y1 + 0.07)], shade(STEEL, 0.82), (math.cos(a) * 0.5, math.sin(a) * 0.5, 0.86))
+    ring(k, cu, cv, top + 0.12, y1 - 0.1, y1 + 0.5, 6, shade(STEEL, 0.9))
+    for i in range(3 if r > 5 else 0): a = 0.6 + math.pi / 1.5 * i; q = r * 0.62; stick(k, (cu + q * math.cos(a), cv + q * math.sin(a), H(q) - 0.1), (cu + q * math.cos(a), cv + q * math.sin(a), H(q) + 0.7), 0.3, 0, shade(STEEL, 0.78), foot=True)
+    ring(k, cu, cv, r, y0 - 0.18, y0, n, shade(STEEL, 0.78))
+
+
+def big(x, z, r, eave, apex, n, seed):
+    """One of the silos as two units: its wall, its roof (a unit's corners reach 16 m from its middle)."""
+    u, v = kev(x, z)
+
+    def wall(k):
+        k.at, k.low = (u, eave / 2, v), -0.8
+        ring(k, u, v, r + 0.25, -0.8, 0.4, n, KC); drum(k, u, v, r, 0.4, eave, n, seed)
+        a = 0.9 + 0.5 * rnd(seed, 'ladder'); q = r + 0.3
+        for b in (a, a + 0.55 / r): p = (u + q * math.cos(b), v + q * math.sin(b)); stick(k, (*p, 0.4), (*p, eave + 0.6), 0.035, 0, DARKST, foot=True)
+
+    def roof(k): k.at, k.low = (u, (eave + apex) / 2, v), 0.0; cone(k, u, v, r + 0.2, eave, apex, n, seed)
+    return [(f'wall{seed}', ['silo'], wall, ('wall',)), (f'roof{seed}', ['silo'], roof, ('wall',))]
+
+
+def slim(x, z, seed, r=3.75, eave=22.2, apex=24.6, foot=4.6):
+    """A tall bin on legs, its hopper under it."""
+    u, v = kev(x, z)
+
+    def fn(k):
+        k.at, k.low = (u, 12.4, v), -0.6
+        drum(k, u, v, r, foot, eave, 16, seed, rows=3); cone(k, u, v, r + 0.12, eave, apex, 16, seed, top=0.4)
+        for i in range(12):
+            P = lambda j, q, y: (u + q * math.cos(math.pi / 6 * j), v + q * math.sin(math.pi / 6 * j), y); m = math.pi / 6 * (i + 0.5); quad(k, 'wall', [P(i, r, foot), P(i + 1, r, foot), P(i + 1, 0.35, foot - 3.2), P(i, 0.35, foot - 3.2)], shade(STEEL, 0.76), (math.cos(m), math.sin(m), -0.7))
+        for i in range(8):
+            a = math.pi / 4 * i + 0.2; p = (u + r * math.cos(a), v + r * math.sin(a)); stick(k, (*p, -0.6), (*p, foot + 0.3), 0.11, 0, DARKST, foot=True)
+        ring(k, u, v, r + 0.12, foot - 0.15, foot + 0.2, 16, DARKST)
+    return [(f'slim{seed}', ['silo'], fn, ('wall',))]
+
+
+def belt(name, a, b, y, w=0.62, h=1.5):
+    """A conveyor on its bridge between two places on the map: a closed trough on a truss with a rail."""
+    (u0, v0), (u1, v1) = kev(*a), kev(*b); L = math.hypot(u1 - u0, v1 - v0); n = max(1, math.ceil(L / 27)); out = []
+    for i in range(n):
+        def fn(k, i=i):
+            p, q = i / n, (i + 1) / n; A, B = (u0 + (u1 - u0) * p, v0 + (v1 - v0) * p), (u0 + (u1 - u0) * q, v0 + (v1 - v0) * q); f = Face(A, B); l = L / n
+            k.at, k.low = ((A[0] + B[0]) / 2, y, (A[1] + B[1]) / 2), 0.0
+            stick(k, f.at(0, -0.2, y + 0.35), f.at(l, -0.2, y + 0.35), w - 0.25, 0.6, shade(STEEL, 0.92)); stick(k, f.at(0, 0, y - 0.02), f.at(l, 0, y - 0.02), w, 0.1, DARKST)
+            for d in (-w, w):
+                stick(k, f.at(0, d, y - h * 0.55), f.at(l, d, y - h * 0.55), 0.05, 0.1, shade(STEEL, 0.75)); stick(k, f.at(0, d, y + 1.1), f.at(l, d, y + 1.1), 0.035, 0.07, shade(STEEL, 0.8))
+                m = max(2, round(l / 3.4))
+                for j in range(m + 1): s = min(l - 0.06, l * j / m); stick(k, f.at(s, d, y - h * 0.55), f.at(s, d, y + 1.1), 0.035, 0, shade(STEEL, 0.72), foot=True)
+        out.append((f'{name}{i}', ['belt'], fn, ('wall',)))
+    return out
+
+
+def box4(u0, u1, v0, v1): return [Face((u0, v1), (u1, v1)), Face((u1, v1), (u1, v0)), Face((u1, v0), (u0, v0)), Face((u0, v0), (u0, v1))]
+
+
+def clad(k, f, a, b, bands, seed, step=3.0):
+    """Sandwich panels across a wall's stretch: bands (y0, y1, colour), each sheet its own touch, a dark joint over it."""
+    m = max(1, round((b - a) / step))
+    for i in range(m):
+        p, q = a + (b - a) * i / m, a + (b - a) * (i + 1) / m
+        for j, (y0, y1, c) in enumerate(bands):
+            f.rect(k, 'wall', p, q, y0, y1 - 0.03, 0, shade(c, 0.96 + 0.06 * rnd(seed, i, j) - (0.06 if y0 < 0.5 else 0))); f.rect(k, 'wall', p, q, y1 - 0.03, y1, 0, shade(c, 0.78))
+
+
+HE, HR = 10.1, 11.5                     # (the eaves, the ridge)
+HU0, HU1, HV1, HV0 = kev(-9408.8, 13584.6)[0], kev(-9392.8, 13643.3)[0], (kev(-9408.8, 13584.6)[1] + kev(-9392.8, 13643.3)[1]) / 2, (kev(-9379, 13576.5)[1] + kev(-9363.1, 13635.2)[1]) / 2
+BANDS = [(-0.8, 3.0, KW), (3.0, 6.3, KY), (6.3, 7.3, KG), (7.3, 9.4, KY), (9.4, HE, KW)]
+
+
+def ke_hall(i, n=3):
+    """The hall in three lengths: five bays a side, white posts between them, a low gable, two great doors in each end."""
+    a, b = HU0 + (HU1 - HU0) * i / n, HU0 + (HU1 - HU0) * (i + 1) / n; mid = (HV0 + HV1) / 2
+
+    def fn(k):
+        k.at, k.low = ((a + b) / 2, 5.0, mid), -0.8
+        for f, s0, s1 in ((Face((HU0, HV1), (HU1, HV1)), a - HU0, b - HU0), (Face((HU1, HV0), (HU0, HV0)), HU1 - b, HU1 - a)):
+            clad(k, f, s0, s1, BANDS, ('hall', i, s0), 4.0); bay = (HU1 - HU0) / 5
+            for j in range(6):
+                c = min(max(bay * j, 0.75), HU1 - HU0 - 0.75)
+                if s0 <= c < s1 or (j == 5 and s1 > HU1 - HU0 - 0.1): f.block(k, 'wall', c - 0.75, c + 0.75, 0, 0.1, -0.8, HE, KW)
+        for v0, v1, o in ((mid, HV1 + 0.5, 1), (HV0 - 0.5, mid, -1)):
+            m = max(1, round((b - a) / 5))
+            for j in range(m):
+                p, q = a + (b - a) * j / m, a + (b - a) * (j + 1) / m; y = lambda v: HR - (HR - HE) * abs(v - mid) / (HV1 - mid)
+                quad(k, 'wall', [(p, v0, y(v0)), (q, v0, y(v0)), (q, v1, y(v1)), (p, v1, y(v1))], shade(0xcfd3dc, 0.97 + 0.05 * rnd('hr', i, j, o)), (0, o * 0.1, 1))
+            k.box('wall', a, b, v0 if o < 0 else v1 - 0.12, v0 + 0.12 if o < 0 else v1, HE - 0.35, HE + 0.02, shade(KW, 0.8))
+        ends = ([(Face((HU0, HV0), (HU0, HV1)), HU0, 0)] if i == 0 else []) + ([(Face((HU1, HV1), (HU1, HV0)), HU1, 1)] if i == n - 1 else [])
+        for f, u, e in ends:
+            W = HV1 - HV0; clad(k, f, 0, W, BANDS, ('end', e), 4.0)
+            f.quad(k, 'wall', [(0, 0, HE), (W, 0, HE), (W / 2, 0, HR)], KY)
+            for c in (0.75, W / 2, W - 0.75): f.block(k, 'wall', c - 0.75, c + 0.75, 0, 0.1, -0.8, HE, KW)
+            for c in (W * 0.25, W * 0.75):
+                f.block(k, 'wall', c - 2.6, c + 2.6, 0, 0.06, 0, 5.2, shade(KG, 0.72))
+                for j in range(12): f.rect(k, 'wall', c - 2.4, c + 2.4, 0.1 + 0.41 * j, 0.47 + 0.41 * j, 0.09, shade(KG, 0.9 + 0.05 * (j % 2)))
+            f.block(k, 'wall', -0.4, W + 0.4, 0.0, 0.2, HE - 0.05, HE + 0.1, shade(KW, 0.85))
+    return (f'hall{i}', ['hall'], fn, ('wall',))
+
+
+BU0, BV1 = kev(-9359.2, 13587.25); BU1 = kev(-9352.5, 13611.9)[0]; BV0 = kev(-9340.7, 13582.3)[1]
+TU0, TV1 = kev(-9336.5, 13596.7); TU1, TV0 = kev(-9320.25, 13603.3)
+
+
+def ke_block(k):
+    """The intake: yellow with two white lines round it, lorries drive through its foot."""
+    k.at, k.low = ((BU0 + BU1) / 2, 9.6, (BV0 + BV1) / 2), -0.8
+    bands = [(-0.8, 4.9, KY), (4.9, 8.4, KY), (8.4, 9.5, KW), (9.5, 13.2, KY), (13.2, 14.3, KW), (14.3, 17.2, KY), (17.2, 17.9, KG), (17.9, 20.1, KY)]
+    for i, f in enumerate(box4(BU0, BU1, BV0, BV1)):
+        L = f.len; clad(k, f, 0, L, bands, ('bl', i), 4.0)
+        if i in (1, 3):
+            for c in (0.2, 0.48, 0.76):
+                s = L * c; f.block(k, 'wall', s - 0.1, s + 4.3, 0, 0.07, -0.1, 5.0, shade(KG, 0.6)); f.rect(k, 'wall', s + 0.1, s + 4.1, 0, 4.8, 0.1, 0x4a4650)
+        f.block(k, 'wall', -0.1, L + 0.1, -0.25, 0.12, 20.1, 20.4, shade(KW, 0.86))
+    quad(k, 'wall', [(BU0, BV0, 20.12), (BU1, BV0, 20.12), (BU1, BV1, 20.12), (BU0, BV1, 20.12)], 0xcfd3dc, (0, 0, 1))
+
+
+def ke_tower(part):
+    """The working tower: a zigzag of white across its front, the firm's name to the south."""
+    y0, y1 = ((-0.8, 19.0), (19.0, 36.4))[part]
+
+    def fn(k):
+        k.at, k.low = ((TU0 + TU1) / 2, (y0 + y1) / 2, (TV0 + TV1) / 2), -0.8
+        bands = [(-0.8, 4.9, KY), (4.9, 8.4, KY), (8.4, 9.5, KW), (9.5, 13.2, KY), (13.2, 14.3, KW), (14.3, 19.0, KY)] if part == 0 else [(19.0, 21.4, KY), (21.4, 22.5, KW), (22.5, 27.0, KY), (27.0, 31.5, KY), (31.5, 34.0, KY), (34.0, 36.4, KY)]
+        for i, f in enumerate(box4(TU0, TU1, TV0, TV1)):
+            L = f.len; clad(k, f, 0, L, bands, ('tw', part, i), 3.4)
+            if part:
+                f.block(k, 'wall', -0.1, L + 0.1, -0.25, 0.12, 36.4, 36.7, shade(KW, 0.86))
+                if i == 0:
+                    for a, b, y in ((0.0, 0.72, 25.2), (0.3, 1.0, 28.2), (0.0, 0.72, 31.2)): f.rect(k, 'wall', L * a, L * b, y, y + 1.0, 0.03, KW)
+                    f.quad(k, 'wall', [(L * 0.72, 0.03, 25.2), (L * 0.72 + 1.0, 0.03, 25.9), (L * 0.72, 0.03, 26.2)], KW)
+                if i == 1:
+                    strokes(k, f, [[(1.4, 31.6), (2.2, 32.5), (3.2, 32.7), (4.0, 32.1), (3.2, 31.4), (2.1, 31.3), (1.4, 31.6)]], 0.25, 0.05, 0x4c4a50)
+                    firm(k, f, 'KEVILI', 4.6, 31.2, 1.9)
+        if part: quad(k, 'wall', [(TU0, TV0, 36.42), (TU1, TV0, 36.42), (TU1, TV1, 36.42), (TU0, TV1, 36.42)], 0xcfd3dc, (0, 0, 1))
+    return (f'tower{part}', ['tower'], fn, ('wall',))
+
+
+def firm(k, f, text, s, y, h):
+    """The firm's name in plain strokes."""
+    G = {'K': [[(0, 0), (0, 1)], [(0.62, 1), (0, 0.42), (0.66, 0)]], 'E': [[(0.55, 0), (0, 0), (0, 1), (0.55, 1)], [(0, 0.52), (0.48, 0.52)]], 'V': [[(0, 1), (0.34, 0), (0.68, 1)]], 'I': [[(0, 0), (0, 1)]], 'L': [[(0, 1), (0, 0), (0.52, 0)]]}
+    W = {'K': 0.86, 'E': 0.78, 'V': 0.86, 'I': 0.26, 'L': 0.72}
+    for c in text:
+        strokes(k, f, [[(s + a * h, y + b * h) for a, b in l] for l in G[c]], h * 0.17, 0.05, 0x4c4a50); s += W[c] * h * 1.04
+
+
+def ke_dryer(k):
+    u, v = kev(-9333.2, 13588); k.at, k.low = (u, 13.5, v), -0.6
+    k.box('wall', u - 3.4, u + 3.4, v - 2.4, v + 2.4, -0.6, 21.8, shade(STEEL, 0.86))
+    for i in range(9): k.box('wall', u - 3.55, u + 3.55, v - 2.55, v + 2.55, 1.6 + 2.3 * i, 1.8 + 2.3 * i, DARKST)
+    k.box('wall', u - 1.6, u + 1.6, v - 1.2, v + 1.2, 21.8, 27.6, shade(STEEL, 0.95))
+    for i in (-1, 1): stick(k, (u + 2.5 * i, v, 21.8), (u + 2.5 * i, v, 25.0), 0.55, 0, shade(STEEL, 0.88), foot=True)
+
+
+def hut(name_, at, y1, ridge, bands, doors):
+    """A small shed off its four corners on the map (the first two along its front)."""
+    P = [kev(*q) for q in at]; u0, u1, v0, v1 = min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P); m = (u0 + u1) / 2
+
+    def fn(k):
+        k.at, k.low = (m, 3.0, (v0 + v1) / 2), -0.8
+        for i, f in enumerate(box4(u0, u1, v0, v1)):
+            L = f.len; clad(k, f, 0, L, bands, (name_, i), 4.0)
+            if i % 2 == 0: f.quad(k, 'wall', [(0, 0, y1), (L, 0, y1), (L / 2, 0, ridge)], bands[-1][2])
+            if i in doors: f.block(k, 'wall', L * 0.28, L * 0.72, 0, 0.07, -0.1, min(4.2, y1 - 0.7), shade(KG, 0.7))
+        for a, b, o in ((u0 - 0.25, m, -1), (m, u1 + 0.25, 1)):
+            y = lambda u: ridge + 0.05 - (ridge - y1) * abs(u - m) / (m - u0); quad(k, 'wall', [(a, v0 - 0.25, y(a)), (b, v0 - 0.25, y(b)), (b, v1 + 0.25, y(b)), (a, v1 + 0.25, y(a))], 0xcdd1da, (o * 0.2, 0, 1))
+    return (name_, ['hut'], fn, ('wall',))
+
+
+ROW1 = [(-9325.0, 13549.5), (-9320.0, 13567.6), (-9314.9, 13585.7), (-9310.2, 13604.9), (-9305.2, 13623.2), (-9300.2, 13641.6)]     # (nearer the highway)
+ROW2 = [(-9305.0, 13543.7), (-9300.1, 13561.8), (-9295.0, 13580.0), (-9290.6, 13599.2), (-9285.6, 13617.5), (-9280.5, 13636.2)]
+SLIM = [(-9340.1, 13561.3), (-9337.8, 13569.4), (-9335.3, 13577.6), (-9325.6, 13610.4), (-9323.3, 13618.6), (-9321.0, 13626.9), (-9318.8, 13635.2), (-9316.5, 13643.3), (-9314.1, 13651.3)]
+GREAT = [(-9284.6, 13666.6), (-9276.9, 13697.9)]
+KEVILI = [ke_hall(i) for i in range(3)] + [('intake', ['hall'], ke_block, ('wall',)), ke_tower(0), ke_tower(1), ('dryer', ['tower'], ke_dryer, ('wall',))]
+for j, (x_, z_) in enumerate(ROW1 + ROW2): KEVILI += big(x_, z_, 8.9, 17.6, 23.2, 32, j)
+for j, (x_, z_) in enumerate(GREAT): KEVILI += big(x_, z_, 13.7, 24.2, 32.4, 44, 20 + j)
+for j, (x_, z_) in enumerate(SLIM): KEVILI += slim(x_, z_, 30 + j)
+KEVILI += belt('row1', ROW1[0], ROW1[-1], 24.2) + belt('row2', ROW2[0], ROW2[-1], 24.2) + belt('slim1', SLIM[0], (-9333.4, 13584.3), 25.4) + belt('slim2', (-9326.6, 13606.6), SLIM[-1], 25.4)
+KEVILI += belt('over', (-9321.5, 13598.0), (-9291.8, 13590.0), 26.2, w=1.6) + belt('great', ROW2[-1], GREAT[0], 28.6) + belt('great2', GREAT[0], GREAT[1], 33.4)
+KEVILI += [hut('shed', [(-9351.2, 13544.2), (-9338.9, 13541.0), (-9335.3, 13555.2), (-9347.2, 13558.9)], 4.6, 6.0, [(-0.8, 3.6, KW), (3.6, 4.6, KY)], (0, 2)),
+           hut('hut', [(-9292.1, 13678.1), (-9304.5, 13681.7), (-9300.2, 13690.5), (-9288.5, 13688.2)], 6.0, 6.7, [(-0.8, 1.4, KW), (1.4, 3.4, KY), (3.4, 4.2, KG), (4.2, 6.0, KY)], (0, 3))]
+
+
+FILES = {'kirik': KIRIK, 'linnus': LINNUS, 'lava': LAVA, 'coop': COOP, 'kevili': KEVILI}
 
 if __name__ == '__main__':
     want = sys.argv[sys.argv.index('--file') + 1] if '--file' in sys.argv else None

@@ -23,6 +23,7 @@ Writes public/data/tartu/houses/<square>.bin and looks.bin (src/world/tartu/hous
   looks.bin: 'TTL1', u32 squares; each i32 square x, z, u32 its first row; u32 rows; 32 bytes a row: wall rgb, kind; trim rgb, storeys; roof rgb, roof's kind; ground rgb,
   plinth (2 cm); door rgb, seed; of a new house (funkis) its second stuff's rgb and kind, its window frames' rgb and the walls' own stuff; 4 spare
 """
+import bisect
 import functools
 import gzip
 import json
@@ -206,6 +207,60 @@ def new_house(h, plans, e, A, r):
     if flat or age == 4 or slope(h) < 19:
         return 'funkis' if flat or r < 0.86 else 'plaster'
     return pick({'plaster': 58, 'funkis': 27, 'modernwood': 15}, r)
+
+
+FINISH = (('plaster', ('krohv', 'krov', 'fassaadikangas')), ('logs', ('puit (palk)', 'palk')), ('brick', ('keraamiline',)), ('wood', ('puit', 'laud', 'sindel', 'sõrestik')),
+          ('block', ('silikaat', 'tellis', 'plokk', 'vuuk', 'marmoro', 'columbia', 'fibo')), ('stone', ('looduslik', 'looduskivi', 'paekivi', 'maakivi')), ('element', ('raudbetoon', 'betoon')),
+          ('panel', ('plaat', 'plekk', 'metall', 'plast', 'pvc', 'klaas', 'paneel', 'sandwich', 'fassaad')))
+
+
+def finish(reg, wall=True):
+    """What the building register says a house's walls are finished with (ehr.py), one of FINISH's words, '' where nothing; of a house
+    of which only the wall itself is told, what is seen of it anyway: boards, logs and concrete elements."""
+    word = lambda w: next((k for k, q in FINISH if any(s in w for s in q)), '')
+    if not reg:
+        return ''
+    got = [k for k in map(word, reg[3]) if k]
+    return got[0] if got else next((k for k in map(word, reg[4]) if k in ('wood', 'logs', 'element')), '') if wall else ''
+
+
+def registered(h, e, A, k):
+    """The kind of a house the rules would have k, by the register's own word for its walls. Graded on Rapla's 417 houses that street
+    photographs show (23 Dec 2026): the stuff right for 6 in 10, where the rules alone had 4 to 5."""
+    s, use, age = finish(h['reg'], k != 'shed'), h['use'], h['age']
+    if not h['reg'] or k in ('hall', 'office', None) or A < 22:
+        return k
+    c = h['seen'] or (h['air'] or {}).get('wall')
+    red = c and c[0] > c[1] * 1.14 and c[0] > c[2] * 1.2
+    if k == 'shed' or h['tyyp'] == '20':           # (a garage, a store: of brick or plastered, else the boards it had)
+        if s in ('brick', 'block', 'plaster') and k != 'funkis' and e > 2 and use not in ('greenhouse', 'roof', 'carport'):
+            h['out'] = True
+            return 'plaster' if s == 'plaster' else 'redbrick' if red else 'silicate'
+        return k
+    if not s:                                      # (a wall of blocks or bricks is no wooden house)
+        return 'plaster' if k in WOOD and h['reg'][4] and age != 0 else k
+    if h['young']:
+        if (h['air'] or {}).get('wall'):           # (its own walls were read off the photographs)
+            return k
+        if s in ('wood', 'logs'):
+            return 'modernwood'
+        return ('funkis' if h['top'] - e < 1.1 else 'plaster') if k == 'modernwood' else k
+    if s == 'brick':                               # (the register has no word for silicate brick and calls it this too: 28 white ones to one red in Rapla)
+        return 'redbrick' if red or not c and age == 0 else 'silicate'
+    if s == 'block':
+        return 'silicate'
+    if s in ('wood', 'logs'):
+        return 'timber' if age == 0 and e > 4.7 and s == 'wood' else 'cottage' if age != 3 else 'modernwood'
+    if e > 8.5 and A > 200 and age in (1, 2) and (s == 'element' or h['top'] - e < 1.6):      # (flats of elements or blocks, plastered over or not)
+        return 'element'
+    if s == 'panel':
+        return 'modern' if age != 0 else k
+    if s == 'element':
+        return 'element' if e > 5.5 and A > 200 else 'plaster'
+    return 'block' if age in (0, 1) and e > 6 and A > 330 else 'classic' if k == 'classic' else 'plaster'
+
+
+ROOFING = ((3, ('eterniit', 'laine', 'ondu', 'plaatmaterjal')), (2, ('katusekivi',)), (1, ('plekk', 'metall')))      # (houses.js's roofs: 1 metal, 2 tiles, 3 corrugated sheets)
 
 
 def slope(h):
@@ -479,13 +534,17 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         rc = s['C'][h['a']:h['e']][np.repeat(h['K'], 3) == 1]
         h['roofrgb'] = [int(v) for v in np.median(rc, 0)]
         # what the register and the open map say of it
-        h['tyyp'], h['adr'], h['levels'], h['use'], h['tags'], h['age'] = None, '', None, '', {}, None
+        h['tyyp'], h['adr'], h['levels'], h['use'], h['tags'], h['age'], h['reg'] = None, '', None, '', {}, None, None
         if TALLINN:
             h['part'] = next((near['parts']['kind'][i] for i in near['parts']['tree'].query(h['c']) if near['parts']['geo'][i].contains(h['c'])), 'villa')
         for i in etak['tree'].query(h['c'].buffer(0.5)):
             if etak['geo'][i].intersects(h['c']):
                 h['tyyp'], h['adr'] = etak['rows'][i].get('tyyp'), etak['rows'][i].get('ads_lahiaa') or ''
                 h['age'] = near['ages'].get(etak['rows'][i].get('etak_id'))
+                h['reg'] = near['reg'].get(str(etak['rows'][i].get('ehr_gid')).split('-')[0])
+                if h['reg'] and h['reg'][0] > 0:   # (the register's year before the maps', where a house drawn anew looks new)
+                    h['age'] = bisect.bisect_right((1950, 1981, 2004, 2010), h['reg'][0])
+                h['levels'] = h['reg'] and h['reg'][1] or None
         for i in osm['tree'].query(h['c'].buffer(0.5)):
             if osm['geo'][i].intersects(h['c']):
                 t = h['tags'] = osm['tags'][i]
@@ -558,7 +617,19 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         return next((q for q in near['slant'].get((key, int(round(h['base'] * 100))), []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 6), None)
 
     def rule(h):
-        """A house no photograph shows: like its neighbours of about its height."""
+        """A house no photograph shows: what the plans and its neighbours say, then the building register's own word."""
+        h['air'], h['young'] = shown(h), young(h)
+        k = guess(h)
+        was = 'modernwood' if k == 'funkis' and h.get('wood') else k
+        now = registered(h, h['eaves'], h['area'], was)
+        if now == was:
+            return k
+        count['by the register'] = count.get('by the register', 0) + 1
+        h['wood'] = h['young'] and now == 'modernwood'
+        return 'funkis' if h['wood'] else now
+
+    def guess(h):
+        """Like its neighbours of about its height; a new one as the plan of its street asks."""
         e, A, r = h['eaves'], h['area'], rnd(h['id'])
         if young(h):
             k = new_house(h, near['plans'], e, A, r)
@@ -655,7 +726,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         r = lambda *q: rnd(h['id'], *q)
         air = shown(h)
         if kind == 'funkis':
-            wall, m1, second, m2, frame = F.colours(dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')), second=(air or {}).get('second')), lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
+            wall, m1, second, m2, frame = F.colours(dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')), second=(air or {}).get('second'), said=(h['reg'] or [0] * 4)[3]), lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
             l = dict(l or {}, n=l and l.get('n'), wall=wall, t=(l or {}).get('t') or frame)
         elif not l or not l['wall']:               # (nobody has looked at it, or its colour could not be seen)
             n_ = l and l['n']
@@ -672,8 +743,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 l = dict(n=None, wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
             elif h['seen']:
                 l['wall'] = h['seen']
-            elif air and air['wall'] and kind in ('plaster', 'modern'):
-                l['wall'] = air['wall']
+            elif air and air['wall'] and (kind in ('plaster', 'modern') or W.frame.CITY != 'tartu' and sum(air['wall']) > 180):
+                l['wall'] = air['wall'] if W.frame.CITY == 'tartu' else F.out_of_shade(air['wall']) or l['wall']
             if n_ or wide:                         # (another's storeys are not its own)
                 l['n'] = n_
         # (the strongest paint a little calmer: the town is in pastel)
@@ -695,6 +766,9 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         flat = h['top'] - h['eaves'] < 1.1
         red = rr > rg * 1.22 and rr > rb * 1.15
         rk_ = 0 if flat else (2 if red and (kind in ('classic', 'redbrick') or (kind in ('plaster', 'cottage', 'modern') and r('tile') < 0.55)) else 1 if red or kind in ('modern', 'modernwood', 'hall') or r('roof') < 0.62 else 3)
+        said = next((n for n, q in ROOFING if any(s in w for s in q for w in (h['reg'] or [0] * 5 + [[]])[5])), 0)
+        if said and not flat and not l.get('r') and not (said == 3 and red):      # (red sheets on the photograph are no grey eternit)
+            rk_ = said
         plinth = pl0 + (pl1 - pl0) * r('pl')
         if h['id'] in shops and kind not in WOOD:
             plinth = 0.12
@@ -753,7 +827,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             elif L > 1.7 and ev > 1.9:
                 n = max(1, min(90, int((L - 1.2) / pitch + 0.5)))
                 isf = w in front
-                if kind == 'shed':
+                if kind == 'shed' or h.get('out'):
                     style = WINDOWLESS if not isf and r('w', L) < 0.7 else SPARSE
                     if isf:
                         dcol = int(r('dc') * n)
@@ -956,9 +1030,10 @@ def given():
     """What every square asks of the town, once a process."""
     looks, painted, laid = read_looks(), read_painted(), laid_fronts()
     fp = [shapely.from_wkb(q) for q in given.feet]
-    near = dict(fp=fp, tree=STRtree(fp), seen=seen_walls(), ages={}, plans=read_plans(), slant={})
+    near = dict(fp=fp, tree=STRtree(fp), seen=seen_walls(), ages={}, plans=read_plans(), slant={}, reg={})
     has = lambda f: json.load(gzip.open(os.path.join(W.frame.OWN, f))) if os.path.exists(os.path.join(W.frame.OWN, f)) else []
     near['ages'] = {i: a for a, l in enumerate(has('ages.json.gz')) for i in l}      # (when a house was built, ages.py; a city without the file knows no age)
+    near['reg'] = dict(has('ehr.json.gz'))          # (the building register's word, ehr.py)
     for q in has('slant.json.gz'):                 # (its real windows, slant/run.py)
         near['slant'].setdefault((tuple(q['k']), q['b']), []).append(q)
     if TALLINN:

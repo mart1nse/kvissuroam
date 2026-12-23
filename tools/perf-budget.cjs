@@ -226,11 +226,11 @@ const TRACK_DRIVES = [
   ['audru', 'lap', 'audru=1&city=parnu', 0.8, 'Audru circuit drive, a lap (Pärnu)'],
   ['rx', 'prnrx', 'audru=1&city=parnu', 0.5, 'Audru rallycross drive, a lap'],
   ['drag', 'drag', '', 0.8, 'drag strip drive, there and back (Ülenurme)'],
-  ['rapla', 'lap', 'rapla=1&city=rapla', 0.4, 'Rapla kart track drive, a lap (Rapla, ?rapla=1)'],
-  ['raplasm', 'rplsm', 'rapla=1&city=rapla', 0.4, 'Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla, ?rapla=1)'],
+  ['rapla', 'lap', 'rapla=1&city=rapla', 0.4, 'Rapla kart track drive, a lap (Rapla)'],
+  ['raplasm', 'rplsm', 'rapla=1&city=rapla', 0.4, 'Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla)'],
   ['ahvenisto', 'lap', 'fin=1&city=hameenlinna', 0.8, 'Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1)'],
   ['tapacross', 'tapax', 'fin=1&city=tallinn', 0.4, 'Tapa autocross drive, a lap (on Tallinn\'s map, ?fin=1)'],
-  ['prnmai', 'prnmai', 'fin=1&city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu, ?fin=1)', 'phone'],
+  ['prnmai', 'prnmai', 'city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu)', 'phone'],
 ];
 const byDevice = ([who, , , , , only]) => [[who, ''], [who + 'Phone', ' as a phone']].filter(([, as]) => as || only !== 'phone');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
@@ -998,6 +998,7 @@ async function waitForServer(url, ms) {
         lap === 'audru' || lap === 'rx' || lap === 'rapla' ? [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)`, H?.laterMP, budget.hotlapAudru.laterMP]
           : [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged`, H?.laterMP, null],
         [`${name} hotlap: the map's ground tiles loaded again on the second lap, not judged`, H?.laterGround, null],
+        ...(lap === 'audru' || lap === 'rx' || lap === 'rapla' ? [[`${name} hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap`, H?.laterNear, budget.hotlapAudru.laterNear]] : []),
         [`${name} hotlap: pieces added to the scene on the second lap`, H?.laterAdds, B.laterAdds],
         [`${name} hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view`, H?.farTris, B.farTris],
         [`${name} hotlap: the timed lap running on the second lap (share), not judged`, H?.running?.[1], null],

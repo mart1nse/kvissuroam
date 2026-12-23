@@ -88,58 +88,7 @@ export const TALLINN = CITY === 'tallinn';
 export const PARNU = CITY === 'parnu';
 export const RAPLA = CITY === 'rapla';
 export const HML = CITY === 'hameenlinna';
-// Toomemägi's remaster, not live (Martin 22 Dec 2026: "create new thread for non-live toomemägi improvements", of
-// ChatGPT's plan in agents/from-chatgpt.md): a Tartu page whose address says ?fin=1 shows it, free drive and timed laps
-// alike; ?city=tartu is the page as it is. Visual only: nothing a car touches, times or is judged by changes under it
-// (tools/toome-parity.mjs holds that). ?toome=0 on a flagged page is the same page without it, for side by side looks.
-export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
-// (its houses are drawn as they stand there, and its kerbs and pavements measured, in the old centre, Karlova and round the
-// lap first, then the whole town: HOUSE_SQUARES under this, src/world/tartu/houses.js)
-// Pärnu's Blender revamp, not live (Martin 22 Dec 2026: "start pärnu blender realism revamp aswell. put behind fin=1 ... in
-// pärnu tackle all the track side boxes and whatever else was hand built. then move on to the city"): a Pärnu page whose
-// address says ?fin=1 shows it. Visual only at the circuit and its rallycross: nothing a car touches there changes
-// (node tools/toome-parity.mjs lap=audru and lap=rx hold that). ?prnrev=0 on a flagged page is the page as it is.
-export const PRN_PREVIEW = PARNU && FIN_FLAG && q.get('prnrev') !== '0';
-// (its houses are drawn as they stand there in the whole city, by Tartu's builder: src/world/tartu/houses.js, the files
-// CITY=parnu python tools/tartu/houses.py makes; the few within 45 m of an Audru lap stay as they are, tools/tartu/frame.py)
-// Rapla's town the same way, not live (Martin, 22 Dec 2026: "first do the blender look for rapla city aswell", then "rapla
-// actually track wise is currently pretty fine ... focus only on rapla city"): a Rapla page whose address says ?fin=1 shows
-// it, &rplrev=0 takes it off again. The town alone: nothing of it within reach of the kart track and the supermoto loop
-export const RPL_PREVIEW = RAPLA && FIN_FLAG && q.get('rplrev') !== '0';
-const outOfKart = (key) => { const [x, z] = key.split('_').map(Number); return !(x >= 0 && x <= 1 && z >= -1 && z <= 1); };
-// Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
-// tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
-// again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):
-// what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
-export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
-// (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
-// (and all of Pärnu's and Tartu's: Martin, the evening of 22 Dec 2026, "feel free to tackle all the rest of the city too")
-export const HOUSE_SQUARES = { has: RAPLA ? outOfKart : () => true };
-export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
-// (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
-export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;
-// (a town with its gardens' fences and plants too, src/world/townfine.js)
-export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
-export const TOWN_DIR = PARNU || TALLINN || RAPLA ? 'town' : 'tartu';
-// Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
-// skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that shows
-// in every city on a page whose address says ?fin=1, each with its own switch in the address to compare with. CLAUDE.md has them.
-//   CAR_SHADE   the soft shade under every car (src/cars/carshade.js; ?undercar=0 without)
-export const CAR_SHADE = FIN_FLAG && q.get('undercar') !== '0';
-//   BUILT_UP    the picture built up over several frames (src/temporal.js; ?taa=0 the frame as before)
-export const BUILT_UP = FIN_FLAG && q.get('taa') !== '0';
-//   CALM_SHADOW the sun's kept shadow drawn a share a frame, and phones' kept too (src/shadowcache.js; ?calmshadow=0 as before)
-export const CALM_SHADOW = FIN_FLAG && q.get('calmshadow') !== '0';
-//   GROUND_FEET shade, earth and long grass where things meet the ground (src/world/feet.js; ?feet=0 without)
-export const GROUND_FEET = FIN_FLAG && q.get('feet') !== '0';
-//   SQUARE_WORKER a map square's roads and ground mask painted in a background worker (src/world/groundfar.js; ?bgsquares=0 without)
-export const SQUARE_WORKER = FIN_FLAG && q.get('bgsquares') !== '0';
-// Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
-// modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
-// picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
-// (the mirror, the damp, the tarmac's gloss, the crowns). Since 18 Dec 2026 every Tartu page has it (Martin: "i think
-// we're there. launch the rich look in trt and tln"); ?rich=0 is the page as it was.
-// A computer that cannot carry it gets the page as it was, unless its address asks for ?rich=1 (Martin, 19 Dec 2026: "some
+// A computer that cannot carry the richer look (below) gets the page as it was, unless its address asks for ?rich=1 (Martin, 19 Dec 2026: "some
 // older laptop user complains. was abel to play earlier, but now not": the browser's screen "has turned 3D graphics off
 // for this page"). An old card that the look's programs and pictures overrun stops for a moment, the browser takes the
 // page's 3D graphics away (`webglcontextlost`), the page loads again and overruns it again, and after a few such the
@@ -163,15 +112,78 @@ export function plainWhy({ rich = false, touch = false, webdriver = false, realP
   if (xlow) return 'slow last time';
   return '';
 }
+const TOUCH = typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self;   // (as src/main.js isTouch; a worker too)
 export const PLAIN_WHY = (() => {
   try {
     return plainWhy({
-      rich: q.has('rich'), touch: typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self,
+      rich: q.has('rich'), touch: TOUCH,
       webdriver: !!navigator.webdriver, realPlain: q.get('realplain') === '1', mark: localStorage.getItem(PLAIN_KEY) || '',
       cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, gfx: localStorage.getItem('kvissuroam.gfx') || '', xlow: localStorage.getItem('kvissuroam.xlow') || '',
     });
   } catch { return ''; }   // (no storage, or the car worker: nothing of the look there)
 })();
+// The cities made anew in Blender open to everyone one by one (Martin, 23 Dec 2026: "lets staert rolling out the belnderized
+// cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets switch those new looks live to
+// all!"). NEW_LOOK is every page of a city in LAUNCHED, and of the others a page whose address says ?fin=1. ?blender=0 on a
+// page of a launched city is that city as it was before (the place, and the engine's ideas further down with it); taking a
+// city out of the list does that for everyone. A computer that cannot carry the richer look (PLAIN_WHY) keeps the page as it
+// was here too: it is the lighter one.
+const LAUNCHED = ['parnu', 'rapla'];
+export const NEW_LOOK = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' && (FIN_FLAG || !PLAIN_WHY) : FIN_FLAG;
+// Toomemägi's remaster, not live (Martin 22 Dec 2026: "create new thread for non-live toomemägi improvements", of
+// ChatGPT's plan in agents/from-chatgpt.md): a Tartu page whose address says ?fin=1 shows it, free drive and timed laps
+// alike; ?city=tartu is the page as it is. Visual only: nothing a car touches, times or is judged by changes under it
+// (tools/toome-parity.mjs holds that). ?toome=0 on a flagged page is the same page without it, for side by side looks.
+export const TOOME_PREVIEW = TARTU && FIN_FLAG && q.get('toome') !== '0';
+// (its houses are drawn as they stand there, and its kerbs and pavements measured, in the old centre, Karlova and round the
+// lap first, then the whole town: HOUSE_SQUARES under this, src/world/tartu/houses.js)
+// Pärnu's Blender revamp, every Pärnu page's since 23 Dec 2026 (Martin 22 Dec 2026: "start pärnu blender realism revamp aswell.
+// put behind fin=1 ... in pärnu tackle all the track side boxes and whatever else was hand built. then move on to the city").
+// Visual only at the circuit and its rallycross: nothing a car touches there changes (node tools/toome-parity.mjs lap=audru
+// and lap=rx hold that). ?prnrev=0 is the town as it was with the engine's new ideas kept, ?blender=0 all as it was.
+export const PRN_PREVIEW = PARNU && NEW_LOOK && q.get('prnrev') !== '0';
+// (its houses are drawn as they stand there in the whole city, by Tartu's builder: src/world/tartu/houses.js, the files
+// CITY=parnu python tools/tartu/houses.py makes; the few within 45 m of an Audru lap stay as they are, tools/tartu/frame.py)
+// Rapla's town the same way and live since the same day (Martin, 22 Dec 2026: "first do the blender look for rapla city aswell",
+// then "rapla actually track wise is currently pretty fine ... focus only on rapla city"); &rplrev=0 without. The town, and what
+// stands round the two laps to look at: nothing a lap meets is changed (toome-parity lap=kart, lap=sm)
+export const RPL_PREVIEW = RAPLA && NEW_LOOK && q.get('rplrev') !== '0';
+const outOfKart = (key) => { const [x, z] = key.split('_').map(Number); return !(x >= 0 && x <= 1 && z >= -1 && z <= 1); };
+// Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
+// tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
+// again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):
+// what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
+export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
+// (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
+// (and all of Pärnu's and Tartu's: Martin, the evening of 22 Dec 2026, "feel free to tackle all the rest of the city too")
+export const HOUSE_SQUARES = { has: RAPLA ? outOfKart : () => true };
+export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
+// (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
+export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;
+// (a town with its gardens' fences and plants too, src/world/townfine.js)
+export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
+export const TOWN_DIR = PARNU || TALLINN || RAPLA ? 'town' : 'tartu';
+// Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
+// skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that goes with
+// NEW_LOOK, live where a city is launched and with ?fin=1 elsewhere, each with its own switch to compare with. CLAUDE.md has them.
+//   CAR_SHADE   the soft shade under every car (src/cars/carshade.js; ?undercar=0 without)
+export const CAR_SHADE = NEW_LOOK && q.get('undercar') !== '0';
+//   BUILT_UP    the picture built up over several frames (src/temporal.js; ?taa=0 the frame as before), the corner shade and the light
+//               between trees in it. A phone of a launched city has it only when asked (?taa=1, or ?fin=1): its card draws more for it, and
+//               nobody has driven it on a real phone yet
+export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || FIN_FLAG || q.get('taa') === '1');
+//   CALM_SHADOW the sun's kept shadow drawn a share a frame, and phones' kept too (src/shadowcache.js; ?calmshadow=0 as before)
+export const CALM_SHADOW = NEW_LOOK && q.get('calmshadow') !== '0';
+//   GROUND_FEET shade, earth and long grass where things meet the ground (src/world/feet.js; ?feet=0 without)
+export const GROUND_FEET = NEW_LOOK && q.get('feet') !== '0';
+//   SQUARE_WORKER a map square's roads and ground mask painted in a background worker (src/world/groundfar.js; ?bgsquares=0 without)
+export const SQUARE_WORKER = NEW_LOOK && q.get('bgsquares') !== '0';
+// Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
+// modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
+// picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
+// (the mirror, the damp, the tarmac's gloss, the crowns). Since 18 Dec 2026 every Tartu page has it (Martin: "i think
+// we're there. launch the rich look in trt and tln"); ?rich=0 is the page as it was.
+// (a computer that cannot carry it, PLAIN_WHY above, gets the page as it was)
 // The richer look (CLAUDE.md "The richer look, tried in Rapla"): a Rapla page has it (?rich=0 without), and a Pärnu page
 // with ?rich=1, the Audru circuit's trial of it (Martin, 14 Dec 2026: "taking all the current features in rapla and also
 // settings of the sliders and implementing them in some other track, perhaps starting from audru racetrack ... perhaps

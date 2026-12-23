@@ -18,6 +18,9 @@
 // Judged (`judge()`, also used by tools/perf-budget.cjs):
 //   laterAdds  pieces added to the scene on the laps after the first (a place left behind and built again each lap)
 //   laterJobs  building jobs queued on those laps (the map's ground tiles apart: their pictures are not kept, laterGround)
+//   laterNear  the copies near the car laid again on those laps (street furniture, the houses' parts: src/world/streetforms.js,
+//              partkit.js; Pärnu and Rapla since their new looks, 23 Dec 2026): nothing is built or sent anew, a list is written
+//              again as a lamp or a farm comes into reach
 //   laterMP    megapixels of pictures sent to the graphics card on those laps (shown: the ground's, about 80, are in it)
 //   farAdds    pieces added on any lap that are smaller than FAR_SIZE seen from the lap's nearest point and farther
 //              than FAR_M from it (detail nobody on the lap can see: a playground at the TV tower)
@@ -261,6 +264,7 @@ async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = 
 // stops, parked cars): what they build far from the lap is the map's view, not a place's (their laps after the first
 // are judged)
 const MAP = /^(main\.js|world\/(terrain|scenery|props|signs|busstops|shelter|decks|parked|roads|data|plantings|realtrees)\.js)/;
+const NEAR = /^street furniture near the car$| house parts$/;
 // the figures judged: work on the laps after the first, and detail too far and small to be seen from the lap
 function judge(r) {
   const later = (x) => x.lap > 0;
@@ -268,7 +272,8 @@ function judge(r) {
   return {
     // (the map's sharp ground is not kept while lapping, main.js piritaHold: its pictures come back one a frame as the car
     // nears them, every lap, so its jobs and pictures are counted apart)
-    laterAdds: r.adds.filter(later).length, laterJobs: r.jobs.filter((j) => later(j) && j.label !== 'ground tile').length,
+    laterAdds: r.adds.filter(later).length, laterJobs: r.jobs.filter((j) => later(j) && j.label !== 'ground tile' && !NEAR.test(j.label)).length,
+    laterNear: r.jobs.filter((j) => later(j) && NEAR.test(j.label)).length,
     laterGround: r.jobs.filter((j) => later(j) && j.label === 'ground tile').length,
     laterMP: +r.pics.filter(later).reduce((s, q) => s + q.mp, 0).toFixed(2),
     farAdds: far.length, farTris: far.reduce((s, a) => s + a.tris, 0),
@@ -282,7 +287,7 @@ function report(r) {
   const L = [], J = judge(r);
   const MB = (n) => (n / 1e6).toFixed(2);
   L.push(`${r.lap === 'velo' ? 'the velodrome lap' : r.lap === 'rx' ? 'the Audru rallycross' : r.lap === 'audru' ? 'the Audru circuit' : r.lap === 'rapla' ? 'the Rapla kart track' : r.lap === 'ahvenisto' ? 'the Ahvenisto circuit' : r.lap === 'toome' ? 'the Toomemägi lap' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
-  L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles), ${J.laterMP} megapixels sent; ` +
+  L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles, ${J.laterNear} times the copies near the car), ${J.laterMP} megapixels sent; ` +
     `places' pieces too far and small to be seen (over ${FAR_M} m and under ${FAR_SIZE * 100}% of the view): ${J.farAdds} (${J.farTris} triangles, ${J.farMB} MB${J.farBy.length ? ': ' + J.farBy.join(', ') : ''})`);
   const by = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); const o = m.get(k) || []; o.push(x); m.set(k, o); } return [...m]; };
   for (let k = 0; k < r.laps; k++) {

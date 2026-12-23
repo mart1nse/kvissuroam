@@ -47,6 +47,14 @@ BED.forEach(([cell, f], i) => PLANTS.push([cell, -8171.9 + i * 0.62, 13737.5 - i
 // lilacs by the substation, where the wires over them read as trees, and the wild shrubs on the timber house's side of Pargi tn
 PLANTS.push(...[[-8270, 13556.8, 3.4], [-8270.6, 13559.6, 3.8], [-8272.4, 13561.8, 3.2], [-8275.6, 13564, 3.5], [-8279, 13566, 3], [-8239.5, 13553, 2.6], [-8236, 13560, 2.7]].map(([x, z, h]) => [SHRUB, x, z, h * 1.25, h, 0, 0]));
 
+// the timber guesthouse at Tartu mnt 1: its hedge towards the highway, junipers and red barberries before the windows on the right (a: along the front, r: out from it)
+const guest = (a, r) => [-8293.9 - 0.674 * a - 0.738 * r, 14106.6 + 0.738 * a - 0.674 * r];
+const VERGE = [guest(-7, 0.1), guest(-7, 1.5), guest(-1.5, 2.2), guest(21, 2.2), guest(21, 0.1)];                       // (the grass between the wall and the highway, tarmac in the national map)
+LINES.push({ kind: HEDGE, x: 44, cell: SHRUB, sure: true, p: [...guest(-1.6, 1.25), 2.5, ...guest(1.8, 1.25), 2.6, ...guest(5, 1.2), 2.65, ...guest(7.7, 1.1), 2.5] });
+[[11.7, 0.75, 'c'], [12.9, 0.8, 'w'], [13.8, 1.1, 'c'], [14.7, 0.8, 'c'], [15.4, 1.25, 'C'], [16.2, 0.85, 'w'], [17, 0.8, 'g'], [17.8, 0.75, 'w'], [18.6, 0.8, 'c'], [19.4, 0.75, 'w'], [20.1, 0.9, 'c'], [12.3, 0.6, 'g'], [15, 0.65, 'w'], [17.4, 0.6, 'c']].forEach(([a, h, k], i) => {
+  const [x, z] = guest(a, 1.1 + (i % 3) * 0.3); PLANTS.push(k === 'w' ? [ROSE, x, z, 1.25, h, 0, 0x9c3a3f] : [k === 'g' ? SHRUB : CONIFER, x, z, k === 'C' ? 1.5 : 1.35, h, 0, 0]);
+});
+
 // trees that are a power line's wires in the laser flight, and a broadleaf that is a spruce in life
 const WIRES = [
   [-8319, 13485], [-8315.5, 13490], [-8312, 13494], [-8309.4, 13497], [-8307.5, 13499.5], [-8303, 13505], [-8299, 13509.6], [-8294.4, 13515], [-8292, 13517.6], [-8290, 13520.6], [-8273.7, 13540.8],
@@ -58,15 +66,16 @@ export function ronguGardens(world) {
   surfaceStrip(DRIVE, 1.15, SURFACE.GRAVEL);
   surfaceArea(YARD, SURFACE.GRAVEL);
   world.vectors.roads.push({ name: '', type: 'Muu tee', w: 2.5, s: 2, pts: DRIVE });
-  world.vectors.overPaint = [...(world.vectors.overPaint || []), { cover: 'rgb(0,0,138)', outer: YARD }];       // (gravel in the ground's picture as well)
+  surfaceArea(VERGE, SURFACE.GRASS);
+  world.vectors.overPaint = [...(world.vectors.overPaint || []), { cover: 'rgb(0,0,138)', outer: YARD }, { cover: '#000', outer: VERGE }];       // (gravel in the ground's picture as well)
   world.addClearing({ x0: -8322, z0: 13480, x1: -8175, z1: 13740, test: (x, z) => WIRES.some(([a, b]) => (x - a) * (x - a) + (z - b) * (z - b) < 1.7) });
   world.addTrees([[-8209, 13707.5, 15, 5.2, 1], [-8181, 13734, 16, 5, 1]]);
   handGreen((G, s) => {
     const mine = (x, z) => x >= s.x0 && x < s.x0 + S && z >= s.z0 && z < s.z0 + S, at = (l, list) => list.some(([x, z]) => Math.abs(l.p[0] - x) < 0.3 && Math.abs(l.p[1] - z) < 0.3);
-    if (s.x0 !== FROM - 12 * S || s.z0 !== FROM + 22 * S) return;
+    if (s.x0 !== FROM - 12 * S || s.z0 < FROM + 22 * S || s.z0 > FROM + 23 * S) return;
     G.lines = G.lines.filter((l) => !at(l, WRONG));
     for (const l of G.lines) if (at(l, SPRUCE)) l.cell = CONIFER;
-    for (const l of LINES) G.lines.push({ ...l, p: Float32Array.from(l.p) });
+    for (const l of LINES) if (mine(l.p[0], l.p[1])) G.lines.push({ ...l, p: Float32Array.from(l.p) });
     G.plants = PLANTS.filter((p) => mine(p[1], p[2]));
   });
 }

@@ -23,6 +23,8 @@ import { jobs } from '../../jobs.js';
 import { still, haze } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { areaKit, frame } from '../handbuilt.js';
+import { RPL_PREVIEW } from '../../city.js';
+import { askTracks, setAir, setGantry, setPaddock, setPiles, setPit, trackSolids } from './trackblend.js';
 import { tyrePile, instanced } from '../tln/culture.js';
 import { kartShape } from '../tln/fkkart.js';
 import { addRattle, RIB } from '../../race/rattle.js';
@@ -395,6 +397,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   for (const [x, z] of [...FLAGS, POLE]) solids.push({ x, z, yaw: 0, hx: 0.06, hz: 0.06 });
   world.addFree([{ x: HUT_MAP[0], z: HUT_MAP[1], yaw: HUT[2], hx: HUT_MAP[3], hz: HUT_MAP[4] }]);     // (the hidden block's walls would stand on as walls nobody sees)
   solids.push(...lampSolids());      // (the neon lamp posts, lamps.js)
+  if (RPL_PREVIEW) { askTracks(); solids.push(...trackSolids()); }      // (behind ?fin=1: the paddock's vans, tents and trailers, 16 m and more from both laps, trackblend.js)
   world.addSolids(solids);
   // the inside kerbs' ramps in the physics (kerbs.js)
   const shapes = kerbShapes(kerbRuns);
@@ -439,7 +442,8 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     // (rubber has a dull sheen: on a computer the black tyres take a rim of the sky, where they were black shapes in the dusk)
     const tyreMat = phone || !SHINE ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 1.4 });
     const list = TYRES.map(([x, z]) => [x + (rnd() - 0.5) * 0.05, h(x, z) - 0.01, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, 1.6 + rnd() * 0.25, C.black]);
-    for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; haze.inAside(im, false); group.add(im); }   // (128 triangles a pile: not in the looks the car's paint mirrors)
+    const plainPiles = instanced(pile, tyreMat, list, 150);
+    for (const im of plainPiles) { im.castShadow = shadows; haze.inAside(im, false); group.add(im); }   // (128 triangles a pile: not in the looks the car's paint mirrors)
     // (the infield's two rows that give: one piece of their own, its copies put where the stacks have slid; midDraw)
     midBase = MID.map(([x, z]) => [x + (rnd() - 0.5) * 0.05, h(x, z) - 0.01, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, 1.6 + rnd() * 0.25, C.black]);
     midMesh = instanced(pile, tyreMat, midBase, MID.length)[0];
@@ -510,13 +514,17 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       const a = P[0], b = P[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), half = HW[0] + KART_ARCH_OUT;
       const arch = buildArch({ group, world, x: a[0], z: a[1], tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, half, clear: KART_ARCH_CLEAR, neon: true, lines: false, lift: gantryLift(half) });
       linnaringGantry(arch, arch.depth, { glow: true });
+      gantry = arch;
     }
     yield;
 
     // ---- the boxes: boards, cabins, hut, tent, flags
-    const A = areaKit(world, group, { shadows, fenceColour: 0x8f959b });
-    const p = A.p;
+    // (behind ?fin=1 Blender's cabins and tent, hut and feather flags stand in for these near the camera: each lot of them a piece of its own)
+    const A0 = areaKit(world, group, { shadows, fenceColour: 0x8f959b });
+    const own = [0, 1].map(() => { if (!RPL_PREVIEW) return A0; const g = still(new THREE.Group()); group.add(g); return Object.assign(areaKit(world, g, { shadows }), { g }); });
+    let A = A0, p = A.p;
     for (const [a, b, hh, c] of BOARDS) { A.bar(a, b, 0.08, 0, hh, c); A.bar(a, b, 0.1, hh, hh + 0.04, 0xd9d6cf); }
+    p = own[0].p;
     for (const [ci, [x, z, yaw, l, d, hh, c, face]] of CABINS.entries()) {
       const y = h(x, z), F = frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]);
       const col = new THREE.Color(c), rib = col.clone().multiplyScalar(0.84).getHex(), post = col.clone().multiplyScalar(0.93).getHex();
@@ -547,6 +555,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       p.box(0.86, 1.96, 0.06, post, dx, y + 1.0, dz, yaw);
     }
     yield;
+    A = own[1]; p = A.p;
     {
       // the hut: dark boards, the south wall weathered grey, a rust-red roof flat on top with a short slope down to the
       // eaves north and south (his race frame shows it end-on from the grid, his drone shot from above)
@@ -578,11 +587,13 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       A.box(F, bs, bv, bl + 0.08, bd + 0.08, bh, bh + 0.06, 0xc9cacc, y);
     }
     {
+      p = own[0].p;
       const [x, z, yaw] = TENT, y = h(x, z), F = frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]);
       for (const [s, v] of [[-1.45, -1.45], [1.45, -1.45], [1.45, 1.45], [-1.45, 1.45]]) { const [lx, lz] = F.at(s, v); p.box(0.05, 2.1, 0.05, 0xc9cacc, lx, y + 1.05, lz, yaw); }
       p.box(3.0, 0.25, 3.0, 0xf2f2f0, x, y + 2.15, z, yaw);
       p.add(new THREE.ConeGeometry(2.15, 0.8, 4).rotateY(Math.PI / 4), 0xf2f2f0, x, y + 2.67, z, yaw);
     }
+    p = own[1].p;
     for (const [x, z] of FLAGS) {
       const y = h(x, z);
       p.add(new THREE.CylinderGeometry(0.025, 0.035, 3.6, 6), 0x9a9da2, x, y + 1.8, z);
@@ -596,9 +607,9 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       const nr = back.attributes.normal.array; for (let t = 0; t < nr.length; t++) nr[t] = -nr[t];
       p.add(back, 0xd44a6a, x, y, z, Math.PI / 2 + 0.25);   // (its back)
     }
-    { const [x, z] = POLE; p.add(new THREE.CylinderGeometry(0.03, 0.04, 3.6, 6), 0xd8c43a, x, h(x, z) + 1.8, z); }
+    { const [x, z] = POLE; A0.p.add(new THREE.CylinderGeometry(0.03, 0.04, 3.6, 6), 0xd8c43a, x, h(x, z) + 1.8, z); }
     yield;
-    yield* A.K.finishSteps();
+    for (const K of new Set([A0, ...own])) yield* K.K.finishSteps();
 
     // ---- the neon lamp posts (lamps.js)
     kartLamps(group, h, { shadows, shine: SHINE && !phone });
@@ -606,7 +617,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
 
     // ---- the karts in the pit lane
     const kartMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    for (const im of instanced(kartShape(), kartMat, KARTS.map(([x, z]) => [x, h(x, z) + 0.02, z, KART_YAW, 1, null]), 32)) { im.castShadow = shadows; group.add(im); }
+    for (const im of instanced(kartShape(), kartMat, KARTS.map(([x, z]) => [x, h(x, z) + 0.02, z, KART_YAW, 1, null]), 32)) { im.castShadow = shadows; (own[0].g || group).add(im); }
     yield;
 
     // ---- the two cones beside the track after the line: the drag strip's, 55 cm, knocked flying by a car
@@ -618,6 +629,16 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     cones = createCones({ group, spots: CONES, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: 400, size: 0.6, color: 0xf0875a, footColor: 0xd9703f });
     for (const m of cones.meshes) m.castShadow = shadows;
     yield;
+
+    // ---- behind ?fin=1: what stands round the track made in Blender (trackblend.js), a job of its own: it waits for its files
+    if (RPL_PREVIEW) jobs.add(function* fine() {
+      const o = { phone, shadows };
+      yield* setPit(group, { pit: own[0].g.children.slice(), hut: own[1].g.children.slice() }, o);
+      yield* setGantry(gantry, 'kart', o);
+      piles = yield* setPiles(group, [...plainPiles, midMesh], o);
+      yield* setPaddock(group, o);
+      air = yield* setAir(group, scene, FLAGS, h, o);
+    }, 'rapla kart track, Blender');
 
     // ---- the tall grass along the edges and behind the kerbs (tallgrass.js; last, as it waits for its colour picture)
     yield* tallGrass(group, world, { P, HW, NORM, N }, grassBegins, { phone, inside: inOpen, box: [-60, -170, 165, 130] });
@@ -633,7 +654,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     done = true;
   }
 
-  let built = false, done = false, clock = 0, tThump = -1, tBounce = -1, cones = null;
+  let built = false, done = false, clock = 0, tThump = -1, tBounce = -1, cones = null, gantry = null, piles = null, air = null;
   const line = createKartLine(group, world);
   return {
     line,
@@ -644,7 +665,11 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       clock += dt;
       const r = tickWalls(world, car, dt), hit = own.tyreWallHit || 0;
       own.tyreWallHit = 0;
-      if (midMesh && mid.anyDirty) midDraw(mid, midMesh, midBase);
+      const slid = midMesh && mid.anyDirty;
+      if (slid) midDraw(mid, midMesh, midBase);
+      if (piles) piles(car, false);
+      if (piles && slid) piles(car, true);
+      if (air) air(car);
       wraps.draw(car, dt, sound, r);
       blocks.draw(car, dt);
       plastics.draw();

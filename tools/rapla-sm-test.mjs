@@ -11,7 +11,7 @@
 //  - a bot's flying laps round the course through the lap's clock and rules, the lap judged again as the server does
 //    (worker/rxcheck.js), and a kart lap's drive refused by it.
 // Ends with exit code 1 when one does not hold.
-//   node tools/rapla-sm-test.mjs [port=5198]        (vite dev server; Playwright)
+//   node tools/rapla-sm-test.mjs [port=5198] [fin]  (fin: the page with ?fin=1)        (vite dev server; Playwright)
 import { createRequire } from 'module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -27,12 +27,14 @@ await ctx.route('**/api/**', (r) => (new URL(r.request().url()).pathname === '/a
 const p = await ctx.newPage();
 const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));
-await p.goto(`http://localhost:${arg('port', '5198')}/?drive&nointro&linelog=0&q=low&rapla=1&city=rapla`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+await p.goto(`http://localhost:${arg('port', '5198')}/?drive&nointro&linelog=0&q=low&rapla=1&city=rapla${process.argv.includes('fin') ? '&fin=1' : ''}`, { waitUntil: 'domcontentloaded', timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car && window.__game.mode === 'drive', null, { timeout: 300000 });
 await p.waitForFunction(() => { const w = __game.world; return typeof w.surfaceAt.map === 'function' && w.surfaceAt.map(__game.car.x, __game.car.z) === 1; }, null, { timeout: 120000 });
 await p.waitForTimeout(6000);
 
 // ---- the buttons
+// (on the screen once the start has settled: later on a busy machine and on the ?fin=1 page, which has more to set up)
+await p.waitForFunction(() => [...document.querySelectorAll('[data-act^="track-"]')].some((e) => e.getBoundingClientRect().width > 0), null, { timeout: 90000 }).catch(() => {});
 const btn = await p.evaluate(() => [...document.querySelectorAll('[data-act^="track-"]')].map((e) => [e.dataset.act, e.textContent.trim(), e.getBoundingClientRect().width > 0]));
 check('two track buttons, KART and SUPERMOTO', btn.length === 2 && btn[0][1] === 'KART' && /^SUPERMOTO/.test(btn[1][1]) && btn.every((q) => q[2]), JSON.stringify(btn));
 await p.click('[data-act="track-rx"]');

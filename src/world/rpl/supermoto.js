@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still, oneGo } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
-import { RAPLA } from '../../city.js';
+import { RAPLA, RPL_PREVIEW } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { gravelPicture } from '../terrain.js';
 import { givingWall, looseTyres, wallRows, wallBack } from '../tln/tyredraw.js';
@@ -41,6 +41,7 @@ import SM from '../../race/raplasm.json';
 import KART_LAP from '../../race/rapla.json';
 import { createRxHalo } from '../prn/rxhalo.js';
 import { createSmLine } from './smline.js';
+import { askTracks, baleForms, setBridge, setGantry, setStones } from './trackblend.js';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
 const CENTRE = [-45, 25];
@@ -688,11 +689,60 @@ function underGlow(h) {
   return m;
 }
 
+// ---- behind ?fin=1 (Martin, 23 Dec 2026, of the ideas for the track): straw bales by the jumps, what the tyres throw out of the
+// bends, the white bridge's fittings (Blender's, trackblend.js). None of it is met: a bale flies off without taking any speed
+const clearOf = (x, z, d) => TYRES.every((t) => Math.hypot(t.x - x, t.z - z) > LORRY_R + d) && APEX_AT.every((t) => Math.hypot(t.x - x, t.z - z) > WRAP_R + d) && TOWERS.every((t) => Math.hypot(t[0] - x, t[1] - z) > 1 + d)
+  && TW_LINE.every((t) => Math.hypot(t[0] - x, t[1] - z) > 0.7 + d) && RIDGES.every((t) => Math.hypot(t.x - x, t.z - z) > 0.7 + d);
+// four bales end to end each side of a jump's top, behind its tyre: [[x, z, yaw]]
+function baleSpots(world) {
+  const out = [];
+  for (const i of JUMPS) for (const side of [1, -1]) for (let k = 0; k < 4; k++) {
+    const w = (side > 0 ? WL[i] : WR[i]) + 2 * LORRY_R + 0.75, tx = -NZ[i], tz = NX[i], a = (k - 1.5) * 1.06, wob = hash1(i * 7 + side * 3 + k);
+    const x = P[i][0] + NX[i] * side * (w + 0.1 * wob) + tx * a, z = P[i][1] + NZ[i] * side * (w + 0.1 * wob) + tz * a;
+    let tree = false;
+    world.treesNear(x, z, 0.9, () => { tree = true; });
+    if (tree || find(x, z).out < 1.1 || pastKart(x, z) < 3 || smUnder(x, z, 1.5) || !clearOf(x, z, 0.35)) continue;
+    out.push([x, z, Math.atan2(-tz, tx) + (wob - 0.5) * 0.16]);
+  }
+  return out;
+}
+// handfuls of stones and earth past the outer border, more of them the tighter the bend and a little further on: [[x, y, z, yaw, size]]
+function thrown(h) {
+  const out = [], K = new Float32Array(N), n3 = 3;
+  for (let i = G0 + n3; i < D0 - n3; i++) {
+    const a = P[i - n3], b = P[i], c = P[i + n3], ux = b[0] - a[0], uz = b[1] - a[1], vx = c[0] - b[0], vz = c[1] - b[1];
+    K[i] = Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz) / Math.max(1, (Math.hypot(ux, uz) + Math.hypot(vx, vz)) / 2);       // (over 0 turning right)
+  }
+  let seed = 29, need = 0;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  for (let i = G0 + 4; i < D0 - 4; i++) {
+    let most = 0;
+    for (let k = i; k > i - 6; k--) if (k >= 0 && Math.abs(K[k]) > Math.abs(most)) most = K[k];
+    if (Math.abs(most) < 0.03) { need = 0; continue; }
+    const side = most > 0 ? 1 : -1;
+    for (need += Math.min(2.2, Math.abs(most) * 17); need >= 1; need--) {
+      const w = (side > 0 ? WL[i] : WR[i]) - 0.35 + 2.1 * rnd() * rnd(), f = rnd(), x = P[i][0] + NX[i] * side * w - NZ[i] * f, z = P[i][1] + NZ[i] * side * w + NX[i] * f;
+      if (pastKart(x, z) < 0.8 || smUnder(x, z, 0.3) || !clearOf(x, z, 0.3)) continue;
+      out.push([x, h(x, z), z, rnd() * 6.283, 0.85 + 0.75 * rnd()]);
+    }
+  }
+  return out;
+}
+// the bridge's plates over its slab's joints, a cable tray under it where it stands high, its pylons' feet (trackblend.js setBridge)
+function fittings(at, h) {
+  const out = [];
+  for (const sd of [1, -1]) for (let k = 3; k < DN - 1; k += 3) if (UP[k] > 0.75) { const a = at(k - 1, sd, HW, 0), b = at(k + 1, sd, HW, 0); out.push(['joint', ...at(k, sd, HW, 0), [b[0] - a[0], b[1] - a[1], b[2] - a[2]], -sd]); }
+  for (let k = 0; k < DN - 1; k++) if (UP[k] > 1.5 && UP[k + 1] > 1.5) { const a = at(k, 1, HW - 1.5, -SLAB), b = at(k + 1, 1, HW - 1.5, -SLAB), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; out.push(['tray', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, d, -1, Math.hypot(...d) + 0.004]); }
+  for (const [x, z, ax, az, half, s] of D.piers) for (const sd of [1, -1]) { const fx = x - az * sd * (half - 1.3), fz = z + ax * sd * (half - 1.3), k = Math.min(DN - 1, Math.round(s)); out.push(['anchor', fx, h(fx, fz), fz, [DT[k][0], 0, DT[k][1]], 1]); }
+  return out;
+}
+
 export function createSupermoto(scene, world, { shadows = true, phone = false } = {}) {
   const group = still(new THREE.Group());
   group.name = 'rapla supermoto';
   scene.add(group);
-  let built = false, done = false, quads = 0;
+  let built = false, done = false, quads = 0, bales = null;
+  if (RPL_PREVIEW) askTracks();
 
   function* build() {
     const pos = [], col = [], uvs = [], idx = [], c = new THREE.Color();
@@ -938,6 +988,19 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       while (!audruAdsReady()) yield 'wait';
       const arch = buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx: nz, tz: -nx, half: (l - r) / 2, neon: true, lines: false, lift: gantryLift((l - r) / 2) });
       linnaringGantry(arch, arch.depth, { glow: true });
+      if (RPL_PREVIEW) jobs.add(function* fine() {
+        const o = { phone, shadows };
+        yield* setGantry(arch, 'sm', o);
+        yield* setStones(group, thrown(h), o);
+        if (SCIFI === 1) yield* setBridge(group, fittings(at, h), o);
+        const forms = yield* baleForms();
+        if (!forms) return;
+        let make = null;
+        import('../../race/dragcones.js').then((m) => { make = m.createCones; });
+        while (!make) yield 'wait';
+        bales = make({ group, spots: baleSpots(world), groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: 420, own: { forms, hx: 0.475, hz: 0.225, h: 0.38, mass: 13, free: true } });
+        for (const m of bales.meshes) { m.castShadow = shadows; m.receiveShadow = true; m.name = 'supermoto straw bales'; }
+      }, 'rapla supermoto, Blender');
     }
     yield;
     // the lorry tyres: the one shape, three high, stood so deep that one shows
@@ -993,8 +1056,9 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       if (!ridges) return;
       const o = others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 420 ? others() : null;
       ridges.update(car, dt, o);
+      if (bales) bales.update(car, dt, o);
     },
-    resetRidges() { ridges?.reset(); cracks?.reset(); },
+    resetRidges() { ridges?.reset(); cracks?.reset(); bales?.reset(); },
     update(car) {
       if (car) halo.update(car.x, car.z);
       if (car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 900) line.update(car);

@@ -44,14 +44,14 @@ function geometries(size) {
 
 // spots: [[x, z, yaw]]; groundY(x, z); size: of the drag strip's 90 cm cone (the Audru circuit's are smaller, 0.6);
 // near: metres from mid within which a car is looked at
-export function createCones({ group, spots, groundY, mid, sound = null, size = 1, near = NEAR, color = 0xff5a14, footColor = 0xc8400c }) {
-  const n = spots.length, g = geometries(size);
-  const k3 = size * size * size, CBs = CB * size, CHs = CH * size, FOOTs = FOOT * size, R1s = R1 * size, COMs = COM * size;
-  const body = new THREE.InstancedMesh(g.body, new THREE.MeshLambertMaterial({ color }), n);
-  const bands = new THREE.InstancedMesh(g.bands, new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }), n);
+// own: other light things that a car sends off the same way (the straw bales by Rapla's jumps, src/world/rpl/supermoto.js): { forms
+// [[geometry, material]...], hx, hz, h (half sizes on the ground, the height), mass, free (they take no speed from the car) }
+export function createCones({ group, spots, groundY, mid, sound = null, size = 1, near = NEAR, color = 0xff5a14, footColor = 0xc8400c, own = null }) {
+  const n = spots.length, g = own ? null : geometries(size);
+  const k3 = size * size * size, CBs = CB * size, CHs = CH * size, FOOTs = FOOT * size, R1s = R1 * size, COMs = own ? own.h / 2 : COM * size, touch = own ? own.hx * 0.7 : REACH * size;
   // (the foot a darker orange than the body: it reads on the grey runway, as the black one did not)
-  const foot = new THREE.InstancedMesh(g.foot, new THREE.MeshLambertMaterial({ color: footColor }), n);
-  const meshes = [body, bands, foot];
+  const meshes = (own ? own.forms : [[g.body, new THREE.MeshLambertMaterial({ color })], [g.bands, new THREE.MeshLambertMaterial({ color: 0xf4f4f0 })], [g.foot, new THREE.MeshLambertMaterial({ color: footColor })]])
+    .map(([geo, mat]) => new THREE.InstancedMesh(geo, mat, n));
   // (they fly about, so their bounds are the spots' own and 90 m more all round, further than a cone can land; without any
   // the Audru circuit's were drawn in every picture of a drive through Pärnu's centre, 5 km off, 22 Dec 2026)
   let sx = 0, sz = 0, sr = 0;
@@ -62,9 +62,11 @@ export function createCones({ group, spots, groundY, mid, sound = null, size = 1
 
   // the points of a cone that meet the ground, from its middle of weight: the foot's eight corners and the tip
   const corners = [];
-  for (const y of [0, CBs]) for (const a of [-1, 1]) for (const b of [-1, 1]) corners.push(new THREE.Vector3(a * FOOTs * (y ? 0.86 : 1), y - COMs, b * FOOTs * (y ? 0.86 : 1)));
-  corners.push(new THREE.Vector3(0, CBs + CHs + R1s - COMs, 0));
-  const mass = MASS * k3, I = mass * (FOOTs * FOOTs * 2 + (CBs + CHs) * (CBs + CHs)) / 12 + 0.02 * k3;
+  if (own) { for (const y of [0, own.h]) for (const a of [-1, 1]) for (const b of [-1, 1]) corners.push(new THREE.Vector3(a * own.hx, y - COMs, b * own.hz)); } else {
+    for (const y of [0, CBs]) for (const a of [-1, 1]) for (const b of [-1, 1]) corners.push(new THREE.Vector3(a * FOOTs * (y ? 0.86 : 1), y - COMs, b * FOOTs * (y ? 0.86 : 1)));
+    corners.push(new THREE.Vector3(0, CBs + CHs + R1s - COMs, 0));
+  }
+  const mass = own ? own.mass : MASS * k3, I = own ? mass * (4 * own.hx * own.hx + own.h * own.h) / 12 : mass * (FOOTs * FOOTs * 2 + (CBs + CHs) * (CBs + CHs)) / 12 + 0.02 * k3;
 
   const cones = spots.map(([x, z, yaw]) => ({
     x, z, yaw, y: groundY(x, z), down: false, sleep: true, hitT: -9,
@@ -91,7 +93,7 @@ export function createCones({ group, spots, groundY, mid, sound = null, size = 1
   function hit(c, k) {
     const dx = c.p.x - k.x, dz = c.p.z - k.z;
     if (dx * dx + dz * dz > 36 || Math.abs(c.p.y - k.y) > 2.5) return false;
-    const r = (c.down ? 0.4 : REACH) * size;
+    const r = own ? touch : (c.down ? 0.4 : REACH) * size;
     if (Math.abs(dx * k.fx + dz * k.fz) > k.hl + r || Math.abs(dx * k.rx + dz * k.rz) > k.hw + r) return false;
     if (clock - c.hitT < (c.down ? 0.5 : 0)) return false;
     const along = c.v.x * k.fx + c.v.z * k.fz;
@@ -110,7 +112,7 @@ export function createCones({ group, spots, groundY, mid, sound = null, size = 1
     // (the nose or tail into it); a standing cone takes 0.2 % of the speed brushed and up to 1.2 % squarely (about
     // 1.7 km/h at 140), one already lying about a third of that
     const sq = Math.min(1, Math.max(0, (k.hw + r - Math.abs(dx * k.rx + dz * k.rz)) / (r + 0.35)));
-    k.loss += (0.002 + 0.01 * sq) * (lying ? 0.33 : 1) * Math.min(1, size * 1.4);
+    if (!own?.free) k.loss += (0.002 + 0.01 * sq) * (lying ? 0.33 : 1) * Math.min(1, size * 1.4);
     return true;
   }
 

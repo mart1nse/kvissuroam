@@ -1436,7 +1436,7 @@ export function createTerrain(world, renderer, opts) {
   function setFar(tex) {
     const was = overview;
     matLow.map = coarseMat.map = tex;
-    for (const ch of chunks) if (ch.early) { ch.early.map = tex; if (ch.early.userData.top) ch.early.userData.top.value = tex; }
+    for (const ch of chunks) if (ch.early && ch.early !== true) { ch.early.map = tex; if (ch.early.userData.top) ch.early.userData.top.value = tex; }
     was.dispose();
     return tex;
   }

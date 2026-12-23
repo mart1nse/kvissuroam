@@ -19,10 +19,11 @@ import * as THREE from 'three';
 const REACH = 1.1;                // m round a point that shade it
 const GOERS = 8;                  // cars that drive, at most (the player's first, then the nearest)
 const SPAN = 70;                  // m the shafts are walked at most: the shadow's box round the car
-// how far a surface is, in two bytes: finer near the eye
+// how far a surface is, in two bytes: finer near the eye. The last bit: whether it was a driving car's
 const FAR_GLSL = /* glsl */ `
-vec2 farPut(float d) { float x = clamp(log2(1.0 + d) / 12.0, 0.0, 1.0) * 255.0, a = floor(x); return vec2(a / 255.0, x - a); }
-float farGet(vec2 q) { return exp2((floor(q.x * 255.0 + 0.5) + q.y) / 255.0 * 12.0) - 1.0; }
+vec2 farPut(float d, float car) { float x = clamp(log2(1.0 + d) / 12.0, 0.0, 1.0) * 255.0, a = floor(x); return vec2(a, floor((x - a) * 127.0) * 2.0 + car) / 255.0; }
+float farGet(vec2 q) { q = floor(q * 255.0 + 0.5); return exp2((q.x + floor(q.y * 0.5) / 127.0) / 255.0 * 12.0) - 1.0; }
+float carGet(vec2 q) { return mod(floor(q.y * 255.0 + 0.5), 2.0); }
 `;
 
 // What the picture's own laying in reads of it (src/temporal.js): of the four pixels round this point those that stand
@@ -43,6 +44,18 @@ float cornerAt(vec2 uv, float dist) {
     sum += q.r * w; ws += w;
   }
   return sum / ws;
+}
+// Whether a driving car stood before this place of the screen in the frame before (the picture of that frame, its four
+// pixels round the place): what is kept there is the car's then, not the road's that has come out from behind it
+uniform sampler2D tCarWas;
+uniform vec4 uCarWasIn;         // (the part of the screen the cars were in then: nothing is read outside it)
+bool carThere(vec2 uv, vec2 now) {
+  if (any(lessThan(uv, uCarWasIn.xy)) || any(greaterThan(uv, uCarWasIn.zw))) return false;
+  vec2 s = vec2(textureSize(tCarWas, 0));
+  ivec2 b = ivec2(floor(uv * s - 0.5)), e = ivec2(s) - 1;
+  float n = 0.0;
+  for (int k = 0; k < 4; k++) n += carGet(texelFetch(tCarWas, clamp(b + ivec2(k & 1, k >> 1), ivec2(0), e), 0).ba);
+  return n > 0.5 && carGet(texelFetch(tCorner, clamp(ivec2(now * s), ivec2(0), e), 0).ba) < 0.5;      // (and none stands there now)
 }
 `;
 
@@ -80,7 +93,8 @@ void main() {
   float z = texelFetch(tDepth, at, 0).r;
   vec3 c = spot(at);
   float d = -c.z, n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn);
-  float shade = 1.0, air = 0.0;
+  float shade = 1.0, air = 0.0, car = 0.0;
+  bool under = false;
   if (d < 90.0 && d > 1.2 && z < 0.99999) {
     // (the surface's way: from the nearer neighbour of each two, so an edge does not bend it)
     vec3 r = spot(at + ivec2(1, 0)) - c, l = c - spot(at - ivec2(1, 0)), u = spot(at + ivec2(0, 1)) - c, o = c - spot(at - ivec2(0, 1));
@@ -92,7 +106,12 @@ void main() {
     int ga = -1, gb = -1;
     for (int i = 0; i < ${GOERS}; i++) {
       if (i >= uGoers) break;
-      if (distance(c, uGoAt[i].xyz) < uGoBox[i].w + R && !inCar(i, c, 0.12)) { if (ga < 0) ga = i; else { gb = i; break; } }
+      if (distance(c, uGoAt[i].xyz) > uGoBox[i].w + R) continue;
+      // (a tyre's foot is the car's too: what stands on the road there and does not lie as it does. The road under the car,
+      // and the edges where that cannot be told, keep the shade they had)
+      if (inCar(i, c, 0.3) || (inCar(i, c, -0.15) && dot(n, uGround.xyz) < 0.7)) car = 1.0;
+      else if (inCar(i, c, -0.15)) under = true;
+      if (!inCar(i, c, 0.12)) { if (ga < 0) ga = i; else { gb = i; break; } }
     }
     if (px > 2.0) {
       for (int i = 0; i < POINTS; i++) {
@@ -124,6 +143,7 @@ void main() {
     if (seen > 0.5) { lit /= seen; air = lit * smoothstep(0.02, 0.5, 1.0 - lit) * (seen / 8.0) * T / ${SPAN.toFixed(1)}; }
   }
   #endif
+  if (under) shade = 1.0;
   // laid into what is kept, if the same surface stood there
   vec4 was = wasAt(c, z);
   shade = mix(shade, 1.0, 0.5 * onCar);      // (the player's car has its corners' shade worked out already: src/cars/carao.js)
@@ -131,14 +151,28 @@ void main() {
   float add = 1.0, addAir = 1.0;
   vec2 old = vec2(1.0, 0.0);
   if (uKeep > 0.5 && was.w > 0.0 && all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
-    vec4 h = texelFetch(tOld, ivec2(uv * vec2(textureSize(tOld, 0))), 0);
-    old = textureLod(tOld, uv, 0.0).rg;
+    // (of the four pixels round the place those of this surface: at its distance, and the road takes nothing a car left:
+    // a tyre stands on the road, so its foot is as far as the road that comes out from behind it, and the foot's own
+    // shade stayed on the road as two rows of dark squares)
+    vec2 t = uv * vec2(textureSize(tOld, 0)) - 0.5, f = fract(t);
+    ivec2 b = ivec2(floor(t)), e = textureSize(tOld, 0) - 1;
+    float sum = 0.0, ws = 0.0, left = 0.0;
+    old = vec2(0.0);
+    for (int k = 0; k < 4; k++) {
+      ivec2 o = ivec2(k & 1, k >> 1);
+      vec4 h = texelFetch(tOld, clamp(b + o, ivec2(0), e), 0);
+      float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
+      old.g += h.g * w;
+      left += w * carGet(h.ba);
+      if (abs(carGet(h.ba) - car) < 0.5 && (z >= 0.99999 || abs(farGet(h.ba) - was.w) < 0.08 * was.w + 0.1)) { sum += h.r * w; ws += w; }
+    }
     addAir = 0.08;
-    if (z >= 0.99999 || abs(farGet(h.ba) - was.w) < 0.08 * was.w + 0.1) add = 0.09;
+    if (ws > 0.1) { old.r = sum / ws; add = under ? 0.0 : 0.09; }
+    else if (car < 0.5 && left > 0.1) { old.r = 1.0; add = 0.09; }      // (come out from behind a car: its shade comes by and by)
   }
   vec2 k = mix(old, vec2(shade, sqrt(air)), vec2(add, addAir));
   k += (n1 - 0.5) / 255.0;
-  outColor = vec4(k, farPut(z >= 0.99999 ? 4000.0 : d));
+  outColor = vec4(k, farPut(z >= 0.99999 ? 4000.0 : d, car));
 }
 `;
 
@@ -153,8 +187,8 @@ export function createCorner({ phone = false, was, shared }) {
   let now = 0, no = 0, last = -9, goers = 0;
   const goer = new Array(GOERS).fill(null);
   const api = {
-    on: true, mat,
-    get texture() { return kept[now].texture; }, get target() { return kept[now]; },
+    on: true, mat, follows: false,
+    get texture() { return kept[now].texture; }, get before() { return kept[1 - now].texture; }, get target() { return kept[now]; },
     // the sun's shadow for this frame (null: none, no shafts): its picture of depths, the world to it, a metre in its units, the lean of its depths
     sun(map, matrix, metre, lean, camera) {
       const read = !phone && !!map;
@@ -171,6 +205,7 @@ export function createCorner({ phone = false, was, shared }) {
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
       if (kept[0].width !== a || kept[0].height !== b) { for (const k of kept) k.setSize(a, b); last = -9; }
       u.uKeep.value = keep && last === frameNo - 1 ? 1 : 0;
+      api.follows = u.uKeep.value > 0;      // (`before` is the frame before's)
       last = frameNo;
       no = (no + 1) % 64;
       u.uTurn.value = (no * 0.618034) % 1;

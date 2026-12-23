@@ -884,6 +884,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     review: twenty reads at every pixel of small pictures) and the finish reads it once (`LIGHT_SMALL`); kept as the square
     root of a quarter of the light, so faint light keeps its steps in eight bits. `?lightpass=0` the old way. A new light
     of that kind read from the glow's pictures goes in that pass.
+    What sets the reads off there is four beginnings over 2 x 2 pixels, which the finish brings together whole with four
+    reads half a pixel apart (Martin, 23 Dec 2026, of the KART start on a big screen: "it has this honeycomb or fish skin
+    features/look"): the pattern of before, made for a pass at the frame's own size, was dark spots of four pixels in a
+    slanted lattice once stretched, plain on a dark arch or a rear window. So a pass drawn smaller than the frame never
+    takes such a pattern without its whole tile being averaged where it is read.
   - The lens shuts down for an open sun (`LENS`, `tLens`; he, 15 Dec: "when the sun is fully in front then the through
     the woods effect is awesome. however if there is no obstruction, perhaps try to tone it down", then "in some sort
     of a transition as well like a camera lens would react ... less light is being let in"): one pass more over ONE

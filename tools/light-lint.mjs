@@ -173,13 +173,14 @@ for (const f of walk(PUB, (x) => x.endsWith('.glb'))) {
   add('model-pictures', r, Math.round(mp * 10));
 }
 
-// every track the perf check drives has its two budget lines (12 Dec: without them the check stops after 1.5 h of driving)
+// every track the perf check drives has its two budget lines (12 Dec: without them the check stops after 1.5 h of driving);
+// one driven as a phone alone (its entry ends in 'phone') has the phone's
 try {
   const pb = fs.readFileSync(path.join(ROOT, 'tools', 'perf-budget.cjs'), 'utf8');
   const budget = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'perf-budget.json'), 'utf8'));
   const block = pb.match(/const TRACK_DRIVES = \[([\s\S]*?)\n\];/);
-  for (const [, who] of block ? block[1].matchAll(/\[\s*'([^']+)'/g) : []) {
-    for (const k of [who, who + 'Phone']) if (!budget.drive?.[k]) hard.push(`  tools/perf-budget.json: no drive.${k} for the track '${who}' in TRACK_DRIVES (a new track gets <name> and <name>Phone under drive, or the perf check stops in its summary after an hour and a half).`);
+  for (const [, who, rest] of block ? block[1].matchAll(/\[\s*'([^']+)'([^\]]*)/g) : []) {
+    for (const k of /'phone'\s*$/.test(rest) ? [who + 'Phone'] : [who, who + 'Phone']) if (!budget.drive?.[k]) hard.push(`  tools/perf-budget.json: no drive.${k} for the track '${who}' in TRACK_DRIVES (a new track gets <name> and <name>Phone under drive, or the perf check stops in its summary after an hour and a half).`);
   }
 } catch (e) { notes.push(`  (TRACK_DRIVES not read: ${e.message})`); }
 

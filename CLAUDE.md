@@ -2055,8 +2055,8 @@ piece of it asks that. What is merged here everybody drives in now.
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
-others, for a page whose address says `?fin=1`. Tartu with Rõngu came a day later. The next city is its name in that list and its own switch
-(`TLN_PREVIEW`) asking `NEW_LOOK`.
+others, for a page whose address says `?fin=1`. Tartu with Rõngu and Tallinn with Tapa came the night after. Another city is its name in that list and
+its own switch asking `NEW_LOOK`.
 - `?blender=0` shows a launched city as it was, the engine's ideas from Strada (below) off with it; its name out of the list does that for everyone.
 - A computer that cannot carry the richer look (`PLAIN_WHY`) keeps the page of before there, which is the lighter one; but a town at the end of
   the city's road it has too (`OPENED`), with the plain page's houses: the others in its room drive there. A phone has all but the picture built up

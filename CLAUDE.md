@@ -1831,6 +1831,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
   In the stadium area the wheels have Rapla's lock against a slide, elsewhere in the city the town's 50 degrees (`src/race/ahvlock.js`):
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
+  And there alone the wheels turn against a slide at 90 degrees a second on keys (`RATE`), not some 22: that and not the lock is what
+  loses a fast slide on a keyboard (`node tools/keys-drift.mjs m3 gravel 85/0 85/90`: a driver with on and off keys, any lock and speed).
 - The whole city's houses and kerbs (22 Dec 2026; Martin: "go all in on the city aswell and start doing the whole city, use
   blender for immersion", "city kerbs also should actually impact car so that it drives actually over them"): every house
   is a recipe (`tools/fin/houses.py`: its roof from the laser scan, its kind from the register, its colour from street

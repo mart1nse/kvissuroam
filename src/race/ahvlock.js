@@ -1,4 +1,4 @@
-// Rapla's opposite lock in the stadium area of Ahvenisto (Martin, 23 Dec 2026, with a pink line round it on a map: "when the
+// Rapla's opposite lock, and faster steering against a slide, in the stadium area of Ahvenisto (Martin, 23 Dec 2026, with a pink line round it on a map: "when the
 // players is driving in the stadium area (with some buffer outward just in case), then oppostie lock setting change to the
 // setting in rapla,once player is back on the other parts of the track then regular lock applies. It is fine if the lock is
 // enable for regular circuit laps when being on the stadium area"). STADIUM is that line in the map's metres.
@@ -38,12 +38,20 @@ export function stadiumShare(x, z) {
   return Math.max(0, Math.min(1, (REACH - Math.sqrt(d2)) / FADE));
 }
 
+// How fast the wheels turn against a slide on keys, buttons and a pad there, degrees a second (physics.js world.oppRate; a
+// steering wheel has its own hand). A key is all or nothing, and the game winds the wheels on at 35 degrees a second at 45 km/h,
+// 26 at 60 and 22 from 80 on, while the tail of a powerful car goes out at 65: at the speeds of this layout the angle got away
+// before the wheels were there, whatever the lock. Martin, 23 Dec 2026: "simulate the locks and steering speed with keyboard on
+// off nature": the figures in tools/fin/README.md.
+export const RATE = 90;
+
 // The town's lock (degrees, every car alike) and the area's (Rapla's: every car, a rear-drive one, a powerful rear-drive one)
-// put into the world for the car at x, z. Out of the area all three figures are the town's, so the physics work out what
-// they do with the one.
-export function stadiumLock(world, town, area) {
+// put into the world for the car at x, z, and the area's steering speed (rate; null: whatever the world has stays). Out of the
+// area all three figures are the town's and the speed is the game's own, so the physics work out what they do without any of it.
+export function stadiumLock(world, town, area, rate = RATE) {
   return (x, z) => {
     const k = stadiumShare(x, z);
+    if (rate !== null) world.oppRate = rate * k * Math.PI / 180;
     world.oppLock = (town + (area.all - town) * k) * Math.PI / 180;
     world.oppLockRwd = (town + (area.rwd - town) * k) * Math.PI / 180;
     world.oppLockHot = (town + (area.hot - town) * k) * Math.PI / 180;

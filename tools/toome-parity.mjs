@@ -1,7 +1,7 @@
 // Toomemägi's remaster changes nothing physical (Martin 22 Dec 2026, of ChatGPT's plan in agents/from-chatgpt.md: "Freeze
-// every physical boundary and timing rule for existing lap records"; the remaster shows on a Tartu page with ?fin=1,
-// TOOME_PREVIEW in src/city.js). Two pages, `?city=tartu` and `?city=tartu&fin=1`, are taken round the lap the same way
-// and compared:
+// every physical boundary and timing rule for existing lap records"; TOOME_PREVIEW in src/city.js, every Tartu page's since
+// 24 Dec 2026). Two pages, `?city=tartu&blender=0` (the city as it was) and `?city=tartu`, are taken round the lap the same
+// way and compared:
 //  - the world under the lap: at every 2 m along it and every metre 16 m to each side, the ground's height and what a car
 //    standing there stands on, its surface, a kerb, the walls' distance field, ceilings, decks, piers, railings, ledges,
 //    solids and tree trunks near it, and the count and places of the world's walls, decks and gates;
@@ -19,28 +19,32 @@
 //   lap=audru | lap=rx: the same for the Audru circuit and its rallycross (Pärnu's page as everybody has it since 23 Dec 2026,
 //   PRN_PREVIEW, against ?blender=0, the page of before), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
 //   field metre by metre (area=0 without)
-//   lap=raadi | lap=drag: the same along the Majoraadi stage and the drag strip of a Tartu page
+//   lap=raadi | lap=drag | lap=erm: the same along the Majoraadi stage and the drag strip of a Tartu page, and along the ERM jump: from
+//   the runway up over the roof's middle and on over the 790 m of ground west of it a jump comes down on
 //   lap=kart | lap=sm: Rapla's two laps (the same: RPL_PREVIEW against ?blender=0), the kart track's whole place too; what the paddock has
 //   new (the solids of src/world/rpl/trackplan.json, none within 16.5 m of a lap) is told apart and must all stand there
 // prove=1: the second page gets a post 4 cm thick 5 m to the side of each station, and must be found out (exit 0 when it is).
 // Exit code 1 on any difference, with the first ones listed by station and what differed.
 import { createRequire } from 'module';
 import fs from 'fs';
+import { ermAt } from '../src/world/ermroof.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: [process.cwd(), '/opt/node22/lib/node_modules', ...(process.env.NODE_PATH || '').split(':')] }));
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
 const port = arg('port', 5198), every = +arg('every', 40), only = arg('only', ''), json = arg('json', ''), prove = arg('prove', '') === '1';
 const COURSE = {
-  toome: { file: 'track', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  toome: { file: 'track', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
   audru: { file: 'audru', q: 'audru=1&city=parnu&blender=0', on: 'audru=1&city=parnu', flag: 'PRN_PREVIEW', area: [-460, -470, 420, 640] },
-  raadi: { file: 'raadi', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
-  drag: { file: 'dragpath', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  raadi: { file: 'raadi', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  drag: { file: 'dragpath', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
+  erm: { file: 'ermjump', q: 'city=tartu&blender=0', on: 'city=tartu', flag: 'TOOME_PREVIEW' },
   rx: { file: 'audrurx', q: 'audru=1&city=parnu&blender=0', on: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
   kart: { file: 'rapla', q: 'city=rapla&blender=0', on: 'city=rapla', flag: 'RPL_PREVIEW', area: [-240, -260, 260, 220] },
   sm: { file: 'raplasm', q: 'city=rapla&blender=0', on: 'city=rapla', flag: 'RPL_PREVIEW' },
 }[arg('lap', 'toome')];
-const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));
+// (the ERM jump is no course: a straight line, 2 m a point, over the hall's roof from 500 m east of its middle to 960 m west)
+const LAP = COURSE.file === 'ermjump' ? { length: 1460, pts: Array.from({ length: 731 }, (_, k) => ermAt(500 - k * 2, 0)) } : JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));
 // what stands there new on the flagged page, on purpose: [x, z, turn, half sizes] of each solid (a thick one is in the walls'
 // distance field, not in the solids' list: `fresh` says how far the nearest new one is, and where it is the nearest thing the
 // field may differ)

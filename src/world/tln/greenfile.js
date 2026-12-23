@@ -4,7 +4,7 @@
 // nothing of it. Pärnu's and Rapla's as the laser flight has the fences (tools/prn/greensquares.py; Martin, 23 Dec 2026: one file for the
 // whole town was some 10 MB of a phone's page): a line that runs through several squares is whole in each.
 //   s.green = { v: the land's kinds, a byte in 4 m; lines: [{ kind, x: its colour or width, p: x, z, height ... }]; bushes: x, z, height, leafy
-//   ...; beds: [{ look, p: x, z ..., rows: ax, az, bx, bz ... }] }; a square past the city's own map has EMPTY: gardens at its houses only,
+//   ...; beds: [{ look, p: x, z ..., rows: ax, az, bx, bz ... }]; whole: its lines are the laser flight's (Tapa's squares on Tallinn's map too) }; a square past the city's own map has EMPTY: gardens at its houses only,
 //   one by a race track null, and one whose file is on its way undefined
 import { DATA, TOWN_GREEN } from '../../city.js';
 
@@ -61,7 +61,7 @@ export function read(buf, x0, z0) {
     for (let i = 0; i < n; i++, o += 4) { p[i * 2] = x0 + dv.getUint16(o, true) / 100; p[i * 2 + 1] = z0 + dv.getUint16(o + 2, true) / 100; }
     beds.push({ look, p, rows: rowsOf(p) });
   }
-  return { v: new Uint8Array(buf, 8, CELLS * CELLS), lines, bushes, beds };
+  return { v: new Uint8Array(buf, 8, CELLS * CELLS), lines, bushes, beds, whole: dv.getUint16(6, true) === 1 };
 }
 
 export function unpacked(buf) {

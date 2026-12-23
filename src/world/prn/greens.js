@@ -448,14 +448,14 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
     }
   }
   // one chunk's hedges: bushes of one kind side by side, closed as a clipped hedge is, each a little its own
-  function hedgePlants(l, out) {
+  function hedgePlants(l, out, cityMap) {
     for (let i = 0; i < l.length; i += 8) {
       const ax = l[i], az = l[i + 1], L = Math.hypot(l[i + 3] - ax, l[i + 4] - az), wide = Math.max(0.95, l[i + 6] * 1.25), seed = l[i + 7], tall = Math.max(l[i + 2], l[i + 5]);
       const cell = tall > 1.9 && seed < 0.45 ? SHRUB : seed < 0.4 ? CONIFER : FINE, hot = seed > 0.9 ? 0.5 : 0, step = Math.min(1.5, wide * 0.62) * (phone ? 1.35 : 1), n = Math.max(1, Math.round(L / step));
       for (let k = 0; k < n; k++) {
         const f = (k + 0.5) / n, x = ax + (l[i + 3] - ax) * f, z = az + (l[i + 4] - az) * f;
         // (Tallinn's stand where the city's map has them, beside its streets and never on one: the grid's metre may be half road)
-        if ((!TOWN.cityMap && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
+        if ((!cityMap && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
         out.push(BUSH, cell, x, world.heightAt(x, z) - 0.05, z, hash(x, z, 5) * 6.283, wide * (0.95 + 0.2 * hash(z, x, 3)), Math.min(4.8, l[i + 2] + (l[i + 5] - l[i + 2]) * f + 0.12), leaf(PLANT[cell][3] * (0.8 + 0.2 * hash(x, z, 8)), hot), 0);
       }
     }
@@ -518,7 +518,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
           const out = [];
           yield* world.roofSteps(X + CHUNK / 2, Z + CHUNK / 2, CHUNK);      // (a square that came in while this one was planted)
           if (s.green.v) yield* chunkPlants(world, zoneAt, fenced, X, Z, phone ? 2.6 : 1.9, out);
-          hedgePlants(I.hedges?.get(key) || [], out);
+          hedgePlants(I.hedges?.get(key) || [], out, TOWN.cityMap && !s.green?.whole);
           if (I.single) lonePlants(s.green.bushes, I.single.get(key) || [], out);
           c = { x: X + CHUNK / 2, z: Z + CHUNK / 2, items: Float64Array.from(out) };
           chunks.set(key, c);

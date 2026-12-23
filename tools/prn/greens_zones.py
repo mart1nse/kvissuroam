@@ -26,7 +26,7 @@ WET, DUNE, SAND, WILD, HOME, PARK, WOOD, PLOTS, BANK, WATER, GRAVES = 1, 2, 3, 4
 KIND = {('landuse', 'residential'): HOME, ('landuse', 'grass'): PARK, ('leisure', 'park'): PARK, ('leisure', 'garden'): HOME, ('landuse', 'village_green'): PARK,
         ('natural', 'scrub'): WILD, ('natural', 'grassland'): WILD, ('landuse', 'meadow'): WILD, ('landuse', 'brownfield'): WILD, ('natural', 'heath'): WILD,
         ('natural', 'wood'): WOOD, ('landuse', 'forest'): WOOD, ('landuse', 'allotments'): PLOTS, ('landuse', 'orchard'): PLOTS, ('landuse', 'cemetery'): GRAVES,
-        ('natural', 'wetland'): WET, ('natural', 'beach'): SAND, ('natural', 'water'): WATER}
+        ('natural', 'wetland'): WET, ('natural', 'beach'): SAND, ('natural', 'water'): WATER, **({('landuse', 'military'): 15} if frame.CITY == 'tapa' else {})}          # (15: left as it is, no plants and no fences)
 
 to, back = Transformer.from_crs(4326, 3301, always_xy=True), Transformer.from_crs(3301, 4326, always_xy=True)
 (w, s), (e, n) = back.transform(X0 + E0 - 400, N0 - Z1 - 400), back.transform(X1 + E0 + 400, N0 - Z0 + 400)
@@ -48,13 +48,14 @@ for area, z, ring, holes in sorted(found, key=lambda f: -f[0]):       # (a small
     for h in holes: d.polygon(h, fill=0)
     m = np.asarray(m)
     if z == PARK: m = m & ~np.isin(grid, (WET, WILD, WOOD, SAND))      # (a park's own wood, a marsh in a reserve)
-    grid[m] = z
+    grid[m & (grid != 15)] = z
 sea = np.zeros_like(grid, bool); sand = grid == SAND
 # (the sea is no area here: the empty cells the beach and the marshes look out on, south of them)
 land = ~np.isin(grid, (SAND, 0)); inland = distance_transform_edt(~land) * C
 grid[sand & (inland < 26)] = DUNE
 near = distance_transform_edt(grid != WATER) * C
 grid[(near < 9) & np.isin(grid, (0, HOME, PARK, WILD, WOOD))] = BANK
+if frame.CITY == 'tapa': grid[grid == WET] = 14              # (no coast there: Tallinn's bogs, `BOG` of the game's greens.js)
 open(OUT, 'wb').write(gzip.compress(struct.pack('<2H', grid.shape[1], grid.shape[0]) + grid.astype(np.uint8).tobytes(), 9))          # (its width and height, then a byte a cell)
 print(OUT, W, 'x', H, os.path.getsize(OUT) // 1024, 'KB', {int(k): int(v) for k, v in zip(*np.unique(grid, return_counts=True))})
 cut()                                                             # (the map squares' own files)

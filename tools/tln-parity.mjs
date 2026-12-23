@@ -74,7 +74,7 @@ async function run(q, post) {
 }
 function probe({ s, k, NEW, drives }) {
   const uv = (x, z) => { const a = x + 849.67, b = z + 9.96; return [a * 0.6917 - b * 0.7222, a * 0.7222 + b * 0.6917]; };
-  const landing = (x, z, m = 0) => { const [u, v] = uv(x, z); return u > -27 - m && u < 32 + m && v > 46.4 - m && v < 50.2; };
+  const landing = (x, z, m = 0) => { const [u, v] = uv(x, z); return u > -27 - m && u < 32 + m && v > (Math.abs(u - 2) > 20 ? 45.2 : 46.4) - m && v < 50.2; };
   const wall = (b) => Math.abs(Math.hypot(b.x + 936.5, b.z - 49.5) - 6) < 0.05;
   const g = __game, w = g.world, car = g.car, rows = [], out = [], tmp = [], rail = {};
   const q = (v) => (v == null || v === false ? 'n' : v === true ? 't' : typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 1e4) : String(v)) : typeof v === 'object' ? 'o' : String(v));

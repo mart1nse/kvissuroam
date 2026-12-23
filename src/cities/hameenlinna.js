@@ -4,4 +4,5 @@ export { createHmlTown } from '../world/hml/town.js';
 export { createKerbWalks } from '../world/hml/kerbwalk.js';
 export { createHouseParts } from '../world/hml/houseparts.js';
 export { ahvenistoWorld, ahvenistoSpots, createAhvenisto } from '../world/hml/ahvenisto.js';
+export { createClearShade } from '../world/rpl/clearshade.js';
 export { FIN_PLANTS, BERRY_UV, loadPlantPictures, finPlants } from '../world/hml/plants.js';

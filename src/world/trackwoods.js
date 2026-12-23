@@ -24,6 +24,7 @@ import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK, TOOME_PREV
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
+import { copies } from './packcopies.js';
 import { parts } from '../cities/parts.js';
 import PIRITA from '../race/pirita.json';
 import VELO from '../race/velopath.json';
@@ -206,7 +207,6 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
       tufts = yield* parts.hameenlinna.finPlants(group, world, { data, dist, heightAt, phone, mat: floor.own.mat });
     }
     // young trees between the stems within 55 m of the lap, by two trees in three, as at Rapla (undergrowth.js)
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     const T = data.trees;
     for (const id of plants ? [4, 1] : []) {
       const sap = kit.sapling?.(id);
@@ -226,19 +226,15 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
         if ((t & 1023) === 0 && jobs.late()) yield;
       }
       for (const list of cells.values()) {
-        const n = list.length / 3, ym = new THREE.InstancedMesh(sap.geometry, sap.material, n);
+        const n = list.length / 3, all = copies(n);
         for (let i = 0; i < n; i++) {
           const x = list[i * 3], z = list[i * 3 + 1], h = list[i * 3 + 2];
           const hi = 2 + h * 3.5, w = hi * (id === 4 ? 0.62 : 0.55);
-          p.set(x, heightAt(x, z) - 0.05, z);
-          q.setFromAxisAngle(up, h * 6.283);
-          ym.setMatrixAt(i, m.compose(p, q, sc.set(w, hi, w)));
           const g = 0.6 + 0.18 * hash(x * 2.1, z);
-          ym.setColorAt(i, col.setRGB(g * 0.92, g, g * 0.9));
+          all.put(x, heightAt(x, z) - 0.05, z, h * 6.283, w, hi, g * 0.92, g, g * 0.9);
         }
-        ym.instanceMatrix.needsUpdate = true;
-        ym.name = 'young trees'; ym.matrixAutoUpdate = false;
-        ym.computeBoundingSphere(); ym.userData.within = phone ? 160 : 240;
+        const ym = all.mesh(sap.geometry, sap.material);
+        ym.name = 'young trees'; ym.userData.within = phone ? 160 : 240;
         haze.inAside(ym, false);
         young += n;
         yield;

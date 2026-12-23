@@ -19,6 +19,7 @@ import { HML, RICH_LOOK } from '../../city.js';
 import RAILS from './ahvenisto-rails.json';
 import { trodden } from './bank.js';
 import { weedSpots } from './weeds.js';
+import { copies } from '../packcopies.js';
 
 export const FIN_PLANTS = HML && RICH_LOOK && !(typeof location !== 'undefined' && /[?&]finPlants=0/.test(location.search));
 
@@ -124,7 +125,7 @@ const SQ = 40;
 const camAt = new THREE.Vector3();
 function thinning(im, n, within) {
   im.onBeforeRender = (r, scene, cam) => {
-    const s = im.boundingSphere, d = Math.max(0, camAt.setFromMatrixPosition(cam.matrixWorld).distanceTo(s.center) - s.radius * 0.6);
+    const s = im.userData.sphere, d = Math.max(0, camAt.setFromMatrixPosition(cam.matrixWorld).distanceTo(s.center) - s.radius * 0.6);
     im.count = Math.max(1, Math.ceil(n * (1 - 0.92 * smooth(within * 0.35, within, d))));
   };
 }
@@ -181,7 +182,7 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
   }
   for (const [x, z, h] of weedSpots(phone)) lists[WEED].push(x, z, h, hash(z * 1.9, x * 0.6), 5);
   yield;
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), nv = new THREE.Vector3(), col = new THREE.Color();
+  const nv = new THREE.Vector3(), col = new THREE.Color();
   let total = 0;
   for (let k = 0; k < KINDS.length; k++) {
     const K = KINDS[k], list = lists[k], geo = sheets(K.cells), cells = new Map(), side = K.sq || SQ;
@@ -192,26 +193,24 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
     for (const at of cells.values()) {
       // (in the order of a chance of their own, so a piece further off is its first ones)
       at.sort((a, b) => list[a + 3] - list[b + 3]);
-      const n = at.length, im = new THREE.InstancedMesh(geo, mat, n);
+      const n = at.length, all = copies(n);
       for (let j = 0; j < n; j++) {
         const x = list[at[j]], z = list[at[j] + 1], h = list[at[j] + 2], g = list[at[j] + 3], s = 0.72 + 0.55 * h;
         const y = heightAt(x, z);
         // (leaning half way out from the bank it grows on, as grass on a slope does)
         nv.set(-(heightAt(x + 0.6, z) - heightAt(x - 0.6, z)) / 1.2, 2, -(heightAt(x, z + 0.6) - heightAt(x, z - 0.6)) / 1.2).normalize();
-        q.setFromUnitVectors(up, nv).multiply(qy.setFromAxisAngle(up, (h * 7.3 + g * 3.1) % 6.283));
-        p.set(x, y - 0.05, z);
         const T = MIXES[list[at[j] + 4]].tint;
-        im.setMatrixAt(j, m.compose(p, q, sc.set(K.w * s, K.h * s * (0.85 + 0.3 * g), K.w * s)));
+        const turn = (h * 7.3 + g * 3.1) % 6.283, wide = K.w * s, high = K.h * s * (0.85 + 0.3 * g);
         // (a grass the colour of the ground it grows on, half its hue and all its brightness; the others its brightness alone)
         const o = (Math.min(under.h - 1, Math.max(0, Math.floor((z - G_Z0) / G_RES))) * under.w + Math.min(under.w - 1, Math.max(0, Math.floor((x - G_X0) / G_RES)))) * 4;
         col.setRGB(under.px[o] / 255, under.px[o + 1] / 255, under.px[o + 2] / 255, THREE.SRGBColorSpace);
         const l = 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b, hue = K.hue, t = Math.min(1, hue * 2.2), b = (1.5 + 0.6 * hash(x, z)) / BRIGHT * Math.min(1, Math.max(0.07, l) / l);
-        if (K.own) { const f = (0.7 + 0.7 * hash(x * 1.3, z)) / BRIGHT * 0.5, dry = hash(z, x * 2.1) ** 2; im.setColorAt(j, col.setRGB(K.own[0] * f * (1 + 0.6 * dry), K.own[1] * f, K.own[2] * f)); continue; }
-        im.setColorAt(j, col.setRGB((l + (col.r - l) * hue) * b * (1 + (T[0] - 1) * t), (l + (col.g - l) * hue) * b * (1 + (T[1] - 1) * t), (l + (col.b - l) * hue) * b * (1 + (T[2] - 1) * t)));
+        if (K.own) { const f = (0.7 + 0.7 * hash(x * 1.3, z)) / BRIGHT * 0.5, dry = hash(z, x * 2.1) ** 2; all.put(x, y - 0.05, z, turn, wide, high, K.own[0] * f * (1 + 0.6 * dry), K.own[1] * f, K.own[2] * f, nv.x, nv.z); continue; }
+        all.put(x, y - 0.05, z, turn, wide, high, (l + (col.r - l) * hue) * b * (1 + (T[0] - 1) * t), (l + (col.g - l) * hue) * b * (1 + (T[1] - 1) * t), (l + (col.b - l) * hue) * b * (1 + (T[2] - 1) * t), nv.x, nv.z);
       }
-      im.instanceColor.userData = { pastel: true };
-      im.name = `ahvenisto ${K.name}`; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = true;
-      im.computeBoundingSphere(); im.userData.within = K.within * (phone ? 0.65 : 1);
+      const im = all.mesh(geo, mat, { own: true });         // (each in 16 bytes: src/world/packcopies.js)
+      im.name = `ahvenisto ${K.name}`; im.castShadow = false; im.receiveShadow = true;
+      im.userData.within = K.within * (phone ? 0.65 : 1);
       if (n > 6) thinning(im, n, im.userData.within);
       haze.inAside(im, false);
       total += n;

@@ -4,7 +4,8 @@
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
-import { DATA } from '../city.js';
+import { ATTACHED, DATA, TOWN_DATA } from '../city.js';
+import { townVectors, withTown } from './attached.js';
 import { askPave } from './tln/pavefile.js';
 import { askCover, mendSurfaces } from './tln/coverfile.js';
 import { packAreas } from './rings.js';
@@ -17,14 +18,14 @@ const BASE = DATA;              // (this city's map: src/city.js)
 // index.html said so after 45 s. Nothing for STALL_MS, from the asking or from the last piece of it: that request is
 // dropped and the file asked for again, up to three times. A slow line is no stall: every piece that comes counts.
 const STALL_MS = 12000, TRIES = 3;
-async function fetchSure(name) {
+async function fetchSure(name, base = BASE) {
   for (let i = 1; ; i++) {
     const stop = new AbortController();
     let timer = 0;
     const poke = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), STALL_MS); };
     try {
       poke();
-      const r = await fetch(BASE + name, { signal: stop.signal });
+      const r = await fetch(base + name, { signal: stop.signal });
       if (!r.ok) throw Object.assign(new Error(`Failed to load ${name}`), { final: true });
       if (!r.body?.getReader) { poke(); const buf = await r.arrayBuffer(); return buf; }
       const rd = r.body.getReader(), parts = [];
@@ -45,8 +46,8 @@ async function fetchSure(name) {
   }
 }
 
-async function fetchBuf(name) {
-  const buf = await fetchSure(name);
+async function fetchBuf(name, base) {
+  const buf = await fetchSure(name, base);
   const u8 = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
   if (u8[0] === 0x1f && u8[1] === 0x8b) {       // gzip that the server did not unpack for us
     const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -55,8 +56,8 @@ async function fetchBuf(name) {
   return buf;
 }
 
-async function fetchJson(name) {
-  return JSON.parse(new TextDecoder().decode(await fetchSure(name)));
+async function fetchJson(name, base) {
+  return JSON.parse(new TextDecoder().decode(await fetchSure(name, base)));
 }
 
 // (the whole map's roads, water and areas: the packed file, a half to two fifths of the JSON's size over the wire, or the JSON)
@@ -67,12 +68,13 @@ async function fetchVectors() {
   return fetchJson('vectors.json');
 }
 
-// (and the far ground's heights)
+// (and the far ground's heights; WHOLE: a page with a town at the end of the city's road has the whole map's own files from there)
+const WHOLE = ATTACHED ? TOWN_DATA : BASE;
 async function fetchCoarse() {
   if (VEC_PACK) {
-    try { return decodeCoarse(await fetchBuf(COARSE_FILE)); } catch (err) { console.warn(err); }
+    try { return decodeCoarse(await fetchBuf(COARSE_FILE, WHOLE)); } catch (err) { console.warn(err); }
   }
-  return new Uint16Array(await fetchBuf('coarse.bin'));
+  return new Uint16Array(await fetchBuf('coarse.bin', WHOLE));
 }
 
 export const SURFACE = { GRASS: 0, PAVED: 1, GRAVEL: 2, DIRT: 3, WATER: 4 };
@@ -134,7 +136,7 @@ export async function loadWorldData(onProgress = () => {}) {
   let done = 0;
   const tick = (p) => p.then((v) => { onProgress(++done / 4); return v; });
   const [meta, C, vectors, walls] = await Promise.all([
-    tick(fetchJson('meta.json')), tick(fetchCoarse()), tick(fetchVectors()),
+    tick(fetchJson('meta.json', WHOLE)), tick(fetchCoarse()), tick(withTown(fetchVectors(), 'vectors.json', townVectors)),
     tick(fetchJson('walls.json').catch(() => null)),       // real wall colours, optional
   ]);
   packAreas(vectors.areas ||= []);                         // (their outlines as numbers, not a list a point: rings.js)
@@ -161,6 +163,8 @@ export async function loadWorldData(onProgress = () => {}) {
   // whatever reads the whole map's vectors.json at start reads these as the squares come (roadtex.js, roads.js,
   // props.js, signs.js, scenery.js wall colours, the minimap).
   const SV = new Set(meta.sector.sv || []);
+  // (squares the city's old edge ran through, made again with the town past it: tools/attach/publish.py)
+  const OWN = new Set(ATTACHED ? meta.sector.own || [] : []);
   // Map squares with the city's own base map of their streets (bm/{sx}_{sz}.json, Tallinn's centre, 1 Dec 2026,
   // tools/tln/basemap.py): the carriageways' real outline, painted in place of the national road lines'
   // (src/world/roadtex.js). Kept on the square (s.bm) while it is loaded and dropped with it.
@@ -397,7 +401,7 @@ export async function loadWorldData(onProgress = () => {}) {
     loading++;
     const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
     const bp = BM.has(`${s.sx}_${s.sz}`) ? fetchJson(`bm/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
-    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp, askPave(s.sx, s.sz), bp && askCover(s.sx, s.sz), ...onAsk.map((f) => f(s))]).then(([buf, vec, bm, pave, cover]) => {
+    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`, OWN.has(`${s.sx}_${s.sz}`) ? WHOLE : BASE), vp, bp, askPave(s.sx, s.sz), bp && askCover(s.sx, s.sz), ...onAsk.map((f) => f(s))]).then(([buf, vec, bm, pave, cover]) => {
       s.pave = pave;                                    // (its pavements and stone streets, behind ?fin=1: src/world/tln/pavefile.js)
       s.vec = vec ? sectorVec(vec) : null;
       // (its shapes kept as 16-bit numbers: a phone's script engine holds a plain array's number in 8 bytes)

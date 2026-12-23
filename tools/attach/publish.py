@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The baked town put into the city's data so that only a page that asks for it reads it.
 
-  ATTACH=rongu CITY=tartu python3 tools/attach/publish.py WORK public/data public/data/rongu
+  ATTACH=rongu CITY=tartu python3 tools/attach/publish.py WORK public/data public/data/rongu DTM_25m_eesti.tif
 
 WORK is what bake.py and the tools after it wrote (meta.json, vectors.json, sec/, props.json, signs.json, busstops.json, fuel.json,
-stores.json). The new squares' own files go beside the city's (sec/, sv/: no page asks for a square its meta.json does not list);
+stores.json); the last is the country's 25 m terrain model (geoportaal.maaruum.ee, page_id=614, mp_korgusmudelid). The new squares' own files go beside the city's (sec/, sv/: no page asks for a square its meta.json does not list);
 what is the whole map's goes into the town's folder: meta.json (every square, the outline, what brings its own roads), the few
 vectors that are made once for the whole map (water, walls, decks, wide areas), the squares the old edge ran through made again
 (sec/), the far ground's heights (coarse.bin), svmap.json, bus stops, fuel stations and stores.
@@ -22,9 +22,9 @@ from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE]
-from town import GRID0, SECTOR, is_town, load  # noqa
+from town import E0, GRID0, H0, N0, SECTOR, is_town, load  # noqa
 
-WORK, CITY, OWN = sys.argv[1:4]
+WORK, CITY, OWN, FAR = sys.argv[1:5]
 T = load()
 read = lambda d, f: json.load(open(f'{d}/{f}')) if os.path.exists(f'{d}/{f}') else None  # noqa
 
@@ -105,19 +105,46 @@ print(len(MADE), 'squares', round(size / 1e6, 1), 'MB')
 
 # ---------------------------------------------------------------- the far ground: the old map's heights where it had them
 co, cw = meta['coarse'], was['coarse']
-C = np.fromfile(f'{WORK}/coarse.bin', '<u2').reshape(co['nz'], co['nx']).copy()
 O = np.fromfile(f'{CITY}/coarse.bin', '<u2').reshape(cw['nz'], cw['nx'])
 assert co['res'] == cw['res']
 cx, cz = co['x0'] + np.arange(co['nx']) * co['res'], co['z0'] + np.arange(co['nz']) * co['res']
-i0, j0 = int((cw['x0'] - co['x0']) / co['res']), int((cw['z0'] - co['z0']) / co['res'])
-own = np.zeros(C.shape, bool)
+i0, j0 = round((cw['x0'] - co['x0']) / co['res']), round((cw['z0'] - co['z0']) / co['res'])
+own = np.zeros((co['nz'], co['nx']), bool)
 own[j0:j0 + cw['nz'], i0:i0 + cw['nx']] = True
 own &= ~is_town(T, cx[None, :], cz[:, None])
+
+
+def land(e0, n0, h0):
+    """The country's 25 m terrain model at the far grid's points, for a frame."""
+    import rasterio
+    from rasterio.windows import from_bounds
+    with rasterio.open(FAR) as ds:
+        a = ds.read(1, window=from_bounds(e0 + cx[0] - 60, n0 - cz[-1] - 60, e0 + cx[-1] + 60, n0 - cz[0] + 60, ds.transform), boundless=True, fill_value=-9999)
+        t = ds.window_transform(from_bounds(e0 + cx[0] - 60, n0 - cz[-1] - 60, e0 + cx[-1] + 60, n0 - cz[0] + 60, ds.transform))
+    a = a.astype('float32')
+    a[a < -100] = 0
+    cc, rr = np.meshgrid((e0 + cx - t.c) / t.a - 0.5, (n0 - cz - t.f) / t.e - 0.5)
+    return ndimage.map_coordinates(a, [rr, cc], order=1, mode='nearest') - h0
+
+
+J = T['join']                                                 # (the two grounds run into one another at the join, as sources.py has the near one)
+wt = np.clip((J['blend'] + (cx - J['x'] if J.get('side') == 'east' else J['x'] - cx)) / (2 * J['blend']), 0, 1)[None, :] * ((cz > J['z0']) & (cz < J.get('z1', 1e9)))[:, None]
+C = land(E0, N0, H0) * (1 - wt) + land(T['E0'], T['N0'], T['H0']) * wt
+# where the sharp ground is, its own mean round each point
+fine = ndimage.uniform_filter(np.where(np.isfinite(out), out, 0), 9) / np.maximum(ndimage.uniform_filter(np.isfinite(out).astype('float32'), 9), 1e-6)
+for j, z in enumerate(cz):
+    r = int(round((z - zs[0]) / STEP))
+    if 0 <= r < len(zs):
+        c = np.round((cx - xs[0]) / STEP).astype(int)
+        ok = (c >= 0) & (c < len(xs))
+        ok[ok] &= np.isfinite(out[r, c[ok]])
+        C[j, ok] = fine[r, c[ok]]
+C = np.clip(np.round((C - OFF) / Q), 0, 65535).astype('<u2')
 P = np.zeros_like(C)
 P[j0:j0 + cw['nz'], i0:i0 + cw['nx']] = O
 C[own] = P[own]
 C.astype('<u2').tofile(f'{OWN}/coarse.bin')
-print('far ground', C.shape, 'of it the old map\'s', round(own.mean(), 2))
+print('far ground', C.shape, "of it the old map's", round(own.mean(), 2))
 
 # ---------------------------------------------------------------- roads and areas: what the old map does not have, a file a square
 vec, had = read(WORK, 'vectors.json'), read(CITY, 'vectors.json')
@@ -199,7 +226,7 @@ for s in MADE:
         per[s]['colours'] = walls['sectors'][k]
 sv = sorted(name(s) for s, v in per.items() if any(v.values()))
 size = sum(write(CITY, f'sv/{name(s)}.json', v) for s, v in per.items() if any(v.values()))
-print(len(sv), 'squares with roads of their own', round(size / 1024), 'KB; the big map', write(OWN, 'svmap.json', {'roads': far_roads}) // 1024, 'KB')
+print(len(sv), 'squares with roads of their own', round(size / 1024), 'KB; the big map', write(OWN, 'svmap.json', {'roads': far_roads + ((read(CITY, was['sector']['svmap']) or {}).get('roads', []) if was['sector'].get('svmap') else [])}) // 1024, 'KB')
 
 # ---------------------------------------------------------------- the lists
 stops = read(WORK, 'busstops.json')
@@ -213,7 +240,7 @@ for f in ('fuel.json', 'stores.json'):
 m = json.loads(json.dumps(was))
 m['sector']['list'] = was['sector']['list'] + [s for s in meta['sector']['list'] if tuple(s[:2]) in NEW]
 m['sector']['sv'] = sorted(set(was['sector'].get('sv', [])) | set(sv))
-m['sector']['svmap'] = f'{os.path.basename(os.path.normpath(OWN))}/svmap.json'
+m['sector']['svmap'] = 'svmap.json'
 m['sector']['own'] = sorted(name(s) for s in TOUCHED)         # the squares whose ground is in the town's folder
 m['coarse'], m['boundary'] = meta['coarse'], meta['boundary']
 print('meta.json', write(OWN, 'meta.json', m) // 1024, 'KB')

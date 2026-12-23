@@ -33,7 +33,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'
 TLN = f'{ROOT}/public/data/tln'
 OUTLINE = [[13118, 3300], [13240, 3270], [13480, 3236], [13560, 3240], [13592, 3380], [13580, 3500], [13500, 3560], [13470, 3664], [13360, 3664], [13240, 3560], [13118, 3530]]
 FADE = 12.0
-LANES = {138814, 138815, 138816, 138818, 138819, 138824, 138825, 138828, 136465, 137109, 137133}
+LANES = {138814, 138815, 138816, 138817, 138818, 138819, 138820, 138821, 138824, 138825, 138826, 138828, 136465, 137109, 137133}
 ALONG, TILT = 0.9, 1.6                      # m, how far the course's height and its tilt are evened along it
 Q, OFF, HN, SN, SDFN, S, G0, RES = 0.01, -100.0, 321, 640, 1281, 640, -800, 2.0
 SX, SZ = (21, 22), 6
@@ -151,6 +151,10 @@ def main():
             print(f'{sx}_{SZ}: {int(mv.sum())} of {nt} trees follow the ground')
         with open(f'{TLN}/sec/{sx}_{SZ}.kvs', 'wb') as f:
             f.write(gzip.compress(bytes(body), 9, mtime=0))
+    lanes()
+
+
+def lanes():
     for f in glob.glob(f'{TLN}/sv/2[0-3]_[5-7].json'):
         v = json.load(open(f))
         out, had = [], False
@@ -176,4 +180,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    lanes() if 'lanes' in sys.argv[1:] else main()

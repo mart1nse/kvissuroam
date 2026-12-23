@@ -10,7 +10,7 @@ beside it, and on it, by the traced course (src/race/tapacross.json) and the lan
  - the diggers' and wheels' own marks out of the spring picture of 2022, when all of it was bare, as light and shade.
 Grass is the summer flight's. The videos and the slanted photos of 2023 were only looked at: nothing here is made of them.
 
-The ground's program reads what is bare from the colour (TAPA_EARTH in src/world/terrain.js) and lays its stones there.
+The ground's program reads what is bare from the colour (FIN_EARTH in src/world/terrain.js) and lays its stones there.
 Writes public/data/tln/ortho/2{1,2}_6_*.jpg and .ktx2 (BASISU=/path/to/basisu, tools/bake/ortho-ktx2.mjs says how to get
 it), the squares' tiles in public/data/tapa/meta.json, and the mask of bare ground for ground.py (run that after this).
 
@@ -156,10 +156,11 @@ def main():
     # (how wet: the hollows, the line, broad patches; a crest dries first)
     wet = np.clip(0.36 - 0.55 * np.clip(lie, -0.8, 0.8) + 0.42 * A + 0.26 * B + 0.24 * worn - 0.5 * crumbs, 0, 1)[..., None]
     col = lambda *c: np.float32(c)
-    clay = col(190, 163, 124) * (1 - wet) + col(118, 91, 64) * wet
+    # (little blue in all of it: the evening's violet sky light adds plenty, and with a photo's own share the clay read lilac)
+    clay = col(184, 155, 104) * (1 - wet) + col(112, 83, 47) * wet
     clay = clay * (1 + 0.17 * streak * (1 - 0.3 * worn) + 0.07 * C + 0.045 * fine)[..., None] * (0.55 + 0.45 * marks)[..., None]
-    clay = clay + (col(196, 176, 146) - clay) * (0.7 * crumbs * step(-0.35, 0.5, B + 0.6 * C))[..., None]
-    lime = col(203, 182, 148) * (1 + 0.1 * A + 0.07 * B)[..., None] + col(6, 8, 14) * (C * 2)[..., None]
+    clay = clay + (col(198, 176, 128) - clay) * (0.7 * crumbs * step(-0.35, 0.5, B + 0.6 * C))[..., None]
+    lime = col(203, 182, 131) * (1 + 0.1 * A + 0.07 * B)[..., None] + col(6, 8, 14) * (C * 2)[..., None]
     lime = lime * np.maximum(0.4 + 0.6 * marks, 0.93)[..., None] * (1 + 0.05 * fine)[..., None]
     grass = summer.astype('float32')
     lum = blur(Y, 6)
@@ -169,7 +170,7 @@ def main():
     # (single stones and clods, limestone mostly: on the banks and along the borders)
     stone = (rng.random((PX, PX), 'float32') < 0.012 * np.clip(crumbs * 1.2 + bank * 1.5 + 0.35 * dry + 0.25 * lane, 0, 1.6))
     fat = ndimage.maximum_filter(stone & (rng.random((PX, PX), 'float32') < 0.4), 2) | stone
-    out[fat] = out[fat] * 0.35 + np.float32([222, 210, 186]) * 0.65 * (0.8 + 0.3 * rng.random((int(fat.sum()), 1), 'float32'))
+    out[fat] = out[fat] * 0.35 + np.float32([222, 209, 170]) * 0.65 * (0.8 + 0.3 * rng.random((int(fat.sum()), 1), 'float32'))
     out = out * (1 + (shade - 1) * np.clip(on + sand, 0, 1))[..., None]
     pic = np.clip(out, 0, 255).astype('uint8')
     if len(sys.argv) > 1:

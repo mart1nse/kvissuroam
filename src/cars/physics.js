@@ -1552,8 +1552,9 @@ function substep(car, input, world, dt) {
   // (world.oppRate, rad/s, where the world gives one: how fast the wheels may turn against a slide on keys, buttons and a
   // pad. On keys they come round at some 22 degrees a second at 90 km/h and over, while a powerful car's tail goes out at 65:
   // that and not the lock is where a fast slide is lost. In Ahvenisto's stadium area, src/race/ahvlock.js, and all of Rapla,
-  // src/main.js, 23 Dec 2026)
-  else if (world.oppRate > 0 && sliding > 0 && target * align > 0 && Math.abs(target) > (car.steer * align > 0 ? Math.abs(car.steer) : 0)) rate = Math.max(rate, world.oppRate * sliding);
+  // src/main.js, 23 Dec 2026. world.oppFrom, rad: only once the rears slide that far, whole at twice that, so a key tapped against a
+  // small slide on a quick lap turns the wheels as it always did)
+  else if (world.oppRate > 0 && sliding > 0 && target * align > 0 && Math.abs(target) > (car.steer * align > 0 ? Math.abs(car.steer) : 0)) rate = Math.max(rate, world.oppRate * (world.oppFrom > 0 ? Math.max(0, Math.min(1, Math.abs(car.slipR) / world.oppFrom - 1)) : sliding));
   const ds = target - car.steer;
   car.steer += Math.sign(ds) * Math.min(Math.abs(ds), rate * dt);
   const sd = Math.sin(car.steer), cd = Math.cos(car.steer);

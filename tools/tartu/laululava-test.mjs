@@ -18,7 +18,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tartu&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: 226, z: 2008, yaw: 0.9 }); return __game.world.loadAround(226, 2008, 300); });
-  if (q) await p.waitForFunction(() => __game.laululava()?.info().there, null, { timeout: 60000 });
+  if (!q) await p.waitForFunction(() => __game.laululava()?.info().there, null, { timeout: 60000 });
   await p.waitForTimeout(1500);
   return p;
 };

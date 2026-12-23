@@ -35,7 +35,7 @@ Check if you have mapillary or land board photos or just photo search and do you
    gables of boards over plastered or brick walls, as many houses of 1955 to 1990 have (`gable_of`; the program draws the boards).
    It goes before the colours sampled off street photographs (`walls.json`): of 264 houses with both, those were mostly a wall in the shade.
 3. `ehr.json.gz`: the country's building register (`tools/tartu/ehr.py get`, `pack`): the walls' finish, the roofing, the year where it is sure.
-   Graded on the 411 of (1) by hiding them: the wall's stuff right for 233, 185 without the register.
+   Graded on the 411 of (1) by hiding them: the wall's stuff right for 231, 185 without the register.
 4. `plans.txt`: what the detail plans on rapla.ee ask of a street's new houses, and `ages.json.gz`: when a house first stood on the old maps.
 5. Its neighbours, as before.
 

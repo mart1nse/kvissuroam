@@ -553,11 +553,19 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         for l in [q for q in sq if q['wall']] if wide or TALLINN or sk in W.frame.FIRST else ():
             pool.setdefault(l['kind'], []).append(l)
 
+    def shown(h):
+        """What the slanted air photographs say of a house (slant.json.gz)."""
+        return next((q for q in near['slant'].get((key, int(round(h['base'] * 100))), []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 6), None)
+
     def rule(h):
         """A house no photograph shows: like its neighbours of about its height."""
         e, A, r = h['eaves'], h['area'], rnd(h['id'])
         if young(h):
             k = new_house(h, near['plans'], e, A, r)
+            # (its plain neighbours' windows and porch are no flat roofed box's, nor one's whose own windows a photograph showed)
+            if k == 'plaster' and (h['top'] - e < 1.1 or sum(bool(q[2]) for q in (shown(h) or {}).get('w', [])) > 1):
+                k = 'funkis'
+                count['made modern'] = count.get('made modern', 0) + 1
             if k:
                 h['wood'] = k == 'modernwood'
                 return 'funkis' if h['wood'] else k
@@ -644,7 +652,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         count[kind] = count.get(kind, 0) + 1
         st, pl0, pl1, eo, rk, pitch = SPEC[kind]
         r = lambda *q: rnd(h['id'], *q)
-        air = next((q for q in near['slant'].get((key, int(round(h['base'] * 100))), []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 6), None)
+        air = shown(h)
         if kind == 'funkis':
             wall, m1, second, m2, frame = F.colours(dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')), second=(air or {}).get('second')), lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
             l = dict(l or {}, n=l and l.get('n'), wall=wall, t=(l or {}).get('t') or frame)

@@ -93,6 +93,13 @@ plaster or silicate brick): `houses.py` writes the colour into the house's row a
 are small is read half from those in the shade at most, and one that reads as black is not read at all. In Pärnu and Rapla the colour off the air
 photograph goes before what `tools/realism/colours.py` sampled off a street photograph (a wall in the shade as often as not).
 
+A whole town's old houses too, their colour alone (`CITY=parnu python3 tools/tartu/slant/paint.py read 0 3`, and `1 3`, `2 3`, then `pack`; any city):
+from the site's small copies of the same photographs, a megabyte each and some 300 houses in one, so Pärnu took 894 requests and half an hour. Each
+photograph is laid on the map's houses, its light made even by its own white walls, and a house's paint is what most of its walls agree on
+(`paint.json.gz`), its strength given back by what the air takes off the 600 houses street photographs show too (`unfaded`). `houses.py` gives it to
+every house no street photograph shows. A street photograph's own colour stays (the air washes a paint out), unless the air shows another colour and
+the register another stuff as well: then it was the neighbour's front.
+
 ## What draws them
 
 - `src/world/tartu/houses.js`: one merged piece a square, one program for all houses (`HOUSE_GLSL` of
@@ -136,7 +143,9 @@ colours and kerbs. `CITY=parnu` before a tool works on Pärnu, `TT=<folder>` say
 
 Its colours read off street photographs are `tools/prn/looks.txt` (934 houses, by square and number); the kinds are those of
 `SPEC` in `houses.py`. The next city is another branch in `frame.py`, `HOUSE_SQUARES` and `TOWN_DIR` in `src/city.js`, and its
-kerbs and parts in its line of `PLACES` in `src/main.js` (left out there, neither is ever drawn).
+kerbs and parts in its line of `PLACES` in `src/main.js` (left out there, neither is ever drawn). What its new houses look like is
+`tools/prn/plans.txt` (180 streets by some 20 detailed plans), and `ages.json.gz`, `ehr.json.gz`, `slant.json.gz` and `paint.json.gz` beside it
+("New houses" above has the tools).
 
 The hand-built places' forge works on Pärnu too: `node tools/tartu/forge-dump.mjs <dir> city=parnu at=places` (dev server), then
 `CITY=parnu <venv python with bpy> tools/tartu/blender/forge.py <dir>` into `public/data/prn/bake/forge` (`src/world/forge.js` reads the

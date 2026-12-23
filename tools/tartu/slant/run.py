@@ -42,6 +42,7 @@ def houses_of(every=False):
     reg = json.load(gzip.open(g)) if os.path.exists(g) else {}
     told = [Point(*[float(v) for v in ln.split()[:2]]).buffer(1) for ln in open(W.frame.LOOKS) if every and ln[0] in '-0123456789']
     told = STRtree(told)
+    here = {tuple(s) for s in W.frame.SQUARES}      # (the topographic data reaches further than the city's map)
     out = []
     for q in W.frame.etak():
         year = reg.get(str(q.get('ehr_gid')).split('-')[0], [0])[0]
@@ -49,6 +50,8 @@ def houses_of(every=False):
         if (every or new) and q['tyyp'] not in ('30', '40') and (every or q['tyyp'] != '20') and len(q['ring']) > 3:
             p = Polygon(q['ring'])
             p = p if p.is_valid else p.buffer(0)
+            if (int((p.centroid.x + 800) // 640), int((p.centroid.y + 800) // 640)) not in here:
+                continue
             if p.area >= (90 if q['tyyp'] == '20' else 40) and not len(told.query(p, predicate='intersects')):
                 out.append((p, new and q['tyyp'] != '20'))
     return out

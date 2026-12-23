@@ -104,6 +104,18 @@ tools/airport-test.mjs` and `--fin`, `freeze-profile route=tlnairport`.
 A test that runs the physics in Node writes `data.js` with what it imports through `writeWorld` (`tools/world-node.mjs`): a new
 import of `data.js` gets its line there, or eleven such tests stop loading.
 
+## Linnahall
+`<python with bpy> tools/tln/blender/linnahall.py` (6 s) makes the hall from a plan of areas (`AREAS`, `KNOTS`: from v to v across,
+s to s along, height, kind), read off the map's block, the Land Board's laser model and slanted air photos: every wall between two
+areas is raised from it with its coping, its openings cut through (`hole(...)`), every top laid (paving with moss, worn felt, blue
+sheet), then the stairs, the blue barrel over the sea doors, vents and rails (`linnahall.bin`), and the numbers a car meets
+(`src/world/tln/linnahallplan.json`). `src/world/tln/linnahallblend.js` sets it down and puts right what the map has wrong there: two
+courts with a lid nobody sees, the west side's roofs (over 32 m outside their map square, so a car went through them), the walks
+round the halls and the stairs up the banks and down into the southern courts, all to be driven. The flights over the top, the helipad
+and the tunnel are `linnahalltop.js`'s and `rumbi.js`'s as before. After a change to those both forge tools at `at=-5244,1890;-5236,2070`.
+Check: `node tools/tln-linnahall-test.mjs` (what is drawn on top is what a car stands on, every 1.5 m), `freeze-profile
+route=tlnlinnatop` and `tlnlinnahall`.
+
 ## Street furniture
 
 Tartu's (`src/world/streetforms.js`, `tools/tartu/blender/street.py`): the map's lamps, signs, benches and bins near the car, all over

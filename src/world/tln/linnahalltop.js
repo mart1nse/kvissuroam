@@ -23,8 +23,12 @@ import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { wallQuads } from './culture.js';
 import { grainy, metreUV } from '../grain.js';
+import { LH_BLEND, LH_YAW } from './linnahallblend.js';
 
-const YP = 0.073;
+// (with the hall from Blender, linnahallblend.js, the frame is the building's own to a third of a degree, or the low walls along
+// the wings stand a metre off them by the pad: the walkways' places in it are the laser model's, and what lies on the deck,
+// measured in the old frame, moves DV to the east; that model has the steps, the paving's bands and the roofs too)
+const YP = LH_BLEND ? LH_YAW : 0.073, DV = LH_BLEND ? 1.15 : 0;
 const AX = [Math.sin(YP), Math.cos(YP)], AC = [Math.cos(YP), -Math.sin(YP)], O = [-5262, 1890];
 const xz = (s, v) => [O[0] + AX[0] * s + AC[0] * v, O[1] + AX[1] * s + AC[1] * v];
 const sv = (x, z) => [(x - O[0]) * AX[0] + (z - O[1]) * AX[1], (x - O[0]) * AC[0] + (z - O[1]) * AC[1]];
@@ -39,9 +43,10 @@ const SPINES = [
   { v: [-12.9, -5.1], arm: [-18.9, -4.6], k: [[72.2, 10.31], [65.3, 13.8], [54.2, 13.8], [50.3, 15.6], [47.7, 15.6], [37.8, 20.6], [-35.0, 20.5], [-44.7, 15.56], [-47.2, 15.56], [-50.7, 13.68], [-62.8, 13.68], [-68.9, 10.46], [-73.9, 10.46], [-83.1, 5.5]] },
   { v: [21.1, 28.9], arm: [21.1, 35.4], k: [[72.0, 10.31], [65.3, 13.6], [54.2, 13.75], [50.0, 15.5], [47.4, 15.5], [38.0, 20.6], [-35.2, 20.5], [-44.9, 15.46], [-47.0, 15.46], [-50.9, 13.6], [-62.6, 13.6], [-69.0, 10.24], [-74.2, 10.24], [-83.2, 5.4]] },
 ];
+if (LH_BLEND) { Object.assign(SPINES[0], { v: [-12.6, -4.5], arm: [-18.7, -4.8] }); Object.assign(SPINES[1], { v: [21.3, 29.5], arm: [21.2, 35.5] }); }
 const DECK_N = -168, DECK_S = -137, DECK_H = 5.45;                          // the deck between the wings, round the helipad
-const PIER = { v0: -17, v1: -13.5, s0: DECK_N, s1: -176.5 };                // the ramp down to the pier
-const PAD = { s: -153, v: 7.5 };
+const PIER = { v0: LH_BLEND ? -16.4 : -17, v1: LH_BLEND ? -12.9 : -13.5, s0: DECK_N, s1: -176.5 };                // the ramp down to the pier
+const PAD = { s: -153, v: 7.5 + DV };
 
 // the flights: from the foot (s0, h0) to the head (s1, h1), n steps of depth d; the car's ramp runs along the steps'
 // noses, so it starts one step before the foot and is up one step before the head
@@ -109,7 +114,7 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
   // (the map's own wall under them is a wall only to a car down at the pier)
   const W0 = SPINES[0].arm, E0 = SPINES[1].arm;
   const EDGES = [[-137, -84, W0[1], W0[1] + 0.4], [-137, -84, E0[0] - 0.4, E0[0]], [DECK_N, -84, W0[0] - 0.9, W0[0] - 0.5], [DECK_N, -84, E0[1] + 0.2, E0[1] + 0.6],
-    [DECK_N - 0.4, DECK_N, W0[0] - 0.9, PIER.v0 - 0.2], [DECK_N - 0.4, DECK_N, PIER.v1 + 0.2, -5], [DECK_N - 0.4, DECK_N, 19.5, E0[1] + 0.6]];
+    [DECK_N - 0.4, DECK_N, W0[0] - 0.9, PIER.v0 - 0.2], [DECK_N - 0.4, DECK_N, PIER.v1 + 0.2, -5 + DV], [DECK_N - 0.4, DECK_N, 19.5 + DV, E0[1] + 0.6]];
 
   function* build() {
     let p = new Parts();
@@ -136,7 +141,7 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
     // ---- the steps of the fourteen flights
-    for (const f of FLIGHTS) {
+    for (const f of LH_BLEND ? [] : FLIGHTS) {
       const r = (f.h1 - f.h0) / f.n;
       for (let i = 0; i < f.n; i++) {
         const a = f.s0 + f.dir * f.d * i, b = a + f.dir * f.d, top = f.h0 + r * (i + 1);
@@ -146,14 +151,14 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     }
     yield;
     // ---- the paving bands across the spines' top and landings (a pale strip every 4.6 m)
-    for (const sp of SPINES) {
+    for (const sp of LH_BLEND ? [] : SPINES) {
       for (let s = -32; s < 36; s += 4.6) box(s, s + 0.45, sp.v[0], sp.v[1], 20.4, roofAt(s, (sp.v[0] + sp.v[1]) / 2, 20.55) + 0.03, COL.band);
       for (const s of [57, 61, -54, -58]) box(s, s + 0.45, sp.v[0], sp.v[1], 13.5, roofAt(s, (sp.v[0] + sp.v[1]) / 2, 13.7) + 0.03, COL.band);
     }
     yield;
     // ---- the promenade roof's grid of pale concrete bands between its darker paving: across every 6.15 m (not through
     // the row of planters down the middle), four along
-    {
+    if (!LH_BLEND) {
       const lay = (s0, s1, v0, v1) => { const y = roofAt((s0 + s1) / 2, (v0 + v1) / 2, 10.36); box(s0, s1, v0, v1, y - 0.1, y + 0.025, COL.band); };
       for (let s = 77.6; s < 205; s += 6.15) { for (const [v0, v1] of [[-17.6, -6.5], [-6.5, 3.9], [13.1, 25], [25, 36.4]]) lay(s, s + 0.85, v0, v1); if (jobs.late()) yield; }
       for (const v of [-13.9, -4.9, 20.1, 29.6]) for (let s = 73; s < 205; s += 12.3) lay(s, Math.min(205.9, s + 12.3), v, v + 0.85);
@@ -179,12 +184,14 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
         box(a, a + ls, b, b + lv, y, y + 0.05 + rnd() * 0.012, [COL.worn, COL.worn2, COL.worn3][Math.floor(rnd() * 3)]);
       }
     };
-    sheets(-32.6, 35.9, -44.2, -16.2, 18.9, 9, 4, [COL.felt, COL.felt2, COL.felt3], 34);   // the west hall
-    yield;
-    sheets(-32.9, 35.2, 33.4, 61.6, 18.9, 9, 4, [COL.felt, COL.felt2, COL.felt3], 46);     // the east hall
-    yield;
-    sheets(-33.5, 6.6, -2.4, 19.4, 18.85, 5, 3, [COL.felt, COL.felt2, COL.felt3], 30);     // the middle, north of the high block
-    sheets(8, 31, -2.6, 19.6, 22.8, 3, 2, [COL.sheet, COL.sheet2], 0);                     // the high block's blue-grey sheet
+    if (!LH_BLEND) {
+      sheets(-32.6, 35.9, -44.2, -16.2, 18.9, 9, 4, [COL.felt, COL.felt2, COL.felt3], 34);   // the west hall
+      yield;
+      sheets(-32.9, 35.2, 33.4, 61.6, 18.9, 9, 4, [COL.felt, COL.felt2, COL.felt3], 46);     // the east hall
+      yield;
+      sheets(-33.5, 6.6, -2.4, 19.4, 18.85, 5, 3, [COL.felt, COL.felt2, COL.felt3], 30);     // the middle, north of the high block
+      sheets(8, 31, -2.6, 19.6, 22.8, 3, 2, [COL.sheet, COL.sheet2], 0);                     // the high block's blue-grey sheet
+    }
     yield 'frame';
 
     // ---- the helipad deck between the wings, and what stands at its north end
@@ -193,14 +200,14 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     box(DECK_N, DECK_S, W[1] - 0.3, E[0] + 0.3, 1.2, DECK_H, COL.deck);
     // the pad laid in cast slabs of a little different tones (each poured on its own day), dark joints between them
     {
-      const S0 = DECK_N + 2, S1 = DECK_S - 3, V0 = -3.6, V1 = 18.6, ns = 4, nv = 4, ds = (S1 - S0) / ns, dv = (V1 - V0) / nv;
+      const S0 = DECK_N + 2, S1 = DECK_S - 3, V0 = -3.6 + DV, V1 = 18.6 + DV, ns = 4, nv = 4, ds = (S1 - S0) / ns, dv = (V1 - V0) / nv;
       for (let i = 0; i < ns; i++) for (let j = 0; j < nv; j++) box(S0 + ds * i, S0 + ds * (i + 1), V0 + dv * j, V0 + dv * (j + 1), DECK_H - 0.2, DECK_H + 0.02, shade(COL.pad, 0.95 + rnd() * 0.08));
       const J = 0x7b7872;
       for (let i = 1; i < ns; i++) box(S0 + ds * i - 0.025, S0 + ds * i + 0.025, V0, V1, DECK_H, DECK_H + 0.026, J);
       for (let j = 1; j < nv; j++) box(S0, S1, V0 + dv * j - 0.025, V0 + dv * j + 0.025, DECK_H, DECK_H + 0.026, J);
       // the deck's own rim round the pad a shade darker where the rain stands, and two drain grates
       for (const [a, b, c, d] of [[DECK_N, S0, -4.9, 21.4], [S1, DECK_S, -4.9, 21.4], [S0, S1, -4.9, V0], [S0, S1, V1, 21.4]]) box(a, b, c, d, DECK_H - 0.02, DECK_H + 0.004, 0x85827b);
-      for (const v of [-4.3, 20.8]) box(PAD.s - 0.45, PAD.s + 0.45, v - 0.2, v + 0.2, DECK_H, DECK_H + 0.03, 0x3d3e40);
+      for (const v of [-4.3 + DV / 2, 20.8 - DV / 4]) box(PAD.s - 0.45, PAD.s + 0.45, v - 0.2, v + 0.2, DECK_H, DECK_H + 0.03, 0x3d3e40);
     }
     // the pad's white square, its yellow ring and H, worn: the paint laid in lengths, some gone thin or chipped away
     // where the skids and the cars go, the ring in arcs of paler and stronger yellow
@@ -208,8 +215,8 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
       const y0 = DECK_H, y1 = DECK_H + 0.045, worn = (c) => shade(c, 0.86 + rnd() * 0.14);
       const dashS = (a, b, v, w) => { for (let s = a; s < b - 0.01; s += 1.6) { const e = Math.min(b, s + 1.6 - (rnd() < 0.18 ? 0.5 + rnd() * 0.6 : 0.04)); box(s, e, v, v + w, y0, y1, worn(COL.paint)); } };
       const dashV = (a, b, s, w) => { for (let v = a; v < b - 0.01; v += 1.6) { const e = Math.min(b, v + 1.6 - (rnd() < 0.18 ? 0.5 + rnd() * 0.6 : 0.04)); box(s, s + w, v, e, y0, y1, worn(COL.paint)); } };
-      for (const s of [DECK_N + 2.6, DECK_S - 3.9]) dashV(-3, 18, s, 0.3);
-      for (const v of [-3, 17.7]) dashS(DECK_N + 2.6, DECK_S - 3.6, v, 0.3);
+      for (const s of [DECK_N + 2.6, DECK_S - 3.9]) dashV(-3 + DV, 18 + DV, s, 0.3);
+      for (const v of [-3 + DV, 17.7 + DV]) dashS(DECK_N + 2.6, DECK_S - 3.6, v, 0.3);
       const [px, pz] = xz(PAD.s, PAD.v), arcs = 14;
       for (let i = 0; i < arcs; i++) {
         const a = (i / arcs) * Math.PI * 2, gap = rnd() < 0.2 ? 0.12 : 0.015;
@@ -230,13 +237,13 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
         const cs = PAD.s + (rnd() - 0.5) * 8, cv = PAD.v + (rnd() - 0.5) * 9, R = 3.2 + rnd() * 3, a0 = rnd() * 6.28, sweep = 1.6 + rnd() * 2.6, n = Math.round((R * sweep) / 0.7);
         for (const off of [-0.8, 0.8]) for (let i = 0; i < n; i++) {
           const a = a0 + (sweep * i) / n, rr = R + off, cs2 = cs + Math.cos(a) * rr, cv2 = cv + Math.sin(a) * rr;
-          if (cs2 < DECK_N + 2.5 || cs2 > DECK_S - 3.5 || cv2 < -3.2 || cv2 > 18.2) continue;
+          if (cs2 < DECK_N + 2.5 || cs2 > DECK_S - 3.5 || cv2 < -3.2 + DV || cv2 > 18.2 + DV) continue;
           const [x, z] = xz(cs2, cv2);
           p.box(0.19, 0.004, 0.9, shade(COL.pad, 0.72 + rnd() * 0.1), x, y + 0.002 + 0.0004 * k, z, YP + a + Math.PI / 2);
         }
       }
       for (let i = 0; i < 5; i++) {
-        let s = DECK_N + 4 + rnd() * 22, v = -2 + rnd() * 19, a = rnd() * 6.28;
+        let s = DECK_N + 4 + rnd() * 22, v = -2 + DV + rnd() * 19, a = rnd() * 6.28;
         for (let j = 0; j < 5; j++) { const l = 0.5 + rnd() * 0.9, [x, z] = xz(s + Math.cos(a) * l / 2, v + Math.sin(a) * l / 2); p.box(0.07, 0.004, l, 0xa9a59c, x, y + 0.004, z, YP + a); s += Math.cos(a) * l; v += Math.sin(a) * l; a += (rnd() - 0.5) * 1.2; }
       }
     }
@@ -305,19 +312,19 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
         box(a, a + l, b, b + w, hw, hw + 0.016 + rnd() * 0.006, [COL.worn, COL.worn2, COL.worn3][Math.floor(rnd() * 3)]);
       }
     }
-    for (const [v0, v1] of [[W[0] - 1.1, PIER.v0 - 0.2], [PIER.v1 + 0.2, -5]]) { box(PIER.s1, DECK_N, v0, v1, 1.2, hw - 0.06, COL.wall); box(PIER.s1 + 0.15, DECK_N, v0 + 0.15, v1 - 0.15, hw - 0.06, hw, COL.dark); }
+    for (const [v0, v1] of [[W[0] - 1.1, PIER.v0 - 0.2], [PIER.v1 + 0.2, -5 + DV]]) { box(PIER.s1, DECK_N, v0, v1, 1.2, hw - 0.06, COL.wall); box(PIER.s1 + 0.15, DECK_N, v0 + 0.15, v1 - 0.15, hw - 0.06, hw, COL.dark); }
     {
       // the stair in the slot: steel steps down to the pier
       const [fx, fz] = xz(PIER.s1 - 1, (PIER.v0 + PIER.v1) / 2), g = world.heightAt(fx, fz), n = 20, d = (PIER.s0 - PIER.s1) / n;
       for (let i = 0; i < n; i++) { const top = g + ((hw - g) * (i + 1)) / n; box(PIER.s1 + d * i, PIER.s1 + d * (i + 1), PIER.v0, PIER.v1, top - 0.3, top - 0.02, i % 2 ? COL.steel : COL.dark); }
     }
-    box(-182, -169, -5, 19.5, 1.2, 5.6, COL.wall);
-    { const n = 7, w = 24.5 / n; for (let i = 0; i < n; i++) box(-181.7, -169.3, -5 + w * i + 0.15, -5 + w * (i + 1) - 0.15, 5.6, 6.3, COL.glass); for (let i = 0; i <= n; i++) box(-181.8, -169.2, -5 + w * i - 0.15, -5 + w * i + 0.15, 5.6, 6.45, COL.rib); }
-    box(-177, DECK_N, 19.5, E[1] + 0.3, 1.2, he - 0.06, COL.wall);
-    box(-176.85, DECK_N, 19.65, E[1] + 0.15, he - 0.06, he, COL.dark);
+    box(-182, -169, -5 + DV, 19.5 + DV, 1.2, 5.6, COL.wall);
+    { const n = 7, w = 24.5 / n; for (let i = 0; i < n; i++) box(-181.7, -169.3, -5 + DV + w * i + 0.15, -5 + DV + w * (i + 1) - 0.15, 5.6, 6.3, COL.glass); for (let i = 0; i <= n; i++) box(-181.8, -169.2, -5 + DV + w * i - 0.15, -5 + DV + w * i + 0.15, 5.6, 6.45, COL.rib); }
+    box(-177, DECK_N, 19.5 + DV, E[1] + 0.3, 1.2, he - 0.06, COL.wall);
+    box(-176.85, DECK_N, 19.65 + DV, E[1] + 0.15, he - 0.06, he, COL.dark);
     // the row of arches along the west side
     for (let i = 0; i < 14; i++) {
-      const s = -164.5 + i * 4.5, v = W[0] - 1.42, g = 2.3;
+      const s = -164.5 + i * 4.5, v = LH_BLEND ? -19.42 : W[0] - 1.42, g = 2.3;
       box(s - 1.3, s + 1.3, v - 0.06, v + 0.06, g, g + 2.0, COL.arch);
       box(s - 1.0, s + 1.0, v - 0.06, v + 0.06, g + 2.0, g + 2.4, COL.arch);
       box(s - 0.55, s + 0.55, v - 0.06, v + 0.06, g + 2.4, g + 2.65, COL.arch);
@@ -365,15 +372,24 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     const Q = wallQuads(AW, AH, PPM), LEN = AW / PPM, R = { x: 0, y: 0, w: LEN, h: AH / PPM };
     // a wall from (s0, v0) to (s1, v1) seen from the side `out` points to, y0..y1, starting m along the strip
     const band = (a, b, mid, y0, y1, m0) => { const A = xz(a[0], a[1]), B = xz(b[0], b[1]), l = Math.hypot(B[0] - A[0], B[1] - A[1]); Q.wall(A, B, xz(mid[0], mid[1]), y0, y1, R, 0.05, m0, m0 + l); };
-    band([38.5, -47], [38.5, -13.6], [0, -30], 16.15, 18.95, 0);          // the west hall: south, north, west
-    band([-35.25, -47], [-35.25, -13.6], [0, -30], 16.05, 18.8, 27);
-    band([-35.25, -47], [38.5, -47], [0, -30], 16.05, 18.85, 9);
-    band([37.75, 30.8], [37.75, 64.25], [0, 48], 16.15, 18.95, 14);       // the east hall: south, north, east
-    band([-35.5, 30.8], [-35.5, 64.25], [0, 48], 15.85, 18.8, 38);
-    band([-35.5, 64.25], [37.75, 64.25], [0, 48], 16.05, 18.85, 22);
-    band([31.75, -3.4], [31.75, 20.4], [20, 8], 18.85, 21.65, 33);        // the high block: south and north
-    band([7.25, -3.4], [7.25, 20.4], [20, 8], 18.95, 21.75, 3);
-    band([37.75, -3.4], [37.75, 20.4], [20, 8], 15.65, 18.45, 19);        // the middle roof's south wall
+    if (!LH_BLEND) {
+      band([38.5, -47], [38.5, -13.6], [0, -30], 16.15, 18.95, 0);          // the west hall: south, north, west
+      band([-35.25, -47], [-35.25, -13.6], [0, -30], 16.05, 18.8, 27);
+      band([-35.25, -47], [38.5, -47], [0, -30], 16.05, 18.85, 9);
+      band([37.75, 30.8], [37.75, 64.25], [0, 48], 16.15, 18.95, 14);       // the east hall: south, north, east
+      band([-35.5, 30.8], [-35.5, 64.25], [0, 48], 15.85, 18.8, 38);
+      band([-35.5, 64.25], [37.75, 64.25], [0, 48], 16.05, 18.85, 22);
+      band([31.75, -3.4], [31.75, 20.4], [20, 8], 18.85, 21.65, 33);        // the high block: south and north
+      band([7.25, -3.4], [7.25, 20.4], [20, 8], 18.95, 21.75, 3);
+      band([37.75, -3.4], [37.75, 20.4], [20, 8], 15.65, 18.45, 19);        // the middle roof's south wall
+    } else {
+      // (the same walls where the laser model has them, and the ones a storey down that the slanted photos show painted too)
+      const W0 = [0, -30], E0 = [0, 48], M0 = [20, 8];
+      for (const [a, b, mid, y0, y1, m0] of [[[38, -47], [38, -13.6], W0, 16.05, 18.7, 0], [[-35.1, -47], [-35.1, -13.6], W0, 16.05, 18.7, 27], [[-35.1, -47], [38, -47], W0, 16.05, 18.75, 9],
+        [[37.9, 30.8], [37.9, 64], E0, 16.05, 18.7, 14], [[-35.1, 30.8], [-35.1, 64], E0, 16.05, 18.7, 38], [[-35.1, 64], [37.9, 64], E0, 16.05, 18.75, 22],
+        [[31.8, -4.4], [31.8, 21.3], M0, 18.9, 21.65, 33], [[7.1, -4.4], [7.1, 21.3], M0, 18.95, 21.75, 3], [[37.9, -3.5], [37.9, 20.3], M0, 15.65, 18.45, 19],
+        [[-41, -53], [43.7, -53], W0, 13.5, 15.9, 31], [[-27.4, -61.8], [-1.2, -61.8], W0, 10.7, 13.4, 5], [[4.2, -61.8], [48, -61.8], W0, 10.7, 13.4, 40], [[6, 78.8], [30, 78.8], E0, 10.6, 13.3, 17]]) band(a, b, mid, y0, y1, m0);
+    }
     const wm = Q.mesh(new THREE.MeshLambertMaterial({ map: tex }));
     wm.updateMatrix(); group.add(wm);
     jobs.upload(tex);

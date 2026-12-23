@@ -1,0 +1,56 @@
+# How Rõngu's houses look, read by eye off the sheets of tools/tartu/fronts.py (CITY=rongu; street photographs, 23 Dec 2026).
+# The lines as in tools/tartu/looks.txt: x z  kind  storeys (- as the height says)  wall  [t=trim] [r=roof] [d=door] [g=ground floor or foot]
+
+[-15_23]
+-10022 14067 cottage 1 9c3c2c r=4a4644
+
+[-13_22]
+-9028 13810 modern - a8a496 d=5f8074
+-8623 13796 element 5 d8cba6
+-8706 13862 plaster 2 bfbab0
+-8524 13851 element 3 cfcabb t=6a4038
+
+[-13_23]
+-8757 13924 cottage 1 5a4636
+-8683 14081 plaster 2 b9b6ac r=5a5650
+-8518 14150 redbrick 2 a04a34
+-8512 14211 plaster 2 a9a9a4
+-8495 14222 redbrick 2 8a4634
+
+[-12_22]
+-8464 13848 silicate 3 cdc8ba
+-7986 13713 cottage 1 b57c3c
+-8026 13767 cottage 1 b9a68c r=5c5a56
+-8442 13815 cottage 2 d0a93c r=4a3a2c
+-8043 13803 cottage 1 a89a84
+-8432 13865 cottage 2 b89c50
+-8064 13874 shed - 5f5a52
+-8454 13899 shed - b9c4b2
+-8426 13900 cottage 1 b9b6ac r=7a2c2c
+
+[-12_23]
+-8425 13940 plaster 1 a9a69c r=5a5a58
+-8155 13923 plaster 1 8f8e88 r=3c3c3e
+-8442 13962 modernwood - b9b077 t=2f6b50 d=2f6b50
+-8412 13985 cottage 1 a07c4c
+-8175 13979 cottage 1 b98a4c r=4a4038
+-8432 14021 plaster 2 a7a18e
+-8408 14027 silicate - 8e8a88
+-8401 14056 timber 2 5e6068
+-8327 14057 hall - a9acb1
+-8418 14096 plaster 1 8d8470
+-8418 14162 cottage 1 b5ac96 r=54403a
+-8413 14152 cottage 2 b9b4a4 r=5c5048
+-8429 14192 cottage 1 c49a44 r=5a3a30
+-8204 14226 plaster 1 b5b5ac r=a02c2c
+-8146 14240 shed - 6e675c
+-8449 14268 classic 2 9a8466 t=e8e4d8
+-8160 14252 modernwood 1 d8ead8 t=ffffff r=8a3a34
+-8122 14305 cottage 1 c9c9c0 r=5a564e
+-8410 14344 timber 2 8f7440 r=4a443c
+-8389 14367 timber 2 8a5628
+-8410 14452 cottage 2 3f7a54 t=dfe8dc
+
+[-12_24]
+-8382 14585 timber 2 d9c9a8 g=a83a2c r=4e443c
+-8398 14692 cottage 1 4f5a34 t=e8e0c8

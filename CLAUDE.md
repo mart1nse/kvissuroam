@@ -2097,7 +2097,9 @@ of its files. How each tool works: `tools/tln/README.md`.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
   `public/data/tln/town/houses`, none within 45 m of the Pirita-Kose lap): its kind from the map's tags and the part of the city,
   its colour from street photos (`tools/tln/README.md`). A house a photo shows otherwise: a line in `tools/tln/looks.txt`, never a
-  model. Every hand-made place's boxes and tubes are Blender's (`src/world/forge.js`, Tartu's forge with `city=tallinn`): after a
+  model. How old it is and what its walls are finished with is the building register's word (`ehr.json.gz`, 67,000 houses), a new one's style
+  its part of the city's plan (`plans.txt`) and its own walls on the slanted air photos where they were read, as in Tartu (23 Dec 2026): a
+  style that is wrong is a line there and its square made again. Every hand-made place's boxes and tubes are Blender's (`src/world/forge.js`, Tartu's forge with `city=tallinn`): after a
   change to such a place's code its piece shows plain until the dump and the bake ran again for it.
 - Pavements and kerbs are the city's own base map's, exact in place, shape and what each is laid of (`tools/tln/pave.py`: all
   1,500 km of them, none within 1.2 km of the two laps nor where a hand-made place lays its own ground, `handground.json`;

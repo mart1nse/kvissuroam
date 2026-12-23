@@ -260,7 +260,9 @@ def registered(h, e, A, k):
         if timber and e < 14 and (both >= {'stone', 'wood'} or both >= {'brick', 'wood'} or both >= {'plaster', 'wood'} or s == 'wood' and k == 'stonetimber'):
             return 'stonetimber'
         if s in ('plaster', 'stone') or s == 'brick' and c and not red:
-            return 'plaster' if timber else 'classic'
+            # (four or five plain storeys whose year nobody knows, or of concrete elements, are no tenement with cornices)
+            late = age is None and (h['part'] == 'wood' and e > 9 and A > 330 or any('raudbetoonpaneel' in w for w in h['reg'][4]))
+            return 'plaster' if timber else 'block' if late else 'classic'
     if k in WOOD and s in ('plaster', 'brick') and ('W' in F.finishes(h['reg'][3]) or age == 0 and h.get('timbered')):
         return k                                   # (boards over a plastered foot, 11 of 15 in Tartu; and in a street of timber the register's plaster was timber in 9 of 12)
     if s == 'brick':                               # (the register has no word for silicate brick and calls it this too: 28 white ones to one red in Rapla)
@@ -431,6 +433,23 @@ def tallinn_age(h):
     if h['part'] in ('old', 'centre', 'wood', 'garden'):
         return 0 if h['reg'] and any(s in w for s in ('puit', 'palk', 'laudis') for w in h['reg'][4]) else None
     return age
+
+
+def tallinn_word(h):
+    """The building register's row of a house, its finish as 4,500 houses the open map has the stuff of say it should be read (23 Dec 2026): the map's
+    own word first; `krohv` and `puit` right for nine of ten; `keraamiline tellis` a plastered wall as often as a bare one, of flats more often."""
+    reg, m, fin = h['reg'], h['tags'].get('building:material'), F.finishes(h['reg'][3])
+    own = {'plaster': ('P', 'krohv'), 'wood': ('W', 'puit'), 'brick': ('B', 'keraamiline tellis')}.get(m)
+    if own:
+        return reg if own[0] in fin else [*reg[:3], [own[1]], *reg[4:]]
+    c = h['seen']
+    if fin != 'B' or h['young'] or h['tyyp'] == '20' or c and c[0] > c[1] * 1.14 and c[0] > c[2] * 1.2:
+        return reg
+    flats, timber = h['area'] > 330 or h['eaves'] > 7.5, any(q in w for q in ('puit', 'palk', 'laudis') for w in reg[4])
+    lot = rnd('brick', int(h['c'].x // 130), int(h['c'].y // 130)) if flats else rnd(h['id'], 'brick')
+    if lot < (0.34 if timber else 0.36 if flats else 0.53) and not (c and max(c) - min(c) > 0.24 * max(c)):
+        return reg
+    return [*reg[:3], ['puit' if lot > (0.62 if timber else 1 if flats else 0.91) else 'krohv'], *reg[4:]]
 
 
 def tower(h, e):
@@ -677,6 +696,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         h['air'], h['young'] = shown(h), young(h)
         by = [q for d, q in sorted(((h['c'].distance(q['c']), q) for q in read if q is not h), key=lambda v: v[0])[:8] if d < 200] if h['reg'] and h['age'] == 0 else []
         h['timbered'] = len(by) > 3 and sum(q['look']['kind'] in WOOD for q in by) > 0.86 * len(by)
+        if TALLINN and h['reg']:
+            h['reg'] = tallinn_word(h)
         k = guess(h)
         was = 'modernwood' if k == 'funkis' and h.get('wood') else k
         now = registered(h, h['eaves'], h['area'], was)

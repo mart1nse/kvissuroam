@@ -1,0 +1,19 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 636626,
+ "hash": "48a1afd17506",
+ "triangles": {
+  "front": 1759,
+  "belfry": 3332,
+  "spire": 1512,
+  "wingn": 3008,
+  "wings": 3008,
+  "nave": 2882,
+  "crossn": 2545,
+  "crosss": 2545,
+  "choir": 3654,
+  "stair": 744,
+  "nest": 510
+ }
+}

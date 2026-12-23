@@ -79,6 +79,8 @@ const MAPS = {
   death: [(k) => /^(desktop|phone|tablet)\|(Windows|macOS|iOS|Android|Linux|ChromeOS|other)\|m(\?|0\.25|0\.5|1|2|4|8|16|32)\|L\d{1,2}\|c\d{1,2}\|(load|menu|drive|tab)\|t(\?|<1|1-5|5-15|15\+)\|h(\?|<200|200-400|400-700|700\+)\|x(\?|<150|150-300|300-500|500\+)(\|s\d{3,4}x\d{3,4}\|(safari|chrome|other))?$/.test(k), 2],
   // what each freeze of 1 s or more while driving had going on (src/stats.js freeze()): "device:kind:value"
   frz: [(k) => /^(desktop|phone|tablet|other):(why:(game:(build|draw|other)|page:[A-Za-z0-9._:-]{1,40}|paint)|new:(shaders|pictures|none)|kpc:(yes|no)|gc:yes|os:(Windows|macOS|iOS|Android|Linux|ChromeOS|other)|mem:(\?|0\.25|0\.5|1|2|4|8|16|32)|lvl:(\?|1[0-5]|[0-9])|on:(0|1-9|10-29|30\+)|t:(<30s|30s-2m|2-10m|10m\+)|len:(1-3s|3-10s|10s\+)|do:(free|hotlap|race|stage)|kmh:(<5|5-50|50\+)|at:-?\d{1,3},-?\d{1,3})$/.test(k), 8],
+  // and what each of them was, in one line: "device|system|what|before|length" (src/stats.js whatWas(), from 23 Dec 2026)
+  frw: [(k) => /^(desktop|phone|tablet|other)\|(Windows|macOS|iOS|Android|Linux|ChromeOS|other)\|(building|drawing|page|graphics card|game code)[A-Za-z ,:'-]{0,60}\|[A-Za-z ,'-]{0,110}\|(1-3s|3-10s|10s\+)$/.test(k), 8],
   // short hitches while driving and what each had going on, and the seconds driven per crowd (src/stats.js hitch())
   hit: [(k) => /^(desktop|phone|tablet|other):(why:(build|draw|online|game|card|page:(net|car))|new:(shaders|pictures|car|none)|len:(<50|50-100|100-250|250\+)|on:(0|1-9|10-29|30-59|60\+)|t:(<30s|30s-2m|2-10m|10m\+)|pace:(0|1-9|10-29|30-59|60\+)|trim:(0|1|2|3|off))$/.test(k), 400],
   hitT: [(k) => /^(desktop|phone|tablet|other):(0|1-9|10-29|30-59|60\+|uneven)$/.test(k), SEC],
@@ -141,6 +143,7 @@ export function addBundle(t, b, { country = '', hour = 0 } = {}) {
       if (name === 'death' && !dst[k] && Object.keys(dst).length >= 300) continue;
       if (name === 'wgt' && !dst[k] && Object.keys(dst).length >= 600) continue;
       if (name === 'frz' && !dst[k] && Object.keys(dst).length >= 1500) continue;
+      if (name === 'frw' && !dst[k] && Object.keys(dst).length >= 500) continue;
       add(dst, k, num(v, max, 1));
     }
   }

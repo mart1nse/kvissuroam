@@ -4,6 +4,7 @@ export { raplaSpots } from '../world/rpl/spots.js';
 export { HOME as RAPLA_HOME, createRaplaHome } from '../world/rpl/home.js';
 export { createRaplaKart, raplaWorld } from '../world/rpl/kart.js';
 export { createRaplaUndergrowth } from '../world/rpl/undergrowth.js';
+export { createClearShade } from '../world/rpl/clearshade.js';
 export { createSupermoto, smWorld, smOwn, smNear } from '../world/rpl/supermoto.js';
 export { raplaTownWorld, createRaplaTown, raplaRoadProps, raplaRoadClear } from '../world/rpl/town.js';
 export { createRxLap } from '../race/rxlap.js';

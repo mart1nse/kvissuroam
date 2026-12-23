@@ -561,7 +561,7 @@
 
     // technical health, folded at the very bottom and closed (Martin 10 Dec 2026: he does not read these himself;
     // they are kept for the threads that chase stutters and crashes, and the API is unchanged)
-    var th = crashes(t) + deaths(t) + freezes(t) + hitches(t) + effects(t);
+    var th = crashes(t) + deaths(t) + frozeBy(t) + freezes(t) + hitches(t) + effects(t);
     th += card('Loading time', 'Until the garage is ready.', bars(['<5', '5-10', '10-20', '20-40', '40+'].map(function (k) { return [k.replace('<', 'under ').replace('40+', 'over 40') + ' s', (t.load || {})[k] || 0]; }), { keep: true, colour: C.sun }));
     th += card('Frame rate', 'Share of driving time at each frame rate.', bars(['60+', '45-60', '30-45', '20-30', '<20'].map(function (k) { return [k.replace('<', 'under ') + ' fps', (t.fps || {})[k] || 0]; }), { keep: true, show: dur, colour: C.sun }));
     th += card('Graphics level', 'Where auto graphics settled. Share of driving time; the top level is the sharpest the device allows.', bars(rowsOf(t.gfx, function (k) { return 'level ' + k; }).sort(function (a, b) { return b[0].localeCompare(a[0], 'en', { numeric: true }); }), { keep: true, show: dur, colour: C.sun }));
@@ -1118,6 +1118,22 @@
     return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone\'s or iPad\'s size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. Counted from 24 Nov 2026.', body);
   }
 
+  // ---- what each freeze of 1 s or more was (src/stats.js whatWas(), from 23 Dec 2026): a line a cause, the most seen first
+  function frozeBy(t) {
+    var o = t.frw || {}, by = {}, tot = 0;
+    Object.keys(o).forEach(function (k) {
+      var p = k.split('|'), q = by[p[2]] || (by[p[2]] = { n: 0, on: {}, before: {}, len: {} });
+      tot += o[k]; q.n += o[k];
+      var dev = p[0] + ', ' + p[1]; q.on[dev] = (q.on[dev] || 0) + o[k]; q.len[p[4]] = (q.len[p[4]] || 0) + o[k];
+      (p[3] ? p[3].split(', ') : ['nothing noted']).forEach(function (b) { q.before[b] = (q.before[b] || 0) + o[k]; });
+    });
+    var keys = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; });
+    if (!keys.length) return '';
+    var list = function (m, n) { return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 3).map(function (k) { return esc(k) + (n > 1 ? ' ' + fmt(m[k]) : ''); }).join('<br>'); };
+    var body = '<table class="trouble"><thead><tr><th>What it was</th><th>In the 3 s before</th><th>On</th><th>How long</th><th class="n">Times</th></tr></thead><tbody>' +
+      keys.slice(0, 30).map(function (k) { var q = by[k]; return '<tr><td><b>' + esc(k) + '</b></td><td>' + list(q.before, q.n) + '</td><td>' + list(q.on, q.n) + '</td><td>' + list(q.len, q.n) + '</td><td class="n"><b>' + fmt(q.n) + '</b><small>' + fmt(q.n / tot * 100) + '%</small></td></tr>'; }).join('') + '</tbody></table>';
+    return fold('frozeby', 'What each long freeze was', fmt(tot) + (tot === 1 ? ' freeze' : ' freezes') + ' · most often ' + esc(keys[0]), 'Every freeze of 1 s or more while driving (up to 8 a visit), by its cause in the game\'s own words. Building: the job of the work queue that ran. Drawing: the page handing the picture over. Graphics card: the page was free and no picture came. Page: something the browser ran outside the game\'s frame. Counted from 23 Dec 2026.', body);
+  }
   // ---- what the freezes of 1 s or more had going on (src/stats.js freeze(), from 24 Nov 2026): for each kind of
   // fact, the share of freezes on each kind of device that had it
   var frzMap = false;

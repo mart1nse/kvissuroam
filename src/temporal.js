@@ -103,6 +103,10 @@ void main() {
   vec4 was = wasAt(v, z);
   vec2 uv = was.xy / was.w * 0.5 + 0.5;
   if (uKeep < 0.5 || was.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { outColor = wide; return; }
+  #ifdef CORNERS
+  // (the road that has just come out from behind a driving car: what is kept there is the car, whose outline stayed on it, faint)
+  if (onCar < 0.5 && carThere(uv, vUv)) { outColor = wide; return; }
+  #endif
   // The kept picture there, by a Catmull-Rom curve in five filtered reads (a plain read would soften it a little each frame)
   vec2 tc = uv * uOut, tp = floor(tc - 0.5) + 0.5, f = tc - tp;
   vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
@@ -150,7 +154,7 @@ export function createTemporal({ five = false, corners = false } = {}) {
     tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
     uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uSeed: { value: 0 },
     uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
-    tCorner: { value: null }, uCorner: { value: 0 }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() },
+    tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() },
   };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
@@ -159,7 +163,19 @@ export function createTemporal({ five = false, corners = false } = {}) {
   let e8 = 0, e9 = 0, W = 4, H = 4;
   const proj = new THREE.Matrix4(), projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), placeWas = new THREE.Vector3(), place = new THREE.Vector3();
   // what moves on its own: { o: the object, lo, hi: its box in its own space }, and each one's place in the last frame
-  const movers = [], stood = new WeakMap();
+  const movers = [], stood = new WeakMap(), ball = new THREE.Vector4();
+  // the part of the screen the first n cars were in in the frame before, each as a ball round its box (none: nowhere)
+  function wasIn(n) {
+    const r = u.uCarWasIn.value.set(2, 2, -2, -2), p = projWas.elements;
+    for (let i = 0; i < n; i++) {
+      const lo = u.uCarLo.value[i], hi = u.uCarHi.value[i], R = 0.5 * Math.sqrt((hi.x - lo.x) ** 2 + (hi.y - lo.y) ** 2 + (hi.z - lo.z) ** 2);
+      ball.set((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2, 1).applyMatrix4(u.uCarWas.value[i]);
+      if (ball.w < R * 1.2) { if (ball.w > -R) r.set(0, 0, 1, 1); continue; }
+      const k = 0.5 / ball.w, d = 0.6 * R / (ball.w - R);      // (a ball beside the middle shows a little wider)
+      r.x = Math.min(r.x, 0.5 + ball.x * k - d * p[0]); r.y = Math.min(r.y, 0.5 + ball.y * k - d * p[5]);
+      r.z = Math.max(r.z, 0.5 + ball.x * k + d * p[0]); r.w = Math.max(r.w, 0.5 + ball.y * k + d * p[5]);
+    }
+  }
   const api = {
     get on() { return on; }, set on(v) { if (!!v !== on) { on = !!v; have = false; } },
     // the kept picture as it stands
@@ -215,8 +231,9 @@ export function createTemporal({ five = false, corners = false } = {}) {
       }
       u.uCars.value = n;
       const small = corner && corner.on && (api.shade > 0 || api.air > 0);
-      if (small) { corner.draw(frame.width, frame.height, camera, pass, frameNo, u.uKeep.value > 0); u.tCorner.value = corner.texture; }
+      if (small) { corner.draw(frame.width, frame.height, camera, pass, frameNo, u.uKeep.value > 0); u.tCorner.value = corner.texture; u.tCarWas.value = corner.before; }
       u.uCorner.value = small ? api.shade : 0;
+      wasIn(small && corner.follows ? n : 0);
       now = 1 - now;
       pass(mat, kept[now]);
       projWas.copy(proj); viewWas.copy(camera.matrixWorldInverse); placeWas.copy(place);

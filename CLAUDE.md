@@ -2171,7 +2171,11 @@ it did.
   shadow alone. A car that drives shades only itself in it (`goes` in `moversPut`, `src/main.js`; Martin, 23 Dec 2026, with a picture at
   153 km/h: "car shadows look a touch odd"): what is kept lies on the road, and the car's shade went on behind it as a trail of dots. Its box
   there holds the whole model (`BOX_L`, `BOX_W`): a new car whose bumper reaches over 0.4 m past its `halfLen` wants more. Something else
-  big that moves by itself close to the ground leaves the same trail, and goes in there too.
+  big that moves by itself close to the ground leaves the same trail, and goes in there too. What is kept says in its last bit whether a
+  driving car stood there (`carGet`), and the road takes nothing from such a pixel, in this pass or the picture's own (`carThere`; he, the same
+  evening, at Ahvenisto: "they trail behind the car in a patchy way"): a tyre's foot is as far off as the road that comes out from behind it, so
+  no rule of distances told them apart, and its shade stayed behind as pairs of dark squares, the car's outline faint round them.
+  A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
 - Where things meet the ground (`src/world/feet.js`, `GROUND_FEET`; `&feet=0`; the look's `feet` SHADE AT THINGS' FEET): how far the

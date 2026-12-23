@@ -4,7 +4,7 @@
 //  - in place: a car taken out of the area and into it by each way there is (H, R, a jump on the map, the AHVENISTO button,
 //    the garage's DRIVE, another car, watching somebody and jumping to them, driving over the line), the figures the physics
 //    read and how far the wheels really turn against a slide there, for a powerful rear-drive car, a tame one and a 4WD one;
-//  - Rapla on the page everybody plays: its lock, and the game's own steering speed (?opprate=90 the quick one);
+//  - Rapla on the page everybody plays: its lock, and its own steering speed for wide slides alone (?opprate=0 the game's own);
 //  - from city to city: by the city button and by the garage, to each of the other four and back, each page with its own.
 //   npm run build, then node tools/ahvenisto-lock-test.mjs [only=inplace,rapla,trips,trips2] [port=]   (starts wrangler dev on 8795 itself; some 4 minutes)
 import { createRequire } from 'module';
@@ -58,8 +58,8 @@ async function open(name, q, car) {
 }
 // the lock as the page's own frames left it: [every car's, a rear-drive one's, a powerful one's], degrees (0: none of its own), and
 // how fast the wheels turn against a slide, degrees a second (0: the game's own)
-const lock = (p) => p.evaluate(() => { const w = __game.world, d = (v) => Math.round((v || 0) * 180 / Math.PI); return { is: [d(w.oppLock), d(w.oppLockRwd), d(w.oppLockHot), d(w.oppRate)].join(' '), at: [Math.round(__game.car.x), Math.round(__game.car.z)], tyres: __game.car.tyres, car: __game.car.spec.id }; });
-const AREA = '60 70 85 90', KART = '60 70 85 0', TOWN = '50 50 50 0', at = (l) => `${l.is} at ${l.at}, ${l.car}, ${l.tyres} tyres`;
+const lock = (p) => p.evaluate(() => { const w = __game.world, d = (v) => Math.round((v || 0) * 180 / Math.PI); return { is: [d(w.oppLock), d(w.oppLockRwd), d(w.oppLockHot), d(w.oppRate), d(w.oppFrom)].join(' '), at: [Math.round(__game.car.x), Math.round(__game.car.z)], tyres: __game.car.tyres, car: __game.car.spec.id }; });
+const AREA = '60 70 85 90 0', KART = '60 70 85 70 20', TOWN = '50 50 50 0 0', at = (l) => `${l.is} at ${l.at}, ${l.car}, ${l.tyres} tyres`;
 // how far the wheels turn against a slide where the car stands, held on that spot: into a right hander at 75 km/h for half a
 // second to 1.6, floored or on the handbrake, then the key against the slide (as tools/drift-score-test.mjs)
 const turn = (p) => p.evaluate(() => {
@@ -125,18 +125,18 @@ if (ONLY.includes('inplace')) {
   check('no page errors', !A.errs.length && !B.errs.length, [...A.errs, ...B.errs].join(' | '));
   await A.context().close(); await B.context().close();
   const C = await open('LockC', 'city=hameenlinna&opprate=0', 'm3'), l = await lock(C);
-  check('?opprate=0: the lock alone, the wheels as quick as everywhere else', l.is === KART, at(l));
+  check('?opprate=0: the lock alone, the wheels as quick as everywhere else', l.is === '60 70 85 0 0', at(l));
   await C.context().close();
 }
-// ---- Rapla as everybody plays it (no ?fin=1): no quick steering, its laps are the board's (Martin, 23 Dec 2026: "if it has impact on current lap times, then leave it")
-if (ONLY.includes('rapla')) for (const [q, want] of [['', KART], ['&opprate=90', AREA]]) {
+// ---- Rapla as everybody plays it (no ?fin=1): the wheels quicker against a wide slide alone, and not as quick as Ahvenisto's (Martin, 23 Dec 2026)
+if (ONLY.includes('rapla')) for (const [q, want] of [['', KART], ['&opprate=0', '60 70 85 0 20'], ['&opprate=90&oppfrom=0', AREA]]) {
   const p = await open('LockR', `fin=0&city=rapla${q}`, 'm3'), l = await lock(p);
-  check(`Rapla as everybody plays it${q ? ' with ?opprate=90' : ''}`, l.is === want && !p.errs.length, `${at(l)} ${p.errs.join(' | ')}`);
+  check(`Rapla as everybody plays it${q ? ` with ${q}` : ''}`, l.is === want && !p.errs.length, `${at(l)} ${p.errs.join(' | ')}`);
   await p.context().close();
 }
 
 const cityOf = (p) => p.evaluate(() => (['rpl', 'prn', 'tln', 'hml'].find((c) => document.body.classList.contains(c)) || 'trt'));
-const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0 0', tallinn: '50 0 0 0', parnu: '50 0 0 0', rapla: KART, hameenlinna: AREA };
+const BODY = { tartu: 'trt', tallinn: 'tln', parnu: 'prn', rapla: 'rpl', hameenlinna: 'hml' }, WANT = { tartu: '50 0 0 0 0', tallinn: '50 0 0 0 0', parnu: '50 0 0 0 0', rapla: KART, hameenlinna: AREA };
 async function trips(name, from, list) {
   const p = await open(name, `city=${from}`, 'm3');
   let l = await lock(p); check(`${from}: its own lock`, l.is === WANT[from] && (await cityOf(p)) === BODY[from], at(l));

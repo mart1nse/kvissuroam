@@ -727,6 +727,18 @@ enough to make that happen at DRIVE.
   whose nearest point is past nine tenths of it stays the far ground's picture. And a tile under the woods is packed at half size
   (`python3 tools/bake/wood-tiles.py <city folder> <laps>`, then `ortho-ktx2.mjs <ortho> --half`; `ortho.half` in the city's meta.json, Rapla's ten
   so far): crowns from above, a quarter of the file and of the card. Rapla's ground at the start and round a lap 13.5 to 9.5 MB.
+- Far woods as one painted band were weighed and not built (the same list, "4"; 23 Dec 2026): with every far tree behind the third row taken away
+  a Rapla frame lost 2 %, because the deepest rows are left out already. What the far trees cost is reading their pictures, so a view of a far tree with
+  under a twentieth of a share is not read, and which way the leaves face only where there are leaves (`src/world/impostor.js`): 174 to 110 ms of a
+  1,350 ms frame on the software card, every city.
+- The tracks' tall grass ends at 32 m (a phone's 26), sinks into the ground over the last quarter of that and thins from 5 m (`THIN`, `END` in
+  `src/world/rpl/tallgrass.js`; the same list, "7"): 58 to 42 ms of that frame, and nothing painted in its place, as the ground there looks the same. A tuft is
+  16 bytes (`packcopies.js`): 9.8 to 2.1 MB at Rapla, 8.7 to 1.8 at Audru.
+- A list of rows on the screen that comes or changes whole while somebody drives (`putRows` in `src/race/racemode.js`): rows that change side by side are
+  written in one go, and nothing of it is measured in the frame that wrote it, `scrollTop` neither; a ResizeObserver told to look again (`unobserve`, `observe`)
+  answers once the browser has laid the page out, before it paints (`seeOwn`). Thirty cars onto Rapla's grid: the page held for 21 ms before, 4 after.
+  `node tools/crowd-hitch.cjs city=rapla n=30 secs=50 arrive=1 draw dry slowLink=40` (a minute and a half) has 30 drivers arrive one a second and their race
+  start, and the perf check runs it (`arrival` in `tools/perf-budget.json`; the same list, "10").
 - The other cities' garage pictures (0.7 MB) are fetched once the garage is up, not in the middle of the loading bar (`quietly` in
   `src/main.js`): what the start does not need waits for `#loading`'s end the same way.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level

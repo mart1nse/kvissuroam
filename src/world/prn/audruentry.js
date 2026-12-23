@@ -21,6 +21,7 @@
 // Nothing on any road. Built in the work queue, a few steps at a time, when the car comes near each end (the hairpin
 // and the fork 650 m, the road 102 end 600 m); two small atlases; pastel paint as every Pärnu place's (src/world/pastel.js).
 import * as THREE from 'three';
+import { farPlace } from '../farplace.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { Parts } from '../../race/landmarks.js';
@@ -519,7 +520,7 @@ export function createAudruEntry(scene, world, { shadows = true, shine = false, 
   let hair = false, mouth = false;
   const groups = [];
   const start = (name, fn) => {
-    const group = still(new THREE.Group());
+    const group = farPlace(still(new THREE.Group()));
     group.name = name;
     scene.add(group);
     groups.push(group);

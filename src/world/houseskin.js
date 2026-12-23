@@ -264,7 +264,8 @@ export function createAtlas(size = paintScale() < 1 ? 1024 : 2048, high = size, 
   // a rectangle of w x h pixels: { page index, x, y }. A rectangle too big for a page gets a page of its
   // own, just its size (pages have their size in .w and .h).
   function take(w, h) {
-    if (w + 4 > size || h + 4 > high) { const p = page(w + 4, h + 4); p.row = h; return { k: pages.indexOf(p), x: 2, y: 2 }; }
+    // (rounded up to 64, or it could not be packed for the card: src/world/packfront.js)
+    if (w + 4 > size || h + 4 > high) { const p = page(Math.ceil((w + 4) / 64) * 64, Math.ceil((h + 4) / 64) * 64); p.row = h; return { k: pages.indexOf(p), x: 2, y: 2 }; }
     let p = cur || (cur = page());
     if (p.x + w + 2 > size) { p.x = 2; p.y += p.row + 4; p.row = 0; }
     if (p.y + h + 2 > high) { p = cur = page(); }

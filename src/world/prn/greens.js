@@ -3,26 +3,25 @@
 // on the plots nobody mows, on the dunes, in the coastal meadow and on the river's banks, a vine up a wall here and there,
 // and the gardens' hedges where and as high as the laser flight has them (yards.js). Every plant is a cell of one picture made leaf by leaf in Blender
 // (tools/prn/blender/greens.py -> public/data/prn/bake/greens.webp).
-//  - What grows where: the land's kinds in greens.bin (tools/prn/greens_zones.py), the houses' own walls (their recipe's kind
+//  - What grows where: the land's kinds, which come with each map square (tools/prn/greens_zones.py, src/world/tln/greenfile.js), the houses' own walls (their recipe's kind
 //    says a cottage's hollyhocks or a block of flats' low hedge), noise for drifts and stretches, and the game's own ground:
 //    only on grass, never on a road, a raised walk, before a door. The same plants at every visit.
 //  - How it is drawn: three pieces of copies near the car, filled again every few metres in the work queue as the houses'
 //    parts are (src/world/partkit.js): upright crossed sheets (grasses, reeds, tall flowers), bushes of a dozen boughs, and
 //    flat pieces for a wall. One picture, one program for all three and one for the bushes' shadows. A plant fades out by a
 //    screen pattern at a reach of its own, so nothing comes or goes in one frame.
-//  - Tallinn's comes from the city's base map with each map square (TOWN.squares, src/world/tln/greenfile.js): the land's kinds, the
-//    hedges, every single bush and every flower bed in its own outline, planted as such beds are (`bedPlants`).
+//  - Tallinn's comes from the city's base map (TOWN.cityMap): the land's kinds, the hedges, every single bush and every flower bed in its own outline, planted as such beds are (`bedPlants`).
 //  - A flower is painted a magenta no leaf has (KEY in greens.py) and gets each copy's own colour here.
 // Only for the eye: a car drives through them, and the world is asked, never changed.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
-import { DATA, TOWN_GREEN } from '../../city.js';
+import { TOWN_GREEN } from '../../city.js';
 import { TOWN } from '../townfine.js';
 import { SURFACE } from '../data.js';
 import { treeTone } from '../realtrees.js';
 import { KIND, EDGE, DORMER, further } from '../tartu/houses.js';
-import { HEDGE, YARDS, yardLines, posts } from './yards.js';
+import { HEDGE, posts } from './yards.js';
 import { CELLS, greenSquares } from '../tln/greenfile.js';
 
 export const GREENS = TOWN_GREEN && !(typeof location !== 'undefined' && /[?&]greens=0/.test(location.search));
@@ -38,7 +37,7 @@ const PLANT = [
 const FRAYED = new Set([0, 1, 3, 4]);               // (grasses whose foot is frayed, tools/fin/blender/plants.py `footless`: set a little into the ground)
 const SHEET = 0, BUSH = 1, WALL = 2;                 // (the three pieces)
 const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, WOOD = 7, PLOTS = 8, BANK = 9, GRAVES = 11, BUSHES = 12, BOG = 14;      // (tools/prn/greens_zones.py, tools/tln/green.py)
-const [GX, GZ] = TOWN.from, GC = 4;
+const GC = 4;
 const N = 10;                                        // figures a plant: piece, cell, x, y, z, yaw, w, h, leaves' colour, flowers' colour
 const STEP = 7, CHUNK = 32;                          // m driven between two fillings; a chunk of open ground
 
@@ -151,14 +150,6 @@ async function picture(url, from) {
   t.userData.keepImage = true;             // (phonetex.js: its copies are its own)
   return t;
 }
-async function zones() {
-  const r = await fetch(`${DATA}greens.bin`);
-  if (!r.ok) throw new Error(`greens.bin ${r.status}`);
-  let buf = await r.arrayBuffer();
-  const top = new Uint8Array(buf, 0, 2);
-  if (top[0] === 0x1f && top[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();    // (else the server unpacked it)
-  return { w: new DataView(buf).getUint16(0, true), v: new Uint8Array(buf, 4) };
-}
 
 // ------------------------------------------------------------------ what grows on open ground: a chunk of CHUNK m
 function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
@@ -174,7 +165,7 @@ function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
       const roll = hash(x * 1.37, z * 0.71, 1), near = drift(x, z, 9), broad = drift(x + 400, z - 90, 46);
       if (q === WET) {
         // (inland it is the bog behind the town and the ditches' edges: low tufts, no reeds)
-        if (!TOWN.squares && z < 2400) { if (near > 0.5 && roll < 0.45 && free(x, z, 0.6)) one(MEADOW, x, z, 1.15, 0.16, WHITE); continue; }
+        if (!TOWN.cityMap && z < 2400) { if (near > 0.5 && roll < 0.45 && free(x, z, 0.6)) one(MEADOW, x, z, 1.15, 0.16, WHITE); continue; }
         // the coastal meadow: closed reeds, with lanes of low grass between them and reedmace by the pools
         if (near + 0.5 * broad < 0.52) { if (roll < 0.5 && free(x, z, 0.5)) one(roll < 0.07 ? GOLDENROD : MEADOW, x, z, 1.15, 0.12, MIXES[Math.floor(broad * 6) % 6][0]); continue; }
         if (!free(x, z, 0.9)) continue;
@@ -194,15 +185,15 @@ function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
         if (near < 0.45 || roll > 0.5 || !free(x, z, 0.7)) continue;
         const M = MIXES[Math.floor(hash(Math.floor(x / 14), Math.floor(z / 14)) * 6)], f = M[Math.floor(hash(x, z, 3) * 3)];
         if (roll < 0.12) bush(SHRUB, x, z, 1.3, 1.1); else one(roll < 0.24 ? DAHLIA : roll < 0.36 ? PHLOX : roll < 0.42 ? HOLLYHOCK : ASTER, x, z, 0.95, 0, f);
-      } else if (TOWN.squares && q === BOG) {
+      } else if (TOWN.cityMap && q === BOG) {
         if (near > 0.44 && roll < 0.55 && free(x, z, 0.6)) one(roll < 0.05 ? BULRUSH : MEADOW, x, z, roll < 0.05 ? 0.8 : 1.2, 0.16, WHITE);
-      } else if (TOWN.squares && q === BUSHES) {
+      } else if (TOWN.cityMap && q === BUSHES) {
         // a thicket: one kind over some twenty metres, its height drifting, grass at its open places
         if (near < 0.36) { if (roll < 0.4 && free(x, z, 0.5)) one(MEADOW, x, z, 1.2, 0.08, WHITE); continue; }
         if (roll > 0.66 || !free(x, z, 0.9)) continue;
         const kind = hash(Math.floor(x / 21), Math.floor(z / 21), 4), s = 1.5 + 1.3 * broad + 0.7 * hash(z, x, 2);
         bush(kind < 0.62 ? SHRUB : kind < 0.8 ? FINE : ROSE, x, z, s * 1.2, kind < 0.62 ? s : s * 0.75, 0.16 * (broad - 0.5), kind < 0.8 ? 0 : roll < 0.4 ? PINK : WHITE);
-      } else if (TOWN.squares && q === WOOD) {
+      } else if (TOWN.cityMap && q === WOOD) {
         // under the trees: young bushes here and there, thin tufts between them
         if (roll < 0.05 && broad > 0.4) { if (free(x, z, 1)) { const s = 0.9 + 1.1 * hash(z, x, 2); bush(roll < 0.036 ? SHRUB : FINE, x, z, s * 1.15, s, 0.05); } } else if (near > 0.56 && roll < 0.3 && free(x, z, 0.5)) one(MEADOW, x, z, 0.95, 0.06, WHITE);
       } else if (q === GRAVES) {
@@ -211,8 +202,8 @@ function* chunkPlants(world, zoneAt, fenced, X, Z, step, out) {
         // a park's lawn: shrubs in groups of a kind, and a strip left to flower where the noise says so
         if (broad > 0.6 && near > 0.4) { if (roll < 0.9 && free(x, z, 0.6)) one(MEADOW, x, z, 1.15 + 0.35 * near, 0.04, near > 0.62 ? BLUE : PINK); continue; }
         // (Tallinn's lawns run between its blocks of flats: more such groups, and low tufts with white flowers the mower left)
-        if (TOWN.squares && near > 0.42 && near < 0.6 && roll < 0.16) { if (free(x, z, 0.4)) one(MEADOW, x, z, 0.5, 0.02, WHITE); continue; }
-        if (broad < (TOWN.squares ? 0.46 : 0.36) && near > (TOWN.squares ? 0.62 : 0.66) && roll < 0.55 && free(x, z, 1.1)) { const kind = Math.floor(hash(Math.floor(x / 22), Math.floor(z / 22), 4) * 4), s = 0.9 + 0.8 * hash(z, x, 2); bush([SHRUB, FINE, ROSE, FINE][kind], x, z, s * 1.25, s, kind === 3 ? 0.5 : 0, [0, 0, PINK, 0][kind]); }
+        if (TOWN.cityMap && near > 0.42 && near < 0.6 && roll < 0.16) { if (free(x, z, 0.4)) one(MEADOW, x, z, 0.5, 0.02, WHITE); continue; }
+        if (broad < (TOWN.cityMap ? 0.46 : 0.36) && near > (TOWN.cityMap ? 0.62 : 0.66) && roll < 0.55 && free(x, z, 1.1)) { const kind = Math.floor(hash(Math.floor(x / 22), Math.floor(z / 22), 4) * 4), s = 0.9 + 0.8 * hash(z, x, 2); bush([SHRUB, FINE, ROSE, FINE][kind], x, z, s * 1.25, s, kind === 3 ? 0.5 : 0, [0, 0, PINK, 0][kind]); }
       }
     }
     if (jobs.late()) yield;
@@ -325,12 +316,12 @@ function housePlants(world, zoneAt, fenced, s, D, rows, row0, H, out) {
 // lamps(fn): fn(x, y, z, yaw) for each lamp post of the map squares that are in (props.js), for the baskets of petunias
 export function createGreens(scene, world, houses, { phone = false, shadows = true, send = null, lamps = null } = {}) {
   if (!GREENS || typeof createImageBitmap !== 'function') return null;
-  if (TOWN.squares) greenSquares(world);
+  greenSquares(world);
   const REACH = phone ? 0.52 : 1, FAR = 120 * REACH, room = phone ? [1500, 420, 40] : [6500, 2100, 160], uniforms = { time: { value: 0 }, eye: { value: new THREE.Vector3() } };
   const chunks = new Map(), known = new Map(), pieces = [];
-  let state = 0, got = null, lx = 1e9, lz = 1e9, filling = false, come = 0, zone = null;
+  let state = 0, got = null, lx = 1e9, lz = 1e9, filling = false, come = 0;
   world.onSectorLoad(() => { come ||= performance.now(); });
-  // (the map square at a spot, the last one kept: Tallinn's kinds and fences are each square's own)
+  // (the map square at a spot, the last one kept: the land's kinds and the fences are each square's own)
   const SIDE = world.meta.sector.size;
   let here = null, org = null;
   const squareAt = (x, z) => {
@@ -338,15 +329,12 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
     if (org === null) { const [o] = world.sectors.values(); org = [o.x0 - o.sx * SIDE, o.z0 - o.sz * SIDE]; }
     return (here = world.sectors.get((Math.floor((x - org[0]) / SIDE) + 512) * 4096 + Math.floor((z - org[1]) / SIDE) + 512) ?? null);      // (data.js `key`)
   };
-  const zoneAt = TOWN.squares ? (x, z) => { const s = squareAt(x, z), v = s?.green?.v; return v ? v[Math.floor((z - s.z0) / GC) * CELLS + Math.floor((x - s.x0) / GC)] : 0; }
-    : (x, z) => { const a = Math.floor((x - GX) / GC), b = Math.floor((z - GZ) / GC); return a < 0 || b < 0 || a >= zone.w || b * zone.w + a >= zone.v.length ? 0 : zone.v[b * zone.w + a]; };
+  const zoneAt = (x, z) => { const s = squareAt(x, z), v = s?.green?.v; return v ? v[Math.floor((z - s.z0) / GC) * CELLS + Math.floor((x - s.x0) / GC)] : 0; };
 
   function* build() {
     const t0 = performance.now();
     while (got.ok === undefined && performance.now() - t0 < 120000) yield 'wait';
     if (!got.ok) return;
-    zone = got.zone;
-    if (got.lines.length) { F.w = zone.w * 2; F.on = new Uint8Array(zone.v.length * 4 >> 3); yield* hedgesIn(got.lines, F, hedges); }
     jobs.upload(got.tex); send?.(got.tex); yield;
     const { m, d } = materials(got.tex, uniforms);
     for (const [k, make] of [sheetShape, bushShape, wallShape].entries()) {
@@ -390,32 +378,32 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
     }
     return { l, D, row0: houses.first[key] };
   }
-  // the gardens' hedges, measured (yards.js): each stretch between two of its points in the chunk its middle stands in
-  // (and where any fence or hedge runs, in cells of 2 m, a bit each: no shrub is planted into one)
-  const hedges = new Map(), F = { x0: GX, z0: GZ, w: 0, on: null };
+  // (where any fence or hedge runs, in cells of 2 m, a bit each: no shrub is planted into one)
   const fenced = (x, z) => {
-    const f = TOWN.squares ? squareAt(x, z)?.green?.grid : F;
-    if (!f || f.on === null) return false;
-    for (let k = 0; k < 4; k++) { const c = Math.floor((x - f.x0 + (k & 1 ? 0.8 : -0.8)) / 2) + Math.floor((z - f.z0 + (k & 2 ? 0.8 : -0.8)) / 2) * f.w; if (f.on[c >> 3] >> (c & 7) & 1) return true; }
+    const f = squareAt(x, z)?.green?.grid;
+    if (!f) return false;
+    for (let k = 0; k < 4; k++) { const a = Math.floor((x - f.x0 + (k & 1 ? 0.8 : -0.8)) / 2), b = Math.floor((z - f.z0 + (k & 2 ? 0.8 : -0.8)) / 2), c = a + b * f.w; if (a >= 0 && b >= 0 && a < f.w && b < f.w && f.on[c >> 3] >> (c & 7) & 1) return true; }
     return false;
   };
+  // a square's hedges: each stretch between two of its points in the chunk its middle stands in; its lines into the cells F
   function* hedgesIn(lines, F, hedges) {
     for (const L of lines) {
       for (let i = 0; i + 5 < L.p.length; i += 3) {
         const x = L.p[i], z = L.p[i + 1], n = Math.ceil(Math.hypot(L.p[i + 3] - x, L.p[i + 4] - z));
-        for (let k = 0; k <= n; k++) { const c = Math.floor((x + (L.p[i + 3] - x) * k / n - F.x0) / 2) + Math.floor((z + (L.p[i + 4] - z) * k / n - F.z0) / 2) * F.w; F.on[c >> 3] |= 1 << (c & 7); }
+        for (let k = 0; k <= n; k++) { const a = Math.floor((x + (L.p[i + 3] - x) * k / n - F.x0) / 2), b = Math.floor((z + (L.p[i + 4] - z) * k / n - F.z0) / 2), c = a + b * F.w; if (a >= 0 && b >= 0 && a < F.w && b < F.w) F.on[c >> 3] |= 1 << (c & 7); }
       }
       if (L.kind !== HEDGE) continue;
       const q = posts(L.p, 6), seed = hash(q[0][0], q[0][1], 2);
       for (let i = 0; i + 1 < q.length; i++) {
-        const a = q[i], b = q[i + 1], key = Math.floor((a[0] + b[0]) / 2 / CHUNK) * 4096 + Math.floor((a[1] + b[1]) / 2 / CHUNK);
+        const a = q[i], b = q[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, key = Math.floor(mx / CHUNK) * 4096 + Math.floor(mz / CHUNK);
+        if (mx < F.x0 || mz < F.z0 || mx >= F.x0 + F.w * 2 || mz >= F.z0 + F.w * 2) continue;       // (its neighbour's)
         let l = hedges.get(key); if (!l) hedges.set(key, (l = []));
         l.push(a[0], a[1], a[2], b[0], b[1], b[2], L.x / 50, seed);
       }
       if (jobs.late()) yield;
     }
   }
-  // a map square's own (Tallinn): its hedges by chunks, its beds and single bushes with where they stand
+  // a map square's own: its hedges by chunks, its beds and single bushes with where they stand
   function* ofSquare(s, I) {
     const G = s.green;
     I.hedges = new Map(); I.beds = [];
@@ -444,7 +432,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       for (let k = 0; k < n; k++) {
         const f = (k + 0.5) / n, x = ax + (l[i + 3] - ax) * f, z = az + (l[i + 4] - az) * f;
         // (Tallinn's stand where the city's map has them, beside its streets and never on one: the grid's metre may be half road)
-        if ((!TOWN.squares && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
+        if ((!TOWN.cityMap && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
         out.push(BUSH, cell, x, world.heightAt(x, z) - 0.05, z, hash(x, z, 5) * 6.283, wide * (0.95 + 0.2 * hash(z, x, 3)), Math.min(4.8, l[i + 2] + (l[i + 5] - l[i + 2]) * f + 0.12), leaf(PLANT[cell][3] * (0.8 + 0.2 * hash(x, z, 8)), hot), 0);
       }
     }
@@ -477,15 +465,13 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       if (s.state !== 'ready' || cx < s.x0 - far || cx > s.x0 + S + far || cz < s.z0 - far || cz > s.z0 + S + far) { known.delete(k); continue; }
       let I = known.get(k);
       if (!I || I.of !== s) { s.greens = k; I = { of: s, houses: null }; known.set(k, I); }
-      if (TOWN.squares) {
-        if (s.green === undefined) { come ||= performance.now(); continue; }
-        if (s.green !== null && !I.beds) yield* ofSquare(s, I);
-        for (const b of I.beds ?? []) {
-          const d = Math.hypot(b.x - cx, b.z - cz) - b.r;
-          if (d > far) { if (d > far * 2) b.items = null; continue; }
-          if (b.items === null) { const a = []; yield* bedPlants(world, b, phone, a); b.items = Float64Array.from(a); }
-          if (b.items.length) near.push([d, b.items]);
-        }
+      if (s.green === undefined) { come ||= performance.now(); continue; }
+      if (s.green !== null && !I.beds) yield* ofSquare(s, I);
+      for (const b of I.beds ?? []) {
+        const d = Math.hypot(b.x - cx, b.z - cz) - b.r;
+        if (d > far) { if (d > far * 2) b.items = null; continue; }
+        if (b.items === null) { const a = []; yield* bedPlants(world, b, phone, a); b.items = Float64Array.from(a); }
+        if (b.items.length) near.push([d, b.items]);
       }
       if (!I.houses && s.buildings?.nv) { I.houses = housesOf(s); if (!I.houses) come ||= performance.now(); if (jobs.late()) yield; }
       const hl = I.houses?.l ?? [], hn = hl.length ? within(hl, cx, cz, far) : 0;
@@ -505,12 +491,12 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
         if (!c) {
           const s = sectorOf(X + 16, Z + 16), I = s && known.get(s.greens);
           if (!s || s.state !== 'ready' || !I) { come ||= performance.now(); continue; }
-          if (TOWN.squares && !s.green) { if (s.green === undefined) come ||= performance.now(); continue; }
+          if (!s.green) { if (s.green === undefined) come ||= performance.now(); continue; }
           const out = [];
           yield* world.roofSteps(X + CHUNK / 2, Z + CHUNK / 2, CHUNK);      // (a square that came in while this one was planted)
-          if (!TOWN.squares || s.green.v) yield* chunkPlants(world, zoneAt, fenced, X, Z, phone ? 2.6 : 1.9, out);
-          hedgePlants((I.hedges ?? hedges).get(key) || [], out);
-          if (I.single) lonePlants(s.green?.bushes, I.single.get(key) || [], out);
+          if (s.green.v) yield* chunkPlants(world, zoneAt, fenced, X, Z, phone ? 2.6 : 1.9, out);
+          hedgePlants(I.hedges?.get(key) || [], out);
+          if (I.single) lonePlants(s.green.bushes, I.single.get(key) || [], out);
           c = { x: X + CHUNK / 2, z: Z + CHUNK / 2, items: Float64Array.from(out) };
           chunks.set(key, c);
           yield;
@@ -559,7 +545,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       if (state === 0) {
         if (!TOWN.away(car)) return;              // (nothing of it grows at the laps: they ask for none of it)
         state = 1; const g = got = {};
-        Promise.all([picture('/data/prn/bake/greens.webp', phone ? 1 : 0), TOWN.squares ? null : zones(), YARDS && !TOWN.squares ? yardLines().catch(() => []) : []]).then(([tex, z, lines]) => { g.tex = tex; g.zone = z; g.lines = lines; g.ok = true; }, (err) => { console.warn('greens', err); g.ok = false; });
+        picture('/data/prn/bake/greens.webp', phone ? 1 : 0).then((tex) => { g.tex = tex; g.ok = true; }, (err) => { console.warn('greens', err); g.ok = false; });
         jobs.add(build, `${TOWN.name} greens`);
         return;
       }

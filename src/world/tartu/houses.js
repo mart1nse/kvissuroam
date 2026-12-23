@@ -250,7 +250,10 @@ const HEAD = `
   vec3 tCol(uint v) { vec3 s = vec3(float(v & 255u), float((v >> 8) & 255u), float((v >> 16) & 255u)) / 255.0; return s * s * (0.68 + 0.32 * s); }
   ${HOUSE_GLSL}
   // boards of w metres across t, laid along a: their joints, a tone a board, the grain
+  // (what a pixel is too wide to show is not worked out: a house front past some 250 m on a computer's screen, 100 m on a
+  // phone's, has no board, brick or stone of its own, and the lines came to nothing there anyway: Martin, 23 Dec 2026)
   vec3 tBoards(vec3 c, float t, float a, float w, float joint, float e, float near) {
+    if (e > w * 0.55) return c;
     if (near <= 0.0) return c * (1.0 - joint * hLine(t, w, 0.07, e));
     float b = floor(t / w);
     c *= 0.94 + 0.12 * mix(0.5, hR(vec2(b, floor(a / 4.1 + b * 0.37))), near);
@@ -260,6 +263,7 @@ const HEAD = `
   // a noise of k figures a metre where a pixel is small enough to show it (m across), its mean past that
   float hFar(vec2 p, float k, float px) { float s = 1.0 - smoothstep(0.35, 0.8, k * px); return s > 0.0 ? mix(0.5, hNo(p), s) : 0.5; }
   vec3 tBricks(vec3 c, vec3 mortar, float u, float h, float eu, float eh, float px) {
+    if (min(eu, eh) > 0.145) return c;
     float row = floor(h / 0.077), x = u / 0.26 + mod(row, 2.0) * 0.5, id = hR(vec2(floor(x), row));
     c *= mix(1.0, 0.76 + 0.42 * id, 1.0 - smoothstep(0.03, 0.11, px));
     return mix(c, mortar, max(hLine(h, 0.077, 0.075, eh), hLine(x * 0.26, 0.26, 0.022, eu)) * 0.6);
@@ -416,7 +420,8 @@ const BODY = `
       // the shade under the roof's edge, what rain washed down from it, the splash at the foot
       float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;${NEW ? NEW_TOP : ''}
       if (!plain) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
-      c *= 1.0 - 0.13 * smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))) * (wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
+      float far = smoothstep(0.13, 0.31, px);
+      c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
       c *= 1.0 - 0.22 * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);
 
       if (!plain && !fire && !dormer) {
@@ -446,7 +451,7 @@ const BODY = `
         float pk = clamp(-h / eh + 0.5, 0.0, 1.0);
         if (pk > 0.0) {
         vec2 sp = vec2(u / 0.62 + floor(h / 0.33) * 0.41, h / 0.33);
-        vec3 stone = old && s5 > 0.4 ? foot * (0.66 + 0.6 * hR(floor(sp))) * (1.0 - 0.4 * max(hLine(sp.x, 1.0, 0.06, eu / 0.62), hLine(sp.y, 1.0, 0.09, eh / 0.33))) : foot * (0.9 + 0.12 * hFar(vec2(u, h) * 9.0, 9.0, px));
+        vec3 stone = far >= 1.0 ? foot * (old && s5 > 0.4 ? 0.92 : 0.96) : old && s5 > 0.4 ? foot * (0.66 + 0.6 * hR(floor(sp))) * (1.0 - 0.4 * max(hLine(sp.x, 1.0, 0.06, eu / 0.62), hLine(sp.y, 1.0, 0.09, eh / 0.33))) : foot * (0.9 + 0.12 * hFar(vec2(u, h) * 9.0, 9.0, px));
         c = mix(c, stone * (0.78 + 0.34 * mo) * (0.72 + 0.28 * smoothstep(-0.9, 0.0, h)), pk);
         }
         c *= 1.0 - 0.25 * hBox(h, -0.07, 0.0, eh) * near;

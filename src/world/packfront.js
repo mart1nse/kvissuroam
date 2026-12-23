@@ -4,27 +4,32 @@
 // kept its own copy as well: a Tartu page at the start of a drive held about 330 MB of such pictures on the card and as
 // much again in the browser. Packed as BC1 (src/world/bc1.js, in a worker) a page is an eighth of that on the card, is
 // read by the card at an eighth of the cost for each pixel drawn, goes over in a fraction of the time, and the canvas
-// is let go. A phone keeps its canvases (its shrinker rests and packs its own, src/world/phonetex.js), and so does a
-// card without BC1 in sRGB (WEBGL_compressed_texture_s3tc_srgb: every computer's Chrome, Edge and Firefox has it, a
-// phone's has not). `?packfront=0` the canvases.
+// is let go. A phone's card reads no BC1 (WEBGL_compressed_texture_s3tc_srgb: every computer's Chrome, Edge and Firefox
+// has it), so its pages are packed as ETC2 (src/world/etc2.js) since 23 Dec 2026: the same eighth. Until then they stood
+// on its card as canvases, 58 of the 135 MB of pictures in Pärnu's old town, and a place left behind had to rest (its
+// pages freed and unpacked again on the way back, src/world/phonetex.js); a packed page just stays. A card with neither
+// keeps the canvases, as does `?packfront=0`.
 //
 // Since 23 Dec 2026 the worker paints the pages too: a page is a `Paper` (src/world/paper.js), which only notes down what the
-// painters ask of it. Phones as well, whose pages come back painted instead of packed. `?paper=0` the page paints.
+// painters ask of it. `?paper=0` the page paints.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { Paper, tileData } from './paper.js';
 
-let worker = null, pack = false, paint = false, nextId = 1;
+let worker = null, pack = false, paint = false, nextId = 1, kind = 'bc1';       // (the kind of blocks this card reads: 'bc1' a computer's, 'etc2' a phone's)
 const waiting = new Map();
 let given = 0;                                     // how many of the patterns' tiles the worker has
 export const papers = { done: 0, real: 0, failed: 0 };          // (for the tools)
 
-// want: { pack, paint }: pages packed for the card (a computer), pages painted by the worker
+// want: { pack, paint, kind }: pages packed for the card, pages painted by the worker; the blocks asked for by name, 'bc1' or
+// 'etc2' (`?packkind=`, for a test on a machine that reads both)
 export function setFrontPacking(renderer, want) {
   if (worker) return;
-  pack = want.pack && renderer.extensions.has('WEBGL_compressed_texture_s3tc') && renderer.extensions.has('WEBGL_compressed_texture_s3tc_srgb');
+  const has = (name) => renderer.extensions.has('WEBGL_compressed_texture_' + name);
+  if (want.kind !== 'etc2' && has('s3tc') && has('s3tc_srgb')) kind = 'bc1'; else if (want.kind !== 'bc1' && has('etc')) kind = 'etc2'; else kind = '';
+  pack = want.pack && kind !== '';
   paint = want.paint && typeof OffscreenCanvas !== 'undefined' && typeof DOMMatrix !== 'undefined';
-  if (pack) start();                               // (a phone's when it is first wanted)
+  if (pack) start();                               // (else when a page is first painted there)
 }
 function start() {
   try { worker = new Worker(new URL('./packfront.worker.js', import.meta.url), { type: 'module' }); } catch (err) { console.warn('house fronts: no worker', err); worker = null; pack = paint = false; return; }
@@ -40,7 +45,7 @@ function start() {
 export const frontPacking = () => pack;
 
 // A page to be painted: a Paper where the worker paints it, else a canvas. `queued`: the page is given to packPage or canvasPage
-// in the end, from a job of the queue. (a phone paints behind its loading screens itself: a wait there costs more than it saves)
+// in the end, from a job of the queue. (a page that is not packed is painted here behind a loading screen: a wait there costs more than it saves)
 export function paperPage(w, h, queued = true) {
   if (paint && queued && (pack || jobs.live)) {
     if (!worker) start();
@@ -68,7 +73,7 @@ export function* packPage(cv) {
         papers.done++;
         if (r.picture) { got.cv = canvasOf(r.picture, w, h); got.tex = null; } else got.tex = packed(r.levels, w, h);
       });
-      worker.postMessage({ id, w, h, list, tiles, pack: packed4 }, [list.ops.buffer]);
+      worker.postMessage({ id, w, h, kind, list, tiles, pack: packed4 }, [list.ops.buffer]);
       return got;
     }
   }
@@ -82,7 +87,7 @@ export function* packPage(cv) {
   if (!worker) { got.tex = null; return got; }
   const id = nextId++;
   waiting.set(id, (r) => { got.tex = r.error ? null : packed(r.levels, w, h); });
-  worker.postMessage({ id, w, h, data: data.buffer }, [data.buffer]);
+  worker.postMessage({ id, w, h, kind, pack: true, data: data.buffer }, [data.buffer]);
   return got;
 }
 
@@ -128,7 +133,7 @@ export function* canvasPage(cv) {
 }
 
 function packed(levels, w, h) {
-  const tex = new THREE.CompressedTexture(levels.map((l) => ({ data: l.data, width: l.width, height: l.height })), w, h, THREE.RGB_S3TC_DXT1_Format);
+  const tex = new THREE.CompressedTexture(levels.map((l) => ({ data: l.data, width: l.width, height: l.height })), w, h, kind === 'etc2' ? THREE.RGB_ETC2_Format : THREE.RGB_S3TC_DXT1_Format);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = levels.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;

@@ -1,23 +1,23 @@
 // Pärnu's garden and yard fences, and Rapla's and Tallinn's, in their previews (TOWN_GREEN; `?yards=0` without; Martin, 22 Dec 2026: "house fronts, real
 // color, texture, 3d depth ... use blender in all steps if possible"): where they stand and how high they are is measured in
-// the Land Board's low laser flight (tools/prn/yards.py -> public/data/prn/yards.bin), the panels and posts are Blender's
+// the Land Board's low laser flight (tools/prn/yards.py), the panels and posts are Blender's
 // (tools/prn/blender/fences.py), set as copies near the car (src/world/partkit.js). Its hedges are planted by greens.js.
 //  - A line is laid out once: a post at each end and corner and every 2.5 m or so, a panel between, each as high as the
 //    fence was there. Nothing stands on a road or in a house.
 //  - A car knocks them down: a panel or a post the car's body reaches flies off the way the car goes, lies where it lands
 //    and slows the car a touch, as the picket fences of breakfence.js do. None is near the Audru laps: the flight's squares
 //    taken begin 370 m past them.
-//  - Tallinn's come from the city's own base map, a map square's with the square (TOWN.squares, src/world/tln/greenfile.js), laid out in
-//    the work queue as it comes near. Where a hand-made place has its own fence or wall already (a solid by the panel) none stands.
+//  - A map square's come with the square (src/world/tln/greenfile.js), laid out in the work queue as it comes near. Tallinn's are the city's
+//    own base map's: where a hand-made place has its own fence or wall already (a solid by the panel) none stands.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { DATA, TOWN_GREEN } from '../../city.js';
+import { TOWN_GREEN } from '../../city.js';
 import { SURFACE } from '../data.js';
 import { createPartCopies } from '../partkit.js';
 import { onFences } from '../breakfence.js';
 import { haze } from '../../still.js';
 import { TOWN } from '../townfine.js';
-import { feetBy, feetCame } from '../feet.js';
+import { feetBy } from '../feet.js';
 import { greenSquares } from '../tln/greenfile.js';
 
 export const YARDS = TOWN_GREEN && !(typeof location !== 'undefined' && /[?&]yards=0/.test(location.search));
@@ -43,54 +43,10 @@ export const HEDGE = 9;
 const RUN = 8;                                   // panels a piece of a line that is filled as one
 const GATE = 8;                                  // the longest gap that is a gate (m; `open` in items)
 
-// ------------------------------------------------------------------ the file
-let file = null;
-// { lines: [{ kind, x: its colour or width, p: Float32Array of x, z, height }] }, asked for once
-export function yardLines() {
-  return file ??= fetch(`${DATA}yards.bin`).then(async (r) => {
-    if (!r.ok) throw new Error(`yards.bin ${r.status}`);
-    let buf = await r.arrayBuffer();
-    const top = new Uint8Array(buf, 0, 2);
-    if (top[0] === 0x1f && top[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    const dv = new DataView(buf), lines = [];
-    for (let k = dv.getUint32(4, true), o = 8; k > 0; k--) {
-      let x = dv.getInt32(o, true), z = dv.getInt32(o + 4, true);
-      const n = dv.getUint16(o + 8, true), kind = dv.getUint8(o + 10), v = dv.getUint8(o + 11), p = new Float32Array(n * 3);
-      o += 12;
-      for (let i = 0; i < n; i++, o += 5) { x += dv.getInt16(o, true); z += dv.getInt16(o + 2, true); p[i * 3] = x / 100; p[i * 3 + 1] = z / 100; p[i * 3 + 2] = dv.getUint8(o + 4) / 50; }
-      lines.push({ kind, x: v, p });
-    }
-    have = lines;
-    feetCame(feetOf);
-    return lines;
-  });
-}
-// (the ground under them, src/world/feet.js: the squares made ready before the file came get theirs when it does. Each line's box first:
-// the 18,000 lines' corners were walked for every square)
-let have = null, boxes = null;
-function boxAll(lines) {
-  const B = new Float32Array(lines.length * 4);
-  for (let k = 0; k < lines.length; k++) {
-    const p = lines[k].p;
-    let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9;
-    for (let i = 0; i < p.length; i += 3) { const x = p[i], z = p[i + 1]; if (x < ax) ax = x; if (x > bx) bx = x; if (z < az) az = z; if (z > bz) bz = z; }
-    B[k * 4] = ax; B[k * 4 + 1] = az; B[k * 4 + 2] = bx; B[k * 4 + 3] = bz;
-  }
-  return B;
-}
+// (the ground under them, src/world/feet.js)
 function feetOf(s, line) {
-  if (TOWN.squares) {
-    for (const { p, kind } of s.green?.lines ?? []) for (let i = 3; i < p.length; i += 3) line(p[i - 3], p[i - 2], p[i], p[i + 1], kind === HEDGE ? 0.4 : 0.05);
-    for (const { rows: r } of s.green?.beds ?? []) for (let i = 0; i < r.length; i += 4) line(r[i], r[i + 1], r[i + 2], r[i + 3], 0.6);
-    return;
-  }
-  if (!have) return;
-  const B = boxes ??= boxAll(have), x0 = s.x0 - 3, x1 = s.x1 + 3, z0 = s.z0 - 3, z1 = s.z1 + 3;
-  for (let k = 0, o = 0; k < have.length; k++, o += 4) {
-    if (B[o] > x1 || B[o + 2] < x0 || B[o + 1] > z1 || B[o + 3] < z0) continue;
-    const p = have[k].p, half = have[k].kind === HEDGE ? 0.4 : 0.05;
-    for (let i = 3; i < p.length; i += 3) line(p[i - 3], p[i - 2], p[i], p[i + 1], half);
-  }
+  for (const { p, kind } of s.green?.lines ?? []) for (let i = 3; i < p.length; i += 3) line(p[i - 3], p[i - 2], p[i], p[i + 1], kind === HEDGE ? 0.4 : 0.05);
+  for (const { rows: r } of s.green?.beds ?? []) for (let i = 0; i < r.length; i += 4) line(r[i], r[i + 1], r[i + 2], r[i + 3], 0.6);
 }
 if (YARDS) feetBy(feetOf);
 const hash = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -122,23 +78,10 @@ export function posts(p, want = 2.5) {
 
 export function createYards(scene, world, { phone = false, shadows = true, send = null } = {}) {
   if (!YARDS) return null;
-  if (TOWN.squares) greenSquares(world);
-  let runs = null, asked = false;                          // map square -> the lines that touch it; laid out as the square comes near
-  const S = world.meta.sector.size, laid = { x0: 0, z0: 0 };
+  greenSquares(world);
+  let asked = false;
+  const S = world.meta.sector.size, laid = { x0: world.meta.sector.grid0, z0: world.meta.sector.grid0 };
   const cellOf = (v, o) => Math.floor((v - o) / S);
-  function* sort(got) {
-    while (got.l === undefined) yield 'wait';
-    const at = new Map(), [o] = world.sectors.values();
-    if (o) { laid.x0 = o.x0 - o.sx * S; laid.z0 = o.z0 - o.sz * S; }
-    for (const L of got.l || []) {
-      if (L.kind >= KINDS.length) continue;
-      let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9;
-      for (let i = 0; i < L.p.length; i += 3) { ax = Math.min(ax, L.p[i]); bx = Math.max(bx, L.p[i]); az = Math.min(az, L.p[i + 1]); bz = Math.max(bz, L.p[i + 1]); }
-      for (let x = cellOf(ax, laid.x0); x <= cellOf(bx, laid.x0); x++) for (let z = cellOf(az, laid.z0); z <= cellOf(bz, laid.z0); z++) { const key = `${x}_${z}`; if (!at.has(key)) at.set(key, []); at.get(key).push(L); }
-      if (jobs.late()) yield;
-    }
-    runs = at;
-  }
   // a line's pieces, into l
   function pieces(L, s, l) {
     const q = posts(L.p), seed = hash(q[0][0], q[0][1]);
@@ -150,20 +93,15 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
       l.push({ x: m[0], z: m[1], r: r + 0.5, q: k, kind: L.kind, col: KINDS[L.kind][2][L.x] ?? 0x8a8078, seed, first: a === 0, last: b === q.length - 1, items: null });
     }
   }
-  // a map square's pieces of lines: those whose middle stands in it (let go with the square: a phone holds only what is near)
-  function square(s) {
-    const l = [];
-    for (const L of runs.get(`${s.sx}_${s.sz}`) ?? []) pieces(L, s, l);
-    return { l };
-  }
-  // (its own lines where they came with it, laid out in the work queue: null till then)
+  // a map square's pieces of lines, laid out in the work queue (null till then): those whose middle stands in it, where a line is
+  // whole in every square it runs through (Tallinn's are cut at the squares' edges)
   function ofSquare(s) {
     const G = s.green;
     if (G === undefined) return null;
     if (G === null || !G.lines.length) return { l: [] };
     if (G.laid === undefined) {
       G.laid = null;
-      jobs.add(function* () { const l = []; for (const L of G.lines) { if (L.kind < KINDS.length) pieces(L, null, l); if (jobs.late()) yield; } G.laid = { l }; }, `${TOWN.name} fences laid`);
+      jobs.add(function* () { const l = []; for (const L of G.lines) { if (L.kind < KINDS.length) pieces(L, TOWN.cityMap ? null : s, l); if (jobs.late()) yield; } G.laid = { l }; }, `${TOWN.name} fences laid`);
     }
     return G.laid;
   }
@@ -198,12 +136,12 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     for (let k = 0, from = 0, run = 0; k < q.length; k++) {
       const a = q[k], b = q[k + 1], L = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01 : 0;
       if (b && road((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / L, (b[1] - a[1]) / L)) { open[k] = 1; run += L; continue; }
-      if (TOWN.squares && run > GATE) open.fill(0, from, k);
+      if (TOWN.cityMap && run > GATE) open.fill(0, from, k);
       from = k + 1; run = 0;
     }
     for (let k = 0; k + 1 < q.length; k++) {
       const [ax, az, ah] = q[k], [bx, bz, bh] = q[k + 1], L = Math.hypot(bx - ax, bz - az) || 0.01, ux = (bx - ax) / L, uz = (bz - az) / L, x = (ax + bx) / 2, z = (az + bz) / 2, t = world.heightAt(x, z);
-      if (open[k] || world.roofAt(x, z) > t + 0.4 || Math.abs(g[k] - t) > 1.5 || Math.abs(g[k + 1] - t) > 1.5 || (TOWN.squares && taken(x, z))) continue;
+      if (open[k] || world.roofAt(x, z) > t + 0.4 || Math.abs(g[k] - t) > 1.5 || Math.abs(g[k + 1] - t) > 1.5 || (TOWN.cityMap && taken(x, z))) continue;
       // (a fence is built to one height: the flight's own only where it truly changes)
       const own = (ah + bh) / 2, tall = Math.max(0.55, Math.abs(own - mid) < 0.16 ? mid : own);
       out.push(panel, x, Math.min(t, (g[k] + g[k + 1]) / 2), z, Math.atan2(-uz, ux) + side, 0, L / 2.5, tall / TALL[panel], 1, h.col, 0);
@@ -218,7 +156,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
   }
   const kit = createPartCopies(scene, world, {
     units: UNITS, url: '/data/prn/bake/fences', name: `${TOWN.name} fences`, phone, shadows, weave: true, roofs: true, send,
-    index: TOWN.squares ? ofSquare : (s) => (runs ? square(s) : null),
+    index: ofSquare,
     items,
   });
 
@@ -299,16 +237,9 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
   onFences(tick);
 
   return {
-    info: () => ({ ...kit.info(), lines: runs?.size ? [...runs.values()].reduce((n, l) => n + l.length, 0) : 0, down: flying.length }),
+    info: () => ({ ...kit.info(), lines: [...world.sectors.values()].reduce((n, s) => n + (s.green?.lines?.length ?? 0), 0), down: flying.length }),
     update(car) {
-      if (TOWN.squares) { if (asked || (car && (asked = TOWN.away(car)))) kit.update(car); return; }
-      if (!asked && car && TOWN.away(car) && world.sectors.size) {
-        asked = true;
-        const got = {};
-        yardLines().then((l) => { got.l = l; }, (err) => { console.warn('yards', err); got.l = null; });
-        jobs.add(function* () { yield* sort(got); }, `${TOWN.name} fences laid`);
-      }
-      kit.update(car);
+      if (asked || (car && (asked = TOWN.away(car)))) kit.update(car);
     },
   };
 }

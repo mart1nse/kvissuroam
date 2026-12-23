@@ -62,8 +62,8 @@ line and again before the PR. The sections under it say why and how; this is wha
   driven masks: up to 9 of a phone's 39 reads a pixel). A new line there asks for its weight first, and its branch's edge is where that
   weight comes to nothing (inside a branch no mipmap level is sure at the edge).
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
-  canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
-  computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
+  canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card,
+  a phone's too (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
   (`tools/bake/ortho-ktx2.mjs`). A model's pictures: one 2048 body picture and small ones (the car skill), the body's packed
   beside the GLB (`node tools/bake/car-ktx2.mjs public/models/<car>.glb`; light-lint fails a GLB without it or changed since).
 - Geometry: one merged piece or one piece of copies for many things (`Parts`, `p.box(...)`, InstancedMesh), never a mesh
@@ -699,8 +699,10 @@ enough to make that happen at DRIVE.
   left, the card's pictures 498 to 347 MB as the check counts them, which takes every picture at 4 bytes a pixel, so
   the card's true saving is more). A page is read off its canvas a strip a step, packed while the walls' shapes are
   made, and waited for with `yield 'wait'`; its height is rounded to 64 so its mipmaps go down (a compressed level is
-  a multiple of 4 on both sides). A phone and a card without `WEBGL_compressed_texture_s3tc_srgb` keep the canvases.
-  `?packfront=0` the canvases. Another atlas of painted pages built in the queue can go the same way (`packPage`).
+  a multiple of 4 on both sides). A phone's card reads no BC1, so its pages are ETC2 since 23 Dec 2026
+  (`src/world/etc2.js`; 27 MB less on its card in Pärnu's old town, and nothing of them has to rest). A machine that reads both takes BC1:
+  `?packkind=etc2` shows what a phone gets. Both kinds hand the colour a block misses on to its neighbours, or smooth plaster, whose
+  shades are finer than five bits a colour, comes out in pink and blue patches a metre wide. `?packfront=0` the canvases. Another atlas of painted pages built in the queue can go the same way (`packPage`).
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
   A program once made is kept for the page's life (`pinPrograms` in `src/main.js`, `?pinprogs=0`; the night of 17 Dec
   2026, Martin's Xiaomi: "12 building" hitches in the first 30 s after a start): three.js let a program go with the last
@@ -1863,6 +1865,19 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
     lists it shares gives its own box in `geometry.userData.box` (a house square's cells: the rows behind the street are left out).
   - Something read off a car's body picture on the page takes `map.userData.small` (512 px, kept on computers; `glbbody.js`): the
     picture itself is packed for the card, and from 17 to 22 Dec no parked M3 or Carrera GT was built because of it.
+  And of ten ideas after it (Martin, 23 Dec 2026: "Do 1 2 3 4 5 6 7 8 10"):
+  - A compact place off in a corner of the map goes with its group once the car is 2 km off and comes back at 1.6 (`src/world/farplace.js`,
+    phones; `?farplace=0`): the Audru circuit, 25 MB of a phone's memory in the town. Its physics stay; `cardOnly`'s let-go lists are
+    kept packed aside (`keepAside`) so the shapes can be sent again.
+  - Your own car on phones and on a computer's lower rungs is drawn from a third of its triangles (`src/cars/carlight.js`; `?carlight=0`/`1`; the M3
+    53 to 15 thousand), as other players' past 25 m are and every car's shadow. All by `lighten` (`src/cars/lighten.js`), which thins a shape
+    whose corners each stand alone (a kit's flat triangles), keeping points, normals and pictures: the way to make any far form.
+  - A square's props are in the order of 160 m cells and drawn so near the car (`props.js` through `housecells.js`), and a forged piece of over 6
+    thousand triangles is cut in parts of 4 thousand, under 45 m, sharing its lists (`cutUp` in `src/world/forge.js`; `?forgecut=0`): what is behind
+    the car or a house is left out.
+  - The house parts' heavy units have a far form past 80 m, a phone's 45 (`tools/tartu/partsfar.mjs` after every bake of `houseparts`, Hämeenlinna's
+    too: `<that>-far.bin`, which is left alone if it was made from another bake; `?farparts=0`).
+  - On the lowest level a frame in Pärnu draws a fifth to a quarter fewer triangles for it (293 to 226 thousand in the old town, 250 to 188 in Mai).
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
@@ -2039,14 +2054,16 @@ asks that, and a plain Pärnu page asks for none of its files.
 - What grows (`src/world/prn/greens.js`; `?greens=0`): 20 plants made leaf by leaf in Blender (`tools/prn/blender/greens.py`, one picture
   `bake/greens.webp` with its own smaller copies under it), as three pieces of copies near the car filled again in the queue every 7 m: borders and
   low hedges along the houses' own walls, shrubs in the yards, the gardens' measured hedges, reeds, dunes, meadows by the land's kinds
-  (`greens.bin`, 4 m a cell, `tools/prn/greens_zones.py`), petunias on the old town's lamp posts. Only for the eye, nothing of it is met. A new
+  (4 m a cell, `tools/prn/greens_zones.py`), petunias on the old town's lamp posts. Only for the eye, nothing of it is met. A new
   kind of plant is a cell there and a line in `PLANT`; a flower is painted `KEY` magenta and gets its colour a copy. The beach is sand in the
   ground's program (`gSand`), and a lawn only faintly green in the photo is lawn where the map has grass.
-- The gardens' fences and hedges stand where and as high as the Land Board's low laser flight has them (`tools/prn/yards.py` into `yards.bin`,
+- The gardens' fences and hedges stand where and as high as the Land Board's low laser flight has them (`tools/prn/yards.py`,
   124 km of fences and 64 of hedges; `src/world/prn/yards.js`; `?yards=0`): the flight says place, height and gates, never what a fence is made of, so that is
   picked a garden at a time in the tool. The panels and posts are Blender's (`tools/prn/blender/fences.py`) as copies near the car; netting and
   thin bars are one sheet with the wires in the program (`WEAVE` in partkit.js), or they would blink. A car knocks a panel over; only a road's guard rail holds
-  it. A fence built by hand after a photo gets its line in `BYHAND` there.
+  it. A fence built by hand after a photo gets its line in `BYHAND` there. Both tools' whole-town files stay in `tools/prn/town/`;
+  `tools/prn/greensquares.py` cuts them into a file a map square (`public/data/{prn,rpl}/green/`, `s.green` by Tallinn's `greenfile.js`), 8 MB less
+  on a phone: run it after either. `node tools/prn/yards-test.mjs`.
 - Pictures: `node tools/prn/blend-shots.mjs <dir> "q=fin=1" [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
   own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
 
@@ -2088,7 +2105,7 @@ of its files. How each tool works: `tools/tln/README.md`.
   by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
   `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
 - Its fences, hedges, flower beds and what grows between them are the base map's too (`tools/tln/green.py`, a file a map square on it as
-  `s.green`; `src/world/tln/greenfile.js`), set and planted by Pärnu's `yards.js` and `greens.js` with `TOWN.squares`: a change there is a change in
+  `s.green`; `src/world/tln/greenfile.js`), set and planted by Pärnu's `yards.js` and `greens.js` (`TOWN.cityMap` its own rules): a change there is a change in
   Pärnu and Rapla as well. None within 1.2 km of the two laps nor in a hand-made place.
 - What each metre of ground is comes from that map too (`tools/tln/cover.py`, `src/world/tln/coverfile.js`, a file a map square; `&cover=0`), for the
   eye and for the wheels: lawns are lawn whatever the air photo's colour, yards tarmac, paving stones, gravel or earth, painted into the square's

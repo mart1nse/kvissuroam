@@ -14,10 +14,10 @@ self.document = {
 
 const ready = import('./index.js').then(async (m) => ({ build: m.buildCarModel, setCity: m.setCarCity, setOffScan: m.setOffScan, ...(await import('./serial.js')) }));
 // (the parked cars' share: loaded only when one is asked for)
-let bake = null;
+let bake = null, lighter = null;
 
 self.onmessage = async (e) => {
-  const { id, key, opts, parked, thin } = e.data;
+  const { id, key, opts, parked, thin, light } = e.data;
   // (the page's city, first of all: the bus's livery)
   if (id == null && e.data.city) { const r = await ready; r.setCity(e.data.city); r.setOffScan(e.data.offScan); return; }
   try {
@@ -28,6 +28,15 @@ self.onmessage = async (e) => {
       await B.simplifierReady();
       const idx = B.thin(thin.index, thin.vp, thin.target);
       self.postMessage({ id, key, data: idx }, idx.buffer === thin.index.buffer ? [] : [idx.buffer]);
+      return;
+    }
+    if (light) {
+      // a lighter list of triangles over a piece's own corners (src/cars/lighten.js)
+      lighter ||= import('../lighten.js');
+      const L = await lighter;
+      await L.lightenReady();
+      const idx = L.lighten(light);
+      self.postMessage({ id, key, data: idx }, [idx.buffer]);
       return;
     }
     const { build, serializeCar } = await ready;

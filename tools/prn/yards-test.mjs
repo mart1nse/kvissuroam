@@ -22,9 +22,9 @@ const go = async (x, z) => {
 };
 // the longest line of a kind within r of a place: its middle and its way
 const line = (kind, x, z, r, least) => p.evaluate(async ([kind, x, z, r, least]) => {
-  const { yardLines, posts } = await import('/src/world/prn/yards.js'), w = __game.world;
+  const { posts } = await import('/src/world/prn/yards.js'), w = __game.world;
   let best = null;
-  for (const L of await yardLines()) {
+  for (const L of [...w.sectors.values()].flatMap((s) => s.green?.lines ?? [])) {
     if (L.kind !== kind) continue;
     const q = posts(L.p), m = q[q.length >> 1], n = q[(q.length >> 1) + 1];
     if (!n || Math.hypot(m[0] - x, m[1] - z) > r || q.length < least) continue;
@@ -54,7 +54,11 @@ say(Object.values(parts).reduce((a, c) => a + c, 0) > 100, `parts set down: ${JS
 const L = await line(0, 3416, 3216, 90, 6);
 if (L) { const r = await drive(L); say(r.down > 0 && r.past > 3, `through a picket fence: ${r.down} pieces knocked over, ${r.past.toFixed(1)} m past it at ${(r.v * 3.6).toFixed(0)} km/h`); } else say(false, 'no picket fence found there');
 // (the guard rails with the most open ground before them, tried until one can be driven at)
-const far = await p.evaluate(async () => { const { yardLines } = await import('/src/world/prn/yards.js'); return (await yardLines()).filter((L) => L.kind === 6 && L.p.length > 11).map((L) => { const k = Math.floor(L.p.length / 6) * 3; return [L.p[k], L.p[k + 1], L.p.length]; }).sort((a, b) => b[2] - a[2]).slice(0, 14); });
+const far = await p.evaluate(async () => {
+  const { read, unpacked } = await import('/src/world/tln/greenfile.js'), at = '/data/prn/green/', { files } = await (await fetch(`${at}list.json`)).json();
+  const all = await Promise.all(files.map(async (k) => read(await unpacked(await (await fetch(`${at}${k}.bin`)).arrayBuffer()), 0, 0).lines));
+  return all.flat().filter((L) => L.kind === 6 && L.p.length > 11).map((L) => { const k = Math.floor(L.p.length / 6) * 3; return [L.p[k], L.p[k + 1], L.p.length]; }).sort((a, b) => b[2] - a[2]).slice(0, 14);
+});
 let held = null;
 for (const [x, z] of far) {
   await go(x, z);

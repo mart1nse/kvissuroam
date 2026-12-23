@@ -1,11 +1,12 @@
-// What grows and what fences it in, in Tallinn, as the city's base map has it (tools/tln/green.py; behind ?fin=1): a map square's
-// own file, asked for with the square and kept on it (s.green) while it is loaded, for the plants (src/world/prn/greens.js) and
-// the gardens' fences (src/world/prn/yards.js), which read Pärnu's and Rapla's from one file for the whole town. A square within 1.2 km
-// of a race track has none, so a lap asks for nothing of it.
+// What grows and what fences it in, in Tallinn, Pärnu and Rapla (behind ?fin=1): a map square's own file, asked for with the square and
+// kept on it (s.green) while it is loaded, for the plants (src/world/prn/greens.js) and the gardens' fences (src/world/prn/yards.js).
+// Tallinn's as the city's base map has it (tools/tln/green.py): a square within 1.2 km of a race track has none, so a lap asks for
+// nothing of it. Pärnu's and Rapla's as the laser flight has the fences (tools/prn/greensquares.py; Martin, 23 Dec 2026: one file for the
+// whole town was some 10 MB of a phone's page): a line that runs through several squares is whole in each.
 //   s.green = { v: the land's kinds, a byte in 4 m; lines: [{ kind, x: its colour or width, p: x, z, height ... }]; bushes: x, z, height, leafy
 //   ...; beds: [{ look, p: x, z ..., rows: ax, az, bx, bz ... }] }; a square past the city's own map has EMPTY: gardens at its houses only,
 //   one by a race track null, and one whose file is on its way undefined
-import { DATA, TLN_PREVIEW } from '../../city.js';
+import { DATA, TOWN_GREEN } from '../../city.js';
 
 export const CELLS = 160;                        // (of 4 m, a square's side)
 const S = 640, FROM = -800;
@@ -36,10 +37,18 @@ function rowsOf(p) {
   return Float32Array.from(out);
 }
 
-function read(buf, x0, z0) {
+// (x0, z0: the square's corner; exported for tools/prn/yards-test.mjs)
+export function read(buf, x0, z0) {
   const dv = new DataView(buf), nl = dv.getUint16(0, true), nb = dv.getUint16(2, true), nf = dv.getUint16(4, true), lines = [], bushes = new Float32Array(nb * 4), beds = [];
   let o = 8 + CELLS * CELLS;
-  for (let k = 0; k < nl; k++) {
+  // (Pärnu's and Rapla's: each point with its own height, the line's place in the whole map's centimetres)
+  if (dv.getUint16(6, true) === 1) for (let k = 0; k < nl; k++) {
+    let x = dv.getInt32(o, true), z = dv.getInt32(o + 4, true);
+    const n = dv.getUint16(o + 8, true), p = new Float32Array(n * 3), l = { kind: dv.getUint8(o + 10), x: dv.getUint8(o + 11), p };
+    o += 12;
+    for (let i = 0; i < n; i++, o += 5) { x += dv.getInt16(o, true); z += dv.getInt16(o + 2, true); p[i * 3] = x / 100; p[i * 3 + 1] = z / 100; p[i * 3 + 2] = dv.getUint8(o + 4) / 50; }
+    lines.push(l);
+  } else for (let k = 0; k < nl; k++) {
     const n = dv.getUint8(o + 2), h = dv.getUint8(o + 3) / 50, p = new Float32Array(n * 3), l = { kind: dv.getUint8(o), x: dv.getUint8(o + 1), p };
     o += 4;
     for (let i = 0; i < n; i++, o += 4) { p[i * 3] = x0 + dv.getUint16(o, true) / 100; p[i * 3 + 1] = z0 + dv.getUint16(o + 2, true) / 100; p[i * 3 + 2] = h; }
@@ -55,6 +64,12 @@ function read(buf, x0, z0) {
   return { v: new Uint8Array(buf, 8, CELLS * CELLS), lines, bushes, beds };
 }
 
+export function unpacked(buf) {
+  const top = new Uint8Array(buf, 0, 2);
+  if (top[0] !== 0x1f || top[1] !== 0x8b) return buf;                       // (the server unpacked it)
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
 let list = null;
 async function ask(s) {
   const key = `${s.sx}_${s.sz}`;
@@ -63,17 +78,14 @@ async function ask(s) {
   if (!HAS.has(key)) { s.green = BARE.has(key) ? EMPTY : null; return null; }
   return fetch(`${DATA}green/${key}.bin`).then(async (r) => {
     if (!r.ok) throw new Error(r.status);
-    let buf = await r.arrayBuffer();
-    const top = new Uint8Array(buf, 0, 2);
-    if (top[0] === 0x1f && top[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();    // (else the server unpacked it)
-    s.green = read(buf, FROM + s.sx * S, FROM + s.sz * S);
+    s.green = read(await unpacked(await r.arrayBuffer()), FROM + s.sx * S, FROM + s.sz * S);
   }).catch((err) => { console.warn(`gardens ${key}: ${err.message}`); s.green = EMPTY; });
 }
 
 // Asked for from here on with every square that has one, a square not ready before it is in; those there already get theirs now
 let asked = false;
 export function greenSquares(world) {
-  if (asked || !TLN_PREVIEW) return;
+  if (asked || !TOWN_GREEN) return;
   asked = true;
   list = fetch(`${DATA}green/list.json`).then((r) => r.json()).then((l) => { for (const k of l.files) HAS.add(k); for (const k of l.bare) BARE.add(k); }).catch((err) => console.warn(`gardens: ${err.message}`));
   world.onSectorAsk(ask);

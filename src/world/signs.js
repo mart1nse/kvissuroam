@@ -141,7 +141,7 @@ function drawLogo(c, x, y, s, logo) {
 }
 
 export function createSigns(world) {
-  ROW = Math.round(80 * paintScale()); ATLAS_W = Math.round(1024 * paintScale());
+  ROW = Math.round(80 * paintScale()); ATLAS_W = Math.round(16 * paintScale()) * 64;   // (a width that can be packed for the card: src/world/packfront.js)
   let data = null;
   const waiting = [];
   const boxMat = new THREE.MeshLambertMaterial({ color: 0x2a2730 });

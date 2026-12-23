@@ -89,6 +89,84 @@ function* faceUV(g, groups) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
+// A piece that reaches far (a bridge with its approaches, a street's fences) is drawn in parts (Martin, 23 Dec 2026, of ten ideas for
+// Pärnu: "Do 1 2 3 4 5 6 7 8 10"): its list of triangles is sorted into places that lie together, halved along the longer way
+// until each is small or short, and the mesh has a child for each that draws its own stretch of the one list on the one set of
+// buffers, with its own bounds. So what is behind the camera, or behind a house (src/occlude.js), is left out.
+const PART = 4000, SHORT = 45, WORTH = 6000;                 // (triangles a part has at most, or m it reaches; a piece under WORTH stays whole)
+const CUT = new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('forgecut') !== '0';
+function halve(X, Z, T, lo, hi) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, sx = 0, sz = 0;
+  for (let i = lo; i < hi; i++) { const t = T[i], x = X[t], z = Z[t]; sx += x; sz += z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  if (hi - lo <= PART || Math.max(x1 - x0, z1 - z0) < SHORT) return 0;
+  const by = x1 - x0 > z1 - z0 ? X : Z, at = (by === X ? sx : sz) / (hi - lo);
+  let a = lo, b = hi - 1;
+  while (a <= b) { if (by[T[a]] < at) a++; else { const t = T[a]; T[a] = T[b]; T[b--] = t; } }
+  return a > lo && a < hi ? a : 0;
+}
+function middles(P, I, X, Z) { for (let t = 0, i = 0; t < X.length; t++, i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; X[t] = (P[a] + P[b] + P[c]) / 3; Z[t] = (P[a + 2] + P[b + 2] + P[c + 2]) / 3; } }
+function boundsOf(P, I, i0, i1) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = i0; i < i1; i++) { const v = I[i] * 3; for (let k = 0; k < 3; k++) { const q = P[v + k]; if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; } }
+  return new THREE.Box3(new THREE.Vector3(...lo), new THREE.Vector3(...hi));
+}
+// (the triangles of T[lo, hi) into the new list from index k, by the material each is drawn with; its stretches: [material, first index, how many])
+function lay(I, T, lo, hi, kind, kinds, out, k) {
+  const runs = [];
+  for (let m = 0; m < kinds; m++) {
+    const k0 = k;
+    for (let i = lo; i < hi; i++) { const t = T[i]; if (kind && kind[t] !== m) continue; out[k++] = I[t * 3]; out[k++] = I[t * 3 + 1]; out[k++] = I[t * 3 + 2]; }
+    if (k > k0) runs.push([m, k0, k - k0]);
+  }
+  return runs;
+}
+function* cutUp(g) {
+  const P = g.attributes.position.array, I = g.index.array, n = I.length / 3, X = new Float32Array(n), Z = new Float32Array(n), T = Uint32Array.from({ length: n }, (_, i) => i);
+  middles(P, I, X, Z);
+  const kinds = Math.max(1, g.groups.length), kind = kinds > 1 ? new Uint8Array(n) : null;
+  if (kind) for (const q of g.groups) kind.fill(q.materialIndex, q.start / 3, (q.start + q.count) / 3);
+  yield;
+  const parts = [], open = [[0, n]];
+  while (open.length) {
+    const [lo, hi] = open.pop(), at = halve(X, Z, T, lo, hi);
+    if (at) open.push([lo, at], [at, hi]); else parts.push([lo, hi]);
+    if (jobs.late()) yield;
+  }
+  if (parts.length < 2) return null;
+  const out = I.slice(), list = [];
+  let k = 0;
+  for (const [lo, hi] of parts) {
+    const runs = lay(I, T, lo, hi, kind, kinds, out, k);
+    list.push({ start: k, count: (hi - lo) * 3, runs, box: boundsOf(P, out, k, k + (hi - lo) * 3) });
+    k += (hi - lo) * 3;
+    if (jobs.late()) yield;
+  }
+  g.setIndex(new THREE.BufferAttribute(out, 1));
+  return list;
+}
+function hang(mesh, g, list) {
+  const kids = [];
+  for (const p of list) {
+    const q = new THREE.BufferGeometry();
+    for (const name in g.attributes) q.setAttribute(name, g.attributes[name]);
+    q.setIndex(g.index);
+    q.setDrawRange(p.start, p.count);
+    let mat = mesh.material;
+    if (Array.isArray(mat)) { if (p.runs.length > 1) for (const [m, start, count] of p.runs) q.addGroup(start, count, m); else mat = mat[p.runs[0][0]]; }
+    q.boundingBox = q.userData.box = p.box; q.boundingSphere = p.box.getBoundingSphere(new THREE.Sphere());
+    const c = new THREE.Mesh(q, mat);
+    c.matrixAutoUpdate = false; c.matrixWorld.copy(mesh.matrixWorld);
+    c.castShadow = mesh.castShadow; c.receiveShadow = mesh.receiveShadow; c.renderOrder = mesh.renderOrder; c.name = mesh.name;
+    if (mesh.userData.within) c.userData.within = mesh.userData.within;
+    c.userData.seen = true;                              // (its buffers and program are on the card: a look aside may show it, src/still.js)
+    kids.push(c);
+  }
+  // (the piece itself draws nothing now; it stays what its place knows, and what lets the buffers go)
+  g.clearGroups(); g.setDrawRange(0, 0); mesh.userData.noOcc = true;
+  g.addEventListener('dispose', () => { for (const c of kids) { c.removeFromParent(); c.geometry.dispose(); } });
+  warm.outside(() => { for (const c of kids) mesh.add(c); });
+}
+
 function swap(mesh, plain, buf, key) {
   return function* () {
     const same = () => mesh.geometry === plain && !!mesh.parent && !plain.attributes.position.version && plain.attributes.position.usage === THREE.StaticDrawUsage;
@@ -118,6 +196,8 @@ function swap(mesh, plain, buf, key) {
       if (mat.length === 1) mat = mat[0]; else head.groups.forEach(([, start, count], j) => g.addGroup(start, count, j));
       yield;
     }
+    const parts = CUT && head.indices >= WORTH * 3 && !mesh.children.length ? yield* cutUp(g) : null;
+    if (parts && Array.isArray(mat)) { g.clearGroups(); for (const p of parts) for (const [m, start, count] of p.runs) g.addGroup(start, count, m); }
     cardOnly(g);                                              // (a phone's page lets its own copy go: 15 MB along the Toomemägi lap)
     g.computeBoundingSphere(); g.computeBoundingBox();
     // its buffers go to the card with a stand-in nobody sees, then the mesh changes shape within a frame
@@ -130,6 +210,7 @@ function swap(mesh, plain, buf, key) {
     ahead.removeFromParent();
     if (!same()) { forged.left.push(key); g.dispose(); return; }
     mesh.geometry = g; mesh.material = mat; mesh.userData.forged = key;
+    if (parts) hang(mesh, g, parts);
     plain.dispose();
     forged.swapped++;
   };

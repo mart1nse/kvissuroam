@@ -4,7 +4,7 @@
 // all of them: the sun's shadow box, 140 m wide, up to 123 thousand, one look of the car's mirror up to 300 (Pärnu, 22 Dec
 // 2026). So the list of triangles is written by cells of 160 m, four cells that lie together after one another, and a square
 // near the car is drawn as those cells, each with its own bounds, on the same buffers (`nearer`, below); one further off
-// stays the one piece it was. A quarter with few houses stays whole.
+// stays the one piece it was. A quarter with few houses stays whole. A square's posts, lamps and signs go the same way (props.js).
 import * as THREE from 'three';
 import { warm } from '../warm.js';
 

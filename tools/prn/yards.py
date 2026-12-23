@@ -2,7 +2,7 @@
 greenery aswell, make it rich").
 
     python tools/prn/yards.py lines <dir of *_madal.laz> [sheet ...]      # two minutes a 1 km sheet: OUT/yards_<sheet>.npz
-    python tools/prn/yards.py write                                       # public/data/prn/yards.bin from all of them
+    python tools/prn/yards.py write                                       # tools/prn/town/<city>-yards.bin from all of them, and the squares' files (greensquares.py)
     (Rapla's the same with CITY=rapla and the 2021 flight, tools/rpl/README.md)
 
 The map had none: its bake looks for them only round Tartu. The Land Board's low flight of 2023 (`<sheet>_2023_madal.laz`, some
@@ -11,8 +11,8 @@ its top between knee and head height, some four a metre, and a hedge as a wider 
 point, traced both ways from there and its line laid through the points round it, till they end: so a fence stands where it
 stands, as high as it is, and has its gate where the row has a gap. The flight's own classes only cut at 1.5 m over the ground.
 What a fence is made of the flight cannot say, so that is picked here, one kind and colour for a run of fences that join (a
-garden's), by its height and by the land it stands on (greens.bin: a home, a park, a works' yard), as Pärnu's gardens have them.
-Writes yards.bin, gzip: 'PYD1', count; a line: Int32 x, z (cm), Uint16 points, Uint8 kind (KINDS; 9 a hedge), Uint8 its colour
+garden's), by its height and by the land it stands on (greens_zones.py: a home, a park, a works' yard), as Pärnu's gardens have them.
+Writes the town's file, gzip: 'PYD1', count; a line: Int32 x, z (cm), Uint16 points, Uint8 kind (KINDS; 9 a hedge), Uint8 its colour
 (COLOURS) or the hedge's width (2 cm); a point: Int16 dx, dz (cm from the last), Uint8 height (cm / 2).
 """
 import glob
@@ -31,6 +31,7 @@ OUT = os.environ.get('OUT', '/tmp/yards')
 os.environ.setdefault('CITY', 'parnu')
 sys.path.insert(0, os.path.join(HERE, '..', 'tartu'))
 import frame                                                  # noqa: E402
+from greensquares import CITY, TOWN, cut                     # noqa: E402
 E0, N0 = frame.E0, frame.N0
 G = 0.25                                                      # a cell of the grids, m
 
@@ -243,7 +244,7 @@ def thinned(L, plan, tall):
 
 
 def write(_):
-    raw = gzip.decompress(open(os.path.join(frame.DATA, 'greens.bin'), 'rb').read())
+    raw = gzip.decompress(open(os.path.join(TOWN, f'{CITY}-greens.bin'), 'rb').read())
     X0, Z0 = frame.GREEN[:2]
     w, h = struct.unpack('<2H', raw[:4])
     zone = np.frombuffer(raw[4:], 'uint8').reshape(h, w)
@@ -326,10 +327,11 @@ def write(_):
         # (a hedge's half width is its points' spread: some 1.7 of it to each side)
         L = L.copy(); L[:, 2] = ndimage.uniform_filter1d(L[:, 2], 5, mode='nearest')
         line(thinned(L[:, :3], 0.15, 0.2), HEDGE, int(min(255, max(25, np.median(L[:, 3]) * 3.4 * 50))))
-    to = os.path.join(frame.DATA, 'yards.bin')
+    to = os.path.join(TOWN, f'{CITY}-yards.bin')
     data = gzip.compress(b'PYD1' + struct.pack('<I', count) + bytes(out), 9, mtime=0)
     open(to, 'wb').write(data)
     print(len(data) // 1024, 'KB;', {k: (a, round(b), c) for k, (a, b, c) in sorted(sums.items())}, '(lines, metres, points)')
+    cut()
 
 
 if __name__ == '__main__':

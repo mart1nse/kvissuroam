@@ -16,7 +16,16 @@ import * as THREE from 'three';
 
 let on = false;
 export function setCardOnly(v) { on = !!v && new URLSearchParams(location.search).get('cardonly') !== '0'; }
-function letGo() { this.array = null; }
+// (a place that rests while the car is far, src/world/farplace.js, puts the numbers aside as they go: a Blob, which the
+// browser keeps outside the page's memory, to have something to send the card again)
+const aside = new WeakMap();                     // list -> { of: its kind, blob }
+export function keepAside(geo) { for (const a of [...Object.values(geo.attributes), geo.index]) { const l = a && (a.isInterleavedBufferAttribute ? a.data : a); if (l && !aside.has(l)) aside.set(l, { of: null, blob: null }); } }
+export const asideOf = (l) => aside.get(l);
+export function letGo() {
+  const k = aside.get(this);
+  if (k && k.blob === null && this.array) { k.of = this.array.constructor; k.blob = new Blob([this.array]); }
+  this.array = null;
+}
 // (index false: its triangle list is shared with other models and stays)
 export function cardOnly(geo, { index = true } = {}) {
   if (!on || !geo?.attributes?.position) return geo;

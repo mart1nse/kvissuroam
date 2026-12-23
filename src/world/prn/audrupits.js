@@ -15,6 +15,7 @@
 // The red goes through the pastel paint like every place's (src/world/pastel.js). Built through the work queue in a few steps when the car comes within 700 m (it starts
 // 270 m away, under GETTING READY), one small atlas and one mesh of plain colours.
 import * as THREE from 'three';
+import { farPlace } from '../farplace.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours, leafyPlants } from '../streetkit.js';
@@ -465,7 +466,7 @@ export function createAudruPits(scene, world, { shadows = true, shine = false } 
     update(car) {
       if (built || !car || Math.hypot(car.x - AT[0], car.z - AT[1]) > NEAR || !world.ready(...AT)) return;
       built = true;
-      const group = still(new THREE.Group());
+      const group = farPlace(still(new THREE.Group()));
       group.name = 'audru pits';
       scene.add(group);
       jobs.add(function* () { yield* build(world, group, shadows, shine); }, 'audru pits');

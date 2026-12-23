@@ -189,6 +189,15 @@ line and again before the PR. The sections under it say why and how; this is wha
   - The woods' long shadows as one picture (`clearshade.js`) are Ahvenisto's too (0.4 m a pixel over 800 m; `?treepic=0`), phones with them: a map square's
     trees are drawn over what is there as it comes, all of them in one drawing. Another lap wants `TREE_PIC`, its middle, width and pixels in main.js, and a
     place among the ground program's 16 pictures (it takes the driven picture's).
+  - Photos small first, then sharp: the far ground starts with `overview-s.jpg` (a megapixel, 120 to 300 KB where the JPG was 1 to 4 MB; `?farsmall=0`), which is
+    all a phone needs, and a computer gets the packed 4096 one once its loading bar is done (`farPhoto` in `src/world/terrain.js`). After any change to a city's
+    `overview.jpg`: `python3 tools/bake/overview-small.py`. The coarse ground's heights go packed too (`coarse.kvc`, made by the build as `vectors.kvv`: nothing to do).
+    On a slow line (a photo asked for and not there after 0.9 s) a tile near the car is drawn with its own roads, kerbs and grass over the far photo and takes its
+    photo when it comes (`early`; `?earlyground=0`), and GETTING READY and DRIVE's bar do not wait for it.
+  - The ground's program asks nothing a pixel is too big to show (`farFade(m)`, `gM` there; `?farground=0`): a read whose grains all fall into one pixel gives the
+    picture's mean, so the mean stands there. The fine reads on tarmac (6, 16 a metre) go some 10 m from the car. A new fine read there goes inside
+    `if (w > 0.0) v = mix(mean, read, w)` with `w = farFade(a quarter of its period)`. What few pixels need is asked at the corners first (`vCloud`: whether a cloud's
+    shadow may be near). The ground is a sixth lighter for the card at Ahvenisto and Toomemägi, the same picture (under 0.15 of 255 in every city).
 - Not yet done, the next for whoever is near them: 8 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are

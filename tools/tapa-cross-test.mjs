@@ -5,12 +5,16 @@
 //  - its button puts the car on the start straight on gravel tyres, its panel up; H comes back there;
 //  - the course: clay (gravel to a wheel) from border to border, nothing solid on it, no tyre lying over a border;
 //  - the tyres along it give when a car drives into them, and stand where they were after the garage;
-//  - a bot's laps through the lap's clock and rules go to Tallinn's room (a Lobby over node:sqlite) with their split times
-//    and tyres, the record's drive passes the room's gates, car check and course rules, the board has its tab with them;
-//  - a lap under the least believed is refused.
-// Ends with exit code 1 when one does not hold.
+//  - it is for practice (Martin, 24 Dec 2026: "remove autocross from the garage menu as a separate track. keep the timing,
+//    but show that it is practice mode and do not save lap times as of yet"; TAPA_PRACTICE in src/race/tapapractice.js):
+//    no card in the garage, DRIVE there goes back to it, the panel says PRACTICE, a bot's laps are timed and neither
+//    posted nor kept in the browser, no TAPA tab, and Tallinn's room (a Lobby over node:sqlite) keeps none posted by hand;
+//  - its rules on the page: four wheels half a metre past the edge cost seconds, the wrong way is told and ends the lap,
+//    a corner skipped ends it (all of them, without a page: node tools/tapa-cuts-test.mjs);
+//  - the minimap has the ring on it;
 //  - every way out (the other tracks' buttons, H) ends a lap that is on.
-//   vite dev server on :5198 (PORT=...), then node tools/tapa-cross-test.mjs        (about 5 minutes; `laps`: the bot's laps alone, 3)
+// Ends with exit code 1 when one does not hold.
+//   vite dev server on :5198 (PORT=...), then node tools/tapa-cross-test.mjs [part=course|ways|laps]        (about 6 minutes, a part 2)
 import { register, createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
@@ -24,8 +28,9 @@ export async function load(u, c, n) {
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = process.env.PORT || 5198, root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { Lobby } = await import(root + '/worker/index.js');
-const { TAPA_RX: R, TAPA_LAP_MIN } = await import(root + '/src/race/taparules.js');
-const LAPS_ONLY = process.argv.includes('laps');
+const { TAPA_RX: R } = await import(root + '/src/race/taparules.js');
+const { TAPA_PRACTICE } = await import(root + '/src/race/tapapractice.js');
+const part = (process.argv.find((a) => a.startsWith('part=')) || '').slice(5), does = (n) => !part || part === n;
 let fails = 0;
 const check = (ok, what, d = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${d ? `  (${d})` : ''}`); };
 
@@ -39,22 +44,17 @@ const L = new Lobby({ id: idOf('tallinn'), storage: { sql, setAlarm: () => Promi
 check(L.city === 'tallinn', 'Tallinn\'s room knows its city', L.city);
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const posted = [], replays = [], answers = [], errs = [];
+const posted = [], errs = [];
 async function open(q) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), asked = [];
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('kvissuroam.name', 'Martin'); sessionStorage.setItem('seeded', '1'); } });
   await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
   await ctx.route('**/api/**', async (r) => {
     const u = new URL(r.request().url()), at = u.pathname, post = r.request().method() === 'POST', here = u.searchParams.get('city') === 'tallinn';
-    if (at === '/api/lap') posted.push(...(r.request().postDataJSON()?.laps || []));
-    if (at === '/api/replay' && post) replays.push(r.request().postDataJSON());
-    // (a ticket from ten minutes back, signed by the room: the bot drives its laps in a few seconds of the clock)
-    if (at === '/api/ticket' && here) { const body = `${(Date.now() - 600000).toString(36)}.0123456789abcdef`; return r.fulfill({ json: { key: `${body}.${await L.sign(body)}` } }); }
-    if (here && ['/api/board', '/api/top', '/api/lap', '/api/replay', '/api/mark'].includes(at)) {
-      const res = await L.fetch(new Request(`https://www.linnaring.com${at}${u.search}`, { method: post ? 'POST' : 'GET', body: post ? r.request().postData() : undefined, headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.1.2.3' } }));
-      const body = await res.text();
-      if (post) answers.push(`${at} ${res.status} ${body.slice(0, 200)}`);
-      return r.fulfill({ status: res.status, contentType: 'application/json', body });
+    if (['/api/lap', '/api/replay', '/api/mark', '/api/line'].includes(at) && post) posted.push(at);
+    if (here && ['/api/board', '/api/top'].includes(at)) {
+      const res = await L.fetch(new Request(`https://www.linnaring.com${at}${u.search}`, { headers: { 'cf-connecting-ip': '10.1.2.3' } }));
+      return r.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() });
     }
     if (at === '/api/name') return r.fulfill({ json: { name: 'Martin' } });
     return r.fulfill({ json: {} });
@@ -69,8 +69,10 @@ async function open(q) {
 }
 const buttons = (p) => p.evaluate(() => [...document.querySelectorAll('[data-act^="track-"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => `${e.dataset.act}:${e.textContent.trim()}`).join());
 
+check(TAPA_PRACTICE === true, 'the track is for practice');
+
 // ---- a plain page
-if (!LAPS_ONLY) {
+if (does('course')) {
   const { p, ctx, asked } = await open('');
   const o = await p.evaluate(() => ({ place: !!__game.tapaCross(), rx: !!__game.rx }));
   check(!o.place && !o.rx && !/track-rx/.test(await buttons(p)), 'a plain Tallinn page has no button, place or lap of it', await buttons(p));
@@ -95,6 +97,7 @@ const h = await p.evaluate(() => [__game.car.x, __game.car.z]);
 check(back && Math.hypot(h[0] - R.spawnPose().x, h[1] - R.spawnPose().z) < 1.5, 'H from the far side of the lap comes back there', h.map((v) => v.toFixed(1)).join(', '));
 
 // ---- the course: its ground, what stands on it, the tyres beside it
+if (does('course')) {
 const c = await p.evaluate(async () => {
   const { TAPA_RX: Q } = await import('/src/race/taparules.js'), w = __game.world, P = Q.P, N = Q.N, o = { off: [], on: [], tyres: 0 };
   for (let q = 0; q < N; q += 300) await w.loadAround(P[q][0], P[q][1], 500);
@@ -133,10 +136,59 @@ const push = await p.evaluate(async () => {
 });
 check(push.n >= 1, 'a car at 50 km/h shoves the tyres it hits', `${push.n} moved, the car at ${(push.v * 3.6).toFixed(0)} km/h after`);
 check(push.left === 0, 'the garage stands them where they were', `${push.left} still moved, ${push.mode}`);
-if (push.mode !== 'drive') { await p.keyboard.press('g'); await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 30000 }).catch(() => {}); }
+}
+
+// ---- practice: no card of its own in the garage, and DRIVE there comes back to it
+if (does('course')) {
+  if (await p.evaluate(() => __game.mode === 'drive')) await p.keyboard.press('g');
+  await p.waitForFunction(() => __game.mode !== 'drive', null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const g = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#trackpick [data-track]')].map((e) => `${e.dataset.track}${e.classList.contains('on') ? '*' : ''}`).join(), all: document.querySelector('#trackpick')?.innerText || '', drive: document.querySelector('#drive')?.innerText || '' }));
+  check(g.all && !/TAPA|AUTOCROSS/.test(g.all) && /PIRITA/.test(g.all), 'no card of it in the garage', g.all.replace(/\s+/g, ' ').slice(0, 90));
+  check(!/\*/.test(g.cards) && /TAPA AUTOCROSS/.test(g.drive), 'from there no card is lit and DRIVE says where it goes', `${g.cards} | ${g.drive.replace(/\s+/g, ' ')}`);
+  await p.keyboard.press('g'); await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 60000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const at = await p.evaluate(() => ({ on: __game.rx.on, mode: __game.mode }));
+  check(at.on && at.mode === 'drive', 'and DRIVE comes back to it', `${at.mode}, the lap's ground ${at.on ? 'under the car' : 'NOT under it'}`);
+}
+
+// ---- the rules on the page, a drive laid by hand through the lap's clock (metres along the lap, metres off its middle)
+if (does('laps')) {
+  const o = await p.evaluate(async () => {
+    const { TAPA_RX: Q } = await import('/src/race/taparules.js'), g = __game, rx = g.rx, N = Q.N, was = g.car, car = Object.create(was);      // (a car of the test's own: the game's stands where it is)
+    let t = was.time;
+    const msg = () => document.querySelector('#rxlap .msg').textContent, out = {};
+    const go = (i, m, s = 1) => { const k = ((i % N) + N) % N; Object.assign(car, { x: Q.P[k][0] + Q.NX[k] * m, z: Q.P[k][1] + Q.NZ[k] * m, yaw: Math.atan2(-Q.NZ[k] * s, -Q.NX[k] * s), time: t += 0.05 }); rx.update(car, car.spec.id, car.spec.short, 'kb'); };
+    const from = () => { rx.teleported(); for (let i = Q.FINISH_I - 12; i < Q.FINISH_I + 230; i++) go(i, 0); return rx.running; };
+    const F = Q.FINISH_I + 230, W = 0.8;                                       // (W: half a car and a little: the wheel nearest the track is this much nearer)
+    out.ran = from();
+    for (let i = F; i < F + 20; i++) go(i, Q.WL[i] + W + 0.3); out.free = msg();
+    for (let i = F + 20; i < F + 30; i++) go(i, 0);
+    for (let i = F + 30; i < F + 50; i++) go(i, Q.WL[i] + W + 0.9); out.two = msg();
+    from();
+    for (let i = F; i < F + 20; i++) go(i, Q.WL[i] + W + 1.9); out.five = msg();
+    from();
+    for (let i = F; i > F - 30; i--) go(i, 0, -1); out.back = msg(); out.still = rx.running;
+    for (let i = F - 30; i > F - 60; i--) go(i, 0, -1); out.gone = !rx.running; out.cancel = msg();
+    from();
+    { const a = Q.P[F], b = Q.P[F + 200], n = 60; for (let k = 0; k <= n; k++) { Object.assign(car, { x: a[0] + (b[0] - a[0]) * k / n, z: a[1] + (b[1] - a[1]) * k / n, time: t += 0.05 }); rx.update(car, car.spec.id, car.spec.short, 'kb'); } for (let i = F + 200; i < F + 300; i++) go(i, 0); }
+    out.cut = !rx.running; out.cutSay = msg();
+    rx.teleported();
+    return out;
+  });
+  check(o.ran && !/LIMITS/.test(o.free), 'a car 0.3 m past the border is still on the track', o.free);
+  check(/TRACK LIMITS · \+2 S/.test(o.two), '0.9 m past it with all four wheels: 2 s', o.two);
+  check(/TRACK LIMITS · \+5 S/.test(o.five), '1.9 m past it: 5 s', o.five);
+  check(o.still && /WRONG WAY \d+ \/ 50 M/.test(o.back), '30 m back along the lap: told, the lap goes on', o.back);
+  check(o.gone && /WRONG WAY/.test(o.cancel), 'and past 50 m the lap is over', o.cancel);
+  check(o.cut, 'straight across to 200 m further on: the lap is over', o.cutSay);
+  // the minimap: the ring's colour round the car's place
+  const m = await p.evaluate(() => { const c = [...document.querySelectorAll('canvas')].find((e) => e.closest('#minimap') || e.id === 'minimap' || /mini/.test(e.className)); if (!c) return -1; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] > 190 && d[i + 1] < 90 && d[i + 2] > 130) n++; return n; });
+  check(m > 150, 'the minimap has the ring on it', `${m} pixels of its colour`);
+}
 
 // ---- every way out ends a lap that is on, and TAPA brings the car back
-if (!LAPS_ONLY) {
+if (does('ways')) {
   // (over the line at 50 km/h: the lap starts)
   const begin = async () => {
     await p.evaluate(async () => { const g = __game, { TAPA_RX: Q } = await import('/src/race/taparules.js'), i = Q.FINISH_I - 9, a = Q.P[i], b = Q.P[i + 4]; await g.world.loadAround(a[0], a[1], 300); g.place({ x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }); g.car.vx = 14; });
@@ -165,17 +217,18 @@ if (!LAPS_ONLY) {
   check(ran && !o.lap && o.on && o.far < 3, 'H in the middle of a lap: the lap ends, the car on the start straight', say(o));
 }
 
-// ---- a bot's laps
+// ---- a bot's laps: timed, shown, kept nowhere
+if (does('laps')) {
 await p.evaluate(async () => { const { TAPA_RX: Q } = await import('/src/race/taparules.js'); __game.place(Q.spawnPose()); });
 await p.waitForTimeout(1500);
 const lap = await p.evaluate(async () => {
   const { TAPA_RX: Q } = await import('/src/race/taparules.js'), g = __game, car = g.car, rx = g.rx, dt = 1 / 60, P = Q.P, N = Q.N, laps0 = rx.laps.length;
   const K = P.map((_, i) => { const a = P[(i - 6 + N) % N], m = P[i], d = P[(i + 6) % N]; let q = Math.atan2(d[1] - m[1], d[0] - m[0]) - Math.atan2(m[1] - a[1], m[0] - a[0]); while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI; return Math.abs(q) / 12; });
   let i = 0, on = false;
-  for (let k = 0; k < 330 / dt && rx.laps.length < laps0 + 2; k++) {
+  for (let k = 0; k < 420 / dt && rx.laps.length < laps0 + 2; k++) {
     const w = Q.where(car.x, car.z, on ? i : undefined); i = w.i; if (Math.abs(w.off) < 5 && i < 130) on = true;
-    let s = on ? 24 : 12; for (let j = 0; j < 100; j += 2) s = Math.min(s, Math.sqrt(2.6 / Math.max(K[(i + j) % N], 1e-3) + 2 * 2.6 * j));
-    const t = on ? P[(i + 4 + Math.round(Math.abs(car.vx) * 0.32)) % N] : P[104], slide = Math.hypot(car.vx, car.vy) > 4 ? Math.atan2(car.vy, Math.max(1, car.vx)) : 0;
+    let s = on ? 16 : 12; for (let j = 0; j < 100; j += 2) s = Math.min(s, Math.sqrt(1.9 / Math.max(K[(i + j) % N], 1e-3) + 2 * 2.2 * j));
+    const t = on ? P[(i + 4 + Math.round(Math.abs(car.vx) * 0.4)) % N] : P[104], slide = Math.hypot(car.vx, car.vy) > 4 ? Math.atan2(car.vy, Math.max(1, car.vx)) : 0;
     let d = Math.atan2(t[0] - car.x, -(t[1] - car.z)) - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     g.sim(dt, { up: Math.max(0, Math.min(1 - Math.min(0.85, Math.abs(slide) * 1.6), (s - car.vx) * 0.35)), down: car.vx > s + 1 ? Math.min(0.75, (car.vx - s) * 0.25) : 0, steer: Math.max(-1, Math.min(1, d * 1.5 + slide * 1.2 - (car.r || 0) * 0.12)) });
     rx.update(car, car.spec.id, car.spec.short, 'kb');
@@ -183,34 +236,20 @@ const lap = await p.evaluate(async () => {
   return rx.laps.slice(laps0);
 });
 check(lap.length >= 2, 'a bot\'s laps are timed', lap.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));
+const panel = await p.$eval('#rxlap', (e) => e.innerText.replace(/\s+/g, ' '));
+check(/PRACTICE · TIMES ARE NOT SAVED/.test(panel) && /THIS VISIT/.test(panel), 'the panel says it is practice and shows the visit\'s best', panel.slice(0, 120));
 await p.waitForTimeout(6000);
-const mine = posted.filter((l) => l.track === 'rx');
-check(mine.length >= 1 && mine.every((l) => l.cp === R.CPS.join(',') && l.splits?.length === 2 && l.k && l.ty === 'gravel'), 'sent to the server as track rx with split times, ticket and tyres', mine.map((l) => `${l.car} ${l.ms} cp ${l.cp} ${l.ty}`).join(' | '));
-const kept = () => db.prepare("SELECT name, car, ms, splits, cp, ty, hold FROM laps WHERE track = 'rx'").all();
-for (let t = 0; t < 60 && !replays.length; t++) await new Promise((r) => setTimeout(r, 250));
-await p.waitForTimeout(2500);
-const rep = answers.filter((a) => a.startsWith('/api/replay'));
-// (the room judges a drive in this order: its gates, crashes, the car, the course's own rules (worker/rxcheck.js), and last the lap's time by
-// the server's own clock, which the bot outruns: refused for that alone, all before it passed)
-check(replays.length >= 1 && rep.length >= 1 && rep.every((a) => /replay refused: clock/.test(a)), 'the record\'s drive passes the room\'s gates, car check and course rules (refused only for the clock, which the bot outruns)', rep.join(' | ') || 'none sent');
-if (mine.length) {
-  // (a refused lap is gone: the same lap put in the room's table by hand, for the board)
-  const l = mine[0], now = new Date().toISOString();
-  sql.exec("DELETE FROM laps WHERE track = 'rx'");
-  sql.exec('INSERT INTO laps (id, track, name, car, ms, at, day, splits, cp, inp, ty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', 901, 'rx', 'Martin', l.car, l.ms, now, now.slice(0, 10), JSON.stringify(l.splits), l.cp, 'kb', l.ty);
-  L.cache = L.rebuildBoard(); L.saveBoard();
-  const bd = await (await L.fetch(new Request('https://www.linnaring.com/api/board?city=tallinn', { headers: { 'cf-connecting-ip': '10.1.2.3' } }))).json();
-  check(bd.rx?.laps >= 1 && bd.rx.allTime?.length === 1, 'Tallinn\'s board has an rx part with it', JSON.stringify({ laps: bd.rx?.laps, best: bd.rx?.allTime?.[0]?.ms }));
-  const n0 = kept().length;
-  await L.fetch(new Request('https://www.linnaring.com/api/lap?city=tallinn', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.1.2.6' }, body: JSON.stringify({ laps: [{ ...l, ms: TAPA_LAP_MIN - 500, splits: [9000, 25000] }] }) }));
-  check(kept().length === n0, `a lap under ${TAPA_LAP_MIN / 1000} s is not kept`);
-  await p.evaluate(() => { __game.mp().refreshBoard?.(); __game.board().show(); });
-  await p.waitForSelector('#board [data-tab="rx"]', { timeout: 20000 }).catch(() => {});
-  const tabs = await p.$$eval('#board .btabs [data-tab]', (e) => e.map((x) => `${x.dataset.tab}:${x.querySelector('span').textContent.trim()}${x.classList.contains('on') ? '*' : ''}`));
-  check(/rx:TAPA\*/.test(tabs.join()), 'the board opens on the TAPA tab', tabs.join());
-  await p.waitForFunction(() => /LAP RECORD/.test(document.querySelector('#board')?.innerText || ''), null, { timeout: 15000 }).catch(() => {});
-  const head = await p.$eval('#board h2', (e) => e.textContent).catch(() => ''), txt = await p.$eval('#board', (e) => e.innerText).catch(() => '');
-  check(/TAPA/.test(head) && /Martin/.test(txt) && /LAP RECORD/.test(txt), 'its table has the lap under the player\'s name', head);
+const store = await p.evaluate(() => Object.keys(localStorage).filter((k) => /rxLaps/.test(k) || /"rx"/.test(localStorage.getItem(k) || '')));
+check(!posted.length && !store.length, 'nothing of them is posted or kept in the browser', [...posted, ...store].join(', '));
+await p.evaluate(() => { __game.mp().refreshBoard?.(); __game.board().show(); });
+await p.waitForSelector('#board .btabs [data-tab]', { timeout: 20000 }).catch(() => {});
+const tabs = await p.$$eval('#board .btabs [data-tab]', (e) => e.map((x) => `${x.dataset.tab}:${x.querySelector('span').textContent.trim()}${x.classList.contains('on') ? '*' : ''}`));
+check(tabs.length >= 2 && !/rx/.test(tabs.join()), 'LAP TIMES has no TAPA tab', tabs.join());
+// the room: a lap posted by an older page is answered and not kept
+const body = `${(Date.now() - 600000).toString(36)}.0123456789abcdef`, k = `${body}.${await L.sign(body)}`, ms = 78123;
+const res = await L.fetch(new Request('https://www.linnaring.com/api/lap?city=tallinn', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.1.2.6' }, body: JSON.stringify({ laps: [{ id: 'x1', track: 'rx', name: 'Martin', car: 'm3', ms, splits: [25000, 52000], cp: R.CPS.join(','), k, ty: 'gravel', at: new Date().toISOString() }] }) }));
+const kept = db.prepare("SELECT COUNT(*) AS n FROM laps WHERE track = 'rx'").all()[0].n;
+check(res.status === 200 && !kept, 'Tallinn\'s room answers a posted lap and keeps none', `${res.status} ${(await res.text()).slice(0, 90)}, ${kept} kept`);
 }
 check(!errs.length, 'no page errors', errs.slice(0, 3).join(' | '));
 await b.close();

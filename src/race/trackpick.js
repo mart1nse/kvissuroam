@@ -9,6 +9,7 @@ import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO } from './circuit.j
 import RX from './audrurx.json';
 import SM from './raplasm.json';
 import TAPA_LINE from './tapaline.json';
+import { TAPA_PRACTICE } from './tapapractice.js';
 import { TALLINN, PARNU, RAPLA, HML, TAPA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './stagepath.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -85,7 +86,7 @@ const veloPath = () => {
 };
 const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 'VELODROME'], km: '0.333', surface: 'CONCRETE', meta: 'BANKED OVAL', modes: [['', 'TIME ATTACK']], path: veloPath(), loop: true, secs: 3, fmt: (ms) => fmtTime(ms / 1000, 3) };
 // Tapa's autocross (Martin 23 Dec 2026), Tallinn's room's track 'rx': DRIVE with it picked puts the car on its start straight
-export const TAPA_CARD = tapa && { id: 'rx', name: 'TAPA', rows: ['TAPA', 'AUTOCROSS'], km: (TAPA_LINE.length / 1000).toFixed(2), surface: 'CLAY', meta: 'THE 2023 COURSE · BANKS AND A JUMP', modes: [['', 'TIME ATTACK']], path: tapa, loop: true, secs: 4 };
+export const TAPA_CARD = !TAPA_PRACTICE && tapa && { id: 'rx', name: 'TAPA', rows: ['TAPA', 'AUTOCROSS'], km: (TAPA_LINE.length / 1000).toFixed(2), surface: 'CLAY', meta: 'THE 2023 COURSE · BANKS AND A JUMP', modes: [['', 'TIME ATTACK']], path: tapa, loop: true, secs: 4 };
 // Pärnu's one circuit (?audru=1): the Audru circuit, Porsche Ring, under Toomemägi's id as Pirita-Kose is
 const AUDRU_CARD = AUDRU_FLAG && { id: 'toome', name: 'AUDRU CIRCUIT', rows: ['AUDRU', 'CIRCUIT'], km: (AUDRU.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'PAPSAARE · START ON THE PIT STRAIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: audru, loop: true, secs: 6 };
 // and its rallycross (Martin 8 Dec 2026: "add rallycross to the pärnu garage section as an additional card"): DRIVE with
@@ -99,7 +100,7 @@ const RAPLA_CARD = RAPLA_FLAG && { id: 'toome', name: 'KART', rows: ['RAPLA', 'K
 const SM_CARD = RAPLA_FLAG && { id: 'rx', name: 'SUPERMOTO', rows: ['RAPLA', 'SUPERMOTO'], km: (SM.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL LOOP AND BRIDGE · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: smPath, loop: true, secs: 2 };
 // Hämeenlinna's one track (?fin=1): the Ahvenisto circuit as it was measured, under Toomemägi's id as every city's circuit
 const AHVENISTO_CARD = FIN_FLAG && { id: 'toome', name: 'AHVENISTO', rows: ['AHVENISTO', 'CIRCUIT'], km: (AHVENISTO.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'HÄMEENLINNA · 32 M OF HEIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: ahvenisto, loop: true, secs: 6 };
-export const TRACKS = HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
+export const TRACKS = HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
 export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [] };
 

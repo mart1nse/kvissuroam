@@ -23,6 +23,7 @@ import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import POND from './ahvenisto-pond.json';
 import RAILS from './ahvenisto-rails.json';
+import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, nearCone } from './drift.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE, STAND } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
@@ -48,11 +49,13 @@ const inStadium = (i) => i < STADIUM[0] || i >= STADIUM[1];
 // the kerbs (tools/fin/ahvenisto-dress.py): [side, first station, last station], each KERB_W m wide outside the white line
 const KERBS = RAILS.kerbs || [];
 const KERB_W = 1.0, KERB_STRIPE = 1.2;
+// every rail and wall there is: the circuit's own and the drift layout's (drift.js)
+const RUNS = [...RAILS.runs, ...DRIFT_RUNS];
 // the barriers' paint, as Martin's photos show them all round the circuit: blue and white in turns
 const BLUE = new THREE.Color(0x2c5fae), WHITE = new THREE.Color(0xeceef0), HOLE = new THREE.Color(0x30343a);
 // (the realism run, 21 Dec 2026, against Martin's photos: in the woods the rails are bare galvanised steel with a blue
 // section of 8 m now and then; only the stadium's rails carry the long blue and white panels; posts galvanised too)
-const CONCRETE = new THREE.Color(0xa9a6a3), PIPE = new THREE.Color(0xa9bccb), GALV = new THREE.Color(0xb3b8bd), POST = new THREE.Color(0x868c93);
+const CONCRETE = new THREE.Color(0xa9a6a3), PIPE = new THREE.Color(0xa9bccb), GALV = new THREE.Color(0xb3b8bd), BARE = new THREE.Color(0xd3d1cd), POST = new THREE.Color(0x868c93);
 const TARMAC_OUT = 0.15;       // m past the measured edge: the painted line's outer side (the bake paints to there)
 // the ground's colours for the lit tall grass along the lap (tools/fin/ahvenisto-grass.py: the game's own ground photo at
 // 2 m a dot, the tarmac, kerbs, paths and the crowns' deep shade filled from the grass beside them)
@@ -236,6 +239,7 @@ function kerbBump(runs) {
 }
 
 export function ahvenistoWorld(world) {
+  driftTone(world);
   const places = P.map((_, i) => i);
   // the kerbs: hard ground to their far side, and the tyres rattle on them (src/race/rattle.js)
   const kerbRuns = KERBS.map(([side, a, b]) => {
@@ -277,8 +281,8 @@ export function ahvenistoWorld(world) {
     return { x0: x0 - pad, x1: x1 + pad, z0: z0 - pad, z1: z1 + pad, at: deckUnder(d) };
   });
   const overDeck = (x, z) => unders.some((u) => x >= u.x0 && x <= u.x1 && z >= u.z0 && z <= u.z1 && u.at(x, z)[0] < 0.6);
-  const solids = [];
-  for (const run of RAILS.runs) {
+  const solids = driftSolids();
+  for (const run of RUNS) {
     const q = run.pts, half = run.kind === 'wall' ? 0.14 : 0.1;
     for (let k = 0; k + 1 < q.length; k++) {
       const a = q[k], b = q[k + 1];
@@ -329,11 +333,11 @@ export function ahvenistoSpots({ lap }) {
   return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
 }
 
-export function createAhvenisto(scene, world, { shadows = true, phone = false } = {}) {
+export function createAhvenisto(scene, world, { shadows = true, phone = false, sound = null } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'ahvenisto';
   scene.add(group);
-  let hitsAt = null, built = false, done = false, life = null, leaves = 0;
+  let hitsAt = null, built = false, done = false, life = null, leaves = 0, cone = null;
   const floor = (x, z, i) => world.floorAt(x, z, Y[i] + 0.4);      // (the bridge's deck where the lap is on it)
 
   // the worn line, the tyre marks and the doughnuts (src/world/hml/tarmac.js), a stretch at a time as the car comes near
@@ -388,6 +392,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
           if (jobs.late()) yield;
         }
       }
+      yield* driftPaint(strip, P);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
@@ -462,7 +467,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       h.away = -trackSide(q[k], -(q[k + 1][1] - q[k][1]) / l, (q[k + 1][0] - q[k][0]) / l);
     }
     const NEAR = 120, STRETCH = 72, runs = [];
-    for (const run of RAILS.runs) {
+    for (const run of RUNS) {
       const wall = run.kind === 'wall';
       if (!(wall ? kit.wall : kit.rail)) { runs.push({ run, pts: run.pts, k0: 0, sec0: 0 }); continue; }
       let i0 = 0, len = 0, sec0 = 0;
@@ -488,7 +493,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       const tone = new THREE.Color(), chance = (n) => { const v = Math.sin((n + run.from * 7.7) * 91.7) * 43758.55; return v - Math.floor(v); };
       // (each section sun-bleached and dirty by its own chance; hit: where a car struck, darker in the plain shapes too)
       const colourAt = (j) => {
-        const n = Math.floor((sec0 + j) / per + 1e-6), c = wood ? ((Math.floor(n / 2) + run.from) % 5 === 2 ? BLUE : GALV) : n % 2 ? BLUE : WHITE;
+        const n = Math.floor((sec0 + j) / per + 1e-6), c = wood ? ((Math.floor(n / 2) + run.from) % 5 === 2 ? BLUE : GALV) : run.tone ? (n % 3 ? WHITE : BARE) : n % 2 ? BLUE : WHITE;
         if (!WEAR) return c;
         const k = 0.86 + 0.14 * chance(n), g = 0.16 * chance(n + 0.5), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         return tone.setRGB((c.r + (l * 1.15 - c.r) * g) * k, (c.g + (l * 1.1 - c.g) * g) * k, (c.b + (l - c.b) * g) * k);
@@ -589,6 +594,16 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       }
       if (jobs.late()) yield;
     }
+    // ---- the drift layout's red and white barrier and its cone (drift.js)
+    {
+      const m = driftFence(world, concrete);
+      m.castShadow = shadows; m.receiveShadow = true; m.userData.within = phone ? 260 : 420;
+      haze.inAside(m, false);
+      group.add(m);
+      cone = driftCone(group, world, sound);
+      for (const c of cone.meshes) { c.castShadow = shadows; haze.inAside(c, false); }
+    }
+    yield;
     // (the fence's and the lamps' posts as Blender units, one shape each at every distance: 80 and 140 triangles)
     if (fences.length) for (const m of placeUnits(kit.fence, fences, { within: 260, name: 'fence post' })) { haze.inAside(m, false); group.add(m); }
     if (lamps.length) for (const m of placeUnits(kit.lamp, lamps, { shadows, within: 500, name: 'lamp post' })) group.add(m);
@@ -862,7 +877,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
       // and greener under the beams, a damp dark band along the pit wall's blocks): a soft band along each run's line, as
       // wide as the shade a rail or block throws in the sky's light, on the ground's own height under it
       const FOOT = [0.74, 0.76, 0.76], FOOT_WALL = [0.66, 0.67, 0.7];
-      for (const run of RAILS.runs) {
+      for (const run of RUNS) {
         const wall = run.kind === 'wall', q = run.pts, pts = [];
         for (let k = 0; k + 1 < q.length; k++) {
           const A = q[k], B = q[k + 1], l = Math.hypot(B[0] - A[0], B[1] - A[1]);
@@ -951,7 +966,10 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false } 
   }
 
   return {
-    info: () => ({ built, done, rails: RAILS.runs.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves }),
+    // (the drift layout's cone: knocked by any car near; up again as a car is put on the line)
+    cones(car, dt, others) { if (cone) cone.update(car, dt, car && nearCone(car) ? others() : null); },
+    resetCones() { cone?.reset(); },
+    info: () => ({ built, done, rails: RUNS.length, kerbs: KERBS.length, posts: FURN?.posts.map((p) => [p.num, Math.round(p.x), Math.round(p.z)]), signs: FURN?.signs.length, hits: hitsAt, line: line?.info(), life, leaves, cone: cone ? cone.knocked : null }),
     update(car) {
       if (car && (life || leaves)) { const now = performance.now(); lifeTick(car, now); leafTick(car, now); }
       if (built && line && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 1100) line.update(car);

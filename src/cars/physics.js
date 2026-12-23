@@ -1547,6 +1547,10 @@ function substep(car, input, world, dt) {
     target = capLock(Math.max(align - lock * 1.15, Math.min(align + lock * 1.15, Math.max(-maxLock, Math.min(maxLock, steerIn * maxLock)) + (want - steerIn * maxLock))));
     rate = 7;
   }
+  // (world.oppRate, rad/s, where the world gives one: how fast the wheels may turn against a slide on keys, buttons and a
+  // pad. On keys they come round at some 22 degrees a second at 90 km/h and over, while a powerful car's tail goes out at 65:
+  // that and not the lock is where a fast slide is lost. Only a try yet: ?opprate= on Ahvenisto's pages, src/main.js)
+  else if (world.oppRate > 0 && sliding > 0 && target * align > 0 && Math.abs(target) > (car.steer * align > 0 ? Math.abs(car.steer) : 0)) rate = Math.max(rate, world.oppRate * sliding);
   const ds = target - car.steer;
   car.steer += Math.sign(ds) * Math.min(Math.abs(ds), rate * dt);
   const sd = Math.sin(car.steer), cd = Math.cos(car.steer);

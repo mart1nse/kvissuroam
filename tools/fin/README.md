@@ -23,6 +23,7 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/bake.py /tmp/track.json public/data/hml     # the map squares
     python3 tools/bake/under_decks.py public/data/hml             # the photo under the bridges, their tops (below)
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
+    python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
     python3 tools/fin/ahvenisto-grass.py                          # the tall grass's colours, from the photo as it is now
@@ -357,3 +358,24 @@ film like look ... once you have finished the top 10 things, implement them". Wh
    swans, a flock over the wood.
 10. The film look, two values of the finish (0 in every other city): `halo` WARM RIM ROUND LIGHTS (film's halation) and `print`
    CINEMA PRINT COLOURS, both on `?tune=1`.
+
+## The drift layout beside the circuit (23 Dec 2026)
+
+Martin: "In ahvenisto there is also a drift layout in the stadium area ... perhaps open the barrier to allow for the drift layout
+too be driven in parallel as well ... can you teach the track layout and details for it". It is the course of the Drift Masters'
+fourth round (11 and 12 July 2026, layout by Juha Rintanen), 874 m round: the main straight, a slide begun past a cone on the
+left, the climb round the paddock's hairpin, down the hill, left into the loop, along its west wall, the finish line, and the
+link back to the straight. Sources: the judges' briefing (dm.gp, "dm26-rd4-finland-qualifying-battle-briefing") for the order
+of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A) for where its paint, walls and barriers are.
+- `python3 tools/fin/ahvenisto-drift.py` (after `ahvenisto-aprons.py`; a second run changes nothing) holds the points read off
+  the photo and writes `src/world/hml/ahvenisto-drift.json`, the loop's tarmac in `vectors.json` and its surface in the
+  squares. `--look out.jpg` (with FIN_SRC) draws them over the photo.
+- `src/world/hml/drift.js` builds what the circuit has no kind for (the paint, the darker tarmac, the red and white barrier, the
+  cone); its concrete walls are runs like the circuit's own (`by: 'drift'`). The rail that shut the loop (station 610 to 690
+  of `ahvenisto-dress.py`) is gone.
+- The lap beside it is as it was: ground, edges, limits and gates alike, every wall 3 m and more outside its edge. Both start
+  over the one line, so `src/race/ahvdrift.js` holds a limit's penalty back while the car is on the loop's own ground and
+  ends the lap without a word once it is 8 m gone round it. The server knows nothing of it.
+- Where the event stood in the lap's way it gave way: its west wall and the link's outside blocks end short of the lap's road.
+- `node tools/ahvenisto-test.mjs only=drift` (a minute): once round it on tarmac, the quiet end of the lap, the walls, the cone.
+- Not built: a scored drift run (zones, line, angle).

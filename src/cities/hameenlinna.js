@@ -6,3 +6,4 @@ export { createHouseParts } from '../world/hml/houseparts.js';
 export { ahvenistoWorld, ahvenistoSpots, createAhvenisto } from '../world/hml/ahvenisto.js';
 export { createClearShade } from '../world/rpl/clearshade.js';
 export { FIN_PLANTS, BERRY_UV, loadPlantPictures, finPlants } from '../world/hml/plants.js';
+export { inLane, LANE_OFF } from '../race/ahvdrift.js';

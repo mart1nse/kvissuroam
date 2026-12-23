@@ -162,7 +162,8 @@ function sootTex() {
 // (R: 0 at the tailpipe, 1 at the far top corner). The film spreads out from the pipe as k rises.
 const SOOT_X = 0.92, SOOT_Y0 = 0.16, SOOT_H = 1.28;
 let _sootMap = null;
-function sootMap(pipeX, pipeY) {
+// (a few rows a step, the rows in a plain function: whole it was a step of 60 ms on a phone, 23 Dec 2026)
+function* sootMap(pipeX, pipeY) {
   if (_sootMap) return _sootMap;
   const N = 256, d = new Uint8Array(N * N * 4);
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -181,16 +182,17 @@ function sootMap(pipeX, pipeY) {
   }
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const pu = (pipeX + SOOT_X) / (2 * SOOT_X), pv = (pipeY - SOOT_Y0) / SOOT_H;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const row = (j) => { for (let i = 0; i < N; i++) {
     const u = (i + 0.5) / N, v = (j + 0.5) / N;                       // v = 0 at the bottom of the bumper
-    const dx = (u - pu) * 2 * SOOT_X, dy = (v - pv) * SOOT_H, dist = Math.hypot(dx, dy * 0.85);
+    const dx = (u - pu) * 2 * SOOT_X, dy = (v - pv) * SOOT_H, dist = Math.sqrt(dx * dx + dy * dy * 0.7225);
     const when = Math.min(1, Math.max(0, dist / 1.5 + (noise(u, v, 0) - 0.5) * 0.24));
     let thick = 0.4 + 0.5 * (1 - ss(0.3, 0.72, v)) + 0.3 * Math.exp(-dist * dist / 0.2);
     thick = thick * (0.78 + 0.44 * noise(u, v, G * G)) + run[j * N + i];
     thick *= ss(0, 0.09, u) * ss(0, 0.09, 1 - u);                     // the air round the corners keeps the edges cleaner
     const o = (j * N + i) * 4;
     d[o] = Math.round(when * 255); d[o + 1] = Math.round(Math.min(0.97, thick) * 255); d[o + 3] = 255;
-  }
+  } };
+  for (let j = 0; j < N; j++) { row(j); if (jobs.late(4)) yield; }
   _sootMap = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
   _sootMap.magFilter = _sootMap.minFilter = THREE.LinearFilter; _sootMap.needsUpdate = true;
   return _sootMap;
@@ -213,7 +215,7 @@ function sootMat(map, k) {
   return mat;
 }
 function* sootOnScan(meshes, car) {
-  const mat = sootMat(sootMap(-0.42, 0.27), car.soot.k);   // (at the tailpipe: spec.exhaust)
+  const mat = sootMat(yield* sootMap(-0.42, 0.27), car.soot.k);   // (at the tailpipe: spec.exhaust)
   const sh = car.soot.shell = new THREE.Mesh(yield* sootShell(meshes), mat);
   sh.name = 'passat_soot_scan'; sh.renderOrder = 2; sh.visible = car.soot.k > 0.01;
   car.group.add(sh);
@@ -238,10 +240,46 @@ export function setSoot(car, k) {
   s.mesh.visible = k > 0.01 && !car.glbLoaded;
   if (s.shell) { s.shell.material.userData.uK.value = k; s.shell.visible = k > 0.01; }
 }
+// A list that grows as it is written (the shell's corners: x, y, z, nx, ny, nz, share of soot, seven numbers each)
+function growing() {
+  const L = { a: new Float32Array(7 * 6000), n: 0 };
+  L.room = (k) => { if (L.n + k > L.a.length) { const b = new Float32Array(L.a.length * 2); b.set(L.a); L.a = b; } };
+  return L;
+}
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function putSoot(L, x, y, z, nx, ny, nz, w) {
+  L.room(7);
+  const a = L.a, n = L.n;
+  a[n] = x; a[n + 1] = y; a[n + 2] = z; a[n + 3] = nx; a[n + 4] = ny; a[n + 5] = nz; a[n + 6] = w;
+  L.n = n + 7;
+}
+// triangles t0 to t1 of the scan's list that stand behind the rear wheels, except what faces forward (inside faces of the scan)
+function sootSome(L, P, Q, I, t0, t1, off) {
+  for (let t = t0; t < t1; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    if (P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2] < 5.1 || Q[a * 3 + 2] + Q[b * 3 + 2] + Q[c * 3 + 2] < -0.6) continue;
+    for (let k = 0; k < 3; k++) {
+      const i = I[t + k] * 3, nx = Q[i], ny = Q[i + 1], nz = Q[i + 2], y = P[i + 1];
+      // none on the flanks or the roof: it thins out as the panel turns away from the airflow behind the car
+      const w = (1 - ss(0.5, 0.92, Math.abs(nx))) * (1 - ss(0.4, 0.8, ny) * ss(1.0, 1.2, y)) * ss(-0.2, 0.05, nz + 0.4 * Math.abs(ny));
+      putSoot(L, P[i] + nx * off, y + ny * off, P[i + 2] + nz * off, nx, ny, nz, w);
+    }
+  }
+}
+// corners n0 to n1 of the list into the shell's own
+function sootLay(a, pos, nor, uv, col, n0, n1) {
+  for (let i = n0; i < n1; i++) {
+    const k = i * 7, x = a[k], y = a[k + 1];
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = a[k + 2];
+    nor[i * 3] = a[k + 3]; nor[i * 3 + 1] = a[k + 4]; nor[i * 3 + 2] = a[k + 5];
+    uv[i * 2] = (x + SOOT_X) / (2 * SOOT_X); uv[i * 2 + 1] = (y - SOOT_Y0) / SOOT_H;
+    col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = a[k + 6];
+  }
+}
+// numbers of a list as plain floats, whatever it is kept in (the scan's are floats as they come)
+const plain = (at) => at.array instanceof Float32Array && !at.isInterleavedBufferAttribute ? at.array : Float32Array.from({ length: at.count * 3 }, (_, i) => at.getComponent(Math.floor(i / 3), i % 3));
 function* sootShell(meshes) {
-  const pos = [], nor = [], uv = [], col = [];
-  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const put = (x, y, z, nx, ny, nz, w) => { pos.push(x, y, z); nor.push(nx, ny, nz); uv.push((x + SOOT_X) / (2 * SOOT_X), (y - SOOT_Y0) / SOOT_H); col.push(1, 1, 1, w); };
+  const L = growing();
   for (const m of meshes) {
     const P = m.geometry.attributes.position, Q = m.geometry.attributes.normal, I = m.geometry.index;
     const decal = m.material.name?.startsWith('ov_');
@@ -254,35 +292,26 @@ function* sootShell(meshes) {
         const ax = v[1].clone().sub(v[0]).multiplyScalar(0.5), ay = v[3].clone().sub(v[0]).multiplyScalar(0.5);
         for (let k = 0; k < 24; k++) {
           const a0 = k / 24 * Math.PI * 2, a1 = (k + 1) / 24 * Math.PI * 2;
-          put(c.x, c.y, c.z, n.x, n.y, n.z, 1);
-          for (const a of [a0, a1]) put(c.x + ax.x * Math.cos(a) + ay.x * Math.sin(a), c.y + ax.y * Math.cos(a) + ay.y * Math.sin(a), c.z + ax.z * Math.cos(a) + ay.z * Math.sin(a), n.x, n.y, n.z, 1);
+          putSoot(L, c.x, c.y, c.z, n.x, n.y, n.z, 1);
+          for (const a of [a0, a1]) putSoot(L, c.x + ax.x * Math.cos(a) + ay.x * Math.sin(a), c.y + ax.y * Math.cos(a) + ay.y * Math.sin(a), c.z + ax.z * Math.cos(a) + ay.z * Math.sin(a), n.x, n.y, n.z, 1);
         }
       }
       continue;
     }
     const off = decal ? 0.004 : 0.003;   // a plate sits proud of the body and hides the body's soot: it gets its own on top
-    // (a plain function for the loop, a few thousand triangles a go: a loop in a generator's own body runs at half speed)
-    const some = (t0, t1) => {
-      for (let t = t0; t < t1; t += 3) {
-        const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2);
-        // everything behind the rear wheels except what faces forward (inside faces of the scan)
-        if (P.getZ(a) + P.getZ(b) + P.getZ(c) < 5.1 || Q.getZ(a) + Q.getZ(b) + Q.getZ(c) < -0.6) continue;
-        for (const i of [a, b, c]) {
-          const nx = Q.getX(i), ny = Q.getY(i), nz = Q.getZ(i), y = P.getY(i);
-          // none on the flanks or the roof: it thins out as the panel turns away from the airflow behind the car
-          const w = (1 - ss(0.5, 0.92, Math.abs(nx))) * (1 - ss(0.4, 0.8, ny) * ss(1.0, 1.2, y)) * ss(-0.2, 0.05, nz + 0.4 * Math.abs(ny));
-          put(P.getX(i) + nx * off, y + ny * off, P.getZ(i) + nz * off, nx, ny, nz, w);
-        }
-      }
-    };
-    for (let t = 0; t < I.count; t += 6000) { some(t, Math.min(I.count, t + 6000)); if (jobs.late(4)) yield; }
+    // (plain functions for the loops, five hundred triangles a go: a loop in a generator's own body runs at half speed, and
+    // on a phone two thousand of them the first time were a step of 50 ms, 23 Dec 2026)
+    const pa = plain(P), qa = plain(Q), ia = I.array;
+    for (let t = 0; t < I.count; t += 1500) { sootSome(L, pa, qa, ia, t, Math.min(I.count, t + 1500), off); if (jobs.late(4)) yield; }
   }
   yield;
+  const n = L.n / 7, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 4);
+  for (let i = 0; i < n; i += 2000) { sootLay(L.a, pos, nor, uv, col, i, Math.min(n, i + 2000)); if (jobs.late(4)) yield; }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   return g;
 }
 

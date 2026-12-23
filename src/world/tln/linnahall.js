@@ -17,6 +17,7 @@ import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { createLinnahallTop } from './linnahalltop.js';
 import { grainy, metreUV } from '../grain.js';
+import { LH_BLEND, createLinnahallBlend } from './linnahallblend.js';
 
 const KEY = '-7_4', BASE = 185, X0 = -5280, Z0 = 1760;
 const KEY2 = '-7_3', BASE2 = 234, Z02 = 1120;
@@ -63,7 +64,7 @@ const stairXZ = (s, v) => [O_ST[0] + AX[0] * s + AC[0] * v, O_ST[1] + AX[1] * s 
 export function linnahallWalls(walls) {
   // (Martin, 1 Dec 2026, on the bare walls he marked: "add some texture to all the linnahall and its surrounding walls":
   // its grey limestone laid in courses, as on the hall and under the promenade at Rumbi; the shader's limestone, no windows)
-  const look = { roof: COL.roof, reach: 250, plain: true, stone: true };
+  const look = { roof: COL.roof, reach: 250, plain: true, stone: true, ...(LH_BLEND ? { hide: true } : {}) };          // (hidden: linnahallblend.js draws it)
   const a = walls && walls.sectors && walls.sectors[KEY];
   const extra = a && ((walls.extra ||= {})[KEY] ||= {});
   let seen = false;
@@ -85,6 +86,7 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   const top = createLinnahallTop(scene, world, { shadows });
+  const blend = createLinnahallBlend(world, group, { shadows });
   world.addSlab({ x0: -5321, x1: -5241, z0: 1660, z1: 1690, at: pierTop });
   // the south stairs: ramps over the steps (the street's height at their foot, read as it is asked: the map may
   // not be there yet), their footprint free of the map's wall
@@ -137,9 +139,11 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
     for (const c of [[-5257, 2058.5], [-5223, 2056]]) {
       const R = roof(c[0], c[1], 10.34);
       const box = (w, h, d, col, a, b, y) => { const [x, z] = at(c, a, b); p.box(w, h, d, col, x, R + y, z, YP); };
-      for (const s of [-1, 1]) { box(10, 1.0, 0.4, COL.hatch, 0, s * 4.8, 0.5); box(0.4, 1.0, 9.2, COL.hatch, s * 4.8, 0, 0.5); }
-      box(9.2, 0.04, 9.2, COL.well, 0, 0, 0.03);
-      for (let i = 0; i < 7; i++) box(8.6, 0.03, 0.45, COL.step, 0, -3.6 + i * 1.2, 0.06);
+      if (!LH_BLEND) {
+        for (const s of [-1, 1]) { box(10, 1.0, 0.4, COL.hatch, 0, s * 4.8, 0.5); box(0.4, 1.0, 9.2, COL.hatch, s * 4.8, 0, 0.5); }
+        box(9.2, 0.04, 9.2, COL.well, 0, 0, 0.03);
+        for (let i = 0; i < 7; i++) box(8.6, 0.03, 0.45, COL.step, 0, -3.6 + i * 1.2, 0.06);
+      }
       solids.push({ x: c[0], z: c[1], yaw: YP, hx: 5, hz: 5, tall: R + 1.0 - g0(c[0], c[1]), low: R - 0.3 });     // (over Rumbi tn: see above)
     }
     yield;
@@ -176,9 +180,10 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
   let built = false;
   const MID = [-5265, 1880];
   return {
-    info: () => ({ built, top: top.info().built }),
+    info: () => ({ built, top: top.info().built, blend: blend?.info() }),
     update(car) {
       top.update(car);
+      blend?.update(car);
       if (built || !car || Math.hypot(car.x - MID[0], car.z - MID[1]) > 500) return;
       if (!world.ready(...MID) || !world.ready(-5250, 2080) || !world.ready(-5270, 1680) || !world.ready(-5265, 1735)) return;
       built = true;

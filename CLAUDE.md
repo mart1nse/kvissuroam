@@ -1838,6 +1838,10 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   either: `node tools/hml-walks-test.mjs`, `freeze-profile route=hmltown` (and `touch`), `drawn-lap route=hmltown`.
   Lamps, poles, letter boxes, bins and benches stand where street photographs show them (`tools/fin/furniture.py` into
   `props.json`, the game's own props, so the car knocks them over).
+- Its houses built since 1990 (23 Dec 2026; Martin, of Tartu's new districts: "same approach could be done for other cities as well?"; `tools/fin/README.md`):
+  as street photographs show them (`tools/fin/looks.txt`), else as their district's building guide asks (`plans.txt`), else as a photographed house of the same
+  years and walls (the building register has both for every house). A house that looks wrong is a line in `looks.txt` or `plans.txt` and `houses.py` again
+  (half a minute, the city's squares written anew, the ground in them untouched), never a colour or a kind in the game.
 - The lap's ground photo is a colour guide, not a picture (22 Dec 2026; Martin: "remove the darkess from the map layer", "use the
   ortophoto more of an indication of what is there, but add some more realistic layering on it", "the asphalt is running
   down the hill"): after every bake of the city, `ahvenisto-aprons.py` and `ahvenisto-photo.py`, then the KTX2 and

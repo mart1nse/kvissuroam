@@ -32,8 +32,8 @@ function partsOf(world, s, hg, D, i0, i1, out) {
   const { pq, nq, cq, kq } = D, rec = kq[i0] >> 3, X = s.x0, Z = s.z0;
   if (rec === REC.shed || rec === REC.church) return;
   const { y0, seed } = footOf(D, s, hg, i0, i1), sd = seed / 127, s7 = frac(sd * 7.31), s3 = frac(sd * 3.77);
-  const block = rec >= REC.oldblock && rec <= REC.newblock, wood = rec === REC.villa || rec === REC.rinta || rec === REC.modern;
-  const small = wood || rec === REC.brick || rec === REC.mbrick;
+  const block = rec >= REC.oldblock && rec <= REC.newblock, slim = rec >= REC.boardd && rec !== REC.rend, wood = rec === REC.villa || rec === REC.rinta || rec === REC.modern || rec === REC.board || rec === REC.batten;       // (wood: with casings)
+  const small = wood || rec === REC.brick || rec === REC.mbrick || rec >= REC.board;
   W.length = 0; B.length = 0;
   let roofK = 0, ridge = -1e9, cap = null, base = 0xffffff;
   const add = (u, x, y, z, yaw, pitch, sx, sy, sz, col, solid = 0) => { out.push(U[u], x, y, z, yaw, pitch, sx, sy, sz, col, solid); };
@@ -78,8 +78,8 @@ function partsOf(world, s, hg, D, i0, i1, out) {
       i += 6;
     }
   }
-  const trim = !wood ? base : rec === REC.rinta && s3 > 0.7 ? base : (base >> 8 & 255) > 208 && s7 >= 0.72 ? 0x948d87 : 0xe3e0d8;
-  const pipeCol = LEAF[seed & 3], awn = AWN[seed % AWN.length];
+  const trim = slim ? 0x4a4d52 : rec === REC.rend ? 0xeae8e2 : !wood ? base : rec === REC.rinta && s3 > 0.7 ? base : rec < REC.board && (base >> 8 & 255) > 208 && s7 >= 0.72 ? 0x948d87 : rec >= REC.board ? 0xeeede8 : 0xe3e0d8;
+  const pipeCol = slim ? 0x4a4d52 : LEAF[seed & 3], awn = AWN[seed % AWN.length];
 
   // ---- doors, windows, balconies, awnings
   for (const w of W) {

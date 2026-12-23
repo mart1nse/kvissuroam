@@ -47,6 +47,7 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
   // AUTO's own state: how many refreshes more than the base each picture gets (0: none)
   let extra = 0, bad = 0, room = 0, since = 0, clock = 0, tried = 0, tryAt = -1, fails = 0, why = '';
   let win = [], works = [], winMs = 0, lastBase = 1, cardLate = 0;
+  let quick = false;            // a phone that tires (src/cool.js): a step that keeps 38 a second and more comes sooner, the way back later
 
   const hz = () => 1000 / refresh;
   // (within 0.15 of a whole number of refreshes: 48 on 144 Hz and 41 on 165 still count, a 60 Hz screen's 50 does not.
@@ -79,7 +80,7 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
       bad++;
       // (a try at the faster rate that missed: back, and the next try waits longer)
       if (tryAt >= 0 && clock - tryAt < TRY_FAIL && bad >= BACK_BAD) { fails++; tryAt = -1; step(extra + 1, 'missed again'); return; }
-      if (bad >= BAD_RUN && hz() / (e + 1) >= MIN_FPS) { tryAt = -1; step(extra + 1, 'missing'); }
+      if (bad >= (quick && hz() / (e + 1) >= 38 ? 2 : BAD_RUN) && hz() / (e + 1) >= MIN_FPS) { tryAt = -1; step(extra + 1, 'missing'); }
       return;
     }
     bad = 0;
@@ -88,7 +89,7 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
     // room for one refresh less a picture?
     const faster = refresh * (e - 1);
     room = p90 < faster * (timed ? ROOM : 0.5) ? room + 1 : 0;
-    const wait = (timed ? 20000 : BLIND_WAIT) * 2 ** fails;
+    const wait = (timed ? 20000 : BLIND_WAIT) * (quick ? 5 : 1) * 2 ** fails;
     if (clock - since >= wait && (timed ? room >= ROOM_RUN : room >= 1)) { tried++; step(extra - 1, 'room'); tryAt = clock; }
   }
 
@@ -106,6 +107,11 @@ export function createPace({ saved = undefined, store = true, decide = true } = 
       choice = c;
       if (store) try { localStorage.setItem(KEY, c); } catch { /* private mode */ }
       extra = 0; bad = 0; room = 0; fails = 0; tryAt = -1; why = ''; win = []; works = []; winMs = 0; cardLate = 0;
+    },
+    // a phone eased before it is warm: `rest` one refresh more a picture at once, where that still gives 38 a second and more
+    ease(rest) {
+      quick = true;
+      if (rest && choice === 'auto' && decide && known && hz() / (lastBase + extra + 1) >= 38) step(extra + 1, 'cooler');
     },
     // every choice can be had: one the screen cannot give evenly is a cap by the clock (gapMs)
     can() { return true; },

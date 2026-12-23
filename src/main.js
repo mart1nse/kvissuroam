@@ -29,7 +29,9 @@ import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER } from './cardframes.js';
 import { createHold } from './hold.js';
-import { createDynres } from './dynres.js';
+import { createDynres, cardLate } from './dynres.js';
+import { createSpotSharp } from './spotsharp.js';
+import { createCool } from './cool.js';
 import { createWeigh, weighPanel } from './weigh.js';
 import { createHighPace } from './highpace.js';
 import { createPace } from './pace.js';
@@ -1504,7 +1506,7 @@ function fxHoldPut() {
 function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.fx < 1 ? 2 : 1; }
 gfx.onChange(applyFx);
 gfx.onChange(() => hold.reset());      // (a new level is a new load: the hold judges afresh)
-gfx.onChange(() => dynres?.reset());
+gfx.onChange(() => { dynres?.reset(); spotSharp?.forget(); });
 // Weak desktops get the phones' lighter setup as well: pictures kept small and held once, a still picture
 // behind the opening menu and fewer, simpler parked cars. A desktop counts as weak when the browser says
 // so before anything is drawn (weakDesktop in quality.js), when graphics are set to LOW, or when auto
@@ -1586,9 +1588,29 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // step bought, given back when the card has room. The governor climbs no rung while it holds the frame less sharp.
 const DYNRES = !!look && params.get('dynres') !== '0' && !(+params.get('sharp') > 0.5 && +params.get('sharp') < 1);
 const dynres = DYNRES ? createDynres() : null;
+// (and what a place makes late is drawn less sharp from just before it the next time round, src/spotsharp.js; `?spotsharp=0`)
+const spotSharp = DYNRES && params.get('spotsharp') !== '0' ? createSpotSharp() : null;
 function dynresFrame(ms, js, card, budget, judge, longest) {
-  dynresPut(dynres?.frame(ms, js, card, budget, judge, longest));
+  // (while a spot is held the steps judge nothing: its frames are on time because of it)
+  dynresPut(dynres?.frame(ms, js, card, budget, judge && !(spotSharp?.cap < 1), longest));
   if (dynres) gridSharp();
+  if (spotSharp) spotPut(mode !== 'drive' ? 1 : spotSharp.frame(car.x, car.z, Math.abs(car.vx), judge && budget > 0 && ms < 1000 ? +cardLate(ms, js, card, budget, longest) : -1, look.scale));
+}
+let spotCap = 1;
+function spotPut(c) {
+  if (c === spotCap) return;
+  spotCap = c;
+  look.scale = Math.min(dynres.scale, c);
+}
+// (a phone that has been seen to tire, some minutes into a drive, is eased before it does, src/cool.js: on AUTO only; `?cool=0`)
+const cool = DYNRES && isTouch && params.get('cool') !== '0' ? createCool() : null;
+function coolFrame(ms, longest, judged, moved) {
+  const auto = gfx.mode === 'auto', eased = cool.frame(ms, longest, judged && auto, moved, dynres.scale < cool.sharp - 0.07 || steadyPace.extra > 0);
+  if (dynres.top !== (auto ? cool.sharp : 1)) dynresPut(dynres.limit(auto ? cool.sharp : 1, 'a phone that tires'));
+  if (!eased) return;
+  gfx.spare = true;
+  steadyPace.ease(cool.ease > 1);
+  console.info(`eased (${cool.ease}) after ${Math.round(cool.driven)} s of driving: it was seen to tire at ${Math.round(cool.known)} s`);
 }
 // (a race's grid: a little less sharp before the start, five seconds after our car stands on its spot, src/dynres.js `ahead`)
 let gridAt = 0;
@@ -1605,7 +1627,7 @@ function gridSharp() {
 }
 function dynresPut(s) {
   if (s == null) return;
-  look.scale = s;
+  look.scale = Math.min(s, spotCap);
   console.info(`sharpness: ${Math.round(s * 100)} % of the frame (${dynres.why})`);
 }
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
@@ -3761,6 +3783,8 @@ function buildMenu() {
 // stops moving on the way. Back on this city's own tracks, the moving drone (or the car) again.
 const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg', hameenlinna: 'menu-still-rapla.jpg' };      // (Hämeenlinna's own still when it has a face to show: Rapla's wood meanwhile, behind ?fin=1)
 let awayPic = null;
+// (a computer's far ground goes from its small photo to the packed one once the garage is up: src/world/terrain.js farPhoto)
+setTimeout(function sharper() { if (!$('#loading').classList.contains('hidden')) setTimeout(sharper, 400); else terrain?.farPhoto(); }, 1000);
 // (fetched quietly once the garage is up, so that the first tap on the other city shows it at once; until 22 Dec 2026 4 s
 // after the page began, 0.7 MB in the middle of the loading bar beside this city's own map)
 if (TLN_FLAG) setTimeout(function quietly() {
@@ -6661,7 +6685,9 @@ function frame(ts) {
   { const card = cardNow(), judged = !weighing() && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), sharpOk = judged && !sharpWaits(), per = steadyPace.known ? steadyPace.refresh : rafMs;
     steadyPace.frame(rawDt * 1000, jsMs, card, judged, baseEvery, !!ch);
     // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
-    dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), sharpOk, capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every); }
+    const longest = capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every;
+    dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), sharpOk, longest);
+    if (cool) coolFrame(rawDt * 1000, longest, judged, !!ch); }
   if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);
@@ -6689,11 +6715,11 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh } : {
+window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
   hmlParts: () => (hmlParts || tartuParts)?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   hmlKerbs: () => hmlKerbs?.info(),
-  hitches, card: cardFrames, hold, pace: steadyPace, dynres, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
+  hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   // (tools/toome-parity.mjs: the drive's own physics and what the car bumps into and knocks over in Tartu, a tick at a

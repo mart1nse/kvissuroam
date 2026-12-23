@@ -6,7 +6,7 @@
 // The city a page is in comes from ?city=tallinn, or else from the last city picked in this browser (only with the
 // choice of city on). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
-import { VEC_FILE, VEC_PACK } from './world/vecpack.js';
+import { COARSE_FILE, VEC_FILE, VEC_PACK } from './world/vecpack.js';
 const q = new URLSearchParams(location.search);
 const KEY = 'kvissuroam.city';
 const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -229,7 +229,7 @@ export function fetchAhead(city) {
   if (fetched.has(city) || city === CITY) return;
   fetched.add(city);
   const dir = `${import.meta.env.BASE_URL}data/${DIR[city] || ''}`;
-  for (const f of ['meta.json', VEC_PACK ? VEC_FILE : 'vectors.json', 'coarse.bin', 'props.json', 'signs.json']) fetch(dir + f, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
+  for (const f of ['meta.json', VEC_PACK ? VEC_FILE : 'vectors.json', VEC_PACK ? COARSE_FILE : 'coarse.bin', 'props.json', 'signs.json']) fetch(dir + f, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
 }
 
 // Remembered for the next visit; the page then loads again as that city (its world is another map).

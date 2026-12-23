@@ -15,6 +15,7 @@ import { createPartCopies } from '../partkit.js';
 import { onFences } from '../breakfence.js';
 import { haze } from '../../still.js';
 import { TOWN } from '../townfine.js';
+import { feetBy } from '../feet.js';
 
 export const YARDS = TOWN_FINE && !(typeof location !== 'undefined' && /[?&]yards=0/.test(location.search));
 
@@ -55,9 +56,32 @@ export function yardLines() {
       for (let i = 0; i < n; i++, o += 5) { x += dv.getInt16(o, true); z += dv.getInt16(o + 2, true); p[i * 3] = x / 100; p[i * 3 + 1] = z / 100; p[i * 3 + 2] = dv.getUint8(o + 4) / 50; }
       lines.push({ kind, x: v, p });
     }
-    return lines;
+    return (have = lines);
   });
 }
+// (the ground under them, src/world/feet.js: a square made ready before the file came goes without. Each line's box first:
+// the 18,000 lines' corners were walked for every square)
+let have = null, boxes = null;
+function boxAll(lines) {
+  const B = new Float32Array(lines.length * 4);
+  for (let k = 0; k < lines.length; k++) {
+    const p = lines[k].p;
+    let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9;
+    for (let i = 0; i < p.length; i += 3) { const x = p[i], z = p[i + 1]; if (x < ax) ax = x; if (x > bx) bx = x; if (z < az) az = z; if (z > bz) bz = z; }
+    B[k * 4] = ax; B[k * 4 + 1] = az; B[k * 4 + 2] = bx; B[k * 4 + 3] = bz;
+  }
+  return B;
+}
+function feetOf(s, line) {
+  if (!have) return;
+  const B = boxes ??= boxAll(have), x0 = s.x0 - 3, x1 = s.x1 + 3, z0 = s.z0 - 3, z1 = s.z1 + 3;
+  for (let k = 0, o = 0; k < have.length; k++, o += 4) {
+    if (B[o] > x1 || B[o + 2] < x0 || B[o + 1] > z1 || B[o + 3] < z0) continue;
+    const p = have[k].p, half = have[k].kind === HEDGE ? 0.4 : 0.05;
+    for (let i = 3; i < p.length; i += 3) line(p[i - 3], p[i - 2], p[i], p[i + 1], half);
+  }
+}
+if (YARDS) feetBy(feetOf);
 const hash = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 
 // A line's posts: at its ends, at each corner and between them every 2.5 m or so -> [x, z, height, corner or end]

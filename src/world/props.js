@@ -6,6 +6,7 @@
 // Poles and signs lying on the road are driven over with a small thump rather than pushed along, and
 // sometimes snap into two or three pieces, on the first impact or when a wheel rolls over them later.
 import * as THREE from 'three';
+import { feetBy } from './feet.js';
 import { cardOnlyAttrs, bytes3 } from './cardonly.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
@@ -930,6 +931,13 @@ export function createProps(world, opts = {}) {
     for (const f of waiting.splice(0)) f();
   }).catch(() => { /* no props baked: play without them */ });
 
+  // (the ground at the foot of a lamp, a pole, a signal, a sign: src/world/feet.js. Bins, benches and what stands on paving leave none)
+  feetBy((s, line) => {
+    if (!data) return;
+    for (const a of [s.vec && s.vec.props, data.sectors[`${s.sx}_${s.sz}`], s.bm && s.bm.lamps]) {
+      if (a) for (let i = 0; i < a.length; i += data.stride) if (a[i] <= SIGNAL || a[i] === BOLLARD || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
+    }
+  });
   // attach(sector, add) calls add(group) once the sector's props exist (now, or when the data arrives)
   const attach = (sector, add) => {
     const run = () => { if (sector.state === 'ready') jobs.add(function* () { const g = yield* buildSteps(sector); if (g) add(g); }, 'props'); };

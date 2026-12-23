@@ -251,6 +251,11 @@ def registered(h, e, A, k):
         if s in ('wood', 'logs'):
             return 'modernwood'
         return ('funkis' if h['top'] - e < 1.1 else 'plaster') if k == 'modernwood' else k
+    town = h.get('part') in ('old', 'centre', 'wood') and age == 0 and e > 6      # (Tallinn's tenements and town houses from before the war)
+    if town and (s in ('plaster', 'stone') or s == 'brick' and c and not red):
+        return 'classic'
+    if s == 'wood' and k == 'stonetimber' and age == 0:
+        return k
     if s == 'brick':                               # (the register has no word for silicate brick and calls it this too: 28 white ones to one red in Rapla)
         return 'redbrick' if red or not c and age == 0 else 'silicate'
     if s == 'block':
@@ -658,8 +663,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             k, c = tallinn_rule(h, e, A), h['seen']
             if h['age'] is not None and h['age'] > 2:
                 k = {'silicate': 'modern', 'element': 'modern', 'block': 'modern', 'classic': 'modern', 'timber': 'modernwood', 'stonetimber': 'modernwood', 'cottage': 'modernwood'}.get(k, k)
-            elif not h['tags'].get('building:material') and h['part'] not in ('old', 'centre', 'wood', 'garden'):
-                # (the old sheets draw the closed quarters as one block and Nomme's villas under its pines hardly at all: no age is asked there)
+            elif not h['tags'].get('building:material') and (h['part'] not in ('old', 'centre', 'wood', 'garden') or h['reg'] and h['reg'][0] > 0):
+                # (the old sheets draw the closed quarters as one block and Nomme's villas under its pines hardly at all: only the register's age is asked there)
                 k = of_its_time(k, h['age'], r)
             red = c and c[0] > c[1] * 1.3 and c[0] > c[2] * 1.35
             # (what the photograph saw of a brick wall says which brick)

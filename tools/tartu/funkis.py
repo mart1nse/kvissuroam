@@ -317,9 +317,39 @@ def out_of_shade(c):
     return [int(lum * 1.05), int(lum), int(lum * 0.97)]
 
 
+BRICKS = [(152, 92, 74), (128, 78, 64), (98, 86, 80), (196, 184, 164)]
+# the building register's words for what a wall is finished with (ehr.py), and what that is here
+WORDS = ((PLASTER, ('krohv', 'krov', 'fassaadikangas')), (BOARDS, ('puit', 'laud', 'palk', 'sindel')), (BRICK, ('tellis', 'silikaat')),
+         (SHEETS, ('plaat', 'plekk', 'metall', 'klaas', 'paneel', 'tsement', 'betoon', 'pvc', 'fassaad')))
+
+
+def of_words(said):
+    """The register's finishes of a house as stuffs, plaster first: where it is named with another it is the house and the other its panels."""
+    got = [next((k for k, q in WORDS if any(s in w for s in q)), None) for w in said or ()]
+    return sorted({k for k in got if k is not None}, key=lambda k: (k != PLASTER, got.index(k)))
+
+
+def of_stuff(k, r, key, flats=False):
+    """A usual colour of a wall of that stuff."""
+    x, y = r(key), r(key + ' which')
+    if k == PLASTER:
+        c = LIGHT if x < (0.94 if flats else 0.86) else DARK[1:]
+    elif k == BRICK:
+        c = BRICKS
+    elif k == SHEETS:
+        c = DARK if x < 0.6 else LIGHT[3:]
+    else:
+        c, k = WOODS if x < 0.66 else DARK[:3] if x < 0.9 else LIGHT[3:], LAID if r(key + ' laid') < 0.6 else BOARDS
+    return list(c[int(y * len(c))]), k
+
+
 def colours(seen, r, wood=False, flats=False):
-    """wall rgb, its stuff, second rgb, its stuff, the frames' rgb. wood: the plan of its street asks for boards."""
-    if wood and not (seen and seen.get('wall')):
+    """wall rgb, its stuff, second rgb, its stuff, the frames' rgb. wood: the plan of its street asks for boards. seen: what the
+    photographs show of it, and `said`, the building register's words for its finish."""
+    said = of_words(seen and seen.get('said'))
+    if said and not seen.get('wall'):
+        wall, m1 = of_stuff(said[0], r, 'said', flats)
+    elif wood and not (seen and seen.get('wall')):
         wall, m1 = list((WOODS + DARK[:3] + LIGHT[4:])[int(r('wood') * 10)]), LAID if r('laid') < 0.6 else BOARDS
     elif seen and seen.get('wall'):
         wall = [int(v) for v in seen['wall']]
@@ -327,6 +357,8 @@ def colours(seen, r, wood=False, flats=False):
         if hi > 215 and (hi - min(wall)) / hi < 0.13:  # (white plaster in the evening's or a shade's light)
             wall = [int(v * 0.35 + w * 0.65) for v, w in zip(wall, (237, 234, 227))]
         m1 = stuff(wall)
+        if len(said) == 1 and not (m1 == LAID and said[0] == BOARDS):  # (one finish named, and no other: it is that)
+            m1 = said[0]
     else:
         x = r('wall')
         wall, m1 = (
@@ -342,6 +374,10 @@ def colours(seen, r, wood=False, flats=False):
             second = [v + 34 for v in second]
         if second[2] > second[0] * 1.15:  # (and its blue)
             second = [int(sum(second) / 3)] * 3
+    elif len(said) > 1:
+        second, m2 = of_stuff(next((k for k in said if k not in (m1, BOARDS if m1 == LAID else m1)), said[1]), r, 'said too', flats)
+    elif said == [PLASTER] and r('plain') < 0.6:  # (all of it plaster: a part of it in another shade)
+        second, m2 = list(DARK[1 + int(r('d2') * 3)] if sum(wall) > 480 else LIGHT[int(r('d2') * 6)]), PLASTER
     else:
         dark = sum(wall) > 480
         x = r('second')

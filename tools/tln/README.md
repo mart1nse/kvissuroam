@@ -84,8 +84,10 @@ cities as well?") go before those rules, in the order and by the tools of `tools
 
 Tartu's forge (`tools/tartu/README.md`): `node tools/tartu/forge-dump.mjs <dir> city=tallinn at=places` writes down the boxes and tubes of
 every hand-made place from the running game, `CITY=tallinn <venv python with bpy> tools/tartu/blender/forge.py <dir>` makes them anew
-(`public/data/tln/bake/forge`, 116 pieces of some 50 places) and `src/world/forge.js` swaps the shapes. After a change to a place's code
-its piece shows plain until both ran again for it (`--only <key>`). `&forge=0` without.
+(`public/data/tln/bake/forge`, 111 pieces of some 50 places) and `src/world/forge.js` swaps the shapes. After a change to a place's code
+its piece shows plain until both ran again for it (`--only <key>`). `&forge=0` without. A piece shows plain without a word when the game does
+not know it by its sums: `node tools/tartu/forge-check.mjs city=tallinn` (dev server, 5 minutes) goes to every place and lists such pieces. Until
+23 Dec 2026 66 of Tallinn's were (their colours' sums taken after the pastel pass), and 36 had been made against houses the place itself hides.
 
 ## Pavements, kerbs and stone streets
 

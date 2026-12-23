@@ -99,7 +99,8 @@ elif TOWN:
     KINDS, FIRST = [], []
     PAINTED, LAID = None, []
     LAP_HOUSES = False
-    OLD, HAND = (0.0, 0.0, 0.0), []
+    OLD = (0.0, 0.0, 0.0)
+    HAND = [(13350.0, 3450.0, 336.0)] if CITY == 'tapa' else []    # (Tapa's autocross track and 60 m round it: src/race's own ground)
     MIX = SMALL
 elif CITY == 'tallinn':
     E0, N0, H0 = 548000.0, 6592000.0, 0.0

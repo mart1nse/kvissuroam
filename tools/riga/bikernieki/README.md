@@ -42,6 +42,7 @@ and the laser flight:
   the verge between the line and the first wall is mown lawn by itself, `verge` in `paint.py`); `lines`: white | yellow | hatch | check | stopline | pale and tar (narrow repairs); `tarmac`: m0, m1, q0, q1 and what is laid there;
 - `missing`: what was seen and has no model. Each entry's `note` says what it was read from and how sure it is.
 
+The ground under each wall, rail and fence is evened along its line (`footings` in `ground.py`, how far for which kind: `LEVEL`): the laser's ground there has the wall itself, weeds and heaps in it, and a straight wall's top ran in waves. A new kind of run gets its place in that list.
 Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 and 3158): their portals are `tunnelmouth` and `tunnelwide` in `blender/back.py`, and `mouths` in `ground.py` keeps the shoulder level right up to them.
 
 ## In the game

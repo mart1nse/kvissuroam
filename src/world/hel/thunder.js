@@ -15,6 +15,7 @@ import { ktx2Ready } from '../../ktx2.js';
 import { gridOf, GRID_LINE, RAPLA_BOX } from '../../race/grid.js';
 import THUNDER from '../../race/thunder.json';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
+import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
 import { ACROSS, ARROWS, BOARDS, BRIDGES, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, RED, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
@@ -184,6 +185,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
   // (a phone may not have the course's far squares in yet: beside the course the ground is the course's own height there)
   const h = (x, z) => (world.ready(x, z) ? world.heightAt(x, z) : HEIGHTS[Math.round(find(x, z).i) % N]);
   let built = false, done = false;
+  const worn = /[?&]pline=0/.test(location.search) ? null : createThunderLine(group, world);
   function* build() {
     let map = null, failed = false;
     askBake('thunder');
@@ -316,9 +318,11 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
   }
   return {
     group,
-    info: () => ({ built, done, pieces: group.children.length }),
+    info: () => ({ built, done, pieces: group.children.length, line: worn?.info() }),
     update(car) {
-      if (built || !car || gap(car.x, car.z) > NEAR) return;
+      if (!car || gap(car.x, car.z) > NEAR) return;
+      worn?.update(car);
+      if (built) return;
       if (!world.ready(car.x, car.z) || !world.ready(P[0][0], P[0][1]) || !world.ready(P[880][0], P[880][1]) || !world.ready(P[212][0], P[212][1])) return;
       built = true;
       jobs.add(build, 'helsinki thunder');

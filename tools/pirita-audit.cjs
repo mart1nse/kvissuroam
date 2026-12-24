@@ -105,6 +105,10 @@ const HOOKS = () => {
       return tI.apply(this, a);
     };
     P.texStorage2D = function (target, levels, fmt, w, h) { const t = this.getParameter(this.TEXTURE_BINDING_2D); if (t) put('tex', t, w * h * perPixel(fmt) * (levels > 1 ? 1.33 : 1)); return tS.apply(this, arguments); };
+    // (a pile of pictures, every layer of it)
+    const tI3 = P.texImage3D, tS3 = P.texStorage3D, pile = (gl, target, n) => { const t = gl.getParameter(target === gl.TEXTURE_3D ? gl.TEXTURE_BINDING_3D : gl.TEXTURE_BINDING_2D_ARRAY); if (t) put('tex', t, n); };
+    P.texImage3D = function (target, level, fmt, w, h, d) { if (level === 0) pile(this, target, w * h * d * 4 * 1.33); return tI3.apply(this, arguments); };
+    P.texStorage3D = function (target, levels, fmt, w, h, d) { pile(this, target, w * h * d * perPixel(fmt) * (levels > 1 ? 1.33 : 1)); return tS3.apply(this, arguments); };
     P.bufferData = function (target, data) {
       const b = this.getParameter(target === this.ELEMENT_ARRAY_BUFFER ? this.ELEMENT_ARRAY_BUFFER_BINDING : this.ARRAY_BUFFER_BINDING);
       if (b) put('buf', b, typeof data === 'number' ? data : data?.byteLength || 0);

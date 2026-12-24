@@ -42,9 +42,10 @@ const R = { pillar: 0.95, column: 0.55 };
 /** The pillars a car meets, before the first square is in. `keep(x, z, r)`: whether a pillar of r metres stands clear of the course. */
 export function metroWorld(world, keep) {
   const stand = (list, r, under, step) => {
+    // (`spot`, not `at`: a list has an `at` of its own, so a pillar with no room beside the course stood at NaN and no pier after it stopped a car)
     for (const p of list) {
-      for (let k = 0; k < 12; k++) { const d = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step, q = place(p[0] + d, 1, p[1]); if (keep(q[0], q[2], r + 1.5)) { p[0] += d; p.at = q; break; } }
-      if (p.at) world.addPiers([[p.at[0], p.at[2], Math.cos(p.at[3]), -Math.sin(p.at[3]), r, p.at[1] - under, r]]);
+      for (let k = 0; k < 12; k++) { const d = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step, q = place(p[0] + d, 1, p[1]); if (keep(q[0], q[2], r + 1.5)) { p[0] += d; p.spot = q; break; } }
+      if (p.spot) world.addPiers([[p.spot[0], p.spot[2], Math.cos(p.spot[3]), -Math.sin(p.spot[3]), r, p.spot[1] - under, r]]);
     }
   };
   stand(PILLARS, R.pillar, 1.5, 1.6); stand(COLUMNS, R.column, 1.55, 0.8);
@@ -79,12 +80,12 @@ export function createMetro(scene, world, { shadows = true, phone = false } = {}
     }
     lay('metroabut', [put(HILL, 2)], { within: 500 });
     { const [x, y, z, yaw] = place(1, 2); lay('metroportal', [[x, y, z, yaw]], { within: 400 }); }
-    lay('metropier', PILLARS.filter((p) => p.at).map((p) => [p.at[0], p.at[1], p.at[2], p.at[3]]), { within: 700 });
+    lay('metropier', PILLARS.filter((p) => p.spot).map((p) => [p.spot[0], p.spot[1], p.spot[2], p.spot[3]]), { within: 700 });
     yield;
     const halls = []; for (let i = 0; i < 10; i++) halls.push(put(HALL + (i + 0.5) * BAY, BAY));
     for (let i = 0; i < 10; i += 5) lay('metrohall', halls.slice(i, i + 5), { within: 900 });
     { const [x, y, z, yaw] = place(HALL, 2); lay('metrohallend', [[x, y, z, yaw]], { within: 700 }); }
-    lay('metrocolumn', COLUMNS.filter((p) => p.at).map((p) => [p.at[0], p.at[1], p.at[2], p.at[3]]), { within: 500 });
+    lay('metrocolumn', COLUMNS.filter((p) => p.spot).map((p) => [p.spot[0], p.spot[1], p.spot[2], p.spot[3]]), { within: 500 });
     yield;
     // the trains: one each way, four carriages of copies; they stand in the tunnel until their time
     const away = []; for (let i = 0; i < 8; i++) away.push([LINE[0][0] - 60, LINE[0][2] - 30, LINE[0][1] - 20, 0]);
@@ -117,7 +118,7 @@ export function createMetro(scene, world, { shadows = true, phone = false } = {}
   }
   return {
     group,
-    info: () => ({ built, done, pieces: group.children.length, pillars: PILLARS.filter((p) => p.at).length, columns: COLUMNS.filter((p) => p.at).length }),
+    info: () => ({ built, done, pieces: group.children.length, pillars: PILLARS.filter((p) => p.spot).length, columns: COLUMNS.filter((p) => p.spot).length }),
     update(car) {
       if (!car) return;
       const dx = car.x - MX, dz = car.z - MZ, d = Math.sqrt(dx * dx + dz * dz);

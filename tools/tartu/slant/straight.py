@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import fft as ft
 from scipy import ndimage as nd
-from photos import W, crop, frames, height, proj, sec, solve, tiles
+from photos import W, crop, frames, height, proj, sec, served, solve, tiles
 
 
 def near_houses(x, z, r):
@@ -144,6 +144,8 @@ def frames_of(x, z, r=170):
         q = sorted([c for c in C if c[0] == d], key=lambda c: -c[1])[:5]
         best = None
         for _, _, s in q:
+            if not served(s['name']):
+                continue
             try:
                 (dx, dy, a, b), n = register(s, x, z, r)
                 sh = np.array([dx * 4.0, dy * 4.0])

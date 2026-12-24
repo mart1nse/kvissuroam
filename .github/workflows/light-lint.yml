@@ -16,7 +16,7 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12   # (the lint takes seconds; fetching the repository's maps takes 4 to 5 minutes since Helsinki's came)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

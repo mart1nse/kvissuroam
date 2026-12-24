@@ -4,6 +4,7 @@
 // projector pad with a faint beam and a few rising sparks. Clicking or tapping it opens the taproom's site.
 import * as THREE from 'three';
 import { warm } from '../warm.js';
+import { paintScale } from './paintscale.js';
 
 export const FONT = 'LinnaringMontserrat';
 let fontReady = null;
@@ -71,10 +72,12 @@ export function drawMark(g, k = 1) {
   }
 }
 
+// (the canvas may be smaller than the logo's own pixels, paintScale below: a shadow's blur is in the canvas's)
 function drawLogo(c) {
-  const g = c.getContext('2d');
+  const g = c.getContext('2d'), k = c.width / CW;
+  g.setTransform(k, 0, 0, k, 0, 0);
   g.fillStyle = '#000'; g.fillRect(0, 0, CW, CH);
-  drawMark(g);
+  drawMark(g, k);
   const glow = 'rgba(60,255,206,0.9)';
   // the lettering
   const word = (txt, y, size, weight, spacing, fill) => {
@@ -82,8 +85,8 @@ function drawLogo(c) {
     g.font = `${weight} ${size}px ${FONT}, "Montserrat", "Avenir Next", "Futura", "Century Gothic", Arial, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if ('letterSpacing' in g) g.letterSpacing = `${spacing}px`;
-    for (const [col, blur, lw] of [['rgba(40,240,190,0.5)', 50, 10], [glow, 22, 5]]) { g.shadowColor = 'rgba(40,255,200,1)'; g.shadowBlur = blur; g.strokeStyle = col; g.lineWidth = lw; g.strokeText(txt, CW / 2, y); }
-    g.shadowBlur = 16; g.fillStyle = fill; g.fillText(txt, CW / 2, y);
+    for (const [col, blur, lw] of [['rgba(40,240,190,0.5)', 50, 10], [glow, 22, 5]]) { g.shadowColor = 'rgba(40,255,200,1)'; g.shadowBlur = blur * k; g.strokeStyle = col; g.lineWidth = lw; g.strokeText(txt, CW / 2, y); }
+    g.shadowBlur = 16 * k; g.fillStyle = fill; g.fillText(txt, CW / 2, y);
     g.restore();
   };
   word("ANDERSON'S", TEXT.y1, 150, 800, 6, '#bffff0');
@@ -188,8 +191,8 @@ export function createHologram(scene, world, { x, z, url, width = 13, lift = 1.6
   const group = new THREE.Group();
   group.visible = false;       // (in the scene once built, through the warmer: shown there and then, its 2 megapixels went to the card in a drawing)
   const height = width * CH / CW;
-  const cv = document.createElement('canvas');
-  cv.width = CW; cv.height = CH;
+  const cv = document.createElement('canvas'), fine = paintScale();      // (13 m wide: 98 pixels a metre on a computer, 44 on an older iPhone, whose
+  cv.width = Math.round(CW * fine); cv.height = Math.round(CH * fine);    //  page held 12 MB of canvases for it in the garage, 24 Dec 2026)
   drawLogo(cv);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;

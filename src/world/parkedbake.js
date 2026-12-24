@@ -108,13 +108,14 @@ const geoData = (g, transfer) => {
   const s = g.boundingSphere, b = g.boundingBox;
   return { attrs, sphere: [s.center.x, s.center.y, s.center.z, s.radius], box: [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z] };
 };
+// (`tris` 0: the far forms are there already, a file's, src/world/parkedfar.js, and only the near one is wanted)
 export function packParked(id, model, { tint = false, tris, lowTris, pack = false }) {
   model.setLights?.({ headlights: false });
   model.setSoot?.(0);
   const parts = takeParts(id, model, tint);
   const paint = parts.find((p) => p.paint), paintPart = parts.find((p) => p.paint || p.tint);
   const own = paint ? { color: paint.mat.color.toArray(), roughness: paint.mat.roughness, metalness: paint.mat.metalness } : null;
-  const lod = bakeLod(parts, id, tris), low = lowLod(lod, lowTris);
+  const lod = tris ? bakeLod(parts, id, tris) : null, low = lod && lowLod(lod, lowTris);
   const merged = mergeNear(parts), mats = merged.mats;
   merged.near.computeBoundingBox();
   const near = shareCorners(merged.near);
@@ -122,18 +123,20 @@ export function packParked(id, model, { tint = false, tris, lowTris, pack = fals
   g.add(new THREE.Mesh(near, mats));
   const { data, transfer, packs } = serializeCar({ group: g }, pack);
   const lowIndex = low === lod ? null : low.index.array;
-  const lodIndex = lod.index.array;
+  const lodIndex = lod?.index.array;
   const out = {
     near: data, paintAt: paintPart ? mats.indexOf(paintPart.mat) : -1, tinted: !!paintPart?.tint, own,
-    lod: geoData(lod, transfer), lodIndex, lowIndex,
+    lod: lod && geoData(lod, transfer), lodIndex, lowIndex,
     size: model.size, wheelbase: model.wheelbase, track: model.track,
   };
-  transfer.push(lodIndex.buffer);
+  if (lod) transfer.push(lodIndex.buffer);
   if (lowIndex) transfer.push(lowIndex.buffer);
   return { data: out, transfer: [...new Set(transfer)], packs };
 }
 export function unpackParked(d) {
   const mesh = deserializeCar(d.near).group.children[0];
+  const near = { near: mesh.geometry, nearMats: Array.isArray(mesh.material) ? mesh.material : [mesh.material], paintAt: d.paintAt, tinted: d.tinted };
+  if (!d.lod) return near;
   const lod = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(d.lod.attrs)) lod.setAttribute(k, new THREE.BufferAttribute(a.array, a.itemSize));
   lod.setIndex(new THREE.BufferAttribute(d.lodIndex, 1));
@@ -147,8 +150,7 @@ export function unpackParked(d) {
     low.setIndex(new THREE.BufferAttribute(d.lowIndex, 1));
     low.boundingSphere = lod.boundingSphere; low.boundingBox = lod.boundingBox;
   }
-  return { near: mesh.geometry, nearMats: Array.isArray(mesh.material) ? mesh.material : [mesh.material], lod, low,
-    paintAt: d.paintAt, tinted: d.tinted, own: d.own, size: d.size, wheelbase: d.wheelbase, track: d.track };
+  return { ...near, lod, low, own: d.own, size: d.size, wheelbase: d.wheelbase, track: d.track };
 }
 
 // ---------------------------------------------------------------- the far versions

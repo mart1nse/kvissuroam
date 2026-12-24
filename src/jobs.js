@@ -117,6 +117,7 @@ export const jobs = {
   get doubles() { return doubles; },
   // something slow outside the queue (the warmer sending a big picture), for the same list
   note(label, ms) { slow.push([label, 0, ms]); if (slow.length > 150) slow.shift(); },
+  get first() { return queue.find((j) => !j.done)?.label || ''; },     // (what it is at)
   get labels() { return queue.map((j) => j.label + (j.done ? ' (done)' : '') + ' ' + j.n); },
   // live while somebody is driving and watching; switching it off finishes everything queued at once
   setLive(v) {

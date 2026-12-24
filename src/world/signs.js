@@ -4,7 +4,7 @@
 // for the boxes and poles. They are scenery only.
 import * as THREE from 'three';
 import { paintScale } from './paintscale.js';
-import { DATA } from '../city.js';
+import { DATA, RIGA } from '../city.js';
 import { jobs } from '../jobs.js';
 import { frontPacking, packHeight, packPage, paperPage } from './packfront.js';
 import { loadFuel, fuelSkip } from './fuel.js';
@@ -103,8 +103,38 @@ const STYLES = [
   ['#e4002b', '#ffffff'],              // 86 KFC
   ['#ffffff', '#2f7d3b'],              // 87 Gasum
   ['#ffffff', '#1d4f9c'],              // 88 SEO
+  // Riga (24 Dec 2026: tools/riga/shops.py, off street photographs)
+  ['#1c3f94', '#ffffff'],              // 89 Virši
+  ['#ffffff', '#d71920'],              // 90 Viada
+  ['#1b1c1e', '#ffffff'],              // 91 KOOL
+  ['#1f4a31', '#ffffff'],              // 92 Straujupīte
+  ['#1f3f9a', '#ffffff'],              // 93 Mego
+  ['#d4141c', '#ffffff'],              // 94 top!, Spar, Forevers
+  ['#00773a', '#ffffff'],              // 95 LaTS
+  ['#3fae2a', '#ffffff'],              // 96 Elvi
+  ['#ffffff', '#d6145f'],              // 97 aibe
+  ['#ffffff', '#d8232a'],              // 98 Depo
+  ['#4a4c50', '#ffffff'],              // 99 Kurši
+  ['#1597a5', '#ffffff'],              // 100 Drogas
+  ['#14285a', '#ffffff', null, 'n'],   // 101 Narvesen
+  ['#24439a', '#ffffff', null, 'm'],   // 102 Mēness aptieka
+  ['#2a52a0', '#ffffff', null, '+'],   // 103 Latvijas aptieka
+  ['#ffffff', '#1c2f6e', null, '+'],   // 104 Benu
+  ['#ee7d1a', '#1a1a1a'],              // 105 Latvijas balzams
+  ['#0f9a4a', '#ffffff'],              // 106 Banknote
+  ['#2a2725', '#f0562a'],              // 107 Caffeine
+  ['#2c2723', '#e3b964'],              // 108 LIDO
+  ['#ffffff', '#c4122f'],              // 109 Citadele
+  ['#ffffff', '#4a1c40'],              // 110 Luminor
+  ['#f9b000', '#1d2f6f'],              // 111 Latvijas Pasts
+  ['#ffd21e', '#d4141c'],              // 112 Pica Lulū
+  ['#ffffff', '#a8151f'],              // 113 Jānis Roze
+  ['#ffffff', '#1f4ea1'],              // 114 Pepco
+  ['#ffd800', '#1a1a1a'],              // 115 Bite
+  ['#6d1f37', '#ffffff'],              // 116 Costa
+  ['#0a4da2', '#ffe600'],              // 117 Fix Price
 ];
-const LOGO_INK = { k: '#f47b20', s: '#ffd200', r: '#1c3f94', op: '#ff6a10', '+': '#00843d' };
+const LOGO_INK = { k: '#f47b20', s: '#ffd200', r: '#1c3f94', op: '#ff6a10', '+': '#00843d', n: '#2f62c8', m: '#ffd23e' };
 // (12 rows: a page of 1024 x 960 at most. With 50, a sector of the Tallinn Old Town with some 300 shop signs had pages of
 // 1024 x 4000, 4 megapixels sent to the graphics card in one frame, and was drawn in one piece of 40 ms: 28 Nov 2026)
 const MAX_ROWS = 12;
@@ -151,10 +181,12 @@ function drawLogo(c, x, y, s, logo) {
   } else if (logo === '+') {
     c.fillStyle = ink; const t = s * 0.3;
     c.fillRect(cx - t / 2, y, t, s); c.fillRect(x, cy - t / 2, s, t);
+  } else if (logo === 'm') {           // (a new moon)
+    c.fillStyle = ink; c.beginPath(); c.arc(cx, cy, s * 0.46, 0.6, Math.PI * 2 - 0.6); c.arc(cx + s * 0.3, cy, s * 0.29, Math.PI * 2 - 1.1, 1.1, true); c.fill();
   } else {
     c.fillStyle = ink; c.beginPath(); c.arc(cx, cy, s / 2, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#ffffff'; c.font = `800 ${logo === 'op' ? s * 0.5 : s * 0.7}px system-ui, Arial, sans-serif`;
-    c.fillText(logo === 'op' ? 'op' : 'R', cx, cy + s * 0.04);
+    c.fillText(logo === 'op' ? 'op' : logo === 'n' ? 'N' : 'R', cx, cy + s * 0.04);
   }
   c.restore();
 }
@@ -223,8 +255,8 @@ export function createSigns(world) {
     for (let i = 0; i < a.length; i += st) {
       if (jobs.late()) yield;
       if (world.signSkip && world.signSkip(a[i + 1], a[i + 3])) continue;   // drawn by hand instead (e.g. a name painted on the wall)
-      if (a[i] === 1 && a[i + 8] >= 7 && a[i + 8] <= 11 && data.fuelSkip(a[i + 1], a[i + 3])) continue;   // a dressed station's own pylon instead (fuel.js)
-      if ((a[i + 8] === 1 || a[i + 8] === 2) && data.storeSkip(a[i + 1], a[i + 3])) continue;   // a dressed store's own sign and pylon instead (stores.js)
+      if (a[i] === 1 && (a[i + 8] >= 7 && a[i + 8] <= 11 || RIGA && a[i + 8] >= 89 && a[i + 8] <= 92) && data.fuelSkip(a[i + 1], a[i + 3])) continue;   // a dressed station's own pylon instead (fuel.js)
+      if ((a[i + 8] === 1 || a[i + 8] === 2 || RIGA && a[i + 8] >= 4 && a[i + 8] <= 6) && data.storeSkip(a[i + 1], a[i + 3])) continue;   // a dressed store's own sign and pylon instead (stores.js)
       one(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], a[i + 6], texts[a[i + 7]], a[i + 8]);
     }
     // more of a shop's signs than the map has, put up by hand (world.signMore, e.g. kuuni.js: the taproom's on two

@@ -17,8 +17,10 @@ import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 import { grainy, metreUV } from './grain.js';
 import { WHOLE_FX } from './rpl/grassfx.js';
+import { RIGA } from '../city.js';
 
 const FILE = '/data/tartu/bake/street.bin';
+const OWN = RIGA ? '/data/riga/bake/street.bin' : null;      // (Riga's own things, and its lamp post: tools/riga/blender/streetthings.py)
 const STEP = 8;                                   // m driven between two fillings
 //        seen fine to (m), the same on a phone, room for copies, its grain
 const UNITS = {
@@ -26,6 +28,8 @@ const UNITS = {
   sign: [52, 30, 110, 'metal'], bench: [48, 28, 32, 'wood'], bin: [48, 28, 32, 'metal'], rack: [48, 28, 20, 'metal'], cabinet: [48, 28, 28, 'metal'],
   bollard: [48, 28, 110, 'metal'], raised: [48, 28, 40, 'metal'], park: [70, 40, 48, 'metal'], parkbin: [70, 40, 20, 'metal'],
   roadlamp: [80, 42, 56, 'metal'], crosslamp: [80, 42, 16, 'metal'], islelamp: [70, 40, 20, 'metal'], islepost: [48, 28, 28, 'metal'],
+  polelamp: [80, 42, 24, 'metal'], hung: [70, 38, 40, 'metal'], walllamp: [60, 32, 30, 'metal'], adpillar: [70, 36, 6, 'metal'], poster: [55, 30, 12, 'metal'],
+  locker: [48, 28, 8, 'metal'], lockerred: [48, 28, 8, 'metal'], lockeryellow: [48, 28, 8, 'metal'], terrace: [52, 28, 44, 'wood'], planter: [42, 24, 40, 'concrete'],
   kuunibench: [55, 30, 20, 'wood'], kvass: [70, 40, 2, 'metal'], parasol: [60, 34, 12, 'metal'], stool: [48, 28, 40, 'metal'],
 };
 
@@ -62,16 +66,22 @@ function unitOf(dv, u, v0, i0, grain, up) {
   return out;
 }
 let file = null;
+const read = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.arrayBuffer(); });
+function unpack(buf, byName, byKind) {
+  const dv = new DataView(buf), hn = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hn)));
+  const v0 = 4 + hn, i0 = v0 + head.corners * 12;
+  for (const [name, u] of Object.entries(head.units)) {
+    if (!UNITS[name] || byName[name]) continue;                 // (a city's own form of a thing comes first and stays)
+    byName[name] = { ...unitOf(dv, u, v0, i0, UNITS[name][3], name === 'pole'), name, grain: UNITS[name][3] };
+    for (const k of u.kinds) byKind[k] = name;
+  }
+}
 // { byName, byKind: kind of props.js ('sign' for all signs) -> name } of every unit, or null when it cannot be had
 export function streetUnits() {
-  return file ||= fetch(FILE).then((r) => { if (!r.ok) throw new Error(`street.bin ${r.status}`); return r.arrayBuffer(); }).then((buf) => {
-    const dv = new DataView(buf), hn = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hn)));
-    const v0 = 4 + hn, i0 = v0 + head.corners * 12, byName = {}, byKind = {};
-    for (const [name, u] of Object.entries(head.units)) {
-      if (!UNITS[name]) continue;
-      byName[name] = { ...unitOf(dv, u, v0, i0, UNITS[name][3], name === 'pole'), name, grain: UNITS[name][3] };
-      for (const k of u.kinds) byKind[k] = name;
-    }
+  return file ||= Promise.all([OWN && read(OWN).catch(() => null), read(FILE)]).then(([own, all]) => {
+    const byName = {}, byKind = {};
+    if (own) unpack(own, byName, byKind);
+    unpack(all, byName, byKind);
     return { byName, byKind };
   }).catch((e) => { console.warn('street furniture stays plain:', e.message); return null; });
 }

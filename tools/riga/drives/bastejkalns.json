@@ -1,0 +1,14 @@
+[
+["over the canal by the road", 825.8, 86.8, 861.5, 43.7, {"over": 1}],
+["over the canal by the pavement", 840.4, 91.1, 869.8, 55.7, {"over": 1}],
+["from the road up its kerb to the pavement", 848.0, 66.3, 855.7, 72.6, {"y": 5.14, "at": 5.05}],
+["the bridge's parapet stops it", 848.9, 68.3, 863.6, 80.4, {"stop": 11.5, "at": 5.05}],
+["its other parapet stops it", 840.5, 61.3, 825.1, 48.5, {"stop": 12.5, "at": 5.05}],
+["over the footbridge by the Opera", 951.0, 174.4, 986.6, 142.2, {"over": 1}],
+["over the padlocks' bridge", 800.6, 7.5, 804.0, 25.1, {"over": 1}],
+["the clock stops it", 795.0, 110.6, 817.6, 130.2, {"stop": 22}],
+["the pavilion's columns stop it", 818.3, 104.2, 834.9, 118.6, {"stop": 16}],
+["the winter garden stops it", 858.2, 137.5, 838.6, 120.5, {"stop": 16}],
+["over the Opera's parterre", 884.6, 182.6, 916.4, 165.7, {"over": 1}],
+["the Nymph's fountain stops it", 876.4, 125.8, 888.6, 148.7, {"stop": 20}]
+]

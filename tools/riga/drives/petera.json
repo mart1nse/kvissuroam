@@ -1,0 +1,9 @@
+[
+["through the gate between the stone posts, the middle portal stops it", 586, 457, 640, 452.5, {"stop": 28}],
+["the posts and chains before the west front stop it", 590, 447.3, 625, 447.3, {"stop": 18}],
+["the south aisle stops it", 628, 481, 628, 455, {"stop": 11}],
+["the north aisle stops it", 650, 398, 652, 440, {"stop": 32}],
+["the musicians of Bremen stop it", 684, 418, 675.4, 431, {"stop": 11}],
+["the low wall of the choir's garden stops it", 722, 444, 690, 450, {"stop": 13}],
+["over the square before the west front", 596, 432, 599, 466, {"over": 1}]
+]

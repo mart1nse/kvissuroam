@@ -112,7 +112,7 @@ function allSpots() {
   // town: src/world/prn/parkedprn.js, and on the Audru circuit's paddock and in its garages: src/world/prn/audrupaddock.js)
   // (Rapla, ?rapla=1: none of Tartu's; the kart track's paddock cars come with it, src/world/rpl/kart.js)
   if (RAPLA) return [];
-  if (RIGA) return [];       // (none yet: tools/riga)
+  if (RIGA) return dealt(parts.riga.STREET_CARS, TLN_MODELS);       // (in the bays and along the centre's kerbs: src/cities/riga-cars.js)
   if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
     const out = dealt(parts.helsinki.STREET_CARS, TLN_MODELS);
     for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, taxi }));

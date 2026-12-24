@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, RIGA, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -1246,7 +1246,10 @@ ${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, l
               vec2 duv = (vWxz - uDriveRect.xy) * uDriveRect.zw;
               if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
                 vec2 dv = texture2D(uDrive, duv).rg;
-                if (dv.r > mb) { fWild = dv.g; mb = dv.r; }
+                if (dv.r > mb) { fWild = dv.g; mb = dv.r; }${RIGA ? `
+                // (Riga: that picture says it for the whole city, a park's kept lawn beside an area's own mask too, and its blue is where a wood
+                // stands, its floor laid there: tools/riga/green.py)
+                mb = dv.r; fWild = dv.g; wm.r = max(wm.r, texture2D(uDrive, duv).b);` : ''}
               }
             }
             #endif
@@ -1564,7 +1567,10 @@ ${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, l
               float gEd = min(min(gSc.x, 1.0 - gSc.x), min(gSc.y, 1.0 - gSc.y));
               float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.03, 0.22, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
               float gFl = gSun * gK, gSh = (1.0 - gSun) * gK;
-              reflectedLight.directDiffuse *= (1.0 + 0.9 * gFl) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, gFl));
+${RIGA ? `              // (Riga: a fleck on a lawn is lit grass, green gold; three times the sun drew it as pale as sand)
+              gFl = mix(gFl, min(gFl, 1.0), finLawn);
+              reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.8, 1.0, 0.55), finLawn * min(1.0, gFl));
+` : ''}              reflectedLight.directDiffuse *= (1.0 + 0.9 * gFl) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, gFl));
               reflectedLight.indirectDiffuse *= 1.0 - 0.32 * gSh;
             }
           }

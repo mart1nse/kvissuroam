@@ -4,7 +4,7 @@
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
-import { ATTACHED, DATA, TOWN_DATA } from '../city.js';
+import { ATTACHED, DATA, RIGA, TOWN_DATA } from '../city.js';
 import { townVectors, withTown } from './attached.js';
 import { askPave } from './tln/pavefile.js';
 import { askCover, mendSurfaces } from './tln/coverfile.js';
@@ -834,24 +834,31 @@ export async function loadWorldData(onProgress = () => {}) {
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
   // Where deck d is over the point: fills "cand" and returns true.
-  function onDeck(d, x, z) {
+  // (Riga, whose bridges have a station every 6 to 12 m: a point past a piece's end that is on the next piece's own length is that one's, or a
+  // sloping deck is level for a fifth of each piece and then a step of up to 30 cm; and a ramp that goes round over itself has two heights at a
+  // point: the one under yMax. tools/riga/bridgecheck.py. The other cities' records were driven as it is without.)
+  function onDeck(d, x, z, yMax) {
     const P = d.pts, W = d.ws;
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i], b = P[i + 1];
       const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
       let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2;
-      if (t < -0.2 || t > 1.2) continue;
+      const wedge = RIGA && l2 < 156 ? 2.5 / Math.sqrt(l2) : 0.2;        // (how far past a piece's end its corner on the outside of a bend goes: 2.5 m in Riga, whose pieces are of 2 to 12 m)
+      if (t < -wedge || t > 1 + wedge) continue;
+      if (RIGA && t > 1 && i < P.length - 2 && (x - b[0]) * (P[i + 2][0] - b[0]) + (z - b[1]) * (P[i + 2][1] - b[1]) >= 0) continue;
+      if (RIGA && t < 0 && i > 0 && (x - a[0]) * (a[0] - P[i - 1][0]) + (z - a[1]) * (a[1] - P[i - 1][1]) <= 0) continue;
       const l = Math.sqrt(l2), nx = -dz / l, nz = dx / l;
       const lat = (x - a[0]) * nx + (z - a[1]) * nz;
       const tc = t < 0 ? 0 : t > 1 ? 1 : t;
       const hw = W ? W[i] + (W[i + 1] - W[i]) * tc : d.hw;           // a deck can change width along its length
       if (lat < -hw || lat > hw) continue;
-      if ((t < 0 && i > 0) || (t > 1 && i < P.length - 2)) { if (t < -0.2 || t > 1.2) continue; }     // on the outside of a bend no segment has it squarely
+      if ((t < 0 && i > 0) || (t > 1 && i < P.length - 2)) { if (t < -wedge || t > 1 + wedge) continue; }     // on the outside of a bend no segment has it squarely
       else if (t < -0.15 || t > 1.15) continue;              // (a hand's breadth past the end: the next deck starts there)
       t = tc;
       // heights run from the left edge to the right edge of the deck
       const m = a.length - 3, f = Math.min(m - 1e-6, ((hw - lat) / (2 * hw)) * m), j = 2 + Math.floor(f), u = f - Math.floor(f);
       const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u;
+      if (RIGA && ya + (yb - ya) * t >= yMax) continue;
       cand.y = ya + (yb - ya) * t; cand.lat = lat; cand.nx = nx; cand.nz = nz; cand.seg = i; cand.hw = hw;
       return true;
     }
@@ -869,7 +876,7 @@ export async function loadWorldData(onProgress = () => {}) {
     for (let k = 0; k < over.length; k++) {
       const d = over[k];
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
-      if (!onDeck(d, x, z) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
+      if (!onDeck(d, x, z, yMax) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
       if (low && d.kind === 1 && cand.y - t > 1.5) continue;
       hit.y = cand.y; hit.lat = cand.lat; hit.nx = cand.nx; hit.nz = cand.nz; hit.seg = cand.seg; hit.hw = cand.hw; hit.deck = d;
       found = true;

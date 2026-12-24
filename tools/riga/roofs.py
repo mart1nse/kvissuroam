@@ -1,16 +1,25 @@
 #!/usr/bin/env python3
 """The houses with their real roofs, written into the squares: Riga's form of tools/hel/roofs.py (the same files, byte for byte as the game reads them).
 
-    python3 -I tools/riga/roofs.py scan [workers]        (some minutes; the laser's returns over the houses the city's models do not know -> work/scan.npz)
-    python3 -I tools/riga/roofs.py [sx_sz ...]           (after bake.py, houses0.py, lod2.py and that; two squares side by side)
+    python3 -I tools/riga/roofs.py scan [workers]        (after houses0.py and lod2.py: the laser's returns over the houses the city's models do not
+                                                          know or not whole -> RIGA_SRC/work/scan.npz; 23 minutes with 2 workers on a busy machine, 2.9 GB)
+    python3 -I tools/riga/roofs.py [sx_sz ...]           (after bake.py and that; TIMES)
 
-It rewrites only the houses of public/data/riga/sec/*.kvs and can be run again as often as wanted. A house's roof:
+It rewrites only the houses of public/data/riga/sec/*.kvs and can be run again as often as wanted: after every new bake of a square. The scan is cut
+for one list of houses: after a houses0.py that gave another list run it again (the tool says so, and goes on without it). It also writes
+work/roofs.pkl, what each house's roof came from, and work/nothere.json, the houses of the register nobody can see: a museum under a square, sheds
+long gone. They get no walls here, and nothing else should stop a car at them.
+
+A house's roof:
   - from the city's own 3D models (lod2.py): the pieces that lie over its walls' line, moved onto it (the two lists differ by some decimetres), cut
-    along it, what is left over given the neighbour's plane, a neighbour house's slivers left out; then made light (`lod2.tidy`): every step, chimney
-    and dormer that takes up less room than it is worth is gone, mansards, gables, hips, towers and larger dormers stay
-  - a house the models do not know (Mārupe, Babīte, Ādaži, built since): from the laser scan's returns, as Helsinki's are; else by its use and year
-Walls stand under the pieces' edges; where pieces meet within a hand's width of height their corners are one, so there is no crack and no sliver
-of a wall between them.
+    along it, a neighbour house's slivers left out. What is left over is a flat roof as high as the laser has it, bare ground where it has the ground
+    there (a terrace, a yard inside the line of a cellar), else the plane of what stands beside it
+  - a house the models do not know (Mārupe, Babīte, Ādaži) or only a wing of: from the laser's returns over it, the planes they lie in found one
+    after the other (`flats`), each return's own ground given to its plane; a tower or a wing the models do have is theirs
+  - what neither has seen, most of it built since 2017: by its use and year as Helsinki's are, a plain gable, hip or flat roof
+Then it is made light (`light`): every step, chimney and dormer that takes up less room than it is worth is gone, mansards, gables, hips, towers and
+larger dormers stay. No corner may leave the heights the roof was found with (`within`). Walls stand under the pieces' edges; where pieces meet
+within a hand's width of height their corners are one, so there is no crack and no sliver of a wall between them.
 """
 import gzip
 import json
@@ -148,32 +157,41 @@ def sizes(p, use):
     """How much room a form has to take up to stay on such a house (m3), how straight its outline and the lines on its roof are drawn, and how
     many triangles it may have: a church with its tower four times as many."""
     a = p.area
-    return min(8.0, 1.0 + a / 75), 0.2 if a < 60 else min(0.5, 0.25 + a / 1600), 0.25 if a < 60 else 0.5, (4 if use == 730 and a > 250 else 1) * max(26, 3.6 * math.sqrt(a))
+    home = use in (110, 112, 910, 1210) or use in SHED
+    room = max(20, 2.4 * math.sqrt(a)) if home else (4 if use == 730 and a > 250 else 1) * max(26, 3.6 * math.sqrt(a))
+    return min(8.0, 1.0 + a / 75), 0.2 if a < 60 else min(0.5, 0.25 + a / 1600), 0.25 if a < 60 else 0.5, room
 
 
-def known(h):
-    """A house's roof from the city's models: its pieces and what it is, or None."""
-    p = h['g']
-    if h['year'] and h['year'] > LOD_YEAR:
-        return None
-    ks, part = over(p)
-    if part < 0.55:
-        return None
+def returns(i, g):
+    """The laser's heights over a shape on a house's ground."""
+    s = slice(R.SCAN['at'][i], R.SCAN['at'][i + 1])
+    return R.SCAN['y'][s][shapely.contains_xy(g, R.SCAN['x'][s], R.SCAN['z'][s])]
+
+
+def laid(ks, p):
+    """The models moved onto a house's walls: the way they were moved, their edges, their pieces and planes; or None."""
     ms = [MODEL[i] for i in ks]
     u = ms[0]['u'] if len(ms) == 1 else shapely.union_all([m['u'] for m in ms])
     t = shift(p, u)
     rim = shapely.boundary(p)
     corner = shapely.get_coordinates(p)
-    S, G, Q = [], [], []
-    for m in ms:
-        o = onto(m, t, p, corner, rim)
-        if o is None:
-            continue
-        S.append(o[0]); G.append(o[1]); Q.append(o[2])
-    if not S:
+    o = [q for q in (onto(m, t, p, corner, rim) for m in ms) if q is not None]
+    return (t, *(np.concatenate([q[k] for q in o]) for k in range(3))) if o else None
+
+
+def known(i):
+    """A house's roof from the city's models: its pieces and what it is, or None."""
+    h = H[i]
+    p = h['g']
+    ks, part = over(p)
+    if part < 0.55 and part * p.area < 60:
         return None
-    G, Q = np.concatenate(G), np.concatenate(Q)
-    ln = shapely.linestrings(np.concatenate(S))
+    o = laid(ks, p)
+    if o is None:
+        return None
+    t, S, G, Q = o
+    rim = shapely.boundary(p)
+    ln = shapely.linestrings(S)
     ln = np.concatenate([[rim], ln[shapely.intersects(ln, p)]])
     f, pl = L.cut(ln, G, Q, p)
     if not len(f):
@@ -186,35 +204,192 @@ def known(h):
     with np.errstate(invalid='ignore'):
         pl[y < low] = np.nan
     ok = np.isfinite(pl[:, 0])
-    if a[ok].sum() < 0.5 * a.sum():
+    if not ok.any():
         return None
-    # what the models do not cover and is more than a sliver: as high as what stands beside it
+    # what the models do not cover and is more than a sliver: a yard or a terrace where they or the laser have the ground there, else a flat roof as
+    # high as the laser found it, or as what stands beside it
     w = 2 * a / shapely.length(f)
-    for i in np.flatnonzero(~ok & (a > 4) & (w > 0.7)):
-        q = shapely.get_coordinates(shapely.line_interpolate_point(f[i].exterior, np.linspace(0.02, 0.98, 25), normalized=True))
-        d = shapely.distance(shapely.points(q)[:, None], f[ok][None, :]) if ok.sum() < 400 else None
-        if d is None:
+    new = 0.0
+    for k in np.flatnonzero(~ok & (a > 4) & (w > 0.7)):
+        v = returns(i, f[k])
+        if len(v) >= 6 and a[k] > 8:
+            bare = v < low + 0.3
+            if bare.mean() > 0.6:
+                pl[k] = 0, 0, BARE
+            else:
+                pl[k] = 0, 0, float(np.median(v[~bare]))
+                new += a[k]
             continue
+        if np.isfinite(y[k]) and a[k] > 8:
+            pl[k] = 0, 0, BARE
+            continue
+        q = shapely.get_coordinates(shapely.line_interpolate_point(f[k].exterior, np.linspace(0.02, 0.98, 25), normalized=True))
+        d = shapely.distance(shapely.points(q)[:, None], f[ok][None, :])
         j = d.argmin(1)
         m = d.min(1) < 0.05
         if m.any():
             v = pl[ok][j[m]]
-            pl[i] = 0, 0, float(np.median(v[:, 0] * q[m, 0] + v[:, 1] * q[m, 1] + v[:, 2]))
-    ok = np.isfinite(pl[:, 0])
-    o = np.argsort(np.where(ok, y, 0))
+            pl[k] = 0, 0, float(np.median(v[:, 0] * q[m, 0] + v[:, 1] * q[m, 1] + v[:, 2]))
+            new += a[k]
+    if new > 0.5 * a[ok].sum():                            # (most of it is a house the models do not have)
+        return None
+    ok = np.isfinite(pl[:, 0]) & (pl[:, 2] != BARE)
     y2 = np.where(ok, pl[:, 0] * c[:, 0] + pl[:, 1] * c[:, 1] + pl[:, 2], -99)
     o = np.argsort(y2)
     half = np.cumsum(np.where(ok, a, 0)[o])
     mid = float(y2[o][min(np.searchsorted(half, half[-1] / 2), len(o) - 1)])
-    most, tol, inner, room = sizes(p, h['use'])
-    for k in range(6):                                     # (a roof of many small forms: once more, and more of them left out)
-        g, q = L.tidy(f, pl, most, mid + 7, tol, inner=inner)
-        if not len(g):
-            return None
-        if k == 5 or len(solid(g, q, h['low'] - 2)[0]) <= room:
+    if h['year'] > LOD_YEAR and mid - h['y'] < 0.7 * h['h']:  # (the models have the house that stood there before it)
+        return None
+    g, q = light(h, f, pl, mid + 7)
+    g, q = g[q[:, 2] > BARE / 2], q[q[:, 2] > BARE / 2]
+    if not len(g):
+        return None
+    return g, q, dict(seen=True, src='lod2', raw=(f, pl), part=round(part, 2), off=round(float(math.hypot(*t)), 2))
+
+
+def light(h, f, pl, tower=None, steps=0.0):
+    """The pieces with everything left out that takes up less room than such a house may keep, until it has no more triangles than it may have:
+    a roof of many small forms goes round again, and more of them are left out. (steps: how ragged the lines between two pieces come, metres)"""
+    most, tol, inner, room = sizes(h['g'], h['use'])
+    inner = max(inner, steps)
+    f, pl = L.one_plane(f, pl)
+    for k in range(6):
+        f, pl = L.fewer(f, pl, most, tower)
+        g = L.lines(f, pl, tol, inner=inner)
+        if k == 5 or not len(g) or len(solid(g, pl, h['low'] - 2)[0]) <= room:
+            return g, pl
+        most, tol, inner = min(most * 1.6, 30.0), min(0.6, tol * 1.2), max(inner, min(1.0, inner * 1.25))
+
+
+# ---------------------------------------------------------------- the laser's returns over one house
+def flats(pt):
+    """The planes a cloud of returns lies in, the largest first: (a, b, c) each. Tried: the plane through each return and those next to it; the one
+    that most returns lie in is taken with all of them, then the next among the rest."""
+    from scipy.spatial import cKDTree
+    n = len(pt)
+    A = np.stack([pt[:, 0], pt[:, 1], np.ones(n)], 1)
+    left = np.ones(n, bool)
+    out = []
+    rng = np.random.default_rng(n)
+    while left.sum() >= max(6, 0.03 * n) and len(out) < 14:
+        i = np.flatnonzero(left)
+        t = cKDTree(pt[i, :2])
+        s = rng.permutation(len(i))[:90]
+        k = min(len(i), 7)
+        j = t.query(pt[i[s], :2], k)[1].reshape(len(s), k)
+        B, y = A[i][j], pt[i][j][:, :, 2]
+        G = np.einsum('nki,nkj->nij', B, B) + np.eye(3) * 1e-6
+        q = np.linalg.solve(G, np.einsum('nki,nk->ni', B, y)[:, :, None])[:, :, 0]
+        q = q[np.hypot(q[:, 0], q[:, 1]) < 2.0]
+        if not len(q):
             break
-        most, tol, inner = min(most * 1.6, 30.0), min(0.6, tol * 1.2), min(1.0, inner * 1.25)
-    return g, q, dict(seen=True, src='lod2', k=k, part=round(part, 2), off=round(float(math.hypot(*t)), 2))
+        hit = np.abs(A[i] @ q.T - pt[i, 2][:, None]) < 0.13
+        b = hit.sum(0).argmax()
+        m, v = hit[:, b], q[b]
+        for _ in range(3):
+            if m.sum() < 4:
+                break
+            v = np.linalg.lstsq(A[i][m], pt[i][m, 2], rcond=None)[0]
+            m = np.abs(A[i] @ v - pt[i, 2]) < 0.13
+        if m.sum() < max(5, 0.02 * n):
+            break
+        if math.hypot(v[0], v[1]) < 0.035:                 # (a flat roof's fall to its drains)
+            v = np.array([0.0, 0.0, float(np.median(pt[i][m, 2]))])
+        out.append(v)
+        left[i[m]] = False
+    return np.array(out).reshape(-1, 3)
+
+
+BARE = -1e6                                                # (the height of ground without a roof among the pieces of one)
+
+
+def measured(i):
+    """A house's roof from the laser's returns over it: its pieces and what it is, or None. Each return has the ground nearest to it and lies in one
+    of the planes the whole cloud is made of, the one its neighbours lie in if it can; what lies in one plane side by side is one piece."""
+    from scipy.spatial import cKDTree
+    h = H[i]
+    p, a0 = h['g'], h['g'].area
+    s = slice(R.SCAN['at'][i], R.SCAN['at'][i + 1])
+    pt = np.stack([R.SCAN['x'][s], R.SCAN['z'][s], R.SCAN['y'][s]], 1).astype(float)
+    n0 = len(pt)
+    if n0 < max(8, 0.4 * a0):
+        return None
+    low = pt[:, 2] < h['y'] + (1.7 if a0 < 60 or h['use'] in SHED else 2.1)
+    # (younger than the flight by the register: only if a house as high as that one is stood there already)
+    if h['year'] > YEAR - 1 and not (min(R.SCAN['b'][s].mean(), (~low).mean()) > 0.6 and 0.6 < (np.median(pt[~low, 2]) - h['y']) / h['h'] < 1.6):
+        return None
+    if R.SCAN['b'][s].mean() > 0.4:                        # (a crown over a roof is no roof)
+        ok = low | R.SCAN['b'][s]
+        pt, low = pt[ok], low[ok]
+    if (~low).sum() < max(6, (0.5 if a0 < 150 or R.SCAN['b'][s].sum() < 60 else 0.08) * n0):
+        return None
+    # (bare ground at a wall's foot is nobody's; a whole terrace of it has no roof)
+    bare = pt[:0]
+    if low.sum() >= 16:
+        bare = pt[low & (low[cKDTree(pt[:, :2]).query(pt[:, :2], 9)[1]].sum(1) >= 7)]
+        bare = bare if len(bare) >= 16 else bare[:0]
+    pt = pt[~low]
+    mid = float(np.median(pt[:, 2])) - h['y']
+    n = h['n'] or 0
+    # (a crown over a shed, a mast, a crane)
+    sure = R.SCAN['b'][s].mean() > 0.7
+    shed = 9.0 if sure and np.ptp(np.percentile(pt[:, 2], [10, 90])) < 3 else 5.5
+    if mid > (shed if h['use'] in SHED and a0 < 120 else (n or 2) * 3.8 + 4 if h['use'] in (110, 112) else 90):
+        return None
+    if len(pt) > 3000:
+        part = 3000 / len(pt)
+        pt = pt[np.random.default_rng(i).random(len(pt)) < part]
+        bare = bare[np.random.default_rng(i).random(len(bare)) < part]
+    o = pt.mean(0) * (1, 1, 0)
+    pt = pt - o
+    bare = bare - o
+    j = cKDTree(pt[:, :2]).query(pt[:, :2], min(9, len(pt)))[1]
+    # (a chimney's return, a hole in a skylight: far from all those round it)
+    ok = np.abs(pt[:, 2] - np.median(pt[j[:, 1:], 2], 1)) < 1.6
+    pt = pt[ok]
+    if len(pt) < 6:
+        return None
+    Q = flats(pt)
+    if not len(Q):
+        return None
+    j = cKDTree(pt[:, :2]).query(pt[:, :2], min(7, len(pt)))[1][:, 1:]
+    d = np.minimum(((pt[:, :2] @ Q[:, :2].T + Q[:, 2] - pt[:, 2:]) / 0.12) ** 2, 16)
+    k = d.argmin(1)
+    for _ in range(6):
+        w = d.copy()
+        for c in range(j.shape[1]):
+            w += 1.2
+            w[np.arange(len(pt)), k[j[:, c]]] -= 1.2
+        k2 = w.argmin(1)
+        if (k2 == k).all():
+            break
+        k = k2
+    # the ground nearest to each return
+    if len(bare):
+        pt, k, Q = np.concatenate([pt, bare]), np.r_[k, np.full(len(bare), len(Q))], np.concatenate([Q, [(0.0, 0.0, BARE)]])
+    c = shapely.get_parts(shapely.voronoi_polygons(shapely.multipoints(pt[:, :2]), extend_to=shapely.transform(p, lambda v: v - o[:2]), ordered=True))
+    c = shapely.transform(c, lambda v: v + o[:2])
+    pl = Q[k]
+    pl = np.stack([pl[:, 0], pl[:, 1], pl[:, 2] - pl[:, 0] * o[0] - pl[:, 1] * o[1]], 1)
+    # (a tower, a wing the city's models do have: theirs, over the laser's)
+    tower, ks = None, over(p)[0]
+    own = laid(ks, p) if len(ks) and h['year'] <= LOD_YEAR else None
+    if own:
+        G, Q = own[2], own[3]
+        q = shapely.get_coordinates(shapely.point_on_surface(G))
+        ok = (Q[:, 0] * q[:, 0] + Q[:, 1] * q[:, 1] + Q[:, 2] > h['y'] + 2) & (shapely.area(shapely.intersection(G, p)) > 0.05)
+        if ok.any():
+            c = shapely.difference(c, shapely.union_all(G[ok]))
+            left = shapely.area(c) > 1e-4
+            c, pl, tower = np.concatenate([c[left], G[ok]]), np.concatenate([pl[left], Q[ok]]), mid + h['y'] + 7
+    e = shapely.boundary(c)
+    e = e[shapely.intersects(e, p)]
+    f, pl = L.cut(np.concatenate([[shapely.boundary(p)], e]), c, pl, p)
+    if not len(f) or not np.isfinite(pl[:, 0]).any():
+        return None
+    g, q = light(h, f, pl, tower, max(0.7, 1.1 * math.sqrt(a0 / len(pt))))
+    g, q = g[q[:, 2] > BARE / 2], q[q[:, 2] > BARE / 2]
+    return (g, q, dict(seen=True, src='scan', raw=(f, pl), err=round(float(np.sqrt(np.minimum(d, 16).min(1).mean()) * 0.12), 2))) if len(g) else None
 
 
 # ---------------------------------------------------------------- walls and roof as triangles
@@ -237,11 +412,29 @@ def levels(xy, k, a, b, pl):
     return out
 
 
-def solid(f, pl, foot, open_=False):
+def within(xy, Y, raw):
+    """The corners' heights kept between the lowest and the highest that the roof has within a metre of them as it was found: a slope carried on past
+    its end stands over the house as a horn."""
+    f, pl = raw
+    p = shapely.points(xy)
+    i, j = shapely.STRtree(f).query(p, predicate='dwithin', distance=1.0)
+    c = shapely.get_coordinates(shapely.shortest_line(f[j], p[i]))[::2]
+    y = pl[j, 0] * c[:, 0] + pl[j, 1] * c[:, 1] + pl[j, 2]
+    ok = np.isfinite(y) & (y > BARE / 2)
+    lo, hi = np.full(len(xy), np.inf), np.full(len(xy), -np.inf)
+    np.minimum.at(lo, i[ok], y[ok])
+    np.maximum.at(hi, i[ok], y[ok])
+    return {k: v if lo[k[0]] > hi[k[0]] else min(max(v, float(lo[k[0]]) - 0.15), float(hi[k[0]]) + 0.15) for k, v in Y.items()}
+
+
+def solid(f, pl, foot, open_=False, raw=None):
     """The pieces as triangles, and the walls under them: [(three corners x, y, z)], how many of them are roof (Helsinki's `solid`, for pieces
-    that share their corners)."""
+    that share their corners). raw: the pieces and planes as they were found, which no corner may leave."""
     xy, k, a, b, r = L.corners(f)
     Y = levels(xy, k, a, b, pl)
+    if raw:
+        Y = within(xy, Y, raw)
+    Y = {i: max(y, foot + 2.3) for i, y in Y.items()}
     num = {(v[0], v[1]): i for i, v in enumerate(np.round(xy, 3).tolist())}
     T = []
     tri = shapely.constrained_delaunay_triangles(f)
@@ -334,16 +527,20 @@ def canopy(f, pl, p, T, foot):
         lo = [(v[0], v[1] - 0.4, v[2]) for v in (A, D, B)]
         out.append(tuple(lo))
     q = p.buffer(-0.35)
-    c = shapely.get_coordinates(shapely.simplify(q, 0.5).exterior)[:-1] if q.geom_type == 'Polygon' and q.area > 3 else []
-    if 3 <= len(c) <= 8:
-        tr = shapely.STRtree(f)
-        for x, z in c:
-            i = tr.nearest(shapely.Point(x, z))
-            top = pl[i][0] * x + pl[i][1] * z + pl[i][2] - 0.4
-            e = [(x - 0.1, z - 0.1), (x - 0.1, z + 0.1), (x + 0.1, z + 0.1), (x + 0.1, z - 0.1)]
-            for a, b in zip(e, e[1:] + e[:1]):
-                P, Q, S, U = (a[0], foot, a[1]), (b[0], foot, b[1]), (b[0], top, b[1]), (a[0], top, a[1])
-                out += [(P, Q, S), (P, S, U)]
+    q = shapely.simplify(q, 0.5) if q.geom_type == 'Polygon' and q.area > 1 else shapely.oriented_envelope(p).buffer(-0.12)
+    c = shapely.get_coordinates(q.exterior)[:-1] if q.geom_type == 'Polygon' and not q.is_empty else []
+    at = []
+    for v in c:                                            # (not two side by side, ten at most)
+        if len(at) < 10 and all(math.hypot(*(v - w)) > min(2.0, 0.25 * math.sqrt(p.area)) for w in at):
+            at.append(v)
+    tr = shapely.STRtree(f)
+    for x, z in at:
+        i = tr.nearest(shapely.Point(x, z))
+        top = pl[i][0] * x + pl[i][1] * z + pl[i][2] - 0.4
+        e = [(x - 0.1, z - 0.1), (x - 0.1, z + 0.1), (x + 0.1, z + 0.1), (x + 0.1, z - 0.1)]
+        for a, b in zip(e, e[1:] + e[:1]):
+            P, Q, S, U = (a[0], foot, a[1]), (b[0], foot, b[1]), (b[0], top, b[1]), (a[0], top, a[1])
+            out += [(P, Q, S), (P, S, U)]
     return out
 
 
@@ -364,19 +561,28 @@ def house(i):
     foot = round(h['low'], 2) - 2.0
     got, info = None, {}
     try:
-        got = known(h)
+        got = known(i) or (None if h.get('open') else measured(i))
     except (shapely.errors.GEOSException, np.linalg.LinAlgError, ValueError, IndexError, KeyError) as e:
         info['bad'] = f'{type(e).__name__} {e}'[:80]
     if got:
         f, pl, t = got
         info.update(t)
+    elif h.get('open'):                                    # (a roof on posts: one flat sheet)
+        v = R.SCAN['y'][R.SCAN['at'][i]:R.SCAN['at'][i + 1]]
+        v = v[(v > h['y'] + 2.2) & (v < h['y'] + 9)]
+        y = float(np.median(v)) if len(v) > 5 and h['year'] < YEAR else h['y'] + max(2.6, h['h'])
+        f, pl = np.array([h['g'], None], object)[:-1], np.array([(0.0, 0.0, y)])
+        info.update(ty='flat', src='scan' if len(v) > 5 else 'kind', seen=len(v) > 5)
     elif nothing(i):
         return [], 0, dict(ty='none', eav=h['y'], s=0.0, seen=True, src='none', pieces=0, flat=True)
     else:
         fs, t = guessed(i)
-        f, pl = joined(h['g'], fs)
-        info.update(t, src='scan' if t.get('seen') else 'kind')
-    T, n = solid(f, pl, foot, bool(h.get('open')))
+        # (many wings, or a line no rectangles fit, and nobody measured it: a flat roof looks like a house, five made-up gables run into each other do not)
+        if t.get('ty') != 'slope' and (t.get('n', 1) > 2 or t.get('iou', 1) < 0.72):
+            fs, t = [(h['g'], (0.0, 0.0, h['y'] + max(2.4, h['h'])))], dict(t, ty='flat')
+        f, pl = joined(h, fs)
+        info.update(t, src='kind')
+    T, n = solid(f, pl, foot, bool(h.get('open')), info.pop('raw', None))
     if h.get('open'):
         T = T + canopy(f, pl, h['g'], T[:n], foot)
     y = [v[1] for q in T[n:] for v in q if v[1] > foot + 0.1] or [h['y'] + h['h']]
@@ -388,29 +594,29 @@ def house(i):
 
 
 def guessed(i):
-    """A house the models do not know: Helsinki's way, by the laser's returns over it or by its use and year."""
+    """A house nobody measured: Helsinki's way, by its use and year."""
     try:
         fs, info = R.shape_of(i)
         fs = [(g, q) for g, q in fs if g.area > 0.02]
         if fs:
             return fs, info
-    except (shapely.errors.GEOSException, np.linalg.LinAlgError, ValueError, IndexError) as e:
+    except (shapely.errors.GEOSException, np.linalg.LinAlgError, ValueError, IndexError):
         pass
     h = H[i]
     return [(h['g'], (0.0, 0.0, h['y'] + h['h']))], dict(ty='flat', eav=h['y'] + h['h'], s=0.0, err=9, seen=False)
 
 
-def joined(p, fs):
+def joined(h, fs):
     """Helsinki's pieces as ones that share their corners."""
+    p = h['g']
     g = np.array([q for q, _ in fs] + [None], object)[:-1]
     pl = np.array([q for _, q in fs], float)
     if len(g) == 1:
         return g, pl
-    ln = np.concatenate([[shapely.boundary(p)], shapely.boundary(g)])
-    f, q = L.cut(ln, g, pl, p)
+    f, q = L.cut(np.concatenate([[shapely.boundary(p)], shapely.boundary(g)]), g, pl, p)
     if not len(f) or not np.isfinite(q[:, 0]).any():
         return g[:1], pl[:1]
-    return L.tidy(f, q, 0.3 if p.area < 200 else 0.8, None, 0.12)
+    return light(h, f, q)
 
 
 # ---------------------------------------------------------------- the squares
@@ -464,8 +670,13 @@ def square(k):
 
 # ---------------------------------------------------------------- the laser's returns over the houses the models do not know
 def unknown():
-    """The houses whose roof the models do not say."""
-    return [i for i, h in enumerate(H) if over(h['g'])[1] < 0.55 or h['year'] and h['year'] > LOD_YEAR]
+    """The houses whose roof the models do not say, or not all of it."""
+    out = []
+    for i, h in enumerate(H):
+        part = over(h['g'])[1]
+        if part < 0.55 or (1 - part) * h['g'].area > 15 or h['year'] and h['year'] > LOD_YEAR:
+            out.append(i)
+    return out
 
 
 def sheet(t):
@@ -493,7 +704,7 @@ def sheet(t):
     first = o[np.r_[True, cell[o][1:] != cell[o][:-1]]]
     r, q = cell[first] // 2000, cell[first] % 2000
     first = first[(r + q) % 2 == 0]
-    return k[first] - 1, x[first].astype('f4'), z[first].astype('f4'), y[first].astype('f4')
+    return k[first] - 1, x[first].astype('f4'), z[first].astype('f4'), y[first].astype('f4'), c[first] == 6
 
 
 ASK = []
@@ -507,11 +718,11 @@ def scanned(workers):
     T = sorted({(int((x + d + C.E0) // 1000), int((C.N0 - z + e) // 1000)) for x, z in c for d in (-30, 30) for e in (-30, 30)})
     with get_context('fork').Pool(workers) as pool:
         got = [r for r in pool.imap_unordered(sheet, T) if r is not None and len(r[0])]
-    k, x, z, y = (np.concatenate([g[i] for g in got]) for i in range(4))
+    k, x, z, y, b = (np.concatenate([g[i] for g in got]) for i in range(5))
     k = np.array(ASK)[k]
     o = np.argsort(k, kind='stable')
     at = np.searchsorted(k[o], np.arange(len(H) + 1))
-    np.savez(C.work('scan.npz'), at=at.astype('int32'), x=x[o], z=z[o], y=y[o], keys=named())
+    np.savez(C.work('scan.npz'), at=at.astype('int32'), x=x[o], z=z[o], y=y[o], b=b[o], keys=named())
     n = np.diff(at)[ASK]
     print(len(k), 'returns;', int((n > 5).sum()), 'houses with more than 5')
 
@@ -535,11 +746,12 @@ def start():
     f = C.work('scan.npz')
     q = np.load(f) if os.path.exists(f) else {}
     if 'keys' in q and int(q['keys']) == named():
-        R.SCAN = {k: q[k] for k in ('at', 'x', 'z', 'y')}
+        R.SCAN = {k: q[k] for k in ('at', 'x', 'z', 'y', 'b') if k in q}
+        R.SCAN.setdefault('b', np.zeros(len(R.SCAN['x']), bool))
     else:
         if sys.argv[1:2] != ['scan']:
             print('no scan of these houses: run  roofs.py scan  first (those the models do not know get a roof by their use)', flush=True)
-        R.SCAN = dict(at=np.zeros(len(H) + 1, 'int32'), x=np.zeros(0, 'f4'), z=np.zeros(0, 'f4'), y=np.zeros(0, 'f4'))
+        R.SCAN = dict(at=np.zeros(len(H) + 1, 'int32'), x=np.zeros(0, 'f4'), z=np.zeros(0, 'f4'), y=np.zeros(0, 'f4'), b=np.zeros(0, bool))
     models()
     MINE.clear()
     for i, h in enumerate(H):

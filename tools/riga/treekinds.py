@@ -1,13 +1,13 @@
 """Which tree each of the scan's trees is, and which of them are none: a square's list from bake.py put right.
 
-    import trees; K = trees.Kinds(); T = K.better(sx, sz, T)         (in bake.py's square(), T: x, z, height, crown, 16 + kind)
-    python3 -I tools/riga/trees.py DIR sx_sz ...                     (looks at squares that are baked: before, after, drawn on the infrared photo)
+    import treekinds; K = treekinds.Kinds(); T = K.better(sx, sz, T)         (in bake.py's square(), T: x, z, height, crown, 16 + kind)
+    python3 -I tools/riga/treekinds.py DIR sx_sz ...                     (looks at squares that are baked: before, after, drawn on the infrared photo)
 
 A place and a height are the scan's own and stay. What goes: what is not green in the infrared photo (a pole, a wire, a car, an awning, a statue), what stands in
-a tram's or a train's track, on a water or in the race track, and the low tops a hedge has (green.py plants the hedge). What the kinds go by, the first that knows:
+a tram's or a train's track, and the low tops a hedge has (green.py plants the hedge). What the kinds go by, the first that knows:
   1. somebody's word: OpenStreetMap's trees and the city's list of old ones, within 2.5 m;
   2. a row is of one kind: a row the map has drawn, else the trees along a street, by what is known of that street, else mostly limes, as Riga plants them;
-  3. needles: darker in the infrared than leaves (148 of 255 divides them), rougher on top; in a wood a stand is judged together;
+  3. needles: darker than leaves in the infrared and bluer in the photo (`leaves` below); in a wood a stand is judged together;
   4. where it stands: a park's old limes, maples, oaks, elms and ashes; the birches, limes and maples between the blocks of flats; a garden's fruit trees,
      birches and thujas; a wood's birches among its pines, alder and willow by the water. Neighbours are alike more often than not.
 """
@@ -103,8 +103,6 @@ class Kinds:
         c = np.array([h['g'].centroid.coords[0] for h in H])
         a = np.array([h['g'].area for h in H])
         self.small, self.big = cKDTree(c[(a > 45) & (a < 320)]), cKDTree(c[a > 600])
-        import json
-        self.track = shapely.Polygon(json.load(open(os.path.join(C.HERE, 'track.json')))).buffer(0)
 
     @staticmethod
     def genus(t):
@@ -141,28 +139,30 @@ class Kinds:
         return self.of[name]
 
     def leaves(self, T, x0, z0, n):
-        """For each tree out of the infrared photo and the scan: how bright its lit half is, how much of its crown is green, how rough it is, its cells."""
+        """For each tree out of both photos and the scan: how much it looks like needles (over 0: the lit half of a pine's or a spruce's crown is dark in
+        the infrared, blue in its green and dark; both woods and city parks told apart by it in 16 squares of the city), how much of its crown is green,
+        how many metres its crown covers, how much of it lies in a house's shade."""
         cir, rgb = photo.crop('cir', x0, z0, x0 + n, z0 + n, 2 * n).astype('float32'), photo.crop('rgb', x0, z0, x0 + n, z0 + n, 2 * n).astype('float32')
         top = cv2.resize(A.canopy(x0, z0, n), (2 * n, 2 * n), interpolation=cv2.INTER_NEAREST)
         nd = cv2.blur((cir[..., 0] - cir[..., 1]) / (cir[..., 0] + cir[..., 1] + 8), (3, 3))
+        lum = rgb.mean(2)
         dark = rgb.max(2) < 46
         out = np.zeros((len(T), 5))
         for i, (x, z, h, w) in enumerate(T[:, :4]):
-            c, r, R = int((x - x0) * 2), int((z - z0) * 2), int(np.clip(w, 2, 10))
-            s = np.s_[max(r - R, 0):r + R + 1, max(c - R, 0):c + R + 1]
-            t = top[s]
-            m = t > max(0.4 * h, 1.6)
+            c, r, k = int((x - x0) * 2), int((z - z0) * 2), int(np.clip(w * 0.85, 2, 9))
+            s = np.s_[max(r - k, 0):r + k + 1, max(c - k, 0):c + k + 1]
+            m = top[s] > max(0.4 * h, 1.6)
             if m.sum() < 5:
-                m = np.ones(t.shape, bool)
-                out[i, 3] = 0
+                m = np.ones(m.shape, bool)
             else:
-                out[i, 3] = m.sum() / 4
-            l, g = cir[..., 0][s][m], nd[s][m]
+                out[i, 2] = m.sum() / 4
+            l = lum[s][m]
             hi = l >= np.percentile(l, 60)
-            out[i, 0] = l[hi].mean()
-            out[i, 1] = (g > 0.09).mean()
-            out[i, 2] = t[m].std() / max(h, 1)
-            out[i, 4] = dark[s][m].mean()
+            g, b, v, y = (q[s][m][hi].mean() for q in (rgb[..., 1], rgb[..., 2], cir[..., 0], lum))
+            out[i, 0] = ((143 - v) / 10 + np.clip((b / max(g, 1) - 0.96) / 0.035, -2.5, 1.5) + np.clip((88 - y) / 8, -2.5, 1.2)) / 3
+            out[i, 1] = (nd[s][m] > 0.09).mean()
+            out[i, 3] = dark[s][m].mean()
+            out[i, 4] = v
         return out
 
     def better(self, sx, sz, T):
@@ -178,11 +178,10 @@ class Kinds:
         h = T[:, 2]
         # ---- what is no tree
         rail, hedge = self.to(self.railt, P, 4.0), self.to(self.hedget, P, 3.0)
-        keep = known | (F[:, 1] > 0.3) & (F[:, 3] >= 2.0)
-        keep &= known | ~((F[:, 4] > 0.6) & (F[:, 0] < 62) & (h < 12))                             # (in a house's shade, and dark in the infrared even there)
+        keep = known | (F[:, 1] > 0.3) & (F[:, 2] >= 2.0)
+        keep &= known | ~((F[:, 3] > 0.6) & (F[:, 4] < 62) & (h < 12))                             # (in a house's shade, and dark in the infrared even there)
         keep &= rail > 1.7
         keep &= ~((hedge < 1.6) & (h < 3.6))
-        keep &= ~shapely.contains_xy(self.track, T[:, 0], T[:, 1])
         T, F, P, said, h = T[keep], F[keep], P[keep], said[keep], h[keep]
         m = len(T)
         if not m:
@@ -191,10 +190,10 @@ class Kinds:
         at = np.zeros(m, int)
         i, j = self.areat.query(P, predicate='intersects')
         for a, b in zip(i, j):
-            at[a] = self.areak[b]
+            at[a] = self.areak[b] if at[a] != 1 else 1                             # (a wood in a park is a wood)
         ts, tb = self.small.query(T[:, :2])[0], self.big.query(T[:, :2])[0]
         tree = cKDTree(T[:, :2])
-        thick = np.array([len(q) for q in tree.query_ball_point(T[:, :2], 14.0)])
+        closed = cv2.blur((A.canopy(x0, z0, n) > 2.2).astype('float32'), (27, 27))[np.clip((T[:, 1] - z0).astype(int), 0, n - 1), np.clip((T[:, 0] - x0).astype(int), 0, n - 1)]      # (how much of the ground round it lies under crowns)
         i, j = self.roadt.query_nearest(P, max_distance=16, all_matches=False)
         road, off = np.full(m, -1), np.full(m, 99.0)
         road[i] = j
@@ -202,18 +201,18 @@ class Kinds:
         i, j = self.rowt.query_nearest(P, max_distance=3.6, all_matches=False)
         row = np.full(m, -1)
         row[i] = j
-        wood = (at == 1) & (thick >= 9) | (thick >= 24)
+        wood = (at == 1) & (closed > 0.42) | (at == 0) & (closed > 0.8)
         shore = self.shore(T)
         # ---- needles
-        s = (147.0 - F[:, 0]) / 9 + (F[:, 2] - 0.12) / 0.03 * 0.35
+        s = F[:, 0].clip(-2.2, 1.6)
         nb = tree.query_ball_point(T[:, :2], 17.0)
-        stand = np.array([s[q].clip(-2.5, 2.5).mean() for q in nb])
+        stand = np.array([s[q].mean() for q in nb])
         line = self.lines(T, tree, wood, at == 2)
         for q in np.unique(line[line >= 0]):
             on = line == q
             s[on] = s[on].mean()
-        s = np.where(wood, 0.55 * s + 0.75 * stand, s - np.select([row >= 0, off < 6, (at == 2) & (h > 9)], [9.0, 5.0, 2.6], 1.6))
-        s = np.where((F[:, 4] > 0.45) & ~wood, -9, s)                                        # (too dark to tell)
+        s = np.where(wood, 0.62 * s + 0.6 * stand, s - np.select([row >= 0, off < 6], [3.0, 1.3], 0.5))
+        s = np.where(((F[:, 3] > 0.45) | (F[:, 4] < 92)) & ~wood, -9, s)                      # (in a house's shade: too dark to tell)
         # ---- the kinds
         k = np.zeros(m, int)
         for a in range(m):

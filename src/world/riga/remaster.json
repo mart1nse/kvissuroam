@@ -1,1 +1,21 @@
-{}
+{
+ "bastejkalns": {"at":[880.0,5.0,60.0],"models":["main","fine"],"houses":[],"walls":[]},
+ "brivibas": {"at":[890.278,5.25,11.331],"models":["main","fine"],"houses":[],"walls":[]},
+ "domalaukums": {"at":[400.0,5.0,205.0],"models":["main","fine"],"houses":[],"walls":[]},
+ "doms": {"at":[374.0,4.0,302.0],"models":["main","fine"],"houses":[],"walls":[]},
+ "melngalvji": {"at":[503,5.4,491],"models":["main","fine"],"houses":[],"walls":[],"signs":[[480,466,527,514]]},
+ "opera": {"at":[945.0,5.6,232.0],"models":["main","fine"],"houses":[],"walls":[]},
+ "petera": {"at":[645.0,6.0,456.0],"models":["main","fine"],"houses":[],"walls":[]},
+ "ratslaukums": {"at":[470,5.6,466],"models":["main","fine"],"houses":[],"walls":[]},
+ "spikeri": {"at":[1072.0,5.0,966.0],"models":["main","mainfine"],"houses":[],"walls":[]},
+ "spikeri2": {"at":[1150.0,5.0,848.0],"models":["main","mainfine"],"houses":[],"walls":[]},
+ "spikeri3": {"at":[1182.0,5.0,873.0],"models":["main","mainfine"],"houses":[],"walls":[]},
+ "spikeri4": {"at":[1005.0,5.0,1046.0],"models":["main","mainfine"],"houses":[],"walls":[]},
+ "spikeri5": {"at":[1133.0,5.0,1100.0],"models":["main","mainfine"],"houses":[],"walls":[]},
+ "tirgus1": {"at":[936.0,5.0,905.0],"models":["h1","h1fine","h1infine","h2","h2fine"],"houses":[],"walls":[]},
+ "tirgus2": {"at":[1026.0,5.0,850.0],"models":["h3","h3fine","h4","h4fine"],"houses":[],"walls":[]},
+ "tirgus3": {"at":[1120.0,5.0,746.0],"models":["m1","m1fine","m2","m2fine"],"houses":[],"walls":[]},
+ "tirgus4": {"at":[1050.0,5.0,915.0],"models":["w","wfine","e","efine"],"houses":[],"walls":[]},
+ "tirgus5": {"at":[1118.0,5.0,798.0],"models":["a","afine","b","bfine"],"houses":[],"walls":[]},
+ "tirgus6": {"at":[944.0,5.0,826.0],"models":["w","wfine","e","efine"],"houses":[],"walls":[]}
+}

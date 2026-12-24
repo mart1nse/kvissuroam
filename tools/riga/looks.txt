@@ -1,0 +1,669 @@
+# How Riga's houses look, read by eye off street photographs (Mapillary, 2020 to 2027 by their own dates), 24 Dec 2026: the Old Town's squares and lanes, the boulevards,
+# Brīvības, Krišjāņa Barona, Elizabetes, Tērbatas, Krišjāņa Valdemāra, Aleksandra Čaka, Lāčplēša, Marijas, Alberta, Strēlnieku, Antonijas and Vīlandes, front by front.
+# x z (the middle of the front, game metres)  kind  storeys (- as the height says)  wall  [t=trim] [s=its second colour] [r=roof] [d=door] [g=ground floor] [f=what the front is made of]
+# The kinds are tools/tartu/looks.txt's. f (tools/riga/tenements.py): a eclectic, grooved ground floor and cornice; b plain old plaster; j Art Nouveau; n national romantic
+# (pointed gables, granite foot); k bare or glazed brick between plaster bands; p the 1930s' plain plaster; oN bay windows over the storeys, gN gables over the eaves, tN a corner turret.
+# The colours are the paint's in daylight, a little lighter and cleaner than the photograph's.
+[1_-1]
+39.2 -868.6 classic 6 f0e2b0 f=j,o0,g2,t0
+110.3 -851.2 classic 5 d9a57c t=ecdcc2 f=k,o1,g2,t1
+141.0 -847.9 classic 5 f3dfa0 f=a,o0,g0,t0
+205.6 -935.7 classic 5 e6c2a0 f=a,o0,g1,t0
+207.5 -971.9 classic 5 eab058 g=c08a80 f=j,o2,g1,t0
+208.8 -1004.8 classic 4 e4e0da f=n,o0,g1,t0
+209.8 -1033.4 classic 6 e9d9c8 f=n,o2,g2,t0
+210.7 -1058.5 classic 6 ebd9c6 f=p,o1,g0,t0
+214.0 -1141.0 classic 5 e6cdb8 f=p,o0,g1,t0
+215.1 -1166.0 classic 4 5f5e60 f=p,o0,g0,t0
+219.3 -1110.1 classic 6 e2ddd4 f=p,o0,g0,t0
+223.7 -831.3 classic 5 e6dfc6 f=a,o1,g0,t0
+248.6 -862.1 classic 6 e4e0d0 f=j,o0,g1,t0
+262.5 -833.5 classic 5 f0f0ee r=9a4a3c f=n,o1,g1,t0
+346.1 -806.9 classic 6 dcd2bc f=a,o0,g0,t0
+374.4 -801.2 classic 5 e5a48c t=ece9e2 f=k,o2,g0,t0
+426.9 -800.4 classic 6 f0e4c6 f=p,o0,g0,t0
+479.2 -819.8 classic 6 e2cfae f=p,o0,g0,t0
+[1_0]
+307.3 -143.7 classic 3 c4bfa2 g=75777a f=k,o0,g0,t0
+411.5 -753.6 plaster 1 f0cfa4 r=c0523a
+485.8 -296.1 classic 3 dfe3e2 f=k,o0,g0,t0
+[1_1]
+210.5 149.0 classic 5 95c7aa t=ecece0 r=b0503e f=a,o0,g0,t0
+216.3 137.6 classic 4 ccd8da r=c06a4c f=a,o0,g0,t0
+217.7 -82.5 classic 3 dccdb0 f=k,o0,g0,t0
+220.9 153.4 classic 4 d99a8c f=b,o0,g0,t0
+257.7 165.8 classic 7 e2e4e2 r=9c5040 f=n,o0,g2,t1
+260.1 154.7 classic 4 e6dfcf f=a,o0,g0,t0
+274.0 170.5 classic 4 d9dad2 f=a,o0,g0,t0
+289.2 162.7 classic 4 e6e0b8 f=b,o0,g0,t0
+298.5 297.5 classic 5 e4e6ea f=j,o1,g1,t0
+300.5 184.3 classic 3 e8d294 f=b,o0,g0,t0
+305.0 167.3 classic 4 e8d09c r=9a6a50 f=b,o0,g0,t0
+307.0 260.5 classic 6 e4e2dd f=a,o0,g0,t0
+309.2 280.8 classic 5 dfe0e2 f=a,o0,g0,t0
+315.1 253.2 classic 5 dce6f0 f=b,o0,g0,t0
+321.8 172.7 classic 5 e9c06a f=a,o0,g0,t0
+331.3 241.8 classic 6 dbc4c0 f=p,o0,g1,t0
+342.5 179.5 stonetimber 5 cfd2be r=b45a40
+352.9 223.8 classic 5 b5605a t=e6e2de g=dfdedd f=k,o0,g0,t0
+398.9 346.2 classic 5 f2dfb4 f=a,o0,g0,t0
+413.7 331.9 classic 3 f0dfaa r=b06048 f=b,o0,g0,t0
+419.5 324.8 stonetimber 3 b8504c t=ecdcd2 r=b85c40
+421.3 182.4 classic 7 dccfb0 f=n,o2,g2,t1
+423.7 319.9 classic 3 a9d0e2 t=f0f2f2 r=b85c40 f=b,o0,g0,t0
+439.8 305.4 classic 4 dcbf96 f=b,o0,g0,t0
+441.2 287.0 classic 4 e9d8a8 f=b,o0,g0,t0
+465.7 91.7 classic 6 dad0c0 g=8a5a50 f=j,o0,g0,t0
+466.7 217.0 classic 5 d5c39e f=p,o0,g0,t0
+[1_2]
+448.5 583.2 classic 5 b5a592 f=a,o0,g0,t0
+[2_-1]
+500.1 -838.3 classic 5 6a7c94 f=j,o2,g0,t0
+517.9 -853.8 classic 7 b89f84 f=p,o0,g0,t0
+519.6 -829.6 classic 6 a8aaa8 f=p,o2,g0,t0
+539.1 -845.8 classic 6 e6eaee s=5f9ad0 f=j,o1,g2,t0
+539.2 -872.7 classic 5 dcd6d2 f=a,o0,g0,t0
+558.0 -863.0 classic 6 ece8dc f=j,o1,g1,t1
+561.6 -892.8 modern 6 a89a8c
+591.4 -919.6 classic 6 6a6a6c f=j,o0,g1,t0
+610.0 -908.0 classic 6 e0e0dc f=n,o0,g1,t1
+614.7 -940.4 classic 5 ecd9b6 f=j,o1,g0,t0
+620.0 -848.0 classic 6 7f7468 g=8a8a88 f=n,o1,g1,t0
+632.5 -956.4 timber 2 4e4240 t=e6e2dc
+641.0 -860.0 classic 4 dcb87c f=a,o0,g0,t1
+641.0 -839.0 classic 6 bfdccb t=f0f2ec f=j,o0,g0,t0
+668.0 -826.0 classic 5 eedfa8 t=f2f0e6 f=a,o0,g0,t0
+670.0 -848.0 classic 5 e6eaee s=8fa6c0 f=j,o0,g1,t0
+684.1 -1010.9 classic 5 e6e6e4 f=p,o0,g0,t0
+695.0 -814.0 classic 5 d5d3cd f=a,o0,g0,t0
+697.6 -1071.1 classic 6 d3a582 f=b,o0,g0,t0
+711.0 -829.0 classic 5 ece6da f=j,o0,g1,t0
+717.1 -1031.7 timber 2 d2b98e t=8a7558
+719.5 -1016.2 modern 6 4b4e55
+720.7 -1095.8 classic 3 d79a86 t=e6e4d8 f=a,o0,g0,t0
+731.0 -819.0 classic 5 b9c7b4 f=j,o2,g1,t0
+734.8 -1047.0 classic 4 cfae7c f=n,o0,g2,t0
+744.3 -1073.6 classic 3 d79a86 t=e6e4d8 f=a,o0,g0,t0
+750.0 -811.0 classic 5 ece2c8 f=j,o0,g1,t0
+750.4 -1033.2 modern 7 e6e2d8
+810.1 -801.8 classic 7 f0cf74 r=5a5e66 f=p,o0,g1,t0
+812.8 -1088.5 classic 6 d8d4c6 f=n,o0,g0,t0
+835.5 -1118.8 modern 3 dfe3e8
+840.4 -886.2 classic 6 dccb9c f=b,o0,g0,t0
+869.5 -883.1 classic 5 e9d49a f=a,o0,g0,t0
+871.8 -831.0 classic 9 e2d3ae f=p,o0,g0,t0
+882.3 -850.9 timber 2 cfbf92 r=9fb6bc
+885.4 -862.2 timber 2 cfc9b4 r=9fb6bc
+896.3 -985.0 modern 5 5d5a58
+930.1 -942.4 classic 6 dcdde2 f=j,o1,g2,t0
+951.7 -964.2 classic 7 e6e8ec f=j,o1,g1,t0
+967.9 -980.7 classic 6 bcb8a4 r=8a5648 f=p,o2,g0,t0
+1009.6 -987.3 classic 7 cfd9e8 f=j,o0,g1,t1
+[2_0]
+485.2 -773.0 classic 7 e5ccaa f=p,o0,g0,t0
+502.3 -368.9 classic 5 d8d9dc f=p,o0,g0,t0
+503.7 -734.3 classic 4 a3c4ae t=ecefe6 f=b,o0,g0,t0
+518.5 -238.6 classic 4 d6b27c t=ebe8e2 f=k,o0,g0,t0
+525.8 -744.7 classic 2 f0ead2 f=b,o0,g1,t0
+532.5 -670.1 classic 5 e2e5ea f=a,o0,g0,t0
+539.9 -761.6 classic 6 e0c2a8 f=j,o2,g1,t0
+549.5 -621.2 classic 4 d9aca2 f=a,o0,g0,t0
+552.0 -703.4 classic 3 e4c6b0 f=a,o0,g0,t0
+565.4 -664.3 classic 4 d9bca4 f=b,o0,g0,t0
+573.4 -735.5 classic 5 f0e0c8 g=dcc3a4 r=6d8fa0 f=a,o0,g0,t0
+574.7 -756.4 redbrick 3 a8492e
+612.9 -749.1 timber 3 ece4bc
+621.4 -726.0 classic 5 f0ddcf g=d9bfa2 r=4c4a50 f=j,o2,g1,t0
+628.0 -302.1 classic 6 dcd5c8 f=a,o0,g1,t0
+629.5 -641.7 classic 4 e2c4ae f=a,o0,g0,t0
+637.7 -744.2 timber 3 dccba0 t=efe8d4
+639.9 -623.3 classic 5 ecbf84 f=a,o0,g0,t0
+643.4 -354.3 classic 6 d5cebd f=a,o0,g0,t1
+646.3 -286.7 classic 6 dccfc0 f=a,o0,g2,t0
+647.2 -657.3 classic 4 e0cdae f=a,o0,g0,t0
+660.8 -717.9 classic 1 5f8a66 f=b,o0,g0,t0
+665.6 -673.5 classic 5 e6c090 f=a,o0,g0,t0
+669.2 -769.0 classic 4 f0dc98 f=b,o0,g1,t0
+685.3 -767.5 classic 3 cdbcaa f=b,o0,g0,t0
+687.7 -734.0 classic 5 d6cdc4 r=6b3b34 f=a,o0,g0,t0
+688.1 -251.6 classic 5 e6bb74 f=a,o0,g0,t0
+689.1 -422.5 classic 4 f0d587 t=f0e6cc f=a,o0,g0,t0
+690.0 -362.0 classic 6 ebe6cf f=a,o0,g0,t0
+699.8 -644.3 block 5 a86a58
+704.6 -349.1 classic 6 e39d86 g=cda594 f=a,o0,g0,t0
+707.1 -235.5 classic 5 cf9782 f=a,o0,g0,t0
+713.7 -436.9 classic 4 ecd38e t=ede0ba f=k,o0,g0,t0
+715.5 -228.8 classic 5 e8d3ab f=a,o0,g0,t0
+723.0 -801.0 classic 5 d5d3cd f=a,o0,g0,t0
+734.2 -733.6 classic 6 b9b3aa f=a,o1,g0,t1
+739.0 -452.1 classic 4 e6dfcc f=a,o0,g0,t0
+739.6 -693.4 classic 6 5e6064 t=f2f2f0 f=p,o0,g0,t0
+741.9 -318.9 classic 4 dfc680 t=e6dcc0 f=k,o0,g0,t0
+748.2 -747.1 classic 6 dfe2d8 f=p,o0,g1,t0
+753.1 -681.1 classic 7 dcdadd f=j,o1,g0,t0
+757.0 -786.0 classic 5 ecd9b0 f=a,o0,g0,t0
+758.8 -463.9 classic 3 eceae4 f=b,o0,g0,t0
+759.3 -704.5 classic 6 ecdcd0 f=a,o0,g2,t0
+768.9 -666.8 classic 6 dfe0e4 s=6f9cc8 f=j,o1,g1,t0
+769.8 -229.0 classic 5 e6e6e2 f=a,o0,g0,t0
+778.1 -746.5 classic 6 ebe3cc f=j,o1,g1,t0
+781.2 -683.9 classic 5 efc78c g=c99b90 f=a,o0,g0,t0
+785.4 -651.5 classic 5 d9b98e f=a,o0,g0,t0
+793.0 -274.8 classic 5 e8dcb4 f=a,o1,g0,t0
+797.0 -669.2 classic 5 f0dfb4 g=d5c0ac f=a,o0,g0,t0
+801.6 -767.0 classic 5 ead4b4 f=a,o0,g0,t0
+820.4 -500.9 classic 4 ecd296 f=a,o0,g0,t0
+824.8 -787.0 classic 5 e6d6a8 f=a,o0,g0,t0
+837.9 -603.5 funkis 6 dcdee2
+841.8 -628.2 classic 6 e5ddd2 r=a8483c f=j,o2,g0,t0
+853.2 -588.9 funkis 3 d9dbdf
+854.3 -521.0 classic 5 c06a54 g=6d6965 f=a,o0,g0,t0
+870.4 -530.7 classic 5 c06a54 g=6d6965 f=a,o0,g0,t0
+871.2 -601.3 classic 6 ece8e2 r=a8483c g=9a9ca2 f=j,o2,g0,t0
+965.6 -579.0 classic 6 a89484 f=p,o1,g0,t0
+967.7 -612.0 classic 6 f0e8d0 f=j,o1,g3,t0
+978.8 -669.0 classic 3 dfb874 f=k,o0,g0,t0
+985.6 -773.1 classic 6 efe4c2 r=5a6068 f=p,o0,g0,t0
+994.9 -654.2 timber 2 6d7b78 t=d9cba8
+1001.9 -615.6 timber 2 d9a94e t=efe6cc
+1004.4 -778.6 classic 6 efe4c2 r=5a6068 f=p,o0,g1,t0
+1008.0 -750.6 classic 6 edc070 r=5a6068 f=n,o1,g0,t0
+1027.1 -672.6 classic 6 e9e2df s=e3b2b0 f=a,o0,g2,t0
+1029.0 -622.5 timber 2 e6d3a4 t=efe8d4
+1046.8 -694.4 modern 7 9fb0cc
+1049.7 -664.7 classic 6 e6d8b4 s=6b3a34 f=n,o2,g2,t0
+1070.0 -716.5 classic 6 dca84e f=n,o1,g1,t0
+1073.5 -688.7 classic 6 ddd3bc r=9a4a3c f=n,o2,g3,t0
+1085.4 -733.9 timber 1 7d95a0 t=e6e4d6
+1098.1 -413.6 funkis 7 6b6965
+1098.3 -652.3 classic 4 e6e0ce f=n,o1,g0,t0
+1099.4 -715.3 timber 2 3f4c66 t=e6e8ea
+1104.1 -183.7 classic 4 ece2cc f=b,o0,g1,t0
+1112.5 -728.5 classic 7 ecd9ac r=9a5a44 f=n,o2,g1,t0
+[2_1]
+488.7 216.4 classic 6 dcdedd f=a,o0,g0,t0
+489.7 125.7 classic 6 ece4cc f=j,o0,g0,t1
+499.7 412.3 classic 6 dce0d4 f=p,o0,g0,t0
+502.8 247.4 classic 5 e9e4dc f=b,o0,g1,t0
+502.9 119.6 classic 6 cdc2ae f=p,o0,g0,t0
+503.6 204.0 classic 3 f0d480 t=f2ecdc f=b,o0,g0,t0
+507.7 262.9 classic 6 e8b49c f=a,o0,g0,t0
+512.5 113.6 classic 6 d5d6cb f=a,o0,g0,t0
+523.4 104.0 classic 6 d9d3c4 r=8d8f93 f=a,o0,g1,t0
+526.5 397.3 classic 6 8b7f76 g=9a7468 f=p,o0,g0,t0
+527.7 129.8 classic 6 7f878d f=p,o0,g0,t0
+538.9 455.8 modern 5 4a4e52
+540.8 290.0 classic 4 f2e4c0 f=b,o0,g0,t0
+542.4 364.2 classic 5 eee6d2 f=p,o0,g1,t0
+545.3 118.1 classic 6 dbd8ce f=p,o0,g0,t0
+547.1 307.3 classic 4 e9e2d2 f=b,o0,g0,t0
+547.2 92.4 classic 4 eab09c f=b,o0,g0,t0
+561.5 83.8 classic 5 e6e2d0 f=p,o0,g0,t0
+572.5 94.1 classic 4 bcc4cb f=b,o0,g1,t0
+577.8 147.8 classic 5 cbbd9e f=p,o0,g0,t0
+587.3 356.4 classic 6 8f7e70 f=p,o0,g0,t0
+590.9 59.7 classic 4 a8584a t=e4ddd0 f=k,o0,g0,t0
+596.1 153.2 classic 7 eee8da f=n,o1,g1,t0
+601.7 125.4 classic 4 e0cc98 r=8a5a48 f=b,o0,g0,t0
+610.4 68.0 classic 5 d6d2cc f=a,o0,g0,t0
+612.6 321.0 classic 4 eed078 t=f2eee0 f=a,o0,g0,t0
+619.1 316.2 modern 6 5f6470
+624.6 79.9 classic 5 c9cccb f=j,o0,g0,t1
+628.7 308.7 classic 6 a9adb8 f=j,o1,g1,t0
+629.0 287.4 classic 4 e6e8ea r=a8503c f=b,o0,g1,t0
+647.7 37.0 classic 7 a98a76 f=p,o0,g1,t0
+663.9 97.8 classic 6 a7a9aa f=p,o0,g0,t0
+671.4 477.5 plaster 2 eba53c r=b85c40
+682.9 273.1 classic 6 e6d6b6 f=a,o0,g0,t0
+683.6 115.3 classic 6 9d8a88 f=p,o0,g0,t0
+695.5 109.6 classic 5 dedad6 f=a,o0,g0,t0
+701.5 239.0 classic 5 d5e0ec f=a,o0,g0,t0
+707.9 138.3 classic 6 a89f90 f=j,o2,g0,t0
+714.3 227.3 classic 6 a58f7a f=j,o0,g1,t0
+721.2 205.8 classic 5 7a7068 f=k,o0,g0,t1
+729.5 167.0 classic 6 c98f4c f=p,o0,g0,t0
+745.5 197.2 modern 6 d8c69e
+760.6 146.6 classic 7 8f8674 f=j,o0,g0,t1
+783.6 169.8 classic 7 e2dccb f=p,o0,g0,t0
+811.3 260.5 funkis 8 b9715c
+824.4 181.6 classic 7 ecb57c f=a,o0,g0,t0
+846.5 471.6 modern 6 c9c2b4
+850.2 -115.4 classic 3 f0efe8 f=b,o0,g0,t0
+875.0 -95.5 classic 3 d9d6ca r=5f646a f=a,o0,g0,t0
+888.6 308.1 classic 5 cfcabd f=a,o0,g0,t0
+889.5 261.4 classic 8 c2ada2 f=p,o0,g0,t0
+892.0 464.4 plaster 4 f0dc62 r=9a5a48
+897.1 359.1 classic 6 e0a874 f=a,o0,g0,t0
+909.8 -65.0 classic 6 dad6c6 f=a,o2,g0
+931.3 -158.5 classic 4 dfe4e8 t=b5583c s=b5583c f=k,o1,g0,t0
+941.2 395.3 classic 5 e2d9c4 f=a,o0,g1,t0
+941.4 437.1 classic 5 dfcfb0 f=a,o0,g0,t0
+959.7 -12.6 classic 4 e0ae74 t=e6dcc8 f=a,o0,g0,t0
+960.4 -133.8 classic 6 9fb0c6 t=ddd6c6 f=a,o0,g0,t0
+971.1 3.7 classic 4 eaa98c t=f0ddcd f=k,o0,g1,t0
+978.5 28.1 classic 3 e8e6b8 f=b,o0,g1,t0
+1010.4 -76.7 classic 6 b0aaa2 f=j,o0,g0,t1
+1027.1 62.1 classic 4 f0dc9c f=p,o0,g0,t0
+1045.5 -26.5 classic 6 dcd3c4 f=p,o0,g1,t0
+1058.8 -1.7 classic 5 9fae94 f=a,o0,g0,t0
+1067.2 35.9 classic 5 efc18a f=a,o0,g0,t0
+1072.6 165.3 classic 5 c48472 t=ded0bc s=c48472 f=k,o0,g1,t0
+1091.0 50.4 classic 4 b9ac8c f=k,o0,g0,t0
+1095.9 202.3 classic 5 c07a68 t=ded0bc s=c07a68 f=k,o0,g1,t0
+[2_2]
+512.2 554.9 classic 5 eba48c t=f0e8d8 g=efc46a f=a,o0,g0,t0
+549.2 539.8 modern 6 8f9296
+550.7 473.5 classic 5 e2d4c4 f=p,o0,g0,t1
+560.0 535.6 classic 6 bcd3a6 t=e8ead8 f=a,o0,g0,t0
+571.3 530.7 classic 6 c98a68 t=e6cfae f=a,o0,g1,t0
+579.6 485.7 classic 6 dcc3b2 g=8f8b86 f=p,o0,g1,t0
+590.6 533.2 stonetimber 4 f0efec r=a8553c
+597.4 544.4 stonetimber 3 efe4dd r=8a5a48
+668.9 608.7 classic 5 f0d28a f=p,o0,g0,t0
+711.3 500.3 classic 3 dc9048 r=9a5c40 f=b,o0,g0,t0
+725.8 500.3 classic 4 e6e2cc r=c08a58 f=b,o0,g1,t0
+746.2 494.2 classic 6 f0eee9 f=j,o0,g1,t0
+755.3 497.6 classic 5 eeb45e t=ece4d4 f=a,o0,g0,t0
+769.3 500.0 classic 4 b04a52 t=eadcd0 f=a,o0,g0,t0
+770.2 521.1 classic 6 d86a60 t=f0e6dc g=8a837a f=a,o0,g0,t0
+786.3 510.5 classic 4 f0e0ac t=eee9dc g=9fb09c f=a,o0,g0,t0
+802.8 509.9 classic 4 dbd5c4 f=j,o0,g0,t0
+813.0 508.2 classic 5 f2e2a8 t=f2eee0 f=j,o0,g0,t0
+821.2 505.4 classic 5 d2583c f=b,o0,g0,t0
+821.4 484.0 classic 5 e6dcc0 f=b,o0,g0,t0
+863.4 483.3 funkis 7 8f9194
+912.4 501.9 classic 6 e2d0c8 r=6a4a44 f=b,o0,g0,t0
+920.9 526.1 classic 5 d8c49c f=b,o0,g0,t0
+921.2 447.9 classic 5 e9e8e6 g=9c7a70 f=p,o0,g0,t0
+937.3 532.9 classic 6 e4dfd2 f=a,o0,g0,t0
+979.5 505.9 classic 5 ebdcb0 f=a,o0,g0,t0
+981.6 545.0 classic 6 f0b47c f=a,o0,g0,t0
+1078.8 490.1 classic 5 ecca84 t=dccfae f=a,o0,g0,t0
+[3_-2]
+1724.5 -1438.4 classic 5 b8a78a f=p,o1,g0,t0
+[3_-1]
+1158.9 -808.1 timber 2 3f4642
+1170.7 -827.7 timber 2 5d3530 t=c9a04e
+1198.5 -816.7 classic 7 e0d0ac f=j,o2,g0,t0
+1202.1 -874.8 classic 3 bfa275 f=b,o0,g0,t0
+1219.6 -838.3 classic 2 d5dcc4 f=b,o0,g0,t0
+1224.9 -875.2 classic 4 c4a676 f=a,o0,g0,t0
+1232.5 -852.0 classic 2 d5dcc4 f=b,o0,g0,t0
+1238.0 -888.9 classic 4 c9ac80 f=a,o0,g1,t0
+1251.7 -872.5 modern 6 a9adac
+1289.0 -942.7 classic 7 ddc6b4 f=p,o2,g0,t0
+1298.2 -923.3 block 6 b89a88
+1320.0 -947.2 timber 2 b9905e
+1328.4 -987.6 classic 7 d8cdba f=p,o0,g0,t0
+1344.0 -1005.5 classic 6 a98068 f=p,o0,g0,t0
+1352.8 -926.2 block 5 c6bcab
+1376.4 -1065.6 classic 5 e6d9b8 f=p,o0,g0,t0
+1482.2 -1163.2 classic 6 d9d8a8 f=n,o1,g0,t0
+1566.6 -1286.7 classic 6 d9c096 f=p,o1,g0,t0
+1618.7 -1318.4 classic 6 c4aa88 f=p,o0,g0,t0
+1627.6 -808.6 classic 5 c4563e t=ead8b4 f=a,o0,g0,t0
+1632.0 -1333.4 classic 6 d99a78 f=p,o0,g0,t0
+1645.2 -1348.4 classic 5 97938a f=p,o1,g0,t0
+1653.3 -844.7 classic 5 d8cbb0 f=a,o0,g0,t0
+1658.4 -1363.4 classic 5 97938a f=p,o1,g0,t0
+1671.5 -1378.4 classic 5 a19c92 f=p,o1,g0,t0
+1682.1 -1357.0 classic 4 e6d9a6 f=p,o0,g0,t0
+1684.8 -1393.5 classic 5 a19c92 f=p,o1,g0,t0
+1698.0 -1408.5 classic 5 a7a196 f=p,o1,g0,t0
+1699.4 -1376.7 classic 4 e6d9a6 f=p,o0,g0,t0
+1711.3 -1423.4 classic 5 b8a78a f=p,o0,g0,t0
+1713.7 -809.7 classic 4 baa990 f=a,o0,g0,t0
+1734.0 -1403.1 plaster 5 a39a8c
+1750.3 -850.0 classic 7 f0ede4 f=b,o0,g0,t0
+[3_0]
+1127.7 -775.8 classic 7 d2b086 f=j,o1,g0,t1
+1142.8 -791.2 timber 2 3f4642
+1149.1 -741.7 classic 6 eab062 t=dcdcdc g=c4745a f=j,o1,g0,t0
+1162.2 -753.5 classic 6 e6cfc0 g=c9a494 f=p,o0,g0,t0
+1168.0 -723.6 timber 2 d9c4a4 t=efe6d6
+1177.4 -794.8 modern 7 c29c86
+1182.1 -710.0 classic 6 bcd3bc f=j,o1,g0,t0
+1183.2 -733.3 timber 2 c0a070
+1196.8 -301.9 classic 5 f2ead2 f=a,o0,g0,t0
+1198.2 -719.0 classic 2 c6d3d0 t=eceee8 f=b,o0,g0,t0
+1205.2 -230.9 classic 4 b8a294 f=p,o0,g0,t0
+1207.9 -278.1 classic 6 eeebe4 f=a,o0,g0,t0
+1225.5 -250.2 classic 3 f0d0a0 t=f2e8d8 f=k,o0,g0,t0
+1227.5 -437.8 office 7 b99a80
+1232.6 -171.6 classic 4 b8a294 f=p,o0,g0,t0
+1249.0 -436.8 classic 5 6e665e f=j,o0,g0,t0
+1250.7 -342.3 plaster 7 e0cfb4
+1260.9 -658.8 classic 5 a9a49e f=p,o0,g0,t0
+1262.3 -327.2 plaster 6 e0cfb4
+1287.9 -389.3 classic 6 f0e6d0 s=9a5a48 f=n,o1,g1,t0
+1298.6 -460.4 classic 6 ebe6d8 g=6c6a68 f=n,o1,g1,t0
+1299.5 -431.6 office 6 dcd8cc
+1302.2 -193.0 classic 6 cfc5b6 f=j,o1,g0,t0
+1313.8 -476.2 classic 7 f1efe8 f=p,o0,g0,t0
+1326.6 -215.1 classic 6 8c8784 f=p,o0,g0,t0
+1328.7 -462.7 classic 5 cdb794 g=8a847c f=j,o2,g1,t0
+1329.4 -570.0 timber 2 e6e4e6 t=8d9494
+1329.9 -493.2 timber 2 5f7288 t=e6e0d4 r=b06a50
+1335.7 -180.7 classic 6 b59c82 f=p,o0,g0,t0
+1343.2 -478.4 modern 7 e9e6dc
+1343.9 -555.8 timber 2 a8483a t=e4d0c0 r=a85a40
+1344.3 -230.0 classic 6 f0c878 f=n,o0,g2,t0
+1346.7 -511.1 classic 3 edd3b0 t=f4eee0 f=a,o0,g0,t0
+1348.0 -576.2 classic 6 eec09a t=f0e8d6 s=e09a70 f=a,o0,g0,t0
+1352.4 -213.1 classic 3 bf7a62 r=4c4a4e f=k,o0,g0,t0
+1359.5 -524.5 classic 4 e9dc98 t=f6f2e6 r=b5cdb4 f=a,o0,g0,t0
+1373.9 -551.1 classic 7 c9b79c f=j,o1,g1,t1
+1375.3 -506.9 classic 2 e8c14e t=f2eee2 f=b
+1379.3 -259.9 classic 6 e9eab0 r=4f4a48 f=j,o2,g2,t0
+1388.5 -243.6 classic 6 c9c9c9 g=5f6063 f=j,o1,g0,t1
+1398.3 -276.3 classic 6 dcdce2 f=j,o0,g1,t0
+1404.2 -541.7 classic 5 b09f86 r=b05a3a f=j,o2,g2,t0
+1414.9 -265.9 classic 5 e2e5ea f=a,o0,g0,t0
+1420.5 -555.9 block 7 c9a266
+1420.9 -295.3 classic 6 ece4d8 g=8a847c f=n,o2,g3,t0
+1429.4 -497.6 classic 6 eed08e t=f0e4c0 f=k,o0,g3,t0
+1434.5 -282.4 classic 6 e3e0dc s=b5575a r=6b7480 f=a,o0,g0,t0
+1436.4 -575.3 classic 5 a3a38c r=b4553a f=n,o1,g1,t1
+1437.8 -466.3 classic 6 f0dba0 f=j,o2,g1,t0
+1443.3 -314.1 classic 2 dfe4da r=b0705c f=b,o0,g0,t0
+1453.2 -451.6 classic 6 f0e2b4 f=j,o1,g1,t0
+1456.0 -300.6 classic 2 e2ded0 f=b,o0,g0,t0
+1458.6 -669.1 classic 6 f0cfa0 r=b04a36 f=n,o1,g3,t1
+1470.5 -435.1 classic 6 d6dce6 f=a,o0,g0,t0
+1471.8 -612.5 classic 6 9a958e f=j,o1,g0,t0
+1472.8 -230.8 classic 7 74767c r=8d949c f=p,o0,g0,t0
+1476.4 -583.6 classic 6 d8cdb8 f=k,o0,g0,t0
+1492.2 -331.4 classic 5 e8e4d8 g=9a918c f=a,o0,g0,t0
+1493.4 -437.8 classic 6 d3b992 f=n,o1,g1,t1
+1503.5 -676.3 classic 6 e6e4de f=j,o2,g2,t0
+1503.9 -405.3 modern 7 a9bccb
+1507.4 -424.7 classic 6 e6d9a4 f=j,o2,g1,t0
+1508.3 -651.2 classic 6 dccbb0 f=j,o2,g1,t1
+1511.2 -347.4 classic 6 e4e2da f=j,o2,g0,t0
+1522.2 -696.2 classic 7 dedbd0 f=j,o0,g2,t0
+1528.7 -672.5 classic 6 77726e r=b04a36 f=j,o2,g0,t0
+1534.0 -366.6 modern 6 b9bdbf
+1541.8 -717.3 classic 6 f2f1ec f=j,o0,g3,t0
+1548.0 -402.9 classic 6 f0f0f0 f=j,o0,g1,t0
+1557.5 -141.7 classic 6 e8d08e t=f0e6c8 f=a,o0,g0,t0
+1558.9 -388.0 timber 3 e0d9c2 t=f0ece0
+1564.3 -417.0 classic 6 eeeef0 r=9dc4ae f=n,o1,g1,t0
+1569.2 -714.9 classic 6 d9a83e f=j,o0,g0,t0
+1572.0 -339.4 timber 2 6f7c94 t=c9c2b0
+1573.0 -400.1 timber 3 a9ad9e t=5a6058
+1580.2 -430.5 classic 6 f0dfba f=j,o1,g1,t0
+1587.0 -411.9 modern 2 5f6266
+1587.3 -325.1 classic 6 dbb878 f=j,o1,g1,t0
+1593.8 -344.0 classic 5 f0f0f0 f=a,o0,g0,t0
+1595.4 -443.6 plaster 2 f0ece8
+1601.5 -424.3 plaster 2 a59f92 r=8fae9e
+1603.2 -751.3 classic 6 e6dfc0 r=b8483a f=j,o2,g2,t1
+1605.5 -307.6 classic 6 9d9892 f=p,o1,g0,t0
+1613.0 -193.0 classic 3 efd2a0 f=b,o0,g1,t0
+1614.4 -459.5 classic 7 ecd3b0 f=j,o2,g0,t0
+1616.0 -436.8 classic 6 ede2d2 f=j,o0,g1,t0
+1617.2 -322.3 classic 5 f0e6bc f=a,o0,g2,t0
+1619.4 -294.2 plaster 2 7f8388
+1627.8 -178.6 classic 7 d6cdc0 f=j,o2,g2,t0
+1630.5 -449.3 modern 3 9a8468
+1632.2 -777.3 block 7 e4cda2
+1633.3 -281.0 timber 2 a88468
+1637.9 -303.2 classic 6 f0f0ee f=n,o0,g2,t0
+1645.9 -486.2 classic 6 e6c98a f=n,o0,g0,t0
+1647.7 -196.6 classic 2 dfe3da f=b,o0,g1,t0
+1655.5 -286.9 timber 2 f0e6ae t=f2efe2 r=a86a50
+1662.1 -209.7 classic 5 9c8c74 r=7a5a48 f=n,o1,g1,t0
+1668.9 -482.6 classic 6 8f8a80 f=p,o0,g0,t0
+1669.6 -273.6 classic 7 f0eee6 f=j,o1,g1,t0
+1677.1 -513.3 plaster 1 a6a9ac r=b8563e
+1677.8 -224.2 modern 7 9c3f42
+1691.6 -549.6 classic 3 f0efec f=b,o0,g0,t0
+1697.0 -530.4 timber 2 d6d3cc t=eae8e2
+1700.1 -508.9 classic 6 ecc682 f=p,o0,g0,t1
+1705.9 -277.9 classic 6 eee8de f=a,o0,g0,t0
+1714.8 -231.7 classic 6 b3553e t=efe4d6 f=k,o1,g1,t0
+1715.3 -546.0 classic 6 a29a86 f=j,o2,g2,t0
+1715.4 -522.0 timber 2 c9ae84 r=6b5a4c
+1723.8 -266.2 classic 4 a99c84 f=p,o0,g0,t0
+1731.3 -301.3 classic 6 cfc3ae f=p,o0,g0,t0
+1731.6 -216.3 classic 6 f1f0ee f=j,o2,g2,t0
+1732.2 -535.9 classic 5 e6c4b4 f=j,o0,g2,t0
+1735.8 -562.8 classic 6 8d8c8f f=j,o0,g1,t0
+1746.8 -548.1 classic 4 cf7a76 t=e6d9bc f=a,o0,g1,t0
+1751.3 -171.0 classic 5 8f938f f=p,o0,g0,t0
+1752.2 -320.6 classic 6 f0eeea f=n,o1,g1,t0
+[3_1]
+1114.7 231.4 classic 3 dcc98a t=efe8d2 f=a,o0,g0,t0
+1130.7 111.8 classic 4 d9d0d2 f=p,o0,g0,t0
+1157.8 299.3 classic 5 9fb6d8 t=eef0f2 f=a,o0,g0,t0
+1164.2 242.3 classic 5 e6e2d8 f=a,o0,g0,t0
+1183.8 224.5 classic 6 dcd3c9 f=a,o0,g0,t0
+1195.6 350.1 classic 5 65676a f=p,o0,g0,t0
+1206.4 376.0 classic 6 e6dcae g=d8b4a4 f=a,o0,g0,t0
+1224.1 258.7 classic 6 e6dcd9 f=a,o0,g0,t0
+1231.1 181.6 classic 6 e0c892 f=a,o1,g0,t0
+1236.2 278.9 classic 6 e6bcb2 f=a,o0,g0,t0
+1244.2 170.1 classic 6 d9e0d2 f=a,o0,g0,t0
+1258.6 156.6 classic 6 dbe1d6 f=a,o0,g0,t0
+1258.7 314.6 classic 5 e6dcbc f=a,o0,g0,t0
+1265.7 272.3 classic 5 e6dcba f=a,o0,g0,t0
+1273.7 338.1 classic 5 a49a8c f=a,o0,g0,t0
+1278.7 293.0 classic 6 d9c4b2 f=a,o0,g3,t0
+1285.7 356.8 classic 6 e8dcb6 f=a,o0,g0,t0
+1289.1 -138.9 classic 7 b9966e f=p,o0,g0,t0
+1292.9 152.8 classic 5 d0b2a2 g=8f7a70 f=a,o0,g0,t0
+1293.6 317.0 classic 4 e2a582 f=a,o0,g0,t0
+1300.6 -113.1 classic 5 ecca86 f=a,o0,g0,t0
+1301.1 -169.2 classic 6 7f8083 f=p,o0,g0,t0
+1305.1 335.1 classic 6 f0d49c f=a,o0,g0,t1
+1310.8 -90.0 classic 5 f0de9e t=e8d49a f=n,o2,g2,t0
+1313.8 107.1 classic 4 e2d2b0 f=a,o0,g0,t0
+1336.1 -31.2 classic 6 f0dfae f=a,o0,g0,t0
+1338.8 329.6 classic 6 dcd6cb f=a,o0,g0,t0
+1346.2 -8.2 classic 6 dfe4ea f=a,o0,g1,t0
+1354.9 315.5 classic 6 efe3c4 s=b5665a f=a,o0,g0,t0
+1370.4 88.1 classic 5 c9c6c0 f=j,o2,g1,t0
+1380.4 70.1 classic 3 c69d58 f=k,o0,g0,t0
+1380.7 19.8 classic 6 c2ae86 f=j,o0,g1,t1
+1383.3 117.6 classic 5 e3c4bc f=n,o2,g1,t0
+1390.4 308.4 classic 6 c9dfc4 f=j,o0,g1,t0
+1393.8 141.7 classic 5 e0b598 g=4a4a4e r=55565c f=a,o0,g0,t0
+1401.7 -1.2 classic 7 f0f0f2 g=5d5e62 f=j,o0,g1,t0
+1409.2 177.2 classic 3 e8e0d2 s=eec77a r=5c5d62 f=b,o0,g0,t0
+1414.7 15.1 classic 6 c3a698 g=8a7a76 f=p,o0,g1,t0
+1415.3 151.0 timber 2 6d2a2c t=ece6dc r=b0604a
+1422.9 -20.7 classic 6 d8c7b4 r=5b5a58 f=a,o2,g2,t0
+1423.0 208.5 classic 6 d3aa92 t=e4dacb g=b7a99a f=a,o0,g2,t0
+1425.8 174.5 classic 4 dfe1e2 f=a,o0,g1,t0
+1426.7 252.8 classic 6 b4957c f=a,o0,g1,t1
+1438.3 -6.4 classic 6 bfb2a2 r=6b5a4e f=n,o1,g1,t0
+1440.3 208.2 classic 6 e0d8c6 f=a,o0,g0,t1
+1445.9 -41.4 classic 6 cdc8b8 f=a,o1,g0,t1
+1451.8 275.6 classic 6 dddfe0 f=a,o0,g0,t0
+1462.0 -73.2 classic 6 dad2c4 f=a,o0,g2,t1
+1466.0 308.8 classic 6 f0d768 t=efece2 f=a,o0,g0,t0
+1471.6 237.3 classic 5 9c8a6e f=j,o2,g3,t1
+1484.8 -48.9 classic 6 dcbd92 f=a,o0,g0,t1
+1484.8 310.3 classic 6 f0dc94 f=j,o0,g1,t0
+1493.4 218.3 classic 6 ece6da f=p,o0,g0,t0
+1494.6 432.7 classic 6 e6cdb4 f=a,o0,g0,t0
+1498.4 -88.1 classic 5 d2c2a2 g=a8504e f=a,o0,g0,t0
+1499.7 471.8 classic 5 e2d5b2 f=a,o0,g0,t0
+1500.5 -63.1 classic 4 d9a860 t=efe6d4 f=a,o0,g0,t0
+1507.7 205.9 classic 6 e9e4da f=p,o0,g0,t0
+1513.4 -102.0 classic 4 e6d9ae f=a,o0,g0,t0
+1518.9 -79.4 modern 8 a9adae
+1520.6 194.5 classic 6 dcab90 t=e8dccb s=dcab90 f=a,o0,g0,t0
+1524.1 274.3 classic 4 e8e8e4 f=b,o0,g0,t0
+1525.2 -112.7 classic 4 d9b984 g=94806c f=a,o0,g1,t0
+1536.7 -123.3 classic 6 f0cf7a t=f4eee0 f=a,o0,g0,t0
+1538.1 179.0 classic 5 e9e2ba f=a,o0,g0,t0
+1553.7 -111.1 classic 7 ddd3c4 f=j,o2,g0,t0
+1556.1 129.2 classic 7 ddd9b4 r=a8533c f=n,o1,g1,t1
+1582.1 120.2 classic 2 dbd2c6 f=b,o0,g0,t0
+1587.1 138.9 classic 5 dc7a4c t=dcd4c4 g=8a8782 f=k,o0,g0,t1
+1602.7 105.5 classic 6 f0d598 f=a,o0,g0,t0
+1606.0 126.4 classic 6 cfd8c6 g=8a8c86 f=a,o0,g0,t0
+1608.4 -161.1 classic 2 97a298 t=e4e2d6 f=b,o0,g0,t0
+1631.6 84.9 classic 6 dad5ca f=j,o2,g2,t0
+1632.0 134.9 classic 6 dfe6ea f=b,o0,g0,t0
+1633.1 108.3 classic 6 6b564a f=j,o0,g1,t0
+1654.5 94.2 classic 6 e4cba2 f=j,o2,g2,t0
+1669.9 59.8 classic 6 c9b798 r=6a5a50 f=n,o1,g1,t0
+1682.1 76.4 classic 6 5a5a5e f=p,o0,g0,t0
+1689.3 48.0 classic 7 efd0c8 g=d98f82 f=p,o0,g0,t1
+1739.5 32.5 classic 6 ece6d2 f=n,o0,g2,t0
+[4_-1]
+1763.0 -857.4 classic 7 ecc99c f=j,o0,g1,t0
+1774.8 -864.1 block 8 a8a49a
+1851.5 -836.2 classic 6 d8cfbb f=j,o2,g1,t0
+1917.4 -970.6 classic 7 e8cdb4 f=j,o0,g0,t0
+1921.9 -938.4 classic 6 b89468 f=p,o0,g0,t0
+1940.5 -985.8 classic 6 d9bc98 f=j,o2,g2,t0
+1969.2 -1005.2 classic 2 d0bfa4 f=b
+1983.0 -1014.7 classic 3 c39a80 f=b
+1997.2 -1024.6 classic 6 b0a094 f=p,o1,g0,t0
+2002.9 -992.2 block 6 dbb064
+2012.9 -1035.5 classic 5 cdae80 f=n,o1,g0,t0
+2031.3 -1015.5 timber 2 d58a86 t=f0e8dc
+2032.4 -1048.2 classic 3 e7c862 t=f0ead8 f=b
+2049.3 -1027.6 timber 2 ead9a0 t=f0e8dc
+2067.8 -1075.0 classic 6 d3cdb0 f=j,o1,g0,t0
+2067.9 -1039.9 classic 4 d5d6cc f=a,o0,g0,t0
+2084.5 -1088.8 classic 6 d5c8bc f=j,o0,g0,t0
+2085.5 -866.6 modern 6 aeb6c0
+2086.8 -1055.9 classic 5 c2bdb0 f=a,o0,g0,t0
+2099.2 -1068.1 classic 6 dfb45e f=a,o0,g0,t0
+2104.5 -1108.2 classic 6 dfb078 f=j,o0,g0,t0
+2112.7 -821.6 modern 3 c9a878
+2126.0 -1085.3 classic 5 cfc1a8 f=a,o0,g0,t0
+2130.2 -859.4 redbrick 4 b98a66
+2137.9 -1140.6 classic 6 e8bf86 f=a,o0,g0,t1
+2138.7 -841.9 plaster 2 ecd9a4
+2152.6 -1121.2 classic 6 f0dc9e f=j,o1,g1,t1
+2156.3 -855.2 plaster 2 f0dfa6
+2162.8 -1091.4 plaster 6 d9cbb8
+2177.2 -1278.5 classic 5 c79a8c f=b,o0,g0,t0
+2182.4 -1122.1 classic 6 c6bba5 f=a,o0,g0
+2184.3 -1186.1 timber 2 c6ab72 t=7a5440
+2189.3 -1157.9 classic 6 cfae7e f=j,o1,g1,t0
+2218.7 -938.5 classic 5 c09a72 f=k,o0,g1,t0
+2233.5 -952.2 classic 6 8f979b f=p,o0,g0,t0
+2257.2 -974.9 classic 2 c9a27a f=k,o0,g0,t0
+2327.9 -820.7 classic 5 d9b27e f=p,o0,g0,t0
+2329.7 -1018.7 classic 3 e6d2ae f=b,o0,g0,t0
+[4_0]
+1746.0 -285.9 modern 4 6c675f
+1755.6 -194.5 classic 6 f0efee f=a,o0,g0,t0
+1755.9 -555.7 classic 4 ece0c0 f=p,o0,g0,t0
+1768.4 -353.8 classic 3 ece9e0 f=b,o0,g0,t0
+1780.7 -171.7 timber 2 dfa948
+1784.5 -602.3 classic 6 cf9d78 f=p,o2,g0,t0
+1790.3 -581.2 classic 3 a45a48 f=b,o0,g0,t0
+1790.5 -373.3 classic 5 c9ac74 f=k,o0,g2,t0
+1795.6 -158.1 modern 6 cf8a74
+1801.5 -336.6 classic 7 ddd6c0 f=j,o0,g1,t1
+1811.6 -597.1 classic 5 f0dc92 f=a,o0,g0,t0
+1819.4 -382.4 modern 4 b9bcbc
+1828.5 -361.0 timber 2 d8c49a t=f0e6cf r=4c5a70
+1869.6 -398.6 classic 3 cf9660 t=ead9c0 f=k,o0,g0,t0
+1880.3 -436.5 classic 3 e2dcc2 f=a,o0,g0,t0
+1887.0 -414.4 classic 6 dccdb0 f=j,o1,g1,t0
+1899.1 -425.2 classic 7 c4cad0 f=j,o1,g3,t1
+1920.0 -197.1 classic 6 f0dfae t=e4e4e0 f=a,o0,g0,t0
+1923.8 -706.8 classic 6 f0dfa8 r=9ab8a8 f=j,o1,g1,t0
+1931.2 -454.8 timber 2 b9c0b2 t=e6e8de
+1938.6 -692.0 classic 3 dc6c44 t=ece4d8 f=b,o0,g0,t0
+1944.8 -722.5 classic 6 e6c18c f=a,o0,g2,t0
+1945.1 -467.6 timber 2 e2d9ae t=f2eede
+1949.7 -498.9 classic 5 cbb796 f=a,o0,g0,t0
+1953.7 -703.3 plaster 2 f0ece2
+1962.0 -483.0 timber 2 8fae98 t=e9ece2
+1962.0 -215.9 classic 3 f0dcaa f=b,o0,g0,t0
+1973.6 -199.9 classic 4 e8e4d6 f=a,o0,g1,t0
+1976.9 -230.3 classic 4 d3d3e6 f=a,o0,g1,t0
+1983.3 -558.1 classic 5 e0c98e f=a,o0,g0,t0
+1988.9 -214.6 classic 4 ecc79a f=j,o0,g1,t0
+2004.0 -257.2 classic 6 e6d5b2 f=j,o2,g0,t0
+2013.6 -238.6 classic 5 eebb68 t=d8d6bc f=j,o2,g1,t0
+2018.3 -792.0 classic 5 e2d9c6 f=p,o0,g0,t0
+2020.8 -273.8 classic 3 f0e4a8 r=b8505a f=b,o0,g0,t0
+2026.5 -251.1 classic 4 dbd8c4 f=a,o0,g0,t0
+2028.4 -281.2 classic 3 f0e4a8 r=b8505a f=b,o0,g0,t0
+2035.3 -578.1 classic 3 f0eee8 f=j,o0,g1,t0
+2037.9 -262.3 classic 4 d99a90 t=e6dccd f=a,o0,g0,t0
+2043.4 -312.9 timber 2 58a3b0 t=f0f2ee
+2045.6 -559.7 classic 6 d8656a t=f0ece6 s=f0ece6 f=p,o0,g0,t0
+2050.6 -591.5 classic 3 c9594e t=ece0d2 f=b,o0,g0,t0
+2051.0 -776.3 modern 7 e4e4e2
+2058.5 -282.0 timber 2 7f9d8c t=e4e8da
+2071.4 -610.1 classic 5 f0ede6 f=j,o2,g2,t1
+2090.1 -299.1 classic 5 e9cba0 t=efe4ce f=a,o0,g0,t0
+2092.5 -344.3 classic 6 e0c9bc r=a8505a f=n,o2,g3,t1
+2106.1 -328.9 classic 6 f0e8bc t=b9c6d4 s=b9c6d4 f=n,o0,g1,t0
+2125.9 -398.9 classic 6 e6dcac f=p,o1,g0,t1
+2147.9 -680.9 classic 4 9fbf9e f=n,o0,g1,t0
+2155.1 -406.5 classic 5 cfb9a4 t=9d6c58 f=a,o0,g0,t0
+2163.7 -363.9 classic 6 dcdce6 g=74777e f=n,o2,g2,t0
+2167.3 -418.3 classic 5 cfb9a4 t=9d6c58 f=a,o0,g0,t0
+2167.9 -699.1 classic 4 d0916f f=k,o0,g0,t0
+2172.4 -393.7 timber 2 a48a62 t=7f9a7c
+2179.0 -429.6 classic 5 e6dfca f=a,o0,g0,t0
+2186.4 -407.5 classic 5 d5cdb4 f=n,o0,g2,t0
+2189.1 -439.5 classic 6 dc9a88 f=n,o0,g1,t0
+2193.4 -696.3 classic 5 a89c86 r=6f7f90 f=a,o0,g0,t0
+2203.1 -453.3 classic 5 eec66a t=eeeadc f=a,o1,g0,t0
+2203.1 -423.9 classic 6 ded2bc f=n,o2,g2,t0
+2215.6 -436.1 classic 6 ecdca2 f=j,o1,g1,t0
+2225.7 -475.3 classic 7 a39e98 f=j,o2,g1,t1
+2226.5 -446.9 classic 6 aca6a0 f=j,o2,g0,t0
+2244.6 -464.7 classic 7 c2b29c f=n,o1,g1,t0
+2277.5 -774.2 classic 6 e9e3cb f=p,o0,g0,t0
+2290.1 -539.3 plaster 2 e6dfc4
+2300.8 -795.8 classic 5 dcb8ac f=a,o0,g1,t0
+2301.7 -550.7 classic 6 5b5650 f=p,o2,g0,t0
+2308.7 -528.6 classic 6 dedbd2 f=j,o0,g1,t0
+2319.1 -538.9 timber 2 dba84a t=8a5a34
+2330.4 -549.7 classic 5 e0ac7c f=b,o0,g0,t0
+2332.4 -654.8 classic 5 cfc6b4 f=b,o0,g0,t0
+2355.8 -574.5 classic 6 d9dad8 f=a,o0,g0,t0
+2371.4 -589.8 classic 6 c08468 f=a,o1,g0,t0
+[4_1]
+1758.6 13.7 timber 3 8d95a0 t=dfe2e6
+1776.3 -148.3 classic 6 7f6f64 f=n,o2,g1,t0
+1778.7 -6.1 classic 7 cfdbe8 g=6c7278 f=n,o0,g1,t0
+1779.3 -39.4 classic 7 eac484 f=j,o0,g2,t0
+1790.9 -18.6 classic 6 b8693c f=k,o1,g1,t0
+1802.8 -59.6 classic 6 aca290 f=j,o2,g1,t0
+1809.9 -37.1 classic 6 e6dcc0 f=j,o2,g2,t0
+1811.4 -115.5 classic 6 5a5c62 f=p,o0,g0,t0
+1818.7 -136.8 classic 7 d2b284 f=p,o0,g1,t0
+1826.0 -102.2 classic 6 55585e f=p,o0,g0,t0
+1836.6 -63.5 classic 6 c9d5ea t=eceade s=c9d5ea f=j,o2,g2,t0
+1857.9 -114.2 classic 4 eac890 t=dcdcda s=e0a27a r=4e4a46 f=k,o0,g1,t0
+1876.2 -103.4 classic 6 c9bbb4 f=j,o2,g0,t0
+1876.7 -132.5 classic 4 e6c27e t=eadfc0 r=4e4a46 f=k,o0,g1,t0
+1887.4 -46.6 classic 6 a4685a f=j,o0,g3,t0
+1893.2 -120.3 classic 6 dcc0b2 f=j,o2,g2,t0
+1902.4 -58.6 classic 3 d6b880 f=k,o0,g0,t0
+1907.6 -134.8 classic 5 ebe6dd f=a,o0,g0,t0
+1912.8 -49.1 timber 1 e2dfb8 r=dba24e
+1912.8 -23.1 classic 5 a9ab94 f=p,o0,g0,t0
+1923.4 -150.1 classic 6 edcc92 f=p,o0,g0,t0
+1925.5 11.0 timber 2 7a5f48
+1955.9 17.0 classic 5 d5d2d2 s=c9705a f=n,o2,g0,t0
+1979.8 39.1 classic 6 e6d8a8 f=a,o0,g0,t0
+1988.6 19.7 classic 6 f0e8cc t=c9a47c f=a,o0,g0,t0
+2017.8 111.0 classic 6 dfc898 f=j,o1,g0,t1
+2040.1 181.4 classic 7 c4b9a4 f=n,o2,g1,t1
+2045.7 148.7 classic 6 d9c7a4 f=n,o1,g1,t0
+2047.1 82.4 classic 6 b58e68 f=j,o0,g1,t0
+2056.4 192.3 timber 2 ddd9ce
+2080.8 157.0 modern 3 d9b98e
+2093.3 192.0 classic 6 7f8689 f=j,o2,g0,t0
+2103.3 224.2 timber 2 f0e09e t=8d8f8c
+2134.8 386.5 modern 1 6b7072
+2139.4 459.1 classic 3 e9d9ae r=5a4a44 f=n,o0,g1,t0
+[4_2]
+1941.7 1023.3 classic 6 e2bb78 f=n,o0,g2,t0
+1966.8 897.7 block 5 a89f94

@@ -17,6 +17,7 @@ from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
+import ends  # noqa: E402
 import ground as U  # noqa: E402
 import osm  # noqa: E402
 import photo  # noqa: E402
@@ -87,10 +88,16 @@ def overview():
     im.save(f'{C.OUT}/ortho/overview.jpg', quality=85)
 
 
+def bridges(net):
+    """Helsinki's list of them, each end level with the street it comes down to (ends.py)."""
+    out = ends.eased(V.decks(net), [d['foot'] for d in net['decks']], U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')), ends.beyond(U.WORK))[0]
+    return [{k: v for k, v in d.items() if k != 'cut'} for d in out]
+
+
 def main():
     links = pickle.load(open(f'{U.WORK}/links.pkl', 'rb'))
     net = pickle.load(open(f'{U.WORK}/net.pkl', 'rb'))
-    v = {'water': V.waters(net), 'roads': unpainted(V.roads(links)), 'areas': [], 'walls': [], 'decks': [{**d, 'n': 'tilts'} if d['n'] == 'silta' else d for d in V.decks(net)]}
+    v = {'water': V.waters(net), 'roads': unpainted(V.roads(links)), 'areas': [], 'walls': [], 'decks': [{**d, 'n': 'tilts'} if d['n'] == 'silta' else d for d in bridges(net)]}
     json.dump(v, open(f'{C.OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print({k: len(json.dumps(q, separators=(',', ':'))) // 1000 for k, q in v.items()}, 'KB')
     nx, nz = far()

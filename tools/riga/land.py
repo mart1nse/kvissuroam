@@ -23,6 +23,7 @@ import photo  # noqa: E402
 
 GRASS, PAVED, GRAVEL, EARTH, WATER = 0, 1, 2, 3, 4                    # (what a wheel meets: src/world/data.js)
 R = 0.5                                                               # m a cell
+CENTRE = (700, 100, 2100)                                             # (street.py's CORE)
 PAD = 16                                                              # m looked at round a square
 MAT = dict(asphalt=PAVED, pavers=PAVED, setts=PAVED, slabs=PAVED, concrete=PAVED, gravel=GRAVEL, earth=EARTH, grass=GRASS)
 # a tag's word -> what the land is
@@ -204,8 +205,10 @@ class Land:
         c = cv2.GaussianBlur(rgb.astype('float32'), (0, 0), 1.6)
         warm, lum = c[..., 0] - c[..., 2], c.mean(2)
         k = np.full((n, n), PAVED, 'uint8')
-        k[(warm > 6) & (lum > 128)] = GRAVEL
-        k[(warm > 5) & (lum <= 128) & (lum > 62)] = EARTH
+        # (the centre is paved: a pale warm place there is a pavement or a quay in the sun)
+        town = np.hypot(q.x0 + (np.arange(n) + 0.5) * R - CENTRE[0], (q.z0 + (np.arange(n)[:, None] + 0.5) * R - CENTRE[1])) < CENTRE[2]
+        k[(warm > np.where(town, 24, 6)) & (lum > 128)] = GRAVEL
+        k[(warm > np.where(town, 16, 5)) & (lum <= 128) & (lum > 62)] = EARTH
         k[nd > 0.075] = GRASS
         # (deep in a house's shadow the photo has next to no light: unsure)
         dim = lum < 42
@@ -233,10 +236,11 @@ class Land:
         k = np.where(hard > 0, hard - 1, k)
         k = cv2.medianBlur(k.astype('uint8'), 5)
         q.hard = hard
-        # small spots go to what lies round them
-        for v, least in ((GRAVEL, 24), (EARTH, 40), (PAVED, 16), (GRASS, 6)):
+        # small spots go to what lies round them (a pale warm one of a hundred metres in a yard is old concrete in the sun, not gravel)
+        laid = (hard > 0) | is_('sand')
+        for v, least in ((GRAVEL, 120), (EARTH, 60), (PAVED, 16), (GRASS, 6)):
             nn, lab, st, _ = cv2.connectedComponentsWithStats((k == v).astype('uint8'), connectivity=4)
-            small = (st[lab, cv2.CC_STAT_AREA] < least / R ** 2) & (k == v)
+            small = (st[lab, cv2.CC_STAT_AREA] < least / R ** 2) & (k == v) & ~laid
             if small.any():
                 r = np.stack([np.where(u == v, -1.0, sm((k == u) & ~small, 3)) for u in (GRASS, PAVED, GRAVEL, EARTH)])
                 k = np.where(small, r.argmax(0), k).astype('uint8')

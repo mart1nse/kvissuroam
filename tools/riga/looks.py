@@ -111,6 +111,11 @@ def kind(q, e, A, flat, r, seen=None):
     return 'office' if e > 9 and r('o') < 0.6 else 'modern'
 
 
+def church(q, k, e):
+    """An old church: tall windows with pointed or round heads from end to end of its walls (houses.js, RIGA_CHURCH), no storeys."""
+    return bool(q) and q['use'] == 730 and k in ('classic', 'redbrick', 'plaster') and (not q['year'] or q['year'] < 1941) and e > 4.5
+
+
 def wall(q, k, at, r):
     """The colour of its walls."""
     y, x = q['year'], r('hue')

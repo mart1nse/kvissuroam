@@ -29,6 +29,7 @@ import common as C  # noqa: E402
 import ground as U  # noqa: E402
 import osm  # noqa: E402
 import photo  # noqa: E402
+import treekinds  # noqa: E402
 
 sys.path.insert(0, os.path.join(C.ROOT, 'tools', 'bake'))
 B = C.hel('bake')
@@ -150,7 +151,7 @@ def covers():
     return out, T[keep]
 
 
-W = None
+W = KINDS = None
 
 
 def canopy(x0, z0, n):
@@ -338,6 +339,8 @@ def square(sx, sz, pic=True):
     d = [W.decks[i][0] for i in W.dtree.query(wide, predicate='intersects')]
     over = rast(d, x0 - PAD, z0 - PAD, n, 1.0, all_touched=True) > 0
     T = trees(sx, sz, rng, ~(wet | walls | drive | over), shut | over, cv2.blur(cir[..., 0], (3, 3)))
+    if KINDS is not None:
+        T = KINDS.better(sx, sz, T)                      # (treekinds.py: no poles and awnings among them, and which tree each is)
     if len(T) > 9500:                                  # (a square of nothing but forest: its shortest left out, evenly)
         T = T[np.argsort(-T[:, 2] * rng.uniform(0.6, 1.0, len(T)))[:9500]]
     ty = U.Ground(W.h).at(T[:, :2]) if len(T) else np.zeros(0)
@@ -383,7 +386,7 @@ def _one(q):
 
 
 def main():
-    global W
+    global W, KINDS
     p = argparse.ArgumentParser()
     p.add_argument('--only')
     p.add_argument('--workers', type=int, default=3)
@@ -395,6 +398,8 @@ def main():
         os.makedirs(f'{C.OUT}/{d}', exist_ok=True)
     t = time.time()
     W = B.W = World()
+    if not a.streets:
+        KINDS = treekinds.Kinds()
     print('read in', round(time.time() - t), 's', flush=True)
     import multiprocessing as mp
     done = 0

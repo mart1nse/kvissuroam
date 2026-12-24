@@ -1,0 +1,6 @@
+[
+["down the lane between the fruit stalls and the roofs", 976.2, 939.7, 1042.6, 895.0, {"over": 1}],
+["on to its east end", 1042.6, 895.0, 1097.3, 858.1, {"over": 1}],
+["a row of kiosks under the folded roofs stops it", 992.8, 928.5, 1009.6, 953.4, {"stop": 26}],
+["a stall of fruit stops it", 1027.6, 905.1, 1017.6, 890.1, {"stop": 10}]
+]

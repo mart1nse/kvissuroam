@@ -50,8 +50,9 @@ def city():
     """Every piece of the streets: shape, what it is, what it is laid of, whether it is an island; the houses; the places a kerb is let down at."""
     G, ty, kate, isle = [], [], [], []
 
-    def add(g, t, k, i=False):
-        G.append(g); ty.append(t); kate.append(k); isle.append(i)
+    def add(g, t, k, i=False):                                       # (cut on the tiles' own borders: a street's outline across a whole block takes long to ask)
+        for p in street.cells(g, 80.0 if t == DRIVE else 160.0) if g.length > 400 else [g]:
+            G.append(p); ty.append(t); kate.append(k); isle.append(i)
     for s in pickle.load(open(C.work('street-part.pkl' if PART else 'street.pkl'), 'rb')):
         r, m = s['role'], s['mat']
         if r in ('drive', 'lot'):
@@ -180,7 +181,7 @@ def steady(s, keep, reach=4):
 def read(layer, bbox, where=None):
     b = shapely.box(*bbox)
     if where:
-        return kerbs(b), {}
+        return T.now[shapely.STRtree(T.now).query(b, predicate='intersects')] if len(T.now) else T.now, {}
     i = T.tree.query(b, predicate='intersects')
     return T.G[i].copy(), {'tyyp_id': T.ty[i], 'kate': T.kate[i], 'tar_id': i}
 
@@ -213,10 +214,10 @@ def split_walks():
 
 def one(args):
     todo, every = args
-    x0 = min(P.G0 + a * P.S for a, _ in todo) - 90
-    z0 = min(P.G0 + b * P.S for _, b in todo) - 90
-    x1, z1 = max(P.G0 + (a + 1) * P.S for a, _ in todo) + 90, max(P.G0 + (b + 1) * P.S for _, b in todo) + 90
-    k = kerbs(shapely.box(x0, z0, x1, z1))
+    x0 = min(P.G0 + a * P.S for a, _ in todo) - 101
+    z0 = min(P.G0 + b * P.S for _, b in todo) - 101
+    x1, z1 = max(P.G0 + (a + 1) * P.S for a, _ in todo) + 101, max(P.G0 + (b + 1) * P.S for _, b in todo) + 101
+    k = T.now = kerbs(shapely.box(x0, z0, x1, z1))                    # (worked out once, for the ends and for Tallinn's tool)
     T.ends, T.endtree = np.zeros((0, 2)), None
     if len(k):
         u, n = np.unique(np.round(shapely.get_coordinates(k) * 50).astype(int), axis=0, return_counts=True)

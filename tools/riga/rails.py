@@ -5,8 +5,8 @@
 Helsinki's tool (tools/hel/rails.py: what the file holds is told there) on Riga's own sources. Where a track runs is OpenStreetMap's (c OpenStreetMap
 contributors, ODbL). What a tram's lies in: a street's own surface where it runs in the street (work/street.pkl), else grass where the infrared photo is
 green between and beside the rails, ballast where it is not. The trams' gauge is the railway's nearly (1524 mm; rails.js SMALL). A tram's wire hangs from the
-houses' walls or from poles, as Helsinki's; the trolleybuses' go the same way, two wires 0.6 m apart over each direction's lane, on the streets that
-OpenStreetMap says have them (trolley_wire=yes).
+houses' walls or from poles, as Helsinki's; the trolleybuses' go the same way, over each direction's lane by the kerb, on the streets that OpenStreetMap says have them
+(trolley_wire=yes): a list of their own, u, like s, each drawn as two wires 0.6 m apart.
 Nothing inside the race track's ground (track.json), nothing of what is only planned, being built or taken up (Rail Baltica's).
 """
 import json
@@ -27,7 +27,6 @@ import osm  # noqa: E402
 import photo  # noqa: E402
 
 R = C.hel('rails')
-APART = 0.3                                               # (half of what lies between a trolleybus's two wires)
 SLOW = ('yard', 'siding', 'spur')
 
 
@@ -168,7 +167,7 @@ trams_ = R.trams
 
 
 def wires(N, kept, out):
-    """The trams' and the trolleybuses' wires together, so that where both run one wire across the street holds both; a trolleybus's is two."""
+    """The trams' and the trolleybuses' wires together, so that where both run one wire across the street holds both."""
     line = [(R.ASPHALT, False, h, False, []) for h in N.trolley]
     trams_(N, kept + line, out)
     T, L = shapely.STRtree(N.trolley), shapely.STRtree([q[2] for q in kept if q[0] >= R.ASPHALT])
@@ -176,17 +175,23 @@ def wires(N, kept, out):
     p, q = shapely.points(a[:, :2] / 10), shapely.points((a[:, :2] + a[:, 3:5]) / 10)
     on = lambda t, d: np.isin(np.arange(len(a)), np.intersect1d(t.query(p, predicate='dwithin', distance=d)[0], t.query(q, predicate='dwithin', distance=d)[0]))
     two = on(T, 0.12) & ~on(L, 0.09)
-    S = [s for s, w in zip(out['s'], two) if not w]
-    for s in np.array(out['s'])[two]:
-        d = np.array(s[3:5], float)
-        n = np.array([-d[1], d[0]]) / (np.hypot(*d) or 1) * APART * 10
-        S += [[round(s[0] + w * n[0]), round(s[1] + w * n[1]), *map(int, s[2:])] for w in (-1, 1)]
-    out['s'] = S
-    print('of them the trolleybuses\'', int(two.sum()), 'twice')
+    out['u'] = [s for s, w in zip(out['s'], two) if w]
+    out['s'] = [s for s, w in zip(out['s'], two) if not w]
+    print(len(out['u']), 'of them the trolleybuses\'')
+
+
+ARCHES = LineString([(652.6, 916.4), (310.4, 1186.2)])     # (tools/riga/river.py's: the railway bridge's steel arches on stone piers of their own)
+legs_ = R.legs
+
+
+def legs(N, kept, h, a, b, y):
+    """(no concrete piers under the railway bridge over the Daugava)"""
+    rail, at = legs_(N, kept, h, a, b, y)
+    return rail, [s for s in at if ARCHES.distance(h.interpolate(s / 10)) > 14]
 
 
 def main():
-    R.Net, R.material, R.trams = Net, material, wires
+    R.Net, R.material, R.trams, R.legs = Net, material, wires, legs
     R.HALL = shapely.Polygon()                            # (the Central Station's wires go through: its hall is north of the tracks)
     R.furniture.City, R.furniture.drawn = City, drawn
     R.main()

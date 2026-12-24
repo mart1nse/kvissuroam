@@ -34,6 +34,7 @@ MAT = {**{k: 'setts' for k in SETT}, **{k: 'pavers' for k in PAVER}, 'concrete:p
        **{k: 'gravel' for k in ('gravel', 'fine_gravel', 'compacted', 'pebblestone', 'unpaved', 'rock')}, **{k: 'earth' for k in ('ground', 'dirt', 'sand', 'earth', 'grass', 'mud', 'woodchips')}}
 OLD = shapely.Polygon([(145, -15), (230, -25), (660, -20), (730, 140), (890, 300), (960, 420), (985, 590), (720, 785), (600, 750), (500, 700), (430, 590), (330, 490), (120, 180), (115, 80)])      # the Old Town, from the river's quay to its boulevards
 CORE = shapely.Point(700, 100).buffer(2100)               # the centre: houses to the pavement's edge, granite kerbs
+JOBS = int(os.environ.get('JOBS', 2))
 B = 1280                                                   # m, a block worked out at once
 
 ok = lambda g: g if shapely.is_valid(g) else shapely.make_valid(g)
@@ -147,16 +148,24 @@ def load():
     D.S = streets(D.links, D.W)
     # the carriageways, piece by piece
     G, own = [], []
+    key = lambda p: (round(float(p[0]) * 5), round(float(p[1]) * 5))
+    meet = {}
+    for q in D.S:
+        if q.r['h'] != 'pedestrian':
+            for a in {key(p) for p in q.r['pts']}:
+                meet[a] = meet.get(a, 0) + 1
     for k, q in enumerate(D.S):
         if q.r['h'] == 'pedestrian':
             continue
         g, turn = ribbon(q.p, -q.R, q.l)
         G.append(g); own.append(np.full(len(g), k))
-        for j in np.r_[0, turn, len(q.p) - 1]:
+        ends = [j for j in (0, -1) if meet[key(q.r['pts'][j])] > 1]              # (round where another street joins on; cut straight at a yard's end or a bridge's)
+        for j in [*turn, *(j % len(q.p) for j in ends)]:
             G.append([shapely.Point(q.p[j]).buffer(max(min(q.l[j], q.R[j]) - 0.02, 0.5), 8)]); own.append([k])
     D.dg, D.do = np.concatenate(G), np.concatenate(own).astype(int)
     D.dt = shapely.STRtree(D.dg)
     D.dm = np.array([q.mat for q in D.S])
+    mixed()
     D.ped = [k for k, q in enumerate(D.S) if q.r['h'] == 'pedestrian']
     kerbs()
     D.hg = houses()
@@ -219,6 +228,36 @@ def load():
         setattr(D, k + '_g', np.array([q[0] for q in v] + [None], object)[:-1])
         setattr(D, k + '_t', shapely.STRtree(getattr(D, k + '_g')))
     laid()
+
+
+def mixed():
+    """Where streets laid of different things meet, the meeting place is as most of what comes together there: those streets' own pieces round it (D.xg, D.xm), which go first."""
+    node = {}
+    for k, q in enumerate(D.S):
+        if q.r['h'] in ('pedestrian', 'track'):
+            continue
+        n = len(q.r['pts'])
+        for j, p in enumerate(q.r['pts']):
+            P = D.W['links'][q.i]['pts'][j] if D.W and D.W['links'][q.i] is not None else p[:2]
+            node.setdefault((round(float(p[0]) * 5), round(float(p[1]) * 5)), []).append((k, 1 if j in (0, n - 1) else 2, P))
+    at, best = [], []
+    for v in node.values():
+        if len({D.dm[k] for k, _, _ in v}) < 2:
+            continue
+        w = {}
+        for k, n, _ in v:
+            q = D.S[k]
+            w[D.dm[k]] = w.get(D.dm[k], 0) + n * (q.l.mean() + q.R.mean()) * (10 - q.r['cls'])
+        m = max(w, key=w.get)
+        at.append(shapely.Point(v[0][2])); best.append((m, {k for k, _, _ in v if D.dm[k] == m}))
+    D.xg, D.xm = [], []
+    if at:
+        i, j = D.dt.query(np.array(at, object), predicate='dwithin', distance=11.0)
+        for a, b in zip(i, j):
+            if D.do[b] in best[a][1] and len(D.dg[b].exterior.coords) < 7:                  # (the ribbons, not the round ends)
+                D.xg.append(D.dg[b]); D.xm.append(best[a][0])
+    D.xg = np.array(D.xg + [None], object)[:-1]
+    D.xt = shapely.STRtree(D.xg)
 
 
 def laid():
@@ -306,7 +345,7 @@ RADII = np.array([1.2, 1.8, 2.5, 3.2, 4, 5, 6, 7, 8, 9.5, 11, 13, 15, 18, 22])
 
 
 def corners(nodes):
-    """Every junction's rounded corners: (polygon, the two streets it joins, its radius). The radius is the one along whose arc the scan steps up most."""
+    """Every junction's rounded corners: (polygon, the two streets it joins, its radius). The radius is the one along whose arc the scan steps up most. Also how many corners there were, and the radii seen."""
     J = []
     for key, v in nodes.items():
         L = []
@@ -344,7 +383,7 @@ def corners(nodes):
             most = 0.8 * np.tan(half) * max(min(a[3], b[3]) - max(a[4].R.mean(), b[4].l.mean()), 0.5)
             J.append((P, a[4], b[4], ea, eb, k, way, half, R0, most))
     if not J:
-        return []
+        return [], 0, []
     # all arcs of all corners at once
     K, U, V, H = np.array([j[5] for j in J]), np.array([j[6][0] for j in J]), np.array([j[6][1] for j in J]), np.array([j[7] for j in J])
     m = U + V
@@ -363,7 +402,6 @@ def corners(nodes):
     b = score.argmax(1)
     seen = score[np.arange(len(J)), b] > 0.035
     R = np.minimum(np.where(seen, RADII[b], R0), most)
-    print('   ', int(seen.sum()), 'of', len(J), 'corners seen by the scan, radius', np.percentile(R[seen], [10, 50, 90]).round(1) if seen.any() else '')
     out = []
     for j, r in zip(J, R):
         if r < 0.6:
@@ -373,8 +411,8 @@ def corners(nodes):
         except (shapely.errors.GEOSException, ValueError):
             g = None
         if g is not None and 0.03 < g.area < 500:
-            out += [(p, j[1], j[2], float(r)) for p in polys(g, 0.03)]
-    return out
+            out += [(p, j[1].i, j[2].i, float(r)) for p in polys(g, 0.03)]
+    return out, len(J), R[seen]
 
 
 def islands(drive, b):
@@ -396,7 +434,7 @@ def islands(drive, b):
     y[k] = relief(X[k], Z[k])
     y = np.where(np.isfinite(y), y, np.nan)
     ok_ = np.isfinite(y)
-    disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (29, 29))
+    disc = np.ones((27, 27), 'uint8')
     lo = cv2.erode(np.where(ok_, y, 1e3).astype('float32'), disc)
     base = cv2.dilate(np.where(lo < 900, lo, -1e3).astype('float32'), disc)
     up = np.where(ok_, y - base, 0)
@@ -427,9 +465,9 @@ def islands(drive, b):
         p = ok(shapely.Polygon(np.c_[(q[:, 0] + x + 0.5) * r + x0, (q[:, 1] + z + 0.5) * r + z0]))
         p = p.buffer(0.5, 6).buffer(-0.8, 6).buffer(0.45, 6).simplify(0.12)
         hull = shapely.minimum_rotated_rectangle(p)
-        if p.is_empty or p.area < 1.2 or p.area / max(hull.area, 1e-6) < 0.55:
+        if p.is_empty or p.area < 2 or p.area / max(hull.area, 1e-6) < 0.55 or p.area / shapely.convex_hull(p).area < 0.8:
             continue
-        out += polys(p, 1.2)
+        out += polys(p, 2)
     return out
 
 
@@ -593,8 +631,11 @@ def block(c):
     raised = [(less(g, houses), m) for g, m in raised if not g.is_empty]
     known = join([g for g, _ in raised])
     if D.W:
-        for p in islands(less(drive, known), (x0, z0, x0 + B, z0 + B)):
-            raised.append((p, None if p.area < 90 else 'grass'))
+        big = [q for k, q in zip(D.do[i], D.dg[i]) if D.S[k].r['cls'] <= 5]       # (in a yard or a wood it is a heap, a car, a root)
+        for p in islands(less(both(join(big), drive), known), (x0, z0, x0 + B, z0 + B)) if big else []:
+            ring = less(p.buffer(1.8), p)                           # (one goes past it on nearly every side; in the Old Town it is a parked car or a doorstep)
+            if both(ring, drive).area > 0.8 * ring.area and not OLD.intersects(p):
+                raised.append((p, None if p.area < 90 else 'grass'))
     known = join([g for g, _ in raised])
     for h in holes:
         g = less(less(h, known), houses)
@@ -648,6 +689,8 @@ def block(c):
         c0 = g.representative_point()
         m = m or ('setts' if OLD.contains(c0) else ground_of(c0.x, c0.y))
         sq.setdefault((role, m), []).append(g)
+    if core and W:
+        slits(W, join([road, houses, known]), join([g for v in sq.values() for g in v]), wide.intersection(CORE))
     done = [np.array(q, object) for q in (cells(road), D.hg[near(D.ht)], [g for g, _ in raised if not g.is_empty]) if len(q)]
 
     def put(g, role, mat, kerb, least=0.5):
@@ -659,21 +702,27 @@ def block(c):
         done.append(g)
         for p in polys(both(safe(shapely.union_all, g), mine), least):
             out.append(dict(g=p, role=role, mat=mat, kerb=kerb if kerb == 0 else kerb_at(p)))
-    # carriageways by what they are laid of: tarmac first, then the others beside it
+    # carriageways by what they are laid of: where two meet, as the greater street is
     by = {}
     for k, g in zip(D.do[i], D.dg[i]):
-        by.setdefault(D.dm[k], []).append(g)
+        by.setdefault((D.S[k].r['cls'], D.dm[k]), []).append(g)
     for k in ci:
-        by.setdefault(D.cm[k], []).append(D.cg[k])
-    used = shapely.Polygon()
-    for m in ('asphalt', 'concrete', 'setts', 'pavers', 'gravel', 'earth'):
-        if m in by:
-            g = less(both(safe(shapely.union_all, by[m]), drive), used)
-            used = join([used, g])
-            for p in polys(both(g, mine)):
-                out.append(dict(g=p, role='drive', mat=m, kerb=0.0))
-    for p in polys(both(less(drive, used), mine), 0.6):
-        out.append(dict(g=p, role='drive', mat='asphalt', kerb=0.0))
+        by.setdefault((9, D.cm[k]), []).append(D.cg[k])
+    for k in near(D.xt):
+        by.setdefault((0, D.xm[k]), []).append(D.xg[k])
+    rest, laid_ = drive, {}
+    for (n, m), v in sorted(by.items(), key=lambda t: (t[0][0], -len(t[1]))):
+        if not rest.is_empty:
+            g = shapely.buffer(safe(shapely.union_all, v), 0.15, join_style='mitre')
+            laid_.setdefault(m, []).append(both(g, rest))
+            rest = less(rest, g)
+    if not rest.is_empty:
+        T = shapely.STRtree(D.dg[i])
+        for p in polys(rest, 0.01):
+            laid_.setdefault(D.dm[D.do[i][T.nearest(p)]], []).append(p)
+    for m, v in laid_.items():
+        for p in polys(both(join(v), mine)):
+            out.append(dict(g=p, role='drive', mat=m, kerb=0.0))
     used = shapely.Polygon()
     for k, g in zip(lots, shapes):
         g = less(both(g, lot), used)
@@ -695,7 +744,40 @@ def block(c):
         put(join(g), 'cycle', m, 0.12)
     for m, g in P.items():
         put(join(g), 'path', m, 0.0)
+    if OLD.intersects(mine):                                       # (what is left between the Old Town's houses is paved, but where it is green)
+        g = minus(cells(less(OLD.intersection(mine), join(D.green_g[near(D.green_t)]))), done)
+        g = shapely.buffer(shapely.buffer(join(g), -0.45, join_style='mitre'), 0.45, join_style='mitre')          # (no hair between two houses' walls)
+        for p in polys(g, 1.0):
+            if not grassy(p):
+                out.append(dict(g=p, role='walk', mat='setts', kerb=0.0 if p.distance(road) > 0.5 else kerb_at(p)))
     return c, out
+
+
+def slits(W, solid, others, b, most=1.2):
+    """In the centre no strip of grass is left a metre or two wide between a pavement, a wall and a kerb: it goes to the pavement beside it."""
+    m = list(W)
+    U = [join(W[k]) for k in m]
+    all_ = both(join([solid, others, *U]), b)
+    new = less(shapely.buffer(shapely.buffer(all_, most, join_style='mitre', mitre_limit=2), -most, join_style='mitre', mitre_limit=2), all_)
+    T = shapely.STRtree(U)
+    new = both(new, shapely.buffer(join(U), 2.0))                     # (not on into the gap between two houses)
+    for p in polys(new, 0.05):
+        k = T.query(p, predicate='dwithin', distance=0.05)
+        if len(k):
+            n = np.argmax([shapely.buffer(p, 0.1).intersection(U[j]).area for j in k])
+            W[m[k[n]]].append(p.buffer(0.02))
+
+
+def grassy(p):
+    """Whether a piece of ground is green on the infrared air photo."""
+    import photo
+    x0, z0, x1, z1 = p.bounds
+    n = int(max(x1 - x0, z1 - z0)) + 2
+    a = photo.crop('cir', x0, z0, x0 + n, z0 + n, n).astype('float32')
+    v = (a[..., 0] - a[..., 1]) / (a[..., 0] + a[..., 1] + 8)
+    Z, X = np.mgrid[0:n, 0:n] + 0.5
+    k = shapely.contains_xy(p, X + x0, Z + z0)
+    return bool(k.any() and v[k].mean() > 0.10)
 
 
 def kerb_at(p):
@@ -774,15 +856,24 @@ def main():
     only = {tuple(int(v) for v in a.split('_')) for a in sys.argv[1:] if '_' in a}
     load()
     print('read', round(time.time() - t0), 's;', len(D.S), 'streets', flush=True)
-    co = corners(legs())
+    N = legs()
+    if only:                                                       # (a trial: the junctions near those squares)
+        z = shapely.box(*shapely.total_bounds([C.box(*q) for q in only])).buffer(700)
+        N = {k: v for k, v in N.items() if z.contains(shapely.Point(k[0] / 5, k[1] / 5))}
+    K = sorted(N, key=lambda k: (k[0] // 5000, k[1] // 5000))         # (a kilometre at a time: the scan's pictures are read once each)
+    parts = [{k: N[k] for k in K[a:a + 1500]} for a in range(0, len(K), 1500)]
+    with get_context('fork').Pool(JOBS) as pool:
+        got = pool.map(corners, parts, 1)
+    co, R = [q for g in got for q in g[0]], np.concatenate([np.zeros(0), *[g[2] for g in got]])
+    S = {q.i: q for q in D.S}
     D.cg = np.array([q[0] for q in co] + [None], object)[:-1]
-    D.cm = [a.mat if a.mat == b.mat else a.mat if a.r['cls'] <= b.r['cls'] else b.mat for _, a, b, _ in co]
+    D.cm = [a.mat if a.mat == b.mat else a.mat if a.r['cls'] <= b.r['cls'] else b.mat for a, b in ((S[q[1]], S[q[2]]) for q in co)]
     D.ct = shapely.STRtree(D.cg)
-    print(len(co), 'corners', round(time.time() - t0), 's', flush=True)
+    print(len(R), 'of', sum(g[1] for g in got), 'corners seen by the scan, radius', np.percentile(R, [10, 50, 90]).round(1) if len(R) else '', round(time.time() - t0), 's', flush=True)
     sq = [q for q in C.squares() if not only or q in only]
     todo = sorted({(q[0] // 2, q[1] // 2) for q in sq})
     out = []
-    with get_context('fork').Pool(int(os.environ.get('JOBS', 2))) as pool:
+    with get_context('fork').Pool(JOBS) as pool:
         for n, (c, r) in enumerate(pool.imap_unordered(block, todo), 1):
             out += r
             if n % 25 == 0:

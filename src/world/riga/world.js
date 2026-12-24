@@ -3,10 +3,12 @@
 // city's pages need before the first square is in; each place has a file of its own beside this one.
 import { marksWorld } from './marks.js';
 import { quaysWorld } from '../hel/quays.js';
+import { riverWorld } from './river.js';
 
 export function rigaWorld(world) {
   marksWorld(world);                 // (what a car meets at the landmarks made in Blender)
   quaysWorld(world);                 // (the embankments' paving out to their edge)
+  riverWorld(world);                 // (their parapet and steps down to the water)
 }
 
 // the big map's stars, and where a tap on one puts the car

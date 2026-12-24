@@ -20,6 +20,7 @@ widths.pkl is a dict:
            s, S  the same along the line each 4 m: s the metres from its start, S rows of x, z, l, r, kl, kr, al, ar, wl, wr, ql, qr (q: 0 the map's word, 1 seen as brightness, 2 a kerb)
   foot     the same for footways and cycle ways: dict link's number -> (moved points, width, how sure)
 """
+import functools
 import os
 import pickle
 import sys
@@ -742,17 +743,22 @@ def told(links, out, foot):
     print('footways', len(v), 'measured', round(float((v[:, 1] > 0.7).mean()), 2), 'widths', np.percentile(v[v[:, 1] > 0.7, 0], [10, 50, 90]).round(1) if len(v) else '')
 
 
+@functools.lru_cache(6)
+def sheet(e, n, kind):
+    import cv2
+    f = C.work('relief', '%d_%d_%s.png' % (e, n, kind))
+    return cv2.imread(f, -1) if os.path.exists(f) else None
+
+
 def relief(x, z, kind='h'):
     """The scan's ground (m; nan where no return came near) at places, off the pictures widths.py --read left; kind 'i': how bright."""
-    import cv2
     x, z = np.asarray(x, float), np.asarray(z, float)
     e, n = np.floor((x + C.E0) / 1000).astype(int), np.ceil((C.N0 - z) / 1000).astype(int) - 1
     out = np.full(x.shape, np.nan, 'float32')
     for t in np.unique(e * 10000 + n):
-        f = C.work('relief', '%d_%d_%s.png' % (t // 10000, t % 10000, kind))
-        if not os.path.exists(f):
+        a = sheet(t // 10000, t % 10000, kind)
+        if a is None:
             continue
-        a = cv2.imread(f, -1)
         k = e * 10000 + n == t
         c = ((x[k] + C.E0 - t // 10000 * 1000) * 4).astype(int).clip(0, 3999)
         r = ((z[k] - (C.N0 - (t % 10000 + 1) * 1000)) * 4).astype(int).clip(0, 3999)

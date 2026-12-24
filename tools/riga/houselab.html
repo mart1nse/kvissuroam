@@ -25,7 +25,9 @@ async function square(i, j) {
   const key = `${i}_${j}`;
   if (squares.has(key)) return;
   squares.set(key, null);
-  let buf = await (await fetch(`/data/riga/sec/${key}.kvs`)).arrayBuffer();
+  const got = await fetch(`/data/riga/sec/${key}.kvs`);
+  if (!got.ok || /html/.test(got.headers.get("content-type") || "")) return;
+  let buf = await got.arrayBuffer();
   if (new Uint8Array(buf, 0, 1)[0] === 0x1f) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const v = new DataView(buf), [hn, sn, dn, nv] = [4, 8, 12, 16].map((o) => v.getUint32(o, true)), x0 = -800 + i * 640, z0 = -800 + j * 640;
   const s = { sx: i, sz: j, x0, z0, H: new Uint16Array(buf, 32, hn * hn), buildings: { nv, buf, offset: 32 + hn * hn * 2 + sn * sn + dn * dn } };

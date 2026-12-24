@@ -8,4 +8,8 @@ export { createPave } from '../world/tln/pave.js';
 export { createQuays } from '../world/hel/quays.js';
 export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';
+export { STREET_CARS } from './riga-cars.js';
+export { createRigaRiver } from '../world/riga/river.js';
+// (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)
+export { createTenements } from '../world/riga/tenements.js';
 export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)

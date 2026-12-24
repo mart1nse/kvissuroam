@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The city's own 3D models of its houses (Rīgas apkaimju LOD2 modeļi, CC BY 4.0, from the scan of 2021 and 2022) as clean flat pieces of roof.
 
-    python3 -I tools/riga/lod2.py [neighbourhood ...]     (7 minutes with 2 processes, 1.3 GB; after fetch.py; writes RIGA_SRC/work/lod2.pkl)
+    python3 -I tools/riga/lod2.py [neighbourhood ...]     (2 processes, 1.6 GB, 22 minutes on a busy machine; after fetch.py, once; writes RIGA_SRC/work/lod2.pkl)
 
 A list, a building each: p [(shape, (a, b, c)), ...] the pieces of its roof seen from above, y = a x + b z + c over each; foot, top its lowest
 and highest point; of its neighbourhood. The models are drawn by hand and closed, walls and underside with them, ten to thirty thousand triangles
@@ -155,7 +155,7 @@ def moments(xy, f, a, b, n):
     return M * np.where(sg == 0, 1, sg)[:, None, None]
 
 
-def join(f, pl, most, tower=None, thin=0.12, give=()):
+def join(f, pl, most, tower=None, thin=0.12):
     """Neighbours made one, the cheapest first, until the next would cost more than `most`. What it costs: the room between the old roof and the
     new (cubic metres), much less where the two differ by centimetres only, less for what is narrow (a wall's top, a chimney), more for what
     stands high over the rest (`tower`: over that height). A shape without a plane goes to the neighbour with the longest common edge.
@@ -447,22 +447,40 @@ def one_by_one(f, xy, new, k, a, r):
     return g if g is not None and shapely.is_valid(g).all() and shapely.coverage_is_valid(g) else f
 
 
-def tidy(f, pl, most, tower=None, tol=0.12, thin=0.12, edge=True, far=1.2, inner=0.0):
-    """Pieces and planes joined, their lines settled and straightened (`inner`: those between two pieces more than the outline). Pieces without
-    a plane that lie by themselves are left out."""
+def fewer(f, pl, most, tower=None, thin=0.12):
+    """Pieces and planes joined. Those without a plane that lie by themselves are left out."""
     num, q = join(f, pl, most, tower, thin)
     ok = np.isfinite(q[:, 0])
-    g = whole(f, num, len(q))[ok]
-    q = q[ok]
+    return whole(f, num, len(q))[ok], q[ok]
+
+
+def lines(g, q, tol=0.12, edge=True, far=1.2, inner=0.0):
+    """The lines of joined pieces settled and straightened (`inner`: those between two pieces more than the outline)."""
     if len(g) > 1:
         g = straight(g, tol, edge)
         g = settle(g, q, far)
         if inner:
             g = straight(g, inner, False)
-        g = straight(g, tol, edge)
-    elif len(g):
-        g = np.array([shapely.simplify(g[0], tol * 0.5 if edge else 0.01)], object)
-    return g, q
+        return straight(g, tol, edge)
+    return np.array([shapely.simplify(g[0], tol * 0.5 if edge else 0.01)], object) if len(g) else g
+
+
+def one_plane(f, pl):
+    """Neighbours that lie in the very same plane as one."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    xy, k, a, b, _ = corners(f)
+    e = np.minimum(a, b).astype('int64') * len(xy) + np.maximum(a, b)
+    s = np.argsort(e, kind='stable')
+    t = np.flatnonzero(e[s][1:] == e[s][:-1])
+    i, j = k[s[t]], k[s[t + 1]]
+    m = (pl[i] == pl[j]).all(1)
+    n, num = connected_components(coo_matrix((np.ones(m.sum()), (i[m], j[m])), shape=(len(f), len(f))), directed=False)
+    if n == len(f):
+        return f, pl
+    q = np.empty((n, 3))
+    q[num] = pl
+    return whole(f, num, n), q
 
 
 def model(b):
@@ -501,7 +519,8 @@ def model(b):
     o = np.argsort(y[ok])
     half = np.cumsum(A[ok][o])
     mid = float(y[ok][o][np.searchsorted(half, half[-1] / 2)])
-    g, p = tidy(g, p, 0.12, mid + 7)
+    g, p = fewer(g, p, 0.12, mid + 7)
+    g = lines(g, p)
     return dict(p=[(s, tuple(float(v_) for v_ in q)) for s, q in zip(g, p)], foot=foot, top=top), len(n)
 
 

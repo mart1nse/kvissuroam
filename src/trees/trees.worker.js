@@ -35,6 +35,7 @@ self.onmessage = async (e) => {
     const blobs = head.pics.map((size) => { const b = new Blob([new Uint8Array(buf, at, size)], { type: 'image/webp' }); at += size; return b; });
     const lists = {};
     for (const k in head.mesh) { lists[k] = buf.slice(at, at + head.mesh[k][0]); at += head.mesh[k][0]; }
+    if (!blobs.length) { delete head.pics; self.postMessage({ url, head, lists }, Object.values(lists)); return; }      // (an open form of a kind: that kind's own pictures)
     const [cover, light, tone, tilt] = await Promise.all(blobs.map(grey)), pack = kind ? packPair : plainPair;
     const want = share(cover.v, cover.w, cover.h, 1);
     const a = pack(cover.v, light.v, cover.w, cover.h, kind, (v, _, w, h) => keepCover(v, w, h, want)), b = pack(tone.v, tilt.v, tone.w, tone.h, kind);

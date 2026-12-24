@@ -24,6 +24,7 @@ In order, each a few seconds to four minutes:
     python3 tools/bake/under_decks.py public/data/hml             # the photo under the bridges, their tops (below)
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
     python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
+    python3 tools/fin/ahvenisto-drift-ground.py                   # and its ground, out of the 2026 scan alone (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     python3 tools/fin/ahvenisto-earth.py                          # the banks' bare earth and the mown strips (last section)
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
@@ -376,6 +377,15 @@ of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A
 - `python3 tools/fin/ahvenisto-drift.py` (after `ahvenisto-aprons.py`; a second run changes nothing) holds the points read off
   the photo and writes `src/world/hml/ahvenisto-drift.json`, the loop's tarmac in `vectors.json` and its surface in the
   squares. `--look out.jpg` (with FIN_SRC) draws them over the photo.
+- `python3 tools/fin/ahvenisto-drift-ground.py` (after it, with FIN_SRC; needs laspy; a second run changes nothing) lays the
+  2026 scan's own surface under the loop, the link and the hillside behind the west wall. The bake lays its ground through both
+  open scans at once, and the loop was rebuilt between them: 25 to 40 cm higher along the wall, 30 lower in the bend before it, so
+  the ground went up and down between an old point and a new one (Martin, 24 Dec 2026: "The drift track has some waves in
+  it"; up to 17 cm off a straight 6 m along the wall, 1.4 now). Now the tarmac lies within 3 cm of the scan's points, its slope and banking kept, and
+  no height within 1.5 m of the lap's edges is touched. The boards of the hillside stand on the flat terrace the scan shows, the
+  bank behind them at their top (`BOARDS` in `bank.js` is that tool's `FACE`). `track-woods.py ahvenisto` after it: the plants
+  have heights of their own. Anywhere else that was rebuilt between two scans
+  wants the same: look at the newest scan against the bake before a bump is believed.
 - `src/world/hml/drift.js` builds what the circuit has no kind for (the paint, the darker tarmac, the red and white barrier, the
   cone); its concrete walls are runs like the circuit's own (`by: 'drift'`). The rail that shut the loop (station 610 to 690
   of `ahvenisto-dress.py`) is gone.

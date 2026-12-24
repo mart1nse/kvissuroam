@@ -3,7 +3,8 @@
 // Each kind's sprays are drawn leaf by leaf and its crown grown twig by twig in Blender and Python (tools/trees/), a file a kind;
 // here they are unpacked by a worker, get their material (skin.js, light.js), their far views (views.js) and their shadow
 // (shade.js), and are handed to the map with the same names the painted trees have (src/world/realtrees.js createRealTrees), so all
-// that sets trees asks nothing new. A phone and the lower levels take the lighter files (`-s`: half the picture, two fifths of the triangles).
+// that sets trees asks nothing new. A phone and the lower levels take the lighter files (`-s`: half the picture, two fifths of the triangles),
+// and its far views are 96 px high for 128, 64 on an iPhone short of memory (`tight`: 20 MB less on its card).
 import * as THREE from 'three';
 import { DATA } from '../city.js';
 import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
@@ -15,7 +16,7 @@ import { shadeMaker, shadeGeometry, shadeDepth, SIDES } from './shade.js';
 import { lumpGeometry, bushGeometry } from './bushes.js';
 
 const FILES = 'data/trees/';
-let ready = null, got = null, phone = false, sunFrom = null;
+let ready = null, got = null, phone = false, far = 128, sunFrom = null;
 
 function texture(levels, kind, name, aniso) {
   const L = levels, F = kind === 'bc5' ? THREE.RED_GREEN_RGTC2_Format : kind === 'eac' ? THREE.RG11_EAC_Format : THREE.RGFormat;
@@ -38,8 +39,8 @@ function geometry(m, big) {
 
 // Asked for as the page starts, so the files are on their way while the map is read. sun: the way to the sun over the map (a vector that
 // stays; its length does not matter)
-export function loadTrees(renderer, { small = false, sun = null, only = null, base = null } = {}) {
-  phone = small; sunFrom = sun; if (sun) SUN.value.copy(sun).normalize();
+export function loadTrees(renderer, { small = false, tight = false, sun = null, only = null, base = null } = {}) {
+  phone = small; far = tight ? 64 : small ? 96 : 128; sunFrom = sun; if (sun) SUN.value.copy(sun).normalize();
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (ready = Promise.resolve(null));
   const has = (k) => renderer.extensions.has(k), pack = has('EXT_texture_compression_rgtc') ? 'bc5' : has('WEBGL_compressed_texture_etc') ? 'eac' : '';
   const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), ids = Object.keys(KINDS).filter((k) => !only || only.includes(+k)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
@@ -84,7 +85,7 @@ export function kindOf(type, rec, o) {
 export function createNewTrees(renderer, { lod = 90 } = {}) {
   if (!got) return null;
   const shared = { uTime: { value: 0 }, uLod: { value: lod } }, species = {}, young = {}, quad = viewsGeometry();
-  const views = viewMaker(renderer, phone ? 64 : 128), shades = shadeMaker(renderer, phone ? 128 : 256);
+  const views = viewMaker(renderer, far), shades = shadeMaker(renderer, phone ? 128 : 256);
   const throwing = [];
   for (const id in got) {
     const k = KINDS[id], g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size };

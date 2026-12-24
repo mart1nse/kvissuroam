@@ -721,7 +721,7 @@ const midMist = LIGHT_LOOK && params.get('gmist') !== '0' && params.get('gmmid')
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
-const treesComing = NEW_TREES && quality.realTrees ? parts[CITY].loadTrees(renderer, { small: isTouch || !!xlow, sun: lights.sunOffset }) : null;      // (on their way while the map is read: src/trees/index.js)
+const treesComing = NEW_TREES && quality.realTrees ? parts[CITY].loadTrees(renderer, { small: isTouch || !!xlow, tight: tightPhone, sun: lights.sunOffset }) : null;      // (on their way while the map is read: src/trees/index.js)
 // The sun's shadow of what stands still kept on the card and drawn again only when its box moves (some 6 m) or every
 // half second; each frame it is copied back and only what moves is drawn over it (src/shadowcache.js; Martin, 17 Dec
 // 2026, the night's ideas: "keep the tree and house shadows still and only redraw what moves"; ?shadowcache=0 the old way).

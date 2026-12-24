@@ -75,7 +75,7 @@ export const LIGHT_FN = `#include <lights_lambert_pars_fragment>
   }`;
 export const LIGHT_END = `#include <lights_fragment_end>
   // (a crown throws light about among its own leaves: its shaded side is a deep green, never black)
-  reflectedLight.indirectDiffuse *= mix(tSky, 0.30 + 1.35 * tSky, tLeaf);`;
+  reflectedLight.indirectDiffuse *= mix(tSky, 0.42 + 1.32 * tSky, tLeaf);`;
 // (TREES IN THE AIR: a little of the haze's own colour before every crown but the nearest)
 export const LIGHT_FOG = `#ifdef USE_FOG
     gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir, uTFit * 0.6 * smoothstep(6.0, 90.0, vFogDepth));

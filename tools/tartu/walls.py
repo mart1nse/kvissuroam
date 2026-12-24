@@ -127,7 +127,7 @@ def walls_of(s, a, e):
         # stretches of it that stand on the foot, cut where the top jumps
         run = []
         for sg in seg + [None]:
-            ok = sg is not None and sg[2] > -1e8 and sg[4] < foot + 0.35 and max(sg[2], sg[3]) - foot > 2.3
+            ok = sg is not None and min(sg[2], sg[3]) > -1e8 and sg[4] < foot + 0.35 and max(sg[2], sg[3]) - foot > 2.3
             if ok and (not run or abs(run[-1][3] - sg[2]) < 0.7):
                 run.append(sg)
                 continue

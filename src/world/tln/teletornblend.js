@@ -1,4 +1,4 @@
-// The TV tower and the garden before it from Blender on a page with TLN_PREVIEW (?fin=1): the round building with its panels, its
+// The TV tower and the garden before it from Blender on a page with TLN_PREVIEW (live since 24 Dec 2026): the round building with its panels, its
 // balcony and what stands on its roof, the shaft's round windows, the deck, the lattice and the mast; the entrance walk in granite
 // slabs, its halls and glass wall's frames, the kiosk, the tanker, the ambulance, the playground, the café and the flags
 // (tools/tln/blender/tvtower.py; Martin, 22 Dec 2026: "go over all the POI points and all what has been created by hand previously").

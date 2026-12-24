@@ -1,4 +1,4 @@
-// Linnahall from Blender (src/world/tln/linnahallblend.js, behind ?fin=1). On a dev server, a minute:
+// Linnahall from Blender (src/world/tln/linnahallblend.js, against ?blender=0, the city of before). On a dev server, a minute:
 //   node tools/tln-linnahall-test.mjs [port=5198] [map=file.json]
 // - what is drawn on top of the hall is what a car stands on there: every 1.5 m over the whole block, the model's highest face against
 //   the ground, roof or slab under a car let down on it;
@@ -19,7 +19,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tallinn&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: -5244, z: 2010, yaw: 0 }); return __game.world.loadAround(-5250, 1950, 330); });
-  await p.waitForFunction((fin) => { const i = __game.linnahall?.()?.info(); return i && i.built && i.top && (!fin || i.blend.done); }, q.includes('fin'), { timeout: 100000 });
+  await p.waitForFunction((fin) => { const i = __game.linnahall?.()?.info(); return i && i.built && i.top && (!fin || i.blend.done); }, !q.includes('blender=0'), { timeout: 240000 });
   await p.waitForTimeout(1500);
   return p;
 };
@@ -46,7 +46,7 @@ const drives = (p, fin) => p.evaluate((fin) => {
     deck: go([-141, -12], [-141, 30], 12, 6, 5.6), pier: go([-160, -14.6], [-186, -14.6], 12, 6, 5.6),
     tunnelE: go([176.6, 60], [176.6, -40], 24, 9), tunnelW: go([176.6, -40], [176.6, 60], 24, 9),
     hall: go([-10, -9], [-10, -40], 6, 5, 20.7),
-    ...(fin ? { ringS: go([61.7, -25], [61.7, -66], 12, 5, 10.5), ringN: go([-58, 40], [-58, 80], 12, 5, 10.4), ringW: go([-58, -40], [-58, -68], 12, 5, 10.4), edge: go([61.7, -40], [50, -40], 6, 4, 10.5), bankSW: go([84, -34.8], [63, -34.8], 14, 5), bankSE: go([84, 52], [63, 52], 14, 5), bankNW: go([-81, -34.8], [-59, -34.8], 14, 5), bankNE: go([-81, 52], [-59, 52], 14, 5),
+    ...(fin ? { ringS: go([61.7, -25], [61.7, -66], 12, 5, 10.5), ringN: go([-58, 40], [-58, 80], 12, 5, 10.4), ringW: go([-58, -40], [-58, -68], 12, 5, 10.4), edge: go([61.7, -40], [50, -40], 6, 4, 10.5), bankSW: go([84, -34.8], [63, -34.8], 14, 7), bankSE: go([84, 52], [63, 52], 14, 7), bankNW: go([-81, -34.8], [-59, -34.8], 14, 7), bankNE: go([-81, 52], [-59, 52], 14, 7),
       courtW: go([46.3, -18], [46.3, -58], 14, 5, 6), courtE: go([46.3, 34.8], [46.3, 74], 14, 5, 6), roof: go([-20, -57], [30, -57], 14, 5, 13.9), low: go([20, -50], [-30, -50], 14, 5, 16.2) } : {}),
   };
 }, fin);
@@ -81,7 +81,7 @@ const tops = (p) => p.evaluate(() => {
   }
   return { n, out };
 });
-const [p, q] = await Promise.all([open('&fin=1'), open('')]);
+const [p, q] = await Promise.all([open(''), open('&blender=0')]);
 say(await q.evaluate(() => !__game.linnahall().info().blend), 'a plain page has the hall as before');
 const [t, r, o] = await Promise.all([tops(p), drives(p, true), drives(q, false)]);
 if (arg('map', '')) writeFileSync(arg('map', ''), JSON.stringify(t.out));

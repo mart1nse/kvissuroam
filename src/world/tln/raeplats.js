@@ -125,7 +125,7 @@ export function createRaeplats(scene, world, { shadows = true } = {}) {
   const at = (s, n) => [EAST[0] + ux * s - uz * n, EAST[1] + uz * s + ux * n];
   const YAW = Math.atan2(-uz, ux);
 
-  // the hall's front, its parapet and the tower (behind ?fin=1 the whole hall is Blender's: src/world/tln/remaster.js)
+  // the hall's front, its parapet and the tower (with TLN_PREVIEW the whole hall is Blender's: src/world/tln/remaster.js)
   function* hall(p, glow, h) {
     const Y0 = Math.min(h(...at(1, 1)), h(...at(L / 2, 1)), h(...at(L - 1, 1)));
     // a box in the front's frame

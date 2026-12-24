@@ -1,5 +1,5 @@
 // The Pirita velodrome's Blender models set down (Martin, 22 Dec 2026: "first up - focus on the velodrome and its
-// elements"; behind ?fin=1): the main building with its covered stand, the open stand across, every seat, the goals with
+// elements"; with TLN_PREVIEW): the main building with its covered stand, the open stand across, every seat, the goals with
 // nets, the benches, the floodlight masts, the lamp posts behind the open stand. Made by tools/tln/blender/velodrome.py in
 // the oval's own frame; only what is seen: the slopes and posts a car meets are velodroom.js's own, the same as before.
 import * as THREE from 'three';

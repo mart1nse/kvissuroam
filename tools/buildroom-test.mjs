@@ -3,7 +3,7 @@
 // the building before the drawing, as it was, and after it. Run: node tools/buildroom-test.mjs [log]   (no page, a second)
 let clock = 0;
 Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
-const { room, keep } = await import('../src/buildroom.js');
+const { room, keep, createOwed } = await import('../src/buildroom.js');
 const { jobs } = await import('../src/jobs.js');
 const log = process.argv.includes('log');
 let bad = 0;
@@ -16,6 +16,32 @@ ok('nothing left: a third of the share, so that the city still comes', Math.abs(
 ok('the whole share again once something has waited two seconds', room(5, -4, 2100) === 5);
 ok('and never more than it', room(5, -4, 60000) === 5 && room(5, 40, 60000) === 5);
 ok('at 30 a second more is kept for the browser', keep(33.3) > keep(16.7) && keep(8.3) === 1.5);
+
+// ---- whose late picture it was: a frame of 5 ms at 0, its building from 5 on, the next refresh at 16.7
+{
+  const near = (x, y) => Math.abs(x - y) < 0.01, frame = (o, ts, js, build, what) => {
+    // (as main.js has it: the next frame asked for at ts, the frame's own js, then its building)
+    o.asked(ts, f); const seen = { js: f.js, build: f.build, what: f.bwhat };
+    const own = js; f.build = o.ms; f.bwhat = o.what; f.js = own + o.ms;
+    const from = Math.max(ts, at) + js; if (build) { f.build = build; f.bwhat = what; o.done(from, from + build, f); f.js = own + f.build; }
+    at = from + build;
+    return seen;
+  };
+  const f = { js: 0, build: 0, bwhat: '' }; let at = 0;
+  let o = createOwed();
+  frame(o, 0, 5, 4, 'a wall'); let s = frame(o, 16.7, 5, 0, '');
+  ok('a building done before the next refresh is that frame\'s', near(s.build, 4) && near(s.js, 9) && s.what === 'a wall' && o.ms === 0);
+  o = createOwed(); at = 0;
+  frame(o, 0, 5, 1700, 'a big place'); s = frame(o, 16.7, 5, 3, 'a wall');
+  ok('one that ran on past the refresh: the gap before it had only its beginning', near(s.build, 11.7) && near(s.js, 16.7), `${s.build.toFixed(1)} ms`);
+  s = frame(o, 1716.7, 5, 0, '');
+  ok('and the long gap after it has the rest, with its name', near(s.build, 1688.3 + 3) && near(s.js, 1688.3 + 8) && s.what === 'a big place', `${s.build.toFixed(1)} ms, ${s.what}`);
+  s = frame(o, 1733.4, 5, 0, '');
+  ok('told once', near(s.build, 0) && s.what === '');
+  o = createOwed(); at = 0;
+  frame(o, 0, 5, 1700, 'a big place'); s = frame(o, 1716.7, 5, 0, '');
+  ok('a browser that asks for the frame only then: all of it in the gap it was in', near(s.build, 1700) && s.what === 'a big place' && o.ms === 0);
+}
 
 // ---- the laptop. A frame: the game's own work, the drawing's calls (the card may begin half way through them), the building before or
 // after. The card draws one picture after the other. A picture is seen at the first refresh after the card is through with it and the page has

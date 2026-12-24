@@ -114,7 +114,7 @@ import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
 import { createQuality, createGpuTimer, createLag, weakDesktop } from './quality.js';
 import { GPU, CHIP, firstRung, rateOf } from './chips.js';
 import { createStartWeigh, fitRung } from './startweigh.js';
-import { createAfter, room as buildRoom, keep as buildKeep } from './buildroom.js';
+import { createAfter, createOwed, room as buildRoom, keep as buildKeep } from './buildroom.js';
 import { createSaver } from './saver.js';
 import { TOUCH, touchChoice } from './touch.js';
 import { stats } from './stats.js';
@@ -6170,7 +6170,7 @@ function speedCutStep(rawDt) {
   const sm = SMALL_CUT * c, now = haze.small;
   if (now !== sm) haze.small = Math.abs(sm - now) < 2e-5 ? sm : now + (sm - now) * Math.min(1, rawDt / 0.4);
 }
-const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
+const lastFrame = { js: 0, all: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();
@@ -6453,14 +6453,20 @@ function loadAhead() {
 // A frame's building. On a computer it comes after the picture (Martin, 24 Dec 2026, of office laptops: "smooth playin gis nr 1 priority"; how
 // and why in src/buildroom.js; `?buildlast=0` before it, as it was): a picture is never held back by it, and it takes what the frame has left.
 const BUILD_LAST = !isTouch && params.get('buildlast') !== '0';
-let built = true, buildHere = false, frameFrom = 0, frameJs = 0;
+// (builtMs: what the building after the last picture took; owed: the part of it that ran past the next refresh, told with the frame after: createOwed)
+let built = true, buildHere = false, frameFrom = 0, frameJs = 0, builtMs = 0;
+const owed = createOwed();
 // (ms of this frame left until the next picture is asked for)
 function buildLeft() { return frameFrom + pace - buildKeep(pace) - performance.now(); }
 const buildAfter = BUILD_LAST ? createAfter(() => {
   if (built) return;
   built = true;
+  const from = performance.now();
   buildStep();
+  builtMs = lastFrame.build;
+  owed.done(from, performance.now(), lastFrame);
   lastFrame.js = frameJs + lastFrame.build;
+  lastFrame.all = frameJs + builtMs;
   // (what it sent to the card is taken in now, while the card waits, not with the next frame's drawing)
   if (sentNow || carSent || jobs.sentPx) renderer.getContext().flush();
 }) : null;
@@ -6557,6 +6563,8 @@ function frame(ts) {
   // (no time gone by: three's Timer gives 0 for a frame run while the page is hidden, and a step of 0 s broke the car
   // into NaN, the speedo reading NaN and the car gone, 2 Dec 2026; such a frame has nothing to move or draw)
   if (!(rawDt > 0)) return;
+  if (BUILD_LAST) owed.asked(ts, lastFrame);
+  const gapJs = lastFrame.js;                 // (the page's work in the time since the last picture)
   const gapFrom = frameTs;
   frameTs = ts;
   let dt = Math.min(rawDt, 0.05);
@@ -7054,11 +7062,11 @@ function frame(ts) {
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
   weighFrame(rawDt);
   if (weighing() || settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
-  const jsMs = performance.now() - t0 + (buildHere ? 0 : lastFrame.build);      // (the page's work a frame: with the last building done after one)
-  lastFrame.js = jsMs;
+  const jsMs = performance.now() - t0 + (buildHere ? 0 : builtMs);      // (the page's work a frame: with the last building done after one)
+  lastFrame.js = lastFrame.all = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
   const ch = gfx.frame(rawDt * 1000, jsMs, cardTrust.wrong ? null : gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  ratesFrame(rawDt * 1000, jsMs, every, capMs, steadyNow, !!ch);
+  ratesFrame(rawDt * 1000, BUILD_LAST ? gapJs : jsMs, every, capMs, steadyNow, !!ch);
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);
     const since = performance.now() - back.at;
@@ -7079,7 +7087,7 @@ function frame(ts) {
   }
   if (!optEl.classList.contains('hidden')) showGfx();
   if (buildHere) built = true;
-  else { lastFrame.build = 0; lastFrame.bwhat = ''; lastFrame.js = frameJs = performance.now() - t0; buildAfter.ask(); }
+  else { lastFrame.build = owed.ms; lastFrame.bwhat = owed.what; builtMs = 0; lastFrame.all = frameJs = performance.now() - t0; lastFrame.js = frameJs + owed.ms; buildAfter.ask(); }
 }
 
 // debug / test hook: the whole of it only for the automated tests and on a developer's own machine. On the live

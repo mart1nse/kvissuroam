@@ -54,7 +54,7 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
         if (f.name !== 'frame') return f(performance.now());
         const gap = real() - end; if (gap > 22) skipped += gap - 22;
         // (a computer's frame builds after its picture, in a task of its own, src/buildroom.js: that time is the frame's too)
-        if (window.__rec && __fr.length) __fr[__fr.length - 1] = Math.max(__fr[__fr.length - 1], __game.lastFrame?.js || 0);
+        if (window.__rec && __fr.length) __fr[__fr.length - 1] = Math.max(__fr[__fr.length - 1], __game.lastFrame?.all || 0);
         if (window.__bot) window.__bot();
         const t0 = performance.now();
         f(t0);

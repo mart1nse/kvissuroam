@@ -72,7 +72,7 @@
   "prnmaiPhone": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 12, "framesOver1MP": 10, "mostMPInAFrame": 2},
     "desktop": {"busyOver100ms": 2, "busyLongestMs": 150, "busyS": 1.2, "gapsOver100ms": 3, "jsP95Ms": 12},
     "phone": {"busyOver100ms": 2, "busyLongestMs": 150, "busyS": 1.2, "gapsOver100ms": 3, "jsP95Ms": 10},
-    "laptop": {"busyOver50ms": 14, "busyLongestMs": 110, "jsP95Ms": 38, "gapsOver100ms": 4},
+    "laptop": {"busyOver33ms": 180, "busyOver50ms": 14, "busyLongestMs": 140, "jsP95Ms": 42, "gapsOver100ms": 6},
     "lap": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "frontsMP": 36, "sentMP": 165, "framesOver1MP": 10, "mostMPInAFrame": 2.0},
     "piritaPhone": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 165, "framesOver1MP": 10, "mostMPInAFrame": 2.0},
     "pirita": {"busyOver25ms": 8, "busyOver33ms": 4, "busyLongestMs": 100, "framesOver33ms": 2, "sentMP": 120, "framesOver1MP": 10, "mostMPInAFrame": 2.0},

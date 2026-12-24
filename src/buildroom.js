@@ -28,5 +28,27 @@ export function room(share, left, waited = 0) {
   return Math.max(least, Math.min(share, left));
 }
 
+// Whose late picture it was. The screen asks for the next picture at its refresh, also while the building after this one still goes on, and the
+// page is called once that is over. The time between two pictures, as the page is told it (`ts`), shows such a building not in the gap it began in
+// but in the one after, beside a frame that did nothing long: what asks for a late frame's cause (src/hitches.js, the long freezes on /stats, AUTO's
+// sharpness) looked at the wrong frame, and a place that took too long read as the browser's or the graphics card's doing. So the part of a
+// building past the next refresh is told with the frame after it.
+//   f               the last frame's figures: { js: all its work, build: the building in it (ms), bwhat: the building's longest job }
+//   done(a, b, f)   the building after a picture went on from a to b, f has its ms and its job: what the frame before left over comes to it
+//   asked(ts, f)    the next frame, asked for at ts: what came after that goes out of f and is kept (`ms`, `what`) for the frame that begins
+export function createOwed() {
+  let from = 0, to = 0;
+  const o = {
+    ms: 0, what: '',
+    done(a, b, f) { from = a; to = b; if (o.ms > f.build) f.bwhat = o.what; f.build += o.ms; },
+    asked(ts, f) {
+      const over = Math.max(0, to - Math.max(ts, from));
+      o.ms = over; o.what = over > 0 ? f.bwhat : ''; to = 0;
+      if (over > 0) { f.build = Math.max(0, f.build - over); f.js = Math.max(0, f.js - over); }
+    },
+  };
+  return o;
+}
+
 // what a frame keeps for the browser's own work after the page's: style, handing the picture over, a small clearing of memory (ms)
 export const keep = (frameMs) => Math.max(1.5, frameMs * 0.12);

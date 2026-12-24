@@ -177,12 +177,10 @@ function* asphaltTex(base, seed, old) {
       }
     }
     yield 'frame';
-    // (the 26 000 grains go on in two sheets: drawn one by one they were most of the 0.17 s the car park took. No stop
-    // between a sheet's first grain and its `lay`: all sheets share one list of numbers)
-    grains(g, w, base, r, old, 13000 * k * k);
-    yield 'frame';
-    grains(g, w, base, r, old, 13000 * k * k);
-    yield;
+    // (the 26 000 grains go on in five sheets: drawn one by one they were most of the 0.17 s the car park took, and in two sheets
+    // the first was still 53 ms of an office laptop's frame. No stop between a sheet's first grain and its `lay`: all sheets share
+    // one list of numbers)
+    for (let i = 0; i < 5; i++) { grains(g, w, base, r, old, 5200 * k * k); yield i < 4 ? 'frame' : undefined; }
     if (old) {
       g.strokeStyle = 'rgba(52,48,60,0.5)'; g.lineWidth = Math.max(1, 1.3 * k);
       for (let i = 0; i < 7; i++) {

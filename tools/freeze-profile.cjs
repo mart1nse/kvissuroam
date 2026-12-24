@@ -67,7 +67,7 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
           // (a computer's frame does its building after its picture, in a task of its own, src/buildroom.js: that time is the frame's too, and what it
           // sent to the card counts with the next frame's, so the counts below begin anew at a frame alone)
           if (f.name !== 'frame') return f(ts);
-          if (window.__rec && __fr.length) { const r = __fr[__fr.length - 1]; r[1] = Math.max(r[1], __game.lastFrame?.js || 0); }
+          if (window.__rec && __fr.length) { const r = __fr[__fr.length - 1]; r[1] = Math.max(r[1], __game.lastFrame?.all || 0); }
           const t0 = performance.now(); f(ts); const d = performance.now() - t0;
           if (window.__rec) { const g = __game; __fr.push([t0, d, g.car?.x | 0, g.car?.z | 0, g.jobs?.pending | 0, g.warmer?.waiting | 0, Math.round(Math.max(g.jobs?.waited || 0, g.warmer?.waited || 0)), Math.round(sent.px / 1e4) / 100, sent.link, Math.round(sent.ms * 10) / 10]); }
           sent.px = sent.link = sent.ms = 0;

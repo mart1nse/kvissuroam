@@ -56,8 +56,8 @@
 //   an ordinary office laptop through the centre (the same drive, `laptop` in tools/freeze-profile.cjs): four cores and the
 //            small graphics chip inside them (Intel UHD 620, as in a ThinkPad T480 or a Dell Latitude 7490), the processor 2.5
 //            times slower, 30 frames a second, GRAPHICS MEDIUM, every frame made ready piece by piece as in play and only the
-//            card's own drawing left out. Judged: how often the page was busy for over 50 ms without a break (at 30 frames a
-//            second a picture too late to be missed), the longest, the game's own time a frame, the gaps over 0.1 s.
+//            card's own drawing left out. Judged: how often the page was busy for over 33 ms without a break (at 30 frames a
+//            second a picture that comes late) and for over 50, the longest, the game's own time a frame, the gaps over 0.1 s.
 //            Why: Martin, 24 Dec 2026: "A lot of people have regular work laptops. they might be older t440s lenovo even up to
 //            newer dells and HP's ... smooth playing is nr 1 priority". The other drives leave out the preparing of a frame,
 //            which is three quarters of what such a laptop's processor does, so nothing here saw what one more piece costs it.
@@ -930,14 +930,14 @@ async function waitForServer(url, ms) {
     // an ordinary office laptop through the centre (see the top)
     const D = out.drive.laptop, B = budget.drive.laptop;
     checks.push(
-      ['laptop drive, an office laptop through the centre: times the game was busy for over 50 ms', D?.busy50, B.busyOver50ms],
+      ['laptop drive, an office laptop through the centre: times the game was busy for over 33 ms', D?.busy33, B.busyOver33ms],
+      ['laptop drive: times the game was busy for over 50 ms', D?.busy50, B.busyOver50ms],
       ['laptop drive: longest the game was busy without a break (ms)', D?.busyLongest, B.busyLongestMs],
       ['laptop drive: game code per frame, 95th percentile (ms)', D?.jsP95, B.jsP95Ms],
       ['laptop drive: gaps between frames over 0.1 s', D?.pauses100, B.gapsOver100ms],
       ['laptop drive: page errors', D ? D.errors.length : null, 0],
       ['laptop drive: building work queued twice', D ? D.doubles : null, 0],
-      // shown, not judged: these go by what the frame itself holds and by the test computer's own pace
-      ['laptop drive: times the game was busy for over 33 ms, not judged', D?.busy33, null],
+      // shown, not judged: it goes by the test computer's own pace
       ['laptop drive: game code in the middle one of the frames (ms), not judged', D?.jsMedian, null],
     );
   }

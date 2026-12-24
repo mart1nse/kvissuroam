@@ -18,7 +18,7 @@ import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
 import { PARKING, rnd } from '../race/landmarks.js';
 import { still, stir } from '../still.js';
-import { TALLINN, PARNU, RAPLA, HML } from '../city.js';
+import { TALLINN, PARNU, RAPLA, HML, HEL } from '../city.js';
 import { parts } from '../cities/parts.js';
 import { onTopOf } from '../cars/tops.js';
 
@@ -105,6 +105,7 @@ function allSpots() {
   // town: src/world/prn/parkedprn.js, and on the Audru circuit's paddock and in its garages: src/world/prn/audrupaddock.js)
   // (Rapla, ?rapla=1: none of Tartu's; the kart track's paddock cars come with it, src/world/rpl/kart.js)
   if (RAPLA) return [];
+  if (HEL) return [];        // (none yet: Helsinki's are placed where a street photo or the city's own parking lines have them)
   if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
   if (PARNU) {
     const { PRN_ROWS, PRN_BUSES, AUDRU_ROWS, AUDRU_CARS } = parts.parnu;

@@ -1,6 +1,6 @@
 // The page's first script: the city it is in, that city's own code, then the game (22 Dec 2026, Martin: "a thorough
 // performance, hitch, smoothness, memory etc optimization in each city"). Every page used to load the hand-made places
-// of all five cities in one file of 7 MB, 2.5 over the wire, to read, keep and never run most of it. Now a city's places
+// of all the cities in one file of 7 MB, 2.5 over the wire, to read, keep and never run most of it. Now a city's places
 // are a file of their own (src/cities/), and a page asks for its own city's alone. The game's file is on its way
 // meanwhile (tools/vite-preload.mjs puts it in the page's head), so nothing waits for the other.
 import { CITY, TAPA } from './city.js';
@@ -12,6 +12,7 @@ const LOAD = {
   parnu: () => import('./cities/parnu.js'),
   rapla: () => import('./cities/rapla.js'),
   hameenlinna: () => import('./cities/hameenlinna.js'),
+  helsinki: () => import('./cities/helsinki.js'),
 };
 // (a file that did not come, on a bad line, is asked for once more; then the loading screen says so and offers TRY AGAIN.
 // The three browsers' words for it; anything else is the game's own error, which index.html looks after)

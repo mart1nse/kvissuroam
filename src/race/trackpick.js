@@ -5,12 +5,12 @@
 // Each outline is drawn as the old Toomemägi map was (src/race/outline.js: a thin neon tube, the start line
 // across it) with its bright dot and tail going round, Raadi's from the start to the finish and again
 // (Martin 23 Nov: "the same old animation should be there going through the lap ... also the raadi one").
-import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO } from './circuit.js';
+import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO, THUNDER } from './circuit.js';
 import RX from './audrurx.json';
 import SM from './raplasm.json';
 import TAPA_LINE from './tapaline.json';
 import { TAPA_PRACTICE } from './tapapractice.js';
-import { TALLINN, PARNU, RAPLA, HML, TAPA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
+import { TALLINN, PARNU, RAPLA, HML, HEL, TAPA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './stagepath.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
@@ -46,12 +46,15 @@ const rapla = RAPLA_FLAG ? loopPath(RAPLA_LAP.pts, 1000, 60, 1, true, 16) : null
 const smPath = RAPLA_FLAG ? loopPath([...SM.pts.slice(SM.finish), ...SM.pts.slice(0, SM.finish)], 1000, 60, 1, true, 10) : null;
 // Hämeenlinna's Ahvenisto circuit (?fin=1, 20 Dec 2026): the lap crosses itself, the upper road over the lower one
 const ahvenisto = FIN_FLAG ? loopPath(AHVENISTO.pts, 1000, 60, 2) : null;
+// Helsinki's Thunder street circuit in Sörnäinen (?fin=1, Martin 24 Dec 2026)
+const thunder = FIN_FLAG ? loopPath(THUNDER.pts, 1000, 60, 2) : null;
 // Tapa's autocross track, at the end of Tallinn's Narva maantee (?fin=1, Martin 23 Dec 2026), from its line on
 const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
-  toome: HML ? `<svg class="trk" viewBox="0 0 ${ahvenisto.w} ${ahvenisto.h}" role="img" aria-label="AHVENISTO"><title>AHVENISTO</title><path d="${ahvenisto.d}"/></svg>`
+  toome: HEL ? `<svg class="trk" viewBox="0 0 ${thunder.w} ${thunder.h}" role="img" aria-label="HELSINKI THUNDER"><title>HELSINKI THUNDER</title><path d="${thunder.d}"/></svg>`
+    : HML ? `<svg class="trk" viewBox="0 0 ${ahvenisto.w} ${ahvenisto.h}" role="img" aria-label="AHVENISTO"><title>AHVENISTO</title><path d="${ahvenisto.d}"/></svg>`
     : RAPLA ? `<svg class="trk" viewBox="0 0 ${rapla.w} ${rapla.h}" role="img" aria-label="KART"><title>KART</title><path d="${rapla.d}"/></svg>`
     : PARNU ? `<svg class="trk" viewBox="0 0 ${audru.w} ${audru.h}" role="img" aria-label="AUDRU CIRCUIT"><title>AUDRU CIRCUIT</title><path d="${audru.d}"/></svg>`
     : TALLINN ? `<svg class="trk" viewBox="0 0 ${pirita.w} ${pirita.h}" role="img" aria-label="PIRITA-KOSE"><title>PIRITA-KOSE</title><path d="${pirita.d}"/></svg>`
@@ -100,9 +103,11 @@ const RAPLA_CARD = RAPLA_FLAG && { id: 'toome', name: 'KART', rows: ['RAPLA', 'K
 const SM_CARD = RAPLA_FLAG && { id: 'rx', name: 'SUPERMOTO', rows: ['RAPLA', 'SUPERMOTO'], km: (SM.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL LOOP AND BRIDGE · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: smPath, loop: true, secs: 2 };
 // Hämeenlinna's one track (?fin=1): the Ahvenisto circuit as it was measured, under Toomemägi's id as every city's circuit
 const AHVENISTO_CARD = FIN_FLAG && { id: 'toome', name: 'AHVENISTO', rows: ['AHVENISTO', 'CIRCUIT'], km: (AHVENISTO.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'HÄMEENLINNA · 32 M OF HEIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: ahvenisto, loop: true, secs: 6 };
-export const TRACKS = HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
+// Helsinki's (?fin=1): the street circuit of the 1997 touring and GT races, under Toomemägi's id as every city's circuit
+const THUNDER_CARD = FIN_FLAG && { id: 'toome', name: 'HELSINKI THUNDER', rows: ['HELSINKI', 'THUNDER'], km: (THUNDER.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'SÖRNÄINEN · THE 1997 STREET CIRCUIT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: thunder, loop: true, secs: 6 };
+export const TRACKS = HEL ? [THUNDER_CARD] : HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose
@@ -120,7 +125,8 @@ const CITIES = TLN_FLAG ? [
   { id: 'tallinn', name: 'TALLINN', meta: 'PIRITA-KOSE', modes: [['race', 'NEW CIRCUIT']], path: pirita, secs: 8 },
   ...(AUDRU_FLAG ? [{ id: 'parnu', name: 'PÄRNU', meta: 'AUDRU CIRCUIT', modes: [['race', 'NEW CIRCUIT']], path: audru, secs: 6 }] : []),
   ...(RAPLA_FLAG ? [{ id: 'rapla', name: 'RAPLA', meta: 'KART TRACK', modes: [['race', 'NEW TRACK']], path: rapla, secs: 4 }] : []),
-  ...(FIN_FLAG ? [{ id: 'hameenlinna', name: 'HÄMEENLINNA', meta: 'AHVENISTO', modes: [['race', 'NEW CIRCUIT']], path: ahvenisto, secs: 6 }] : []),
+  ...(FIN_FLAG ? [{ id: 'hameenlinna', name: 'HÄMEENLINNA', meta: 'AHVENISTO', modes: [['race', 'NEW CIRCUIT']], path: ahvenisto, secs: 6 },
+    { id: 'helsinki', name: 'HELSINKI', meta: 'HELSINKI THUNDER', modes: [['race', 'NEW CIRCUIT']], path: thunder, secs: 6 }] : []),
 ] : [];
 
 // The country over the cities (Martin 20 Dec 2026, of a garage with Finland's Hämeenlinna to come: "as we will have a

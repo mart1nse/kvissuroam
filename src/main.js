@@ -23,7 +23,7 @@ import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
-import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP } from './world/terrain.js';
+import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP, FINE, lightGround } from './world/terrain.js';
 import { GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
@@ -111,7 +111,8 @@ import { TRACK_ICON, DRAG_MARK } from './race/trackpick.js';
 import { rattleAt, rattleInfo } from './race/rattle.js';
 import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
-import { createQuality, probeGpu, createGpuTimer, createLag, weakDesktop } from './quality.js';
+import { createQuality, createGpuTimer, createLag, weakDesktop } from './quality.js';
+import { GPU, CHIP, firstRung } from './chips.js';
 import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
@@ -132,7 +133,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, HEL_PREVIEW } from './city.js';
+import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, HEL_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
@@ -297,7 +298,7 @@ const lockedLow = params.get('q') === 'low';
 if (lockedLow) Object.assign(quality, { pixelRatio: 1, shadow: 0, terrainStride: 2, treeDetail: 0, treeShadows: false, thinTrees: true, loadRadius: 420 });
 // a browser drawing without the graphics card (hardware acceleration off: often the case in Brave
 // reports) starts at the bottom of the ladder, without edge smoothing, and says how to fix it
-const gpu = probeGpu();
+const gpu = GPU;               // (asked in src/chips.js, before the city's own rules in src/city.js)
 if (gpu.software) console.warn('WebGL is running in software, without the graphics card:', gpu.renderer || '(renderer hidden)');
 
 // Extra low for old computers (Martin's ThinkPad T440s of 2013, 21 Nov 2026: 18 FPS on the lowest level,
@@ -362,7 +363,7 @@ try {
   tabs.postMessage('hello');
 } catch { /* no BroadcastChannel: say nothing */ }
 const xlow = isTouch || params.get('xlow') === '0' ? '' : params.has('xlow') ? 'asked for with ?xlow'
-  : navigator.webdriver ? '' : weakDesktop(gpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : '');
+  : navigator.webdriver && !CHIP ? '' : weakDesktop(gpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
 if (xlow) {
   Object.assign(quality, { terrainStride: 2, tileRadius: 380, treeShadows: false, thinTrees: true, anisotropy: 4, xTiles: false, roadTex: 512 });
   console.info('Extra low (simple ground, no edge smoothing):', xlow);
@@ -1531,7 +1532,10 @@ const keepR = () => loadR() + (flying(car) ? FLY_KEEP : 500);
 const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), shadows: (r) => warmer.shadows(r), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
   locked: lockedLow, software: gpu.software, phone: isTouch, clue: IOS ? deathClue : null, gone: IOS ? gfxLoss.gone : null,
   headless: navigator.webdriver && params.get('gfx') !== 'auto',   // automated test runs keep the full settings, so their pictures stay comparable
+  // (a computer's first visit starts where a graphics chip like its own can hold 60 a second: src/chips.js)
+  first: CHIP ? (levels) => firstRung(CHIP, levels, innerWidth * innerHeight / 1e6) : null, plain: !!PLAIN_WHY,
 });
+if (CHIP) console.info(`Graphics chip of the ${CHIP} kind: ${gpu.renderer}${gfx.fresh ? `, first visit starts at level ${gfx.level + 1} of ${gfx.levels.length}` : ''}`);
 // Effects follow the graphics level too: once auto has had to go below full sharpness the tyre and
 // soot smoke is thinned out, and on the bottom rungs the engine sound loses its echoes and reverb,
 // only the nearest other car is heard and other cars smoke only close by.
@@ -1551,6 +1555,7 @@ function applyFx() {
   mistDetail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs, and the hold's step, HOLD)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   if (parked) parked.detail = k;      // (whole parked cars: fewer and nearer on the lower rungs)
+  FINE.value = k >= 0.6 || isTouch || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on a computer's bottom rungs, src/world/terrain.js)
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
   WHOLE_FX.set(k < 0.6 && !isTouch);      // (a computer's bottom rungs: fewer, bigger pieces)
@@ -1596,8 +1601,10 @@ gfx.onChange(() => { dynres?.reset(); spotSharp?.forget(); });
 // on any computer, ?lite=0 turns it off. (Test runs draw without a graphics card: they stay full.)
 const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1; };
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
-  : navigator.webdriver ? '' : weakDesktop(gpu) || (lowRung() ? (gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
+  : navigator.webdriver ? '' : weakDesktop(gpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;
+// (the ground's program made in its light form for the visit: a small graphics chip, or a computer that starts it light; HIGH picked by hand has all of it)
+lightGround(params.get('lightground') === '1' || (params.get('lightground') !== '0' && !isTouch && gfx.mode !== 'high' && (CHIP === 'old' || CHIP === 'office' || !!liteWhy || !!xlow)));
 // light mode paints the hand-built house fronts, shop signs and walls with fewer pixels per metre
 // (0.6 each way: a third of the memory). ?paint=1 keeps them full; ?paint=0.5 tries another scale.
 // The extra low setup paints them at 0.45: its picture is drawn at half sharpness, where the difference is

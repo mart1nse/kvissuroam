@@ -7,6 +7,7 @@
 // choice of city on). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
 import { COARSE_FILE, VEC_FILE, VEC_PACK } from './world/vecpack.js';
+import { CHIP } from './chips.js';
 const q = new URLSearchParams(location.search);
 const KEY = 'kvissuroam.city';
 const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -113,7 +114,11 @@ export const PLAIN_KEY = 'kvissuroam.plainLook';
 // ... Extract the plain-path decision into a pure function ... Match real browser state explicitly in tests"), so
 // tools/plain-why-test.mjs holds every case. `webdriver` (a test browser) skips the stored marks unless the page asks
 // `?realplain=1`: a test can then see the page a computer with GRAPHICS LOW saved really gets.
-export function plainWhy({ rich = false, touch = false, webdriver = false, realPlain = false, mark = '', cores = 0, memory = 0, gfx = '', xlow = '' } = {}) {
+// `chip`: the graphics chip's kind (src/chips.js); `held`: this browser has held a level with the effects on a page with the richer
+// look (24 Dec 2026, Martin: "a lot of people have regular work laptops ... smooth playin gis nr 1 priority"): built-in graphics of up to some
+// 2015, a ThinkPad T440s's, get the lighter page from their first visit, not after one that crawled; what such a computer has shown it
+// can carry it keeps, and MEDIUM or HIGH picked by hand is the player's word.
+export function plainWhy({ rich = false, touch = false, webdriver = false, realPlain = false, mark = '', cores = 0, memory = 0, gfx = '', xlow = '', chip = '', held = false } = {}) {
   if (rich) return '';
   if (touch) return '';
   if (webdriver && !realPlain) return '';
@@ -122,15 +127,20 @@ export function plainWhy({ rich = false, touch = false, webdriver = false, realP
   if (memory > 0 && memory <= 4) return `${memory} GB of memory`;
   if (gfx === 'low') return 'graphics set low';
   if (xlow) return 'slow last time';
+  if (chip === 'old' && !held && (!gfx || gfx === 'auto')) return 'old graphics chip';
   return '';
 }
+// (the level AUTO last held here, src/quality.js: the fourth rung and up have the effects; `plain`: held on a page without the richer look)
+export function heldBefore(saved) { try { const r = JSON.parse(saved || 'null'); return !!r && r.level >= 3 && !r.plain; } catch { return false; } }
 const TOUCH = typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self;   // (as src/main.js isTouch; a worker too)
+export const OLD_CHIP = 'old graphics chip';
 export const PLAIN_WHY = (() => {
   try {
     return plainWhy({
       rich: q.has('rich'), touch: TOUCH,
-      webdriver: !!navigator.webdriver, realPlain: q.get('realplain') === '1', mark: localStorage.getItem(PLAIN_KEY) || '',
+      webdriver: !!navigator.webdriver, realPlain: q.get('realplain') === '1' || q.has('chip'), mark: localStorage.getItem(PLAIN_KEY) || '',
       cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, gfx: localStorage.getItem('kvissuroam.gfx') || '', xlow: localStorage.getItem('kvissuroam.xlow') || '',
+      chip: CHIP, held: heldBefore(localStorage.getItem('kvissuroam.gfxAuto3')),
     });
   } catch { return ''; }   // (no storage, or the car worker: nothing of the look there)
 })();

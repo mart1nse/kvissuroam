@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../src/city.js', import.meta.url), 'utf8');
 const a = src.indexOf('export function plainWhy('), b = src.indexOf('\n}\n', a) + 2;
 const plainWhy = new Function(`return (${src.slice(a + 7, b)})`)();
+const h = src.indexOf('export function heldBefore('), heldBefore = new Function(`return (${src.slice(h + 7, src.indexOf('\n', h))})`)();
 const cases = [
   ['a fast desktop', {}, ''],
   ['desktop, GRAPHICS LOW saved, reloaded', { gfx: 'low' }, 'graphics set low'],
@@ -18,12 +19,30 @@ const cases = [
   ['?rich=0 or ?rich=1 named (the address decides)', { rich: true, gfx: 'low' }, ''],
   ['a test browser with LOW saved', { webdriver: true, gfx: 'low' }, ''],
   ['a test browser with LOW saved and ?realplain=1', { webdriver: true, realPlain: true, gfx: 'low' }, 'graphics set low'],
+  // (24 Dec 2026, office laptops: the graphics chip's kind, src/chips.js)
+  ['a laptop of 2013, first visit (Intel HD 4400)', { cores: 4, memory: 8, chip: 'old' }, 'old graphics chip'],
+  ['the same on AUTO', { cores: 4, memory: 8, chip: 'old', gfx: 'auto' }, 'old graphics chip'],
+  ['the same, MEDIUM picked by hand', { cores: 4, memory: 8, chip: 'old', gfx: 'medium' }, ''],
+  ['the same, HIGH picked by hand', { cores: 4, memory: 8, chip: 'old', gfx: 'high' }, ''],
+  ['the same, that has carried the richer look', { cores: 4, memory: 8, chip: 'old', held: true }, ''],
+  ['the same with ?rich=1', { cores: 4, memory: 8, chip: 'old', rich: true }, ''],
+  ['a laptop of 2018 (UHD 620)', { cores: 8, memory: 8, chip: 'office' }, ''],
+  ['a laptop of 2021 (Iris Xe)', { cores: 8, memory: 8, chip: 'newer' }, ''],
 ];
 let bad = 0;
 for (const [what, flags, want] of cases) {
   const got = plainWhy(flags), ok = got === want;
   if (!ok) bad++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${JSON.stringify(got)}${ok ? '' : ` (wanted ${JSON.stringify(want)})`}`);
+}
+const saves = [
+  ['nothing saved', null, false], ['level 6 of the richer look', '{"ladder":"x","level":6}', true], ['level 2 of it', '{"ladder":"x","level":2}', false],
+  ['level 8 of the lighter page', '{"ladder":"x","level":8,"plain":1}', false], ['not readable', '{', false],
+];
+for (const [what, saved, want] of saves) {
+  const got = heldBefore(saved), ok = got === want;
+  if (!ok) bad++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} held before, ${what}: ${got}`);
 }
 console.log(bad ? `${bad} failed` : 'all ok');
 process.exit(bad ? 1 : 0);

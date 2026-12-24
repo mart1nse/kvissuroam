@@ -337,24 +337,8 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   };
 }
 
-// What the browser's WebGL really runs on. A browser drawing without the graphics card (hardware
-// acceleration off, or the GPU on a blocklist) answers no to failIfMajorPerformanceCaveat; that is
-// not a fingerprinting signal, so it holds in Brave too, where the renderer name is a generic string.
-export function probeGpu() {
-  const out = { software: false, renderer: '', brave: !!navigator.brave, webgl: true };
-  const lose = (gl) => { try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} };
-  try {
-    const fast = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-    const any = fast || document.createElement('canvas').getContext('webgl2');
-    if (!any) { out.webgl = false; return out; }
-    out.software = !fast;
-    const info = any.getExtension('WEBGL_debug_renderer_info');
-    out.renderer = String(any.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : any.RENDERER) || '');
-    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(out.renderer)) out.software = true;
-    lose(fast); if (any !== fast) lose(any);
-  } catch {}
-  return out;
-}
+// (what the browser's WebGL really runs on, and what chip that is: src/chips.js)
+export { probeGpu } from './chips.js';
 
 // Why this desktop should start with the phones' lighter setup (small pictures, a still picture behind
 // the opening menu, fewer and simpler parked cars), or '' for a computer that can take the full game.
@@ -494,12 +478,19 @@ export function createQuality(hooks, caps, opts = {}) {
   let start = top;
   // (slow: visits in a row so far whose level AUTO kept under the saved one for two minutes, and the lowest it kept, `low`)
   let slowRec = { slow: 0, low: -1 };
+  // A computer seen for the first time has held no level yet, so the first one it holds is kept whatever it is (24 Dec 2026, Martin:
+  // "a lot of people have regular work laptops"). The top it started on counted as held until then, and a slow computer's second
+  // visit began at the top again: two visits, each with half a minute of coming down, before the third started right.
+  let fresh = false;
   try {
     const saved = carry(readLevel(AUTOKEY, true), AUTOKEY);
     if (saved && saved.ladder === ladderId && saved.slow > 0) slowRec = { slow: saved.slow, low: saved.low ?? -1 };
     if (saved && saved.ladder === ladderId && saved.level >= 0) start = Math.min(top, saved.level);
     else if (opts.phone) start = Math.min(start, 3);
+    else fresh = true;
   } catch {}
+  // (a computer seen for the first time: where a graphics chip like its own can hold 60 a second, `opts.first`, src/chips.js)
+  if (fresh && opts.first) start = Math.max(0, Math.min(start, opts.first(levels)));
   if (opts.software) start = Math.min(start, 2);
   const auto = !opts.headless;
 
@@ -730,8 +721,9 @@ export function createQuality(hooks, caps, opts = {}) {
   // AUTO: one slow spell, a heavy place or another tab, made every later visit start low), and then to the higher of the
   // two visits' levels; a visit that holds the saved level forgets the slow one before it.
   let slowNoted = false;
-  const saveLevel = (level, extra = null) => store(AUTOKEY, JSON.stringify({ ladder: ladderId, level, ...extra }));
+  const saveLevel = (level, extra = null) => store(AUTOKEY, JSON.stringify({ ladder: ladderId, level, ...(opts.plain ? { plain: 1 } : null), ...extra }));      // (plain: held on the lighter page, heldBefore in src/city.js)
   function keepLevel() {
+    if (fresh && heldBest >= 0) { fresh = false; savedLevel = heldBest; saveLevel(heldBest); return; }
     if (heldBest > savedLevel) { savedLevel = heldBest; slowRec = { slow: 0, low: -1 }; slowNoted = true; saveLevel(heldBest); return; }
     if (slowRec.slow > 0 && heldBest >= savedLevel && !slowNoted) { slowRec = { slow: 0, low: -1 }; slowNoted = true; saveLevel(savedLevel); return; }
     if (!(stableMs > 120000 && current < savedLevel) || slowNoted) return;
@@ -762,6 +754,17 @@ export function createQuality(hooks, caps, opts = {}) {
       if (aside) markGone(); else if (typeof document === 'undefined' || !document.hidden) markAlive();
     },
     recheck() { gov.recheck(); },
+    // a computer's first visit, on AUTO, that has held no level yet; seed(level): begin on this one instead (the start weighed on
+    // the card behind the loading bar, src/startweigh.js), true when that is another level
+    get fresh() { return fresh && heldBest < 0 && mode === 'auto' && auto; },
+    seed(level) {
+      const to = Math.max(0, Math.min(cap, level));
+      if (!(fresh && heldBest < 0 && mode === 'auto' && auto) || to === current) return false;
+      savedLevel = to;
+      gov = createGovernor({ levels: levels.length, start: to, top: cap, sharp, slow: false, brisk, gate, rest: () => spare });
+      apply(gov.level); stableMs = 0;
+      return true;
+    },
     get spare() { return spare; }, set spare(v) { spare = !!v; },
     // ms: the frame's length; jsMs: how much of it the game's own code took (the rest is the
     // browser and the graphics card), kept as a running average for the readout

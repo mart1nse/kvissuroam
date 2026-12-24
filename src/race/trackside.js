@@ -311,7 +311,7 @@ export function createTrackside(world, scene) {
     const { K, line, inward, profile } = k;
     // cross-section across the kerb, from the road edge inwards
     const D = [0, K.edge * 0.5, K.edge, K.edge + 0.12, K.width / 2, K.width - K.back, K.width - K.back / 2, K.width].sort((a, b) => a - b);
-    // (drawn on the side of the line where the car feels it, the pavement's: until 22 Dec 2026 it lay mirrored over the edge
+    // (drawn on the side of the line where the car feels it, the pavement's: until 24 Dec 2026 it lay mirrored over the edge
     // of the lane, a pale slab on half of it from Jakobi into Lai that no wheel met)
     const fine = kerbsReady(), lay = -inward;
     const pos = [], idx = [];

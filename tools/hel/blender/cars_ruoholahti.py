@@ -1,6 +1,6 @@
 """Ruoholahdentori, where Finland's organised cruising began (24 Dec 2026). On 2 July 1982 some fifty cars met at a fuel station on Porkkalankatu with a lorry park
 beside it, and the first Friday of the month stayed the night for it. The station and the lorries are gone and offices stand round a paved square now; what is built
-is the memory of them on that square: a forecourt as they were, its roof spread like wings over an island of three pumps with globes, a little station lit from inside,
+is the memory of them on that square: a forecourt as they were, its roof spread like wings over an island of three pumps with lit crowns, a little station lit from inside,
 a sign that says 1982, an old lorry with its side let down where people sat, and the American cars and the Finnish ones that queued till nobody could buy petrol.
     <Blender python> tools/hel/blender/cars_ruoholahti.py"""
 import math

@@ -578,10 +578,15 @@ class Life:
 
     # ---- other things with a mood
     def pump(self, x, z, deg, col=0xd9584f, globe=0xfff2d2):
-        """A petrol pump of the fifties: round shoulders, a clock face, a glowing globe on its head, its hose."""
-        T = self.T(x, z, deg); F = T.small(); y = self.gy(T); T.box('concrete', -0.45, 0.45, -0.35, 0.35, y - 0.2, y + 0.12, 0xb5b0a7); hold(0.45); T.box('paint', -0.29, 0.29, -0.2, 0.2, y + 0.12, y + 1.25, col, 'b'); T.lathe('paint', 0, 0, [(0.29, y + 1.25), (0.27, y + 1.55), (0.16, y + 1.72), (0.09, y + 1.78)], col, 12)
-        for s in (-1, 1): F.face('milk', [(0.2 * math.cos(2 * math.pi * i / 12) * s, s * 0.285, y + 1.42 + 0.2 * math.sin(2 * math.pi * i / 12) - 0.2) for i in range(12)], 0xf4f0e6, (0, s, 0)); F.bar('metal', (0, s * 0.292, y + 1.22), (0.08, s * 0.292, y + 1.35), 0.012, 0.02, DARK); F.box('paint', -0.2, 0.2, *sorted((s * 0.2, s * 0.215)), y + 0.35, y + 0.85, WHITE, 'n' if s > 0 else 's')
-        hold(0.15); T.lathe('lamp', 0, 0, [(0.08, y + 1.78), (0.2, y + 1.88), (0.23, y + 2.0), (0.2, y + 2.13), (0.08, y + 2.21)], globe, 10); hold(1.0); F.tube('paint', [(0.3, 0, y + 1.1), (0.5, 0.05, y + 0.7), (0.42, 0.1, y + 0.3), (0.34, 0.12, y + 0.75), (0.32, 0.1, y + 0.95)], 0.022, RUBBER, 5); F.bar('metal', (0.32, 0.1, y + 0.93), (0.34, 0.16, y + 1.12), 0.03, 0.03, STEEL); self.S.post(x, z, 0.4, y + 1.8); self.pool(x, z, 2.0, globe, 0.18)
+        """A petrol pump of the late fifties: a square cabinet, its colour below and cream above a chrome belt, a clock face, a lit crown as wide as itself, its hose.
+        (Never a round globe over round shoulders: two of those side by side read as two people from across a car park.)"""
+        T = self.T(x, z, deg); F = T.small(); y = self.gy(T); T.box('concrete', -0.45, 0.45, -0.35, 0.35, y - 0.2, y + 0.12, 0xb5b0a7); hold(0.45); T.box('paint', -0.33, 0.33, -0.21, 0.21, y + 0.12, y + 0.98, col, 'b'); T.box('paint', -0.33, 0.33, -0.21, 0.21, y + 0.98, y + 1.68, 0xf4ecdc, 'b')
+        F.box('metal', -0.345, 0.345, -0.225, 0.225, y + 0.95, y + 1.01, 0xdfe3e8, 'b'); F.box('metal', -0.36, 0.36, -0.24, 0.24, y + 1.66, y + 1.71, 0xdfe3e8, 'b')
+        for s in (-1, 1):
+            F.face('metal', [(0.23 * math.cos(2 * math.pi * i / 14) * s, s * 0.216, y + 1.33 + 0.23 * math.sin(2 * math.pi * i / 14)) for i in range(14)], 0xdfe3e8, (0, s, 0)); F.face('milk', [(0.2 * math.cos(2 * math.pi * i / 12) * s, s * 0.222, y + 1.33 + 0.2 * math.sin(2 * math.pi * i / 12)) for i in range(12)], 0xffffff, (0, s, 0))
+            F.bar('metal', (0, s * 0.23, y + 1.33), (0.09, s * 0.23, y + 1.45), 0.012, 0.02, DARK); F.box('paint', -0.24, 0.24, *sorted((s * 0.21, s * 0.222)), y + 0.4, y + 0.8, WHITE, 'n' if s > 0 else 's')
+        hold(0.15); T.box('lamp', -0.31, 0.31, -0.13, 0.13, y + 1.71, y + 1.95, globe, 'b'); hold(0.45); F.box('metal', -0.33, 0.33, -0.15, 0.15, y + 1.95, y + 1.99, 0xdfe3e8, 'b'); hold(1.0)
+        F.tube('paint', [(0.33, 0, y + 1.1), (0.53, 0.05, y + 0.7), (0.45, 0.1, y + 0.3), (0.38, 0.12, y + 0.75), (0.36, 0.1, y + 0.95)], 0.022, RUBBER, 5); F.bar('metal', (0.36, 0.1, y + 0.93), (0.38, 0.16, y + 1.12), 0.03, 0.03, STEEL); self.S.post(x, z, 0.4, y + 1.8); self.pool(x, z, 2.0, globe, 0.18)
 
     def speakers(self, x, z, deg, n=2, col=0x2f3038):
         """A stack of loudspeakers."""

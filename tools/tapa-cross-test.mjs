@@ -129,27 +129,26 @@ const push = await p.evaluate(async () => {
   for (let k = 0; k < 90; k++) g.sim(1 / 60, { up: 0, down: 0, steer: 0 });
   const v = car.vx;
   await new Promise((r) => setTimeout(r, 1500));
-  const n = moved();
-  g.mode === 'drive' && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', bubbles: true }));
-  await new Promise((r) => setTimeout(r, 1500));
-  return { n, v, left: moved(), mode: g.mode };
+  window.__moved = moved;
+  return { n: moved(), v };
 });
+await p.keyboard.press('g');
+await p.waitForFunction(() => __game.mode !== 'drive', null, { timeout: 30000 }).catch(() => {});
+await p.waitForTimeout(1500);
+Object.assign(push, await p.evaluate(() => ({ left: __moved(), mode: __game.mode })));
 check(push.n >= 1, 'a car at 50 km/h shoves the tyres it hits', `${push.n} moved, the car at ${(push.v * 3.6).toFixed(0)} km/h after`);
 check(push.left === 0, 'the garage stands them where they were', `${push.left} still moved, ${push.mode}`);
 }
 
 // ---- practice: no card of its own in the garage, and DRIVE there comes back to it
 if (does('course')) {
-  if (await p.evaluate(() => __game.mode === 'drive')) await p.keyboard.press('g');
-  await p.waitForFunction(() => __game.mode !== 'drive', null, { timeout: 30000 }).catch(() => {});
-  await p.waitForTimeout(1500);
   const g = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#trackpick [data-track]')].map((e) => `${e.dataset.track}${e.classList.contains('on') ? '*' : ''}`).join(), all: document.querySelector('#trackpick')?.innerText || '', drive: document.querySelector('#drive')?.innerText || '' }));
   check(g.all && !/TAPA|AUTOCROSS/.test(g.all) && /PIRITA/.test(g.all), 'no card of it in the garage', g.all.replace(/\s+/g, ' ').slice(0, 90));
   check(!/\*/.test(g.cards) && /TAPA AUTOCROSS/.test(g.drive), 'from there no card is lit and DRIVE says where it goes', `${g.cards} | ${g.drive.replace(/\s+/g, ' ')}`);
-  await p.keyboard.press('g'); await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 60000 }).catch(() => {});
-  await p.waitForTimeout(1500);
+  await p.click('#drive'); await p.waitForFunction(() => __game.mode === 'drive', null, { timeout: 60000 }).catch(() => {});
+  await p.keyboard.press('h'); await p.waitForTimeout(2500);                  // (the car stood by the tyres it had hit)
   const at = await p.evaluate(() => ({ on: __game.rx.on, mode: __game.mode }));
-  check(at.on && at.mode === 'drive', 'and DRIVE comes back to it', `${at.mode}, the lap's ground ${at.on ? 'under the car' : 'NOT under it'}`);
+  check(at.on && at.mode === 'drive', 'and DRIVE comes back there, H to the start straight', `${at.mode}, the lap's ground ${at.on ? 'under the car' : 'NOT under it'}`);
 }
 
 // ---- the rules on the page, a drive laid by hand through the lap's clock (metres along the lap, metres off its middle)

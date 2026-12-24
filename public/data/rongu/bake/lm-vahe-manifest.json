@@ -1,0 +1,18 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 641218,
+ "hash": "962d6f9ce083",
+ "triangles": {
+  "house": 6222,
+  "barn": 8226,
+  "shed": 3542,
+  "gate": 1688,
+  "boards": 336,
+  "garden": 2171,
+  "canopy": 444,
+  "beds": 168,
+  "footing": 418,
+  "stems": 222
+ }
+}

@@ -13,7 +13,7 @@ import { grainy, metreUV } from '../grain.js';
 import { slim } from '../slim.js';
 import { noteWall } from '../houseskin.js';
 import { leafyPlants, wallOf } from '../streetkit.js';
-import { still } from '../../still.js';
+import { still, oneGo } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { BARE, came } from './bare.js';
 
@@ -56,7 +56,8 @@ export const PLACES = [
 
 export const vaneWallHide = (a) => Math.abs(a[0] - 1452.7) < 0.5 && Math.abs(a[1] - 3246.9) < 0.5;       // (createWalls' `hide`)
 
-const GRAIN = { wall: 'concrete', stone: 'stone', mortar: 'stone', brick: 'brick', lime: 'brick' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)
+const GRAIN = { wall: 'concrete', stone: 'stone', mortar: 'stone', brick: 'brick', lime: 'brick', wood: 'wood', trim: 'concrete' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)
+const FINE = 70;                                         // (trim: glazing bars, a roof's waves and folds, gutters, handles: drawn from this near alone, in no shadow)
 
 export function createLandmarks(scene, world, { shadows = true, places = PLACES, dir = 'tartu' } = {}) {
   const skip = world.signSkip;
@@ -86,18 +87,26 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
       ['lime', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],
       ['glass', () => Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } })],
       ['lit', () => new THREE.MeshBasicMaterial({ vertexColors: true })],
+      ['wood', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'wood')],
+      ['trim', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
+      ['clear', () => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.5, side: THREE.DoubleSide }); oneGo(m); return m; }],       // (a railing's tinted panes)
     ]) {
       if (p.fine && name === 'stone') { yield* nearAndFar(p, file, group, make()); continue; }
       const parts = [];
-      for (const unit in file.head.units) { if (file.head.units[unit].pieces[name]) parts.push(tinted(file, unit, { [name]: 0xffffff })); if (jobs.late()) yield; }
+      let level = 0;                                     // (corners of what lies level; the upright boards come after them)
+      for (const piece of name === 'wood' ? ['wood', 'board'] : [name]) for (const unit in file.head.units) {
+        if (file.head.units[unit].pieces[piece]) { const g = tinted(file, unit, { [piece]: 0xffffff }); parts.push(g); if (piece === name) level += g.attributes.position.count; }
+        if (jobs.late()) yield;
+      }
       if (!parts.length) continue;
       yield;
       const g = joined(parts);
       if (GRAIN[name]) metreUV(g, GRAIN[name], WIDE[name]);
+      if (name === 'wood') turned(g.attributes.uv.array, level);
       slim(g);
       const m = new THREE.Mesh(g, make());
-      m.castShadow = shadows && !!GRAIN[name]; m.receiveShadow = shadows && name !== 'lit';
-      m.userData.within = p.near;
+      m.castShadow = shadows && !!GRAIN[name] && name !== 'trim'; m.receiveShadow = shadows && name !== 'lit' && name !== 'clear';
+      m.userData.within = name === 'trim' ? p.fine || FINE : p.near;
       cardOnly(g);
       group.add(m);
       yield;
@@ -140,6 +149,9 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
 }
 
 // some indexed geometries as one
+// upright boards: the grain runs up them
+function turned(uv, from) { for (let i = from * 2; i < uv.length; i += 2) { const u = uv[i]; uv[i] = uv[i + 1]; uv[i + 1] = u; } }
+
 function joined(gs) {
   const n = gs.reduce((s, g) => s + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
   for (const name of ['position', 'normal', 'color']) {

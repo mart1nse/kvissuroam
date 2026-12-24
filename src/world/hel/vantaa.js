@@ -201,7 +201,7 @@ export function createVantaa(scene, world, { shadows = true, phone = false } = {
       for (const K of KERBS) for (let i = Math.floor(K.from); i <= Math.ceil(K.to); i++) back[K.side][((i % N) + N) % N] = Math.max(back[K.side][((i % N) + N) % N], K.ends + 0.08);
       for (const [s, a, b, , d1] of THINGS.pavers) for (let i = a - 1; i <= b + 1; i++) back[s][i] = d1 + 0.1;
       yield* tallGrass(group, world, { P, HW, NORM: P.map((p, i) => [NX[i], NZ[i]]), N }, (side, s) => back[side][((Math.round(s) % N) + N) % N], {
-        phone, thin: 0.8, pic: GRASS_PIC, tone: 1.16, tip: 0.8, tall: 0.95, tint: [0.27, 0.62, 0.08, 0.75], own: true, bandOk: (x, z) => find(x, z).out > 0 && !hard.some((r) => inRing(r, x, z)) });
+        phone, thin: 0.8, pic: GRASS_PIC, tone: 1, tip: 0.8, tall: 0.95, tint: [0.3, 0.56, 0.13, 0.65], own: true, bandOk: (x, z) => find(x, z).out > 0 && !hard.some((r) => inRing(r, x, z)) });
     }
     done = true;
   }

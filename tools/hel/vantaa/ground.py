@@ -191,6 +191,8 @@ def main():
             struct.pack_into('<I', body, 20, len(tr))
             body[t0:t0 + nt * 24] = tr.astype('<f4').tobytes()
             print(f'   {int(out.sum())} of {nt} trees stood where the site has none')
+        if bytes(body) == r:
+            continue
         with open(f, 'wb') as fh:
             fh.write(gzip.compress(bytes(body), 9, mtime=0))
     report(raw0, g, N, P, L, Rr)

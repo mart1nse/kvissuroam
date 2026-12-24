@@ -842,7 +842,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         """A house no photograph shows: what the plans and its neighbours say, then the building register's own word."""
         h['air'], h['young'] = shown(h), young(h)
         if HELSINKI:
-            return HL.kind(h.get('q') or HL.NOBODY, h['eaves'], h['area'], h['top'] - h['eaves'] < 1.1, lambda *q: rnd(h['id'], *q))
+            return HL.kind(h.get('q') or HL.NOBODY, h['eaves'], h['area'], h['top'] - h['eaves'] < 1.1, lambda *q: rnd(h['id'], *q), h['seen'])
         by = [q for d, q in sorted(((h['c'].distance(q['c']), q) for q in read if q is not h), key=lambda v: v[0])[:8] if d < 200] if h['reg'] and h['age'] == 0 else []
         h['timbered'] = len(by) > 3 and sum(q['look']['kind'] in WOOD for q in by) > 0.86 * len(by)
         if TALLINN and h['reg']:

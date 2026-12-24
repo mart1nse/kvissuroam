@@ -53,7 +53,10 @@ export function cellBounds(G, idx, at0, few = FEW) {
 // the squares near the car as their cells, the others whole (asked every frame; made once a square, on its buffers):
 // kept(o, mesh, sector) for each square's houses (o: what they are added to the scene as and taken out of it, `mesh` or
 // what carries it), nearer(x, z) with the car's place
-export function createHouseCells() {
+// HOUSES: the squares whose houses stand now, for who draws their shade (src/rays/canopy.js); posts and lamps, which go through the same
+// cells, are not told there
+export const HOUSES = new Set();
+export function createHouseCells({ houses = false } = {}) {
   const squares = [], IN = 170, OUT = 260;       // (m from a square's edge: cells from here, whole again from there)
   function cut(sq) {
     const m = sq.mesh, g = m.geometry;
@@ -88,9 +91,9 @@ export function createHouseCells() {
   }
   function kept(o, mesh, sector) {
     const sq = { mesh, x0: sector.x0, z0: sector.z0, near: false, cells: null };
-    o.addEventListener('added', () => squares.push(sq));
+    o.addEventListener('added', () => { squares.push(sq); if (houses) HOUSES.add(sq); });
     o.addEventListener('removed', () => {
-      squares.splice(squares.indexOf(sq), 1);
+      squares.splice(squares.indexOf(sq), 1); HOUSES.delete(sq);
       if (sq.cells) for (const c of sq.cells) { c.removeFromParent(); c.geometry.dispose(); }
       sq.cells = null;
     });

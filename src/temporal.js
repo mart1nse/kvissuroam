@@ -21,15 +21,32 @@ import { createCorner, CORNER_READ } from './corner.js';
 
 const CARS = 4;                   // boxes of cars at most (the player's first)
 const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
-// Where a point of the camera's space (v, its depth in the depth picture z) stood on the screen in the frame before
+const ROAD = 0.04, KERB = 0.2;    // m over the road under a car: what is lower is the road, and up to the second what lies flat is ground too
+// Where a point of the camera's space (v, its depth in the depth picture z) stood on the screen in the frame before, and
+// which car it belongs to, if any. A car leans in a bend, dips under brakes and squats: its box leans with it, and the
+// road on the side it leans to came to lie inside. That strip of road was then moved along with the car, frame by frame,
+// and stayed behind on the road as a darker, smoother patch with straight edges, one a frame's way long: "stepped shadows
+// on higher speeds" (Martin, 24 Dec 2026). So the road under each car is said as a plane of its own (uCarRoad, in the
+// car's space), and what lies on it is never the car's, however the car leans.
 const WAS = /* glsl */ `
 uniform mat4 uWas;            // the camera's space to the screen of the frame before
 uniform vec4 uGround;         // the level plane under the camera, in the camera's space
 uniform int uCars;
 uniform mat4 uCarIn[${CARS}], uCarWas[${CARS}];
 uniform vec3 uCarLo[${CARS}], uCarHi[${CARS}];
+uniform vec4 uCarRoad[${CARS}];
 float onCar = 0.0;            // (1 where the point last asked for is a car's)
-vec4 wasAt(vec3 v, float z) {
+vec3 spot(ivec2 q) {          // the place, in the camera's space, a texel of the frame shows
+  float z = texelFetch(tDepth, clamp(q, ivec2(0), ivec2(uSize) - 1), 0).r;
+  vec4 e = uInv * vec4((vec2(q) + 0.5 + uJit) / uSize * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
+  return e.xyz / e.w;
+}
+vec3 faceAt(ivec2 q, vec3 c) {      // the way the surface there (c, its place) faces: from the nearer neighbour of each two, so an edge does not bend it
+  vec3 r = spot(q + ivec2(1, 0)) - c, l = c - spot(q - ivec2(1, 0)), u = spot(q + ivec2(0, 1)) - c, o = c - spot(q - ivec2(0, 1));
+  vec3 n = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(o.z) ? u : o);
+  return n / max(length(n), 1e-9);
+}
+vec4 wasAt(vec3 v, float z, ivec2 q) {      // (q: the texel v was read from)
   if (z > 0.999999) {
     float down = dot(uGround.xyz, v);
     return down < -0.001 * length(v) ? uWas * vec4(v * (-uGround.w / down), 1.0) : uWas * vec4(v, 0.0);
@@ -37,7 +54,11 @@ vec4 wasAt(vec3 v, float z) {
   for (int i = 0; i < ${CARS}; i++) {
     if (i >= uCars) break;
     vec3 c = (uCarIn[i] * vec4(v, 1.0)).xyz;
-    if (all(greaterThan(c, uCarLo[i])) && all(lessThan(c, uCarHi[i]))) { onCar = 1.0; return uCarWas[i] * vec4(c, 1.0); }
+    if (any(lessThan(c, uCarLo[i])) || any(greaterThan(c, uCarHi[i]))) continue;
+    float up = dot(uCarRoad[i], vec4(c, 1.0));
+    if (up < ${ROAD.toFixed(2)} || (up < ${KERB.toFixed(2)} && dot(faceAt(q, spot(q)), uGround.xyz) > 0.8)) continue;
+    onCar = 1.0;
+    return uCarWas[i] * vec4(c, 1.0);
   }
   return uWas * vec4(v, 1.0);
 }
@@ -57,9 +78,21 @@ uniform mat4 uInv;            // the screen to the camera's space
 in vec2 vUv;
 out vec4 outColor;
 ${WAS}
+uniform float uCarGo[${CARS}];      // how far each car has gone since the frame before (m)
 #ifdef CORNERS
 ${CORNER_READ}
 #endif
+// Whether a car that drives may have shaded this place a frame ago, or does now: its soft shade and the sun's reach about
+// as far as it is high. 0 to 1, by how fast it goes
+float shadeBy(vec3 v) {
+  float k = 0.0;
+  for (int i = 0; i < ${CARS}; i++) {
+    if (i >= uCars) break;
+    vec3 c = (uCarIn[i] * vec4(v, 1.0)).xyz, m = vec3(uCarHi[i].y * 1.2 + uCarGo[i], 0.5, uCarHi[i].y * 1.2 + uCarGo[i]);
+    if (all(greaterThan(c, uCarLo[i] - m)) && all(lessThan(c, uCarHi[i] + m))) k = max(k, smoothstep(0.02, 0.15, uCarGo[i]));
+  }
+  return k;
+}
 vec3 toY(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 toC(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
 void main() {
@@ -68,7 +101,8 @@ void main() {
   ivec2 at = ivec2(floor(p)), end = ivec2(uSize) - 1;
   vec2 o = floor(p) + 0.5 - p;
   vec4 fine = vec4(0.0), wide = vec4(0.0), m1 = vec4(0.0), m2 = vec4(0.0), lo = vec4(9.0), hi = vec4(-9.0);
-  float wf = 0.0, ww = 0.0, z = 1.0, zc = 1.0;
+  float wf = 0.0, ww = 0.0, z = 1.0, zc = 1.0, zf = 0.0;
+  ivec2 near = at;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     #ifdef FIVE
       if (i != 0 && j != 0) continue;
@@ -81,7 +115,8 @@ void main() {
     vec4 y = vec4(toY(c.rgb), c.a);
     m1 += y; m2 += y * y; lo = min(lo, y); hi = max(hi, y);
     float zq = texelFetch(tDepth, q, 0).r;
-    z = min(z, zq);
+    if (zq < z) { z = zq; near = q; }
+    zf = max(zf, zq);
     if (i == 0 && j == 0) zc = zq;
   }
   wide /= ww;
@@ -100,7 +135,7 @@ void main() {
   // Where the point stood in the frame before (the nearest depth of the nine: an edge moves with what stands before)
   vec4 e = uInv * vec4(vUv * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
   vec3 v = e.xyz / e.w;
-  vec4 was = wasAt(v, z);
+  vec4 was = wasAt(v, z, near);
   vec2 uv = was.xy / was.w * 0.5 + 0.5;
   if (uKeep < 0.5 || was.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { outColor = wide; return; }
   #ifdef CORNERS
@@ -115,13 +150,24 @@ void main() {
   float k0 = w12.x * w0.y, k1 = w0.x * w12.y, k2 = w12.x * w12.y, k3 = w3.x * w12.y, k4 = w12.x * w3.y;
   vec4 h = (textureLod(tPast, vec2(t12.x, t0.y), 0.0) * k0 + textureLod(tPast, vec2(t0.x, t12.y), 0.0) * k1 + textureLod(tPast, t12, 0.0) * k2
     + textureLod(tPast, vec2(t3.x, t12.y), 0.0) * k3 + textureLod(tPast, vec2(t12.x, t3.y), 0.0) * k4) / (k0 + k1 + k2 + k3 + k4);
-  // held inside what is there now
   float go = length((uv - vUv) * uOut), move = clamp(go * 0.5, 0.0, 1.0);
   #ifdef FIVE
     m1 *= 0.2; m2 *= 0.2;
   #else
     m1 /= 9.0; m2 /= 9.0;
   #endif
+  // The road round a car that drives, brought to the light it has now: the car's own shade goes with the car, and on tarmac,
+  // whose stones differ as much as a soft shade does, the bounds below let it stay behind for some frames, a step for each.
+  // (its mean over the same nine pixels, by four filtered reads; not across an edge, 1 - z being one over the distance)
+  if (onCar < 0.5 && 1.0 - z < 1.12 * (1.0 - zf)) {
+    float k = shadeBy(v);
+    if (k > 0.0) {
+      vec2 g = 0.667 / uSize;
+      vec3 was9 = 0.25 * (textureLod(tPast, uv + g, 0.0).rgb + textureLod(tPast, uv - g, 0.0).rgb + textureLod(tPast, uv + vec2(g.x, -g.y), 0.0).rgb + textureLod(tPast, uv + vec2(-g.x, g.y), 0.0).rgb);
+      h.rgb *= mix(vec3(1.0), clamp((toC(m1.xyz) + 0.002) / (was9 + 0.002), 0.2, 5.0), k);
+    }
+  }
+  // held inside what is there now
   vec4 s = sqrt(max(m2 - m1 * m1, 0.0)) * mix(2.2, 1.35, move) + 0.004;
   vec4 y = vec4(toY(h.rgb), h.a), a = max(lo - 0.004, m1 - s), b = min(hi + 0.004, m1 + s), mid = 0.5 * (a + b), half4 = max(0.5 * (b - a), 0.0005), off = y - mid;
   vec3 r = abs(off.xyz) / half4.xyz;
@@ -154,15 +200,16 @@ export function createTemporal({ five = false, corners = false } = {}) {
     tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
     uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uSeed: { value: 0 },
     uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
-    tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() },
+    tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) },
   };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const corner = corners ? createCorner({ phone: five, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi } }) : null;
+  const corner = corners ? createCorner({ phone: five, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;
   let e8 = 0, e9 = 0, W = 4, H = 4;
   const proj = new THREE.Matrix4(), projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), placeWas = new THREE.Vector3(), place = new THREE.Vector3();
-  // what moves on its own: { o: the object, lo, hi: its box in its own space }, and each one's place in the last frame
+  // what moves on its own: the object, its box in its own space (lo, hi) and the road under it (a point of it and how much it
+  // rises a metre to the east and to the south: five figures), and each one's place in the last frame
   const movers = [], stood = new WeakMap(), ball = new THREE.Vector4();
   // the part of the screen the first n cars were in in the frame before, each as a ball round its box (none: nowhere)
   function wasIn(n) {
@@ -192,7 +239,7 @@ export function createTemporal({ five = false, corners = false } = {}) {
     ground: 2,
     // the cars whose own movement counts in this frame: called before the drawing, nearest first
     clear() { movers.length = 0; },
-    mover(o, lo, hi) { if (o && movers.length < CARS * 3) movers.push(o, lo, hi); },
+    mover(o, lo, hi, road) { if (o && movers.length < CARS * 4) movers.push(o, lo, hi, road); },
     // the camera set off by a part of a pixel for the drawing of a frame of w x h, and set back after it
     begin(camera, w, h) {
       const e = camera.projectionMatrix.elements, fine = (W * H) / (w * h), n = Math.min(32, Math.max(8, Math.ceil(8 * fine)));
@@ -217,7 +264,7 @@ export function createTemporal({ five = false, corners = false } = {}) {
       const c = camera.matrixWorld.elements;
       u.uGround.value.set(c[1], c[5], c[9], Math.max(0.5, api.ground));
       let n = 0;
-      for (let i = 0; i < movers.length; i += 3) {
+      for (let i = 0; i < movers.length; i += 4) {
         const o = movers[i], w = o.matrixWorld;
         let s = stood.get(o);
         if (!s) stood.set(o, s = { m: new THREE.Matrix4(), at: -9 });
@@ -225,6 +272,11 @@ export function createTemporal({ five = false, corners = false } = {}) {
           u.uCarIn.value[n].copy(w).invert().multiply(camera.matrixWorld);
           u.uCarWas.value[n].multiplyMatrices(viewWas, s.m).premultiply(projWas);
           u.uCarLo.value[n].copy(movers[i + 1]); u.uCarHi.value[n].copy(movers[i + 2]);
+          const e = w.elements, f = s.m.elements, x = e[12] - f[12], y = e[13] - f[13], z = e[14] - f[14];
+          u.uCarGo.value[n] = Math.sqrt(x * x + y * y + z * z);
+          // (how high a point of the car's space stands over that road, as a plane)
+          const r = movers[i + 3], a = -r[3], b = -r[4];
+          u.uCarRoad.value[n].set(a * e[0] + e[1] + b * e[2], a * e[4] + e[5] + b * e[6], a * e[8] + e[9] + b * e[10], a * (e[12] - r[0]) + e[13] - r[1] + b * (e[14] - r[2]));
           n++;
         }
         s.m.copy(w); s.at = frameNo;

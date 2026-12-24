@@ -526,13 +526,30 @@ warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sen
 // 530d's and the Passat's most, a mirror 0.18 m past the width; what stood out of the box was taken for the road's)
 const moveLo = Array.from({ length: 4 }, () => new THREE.Vector3()), moveHi = Array.from({ length: 4 }, () => new THREE.Vector3());
 const BOX_W = 0.25, BOX_L = 0.45, boxTop = (hl) => (hl > 4 ? 3.6 : 2.1);
+// (and the road under each of them, in five figures: a point of it and its slopes, from the ground under the car's four
+// corners. The boxes lean with their cars and hold a strip of the road then; what lies on that plane is the road's)
+const moveRoad = Array.from({ length: 4 }, () => new Float64Array(5));
+function roadUnder(out, g, hw, hl) {
+  const e = g.matrixWorld.elements, p = g.position, x = p.x, y = p.y, z = p.z, h = Math.sqrt(e[8] * e[8] + e[10] * e[10]) || 1;
+  const s = (e[8] / h) * hl * 0.8, c = (e[10] / h) * hl * 0.8, t = (e[10] / h) * hw, u = (-e[8] / h) * hw;      // (along the car, and across it)
+  const a = world.groundAt(x + s + t, z + c + u, y), b = world.groundAt(x + s - t, z + c - u, y);
+  const d = world.groundAt(x - s + t, z - c + u, y), f = world.groundAt(x - s - t, z - c - u, y);
+  const m = (a + b + d + f) / 4, along = (a + b - d - f) / (4 * (s * s + c * c)), across = (a + d - b - f) / (4 * (t * t + u * u));
+  out[0] = x; out[1] = Number.isFinite(m) ? m : -1e4; out[2] = z;
+  out[3] = Number.isFinite(m) ? along * s + across * t : 0; out[4] = Number.isFinite(m) ? along * c + across * u : 0;
+}
 const moverCars = [], goMats = Array.from({ length: 7 }, () => new THREE.Matrix4());
 function moversPut() {
   const small = temporal.corner;
   temporal.clear(); small?.clear();
   temporal.ground = camera.position.y - (world ? world.groundAt(camera.position.x, camera.position.z, camera.position.y) : 0);
   let n = 0;
-  const put = (g, hw, hl) => { if (n < 4 && g?.visible) { moveLo[n].set(-hw - BOX_W, 0.04, -hl - BOX_L); moveHi[n].set(hw + BOX_W, boxTop(hl), hl + BOX_L); temporal.mover(g, moveLo[n], moveHi[n]); n++; } };
+  const put = (g, hw, hl) => {
+    if (n >= 4 || !g?.visible || !world) return;
+    moveLo[n].set(-hw - BOX_W, -0.35, -hl - BOX_L); moveHi[n].set(hw + BOX_W, boxTop(hl), hl + BOX_L);
+    roadUnder(moveRoad[n], g, hw, hl);
+    temporal.mover(g, moveLo[n], moveHi[n], moveRoad[n]); n++;
+  };
   if (model && car) { put(model.group, car.halfWid, car.halfLen); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L); }
   if (!mp) return;
   moverCars.length = 0;

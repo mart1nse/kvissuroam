@@ -2385,6 +2385,13 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   evening, at Ahvenisto: "they trail behind the car in a patchy way"): a tyre's foot is as far off as the road that comes out from behind it, so
   no rule of distances told them apart, and its shade stayed behind as pairs of dark squares, the car's outline faint round them.
   A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
+  And what lies on the road is the road's however a car leans (24 Dec 2026; he, of a Murciélago at 83 km/h in a Toomemägi bend: "Stepped shadows on
+  higher speeds"): a car's box leans with it and held a strip of the road, which was moved along with the car and stayed behind as darker patches
+  with straight edges, one a frame's way long. The road under each car is a plane of its own now (`roadUnder` in `src/main.js`, `uCarRoad`). And
+  the car's soft shade stayed on tarmac for some frames, a step for each, because its stones differ as much as a soft shade does and what bounds the
+  kept picture let it through: round a car that drives the kept picture is brought to the mean it has now first (`shadeBy` in `src/temporal.js`). So a new
+  light or shade that goes along with something over the ground wants its place in `shadeBy`. To judge such a thing: the drive's last frame
+  beside the same moment held still for some 14 frames, both blurred a little and their contrast drawn out.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
   Each tyre has a dark foot of its own in it (Martin, 23 Dec 2026, of the M3 at Ahvenisto: "the tire looks as if it is somewhat in the

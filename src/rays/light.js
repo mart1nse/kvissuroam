@@ -117,7 +117,7 @@ void main() {
 }
 `;
 const projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), eyeWas = new THREE.Vector3(), eye = new THREE.Vector3();
-let had = false, no = 0;
+let had = false, shone = false, no = 0;
 export const RAYS_KEPT = {
   frag: RAYS_KEEP,
   uniforms: { tRaw: { value: null }, tWas: { value: null }, uRayWas: { value: new THREE.Matrix4() }, uRayTan: RAYS.uRayTan, uRayKeep: { value: new THREE.Vector4(0, 0.1, 0.3, 0) }, uRaySeed: { value: 0 } },
@@ -126,8 +126,9 @@ export const RAYS_KEPT = {
   // before the light of a frame is worked out: the camera it was drawn with (aside: each frame is drawn a fraction of a pixel aside; rough: the kept
   // pictures have eight bits a colour)
   next(camera, aside, rough) {
-    const u = RAYS_KEPT.uniforms;
-    no = (no + 1) % 4096;
+    const u = RAYS_KEPT.uniforms, shines = RAYS.uRayK.value.x > 0;
+    if (shines !== shone) had = false;      // (the rays switched on or off are so at once)
+    shone = shines; no = (no + 1) % 4096;
     eye.setFromMatrixPosition(camera.matrixWorld);
     // (multiplied out here in full numbers, thousands of metres from the map's middle)
     u.uRayWas.value.multiplyMatrices(viewWas, camera.matrixWorld).premultiply(projWas);

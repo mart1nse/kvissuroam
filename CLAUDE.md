@@ -1212,6 +1212,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   were soft blotches of a hand's width. The gravel's picture is a pile of three now (`sampler2DArray`: gravel, stones, wear; read it by `GRAVEL_READ` and
   `GRIT_READ`), so no sampler more, and three reads stand for six of the sheet's. Each stone has its own grey and leans its own way: the low sun lights them one by
   one, the road's thin mirror and the sun's streak lie on their tops. Each read goes to its mean before its marks are under a pixel.
+  And the shine lies on them (`glint` in `src/world/asphalt.js`, `GLINT` in `src/world/terrain.js`; `?glint=0`; Martin, 24 Dec 2026, of the sun's glow on the road beside
+  a photo of a wet street: "uses also a similar small-stoney structure, so it has some darker small bits in it between the stones"): the sun's streak and the glow at its
+  mirror point, both smooth past some 6 m where a stone is under a pixel. A glint is far brighter than what lies round it, so the stones' picture is read at the size
+  that makes a stone about two pixels wherever it is seen, two sizes going over into one another: two reads, only where the glow is, no picture or program more. No dark spot in it is much wider
+  than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). A new light on the
+  tarmac is multiplied by `gShine` and leans by `gTip`, or it lies on it like a smooth sheet.
   And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
   old, red how light, and a place that knows better paints the same with `vectors.toneOver`. A circuit keeps its own tone but for a stretch or two (Audru, KART); Ahvenisto
@@ -2053,12 +2059,17 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
-  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, lenses, jellyfish, mares' tails, mother of pearl; and in the
-  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is eight
-  figures of its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, jellyfish, mares' tails, mother of pearl; and in the
+  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is a
+  figure each in its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  No smooth saucers one over another: the lens clouds went the same evening (he, with a picture: "lets remove this kind of clouds in general"), and no style has the supercell.
+  And before northern lights what nothing lights is a black blot (he, of the scraps at the treetops: "whats the dark clouds in the pic? ... more light/white clouds seem to
+  fit here better"): those are pale in such a style, the third figure of its `fxD`.
 - The trees (`src/trees/`): ten kinds, their leaves lit by Blender, their crowns grown twig by twig; a map says the kind with 16 + its number in the tree's
   record (`src/trees/kinds.js`), else the tree's own place picks one. How much of the sun reaches each corner is in the shape for five ways of the sun: no
   shadow is read for a crown. Near and far form share the lines of `light.js`, so a change of a tree's colour goes there, never into one of them.
+  A map square's far trees are one piece whatever their kinds (`oneFar`: a kind's views are a layer of one pile of pictures, its colours a row of one list,
+  the kind a byte of the copy: `PK_KINDS` in `src/world/packcopies.js`): a phone's frame at Ahvenisto 269 pieces to 213, the same picture. A new kind is a layer there.
 - A tree's shadow is one sheet with eight pictures of the tree as the sun sees it, taken at the start, with the round flecks of sun in them (`shade.js`). The size of a
   fleck is the sun's own image from the crown's height: smaller ones are lost in the shadow's picture.
 - About half of the limes, birches, oaks and maples stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? ... nice shadows
@@ -2419,16 +2430,20 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 
 ## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
-and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Fourteen places in Helsinki and Vantaa, six in
+and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Twenty-four places in Helsinki and Vantaa, ten in
 Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the tools and the limits.
 - A place is a recipe, `tools/hel/blender/cars_<place>.py`, over `carlife.py` (stages, kiosks, neon, trailers, burnt rubber, chairs, cars): it writes the model, what a car
   meets of it and which cars park there (`src/world/{hel,hml}/{remaster,plan,meets}.json`). Never a mesh or a list in the game. After one changes: `tools/hel/cars.py tidy`
   or `tools/fin/cars.py` (the street cars keep clear of it) and its line in `tools/hel/marks-test.mjs` (`only=cars:`, `city=hameenlinna`).
 - The 17 legends (`src/cars/models/legends.js`: Datsun 100A, Escort Mk2, Saab 96 and 900, Volvo 240, AE86, Bel Air ...) are parked cars only: no badge or maker's name, plates that begin with a 0 as
   no real one does. Their far form is a file on computers too (`tools/bake/parked-lods.mjs` after a change), the whole one built only when the player is near.
+- The tuners, drifters and night garages (he, the same evening: "In addition to US stuff, what about tuner and performance and drift scene"): ten more in Helsinki and Vantaa, four in Hämeenlinna, on
+  `tunerlife.py`, with 13 tuned kinds of car (`tuned.js`: 200SX, RX-7, E36, Volvo 940, Supra ...), parked only. Vermo's car park and Malmi's runway are drift pads (`src/race/driftpads.js`): Rapla's lock
+  by place alone, no time taken. Another pad is an outline there and a line in `marks-test.mjs`.
 - Real places and events, invented signs: no club's logo, no person, nobody's address. Nothing solid within a lap or on a street's own lanes.
 - A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
-- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`.
+- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
+  `helpasila`, `helwest` and `hmltuner` the same way.
 
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and

@@ -19,6 +19,9 @@
 // line that follows, world places as well (a tree's own shade is a figure of its place). So a kind of material whose copies all
 // go this way costs no program more; a piece that casts shadows brings its own to the shadow pass. Not for copies that move.
 // `?packcopies=0`: the matrices.
+//
+// A material that says PK_KINDS in its defines draws copies of many kinds (the far trees of a map square, src/trees/views.js): they stand
+// upright, and the first figure of the lean is which kind a copy is, 0 to 255, `pkKind` in its program.
 import * as THREE from 'three';
 import { cardOnlyAttrs } from './cardonly.js';
 import { pastel, softList } from './pastel.js';
@@ -42,6 +45,7 @@ void pkPut() {
 #define modelMatrix pkOne
 #define modelViewMatrix viewMatrix
 `;
+const HEAD_KINDS = HEAD.replace('void pkPut', 'float pkKind;\nvoid pkPut').replace('vec2 u = (pkB.xy - 127.0) / 127.0;', 'pkKind = pkB.x; const vec2 u = vec2(0.0);');
 const twins = new WeakMap();
 // the material's twin that reads such copies: the same uniforms, pictures and lines
 export function packedMaterial(mat) {
@@ -52,7 +56,7 @@ export function packedMaterial(mat) {
   m.name = mat.name;
   m.onBeforeCompile = function (sh, r) {
     mat.onBeforeCompile.call(this, sh, r);
-    sh.vertexShader = HEAD + sh.vertexShader.replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() {\n  pkPut();');
+    sh.vertexShader = (mat.defines?.PK_KINDS ? HEAD_KINDS : HEAD) + sh.vertexShader.replace(/void\s+main\s*\(\s*\)\s*\{/, 'void main() {\n  pkPut();');
   };
   const key = mat.customProgramCacheKey;
   m.customProgramCacheKey = function () { return 'pk|' + key.call(mat); };
@@ -89,7 +93,7 @@ class Copies {
   // shadows: it casts them; own: its tints stay as they are where a place's paint goes pastel (src/world/pastel.js)
   mesh(geometry, material, { shadows = false, own = false } = {}) {
     if (pastel.on && !own) softList(this.a, this.n * FIG, FIG, 6);
-    const im = PACK ? this.packed(geometry, material) : this.plain(geometry, material);
+    const im = PACK || material.defines?.PK_KINDS ? this.packed(geometry, material) : this.plain(geometry, material);
     im.castShadow = shadows;
     if (shadows && PACK) im.customDepthMaterial = packedDepth(material);
     im.userData.copies = this.n;
@@ -112,7 +116,7 @@ class Copies {
     return im;
   }
   packed(geometry, material) {
-    const n = this.n, a = this.a;
+    const n = this.n, a = this.a, kinds = !!material.defines?.PK_KINDS;
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     let top = 0.0625, wide = 0;
@@ -133,7 +137,7 @@ class Copies {
     for (let i = 0; i < n; i++) {
       const o = i * FIG, p = i * 4, h = Math.min(1023, Math.max(0, Math.round((Math.log2(a[o + 5]) + 6) * HI))), high = h / HI - 6;
       A[p] = Math.floor((a[o] - mid[0]) / step); A[p + 1] = Math.round((a[o + 1] - mid[1]) / step); A[p + 2] = Math.floor((a[o + 2] - mid[2]) / step); A[p + 3] = h * 64 + Math.min(63, Math.max(0, Math.round(Math.log2(a[o + 11] / a[o + 4]) * 64) + 32)) - 32768;
-      B[p] = byte(127 + 127 * a[o + 9]); B[p + 1] = byte(127 + 127 * a[o + 10]); B[p + 2] = Math.round(a[o + 3] * turn) & 255; B[p + 3] = byte(128 + (Math.log2(a[o + 4]) - high) * WI);
+      B[p] = kinds ? a[o + 9] : byte(127 + 127 * a[o + 9]); B[p + 1] = byte(127 + 127 * a[o + 10]); B[p + 2] = Math.round(a[o + 3] * turn) & 255; B[p + 3] = byte(128 + (Math.log2(a[o + 4]) - high) * WI);
       const tier = Math.floor(a[o + 6] * 0.25);
       C[p] = byte(255 * Math.sqrt(Math.max(0, a[o + 6] - tier * 4) / most)); C[p + 1] = byte(255 * Math.sqrt(Math.max(0, a[o + 7]) / most)); C[p + 2] = byte(255 * Math.sqrt(Math.max(0, a[o + 8]) / most)); C[p + 3] = range * 16 + tier;
       const dx = a[o] - mid[0], dy = a[o + 1] - mid[1], dz = a[o + 2] - mid[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) + cr * Math.max(a[o + 4], a[o + 5], a[o + 11]);

@@ -16,6 +16,8 @@ const KINDS = new Set(['accord', 'audi200', 'bz4x', 'ceedsw', 'cgt', 'crv', 'eny
   'model3', 'modely', 'passat', 'rav4', 'rocket', 'w201', 'bus-tartu', 'bus-tallinn', 'bus-parnu',
   // (the legends of Finnish car culture, src/cars/models/legends)
   'datsun100a', 'volvo240', 'amazon', 'escort2', 'ae86', 'saab96', 'saab900', 'evo6', 'delta', 'belair', 'mustang', 'e30', 'w123', 'r32', 'kupla', 'lada', 'hiace',
+  // (its tuners and drifters)
+  's14', 's14d', 'e36', 'e36d', 'golf2', 'supra', 'civic', 'rx7', 'rx7d', 's2', 'v940', 'v940d', 'sierra',
   // (the old cars made in Riga, and the big saloon of those years: no apostrophe here, tools/bake/parked-lods.mjs reads this list)
   'raf977', 'raf2203', 'raf2203a', 'volga']);
 export const farKinds = () => [...KINDS];

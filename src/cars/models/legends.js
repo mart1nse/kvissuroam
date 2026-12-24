@@ -21,4 +21,18 @@ export const LEGENDS = {
   raf2203: () => import('./legends/raf2203.js').then((m) => m.buildRaf2203),
   raf2203a: () => import('./legends/raf2203.js').then((m) => m.buildRaf2203A),
   volga: () => import('./legends/volga.js').then((m) => m.buildVolga),
+  // the tuners and the drifters (./legends/tuned.js; the second of a pair with a d is the drift car)
+  s14: () => import('./legends/s14.js').then((m) => m.buildS14),
+  s14d: () => import('./legends/s14.js').then((m) => m.buildS14D),
+  e36: () => import('./legends/e36.js').then((m) => m.buildE36),
+  e36d: () => import('./legends/e36.js').then((m) => m.buildE36D),
+  golf2: () => import('./legends/golf2.js').then((m) => m.buildGolf2),
+  supra: () => import('./legends/supra.js').then((m) => m.buildSupra),
+  civic: () => import('./legends/civic.js').then((m) => m.buildCivic),
+  rx7: () => import('./legends/rx7.js').then((m) => m.buildRX7),
+  rx7d: () => import('./legends/rx7.js').then((m) => m.buildRX7D),
+  s2: () => import('./legends/s2.js').then((m) => m.buildS2),
+  v940: () => import('./legends/v940.js').then((m) => m.buildV940),
+  v940d: () => import('./legends/v940.js').then((m) => m.buildV940D),
+  sierra: () => import('./legends/sierra.js').then((m) => m.buildSierra),
 };

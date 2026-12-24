@@ -21,9 +21,13 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 export const kinds = () => [...read('src/world/parkedfar.js').match(/const KINDS = new Set\(\[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 export function printOf(kind) {
   const src = read('src/cars/models/index.js'), id = kind.replace(/^bus-.*/, 'bus');
-  // (a parked legend: its own file and the builder they all share, src/cars/models/legends)
-  const legend = read('src/cars/models/legends.js').match(new RegExp(`\\b${id}: \\(\\) => import\\('\\./legends/(\\w+)\\.js'\\)`))?.[1];
-  if (legend) return printed([read(`src/cars/models/legends/${legend}.js`), read('src/cars/models/legends/classic.js'), read('src/world/parkedbake.js')]);
+  // (a parked legend: its own file with whatever of that folder it is made out of, the builder they all share last; src/cars/models/legends)
+  const legend = read('src/cars/models/legends.js').match(new RegExp(`\\b${id}: \\(\\) => import\\('\\./legends/(\\w+\\.js)'`))?.[1];
+  if (legend) {
+    const dir = 'src/cars/models/legends', files = [legend];
+    for (const f of files) for (const m of read(`${dir}/${f}`).matchAll(/from '\.\/(\w+\.js)'/g)) if (!files.includes(m[1])) files.push(m[1]);
+    return printed([...files.filter((f) => f !== 'classic.js').map((f) => read(`${dir}/${f}`)), read(`${dir}/classic.js`), read('src/world/parkedbake.js')]);
+  }
   const build = src.match(new RegExp(`[{\\s]${id}: (build\\w+)`))?.[1];
   const file = build && src.match(new RegExp(`import \\{[^}]*\\b${build}\\b[^}]*\\} from '\\./([\\w]+\\.js)'`))?.[1];
   if (!file) return null;

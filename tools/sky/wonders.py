@@ -1,18 +1,19 @@
 """The great clouds of a page with the new sky (src/sky/greatclouds.js), the ones people stop for, out of clouds modelled as volumes:
 
-    python3 tools/sky/wonders.py [--draft] [--only lens,storm0] [--sheet out.png] [--pack]        (numpy, scipy, numba, pillow; some 15 minutes)
+    python3 tools/sky/wonders.py [--draft] [--only wave,storm0] [--sheet out.png] [--pack]        (numpy, scipy, numba, pillow; some 15 minutes)
 
 Martin, 24 Dec 2026: "research some of the most beautiful and stunning kinds of clouds and cloud formations and try to put them
 into the game (low medium high etc)". What each is, from the WMO's cloud atlas (https://cloudatlas.wmo.int):
 
     storm    cumulonimbus capillatus incus, a storm 12 km high with its anvil spread along the wind and mamma hanging under it
     mother   a supercell: the turning updraught as a pile of plates, a wall cloud under it, its tower and anvil over it
-    lens     altocumulus lenticularis, smooth lenses standing in the waves of the wind, one over another
     wave     fluctus: a layer's top rolled up into breaking waves where one wind slides over another (Kelvin and Helmholtz)
     roll     volutus: a long low roll of cloud turning about its own length
     jelly    altocumulus floccus virga: small heads whose snow falls out in long threads and dries up on the way
     mares    cirrus uncinus, mares' tails: hooks of falling ice drawn out by the wind
     nacre    a polar stratospheric cloud, mother of pearl, 20 km up (the game gives it its colours by how thick it is)
+
+(Lens clouds, smooth saucers one over another, were here for a day: Martin, the same evening: "lets remove this kind of clouds in general".)
 
 They are made as clouds.py's are: the light's way through the water is walked for the five ways the sun may stand from it. The
 threads of ice (mares, nacre) are so thin that light goes through them once: those are only laid out. Out: public/data/sky/great.bin
@@ -32,7 +33,7 @@ CELLS = {
     'mother0': dict(at=(0, 0, 1024, 512), up=9), 'mares0': dict(at=(1024, 0, 1024, 512)),
     'jelly0': dict(at=(0, 512, 512, 512), up=18), 'jelly1': dict(at=(512, 512, 512, 512), up=18),
     'mares1': dict(at=(1024, 512, 1024, 256)), 'wave0': dict(at=(1024, 768, 1024, 256), up=10),
-    **{f'lens{i}': dict(at=(512 * i, 1024, 512, 256), up=14) for i in range(4)},
+    # (y 1024 to 1280 is free: the lens clouds stood there)
     'storm0': dict(at=(0, 1280, 1024, 384), up=11), 'storm1': dict(at=(1024, 1280, 1024, 384), up=11),
     'roll0': dict(at=(0, 1664, 1024, 128), up=6), 'nacre0': dict(at=(1024, 1664, 1024, 128)),
 }
@@ -198,51 +199,6 @@ def mother(name, W, H, a, rng, seed):
     sd = grown(tower_balls(rng, [(0.05, 0, 1.13, 0.14), (-0.09, 0.05, 1.07, 0.12), (0.19, -0.03, 1.05, 0.11), (-0.70, 0.12, 0.60, 0.14), (-0.88, 0.04, 0.45, 0.12), (-1.04, 0.10, 0.33, 0.10), (-1.19, 0.05, 0.23, 0.07), (-1.32, 0.08, 0.18, 0.055)]), rng, f)
     # (the towers' feet stand in the plates)
     return mother_water(sd, f['x0'], f['y0'], f['z0'], f['cell'], f['ca'], f['sa'], seed), 130.0, f['cell']
-
-
-# ---- lenses (one unit half the widest)
-@njit(parallel=True, cache=True, fastmath=True)
-def lens_water(plates, nz, ny, nx, x0, y0, z0, cell, ca, sa, seed):
-    out = np.zeros((nz, ny, nx), np.float32)
-    for iz in prange(nz):
-        for iy in range(ny):
-            for ix in range(nx):
-                X, Y, Z = x0 + ix * cell, y0 + iy * cell, z0 + iz * cell
-                Yw, Zw = Y * ca + Z * sa, -Y * sa + Z * ca
-                # (the wind's waves bend the whole pile a little)
-                wx = fbm(X * 1.1, Yw * 2.0, Zw * 1.1, seed, 3) - 0.5; wy = fbm(X * 1.3 + 7, Yw * 1.0, Zw * 1.3, seed + 7, 3) - 0.5
-                x, y, z = X + 0.10 * wx, Yw + 0.045 * wy, Zw + 0.08 * wy
-                v = 0.0
-                for p in range(plates.shape[0]):
-                    px, py, rx, ry, rz = plates[p]
-                    q2 = ((x - px) / rx) ** 2 + (z / rz) ** 2
-                    if q2 > 1.35: continue
-                    q = math.sqrt(q2)
-                    # silk: lines round the lens, and the wind's own threads along its rim
-                    line = fbm(q * 9.0, 0.5, math.atan2(z / rz, (x - px) / rx) * 0.7, seed + 11 + p, 3) - 0.5
-                    thr = fbm(x * 3.0, y * 40, z * 5.0, seed + 12 + p, 4) - 0.5
-                    q += 0.05 * line + 0.05 * thr * sm(0.6, 1.0, q)
-                    if q >= 1: continue
-                    h = ry * (1 - q * q) ** 0.85
-                    hi, lo = py + h * (1 + 0.10 * line), py - 0.42 * h * (1 + 0.25 * line)
-                    e = 0.012 + 0.03 * sm(0.7, 1.0, q)
-                    a = sm(0.0, e, hi - y) * sm(0.0, e, y - lo) * (0.35 + 0.65 * sm(1.0, 0.72, q))
-                    if a > v: v = a
-                out[iz, iy, ix] = v
-    return out
-
-
-LENS = {
-    'lens0': [(0.00, 0.00, 0.98, 0.075, 0.62), (0.03, 0.125, 0.90, 0.085, 0.58), (0.00, 0.26, 0.74, 0.09, 0.50), (-0.04, 0.395, 0.50, 0.085, 0.36)],
-    'lens1': [(0.00, 0.06, 0.98, 0.20, 0.60), (0.07, 0.315, 0.62, 0.055, 0.42), (0.10, 0.405, 0.36, 0.045, 0.26)],
-    'lens2': [(-0.30, 0.10, 0.66, 0.115, 0.46), (-0.20, 0.275, 0.52, 0.07, 0.38), (0.46, -0.08, 0.50, 0.085, 0.38), (0.36, 0.39, 0.30, 0.045, 0.22)],
-    'lens3': [(0.0, -0.05, 0.66, 0.045, 0.48), (0.02, 0.03, 0.82, 0.05, 0.54), (0.03, 0.115, 0.95, 0.055, 0.58), (0.0, 0.205, 0.88, 0.06, 0.56), (-0.02, 0.30, 0.74, 0.06, 0.50), (-0.02, 0.395, 0.56, 0.06, 0.40), (0.0, 0.485, 0.34, 0.055, 0.26)],
-}
-
-
-def lens(name, W, H, a, rng, seed):
-    f = frame(W, H, 2.16, -0.33, 0.72, a)
-    return lens_water(np.array(LENS[name], float), f['nz'], H, W, f['x0'], f['y0'], f['z0'], f['cell'], f['ca'], f['sa'], seed), 15.0, f['cell']
 
 
 # ---- breaking waves: a layer's flat top carried round by a row of whirls (Stuart's cat's eyes), one wave 2 pi long
@@ -473,7 +429,7 @@ def make(name, c, draft=False, spp=None):
     T, Q = lights(h, sig * 2, G)
     im = trace(rho, T, Q, sig, G, H, W, 1.0, spp or (28 if draft else 110), 150, DIRS)
     A = 1 - np.exp(-sig * rho.sum(0))
-    for l in range(6): im[..., l] = calm(im[..., l], A, (0.8 if draft else 1.0) * (1.8 if kind in ('lens', 'wave', 'jelly') else 1.0))      # (the smooth ones have no grain at all)
+    for l in range(6): im[..., l] = calm(im[..., l], A, (0.8 if draft else 1.0) * (1.8 if kind in ('wave', 'jelly') else 1.0))      # (the smooth ones have no grain at all)
     print(f'{name}: {W}x{H}x{rho.shape[0]}, shape {t1 - t0:.0f} s, light {time.time() - t1:.0f} s, a cell {sig:.2f}', flush=True)
     return im[::-1], A[::-1]
 

@@ -1540,6 +1540,9 @@ if (HML) {
   // ROAD CAP that held it to a tenth off. The film grain's shape has a name of its own since, `filmg`: as `film` it had moved
   // the tarmac's mirror instead, whose name that was)
   LOOK_OPTS[2] += ',film:0.75,rough:1,patch:0.85,drycap:0,filmg:1,fringe:0.5,grain:0.016,halo:0.6,print:0.6,autumn:1.9,tsat:0.7';
+  // (its clouds as his own sliders had them, 24 Dec 2026, "use cloud settings from here for ahvenisto": the thin high ones whole and no heaps;
+  // which great clouds stand there is its sky's, AURORA in src/sky/styles.js)
+  if (NEW_SKY) LOOK_OPTS[2] += ',ccum:0,calto:1,ccir:1';
   LOOK_OPTS[3] = LOOK_OPTS[2] + ',curve:0.48,sat:0.84,green:0.06,vig:0.85,grain:0.006,dof:0.12,sunh:17,amber:0.24,dapple:0.42,carao:0.85,glow:0,mist:0,gmist:0';
   LOOK_OPTS[4] = LOOK_OPTS[3] + ',haze1:340,haze2:440';
 }

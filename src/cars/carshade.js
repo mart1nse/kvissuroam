@@ -203,7 +203,7 @@ export function createCarShade(scene, { phone = false } = {}) {
     }
     for (let i = 0; i < near.length; i++) {
       const b = near[i];
-      if (!b.g.visible) continue;
+      if (!b.g.visible || b.lift > 1.05) continue;   // (up on a garage's lift it shades no ground: its quad hung in the air, a dark line seen from beside it)
       const at0 = n;
       // (a parked car's ground is asked once where it stands, again only when it has been pushed)
       if (b.moving || b.shade === undefined || b.shadeX !== b.x || b.shadeZ !== b.z) {

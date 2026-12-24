@@ -13,6 +13,7 @@ const LOAD = {
   rapla: () => import('./cities/rapla.js'),
   hameenlinna: () => import('./cities/hameenlinna.js'),
   helsinki: () => import('./cities/helsinki.js'),
+  riga: () => import('./cities/riga.js'),
 };
 // (a file that did not come, on a bad line, is asked for once more; then the loading screen says so and offers TRY AGAIN.
 // The three browsers' words for it; anything else is the game's own error, which index.html looks after)

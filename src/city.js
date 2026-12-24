@@ -70,8 +70,12 @@ export const FIN_FLAG = RAPLA_FLAG && q.get('fin') === '1';
 // Helsinki. Under fin=1"): public/data/hel/, baked by tools/hel from the city's, the region's and the state's open data, its
 // own room 'helsinki', the Helsinki Thunder street circuit of 1997 (lap id 'toome', as every city's) and Vantaa's kart track
 // ('rx'). Behind the same ?fin=1: no other page lists it, counts it or can go there.
+// Riga, the seventh city and the first of Latvia (Martin, 24 Dec 2026: "lets broaden the map. Lets build Riga! New country and
+// new city. Lets put it under riga=1"): public/data/riga/, baked by tools/riga, its own room 'riga', the Biķernieki circuit as
+// its lap ('toome', as every city's). Behind a key of its own, ?riga=1: no other page lists it, counts it or can go there.
+export const RIGA_FLAG = RAPLA_FLAG && q.get('riga') === '1';
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
-export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : picked === 'hameenlinna' && FIN_FLAG ? 'hameenlinna' : picked === 'helsinki' && FIN_FLAG ? 'helsinki' : 'tartu';
+export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : picked === 'hameenlinna' && FIN_FLAG ? 'hameenlinna' : picked === 'helsinki' && FIN_FLAG ? 'helsinki' : picked === 'riga' && RIGA_FLAG ? 'riga' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
 // the city a change of city put there, and the ?tln=1 of the time before the launch, come off once this browser
 // remembers the city by itself, so www.linnaring.com is what shows, is shared and is bookmarked. A link with
@@ -93,6 +97,9 @@ export const PARNU = CITY === 'parnu';
 export const RAPLA = CITY === 'rapla';
 export const HML = CITY === 'hameenlinna';
 export const HEL = CITY === 'helsinki';
+export const RIGA = CITY === 'riga';
+// (a city made with all of it from its first day, so there is no older look of it to keep: tools/hel, tools/riga)
+export const BORN_NEW = HEL || RIGA;
 // A computer that cannot carry the richer look (below) gets the page as it was, unless its address asks for ?rich=1 (Martin, 19 Dec 2026: "some
 // older laptop user complains. was abel to play earlier, but now not": the browser's screen "has turned 3D graphics off
 // for this page"). An old card that the look's programs and pictures overrun stops for a moment, the browser takes the
@@ -136,8 +143,8 @@ export const PLAIN_WHY = (() => {
 // Rõngu then aswell"), Tallinn the same night ("launch tallinn new blendered look (under fin=1 until now) and
 // launch also the tapa extension!"); OPENED is what such a city has for every page, a weak computer's too: the town at the end of its road.
 const LAUNCHED = ['tartu', 'tallinn', 'parnu', 'rapla'];
-const OPENED = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' : FIN_FLAG;
-export const NEW_LOOK = OPENED && (FIN_FLAG || !PLAIN_WHY);
+const OPENED = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' : RIGA || FIN_FLAG;
+export const NEW_LOOK = OPENED && (RIGA || FIN_FLAG || !PLAIN_WHY);
 // Toomemägi's remaster and with it all of Tartu's, every Tartu page's since 24 Dec 2026 (Martin 22 Dec 2026: "create new
 // thread for non-live toomemägi improvements", of ChatGPT's plan in agents/from-chatgpt.md), free drive and timed laps
 // alike; ?toome=0 is the city as it was with the engine's new ideas kept, ?blender=0 all as it was. Visual only on the laps:
@@ -167,12 +174,15 @@ export const TLN_PREVIEW = TALLINN && NEW_LOOK;
 export const HOUSE_SQUARES = { has: RAPLA ? outOfKart : () => true };
 // Helsinki, new from its first day (tools/hel): every page of it has what the other cities got as a remaster. ?blender=0 the plain map
 export const HEL_PREVIEW = HEL && q.get('blender') !== '0';
-export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || HEL_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
+// Riga the same (tools/riga)
+export const RIGA_PREVIEW = RIGA && q.get('blender') !== '0';
+export const NEW_PREVIEW = HEL_PREVIEW || RIGA_PREVIEW;     // (either of the two)
+export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || NEW_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
 // (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
-export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || HEL_PREVIEW;
+export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || NEW_PREVIEW;
 // (a town with its gardens' fences and plants too, src/world/townfine.js)
 export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
-export const TOWN_DIR = PARNU || TALLINN || RAPLA || HEL ? 'town' : 'tartu';
+export const TOWN_DIR = PARNU || TALLINN || RAPLA || BORN_NEW ? 'town' : 'tartu';
 // (a city whose own base map says what every metre of its ground is: pavements, cover and green by the square, src/world/tln/{pave,cover,green}file.js)
 export const BASEMAP = TLN_PREVIEW || HEL_PREVIEW;
 // Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
@@ -183,7 +193,7 @@ export const CAR_SHADE = NEW_LOOK && q.get('undercar') !== '0';
 //   BUILT_UP    the picture built up over several frames (src/temporal.js; ?taa=0 the frame as before), the corner shade and the light
 //               between trees in it. A phone of a launched city has it only when asked (?taa=1, or ?fin=1): its card draws more for it, and
 //               nobody has driven it on a real phone yet
-export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || FIN_FLAG || q.get('taa') === '1');
+export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || RIGA || FIN_FLAG || q.get('taa') === '1');
 //   CALM_SHADOW the sun's kept shadow drawn a share a frame, and phones' kept too (src/shadowcache.js; ?calmshadow=0 as before)
 export const CALM_SHADOW = NEW_LOOK && q.get('calmshadow') !== '0';
 //   GROUND_FEET shade, earth and long grass where things meet the ground (src/world/feet.js; ?feet=0 without)
@@ -204,7 +214,7 @@ export const SQUARE_WORKER = NEW_LOOK && q.get('bgsquares') !== '0';
 // cannot carry the look (PLAIN_WHY above, as Tartu's and Tallinn's) gets the plain page there too, unless ?rich=1.
 // Pärnu's the same since 20 Dec 2026 (Martin: "launch rich look to pärnu"): every Pärnu page has it, ?rich=0 without, a
 // weak computer plain.
-export const RICH_LOOK = (RAPLA || PARNU || HML || HEL) && q.get('rich') !== '0' && !PLAIN_WHY;
+export const RICH_LOOK = (RAPLA || PARNU || HML || BORN_NEW) && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_AUDRU = PARNU && RICH_LOOK;
 export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same
@@ -214,28 +224,29 @@ export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_TALLINN = TALLINN && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_TOWN = RICH_TARTU || RICH_TALLINN;
 // every city a page may be in or go to, in the order they are shown, and how each is written
-export const CITIES = FIN_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna', 'helsinki'] : RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
-export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA', helsinki: 'HELSINKI' };
-export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HML', helsinki: 'HELSINKI' };
-export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla', hameenlinna: 'Hämeenlinna', helsinki: 'Helsinki' };
+export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla', ...(FIN_FLAG ? ['hameenlinna', 'helsinki'] : []), ...(RIGA_FLAG ? ['riga'] : [])] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
+export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA', helsinki: 'HELSINKI', riga: 'RĪGA' };
+export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HML', helsinki: 'HELSINKI', riga: 'RĪGA' };
+export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla', hameenlinna: 'Hämeenlinna', helsinki: 'Helsinki', riga: 'Rīga' };
 export const CITY_NAME = NAMES[CITY];
 // each city's country (Martin 20 Dec 2026: "as we will have a country dimension to the game now"): Estonia unless it says
 // otherwise here. The garage's flags (src/race/trackpick.js) and the driving screen's city row (src/main.js) group by it.
-export const COUNTRY_OF = { hameenlinna: 'fi', helsinki: 'fi' };
+export const COUNTRY_OF = { hameenlinna: 'fi', helsinki: 'fi', riga: 'lv' };
 export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
 // The look built for Helsinki, tried in Finland's cities first (Martin, 24 Dec 2026: "photorealistic immersion, but still keepin a bit
 // of an artsy-film like touch"): the sky with real clouds at their real heights (src/sky/), and the trees grown leaf by leaf by their
-// kind (src/trees/). `?newlook=0` without either, `?newsky=0` and `?newtrees=0` without one of them.
+// kind (src/trees/). `?newlook=0` without either, `?newsky=0` and `?newtrees=0` without one of them. Riga has it from its
+// first day (Martin, the same day: "llight falling through the trees in a dramatic way ... hazyenss, fogginess, but not too drastic").
 // Estonia's cities have it with ?fin=1 alone (Martin, the same day: "under fin=1, coudl you put the new realistic and more seehtorugh trees
 // to estonian citys aswell? also replace the clouds with the new clouds ... lets use it then under fin=1 only for easy testing", and "sky
 // color remains the same in estonia"): there the clouds stand before the sky those cities have, its colour, its sun, its haze and
 // its light as they were (SKY_KEPT). Its code comes in a file of its own (src/cities/newlook.js), on such a page alone.
-export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || FIN_FLAG) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
+export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || FIN_FLAG) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
 export const NEW_SKY = FIN_LOOK && q.get('newsky') !== '0';
-export const SKY_KEPT = NEW_SKY && COUNTRY_OF[CITY] !== 'fi';
+export const SKY_KEPT = NEW_SKY && countryOf(CITY) === 'ee';
 export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';
-export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI' };
-const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/' };
+export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
+const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)
 // (on the dev server, ?mapdir=name reads public/data/name/ instead: a test copy of a map, such as one cut into
@@ -274,7 +285,7 @@ export function api(path) {
 export const OTHERS = CITIES.filter((c) => c !== CITY);
 export const OTHER = OTHERS[0];
 export function apiOf(city, path) { return city === 'tartu' ? path : `${path}${path.includes('?') ? '&' : '?'}city=${city}`; }
-export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu', rapla: 'kvissuroam.laps.rapla', hameenlinna: 'kvissuroam.laps.hameenlinna', helsinki: 'kvissuroam.laps.helsinki' };
+export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu', rapla: 'kvissuroam.laps.rapla', hameenlinna: 'kvissuroam.laps.hameenlinna', helsinki: 'kvissuroam.laps.helsinki', riga: 'kvissuroam.laps.riga' };
 // its map's first files, fetched quietly once it is picked in the garage, so the load after DRIVE has them at hand
 const fetched = new Set();
 export function fetchAhead(city) {

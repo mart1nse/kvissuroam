@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, HEL, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -84,7 +84,7 @@ const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85,
 // on the car parks. CALM_LAP says which: 'all' the Pirita-Kose lap's ground as the city's, 'dark' (Rapla's laps and Audru, whose
 // grass has its own colours) only what lies in the photo's shade. What is dark all round and no meadow's green is a wood's floor,
 // needles and moss in stretches, under the litter of WOOD. For the eye alone; `?calmlap=0` the photo as it was.
-const CALM_LAP = !PHOTO_CALM || !NEW_TREES || HML || HEL || TOOME_PREVIEW || (typeof location !== 'undefined' && /[?&]calmlap=0/.test(location.search)) ? '' : TLN_PREVIEW ? 'all' : 'dark';
+const CALM_LAP = !PHOTO_CALM || !NEW_TREES || HML || BORN_NEW || TOOME_PREVIEW || (typeof location !== 'undefined' && /[?&]calmlap=0/.test(location.search)) ? '' : TLN_PREVIEW ? 'all' : 'dark';
 // (how much of it at a point: what is laid beside the photo by its colours, a pavement's grass strip, asks this)
 export const calmAt = (x, z) => {
   if (!PHOTO_CALM) return 0;
@@ -635,7 +635,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     mat.userData.top = shader.uniforms.uTop;                 // (a tile that waits for its photo wears the far one, which may be changed for a sharper: farPhoto below)
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(GRIT ? { GRIT: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_STREET || HEL ? { ONE_TARMAC: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(FIN_EARTH ? { FIN_EARTH: '' } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}), ...(TREE_PIC ? { TREE_PIC: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(GRIT ? { GRIT: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}), ...(DRY_CAP ? { DRY_CAP: '' } : {}), ...(FIN_STREET ? { FIN_STREET: '' } : {}), ...(FIN_STREET || BORN_NEW ? { ONE_TARMAC: '' } : {}), ...(PHOTO_CALM ? { PHOTO_CALM: '' } : {}), ...(FIN_SWARD ? { FIN_SWARD: TOUCH ? 1 : 3 } : {}), ...(FIN_EARTH ? { FIN_EARTH: '' } : {}), ...(TLN_STONE ? { TLN_STONE: '' } : {}), ...(TOOME_FLOOR ? { TOOME_FLOOR: '' } : {}), ...(FEET_ON ? { FEET: '' } : {}), ...(TREE_PIC ? { TREE_PIC: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;' + (RICH && mask ? `\nuniform vec4 uCloudSh[${CLOUD_SH_N}];\nvarying float vCloud;` : ''))
@@ -663,7 +663,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         // (a tile that waits for its photo reads the far one by the world's place, uRect, with all the map's own lines on it)
         vec2 gPu = uRect.z > 0.0 ? vec2((vWxz.x - uRect.x) / uRect.z, 1.0 - (vWxz.y - uRect.y) / uRect.w) : gUv;
         vec4 gPh = texture2D(map, gPu);
-        if (gDeck > 0.5) gPh = ${HEL ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
+        if (gDeck > 0.5) gPh = ${BORN_NEW ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifndef TREE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
@@ -674,7 +674,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         #ifdef USE_MASK
           // (each read once: the lawns under PHOTO_CALM and the park floor ask the same place of the same two)
           vec4 rd = texture2D(uRoad, vSuv), mk = texture2D(uMask, vSuv);
-          ${HEL ? `// (Helsinki: a bridge's top is tarmac by itself. The square's pictures have what lies under it, or the water's
+          ${BORN_NEW ? `// (Helsinki: a bridge's top is tarmac by itself. The square's pictures have what lies under it, or the water's
           // green, and the tops read as lawn: Martin, 24 Dec 2026, "some helsinki bridges seem to have grass on top")
           if (gDeck > 0.5) { rd = vec4(1.0, 0.0, 0.0, 1.0); mk = vec4(1.0, 1.0, 0.0, 1.0); }` : ''}
         #endif
@@ -706,7 +706,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             ${COVER ? 'gl = mix(gl, 0.118 * pow(pl / 0.118, 0.22), kn);' : ''}
             vec3 hue = clamp(mix(pc / pl, vec3(1.0), cold), 0.4, 1.7);
             vec3 calm = gl * mix(hue, mix(vec3(1.03, 1.0, 0.95), vec3(0.876, 1.09, 0.487), gv), ${COVER ? '0.65 + 0.2 * kn' : '0.65'});
-            float off = offAt${HML || HEL ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML || HEL ? '' : '     // (pale sand and stone as they are: the beach)'}
+            float off = offAt${HML || BORN_NEW ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML || BORN_NEW ? '' : '     // (pale sand and stone as they are: the beach)'}
             ${CALM_LAP ? `if (lapAt > 0.0) {
               // (a wood's floor: dark all round, and not as green as a meadow in the shade)
               float mg = (pm.g - 0.5 * (pm.r + pm.b)) / ml, wf = ${CALM_LAP === 'all' ? '(1.0 - smoothstep(0.12, 0.18, ml)) * (1.0 - smoothstep(0.3, 0.42, mg))' : RPL_PREVIEW ? '(1.0 - smoothstep(0.11, 0.155, ml)) * (1.0 - smoothstep(0.38, 0.46, mg))' : '0.0'};
@@ -785,7 +785,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           if (gFar) rdS = texture2D(uRoad, suv, 0.7);
           else rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
-          ${HEL ? 'if (gDeck > 0.5) rdS = rd;' : ''}
+          ${BORN_NEW ? 'if (gDeck > 0.5) rdS = rd;' : ''}
           float road = smoothstep(0.4, 0.6, rdS.r);
           // (a red under the road's own, 0.3: a course's tarmac that the map leaves to the photo, the Audru rallycross's
           // link road from its gravel back to the circuit, src/world/prn/rallycross.js; no field or wood litter there)
@@ -807,7 +807,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec4 tn = vec4(0.72, 0.5, 0.0, 1.0);
           if (!gFar || paved > 0.0 || loose > 0.0) {
             tn = texture2D(uTone, suv);
-            ${HEL ? 'if (gDeck > 0.5) tn = vec4(0.72, 0.5, 0.0, 1.0);' : ''}
+            ${BORN_NEW ? 'if (gDeck > 0.5) tn = vec4(0.72, 0.5, 0.0, 1.0);' : ''}
             if (k <= 0.0${GRIT ? ' && loose > 0.0' : ''}) dB = texture2D(uDetail, vWxz * 0.11).r;
           }
           float stone = smoothstep(0.4, 0.6, tn.b) * road;
@@ -818,7 +818,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // itself, one that way and one the other, say what lies on either side: tarmac one way and gravel the other is a
             // gap between them, gravel towards the tarmac and grass the other way is outside a strip of gravel)
             float eTufG = 0.0, eSpill = 0.0, eTuft = 0.0, eLit = 0.0, eOnGrav = 0.0, eN = 0.0, eGap = 0.0, eOut = 0.0;
-            float eK = (1.0 - smoothstep(55.0, 95.0, dist))${HEL ? ' * (1.0 - gDeck)' : ''};
+            float eK = (1.0 - smoothstep(55.0, 95.0, dist))${BORN_NEW ? ' * (1.0 - gDeck)' : ''};
             if (eK > 0.0) {
               float eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))), eL1 = max(0.0, eLod - 1.0);
               vec4 rB = textureLod(uRoad, suv, eLod), rN = textureLod(uRoad, suv, eL1);
@@ -2159,7 +2159,7 @@ export function createTerrain(world, renderer, opts) {
   // A Finnish city's photos are 640 m wide, an Estonian centre's 160 or 320: a phone, which goes by how far a
   // tile's middle is (380 m, an older iPhone 300), stood on one near its corner, 452 m from its middle, and never asked for
   // it: pale coarse ground under the wheels in much of Helsinki (24 Dec 2026). What a tile is wider than 320 m comes off.
-  const wider = (HEL || HML) && rHi < 500 ? (ch) => Math.max(0, ch.half - 160) : () => 0;
+  const wider = (BORN_NEW || HML) && rHi < 500 ? (ch) => Math.max(0, ch.half - 160) : () => 0;
   // Under a place's own haze the sharp ground reaches as far as it is told apart from the far ground and no further
   // (Martin, 23 Dec 2026, of ten ideas for Rapla: "8", smaller ground photos): a computer fetched and held it to 560 m where
   // Rapla's haze ends at 380 and Tartu's at 330, more than half of all its tiles. `rSee` (m to a tile's nearest

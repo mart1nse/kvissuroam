@@ -4,13 +4,16 @@
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
-import { ATTACHED, DATA, TOWN_DATA } from '../city.js';
+import { ATTACHED, DATA, TARTU, TOWN_DATA, TOWN_GREEN } from '../city.js';
 import { townVectors, withTown } from './attached.js';
 import { askPave } from './tln/pavefile.js';
 import { askCover, mendSurfaces } from './tln/coverfile.js';
 import { packAreas } from './rings.js';
 import { COARSE_FILE, VEC_FILE, VEC_PACK, decodeCoarse, decodeVectors } from './vecpack.js';
 const BASE = DATA;              // (this city's map: src/city.js)
+// (eight squares round Kvissentali have hedges and fences of the map's own, half-metre lumps and boards: where Tartu's are measured and
+// Blender's, src/world/prn/yards.js, those stand there instead)
+const OLD_LOWS = !(TARTU && TOWN_GREEN);
 
 // A map file that stops coming is asked for again (Martin, 16 Dec 2026: "the initial game loading screen sometimes get
 // stuck with no progress"). A request can hang with no answer and no error (a connection gone quiet after the phone
@@ -421,9 +424,9 @@ export async function loadWorldData(onProgress = () => {}) {
       if (wallMoves.length) moveWalls(s, buf, o, nv);
       o += nv * 15;
       s.trees = new Float32Array(buf.slice(o, o + nt * 24)); o += nt * 24;
-      s.bushes = new Uint16Array(buf.slice(o, o + nb * 6)); o += nb * 6;      // ix, iz, height dm
+      s.bushes = new Uint16Array(OLD_LOWS ? buf.slice(o, o + nb * 6) : 0); o += nb * 6;      // ix, iz, height dm
       if (bushAdds.size) addBushesTo(s);
-      s.fences = new Uint16Array(buf.slice(o, o + nf * 6));                    // ix, iz, height dm | angle << 8
+      s.fences = new Uint16Array(OLD_LOWS ? buf.slice(o, o + nf * 6) : 0);                    // ix, iz, height dm | angle << 8
       let freed = 0;
       const done = function* () {
         const had = solids.slice(), rev = solidRev;

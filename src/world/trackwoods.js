@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { nearby, haze } from '../still.js';
-import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
+import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, HEL, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
@@ -35,6 +35,7 @@ import AUDRURX from '../race/audrurx.json';
 import DRAG from '../race/dragpath.json';
 import ERMLAND from '../race/ermland.json';
 import AHVENISTO from '../race/ahvenisto.json';
+import THUNDER from '../race/thunder.json';
 
 // each city's areas: the laps, and how far from a wood the litter goes over open ground. Tartu's drag strip has no wood
 // within 180 m: its area is the open field's litter alone (the mask's blue, near every lap; Martin, 17 Dec 2026: "ülenurma
@@ -59,7 +60,9 @@ const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], op
     : RICH_AUDRU ? [{ name: 'audru', laps: [AUDRU.pts, AUDRURX.pts], openNear: 30 }, ...spots('parnu')]
       : RAPLA && RICH_LOOK ? spots('rapla')
         // (Hämeenlinna's Ahvenisto circuit in its pine wood: the realism run of 21 Dec 2026)
-        : HML && RICH_LOOK ? [{ name: 'ahvenisto', laps: [AHVENISTO.pts], openNear: 30 }] : [];
+        : HML && RICH_LOOK ? [{ name: 'ahvenisto', laps: [AHVENISTO.pts], openNear: 30 }]
+          // (Helsinki: the floor along its street circuit, no plants on the course's verges; its parks have theirs from `driven`, below)
+          : HEL && RICH_LOOK ? [{ name: 'thunder', laps: [THUNDER.pts], openNear: 30, plants: false }] : [];
 export const TRACK_WOODS = AREAS.length > 0 && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -82,7 +85,7 @@ export async function loadTrackWoods(DATA, { phone = false, tight = false } = {}
 // the squares players drive most (tools/race/driven-mask.py from the live /stats heat map; Martin, 17 Dec 2026: "consult
 // the heatmap. check the most driven roads and at least make the edges of these roads get the nice grass?"): a picture
 // of a few KB the ground reads beside the nearest area's mask, the field's litter on their grass. Rapla has no heat map.
-const DRIVEN = RICH_TALLINN || RICH_TARTU || RICH_AUDRU || (HML && RICH_LOOK);   // (Hämeenlinna: its whole map, no heat map yet)
+const DRIVEN = RICH_TALLINN || RICH_TARTU || RICH_AUDRU || ((HML || HEL) && RICH_LOOK);   // (Hämeenlinna and Helsinki: the whole map, no heat map yet)
 async function loadDriven(DATA) {
   const [img, meta] = await Promise.all([
     new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${DATA}driven.png`; }),

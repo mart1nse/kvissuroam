@@ -18,6 +18,10 @@ export const DRIVES = [
   ['the station\'s clock tower stops it', -142, 9762, -175, 9762, { stop: 25 }],
   ['between the rows of the station\'s glass roof', -219, 9540, -219, 9700, { over: 1 }],
   ['the station\'s east office steps', -140, 9685.3, -156.6, 9685.3, { over: 1 }],
+  ['Uspenski\'s steps from the south', 782.5, 10106, 782.5, 10086, { over: 1 }],
+  ['Uspenski\'s bell tower stops it', 790, 10112, 797, 10098, { stop: 14 }],
+  ['Uspenski\'s west porch stops it', 783.5, 10091, 783.5, 10060, { stop: 20 }],
+  ['past Uspenski\'s west porch', 779, 10091, 779, 10060, { over: 1 }],
   ['round the station\'s west end', -290, 9820, -290, 9640, { over: 1 }],
 ];
 const only = arg('only', '');

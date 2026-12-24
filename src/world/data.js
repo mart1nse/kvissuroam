@@ -96,27 +96,45 @@ export function surfaceArea(outer, code) {
   for (const [x, z] of outer) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   strips.push({ outer, code, x0, x1, z0, z1 });
 }
-function within(q, x, z) {
-  let c = false;
-  for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
-    if ((q[i][1] > z) !== (q[j][1] > z) && x < ((q[j][0] - q[i][0]) * (z - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) c = !c;
-  }
-  return c;
-}
+// (Each piece of a strip looks only at the metres beside it, and an outline's crossings are worked out once a row: the whole
+// strip asked at every metre of its box was 30 ms in one go as a square with a long path came in by the Pirita-Kose lap, 24 Dec
+// 2026. The metres it changes are the same ones.)
+const crossings = [];
 function stampStrips(s, sn, sres) {
+  const S = s.S;
   for (const t of strips) {
     if (t.x1 < s.x0 || t.x0 > s.x1 || t.z1 < s.z0 || t.z0 > s.z1) continue;
     const c0 = Math.max(0, Math.floor((t.x0 - s.x0) / sres)), c1 = Math.min(sn - 1, Math.floor((t.x1 - s.x0) / sres));
     const r0 = Math.max(0, Math.floor((t.z0 - s.z0) / sres)), r1 = Math.min(sn - 1, Math.floor((t.z1 - s.z0) / sres));
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-      if (s.S[r * sn + c] === SURFACE.WATER) continue;
-      const x = s.x0 + (c + 0.5) * sres, z = s.z0 + (r + 0.5) * sres;
-      if (t.outer) { if (within(t.outer, x, z)) s.S[r * sn + c] = t.code; continue; }
-      for (let i = 0; i < t.pts.length - 1; i++) {
-        const a = t.pts[i], b = t.pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1];
-        const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-        if (Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) <= t.hw) { s.S[r * sn + c] = t.code; break; }
+    if (t.outer) { stampArea(s, t, c0, c1, r0, r1, sn, sres); continue; }
+    for (let i = 0; i < t.pts.length - 1; i++) {
+      const a = t.pts[i], b = t.pts[i + 1], ax = a[0], az = a[1], dx = b[0] - ax, dz = b[1] - az, long = dx * dx + dz * dz || 1;
+      const ca = Math.max(c0, Math.floor((Math.min(ax, b[0]) - t.hw - s.x0) / sres) - 1), cb = Math.min(c1, Math.floor((Math.max(ax, b[0]) + t.hw - s.x0) / sres) + 1);
+      const ra = Math.max(r0, Math.floor((Math.min(az, b[1]) - t.hw - s.z0) / sres) - 1), rb = Math.min(r1, Math.floor((Math.max(az, b[1]) + t.hw - s.z0) / sres) + 1);
+      for (let r = ra; r <= rb; r++) for (let c = ca; c <= cb; c++) {
+        if (S[r * sn + c] === SURFACE.WATER) continue;
+        const x = s.x0 + (c + 0.5) * sres, z = s.z0 + (r + 0.5) * sres;
+        const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / long));
+        if (Math.hypot(x - ax - dx * k, z - az - dz * k) <= t.hw) S[r * sn + c] = t.code;
       }
+    }
+  }
+}
+function stampArea(s, t, c0, c1, r0, r1, sn, sres) {
+  const S = s.S, q = t.outer;
+  for (let r = r0; r <= r1; r++) {
+    const z = s.z0 + (r + 0.5) * sres;
+    let n = 0;
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+      if ((q[i][1] > z) !== (q[j][1] > z)) crossings[n++] = ((q[j][0] - q[i][0]) * (z - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0];
+    }
+    if (n === 0) continue;
+    for (let c = c0; c <= c1; c++) {
+      if (S[r * sn + c] === SURFACE.WATER) continue;
+      const x = s.x0 + (c + 0.5) * sres;
+      let inside = false;
+      for (let k = 0; k < n; k++) if (x < crossings[k]) inside = !inside;
+      if (inside) S[r * sn + c] = t.code;
     }
   }
 }

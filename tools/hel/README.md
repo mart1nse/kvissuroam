@@ -137,6 +137,34 @@ public sources; what a source does not say is made up and the recipe's head says
 | `cars_tori`, `cars_linna`, `cars_kantola` | Hämeenlinna: the truck weekend on the square, the drift cars' parade before the castle, the event park by the lake |
 | `cars_tiirio`, `cars_areena`, `cars_vanaja` | the service station by the motorway, the old-car show, the works where lorries were built |
 
+The same evening, he: "In addition to US stuff, what about tuner and performance and drift scene". Fourteen more, on `tunerlife.py` (`carlife.py` with barriers, clipping posts, a
+rolling road, a judges' scaffold, paddock tents, wheels, turbos and a car carrier):
+
+| recipe | the place |
+|---|---|
+| `cars_vermo` | the trotting track's car park, Finland's first gymkhana grid (May 2017): two mirrored courses side by side; a drift pad |
+| `cars_malmidrift` | the closed airfield, the drifting championship's third round (6 July 2018): the tandem course, judges, the sixteen best on a board; a drift pad |
+| `cars_halli7` | the back door of the exhibition centre's hall 7 on the evening the drift teams build their hall for the Easter show (2024, 2025) |
+| `cars_xtreme` | the ice hall's yard at the tuning show that closed the season (about 2007 to 2009) |
+| `cars_kimppa` | Tattarisuo: the garage hobbyists hire by the hour behind the workshops |
+| `cars_ohjelma` | a rolling road's evening by the railway, Kannelmäki |
+| `cars_tekno` | the fuel station of Ruskeasanta, where hundreds of the young come on weekend nights |
+| `cars_uutis` | the straight sixes' autumn meet in a parts house's yard, and two rows of garages let by the half hour |
+| `cars_tammisto` | the first Thursday of the rotary cars |
+| `cars_tuonti` | the yard of cars from Japan, Aviapolis (about 2022 to 2025) |
+| `cars_tolkki` | Hämeenlinna: a lane of night garages |
+| `cars_kaivo` | the gravel lot between two rounds of the centre about 1992, its cassette in neon |
+| `cars_pulleri` | the tuners' side of the season's last show |
+| `cars_leiri` | the drivers' camp at the European championship's round, by the event park |
+
+- Still going on of these: the drift hall, the shared and the night garages, the rolling road, the techno station, the autumn meet, the first Thursday, the camp. History: Vermo, Malmi, the tuning show, the
+  import yard, the gravel lot. What a drift course looked like is not told anywhere, so both are laid out by hand; every name, number and prize on a sign is made up.
+- The tuned cars (13 kinds of the legends: 200SX, E36, RX-7 and Volvo 940 each as a street car and as a drift car, Supra, Civic, Golf 2, S2, Sierra; `tuned.js` has the cage, wings, wide arches and
+  wheels they share). A start number is never 14, 18, 88 or 1488. They stand among the cars of the castle, Heureka, Malmi, the Market Square and Kaivopuisto too.
+- A drift pad (`src/race/driftpads.js`): an outline on open tarmac inside which the wheels have Rapla's lock against a slide, as Vantaa's kart track has; past it the town's own within 15 m. By place alone,
+  nobody's time is taken there. `marks-test.mjs only=cars:` asks the lock on both and beside them.
+- A great hall the map takes for flats by its height: `L.S.house(...)` and then `L.S.houses[-1]['style'] = 2` (`src/world/scenery.js` has the styles), as `cars_halli7` does.
+- Light on uneven ground: `L.pool` goes from ring to ring and a swell of the ground cuts it (`cars_kaivo` lays its own over each swell); a car on a lift or a trailer says how high (`L.car(..., lift)`).
 - The places were checked against what is written of them (organisers' pages, Mobilisti's history of the cruising, news; 24 Dec 2026). Still going on: the Market Square, Heureka, Malmi's pre-party, Haltiala,
   the ring road station, Tattarisuo with its swap meet, the show in Messukeskus; Tiiriö, the square, the castle's evening and Pulleri in Hämeenlinna. History: Kantola (2018 and 2019), Ruoholahti and Lepakko (1982), Kaivopuisto, Nordis, Kyläsaari, the
   burger hut, Keimola (1966 to 1978), the lorry works (1945 to 1971). Weakest: the riders at Mutteri rest on forum posts, the burger hut on one article, and which street Kyläsaari's straight was is a guess.
@@ -148,7 +176,7 @@ public sources; what a source does not say is made up and the recipe's head says
   a pale stain on pale ground, keep it low.
 - A colour given as a function to `T.face` or `T.box` is asked in the recipe's own frame, not in the turned one.
 - The legends (`src/cars/models/legends/`, 17 kinds: Datsun 100A, Volvo 240 and Amazon, Saab 96 and 900, Escort Mk2, AE86, Evo 6, Delta, Bel Air, Mustang, E30, W123, R32, Beetle,
-  Lada, HiAce) only ever stand parked. Each is a file of its own that the car worker alone fetches; from afar it is `public/data/parked/<kind>.bin`, on a computer too, and it is built whole when the player
+  Lada, HiAce; and the 13 tuned ones) only ever stand parked. Each is a file of its own that the car worker alone fetches; from afar it is `public/data/parked/<kind>.bin`, on a computer too, and it is built whole when the player
   is near one. After a change: `node tools/bake/parked-lods.mjs <kind>`. `tools/car-viewer/index.html?car=<kind>` shows one.
 - One street car in eleven is such a car, or a quick one (`HERE_AND_THERE` in `src/world/parked.js`), in Hämeenlinna one in six of the car parks' cars (`tools/fin/cars.py`; none by the circuit).
 - After a new recipe or a moved car: `python3 tools/hel/cars.py tidy` (Helsinki), `python3 tools/fin/cars.py` (Hämeenlinna), or a street car stands in it.

@@ -13,14 +13,30 @@ import { TREE_LOOK } from '../world/realtrees.js';
 export const SUN = { value: new THREE.Vector3(0.4, 0.44, -0.8) };          // the way to the sun over the map
 // (the look's TREE CONTRAST, TREE COLOUR and TREES IN THE AIR; the first two are 0.6 and 0.8 on the towns' line, chosen for the
 // painted trees: these trees are right there, and the sliders go from it)
+export const lookOf = () => ({ uSunW: SUN, uCon: TREE_LOOK.uCon, uTSat: TREE_LOOK.uTSat, uTFit: TREE_LOOK.uTFit, uAir: TREE_LOOK.uAir, uAutumn: TREE_LOOK.uAutumn });
+const upOf = (kind) => kind.upper || [...kind.bark, 0.45];
 export const uniformsOf = (kind) => {
-  const v3 = (a) => ({ value: new THREE.Vector3(...a) }), up = kind.upper || [...kind.bark, 0.45];
+  const v3 = (a) => ({ value: new THREE.Vector3(...a) }), up = upOf(kind);
   return {
-    uSunW: SUN, uCon: TREE_LOOK.uCon, uTSat: TREE_LOOK.uTSat, uTFit: TREE_LOOK.uTFit, uAir: TREE_LOOK.uAir, uAutumn: TREE_LOOK.uAutumn,
+    ...lookOf(),
     uLeafA: v3(kind.leaf[0]), uLeafB: v3(kind.leaf[1]), uTurn: { value: new THREE.Vector4(...kind.turn[0], kind.turn[1]) },
     uBarkA: v3(kind.bark[0]), uBarkB: v3(kind.bark[1]), uUpA: { value: new THREE.Vector4(...up[0], up[2]) }, uUpB: v3(up[1]), uDots: v3(kind.dots), uThru: { value: kind.thru },
   };
 };
+// The same figures for many kinds in one drawing (the far views, views.js): a list, ROWS of four a kind, `full` with them. What stands in
+// the program for the uniforms is then a set of plain names, filled by `kindIs(k)` before the first of them is asked for.
+const ROWS = 7;
+export const figuresOf = (kinds) => new Float32Array(kinds.flatMap((k) => {
+  const up = upOf(k), d = k.dots;
+  return [...k.leaf[0], k.thru, ...k.leaf[1], k.full, ...k.turn[0], k.turn[1], ...k.bark[0], up[2], ...k.bark[1], d[0], ...up[0], d[1], ...up[1], d[2]];
+}));
+const KIND_UNIFORMS = 'uniform float uThru; uniform vec3 uLeafA; uniform vec3 uLeafB; uniform vec4 uTurn; uniform vec3 uBarkA; uniform vec3 uBarkB; uniform vec4 uUpA; uniform vec3 uUpB; uniform vec3 uDots;';
+const kindList = (n) => `uniform vec4 uKinds[${n * ROWS}]; float uThru; vec3 uLeafA, uLeafB, uBarkA, uBarkB, uUpB, uDots; vec4 uTurn, uUpA;
+  float fullOf(int k) { return uKinds[k * ${ROWS} + 1].w; }
+  void kindIs(int k) {
+    int o = k * ${ROWS}; vec4 a = uKinds[o], b = uKinds[o + 1], c = uKinds[o + 3], d = uKinds[o + 4], e = uKinds[o + 5], f = uKinds[o + 6];
+    uLeafA = a.rgb; uThru = a.w; uLeafB = b.rgb; uTurn = uKinds[o + 2]; uBarkA = c.rgb; uBarkB = d.rgb; uUpA = vec4(e.rgb, c.w); uUpB = f.rgb; uDots = vec3(d.w, e.w, f.w);
+  }`;
 export const LIGHT_VERT = `
   uniform vec3 uSunW;
   // how much of the sun reaches a corner: the five sides' roots in bytes (la: +x -x +z -z, up), the sun's way in the tree's frame
@@ -33,9 +49,10 @@ export const LIGHT_VERT = `
   float ownOf(vec3 root) { return fract(sin(dot(floor(root.xz * 4.0), vec2(127.1, 311.7))) * 43758.5453); }
   // and its cast of green: some yellower, some bluer, some a little darker (Hämeenlinna's woods were one green all through)
   vec3 castOf(float own) { float hue = fract(own * 7.31); return (0.80 + 0.34 * own) * mix(vec3(1.10, 1.0, 0.72), vec3(0.84, 0.98, 1.10), hue); }`;
-export const LIGHT_FRAG = `
-  uniform vec3 uSunW; uniform float uCon; uniform float uTSat; uniform float uTFit; uniform vec3 uAir; uniform float uAutumn; uniform float uThru;
-  uniform vec3 uLeafA; uniform vec3 uLeafB; uniform vec4 uTurn; uniform vec3 uBarkA; uniform vec3 uBarkB; uniform vec4 uUpA; uniform vec3 uUpB; uniform vec3 uDots;
+// (kinds: 0, one kind's figures as uniforms; else that many of them in a list)
+export const lightFrag = (kinds = 0) => `
+  uniform vec3 uSunW; uniform float uCon; uniform float uTSat; uniform float uTFit; uniform vec3 uAir; uniform float uAutumn;
+  ${kinds ? kindList(kinds) : KIND_UNIFORMS}
   float tLeaf, tSun, tSky, tLit;                 // (a leaf or wood; its share of the sun and of the sky; what the sun does to it)
   // tone: 0 to 0.12 wood, dark cracks to pale ridges; 0.2 to 0.8 leaves, old ones to young ones; over 0.9 berries. h: how high in the
   // tree (0 to 1), n: -1 to 1, a slow noise over the crown

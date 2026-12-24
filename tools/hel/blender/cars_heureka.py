@@ -95,16 +95,16 @@ for s in (0, 180): L.neoncar(L.T(5872.9, -3050.9, 215 + s), 0, 0.02, y + 5.12, 2
 
 # ---- the lot beside the road: two rows with their noses to the way between them, a trailer in two of the bays, bulbs from strip to strip
 W0, W1, E0, E1 = (5854.4, -3058.4), (5842.6, -3015.4), (5866.8, -3056.0), (5856.0, -3013.0)
-L.row(W0, W1, 2.7, 285.5, ['volvo240 #6b1a1c', 'e30 #e9e9e4', '', 'belair #2f9c9a', '', '', '', '', 'saab900 #0b0c0e', 'r32 ~3a3e44', '', 'mustang #16243f', 'e30 #1a1b1e'], 3)
-L.row(E0, E1, 2.7, 104, ['', 'mustang #8f1216', 'volvo240 ~9aa2aa', '', '', 'ae86 #f0f0ec', 'w201 black', '', 'm3 white', '', 'e30 #b01217', 'volvo240 #14233f', ''], 3)
+L.row(W0, W1, 2.7, 285.5, ['volvo240 #6b1a1c', 'e36 #e3ab12', '', 'belair #2f9c9a', '', '', '', '', 'saab900 #0b0c0e', 'r32 ~3a3e44', '', 'mustang #16243f', 'e30 #1a1b1e'], 3)
+L.row(E0, E1, 2.7, 104, ['', 'mustang #8f1216', 'volvo240 ~9aa2aa', '', '', 'ae86 #f0f0ec', 'e36 #5a2f94', '', 'v940 #5a1418', '', 'e30 #b01217', 'volvo240 #14233f', ''], 3)
 L.under(5846.6 + 0.3, -3033.1, 105, VIOLET); L.under(5862.3, -3041.2, 105, CYAN)
 L.trailer(5849.4, -3042.6, 285, 'MAKKARA', 0xe9b9a4, 0xf6ecd8, PINK); L.picnic(5850.2, -3037.6, 200); L.rubbish(5852.6, -3046.4); L.aframe(5852.2, -3039.2, 300, [('KAHVI', 0.17, 0xf6e6c4), ('PULLA', 0.17, 0xf0b7c6), ('MAKKARA', 0.13, 0xbfe3dc)])
 for i, k in enumerate((('cruiser', 0x7d2f3a), ('cruiser', 0x26303f), ('naked', 0xd08a3a))): bike(L, 5863.8 - 0.35 * i, -3047.6 + 1.25 * i, 196 + 4 * i, k[1], k[0], lamp=i == 0)
 L.lights([(5849.6, -3053.0), (5867.0, -3045.4), (5845.4, -3037.4), (5862.8, -3029.6), (5841.0, -3021.4), (5858.0, -3012.6)], 5.6, 0.8, step=0.85, glow=0.12)
 
 # ---- the lane by the railway: the quiet end, old ones nose to nose
-L.row((5786.6, -3078.0), (5775.0, -3034.0), 2.7, 285, [''] * 7 + ['kupla #86b596', 'belair #7fa9c4', '', 'saab900 #5a0a10', 'w201 white', '', 'volvo240 #e6e4dc'], 3)
-L.row((5798.6, -3074.6), (5786.6, -3031.6), 2.7, 105, [''] * 5 + ['kupla #8a1c1c', 'mustang #17402a', '', 'ae86 #b3191b', 'saab900 ~4a4d50', 'e30 ~b9bdc1'], 3)
+L.row((5786.6, -3078.0), (5775.0, -3034.0), 2.7, 285, [''] * 7 + ['s14 ~a01c2a', 'belair #7fa9c4', '', 'saab900 #5a0a10', 'v940 #f1f1ec', '', 'volvo240 #e6e4dc'], 3)
+L.row((5798.6, -3074.6), (5786.6, -3031.6), 2.7, 105, [''] * 5 + ['s14 ~2b4f8a', 'mustang #17402a', '', 'ae86 #b3191b', 'saab900 ~4a4d50', 'e30 ~b9bdc1'], 3)
 L.lights([(5797.6, -3063.4), (5776.2, -3056.4), (5795.4, -3049.0), (5773.0, -3040.8)], 5.2, 0.7, step=0.8)
 L.barrel(5787.4, -3036.6); L.pallets(5789.7, -3037.6, 104, 4, cushion=0xb86f86); L.chair(5788.6, -3034.8, 142, 0x5f9ea8); L.chair(5786.9, -3034.4, 176, 0xd9a24a); L.cooler(5790.0, -3036.1, 104)
 L.done()

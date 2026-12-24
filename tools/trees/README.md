@@ -29,7 +29,8 @@ its kind grows is widened there.
         /tmp/bv/bin/pip install bpy==5.3.1 numpy scipy pillow
         /tmp/bv/bin/python tools/trees/build.py lime oak      # some two minutes a kind; --draft to look; --mesh the crowns alone
 
-In the game (`src/trees/`): `skin.js` and `light.js` the tree near the car; `views.js` its far form, 64 views taken as the page starts, two triangles; `shade.js` its shadow, eight pictures of it as the
+In the game (`src/trees/`): `skin.js` and `light.js` the tree near the car; `views.js` its far form, 64 views taken as the page starts, two triangles (a kind's views are a layer of one pile of
+pictures and its colours a row of one list, so a map square's far trees of all kinds are one drawing); `shade.js` its shadow, eight pictures of it as the
 sun sees it, with the round flecks a low sun throws through small gaps; `bushes.js` hedges, bushes and garden shrubs from the same leaves; `grain.js` leaves over a far view near by.
 An open form: a line `<kind>-open` in `crown.py` (`open` how far out its leaves start, `lobe` how big a clump is) and `open(id, file)` in `kinds.js`; `build.py` finds the kind's leaves by the name.
 A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`. `tools/leaflab.html` on the dev server shows them alone (`sp=13&cam=0,1.8,17,-3,8,0&back=1` an open oak against the sun, `fleck=` how much sun its shadow lets through).

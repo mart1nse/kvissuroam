@@ -3,6 +3,7 @@
 // outline and 25 m round it, run-offs, links and paddock with it, fading into the town's own over the next 30. By place alone, as Ahvenisto's.
 import VK from './vantaa.json';
 import { stadiumLock, zoneShare } from './ahvlock.js';
+import { padShare } from './driftpads.js';
 
 function outline(P) {
   const q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), left = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
@@ -10,4 +11,6 @@ function outline(P) {
   return [...half(q), ...half(q.reverse())];
 }
 export const kartShare = zoneShare(outline(VK.pts), 25, 30);
-export const kartLock = (world, town, area, rate) => stadiumLock(world, town, area, rate, kartShare);
+// (and the city's drift pads with it: driftpads.js)
+const share = (x, z) => Math.max(kartShare(x, z), padShare(x, z));
+export const kartLock = (world, town, area, rate) => stadiumLock(world, town, area, rate, share);

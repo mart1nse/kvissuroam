@@ -304,6 +304,11 @@ const tracker = () => {
     if (t) { tex -= sizes.get(t) || 0; const n = w * h * perPixel(fmt) * (levels > 1 ? 1.33 : 1); sizes.set(t, n); tex += n; note(); }
     return tS.apply(this, arguments);
   };
+  // (a pile of pictures: the stones of the ground, the far trees' views; every layer of it counts. Not counted before 24 Dec 2026)
+  const tI3 = P.texImage3D, tS3 = P.texStorage3D;
+  const pile = function (gl, target, n) { const t = gl.getParameter(target === gl.TEXTURE_3D ? gl.TEXTURE_BINDING_3D : gl.TEXTURE_BINDING_2D_ARRAY); if (t) { tex -= sizes.get(t) || 0; sizes.set(t, n); tex += n; note(); } };
+  P.texImage3D = function (target, level, fmt, w, h, d) { if (level === 0) pile(this, target, w * h * d * 4 * 1.33); return tI3.apply(this, arguments); };
+  P.texStorage3D = function (target, levels, fmt, w, h, d) { pile(this, target, w * h * d * perPixel(fmt) * (levels > 1 ? 1.33 : 1)); return tS3.apply(this, arguments); };
   P.bufferData = function (target, data) {
     const b = this.getParameter(target === this.ELEMENT_ARRAY_BUFFER ? this.ELEMENT_ARRAY_BUFFER_BINDING : this.ARRAY_BUFFER_BINDING);
     const n = typeof data === 'number' ? data : data?.byteLength || 0;

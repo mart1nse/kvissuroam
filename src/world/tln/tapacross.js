@@ -1,4 +1,4 @@
-// Tapa's autocross track (a Tallinn page with ?fin=1, src/city.js TAPA; Martin 23 Dec 2026: "recreate the 2023 autokross
+// Tapa's autocross track (a Tallinn page with the town joined to its map, src/city.js TAPA; Martin 23 Dec 2026: "recreate the 2023 autokross
 // tapa etapp track, its layout, the look and feel of the whole track with all the details ... and modeled in blender ... do
 // not add people"). The ground itself (its real heights, the clay, the banks, what a wheel is on) is in the map's squares
 // (tools/tapa/cross/); here is what stands on it.

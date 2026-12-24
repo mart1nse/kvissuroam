@@ -34,6 +34,6 @@ any building is for, nothing of its bunkers, gates, fences or guarding, no other
 photographs. The vehicles on its yards are plain kinds without make or badge (`blender/army.py`), and where they stand is a rule and a lot
 (`python3 tools/tapa/yards.py`), not any photograph.
 
-Checks: `node tools/attach/files-test.mjs city=tallinn town=tapa`; `node tools/attach/shots.mjs <dir> "q=city=tallinn&fin=1" name:x,z,bearing`;
-`freeze-profile.cjs route=tapa` (7.3 km) and `route=tapayards` with `q=city=tallinn&fin=1`, plain and `touch`; `phone-lap-memory.cjs track=tapa`;
+Checks: `node tools/attach/files-test.mjs city=tallinn town=tapa`; `node tools/attach/shots.mjs <dir> "q=city=tallinn" name:x,z,bearing`;
+`freeze-profile.cjs route=tapa` (7.3 km) and `route=tapayards` with `q=city=tallinn`, plain and `touch`; `phone-lap-memory.cjs track=tapa`;
 `node tools/tln-parity.mjs` where a file Tallinn shares was touched. His pictures and all street photographs stay out of the repository.

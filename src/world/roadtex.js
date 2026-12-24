@@ -7,7 +7,7 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { HML, TLN_PREVIEW } from '../city.js';
+import { BASEMAP, HML } from '../city.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
 import { OTHER, LOOSE, EARTH, STONES, HANDS, FLOOR } from './tln/coverfile.js';
@@ -373,7 +373,7 @@ export function createRoadPainter(world, size) {
     for (const a of e.areas) { tctx.fillStyle = toneOf(a.c, a.t === 2); ring(tctx, a); tctx.fill('evenodd'); if (due(tctx)) yield; }
     for (const r of e.roads) {
       if (r.s === 2 || r.s === 3) continue;
-      if (TLN_PREVIEW && r.s === 1) { if (!s.pave) { laid(tctx, r, r.w + 2.5); if (due(tctx)) yield; } continue; }
+      if (BASEMAP && r.s === 1) { if (!s.pave) { laid(tctx, r, r.w + 2.5); if (due(tctx)) yield; } continue; }
       tctx.strokeStyle = r.tone || toneOf(r.c, r.s === 1);           // (tone: a road's own, 'rgb(lum, warm, fine)', src/world/tln/pirita.js)
       tctx.lineWidth = r.w + 2.5;
       line(tctx, r.pts);

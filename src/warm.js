@@ -487,8 +487,12 @@ export const warm = {
       const f0 = now();
       let n = 0, most = null, mostMs = 0;
       for (let px = 0; S.k < S.tex.length && px < 1.5e6 * k && (px === 0 || now() - f0 < 4 * k); S.k++) {
-        const t = S.tex[S.k];
-        px += (t.image.width || 0) * (t.image.height || 0);
+        const t = S.tex[S.k], next = (t.image.width || 0) * (t.image.height || 0);
+        // (and what a picture would bring over 1.7 megapixels, with what the queue sent in this frame, waits for the next one
+        // as long as frames come at 30 a second and more: hurried under DRIVE's bar the step is four times as big, and one
+        // frame of the Toomemägi lap had 2.9 megapixels, 24 Dec 2026)
+        if (px > 0 && k < 8 && jobs.sentPx + px + next > 1.7e6) break;
+        px += next;
         const s0 = now();
         try { send(t); } catch (err) { console.warn(err); }
         n++; if (now() - s0 >= mostMs) { mostMs = now() - s0; most = t; }

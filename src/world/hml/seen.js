@@ -213,16 +213,18 @@ export function* laySeen({ world, put, posts, phone, late }) {
   }
   for (const [m, side, d, up, , legs] of SIGNS) if (legs) { const [x, z] = at(m, side, d), [tx, tz] = at(m - 26, side, -3); put('boardlegs', x, z, Math.atan2(tx - x, tz - z), 0xffffff, 0, H(x, z) + up - 0.78); }
   // the banks: stones down them where they are bare, roots at their upper edge
-  STONES.forEach(([m0, m1, side, d0, d1, units, n], r) => {
+  for (let r = 0; r < STONES.length; r++) {
+    const [m0, m1, side, d0, d1, units, n] = STONES[r];
     for (let k = 0; k < n * K; k++) {
       const [x, z, fx, fz] = at(m0 + (m1 - m0) * (k + hash(k, r)) / (n * K), side, d0 + (d1 - d0) * hash(k, r + 20) ** 1.4), T = tip(x, z, 1.5);
       if (world.surfaceAt(x, z) === SURFACE.PAVED || Math.hypot(...T) > 1.6) continue;
-      put(units[k % units.length], x, z, Math.atan2(fx, fz) + (hash(k, r + 40) - 0.5) * 0.8, 0xffffff, 0, H(x, z) - 0.02, { s: 0.75 + 0.6 * hash(k, r + 60), tip: T });
+      put(units[k % units.length], x, z, Math.atan2(fx, fz) + (hash(k, r + 40) - 0.5) * 0.8, 0xffffff, 0, H(x, z) - 0.02, { s: 0.75 + 0.6 * hash(k, r + 60), on: H });
+      if (late()) yield;
     }
-  });
+  }
   yield;
   if (!phone) for (const [m0, m1, side, d, n] of ROOTS) for (let k = 0; k < n; k++) {
     const m = m0 + (m1 - m0) * (k + 0.8 * hash(k, m0)) / n, [x, z, fx, fz] = at(m, side, d);
-    put('roots', x, z, Math.atan2(fx, fz), 0xffffff, 0, H(x, z), { s: 0.9 + 0.4 * hash(k, d) });
+    put('roots', x, z, Math.atan2(fx, fz), 0xffffff, 0, H(x, z), { s: 0.9 + 0.4 * hash(k, d), on: H });
   }
 }

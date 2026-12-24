@@ -2,7 +2,8 @@
 
 A town too far for the city's map is set down where the city's own highway ended: moved by whole metres, never turned, joined where the
 two pieces of highway have the same bearing, so one drives straight in (Rõngu on Tartu's map, 23 Dec 2026; Martin: "it can
-essentially just be dropped in the tartu map right next to tartu"). Hidden: only a page with `?fin=1` has it (`ATTACHED` in `src/city.js`).
+essentially just be dropped in the tartu map right next to tartu"). A page has it with its city's new look (`ATTACHED` in `src/city.js`):
+Rõngu and Tapa everybody since 24 Dec 2026.
 
 `<town>.json` says it all (its fields: `town.py`). `SRC` holds the Land Board's downloads and what these tools make of them, `WORK` the bake;
 neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` before it. Rõngu: about 15 minutes with the downloads.
@@ -27,10 +28,17 @@ neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` be
 10. `highways.py <town> look OUT`, then `highways.py <town> write` (its head has every field of `<town>-highways.json`): the highways as wide as their
    tarmac is and with their own paint, read off the photo straightened along them, for the national map counts gravel shoulders and bus bays
    as road and the game painted four lanes on two. After 5 and 9, and again after either was run again; a second run changes nothing.
+    Then `street.py <town> [poles.json]`: the survey's lamps, signs and benches (Mapillary's: 2 to 10 m off, many twice) moved to the laser flight's own posts,
+    those at nothing left out; where street pictures show every one of them, a list by hand (`tools/<town>/street.json`: `parts` a ring and all that stands in it,
+    `not` and `zebras` crossings the register has wrong, `clear` where no bar is painted). It keeps `posts.json` and the survey's own list beside that, so it
+    can run again. Then `zebras.py <town>`, for `highways.py write` drops all paint. Always in this order: highways, street, zebras.
 11. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front, KEVILI's grain terminal; `src/world/rongu/marks.js`).
     Whole houses after somebody's own pictures: `homes.py` beside it is the kit (walls of boards, bricks and plaster laid round their windows, casements,
     roofs, gutters, chimneys, steps, fences), `places.py` the houses round Vahe tn 8, `centre.py` the community centre with its clock, the market's stalls and flags,
-    `highway.py` the houses along the highway. Each file: `cd tools/rongu/blender; <Blender's python> <script>.py --file <name>` (5 to 20 s), its ground in
+    `highway.py` the guesthouse on the highway, `pagar.py` Rõngu Pagar with its shop and hall and Terminal, `pilli.py` the bent house of brick with the
+    instrument museum and the green houses beside it, `park.py` the junction's kerbed islands (their outlines: `src/world/rongu/park.json`, which the wheels
+    feel too), its boards, the baskets and flags on its lamps and the monument (their letters are open fonts: `FONTS=<folder>`). A house longer than 30 m is cut in units (`split`: a
+    unit's corners reach 16 m from its middle). A map house's outline is its roof's at times: look where the laser's points stand on the wall itself. Each file: `cd tools/rongu/blender; <Blender's python> <script>.py --file <name>` (5 to 20 s), its ground in
     `ground.json` (`world.heightAt` every 2 m), a line in `MARKS` (`marks.js`), where the map's own houses are hidden and what a car meets is set.
     Gardens (hedges, fences, single plants, gravel drives, trees out and in) are lists in `src/world/rongu/gardens.js`.
 
@@ -38,4 +46,4 @@ The game reads the town's folder in `src/world/attached.js`, `data.js`, `terrain
 (`src/city.js`) and in `tools/vite-vectors.mjs` (the far ground's heights packed).
 
 Checks: `node tools/attach/files-test.mjs` (a page without the town asks for none of it), `node tools/attach/shots.mjs <dir> name:x,z,bearing`,
-`node tools/rongu/shots.mjs <dir>` (the town's views), `freeze-profile.cjs route=rongu q=fin=1&city=tartu`.
+`node tools/rongu/shots.mjs <dir>` (the town's views), `freeze-profile.cjs route=rongu q=city=tartu`.

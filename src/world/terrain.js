@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { ATTACHED, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -19,6 +19,7 @@ import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
 import { TREE_PIC, TREE_SHADE_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
+import { earthRelief } from './earthrelief.js';
 import { COVER } from './tln/coverfile.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
 import { BAND, FOOT_M, stretch, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
@@ -69,7 +70,7 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 // Tallinn's stone streets and squares behind ?fin=1 (Martin, 22 Dec 2026: "pavement: type"; street photos of Raekoja plats):
 // the ground's own setts in the granite's real shades, domed, with moss in their joints, and no flat grey where they are
 // too far to tell apart. Lines in the ground's one program, no picture.
-const TLN_STONE = RICH && TLN_PREVIEW;
+const TLN_STONE = RICH && BASEMAP;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 // (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town,
 // Rapla's, Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit
@@ -535,6 +536,8 @@ function gravelTexture() {
   };
   stones(1, 140);
   stones(2, 420);
+  // (and in the alpha bare earth seen close, on the page that reads it: earthrelief.js, FIN_EARTH below)
+  if (FIN_EARTH && !TAPA) { const e = earthRelief(n, [SUN.x, SUN.z]); for (let i = 0; i < e.length; i++) px[i * 4 + 3] = e[i]; }
   const t = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.generateMipmaps = true;
@@ -993,7 +996,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           #ifdef FIN_EARTH
             // (what the tile says lies here: bare ground, how stony, or a lawn; only round the lap)
-            float feE = 0.0, feS = 0.0;
+            float feE = 0.0, feS = 0.0, feV = 0.5;
             vec2 feQ = abs(vWxz - vec2(${EARTH_BOX[0]}, ${EARTH_BOX[1]})) - vec2(${EARTH_BOX[2]}, ${EARTH_BOX[3]});
             float feK = (1.0 - smoothstep(20.0, 45.0, max(feQ.x, feQ.y))) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             if (feK > 0.0) {
@@ -1035,11 +1038,22 @@ ${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
           #ifdef FIN_EARTH
             if (gNeed > 0.0 && feE > 0.0) {
-              // (bare ground: crumbs and small stones near the car, larger ones to a hundred metres, hardly any in soil)
+${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, larger ones to a hundred metres)
               float feB = 1.0 - smoothstep(70.0, 130.0, dist);
               vec4 feA = texture2D(uGravel, mat2(0.96, 0.28, -0.28, 0.96) * vWxz / 14.3 + 0.19), feC = texture2D(uGravel, vWxz.yx / 37.0 + 0.61);
               float feN = (0.72 + 0.56 * mix(0.5, gGrain, 1.0 - 0.6 * smoothstep(20.0, 60.0, dist))) * mix(1.0, gLit, k * (0.35 + 0.65 * feS));
-              feN *= mix(1.0, (feA.g / 0.5) * (0.1 + 1.8 * feA.r), feB * (0.5 + 0.45 * feS)) * mix(1.0, (feC.b / 0.5) * (0.1 + 1.8 * feC.r), feB * (0.45 + 0.3 * feS));
+              feN *= mix(1.0, (feA.g / 0.5) * (0.1 + 1.8 * feA.r), feB * (0.5 + 0.45 * feS)) * mix(1.0, (feC.b / 0.5) * (0.1 + 1.8 * feC.r), feB * (0.45 + 0.3 * feS));` : `              // (bare ground, each size of it read only where its dots are about a pixel, so nothing on the screen is a small
+              // picture drawn out (24 Dec 2026, Martin: "a bit more blurred in contrast to the sharper grassy parts"): grit,
+              // needles, roots and clods near the car (the two reads above, their alpha: earthrelief.js), lumps of a hand's
+              // size to some 60 m, of a head's size to 130; stones over it, the more the stonier, hardly any in soil. And in
+              // stretches of a few metres (feV) here crumbled, there trodden smooth with the wood's needles on it)
+              float feR = 1.0 - smoothstep(16.0, 46.0, dist), feM = smoothstep(4.0, 15.0, dist) * (1.0 - smoothstep(48.0, 90.0, dist)), feF = smoothstep(16.0, 50.0, dist) * (1.0 - smoothstep(90.0, 130.0, dist));
+              feV = smoothstep(0.3, 0.75, texture2D(uDetail, vWxz.yx * 0.0023 + 0.37).r * 2.0 - 1.0);
+              float feN = (0.86 + 0.28 * mix(0.5, gGrain, feR)) * mix(1.0, gLit, k * (0.35 + 0.65 * feS));
+              float feD = (mix(gA.a, gB.a, 0.4) / 0.5 - 1.0) * feR * mix(1.1, 1.7, feV);
+              if (feM > 0.0) { vec4 feA = texture2D(uGravel, mat2(0.96, 0.28, -0.28, 0.96) * vWxz / 5.3 + 0.19); feD += (feA.a / 0.5 * mix(1.0, feA.g / 0.5, 0.8 * feS) - 1.0) * feM * mix(0.4, 0.95, feV); }
+              if (feF > 0.0) { vec4 feC = texture2D(uGravel, mat2(0.6, -0.8, 0.8, 0.6) * vWxz / 15.7 + 0.61); feD += (feC.a / 0.5 * mix(1.0, feC.b / 0.5, 0.5 * feS) - 1.0) * feF * mix(0.7, 1.25, feV); }
+              feN *= max(0.3, 1.0 + feD);`}
               diffuseColor.rgb *= mix(1.0, clamp(feN, 0.3, 1.9), feE);
             }
           #endif
@@ -1135,7 +1149,7 @@ ${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
             #ifdef FIN_EARTH
               // (bare ground keeps its own look under the trees, a few needles on it, and no litter lies on a mown lawn)
-              wd *= (1.0 - ${TAPA ? '1.0' : '0.75'} * feE) * (0.25 + 0.75 * max(fWild, wm.r));
+              wd *= (1.0 - ${TAPA ? '1.0' : 'mix(0.3, 0.9, feV)'} * feE) * (0.25 + 0.75 * max(fWild, wm.r));
             #endif
             gLitter = min(1.0, wd);
             if (wd > 0.0) {

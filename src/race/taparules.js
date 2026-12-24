@@ -1,4 +1,4 @@
-// Tapa's autocross lap (Tallinn's page with ?fin=1, src/city.js TAPA; Martin 23 Dec 2026: "you will create a timed lap on the
+// Tapa's autocross lap (Tallinn's page with Tapa joined to its map, src/city.js TAPA; Martin 23 Dec 2026: "you will create a timed lap on the
 // autocross tracks ... our aim would be to recreate the 2023 autokross tapa etapp track, its layout"): the big outer ring of
 // clay, 1,415 m clockwise, its course src/race/tapacross.json (tools/tapa/cross/), its rules the Audru rallycross's
 // (src/race/rxrules.js: the lap from its own line, two checkpoints), but judged by the wheels (src/race/rxwheels.js; Martin 24

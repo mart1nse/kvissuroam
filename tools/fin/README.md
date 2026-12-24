@@ -24,6 +24,7 @@ In order, each a few seconds to four minutes:
     python3 tools/bake/under_decks.py public/data/hml             # the photo under the bridges, their tops (below)
     python3 tools/fin/ahvenisto-aprons.py                         # the stadium's tarmac drawn anew, none on a bank (below)
     python3 tools/fin/ahvenisto-drift.py                          # the drift layout, its tarmac in the map (last section)
+    python3 tools/fin/ahvenisto-drift-ground.py                   # and its ground, out of the 2026 scan alone (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     python3 tools/fin/ahvenisto-earth.py                          # the banks' bare earth and the mown strips (last section)
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
@@ -105,8 +106,9 @@ Raatihuoneenkatu from the town hall along the market square and west as the walk
 (`STONE_STREET`, `STONE_SQUARE` in `bake.py`): the sett look (`s` 1, area `t` 2), no lines, no zebras.
 
 ## The circuit's tall grass (21 Dec 2026)
-The lit tall grass of the look (`src/world/rpl/tallgrass.js`, as at Audru) along both edges of the lap, from just past the
-white line or a kerb's far side, only on the map's grass and where the photo is green, half the tufts a metre of Rapla's.
+The lit tall grass of the look (`src/world/rpl/tallgrass.js`) stood along both edges of the lap until 24 Dec 2026. The verge is mown, so
+its tufts were 3 cm high and showed as dark triangles beside the white line; the ground's own picture has the blades there now. The same
+file still makes the reeds round the pond, and the banks' plants (`plants.js`) take the ground's colours from the same picture.
 Its colours: `python3 tools/fin/ahvenisto-grass.py` writes `public/data/hml/ahvenisto-grass.jpg` (2 m a dot from the
 game's own ground photo, the tarmac, kerbs, grey paths and the crowns' deep shade filled from the grass beside them). Run
 it again after a new bake of the circuit's squares, a new lap or new kerbs.
@@ -376,6 +378,15 @@ of its zones, the National Land Survey's orthophoto of that summer (sheet M4131A
 - `python3 tools/fin/ahvenisto-drift.py` (after `ahvenisto-aprons.py`; a second run changes nothing) holds the points read off
   the photo and writes `src/world/hml/ahvenisto-drift.json`, the loop's tarmac in `vectors.json` and its surface in the
   squares. `--look out.jpg` (with FIN_SRC) draws them over the photo.
+- `python3 tools/fin/ahvenisto-drift-ground.py` (after it, with FIN_SRC; needs laspy; a second run changes nothing) lays the
+  2026 scan's own surface under the loop, the link and the hillside behind the west wall. The bake lays its ground through both
+  open scans at once, and the loop was rebuilt between them: 25 to 40 cm higher along the wall, 30 lower in the bend before it, so
+  the ground went up and down between an old point and a new one (Martin, 24 Dec 2026: "The drift track has some waves in
+  it"; up to 17 cm off a straight 6 m along the wall, 1.4 now). Now the tarmac lies within 3 cm of the scan's points, its slope and banking kept, and
+  no height within 1.5 m of the lap's edges is touched. The boards of the hillside stand on the flat terrace the scan shows, the
+  bank behind them at their top (`BOARDS` in `bank.js` is that tool's `FACE`). `track-woods.py ahvenisto` after it: the plants
+  have heights of their own. Anywhere else that was rebuilt between two scans
+  wants the same: look at the newest scan against the bake before a bump is believed.
 - `src/world/hml/drift.js` builds what the circuit has no kind for (the paint, the darker tarmac, the red and white barrier, the
   cone); its concrete walls are runs like the circuit's own (`by: 'drift'`). The rail that shut the loop (station 610 to 690
   of `ahvenisto-dress.py`) is gone.
@@ -411,8 +422,15 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   the tiles as `ahvenisto-photo.py` left them and refuses a second run; `--from <folder>` takes the tiles, overview.jpg and
   .kvs of before from there, `--dry <folder>` writes pictures only.
 - In the game the ground's program tells bare ground and lawns by the photo's colour (`FIN_EARTH` in `src/world/terrain.js`;
-  `?earth=0` without): crumbs and stones from the gravel picture at three sizes, no field litter on it, a short lawn. The plants keep off the lawn
-  (`plants.js`), the tall grass along the tarmac is shorter there.
+  `?earth=0` without): no field litter on bare ground, a short lawn, and the plants keep off the lawn (`plants.js`).
+- Bare ground seen close (24 Dec 2026; Martin: "perhaps add a bit of sharpness or elements to the new bare parts too? currently they are a
+  bit more blurred in contrast to the sharper grassy parts"): what blurred it was the gravel picture drawn out over 14 and 37 m under the
+  camera's nose. Now each size is read only where its dots are about a pixel, and near the car it is a relief of its own, `earthRelief` in
+  `src/world/earthrelief.js`: crumbs, grit, thin roots and needles lit from the sun's side, 256 px over 2.4 m in the gravel picture's
+  alpha, which nothing used (no picture, read or program more). Stretches of a few metres are crumbled, others trodden smooth with the
+  wood's needles on them. Tapa's clay keeps the look it had. The stones and pine roots of the cut banks (`scree`, `roots` in `life.py`)
+  are laid with `on: H`: each corner over its own piece of ground, where a leant unit sank at one end and floated at the other.
+  A stone is a block with its corners broken off (`shard`), with a grain of a centimetre or two near the camera (`alive` in `life.js`).
 - The rails: where the recordings have one and nowhere else, all of them blue and white; the wall of blocks at 1508 to 1568 m.
 - What stands beside them (`src/world/hml/seen.js`, by metres along the lap and side; units in `tools/fin/blender/life.py`):
   tyre walls wrapped in tarpaulin, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the

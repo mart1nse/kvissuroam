@@ -1,0 +1,28 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 587970,
+ "hash": "07bbd6ad84c5",
+ "triangles": {
+  "island0": 1791,
+  "island1": 2532,
+  "island2": 2091,
+  "island3": 1080,
+  "island4": 692,
+  "island5": 2772,
+  "gaps": 702,
+  "ways": 869,
+  "big": 742,
+  "named": 145,
+  "postsa": 216,
+  "postsb": 216,
+  "lampa": 784,
+  "lampb": 462,
+  "lampc": 322,
+  "lampd": 644,
+  "lampe": 462,
+  "lampf": 322,
+  "lampg": 280,
+  "monument": 4449
+ }
+}

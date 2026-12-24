@@ -1,11 +1,11 @@
-// What the ground of a Tallinn map square is made of, from the city's own base map (tools/tln/cover.py; behind ?fin=1, `?cover=0`
+// What the ground of a Tallinn map square is made of, from the city's own base map (tools/tln/cover.py; with TLN_PREVIEW, `?cover=0`
 // without): asked for with the square's streets (the same squares have both, data.js), kept on it (s.cover) while it is loaded. The metres whose surface the wheels feel otherwise
 // than the map had it are put right as the square comes in (data.js); the shapes of the lawns' gaps, the gravel and earth yards and
 // the yards of paving stones are painted into its road picture (src/world/roadtex.js). A square whose file does not come goes on
 // without it.
-import { DATA, TLN_PREVIEW } from '../../city.js';
+import { BASEMAP, DATA } from '../../city.js';
 
-export const COVER = TLN_PREVIEW && !(typeof location !== 'undefined' && /[?&]cover=0/.test(location.search));
+export const COVER = BASEMAP && !(typeof location !== 'undefined' && /[?&]cover=0/.test(location.search));
 export const OTHER = 0, LOOSE = 1, EARTH = 2, STONES = 3, HANDS = 4, FLOOR = 5;
 
 // a promise of { runs: Uint8Array (u16 to skip, u8 long, u8 surface), shapes: [{ kind, way, rings: [Int16Array of x, z in dm] }] } or null

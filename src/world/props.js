@@ -13,7 +13,7 @@ import { createHouseCells } from './housecells.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
-import { DATA, HML, RICH_LOOK, RICH_TOWN } from '../city.js';
+import { DATA, HEL, HML, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { createStreetForms } from './streetforms.js';
 import { fogBlack } from '../fogblack.js';
 import { addRay, rayCount, rayMesh } from './lightrays.js';
@@ -52,6 +52,8 @@ const TLIGHT_L = 58, TLIGHT_R = 59;
 // Hämeenlinna's streets (tools/fin/furniture.py, 22 Dec 2026): the wooden pole with a lamp on it that lights a street of
 // houses there, two letter boxes on a post and a row of five on a rail at the roadside, a pair of wheelie bins
 const WOODLAMP = 60, LETTERS = 61, LETTERROW = 62, WHEELIE = 63;
+// a flagpole, as every other Finnish yard has: white, 9 m, with a ball on top (tools/hel/furniture.py)
+const FLAGPOLE = 64;
 const isSign = (kind) => kind >= SIGN0 && kind < SIGN0 + FACES;
 
 function part(geo, hex) {
@@ -154,6 +156,7 @@ SOLID[IRONPOST] = [part(new THREE.CylinderGeometry(0.075, 0.1, 0.8, 8, 1, true).
   const bin = (x, z, lid) => [box(0.54, 0.86, 0.6, x, 0.5, z, 0x55565f), box(0.58, 0.07, 0.72, x, 0.965, z, lid), box(0.46, 0.05, 0.06, x, 0.93, z - 0.38, 0x3a3a43), box(0.52, 0.16, 0.12, x, 0.09, z - 0.26, 0x26262c)];
   SOLID[WHEELIE] = [...bin(-0.34, 0, 0x4f7060), ...bin(0.33, 0.04, 0x7b6a55)];
 }
+SOLID[FLAGPOLE] = [cyl(0.055, 9, 0, 4.5, 0, 0xf1efee, 7), part(new THREE.SphereGeometry(0.09, 7, 5).translate(0, 9.05, 0), 0xd9b45a), box(0.16, 0.5, 0.12, 0, 0.25, 0, 0x8d8f9c)];
 SOLID[STOOL] = [box(0.42, 0.04, 0.42, 0, 0.46, 0, 0x4c4858), part(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 6, 1, true).translate(0, 0.22, 0), 0x4c4858), box(0.3, 0.03, 0.3, 0, 0.015, 0, 0x4c4858)];
 const GLOW = {
   [LIGHT]: box(0.24, 0.05, 0.6, 0, 8.0, 1.75, 0xffe2a8),
@@ -198,6 +201,7 @@ const SHAFT = {
 // (low: parts fixed to the foot of the pole, which stay with the bottom piece when it snaps)
 SHAFT[PARKBIN] = { ...SHAFT[PARK], low: SOLID.BIN };
 for (const [k, r, h] of [[ROADLAMP, 0.105, 10], [CROSSLAMP, 0.105, 10], [ISLELAMP, 0.075, 6], [TWINLAMP, 0.105, 10]]) SHAFT[k] = { r, h, hex: GALV, sides: 8, top: SOLID[k].slice(1), glow: GLOW[k] };
+SHAFT[FLAGPOLE] = { r: 0.055, h: 9, hex: 0xf1efee, sides: 7, top: SOLID[FLAGPOLE].slice(1, 2), low: SOLID[FLAGPOLE].slice(2) };
 SHAFT[WOODLAMP] = { r: 0.13, h: 8.9, hex: 0x6b594d, sides: 7, top: SOLID[WOODLAMP].slice(1), glow: GLOW[WOODLAMP] };
 for (const k of [TLIGHT_L, TLIGHT_R]) SHAFT[k] = { r: 0.065, h: 3.9, hex: 0x9a9ea6, sides: 8, top: SOLID[k].slice(1) };
 const shaftOf = (kind) => (isSign(kind) ? SHAFT.sign : SHAFT[kind]);
@@ -219,7 +223,7 @@ function signAtlas() {
   const poly = (pts, fill) => { c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = fill; c.fill(); };
   const red = '#d6263c', blue = '#1f55b5', white = '#f4f2f0', yellow = '#f5c228';
   // (Finland: prohibitions, limits, yield and warnings on a yellow field, Hämeenlinna's pages)
-  const field = HML ? '#f3c63a' : white;
+  const field = HML || HEL ? '#f3c63a' : white;
   at(0); disc(44, red); disc(33, field); c.fillStyle = '#18161c'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('50', 0, 2);
   at(1); disc(44, red); disc(33, field); c.rotate(-0.78); c.fillStyle = red; c.fillRect(-36, -5, 72, 10);
   at(2); disc(44, red); c.fillStyle = white; c.fillRect(-30, -8, 60, 16);
@@ -265,7 +269,7 @@ function signAtlas() {
   poly([[-16, -32], [-4, -14], [-12, -14], [-12, 32], [-20, 32], [-20, -14], [-28, -14]], '#18161c');
   poly([[20, 32], [12, 32], [12, 4], [-2, -8], [-2, 0], [-10, -18], [10, -20], [4, -14], [20, 0]], '#18161c');
   // Hämeenlinna has no Estonian zone, hill or lane boards: those three columns are its 60, 70 and 80 km/h
-  if (HML) {
+  if (HML || HEL) {
     // the crossing: a walker on the white triangle over three bars of a zebra (Finland's E1)
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(7 * S, 0, S, S);
     at(7); c.fillStyle = blue; c.fillRect(-42, -42, 84, 84); poly([[0, -32], [34, 30], [-34, 30]], white);

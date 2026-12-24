@@ -2,7 +2,7 @@
 // 22 Dec 2026, Martin: "real life pavement, kerbs, with correct heights etc. do not change any kerbs in the track").
 // On a dev server (`npx vite --port 5198`), about a minute:
 //   node tools/tartu/walks-test.mjs [port=5198] [city=parnu|rapla|tapa]
-// - nothing of it within 40 m of the city's timed laps, and nothing at all without ?fin=1 or with the remaster's off switch;
+// - nothing of it within 40 m of the city's timed laps, and nothing at all on the page of before (?blender=0, or without ?fin=1 where a city's is hidden) or with the remaster's off switch;
 // - the ground stands up by the measured height behind a kerb, not on the street before it, and is a pavement to the wheels;
 // - what is drawn is what the wheels stand on;
 // - a car driven over kerbs of many streets comes up on the pavement and is neither thrown nor stopped.
@@ -14,11 +14,11 @@ const port = +(process.argv.find((a) => a.startsWith('port=')) || 'port=5198').s
 const CITY = (process.argv.find((a) => a.startsWith('city=')) || 'city=tartu').slice(5);
 // (its switch off; its laps; its file, or its folder of one a map square; where the drawing is compared: Karlova, the old
 // town, Annelinn and Tammelinn; the old town and Endla; Rapla's church and Jaama tn)
-const { OFF, PLAIN = '', laps, file, dir, DRAWN } = {
-  tartu: { OFF: 'toome=0', laps: ['track', 'raadi', 'dragpath'], dir: 'public/data/tartu/walks/', DRAWN: [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]] },
+const { OFF, PLAIN = '' /* a launched city's page of before, ?blender=0; none: the city still waits behind ?fin=1 */, laps, file, dir, DRAWN } = {
+  tartu: { OFF: 'toome=0', PLAIN: '&blender=0', laps: ['track', 'raadi', 'dragpath'], dir: 'public/data/tartu/walks/', DRAWN: [[2060, 3930], [1420, 2640], [3113, 3042], [404, 4896]] },
   parnu: { OFF: 'prnrev=0', PLAIN: '&blender=0', laps: ['audru', 'audrurx'], dir: 'public/data/prn/town/walks/', DRAWN: [[3230, 2160], [2790, 1870]] },
   rapla: { OFF: 'rplrev=0', PLAIN: '&blender=0', laps: ['rapla', 'raplasm'], file: 'public/data/rpl/town/walks.bin', DRAWN: [[-2765, 2100], [-440, 3640]] },
-  tapa: { OFF: 'tapa=0', laps: ['pirita'], dir: 'public/data/tln/town/walks/', DRAWN: [[15800, 2700], [15600, 2530]] },      // (the town at the end of Tallinn's road)
+  tapa: { OFF: 'tapa=0', PLAIN: '&blender=0', laps: ['pirita'], dir: 'public/data/tln/town/walks/', DRAWN: [[15800, 2700], [15600, 2530]] },      // (the town at the end of Tallinn's road)
 }[CITY];
 const root = new URL('../../', import.meta.url), lap = laps.flatMap((f) => JSON.parse(readFileSync(new URL(`src/race/${f}.json`, root))).pts);
 const files = (file ? [file] : readdirSync(new URL(dir, root)).filter((f) => f.endsWith('.bin')).map((f) => dir + f))
@@ -57,9 +57,10 @@ const open = async (q) => {
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   return p;
 };
-const [p, plain, off] = await Promise.all([open('&fin=1'), open(PLAIN), open(`&fin=1&${OFF}`)]);
+const ON = PLAIN ? '' : '&fin=1';
+const [p, plain, off] = await Promise.all([open(ON), open(PLAIN), open(`${ON}&${OFF}`)]);
 const flat = (pg) => pg.evaluate(async (l) => { let n = 0; for (const [x, z, nx, nz] of l) if (__game.world.kerbAt(x + nx, z + nz) > 0) n++; return [n, !!__game.walks()]; }, pick);
-for (const [pg, what] of [[plain, PLAIN ? `${PLAIN}, the city as it was before 23 Dec 2026` : 'the page as everybody has it'], [off, `&${OFF}`]]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); if (pg !== off) await pg.close(); }
+for (const [pg, what] of [[plain, PLAIN ? `${PLAIN}, the city as it was before its new look` : 'the page as everybody has it'], [off, `&${OFF}`]]) { const r = await flat(pg); say(r[0] === 0 && !r[1], `${what}: none of it`); if (pg !== off) await pg.close(); }
 const r = await p.evaluate(async ([pick, DRAWN]) => {
   const g = __game, W = g.world, wait = (ms) => new Promise((f) => setTimeout(f, ms)), raw = (x, z) => W.heightAt(x, z) - W.kerbAt(x, z), out = { cars: [], spots: [], drawn: [0, 0, 0], worst: [] };
   g.renderer.render = () => {};                              // (nothing here looks at the picture)

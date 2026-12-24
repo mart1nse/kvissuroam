@@ -4,7 +4,7 @@
     python3 tools/tartu/seen.py <images.jsonl> <workdir>        # ten minutes; images.jsonl: tools/realism/list_images.py
 
 The photographs (Mapillary contributors, CC BY-SA, 256 px each) are fetched into the work folder and never go into the build;
-which of them sees which wall and the colour that fills it are tools/realism/colours.py's. Writes tools/tartu/seen.json: by
+which of them sees which wall and the colour that fills it are tools/realism/colours.py's. Writes the city's seen.json (frame.py: tools/tartu, tools/hel ...): by
 square the house's base (cm), its middle in the square (dm), 0xRRGGBB, for tools/tartu/houses.py."""
 import json
 import os
@@ -17,6 +17,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'realism'))
 import colours                                                    # noqa: E402
+sys.path.insert(0, HERE)
+import frame                                                      # noqa: E402
 import world                                                      # noqa: E402
 
 G = {}
@@ -33,6 +35,10 @@ def main():
     os.makedirs(work, exist_ok=True)
     B, heights = world.all_buildings()
     im = colours.load_images(images)
+    # (a city photographed in its middle alone, as Helsinki: only the houses some photograph may see)
+    from scipy.spatial import cKDTree
+    d = cKDTree(np.c_[im['x'], im['z']]).query([[(b['x0'] + b['x1']) / 2, (b['z0'] + b['z1']) / 2] for b in B], distance_upper_bound=140)[0]
+    B = [b for b, far in zip(B, np.isinf(d)) if not far]
     print(len(B), 'houses,', len(im['id']), 'photographs with a pose', flush=True)
     # side by side: lots of neighbours, west to east in bands, each with the walls round it
     S, G0 = colours.S, colours.G0
@@ -62,7 +68,7 @@ def main():
         b = B[i]
         r, g, u = (int(v) for v in colours.to_rgb(np.array([lab]))[0])
         out.setdefault(f"{b['sx']}_{b['sz']}", []).extend([int(b['bq']), int(round(b['cx'] * 10)), int(round(b['cz'] * 10)), r << 16 | g << 8 | u])
-    json.dump(out, open(os.path.join(HERE, 'seen.json'), 'w'), separators=(',', ':'))
+    json.dump(out, open(getattr(frame, 'SEEN', os.path.join(HERE, 'seen.json')), 'w'), separators=(',', ':'))
     pickle.dump(est, open(os.path.join(work, 'est.pkl'), 'wb'))
     print(len(est), 'walls with a colour')
 

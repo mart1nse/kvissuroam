@@ -445,7 +445,7 @@ export function createBusStops(scene, world, opts = {}) {
   let tick = 0;
   function update(car) {
     if (++tick % 8) return;
-    for (const st of active) {
+    if (!opts.keep?.()) for (const st of active) {          // (while lapping they stay as the first lap brought them: 36 pieces came and went on every Pirita-Kose lap, 24 Dec 2026)
       if (Math.hypot(st.x - car.x, st.z - car.z) > FAR && !st.br.damaged()) deactivate(st);
     }
     for (const rec of live.values()) {

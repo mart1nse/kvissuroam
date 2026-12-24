@@ -1,4 +1,4 @@
-// Linnahall from Blender on a page with TLN_PREVIEW (?fin=1): its limestone walls under their broad concrete copings, the arches
+// Linnahall from Blender on a page with TLN_PREVIEW (live since 24 Dec 2026): its limestone walls under their broad concrete copings, the arches
 // and gates in them, the stairs, the old paving with its moss, the halls' worn felt, the blue barrel over the doors on the sea
 // side (tools/tln/blender/linnahall.py, laid out on the Land Board's laser model of it; Martin, 22 Dec 2026: "go over all the POI
 // points and all what has been created by hand previously").

@@ -27,7 +27,7 @@ What it writes:
 - public/data/hml/vectors.json: the loop's tarmac out to the wall's foot (`c` WALLSIDE, by which a second run knows and
   replaces it);
 - public/data/hml/sec/*.kvs: tarmac under the wheels in all of the loop (the photo had read lone cells of it as grass).
-The heights are the bake's (the 2026 scan's own ground, within 10 cm of it over the loop); nothing is levelled.
+The heights are ahvenisto-drift-ground.py's, run after this (the 2026 scan's own ground); nothing is levelled here.
 
   python3 tools/fin/ahvenisto-drift.py [--look out.jpg]     (after bake.py and ahvenisto-aprons.py; --look, with FIN_SRC: drawn
                                                               over the photo, nothing written)

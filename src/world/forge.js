@@ -10,15 +10,16 @@
 // where things meet, the same outline. A piece changed in the code since, moved or bent by its place afterwards, or drawn with
 // something else than a plain solid material keeps the shape it has.
 import * as THREE from 'three';
-import { TOWN_PREVIEW, PRN_PREVIEW, TLN_PREVIEW, RPL_PREVIEW } from '../city.js';
+import { HEL_PREVIEW, TOWN_PREVIEW, PRN_PREVIEW, TLN_PREVIEW, RPL_PREVIEW } from '../city.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { metreUV, grainy } from './grain.js';
 import { paintScale } from './paintscale.js';
 import { cardOnly } from './cardonly.js';
+import { WHOLE_FX } from './rpl/grassfx.js';
 
 export const FORGE = TOWN_PREVIEW && new URLSearchParams(location.search).get('forge') !== '0';
-const DIR = `/data/${PRN_PREVIEW ? 'prn' : TLN_PREVIEW ? 'tln' : RPL_PREVIEW ? 'rpl' : 'tartu'}/bake/forge/`;
+const DIR = `/data/${PRN_PREVIEW ? 'prn' : TLN_PREVIEW ? 'tln' : RPL_PREVIEW ? 'rpl' : HEL_PREVIEW ? 'hel' : 'tartu'}/bake/forge/`;
 const lin = Uint16Array.from({ length: 256 }, (_, i) => { const c = i / 255; return Math.round((c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * 65535); });
 let index = null;
 export const forged = { pieces: 0, swapped: 0, late: 0, left: [], world: null };     // (world: from main.js; the rest for tests)
@@ -180,8 +181,15 @@ function hang(mesh, g, list) {
     kids.push(c);
   }
   // (the piece itself draws nothing now; it stays what its place knows, and what lets the buffers go)
-  g.clearGroups(); g.setDrawRange(0, 0); mesh.userData.noOcc = true;
-  g.addEventListener('dispose', () => { for (const c of kids) { c.removeFromParent(); c.geometry.dispose(); } });
+  // (but on a computer's bottom rungs it is drawn whole again, one piece for the four or five of its parts in view: WHOLE_FX)
+  g.clearGroups(); mesh.userData.noOcc = true;
+  const whole = () => {
+    const w = WHOLE_FX.value && !Array.isArray(mesh.material);
+    g.setDrawRange(0, w ? Infinity : 0);
+    for (const c of kids) c.visible = !w;
+  };
+  whole(); WHOLE_FX.heard.add(whole);
+  g.addEventListener('dispose', () => { WHOLE_FX.heard.delete(whole); for (const c of kids) { c.removeFromParent(); c.geometry.dispose(); } });
   warm.outside(() => { for (const c of kids) mesh.add(c); });
 }
 

@@ -27,7 +27,7 @@ globalThis.fetch = async (name) => {
 // data.js is written for the browser bundle: give it a base path
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 // (data.js hands long work to the page's work queue, src/jobs.js: here its jobs are run at once)
-writeFileSync(join(dir, 'city.mjs'), "export const DATA = '';\n");
+writeFileSync(join(dir, 'city.mjs'), "export const DATA = '', ATTACHED = '', TOWN_DATA = '';\n");
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));

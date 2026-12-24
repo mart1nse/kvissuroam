@@ -1,6 +1,6 @@
 # Tartu, house by house and kerb by kerb
 
-Only on `?city=tartu&fin=1` (`TOOME_PREVIEW` in `src/city.js`; `&toome=0` off), Martin, 22 Dec 2026: "perhaps try the city
+Every Tartu page's since 24 Dec 2026 (`TOOME_PREVIEW` in `src/city.js`; `&toome=0` off, `&blender=0` the whole page as it was), Martin, 22 Dec 2026: "perhaps try the city
 centre streets and houses lika küüni, rüütli magasiini and all the neghbourhood, also do karlova aswell and then lets see",
 then "use blender to convert thes" and "include in these areas real life pavement, kerbs, with correct heights etc. do not
 change any kerbs in the track". The first eleven squares (`FIRST` in `frame.py`) are the centre, Karlova and the lap's; that
@@ -120,7 +120,7 @@ the register another stuff as well: then it was the neighbour's front.
 `npx vite --port 5198`, then `node tools/tartu/walks-test.mjs` (a minute and a half: the kerbs' heights, the car over 24 of
 them, none by the lap, none without the switch), `node tools/toome-parity.mjs` (the lap as it was), `node
 tools/tartu/house-shots.mjs <dir> [names]` (pictures; `DPR=2` for showing), `node tools/freeze-profile.cjs route=karlova (and `oldtown`)
-q="fin=1&city=tartu"` (and `touch`).
+q=city=tartu` (and `touch`).
 
 ## The song festival grounds
 
@@ -128,9 +128,9 @@ q="fin=1&city=tartu"` (and `touch`).
 (`src/world/tartu/laululavaplan.json`). Everything is in the arch's own frame (u away from the benches, v to the right, y the map's height); its roof
 is a polynomial of the laser's points, its rows, walls and edges are tables read from them. What no air photo shows (the arch's underside: brown
 boards, light strips, lamp tubes; the stand and the walls under it) is after two photographs from the benches, of 2012 and 2014 (Wikimedia
-Commons, "Tartu Song Festival Grounds"; the boards were painted anew in 2018, their shade since is not known here). `tools/bakelab.html?city=tartu&fin=1&name=tartu/bake/laululava&models=shell,hall&ground=0.3`
-shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q="fin=1&city=tartu"` (and
-`touch`), `node tools/phone-lap-memory.cjs track=laululava q="fin=1&city=tartu"`.
+Commons, "Tartu Song Festival Grounds"; the boards were painted anew in 2018, their shade since is not known here). `tools/bakelab.html?city=tartu&name=tartu/bake/laululava&models=shell,hall&ground=0.3`
+shows it alone. Checks: `node tools/tartu/laululava-test.mjs`, `node tools/freeze-profile.cjs route=laululava q=city=tartu` (and
+`touch`), `node tools/phone-lap-memory.cjs track=laululava q=city=tartu`.
 
 ## Another city: Pärnu
 

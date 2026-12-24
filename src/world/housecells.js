@@ -7,6 +7,7 @@
 // stays the one piece it was. A quarter with few houses stays whole. A square's posts, lamps and signs go the same way (props.js).
 import * as THREE from 'three';
 import { warm } from '../warm.js';
+import { WHOLE_FX } from './rpl/grassfx.js';
 
 export const SC = 80, MID = 320;                 // a corner's figures: 1.25 cm from the square's middle
 const CUT = !/[?&]housecells=0/.test(typeof location === 'undefined' ? '' : location.search);      // (?housecells=0: whole, to compare)
@@ -81,7 +82,7 @@ export function createHouseCells() {
   function nearer(x, z) {
     for (let i = 0; i < squares.length; i++) {
       const sq = squares[i], dx = Math.max(sq.x0 - x, 0, x - sq.x0 - MID * 2), dz = Math.max(sq.z0 - z, 0, z - sq.z0 - MID * 2);
-      const near = Math.max(dx, dz) < (sq.near ? OUT : IN);
+      const near = !WHOLE_FX.value && Math.max(dx, dz) < (sq.near ? OUT : IN);
       if (near !== sq.near && sq.mesh.layers.mask !== 0) show(sq, near);        // (no layers: the warmer still holds it, src/warm.js)
     }
   }

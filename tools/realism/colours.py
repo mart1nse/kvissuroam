@@ -24,7 +24,7 @@ import world
 
 E0, N0 = world.META['origin']['e'], world.META['origin']['n']
 S, G0 = world.S, world.G0
-T = Transformer.from_crs(4326, 3067 if world.CITY == 'hameenlinna' else 3301, always_xy=True)          # (Finland's grid, Estonia's)
+T = Transformer.from_crs(4326, 3067 if world.CITY in ('hameenlinna', 'helsinki') else 3301, always_xy=True)          # (Finland's grid, Estonia's)
 CAM_H = 1.5          # assumed camera height above the ground
 MAX_D = 42.0
 PER_BUILDING = 5

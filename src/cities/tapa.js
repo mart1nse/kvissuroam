@@ -1,4 +1,4 @@
-// Tapa's autocross track (Tallinn's page with ?fin=1 and Tapa joined to its map: src/city.js TAPA), a file of its own beside
+// Tapa's autocross track (Tallinn's page with Tapa joined to its map: src/city.js TAPA), a file of its own beside
 // Tallinn's, asked for by src/start.js on those pages alone: its lap's course is 80 KB no other page needs.
 import TX from '../race/tapacross.json';
 export { TAPA_RX } from '../race/taparules.js';

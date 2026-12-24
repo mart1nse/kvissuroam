@@ -5,7 +5,7 @@
 //  - baskets: the streets whose lamp posts carry petunias
 //  - cityMap: its fences, hedges, beds and land are the city's own base map's (Tallinn), not measured in a laser flight and read off
 //    OpenStreetMap: a line crosses no street, a lawn between blocks of flats is one. Each map square's come with it (tln/greenfile.js)
-import { PARNU, TALLINN, RONGU } from '../city.js';
+import { PARNU, TALLINN, HEL, RONGU } from '../city.js';
 import { greenNear } from './tln/greenfile.js';
 
 export const TOWN = PARNU ? {
@@ -13,6 +13,8 @@ export const TOWN = PARNU ? {
   baskets: [[2700, 1930, 3330, 2330], [2560, 2330, 2860, 3200]],      // the old town; Supeluse and the streets down to the beach
 } : TALLINN ? {
   name: 'tallinn', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [], cityMap: true,
+} : HEL ? {
+  name: 'helsinki', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [], cityMap: true,
 } : RONGU ? {
   // (at the end of Tartu's map: Tartu's own squares have no such files, so nothing of it is asked for there)
   name: 'rongu', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [],

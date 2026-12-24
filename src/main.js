@@ -224,7 +224,7 @@ const {
 const {
   createHmlTown, createKerbWalks, createHouseParts, ahvenistoWorld, ahvenistoSpots, createAhvenisto, stadiumLock,
 } = parts.hameenlinna;
-const { helsinkiWorld, helsinkiSpots, createMarks, createQuays, createThunder, createMetro, createHelRails, createHelStations, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock } = parts.helsinki;
+const { helsinkiWorld, helsinkiSpots, createMarks, createQuays, createThunder, bindThunderAds, createMetro, createHelRails, createHelStations, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock } = parts.helsinki;
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js,
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js)
 const RX_RULES = RAPLA ? SM_RULES : TAPA ? parts.tapa.TAPA_RX : VANTAA ? VANTAA_RX : AUDRU_RX;
@@ -705,7 +705,7 @@ const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
 const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || createSky;
 const sky = skyLast(makeSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
-const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(params) }) : null;
+const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(params, parts[CITY].SKY_FIRST) }) : null;
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
@@ -1458,6 +1458,9 @@ if (RICH_TOWN || HML || HEL) {
 // tln to Rapla too. Only car mirror parts"): the paint's mirror and its road, side, front and top gains and the car's sun
 // dapple from the towns' lines, a computer's from theirs and a phone's from theirs; the rest of Rapla's line as it was
 if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,cdapple:1' : ',mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,cdapple:0.85';
+// (the sun through the new trees' crowns in bright patches on the ground: Martin, 24 Dec 2026, "to get nice shadows as it lets more
+// sun gom through"; the towns' 0.25 was picked over the old trees' flat sheets, whose spots of sun were the picture's own)
+if (NEW_TREES && !isTouch) LOOK_OPTS[2] += ',dapple:1.3';
 // Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
 // softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
 // really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).
@@ -1835,7 +1838,7 @@ function skyEnvAgain() {
   if (reflect) reflect.skyFrom(next); else scene.environment = DAMP.env.value = next;
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
-if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
+if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -2725,6 +2728,8 @@ async function boot() {
   vantaa = VANTAA ? createVantaa(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;       // Vantaa's kart track: its kerbs, tyre walls, rock wall, paddock (src/world/hel/vantaa.js)
   hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;
   thunder = HEL ? createThunder(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;          // Helsinki Thunder's walls, boards and stands (src/world/hel/thunder.js)
+  // its Anderson's boards open the taproom's page, counted as their own (src/world/hel/thunderads.js, 'ht')
+  if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
   helMetro = HEL ? createMetro(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;             // the metro's viaduct and station over it (src/world/hel/metro.js)
   helRails = HEL_PREVIEW && params.get('rails') !== '0' ? createHelRails(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the railway, the trams' tracks and all their wires (src/world/hel/rails.js)
   helStations = helRails && createHelStations(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow });      // the platforms, the trains at them, the trams at their stops (src/world/hel/stations.js)

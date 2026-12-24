@@ -149,6 +149,7 @@ BROAD = {
     'aspen':  dict(leaf='aspen', size=(0.038, 0.062), stalk=0.045, gap=0.028, row='sp', nod=0.7, twigs=15, twig=0.58, angle=48, flat=0.9, tone=(0.40, 0.68)),
     'maple':  dict(leaf='maple', size=(0.09, 0.155), stalk=0.07, gap=0.075, row='op', nod=0.45, twigs=13, twig=0.55, angle=50, flat=0.6, tone=(0.34, 0.68)),
     'elm':    dict(leaf='elm', size=(0.065, 0.115), stalk=0.006, gap=0.036, row='2', nod=0.12, twigs=19, twig=0.62, angle=56, flat=0.35, tone=(0.28, 0.56)),
+    'ash':    dict(leaf='pinnate', size=(0.20, 0.30), stalk=0.02, gap=0.12, row='op', nod=0.40, twigs=8, twig=0.52, angle=46, flat=0.7, tone=(0.36, 0.64), pairs=5, wide=1.35, seed=9000),
     'rowan':  dict(leaf='pinnate', size=(0.13, 0.19), stalk=0.02, gap=0.060, row='sp', nod=0.3, twigs=13, twig=0.48, angle=48, flat=0.7, tone=(0.38, 0.68), berries=5),
 }
 
@@ -165,31 +166,39 @@ def pinnate(k, at, way, face, L, tone, pairs=6, leaf='leaflet', size=0.30, wide=
             k.leaf(leaf, q, w, face + rng.normal(0, 0.16, 3), s, tone + rng.normal(0, 0.02), rng.uniform(0.9, 1.08), wide=wide)
 
 
+FIRST = ['aspen', 'birch', 'elm', 'lime', 'maple', 'oak', 'rowan']            # (their seeds, whatever kinds come after them)
+
+
 def broad(name, variant):
-    c = BROAD[name]; k = Kit(1000 * (sorted(BROAD).index(name) + 1) + variant); rng = k.rng
-    L = [1.86, 1.78, 1.70, 1.15][variant]; wide = [0.70, 0.66, 0.70, 0.70][variant]
+    """0 and 1 are full of leaves; 2 and 3 are the branch as it is seen from under a crown: its twigs bare to where the light is, the leaves
+    at their outer ends (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? To get more texture").
+    There the wood is drawn some twice as thick as it is: a pixel of a spray is 4 mm, and a twig of that is gone ten metres away."""
+    c = BROAD[name]; k = Kit(c.get('seed') or 1000 * (FIRST.index(name) + 1) + variant); rng = k.rng; airy = variant >= 2
+    if 'seed' in c: rng = k.rng = np.random.default_rng(c['seed'] + variant)
+    L = [1.86, 1.78, 1.84, 1.72][variant]
     main = path((rng.normal(0, 0.03), 0.0, -0.05), (rng.normal(0, 0.05), 1, 0.1), L, 12, (rng.normal(0, 0.16), 0, -0.25), rng, 0.045)
-    k.twig(main, 0.011, 0.003, 0.40)
+    k.twig(main, *((0.021, 0.006) if airy else (0.011, 0.003)), 0.40)
     twigs = []
-    n = c['twigs'] if variant < 3 else c['twigs'] - 2
+    n = c['twigs'] if not airy else round(c['twigs'] * 0.72)
     for i in range(n):
-        u = 0.06 + 0.92 * (i / (n - 1)) ** (0.9 if variant < 3 else 0.8); at, d = along(main, u)
+        u = (0.20 if airy else 0.06) + (0.78 if airy else 0.92) * (i / (n - 1)) ** 0.9; at, d = along(main, u)
         for sd in ((-1, 1) if c['row'] == 'op' else ((1,) if i % 2 else (-1,))):
             ang = math.radians(c['angle'] + rng.normal(0, 8)) * (1 - 0.45 * u ** 3); side = np.cross(d, [0, 0, 1.0])
             w = d * math.cos(ang) + side * sd * math.sin(ang) + np.array([0, 0, 1]) * rng.normal(0.05, 0.42 * c['flat'])
-            T = c['twig'] * (0.45 + 0.75 * math.sin(math.pi * (0.16 + 0.70 * u))) * rng.uniform(0.8, 1.15) * (0.82 if c['row'] == 'op' else 1)
+            T = c['twig'] * (0.45 + 0.75 * math.sin(math.pi * (0.16 + 0.70 * u))) * rng.uniform(0.8, 1.15) * (0.82 if c['row'] == 'op' else 1) * (1.15 if airy else 1)
             p = path(at, w, T, 8, (rng.normal(0, 0.3), 0.25 - 0.5 * (c['nod'] > 0.6), rng.normal(-0.1, 0.3)), rng, 0.05)
-            k.twig(p, 0.0045, 0.0018, 0.42); twigs.append((p, T))
+            k.twig(p, *((0.0095, 0.0034) if airy else (0.0045, 0.0018)), 0.42); twigs.append((p, T))
             for j in range(int(T / 0.17)):                    # and their own small ones
                 q, e = along(p, 0.15 + 0.75 * (j + rng.uniform(0.2, 0.8)) / max(1, int(T / 0.17))); s2 = np.cross(e, [0, 0, 1.0]) * (1 if j % 2 else -1)
                 r = path(q, e * 0.75 + s2 * 0.75 + rng.normal(0, 0.3 * c['flat'], 3), T * rng.uniform(0.25, 0.45), 5, (0, 0.1, rng.normal(0, 0.3)), rng, 0.05)
-                k.twig(r, 0.0022, 0.0012, 0.45, 3); twigs.append((r, T * 0.35))
-    twigs.append((main[7:], L * 0.4))
+                k.twig(r, *((0.0050, 0.0022) if airy else (0.0022, 0.0012)), 0.45, 3); twigs.append((r, T * 0.35))
+    twigs.append((main[9 if airy else 7:], L * 0.4))
     X, lo, hi = 0.70, 0.02, 1.93
     for p, T in twigs:
-        ln = np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)); m = max(2, int(ln / c['gap']))
+        ln = np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)); m = max(2, int(ln / c['gap'] * (1.6 if airy else 1)))
         for i in range(m):
             u = 0.10 + 0.90 * (i + 0.5) / m
+            if airy and u < (0.55 if T > 0.3 else 0.30) + rng.uniform(0, 0.25): continue
             if c.get('bunch'): u = 1 - (1 - u) ** 1.9 * 0.95                                      # (an oak's leaves crowd at the twig's end)
             at, d = along(p, min(1, u)); end = i == m - 1
             for sd in ((-1, 1) if c['row'] == 'op' and not end else (1 if i % 2 else -1,)):
@@ -204,7 +213,7 @@ def broad(name, variant):
                 s = rng.uniform(*c['size']) * (1 - 0.35 * young) * (0.8 + 0.3 * math.sin(math.pi * min(1, u)))
                 tone = rng.uniform(*c['tone']) + 0.10 * young + rng.normal(0, 0.03)
                 if abs(at[0] + w[0] * s * 0.8) > X or not lo < at[1] + w[1] * s * 0.8 < hi: continue
-                if c['leaf'] == 'pinnate': pinnate(k, at, w, f, s, tone)
+                if c['leaf'] == 'pinnate': pinnate(k, at, w, f, s, tone, c.get('pairs', 6), wide=c.get('wide', 1.0))
                 else: k.leaf(c['leaf'], at, w, f, s, tone, rng.uniform(0.86, 1.1), stalk=c['stalk'] * rng.uniform(0.7, 1.2))
     for b in range(c.get('berries', 0)):                      # rowan berries, flat bunches at the ends
         p, _ = twigs[rng.integers(0, len(twigs))]; at, d = along(p, 0.97)

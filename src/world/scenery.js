@@ -895,7 +895,7 @@ export function createTrees(opts, renderer, world) {
     const nearMeshes = [], farMeshes = [], alwaysMeshes = [];
     let seed = (sector.sx * 73856093) ^ (sector.sz * 19349663) ^ 99;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-    const lists = Array.from({ length: Math.max(near.length, 10) }, () => []), vary = realTrees?.vary;
+    const lists = Array.from({ length: Math.max(near.length, 10, ...Object.keys(real).map((k) => +k + 1)) }, () => []), vary = realTrees?.vary;
     // what the close-tree pool needs to draw tree i exactly as its flat picture stands: species, turn, tint
     const kind = pools ? new Uint8Array(n).fill(255) : null, look = pools ? new Float32Array(n * 4) : null;
     const roadTurn = TALLINN ? new Float32Array(n) : null;

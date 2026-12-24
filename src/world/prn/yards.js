@@ -26,9 +26,11 @@ export const YARDS = TOWN_GREEN && !(typeof location !== 'undefined' && /[?&]yar
 const UNITS = [
   ['picket', 95, 330, 55, 110, true], ['boards', 105, 260, 60, 90, true], ['slats', 100, 200, 60, 70, true], ['mesh', 75, 260, 45, 90, false], ['link', 75, 220, 45, 80, false], ['iron', 95, 130, 55, 50, true],
   ['sheet', 105, 100, 60, 40, true], ['post', 85, 700, 50, 240, true], ['steel', 80, 700, 45, 240, true], ['pillar', 105, 90, 60, 30, true], ['rail', 130, 90, 80, 50, true, 1.25],
+  ['palings', 105, 120, 60, 50, true],
 ];
-const [PICKET, BOARDS, SLATS, MESH, LINK, IRON, SHEET, POST, STEEL, PILLAR, RAIL] = UNITS.map((_, k) => k);
-const TALL = [1.2, 1.7, 1.6, 1.5, 1.5, 1.3, 1.9];              // the panels' heights in the file (m)
+const [PICKET, BOARDS, SLATS, MESH, LINK, IRON, SHEET, POST, STEEL, PILLAR, RAIL, PALINGS] = UNITS.map((_, k) => k);
+const TALL = { [PICKET]: 1.2, [BOARDS]: 1.7, [SLATS]: 1.6, [MESH]: 1.5, [LINK]: 1.5, [IRON]: 1.3, [SHEET]: 1.9, [PALINGS]: 1.45 };       // the panels' heights in the file (m)
+const isPanel = (k) => k < POST || k === PALINGS;
 // tools/prn/yards.py's kinds: the panel, the post, the colours it picks among
 const KINDS = [
   [PICKET, POST, [0xe6e2d8, 0x9a9187, 0x7d5d4a, 0x64786a, 0xb08a5e]],
@@ -38,6 +40,7 @@ const KINDS = [
   [IRON, PILLAR, [0x34353a, 0x3a4a43]],
   [SHEET, STEEL, [0x8d9194, 0x6f564b, 0x55685d]],
   [RAIL, -1, [0xa9adb0]],                       // (a road's guard rail: the one kind that holds a car)
+  [PALINGS, POST, [0xd8d5cd]],                  // (tall round-headed boards side by side, worn white: Rõngu's church corner, src/world/rongu/gardens.js)
 ];
 export const HEDGE = 9;
 const RUN = 8;                                   // panels a piece of a line that is filled as one
@@ -203,14 +206,14 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
         const h = near[n], a = h.items;
         if (!a || Math.abs(h.x - car.x) > h.r + 4 || Math.abs(h.z - car.z) > h.r + 4) continue;
         for (let i = 0; i < a.length; i += 11) {
-          if (a[i] >= RAIL) continue;                      // (GONE, or a guard rail)
+          if (a[i] >= RAIL && a[i] !== PALINGS) continue;                      // (GONE, or a guard rail)
           const dx = a[i + 1] - car.x, dz = a[i + 3] - car.z;
           if (dx * dx + dz * dz > 16 || Math.abs((car.y ?? a[i + 2]) - a[i + 2]) > 2) continue;
-          const at = dx * fx + dz * fz, off = dx * rx + dz * rz, panel = a[i] < POST, c = panel ? Math.cos(a[i + 4]) * 1.25 * a[i + 6] : 0, s = panel ? -Math.sin(a[i + 4]) * 1.25 * a[i + 6] : 0;
+          const at = dx * fx + dz * fz, off = dx * rx + dz * rz, panel = isPanel(a[i]), c = panel ? Math.cos(a[i + 4]) * 1.25 * a[i + 6] : 0, s = panel ? -Math.sin(a[i + 4]) * 1.25 * a[i + 6] : 0;
           let in_ = false;
           for (let e = panel ? -0.96 : 0; e <= 1 && !in_; e += 0.48) { in_ = Math.abs(at + (c * fx + s * fz) * e) < hl && Math.abs(off + (c * rx + s * rz) * e) < hw; if (!panel) break; }
           if (!in_) continue;
-          steel = a[i] >= MESH && a[i] !== POST;
+          steel = a[i] >= MESH && a[i] !== POST && a[i] !== PALINGS;
           knock(h, i, vx, vz, speed); hit++;
           car.hit = Math.max(car.hit || 0, Math.min(2.5, speed * (a[i] === PILLAR ? 0.12 : 0.07)));
           car.vx *= 0.988;

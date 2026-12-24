@@ -5,11 +5,11 @@ import { RONGU } from '../../city.js';
 const A = 2.26, B = 0.69;                     // (the works' car park: its two ways to stand)
 export const RONGU_CARS = !RONGU ? [] : [
   // the works' car park by the Viljandi road (thirteen of the photo's twenty-one: each is a whole model)
-  [-8632, 14149, A, 'passat', 'grey'], [-8638.8, 14159.6, A, 'mazda6', 'silver'],
-  [-8624.4, 14160.6, A + Math.PI, 'passat', 'bronze'], [-8630, 14168, A, 'passat', 'white'],
-  [-8613, 14146, A, 'accord', 'silver'], [-8609, 14161, A, 'mazda6', 'white'], [-8618, 14172.4, A, 'passat', 'white'],
-  [-8608, 14137, B, 'passat', 'blue'], [-8588, 14152, B, 'rav4', 'white'], [-8580, 14159.4, B, 'passat', 'red'], [-8576.8, 14163, B, 'mazda6', 'black'],
-  [-8596.4, 14163, B, 'mazda6', 'grey'], [-8588, 14169, B, 'rav4', 'blue'],
+  [-8631.3, 14150.1, A, 'passat', 'grey'], [-8638.9, 14159.4, A, 'mazda6', 'silver'],
+  [-8623.9, 14161.5, A + Math.PI, 'passat', 'bronze'], [-8627, 14165.3, A, 'passat', 'white'],
+  [-8611.5, 14146.3, A, 'accord', 'silver'], [-8609.0, 14161.3, A, 'mazda6', 'white'], [-8618.1, 14172.9, A, 'passat', 'white'],
+  [-8606.8, 14138.2, B, 'passat', 'blue'], [-8585.5, 14154.9, B, 'rav4', 'white'], [-8579.8, 14159.5, B, 'passat', 'red'], [-8577.9, 14161.0, B, 'mazda6', 'black'],
+  [-8596.6, 14161.3, B, 'mazda6', 'grey'], [-8586.9, 14168.9, B, 'rav4', 'blue'],
   // the school's row
   [-8461, 13481.4, 0, 'passat', 'silver'], [-8466.4, 13486.4, 0, 'rav4', 'grey'], [-8435, 13479.4, 0, 'mazda6', 'white'], [-8430.8, 13479.4, Math.PI, 'passat', 'white'], [-8424, 13479.4, 0, 'accord', 'black'],
   // the middle of the town, the pub, the bakery's yard, the Coop

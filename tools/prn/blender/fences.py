@@ -151,7 +151,18 @@ def pillar(k):
         k.poly('wall', [[(-0.22, s * 0.22, 0.975), (0.22, s * 0.22, 0.975), (0, 0, 1.02)]], STONE, (0, s, 4))
 
 
-UNITS = [(f.__name__, f, 0.0, False) for f in (picket, boards, slats, mesh, link, iron, sheet, post, steel, pillar, rail)]
+def palings(k):
+    """1.45 m: twenty upright boards side by side, each with a round head, on two rails behind them."""
+    for y in (0.3, 1.02):
+        k.box('wall', -W, W, -0.052, -0.012, y, y + 0.08, PAINT)
+    p = 2 * W / 20
+    for i in range(20):
+        u, up = -W + (i + 0.5) * p, (0.0, 0.012, -0.008, 0.004, -0.014)[i * 3 % 5]
+        a, b = u - p / 2 + 0.007, u + p / 2 - 0.007
+        leaf(k, a, b, -0.012, 0.011, [(a, 0.05), (b, 0.05), (b, 1.385 + up), (b - 0.017, 1.425 + up), (u, 1.443 + up), (a + 0.017, 1.425 + up), (a, 1.385 + up)], PAINT)
+
+
+UNITS = [(f.__name__, f, 0.0, False) for f in (picket, boards, slats, mesh, link, iron, sheet, post, steel, pillar, rail, palings)]
 
 if __name__ == '__main__':
     bake_units(UNITS, 'fences', OUT, size=512)

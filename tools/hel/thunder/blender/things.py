@@ -179,6 +179,12 @@ def standing(name, w, h, y0):
     return k.shade(reach=0.9, rays=22, strength=0.55, ground=0.0)
 
 
+def painted(name, w, h):
+    """A mark painted on the grass, read from the track: white ground and the name."""
+    k = Kit(); k.face('paint', [(-w / 2 - 0.35, -0.3, 0.05), (w / 2 + 0.35, -0.3, 0.05), (w / 2 + 0.35, h + 0.3, 0.05), (-w / 2 - 0.35, h + 0.3, 0.05)], 0xd9d8d3, (0, 0, 1))
+    ad(k, name, lambda s, t: (w / 2 - w * s, h * t, 0.07), (0, 0, 1), 2, 2); return k
+
+
 # ---------------------------------------------------------------- the footbridges
 DECK, PARA = 5.1, 1.9
 
@@ -409,7 +415,7 @@ def models():
     return dict(slab=lambda: slab(1), slabb=lambda: slab(5), slabfar=slabfar, fence=fence, hoard=hoard, planks=planks, tyres=tyres, tyresb=lambda: tyres(seed=4), tyresfar=tyresfar,
                 wwarst=lambda: onwall('warst', 5.0), wd2=lambda: onwall('d2row', 3.15), wpartek=lambda: onwall('partek', 3.1), werics=lambda: onwall('erics', 6.6), wsmall=lambda: onwall('small', 2.2),
                 hwarst=lambda: hung('warst', 6.2, 1.19, 1.62), hd2=lambda: hung('d2big', 5.4, 2.66, 2.0, 0.5), hd2row=lambda: hung('d2row', 4.6, 1.4, 1.6), herics=lambda: hung('erics', 8.0, 1.16, 1.7),
-                swarst=lambda: standing('warst', 6.0, 1.15, 0.5), sd2=lambda: standing('d2row', 3.6, 1.1, 0.5), spartek=lambda: standing('partek', 3.0, 0.92, 0.5),
+                swarst=lambda: standing('warst', 6.0, 1.15, 0.5), sd2=lambda: standing('d2row', 3.6, 1.1, 0.5), gd2=lambda: painted('d2big', 5.0, 3.4), spartek=lambda: standing('partek', 3.0, 0.92, 0.5),
                 deck=deck, deckin=deckin, tower=tower, stairs=stairs, bwarst=lambda: band('warst', 7.8), berics=lambda: band('erics', 10.4), bd2=lambda: band('d2row', 4.9),
                 stand=stand, standfar=standfar, standunder=standunder, marquee=marquee, gable=gable, tentblue=lambda: popup(LF.tent3, 0x4a78b4), tentyellow=lambda: popup(LF.tent3, 0xe2c056), tentwhite=lambda: popup(LF.tent3, 0xe9eae6), tentlong=lambda: popup(LF.tent6, 0xe9eae6), tentred=lambda: popup(LF.tent6, 0xb9443c),
                 vision=vision, lattice=lattice, leg=leg, sposeidon=lambda: sign('poseidon', 15.6, 1.4, 5.35), lampboard=lampboard, startlights=startlights, cone=cone, bottle=bottle,

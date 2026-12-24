@@ -18,6 +18,7 @@ await p.waitForFunction(() => window.__game?.world && window.__game.car, null, {
 for (const v of views.length ? views : ALL) {
   const [i, back, up, ahead, side = 0, fov = 60] = v.split(':').map(Number), a = P[i], c = P[(i + 1) % N];
   await p.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 300); __game.place({ x, z, yaw }); }, [...a, Math.atan2(c[0] - a[0], -(c[1] - a[1]))]);
+  await p.waitForFunction(() => __game.thunder?.()?.done, null, { timeout: 60000 }).catch(() => {});
   await p.waitForTimeout(+opt('wait', '9000'));
   await p.evaluate(([cam, x, z, fx, fz]) => {
     const l = Math.hypot(fx, fz), h = __game.world.heightAt(x, z), at = (f, r) => [x + (fx * f - fz * r) / l, z + (fz * f + fx * r) / l];

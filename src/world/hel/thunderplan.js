@@ -58,7 +58,7 @@ export const BRIDGES = [['bwarst', 658, 1, 1], ['berics', 1462, 1, 1], ['bwarst'
 export const STANDS = [[-1, 34, 20, 3.6], [1, 1161, 5, 3.0], [1, 1191, 3, 3.0], [-1, 1260, 4, 3.0], [1, 1283, 3, 3.0], [1, 516, 9, 4.0]];
 // ---- standing alone, [model, side, station, m behind the edge, turned (0: its face to the track, along +v away), colour or none]
 export const THINGS = [
-  ['swarst', -1, 213, 5, 0], ['sd2', -1, 152, 2.4, 0], ['sd2', -1, 166, 2.4, 0], ['spartek', -1, 180, 2.2, 0], ['swarst', 1, 1454, 3.4, 0], ['sd2', 1, 1462, 3.2, 0], ['sd2', 1, 1466, 3.2, 0], ['swarst', -1, 726, 4, 0],
+  ['swarst', -1, 213, 5.6, 0], ['sd2', -1, 152, 2.4, 0], ['sd2', -1, 166, 2.4, 0], ['spartek', -1, 180, 2.2, 0], ['swarst', 1, 1454, 3.4, 0], ['sd2', 1, 1462, 3.2, 0], ['sd2', 1, 1466, 3.2, 0], ['swarst', -1, 726, 4, 0], ['gd2', -1, 966, 3.2, 0],
   ['vision', -1, 83, 4.2, 0.35], ['lampboard', -1, 1501, 1.6, 0], ['startlights', 1, 1.6, 0.9, 0],
   ['tentblue', 1, 20, 7, 0.2], ['tentyellow', 1, 24, 7.2, 0], ['tentblue', 1, 28, 7, 0.1], ['tentwhite', 1, 12, 7.4, 0], ['tentlong', 1, 6, 7.6, 0], ['tentred', 1, 72, 7.2, 0], ['tentwhite', 1, 78, 7.2, 0.3],
   ['tentred', -1, 338, 7, 0], ['tentyellow', -1, 345, 7.4, 0.2], ['bottle', -1, 331, 6.4, 0], ['tentwhite', -1, 352, 7, 0], ['tentlong', -1, 360, 7.4, 0], ['tentblue', -1, 384, 6, 0], ['tentwhite', -1, 390, 6, 0.4], ['cart', -1, 334.5, 6, 0.4], ['cart', 1, 16, 5.6, 0],
@@ -69,8 +69,29 @@ export const THINGS = [
 export const MARQUEES = [[1, 32, 68, 19], [1, 1408, 1428, 9.5]];
 // the lattice gantry over Soernaisten rantatie, its long banner
 export const GANTRY = { at: 706, name: 'sposeidon' };
-// painted on the road: zebras by [station, bars], chevrons, D2's round mark
-export const ZEBRAS = [[196, 0], [408, 0], [558, 0], [803, 12], [906, 0], [946, 0]];
+// ---- painted on the road, as the 1997 recording and the city's air photo of that spring have it. A share is across the course: 0 the
+// driver's left wall, 1 the right one.
+// zebras, [station, from share, to share, m long, a second row of short dashes behind it]
+export const ZEBRAS = [[196, 0.42, 1, 3, 1], [408, 0, 1, 3], [558, 0, 1, 3], [794.3, 0, 1, 3.6], [906, 0, 1, 3, 1], [946, 0, 1, 4.2], [985, 0, 1, 2.4]];
+// lines along the course, [from, to, share, kind]: `lane` a dash of 3 m and 6 of air, `short` 1 m and 3, `line` whole, `red` the seam of the old lane
+export const LANES = [
+  [1500, 1586, 0.345, 'lane'], [1500, 1586, 0.655, 'short'], [1500, 1584, 0.675, 'red'], [60, 108, 0.345, 'lane'], [60, 108, 0.655, 'lane'],
+  [122, 190, 0.36, 'lane'], [122, 190, 0.64, 'lane'], [225, 290, 0.33, 'lane'], [225, 296, 0.6, 'lane'], [340, 404, 0.5, 'lane'], [412, 462, 0.5, 'lane'], [500, 556, 0.36, 'lane'], [500, 556, 0.64, 'lane'],
+  [562, 640, 0.36, 'lane'], [562, 640, 0.64, 'lane'], [660, 740, 0.4, 'lane'], [660, 740, 0.7, 'lane'], [748, 790, 0.5, 'lane'], [748, 790, 0.94, 'line'], [866, 902, 0.5, 'lane'], [1030, 1096, 0.5, 'lane'],
+  [1124, 1212, 0.36, 'lane'], [1124, 1212, 0.66, 'lane'], [1236, 1292, 0.5, 'lane'], [1320, 1354, 0.5, 'lane'], [1376, 1440, 0.05, 'line'], [1376, 1440, 0.95, 'line'], [1376, 1440, 0.5, 'lane'], [1440, 1482, 0.52, 'yellow'],
+];
+// thin lines across, [station, from share, to share, m wide]
+export const ACROSS = [[1511, 0, 1, 0.1], [1540, 0, 1, 0.1], [14, 0, 1, 0.1], [36, 0, 0.6, 0.1], [294, 0.5, 1, 0.4], [790, 0.5, 1, 0.4], [902, 0.5, 1, 0.4]];
+// arrows in the lanes, [station, share, 0 straight on, 1 to the left, -1 to the right]
+export const ARROWS = [[136, 0.18, 1], [160, 0.18, 1], [172, 0.82, 0], [262, 0.2, 0], [276, 0.8, -1], [520, 0.18, 0], [532, 0.82, 0], [676, 0.2, 0], [716, 0.55, 0], [730, 0.55, 0], [762, 0.25, 1], [776, 0.25, 1], [768, 0.74, 0], [780, 0.74, 0], [1146, 0.2, 0], [1192, 0.2, 0]];
+// the street that left the course at the metro, 1997's escape road (its gap at 1, 787): the zebra over its mouth, from and to, and the double
+// yellow line up its middle [x, z]
+export const ESCAPE = { zebra: [[1472.4, 7823.4], [1482.6, 7830.6]], line: [[1479.6, 7822.6], [1500.5, 7789]], cones: [[1474.6, 7819.4], [1484.6, 7824.6]] };
+// a strip of redder, older tarmac, [from, to, share, share]
+export const RED = [[1500, 1586, 0.672, 1], [118, 204, 0, 0.27]];
+// parking places along a wall, [side, from, to, m deep, m wide]; hatched ground at a bend's inside, [side, from, to, m deep]
+export const PARKING = [[-1, 911, 942, 4.8, 2.5]];
+export const HATCHED = [[1, 208, 222, 3.2]];
 export const CONES = [[-1, 944, 0.7], [-1, 945.4, 1.2], [-1, 947, 1.6], [-1, 948.8, 1.3], [1, 957, 0.8], [1, 958.6, 0.9]];
 
 // ---------------------------------------------------------------- reading them

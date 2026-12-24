@@ -16,7 +16,7 @@ import { gridOf, GRID_LINE, RAPLA_BOX } from '../../race/grid.js';
 import THUNDER from '../../race/thunder.json';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { flatPaint } from '../tln/culture.js';
-import { BOARDS, BRIDGES, CONES, EDGE, GANTRY, HEIGHTS, MARQUEES, N, P, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
+import { ACROSS, ARROWS, BOARDS, BRIDGES, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, RED, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
@@ -70,6 +70,7 @@ function roadOf(vectors) {
   const outer = grown(1), hole = grown(-1).reverse();                       // (the other way round: a hole to either way of filling)
   (vectors.overPaint ||= []).push({ outer, holes: [hole], cover: '#f00' });
   (vectors.toneOver ||= []).push({ outer, holes: [hole], tone: 'rgb(170,133,0)' });
+  for (const [a, b, k0, k1] of RED) { const l = [], r = []; for (let s = a; s <= b; s += 2) { l.push(cross(s, k0)); r.push(cross(s, k1)); } vectors.toneOver.push({ outer: [...l, ...r.reverse()], tone: 'rgb(150,178,0)' }); }
   const was = vectors.markSkip;
   vectors.markSkip = (x, z, level) => (level !== 1 && x > X0 && x < X1 && z > Z0 && z < Z1 && find(x, z).out < 0.7) || (was ? was(x, z, level) : false);
 }
@@ -102,6 +103,59 @@ function keepOff() {
 export const thunderSolids = () => keepOff();
 // (whether a round thing of r metres stands clear of the course and its walls: the metro's pillars ask)
 export const clearOfThunder = (x, z, r) => x < X0 - 9 || x > X1 + 9 || z < Z0 - 9 || z > Z1 + 9 || find(x, z).out > r;
+
+// ---- the streets' own paint of 1997 (thunderplan.js: LANES and the rest), worn; a step a thing
+const WHITE = 0xb9b7b5, WORN = 0xa3a1a1, KIND = { lane: [3, 6, 0.13, WHITE], short: [1, 3, 0.14, WHITE], line: [0, 0, 0.12, WHITE], red: [0, 0, 0.07, 0x7d655f], yellow: [0, 0, 0.12, 0xb49a58] };
+// across the course at a station: the place at a share from the left wall to the right
+const cross = (st, k) => { const a = edgeAt(1, st), b = edgeAt(-1, st); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+const wide = (st) => { const a = edgeAt(1, st), b = edgeAt(-1, st), x = b[0] - a[0], z = b[1] - a[1]; return Math.sqrt(x * x + z * z); };
+function* painted(paint) {
+  // a strip from station a to b at a share, w wide, cut at every station so it bends with the road
+  // (the share a figure, or a function of the station)
+  const strip = (a, b, k, w, hex) => {
+    const at = typeof k === 'function' ? k : () => k;
+    for (let s = a; s < b - 0.01;) { const e = Math.min(b, Math.floor(s + 1.001)), h0 = w / 2 / wide(s), h1 = w / 2 / wide(e), k0 = at(s), k1 = at(e); paint.quad(cross(s, k0 - h0), cross(s, k0 + h0), cross(e, k1 + h1), cross(e, k1 - h1), hex); s = e; }
+  };
+  for (const [a, b, k, kind] of LANES) {
+    const [on, off, w, hex] = KIND[kind];
+    if (!on) strip(a, b, k, w, hex); else for (let s = a, i = 0; s + on / 2 <= b; s += (on + off) / 2, i++) strip(s, s + on / 2, k, w, i % 5 === 3 ? WORN : hex);
+    yield 0;
+  }
+  // zebras: bars half a metre wide along the road and half a metre of air
+  for (const [st, k0, k1, long, back] of ZEBRAS) {
+    const w = wide(st), n = Math.floor(((k1 - k0) * w - 1.2) / 1.0), at = (u, v) => cross(st + v / 2, k0 + (u + 0.6) / w);
+    for (let i = 0; i < n; i++) {
+      paint.quad(at(i + 0.2, -long / 2), at(i + 0.7, -long / 2), at(i + 0.7, long / 2), at(i + 0.2, long / 2), i % 4 === 2 ? WORN : WHITE, 2);
+      if (back) paint.quad(at(i + 0.2, -long / 2 - 2.2), at(i + 0.62, -long / 2 - 2.2), at(i + 0.62, -long / 2 - 1.8), at(i + 0.2, -long / 2 - 1.8), WORN);
+    }
+    yield 0;
+  }
+  for (const [st, k0, k1, w] of ACROSS) { const n = Math.ceil((k1 - k0) * wide(st) / 3); for (let i = 0; i < n; i++) { const a = k0 + (k1 - k0) * i / n + 0.012, b = k0 + (k1 - k0) * (i + 1) / n - (i === n - 1 ? 0.012 : -0.012); paint.quad(cross(st - w / 4, a), cross(st - w / 4, b), cross(st + w / 4, b), cross(st + w / 4, a), w > 0.3 ? WHITE : WORN); } }
+  // arrows, 5 m long: a shaft and a head, a turning one bent over at its end
+  for (const [st, k, turn] of ARROWS) {
+    const w = wide(st), e = (u, v) => cross(st + v / 2, k + u / w), shaft = (u0, v0, u1, v1, t) => { const x = u1 - u0, y = v1 - v0, l = Math.sqrt(x * x + y * y), a = -y / l * t, b = x / l * t; paint.quad(e(u0 - a, v0 - b), e(u0 + a, v0 + b), e(u1 + a, v1 + b), e(u1 - a, v1 - b), WHITE); };
+    if (!turn) { shaft(0, 0, 0, 3.4, 0.09); paint.quad(e(-0.34, 3.4), e(0.34, 3.4), e(0.01, 5), e(-0.01, 5), WHITE); continue; }
+    shaft(0, 0, 0, 2.9, 0.09); shaft(0, 2.8, -turn * 0.55, 3.7, 0.09);
+    paint.quad(e(-turn * 0.45, 3.0), e(-turn * 0.6, 4.35), e(-turn * 1.45, 3.92), e(-turn * 1.43, 3.88), WHITE);
+  }
+  yield 0;
+  for (const [side, a, b, deep, w] of PARKING) {
+    const k = (st, d) => (side === 1 ? d / wide(st) : 1 - d / wide(st));
+    for (let s = a; s <= b; s += w / 2) paint.quad(cross(s - 0.025, k(s, 0.3)), cross(s + 0.025, k(s, 0.3)), cross(s + 0.025, k(s, deep)), cross(s - 0.025, k(s, deep)), WORN);
+    strip(a, b, (s) => k(s, deep), 0.11, WHITE);
+  }
+  {
+    const bars = (p, q, long) => { const x = q[0] - p[0], z = q[1] - p[1], l = Math.sqrt(x * x + z * z), ux = x / l, uz = z / l, e = (u, v) => [p[0] + ux * u - uz * v, p[1] + uz * u + ux * v]; for (let i = 0; i + 0.5 < l; i++) paint.quad(e(i, -long / 2), e(i + 0.5, -long / 2), e(i + 0.5, long / 2), e(i, long / 2), i % 3 ? WHITE : WORN); };
+    bars(...ESCAPE.zebra, 2.6);
+    const [p, q] = ESCAPE.line, x = q[0] - p[0], z = q[1] - p[1], l = Math.sqrt(x * x + z * z), nx = -z / l, nz = x / l;
+    for (const o of [-0.13, 0.13]) for (let i = 0; i < 20; i++) { const e = (t, d) => [p[0] + x * t + nx * (o + d), p[1] + z * t + nz * (o + d)]; paint.quad(e(i / 20, -0.05), e(i / 20, 0.05), e((i + 1) / 20, 0.05), e((i + 1) / 20, -0.05), 0xb49a58); }
+  }
+  for (const [side, a, b, deep] of HATCHED) {
+    const k = (st, d) => (side === 1 ? d / wide(st) : 1 - d / wide(st)), top = (s) => deep * Math.sin(Math.PI * (s - a) / (b - a));
+    for (let s = a; s < b; s += 0.5) strip(s, s + 0.5, (q) => k(q, top(q)), 0.14, WHITE);
+    for (let s = a + 0.8; s < b - 0.8; s += 0.8) paint.quad(cross(s, k(s, 0.2)), cross(s + 0.12, k(s, 0.2)), cross(s + 0.62, k(s + 0.6, top(s + 0.6) - 0.1)), cross(s + 0.5, k(s + 0.5, top(s + 0.5) - 0.1)), WORN);
+  }
+}
 
 async function picture() {
   const k = ktx2Ready();
@@ -181,6 +235,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
       for (const q of [l, r]) put('leg', q[0], h(q[0], q[1]) - 0.05, q[1], yaw);
     }
     for (const [side, st, inn] of CONES) { const [x, z] = edgeAt(side, st, -inn); put('cone', x, h(x, z), z, st); }
+    for (const [x, z] of ESCAPE.cones) put('cone', x, h(x, z), z, x);
     yield;
     // ---- the pieces: what is seen how far (m, a computer's; a phone's near half of it), in squares of ground `cut` wide. A kind with a far
     // form gives way to it at `near`, both of a square in one ball, so one of the two is drawn (still.js)
@@ -231,12 +286,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
         for (const u of [-1, 0.88]) paint.quad(e(u, 0), e(u + 0.12, 0), e(u + 0.12, -0.9), e(u, -0.9), 0xdedcd6);
       }
     }
-    // (the zebras of 1997's streets, worn: bars half a metre wide along the road, across all of it or `n` of them from the left)
-    for (const [st, n] of ZEBRAS) {
-      const a = edgeAt(1, st, -0.6), b = edgeAt(-1, st, -0.6), l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, m = n || Math.floor(l);
-      for (let i = 0; i < m; i++) { const e = (u, v) => [a[0] + ux * u + uz * v, a[1] + uz * u - ux * v], u = i + 0.25; paint.quad(e(u, -1.6), e(u + 0.5, -1.6), e(u + 0.5, 1.6), e(u, 1.6), i % 4 === 2 ? 0xaaa8a8 : 0xbcbab8, 2); }
-      if (jobs.late()) yield;
-    }
+    for (const j of painted(paint)) if (j || jobs.late()) yield;
     const lines = paint.mesh();
     lines.name = 'thunder paint'; lines.userData.within = 200;
     group.add(lines);

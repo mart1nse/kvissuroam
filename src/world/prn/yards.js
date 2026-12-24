@@ -243,6 +243,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
   return {
     info: () => ({ ...kit.info(), lines: [...world.sectors.values()].reduce((n, s) => n + (s.green?.lines?.length ?? 0), 0), down: flying.length }),
     update(car) {
+      if (car && TOWN.rests?.(car)) return;
       if (asked || (car && (asked = TOWN.away(car)))) kit.update(car);
     },
   };

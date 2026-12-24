@@ -2171,7 +2171,8 @@ piece of it asks that. What is merged here everybody drives in now.
   in the map in tartu"; `tools/tartu/README.md`, 7 and "New houses"). Every house's paint is off the slanted air photos (`paint.json.gz`): a colour that is wrong is a
   line in `looks.txt`, never a change in the game. Its garden fences and hedges are the laser flight's, what grows is by the land's kinds, all set by Pärnu's
   `yards.js` and `greens.js` (`TOWN` in `src/world/townfine.js`), a file a map square: a new hand-made place runs `yards.py write` again, or a measured fence stands in it
-  (`tools/tartu/handmade.py`: nothing within 1.5 m of its pieces, nor within 50 m of the four laps, whose records mean the road as it was).
+  (`tools/tartu/handmade.py`: nothing within 1.5 m of its pieces, nor within 50 m of the four laps, whose records mean the road as it was). A street
+  has a kerb where the flight measured one, and no line painted along its edges for one any more (`src/world/tartu/bareedges.js`, not by the laps).
 - The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag`, `lap=erm` the other three), `freeze-profile
   route=karlova | oldtown | tammelinn | annelinn` with `q=city=tartu`, plain and `touch`.
 

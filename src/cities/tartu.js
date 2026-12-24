@@ -3,6 +3,7 @@
 export { createJanese } from '../world/janese.js';
 export { rowsFile } from '../world/tartu/rows.js';
 export { bareEdges } from '../world/tartu/bareedges.js';
+export { nearLap } from '../world/tartu/laps.js';
 export { createAksi, aksiProps } from '../world/aksi.js';
 export { createKarkna } from '../world/karkna.js';
 export { createPootsmani, pootsmaniProps, pootsmaniWalls } from '../world/pootsmani.js';

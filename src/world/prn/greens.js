@@ -601,7 +601,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
       }
       if (state !== 2) return;
       uniforms.time.value = performance.now() / 1000;
-      if (filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900))) return;
+      if (filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900)) || TOWN.rests?.(car)) return;
       come = 0; lx = car.x; lz = car.z; filling = true;
       const x = car.x, z = car.z;
       jobs.add(function* () { yield* fill(x, z); }, `${TOWN.name} greens`);

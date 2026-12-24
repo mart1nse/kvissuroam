@@ -611,7 +611,7 @@ const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search)
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
 export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
-  let up = 1, shrink = 1, scale = 1;
+  let up = 1, shrink = 1, scale = 1, crispUp = 0;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
   // a decal) leaves the frame's alpha as the surface behind it wrote it, so the wood behind a lamp's ray blurs as the
   // wood beside it (he, 16 Dec 2026: "if light is falling, then it blocks the blur of the background"). Blending is
@@ -736,6 +736,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // the picture built up over several frames (null: not on this page), and it off and on again to compare
     temporal, get taa() { return !!temporal?.on; }, set taa(v) { if (temporal) temporal.on = v; },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
+    // more of the built-up picture's sharpening where the canvas itself is smaller than the screen and the browser stretches it (a computer's
+    // low rungs, `canvasDpr` in src/main.js): the four reads it takes are paid for already
+    get crispUp() { return crispUp; }, set crispUp(v) { crispUp = v > 0 ? Math.min(2, v) : 0; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's
     // picture and the glow's are made anew at the next frame, so this changes seldom.
@@ -830,7 +833,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = done; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture;
         if (built) fin.uniforms.uPx.value.set(1 / buf.x, 1 / buf.y); else fin.uniforms.uPx.value.set(1 / w, 1 / h);
-        fin.uniforms.uAA.value = aa && !built ? 1 : 0; fin.uniforms.uCrisp.value = built ? look.crisp ?? 0.35 : 0;
+        fin.uniforms.uAA.value = aa && !built ? 1 : 0; fin.uniforms.uCrisp.value = built ? (look.crisp ?? 0.35) + crispUp : 0;
         fin.uniforms.uAir.value = built && glow ? temporal.air : 0; fin.uniforms.tCorner.value = built && temporal.air > 0 ? temporal.corner.texture : null;
         fin.uniforms.uGlow.value = passes ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;

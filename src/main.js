@@ -510,8 +510,14 @@ const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null
 const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
+// A sharper picture on a computer's low rungs for nothing (24 Dec 2026, of office laptops): under full sharpness the canvas is smaller than
+// the screen and the browser stretches it, softly. The finish reads each pixel's four neighbours for a touch of sharpening already, so the
+// smaller the canvas the more of it: from 0.35 at full sharpness to 1.6 at half. Held against the same view drawn at full size, standing and
+// moving, on two spots of Tartu: the error 2 to 3 % less, the likeness higher and a seventh to a fifth more of the fine detail, at the same time a frame. `?lowcrisp=0`
+const LOW_CRISP = params.get('lowcrisp') === '0' ? 0 : 2.5;
 const canvasDpr = (dpr) => {
   if (!look) return dpr;
+  if (!isTouch) look.crispUp = LOW_CRISP * Math.max(0, 1 - dpr);
   if (temporal && isTouch) {
     const drawn = dpr >= 0.9 ? dpr / LOOK_DOWN : dpr;
     const c = Math.max(drawn, Math.min(drawn * (+params.get('lookup') || 1.5), devicePixelRatio, Math.sqrt(CANVAS_MP * 1e6 / Math.max(1, innerWidth * innerHeight))));

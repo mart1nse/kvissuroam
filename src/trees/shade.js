@@ -1,0 +1,101 @@
+// What a tree throws on the ground: its own picture as the sun sees it, twigs, leaves and the small gaps between them, taken once from
+// eight sides of the tree and drawn into the sun's shadow by one upright sheet (two triangles) that faces the sun. The picture is
+// taken along the sun's own way onto that sheet, so what falls on the ground is what the whole crown would throw there, light through
+// its holes with it. (Before, the flat side view of a tree that knows nothing of the sun's height: src/world/realtrees.js snapshot.)
+import * as THREE from 'three';
+import { clearFill } from '../world/impostor.js';
+import { CUT } from './skin.js';
+import { SUN } from './light.js';
+
+export const SIDES = 8;
+const LOW = -0.35, HIGH = 1.40;               // the sheet's foot and top over the ground, in the tree's heights
+const cell = (k) => [(k % 4) / 4, (k >> 2) / 2];
+
+export function shadeGeometry(half) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-half, LOW, 0, half, LOW, 0, -half, HIGH, 0, half, HIGH, 0], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0.25, 0, 0, 0.5, 0.25, 0.5], 2));      // (the first side's; the rest by the copy: depth below)
+  g.setIndex([0, 1, 2, 1, 3, 2]);
+  return g;
+}
+
+export function shadeMaker(renderer, px) {
+  const W = px * 4, H = px * 2, work = new THREE.WebGLRenderTarget(W * 2, H * 2, { depthBuffer: false, format: THREE.RedFormat, generateMipmaps: false });
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { tA: { value: null }, uBig: { value: 1 }, uTurn: { value: new THREE.Vector2(0, 1) }, uSlope: { value: 0.5 }, uHalf: { value: 0.6 }, uSize: { value: new THREE.Vector2(10, 20) }, uThin: { value: 1 } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+    vertexShader: `attribute vec4 lb; uniform float uBig, uSlope, uHalf; uniform vec2 uTurn; uniform vec2 uSize; varying vec2 vPic; varying float vLeaf; varying vec2 vOn;
+      void main() {
+        vec3 p = position * uBig; p.xz = vec2(p.x * uTurn.y + p.z * uTurn.x, p.z * uTurn.y - p.x * uTurn.x);
+        vPic = vec2(uv.x, 1.0 - uv.y * 8.0); vLeaf = lb.z;
+        // (along the sun's way onto the sheet z = 0: what stands towards the sun falls lower on it)
+        vOn = vec2(p.x + uTurn.x * 0.37, p.y - p.z * uSlope) * uSize;
+        gl_Position = vec4(p.x / uHalf, (p.y - p.z * uSlope - ${LOW.toFixed(3)}) / ${(HIGH - LOW).toFixed(3)} * 2.0 - 1.0, 0.0, 1.0);
+      }`,
+    // (and the flecks of sun: a crown has pinholes no picture of a spray holds, and each throws the sun's own round image,
+    // which a low sun's way of 20 to 30 m through the air makes two hands wide.
+    // They stand in groups, fewer where the crown is thick, at one place through all its leaves; never in the wood)
+    fragmentShader: `uniform sampler2D tA; uniform float uThin; varying vec2 vPic; varying float vLeaf; varying vec2 vOn;
+      float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 19.19); return fract(p.x * p.y * 43.7); }
+      float wide(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0)), f.x), f.y); }
+      void main() {
+        if (vLeaf > 0.5) {
+          if (texture2D(tA, vPic).r < ${CUT.toFixed(4)}) discard;
+          float thin = uThin * (1.5 * wide(vOn / 2.6 + 9.0) * wide(vOn / 1.1 + 31.0) + 0.12);
+          for (int k = 0; k < 3; k++) {                          // (three sizes, each on a net turned its own way, or they stood in rows)
+            float K = float(k), a = 0.4 + K * 1.13; vec2 g = mat2(cos(a), -sin(a), sin(a), cos(a)) * vOn / (0.58 + 0.30 * K) + K * 5.3, c = floor(g);
+            vec2 m = vec2(h1(c + 3.7), h1(c + 41.3)) * 0.8 + 0.1; float r = thin - h1(c + 17.9) * (1.0 + 0.5 * K);
+            if (r > 0.0 && length(g - c - m) < 0.10 + 0.24 * h1(c + 71.0)) discard;
+          }
+        }
+        gl_FragColor = vec4(1.0);
+      }`,
+  });
+  const down = new THREE.ShaderMaterial({ uniforms: { t: { value: work.texture } }, depthTest: false, depthWrite: false, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D t; void main() { ivec2 o = ivec2(gl_FragCoord.xy) * 2; gl_FragColor = vec4((texelFetch(t, o, 0) + texelFetch(t, o + ivec2(1, 0), 0) + texelFetch(t, o + ivec2(0, 1), 0) + texelFetch(t, o + ivec2(1, 1), 0)).r * 0.25, 0.0, 0.0, 1.0); }' });
+  const scene = new THREE.Scene(), mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat), eye = new THREE.Camera(), flat = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), down);
+  mesh.frustumCulled = quad.frustumCulled = false; scene.add(mesh); flat.add(quad);
+  return {
+    // wide: a tree of this kind's crown against its height, as it mostly is (the sun's slope in the unit tree goes by it); into: the picture to draw again
+    // tall: how high such a tree stands (m); thin: how much of the sun its crown lets through in flecks
+    make(geo, pics, big, half, wide, name, into, tall = 18, thin = 1) {
+      const rt = into || new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2 });
+      rt.texture.name = `${name}, as the sun sees it`;
+      const s = SUN.value, keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
+      const U = mat.uniforms; U.tA.value = pics.a.value; U.uBig.value = big; U.uHalf.value = half; U.uSize.value.set(tall * wide, tall); U.uThin.value = thin; U.uSlope.value = s.y / Math.max(0.05, Math.hypot(s.x, s.z)) * wide;
+      mesh.geometry = geo; renderer.autoClear = false;
+      renderer.setRenderTarget(work); work.scissorTest = false; renderer.state.setScissorTest(false); clearFill(renderer, new THREE.Color(0, 0, 0));
+      work.scissorTest = true;
+      for (let k = 0; k < SIDES; k++) {
+        const [u, v] = cell(k), t = k / SIDES * Math.PI * 2; U.uTurn.value.set(Math.sin(t), Math.cos(t));
+        work.viewport.set(u * W * 2, v * H * 2, px * 2, px * 2); work.scissor.set(u * W * 2 + 2, v * H * 2 + 2, px * 2 - 4, px * 2 - 4);
+        renderer.setRenderTarget(work); renderer.render(scene, eye);
+      }
+      work.scissorTest = false; work.viewport.set(0, 0, W * 2, H * 2);
+      renderer.setRenderTarget(rt); renderer.render(flat, eye);
+      renderer.setRenderTarget(keep.target); renderer.setClearColor(keep.color, keep.alpha); renderer.autoClear = keep.auto;
+      return rt;
+    },
+    dispose() { work.dispose(); mat.dispose(); down.dispose(); quad.geometry.dispose(); },
+  };
+}
+
+// In the sun's shadow pass: which of the eight sides rides in the copy's own matrix (the figure under its first column, 0 in any other
+// matrix: src/world/scenery.js puts it there). One program for all kinds.
+export function shadeDepth(texture) {
+  const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: texture, alphaTest: 0.42, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      #ifdef USE_INSTANCING
+        { float k = floor(instanceMatrix[0].w + 0.5); vMapUv += vec2(mod(k, 4.0) * 0.25, floor(k * 0.25) * 0.5); }
+      #endif`)
+      .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        mvPosition = vec4((instanceMatrix * mvPosition).xyz, 1.0);
+      #endif
+      mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a = texture2D(map, vMapUv).r;');
+  };
+  mat.customProgramCacheKey = () => 'leaftree-shade';
+  return mat;
+}

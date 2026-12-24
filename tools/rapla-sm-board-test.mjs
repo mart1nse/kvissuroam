@@ -133,7 +133,8 @@ check(replays.length >= 1 && rep.length >= 1 && rep.every((a) => /replay refused
   await p.evaluate(() => { __game.mp().refreshBoard?.(); __game.board().show(); });
   await p.waitForSelector('#board [data-tab="rx"]', { timeout: 20000 }).catch(() => {});
   const tabs = await p.$$eval('#board .btabs [data-tab]', (e) => e.map((x) => `${x.dataset.tab}:${x.querySelector('span').textContent.trim()}${x.classList.contains('on') ? '*' : ''}`));
-  check(tabs.join() === (HEL ? 'toome:HELSINKI THUNDER,rx:VANTAA KART*,drift:DRIFT' : 'toome:KART,rx:SUPERMOTO*'), 'the board opens on this lap\'s tab beside the city\'s first', tabs.join());
+  // (Rapla's drift scores have a tab between KART and SUPERMOTO since 19 Dec 2026)
+  check(tabs.join() === (HEL ? 'toome:HELSINKI THUNDER,rx:VANTAA KART*,drift:DRIFT' : 'toome:KART,drift:DRIFT,rx:SUPERMOTO*'), 'the board opens on this lap\'s tab beside the city\'s first', tabs.join());
   await p.waitForFunction(() => /LAP RECORD/.test(document.querySelector('#board')?.innerText || ''), null, { timeout: 15000 }).catch(() => {});
   const head = await p.$eval('#board h2', (e) => e.textContent).catch(() => '');
   const txt = await p.$eval('#board', (e) => e.innerText).catch(() => '');

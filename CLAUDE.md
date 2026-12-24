@@ -2173,8 +2173,14 @@ piece of it asks that. What is merged here everybody drives in now.
   not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps the points
   as bytes and 16-bit steps: what it hands on (`kerbLines(square)`) says its own scales. Something new that a whole city has and only
   matters near the car comes with the map squares the same way: all of Tartu's kerbs at once were 7 MB on a phone that has 8 to spare.
-  And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
-  terrain.js, not in the lap's box).
+  And the air photo's blue and black shadow blots between the houses, and its yards burnt out to white, read as lawn or hard ground here too (`PHOTO_CALM`,
+  `PALE_CALM` in terrain.js, not in the lap's box).
+- The whole map has it, villages out to Äksi and Külitse too (24 Dec 2026; Martin: "Would it be possible to add the blender look with correct facades to everywhere
+  in the map in tartu"; `tools/tartu/README.md`, 7 and "New houses"). Every house's paint is off the slanted air photos (`paint.json.gz`): a colour that is wrong is a
+  line in `looks.txt`, never a change in the game. Its garden fences and hedges are the laser flight's, what grows is by the land's kinds, all set by Pärnu's
+  `yards.js` and `greens.js` (`TOWN` in `src/world/townfine.js`), a file a map square: a new hand-made place runs `yards.py write` again, or a measured fence stands in it
+  (`tools/tartu/handmade.py`: nothing within 1.5 m of its pieces, nor within 50 m of the four laps, whose records mean the road as it was). A street
+  has a kerb where the flight measured one, and no line painted along its edges for one any more (`src/world/tartu/bareedges.js`, not by the laps).
 - The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag`, `lap=erm` the other three), `freeze-profile
   route=karlova | oldtown | tammelinn | annelinn` with `q=city=tartu`, plain and `touch`.
 
@@ -2372,6 +2378,19 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki&fin=1`. No people, no screenshots or street photographs in the repository.
+
+## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
+Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
+and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Fourteen places in Helsinki and Vantaa, six in
+Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the tools and the limits.
+- A place is a recipe, `tools/hel/blender/cars_<place>.py`, over `carlife.py` (stages, kiosks, neon, trailers, burnt rubber, chairs, cars): it writes the model, what a car
+  meets of it and which cars park there (`src/world/{hel,hml}/{remaster,plan,meets}.json`). Never a mesh or a list in the game. After one changes: `tools/hel/cars.py tidy`
+  or `tools/fin/cars.py` (the street cars keep clear of it) and its line in `tools/hel/marks-test.mjs` (`only=cars:`, `city=hameenlinna`).
+- The 17 legends (`src/cars/models/legends.js`: Datsun 100A, Escort Mk2, Saab 96 and 900, Volvo 240, AE86, Bel Air ...) are parked cars only: no badge or maker's name, plates that begin with a 0 as
+  no real one does. Their far form is a file on computers too (`tools/bake/parked-lods.mjs` after a change), the whole one built only when the player is near.
+- Real places and events, invented signs: no club's logo, no person, nobody's address. Nothing solid within a lap or on a street's own lanes.
+- A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
+- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`.
 
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and

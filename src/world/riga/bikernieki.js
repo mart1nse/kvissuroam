@@ -29,21 +29,23 @@ const onRing = (list, x, z) => { for (let i = 0; i < list.length; i++) { const b
 // ---- before the map squares load (src/world/riga/world.js)
 // its tarmac's shades (roadtex.js: how light, warm or cool, what kind): coarse, old and pinkish pale, newer pieces blue grey, all of it dark enough
 const TONE = { old: [160, 131, 44], new: [122, 121, 68], dark: [112, 123, 68], pale: [176, 129, 44], setts: [150, 128, 255] };
-const LAID = { fresh: [140, 122, 68], old: [160, 131, 44], pink: [164, 138, 44], patch: [132, 123, 68], worn: [146, 126, 44] };
+const LAID = { fresh: [140, 122, 68], old: [160, 131, 44], pink: [164, 138, 44], patch: [132, 123, 68], worn: [146, 126, 34] };
+// (a mend of pale grey-green concrete, as along many an inside kerb: a survey patch with a dark under 0, the paler the further under)
+const mint = (dark) => `rgb(${Math.round(Math.min(192, 172 - 28 * dark))},102,68)`;
 const tone = ([l, w, k], dark = 0) => `rgb(${Math.round(l * (1 - 0.35 * dark))},${w},${k})`;
 export function bikWorld(world) {
   const v = world.vectors, areas = (v.areas ||= []), over = (v.overPaint ||= []), tones = (v.toneOver ||= []);
   const course = { outer: L, holes: [R.slice().reverse()] };       // (driven clockwise: its left border is the outer one)
   PLAN.areas.paved.forEach((outer, i) => { areas.push({ t: 1, outer, holes: [] }); over.push({ outer, cover: '#f00' }); tones.push({ outer, tone: tone(TONE[PLAN.tones[i]] || TONE.old) }); });
   areas.push({ t: 1, ...course });
-  for (const outer of PLAN.areas.gravel) over.push({ outer, cover: '#00f' });
+  for (const outer of PLAN.areas.gravel) { over.push({ outer, cover: '#00f' }); tones.push({ outer, tone: 'rgb(208,130,0)' }); }          // (cream pebbles: src/world/terrain.js reads how light the tone is)
   over.push({ ...course, cover: '#f00' });
   tones.push({ ...course, tone: tone([152, 128, 44]) });
   for (const [m0, m1, q0, q1, look, dark] of PLAN.tarmac) {
     if (!LAID[look]) continue;
     const a = [], b = [], n = Math.max(1, Math.ceil((m1 - m0) / 4));
     for (let k = 0; k <= n; k++) { const m = m0 + ((m1 - m0) * k) / n, w = half(m) + 0.1; a.push(at(m, Math.max(-w, q0)).slice(0, 2)); b.push(at(m, Math.min(w, q1)).slice(0, 2)); }
-    tones.push({ outer: [...a, ...b.reverse()], tone: tone(LAID[look], dark) });
+    tones.push({ outer: [...a, ...b.reverse()], tone: look === 'patch' && dark < 0 ? mint(dark) : tone(LAID[look], dark) });
   }
   // (none of the map's own lines on it: the white ones here are the plan's)
   const was = v.markSkip;
@@ -102,12 +104,12 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
     yield* kerbMeshes(group, bare, { phone });
     yield* sides(group, bare, { phone, shadows });
     yield* plants(group, bare, { phone, shadows });
-    // the verges' own blades from the tarmac or a kerb's back out; none on what is paved, gravel or bare
+    // the verges' own blades from the tarmac or a kerb's back out, mown short; none on what is paved, gravel or bare
     if (RICH_LOOK) {
-      const back = { 1: new Float32Array(N).fill(0.06), '-1': new Float32Array(N).fill(0.06) }, no = [...HARD, ...[...PLAN.areas.sand, ...PLAN.areas.earth].map(boxed)];
+      const back = { 1: new Float32Array(N).fill(0.2), '-1': new Float32Array(N).fill(0.2) }, no = [...HARD, ...[...PLAN.areas.sand, ...PLAN.areas.earth, ...PLAN.areas.dust].map(boxed)];
       for (const K of KERBS) for (let i = Math.floor(K.from / 2); i <= Math.ceil(K.to / 2); i++) { const k = ((i % N) + N) % N; back[K.side][k] = Math.max(back[K.side][k], K.ends + 0.08); }
       yield* tallGrass(group, world, { P, HW, NORM: P.map((p, i) => [RX[i], RZ[i]]), N }, (side, s) => back[side][((Math.round(s) % N) + N) % N], {
-        phone, thin: 0.7, pic: GRASS_PIC, tone: 1, tip: 0.8, tall: 1.1, tint: [0.34, 0.52, 0.16, 0.5], own: true, bandOk: (x, z) => find(x, z).out > 0 && !onRing(no, x, z) });
+        phone, thin: 1, pic: GRASS_PIC, tone: 1, tip: 0.7, tall: 0.5, tint: [0.34, 0.52, 0.16, 0.5], own: true, bandOk: (x, z) => find(x, z).out > 0 && !onRing(no, x, z) });
     }
     land = null;
     done = true;

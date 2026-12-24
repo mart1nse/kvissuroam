@@ -164,7 +164,18 @@ def forest(path, P, hard, g, built):
     B = B[cKDTree(A[:, :2]).query(B[:, :2])[0] > 1.3]
     # (what the laser met between 1 and 6 m beside a stand, a hut or a fence is their own rails, seats and wires)
     B = B[~shapely.contains_xy(built.buffer(4.5), B[:, 0], B[:, 1])]
+    # (felled since the laser flew: whole pieces of wood, and lamps, poles and wires it took for trees, plants.json)
+    P_ = json.load(open(f'{HERE}/plants.json'))
+    # (tall broadleaves among the pines, as the recordings and street photographs have them)
+    L = np.array([[*F.at(np.array([m]), np.array([rng.uniform(min(q0, q1), max(q0, q1))]))[0], h, 0.5 * h, rng.choice(kinds)]
+                  for m0, m1, q0, q1, step, h0, h1, kinds, _ in P_.get('leafy', []) for m in np.arange(m0 + step / 2, m1, step) for h in [rng.uniform(h0, h1)]], float).reshape(-1, 5)
+    if len(L):
+        B = np.r_[B, L[cKDTree(A[:, :2]).query(L[:, :2])[0] > 1.6]]
     T = np.r_[A, B]
+    m, q, out = F.of(T[:, 0], T[:, 1])                               # (farther than 60 m from the lap `of` knows no metre)
+    cut = np.isfinite(out) & shapely.contains_xy(polys(P_.get('felled', [])), m, q) & (T[:, 2] > 3)
+    cut[:len(own)] = False
+    T = T[~cut]
     # a crown leans out over the track to the light, its stem stands behind the fence
     m, q, out = F.of(T[:, 0], T[:, 1])
     side = np.where(q < 0, -1, 1)
@@ -191,9 +202,15 @@ def main():
     check = 'check' in sys.argv[3:]
     P = plan()
     h, x0, z0, st, c, g = even_ground(sys.argv[1])
+    # (the hairpin's gravel lies flat: the heaps on it were there on the day the laser flew)
+    Xg, Zg = np.meshgrid(x0 + np.arange(h.shape[1]) * st, z0 + np.arange(h.shape[0]) * st)
+    mm, qq, _ = F.of(Xg, Zg, 60)
+    bed = shapely.contains_xy(polys(P['areas']['gravel']), Xg, Zg) & (mm > 494) & (mm < 576) & (qq < 0)
+    low = ndimage.uniform_filter(ndimage.minimum_filter(h, 15), 15)
+    h = np.where(bed, np.minimum(h, low + 0.15), h)
     Nn = mouths(nodes(h, st), h, st, x0, z0, P)
     ring = tarmac()
-    area = {k: polys(P.get('areas', {}).get(k, [])) for k in ('paved', 'gravel', 'sand', 'earth')}
+    area = {k: polys(P.get('areas', {}).get(k, [])) for k in ('paved', 'gravel', 'sand', 'earth', 'dust')}
     hard = shapely.unary_union([ring, *area.values()])
     houses = polys(P.get('houses', []))
     edge = shapely.Polygon(F.outline())
@@ -225,7 +242,7 @@ def main():
         gx, gz = np.meshgrid(X0 + np.arange(SN) + 0.5, Z0 + np.arange(SN) + 0.5)
         ours = shapely.contains_xy(edge.buffer(-4), gx, gz) & (sur != 4)
         sur[ours] = 0
-        for k, v in (('earth', 3), ('sand', 2), ('gravel', 2), ('paved', 1)):
+        for k, v in (('earth', 3), ('dust', 3), ('sand', 2), ('gravel', 2), ('paved', 1)):
             if not area[k].is_empty:
                 sur[ours & shapely.contains_xy(area[k], gx, gz)] = v
         sur[shapely.contains_xy(ring.buffer(0.5), gx, gz)] = 1

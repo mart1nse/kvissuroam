@@ -25,7 +25,7 @@ from bik import *
 
 DARKP, DARKQ = 0x6b5f59, 0x5d5551                                   # the shelters' dark posts
 ROSE = 0x8f7265                                                     # old red primer gone brown
-SHEET, SHEET2, UNDERR = 0xc4c8ca, 0x9fa4a4, 0xd6bb98                # the vault: pale outside, rust brown under it
+SHEET, SHEET2, UNDERR = 0x7d7a73, 0x5f5c55, 0xa58d74                # the vault: weathered dark outside, rust brown under it
 PLATE, PLATE2, SIDE = 0xc9434a, 0xb23a43, 0xd8d5cc
 TIMBER, TIMBER2, GREYP = 0x94857a, 0x7c7069, 0xcfc8bb               # the long shelter's boards; its pale posts
 MAROON, MAROON2 = 0x8a544c, 0x68403a
@@ -151,13 +151,13 @@ def arch(a, r=0.0):
     return (R - r) * math.sin(th), BE + BR - R + (R - r) * math.cos(th)
 
 
-def vault(moss=0.0, struts=0):
+def vault(moss=0.0, struts=0, dark=0.0):
     k = Kit(); N = 10; P = lambda r: (lambda a, b: (arch(a, r)[0], b * BD - 0.02, arch(a, r)[1]))
     def top(u, v, y):
         e = clamp((abs(u) - 0.55) / 0.7); n = noise(u * 2.2 + 7, v * 1.7, 3); c = mixed(SHEET, SHEET2, clamp(0.25 + 0.5 * e + 0.35 * n))
         if moss: c = mixed(c, mixed(0xa3aa58, MOSS, clamp(0.5 + 0.6 * noise(u * 3, v * 2.5, 9))), clamp(moss * (0.45 + 0.75 * noise(u * 1.8 + 2, v * 2.1, 5) + 0.4 * e)))
-        return mixed(c, 0x8f6a55, 0.35 if v < 0.05 and e > 0.8 else 0)
-    def under(u, v, y): return mixed(UNDERR, mixed(0xd9b083, 0xac937a, clamp(v / BD * 0.8)), clamp(0.55 + 0.6 * noise(u * 2.4, v * 1.9, 11)))
+        return mixed(mixed(c, 0x8f6a55, 0.35 if v < 0.05 and e > 0.8 else 0), 0x1d1a17, 0.35 * dark)
+    def under(u, v, y): return mixed(mixed(UNDERR, mixed(0xd9b083, 0xac937a, clamp(v / BD * 0.8)), clamp(0.55 + 0.6 * noise(u * 2.4, v * 1.9, 11))), 0x1d1a17, 0.7 * dark)
     def rad(a, b): x, y = arch(a); return (x, 0, y - (BE + BR - (BW * BW + BR * BR) / (2 * BR)))
     grid(k, 'rust' if moss else 'paint', P(0), N, 3, top, lambda a, b: (rad(a, b)[0], 0, rad(a, b)[2]))
     grid(k, 'paint', P(0.035), N, 2, under, lambda a, b: (-rad(a, b)[0], 0, -rad(a, b)[2]))
@@ -187,20 +187,26 @@ def vault(moss=0.0, struts=0):
 
 
 def barrel(): return vault()
-def barreltwo(): return vault(0.25, 1)
+def barreltwo(): return vault(0.25, 1, 1.0)
 def barrelmoss(): return vault(1.0, 2)
 
 
-def vaultfar(moss):
-    k = Kit(); N = 5; c = 0x9b9f79 if moss else 0xb0b4b5
+def vaultfar(moss, dark=0.0):
+    k = Kit(); N = 5; c = mixed(0x777a5b if moss else 0x716e68, 0x1d1a17, 0.35 * dark)
     for i in range(N):
         a, b = arch(i / N), arch((i + 1) / N); m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - BE + 1.4)
-        for off, col, s in ((0, c, 1), (-0.05, 0xdcc09f, -1)): k.face('paint', [(a[0], -0.02, a[1] + off), (b[0], -0.02, b[1] + off), (b[0], BD, b[1] + off), (a[0], BD, a[1] + off)], col, (m[0] * s, 0, m[1] * s))
+        for off, col, s in ((0, c, 1), (-0.05, mixed(0xa9917a, 0x1d1a17, 0.7 * dark), -1)): k.face('paint', [(a[0], -0.02, a[1] + off), (b[0], -0.02, b[1] + off), (b[0], BD, b[1] + off), (a[0], BD, a[1] + off)], col, (m[0] * s, 0, m[1] * s))
     k.face('paint', [(-BW, -0.02, BE - 0.08), (BW, -0.02, BE - 0.08), (BW, -0.02, BE - 0.01), (-BW, -0.02, BE - 0.01)], DARKQ, FRONT)
     for u, v, col in ((1.17, 0.04, 0x8d7162), (-1.17, 0.04, 0x625751), (1.17, BD - 0.08, 0x6d645a), (-1.17, BD - 0.08, 0x80675b)): k.box('paint', u - 0.04, u + 0.04, v - 0.04, v + 0.04, -0.2, BE - 0.05, col, skip='tbs')
     return k
 
 
+def smaller(k, u, v, y, r, g, b):                                   # (a face keeps its corners as u, y, v)
+    for f in k.f:
+        f.p = [(a[0] * u, a[1] * y, a[2] * v) for a in f.p]; f.c = [(c[0] * r, c[1] * g, c[2] * b) for c in f.c]
+    return k
+def barreldark(): return smaller(vault(), 0.7, 0.63, 0.86, 0.62, 0.7, 0.8)                     # (a low one by the plate at m 2139: dark blue-grey, hardly higher than the fence)
+def barreldarkfar(): return smaller(vaultfar(False), 0.7, 0.63, 0.86, 0.62, 0.7, 0.8)
 def barrelfar(): return vaultfar(False)
 def barrelmossfar(): return vaultfar(True)
 
@@ -787,10 +793,10 @@ def tyreheapfar():
     return k
 
 
-MADE = {f.__name__: f for f in (barrel, barreltwo, barrelfar, barrelmoss, barrelmossfar, longshed, longshedfar, longshedb, longshedbfar, bigshed, bigshedfar, chequer, chequerfar, chequerred, chequerredfar,
+MADE = {f.__name__: f for f in (barrel, barreltwo, barreldark, barreldarkfar, barrelfar, barrelmoss, barrelmossfar, longshed, longshedfar, longshedb, longshedbfar, bigshed, bigshedfar, chequer, chequerfar, chequerred, chequerredfar,
                                 clothwhat, clothname, disc, backboard, campole, campolefar, camdome, camdomefar, trestle, maroonrail, maroonrailfar, crowdbar, crowdbarfar, rustgate, netboard, arrowsign,
                                 whiteplate, signal, bluebox, blueboxfar, darkhut, darkhutfar, lowhut, lowhutfar, tyreheap, tyreheapfar)}
-MADE['barreltwofar'] = barrelfar; MADE['clothwhatfar'] = clothfar; MADE['clothnamefar'] = lambda: clothfar(ends=(1, -1))
+MADE['barreltwofar'] = lambda: vaultfar(False, 1.0); MADE['clothwhatfar'] = clothfar; MADE['clothnamefar'] = lambda: clothfar(ends=(1, -1))
 for y in CARS: MADE[f'cloth{y}'] = lambda y=y: cloth(y); MADE[f'cloth{y}far'] = lambda y=y: clothfar(blot=CARS[y])
 MADE.update({f'plate{n}': (lambda n=n: plate(n, stake=n == '13')) for n in ('8B', '10A', '11B', '12A', '13', '13A', '14', '15', '16')}); MADE['plateold'] = lambda: plate('', faded=True)
 bake('posts', MADE)

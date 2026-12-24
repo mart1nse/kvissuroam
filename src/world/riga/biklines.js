@@ -1,12 +1,12 @@
 // What is painted on the Biķernieki lap's tarmac and what the years left in it (src/world/riga/bikernieki.js): the white line along both
-// borders, the grid's boxes in two staggered rows, the start line, the chequered band, hatched and yellow lines where the plan has them, sealed
-// cracks and tyre marks. Read off the air photo laid out straight along the lap, street photographs and his two videos.
+// borders, the grid's boxes in two staggered rows, the start line, the chequered band, hatched and yellow lines where the plan has them, narrow
+// repairs and sealed cuts (cracks and tyre marks lie with the worn line, tools/riga/bikernieki/line.py). Read off the air photo laid out straight along the lap, street photographs and his two videos.
 import { jobs } from '../../jobs.js';
 import { flatPaint } from '../tln/culture.js';
 import { at, border, half, LEN } from './biktrack.js';
 import PLAN from './bikernieki-plan.json';
 
-const WHITE = 0xdcdad4, WORN = 0xbdbab5, DARK = 0x46454a, YELLOW = 0xc9a84a, TAR = 0x4c4b50, RUBBER = 0x403f45;
+const WHITE = 0xdcdad4, WORN = 0xbdbab5, DARK = 0x46454a, YELLOW = 0xc9a84a, TAR = 0x4c4b50, PALE = 0x9c9890;
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 
 export function* lines(group, h, { phone = false } = {}) {
@@ -26,15 +26,18 @@ export function* lines(group, h, { phone = false } = {}) {
       }
     }
   };
-  // ---- the borders' white line, its outer side the border: worn away in places
+  // ---- the borders' white line, its outer side the border: worn away in places; none, or a thin rest of one, on some stretches
+  const NONE = { 1: [[2862, 2890]], '-1': [[1834, 1865.5], [2882, 2924], [3138, 3162]] }, THIN = { 1: [[2890, 2931]], '-1': [] }, inn = (list, m) => { for (const r of list) if (m >= r[0] && m < r[1]) return true; return false; };
   for (const side of [1, -1]) {
     let bad = 0;
     for (let m = 0; m < LEN; m += 2) {
       if (rnd() < 0.05) bad = 1 + Math.floor(rnd() * 3);
       const gone = bad-- > 0;
-      if (gone && rnd() < 0.3) continue;
-      const a = border(m, side, -0.12), b = border(m + 2, side, -0.12), c = border(m + 2, side, 0), d = border(m, side, 0);
-      paint.quad(a, b, c, d, gone ? WORN : WHITE, 1);
+      if (inn(NONE[side], m)) continue;
+      const thin = inn(THIN[side], m), w = thin ? -0.06 : -0.12;
+      if ((gone || thin) && rnd() < (thin ? 0.2 : 0.3)) continue;
+      const a = border(m, side, w), b = border(m + 2, side, w), c = border(m + 2, side, 0), d = border(m, side, 0);
+      paint.quad(a, b, c, d, gone || thin ? WORN : WHITE, 1);
       if (jobs.late()) yield;
     }
   }
@@ -53,31 +56,11 @@ export function* lines(group, h, { phone = false } = {}) {
       }
       continue;
     }
+    const mend = look === 'pale' ? PALE : look === 'tar' ? TAR : 0;                       // (a narrow repair, a sealed cut: whole from end to end)
+    if (mend) { strip(flat, wide, () => mend); continue; }
     const hex = look === 'yellow' ? YELLOW : WHITE;
     strip(flat, wide, () => (rnd() < 0.08 ? 0 : rnd() < 0.2 ? (look === 'yellow' ? hex : WORN) : hex));
     if (jobs.late()) yield;
-  }
-  // ---- cracks run full of tar, and rubber: two lines a car's width apart that sweep over the stretch
-  if (!phone) for (const [m0, m1, q0, q1, look, dark] of PLAN.tarmac) {
-    if (look === 'cracks') {
-      const n = Math.max(1, Math.round(((m1 - m0) * Math.max(1, Math.abs(q1 - q0))) / 90));
-      for (let k = 0; k < n; k++) {
-        const len = Math.min(m1 - m0, 8 + rnd() * 26), a = m0 + rnd() * Math.max(0, m1 - m0 - len), q = q0 + (q1 - q0) * (0.1 + 0.8 * rnd()), flat = [];
-        let w = 0;
-        for (let m = a; m <= a + len; m += 0.8) { w = w * 0.85 + (rnd() - 0.5) * 0.12; flat.push(m, q + w + (m - a) * 0.004 * (k % 3 - 1)); }
-        if (flat.length > 3) strip(flat, 0.03 + rnd() * 0.03, () => TAR, 0.8);
-        if (rnd() < 0.4) strip([a + len / 2, q, a + len / 2 + (rnd() - 0.5) * 2, q + (rnd() < 0.5 ? -1 : 1) * (0.8 + rnd() * 2)], 0.04, () => TAR, 0.6);
-        if (jobs.late()) yield;
-      }
-    } else if (look === 'tyremarks') {
-      const n = Math.max(1, Math.round((m1 - m0) / 22));
-      for (let k = 0; k < n; k++) {
-        const len = Math.min(m1 - m0, 10 + rnd() * 24), a = m0 + rnd() * Math.max(0, m1 - m0 - len), s = q0 + (q1 - q0) * rnd(), e = s + (q1 - q0) * (rnd() - 0.5) * 0.5;
-        for (const o of [-0.75, 0.75]) { const flat = []; for (let t = 0; t <= 1.001; t += 0.1) flat.push(a + len * t, Math.max(Math.min(q0, q1), Math.min(Math.max(q0, q1), s + (e - s) * t * t + o + 0.12 * Math.sin(t * 5 + k)))); strip(flat, 0.17, () => (rnd() < 0.12 ? 0 : RUBBER), 1.2); }
-        if (jobs.late()) yield;
-      }
-      void dark;
-    }
   }
   const m = paint.mesh();
   m.name = 'bikernieki lines'; m.userData.within = phone ? 140 : 340; group.add(m);

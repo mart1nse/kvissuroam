@@ -34,7 +34,7 @@ from mathutils.geometry import delaunay_2d_cdt                    # (after bik.p
 
 UNDER = -0.05                                                     # (how deep the foot goes: a bay on uneven ground shows no gap)
 DARK, LICHEN, OCHRE = 0x4a4741, 0xd3d1c2, 0x9d8a6c
-MOSSY, MOSSD = 0x666d34, 0x2c311c                                # (the crest in the light, and what hangs in the shade)
+MOSSY, MOSSD = 0x868d44, 0x50562f                                # (the crest in the light, and what hangs in the shade)
 
 
 # ---------------------------------------------------------------- what every face is made of
@@ -194,7 +194,7 @@ def block(L, H, T, seed, base, lean=0.04, gap=0.014, part='concrete', foot=(DARK
             if abs(m - su) < sw / 2: return sh
         return under
     strips(k, part, lines, low, tint, place, n)
-    for su, sw, sh in slots: k.face(part, [(O + su - sw / 2 - 0.05, 0.035, under), (O + su + sw / 2 + 0.05, 0.035, under), (O + su + sw / 2 + 0.05, 0.035, sh + 0.05), (O + su - sw / 2 - 0.05, 0.035, sh + 0.05)], 0x1f1d1b, FRONT)
+    for su, sw, sh in slots: k.face(part, [(O + su - sw / 2 - 0.05, 0.035, under), (O + su + sw / 2 + 0.05, 0.035, under), (O + su + sw / 2 + 0.05, 0.035, sh + 0.05), (O + su - sw / 2 - 0.05, 0.035, sh + 0.05)], 0x3d3a35, FRONT)
     # what lies on the face
     for su, sy, sr, sc, sk in spots: lie(k, part, ragged(r, su, sy, sr * 2, sr * 1.7, 7, 0.5), mixed(plain(su, sy), sc, sk), flat, n, rim=plain)
     for su, sy, w, t, sc in peel: lie(k, part, ragged(r, su, sy, w, t, 7, 0.55)[1:-1], lambda a, y, c=sc: mixed(dim(c, 1 + 0.12 * noise(a * 7, y * 7, seed + 4)), DARK, 0.4 * clamp(1 - y / 0.15)), flat, n)
@@ -306,7 +306,7 @@ def clumps(where):
     return f
 
 
-FORK = lambda d, w=0.30, h=0.085: ((-d, w, h), (d, w, h))
+FORK = lambda d, w=0.26, h=0.06: ((-d, w, h), (d, w, h))
 
 
 # ---------------------------------------------------------------- the forest's blocks
@@ -322,15 +322,20 @@ def blockfar(): return lit(far([block1(), block2(), block3()], 2.5, [(0, UNDER),
 
 
 @lru_cache(None)
-def long1(): return shaded(block(4.0, 0.62, 0.42, 41, WOODC[0], lean=0.03, foot=(DARK, 0.2, 0.5), drips=4, more=3, chips=2, slots=FORK(0.95, 0.34), tip=0.014, spots=((-1.45, 0.40, 0.15, LICHEN, 0.32), (0.45, 0.30, 0.17, LICHEN, 0.22)),
+def long1(): return shaded(block(4.0, 0.62, 0.42, 41, WOODC[0], lean=0.03, foot=(DARK, 0.2, 0.5), drips=4, more=3, chips=2, slots=FORK(0.95, 0.28), tip=0.014, spots=((-1.45, 0.40, 0.15, LICHEN, 0.32), (0.45, 0.30, 0.17, LICHEN, 0.22)),
                                  extra=clumps(((1.35, None, 0.55), (-0.5, None, 0.4)))), ground=UNDER)
 @lru_cache(None)
-def long2(): return shaded(block(4.0, 0.60, 0.42, 53, WOODC[1], lean=0.03, foot=(DARK, 0.2, 0.5), drips=4, more=3, chips=2, slots=FORK(0.98, 0.34), tip=-0.012, scrapes=((0.7, 0.42, 0.55, 0.024), (0.95, 0.36, 0.4, 0.018), (0.5, 0.27, 0.45, 0.02)),
+def long2(): return shaded(block(4.0, 0.60, 0.42, 53, WOODC[1], lean=0.03, foot=(DARK, 0.2, 0.5), drips=4, more=3, chips=2, slots=FORK(0.98, 0.28), tip=-0.012, scrapes=((0.7, 0.42, 0.55, 0.024), (0.95, 0.36, 0.4, 0.018), (0.5, 0.27, 0.45, 0.02)),
                                  spots=((-1.4, 0.32, 0.16, LICHEN, 0.28),), extra=clumps(((-1.0, None, 0.7), (1.55, 0.04, 0.46, 0.15)))), ground=UNDER)
 @lru_cache(None)
-def long3(): return shaded(block(4.0, 0.63, 0.42, 67, WOODC[2], lean=0.03, drips=4, more=3, chips=2, slots=FORK(0.95, 0.34), foot=(0x44453a, 0.24, 0.55), spots=((-0.5, 0.35, 0.15, LICHEN, 0.28),),
+def long3(): return shaded(block(4.0, 0.63, 0.42, 67, WOODC[2], lean=0.03, drips=4, more=3, chips=2, slots=FORK(0.95, 0.28), foot=(0x44453a, 0.24, 0.55), spots=((-0.5, 0.35, 0.15, LICHEN, 0.28),),
                                  extra=clumps(((0.55, None, 0.6), (-1.6, 0.05, 0.50, 0.16)))), ground=UNDER)
 def longfar(): return lit(far([long1(), long2(), long3()], 4.0, [(0, UNDER), (0.009, 0.18), (0.03, 0.615)], 0.40), 1.06)
+@lru_cache(None)
+def limewall():
+    """The same long block under a thin old wash of lime: the first of the wall outside the long right's exit."""
+    return shaded(block(4.0, 0.62, 0.42, 59, 0xcfd2cb, lean=0.03, foot=(0x6d6b60, 0.16, 0.5), drips=3, drip=0x8d8b80, more=3, chips=1, slots=FORK(0.95, 0.28), tip=0.01, spots=((-1.2, 0.36, 0.2, WOODC[0], 0.35), (0.6, 0.26, 0.17, WOODC[1], 0.3))), ground=UNDER)
+def limewallfar(): return lit(far([limewall()], 4.0, [(0, UNDER), (0.009, 0.18), (0.03, 0.615)], 0.40), 1.06)
 
 
 # ---------------------------------------------------------------- under moss
@@ -338,16 +343,16 @@ def moss_wall(seed, H, base, m, hang, low):
     def ex(k, r, F, Y):
         cap(k, 3.0, H, 0.035, seed + 1, m, hang)
         for q in low: mat(k, r, F, *q)
-    return shaded(block(3.0, H, 0.42, seed, base, lean=0.035, gap=0.016, drips=3, dript=0.6, dripw=0.12, chips=0, more=2, slots=FORK(0.72, 0.30, 0.075), foot=(0x3f4132, 0.27, 0.7), edge=0.5, drip=0x3b3d2f, extra=ex, topcol=0x565a35), ground=UNDER)
+    return shaded(block(3.0, H, 0.42, seed, base, lean=0.035, gap=0.016, drips=3, dript=0.6, dripw=0.12, chips=0, more=2, slots=FORK(0.72, 0.24, 0.05), foot=(0x4c4e3d, 0.24, 0.6), edge=0.35, drip=0x55564a, extra=ex, topcol=0x565a35), ground=UNDER)
 @lru_cache(None)
-def mossy1(): return moss_wall(71, 0.62, 0x87857b, 14, 0.07, ((-1.05, 0.06, 0.52, 0.18), (0.35, 0.04, 0.4, 0.14), (-0.35, 0.43, 0.32, 0.17)))
+def mossy1(): return moss_wall(71, 0.62, 0x929086, 14, 0.032, ((-1.05, 0.04, 0.46, 0.13),))
 @lru_cache(None)
-def mossy2(): return moss_wall(83, 0.64, 0x817f76, 14, 0.085, ((0.95, 0.07, 0.55, 0.20), (-0.4, 0.04, 0.42, 0.14), (1.15, 0.46, 0.28, 0.15)))
+def mossy2(): return moss_wall(83, 0.63, 0x8d8b82, 14, 0.036, ((0.95, 0.04, 0.48, 0.14),))
 def mossyfar():
     ks = [mossy1(), mossy2()]; green = lambda f: f.c[0][1] > f.c[0][0] * 1.08 and f.p[0][1] > 0.32 and f.n[2] < -0.7
     k = far(ks, 3.0, [(0, UNDER), (0.016, 0.28), (0.03, 0.53)], 0.38, gap=0.016, back=False); m, t = mean(ks, 0.32, 0.75, green), mean(ks, 0.55, 0.75, lambda f: f.n[1] > 0.5)
     k.f = [f for f in k.f if f.n[1] < 0.6]                          # (its cap of moss: a strip of its own, and the top)
-    k.face('concrete', [(-1.5, 0.012, 0.53), (1.5, 0.012, 0.53), (1.5, 0.018, 0.665), (-1.5, 0.018, 0.665)], 0, FRONT); k.f[-1].c = [tuple(q * 1.6 for q in m)] * 4
+    k.face('concrete', [(-1.5, 0.012, 0.53), (1.5, 0.012, 0.53), (1.5, 0.018, 0.665), (-1.5, 0.018, 0.665)], 0, FRONT); k.f[-1].c = [tuple(q * 1.1 for q in m)] * 4
     k.face('concrete', [(-1.5, 0.018, 0.665), (1.5, 0.018, 0.665), (1.5, 0.38, 0.63), (-1.5, 0.38, 0.63)], 0, UP); k.f[-1].c = [t] * 4
     k.face('concrete', [(-1.5, 0.42, UNDER), (1.5, 0.42, UNDER), (1.5, 0.38, 0.63), (-1.5, 0.38, 0.63)], 0x77756c, BACK); return lit(k, 1.12)
 
@@ -355,11 +360,11 @@ def mossyfar():
 # ---------------------------------------------------------------- white paint
 GREYP = 0x9c9890
 @lru_cache(None)
-def painted1(): return shaded(block(2.45, 0.64, 0.42, 91, 0xf3f3ef, lean=0.075, gap=0.02, drips=1, dripw=0.06, drip=0xb5b1a5, dript=0.5, edge=0.12, chips=1, chip=0.035, corners=0.055, foot=(0x7a7364, 0.13, 0.7), wear=0.02, bands=0.02, more=1,
-                                    slots=((-0.72, 0.13, 0.10), (0.62, 0.14, 0.10)), chamfer=0.03, topcol=0xc3c0b6, flecks=(24, GREYP, 0.05), peel=((-1.02, 0.07, 0.20, 0.11, 0xaaa69c),)), ground=UNDER)
+def painted1(): return shaded(block(2.45, 0.64, 0.42, 91, 0xf8f8f5, lean=0.075, gap=0.02, drips=1, dripw=0.06, drip=0xb5b1a5, dript=0.5, edge=0.12, chips=1, chip=0.035, corners=0.055, foot=(0x7a7364, 0.13, 0.7), wear=0.02, bands=0.02, more=1,
+                                    slots=((-0.72, 0.13, 0.10), (0.62, 0.14, 0.10)), chamfer=0.03, topcol=0xc3c0b6, flecks=(9, GREYP, 0.045)), ground=UNDER)
 @lru_cache(None)
-def painted2(): return shaded(block(2.45, 0.63, 0.42, 97, 0xefeee9, lean=0.08, gap=0.02, drips=1, dripw=0.06, drip=0xb5b1a5, dript=0.5, edge=0.12, chips=1, chip=0.045, corners=0.07, foot=(0x716b5b, 0.15, 0.75), wear=0.025, bands=0.025, more=1,
-                                    slots=((-0.68, 0.14, 0.10), (0.66, 0.13, 0.10)), chamfer=0.03, topcol=0xb9b5aa, tip=0.02, flecks=(28, GREYP, 0.055), peel=((0.98, 0.09, 0.22, 0.13, 0xaaa69c), (-0.2, 0.37, 0.16, 0.06, 0xb4b0a6))), ground=UNDER)
+def painted2(): return shaded(block(2.45, 0.63, 0.42, 97, 0xf4f4f0, lean=0.08, gap=0.02, drips=1, dripw=0.06, drip=0xb5b1a5, dript=0.5, edge=0.12, chips=1, chip=0.045, corners=0.07, foot=(0x716b5b, 0.15, 0.75), wear=0.025, bands=0.025, more=1,
+                                    slots=((-0.68, 0.14, 0.10), (0.66, 0.13, 0.10)), chamfer=0.03, topcol=0xb9b5aa, tip=0.02, flecks=(11, GREYP, 0.05), peel=((0.98, 0.09, 0.18, 0.10, 0xb9b5ab),)), ground=UNDER)
 def paintedfar(): return lit(far([painted1(), painted2()], 2.45, [(0, UNDER), (0.02, 0.17), (0.075, 0.635)], 0.39, gap=0.028), 0.97)
 
 
@@ -409,9 +414,9 @@ def jersey(seed, base, peel, rows, gap=0.014, dirt=0.6, streaks=4, spots=(), fle
 
 
 @lru_cache(None)
-def jersey1(): return jersey(103, 0xf3f3ef, [], 4, streaks=3)
+def jersey1(): return jersey(103, 0xf8f8f5, [], 4, streaks=0, dirt=0.45, flecks=(7, 0.045))
 @lru_cache(None)
-def jersey2(): return jersey(105, 0xeeede8, [[(0.85, 0.17), (1.0, 0.24), (1.1, 0.22), (1.15, 0.32), (1.21, 0.34), (1.21, 0.17)], [(-0.62, 0.17), (-0.55, 0.23), (-0.42, 0.21), (-0.33, 0.28), (-0.2, 0.17)]], 4, dirt=0.7, streaks=3, flecks=(24, 0.065))
+def jersey2(): return jersey(105, 0xf4f4f0, [[(0.85, 0.17), (1.0, 0.24), (1.1, 0.22), (1.15, 0.32), (1.21, 0.34), (1.21, 0.17)], [(-0.62, 0.17), (-0.55, 0.23), (-0.42, 0.21), (-0.33, 0.28), (-0.2, 0.17)]], 4, dirt=0.5, streaks=1, flecks=(12, 0.055))
 @lru_cache(None)
 def jersey3():
     """The one by the green gate, whose paint is mostly gone."""
@@ -428,15 +433,15 @@ def jerseygreyfar(): return lit(far([jerseygrey1(), jerseygrey2()], 2.45, [(0.03
 
 @lru_cache(None)
 def whitewall():
-    return shaded(block(5.0, 0.90, 0.40, 113, 0xf0efeb, lean=0.045, gap=0.02, drips=3, dripw=0.06, drip=0xb0aca0, dript=0.45, edge=0.12, chips=2, chip=0.035, corners=0.03, foot=(0x6d675a, 0.12, 0.75), wear=0.02, bands=0.025, more=3, chamfer=0.035,
-                        topcol=0xc0bcb0, flecks=(52, 0x8a8680, 0.06), peel=((-1.75, 0.60, 0.30, 0.15, 0xb9b5ab), (1.55, 0.24, 0.22, 0.12, 0xaaa69c))), ground=UNDER)
+    return shaded(block(5.0, 0.90, 0.40, 113, 0xf8f8f5, lean=0.045, gap=0.006, drips=1, dripw=0.05, drip=0xd2cfc6, dript=0.4, edge=0.08, chips=0, corners=0.0, foot=(0x7d776a, 0.10, 0.6), wear=0.02, bands=0.025, more=3, chamfer=0.035,
+                        topcol=0xc0bcb0, flecks=(12, 0xa5a19a, 0.045)), ground=UNDER)
 def whitewallfar(): return lit(far([whitewall()], 5.0, [(0, UNDER), (0.008, 0.16), (0.045, 0.895)], 0.38), 0.95)
 
 
 # ---------------------------------------------------------------- the smooth panels of the pits and of the left side
 def panel(L, H, seed, base, **q):
     return block(L, H, 0.20, seed, base, **{**dict(lean=0.0, gap=0.010, chips=0, uneven=0.0, chamfer=0.016, drips=3, dripw=0.10, drip=0x8d8a83, dript=0.5, edge=0.12, foot=(0x6f6b62, 0.16, 0.45), wear=0.03, bands=0.03, more=3,
-                                                  slots=FORK(L / 4, 0.36, 0.07), topcol=0xc3c0b8), **q})
+                                                  slots=FORK(L / 4, 0.2, 0.035), topcol=0xc3c0b8), **q})
 def rubber(seed, u0, u1, y0, y1, n, k):
     """Where tyres have scraped along: many fine level strokes in one long patch."""
     r = random.Random(seed); return tuple((a, min(a + (u1 - u0) * (0.25 + 0.5 * r.random()), u1), y0 + (y1 - y0) * (i + 0.6 * r.random()) / n, k * (0.45 + 0.6 * r.random())) for i in range(n) for a in [u0 + (u1 - u0) * 0.65 * r.random()])
@@ -466,6 +471,12 @@ def oldwall():
     return shaded(block(5.0, 0.80, 0.30, 151, 0x8e8b81, lean=0.02, gap=0.012, drips=5, dripw=0.12, dript=0.7, edge=0.4, chips=2, chip=0.045, foot=(0x4c4b3d, 0.28, 0.6), more=3, slots=((-1.6, 0.10, 0.13), (1.55, 0.10, 0.12)),
                         bands=0.07, spots=((-0.9, 0.5, 0.2, LICHEN, 0.14), (1.0, 0.4, 0.24, LICHEN, 0.12)), flecks=(14, 0x55514a, 0.05), extra=clumps(((-1.9, None, 0.5), (0.4, None, 0.4)))), ground=UNDER)
 def oldwallfar(): return far([oldwall()], 5.0, [(0, UNDER), (0.005, 0.22), (0.02, 0.79)], 0.28)
+@lru_cache(None)
+def palewall():
+    """The same old wall beside the start's black blocks, cream white, with whiter rests of its paint."""
+    return shaded(block(5.0, 0.80, 0.30, 157, 0xd9d6cb, lean=0.02, gap=0.012, drips=3, dripw=0.10, drip=0x9a968a, dript=0.6, edge=0.25, chips=2, chip=0.045, foot=(0x6f6c5c, 0.2, 0.6), more=3, slots=((-1.6, 0.10, 0.09), (1.55, 0.10, 0.08)),
+                        bands=0.05, spots=((-0.9, 0.5, 0.2, LICHEN, 0.2),), peel=((-1.3, 0.48, 0.9, 0.36, 0xf3f2ec), (0.5, 0.42, 1.3, 0.42, 0xf5f4ee), (1.9, 0.5, 0.6, 0.3, 0xf1f0ea)), flecks=(12, 0x8a867c, 0.05)), ground=UNDER)
+def palewallfar(): return far([palewall()], 5.0, [(0, UNDER), (0.005, 0.22), (0.02, 0.79)], 0.28)
 
 
 # ---------------------------------------------------------------- conveyor belt
@@ -612,6 +623,10 @@ def tyres_row(seed, sheets, bare, L=5.0, n=8):
 def belttyres1(): return tyres_row(211, ((-2.49, 1.89, 1.06, BLACK),), (7,))
 @lru_cache(None)
 def belttyres2(): return tyres_row(223, ((-2.49, -0.61, 1.08, 0x45454a), (-0.02, 2.49, 1.03, 0x515056)), (3,))
+@lru_cache(None)
+def beltlong(): return tyres_row(229, ((-2.5, 2.5, 1.05, 0x4b4b50),), ())          # (one sheet from end to end: no stack to be seen)
+def beltlongfar():
+    k = far([beltlong()], 5.0, [(-0.03, UNDER), (0.0, 0.25), (0.02, 1.03)], 0.62, part='paint', joint=False, near=0.25); return lit(k, 1.12, 1.15, 1.20)
 def belttyresfar():
     ks = [belttyres1(), belttyres2()]
     k = far(ks, 5.0, [(-0.03, UNDER), (0.0, 0.25), (0.02, 1.03)], 0.62, part='paint', joint=False, near=0.25); return lit(k, 1.12, 1.15, 1.20)
@@ -641,5 +656,5 @@ def tyreblockfar():
 
 
 bake('walls', {f.__name__: f for f in (block1, block2, block3, blockfar, long1, long2, long3, longfar, mossy1, mossy2, mossyfar, painted1, painted2, paintedfar, jersey1, jersey2, jersey3, jerseyfar, jerseygrey1, jerseygrey2, jerseygreyfar, pitwall, pitwallfar,
-     panel1, panel2, panelfar, tallpanel, tallpanelfar, whitewall, whitewallfar, oldwall, oldwallfar, beltwall1, beltwall2, beltwallfar, beltredfar, belttyres1, belttyres2, belttyresfar,
+     panel1, panel2, panelfar, tallpanel, tallpanelfar, whitewall, whitewallfar, oldwall, oldwallfar, palewall, palewallfar, limewall, limewallfar, beltlong, beltlongfar, beltwall1, beltwall2, beltwallfar, beltredfar, belttyres1, belttyres2, belttyresfar,
      tyrestack1, tyrestack2, tyrestack3, tyrestackfar, tyrered1, tyreredfar, tyreblock1, tyreblockfar)})

@@ -12,7 +12,7 @@ artsy vaporwave look ... Still keep realism"), measured on street photographs; w
     gravwall             4.10   the low smooth wall round the gravel on the right, 0.95 m over the stones; gravwallfar
     gravpiece1 .. 5             single painted pieces, cut out round their paint, 12 mm before a wall's face: 1 fills a whole panel (4.1 m)
     gwallcap, gravcap           the ends of the two walls: what is seen of the cut, looking to -v
-    greenpatch, redstripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake   flat marks on other walls' blocks
+    greenpatch, redstripes, twostripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake   flat marks on other walls' blocks
 
 A panel lies along u from -L/2 to L/2; who faces it has +u at his left, so a picture's left lies at +u.
 """
@@ -269,6 +269,13 @@ def redstripes():
     return k
 
 
+def twostripes():
+    """Two slanted dark red bars on the first block of a pale old wall."""
+    k = Kit(seed=6)
+    for j, u in enumerate((-0.52, 0.12)): ragged(k, 'concrete', [(u, 0.06), (u + 0.27, 0.05 + 0.03 * j), (u + 0.57, 0.68), (u + 0.31, 0.70)], 0x8f4a46, seed=90 + j, jag=0.02, fade=0xc9b6aa, ring=0.7)
+    return k
+
+
 def orangepatch():
     """Ochre and orange sprayed over a white block's face (which leans back 7 cm over its height), its rim thinning into the white."""
     k = Kit(); ragged(k, 'concrete', [(-1.10, 0.30), (-1.02, 0.54), (-0.5, 0.63), (0.2, 0.60), (0.72, 0.64), (1.10, 0.48), (1.06, 0.22), (0.42, 0.13), (-0.35, 0.18)], 0xdf9c56, 0.105, 4, 0.05, 0xe9e6df, 0.72, 0.62)
@@ -306,4 +313,4 @@ def startflake():
 
 
 bake('graffiti', {f.__name__: f for f in (gwall1, gwall2, gwall3, gwall4, gwall5, gwall6, gwall1far, gwall2far, gwall3far, gwall4far, gwall5far, gwall6far, gwallfar, gwallcap, creeper1, creeper2, creeper1far, creeper2far, creeperfar,
-                                         gravwall, gravwallfar, gravcap, gravpiece1, gravpiece2, gravpiece3, gravpiece4, gravpiece5, greenpatch, redstripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake)})
+                                         gravwall, gravwallfar, gravcap, gravpiece1, gravpiece2, gravpiece3, gravpiece4, gravpiece5, greenpatch, redstripes, twostripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake)})

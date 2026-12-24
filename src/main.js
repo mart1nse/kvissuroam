@@ -1684,13 +1684,13 @@ let waterHeld = false;
 const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); mp?.simple(true); try { fn(); } finally { mp?.simple(false); treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
 const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
 let waterDt = 1 / 60, waterT = 0;
-function waterMirrorFrame(busy) {
+function waterMirrorFrame(busy, left) {
   const t = performance.now(); waterDt = waterT ? Math.min(0.25, (t - waterT) / 1000) : 1 / 60; waterT = t;
   waterMirror.on = fxReflect && !watch?.active && !weighOff.water;
   waterMirror.held = waterHeld;
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
-  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
+  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt, left);
 }
 function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
@@ -6469,6 +6469,9 @@ let built = true, buildHere = false, frameFrom = 0, frameJs = 0, builtMs = 0;
 const owed = createOwed();
 // (ms of this frame left until the next picture is asked for)
 function buildLeft() { return frameFrom + pace - buildKeep(pace) - performance.now(); }
+// (and for a second drawing of the scene, the car's mirror or the water's: while somebody drives they wait for a frame that has room for one; `?mirrorroom=0` not)
+const MIRROR_ROOM = BUILD_LAST && params.get('mirrorroom') !== '0';
+function mirrorRoom() { return MIRROR_ROOM && jobs.live ? buildLeft() : Infinity; }
 const buildAfter = BUILD_LAST ? createAfter(() => {
   if (built) return;
   built = true;
@@ -7049,10 +7052,11 @@ function frame(ts) {
       try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow && !gfx.rests) shadowCache?.done(); }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
-      // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
-      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || carSent > 0 || !!shadowCache?.did); }
+      // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame; nor in one whose
+      // own work has left no room for it: `mirrorRoom`)
+      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || carSent > 0 || !!shadowCache?.did, mirrorRoom()); }
       if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null, 60, reflect?.wasAt);
-      if (waterMirror) waterMirrorFrame(sentNow > 0 || carSent > 0 || !!shadowCache?.did);
+      if (waterMirror) waterMirrorFrame(sentNow > 0 || carSent > 0 || !!shadowCache?.did, mirrorRoom());
     } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end(cardWhat(progs0, tex0));
     lag.mark();

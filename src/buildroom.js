@@ -50,5 +50,19 @@ export function createOwed() {
   return o;
 }
 
+// Something a frame may do or leave to the next one: the scene drawn once more for the car's mirror (src/reflect.js) or the water's. On an office laptop's page
+// a look of the car's mirror is 8 ms, and two in five of its late frames had one (the same day). It waits for a frame with room for it, `most` frames at the
+// longest, so that it goes on where no frame has any.
+//   waits(left)   left: what the frame has left (ms). True: not in this frame
+//   took(ms)      what it took, once done; what it will take is the mean of the last few
+export function createTurn(most = 6) {
+  let n = 0;
+  return {
+    ms: 0, full: 0,          // (what it is thought to take; the frames that had no room for it)
+    waits(left) { if (left < this.ms && n < most) { n++; this.full++; return true; } n = 0; return false; },
+    took(ms) { this.ms += (ms - this.ms) * 0.2; },
+  };
+}
+
 // what a frame keeps for the browser's own work after the page's: style, handing the picture over, a small clearing of memory (ms)
 export const keep = (frameMs) => Math.max(1.5, frameMs * 0.12);

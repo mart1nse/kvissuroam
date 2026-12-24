@@ -3,7 +3,7 @@
 // the building before the drawing, as it was, and after it. Run: node tools/buildroom-test.mjs [log]   (no page, a second)
 let clock = 0;
 Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
-const { room, keep, createOwed } = await import('../src/buildroom.js');
+const { room, keep, createOwed, createTurn } = await import('../src/buildroom.js');
 const { jobs } = await import('../src/jobs.js');
 const log = process.argv.includes('log');
 let bad = 0;
@@ -85,6 +85,22 @@ function drive({ game, draw, card, last, secs = 60, every = 1, burst = 1.5 }) {
   let off = 0; for (let i = 1; i < seen.length; i++) if (seen[i] - seen[i - 1] !== every) off++;
   return { pictures: seen.length, off, share: off / seen.length, longest };
 }
+// ---- something a frame may leave to the next (the scene drawn again for the car's mirror): it goes in a frame with room, and goes on where none has
+{
+  // `frames` frames with left(i) ms each, a job of 8 ms due in all of them: how often it went, and how often in a frame without room
+  const go = (left, frames) => {
+    const t = createTurn(20); let n = 0, late = 0;
+    for (let i = 0; i < 30; i++) t.took(8);
+    for (let i = 0; i < frames; i++) if (!t.waits(left(i))) { n++; if (left(i) < t.ms) late++; t.took(8); }
+    return { n, late, full: t.full };
+  };
+  const roomy = go(() => 12, 200), never = go(() => 2, 210), mixed = go((i) => (i % 5 === 3 ? 10 : 1), 200), rare = go((i) => (i % 40 === 0 ? 10 : 1), 400);
+  ok('a frame with room for it: never waits', roomy.n === 200 && roomy.full === 0);
+  ok('no frame with room: once in 21 frames, not never', never.n === 10, `${never.n} times in 210 frames`);
+  ok('one frame in five with room: in those alone', mixed.late === 0 && mixed.n === 40, `${mixed.n} times, ${mixed.late} in a full frame`);
+  ok('one in forty: at the end of its wait in a full one', rare.n >= 18 && rare.n <= 21, `${rare.n} times in 400 frames, ${rare.late} in a full one`);
+}
+
 const CASES = [
   ['a T480: the page 8 ms, the card 7 to 15 of 16.7', { game: 4, draw: 4, card: 11 }, 0.5],
   ['a busier T480: the page 10 ms, the card 7 to 13', { game: 5, draw: 5, card: 10 }, 0.75],

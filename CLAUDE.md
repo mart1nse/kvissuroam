@@ -889,11 +889,14 @@ drawn, whatever each holds. For every city:
   `world.addSolids` (`yield* world.addSolidsSteps(list)`), drape a long line (`drapeSteps`), lay a wall's or a bend's rows (`wallSteps`, `bentSteps`). Ground without its
   kerbs is `world.bareAt(x, z)` in a hot loop: `heightAt` less `kerbAt` looks every kerb up twice. A build that ran on past the next refresh is told with the frame it made
   late (`createOwed`), so a stop has its true name; what wants a frame's whole work reads `__game.lastFrame.all`. `node tools/buildroom-test.mjs`.
+  And what draws the scene once more in a frame (the car's look round, the water's mirror) waits for a frame with room for it, 20 and 8 frames at most (`createTurn` there,
+  `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
 - Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
-  `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre, before all this and after: the office one busy for over 33 ms 580 times and 24, over 50 ms 42 and 5; the
-  old one over 50 ms 174 and 2, the longest 143 and 57 ms. A tool that takes a frame's own time adds the building after its picture (`__game.lastFrame.js`), as that drive does.
+  `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
+  over 33 ms 390 times and 26, 533 and 118, 829 and 117; over 50 ms 23 and 3, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
+  side by side, never with a figure of another hour.
 - Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 
 ## The richer look, tried in Rapla (14 Dec 2026)

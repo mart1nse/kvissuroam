@@ -42,6 +42,14 @@ const WAIT = 60000;
 const UNIT = 1 / 200;
 const floats = (src) => { const out = new Float32Array(src.length); for (let i = 0; i < src.length; i++) out[i] = src[i] * UNIT; return out; };
 
+// a file's plain bytes, for what is no model (a course's heights); null when it cannot be had
+export function* bakedBytes(name) {
+  const got = askBake(name), t0 = performance.now();
+  while (got.buf === undefined && performance.now() - t0 < WAIT) yield 'wait';
+  asked.delete(name);
+  return got.buf || null;
+}
+
 // a file's models, their lists laid over it (the corners' places alone are made anew). null when it cannot be had.
 export function* bakedModels(name) {
   const got = askBake(name), t0 = performance.now();

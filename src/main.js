@@ -698,7 +698,7 @@ const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
 const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || createSky;
 const sky = skyLast(makeSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
-const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(params) }) : null;
+const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(params, parts[CITY].SKY_FIRST) }) : null;
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
@@ -1813,7 +1813,7 @@ function skyEnvAgain() {
   if (reflect) reflect.skyFrom(next); else scene.environment = DAMP.env.value = next;
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
-if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
+if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)

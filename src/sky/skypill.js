@@ -4,21 +4,23 @@
 // page loaded again or a link sent on opens with it; `skyold=0.3` is how much of the old sky's colours the evening has.
 import { STYLES } from './styles.js';
 
-// what the address asks for
-export function skyPick(params) {
-  const o = {}, s = (params.get('sky') || '').toUpperCase(), i = STYLES.findIndex((x) => x.name === s), k = parseFloat(params.get('skyold'));
+// what a page opens with: its city's own sky (`first`, a style's name: SKY_FIRST in src/cities/<city>.js; the evening where it has
+// none), unless the address asks for another
+const at = (name) => Math.max(0, STYLES.findIndex((x) => x.name === name));
+export function skyPick(params, first) {
+  const o = { sky: at(first) }, s = (params.get('sky') || '').toUpperCase(), i = STYLES.findIndex((x) => x.name === s), k = parseFloat(params.get('skyold'));
   if (i >= 0) o.sky = i; else if (/^\d+$/.test(s) && +s < STYLES.length) o.sky = +s;
   if (Number.isFinite(k)) o.skyold = Math.min(1, Math.max(0, k));
   return o;
 }
 
-export function createSkyPill(sky, { touch = false, shown }) {
+export function createSkyPill(sky, { touch = false, shown, first }) {
   const b = document.createElement('button');
   b.id = 'skypill';
   b.title = 'The next sky (with Shift the one before)';
   // (a phone's left side is its dials and its steering: there it stands beside the little map)
-  const at = touch ? 'left:calc(env(safe-area-inset-left, 0px) + 148px);top:12px;' : 'left:8px;top:calc(50% + 34px);transform:translateY(-50%);';
-  b.style.cssText = `position:fixed;${at}z-index:60;border:0;border-radius:999px;`
+  const where = touch ? 'left:calc(env(safe-area-inset-left, 0px) + 148px);top:12px;' : 'left:8px;top:calc(50% + 34px);transform:translateY(-50%);';
+  b.style.cssText = `position:fixed;${where}z-index:60;border:0;border-radius:999px;`
     + 'padding:7px 12px;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;background:rgba(27,15,46,.75);color:#ffd9ef;display:none;';
   const say = () => { const t = `SKY · ${sky.names[sky.get('sky')]}`; if (b.textContent !== t) b.textContent = t; };
   for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'dblclick']) b.addEventListener(ev, (e) => e.stopPropagation());
@@ -26,7 +28,7 @@ export function createSkyPill(sky, { touch = false, shown }) {
     e.stopPropagation();
     const n = sky.names.length, i = (sky.get('sky') + (e.shiftKey ? n - 1 : 1)) % n, u = new URL(location.href);
     sky.put('sky', i); say(); b.blur();
-    if (i) u.searchParams.set('sky', sky.names[i].toLowerCase()); else u.searchParams.delete('sky');
+    if (i !== at(first)) u.searchParams.set('sky', sky.names[i].toLowerCase()); else u.searchParams.delete('sky');
     history.replaceState(history.state, '', u);
   });
   document.body.append(b);

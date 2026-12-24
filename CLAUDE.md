@@ -1961,7 +1961,8 @@ each is made. A city takes them with two `export` lines in its `src/cities/<city
 - Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
   totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
   NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
-  a figure in a program: another style is then only a line, comes in over a second and a half and makes no program.
+  a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
+  `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
   cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, lenses, jellyfish, mares' tails, mother of pearl; and in the
   sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is eight

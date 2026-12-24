@@ -16,6 +16,7 @@ import { grainy } from '../grain.js';
 import { TILES, askTiles, tileToSend, tiled, tilesReady } from '../tiles.js';
 import { grassTex } from '../streetkit.js';
 import { cardOnlyAttrs } from '../cardonly.js';
+import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
 import { DATA } from '../../city.js';
@@ -58,7 +59,7 @@ export function* bakedModels(name) {
   asked.delete(name);
   const buf = got.buf, n0 = new DataView(buf).getUint32(0, true), out = {};
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
-  const kinds = [...new Set(head.map((q) => q.part))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
+  const kinds = [...new Set(head.map((q) => (q.part.startsWith('curtain ') ? 'panes' : q.part)))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
   askTiles(kinds);
   while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
   for (const k of kinds) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
@@ -107,6 +108,8 @@ export function bakeMat(part, kind = '') {
   else if (part === 'lamp') m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   // (a glass tower's wall: windows with rooms behind them, a picture in its own colours, all of it mirroring)
   else if (part === 'panes') { m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part); m.userData.glassWin = true; }
+  // (coated glass that mirrors the sky and the street, src/world/curtain.js: 'curtain novira', the rooms' picture behind it)
+  else if (part.startsWith('curtain ')) m = curtain(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'panes'), part.slice(8));
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)

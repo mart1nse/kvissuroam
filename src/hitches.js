@@ -33,6 +33,10 @@
 // picture that misses its refresh is shown 25 ms instead of 16.7, under the 29 ms of a hitch and the readout's
 // late frames (Martin's Mac, 26 Nov 2026: "felt some stutters" at 1 or 2 hitches in 3 minutes). Such steps are
 // counted on their own, "one-refresh slips", and the line says what the screen runs at.
+//
+// When the pictures are given another number of refreshes on purpose (AUTO's steady rate, src/pace.js), what is usual is
+// found anew: each step from 60 to 30 read as a hitch and some 90 dropped frames until the new rate was the usual one
+// (Martin's Mac, 24 Dec 2026: "87 frames dropped" on half a lap that had hardly lost any).
 
 // time taken on the page outside the game's frame, since the last frame: note(what, t0) from the handlers
 export const outside = {
@@ -79,7 +83,8 @@ export function createHitches({ report = null } = {}) {
     // f: what that frame did ({ js, build, draw, net, progs, tex, car }, ms); s: { others, since } for the report;
     // refresh: the screen's refresh (ms) and every: the refreshes a picture is meant to stay (main.js frame)
     frame(ms, felt, f, s = {}, refresh = 0, each = 1) {
-      if (refresh > 0) { hz = 1000 / refresh; every = each; }
+      if (each !== every) { every = each; wi = 0; run = false; }
+      if (refresh > 0) hz = 1000 / refresh;
       const out = outside.take();
       if (!felt || !(ms > 0) || ms >= 1000) { run = false; return null; }
       clock += ms / 1000;

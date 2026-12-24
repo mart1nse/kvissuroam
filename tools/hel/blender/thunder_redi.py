@@ -10,7 +10,7 @@ import random
 import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Fr, Kit, M, Polygon, Site, box, dim, finish, flag, orient, unary_union
 
-RED, DEEP, GREEN, STONE = 0x9c5242, 0x6f4039, 0xa3bdb4, 0xcdbda8
+RED, DEEP, GREEN, STONE = 0xa35a43, 0x6f4039, 0x97c0ae, 0xc6bcad
 
 
 def crown(B, h=3.4, col=0xdfe3e6):
@@ -112,11 +112,9 @@ def mall():
     for x, z, d, a, b in ((1850.2, 7966.0, 104, 15.0, 4.2), (1811.5, 7957.0, 104, 9.0, 4.0)):
         a_, g = math.radians(d), M.ground(x, z); F = Fr(S, (x, z), (math.cos(a_), math.sin(a_)), (-math.sin(a_), math.cos(a_)))
         for (p, q), (u, v), n in (((-a / 2, -b / 2), (a / 2, -b / 2), F.way(0, -1)), ((a / 2, -b / 2), (a / 2, b / 2), F.way(1, 0)), ((a / 2, b / 2), (-a / 2, b / 2), F.way(0, 1)), ((-a / 2, b / 2), (-a / 2, -b / 2), F.way(-1, 0))):
-            k.face('concrete', [F.P(p, q, g - 0.5), F.P(u, v, g - 0.5), F.P(u, v, g + 0.7), F.P(p, q, g + 0.7)], 0xb7b3ac, n); k.face('metal', [F.P(p, q, g + 0.7), F.P(u, v, g + 0.7), F.P(u, v, g + 5.0), F.P(p, q, g + 5.0)], 0xe3bd35, n); L = math.dist((p, q), (u, v)); m = round(L / 1.25)
-            for i in range(m + 1): t = i / m; f.bar('metal', F.P(p + (u - p) * t, q + (v - q) * t, g + 0.7), F.P(p + (u - p) * t, q + (v - q) * t, g + 5.05), 0.07, 0.07, 0xb8952a, skip='az')
-            for i in range(int(L / 0.32)):                              # (its holes, in rows set to and fro)
-                for j in range(12): t = (i + 0.35 + 0.5 * (j % 2)) * 0.32 / L; y = g + 0.95 + j * 0.34; e = 0.1; c = lambda ds, dy: tuple(m_ + o_ for m_, o_ in zip(F.P(p + (u - p) * (t + ds / L), q + (v - q) * (t + ds / L), y + dy), (n[0] * 0.02, n[1] * 0.02, 0))); t < 0.98 and f.face('metal', [c(-e, 0), c(0, -e), c(e, 0), c(0, e)], 0x7d6420, n)
-        k.face('metal', [F.P(-a / 2, -b / 2, g + 5.0), F.P(a / 2, -b / 2, g + 5.0), F.P(a / 2, b / 2, g + 5.0), F.P(-a / 2, b / 2, g + 5.0)], 0xc9a531, (0, 0, 1)); S.wall(F.xz(-a / 2, 0), F.xz(a / 2, 0), top=g + 5, half=b / 2, both=True)
+            k.face('concrete', [F.P(p, q, g - 0.5), F.P(u, v, g - 0.5), F.P(u, v, g + 0.7), F.P(p, q, g + 0.7)], 0xb7b3ac, n); k.face('punched', [F.P(p, q, g + 0.7), F.P(u, v, g + 0.7), F.P(u, v, g + 5.0), F.P(p, q, g + 5.0)], 0xffdb26, n); L = math.dist((p, q), (u, v)); m = round(L / 1.25)
+            for i in range(m + 1): t = i / m; f.bar('metal', F.P(p + (u - p) * t, q + (v - q) * t, g + 0.7), F.P(p + (u - p) * t, q + (v - q) * t, g + 5.05), 0.07, 0.07, 0xf6c418, skip='az')
+        k.face('metal', [F.P(-a / 2, -b / 2, g + 5.0), F.P(a / 2, -b / 2, g + 5.0), F.P(a / 2, b / 2, g + 5.0), F.P(-a / 2, b / 2, g + 5.0)], 0xe6b91c, (0, 0, 1)); S.wall(F.xz(-a / 2, 0), F.xz(a / 2, 0), top=g + 5, half=b / 2, both=True)
     things.redi(S, k, f)
     finish(S, k, f, rays=14)
 

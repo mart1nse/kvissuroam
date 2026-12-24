@@ -22,8 +22,6 @@ export const TYRE_ROWS = [
   [1, 463, 474, 'tyres'], [-1, 486, 492, 'tyresb'], [-1, 741, 749, 'tyres'], [1, 795.5, 818, 'tyresb'], [1, 824, 838, 'tyresb'], [-1, 842, 856, 'tyres'], [1, 884, 900, 'tyres'], [-1, 929, 945, 'tyresb'], [1, 946, 959, 'tyres'],
   [1, 1003, 1021, 'tyres'], [1, 1106, 1122, 'tyres'], [-1, 1172, 1177, 'tyres'], [1, 1216, 1230, 'tyres'], [-1, 1274, 1288, 'tyres'], [1, 1356, 1372, 'tyres'], [-1, 1444, 1470, 'tyresb'], [1, 1482, 1494, 'tyres'],
 ];
-// (and where a house of today stands closer than the old course: the wall this much nearer the cars there, [side, station, m])
-const PINCH = [[1, 325.6, 0.55], [1, 959.6, 0.25]];
 // ---- what stands on or behind the wall, [side, from, to, model]
 export const BEHIND = [
   [1, -28, 92, 'fence'], [-1, 3, 70, 'hoard'], [1, 128, 196, 'fence'], [1, 196, 227, 'fence'], [1, 234, 262, 'fence'], [-1, 474, 481, 'planks'], [-1, 492, 503, 'fence'], [1, 476, 490, 'fence'],
@@ -155,12 +153,13 @@ function stationOf(side, m) {
 }
 const inside = (list, side, st) => { for (const r of list) if (r[0] === side) { let s = st; while (s < r[1]) s += N; while (s - N >= r[1]) s -= N; if (s <= r[2]) return r; } return null; };
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-// how far back from the edge the wall stands at a station: behind the tyres, and turned away after a gap
+// how far back from the edge the wall stands at a station: behind the tyres, and turned away after a gap. It goes there and comes back over SLIP stations: in
+// 6 m, as it did, every row of tyres put a kink in a straight wall (Martin, 24 Dec 2026: "in some parts it is somewhat wavy")
+const SLIP = 8;
 export function wallOut(side, st) {
   let out = 0;
-  for (const [sd, a, b, , where] of TYRE_ROWS) if (sd === side && where !== 'in') for (const k of [-N, 0, N]) { const s = st + k; if (s > a - 3 && s < b + 3) out = Math.max(out, TYRES * ease((s - a + 3) / 3) * ease((b + 3 - s) / 3)); }
-  for (const [sd, , b, flare = 1.3] of GAPS) if (sd === side) { let s = st - b; if (s < -N / 2) s += N; if (s > N / 2) s -= N; if (s >= -0.01 && s < 4) out += flare * (1 - ease((s + 0.01) / 4)); }
-  for (const [sd, a, m] of PINCH) if (sd === side) out -= m * ease(1.6 - Math.abs(wrap(st) - a) / 2.5);
+  for (const [sd, a, b, , where] of TYRE_ROWS) if (sd === side && where !== 'in') for (const k of [-N, 0, N]) { const s = st + k; if (s > a - SLIP && s < b + SLIP) out = Math.max(out, TYRES * ease((s - a + SLIP) / SLIP) * ease((b + SLIP - s) / SLIP)); }
+  for (const [sd, , b, flare = 0.8] of GAPS) if (sd === side) { let s = st - b; if (s < -N / 2) s += N; if (s > N / 2) s -= N; if (s >= -0.01 && s < SLIP) out += flare * (1 - ease((s + 0.01) / SLIP)); }
   return out;
 }
 // a run cut in bays: for each its middle, its way, its length as a share of a bay, its station; at `out(st)` from the edge

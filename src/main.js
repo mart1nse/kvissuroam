@@ -31,6 +31,7 @@ import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER } from './cardframes.js';
 import { createHold } from './hold.js';
 import { createDynres, cardLate } from './dynres.js';
+import { createCardTrust } from './cardtrust.js';
 import { createSpotSharp } from './spotsharp.js';
 import { createCool } from './cool.js';
 import { createWeigh, weighPanel } from './weigh.js';
@@ -130,7 +131,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NEW_TREES, HEL_PREVIEW } from './city.js';
+import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, HEL_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
@@ -225,6 +226,7 @@ const {
   createHmlTown, createKerbWalks, createHouseParts, ahvenistoWorld, ahvenistoSpots, createAhvenisto, stadiumLock,
 } = parts.hameenlinna;
 const { helsinkiWorld, helsinkiSpots, createMarks, createQuays, createThunder, bindThunderAds, createMetro, createHelRails, createHelStations, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock } = parts.helsinki;
+const { rigaWorld, rigaSpots } = parts.riga;
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js,
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js)
 const RX_RULES = RAPLA ? SM_RULES : TAPA ? parts.tapa.TAPA_RX : VANTAA ? VANTAA_RX : AUDRU_RX;
@@ -240,10 +242,12 @@ const NOOP = new Proxy(function () {}, {
   set: () => true,
 });
 const hand = (make) => (TARTU ? make : () => NOOP);
-if (!TARTU) document.body.classList.add(PARNU ? 'prn' : RAPLA ? 'rpl' : HML ? 'hml' : HEL ? 'hel' : 'tln');       // (Tallinn's own still picture behind the phones' menu: style.css)
+if (!TARTU) document.body.classList.add(PARNU ? 'prn' : RAPLA ? 'rpl' : HML ? 'hml' : HEL ? 'hel' : RIGA ? 'riga' : 'tln');       // (Tallinn's own still picture behind the phones' menu: style.css)
 
 const $ = (s) => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+// (a computer, one with a touch screen too: isTouch is a phone's setup, not a phone)
+const COMPUTER = !IOS && !/Android|Mobi/i.test(navigator.userAgent);
 // iPhones and iPads, and phones that say they have under 6 GB: every browser on an iPhone reloads the page when it holds
 // too much, at a limit nobody is told (what is done for them: the lap hold further down, tightRest, and the lines below)
 const tightPhone = isTouch && (/iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
@@ -497,7 +501,7 @@ function cardStep() {
 const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0' }) : null;
 if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5)));
 // (the light the finish adds round the sun, in the colour of the new sky's style: `skyTonePut` below)
-const SUN_AIR = NEW_SKY && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
+const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
 const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
@@ -671,7 +675,7 @@ function lookSun() {
 const CLOUDS = LIGHT_LOOK && params.get('clouds') !== '0';
 // (the look's `amber`: he, 14 Dec 2026, "the pink/lilac dusk/sky tone, could just be a touch more warmed up / made more
 // amber": the sky's pink towards amber and the haze's colour with it; 0 everywhere but a Rapla page)
-const HAZE_COLOR = (NEW_SKY && LIGHT_LOOK && parts[CITY].HAZE_MEAN) || FOG_COLOR;      // (the new sky's own: src/sky/haze.js)
+const HAZE_COLOR = (NEW_SKY && !SKY_KEPT && LIGHT_LOOK && parts[CITY].HAZE_MEAN) || FOG_COLOR;      // (the new sky's own: src/sky/haze.js)
 const AMBER_FOG = new THREE.Color(0xe8a070);
 // (and the haze with the sun at the camera's back; Martin, 15 Dec 2026, with a picture towards the sun and one away from
 // it: "if the sun shines fully from the back, then i should see no lit up fog/haze at all?", and of a thinner, cooler
@@ -782,11 +786,15 @@ const gpuTimer = createGpuTimer(renderer.getContext());
 // every frame's own time on the card while driving, with what the frame did (src/cardframes.js: frames the card
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
 const cardFrames = createCardFrames();
+// whether that timer can be believed (src/cardtrust.js; Martin, 24 Dec 2026: his Mac's reads longer than there is time for)
+const cardTrust = createCardTrust();
 gpuTimer.each = (ms, what) => {
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
   { const w = weighing(); if (w) { if (!(what & (CARD_SENT | CARD_FIRST))) w.note(ms); return; } }      // (the effect weigh's frames: nothing else judges them)
+  if (cardTrust.wrong) return;
+  cardTrust.card(ms);
   if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) { holdTo(hold.note(ms, gfx.meter.frame)); cardPeak = Math.max(cardPeak, ms); }
 };
 // The card's own time of the frames that came back since the last frame drawn, the longest of them (-1: none came back,
@@ -797,7 +805,7 @@ gpuTimer.each = (ms, what) => {
 // such a beat). They are given each frame's own time now, the average only where none came back. (cardNow, each frame.)
 let cardPeak = -1;
 function cardNow() {
-  if (!gpuTimer.available) return null;
+  if (!gpuTimer.available || cardTrust.wrong) return null;
   const v = cardPeak >= 0 ? cardPeak : gpuTimer.ms;
   cardPeak = -1;
   return v;
@@ -850,7 +858,7 @@ function deathClue() {
 // 600 m and the far things kept thinly to 900 (TARTU's line in LOOK_OPTS), so a computer loads the map to 980 m where
 // it loaded 1000 and draws to 1 km where it drew 5.2; a phone loads 520 m at most whatever the haze.
 // Tallinn's (?rich=1 on a Tallinn page) is Tartu's, a town's haze the same everywhere.
-const HAZE = !LIGHT_LOOK || params.get('haze') === '0' ? null : RICH_TOWN || HEL ? { x: 0, z: 0, r0: 1, r1: 2, at: [0, 1400], keep: 0, away: [0, 1400], high: [150, 1400], town: true } : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } 
+const HAZE = !LIGHT_LOOK || params.get('haze') === '0' ? null : RICH_TOWN || BORN_NEW ? { x: 0, z: 0, r0: 1, r1: 2, at: [0, 1400], keep: 0, away: [0, 1400], high: [150, 1400], town: true } : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } 
   // (Ahvenisto, 20 Dec 2026: a lap of 900 by 700 m in a pine wood on a ridge, Rapla's near haze over all of it and no town yet)
   : HML ? { x: -135, z: 120, r0: 750, r1: 1200, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800] }
   : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800], town: params.get('townhaze') !== '0' };
@@ -1095,7 +1103,7 @@ if (HAZE) {
   #endif
   gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fsCloud, lcA ) + fsAdd;`);
 }
-if (newSky && HAZE) parts[CITY].hazeBySun();      // (the haze's colour by the way one looks, as the new sky behind it)
+if (newSky && !SKY_KEPT && HAZE) parts[CITY].hazeBySun();      // (the haze's colour by the way one looks, as the new sky behind it)
 // The low clouds' values for this frame (src/lowcloud.js): the wind's clock, and the ground under the camera eased over
 // some twenty seconds, so the layer keeps its height over the land and does not ride every hump with the car
 let lowGround = NaN, lowT = 0;
@@ -1205,7 +1213,7 @@ function placeHaze(x, z) {
 // from and to (m), the tarmac's sheen and sun streak (SHEEN in src/world/terrain.js).
 const SHEEN_ON = LIGHT_LOOK && params.get('sheen') !== '0';      // (Tartu's trial too: the dry gloss alone, see WET_ON)
 // (the film, the dew and the damp: the tracks' own; Tartu's looks have none, Martin: "dampness actually is out of the question")
-const WET_ON = SHEEN_ON && !RICH_TOWN && !HML && !HEL;      // (Ahvenisto has no damp picture yet: a dry road, 20 Dec 2026)
+const WET_ON = SHEEN_ON && !RICH_TOWN && !HML && !BORN_NEW;      // (Ahvenisto has no damp picture yet: a dry road, 20 Dec 2026)
 //       // (nor Tallinn's, which is Tartu's)
 // (but the thin mirror over the tarmac, on the racing line, broken by stones and in broad patches is Tartu's too: he, 15 Dec
 // 2026 late, "i would like to bring the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror
@@ -1264,7 +1272,7 @@ function ownCarAO(m) {
 { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); if (CAR_AO_ON) carAOFrame(model?.group); }; }
 // (Pärnu: dry off the circuit's tarmac, a little from the wet grass, a third of the rallycross's dust; Martin, 20 Dec 2026)
 // (Finland dry everywhere, ChatGPT's plan of 21 Dec 2026, #2274: the tarmac and the evening's film leave the car dry there too)
-const carWet = CARWET_ON ? createCarWet(PARNU ? { dryTarmac: true, dust: 0.35 } : HML || HEL ? { dryTarmac: true } : undefined) : null;
+const carWet = CARWET_ON ? createCarWet(PARNU ? { dryTarmac: true, dust: 0.35 } : HML || BORN_NEW ? { dryTarmac: true } : undefined) : null;
 if (carWet) { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); carWet.frame(model); }; }
 // (four rounds a second with the fade, Martin, the same evening: "the fade and fewer rounds work really good. perhaps it can
 // even be dropped from 5 to 4?")
@@ -1419,7 +1427,7 @@ if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,d
 // (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
 // parameters")
 // (Hämeenlinna takes Tartu's line too: Martin, 20 Dec 2026, of the first pictures of Ahvenisto, "use tartu slider defaults here")
-if (RICH_TOWN || HML || HEL) {
+if (RICH_TOWN || HML || BORN_NEW) {
   // Tartu's one look (he, 15 Dec 2026 20:38 Tallinn: "i would like one city to stick to one look", and having tried the
   // golden evening, clear day, overcast and autumn ones, at 23:56: "tartu defaults." with his own line): the haze thick
   // by 240 m and far things kept to 330, so the map loads to 410 m. No damp in it (he: "dampness actually is out of the
@@ -1660,14 +1668,15 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // phone and a computer whose card cannot be timed too, 5 % of the width at a time down to 70 %, judged by what each
 // step bought, given back when the card has room. The governor climbs no rung while it holds the frame less sharp.
 const DYNRES = !!look && params.get('dynres') !== '0' && !(+params.get('sharp') > 0.5 && +params.get('sharp') < 1);
-const dynres = DYNRES ? createDynres() : null;
+const dynres = DYNRES ? createDynres({ computer: COMPUTER }) : null;
 // (and what a place makes late is drawn less sharp from just before it the next time round, src/spotsharp.js; `?spotsharp=0`)
 const spotSharp = DYNRES && params.get('spotsharp') !== '0' ? createSpotSharp() : null;
-function dynresFrame(ms, js, card, budget, judge, longest) {
+function dynresFrame(ms, js, card, budget, judge, lateAt) {
+  const wait = sharpWaits();
   // (while a spot is held the steps judge nothing: its frames are on time because of it)
-  dynresPut(dynres?.frame(ms, js, card, budget, judge && !(spotSharp?.cap < 1), longest));
+  dynresPut(dynres?.frame(ms, js, card, budget, judge && !(spotSharp?.cap < 1), lateAt, wait));
   if (dynres) gridSharp();
-  if (spotSharp) spotPut(mode !== 'drive' ? 1 : spotSharp.frame(car.x, car.z, Math.abs(car.vx), judge && budget > 0 && ms < 1000 ? +cardLate(ms, js, card, budget, longest) : -1, look.scale));
+  if (spotSharp) spotPut(mode !== 'drive' ? 1 : spotSharp.frame(car.x, car.z, Math.abs(car.vx), judge && budget > 0 && ms < 1000 ? +cardLate(ms, js, card, budget, lateAt, wait && dynres.scale === dynres.top) : -1, look.scale));
 }
 let spotCap = 1;
 function spotPut(c) {
@@ -1718,11 +1727,13 @@ const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] :
 ].filter(Boolean);
 // (the steps before the sharpness: while the hold still has one of them to take, the sharpness's own steps (src/dynres.js)
 // wait, so a timed card gives up the mirror's rate and the effects' cheaper ways first; Martin, 20 Dec 2026. Once they
-// are taken, or the hold finds the card late whatever it gives up, the sharpness judges as before)
+// are taken, or the hold finds the card late whatever it gives up, the sharpness judges as before. They wait on the card's
+// time alone, not on frames that really came late, nor once a step of theirs is taken: until 24 Dec they judged nothing at
+// all meanwhile, so a frame drawn less sharp stayed so for the visit once the hold had given its own steps back)
 const HOLD_FX = HOLD.findIndex((h) => /sharp|whole cars/.test(h[0]));
 const holdIdle = (i) => !!HOLD[i]?.[3]?.();
 function fxLeft() { for (let i = holdAt; i < HOLD_FX; i++) if (!holdIdle(i)) return true; return false; }
-const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !hold.outside && !hold.resting && fxLeft();
+const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !cardTrust.wrong && !hold.outside && !hold.resting && fxLeft();
 // (the frame drawn less sharp from the start, to try on a real card: ?sharp=0.85 is 85 %, the hold then leaves it be;
 // Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
 const SHARP = +params.get('sharp');
@@ -1734,10 +1745,19 @@ function holdTo(m) {
   while (holdAt < m.to) HOLD[holdAt++][1]();
   while (holdAt > m.to) HOLD[--holdAt][2]();
   dynres?.reset();
-  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
+  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : m.why === 'timer' ? "the card's timer is wrong, all of it back" : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
+}
+// The card's timer read more than there was time for (src/cardtrust.js): whatever went by it is given back and begun again
+// from the frames themselves.
+function timerWrong() {
+  console.info(`the graphics card's timer reads ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)}: left out of account`);
+  holdTo({ to: 0, why: 'timer' });
+  spotSharp?.forget();
+  dynresPut(dynres?.afresh("the card's timer left out of account"));
 }
 // for the options window: what is held now and what it bought, or that nothing the game gives up helps
 function holdLine() {
+  if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be`;
   if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)';
   if (!holdAt) return '';
   const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;
@@ -1855,7 +1875,8 @@ function skyEnvAgain() {
   if (reflect) reflect.skyFrom(next); else scene.environment = DAMP.env.value = next;
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
-if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
+// (in Estonia's cities, behind ?fin=1, the clouds alone are the new ones: the sky, the haze and the light keep their colours: SKY_KEPT)
+if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -2082,7 +2103,7 @@ const LAP_HOLD = params.get('laphold');
 // (Rapla's kart track the same: it lies inside a box of 0.2 by 0.3 km, CLAUDE.md "a new track as compact gets the same")
 // (and Toomemägi on a computer, inside a box of 0.9 by 0.8 km)
 const TOOME_HOLD = TARTU && !isTouch && !xlow;
-const groundKept = (PARNU || RAPLA || HML || HEL || TOOME_HOLD) && params.get('lapground') !== '0';
+const groundKept = (PARNU || RAPLA || HML || BORN_NEW || TOOME_HOLD) && params.get('lapground') !== '0';
 // Rapla's kart track on a computer: the lap's sharp ground is fetched as soon as the car is at the track, lap or no lap
 // (Martin, 14 Dec 2026: "go full into the perf optimization, memory and hitches"). The track and the gravel loop lie
 // inside 0.3 km, but a computer's sharp ground reaches 560 m from the camera, so tiles at the rim of that came into
@@ -2361,7 +2382,7 @@ async function boot() {
   const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile(), TOOME_PREVIEW && rowsFile(isTouch), TOOME_PREVIEW && askWallGrain(), kerbPictures()]);
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
-  const walksReady = HML ? walksFile() : RPL_PREVIEW ? walksFile(`${DATA}${TOWN_DIR}/walks.bin`) : TOWN_PREVIEW && !HEL && (!TALLINN || ATTACHED) ? walksList(`${DATA}${TOWN_DIR}/walks/`) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's, a map square at a time, and Rapla's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js, but for Tapa's at the end of its road)
+  const walksReady = HML ? walksFile() : RPL_PREVIEW ? walksFile(`${DATA}${TOWN_DIR}/walks.bin`) : TOWN_PREVIEW && !BORN_NEW && (!TALLINN || ATTACHED) ? walksList(`${DATA}${TOWN_DIR}/walks/`) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's, a map square at a time, and Rapla's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js, but for Tapa's at the end of its road)
   const woodsReady = TRACK_WOODS ? loadTrackWoods(DATA, { phone: isTouch || !!xlow, tight: tightPhone }).catch((err) => { console.warn('track woods', err); return null; }) : null;
   $('#attribution').textContent = `Map data: ${world.meta.attribution}. Street furniture: © Mapillary, CC BY-SA. Shops${TOWN_GREEN ? ' and land use' : ''}: © OpenStreetMap contributors, ODbL`;
   try {
@@ -2510,6 +2531,7 @@ async function boot() {
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
   if (ronguMarks) ronguMarks.ronguWorld(world);          // Rõngu: its church is Blender's, the castle ruin and the song stage stop a car (src/world/rongu/marks.js)
+  } else if (RIGA) { rigaWorld(world);             // Riga (src/world/riga/world.js)
   } else if (HEL) { helsinkiWorld(world); if (VANTAA) vantaaWorld(world);          // Helsinki (src/world/hel/world.js)
   } else if (HML) { ahvenistoWorld(world);      // Ahvenisto: the tarmac's exact edge, the rails and the pit wall (src/world/hml/ahvenisto.js)
   } else if (RAPLA) { raplaWorld(world); smWorld(world); raplaTownWorld(world);         // Rapla: no filled-in woods on the kart track's grass (src/world/rpl/kart.js)
@@ -2865,7 +2887,7 @@ async function boot() {
   // The circuit's shoulders are in its map squares already, tools/race/audru-ground.py.
   // Not in Rapla either: the kart track has its real tilt since 13 Dec 2026, and the two metres past each white line lie
   // in the track's own plane in its map squares, tools/race/rapla-ground.py)
-  if (!PARNU && !RAPLA && !HML && !HEL) levelTrackShoulders(world);          // before the ground of a sector is built from its heights
+  if (!PARNU && !RAPLA && !HML && !BORN_NEW) levelTrackShoulders(world);          // before the ground of a sector is built from its heights
   // Each wheel on its own ground (src/cars/physics.js: a wheel on the grass has the grass's grip, and its axle's grip is
   // shared between its two wheels as their load is). Pärnu has had it since 9 Dec 2026, for the grass behind the Audru
   // circuit's kerbs; Rapla's kart track and every city made after it get it by this line (Martin, 14 Dec 2026: "yes it
@@ -2999,7 +3021,7 @@ async function boot() {
   // (Rapla and Pärnu: from the general spawn, not the grid or the circuit's own spot; the lane began 35 and 12 m past that
   // spawn, so a car put there passed through nobody but for 2 and 5 s. And in Tallinn, Pärnu and Rapla the way to the second
   // lap's line too, Martin 22 Dec 2026)
-  lane = createStartLane(RAPLA || PARNU ? { ...startTrack, spawnI: startTrack.nearest(startPose.x, startPose.z).i } : startTrack, (i) => race?.edgeShift(i), PARNU || RAPLA || HML || HEL ? null : BAYS,
+  lane = createStartLane(RAPLA || PARNU ? { ...startTrack, spawnI: startTrack.nearest(startPose.x, startPose.z).i } : startTrack, (i) => race?.edgeShift(i), PARNU || RAPLA || HML || BORN_NEW ? null : BAYS,
     TALLINN ? (x, z) => veloLink(x, z, 2) : PARNU ? audruApron : null,
     TAPA ? ((way) => (x, z) => veloDrive(x, z, 2) || RX_RULES.inCorridor(x, z) || way(x, z))(courseWay(RX_RULES, 78)) : TALLINN ? (x, z) => veloDrive(x, z, 2) : PARNU ? courseWay(RX_RULES, 1020) : RAPLA ? courseWay(RX_RULES, 286) : VANTAA ? courseWay(RX_RULES, RX_RULES.SPAWN_I) : null);
   // (and a car standing before a lap's line is in nobody's way, however they came there: src/race/gatezone.js; the velodrome's
@@ -3062,7 +3084,7 @@ async function boot() {
     lost: () => lostMs,                  // (the time the game lost to long frames: the server's race check reads by it)
     // (where another car's timed lap is, for its tag in the online list: Martin 1 Dec 2026, "PIRITA and VELODROME and
     // then some icon which would indicate hotlapping"; the Majoraadi stage's runs have their own group there)
-    hotTrack: (x, z) => (PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? (VANTAA && rxBox(x, z, 60) ? 'VANTAA' : 'THUNDER') : TALLINN ? (veloOval(x, z) ? 'VELODROME' : TAPA && rxBox(x, z) ? 'TAPA' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
+    hotTrack: (x, z) => (PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? (VANTAA && rxBox(x, z, 60) ? 'VANTAA' : 'THUNDER') : RIGA ? 'BIKERNIEKI' : TALLINN ? (veloOval(x, z) ? 'VELODROME' : TAPA && rxBox(x, z) ? 'TAPA' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
     // (a timed lap or stage run on: its start is told to the server again after a lost connection, multiplayer.js lapMark)
     lapOn: () => !!race?.running || !!velo?.running || !!stage?.running || !!rx?.running,
     hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running || !!rx?.running) && mode === 'drive') || !!raceMode?.ghost,
@@ -3370,6 +3392,7 @@ async function boot() {
     tp.innerHTML = PARNU ? `<button data-act="track-toome" title="Audru circuit, the pit straight">${mark('toome')}<span>AUDRU CIRCUIT</span></button><button data-act="track-rx" title="Audru rallycross, on the start corridor's line (H there: back on it)">${mark('rx')}<span class="lg">RALLYCROSS</span><span class="sm">RX</span></button>`
       // (Martin 14 Dec 2026: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO")
       : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, from the start spot by the bridge's far foot">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
+      : RIGA ? `<button data-act="track-toome" title="Biķernieki circuit, on the start straight">${mark('toome')}<span>BIKERNIEKI</span></button>`
       : HEL ? `<button data-act="track-toome" title="Helsinki Thunder street circuit, on the start straight">${mark('toome')}<span>HELSINKI THUNDER</span></button>${VANTAA ? `<button data-act="track-rx" title="Vantaa kart track, before the start line (H there: back on it)">${mark('rx')}<span class="lg">VANTAA KART</span><span class="sm">VANTAA</span></button>` : ''}`
       : HML ? `<button data-act="track-toome" title="Ahvenisto circuit, on the main straight">${mark('toome')}<span>AHVENISTO</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>${TAPA ? `<button data-act="track-rx" title="Tapa autocross, on the start straight (H there: back on it)">${mark('rx')}<span>TAPA</span></button>` : ''}`
@@ -3384,7 +3407,7 @@ async function boot() {
       // country, which shows that country's cities in the row instead, with this country's flag to come back by; Martin
       // 20 Dec 2026, of the garage: "switching countries then should show the cities on nearly their usual spot")
       const lands = [...new Set([CITY, ...OTHERS].map(countryOf))];
-      const flagBtn = (k) => `<button data-act="land" data-land="${k}" class="city land" title="Cities in ${k === 'fi' ? 'Finland' : 'Estonia'}"><i class="gflag ${k}"></i><span>${COUNTRY_NAMES[k]}</span></button>`;
+      const flagBtn = (k) => `<button data-act="land" data-land="${k}" class="city land" title="Cities in ${k === 'fi' ? 'Finland' : k === 'lv' ? 'Latvia' : 'Estonia'}"><i class="gflag ${k}"></i><span>${COUNTRY_NAMES[k]}</span></button>`;
       const rowOf = (land) => OTHERS.filter((c) => countryOf(c) === land).map(cityBtn).join('') + lands.filter((k) => k !== land).map(flagBtn).join('');
       cityRow = lands.length > 1 ? rowOf : null;
       const cities = lands.length > 1 ? rowOf(countryOf(CITY)) : OTHERS.map(cityBtn).join('');
@@ -3565,7 +3588,7 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : HEL ? helsinkiSpots({ lap: circuitPose || startPose, kart: VANTAA ? rxSpawn() : null }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? (TAPA ? [...TLN_SPOTS, TAPA_SPOT, ...townSpots()] : TLN_SPOTS) : tartuSpots({ toome: startPose, raadi: stage?.start || null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null, more: townSpots() });
+  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : RIGA ? rigaSpots({ lap: circuitPose || startPose }) : HEL ? helsinkiSpots({ lap: circuitPose || startPose, kart: VANTAA ? rxSpawn() : null }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? (TAPA ? [...TLN_SPOTS, TAPA_SPOT, ...townSpots()] : TLN_SPOTS) : tartuSpots({ toome: startPose, raadi: stage?.start || null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null, more: townSpots() });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
     spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
@@ -3988,7 +4011,7 @@ function buildMenu() {
 // a still picture of that city's drone shot behind the garage (public/menu-still.jpg, menu-still-tallinn.jpg; style.css
 // body.away), and nothing drawn in 3D behind it. DRIVE carries the same picture over the reload (offTo), so nothing
 // stops moving on the way. Back on this city's own tracks, the moving drone (or the car) again.
-const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg', hameenlinna: 'menu-still-rapla.jpg', helsinki: 'menu-still-tallinn.jpg' };      // (Hämeenlinna's own still when it has a face to show: Rapla's wood meanwhile, behind ?fin=1)
+const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg', hameenlinna: 'menu-still-rapla.jpg', helsinki: 'menu-still-tallinn.jpg', riga: 'menu-still-tallinn.jpg' };      // (Hämeenlinna's own still when it has a face to show: Rapla's wood meanwhile, behind ?fin=1)
 let awayPic = null;
 // (a computer's far ground goes from its small photo to the packed one once the garage is up: src/world/terrain.js farPhoto)
 setTimeout(function sharper() { if (!$('#loading').classList.contains('hidden')) setTimeout(sharper, 400); else terrain?.farPhoto(); }, 1000);
@@ -6023,7 +6046,8 @@ let back = null;                 // the half minute after coming back to the tab
 // Screens faster than 90 Hz (120, 144, 165 Hz laptops): only every 2nd (or 3rd) refresh is drawn, except
 // on HIGH. Otherwise the graphics chip of such a laptop runs flat out even on LOW (Martin, 20 Nov: built-in
 // Intel graphics near 100% on LOW). 120 Hz gives 60 frames a second, 144 Hz 72, 165 Hz 82, 240 Hz 80.
-// (A computer that cannot keep up misses refreshes, the measured interval grows and nothing is skipped.)
+// (A phone that cannot keep up misses refreshes, the measured interval grows and nothing is skipped; a computer goes by the
+// screen's own refresh, `perCall` in frame().)
 let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, paceK = 1;
 // Which refreshes are drawn goes by the clock, not by counting them (Martin's Mac in fullscreen, 15 Dec 2026: the same
 // build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
@@ -6081,7 +6105,29 @@ let highWas = false;
 // FRAME RATE in the options: FULL, a steady 40 or 30, or AUTO, which holds the frames to a steady rate once they keep
 // missing the screen's (src/pace.js; Martin, 15 Dec 2026)
 // (automated test runs, as for the detail: AUTO never steadies their frames, ?gfx=auto lets it)
-const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto') });
+// (a computer has rules of its own there)
+const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto'), computer: COMPUTER, easier: () => !!dynres?.helps });
+// (AUTO's frame rate has changed, or another was picked: a computer's sharpness goes with it, see `paced` in src/dynres.js)
+function paceStepped() {
+  paceWas = steadyPace.extra;
+  console.info(`frame rate: ${steadyPace.line(paceBase) || 'full'} (${steadyPace.why || 'picked'})`);
+  if (COMPUTER) dynresPut(dynres?.paced(steadyPace.why, paceWas > 0));
+}
+// The frame just drawn, told to all that goes by the frames' times: whether the card's timer can be believed, AUTO's steady
+// rate, the sharpness steps, a tired phone. ms: its length; js: the game's own code in it; every, capMs: how long it was to
+// stay (frame()); moved: the graphics level changed in it.
+function ratesFrame(ms, js, every, capMs, driving, moved) {
+  if (cardTrust.frame(ms, mode === 'drive' && !readyOn && !document.hidden && !weighing())) timerWrong();
+  const card = cardNow(), judged = !weighing() && driving && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
+  steadyPace.frame(ms, js, card, judged, paceBase, moved);
+  // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
+  const longest = capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every, budget = Math.max(per * every, capMs);
+  // (late is half a refresh past that, and on a phone half the frame's time as it has been, which a picture a refresh late at
+  // a steady 30 is not: its steady rate comes before its sharpness, src/dynres.js)
+  dynresFrame(ms, js, card, budget, judged, longest + (COMPUTER ? per : budget) / 2);
+  if (cool) coolFrame(ms, longest, judged, moved);
+  if (steadyPace.extra !== paceWas) paceStepped();
+}
 // the drag strip's photo finish (src/race/drag.js): draw() with our car and the other racer's put where the race's
 // figures say they were as the first reached the line (poses.me, poses.them: a car's own place, or null: left out),
 // every other car of the others hidden, all as before after
@@ -6341,15 +6387,18 @@ function frame(ts) {
   // (HIGH: every refresh of a fast screen while the device holds it, else as the others: src/highpace.js)
   if (gfx.mode !== 'high') highWas = false; else if (!highWas) { highWas = true; highPace.reset(); }
   const steadyNow = mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000;
+  // (a computer goes by the screen's own refresh, not the calls' mean: a card that cannot keep up misses calls, the mean
+  // grew and a 120 Hz screen passed for one of 60, whose pictures of 17 and 25 ms in turn nothing took for uneven, 24 Dec 2026)
+  const perCall = COMPUTER && steadyPace.known ? steadyPace.refresh : rafMs;
   const baseEvery = gfx.mode === 'high' ? highPace.feed(gap, ts, steadyNow, gfx.meter.js)
-    : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
+    : Math.max(1, Math.ceil((1000 / perCall - 5) / 90));
   // (a steady rate, src/pace.js: the refreshes each picture stays, counted from the screen's own refresh, not from the
   // calls' mean, which a device that misses refreshes makes longer)
   const every = Math.max(steadyPace.every(baseEvery), menuEvery());
   paceBase = baseEvery;
   const capMs = menuSlow ? 0 : steadyPace.gapMs(baseEvery);
   paceK = steadyPace.known ? Math.max(every, capMs / steadyPace.refresh) / baseEvery : 1;
-  if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : rafMs,
+  if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : perCall,
     capMs, steadyPace.known ? steadyPace.refresh : rafMs)) return;
   const t0 = performance.now();
   if (readyOn) getReadyStep(t0);
@@ -6482,7 +6531,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= HEL ? [thunder, helMetro, helRails, helStations, helQuays, pave, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, fuel, stores].filter(Boolean) : HML ? [rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, hmlParts, trackWoods, fuel].filter(Boolean) : RAPLA ? [tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, tartuParts, prnYards, prnGreens, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts, tartuMarks, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
+      PLACES ||= RIGA ? [tartuParts, prnYards, prnGreens, trackWoods, fuel, stores].filter(Boolean) : HEL ? [thunder, helMetro, helRails, helStations, helQuays, pave, remaster, tartuParts, prnYards, prnGreens, vantaa, trackWoods, fuel, stores].filter(Boolean) : HML ? [rplShade, hmlTrack, hmlTown, hmlWalks, hmlKerbs, hmlParts, trackWoods, fuel].filter(Boolean) : RAPLA ? [tartuKerbs, tartuParts, tartuMarks, remaster, prnYards, prnGreens, rplShade, rplKart, rplSm, rplHome, rplGreen, trackWoods, ...rplTown, fuel, stores].filter(Boolean) : PARNU ? [tartuKerbs, tartuParts, prnYards, prnGreens, audruPlace, rxPlace, trackWoods, prnHome, prnPits, prnPaddock, prnEntry, audruFar, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, tapaCross, trackWoods, remaster, pave, tartuKerbs, tartuParts, prnYards, prnGreens, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, vabaduse, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores].filter(Boolean) : [...(trackWoods ? [trackWoods] : []), ...[tartuKerbs, tartuParts, tartuMarks, laululava, prnYards, prnGreens].filter(Boolean), fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       if (portal && !PLACES.includes(portal)) PLACES.push(portal);
       if (tapaRails && !PLACES.includes(tapaRails)) PLACES.push(tapaRails);
       for (let k = 0; k < PLACES.length; k++) {
@@ -6906,14 +6955,8 @@ function frame(ts) {
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
-  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  { const card = cardNow(), judged = !weighing() && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), sharpOk = judged && !sharpWaits(), per = steadyPace.known ? steadyPace.refresh : rafMs;
-    steadyPace.frame(rawDt * 1000, jsMs, card, judged, baseEvery, !!ch);
-    // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
-    const longest = capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every;
-    dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), sharpOk, longest);
-    if (cool) coolFrame(rawDt * 1000, longest, judged, !!ch); }
-  if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }
+  const ch = gfx.frame(rawDt * 1000, jsMs, cardTrust.wrong ? null : gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
+  ratesFrame(rawDt * 1000, jsMs, every, capMs, steadyNow, !!ch);
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);
     const since = performance.now() - back.at;
@@ -6940,14 +6983,14 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
+window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
   newSky,
   hmlParts: () => (hmlParts || tartuParts)?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),
   hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack, thunder: () => thunder?.info(), helMetro: () => helMetro?.info(), helRails: () => helRails?.info(), helStations: () => helStations?.info(), helQuays: () => helQuays?.info(),
   portal: () => portal,
-  hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
+  hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   // (tools/toome-parity.mjs: the drive's own physics and what the car bumps into and knocks over in Tartu, a tick at a

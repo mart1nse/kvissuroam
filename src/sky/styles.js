@@ -10,6 +10,8 @@
 // the sun and its stars too). The others are skies of their own, `sky` 1 and up.
 //
 // A new style: a line in STYLES. What it leaves out is the natural evening's.
+import { SKY_KEPT } from '../city.js';
+
 export const N = 27;
 const AT = {
   zen: 0,                    // overhead
@@ -54,6 +56,17 @@ const OLD = {
   fxA: [1, 1, 0], hazeA: [0.70, 0.49, 0.78], hazeS: [0.99, 0.67, 0.58], rose: [0.98, 0.60, 0.92],
   sun: [1.0, 0.82, 0.74], hemi: [0.90, 0.80, 1.0], ground: [0.61, 0.48, 0.60],
 };
+// The new clouds before that sky in Estonia's own cities (SKY_KEPT; Martin, 24 Dec 2026: "sky color remains the same in estonia"): the
+// clouds there were peach and rose all round and gave the evening half its colour, so these are rosier than the old sky's mix above.
+if (SKY_KEPT) {
+  Object.assign(OLD, {
+    ciA: [1.0, 0.64, 0.74], ciS: [1.0, 0.76, 0.60], ciG: [0.30, 0.18, 0.08],
+    acSun: [3.3, 1.55, 1.05], acA: [1.10, 0.52, 0.70], acS: [1.1, 0.55, 0.48], acB: [0.075, 0.034, 0.070],
+    cSun: [3.7, 1.60, 1.12], cOver: [0.92, 0.45, 0.72], cSide: [0.78, 0.30, 0.42], cBase: [0.075, 0.034, 0.075],
+  });
+  // (no breaking waves there: they stand by the sun, right over the road at Toomemägi's start, and read as a row of curls)
+  NATURAL.great = [0.5, 0, 0.45, 0, 0, 0, 0.6, 0, 0.85];
+}
 export const STYLES = [
   { name: 'EVENING' },
   // white night: a pale sky of eau de nil and cream, and clouds of mother of pearl, as the polar ones in a northern winter

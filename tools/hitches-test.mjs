@@ -126,5 +126,17 @@ const drive = (h, secs, frame, since0 = 0) => {
   console.log('     ' + h.line);
 }
 
+// 11. AUTO's steady rate (src/pace.js): from a picture a refresh to one every second refresh and back, on purpose, is no
+// hitch and drops nothing (Martin's Mac, 24 Dec 2026: "87 frames dropped" on half a lap that had hardly lost any)
+{
+  const h = createHitches();
+  let n = 0, i = 0;
+  for (const [secs, every] of [[30, 1], [40, 2], [30, 1]]) for (let t = 0; t < secs * 1000; i++) { const ms = 16.67 * every; t += ms; if (h.frame(ms, true, F, { since: i }, 16.67, every)) n++; }
+  ok('60 to a steady 30 and back: no hitch', n === 0 && h.recent.n === 0, [n, h.recent.n]);
+  ok('60 to a steady 30 and back: nothing dropped, never uneven', h.recent.drops === 0 && h.recent.uneven === 0, [h.recent.drops, h.recent.uneven]);
+  for (let t = 0, k = 0; t < 20000; k++) { const ms = 16.67 * (k === 300 ? 4 : 2); t += ms; if (h.frame(ms, true, F, { since: k }, 16.67, 2)) n++; }
+  ok('a picture two refreshes late at the steady 30 is one', n === 1, n);
+}
+
 console.log(fails ? `\n${fails} failed` : '\nall ok');
 process.exit(fails ? 1 : 0);

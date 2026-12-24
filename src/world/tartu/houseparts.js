@@ -12,7 +12,7 @@ import { KIND, LOOK, EDGE, PLATE, FRAMED, CANOPY, RAIL, WINDOWLESS, SPARSE, FIRE
 import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
-import { HEL_PREVIEW, TARTU } from '../../city.js';
+import { NEW_PREVIEW, TARTU } from '../../city.js';
 import { bareTo } from './bare.js';
 import TRACK from '../../race/track.json';
 import STAGE from '../../race/raadi.json';
@@ -70,7 +70,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
     const ax = X + D.w16[a] / SC, az = Z + D.w16[a + 1] / SC, dx = D.w16[a + 2] / SC - D.w16[a] / SC, dz = D.w16[a + 3] / SC - D.w16[a + 1] / SC, l = Math.hypot(dx, dz) || 1;
     let level = true;
     for (let i = 0; i < np; i++) if (Math.abs(D.pts[(p + i) * 2 + 1] - D.w16[a + 4]) > 12) level = false;
-    W.push({ ax, az, L: l, ux: dx / l, uz: dz / l, top: D.w16[a + 4] * 0.01, foot: D.w16[a + 6] * 0.01, nc: D.w8[b], nf: Math.max(1, D.w8[b + 1]), door: D.w8[b + 2], style, level, bare: HEL_PREVIEW && bareTo(ax, az, ax + dx, az + dz) > y0 + D.w16[a + 4] * 0.01 - 2 });       // (bare: a landmark's own front stands in its place, bare.js)
+    W.push({ ax, az, L: l, ux: dx / l, uz: dz / l, top: D.w16[a + 4] * 0.01, foot: D.w16[a + 6] * 0.01, nc: D.w8[b], nf: Math.max(1, D.w8[b + 1]), door: D.w8[b + 2], style, level, bare: NEW_PREVIEW && bareTo(ax, az, ax + dx, az + dz) > y0 + D.w16[a + 4] * 0.01 - 2 });       // (bare: a landmark's own front stands in its place, bare.js)
   }
   // how far a moulding goes on past a wall's end: round the house's own corner, not into a neighbour
   const past = (w, end) => {

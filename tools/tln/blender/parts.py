@@ -28,7 +28,7 @@ OUT = os.path.join(ROOT, 'public', 'data', 'tln', 'bake')
 UNIT = 200                                   # a coordinate's steps a metre
 GRAIN = {'plaster': 2.4, 'concrete': 2.0, 'metal': 1.2, 'wood': 1.4, 'stone': 1.0, 'glass': 1.0, 'rust': 2.0,      # (src/world/grain.js: metres a tile)
          # (and what is laid of stones, tools/tln/blender/tiles.py: the same figures are in src/world/tiles.js)
-         'rubble': 2.4, 'drystone': 2.4, 'ashlar': 2.4, 'flags': 3.0, 'setts': 1.6, 'cobbles': 2.4, 'slabs': 2.4, 'pavers': 1.6, 'brick': 1.56, 'pantiles': 1.6, 'boards': 2.24, 'panels': 6.0, 'straw': 0.56, 'lawn': 10.0, 'panes': 8.0, 'granite': 4.4, 'mesh': 1.0, 'twine': 1.0, 'line': 1.0}       # (panes: 8 windows by 8 floors; its uv are counted in those)
+         'rubble': 2.4, 'drystone': 2.4, 'ashlar': 2.4, 'flags': 3.0, 'setts': 1.6, 'cobbles': 2.4, 'slabs': 2.4, 'pavers': 1.6, 'brick': 1.56, 'pantiles': 1.6, 'boards': 2.24, 'panels': 6.0, 'straw': 0.56, 'punched': 2.56, 'lawn': 10.0, 'panes': 8.0, 'granite': 4.4, 'mesh': 1.0, 'twine': 1.0, 'line': 1.0}       # (panes: 8 windows by 8 floors; its uv are counted in those)
 
 # ---- colours: the pastel pass of the game, taken here once (src/world/pastel.js softRGB)
 lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -305,7 +305,7 @@ def pack(kit):
         seen = {}
         for f in kit.f:
             if f.part != part: continue
-            g = GRAIN.get(part, 2.0) * kit.fine.get(part, 1)
+            g = GRAIN.get('panes' if part.startswith('curtain') else part, 2.0) * kit.fine.get(part, 1)
             if f.uv: T = f.uv
             elif abs(f.n[1]) > 0.96: T = [(p[0], p[2]) for p in f.p]
             else:                                                # (level along the face, and up it: a wall's courses, a roof's rows)
@@ -313,7 +313,7 @@ def pack(kit):
                 b = (f.n[1] * hz, f.n[2] * hx - f.n[0] * hz, -f.n[1] * hx)
                 if b[1] < 0: b = tuple(-q for q in b)
                 T = [(p[0] * hx + p[2] * hz, sum(x * y for x, y in zip(p, b))) for p in f.p]
-            ou, ov = (math.floor(min(t[i] for t in T) / g) for i in (0, 1))         # (small numbers: 16 bits a figure)
+            ou, ov = (0 if part.startswith('curtain') else math.floor(min(t[i] for t in T) / g) for i in (0, 1))         # (small numbers: 16 bits a figure; coated glass tells its panes apart by them)
             ids = []
             for i, p in enumerate(f.p):
                 n = f.smooth[i] if f.smooth else f.n

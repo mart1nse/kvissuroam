@@ -7,7 +7,7 @@
 //    OpenStreetMap: a line crosses no street, a lawn between blocks of flats is one. Each map square's come with it (tln/greenfile.js)
 //  - inland: no coast: its marshes are a river's meadows, and its woods have young bushes under them (tools/prn/greens_zones.py)
 //  - hands: hand-made places all over it, with fences and walls of their own: no measured panel stands in one
-import { PARNU, TALLINN, HEL, RONGU, TARTU } from '../city.js';
+import { PARNU, TALLINN, HEL, RIGA, RONGU, TARTU } from '../city.js';
 import { greenNear } from './tln/greenfile.js';
 
 export const TOWN = PARNU ? {
@@ -21,6 +21,8 @@ export const TOWN = PARNU ? {
 } : TARTU || RONGU ? {
   // (Rõngu at the end of its map with it. Within 50 m of a timed lap its files have nothing: tools/tartu/handmade.py)
   name: 'tartu', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [], inland: true, hands: true,
+} : RIGA ? {
+  name: 'riga', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [], cityMap: true,
 } : {
   name: 'rapla', away: (car) => Math.hypot(car.x - 20, car.z) > 420, circuit: [20, -20, 260, 260],
   baskets: [[-2860, 1700, -2560, 2320]],                              // Tallinna mnt from the church to the central square

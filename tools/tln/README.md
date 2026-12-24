@@ -197,11 +197,19 @@ striped flats at Maakri 36, Postimees, City Plaza). A name after the command tri
 - The map's own houses give the shape: `walls()` joins a house's upright triangles into planes (the biggest triangle of a plane says where it
   stands; the scan's walls step by some centimetres, and planes left apart drew a pale seam across the glass), `roofs()` lays the
   tops. Every map wall of such a house is hidden (`PL.house(..., hide=True)`), what a car meets stays the map's.
-- Glass is the picture `panes` (`blender/tiles.py panes`): 8 windows by 8 floors with rooms, lamps and blinds behind them, modelled and
-  lit in Blender, in its own colours. `Wall.panes(area, bay, row, y0)` counts its corners in windows and floors, so a window of the
-  picture is a window of the house, and lays the bars, ledges and floor lines as shapes. In the game the part `panes` mirrors the street
-  as other glass walls do (`userData.glassWin`).
-- SKYON is newer than the map: its outline, roof (98.5 m) and place are read off the laser flight of 2023, and `Place.block` hands the car
+- Glass is a program, not a model (Martin, 24 Dec 2026: "revamp the end of tartu mnt in tallin with its nice shiny buildings";
+  `src/world/curtain.js`). A wall of it is one flat piece whose corners count its panes and floors (`Wall.curtain(area, kind, bay, row)`, part
+  `curtain <kind>`); the program draws the bars, floor lines and panels under the windows, shows how far they stand out as one looks along the wall, and
+  mirrors: the car's own look round or the sky (the environment the cars' paint reads), clouds, and a made-up row of houses across the street,
+  each pane leaning a little its own way so the picture breaks from pane to pane. Behind it the rooms of the picture `panes`
+  (`blender/tiles.py panes`, 8 windows by 8 floors). A new tower's glass is a line in `KINDS` there: a pane's size, its bars, how strongly it mirrors, its
+  tint. One program for all kinds, no picture more, and a tower is some hundreds of triangles where its bars were thousands. A window of a plain
+  wall is one such piece too (`win` in `tartumnt.py`; kinds `window`, `windark`).
+- `blender/tartumnt.py` makes the houses at the street's end into two more files: `tartumnt` (Tartu mnt 18 with Marsh and Bigbank, Tartu mnt 16
+  with Pindi, the yellow house at Tornimäe 7, Novira Plaza, OlyBet) and `stockmann` (Stockmann and the ribbed Melior house beside it).
+  `Path` there is a wall that goes round a corner (a drum, a round corner), `word` letters that follow it.
+  `tools/bakelab.html?name=tartumnt` shows them alone, with a sky for the glass to mirror.
+- SKYON's panes are triangles, each a pane of its own to the glass (`curtain shard`: its colour, its lean). It is newer than the map: its outline, roof (98.5 m) and place are read off the laser flight of 2023, and `Place.block` hands the car
   its walls and roof (`blocks` in `remaster.json`). On the ground the map has its foot.
 - `ravala.js` and `liivalaia.js` leave their painted walls off the houses that are Blender's.
 

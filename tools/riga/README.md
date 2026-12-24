@@ -8,7 +8,7 @@ this folder is the city. `?riga=1&city=riga`; `&blender=0` the plain map. No oth
 
 **Frame** (`common.py`): x = E - 506000, z = 312000 - N, y = height over the sea (LAS-2000.5), from LKS-92 / Latvia TM (EPSG:3059). 514 squares of 640 m from (-800, -800) round
 `outline.json` (his pink line on a map, 170 km2). Files in `public/data/riga/`, code in `src/world/riga/` and `src/cities/riga.js`. Much of the code is Helsinki's and
-Tallinn's, which reads the page's own city: marks (`src/world/markskit.js`), quays, rails, platforms, pavements, recipe houses, fences, plants.
+Tallinn's, which reads the page's own city: marks (`src/world/placeplan.js`), quays, rails, platforms, pavements, recipe houses, fences, plants.
 
 ## Where it comes from (all open; `fetch.py` and `register.py` bring it into `RIGA_SRC`, never into the repository)
 

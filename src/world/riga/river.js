@@ -9,7 +9,7 @@ import { jobs } from '../../jobs.js';
 import * as THREE from 'three';
 import { bakedCopies, bakedModels } from '../tln/bake.js';
 import { squares } from '../railkit.js';
-import { planWorld } from '../markskit.js';
+import { planWorld } from '../placeplan.js';
 
 const ON = RIGA_PREVIEW && typeof location !== 'undefined' && !/[?&]river=0/.test(location.search);
 // (metres a kind is drawn within, a phone's; and where its simple form takes over)
@@ -20,7 +20,7 @@ const GROWN = { vansu: 2.8 };          // (a baked file reaches 109 m from its m
 
 export function riverWorld(world) {
   if (!ON) return;
-  planWorld(world, {}, RIVER.plan);
+  planWorld({}, RIVER.plan, world);
   const L = RIVER.sink.map((l) => Float64Array.from(l));
   world.onSectorGround((s) => { for (let i = 0; i < L.length; i++) sink(s, L[i], world.meta.height); });
 }

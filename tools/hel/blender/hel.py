@@ -10,11 +10,13 @@ under them, walls that stop a car below their top.
     t.column(4.2, 27, 19.3, 32.0, 0.62)
 """
 import gzip
+import fcntl
 import json
 import math
 import os
 import struct
 import sys
+import tempfile
 
 import numpy as np
 
@@ -26,10 +28,24 @@ import place                                                      # noqa: E402
 from fronts import Front                                          # noqa: E402
 from parts import Kit, dim, mixed                                 # noqa: E402,F401
 
-TOWN = os.environ.get('MARKS', 'hel')                    # (whose landmarks: `riga` by tools/riga/blender/riga.py)
-M.SEC = os.path.join(ROOT, 'public', 'data', TOWN, 'sec'); parts.OUT = os.path.join(ROOT, 'public', 'data', TOWN, 'bake')
-place.LIST = os.path.join(ROOT, 'src', 'world', TOWN, 'remaster.json')
-PLAN = os.path.join(ROOT, 'src', 'world', TOWN, 'plan.json')
+def city(name='hel'):
+    """Whose map and folders: 'hel', 'riga' (tools/riga/blender/riga.py), or 'hml' for Hämeenlinna's places (src/world/hml/places.js; no house of that map can be hidden or cut)."""
+    global PLAN, MEETS, TOWN
+    TOWN = name
+    M.SEC = os.path.join(ROOT, 'public', 'data', name, 'sec'); M._sec.clear(); parts.OUT = os.path.join(ROOT, 'public', 'data', name, 'bake')
+    place.LIST = os.path.join(ROOT, 'src', 'world', name, 'remaster.json'); PLAN = os.path.join(ROOT, 'src', 'world', name, 'plan.json'); MEETS = os.path.join(ROOT, 'src', 'world', name, 'meets.json')
+
+
+city(os.environ.get('MARKS', 'hel'))                      # (`riga` by tools/riga/blender/riga.py)
+
+
+def note(path, name, value):
+    """A recipe's own line in a list all recipes write (nothing: its line goes)."""
+    if not value and not os.path.exists(path): return
+    D = json.load(open(path)) if os.path.exists(path) else {}
+    if value: D[name] = value
+    else: D.pop(name, None)
+    with open(path, 'w') as fh: fh.write('{\n' + ',\n'.join(f' {json.dumps(n)}: {json.dumps(v, separators=(",", ":"))}' for n, v in sorted(D.items())) + '\n}\n')
 R2 = lambda a: [round(float(v), 2) for v in a]
 # colours as they are in daylight (parts.soft takes them to the game's pastels)
 WHITE, STONE, GRANITE, RED_GRANITE, COPPER, GOLD, IRON, TIN = 0xf4f1e9, 0xd9d2c4, 0xa9a29a, 0xb39c8c, 0x9cc4b4, 0xe9bd55, 0x35343a, 0x6d7076
@@ -57,7 +73,7 @@ def sides(base, x, z, r=60, long=2.0):
 
 class Site(place.Place):
     def __init__(self, name, origin, y0):
-        super().__init__(name, origin, y0); self.plan = dict(slabs=[], walls=[], posts=[], free=[], drop=[], clear=[], bare=[])
+        super().__init__(name, origin, y0); self.plan = dict(slabs=[], walls=[], posts=[], free=[], drop=[], clear=[], bare=[], boxes=[]); self.cars = []
 
     def turn(self, k, at, deg=0.0, fine=None): return Turn(k, self.uv(at), math.radians(deg), fine)
 
@@ -90,6 +106,7 @@ class Site(place.Place):
             self.plan['walls'].append(q)
             if both: self.plan['walls'].append([*q[2:4], *q[:2], *q[4:]])
 
+    def solid(self, x, z, deg, hx, hz, top, low=None): self.plan['boxes'].append([*R2((x, z)), round(deg, 1), *R2((hx, hz, top)), *([] if low is None else [round(low, 2)])])       # (stops a car from all four sides)
     def post(self, x, z, r, top): self.plan['posts'].append(R2((x, z, r, top)))
     def free(self, x, z, deg, hx, hz): self.plan['free'].append(R2((x, z, deg, hx, hz)))
     def drop(self, base, x0, z0, x1, z1): self.plan['drop'].append([base, *R2((x0, z0, x1, z1))])
@@ -97,13 +114,9 @@ class Site(place.Place):
     def clear(self, *poly): self.plan['clear'].append(R2([q for p in poly for q in p]))       # (no tree, bush or lamp of the map's inside)
 
     def save(self, kits, name=None, **o):
-        super().save(kits, name)
-        if name: return
-        D = json.load(open(PLAN)) if os.path.exists(PLAN) else {}
-        p = {k: v for k, v in self.plan.items() if v}
-        if p: D[self.name] = p
-        else: D.pop(self.name, None)
-        with open(PLAN, 'w') as fh: fh.write('{\n' + ',\n'.join(f' {json.dumps(n)}: {json.dumps(v, separators=(",", ":"))}' for n, v in sorted(D.items())) + '\n}\n')
+        with open(os.path.join(tempfile.gettempdir(), 'linnaring-recipes.lock'), 'w') as lock:              # (two recipes run side by side write the same lists)
+            fcntl.flock(lock, fcntl.LOCK_EX); super().save(kits, name)
+            if not name: note(PLAN, self.name, {k: v for k, v in self.plan.items() if v}); note(MEETS, self.name, self.cars)
 
 
 class Leaf(Front):

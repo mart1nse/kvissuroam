@@ -245,6 +245,11 @@ export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || RIGA || FIN_FLAG) && (RICH
 export const NEW_SKY = FIN_LOOK && q.get('newsky') !== '0';
 export const SKY_KEPT = NEW_SKY && countryOf(CITY) === 'ee';
 export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';
+// The sun's rays made anew, src/rays/ (Martin, 24 Dec 2026, with a picture from Helsinki whose rays began in thin air and ended half way
+// down: "feel free to have Creative freedom and revamp the sun rays as a whole ... when I drive under trees or near them I would like to
+// see beautiful rays everywhere with nice shades too if possible on the ground ... start not from thin air ... Only enable in nonlive
+// maps like Finland and Riga"). Never in Estonia's cities, with ?fin=1 neither. `?newrays=0` the sheets of light as they have them.
+export const NEW_RAYS = NEW_TREES && countryOf(CITY) !== 'ee' && q.get('newrays') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI', lv: 'LATVIJA' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/', riga: 'riga/' };
 
@@ -269,9 +274,9 @@ export const TAPA = ATTACHED === 'tapa';
 // tools/hel/vantaa/README.md): as hidden as the city is; ?vantaa=0 the city without it
 export const VANTAA = HEL && q.get('vantaa') !== '0';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
-// (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, and Rõngu's on
-// Tartu's page, whose own squares have none)
-export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || (RONGU && NEW_LOOK) || NEW_PREVIEW;
+// (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, Rõngu's on Tartu's page,
+// and since 24 Dec 2026 all of Tartu's own and its villages': Martin, "to everywhere in the map in tartu")
+export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || TOOME_PREVIEW || (RONGU && NEW_LOOK) || NEW_PREVIEW;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {

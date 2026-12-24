@@ -1,7 +1,7 @@
 // Riga's landmarks, squares and bridges made in Blender (tools/riga/blender/*.py; Martin, 24 Dec 2026: "go for full realism with blender", "Add 5 POI
 // points and detail them highly"). A recipe writes three things: its models (public/data/riga/bake/<name>.bin), its line in remaster.json (what of the
 // map's own houses it takes the place of) and its line in plan.json (what a car meets there that the map does not have; its lists are told in
-// src/world/markskit.js). So a new place is a recipe and nothing here. One list more is Riga's own:
+// src/world/placeplan.js). So a new place is a recipe and nothing here. One list more is Riga's own:
 //   level [[y, x, z, x, z ...]]   the map's ground inside that outline laid at y as its square comes: where the laser scan took a monument's own mound of steps for the
 //                                 ground, which would stand up through the steps made here (the Freedom Monument, the Opera's ramp)
 //   decks [[x, z, rails]]         the map's bridge whose middle line passes there is the recipe's: only its top is still the map's (`bare`, src/world/decks.js), and which of its
@@ -9,12 +9,12 @@
 import AREAS from './remaster.json';
 import PLAN from './plan.json';
 import { RIGA_PREVIEW } from '../../city.js';
-import { planWorld } from '../markskit.js';
+import { planWorld } from '../placeplan.js';
 import { layAreas } from '../tln/remasterkit.js';
 
 export function marksWorld(world) {
   if (!RIGA_PREVIEW) return;
-  planWorld(world, AREAS, PLAN);
+  planWorld(AREAS, PLAN, world);
   for (const p of Object.values(PLAN)) for (const [x, z, rails] of p.decks || []) for (const d of world.decks) if (middle(d.pts, x, z) < 1.5) { d.bare = 1; if (rails !== undefined) d.rs = d.pts.map(() => rails); }
   const L = [];
   for (const p of Object.values(PLAN)) for (const l of p.level || []) L.push(Float64Array.from(l));

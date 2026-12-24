@@ -8,7 +8,7 @@ railway bridge, its three flights of steps, the two river boats at them, the can
 houses on the AB dam, yachts at the piers (each at a berth picked by its place, some of them empty). The models are tools/riga/blender/river.py's.
 
 river.json: `k` a list a kind: x, z (dm), y (cm), its way (mrad), how much longer than the model (thousandths, along its u); `plan` what a car meets, as
-src/world/markskit.js reads it; `sink`: outlines the map's ground is laid at y in, since steps go down there ([y, x, z, x, z ...]).
+src/world/placeplan.js reads it; `sink`: outlines the map's ground is laid at y in, since steps go down there ([y, x, z, x, z ...]).
 """
 import json
 import math

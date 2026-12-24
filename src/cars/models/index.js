@@ -35,6 +35,7 @@ import { buildE61 } from './e61.js';
 import { buildModel3, buildAccord } from './saloons.js';
 import { buildCeedSW } from './ceed.js';
 import { buildModelY, buildMercE, buildMercGLC } from './dealers.js';
+import { LEGENDS } from './legends.js';
 
 export const CAR_IDS = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'gt3rs', 'e61', 'rocket', 'bus'];
 const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buildRAV4, mazda6: buildMazda6, bz4x: buildBZ4X, f40: buildF40, audi200: buildAudi200, m3: buildM3, impreza: buildImpreza, focus: buildFocus, cgt: buildCGT, lfa: buildLFA, gt3rs: buildGT3RS, e61: buildE61, murcielago: buildMurcielago, bus: buildBus, rocket: buildRocket, passat: buildPassat,
@@ -57,6 +58,8 @@ let city = typeof window !== 'undefined' ? CITY : 'tartu';
 export function setCarCity(c) { city = c; }
 // (scanned bodies shown only in stealth mode for now, offscan.js: the worker is told as it is told the city)
 export { setOffScan };
+// (a parked legend's builder is a file of its own: asked for before `buildCarModel` is, in the car worker and in a test's page)
+export async function legendReady(id) { if (LEGENDS[id] && !BUILDERS[id]) BUILDERS[id] = await LEGENDS[id](); }
 export function buildCarModel(id, opts) {
   const build = BUILDERS[id];
   if (!build) throw new Error(`Unknown car model "${id}"`);
@@ -237,7 +240,7 @@ const asked = new Map();
 let askKey = 0;
 function ask(msg) {
   return new Promise((resolve) => {
-    if (!BUILDERS[msg.id] || !startWorker()) { resolve(null); return; }
+    if (!(BUILDERS[msg.id] || LEGENDS[msg.id]) || !startWorker()) { resolve(null); return; }
     const key = ++askKey;
     // (no answer in 20 s: done on the page after all)
     const timer = setTimeout(() => { if (asked.delete(key)) resolve(null); }, 20000);

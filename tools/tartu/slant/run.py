@@ -5,6 +5,7 @@ everybody ask about 240 things a minute (photos.py), so a cell of 300 m takes on
     TT=/tmp/tt python3 tools/tartu/slant/run.py cells 0 3      (process 0 of 3; the cells with the most new houses first; those the file has are left)
     TT=/tmp/tt python3 tools/tartu/slant/run.py pack           (what the cells say, into the file)
     CITY=parnu TT=/tmp/pt python3 tools/tartu/slant/run.py cells 0 3 at=1200,3400      (another city; at= the one cell with that place in it, a try first)
+    ... cells 0 3 over=0                                        (lonely houses too: cells with more than so many new houses, 2 without it)
     ... cells 0 3 every                                         (all houses but those looks.txt has, the older ones from their two sunny sides: for a town with few street photographs)
 
 A house in the file: k its square, b its base (cm), x, z, its wall's and its second stuff's colour, and w: a wall's number in
@@ -76,7 +77,7 @@ def packed(p):
     return d, b.getvalue(), np.packbits(seen), pic.shape, cos, foot, top
 
 
-def cells(me, of, at=None, every=False):
+def cells(me, of, at=None, every=False, least=2):
     G, new = zip(*houses_of(every))
     n = defaultdict(int)
     for p in G:
@@ -88,7 +89,7 @@ def cells(me, of, at=None, every=False):
     ways = lambda h, F: 'NESW' if any(new[i] for i in at_(h['c'][0], h['c'][2])) else lit(F)
     known = Counter((int(h['x'] // CELL), int(h['z'] // CELL)) for h in held())
     os.makedirs(CELLS, exist_ok=True)
-    for c in [tuple(int(v // CELL) for v in at)] if at else sorted((c for c in n if n[c] > (1 if every else 2)), key=lambda c: -n[c])[me::of]:
+    for c in [tuple(int(v // CELL) for v in at)] if at else sorted((c for c in n if n[c] > (1 if every else least)), key=lambda c: -n[c])[me::of]:
         f, t = f'{CELLS}/{c[0]}_{c[1]}.pkl', time.time()
         if not at and (os.path.exists(f) or known[c] * 3 > n[c]):
             continue
@@ -177,7 +178,8 @@ def said(f):
 if __name__ == '__main__':
     if sys.argv[1] == 'cells':
         at = next((a[3:].split(',') for a in sys.argv[4:] if a.startswith('at=')), None)
-        cells(int(sys.argv[2]), int(sys.argv[3]), at and [float(v) for v in at], 'every' in sys.argv[4:])
+        least = next((int(a[5:]) for a in sys.argv[4:] if a.startswith('over=')), 2)
+        cells(int(sys.argv[2]), int(sys.argv[3]), at and [float(v) for v in at], 'every' in sys.argv[4:], least)
     else:
         files = sorted(glob.glob(CELLS + '/*.pkl'))
         with ProcessPoolExecutor(3) as ex:

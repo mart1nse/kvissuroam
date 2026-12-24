@@ -79,6 +79,9 @@ const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap
 // (Tallinn's: the Pirita-Kose lap; Tartu's: Toomemägi, whose floor is TOOME_FLOOR's), CALM_BOX; `?calm=0`)
 const PHOTO_CALM = RICH && (HML || TOWN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
 const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : TOWN.circuit).map((v) => v.toFixed(1));
+// (and its pale yards and drives, burnt out to white in a midday photo: a village street in Tartu's looked snowed over. Not Pärnu, whose beach is as
+// pale; Tallinn and Rapla as they were)
+const PALE_CALM = HML || BORN_NEW || TOOME_PREVIEW;
 // And by those laps too where the new trees stand (`?fin=1`; Martin, 24 Dec 2026: "With the new trees - check if you need to
 // redo the gorund aswell, vbecause if i recall some parta have the shadows painted down?"): the photo's midday shadows and its
 // crowns seen from above lay under the trees' own shade, black patches all through the Kloostrimetsa woods and whole trees drawn
@@ -732,7 +735,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             ${COVER ? 'gl = mix(gl, 0.118 * pow(pl / 0.118, 0.22), kn);' : ''}
             vec3 hue = clamp(mix(pc / pl, vec3(1.0), cold), 0.4, 1.7);
             vec3 calm = gl * mix(hue, mix(vec3(1.03, 1.0, 0.95), vec3(0.876, 1.09, 0.487), gv), ${COVER ? '0.65 + 0.2 * kn' : '0.65'});
-            float off = offAt${HML || BORN_NEW ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML || BORN_NEW ? '' : '     // (pale sand and stone as they are: the beach)'}
+            float off = offAt${PALE_CALM ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${PALE_CALM ? '' : '     // (pale sand and stone as they are: the beach)'}
             ${CALM_LAP ? `if (lapAt > 0.0) {
               // (a wood's floor: dark all round, and not as green as a meadow in the shade)
               float mg = (pm.g - 0.5 * (pm.r + pm.b)) / ml, wf = ${CALM_LAP === 'all' ? '(1.0 - smoothstep(0.12, 0.18, ml)) * (1.0 - smoothstep(0.3, 0.42, mg))' : RPL_PREVIEW ? '(1.0 - smoothstep(0.11, 0.155, ml)) * (1.0 - smoothstep(0.38, 0.46, mg))' : '0.0'};

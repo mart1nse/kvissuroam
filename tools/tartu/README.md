@@ -31,13 +31,20 @@ drag strip or where the ERM's jump lands.
 4. `<python with bpy 5.3.1 and Pillow> tools/tartu/blender/houseparts.py --samples 48` (a minute): the 36 shared parts into
    `public/data/tartu/bake/`; then `node tools/tartu/partsfar.mjs` (a second), the simpler forms of the heavy ones for past 80 m.
 5. `python -I tools/tartu/kerbs.py <folder>`: where the kerbs stand and how high, into `kerbs.npz` (`N` sheets side by side, 3; half
-   an hour). The 77 sheets of the low flight of 2024 with streets on them (`<sheet>_2024_madal.laz`, 21 GB) are fetched one by one
+   an hour). The 155 sheets of the low flight with streets or houses on them (`<sheet>_2024_madal.laz`, from sheet 480 on `_2022_`, 38 GB:
+   the 77 of the city first, the villages out to Äksi and Külitse since 24 Dec 2026) are fetched one by one
    into the folder and let go again, only their ground points near a street kept. They come from the Land Board:
    `https://geoportaal.maaruum.ee/index.php?lang_id=1&plugin_act=otsing&page_id=614&dl=1&kaardiruut=<sheet>&andmetyyp=lidar_laz_madal&f=<sheet>_2024_madal.laz`.
 6. `python tools/tartu/walks.py`: the pavements and kerbs as the game has them, a file a map square in `public/data/tartu/walks/`. Needs no
    flight, only `kerbs.npz`. `AT='x,z,r' PNG=prefix` draws them over the air photo.
+7. Fences, hedges and what grows (24 Dec 2026; Martin: "Would it be possible to add the blender look with correct facades to everywhere in the
+   map in tartu"), Pärnu's tools: `CITY=tartu python tools/prn/yards.py lines <folder> <sheet> ...` finds the fences and hedges in the same sheets
+   (best with step 5, a sheet at a time: down, both, away), `CITY=tartu python tools/prn/greens_zones.py` says what each 4 m of land is
+   (OpenStreetMap's and the Land Board's lists; one minute), `CITY=tartu python tools/prn/yards.py write` puts both into `tools/prn/town/` and cuts them
+   into a file a map square, `public/data/green/`. `handmade.py` says where nothing of it may stand: 1.5 m round every piece a place was built by
+   hand with (read off the forged pieces), 50 m round the four laps. `TOWN` in `src/world/townfine.js` has the game's rules for Tartu.
 
-After a new bake of one of the squares: 3 and 6 again. After a change to a street's width or line: 5 and 6.
+After a new bake of one of the squares: 3 and 6 again. After a new hand-made place: 7's last two. After a change to a street's width or line: 5 and 6.
 
 ## New houses, by the detail plans
 
@@ -53,6 +60,9 @@ A house of this century is no old one: without a photograph the rules gave Kviss
   slanted air photographs (up to four ways), laid straight, tied to the house's own corners and read: the wall's colour, its
   second stuff's, the openings and the panels in metres, into `slant.json.gz` (no picture kept). A cell of 300 m is one to three minutes;
   the cells with the most new houses first, those not read yet fall to the composed fronts.
+- `python3 tools/tartu/slant/paint.py choose`, `read 0 3` (and `1 3`, `2 3`; three hours for Tartu's 1,857 photographs), `pack`: the colour of every other
+  house of the map, old and new, off the site's small copies of the same photographs, into `paint.json.gz` (24 Dec 2026; before it two in three houses
+  outside the centre had a colour made up by the rule).
 - `funkis.py`: the kind `funkis` (14), the modern plain house. Its front is a list of plates, not rows of windows: `from_photo` tidies
   what the photographs showed (floors in line, bays alike in a block of flats), `compose` makes one up by the house's size, use and
   side (big panes to the garden, slits to the street, the garage door, the door under a slab, the upper storey or the bays between

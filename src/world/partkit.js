@@ -89,7 +89,7 @@ function corners(dv, o, n, far) {
 export function createPartCopies(scene, world, { units, url, name, phone = false, shadows = true, index, items, ready = null, weave = false, send = null, roofs = false, fars = false }) {
   // (kits: a piece of copies a unit, its far form at `far`; all: both kinds, one after another)
   const R = Math.max(...units.map((u) => u[1])), FAR = phone ? 45 : 80, kits = [], all = [], known = new Map();
-  let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0;
+  let got = null, state = 0, lx = 1e9, lz = 1e9, filling = false, come = 0, free = 0, gap = 0;     // (free: m the car may go from (lx, lz) before a part comes, goes or changes its form; gap: the same while a filling counts it)
   world.onSectorLoad(() => { come ||= performance.now(); });      // (a square that has come since the last filling)
   const reachOf = (k) => units[k][phone ? 3 : 1], roomOf = (k) => units[k][phone ? 4 : 2];
 
@@ -151,18 +151,19 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     wants.length = 0;
     for (let i = 0; i < l.length; i++) {
       const h = l[i], x = h.x - cx, z = h.z - cz, d = Math.sqrt(x * x + z * z) - h.r;
-      if (d > far) { if (d > far * 2 && h.items !== null) h.items = null; continue; }
+      if (d > far) { if (d > far * 2 && h.items !== null) h.items = null; if (d - far < gap) gap = d - far; continue; }
       h.d = d;
       if (h.items === null) wants.push(h); else if (h.items.length) near.push(h);
     }
   }
   function* fill(cx, cz) {
     const S = world.meta.sector.size, far = phone ? 130 : R + STEP;
-    near.length = 0;
+    near.length = 0; gap = 200;
     if (roofs) yield* world.roofSteps(cx, cz, far);
     for (const [k, s] of world.sectors) {
       if (s.state !== 'ready' || !s.buildings?.nv) { known.delete(k); continue; }
-      if (cx < s.x0 - far || cx > s.x0 + S + far || cz < s.z0 - far || cz > s.z0 + S + far) { known.delete(k); continue; }
+      const out = Math.max(s.x0 - cx, cx - s.x0 - S, s.z0 - cz, cz - s.z0 - S);      // (m to the square, negative inside)
+      if (out > far) { known.delete(k); if (out - far < gap) gap = out - far; continue; }
       let I = known.get(k);
       if (!I || I.H !== s.H || I.old) {
         const was = I && I.H === s.H ? I.l : null;
@@ -188,6 +189,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
     let lead = true;
     for (let q = 0; q < near.length; q++) {
       if (lead && near[q].d > SHADE) { lead = false; leadEnds(); }
+      if (gap > STEP) stays(near[q], cx, cz);
       put(near[q], cx, cz);
       if (jobs.late()) yield;
     }
@@ -200,7 +202,23 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       kit.m.instanceMatrix.needsUpdate = true; kit.inst.needsUpdate = true;
     }
     if (solids.length) world.addSolids(solids.slice());
-    filling = false;
+    filling = false; free = gap;
+  }
+  // how far the car may go before anything of a house comes into reach, wants its near form, its shadow or its solid steps: `gap` is
+  // the least of all (what is left behind may stay a while: past its reach it is not seen). Asked only while it is still over STEP:
+  // among houses it never is; out on a track it spares most fillings (the laps at Audru and Rapla, 23 Dec 2026: one each 9 m
+  // for a few farms)
+  function stays(h, cx, cz) {
+    const a = h.items;
+    if (h.d > SHADE) gap = Math.min(gap, h.d - SHADE);
+    if (!h.solid && h.d > 60) gap = Math.min(gap, h.d - 60);
+    for (let i = 0; i < a.length; i += N) {
+      const kit = kits[a[i]];
+      if (!kit) continue;
+      if (kit.n >= kit.cap || (kit.far !== null && kit.far.n >= kit.cap)) { gap = 0; return; }
+      const x = a[i + 1] - cx, z = a[i + 3] - cz, d = Math.sqrt(x * x + z * z), seen = reachOf(a[i]) + STEP;
+      if (d > seen) { if (d - seen < gap) gap = d - seen; } else if (kit.far !== null && d > FAR && d - FAR < gap) gap = d - FAR;
+    }
   }
   // one house's items into the pieces of copies (what is within its reach and the metres to the next filling)
   function put(h, cx, cz) {
@@ -253,7 +271,9 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
         jobs.add(load, `${name} house parts`);
         return;
       }
-      if (state !== 2 || filling || (Math.abs(car.x - lx) < STEP && Math.abs(car.z - lz) < STEP && !(come && performance.now() - come > 900))) return;
+      if (state !== 2 || filling) return;
+      const gone = Math.max(Math.abs(car.x - lx), Math.abs(car.z - lz));
+      if ((gone < STEP || gone * 1.42 < free) && !(come && performance.now() - come > 900)) return;
       come = 0;
       lx = car.x; lz = car.z; filling = true;
       const x = car.x, z = car.z;

@@ -1,0 +1,16 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 655638,
+ "hash": "f28ecf857bd3",
+ "triangles": {
+  "house": 6031,
+  "roof": 828,
+  "canopy": 5740,
+  "wall": 6387,
+  "stall1": 1514,
+  "stall2": 1514,
+  "skips": 120,
+  "flags": 561
+ }
+}

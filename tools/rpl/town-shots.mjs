@@ -1,5 +1,5 @@
 // Rapla's town as its Blender pass has it (Martin, 22 Dec 2026): the same views with and without, for a before and after.
-//   node tools/rpl/town-shots.mjs <out dir> [q=<extra query, default fin=1>] [phone] [names...]
+//   node tools/rpl/town-shots.mjs <out dir> [q=<extra query, such as blender=0 for the town as it was>] [phone] [names...]
 // (a view of one's own: name:ex,up,ez,tx,ty,tz[,fov], the eye and what it looks at, heights over the ground)
 // (vite dev server on PORT, 5198 by default; software drawing: a check of the look only. DPR=2 for pictures to show)
 import { mkdirSync } from 'node:fs';
@@ -18,7 +18,7 @@ export const VIEWS = {
   homes: [-2470, 1.7, 2068, -2430, 2.5, 2076, 60], homes2: [-3004, 1.7, 2262, -3050, 2.5, 2243, 60], homes3: [-2560, 1.7, 2530, -2557, 4, 2503, 60], homes4: [-3070, 1.7, 2366, -3040, 2.5, 2345, 60], flats: [-2960, 1.7, 2660, -2920, 5, 2640, 60],
 };
 if (process.argv[1]?.endsWith('town-shots.mjs')) {
-  const args = process.argv.slice(2), out = args.shift(), q = (args.find((a) => a.startsWith('q=')) || 'q=fin=1').slice(2), phone = args.includes('phone');
+  const args = process.argv.slice(2), out = args.shift(), q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.includes('phone');
   const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone');
   mkdirSync(out, { recursive: true });
   const FULL = phone ? { width: 844, height: 390 } : { width: 1280, height: 720 }, SMALL = phone ? { width: 422, height: 195 } : { width: 320, height: 180 };

@@ -64,6 +64,7 @@ const settle = async (p, ms = 1500) => { await sleep(300); await until(p, () => 
 const CITIES = ['tartu', 'tallinn', 'parnu'];
 async function page(name, { viewport = { width: 1200, height: 700 }, store = {} } = {}) {
   const ctx = await b.newContext({ viewport });
+  ctx.setDefaultTimeout(120000);      // (two pages with the city's look drawn in software: a click waits for the page's next frames, and for the page after it)
   const p = await ctx.newPage();
   p.errs = []; p.reqs = [];
   p.on('pageerror', (e) => p.errs.push(String(e.message).slice(0, 300)));
@@ -145,7 +146,8 @@ if (need) {
   idB = await B.evaluate(() => __game.mp().id);
 }
 const drive = async (p = A) => { if (await p.evaluate(() => __game.mode === 'menu')) { await p.click('#drive'); await until(p, () => __game.mode === 'drive', 8000); } };
-const garage = async (p = A) => { if (await p.evaluate(() => __game.mode === 'drive')) await p.keyboard.press('KeyG'); await until(p, () => __game.mode === 'menu', 5000); await sleep(500); };
+// (not while DRIVE's own loading bar is up: G does nothing then)
+const garage = async (p = A) => { await until(p, () => !document.body.classList.contains('drivego'), 25000); if (await p.evaluate(() => __game.mode === 'drive')) await p.keyboard.press('KeyG'); await until(p, () => __game.mode === 'menu', 5000); await sleep(500); };
 // (does the car move when driven: with nothing drawn meanwhile, as a headless page draws Pärnu at two frames a second
 // and the car's clock goes by the frames, a third of a metre in these seconds)
 const moves = async () => {
@@ -331,7 +333,7 @@ if (ONLY.includes('trips')) {
     // drawing two frames a second can take longer than that to land)
     await A.evaluate(() => document.querySelector('[data-act="city"][data-city="tartu"]').click()); await sleep(600);
     await A.evaluate(() => document.querySelector('[data-act="city"][data-city="tartu"]')?.click()).catch(() => {});
-    const gone = await until(B, (id) => { const x = __game.raceMode().view()?.racers?.find((q) => q.id === id); return !x || !!x.out; }, 15000, idA);
+    const gone = await until(B, (id) => { const x = __game.raceMode().view()?.racers?.find((q) => q.id === id); return !x || !!x.out; }, 45000, idA);   // (45 s: a page drawn in software takes 18 to 24 to be gone, 23 Dec 2026)
     check('a racer who leaves Pärnu for Tartu from the grid is out of Pärnu\'s race within seconds', gone, `${Date.now() - t0} ms`);
     await cityCheck('Pärnu race grid > TARTU button > Tartu', 'tartu', e0, r0, (a, x) => (x.on ? ['Pärnu\'s race is on in Tartu'] : []));
     await endRace();
@@ -355,7 +357,7 @@ if (ONLY.includes('trips')) {
   // watching the helper through their moves in Pärnu, until they leave for another city
   await until(A, (id) => !!__game.mp().poseOf(id), 20000, idB); await sleep(1500);
   await A.evaluate((id) => __game.watch().start(id), idB);
-  if (await until(A, () => __game.watch().active, 8000)) {
+  if (await until(A, () => __game.watch().active, 25000)) {
     const follows = async () => { await sleep(5000); return A.evaluate((id) => { const g = __game, q = g.mp().poseOf(id), c = g.camera.position; return !!g.watch().active && !!q && Math.hypot(c.x - q[0], c.z - q[1]) < 40; }, idB); };
     await B.click('[data-act="track-rx"]'); check('watching in Pärnu: the watched player is followed to the rallycross', await follows());
     await B.click('[data-act="track-toome"]'); check('watching in Pärnu: and to the circuit', await follows());

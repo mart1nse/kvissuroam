@@ -998,14 +998,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
     if (LEAVES) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)
-    // ---- the tall grass along both edges, lit as the ground (src/world/rpl/tallgrass.js; the circuit look, Martin's list of
-    // 21 Dec 2026): from just past the white line or a kerb's far side, only on the map's grass (not the paddock, the pit
-    // lane or the other road at the crossing) and where the photo is green; as Audru's, 0.5 of the tufts for a longer lap, and short: the strip is mown
+    // ---- no tufts of grass on the verge: it is mown, and its blades are the ground's own picture (24 Dec 2026, Martin's
+    // screenshot: tufts 3 cm high stood on it from 21 Dec on as dark triangles strewn along the white line)
     if (RICH_LOOK) {
-      const kerbOut = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
-      for (const [side, a, b] of KERBS) for (let i = a; i <= b; i++) kerbOut[side][i % N] = 1;
-      const begins = (side, f) => { const k = Math.round(f) % N; return kerbOut[side][k] ? TARMAC_OUT + KERB_W + 0.1 : TARMAC_OUT + 0.06; };
-      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.5, pic: GRASS_PIC, tone: 1.02, tip: 0.6, blades: 8, tall: 0.55, green: true });
       // reeds round the pond inside the bend at 1,300 to 1,500 m (ChatGPT's review of 21 Dec 2026: "low reeds and an
       // irregular water edge"; the water itself is the bake's, tools/fin/bake.py): the same tufts, taller and thicker,
       // on the bank's first metres, the ring of the open water in src/world/hml/ahvenisto-pond.json

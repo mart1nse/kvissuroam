@@ -71,11 +71,12 @@ function alive(m, key) {
     prev.call(this, s, r);
     s.uniforms.uLife = U.uLife;
     s.vertexShader = 'attribute vec4 aLife;\nuniform float uLife;\nvarying vec3 vLifeAt;\n' + s.vertexShader.replace('#include <begin_vertex>', MOVE).replace('#include <project_vertex>', '#include <project_vertex>\n  vLifeAt = position * 0.01;');
-    // (no flat colour: road dust and wear in soft blotches of a hand's and an arm's size)
+    // (no flat colour: road dust and wear in soft blotches of a hand's and an arm's size; and on what is stone, root or timber, told
+    //  by its warm colour, a grain of a centimetre or two, only where it is more than a pixel)
     s.fragmentShader = `varying vec3 vLifeAt;
 float lfh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float lfn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lfh(i), lfh(i + vec2(1.0, 0.0)), f.x), mix(lfh(i + vec2(0.0, 1.0)), lfh(i + 1.0), f.x), f.y); }
-` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  { vec2 q = vec2(vLifeAt.x + 0.7 * vLifeAt.y, vLifeAt.z - 0.6 * vLifeAt.y); diffuseColor.rgb *= 0.84 + 0.2 * lfn(q * 1.9) + 0.12 * lfn(q * 9.0); }');
+` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  { vec2 q = vec2(vLifeAt.x + 0.7 * vLifeAt.y, vLifeAt.z - 0.6 * vLifeAt.y); diffuseColor.rgb *= 0.84 + 0.2 * lfn(q * 1.9) + 0.12 * lfn(q * 9.0);\n    float e = smoothstep(0.2, 0.35, 1.0 - vColor.b / max(vColor.r, 0.01)) * (1.0 - smoothstep(0.004, 0.016, length(fwidth(q))));\n    if (e > 0.0) diffuseColor.rgb *= 1.0 + e * (0.5 * lfn(q * 34.0) + 0.34 * lfn(q * 83.0) - 0.42); }');
   };
   m.customProgramCacheKey = () => 'hml-life' + key;
   return m;
@@ -101,17 +102,18 @@ class Piece {
     if (this.moving) this.life = grow(this.life, (this.n + n) * 4);
   }
   // g: a unit; at (x, y, z) turned so its front looks along yaw; c1, c2 its colours (0xrrggbb); s its size; tip: leant
-  // along with the ground (its slope along x and z), lean: metres aside in x and z for each one up; life: (u, y, v) -> [kind, weight, w] for each corner, clock its phase
+  // along with the ground (its slope along x and z), lean: metres aside in x and z for each one up; on: the ground's
+  // height at (x, z), each corner over its own piece of it (loose stones down an uneven bank); life: (u, y, v) -> [kind, weight, w] for each corner, clock its phase
   // (23 Dec 2026, his "save the circuit ready-built": the colours are a table of a unit's few, and the loop's lists are its
   // own names)
-  lay(g, x, y, z, yaw, c1 = 0xffffff, c2 = 0x2c2f3a, { s = 1, tip = null, lean = null, life = null, clock = 0 } = {}) {
+  lay(g, x, y, z, yaw, c1 = 0xffffff, c2 = 0x2c2f3a, { s = 1, tip = null, lean = null, life = null, clock = 0, on = null } = {}) {
     this.room(g.n, g.idx.length);
     const cs = Math.cos(yaw), sn = Math.sin(yaw), ox = (x - this.x) * 100, oy = (y - this.y) * 100, oz = (z - this.z) * 100, n0 = this.n, k5 = s * 0.5, n = g.n;
     const { at, nor, col, idx } = this, G = g.at, GN = g.nor, GC = g.col, tx = tip ? tip[0] : 0, tz = tip ? tip[1] : 0, lx = lean ? lean[0] : 0, lz = lean ? lean[1] : 0;
     const R = [1, c1 >> 16 & 255, c2 >> 16 & 255], V = [1, c1 >> 8 & 255, c2 >> 8 & 255], B = [1, c1 & 255, c2 & 255];
     for (let i = 0, a = 0, q = 0, o = n0 * 4; i < n; i++, a += 8, q += 16, o += 4) {
       const u = G[a] * k5, h = G[a + 1] * k5, v = G[a + 2] * k5, wx = u * cs + v * sn, wz = v * cs - u * sn;
-      at[o] = ox + wx + h * lx; at[o + 1] = oy + h + wx * tx + wz * tz; at[o + 2] = oz + wz + h * lz;
+      at[o] = ox + wx + h * lx; at[o + 1] = on ? h + (on(x + wx * 0.01, z + wz * 0.01) - this.y) * 100 : oy + h + wx * tx + wz * tz; at[o + 2] = oz + wz + h * lz;
       const nx = GN[q + 8], nz = GN[q + 10], slot = GC[q + 15];
       nor[o] = nx * cs + nz * sn; nor[o + 1] = GN[q + 9]; nor[o + 2] = nz * cs - nx * sn;
       // (0 the first colour, 128 the second, anything else the unit's own)

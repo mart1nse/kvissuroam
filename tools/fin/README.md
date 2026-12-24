@@ -106,8 +106,9 @@ Raatihuoneenkatu from the town hall along the market square and west as the walk
 (`STONE_STREET`, `STONE_SQUARE` in `bake.py`): the sett look (`s` 1, area `t` 2), no lines, no zebras.
 
 ## The circuit's tall grass (21 Dec 2026)
-The lit tall grass of the look (`src/world/rpl/tallgrass.js`, as at Audru) along both edges of the lap, from just past the
-white line or a kerb's far side, only on the map's grass and where the photo is green, half the tufts a metre of Rapla's.
+The lit tall grass of the look (`src/world/rpl/tallgrass.js`) stood along both edges of the lap until 24 Dec 2026. The verge is mown, so
+its tufts were 3 cm high and showed as dark triangles beside the white line; the ground's own picture has the blades there now. The same
+file still makes the reeds round the pond, and the banks' plants (`plants.js`) take the ground's colours from the same picture.
 Its colours: `python3 tools/fin/ahvenisto-grass.py` writes `public/data/hml/ahvenisto-grass.jpg` (2 m a dot from the
 game's own ground photo, the tarmac, kerbs, grey paths and the crowns' deep shade filled from the grass beside them). Run
 it again after a new bake of the circuit's squares, a new lap or new kerbs.
@@ -421,8 +422,15 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   the tiles as `ahvenisto-photo.py` left them and refuses a second run; `--from <folder>` takes the tiles, overview.jpg and
   .kvs of before from there, `--dry <folder>` writes pictures only.
 - In the game the ground's program tells bare ground and lawns by the photo's colour (`FIN_EARTH` in `src/world/terrain.js`;
-  `?earth=0` without): crumbs and stones from the gravel picture at three sizes, no field litter on it, a short lawn. The plants keep off the lawn
-  (`plants.js`), the tall grass along the tarmac is shorter there.
+  `?earth=0` without): no field litter on bare ground, a short lawn, and the plants keep off the lawn (`plants.js`).
+- Bare ground seen close (24 Dec 2026; Martin: "perhaps add a bit of sharpness or elements to the new bare parts too? currently they are a
+  bit more blurred in contrast to the sharper grassy parts"): what blurred it was the gravel picture drawn out over 14 and 37 m under the
+  camera's nose. Now each size is read only where its dots are about a pixel, and near the car it is a relief of its own, `earthRelief` in
+  `src/world/earthrelief.js`: crumbs, grit, thin roots and needles lit from the sun's side, 256 px over 2.4 m in the gravel picture's
+  alpha, which nothing used (no picture, read or program more). Stretches of a few metres are crumbled, others trodden smooth with the
+  wood's needles on them. Tapa's clay keeps the look it had. The stones and pine roots of the cut banks (`scree`, `roots` in `life.py`)
+  are laid with `on: H`: each corner over its own piece of ground, where a leant unit sank at one end and floated at the other.
+  A stone is a block with its corners broken off (`shard`), with a grain of a centimetre or two near the camera (`alive` in `life.js`).
 - The rails: where the recordings have one and nowhere else, all of them blue and white; the wall of blocks at 1508 to 1568 m.
 - What stands beside them (`src/world/hml/seen.js`, by metres along the lap and side; units in `tools/fin/blender/life.py`):
   tyre walls wrapped in tarpaulin, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the

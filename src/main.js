@@ -3170,7 +3170,8 @@ async function boot() {
       mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
       if (info.trace) mp.sendRxLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
       // (its split times under the server's way of naming checkpoints: their points, comma between)
-      if ((info.send || info.record) && !lap.loop) mp.submitLap({ ...lap, cp: lap.splits ? RX_CPS.join(',') : undefined }, info.trace);
+      // (a lap with a drift score always goes, as KART's do: a lap sideways is a slow one, seldom a best time)
+      if ((info.send || info.record || lap.drift != null) && !lap.loop) mp.submitLap({ ...lap, cp: lap.splits ? RX_CPS.join(',') : undefined }, info.trace);
       if (raceMode && !raceMode.ghost) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
       else if (info.record) audio.chime?.('record');
     },

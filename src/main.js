@@ -940,6 +940,22 @@ if (params.get('shadowedge') !== '0') {
   if (n1 === n0) console.warn('resting shadow: three\'s shadow lines not found');
   THREE.ShaderChunk.shadowmap_pars_fragment = n1;
 }
+// The sun's light on a car's paint and glass with an even soft edge where the rays are made anew: three.js turns its five reads of the shadow's picture
+// by a pattern of the screen, and in the clear coat, where the sun's own spark is many times brighter than white, that pattern stood as a screen of fine
+// dots round every fleck of sun that comes through the leaves (the 190E's roof at Ahvenisto, 24 Dec 2026). There nine reads in three rows, the same for
+// each pixel, the middle ones counting for more. Lines in three's own function, the cars' materials alone; no program more. `?carsoft=0` without.
+if (NEW_RAYS && params.get('carsoft') !== '0') {
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z ) )`;
+  if (a < 0 || b < a) console.warn('the sun on cars: three\'s shadow lines not found');
+  else THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, a)}
+				#ifdef PHYSICAL
+				shadow = 0.25 * ${at(0, 0)} + 0.125 * ( ${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => at(x, y)).join(' + ')} )
+					+ 0.0625 * ( ${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => at(x, y)).join(' + ')} );
+				#else
+				${n0.slice(a, b)}
+				#endif
+${n0.slice(b)}`;
+}
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the

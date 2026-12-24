@@ -2053,9 +2053,12 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
-  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, lenses, jellyfish, mares' tails, mother of pearl; and in the
-  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is eight
-  figures of its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, jellyfish, mares' tails, mother of pearl; and in the
+  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is a
+  figure each in its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  No smooth saucers one over another: the lens clouds went the same evening (he, with a picture: "lets remove this kind of clouds in general"), and no style has the supercell.
+  And before northern lights what nothing lights is a black blot (he, of the scraps at the treetops: "whats the dark clouds in the pic? ... more light/white clouds seem to
+  fit here better"): those are pale in such a style, the third figure of its `fxD`.
 - The trees (`src/trees/`): ten kinds, their leaves lit by Blender, their crowns grown twig by twig; a map says the kind with 16 + its number in the tree's
   record (`src/trees/kinds.js`), else the tree's own place picks one. How much of the sun reaches each corner is in the shape for five ways of the sun: no
   shadow is read for a crown. Near and far form share the lines of `light.js`, so a change of a tree's colour goes there, never into one of them.

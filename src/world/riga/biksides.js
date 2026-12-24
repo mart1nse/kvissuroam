@@ -1,0 +1,173 @@
+// What stands beside the Biķernieki lap (src/world/riga/bikernieki.js): its concrete walls, belts and tyres, fences and rails bay by bay
+// along the plan's `runs`, and every single thing (stands, the start's steel beam, the tower, marshals' shelters, plates, poles) at its place
+// (`things`: bikernieki-plan.json, tools/riga/bikernieki/plan.py). What each looks like is Blender's (tools/riga/bikernieki/blender/).
+//
+// Light by its making: a run is copies of a few bays in squares of ground, fine near the car and a tenth of the triangles past that; what
+// stands once is merged by squares of ground, a fine lot near the car and a plain one from afar, one of the two drawn.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { DATA } from '../../city.js';
+import { ktx2Ready } from '../../ktx2.js';
+import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
+import { at, find, N, PACKED } from './biktrack.js';
+import PLAN from './bikernieki-plan.json';
+
+const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore'];
+// a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
+const BAY = {
+  block: [['block1', 'block2', 'block3'], 'blockfar', 2.5, 42, 620, 60, 1], long: [['long1', 'long2', 'long3'], 'longfar', 4, 42, 620, 60, 1], mossy: [['mossy1', 'mossy2'], 'mossyfar', 3, 42, 520, 60, 1],
+  painted: [['painted1', 'painted2'], 'paintedfar', 2.45, 42, 520, 60, 1], jersey: [['jersey1', 'jersey2', 'jersey3'], 'jerseyfar', 2.45, 42, 520, 60, 1], pitwall: [['pitwall'], 'pitwallfar', 5, 42, 620, 60, 1],
+  panel: [['panel1', 'panel2'], 'panelfar', 4, 42, 620, 60, 1], tallpanel: [['tallpanel'], 'tallpanelfar', 4, 42, 520, 60, 1], whitewall: [['whitewall'], 'whitewallfar', 5, 42, 620, 60, 1], oldwall: [['oldwall'], 'oldwallfar', 5, 42, 520, 60, 1],
+  beltwall: [['beltwall1'], 'beltwallfar', 5, 42, 620, 60, 1], beltred: [['beltwall2'], 'beltredfar', 5, 42, 620, 60, 1], belttyres: [['belttyres1', 'belttyres2'], 'belttyresfar', 5, 34, 520, 40, 1],
+  tyrestack: [['tyrestack1', 'tyrestack2', 'tyrestack3'], 'tyrestackfar', 0.64, 26, 420, 32, 1], tyrered: [['tyrered1'], 'tyreredfar', 0.64, 26, 420, 32, 1], tyreblock: [['tyreblock1'], 'tyreblockfar', 2.4, 26, 420, 32, 1],
+  gwall: [['gwall1', 'gwall2', 'gwall3', 'gwall4', 'gwall5', 'gwall6'], 'far', 4.6, 90, 620, 60, 1], gravwall: [['gravwall'], 'gravwallfar', 4.1, 60, 620, 60, 1], creeper: [['creeper1', 'creeper2'], 'far', 2.5, 40, 360, 40, 0],
+  pipefence: [['pipefence', 'pipefence', 'pipefenceb', 'pipefence', 'pipefence'], 'pipefencefar', 2.5, 46, 340, 48, 0], catch: [['catch'], 'catchfar', 4, 60, 420, 60, 0], trapfence: [['trapfence'], 'trapfencefar', 4, 60, 420, 60, 0],
+  trapfence6: [['trapfence6'], 'trapfence6far', 6, 60, 420, 60, 0], chainlink: [['chainlink'], 'chainlinkfar', 3, 46, 300, 48, 0], rail2: [['rail2'], 'rail2far', 4, 46, 420, 60, 0], rail2foot: [['rail2foot'], 'rail2footfar', 4, 46, 420, 60, 0],
+  rail3: [['rail3'], 'rail3far', 3, 46, 420, 60, 0], whiterail: [['whiterail'], 'whiterailfar', 5, 46, 420, 60, 0], whiterailshort: [['whiterailshort'], '', 2.7, 200, 200, 60, 0], maroonrail: [['maroonrail'], 'maroonrailfar', 4.5, 46, 300, 60, 0],
+  cablerail: [['cablerail'], 'cablerailfar', 4.5, 40, 300, 60, 0], stockfence: [['stockfence'], 'stockfencefar', 2.4, 40, 220, 48, 0], edging: [['edging'], '', 2, 60, 60, 40, 0], barepanel: [['barepanel'], 'barepanelfar', 6, 42, 420, 60, 1],
+  jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0], tyrerow: [['tyrerow'], 'tyrerowfar', 5.2, 34, 420, 40, 1],
+  crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
+};
+// (two pages of models have a cabin and a wooden pole each)
+const MODEL = { postkiosk: ['bikposts', 'kiosk'], kiosk: ['bikpit', 'kiosk'], woodpole: ['bikfences', 'woodpole'] };
+// (what is seen from far: a lot of its own each, and how near its fine form; the rest goes by squares of ground)
+const BIG = { gantry: 170, tower: 130, pitbuilding: 130, mast: 160, canopy: 110, floodmast: 120, grey: 130, red4: 130, main1: 130, main2: 130, main3: 130, speed4: 90, speed2: 90, cov4: 100, cov4r: 100, cov1: 90, open4: 100, open3: 100, open2: 90,
+  officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200 };
+const NIGH = 60, SQUARE = 70;
+
+async function picture() {
+  const k = PACKED && !/[?&]ktx2=0/.test(location.search) ? ktx2Ready() : null;
+  if (k) try { return await k.loadAsync(`${DATA}bake/bik-graffiti.ktx2`); } catch (e) { console.warn('bik-graffiti.ktx2', e?.message || e); }
+  const t = await new THREE.TextureLoader().loadAsync(`${DATA}bake/bik-graffiti.jpg`);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const rnd = (i, k) => { const n = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
+
+// a run's line as places 0.5 m apart or so, and how far along each is
+function lineOf(flat) {
+  const X = [], Z = [], S = [];
+  let far = 0;
+  for (let i = 0; i + 3 < flat.length; i += 2) {
+    const m0 = flat[i], q0 = flat[i + 1], m1 = flat[i + 2], q1 = flat[i + 3], n = Math.max(1, Math.ceil(Math.sqrt((m1 - m0) ** 2 + (q1 - q0) ** 2) * 1.5));
+    for (let k = i ? 1 : 0; k <= n; k++) {
+      const [x, z] = at(m0 + ((m1 - m0) * k) / n, q0 + ((q1 - q0) * k) / n), j = X.length;
+      if (j) far += Math.sqrt((x - X[j - 1]) ** 2 + (z - Z[j - 1]) ** 2);
+      X.push(x); Z.push(z); S.push(far);
+    }
+  }
+  return { X, Z, S, far, w: 0 };
+}
+function onLine(l, s) {
+  while (l.w && l.S[l.w] > s) l.w--;
+  while (l.w < l.S.length - 2 && l.S[l.w + 1] < s) l.w++;
+  const a = l.S[l.w], b = l.S[l.w + 1], t = b > a ? (s - a) / (b - a) : 0;
+  return [l.X[l.w] + (l.X[l.w + 1] - l.X[l.w]) * t, l.Z[l.w] + (l.Z[l.w + 1] - l.Z[l.w]) * t];
+}
+// its bays from end to end: [x, z, yaw, half its length, how drawn out, its number]
+export function* baysOf([, side, flat], long) {
+  const l = lineOf(flat), n = Math.max(1, Math.round(l.far / long)), rising = flat[flat.length - 2] >= flat[0] ? side : -side;
+  let a = onLine(l, 0);
+  for (let i = 0; i < n; i++) {
+    const b = onLine(l, (l.far * (i + 1)) / n), dx = b[0] - a[0], dz = b[1] - a[1], w = Math.sqrt(dx * dx + dz * dz);
+    if (w > 0.05) yield [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2((-dz / w) * rising, (dx / w) * rising), w / 2, w / long, i];
+    a = b;
+  }
+}
+// may a plant stand at (x, z), its green `wide` across? Behind the last wall or fence beside the course there, or 2.6 m clear of the tarmac where
+// none stands (the wood floor's ferns and young trees, src/cities/riga.js)
+let walls = null;
+export function behind(x, z, wide = 0) {
+  if (!walls) {
+    walls = [new Float32Array(N), new Float32Array(N)];
+    for (const [, , flat] of PLAN.runs) {
+      const l = lineOf(flat);
+      for (let i = 0; i < l.X.length; i++) {
+        const f = find(l.X[i], l.Z[i]);
+        if (f.i < 0 || f.out <= 0 || f.out > 16) continue;
+        const w = walls[f.q > 0 ? 1 : 0];
+        for (let k = -1; k <= 1; k++) { const j = (f.i + k + N) % N; if (f.out > w[j]) w[j] = f.out; }
+      }
+    }
+  }
+  const f = find(x, z);
+  if (f.i < 0) return true;
+  const w = walls[f.q > 0 ? 1 : 0][f.i];
+  return f.out > (w ? w + 0.5 : 2.6) + wide;
+}
+const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
+
+export function* sides(group, h, { shadows = true, phone = false } = {}) {
+  let map = null, failed = false;
+  for (const f of FILES) askBake(f);
+  picture().then((t) => { map = t; }, (e) => { failed = true; console.warn('bik-graffiti', e?.message || e); });
+  while (!map && !failed) yield 'wait';
+  if (map) { map.name = 'bikernieki painted walls'; map.anisotropy = phone ? 2 : 8; ownPicture('graff', map); jobs.upload(map); yield; }
+  const files = {}, M = {}, f = phone ? 0.55 : 1, told = new Set();
+  for (const n of FILES) { const got = yield* bakedModels(n); if (got) { files[n] = got; Object.assign(M, got); } }
+  const model = (n) => { const w = MODEL[n], m = w ? files[w[0]]?.[w[1]] : M[n]; if (!m && !told.has(n)) { told.add(n); console.warn(`bikernieki: no model ${n}`); } return m; };
+  const farOf = (n) => { const w = MODEL[n]; return w ? files[w[0]]?.[`${w[1]}far`] : M[`${n}far`]; };
+  yield 'frame';
+  // ---- what stands once, first (a lot reads the models before any of them has gone to the card)
+  const lots = new Map();
+  for (const [name, x, z, yaw, up] of PLAN.things) {
+    if (!model(name)) continue;
+    const big = BIG[name], key = big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+    let l = lots.get(key);
+    if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [] }));
+    const y = h(x, z) + up - (up ? 0 : 0.02);
+    l.fine.push([model(name), x, y, z, yaw]);
+    const plain = farOf(name);
+    if (plain) l.far.push([plain, x, y, z, yaw]);
+    if (jobs.late()) yield;
+  }
+  for (const l of lots.values()) {
+    const near = l.near * f, made = yield* bakedLot(l.fine, { shadows: shadows && !l.far.length, within: near, name: 'bikernieki things' });
+    if (l.far.length) made.push(...(yield* bakedLot(l.far, { shadows, beyond: near, within: l.big ? 1200 : 420, name: 'bikernieki far things' })));
+    const ball = new THREE.Sphere();
+    made.forEach((m, i) => { if (i) ball.union(m.geometry.boundingSphere); else ball.copy(m.geometry.boundingSphere); });
+    for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
+    yield;
+  }
+  // ---- the runs: a list a model, a run's bays in turn, each leaned along the ground
+  const lists = new Map(), put = (name, e) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push(e); };
+  let no = 0;
+  for (const run of PLAN.runs) {
+    const K = BAY[run[0]];
+    if (!K) continue;
+    no++;
+    const [names, far, long] = K, tall = run[3] || 1, own = run[0] === 'gwall' || run[0] === 'creeper', tint = K[6] === 1;
+    for (const [x, z, yaw, w, k, i] of baysOf(run, long)) {
+      const c = Math.cos(yaw) * w, s = -Math.sin(yaw) * w, a = h(x - c, z - s), b = h(x + c, z + s);
+      // (each block cast and weathered on its own; the painted walls in their pieces' order)
+      const r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r, which = own ? i % names.length : Math.floor(rnd(no * 97 + i, 2) * names.length);
+      const y = (a + b) / 2, dip = tint ? Math.min(0.12, Math.max(0, y - h(x, z) - 0.04)) : 0;           // (a block over a hollow stands a little deeper: no light under it)
+      const e = [x, y - dip, z, yaw, tint ? new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)) : undefined, [k, tall, 1], (b - a) / (2 * w)];
+      put(names[which], e);
+      if (far === 'far') put(`${names[which]}far`, e); else if (far) put(far, e);
+      if (jobs.late()) yield;
+    }
+  }
+  yield;
+  for (const K of Object.values(BAY)) {
+    const [names, far, , near, reach, cut, casts] = K, uniq = [...new Set(names)], d = near * f;
+    if (!uniq.some((n) => lists.has(n))) continue;
+    const plain = far === 'far' ? uniq.map((n) => `${n}far`) : far ? [far] : [], all = new Map();
+    for (const [set, isFar] of [[uniq, false], [plain, true]]) for (const n of set) {
+      if (!lists.has(n) || !model(n)) continue;
+      for (const [k, l] of cells(lists.get(n), cut)) {
+        let c = all.get(k);
+        if (!c) all.set(k, (c = []));
+        c.push(...bakedCopies(model(n), l, { shadows: shadows && !!casts && (isFar || !far), within: isFar ? reach : far ? d : reach * f, beyond: isFar ? d : 0, name: `bikernieki ${n}` }));
+        if (jobs.late()) yield;
+      }
+      lists.delete(n);
+    }
+    for (const F of all.values()) {
+      const ball = F[0].boundingSphere.clone();
+      for (const m of F) ball.union(m.boundingSphere);
+      for (const m of F) { m.boundingSphere = ball; if (m.userData.beyond) m.userData.casts = true; group.add(m); }
+    }
+    yield;
+  }
+}

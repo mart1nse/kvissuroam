@@ -128,10 +128,10 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     // the start sits where Toomemägi's does, at point 1700)
     // (city=parnu: Pärnu's Audru circuit, ?audru=1, 9 Dec 2026. Its lap is 1585 points, so the list is laid out twice
     // over, turned the same way: the line at point 1700 again)
-    const TLN = city === 'tallinn', PRN = city === 'parnu', RPL = city === 'rapla', HEL = city === 'helsinki';
-    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : RPL ? '../src/race/rapla.json' : HEL ? '../src/race/thunder.json' : '../src/race/track.json'))).pts;
+    const TLN = city === 'tallinn', PRN = city === 'parnu', RPL = city === 'rapla', HEL = city === 'helsinki', RIX = city === 'riga';
+    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : RPL ? '../src/race/rapla.json' : HEL ? '../src/race/thunder.json' : RIX ? '../src/race/bikernieki.json' : '../src/race/track.json'))).pts;
     if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
-    if (PRN || RPL || HEL) { const Q = P, n = Q.length; P = Array.from({ length: (RPL ? 5 : 2) * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
+    if (PRN || RPL || HEL || RIX) { const Q = P, n = Q.length; P = Array.from({ length: (RPL ? 5 : 2) * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
     await p.addInitScript(([P, N, CARS, CHURN, RACE, KINDS, ONLOOK, ARRIVE]) => {
       const I0 = 1700;
       let seq = 0;
@@ -241,7 +241,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
       }
       window.WebSocket = FakeWS;
     }, [P, n, CARS, churn, race, kinds, onlook, arrive]);
-    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : RPL ? '?city=rapla&nointro' : HEL ? '?fin=1&city=helsinki&nointro' : ''}${q ? `${TLN || PRN || RPL || HEL ? '&' : '?'}${q}` : ''}`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : RPL ? '?city=rapla&nointro' : HEL ? '?fin=1&city=helsinki&nointro' : RIX ? '?riga=1&city=riga&nointro' : ''}${q ? `${TLN || PRN || RPL || HEL || RIX ? '&' : '?'}${q}` : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     const I0 = 1700, yaw0 = Math.atan2(P[I0 + 1][0] - P[I0][0], -(P[I0 + 1][1] - P[I0][1]));
     // menu: as a player comes in, the menu's warm-up frames first, then DRIVE where the game puts the car

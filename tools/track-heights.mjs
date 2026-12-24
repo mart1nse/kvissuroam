@@ -15,7 +15,7 @@ const LAPS = {
   parnu: { toome: J('audru').pts, rx: from(rx.pts, rx.finish) },
   rapla: { toome: J('rapla').pts, rx: from(sm.pts, sm.finish) },
   hameenlinna: { toome: J('ahvenisto').pts },          // (a ?fin=1 page)
-  helsinki: { toome: J('thunder').pts },          // (a ?fin=1 page)
+  helsinki: { toome: J('thunder').pts, rx: J('vantaaline').pts },          // (a ?fin=1 page)
 };
 // (node tools/track-heights.mjs rapla,hameenlinna: only those cities, the others kept as they are in the file)
 const ONLY = process.argv[2]?.split(',');

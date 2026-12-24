@@ -138,6 +138,10 @@ def main():
         d.setdefault(k, old[k])
     with open(f'{ROOT}/src/race/vantaa.json', 'w') as f:
         f.write('{' + ',\n'.join(f'{json.dumps(k)}: {json.dumps(q, separators=(",", ":"))}' for k, q in d.items()) + '}\n')
+    # the outline the garage's cards draw, from the line on, a point every 6 m: every page's file
+    Q = (d['pts'][d['finish']:] + d['pts'][:d['finish']])[::6]
+    with open(f'{ROOT}/src/race/vantaaline.json', 'w') as f:
+        json.dump({'length': round(length), 'pts': [[round(x, 1), round(z, 1)] for x, z in Q]}, f, separators=(',', ':'))
     if len(sys.argv) > 1:
         k, (e0, _, _, n1) = 10, NEAR
         c = photo(2026).im[:, :, ::-1].copy()

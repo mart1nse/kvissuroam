@@ -90,6 +90,18 @@ fig = lambda s: [float(np.interp(s, S, A[:, c])) for c in range(5)]
 print('the face: %.0f m long, %.1f to %.1f m high' % (TOTAL, (A[:, 2] - A[:, 0]).min(), (A[:, 2] - A[:, 0]).max()))
 
 
+SLOPE = {}
+
+
+def before(s, y):
+    """how far into the slope the map's own ground reaches height y (it is points two metres apart, drawn straight between: a corner of it stood out of the rock)"""
+    k = round(s, 1)
+    if k not in SLOPE:
+        (e, n), (_, _, _, hx, hn) = at(s), fig(s); D = np.arange(-2.5, 14.1, 0.25)
+        SLOPE[k] = D, np.maximum.accumulate([max(ground(e + hx * d + a, n + hn * d + b) for a, b in ((0, 0), (0.7, 0), (-0.7, 0), (0, 0.7), (0, -0.7))) for d in D])
+    D, G = SLOPE[k]; return float(np.interp(y, G + np.arange(len(G)) * 1e-6, D))
+
+
 def point(s, t):
     """on the face: t 0 to 1 up it, 1 to 1.5 over its top and back into the slope. (e, n, y), and its colour"""
     y0, d1, y1, hx, hn = fig(s); H = y1 - y0; fade = min(1.0, s / 6, (TOTAL - s) / 9)
@@ -99,6 +111,7 @@ def point(s, t):
     foot = min(1.0, up * H / 0.8)
     if t > 1: k = (t - 1) / 0.5; d += k * (d1 + 1.0 - d); out *= 1 - k; y = y1 - 0.12 + (ground(*[a + b * d for a, b in zip(at(s), (hx, hn))]) + 0.05 - y1 + 0.12) * k + 0.16 * q1[3] * (1 - k)
     d -= out * foot * fade
+    if t <= 1: d = min(d, before(s, y) - 0.22)
     if fade < 1:                                                  # (it sinks into the slope at its ends)
         e, n = at(s); g = ground(e + hx * d, n + hn * d); y = min(y, g + (y - g) * fade - 0.4 * (1 - fade))
     e, n = at(s); tone = mixed(mixed(GREY, PINK, 0.5 + 0.5 * q0[3]), OCHRE, max(0, q0[4]) * 0.7)
@@ -162,13 +175,13 @@ def inside(p, ring):
 
 
 def loose():
-    """[x, z, turn, size, which, tone]: big ones first, none in another"""
-    out = []
+    """[x, z, turn, size, which, tone]: big ones first, none in another, none on the track's side of the tyre walls"""
+    out, mid = [], np.array(json.load(open(os.path.join(ROOT, 'src', 'race', 'vantaa.json')))['pts'], float) * (1, -1) - (0, 8000)
     for ring, n in SCREE:
         e0, e1, n0, n1 = min(p[0] for p in ring), max(p[0] for p in ring), min(p[1] for p in ring), max(p[1] for p in ring); got, tries = 0, 0
         while got < n and tries < 9000:
             tries += 1; p = (R.uniform(e0, e1), R.uniform(n0, n1)); s = 0.45 + 1.5 * (1 - got / n) ** 2.4 * R.uniform(0.7, 1.1)
-            if not inside(p, ring) or any((p[0] - q[0]) ** 2 + (p[1] + 8000 + q[1]) ** 2 < (0.42 * (s + q[3])) ** 2 for q in out): continue
+            if not inside(p, ring) or np.hypot(*(mid - p).T).min() < 8.6 + 0.5 * s or any((p[0] - q[0]) ** 2 + (p[1] + 8000 + q[1]) ** 2 < (0.42 * (s + q[3])) ** 2 for q in out): continue
             out.append([round(p[0], 2), round(-8000 - p[1], 2), round(R.uniform(0, 6.28), 2), round(s, 2), R.randrange(5), round(R.uniform(0.86, 1.12), 2)]); got += 1
     return out
 

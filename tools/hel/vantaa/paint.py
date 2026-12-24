@@ -8,7 +8,8 @@ the square 1_-12 is laid again from that flight at sixteen tiles a square, 0.16 
  - no shadows and no walls: the game has its own sun and the walls stand there themselves;
  - gravel and rock as the flight has them, a little warmer.
 The tarmac's look is the game's own (src/world/hel/vantaa.js paints it by its real outlines).
-Writes public/data/hel/ortho/1_-12_*.jpg and .ktx2 (BASISU=/path/to/basisu; `none` the JPGs alone), and 4 tiles a side in meta.json.
+Writes public/data/hel/ortho/1_-12_*.jpg and .ktx2 (BASISU=/path/to/basisu; `none` the JPGs alone), and 4 tiles a side in meta.json; and
+public/data/hel/vantaa-grass.jpg, what colour the tall grass's blades take.
 Tiles south of N 6690000 are cut from the map's own picture.
 
   python3 tools/hel/vantaa/paint.py [look.jpg]        (with a name: only the picture, to look at)
@@ -93,6 +94,23 @@ def past():
     return cv2.resize(out.reshape(e.shape), SH[::-1], interpolation=cv2.INTER_LINEAR)
 
 
+# bare earth where wheels run off the tarmac (the video of 2026): [side (1 left), from, to along the lap, metres out from its border, how wide]
+RUTS = [(1, 353, 364, 1.5, 0.8), (-1, 1161, 1176, 0.8, 1.0), (1, 1079, 1096, 0.9, 1.0), (1, 232, 243, 0.8, 0.8), (1, 1040, 1050, 0.9, 0.8), (-1, 709, 718, 0.6, 0.6)]
+
+
+def ruts(rough):
+    """how bare it is there, 0 to 1"""
+    M, L, Rr = course(); out = np.zeros(SH, 'float32'); n = len(M)
+    for side, a, b, off, wide in RUTS:
+        B = L if side > 0 else Rr; pts = []
+        for s in np.arange(a, b + 0.1, 0.25):
+            i = int(s) % n; q = B[i] + (B[(i + 1) % n] - B[i]) * (s % 1); u = q - M[i]; u = u / np.hypot(*u); t = (s - a) / (b - a)
+            pts.append((q + u * (off + 0.25 * np.sin(s * 0.8)), wide * np.sin(np.pi * min(1, 0.12 + 0.88 * t if t < 0.5 else 1.0 - 0.88 * (t - 0.5))) ** 0.7))
+        for q, w in pts:
+            cv2.circle(out, (int((q[0] - X0) / R * 16), int((B1 - q[1]) / R * 16)), int(w / 2 / R * 16), 1.0, -1, cv2.LINE_AA, 4)
+    return np.clip(blur(out, 0.28) * 1.5 - 0.15 + 0.3 * rough * (out > 0), 0, 1)
+
+
 def main():
     p = flight()
     y = p @ col(0.2126, 0.7152, 0.0722)
@@ -118,16 +136,18 @@ def main():
     a, b, c, f = noise(24), noise(6), noise(1.3, 2), noise(0.35, 1)
     dry = np.clip(0.26 + 0.42 * a + 0.36 * b + 0.18 * c, 0, 1)[..., None]
     lush = np.clip(0.4 + 0.5 * noise(17) - 0.35 * b, 0, 1)[..., None]
-    grass = col(116, 132, 70) * (1 - lush) + col(92, 114, 58) * lush
-    grass = grass + (col(166, 158, 96) - grass) * dry * 0.8
+    # (greener than it is to look: the game's evening light draws every green towards straw)
+    grass = col(98, 140, 48) * (1 - lush) + col(68, 122, 36) * lush
+    grass = grass + (col(142, 152, 70) - grass) * dry * 0.6
     tuft = np.clip(blur(y, 0.2) / np.maximum(blur(y, 1.4), 20), 0.74, 1.28)
     grass = grass * (0.45 + 0.55 * (tuft * lit + dark))[..., None] * (1 + 0.07 * c + 0.05 * f)[..., None]
     earth = col(182, 172, 146) * (0.72 + 0.28 * pale / 175)[..., None] * (1 + 0.08 * b + 0.06 * c + 0.05 * f)[..., None]
     # where the flight has it bare the grass is thin and yellow today; worn to the earth only along the tarmac's very edge, in places
-    grass = grass + (col(170, 160, 94) * (tuft * 0.5 + 0.5)[..., None] - grass) * (step(0.4, 0.9, thin + 0.25 * b) * 0.5)[..., None]
-    verge = (1 - step(0.1, 1.0, past_ + 0.7 * b + 0.4 * a + 0.35 * c)) * 0.7
+    grass = grass + (col(160, 158, 80) * (tuft * 0.5 + 0.5)[..., None] - grass) * (step(0.4, 0.9, thin + 0.25 * b) * 0.4)[..., None]
+    verge = (1 - step(0.05, 0.5, past_ + 0.35 * b + 0.3 * a + 0.2 * c)) * 0.6
     wear = np.clip(np.maximum(verge, step(0.75, 1.15, thin + 0.3 * b) * 0.6), 0, 1)
     turf = grass + (earth - grass) * wear[..., None]
+    turf = turf + (col(122, 100, 74) * (1 + 0.12 * c + 0.1 * f)[..., None] - turf) * (ruts(b) * 0.9)[..., None]
     stone = (rng.random(SH, 'float32') < 0.014 * wear)
     turf[stone] = turf[stone] * 0.45 + col(214, 206, 184) * 0.55
     soft = (1 - np.clip(hard, 0, 1)) * (1 - wood)
@@ -146,6 +166,9 @@ def main():
     if len(sys.argv) > 1:
         cv2.imwrite(sys.argv[1], pic[:, :, ::-1], [1, 90])
         return
+    # the grass's own colours under the blades (src/world/hel/vantaa.js GRASS_PIC): a dot a metre from (-60, -8480), grass everywhere
+    g = turf[:, int((-60 - X0) / R):int((260 - X0) / R)]
+    cv2.imwrite(f'{HEL}/vantaa-grass.jpg', cv2.resize(np.clip(g[:int(420 / R)], 0, 255).astype('uint8'), (320, 420), interpolation=cv2.INTER_AREA)[:, :, ::-1], [1, 92])
     files, old = [], {}
     meta = json.load(open(f'{HEL}/meta.json'))
     mine = next(q for q in meta['sector']['list'] if q[0] == 1 and q[1] == -12)

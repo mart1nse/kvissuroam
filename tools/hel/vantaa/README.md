@@ -49,6 +49,9 @@ of June 2023 and the National Land Survey's height model and photo of 2020, all 
 | `src/race/vantaalap.js`, `driftscore.js` | the drift score, KART's own code with this course; its board is Helsinki's |
 | `src/race/vantaalock.js` | Rapla's steering lock (60, 70, 85 degrees by the car) and its 70 degrees a second against a wide slide, on the whole track, easing out past it |
 
+The ground picture has grass under the last two metres of any tarmac and one grey under the course (`paint.py`): the ground's program lays
+its tufts over a tarmac's edge in the picture's colours, and lets a fifth of the picture through the tarmac.
+
 A thing of many copies is seen only near (`userData.within`), everything is built in the queue behind the loading bar, and a lap
 builds and sends nothing: its map squares and its sharp ground are kept while lapping (`RX_FAR` in `src/main.js`, as Tapa's).
 
@@ -56,8 +59,11 @@ builds and sends nothing: its map squares and its sharp ground are kept while la
 - `node tools/vantaa-test.mjs` (5 minutes; `part=course|ways|laps`): the edges, kerbs, walls and lock; every way in and out; robot
   laps, penalties, the drift score.
 - `node tools/tapa-cuts-test.mjs track=vantaa`, `node tools/drift-score-test.mjs`: the rules and the score by themselves (no page).
+- `node tools/rapla-sm-board-test.mjs city=helsinki` (a minute), and on the built game `node tools/drift-board-test.mjs city=helsinki`
+  (4 minutes) and `node tools/start-way-test.mjs city=vantaa`: a lap and a drift score onto Helsinki's boards, a bus before the line.
 - `node tools/freeze-profile.cjs route=vantaa step=0.4 "q=fin=1&city=helsinki"` (and `touch`): 24 Dec 2026, a computer nothing over 16 ms,
   a phone one stretch of 21.
-- `node tools/drawn-lap.cjs route=vantaa "q=fin=1&city=helsinki" n=230 step=6` (and `touch`).
+- `node tools/drawn-lap.cjs route=vantaa "q=fin=1&city=helsinki" n=230 step=6` (and `touch`): 24 Dec 2026, 0 programs and 0 pictures inside a
+  drawing on either.
 - `node tools/phone-lap-memory.cjs track=vantaa laps=1`: 276 MB at DRIVE, 333 at most.
 - `node tools/vantaa-shots.mjs <dir> [names or metres]`: pictures, `t300` straight down at 300 m.

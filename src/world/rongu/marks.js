@@ -4,12 +4,16 @@
 // a, b: the front's ends, a to the left as seen from before it; y: where the model's y 0 stands.
 import { addHouseColours } from '../streetkit.js';
 import { ronguGardens } from './gardens.js';
+import { raise } from '../prn/plates.js';
+import JUNCTION from './park.json';
 
 const about = (x, z, tx, tz, half) => ({ a: [x - tx * half, z - tz * half], b: [x + tx * half, z + tz * half] });
 const LINNUS = [-9648.63, 12966.23, -0.34125, -0.93997], LAVA = [-8552.1, 13365.95, 0.97862, -0.20565], KEVILI = [-9345, 13600, 0.264, 0.9645], VAHE = [-8160, 13728, 0.8825, -0.4704], POLLU = [-8200, 13690, -0.6821, 0.7312], PARGI = [-8250, 13555, 0.5135, 0.8581];
 const KESKUS = [-8366, 14128, 0.98507, -0.17217], KOGU = [-8385.5, 14139.6, 0.98507, -0.17217];
 const TARTUMNT = [-8288, 14112, -0.674, 0.738], GUEST = [-8293.9, 14106.6, -0.674, 0.738], PAGAR = [-8380.3, 14245.2, -0.275, 0.9615];
 const VALGA1 = [-8431.95, 14281.6, -0.737, -0.676], MUUSEUM = [-8475.55, 14246.47, -0.8408, -0.5414];                      // (the yellow house's front; the stretch of the museum's wing with its door)
+
+const MONUMENT = [-8427.07, 14243.49, -0.832, -0.555];
 
 export const MARKS = [
   { file: 'kirik', dir: 'rongu', ...about(-8537.58, 14103.15, 0.1865, 0.9825, 11), y: 31.3, near: 700 },
@@ -27,6 +31,7 @@ export const MARKS = [
   { file: 'tartumnt', dir: 'rongu', ...about(...TARTUMNT, 20), y: 30.7, near: 320 },                                 // (the grey timber guesthouse with its porch, its barn and plank fence)
   { file: 'pagar', dir: 'rongu', ...about(-8372, 14250, -0.275, 0.9615, 20), y: 29.82, near: 360 },                  // (Rõngu Pagar, its shop and hall, Terminal and its price sign: tools/rongu/blender/pagar.py)
   { file: 'pilli', dir: 'rongu', ...about(-8455, 14285, -0.737, -0.676, 20), y: 30.07, near: 420 },                  // (Valga mnt 1, the bent house of brick with the instrument museum, and the green houses beside it: tools/rongu/blender/pilli.py)
+  { file: 'park', dir: 'rongu', ...about(-8405, 14235, 1, 0, 20), y: 30, near: 340 },                                // (the junction's islands, boards, lamps' baskets and flags, the monument: tools/rongu/blender/park.py)
 ];
 
 // the survey's street things that stand where a house made by hand is now: [x, z, metres round it] (src/world/props.js skipOwn)
@@ -48,10 +53,18 @@ const SILOS = [
 ];
 const round = ([x, z, r]) => [0, 1, 2, 3].map((i) => ({ x, z, yaw: Math.PI / 4 * i, hx: r * 0.92, hz: r * 0.39 }));
 
+// an island's corners cut as tools/rongu/blender/park.py cuts them (those with a third value stay sharp)
+function rounded(ring) {
+  let P = ring;
+  for (let n = 0; n < 2; n++) P = P.flatMap((p, i) => (p[2] ? [p] : [P[(i + P.length - 1) % P.length], P[(i + 1) % P.length]].map((q) => [p[0] + (q[0] - p[0]) * 0.25, p[1] + (q[1] - p[1]) * 0.25])));
+  return P;
+}
+
 // Before the squares load: the map's own church is left out of the drawing (a car meets its walls all the same), and the two the map
 // has no house for stop a car where they stand. The ruin's doorway and its low arch can be driven through.
 export function ronguWorld(world) {
   ronguGardens(world);
+  raise(world, JUNCTION.islands.map((ring) => ({ ring: rounded(ring), lift: JUNCTION.lift })));                   // (the wheels feel the islands' kerbs)
   addHouseColours(world.walls, '-13_23', -9120, 13920, [{ base: 3102, x: -8516.8, z: 14099.3, wall: 0xdfcdab, reach: 40, hide: true }]);
   addHouseColours(world.walls, '-12_23', -8480, 13920, [
     [2992, -8375.2, 14132.3, 30], [3475, -8371, 14138, 30, 1], [3257, -8345.4, 14104, 9, 1], [3278, -8337.9, 14096.1, 9, 1],                 // (the community centre and its long roof; the market's stalls)
@@ -86,6 +99,8 @@ export function ronguWorld(world) {
     box(PAGAR, -6, -5.8, -23.3, -21), box(PAGAR, -5.8, -5.5, -24.75, -24.45), ...[0.45, 1.75, 3.4, 4.75].map((s) => box([-8378.55, 14217.3, 0.02, -1], s - 0.06, s + 0.06, -0.12, 0)),                         // (the map board, the lamp, the direction boards)
     ...[[-8352.8, 14249], [-8347.1, 14251], [-8345.2, 14251.6], [-8353, 14252.4], [-8349.7, 14253.5], [-8346.9, 14254.2], [-8367.1, 14223.4], [-8364.2, 14224.2]].map(([x, z], i) => box([x, z, -0.275, 0.9615], i < 6 ? -0.7 : -1.5, i < 6 ? 0.7 : 1.5, -0.7, 0.7)),     // (rings of flowers, two trailers)
     box([-8326.83, 14057, 0.69248, -0.72144], 4.8, 8.2, 0.1, 0.95),                              // (the Coop's parcel locker)
+    box(MONUMENT, -1.68, 1.68, -1.68, 1.68), box([-8398.55, 14211.2, 0.552, -0.834], -0.7, 0.7, -0.28, 0.28), ...[0.28, 2.15, 2.72, 4.6].map((s) => box([-8397.7, 14193.8, 0.6, -0.8], s - 0.06, s + 0.06, -0.12, 0)),      // (the trough, the direction boards)
+    ...[0.42, 1.02, 2.98, 3.5].map((s) => box([-8396.05, 14341, 1, 0.03], s - 0.06, s + 0.06, -0.12, 0)),
     ...SILOS.flatMap(round), box([-9343.1, 13549.9, 0.264, 0.9645], -7.4, 7.4, -6.2, 6.2), box([-9296.6, 13684.6, 0.264, 0.9645], -5.4, 5.4, -6.2, 6.2),               // (KEVILI's shed and hut)
   ]);
 }

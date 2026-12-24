@@ -1215,7 +1215,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   And the shine lies on them (`glint` in `src/world/asphalt.js`, `GLINT` in `src/world/terrain.js`; `?glint=0`; Martin, 24 Dec 2026, of the sun's glow on the road beside
   a photo of a wet street: "uses also a similar small-stoney structure, so it has some darker small bits in it between the stones"): the sun's streak and the glow at its
   mirror point, both smooth past some 6 m where a stone is under a pixel. A glint is far brighter than what lies round it, so the stones' picture is read at the size
-  that makes a stone about two pixels wherever it is seen, two sizes going over into one another: two reads, only where the glow is, no picture or program more. A new light on the
+  that makes a stone about two pixels wherever it is seen, two sizes going over into one another: two reads, only where the glow is, no picture or program more. No dark spot in it is much wider
+  than a stone's gaps (he, the same night: "take out most of the very largest of the darker spots"; `HOLE` in `asphalt.js`, only what the shine reads). A new light on the
   tarmac is multiplied by `gShine` and leans by `gTip`, or it lies on it like a smooth sheet.
   And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44

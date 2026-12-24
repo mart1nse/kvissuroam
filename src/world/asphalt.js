@@ -10,7 +10,7 @@
 // In all of them 128 is neither lighter nor darker, level, half. No three.js in here: the test and the workers can read it.
 const lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 const byte = (v) => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255));
-export const STONES_M = 1.2, STONES_TOP = 0.334, WEAR_M = 5.6;          // (STONES_TOP: the mean of the stones' A)
+export const STONES_M = 1.2, STONES_TOP = 0.375, WEAR_M = 5.6;          // (STONES_TOP: the mean of the stones' A)
 
 // The stones in the tarmac's shine (Martin, 24 Dec 2026, with a photo of a street at night: the light on it is thousands of small bright
 // stones with dark gaps between them, to as far as one sees it). From the car a stone is under a pixel some 6 m off, and its picture
@@ -22,7 +22,7 @@ export const STONES_M = 1.2, STONES_TOP = 0.334, WEAR_M = 5.6;          // (STON
 //   p on the ground (m), z how much smaller than usual the tarmac's own stones are, foot the pixel's narrow and long side there (m)
 //   (size: under 1 where the picture on the screen is finer than what is drawn, a phone's, src/temporal.js)
 //   -> x how much of the shine this spot throws back (1 on average), yz which way its stone leans
-const STONE = 0.0125, GLINT_LONG = 1.1, GLINT_WIDE = 1.8, GLINT_DEEP = 1.7;
+const STONE = 0.0125, GLINT_LONG = 1.1, GLINT_WIDE = 1.8, GLINT_DEEP = 2.1;
 export const GLINT_LEAN = 2;
 export const glintGLSL = (read, size = 1) => `vec3 glint(vec2 p, float z, vec2 foot) {
   const mat2 rA = mat2(0.788, 0.616, -0.616, 0.788), rB = mat2(0.94, -0.342, 0.342, 0.94);
@@ -35,9 +35,10 @@ export const glintGLSL = (read, size = 1) => `vec3 glint(vec2 p, float z, vec2 f
 
 // one stone a cell of a loose grid, each point the nearest one's (so they meet in straight edges, as crushed stone does), a
 // gap of binder between two of them, and one in five missing: sand and binder there
+const HOLE = 0.12;                                                       // (how wide a place may be that stays dark in the shine, of a cell)
 export function stones(n = 512) {
-  const rnd = lcg(40961), C = Math.round(STONES_M / 0.0125), m = n / C, N = C * C;
-  const cx = new Float32Array(N), cy = new Float32Array(N), big = new Float32Array(N), grey = new Float32Array(N), lx = new Float32Array(N), ly = new Float32Array(N), up = new Float32Array(N);
+  const rnd = lcg(40961), low = lcg(5501), C = Math.round(STONES_M / 0.0125), m = n / C, N = C * C;
+  const cx = new Float32Array(N), cy = new Float32Array(N), big = new Float32Array(N), grey = new Float32Array(N), lx = new Float32Array(N), ly = new Float32Array(N), up = new Float32Array(N), lit = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     cx[i] = 0.12 + 0.76 * rnd(); cy[i] = 0.12 + 0.76 * rnd();
     big[i] = 0.42 * (rnd() - 0.4);
@@ -47,6 +48,19 @@ export function stones(n = 512) {
     up[i] = rnd() < 0.2 ? 0 : 0.75 + 0.25 * rnd();
     const a = rnd() * 6.2832, l = 0.34 * Math.pow(rnd(), 1.6);
     lx[i] = Math.cos(a) * l; ly[i] = Math.sin(a) * l;
+  }
+  // A place without a stone is as wide as a stone and the gaps round it, and two side by side twice that: in the shine those were the few
+  // dark spots larger than the rest (Martin, 24 Dec 2026, of `glint`: "just take out most of the very largest of the darker spots").
+  // So only small ones that have no other beside them stay dark there; in the rest the sand throws back about what the road does on
+  // average. In A alone, which the shine reads: no height, lean or grey of the road changes
+  for (let i = 0; i < N; i++) {
+    let dark = up[i] === 0 && big[i] < HOLE;
+    const y = Math.floor(i / C), x = i - y * C, v = low();
+    for (let b = -1; dark && b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      const j = ((y + b + C) % C) * C + (x + a + C) % C;
+      if (j < i && lit[j] === 0) dark = false;
+    }
+    lit[i] = dark ? 0 : up[i] || 0.5 + 0.35 * v;
   }
   const H = new Float32Array(n * n), A = new Float32Array(n * n), T = new Float32Array(n * n);
   for (let y = 0; y < n; y++) stoneRow(y);
@@ -62,8 +76,8 @@ export function stones(n = 512) {
           if (d < d1) { d2 = d1; d1 = d; id = i; ex = dx; ey = dy; } else if (d < d2) d2 = d;
         }
       }
-      const o = y * n + x, e = (d2 - d1 - 0.12) / 0.3, top = up[id] * (e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e)), g = rnd();
-      T[o] = top;
+      const o = y * n + x, e = (d2 - d1 - 0.12) / 0.3, k = e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e), top = up[id] * k, g = rnd();
+      T[o] = lit[id] * k;
       H[o] = top * (1 + 0.9 * (lx[id] * ex + ly[id] * ey)) + 0.22 * g * (1 - top);
       A[o] = (0.4 + 0.42 * g) * (1 - top) + grey[id] * (0.9 + 0.2 * g) * top;
     }

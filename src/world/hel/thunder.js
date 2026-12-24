@@ -51,7 +51,7 @@ export function thunderWorld(world) {
   for (const b of [...wallBoxes(), ...keepOff()]) {
     if (!under(b)) { solids.push({ x: b.x, z: b.z, yaw: b.yaw, hx: b.hx, hz: b.hz }); continue; }
     const c = Math.cos(b.yaw), s = Math.sin(b.yaw), y = HEIGHTS[Math.round(b.st ?? find(b.x, b.z).i) % N] ?? 3;
-    piers.push([b.x, b.z, -s, -c, b.hx, y + TOP, b.hz, 0]);
+    piers.push([b.x, b.z, -s, -c, b.hx, y + TOP + 1.5, b.hz, 0]);           // (1.5: a pier holds a car whose wheels are a metre and more under its top)
   }
   world.addSolids(solids); world.addPiers(piers);
   roadOf(world.vectors);

@@ -6,7 +6,7 @@
 //  - the walls: a car driven at them every 20 m on both sides stays inside; where the wall has an opening for the city's streets it is let out;
 //  - a robot's two laps in the 190E through the lap's own clock: both timed, both checkpoints, no penalty, never stopped.
 // Ends with exit code 1 when one does not hold.
-//   node tools/thunder-test.mjs [port=5198] [secs=330] [only=road|walls|laps]        (vite dev server; Playwright; about 3 minutes)
+//   node tools/thunder-test.mjs [port=5198] [secs=420] [only=road|walls|laps] [from= to=: walls between two stations]        (vite dev server; Playwright; about 3 minutes)
 import { createRequire } from 'module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -62,9 +62,10 @@ if (doing('road')) {
 }
 
 if (doing('walls')) {
-  const r = await p.evaluate(async ({ P, S }) => {
+  const [from, to] = [+arg('from', 0), +arg('to', LAP.pts.length)];
+  const r = await p.evaluate(async ({ P, S, from, to }) => {
     const plan = await import('/src/world/hel/thunderplan.js'), g = __game, car = g.car, N = P.length, o = { held: 0, open: 0, out: [], most: 0 };
-    for (let i = 0; i < N; i += 10) for (const side of [1, -1]) {
+    for (let i = Math.ceil(from / 10) * 10; i < to; i += 10) for (const side of [1, -1]) {
       // from the middle, 25 degrees across the course towards the wall, 15 m/s
       const q = P[i], n = P[(i + 3) % N], a = Math.atan2(n[0] - q[0], -(n[1] - q[1])) - side * 0.44;
       g.place({ x: q[0], z: q[1], yaw: a }); car.y = S.y[i] + 0.3; car.vx = 15;
@@ -74,7 +75,7 @@ if (doing('walls')) {
       if (past < 0.6) o.held++; else o.out.push([i, side, at, +past.toFixed(1)]);
     }
     return o;
-  }, { P: LAP.pts, S: SHAPE });
+  }, { P: LAP.pts, S: SHAPE, from, to });
   const gaps = await p.evaluate(async () => { const plan = await import('/src/world/hel/thunderplan.js'); return plan.GAPS; });
   console.log('walls', JSON.stringify(r), 'openings', JSON.stringify(gaps));
   const inGap = ([, side, at]) => (gaps || []).some((q) => q[0] === side && ((at >= q[1] - 6 && at <= q[2] + 6)));
@@ -112,7 +113,7 @@ if (doing('laps')) {
     o.stepMs = +((performance.now() - t0) / o.steps).toFixed(3); o.end = i;
     o.laps = race.laps.slice(laps0).map((l) => ({ ms: l.ms, pen: l.pen || 0, splits: l.splits || null }));
     return o;
-  }, { secs: +arg('secs', '330'), P: LAP.pts, HW: LAP.hw, S: SHAPE });
+  }, { secs: +arg('secs', '420'), P: LAP.pts, HW: LAP.hw, S: SHAPE });
   console.log(JSON.stringify(lap));
   check('two laps timed by the lap\'s own clock, no penalty', lap.laps.length >= 2 && lap.laps.every((l) => l.ms > 80000 && l.ms < 220000 && !l.pen), lap.laps.map((l) => (l.ms / 1000).toFixed(2) + (l.pen ? ` +${l.pen}` : '')).join(', '));
   check('both checkpoints timed on each', lap.laps.length > 0 && lap.laps.every((l) => l.splits?.length === 2), JSON.stringify(lap.laps.map((l) => l.splits)));

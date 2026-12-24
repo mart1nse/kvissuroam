@@ -202,11 +202,13 @@ export function find(x, z) {
   near.i = -1; near.out = Infinity;
   const a = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
   if (!a) return near;
+  // (on a bend's outer side the stations fan out further apart than that: there the one whose line across lies nearest speaks)
+  let least = 6;
   for (let j = 0; j < a.length; j++) {
     const i = a[j], l = EDGE[1][i], r = EDGE['-1'][i], dx = l[0] - r[0], dz = l[1] - r[1], w = Math.sqrt(dx * dx + dz * dz), ux = dx / w, uz = dz / w, t = (x - r[0]) * ux + (z - r[1]) * uz, off = Math.abs((x - r[0]) * uz - (z - r[1]) * ux);
-    if (off > 2.2) continue;
+    if (off > 2.2 && (least <= 2.2 || off >= least)) continue;
     const o = Math.max(-t, t - w);
-    if (o < near.out) { near.out = o; near.i = i; near.side = t > w / 2 ? 1 : -1; }
+    if (off > 2.2 || least > 2.2 || o < near.out) { least = off; near.out = o; near.i = i; near.side = t > w / 2 ? 1 : -1; }
   }
   return near;
 }

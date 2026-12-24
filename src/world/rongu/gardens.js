@@ -93,7 +93,7 @@ const WIRES = [
 
 // the nets over the ball court's boards (s along it to the south, r to the west)
 const court = (s, r) => [-8379.2 + 0.1903 * s - 0.9817 * r, 13587.1 + 0.9817 * s + 0.1903 * r];
-for (const l of [[[-15.9, 7.78], [15.9, 7.78]], [[-15.9, -7.78], [15.9, -7.78]], ...[-15.9, 15.9].flatMap((s) => [[[s, -7.78], [s, -3.4]], [[s, 3.4], [s, 7.78]]])]) LINES.push({ kind: MESH, x: 0, sure: true, p: l.flatMap(([s, r]) => [...court(s, r), 3]) });
+for (const l of [[[-15.9, 7.78], [15.9, 7.78]], [[-15.9, -7.78], [15.9, -7.78]], ...[-15.9, 15.9].flatMap((s) => [[[s, -7.78], [s, -3.4]], [[s, 3.4], [s, 7.78]]])]) LINES.push({ kind: MESH, x: 2, sure: true, p: l.flatMap(([s, r]) => [...court(s, r), 3]) });
 // Pargi tn 15 (s along its street front, r out to the street): netting and its gate, the clipped hedge to the lane behind, flowers under the wall, lavender along the fence
 const home = (s, r) => [-8324.5 + 0.653 * s - 0.757 * r, 13447.5 + 0.757 * s + 0.653 * r];
 for (const l of [[[-13.5, 13.25], [-9.05, 13.3]], [[-3.65, 13.3], [7.6, 13.3]], [[9, 13.3], [11.6, 13]]]) LINES.push({ kind: MESH, x: 0, p: l.flatMap(([s, r]) => [...home(s, r), 1.12]) });

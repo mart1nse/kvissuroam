@@ -75,6 +75,7 @@ function roadOf(vectors) {
   for (const [a, b, k0, k1] of RED) { const l = [], r = []; for (let s = a; s <= b; s += 2) { l.push(cross(s, k0)); r.push(cross(s, k1)); } vectors.toneOver.push({ outer: [...l, ...r.reverse()], tone: 'rgb(150,178,0)' }); }
   const was = vectors.markSkip;
   vectors.markSkip = (x, z, level) => (level !== 1 && x > X0 && x < X1 && z > Z0 && z < Z1 && find(x, z).out < 0.7) || (was ? was(x, z, level) : false);
+  vectors.markSkip.baked = true;                                              // (the squares' own lines too: roads.js)
 }
 // (is there a deck of the map's over the place: its middle line within its half width and what the box reaches)
 let boxes = null;

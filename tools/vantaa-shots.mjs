@@ -30,7 +30,7 @@ await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (
 for (const name of names.length ? names : Object.keys(SHOTS)) {
   const n = /^[ct]?\d+$/.test(name) ? +name.replace(/\D/g, '') % N : 0;
   const [m, cam] = SHOTS[name] || (name[0] === 'c' ? [n] : [n, name[0] === 't' ? [0.5, 30, 0, 0, 0, 0, 60] : [0, 1.05, 0, 12, 0.6, 0, 74]]);
-  await put(m);
+  await put(/^\d+$/.test(name) ? (m + N - 12) % N : m);           // (a driver's view: the car waits 12 m behind)
   if (cam) await p.evaluate(([c, x, z, fx, fz]) => { const h = __game.world.heightAt(x, z), at = (f, r) => [x + fx * f - fz * r, z + fz * f + fx * r], e = at(c[0], c[2]), t = at(c[3], c[5]); window.__cam = [e[0], h + c[1], e[1], t[0], h + c[4], t[1], c[6]]; }, [cam, P[m][0], P[m][1], ...((a, d) => { const l = Math.hypot(d[0] - a[0], d[1] - a[1]); return [(d[0] - a[0]) / l, (d[1] - a[1]) / l]; })(P[m], P[(m + 3) % N])]);
   else await p.evaluate(() => { window.__cam = null; });
   await p.waitForTimeout(+process.env.SHOT || 5000);

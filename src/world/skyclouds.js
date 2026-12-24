@@ -151,8 +151,9 @@ void main() {
 
 // scene, fogColor (the scene's fog colour, read each frame), phone: fewer sheets and two sizes of noise.
 // Returns { mesh, update(camera, elapsed, fogFar), detail, on }.
-export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
-  const N = phone ? 40 : 96;
+// (skin: another painting of the sheets, the new sky's, src/sky/scud.js: its program and pictures, which kinds, how many)
+export function createSkyClouds(scene, fogColor, { phone = false, skin = null } = {}) {
+  const N = Math.round((phone ? 40 : 96) * (skin?.count || 1));
   let seed = 7919;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // each sheet: where it began in the box (0 to 1), its own numbers, its kind and size, the floor's share of it
@@ -161,7 +162,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
   for (let i = 0; i < N; i++) {
     base[i * 2] = rnd(); base[i * 2 + 1] = rnd(); own[i] = rnd(); thin[i] = rnd(); rise[i] = rnd();
     const k = rnd(), s = rnd();
-    kinds[i] = k < 0.5 ? 0 : k < 0.78 ? 1 : 2;
+    kinds[i] = skin ? skin.kind(k) : k < 0.5 ? 0 : k < 0.78 ? 1 : 2;
     if (kinds[i] === 0) { wide[i] = 45 + 75 * s * s; tall[i] = wide[i] * (0.5 + 0.2 * rnd()); }
     else if (kinds[i] === 1) { wide[i] = 90 + 130 * s; tall[i] = wide[i] * (0.22 + 0.12 * rnd()); }
     else { wide[i] = 130 + 140 * s; tall[i] = wide[i] * (0.24 + 0.1 * rnd()); }
@@ -178,8 +179,8 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
   g.setAttribute('aInst', instAttr);
   g.setAttribute('aShape', shapeAttr);
   g.instanceCount = N;
-  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: LOW_COL }, uFog: { value: fogColor }, uFar: { value: 600 }, ...MIST_LIGHT };
-  const mat = new THREE.ShaderMaterial({ name: 'sky clouds', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: phone ? { CLOUD_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: LOW_COL }, uFog: { value: fogColor }, uFar: { value: 600 }, ...MIST_LIGHT, ...skin?.uniforms };
+  const mat = new THREE.ShaderMaterial({ name: 'sky clouds', uniforms: U, vertexShader: VERT, fragmentShader: skin?.frag || FRAG, defines: phone && !skin ? { CLOUD_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'sky clouds';
   mesh.frustumCulled = false;            // (it is wherever the camera is)

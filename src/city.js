@@ -199,6 +199,12 @@ export const CITY_NAME = NAMES[CITY];
 // otherwise here. The garage's flags (src/race/trackpick.js) and the driving screen's city row (src/main.js) group by it.
 export const COUNTRY_OF = { hameenlinna: 'fi' };
 export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
+// The look built for Helsinki, tried in Finland's cities first (Martin, 24 Dec 2026: "photorealistic immersion, but still keepin a bit
+// of an artsy-film like touch"): the sky with real clouds at their real heights (src/sky/), and the trees grown leaf by leaf by their
+// kind (src/world/realtrees.js). `?newlook=0` without either, `?newsky=0` and `?newtrees=0` without one of them.
+export const NEW_LOOK = COUNTRY_OF[CITY] === 'fi' && RICH_LOOK && q.get('newlook') !== '0';
+export const NEW_SKY = NEW_LOOK && q.get('newsky') !== '0';
+export const NEW_TREES = NEW_LOOK && q.get('newtrees') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/' };
 

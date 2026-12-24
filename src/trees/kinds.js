@@ -1,0 +1,23 @@
+// The trees by their kind (Helsinki's street and park trees, https://www.hel.fi/static/hkr/julkaisut/2007/puutilasto2007.pdf : limes a
+// third of the street trees, then silver birch, Norway maple, wych elm and whitebeam; pine, birch and oak in the parks), by the
+// numbers src/world/scenery.js keeps its trees in. A map says one with 16 + the number in a tree's record.
+//   file     its leaves and shape, public/data/trees/<file>.bin (tools/trees/)
+//   leaf     an old or shaded leaf's colour and a young or lit one's, as they are in full white light
+//   turn     what its first turning leaves come to, and how many of them there are in late August
+//   bark     its cracks and its ridges low on the stem; upper: the same high up and on the limbs, from which share of its height
+//   dots     what stands among the leaves (a rowan's berries)
+//   thru     how much of the sun comes through its leaves; sway: how far the wind takes its top; edge: how far a spray turns from the eye before it goes; full: how much its cover is made up for in
+//            the far picture's smaller copies; grain: how often a metre the leaves of grain.js come again over a far one, across and up;
+//            fleck: how much of the sun its shadow lets through in small round spots (shade.js)
+const K = (file, leaf, turn, bark, o) => ({ file, leaf, turn, bark, upper: null, dots: [0.4, 0.09, 0.03], thru: 0.9, sway: 0.13, edge: 0.34, full: 0.45, grain: [0.55, 0.55], fleck: 1, ...o });
+export const KINDS = {
+  0: K('lime', [[0.044, 0.076, 0.024], [0.135, 0.205, 0.056]], [[0.42, 0.30, 0.035], 0.10], [[0.035, 0.030, 0.026], [0.25, 0.225, 0.19]], {}),
+  1: K('birch', [[0.038, 0.082, 0.018], [0.135, 0.225, 0.045]], [[0.52, 0.36, 0.04], 0.16], [[0.030, 0.027, 0.026], [0.72, 0.69, 0.64]], { upper: [[0.05, 0.035, 0.028], [0.36, 0.30, 0.26], 0.55], sway: 0.16 }),
+  2: K('oak', [[0.026, 0.058, 0.013], [0.098, 0.172, 0.032]], [[0.30, 0.19, 0.03], 0.05], [[0.026, 0.022, 0.019], [0.21, 0.19, 0.16]], { thru: 0.75, sway: 0.09 }),
+  3: K('aspen', [[0.036, 0.074, 0.022], [0.128, 0.205, 0.055]], [[0.55, 0.37, 0.035], 0.12], [[0.045, 0.043, 0.036], [0.36, 0.36, 0.28]], { sway: 0.18 }),
+  4: K('spruce', [[0.027, 0.062, 0.027], [0.105, 0.180, 0.062]], [[0.10, 0.10, 0.03], 0], [[0.030, 0.021, 0.017], [0.20, 0.155, 0.13]], { thru: 0.35, sway: 0.07, edge: 0.14, full: 0.95, grain: [0.3, 0.7], fleck: 0.5 }),
+  5: K('pine', [[0.027, 0.058, 0.030], [0.105, 0.172, 0.072]], [[0.30, 0.20, 0.05], 0.04], [[0.030, 0.021, 0.017], [0.23, 0.175, 0.145]], { upper: [[0.17, 0.065, 0.024], [0.58, 0.28, 0.12], 0.42], thru: 0.4, sway: 0.1, edge: 0.24, full: 0.8, grain: [0.7, 0.45], fleck: 1.15 }),
+  7: K('maple', [[0.030, 0.070, 0.014], [0.125, 0.205, 0.034]], [[0.60, 0.30, 0.03], 0.18], [[0.034, 0.030, 0.026], [0.24, 0.215, 0.185]], { sway: 0.11 }),
+  8: K('rowan', [[0.032, 0.070, 0.018], [0.112, 0.190, 0.044]], [[0.46, 0.20, 0.03], 0.16], [[0.050, 0.046, 0.042], [0.33, 0.31, 0.28]], { dots: [0.50, 0.075, 0.015] }),
+  9: K('elm', [[0.028, 0.064, 0.015], [0.105, 0.188, 0.036]], [[0.40, 0.29, 0.04], 0.09], [[0.030, 0.026, 0.022], [0.22, 0.195, 0.165]], { sway: 0.12 }),
+};

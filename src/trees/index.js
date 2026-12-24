@@ -1,0 +1,122 @@
+// The trees of the new look (NEW_TREES in src/city.js; Martin, 24 Dec 2026, for Helsinki: "Research tree types and bushes, feel fre to
+// reinvent them to make it phtoorealistic. Rays coming trhough small gaps between the leaves and painting the shadows ion the ground").
+// Each kind's sprays are drawn leaf by leaf and its crown grown twig by twig in Blender and Python (tools/trees/), a file a kind;
+// here they are unpacked by a worker, get their material (skin.js, light.js), their far views (views.js) and their shadow
+// (shade.js), and are handed to the map with the same names the painted trees have (src/world/realtrees.js createRealTrees), so all
+// that sets trees asks nothing new. A phone and the lower levels take the lighter files (`-s`: half the picture, two fifths of the triangles).
+import * as THREE from 'three';
+import { DATA } from '../city.js';
+import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
+import { KINDS } from './kinds.js';
+import { SUN } from './light.js';
+import { skin, skinDepth } from './skin.js';
+import { viewMaker, viewsMaterial, viewsGeometry } from './views.js';
+import { shadeMaker, shadeGeometry, shadeDepth, SIDES } from './shade.js';
+import { lumpGeometry, bushGeometry } from './bushes.js';
+
+const FILES = 'data/trees/';
+let ready = null, got = null, phone = false, sunFrom = null;
+
+function texture(levels, kind, name, aniso) {
+  const L = levels, F = kind === 'bc5' ? THREE.RED_GREEN_RGTC2_Format : kind === 'eac' ? THREE.RG11_EAC_Format : THREE.RGFormat;
+  const t = kind ? new THREE.CompressedTexture(L, L[0].width, L[0].height, F, THREE.UnsignedByteType) : new THREE.DataTexture(L[0].data, L[0].width, L[0].height, F, THREE.UnsignedByteType);
+  if (!kind) t.mipmaps = L;
+  t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.flipY = false; t.unpackAlignment = 1;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;      // (up the stem the bark repeats)
+  t.name = name; t.needsUpdate = true;
+  return t;
+}
+function geometry(m, big) {
+  const g = new THREE.BufferGeometry(), at = (name, list, size) => g.setAttribute(name, new THREE.BufferAttribute(list, size, true));
+  at('position', new Int16Array(m.pos), 4); at('normal', new Int8Array(m.nor), 4); at('uv', new Uint16Array(m.uv), 2); at('la', new Uint8Array(m.la), 4); at('lb', new Uint8Array(m.lb), 4);
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(m.idx), 1));
+  // (three.js reads the places as they are kept, -1 to 1: its box is told in the tree's own measure)
+  const p = g.attributes.position, box = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) box.expandByPoint(v.set(p.getX(i), p.getY(i), p.getZ(i)).multiplyScalar(big));
+  g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.userData.boxed = true;
+  return g;
+}
+
+// Asked for as the page starts, so the files are on their way while the map is read. sun: the way to the sun over the map (a vector that
+// stays; its length does not matter)
+export function loadTrees(renderer, { small = false, sun = null, only = null, base = null } = {}) {
+  phone = small; sunFrom = sun; if (sun) SUN.value.copy(sun).normalize();
+  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (ready = Promise.resolve(null));
+  const has = (k) => renderer.extensions.has(k), pack = has('EXT_texture_compression_rgtc') ? 'bc5' : has('WEBGL_compressed_texture_etc') ? 'eac' : '';
+  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), ids = Object.keys(KINDS).filter((k) => !only || only.includes(+k)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
+  ready = new Promise((ok) => {
+    const files = {}, left = new Set(ids), hands = Array.from({ length: Math.min(small ? 2 : 3, ids.length) }, () => new Worker(new URL('./trees.worker.js', import.meta.url), { type: 'module' }));
+    const end = (v) => { for (const w of hands) w.terminate(); ok(v); };
+    ids.forEach((id, i) => hands[i % hands.length].postMessage({ url: url(id), kind: pack }));
+    for (const w of hands) {
+      w.onmessage = ({ data: m }) => {
+        if (m.error) { console.warn('trees:', m.error, '(the painted trees instead)'); end(null); return; }
+        const id = ids.find((k) => url(k) === m.url), name = KINDS[id].file, h = m.head;
+        files[id] = { ...h, geo: geometry(m.lists, h.big), a: { value: texture(m.a, pack, `${name}: cover and light`, small ? 2 : 4) }, b: { value: texture(m.b, pack, `${name}: tone and tilt`, small ? 1 : 2) } };
+        left.delete(id); if (!left.size) end(files);
+      };
+      w.onerror = (e) => { console.warn('trees: no worker', e.message); end(null); };
+    }
+  }).then((v) => (got = v));
+  return ready;
+}
+export const treesReady = () => ready || Promise.resolve(null);
+
+// Hämeenlinna's trees come from the laser scan without their kind (a broad leaf or a needle, how high and how wide): the broad ones are
+// shared out here as Finnish towns plant and grow them, each tree by its own place, six in ten as most of those round it are. And none
+// is narrower for its height than its kind grows: the scan tells crowns that touch apart too thin, and a spruce of 18 m stood 3 m wide,
+// a pole. Written into the tree's own record, so its near form, its far one, its shadow and its sun ray agree.
+const LEAST = { 0: 0.46, 1: 0.36, 2: 0.60, 3: 0.32, 4: 0.30, 5: 0.29, 7: 0.50, 8: 0.50, 9: 0.50 };
+const part = (x) => { const f = Math.abs(Math.sin(x) * 43758.5453); return f - Math.floor(f); };
+export function kindOf(type, rec, o) {
+  const x = rec[o], z = rec[o + 2], h = rec[o + 3], wide = rec[o + 4], own = part(x * 12.9898 + z * 78.233);
+  if (rec[o + 5] < 16) {
+    const pick = part(x * 3.71 + z * 9.13) < 0.6 ? part(Math.floor(x / 42) * 12.99 + Math.floor(z / 42) * 78.23) : own;
+    if (type === 0) type = wide < 4.2 && h < 9 ? (pick < 0.62 ? 8 : 1) : pick < 0.44 ? 0 : pick < 0.72 ? 7 : pick < 0.86 ? 9 : 3;
+    else if (type === 2) type = pick < 0.40 ? 2 : pick < 0.66 ? 0 : pick < 0.86 ? 7 : 9;
+    else if (type === 3) type = pick < 0.55 ? 3 : 1;
+    rec[o + 5] = 16 + type;
+  }
+  rec[o + 4] = Math.max(wide, Math.min(13, h * (LEAST[type] || 0.3) * (0.88 + 0.28 * own)));
+  return type;
+}
+
+// (the same names as createRealTrees gives: src/world/realtrees.js)
+export function createNewTrees(renderer, { lod = 90 } = {}) {
+  if (!got) return null;
+  const shared = { uTime: { value: 0 }, uLod: { value: lod } }, species = {}, young = {}, quad = viewsGeometry();
+  const views = viewMaker(renderer, phone ? 64 : 128), shades = shadeMaker(renderer, phone ? 128 : 256);
+  const throwing = [];
+  for (const id in got) {
+    const k = KINDS[id], g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size };
+    const v = views.make(g.geo, pics, g.big, half, k.file, k.edge), shade = shades.make(g.geo, pics, g.big, half, g.C / g.H, k.file, null, g.H, k.fleck);
+    throwing.push([id, shade, half]);
+    species[id] = {
+      imp: { geo: quad, mat: viewsMaterial(k, v, shared) }, near: g.geo, stem: g.stem,
+      nearMat: skin(k, pics, shared, { ...o, lod: 1, wood: g.wood }), soloMat: skin(k, pics, shared, { ...o, lod: 0 }),
+      far: shadeGeometry(half), farMat: new THREE.MeshBasicMaterial({ map: shade.texture, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(shade.texture), sides: SIDES, views: v,
+    };
+    // (the lists the card has: a phone's page lets its own copies go)
+    cardOnlyAttrs(g.geo, ['normal', 'uv', 'la', 'lb']); if (g.geo.index) g.geo.index.onUpload(function () { if (phone) letGo.call(this); });
+  }
+  views.dispose(); shades.dispose();
+  let sunWas = SUN.value.clone(), lumpGeo = null, bushGeo = null;
+  const low = (id) => {
+    const sp = species[id]; if (!sp) return null;
+    if (!sp.bushMat) { sp.bushMat = skin(KINDS[id], { a: got[id].a, b: got[id].b }, shared, { lod: 0, big: 1, size: got[id].size }); Object.defineProperty(sp.bushMat.userData, 'depth', { value: skinDepth(got[id].a.value) }); }      // (not listed: a material's copy writes its notes out as text)
+    return sp.bushMat;
+  };
+  return {
+    species, imp: true, vary: kindOf, leafy: phone ? 45 : 72,      // (how far the near form goes at most: its far one is a sharper picture than the painted trees' was)
+    bush: () => new THREE.Mesh((bushGeo ||= bushGeometry()), low(8)), lump: () => ({ geometry: (lumpGeo ||= lumpGeometry()), material: low(0) }),
+    // a young tree in a wood: its kind's far views at every distance (two triangles)
+    sapling: (id) => species[id] && { geometry: quad, material: (young[id] ||= viewsMaterial(KINDS[id], species[id].views, shared, { lod: 0 })) },
+    update(t) {
+      shared.uTime.value = t;
+      if (!sunFrom) return;
+      SUN.value.copy(sunFrom).normalize();
+      // (SUN HEIGHT moved, a slider: the shadows are taken again as the sun sees the trees now)
+      if (SUN.value.distanceToSquared(sunWas) > 1e-4) { sunWas = SUN.value.clone(); const m = shadeMaker(renderer, phone ? 128 : 256); for (const [id, rt, half] of throwing) m.make(got[id].geo, { a: got[id].a, b: got[id].b }, got[id].big, half, got[id].C / got[id].H, KINDS[id].file, rt, got[id].H, KINDS[id].fleck); m.dispose(); }
+    },
+    setLod(m) { shared.uLod.value = m; },
+  };
+}

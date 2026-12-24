@@ -7,7 +7,8 @@ import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
 import { upNormals } from './slim.js';
 import { fadeInto } from '../reflect.js';
-import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
+import { CITY, TALLINN, RAPLA, RICH_LOOK, RICH_TOWN, NEW_TREES } from '../city.js';
+import { parts } from '../cities/parts.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
@@ -628,7 +629,7 @@ const LEAFY_EASE = 14;
 let leafyShown = -1, easeAt = NaN;
 function leafyNow() {
   // (far trees from every side, realtrees.js IMPOSTORS: the leafy ones give way nearer)
-  const top = realTrees && realTrees.imp ? Math.min(nearTrees, IMP_LEAFY) : nearTrees;
+  const top = realTrees && realTrees.imp ? Math.min(nearTrees, realTrees.leafy || IMP_LEAFY) : nearTrees;
   const m = Math.max(Math.min(top, 35), Math.round(top * speedK));
   if (m === leafy) return;
   leafy = m;
@@ -794,12 +795,15 @@ function treePools(real, world, opts) {
         if (cast && boxCast && cast.userData.flat) {
           const list = boxFound[type], n = list.length / 2;
           if (n > cast.instanceMatrix.count) cast = make(type, BINS, Math.max(n, cast.instanceMatrix.count * 2));
-          q.setFromAxisAngle(up, Math.atan2(SB.ax, SB.az));
+          const toSun = Math.atan2(SB.ax, SB.az), sides = real[type].sides || 0;
+          q.setFromAxisAngle(up, toSun);
           for (let k = 0; k < n; k++) {
             const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees;
             p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]);
             sc.set(rec[i * 6 + 4], rec[i * 6 + 3], rec[i * 6 + 4]);
-            cast.setMatrixAt(shaded++, m.compose(p, q, sc));
+            m.compose(p, q, sc);
+            if (sides) m.elements[3] = ((Math.round((s.treeLook[i * 4] - toSun) * sides / (Math.PI * 2)) % sides) + sides) % sides;      // (which side of the tree the sun sees: src/trees/shade.js)
+            cast.setMatrixAt(shaded++, m);
             castKey = (Math.imul(castKey, 31) + i + Math.imul(p.x * 8 | 0, 7) + Math.imul(p.z * 8 | 0, 13)) | 0;
           }
           list.length = 0;
@@ -866,7 +870,8 @@ function treePools(real, world, opts) {
 export function createTrees(opts, renderer, world) {
   if (!treeDistanceSet) nearTrees = opts.treeDetail > 0 ? 150 : 70;          // phones: leafy trees only right around the car
   leafy = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
-  realTrees = opts.realTrees ? createRealTrees(renderer, { cards: true, lod: leafy, imp: IMPOSTORS && opts.treeDetail > 0 }) : null;
+  // (the trees grown leaf by leaf by their kind, src/trees/, where the page has them)
+  realTrees = opts.realTrees ? (NEW_TREES && parts[CITY].createNewTrees(renderer, { lod: leafy })) || createRealTrees(renderer, { cards: true, lod: leafy, imp: IMPOSTORS && opts.treeDetail > 0 }) : null;
   leafyShown = leafy;
   if (realTrees && realTrees.imp) { leafy = -1; leafyShown = -1; leafyNow(); }
   const real = realTrees ? realTrees.species : {};
@@ -887,7 +892,7 @@ export function createTrees(opts, renderer, world) {
     const nearMeshes = [], farMeshes = [], alwaysMeshes = [];
     let seed = (sector.sx * 73856093) ^ (sector.sz * 19349663) ^ 99;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-    const lists = near.map(() => []);
+    const lists = Array.from({ length: Math.max(near.length, 10) }, () => []), vary = realTrees?.vary;
     // what the close-tree pool needs to draw tree i exactly as its flat picture stands: species, turn, tint
     const kind = pools ? new Uint8Array(n).fill(255) : null, look = pools ? new Float32Array(n * 4) : null;
     const roadTurn = TALLINN ? new Float32Array(n) : null;
@@ -898,6 +903,8 @@ export function createTrees(opts, renderer, world) {
       const pick = Math.abs(Math.sin(rec[i * 6] * 12.9898 + rec[i * 6 + 2] * 78.233) * 43758.5453) % 1;
       let type = woodTree(rec, i * 6, pick);
       if (type < 0) type = treeSpecies(rec[i * 6 + 5] | 0, rec[i * 6 + 3], rec[i * 6 + 4], pick);
+      if (vary) type = vary(type, rec, i * 6);
+      if (type > 6 && !real[type]) type = type === 8 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are)
       // (Tallinn: the wide trees that hide the lap where it turns onto Kloostrimetsa tee, slimmer and lifted; the
       // record changed in place, its species kept, so the leafy tree, the sacks and the trunk agree)
       if (TALLINN && (rec[i * 6 + 5] | 0) < 16) {

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { packedVectors } from './tools/vite-vectors.mjs';
+import { linkedPublic } from './tools/vite-public.mjs';
 import { preloadGame } from './tools/vite-preload.mjs';
 
 export default defineConfig({
@@ -7,5 +8,5 @@ export default defineConfig({
   // (module worker: cars/models/worker.js)
   worker: { format: 'es' },
   server: { host: true, hmr: process.env.NO_HMR ? false : undefined },
-  plugins: [packedVectors(), preloadGame()],
+  plugins: [linkedPublic(), packedVectors(), preloadGame()],
 });

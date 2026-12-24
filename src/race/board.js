@@ -12,13 +12,14 @@ import { OWN_PLATE } from '../cars/plate.js';
 import { inpIcon } from './inpicons.js';
 import { JUMP_TRACK, JUMP_TOP } from '../world/ermroof.js';
 import { DRIFT_TOP } from './driftscore.js';
+import { DRIFT_OF, DRIFT_ON } from './driftboards.js';
 import { boing, BOING_TIP, BOING_NOTE } from '../world/ermjump.js';
 
 // the ERM jump board's tab (Martin 30 Nov 2026: "show it as a tab also on results 😛 ERM jump, and list the top20
 // distinct players"): its card as the tracks' are, and its mark, the roof and the flight off its edge
 const JUMP_CARD = { id: JUMP_TRACK, name: 'ERM JUMP' };
 // the Audru rallycross's tab (Pärnu: its own LAP TIMES, and Pärnu's seen from the other cities)
-const RX_CARD = TAPA ? { id: 'rx', name: 'TAPA', km: '1.42', surface: 'CLAY' } : RAPLA ? { id: 'rx', name: 'SUPERMOTO', km: '0.38', surface: 'GRAVEL' } : { id: 'rx', name: 'RALLYCROSS', km: '1.06', surface: 'GRAVEL · TARMAC' };
+const RX_CARD = CITY === 'helsinki' ? { id: 'rx', name: 'VANTAA KART', km: '1.29', surface: 'TARMAC' } : TAPA ? { id: 'rx', name: 'TAPA', km: '1.42', surface: 'CLAY' } : RAPLA ? { id: 'rx', name: 'SUPERMOTO', km: '0.38', surface: 'GRAVEL' } : { id: 'rx', name: 'RALLYCROSS', km: '1.06', surface: 'GRAVEL · TARMAC' };
 // (Rapla's drift board: a car's path sliding wide through a bend)
 const DRIFT_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="DRIFT"><title>DRIFT</title><path d="M100 880Q160 300 880 160M240 900Q300 480 900 330"/></svg>';
 const JUMP_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="ERM JUMP"><title>ERM JUMP</title><path d="M60 330H420Q700 330 900 900M60 330V900"/></svg>';
@@ -317,7 +318,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap', c)) });
     if (c === 'tartu') { q.set('raadi', bests(otherOwn('raadi', c))); if (DRAG_AWAY) q.set('drag', bests(otherOwn('drag', c))); }
     else if (c === 'tallinn') { q.set('velo', bests(otherOwn('velo', c))); if (TAPA_CARD) q.set('rx', bests(otherOwn('rx', c))); }
-    else if (c === 'parnu' || c === 'rapla') q.set('rx', bests(otherOwn('rx', c)));
+    else if (c === 'parnu' || c === 'rapla' || c === 'helsinki') q.set('rx', bests(otherOwn('rx', c)));
     fetch(apiOf(c, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j?.toomemagi) { o.top = j; render(); } }).catch(() => {})
       .finally(() => { o.topBusy = false; });
@@ -368,7 +369,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (and the rallycross's as src/race/rxlap.js keeps them)
   // (and the drag strip's: this browser's best in each car, src/race/drag.js; its last clean runs for YOUR LAST RUNS)
   const dragSaved = () => { try { return Object.entries(JSON.parse(localStorage.getItem('kvissuroam.drag')) || {}).filter(([, v]) => Number.isFinite(v?.et)).map(([car, v]) => ({ car, ms: Math.round(v.et * 1000), at: v.at, inp: v.inp })); } catch { return []; } };
-  const otherOwn = (id, c = VC()) => (id === 'drag' ? dragSaved() : id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : id === 'rx' ? saved(`kvissuroam.rxLaps.${c === 'rapla' || c === 'tallinn' ? c : 'parnu'}`) : saved(LAPS_KEY[c]));
+  const otherOwn = (id, c = VC()) => (id === 'drag' ? dragSaved() : id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : id === 'rx' ? saved(`kvissuroam.rxLaps.${c === 'rapla' || c === 'tallinn' || c === 'helsinki' ? c : 'parnu'}`) : saved(LAPS_KEY[c]));
   const otherPart = (id, c = VC()) => { const b = oc[c]?.board; return id === 'drag' ? b?.drag : id === 'raadi' ? b?.raadi : id === 'velo' ? b?.velo : id === 'rx' ? b?.rx : b; };
   // The ERM jump board's table (the longest jump of each name, the top JUMP_TOP: worker/index.js jumpTop), on Tartu's
   // own LAP TIMES and on Tartu's seen from Tallinn (Martin 2 Dec 2026: "show erm jump lap times also on lap times part
@@ -398,13 +399,14 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
         <p class="small">the ${DRIFT_TOP} best laps, a driver's best in each car · more for a bigger angle and a faster slide, each metre of the lap once</p>
         ${own ? `<p class="today dr">YOUR BEST ${own}</p>` : ''}`;
   }
-  // (Rapla's seen from another city: asked of Rapla's room when its times are looked at, at most every 20 s)
-  let otherDrifts = null, otherDriftsAt = -1e9;
-  function loadOtherDrifts() {
-    if (RAPLA || performance.now() - otherDriftsAt < 20000) return;
+  // (another city's seen from this one: asked of its room when its times are looked at, at most every 20 s)
+  let otherDrifts = null, otherDriftsAt = -1e9, otherDriftsOf = '';
+  function loadOtherDrifts(c) {
+    if (c !== otherDriftsOf) { otherDriftsOf = c; otherDrifts = null; otherDriftsAt = -1e9; }
+    if (c === CITY || performance.now() - otherDriftsAt < 20000) return;
     otherDriftsAt = performance.now();
-    fetch(apiOf('rapla', '/api/drifts'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (Array.isArray(j?.top)) { otherDrifts = j.top; render(); } }).catch(() => {});
+    fetch(apiOf(c, '/api/drifts'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (Array.isArray(j?.top) && c === otherDriftsOf) { otherDrifts = j.top; render(); } }).catch(() => {});
   }
   // (Tartu's jumps seen from Tallinn: asked of Tartu's room when its ERM JUMP tab is looked at, at most every 20 s)
   let otherJumps = null, otherJumpsAt = -1e9;
@@ -428,9 +430,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
   }
   function renderOtherDrifts(bar) {
-    loadOtherDrifts();
+    loadOtherDrifts(VC());
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
-    const own1 = otherOwn('toome', 'rapla');
+    const own1 = otherOwn(DRIFT_OF[VC()], VC());
     const ic = (r) => (r && new Set([...(otherDrifts || []), ...own1].map((x) => x.inp || 'kb')).size > 1 ? inpIcon(r.inp || 'kb') : '');
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${NAMES[VC()]} · LAP TIMES</h2>
       ${bar}
@@ -445,7 +447,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     // (and Tartu's drag strip first, as on Tartu's own: Martin 10 Dec 2026, "when i look at tartu lap times from pärnu
     // garage the ülenurme is not shown"; it had never been there, from Tallinn either)
     // (Rapla's drift scores a tab of their own between KART and SUPERMOTO, as on Rapla's own)
-    const tracks = O === 'tartu' ? [...(DRAG_AWAY ? [DRAG_CARD] : []), ...CITY_TRACKS[O], JUMP_CARD] : O === 'rapla' ? [CITY_TRACKS[O][0], { id: 'drift', name: 'DRIFT' }, ...CITY_TRACKS[O].slice(1)] : CITY_TRACKS[O];
+    // (and Helsinki's after Vantaa's kart track: the tab stands behind the track its laps are of)
+    const tracks = O === 'tartu' ? [...(DRAG_AWAY ? [DRAG_CARD] : []), ...CITY_TRACKS[O], JUMP_CARD] : DRIFT_OF[O] ? CITY_TRACKS[O].flatMap((x) => (x.id === DRIFT_OF[O] ? [x, { id: 'drift', name: 'DRIFT' }] : [x])) : CITY_TRACKS[O];
     const t = tracks.find((x) => x.id === otab) || tracks.find((x) => x.id === 'toome') || tracks[0];
     const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
     if (t.id === JUMP_TRACK) { renderOtherJumps(bar); return; }
@@ -517,7 +520,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       .map((l) => `<li>${ic(l)}${time('toomemagi', l)} <i>${escapeHtml(l.name)}</i> ${escapeHtml(cars[l.car]?.short || l.car)} <small>${day(l.at)}</small></li>`).join('');
     if (stage) { renderTabs({ b, pick, day, ic, cell, when, both }); return; }
     if (lap2(tab)) { renderVelo({ b, pick, day, ic, cell, when, both }); return; }
-    if (RAPLA && tab === 'drift') { renderDrift(ic, day); return; }
+    if (DRIFT_ON && tab === 'drift') { renderDrift(ic, day); return; }
     // (a close button that stays in the corner while the board scrolls; BACK is at the very bottom)
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${CIRCUIT_NAME} · LAP TIMES</h2>
       <p class="small">${(race.track.length / 1000).toFixed(1)} km ${TALLINN ? 'round Pirita, Kose and Kloostrimetsa · start and finish on Rummu tee' : PARNU ? 'round the Audru circuit at Papsaare · start and finish on the pit straight' : RAPLA ? 'round the EST1 Karting kart track at Ridaküla · start and finish by the grid · all four wheels over a white line +2 S or +5 S' : HML ? 'round the Ahvenisto circuit at Hämeenlinna · start and finish on the main straight' : 'around Toomemägi · start and finish on Küüni'}${b ? ` · ${b.laps} lap${b.laps === 1 ? "" : "s"} driven` : ' · lap times are offline'}</p>
@@ -531,8 +534,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // Rapla's drift scores, a tab of their own between KART and SUPERMOTO (Martin 19 Dec 2026: "in rapla results page the
   // tabs should be KART DRIFT SUPERMOTO"; under KART's table before)
   function renderDrift(ic, day) {
-    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>KART · DRIFT</h2>
-      <div class="boards"><div class="bcol">${driftBody(mp.drifts, ic, day, !!onWatch, race.laps)}</div></div>
+    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${DRIFT_ON === 'rx' ? RX_CARD.name : 'KART'} · DRIFT</h2>
+      <div class="boards"><div class="bcol">${driftBody(mp.drifts, ic, day, !!onWatch, DRIFT_ON === 'rx' ? lap2('rx')?.laps || [] : race.laps)}</div></div>
       <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
     if (!mp.drifts) mp.loadDrifts?.();
     veloTabs();
@@ -545,8 +548,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const DRIFT_TAB = { id: 'drift', name: 'DRIFT' };
   function veloTabs() {
     if (!LAPS2.length) return;
-    const tabs = [{ id: 'toome', name: TRACKS[0]?.name || 'PIRITA-KOSE' }, ...(RAPLA ? [DRIFT_TAB] : []), ...LAPS2.map(([k]) => CARD2[k])];
-    const t = lap2(tab) ? tab : RAPLA && tab === 'drift' ? 'drift' : 'toome';
+    const tabs = [{ id: 'toome', name: TRACKS[0]?.name || 'PIRITA-KOSE' }, ...LAPS2.map(([k]) => CARD2[k])].flatMap((x) => (x.id === DRIFT_ON ? [x, DRIFT_TAB] : [x]));
+    const t = lap2(tab) ? tab : DRIFT_ON && tab === 'drift' ? 'drift' : 'toome';
     panel.querySelector('h2')?.insertAdjacentHTML('afterend', `<div class="btabs" role="tablist">${tabs.map((x) => `<button class="btab${x.id === t ? ' on' : ''}" data-tab="${x.id}" role="tab" aria-selected="${x.id === t}">${x.id === 'drift' ? DRIFT_ICON : TRACK_ICON[x.id]}<span>${x.name}</span></button>`).join('')}</div>`);
   }
   function renderVelo({ b, pick, day, ic, cell, when, both }) {
@@ -557,6 +560,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const recent = (V0?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
     const r = least(V0?.allTime || []);
     const about = T2 === 'velo' ? '333 m round the Pirita velodrome\'s concrete · the line in front of the main building'
+      : CITY === 'helsinki' ? '1.29 km round the Vantaa kart track beside the airport · from the rolling start\'s lane, the line on the start straight · all four wheels 20 cm past the white line +2 S, a metre more +5 S'
       : TAPA ? '1.42 km of clay round the autocross track at Tapa, the course of the 2023 race · from the start straight, the line after the first bend · corner cuts +2 S or +5 S'
       : RAPLA ? '377 m round the supermoto gravel loop at the Rapla kart track and over its bridge · the line on the gravel after the hairpin · corner cuts +2 S or +5 S'
       : '1.06 km of gravel and tarmac at the Audru circuit · the line on the gravel after the hook\'s hairpin · corner cuts +2 S or +5 S';

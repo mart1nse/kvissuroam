@@ -34,10 +34,12 @@ import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
 import { veloCheck } from './velocheck.js';
-import { rxCheck, rxLoose, SM_CHECK, TAPA_CHECK } from './rxcheck.js';
+import { rxCheck, rxLoose, SM_CHECK, TAPA_CHECK, VANTAA_CHECK } from './rxcheck.js';
 import { SM_RULES, SM_LAP_MIN } from '../src/race/smrules.js';
 import { TAPA_RX, TAPA_LAP_MIN } from '../src/race/taparules.js';
 import { TAPA_PRACTICE } from '../src/race/tapapractice.js';
+import { VANTAA_RX, VANTAA_LAP_MIN } from '../src/race/vantaarules.js';
+import { VANTAA_LAP } from '../src/race/vantaalap.js';
 import { RX_TRACK, LAP_MIN_MS as RX_LAP_MIN, P as RX_P, FINISH_I as RX_FIN, CPS as RX_CPS } from '../src/race/rxrules.js';
 import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1, onOval as veloOval } from '../src/race/velorules.js';
 import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
@@ -93,8 +95,9 @@ const LIVE_KEEP = 5;              // a lap's seen places kept in storage every s
 // other was on for more than 5 s ('road+gravel': mostly road); a page from before says none (null: not known)
 const RX_TY = new Set(['road', 'gravel', 'road+gravel', 'gravel+road']);
 const rxTyres = (t) => (RX_TY.has(t) ? t : null);
-// the rooms whose track 'rx' is a course of their own: Audru's rallycross, Rapla's SUPERMOTO, Tapa's autocross (Tallinn's map)
-const RX_ROOMS = new Set(['parnu', 'rapla', 'tallinn']);
+// the rooms whose track 'rx' is a course of their own: Audru's rallycross, Rapla's SUPERMOTO, Tapa's autocross (Tallinn's map),
+// Vantaa's kart track (Helsinki's)
+const RX_ROOMS = new Set(['parnu', 'rapla', 'tallinn', 'helsinki']);
 // (Tapa's autocross, Tallinn's, a practice track for now: no lap of it is kept, src/race/tapapractice.js)
 const RX_PRACTICE = new Set(TAPA_PRACTICE ? ['tallinn'] : []);
 const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN, [RX_TRACK]: RX_LAP_MIN };
@@ -607,11 +610,14 @@ export class Lobby extends DurableObject {
     this.gates = this.city === 'tartu' ? GATES : { ...GATES, toomemagi: lapGatesOf(this.course.LAP, this.course.LAP_GATES) };
     // (Rapla's room: its track 'rx' is the SUPERMOTO gravel lap, src/race/smrules.js, 14 Dec 2026; its own gates, least lap and check)
     // (Tallinn's room: Tapa's autocross, src/race/taparules.js, 23 Dec 2026)
-    const own = { rapla: { R: SM_RULES, min: SM_LAP_MIN, check: SM_CHECK }, tallinn: { R: TAPA_RX, min: TAPA_LAP_MIN, check: TAPA_CHECK } }[this.city];
+    // (Helsinki's: Vantaa's kart track, src/race/vantaarules.js, 24 Dec 2026)
+    const own = { rapla: { R: SM_RULES, min: SM_LAP_MIN, check: SM_CHECK }, tallinn: { R: TAPA_RX, min: TAPA_LAP_MIN, check: TAPA_CHECK }, helsinki: { R: VANTAA_RX, min: VANTAA_LAP_MIN, check: VANTAA_CHECK } }[this.city];
     if (own) this.gates[RX_TRACK] = { first: near(own.R.FINISH_I, own.R.P, 16), pass: [...own.R.CPS.map((i) => near(i, own.R.P, 25)), near(own.R.FINISH_I, own.R.P, 16)] };
     this.rxCheck = own?.check || { rxCheck, rxLoose };
     this.rxMin = own?.min || RX_LAP_MIN;
     this.lapMin = LAP_MIN[this.city];
+    // the room's drift board (takeDrift below): the track whose laps are on it, and that lap's course; none in the others
+    this.drift = { rapla: { track: TRACK, LAP: this.course.LAP }, helsinki: { track: RX_TRACK, LAP: VANTAA_LAP } }[this.city] || null;
     // One-off (Martin, 14 Dec 2026, after watching BmwKätlin's Majoraadi Enyaq record: "definitely do not allow that cut
     // anymore and delete bmw kätlins laps w cutting"). From 7 Dec 14:24 UTC (run 19027) her stage runs left the gravel
     // after the third left-hander's bales and drove the next bow's chord over the grass, round the end of the tape, about
@@ -1640,7 +1646,7 @@ export class Lobby extends DurableObject {
     }
     // (a second window of the same browser has the same ticket: only the connection the lap was started over counts)
     if (tr.id && id && tr.id !== id) return;
-    if ((this.city === 'rapla' || this.city === 'hameenlinna') && Number.isFinite(yaw) && Number.isFinite(x) && Number.isFinite(z) && now - (tr.lastY || 0) >= SEEN_MS && (tr.ys ||= []).length < 4 * SEEN_MAX) {
+    if ((this.drift || this.city === 'hameenlinna') && Number.isFinite(yaw) && Number.isFinite(x) && Number.isFinite(z) && now - (tr.lastY || 0) >= SEEN_MS && (tr.ys ||= []).length < 4 * SEEN_MAX) {
       tr.lastY = now;
       tr.ys.push(Math.round((now - tr.t0) / 100), Math.round(x * 10), Math.round(z * 10), Math.round(yaw * 1000));
     }
@@ -1906,7 +1912,7 @@ export class Lobby extends DurableObject {
     if (t) out.tower = one(t, { ms: t.ms });
     // (and Rapla's KART drift record, the drift board's top score: Martin 19 Dec 2026, "does rapla lap and drift record
     // broadcast work to other citys")
-    const d = this.city === 'rapla' ? this.driftTop()[0] : null;
+    const d = this.drift ? this.driftTop()[0] : null;
     if (d) out.drift = one(d, { pts: d.pts });
     return out;
   }
@@ -2075,7 +2081,7 @@ export class Lobby extends DurableObject {
     return json({ ok: true, kept: true, place: top.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()) + 1 || null });
   }
 
-  // ---- Rapla's drift board (src/race/driftscore.js; Martin 14 Dec 2026: "in lap times, if you choose rapla, also show
+  // ---- The drift board of Rapla's KART and of Vantaa's kart track (src/race/driftscore.js; Martin 14 Dec 2026: "in lap times, if you choose rapla, also show
   // ther top 20 lap drift scores with replays"): each name's best lap in each car by its drift score (one a name until
   // Martin 19 Dec 2026: "if a driver does good scores in multiple cars, then allow other car results from that player in
   // too"), the top DRIFT_TOP
@@ -2086,7 +2092,7 @@ export class Lobby extends DurableObject {
   // The scoring changed (DRIFT_V in driftscore.js; 14 Dec 2026, the combo): each kept lap's score is counted again
   // from its drive, once, before the board is read or added to. A lap that no longer scores DRIFT_LEAST goes.
   driftRules() {
-    if (this.city !== 'rapla') return null;
+    if (!this.drift) return null;
     return (this.drules ??= (async () => {
       if (this.meta('drift-rules') === String(DRIFT_V)) return;
       for (const r of this.sql.exec('SELECT id, car, pts, data FROM driftlaps').toArray()) {
@@ -2094,7 +2100,7 @@ export class Lobby extends DurableObject {
         try {
           const a = (await gunzip(new Uint8Array(r.data), 2000000)).split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
           for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
-          pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[r.car]), holdOf(CARS[r.car]));
+          pts = driftOf(this.drift.LAP, data, n, f, dimsOf(CARS[r.car]), holdOf(CARS[r.car]));
         } catch (err) { console.error('drift recount', r.id, err); }
         if (pts < 0 || pts === r.pts) continue;
         if (pts < DRIFT_LEAST) this.sql.exec('DELETE FROM driftlaps WHERE id = ?', r.id);
@@ -2108,9 +2114,11 @@ export class Lobby extends DurableObject {
   // time), and z its drive packed as a replay's. The score is not sent: it is counted here from the drive, and the
   // drive is held to what a record's replay is (checkTrace: the lap's line, gates and time; the seconds of its
   // crashes; the car's own limits; the server's clock and the places the car was seen at). A name's lap is kept
-  // only when it is that name's best. Rapla's room only.
+  // only when it is that name's best. Rapla's room, and Helsinki's for Vantaa's kart track (this.drift), whose lap is held to
+  // its own rules as a record's is.
   async takeDrift(req, ip) {
-    if (this.city !== 'rapla') return json({ error: 'no drift board here' }, 404);
+    const D = this.drift;
+    if (!D) return json({ error: 'no drift board here' }, 404);
     if (this.over(`df|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
     await this.driftRules();
     const text = await req.text();
@@ -2119,7 +2127,7 @@ export class Lobby extends DurableObject {
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
     const car = cleanCar(b?.car, this.city), tk = await this.readTicket(b?.k), ms = Math.round(Number(b?.ms));
     if (!car || !tk || !(ms > 0) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
-    const lap = this.sql.exec('SELECT id, name, at, pen, hold, inp FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, TRACK).toArray()[0];
+    const lap = this.sql.exec('SELECT id, name, at, pen, hold, inp FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, D.track).toArray()[0];
     if (!lap || lap.hold === 2) return json({ error: 'no such lap' }, 400);
     if (this.sql.exec('SELECT 1 FROM driftlaps WHERE lap = ? LIMIT 1', lap.id).toArray().length) return json({ ok: true, kept: true });
     const refuse = (why, n = 0, told = why) => {
@@ -2131,8 +2139,9 @@ export class Lobby extends DurableObject {
     try {
       bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
       const raw = await gunzip(bytes, 2000000), drive = {};
-      why = checkTrace(raw, TRACK, ms - (lap.pen || 0) * 1000, drive, this.gates);
-      if (!why && (drive.crashes || 0) * CRASH_PEN > (lap.pen || 0)) { why = `crash: the drive has ${drive.crashes} of them, its time ${lap.pen || 0} s of penalty`; told = 'crash'; }
+      why = checkTrace(raw, D.track, ms - (lap.pen || 0) * 1000, drive, this.gates);
+      if (!why && D.track === RX_TRACK) { const v = this.rxCheck.rxCheck(drive.xs, drive.zs, lap.pen || 0, drive.yaws, dimsOf(CARS[car])); if (v) { why = `rx: ${v}`; told = 'rx'; } }
+      else if (!why && (drive.crashes || 0) * CRASH_PEN > (lap.pen || 0)) { why = `crash: the drive has ${drive.crashes} of them, its time ${lap.pen || 0} s of penalty`; told = 'crash'; }
       if (!why) {
         let lim = null;
         try { lim = await this.carLimit(car); } catch (err) { console.error('car limits', car, err); }
@@ -2144,7 +2153,7 @@ export class Lobby extends DurableObject {
         // (the samples as whole numbers again, each the sum of its changes: what the page counted from)
         const a = raw.split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
         for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
-        pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[car]), holdOf(CARS[car]));
+        pts = driftOf(D.LAP, data, n, f, dimsOf(CARS[car]), holdOf(CARS[car]));
         // and the car turned as the server saw it turned while the lap was driven (worker/driftcheck.js): of the
         // lap's rows by the server's clock, one whose headings the drive has
         if (pts >= DRIFT_LEAST) {
@@ -2620,7 +2629,7 @@ export class Lobby extends DurableObject {
       return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
     }
     if (path === '/api/drift' && req.method === 'POST') return this.takeDrift(req, ip);
-    if (path === '/api/drifts') { if (this.over(`dfb|${ip}`, 60, 60000)) return busy(); await this.driftRules(); return json({ top: this.city === 'rapla' ? this.driftTop() : [] }); }
+    if (path === '/api/drifts') { if (this.over(`dfb|${ip}`, 60, 60000)) return busy(); await this.driftRules(); return json({ top: this.drift ? this.driftTop() : [] }); }
     if (path === '/api/drift') {
       // a drift lap's replay: the gzipped samples as they came, whose it is, its score and its time in headers
       if (this.over(`dfr|${ip}`, 30, 60000)) return busy();

@@ -104,7 +104,7 @@ await p.evaluate(({ path }) => {
     car.x = A[0] + (B[0] - A[0]) * f; car.z = A[1] + (B[1] - A[1]) * f; car.yaw = A[2] + dh * f + be;
     car.vx = v * Math.cos(be); car.vy = -v * Math.sin(be); car.yawRate = 0;
     const r = up.call(this, car, ...a);
-    const el = document.querySelector('#lapdrift'), row = document.querySelector('#lap .ld');
+    const el = document.querySelector('#lap .ld .s'), row = document.querySelector('#lap .ld');
     if (row && !row.classList.contains('hidden')) { const n = +el.textContent.replace(/\D/g, ''); if (n > D.max) D.max = n; if (row.classList.contains('on')) D.lit++; const x = +row.querySelector('.x').textContent.slice(1), g = parseInt(row.querySelector('.a').textContent); if (x > (D.x || 0)) D.x = x; if (g > (D.a || 0)) D.a = g; }
     const sp = document.querySelector('#lapsplit');
     if (sp && !sp.classList.contains('hidden') && /DRIFT/.test(sp.textContent) && D.splits.at(-1) !== sp.textContent) D.splits.push(sp.textContent);

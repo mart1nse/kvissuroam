@@ -5,6 +5,7 @@
 // picture for the ragged edge near by. Four picture reads a pixel; the sheets before worked out eleven noises.
 import { MIST_LIGHT_FRAG } from '../world/mistlight.js';
 import { SKY_TONE } from './realsky.js';
+import { TONES } from './styles.js';
 
 const FRAG = /* glsl */ `
 ${MIST_LIGHT_FRAG}
@@ -27,25 +28,22 @@ void main() {
   vec2 f = abs(fract(p * vec2(1.7, 1.45) + vShape.z * 7.0 + vec2(uTime * 0.0016, 0.0)) * 2.0 - 1.0) * 0.94 + 0.03;
   float fine = texture2D(tA, vec2(0.25 * floor(mod(own + 2.0, 4.0)), 0.875) + of * f).r;
   float cover = clamp(a.x * (0.62 + 0.9 * fine) - 0.10 * (1.0 - fine), 0.0, 1.0);
-  float k = min(0.94, 1.05 * cover * vA);
+  // (one that stands high overhead is so near that its picture is drawn out wide: hardly there, and the clouds over it are seen)
+  vec3 dir = normalize(vView);
+  float k = min(0.94, 1.05 * cover * vA) * (1.0 - 0.85 * smoothstep(0.20, 0.42, dir.y));
   if (k < 0.004) discard;
   vec2 b = texture2D(tB, uv).rg, e = texture2D(tC, uv).rg;
   a *= a; b *= b; e *= e;
-  vec3 dir = normalize(vView);
-  float sd = dot(dir, uSun), mu = max(sd, 0.0), front = e.x, back = e.y * 3.0;
+  float sd = dot(dir, uSun), mu = max(sd, 0.0), front = e.x, back = e.y * 1.5;
   float x = vSunUv.x * turned, sun = x * x * 1.2 * (x > 0.0 ? b.x : b.y) + vSunUv.y * vSunUv.y * (vSunUv.y > 0.0 ? 1.2 * a.y : 0.15 * front) + sd * sd * (sd > 0.0 ? back : front);
   float m4 = mu * mu * mu * mu;
-  sun *= 1.0 + 1.2 * m4 * m4 * (1.0 - a.x);
+  sun *= 1.0 + 0.3 * m4 * m4 * (1.0 - a.x);
   float side = (1.2 * (b.x + b.y) + front) * 0.3333;
-  // (its own colour is the sky's and the sun's, the haze's rose only a breath of it: a scrap of cloud is white that is lit by both)
-  vec3 air = mix(vec3(dot(uCol, vec3(0.30, 0.55, 0.15))), uCol, 0.42);
-  vec3 col = air * vec3(0.98, 0.99, 1.06) * (0.50 + 1.0 * side + 0.75 * a.y * 1.2) + air * vec3(1.40, 1.08, 0.80) * sun * 2.1;
-  col = mistRays(col, vSun, cover);
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  gl_FragColor = vec4(mix(gl_FragColor.rgb, skyTone(dir, uSun, 0.35), vFog) * k, k);
+  // (lit by the same sun and sky as the clouds over them, in the style's colours)
+  vec3 col = 0.9 * T_cSun * sun + T_cOver * 1.2 * a.y + T_cSide * side + T_cBase;
+  col = pow(mistRays(1.0 - exp(-1.05 * col), vSun, cover), vec3(0.4545));
+  gl_FragColor = vec4(mix(col, skyTone(dir, uSun, 0.35), max(0.22, vFog)) * k, k);
 }`;
 
 // (the skin for createSkyClouds: its program, the pictures it reads, no heaps (those stand high now), and fewer of them)
-export const scud = (pics) => ({ frag: FRAG, uniforms: pics, kind: (k) => (k < 0.5 ? 1 : 2), count: 0.5 });
+export const scud = (pics) => ({ frag: FRAG, uniforms: { ...pics, uTone: TONES }, kind: (k) => (k < 0.5 ? 1 : 2), count: 0.42 });

@@ -634,6 +634,8 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     cloudBeams,
     get amount() { return amount; },
     set amount(v) { amount = v; u.uAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0 || mAmount > 0; },
+    // (the light's colour, as shares of the evening's: a style of the new sky, src/sky/styles.js)
+    set air(v) { u.uCol.value.setRGB(0.55 * v[0], 0.45 * v[1], 0.32 * v[2]); },
     // (the clouds' beams by a slider of their own, the look's crays CLOUD SUN RAYS; Martin, 18 Dec 2026: "separate sun rays
     // for clouds and then everything else (trees etc)"; the same piece and program, a uniform picks by the beam's kind)
     get cloudAmount() { return cAmount; },

@@ -15,20 +15,35 @@ import * as THREE from 'three';
 import { DOF } from '../look.js';
 import { sunDirection, SKY_RAYS_GLSL } from '../world/sky.js';
 import { LOW, LOW_AT, LOW_SAT } from '../lowcloud.js';
+import { TONES, TONES_GLSL } from './styles.js';
 
 // what the air looks like that way (d: a way out of the eye, s: the way to the sun), as the screen has it; warm: the look's amber
+// (the colours are the style's, src/sky/styles.js: every material that has these lines takes `uTone: TONES`)
 export const SKY_TONE = /* glsl */ `
+${TONES_GLSL}
 vec3 skyTone(vec3 d, vec3 s, float warm) {
   float h = max(d.y, 0.0), mu = max(dot(d, s), 0.0);
   float c = 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), normalize(s.xz)), sunny = c * c;
-  vec3 zen = vec3(0.235, 0.275, 0.52), mid = mix(vec3(0.40, 0.42, 0.68), vec3(0.50, 0.50, 0.72), sunny);
-  vec3 low = mix(vec3(0.70, 0.58, 0.76), vec3(0.98, 0.72, 0.58), sunny), hor = mix(vec3(0.76, 0.60, 0.70), vec3(1.0, 0.80, 0.56), sunny);
+  vec3 mid = mix(T_midA, T_midS, sunny), low = mix(T_lowA, T_lowS, sunny), hor = mix(T_horA, T_horS, sunny);
+  warm *= T_fxB.x;
   low = mix(low, low * vec3(1.04, 1.0, 0.86), warm); hor = mix(hor, hor * vec3(1.03, 1.0, 0.84), warm);
   vec3 col = mix(hor, low, smoothstep(0.0, 0.13, h));
   col = mix(col, mid, smoothstep(0.05, 0.42, h));
-  col = mix(col, zen, smoothstep(0.32, 1.0, h));
+  col = mix(col, T_zen, smoothstep(0.32, 1.0, h));
   float m2 = mu * mu, m8 = m2 * m2 * m2 * m2;
-  return col + vec3(1.0, 0.66, 0.34) * (0.16 * m8 + 0.26 * m8 * m8 * m8 * m8);
+  return col + T_glow * (0.16 * m8 + 0.26 * m8 * m8 * m8 * m8);
+}`;
+
+// What a style may do to a cloud's painted colour (c; a: how solid it is there, mu: how near the sun it is seen): mother of pearl,
+// the pastel bands of light bent in a thin cloud's droplets, strongest in its thin parts
+export const CLOUD_ART = /* glsl */ `
+vec3 cloudArt(vec3 c, float a, float mu) {
+  if (T_fxB.y > 0.0) {
+    vec3 bow = 0.5 + 0.5 * cos(6.2832 * (0.85 * a + 2.1 * mu * mu + vec3(0.02, 0.36, 0.64)));
+    float m2 = mu * mu;
+    c = mix(c, c * (0.80 + 0.46 * bow), T_fxB.y * (0.10 + 0.90 * a * (1.0 - 0.72 * a) * m2 * m2 * 2.0));
+  }
+  return c;
 }`;
 
 const VERT = /* glsl */ `
@@ -49,7 +64,28 @@ uniform vec2 uDof;
 uniform sampler2D tL, tM;      // the layers: how solid the altocumulus and the sun's light on it; the cirrus and the sky's light on the altocumulus
 uniform vec4 uLay;             // how much altocumulus, how much cirrus, how far both have come in (0 until the pictures are there), a phone's 1
 ${SKY_TONE}
+${CLOUD_ART}
 ${SKY_RAYS_GLSL}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Northern lights: three curtains hung round the sky, each one's foot wandering up and down it, its folds the cirrus's own threads
+// read along it. Every read says its level, as it stands inside a branch.
+vec3 northernLights(vec3 d) {
+  float a = atan(d.z, d.x) * 0.15915494, h = d.y;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    float n = float(i), go = uTime * (0.0011 + 0.0006 * n);
+    float w = sin(6.2832 * (2.0 * a + 0.27 * n + go)) * 0.5 + sin(6.2832 * (5.0 * a + 0.61 * n - 1.7 * go)) * 0.3 + sin(6.2832 * (11.0 * a + 0.13 * n + 2.3 * go)) * 0.12;
+    float foot = 0.13 + 0.14 * n + 0.09 * w, tall = 0.27 + 0.10 * n, up = (h - foot) / tall;
+    if (up < -0.2 || up > 2.4) continue;
+    // (how the curtain is folded: seen along a fold there is more of it before one)
+    float fold = textureLod(tM, vec2(3.0 * a + 0.10 * w + go, 0.17 + 0.31 * n), 4.0).r, ray = textureLod(tM, vec2(7.0 * a + 0.22 * w - go, 0.43 + 0.23 * n + 0.012 * up), 1.5).r;
+    float some = smoothstep(-0.55, 0.55, sin(6.2832 * (a + 0.37 * n + 0.4 * go)) + 0.35);
+    float band = smoothstep(-0.10, 0.10, up) * exp(-1.55 * max(up, 0.0)) * (0.55 + 0.45 * smoothstep(0.35, 0.0, abs(up - 0.05)));
+    vec3 hue = mix(vec3(0.16, 0.92, 0.52), mix(vec3(0.24, 0.58, 0.92), vec3(0.86, 0.26, 0.86), smoothstep(0.45, 1.2, up)), smoothstep(0.12, 0.75, up));
+    sum += hue * band * some * (0.30 + 0.9 * fold + 1.1 * ray * ray) * (1.0 - 0.22 * n);
+  }
+  return sum;
+}
 // how far a way that climbs by y goes to a layer h km up over a round earth (km)
 float reach(float y, float h) { float b = 6371.0 * y; return sqrt(b * b + 12742.0 * h + h * h) - b; }
 
@@ -58,16 +94,27 @@ void main() {
   float h = d.y, mu = max(dot(d, uSun), 0.0);
   vec3 col = skyTone(d, uSun, uAmber);
   vec2 sw = normalize(uSun.xz);
+  // (northern lights and stars, behind every cloud: nothing of either is worked out for a style without them)
+  if (T_fxA.z > 0.0 && h > 0.0) { vec3 l = northernLights(d) * T_fxA.z; col = col * (1.0 - 0.35 * min(l.g, 1.0)) + 0.80 * (1.0 - exp(-1.05 * l)); }
+  if (T_fxA.x > 0.0 && uEnv < 0.5 && h > 0.10) {
+    vec2 uv = vec2(atan(d.z, d.x) * 60.0, asin(h) * 60.0), cell = floor(uv);
+    float r = hash(cell);
+    if (r > 0.93) {
+      vec2 o = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5, q = fract(uv) - 0.5 - o * 0.6;
+      q.x *= sqrt(1.0 - h * h);
+      col += vec3(0.9, 0.88, 1.0) * smoothstep(0.085, 0.0, length(q)) * smoothstep(0.10, 0.45, h) * (0.45 + 0.55 * fract(r * 91.7)) * (0.75 + 0.25 * sin(uTime * 1.6 + r * 400.0)) * T_fxA.x;
+    }
+  }
   float veil = 0.0;            // (how much stands before the sun)
   if (h > 0.012 && uLay.z > 0.0) {
     // cirrus: 8.5 km up, a square of 24 km, read twice at sizes that never fall together, so no square is seen again
     float t = reach(h, 8.5);
     vec2 p = d.xz * t + vec2(uTime * 0.012, uTime * 0.004);
     float ice = texture2D(tM, p * 0.0417).r * (0.25 + 1.5 * texture2D(tM, p * 0.0113 + 0.37, 4.0).r);      // (a blurred second read: where there is more of it)
-    ice = clamp(ice * ice * 0.80, 0.0, 1.0) * uLay.y * uLay.z * smoothstep(0.012, 0.10, h);
+    ice = clamp(ice * ice * 0.80, 0.0, 1.0) * T_fxC.z * uLay.y * uLay.z * smoothstep(0.012, 0.10, h);
     float fw = mu * mu * mu; fw *= fw;
-    vec3 lit = mix(vec3(0.93, 0.84, 0.90), vec3(1.0, 0.90, 0.78), 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), sw));
-    col = mix(col, lit + vec3(0.30, 0.20, 0.08) * fw, min(0.72, ice * (0.60 + 0.5 * fw)));
+    vec3 lit = mix(T_ciA, T_ciS, 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), sw));
+    col = mix(col, lit + T_ciG * fw, min(0.72, ice * (0.60 + 0.5 * fw)));
     // altocumulus: 3.6 km up, a square of 5 km turned so that its light comes from where the sun stands; in flocks: a broad
     // slow read of its own cover says where they are
     t = reach(h, 3.6);
@@ -81,10 +128,10 @@ void main() {
       vec2 wide = texture2D(tL, q, 3.0).rg;
       a = mix(a, wide, 0.50 + 0.20 * smoothstep(0.15, 0.55, h));
       a.x = 1.0 - (1.0 - a.x) * (1.0 - 0.55 * wide.x * wide.x);
-      float sky = texture2D(tM, q).g, solid = a.x * some * uLay.z * smoothstep(0.02, 0.09, h);
+      float sky = texture2D(tM, q).g, solid = a.x * some * uLay.z * T_fxC.y * smoothstep(0.02, 0.09, h);
       float thin = 1.0 - a.x * a.x, f4 = mu * mu * mu * mu;
-      vec3 c = vec3(3.0, 2.15, 1.45) * a.y * a.y * (0.75 + 2.4 * f4 * thin) + mix(vec3(0.60, 0.58, 0.80), vec3(0.95, 0.74, 0.62), 0.25 + 0.5 * f4) * sky * sky + vec3(0.05, 0.045, 0.07);
-      c = pow(1.0 - exp(-1.3 * c), vec3(0.4545));
+      vec3 c = T_acSun * a.y * a.y * (0.75 + 2.4 * f4 * thin) + mix(T_acA, T_acS, 0.25 + 0.5 * f4) * sky * sky + T_acB;
+      c = cloudArt(pow(1.0 - exp(-1.3 * c), vec3(0.4545)), wide.x, mu);
       c = mix(c, col, 1.0 - exp(-t * 0.022));          // (the air between)
       col = mix(col, c, 0.78 * solid);
       veil = solid;
@@ -94,19 +141,30 @@ void main() {
   float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 0.088;
   if (ang < R * 3.2) {
     float y = (d.y - uSun.y) / R;
-    vec3 sunCol = mix(vec3(1.0, 0.50, 0.42), vec3(1.0, 0.93, 0.66), smoothstep(-0.95, 0.55, y));
+    vec3 sunCol = mix(T_discL, T_discH, smoothstep(-0.95, 0.55, y));
     float disc = 1.0 - smoothstep(R * 0.93, R * 1.01, ang), bar = 1.0;
-    if (y < 0.25 && uLay.w < 0.5) {
+    if (y < 0.25 && uLay.w < 0.5 && T_fxC.x + T_fxB.z < 0.5) {
       float k = (0.25 - y) / 1.25, wob = texture2D(tM, vec2(dot(d.xz, vec2(-sw.y, sw.x)) * 1.7, y * 0.09)).r;
       bar = 1.0 - 0.85 * smoothstep(0.42, 0.62 + 0.2 * (1.0 - k), abs(fract(k * 4.6 + 0.35 * wob) - 0.5) + 0.30 * k) * smoothstep(0.0, 0.25, k);
+    }
+    // (the old sky's: straight slits, wider towards its foot)
+    if (T_fxA.y > 0.0 && uEnv < 0.5) {
+      float k = max(0.15 - y, 0.0) / 1.15, b = fract(k * 6.0 - 0.15), w = 0.18 + 0.38 * k;
+      bar = mix(bar, y < 0.15 ? smoothstep(w - 0.05, w + 0.05, b) * (1.0 - smoothstep(0.95, 1.0, b)) : 1.0, T_fxA.y);
+    }
+    // (the moon: its seas, a blurred read of the clouds' own picture laid on the disc)
+    if (T_fxC.x > 0.0) {
+      vec2 q = vec2(dot(d.xz, vec2(-sw.y, sw.x)) / R, y);
+      float sea = smoothstep(0.35, 0.95, textureLod(tL, q * 0.030 + vec2(0.36, 0.71), 3.6).r + 0.25 * q.x - 0.12 * q.y);
+      sunCol *= 1.0 - T_fxC.x * (0.24 * sea + 0.14 * dot(q, q) * dot(q, q));
     }
     disc *= bar * (1.0 - 0.8 * veil);
     col = mix(col, sunCol * 1.22, disc);
     float r = ang / R, halo = exp(-1.6 * max(r - 0.9, 0.0));
-    col += vec3(1.0, 0.58, 0.36) * 0.34 * halo * (1.0 - disc) * (1.0 - 0.5 * veil);
+    col += T_halo * 0.34 * halo * (1.0 - disc) * (1.0 - 0.5 * veil);
   }
   // below the horizon: dark haze so the edge of the world never shows
-  col = mix(col, vec3(0.34, 0.22, 0.34), smoothstep(0.0, -0.08, h));
+  col = mix(col, T_under, smoothstep(0.0, -0.08, h));
   #ifdef FSKY
   if (fsSky.x > 0.0 && uEnv < 0.5) col = skyRays(col, d);
   #endif
@@ -121,7 +179,7 @@ export const LAYERS = { tL: { value: CLEAR }, tM: { value: CLEAR }, uLay: { valu
 export function createRealSky({ amber = 0, rays = false } = {}) {
   const mat = new THREE.ShaderMaterial({
     name: 'real sky', vertexShader: VERT, fragmentShader: FRAG, defines: rays ? { FSKY: '' } : {},
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null }, ...LAYERS },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null }, uTone: TONES, ...LAYERS },
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat);

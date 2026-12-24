@@ -1,0 +1,35 @@
+// SKY · <its name>: a pill at the screen's left on a page with the new sky (src/city.js NEW_SKY: Finland's cities behind ?fin=1),
+// shown while driving, that goes from one of its styles (styles.js) to the next in place, so skies can be compared on one view
+// (Martin, 24 Dec 2026: "you can think of some totally new artsy styles aswell"). The address keeps the pick (`sky=copper`), so a
+// page loaded again or a link sent on opens with it; `skyold=0.3` is how much of the old sky's colours the evening has.
+import { STYLES } from './styles.js';
+
+// what the address asks for
+export function skyPick(params) {
+  const o = {}, s = (params.get('sky') || '').toUpperCase(), i = STYLES.findIndex((x) => x.name === s), k = parseFloat(params.get('skyold'));
+  if (i >= 0) o.sky = i; else if (/^\d+$/.test(s) && +s < STYLES.length) o.sky = +s;
+  if (Number.isFinite(k)) o.skyold = Math.min(1, Math.max(0, k));
+  return o;
+}
+
+export function createSkyPill(sky, { touch = false, shown }) {
+  const b = document.createElement('button');
+  b.id = 'skypill';
+  b.title = 'The next sky (with Shift the one before)';
+  // (a phone's left side is its dials and its steering: there it stands beside the little map)
+  const at = touch ? 'left:calc(env(safe-area-inset-left, 0px) + 148px);top:12px;' : 'left:8px;top:calc(50% + 34px);transform:translateY(-50%);';
+  b.style.cssText = `position:fixed;${at}z-index:60;border:0;border-radius:999px;`
+    + 'padding:7px 12px;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;background:rgba(27,15,46,.75);color:#ffd9ef;display:none;';
+  const say = () => { const t = `SKY · ${sky.names[sky.get('sky')]}`; if (b.textContent !== t) b.textContent = t; };
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'dblclick']) b.addEventListener(ev, (e) => e.stopPropagation());
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const n = sky.names.length, i = (sky.get('sky') + (e.shiftKey ? n - 1 : 1)) % n, u = new URL(location.href);
+    sky.put('sky', i); say(); b.blur();
+    if (i) u.searchParams.set('sky', sky.names[i].toLowerCase()); else u.searchParams.delete('sky');
+    history.replaceState(history.state, '', u);
+  });
+  document.body.append(b);
+  setInterval(() => { let v = 'none'; try { v = shown() ? '' : 'none'; } catch { /* (before the page has its mode) */ } if (b.style.display !== v) b.style.display = v; if (!v) say(); }, 300);
+  return b;
+}

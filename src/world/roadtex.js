@@ -8,7 +8,7 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { BASEMAP, HEL, HML, RAPLA } from '../city.js';
+import { BASEMAP, BORN_NEW, HEL, HML, RAPLA } from '../city.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
 import { OTHER, LOOSE, EARTH, STONES, HANDS, FLOOR } from './tln/coverfile.js';
@@ -65,6 +65,8 @@ const DIRT_TONE = 8;                         // tone red on a bare earth road (a
 const PAVER_TONE = 60;                       // tone red of a yard laid in paving stones (with the setts' blue, TLN_STONE in terrain.js)
 const LAWN = '#001400', LAWN_BY_HAND = '#000c00';      // cover where the city's map has green (terrain.js reads it as lawn; no street's green is under 0.3), and
                                              // where that is a hand-made place's, whose own paving stays
+// (what lies under a bridge, carried across from both its sides: tools/hel/under.py, kinds of its own in the same file)
+const BELOW = { 8: '#000', 9: '#00f', 13: '#ff4c00', 14: LAWN };
 const UNDER = { [OTHER]: '#000', [HANDS]: LAWN_BY_HAND, [FLOOR]: '#ff4c00' };
 // The way a street of tarmac runs, for the mended patches the ground's program lays along it (Martin, 24 Dec 2026, of patches lying
 // across a road in zigzags: "regarding such squarey patches in tarmac"; terrain.js, `mend`): half a turn in 48 steps, the quarter of
@@ -477,6 +479,7 @@ export function createRoadPainter(world, size) {
         ctx.restore();
       }
       ctx.restore();
+      if (known) for (const a of known) if (BELOW[a.kind]) { shape(ctx, a, s); ctx.fillStyle = BELOW[a.kind]; ctx.fill('evenodd'); if (due(ctx, BATCH)) yield; }
     }
     // (an area with `op` is laid by that compositing: 'lighten' raises a channel and keeps what is already more, as the
     // rallycross's own tarmac mark under the map's tarmac and gravel does, src/world/prn/rallycross.js)
@@ -499,7 +502,25 @@ export function createRoadPainter(world, size) {
       if (due(tctx)) yield;
     }
     for (const a of e.areas) { tctx.fillStyle = toneOf(a.c, a.t === 2); ring(tctx, a); tctx.fill('evenodd'); if (due(tctx)) yield; }
-    for (const r of e.roads) {
+    // (where a bridge's top is tarmac by itself, terrain.js, the road on it has no tone to give: it lay as a darker band over the
+    // street below, Martin, 24 Dec 2026. Its own way past the bridge's ends keeps it)
+    let toned = e.roads;
+    if (BORN_NEW && e.spans.length) {
+      toned = e.roads.filter((r) => r.e !== 1);
+      for (const r of e.roads) {
+        if (r.e !== 1 || r.s) continue;
+        tctx.strokeStyle = r.tone || (dated(r) ? plan(r).tone : toneOf(r.c, false));
+        tctx.lineWidth = r.w + 2.5;
+        line(tctx, r.pts);
+        tctx.stroke();
+        if (due(tctx)) yield;
+      }
+      tctx.fillStyle = toneOf(null, false);
+      tctx.beginPath();
+      for (const a of e.spans) { tctx.moveTo(a.outer[0][0], a.outer[0][1]); for (const p of a.outer) tctx.lineTo(p[0], p[1]); tctx.closePath(); }
+      tctx.fill('nonzero');
+    }
+    for (const r of toned) {
       if (r.s === 2 || r.s === 3) continue;
       if (BASEMAP && r.s === 1) { if (!s.pave) { laid(tctx, r, r.w + 2.5); if (due(tctx)) yield; } continue; }
       const street = dated(r), even = street && plan(r).even;
@@ -512,7 +533,7 @@ export function createRoadPainter(world, size) {
     if (YEARS) {
       const short = joints(e.roads);
       tctx.save();
-      for (const r of e.roads) if (dated(r) && !plan(r).even && due(tctx, 1 + years(tctx, r, short))) yield;
+      for (const r of toned) if (dated(r) && !plan(r).even && due(tctx, 1 + years(tctx, r, short))) yield;
       tctx.restore();
     }
     // (streets and squares laid in stone, by the city's base map: src/world/tln/pavefile.js)

@@ -2373,6 +2373,9 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   tracks' own tools for theirs (Thunder: 2_14, 3_13, 3_14, 4_13; Vantaa: 0_-13, 1_-13, 0_-12, 1_-12).
 - Bridges (24 Dec 2026, Martin: "some helsinki bridges seem to have grass on top"): the registers call many a street a bridge and give a strip for each carriageway. `flat.py`
   and `slabs.py` make real ones of them, whole from edge to edge; the ground's program draws every top as tarmac by itself (`gDeck`), so no top is ever painted.
+- Its bridges and underpasses were gone over once more the same day (Martin: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."): `mend.py` (heights,
+  mounds, missing bridges, railings across a street; `underways.json` the underpasses no register has) and `under.py` (what lies UNDER a bridge, painted there in place of its top) run once, last, on what
+  the steps before them wrote (README, 12). A wrong bridge is a line there, never a change in the game. `node tools/overpass-test.mjs city=hel` (any folder of `public/data`; `box=`) drives over and under all of them.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.

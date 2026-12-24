@@ -55,7 +55,19 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     (`squares` in `src/world/railkit.js`, which Tapa's railway uses too); the trains, trams, benches and boards are `blender/rolling.py`. A car stands on the
     same triangles that are drawn; a platform's edge stops it from the track's side alone. Both tools run again after a bake of the squares or a change of the bridges.
 
-After ANY new bake of squares (3): 5 to 9 and 11 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+12. Over and under the bridges (Martin, 24 Dec 2026: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."), over the finished files, the
+    downloads not needed, the two in this order and the last of all:
+    - `mend.py` (a minute and a half): each bridge's height where the scan of 2008 took a lamp, a sign or a tree for its road; its ends brought to their streets and the ground to them (never a
+      filling onto a street or a track that goes by below); the humps, ditches and piers' feet the ground model has under it; bridges the registers lack (a carriageway of
+      Länsiväylä was a hole of 94 m; 15 underpasses into which the ground model let the street above them down: `underways.json`, where a wrong one is mended); railings that stood across a street.
+      It leaves the two tracks' squares alone. `--look` only says what it would do. For the clean state to begin from: `git checkout` of `sec/` and `vectors.json`, or steps 3 to 11.
+    - `under.py` (a minute and a half): what lies under each bridge, carried across from both sides into `cover/` (its shapes with 8 in their kind, painted last by `src/world/roadtex.js`):
+      the lower street between its own two edges, its median and verges, gravel where no rain comes. Before it the tarmac of the bridge's top lay on the ground below.
+    - The street under Redi: `blender/thunder_redi.py` cuts Itäväylä's way through the shopping centre's block (`through()`); it stood across the road as a wall.
+    `node tools/overpass-test.mjs --drive city=hel box=x0,z0,x1,z1` drives a car over and under every one of them in the box (the whole city in six boxes, some 6 minutes): what it calls a fail is
+    looked at, not believed (it cuts sharp bends, and does not know the way through Redi).
+
+After ANY new bake of squares (3): 5 to 9, 11 and 12 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.

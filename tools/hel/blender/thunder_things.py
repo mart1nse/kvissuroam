@@ -213,6 +213,20 @@ def gasworks(S, k, f):
         for t0, y0, t1, y1, n in ((0, E, 11, T, (0, -0.55, 0.8)), (22, E, 11, T, (0, 0.55, 0.8))): m = (s0 + s1) / 2; [k.face('sheet', [P(a, t0, y0 + c), P(b, t0, y0 + d), P(b, t1, y1 + d), P(a, t1, y1 + c)], dim(0xf2f3f4, 0.99 if a == s0 else 0.95), F.way(0, n[1], n[2])) for a, b, c, d in ((s0, m, 0, bow), (m, s1, bow, 0))]
         for t, w in ((0, -1), (22, 1)): k.face('sheet', [P(s0, t, g - 0.4), P(s1, t, g - 0.4), P(s1, t, E), P(s0, t, E)], 0xd3dae2, F.way(0, w)); k.bar('metal', P(s0, t + 0.06 * w, g - 0.3), P(s0, t + 0.06 * w, E), 0.14, 0.1, 0xb9c0c6, skip='az')
     for s, w in ((-21, -1), (21, 1)): k.face('sheet', [P(s, 0, g - 0.4), P(s, 22, g - 0.4), P(s, 22, E), P(s, 11, T), P(s, 0, E)], 0xdfe4e9, F.way(w, 0))
+    # (its legs show through the sheet at each bay; windows of clear plastic with arched heads along the sides, a ply door and a lettered strip in the ends)
+    for i in range(9):
+        s = -21 + i * 5.25
+        for q, w in ((-0.05, -1), (22.05, 1)): k.face('sheet', [P(s - 0.07, q, g - 0.3), P(s + 0.07, q, g - 0.3), P(s + 0.07, q, E), P(s - 0.07, q, E)], 0xaab2bb, F.way(0, w))
+        if i < 8 and i % 3 != 1:
+            for q, w in ((-0.06, -1), (22.06, 1)):
+                arch = [(s + 2.62 + 1.7 * math.cos(b), g + 3.1 + 0.9 * math.sin(b)) for b in (math.pi * j / 8 for j in range(9))]
+                k.face('glass', [P(s + 0.92, q, g + 1.3), P(s + 4.32, q, g + 1.3), *[P(a, q, b) for a, b in arch]], 0x8fa3b4, F.way(0, w))
+                for a in (1.77, 2.62, 3.47): f.face('sheet', [P(s + a - 0.03, q + 0.02 * w, g + 1.3), P(s + a + 0.03, q + 0.02 * w, g + 1.3), P(s + a + 0.03, q + 0.02 * w, g + 3.7), P(s + a - 0.03, q + 0.02 * w, g + 3.7)], 0xdfe4e9, F.way(0, w))
+    for s, w in ((-21.05, -1), (21.05, 1)):
+        for q in (0.1, 5.5, 11, 16.5, 21.9): h = E + (T - E) * (1 - abs(q - 11) / 11); k.face('sheet', [P(s, q - 0.08, g - 0.3), P(s, q + 0.08, g - 0.3), P(s, q + 0.08, h), P(s, q - 0.08, h)], 0xaab2bb, F.way(w, 0))
+        k.face('sheet', [P(s, 0, E - 0.09), P(s, 22, E - 0.09), P(s, 22, E + 0.09), P(s, 0, E + 0.09)], 0xaab2bb, F.way(w, 0))
+        k.face('boards', [P(s + 0.03 * w, 6.4, g - 0.2), P(s + 0.03 * w, 10.1, g - 0.2), P(s + 0.03 * w, 10.1, g + 2.9), P(s + 0.03 * w, 6.4, g + 2.9)], 0xb79a74, F.way(w, 0))
+        for q in (6.4, 8.25, 10.1): f.face('sheet', [P(s + 0.05 * w, q - 0.05, g - 0.2), P(s + 0.05 * w, q + 0.05, g - 0.2), P(s + 0.05 * w, q + 0.05, g + 2.95), P(s + 0.05 * w, q - 0.05, g + 2.95)], 0x7d6a52, F.way(w, 0))
     S.wall(F.xz(-21, 11), F.xz(21, 11), top=E, half=11, both=True)
     # an electric kiosk somebody has painted blue and white
     F, y = case(S, k, 1500.5, 8206.5, 38, 2.6, 1.5, 2.3, 0x4d86bd, roof=0x9a9da0)

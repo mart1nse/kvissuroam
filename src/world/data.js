@@ -411,7 +411,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const head = new Uint32Array(buf, 0, 8);
       const nv = head[4], nt = head[5], nb = head[6], nf = head[7];
       let o = 32;
-      s.H = new Uint16Array(buf.slice(o, o + hn * hn * 2)); o += hn * hn * 2;
+      s.H = new Uint16Array(buf, o, hn * hn); o += hn * hn * 2;       // (the file's own numbers, not a copy: 0.2 MB a square less)
       decksOver.again(); bumpsOver.again();
       s.S = new Uint8Array(buf, o, sn * sn); o += sn * sn;
       if ((s.cover = cover)) mendSurfaces(s.S, cover);        // (its metres as the city's map has them, behind ?fin=1: src/world/tln/coverfile.js)

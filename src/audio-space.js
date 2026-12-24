@@ -69,29 +69,39 @@ export function chaseBack(dist, cam = {}) {
 // Impulse response of an open, built-up place: decorrelated noise in both ears dying away over `len`
 // seconds, its top end dying faster than its body (air and soft surfaces take the highs first).
 // (hf: how fast the top end dies; seed: another seed gives a tail uncorrelated with the first)
-function makeIR(ctx, len = 1.3, rt = 1.05, hf = 2.2, seed = 9001) {
-  const sr = ctx.sampleRate, n = Math.round(len * sr), ir = ctx.createBuffer(2, n, sr);
-  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+// In steps, for a tail made while somebody drives (the drone view's): st is what goes from one stretch to the next.
+const irStretch = (d, st, from, to) => {
+  const { sr, len, rt, hf } = st;
+  let { seed, lp, e } = st;
+  for (let i = from; i < to; i++) {
+    const t = i / sr;
+    const fc = 9000 * Math.exp(-t * hf) + 900;                  // low-pass corner falling with time
+    const a = 1 - Math.exp(-2 * Math.PI * fc / sr);
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    lp += (seed / 2147483648 - 1 - lp) * a;
+    const env = Math.exp(-6.9 * t / rt) * Math.min(1, t / 0.012) * (1 - Math.max(0, (t - len + 0.1) / 0.1));
+    d[i] = lp * env;
+    e += d[i] * d[i];
+  }
+  st.seed = seed; st.lp = lp; st.e = e;
+};
+const scaled = (d, k) => { for (let i = 0; i < d.length; i++) d[i] *= k; };
+function* irSteps(ctx, len = 1.3, rt = 1.05, hf = 2.2, seed = 9001) {
+  const sr = ctx.sampleRate, n = Math.round(len * sr), ir = ctx.createBuffer(2, n, sr), st = { sr, len, rt, hf, seed, lp: 0, e: 0 };
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
-    let lp = 0, e = 0;
-    for (let i = 0; i < n; i++) {
-      const t = i / sr;
-      const fc = 9000 * Math.exp(-t * hf) + 900;                  // low-pass corner falling with time
-      const a = 1 - Math.exp(-2 * Math.PI * fc / sr);
-      lp += (rnd() - lp) * a;
-      const env = Math.exp(-6.9 * t / rt) * Math.min(1, t / 0.012) * (1 - Math.max(0, (t - len + 0.1) / 0.1));
-      d[i] = lp * env;
-      e += d[i] * d[i];
-    }
-    const k = 1 / Math.sqrt(e || 1);
-    for (let i = 0; i < n; i++) d[i] *= k;
+    st.lp = st.e = 0;
+    for (let i = 0; i < n; i += 12000) { irStretch(d, st, i, Math.min(n, i + 12000)); yield; }
+    scaled(d, 1 / Math.sqrt(st.e || 1));
   }
   return ir;
 }
+const atOnce = (steps) => { for (;;) { const r = steps.next(); if (r.done) return r.value; } };
+const makeIR = (...a) => atOnce(irSteps(...a));
 
 // mix: { er, tail } multipliers on the echoes and the tail (1, 1 in the game; tools/engine-space-demo.mjs)
-export function createSpace(ctx, out, mix = {}) {
+// queue(steps): does a piece of work a step a frame (the game's src/jobs.js); without it the work is done at once
+export function createSpace(ctx, out, mix = {}, queue = atOnce) {
   const erMix = mix.er ?? 1, tailMix = mix.tail ?? 1;
   const input = ctx.createGain();          // our own car
   const remoteIn = ctx.createGain();       // other cars, already placed by distance: reverb only
@@ -145,14 +155,28 @@ export function createSpace(ctx, out, mix = {}) {
   remoteIn.connect(remoteSend).connect(revHp);
   revHp.connect(pre).connect(conv).connect(revOut);
   revOut.connect(comp); revOut.connect(bypass);
-  // the drone view's long tail: brighter and slower to die than the street's own, after a longer gap
-  // (silent, and so idle, in the chase view)
-  const farSend = ctx.createGain(); farSend.gain.value = 0;
-  const farPre = ctx.createDelay(0.2); farPre.delayTime.value = 0.06;
-  const farConv = ctx.createConvolver(); farConv.normalize = false; farConv.buffer = makeIR(ctx, 2.4, 2.1, 1.1, 4711);
-  const farOut = ctx.createGain(); farOut.gain.value = 0.6;
-  revHp.connect(farSend).connect(farPre).connect(farConv).connect(farOut);
-  farOut.connect(comp); farOut.connect(bypass);
+  // the drone view's long tail: brighter and slower to die than the street's own, after a longer gap. Made the first time the camera is
+  // that far off (Martin, 24 Dec 2026, an iPhone short of memory): a browser keeps a tail some nine times over, cut in blocks and ready
+  // to multiply, some 10 MB for this one in the page of a player who never goes up to the drone.
+  let farSend = null, farAsked = false;
+  const farLevel = (t) => {
+    // (exactly 0 once faded, so the long tail's convolver goes idle)
+    farSend.gain.cancelScheduledValues(t);
+    farSend.gain.setTargetAtTime(remoteOn ? tailMix * FAR.tail * far : 0, t, 0.1);
+    if (far === 0 || !remoteOn) farSend.gain.setValueAtTime(0, t + 1);
+  };
+  function* farTail() {
+    const ir = yield* irSteps(ctx, 2.4, 2.1, 1.1, 4711);
+    yield 'frame';
+    const send = ctx.createGain(); send.gain.value = 0;
+    const farPre = ctx.createDelay(0.2); farPre.delayTime.value = 0.06;
+    const farConv = ctx.createConvolver(); farConv.normalize = false; farConv.buffer = ir;
+    const farOut = ctx.createGain(); farOut.gain.value = 0.6;
+    revHp.connect(send).connect(farPre).connect(farConv).connect(farOut);
+    farOut.connect(comp); farOut.connect(bypass);
+    farSend = send;
+    farLevel(ctx.currentTime);
+  }
 
   // v: the echoes, reverb and compression on our own car (off: its plain, close-up sound, as before any of
   // this; the electric cars, and the lite sound); remote: other players' cars into the reverb
@@ -183,10 +207,8 @@ export function createSpace(ctx, out, mix = {}) {
     dirShelf.gain.setTargetAtTime(-FAR.thin * far, t, 0.1);
     if (on) erSend.gain.setTargetAtTime(erGain(), t, 0.1);
     if (remoteOn) remoteSend.gain.setTargetAtTime(tailMix * (1 + FAR.remote * far), t, 0.1);
-    // (exactly 0 once faded, so the long tail's convolver goes idle)
-    farSend.gain.cancelScheduledValues(t);
-    farSend.gain.setTargetAtTime(remoteOn ? tailMix * FAR.tail * far : 0, t, 0.1);
-    if (far === 0 || !remoteOn) farSend.gain.setValueAtTime(0, t + 1);
+    if (farSend) farLevel(t);
+    else if (far > 0 && remoteOn && !farAsked) { farAsked = true; queue(farTail()); }
   }
   setOn(true);
 

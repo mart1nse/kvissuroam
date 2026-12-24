@@ -1,0 +1,162 @@
+// The great clouds: the formations people stop the car for, each at its true height and as far off as it stands in life (Martin, 24 Dec
+// 2026: "research some of the most beautiful and stunning kinds of clouds and cloud formations and try to put them into the game (low
+// medium high etc)"). What each is: tools/sky/wonders.py, which grows them as volumes and walks the light through them, as the heaped
+// clouds of realclouds.js were made; here they are sheets of the same kind with a picture of their own (great.bin).
+//
+//   low      ROLLS (volutus, half a km up), STORM and SUPERCELL (from 1 km to the top of the weather, 12 km)
+//   medium   BREAKING WAVES (fluctus, 3 km), LENSES (altocumulus lenticularis, 4.5 km), JELLYFISH (floccus virga, 5 km)
+//   high     MARES' TAILS (cirrus uncinus, 9 km), MOTHER OF PEARL (polar stratospheric cloud, 20 km)
+//
+// Which of them a sky has is its style's (styles.js `great`, eight figures from 0 to 1 in the order of KINDS), and each has a slider. A
+// storm and its anvil are 43 km across and stand 36 km off: they do not move as one drives, a wave 15 km away hardly. One mesh of
+// some 30 sheets, one program, three picture reads a pixel; behind the heaped clouds and over the sky.
+import * as THREE from 'three';
+import { haze } from '../still.js';
+import { sunDirection } from '../world/sky.js';
+import { SKY_TONE, CLOUD_ART } from './realsky.js';
+import { TONES } from './styles.js';
+
+export const KINDS = ['storm', 'mother', 'lens', 'wave', 'roll', 'jelly', 'mares', 'nacre'];
+// how frayed its edges are, how fine that is (times over its sheet), mother of pearl, how far it goes to and fro with the wind (m), how
+// much more light it gives back (the thin ones are brighter in life than their few drops say), how much taller than its picture
+const HOW = [[0.55, 5, 0, 0, 1], [0.40, 4, 0, 0, 1], [0.08, 1.3, 0, 0, 1.6], [0.6, 2.6, 0, 900, 0.9], [0.45, 3, 0, 700, 1.15], [0.10, 1, 0, 900, 1.4], [0, 1, 0, 1500, 1], [0, 1, 1, 0, 1, 2.6]];
+
+// each cloud: its picture, degrees round from the sun (to the right over nothing), km off, its picture's foot over the ground (km),
+// how wide (km), its own number: seen once its kind's figure is over it (under nothing: turned over)
+const LIST = [
+  ['storm0', -92, 36, -1.4, 43, 0.3], ['storm1', 78, 48, -1.4, 43, -0.75],
+  ['mother0', -140, 31, -1.3, 31, 0.3],
+  ['lens0', 42, 19, 2.5, 9, 0.2], ['lens1', 178, 24, 2.6, 11, 0.4], ['lens2', 118, 21, 2.7, 9.5, -0.6], ['lens3', -42, 27, 2.3, 11, 0.8],
+  ['wave0', -11, 16, 1.7, 10.5, 0.3], ['wave0', 146, 14.5, 2.0, 9.5, -0.6],
+  ['roll0', -128, 12, 0.10, 13, 0.15], ['roll0', -138, 16.5, 0.05, 16, -0.3], ['roll0', -122, 23, 0.0, 20, 0.45], ['roll0', 62, 14, 0.1, 14, -0.65], ['roll0', 55, 20, 0.0, 19, 0.8],
+  ...[[84, 12.5, 3.4], [97, 11, 3.8], [106, 14, 3.0], [115, 11.8, 3.5], [91, 17, 3.6], [-62, 12, 3.5], [-71, 14.5, 3.8], [-54, 16, 3.3], [-79, 11.4, 3.0]].map((v, i) => [`jelly${i % 2}`, v[0], v[1], 3.1 + 0.3 * (i % 3), v[2], (i % 4 > 1 ? -1 : 1) * (0.1 + 0.09 * i)]),
+  ['mares0', 62, 31, 6.4, 22, 0.2], ['mares0', -78, 35, 6.6, 24, -0.4], ['mares1', 25, 29, 7.8, 19, 0.6], ['mares0', 168, 30, 6.4, 21, 0.75], ['mares1', -165, 36, 7.4, 24, -0.9],
+  ['nacre0', 34, 66, 15, 52, 0.15], ['nacre0', -38, 56, 15, 44, -0.35], ['nacre0', 88, 74, 15.5, 54, -0.55], ['nacre0', -104, 66, 15.5, 46, 0.75],
+];
+
+const VERT = /* glsl */ `
+attribute vec4 aPlace;      // where it stands (x, z from where the page began, m), its foot over the ground (m), its kind + its own number
+attribute vec4 aSize;       // its width and height (m), how near it may come and how far go (m)
+attribute vec4 aCell;       // its cell in the picture (left, top, width, height; a width under nothing: turned over)
+uniform float uTime, uGround, uIn;
+uniform vec2 uFrom;
+uniform vec3 uSun;
+uniform vec4 uKind[8];      // how much of each kind, how frayed, how fine that is, mother of pearl
+uniform vec2 uGo[8];        // how far it goes to and fro, how much light it gives back
+varying vec2 vUv, vIn;
+varying vec4 vShow;         // how much of it shows, its number, how frayed, mother of pearl
+varying vec2 vFine;         // how fine it is frayed, its light
+varying vec3 vW, vDir, vSide;
+void main() {
+  int kind = int(aPlace.w); float own = fract(aPlace.w);
+  vec4 K = uKind[kind];
+  vec2 rel = aPlace.xy + uFrom - cameraPosition.xz + vec2(0.95, 0.31) * uGo[kind].x * sin(uTime * 0.004 + own * 40.0);
+  float far2 = dot(rel, rel), way = sqrt(far2);
+  float show = uIn * smoothstep(own - 0.08, own + 0.08, K.x) * smoothstep(aSize.z, aSize.z * 1.35, way) * (1.0 - smoothstep(aSize.w * 0.85, aSize.w, way));
+  vShow = vec4(show, own, K.y, K.w); vFine = vec2(K.z, uGo[kind].y);
+  if (show <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float y = uGround + aPlace.z - cameraPosition.y - far2 / 1.2742e7;       // (the earth is round: 12742 km across)
+  vec3 c = vec3(rel.x, y + aSize.y * 0.5, rel.y), dir = normalize(c), right = normalize(vec3(-dir.z, 0.0, dir.x)), up = cross(right, dir);
+  float turned = sign(aCell.z);
+  vUv = vec2(aCell.x + abs(aCell.z) * (0.5 + turned * position.x), aCell.y + aCell.w * (0.5 - position.y));
+  vIn = position.xy * vec2(1.0, aSize.y / aSize.x);
+  vec3 s = vec3(dot(uSun, right) * turned, dot(uSun, up), dot(uSun, dir));
+  vW = s * s; vSide = step(vec3(0.0), s);
+  float z2 = vW.z * vW.z; if (s.z > 0.0) vW.z *= mix(0.10, 0.60, z2 * z2);
+  vec3 p = c + right * position.x * aSize.x + up * position.y * aSize.y;
+  vDir = p;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
+  gl_Position.z = gl_Position.w;
+}`;
+
+const FRAG = /* glsl */ `
+uniform sampler2D tA, tB, tC;      // as realclouds.js has them
+uniform vec3 uSun;
+uniform float uAmber, uTime;
+varying vec2 vUv, vIn;
+varying vec4 vShow;
+varying vec2 vFine;
+varying vec3 vW, vDir, vSide;
+${SKY_TONE}
+${CLOUD_ART}
+void main() {
+  vec2 a = texture2D(tA, vUv).rg;
+  float thick = a.x, torn = 0.5;
+  if (vShow.z > 0.0) {
+    vec2 p = abs(fract(vIn * vFine.x * vec2(1.3, 1.6) + vShow.y * 5.0) * 2.0 - 1.0) * 0.94 + 0.03, q = abs(fract(vIn * vFine.x * vec2(5.3, 6.8) + vShow.y * 11.0) * 2.0 - 1.0) * 0.94 + 0.03;
+    torn = texture2D(tA, vec2(0.25 * floor(fract(vShow.y * 7.0) * 4.0) + 0.25 * p.x, 0.875 + 0.125 * p.y)).r;
+    float tuft = texture2D(tA, vec2(0.25 * floor(fract(vShow.y * 13.0) * 4.0) + 0.25 * q.x, 0.875 + 0.125 * q.y)).r, thin = (1.0 - a.x) * vShow.z;
+    a.x = clamp(a.x - (0.62 - 0.75 * torn) * thin - (0.55 - 1.1 * tuft) * thin * smoothstep(0.02, 0.4, a.x), 0.0, 1.0);
+  }
+  float gone = 0.45 * (1.0 - vShow.x), cover = clamp((a.x - gone) / (1.0 - gone), 0.0, 1.0) * vShow.x;
+  if (cover < 0.004) discard;
+  vec2 b = texture2D(tB, vUv).rg, e = texture2D(tC, vUv).rg;
+  a *= a; b *= b; e *= e;
+  float way = length(vDir); vec3 dir = vDir / way;
+  float mu = max(dot(dir, uSun), 0.0), over = a.y * 1.2, right = b.x * 1.2, left = b.y * 1.2, front = e.x, back = e.y * (1.1 + 1.9 * torn);
+  float sun = vW.x * mix(left, right, vSide.x) + vW.y * mix(0.15 * front, over, vSide.y) + vW.z * mix(front, back, vSide.z);
+  float f = mu * mu * mu * mu; f *= f;
+  sun *= 1.0 + 0.25 * f * (1.0 - a.x);
+  float side = (right + left + front) * 0.3333;
+  vec3 c = T_cSun * mix(vec3(1.0), vec3(1.0, 0.947, 0.787), uAmber * T_fxB.x) * sun + T_cOver * over + T_cSide * side + T_cBase;
+  // (a thread or an edge is light all through: little stands before it, and its neighbours shine into it)
+  c = pow(1.0 - exp(-1.15 * vFine.y * (1.0 + 0.7 * (1.0 - thick)) * c), vec3(0.4545));
+  // (mother of pearl: which colour a thin cloud of even crystals throws on goes by how thick it is there)
+  if (vShow.w > 0.0) {
+    vec3 bow = 0.5 + 0.5 * cos(6.2832 * (1.25 * thick + 0.6 * vIn.y + vec3(0.02, 0.36, 0.64)));
+    c = mix(c, max(c.r, max(c.g, c.b)) * (0.64 + 0.42 * bow), 0.80 * vShow.w);
+  } else c = cloudArt(c, a.x, mu);
+  // (the air between, thinner the higher the cloud stands over it: a storm's foot is lost in the haze where its anvil is clear)
+  float k = max(vDir.y, 60.0) / 2600.0, air = 1.0 - exp(-way * (1.0 - exp(-k)) / k / 45000.0);
+  c = mix(c, skyTone(dir, uSun, uAmber), max(0.12 + 0.16 * vW.z / (0.2 + vW.z), air));
+  gl_FragColor = vec4(c * cover, cover);
+}`;
+
+export function createGreatClouds(scene) {
+  const sun = sunDirection(), az = Math.atan2(sun.x, -sun.z), list = LIST.map(([cell, off, km, foot, wide, own]) => {
+    const a = az + off * Math.PI / 180, kind = KINDS.indexOf(cell.slice(0, -1));
+    return { cell, kind, km, x: Math.sin(a) * km * 1000, z: -Math.cos(a) * km * 1000, foot: foot * 1000, w: wide * 1000, own: Math.abs(own), turn: own < 0 ? -1 : 1 };
+  }).sort((a, b) => b.km - a.km), N = list.length;
+  const place = new Float32Array(N * 4), size = new Float32Array(N * 4), cell = new Float32Array(N * 4), kinds = new Float32Array(32);
+  HOW.forEach((h, i) => kinds.set([0, h[0], h[1], h[2]], i * 4));
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const A = [place, size, cell].map((v, i) => { const at = new THREE.InstancedBufferAttribute(v, 4); g.setAttribute(['aPlace', 'aSize', 'aCell'][i], at); return at; });
+  g.instanceCount = N;
+  const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sun }, uTime: { value: 0 }, uGround: { value: 0 }, uIn: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uKind: { value: kinds }, uGo: { value: new Float32Array(HOW.flatMap((h) => [h[3], h[4]])) }, uAmber: { value: 0.35 }, uTone: TONES };
+  const mat = new THREE.ShaderMaterial({ name: 'great clouds', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = 'great clouds';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -101;                    // (behind the heaped clouds, over the sky)
+  mesh.visible = false;
+  mesh.userData.noOcc = true;
+  haze.inAside(mesh, true);
+  scene.add(mesh);
+  let there = false, stood = false, was = 0;
+  return {
+    mesh, uniforms: U, count: N,
+    get: (i) => kinds[i * 4], put(i, v) { kinds[i * 4] = Math.min(1, Math.max(0, v)); },
+    // (the pictures are in: info says where each stands in them)
+    ready(info) {
+      list.forEach((o, i) => {
+        const c = info.cells[o.cell], S = info.size, h = o.w * c[3] / c[2] * (HOW[o.kind][5] || 1);
+        place.set([o.x, o.z, o.foot, o.kind + o.own], i * 4); size.set([o.w, h, o.km * 450, o.km * 1700], i * 4);
+        cell.set([c[0] / S, c[1] / S, o.turn * c[2] / S, c[3] / S], i * 4);
+      });
+      for (const at of A) at.needsUpdate = true;
+      there = true;
+    },
+    update(camera, elapsed, world) {
+      let some = false; for (let i = 0; i < 8; i++) if (kinds[i * 4] > 0.02) some = true;
+      mesh.visible = there && some;
+      const c = camera.position, dt = Math.min(0.1, Math.max(0, elapsed - was)); was = elapsed;
+      if (!mesh.visible) return;
+      // (they stand round where the page began: the city's middle, or near it)
+      if (!stood && world?.ready?.(c.x, c.z)) { const h = world.heightAt(c.x, c.z); if (Number.isFinite(h)) { stood = true; U.uGround.value = h; U.uFrom.value.set(c.x, c.z); } }
+      if (stood && U.uIn.value < 1) U.uIn.value = Math.min(1, U.uIn.value + dt / 5);      // (they come in over five seconds)
+      U.uTime.value = elapsed % 40000;
+    },
+  };
+}

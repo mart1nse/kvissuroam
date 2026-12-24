@@ -190,7 +190,7 @@ async function drivenLap({ port = 5198, q = 'rapla=1&city=rapla', route = '', se
       const passes = window.__pass2 != null ? [msOf(__fr.slice(0, __pass2)), msOf(__fr.slice(__pass2))] : null;
       return { passes, frames: __n, log: __log, ms: { p50: +q(0.5).toFixed(2), p95: +q(0.95).toFixed(2), p99: +q(0.99).toFixed(2), max: +(fr[fr.length - 1] || 0).toFixed(1), over8: fr.filter((x) => x > 8).length, over16: fr.filter((x) => x > 16.7).length, over33: fr.filter((x) => x > 33).length }, worst,
         stat: __stat, programs: g.renderer.info.programs.length, level: g.gfx?.level, hitches: (() => { try { return g.hitches?.line?.() || g.hitches?.text?.() || null; } catch { return null; } })(),
-        drift: document.querySelector('#lapdrift')?.textContent || null, weigh: [...window.__weigh].map(([k, e]) => [k, +(e[0] / Math.max(1, window.__weighN)).toFixed(2), +(e[1] / Math.max(1, window.__weighN)).toFixed(1)]).sort((a, b) => b[1] - a[1]), heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1e6).toFixed(0) : null };
+        drift: document.querySelector('#lap .ld .s')?.textContent || null, weigh: [...window.__weigh].map(([k, e]) => [k, +(e[0] / Math.max(1, window.__weighN)).toFixed(2), +(e[1] / Math.max(1, window.__weighN)).toFixed(1)]).sort((a, b) => b[1] - a[1]), heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1e6).toFixed(0) : null };
     });
     // ---- the processor's profile: self time by function
     const nodes = new Map(profile.nodes.map((n) => [n.id, n])), self = new Map();

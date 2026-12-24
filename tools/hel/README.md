@@ -37,3 +37,13 @@ After ANY new bake of squares (3): 5 to 8 again for them, as the bake writes the
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.
+
+## Landmarks in Blender (`blender/*.py`)
+
+One recipe a place, on `blender/hel.py` (the site, its frame, steps, granite walls, railings) and, for the Empire style houses of the centre, `blender/palace.py`
+(`palace(...)` a front by its sections, `portico(...)`, `storey(...)` a row of windows). Measured on the 2008 laser scan and the city's own outlines;
+street photographs are looked at only. `<Blender python> tools/hel/blender/<name>.py` (some 10 s) writes `public/data/hel/bake/<name>.bin`, the place's line
+in `src/world/hel/remaster.json` (the map's houses it takes the place of) and in `plan.json` (floors, walls and posts a car meets there, and `bare`, the map's
+walls a front stands before); run them one after another, they write the same two lists. `src/world/hel/marks.js` lays all of them, so a new place is
+a recipe and nothing in the game. After one: `node tools/hel/marks-test.mjs only=...` (its drives are a list at the top) and `node tools/hel/shots.mjs <dir>
+name:ex,up,ez,tx,ty,tz`. A house that needs no recipe of its own but looks wrong is a line in `looks.txt`.

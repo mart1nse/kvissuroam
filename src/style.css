@@ -630,50 +630,50 @@ body.touch #kofipanel .head :is(a, .x) { width: 3em; height: 3em; }
 /* (19 Dec 2026, of four drafts: "the layout and details of D, but move to the right and add back the background pill. also
    change the yellow/red color of the two texts"): the score in the lap record banner's letters (white, a hot pink step,
    a pink halo), DRIFT and the combo cyan, the combo as a line filling to ×5, the angle and the slide's own points under it */
-#lap .ld { position: relative; display: flex; flex-direction: column; align-items: center; color: #fff; font: 400 clamp(11px, 1.4vw, 14px) 'Russo One', var(--font); white-space: nowrap; margin-top: 2px; font-variant-numeric: tabular-nums; }
-#lap .ld.hidden { display: none; }
-#lap .ld .l1 { display: flex; align-items: center; justify-content: center; gap: .45em; }
-#lap .ld .t { letter-spacing: .24em; color: var(--cyan); text-shadow: 2px 2px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
-#lap .ld .s { font-size: 2.2em; font-weight: 400; line-height: 1; color: #fff; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
-#lap .ld.on .s { text-shadow: .05em .05em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, 1), 0 0 .6em rgba(255, 43, 214, .5); }
-#lap .ld .x { display: inline-block; font-size: 1.4em; color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 .4em rgba(47, 243, 255, .9); }
-#lap .ld .x.max { text-shadow: 2px 2px 0 var(--hot), 0 0 .4em rgba(255, 43, 214, 1); }
-#lap .ld.lost .x { opacity: .5; }
-#lap .ld .m { position: absolute; left: 1em; right: 1em; bottom: .3em; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; }
-#lap .ld .m i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--violet), var(--cyan)); box-shadow: 0 0 8px var(--cyan); transform: scaleX(0); transform-origin: 0 50%; transition: transform .12s linear; }
-#lap .ld .sub { display: flex; gap: .7em; margin-top: .25em; font-size: .8em; letter-spacing: .1em; color: #ffb3ec; text-shadow: 1px 1px 0 var(--ink), 0 0 8px rgba(255, 95, 162, .6); }
-#lap .ld.lost .cw { opacity: .5; }
+:is(#lap, #rxlap) .ld { position: relative; display: flex; flex-direction: column; align-items: center; color: #fff; font: 400 clamp(11px, 1.4vw, 14px) 'Russo One', var(--font); white-space: nowrap; margin-top: 2px; font-variant-numeric: tabular-nums; }
+:is(#lap, #rxlap) .ld.hidden { display: none; }
+:is(#lap, #rxlap) .ld .l1 { display: flex; align-items: center; justify-content: center; gap: .45em; }
+:is(#lap, #rxlap) .ld .t { letter-spacing: .24em; color: var(--cyan); text-shadow: 2px 2px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
+:is(#lap, #rxlap) .ld .s { font-size: 2.2em; font-weight: 400; line-height: 1; color: #fff; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
+:is(#lap, #rxlap) .ld.on .s { text-shadow: .05em .05em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, 1), 0 0 .6em rgba(255, 43, 214, .5); }
+:is(#lap, #rxlap) .ld .x { display: inline-block; font-size: 1.4em; color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 .4em rgba(47, 243, 255, .9); }
+:is(#lap, #rxlap) .ld .x.max { text-shadow: 2px 2px 0 var(--hot), 0 0 .4em rgba(255, 43, 214, 1); }
+:is(#lap, #rxlap) .ld.lost .x { opacity: .5; }
+:is(#lap, #rxlap) .ld .m { position: absolute; left: 1em; right: 1em; bottom: .3em; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+:is(#lap, #rxlap) .ld .m i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--violet), var(--cyan)); box-shadow: 0 0 8px var(--cyan); transform: scaleX(0); transform-origin: 0 50%; transition: transform .12s linear; }
+:is(#lap, #rxlap) .ld .sub { display: flex; gap: .7em; margin-top: .25em; font-size: .8em; letter-spacing: .1em; color: #ffb3ec; text-shadow: 1px 1px 0 var(--ink), 0 0 8px rgba(255, 95, 162, .6); }
+:is(#lap, #rxlap) .ld.lost .cw { opacity: .5; }
 /* (Martin, an hour on: "narrow the drift pill a bit. rearrange the texts on two rows so that they take least amount of
    width. also start increasing the width based on how wide the drift value is": the score and the combo, under them
    DRIFT, the angle and the slide's points, the combo's line along the pill's foot; no fixed width, so it grows by digit) */
 /* (19 Dec 2026, how a scored slide shows: "lets to 1-4 and 6-7"; src/race/race.js driftShow) 2: while a slide scores a
    cyan edge breathes round the pill (its own layer's opacity, the browser's compositor), quicker with each whole combo;
    grey glass while nothing scores. 3: the combo's line drains pink over the grace second. 4: the angle's arc. */
-#lap .ld::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+:is(#lap, #rxlap) .ld::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
   box-shadow: inset 0 0 0 1.5px rgba(47, 243, 255, .9), 0 0 14px rgba(47, 243, 255, .55); transition: opacity .3s; }
-#lap .ld.on::before { animation: dbreath 1.1s ease-in-out infinite alternate; }
-#lap .ld[data-b="2"]::before { animation-duration: .85s; }
-#lap .ld[data-b="3"]::before { animation-duration: .65s; }
-#lap .ld[data-b="4"]::before { animation-duration: .5s; }
-#lap .ld[data-b="5"]::before { animation-duration: .38s; box-shadow: inset 0 0 0 1.5px rgba(255, 43, 214, .95), 0 0 16px rgba(255, 43, 214, .6); }
+:is(#lap, #rxlap) .ld.on::before { animation: dbreath 1.1s ease-in-out infinite alternate; }
+:is(#lap, #rxlap) .ld[data-b="2"]::before { animation-duration: .85s; }
+:is(#lap, #rxlap) .ld[data-b="3"]::before { animation-duration: .65s; }
+:is(#lap, #rxlap) .ld[data-b="4"]::before { animation-duration: .5s; }
+:is(#lap, #rxlap) .ld[data-b="5"]::before { animation-duration: .38s; box-shadow: inset 0 0 0 1.5px rgba(255, 43, 214, .95), 0 0 16px rgba(255, 43, 214, .6); }
 @keyframes dbreath { from { opacity: .35; } to { opacity: 1; } }
-body:not(.touch) #lap .ld:not(.on) { background: rgba(60, 52, 80, .42); }
-body:not(.touch) #lap .ld:not(.on) .s { opacity: .78; }
-#lap .ld.drain .m i { background: linear-gradient(90deg, var(--hot), var(--pink)); box-shadow: 0 0 8px var(--hot); transition: transform .1s linear; }
-#lap .ld .s.pop { animation: spop .3s ease-out; }
+body:not(.touch) :is(#lap, #rxlap) .ld:not(.on) { background: rgba(60, 52, 80, .42); }
+body:not(.touch) :is(#lap, #rxlap) .ld:not(.on) .s { opacity: .78; }
+:is(#lap, #rxlap) .ld.drain .m i { background: linear-gradient(90deg, var(--hot), var(--pink)); box-shadow: 0 0 8px var(--hot); transition: transform .1s linear; }
+:is(#lap, #rxlap) .ld .s.pop { animation: spop .3s ease-out; }
 @keyframes spop { 40% { transform: scale(1.1); } }
-#lap .ld .s { display: inline-block; }
-#lap .ld .a { display: inline-flex; align-items: center; gap: .3em; }
-#lap .ld .a em { font-style: normal; }
-#lap .ld .arc { width: 2.1em; height: 1.15em; overflow: visible; }
-#lap .ld .arc path { fill: none; stroke-width: 3.2; stroke-linecap: round; }
-#lap .ld .arc .bg { stroke: rgba(255, 255, 255, .22); }
-#lap .ld .arc .band { stroke: rgba(47, 243, 255, .55); }
-#lap .ld .arc .nd { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; transform-box: view-box; transform-origin: 20px 20px; transform: rotate(-90deg); transition: transform .1s linear; }
-#lap .ld .arc.in .nd { stroke: var(--cyan); filter: drop-shadow(0 0 2px var(--cyan)); }
-#lap .ld .arc.in .band { stroke: var(--cyan); }
-#lap .ld .arc.over .nd { stroke: #ff4d6d; }
-body.touch #lap .ld .arc { display: none; }
+:is(#lap, #rxlap) .ld .s { display: inline-block; }
+:is(#lap, #rxlap) .ld .a { display: inline-flex; align-items: center; gap: .3em; }
+:is(#lap, #rxlap) .ld .a em { font-style: normal; }
+:is(#lap, #rxlap) .ld .arc { width: 2.1em; height: 1.15em; overflow: visible; }
+:is(#lap, #rxlap) .ld .arc path { fill: none; stroke-width: 3.2; stroke-linecap: round; }
+:is(#lap, #rxlap) .ld .arc .bg { stroke: rgba(255, 255, 255, .22); }
+:is(#lap, #rxlap) .ld .arc .band { stroke: rgba(47, 243, 255, .55); }
+:is(#lap, #rxlap) .ld .arc .nd { stroke: #fff; stroke-width: 2.4; stroke-linecap: round; transform-box: view-box; transform-origin: 20px 20px; transform: rotate(-90deg); transition: transform .1s linear; }
+:is(#lap, #rxlap) .ld .arc.in .nd { stroke: var(--cyan); filter: drop-shadow(0 0 2px var(--cyan)); }
+:is(#lap, #rxlap) .ld .arc.in .band { stroke: var(--cyan); }
+:is(#lap, #rxlap) .ld .arc.over .nd { stroke: #ff4d6d; }
+body.touch :is(#lap, #rxlap) .ld .arc { display: none; }
 /* 1: the slide's own points at the bottom's middle, where a race's gap to the car behind stands (#rbehind) */
 #dslide { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; pointer-events: none;
   display: flex; align-items: baseline; gap: .35em; font-family: 'Russo One', var(--font); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -694,44 +694,44 @@ body.racelist #dslide { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56
 /* a standout moment of a slide flying up to the pill (src/race/race.js flyUp) and the combo's small nod as it lands */
 .dfly { position: fixed; z-index: 4; pointer-events: none; font: 400 19px 'Russo One', var(--font); letter-spacing: .04em; color: #fff; text-shadow: 2px 2px 0 #1fb8d6, 0 0 10px rgba(47, 243, 255, .8), 0 0 4px rgba(18, 6, 43, .7); will-change: transform, opacity; white-space: nowrap; }
 body.touch .dfly { font-size: 14px; }
-#lap .ld .x.pop { animation: dpop .32s ease-out; }
+:is(#lap, #rxlap) .ld .x.pop { animation: dpop .32s ease-out; }
 @keyframes dpop { 40% { transform: scale(1.18); } }
 /* (a computer: its own pill right of the box, under the row of round buttons, which starts where the box ends on all but
    very wide windows; in the box under 1280) */
 @media (min-width: 1280px) {
-  body:not(.touch) #lap .ld { position: absolute; left: calc(100% + 10px); top: 64px; margin: 0; padding: .45em 1em .75em; border-radius: 20px; background: rgba(18, 6, 43, .6); font-size: clamp(12px, 1vw, 16px); }
-  body:not(.touch) #lap .ld .x { min-width: 2.1em; text-align: left; }
+  body:not(.touch) :is(#lap, #rxlap) .ld { position: absolute; left: calc(100% + 10px); top: 64px; margin: 0; padding: .45em 1em .75em; border-radius: 20px; background: rgba(18, 6, 43, .6); font-size: clamp(12px, 1vw, 16px); }
+  body:not(.touch) :is(#lap, #rxlap) .ld .x { min-width: 2.1em; text-align: left; }
 }
 /* (under 1600 px the track and city buttons reach in beside the box: there the pill hangs under the box, as the draft had it) */
-@media (min-width: 1280px) and (max-width: 1599px) { body:not(.touch) #lap .ld { left: 50%; top: calc(100% + 8px); transform: translateX(-50%); } }
-@media (min-width: 2000px) { body:not(.touch) #lap .ld { top: 0; } }
+@media (min-width: 1280px) and (max-width: 1599px) { body:not(.touch) :is(#lap, #rxlap) .ld { left: 50%; top: calc(100% + 8px); transform: translateX(-50%); } }
+@media (min-width: 2000px) { body:not(.touch) :is(#lap, #rxlap) .ld { top: 0; } }
 /* (a phone: one line under the best as before, the line and the slide's points left out) */
-body.touch #lap .ld { flex-direction: row; justify-content: center; align-items: center; gap: .6em; font-size: 11px; }
-body.touch #lap .ld :is(.l1, .sub) { display: contents; }
-body.touch #lap .ld .t { order: -1; font-size: .8em; }
-body.touch #lap .ld .s { font-size: 1.6em; }
-body.touch #lap .ld .x { font-size: 1.1em; }
-body.touch #lap .ld .m, body.touch #lap .ld .cw { display: none; }
-body.touch #lap .ld .sub { margin: 0; }
-body.touch #lap .ld .t { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .6); }
-body.touch #lap .ld .x { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .9); }
+body.touch :is(#lap, #rxlap) .ld { flex-direction: row; justify-content: center; align-items: center; gap: .6em; font-size: 11px; }
+body.touch :is(#lap, #rxlap) .ld :is(.l1, .sub) { display: contents; }
+body.touch :is(#lap, #rxlap) .ld .t { order: -1; font-size: .8em; }
+body.touch :is(#lap, #rxlap) .ld .s { font-size: 1.6em; }
+body.touch :is(#lap, #rxlap) .ld .x { font-size: 1.1em; }
+body.touch :is(#lap, #rxlap) .ld .m, body.touch :is(#lap, #rxlap) .ld .cw { display: none; }
+body.touch :is(#lap, #rxlap) .ld .sub { margin: 0; }
+body.touch :is(#lap, #rxlap) .ld .t { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .6); }
+body.touch :is(#lap, #rxlap) .ld .x { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(47, 243, 255, .9); }
 /* (the lap's drift in the pill's colours, Martin 19 Dec 2026: "drift summary after lap ends and drift results everywhere are
    the yellow text currently, change the color palette of it": DRIFT cyan, the points white with the hot pink edge) */
 /* (Rapla: the drift record and your best drift under the lap's times, in the pill's colours) */
-#lap .ldr { display: flex; gap: 12px; justify-content: center; align-items: baseline; margin-top: 3px; font-size: 12px; white-space: nowrap; }
-#lap .ldr.hidden { display: none; }
-#lap .ldr em { font-style: normal; font-size: 8px; letter-spacing: .2em; color: var(--cyan); margin-right: 4px; }
-#lap .ldr b { font-weight: 800; color: #fff; text-shadow: 1px 1px 0 var(--hot), 0 0 6px rgba(255, 43, 214, .55); }
-#lap .ldr small { font-size: .85em; margin-left: 4px; opacity: .8; }
-body.touch #lap .ldr { display: none; }
+:is(#lap, #rxlap) .ldr { display: flex; gap: 12px; justify-content: center; align-items: baseline; margin-top: 3px; font-size: 12px; white-space: nowrap; }
+:is(#lap, #rxlap) .ldr.hidden { display: none; }
+:is(#lap, #rxlap) .ldr em { font-style: normal; font-size: 8px; letter-spacing: .2em; color: var(--cyan); margin-right: 4px; }
+:is(#lap, #rxlap) .ldr b { font-weight: 800; color: #fff; text-shadow: 1px 1px 0 var(--hot), 0 0 6px rgba(255, 43, 214, .55); }
+:is(#lap, #rxlap) .ldr small { font-size: .85em; margin-left: 4px; opacity: .8; }
+body.touch :is(#lap, #rxlap) .ldr { display: none; }
 /* (the lap's end with its drift: two rows, the time over the drift, Martin 19 Dec 2026: "over lapping texts at lap end") */
-#hud #lapsplit.two { flex-direction: column; align-items: center; gap: 0; border-radius: 24px; }
-#lapsplit.two .r { display: flex; align-items: baseline; column-gap: 10px; line-height: 1.1; }
-body:not(.touch) #lapsplit.two .r { column-gap: 14px; }
-#lapsplit.two .r + .r { margin-top: 2px; }
-#lapsplit.two span.dr { margin-left: 0; }
-#lapsplit span.dr { margin-left: 8px; color: var(--cyan); letter-spacing: .2em; text-shadow: 1px 1px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
-#lapsplit b.dr { color: #fff; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); }
+#hud :is(#lapsplit, #rxsplit).two { flex-direction: column; align-items: center; gap: 0; border-radius: 24px; }
+:is(#lapsplit, #rxsplit).two .r { display: flex; align-items: baseline; column-gap: 10px; line-height: 1.1; }
+body:not(.touch) :is(#lapsplit, #rxsplit).two .r { column-gap: 14px; }
+:is(#lapsplit, #rxsplit).two .r + .r { margin-top: 2px; }
+:is(#lapsplit, #rxsplit).two span.dr { margin-left: 0; }
+:is(#lapsplit, #rxsplit) span.dr { margin-left: 8px; color: var(--cyan); letter-spacing: .2em; text-shadow: 1px 1px 0 var(--violet), 0 0 8px rgba(47, 243, 255, .5); }
+:is(#lapsplit, #rxsplit) b.dr { color: #fff; text-shadow: .06em .06em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); }
 :is(#lap, #stage, #drag, #velo, #rxlap) small { font-size: .8em; color: #fff; opacity: .85; margin-left: 4px; letter-spacing: .04em; }
 :is(#lap, #stage, #drag, #velo, #rxlap) ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 8px; justify-content: center; font-size: 10px; opacity: .85; }
 :is(#lap, #stage, #drag, #velo, #rxlap) ol li span { display: none; }

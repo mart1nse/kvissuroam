@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { nearby, haze } from '../still.js';
-import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
+import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, VANTAA, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
@@ -60,7 +60,7 @@ const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], op
       : RAPLA && RICH_LOOK ? spots('rapla')
         // (Hämeenlinna's Ahvenisto circuit in its pine wood: the realism run of 21 Dec 2026)
         : HML && RICH_LOOK ? [{ name: 'ahvenisto', laps: [AHVENISTO.pts], openNear: 30 }] : [];
-export const TRACK_WOODS = AREAS.length > 0 && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
+export const TRACK_WOODS = (AREAS.length > 0 || (VANTAA && RICH_LOOK)) && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -69,8 +69,8 @@ export async function loadTrackWoods(DATA, { phone = false, tight = false } = {}
   if (!TRACK_WOODS) return null;
   const fin = parts.hameenlinna;               // (src/world/hml/plants.js, on Hämeenlinna's pages alone)
   const [list, driven, pictures] = await Promise.all([
-    // (Tapa's autocross track on a Tallinn page that has the town: src/cities/tapa.js)
-    Promise.all([...AREAS, ...(parts.tapa.TAPA_FLOOR ? [parts.tapa.TAPA_FLOOR] : [])].map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
+    // (Tapa's autocross track on a Tallinn page that has the town: src/cities/tapa.js; Vantaa's kart track on Helsinki's)
+    Promise.all([...AREAS, ...(parts.tapa.TAPA_FLOOR ? [parts.tapa.TAPA_FLOOR] : []), ...(VANTAA ? [parts.helsinki.VANTAA_FLOOR] : [])].map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
     DRIVEN ? loadDriven(DATA).catch((err) => { console.warn('driven squares', err); return null; }) : null,
     // (Ahvenisto's plants' own pictures; a tight phone has no plants)
     fin.FIN_PLANTS && !tight ? fin.loadPlantPictures(DATA, phone) : null,

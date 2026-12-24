@@ -17,7 +17,7 @@ import THUNDER from '../../race/thunder.json';
 import { askBake, bakedBytes, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
-import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, RED, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
+import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
@@ -71,8 +71,14 @@ function roadOf(vectors) {
   const grown = (side) => EDGE[side].map((q, i) => { const [ox, oz] = EDGE[-side][i], dx = q[0] - ox, dz = q[1] - oz, l = Math.sqrt(dx * dx + dz * dz); return [q[0] + dx / l * 0.7, q[1] + dz / l * 0.7]; });
   const outer = grown(1), hole = grown(-1).reverse();                       // (the other way round: a hole to either way of filling)
   (vectors.overPaint ||= []).push({ outer, holes: [hole], cover: '#f00' });
-  (vectors.toneOver ||= []).push({ outer, holes: [hole], tone: 'rgb(170,133,0)' });
-  for (const [a, b, k0, k1] of RED) { const l = [], r = []; for (let s = a; s <= b; s += 2) { l.push(cross(s, k0)); r.push(cross(s, k1)); } vectors.toneOver.push({ outer: [...l, ...r.reverse()], tone: 'rgb(150,178,0)' }); }
+  const tones = (vectors.toneOver ||= []);
+  tones.push({ outer, holes: [hole], tone: 'rgb(170,133,44)' });
+  for (const [a, b, k0, k1, r, g, fine] of TARMAC) {
+    const l = [], w = [];
+    for (let s = a; s < b + 2; s += 2) { const q = Math.min(s, b); l.push(cross(q, k0)); w.push(cross(q, k1)); }
+    tones.push({ outer: [...l, ...w.reverse()], tone: `rgb(${r},${g},${fine})` });
+  }
+  for (const [st, k, m, r] of ROUND) { const [x, z] = cross(st, k); tones.push({ outer: Array.from({ length: 14 }, (_, i) => [x + m * Math.cos(i * 0.4488), z + m * Math.sin(i * 0.4488)]), tone: `rgb(${r},128,68)` }); }
   const was = vectors.markSkip;
   vectors.markSkip = (x, z, level) => (level !== 1 && x > X0 && x < X1 && z > Z0 && z < Z1 && find(x, z).out < 0.7) || (was ? was(x, z, level) : false);
   vectors.markSkip.baked = true;                                              // (the squares' own lines too: roads.js)

@@ -8,6 +8,4 @@ export { createClearShade } from '../world/rpl/clearshade.js';
 export { FIN_PLANTS, BERRY_UV, loadPlantPictures, finPlants } from '../world/hml/plants.js';
 export { inLane, LANE_OFF } from '../race/ahvdrift.js';
 export { stadiumLock } from '../race/ahvlock.js';
-export { createNewSky, skyPick, createSkyPill, createRealSky, hazeBySun, HAZE_MEAN } from '../sky/index.js';
 export const SKY_FIRST = 'AURORA';      // (the sky its pages open with, src/sky/styles.js; Martin, 24 Dec 2026: "for ahjvenisto lets go for aurora default on now")
-export { loadTrees, createNewTrees } from '../trees/index.js';

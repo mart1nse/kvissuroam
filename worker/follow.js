@@ -27,6 +27,8 @@ import AHVENISTO_LAP from '../src/race/ahvenisto.json';
 import AHVENISTO_PACE from './pace-ahvenisto.json';
 import THUNDER_LAP from '../src/race/thunder.json';
 import THUNDER_PACE from './pace-thunder.json';
+import BIKERNIEKI_LAP from '../src/race/bikernieki.json';
+import BIKERNIEKI_PACE from './pace-bikernieki.json';
 import { lapGates, throughGate } from '../src/race/lapgates.js';
 import { audruCuts } from '../src/race/audrucuts.js';
 import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
@@ -216,7 +218,7 @@ export function makeCourse(LAP, PACE) {
 }
 export const TOOME = makeCourse(LAP, PACE);
 export const { LAP_GATES, PASS, PT, newFollow, finishInGap, follow } = TOOME;
-let pirita = null, audru = null, rapla = null, ahvenisto = null, thunder = null;
+let pirita = null, audru = null, rapla = null, ahvenisto = null, thunder = null, bikernieki = null;
 // (made when Tallinn's lobby first wakes: Tartu's never pays for it)
 // (Pärnu's lobby: the Audru circuit, Martin 5 Dec 2026)
 // The Audru circuit's races charge its corner cuts as its timed laps do (src/race/audrucuts.js; Martin 9 Dec 2026, on the
@@ -254,7 +256,9 @@ export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(P
   // (Hämeenlinna's room: the Ahvenisto circuit, behind ?fin=1 since 20 Dec 2026)
   : city === 'hameenlinna' ? (ahvenisto ||= ahvCourse())
   // (Helsinki's room: the Thunder street circuit, behind the same key since 24 Dec 2026)
-  : city === 'helsinki' ? (thunder ||= thunderCourse()) : TOOME);
+  : city === 'helsinki' ? (thunder ||= thunderCourse())
+  // (Riga's room: the Biķernieki circuit, behind ?riga=1 since 24 Dec 2026)
+  : city === 'riga' ? (bikernieki ||= makeCourse(BIKERNIEKI_LAP, BIKERNIEKI_PACE)) : TOOME);
 
 // A page's stamp is taken a few ms after the moment its position is of (27 Nov 2026: the car check refused 142 of 958
 // race finishes in three days, 15 in 100, whole races at once, where the record drives of the same cars read nothing).

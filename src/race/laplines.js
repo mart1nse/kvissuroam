@@ -70,8 +70,10 @@ export const RAPLA_HOUR = 120;
 export const LINE_HML = true;
 // Helsinki's circuits the same (behind ?fin=1 too, 24 Dec 2026)
 export const LINE_HEL = true;
+// and Riga's (behind ?riga=1, 24 Dec 2026)
+export const LINE_RIGA = true;
 // a city where every lap's drive and the laps given up are logged
-export const lineAll = (city) => (city === 'tallinn' ? LINE_TALLINN : city === 'parnu' ? LINE_PARNU : city === 'rapla' ? LINE_RAPLA : city === 'hameenlinna' ? LINE_HML : city === 'helsinki' ? LINE_HEL : false);
+export const lineAll = (city) => (city === 'tallinn' ? LINE_TALLINN : city === 'parnu' ? LINE_PARNU : city === 'rapla' ? LINE_RAPLA : city === 'hameenlinna' ? LINE_HML : city === 'helsinki' ? LINE_HEL : city === 'riga' ? LINE_RIGA : false);
 // there: the seconds of a lap given up from which its drive is sent, the finished laps' drives and the given up laps'
 // an address may send in an hour, and whether a stealth page (?off=100, the hidden cars) sends its drives too
 export const partS = (city) => (city === 'rapla' ? RAPLA_PART_S : PART_S);

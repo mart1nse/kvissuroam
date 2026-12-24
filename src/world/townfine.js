@@ -5,7 +5,7 @@
 //  - baskets: the streets whose lamp posts carry petunias; basketMix: always these colours (MIXES in prn/greens.js), else by the street
 //  - cityMap: its fences, hedges, beds and land are the city's own base map's (Tallinn), not measured in a laser flight and read off
 //    OpenStreetMap: a line crosses no street, a lawn between blocks of flats is one. Each map square's come with it (tln/greenfile.js)
-import { PARNU, TALLINN, HEL, RONGU } from '../city.js';
+import { PARNU, TALLINN, HEL, RIGA, RONGU } from '../city.js';
 import { greenNear } from './tln/greenfile.js';
 
 export const TOWN = PARNU ? {
@@ -16,6 +16,8 @@ export const TOWN = PARNU ? {
 } : HEL ? {
   name: 'helsinki', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], cityMap: true,
   baskets: [[-345, 9640, -270, 9815]], basketMix: 5,                                // the squares west of the Central Station
+} : RIGA ? {
+  name: 'riga', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [], cityMap: true,
 } : RONGU ? {
   // (at the end of Tartu's map: Tartu's own squares have no such files, so nothing of it is asked for there)
   name: 'rongu', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [],

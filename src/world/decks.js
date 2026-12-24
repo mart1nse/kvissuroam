@@ -2,7 +2,7 @@
 // The top is drawn with the ground material of the tile it is in, because the aerial photo shows the
 // topmost surface. The slab under it, the portal beams and the railings are plain concrete.
 import * as THREE from 'three';
-import { HEL, HEL_PREVIEW, TOOME_PREVIEW } from '../city.js';
+import { BORN_NEW, NEW_PREVIEW, TOOME_PREVIEW } from '../city.js';
 import { laid, metres } from '../race/kerblook.js';
 import { askTiles, tiled, tilesReady } from './tiles.js';
 import { slim } from './slim.js';
@@ -76,8 +76,8 @@ function ashore(world, d, last) {
 // (`fw`: its own two widths, left and right: Helsinki's, tools/hel/slabs.py)
 const FOOTWAY = TOOME_PREVIEW ? { Vabadussild: 2.8, 'Kroonuaia sild': 2.5, 'Võidu sild': 2.4, 'Sõpruse sild': 1.9 } : {};
 // (Helsinki's: concrete slabs behind a granite kerb, as its pavements ashore)
-const FOOT = HEL_PREVIEW ? { kind: 'slabs', stone: 0xaaa6a2, kerb: 0xc4c2c2 } : { kind: 'pavers', stone: 0xb3a9bd, kerb: 0xddd6e2 };
-if (HEL_PREVIEW) askTiles([FOOT.kind]);
+const FOOT = NEW_PREVIEW ? { kind: 'slabs', stone: 0xaaa6a2, kerb: 0xc4c2c2 } : { kind: 'pavers', stone: 0xb3a9bd, kerb: 0xddd6e2 };
+if (NEW_PREVIEW) askTiles([FOOT.kind]);
 let footMat = null;
 function footways(d, inside) {
   const ways = d.fw || [FOOTWAY[d.name], FOOTWAY[d.name]], P = d.pts, pos = [], uv = [], col = [], idx = [], k = 1 / metres(FOOT.kind), e = [0, 0, 0, 0], c = new THREE.Color();
@@ -104,9 +104,9 @@ function footways(d, inside) {
   g.setIndex(idx); g.computeVertexNormals();
   let m = footMat;
   if (!m) {
-    m = (HEL_PREVIEW ? tiled : laid)(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), FOOT.kind);
+    m = (NEW_PREVIEW ? tiled : laid)(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), FOOT.kind);
     m.userData.shared = true;
-    if (!HEL_PREVIEW || tilesReady([FOOT.kind])) footMat = m;
+    if (!NEW_PREVIEW || tilesReady([FOOT.kind])) footMat = m;
   }
   return new THREE.Mesh(slim(g), m);
 }
@@ -135,7 +135,7 @@ export function deckTopGeometry(world, x0, z0, size, top = null) {
           // (every top's u four more again, so the ground shader knows a span from the ground under it: the river's
           // banks, terrain.js SHORE, are the ground's, not a bridge's)
           if (lt) uv.push((v[k][0] - top[0]) / (top[2] - top[0]) + 6, 1 - (v[k][2] - top[1]) / (top[3] - top[1]));
-          else uv.push((v[k][0] - x0) / size + (HEL ? 6 : 4), 1 - (v[k][2] - z0) / size);        // (Helsinki's tops are tarmac by themselves: terrain.js)
+          else uv.push((v[k][0] - x0) / size + (BORN_NEW ? 6 : 4), 1 - (v[k][2] - z0) / size);        // (Helsinki's tops are tarmac by themselves: terrain.js)
         }
       }
     }
@@ -401,7 +401,7 @@ function structure(world, d, out) {
   if (!d.os && !d.nr && (d.b === 'steelarch' || (d.b === 'girder' && d.hw > 4))) {   // (nr: lamps and railings drawn by hand, piers kept)
     const step = 28, h = 9;
     for (let t = step / 2; t < d.len; t += step) {
-      const hw = HEL && d.ws ? wideAt(d, t) : d.hw;        // (Pasilansilta is twice as wide at one end as at the other)
+      const hw = BORN_NEW && d.ws ? wideAt(d, t) : d.hw;        // (Pasilansilta is twice as wide at one end as at the other)
       for (const side of [-1, 1]) {
         at(d, t, side * (hw - 0.25), o);
         bar(out.dark, [o[0], o[1], o[2]], [o[0], o[1] + h, o[2]], 0.16, 0.16);
@@ -493,8 +493,8 @@ export function buildDeckBodies(world, s) {
       quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
       if (i === 0) beam(0);
       if (i === last - 1) beam(last);
-      if (HEL_PREVIEW && i === 0) footing(world, d, false, body);
-      if (HEL_PREVIEW && i === last - 1) footing(world, d, true, body);
+      if (NEW_PREVIEW && i === 0) footing(world, d, false, body);
+      if (NEW_PREVIEW && i === last - 1) footing(world, d, true, body);
       if (!d.os && !d.nr && (railOn(i, 1) || railOn(i, 2))) {
         edges(d, i, e0, 0.15); edges(d, i + 1, e1, 0.15);
         const sides = [];

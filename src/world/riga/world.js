@@ -1,0 +1,14 @@
+// Riga, behind ?riga=1 (Martin, 24 Dec 2026: "lets broaden the map. Lets build Riga! New country and new city"). The map is
+// public/data/riga/, baked by tools/riga: x = E - 506000, z = 312000 - N, y = H (EPSG:3059, LAS-2000.5). Here is what the whole
+// city's pages need before the first square is in; each place has a file of its own beside this one.
+export function rigaWorld(world) {
+  void world;
+}
+
+// the big map's stars, and where a tap on one puts the car
+const PLACES = [];
+export function rigaSpots({ lap }) {
+  const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
+  const list = [...(lap ? [{ id: 'bikernieki', name: 'Biķernieki', sub: 'the forest circuit · on the start straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : []), ...PLACES];
+  return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));
+}

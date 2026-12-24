@@ -1,7 +1,7 @@
 // The walls of Tartu's houses a landmark's own Blender model stands in for (landmarks.js), on a page with TOOME_PREVIEW
 // alone: they are not drawn (houses.js asks `bareTo`), so a window can stand as deep in the model as it does in the house. The
 // car meets the map's walls as it did. Should a landmark's file not come, the place's own painted fronts cover them (`came`).
-import { HEL_PREVIEW, TOOME_PREVIEW } from '../../city.js';
+import { NEW_PREVIEW, TOOME_PREVIEW } from '../../city.js';
 
 // a, b: a wall's ends on the map (x, z), left to right as seen from the street; y: the height it is bare up to
 export const BARE = {
@@ -32,7 +32,7 @@ const NONE = [];
 
 // how high up the wall from (x0, z0) to (x1, z1) is not drawn, -1 where all of it is
 export function bareTo(x0, z0, x1, z1) {
-  if (HEL_PREVIEW) return along(cells.get(at((x0 + x1) / 2, (z0 + z1) / 2)) || NONE, x0, z0, x1, z1, 1.5);
+  if (NEW_PREVIEW) return along(cells.get(at((x0 + x1) / 2, (z0 + z1) / 2)) || NONE, x0, z0, x1, z1, 1.5);
   if (!TOOME_PREVIEW) return -1;
   for (const file in BARE) { const y = along(BARE[file], x0, z0, x1, z1, 0.3); if (y >= 0) return y; }
   return -1;

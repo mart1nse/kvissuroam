@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { nearby, haze } from '../still.js';
-import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, HEL, VANTAA, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
+import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, HML, HEL, BORN_NEW, VANTAA, RICH_LOOK, TOOME_PREVIEW } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
@@ -85,7 +85,7 @@ export async function loadTrackWoods(DATA, { phone = false, tight = false } = {}
 // the squares players drive most (tools/race/driven-mask.py from the live /stats heat map; Martin, 17 Dec 2026: "consult
 // the heatmap. check the most driven roads and at least make the edges of these roads get the nice grass?"): a picture
 // of a few KB the ground reads beside the nearest area's mask, the field's litter on their grass. Rapla has no heat map.
-const DRIVEN = RICH_TALLINN || RICH_TARTU || RICH_AUDRU || ((HML || HEL) && RICH_LOOK);   // (Hämeenlinna and Helsinki: the whole map, no heat map yet)
+const DRIVEN = RICH_TALLINN || RICH_TARTU || RICH_AUDRU || ((HML || BORN_NEW) && RICH_LOOK);   // (Hämeenlinna and Helsinki: the whole map, no heat map yet)
 async function loadDriven(DATA) {
   const [img, meta] = await Promise.all([
     new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${DATA}driven.png`; }),

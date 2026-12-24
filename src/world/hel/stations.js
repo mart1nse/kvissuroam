@@ -2,6 +2,7 @@
 // models tools/hel/blender/rolling.py). A platform is drawn as what a car stands on: the same triangles, paved with a pale edge along the rails; its ends come down
 // in a ramp, and from the tracks its edge stops a car. In squares of CELL m as the rails beside them (rails.js).
 import * as THREE from 'three';
+import { CITY, DATA } from '../../city.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { askTiles, tiled, tilesReady, tileToSend, TILES } from '../tiles.js';
@@ -17,14 +18,14 @@ const THINGS = [['bench', 1.05, 0.42, 130], ['timetable', 1.4, 0.1, 160], ['cloc
 export function createStations(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 200 : 330;
   let models = null, asked = false, there = false, top = null, edge = null;
-  const cells = squares(scene, world, 'helsinki stations', { size: CELL, near: NEAR, far: NEAR + 120, build, make: () => ({ paved: [], slabs: [], faces: [], stops: [], stock: STOCK.map(() => []), things: THINGS.map(() => []), ends: [], solid: false }) });
+  const cells = squares(scene, world, `${CITY} stations`, { size: CELL, near: NEAR, far: NEAR + 120, build, make: () => ({ paved: [], slabs: [], faces: [], stops: [], stock: STOCK.map(() => []), things: THINGS.map(() => []), ends: [], solid: false }) });
 
   // the platforms' triangles in one list, nine figures each, and which of them lie over a square of GRID m
   let T = null;
   const over = new Map();
   function* load() {
     let d;
-    fetch(`${import.meta.env.BASE_URL}data/hel/platforms.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
+    fetch(`${DATA}platforms.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
     askTiles(['tarmac', 'slabs']);
     while (d === undefined || !tilesReady(['tarmac', 'slabs'])) yield 'wait';
     if (!d) return;
@@ -37,7 +38,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     for (const [x, z, y, w, k] of d.o) cells.at(x / 10, z / 10).things[k].push([x / 10, y / 100, z / 10, -w / 1000]);
     for (const [x, z, y, w] of d.e) cells.at(x / 10, z / 10).ends.push([x / 10, y / 100, z / 10, -w / 1000]);
     d = null;
-    world.addSlab({ x0: -8800, x1: 10600, z0: -13000, z1: 13400, at: height });
+    world.addSlab({ x0: -13200, x1: 14400, z0: -13000, z1: 13400, at: height });
     models = yield* bakedModels('rolling');
     const mat = (kind) => { const m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), kind); m.userData.shared = m.userData.pastel = true; return m; };
     top = mat('tarmac'); edge = mat('slabs');
@@ -91,7 +92,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
 
   function* build(c) {
     const group = still(new THREE.Group()), { x0, z0 } = c;
-    group.name = 'helsinki stations';
+    group.name = `${CITY} stations`;
     const paved = strip(), slabs = strip(), faces = strip();
     flat(c.paved, paved, PAVED, TILES.tarmac.m); if (jobs.late()) yield;
     flat(c.slabs, slabs, SLABS, TILES.slabs.m); if (jobs.late()) yield;
@@ -100,7 +101,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     for (const [S, mat, within] of [[paved, top, NEAR + 60], [slabs, edge, NEAR + 60], [faces, bakeMat('concrete'), phone ? 110 : 200]]) {
       if (!S.i.length) continue;
       const m = new THREE.Mesh(shape(S, x0, z0, S !== faces), mat);
-      m.position.set(x0, 0, z0); m.receiveShadow = shadows; m.userData.within = within; m.userData.ahead = true; m.name = 'helsinki platforms';
+      m.position.set(x0, 0, z0); m.receiveShadow = shadows; m.userData.within = within; m.userData.ahead = true; m.name = `${CITY} platforms`;
       group.add(m); yield;
     }
     if (models) {
@@ -129,7 +130,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
   return {
     update(car) {
       if (!car) return;
-      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, 'helsinki stations'); }
+      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, `${CITY} stations`); }
       if (there) cells.update(car);
     },
     info: () => cells.info(),

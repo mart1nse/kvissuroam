@@ -26,9 +26,10 @@ import place                                                      # noqa: E402
 from fronts import Front                                          # noqa: E402
 from parts import Kit, dim, mixed                                 # noqa: E402,F401
 
-M.SEC = os.path.join(ROOT, 'public', 'data', 'hel', 'sec'); parts.OUT = os.path.join(ROOT, 'public', 'data', 'hel', 'bake')
-place.LIST = os.path.join(ROOT, 'src', 'world', 'hel', 'remaster.json')
-PLAN = os.path.join(ROOT, 'src', 'world', 'hel', 'plan.json')
+TOWN = os.environ.get('MARKS', 'hel')                    # (whose landmarks: `riga` by tools/riga/blender/riga.py)
+M.SEC = os.path.join(ROOT, 'public', 'data', TOWN, 'sec'); parts.OUT = os.path.join(ROOT, 'public', 'data', TOWN, 'bake')
+place.LIST = os.path.join(ROOT, 'src', 'world', TOWN, 'remaster.json')
+PLAN = os.path.join(ROOT, 'src', 'world', TOWN, 'plan.json')
 R2 = lambda a: [round(float(v), 2) for v in a]
 # colours as they are in daylight (parts.soft takes them to the game's pastels)
 WHITE, STONE, GRANITE, RED_GRANITE, COPPER, GOLD, IRON, TIN = 0xf4f1e9, 0xd9d2c4, 0xa9a29a, 0xb39c8c, 0x9cc4b4, 0xe9bd55, 0x35343a, 0x6d7076
@@ -40,7 +41,7 @@ def sides(base, x, z, r=60, long=2.0):
     out = []
     for sx in sorted({int((x + d - M.G) // M.S) for d in (-r, r)}):
         for sz in sorted({int((z + d - M.G) // M.S) for d in (-r, r)}):
-            f = os.path.join(ROOT, 'public', 'data', 'hel', 'town', 'houses', f'{sx}_{sz}.bin')
+            f = os.path.join(ROOT, 'public', 'data', TOWN, 'town', 'houses', f'{sx}_{sz}.bin')
             if not os.path.exists(f): continue
             b = open(f, 'rb').read(); b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b
             _, houses, n, pts, eaves, chims = struct.unpack_from('<6I', b, 4); o = [28]

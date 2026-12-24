@@ -184,7 +184,7 @@ export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || NEW_PREV
 export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
 export const TOWN_DIR = PARNU || TALLINN || RAPLA || BORN_NEW ? 'town' : 'tartu';
 // (a city whose own base map says what every metre of its ground is: pavements, cover and green by the square, src/world/tln/{pave,cover,green}file.js)
-export const BASEMAP = TLN_PREVIEW || HEL_PREVIEW;
+export const BASEMAP = TLN_PREVIEW || NEW_PREVIEW;
 // Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
 // skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that goes with
 // NEW_LOOK, live where a city is launched and with ?fin=1 elsewhere, each with its own switch to compare with. CLAUDE.md has them.
@@ -266,7 +266,7 @@ export const VANTAA = HEL && q.get('vantaa') !== '0';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
 // (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, and Rõngu's on
 // Tartu's page, whose own squares have none)
-export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || (RONGU && NEW_LOOK) || HEL_PREVIEW;
+export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || (RONGU && NEW_LOOK) || NEW_PREVIEW;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {

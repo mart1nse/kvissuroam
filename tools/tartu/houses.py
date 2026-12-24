@@ -120,7 +120,7 @@ def under_front(laid, x, z, y):
 
 WHOLE = W.frame.CITY in ('parnu', 'rapla') or W.frame.TOWN      # (a whole town, most of its houses on no photograph)
 TALLINN = W.frame.CITY == 'tallinn'
-HELSINKI = W.frame.CITY == 'helsinki'             # (its registers say what each house is: tools/hel/looks.py)
+HELSINKI = W.frame.CITY in ('helsinki', 'riga')   # (its registers say what each house is: tools/hel/looks.py, tools/riga/looks.py)
 if HELSINKI:
     sys.path.insert(0, W.frame.OWN)
     import looks as HL
@@ -685,7 +685,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         c0 = s['C'][a:e]
         if (((c0 == [70, 70, 74]).all(1)) | ((c0 == [60, 60, 64]).all(1))).mean() > 0.3:
             continue
-        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws) or HELSINKI and any(a <= fp.centroid.x <= c and b <= fp.centroid.y <= d for a, b, c, d in W.frame.KEEP), base=s['B'][a] * 0.01))
+        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws) or HELSINKI and W.frame.kept(fp.centroid.x, fp.centroid.y), base=s['B'][a] * 0.01))
     # (Tartu's first eleven squares by the rule they were first made by, so they stay as they were looked at)
     wide = WHOLE or not TALLINN and key not in W.frame.FIRST
     all_fp = near['fp']
@@ -726,7 +726,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             h['levels'] = h['reg'] and h['reg'][1] or None
             if HELSINKI:
                 q = h['q'] = etak['rows'][i]
-                h['reg'], h['levels'] = [q['year'], q['n'], 0, HL.WORDS.get(q['mat'], []), [], []], q['n'] or None
+                h['reg'], h['levels'] = [q['year'], q['n'], 0, HL.WORDS.get(q['mat'], []), [], q.get('roof', [])], q['n'] or None
                 h['age'] = bisect.bisect_right((1950, 1981, 2004, 2010), q['year']) if q['year'] else None
         if TALLINN:
             h['age'] = tallinn_age(h)

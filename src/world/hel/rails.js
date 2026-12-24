@@ -8,6 +8,7 @@
 // A car meets the masts, the poles and the bridges' piers, and is carried by the railway's own bridges (one drivable shape for all of them,
 // looked up by squares); tracks are for the eye, and flat where they lie in a street.
 import * as THREE from 'three';
+import { CITY, DATA } from '../../city.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { bakeMat } from '../tln/bake.js';
@@ -24,7 +25,7 @@ const LIFT = 0.018;                                                // (a tram's 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 200 : 330, FAR = NEAR + 120;
   let R = null, asked = false, bed = null, street = null, _bed = null, _street = null, _wire = null;
-  const cells = squares(scene, world, 'helsinki rails', { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
+  const cells = squares(scene, world, `${CITY} rails`, { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
 
   // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
   function track(t) {
@@ -51,7 +52,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   const many = function* (list, f) { for (let i = 0; i < list.length; i++) { f(list[i]); if ((i & 31) === 31 && jobs.late()) yield; } };
   function* load() {
     let d;
-    fetch(`${import.meta.env.BASE_URL}data/hel/rails.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
+    fetch(`${DATA}rails.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
     while (d === undefined) yield 'wait';
     if (!d) return;
     const tracks = [];
@@ -121,7 +122,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
 
   function* build(c) {
     const group = still(new THREE.Group());
-    group.name = 'helsinki rails';
+    group.name = `${CITY} rails`;
     const B = strip(), S = strip(), iron = strip(), steel = strip(), poles = strip(), deck = strip(), wire = [];
     for (const r of c.runs) { if (r.T.kind < ASPHALT || r.T.kind === BALLAST) lay(r, B, iron); else flush(r, S, steel); if (jobs.late()) yield; }
     for (const m of c.masts) { support(m, poles); if (jobs.late()) yield; }
@@ -131,7 +132,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     for (const w of c.across) sagging(w, 0.35, 4, wire);
     yield;
     const { x0, z0 } = c;
-    const put = (m, within) => { m.position.set(x0, 0, z0); m.userData.within = within; m.userData.ahead = true; m.name = 'helsinki rails'; group.add(m); };
+    const put = (m, within) => { m.position.set(x0, 0, z0); m.userData.within = within; m.userData.ahead = true; m.name = `${CITY} rails`; group.add(m); };
     const solid = (T, mat, within, cast, uv = false) => {
       if (!T.i.length) return;
       const m = new THREE.Mesh(shape(T, x0, z0, uv), mat);
@@ -308,7 +309,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   return {
     update(car) {
       if (!car) return;
-      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, 'helsinki rails'); }
+      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, `${CITY} rails`); }
       if (R) cells.update(car);
     },
     info: () => ({ ...cells.info(), tracks: R && R.length }),
@@ -371,7 +372,7 @@ function* streetPicture(N) {
   yield;
   g.putImageData(im, 0, 0);
   const t = new THREE.CanvasTexture(cv);
-  t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.name = 'helsinki tram tracks';
+  t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.name = `${CITY} tram tracks`;
   yield 'frame';
   jobs.upload(t);
   yield;

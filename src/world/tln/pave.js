@@ -93,7 +93,7 @@ function feelAt(F, x, z) {
 }
 
 export function createPave(scene, world, { phone = false, shadows = true } = {}) {
-  if (!PAVE) return null;
+  if (!PAVE || !paveSquares().length) return null;
   const group = still(new THREE.Group()), near = phone ? NEAR_PHONE : NEAR, keys = paveSquares().map((k) => k.split('_').map(Number));
   group.name = 'pavements';
   scene.add(group);

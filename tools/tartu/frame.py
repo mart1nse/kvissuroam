@@ -6,6 +6,7 @@ import json
 import os
 
 import numpy as np
+import shapely
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')
@@ -103,6 +104,24 @@ elif CITY == 'helsinki':
     HAND = []
     KEEP = [(-450.0, -8800.0, 550.0, -8000.0)]                     # what its own thread sets down: the kart track (x, z from and to)
     MIX = None                                                     # (tools/hel/looks.py: both cities' registers say what a house is)
+elif CITY == 'riga':
+    E0, N0, H0 = 506000.0, 312000.0, 0.0                           # (EPSG:3059 and LAS-2000.5 there: tools/riga)
+    DATA = os.path.join(PUBLIC, 'riga')
+    OUT = os.path.join(DATA, 'town')
+    LAPS = ['bikernieki.json']
+    SQUARES = squares_of(DATA, (-17, 23), (-12, 12))
+    SHEETS, YEAR = [], 2017                                        # (its kerbs and pavements: tools/riga/pave.py)
+    KERBS = None
+    KERB_FILE = None
+    LOOKS = os.path.join(HERE, '..', 'riga', 'looks.txt')
+    KINDS, FIRST = [], []
+    PAINTED, LAID = None, []
+    SEEN = os.path.join(HERE, '..', 'riga', 'seen.json')
+    LAP_HOUSES = True
+    OLD = (450.0, 460.0, 520.0)                                    # the Old Town inside its boulevards
+    HAND = []
+    KEEP = []                                                      # (the race track's grounds are a line of their own: kept)
+    MIX = None                                                     # (tools/riga/looks.py: the land register says what a house is)
 elif TOWN:
     # (E0, N0, H0: the city's own less what the town was moved by; the laser flight's sheets there, and its year)
     E0, N0, H0, SHEETS, YEAR = dict(
@@ -154,7 +173,7 @@ else:
     OLD = (1590.0, 2790.0, 430.0)                                  # the old town (the town hall square's middle), its pavements slabs where nothing says
 
 # what a city knows of its new houses (README, "New houses"): ages.json.gz, plans.txt, slant.json.gz. A file that is not there is not asked
-OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln', helsinki='hel').get(CITY, CITY)) if CITY != 'tartu' else HERE
+OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln', helsinki='hel', riga='riga').get(CITY, CITY)) if CITY != 'tartu' else HERE
 # the slanted photographs (slant/straight.py): which years' flights, how much a lower flight counts (points a metre: 7 cm a pixel from
 # 900 m, 19 from 2500), one before the leaves, from which year on it counts as new, and whether to look 300 m round a cell for them
 # (Rapla: low flights in the Aprils of 2021 and 2022, its centre on those of 2019 alone; the towns by the road the same)
@@ -163,6 +182,13 @@ FLIGHTS, LOW, BARE, NEW, WIDE = (('2019', '2020', '2021', '2022', '2023', '2024'
 # what sources.py takes of the country: the squares and a street more round them, W, S, E, N
 _x, _z = TOWNS[CITY][1:] if TOWN else ([k[0] for k in SQUARES], [k[1] for k in SQUARES])
 BOX = (E0 + GRID0 + S * min(_x) - 100, N0 - GRID0 - S * (max(_z) + 1) - 100, E0 + GRID0 + S * (max(_x) + 1) + 100, N0 - GRID0 - S * min(_z) + 100)
+
+
+def kept(x, z):
+    """Is a place another thread's own, whose houses it sets down by itself? (Helsinki: KEEP; Riga: the grounds of the Bikernieki track)"""
+    if CITY == 'riga':
+        return shapely.contains_xy(shapely.Polygon(json.load(open(os.path.join(OWN, 'track.json')))), x, z)
+    return any(a <= x <= c and b <= z <= d for a, b, c, d in globals().get('KEEP', []))
 
 
 def etak():

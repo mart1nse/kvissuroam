@@ -7,16 +7,16 @@
 //   granite ones, rubber fenders on the harbours' concrete. A square's wall and coping are a piece each, their materials shared by all, nothing of it worked at in a frame.
 // `&quays=0` without them.
 import * as THREE from 'three';
-import { HEL_PREVIEW } from '../../city.js';
+import { DATA as CITY_DATA, NEW_PREVIEW } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { TILES, askTiles, tiled, tilesReady } from '../tiles.js';
 import { unpacked } from '../tln/greenfile.js';
 import { cardOnly } from '../cardonly.js';
 
-const DATA = `${import.meta.env.BASE_URL}data/hel/quays/`, S = 640, G0 = -800;
+const DATA = `${CITY_DATA}quays/`, S = 640, G0 = -800;
 const C = 4, N = S / C;                                                      // (m: the cells its triangles are looked up by)
-export const QUAYS = HEL_PREVIEW && typeof location !== 'undefined' && !/[?&]quays=0/.test(location.search);
+export const QUAYS = NEW_PREVIEW && typeof location !== 'undefined' && !/[?&]quays=0/.test(location.search);
 const HANG = 160, NEAR = 130;
 const KINDS = ['ashlar', 'slabs', 'kerb', 'boards'], SEA = 0.2, FOOT = -0.9;
 

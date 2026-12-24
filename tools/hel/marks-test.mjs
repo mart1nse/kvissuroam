@@ -1,7 +1,8 @@
 // Helsinki's landmarks as a car meets them (src/world/hel/plan.json; vite dev server, a minute):
-//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>]
+//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>]          (CITY=riga: Riga's, tools/riga/drives/<place>.json, `only` a part of a place's or a drive's name)
 // A line of DRIVES: a car set down at (x, z) and driven straight at (tx, tz). `y`: it gets there and stands at that height; `stop`: it is stopped within that many
 // metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge). A new landmark gets a line for each way up, wall and doorway that matters.
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
@@ -76,15 +77,16 @@ export const DRIVES = [
   ['Crown Bridges: on over Merihaansilta', 1121.5, 8961.0, 1222.3, 8949.6, { y: 6.4, at: 5.3 }],
   ['Crown Bridges: down Merihaansilta', 1222.3, 8949.6, 1452.0, 8990.0, { over: 1, at: 6.45 }],
 ];
-const only = arg('only', '');
+const only = arg('only', ''), RIGA = process.env.CITY === 'riga', ROOM = new URL('../riga/drives/', import.meta.url);
+const LIST = RIGA ? readdirSync(ROOM).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(new URL(f, ROOM))).map((d) => [`${f.slice(0, -5)}: ${d[0]}`, ...d.slice(1)])) : DRIVES;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 400, height: 225 } })).newPage(), errors = [];
 p.on('pageerror', (e) => { errors.push(e.message); console.log('error', String(e.stack).split('\n').slice(0, 5).join(' ')); });
-await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=helsinki&fin=1&gfx=low`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&${RIGA ? 'city=riga&riga=1' : 'city=helsinki&fin=1'}&gfx=low`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
-for (const [name, x, z, tx, tz, want] of DRIVES.filter((d) => d[0].includes(only))) {
+for (const [name, x, z, tx, tz, want] of LIST.filter((d) => d[0].includes(only))) {
   const r = await p.evaluate(async ([x, z, tx, tz, y]) => {
     const g = __game, c = g.car, l = Math.hypot(tx - x, tz - z), ux = (tx - x) / l, uz = (tz - z) / l;
     await g.world.loadAround(x, z, 160);

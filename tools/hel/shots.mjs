@@ -23,7 +23,7 @@ p.on('response', (r) => { if (r.status() >= 400) console.log(r.status(), r.url()
 const view = (word) => { const [name, own] = word.split(':'); return [name, own ? own.split(',').map(Number) : VIEWS[name]]; };
 const list = (names.length ? names : Object.keys(VIEWS)).map(view).filter(([n, c]) => c || console.log('no view', n));
 // (the page starts at the first view, not at the track)
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&city=${process.env.CITY || 'helsinki'}&fin=1&here=${list[0][1][0]},${list[0][1][2]},0${q ? '&' + q : ''}`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&city=${process.env.CITY || 'helsinki'}&${process.env.CITY === 'riga' ? 'riga' : 'fin'}=1&here=${list[0][1][0]},${list[0][1][2]},0${q ? '&' + q : ''}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(+process.env.BUILD || 20000);
 await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e !== __game.renderer.domElement : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));

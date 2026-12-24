@@ -23,7 +23,7 @@ import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
 import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP } from './world/terrain.js';
-import { GRASS_FX, PIECE_FX } from './world/rpl/grassfx.js';
+import { GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
@@ -1481,6 +1481,7 @@ function applyFx() {
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
+  WHOLE_FX.set(k < 0.6 && !isTouch);      // (a computer's bottom rungs: fewer, bigger pieces)
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
   LOW_AT.z = skyClouds ? 2 : lowFx ? 1 : 0;
@@ -2030,6 +2031,13 @@ const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 30
 // already takes it to about 800; an iPhone gets the map squares and the ground built again each lap instead (the hitches
 // of the Kloostrimetsa woods, 2 Dec, were an 8 GB Android's, which keeps the hold). (?laphold=1: held on any device)
 const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || !tightPhone) && piritaLapping() ? (lapAhead() ? lapFetch : lapHold) : null);
+// (what goes by itself as the car leaves it stays by the lap the same way: Tartu's measured pavements, 107 pieces and 19 MB made
+// again on every Toomemägi lap; 24 Dec 2026, tools/pirita-audit.cjs lap=toome)
+function byLapKept(x, z, r) {
+  const h = piritaHold();
+  if (h) for (const p of h.pts) if (Math.abs(p[0] - x) < r && Math.abs(p[1] - z) < r) return true;
+  return false;
+}
 function groundHold() {
   if (!stage || !atRaadi()) return piritaHold();
   if (isTouch || xlow || !atRaadi()) return null;
@@ -2433,7 +2441,7 @@ async function boot() {
   await new Promise((r) => setTimeout(r));
   await Promise.race([adsReady, new Promise((r) => setTimeout(r, 3000))]);   // the TOREPOOD poster, before the advert atlas is painted
   await stopsReady;
-  tartuKerbs = TOWN_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // Tartu's centre and Karlova, Pärnu's town: measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
+  tartuKerbs = TOWN_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, keep: TOOME_HOLD ? byLapKept : null }) : null;      // Tartu's centre and Karlova, Pärnu's town: measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
   if (tartuKerbs) await tartuKerbs.load(walksReady);
   const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height), sendTex) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
   const buildTrees = createTrees(quality, renderer, world);

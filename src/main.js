@@ -1618,6 +1618,10 @@ let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 
 const lite = isTouch || !!liteWhy;
 // (the ground's program made in its light form for the visit: a small graphics chip, or a computer that starts it light; HIGH picked by hand has all of it)
 lightGround(params.get('lightground') === '1' || (params.get('lightground') !== '0' && !isTouch && gfx.mode !== 'high' && (CHIP === 'old' || CHIP === 'office' || !!liteWhy || !!xlow)));
+// (and its pictures read along a slant fewer times: 2 at most on an old chip, 4 on an office one, of the 8 the ground and the house fronts ask for. Weighed on the
+// software card, 24 Dec 2026: 4 to 7 % of a frame on the lowest level, 1 to 3 % on MEDIUM, and side by side not told from 8. ?aniso=N another most, 16 as they ask)
+const ANISO = +params.get('aniso') || (isTouch || gfx.mode === 'high' ? 16 : CHIP === 'old' ? 2 : CHIP === 'office' ? 4 : 16);
+if (ANISO < 16) { const caps = renderer.capabilities, most = caps.getMaxAnisotropy(); caps.getMaxAnisotropy = () => Math.min(ANISO, most); }
 // light mode paints the hand-built house fronts, shop signs and walls with fewer pixels per metre
 // (0.6 each way: a third of the memory). ?paint=1 keeps them full; ?paint=0.5 tries another scale.
 // The extra low setup paints them at 0.45: its picture is drawn at half sharpness, where the difference is

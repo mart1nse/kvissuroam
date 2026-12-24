@@ -66,8 +66,12 @@ try {
 // circuit first (public/data/hml/, baked by tools/fin from the National Land Survey of Finland's open data), its own room
 // 'hameenlinna'. Only a page whose address says ?fin=1 knows of it: no other page lists it, counts it or can go there.
 export const FIN_FLAG = RAPLA_FLAG && q.get('fin') === '1';
+// Helsinki with a part of Vantaa, the sixth city (Martin, 24 Dec 2026: "Start also work on a totalyl new city in finland:
+// Helsinki. Under fin=1"): public/data/hel/, baked by tools/hel from the city's, the region's and the state's open data, its
+// own room 'helsinki', the Helsinki Thunder street circuit of 1997 (lap id 'toome', as every city's) and Vantaa's kart track
+// ('rx'). Behind the same ?fin=1: no other page lists it, counts it or can go there.
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
-export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : picked === 'hameenlinna' && FIN_FLAG ? 'hameenlinna' : 'tartu';
+export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : picked === 'hameenlinna' && FIN_FLAG ? 'hameenlinna' : picked === 'helsinki' && FIN_FLAG ? 'helsinki' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
 // the city a change of city put there, and the ?tln=1 of the time before the launch, come off once this browser
 // remembers the city by itself, so www.linnaring.com is what shows, is shared and is bookmarked. A link with
@@ -88,6 +92,7 @@ export const TALLINN = CITY === 'tallinn';
 export const PARNU = CITY === 'parnu';
 export const RAPLA = CITY === 'rapla';
 export const HML = CITY === 'hameenlinna';
+export const HEL = CITY === 'helsinki';
 // A computer that cannot carry the richer look (below) gets the page as it was, unless its address asks for ?rich=1 (Martin, 19 Dec 2026: "some
 // older laptop user complains. was abel to play earlier, but now not": the browser's screen "has turned 3D graphics off
 // for this page"). An old card that the look's programs and pictures overrun stops for a moment, the browser takes the
@@ -192,7 +197,7 @@ export const SQUARE_WORKER = NEW_LOOK && q.get('bgsquares') !== '0';
 // cannot carry the look (PLAIN_WHY above, as Tartu's and Tallinn's) gets the plain page there too, unless ?rich=1.
 // Pärnu's the same since 20 Dec 2026 (Martin: "launch rich look to pärnu"): every Pärnu page has it, ?rich=0 without, a
 // weak computer plain.
-export const RICH_LOOK = (RAPLA || PARNU || HML) && q.get('rich') !== '0' && !PLAIN_WHY;
+export const RICH_LOOK = (RAPLA || PARNU || HML || HEL) && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_AUDRU = PARNU && RICH_LOOK;
 export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same
@@ -202,17 +207,17 @@ export const RICH_TARTU = TARTU && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_TALLINN = TALLINN && q.get('rich') !== '0' && !PLAIN_WHY;
 export const RICH_TOWN = RICH_TARTU || RICH_TALLINN;
 // every city a page may be in or go to, in the order they are shown, and how each is written
-export const CITIES = FIN_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna'] : RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
-export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA' };
-export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HML' };
-export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla', hameenlinna: 'Hämeenlinna' };
+export const CITIES = FIN_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla', 'hameenlinna', 'helsinki'] : RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
+export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HÄMEENLINNA', helsinki: 'HELSINKI' };
+export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA', hameenlinna: 'HML', helsinki: 'HELSINKI' };
+export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla', hameenlinna: 'Hämeenlinna', helsinki: 'Helsinki' };
 export const CITY_NAME = NAMES[CITY];
 // each city's country (Martin 20 Dec 2026: "as we will have a country dimension to the game now"): Estonia unless it says
 // otherwise here. The garage's flags (src/race/trackpick.js) and the driving screen's city row (src/main.js) group by it.
-export const COUNTRY_OF = { hameenlinna: 'fi' };
+export const COUNTRY_OF = { hameenlinna: 'fi', helsinki: 'fi' };
 export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI' };
-const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/' };
+const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/' };
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)
 // (on the dev server, ?mapdir=name reads public/data/name/ instead: a test copy of a map, such as one cut into
@@ -247,7 +252,7 @@ export function api(path) {
 export const OTHERS = CITIES.filter((c) => c !== CITY);
 export const OTHER = OTHERS[0];
 export function apiOf(city, path) { return city === 'tartu' ? path : `${path}${path.includes('?') ? '&' : '?'}city=${city}`; }
-export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu', rapla: 'kvissuroam.laps.rapla', hameenlinna: 'kvissuroam.laps.hameenlinna' };
+export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu', rapla: 'kvissuroam.laps.rapla', hameenlinna: 'kvissuroam.laps.hameenlinna', helsinki: 'kvissuroam.laps.helsinki' };
 // its map's first files, fetched quietly once it is picked in the garage, so the load after DRIVE has them at hand
 const fetched = new Set();
 export function fetchAhead(city) {

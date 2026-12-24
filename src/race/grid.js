@@ -76,7 +76,7 @@ export function gridOf(lap) {
     return { A, ux, uz, shape: AUDRU_GRID, depth: depthOf(AUDRU_GRID), side: () => 0 };
   }
   const A = P[N - 30], L = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
-  if (lap.name === 'Ahvenisto') {      // (the grid's line 6 m behind the start line: A is GRID_LINE ahead of it)
+  if (lap.name === 'Ahvenisto' || lap.name === 'Helsinki Thunder') {      // (the grid's line 6 m behind the start line: A is GRID_LINE ahead of it)
     const ux = (P[0][0] - A[0]) / L, uz = (P[0][1] - A[1]) / L, f = -GRID_LINE - 6;
     return { A: [P[0][0] + ux * f, P[0][1] + uz * f], ux, uz, shape: AHV_GRID, depth: depthOf(AHV_GRID), side: () => 0 };
   }

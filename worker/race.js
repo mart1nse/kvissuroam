@@ -146,7 +146,7 @@ export class RaceDesk {
   // (no Rocket in a race; on Tallinn's velodrome no bus either, Martin 3 Dec 2026: "roadster and bus not allowed on
   // velodroom race". Such a driver races in their last other car, as the Rocket's: swapCar)
   noRace(car) { const s = CARS[car]; return !!s?.thrusters || (this.lobby.city === 'tallinn' && (s?.halfLen ?? 0) > 4); }
-  swapCar(sw) { return typeof sw === 'string' && Object.hasOwn(CARS, sw) && !this.noRace(sw) && !carHidden(sw, this.lobby.city === 'hameenlinna') ? sw : null; }
+  swapCar(sw) { return typeof sw === 'string' && Object.hasOwn(CARS, sw) && !this.noRace(sw) && !carHidden(sw, this.lobby.city === 'hameenlinna' || this.lobby.city === 'helsinki') ? sw : null; }
   // the car a driver goes on the list in: their own, or for one that does not race the one they named
   raceCar(car, sw) { return this.noRace(car) ? this.swapCar(sw) : car; }
   // everyone connected and driving (not a ghost), id -> attachment

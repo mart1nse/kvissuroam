@@ -21,7 +21,7 @@ import { createGroundLod, pushBack } from './groundlod.js';
 import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
 import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, treeShadeGround, treeShadeUniforms } from './treeshade.js';
 import { earthRelief } from './earthrelief.js';
-import { stones, wear, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
+import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
 import { BAND, FOOT_M, stretch, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
@@ -119,6 +119,12 @@ export const CLOUD_SH_N = TOUCH ? 6 : 12;
 const GRIT = RICH && !(typeof location !== 'undefined' && /[?&]grit=0/.test(location.search));
 const GRIT_PX = TOUCH ? 256 : 512, GRIT_ANISO = TOUCH ? 4 : 8;
 const GRIT_READ = (uv, layer) => `texture(uGravel, vec3(${uv}, ${layer}.0), ${BUILT_UP ? '-0.6' : '-0.2'})`;
+// The tarmac's shine lies on its stones too (Martin, 24 Dec 2026, of the sun's glow on the road at Ahvenisto beside a photo of a
+// real street: "is it possible that the shine that comes from the tarmac uses also a similar small-stoney structure, so it has some
+// darker small bits in it between the stones?"; `?glint=0` the smooth glow of before): the low sun's streak and the round glow at
+// its mirror point are broken up by `glint` (asphalt.js), each stone's top thrown bright, the binder between left dark, and at the
+// glow's edges the few stones that lean the right way. Two reads of the same picture, only where the glow is.
+const GLINT = GRIT && !(typeof location !== 'undefined' && /[?&]glint=0/.test(location.search));
 const GRAVEL_READ = (uv) => (GRIT ? `texture(uGravel, vec3(${uv}, 0.0))` : `texture2D(uGravel, ${uv})`);
 export const DAPPLE = { on: { value: new THREE.Vector4() }, sh: { value: Array.from({ length: CLOUD_SH_N }, () => new THREE.Vector4()) } };
 // Pond and river banks (Martin, 17 Dec 2026, at a Majoraadi pond: "grass to water is fairly striaght and stron cut between
@@ -695,7 +701,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         if (gDeck > 0.5) gPh = ${BORN_NEW ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' + (GLINT ? '\nvec2 gFoot = vec2(0.0), gTip = vec2(0.0);\nfloat gSize = 1.0, gBare = 0.0, gShine = 1.0;\n' + glintGLSL(GRIT_READ, TOUCH ? 0.65 : 1) : '') : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\n' + (RICH && mask ? FINE_DECL : '#define G_FINE true\n') + '\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifdef DRIVE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
         vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);
@@ -933,6 +939,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           if (paved > 0.0) {
             float gZ = 1.0 + 0.5 * max(small, step(0.5, fine));
             float gN = gZ * FAR_M * max(min(length(gDx), length(gDy)), gM / ${GRIT_ANISO.toFixed(1)});
+            ${GLINT ? 'gSize = gZ; gBare = paved * (1.0 - stone); gFoot = vec2(min(length(gDx), length(gDy)), max(length(gDx), length(gDy)));' : ''}
             float kS = 1.0 - smoothstep(0.007, 0.018, gN), kW = 1.0 - smoothstep(0.05, 0.14, gN), kF = 1.0 - smoothstep(0.25, 0.6, gN / gZ);
             const mat2 gR1 = mat2(0.788, 0.616, -0.616, 0.788), gR2 = mat2(0.94, -0.342, 0.342, 0.94);
             vec4 gS = vec4(0.5, 0.5, 0.5, ${STONES_TOP});
@@ -1423,7 +1430,7 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
           #endif
           #ifdef RICH_SHEEN
             #ifdef GRIT
-            gTar = paved * (1.0 - 0.6 * stone) * 1.24 * mix(gTop, 1.0, stone);         // (the sun's streak: on the stones' tops, not between them)
+            gTar = paved * (1.0 - 0.6 * stone) * 1.24${GLINT ? '' : ' * mix(gTop, 1.0, stone)'};         // (the sun's streak: on the stones' tops, not between them${GLINT ? ', by gShine below' : ''})
             #else
             gTar = paved * (1.0 - 0.6 * stone) * (0.75 + 0.5 * grain) * (0.8 + 0.4 * dB);         // (the sun's streak: on all the tarmac, its grain glinting)
             #endif
@@ -1436,7 +1443,7 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
             #ifdef EDGE_BLEND
               gWet *= 1.0 - eCov; gTar *= 1.0 - eCov; gFilm *= 1.0 - eCov;
               #ifdef GRIT
-              gLean *= 1.0 - eCov;
+              gLean *= 1.0 - eCov;${GLINT ? ' gBare *= 1.0 - eCov;' : ''}
               #endif
             #endif
             if (uDampRect.z > 0.0) {
@@ -1569,7 +1576,19 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
               // (a fresh ridge's froth, faint, and the light caught on the slopes of the ridges and ripples)
               totalEmissiveRadiance += vec3(0.3, 0.29, 0.32) * (0.35 * gWkN.z + 1.4 * length(gWkN.xy)) * gMir;
             }
-            totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
+            ${GLINT ? `
+            // (the shine's stones, worked out only where the glow or the streak comes to anything with a stone leaning its way)
+            if (gBare > 0.0) {
+              vec3 gHw = normalize(wV + uSunDir);
+              float gAs = ${(0.5 * GLINT_LEAN).toFixed(2)} * length(gHw.xz);
+              if (max(gWet * pow(min(1.0, sunUp + gAs), 90.0), 0.4 * uStreak * gTar * pow(min(1.0, gHw.y + gAs), 80.0)) > 0.006) {
+                vec3 gQ = glint(vWxz, gSize, gFoot);
+                gShine = mix(1.0, gQ.x, gBare);
+                gTip = ${GLINT_LEAN.toFixed(1)} * gBare * gQ.yz;
+                sunUp = max(dot(reflect(-wV, normalize(vec3(0.5 * gTip.x, 1.0, 0.5 * gTip.y))), uSunDir), 0.0);
+              }
+            }` : ''}
+            totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1${GLINT ? ' * gShine' : ''});
           #else
             totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
           #endif
@@ -1639,7 +1658,7 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
             gSun *= gDim;
           }
           float gFr = 0.04 + 0.96 * pow(1.0 - max(dot(wV, gH), 0.0), 5.0);
-          totalEmissiveRadiance += vec3(1.0, 0.6, 0.38) * (uStreak * gTar * gSun * gSun * gFr * pow(max(gH.y${GRIT ? ' + 0.5 * dot(gLean, gH.xz)' : ''}, 0.0), 80.0) * 1.7);
+          totalEmissiveRadiance += vec3(1.0, 0.6, 0.38) * (uStreak * gTar * gSun * gSun * gFr * pow(max(${GLINT ? '(gH.y + dot(gTip, gH.xz)) / sqrt(1.0 + dot(gTip, gTip))' : GRIT ? 'gH.y + 0.5 * dot(gLean, gH.xz)' : 'gH.y'}, 0.0), 80.0) * 1.7${GLINT ? ' * gShine' : ''});
         #endif`);
   };
   mat.customProgramCacheKey = () => (overview && !mask ? 'ground-overview' : mask ? `ground-tile-mask${RICH ? '-sheen' : ''}` : 'ground-tile');

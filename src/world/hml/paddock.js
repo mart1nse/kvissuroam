@@ -11,6 +11,7 @@ import { Parts } from '../../race/landmarks.js';
 import { grainy, metreUV } from '../grain.js';
 import { cardOnly } from '../cardonly.js';
 import { DATA } from '../../city.js';
+import { BOARDS } from './bank.js';                    // (the white boards west of the paddock loop, bleachers east)
 
 // Stage one of the film-like pass (Martin, 22 Dec 2026, of ChatGPT's brief: "Target is to increase film like realism"):
 // race control and the garage row made in Blender with real depth (doors in reveals, recessed glazing behind mullions, a
@@ -86,7 +87,6 @@ export const GARAGES = [[19.4, 69.9], [26.3, 135.2], 5.6];                // the
 const SOUTH = [[99.5, 228.3], [69.6, 217.9], 10.0];                // the south-end building's lower part (FID 8465), glazed north
 const SOUTH_HI = [[90.9, 236.0], [71.5, 229.2], 11.6];             // and its two-storey block, 5.5 to 6 m
 export const STAND = [[85.4, 70.4], [125.8, 133.3], 12.1];                // the grandstand, front edge along the straight, 12 m deep
-const BOARDS = [[-42.9, 102.5], [-86.7, 25.0]];                    // the white boards west of the paddock loop, bleachers east
 
 // what stops a car: each building's box (no height of its own: src/world/data.js addSolids)
 export function paddockSolids() {
@@ -279,14 +279,15 @@ export function* buildPaddock(world, group, { shadows = true, phone = false } = 
   }
   yield;
 
-  // ---- west of the paddock loop: a white board wall 2 m high and red and grey bleachers before it
+  // ---- west of the paddock loop: a white board wall holding the bank (the 2026 scan: its top 2.7 m over the flat terrace
+  // before it, the ground behind it at that height) and red and grey bleachers before it
   {
     const f = frame(BOARDS[0], BOARDS[1]), L = f.len;
     for (let u = 0; u < L; u += 4) {
-      const w = Math.min(4, L - u), y = world.heightAt(...f.at(u + w / 2, 0));
-      boxIn(wall, f, u + w / 2, 0, y - 0.3, w - 0.05, 0.25, 2.3, C.white);
-      if (u > 56) boxIn(wall, f, u + w / 2, 0.14, y + 0.95, w - 0.2, 0.02, 0.6, (Math.floor(u / 4) % 3) ? C.blue : C.tealLight);
-      boxIn(metal, f, u, -0.2, y - 0.3, 0.12, 0.12, 2.4, C.steelDark);
+      const w = Math.min(4, L - u), y = world.heightAt(...f.at(u + w / 2, 0.5));
+      boxIn(wall, f, u + w / 2, 0, y - 0.3, w - 0.05, 0.25, 3, C.white);
+      if (u > 56) boxIn(wall, f, u + w / 2, 0.14, y + 1.5, w - 0.2, 0.02, 0.7, (Math.floor(u / 4) % 3) ? C.blue : C.tealLight);
+      boxIn(metal, f, u, -0.2, y - 0.3, 0.12, 0.12, 3.1, C.steelDark);
     }
     // the bleachers from 6 to 55 m along (the photo's red and grey blocks), facing east to the loop, high at the boards
     const U0 = 6.3, U1 = 54.6, seg = (U1 - U0) / 7;

@@ -43,3 +43,14 @@ export function trodden(x, z) {
   }
   return cells.has(Math.floor(x * 2) * 65536 + Math.floor(z * 2));
 }
+
+// The white boards west of the paddock's loop (paddock.js), at the face of the wall that holds the bank up (FACE in
+// tools/fin/ahvenisto-drift-ground.py), and the flat terrace 7 m deep before them where the bleachers stand: trodden too, and
+// so are 3.5 m of the bank's top behind them: the plants' own heights are 4 m apart, so by a wall of 2.7 m they would hang in
+// the air or stick out through the boards.
+export const BOARDS = [[-41.9, 101.9], [-85.7, 24.4]];
+export function onTerrace(x, z) {
+  const [a, b] = BOARDS, l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l;
+  const u = (x - a[0]) * ux + (z - a[1]) * uz, v = (z - a[1]) * ux - (x - a[0]) * uz;
+  return u > -1 && u < l + 1 && v > -3.5 && v < 7;
+}

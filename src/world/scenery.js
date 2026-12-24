@@ -473,7 +473,7 @@ function woodTree(rec, o, pick) {
   let type, wide;
   if ((rec[o + 5] | 0) === 1) { type = pick < 0.5 ? 5 : 4; wide = type === 5 ? 0.3 + 0.1 * r2 : 0.26 + 0.08 * r2; }
   else if (pick < 0.7) { type = 1; wide = 0.36 + 0.14 * r2; }
-  else if (pick < 0.95) { type = 0; wide = 0.48 + 0.16 * r2; }
+  else if (pick < 0.95) { type = NEW_TREES ? 3 : 0; wide = 0.48 + 0.16 * r2; }      // (an aspen where the page has one: src/trees/)
   else { type = 2; wide = 0.62 + 0.14 * r2; }
   rec[o + 4] = Math.max(rec[o + 4], Math.min(11, h * wide));
   rec[o + 5] = 16 + type;
@@ -906,14 +906,15 @@ export function createTrees(opts, renderer, world) {
       const pick = Math.abs(Math.sin(rec[i * 6] * 12.9898 + rec[i * 6 + 2] * 78.233) * 43758.5453) % 1;
       let type = woodTree(rec, i * 6, pick);
       if (type < 0) type = treeSpecies(rec[i * 6 + 5] | 0, rec[i * 6 + 3], rec[i * 6 + 4], pick);
-      if (vary) type = vary(type, rec, i * 6);
-      if (type > 6 && !real[type]) type = type === 8 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are)
       // (Tallinn: the wide trees that hide the lap where it turns onto Kloostrimetsa tee, slimmer and lifted; the
       // record changed in place, its species kept, so the leafy tree, the sacks and the trunk agree)
+      let slim = 0;
       if (TALLINN && (rec[i * 6 + 5] | 0) < 16) {
         const t = trimTree(rec[i * 6], rec[i * 6 + 2], rec[i * 6 + 3], rec[i * 6 + 4], type);
-        if (t) { rec[i * 6 + 3] = t[0]; rec[i * 6 + 4] = t[1]; rec[i * 6 + 5] = 16 + type; }
+        if (t) { rec[i * 6 + 3] = t[0]; slim = rec[i * 6 + 4] = t[1]; rec[i * 6 + 5] = 16 + type; }
       }
+      if (vary) { type = vary(type, rec, i * 6); if (slim) rec[i * 6 + 4] = slim; }
+      if (type > 6 && !real[type]) type = type === 8 ? 1 : 0;          // (a maple, a rowan or an elm where only the painted trees are)
       // A spruce whose boughs would reach over the lap's road (Tallinn; Martin 28 Nov 2026: "a few spruces are in the
       // road. for these who go over the road, make the branches start a bit higher up and perhaps more reduced on
       // the side of the road"): the roadside spruce, its cut side turned to the road

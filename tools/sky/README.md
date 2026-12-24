@@ -2,7 +2,8 @@
 
 Martin, for Helsinki: "You can make a revamp to the low clouds we are using. They could also be more photorealistic and stunning, actually cloudy
 like real clouds. You can research cloud types and in addition to the low clouds add medium clouds based on actual cloud type and heigths they are
-seen. Also high clouds can be revamped." Drawn in Finland's cities behind `?fin=1` (`FIN_LOOK`, `NEW_SKY` in `src/city.js`; `&newsky=0` without).
+seen. Also high clouds can be revamped." Drawn in Finland's cities behind `?fin=1` (`FIN_LOOK`, `NEW_SKY` in `src/city.js`; `&newsky=0` without),
+and in Estonia's with that key too, there before the sky those cities have (`SKY_KEPT`: Martin, "sky color remains the same in estonia").
 
 Heights as the WMO's cloud atlas has them (https://cloudatlas.wmo.int/en/some-useful-concepts-levels.html: low to 2 km, middle 2 to 7, high 5 to 13):
 

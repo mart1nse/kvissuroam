@@ -158,7 +158,7 @@ export function createVeskiEnd(world, group, { shadows = true } = {}) {
         tree.position.set(x, y - 0.05, z);
         tree.scale.set(2.3, 4.4, 2.3);
         tree.rotation.y = 1.9;
-        tree.castShadow = shadows;
+        tree.castShadow = shadows; tree.customDepthMaterial = lime.soloDepth;
         tree.frustumCulled = false;
         group.add(tree);
       } else {

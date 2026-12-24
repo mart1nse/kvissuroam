@@ -511,7 +511,7 @@ export function createTrackside(world, scene) {
         treeMesh.setMatrixAt(k, m);
         treeMesh.setColorAt(k, col.setScalar(0.92 + t.tint * 0.14));
       });
-      treeMesh.castShadow = true;
+      treeMesh.castShadow = true; treeMesh.customDepthMaterial = lime.soloDepth;
       treeMesh.frustumCulled = false;
       group.add(treeMesh);
       return;

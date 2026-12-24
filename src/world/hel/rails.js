@@ -277,7 +277,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
 
   // a tram's pole: a round one with a collar; with an arm of its own over the tracks and the stay that holds it
   function pole([x, z, top, kind, way, reach], S, wire) {
-    const g = world.heightAt(x, z) - 0.3;
+    const h = world.heightAt(x, z), g = h < top - 9.5 ? top - 7.2 : h - 0.3;      // (on a bridge it stands in the deck, 6.9 m under its top, not on the sea's floor)
     if (kind !== 2) { tube(S, x, z, g, g + 1.5, 0.135, 0.125, POLE_FOOT); tube(S, x, z, g + 1.5, top, 0.105, 0.075, POLE); tube(S, x, z, top, top + 0.12, 0.09, 0.03, POLE_FOOT); }
     if (!kind) return;
     const c = Math.cos(way), s = Math.sin(way), Q = (r, y) => [x + c * r, y, z + s * r], y = top - 0.9;

@@ -263,7 +263,11 @@ def main():
         for f in os.listdir(f'{C.OUT}/quays'):
             if f.endswith('.bin') and f[:-4] not in files:
                 os.remove(f'{C.OUT}/quays/{f}')
-        json.dump(sorted(files), open(f'{C.OUT}/quays/list.json', 'w'), separators=(',', ':'))
+        have = set(files)
+    else:
+        with open(f'{C.OUT}/quays/list.json') as f:
+            have = (set(json.load(f)) - {f'{i}_{j}' for i, j in only}) | set(files)
+    json.dump(sorted(have), open(f'{C.OUT}/quays/list.json', 'w'), separators=(',', ':'))
     print(len(files), 'squares', sum(v[0] for v in files.values()) // 1024, 'KB', sum(v[1] for v in files.values()), 'triangles', round(sum(v[2] for v in files.values()) / 1000, 1), 'km')
 
 

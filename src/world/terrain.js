@@ -627,7 +627,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         // (a tile that waits for its photo reads the far one by the world's place, uRect, with all the map's own lines on it)
         vec2 gPu = uRect.z > 0.0 ? vec2((vWxz.x - uRect.x) / uRect.z, 1.0 - (vWxz.y - uRect.y) / uRect.w) : gUv;
         vec4 gPh = texture2D(map, gPu);
-        if (gDeck > 0.5) gPh = texture2D(uTop, gPu);
+        if (gDeck > 0.5) gPh = ${HEL ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifndef TREE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
@@ -637,6 +637,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         #ifdef USE_MASK
           // (each read once: the lawns under PHOTO_CALM and the park floor ask the same place of the same two)
           vec4 rd = texture2D(uRoad, vSuv), mk = texture2D(uMask, vSuv);
+          ${HEL ? `// (Helsinki: a bridge's top is tarmac by itself. The square's pictures have what lies under it, or the water's
+          // green, and the tops read as lawn: Martin, 24 Dec 2026, "some helsinki bridges seem to have grass on top")
+          if (gDeck > 0.5) { rd = vec4(1.0, 0.0, 0.0, 1.0); mk = vec4(1.0, 1.0, 0.0, 1.0); }` : ''}
         #endif
         #ifdef PHOTO_CALM
           // (Finland: the 2026 photo's long shadows are dark blue on the lawns and yards between the houses: Martin, 22 Dec
@@ -734,6 +737,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           if (gFar) rdS = texture2D(uRoad, suv, 0.7);
           else rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
+          ${HEL ? 'if (gDeck > 0.5) rdS = rd;' : ''}
           float road = smoothstep(0.4, 0.6, rdS.r);
           // (a red under the road's own, 0.3: a course's tarmac that the map leaves to the photo, the Audru rallycross's
           // link road from its gravel back to the circuit, src/world/prn/rallycross.js; no field or wood litter there)
@@ -755,6 +759,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec4 tn = vec4(0.72, 0.5, 0.0, 1.0);
           if (!gFar || paved > 0.0 || loose > 0.0) {
             tn = texture2D(uTone, suv);
+            ${HEL ? 'if (gDeck > 0.5) tn = vec4(0.72, 0.5, 0.0, 1.0);' : ''}
             if (k <= 0.0) dB = texture2D(uDetail, vWxz * 0.11).r;
           }
           float stone = smoothstep(0.4, 0.6, tn.b) * road;
@@ -765,7 +770,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // itself, one that way and one the other, say what lies on either side: tarmac one way and gravel the other is a
             // gap between them, gravel towards the tarmac and grass the other way is outside a strip of gravel)
             float eTufG = 0.0, eSpill = 0.0, eTuft = 0.0, eLit = 0.0, eOnGrav = 0.0, eN = 0.0, eGap = 0.0, eOut = 0.0;
-            float eK = 1.0 - smoothstep(55.0, 95.0, dist);
+            float eK = (1.0 - smoothstep(55.0, 95.0, dist))${HEL ? ' * (1.0 - gDeck)' : ''};
             if (eK > 0.0) {
               float eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))), eL1 = max(0.0, eLod - 1.0);
               vec4 rB = textureLod(uRoad, suv, eLod), rN = textureLod(uRoad, suv, eL1);

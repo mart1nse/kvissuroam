@@ -24,6 +24,17 @@ def outline():
     return shapely.Polygon(json.load(open(os.path.join(HERE, 'outline.json'))))
 
 
+def drivable():
+    """Where a car may go: 120 m past that line, and the water along Kruunuvuorensilta to its landing on the far shore (the whole bridge lies past the
+    line but for its first quarter), as far as the squares reach."""
+    f = os.path.join(HERE, 'kruunu.json')
+    a = outline().buffer(120)
+    if not os.path.exists(f):
+        return a
+    way = shapely.LineString(json.load(open(f))['track']).buffer(250)
+    return a.union(way.intersection(shapely.union_all([box(i, j) for i, j in squares()]).buffer(-8)))
+
+
 def squares():
     """The map's squares: those within 150 m of the outline."""
     a = outline().buffer(150)
@@ -77,3 +88,19 @@ def layer(name, keep=None):
         os.rename(out + '.part', out)
     w, p = pickle.load(open(out, 'rb'))
     return Layer(shapely.from_wkb(w), p if keep is None else {k: p[k] for k in keep})
+
+
+def low_decks(clear=2.4):
+    """The footprints of the bridges, where they are less than that over the ground: what would grow there comes up through them."""
+    import ground as U
+    h, out = np.load(f'{U.WORK}/ground.npy', mmap_mode='r'), []
+    for d in json.load(open(f'{OUT}/vectors.json'))['decks']:
+        P, w = np.asarray([p[:3] for p in d['pts']]), d.get('ws') or [d['hw']] * len(d['pts'])
+        for a, b, u, v in zip(P, P[1:], w, w[1:]):
+            n = max(1, round(float(np.hypot(*(b - a)[:2])) / 4))
+            for k in range(n):
+                q, r = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
+                m = (q + r) / 2
+                if m[2] - h[int(round((m[1] - U.Z0) / 2)), int(round((m[0] - U.X0) / 2))] < clear:
+                    out.append(shapely.LineString([q[:2], r[:2]]).buffer(max(u, v) + 0.2, cap_style='flat'))
+    return shapely.union_all(out)

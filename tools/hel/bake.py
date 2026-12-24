@@ -86,7 +86,7 @@ class World:
         self.htree = shapely.STRtree([h['g'] for h in self.houses])
         self.trees = known_trees()
         self.ttree = cKDTree(self.trees[:, :2])
-        self.out = C.outline().buffer(120)
+        self.out = C.drivable()
         self.keep = json.load(open(os.path.join(C.HERE, 'keep.json')))
         self.keep = [shapely.Polygon(k['ring'], k.get('holes')) for k in self.keep if k.get('trees') is False]
 
@@ -254,6 +254,36 @@ def drive_shape(b):
     return base
 
 
+def walls_near(sx, sz, houses, trees, land):
+    """How far each point is to the nearest wall, stem (x, z, height) or the end of the map, every 0.5 m, in sixteenths of 255 from -4 m."""
+    x0, z0, PAD, FINE = C.G0 + sx * S, C.G0 + sz * S, 16, 0.25
+    shapes = list(houses) + [shapely.Point(x, z).buffer(float(np.clip(0.03 * h, 0.14, 0.42)), 4) for x, z, h in trees]
+    beyond = C.box(sx, sz, PAD).difference(land)
+    if not beyond.is_empty:
+        shapes.append(beyond)
+    occ = rast(shapes, x0 - PAD, z0 - PAD, int((S + 2 * PAD) / FINE), FINE, all_touched=True)
+    sd = (cv2.distanceTransform(1 - occ, cv2.DIST_L2, 5) - cv2.distanceTransform(occ, cv2.DIST_L2, 5)) * FINE if occ.any() else np.full(occ.shape, 99.0, 'float32')
+    s4 = (sd[:-1, :-1] + sd[1:, :-1] + sd[:-1, 1:] + sd[1:, 1:]) / 4
+    b, nd = int(PAD / FINE) - 1, S * 2 + 1
+    return np.clip(np.round((s4[b:b + 2 * nd - 1:2, b:b + 2 * nd - 1:2] + 4.0) / 16.0 * 255), 0, 255).astype('uint8')
+
+
+def outlines(x0, z0):
+    """The carriageways' real outlines (src/world/roadtex.js `bm`), not under a bridge's slab."""
+    clip = shapely.box(x0 - 2, z0 - 2, x0 + S + 2, z0 + S + 2)
+    d = [W.decks[i][0] for i in W.dtree.query(clip, predicate='intersects')]
+    u = drive_shape(clip)
+    return rings(shapely.simplify(shapely.difference(u, shapely.union_all(d)) if d else u, 0.08), x0, z0)
+
+
+def streets(sx, sz):
+    """The carriageways alone, made again in a square's bm/ (what the other tools have put in there stays)."""
+    t, f = time.time(), f'{C.OUT}/bm/{sx}_{sz}.json'
+    bm = {**json.load(open(f)), 'drive': outlines(C.G0 + sx * S, C.G0 + sz * S)}
+    json.dump(bm, open(f, 'w'), separators=(',', ':'))
+    return os.path.getsize(f), 0, 0, time.time() - t
+
+
 def square(sx, sz, photo=True):
     import buildings as B
     B.E0, B.N0, B.H0 = C.E0, C.N0, 0.0
@@ -294,19 +324,8 @@ def square(sx, sz, photo=True):
         T = T[np.argsort(-T[:, 2] * rng.uniform(0.6, 1.0, len(T)))[:9500]]
     G = U.Ground(W.h)
     ty = G.at(T[:, :2]) if len(T) else np.zeros(0)
-    # ---- how far to the nearest wall or stem, 0.5 m
-    FINE = 0.25
-    nf = int(n / FINE)
-    shapes = [h['g'] for h in hs] + [shapely.Point(x, z).buffer(float(np.clip(0.03 * h, 0.14, 0.42)), 4) for x, z, h in T[:, :3]]
-    beyond = wide.difference(W.out)
-    if not beyond.is_empty:
-        shapes.append(beyond)
-    occ = rast(shapes, x0 - PAD, z0 - PAD, nf, FINE, all_touched=True)
-    sd = (cv2.distanceTransform(1 - occ, cv2.DIST_L2, 5) - cv2.distanceTransform(occ, cv2.DIST_L2, 5)) * FINE if occ.any() else np.full(occ.shape, 99.0, 'float32')
-    s4 = (sd[:-1, :-1] + sd[1:, :-1] + sd[:-1, 1:] + sd[1:, 1:]) / 4
-    b_ = int(PAD / FINE) - 1
-    nd = S * 2 + 1
-    sdq = np.clip(np.round((s4[b_:b_ + 2 * nd - 1:2, b_:b_ + 2 * nd - 1:2] + 4.0) / 16.0 * 255), 0, 255).astype('uint8')
+    sdq = walls_near(sx, sz, [h['g'] for h in hs], T[:, :3], W.out)
+    nd = len(sdq)
     # ---- the houses' blocks
     bsec = {}
     for h in hs:
@@ -352,14 +371,7 @@ def square(sx, sz, photo=True):
     assert hq.shape == (321, 321) and surf.shape == (S, S) and sdq.shape == (nd, nd)
     blob = gzip.compress(head + hq.tobytes() + surf.tobytes() + sdq.tobytes() + bb + rec.tobytes(), 6)
     open(f'{C.OUT}/sec/{sx}_{sz}.kvs', 'wb').write(blob)
-    # ---- the carriageways' real outlines (src/world/roadtex.js `bm`), not under a bridge's slab
-    clip = shapely.box(x0 - 2, z0 - 2, x0 + S + 2, z0 + S + 2)
-    d = W.dtree.query(clip, predicate='intersects')
-    d = [W.decks[i][0] for i in d]
-    u = drive_shape(clip)
-    u = shapely.simplify(shapely.difference(u, shapely.union_all(d)) if d else u, 0.08)
-    r = rings(u, x0, z0)
-    json.dump({'drive': r} if r else {'drive': []}, open(f'{C.OUT}/bm/{sx}_{sz}.json', 'w'), separators=(',', ':'))
+    json.dump({'drive': outlines(x0, z0)}, open(f'{C.OUT}/bm/{sx}_{sz}.json', 'w'), separators=(',', ':'))
     if photo:
         im = Image.open(f'{C.SRC}/orto/rgb_{sx}_{sz}.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS)
         Image.fromarray(grade(np.asarray(im))).save(f'{C.OUT}/ortho/{sx}_{sz}_0_0.jpg', quality=86)
@@ -384,6 +396,7 @@ def main():
     p.add_argument('--only')
     p.add_argument('--workers', type=int, default=3)
     p.add_argument('--no-photo', action='store_true')
+    p.add_argument('--streets', action='store_true')               # (only the carriageways' outlines: after flat.py)
     a = p.parse_args()
     sq = [tuple(int(v) for v in q.split('_')) for q in a.only.split(',')] if a.only else C.squares()
     for d in ('sec', 'ortho', 'bm'):
@@ -394,14 +407,14 @@ def main():
     import multiprocessing as mp
     done = 0
     with mp.get_context('fork').Pool(min(a.workers, len(sq))) as pool:
-        for q, r in zip(sq, pool.starmap(square, [(i, j, not a.no_photo) for i, j in sq], chunksize=1)) if len(sq) < 12 else pool.imap_unordered(_one, [(i, j, not a.no_photo) for i, j in sq]):
+        for q, r in pool.imap_unordered(_one, [(i, j, None if a.streets else not a.no_photo) for i, j in sq]):
             done += 1
             if len(sq) < 40 or done % 40 == 0:
                 print(q, '%.2f MB, %d trees, %d triangles, %.1f s' % (r[0] / 1e6, *r[1:]), f'{done}/{len(sq)}', flush=True)
 
 
 def _one(q):
-    return q[:2], square(*q)
+    return q[:2], square(*q) if q[2] is not None else streets(*q[:2])
 
 
 if __name__ == '__main__':

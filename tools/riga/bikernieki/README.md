@@ -41,7 +41,7 @@ and the laser flight:
 - `areas`: rings of [m, q], gravel | sand | earth | paved | mown | leaves; `lines`: white | yellow | hatch | check | stopline; `tarmac`: m0, m1, q0, q1 and what is laid there;
 - `missing`: what was seen and has no model. Each entry's `note` says what it was read from and how sure it is.
 
-Two walkers' tunnels go under the track (m 1324 and 3158): their portals are `tunnelmouth` in `blender/back.py`, and `mouths` in `ground.py` keeps the shoulder level right up to them.
+Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 and 3158): their portals are `tunnelmouth` and `tunnelwide` in `blender/back.py`, and `mouths` in `ground.py` keeps the shoulder level right up to them.
 
 ## In the game
 - `src/world/riga/bikernieki.js` sets it down: `bikWorld` before the squares load (tarmac, beds, solids, the exact edge, kerbs a wheel feels), `createBikernieki` what is drawn, in the

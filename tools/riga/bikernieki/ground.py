@@ -89,21 +89,24 @@ def mouths(Nn, h, st, x0, z0, P):
     j, i = np.indices(Nn.shape)
     X, Z = x0 + i * 2.0, z0 + j * 2.0
     for n, x, z, yaw, _ in P['things']:
-        if n != 'tunnelmouth':
+        if n not in ('tunnelmouth', 'tunnelwide'):
             continue
+        half, high = (2.4, 2.75) if n == 'tunnelmouth' else (3.0, 2.25)
         c, s = np.cos(yaw), np.sin(yaw)
         at = lambda u, v: h[np.round((z - u * s + v * c - z0) / st).astype(int), np.round((x + u * c + v * s - x0) / st).astype(int)]
         g = np.arange(-1.2, 1.3, 0.4)
         top = float(np.median([at(g * 3, np.full(len(g), v)) for v in (-4.6, -4.0, -3.4)]))
-        floor = float(np.median([at(g, np.full(len(g), v)) for v in (1.0, 2.0, 3.0)]))
+        floor = float(np.median([at(g, np.full(len(g), v)) for v in (0.5, 1.0, 1.5, 2.0)]))
         u, v = (X - x) * c - (Z - z) * s, (X - x) * s + (Z - z) * c
         near = (np.abs(u) < 7.5) & (v > -6.5) & (v < 9)
         Nn[near] = ndimage.map_coordinates(h, [(Z[near] - z0) / st, (X[near] - x0) / st], order=1)
-        behind, before = near & (v <= -1.5) & (np.abs(u) < 6.5), near & (v > -1.5) & (np.abs(u) < 2.4)
+        behind, before = near & (v <= -1.5) & (np.abs(u) < 6.5), near & (v > -1.5) & (np.abs(u) < half)
         Nn[behind] = np.maximum(Nn[behind], top - 0.02)
-        Nn[before & (v < 5)] = floor
-        wings = near & (v > -0.6) & (v < 5.2) & (np.abs(u) >= 2.4) & (np.abs(u) < 4.8)          # (the bank stays under the wings' tops: a path's bank came over one)
-        Nn[wings] = np.minimum(Nn[wings], floor + 2.75 - 0.545 * np.clip(v[wings], 0, 4.4))
+        Nn[before & (v < 2.6)] = floor
+        ramp = before & (v >= 2.6) & (v < 6)
+        Nn[ramp] = np.clip(Nn[ramp], floor - 0.1, floor + 0.05 + 0.2 * (v[ramp] - 2.6))
+        wings = near & (v > -0.6) & (v < 5.2) & (np.abs(u) >= half) & (np.abs(u) < half + 2.4)          # (the bank stays under the wings' tops: a path's bank came over one)
+        Nn[wings] = np.minimum(Nn[wings], floor + high - 0.12 - (high - 0.35) / 4.4 * np.clip(v[wings], 0, 4.4))
         print(f'tunnel mouth at {x:.0f}, {z:.0f}: its floor {top - floor:.2f} m under the shoulder')
     return Nn
 

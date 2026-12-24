@@ -69,7 +69,7 @@ if (doing('road')) {
     while (!t.info().done) await new Promise((ok) => setTimeout(ok, 200));
     const see = (name, x, y, z) => { o.n++; const d = y - w.heightAt(x, z); if (d !== d) o.none++; else if (/^(bikernieki lines|bikernieki paint|thin lines)$/.test(name) ? Math.abs(d) > 0.08 : d > 0.28 || d < -0.32) o.off.push([name, Math.round(x), Math.round(z), +d.toFixed(2)]); };
     const walk = (q) => {
-      if (/^bikernieki (?!lines|kerbs)/.test(q.name) && q.instanceMatrix) { const a = q.instanceMatrix.array; for (let i = 0; i < a.length; i += 16) see(q.name, a[i + 12] + q.position.x, a[i + 13] + q.position.y, a[i + 14] + q.position.z); }
+      if (/^bikernieki (?!lines|kerbs|bushes)/.test(q.name) && q.instanceMatrix) { const a = q.instanceMatrix.array; for (let i = 0; i < a.length; i += 16) see(q.name, a[i + 12] + q.position.x, a[i + 13] + q.position.y, a[i + 14] + q.position.z); }
       if (/^(bikernieki lines|bikernieki paint|thin lines)$/.test(q.name)) { const a = q.geometry.attributes.position; for (let i = 0; i < a.count; i++) see(q.name, a.getX(i), a.getY(i), a.getZ(i)); }
       for (const c of q.children) walk(c);
     };

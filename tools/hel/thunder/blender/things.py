@@ -33,10 +33,12 @@ BAY = 2.4                                                         # (a wall slab
 
 
 # ---------------------------------------------------------------- faces out of the boards' picture
+LIT = {'anders', 'small'}                                          # (the Anderson's: neon on black, shining a little by itself as Audru's banners do)
 def ad(k, name, at, out, nu=1, nv=1, col=WHITE, part='ads', cut=(0, 1, 0, 1), bulge=None):
     """The board `name` on a face: at(s, t) its point s of the way from the left as it is read, t from its foot; cut: only so much of
     it (s0, s1, t0, t1); bulge(s, t): metres it stands out there (cloth)."""
     x, y, w, h = ADS[name]; e = 1.5; uv = lambda s, t: ((x + e + (w - 2 * e) * (cut[0] + (cut[1] - cut[0]) * s)) / S, 1 - (y + e + (h - 2 * e) * (1 - (cut[2] + (cut[3] - cut[2]) * t))) / S)
+    if name in LIT: part = 'adslit'
     o = Vector(out).normalized(); p = lambda s, t: tuple(Vector(at(s, t)) + o * (bulge(s, t) if bulge else 0))
     def nor(s, t):
         a, b, c, d = (Vector(p(min(1, s + 0.02), t)), Vector(p(max(0, s - 0.02), t)), Vector(p(s, min(1, t + 0.02))), Vector(p(s, max(0, t - 0.02)))); n = (a - b).cross(c - d); n = n.normalized() if n.length else o; return tuple(n if n.dot(o) > 0 else -n)
@@ -413,10 +415,10 @@ def cart():
 
 def models():
     return dict(slab=lambda: slab(1), slabb=lambda: slab(5), slabfar=slabfar, fence=fence, hoard=hoard, planks=planks, tyres=tyres, tyresb=lambda: tyres(seed=4), tyresfar=tyresfar,
-                wwarst=lambda: onwall('warst', 5.0), wd2=lambda: onwall('d2row', 3.15), wpartek=lambda: onwall('partek', 3.1), werics=lambda: onwall('erics', 6.6), wsmall=lambda: onwall('small', 2.2),
-                hwarst=lambda: hung('warst', 6.2, 1.19, 1.62), hd2=lambda: hung('d2big', 5.4, 2.66, 2.0, 0.5), hd2row=lambda: hung('d2row', 4.6, 1.4, 1.6), herics=lambda: hung('erics', 8.0, 1.16, 1.7),
-                swarst=lambda: standing('warst', 6.0, 1.15, 0.5), sd2=lambda: standing('d2row', 3.6, 1.1, 0.5), gd2=lambda: painted('d2big', 5.0, 3.4), spartek=lambda: standing('partek', 3.0, 0.92, 0.5),
-                deck=deck, deckin=deckin, tower=tower, stairs=stairs, bwarst=lambda: band('warst', 7.8), berics=lambda: band('erics', 10.4), bd2=lambda: band('d2row', 4.9),
+                wanders=lambda: onwall('anders', 4.7), wd2=lambda: onwall('d2row', 3.15), wpartek=lambda: onwall('partek', 3.1), werics=lambda: onwall('erics', 6.6), wsmall=lambda: onwall('small', 2.2),
+                handers=lambda: hung('anders', 6.2, 1.19, 1.62), hd2=lambda: hung('d2big', 5.4, 2.66, 2.0, 0.5), hd2row=lambda: hung('d2row', 4.6, 1.4, 1.6), herics=lambda: hung('erics', 8.0, 1.16, 1.7),
+                sanders=lambda: standing('anders', 6.0, 1.15, 0.5), sd2=lambda: standing('d2row', 3.6, 1.1, 0.5), gd2=lambda: painted('d2big', 5.0, 3.4), spartek=lambda: standing('partek', 3.0, 0.92, 0.5),
+                deck=deck, deckin=deckin, tower=tower, stairs=stairs, banders=lambda: band('anders', 7.8), berics=lambda: band('erics', 10.4), bd2=lambda: band('d2row', 4.9),
                 stand=stand, standfar=standfar, standunder=standunder, marquee=marquee, gable=gable, tentblue=lambda: popup(LF.tent3, 0x4a78b4), tentyellow=lambda: popup(LF.tent3, 0xe2c056), tentwhite=lambda: popup(LF.tent3, 0xe9eae6), tentlong=lambda: popup(LF.tent6, 0xe9eae6), tentred=lambda: popup(LF.tent6, 0xb9443c),
                 vision=vision, lattice=lattice, leg=leg, sposeidon=lambda: sign('poseidon', 15.6, 1.4, 5.35), lampboard=lampboard, startlights=startlights, cone=cone, bottle=bottle,
                 lorrya=lambda: lorry(NAVY, 0x33457c), lorryb=lambda: lorry(0xd8d9d6, 0xe6e6e2), lorryc=lambda: lorry(0xb9443c, 0xe6e4de), crane=crane, cart=cart)

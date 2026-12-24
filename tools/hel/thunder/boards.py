@@ -16,9 +16,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 S = 1024
-ADS = {'warst': (0, 0, 1024, 196), 'erics': (0, 200, 1024, 148), 'd2row': (0, 352, 512, 156), 'partek': (516, 352, 508, 156), 'poseidon': (0, 512, 1024, 92),
+ADS = {'anders': (0, 0, 1024, 196), 'erics': (0, 200, 1024, 148), 'd2row': (0, 352, 512, 156), 'partek': (516, 352, 508, 156), 'poseidon': (0, 512, 1024, 92),
        'd2big': (0, 608, 480, 236), 'vision': (484, 608, 540, 60), 'screen': (484, 672, 256, 172), 'd2road': (744, 672, 280, 172),
-       'cloth': (0, 848, 320, 176), 'belt': (324, 848, 256, 60), 'crest': (584, 848, 100, 176), 'small': (324, 912, 256, 112), 'slats': (688, 848, 336, 176)}
+       'cloth': (0, 848, 320, 176), 'belt': (324, 848, 256, 60), 'small': (324, 912, 256, 112), 'slats': (688, 848, 336, 176)}
 FONT = {'serif': '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', 'sans': '/usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf', 'grot': '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
         'grotit': '/usr/share/fonts/truetype/liberation/LiberationSans-BoldItalic.ttf'}
 NAVY, RED, INK = (38, 42, 104), (206, 58, 60), (34, 32, 36)
@@ -50,26 +50,9 @@ def worn(im, seed, seams=0, folds=0.05, dirt=0.12, warm=(1.0, 0.99, 0.965)):
     a = a * f[:, :, None] * np.array(warm); return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-def crest(h, back=(236, 234, 228)):
-    """The brewery's arms: a crown over an oval with an eagle's dark shape, a ribbon under it."""
-    k = 4; H = h * k; W = round(H * 0.6); im = Image.new('RGBA', (W, H), back + (0,)); d = ImageDraw.Draw(im); g, dk = (166, 152, 118), (74, 74, 78); X = lambda u: W * u; Y = lambda v: H * v
-    d.polygon([(X(0.24), Y(0.24)), (X(0.17), Y(0.06)), (X(0.36), Y(0.14)), (X(0.5), Y(0.01)), (X(0.64), Y(0.14)), (X(0.83), Y(0.06)), (X(0.76), Y(0.24))], fill=g + (255,))
-    for u in (0.17, 0.5, 0.83): d.ellipse([X(u - 0.05), Y(0.045 if u == 0.5 else 0.05) - W * 0.05, X(u + 0.05), Y(0.045 if u == 0.5 else 0.05) + W * 0.05], fill=dk + (255,))
-    d.ellipse([X(0.06), Y(0.26), X(0.94), Y(0.86)], fill=dk + (255,)); d.ellipse([X(0.11), Y(0.285), X(0.89), Y(0.835)], fill=(214, 208, 192, 255)); d.ellipse([X(0.17), Y(0.32), X(0.83), Y(0.8)], outline=g + (255,), width=k * 2)
-    d.polygon([(X(0.5), Y(0.36)), (X(0.6), Y(0.44)), (X(0.8), Y(0.42)), (X(0.74), Y(0.58)), (X(0.6), Y(0.64)), (X(0.5), Y(0.77)), (X(0.4), Y(0.64)), (X(0.26), Y(0.58)), (X(0.2), Y(0.42)), (X(0.4), Y(0.44))], fill=dk + (255,))
-    d.polygon([(X(0.0), Y(0.82)), (X(1.0), Y(0.82)), (X(0.9), Y(0.9)), (X(1.0), Y(0.98)), (X(0.0), Y(0.98)), (X(0.1), Y(0.9))], fill=g + (255,)); d.line([(X(0.15), Y(0.9)), (X(0.85), Y(0.9))], fill=dk + (255,), width=k * 3)
-    return im.resize((W // k, h), Image.LANCZOS)
-
-
-def warst(w, h, crests=2):
-    im = Image.new('RGB', (w, h), (240, 238, 232)); H = h * 0.6
-    x0 = w * (0.15 if crests == 2 else 0.2 if crests else 0.05); x1 = w * (0.85 if crests == 2 else 0.95)
-    big = words('W', 'serif', H * 1.16, (x1 - x0) * 0.165, INK); rest = words('ARSTEINER', 'serif', H * 0.86, (x1 - x0) * 0.845, INK); foot = round(h * 0.8)
-    im.paste(big, (round(x0), foot - big.size[1]), big); im.paste(rest, (round(x0 + (x1 - x0) * 0.155), foot - rest.size[1]), rest)
-    c = crest(round(h * 0.76))
-    if crests: im.paste(c, (round(w * 0.035), round(h * 0.12)), c)
-    if crests == 2: im.paste(c, (round(w * 0.965) - c.size[0], round(h * 0.12)), c)
-    d = ImageDraw.Draw(im); d.rectangle([0, 0, w - 1, h - 1], outline=(176, 172, 166), width=2); return im
+def andersons(w, h):
+    """The Anderson's banners in place of the beer the circuit had in 1997 (Martin, 24 Dec 2026): painted by andersons.mjs with the game's own mark."""
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'andersons.png')).convert('RGB'); y = 0 if w == 1024 else 196; return im.crop((0, y, w, y + h))
 
 
 def d2(w, h):
@@ -159,11 +142,11 @@ def slats(w, h):
 
 def main():
     out = Image.new('RGB', (S, S), (214, 212, 206)); put = lambda n, im: out.paste(im, ADS[n][:2]); z = lambda n: ADS[n][2:]
-    put('warst', worn(warst(*z('warst')), 1, seams=3)); put('erics', worn(ericsson(*z('erics')), 11, seams=4, folds=0.09, warm=(1, 1, 1))); put('d2row', worn(privat(*z('d2row'), (242, 238, 230)), 21, seams=1, folds=0.08))
+    put('anders', worn(andersons(*z('anders')), 1, seams=3, folds=0.07, warm=(1, 1, 1))); put('erics', worn(ericsson(*z('erics')), 11, seams=4, folds=0.09, warm=(1, 1, 1))); put('d2row', worn(privat(*z('d2row'), (242, 238, 230)), 21, seams=1, folds=0.08))
     put('partek', worn(partek(*z('partek')), 31, folds=0.05)); put('poseidon', worn(poseidon(*z('poseidon')), 41, seams=5, folds=0.07, dirt=0.05)); put('d2big', worn(privat(*z('d2big'), (238, 230, 208), 0.6, 0.7), 51, seams=2, dirt=0.06))
     put('vision', vision(*z('vision'))); put('screen', screen(*z('screen'))); r = Image.new('RGB', z('d2road'), (112, 110, 114)); m = d2(236, 128); r.paste(m, (22, 22), m); put('d2road', worn(r, 61, folds=0.2, dirt=0))
     put('cloth', cloth(*z('cloth'))); put('belt', belt(*z('belt')))
-    c = Image.new('RGB', z('crest'), (240, 238, 232)); q = crest(150); c.paste(q, (5, 13), q); put('crest', worn(c, 81)); put('small', worn(warst(*z('small'), 0), 91)); put('slats', slats(*z('slats')))
+    put('small', worn(andersons(*z('small')), 91, warm=(1, 1, 1))); put('slats', slats(*z('slats')))
     f = os.path.join(ROOT, 'public', 'data', 'hel', 'bake', 'thunder-ads.jpg'); os.makedirs(os.path.dirname(f), exist_ok=True); out.save(f, quality=90, subsampling=0); print(f, os.path.getsize(f) // 1024, 'KB')
 
 

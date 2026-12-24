@@ -8,26 +8,42 @@
 // (70 m to each side of the car), on a phone (no tree shadows there) and with the shadows off, the mist is lit as if
 // open: only the warm glow towards the sun. Uniforms shared by the three pieces (no program more, nothing drawn);
 // main.js sets them each frame (`mistLightPut`).
+// Where the rays are made anew (MOVING_PIC, 24 Dec 2026) the mists read the crowns' picture in its place, once, phones too (src/rays/canopy.js): a ray
+// that comes down through a gap lights the very mist it passes, and a house's shade lies in it.
 import * as THREE from 'three';
+import { MOVING_PIC, TREE_SHADE } from './treeshade.js';
 
 // x: how much the shade darkens (0 none), y: the light added where it is lit (srays), z: 1 when the shadow picture is
 // read, w: 0.6 m in the shadow picture's units (the reads' spread)
 // (mlBack: the clouds and medium mist seen against the light, mistBack below; off since Martin, 17 Dec 2026 18:01 Tallinn:
 // "lets try how it looks without the rim lightness and mid darkening"; `?mistback=1` brings it back)
 const BACK = Number(new URLSearchParams(globalThis.location?.search || '').get('mistback')) || 0;
-export const MIST_LIGHT = { mlOn: { value: new THREE.Vector4() }, mlMap: { value: null }, mlMat: { value: new THREE.Matrix4() }, mlBack: { value: BACK } };
+export const MIST_LIGHT = { mlOn: { value: new THREE.Vector4() }, mlBack: { value: BACK },
+  ...(MOVING_PIC ? { mlPic: TREE_SHADE.tex, mlU: TREE_SHADE.u, mlV: TREE_SHADE.v, mlH: TREE_SHADE.h, mlBox: TREE_SHADE.box } : { mlMap: { value: null }, mlMat: { value: new THREE.Matrix4() } }) };
 
-export const MIST_LIGHT_VERT = /* glsl */ `
+export const MIST_LIGHT_VERT = MOVING_PIC ? `
+uniform vec4 mlU, mlV, mlH;
+varying vec3 vML;
+` : /* glsl */ `
 uniform mat4 mlMat;
 varying vec3 vML;
 `;
 // (call with the sheet's point in the world)
-export const mistLightAt = (w) => `vML = (mlMat * vec4(${w}, 1.0)).xyz;`;
+export const mistLightAt = (w) => (MOVING_PIC ? `vML = vec3(dot(${w}, mlU.xyz) + mlU.w, dot(${w}, mlV.xyz) + mlV.w, (${w}).y * mlH.x + mlH.y);` : `vML = (mlMat * vec4(${w}, 1.0)).xyz;`);
 
-export const MIST_LIGHT_FRAG = /* glsl */ `
-uniform vec4 mlOn;
-uniform float mlBack;
-uniform sampler2DShadow mlMap;
+const PIC_LIT = /* glsl */ `uniform sampler2D mlPic;
+uniform vec4 mlH, mlBox;
+varying vec3 vML;
+// how lit the point is: 1 open, 0 in a crown's or a house's shade (and 1 past the picture), in patches of half a metre
+float mistLit() {
+  vec2 e = abs(vML.xy - mlBox.xy) * mlBox.zw;
+  float in_ = mlH.z * smoothstep(1.0, 0.86, max(e.x, e.y));
+  if (in_ <= 0.0) return 1.0;
+  vec4 t = textureLod(mlPic, vML.xy, mlH.w - 1.0);
+  return 1.0 - in_ * max(t.r * smoothstep(-0.03, 0.0, t.g / max(t.r, 0.004) - vML.z), smoothstep(0.0, 0.008, t.b - vML.z));
+}
+`;
+const SHADOW_LIT = /* glsl */ `uniform sampler2DShadow mlMap;
 varying vec3 vML;
 // how lit the point is: 1 open, 0 in a tree's shade (and 1 where nothing is known)
 float mistLit() {
@@ -46,7 +62,11 @@ float mistLit() {
     + texture(mlMap, c + vec3(-0.3 * o, o, 0.0)) + texture(mlMap, c + vec3(0.3 * o, -o, 0.0)));
   return mix(1.0, l, inBox);
 }
-// the mist's colour lit by the rays: darker and a touch cooler in the shade, warm light added where lit, most towards
+`;
+export const MIST_LIGHT_FRAG = /* glsl */ `
+uniform vec4 mlOn;
+uniform float mlBack;
+${MOVING_PIC ? PIC_LIT : SHADOW_LIT}// the mist's colour lit by the rays: darker and a touch cooler in the shade, warm light added where lit, most towards
 // the sun (sunF: how much the camera looks along the sun's way past the point, 0 to 1)
 vec3 mistRays(vec3 col, float sunF, float thick) {
   if (mlOn.y <= 0.0) return col;

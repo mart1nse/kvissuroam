@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RAPLA, PARNU, RICH_LOOK, RICH_TOWN } from '../city.js';
+import { RAPLA, PARNU, RICH_LOOK, RICH_TOWN, NEW_RAYS } from '../city.js';
 import { DOF } from '../look.js';
 import { LOW, LOW_AT, LOW_SAT, LOW_GLSL } from '../lowcloud.js';
 
@@ -19,16 +19,23 @@ export const SUN_AZIMUTH = THREE.MathUtils.degToRad(RAPLA ? 133 : PARNU ? 280 : 
 // slider, which moves only the light that casts the shadows: "should sun heigth changes make the actual sun move up and
 // down aswell?", then "perhaps only a lsight bump higher?"): the big disc still sits on the horizon's haze, and the
 // shafts, the lens streak, the gloss's streak and the mirrored sky all read this one way. `?sunup=` tries another.
-const SUN_UP = Number(new URLSearchParams(globalThis.location?.search || '').get('sunup')) || (RICH_LOOK || RICH_TOWN ? 20 : 5.5);
+// (one sun where the rays are made anew, NEW_RAYS: Martin, 24 Dec 2026, "Make sure that sun angle and sun location in sky are same". The
+// sky's sun stands where the light comes from, and SUN HEIGHT moves both: whoever asks for the sun's way without a height gets the
+// sky's, kept in `given` and turned by `sunTo`)
+const SUN_UP = Number(new URLSearchParams(globalThis.location?.search || '').get('sunup')) || (NEW_RAYS ? 21 : RICH_LOOK || RICH_TOWN ? 20 : 5.5);
 export const SUN_ELEVATION = THREE.MathUtils.degToRad(SUN_UP);
 
-export function sunDirection(elevation = SUN_ELEVATION) {
-  return new THREE.Vector3(
-    Math.sin(SUN_AZIMUTH) * Math.cos(elevation),
-    Math.sin(elevation),
-    -Math.cos(SUN_AZIMUTH) * Math.cos(elevation),
+const given = [];
+export function sunDirection(elevation) {
+  const up = elevation ?? SUN_ELEVATION, v = new THREE.Vector3(
+    Math.sin(SUN_AZIMUTH) * Math.cos(up),
+    Math.sin(up),
+    -Math.cos(SUN_AZIMUTH) * Math.cos(up),
   );
+  if (NEW_RAYS && elevation === undefined) given.push(v);
+  return v;
 }
+export function sunTo(elevation) { const s = sunDirection(elevation); for (const v of given) v.copy(s); }
 
 export const FOG_COLOR = new THREE.Color(0xe08fb6);
 

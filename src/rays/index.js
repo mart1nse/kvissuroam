@@ -1,0 +1,30 @@
+// The sun's rays and the shade they come through, made anew (NEW_RAYS in src/city.js; Martin, 24 Dec 2026: "revamp the sun rays as a whole"): the
+// crowns as the sun sees them, one picture that goes along with the car (canopy.js), the gaps in them (gaps.js), and the rays in the air (light.js).
+// The ground, the cars and the grass read the same picture (src/world/treeshade.js), so a ray, the gap it comes through and the patch of sun
+// it ends on are one thing. It stands in the place of the sheets of light of src/world/sunrays.js and takes the same sliders.
+import { RAYS, RAYS_DECL, raysPut } from './light.js';
+import { createCanopy } from './canopy.js';
+
+export const RAYS_LIGHT = { decl: RAYS_DECL, uniforms: RAYS };      // (what the finish's light pass takes: `rays` of createLook in src/look.js)
+
+const WHOLE = 2.75;      // (SUN RAYS as the towns' line has it: the rays at their own strength)
+export function createRays({ phone = false, tight = false, sunOffset } = {}) {
+  let canopy = null, reach = 100, steps = 24;
+  const api = {
+    amount: WHOLE, light: 1, cloudAmount: 0, mistAmount: 0, air: null,          // (SUN RAYS, the share of it that is in the air, and what the old sheets had beside it; the light's colour is the finish's own, by the sky's style)
+    get canopy() { return canopy; },
+    // the level's share of the effects: how far the rays are looked for, in how many steps
+    set detail(k) { reach = phone ? (k < 0.6 ? 70 : 85) : k < 0.6 ? 80 : 110; steps = phone ? (k === 1 ? 22 : k >= 0.6 ? 18 : 14) : k === 1 ? 30 : k >= 0.6 ? 22 : 16; },
+    // once the map is there. kit, houses, cast: see canopy.js
+    start(renderer, world, opts) { canopy = createCanopy(renderer, world, { phone, tight, sunOffset, ...opts }); },
+    // each frame, the camera as it will be drawn; at: what the light is wanted round (x, z); live: somebody drives and sees the road
+    update(camera, world, at, live) {
+      if (!canopy) return;
+      canopy.update(at.x, world.heightAt(at.x, at.z), at.z, live, performance.now());
+      raysPut(camera, api.amount / WHOLE * api.light, reach, steps);
+    },
+    cloudBeams() {},
+  };
+  api.detail = 1;
+  return api;
+}

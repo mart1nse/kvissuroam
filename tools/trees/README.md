@@ -33,3 +33,23 @@ In the game (`src/trees/`): `skin.js` and `light.js` the tree near the car; `vie
 sun sees it, with the round flecks a low sun throws through small gaps; `bushes.js` hedges, bushes and garden shrubs from the same leaves; `grain.js` leaves over a far view near by.
 An open form: a line `<kind>-open` in `crown.py` (`open` how far out its leaves start, `lobe` how big a clump is) and `open(id, file)` in `kinds.js`; `build.py` finds the kind's leaves by the name.
 A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`. `tools/leaflab.html` on the dev server shows them alone (`sp=13&cam=0,1.8,17,-3,8,0&back=1` an open oak against the sun, `fleck=` how much sun its shadow lets through).
+
+## The sun's rays through them (`src/rays/`, 24 Dec 2026)
+
+Martin, with a picture from a yard in Helsinki: "in some occasions the tree shadows come into view already upwards of the trees ... Also in this pic they end halfway down ... revamp the sun rays as a whole ... I would like to
+see beautiful rays everywhere with nice shades too if possible on the ground. Emphasis then that they would be in more or less logical places when i see them, start not from thin air if I see them. Only enable in nonlive
+maps like Finland and Riga", then "They can fully extend from the sun itself as well if possible at all. Make sure that sun angle and sun location in sky are same." So in every city of a country other than Estonia (`NEW_RAYS` in
+`src/city.js`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, `&sunrays=0` none). On Riga's pages they come with its trees: a square's trees are all they ask of a map.
+
+Why the sheets could not do it: each was hung at one tree's edge, so its light began where no gap was, its end was a length and not the ground, and the sun in the sky stood a degree from the light, more once SUN HEIGHT moved the one and not the other.
+
+1. `gaps.js`: where the crowns let the sun through, one pattern across the sun's way for all of them (96 m, 512 px, one byte). Holes of a tree's own close each other two trees deep. Thin places 9 m apart (`NET`), so nearly every
+   crown has one; 13 % of it is open. The sun's own shadow of a tree reads the same pattern (`src/trees/shade.js`), so the patch of sun is there on a computer too.
+2. `canopy.js`: the crowns as the sun sees them, 384 x 256 m round the car (a phone 256 x 160), how much they take, how high they stand and how high the houses do. Cells of 32 m, each with one place in the picture wherever the car
+   goes; four are drawn a frame at most, into the one of two pictures that nobody reads.
+3. `light.js`: along each pixel's way (30 steps, a phone 22, over a quarter of the frame's width and height) the picture is asked whether the sun comes through a gap to that spot. What each line of it is for stands at its head.
+   The one that mattered most: a spot counts by what comes through there less what comes through round it, and "round it" is as wide as a third of how far it lies across the sun's way. With one width for all an opening by a near tree
+   was a pale blade over half the picture.
+
+What to look at after a change: rows of trees with the sun beside the street, a lone tree, a park, a street the sun looks straight down (few rays there: they run along the row, hidden by its crowns), a yard behind houses (none, but for what
+the houses let by), the same from a phone. Ahvenisto's AURORA takes its colour from the style (`air` in `src/sky/styles.js`).

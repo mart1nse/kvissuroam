@@ -439,7 +439,7 @@ export function createHouses(world, hg) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += kGlow;`);
   };
-  const cells = createHouseCells();
+  const cells = createHouseCells({ houses: true });
   function* steps(sector) {
     if (!sector.buildings.nv) return null;
     const mesh = new THREE.Mesh(cardOnly(yield* geometrySteps(sector, hg)), mat);

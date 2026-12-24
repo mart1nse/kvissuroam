@@ -673,7 +673,7 @@ export function createTartuHouses(world, rest, send = null) {
     return Object.assign(Object.create(sector), { buildings: { nv: n * 3, buf: out.buffer, offset: 0 } });
   }
 
-  const cells = createHouseCells();
+  const cells = createHouseCells({ houses: true });
 
   function* steps(sector) {
     const key = `${sector.sx}_${sector.sz}`;

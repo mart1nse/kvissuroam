@@ -1,0 +1,99 @@
+// The sun's rays in the air (NEW_RAYS in src/city.js), worked out with the light the picture's finish adds, at a quarter of its width and height (LIGHT in
+// src/look.js). From the eye along each pixel's way to what stands there: every few metres the picture of the crowns (canopy.js) is asked
+// whether the sun comes through a gap to that spot. Where it does and there is a crown on that line of the sun, the air shines; in the crown's
+// shade, over the crowns and out in the open, where all the air is lit alike, nothing is added. So a ray begins under its crown, comes down
+// along the light that casts the shadows and ends on the ground on its own patch of sun, and towards the sun they all run together in the sun
+// that stands in the sky (one sun: sunDirection in src/world/sky.js). A house's shade cuts them.
+//
+// What each line of it is for:
+// - A look across a wood goes through many rays and as many shades between, which would add up to one even veil. So a spot counts by what comes
+//   through there less what comes through all round it (a smaller copy of the picture) and a little more: single rays stand out, dark between.
+//   Round it is a third as wide as the spot lies across the sun's way from the eye's own line to the sun, 5 m at most: so a ray is never wider
+//   than some twenty degrees of the fan it stands in. With 5 m everywhere an opening by a near tree was one pale blade over half the picture.
+// - Places differ ten times in how much light comes through. The sum goes through a root and a soft ceiling: one ray in a street shows, a
+//   park full of openings is not smoke.
+// - The sun is no point: a ray is sharp under its crown and softer the farther down it comes.
+// - A gap close beside the eye's own line to the sun is a blade as wide as the picture and sweeps over it at speed: it fades by how far across the
+//   sun's way it lies, farther out the quicker the eye goes across it (`uDepth.w`).
+import * as THREE from 'three';
+import { CANOPY } from './canopy.js';
+
+export const RAYS = {
+  tDepth: { value: null }, tCanopy: { value: null },
+  uDepth: { value: new THREE.Vector4() },          // (what turns a depth into metres ahead; w: from how many metres across the sun's way on a gap counts whole)
+  uRayAt: { value: new THREE.Vector3() }, uRayF: { value: new THREE.Vector3() }, uRayR: { value: new THREE.Vector3() }, uRayU: { value: new THREE.Vector3() },   // the eye's place in the picture (and its height there), and what a metre ahead, right and up is in it
+  uRayBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uRayTan: { value: new THREE.Vector4() },         // the view's half width and height a metre ahead; the ground's height at the car in the picture's figures; how quickly the air thins with height, to a third each 7 m
+  uRaySoft: { value: 1 },                          // how many of the picture's pixels a ray's edge is wide, a figure of height under its crown
+  uRaySun: { value: new THREE.Vector3(0, 1, 0) },  // the way to the sun in the camera's axes
+  uRayK: { value: new THREE.Vector4(0, 100, 28, 4) },   // how strong (0: none), how far (m), in how many steps, the picture's pixels a metre
+};
+export const RAYS_DECL = /* glsl */ `
+uniform highp sampler2D tDepth, tCanopy;
+uniform vec4 uDepth, uRayBox, uRayTan, uRayK;
+uniform vec3 uRayAt, uRayF, uRayR, uRayU, uRaySun;
+uniform float uRaySoft;
+vec3 sunRays(vec2 uv, float j) {
+  vec2 e = (uv * 2.0 - 1.0) * uRayTan.xy;
+  float len = length(vec3(e, 1.0));
+  // (four of the 16 pixels of the frame under this one: a step counts by how many of them lie farther, so an edge is soft and does not flicker
+  // with the fraction of a pixel each frame is drawn aside)
+  ivec2 size = textureSize(tDepth, 0), p = ivec2(uv * vec2(size));
+  vec4 d = vec4(texelFetch(tDepth, clamp(p + ivec2(-2, -1), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(0, -2), ivec2(0), size - 1), 0).r,
+    texelFetch(tDepth, clamp(p + ivec2(1, 0), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(-1, 1), ivec2(0), size - 1), 0).r);
+  d = uDepth.x / (uDepth.z - uDepth.y * d) * len;
+  float end = min(max(max(d.x, d.y), max(d.z, d.w)), uRayK.y), t0 = 1.5;
+  if (end < t0 + 1.0) return vec3(0.0);
+  vec3 dq = (uRayF + e.x * uRayR + e.y * uRayU) / len;
+  // (how many metres across the sun's way a metre of this look goes; how many of the picture's pixels one pixel of this pass is wide a metre off)
+  float over = length(dq.xy * vec2(textureSize(tCanopy, 0))) / uRayK.w, wide = 8.0 * uRayTan.x / float(size.x) * uRayK.w, sum = 0.0;
+  int n = int(uRayK.z);
+  for (int i = 0; i < 40; i++) {
+    if (i >= n) break;
+    float s = (float(i) + j) / float(n), t = t0 + (end - t0) * s * (0.3 + 0.7 * s), dt = (end - t0) * (0.3 + 1.4 * s) / float(n);
+    vec3 q = uRayAt + dq * t;
+    vec2 b = abs(q.xy - uRayBox.xy) * uRayBox.zw;
+    float in_ = smoothstep(1.0, 0.84, max(b.x, b.y));
+    if (in_ <= 0.0) continue;
+    // (is there a crown over this spot on the sun's line, how high over it, and more of them round it: a gap in a crown, not the edge of its shade)
+    vec4 soft = textureLod(tCanopy, q.xy, log2(clamp(t * over * 0.35, 1.3, 5.0) * uRayK.w));
+    float up = soft.g / max(soft.r, 0.01) - q.z, crown = smoothstep(0.5, 0.85, soft.r) * smoothstep(-0.01, 0.03, up);
+    if (crown <= 0.0) continue;
+    vec4 fine = textureLod(tCanopy, q.xy, log2(max(max(over * uRayK.w * dt * 0.3, wide * t), max(up * uRaySoft, 1.0))));
+    float lit = smoothstep(0.9, 0.2, fine.r) * (1.0 - smoothstep(0.0, 0.01, fine.b - q.z)) - smoothstep(0.9, 0.0, soft.r) - 0.04;
+    float low = exp(-max(q.z - uRayTan.z, 0.0) * uRayTan.w);      // (the air is thicker over the ground, where the mists drift)
+    sum += lit * crown * in_ * (0.1 + 1.2 * low) * exp(-t * 0.018) * smoothstep(0.1, 1.0, t * over / uDepth.w) * dt * dot(step(vec4(t), d), vec4(0.25));
+  }
+  if (sum <= 0.0) return vec3(0.0);
+  float to = dot(vec3(e, 1.0), uRaySun) / len;      // (1: looking into the sun; the air throws most of its light onwards)
+  float sky = dot(step(vec4(uDepth.z * 0.9), d), vec4(0.25));      // (a ray is seen before what is dark: before the open sky over the trees there is little of it)
+  return (1.0 - 0.6 * sky) * SUN_LIT(vec3(1.04, 0.71, 0.43)) * ((0.22 + 0.23 * smoothstep(-0.3, 0.8, to) + 0.56 * pow(max(to, 0.0), 8.0)) * uRayK.x * (1.0 - exp(sqrt(0.1) - sqrt(sum + 0.1))));
+}
+`;
+
+const NEAR = 6;            // m
+const M = new THREE.Vector3(), R = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3();
+let wasA = 0, wasB = 0, wasT = 0, fast = 0;      // (where the eye was in the picture's metres, when, and how quick it goes across the sun's way, m/s)
+const into = (out, v, W, H, h) => out.set(v.dot(CANOPY.U) / W, v.dot(CANOPY.V) / H, v.y * h);      // (a way over the map in the picture's figures)
+// each frame before it is drawn; k: how strong (0: none), reach (m), steps. True while there are any
+export function raysPut(camera, k, reach, steps) {
+  const u = RAYS, c = CANOPY, on = k > 0 && c.strength > 0;
+  u.uRayK.value.set(on ? k * c.strength : 0, reach, steps, 1 / c.texel);
+  if (!on) return false;
+  camera.updateMatrixWorld();
+  const e = camera.matrixWorld.elements, pr = camera.projectionMatrix.elements, W = c.wide, H = c.high, h = 1 / c.SPAN;
+  R.set(e[0], e[1], e[2]); UP.set(e[4], e[5], e[6]); F.set(-e[8], -e[9], -e[10]); M.set(e[12], e[13], e[14]);
+  const a = M.dot(c.U), b = M.dot(c.V), now = performance.now(), dt = (now - wasT) / 1000;
+  if (dt > 0) { const v = Math.sqrt((a - wasA) * (a - wasA) + (b - wasB) * (b - wasB)) / dt; if (v < 120) fast += (Math.min(v, 30) - fast) * Math.min(1, dt * 1.5); }
+  wasA = a; wasB = b; wasT = now;
+  into(u.uRayAt.value, M, W, H, h); u.uRayAt.value.x += c.offU; u.uRayAt.value.y += c.offV; u.uRayAt.value.z += (c.UNDER - c.base) * h;
+  into(u.uRayR.value, R, W, H, h); into(u.uRayU.value, UP, W, H, h); into(u.uRayF.value, F, W, H, h);
+  u.uRayTan.value.set(1 / pr[0], 1 / pr[5], (c.ground + c.UNDER - c.base) * h, c.SPAN / 7);
+  u.uRaySun.value.set(c.S.dot(R), c.S.dot(UP), c.S.dot(F));
+  u.uRayBox.value.copy(c.box);
+  const n = camera.near, f = camera.far;
+  u.uDepth.value.set(n * f, f - n, f, NEAR + 0.35 * fast);
+  u.uRaySoft.value = 0.006 * c.SPAN / (c.S.y * c.texel);      // (the sun's own disc would make it 0.009)
+  u.tCanopy.value = c.tex;
+  return true;
+}

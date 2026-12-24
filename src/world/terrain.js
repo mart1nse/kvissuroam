@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { ATTACHED, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -70,7 +70,7 @@ const TOOME_FLOOR = RICH && TOOME_PREVIEW;
 // Tallinn's stone streets and squares behind ?fin=1 (Martin, 22 Dec 2026: "pavement: type"; street photos of Raekoja plats):
 // the ground's own setts in the granite's real shades, domed, with moss in their joints, and no flat grey where they are
 // too far to tell apart. Lines in the ground's one program, no picture.
-const TLN_STONE = RICH && TLN_PREVIEW;
+const TLN_STONE = RICH && BASEMAP;
 const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap's box, its middle and half its sides, m)
 // (the photo's own long shadows and crowns taken out of the yards and lawns: Hämeenlinna's, and under ?fin=1 Pärnu's town,
 // Rapla's, Tallinn and Tartu, whose summer photos have the same blue and black blots between the houses. Not round the city's circuit

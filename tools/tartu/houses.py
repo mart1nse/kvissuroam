@@ -120,6 +120,10 @@ def under_front(laid, x, z, y):
 
 WHOLE = W.frame.CITY in ('parnu', 'rapla') or W.frame.TOWN      # (a whole town, most of its houses on no photograph)
 TALLINN = W.frame.CITY == 'tallinn'
+HELSINKI = W.frame.CITY == 'helsinki'             # (its registers say what each house is: tools/hel/looks.py)
+if HELSINKI:
+    sys.path.insert(0, W.frame.OWN)
+    import looks as HL
 # Three towers of Tallinn's town wall that the map has as a part of the house beside them: Blender's stand there (tools/tln/blender/citywall.py),
 # so what of that house stands within r of x, z and rises over y is left out here (x, z, r, y)
 STANDS = [(-5830.7, 2575.9, 7.2, 37.0), (-5475.5, 2398.5, 6.2, 34.0), (-5497.3, 2704.6, 6.4, 23.7)] if TALLINN else []
@@ -613,7 +617,7 @@ def odd_walls(s, a, e, used):
             seg = W.line_of(sy, L)
         except Exception:
             continue
-        if not seg or any(v[2] < -1e8 for v in seg):
+        if not seg or any(min(v[2], v[3]) < -1e8 for v in seg):
             continue
         foot, low = min(v[4] for v in seg), max(v[4] for v in seg)
         tops = [(seg[0][0], seg[0][2])] + [(v[1], v[3]) for v in seg]
@@ -656,7 +660,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         c0 = s['C'][a:e]
         if (((c0 == [70, 70, 74]).all(1)) | ((c0 == [60, 60, 64]).all(1))).mean() > 0.3:
             continue
-        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws), base=s['B'][a] * 0.01))
+        H.append(dict(a=a, e=e, P=P, K=K, ws=ws, used=used, fp=fp, lap=not W.frame.LAP_HOUSES and W.by_lap(ws) or HELSINKI and any(a <= fp.centroid.x <= c and b <= fp.centroid.y <= d for a, b, c, d in W.frame.KEEP), base=s['B'][a] * 0.01))
     # (Tartu's first eleven squares by the rule they were first made by, so they stay as they were looked at)
     wide = WHOLE or not TALLINN and key not in W.frame.FIRST
     all_fp = near['fp']
@@ -695,6 +699,10 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             if h['reg'] and h['reg'][0] > 0:   # (the register's year before the maps', where a house drawn anew looks new)
                 h['age'] = bisect.bisect_right((1950, 1981, 2004, 2010), h['reg'][0])
             h['levels'] = h['reg'] and h['reg'][1] or None
+            if HELSINKI:
+                q = h['q'] = etak['rows'][i]
+                h['reg'], h['levels'] = [q['year'], q['n'], 0, HL.WORDS.get(q['mat'], []), [], []], q['n'] or None
+                h['age'] = bisect.bisect_right((1950, 1981, 2004, 2010), q['year']) if q['year'] else None
         if TALLINN:
             h['age'] = tallinn_age(h)
         for i in osm['tree'].query(h['c'].buffer(0.5)):
@@ -808,6 +816,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
     def rule(h):
         """A house no photograph shows: what the plans and its neighbours say, then the building register's own word."""
         h['air'], h['young'] = shown(h), young(h)
+        if HELSINKI:
+            return HL.kind(h.get('q') or HL.NOBODY, h['eaves'], h['area'], h['top'] - h['eaves'] < 1.1, lambda *q: rnd(h['id'], *q))
         by = [q for d, q in sorted(((h['c'].distance(q['c']), q) for q in read if q is not h), key=lambda v: v[0])[:8] if d < 200] if h['reg'] and h['age'] == 0 else []
         h['timbered'] = len(by) > 3 and sum(q['look']['kind'] in WOOD for q in by) > 0.86 * len(by)
         if TALLINN and h['reg']:
@@ -939,9 +949,11 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 m1 = F.LAID if r('laid') < 0.6 else F.BOARDS
             l = dict(l or {}, n=l and l.get('n'), wall=wall, t=(l or {}).get('t') or frame)
         elif not l or not l['wall']:               # (nobody has looked at it, or its colour could not be seen)
-            n_ = l and l['n']
+            n_ = l and l['n'] or HELSINKI and h['levels'] or None
             src = pool.get(kind) or [dict(wall=[176, 160, 140])]
-            if wide:                               # (a colour of its own part of the town; the old photograph pass's own, where it saw the wall)
+            if HELSINKI:
+                src = [dict(wall=HL.wall(h.get('q') or HL.NOBODY, kind, (h['c'].x, h['c'].y), lambda *q: rnd(('estate', int(h['c'].x // 130), int(h['c'].y // 130)) if kind in ('element', 'silicate') else h['id'], *q)))]
+            elif wide:                               # (a colour of its own part of the town; the old photograph pass's own, where it saw the wall)
                 src = sorted(src, key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:16] if 'x' in src[0] else [dict(wall=c) for c in PLAIN.get(kind, PLAIN['plaster'])]
             elif TALLINN:                          # (and a few of the kind's own, where only a house or two was seen)
                 src = sorted((q for q in pool.get(kind, []) if math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y) < 910), key=lambda q: math.hypot(q['x'] - h['c'].x, q['z'] - h['c'].y))[:12]
@@ -951,6 +963,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             l.pop('d', None); l.pop('g', None); l.pop('r', None)
             if kind == 'shed' and not (air and air['wall'] and W.frame.CITY != 'tartu' and sum(air['wall']) > 180):
                 l = dict(n=None, wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
+            elif HELSINKI:
+                l['wall'] = HL.street(h['seen'], kind) or l['wall']
             elif h['seen']:
                 l['wall'] = h['seen']
             elif air and air['wall'] and (kind in ('plaster', 'modern') or W.frame.CITY != 'tartu' and sum(air['wall']) > 180):

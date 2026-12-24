@@ -7,6 +7,7 @@ the switchyard, a pylon, the oil tanks; and on the lawn at the street's end a fr
 import math
 import random
 
+import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Fr, Kit, M, Point, Polygon, Site, box, dim, finish, flag, mixed, pylon, stack, unary_union
 
 S = Site('thunderhana', (1430.0, 8349.0), 3.0); k, f = Kit(S.y0), Kit(S.y0, seed=5)
@@ -148,4 +149,5 @@ def kitframe(x, z, deg):
 
 plant(); greyhall(); brickhall(); tanks(); kitframe(1281.0, 8318.0, -28)
 for i in range(3): x, z = 1296 + i * 5.5, 8326 + i * 3.0; flag(S, f, x, z, M.ground(x, z), 10.5, (0xf2f2f0, 0xe9d36a, 0xf2f2f0)[i], (0x3b5c93, None, 0x3b5c93)[i], 0.5 + i * 0.15)
+things.hanasaari(S, k, f)
 finish(S, k, f)

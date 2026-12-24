@@ -7,6 +7,7 @@ white stone office with its windows set to and fro. Two places: `thunderredi`, `
 import math
 import random
 
+import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Fr, Kit, M, Polygon, Site, box, dim, finish, flag, orient, unary_union
 
 RED, DEEP, GREEN, STONE = 0x9c5242, 0x6f4039, 0xa3bdb4, 0xcdbda8
@@ -116,6 +117,7 @@ def mall():
             for i in range(int(L / 0.32)):                              # (its holes, in rows set to and fro)
                 for j in range(12): t = (i + 0.35 + 0.5 * (j % 2)) * 0.32 / L; y = g + 0.95 + j * 0.34; e = 0.1; c = lambda ds, dy: tuple(m_ + o_ for m_, o_ in zip(F.P(p + (u - p) * (t + ds / L), q + (v - q) * (t + ds / L), y + dy), (n[0] * 0.02, n[1] * 0.02, 0))); t < 0.98 and f.face('metal', [c(-e, 0), c(0, -e), c(e, 0), c(0, e)], 0x7d6420, n)
         k.face('metal', [F.P(-a / 2, -b / 2, g + 5.0), F.P(a / 2, -b / 2, g + 5.0), F.P(a / 2, b / 2, g + 5.0), F.P(-a / 2, b / 2, g + 5.0)], 0xc9a531, (0, 0, 1)); S.wall(F.xz(-a / 2, 0), F.xz(a / 2, 0), top=g + 5, half=b / 2, both=True)
+    things.redi(S, k, f)
     finish(S, k, f, rays=14)
 
 

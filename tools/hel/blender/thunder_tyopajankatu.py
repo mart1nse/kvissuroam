@@ -7,6 +7,7 @@ and the entrepreneurs' house whose corner is a glass drum with red fins.
 import math
 import random
 
+import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Kit, Point, Polygon, Site, arch, awning, box, dim, finish, mixed, unary_union
 from blocks import M
 
@@ -172,4 +173,5 @@ def drum266():
 
 for fn in (yardhouse, statistics, flats, grid265, drum266):
     a = [sum(len(g.p) - 2 for g in q.f) for q in (k, f)]; fn(); print(fn.__name__, *(sum(len(g.p) - 2 for g in q.f) - e for q, e in zip((k, f), a)))
+things.tyopaja(S, k, f)
 finish(S, k, f)

@@ -3,6 +3,7 @@ floor and brick side, Lintulahdenkuja 2 and 4 and Lintulahdenkatu 5, the brick w
 
     /tmp/bv/bin/python tools/hel/blender/thunder_start.py
 """
+import thunder_things as things
 from blocks import BRICK, C, DARK, PALE, STEEL, WHITE, Block, Kit, Polygon, Site, awning, box, dim, finish
 
 S = Site('thunderstart', (900.0, 8480.0), 2.0); k, f = Kit(S.y0), Kit(S.y0, seed=9)
@@ -126,4 +127,5 @@ def lintulahdenkatu5():
 
 
 kaikukatu5(); lintulahdenkuja2(); lintulahdenkuja4(); lintulahdenkatu5()
+things.start(S, k, f)
 finish(S, k, f)

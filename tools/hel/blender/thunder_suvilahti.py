@@ -10,6 +10,7 @@ import math
 import os
 import random
 
+import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Fr, Kit, M, Point, Polygon, Site, arch, box, dim, finish, mast, mixed, mural, over, stack, unary_union, hel
 from shapely.geometry import LineString
 
@@ -266,4 +267,5 @@ def yard():
 
 
 powerplant(); gasholders(); hall303(); old301(); yellow(305, 1625, 8122, lambda w: w.looks(32) or w.looks(122)); yellow(288, 1605, 8156, lambda w: w.looks(32)); boxes(); skatepark(); yard()
+things.gasworks(S, k, f)
 finish(S, k, f)

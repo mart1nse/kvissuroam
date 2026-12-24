@@ -146,6 +146,7 @@ class Block:
             top = top if top is not None else round(float(max(q[:, 1].max() for q in Q[K == 1])), 2)
             if hide:
                 S.house(base, x, z, hide=True, r=r, reach=reach); h = S.houses[-1]; far = max(math.hypot(a - h['x'], b - h['z']) for a, b in poly.exterior.coords)
+                S.clear(*list(poly.simplify(1.2).exterior.coords)[:-1])                  # (the shop signs of the map's own house go with it: tools/hel/shops.py marks)
                 if not reach and far > 42: h['reach'] = math.ceil(far) + 3                # (the game hides 45 m round a house's middle, and a long one goes on past that)
         self.poly, self.top = orient(poly, -1), top; self.y0 = y0
         if self.y0 is None: self.y0 = min(M.ground(*c) for c in self.poly.exterior.coords) - 0.7

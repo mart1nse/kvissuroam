@@ -6,6 +6,7 @@ the corner of Vilhonvuorenkatu.
 """
 import math
 
+import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Kit, Point, Site, awning, box, dim, finish, flag
 
 S = Site('thundershore', (1200.0, 8190.0), 2.0); k, f = Kit(S.y0), Kit(S.y0, seed=5)
@@ -139,4 +140,5 @@ def factory():
 
 
 jhl(); office25(); brick27(); factory()
+things.shore(S, k, f)
 finish(S, k, f)

@@ -6,6 +6,7 @@ its white-barred windows five floors high under a red tin roof.
 """
 import math
 
+import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Kit, Point, Polygon, Site, awning, box, dim, finish, mixed, unary_union
 from blocks import M
 
@@ -84,4 +85,5 @@ def factory():
 
 
 trooli(); factory()
+things.trooli(S, k, f)
 finish(S, k, f)

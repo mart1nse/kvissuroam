@@ -43,7 +43,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
   phone = small; far = tight ? 64 : small ? 96 : 128; sunFrom = sun; if (sun) SUN.value.copy(sun).normalize();
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return (ready = Promise.resolve(null));
   const has = (k) => renderer.extensions.has(k), pack = has('EXT_texture_compression_rgtc') ? 'bc5' : has('WEBGL_compressed_texture_etc') ? 'eac' : '';
-  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), ids = Object.keys(KINDS).filter((k) => !only || only.includes(+k)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
+  const dir = base ?? (DATA.replace(/data\/.*$/, '') + FILES), wants = (k) => !only || only.includes(+k) || only.some((o) => KINDS[o].leaves === +k), ids = Object.keys(KINDS).filter((k) => wants(k) && (OPEN_ON || +k < 10)), url = (id) => `${dir}${KINDS[id].file}${small ? '-s' : ''}.bin`;
   ready = new Promise((ok) => {
     const files = {}, left = new Set(ids), hands = Array.from({ length: Math.min(small ? 2 : 3, ids.length) }, () => new Worker(new URL('./trees.worker.js', import.meta.url), { type: 'module' }));
     const end = (v) => { for (const w of hands) w.terminate(); ok(v); };
@@ -52,8 +52,11 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
       w.onmessage = ({ data: m }) => {
         if (m.error) { console.warn('trees:', m.error, '(the painted trees instead)'); end(null); return; }
         const id = ids.find((k) => url(k) === m.url), name = KINDS[id].file, h = m.head;
-        files[id] = { ...h, geo: geometry(m.lists, h.big), a: { value: texture(m.a, pack, `${name}: cover and light`, small ? 2 : 4) }, b: { value: texture(m.b, pack, `${name}: tone and tilt`, small ? 1 : 2) } };
-        left.delete(id); if (!left.size) end(files);
+        files[id] = { ...h, geo: geometry(m.lists, h.big) };
+        if (m.a) { files[id].a = { value: texture(m.a, pack, `${name}: cover and light`, small ? 2 : 4) }; files[id].b = { value: texture(m.b, pack, `${name}: tone and tilt`, small ? 1 : 2) }; }
+        left.delete(id); if (left.size) return;
+        for (const k of ids) { const from = files[KINDS[k].leaves]; if (from) { files[k].a = from.a; files[k].b = from.b; } }      // (an open form wears its kind's leaves)
+        end(files);
       };
       w.onerror = (e) => { console.warn('trees: no worker', e.message); end(null); };
     }
@@ -78,7 +81,17 @@ export function kindOf(type, rec, o) {
     rec[o + 5] = 16 + type;
   }
   rec[o + 4] = Math.max(wide, Math.min(13, h * (LEAST[type] || 0.3) * (0.88 + 0.28 * own)));
-  return type;
+  return openOf(type, x, z);
+}
+// Which trees stand open, their boughs to be seen (kinds.js): so many of a kind, half of them told by the 38 m they stand in, so a street has
+// some side by side and the next has none. The elms of a map are its alders, ashes and willows too: some are ashes. Told anew
+// from the tree's place each time, the record says its kind as before. `?opentrees=0` none.
+const OPEN = { 0: [11, 0.45], 1: [12, 0.50], 2: [13, 0.62], 7: [14, 0.42], 9: [10, 0.50] };
+const OPEN_ON = !/[?&]opentrees=0/.test(typeof location === 'undefined' ? '' : location.search);
+function openOf(type, x, z) {
+  const o = OPEN_ON && OPEN[type]; if (!o) return type;
+  const u = part(x * 7.13 + z * 3.97) < 0.5 ? part(Math.floor(x / 38) * 41.3 + Math.floor(z / 38) * 17.9 + type) : part(x * 5.31 + z * 11.7 + type);
+  return u < o[1] ? o[0] : type;
 }
 
 // (the same names as createRealTrees gives: src/world/realtrees.js)

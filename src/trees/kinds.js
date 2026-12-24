@@ -8,6 +8,7 @@
 //   dots     what stands among the leaves (a rowan's berries)
 //   thru     how much of the sun comes through its leaves; sway: how far the wind takes its top; edge: how far a spray turns from the eye before it goes; full: how much its cover is made up for in
 //            the far picture's smaller copies; grain: how often a metre the leaves of grain.js come again over a far one, across and up;
+//            leaves: the kind whose leaves and bark it wears (an open form: its file is the tree alone)
 //            fleck: how much of the sun its shadow lets through in small round spots (shade.js)
 const K = (file, leaf, turn, bark, o) => ({ file, leaf, turn, bark, upper: null, dots: [0.4, 0.09, 0.03], thru: 0.9, sway: 0.13, edge: 0.34, full: 0.45, grain: [0.55, 0.55], fleck: 1, ...o });
 export const KINDS = {
@@ -20,4 +21,9 @@ export const KINDS = {
   7: K('maple', [[0.030, 0.070, 0.014], [0.125, 0.205, 0.034]], [[0.60, 0.30, 0.03], 0.18], [[0.034, 0.030, 0.026], [0.24, 0.215, 0.185]], { sway: 0.11 }),
   8: K('rowan', [[0.032, 0.070, 0.018], [0.112, 0.190, 0.044]], [[0.46, 0.20, 0.03], 0.16], [[0.050, 0.046, 0.042], [0.33, 0.31, 0.28]], { dots: [0.50, 0.075, 0.015] }),
   9: K('elm', [[0.028, 0.064, 0.015], [0.105, 0.188, 0.036]], [[0.40, 0.29, 0.04], 0.09], [[0.030, 0.026, 0.022], [0.22, 0.195, 0.165]], { sway: 0.12 }),
+  10: K('ash', [[0.030, 0.072, 0.018], [0.118, 0.205, 0.046]], [[0.46, 0.38, 0.05], 0.05], [[0.036, 0.033, 0.029], [0.30, 0.285, 0.245]], { sway: 0.13, fleck: 1.2 }),
 };
+// Trees that stand open (Martin, 24 Dec 2026: "could there be some which shows more branches under the leaves? To get more texture and also to
+// get nice shadows as it lets more sun gom through"): the same leaves and bark on limbs that are bare to where the light is.
+const open = (id, file, o) => ({ ...KINDS[id], file, leaves: id, fleck: 1.6, ...o });
+Object.assign(KINDS, { 11: open(0, 'lime-open'), 12: open(1, 'birch-open'), 13: open(2, 'oak-open'), 14: open(7, 'maple-open') });

@@ -1436,6 +1436,9 @@ if (RICH_TOWN || HML || HEL) {
 // tln to Rapla too. Only car mirror parts"): the paint's mirror and its road, side, front and top gains and the car's sun
 // dapple from the towns' lines, a computer's from theirs and a phone's from theirs; the rest of Rapla's line as it was
 if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,cdapple:1' : ',mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,cdapple:0.85';
+// (the sun through the new trees' crowns in bright patches on the ground: Martin, 24 Dec 2026, "to get nice shadows as it lets more
+// sun gom through"; the towns' 0.25 was picked over the old trees' flat sheets, whose spots of sun were the picture's own)
+if (NEW_TREES && !isTouch) LOOK_OPTS[2] += ',dapple:1.3';
 // Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
 // softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
 // really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).

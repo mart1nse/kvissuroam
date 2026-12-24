@@ -14,13 +14,14 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(q.get('bg') 
 const lights = createLights(scene, 2048);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: q.has('grey') ? 0x77757a : 0x5a7038 })); ground.receiveShadow = true; scene.add(ground);
 const kinds = (q.get('sp') || '0').split(',').map(Number);
+if (q.has('fleck')) for (const k of kinds) KINDS[k].fleck = +q.get('fleck');      // (how much sun the shadow lets through)
 await loadTrees(renderer, { small: q.get('small') === '1', sun: lights.sunOffset, only: [...new Set([...kinds, 0, 8])], base: '/data/trees/' });
 const real = createNewTrees(renderer, { lod: 0 }), m = new THREE.Matrix4(), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0), tri = [];
 const mk = (geo, mat, list, shade) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, z, h, c, rot], k) => { m.compose(new THREE.Vector3(x, -0.15, z), new THREE.Quaternion().setFromAxisAngle(Y, rot), new THREE.Vector3(c, h, c)); if (shade) m.elements[3] = shade(rot); im.setMatrixAt(k, m); im.setColorAt(k, col.setRGB(1, 1, 1)); }); im.frustumCulled = false; scene.add(im); return im; };
 const psi = Math.atan2(lights.sunOffset.x, lights.sunOffset.z);
 const row = kinds.length > 1, asFar = q.get('far') === '1';
 kinds.forEach((id, i) => {
-  const sp = real.species[id], dims = { 0: [16, 9.5], 1: [18, 7.5], 2: [15, 12], 3: [20, 7.5], 4: [19, 7], 5: [20, 7.5], 7: [14, 9.5], 8: [7.5, 4.8], 9: [17, 11] }[id], [h, c] = dims;
+  const sp = real.species[id], dims = { 0: [16, 9.5], 1: [18, 7.5], 2: [15, 12], 3: [20, 7.5], 4: [19, 7], 5: [20, 7.5], 7: [14, 9.5], 8: [7.5, 4.8], 9: [17, 11], 10: [18, 10.5], 11: [16, 10], 12: [18, 7.5], 13: [16, 13.5], 14: [14, 10] }[id], [h, c] = dims;
   const near = row ? [[(i - (kinds.length - 1) / 2) * 11, 0, h, c, 0.3 + i]] : [[-c * 0.75, 0, h, c, 0.3], [-1 - c * 0.3, -10, h * 1.15, c * 1.05, 2.1], [-18 - c * 0.4, -12, h * 0.85, c * 0.85, 4]], far = row ? [] : [[c * 0.75, 0, h, c, 0.3], [20 + c * 0.3, -10, h * 1.15, c * 1.05, 2.1]];
   mk(asFar ? sp.imp.geo : sp.near, asFar ? real.sapling(id).material : sp.soloMat, near); if (far.length) mk(sp.imp.geo, real.sapling(id).material, far);
   const all = [...near, ...far], cast = mk(sp.far, Object.assign(sp.farMat.clone(), { colorWrite: false, depthWrite: false }), all.map((t) => [t[0], t[1], t[2], t[3], psi]));

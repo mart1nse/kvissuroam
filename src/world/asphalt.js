@@ -1,0 +1,115 @@
+// Tarmac's stones and its wear, as two small tiling pictures worked out in plain numbers (Martin, 24 Dec 2026: "The tarmac,
+// even when it is dry, should perhaps have a more small-stone'y, grainy and more sharp look? Currently it is more blurry").
+// What was there was one sheet of soft noise read at three sizes: from the car the finest was far under a pixel, so it came to
+// nothing, and what one saw were blotches of 14 cm without an edge. Real tarmac is crushed stone rolled flat, 4 to 11 mm across, each
+// stone its own grey and a hair out of level, in a dark binder; where the top has worn away it goes to blotches with an edge.
+// Two layers of the gravel's own picture (terrain.js: gravelTexture), so the ground's program has no picture more:
+//   stones(n), 1.2 m a side:  R the stone's own grey, G and B which way its top leans (along x and z), A how much of it is stone's top
+//   wear(n), 5.6 m a side:     R single pale stones, dark pits and clusters, G where the top has worn off (an edge of its own), B the
+//                              broader stretches that are worn, A as R but coarser
+// In all of them 128 is neither lighter nor darker, level, half. No three.js in here: the test and the workers can read it.
+const lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const byte = (v) => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255));
+export const STONES_M = 1.2, STONES_TOP = 0.334, WEAR_M = 5.6;          // (STONES_TOP: the mean of the stones' A)
+
+// one stone a cell of a loose grid, each point the nearest one's (so they meet in straight edges, as crushed stone does), a
+// gap of binder between two of them, and one in five missing: sand and binder there
+export function stones(n = 512) {
+  const rnd = lcg(40961), C = Math.round(STONES_M / 0.0125), m = n / C, N = C * C;
+  const cx = new Float32Array(N), cy = new Float32Array(N), big = new Float32Array(N), grey = new Float32Array(N), lx = new Float32Array(N), ly = new Float32Array(N), up = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    cx[i] = 0.12 + 0.76 * rnd(); cy[i] = 0.12 + 0.76 * rnd();
+    big[i] = 0.42 * (rnd() - 0.4);
+    const k = rnd(), v = rnd();
+    // (granite's greys: most near the middle, one in nine pale, one in eight dark)
+    grey[i] = k < 0.11 ? 1.55 + 0.75 * v : k < 0.24 ? 0.5 + 0.22 * v : 0.8 + 0.5 * v;
+    up[i] = rnd() < 0.2 ? 0 : 0.75 + 0.25 * rnd();
+    const a = rnd() * 6.2832, l = 0.34 * Math.pow(rnd(), 1.6);
+    lx[i] = Math.cos(a) * l; ly[i] = Math.sin(a) * l;
+  }
+  const H = new Float32Array(n * n), A = new Float32Array(n * n), T = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) stoneRow(y);
+  function stoneRow(y) {
+    const gy = (y + 0.5) / m, jy = Math.floor(gy);
+    for (let x = 0; x < n; x++) {
+      const gx = (x + 0.5) / m, jx = Math.floor(gx);
+      let d1 = 9, d2 = 9, id = 0, ex = 0, ey = 0;
+      for (let b = -1; b <= 1; b++) {
+        const ry = ((jy + b + C) % C) * C;
+        for (let a = -1; a <= 1; a++) {
+          const i = ry + ((jx + a + C) % C), dx = gx - (jx + a) - cx[i], dy = gy - (jy + b) - cy[i], d = Math.sqrt(dx * dx + dy * dy) - big[i];
+          if (d < d1) { d2 = d1; d1 = d; id = i; ex = dx; ey = dy; } else if (d < d2) d2 = d;
+        }
+      }
+      const o = y * n + x, e = (d2 - d1 - 0.12) / 0.3, top = up[id] * (e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e)), g = rnd();
+      T[o] = top;
+      H[o] = top * (1 + 0.9 * (lx[id] * ex + ly[id] * ey)) + 0.22 * g * (1 - top);
+      A[o] = (0.4 + 0.42 * g) * (1 - top) + grey[id] * (0.9 + 0.2 * g) * top;
+    }
+  }
+  let mean = 0;
+  for (let i = 0; i < A.length; i++) mean += A[i];
+  mean /= A.length;
+  const out = new Uint8Array(n * n * 4), s = 0.36 * n / 512;         // (a slope is a slope whatever the picture's size)
+  for (let y = 0; y < n; y++) {
+    const u = ((y + n - 1) % n) * n, d = ((y + 1) % n) * n, r = y * n;
+    for (let x = 0; x < n; x++) {
+      const o = r + x, i = o * 4;
+      out[i] = byte(0.5 * A[o] / mean);
+      out[i + 1] = byte(0.5 + 0.5 * s * (H[r + (x + n - 1) % n] - H[r + (x + 1) % n]));
+      out[i + 2] = byte(0.5 + 0.5 * s * (H[u + x] - H[d + x]));
+      out[i + 3] = byte(T[o]);
+    }
+  }
+  return out;
+}
+
+// soft noise that tiles, c cells a side, eased between them
+function soft(n, c, rnd) {
+  const v = new Float32Array(c * c), out = new Float32Array(n * n), m = c / n;
+  for (let i = 0; i < v.length; i++) v[i] = rnd();
+  for (let y = 0; y < n; y++) {
+    const fy = y * m, y0 = Math.floor(fy), b = fy - y0, ty = b * b * (3 - 2 * b), r0 = (y0 % c) * c, r1 = ((y0 + 1) % c) * c;
+    for (let x = 0; x < n; x++) {
+      const fx = x * m, x0 = Math.floor(fx), a = fx - x0, tx = a * a * (3 - 2 * a), i = x0 % c, j = (x0 + 1) % c;
+      const p = v[r0 + i] + (v[r0 + j] - v[r0 + i]) * tx, q = v[r1 + i] + (v[r1 + j] - v[r1 + i]) * tx;
+      out[y * n + x] = p + (q - p) * ty;
+    }
+  }
+  return out;
+}
+const edge = (a, b, v) => { const t = (v - a) / (b - a); return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };
+export function wear(n = 512) {
+  const rnd = lcg(77003), s = n / 512;
+  const a = soft(n, 128, rnd), b = soft(n, 64, rnd), c = soft(n, 24, rnd), d = soft(n, 9, rnd), e = soft(n, 40, rnd), f = soft(n, 5, rnd);
+  const R = new Float32Array(n * n), G = new Float32Array(n * n), B = new Float32Array(n * n), A = new Float32Array(n * n);
+  for (let o = 0; o < R.length; o++) {
+    // (what is left of the stones at a centimetre a point, and clusters of a few of them)
+    const g = rnd();
+    R[o] = 1 + 0.62 * (g - 0.5) + 0.5 * (a[o] - 0.5) + 0.3 * (b[o] - 0.5);
+    // where the top has gone: blotches of 8 to 30 cm, ragged at the stones' own size, more of them in some stretches
+    G[o] = edge(0.52, 0.6, 0.5 * c[o] + 0.27 * b[o] + 0.17 * a[o] + 0.06 * g + 0.34 * (d[o] - 0.5) + 0.12 * (f[o] - 0.5));
+    B[o] = edge(0.6, 0.7, 0.55 * e[o] + 0.3 * a[o] + 0.15 * g + 0.4 * (f[o] - 0.5));
+    A[o] = 0.5 + 0.5 * (c[o] - 0.5) + 0.35 * (d[o] - 0.5) + 0.3 * (b[o] - 0.5);
+  }
+  // single stones that lie paler than the rest, and pits where one has come out
+  const dot = (count, lo, hi, r0, r1) => {
+    for (let k = 0; k < count; k++) {
+      const x0 = rnd() * n, y0 = rnd() * n, v = lo + (hi - lo) * rnd(), r = (r0 + (r1 - r0) * rnd() * rnd()) * s, W = Math.ceil(r);
+      for (let dy = -W; dy <= W; dy++) for (let dx = -W; dx <= W; dx++) {
+        const X = Math.floor(x0) + dx, Y = Math.floor(y0) + dy, ux = X + 0.5 - x0, uy = Y + 0.5 - y0, q = 1 - edge(r - 0.5, r + 0.5, Math.sqrt(ux * ux + uy * uy));
+        if (q > 0) { const o = ((Y + n) % n) * n + (X + n) % n; R[o] += (v - R[o]) * q; }
+      }
+    }
+  };
+  dot(5200, 1.45, 2, 0.55, 1.25);
+  dot(4600, 0.2, 0.55, 0.55, 1.5);
+  let mr = 0, ma = 0;
+  for (let o = 0; o < R.length; o++) { mr += R[o]; ma += A[o]; }
+  mr /= R.length; ma /= A.length;
+  const out = new Uint8Array(n * n * 4);
+  for (let o = 0, i = 0; o < R.length; o++, i += 4) {
+    out[i] = byte(0.5 * R[o] / mr); out[i + 1] = byte(G[o]); out[i + 2] = byte(B[o]); out[i + 3] = byte(0.5 * A[o] / ma);
+  }
+  return out;
+}

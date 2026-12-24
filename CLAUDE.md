@@ -1841,6 +1841,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the Drift Masters' course of July 2026 round the paddock's loop, from the air photo (`tools/fin/ahvenisto-drift.py`, run after a bake
   between the aprons and the photo; `src/world/hml/drift.js`). The timed lap knows nothing of it but that a car gone off round the loop
   ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
+  Its ground is the 2026 scan's alone (`tools/fin/ahvenisto-drift-ground.py`, after every bake; 24 Dec, Martin: "The drift track has some waves in
+  it"): a bake through two scans makes waves wherever something was rebuilt between them. The lap's own heights stay to the last centimetre.
   In the stadium area the wheels have Rapla's lock against a slide, elsewhere in the city the town's 50 degrees (`src/race/ahvlock.js`):
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
   And there alone the wheels turn against a slide at 90 degrees a second on keys (`QUICK` in `src/main.js`), not some 22: that and not the lock is what

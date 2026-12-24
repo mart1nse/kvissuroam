@@ -1,0 +1,4737 @@
+{
+ "when": "2026-12-24T01:22:51.212Z",
+ "commit": "5247d163",
+ "phone": {
+  "errors": [],
+  "menu": {
+   "canvas": 45,
+   "gl": 96,
+   "tex": 73,
+   "buf": 23,
+   "heap": 188,
+   "glPeak": 96
+  },
+  "driveSpike": 390,
+  "drive": {
+   "canvas": 48,
+   "gl": 144,
+   "tex": 114,
+   "buf": 30,
+   "heap": 192,
+   "glPeak": 144
+  },
+  "canvases": [
+   "   11 MB  letters (src/world/keskus.js:179 < sign (src/world/keskus.js:254",
+   "    8 MB  createHologram (src/world/hologram.js:191 < createKuuni (src/world/kuuni.js:254",
+   "    5 MB  facade (src/race/vallistreet.js:129 < skin (src/race/playtech.js:121",
+   "    4 MB  copy (src/world/phonetex.js:75 < step (src/world/phonetex.js:363",
+   "    3 MB  facade (src/race/vallistreet.js:129 < skin (src/race/vallistreet.js:235",
+   "    2 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:193",
+   "    2 MB  canvasTex (src/race/decor.js:19 < startBoardTex (src/race/decor.js:105",
+   "    1 MB  canvasTex (src/world/streetkit.js:48 < paverTex (src/world/streetkit.js:64",
+   "    1 MB  canvasTex (src/world/raekoda.js:106 < settTex (src/world/raekoda.js:121",
+   "    1 MB  drawGrass (src/world/streetkit.js:88 < grassTex (src/world/streetkit.js:124",
+   "    1 MB  screenTexture (src/world/keskus.js:193 < build (src/world/keskus.js:305",
+   "    1 MB  canvasTex (src/race/emajoe.js:63 < stoneTex (src/race/emajoe.js:74"
+  ],
+  "cars": {
+   "canvas": 23,
+   "gl": 153,
+   "tex": 125,
+   "buf": 28,
+   "heap": 221,
+   "glPeak": 163
+  },
+  "jump": {
+   "canvas": 23,
+   "gl": 121,
+   "tex": 104,
+   "buf": 18,
+   "heap": 226,
+   "glPeak": 156
+  },
+  "centre": {
+   "canvas": 26,
+   "gl": 216,
+   "tex": 137,
+   "buf": 78,
+   "heap": 272,
+   "glPeak": 224
+  },
+  "centreCanvases": [
+   "    4 MB  copy (src/world/phonetex.js:75 < step (src/world/phonetex.js:363",
+   "    4 MB  canvasTex (src/cars/models/kit.js:735 < atlasTex (src/cars/models/f40.js:334",
+   "    3 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:193",
+   "    2 MB  canvasTex (src/cars/models/kit.js:735 < atlasTex (src/cars/models/enyaq.js:212",
+   "    2 MB  facade (src/race/vallistreet.js:129 < skin (src/race/baeristreet.js:376",
+   "    1 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:359",
+   "    1 MB  letters (src/world/keskus.js:179 < sign (src/world/keskus.js:254",
+   "    1 MB  canvasTex (src/cars/models/kit.js:735 < lampTextures (src/cars/models/enyaq.js:195",
+   "    1 MB  posterTex (src/race/baeristreet.js:230 < buildJakobi (src/race/baeristreet.js:939",
+   "    1 MB  createHologram (src/world/hologram.js:191 < createKuuni (src/world/kuuni.js:254",
+   "    0 MB  canvasTex (src/world/streetkit.js:48 < paverTex (src/world/streetkit.js:64",
+   "    0 MB  paint (src/world/liftboard.js:24 < buildLiftBoard (src/world/liftboard.js:87"
+  ],
+  "raadi": {
+   "canvas": 10,
+   "gl": 115,
+   "tex": 87,
+   "buf": 28,
+   "heap": 217,
+   "glPeak": 144,
+   "built": true
+  },
+  "raadiCanvases": [
+   "    2 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:193",
+   "    1 MB  letters (src/world/keskus.js:179 < sign (src/world/keskus.js:254",
+   "    1 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:359",
+   "    1 MB  canvasTex (src/race/emajoe.js:63 < stoneTex (src/race/emajoe.js:74",
+   "    1 MB  createHologram (src/world/hologram.js:191 < createKuuni (src/world/kuuni.js:254",
+   "    0 MB  paint (src/world/liftboard.js:24 < buildLiftBoard (src/world/liftboard.js:87",
+   "    0 MB  canvasTex (src/world/streetkit.js:48 < paverTex (src/world/streetkit.js:64",
+   "    0 MB  facade (src/race/vallistreet.js:129 < skin (src/race/playtech.js:121",
+   "    0 MB  facade (src/race/vallistreet.js:129 < skin (src/race/vallistreet.js:235",
+   "    0 MB  makeDetailTexture (src/world/terrain.js:450 < createTerrain (src/world/terrain.js:1475",
+   "    0 MB  bushLeafTexture (src/world/scenery.js:997 < bushMaterial (src/world/scenery.js:1027",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.gravel (src/world/arhitekti.js:617"
+  ],
+  "pirita": {
+   "canvas": 8,
+   "gl": 129,
+   "tex": 89,
+   "buf": 39,
+   "heap": 260,
+   "glPeak": 130
+  },
+  "piritaCanvases": [
+   "    2 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:193",
+   "    2 MB  canvasTex (src/race/decor.js:19 < startBoardTex (src/race/decor.js:105",
+   "    1 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:359",
+   "    0 MB  signFor (src/world/tln/velodroom.js:563 < build (src/world/tln/velodroom.js:1379",
+   "    0 MB  makeDetailTexture (src/world/terrain.js:450 < createTerrain (src/world/terrain.js:1475",
+   "    0 MB  bushLeafTexture (src/world/scenery.js:997 < bushMaterial (src/world/scenery.js:1027",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.gravel (src/world/arhitekti.js:617",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.sand (src/world/arhitekti.js:618",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.soil (src/world/arhitekti.js:623",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.tarmac (src/world/arhitekti.js:628",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.slabs (src/world/arhitekti.js:630",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.pavers (src/world/arhitekti.js:641"
+  ],
+  "tln": {
+   "canvas": 13,
+   "gl": 96,
+   "tex": 76,
+   "buf": 20,
+   "heap": 223,
+   "glPeak": 96
+  },
+  "tlnOldTown": {
+   "canvas": 9,
+   "gl": 155,
+   "tex": 79,
+   "buf": 76,
+   "heap": 288,
+   "glPeak": 168
+  },
+  "tlnCanvases": [
+   "    2 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:193",
+   "    2 MB  canvasTex (src/race/decor.js:19 < startBoardTex (src/race/decor.js:105",
+   "    1 MB  page (src/world/roadtex.js:130 < paint.steps (src/world/roadtex.js:359",
+   "    0 MB  nameMesh (src/world/busstops.js:238 < activate (src/world/busstops.js:410",
+   "    0 MB  signFor (src/world/tln/velodroom.js:563 < build (src/world/tln/velodroom.js:1379",
+   "    0 MB  makeDetailTexture (src/world/terrain.js:450 < createTerrain (src/world/terrain.js:1475",
+   "    0 MB  bushLeafTexture (src/world/scenery.js:997 < bushMaterial (src/world/scenery.js:1027",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.gravel (src/world/arhitekti.js:617",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.sand (src/world/arhitekti.js:618",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.soil (src/world/arhitekti.js:623",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.tarmac (src/world/arhitekti.js:628",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.slabs (src/world/arhitekti.js:630"
+  ],
+  "parnu": {
+   "drive": {
+    "canvas": 9,
+    "gl": 91,
+    "tex": 78,
+    "buf": 13,
+    "heap": 166,
+    "glPeak": 97,
+    "total": 266
+   },
+   "driveSpike": 307,
+   "lap": {
+    "canvas": 7,
+    "gl": 150,
+    "tex": 111,
+    "buf": 39,
+    "heap": 189,
+    "glPeak": 152,
+    "total": 346
+   },
+   "rx": {
+    "canvas": 7,
+    "gl": 145,
+    "tex": 105,
+    "buf": 40,
+    "heap": 189,
+    "glPeak": 156,
+    "total": 341
+   },
+   "tracksGlPeak": 156,
+   "centre": {
+    "canvas": 7,
+    "gl": 180,
+    "tex": 109,
+    "buf": 71,
+    "heap": 226,
+    "glPeak": 180,
+    "total": 413
+   }
+  },
+  "parnuCanvases": [
+   "    2 MB  canvasTex (src/race/decor.js:19 < startBoardTex (src/race/decor.js:105",
+   "    1 MB  drawGrass (src/world/streetkit.js:88 < grassTex (src/world/streetkit.js:124",
+   "    1 MB  Ink.real (src/world/paper.js:83 < Paper.real (src/world/paper.js:167",
+   "    0 MB  makeDetailTexture (src/world/terrain.js:450 < createTerrain (src/world/terrain.js:1475",
+   "    0 MB  bushLeafTexture (src/world/scenery.js:997 < bushMaterial (src/world/scenery.js:1027",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.gravel (src/world/arhitekti.js:617",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.sand (src/world/arhitekti.js:618",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.soil (src/world/arhitekti.js:623",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.tarmac (src/world/arhitekti.js:628",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.slabs (src/world/arhitekti.js:630",
+   "    0 MB  canvasTex (src/world/arhitekti.js:583 < Object.pavers (src/world/arhitekti.js:641",
+   "    0 MB  adAtlas (src/world/adverts.js:367 < createBusStops (src/world/busstops.js:309"
+  ],
+  "lap": {
+   "kose": {
+    "total": 432,
+    "most": 476,
+    "glPeak": 139,
+    "running": 0.97
+   },
+   "audru": {
+    "total": 351,
+    "most": 383,
+    "glPeak": 161,
+    "running": 0.94
+   },
+   "toome": {
+    "total": 502,
+    "most": 630,
+    "glPeak": 258,
+    "running": 0.96
+   }
+  },
+  "across": {
+   "most": 589,
+   "back": 434,
+   "on": 450,
+   "erm": 387
+  }
+ },
+ "drive": {
+  "desktop": {
+   "km": 4.51,
+   "seconds": 97,
+   "frames": 5826,
+   "jsMedian": 2,
+   "jsP95": 8.2,
+   "jsP99": 11.7,
+   "jsMax": 27,
+   "js17": 5,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 22,
+   "busy25": 6,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 31,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 87,
+   "frozen": 0.1,
+   "queueMean": 0.9,
+   "queueMax": 21,
+   "heldMean": 0.8,
+   "heldMax": 44,
+   "waitedMax": 1.8,
+   "waitedOver4S": 0,
+   "sentMP": 57,
+   "sent11": 2,
+   "sent22": 0,
+   "sentMax": 2.16,
+   "linkFrames": 6,
+   "frontsMP": 30.9,
+   "errors": [],
+   "slow": [
+    [
+     "raadi stage",
+     16,
+     20
+    ],
+    [
+     "scanned car body",
+     2,
+     39
+    ],
+    [
+     "the far photo",
+     8,
+     36
+    ],
+    [
+     "shader body first use",
+     0,
+     24
+    ],
+    [
+     "carve",
+     6,
+     23
+    ],
+    [
+     "sector",
+     3,
+     23
+    ],
+    [
+     "orident",
+     1,
+     21
+    ]
+   ],
+   "doubles": 0
+  },
+  "phone": {
+   "km": 4.51,
+   "seconds": 97,
+   "frames": 5828,
+   "jsMedian": 1.7,
+   "jsP95": 7.3,
+   "jsP99": 10.3,
+   "jsMax": 27,
+   "js17": 4,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 18,
+   "busy25": 5,
+   "busy33": 2,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 44,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 87,
+   "frozen": 0.1,
+   "queueMean": 0.3,
+   "queueMax": 12,
+   "heldMean": 0.6,
+   "heldMax": 40,
+   "waitedMax": 0.6,
+   "waitedOver4S": 0,
+   "sentMP": 31,
+   "sent11": 2,
+   "sent22": 0,
+   "sentMax": 2.16,
+   "linkFrames": 4,
+   "frontsMP": 11.4,
+   "errors": [],
+   "slow": [
+    [
+     "shader lambert first use",
+     0,
+     42
+    ],
+    [
+     "carve",
+     1,
+     22
+    ],
+    [
+     "carve",
+     5,
+     33
+    ],
+    [
+     "scanned car body",
+     1,
+     73
+    ],
+    [
+     "scanned car body",
+     2,
+     21
+    ],
+    [
+     "shader basic first use",
+     0,
+     22
+    ],
+    [
+     "shader basic first use",
+     0,
+     37
+    ],
+    [
+     "sector",
+     3,
+     21
+    ],
+    [
+     "orident",
+     1,
+     22
+    ]
+   ],
+   "doubles": 0
+  },
+  "lap": {
+   "km": 4.87,
+   "seconds": 105,
+   "frames": 6307,
+   "jsMedian": 1.8,
+   "jsP95": 6.8,
+   "jsP99": 10.1,
+   "jsMax": 20,
+   "js17": 2,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 15,
+   "busy25": 2,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 29,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 73,
+   "frozen": 0.1,
+   "queueMean": 0.2,
+   "queueMax": 6,
+   "heldMean": 0.3,
+   "heldMax": 39,
+   "waitedMax": 0.5,
+   "waitedOver4S": 0,
+   "sentMP": 24,
+   "sent11": 1,
+   "sent22": 0,
+   "sentMax": 1.33,
+   "linkFrames": 0,
+   "frontsMP": 31.2,
+   "errors": [],
+   "slow": [
+    [
+     "shader points first use",
+     0,
+     22
+    ],
+    [
+     "raadi stage",
+     15,
+     26
+    ],
+    [
+     "shader kind L vc s2 rs first use",
+     0,
+     35
+    ],
+    [
+     "raadi stage",
+     33,
+     21
+    ],
+    [
+     "scanned car body",
+     1,
+     47
+    ],
+    [
+     "the far photo",
+     9,
+     37
+    ],
+    [
+     "lai",
+     14,
+     24
+    ]
+   ],
+   "doubles": 0
+  },
+  "stage": {
+   "km": 2.35,
+   "seconds": 57,
+   "frames": 3426,
+   "jsMedian": 1.5,
+   "jsP95": 3,
+   "jsP99": 7.4,
+   "jsMax": 13,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 13,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 53,
+   "frozen": 0.1,
+   "queueMean": 0.2,
+   "queueMax": 14,
+   "heldMean": 0.1,
+   "heldMax": 22,
+   "waitedMax": 0.7,
+   "waitedOver4S": 0,
+   "sentMP": 7,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 1.05,
+   "linkFrames": 0,
+   "frontsMP": 12,
+   "errors": [],
+   "slow": [
+    [
+     "raadi stage",
+     13,
+     26
+    ],
+    [
+     "carve",
+     1,
+     25
+    ]
+   ],
+   "doubles": 0,
+   "run": {
+    "finished": true,
+    "ms": 35976,
+    "pen": 0,
+    "msg": "",
+    "inKm": 0.57,
+    "builtBefore": true,
+    "atGreen": {
+     "bales": true,
+     "tape": true
+    }
+   }
+  },
+  "pirita": {
+   "km": 6,
+   "seconds": 128,
+   "frames": 7686,
+   "jsMedian": 1.6,
+   "jsP95": 6.5,
+   "jsP99": 9.3,
+   "jsMax": 32,
+   "js17": 4,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 15,
+   "busy25": 8,
+   "busy33": 2,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 45,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 66,
+   "frozen": 0.1,
+   "queueMean": 0.2,
+   "queueMax": 8,
+   "heldMean": 0.2,
+   "heldMax": 30,
+   "waitedMax": 0.5,
+   "waitedOver4S": 0,
+   "sentMP": 35,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 1.05,
+   "linkFrames": 1,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "carve",
+     1,
+     35
+    ],
+    [
+     "scanned car body",
+     1,
+     29
+    ],
+    [
+     "the far photo",
+     9,
+     48
+    ],
+    [
+     "pirita rails",
+     1,
+     30
+    ]
+   ],
+   "doubles": 0
+  },
+  "piritaPhone": {
+   "km": 6,
+   "seconds": 129,
+   "frames": 7746,
+   "jsMedian": 1.3,
+   "jsP95": 4.8,
+   "jsP99": 8.1,
+   "jsMax": 33,
+   "js17": 1,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 4,
+   "busy25": 2,
+   "busy33": 2,
+   "busy50": 1,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 63,
+   "busyS": 0.06,
+   "busyFrom": "profile",
+   "pauses50": 2,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 70,
+   "frozen": 0.1,
+   "queueMean": 0.1,
+   "queueMax": 9,
+   "heldMean": 0.2,
+   "heldMax": 37,
+   "waitedMax": 0.2,
+   "waitedOver4S": 0,
+   "sentMP": 16,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.71,
+   "linkFrames": 1,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "shader lambert first use",
+     0,
+     54
+    ],
+    [
+     "shader splash first use",
+     0,
+     63
+    ],
+    [
+     "scanned car body",
+     1,
+     26
+    ],
+    [
+     "carve",
+     3,
+     35
+    ],
+    [
+     "pirita rails",
+     1,
+     32
+    ]
+   ],
+   "doubles": 0
+  },
+  "velo": {
+   "km": 1.72,
+   "seconds": 67,
+   "frames": 4024,
+   "jsMedian": 1.4,
+   "jsP95": 2.5,
+   "jsP99": 3.5,
+   "jsMax": 12,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 12,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 48,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 1,
+   "heldMean": 0,
+   "heldMax": 1,
+   "waitedMax": 0,
+   "waitedOver4S": 0,
+   "sentMP": 0,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "carve",
+     8,
+     49
+    ],
+    [
+     "scanned car body",
+     1,
+     28
+    ],
+    [
+     "the far photo",
+     8,
+     47
+    ]
+   ],
+   "doubles": 0
+  },
+  "veloPhone": {
+   "km": 1.72,
+   "seconds": 67,
+   "frames": 4025,
+   "jsMedian": 1.3,
+   "jsP95": 2.6,
+   "jsP99": 3.5,
+   "jsMax": 8,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 10,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 50,
+   "frozen": 0.1,
+   "queueMean": 0,
+   "queueMax": 0,
+   "heldMean": 0,
+   "heldMax": 1,
+   "waitedMax": 0,
+   "waitedOver4S": 0,
+   "sentMP": 1,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.32,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "shader lambert first use",
+     0,
+     28
+    ],
+    [
+     "scanned car body",
+     1,
+     54
+    ],
+    [
+     "scanned car body",
+     6,
+     23
+    ]
+   ],
+   "doubles": 0
+  },
+  "audru": {
+   "km": 3.17,
+   "seconds": 69,
+   "frames": 4145,
+   "jsMedian": 1.5,
+   "jsP95": 3.3,
+   "jsP99": 9.1,
+   "jsMax": 23,
+   "js17": 4,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 6,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 23,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 66,
+   "frozen": 0.1,
+   "queueMean": 0.3,
+   "queueMax": 12,
+   "heldMean": 0.1,
+   "heldMax": 18,
+   "waitedMax": 0.6,
+   "waitedOver4S": 0,
+   "sentMP": 18,
+   "sent11": 1,
+   "sent22": 0,
+   "sentMax": 1.35,
+   "linkFrames": 3,
+   "frontsMP": 0.2,
+   "errors": [],
+   "slow": [
+    [
+     "shader car kind first use",
+     0,
+     27
+    ],
+    [
+     "audru pits",
+     8,
+     22
+    ],
+    [
+     "scanned car body",
+     1,
+     30
+    ],
+    [
+     "prn papsaare",
+     2,
+     21
+    ]
+   ],
+   "doubles": 0
+  },
+  "audruPhone": {
+   "km": 3.17,
+   "seconds": 69,
+   "frames": 4144,
+   "jsMedian": 1.3,
+   "jsP95": 2.6,
+   "jsP99": 4.3,
+   "jsMax": 20,
+   "js17": 4,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 6,
+   "busy25": 1,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 28,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 54,
+   "frozen": 0.1,
+   "queueMean": 0.1,
+   "queueMax": 5,
+   "heldMean": 0,
+   "heldMax": 14,
+   "waitedMax": 0.7,
+   "waitedOver4S": 0,
+   "sentMP": 7,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.71,
+   "linkFrames": 2,
+   "frontsMP": 0.1,
+   "errors": [],
+   "slow": [
+    [
+     "shader lambert first use",
+     0,
+     32
+    ],
+    [
+     "audru circuit",
+     285,
+     21
+    ],
+    [
+     "audru pits",
+     9,
+     20
+    ],
+    [
+     "shader lambert first use",
+     0,
+     30
+    ]
+   ],
+   "doubles": 0
+  },
+  "rx": {
+   "km": 1.05,
+   "seconds": 38,
+   "frames": 2284,
+   "jsMedian": 1.5,
+   "jsP95": 2.6,
+   "jsP99": 3.7,
+   "jsMax": 10,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 10,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 40,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 3,
+   "heldMean": 0,
+   "heldMax": 2,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 3,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 1.05,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "shader kind L inst ic s2 first use",
+     0,
+     21
+    ],
+    [
+     "audru pits",
+     9,
+     21
+    ],
+    [
+     "audru paddock",
+     56,
+     31
+    ],
+    [
+     "scanned car body",
+     1,
+     38
+    ],
+    [
+     "ground tile",
+     1,
+     40
+    ],
+    [
+     "ground tile",
+     1,
+     25
+    ]
+   ],
+   "doubles": 0
+  },
+  "rxPhone": {
+   "km": 1.05,
+   "seconds": 38,
+   "frames": 2286,
+   "jsMedian": 1.6,
+   "jsP95": 2.9,
+   "jsP99": 5.7,
+   "jsMax": 11,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 13,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 46,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 3,
+   "heldMean": 0.2,
+   "heldMax": 40,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 3,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.41,
+   "linkFrames": 1,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "shader lambert first use",
+     0,
+     37
+    ],
+    [
+     "audru pits",
+     9,
+     21
+    ],
+    [
+     "shader lambert first use",
+     0,
+     23
+    ],
+    [
+     "scanned car body",
+     1,
+     58
+    ]
+   ],
+   "doubles": 0
+  },
+  "drag": {
+   "km": 2.6,
+   "seconds": 58,
+   "frames": 3485,
+   "jsMedian": 1.6,
+   "jsP95": 3,
+   "jsP99": 7.3,
+   "jsMax": 17,
+   "js17": 1,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 1,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 18,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 56,
+   "frozen": 0.1,
+   "queueMean": 0,
+   "queueMax": 5,
+   "heldMean": 0.1,
+   "heldMax": 16,
+   "waitedMax": 0.2,
+   "waitedOver4S": 0,
+   "sentMP": 7,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 1.05,
+   "linkFrames": 0,
+   "frontsMP": 13.3,
+   "errors": [],
+   "slow": [
+    [
+     "raadi stage",
+     14,
+     25
+    ],
+    [
+     "raadi stage",
+     30,
+     22
+    ],
+    [
+     "scanned car body",
+     1,
+     30
+    ],
+    [
+     "shader basic first use",
+     0,
+     21
+    ],
+    [
+     "sector",
+     2,
+     29
+    ],
+    [
+     "the far photo",
+     9,
+     38
+    ],
+    [
+     "carve",
+     2,
+     31
+    ]
+   ],
+   "doubles": 0
+  },
+  "dragPhone": {
+   "km": 2.6,
+   "seconds": 58,
+   "frames": 3484,
+   "jsMedian": 1.3,
+   "jsP95": 2.6,
+   "jsP99": 6.6,
+   "jsMax": 13,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 1,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 19,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 43,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 4,
+   "heldMean": 0.1,
+   "heldMax": 20,
+   "waitedMax": 0.2,
+   "waitedOver4S": 0,
+   "sentMP": 3,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.52,
+   "linkFrames": 0,
+   "frontsMP": 5,
+   "errors": [],
+   "slow": [
+    [
+     "shader lambert first use",
+     0,
+     30
+    ],
+    [
+     "carve",
+     6,
+     31
+    ],
+    [
+     "scanned car body",
+     1,
+     68
+    ],
+    [
+     "scanned car body",
+     6,
+     22
+    ],
+    [
+     "drag strip",
+     3,
+     25
+    ]
+   ],
+   "doubles": 0
+  },
+  "rapla": {
+   "km": 1.02,
+   "seconds": 46,
+   "frames": 2765,
+   "jsMedian": 1.3,
+   "jsP95": 2.4,
+   "jsP99": 3.8,
+   "jsMax": 8,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 8,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 35,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 1,
+   "heldMean": 0,
+   "heldMax": 0,
+   "waitedMax": 0,
+   "waitedOver4S": 0,
+   "sentMP": 0,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "rapla kart track",
+     6,
+     42
+    ],
+    [
+     "shader shadow ahead first use",
+     0,
+     25
+    ],
+    [
+     "scanned car body",
+     1,
+     35
+    ],
+    [
+     "ground tile",
+     1,
+     30
+    ]
+   ],
+   "doubles": 0
+  },
+  "raplaPhone": {
+   "km": 1.02,
+   "seconds": 46,
+   "frames": 2764,
+   "jsMedian": 1.3,
+   "jsP95": 2.3,
+   "jsP99": 3.6,
+   "jsMax": 14,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 1,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 19,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 39,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 2,
+   "heldMean": 0,
+   "heldMax": 5,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 1,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.99,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "scanned car body",
+     1,
+     29
+    ]
+   ],
+   "doubles": 0
+  },
+  "raplasm": {
+   "km": 0.41,
+   "seconds": 21,
+   "frames": 1264,
+   "jsMedian": 1.7,
+   "jsP95": 3,
+   "jsP99": 4.8,
+   "jsMax": 10,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 10,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 44,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 0,
+   "heldMean": 0,
+   "heldMax": 0,
+   "waitedMax": 0,
+   "waitedOver4S": 0,
+   "sentMP": 0,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "sector",
+     19,
+     23
+    ],
+    [
+     "scanned car body",
+     1,
+     41
+    ]
+   ],
+   "doubles": 0
+  },
+  "raplasmPhone": {
+   "km": 0.41,
+   "seconds": 21,
+   "frames": 1263,
+   "jsMedian": 1.5,
+   "jsP95": 2.6,
+   "jsP99": 4.2,
+   "jsMax": 10,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 1,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 19,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 44,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 2,
+   "heldMean": 0,
+   "heldMax": 0,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 1,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.99,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "scanned car body",
+     1,
+     38
+    ]
+   ],
+   "doubles": 0
+  },
+  "ahvenisto": {
+   "km": 2.79,
+   "seconds": 62,
+   "frames": 3725,
+   "jsMedian": 1.4,
+   "jsP95": 3.2,
+   "jsP99": 4.8,
+   "jsMax": 11,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 11,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 61,
+   "frozen": 0.1,
+   "queueMean": 0,
+   "queueMax": 1,
+   "heldMean": 0,
+   "heldMax": 2,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 0,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0,
+   "linkFrames": 1,
+   "frontsMP": 0,
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshLambertMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1151: 'vColor' :  http://localhost:5197/@vite/client"
+   ],
+   "slow": [
+    [
+     "ahvenisto circuit",
+     26,
+     23
+    ],
+    [
+     "scanned car body",
+     1,
+     27
+    ],
+    [
+     "the far photo",
+     8,
+     46
+    ],
+    [
+     "props",
+     1,
+     27
+    ]
+   ],
+   "doubles": 0
+  },
+  "ahvenistoPhone": {
+   "km": 2.79,
+   "seconds": 62,
+   "frames": 3725,
+   "jsMedian": 1.3,
+   "jsP95": 3,
+   "jsP99": 6,
+   "jsMax": 14,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 14,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 49,
+   "frozen": 0,
+   "queueMean": 0,
+   "queueMax": 3,
+   "heldMean": 0,
+   "heldMax": 12,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 2,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.41,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [
+    "console: THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshLambertMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1143: 'vColor' :  http://localhost:5197/@vite/client"
+   ],
+   "slow": [
+    [
+     "ahvenisto circuit",
+     16,
+     33
+    ],
+    [
+     "scanned car body",
+     1,
+     35
+    ]
+   ],
+   "doubles": 0
+  },
+  "tapacross": {
+   "km": 1.61,
+   "seconds": 71,
+   "frames": 4265,
+   "jsMedian": 1.6,
+   "jsP95": 3.4,
+   "jsP99": 5,
+   "jsMax": 9,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 15,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 65,
+   "frozen": 0.1,
+   "queueMean": 0,
+   "queueMax": 2,
+   "heldMean": 0,
+   "heldMax": 4,
+   "waitedMax": 0,
+   "waitedOver4S": 0,
+   "sentMP": 0,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0,
+   "linkFrames": 0,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "velodroom",
+     31,
+     128
+    ],
+    [
+     "velodroom",
+     33,
+     71
+    ],
+    [
+     "scanned car body",
+     1,
+     29
+    ],
+    [
+     "the far photo",
+     9,
+     77
+    ]
+   ],
+   "doubles": 0
+  },
+  "tapacrossPhone": {
+   "km": 1.61,
+   "seconds": 71,
+   "frames": 4265,
+   "jsMedian": 1.6,
+   "jsP95": 2.9,
+   "jsP99": 4.2,
+   "jsMax": 11,
+   "js17": 0,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 0,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 14,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 1,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 51,
+   "frozen": 0.1,
+   "queueMean": 0,
+   "queueMax": 3,
+   "heldMean": 0,
+   "heldMax": 13,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 1,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.99,
+   "linkFrames": 1,
+   "frontsMP": 0,
+   "errors": [],
+   "slow": [
+    [
+     "shader lambert first use",
+     0,
+     63
+    ],
+    [
+     "velodroom",
+     19,
+     39
+    ],
+    [
+     "velodroom",
+     20,
+     31
+    ],
+    [
+     "sector",
+     16,
+     21
+    ],
+    [
+     "scanned car body",
+     1,
+     32
+    ],
+    [
+     "shop signs",
+     1,
+     87
+    ],
+    [
+     "tapa rails",
+     8,
+     21
+    ]
+   ],
+   "doubles": 0
+  },
+  "prnmaiPhone": {
+   "km": 2.09,
+   "seconds": 47,
+   "frames": 2824,
+   "jsMedian": 1.4,
+   "jsP95": 3.8,
+   "jsP99": 8.1,
+   "jsMax": 21,
+   "js17": 1,
+   "js33": 0,
+   "js50": 0,
+   "js100": 0,
+   "busy16": 1,
+   "busy25": 0,
+   "busy33": 0,
+   "busy50": 0,
+   "busy100": 0,
+   "busy200": 0,
+   "busyLongest": 21,
+   "busyS": 0,
+   "busyFrom": "profile",
+   "pauses50": 0,
+   "pauses100": 0,
+   "pauses200": 0,
+   "longest": 49,
+   "frozen": 0,
+   "queueMean": 0.1,
+   "queueMax": 9,
+   "heldMean": 0.2,
+   "heldMax": 16,
+   "waitedMax": 0.1,
+   "waitedOver4S": 0,
+   "sentMP": 4,
+   "sent11": 0,
+   "sent22": 0,
+   "sentMax": 0.41,
+   "linkFrames": 1,
+   "frontsMP": 1.3,
+   "errors": [],
+   "slow": [
+    [
+     "audru pits",
+     11,
+     33
+    ],
+    [
+     "scanned car body",
+     1,
+     51
+    ],
+    [
+     "shader lambert first use",
+     0,
+     23
+    ],
+    [
+     "picture 832x1184 (painted) map at 0, 0",
+     0,
+     24
+    ],
+    [
+     "store coop",
+     3,
+     27
+    ],
+    [
+     "store coop",
+     4,
+     30
+    ],
+    [
+     "ground tile, its photo on the way",
+     17,
+     26
+    ]
+   ],
+   "doubles": 0
+  }
+ },
+ "driveReport": {
+  "desktop": [
+   "queued building work: 0.9 pieces on average, 21 at most; held back from the picture: 0.8 on average, 44 at most; longest wait 1.8 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 22, over 25 ms: 6, over 33 ms: 0",
+   "sent to the graphics card: 57 megapixels of pictures; frames with over 1.1 megapixels: 2, over 2.2: 0, most in one frame 2.16; frames that linked new shaders: 6",
+   "   2.16 megapixels in one frame at (1926, 3144): 2.1 Uint8Array",
+   "   1.33 megapixels in one frame at (2009, 3209): 0.52 Uint8Array, 0.52 Uint8Array",
+   "house fronts painted: 3648 walls, 30.9 megapixels, 397 ms; most: vanemuise fronts 5.9 MP (longest wall 5 ms), kroonuaia fronts 4.9 MP (longest wall 3 ms), veskifronts fronts 3.5 MP (longest wall 1 ms), laifronts fronts 2.9 MP (longest wall 2 ms), peplerivanemuise fronts 2.0 MP (longest wall 1 ms), riia fronts 1.8 MP (longest wall 2 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 6 (over 50: 0, over 100: 0, over 200: 0); total 0.2 s",
+   "what ran in them (times, total ms, longest):",
+   "   3     68 ms  max   28  (garbage collector)",
+   "   1     23 ms  max   23  (anon) src/world/data.js:453 > done src/world/data.js:428",
+   "   1     22 ms  max   22  addSectorSteps src/world/terrain.js:1809 > bumpTops src/world/data.js:1207",
+   "   1     12 ms  max   12  (anon) src/world/terrain.js:2044 > maskSteps src/world/terrain.js:1685",
+   "   1      9 ms  max    9  (anon) src/world/data.js:453 > clearTrees src/world/data.js:548",
+   "\nthe 20 longest:",
+   "   31 ms at   91.8 s (1627, 3119)  28 (garbage collector) | 1 stepCar src/cars/physics.js:1000 > stepInner src/cars/physics.js:1025 | 1 updateTrees src/world/scenery.js:600 > update src/world/scenery.js:754",
+   "   30 ms at   22.1 s (1691, 3065)  24 (garbage collector) | 4 lapLine src/race/lapline.js:268 > buildBand src/race/lapline.js:138 | 2 update src/hud.js:298 > drawMap src/hud.js:141",
+   "   29 ms at   10.1 s (2121, 3381)  16 (garbage collector) | 12 (anon) src/world/terrain.js:2044 > maskSteps src/world/terrain.js:1685 | 1 onePass src/still.js:142",
+   "   28 ms at   89.2 s (1508, 3161)  9 (anon) src/world/data.js:453 > clearTrees src/world/data.js:548 | 8 (garbage collector) | 5 (anon) src/world/data.js:453 > done src/world/data.js:428",
+   "   27 ms at   24.8 s (1581, 2995)  23 (anon) src/world/data.js:453 > done src/world/data.js:428 | 2 update src/world/terrain.js:2095 > update src/world/groundlod.js:188 | 1 cloudBeams src/world/sunrays.js:478",
+   "   27 ms at   25.2 s (1568, 2984)  22 addSectorSteps src/world/terrain.js:1809 > bumpTops src/world/data.js:1207 | 1 addSectorSteps src/world/terrain.js:1809 > add src/world/groundlod.js:95 | 1 addSectorSteps src/world/terrain.js:1809"
+  ],
+  "phone": [
+   "queued building work: 0.3 pieces on average, 12 at most; held back from the picture: 0.6 on average, 40 at most; longest wait 0.6 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 18, over 25 ms: 5, over 33 ms: 2",
+   "sent to the graphics card: 31 megapixels of pictures; frames with over 1.1 megapixels: 2, over 2.2: 0, most in one frame 2.16; frames that linked new shaders: 4",
+   "   2.16 megapixels in one frame at (1899, 3129): 2.1 Uint8Array",
+   "   1.28 megapixels in one frame at (1999, 3194): 0.52 Uint8Array, 0.52 Uint8Array",
+   "house fronts painted: 3648 walls, 11.4 megapixels, 368 ms; most: vanemuise fronts 2.2 MP (longest wall 3 ms), kroonuaia fronts 1.8 MP (longest wall 1 ms), veskifronts fronts 1.3 MP (longest wall 1 ms), laifronts fronts 1.0 MP (longest wall 2 ms), peplerivanemuise fronts 0.8 MP (longest wall 1 ms), kuuni fronts 0.7 MP (longest wall 3 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 5 (over 50: 0, over 100: 0, over 200: 0); total 0.2 s",
+   "what ran in them (times, total ms, longest):",
+   "   2     58 ms  max   37  (garbage collector)",
+   "   1     21 ms  max   21  addSectorSteps src/world/terrain.js:1809 > bumpTops src/world/data.js:1207",
+   "   1     18 ms  max   18  (anon) src/world/data.js:453 > done src/world/data.js:428",
+   "   1      9 ms  max    9  (anon) src/world/terrain.js:2044 > maskSteps src/world/terrain.js:1685",
+   "\nthe 20 longest:",
+   "   44 ms at   24.8 s (1581, 2995)  37 (garbage collector) | 2 run :8 | 2 stepCar src/cars/physics.js:1000 > stepInner src/cars/physics.js:1025",
+   "   35 ms at   34.8 s (1488, 2575)  21 (garbage collector) | 9 (anon) src/world/terrain.js:2044 > maskSteps src/world/terrain.js:1685 | 2 run :8 > frame src/main.js:6218",
+   "   29 ms at   25.0 s (1576, 2990)  18 (anon) src/world/data.js:453 > done src/world/data.js:428 | 4 update src/hud.js:298 > drawMap src/hud.js:141 | 3 out.mark src/quality.js:412",
+   "   29 ms at   25.1 s (1570, 2986)  21 addSectorSteps src/world/terrain.js:1809 > bumpTops src/world/data.js:1207 | 2 (garbage collector) | 1 stepCar src/cars/physics.js:1000 > stepInner src/cars/physics.js:1025",
+   "   26 ms at   56.9 s (939, 2626)  7 update src/world/orident.js:194 > update src/world/orident.js:375 | 4 steps src/world/scenery.js:882 > treeDepths src/world/scenery.js:544 | 3 steps src/world/scenery.js:882 > mesh src/world/packcopies.js:89"
+  ],
+  "lap": [
+   "queued building work: 0.2 pieces on average, 6 at most; held back from the picture: 0.3 on average, 39 at most; longest wait 0.5 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 15, over 25 ms: 2, over 33 ms: 0",
+   "sent to the graphics card: 24 megapixels of pictures; frames with over 1.1 megapixels: 1, over 2.2: 0, most in one frame 1.33; frames that linked new shaders: 0",
+   "   1.33 megapixels in one frame at (1485, 3021): 0.52 Uint8Array, 0.52 Uint8Array",
+   "house fronts painted: 3647 walls, 31.2 megapixels, 474 ms; most: vanemuise fronts 5.9 MP (longest wall 4 ms), kroonuaia fronts 4.9 MP (longest wall 5 ms), riia fronts 4.3 MP (longest wall 3 ms), veskifronts fronts 3.5 MP (longest wall 1 ms), laifronts fronts 2.9 MP (longest wall 4 ms), peplerivanemuise fronts 2.0 MP (longest wall 1 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 2 (over 50: 0, over 100: 0, over 200: 0); total 0.1 s",
+   "what ran in them (times, total ms, longest):",
+   "   2     47 ms  max   26  (garbage collector)",
+   "\nthe 20 longest:",
+   "   29 ms at    7.1 s (1316, 3079)  21 (garbage collector) | 7 (anon) src/world/houseskin.js:425 > wallPlanes src/world/houseskin.js:307 | 1 frame src/reflect.js:639",
+   "   27 ms at   76.6 s (818, 3222)  26 (garbage collector) | 1 drawScene src/main.js:557 > render src/look.js:755"
+  ],
+  "stage": [
+   "queued building work: 0.2 pieces on average, 14 at most; held back from the picture: 0.1 on average, 22 at most; longest wait 0.7 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 7 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 1.05; frames that linked new shaders: 0",
+   "house fronts painted: 666 walls, 12.0 megapixels, 66 ms; most: vanemuise fronts 5.9 MP (longest wall 3 ms), peplerivanemuise fronts 2.0 MP (longest wall 0 ms), riia fronts 1.8 MP (longest wall 1 ms), kuuni fronts 1.8 MP (longest wall 3 ms), kaupmehe fronts 0.3 MP (longest wall 1 ms), raadi gate 0.1 MP (longest wall 0 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "pirita": [
+   "queued building work: 0.2 pieces on average, 8 at most; held back from the picture: 0.2 on average, 30 at most; longest wait 0.5 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 15, over 25 ms: 8, over 33 ms: 2",
+   "sent to the graphics card: 35 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 1.05; frames that linked new shaders: 1",
+   "\nbusy stretches of the main thread over 25 ms: 8 (over 50: 0, over 100: 0, over 200: 0); total 0.3 s",
+   "what ran in them (times, total ms, longest):",
+   "   6    156 ms  max   43  (garbage collector)",
+   "   1     28 ms  max   28  piritaParts src/world/tln/pirita.js:800 > make src/world/tln/pirita.js:648",
+   "   1     16 ms  max   16  (anon) src/world/terrain.js:2044 > maskSteps src/world/terrain.js:1685",
+   "\nthe 20 longest:",
+   "   45 ms at   86.8 s (-344, -617)  43 (garbage collector) | 1 collide src/net/multiplayer.js:1191 > fresh src/main.js:2968 | 1 tick src/warm.js:441 > sendTex src/main.js:397",
+   "   34 ms at   12.7 s (147, 465)  27 (garbage collector) | 6 (anon) src/world/terrain.js:2044 > maskSteps src/world/terrain.js:1685 | 1 update src/world/tln/estoniapst.js:330",
+   "   32 ms at  115.6 s (-835, 122)  27 (garbage collector) | 3 update src/audio.js:484 | 1 update src/world/tln/tartupronksi.js:387 > update src/world/tln/kerb.js:190",
+   "   32 ms at   15.6 s (282, 492)  28 piritaParts src/world/tln/pirita.js:800 > make src/world/tln/pirita.js:648 | 1 (garbage collector) | 1 run :8 > frame src/main.js:6218",
+   "   31 ms at  124.2 s (-491, 330)  16 (anon) src/world/terrain.js:2044 > maskSteps src/world/terrain.js:1685 | 13 (garbage collector) | 1 run :8 > frame src/main.js:6218",
+   "   30 ms at   86.8 s (-342, -617)  23 (garbage collector) | 6 worker.onmessage src/world/packfront.js:36 > (anon) src/world/packfront.js:71 | 1 update src/smoke.js:349",
+   "   27 ms at  105.2 s (-973, -143)  5 addSectorSteps src/world/terrain.js:1809 > tileLists src/world/terrain.js:1786 | 4 s.promise.Promise.all.then.s.state src/world/data.js:405 > stampStrips src/world/data.js:103 | 4 addSectorSteps src/world/terrain.js:1809 > add src/world/groundlod.js:95",
+   "   26 ms at   47.5 s (1174, -355)  23 (garbage collector) | 1 drawScene src/main.js:557 > render src/look.js:755 | 1 update src/world/groundmist.js:228 > place src/world/groundmist.js:158"
+  ],
+  "piritaPhone": [
+   "queued building work: 0.1 pieces on average, 9 at most; held back from the picture: 0.2 on average, 37 at most; longest wait 0.2 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 4, over 25 ms: 2, over 33 ms: 2",
+   "sent to the graphics card: 16 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.71; frames that linked new shaders: 1",
+   "\nbusy stretches of the main thread over 25 ms: 2 (over 50: 1, over 100: 0, over 200: 0); total 0.1 s",
+   "what ran in them (times, total ms, longest):",
+   "   1     62 ms  max   62  (garbage collector)",
+   "   1     31 ms  max   31  piritaParts src/world/tln/pirita.js:800 > make src/world/tln/pirita.js:648",
+   "\nthe 20 longest:",
+   "   63 ms at   89.5 s (-468, -600)  62 (garbage collector) | 1 update src/world/tln/velodroom.js:2085 > patchHoles src/world/tln/velodroom.js:2051 | 1 place src/main.js:4547 > placed src/race/startlane.js:101",
+   "   34 ms at   15.7 s (284, 493)  31 piritaParts src/world/tln/pirita.js:800 > make src/world/tln/pirita.js:648 | 2 frame src/reflect.js:639 > aside src/reflect.js:410 | 1 update src/net/multiplayer.js:1867"
+  ],
+  "velo": [
+   "queued building work: 0 pieces on average, 1 at most; held back from the picture: 0 on average, 1 at most; longest wait 0 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 0 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "veloPhone": [
+   "queued building work: 0 pieces on average, 0 at most; held back from the picture: 0 on average, 1 at most; longest wait 0 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 1 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.32; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "audru": [
+   "queued building work: 0.3 pieces on average, 12 at most; held back from the picture: 0.1 on average, 18 at most; longest wait 0.6 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 6, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 18 megapixels of pictures; frames with over 1.1 megapixels: 1, over 2.2: 0, most in one frame 1.35; frames that linked new shaders: 3",
+   "   1.35 megapixels in one frame at (18, 260): 0.52 Uint8Array, 0.52 Uint8Array",
+   "house fronts painted: 27 walls, 0.2 megapixels, 3 ms; most: prn papsaare coop 0.2 MP (longest wall 1 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "audruPhone": [
+   "queued building work: 0.1 pieces on average, 5 at most; held back from the picture: 0 on average, 14 at most; longest wait 0.7 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 6, over 25 ms: 1, over 33 ms: 0",
+   "sent to the graphics card: 7 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.71; frames that linked new shaders: 2",
+   "house fronts painted: 27 walls, 0.1 megapixels, 4 ms; most: prn papsaare coop 0.1 MP (longest wall 1 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 1 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "   1     20 ms  max   20  (garbage collector)",
+   "\nthe 20 longest:",
+   "   28 ms at   64.2 s (-37, 221)  20 (garbage collector) | 5 update src/race/rxlap.js:149 > inCorridor src/race/rxrules.js:186 | 2 out.mark src/quality.js:412"
+  ],
+  "rx": [
+   "queued building work: 0 pieces on average, 3 at most; held back from the picture: 0 on average, 2 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 3 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 1.05; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "rxPhone": [
+   "queued building work: 0 pieces on average, 3 at most; held back from the picture: 0.2 on average, 40 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 3 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.41; frames that linked new shaders: 1",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "drag": [
+   "queued building work: 0 pieces on average, 5 at most; held back from the picture: 0.1 on average, 16 at most; longest wait 0.2 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 1, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 7 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 1.05; frames that linked new shaders: 0",
+   "house fronts painted: 548 walls, 13.3 megapixels, 73 ms; most: vanemuise fronts 5.9 MP (longest wall 7 ms), peplerivanemuise fronts 2.0 MP (longest wall 1 ms), riia fronts 1.8 MP (longest wall 3 ms), kuuni fronts 1.8 MP (longest wall 2 ms), lennujaam fronts 1.1 MP (longest wall 1 ms), lennuakadeemia fronts 0.7 MP (longest wall 1 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "dragPhone": [
+   "queued building work: 0 pieces on average, 4 at most; held back from the picture: 0.1 on average, 20 at most; longest wait 0.2 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 1, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 3 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.52; frames that linked new shaders: 0",
+   "house fronts painted: 548 walls, 5.0 megapixels, 66 ms; most: vanemuise fronts 2.2 MP (longest wall 2 ms), peplerivanemuise fronts 0.8 MP (longest wall 0 ms), kuuni fronts 0.7 MP (longest wall 2 ms), riia fronts 0.7 MP (longest wall 1 ms), lennujaam fronts 0.4 MP (longest wall 1 ms), lennuakadeemia fronts 0.2 MP (longest wall 1 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "rapla": [
+   "queued building work: 0 pieces on average, 1 at most; held back from the picture: 0 on average, 0 at most; longest wait 0 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 0 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "raplaPhone": [
+   "queued building work: 0 pieces on average, 2 at most; held back from the picture: 0 on average, 5 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 1, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 1 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.99; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "raplasm": [
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 0 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "raplasmPhone": [
+   "queued building work: 0 pieces on average, 2 at most; held back from the picture: 0 on average, 0 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 1, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 1 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.99; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "ahvenisto": [
+   "queued building work: 0 pieces on average, 1 at most; held back from the picture: 0 on average, 2 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 0 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0; frames that linked new shaders: 1",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "ahvenistoPhone": [
+   "queued building work: 0 pieces on average, 3 at most; held back from the picture: 0 on average, 12 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 2 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.41; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "tapacross": [
+   "queued building work: 0 pieces on average, 2 at most; held back from the picture: 0 on average, 4 at most; longest wait 0 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 0 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0; frames that linked new shaders: 0",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "tapacrossPhone": [
+   "queued building work: 0 pieces on average, 3 at most; held back from the picture: 0 on average, 13 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 0, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 1 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.99; frames that linked new shaders: 1",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ],
+  "prnmaiPhone": [
+   "queued building work: 0.1 pieces on average, 9 at most; held back from the picture: 0.2 on average, 16 at most; longest wait 0.1 s, 0 s of the drive with something waiting over 4 s",
+   "short hitches: the page busy without a break for over 16 ms: 1, over 25 ms: 0, over 33 ms: 0",
+   "sent to the graphics card: 4 megapixels of pictures; frames with over 1.1 megapixels: 0, over 2.2: 0, most in one frame 0.41; frames that linked new shaders: 1",
+   "house fronts painted: 333 walls, 1.3 megapixels, 103 ms; most: prn alevi cemetery 0.3 MP (longest wall 1 ms), prn maxima xxx 0.2 MP (longest wall 3 ms), prn riia maja 0.2 MP (longest wall 3 ms), prn kaubamajakas 0.1 MP (longest wall 1 ms), prn riia wooden houses 0.1 MP (longest wall 5 ms), prn mai selver 0.1 MP (longest wall 1 ms)",
+   "\nbusy stretches of the main thread over 25 ms: 0 (over 50: 0, over 100: 0, over 200: 0); total 0.0 s",
+   "what ran in them (times, total ms, longest):",
+   "\nthe 20 longest:"
+  ]
+ },
+ "checks": [
+  {
+   "name": "phone canvases at DRIVE",
+   "figure": 48,
+   "budget": 230,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card at DRIVE",
+   "figure": 144,
+   "budget": 250,
+   "ok": true
+  },
+  {
+   "name": "phone JS heap at DRIVE",
+   "figure": 192,
+   "budget": 420,
+   "ok": true
+  },
+  {
+   "name": "phone total at DRIVE",
+   "figure": 384,
+   "budget": 820,
+   "ok": true
+  },
+  {
+   "name": "phone peak in the 5 s after DRIVE, garbage included",
+   "figure": 390,
+   "budget": 740,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak in a map jump",
+   "figure": 156,
+   "budget": 280,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card growth after 3 car changes and back to the first car",
+   "figure": 9,
+   "budget": 20,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak during the car changes",
+   "figure": 163,
+   "budget": 250,
+   "ok": true
+  },
+  {
+   "name": "new code heavier than the 16 Dec baseline (tools/light-lint.mjs)",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "phone total after 2 km through the centre",
+   "figure": 514,
+   "budget": 870,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak through the centre",
+   "figure": 224,
+   "budget": 445,
+   "ok": true
+  },
+  {
+   "name": "phone total at the Raadi stage (?raadi=1)",
+   "figure": 342,
+   "budget": 560,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak at the Raadi stage",
+   "figure": 144,
+   "budget": 240,
+   "ok": true
+  },
+  {
+   "name": "phone total along Tallinn's Pirita-Kose lap (?tln=1)",
+   "figure": 397,
+   "budget": 630,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak along the Pirita-Kose lap",
+   "figure": 130,
+   "budget": 200,
+   "ok": true
+  },
+  {
+   "name": "phone total at DRIVE in Tallinn (?city=tallinn)",
+   "figure": 332,
+   "budget": 595,
+   "ok": true
+  },
+  {
+   "name": "phone total after 2 km through Tallinn's old town",
+   "figure": 452,
+   "budget": 760,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak through Tallinn's old town",
+   "figure": 168,
+   "budget": 400,
+   "ok": true
+  },
+  {
+   "name": "phone total at DRIVE at Pärnu's Audru circuit (?audru=1&city=parnu)",
+   "figure": 266,
+   "budget": 460,
+   "ok": true
+  },
+  {
+   "name": "phone total after hops round the Audru lap and the rallycross",
+   "figure": 341,
+   "budget": 550,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak round the Audru lap and the rallycross",
+   "figure": 156,
+   "budget": 345,
+   "ok": true
+  },
+  {
+   "name": "phone total after 2 km more through Pärnu's centre",
+   "figure": 413,
+   "budget": 700,
+   "ok": true
+  },
+  {
+   "name": "phone graphics card peak through Pärnu's centre",
+   "figure": 180,
+   "budget": 375,
+   "ok": true
+  },
+  {
+   "name": "iPhone after a timed lap of Pirita-Kose (?tln=1): total",
+   "figure": 432,
+   "budget": 650,
+   "ok": true
+  },
+  {
+   "name": "iPhone on a timed lap of Pirita-Kose: the most on the way, garbage included",
+   "figure": 476,
+   "budget": 730,
+   "ok": true
+  },
+  {
+   "name": "iPhone after a timed lap of Pärnu's Audru circuit: total",
+   "figure": 351,
+   "budget": 630,
+   "ok": true
+  },
+  {
+   "name": "iPhone on a timed lap of Audru: the most on the way, garbage included",
+   "figure": 383,
+   "budget": 650,
+   "ok": true
+  },
+  {
+   "name": "iPhone after a timed lap of Tartu's Toomemägi: total",
+   "figure": 502,
+   "budget": 890,
+   "ok": true
+  },
+  {
+   "name": "iPhone on a timed lap of Toomemägi: the most on the way, garbage included",
+   "figure": 630,
+   "budget": 930,
+   "ok": true
+  },
+  {
+   "name": "iPhone through Tartu's centre, out to the ERM and back with H: the most on the way, garbage included",
+   "figure": 589,
+   "budget": 750,
+   "ok": true
+  },
+  {
+   "name": "iPhone back in the centre with H after the ERM: total",
+   "figure": 434,
+   "budget": 630,
+   "ok": true
+  },
+  {
+   "name": "graphics level tests failing (saved level, crash guard)",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "lowest graphics level at the Riia and Turu junction: pieces drawn in a frame",
+   "figure": 350,
+   "budget": 460,
+   "ok": true
+  },
+  {
+   "name": "lowest graphics level at the Riia and Turu junction: triangles in a frame (thousands)",
+   "figure": 313,
+   "budget": 760,
+   "ok": true
+  },
+  {
+   "name": "lowest graphics level along the Raadi stage, the heaviest of three views: pieces drawn in a frame",
+   "figure": 154,
+   "budget": 150,
+   "ok": false
+  },
+  {
+   "name": "lowest graphics level along the Raadi stage: triangles in a frame (thousands)",
+   "figure": 206,
+   "budget": 440,
+   "ok": true
+  },
+  {
+   "name": "top graphics level (desktop) along the Raadi stage, the heaviest of three views: pieces drawn in a frame",
+   "figure": 259,
+   "budget": 800,
+   "ok": true
+  },
+  {
+   "name": "top graphics level along the Raadi stage: triangles in a frame (thousands)",
+   "figure": 536,
+   "budget": 3200,
+   "ok": true
+  },
+  {
+   "name": "top graphics level in the Pirita lap's woods (Tallinn), the heaviest of three views: pieces drawn in a frame",
+   "figure": 169,
+   "budget": 400,
+   "ok": true
+  },
+  {
+   "name": "top graphics level in the Pirita lap's woods: triangles in a frame (thousands)",
+   "figure": 505,
+   "budget": 2100,
+   "ok": true
+  },
+  {
+   "name": "desktop drive through the centre: times the game was busy for over 0.1 s",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "desktop drive: longest the game was busy without a break (ms)",
+   "figure": 31,
+   "budget": 150,
+   "ok": true
+  },
+  {
+   "name": "desktop drive: time in busy stretches over 50 ms (s)",
+   "figure": 0,
+   "budget": 1.2,
+   "ok": true
+  },
+  {
+   "name": "desktop drive: gaps between frames over 0.1 s",
+   "figure": 0,
+   "budget": 3,
+   "ok": true
+  },
+  {
+   "name": "desktop drive: game code per frame, 95th percentile (ms)",
+   "figure": 8.2,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "desktop drive: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "desktop drive: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "desktop drive: longest gap between frames (ms), not judged",
+   "figure": 87,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "phone drive through the centre: times the game was busy for over 0.1 s",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "phone drive: longest the game was busy without a break (ms)",
+   "figure": 44,
+   "budget": 150,
+   "ok": true
+  },
+  {
+   "name": "phone drive: time in busy stretches over 50 ms (s)",
+   "figure": 0,
+   "budget": 1.2,
+   "ok": true
+  },
+  {
+   "name": "phone drive: gaps between frames over 0.1 s",
+   "figure": 0,
+   "budget": 3,
+   "ok": true
+  },
+  {
+   "name": "phone drive: game code per frame, 95th percentile (ms)",
+   "figure": 7.3,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "phone drive: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "phone drive: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "phone drive: longest gap between frames (ms), not judged",
+   "figure": 87,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "lap drive round the race track: times the game was busy for over 25 ms",
+   "figure": 2,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "lap drive: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "lap drive: longest the game was busy without a break (ms)",
+   "figure": 29,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "lap drive: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "lap drive: house fronts painted on the way (megapixels)",
+   "figure": 31.2,
+   "budget": 36,
+   "ok": true
+  },
+  {
+   "name": "lap drive: pictures sent to the graphics card (megapixels)",
+   "figure": 24,
+   "budget": 165,
+   "ok": true
+  },
+  {
+   "name": "lap drive: frames that sent over 1.1 megapixels of pictures",
+   "figure": 1,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "lap drive: most megapixels of pictures sent in one frame",
+   "figure": 1.33,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "lap drive: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "lap drive: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "lap drive: times the game was busy for over 16 ms, not judged",
+   "figure": 15,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "lap drive: frames whose game code took over 16.7 ms, not judged",
+   "figure": 2,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "lap drive: game code in a frame, the longest (ms), not judged",
+   "figure": 20,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "stage drive, a run of the Raadi rally stage: the stage counted the run as finished (runs not finished)",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "stage drive: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "stage drive: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "stage drive: longest the game was busy without a break (ms)",
+   "figure": 13,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "stage drive: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "stage drive: pictures sent to the graphics card (megapixels)",
+   "figure": 7,
+   "budget": 40,
+   "ok": true
+  },
+  {
+   "name": "stage drive: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "stage drive: most megapixels of pictures sent in one frame",
+   "figure": 1.05,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "stage drive: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "stage drive: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "stage drive: times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "stage drive: game code in a frame, the longest (ms), not judged",
+   "figure": 13,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive round Tallinn's race track: times the game was busy for over 25 ms",
+   "figure": 8,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: times the game was busy for over 33 ms",
+   "figure": 2,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: longest the game was busy without a break (ms)",
+   "figure": 45,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: pictures sent to the graphics card (megapixels)",
+   "figure": 35,
+   "budget": 120,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: most megapixels of pictures sent in one frame",
+   "figure": 1.05,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: times the game was busy for over 16 ms, not judged",
+   "figure": 15,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive: game code in a frame, the longest (ms), not judged",
+   "figure": 32,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: times the game was busy for over 25 ms",
+   "figure": 2,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: times the game was busy for over 33 ms",
+   "figure": 2,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 63,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 16,
+   "budget": 165,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.71,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Pirita lap drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 4,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): longest the game was busy without a break (ms)",
+   "figure": 12,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): pictures sent to the graphics card (megapixels)",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): most megapixels of pictures sent in one frame",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive, five laps (Tallinn): times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 10,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 1,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.32,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "velodrome drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): longest the game was busy without a break (ms)",
+   "figure": 23,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): pictures sent to the graphics card (megapixels)",
+   "figure": 18,
+   "budget": 120,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): frames that sent over 1.1 megapixels of pictures",
+   "figure": 1,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): most megapixels of pictures sent in one frame",
+   "figure": 1.35,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive, a lap (Pärnu): times the game was busy for over 16 ms, not judged",
+   "figure": 6,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: times the game was busy for over 25 ms",
+   "figure": 1,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 28,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 7,
+   "budget": 95,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.71,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 6,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: longest the game was busy without a break (ms)",
+   "figure": 10,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: pictures sent to the graphics card (megapixels)",
+   "figure": 3,
+   "budget": 45,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: most megapixels of pictures sent in one frame",
+   "figure": 1.05,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive, a lap: times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 13,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 3,
+   "budget": 35,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.41,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): longest the game was busy without a break (ms)",
+   "figure": 18,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): pictures sent to the graphics card (megapixels)",
+   "figure": 7,
+   "budget": 30,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): most megapixels of pictures sent in one frame",
+   "figure": 1.05,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive, there and back (Ülenurme): times the game was busy for over 16 ms, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 19,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 3,
+   "budget": 20,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.52,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "drag strip drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): longest the game was busy without a break (ms)",
+   "figure": 8,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): pictures sent to the graphics card (megapixels)",
+   "figure": 0,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): most megapixels of pictures sent in one frame",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive, a lap (Rapla): times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 19,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 1,
+   "budget": 18,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.99,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): longest the game was busy without a break (ms)",
+   "figure": 10,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): pictures sent to the graphics card (megapixels)",
+   "figure": 0,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): most megapixels of pictures sent in one frame",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla): times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 19,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 1,
+   "budget": 18,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.99,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla SUPERMOTO gravel lap drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): longest the game was busy without a break (ms)",
+   "figure": 11,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): pictures sent to the graphics card (megapixels)",
+   "figure": 0,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): most megapixels of pictures sent in one frame",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): page errors",
+   "figure": 1,
+   "budget": 0,
+   "ok": false
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 14,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 2,
+   "budget": 18,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.41,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: page errors",
+   "figure": 1,
+   "budget": 0,
+   "ok": false
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Ahvenisto circuit drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): longest the game was busy without a break (ms)",
+   "figure": 15,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): pictures sent to the graphics card (megapixels)",
+   "figure": 0,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): most megapixels of pictures sent in one frame",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive, a lap (on Tallinn's map, ?fin=1): times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 14,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 1,
+   "budget": 18,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.99,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Tapa autocross drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: times the game was busy for over 25 ms",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: times the game was busy for over 33 ms",
+   "figure": 0,
+   "budget": 4,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: longest the game was busy without a break (ms)",
+   "figure": 21,
+   "budget": 100,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: frames whose game code took over 33 ms",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: pictures sent to the graphics card (megapixels)",
+   "figure": 4,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: frames that sent over 1.1 megapixels of pictures",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: most megapixels of pictures sent in one frame",
+   "figure": 0.41,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: building work queued twice",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Mai and Papiniidu drive as a phone: times the game was busy for over 16 ms, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose hotlap, two timed laps: building jobs queued on the second lap",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged",
+   "figure": 30.97,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose hotlap: the map's ground tiles loaded again on the second lap, not judged",
+   "figure": 47,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose hotlap: pieces added to the scene on the second lap",
+   "figure": 12,
+   "budget": 30,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view",
+   "figure": 0,
+   "budget": 2000,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose hotlap: the timed lap running on the second lap (share), not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose hotlap: on the graphics card after two laps (MB, a desktop), not judged",
+   "figure": 288,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "velodrome hotlap, two timed laps: building jobs queued on the second lap",
+   "figure": 1,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "velodrome hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "velodrome hotlap: the map's ground tiles loaded again on the second lap, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "velodrome hotlap: pieces added to the scene on the second lap",
+   "figure": 0,
+   "budget": 30,
+   "ok": true
+  },
+  {
+   "name": "velodrome hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view",
+   "figure": 93156,
+   "budget": 2000,
+   "ok": false
+  },
+  {
+   "name": "velodrome hotlap: the timed lap running on the second lap (share), not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "velodrome hotlap: on the graphics card after two laps (MB, a desktop), not judged",
+   "figure": 254,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap, two timed laps: building jobs queued on the second lap",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged",
+   "figure": 13.23,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap: the map's ground tiles loaded again on the second lap, not judged",
+   "figure": 40,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap: pieces added to the scene on the second lap",
+   "figure": 12,
+   "budget": 30,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view",
+   "figure": 0,
+   "budget": 2000,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap: the timed lap running on the second lap (share), not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap: on the graphics card after two laps (MB), not judged",
+   "figure": 132,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Pirita-Kose (a phone) hotlap: page memory (scripts) after two laps (MB), not judged",
+   "figure": 364,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap, two timed laps: building jobs queued on the second lap",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap: the map's ground tiles loaded again on the second lap, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap",
+   "figure": 211,
+   "budget": 290,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap: pieces added to the scene on the second lap",
+   "figure": 3,
+   "budget": 30,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view",
+   "figure": 181,
+   "budget": 2000,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap: the timed lap running on the second lap (share), not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru circuit (Pärnu) hotlap: on the graphics card after two laps (MB, a desktop), not judged",
+   "figure": 395,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap, two timed laps: building jobs queued on the second lap",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap: the map's ground tiles loaded again on the second lap, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap",
+   "figure": 66,
+   "budget": 290,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap: pieces added to the scene on the second lap",
+   "figure": 4,
+   "budget": 30,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view",
+   "figure": 0,
+   "budget": 2000,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap: the timed lap running on the second lap (share), not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Audru rallycross (Pärnu) hotlap: on the graphics card after two laps (MB, a desktop), not judged",
+   "figure": 310,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap, two timed laps: building jobs queued on the second lap",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)",
+   "figure": 0,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap: the map's ground tiles loaded again on the second lap, not judged",
+   "figure": 0,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap",
+   "figure": 2,
+   "budget": 290,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap: pieces added to the scene on the second lap",
+   "figure": 0,
+   "budget": 30,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view",
+   "figure": 0,
+   "budget": 2000,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap: the timed lap running on the second lap (share), not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track (Rapla) hotlap: on the graphics card after two laps (MB, a desktop), not judged",
+   "figure": 247,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Tallinn map spots, a jump to three and 20 s on: most megapixels of pictures sent inside one drawing after GETTING READY",
+   "figure": 0,
+   "budget": 0.6,
+   "ok": true
+  },
+  {
+   "name": "Tallinn map spots: most model sent inside one drawing after GETTING READY (MB)",
+   "figure": 2.8,
+   "budget": 6,
+   "ok": true
+  },
+  {
+   "name": "Tallinn map spots: shader programs first used inside a drawing after GETTING READY, the three together",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "Tallinn map spots: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Tallinn map spots: frames whose game code took over 25 ms after GETTING READY, not judged",
+   "figure": 3,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Tallinn map spots: the longest frame under GETTING READY (ms), not judged",
+   "figure": 85,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Tallinn map spots: the longest GETTING READY after a jump (s), not judged",
+   "figure": 8.6,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "the big map dragged (Tallinn, phone, processor x4): the map's own work per frame (ms)",
+   "figure": 18.5,
+   "budget": 45,
+   "ok": true
+  },
+  {
+   "name": "the big map dragged: the longest frame (ms)",
+   "figure": 150,
+   "budget": 350,
+   "ok": true
+  },
+  {
+   "name": "the big map dragged: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "the big map dragged: frames a second, not judged",
+   "figure": 27.2,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "the big map dragged: a tile painted (ms), not judged",
+   "figure": 19.4,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track, a lap with the drawing on: shader programs linked inside a drawing",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track, a lap with the drawing on: megapixels of pictures sent inside a drawing",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track, a lap with the drawing on: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track, a lap with the drawing on: models sent inside drawings (MB), not judged",
+   "figure": 1.9,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "Rapla kart track, a lap with the drawing on: the most of them in one frame (KB), not judged",
+   "figure": 887,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "a lap of Rapla's kart track, the page's biggest function that runs often ((no name)): KB of bytecode",
+   "figure": 53.3,
+   "budget": 58,
+   "ok": true
+  },
+  {
+   "name": "a lap of Rapla's kart track, the most times one function was thrown out of compiled code (update)",
+   "figure": 5,
+   "budget": 40,
+   "ok": true
+  },
+  {
+   "name": "every car arriving as another player's (Hämeenlinna as a phone and a computer, Tallinn as a phone): shader programs made after the start",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "a lap of Rapla's kart track for the fast code: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "60 players online: times the online code kept the page busy for over 5 ms in 40 s",
+   "figure": 2,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "60 players online: the online code's most in one stretch (ms)",
+   "figure": 5.5,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "60 players online: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "60 players online: the online code per frame (ms), not judged",
+   "figure": 0.74,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "60 players online: times the game was busy for over 25 ms, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "a race of 30, 60 online: times the online code kept the page busy for over 5 ms in 30 s",
+   "figure": 3,
+   "budget": 10,
+   "ok": true
+  },
+  {
+   "name": "a race of 30: the online code's most in one stretch (ms)",
+   "figure": 6.6,
+   "budget": 12,
+   "ok": true
+  },
+  {
+   "name": "a race of 30: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "new kinds of car, 60 online: frames that sent over 3 MB of model to the graphics card",
+   "figure": 0,
+   "budget": 1,
+   "ok": true
+  },
+  {
+   "name": "new kinds of car: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "new kinds of car: most model in one frame (MB), not judged",
+   "figure": 2.04,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "new kinds of car: most pictures in one frame (megapixels), not judged",
+   "figure": 1.2,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "30 cars arriving at Rapla: shader programs made meanwhile",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "30 cars arriving at Rapla: frames that sent over 3 MB of model to the graphics card",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "30 cars arriving at Rapla: times the online code kept the page busy for over 5 ms in 50 s",
+   "figure": 15,
+   "budget": 35,
+   "ok": true
+  },
+  {
+   "name": "30 cars arriving at Rapla: the online code's most in one stretch (ms)",
+   "figure": 9.7,
+   "budget": 15,
+   "ok": true
+  },
+  {
+   "name": "30 cars arriving at Rapla: drivers missing",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "30 cars arriving at Rapla: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "30 cars arriving at Rapla: times the game was busy for over 25 ms, not judged",
+   "figure": 15,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "phone, shaders built the iPhone way: programs first used inside the drawing of a frame after DRIVE",
+   "figure": 4,
+   "budget": 5,
+   "ok": true
+  },
+  {
+   "name": "phone, shaders built the iPhone way: most such programs in one frame",
+   "figure": 2,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "phone, shaders built the iPhone way: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "a new phone's first minutes on AUTO: shadow settings switched while driving",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "a new phone's first minutes: shader programs first used inside a drawing while driving",
+   "figure": 0,
+   "budget": 8,
+   "ok": true
+  },
+  {
+   "name": "a new phone's first minutes: most megapixels of pictures sent inside one drawing",
+   "figure": 0.02,
+   "budget": 0.6,
+   "ok": true
+  },
+  {
+   "name": "a new phone's first minutes: the biggest picture sent (megapixels)",
+   "figure": 1.05,
+   "budget": 1.1,
+   "ok": true
+  },
+  {
+   "name": "a new phone's first minutes: new shader programs while driving, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "a new phone's first minutes: frames of 29 ms and more while driving (each new program waits 40 ms), not judged",
+   "figure": 6,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "a new phone's first minutes: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "a car change at the velodrome, as a phone: shader programs first used inside a drawing while driving",
+   "figure": 0,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "a car change at the velodrome: megapixels of pictures sent inside drawings from the change on",
+   "figure": 1.07,
+   "budget": 2,
+   "ok": true
+  },
+  {
+   "name": "a car change at the velodrome: frames of 29 ms and more after DRIVE, not judged",
+   "figure": 1,
+   "budget": null,
+   "ok": true
+  },
+  {
+   "name": "a car change at the velodrome: page errors",
+   "figure": 0,
+   "budget": 0,
+   "ok": true
+  },
+  {
+   "name": "the machine: processor cores taken by other work during the check, on average (over 0.5: run it again alone), not judged",
+   "figure": 0.03,
+   "budget": null,
+   "ok": true
+  }
+ ],
+ "over": [
+  "lowest graphics level along the Raadi stage, the heaviest of three views: pieces drawn in a frame",
+  "Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1): page errors",
+  "Ahvenisto circuit drive as a phone: page errors",
+  "velodrome hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view"
+ ],
+ "lowest": {
+  "calls": 350,
+  "ktris": 313,
+  "level": 0,
+  "dpr": 0.5,
+  "far": 448.00000000000006
+ },
+ "lowestStage": {
+  "calls": 154,
+  "ktris": 206,
+  "level": 0,
+  "dpr": 0.5,
+  "far": 448.00000000000006,
+  "at": [
+   2382,
+   491
+  ]
+ },
+ "topStage": {
+  "calls": 259,
+  "ktris": 536,
+  "level": 10,
+  "dpr": 1,
+  "far": 448.00000000000006,
+  "at": [
+   2760,
+   415
+  ]
+ },
+ "topPirita": {
+  "calls": 169,
+  "ktris": 505,
+  "level": 10,
+  "dpr": 1,
+  "far": 448.00000000000006,
+  "at": [
+   -210,
+   -605
+  ]
+ },
+ "tlnSpots": {
+  "mostMPInDrawing": 0,
+  "mostMBInDrawing": 2.8,
+  "programsInDrawing": 0,
+  "over25": 3,
+  "longest": 34.9,
+  "readyLongest": 8.6,
+  "grLongest": 85,
+  "errors": [],
+  "each": [
+   {
+    "id": "oldtown",
+    "readyS": 8.6,
+    "mostMPInDrawing": 0,
+    "mostMBInDrawing": 0.5,
+    "programsInDrawing": 0,
+    "over25": 1,
+    "longest": 34.9,
+    "gr": {
+     "frames": 154,
+     "programsInDrawing": 0,
+     "mostMPInDrawing": 0,
+     "mostMBInDrawing": 2.6,
+     "longest": 85.1
+    }
+   },
+   {
+    "id": "lauluvaljak",
+    "readyS": 2.5,
+    "mostMPInDrawing": 0,
+    "mostMBInDrawing": 0.9,
+    "programsInDrawing": 0,
+    "over25": 1,
+    "longest": 25.2,
+    "gr": {
+     "frames": 43,
+     "programsInDrawing": 0,
+     "mostMPInDrawing": 0,
+     "mostMBInDrawing": 1.7,
+     "longest": 44.3
+    }
+   },
+   {
+    "id": "lennusadam",
+    "readyS": 1.9,
+    "mostMPInDrawing": 0,
+    "mostMBInDrawing": 2.8,
+    "programsInDrawing": 0,
+    "over25": 1,
+    "longest": 34.8,
+    "gr": {
+     "frames": 37,
+     "programsInDrawing": 0,
+     "mostMPInDrawing": 0,
+     "mostMBInDrawing": 3.1,
+     "longest": 41.7
+    }
+   }
+  ]
+ },
+ "hotlap": {
+  "kose": {
+   "laterAdds": 12,
+   "laterJobs": 0,
+   "laterNear": 0,
+   "laterGround": 47,
+   "laterMP": 30.97,
+   "farAdds": 0,
+   "farTris": 0,
+   "farMB": 0,
+   "farBy": [],
+   "running": [
+    0.95,
+    1
+   ],
+   "card": [
+    {
+     "MB": 288,
+     "peakMB": 296,
+     "heapMB": 462
+    },
+    {
+     "MB": 288,
+     "peakMB": 288,
+     "heapMB": 462
+    }
+   ]
+  },
+  "velo": {
+   "laterAdds": 0,
+   "laterJobs": 1,
+   "laterNear": 0,
+   "laterGround": 0,
+   "laterMP": 0,
+   "farAdds": 5,
+   "farTris": 93156,
+   "farMB": 9.77,
+   "farBy": [
+    "occlude.js",
+    "cars/models/serial.js",
+    "race/tape.js"
+   ],
+   "running": [
+    0.53,
+    1
+   ],
+   "card": [
+    {
+     "MB": 254,
+     "peakMB": 254,
+     "heapMB": 304
+    },
+    {
+     "MB": 254,
+     "peakMB": 254,
+     "heapMB": 304
+    }
+   ]
+  },
+  "rx": {
+   "laterAdds": 4,
+   "laterJobs": 0,
+   "laterNear": 66,
+   "laterGround": 0,
+   "laterMP": 0,
+   "farAdds": 0,
+   "farTris": 0,
+   "farMB": 0,
+   "farBy": [],
+   "running": [
+    0.8,
+    1
+   ],
+   "card": [
+    {
+     "MB": 310,
+     "peakMB": 310,
+     "heapMB": 304
+    },
+    {
+     "MB": 310,
+     "peakMB": 310,
+     "heapMB": 304
+    }
+   ]
+  },
+  "rapla": {
+   "laterAdds": 0,
+   "laterJobs": 0,
+   "laterNear": 2,
+   "laterGround": 0,
+   "laterMP": 0,
+   "farAdds": 0,
+   "farTris": 0,
+   "farMB": 0,
+   "farBy": [],
+   "running": [
+    0.79,
+    1
+   ],
+   "card": [
+    {
+     "MB": 247,
+     "peakMB": 247,
+     "heapMB": 199
+    },
+    {
+     "MB": 247,
+     "peakMB": 247,
+     "heapMB": 199
+    }
+   ]
+  },
+  "kosePhone": {
+   "laterAdds": 12,
+   "laterJobs": 0,
+   "laterNear": 0,
+   "laterGround": 40,
+   "laterMP": 13.23,
+   "farAdds": 0,
+   "farTris": 0,
+   "farMB": 0,
+   "farBy": [],
+   "running": [
+    0.95,
+    1
+   ],
+   "card": [
+    {
+     "MB": 132,
+     "peakMB": 137,
+     "heapMB": 364
+    },
+    {
+     "MB": 132,
+     "peakMB": 137,
+     "heapMB": 364
+    }
+   ]
+  },
+  "audru": {
+   "laterAdds": 3,
+   "laterJobs": 0,
+   "laterNear": 211,
+   "laterGround": 0,
+   "laterMP": 0,
+   "farAdds": 1,
+   "farTris": 181,
+   "farMB": 0.02,
+   "farBy": [
+    "world/tartu/houses.js"
+   ],
+   "running": [
+    0.92,
+    1
+   ],
+   "card": [
+    {
+     "MB": 395,
+     "peakMB": 395,
+     "heapMB": 322
+    },
+    {
+     "MB": 395,
+     "peakMB": 395,
+     "heapMB": 322
+    }
+   ]
+  }
+ },
+ "drawn": {
+  "rapla": {
+   "q": "audru=1&rapla=1&city=rapla",
+   "touch": false,
+   "frames": 173,
+   "step": 6,
+   "level": 10,
+   "programs": 143,
+   "programsInDrawing": 0,
+   "programsAhead": 26,
+   "picturesInDrawingMP": 0,
+   "picturesAheadMP": 8.28,
+   "buffersInDrawingMB": 1.9,
+   "buffersMostInAFrameKB": 887,
+   "pageErrors": 0,
+   "lines": [
+    "DRAWN LAP  audru=1&rapla=1&city=rapla: 173 frames at 6 m, 143 shader programs in all",
+    "  shader programs linked inside a drawing: 0   (ahead: 26)   ok",
+    "  pictures sent inside a drawing: 0 MP   (ahead: 8.28 MP)   ok",
+    "  buffers of over 60 KB sent inside a drawing: 1.9 MB, at most 887 KB in a frame (shown, not judged)",
+    "     887 KB  m3/m3_glb",
+    "     321 KB  Group/Mesh at -14,80",
+    "     192 KB  Group/Mesh at 80,-80",
+    "     150 KB  Group/Mesh at 41,-110",
+    "     146 KB  Group/Mesh at 102,-93",
+    "     78 KB  m3/body shadow",
+    "     71 KB  rapla supermoto/supermoto bridge light pink",
+    "     71 KB  rapla supermoto/supermoto bridge light cyan"
+   ]
+  }
+ },
+ "code": {
+  "frames": 508,
+  "functions": 2643,
+  "marked": 865,
+  "biggestKB": 53.3,
+  "biggest": "(no name)",
+  "often": [
+   {
+    "name": "(no name)",
+    "kb": 53.3
+   },
+   {
+    "name": "substep",
+    "kb": 47.8
+   },
+   {
+    "name": "frame",
+    "kb": 42.6
+   },
+   {
+    "name": "build",
+    "kb": 23.9
+   },
+   {
+    "name": "moved",
+    "kb": 16.6
+   },
+   {
+    "name": "steps",
+    "kb": 15
+   }
+  ],
+  "once": [
+   {
+    "name": "boot",
+    "kb": 56.2
+   },
+   {
+    "name": "buildW201",
+    "kb": 18.6
+   },
+   {
+    "name": "buildDeckBodies",
+    "kb": 10.7
+   }
+  ],
+  "mostThrownOut": 5,
+  "mostThrownOutName": "update",
+  "thrown": [
+   {
+    "name": "update",
+    "times": 5,
+    "why": "wrong map"
+   },
+   {
+    "name": "frame",
+    "times": 5,
+    "why": "wrong map"
+   },
+   {
+    "name": "trunkGrid",
+    "times": 4,
+    "why": "Insufficient type feedback for generic named access"
+   },
+   {
+    "name": "cloudBeams",
+    "times": 3,
+    "why": "Insufficient type feedback for compare operation"
+   },
+   {
+    "name": "treesNear",
+    "times": 2,
+    "why": "wrong map"
+   }
+  ],
+  "pageErrors": 0,
+  "lines": [
+   "fast code: a lap of 508 frames, 2643 functions run, 865 of them often; V8's best compiler takes none over 60 KB of bytecode",
+   "   53.3 KB  (no name)",
+   "   47.8 KB  substep",
+   "   42.6 KB  frame",
+   "   23.9 KB  build",
+   "   16.6 KB  moved",
+   "     15 KB  steps",
+   "  (run once or seldom, any size will do: boot 56.2 KB, buildW201 18.6 KB, buildDeckBodies 10.7 KB)",
+   "  thrown out of compiled code during the lap, the most: update 5x (wrong map), frame 5x (wrong map), trunkGrid 4x (Insufficient type feedback for generic named access), cloudBeams 3x (Insufficient type feedback for compare operation), treesNear 2x (wrong map)"
+  ]
+ },
+ "carKinds": {
+  "cars": 57,
+  "made": 0,
+  "who": []
+ },
+ "mapPan": {
+  "city": "tallinn",
+  "frames": 350,
+  "fps": 27.2,
+  "worst": 150,
+  "over50": 81,
+  "mapMs": 18.5,
+  "tileMs": 19.4,
+  "errors": 0
+ },
+ "crowd": {
+  "frames": 2399,
+  "secs": 40,
+  "over33": 6,
+  "over50": 1,
+  "longestGap": 53,
+  "p99": 21,
+  "busy25": 1,
+  "busyLongest": 27,
+  "profileOk": true,
+  "online5": 2,
+  "onlineMax": 5.5,
+  "onlineMsPerFrame": 0.74,
+  "frameMsAvg": 2.91,
+  "errors": []
+ },
+ "crowdReport": "the online code over 5 ms in one stretch:\n  5.5 ms of 8.8: update src/net/people.js:409 > refresh src/net/people.js:269 4.3 | updateOthers src/skidmarks.js:452 > update src/skidmarks.js:463 1.2\n  5.0 ms of 5.0: update src/net/multiplayer.js:1867 5.0\nbusy stretches over 25 ms, by what ran in them:\n     27 ms  (garbage collector)\nlongest ones:\n  27 ms: (garbage collector) 27",
+ "crowdRace": {
+  "frames": 1805,
+  "secs": 30,
+  "over33": 1,
+  "over50": 0,
+  "longestGap": 40,
+  "p99": 21,
+  "busy25": 0,
+  "busyLongest": 0,
+  "profileOk": true,
+  "online5": 3,
+  "onlineMax": 6.6,
+  "onlineMsPerFrame": 0.74,
+  "frameMsAvg": 2.38,
+  "errors": []
+ },
+ "crowdRaceReport": "the online code over 5 ms in one stretch:\n  6.6 ms of 8.4: update src/net/people.js:409 > refresh src/net/people.js:269 5.4 | updateOthers src/skidmarks.js:452 > update src/skidmarks.js:463 0.6 | update src/race/racemode.js:886 > render src/race/racemode.js:482 0.6\n  6.3 ms of 7.5: update src/net/people.js:409 > refresh src/net/people.js:269 4.3 | updateRemotes src/audio.js:757 0.7 | update src/race/racemode.js:886 > render src/race/racemode.js:482 0.6\n  5.3 ms of 7.1: update src/net/people.js:409 > refresh src/net/people.js:269 4.1 | updateRemotes src/audio.js:757 > drive src/audio.js:671 0.6 | update src/race/racemode.js:886 > render src/race/racemode.js:482 0.6\nbusy stretches over 25 ms, by what ran in them:\n\nlongest ones:\n",
+ "newCars": {
+  "framesOver3MB": 0,
+  "mostMBInAFrame": 2.04,
+  "sentMB": 22.9,
+  "mostMPInAFrame": 1.2,
+  "errors": []
+ },
+ "arrival": {
+  "came": 30,
+  "online5": 15,
+  "onlineMax": 9.7,
+  "busy25": 15,
+  "busyLongest": 37,
+  "programs": 0,
+  "framesOver3MB": 0,
+  "mostMBInAFrame": 2.07,
+  "sentMB": 39.9,
+  "sentMP": 18.8,
+  "errors": [],
+  "runs": [
+   16.1,
+   9.7
+  ]
+ },
+ "arrivalReport": "the online code over 5 ms in one stretch:\n  9.7 ms of 28.4: update src/net/multiplayer.js:1867 > showModel src/net/multiplayer.js:770 9.1 | update src/net/multiplayer.js:1867 0.6\n  8.7 ms of 20.4: fadeShaders src/net/multiplayer.js:1353 8.1 | fadeShaders src/net/multiplayer.js:1353 > warm src/main.js:2952 0.6\n  8.2 ms of 24.8: update src/net/people.js:409 > refresh src/net/people.js:269 8.2\n  7.8 ms of 14.5: update src/net/multiplayer.js:1867 > putFar src/net/multiplayer.js:1386 4.0 | sock.onmessage src/net/multiplayer.js:533 > onMessage src/net/multiplayer.js:835 3.8\n  7.3 ms of 19.6: updateRemotes src/audio.js:757 > drive src/audio.js:671 4.8 | update src/net/multiplayer.js:1867 1.9 | updateRemotes src/audio.js:757 0.6\n  7.2 ms of 19.9: updateRemotes src/audio.js:757 2.7 | update src/net/multiplayer.js:1867 1.6 | update src/net/people.js:409 > refresh src/net/people.js:269 1.0\nbusy stretches over 25 ms, by what ran in them:\n    242 ms  drawScene src/main.js:557 > render src/look.js:755\n     63 ms  (garbage collector)\n     13 ms  carFromWorker src/cars/models/index.js:179 > useGlbBody src/cars/models/glbbody.js:182\n     12 ms  (anon) GLTFLoader-DBM_4bDb.js:1852 > createObjectURL :0\n     10 ms  update src/net/multiplayer.js:1867 > showModel src/net/multiplayer.js:770\n      9 ms  (anon) src/world/sunrays.js:434 > gather src/world/sunrays.js:340\n      9 ms  (anon) :17 > frame src/main.js:6218\n      8 ms  update src/audio.js:484\nlongest ones:\n  37 ms: drawScene src/main.js:557 > render src/look.js:755 20 | carFromWorker src/cars/models/index.js:179 > useGlbBody src/cars/models/glbbody.js:182 13 | waterMirrorFrame src/main.js:1575 3\n  37 ms: drawScene src/main.js:557 > render src/look.js:755 20 | (garbage collector) 7 | update src/audio.js:484 5\n  36 ms: (garbage collector) 21 | drawScene src/main.js:557 > render src/look.js:755 10 | update src/net/multiplayer.js:1867 1\n  34 ms: drawScene src/main.js:557 > render src/look.js:755 12 | (anon) GLTFLoader-DBM_4bDb.js:1852 > createObjectURL :0 12 | (anon) GLTFLoader-DBM_4bDb.js:1493 > getDependencies GLTFLoader-DBM_4bDb.js:1674 4\n  33 ms: drawScene src/main.js:557 > render src/look.js:755 30 | (anon) :17 > frame src/main.js:6218 1 | cardStep src/main.js:472 > sendTex src/main.js:397 1\n  32 ms: (garbage collector) 18 | drawScene src/main.js:557 > render src/look.js:755 11 | (anon) :17 1",
+ "shaders": {
+  "inDrawing": 4,
+  "mostInOneFrame": 2,
+  "ahead": 2,
+  "errors": []
+ },
+ "firstMinutes": {
+  "shadowSwitchesDriving": 0,
+  "programsInDrawing": 0,
+  "programs": 1,
+  "mostMPInOneDrawing": 0.02,
+  "inDrawingMP": 0.1,
+  "sentMP": 16.8,
+  "biggestMP": 1.05,
+  "lateFrames": 6,
+  "drivingS": 80,
+  "moves": [
+   "rung 3 -> 4 (room, 60 fps)",
+   "rung 4 -> 5 (room, 60 fps)"
+  ],
+  "tookShadows": true,
+  "readyS": 8.8,
+  "errors": []
+ },
+ "carChange": {
+  "programsInDrawing": 0,
+  "programsWhere": [],
+  "changeMPInDrawing": 1.07,
+  "lateAfter": 1,
+  "longestAfter": 64,
+  "errors": []
+ },
+ "levelTests": [],
+ "machine": {
+  "cores": 4,
+  "othersAvg": 0.03,
+  "othersMost": 2.2,
+  "busySecs": 6,
+  "busy": false
+ }
+}

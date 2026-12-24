@@ -31,6 +31,7 @@ import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER } from './cardframes.js';
 import { createHold } from './hold.js';
 import { createDynres, cardLate } from './dynres.js';
+import { createCardTrust } from './cardtrust.js';
 import { createSpotSharp } from './spotsharp.js';
 import { createCool } from './cool.js';
 import { createWeigh, weighPanel } from './weigh.js';
@@ -245,6 +246,8 @@ if (!TARTU) document.body.classList.add(PARNU ? 'prn' : RAPLA ? 'rpl' : HML ? 'h
 
 const $ = (s) => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+// (a computer, one with a touch screen too: isTouch is a phone's setup, not a phone)
+const COMPUTER = !IOS && !/Android|Mobi/i.test(navigator.userAgent);
 // iPhones and iPads, and phones that say they have under 6 GB: every browser on an iPhone reloads the page when it holds
 // too much, at a limit nobody is told (what is done for them: the lap hold further down, tightRest, and the lines below)
 const tightPhone = isTouch && (/iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
@@ -783,11 +786,15 @@ const gpuTimer = createGpuTimer(renderer.getContext());
 // every frame's own time on the card while driving, with what the frame did (src/cardframes.js: frames the card
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
 const cardFrames = createCardFrames();
+// whether that timer can be believed (src/cardtrust.js; Martin, 24 Dec 2026: his Mac's reads longer than there is time for)
+const cardTrust = createCardTrust();
 gpuTimer.each = (ms, what) => {
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
   { const w = weighing(); if (w) { if (!(what & (CARD_SENT | CARD_FIRST))) w.note(ms); return; } }      // (the effect weigh's frames: nothing else judges them)
+  if (cardTrust.wrong) return;
+  cardTrust.card(ms);
   if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) { holdTo(hold.note(ms, gfx.meter.frame)); cardPeak = Math.max(cardPeak, ms); }
 };
 // The card's own time of the frames that came back since the last frame drawn, the longest of them (-1: none came back,
@@ -798,7 +805,7 @@ gpuTimer.each = (ms, what) => {
 // such a beat). They are given each frame's own time now, the average only where none came back. (cardNow, each frame.)
 let cardPeak = -1;
 function cardNow() {
-  if (!gpuTimer.available) return null;
+  if (!gpuTimer.available || cardTrust.wrong) return null;
   const v = cardPeak >= 0 ? cardPeak : gpuTimer.ms;
   cardPeak = -1;
   return v;
@@ -1661,14 +1668,15 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // phone and a computer whose card cannot be timed too, 5 % of the width at a time down to 70 %, judged by what each
 // step bought, given back when the card has room. The governor climbs no rung while it holds the frame less sharp.
 const DYNRES = !!look && params.get('dynres') !== '0' && !(+params.get('sharp') > 0.5 && +params.get('sharp') < 1);
-const dynres = DYNRES ? createDynres() : null;
+const dynres = DYNRES ? createDynres({ computer: COMPUTER }) : null;
 // (and what a place makes late is drawn less sharp from just before it the next time round, src/spotsharp.js; `?spotsharp=0`)
 const spotSharp = DYNRES && params.get('spotsharp') !== '0' ? createSpotSharp() : null;
-function dynresFrame(ms, js, card, budget, judge, longest) {
+function dynresFrame(ms, js, card, budget, judge, lateAt) {
+  const wait = sharpWaits();
   // (while a spot is held the steps judge nothing: its frames are on time because of it)
-  dynresPut(dynres?.frame(ms, js, card, budget, judge && !(spotSharp?.cap < 1), longest));
+  dynresPut(dynres?.frame(ms, js, card, budget, judge && !(spotSharp?.cap < 1), lateAt, wait));
   if (dynres) gridSharp();
-  if (spotSharp) spotPut(mode !== 'drive' ? 1 : spotSharp.frame(car.x, car.z, Math.abs(car.vx), judge && budget > 0 && ms < 1000 ? +cardLate(ms, js, card, budget, longest) : -1, look.scale));
+  if (spotSharp) spotPut(mode !== 'drive' ? 1 : spotSharp.frame(car.x, car.z, Math.abs(car.vx), judge && budget > 0 && ms < 1000 ? +cardLate(ms, js, card, budget, lateAt, wait && dynres.scale === dynres.top) : -1, look.scale));
 }
 let spotCap = 1;
 function spotPut(c) {
@@ -1719,11 +1727,13 @@ const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] :
 ].filter(Boolean);
 // (the steps before the sharpness: while the hold still has one of them to take, the sharpness's own steps (src/dynres.js)
 // wait, so a timed card gives up the mirror's rate and the effects' cheaper ways first; Martin, 20 Dec 2026. Once they
-// are taken, or the hold finds the card late whatever it gives up, the sharpness judges as before)
+// are taken, or the hold finds the card late whatever it gives up, the sharpness judges as before. They wait on the card's
+// time alone, not on frames that really came late, nor once a step of theirs is taken: until 24 Dec they judged nothing at
+// all meanwhile, so a frame drawn less sharp stayed so for the visit once the hold had given its own steps back)
 const HOLD_FX = HOLD.findIndex((h) => /sharp|whole cars/.test(h[0]));
 const holdIdle = (i) => !!HOLD[i]?.[3]?.();
 function fxLeft() { for (let i = holdAt; i < HOLD_FX; i++) if (!holdIdle(i)) return true; return false; }
-const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !hold.outside && !hold.resting && fxLeft();
+const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !cardTrust.wrong && !hold.outside && !hold.resting && fxLeft();
 // (the frame drawn less sharp from the start, to try on a real card: ?sharp=0.85 is 85 %, the hold then leaves it be;
 // Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
 const SHARP = +params.get('sharp');
@@ -1735,10 +1745,19 @@ function holdTo(m) {
   while (holdAt < m.to) HOLD[holdAt++][1]();
   while (holdAt > m.to) HOLD[--holdAt][2]();
   dynres?.reset();
-  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
+  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : m.why === 'timer' ? "the card's timer is wrong, all of it back" : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
+}
+// The card's timer read more than there was time for (src/cardtrust.js): whatever went by it is given back and begun again
+// from the frames themselves.
+function timerWrong() {
+  console.info(`the graphics card's timer reads ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)}: left out of account`);
+  holdTo({ to: 0, why: 'timer' });
+  spotSharp?.forget();
+  dynresPut(dynres?.afresh("the card's timer left out of account"));
 }
 // for the options window: what is held now and what it bought, or that nothing the game gives up helps
 function holdLine() {
+  if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be`;
   if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)';
   if (!holdAt) return '';
   const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;
@@ -6025,7 +6044,8 @@ let back = null;                 // the half minute after coming back to the tab
 // Screens faster than 90 Hz (120, 144, 165 Hz laptops): only every 2nd (or 3rd) refresh is drawn, except
 // on HIGH. Otherwise the graphics chip of such a laptop runs flat out even on LOW (Martin, 20 Nov: built-in
 // Intel graphics near 100% on LOW). 120 Hz gives 60 frames a second, 144 Hz 72, 165 Hz 82, 240 Hz 80.
-// (A computer that cannot keep up misses refreshes, the measured interval grows and nothing is skipped.)
+// (A phone that cannot keep up misses refreshes, the measured interval grows and nothing is skipped; a computer goes by the
+// screen's own refresh, `perCall` in frame().)
 let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, paceK = 1;
 // Which refreshes are drawn goes by the clock, not by counting them (Martin's Mac in fullscreen, 15 Dec 2026: the same
 // build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
@@ -6083,7 +6103,29 @@ let highWas = false;
 // FRAME RATE in the options: FULL, a steady 40 or 30, or AUTO, which holds the frames to a steady rate once they keep
 // missing the screen's (src/pace.js; Martin, 15 Dec 2026)
 // (automated test runs, as for the detail: AUTO never steadies their frames, ?gfx=auto lets it)
-const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto') });
+// (a computer has rules of its own there)
+const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto'), computer: COMPUTER, easier: () => !!dynres?.helps });
+// (AUTO's frame rate has changed, or another was picked: a computer's sharpness goes with it, see `paced` in src/dynres.js)
+function paceStepped() {
+  paceWas = steadyPace.extra;
+  console.info(`frame rate: ${steadyPace.line(paceBase) || 'full'} (${steadyPace.why || 'picked'})`);
+  if (COMPUTER) dynresPut(dynres?.paced(steadyPace.why, paceWas > 0));
+}
+// The frame just drawn, told to all that goes by the frames' times: whether the card's timer can be believed, AUTO's steady
+// rate, the sharpness steps, a tired phone. ms: its length; js: the game's own code in it; every, capMs: how long it was to
+// stay (frame()); moved: the graphics level changed in it.
+function ratesFrame(ms, js, every, capMs, driving, moved) {
+  if (cardTrust.frame(ms, mode === 'drive' && !readyOn && !document.hidden && !weighing())) timerWrong();
+  const card = cardNow(), judged = !weighing() && driving && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), per = steadyPace.known ? steadyPace.refresh : rafMs;
+  steadyPace.frame(ms, js, card, judged, paceBase, moved);
+  // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
+  const longest = capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every, budget = Math.max(per * every, capMs);
+  // (late is half a refresh past that, and on a phone half the frame's time as it has been, which a picture a refresh late at
+  // a steady 30 is not: its steady rate comes before its sharpness, src/dynres.js)
+  dynresFrame(ms, js, card, budget, judged, longest + (COMPUTER ? per : budget) / 2);
+  if (cool) coolFrame(ms, longest, judged, moved);
+  if (steadyPace.extra !== paceWas) paceStepped();
+}
 // the drag strip's photo finish (src/race/drag.js): draw() with our car and the other racer's put where the race's
 // figures say they were as the first reached the line (poses.me, poses.them: a car's own place, or null: left out),
 // every other car of the others hidden, all as before after
@@ -6343,15 +6385,18 @@ function frame(ts) {
   // (HIGH: every refresh of a fast screen while the device holds it, else as the others: src/highpace.js)
   if (gfx.mode !== 'high') highWas = false; else if (!highWas) { highWas = true; highPace.reset(); }
   const steadyNow = mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000;
+  // (a computer goes by the screen's own refresh, not the calls' mean: a card that cannot keep up misses calls, the mean
+  // grew and a 120 Hz screen passed for one of 60, whose pictures of 17 and 25 ms in turn nothing took for uneven, 24 Dec 2026)
+  const perCall = COMPUTER && steadyPace.known ? steadyPace.refresh : rafMs;
   const baseEvery = gfx.mode === 'high' ? highPace.feed(gap, ts, steadyNow, gfx.meter.js)
-    : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
+    : Math.max(1, Math.ceil((1000 / perCall - 5) / 90));
   // (a steady rate, src/pace.js: the refreshes each picture stays, counted from the screen's own refresh, not from the
   // calls' mean, which a device that misses refreshes makes longer)
   const every = Math.max(steadyPace.every(baseEvery), menuEvery());
   paceBase = baseEvery;
   const capMs = menuSlow ? 0 : steadyPace.gapMs(baseEvery);
   paceK = steadyPace.known ? Math.max(every, capMs / steadyPace.refresh) / baseEvery : 1;
-  if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : rafMs,
+  if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : perCall,
     capMs, steadyPace.known ? steadyPace.refresh : rafMs)) return;
   const t0 = performance.now();
   if (readyOn) getReadyStep(t0);
@@ -6908,14 +6953,8 @@ function frame(ts) {
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
-  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  { const card = cardNow(), judged = !weighing() && steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), sharpOk = judged && !sharpWaits(), per = steadyPace.known ? steadyPace.refresh : rafMs;
-    steadyPace.frame(rawDt * 1000, jsMs, card, judged, baseEvery, !!ch);
-    // (a cap by the clock, 40 or 50 on a 60 Hz screen: a frame's time is the cap's, and its longest gap a whole refresh more)
-    const longest = capMs > 0 ? per * Math.ceil(capMs / per - 0.01) : per * every;
-    dynresFrame(rawDt * 1000, jsMs, card, Math.max(per * every, capMs), sharpOk, longest);
-    if (cool) coolFrame(rawDt * 1000, longest, judged, !!ch); }
-  if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }
+  const ch = gfx.frame(rawDt * 1000, jsMs, cardTrust.wrong ? null : gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
+  ratesFrame(rawDt * 1000, jsMs, every, capMs, steadyNow, !!ch);
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);
     const since = performance.now() - back.at;
@@ -6942,14 +6981,14 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
+window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
   newSky,
   hmlParts: () => (hmlParts || tartuParts)?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),
   hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack, thunder: () => thunder?.info(), helMetro: () => helMetro?.info(), helRails: () => helRails?.info(), helStations: () => helStations?.info(), helQuays: () => helQuays?.info(),
   portal: () => portal,
-  hitches, card: cardFrames, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
+  hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   // (tools/toome-parity.mjs: the drive's own physics and what the car bumps into and knocks over in Tartu, a tick at a

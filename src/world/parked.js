@@ -232,13 +232,21 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
   return withMaterials(T);
 }
 function letArrayGo() { this.array = null; }
-// how high a car's roof is in its middle, for a taxi's lamp: read as the model is made (its points go once they are on the graphics card)
+// how high a car's roof is where a taxi's lamp stands, off the triangles there (its highest point is an aerial or a rail): read as the model is
+// made, whose points go once they are on the graphics card
 function roofOf(geo) {
-  const p = geo.attributes.position;
+  const p = geo.attributes.position, I = geo.index, n = I ? I.count : p.count;
   let y = 0;
-  for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.45 && Math.abs(p.getZ(i)) < 0.9) y = Math.max(y, p.getY(i));
+  for (let k = 0; k < n; k += 3) {
+    const a = I ? I.getX(k) : k, b = I ? I.getX(k + 1) : k + 1, c = I ? I.getX(k + 2) : k + 2;
+    const ax = p.getX(a), az = p.getZ(a) - LAMP_Z, bx = p.getX(b), bz = p.getZ(b) - LAMP_Z, cx = p.getX(c), cz = p.getZ(c) - LAMP_Z;
+    const u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, d = u + v + w;
+    if (d === 0 || u / d < 0 || v / d < 0 || w / d < 0) continue;
+    y = Math.max(y, (p.getY(a) * u + p.getY(b) * v + p.getY(c) * w) / d);
+  }
   return y;
 }
+const LAMP_Z = 0.1;
 // (the models' arrays are let go once the graphics card has them: nothing reads them after that)
 const onceSent = (...geos) => { for (const g of new Set(geos)) for (const a of [...Object.values(g.attributes), g.index]) a?.onUpload(letArrayGo); };
 // A kind by its far forms alone: a phone's come as a file (src/world/parkedfar.js), the near one is asked for when one of its cars is near
@@ -527,7 +535,7 @@ export function createParked(scene, world, opts = {}) {
       lamp = { shape, skin: new THREE.MeshBasicMaterial({ map }) };
     }
     const m = new THREE.Mesh(lamp.shape, lamp.skin);
-    m.position.set(0, T.roof + 0.07, 0.1);
+    m.position.set(0, T.roof + 0.07, LAMP_Z);
     m.userData.within = 90;
     return m;
   }

@@ -2262,6 +2262,15 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
 
+## Tapa at the end of Tallinn's Narva maantee, live since 24 Dec 2026 (23 Dec 2026)
+Martin: "Lets do the same for Tapa ... an extension to Tallinn. Driving out from the tallinn narva maantee". Rõngu's way, moved to Tallinn's map
+(`tools/tapa/README.md` has the frame, the tools in order and the checks); `?tapa=0` leaves the town out, `&army=0` the vehicles on the big yards.
+- What stands there is data and recipes, never code a house: a house that looks wrong is a line in `tools/tapa/looks.txt`, a wrong roof is
+  `tools/attach/roofs.py` (any attached town: the 3D houses held against the laser flight), a hand-made place a recipe in `tools/tapa/blender`.
+- The army base stays generic: real shapes of houses, roads and courts from the public air photo, plain vehicles without a make set out by a rule
+  (`tools/tapa/yards.py`). No word on what a building is for, nothing of bunkers, gates, fences or guarding, no other source looked up.
+- Squares 21_6 and 22_6 are the autocross track's: a tool that writes the town's squares anew skips them.
+
 ## Tapa's autocross lap, live with the town since 24 Dec 2026 (23 Dec 2026)
 Martin: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout, the look and feel of the
 whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn`, the TAPA button (`&tapa=0` without the town);

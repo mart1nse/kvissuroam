@@ -87,6 +87,8 @@ too, but those `looks.txt` has, from their two sunny sides. The photographs' sit
 minute, and a tile that did not come used to be a black patch the houses' lines "fitted" (a photograph that agreed by 1.00, a whole direction
 lost): all processes ask through one pace now (`ask` in `slant/photos.py`), and a photograph is lined up on the site's own small copy of it, one
 request for some 180 tiles. Which flights a city's walls are read off is `FLIGHTS` and the figures beside it in `frame.py`.
+A cell that goes on for an hour is a photograph the site has no tiles of (it answers 200 with nothing, for every one): `served` leaves such a one
+out now, and Tapa's cells went from some 18 an hour to one in two minutes (23 Dec 2026).
 
 `run.py pack` also finds gables of another stuff than the walls under them (`gable_of`: `g` in the file; brown, red or yellow boards over white
 plaster or silicate brick): `houses.py` writes the colour into the house's row and the program draws upright boards there. A house whose only lit walls

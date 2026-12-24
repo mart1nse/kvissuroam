@@ -310,6 +310,31 @@ def lab(c):
     return 116 * y - 16, 500 * (x - y), 200 * (y - z)
 
 
+def of_lab(l, a, b):
+    y = (l + 16) / 116
+    x, y, z = (q**3 if q > 0.2069 else (q - 16 / 116) / 7.787 for q in (y + a / 500, y, y - b / 200))
+    x, z = x * 0.9505, z * 1.089
+    v = (3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.204 * y + 1.057 * z)
+    return [int(round(255 * min(1, max(0, 1.055 * max(q, 0) ** (1 / 2.4) - 0.055 if q > 0.0031308 else 12.92 * q)))) for q in v]
+
+
+# Tapa's slanted photographs are of 2019 to 2022, hazier than the cities' and with a green cast. Beside 68 of its houses read by eye off
+# street photographs their paint was 21 off (a colour drawn by lot: 31, one grey for all: 21), so put right 18; the walls' own readings 31, and
+# their lightness said nothing at all. (what the lightness goes round, how much of it is true, where to; the hue's strength, red, yellow)
+AS_SEEN = dict(tapa=dict(paint=(75, 0.7, 66, 0.75, 1.0, 3, 2), slant=(85, 0.0, 68, 1.5, 1.5, 0, 8))).get(W.frame.CITY)
+
+
+def as_seen(c, how, beside=None):
+    """A colour off a slanted photograph as the eye has it from the street; beside: the wall's own, which a second stuff or a gable keeps
+    its difference from."""
+    l, a, b = lab(c)
+    l0, k, to, ka, kb, da, db = AS_SEEN[how]
+    l = to + k * (l - l0) if beside is None else min(94, max(14, to + k * (lab(beside)[0] - l0) + l - lab(beside)[0]))
+    if math.hypot(a, b) > 22:                      # (a strong colour is strong enough)
+        ka = kb = 1
+    return of_lab(l, a * ka + da, b * kb + db)
+
+
 def in_the_shade(c):
     """Dark and blue off an air photograph: on an old house a tree's or the next house's shadow (five of five looked at), on a new one graphite."""
     return sum(c) < 450 and c[2] - c[0] >= 8
@@ -745,7 +770,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             n_read += 1
         bh['look'] = l
     for h in H:
-        if 'look' in h and h['paint']:
+        if 'look' in h and h['paint'] and not W.frame.TOWN:      # (an attached town's were each looked up by eye at their own number)
             now = beside_air(h['look'], h['paint'], h['reg'])
             n_wrong += now is None
             n_anew += now is not None and now is not h['look']
@@ -943,7 +968,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         air = shown(h)
         if kind == 'funkis':
             said = [] if WHOLE and l else (h['reg'] or [0] * 4)[3]      # (the eye has said it already)
-            seen = dict(wall=(l or {}).get('wall') or F.out_of_shade((air or {}).get('wall')) or TALLINN and h['seen'] or (h['paint'] or [None])[0], second=(air or {}).get('second'), said=said)
+            seen = dict(wall=(l or {}).get('wall') or AS_SEEN and (h['paint'] or [None])[0] or F.out_of_shade((air or {}).get('wall')) or TALLINN and h['seen'] or (h['paint'] or [None])[0], second=(air or {}).get('second'), said=said)
             wall, m1, second, m2, frame = F.colours(seen, lambda q: r('c', q), h.get('wood'), h['eaves'] > 7.5 or h['area'] > 330)
             if WHOLE and m1 in (F.PLASTER, F.BRICK) and not F.finishes(said) and (h.get('wood') or finish(h['reg']) == 'wood'):      # (light or brick-brown paint on boards, by the eye, the street's plan or its frame of wood)
                 m1 = F.LAID if r('laid') < 0.6 else F.BOARDS
@@ -1315,8 +1340,14 @@ def given():
     near['reg'] = dict(has('ehr.json.gz'))          # (the building register's word, ehr.py)
     near['paint'] = {}
     for i, k, b, x, z, c, share, sunny in has('paint.json.gz'):      # (its paint off the slanted photographs, slant/paint.py)
-        near['paint'].setdefault(((i, k), b), []).append((x, z, hexrgb(c), share / 100, sunny))
+        near['paint'].setdefault(((i, k), b), []).append((x, z, as_seen(hexrgb(c), 'paint') if AS_SEEN else hexrgb(c), share / 100, sunny))
     for q in has('slant.json.gz'):                 # (its real windows, slant/run.py)
+        if AS_SEEN and q['wall']:
+            wall = F.out_of_shade(q['wall'])        # (blue: a tin roof beside it, or nothing)
+            for k in ('second', 'g'):
+                if q.get(k) and wall:
+                    q[k] = as_seen(q[k], 'slant', wall)
+            q['wall'] = wall and as_seen(wall, 'slant')
         near['slant'].setdefault((tuple(q['k']), q['b']), []).append(q)
     if TALLINN:
         own = os.path.join(HERE, '..', 'tln')

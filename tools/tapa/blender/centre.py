@@ -541,6 +541,91 @@ def raamat():
     flat(k, PL, Polygon([m(23.38, 0), m(31.82, 0), m(31.82, -15.33), m(23.38, -15.33)]), AN, 0x8a8a8e, 0xb9b6ae, w=0.25, lip=0.12)
     PL.house(5036, 15514.0, 2917.0, WH, hide=True); PL.houses[-1].update(x=15514.0, z=2917.0); PL.bare(15490, 2885, 15540, 2942); k.shade(1.3, 24, 0.75); PL.save({'maja': k})
 
-ALL = dict(jakobi=jakobi, maxima=maxima, grossi=grossi, konsum=konsum, meie=meie, linn=linn, kultuur=kultuur, metod=metod, raamat=raamat)
+# ------------------------------------------------------------------ the car wash by the end of Lai: four bays under a white roof with a red rim, the plant's room in the second, three flags, the vacuum by the
+# way in; and the fuel firm's container that stands by itself at the yard's south edge
+def pesula():
+    X, Z = 14916.4, 3418.1; G = 51.48; PL = place.Place('tapa-pesula', (X, Z), G); k = Kit(PL.y0, 291); RED, WH, GR, PANE, INK = 0xc93a30, 0xf1efea, 0xa9adb2, 0x8d93a0, 0x3a3c44
+    U0, U1, V0, V1, YB, YT = -3.35, 3.35, -9.25, 9.25, 55.1, 55.8; V = [V0 + 0.2, V0 + 4.7, 0.0, V1 - 4.7, V1 - 0.2]; b = lambda *q, **o: k.box(*q, **o)
+    b('metal', U0, U1, V0, V1, YB, YT, RED, 'tb'); k.face('metal', [(U0, V0, YB), (U1, V0, YB), (U1, V1, YB), (U0, V1, YB)], WH, (0, 0, -1)); k.face('metal', [(U0 + 0.2, V0 + 0.2, YT - 0.12), (U1 - 0.2, V0 + 0.2, YT - 0.12), (U1 - 0.2, V1 - 0.2, YT - 0.12), (U0 + 0.2, V1 - 0.2, YT - 0.12)], 0xf4f3f0, (0, 0, 1))
+    for u0, u1, v0, v1 in ((U0, U0 + 0.2, V0, V1), (U1 - 0.2, U1, V0, V1), (U0, U1, V0, V0 + 0.2), (U0, U1, V1 - 0.2, V1)): k.face('metal', [(u0, v0, YT), (u1, v0, YT), (u1, v1, YT), (u0, v1, YT)], RED, (0, 0, 1))
+    for v in V:                                                            # (posts, and between them the sheets that part the bays: white below, a grey pane above)
+        for u in (U0 + 0.2, U1 - 0.2): b('metal', u - 0.17, u + 0.17, v - 0.17, v + 0.17, G - 0.3, YB, RED, 'tb')
+        for u in (-1.55, 0.0, 1.55): b('metal', u - 0.03, u + 0.03, v - 0.03, v + 0.03, G, YB, GR, 'tb')
+        for y in (G + 0.3, G + 1.68, G + 3.05): b('metal', U0 + 0.37, U1 - 0.37, v - 0.03, v + 0.03, y, y + 0.05, GR, '')
+        b('plaster', U0 + 0.37, U1 - 0.37, v - 0.012, v + 0.012, G + 0.35, G + 1.68, WH, 'tb'); b('metal', U0 + 0.37, U1 - 0.37, v - 0.012, v + 0.012, G + 1.73, G + 3.05, PANE, 'tb')
+        PL.block(X, Z + v, 0.0, U1 - U0, 0.3, -9.0, YT)
+    b('metal', -1.8, 1.8, V[1], 0.0, G - 0.2, YB, dim(RED, 0.9), 'tb'); PL.block(X, Z + V[1] / 2, 0.0, 3.6, -V[1], -9.0, YT)      # (the plant)
+    for s in (-1, 1): b('metal', 1.8 * s - 0.03, 1.8 * s + 0.03, -3.3, -2.3, G + 0.05, G + 2.15, 0xd8d6d2, 'b'); b('metal', 1.8 * s - 0.05, 1.8 * s + 0.05, -1.9, -0.9, G + 0.9, G + 2.0, INK, ''); b('metal', 1.8 * s - 0.06, 1.8 * s + 0.06, -1.75, -1.05, G + 1.5, G + 1.85, 0x9fd6e6, '', lit=True)
+    for v in (V[0] + 2.25, V[2] + 2.3, V[3] + 2.25):                       # (a bay: its drain, the boom that turns under the roof with its hose, the lance's box)
+        b('metal', -2.6, 2.6, v - 0.2, v + 0.2, G + 0.0, G + 0.04, INK); k.lathe('metal', 0, v, [(0.12, YB - 0.25), (0.12, YB)], GR, 8); k.tube('metal', [(0, v, YB - 0.2), (0.9, v + 0.9, YB - 0.24), (1.5, v + 1.5, YB - 0.3)], 0.03, GR, 6)
+        k.tube('metal', [(1.5, v + 1.5, YB - 0.3), (1.62, v + 1.75, G + 1.7), (1.5, v + 1.95, G + 0.75), (1.35, v + 2.05, G + 1.5)], 0.02, INK, 5); b('metal', -2.4, -1.9, v - 2.02, v - 1.9, G + 1.0, G + 1.9, RED, ''); b('metal', -2.32, -1.98, v - 1.9, v - 1.88, G + 1.45, G + 1.8, 0x9fd6e6, '', lit=True)
+        b('metal', -0.9, 0.9, v - 0.07, v + 0.07, YB - 0.09, YB - 0.02, 0xfff6e2, 't', lit=True)
+    f = Front(k, PL.uv((X + U0 - 0.06, Z + V0 + 2.9)), PL.uv((X + U0 - 0.06, Z + V0 + 6.6)), 56.45, YB - 0.05, RED, part='metal', proud=0.0, seed=2, lit=0.0, yg=lambda s: YB); f.sign(1.85, YB + 0.36, 'EVAN', 0.72, WH, depth=0.07, lit=True); f.done()
+    b('metal', U0 - 0.05, U0 + 0.1, V0 + 2.9, V0 + 6.6, YB, 56.45, RED, '')
+    # the flags, the vacuum with its two hoses, its board
+    for i, x in enumerate((14914.0, 14918.0, 14922.0)):
+        u, v = PL.uv((x, 3401.4)); y = M.ground(x, 3401.4); k.lathe('metal', u, v, [(0.06, y - 0.2), (0.045, y + 7.4), (0.07, y + 7.42), (0.01, y + 7.52)], WH, 8); PL.block(x, 3401.4, 0.0, 0.16, 0.16, -9.0, y + 7.5)
+        w = [(u + 0.06 + 0.2 * j, v + 0.13 * math.sin(1.1 * j + i) * min(1, j / 3)) for j in range(10)]; h = lambda j: y + 7.2 - 0.05 * j
+        for j in range(9):
+            for n in (1, -1): k.face('plaster', [(*w[j], h(j)), (*w[j + 1], h(j + 1)), (*w[j + 1], h(j + 1) - 1.15), (*w[j], h(j) - 1.15)], RED if not 3 <= j <= 5 else mixed(RED, WH, 0.25), (0, n, 0))
+    u, v = PL.uv((14905.2, 3406.4)); y = M.ground(14905.2, 3406.4); b('metal', u - 0.5, u + 0.5, v - 0.4, v + 0.4, y - 0.1, y + 1.75, 0xdedcd8); b('metal', u - 0.52, u + 0.52, v - 0.42, v + 0.42, y + 1.2, y + 1.6, RED, ''); PL.block(14905.2, 3406.4, 0.0, 1.0, 0.8, -9.0, y + 1.75)
+    for s in (-1, 1): k.tube('metal', [(u + 0.3 * s, v, y + 1.75), (u + 0.35 * s, v, y + 2.4), (u + 0.75 * s, v, y + 2.65), (u + 1.05 * s, v, y + 2.3), (u + 1.05 * s, v, y + 0.4), (u + 0.55 * s, v + 0.1, y + 0.3)], 0.035, INK, 6)
+    u, v = PL.uv((14908.6, 3403.0)); y = M.ground(14908.6, 3403.0); b('metal', u - 0.85, u + 0.85, v - 0.03, v + 0.03, y + 0.4, y + 1.7, 0xd9938b, ''); [b('metal', u + s - 0.03, u + s + 0.03, v - 0.03, v + 0.03, y - 0.1, y + 1.75, GR) for s in (-0.88, 0.88)]
+    # the fuel container: white, a red band over the pump's bay to the yard, on its slab
+    x0, x1, z0, z1 = 14911.8, 14918.1, 3439.9, 3442.4; y = M.ground(14915, 3438.5) + 0.05; (u0, v0), (u1, v1) = PL.uv((x0, z0)), PL.uv((x1, z1)); T = y + 2.6
+    b('concrete', u0 - 0.5, u1 + 0.5, v0 - 1.6, v1 + 0.4, y - 0.5, y + 0.12, 0xb3b0a8); y += 0.12
+    f = Front(k, (u0, v1), (u0, v0), T, y, WH, part='metal', proud=0.0, seed=5, lit=0.0, yg=lambda s: y); [f.box('metal', s, s + 0.1, 0, 0.04, y + 0.1, T - 0.1, dim(WH, 0.9), 'tb') for s in np.arange(0.2, 2.4, 0.3)]; f.done()
+    f = Front(k, (u1, v0), (u1, v1), T, y, WH, part='metal', proud=0.0, seed=6, lit=0.0, yg=lambda s: y); [f.box('metal', s, s + 0.1, 0, 0.04, y + 0.1, T - 0.1, dim(WH, 0.9), 'tb') for s in np.arange(0.2, 2.4, 0.3)]; f.done()
+    f = Front(k, (u0, v1), (u1, v1), T, y, WH, part='metal', proud=0.0, seed=7, lit=0.0, yg=lambda s: y); [f.box('metal', s, s + 0.1, 0, 0.04, y + 0.1, T - 0.1, dim(WH, 0.9), 'tb') for s in np.arange(0.2, 6.2, 0.3)]; f.done()
+    f = Front(k, (u1, v0), (u0, v0), T, y, WH, part='metal', proud=0.0, seed=8, lit=0.0, yg=lambda s: y); L = f.L; f.zone(T - 0.62, T, RED, 'metal'); f.sign(L / 2, T - 0.48, 'JETOIL', 0.36, WH, depth=0.03, lit=True)
+    f.box('metal', 0.5, 3.4, 0.0, 0.05, y + 0.2, T - 0.75, 0x55585f, ''); f.box('metal', 0.9, 1.9, 0.05, 0.42, y + 0.05, y + 1.75, 0xe9e7e2, ''); f.box('metal', 1.05, 1.75, 0.42, 0.44, y + 1.2, y + 1.6, 0x9fd6e6, '', lit=True); f.box('metal', 2.3, 3.0, 0.05, 0.3, y + 0.3, y + 1.6, 0xe9e7e2, ''); f.box('metal', 2.42, 2.88, 0.3, 0.32, y + 1.05, y + 1.45, 0x9fd6e6, '', lit=True)
+    f.box('metal', 4.2, 5.4, 0.0, 0.03, y + 0.1, y + 2.0, dim(WH, 0.86), ''); f.done(); k.face('metal', [(u0, v0, T), (u1, v0, T), (u1, v1, T), (u0, v1, T)], 0xf2f0ec, (0, 0, 1))
+    c = PL.uv((14912.4, 3438.6)); k.lathe('metal', *c, [(0.05, y - 0.1), (0.05, y + 3.4)], GR, 8); b('metal', c[0] - 0.6, c[0] + 0.6, c[1] - 0.05, c[1] + 0.05, y + 2.0, y + 3.4, RED, ''); PL.block((x0 + x1) / 2, (z0 + z1) / 2, 0.0, x1 - x0, z1 - z0, -9.0, T)
+    PL.house(5505, 14916.4, 3418.1, WH, hide=True); PL.bare(14890, 3395, 14990, 3455); k.shade(1.3, 24, 0.75); PL.save({'maja': k})
+
+# ------------------------------------------------------------------ the cream wooden house on Pikk by the playground, one storey under a tall dark roof with its ends cut: a two-storeyed
+# middle to the street and one to the yard, dormers beside it, a wing behind (the map had it 20 m tall: the laser gets no answer from that new roof)
+def pikk():
+    X, Z = 15607.4, 2950.6; G = 50.6; PL = place.Place('tapa-pikk', (X, Z), G); k = Kit(PL.y0, 301); A = Axes(PL, (15590.7, 2953.4), (22.87, -17.05)); m = A.map
+    W, WH, RF, L, D, t = 0xe8dcb2, 0xf4f1e8, 0x42454e, 28.5, 14.2, 0.1; E0, R, YR, H, YW = 55.15, 7.1, 62.75, 58.1, 61.9; F = lambda v: E0 + v + 0.5; B = lambda v: E0 + 14.7 - v
+    def front(a, b, top, seed, v=None): f = PL.front(k, m(*a), m(*b), top, W, cut=False, proud=0.02, seed=seed, lit=0.3, part='wood'); f.plinth(0.55, 0x8f8c88, 0.05, 'concrete'); return f
+    def win(f, s, w, y0, y1, n=2): f.win(s, w, y0, y1, panes=(n, 3), frame=WH, fw=0.05, mull=0.05, sill=WH, depth=0.11, case=0.11, cc=WH, cp=0.035)
+    def corner(f, y1, *S): [f.box('wood', s - 0.09, s + 0.09, 0, 0.03, f.yg(s) + 0.5, y1, WH, 'tb') for s in S]
+    lo, up = (51.75, 53.95), (55.55, 57.5)
+    # to the street: the two low sides with a door in each corner by the middle, the middle itself
+    f = front((L, 0), (20, 0), F(0), 1); [win(f, L - u, w, *lo, n) for u, w, n in ((26.6, 1.0, 2), (24.3, 2.3, 4), (22.3, 1.0, 2))]; y = f.yg(8) + 0.1; f.door(7.75, 1.0, y, y + 2.3, col=0x5b4238, leaves=1, light=0.4, frame=WH, steps=1); corner(f, F(0), 0.1); f.pipe(0.35, y, 55.0, WH); f.done()
+    f = front((10, 0), (0, 0), F(0), 2); [win(f, 10 - u, w, *lo, n) for u, w, n in ((8.0, 1.0, 2), (6.1, 2.3, 4), (3.9, 1.0, 2), (1.8, 1.3, 2))]; corner(f, F(0), 9.9); f.pipe(9.65, f.yg(9), 55.0, WH); f.done()
+    f = front((20, -1.3), (10, -1.3), H, 3); [(win(f, s, 1.5, *lo, 2), win(f, s, 1.35, *up, 2)) for s in (2.3, 5.0, 7.7)]; corner(f, H, 0.1, 9.9); f.box('wood', 0, 10, 0, 0.05, 54.75, 54.9, WH, ''); f.done()
+    f = front((20, 0), (20, -1.3), H, 4); f.done(); f = front((10, -1.3), (10, 0), H, 5); f.done()
+    side = lambda C, n: k.face('wood', [(*A.uv(u, v), y) for u, v, y in C], W, n)
+    for u, s in ((10.0, -1), (20.0, 1)): side([(u, -0.02, F(0) - 0.1), (u, -0.02, H), (u, H - E0 - 0.5, H)], (*(A.D * s), 0)); side([(u, D, B(D) - 0.1), (u, D, H), (u, E0 + 14.7 - H, H)], (*(A.D * s), 0))
+    for u0, u1 in ((9.3, 11.0), (19.0, 20.7)): box(k, A, u0, u1, -1.85, -1.3, 55.1, 55.28, RF, 'metal', '')                           # (the eaves' little returns on the middle's corners)
+    for u0, u1 in ((8.6, 10.0), (20.0, 21.4)): box(k, A, u0, u1, -1.5, 0.0, 53.35, 53.5, RF, 'metal', '')
+    # its ends
+    top = [(0, F(0)), (H - F(0), H), (D - (H - F(0)), H), (D, F(0))]
+    f = front((0, 0), (0, D), top, 6); [win(f, s, 1.0, *lo) for s in (4.4, 9.6)]; [win(f, s, 0.95, *up) for s in (4.8, 9.3)]; corner(f, F(0), 0.1, D - 0.1); f.done()
+    f = front((L, D), (L, 0), top, 7); win(f, D - 7.5, 1.9, *lo, 3); win(f, D - 12.4, 1.1, *lo); [win(f, D - v, 0.95, *up) for v in (4.65, 7.4, 10.4)]; corner(f, F(0), D - 0.1); f.done(); f = front((L, 17.6), (L, D), 55.75, 8); f.done()
+    # to the yard
+    f = front((0, D), (10, D), F(0), 9); [win(f, s, 1.1, *lo) for s in (1.9, 7.6)]; y = f.yg(5) + 0.3; f.door(4.8, 1.1, y, y + 2.2, col=0x5b4238, leaves=1, light=0.4, frame=WH, steps=2); f.box('metal', 3.9, 5.7, 0, 1.1, y + 2.5, y + 2.62, RF, ''); corner(f, F(0), 0.1); f.done()
+    f = front((10, D), (10, 15.1), H, 14); f.done(); f = front((20, 15.1), (20, D), H, 15); f.done(); f = front((10, 15.1), (20, 15.1), H, 10); [win(f, s, 1.1, *lo) for s in (1.5, 3.9, 6.2, 8.5)]; [win(f, s, 0.85, 55.9, 57.4) for s in (1.4, 3.2, 5.0, 6.8, 8.6)]; corner(f, H, 0.1, 9.9); f.done(); f = front((20, D), (20.8, D), F(0), 11); f.done()
+    f = front((20.8, D), (20.8, 17.6), 55.75, 12); y = f.yg(1.6) + 0.15; f.door(1.7, 1.0, y, y + 2.2, col=0x5b4238, leaves=1, light=0.4, frame=WH, steps=1); f.box('metal', 0.8, 2.6, 0, 1.0, y + 2.5, y + 2.62, RF, ''); f.done()
+    f = front((20.8, 17.6), (L, 17.6), [(0, 55.75), (1.15, 57.3), (6.55, 57.3), (7.7, 55.75)], 13); [win(f, s, 1.2, *lo) for s in (2.0, 5.7)]; win(f, 3.85, 1.0, 55.0, 56.6); corner(f, 55.75, 0.1, 7.6); f.done()
+    # the roof: the long body, the middle's two crosswise halves, the wing, the dormers
+    pl = lambda C, e=(), al=None, gut=None: plane(k, A, [(u, v, y + t) for u, v, y in C], RF, 0.5, along=al, seam=dim(RF, 1.25), edges=e, gut=gut); a0, a1, u0, u1 = -0.5, L + 0.5, 3.75, L - 3.75; v0, v1 = H - E0 - 0.5, E0 + 14.7 - H
+    pl([(a0, -0.5, E0), (a1, -0.5, E0), (a1, v0, H), (u1, R, YR), (u0, R, YR), (a0, v0, H)], (0, 1, 5), None, WH); pl([(a1, 14.7, E0), (a0, 14.7, E0), (a0, v1, H), (u0, R, YR), (u1, R, YR), (a1, v1, H)], (0, 1, 5), None, WH)
+    pl([(a0, v0, H), (a0, v1, H), (u0, R, YR)], (0,), (0, 1)); pl([(a1, v1, H), (a1, v0, H), (u1, R, YR)], (0,), (0, 1))
+    for vf, va, vr, vc in ((-1.8, 2.6, YW - E0 - 0.5, v0), (15.6, 10.9, E0 + 14.7 - YW, v1)):
+        pl([(9.5, vf, H), (20.5, vf, H), (15, va, YW)], (0,), None, WH); [pl([(ue, vc, H), (ue, vf, H), (15, va, YW), (15, vr, YW)], (0,), (0, 1)) for ue in (9.5, 20.5)]
+    for s in (-1, 1): q = lambda o: 24.65 + s * o; pl([(q(4.35), 14.75, 55.1), (q(4.35), 18.1, 55.1), (q(2.62), 18.1, 57.4), (24.65, 15.5, 60.9), (24.65, 8.95, 60.9)], (0, 1), (0, 1), WH)
+    pl([(22.03, 18.1, 57.4), (27.27, 18.1, 57.4), (24.65, 15.5, 60.9)], (0,))
+    for i, c in enumerate((6.1, 23.3)):
+        f = Front(k, A.uv(c + 1.65, 0.35), A.uv(c - 1.65, 0.35), H, F(0.35) - 0.1, W, part='wood', proud=0.0, seed=20 + i, lit=0.4, yg=lambda s: F(0.35)); win(f, 1.65, 2.2, 56.35, 57.8, 4); f.done()
+        for s in (-1, 1): side([(c + 1.65 * s, 0.35, F(0.35) - 0.1), (c + 1.65 * s, 0.35, H), (c + 1.65 * s, v0, H)], (*(A.D * s), 0)); pl([(c + 1.95 * s, v0, H), (c + 1.95 * s, -0.1, H), (c, 1.4, 59.6), (c, 59.6 - E0 - 0.5, 59.6)], (0,), (0, 1))
+        pl([(c - 1.95, -0.1, H), (c + 1.95, -0.1, H), (c, 1.4, 59.6)], (0,))
+    hips(k, PL, [((*m(u0, R), YR), (*m(u1, R), YR)), ((*m(15, 2.6), YW), (*m(15, R - 0.8), YW)), ((*m(15, 10.9), YW), (*m(15, R + 0.8), YW)), ((*m(24.65, 15.5), 60.9), (*m(24.65, 9.0), 60.9))], dim(RF, 1.1), w=0.2, lift=t + 0.03)
+    box(k, A, 23.6, 24.5, 5.7, 6.5, 60.4, 63.7, 0x6a6560, 'plaster'); box(k, A, 23.5, 24.6, 5.6, 6.6, 63.7, 63.82, 0x3c3d44); [cowl(k, A, u, 8.4, B(8.4), 0.7, 0.12) for u in (8.0, 19.0)]
+    PL.house(4997, 15607.4, 2950.6, W, hide=True); PL.bare(15580, 2925, 15634, 2975); k.shade(1.3, 24, 0.75); PL.save({'maja': k})
+
+ALL = dict(jakobi=jakobi, maxima=maxima, grossi=grossi, konsum=konsum, meie=meie, linn=linn, kultuur=kultuur, metod=metod, raamat=raamat, pesula=pesula, pikk=pikk)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL: ALL[n](); print(n)

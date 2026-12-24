@@ -1,7 +1,7 @@
 // Helsinki's landmarks as a car meets them (src/world/hel/plan.json; vite dev server, a minute):
 //   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>] [city=hameenlinna]
 // A line of DRIVES: a car set down at (x, z) and driven straight at (tx, tz). `y`: it gets there and stands at that height; `stop`: it is stopped within that many
-// metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge). A new landmark gets a line for each way up, wall and doorway that matters.
+// metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge); `round: [x, z, r]`: it comes up to that round thing and is never inside it. A new landmark gets a line for each way up, wall and doorway that matters.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
@@ -95,7 +95,7 @@ export const DRIVES = [
   ['cars: through Heureka\'s car park', 5860, -3056, 5849.2, -3013, { over: 1 }],
   ['cars: by the hot rods at Ring III', 3241, -3259, 3240.8, -3202, { over: 1 }],
   ['cars: over the grid at Keimola', -4802, -6383.6, -4757, -6390.1, { over: 1 }],
-  ['cars: Keimola\'s tower stops it', -4790, -6396.4, -4760, -6396.4, { stop: 26 }],
+  ['cars: round Keimola\'s tower, not through it', -4740, -6400, -4775, -6400, { round: [-4763, -6400, 1.5] }],
   ['cars: over Vermo\'s drift pad', -5700.5, 4712.2, -5702.5, 4769.2, { over: 1 }],
   ['cars: over the drift course on Malmi\'s runway', 5672.5, 692, 5665, 741, { over: 1 }],
   ['cars: past the drift hall\'s door', -338, 6034, -296, 6025.5, { over: 1 }],
@@ -135,18 +135,18 @@ await p.waitForFunction(() => window.__game?.world && window.__game.car, null, {
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
 for (const [name, x, z, tx, tz, want] of (city === 'helsinki' ? DRIVES : HML_DRIVES).filter((d) => d[0].includes(only))) {
-  const r = await p.evaluate(async ([x, z, tx, tz, y]) => {
+  const r = await p.evaluate(async ([x, z, tx, tz, y, round]) => {
     const g = __game, c = g.car, l = Math.hypot(tx - x, tz - z), ux = (tx - x) / l, uz = (tz - z) / l;
     await g.world.loadAround(x, z, 160);
     g.place({ x, z, yaw: Math.atan2(tx - x, -(tz - z)), y });
     for (let i = 0; i < 40 && (i < 12 || g.jobs.pending); i++) await new Promise((r) => setTimeout(r, 100));          // (what is built, and stops a car, as it comes near)
     g.sim(0.8, {});
-    let far = 0, roll = 0;
-    for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); }
-    return { l: +l.toFixed(1), far: +far.toFixed(1), at: [+c.x.toFixed(1), +c.z.toFixed(1)], y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2) };
-  }, [x, z, tx, tz, want.at]);
+    let far = 0, roll = 0, near = 99;
+    for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); if (round) near = Math.min(near, Math.hypot(c.x - round[0], c.z - round[1])); }
+    return { l: +l.toFixed(1), far: +far.toFixed(1), at: [+c.x.toFixed(1), +c.z.toFixed(1)], y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2), ...(round ? { near: +near.toFixed(2) } : {}) };
+  }, [x, z, tx, tz, want.at, want.round]);
   const there = r.far > r.l - 0.5;
-  say(want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);
+  say(want.round ? r.near > want.round[2] + 0.7 && r.near < want.round[2] + 3.2 : want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);
 }
 // the drift pads' lock (src/race/driftpads.js; all, rear driven, hot, degrees a second): Rapla's in their middle, the town's own on the streets beside them
 if (city === 'helsinki' && 'cars: pads'.includes(only)) {

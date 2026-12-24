@@ -2419,16 +2419,20 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 
 ## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
-and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Fourteen places in Helsinki and Vantaa, six in
+and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Twenty-four places in Helsinki and Vantaa, ten in
 Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the tools and the limits.
 - A place is a recipe, `tools/hel/blender/cars_<place>.py`, over `carlife.py` (stages, kiosks, neon, trailers, burnt rubber, chairs, cars): it writes the model, what a car
   meets of it and which cars park there (`src/world/{hel,hml}/{remaster,plan,meets}.json`). Never a mesh or a list in the game. After one changes: `tools/hel/cars.py tidy`
   or `tools/fin/cars.py` (the street cars keep clear of it) and its line in `tools/hel/marks-test.mjs` (`only=cars:`, `city=hameenlinna`).
 - The 17 legends (`src/cars/models/legends.js`: Datsun 100A, Escort Mk2, Saab 96 and 900, Volvo 240, AE86, Bel Air ...) are parked cars only: no badge or maker's name, plates that begin with a 0 as
   no real one does. Their far form is a file on computers too (`tools/bake/parked-lods.mjs` after a change), the whole one built only when the player is near.
+- The tuners, drifters and night garages (he, the same evening: "In addition to US stuff, what about tuner and performance and drift scene"): ten more in Helsinki and Vantaa, four in Hämeenlinna, on
+  `tunerlife.py`, with 13 tuned kinds of car (`tuned.js`: 200SX, RX-7, E36, Volvo 940, Supra ...), parked only. Vermo's car park and Malmi's runway are drift pads (`src/race/driftpads.js`): Rapla's lock
+  by place alone, no time taken. Another pad is an outline there and a line in `marks-test.mjs`.
 - Real places and events, invented signs: no club's logo, no person, nobody's address. Nothing solid within a lap or on a street's own lanes.
 - A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
-- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`.
+- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
+  `helpasila`, `helwest` and `hmltuner` the same way.
 
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and

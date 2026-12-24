@@ -1,5 +1,5 @@
-"""An engine programmer's hall in Kannelmäki, in a fenced corner between a street and the commuter line: a dark warehouse of five sides with six numbered doors, whose owner
-began by rewriting engines' maps for a club's forum and went on to gearboxes. Built here (24 Dec 2026): the hall as it stands there, its gabled roof and ribbed blue-grey
+"""An engine programmer's hall in Kannelmäki, in a fenced corner between a street and the commuter line: a dark warehouse of five sides with six numbered doors, where
+engines' maps and gearboxes' are rewritten. Built here (24 Dec 2026): the hall as it stands there, its gabled roof and ribbed blue-grey
 walls over the map's plain block, on a DYNO EVENING: one door up with a car strapped on the rolling road, its exhaust led out by a hose, a coupe with a laptop on its wing, a queue
 with numbers behind the windscreens, the evening's figures in chalk, turbos on a bench, gearboxes on a pallet, a skip of exhausts, and along the gable a curve of light that climbs and falls.
     <Blender python> tools/hel/blender/cars_ohjelma.py"""

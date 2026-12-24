@@ -39,8 +39,10 @@ void main() {
   float m4 = mu * mu * mu * mu;
   sun *= 1.0 + 0.3 * m4 * m4 * (1.0 - a.x);
   float side = (1.2 * (b.x + b.y) + front) * 0.3333;
-  // (lit by the same sun and sky as the clouds over them, in the style's colours)
-  vec3 col = 0.9 * T_cSun * sun + T_cOver * 1.2 * a.y + T_cSide * side + T_cBase;
+  // (lit by the same sun and sky as the clouds over them, in the style's colours; and by night pale all through, as thin cloud under a
+  // moon is, more see-through with it: unlit, it stood as a black blot before the northern lights, T_fxD.z)
+  vec3 col = 0.9 * T_cSun * sun + T_cOver * 1.2 * a.y + T_cSide * side + T_cBase + T_fxD.z * (0.7 + 1.6 * a.y) * mix(T_ciA, T_ciS, 0.7);
+  k *= 1.0 - 0.4 * T_fxD.z;
   col = pow(mistRays(1.0 - exp(-1.05 * col), vSun, cover), vec3(0.4545));
   gl_FragColor = vec4(mix(col, skyTone(dir, uSun, 0.35), max(0.22, vFog)) * k, k);
 }`;

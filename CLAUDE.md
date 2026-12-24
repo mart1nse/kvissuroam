@@ -2058,9 +2058,12 @@ and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FI
   a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
   `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
-  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, lenses, jellyfish, mares' tails, mother of pearl; and in the
-  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is eight
-  figures of its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, jellyfish, mares' tails, mother of pearl; and in the
+  sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is a
+  figure each in its style (`great`), never all of them at once; a new formation is a shape in `wonders.py`, a cell and a line in `LIST`, at its true height and distance.
+  No smooth saucers one over another: the lens clouds went the same evening (he, with a picture: "lets remove this kind of clouds in general"), and no style has the supercell.
+  And before northern lights what nothing lights is a black blot (he, of the scraps at the treetops: "whats the dark clouds in the pic? ... more light/white clouds seem to
+  fit here better"): those are pale in such a style, the third figure of its `fxD`.
 - The trees (`src/trees/`): ten kinds, their leaves lit by Blender, their crowns grown twig by twig; a map says the kind with 16 + its number in the tree's
   record (`src/trees/kinds.js`), else the tree's own place picks one. How much of the sun reaches each corner is in the shape for five ways of the sun: no
   shadow is read for a crown. Near and far form share the lines of `light.js`, so a change of a tree's colour goes there, never into one of them.
@@ -2424,16 +2427,20 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 
 ## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
 Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
-and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Fourteen places in Helsinki and Vantaa, six in
+and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Twenty-four places in Helsinki and Vantaa, ten in
 Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the tools and the limits.
 - A place is a recipe, `tools/hel/blender/cars_<place>.py`, over `carlife.py` (stages, kiosks, neon, trailers, burnt rubber, chairs, cars): it writes the model, what a car
   meets of it and which cars park there (`src/world/{hel,hml}/{remaster,plan,meets}.json`). Never a mesh or a list in the game. After one changes: `tools/hel/cars.py tidy`
   or `tools/fin/cars.py` (the street cars keep clear of it) and its line in `tools/hel/marks-test.mjs` (`only=cars:`, `city=hameenlinna`).
 - The 17 legends (`src/cars/models/legends.js`: Datsun 100A, Escort Mk2, Saab 96 and 900, Volvo 240, AE86, Bel Air ...) are parked cars only: no badge or maker's name, plates that begin with a 0 as
   no real one does. Their far form is a file on computers too (`tools/bake/parked-lods.mjs` after a change), the whole one built only when the player is near.
+- The tuners, drifters and night garages (he, the same evening: "In addition to US stuff, what about tuner and performance and drift scene"): ten more in Helsinki and Vantaa, four in Hämeenlinna, on
+  `tunerlife.py`, with 13 tuned kinds of car (`tuned.js`: 200SX, RX-7, E36, Volvo 940, Supra ...), parked only. Vermo's car park and Malmi's runway are drift pads (`src/race/driftpads.js`): Rapla's lock
+  by place alone, no time taken. Another pad is an outline there and a line in `marks-test.mjs`.
 - Real places and events, invented signs: no club's logo, no person, nobody's address. Nothing solid within a lap or on a street's own lanes.
 - A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
-- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`.
+- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`; the tuners' `heltuner`,
+  `helpasila`, `helwest` and `hmltuner` the same way.
 
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and

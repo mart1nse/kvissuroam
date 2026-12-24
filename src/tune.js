@@ -54,7 +54,6 @@ const ROWS = [
   ['g_storm', 'STORMS (TO 12 KM)', 0, 1, 0.05],
   ['g_mother', 'SUPERCELL (TO 12 KM)', 0, 1, 0.05],
   ['g_wave', 'BREAKING WAVES (3 KM UP)', 0, 1, 0.05],
-  ['g_lens', 'LENS CLOUDS (4.5 KM UP)', 0, 1, 0.05],
   ['g_jelly', 'JELLYFISH CLOUDS (5 KM UP)', 0, 1, 0.05],
   ['g_mares', "MARES' TAILS (9 KM UP)", 0, 1, 0.05],
   ['g_nacre', 'MOTHER OF PEARL (20 KM UP)', 0, 1, 0.05],

@@ -39,6 +39,17 @@ const PLACES = [
   { id: 'haltiala', name: 'Haltiala farm', sub: 'Wednesday\'s motorcycles', x: 750.8, z: -1837.5, to: [757, -1862] },
   { id: 'keha', name: 'Ring III coffee run', sub: 'Hot rods on a Wednesday', x: 3240.6, z: -3264.5, to: [3238.4, -3230] },
   { id: 'keimola', name: 'Keimola tower', sub: 'The old race circuit\'s control tower', x: -4796, z: -6383.8, to: [-4766, -6395] },
+  // (and the tuners, the drifters and the night garages; the same evening)
+  { id: 'vermo', name: 'Vermon parkkis', sub: 'Drift pad · cones, tyres, two clocks', x: -5705.4, z: 4710.5, to: [-5706.4, 4739] },
+  { id: 'malmidrift', name: 'Malmi drift', sub: 'Drift pad · tandem pairs on the old runway', x: 5676, z: 694, to: [5688, 735] },
+  { id: 'drifthall', name: 'Drift hall', sub: 'The Easter show\'s back door, Pasila', x: -318, z: 6024, to: [-304, 6056] },
+  { id: 'tallifinaali', name: 'Tallifinaali', sub: 'The tuners\' last show of the season', x: -1135, z: 7622.5, to: [-1157.5, 7646.6] },
+  { id: 'kimppa', name: 'Kimppatalli', sub: 'The shared garage at the end of the lane', x: 6766.2, z: 14.2, to: [6806.5, 3] },
+  { id: 'ohjelma', name: 'Dyno evening', sub: 'A rolling road by the railway, four in the queue', x: -4498.5, z: 438.5, to: [-4513, 446] },
+  { id: 'tammisto', name: 'Tammiston torstai', sub: 'The first Thursday of the month', x: 1842.5, z: -2462.9, to: [1859.5, -2475] },
+  { id: 'tuonti', name: 'Tuonnin piha', sub: 'The Japanese import yard', x: 550.6, z: -4374, to: [552.4, -4415] },
+  { id: 'uutis', name: 'Straight six yard', sub: 'BMW evening, garages by the half hour', x: -4515, z: -3583, to: [-4498.5, -3550] },
+  { id: 'tekno', name: 'Tekno station', sub: 'Saturday night on the lorry yard', x: 3406, z: -5446, to: [3390, -5476] },
 ];
 
 // the big map's stars, and where a tap on one puts the car

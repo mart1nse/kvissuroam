@@ -63,7 +63,7 @@ export function createClearShade(renderer, world, { phone = false, sunOffset, ca
       g.setAttribute('iAt', new THREE.InstancedBufferAttribute(at, 3)); g.setAttribute('iBig', new THREE.InstancedBufferAttribute(big, 2));
       g.instanceCount = n;
       const m = mat.clone(), U = m.uniforms;                       // (a picture each, the one program)
-      U.map.value = species[k].farMat.map;
+      U.map.value = species[k].farMat.map; U.uRed.value = species[k].sides ? 1 : 0;
       U.uAt.value.set(MID[0] - HALF, MID[1] - HALF, 1 / SIZE, 0);
       U.uSun.value.set(kx, kz, base);
       U.uTurn.value.set(Math.sin(yaw), Math.cos(yaw));
@@ -115,7 +115,7 @@ function take(s, species, lists, mid, edge) {
 }
 // (a sheet's corners: turned to the sun, set down at its tree, moved along the sun's way onto the picture's plane)
 const sheets = () => new THREE.ShaderMaterial({
-  uniforms: { map: { value: null }, uAt: { value: new THREE.Vector4() }, uSun: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Vector2() } },
+  uniforms: { map: { value: null }, uRed: { value: 0 }, uAt: { value: new THREE.Vector4() }, uSun: { value: new THREE.Vector3() }, uTurn: { value: new THREE.Vector2() } },
   vertexShader: `attribute vec3 iAt; attribute vec2 iBig; uniform vec4 uAt; uniform vec3 uSun; uniform vec2 uTurn; varying vec2 vU;
     void main() {
       vec3 p = position * vec3(iBig.y, iBig.x, iBig.y);
@@ -125,7 +125,7 @@ const sheets = () => new THREE.ShaderMaterial({
       vU = uv;
       gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0);
     }`,
-  // (the sheet's cover: 0 the air, half and more the leaves; src/world/realtrees.js snapshot)
-  fragmentShader: `uniform sampler2D map; varying vec2 vU; void main() { gl_FragColor = vec4(vec3(smoothstep(0.08, 0.4, texture2D(map, vU).a)), 1.0); }`,
+  // (the sheet's cover: 0 the air, half and more the leaves; src/world/realtrees.js snapshot; in red where the picture is only that, src/trees/shade.js)
+  fragmentShader: `uniform sampler2D map; uniform float uRed; varying vec2 vU; void main() { vec4 t = texture2D(map, vU); gl_FragColor = vec4(vec3(uRed > 0.5 ? smoothstep(0.2, 0.6, t.r) : smoothstep(0.08, 0.4, t.a)), 1.0); }`,
   side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
 });

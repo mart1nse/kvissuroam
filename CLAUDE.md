@@ -1917,6 +1917,23 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
+## The look built for Helsinki: real clouds and real trees, behind `?fin=1` (24 Dec 2026)
+Martin: "Research tree types and bushes ... Rays coming trhough small gaps between the leaves and painting the shadows ion the ground ...
+revamp to the low clouds ... actually cloudy like real clouds ... medium clouds based on actual cloud type and heigths ... Priority again smooth
+and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FIN_LOOK` in `src/city.js`; `&newlook=0` without, `&newsky=0` and
+`&newtrees=0` without one of them. The Estonian cities draw as they did, to the last shader line. `tools/sky/README.md` and `tools/trees/README.md` say how
+each is made. A city takes them with two `export` lines in its `src/cities/<city>.js` (Hämeenlinna's has them).
+- The sky (`src/sky/`): 24 clouds grown as volumes with the light walked through them, one piece of sheets at their true places 2 to 29 km off; altocumulus
+  3.6 km up and cirrus 8.5 km up as two layers in the sky's program; the scraps at the treetops are the low clouds' own sheets with another skin. All
+  read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`.
+- The trees (`src/trees/`): nine kinds, their leaves lit by Blender, their crowns grown twig by twig; a map says the kind with 16 + its number in the tree's
+  record (`src/trees/kinds.js`), else the tree's own place picks one. How much of the sun reaches each corner is in the shape for five ways of the sun: no
+  shadow is read for a crown. Near and far form share the lines of `light.js`, so a change of a tree's colour goes there, never into one of them.
+- A tree's shadow is one sheet with eight pictures of the tree as the sun sees it, taken at the start, with the round flecks of sun in them (`shade.js`). The size of a
+  fleck is the sun's own image from the crown's height: smaller ones are lost in the shadow's picture.
+- A phone and the lower levels take the `-s` files; an iPhone short of memory far views of 64 px (`tight`).
+- Before a change here is merged: `node tools/drawn-lap.cjs "q=fin=1&city=hameenlinna" n=120 step=8` (0 programs, 0 pictures in a drawing) and `prn-phone-memory.cjs city=hml`.
+
 ## The Toomemägi and Tartu remaster, live since 24 Dec 2026 (22 Dec 2026)
 Martin: "check 2291 and create new thread for non-live toomemägi improevments". PR 2291 is ChatGPT's plan (`agents/from-chatgpt.md`,
 "Toomemägi visual remaster behind fin=1 with identical physics"): the lap's surroundings made better a piece at a time where
@@ -2000,8 +2017,8 @@ piece of it asks that. What is merged here everybody drives in now.
   - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
     joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
     are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
-    GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) was drawn on the road's side of its line while the car felt it on
-    the pavement's; the plain page still draws it so.
+    GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) is felt on the pavement's side of its line; until 24 Dec 2026 the
+    old look (`?blender=0`, weak computers) drew it on the road's.
   - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too
     (Pärnu's `src/world/prn/wallgrain.js`, one program for all fronts).
   - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes

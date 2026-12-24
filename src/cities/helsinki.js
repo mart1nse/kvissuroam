@@ -3,3 +3,4 @@
 // Helsinki's list at the top of src/main.js.
 export { helsinkiWorld, helsinkiSpots } from '../world/hel/world.js';
 export { createThunder } from '../world/hel/thunder.js';
+export { createMetro } from '../world/hel/metro.js';

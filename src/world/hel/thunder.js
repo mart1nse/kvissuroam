@@ -100,6 +100,8 @@ function keepOff() {
   return OFF;
 }
 export const thunderSolids = () => keepOff();
+// (whether a round thing of r metres stands clear of the course and its walls: the metro's pillars ask)
+export const clearOfThunder = (x, z, r) => x < X0 - 9 || x > X1 + 9 || z < Z0 - 9 || z > Z1 + 9 || find(x, z).out > r;
 
 async function picture() {
   const k = ktx2Ready();

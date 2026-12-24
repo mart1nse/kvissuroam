@@ -25,7 +25,7 @@ import bmesh                                                      # (after bik.p
 CREAM, CREAM2, PANEL, PANEL2, WET = 0xe6e0cf, 0xd3ccb8, 0xc9c4b6, 0xbab4a6, 0x7d7a70
 PIPEG, PIPEG2, POSTB, CABLEW = 0x8e9093, 0x74736f, 0x635a54, 0xf1efea
 MAROON, MAROON2, PINK, PINK2 = 0x7c5e56, 0x5f4a44, 0xd4afa6, 0xc29a92
-CHALK, SCUFF, RUSTP, RUSTD = 0xe3e0d6, 0x4e4b48, 0x786456, 0x5a4d45
+CHALK, SCUFF, RUSTP, RUSTD = 0xd4d0c5, 0x4e4b48, 0x786456, 0x5a4d45
 PLATE, PLATE2, SIDE = 0xc9434a, 0xb23a43, 0xd8d5cc                 # (posts.py's)
 
 
@@ -532,14 +532,14 @@ def streaks(L, seed, end, wob=0.006, face=None):
 
 def scrape1():
     """Level white scratches, 2 m, where a car's side ran along the wall: 0.35 to 0.6 m up."""
-    return streaks([(1.0, 0.525, 1.95, 0.012, 0.036, CHALK), (0.78, 0.64, 1.5, 0.018, 0.02, 0xd8d4c9), (0.36, 0.452, 1.25, 0.014, 0.027, CHALK), (-0.1, 0.7, 0.75, 0.012, 0.016, 0xd3cfc4), (0.96, 0.425, 0.55, 0.006, 0.02, 0xd3cfc4),
-                    (0.22, 0.582, 0.95, 0.008, 0.011, 0xdad6cc), (0.86, 0.555, 0.6, 0.012, 0.01, 0xd6d2c7), (-0.35, 0.49, 0.6, 0.004, 0.012, 0xdad6cc)], 3, 0xbdb9ae)
+    return streaks([(1.0, 0.525, 1.95, 0.012, 0.036, CHALK), (0.78, 0.64, 1.5, 0.018, 0.02, 0xcbc7bb), (0.36, 0.452, 1.25, 0.014, 0.027, CHALK), (-0.1, 0.7, 0.75, 0.012, 0.016, 0xc5c1b5), (0.96, 0.425, 0.55, 0.006, 0.02, 0xc5c1b5),
+                    (0.22, 0.582, 0.95, 0.008, 0.011, 0xccc8bc), (0.86, 0.555, 0.6, 0.012, 0.01, 0xc8c4b8), (-0.35, 0.49, 0.6, 0.004, 0.012, 0xccc8bc)], 3, 0xbdb9ae)
 
 
 def scrape2():
     """Slanted chalk strokes, 1.6 m long, low on the blocks."""
-    return streaks([(0.76, 0.18, 0.44, 0.2, 0.042, CHALK), (0.5, 0.24, 0.56, 0.24, 0.05, CHALK), (0.44, 0.17, 0.3, 0.15, 0.018, 0xd3cfc4), (0.12, 0.2, 0.4, 0.21, 0.034, 0xdad6cc), (-0.02, 0.3, 0.52, 0.22, 0.044, CHALK), (-0.3, 0.2, 0.3, 0.17, 0.022, 0xd3cfc4),
-                    (-0.42, 0.36, 0.36, 0.13, 0.026, 0xd8d4c9), (0.66, 0.4, 0.42, 0.12, 0.014, 0xd3cfc4)], 7, 0xb9b5aa, 0.01)
+    return streaks([(0.76, 0.18, 0.44, 0.2, 0.042, CHALK), (0.5, 0.24, 0.56, 0.24, 0.05, CHALK), (0.44, 0.17, 0.3, 0.15, 0.018, 0xc5c1b5), (0.12, 0.2, 0.4, 0.21, 0.034, 0xccc8bc), (-0.02, 0.3, 0.52, 0.22, 0.044, CHALK), (-0.3, 0.2, 0.3, 0.17, 0.022, 0xc5c1b5),
+                    (-0.42, 0.36, 0.36, 0.13, 0.026, 0xcbc7bb), (0.66, 0.4, 0.42, 0.12, 0.014, 0xc5c1b5)], 7, 0xb9b5aa, 0.01)
 
 
 def scrape3():

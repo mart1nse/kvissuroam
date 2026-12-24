@@ -36,7 +36,7 @@ RUN = {
     'cablerail': (4.5, -0.05, 0.05, 1.0), 'stockfence': (2.4, -0.04, 0.04, 2.0), 'edging': (2, None), 'barepanel': (6, 0, 0.2, 1.7), 'quay': (2.5 * 2, None), 'tyrerow': (5.2, 0, 0.68, 0.97),
 }
 # how high its model stands (m), for the kinds whose height differs from place to place
-HIGH = {'block': 0.65, 'long': 0.65, 'mossy': 0.65, 'painted': 0.64, 'jersey': 0.96, 'jerseygrey': 0.83, 'pitwall': 0.9, 'panel': 0.92, 'tallpanel': 1.2, 'whitewall': 0.9, 'oldwall': 0.8, 'pipefence': 1.73, 'catch': 3.3, 'trapfence': 3.16,
+HIGH = {'barepanel': 1.7, 'block': 0.65, 'long': 0.65, 'mossy': 0.65, 'painted': 0.64, 'jersey': 0.96, 'jerseygrey': 0.83, 'pitwall': 0.9, 'panel': 0.92, 'tallpanel': 1.2, 'whitewall': 0.9, 'oldwall': 0.8, 'pipefence': 1.73, 'catch': 3.3, 'trapfence': 3.16,
         'trapfence6': 3.16, 'chainlink': 1.78, 'rail2': 1.05, 'rail2foot': 1.2, 'rail3': 1.0, 'whiterail': 0.75, 'whiterailshort': 0.85}
 # a thing as a car meets it: boxes [u0, u1, v0, v1, tall]; the rest is only seen
 ROOM = {

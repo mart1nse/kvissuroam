@@ -8,7 +8,7 @@ import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
 import { cutPage, packPage, paperPage } from './packfront.js';
-import { FINE_FRONTS, HEL_PREVIEW, TLN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { FINE_FRONTS, NEW_PREVIEW, TLN_PREVIEW, TOOME_PREVIEW, TOWN_PREVIEW } from '../city.js';
 import { askWallGrain, wallGrainReady, pushGrain, wallGrain } from './prn/wallgrain.js';
 import { reliefFor, ownEaves, covers, notesWindow, notesWall, addRelief, edgeOf, layOf } from './relief.js';
 
@@ -458,7 +458,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         if (!front && W.len >= 3 && !over.near && !H.glass && ownEaves(W.mid[0], W.mid[1])) continue;
         let q = (front ? (over.ppm || spec.ppm || ppm) : far) * paintScale();
         // (Tallinn's preview: a front painted at 10 pixels a metre is a blur beside the houses round it, src/world/tartu/houses.js)
-        if ((TLN_PREVIEW || HEL_PREVIEW) && front && paintScale() === 1) q = Math.max(q, 15);
+        if ((TLN_PREVIEW || NEW_PREVIEW) && front && paintScale() === 1) q = Math.max(q, 15);
         // (no wall wider or higher than 900 pixels, on any device since 22 Nov 2026: a 1290 x 436 px front on
         // Vanemuise was 20 ms of painting in one step and more than half a megapixel to the card in another)
         const most = 1024 * 0.88;

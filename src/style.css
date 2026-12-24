@@ -1812,6 +1812,7 @@ body.touch #trackpick .tcity small { font-size: max(7.5px, .72em); }
 /* (the flags drawn, not emoji: Windows shows a flag emoji as two letters) */
 .gflag { display: block; flex: none; width: 2.3em; height: 1.53em; border-radius: .3em; box-shadow: 0 0 0 1px rgba(255, 255, 255, .25), 0 2px 6px rgba(0, 0, 0, .35); }
 .gflag.ee { background: linear-gradient(#0072ce 0 33.3%, #111 33.3% 66.6%, #fff 66.6%); }
+.gflag.lv { background: linear-gradient(#9d2235 0 40%, #fff 40% 60%, #9d2235 60%); }
 .gflag.fi { background: linear-gradient(90deg, transparent 0 30%, #003580 30% 46%, transparent 46%), linear-gradient(transparent 0 38%, #003580 38% 62%, transparent 62%), #fff; }
 #ghead .gsep { width: 1px; align-self: stretch; margin: 4px 2px; background: rgba(255, 255, 255, .18); }
 #ghead .tcity button { display: flex; flex-direction: column; align-items: center; gap: .15em; border: none; border-radius: 999px; padding: .5em 1.35em; font: inherit; color: var(--cyan); background: transparent; opacity: .7; cursor: pointer; }
@@ -1857,8 +1858,9 @@ body.touch #ghead .gmap svg { width: 2.1em; height: 2.1em; }
 #where .wsheet { display: flex; gap: 22px; width: min(1180px, 96vw); height: min(680px, 92vh); box-sizing: border-box; padding: 20px; border-radius: 22px; background: linear-gradient(135deg, rgba(30, 10, 70, .94), rgba(14, 5, 38, .96)); box-shadow: 0 0 0 1px rgba(47, 243, 255, .3), 0 0 40px rgba(255, 43, 214, .25); color: #fff; font: 400 14px var(--font); }
 #where .wmap { flex: 1 1 0; min-width: 0; height: 100%; }
 #where .wnear { fill: rgba(120, 90, 190, .12); stroke: rgba(200, 170, 255, .25); stroke-width: 1.5; }
-#where .wfi, #where .wee { fill: rgba(47, 243, 255, .07); stroke: var(--cyan); stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(47, 243, 255, .7)); }
+#where .wfi, #where .wee, #where .wlv { fill: rgba(47, 243, 255, .07); stroke: var(--cyan); stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(47, 243, 255, .7)); }
 #where .wee { fill: rgba(255, 95, 162, .1); stroke: var(--pink); filter: drop-shadow(0 0 6px rgba(255, 95, 162, .7)); }
+#where .wlv { fill: rgba(255, 190, 130, .1); stroke: #ffc58a; filter: drop-shadow(0 0 6px rgba(255, 190, 130, .7)); }
 #where .wland { font: 400 34px 'Russo One', var(--font); letter-spacing: .3em; fill: rgba(255, 255, 255, .22); }
 #where .wsea { font-size: 18px; letter-spacing: .4em; fill: rgba(47, 243, 255, .45); font-style: italic; }
 #where .wdot { cursor: pointer; }

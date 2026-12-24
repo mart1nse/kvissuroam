@@ -6,7 +6,7 @@
 // second at most), positions looked up ten times a second with a hint, no canvas, no 3D.
 import { fmtTime, escapeHtml } from './race.js';
 import { CIRCUIT_NAME, TRACK } from './circuit.js';
-import { TALLINN, PARNU, RAPLA, HML, HEL } from '../city.js';
+import { TALLINN, PARNU, RAPLA, HML, HEL, RIGA } from '../city.js';
 import { KUDOS_PAIR } from '../net/kudosrules.js';
 import { gridLayout, gridOf, GRID_LINE, VELO_GRID } from './grid.js';
 import { VELO_RACE, at as veloAt, nearest as veloNearest, LEN as VELO_LEN } from './veloline.js';
@@ -18,7 +18,7 @@ const LIST_MS = 10000;            // results shown this long, then tucked into t
 const MAX_MS = 7 * 60000;
 const LATE_MS = 150000;           // a late joiner may come in up to this long after the lights (worker/race.js)
 const MAX_RACERS = 30;
-const RACE_TRACK = TALLINN ? 'PIRITA' : PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? 'THUNDER' : 'TOOMEMÄGI';   // the small name in the race button (the circuit's full name on the board)
+const RACE_TRACK = TALLINN ? 'PIRITA' : PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? 'THUNDER' : RIGA ? 'BIKERNIEKI' : 'TOOMEMÄGI';   // the small name in the race button (the circuit's full name on the board)
 const NO_LOOPS = new Map();
 const STALE_MS = 3000;            // a racer not followed this long (a hidden tab, no word from their car): found afresh
 
@@ -843,7 +843,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // again from the lap it followed, worker/follow.js cutPen, and its results have its own count)
       // (and a Rapla race its track limits' seconds, Martin 19 Dec 2026: "put the track limits seconds during a race on top
       // of the finish time")
-      const cut = PARNU || RAPLA || HML || HEL ? lap.cut || 0 : 0;
+      const cut = PARNU || RAPLA || HML || HEL || RIGA ? lap.cut || 0 : 0;
       finishedMs = own + Math.max(0, greenT(m) - r.tGreen) + cut * 1000;
       finAt = now();
       // (the standings stay up until everyone is through, a new race starts or 7:00: Martin 2026-11-24)
@@ -857,7 +857,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
       // "show both times in the finish". A record or best below shows the lap time big already.)
       const lapLine = rec || pb ? '' : `<div class="k lt">LAP FROM THE LINE ${fmtTime(lap.ms / 1000)}</div>`;
-      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${cut ? `<div class="k lt">INCL. +${cut} S ${RAPLA || HML || HEL ? 'TRACK LIMITS' : 'CORNER CUTS'}</div>` : ''}${lapLine}${
+      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${cut ? `<div class="k lt">INCL. +${cut} S ${RAPLA || HML || HEL || RIGA ? 'TRACK LIMITS' : 'CORNER CUTS'}</div>` : ''}${lapLine}${
         rec ? `<div class="k rk">NEW LAP RECORD</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>`
           : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>${gap ? `<div class="t gap">${gap}</div>` : ''}` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');
     },

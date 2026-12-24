@@ -98,10 +98,12 @@ assert.equal(L.lapSummary().toomemagi.laps, sum.toomemagi.laps, 'made again from
 const SQ = mkSql();
 let asked = 0;
 const S = new Stats({ storage: { sql: SQ } }, { LOBBY: { idFromName: () => 1, get: () => ({ lapSummary: () => { asked++; return Promise.resolve(L.lapSummary()); } }) } });
-const day = (d) => new Date(`2026-11-${d}T10:00:00Z`);
+// (counted back from today: the answer for seven days must have the later one and leave out the first)
+const day = (ago) => new Date(new Date().toISOString().slice(0, 10) + 'T10:00:00Z') - ago * 864e5;
+const at = (ago) => new Date(day(ago)), key = (ago) => at(ago).toISOString().slice(0, 10), FIRST = 9, LATER = 4;
 const bundle = (o) => ({ v: 1, ...o });
-S.addNow((t) => addBundle(t, bundle({ laps: { start: 10, finish: 2, jump: 5, off: 1 }, lapCar: { impreza: 2 }, quit: { 0: 4, 2: 2 } })), day(20));
-S.addNow((t) => addBundle(t, bundle({ laps: { start: 4, finish: 1 }, lapCar: { audi200: 1 } })), day(25));
+S.addNow((t) => addBundle(t, bundle({ laps: { start: 10, finish: 2, jump: 5, off: 1 }, lapCar: { impreza: 2 }, quit: { 0: 4, 2: 2 } })), at(FIRST));
+S.addNow((t) => addBundle(t, bundle({ laps: { start: 4, finish: 1 }, lapCar: { audi200: 1 } })), at(LATER));
 const today = bundle({
   laps: { start: 6, cp1: 4, finish: 2, jump: 2, 'j:home': 1, 'j:garage': 1, r: 3, crash: 1, 'j:hack': 9 },
   lapCar: { impreza: 2 }, lapTry: { impreza: 3, 'impreza:f': 2, audi200: 1, 'nocar:f': 5, nocar: 2 },
@@ -111,7 +113,7 @@ S.addNow((t) => addBundle(t, today));
 const get = async (q) => (await S.fetch(new Request('https://x/api/stats?' + q, { headers: { 'cf-connecting-ip': String(Math.random()) } }))).json();
 const all = await get('days=all');
 assert.equal(all.all, true);
-assert.equal(all.from, '2026-11-20', 'all time starts at the first day kept');
+assert.equal(all.from, key(FIRST), 'all time starts at the first day kept');
 assert.ok(all.days >= 8 && all.days === Math.round((Date.parse(all.to) - Date.parse(all.from)) / 864e5) + 1, `days ${all.days}`);
 const T = all.total;
 assert.deepEqual([T.laps.start, T.laps.finish, T.laps.jump, T.laps.cp1, T.laps['j:home'], T.laps['j:garage'], T.laps.r, T.laps.crash], [20, 5, 7, 4, 1, 1, 3, 1]);
@@ -119,7 +121,7 @@ assert.equal(T.laps['j:hack'], undefined, 'a made-up lap key is dropped');
 assert.deepEqual(T.lapTry, { impreza: 3, 'impreza:f': 2, audi200: 1 }, 'tries per car, only cars the game has');
 assert.deepEqual(T.runT, { lap: 250, race: 60, stage: 90 }, 'seconds on the clock (free driving is not one)');
 assert.deepEqual(T.runKm, { lap: 7.5, race: 2, stage: 1.6 });
-assert.deepEqual(all.daily.map((r) => [r.day, r.ls, r.laps]).slice(0, 2), [['2026-11-20', 10, 2], ['2026-11-25', 4, 1]], 'laps started and finished per day');
+assert.deepEqual(all.daily.map((r) => [r.day, r.ls, r.laps]).slice(0, 2), [[key(FIRST), 10, 2], [key(LATER), 4, 1]], 'laps started and finished per day');
 assert.equal(all.board.toomemagi.laps, sum.toomemagi.laps, 'the board summary comes along');
 // (one bundle adds at most so much)
 const big = {};
@@ -129,7 +131,7 @@ const h24 = await get('hours=24');
 assert.equal(h24.board.toomemagi.laps, sum.toomemagi.laps);
 assert.equal(h24.visits.reduce((a, r) => a + r.ls, 0), 6, 'laps started hour by hour');
 const d7 = await get('days=7');
-assert.equal(d7.total.laps.start, 10, 'seven days leave out the 20th');
+assert.equal(d7.total.laps.start, 10, 'seven days leave out the first of them');
 assert.equal(asked, 2, 'each city\'s lobby is asked once a minute, whatever the period');
 // a lobby that does not answer: the stats still come, without the board
 const S2 = new Stats({ storage: { sql: mkSql() } }, { LOBBY: { idFromName: () => 1, get: () => ({ lapSummary: () => Promise.reject(new Error('down')) }) } });

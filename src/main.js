@@ -367,8 +367,10 @@ try {
   };
   tabs.postMessage('hello');
 } catch { /* no BroadcastChannel: say nothing */ }
+// (a page asked to think it has such a chip, `?chip=`, takes that chip's page also where the drawing is done in software: a test machine's, tools/freeze-profile.cjs `laptop`)
+const chipGpu = CHIP ? { ...gpu, software: false } : gpu;
 const xlow = isTouch || params.get('xlow') === '0' ? '' : params.has('xlow') ? 'asked for with ?xlow'
-  : navigator.webdriver && !CHIP ? '' : weakDesktop(gpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
+  : navigator.webdriver && !CHIP ? '' : weakDesktop(chipGpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
 if (xlow) {
   Object.assign(quality, { terrainStride: 2, tileRadius: 380, treeShadows: false, thinTrees: true, anisotropy: 4, xTiles: false, roadTex: 512 });
   console.info('Extra low (simple ground, no edge smoothing):', xlow);
@@ -1614,7 +1616,7 @@ gfx.onChange(() => { dynres?.reset(); spotSharp?.forget(); });
 // on any computer, ?lite=0 turns it off. (Test runs draw without a graphics card: they stay full.)
 const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1; };
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
-  : navigator.webdriver ? '' : weakDesktop(gpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
+  : navigator.webdriver ? '' : weakDesktop(chipGpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;
 // (the ground's program made in its light form for the visit: a small graphics chip, or a computer that starts it light; HIGH picked by hand has all of it)
 lightGround(params.get('lightground') === '1' || (params.get('lightground') !== '0' && !isTouch && gfx.mode !== 'high' && (CHIP === 'old' || CHIP === 'office' || !!liteWhy || !!xlow)));

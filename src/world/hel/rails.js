@@ -1,0 +1,379 @@
+// Helsinki's railway, the metro where it is above ground, and the tram lines with their wires (tools/hel/rails.py -> public/data/hel/rails.json,
+// OpenStreetMap's tracks and the city's register of what each lies in; Martin, 24 Dec 2026: "Build a realistic city ... correct").
+// In squares of CELL m that come as the car comes near and go when it has left, a merged piece a kind each, as Tapa's (src/world/tapa/rails.js):
+//   the railway   its beds one see-through strip with a painted picture, the rails themselves near; masts, portals and wire; its bridges
+//   the trams     a strip a track laid flush in the street, one picture for asphalt, setts, grass and cast concrete with the grooved rails in it (a strip
+//                 with its picture's smaller copies does not blink as thin lines do); near the car the rails' heads in steel over it; the wire, the
+//                 wires across the street that hold it, from house to house or from poles
+// A car meets the masts, the poles and the bridges' piers, and is carried by the railway's own bridges (one drivable shape for all of them,
+// looked up by squares); tracks are for the eye, and flat where they lie in a street.
+import * as THREE from 'three';
+import { still } from '../../still.js';
+import { jobs } from '../../jobs.js';
+import { bakeMat } from '../tln/bake.js';
+import { cardOnly } from '../cardonly.js';
+import { bedPicture, CLAY, FOOT, lin, RUST, shape, squares, STEEL, strip, ZINC, ZINC_DARK } from '../railkit.js';
+
+const CELL = 160, HEAD = 0.17;                                    // (a rail's top over the railway's ground)
+const GAUGE = 0.76, HALF = 1.8, SMALL = 0.5, SHALF = 1.35;         // (a rail's middle and a strip's edge from the track's middle: the railway's, the trams')
+const WIRE = 5.6, HUNG = 7.05;
+const MAIN = 1, YARD = 2, ASPHALT = 4, BALLAST = 8, DECK = 16;
+const SLAB = lin(0xb9b1ab), SLAB_DARK = lin(0x9a928e), RAILING = lin(0x6f7c80), POLE = lin(0x8d9894), POLE_FOOT = lin(0x7a8380), WORN = lin(0xc6c3c4);
+const LIFT = 0.018;                                                // (a tram's strip over the street)
+
+export function createRails(scene, world, { phone = false, shadows = true } = {}) {
+  const NEAR = phone ? 200 : 330, FAR = NEAR + 120;
+  let R = null, asked = false, bed = null, street = null, _bed = null, _street = null, _wire = null;
+  const cells = squares(scene, world, 'helsinki rails', { size: CELL, near: NEAR, far: FAR, build, make: () => ({ runs: [], masts: [], wire: [], across: [], poles: [], decks: [], solid: false }) }), cell = cells.at;
+
+  // the file's lists as typed ones, and which square has what: a track's steps by their middles, the rest by its place
+  function track(t) {
+    const n = (t.length - 1) / 2, x = new Float32Array(n), z = new Float32Array(n), s = new Float32Array(n);
+    let a = 0, b = 0;
+    for (let i = 0; i < n; i++) {
+      a += t[1 + 2 * i]; b += t[2 + 2 * i]; x[i] = a / 10; z[i] = b / 10;
+      if (i) { const dx = x[i] - x[i - 1], dz = z[i] - z[i - 1]; s[i] = s[i - 1] + Math.sqrt(dx * dx + dz * dz); }
+    }
+    return { kind: t[0] & 15, deck: (t[0] & DECK) !== 0, x, z, s, long: s[n - 1], own: null };
+  }
+  const STEP = 4;
+  function runs(T) {
+    const m = Math.max(1, Math.ceil(T.long / STEP)), n = T.x.length;
+    let run = null, i = 0;
+    for (let k = 0; k < m; k++) {
+      const q = Math.min(T.long, (k + 0.5) * STEP);
+      while (i + 2 < n && T.s[i + 1] < q) i++;
+      const f = (q - T.s[i]) / (T.s[i + 1] - T.s[i] || 1), c = cell(T.x[i] + (T.x[i + 1] - T.x[i]) * f, T.z[i] + (T.z[i + 1] - T.z[i]) * f);
+      if (!run || run.c !== c) c.runs.push(run = { c, T, a: k * STEP, b: 0 });
+      run.b = Math.min(T.long, (k + 1) * STEP);
+    }
+  }
+  const many = function* (list, f) { for (let i = 0; i < list.length; i++) { f(list[i]); if ((i & 31) === 31 && jobs.late()) yield; } };
+  function* load() {
+    let d;
+    fetch(`${import.meta.env.BASE_URL}data/hel/rails.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
+    while (d === undefined) yield 'wait';
+    if (!d) return;
+    const tracks = [];
+    yield* many(d.t, (t) => tracks.push(track(t)));
+    yield* many(d.b, ([t, a, b, rail, legs, ...y]) => {
+      const T = tracks[t], D = { T, a: a / 10, b: b / 10, rail, legs: legs.map((s) => s / 10), y: Float32Array.from(y, (v) => v / 100) };
+      (T.own ||= []).push(D);
+      const p = at(T, (D.a + D.b) / 2); D.x = p.x; D.z = p.z;
+      cell(p.x, p.z).decks.push(D); carry(D);
+    });
+    yield* many(tracks, runs);
+    yield* many(d.m, ([x, z, w, y, lo, hi, own]) => cell(x / 10, z / 10).masts.push({ x: x / 10, z: z / 10, w: w / 1000, y: y / 100, lo: lo / 10, hi: hi === null ? null : hi / 10, own: own.map((o) => o / 10) }));
+    // (a length of wire: its two ends, 1 the railway's, with the one it hangs from)
+    const wire = (big) => ([x, z, y, a, b, h]) => cell((x + a / 2) / 10, (z + b / 2) / 10).wire.push([x / 10, y / 100, z / 10, (x + a) / 10, (y + h) / 100, (z + b) / 10, big]);
+    yield* many(d.c, wire(1));
+    yield* many(d.s, wire(0));
+    yield* many(d.h, (h) => cell((h[0] + h[3]) / 20, (h[1] + h[4]) / 20).across.push([h[0] / 10, h[2] / 100, h[1] / 10, h[3] / 10, h[5] / 100, h[4] / 10]));
+    yield* many(d.p, (p) => cell(p[0] / 10, p[1] / 10).poles.push([p[0] / 10, p[1] / 10, p[2] / 100, p[3], (p[4] || 0) / 1000, (p[5] || 0) / 10]));
+    d = null;
+    bed = yield* bedPicture(phone ? 256 : 512);
+    street = yield* streetPicture(phone ? 256 : 512);
+    world.addSlab({ x0: -8800, x1: 10600, z0: -13000, z1: 13400, at: onDeck });
+    R = tracks; cells.again();
+  }
+
+  // where along a track, with its way there
+  const P = { x: 0, z: 0, tx: 1, tz: 0 };
+  function at(T, s, from = 0) {
+    let i = from;
+    while (i + 2 < T.s.length && T.s[i + 1] < s) i++;
+    const L = T.s[i + 1] - T.s[i] || 1, f = (s - T.s[i]) / L;
+    P.x = T.x[i] + (T.x[i + 1] - T.x[i]) * f; P.z = T.z[i] + (T.z[i + 1] - T.z[i]) * f;
+    P.tx = (T.x[i + 1] - T.x[i]) / L; P.tz = (T.z[i + 1] - T.z[i]) / L; P.i = i;
+    return P;
+  }
+  const deckOf = (T, s) => { if (T.own) for (let i = 0; i < T.own.length; i++) { const D = T.own[i]; if (s >= D.a - 0.01 && s <= D.b + 0.01) return D; } return null; };
+  const deckY = (D, s) => { const n = D.y.length - 1, f = Math.max(0, Math.min(n, (s - D.a) / (D.b - D.a || 1) * n)), i = Math.min(n - 1, Math.floor(f)); return D.y[i] + (D.y[i + 1] - D.y[i]) * (f - i); };
+
+  // the railway's own bridges carry a car: which stand over a square of 32 m
+  const over = new Map();
+  function carry(D) {
+    const seen = new Set();
+    for (let s = D.a; s < D.b + 8; s += 8) {
+      const p = at(D.T, Math.min(s, D.b));
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) seen.add(Math.floor((p.x + 3 * a) / 32) * 4096 + Math.floor((p.z + 3 * b) / 32));
+    }
+    for (const k of seen) { const l = over.get(k); if (l) l.push(D); else over.set(k, [D]); }
+  }
+  function onDeck(x, z) {
+    const l = over.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32));
+    if (l === undefined) return -Infinity;
+    let top = -Infinity;
+    for (let k = 0; k < l.length; k++) {
+      const D = l[k], T = D.T, half = T.kind < ASPHALT ? 2.3 : 1.9;
+      for (let i = 0; i + 1 < T.x.length; i++) {
+        if (T.s[i + 1] < D.a || T.s[i] > D.b) continue;
+        const ux = T.x[i + 1] - T.x[i], uz = T.z[i + 1] - T.z[i], L = T.s[i + 1] - T.s[i] || 1, q = ((x - T.x[i]) * ux + (z - T.z[i]) * uz) / (L * L);
+        if (q < 0 || q > 1) continue;
+        const o = ((x - T.x[i]) * -uz + (z - T.z[i]) * ux) / L, s = T.s[i] + q * L;
+        if (o < -half || o > half || s < D.a || s > D.b) continue;
+        const y = deckY(D, s);
+        if (y > top) top = y;
+      }
+    }
+    return top;
+  }
+
+  function* build(c) {
+    const group = still(new THREE.Group());
+    group.name = 'helsinki rails';
+    const B = strip(), S = strip(), iron = strip(), steel = strip(), poles = strip(), deck = strip(), wire = [];
+    for (const r of c.runs) { if (r.T.kind < ASPHALT || r.T.kind === BALLAST) lay(r, B, iron); else flush(r, S, steel); if (jobs.late()) yield; }
+    for (const m of c.masts) { support(m, poles); if (jobs.late()) yield; }
+    for (const p of c.poles) { pole(p, poles, wire); if (jobs.late()) yield; }
+    for (const D of c.decks) { bridge(D, deck); if (jobs.late()) yield; }
+    for (const w of c.wire) { if (w[6]) hang(w, wire); else sagging(w, 0.12, 3, wire); }
+    for (const w of c.across) sagging(w, 0.35, 4, wire);
+    yield;
+    const { x0, z0 } = c;
+    const put = (m, within) => { m.position.set(x0, 0, z0); m.userData.within = within; m.userData.ahead = true; m.name = 'helsinki rails'; group.add(m); };
+    const solid = (T, mat, within, cast, uv = false) => {
+      if (!T.i.length) return;
+      const m = new THREE.Mesh(shape(T, x0, z0, uv), mat);
+      m.receiveShadow = shadows; m.castShadow = cast && shadows; put(m, within);
+    };
+    solid(B, bedMat(), phone ? 190 : 310, false, true); yield;
+    solid(S, streetMat(), phone ? 170 : 300, false, true); yield;
+    solid(iron, bakeMat('paint'), phone ? 45 : 100, false); yield;
+    solid(steel, bakeMat('line'), phone ? 40 : 90, false); yield;
+    solid(poles, bakeMat('paint'), phone ? 190 : 320, true); yield;
+    solid(deck, bakeMat('concrete'), FAR, true); yield;
+    if (wire.length) {
+      const g = new THREE.BufferGeometry(), p = new Float32Array(wire.length);
+      for (let i = 0; i < p.length; i += 3) { p[i] = wire[i] - x0; p[i + 1] = wire[i + 1]; p[i + 2] = wire[i + 2] - z0; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.computeBoundingSphere(); cardOnly(g);
+      put(new THREE.LineSegments(g, wireMat()), phone ? 90 : 170);
+    }
+    if (!c.solid) { c.solid = true; stop(c); }
+    return group;
+  }
+
+  // what of a square stops a car, said once
+  function stop(c) {
+    const list = [];
+    for (const M of c.masts) for (const o of M.hi === null ? [M.lo] : [M.lo, M.hi]) list.push({ x: M.x - Math.sin(M.w) * o, z: M.z + Math.cos(M.w) * o, yaw: -M.w, hx: 0.22, hz: 0.22 });
+    for (const [x, z, , kind] of c.poles) if (kind !== 2) list.push({ x, z, yaw: 0, hx: 0.13, hz: 0.13 });
+    if (list.length) world.addSolids(list);
+    const legs = [];
+    for (const D of c.decks) for (const s of D.legs) { const p = at(D.T, s); legs.push([p.x, p.z, p.tx, p.tz, 1.35, deckY(D, s) - 1, 0.45]); }
+    if (legs.length) world.addPiers(legs);
+  }
+
+  function bedMat() {
+    if (!_bed) { _bed = new THREE.MeshLambertMaterial({ map: bed, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); _bed.userData.shared = true; }
+    return _bed;
+  }
+  function streetMat() {
+    if (!_street) { _street = new THREE.MeshLambertMaterial({ map: street, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); _street.userData.shared = true; }
+    return _street;
+  }
+  function wireMat() { if (!_wire) { _wire = new THREE.LineBasicMaterial({ color: 0x4c4a58, transparent: true, opacity: 0.7 }); _wire.userData.shared = true; } return _wire; }
+
+  // how high what a track lies on is at a point beside it: its own bridge, a street's bridge, or the ground
+  const under = (T, D, s, x, z) => (D ? deckY(D, s) : T.deck ? world.topAt(x, z, 1) : world.heightAt(x, z));
+
+  // a length of the railway: its bed (the picture's left half a main line's, its right half a yard's) and its two rails; the trams' on ballast are the
+  // same, narrower: their sleepers are as much shorter as their gauge is
+  function lay({ T, a, b }, B, iron) {
+    const k = T.kind === BALLAST ? SMALL / GAUGE : 1, gauge = GAUGE * k, u0 = T.kind === YARD ? 0.504 : 0.004, uw = 0.492;
+    const n = Math.max(1, Math.round((b - a) / STEP));
+    let i = 0, had = null;
+    for (let e = 0; e <= n; e++) {
+      const s = a + (b - a) * e / n, p = at(T, s, i), { x, z, tx, tz } = p, nx = -tz, nz = tx, D = deckOf(T, s);
+      i = p.i;
+      // (the ground under each rail, evened along the track: it has the map's 2 m grid in it)
+      let l = 0, r = 0;
+      for (let q = -1; q <= 1; q++) { l += under(T, D, s, x + tx * 2 * q - nx * gauge, z + tz * 2 * q - nz * gauge) / 3; r += under(T, D, s, x + tx * 2 * q + nx * gauge, z + tz * 2 * q + nz * gauge) / 3; }
+      const h = (l + r) / 2, slope = Math.max(-0.1, Math.min(0.1, (r - l) / (2 * gauge))), y = (o, up) => h + slope * o + up, now = [B.n, iron.n], v = s / 4.8;
+      for (const [o, up] of [[-HALF, -0.05], [-1.35, 0.07], [1.35, 0.07], [HALF, -0.05]]) B.add(x + nx * o * k, y(o * k, up), z + nz * o * k, 0, 1, 0, 1, 1, 1, u0 + uw * (o + HALF) / (2 * HALF), v);
+      for (const o of [-gauge, gauge]) for (const [d, up, m, c] of [[-0.036, -0.04, -1, RUST], [-0.036, HEAD, -1, RUST], [-0.036, HEAD, 0, STEEL], [0.036, HEAD, 0, STEEL], [0.036, HEAD, 1, RUST], [0.036, -0.04, 1, RUST]]) iron.add(x + nx * (o + d), y(o, up), z + nz * (o + d), m ? nx * m : 0, m ? 0 : 1, m ? nz * m : 0, ...c);
+      if (had) {
+        for (let g = 0; g < 3; g++) B.i.push(had[0] + g, had[0] + g + 1, now[0] + g, had[0] + g + 1, now[0] + g + 1, now[0] + g);
+        for (let q = 0; q < 2; q++) for (const g of [0, 2, 4]) { const m = had[1] + q * 6 + g, w = now[1] + q * 6 + g; iron.i.push(m, m + 1, w, m + 1, w + 1, w); }
+      }
+      had = now;
+    }
+  }
+
+  // a length of a tram's track, flush in the street: the strip on the street's own ground at five places across it, every 2 m; the rails' heads over it
+  const CROSS = [-SHALF, -SMALL, 0, SMALL, SHALF];
+  function flush({ T, a, b }, S, steel) {
+    const u0 = (T.kind - ASPHALT) / 4 + 0.002, uw = 0.246, n = Math.max(1, Math.round((b - a) / 2));
+    let i = 0, had = null;
+    for (let e = 0; e <= n; e++) {
+      const s = a + (b - a) * e / n, p = at(T, s, i), { x, z, tx, tz } = p, nx = -tz, nz = tx, D = deckOf(T, s), now = [S.n, steel.n], v = s / 4.8;
+      i = p.i;
+      let l = 0, r = 0;
+      for (let q = 0; q < 5; q++) {
+        const o = CROSS[q], px = x + nx * o, pz = z + nz * o, y = under(T, D, s, px, pz) + LIFT;
+        if (q === 1) l = y; else if (q === 3) r = y;
+        S.add(px, y, pz, 0, 1, 0, 1, 1, 1, u0 + uw * (o + SHALF) / (2 * SHALF), v);
+      }
+      for (const [o, y] of [[-SMALL, l], [SMALL, r]]) for (const d of [-0.028, 0.028]) steel.add(x + nx * (o + d), y + 0.006, z + nz * (o + d), 0, 1, 0, ...WORN);
+      if (had) {
+        for (let g = 0; g < 4; g++) S.i.push(had[0] + g, had[0] + g + 1, now[0] + g, had[0] + g + 1, now[0] + g + 1, now[0] + g);
+        for (const g of [0, 2]) steel.i.push(had[1] + g, had[1] + g + 1, now[1] + g, had[1] + g + 1, now[1] + g + 1, now[1] + g);
+      }
+      had = now;
+    }
+  }
+
+  // a bridge of the railway's own: a slab with a raised edge, a railing on the side where no other track lies, its piers and its ends' walls
+  function bridge(D, S) {
+    const T = D.T, half = T.kind < ASPHALT ? 2.3 : 1.9, thick = D.b - D.a > 26 ? 1.25 : 0.7, n = Math.max(1, Math.round((D.b - D.a) / 6));
+    const quad = (a, b, c, d, nx, ny, nz, col) => { const k = S.n; for (const q of [a, b, c, d]) S.add(q[0], q[1], q[2], nx, ny, nz, col[0], col[1], col[2]); S.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    let had = null;
+    for (let e = 0; e <= n; e++) {
+      const s = D.a + (D.b - D.a) * e / n, p = at(T, s), nx = -p.tz, nz = p.tx, y = deckY(D, s), q = (o, up) => [p.x + nx * o, y + up, p.z + nz * o];
+      const now = { nx, nz, tl: q(-half, 0.28), tr: q(half, 0.28), il: q(-half + 0.3, 0.28), ir: q(half - 0.3, 0.28), fl: q(-half + 0.3, -0.02), fr: q(half - 0.3, -0.02), bl: q(-half, -thick), br: q(half, -thick), q };
+      if (had) {
+        const h = had, m = now;
+        quad(h.fl, h.fr, m.fr, m.fl, 0, 1, 0, SLAB_DARK);
+        quad(h.br, h.bl, m.bl, m.br, 0, -1, 0, SLAB_DARK);
+        quad(h.tl, m.tl, m.bl, h.bl, -nx, 0, -nz, SLAB); quad(m.tr, h.tr, h.br, m.br, nx, 0, nz, SLAB);
+        quad(h.tl, h.il, m.il, m.tl, 0, 1, 0, SLAB); quad(h.ir, h.tr, m.tr, m.ir, 0, 1, 0, SLAB);
+        quad(h.il, h.fl, m.fl, m.il, nx, 0, nz, SLAB); quad(h.fr, h.ir, m.ir, m.fr, -nx, 0, -nz, SLAB);
+        for (const [bit, w] of [[1, -1], [2, 1]]) if (D.rail & bit) {
+          for (const up of [0.75, 1.3]) S.bar(h.q(w * (half - 0.12), up), m.q(w * (half - 0.12), up), 0.03, RAILING);
+          S.bar(m.q(w * (half - 0.12), 0.25), m.q(w * (half - 0.12), 1.3), 0.035, RAILING);
+        }
+      }
+      had = now;
+    }
+    const block = (s, along, wide, top) => {
+      const p = at(T, s), nx = -p.tz, nz = p.tx, { tx, tz, x, z } = p, foot = world.heightAt(x, z) - 0.6;
+      if (top - foot < 1.2) return;
+      const c = (a, o, y) => [x + tx * a * along + nx * o * wide, y, z + tz * a * along + nz * o * wide];
+      quad(c(1, -1, top), c(1, 1, top), c(1, 1, foot), c(1, -1, foot), tx, 0, tz, SLAB_DARK); quad(c(-1, 1, top), c(-1, -1, top), c(-1, -1, foot), c(-1, 1, foot), -tx, 0, -tz, SLAB_DARK);
+      quad(c(1, 1, top), c(-1, 1, top), c(-1, 1, foot), c(1, 1, foot), nx, 0, nz, SLAB_DARK); quad(c(-1, -1, top), c(1, -1, top), c(1, -1, foot), c(-1, -1, foot), -nx, 0, -nz, SLAB_DARK);
+    };
+    block(D.a + 0.4, 0.4, half, deckY(D, D.a) - thick + 0.02); block(D.b - 0.4, 0.4, half, deckY(D, D.b) - thick + 0.02);
+    for (const s of D.legs) block(s, 0.45, 1.35, deckY(D, s) - thick + 0.02);
+  }
+
+  // a mast with its arm, or a portal over some tracks with a post at each side
+  function support({ x, z, w, y, lo, hi, own }, S) {
+    const tx = Math.cos(w), tz = Math.sin(w), nx = -tz, nz = tx, Q = (o, up, along = 0) => [x + nx * o + tx * along, up, z + nz * o + tz * along], G = (o) => world.heightAt(x + nx * o, z + nz * o);
+    const y0 = y + HEAD, bar = S.bar;
+    const mast = (o, top) => { const g = G(o); bar(Q(o, g - 0.6), Q(o, g + 0.28), 0.36, FOOT); bar(Q(o, g + 0.2, -0.09), Q(o, top, -0.09), 0.035, ZINC); bar(Q(o, g + 0.2, 0.09), Q(o, top, 0.09), 0.035, ZINC); bar(Q(o, g + 0.2), Q(o, top), 0.075, ZINC_DARK); };
+    const arm = (o, q) => {
+      const s = Math.sign(q - o) || 1, e = q + s * 0.1, u = (v) => y0 + v;
+      bar(Q(o + s * 0.1, u(HUNG - 0.05)), Q(o + s * 0.45, u(HUNG - 0.05)), 0.055, CLAY); bar(Q(o + s * 0.45, u(HUNG - 0.05)), Q(e, u(HUNG)), 0.024, ZINC);
+      bar(Q(o + s * 0.1, u(5.95)), Q(o + s * 0.45, u(6.05)), 0.055, CLAY); bar(Q(o + s * 0.45, u(6.05)), Q(q - s * 0.25, u(HUNG - 0.06)), 0.024, ZINC);
+      const m = o + (q - o) * 0.5; bar(Q(m, u(6.05 + (HUNG - 6.1) * 0.42)), Q(q + s * 0.55, u(6.0)), 0.018, ZINC); bar(Q(q + s * 0.55, u(6.0)), Q(q, u(WIRE + 0.03)), 0.013, ZINC_DARK);
+    };
+    if (hi === null) { mast(lo, y0 + 7.9); arm(lo, own[0]); return; }
+    const top = y0 + 8.7, low = top - 0.62, n = Math.max(4, Math.round((hi - lo) / 1.6));
+    mast(lo, top + 0.1); mast(hi, top + 0.1);
+    for (const e of [-0.2, 0.2]) { bar(Q(lo, top, e), Q(hi, top, e), 0.03, ZINC); bar(Q(lo, low, e), Q(hi, low, e), 0.03, ZINC); }
+    for (let i = 0; i < n; i++) { const a = lo + (hi - lo) * i / n, b = lo + (hi - lo) * (i + 1) / n, e = i % 2 ? 0.2 : -0.2; bar(Q(a, i % 2 ? top : low, e), Q(b, i % 2 ? low : top, -e), 0.018, ZINC_DARK); }
+    for (const q of own) { const o = q + (q - lo > hi - q ? -1 : 1) * 1.9; bar(Q(o, low), Q(o, y0 + 5.7), 0.05, ZINC); arm(o, q); }
+  }
+
+  // a tram's pole: a round one with a collar; with an arm of its own over the tracks and the stay that holds it
+  function pole([x, z, top, kind, way, reach], S, wire) {
+    const g = world.heightAt(x, z) - 0.3;
+    if (kind !== 2) { tube(S, x, z, g, g + 1.5, 0.135, 0.125, POLE_FOOT); tube(S, x, z, g + 1.5, top, 0.105, 0.075, POLE); tube(S, x, z, top, top + 0.12, 0.09, 0.03, POLE_FOOT); }
+    if (!kind) return;
+    const c = Math.cos(way), s = Math.sin(way), Q = (r, y) => [x + c * r, y, z + s * r], y = top - 0.9;
+    S.bar(Q(0.05, y), Q(reach + 0.4, y + 0.12), 0.032, POLE);
+    S.bar(Q(0.05, top - 0.1), Q(reach * 0.72, y + 0.12), 0.012, ZINC_DARK);
+    wire.push(...Q(reach, y + 0.1), ...Q(reach, y - 0.5));
+  }
+  function tube(S, x, z, y0, y1, r0, r1, col) {
+    const k = S.n, N = 7;
+    for (let i = 0; i <= N; i++) { const a = i / N * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); S.add(x + c * r0, y0, z + s * r0, c, 0, s, ...col); S.add(x + c * r1, y1, z + s * r1, c, 0, s, ...col); }
+    for (let i = 0; i < N; i++) { const a = k + 2 * i; S.i.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+  }
+
+  // a wire that sags by a share of its length's hundredth, in n straight lengths
+  function sagging([x0, y0, z0, x1, y1, z1], share, n, out) {
+    const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2), sag = share * Math.min(1, L / 30);
+    let a = [x0, y0, z0];
+    for (let i = 1; i <= n; i++) { const f = i / n, b = [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - sag * 4 * f * (1 - f), z0 + (z1 - z0) * f]; out.push(...a, ...b); a = b; }
+  }
+  // the railway's: the one over the rails, the one it hangs from, five thin ones between them
+  function hang([x0, a, z0, x1, b, z1], out) {
+    const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2), sag = Math.min(1.15, L * L / 3000), q = (f, y) => [x0 + (x1 - x0) * f, a + (b - a) * f + HEAD + y, z0 + (z1 - z0) * f], up = (f) => HUNG - sag * 4 * f * (1 - f);
+    out.push(...q(0, WIRE), ...q(1, WIRE));
+    for (let i = 0; i < 6; i++) out.push(...q(i / 6, up(i / 6)), ...q((i + 1) / 6, up((i + 1) / 6)));
+    for (let i = 1; i < 6; i++) out.push(...q(i / 6, up(i / 6)), ...q(i / 6, WIRE));
+  }
+
+  return {
+    update(car) {
+      if (!car) return;
+      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, 'helsinki rails'); }
+      if (R) cells.update(car);
+    },
+    info: () => ({ ...cells.info(), tracks: R && R.length }),
+  };
+}
+
+// The trams' one picture: four strips side by side, each 2.7 m across and 4.8 m along, the two grooved rails 1 m apart in all of them: asphalt (see-through
+// but for the rails, the bitumen poured beside them and a paler patch between), granite setts, grass and cast concrete.
+function* streetPicture(N) {
+  const W = 2 * N, H = N, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), im = g.createImageData(W, H), D = im.data, one = W / 4, px = 2 * SHALF / one, py = 4.8 / H;
+  let seed = 97;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, NB = 32, blot = new Float32Array(NB * NB), fine = new Float32Array(4096);
+  for (let i = 0; i < blot.length; i++) blot[i] = rnd();
+  for (let i = 0; i < 4096; i++) fine[i] = rnd();
+  // (a soft noise that repeats every 4.8 m along: y in whole parts of the picture)
+  const soft = (x, y, ky) => { const a = ((x % NB) + NB) % NB, b = (y * ky % ky + ky) % ky, i = Math.floor(a), j = Math.floor(b), f = a - i, h = b - j, F = f * f * (3 - 2 * f), K = h * h * (3 - 2 * h), q = (m, n) => blot[(n % ky) * NB + (m % NB)]; return (q(i, j) * (1 - F) + q(i + 1, j) * F) * (1 - K) + (q(i, j + 1) * (1 - F) + q(i + 1, j + 1) * F) * K; };
+  // (setts: rows across the track 0.15 m deep, each stone some 0.2 m wide, every row's stones set off from the last's)
+  const ROWS = 32, deep = 4.8 / ROWS;
+  function sett(x, y, out) {
+    const r = Math.floor(y / deep), o = fine[(r * 13) & 4095] * 0.2, X = (x + 1.6 + o) / 0.205, c = Math.floor(X), id = (r * 97 + c * 31) & 4095, w = 0.085 * (fine[id] - 0.5), e = Math.min((X - c) * 0.205, (1 - X + c) * 0.205), f = Math.min(y - r * deep, (r + 1) * deep - y) + w * 0.04;
+    out.edge = Math.min(e, f); out.id = id;
+    return out;
+  }
+  const st = { edge: 0, id: 0 };
+  function row(j) {
+    for (let i = 0; i < W; i++) {
+      const kind = Math.floor(i / one), x = ((i % one) + 0.5) * px - SHALF, y = (j + 0.5) * py, Y = y / 4.8, ax = Math.abs(x), big = soft(x * 2 + kind * 7, Y, 6), mid = soft(x * 9 + kind * 11, Y, 24), t = fine[(i * 131 + j * 71 + ((i * j) & 255)) & 4095], rail = ax - SMALL;       // (rail: over 0 outside the track, under 0 between the rails)
+      let r, gr, b, al = 1;
+      if (kind === 0) {
+        const k = 0.92 + 0.1 * big + 0.12 * (t - 0.5); r = 132 * k; gr = 127 * k; b = 134 * k;
+        al = (ax < SMALL ? 0.34 : 0.34 * Math.max(0, 1 - (ax - SMALL) / (0.42 + 0.25 * big))) * (0.55 + 0.75 * big);
+      } else if (kind === 1) {
+        sett(x, y, st);
+        const q = Math.min(1, Math.max(0, (st.edge - 0.006) / 0.016)), tone = 0.84 + 0.26 * fine[(st.id * 7) & 4095], warm = fine[(st.id * 19) & 4095], dome = 0.86 + 0.14 * Math.min(1, st.edge / 0.05);
+        const k = tone * dome * (0.92 + 0.16 * mid) * (1 + 0.08 * (t - 0.5));
+        r = (96 + (150 + 16 * warm - 96) * q) * (q > 0 ? k : 1); gr = (88 + (142 + 4 * warm - 88) * q) * (q > 0 ? k : 1); b = (86 + (146 - 8 * warm - 86) * q) * (q > 0 ? k : 1);
+        al = Math.min(1, Math.max(0, (SHALF - 0.03 - 0.09 * fine[(st.id * 3) & 4095] - ax) / 0.04));
+      } else if (kind === 2) {
+        const blade = soft(x * 26, Y, 32) * 0.5 + t * 0.5, k = 0.7 + 0.5 * blade + 0.16 * (big - 0.5), dry = Math.max(0, mid - 0.55) * 1.4;
+        r = (104 + 44 * dry) * k; gr = (128 + 14 * dry) * k; b = (78 + 14 * dry) * k;
+        al = Math.min(1, Math.max(0, (SHALF - 0.02 - 0.16 * mid - ax) / 0.07));
+        const strip_ = Math.min(1, Math.max(0, (0.135 - Math.abs(rail)) / 0.02)); r += (92 - r) * strip_ * 0.85; gr += (88 - gr) * strip_ * 0.85; b += (90 - b) * strip_ * 0.85;      // (the rubber beside the rails)
+      } else {
+        const k = 0.94 + 0.09 * big + 0.07 * (mid - 0.5) + 0.05 * (t - 0.5), seam = Math.min(1, Math.min(y, 4.8 - y) / 0.012) * Math.min(1, Math.abs(ax - 1.14) / 0.01); r = 178 * k; gr = 172 * k; b = 170 * k;
+        r *= 0.72 + 0.28 * seam; gr *= 0.72 + 0.28 * seam; b *= 0.72 + 0.28 * seam;
+        al = Math.min(1, Math.max(0, (SHALF - 0.04 - ax) / 0.03));
+      }
+      // the rail: its head 5.6 cm, the groove inside it 4 cm, the lip; what was poured beside it
+      const poured = kind === 2 ? 0 : Math.min(1, Math.max(0, (0.115 - Math.abs(rail + 0.012)) / 0.02));
+      if (poured > 0) { const a = poured * (kind === 1 ? 0.55 : 0.72); r += (84 - r) * a; gr += (80 - gr) * a; b += (86 - b) * a; al = Math.max(al, 0.85 * poured); }
+      if (rail > -0.028 && rail < 0.03) { const k = 0.94 + 0.1 * mid; r = 186 * k; gr = 183 * k; b = 187 * k; al = 1; }
+      else if (rail > -0.074 && rail <= -0.028) { r = 52; gr = 49; b = 54; al = 1; }
+      else if (rail > -0.092 && rail <= -0.074) { r = 128; gr = 118; b = 116; al = 1; }
+      const q = (j * W + i) * 4; D[q] = r; D[q + 1] = gr; D[q + 2] = b; D[q + 3] = 255 * al;
+    }
+  }
+  for (let j = 0; j < H; j++) { row(j); if (jobs.late()) yield; }
+  yield;
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.name = 'helsinki tram tracks';
+  yield 'frame';
+  jobs.upload(t);
+  yield;
+  return t;
+}

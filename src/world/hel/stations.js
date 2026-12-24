@@ -1,0 +1,137 @@
+// Helsinki's railway platforms, what stands on them, and the trains and trams that stand still (tools/hel/platforms.py -> public/data/hel/platforms.json, the
+// models tools/hel/blender/rolling.py). A platform is drawn as what a car stands on: the same triangles, paved with a pale edge along the rails; its ends come down
+// in a ramp, and from the tracks its edge stops a car. In squares of CELL m as the rails beside them (rails.js).
+import * as THREE from 'three';
+import { still } from '../../still.js';
+import { jobs } from '../../jobs.js';
+import { askTiles, tiled, tilesReady, tileToSend, TILES } from '../tiles.js';
+import { bakedCopies, bakedModels, bakeMat } from '../tln/bake.js';
+import { lin, shape, squares, strip } from '../railkit.js';
+
+const CELL = 160, GRID = 16;
+const PAVED = lin(0x9d989c), SLABS = lin(0xcfc9c4), FACE = lin(0xb3aca8), FACE_FOOT = lin(0x857e7d);
+// (half of each car's length and width; the kinds of the file)
+const STOCK = [['endcar', 10.1, 1.6], ['middlecar', 8.6, 1.6], ['tram', 13.8, 1.22]];
+const THINGS = [['bench', 1.05, 0.42, 130], ['timetable', 1.4, 0.1, 160], ['clock', 0.1, 0.1, 190], ['lamp', 0.1, 0.1, 240]];
+
+export function createStations(scene, world, { phone = false, shadows = true } = {}) {
+  const NEAR = phone ? 200 : 330;
+  let models = null, asked = false, there = false, top = null, edge = null;
+  const cells = squares(scene, world, 'helsinki stations', { size: CELL, near: NEAR, far: NEAR + 120, build, make: () => ({ paved: [], slabs: [], faces: [], stops: [], stock: STOCK.map(() => []), things: THINGS.map(() => []), ends: [], solid: false }) });
+
+  // the platforms' triangles in one list, nine figures each, and which of them lie over a square of GRID m
+  let T = null;
+  const over = new Map();
+  function* load() {
+    let d;
+    fetch(`${import.meta.env.BASE_URL}data/hel/platforms.json`).then((r) => (r.ok ? r.json() : null)).then((j) => { d = j; }, () => { d = null; });
+    askTiles(['tarmac', 'slabs']);
+    while (d === undefined || !tilesReady(['tarmac', 'slabs'])) yield 'wait';
+    if (!d) return;
+    for (const k of ['tarmac', 'slabs']) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
+    let n = 0;
+    for (const p of d.p) n += (p[3].length + p[4].length) / 3;
+    T = new Float32Array(n * 9); n = 0;
+    for (const p of d.p) { n = platform(p, n); if (jobs.late()) yield; }
+    for (const [x, z, y, w, k, rise] of d.w) cells.at(x / 10, z / 10).stock[k].push([x / 10, y / 100, z / 10, -w / 1000, null, 1, rise / 1000]);
+    for (const [x, z, y, w, k] of d.o) cells.at(x / 10, z / 10).things[k].push([x / 10, y / 100, z / 10, -w / 1000]);
+    for (const [x, z, y, w] of d.e) cells.at(x / 10, z / 10).ends.push([x / 10, y / 100, z / 10, -w / 1000]);
+    d = null;
+    world.addSlab({ x0: -8800, x1: 10600, z0: -13000, z1: 13400, at: height });
+    models = yield* bakedModels('rolling');
+    const mat = (kind) => { const m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), kind); m.userData.shared = m.userData.pastel = true; return m; };
+    top = mat('tarmac'); edge = mat('slabs');
+    there = true;
+    cells.again();
+  }
+  function platform([ox, oz, v, paved, slabs, faces, stops], n) {
+    const X = (i) => ox / 10 + v[3 * i] / 100, Z = (i) => oz / 10 + v[3 * i + 1] / 100, Y = (i) => v[3 * i + 2] / 100;
+    for (const [list, to] of [[paved, 'paved'], [slabs, 'slabs']]) for (let q = 0; q < list.length; q += 3, n++) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let e = 0; e < 3; e++) { const i = list[q + e], x = X(i), z = Z(i); T[9 * n + 3 * e] = x; T[9 * n + 3 * e + 1] = Y(i); T[9 * n + 3 * e + 2] = z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      for (let a = Math.floor(x0 / GRID); a <= Math.floor(x1 / GRID); a++) for (let b = Math.floor(z0 / GRID); b <= Math.floor(z1 / GRID); b++) { const k = a * 4096 + b, l = over.get(k); if (l) l.push(n); else over.set(k, [n]); }
+      cells.at((x0 + x1) / 2, (z0 + z1) / 2)[to].push(n);
+    }
+    for (let q = 0; q < faces.length; q += 2) { const i = faces[q], j = faces[q + 1]; cells.at((X(i) + X(j)) / 2, (Z(i) + Z(j)) / 2).faces.push([X(i), Y(i), Z(i), X(j), Y(j), Z(j)]); }
+    for (const [x, z, w, h, y] of stops) cells.at(x / 10, z / 10).stops.push({ x: x / 10, z: z / 10, yaw: Math.PI - w / 1000, hx: h / 10 + 0.05, hz: 0.2, top: y / 100 });          // (its -z side to the track)
+    return n;
+  }
+  function height(x, z) {
+    const l = over.get(Math.floor(x / GRID) * 4096 + Math.floor(z / GRID));
+    if (l === undefined) return -Infinity;
+    for (let k = 0; k < l.length; k++) {
+      const q = 9 * l[k], ax = T[q], az = T[q + 2], bx = T[q + 3] - ax, bz = T[q + 5] - az, cx = T[q + 6] - ax, cz = T[q + 8] - az, D = bx * cz - cx * bz, px = x - ax, pz = z - az, u = (px * cz - cx * pz) / D, v = (bx * pz - px * bz) / D;
+      if (u >= -0.002 && v >= -0.002 && u + v <= 1.002) return T[q + 1] + u * (T[q + 4] - T[q + 1]) + v * (T[q + 7] - T[q + 1]);
+    }
+    return -Infinity;
+  }
+
+  // (a slow noise of the place, for the paving's shade)
+  const blot = (x, z) => 0.93 + 0.05 * Math.sin(x * 0.31 + 1.7 * Math.sin(z * 0.13)) + 0.045 * Math.sin(z * 0.47 + 1.3 * Math.sin(x * 0.21));
+  function flat(list, S, col, m) {
+    const at = new Map();
+    for (const n of list) for (let e = 0; e < 3; e++) {
+      const q = 9 * n + 3 * e, x = T[q], y = T[q + 1], z = T[q + 2], k = `${x},${z}`;
+      let i = at.get(k);
+      if (i === undefined) { const b = blot(x, z); at.set(k, i = S.add(x, y, z, 0, 1, 0, col[0] * b, col[1] * b, col[2] * b, x / m, z / m)); }
+      S.i.push(i);
+    }
+  }
+  function face([x0, y0, z0, x1, y1, z1], S) {
+    // (the track lies to the right of the way from the first to the second)
+    const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2) || 1, nx = -(z1 - z0) / L, nz = (x1 - x0) / L, g0 = world.heightAt(x0 + nx * 0.4, z0 + nz * 0.4) - 0.3, g1 = world.heightAt(x1 + nx * 0.4, z1 + nz * 0.4) - 0.3, k = S.n;
+    if (y0 - g0 < 0.32 && y1 - g1 < 0.32) return;
+    // (its lip, a hand high and standing 6 cm out, then the wall in its shade)
+    const P = (x, y, z, o, n, c) => S.add(x + nx * o, y, z + nz * o, nx * n, 1 - Math.abs(n), nz * n, ...c);
+    P(x0, y0, z0, 0, 0, SLABS); P(x1, y1, z1, 0, 0, SLABS); P(x1, y1, z1, 0.06, 0, SLABS); P(x0, y0, z0, 0.06, 0, SLABS);
+    P(x0, y0, z0, 0.06, 1, SLABS); P(x1, y1, z1, 0.06, 1, SLABS); P(x1, y1 - 0.14, z1, 0.06, 1, FACE); P(x0, y0 - 0.14, z0, 0.06, 1, FACE);
+    P(x0, y0 - 0.13, z0, 0, 1, FACE_FOOT); P(x1, y1 - 0.13, z1, 0, 1, FACE_FOOT); P(x1, g1, z1, 0, 1, FACE_FOOT); P(x0, g0, z0, 0, 1, FACE_FOOT);
+    for (const o of [0, 4, 8]) S.i.push(k + o, k + o + 1, k + o + 2, k + o, k + o + 2, k + o + 3);
+  }
+
+  function* build(c) {
+    const group = still(new THREE.Group()), { x0, z0 } = c;
+    group.name = 'helsinki stations';
+    const paved = strip(), slabs = strip(), faces = strip();
+    flat(c.paved, paved, PAVED, TILES.tarmac.m); if (jobs.late()) yield;
+    flat(c.slabs, slabs, SLABS, TILES.slabs.m); if (jobs.late()) yield;
+    for (const f of c.faces) { face(f, faces); if (jobs.late()) yield; }
+    yield;
+    for (const [S, mat, within] of [[paved, top, NEAR + 60], [slabs, edge, NEAR + 60], [faces, bakeMat('concrete'), phone ? 110 : 200]]) {
+      if (!S.i.length) continue;
+      const m = new THREE.Mesh(shape(S, x0, z0, S !== faces), mat);
+      m.position.set(x0, 0, z0); m.receiveShadow = shadows; m.userData.within = within; m.userData.ahead = true; m.name = 'helsinki platforms';
+      group.add(m); yield;
+    }
+    if (models) {
+      STOCK.forEach(([name], k) => {
+        if (!c.stock[k].length) return;
+        const near = phone ? 32 : 65, fine = bakedCopies(models[name], c.stock[k], { shadows, within: near, name }), far = bakedCopies(models[`${name}far`], c.stock[k], { shadows, beyond: near, within: NEAR + 40, name });
+        for (const im of far) im.boundingSphere = fine[0].boundingSphere.clone();              // (one ball for both, so one of the two is always drawn)
+        for (const im of [...fine, ...far]) group.add(im);
+      });
+      yield;
+      THINGS.forEach(([name, , , within], k) => { if (c.things[k].length) for (const im of bakedCopies(models[name], c.things[k], { shadows, within: phone ? within * 0.5 : within, name })) group.add(im); });
+      if (c.ends.length) for (const im of bakedCopies(models.buffer, c.ends, { shadows, within: phone ? 80 : 170, name: 'buffer' })) group.add(im);
+    }
+    if (!c.solid) {
+      c.solid = true;
+      if (c.stops.length) world.addLedges(c.stops);
+      const list = [];
+      for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const [x, , z, yaw] of l) list.push({ x, z, yaw, hx: kinds[k][1], hz: kinds[k][2] }); });
+      for (const [x, , z, yaw] of c.ends) list.push({ x: x + Math.cos(yaw) * 0.5, z: z - Math.sin(yaw) * 0.5, yaw, hx: 1.1, hz: 1.25 });
+      yield;
+      if (list.length) world.addSolids(list);
+    }
+    return group;
+  }
+
+  return {
+    update(car) {
+      if (!car) return;
+      if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, 'helsinki stations'); }
+      if (there) cells.update(car);
+    },
+    info: () => cells.info(),
+  };
+}

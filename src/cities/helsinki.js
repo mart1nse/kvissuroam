@@ -10,6 +10,8 @@ export { createNewSky, createRealSky, hazeBySun, HAZE_MEAN } from '../sky/index.
 export { loadTrees, createNewTrees } from '../trees/index.js';
 export { createThunder } from '../world/hel/thunder.js';
 export { createMetro } from '../world/hel/metro.js';
+export { createRails as createHelRails } from '../world/hel/rails.js';
+export { createStations as createHelStations } from '../world/hel/stations.js';
 export { createPave } from '../world/tln/pave.js';
 export { createVantaa, vantaaWorld, CENTRE as VANTAA_CENTRE } from '../world/hel/vantaa.js';
 export { VANTAA_LAP } from '../race/vantaalap.js';

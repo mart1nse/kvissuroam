@@ -16,7 +16,9 @@ export const DRIVES = [
   ['the merchants\' houses stop it', 420, 9990, 420, 10025, { stop: 18 }],
   ['the station\'s doors stop it', -214, 9822, -214, 9780, { stop: 30 }],
   ['the station\'s clock tower stops it', -142, 9762, -175, 9762, { stop: 25 }],
-  ['between the rows of the station\'s glass roof', -219, 9540, -219, 9700, { over: 1 }],
+  ['from the station\'s hall out along a platform', -214, 9738, -215.9, 9630, { y: 4.2 }],
+  ['a platform\'s edge stops a car down on the tracks', -229, 9560, -212, 9560, { stop: 9 }],
+  ['a train at its platform stops it', -205, 9738, -205.5, 9690, { stop: 33 }],
   ['the station\'s east office steps', -140, 9685.3, -156.6, 9685.3, { over: 1 }],
   ['Uspenski\'s steps from the south', 782.5, 10106, 782.5, 10086, { over: 1 }],
   ['Uspenski\'s bell tower stops it', 790, 10112, 797, 10098, { stop: 14 }],
@@ -56,7 +58,9 @@ for (const [name, x, z, tx, tz, want] of DRIVES.filter((d) => d[0].includes(only
   const r = await p.evaluate(async ([x, z, tx, tz]) => {
     const g = __game, c = g.car, l = Math.hypot(tx - x, tz - z), ux = (tx - x) / l, uz = (tz - z) / l;
     await g.world.loadAround(x, z, 160);
-    g.place({ x, z, yaw: Math.atan2(tx - x, -(tz - z)) }); g.sim(0.8, {});
+    g.place({ x, z, yaw: Math.atan2(tx - x, -(tz - z)) });
+    for (let i = 0; i < 40 && (i < 12 || g.jobs.pending); i++) await new Promise((r) => setTimeout(r, 100));          // (what is built, and stops a car, as it comes near)
+    g.sim(0.8, {});
     let far = 0, roll = 0;
     for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); }
     return { l: +l.toFixed(1), far: +far.toFixed(1), y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2) };

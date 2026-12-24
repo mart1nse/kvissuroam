@@ -2315,6 +2315,22 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `&r
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
 
+## Helsinki, the sixth city, behind `?fin=1` (24 Dec 2026)
+Martin: "Start also work on a totalyl new city in finland: Helsinki. Under fin=1 ... Build a realistic city in blender, real kerbs, pavement types, house facades,
+greenery, gardens, barriers, street funriture etc. Correct house heights ... Focus extra on main sightseeing places and of course city center ... We are looking for
+a similar look as in EE. Somthign between tartu and rapla ... Priority again smooth and hitch free". `?fin=1&city=helsinki`, 824 map squares with a part of Vantaa;
+`HEL`, `HEL_PREVIEW` in `src/city.js` (`&blender=0` the plain map). `tools/hel/README.md` has the frame, every source and all tools in order. No other page lists it.
+- It is made of the cities' own registers, so a fault is mended in a tool or its list and the squares made again, never in the game: a house's look is a line in
+  `looks.txt`, a street's kerbs and paving `pave.py`, the ground `cover.py`. After any new bake of squares the later steps run again (README, 5 to 9 and 11), and the
+  tracks' own tools for theirs (Thunder: 2_14, 3_13, 3_14, 4_13; Vantaa: 0_-13, 1_-13, 0_-12, 1_-12).
+- Bridges (24 Dec 2026, Martin: "some helsinki bridges seem to have grass on top"): the registers call many a street a bridge and give a strip for each carriageway. `flat.py`
+  and `slabs.py` make real ones of them, whole from edge to edge; the ground's program draws every top as tarmac by itself (`gDeck`), so no top is ever painted.
+- The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
+- Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
+  every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
+- Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
+  `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki&fin=1`. No people, no screenshots or street photographs in the repository.
+
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and
 buidl them on the current houses/facades ... Go frame by frame and pick up again as many details as possible". `?fin=1&city=helsinki`, the lap `toome` of

@@ -114,7 +114,7 @@ function allSpots() {
   if (RAPLA) return [];
   if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
     const out = dealt(parts.helsinki.STREET_CARS, TLN_MODELS);
-    for (const [k, list] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint }));
+    for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, taxi }));
     return out;
   }
   if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
@@ -232,6 +232,21 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
   return withMaterials(T);
 }
 function letArrayGo() { this.array = null; }
+// how high a car's roof is where a taxi's lamp stands, off the triangles there (its highest point is an aerial or a rail): read as the model is
+// made, whose points go once they are on the graphics card
+function roofOf(geo) {
+  const p = geo.attributes.position, I = geo.index, n = I ? I.count : p.count;
+  let y = 0;
+  for (let k = 0; k < n; k += 3) {
+    const a = I ? I.getX(k) : k, b = I ? I.getX(k + 1) : k + 1, c = I ? I.getX(k + 2) : k + 2;
+    const ax = p.getX(a), az = p.getZ(a) - LAMP_Z, bx = p.getX(b), bz = p.getZ(b) - LAMP_Z, cx = p.getX(c), cz = p.getZ(c) - LAMP_Z;
+    const u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, d = u + v + w;
+    if (d === 0 || u / d < 0 || v / d < 0 || w / d < 0) continue;
+    y = Math.max(y, (p.getY(a) * u + p.getY(b) * v + p.getY(c) * w) / d);
+  }
+  return y;
+}
+const LAMP_Z = 0.1;
 // (the models' arrays are let go once the graphics card has them: nothing reads them after that)
 const onceSent = (...geos) => { for (const g of new Set(geos)) for (const a of [...Object.values(g.attributes), g.index]) a?.onUpload(letArrayGo); };
 // A kind by its far forms alone: a phone's come as a file (src/world/parkedfar.js), the near one is asked for when one of its cars is near
@@ -244,6 +259,7 @@ function farTemplate(id, u) {
     paintMat: undefined, tinted: false,
   };
   T.needNear = () => {};
+  if (parts.helsinki) T.roof = roofOf(u.lod);
   onceSent(u.lod, u.low);
   return withMaterials(T);
 }
@@ -430,7 +446,7 @@ export function createParked(scene, world, opts = {}) {
         const finish = (idx) => jobs.add(function* () {
           try {
             if (!idx) { yield 'frame'; idx = thin(st.index, st.vp, st.target); yield; }
-            T.lod = bakeLodBack(st, idx); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
+            T.lod = bakeLodBack(st, idx); if (parts.helsinki) T.roof = roofOf(T.lod); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
           } catch (e) { fail(e); return; }
           next();
         }, 'parked');
@@ -505,6 +521,25 @@ export function createParked(scene, world, opts = {}) {
     stir(b.g);
   }
 
+  // a taxi's yellow lamp on its roof: one shape and one small picture for all of them, seen near only; it goes with the car when that is shoved
+  let lamp = null;
+  function taxiSign(T) {
+    if (!lamp) {
+      const cv = document.createElement('canvas'), g = cv.getContext('2d');
+      cv.width = 128; cv.height = 32;
+      g.fillStyle = '#ffd24a'; g.fillRect(0, 0, 128, 32);
+      g.fillStyle = '#2b2622'; g.font = '700 27px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXI', 64, 18);
+      const map = new THREE.CanvasTexture(cv), shape = new THREE.BoxGeometry(0.56, 0.17, 0.2), uv = shape.attributes.uv;
+      map.colorSpace = THREE.SRGBColorSpace;
+      for (let i = 0; i < 16; i++) uv.setXY(i, 0.02, 0.5);            // (the letters are on its front and its back alone)
+      lamp = { shape, skin: new THREE.MeshBasicMaterial({ map }) };
+    }
+    const m = new THREE.Mesh(lamp.shape, lamp.skin);
+    m.position.set(0, T.roof + 0.07, LAMP_Z);
+    m.userData.within = 90;
+    return m;
+  }
+
   function spawn(s, T) {
     s.done = true;
     if (s.row) {
@@ -524,6 +559,7 @@ export function createParked(scene, world, opts = {}) {
     b.far.castShadow = !!opts.shadows; b.far.receiveShadow = true;
     b.far.renderOrder = s.order || 0;               // (a car in an Audru pit garage is drawn before the hole in its wall: audrupaddock.js)
     b.g.add(b.far);
+    if (s.taxi) b.g.add(taxiSign(T));
     setPose(b);
     group.add(b.g);
     bodies.push(b);
@@ -710,7 +746,8 @@ export function createParked(scene, world, opts = {}) {
         b.d = d;
         const low = d > LOW * (b.isLow ? 0.9 : 1);
         if (low !== b.isLow) { b.isLow = low; b.far.geometry = low ? b.T.low : b.T.lod; }
-        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : 1)) order.push(b); else showNear(b, false);
+        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
+        else showNear(b, false);
       }
       order.sort((a, b) => a.d - b.d);
       order.forEach((b, i) => showNear(b, i < tune.nearMax));

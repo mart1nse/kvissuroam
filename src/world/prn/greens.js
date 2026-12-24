@@ -486,7 +486,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
   // two balls of petunias on each lamp post of the old town and the resort's streets, 3 m up, as the town hangs them
   const baskets = [], inTown = (x, z) => TOWN.baskets.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
   const basket = (x, y, z, yaw) => {
-    const M = MIXES[Math.floor(hash(Math.floor(x / 90), Math.floor(z / 90)) * 5.99)], P = PLANT[PETUNIA], c = Math.cos(yaw + 1.571), n = Math.sin(yaw + 1.571);
+    const M = MIXES[TOWN.basketMix ?? Math.floor(hash(Math.floor(x / 90), Math.floor(z / 90)) * 5.99)], P = PLANT[PETUNIA], c = Math.cos(yaw + 1.571), n = Math.sin(yaw + 1.571);
     for (const e of [-1, 1]) baskets.push(SHEET, PETUNIA, x + n * 0.42 * e, y + 2.75, z + c * 0.42 * e, hash(x, z, e + 3) * 6.283, P[0] * 0.95, P[1] * 0.95, leaf(P[3]), M[e < 0 ? 0 : 1]);
   };
   const near = [];

@@ -24,14 +24,28 @@ export const DRIVES = [
   ['Uspenski\'s bell tower stops it', 790, 10112, 797, 10098, { stop: 14 }],
   ['Uspenski\'s west porch stops it', 783.5, 10091, 783.5, 10060, { stop: 20 }],
   ['past Uspenski\'s west porch', 779, 10091, 779, 10060, { over: 1 }],
-  ['over the Market Square to the quay\'s edge', 540.5, 10142, 540.5, 10222, { y: 1.6 }],
+  ['over the Market Square to the quay\'s edge', 544, 10142, 544, 10222, { y: 1.6 }],
   ['a tent on the Market Square stops it', 403.5, 10138, 403.5, 10153, { stop: 13 }],
   ['the Presidential Palace\'s fence stops it', 600, 10134, 600, 10104, { stop: 22 }],
   ['the Old Market Hall stops it', 372, 10323, 396, 10323, { stop: 22 }],
   ['up Parliament\'s great steps', -620, 9559.6, -653, 9568.8, { y: 18.66 }],
   ['Parliament\'s columns stop it', -620, 9559.6, -668, 9572.9, { stop: 42 }],
   ['Kallio church stops it', 268, 8344, 268, 8300, { stop: 40 }],
-  ['round the station\'s west end', -290, 9820, -290, 9640, { over: 1 }],
+  ['round the station\'s west end', -277, 9800, -277, 9690, { over: 1 }],
+  ['down the garage ramp on Elielinaukio', -316.9, 9801, -316.9, 9772, { y: 2.78 }],
+  ['up the National Theatre\'s steps to a side door', -73.1, 9682, -73.1, 9648, { stop: 28.5 }],
+  ['against the plinth of Kivi\'s statue before it', -77.4, 9690, -77.4, 9655, { stop: 24 }],
+  ['up the office wing\'s steps to the first tower\'s door', -144.6, 9680, -144.6, 9645, { stop: 29 }],
+  ['through the lane between the wing and the theatre', -103.6, 9662, -105.2, 9556, { over: 1 }],
+  ['the casino\'s front stops it', -9, 9684, 12, 9684, { stop: 15 }],
+  ['the brick house closing Kaivokatu stops it', 16, 9792, 16, 9816, { stop: 12 }],
+  ['the tram stop\'s glass railing before the station stops it', -245, 9814, -245, 9834, { stop: 13 }],
+  ['Vltava stops it', -311, 9746, -311, 9712, { stop: 30 }],
+  ['Sokos stops it', -334, 9800, -384, 9800, { stop: 35 }],
+  ['City-Center stops it', -222, 9844, -222, 9880, { stop: 30 }],
+  ['the Ateneum stops it', -60, 9836, -60, 9866, { stop: 20 }],
+  ['up the Ateneum\'s steps', -74.3, 9838, -74.3, 9849.2, { over: 1 }],
+  ['the Ateneum\'s doors stop it', -74.3, 9838, -74.3, 9862, { stop: 16 }],
   ['into the Olympic Stadium beside its tower', -1030, 8046, -985, 8024, { y: 10.14 }],
   ['over the stadium\'s pitch', -952, 7930, -944, 7990, { y: 10.14 }],
   ['the stadium\'s first row stops it', -940, 7960, -890, 7960, { stop: 40 }],
@@ -65,7 +79,7 @@ export const DRIVES = [
 const only = arg('only', '');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 400, height: 225 } })).newPage(), errors = [];
-p.on('pageerror', (e) => errors.push(e.message));
+p.on('pageerror', (e) => { errors.push(e.message); console.log('error', String(e.stack).split('\n').slice(0, 5).join(' ')); });
 await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=helsinki&fin=1&gfx=low`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 let bad = 0;
@@ -79,7 +93,7 @@ for (const [name, x, z, tx, tz, want] of DRIVES.filter((d) => d[0].includes(only
     g.sim(0.8, {});
     let far = 0, roll = 0;
     for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); }
-    return { l: +l.toFixed(1), far: +far.toFixed(1), y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2) };
+    return { l: +l.toFixed(1), far: +far.toFixed(1), at: [+c.x.toFixed(1), +c.z.toFixed(1)], y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2) };
   }, [x, z, tx, tz, want.at]);
   const there = r.far > r.l - 0.5;
   say(want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);

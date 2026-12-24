@@ -38,6 +38,15 @@ export const MEETS = !HEL_PREVIEW ? [] : [
   // St1 Ruskeasanta on Tuusulantie and Neste by Ring III: the bays along the forecourt
   ['sr', row(3420.6, -5430.5, 3424.4, -5405, 2.75, -E - 0.14, ['m3 black', 'w201 silver', '', 'gt3rs shark', 'f31 white', '', 'm3 bmwred', 'passat grey'])],
   ['nk', row(3246.4, -3241, 3245.6, -3192, 2.7, -E, ['passat white', '', 'm3 silver', 'w201 black', 'm3 white', '', 'audi200 silver', 'rav4 grey', '', 'f31 cyan', 'mazda6 white', '', 'gt3rs guards', 'mazda6 black', '', 'passat silver', 'rav4 white', 'passat blue'])],
+  // the taxi ranks on Elielinaukio and before the station's front (24 Dec 2026: "some more details around houses etc near helsinki train station"),
+  // where they stand in the city's air photo; the third word: a lamp on the roof (src/world/parked.js)
+  ['tx', [
+    ...row(-308.7, 9765.2, -308.7, 9793, 5.6, N, ['passat black', 'merce white', '', 'mercglc black', '']),
+    ...row(-305.1, 9764.8, -305.1, 9798, 5.75, N, ['merce black', 'mercglc grey', 'passat black', '', '', '']),
+    ...row(-301.6, 9764.2, -301.6, 9798, 5.75, N, ['bz4x white', 'merce black', 'passat silver', 'mercglc white', 'rav4 white', 'merce grey']),
+    ...row(-297.2, 9760, -297.2, 9800.4, 5.75, N, ['merce black', 'passat black', 'bz4x white', 'merce blue', 'mercglc silver', 'rav4 grey', 'modely red']),
+  ], true],
+  ['tf', [[-257.4, 9811.4, -0.74, 'merce', 'white'], [-252.9, 9811.6, -0.72, 'rav4', 'silver'], [-246.7, 9811.3, -0.76, 'passat', 'black'], [-241.2, 9811, -0.73, 'mercglc', 'white'], [-237.3, 9811.3, -0.75, 'merce', 'grey']], true],
   // the Senate Square: a few of the parade's old ones before the University
   ['sn', row(324.5, 9930, 324.5, 9968, 5.2, E, ['w201 silver', 'audi200 silver', 'w201 black', '', 'w201 bmwred', 'w201 white'])],
 ];

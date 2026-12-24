@@ -118,7 +118,7 @@ const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
 // scene: where the copies stand; plain(kind) the parts of props.js of a kind, [{ pos, nor, col }]; live: its squares
 // plainOnly(x, z): where they stay plain (Tallinn's Pirita-Kose lap)
 export function createStreetForms(scene, { phone = false, shadows = true, plain, live, meta, kindOf, plainOnly = null }) {
-  let units = null, stale = true, busy = false, lx = 1e9, lz = 1e9, fills = 0;
+  let units = null, stale = true, busy = false, lx = 1e9, lz = 1e9, fills = 0, free = 0;     // (free: m the car may go from (lx, lz) before a thing comes or goes)
   const kits = {}, mats = {}, group = new THREE.Group();
   let fine = new Set(), next = new Set();
   group.name = 'street furniture';
@@ -177,23 +177,35 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
     at.needsUpdate = true;
   }
 
+  // (a square's things: those within reach on their kinds' lists, and how far the car may go before one of them comes into reach or
+  // leaves it, `gap`. A plain function, its square's thousands gone over in one go of some 0.1 ms)
+  let gap = 0;
+  function within(rec, cx, cz) {
+    const l = rec.entries;
+    for (let i = 0; i < l.length; i++) {
+      const e = l[i];
+      if (e.gone) continue;
+      const kit = kits[units.byKind[kindOf(e.kind)]];
+      if (!kit) continue;
+      const x = e.x - cx, z = e.z - cz, d = Math.sqrt(x * x + z * z), off = d - kit.reach;
+      if (off > gap || (plainOnly && plainOnly(e.x, e.z))) continue;
+      if (Math.abs(off) < gap) gap = Math.abs(off);
+      if (off < 0) { e.near = d; e.rec = rec; kit.list.push(e); }      // (`near` for the sort alone)
+    }
+  }
   function* fill(cx, cz) {
     const S = meta.size, G0 = meta.grid0, far = phone ? 42 : 80;
     for (const n in kits) kits[n].list.length = 0;
+    gap = 200;
     for (const [key, rec] of live) {
       const [sx, sz] = key.split('_').map(Number), x0 = G0 + sx * S, z0 = G0 + sz * S;
-      if (cx < x0 - far || cx > x0 + S + far || cz < z0 - far || cz > z0 + S + far) continue;
-      for (let i = 0; i < rec.entries.length; i++) {
-        const e = rec.entries[i];
-        if ((i & 255) === 255 && jobs.late()) yield;
-        if (e.gone) continue;
-        const kit = kits[units.byKind[kindOf(e.kind)]];
-        if (!kit) continue;
-        const d = (e.x - cx) ** 2 + (e.z - cz) ** 2;
-        if (d < kit.reach ** 2 && !(plainOnly && plainOnly(e.x, e.z))) { e.near = d; e.rec = rec; kit.list.push(e); }
-      }
+      const out = Math.max(x0 - cx, cx - x0 - S, z0 - cz, cz - z0 - S);      // (m to the square, negative inside)
+      if (out > far) { gap = Math.min(gap, out - far); continue; }
+      within(rec, cx, cz);
+      if (jobs.late()) yield;
     }
-    for (const n in kits) if (kits[n].list.length > kits[n].cap) { kits[n].list.sort((a, b) => a.near - b.near); kits[n].list.length = kits[n].cap; }
+    let to = gap;
+    for (const n in kits) if (kits[n].list.length > kits[n].cap) { kits[n].list.sort((a, b) => a.near - b.near); kits[n].list.length = kits[n].cap; to = 0; }
     if (jobs.late(2)) yield;
     // (all of it at once: a thing changes its shape in one frame, never gone and never twice)
     next.clear();
@@ -213,7 +225,7 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
     }
     for (const e of fine) if (!next.has(e)) { e.kit = null; if (!e.gone && live.has(e.rec.key)) sink(e.rec, e, false); }
     [fine, next] = [next, fine];
-    fills++;
+    fills++; free = to;
   }
   function show(kit, n) {
     const { im, look, twin } = kit;
@@ -234,7 +246,8 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
     touched() { stale = true; },
     // each frame
     update(x, z) {
-      if (!units || busy || (!stale && (x - lx) ** 2 + (z - lz) ** 2 < STEP * STEP)) return;
+      // (nothing comes or goes within `free` m: out on a track with no lamp or sign near, a filling now and then, not one each 8 m)
+      if (!units || busy || (!stale && (x - lx) ** 2 + (z - lz) ** 2 < Math.max(STEP, free) ** 2)) return;
       lx = x; lz = z; stale = false; busy = true;
       jobs.add(function* () { try { yield* fill(x, z); } finally { busy = false; } }, 'street furniture near the car');
     },

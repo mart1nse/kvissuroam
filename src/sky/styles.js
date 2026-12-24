@@ -111,17 +111,20 @@ export const STYLES = [
     great: [0, 0, 0, 1, 0.5, 0, 1, 0, 0.34],
     fxB: [0, 0, 1], hazeA: [0.80, 0.78, 0.71], hazeS: [0.93, 0.76, 0.61], warm: [0.93, 0.80, 0.64], rose: [0.94, 0.88, 0.76],
     sun: [1.0, 0.88, 0.74], hemi: [0.88, 0.90, 0.92], ground: [0.62, 0.57, 0.50], air: [0.8, 0.6, 0.5] },
-  // night: northern lights, stars and a great moon where the sun stood
+  // night: northern lights, stars and a great moon where the sun stood. (More of the long thin clouds than at first, the cirrus' streaks
+  // and mares' tails, and fewer heaps: Martin, 24 Dec 2026, "move the balance of cloud types a bit more to the length thin stuff. but just a little".
+  // And lighter, he the same day: "make the scene a touch lighter, with still keeping the vibe and northenr ligths": the moon and the sky's
+  // light about two and a half times as strong, the haze and the lower sky lifted with them, the northern lights as they were)
   { name: 'AURORA',
-    zen: [0.016, 0.030, 0.085], midA: [0.028, 0.080, 0.155], midS: [0.045, 0.110, 0.190], lowA: [0.050, 0.150, 0.220], lowS: [0.105, 0.215, 0.300],
-    horA: [0.085, 0.215, 0.265], horS: [0.200, 0.320, 0.390], glow: [0.26, 0.36, 0.50],
-    ciA: [0.12, 0.24, 0.32], ciS: [0.40, 0.52, 0.64], ciG: [0.20, 0.24, 0.28],
-    acSun: [0.20, 0.30, 0.42], acA: [0.014, 0.060, 0.075], acS: [0.06, 0.12, 0.17], acB: [0.002, 0.004, 0.009],
+    zen: [0.024, 0.045, 0.128], midA: [0.048, 0.136, 0.264], midS: [0.076, 0.187, 0.323], lowA: [0.085, 0.255, 0.374], lowS: [0.178, 0.365, 0.510],
+    horA: [0.145, 0.365, 0.451], horS: [0.340, 0.544, 0.663], glow: [0.26, 0.36, 0.50],
+    ciA: [0.15, 0.29, 0.38], ciS: [0.40, 0.52, 0.64], ciG: [0.20, 0.24, 0.28],
+    acSun: [0.300, 0.450, 0.630], acA: [0.021, 0.090, 0.112], acS: [0.090, 0.180, 0.255], acB: [0.002, 0.004, 0.009],
     discL: [0.68, 0.73, 0.79], discH: [0.78, 0.79, 0.76], halo: [0.38, 0.52, 0.72], under: [0.05, 0.10, 0.15],
-    cSun: [0.36, 0.50, 0.68], cOver: [0.010, 0.060, 0.062], cSide: [0.010, 0.020, 0.034], cBase: [0.002, 0.005, 0.010],
-    great: [0.5, 0, 0.5, 0, 0, 0, 0, 0, 0.6],
-    fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.55, 0.7], hazeA: [0.19, 0.33, 0.40], hazeS: [0.32, 0.44, 0.54], warm: [0.27, 0.40, 0.48], rose: [0.70, 0.98, 1.05],
-    sun: [0.66, 0.80, 1.0], sunK: 0.42, hemi: [0.50, 0.78, 0.86], ground: [0.24, 0.32, 0.40], hemiK: 0.42, air: [0.20, 0.36, 0.72] },
+    cSun: [0.540, 0.750, 1.020], cOver: [0.015, 0.090, 0.093], cSide: [0.015, 0.030, 0.051], cBase: [0.002, 0.005, 0.010],
+    great: [0.5, 0, 0.5, 0, 0, 0, 0.5, 0, 0.45],
+    fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.42, 1], hazeA: [0.34, 0.505, 0.585], hazeS: [0.50, 0.635, 0.725], warm: [0.42, 0.58, 0.66], rose: [0.70, 0.98, 1.05],
+    sun: [0.66, 0.80, 1.0], sunK: 1.05, hemi: [0.50, 0.78, 0.86], ground: [0.24, 0.32, 0.40], hemiK: 1.5, air: [0.20, 0.36, 0.72] },
 ];
 
 // what the programs read (a typed list: three.js hands it to the card as it stands, and every material shares the one)

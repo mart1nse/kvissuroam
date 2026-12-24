@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { fadeInto } from '../reflect.js';
 import { buildCarModel, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker, carWorkerWorks } from '../cars/models/index.js';
 import { takeParts, takePartsSteps, mergeNear, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
+import { PARKED_OPTS as OPTS, PHONE_TRIS, PHONE_LOW, farName, unpackFar } from './parkedfar.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { flying } from '../flying.js';
@@ -19,7 +20,7 @@ import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
 import { PARKING, rnd } from '../race/landmarks.js';
 import { still, stir } from '../still.js';
-import { TALLINN, PARNU, RAPLA, HML, HEL } from '../city.js';
+import { CITY, TALLINN, PARNU, RAPLA, HML, HEL } from '../city.js';
 import { parts } from '../cities/parts.js';
 import { onTopOf } from '../cars/tops.js';
 
@@ -45,7 +46,7 @@ const AUDIS = [[9, 'lilac'], [37, 'silver'], [61, 'black']];
 // at Kaubamaja, the cross street north of the spawn, two in the river car park, Vallikraavi. (More stand
 // outside Elva 35b and at the Coop in Kvissentali, see elva.js and coop.js.)
 const KIAS = [14, 46, 70, 104, 117];
-const OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false }, w201: { scan: false }, gt3rs: { scan: false } };   // (the 190E's and the GT3 RS's scanned bodies: players' cars only, parked ones keep the modelled body, which takes any colour)
+// (their options, OPTS: parkedfar.js. The 190E's and the GT3 RS's scanned bodies: players' cars only, parked ones keep the modelled body, which takes any colour)
 // models with a scanned body (a GLB): a parked one wears it on a desktop and the lighter drawn body on a phone;
 // TINT: the scan's paint is plain white in its picture, so it can be given any colour
 const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };
@@ -113,7 +114,7 @@ function allSpots() {
   if (RAPLA) return [];
   if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
     const out = dealt(parts.helsinki.STREET_CARS, TLN_MODELS);
-    for (const [k, list] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint }));
+    for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, taxi }));
     return out;
   }
   if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
@@ -163,6 +164,7 @@ function lodMaterial(name, own = null) {
   return m;
 }
 
+const FAR_FILES = typeof location === 'undefined' || !/[?&]parkedfiles=0/.test(location.search);
 const templates = new Map();
 // scan: wear the scanned body where the model has one (then the answer is a promise: the body has to load)
 function buildTemplate(id, scan = false) {
@@ -230,21 +232,47 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
   return withMaterials(T);
 }
 function letArrayGo() { this.array = null; }
-// A model that came from the worker (src/world/parkedbake.js): everything is made already
-function workerTemplate(id, d) {
-  const u = unpackParked(d);
+// how high a car's roof is where a taxi's lamp stands, off the triangles there (its highest point is an aerial or a rail): read as the model is
+// made, whose points go once they are on the graphics card
+function roofOf(geo) {
+  const p = geo.attributes.position, I = geo.index, n = I ? I.count : p.count;
+  let y = 0;
+  for (let k = 0; k < n; k += 3) {
+    const a = I ? I.getX(k) : k, b = I ? I.getX(k + 1) : k + 1, c = I ? I.getX(k + 2) : k + 2;
+    const ax = p.getX(a), az = p.getZ(a) - LAMP_Z, bx = p.getX(b), bz = p.getZ(b) - LAMP_Z, cx = p.getX(c), cz = p.getZ(c) - LAMP_Z;
+    const u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, d = u + v + w;
+    if (d === 0 || u / d < 0 || v / d < 0 || w / d < 0) continue;
+    y = Math.max(y, (p.getY(a) * u + p.getY(b) * v + p.getY(c) * w) / d);
+  }
+  return y;
+}
+const LAMP_Z = 0.1;
+// (the models' arrays are let go once the graphics card has them: nothing reads them after that)
+const onceSent = (...geos) => { for (const g of new Set(geos)) for (const a of [...Object.values(g.attributes), g.index]) a?.onUpload(letArrayGo); };
+// A kind by its far forms alone: a phone's come as a file (src/world/parkedfar.js), the near one is asked for when one of its cars is near
+function farTemplate(id, u) {
   const T = {
-    id, lod: u.lod, low: u.low, parts: null, near: u.near, nearMats: u.nearMats, paintAt: u.paintAt, paints: new Map(),
+    id, lod: u.lod, low: u.low, parts: null, near: null, nearMats: null, paintAt: -1, paints: new Map(),
     hl: u.size.length / 2, hw: u.size.width / 2, ht: u.size.height || 1.45, wb: u.wheelbase, tr: u.track,
     mass: MASS[id] || CARS[id]?.mass || 1500,
     ownPaint: u.own ? { color: new THREE.Color().fromArray(u.own.color), roughness: u.own.roughness, metalness: u.own.metalness } : { color: new THREE.Color(0xffffff), roughness: 0.4, metalness: 0.3 },
-    paintMat: u.paintAt >= 0 ? u.nearMats[u.paintAt] : undefined, tinted: u.tinted,
+    paintMat: undefined, tinted: false,
   };
   T.needNear = () => {};
-  // (the models' arrays are let go once the graphics card has them: nothing reads them after that)
-  for (const g of new Set([u.near, u.lod, u.low])) for (const a of [...Object.values(g.attributes), g.index]) a?.onUpload(letArrayGo);
-  keepPacked(T);
+  if (parts.helsinki) T.roof = roofOf(u.lod);
+  onceSent(u.lod, u.low);
   return withMaterials(T);
+}
+function fillNear(T, u) {
+  Object.assign(T, { near: u.near, nearMats: u.nearMats, paintAt: u.paintAt, paintMat: u.paintAt >= 0 ? u.nearMats[u.paintAt] : undefined, tinted: u.tinted });
+  onceSent(u.near);
+  keepPacked(T);
+  return T;
+}
+// A model that came from the worker (src/world/parkedbake.js): everything is made already
+function workerTemplate(id, d) {
+  const u = unpackParked(d);
+  return fillNear(farTemplate(id, u), u);
 }
 // A model from the worker brings its bigger pictures packed, as PNG files of a few dozen kB. Sent as pixels
 // they are 2 to 3 MB a model (the bus 8), and every model's pixels stayed in memory for good, on the card
@@ -357,9 +385,9 @@ export function createParked(scene, world, opts = {}) {
   const track = createTrack();
   const touch = !!opts.touch;
   const VIEW = touch ? 240 : 520;                      // drawn within this distance of the camera
-  const tris = touch ? 3200 : 6000;                    // triangles of the far version
-  const tune = { near: touch ? 26 : 45, nearMax: touch ? 3 : 10 };   // full models: how close, and how many at once
-  const LOW = touch ? 55 : 110, lowTris = touch ? 450 : 700;        // beyond this the very far version, of so many triangles
+  const tris = touch ? PHONE_TRIS : 6000;              // triangles of the far version
+  const tune = { near: touch ? 26 : 45, nearMax: opts.plain ? 0 : touch ? 3 : 10 };   // full models: how close, and how many at once (plain: none, src/early.js)
+  const LOW = touch ? 55 : 110, lowTris = touch ? PHONE_LOW : 700;  // beyond this the very far version, of so many triangles
   const spots = allSpots(), bodies = [];
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { /* none */ }
@@ -373,6 +401,7 @@ export function createParked(scene, world, opts = {}) {
   // On a phone no model is built before DRIVE nor in the seconds after it or after a map jump (hold): a
   // build throws away 100-250 MB, and builds running into DRIVE and its first frames behind the car are
   // what made an iPhone 13 reload the page 1-2 s after DRIVE (20 Nov). The cars stand there from then on.
+  // (since 24 Dec 2026 a phone's far forms are files and stand there at once: what waits is the whole car, for a kind near the player)
   const queue = [];
   let building = false, holdUntil = touch ? Infinity : 0, quick = false;   // (quick: DRIVE's bar is up, see release)
   const gap = touch ? 1200 : 150;
@@ -380,10 +409,25 @@ export function createParked(scene, world, opts = {}) {
   function want(id) {
     if (templates.has(id)) return templates.get(id);
     templates.set(id, null);
-    queue.push(id);
-    pump();
+    const file = touch && FAR_FILES && farName(id, CITY), build = () => { queue.push(id); pump(); };
+    if (!file) { build(); return null; }
+    fetch(`${import.meta.env.BASE_URL}data/parked/${file}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))))
+      .then((buf) => jobs.add(() => {
+        try {
+          const T = farTemplate(id, unpackFar(buf));
+          // (asked each time one of its cars is within reach and its near form is not there: showNear)
+          T.awake = () => { if (!T.asked && !past) { T.asked = true; build(); } return false; };
+          templates.set(id, T);
+        } catch (e) { console.warn('parked file', id, e); build(); }
+      }, 'parked')).catch((e) => { console.warn('parked file', id, e); build(); });
     return null;
   }
+  // is one of this kind's cars still near enough to be drawn whole? (at speed the row is long past when its turn comes)
+  const someNear = (T) => bodies.some((b) => b.T === T && b.d < tune.near * 1.6);
+  // (an older iPhone, `calm`: no kind is built whole while the player drives past faster than that, m/s: at speed nobody tells them apart, and
+  // each build is some 100 MB for a second or two)
+  const CALM = opts.calm || Infinity;
+  let past = false;
   function pump() {
     if (building || !queue.length) return;
     building = true;
@@ -393,6 +437,8 @@ export function createParked(scene, world, opts = {}) {
       const id = queue.shift();
       const next = () => { building = false; pump(); };
       const fail = (e) => { console.warn('parked', id, e); templates.set(id, false); next(); };
+      const far = templates.get(id);                 // (its far forms came as a file)
+      if (far && (past || !someNear(far))) { far.asked = false; next(); return; }
       // the far versions, a step a frame (src/jobs.js)
       const bake = (T) => setTimeout(() => jobs.add(function* () {
         let st;
@@ -400,7 +446,7 @@ export function createParked(scene, world, opts = {}) {
         const finish = (idx) => jobs.add(function* () {
           try {
             if (!idx) { yield 'frame'; idx = thin(st.index, st.vp, st.target); yield; }
-            T.lod = bakeLodBack(st, idx); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
+            T.lod = bakeLodBack(st, idx); if (parts.helsinki) T.roof = roofOf(T.lod); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
           } catch (e) { fail(e); return; }
           next();
         }, 'parked');
@@ -435,7 +481,13 @@ export function createParked(scene, world, opts = {}) {
         return;
       }
       // everything else is built in the worker and arrives finished (src/world/parkedbake.js)
-      buildParkedInWorker(id, SCANNED[id] ? { ...OPTS[id], scan: false } : OPTS[id], { tint: false, tris, lowTris, pack: true }).then((d) => {
+      buildParkedInWorker(id, SCANNED[id] ? { ...OPTS[id], scan: false } : OPTS[id], { tint: false, tris: far ? 0 : tris, lowTris, pack: true }).then((d) => {
+        if (far) {
+          // (none came: asked for again when one of them is near, three times in all, and never built on a phone's page)
+          if (d) { try { fillNear(far, unpackParked(d)); } catch (e) { console.warn('parked near', id, e); } }
+          else if ((tries[id] = (tries[id] || 0) + 1) < 3) { far.asked = false; hold(7); }
+          next(); return;
+        }
         // (a phone whose worker has worked builds none on the page, which has no room for it: asked for again when that one is, three
         // times in all)
         if (!d && touch && carWorkerWorks()) {
@@ -469,6 +521,25 @@ export function createParked(scene, world, opts = {}) {
     stir(b.g);
   }
 
+  // a taxi's yellow lamp on its roof: one shape and one small picture for all of them, seen near only; it goes with the car when that is shoved
+  let lamp = null;
+  function taxiSign(T) {
+    if (!lamp) {
+      const cv = document.createElement('canvas'), g = cv.getContext('2d');
+      cv.width = 128; cv.height = 32;
+      g.fillStyle = '#ffd24a'; g.fillRect(0, 0, 128, 32);
+      g.fillStyle = '#2b2622'; g.font = '700 27px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXI', 64, 18);
+      const map = new THREE.CanvasTexture(cv), shape = new THREE.BoxGeometry(0.56, 0.17, 0.2), uv = shape.attributes.uv;
+      map.colorSpace = THREE.SRGBColorSpace;
+      for (let i = 0; i < 16; i++) uv.setXY(i, 0.02, 0.5);            // (the letters are on its front and its back alone)
+      lamp = { shape, skin: new THREE.MeshBasicMaterial({ map }) };
+    }
+    const m = new THREE.Mesh(lamp.shape, lamp.skin);
+    m.position.set(0, T.roof + 0.07, LAMP_Z);
+    m.userData.within = 90;
+    return m;
+  }
+
   function spawn(s, T) {
     s.done = true;
     if (s.row) {
@@ -488,6 +559,7 @@ export function createParked(scene, world, opts = {}) {
     b.far.castShadow = !!opts.shadows; b.far.receiveShadow = true;
     b.far.renderOrder = s.order || 0;               // (a car in an Audru pit garage is drawn before the hole in its wall: audrupaddock.js)
     b.g.add(b.far);
+    if (s.taxi) b.g.add(taxiSign(T));
     setPose(b);
     group.add(b.g);
     bodies.push(b);
@@ -633,6 +705,7 @@ export function createParked(scene, world, opts = {}) {
     // (nor on a flight: a jump off the ERM's roof goes over half the city at 100 m/s, every kind of car along its way was built
     // under it, and each build is some 100 MB for a second)
     if (touch && flying(car)) hold(1);
+    past = car.vx * car.vx + car.vy * car.vy > CALM * CALM;
     // ---- stand cars where the ground has loaded, nearest models first
     if ((scanIn -= dt) <= 0) {
       scanIn = 0.4;
@@ -673,7 +746,8 @@ export function createParked(scene, world, opts = {}) {
         b.d = d;
         const low = d > LOW * (b.isLow ? 0.9 : 1);
         if (low !== b.isLow) { b.isLow = low; b.far.geometry = low ? b.T.low : b.T.lod; }
-        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : 1)) order.push(b); else showNear(b, false);
+        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
+        else showNear(b, false);
       }
       order.sort((a, b) => a.d - b.d);
       order.forEach((b, i) => showNear(b, i < tune.nearMax));

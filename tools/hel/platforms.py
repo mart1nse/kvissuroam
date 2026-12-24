@@ -287,6 +287,9 @@ def stock(N, platforms, rnd):
     return cars
 
 
+HAND = [(-231.5, 9829.2, -1), (-257.0, 9832.8, 1)]                     # (always a tram here, its nose to the west (-1) or the east: the two sides of the Central Station's stop)
+
+
 def trams(N, O, rnd):
     """At stops whose track no car drives on (its middle further from every street's line than half that street's lanes): one stop in two."""
     cars = []
@@ -301,6 +304,17 @@ def trams(N, O, rnd):
     L = [(i, q) for i, q in enumerate(N.K) if q[0] >= 4]
     tree = shapely.STRtree([q[2] for _, q in L])
     out, taken, free = [], [], 0
+    for x, z, nose in HAND:
+        kind, _, h, _, _ = min(L, key=lambda q: q[1][2].distance(Point(x, z)))[1]
+        q = h.project(Point(x, z))
+        E = np.linspace(-13.5, 13.5, 10)
+        g = [h.interpolate(q + e) for e in (-13.5, 0, 13.5)]
+        y = N.y([(e.x, e.y) for e in (h.interpolate(q + e) for e in E)])
+        i, j = np.triu_indices(10, 1)
+        k = float(np.median((y[j] - y[i]) / (E[j] - E[i])))                            # (a hole of the terrain model under one end tips no tram)
+        a, back = math.atan2(g[2].y - g[0].y, g[2].x - g[0].x), (g[2].x - g[0].x) * nose < 0
+        out.append([round(g[1].x * 10), round(g[1].y * 10), round(float(np.median(y - k * E)) * 100) + 2, round(a * 1000) + (3142 if back else 0), 2, round(k * (-1000 if back else 1000))])
+        taken.append(LineString(g))
     for x, z, t in O['n']:
         if t.get('railway') != 'tram_stop':
             continue

@@ -16,10 +16,11 @@ const CELL = 160, STEP = 4, GAUGE = 0.76, HALF = 1.8;         // (a rail's middl
 const HEAD = 0.17, WIRE = 5.6, HUNG = 7.05;                   // (a rail's top, the contact wire and the one that carries it over the ground)
 const PAINTS = [[0x77706c, 0x5d6a70, 0x8a5a4a], [0xc9c5be, 0x9fb0a6, 0xb9a98c], [0x7f6257, 0x5f6b74, 0x8a7a5c]];       // (a tank's, a hopper's, an open wagon's)
 const WAGONS = ['cistern', 'hopper', 'gondola', 'endcar', 'middlecar'], LONG = [6.1, 7.4, 7.05, 10.2, 8.9];      // (the last two: the electric train at the platform)
+const TRAIN = 3, NUMBERS = ['n1401', 'n1404'];               // (its cars are drawn one by one: tools/tapa/blender/elron.py)
 
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 210 : 340, FAR = NEAR + 120;
-  let R = null, asked = false, tex = null, models = null, last = '', _bed = null, _wire = null;
+  let R = null, asked = false, tex = null, models = null, train = null, last = '', _bed = null, _wire = null;
   const yards = YARDS ? createYards(scene, world, { phone, shadows }) : null;          // (what is parked on the big yards south of the town)
   const cells = new Map();                                       // 'i_j' -> { runs, masts, wires, wagons, bars, group, built }
   const cell = (x, z) => {
@@ -60,7 +61,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
       for (const o of M.hi === null ? [M.lo] : [M.lo, M.hi]) solids.push({ x: M.x + nx * o, z: M.z + nz * o, yaw: -M.w, hx: 0.22, hz: 0.22 });
     }
     for (const [x, z, a, b] of d.c) cell((x + a / 2) / 10, (z + b / 2) / 10).wires.push([x / 10, z / 10, (x + a) / 10, (z + b) / 10]);
-    for (const [x, z, w, k] of d.w) { cell(x / 10, z / 10).wagons[k].push([x / 10, z / 10, w / 1000]); solids.push({ x: x / 10, z: z / 10, yaw: -w / 1000, hx: LONG[k], hz: 1.55 }); }
+    let cars = 0;                                                // (a train is four cars, one after another in the list)
+    for (const [x, z, w, k] of d.w) { cell(x / 10, z / 10).wagons[k].push([x / 10, z / 10, w / 1000, k >= TRAIN ? cars++ >> 2 : 0]); solids.push({ x: x / 10, z: z / 10, yaw: -w / 1000, hx: LONG[k], hz: 1.55 }); }
     for (const [x, z, w] of d.b) { cell(x / 10, z / 10).bars.push([x / 10, z / 10, w / 1000]); solids.push({ x: x / 10, z: z / 10, yaw: -w / 1000, hx: 0.3, hz: 0.45 }); }
     world.addSolids(solids);
   }
@@ -134,7 +136,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     }
     if (models) {
       WAGONS.forEach((name, k) => {
-        if (!c.wagons[k].length) return;
+        if (!c.wagons[k].length || k >= TRAIN) return;
         const list = c.wagons[k].map(([x, z, w], i) => [x, world.heightAt(x, z) + HEAD, z, -w, new THREE.Color(PAINTS[k] ? PAINTS[k][(Math.abs(Math.round(x * 0.37 + z)) + (i % 5 === 3)) % 3] : 0xffffff)]);
         const near = phone ? 30 : 60, fine = bakedCopies(models[name], list, { shadows, within: near, name }), far = bakedCopies(models[`${name}far`], list, { shadows, beyond: near, within: NEAR, name });
         for (const im of far) im.boundingSphere = fine[0].boundingSphere.clone();              // (one ball for both, so one of the two is always drawn)
@@ -142,8 +144,25 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
       });
       if (c.bars.length) for (const im of bakedCopies(models.barrier, c.bars.map(([x, z, w]) => [x, world.heightAt(x, z), z, -w]), { shadows, within: 220, name: 'half barrier' })) group.add(im);
     }
+    if (c.wagons[TRAIN].length || c.wagons[TRAIN + 1].length) yield* platform(c, group);
     scene.add(group);
     c.group = group;
+  }
+
+  // the orange train (Martin, 24 Dec 2026: "perhaps some more detail on the elron tapa train"): each car by itself, so that only the one or two the
+  // camera stands by are the fine ones; the simple form is what casts the shadow, near too
+  function* platform(c, group) {
+    if (!train) train = yield* bakedModels('tapa-train');
+    if (!train) return;
+    const near = phone ? 18 : 42;
+    for (const k of [TRAIN, TRAIN + 1]) for (const [x, z, w, n] of c.wagons[k]) {
+      const at = [[x, world.heightAt(x, z) + HEAD, z, -w]], name = WAGONS[k];
+      const fine = [...bakedCopies(train[name], at, { within: near, name }), ...(k === TRAIN ? bakedCopies(train[NUMBERS[n % 2]], at, { within: near, name }) : [])];
+      const far = bakedCopies(train[`${name}far`], at, { shadows, beyond: near, within: NEAR, name });
+      for (const im of far) im.userData.casts = true;
+      for (const im of [...fine, ...far]) { im.boundingSphere = fine[0].boundingSphere.clone(); group.add(im); }
+      yield;
+    }
   }
 
   function put(m, x, z, within) { m.position.set(x, 0, z); m.userData.within = within; m.userData.ahead = true; m.name = 'tapa rails'; return m; }

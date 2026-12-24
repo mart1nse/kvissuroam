@@ -1,6 +1,7 @@
 """Riga's railway and tram lines with their wires, and the trolleybuses' wires, for src/world/hel/rails.js: public/data/riga/rails.json.
 
     python3 -I tools/riga/rails.py         (some 4 minutes, 1.5 GB; after ground.py, houses0.py, street.py and bake.py; before platforms.py and quays.py)
+    python3 -I tools/riga/rails.py low     (20 s: only the poles and wires under bridges once more, after the bridges have changed)
 
 Helsinki's tool (tools/hel/rails.py: what the file holds is told there) on Riga's own sources. Where a track runs is OpenStreetMap's (c OpenStreetMap
 contributors, ODbL). What a tram's lies in: a street's own surface where it runs in the street (work/street.pkl), else grass where the infrared photo is
@@ -26,6 +27,7 @@ import common as C  # noqa: E402
 import ground  # noqa: E402
 import osm  # noqa: E402
 import photo  # noqa: E402
+import under  # noqa: E402
 
 R = C.hel('rails')
 SLOW = ('yard', 'siding', 'spur')
@@ -160,13 +162,14 @@ class Net:
             self.tracks += [(c, wired, g) for g in R.lines(linemerge(unary_union(l)))]
         self.tracks = bent(self.tracks, R.ASPHALT)
         print(len(self.tracks), 'tracks', {c: round(sum(g.length for k, _, g in self.tracks if k == c) / 1000, 1) for c in (1, 2, 4)}, 'km')
-        self.decks = pickle.load(open(os.path.join(C.SRC, 'work', 'net.pkl'), 'rb'))['decks']
-        self.deck = shapely.STRtree([LineString(np.asarray(d['pts'])[:, :2]).buffer(float(np.max(d['hw'])), cap_style='flat') for d in self.decks])
+        self.G = ground.Ground(np.load(os.path.join(C.SRC, 'work', 'ground.npy'), mmap_mode='r'))
+        self.under = under.Under(self.G, rails=False)         # (the game's own bridges and dams, as tools/riga/ends.py drew them out: run after it)
+        self.decks = self.under.decks
+        self.deck = shapely.STRtree(self.under.whole())       # (for a pole in a bridge's edge)
         self.crown = self.tops = shapely.Polygon()
         from scipy.spatial import cKDTree
-        self.near = cKDTree(np.concatenate([np.asarray(d['pts'])[:, :2] for d in self.decks]))
-        self.neary = np.concatenate([np.asarray(d['pts'])[:, 2] for d in self.decks])
-        self.G = ground.Ground(np.load(os.path.join(C.SRC, 'work', 'ground.npy'), mmap_mode='r'))
+        self.near = cKDTree(np.concatenate([d.P for d in self.decks]))
+        self.neary = np.concatenate([d.H for d in self.decks])
         self.trolley = trolleys(O, land)
 
     def y(self, p):
@@ -176,9 +179,11 @@ class Net:
 def trolleys(O, land):
     """The middle between a trolleybus's two wires, a line a direction: over the lane beside the kerb."""
     ids = {i for p, t, i in O['w'] if t.get('trolley_wire') == 'yes' and t.get('highway')}
-    by = {}
+    by, high = {}, []
     for r in pickle.load(open(os.path.join(C.SRC, 'work', 'links.pkl'), 'rb')):
         if r['id'] in ids and len(r['pts']) > 1:
+            if r['lvl'] > 0:
+                high.append(LineString(r['pts'][:, :2]))
             by.setdefault((bool(r['one']), round(min(r['w'], 16) / 2) * 2), []).append(LineString(r['pts'][:, :2]))
     out = []
     for (one, w), l in by.items():
@@ -191,6 +196,7 @@ def trolleys(O, land):
                 for h in R.lines(q.intersection(land)):
                     if h.length > 12:
                         out.append(h.simplify(0.05))
+    N.high = shapely.STRtree(high)
     print('trolleybus wires:', len(out), 'lines,', round(sum(h.length for h in out) / 1000, 1), 'km')
     return out
 
@@ -200,7 +206,7 @@ class City:
 
     def __init__(self):
         self.houses = shapely.STRtree([h['g'] for h in R.furniture_houses()])
-        self.decks = shapely.STRtree([LineString(np.asarray(d['pts'])[:, :2]).buffer(float(np.max(d['hw'])) + 0.6, cap_style='flat') for d in N.decks])
+        self.decks = shapely.STRtree([d.g.buffer(0.6) for d in N.decks])
         self.keep = track()
         shapely.prepare(self.keep)
 
@@ -214,12 +220,57 @@ def drawn(sq, key, x0, z0, res, n):
     return drawn_(sq, key, x0, z0, res, n) if os.path.exists(f(0, 0)) else np.zeros((n, n), bool)
 
 
-trams_ = R.trams
+trams_, level_ = R.trams, R.level
+
+
+def tops(N, p, way):
+    """The bridges and dams over a point that run the same way as a wire does there: their heights."""
+    out = []
+    for i in N.under.tree.query(shapely.Point(p), predicate='dwithin', distance=0.6):
+        d = N.under.decks[i]
+        j = min(max(int(np.argmin(np.hypot(*(d.P - p).T))), 1), len(d.P) - 1)
+        a, b = d.P[j - 1], d.P[j]
+        t = (b - a) / max(np.hypot(*(b - a)), 1e-9)
+        if abs(t @ way) > 0.82:
+            out.append(float(np.interp(np.clip((p - a) @ t, 0, np.hypot(*(b - a))), (0, np.hypot(*(b - a))), (d.H[j - 1], d.H[j]))))
+    return out
+
+
+def level(N, k, h, up, B, s):
+    """How high the street under a wire is: on its own bridge or dam (one that runs along it) as high as that is, below somebody else's the ground."""
+    if k < R.ASPHALT or any(a <= s <= b for a, b, *_ in B):
+        return level_(N, k, h, up, B, s)
+    p = np.array(h.interpolate(s).coords[0])
+    g = float(N.y([p])[0])
+    t = [y for y in tops(N, p, R.way(h, s)) if up or y - g < 3.2]        # (a bridge's end, which lies on the street or a little over it)
+    return max(t) if t else level_(N, k, h, up, B, s) if up else g
+
+
+def carried(N, h):
+    """A trolleybus wire's line cut where it goes onto a street's bridge and off it: (line, on a bridge?)."""
+    s = np.r_[np.arange(0, h.length, 2.0), h.length]
+    on = np.array([bool(tops(N, np.array(h.interpolate(v).coords[0]), R.way(h, v))) for v in s])
+    if not on.any():
+        return [(h, False)]
+    high = np.zeros(len(s), bool)
+    high[N.high.query(shapely.line_interpolate_point(h, s), predicate='dwithin', distance=8)[0]] = True
+    out, last = [], 0.0
+    for a, b, v in R.runs(on.astype(int)):
+        if v and high[a:b].any():                         # (OpenStreetMap says this one is up there; a street that runs along below it stays down)
+            lo, hi = max(s[a] - 1, 0.0), min(s[b - 1] + 1, h.length)
+            if lo - last > 1:
+                out.append((R.cut(h, last, lo), False))
+            out.append((R.cut(h, lo, hi), True))
+            last = hi
+    if h.length - last > 1:
+        out.append((R.cut(h, last, h.length), False))
+    return [(g, up) for g, up in out if g.geom_type == 'LineString' and g.length > 1]
 
 
 def wires(N, kept, out):
     """The trams' and the trolleybuses' wires together, so that where both run one wire across the street holds both."""
-    line = [(R.ASPHALT, False, h, False, []) for h in N.trolley]
+    line = [(R.ASPHALT, False, g, up, []) for h in N.trolley for g, up in carried(N, h)]
+    print(sum(q[3] for q in line), 'lengths of the trolleybuses\' wires on bridges,', round(sum(q[2].length for q in line if q[3]) / 1000, 1), 'km')
     trams_(N, kept + line, out)
     T, L = shapely.STRtree(N.trolley), shapely.STRtree([q[2] for q in kept if q[0] >= R.ASPHALT])
     a = np.array(out['s'], float)
@@ -263,12 +314,83 @@ def clear():
     os.replace(f + '.new', f)
 
 
+TOP, SLABS, ROOM, SLOPE = 7.3, 0.7, 0.3, 0.06            # (a pole's top over its street; a bridge's slab; a wire's room under it, and how steeply it goes down to there)
+
+
+def low():
+    """What hangs over a street that goes under a bridge: no pole of its wires stands under the slab or comes up through its edge, and the wires go down
+    to hang under it. Poles of the bridge's own street stay: they stand in its edge. (Only rails.json: `rails.py low` alone after the bridges have changed.)"""
+    from scipy.spatial import cKDTree
+    U = under.Under()
+    f = os.path.join(C.OUT, 'rails.json')
+    d = pickle.load(open(os.path.join(C.SRC, 'work', 'rails.pkl'), 'rb'))[1] if 'low' in sys.argv else json.load(open(f))
+    if 'low' in sys.argv:
+        d['m'] = json.load(open(f))['m']
+
+    def street(x, z, y):
+        """The bridge over a point whose height y is of the street below (its foot nearer to the ground than to the slab), with the slab's underside."""
+        q = U.over(x, z)
+        return None if not q or q[0] - q[1] < 2 or abs(y - q[0]) < abs(y - q[1]) else (q[0] - SLABS, q)
+    gone = set()
+    for i, p in enumerate(d['p']):
+        x, z, y = p[0] / 10, p[1] / 10, p[2] / 100
+        q = street(x, z, y - TOP)
+        if q and y > q[0] - 0.1:
+            gone.add(i)
+    ends = {tuple(d['p'][i][:2]) for i in gone if not d['p'][i][3]}
+    H = [h for h in d['h'] if tuple(h[:2]) not in ends and tuple(h[3:5]) not in ends]
+    # (a pole that held nothing but such a wire goes with it)
+    still = {tuple(h[k:k + 2]) for h in H for k in (0, 3)}
+    lone = {tuple(h[k:k + 2]) for h in d['h'] for k in (0, 3)} - still
+    d['p'] = [p for i, p in enumerate(d['p']) if i not in gone and (p[3] or tuple(p[:2]) not in lone)]
+    n = len(d['h']) - len(H)
+    d['h'] = H
+    caps = []
+    for k in ('s', 'u'):
+        for x, z, y, dx, dz, dy in d[k]:
+            for t in np.linspace(0, 1, max(2, int(math.hypot(dx, dz) / 10) + 1)):
+                px, pz, py = (x + dx * t) / 10, (z + dz * t) / 10, (y + dy * t) / 100
+                q = street(px, pz, py - R.WIRE)
+                if q and py > q[0] - ROOM:
+                    caps.append((px, pz, q[0] - ROOM))
+    if caps:
+        caps = np.array(caps)
+        T = cKDTree(caps[:, :2])
+
+        def at(x, z, y):
+            j = T.query_ball_point((x, z), 30)
+            return min([y, *(caps[j, 2] + SLOPE * np.maximum(np.hypot(caps[j, 0] - x, caps[j, 1] - z) - 1.5, 0))])
+        for k in ('s', 'u'):
+            out = []
+            for w in d[k]:
+                x, z, y, dx, dz, dy = w
+                L = math.hypot(dx, dz) / 10
+                t = np.linspace(0, 1, max(1, math.ceil(L / 5)) + 1)
+                P = np.round(np.c_[x + dx * t, z + dz * t]).astype(int)
+                was = (y + dy * t) / 100
+                now = np.array([was[i] if street(*(P[i] / 10), was[i] - R.WIRE) is None and U.over(*(P[i] / 10)) else at(*(P[i] / 10), was[i]) for i in range(len(t))])
+                if (was - now).max() < 0.02:
+                    out.append(w)
+                    continue
+                v = np.round(now * 100).astype(int)
+                out += [[int(P[i, 0]), int(P[i, 1]), int(v[i]), *(int(q) for q in P[i + 1] - P[i]), int(v[i + 1] - v[i])] for i in range(len(t) - 1) if (P[i + 1] != P[i]).any()]
+            print(k, len(d[k]), '->', len(out), 'lengths of wire')
+            d[k] = out
+    print(len(gone), 'poles under bridges left out,', n, 'wires across the street;', len(caps), 'places where a wire goes lower')
+    json.dump(d, open(f + '.new', 'w'), separators=(',', ':'))
+    os.replace(f + '.new', f)
+
+
 def main():
-    R.Net, R.material, R.trams, R.legs = Net, material, wires, legs
+    if 'low' in sys.argv:
+        return low()
+    R.Net, R.material, R.trams, R.legs, R.level = Net, material, wires, legs, level
+    R.MIDDLE = 99                                         # (Riga's bridges have their poles at the edges, none between the lanes)
     R.HALL = shapely.Polygon()                            # (the Central Station's wires go through: its hall is north of the tracks)
     R.furniture.City, R.furniture.drawn = City, drawn
     R.main()
     clear()
+    low()
 
 
 if __name__ == '__main__':

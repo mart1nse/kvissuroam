@@ -15,7 +15,9 @@ export const PARKED_OPTS = { passat: { scan: false }, audi200: { scan: false }, 
 const KINDS = new Set(['accord', 'audi200', 'bz4x', 'ceedsw', 'cgt', 'crv', 'enyaq', 'f31', 'f40', 'gt3rs', 'impreza', 'm3', 'mazda6', 'merce', 'mercglc',
   'model3', 'modely', 'passat', 'rav4', 'rocket', 'w201', 'bus-tartu', 'bus-tallinn', 'bus-parnu',
   // (the legends of Finnish car culture, src/cars/models/legends)
-  'datsun100a', 'volvo240', 'amazon', 'escort2', 'ae86', 'saab96', 'saab900', 'evo6', 'delta', 'belair', 'mustang', 'e30', 'w123', 'r32', 'kupla', 'lada', 'hiace']);
+  'datsun100a', 'volvo240', 'amazon', 'escort2', 'ae86', 'saab96', 'saab900', 'evo6', 'delta', 'belair', 'mustang', 'e30', 'w123', 'r32', 'kupla', 'lada', 'hiace',
+  // (the old cars made in Riga, and the big saloon of those years: no apostrophe here, tools/bake/parked-lods.mjs reads this list)
+  'raf977', 'raf2203', 'raf2203a', 'volga']);
 export const farKinds = () => [...KINDS];
 // the file's name for a kind on this city's page, null where there is none
 export function farName(id, city) {

@@ -21,8 +21,12 @@ const GROWN = { vansu: 2.8 };          // (a baked file reaches 109 m from its m
 export function riverWorld(world) {
   if (!ON) return;
   planWorld({}, RIVER.plan, world);
+  // (the two pumping stations that stand inside the ends of Akmens tilts: not drawn, public/data/riga/walls.json by `underdecks.py houses`, and nothing to drive into)
+  planWorld({}, { bridges: { free: [[335.4, 600.1, 48.7, 3.9, 2.2], [-40.3, 933.3, 58.8, 4.5, 3.5]], drop: [[486, 330, 594, 341, 606], [372, -47, 926, -34, 940]] } }, world);
   const L = RIVER.sink.map((l) => Float64Array.from(l));
-  world.addClearing({ bushes: true, test: (x, z) => world.deckUnder(x, z, 1e6) !== null });        // (no tree of the map's comes up through a bridge)
+  // (no tree of the map's comes up through a bridge: none stands under one, none so close beside it that its crown would go through the slab)
+  const deck = (x, z) => world.deckUnder(x, z, 1e6) !== null, BY = 3;
+  world.addClearing({ bushes: true, test: (x, z) => deck(x, z) || deck(x + BY, z) || deck(x - BY, z) || deck(x, z + BY) || deck(x, z - BY) });
   world.onSectorGround((s) => { for (let i = 0; i < L.length; i++) sink(s, L[i], world.meta.height); });
 }
 

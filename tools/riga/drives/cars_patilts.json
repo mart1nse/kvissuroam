@@ -1,0 +1,6 @@
+[
+["in from the west plaza, through under the bridge", 1055.6, 2331.5, 1082.2, 2355.8, {"over": 1}],
+["on past the lift and out to the beach", 1079.1, 2356.3, 1095.5, 2372.4, {"over": 1}],
+["the bridge's own pier stops it", 1075.9, 2351.1, 1082.5, 2343.6, {"stop": 10}],
+["the lift stops it", 1080.6, 2353.1, 1087.4, 2359.0, {"stop": 8.5}]
+]

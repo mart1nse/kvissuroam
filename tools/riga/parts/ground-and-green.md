@@ -20,7 +20,7 @@ Five files of `tools/riga`. All of them read what was downloaded (`RIGA_SRC`), s
 
 ## The ground (`cover.py`)
 
-A yard is what the photo shows it is. Grass inside a block is drawn as a lawn with its own edge, so the photo's blue shade between the houses does not
+Inside a real wood (over 1.5 ha) no lawn is drawn: what lies there is the wood's floor, by `driven.png`. A yard is what the photo shows it is. Grass inside a block is drawn as a lawn with its own edge, so the photo's blue shade between the houses does not
 matter there: the game gives a drawn lawn a fresh green of its own. Big yards are tarmac, yards of the Old Town and the centre stone, sand is the
 river's beaches, the playgrounds' and the sports courts', gravel and earth what is bare in the photo and warm in colour (in the centre only when it is
 very warm, a stone square is pale too). Paths in the parks take their exact shape from `street.pkl`. The same lists mend what a wheel feels.
@@ -30,7 +30,7 @@ very warm, a stone square is pale too). Paths in the parks take their exact shap
 The map's flower beds, hedges and shrubberies stand where the map has them, none on paving, a street, a track or in a house. What a fence is made of is
 written for one in eight. The others are picked a garden at a time: boards, pickets and slats round wooden houses, netting and thin bars round newer
 ones, low iron round the lawns of the centre. Where the laser scan shows green along a garden's fence (113 km of it) the fence is a hedge as high as the
-scan has it, and the map's own hedges get their height from it too. The land's kinds, 4 m a cell, say what the game grows by itself near the car: borders in gardens, ferns in
+scan has it, and the map's own hedges get their height from it too. The land's kinds, 4 m a cell, say what the game grows by itself near the car: nothing in the mown parks of the centre (within 2.3 km), borders in gardens, ferns in
 a wood, reeds along wild banks, high grass in a meadow, nothing high in a park.
 
 `driven.png` is the whole city's floor in one small picture, 64 m a pixel: red how much of the grass's litter lies there, green how wild it is (a park's
@@ -52,8 +52,8 @@ After `street.py`: `bake.py` (asks `treekinds.py` itself), then `cover.py`, then
 anew and the game asks for the ground's files only where `beside` is there. `green.py` needs nothing of the bake.
 
     export RIGA_SRC=...
-    python3 -I tools/riga/cover.py          (two processes; one square: cover.py 1_1)
-    python3 -I tools/riga/green.py          (one process; one square: green.py 1_1)
+    python3 -I tools/riga/cover.py          (two processes, 7 to 10 minutes; one square: cover.py 1_1)
+    python3 -I tools/riga/green.py          (one process, about a minute; one square: green.py 1_1)
 
 `LIST=1 green.py 1_1 ...` writes the list and the floor's picture with that part alone in them: for a trial copy only.
 

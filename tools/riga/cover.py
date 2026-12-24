@@ -83,7 +83,8 @@ def square(k):
     q = L.look(sx, sz)
     x0, z0 = q.x0 + land.PAD, q.z0 + land.PAD
     clip = C.box(sx, sz, OVER)
-    off = shapely.union_all([L.decks[i] for i in L.dtree.query(clip, predicate='intersects')] + [shapely.intersection(g, clip.buffer(20)) for g in OFF])
+    # (under a bridge the ground goes on: lawn, earth, a yard; only a dam between its walls has none)
+    off = shapely.union_all([shapely.buffer(d.g, 0.5) for d in L.under.at(clip) if d.wall] + [shapely.intersection(g, clip.buffer(20)) for g in OFF])
     no = L.paint(land.polys(off), q.x0, q.z0, q.n) > 0
     free = ~q.wet & ~no
     hard = q.road > 0
@@ -128,7 +129,7 @@ def square(k):
     if rings:
         shapes.append((OTHER, 0, rings))
     # ---- the paths and yards the streets' own tool has drawn
-    cut = shapely.difference(clip, off)
+    cut = shapely.difference(clip, shapely.union_all([off] + [g for g in L.under.tails() if shapely.intersects(g, clip)]))
     for kind, f in ((FLOOR, lambda s: s['role'] == 'path' and s['mat'] == 'asphalt'),
                     (LOOSE, lambda s: s['role'] in ('path', 'lot', 'drive', 'walk', 'square', 'cycle') and s['mat'] == 'gravel'),
                     (EARTH, lambda s: s['role'] in ('path', 'lot', 'drive', 'walk', 'square', 'cycle') and s['mat'] == 'earth')):

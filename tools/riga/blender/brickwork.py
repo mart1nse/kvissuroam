@@ -5,7 +5,9 @@ turrets, copper helms of eight sides, the dials of a tower clock, a cock of gild
     F = g.wall((0, 16), (38, 16)); g.church(F, 6.0, 2.7, 9.4, 19.4); g.eaves(F); F.done(ends='')
 """
 import functools
+import json
 import math
+import os
 from types import SimpleNamespace
 
 import figurines as men
@@ -13,6 +15,23 @@ from riga import GOLD, IRON, M, dim
 from shapes import skin
 
 PALE, LEAD, MUL, GLASS = 0xddd6c9, 0x959c90, 0xb9b4aa, 0x66788a
+
+
+MET = 1.8          # (what a car is to meet is higher in the plan than it looks: a post that ends under 1.5 m over the ground is driven over, src/world/data.js)
+
+
+@functools.cache
+def laid(sx, sz):
+    """The lamps, benches and posts the city itself has in a square of the map (tools/riga/furniture.py): [(kind, x, z) ...]."""
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public', 'data', 'riga', 'bm', f'{sx}_{sz}.json')
+    L = json.load(open(f)).get('lamps', []) if os.path.exists(f) else []
+    return [(L[i], L[i + 1], L[i + 2]) for i in range(0, len(L) - 4, 5)]
+
+
+def has(x, z, kinds, r):
+    """Whether the city has a thing of these kinds within r metres already: then none is made beside it."""
+    q = lambda v: math.floor((v + 800) / 640)
+    return any(k in kinds and math.hypot(a - x, b - z) < r for i in {q(x - r), q(x + r)} for j in {q(z - r), q(z + r)} for k, a, b in laid(i, j))
 
 
 def small(F): F.k, F.was = F.kf, F.k
@@ -158,12 +177,13 @@ def brickwork(S, t, B=0xb0593c, BP=0xc06c4c, FOOT=4.6, EAVE=22.4):
     def bollards(P, h=0.85, col=0xb5aca2, chain=()):
         """Short stone posts at P [(x, z)...] of the map, iron chains hanging between the pairs of numbers in `chain`."""
         k, f = t.k, t.fine; W = [(*S.uv(p), M.ground(*p)) for p in P]
-        for (u, v, g), p in zip(W, P): k.box('stone', u - 0.15, u + 0.15, v - 0.15, v + 0.15, g - 0.3, g + h, col); k.lathe('stone', u, v, [(0.19, g + h), (0.17, g + h + 0.06), (0.02, g + h + 0.13)], dim(col, 1.05), 8); S.post(*p, 0.2, g + h)
+        for (u, v, g), p in zip(W, P): k.box('stone', u - 0.15, u + 0.15, v - 0.15, v + 0.15, g - 0.3, g + h, col); k.lathe('stone', u, v, [(0.19, g + h), (0.17, g + h + 0.06), (0.02, g + h + 0.13)], dim(col, 1.05), 8); S.post(*p, 0.2, g + max(h, MET))
         for a, b in chain:
             (u0, v0, g0), (u1, v1, g1) = W[a], W[b]; f.tube('metal', [(u0 + (u1 - u0) * e, v0 + (v1 - v0) * e, g0 + (g1 - g0) * e + h - 0.12 - 0.34 * 4 * e * (1 - e)) for e in (0, .17, .33, .5, .67, .83, 1)], 0.022, 0x3a3338, 4)
 
     def lamp(x, z, arms=4, h=4.3, col=0x2e3036):
-        """An iron lamp post of the Old Town: a fluted foot, `arms` lanterns on curled brackets and one on its top, lit."""
+        """An iron lamp post of the Old Town: a fluted foot, `arms` lanterns on curled brackets and one on its top, lit. None where the city has one."""
+        if has(x, z, (0, 9, 41, 43, 66), 6): return
         k, f = t.k, t.fine; u, v = S.uv((x, z)); g = M.ground(x, z); S.post(x, z, 0.16, g + h); S.clear((x - 1.2, z - 1.2), (x + 1.2, z - 1.2), (x + 1.2, z + 1.2), (x - 1.2, z + 1.2))
         k.lathe('paint', u, v, [(0.21, g - 0.1), (0.21, g + 0.18), (0.15, g + 0.26), (0.15, g + 0.75), (0.09, g + 0.95), (0.075, g + 1.1), (0.055, g + h * 0.72), (0.085, g + h * 0.74), (0.045, g + h * 0.77), (0.04, g + h)], col, 8)
         for i in range(arms + 1):
@@ -172,12 +192,13 @@ def brickwork(S, t, B=0xb0593c, BP=0xc06c4c, FOOT=4.6, EAVE=22.4):
             k.lathe('lamp', *p, [(0.085, y + 0.06), (0.15, y + 0.4)], 0xffdca2, 6, cap=False); k.lathe('paint', *p, [(0.03, y - 0.05), (0.1, y + 0.06)], col, 6, cap=False); k.lathe('paint', *p, [(0.19, y + 0.4), (0.12, y + 0.52), (0.05, y + 0.58), (0.02, y + 0.7)], col, 6)
 
     def bench(x, z, deg, L=1.9, col=0x9a6b48, iron=0x33353b):
-        """A park bench of boards on two iron feet, its back to deg - 90."""
+        """A park bench of boards on two iron feet, its back to deg - 90. None where the city has one."""
+        if has(x, z, (3,), 1.6): return
         u, v = S.uv((x, z)); g = M.ground(x, z); T = type(t)(t.k, (u, v), math.radians(deg)); F = type(t)(t.fine, (u, v), math.radians(deg))
         for i in range(4): T.box('wood', -L / 2, L / 2, -0.24 + i * 0.13, -0.13 + i * 0.13, g + 0.42, g + 0.46, dim(col, 0.96 + 0.05 * (i % 2)), '')
         for i in range(3): T.box('wood', -L / 2, L / 2, -0.33 - i * 0.03, -0.3 - i * 0.03, g + 0.54 + i * 0.13, g + 0.64 + i * 0.13, dim(col, 0.96 + 0.05 * (i % 2)), '')
         for s in (-L * 0.38, L * 0.38): F.box('paint', s - 0.03, s + 0.03, -0.32, 0.26, g + 0.36, g + 0.42, iron, ''); F.box('paint', s - 0.03, s + 0.03, 0.18, 0.24, g - 0.05, g + 0.38, iron, ''); F.box('paint', s - 0.03, s + 0.03, -0.36, -0.28, g - 0.05, g + 0.9, iron, '')
-        S.post(x, z, 0.5, g + 0.9)
+        S.post(x, z, 0.5, g + MET)
 
     def lying(i, u, v, y, h, face, to_left, col, lean=62, n=420):
         """The same saint lying on its side along a slope, propped up: its head to its own left (to_left) or right."""

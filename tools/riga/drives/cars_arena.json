@@ -1,0 +1,12 @@
+[
+["in from Skanstes iela along the paving", 1500.0, -1884.0, 1460.0, -1894.8, {"over": 1}],
+["to the gate", 1460.0, -1894.8, 1425.3, -1908.0, {"over": 1}],
+["through the gate and up the aisle", 1417.0, -1909.1, 1434.6, -1947.2, {"over": 1}],
+["out at the aisle's far end", 1434.6, -1947.2, 1440.9, -1960.9, {"over": 1}],
+["round the last row and back", 1463.0, -1949.6, 1442.0, -1904.2, {"over": 1}],
+["the gate's column stops it", 1421.2, -1907.2, 1427.1, -1919.9, {"stop": 8.5}],
+["the stage stops it", 1417.8, -1910.9, 1412.4, -1899.1, {"stop": 8}],
+["the stall of little cars stops it", 1404.9, -1914.7, 1399.1, -1902.0, {"stop": 9}],
+["a tub with a cherry tree stops it", 1436.5, -1904.5, 1430.6, -1891.8, {"stop": 8}],
+["the noodles' trailer stops it", 1389.3, -1924.1, 1381.8, -1907.8, {"stop": 14}]
+]

@@ -77,9 +77,20 @@ def edging(quays, sea):
             l = shapely.LineString(q).intersection(zone).difference(walls).difference(decks)
             for s in getattr(shapely.line_merge(l) if l.geom_type == 'MultiLineString' else l, 'geoms', [l]):
                 if s.geom_type == 'LineString' and s.length > 6:
-                    v = np.asarray(shapely.segmentize(s, 12).coords)
-                    out.append((v, np.full(len(v), Q.SEA + EDGE), 3))
+                    v = np.asarray(shapely.segmentize(s, 3).coords)
+                    out.append((v, crest(v), 3))
     return out
+
+
+def crest(v):
+    """How high the stones' tops lie: over the water by EDGE, and with the lawn behind them where that is higher (they lay under it on a third of the way)."""
+    w = np.arange(8) * np.pi / 4
+    h = np.nanmax(sample((v[:, None] + 0.36 * np.c_[np.cos(w), np.sin(w)]).reshape(-1, 2)).reshape(-1, 8), 1)
+    h = np.clip(np.nan_to_num(h) + 0.06, Q.SEA + EDGE, Q.SEA + 1.6)
+    p = np.pad(h, 1, mode='edge')
+    h = np.maximum(np.maximum(p[:-2], p[1:-1]), p[2:])
+    p = np.pad(h, 1, mode='edge')
+    return np.maximum((p[:-2] + p[1:-1] + p[2:]) / 3, Q.SEA + EDGE)
 
 
 class Here:

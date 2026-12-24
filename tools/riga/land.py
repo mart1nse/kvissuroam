@@ -4,7 +4,8 @@
 
 The streets are street.py's, the green and the fields OpenStreetMap's where somebody drew them; between those the air photo tells: what is green
 in the infrared is lawn, what is pale and warm sand or gravel, brown bare earth, the rest a paved yard. Under a tree's crown (the laser scan's top/)
-the photo shows leaves, not the ground: there it is what lies round the crown.
+the photo shows leaves, not the ground: there it is what lies round the crown. Under a bridge it shows the bridge: there it is what lies on both
+sides of it, but where no light comes down grass is bare earth (under.py; street.py's own outlines go on below).
 """
 import json
 import math
@@ -20,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import osm  # noqa: E402
 import photo  # noqa: E402
+import under  # noqa: E402
 
 GRASS, PAVED, GRAVEL, EARTH, WATER = 0, 1, 2, 3, 4                    # (what a wheel meets: src/world/data.js)
 R = 0.5                                                               # m a cell
@@ -148,6 +150,7 @@ class Land:
         tram = [shapely.LineString(p) for p, t, _ in self.osm['w'] if t.get('railway') in ('tram', 'rail', 'light_rail', 'siding', 'yard') and len(p) > 1 and t.get('tunnel') != 'yes']
         self.rails = np.array(tram + [None], object)[:-1]
         self.railtree = shapely.STRtree(self.rails)
+        self.under = under.Under()                                 # (the bridges as the game has them)
         self.track = shapely.Polygon(json.load(open(os.path.join(C.HERE, 'track.json')))).buffer(0)       # (the race track's own ground)
 
     def clear(self):
@@ -181,6 +184,7 @@ class Land:
         road = np.zeros((n, n), 'uint8')
         for s in q.street:
             fill(road, polys(s['g']), q.x0, q.z0, MAT.get(s['mat'], PAVED) + 1)
+        fill(road, [p for g in self.under.tails() if shapely.intersects(g, b) for p in polys(g)], q.x0, q.z0, 0)      # (what goes up onto a bridge is not on the ground under its end)
         a = [self.areas[k] for k in np.sort(self.tree.query(b, predicate='intersects'))]
         q.areas = a
         word = np.zeros((n, n), 'uint8')                           # (the number of the last area's kind over a cell, in ORDER)
@@ -213,6 +217,9 @@ class Land:
         # (deep in a house's shadow the photo has next to no light: unsure)
         dim = lum < 42
         seen = ~(over | house | wet | (road > 0) | (dim & (nd < 0.075)) | (rgb.max(2) == 0))
+        u = q.under = self.under.look(q.x0, q.z0, n, R, 1.0)       # (a metre more: the photo leans a bridge's edge that far)
+        if u is not None:
+            seen &= ~(u.und | u.dam)
         q.pale = (warm > 4) & (lum > 140) & (nd < 0.03) & ~over
         # ---- under the crowns and in the dark: what lies round about
         near, far = {}, {}
@@ -222,6 +229,13 @@ class Land:
             near[v], far[v] = sm(seen & (k == v), 5), sm(seen & (k == v), 14)
         rank = np.stack([near[v] / np.maximum(w1, 0.02) * np.minimum(w1 / 0.15, 1) + 0.35 * far[v] / np.maximum(w2, 0.02) + (0.12 if v == GRASS else 0) for v in (GRASS, PAVED, GRAVEL, EARTH)])
         guess = rank.argmax(0).astype('uint8')
+        if u is not None:                                          # (under a bridge of 30 m: from both its sides, never a yard but where nearly all of it is one)
+            j = cv2.INTER_AREA, cv2.INTER_LINEAR
+            low = lambda v: cv2.resize(v.astype('float32'), (n // 4, n // 4), interpolation=j[0])
+            w3, w4 = (cv2.GaussianBlur(low(seen), (0, 0), v) for v in (4, 11))
+            wide = np.stack([cv2.resize(cv2.GaussianBlur(low(seen & (k == v)), (0, 0), 4) / np.maximum(w3, 0.01) * np.minimum(w3 / 0.1, 1) + 0.3 * cv2.GaussianBlur(low(seen & (k == v)), (0, 0), 11) / np.maximum(w4, 0.004),
+                                        (n, n), interpolation=j[1]) * (0.6 if v == PAVED else 1) + (0.02 if v == EARTH else 0) for v in (GRASS, PAVED, GRAVEL, EARTH)])
+            guess = np.where(u.und | u.dam, wide.argmax(0), guess).astype('uint8')
         k = np.where(seen, k, guess)
         # ---- somebody drew it: green is green, but where the photo shows it bare in a wide patch
         green = is_(*GREENS)
@@ -244,6 +258,12 @@ class Land:
             if small.any():
                 r = np.stack([np.where(u == v, -1.0, sm((k == u) & ~small, 3)) for u in (GRASS, PAVED, GRAVEL, EARTH)])
                 k = np.where(small, r.argmax(0), k).astype('uint8')
+        if u is not None:                                          # (grass thins out where the sky is gone: a stride in under a low bridge, further under a high one, its edge ragged)
+            jj, ii = np.indices((n, n), 'float32')
+            jj, ii = jj * R + q.z0, ii * R + q.x0
+            rag = 0.7 * np.sin(ii * 0.83 + 1.7 * np.sin(jj * 0.31)) + 0.6 * np.sin(jj * 0.97 + 1.3 * np.sin(ii * 0.43)) + 0.35 * np.sin(ii * 2.3 + jj * 1.9)
+            k = np.where(u.und & (k == GRASS) & (u.deep - 1.0 + rag > 1.6 + 0.4 * np.clip(u.clear, 0, 14)), EARTH, k).astype('uint8')
+            k = np.where(u.und & (u.clear < under.LOW), PAVED, k).astype('uint8')     # (it lies on the ground there: what a wheel at its very end feels is tarmac)
         q.free = k                                                 # (with no street, house or water laid over it)
         q.kind = np.where(wet, WATER, np.where(road > 0, road - 1, k)).astype('uint8')
         q.road, q.house, q.wet, q.nd, q.lum, q.warm = road, house, wet, nd, lum, warm

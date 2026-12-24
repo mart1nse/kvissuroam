@@ -275,11 +275,14 @@ def drive_shape(b):
 
 
 def outlines(x0, z0):
-    """The carriageways' real outlines (src/world/roadtex.js `bm`), not under a bridge's slab."""
+    """The carriageways' real outlines (src/world/roadtex.js `bm`); a street that runs under a bridge goes on there (the bridge's own is not in street.pkl)."""
     clip = shapely.box(x0 - 2, z0 - 2, x0 + S + 2, z0 + S + 2)
-    d = [W.decks[i][0] for i in W.dtree.query(clip, predicate='intersects')]
-    u = drive_shape(clip)
-    return rings(shapely.simplify(shapely.difference(u, shapely.union_all(d)) if d else u, 0.08), x0, z0)
+    if not hasattr(outlines, 'tails'):
+        import under
+        outlines.tails = shapely.STRtree(under.Under().tails())
+    t = outlines.tails
+    g = shapely.difference(drive_shape(clip), shapely.union_all(t.geometries[t.query(clip, predicate='intersects')]))      # (but not the last metres of what goes up onto it)
+    return rings(shapely.simplify(g, 0.08), x0, z0)
 
 
 def ground_kinds(wide, x0, z0, n, rgb, cir):

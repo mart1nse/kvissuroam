@@ -1,0 +1,7 @@
+[
+["in from the island's street", 1122.0, 2790.4, 1112.2, 2772.5, {"over": 1}],
+["across the rings and out along the street", 1101.9, 2760.3, 1083.1, 2739.5, {"over": 1}],
+["the lookers' barrier stops it", 1100.0, 2761.9, 1108.8, 2754.5, {"stop": 7.5}],
+["a drift car at the kerb stops it", 1097.7, 2751.3, 1090.4, 2757.4, {"stop": 8}],
+["the heaps of tyres stop it", 1109.7, 2771.1, 1102.8, 2776.9, {"stop": 7.5}]
+]

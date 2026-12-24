@@ -8,7 +8,7 @@ export { createPave } from '../world/tln/pave.js';
 export { createQuays } from '../world/hel/quays.js';
 export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';
-export { STREET_CARS } from './riga-cars.js';
+export { STREET_CARS, CAR_LISTS, LEGENDS } from './riga-cars.js';
 export { createRigaRiver } from '../world/riga/river.js';
 export { damMesh, damSide } from '../world/riga/damwall.js';      // (src/world/decks.js asks for them)
 // (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)

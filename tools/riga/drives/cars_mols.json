@@ -1,0 +1,9 @@
+[
+["in under the arch and along the show cars' aisle", 2838.9, 1915.9, 2765.2, 1882.2, {"over": 1}],
+["into the drift pen by its open side", 2820.7, 1948.3, 2800.7, 1939.1, {"over": 1}],
+["the pen's barriers stop it", 2742.8, 1912.0, 2762.8, 1921.2, {"stop": 14}],
+["a show car stops it", 2770.1, 1881.1, 2763.7, 1895.2, {"stop": 9}],
+["a motorcycle stops it", 2780.5, 1889.7, 2786.3, 1877.0, {"stop": 9}],
+["from the pen's gate out to the aisle", 2809.7, 1947.1, 2826.0, 1911.6, {"over": 1}],
+["from the south gate to the pen's gate", 2800.8, 1973.8, 2804.3, 1958.9, {"over": 1}]
+]

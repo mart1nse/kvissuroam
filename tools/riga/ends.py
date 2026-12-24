@@ -21,6 +21,7 @@ import sys
 
 import numpy as np
 import shapely
+import shapely.ops
 from scipy import ndimage
 
 LIP, JOINT = 0.62, 3.2
@@ -279,6 +280,13 @@ def went_on(decks, foot, D, G, beyond):
             before[k, e] = d['Y'].copy()
     for (k, e), (b, y, low) in ways.items():
         D[k]['Y'] = drawn(D[k], e, y[0])
+
+    def undo(k, e):
+        """This end as it was; the bridge's other end keeps what it got (its heights, and the points it may have gained in front)."""
+        d, o = D[k], -1 if e == 0 else 0
+        y, n = before[k, e].copy(), d.get('head', 0)
+        core = {**d, 'P': d['P'][n:n + len(y)], 'Y': y}
+        d['Y'][n:n + len(y)] = drawn(core, o, ways[k, o][1][0]) if (k, o) in ways else y
     old = [dict(d) for d in D]                             # (two carriageways side by side each go on: what the one gained does not stop the other)
     T = shapely.STRtree([shapely.LineString(d['P']).buffer(d['W'].max() + 1) for d in D])
     gained, streets = [], crossed()
@@ -312,7 +320,7 @@ def went_on(decks, foot, D, G, beyond):
         up = np.flatnonzero(low[:n_] > 0.55)
         if not len(up) or up[0] > 8:
             if met is None:
-                d['Y'] = before[k, e]
+                undo(k, e)
             continue
         last = up[0]
         for i in up:
@@ -327,7 +335,7 @@ def went_on(decks, foot, D, G, beyond):
             y = np.where(s >= 0, np.minimum(y, y[stop] - low[stop] + 0.08 * s), y)
         if stop < 2:
             if met is None:
-                d['Y'] = before[k, e]
+                undo(k, e)
             continue
         i = np.unique(np.r_[np.arange(2, stop, 3), stop])
         rs = []
@@ -349,6 +357,7 @@ def went_on(decks, foot, D, G, beyond):
             dam.append(not through)
         if e == 0:
             d['dam'] = np.r_[dam[::-1], d.get('dam', np.zeros(len(d['P']), bool))]
+            d['head'] = len(i)
             d['P'], d['Y'], d['W'] = np.r_[mid[i[::-1]], d['P']], np.r_[y[i[::-1]], d['Y']], np.r_[w[i[::-1]], d['W']]
             q['rs'] = [*rs[::-1], *q['rs']]
         else:
@@ -459,23 +468,28 @@ def eased(decks, foot, G, beyond=None):
     for way, k in flights:
         q = {n: v for n, v in decks[k].items() if n not in ('ws', 'fw', 'w')}
         keep.append(dict(P=way[:, :2], Y=way[:, 2], W=np.full(len(way), 1.7), rs=np.full(len(way), 3), q={**q, 'land': 1, 'b': 'small'}, foot=True))
+    import through
     more_, cut = len(keep), side_by_side(keep)
-    stand = piers(cut, G)
-    out = []
-    for d in cut:
-        q = {n: v for n, v in d['q'].items() if n not in ('ws', 'fw')}
-        q.update(hw=round(float(np.median(d['W'])), 2), pts=[[round(float(a), 2), round(float(b), 2), round(float(y), 2), round(float(y), 2)] for (a, b), y in zip(d['P'], d['Y'])], rs=[int(r) for r in d['rs']])
-        if np.ptp(d['W']) > 0.3:
-            q['ws'] = [round(float(w), 2) for w in d['W']]
-        if d.get('fw'):
-            q['fw'] = d['fw']
-        if d.get('pr'):
-            q['pr'] = d['pr']
-        if d.get('cut'):
-            q['cut'] = d['cut']                            # (for bridgecheck.py: an end that is another deck's edge)
-        out.append(q)
+    cut, roads = through.mend(cut, G)                      # (every street goes through: no hole, step, railing or pier in it)
+    stand = piers(cut, G, roads=roads)
+    out = [row(d) for d in cut]
     print('bridges:', more, 'ends carried on along the street where the ground was too low;', short, 'ends brought level (', long, 'of them a little further on; the lips were', round(float(np.median(lips)), 2), 'm, a tenth over', round(float(np.percentile(lips, 90)), 2), '),', len(flights), 'flights of steps,', hang, 'end in the air,', lone, 'loose pieces of footbridge left out;', more_, 'bridges became', len(out), 'side by side, with no more railings across a roadway;', stand, 'piers')
     return out, [d['foot'] for d in cut]
+
+
+def row(d):
+    """A deck as vectors.json has it."""
+    q = {n: v for n, v in d['q'].items() if n not in ('ws', 'fw')}
+    q.update(hw=round(float(np.median(d['W'])), 2), pts=[[round(float(a), 2), round(float(b), 2), round(float(y), 2), round(float(y), 2)] for (a, b), y in zip(d['P'], d['Y'])], rs=[int(r) for r in d['rs']])
+    if np.ptp(d['W']) > 0.3:
+        q['ws'] = [round(float(w), 2) for w in d['W']]
+    if d.get('fw'):
+        q['fw'] = d['fw']
+    if d.get('pr'):
+        q['pr'] = d['pr']
+    if d.get('cut'):
+        q['cut'] = [bool(c) for c in d['cut']]             # (for bridgecheck.py: an end that is another deck's edge)
+    return q
 
 
 def steps_down(p, y, steps, G):
@@ -511,8 +525,10 @@ def ribbon(d):
 
 
 def height(d, p):
-    s = np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))]
-    return np.interp(shapely.line_locate_point(shapely.LineString(d['P']), shapely.points(p)), s, d['Y'])
+    """How high a bridge (or a street of through.py) is beside these points."""
+    P = d['P'] if 'P' in d else d['p']
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    return np.interp(shapely.line_locate_point(shapely.LineString(P), shapely.points(p)), s, d['Y'])
 
 
 def dense(d, step=4.0):
@@ -540,7 +556,7 @@ def known(g, L, P):
     return None
 
 
-def piers(decks, G, least=3.0):
+def piers(decks, G, least=3.0, roads=()):
     """Where a bridge stands on a pier: a wall across under it, clear of the streets, the tracks and the bridges below. A strip beside another stands on that one's."""
     import common as C
     import osm
@@ -553,7 +569,20 @@ def piers(decks, G, least=3.0):
             below.append((shapely.LineString(p), 3.0, None))
     for d in decks:
         below.append((shapely.LineString(d['P']), float(np.median(d['W'])) + 1.0, d))
+    for r in roads:                                        # (the streets as they really go there: through.py)
+        if len(r['p']) > 4:
+            below.append((shapely.LineString(r['p']), r['w'] / 2 + 1.4, r))
     T = shapely.STRtree([b[0] for b in below])
+
+    def blocked(wall, y, own=None, more=2.0):
+        """Whether a street, a track or a bridge below runs there."""
+        for j in T.query(wall.buffer(16)):
+            line, room, o = below[j]
+            if o is own or wall.distance(line) > room:
+                continue
+            if o is None or float(height(o, shapely.get_coordinates(shapely.ops.nearest_points(line, wall)[0]))[0]) < y - more:
+                return True
+        return False
     shapes = [ribbon(d) for d in decks]
     S = shapely.STRtree(shapes)
     n = 0
@@ -562,7 +591,14 @@ def piers(decks, G, least=3.0):
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
         L = float(s[-1])
         if d['q'].get('wall'):                             # (a dam: a wall across at each end that stands up)
-            d['pr'] = [np.round([np.interp(v, s, P[:, 0]), np.interp(v, s, P[:, 1])], 1).tolist() for v, e in ((0.6, 0), (L - 0.6, -1)) if L > 4 and Y[e] - float(G.at(P[e][None])[0]) > 1.4]
+            d['pr'] = []
+            for v, e, i in ((0.6, 0, 1), (L - 0.6, -1, -2)):
+                if L > 4 and Y[e] - float(G.at(P[e][None])[0]) > 1.4:
+                    c, u = np.array([np.interp(v, s, P[:, 0]), np.interp(v, s, P[:, 1])]), P[e] - P[i]
+                    u = np.array([-u[1], u[0]]) / max(np.hypot(*u), 1e-6) * W[e]
+                    wall = shapely.LineString([c + u, c - u])
+                    if not any(wall.distance(shapely.LineString(r['p'])) < r['w'] / 2 + 0.6 and height(r, shapely.get_coordinates(shapely.ops.nearest_points(shapely.LineString(r['p']), wall)[0]))[0] < Y[e] - 1.4 for r in roads if len(r['p']) > 4):
+                        d['pr'].append(np.round(c, 1).tolist())
             continue
         if L < 16 or np.median(W) < 1.0:
             continue
@@ -590,15 +626,7 @@ def piers(decks, G, least=3.0):
                 if np.interp(v, s, side) > 0.5 or y - float(G.at(c[None])[0]) < least:
                     break
                 wall = shapely.LineString([c + np.array([-u[1], u[0]]) * w, c - np.array([-u[1], u[0]]) * w])
-                bad = False
-                for j in T.query(wall.buffer(16)):
-                    line, room, o = below[j]
-                    if o is d or wall.distance(line) > room:
-                        continue
-                    if o is None or float(height(o, c[None])[0]) < y - 2.0:
-                        bad = True
-                        break
-                if not bad:
+                if not blocked(wall, y, d):
                     out.append([round(float(c[0]), 1), round(float(c[1]), 1)])
                     break
         if out:
@@ -759,8 +787,8 @@ def alone(decks, short=9.0):
             d['rs'][a:b] &= ~bit
 
 
-def write():
-    """The bridges of vectors.json made anew, the rest of it left as it is (vectors.py writes them too)."""
+def write(to=None):
+    """The bridges of vectors.json made anew, the rest of it left as it is (vectors.py writes them too). to: another file to write it into, to look at first."""
     import json
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import common as C
@@ -768,6 +796,7 @@ def write():
     f = os.path.join(C.OUT, 'vectors.json')
     v = json.load(open(f))
     v['decks'] = [{**d, 'n': 'tilts'} if d['n'] == 'silta' else d for d in V.bridges(pickle.load(open(C.work('net.pkl'), 'rb')))]
+    f = to or f
     json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))
     os.replace(f + '.new', f)
 
@@ -804,4 +833,4 @@ def lamps():
 
 
 if __name__ == '__main__':
-    lamps() if 'lamps' in sys.argv else write() if 'write' in sys.argv else scanned('further' not in sys.argv)
+    lamps() if 'lamps' in sys.argv else write(*sys.argv[2:3]) if 'write' in sys.argv else scanned('further' not in sys.argv)

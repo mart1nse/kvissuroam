@@ -582,7 +582,7 @@ export function createProps(world, opts = {}) {
       const kind = a[i], x = a[i + 1], z = a[i + 2], yaw = a[i + 3] * Math.PI / 180, extra = a[i + 4];
       // local +z points along the compass bearing "yaw" (0 = north = -z in the world)
       const cs = -Math.cos(yaw), sn = Math.sin(yaw);
-      const y = hAt(x, z);
+      const up = kind === POLELAMP && extra === 1, y = up ? world.topAt(x, z, 1) : hAt(x, z);      // (Riga's: on a pole that stands in a bridge's edge)
       const id = `${sector.sx}_${sector.sz}:${i / data.stride}`;
       if (kind !== ZEBRA) {
         if (cleared.has(id)) continue;
@@ -618,7 +618,8 @@ export function createProps(world, opts = {}) {
         }
         const lay = opts.drape && DRAPED[kind], p0 = pool.pos.length;
         if (opts.pools !== false) pool.add(lay || POOLS[kind], x, y, z, cs, sn);
-        if (lay) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) { const yy = A[j + 1] = hAt(A[j], A[j + 2]) + 0.12; if (yy < pool.lo[1]) pool.lo[1] = yy; if (yy > pool.hi[1]) pool.hi[1] = yy; }
+        if (lay && up) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) { const l = Math.min(0, (A[j] - x) * sn + (A[j + 2] - z) * cs); A[j] -= l * sn; A[j + 2] -= l * cs; }      // (its light ends at the bridge's edge)
+        if (lay) for (let j = p0, A = pool.pos.a; j < pool.pos.length; j += 3) { const yy = A[j + 1] = (up ? Math.max(world.topAt(A[j], A[j + 2], 1), y - 0.3) : hAt(A[j], A[j + 2])) + 0.12; if (yy < pool.lo[1]) pool.lo[1] = yy; if (yy > pool.hi[1]) pool.hi[1] = yy; }
       } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP || kind === POSTER) {
         for (const g of [GLOW[kind]].flat()) glow.add(g, x, y, z, cs, sn);
       } else if (kind === TLIGHT_L || kind === TLIGHT_R) {

@@ -138,12 +138,15 @@ def main():
     near = distance_transform_edt(small == 0) * CELL
     pond = raster([(p, 1) for p in L.water]) > 0
     shore = distance_transform_edt(~pond) * CELL
-    centre = np.hypot(X0 + (np.arange(nw) + 0.5) * CELL - land.CENTRE[0], Z0 + (np.arange(nh)[:, None] + 0.5) * CELL - land.CENTRE[1]) < 1900
+    off_centre = np.hypot(X0 + (np.arange(nw) + 0.5) * CELL - land.CENTRE[0], Z0 + (np.arange(nh)[:, None] + 0.5) * CELL - land.CENTRE[1])
+    centre = off_centre < 1900
     # (in the centre only where no big house stands by: a shed in a courtyard makes no garden)
     big = raster([(p, 1) for g in L.hg if g.area > 450 for p in land.polys(g)])
     grid[(near < 22) & np.isin(grid, (0, 99)) & ~(centre & (distance_transform_edt(big == 0) * CELL < 26))] = HOME
     grid[grid == 99] = PARK
     grid[(shore < 7) & (np.isin(grid, (WILD, WOOD, BUSHES)) | np.isin(grid, (0, PARK)) & ~centre)] = BANK
+    grid[(grid == PARK) & (off_centre < 2300)] = KEPT                          # (the canal's parks, Vermanes, Esplanade, Ziedondarzs: mown lawns, and what stands in them is in the map; no strips left to flower)
+    grid[(raster([(p, 1) for d in L.under.decks for p in land.polys(d.g)]) > 0) & ~pond] = 0                      # (nothing grows by itself under a bridge: bare earth, or the street's own)
     grid[pond] = WATER
     grid[raster([(p, 1) for p in land.polys(shapely.union(track, own))]) > 0] = KEPT
 
@@ -166,7 +169,7 @@ def main():
             for p in land.polys(land.ok(v['g'])):
                 halves(p, v['role'] == 'drive')
     htree = shapely.STRtree(hard)
-    keep = shapely.union_all([track, own] + list(L.decks))
+    keep = shapely.union_all([track, own] + [d.g.buffer(0.8) for d in L.under.decks])      # (the bridges as the game has them: tools/riga/under.py)
     shapely.prepare(keep)
 
     def off(g, r, all_streets=True):

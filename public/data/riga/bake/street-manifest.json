@@ -1,0 +1,19 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 175900,
+ "hash": "e8ddc33f2042",
+ "triangles": {
+  "light": 616,
+  "polelamp": 344,
+  "hung": 328,
+  "walllamp": 432,
+  "adpillar": 1596,
+  "poster": 120,
+  "locker": 784,
+  "terrace": 986,
+  "planter": 672,
+  "lockerred": 784,
+  "lockeryellow": 784
+ }
+}

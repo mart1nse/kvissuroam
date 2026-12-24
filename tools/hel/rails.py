@@ -43,6 +43,7 @@ MAIN, YARD, METRO, ASPHALT, SETTS, GRASS, CONCRETE, BALLAST, DECK = 1, 2, 3, 4, 
 KINDS = ('rail', 'tram', 'light_rail', 'subway')
 THEIRS = shapely.box(1257, 7700, 1858, 8060)              # (the metro's viaduct, station and train of src/world/hel/metro.js)
 WIRE = 5.5                                                # (the trams' wire over their rails)
+MIDDLE = 3.6                                              # (on a street's bridge: a pole stands between two tracks that lie further apart than this)
 
 
 def material(L, points):
@@ -346,7 +347,7 @@ def trams(N, kept, out):
             else:
                 gap = max(((A[e + 1][0] - A[e][0], (A[e + 1][0] + A[e][0]) / 2) for e in range(len(A) - 1)), default=(0, 0))
                 loose = k in (GRASS, BALLAST, CONCRETE)
-                if len(A) == 2 and (up and gap[0] > 3.6 or gap[0] > 3.9 and free(*at(gap[1]))):      # (on a street's bridge: between its tracks, as on the Crown Bridges)
+                if len(A) == 2 and (up and gap[0] > MIDDLE or gap[0] > 3.9 and free(*at(gap[1]))):      # (on a street's bridge: between its tracks, as on the Crown Bridges)
                     hold = [('arm', gap[1], 1, gap[0] / 2), ('arm', gap[1], -1, gap[0] / 2)]
                 else:
                     r = side(p.x, p.y, n, hi, y)

@@ -22,7 +22,8 @@ export const kinds = () => [...read('src/world/parkedfar.js').match(/const KINDS
 export function printOf(kind) {
   const src = read('src/cars/models/index.js'), id = kind.replace(/^bus-.*/, 'bus');
   // (a parked legend: its own file and the builder they all share, src/cars/models/legends)
-  if (read('src/cars/models/legends.js').includes(`'./legends/${id}.js'`)) return printed([read(`src/cars/models/legends/${id}.js`), read('src/cars/models/legends/classic.js'), read('src/world/parkedbake.js')]);
+  const legend = read('src/cars/models/legends.js').match(new RegExp(`\\b${id}: \\(\\) => import\\('\\./legends/(\\w+)\\.js'\\)`))?.[1];
+  if (legend) return printed([read(`src/cars/models/legends/${legend}.js`), read('src/cars/models/legends/classic.js'), read('src/world/parkedbake.js')]);
   const build = src.match(new RegExp(`[{\\s]${id}: (build\\w+)`))?.[1];
   const file = build && src.match(new RegExp(`import \\{[^}]*\\b${build}\\b[^}]*\\} from '\\./([\\w]+\\.js)'`))?.[1];
   if (!file) return null;

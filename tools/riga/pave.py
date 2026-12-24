@@ -30,6 +30,7 @@ sys.argv = [sys.argv[0], '-', '--write']
 import common as C  # noqa: E402
 import osm  # noqa: E402
 import street  # noqa: E402
+import under  # noqa: E402
 from widths import spread  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('tln_pave', os.path.join(HERE, '..', 'tln', 'pave.py'))
@@ -232,9 +233,11 @@ def main():
     P.DATA = C.work('paveout')                                       # (made there whole, then put in the game's folder in one go)
     shutil.rmtree(P.DATA, ignore_errors=True)
     os.makedirs(os.path.join(P.DATA, 'pave'))
-    for f in ('vectors.json', 'meta.json'):
-        if os.path.exists(os.path.join(C.OUT, f)):
-            os.symlink(os.path.join(C.OUT, f), os.path.join(P.DATA, f))
+    if os.path.exists(os.path.join(C.OUT, 'meta.json')):
+        os.symlink(os.path.join(C.OUT, 'meta.json'), os.path.join(P.DATA, 'meta.json'))
+    # (Tallinn's tool leaves the ground under every deck bare. Here the lower street's pavements and kerbs go on under a bridge: only the dams
+    # and what of a bridge lies by the ground are shut)
+    json.dump({'decks': under.Under().low()}, open(os.path.join(P.DATA, 'vectors.json'), 'w'))
     P.HAND = [shapely.Polygon(json.load(open(os.path.join(HERE, 'track.json')))).buffer(0)]
     P.read = read
     split_walks()

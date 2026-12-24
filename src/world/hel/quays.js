@@ -162,11 +162,11 @@ function edging(p, n, cope) {
   for (let i = 0; i + 1 < n; i++) {
     const x0 = p[i * 3], z0 = p[i * 3 + 1], x1 = p[i * 3 + 3], z1 = p[i * 3 + 4], l = Math.hypot(x1 - x0, z1 - z0);
     if (l < 0.05) continue;
-    const dx = (x1 - x0) / l, dz = (z1 - z0) / l, P = (e, s, y) => (e ? [x1 - dz * s, y, z1 + dx * s] : [x0 - dz * s, y, z0 + dx * s]), t = p[i * 3 + 2], u0 = u / mk, u1 = (u += l) / mk, c = STONE;
+    const dx = (x1 - x0) / l, dz = (z1 - z0) / l, P = (e, s, y) => (e ? [x1 - dz * s, y, z1 + dx * s] : [x0 - dz * s, y, z0 + dx * s]), t = p[i * 3 + 2], e = p[i * 3 + 5], u0 = u / mk, u1 = (u += l) / mk, c = STONE;
     // (the land is to the left of the way, its side minus here as the coping's)
-    cope.quad(P(0, 0.12, -0.5), P(1, 0.12, -0.5), P(1, 0.12, t), P(0, 0.12, t), -dz, 0, dx, c, 0.4, 0.86, u0, u1, 0.1, 0.35);
-    cope.quad(P(0, 0.12, t), P(1, 0.12, t), P(1, -0.3, t), P(0, -0.3, t), 0, 1, 0, c, 1, 0.98, u0, u1, 0.35, 0.5);
-    cope.quad(P(0, -0.3, t), P(1, -0.3, t), P(1, -0.3, t - 0.35), P(0, -0.3, t - 0.35), dz, 0, -dx, c, 0.8, 0.6, u0, u1, 0.5, 0.62);
+    cope.quad(P(0, 0.12, -0.5), P(1, 0.12, -0.5), P(1, 0.12, e), P(0, 0.12, t), -dz, 0, dx, c, 0.4, 0.86, u0, u1, 0.1, 0.35);
+    cope.quad(P(0, 0.12, t), P(1, 0.12, e), P(1, -0.3, e), P(0, -0.3, t), 0, 1, 0, c, 1, 0.98, u0, u1, 0.35, 0.5);
+    cope.quad(P(0, -0.3, t), P(1, -0.3, e), P(1, -0.3, e - 0.35), P(0, -0.3, t - 0.35), dz, 0, -dx, c, 0.8, 0.6, u0, u1, 0.5, 0.62);
   }
 }
 

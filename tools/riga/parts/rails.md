@@ -50,7 +50,7 @@ car's lane. Goods wagons stand on the longer sidings. It is a seeded pick, the s
 ## Quays and what floats
 
 The quay walls follow the baked squares' own water line, 1.6 m out from it (the ground's 2 m grid slopes down before it, and lay over the wall's foot): granite from the ferry terminal to the Central Market, concrete elsewhere, a low edging of stones along
-the city canal. The river, the canal and the lakes that are open to the sea lie at 0.2 m.
+the city canal, whose tops go up with the lawn behind them (`crest` in `quays.py`). The river, the canal and the lakes that are open to the sea lie at 0.2 m.
 The parapet of 11. novembra krastmala is granite posts with cast iron panels, 1.07 km of it, with three flights of steps a car can drive down to the water's edge.
 Two river boats, a steamer and the ferry lie at their quays, launches on the canal, house boats at the AB dam, and yachts and motor boats at the piers that
 OpenStreetMap has. The piers are to look at only: a car does not get onto them.

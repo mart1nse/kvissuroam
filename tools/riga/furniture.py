@@ -1,6 +1,6 @@
 """What stands in and along Riga's streets, and the paint across them, from OpenStreetMap (c OpenStreetMap contributors, ODbL) and by rule: a list a map square.
 
-    python3 -I tools/riga/furniture.py [sx_sz ...]        (JOBS=2: some 6 minutes for all; after bake.py and osm.py; needs work/houses.pkl and work/net.pkl)
+    python3 -I tools/riga/furniture.py [sx_sz ...]        (JOBS=2: some 6 minutes for all; after bake.py, osm.py, ends.py and rails.py; needs work/houses.pkl)
 
 Into bm/<square>.json, whose other lists stay as they are:
   lamps   [kind, x, z, yaw, extra] ...  the game's props (src/world/props.js), metres and compass degrees
@@ -31,6 +31,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import osm  # noqa: E402
+import under  # noqa: E402
 
 F = C.hel('furniture')                  # (Helsinki's: the raster of a square's carriageways, a street's way at a point)
 drawn, tangent, hw, bearing, near_any = F.drawn, F.tangent, F.hw, F.bearing, F.near_any
@@ -71,8 +72,8 @@ class City:
         st = lambda f: cKDTree(np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(p), 3.0)) for p, t in ways if f(t)]))
         self.feet, self.big, self.cars = st(lambda t: hw(t) in FEET), st(lambda t: hw(t) in BIG), st(lambda t: hw(t) in CARS)
         self.street = st(lambda t: hw(t) in RANK)
-        decks = pickle.load(open(C.work('net.pkl'), 'rb'))['decks']
-        self.decks = shapely.STRtree([shapely.LineString(np.asarray(d['pts'])[:, :2]).buffer(float(np.max(d['hw'])) + 0.6, cap_style='flat') for d in decks])
+        U = under.Under()                                          # (the game's own bridges and dams, the railway's with them)
+        self.decks = shapely.STRtree([d.g.buffer(0.6) for d in U.decks])
         houses = pickle.load(open(C.work('houses.pkl'), 'rb'))
         self.houses = shapely.STRtree([h['g'] for h in houses])
         self.tall = np.array([(h.get('n') or 1) >= 3 for h in houses])
@@ -87,9 +88,18 @@ class City:
         self.rule = cKDTree(np.array([(x, z) for x, z, t in self.n if t.get('highway') in ('give_way', 'stop')] + [(1e7, 1e7)]))
         self.zones = cKDTree(np.array([(x, z) for x, z, t in self.n if str(t.get('traffic_sign', '')).startswith(('LV:533', 'LLV:533', 'LVC:533'))] + [(1e7, 1e7)]))
         try:                                                       # the poles that hold the trams' and trolleybuses' wires (tools/riga/rails.py)
-            poles = [(q[0] / 10, q[1] / 10) for q in json.load(open(os.path.join(C.OUT, 'rails.json')))['p'] if q[3] < 2]
+            poles, tops = [(q[0] / 10, q[1] / 10) for q in (p := [q for q in json.load(open(os.path.join(C.OUT, 'rails.json')))['p'] if q[3] < 2])], [q[2] / 100 for q in p]
         except OSError:
-            poles = []
+            poles, tops = [], []
+        # (those that stand in a bridge's edge, with the way from there to the bridge's middle: a lamp on one shines on the bridge)
+        self.aloft = {}
+        for (x, z), y in zip(poles, tops):
+            q = U.over(x, z)
+            if q and q[0] - q[1] > 1.5 and abs(y - 7.3 - q[0]) < abs(y - 7.3 - q[1]):
+                i = int(np.argmin(np.hypot(*(q[2].P - (x, z)).T)))
+                a, b = q[2].P[max(i - 1, 0)], q[2].P[min(i + 1, len(q[2].P) - 1)]
+                n = np.array([-(b - a)[1], (b - a)[0]]) / max(np.hypot(*(b - a)), 1e-9)
+                self.aloft[(x, z)] = tuple(n if n @ (q[2].P[i] - (x, z)) > 0 else -n)
         self.pole = cKDTree(np.array(poles + [(1e7, 1e7)]))
         self.poles = {}
         for q in poles:
@@ -408,9 +418,10 @@ def square(sq):
 
     for x, z in sorted(W.poles.get(sq, [])):
         c = cell(x, z)
-        a = None if K[c] or D[c] else to_road(x, z, 9.0)
+        up = W.aloft.get((x, z))
+        a = None if K[c] else up or (None if D[c] else to_road(x, z, 9.0))
         if a and dark(x, z, 21) and W.street.query([x, z])[0] < 20:
-            out.extend([POLELAMP, round(x, 1), round(z, 1), int(bearing(a[0], a[1])) % 360, 0])
+            out.extend([POLELAMP, round(x, 1), round(z, 1), int(bearing(a[0], a[1])) % 360, 1 if up else 0])      # (1: on the bridge)
             burn.append((x, z))
         taken.setdefault((int(x // 4), int(z // 4)), []).append((x, z))
     for x, z, t in here:

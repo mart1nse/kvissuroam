@@ -8,7 +8,7 @@
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { BASEMAP, HEL, HML, RAPLA } from '../city.js';
+import { BASEMAP, HEL, HML, RAPLA, RIGA } from '../city.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
 import { OTHER, LOOSE, EARTH, STONES, HANDS, FLOOR } from './tln/coverfile.js';
@@ -60,7 +60,7 @@ function toTheStone(ctx, L, i, roads, boxes) {
     if (j > from) strip(from, j, (k) => out[k]);
   }
 }
-const TONE0 = [183, 136];                    // typical Tartu street in the photo: brightness, 128 + (red - blue)
+const TONE0 = RIGA ? [150, 138] : [183, 136];     // a typical street in the photo (Tartu's; Riga's is darker, so its yards were paler than its streets): brightness, 128 + (red - blue)
 const DIRT_TONE = 8;                         // tone red on a bare earth road (anything paved is far brighter)
 const PAVER_TONE = 60;                       // tone red of a yard laid in paving stones (with the setts' blue, TLN_STONE in terrain.js)
 const LAWN = '#001400', LAWN_BY_HAND = '#000c00';      // cover where the city's map has green (terrain.js reads it as lawn; no street's green is under 0.3), and
@@ -82,7 +82,7 @@ const NEW = 68, OLD = 44;
 const YEARS = !(typeof location !== 'undefined' && /[?&](years|grit)=0/.test(location.search));
 const chance = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); h = Math.imul(h ^ (h >>> 16), 2246822519); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 const nameSum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
-const fresh = (u) => `rgb(${Math.round(98 + 26 * u)},${Math.round(121 + 6 * u)},${NEW})`, worn = (u) => `rgb(${Math.round(198 + 16 * u)},${Math.round(135 + 9 * u)},${OLD})`;
+const fresh = (u) => `rgb(${Math.round(98 + 26 * u)},${Math.round(121 + 6 * u)},${NEW})`, worn = (u) => `rgb(${Math.round((RIGA ? 164 : 198) + 16 * u)},${Math.round(135 + 9 * u)},${OLD})`;
 // (tarmac streets of the map's own, no bridge, nothing with a tone somebody gave it)
 const dated = (r) => YEARS && !r.s && !r.tone && !r.e && r.w >= 4 && STREET.has(r.type);
 // And some parts of a city are laid alike (the same day, of those: "Perhaps in some cases make the color more unified in some city
@@ -122,7 +122,8 @@ export function createRoadPainter(world, size) {
   };
   const boxes = new WeakMap();
   const box = ringBox;
-  for (const r of world.vectors.roads) if (r.pts.length > 1 && r.s !== 4) add('roads', r, ...box(r.pts));
+  // (Riga: what runs on a bridge is on its top alone, and the ground under it is painted as any other, by the outlines of what lies there: tools/riga/underdecks.py)
+  for (const r of world.vectors.roads) if (r.pts.length > 1 && r.s !== 4 && !(RIGA && r.e === 1)) add('roads', r, ...box(r.pts));
   for (const a of world.vectors.areas || []) if (a.t !== 4) add('areas', a, ...box(a.outer));
   // hand-made places that set the cover themselves, painted over everything else (src/race/lai.js)
   for (const a of world.vectors.overPaint || []) add('over', a, ...box(a.outer));
@@ -131,7 +132,7 @@ export function createRoadPainter(world, size) {
   // spans over land (tools/bake/under_decks.py): the ground under them is land, the road on top is not painted
   // there (their tops are drawn as asphalt of their own, src/world/terrain.js); the roads under them are
   for (const d of world.decks || []) {
-    if (!d.land) continue;
+    if (!d.land || RIGA) continue;
     const L = [], R = [];
     for (let i = 0; i < d.pts.length; i++) {
       const P = d.pts, a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, P.length - 1)];
@@ -199,7 +200,8 @@ export function createRoadPainter(world, size) {
       p.even = alike ? !r.name || chance(id, 1, 2) < 0.82 : !!r.name && chance(id, 1, 2) < 0.3;
       p.fresh = alike && !p.even;
       p.small = yard ? RAPLA : r.name ? chance(id, 5, 6) < (r.w < 9 ? 0.7 : 0.25) : alike && broad(m[0], m[1], 700, 24) < (r.w < 9 ? 0.6 : 0.35);
-      if (p.even) { p.lum = Math.round(138 + 40 * broad(m[0], m[1], 900, 22) + 8 * chance(id, 7, 8)); p.warm = Math.round(130 + 5 * broad(m[0], m[1], 900, 23)); }
+      if (p.even) { p.lum = Math.round((RIGA ? 122 : 138) + (RIGA ? 28 : 40) * broad(m[0], m[1], 900, 22) + 8 * chance(id, 7, 8)); p.warm = Math.round(130 + 5 * broad(m[0], m[1], 900, 23)); }
+      else if (RIGA) p.lum = Math.round(Math.max(130, Math.min(170, TONE0[0] + 0.4 * (p.lum - 150))));       // (darker by a fifth than the other cities' under its light sky; its 18 thousand ways through yards too, which the photo has from near black under trees to white)
       else if (!yard) p.lum = Math.round(Math.max(142, Math.min(206, 178 + 0.5 * (p.lum - 178))));
     }
     p.tone = `rgb(${p.lum},${p.warm},${p.even ? (p.small ? 28 : 34) : p.small ? 25 : 0})`;

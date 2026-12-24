@@ -1,5 +1,6 @@
 // Overpass and tunnel check on the real map: node tools/overpass-test.mjs [--drive] [--tln] [x z radius]
 // (--tln: Tallinn's map in public/data/tln/, with the roads of the suburbs ring's map squares, sv/*.json)
+//   node tools/overpass-test.mjs city=riga [--drive] [x z radius]: Riga's own way, tools/overpass-riga.mjs
 //
 // Part 1 walks every road that passes over, under or beside a deck (bridge span, walled ramp, tunnel
 // lid) half a metre at a time, on its centre line and 1.2 m to both sides, keeping the height a car
@@ -16,7 +17,9 @@ import { writeWorld } from './world-node.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TLN = process.argv.includes('--tln');
-const DATA = process.env.OT_DATA || join(root, TLN ? 'public/data/tln/' : 'public/data/');
+// (city=<name>: another city's own map; city=riga)
+const CITY = (process.argv.find((a) => a.startsWith('city=')) || '').slice(5);
+const DATA = process.env.OT_DATA || join(root, TLN ? 'public/data/tln/' : CITY ? `public/data/${CITY}/` : 'public/data/');
 globalThis.fetch = async (name) => {
   let buf;
   try { buf = readFileSync(join(DATA, String(name).replace(/^data\//, ''))); } catch { return { ok: false }; }
@@ -27,13 +30,13 @@ globalThis.fetch = async (name) => {
 // data.js is written for the browser bundle: give it a base path
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 // (data.js hands long work to the page's work queue, src/jobs.js: here its jobs are run at once)
-writeFileSync(join(dir, 'city.mjs'), "export const DATA = '', ATTACHED = '', TOWN_DATA = '';\n");
+writeFileSync(join(dir, 'city.mjs'), `export const DATA = '', ATTACHED = '', TOWN_DATA = '', RIGA = ${CITY === 'riga'}, TARTU = false, TOWN_GREEN = false;\n`);
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
 const world = await loadWorldData();
 
-const args = process.argv.slice(2).filter((a) => !a.startsWith('--')).map(Number);
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--') && !a.includes('=')).map(Number);
 const only = args.length === 3 ? args : null;
 const near = (x, z) => !only || Math.hypot(x - only[0], z - only[1]) < only[2];
 const DRIVABLE = (r) => r.type !== 'Rada' && r.type !== 'Kergliiklustee';
@@ -61,6 +64,11 @@ const sectorsNeeded = new Map();
 for (const r of roads) for (const p of r.pts) sectorsNeeded.set(`${Math.floor((p[0] + 800) / 640)}_${Math.floor((p[1] + 800) / 640)}`, p);
 for (const p of sectorsNeeded.values()) await world.loadAround(p[0], p[1], 120);
 
+if (CITY === 'riga') {
+  const { ways } = await import('./overpass-riga.mjs');
+  await ways({ world, roads, ALL, near, resample, DRIVABLE, drive: process.argv.includes('--drive') });
+  process.exit(0);
+}
 const out = [0, 0, 0];
 const issues = [];
 for (const r of roads) {

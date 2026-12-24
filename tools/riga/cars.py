@@ -1,6 +1,7 @@
 """The cars that stand in Riga's kerbside bays, its centre's car parks and along the centre's kerbs (c OpenStreetMap contributors, ODbL, and by rule).
 
     python3 -I tools/riga/cars.py            (a minute; after bake.py: it reads the drawn carriageways out of bm/)
+    python3 -I tools/riga/cars.py tidy       (a second: takes out of the list what stands where a car place's recipe has put something since, after a new blender/cars_*.py)
 
 Into src/world/riga/streetcars.json: [x, z, degrees] ..., the way a car stands (0 north, clockwise). Three sources, in this order:
   - the bays somebody drew (parking_space, and street_side, lane: a long one is cut in places a car long or, where cars stand side by side, a car wide);
@@ -19,6 +20,7 @@ import sys
 import numpy as np
 import shapely
 from scipy.spatial import cKDTree
+from shapely.affinity import rotate
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
@@ -95,6 +97,23 @@ class Roads:
         return d
 
 
+def places():
+    """What the places of the car people have (blender/cars_*.py: the cars of meets.json, the solids of plan.json), as one shape with 0.8 m round it"""
+    W = os.path.join(C.ROOT, 'src', 'world', 'riga')
+    slab = lambda x, z, d, hx, hz: rotate(shapely.box(x - hx, z - hz, x + hx, z + hz), d, origin=(x, z)).buffer(0.8)       # (z runs south: a turn by the compass)
+    out = [slab(c[0], c[1], math.degrees(c[2]), 1.0, 2.5) for cars in json.load(open(os.path.join(W, 'meets.json'))).values() for c in cars]
+    for name, p in json.load(open(os.path.join(W, 'plan.json'))).items():
+        if name.startswith('cars_'):
+            out += [slab(*b[:5]) for b in p.get('boxes', [])] + [shapely.Point(q[0], q[1]).buffer(1.2) for q in p.get('posts', [])]
+    return shapely.union_all(out)
+
+
+def tidy(cars):
+    taken = places()
+    shapely.prepare(taken)
+    return [c for c in cars if not taken.intersects(rotate(shapely.box(c[0] - 0.9, c[1] - 2.3, c[0] + 0.9, c[1] + 2.3), c[2], origin=(c[0], c[1])))]
+
+
 def told(t, side):
     """What the tags say of a side: 'along', 'across', False (none) or None (nothing said)."""
     for k in (f'parking:{side}', 'parking:both'):
@@ -116,7 +135,20 @@ def told(t, side):
     return None
 
 
+LIST = os.path.join(C.ROOT, 'src', 'world', 'riga', 'streetcars.json')
+
+
+def save(cars):
+    with open(LIST, 'w') as fh:
+        json.dump(cars, fh, separators=(',', ':'))
+
+
 def main():
+    if 'tidy' in sys.argv:
+        old = json.load(open(LIST))
+        new = tidy(old)
+        save(new)
+        return print(len(old) - len(new), 'cars taken out,', len(new), 'left')
     O, rnd, G = osm.read(), random.Random(7), Roads()
     keep = shapely.union_all([shapely.Polygon(json.load(open(os.path.join(C.HERE, 'track.json')))).buffer(8)]
                              + [shapely.Polygon(list(zip(c[::2], c[1::2]))).buffer(3) for p in json.load(open(os.path.join(C.ROOT, 'src', 'world', 'riga', 'plan.json'))).values() for c in p.get('clear', [])])
@@ -213,10 +245,9 @@ def main():
         for i in tree.query(g[2][:2], 8, distance_upper_bound=40)[1]:
             if i < len(rest) and len(out) < MOST:
                 add(rest[i])
-    path = os.path.join(C.ROOT, 'src', 'world', 'riga', 'streetcars.json')
-    with open(path, 'w') as fh:
-        json.dump(out, fh, separators=(',', ':'))
-    print(f'{drawn} places drawn as bays, {sum(g[0] == 1 for g in got)} told by tags, {sum(g[0] == 2 for g in got)} by rule; {len(out)} cars ({tally[0]} bays, {tally[1]} tags, {tally[2]} rule), {os.path.getsize(path) >> 10} KB')
+    out = tidy(out)
+    save(out)
+    print(f'{drawn} places drawn as bays, {sum(g[0] == 1 for g in got)} told by tags, {sum(g[0] == 2 for g in got)} by rule; {len(out)} cars ({tally[0]} bays, {tally[1]} tags, {tally[2]} rule), {os.path.getsize(LIST) >> 10} KB')
 
 
 def _near(dx, dz, d):

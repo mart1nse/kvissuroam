@@ -28,8 +28,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 const PORT = arg('port', '5198');
 const RAPLA = 'audru=1&rapla=1&city=rapla';
-// (a computer's Tartu, Rapla and Pärnu page builds its picture up over several frames since 23 Dec 2026, src/temporal.js, without edge
-// smoothing of the frame's own: the cases `builtUp`. The others draw a frame as Tallinn and every phone do: &taa=0)
+// (a computer's page of the four Estonian cities builds its picture up over several frames since 23 Dec 2026, src/temporal.js, without edge
+// smoothing of the frame's own: the cases `builtUp`. The others draw a frame as every phone does: &taa=0)
 const CASES = [
   // name, query, phone, look on, samples the frame's picture should have
   ['without', `${RAPLA}&look=0&aatest`, false, false, null],
@@ -45,12 +45,13 @@ const CASES = [
   ['tartu', 'city=tartu&rich=1&taa=0&aatest', false, true, 4],
   ['tartuPhone', 'city=tartu&rich=1', true, true, 0],
   // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
-  ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
+  ['tallinn', 'city=tallinn&rich=1&taa=0&aatest', false, true, 4],
   ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
-  // (the picture built up over several frames: a computer's Tartu, Rapla and Pärnu page, a phone's only when asked, elsewhere ?fin=1)
+  // (the picture built up over several frames: a computer's page of a launched city, src/city.js LAUNCHED; a phone's only when asked)
   ['builtUp', `${RAPLA}&aatest`, false, true, 0, true],
   ['builtUpAudru', 'audru=1&city=parnu&aatest', false, true, 0, true],
   ['builtUpTartu', 'city=tartu&aatest', false, true, 0, true],
+  ['builtUpTallinn', 'city=tallinn&aatest', false, true, 0, true],
   ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],
   ['builtUpAsked', `${RAPLA}&taa=1`, true, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],

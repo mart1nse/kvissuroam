@@ -3,16 +3,16 @@
 // holds it on every side and lets it out again through the glass where the walk is low; the hall's glass under the
 // walk's west edge breaks and still holds the car; the storey's glass up on the terrace breaks against its wall; all of
 // it is whole again once the car has gone away.
-//   node tools/tower-glass-test.mjs [--verbose] [--fin]        (vite dev server on :5173)
+//   node tools/tower-glass-test.mjs [--verbose] [--old]        (vite dev server on :5173)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const verbose = process.argv.includes('--verbose');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 640, height: 360 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-// (--fin: with the tower and its garden from Blender, ?fin=1; PORT another server's)
-const FIN = process.argv.includes('--fin') ? '&fin=1' : '';
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5173}/?drive&nointro&tln=1&city=tallinn&q=low${FIN}`, { timeout: 240000 });
+// (--old: the tower and its garden as they were before Blender's, ?blender=0; PORT another server's)
+const OLD = process.argv.includes('--old') ? '&blender=0' : '';
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5173}/?drive&nointro&tln=1&city=tallinn&q=low${OLD}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.evaluate(async () => { await __game.world.loadAround(2295, -990, 300); __game.place({ x: 2310, z: -1070, yaw: 0 }); });
 await p.waitForFunction(() => { const i = __game.teletorn()?.info(); return i?.front && i?.top && __game.teletorn().lift.info().ready; }, null, { timeout: 300000 });

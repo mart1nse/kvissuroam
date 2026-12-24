@@ -14,7 +14,7 @@ import { remastered } from './remaster.js';
 const H = 11, T = 2.0, RIDGE = 1.3, EAVE = 0.3, SINK = 1.5;
 const MID = [-5750, 2750], NEAR = 1300;
 
-// Behind ?fin=1 the wall is Blender's, each stretch at its measured height (tools/tln/blender/citywall.py, 23 Dec 2026): here it only
+// With TLN_PREVIEW the wall is Blender's, each stretch at its measured height (tools/tln/blender/citywall.py, 23 Dec 2026): here it only
 // stops a car then, as before, and is not drawn. The great arch over Suur-Kloostri street, which the map leaves open, stands on two piers.
 const FINE = remastered('muur-nunna');
 const GATE = [[-5882.63, 2702.38], [-5881.63, 2712.91]];

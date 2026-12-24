@@ -133,8 +133,9 @@ export const PLAIN_WHY = (() => {
 // page of a launched city is that city as it was before (the place, and the engine's ideas further down with it); taking a
 // city out of the list does that for everyone. A computer that cannot carry the richer look (PLAIN_WHY) keeps the page as it
 // was here too: it is the lighter one. Tartu since 24 Dec 2026 (Martin: "lets move this whoel tartu new revamp to live! include
-// Rõngu then aswell"); OPENED is what such a city has for every page, a weak computer's too: the town at the end of its road.
-const LAUNCHED = ['tartu', 'parnu', 'rapla'];
+// Rõngu then aswell"), Tallinn the same night ("launch tallinn new blendered look (under fin=1 until now) and
+// launch also the tapa extension!"); OPENED is what such a city has for every page, a weak computer's too: the town at the end of its road.
+const LAUNCHED = ['tartu', 'tallinn', 'parnu', 'rapla'];
 const OPENED = LAUNCHED.includes(CITY) ? q.get('blender') !== '0' : FIN_FLAG;
 export const NEW_LOOK = OPENED && (FIN_FLAG || !PLAIN_WHY);
 // Toomemägi's remaster and with it all of Tartu's, every Tartu page's since 24 Dec 2026 (Martin 22 Dec 2026: "create new
@@ -156,11 +157,11 @@ export const PRN_PREVIEW = PARNU && NEW_LOOK && q.get('prnrev') !== '0';
 // stands round the two laps to look at: nothing a lap meets is changed (toome-parity lap=kart, lap=sm)
 export const RPL_PREVIEW = RAPLA && NEW_LOOK && q.get('rplrev') !== '0';
 const outOfKart = (key) => { const [x, z] = key.split('_').map(Number); return !(x >= 0 && x <= 1 && z >= -1 && z <= 1); };
-// Tallinn's places made anew in Blender, not live (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put
-// tallinn revamp also behind fin=1"): a Tallinn page whose address says ?fin=1 shows them, ?blender=0 on it takes them off
-// again for a side by side look. Visual only where a timed lap or a race runs (the velodrome, the Pirita-Kose circuit):
-// what a car touches there is the plain page's (tools/tln-parity.mjs holds that).
-export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
+// Tallinn's places made anew in Blender (Martin 22 Dec 2026: "start blender revamp also in tallinn", then "put tallinn revamp
+// also behind fin=1"), every Tallinn page's since 24 Dec 2026 ("launch tallinn new blendered look (under fin=1 until now) and
+// launch also the tapa extension!"); ?blender=0 is the city as it was. Visual only where a timed lap or a race runs (the
+// velodrome, the Pirita-Kose circuit): what a car touches there is that page's (tools/tln-parity.mjs holds that).
+export const TLN_PREVIEW = TALLINN && NEW_LOOK;
 // (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
 // (and all of Pärnu's and Tartu's: Martin, the evening of 22 Dec 2026, "feel free to tackle all the rest of the city too")
 export const HOUSE_SQUARES = { has: RAPLA ? outOfKart : () => true };
@@ -231,7 +232,7 @@ const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenli
 const DEV_DIR = import.meta.env.DEV && /^[a-z0-9_-]+$/.test(q.get('mapdir') || '') ? q.get('mapdir') : null;
 export const DATA = `${import.meta.env.BASE_URL}data/${DEV_DIR ? `${DEV_DIR}/` : DIR[CITY]}`;
 
-// A town at the end of a city's own road, live with its city (Rõngu since 24 Dec 2026, Tapa behind ?fin=1 with Tallinn's; 23 Dec, Martin: "a tartu map extension idea ... create a "portal"
+// A town at the end of a city's own road, live with its city (Rõngu and Tapa since 24 Dec 2026; 23 Dec, Martin: "a tartu map extension idea ... create a "portal"
 // (also visually cool ...) which takes you to just before rõngu on the same highway ... it can essentially just be dropped in the
 // tartu map right next to tartu", then "the jump can just also be visual if the map is possible to attach right next to tartu"):
 // Rõngu lies where Tartu's Valga maantee ended, moved there by the bake (tools/attach), so one drives straight in. Its new map

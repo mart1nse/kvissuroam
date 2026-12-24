@@ -23,7 +23,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : args.includes('x2') ? { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 p.on('console', (m) => { if (m.type() === 'error' && /shader|WebGL|THREE/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 600)); });
-await p.goto(`http://127.0.0.1:5198/?drive&nointro&fin=1&city=tallinn${q ? '&' + q : ''}`);
+await p.goto(`http://127.0.0.1:5198/?drive&nointro&city=tallinn${q ? '&' + q : ''}`);
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 let first = true;

@@ -1,4 +1,4 @@
-// Vabaduse väljak from Blender (src/world/tln/vabaduseblend.js and the houses in remaster.json, behind ?fin=1). On a dev server, a minute:
+// Vabaduse väljak from Blender (src/world/tln/vabaduseblend.js and the houses in remaster.json, against ?blender=0, the city of before). On a dev server, a minute:
 //   node tools/tln-vabaduse-test.mjs [port=5198]
 // - a car stands on every floor of the place at that floor's own height (vabaplan.json): the square, the terrace, both pits, the seats;
 // - it drives up the granite stairs to the Victory Column, up the hill's stairs beside it and down the seats of the amphitheatre;
@@ -18,7 +18,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tallinn&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: -5768, z: 3327, yaw: 0 }); return __game.world.loadAround(-5790, 3330, 250); });
-  await p.waitForFunction((fin) => !fin || (__game.vabaduse?.()?.info().there && __game.remaster().info().find((a) => a.name === 'vabafronts').done), q.includes('fin'), { timeout: 100000 });
+  await p.waitForFunction((fin) => !fin || (__game.vabaduse?.()?.info().there && __game.remaster().info().find((a) => a.name === 'vabafronts').done), !q.includes('blender=0'), { timeout: 240000 });
   await p.waitForTimeout(1500);
   return p;
 };
@@ -54,7 +54,7 @@ const drives = (p) => p.evaluate((P) => {
     across: [go([-5800, 3308], [-5750, 3308], 10, 9), go([-5764, 3290], [-5764, 3345], 10, 9), go([-5798, 3294], [-5756, 3340], 12, 9)],
   };
 }, P);
-const [p, q] = await Promise.all([open('&fin=1'), open('')]);
+const [p, q] = await Promise.all([open(''), open('&blender=0')]);
 say(await q.evaluate(() => !__game.vabaduse?.()), 'a plain page has the place as before');
 const r = await drives(p);
 const off = r.floors.filter((f) => f[3] !== null && Math.abs(f[3]) > 0.03);

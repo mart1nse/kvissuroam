@@ -1,4 +1,4 @@
-// Tallinn's pavements as the city's base map has them (tools/tln/pave.py; behind ?fin=1), and Helsinki's from both cities' (tools/hel/pave.py): a map square's file, asked for with
+// Tallinn's pavements as the city's base map has them (tools/tln/pave.py; with TLN_PREVIEW), and Helsinki's from both cities' (tools/hel/pave.py): a map square's file, asked for with
 // the square and kept on it (s.pave) while it is loaded. Its first part, the outlines of the streets laid in stone, is for the
 // ground's painter (src/world/roadtex.js); the pavements and kerbs are drawn by src/world/tln/pave.js.
 import TLN_LIST from './pavelist.json';

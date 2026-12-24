@@ -48,7 +48,7 @@ const smPath = RAPLA_FLAG ? loopPath([...SM.pts.slice(SM.finish), ...SM.pts.slic
 const ahvenisto = FIN_FLAG ? loopPath(AHVENISTO.pts, 1000, 60, 2) : null;
 // Helsinki's Thunder street circuit in Sörnäinen (?fin=1, Martin 24 Dec 2026)
 const thunder = FIN_FLAG ? loopPath(THUNDER.pts, 1000, 60, 2) : null;
-// Tapa's autocross track, at the end of Tallinn's Narva maantee (?fin=1, Martin 23 Dec 2026), from its line on
+// Tapa's autocross track, at the end of Tallinn's Narva maantee (TAPA in src/city.js; Martin 23 Dec 2026), from its line on
 const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {

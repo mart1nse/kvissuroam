@@ -269,24 +269,14 @@ def over(k, F, prof, s0, s1, col, part='metal', along='s'):
 SPRAY = (0xe2574f, 0xf0a23c, 0xf3d54e, 0x62b36a, 0x3f9fc0, 0x3a5fb0, 0x9b5cb8, 0xee7fae, 0xf4f1ea, 0x2f2d33, 0x7ad0c4)
 
 
-def mural(k, P, N, s0, s1, y0, y1, seed=1, o=0.02, base=None, part='paint', near=None):
-    """A wall painted all over, piece beside piece: a ground of two colours, fat round letters of no alphabet with their outline and a light in them (they go to
-    `near`, a kit drawn from near only, if there is one)."""
-    far = k; k = near or k; r = random.Random(f'mural {seed}'); s = s0; H = y1 - y0
-    while s < s1 - 0.5:
-        w = min(s1 - s, r.uniform(2.6, 5.2) * max(1, H / 2.4)); w = s1 - s if s1 - s - w < 1.6 else w; a, b, c, d = r.sample(SPRAY, 4); a = base or a
-        far.face(part, [P(s, o, y0), P(s + w, o, y0), P(s + w, o, y1), P(s, o, y1)], lambda u, v, y: mixed(a, b, 0.35 * (y1 - y) / H), N)
-        n = max(3, round(w / (H * 0.42))); lw = (w - 0.3) / n; dark = 0x2b2930 if d != 0x2f2d33 else 0xf2efe8
-        for i in range(n):
-            cs, cy = s + 0.15 + (i + 0.5) * lw, y0 + H * (0.5 + r.uniform(-0.05, 0.05)); hw, hh = lw * 0.52, H * r.uniform(0.34, 0.42); t = r.uniform(-0.2, 0.2); m = 12
-            ring = [(cs + (hw * abs(math.cos(g)) ** 0.55 * (1 if math.cos(g) > 0 else -1)) * (1 + 0.18 * math.sin(3 * g + i)) + t * hh * math.sin(g), cy + hh * abs(math.sin(g)) ** 0.6 * (1 if math.sin(g) > 0 else -1) * (1 + 0.1 * math.cos(2 * g + i * 2))) for g in [2 * math.pi * j / m + 0.13 for j in range(m)]]
-            fit = lambda q: (min(s + w - 0.02, max(s + 0.02, q[0])), min(y1 - 0.02, max(y0 + 0.02, q[1]))); C0 = (cs, cy)
-            for z, (e, h) in enumerate(((1.0, dark), (0.8, c if i % 2 else d))):
-                R = [fit((cs + (q[0] - cs) * e, cy + (q[1] - cy) * e)) for q in ring]
-                for g in range(m): k.face(part, [P(*C0[:1], o + 0.02 * (z + 1), C0[1]), P(R[g][0], o + 0.02 * (z + 1), R[g][1]), P(R[(g + 1) % m][0], o + 0.02 * (z + 1), R[(g + 1) % m][1])], (lambda u, v, y, h=h: mixed(h, 0xffffff, 0.35 * max(0, (y - cy) / hh))) if z else h, N)
-            if r.random() < 0.8: q = r.uniform(-0.3, 0.15) * hw; k.face(part, [P(cs + q, o + 0.06, cy + hh * 0.1), P(cs + q + 0.09 * H, o + 0.06, cy + hh * 0.1), P(cs + q + 0.12 * H, o + 0.06, cy + hh * 0.5), P(cs + q + 0.04 * H, o + 0.06, cy + hh * 0.5)], 0xfbf9f4, N)
-            if r.random() < 0.6: q = r.uniform(-0.2, 0.3) * hw; k.face(part, [P(cs + q, o + 0.06, cy - hh * 0.45), P(cs + q + 0.1 * H, o + 0.06, cy - hh * 0.4), P(cs + q + 0.06 * H, o + 0.06, cy - hh * 0.05)], dark, N)
-        s += w
+def mural(k, P, N, s0, s1, y0, y1, seed=1, o=0.02, part='paint', near=None):
+    """A wall painted all over, piece beside piece (streetart.py): the pieces' grounds, and the words and animals on them, which go to `near`, a kit drawn from
+    near only; without one the grounds are all."""
+    import streetart
+    pieces, grounds = streetart.paint(s1 - s0, y1 - y0, seed); H = y1 - y0; lay = lambda kit, pts, a, b, q: kit.face(part, [P(s0 + p[0], q, y0 + p[1]) for p in pts], lambda u, v, y: mixed(a, b, min(1, max(0, (y - y0) / H))), N)
+    for g, a, b in grounds: lay(k, list(g.exterior.coords)[:4], a, b, o)
+    for g, a, b in pieces if near else ():
+        for t in streetart.triangles(g): lay(near, t, a, b, o + 0.02)
 
 
 def pylon(S, k, f, x, z, h, deg, col=0x6e5f56, w=6.4, arms=((0.72, 4.6), (0.82, 5.6), (0.92, 4.2))):

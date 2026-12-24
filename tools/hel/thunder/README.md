@@ -9,7 +9,12 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 1. `course.json`: the course's two edges (`L` and `R`, the driver's left and right, a point a metre) and a rough middle, read off the City of Helsinki's own
    air photos of 1996 and 1998 and the race video, then drawn again corner by corner where a house or a bridge pillar of today stands in the way. The
    chicane by the metro goes between Työpajankatu 6 and 8, some 25 m west of where it was. Every edge is 0.8 m and more from any registered house.
-2. `lap.py [heights.npz]` writes `src/race/thunder.json` (the lap) and `src/world/hel/thunder-shape.json` (both edges at each station, with their heights).
+2. `lap.py` writes `src/race/thunder.json` (the lap) and `src/world/hel/thunder-shape.json` (both edges at each station, with their heights as the map squares have them).
+   It sets the drawn edges out anew first (`fair`): straights and even arcs within a metre or so of them, 0.6 m in a bend, for lines drawn by hand a corner at a time swung to and fro all
+   the way round (Martin, 24 Dec 2026: "review all the barrier placements. in some parts it is somewhat wavy"; an edge's way turned about 104 times a lap, now 72, the bends). In `course.json`:
+   `close` where a house leaves no room (the line stays as drawn there) and `inward` where a house of today reaches past the old wall. The stations stay 1,526, for the lists of
+   `thunderplan.js` count in them. After it: `ground.py` if an edge moved over a metre, else `heights.py`; `patches.py`, `line.py`, `node tools/race/pace-geometric.mjs thunder`,
+   `metro.py` and every `thunder_*.py`, which set things down by the edges and stop where one would stand on the course.
 3. `boards.py` paints the boards, cloths and the big screen: `public/data/hel/bake/thunder-ads.jpg`, 1024 px. Then pack it:
    `basisu -ktx2 -mipmap -y_flip -q 255 -comp_level 2 public/data/hel/bake/thunder-ads.jpg -output_file public/data/hel/bake/thunder-ads.ktx2`.
    Where the real circuit had a beer's name the boards are the Anderson's (Martin, 24 Dec 2026: "replace all the warsteiner logos with andersons logos. with
@@ -28,13 +33,20 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
    before that side's squares are in the page. Run `heights.py` alone after anything else that writes these squares.
    `check` after it only prints. `heights.npz` is `h` (metres, north up), `x0`, `z0`, `step` 1: the WCS layer `avoindata__Korkeusmalli_2021_1m`
    of kartta.hel.fi, read at the game's own metres. Scratch only.
-6. `line.py` works out the worn racing line, the launch marks on the grid and the locked wheels before the tyre rows (`public/data/hel/thunder-line.json`, drawn by
+   It also runs `foot.py`: ground beside the course that no height model has. `FEET`, the walk under Itäväylä's bridge, level up to the yellow wall (the 2021 model has a building pit
+   there); `CONES`, the bank of field stones under a bridge's end, an even cone where the model read the deck and the pit in turn and stood up in teeth. Run alone it changes nothing the second time.
+6. `patches.py` writes `src/world/hel/thunder-patches.json`: what the ground beside the course is of (tarmac, gravel, grass, setts, pavers, pale slabs), as rings read off the city's
+   5 cm air photo of 2026 along the whole lap, a list a kind there, less the course and its walls. `src/world/hel/thunderground.js` lays them into the game's road picture and
+   surface grid as the page starts, so they need no bake and the wheels feel them. Why: the city's register of surfaces says nothing for most ground beside this lap (depots, building sites,
+   verges), and what it says nothing of the game takes for tarmac (Martin, 24 Dec 2026: "coming out of the birdge, the side is tarmacy in the game and under the bridge too").
+7. `line.py` works out the worn racing line, the launch marks on the grid and the locked wheels before the tyre rows (`public/data/hel/thunder-line.json`, drawn by
    `src/world/hel/thunderline.js`). It is made up, as Ahvenisto's was, until laps are logged there; then `tools/race/lap-line-bake.py thunder`.
 
 ## In the game
 - `src/world/hel/thunderplan.js` is where everything stands, by metres along the lap (a station is 2 m) and metres behind the edge; `src/world/hel/thunder.js` draws it
   and tells the world what is solid. The wall is 2.4 m slabs with openings where today's streets cross the course (`GAPS`): the city's traffic goes through, and
-  a hot lap that leaves by one is caught by the track limits (`src/race/thunderlimits.js`, a hidden gate every 10 m).
+  a hot lap that leaves by one is caught by the track limits (`src/race/thunderlimits.js`, a hidden gate every 10 m). The wall goes back behind a row of tyres, and comes
+  in again after a gap, over 16 m (`SLIP`): over 6 it put a kink in a straight wall each time.
 - The road is painted as one sheet of tarmac between the walls (`roadOf`): today's lanes, medians and zebras are not drawn there. 1997's own paint is, as copies of nothing: flat strips laid
   over the tarmac (`LANES`, `ZEBRAS`, `ACROSS`, `ARROWS`, `PARKING`, `HATCHED`, `ESCAPE` in thunderplan.js, by station and share of the width, 0 the left wall).
 - The tarmac's age and colour (24 Dec 2026; Martin: "in some parts the tarmac is a bit fresher and darker. bring perhaps some variety into the tarmac colors"): `TARMAC` in
@@ -45,7 +57,7 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
   clear of the course; a car meets nothing else of it. The train goes by the clock, one each way in 96 s, eight places written a frame while the car is within 900 m.
 - Checks: `node tools/thunder-test.mjs` (dev server: `only=road`, `only=walls from= to=`, `only=laps`, side by side), `node tools/thunder-shots.mjs <dir>`,
   `node tools/freeze-profile.cjs route=lap "q=fin=1&city=helsinki"` (and `touch`), `node tools/phone-lap-memory.cjs track=thunder`. After a change to the course:
-  `lap.py`, `ground.py`, `node tools/race/pace-geometric.mjs thunder`.
+  step 2.
 - The physics of a wall under one of today's bridges is a pier with a top, not a box: a box would stand on the viaduct too. A pier holds a car only while it is
   1.1 m and more under that top, so the wall's is given 1.5 m over its real one.
 
@@ -53,10 +65,14 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 Martin sent 69 street photographs of 2023 to 2026 ("go pic by pic and "pixel by pixel""). They are for looking at only, as the race's recording; painted walls and murals are our own.
 - `tools/hel/blender/thunder_<part>.py`, a landmark recipe each (`tools/hel/README.md`; 5 s each, no order): `start` and `shore` (the brick warehouses, the white office and the dark
   red one with the round top along the shore street), `west` (the long factory), `trooli` (Trooli and Lindstrom), `tyopajankatu` (six houses to the round glass tower), `suvilahti` (both
-  gasholders, the power plant, the halls, the painted walls), `hanasaari` (the power plant, tanks, pylon, the frame with car parts), `redi` (REDI, its towers, the white office). They share
-  `blender/blocks.py` (a house from the map's own outline, its fronts by `Side`, flags, awnings, stacks, masts, pylons).
+  gasholders, the power plant, Cirko's brick hall, the low house and the halls, the painted walls), `hanasaari` (the power plant, tanks, pylon, the frame with car parts; and
+  `thunderswitch`, the black switch house by the new street), `redi` (REDI, its towers, the white office), `underpass` (under Itäväylä's bridge:
+  the yellow punched wall with the bicycle doors, the beams, pipes, lamps and round pillars, the stone slope, and the metro station's west hall; the bridge's own piers stay away from there by
+  `d.clear` in `src/world/decks.js`, set in `src/world/hel/thunder.js`). They share
+  `blender/blocks.py` (a house from the map's own outline, its fronts by `Side`, flags, awnings, stacks, masts, pylons), and `blender/streetart.py` paints the skate park's and the long
+  wall, the containers and the poster boards: words and animals of our own as shapes in one plane, 120 triangles a metre near the camera and the grounds alone from afar.
 - `blender/thunder_things.py` is the street's own furniture, set down by those recipes: both footbridges' sides, signs over the road, lamps on wires, bollards, fences, the tram stop's
-  railings, barriers, the tent. Its places are stations and metres behind the edge (`edge`), and `off` stops the bake where one would stand on the course. Nothing of it is met by a car:
+  railings, barriers, the tent; `rubble` a bank of field stones inside a ring, `flight` a stair with its railing. Its places are stations and metres behind the edge (`edge`), and `off` stops the bake where one would stand on the course. Nothing of it is met by a car:
   what the lap is driven between stays the walls'.
 - What of the map's own is hidden under them goes with `S.house(..., hide=True)`; after a recipe that hides another house: `python3 tools/hel/shops.py marks`, or its old shop sign hangs on.
 - The next houses out are lines in `tools/hel/looks.txt` ([2_14], [3_13], [3_14], [4_13]).

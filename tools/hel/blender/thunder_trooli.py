@@ -7,7 +7,7 @@ its white-barred windows five floors high under a red tin roof.
 import math
 
 import thunder_things as things
-from blocks import C, DARK, STEEL, WHITE, Block, Kit, Point, Polygon, Site, awning, box, dim, finish, mixed, unary_union
+from blocks import C, DARK, STEEL, WHITE, Block, Fr, Kit, Point, Polygon, Site, awning, box, dim, finish, mixed, unary_union
 from blocks import M
 
 S = Site('thundertrooli', (1492.0, 7800.0), 3.0); k, f = Kit(S.y0), Kit(S.y0, seed=5)
@@ -84,6 +84,15 @@ def factory():
     w.sign(s, B.top + 1.05, 'LINDSTRÖM TALO', 1.35, WHITE, depth=0.12, o=-0.55); C.rail(f, S, list(U.poly.buffer(-0.3).exterior.coords), U.top, 0.9, 0x9a5a50, 3)
 
 
-trooli(); factory()
+def cone():
+    """The bank of field stones under Junatie's end, and the stair with the white railing down it (his pictures 11 and 17). The bank's shape is tools/hel/thunder/foot.py's."""
+    things.rubble(k, f, S, [(1413.6, 7873.4), (1415.6, 7866.4), (1428.6, 7869.6), (1432.4, 7866.8), (1433.6, 7862.6), (1435.4, 7858.4), (1437.4, 7855.4), (1441.6, 7857.2), (1443.4, 7861.5), (1443.6, 7867), (1441.4, 7871.8), (1437.4, 7876), (1432, 7878.4), (1413, 7879)], 1.0, 260, 0xc4beb1)
+    F = Fr(S, (1432.7 - 0.396 * 6.9, 7862.7 + 0.918 * 6.9), (0.918, 0.396), (-0.396, 0.918))
+    for a, b in (((-3.0, 11.2), (-1.5, 11.2)), ((-1.5, 11.2), (4.2, 7.75)), ((4.2, 7.75), (5.7, 7.75)), ((5.7, 7.75), (11.2, M.ground(*F.xz(11.2, 0)) + 0.02))): things.flight(k, f, F, a, b, 1.9)
+    c = [(4.2, -0.95), (5.7, -0.95), (5.7, 0.95), (4.2, 0.95)]
+    for (a, b), (d, e), w in zip(c, c[1:] + c[:1], ((0, -1), (1, 0), (0, 1), (-1, 0))): k.face('concrete', [F.P(a, b, 5.4), F.P(d, e, 5.4), F.P(d, e, 7.75), F.P(a, b, 7.75)], 0xa9a398, F.way(*w))
+
+
+trooli(); factory(); cone()
 things.trooli(S, k, f)
 finish(S, k, f)

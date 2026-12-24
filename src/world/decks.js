@@ -166,7 +166,7 @@ export function deckTopGeometry(world, x0, z0, size, top = null) {
 //   cable      a footbridge hung by seven pairs of cables from one pylon (Turusild)
 //   small      a short country bridge over a brook or a main ditch: a thin slab, guard rails, a red and white
 //              post at each corner (tools/bake/stream_crossings.py; the Vasula peakraav under road 210)
-const SPAN = { girder: 34, victory: 24 };
+const SPAN = { girder: 34, victory: 24 }, CLEAR = [0, 0, 0, 0, 0];
 
 function measure(d) {
   if (d.len) return d;
@@ -190,6 +190,8 @@ function measure(d) {
         d.piers.push(t);
       }
       if (d.b === 'cable') d.piers.push(d.main[0], d.main[1]);
+      // (clear: [x, z, r], where whoever models what stands under it wants no pier of ours: Itäväylä at Kalasatama, hel/thunder.js)
+      if (d.clear) d.piers = d.piers.filter((t) => { at(d, t, 0, CLEAR); return Math.hypot(CLEAR[0] - d.clear[0], CLEAR[2] - d.clear[1]) > d.clear[2]; });
     }
   }
   return d;

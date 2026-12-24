@@ -162,12 +162,16 @@ export const TLN_PREVIEW = TALLINN && FIN_FLAG && q.get('blender') !== '0';
 // (Tallinn's houses the same way, the whole city's and its villages': the houses by the Pirita-Kose lap are not in the files)
 // (and all of Pärnu's and Tartu's: Martin, the evening of 22 Dec 2026, "feel free to tackle all the rest of the city too")
 export const HOUSE_SQUARES = { has: RAPLA ? outOfKart : () => true };
-export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
+// Helsinki, new from its first day (tools/hel): every page of it has what the other cities got as a remaster. ?blender=0 the plain map
+export const HEL_PREVIEW = HEL && q.get('blender') !== '0';
+export const TOWN_PREVIEW = TOOME_PREVIEW || PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || HEL_PREVIEW;     // (a page with such houses, its files in TOWN_DIR)
 // (painted house fronts with Blender's windows, doors and eaves set on them: src/world/relief.js, src/world/prn/frontfine.js)
-export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW;
+export const FINE_FRONTS = PRN_PREVIEW || TLN_PREVIEW || RPL_PREVIEW || HEL_PREVIEW;
 // (a town with its gardens' fences and plants too, src/world/townfine.js)
 export const TOWN_FINE = PRN_PREVIEW || RPL_PREVIEW;
-export const TOWN_DIR = PARNU || TALLINN || RAPLA ? 'town' : 'tartu';
+export const TOWN_DIR = PARNU || TALLINN || RAPLA || HEL ? 'town' : 'tartu';
+// (a city whose own base map says what every metre of its ground is: pavements, cover and green by the square, src/world/tln/{pave,cover,green}file.js)
+export const BASEMAP = TLN_PREVIEW || HEL_PREVIEW;
 // Six ideas from a browser game he admired, Strada Passo Sera (Martin, 22 Dec 2026: "Do 1 2 5 6 7 8 ... under fin=1 so we could
 // skip all these new updates to all cities plus the new all together once we feel it is ripe enough"): engine work that goes with
 // NEW_LOOK, live where a city is launched and with ?fin=1 elsewhere, each with its own switch to compare with. CLAUDE.md has them.
@@ -238,7 +242,7 @@ export const TAPA = ATTACHED === 'tapa';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
 // (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, and Rõngu's on
 // Tartu's page, whose own squares have none)
-export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || RONGU;
+export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || RONGU || HEL_PREVIEW;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {

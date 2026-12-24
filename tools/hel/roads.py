@@ -84,6 +84,57 @@ def line(p):
     return shapely.LineString(p)
 
 
+def bridged(links):
+    """The bridges the register has not, or has as a street under another one: OpenStreetMap's, their stretch of a link cut out as one."""
+    O = pickle.load(open(os.path.join(C.SRC, 'osm', 'hel.pkl'), 'rb'))
+    no = {'footway', 'path', 'cycleway', 'pedestrian', 'corridor', 'platform', 'steps', 'construction', 'proposed', 'track', 'bridleway'}
+    B = [shapely.LineString(q) for q, t in O['w'] if t.get('bridge', 'no') != 'no' and t.get('highway') and t['highway'] not in no and len(q) > 1]
+    B = [b for b in B if b.length >= 14]
+    cut, lens = {}, 0.0
+    flat = [shapely.LineString(r['pts'][:, :2]) for r in links]
+    ids = np.array([i for i, r in enumerate(links) if not r['foot']])
+    tree = shapely.STRtree([flat[i] for i in ids])
+    up = np.array([links[i]['lvl'] >= 1 for i in ids])
+    for b in B:
+        k = tree.query(b.buffer(5.0, cap_style='flat'), predicate='intersects')
+        on = {}
+        for j in k:
+            i, l = int(ids[j]), flat[ids[j]]
+            c = shapely.get_coordinates(shapely.segmentize(b, 2.0))
+            d = shapely.distance(l, shapely.points(c))
+            near = c[d < 3.4]
+            if len(near) < 3:
+                continue
+            m = shapely.line_locate_point(l, shapely.points(near))
+            if m.max() - m.min() > 0.8 * np.hypot(*(near[-1] - near[0])) and m.max() - m.min() > 4:
+                on[j] = (i, float(m.min()), float(m.max()))
+        if not on or sum(v[2] - v[1] for j, v in on.items() if up[j]) > 0.5 * b.length:
+            continue
+        for j, (i, a, e) in on.items():
+            if not up[j]:
+                cut.setdefault(i, []).append((a, e))
+                lens += e - a
+    out = []
+    for i, r in enumerate(links):
+        if i not in cut:
+            out.append(r)
+            continue
+        L, p = flat[i].length, r['pts']
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(p[:, :2], axis=0).T))]
+        a, e = min(c[0] for c in cut[i]), max(c[1] for c in cut[i])
+        a, e = 0.0 if a < 6 else a, L if e > L - 6 else e
+        at = [0.0] + ([a] if a > 0 else []) + ([e] if e < L else []) + [L]
+        for u, v in zip(at[:-1], at[1:]):
+            d = np.r_[u, s[(s > u + 0.05) & (s < v - 0.05)], v]
+            q = dict(r)
+            q['pts'] = np.c_[tuple(np.interp(d, s, p[:, c]) for c in range(3))]
+            if u >= a and v <= e:
+                q['lvl'] = 1
+            out.append(q)
+    print(len(cut), 'links bridged after OpenStreetMap,', round(lens), 'm')
+    return out
+
+
 def main():
     g, F = read('DR_LINKKI_K')
     zone = shapely.union_all([C.box(i, j) for i, j in C.squares()]).buffer(-0.01)
@@ -185,6 +236,7 @@ def main():
         links.append(r)
     print(measured, 'drivable links with a real width; the others by class')
     os.makedirs(WORK, exist_ok=True)
+    links = bridged(links)
     pickle.dump(links, open(f'{WORK}/links.pkl', 'wb'))
 
 

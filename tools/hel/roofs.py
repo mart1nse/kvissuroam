@@ -261,7 +261,8 @@ def shape_of(i):
         if seen:
             mid = float(np.median(up[:, 2])) - h['y']
             most = 5.2 if h['use'] in OUTSIDE and a0 < 120 else (n or 2) * 3.6 + 3.4 if h['use'] in DETACHED else (n or 60) * 4.6 + 7
-            seen = 2.0 < mid < most
+            # (a big house whose returns nearly all lie up there is that high, whatever its storeys say: churches, halls, power stations)
+            seen = 2.0 < mid < (90 if a0 > 230 and len(up) > 0.85 * len(pt) else most)
             pt = up
     near = [H[j]['g'] for j in TREE.query(p.buffer(1.0)) if j != i]
     near = shapely.union_all(near) if near else None

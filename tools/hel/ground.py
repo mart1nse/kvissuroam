@@ -376,6 +376,8 @@ def main():
     raw = h.copy()
     wet, sea, ponds = water(h, links)
     ds = decks(links, h, wet, G)
+    import deckscan
+    deckscan.heights(ds, links, G)
     grade(links, ds, h, wet, G)
     approaches(ds, h, wet, G)
     np.save(f'{WORK}/ground.npy', h)

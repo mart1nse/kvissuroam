@@ -23,7 +23,7 @@ import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
 import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP } from './world/terrain.js';
-import { GRASS_FX, PIECE_FX } from './world/rpl/grassfx.js';
+import { GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
@@ -1480,6 +1480,7 @@ function applyFx() {
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
+  WHOLE_FX.set(k < 0.6 && !isTouch);      // (a computer's bottom rungs: fewer, bigger pieces)
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
   LOW_AT.z = skyClouds ? 2 : lowFx ? 1 : 0;

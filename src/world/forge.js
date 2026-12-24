@@ -16,6 +16,7 @@ import { warm } from '../warm.js';
 import { metreUV, grainy } from './grain.js';
 import { paintScale } from './paintscale.js';
 import { cardOnly } from './cardonly.js';
+import { WHOLE_FX } from './rpl/grassfx.js';
 
 export const FORGE = TOWN_PREVIEW && new URLSearchParams(location.search).get('forge') !== '0';
 const DIR = `/data/${PRN_PREVIEW ? 'prn' : TLN_PREVIEW ? 'tln' : RPL_PREVIEW ? 'rpl' : 'tartu'}/bake/forge/`;
@@ -180,8 +181,15 @@ function hang(mesh, g, list) {
     kids.push(c);
   }
   // (the piece itself draws nothing now; it stays what its place knows, and what lets the buffers go)
-  g.clearGroups(); g.setDrawRange(0, 0); mesh.userData.noOcc = true;
-  g.addEventListener('dispose', () => { for (const c of kids) { c.removeFromParent(); c.geometry.dispose(); } });
+  // (but on a computer's bottom rungs it is drawn whole again, one piece for the four or five of its parts in view: WHOLE_FX)
+  g.clearGroups(); mesh.userData.noOcc = true;
+  const whole = () => {
+    const w = WHOLE_FX.value && !Array.isArray(mesh.material);
+    g.setDrawRange(0, w ? Infinity : 0);
+    for (const c of kids) c.visible = !w;
+  };
+  whole(); WHOLE_FX.heard.add(whole);
+  g.addEventListener('dispose', () => { WHOLE_FX.heard.delete(whole); for (const c of kids) { c.removeFromParent(); c.geometry.dispose(); } });
   warm.outside(() => { for (const c of kids) mesh.add(c); });
 }
 

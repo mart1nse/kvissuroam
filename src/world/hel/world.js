@@ -2,8 +2,12 @@
 // Helsinki"). The map is public/data/hel/, baked by tools/hel: x = E - 386000, z = 6682000 - N, y = H (EPSG:3067, N2000).
 // Here is what the whole city's pages need before the first square is in; each place has a file of its own beside this one.
 import { marksWorld } from './marks.js';
+import { thunderWorld, clearOfThunder } from './thunder.js';
+import { metroWorld } from './metro.js';
 
 export function helsinkiWorld(world) {
+  thunderWorld(world);
+  metroWorld(world, clearOfThunder);
   marksWorld(world);
 }
 

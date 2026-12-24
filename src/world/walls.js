@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { askTiles, tiled, tilesReady, TILES } from './tiles.js';
 import { jobs } from '../jobs.js';
-import { RPL_PREVIEW, TLN_PREVIEW } from '../city.js';
+import { HEL_PREVIEW, RPL_PREVIEW, TLN_PREVIEW } from '../city.js';
 
 const H = 1.7, T = 0.3;
 const mat = new THREE.MeshLambertMaterial({ color: 0x8a8490, side: THREE.DoubleSide });
 
 // Tallinn's and Rapla's in limestone (behind ?fin=1): courses of rough stone under a pale cap of single stones that stands a hand
 // proud, dirt at the foot. The picture is fetched with the page's data (stoneWallsReady).
-const STONE = TLN_PREVIEW || RPL_PREVIEW;
+const STONE = TLN_PREVIEW || RPL_PREVIEW || HEL_PREVIEW;
 if (STONE) askTiles(['rubble']);
 export async function stoneWallsReady() { for (let i = 0; STONE && i < 200 && !tilesReady(['rubble']); i++) await new Promise((ok) => setTimeout(ok, 40)); }
 const FOOT = [0.36, 0.335, 0.3], BODY = [0.52, 0.485, 0.43], CAP = [0.66, 0.63, 0.58];

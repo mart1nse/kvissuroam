@@ -39,6 +39,7 @@ CARPORT = (70, 70, 74)
 HAND = {
     'rapla': [],
     'hameenlinna': [],
+    'helsinki': [],
     'parnu': [
         [152.79, 839.45],      # Olerex Papsaare, Haapsalu mnt 45 (prn/papsaare.js)
         [387.07, 894.15],      # Circle K Papsaare, Haapsalu mnt 43a (prn/papsaare.js)
@@ -63,7 +64,7 @@ HAND = {
         [6135.0, -4810.0],     # Olerex Aovere (aovere2.js)
     ],
 }
-LINES = {'hameenlinna': [], 'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'hameenlinna': [], 'helsinki': [('thunder.json', 300)], 'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def line_pts():

@@ -260,6 +260,7 @@ stops = read(WORK, 'busstops.json')
 if stops:                                                     # (none where the city has one already)
     q = read(os.path.join(HERE, '..', '..', 'src', 'world'), 'busstops.json') if T['city'] == 'tartu' else read(CITY, 'busstops.json')
     stops['stops'] = [s for s in stops['stops'] if not any(math.hypot(s[0] - o[0], s[1] - o[1]) < 40 for o in q['stops'])]
+    stops['stops'] = [s for s in stops['stops'] if not any(math.hypot(s[0] - x, s[1] - z) < 3 for x, z in T.get('nostops', []))]              # (one the register has in a park where no bus goes)
     write(OWN, 'busstops.json', stops)
 for f in ('fuel.json', 'stores.json'):
     if read(WORK, f):

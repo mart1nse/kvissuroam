@@ -2516,7 +2516,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   What it asks of new things: a see-through thing up in the air with sharp marks on it (a sign, a pill of text) writes its depth
   (`depthWrite`, and `signOver` in `src/world/neonpill.js` where it is to lie over what stands before it), or it is moved with
   what is behind it and its letters smear; a thing that moves by itself and is looked at closely gets a box in `moversPut`
-  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. `__game.look.taa = false` compares in place.
+  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
+  result over the frames as the picture is kept (`RAYS_KEPT` in `src/rays/light.js`): what one frame's depths say at a leaf's edge is gone in the next, and it blinks (24 Dec 2026, Martin: "perhaps a touch flickery"). `__game.look.taa = false` compares in place.
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few

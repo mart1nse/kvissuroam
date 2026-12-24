@@ -26,6 +26,7 @@ export const RAYS = {
   uRayTan: { value: new THREE.Vector4() },         // the view's half width and height a metre ahead; the ground's height at the car in the picture's figures; how quickly the air thins with height, to a third each 7 m
   uRaySoft: { value: 1 },                          // how many of the picture's pixels a ray's edge is wide, a figure of height under its crown
   uRaySun: { value: new THREE.Vector3(0, 1, 0) },  // the way to the sun in the camera's axes
+  uRayTurn: { value: 0 },                          // which four of the 16 pixels of the frame under one of this pass are asked in this frame (0 to 3)
   uRayK: { value: new THREE.Vector4(0, 100, 28, 4) },   // how strong (0: none), how far (m), in how many steps, the picture's pixels a metre
 };
 export const RAYS_DECL = /* glsl */ `
@@ -33,20 +34,22 @@ uniform highp sampler2D tDepth, tCanopy;
 uniform vec4 uDepth, uRayBox, uRayTan, uRayK;
 uniform vec3 uRayAt, uRayF, uRayR, uRayU, uRaySun;
 uniform float uRaySoft;
+uniform int uRayTurn;
+float rayFar = 1.0;      // how far off the rays of this pixel are on the whole: the root of their metres over 128 (none, or the shafts' light alone: far)
 vec3 sunRays(vec2 uv, float j) {
   vec2 e = (uv * 2.0 - 1.0) * uRayTan.xy;
   float len = length(vec3(e, 1.0));
-  // (four of the 16 pixels of the frame under this one: a step counts by how many of them lie farther, so an edge is soft and does not flicker
-  // with the fraction of a pixel each frame is drawn aside)
-  ivec2 size = textureSize(tDepth, 0), p = ivec2(uv * vec2(size));
-  vec4 d = vec4(texelFetch(tDepth, clamp(p + ivec2(-2, -1), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(0, -2), ivec2(0), size - 1), 0).r,
-    texelFetch(tDepth, clamp(p + ivec2(1, 0), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(-1, 1), ivec2(0), size - 1), 0).r);
+  // (four of the 16 pixels of the frame under this one, each row and column of them once, the next four in the next frame: a step counts by how
+  // many of them lie farther, so an edge is soft)
+  ivec2 size = textureSize(tDepth, 0), p = ivec2(uv * vec2(size)) - 2;
+  vec4 d = vec4(texelFetch(tDepth, clamp(p + ivec2(0, (1 + uRayTurn) & 3), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(2, uRayTurn), ivec2(0), size - 1), 0).r,
+    texelFetch(tDepth, clamp(p + ivec2(3, (2 + uRayTurn) & 3), ivec2(0), size - 1), 0).r, texelFetch(tDepth, clamp(p + ivec2(1, (3 + uRayTurn) & 3), ivec2(0), size - 1), 0).r);
   d = uDepth.x / (uDepth.z - uDepth.y * d) * len;
   float end = min(max(max(d.x, d.y), max(d.z, d.w)), uRayK.y), t0 = 1.5;
   if (end < t0 + 1.0) return vec3(0.0);
   vec3 dq = (uRayF + e.x * uRayR + e.y * uRayU) / len;
   // (how many metres across the sun's way a metre of this look goes; how many of the picture's pixels one pixel of this pass is wide a metre off)
-  float over = length(dq.xy * vec2(textureSize(tCanopy, 0))) / uRayK.w, wide = 8.0 * uRayTan.x / float(size.x) * uRayK.w, sum = 0.0;
+  float over = length(dq.xy * vec2(textureSize(tCanopy, 0))) / uRayK.w, wide = 8.0 * uRayTan.x / float(size.x) * uRayK.w, sum = 0.0, way = 0.0, all = 0.0;
   int n = int(uRayK.z);
   for (int i = 0; i < 40; i++) {
     if (i >= n) break;
@@ -62,14 +65,79 @@ vec3 sunRays(vec2 uv, float j) {
     vec4 fine = textureLod(tCanopy, q.xy, log2(max(max(over * uRayK.w * dt * 0.3, wide * t), max(up * uRaySoft, 1.0))));
     float lit = smoothstep(0.9, 0.2, fine.r) * (1.0 - smoothstep(0.0, 0.01, fine.b - q.z)) - smoothstep(0.9, 0.0, soft.r) - 0.04;
     float low = exp(-max(q.z - uRayTan.z, 0.0) * uRayTan.w);      // (the air is thicker over the ground, where the mists drift)
-    sum += lit * crown * in_ * (0.1 + 1.2 * low) * exp(-t * 0.018) * smoothstep(0.1, 1.0, t * over / uDepth.w) * dt * dot(step(vec4(t), d), vec4(0.25));
+    lit *= crown * in_ * (0.1 + 1.2 * low) * exp(-t * 0.018) * smoothstep(0.1, 1.0, t * over / uDepth.w) * dt * dot(step(vec4(t), d), vec4(0.25));
+    sum += lit; way += abs(lit) * t; all += abs(lit);
   }
+  if (all > 0.0) rayFar = sqrt(min(way / all, 128.0) / 128.0);
   if (sum <= 0.0) return vec3(0.0);
   float to = dot(vec3(e, 1.0), uRaySun) / len;      // (1: looking into the sun; the air throws most of its light onwards)
   float sky = dot(step(vec4(uDepth.z * 0.9), d), vec4(0.25));      // (a ray is seen before what is dark: before the open sky over the trees there is little of it)
   return (1.0 - 0.6 * sky) * SUN_LIT(vec3(1.04, 0.71, 0.43)) * ((0.22 + 0.23 * smoothstep(-0.3, 0.8, to) + 0.56 * pow(max(to, 0.0), 8.0)) * uRayK.x * (1.0 - exp(sqrt(0.1) - sqrt(sum + 0.1))));
 }
 `;
+
+// The light kept over the frames, as the picture is (src/temporal.js): a pass of the same quarter of the size right after the one above, whose
+// result the finish reads. What stands at the edge of a leaf is near in one frame and far in the next, for each frame is drawn a fraction of a
+// pixel aside, and the light over the wood behind it came and went with that: soft spots that blinked all over the trees, the car standing
+// (Martin, 24 Dec 2026, with a recording of Ahvenisto on a phone: "perhaps a touch flickery"). So a frame gives a tenth, and the rest is the light
+// of the frames before, moved to where it stands now by how far off it is on the whole (`rayFar`), three tenths where it moves quickly. What is
+// kept is held inside what the nine pixels round it show now, with some room while the picture stands still.
+const RAYS_KEEP = /* glsl */ `
+precision highp float;
+precision highp int;
+uniform highp sampler2D tRaw, tWas;
+uniform mat4 uRayWas;          // the camera's space now to the screen of the frame before
+uniform vec4 uRayTan;
+uniform vec4 uRayKeep;         // x: 1 while the light of the frame before may be used, y, z: how much of a frame goes in standing and moving, w: 1 where a picture has eight bits a colour: rounded by chance, or slow changes stick on its steps
+uniform float uRaySeed;
+in vec2 vUv;
+out vec4 outLight;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), e = textureSize(tRaw, 0) - 1;
+  vec4 c = texelFetch(tRaw, p, 0);
+  outLight = vec4(c.rgb, 1.0);
+  if (uRayKeep.x < 0.5) return;
+  vec3 lo = c.rgb, hi = c.rgb;
+  float way = 0.0, all = 0.0;
+  for (int k = 0; k < 9; k++) {
+    vec4 q = texelFetch(tRaw, clamp(p + ivec2(k % 3 - 1, k / 3 - 1), ivec2(0), e), 0);
+    lo = min(lo, q.rgb); hi = max(hi, q.rgb);
+    way += q.a * (q.r + 0.01); all += q.r + 0.01;
+  }
+  way /= all;
+  vec3 v = vec3((vUv * 2.0 - 1.0) * uRayTan.xy, -1.0);
+  vec4 was = uRayWas * vec4(v * (way * way * 128.0 / length(v)), 1.0);
+  vec2 uv = was.xy / was.w * 0.5 + 0.5;
+  if (was.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return;
+  float go = clamp(length((uv - vUv) * vec2(e + 1)) * 0.5, 0.0, 1.0), room = 0.05 * (1.0 - go);
+  vec3 h = clamp(texture(tWas, uv).rgb, lo - room, hi + room);
+  // (the picture is the root of the light: what is mixed is the light)
+  outLight.rgb = sqrt(mix(h * h, c.rgb * c.rgb, mix(uRayKeep.y, uRayKeep.z, go)));
+  outLight.rgb += uRayKeep.w * (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uRaySeed, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+}
+`;
+const projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), eyeWas = new THREE.Vector3(), eye = new THREE.Vector3();
+let had = false, shone = false, no = 0;
+export const RAYS_KEPT = {
+  frag: RAYS_KEEP,
+  uniforms: { tRaw: { value: null }, tWas: { value: null }, uRayWas: { value: new THREE.Matrix4() }, uRayTan: RAYS.uRayTan, uRayKeep: { value: new THREE.Vector4(0, 0.1, 0.3, 0) }, uRaySeed: { value: 0 } },
+  // nothing of what is kept is used in the next frame
+  cut() { had = false; },
+  // before the light of a frame is worked out: the camera it was drawn with (aside: each frame is drawn a fraction of a pixel aside; rough: the kept
+  // pictures have eight bits a colour)
+  next(camera, aside, rough) {
+    const u = RAYS_KEPT.uniforms, shines = RAYS.uRayK.value.x > 0;
+    if (shines !== shone) had = false;      // (the rays switched on or off are so at once)
+    shone = shines; no = (no + 1) % 4096;
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    // (multiplied out here in full numbers, thousands of metres from the map's middle)
+    u.uRayWas.value.multiplyMatrices(viewWas, camera.matrixWorld).premultiply(projWas);
+    u.uRayKeep.value.x = had && eye.distanceToSquared(eyeWas) < 40 * 40 ? 1 : 0; u.uRayKeep.value.w = rough ? 1 : 0;
+    u.uRaySeed.value = (no * 5.588238) % 64; RAYS.uRayTurn.value = aside ? no & 3 : 0;
+    projWas.copy(camera.projectionMatrix); viewWas.copy(camera.matrixWorldInverse); eyeWas.copy(eye);
+    had = true;
+  },
+};
 
 const NEAR = 6;            // m
 const M = new THREE.Vector3(), R = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3();

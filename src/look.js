@@ -231,7 +231,7 @@ void main() {
 // in the newer GLSL, which reads a picture at a size it is told, so the pass is turned into it whole)
 const NEWER = (text) => text.replace(/\btexture2D\b/g, 'texture').replace(/\bgl_FragColor\b/g, 'outLight');
 const lightWith = (rays) => NEWER(LIGHT.replace('precision highp float;', 'precision highp float;\nout vec4 outLight;').replace('varying vec2', 'in vec2').replace('void main() {', `${rays.decl}\nvoid main() {`)
-  .replace("  // (and the eight bits'", "  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n  // (and the eight bits'"));
+  .replace("  // (and the eight bits'", "  if (uRayK.x > 0.0) more += sunRays(vUv, j);\n  // (and the eight bits'").replace('/ 255.0, 1.0);', '/ 255.0, rayFar);'));
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -659,9 +659,12 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
   const lightM = LIGHT_PASS ? mat(LIGHT, { tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}) }, sunTint ? { SUN_TINT: '' } : {}) : null;
+  let keepM = null, lightK = null, lightAt = 0;      // (that light kept over the frames: `kept` of src/rays/light.js)
   if (lightM && rays) {
-    Object.assign(lightM, { glslVersion: THREE.GLSL3, vertexShader: VERT.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out'), fragmentShader: lightWith(rays) });
+    const newer = { glslVersion: THREE.GLSL3, vertexShader: VERT.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out') };
+    Object.assign(lightM, { ...newer, fragmentShader: lightWith(rays) });
     Object.assign(lightM.uniforms, rays.uniforms);
+    if (rays.kept) { keepM = mat(rays.kept.frag, rays.kept.uniforms); Object.assign(keepM, newer); }
   }
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
@@ -689,6 +692,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   if (temporal || rays) { frame.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); frame.resolveDepthBuffer = true; }
   const small = (n) => Array.from({ length: n }, () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const dn = small(3), upT = small(2), soft = small(2), lightT = small(1)[0];   // (soft: the lens blur's quarter and eighth)          // a quarter, an eighth, a sixteenth; and the way back to a quarter
+  // (the kept light: two pictures taken in turn, in half floats where the card can draw into them, for a tenth of a frame is under a step of eight bits)
+  const half = !!keepM && (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float'));
+  if (keepM) lightK = [0, 1].map(() => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: half ? THREE.HalfFloatType : THREE.UnsignedByteType }));
   // (the lens's one pixel, written from the one into the other in turn)
   const lensT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
   let lensAt = 0, lensWhen = 0, lensOn = true;
@@ -710,6 +716,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     upT.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
     soft.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
     lightT.setSize(dn[0].width, dn[0].height);
+    if (lightK) { for (const k of lightK) k.setSize(dn[0].width, dn[0].height); rays.kept.cut(); }
   }
   function pass(m, target) {
     mesh.material = m;
@@ -768,6 +775,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // how much the frame is stretched to the screen now (1: not)
     get stretched() { return up * shrink / scale; },
     frame,
+    // the light added (tests): as this frame has it, and as it is kept (null: not on this page)
+    light: { now: lightT, get kept() { return keepM ? lightK[lightAt] : null; } },
     // The clouds' pass (src/cloudvol.js), given once
     get clouds() { return clouds; },
     set clouds(c) { if (!clouds && c) clouds = c; },
@@ -864,9 +873,11 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
           L.tGlow.value = from.texture; L.tBright.value = dn[1].texture; L.tLens.value = lensT[lensAt].texture;
           L.uFlow.value.copy(F.uFlow.value); L.uKeep.value.copy(F.uKeep.value); L.uSun.value.copy(F.uSun.value);
           L.uShaft.value = F.uShaft.value; L.uLens.value = F.uLens.value; L.uMist.value = F.uMist.value;
+          if (keepM) rays.kept.next(camera, built, !half);
           pass(lightM, lightT);
-        }
-        fin.uniforms.tLight.value = lightT.texture; fin.uniforms.uLightPx.value.set(1 / lightT.width, 1 / lightT.height);
+          if (keepM) { const K = keepM.uniforms; K.tRaw.value = lightT.texture; K.tWas.value = lightK[lightAt].texture; lightAt = 1 - lightAt; pass(keepM, lightK[lightAt]); }
+        } else if (keepM) rays.kept.cut();
+        fin.uniforms.tLight.value = (keepM ? lightK[lightAt] : lightT).texture; fin.uniforms.uLightPx.value.set(1 / lightT.width, 1 / lightT.height);
         fin.uniforms.uSharp.value = !built && up * shrink / scale > 1.001 ? Math.max(0.001, look.sharp ?? 0.5) : 0;
         fin.uniforms.uTime.value = (t = (t + 0.618) % 64);
         pass(fin, was);

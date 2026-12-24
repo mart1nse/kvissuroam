@@ -22,8 +22,12 @@ After a new bake of the squares, in this order (each says in its head what it ne
    `public/data/tln/bake/tapa-<name>.bin`, set down and the map's own house taken away by `src/world/tln/remaster.json`. A `hide` there takes every
    house whose foot is as high within its reach, a neighbour's too: keep the reach small and look at the houses beside it.
 
-The slanted photographs (`tools/tartu/slant`, `CITY=tapa`): 1,600 houses of 2,900 at the first go, the rest later. Some photographs have no tiles on
-the site, which answers 200 with nothing: one such held a cell of 65 houses up for an hour; two minutes since `served` (photos.py) asks once.
+The slanted photographs (`tools/tartu/slant`, `CITY=tapa`): 1,650 houses' own windows and panels (`run.py`), 2,130 houses' paint (`paint.py`). Some
+photographs have no tiles on the site, which answers 200 with nothing: one such held a cell of 65 houses up for an hour; two minutes since `served`
+(photos.py) asks once. Those of Tapa are of 2019 to 2022, hazy and with a green cast: what is read off them is put right by the 68 houses `looks.txt`
+has from the street (`AS_SEEN` in houses.py: their paint 21 off before, 18 after, a colour drawn by lot 31; the lightness off `run.py` said nothing at
+all). Both tools read every house of a square: the army's ground was taken out of their lists before they ran, and has to be again (its outline is
+OpenStreetMap's `landuse=military`, and the fenced yard east of the sawmill).
 
 The army base inside the outline, as agreed with Martin: the houses' real shapes, roads, runway and courts off the public air photo; no word on what
 any building is for, nothing of its bunkers, gates, fences or guarding, no other source looked at, and none of its houses read off the slanted

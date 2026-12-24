@@ -1,5 +1,5 @@
 // Helsinki's landmarks as a car meets them (src/world/hel/plan.json; vite dev server, a minute):
-//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>]
+//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>] [city=hameenlinna]
 // A line of DRIVES: a car set down at (x, z) and driven straight at (tx, tz). `y`: it gets there and stands at that height; `stop`: it is stopped within that many
 // metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge). A new landmark gets a line for each way up, wall and doorway that matters.
 import { createRequire } from 'node:module';
@@ -75,16 +75,48 @@ export const DRIVES = [
   ['Crown Bridges: up Merihaansilta', 1012.0, 8996.0, 1121.5, 8961.0, { y: 5.25, at: 2.3 }],
   ['Crown Bridges: on over Merihaansilta', 1121.5, 8961.0, 1222.3, 8949.6, { y: 6.4, at: 5.3 }],
   ['Crown Bridges: down Merihaansilta', 1222.3, 8949.6, 1452.0, 8990.0, { over: 1, at: 6.45 }],
+  // where car people meet (blender/cars_*.py): the way in each keeps open, and what stands there
+  ['cars: along the quay of the Market Square', 545, 10203.7, 500, 10203.7, { over: 1 }],
+  ['cars: the band\'s stage on the Market Square stops it', 492, 10201, 477, 10195.8, { stop: 14 }],
+  ['cars: the shore road at Kaivopuisto', 690, 11576.5, 735, 11549.5, { over: 1 }],
+  ['cars: past the Mutteri kiosk', 268, 11509.5, 312, 11541.5, { over: 1 }],
+  ['cars: the Mutteri kiosk stops it', 282, 11534, 296, 11549, { stop: 13 }],
+  ['cars: over Ruoholahdentori', -1720, 10553, -1717, 10502, { over: 1 }],
+  ['cars: over Lepakonaukio', -1773.5, 10421.4, -1741, 10421.4, { over: 1 }],
+  ['cars: down Nordis\' burnout strip', -1146.3, 7550.1, -1101.1, 7522.4, { over: 1 }],
+  ['cars: through the rod builders\' yard', 6611, 574.3, 6657.6, 586.1, { over: 1 }],
+  ['cars: under the gate on Malmi\'s runway', 5686.3, 585.2, 5678.2, 642.7, { over: 1 }],
+  ['cars: down to the garage in the rock', 7320, 267, 7302.5, 297, { over: 1 }],
+  ['cars: the boom across the garage in the rock stops it', 7302.5, 293, 7294.5, 308, { stop: 12 }],
+  ['cars: the Kyläsaari straight', 1664.8, 6931.5, 1633.1, 6892.8, { over: 1 }],
+  ['cars: past the Taivas terrace', -2419.5, 6132, -2419.5, 6180, { over: 1 }],
+  ['cars: through the gate of Haltiala\'s yard', 749.5, -1836.5, 747.5, -1886, { over: 1 }],
+  ['cars: over the exhibition centre\'s forecourt', -386.4, 6340, -391, 6301, { over: 1 }],
+  ['cars: through Heureka\'s car park', 5860, -3056, 5849.2, -3013, { over: 1 }],
+  ['cars: by the hot rods at Ring III', 3241, -3259, 3240.8, -3202, { over: 1 }],
+  ['cars: over the grid at Keimola', -4802, -6383.6, -4757, -6390.1, { over: 1 }],
+  ['cars: Keimola\'s tower stops it', -4790, -6396.4, -4760, -6396.4, { stop: 26 }],
 ];
-const only = arg('only', '');
+// (city=hameenlinna: its places are recipes of the same kind)
+const HML_DRIVES = [
+  ['cars: down to the drive-in at Kantola', 3888, 2146.2, 3834, 2150, { over: 1 }],
+  ['cars: the drive-in\'s screen stops it', 3820, 2130, 3812, 2106, { stop: 24 }],
+  ['cars: over the market square', 2519.9, 860.5, 2539.8, 915, { over: 1 }],
+  ['cars: through the gate of tyres before the castle', 2306, 232.3, 2344, 236.5, { over: 1 }],
+  ['cars: along the walk at Tiiriö', 31.1, -1193, 4, -1170.8, { over: 1 }],
+  ['cars: between Pulleri\'s halls', 746.8, -163.8, 790.6, -185.7, { over: 1 }],
+  ['cars: into the yard of the Vanaja works', 5499, 2828, 5531, 2864, { over: 1 }],
+  ['cars: the works\' hall stops it', 5535, 2850, 5575, 2845, { stop: 38 }],
+];
+const only = arg('only', ''), city = arg('city', 'helsinki');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 400, height: 225 } })).newPage(), errors = [];
 p.on('pageerror', (e) => { errors.push(e.message); console.log('error', String(e.stack).split('\n').slice(0, 5).join(' ')); });
-await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=helsinki&fin=1&gfx=low`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=${city}&fin=1&gfx=low`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
-for (const [name, x, z, tx, tz, want] of DRIVES.filter((d) => d[0].includes(only))) {
+for (const [name, x, z, tx, tz, want] of (city === 'helsinki' ? DRIVES : HML_DRIVES).filter((d) => d[0].includes(only))) {
   const r = await p.evaluate(async ([x, z, tx, tz, y]) => {
     const g = __game, c = g.car, l = Math.hypot(tx - x, tz - z), ux = (tx - x) / l, uz = (tz - z) / l;
     await g.world.loadAround(x, z, 160);

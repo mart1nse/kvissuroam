@@ -452,3 +452,14 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   to a hint.
 - Not built: the tarmac as the recordings show it, light grey with patches and dust (33 and 34). Martin saw pictures of it: "lighter is
   not better in my view, lets leave it".
+
+## Where car people meet, and the cars in the city's car parks (24 Dec 2026)
+Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail
+them in Helsinki and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Six of the twenty are
+here: the market square, the castle's car park, Kantola's drive-in, Pulleri's halls, Tiiriö and the Vanaja lorry works. They are recipes of
+Helsinki's kind (`tools/hel/blender/cars_{tori,linna,kantola,areena,tiirio,vanaja}.py`): how, their limits and the legend cars are told in
+`tools/hel/README.md`, "Where car people meet". What the game reads is `src/world/hml/{remaster,meets,plan}.json`, set down by `src/world/hml/places.js`.
+- `HML_OSM=<pickle> python3 tools/fin/cars.py` after a recipe's cars have changed: 193 cars in the bays of the map's own car parks (`src/world/hml/streetcars.json`),
+  none within the circuit, none where a recipe parks its own.
+- No car of all these stands within 650 m of the lap or the drift layout.
+- `node tools/hel/marks-test.mjs city=hameenlinna` drives through each.

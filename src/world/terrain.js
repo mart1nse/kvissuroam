@@ -826,7 +826,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             if (eK > 0.0) {
               float eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))), eL1 = max(0.0, eLod - 1.0);
               vec4 rB = textureLod(uRoad, suv, eLod), rN = textureLod(uRoad, suv, eL1);
-              float noKb = (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - gDeck) * (1.0 - stone);
+              ${RIGA ? `// (Riga: how green the road itself is there, not how much road: at the very edge half of the read is no road, and grass
+              // lay over the tarmac all along the kerbstones, round a paved island too)
+              float noKb = (1.0 - smoothstep(0.1, 0.26, mix(rB.g, rB.g / max(rB.r, 0.25), smoothstep(0.05, 0.3, rB.r)))) * (1.0 - gDeck) * (1.0 - stone);` : 'float noKb = (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - gDeck) * (1.0 - stone);'}
               // (the noises only where an edge is near: well inside a lawn or a road all they go into is nothing)
               float eM = 0.0;
               if (rB.b > 0.004 || (road > 0.0 && rB.r < 0.945)) {
@@ -1149,6 +1151,7 @@ ${TAPA ? '' : RIGA ? '              feLawn = feK * smoothstep(0.7, 0.8, feG); fW
           float dirt = 1.0 - smoothstep(0.06, 0.12, tn.r);
           vec3 earth = vec3(0.2, 0.135, 0.03) * mix(0.86, 1.1, dB) * (0.76 + 0.48 * gGrain) * mix(1.0, gLit, k * 0.25);
           earth = mix(earth, vec3(0.12, 0.08, 0.018) * (0.9 + 0.2 * gGrain), rut * 0.75);
+          ${RIGA ? 'earth = mix(earth, vec3(0.262, 0.222, 0.138) * mix(0.84, 1.12, dB) * (0.72 + 0.5 * gGrain) * mix(1.0, gLit, k * 0.25) * (1.0 - 0.3 * rut), 0.9);        // (Riga lies on sand: a dull grey brown, under its bridges and on its trodden paths)' : ''}
           ${PRN_PREVIEW ? `earth = mix(earth, vec3(0.315, 0.262, 0.125) * mix(0.84, 1.12, dB) * (0.72 + 0.5 * gGrain) * mix(1.0, gLit, k * 0.25) * (1.0 - 0.3 * rut), 0.85);        // (Pärnu's paths lie on sand: trodden, paler and greyer than Tartu's soil)
           earth = mix(earth, vec3(0.45, 0.375, 0.235) * (0.8 + 0.4 * gGrain) * (1.0 - 0.2 * rut), 0.9 * gSand);        // (a path over the beach: trodden sand)` : ''}
           #ifdef RICH_SHEEN

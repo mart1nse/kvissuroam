@@ -22,6 +22,32 @@ export function damSide(out, a, b, ia, ib, ya, yb, rail) {
   face(ia, ib, ia[1] + up, ib[1] + up, ia[1], ib[1], PALE, TOP, 1);
 }
 
+// One piece (i) of a street tunnel (a deck with `tube`: how far from its middle its walls stand; tools/riga/tubes.py): its two walls, a lamp to each side under the
+// slab every 8 m, and at its ends the wall round the mouth with a parapet over it. ha, hb: how thick the slab is.
+export function tube(out, lamps, world, d, i, ha, hb) {
+  const P = d.pts, a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+  const at = (p, along, o, y) => [p[0] + (dx / l) * along + nx * o, y, p[1] + (dz / l) * along + nz * o], foot = (p) => world.heightAt(p[0], p[2]) - 0.5;
+  // (where the trench's floor is asked: a step inside the wall, the ground beside it stands up to the slab)
+  const low = (p, sg) => foot([p[0] - nx * 0.8 * sg, 0, p[2] - nz * 0.8 * sg]);
+  for (const sg of [1, -1]) {
+    const p = at(a, 0, d.tube * sg, a[2] - ha + 0.03), q = at(b, 0, d.tube * sg, b[2] - hb + 0.03);
+    damSide(out, p, q, p, q, low(p, sg), low(q, sg), false);
+    for (let m = 1; m < Math.max(2, Math.round(l / 8) + 1); m++) {
+      const t = (m - 0.5) / Math.max(1, Math.round(l / 8)), y = a[2] - ha + (b[2] - hb - a[2] + ha) * t - 0.04, o = (d.tube - 1.5) * sg;
+      const c = [at(a, t * l - 0.8, o - 0.11, y), at(a, t * l + 0.8, o - 0.11, y), at(a, t * l - 0.8, o + 0.11, y), at(a, t * l + 0.8, o + 0.11, y)];
+      lamps.push(...c[0], ...c[1], ...c[2], ...c[2], ...c[1], ...c[3]);
+    }
+  }
+  for (const [p, h, sg] of [...(i === 0 ? [[a, ha, 1]] : []), ...(i === P.length - 2 ? [[b, hb, -1]] : [])]) {
+    const w = (d.ws ? d.ws[i] : d.hw) + 1.5, X = [-w, -d.tube, d.tube, w];
+    for (let k = 0; k < 3; k++) {
+      const q = at(p, 0, X[k], p[2]), r = at(p, 0, X[k + 1], p[2]), u = at(p, WIDE * sg, X[k], p[2]), v = at(p, WIDE * sg, X[k + 1], p[2]);
+      const y = (e) => (k === 1 ? p[2] - h : Math.min(p[2] - h, foot(at(p, -1.2 * sg, e, 0))));
+      damSide(out, q, r, u, v, y(X[k]), y(X[k + 1]), true);
+    }
+  }
+}
+
 export function damMesh(out) {
   mat ||= Object.assign(grainy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'concrete'), { name: 'dam walls' });
   mat.userData.shared = true;

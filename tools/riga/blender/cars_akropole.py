@@ -28,10 +28,28 @@ L.lights([(*G(-24 + i * 9.6, AX + (11.6 if i % 2 else -11.6)), 5.6) for i in ran
 for u, v, d, c in ((-10.6, -4.4, 190, 0x5f9ea8), (-11.6, -4.9, 160, 0xe58f9e), (8.6, 15.8, 10, 0x8f7fc0), (9.6, 16.2, 335, 0xd9a24a)): L.chair(*G(u, v), D + d, c)
 L.boombox(*G(-11.1, -3.2), D + 180); L.reel(*G(9.0, 17.6), 0.45, 0.55)
 
+# ---- the car park's own lines: the bays of the two rows, of those behind them, the way round; its lamps; where the trolleys stand
+for s in (-1, 1):
+    for i in range(12): stripe(L, G(-21.95 + i * 3.9, AX + s * 5.0), G(-21.95 + i * 3.9, AX + s * 10.1))
+    u0 = -21.95 if s < 0 else -11.55; n = round((20.95 - u0) / 2.6)
+    for i in range(n + 1): stripe(L, G(u0 + i * 2.6, AX + s * 10.1), G(u0 + i * 2.6, AX + s * 15.2))
+    stripe(L, G(-21.95, AX + s * 10.1), G(20.95, AX + s * 10.1), step=6)
+for u, s in ((-25.5, 1), (25.0, -1)):
+    a = [(0, -0.13), (1.7, -0.13), (1.7, -0.45), (3.0, 0), (1.7, 0.45), (1.7, 0.13), (0, 0.13)]; q = [G(u + s * x, AX + s * 1.6 + y) for x, y in a]; L.f.face('line', [(x - L.o[0], z - L.o[1], M.ground(x, z) + 0.022) for x, z in q], 0xeceaf2, (0, 0, 1))
+for u, s in ((-7.1, -1), (13.7, -1), (4.6, 1)): L.flood(*G(u, AX + s * 10.1), D + (180 if s < 0 else 0), 9.0, 2, 0xfff0d2, 8.0, 0.08)
+for u, c, n in ((-13.0, 'volga #111214', VIOLET), (-2.6, 'raf977 #3f6f9e', AMBER), (10.4, 'kupla #7fa6c2', PINK)): L.car(*G(u, AX - 12.7), D + R.uniform(-2, 2), c, neon=n)
+T = L.T(*G(17.0, AX + 12.6), D); y = L.gy(T); K = T.small(); hold(0.5)
+for u in (-1.6, 1.6): [T.bar('metal', (u, v, y - 0.1), (u, v, y + 2.2), 0.06, 0.06, 0x6f7f8c) for v in (-2.3, 2.3)]; K.bar('metal', (u, -2.3, y + 0.8), (u, 2.3, y + 0.8), 0.04, 0.04, 0x8c98a4)
+T.box('milk', -1.75, 1.75, -2.45, 2.45, y + 2.2, y + 2.24, 0xd9e6ec, ''); T.box('metal', -1.75, 1.75, 2.4, 2.46, y + 1.95, y + 2.32, 0x4a3f78, ''); L.word(T.small(), 0, 2.47, y + 2.05, 'RATIŅI', 0.17, WHITE, keep=0.4)          # ('trolleys')
+for c, m in ((-0.8, 7), (0.85, 5)):
+    for i in range(m):
+        v = -1.9 + i * 0.42; hold(0.3); K.box('metal', c - 0.26, c + 0.26, v - 0.42, v + 0.36, y + 0.62, y + 0.65, 0xa9b0b8, ''); [K.bar('metal', (c + e, v - 0.42, y + 0.98), (c + e, v + 0.4, y + 0.92), 0.02, 0.02, 0xb9c0c8) for e in (-0.27, 0.27)]; K.bar('paint', (c - 0.28, v - 0.46, y + 1.0), (c + 0.28, v - 0.46, y + 1.0), 0.04, 0.04, 0xe58f9e if c < 0 else 0x5f9ea8); [K.bar('metal', (c + e, v + 0.3, y + 0.62), (c + e, v + 0.3, y + 0.05), 0.03, 0.03, 0x8c98a4) for e in (-0.22, 0.22)]
+hold(1.0); L.solid(T, -1.7, 1.7, -2.4, 2.4, y + 2.2)
+
 # ---- the head of the aisle: a portal, the judges, the board of the best fifty
 T, h = truss(L, *G(-29.0, AX), D - 90, 12.0, 5.2); K = T.small(); hold(0.6)
 for s in (0, 180):
-    t = L.T(*G(-29.0, AX), D - 90 + s); t.box('metal', -4.6, 4.6, 0.2, 0.26, h - 0.95, h + 0.75, 0x2a2540, ''); L.neon(t, 0, 0.27, h - 0.05, 'NAKTS', 0.62, PINK, halo=0.12); L.neon(t, 0, 0.27, h - 0.76, 'TIKŠANĀS', 0.5, CYAN, halo=0.1)
+    t = L.T(*G(-29.0, AX), D - 90 + s); t.box('metal', -2.75, 2.75, 0.2, 0.26, h - 1.05, h + 1.05, 0x2a2540, ''); L.neon(t, 0, 0.27, h + 0.08, 'NAKTS', 0.78, PINK, halo=0.12); L.neon(t, 0, 0.27, h - 0.82, 'TIKŠANĀS', 0.66, CYAN, halo=0.1)
     for i in (-4, -2, 2, 4): hold(0.2); t.small().box('lamp', i * 1.25 - 0.16, i * 1.25 + 0.16, 0.05, 0.3, h - 1.3, h - 1.12, (PINK, CYAN, AMBER, VIOLET)[i % 4], '', True)
 hold(1.0)
 for i, c in enumerate((PINK, CYAN, AMBER)): L.pool(*G(-29 + 1.6, AX - 3 + 3 * i), 2.4, c, 0.2)

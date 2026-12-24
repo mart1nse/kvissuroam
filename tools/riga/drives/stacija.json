@@ -1,0 +1,10 @@
+[
+["over the square and its stone dial", 1348.0, 440.0, 1328.0, 480.0, {"over": 1}],
+["along the hall's windows", 1350.0, 503.0, 1322.0, 503.0, {"over": 1}],
+["the hall's doors stop it", 1330.0, 475.0, 1330.0, 530.0, {"stop": 37}],
+["the clock tower stops it", 1270.0, 473.0, 1270.0, 500.0, {"stop": 17}],
+["the glazed mouth under the stone front stops it", 1252.0, 460.0, 1252.0, 500.0, {"stop": 33}],
+["the restaurant's glass house stops it", 1287.0, 472.0, 1287.0, 500.0, {"stop": 16}],
+["the portal's pier of the glass wing stops it", 1335.0, 424.6, 1370.0, 424.6, {"stop": 23}],
+["under the canopy of the old arrivals", 1199.7, 558.0, 1199.7, 524.0, {"over": 1}]
+]

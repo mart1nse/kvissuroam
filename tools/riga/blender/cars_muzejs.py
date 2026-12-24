@@ -19,7 +19,7 @@ for i, c in enumerate(W_):
 S_ = ('belair #7fc4c0', 'mustang #b5333a', 'e30 #ece6d8', 'escort2 #e6eef0', 'amazon #e9e2cf', 'delta #a8323a')
 for i, c in enumerate(S_): A.car(-3.4 + 4.2 * i, 14.6 + R.uniform(-0.15, 0.15), 180 + R.uniform(-1.5, 1.5), c)
 for i, (y_, t) in enumerate((('1957', 'HROMS'), ('1967', 'LIELAIS CEĻŠ'), ('1971', 'RALLIJS'))): easel(L, *A.w(-1.3 + 8.4 * i, 11.0), D + 180, [(y_, 0.24, 0xffe2a8), (t, 0.09, IVORY)], 0.62, 0.7)
-L.bunting([A.w(-15.6, v) for v in (-27.5, -17.0, -6.5, 4.0, 14.0)], 3.3, (0xf3b0be, 0xa9d3c4, 0xf3d48a, 0xfaf4e6), step=0.6); L.bunting([A.w(-6.2, 17.2), A.w(4.0, 17.4), A.w(14.2, 17.6), A.w(24.0, 18.6)], 3.3, (0xa9d3c4, 0xf3d48a, 0xf3b0be, 0xfaf4e6), step=0.6)
+L.bunting([A.w(-16.0, v) for v in (-27.5, -17.0, -6.5, 4.0, 14.0)], 3.3, (0xf3b0be, 0xa9d3c4, 0xf3d48a, 0xfaf4e6), step=0.6); L.bunting([A.w(-6.2, 17.2), A.w(4.0, 17.4), A.w(14.2, 17.6), A.w(24.0, 18.6)], 3.3, (0xa9d3c4, 0xf3d48a, 0xf3b0be, 0xfaf4e6), step=0.6)
 
 # ---- the start: a low ramp with a chequered edge, a portal of painted timber, its clock, a garland of leaves and flowers
 T = A.T(3.6, -12.2, 42); F = T.small(); V = (5.4, 1.7, -1.7, -5.4); W = 1.8; g = [L.gy(T, 0, v) for v in V]; top = max(g) + 0.42
@@ -60,11 +60,11 @@ T.box('metal', -2.6, 2.6, -0.04, 0.04, y + 3.78, y + 3.9, 0x7a7c86, 'b')
 for u, c in ((-0.85, RUST_), (0.85, 0x5f8fa8)): L.pump(*L.xz(T, u, 0), D - 4, c)
 L.solid(T, -3.2, 3.2, -0.75, 0.75, y + 0.18); L.pool(*A.w(12.6, 1.6), 4.6, WARM, 0.2, oval=1.5, deg=D - 4)
 F.box('metal', 1.75, 2.05, -0.15, 0.15, y + 0.16, y + 0.75, 0xe0b43c, ''); hold(0.5); [F.lathe('metal', -1.8 + i * 0.16, -0.05, [(0.055, y + 0.16), (0.055, y + 0.36), (0.02, y + 0.42), (0.018, y + 0.5)], (0xd9b84a, 0x9aa1a8, 0xc8624a)[i], 7) for i in range(3)]; hold(1.0)
-A.car(12.0, -1.9, 86, 'merce #f0e6d0'); A.car(13.4, 5.0, -94, 'kupla #e58f7a')
+A.car(12.0, -1.9, 86, 'volga #eceae2'); A.car(13.4, 5.0, -94, 'kupla #e58f7a')
 easel(L, *A.w(17.6, 0.6), D - 70, [('BENZĪNS', 0.13, 0xffe2a8), ('9 KAPEIKAS', 0.11, IVORY), ('IZPĀRDOTS', 0.12, 0xffb3a8)], 0.8, 0.85)
 
 # ---- coffee out of a small van: its awning, a counter with the machine on it, round tables and parasols, a gramophone, suitcases
-VAN = 'hiace #a9d3c4'; x, z = A.w(27.6, 4.6); A.car(27.6, 4.6, 60, VAN); T = A.T(27.6, 4.6, 60 + 90); F = T.small(); y = L.gy(T); hold(0.55)          # (T looks out of its side)
+VAN = 'raf977 #5d8a78'; x, z = A.w(27.6, 4.6); A.car(27.6, 4.6, 60, VAN); T = A.T(27.6, 4.6, 60 + 90); F = T.small(); y = L.gy(T); hold(0.55)          # (T looks out of its side)
 for i in range(8): u0, u1 = -1.5 + i * 0.375, -1.5 + (i + 1) * 0.375; c = (RUST_, IVORY)[i % 2]; T.face('sheet', [(u0, 0.86, y + 2.02), (u1, 0.86, y + 2.02), (u1, 2.5, y + 2.3), (u0, 2.5, y + 2.3)], c, (0, -0.1, 1)); T.face('sheet', [(u0, 2.5, y + 2.08), (u1, 2.5, y + 2.08), (u1, 2.5, y + 2.3), (u0, 2.5, y + 2.3)], dim(c, 0.93), (0, 1, 0))
 for s in (-1, 1): F.bar('metal', (s * 1.45, 2.46, y), (s * 1.45, 2.46, y + 2.28), 0.035, 0.035, 0xd9d7d2, skip='az')
 hold(1.0); table(L, T, 0, 1.75, y, 2.2, 0.6, 0.95, 0xfaf0dc); hold(0.6); F.box('metal', -0.35, 0.45, 1.55, 1.95, y + 0.95, y + 1.4, 0xc7ccd2, 'b'); F.box('paint', -0.36, 0.46, 1.96, 1.97, y + 1.08, y + 1.32, RUST_, ''); [F.lathe('paint', -0.9 + i * 0.13, 1.8, [(0.035, y + 0.95), (0.05, y + 1.03)], WHITE, 7) for i in range(4)]; F.lathe('glass', 0.78, 1.7, [(0.14, y + 0.95), (0.15, y + 1.15), (0.05, y + 1.24)], 0xdfeef0, 9); hold(1.0); L.word(F, 0, 2.06, y + 0.42, 'KAFIJA', 0.24, 0x7a3f3a, font='diner'); L.solid(T, -1.1, 1.1, 1.4, 2.1, y + LOW); L.pool(*L.xz(T, 0, 2.4), 2.6, WARM, 0.26, oval=1.4, deg=D + 150)
@@ -86,13 +86,13 @@ for u, q, w, h, c, rows in ((-2.45, 2.2, 1.5, 0.95, 0x3f7f8f, [('EĻĻA', 0.36, 
 flowers(L, *L.xz(T, -2.2, 0.5), D + 22, seed=21, w=1.4); flowers(L, *L.xz(T, 1.4, 0.5), D + 22, seed=27, w=1.4)
 
 # ---- small young lindens in tubs, a stone that tells the way, tall flags at the way in
-for u, v, s in ((7.6, 7.0, 2), (18.4, -5.4, 5), (-7.4, 16.6, 8), (30.4, 1.2, 11)): blossom(L, *A.w(u, v), 3.7 + 0.4 * noise(s), 1.2, s, cols=(0xa9c48a, 0xbdd29a, 0x96b57c, 0xd3dfae), tub=0xd9c3a5, leaves=170, size=0.19)
+for u, v, s in ((7.6, 7.0, 2), (18.4, -5.4, 5), (-7.4, 16.6, 8), (30.4, 1.2, 11)): blossom(L, *A.w(u, v), 3.7 + 0.4 * noise(s), 1.2, s, cols=(0xa9c48a, 0xbdd29a, 0x96b57c, 0xd3dfae), tub=0xd9c3a5, leaves=330, size=0.24, wide=0.52)
 T = A.T(0.6, -20.6, 60); y = L.gy(T); hold(0.7); T.box('concrete', -0.32, 0.32, -0.16, 0.16, y - 0.1, y + 0.75, 0xe4ddd0, 'b'); T.box('concrete', -0.25, 0.25, -0.15, 0.15, y + 0.75, y + 0.88, 0xe4ddd0, 'b'); hold(1.0); L.word(T.small(), 0, 0.17, y + 0.42, 'JŪRA', 0.13, 0x5a4a55, font='serif'); L.word(T.small(), 0, 0.17, y + 0.2, '14 KM', 0.13, 0x5a4a55, font='serif'); L.solid(T, -0.3, 0.3, -0.15, 0.15, y + LOW)
-for u, v, c in ((8.6, -14.6, (0xf3b0be, IVORY, 0x7fb3a6)), (4.2, -18.2, (0xf3d48a, IVORY, 0xc8624a))): A.do('flags', u, v, 5.6, c, math.radians(D) - 0.3, 0.7, 2.2)
+for u, v, c in ((8.3, -13.6, (0xf3b0be, IVORY, 0x7fb3a6)), (4.2, -18.2, (0xf3d48a, IVORY, 0xc8624a))): A.do('flags', u, v, 5.6, c, math.radians(D) - 0.3, 0.7, 2.2)
 L.cones([A.w(13.4, -10.0), A.w(16.4, -8.0)])
 
 # ---- a few by the museum's own door, on the small car park (its ground lies lower)
-B = At(L, 7883.0, -2131.0, 20.0); B.car(7.4, -4.6, 90, 'w123 #7a3f3a'); B.car(7.4, 1.8, 91, 'saab96 #dfe6e0'); B.car(-1.0, 13.5, 176, 'lada #f0ead8')
-easel(L, *B.w(4.3, -1.4), B.deg + 60, [('IEEJA', 0.2, 0xffe2a8), ('PA LABI', 0.12, IVORY)], 0.7, 0.75); flowers(L, *B.w(4.6, -7.8), B.deg, seed=41, w=1.0); flowers(L, *B.w(4.8, 4.9), B.deg, seed=44, w=1.0)
-L.bunting([B.w(10.2, -9.0), B.w(10.0, 0.0), B.w(9.8, 9.0)], 3.0, (0xf3b0be, 0xa9d3c4, 0xf3d48a, 0xfaf4e6), step=0.6)
+B = At(L, 7883.0, -2131.0, 20.0); B.car(9.1, -4.6, 90, 'w123 #7a3f3a'); B.car(9.1, 1.8, 91, 'saab96 #dfe6e0'); B.car(-1.0, 13.5, 176, 'lada #f0ead8')
+easel(L, *B.w(6.1, -1.4), B.deg + 60, [('IEEJA', 0.2, 0xffe2a8), ('PA LABI', 0.12, IVORY)], 0.7, 0.75); flowers(L, *B.w(6.4, -7.8), B.deg, seed=41, w=1.0); flowers(L, *B.w(6.6, 4.9), B.deg, seed=44, w=1.0)
+L.bunting([B.w(12.2, -9.0), B.w(12.0, 0.0), B.w(11.8, 9.0)], 3.0, (0xf3b0be, 0xa9d3c4, 0xf3d48a, 0xfaf4e6), step=0.6)
 L.done()

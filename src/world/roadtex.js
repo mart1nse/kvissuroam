@@ -501,6 +501,13 @@ export function createRoadPainter(world, size) {
       if (due(tctx)) yield;
     }
     for (const a of e.areas) { tctx.fillStyle = toneOf(a.c, a.t === 2); ring(tctx, a); tctx.fill('evenodd'); if (due(tctx)) yield; }
+    // (Riga's earth yards reach a little further in the tone than in the cover, whose pixels are half as big: a pale rim of gravel lay round each)
+    if (RIGA && s.cover) for (const a of s.cover.shapes) if (a.kind === EARTH) {
+      shape(tctx, a, s);
+      tctx.strokeStyle = `rgb(${DIRT_TONE},${TONE0[1]},0)`; tctx.lineWidth = 3 * S / n2;
+      tctx.stroke();
+      if (due(tctx, 4)) yield;
+    }
     for (const r of e.roads) {
       if (r.s === 2 || r.s === 3) continue;
       if (BASEMAP && r.s === 1) { if (!s.pave) { laid(tctx, r, r.w + 2.5); if (due(tctx)) yield; } continue; }

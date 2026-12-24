@@ -120,7 +120,7 @@ for i in range(4):
 for p in (-8.0, -2.7, 2.7, 8.0): T.bar('metal', (p, -2.3, y), (p, -2.3, y + 2.6), 0.07, 0.07, 0x7d828d, skip='az')
 T.bar('metal', (-8, -2.3, y + 2.55), (8, -2.3, y + 2.55), 0.06, 0.06, 0x7d828d); hold(1.0); L.solid(T, -8.0, 8.0, -2.4, 0.95, y + 2.4); L.bunting([A.w(11.6, -21.6), A.w(11.6, -13.0), A.w(11.6, -4.4)], 3.4, step=0.55)
 A.do('speakers', 13.0, -2.4, 70, 3); A.do('speakers', 13.0, -24.0, 110, 3); A.do('flood', 14.6, -26.6, 80, 8.0, 2, COOL, 9.0, 0.16)
-L.banner(A.w(-1.6, 1.6), A.w(7.6, 1.6), 1.5, 'KASKADIERU LAUKUMS', 0.5, 0x5a3f8c, 0xffe9c8, posts=True); L.barrel(*A.w(-13.8, -14.0)); L.barrel(*A.w(-13.8, -23.6))
+L.banner(A.w(-1.6, 1.6), A.w(7.6, 1.6), 1.5, 'KASKADIERU LAUKUMS', 0.5, 0x5a3f8c, 0xffe9c8, posts=True); L.barrel(*A.w(-14.9, -14.0)); L.barrel(*A.w(-14.9, -23.6))
 for u, v, d, c in ((9.4, -46.5, 100, 'lada #e8c23c'), (9.6, -50.4, 84, 'saab900 #b5333a')): A.do('flatbed', u, v, d + 90); A.car(u, v, d, c, lift=0.62)
 A.car(-11.4, -52.6, 140, 'hiace #f0ede4')
 

@@ -115,7 +115,7 @@ for i in range(4):
     s = 33.4 + 7.2 * i; u, v = P(s, 5.2); t.box('concrete', u - 0.38, u + 0.38, v - 0.38, v + 0.38, G, 12.6, 0xc2c6cb, 'tb'); S.post(*W(u, v), 0.5, 13)
     for x in (2.2, 4.4): c = P(s + 3.4, x - 1.0); first = len(f.f); q.box('lamp', c[0] - 0.3, c[0] + 0.3, c[1] - 0.3, c[1] + 0.3, 12.52, 12.6, 0xffe2ba, 't')
 # three flags from their poles over the restaurant
-for i, C3 in enumerate(((0x9e2b3a, 0xf4f2ee, 0x9e2b3a), (0x2c4fa0, 0x2c4fa0, 0x2c4fa0), (0x9e2b3a, 0xf4f2ee, 0x9e2b3a))):
+for i, C3 in enumerate(((0x641020, 0xf4f2ee, 0x641020), (0x2c4fa0, 0x2c4fa0, 0x2c4fa0), (0x641020, 0xf4f2ee, 0x641020))):
     s = 20.4 + 2.6 * i; a, b = P(s, 0.1), P(s, 3.6); q.bar('metal', (*a, 16.0), (*b, 20.6), 0.07, 0.07, 0xe8ecee)
     X = lambda h, w: (P(s, 3.5 - h * 1.5)[0] + w * 0.5, P(s, 3.5 - h * 1.5)[1] - w * 0.12, 20.5 - h * 1.95 - w * 0.95)
     for j, (h0, h1) in enumerate(((0, 0.42), (0.42, 0.62), (0.62, 1.04))):

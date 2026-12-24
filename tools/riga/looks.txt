@@ -28,6 +28,7 @@
 411.5 -753.6 plaster 1 f0cfa4 r=c0523a
 485.8 -296.1 classic 3 dfe3e2 f=k,o0,g0,t0
 [1_1]
+143.7 154.8 plaster 1 e4dfd0 r=8f979c
 210.5 149.0 classic 5 95c7aa t=ecece0 r=b0503e f=a,o0,g0,t0
 216.3 137.6 classic 4 ccd8da r=c06a4c f=a,o0,g0,t0
 217.7 -82.5 classic 3 dccdb0 f=k,o0,g0,t0

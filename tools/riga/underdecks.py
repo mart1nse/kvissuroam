@@ -3,6 +3,8 @@
     python3 -I tools/riga/underdecks.py photo [sx_sz ...]     (JOBS=2: 7 min for the 159 squares with a bridge; after vectors.py, i.e. after any change of ends.py)
     python3 -I tools/riga/underdecks.py check [n]             (a minute: what reaches a deck or stands on a road below one; n: how many of each to list)
     python3 -I tools/riga/underdecks.py squares               (the squares with a bridge, for the other tools: `pave.py $(... squares)`)
+    python3 -I tools/riga/underdecks.py roads                 (6 s: ALWAYS THE LAST after anything that writes vectors.json: the streets' ends on bridges, the piers' columns)
+    python3 -I tools/riga/underdecks.py houses                (a few seconds, after buildings.py: a house that stands inside the end of a bridge is not drawn)
 
 photo: the photo was taken from above, so on the ground under a bridge lies the picture of its top, tarmac and lane lines and lorries, and beside it its shadow.
 (The other cities' way, tools/bake/under_decks.py, draws the ground on either side in under the span line by line; here a bridge is up to 30 m wide with streets, tracks
@@ -193,7 +195,9 @@ def tile(key):
     im = im.astype('float32')
     x0, z0 = q.x0 + q.pad - PAD * MPX, q.z0 + q.pad - PAD * MPX
     u = L.under.look(x0, z0, n, MPX, LEAN)
-    if u is None:
+    if u is None:                                          # (its bridge is gone, or never was: the photo as it came)
+        if os.path.exists(was):
+            shutil.copy2(was, now)
         return key, 0, 0, own, time.time() - t
     deck = u.und | u.dam
     k = onto(q.kind, q, n).copy()
@@ -287,6 +291,8 @@ def paint(sq):
     f = C.work('underdecks.txt')
     DONE = set(open(f).read().split()) if os.path.exists(f) else set()
     done, area, dark = [], 0, 0
+    if len(sq) > 100:                                      # (all of them: with those that had a bridge the last time)
+        sq = sorted({*sq, *(tuple(map(int, k.split('_'))) for k in DONE)})
     with mp.get_context('fork').Pool(min(int(os.environ.get('JOBS', 2)), len(sq))) as pool:
         for k, a, b, own, s in pool.imap_unordered(tile, sq):
             if a or b:
@@ -303,7 +309,7 @@ def paint(sq):
 
 # (metres a prop of bm `lamps` stands high: src/world/props.js; a sign on its post 2.9)
 TALL = {0: 8.3, 1: 8.5, 2: 3.5, 3: 1.0, 4: 0.9, 5: 1.0, 6: 1.2, 8: 1.0, 9: 4.2, 41: 6.1, 43: 10.2, 45: 6.0, 57: 10.2, 58: 3.9, 59: 3.9, 60: 9.0, 64: 9.0, 65: 9.0, 66: 9.2, 68: 7.4, 69: 4.0, 70: 3.4, 71: 2.6, 72: 2.2, 73: 2.9, 74: 1.0, 75: 2.2, 76: 2.2}
-BY = 2.8                                                    # (metres beside a bridge where src/world/riga/river.js leaves the map's trees out: 3 m along the map's axes)
+BY = 3.8                                                    # (metres beside a bridge where src/world/riga/river.js leaves the map's trees out: 4 m along the map's axes)
 LAMPS = {0, 41, 43, 57, 60, 65, 66}
 
 
@@ -397,10 +403,16 @@ def check(most=12):
         u = W.deck(q[0] / 10, q[1] / 10)
         post('a railway mast', q[0] / 10, q[1] / 10, 8.0, True, bool(u) and abs(q[3] / 100 - u[0]) < abs(q[3] / 100 - u[1]))
     # (a wire goes through a slab where it hangs between its underside and its top)
-    for name, key, up in (('the trams\' wire', 's', 0), ('the trolleybuses\' wire', 'u', 0), ('the railway\'s wire', 'c', 5.77)):
-        for x, z, y, dx, dz, dy in R[key]:
+    # (the railway's: the one over the rails, the one it hangs from, which sags; lower where rails.py says so under a bridge)
+    def over_rail(w, f, hung):
+        if len(w) > 6:
+            return 0.17 + (w[6] + (w[7] - w[6]) * f if hung else w[8] + (w[9] - w[8]) * f) / 100
+        return 0.17 + 7.05 - min(1.15, (w[3] ** 2 + w[4] ** 2) / 100 / 3000) * 4 * f * (1 - f) if hung else 5.77
+    for name, key, hung in (('the trams\' wire', 's', None), ('the trolleybuses\' wire', 'u', None), ('the railway\'s wire', 'c', False), ('the wire the railway\'s hangs from', 'c', True)):
+        for w in R[key]:
+            x, z, y, dx, dz, dy = w[:6]
             for f in np.linspace(0.02, 0.98, max(3, int(np.hypot(dx, dz) / 20))):
-                px, pz, py = (x + dx * f) / 10, (z + dz * f) / 10, (y + dy * f) / 100 + up
+                px, pz, py = (x + dx * f) / 10, (z + dz * f) / 10, (y + dy * f) / 100 + (0 if hung is None else over_rail(w, f, hung))
                 q = W.deck(px, pz)
                 if q and q[0] - under.SLAB - 0.05 < py < q[0] + 0.05 and q[0] - q[1] > 2:
                     say(name + ' through a deck', px, pz, f'{py - q[1]:.1f} m over the ground, the slab from {q[0] - q[1] - under.SLAB:.1f}', q[2])
@@ -543,6 +555,9 @@ def houses():
     json.dump(w, open(f, 'w'), separators=(',', ':'))
 
 
+WALL = [(1081.1, 2343.4)]                                   # (piers that stay a wall: the painted one under Salu tilts, blender/cars_patilts.py)
+
+
 def roads():
     """The last metres of a street under the end of its own bridge belong to the bridge (vectors.json: a piece of its own with e 1), so that nothing of it is painted below."""
     U = under.Under()
@@ -568,6 +583,19 @@ def roads():
                 out.append({**q, 'e': 1, 'end': 1} if up else q)
     print(sum(map(len, cut.values())), 'ends of streets given to their bridges,', len(U.lines), 'in all')
     v['roads'] = out
+    # a pier on dry land is a row of columns with heads (street photographs of Slavu, Deglava and Zemgale's bridges), not a wall across: how many, its third figure
+    wet = shapely.STRtree([land.ok(shapely.Polygon(p['outer'], p.get('holes') or p.get('inner') or [])) for w in v['water'] for p in w['polys'] if len(p['outer']) > 2])
+    plan = os.path.join(C.ROOT, 'src', 'world', 'riga', 'plan.json')
+    own = [shapely.Point(q[:2]) for t in json.load(open(plan)).values() for q in t.get('decks', [])]      # (a landmark's: its recipe has made what holds it)
+    rows = 0
+    for d in v['decks']:
+        mine = len(d['pts']) > 1 and any(shapely.dwithin(shapely.LineString([q[:2] for q in d['pts']]), q, 1.5) for q in own)
+        for p in [] if d.get('wall') or d.get('tube') or mine else d.get('pr') or []:
+            k = min(range(len(d['pts'])), key=lambda i: math.dist(d['pts'][i][:2], p[:2]))
+            a = 0.8 * (d['ws'][k] if d.get('ws') else d['hw'])
+            p[2:] = [] if any(math.dist(p[:2], q) < 8 for q in WALL) or len(wet.query(shapely.Point(p[:2]), predicate='dwithin', distance=1)) else [1 if a < 1.5 else max(2, round(2 * a / 4.2) + 1)]
+            rows += len(p) > 2
+    print(rows, 'piers are rows of columns')
     json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))
     os.replace(f + '.new', f)
 

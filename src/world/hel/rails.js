@@ -67,7 +67,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     yield* many(tracks, runs);
     yield* many(d.m, ([x, z, w, y, lo, hi, own]) => cell(x / 10, z / 10).masts.push({ x: x / 10, z: z / 10, w: w / 1000, y: y / 100, lo: lo / 10, hi: hi === null ? null : hi / 10, own: own.map((o) => o / 10) }));
     // (a length of wire: its two ends, 1 the railway's, with the one it hangs from)
-    const wire = (big) => ([x, z, y, a, b, h]) => cell((x + a / 2) / 10, (z + b / 2) / 10).wire.push([x / 10, y / 100, z / 10, (x + a) / 10, (y + h) / 100, (z + b) / 10, big]);
+    const wire = (big) => ([x, z, y, a, b, h, ...low]) => cell((x + a / 2) / 10, (z + b / 2) / 10).wire.push([x / 10, y / 100, z / 10, (x + a) / 10, (y + h) / 100, (z + b) / 10, big, ...low]);
     yield* many(d.c, wire(1));
     yield* many(d.s, wire(0));
     if (d.u) yield* many(d.u, wire(2));                // (Riga's trolleybuses: two of them, 0.6 m apart)
@@ -317,7 +317,9 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     for (const o of [-1, 1]) sagging([x0 + o * nx, y0, z0 + o * nz, x1 + o * nx, y1, z1 + o * nz], 0.12, 2, out);
   }
   // the railway's: the one over the rails, the one it hangs from, five thin ones between them
-  function hang([x0, a, z0, x1, b, z1], out) {
+  // (under one of Riga's low bridges a short length of them, which says itself how high each hangs over the rail at its two ends, in cm: both, then both)
+  function hang([x0, a, z0, x1, b, z1, , u0, u1, w0, w1], out) {
+    if (u0 !== undefined) { const e = a + HEAD, f = b + HEAD; out.push(x0, e + w0 / 100, z0, x1, f + w1 / 100, z1, x0, e + u0 / 100, z0, x1, f + u1 / 100, z1, x0, e + u0 / 100, z0, x0, e + w0 / 100, z0); return; }
     const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2), sag = Math.min(1.15, L * L / 3000), q = (f, y) => [x0 + (x1 - x0) * f, a + (b - a) * f + HEAD + y, z0 + (z1 - z0) * f], up = (f) => HUNG - sag * 4 * f * (1 - f);
     out.push(...q(0, WIRE), ...q(1, WIRE));
     for (let i = 0; i < 6; i++) out.push(...q(i / 6, up(i / 6)), ...q((i + 1) / 6, up((i + 1) / 6)));

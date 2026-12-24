@@ -315,12 +315,12 @@ def belfry():
         ringed(A, 0, x, 2 * rr, Y, Y + rr, 0.16, 0.08, legs=False); rays(A.small(), 0, x + 0.03, Y, rr + 0.2, rr + 0.5, 9); [shaft(A, h * (hw - 0.22), x - 0.1, 27.2, Y, 0.16, CREAM, 6) for h in (-1, 1)]; aperture(A, 0, 2.7 * math.cos(pi / 8) - 0.0, 1.3, 27.4, 30.2, 0, 0, 0xcfa894, False, part='plaster')
     T.lathe('plaster', 0, 0, [(3.7, 30.8), (3.85, 30.95), (4.1, 31.4), (4.1, 31.75), (3.7, 31.9)], CREAM, 8, cap=False); D = t.turn((m, 0), 11.25); ribbed(D, 31.8, 3.62, [(1.03, 0.0), (1.0, 0.18), (0.93, 0.45), (0.78, 0.72), (0.55, 0.94), (0.25, 1.07), (0.08, 1.1)], GOLD, 0xf7d684, 16, 16, 0.06)
     D.lathe('paint', 0, 0, [(0.4, 35.6), (0.2, 35.9), (0.42, 36.2), (0.42, 36.4), (0.08, 36.8)], GOLD, 8, cap=False); cross(t.turn((m, 0)), 36.7, 2.3)
-    T = t.turn((u1, 0), -90); porch(T, 2.95, 2.5, 9.75, 13.2, 1.55, 17.9); walk(T, 2.95, 2.5, 9.75, 3.4)
+    T = t.turn((u1, 0), -90); porch(T, 2.95, 2.5, 9.75, 13.2, 1.55, 17.9); walk(T, 2.95, 2.5, 9.75, 4.9)
 
 
 sidewall(HALF, False); sidewall(OTHER, True); west(); bands(); drum(); apse(); passage(); belfry()
 for u in (-11.4, 11.3): corner(u, 11.05); corner(u, -11.05)
-for g in (1, -1): T = t.turn((-0.1, 17.2 * g), 0 if g > 0 else 180); porch(T, 2.85, 5.2, 9.85, 13.2, 1.45, 17.6); walk(T, 2.85, 5.2, 9.85, 3.4)
+for g in (1, -1): T = t.turn((-0.1, 17.2 * g), 0 if g > 0 else 180); porch(T, 2.85, 5.2, 9.85, 13.2, 1.45, 17.6); walk(T, 2.85, 5.2, 9.85, 4.2)
 S.house(689, 1025, -267, hide=True, r=60)
 k.shade(1.6, 26, 0.6, ground=7.5); f.shade(0.5, 10, 0.4, others=[k])
 S.save(dict(main=k, fine=f))

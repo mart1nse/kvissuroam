@@ -140,7 +140,7 @@ def porch():
         t.box('granite', u0, u1, v0, v1, 3.2, y, PLIN); t.box('stone', u0 - 0.06, u1 + 0.06, v0, v1 + 0.06, y, y + 0.22, GRAN, 'n'); p, g = W((u0 + u1) / 2, (v0 + v1) / 2), y + 0.2
         S.solid(*p, 128.8, (u1 - u0) / 2, (v1 - v0) / 2, g)
     for u in (-7.6, 9.2): t.box('granite', u - 0.7, u + 0.7, 18.2, 19.6, 6.6, 7.6, PLIN); lampstand(t, u, 18.9, 7.6, 5.2, globes=5, r=0.3)
-    for u in (-5.0, -1.25, 2.72, 6.5): S.post(*W(u, v + 0.3), 0.8, 16)
+    for u in (-5.0, -1.25, 2.72, 6.5): S.post(*W(u, v + 0.3), 0.62, 16)
 
 
 # ---------------------------------------------------------------- the wings, the links, the hall behind

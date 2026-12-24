@@ -1,0 +1,9 @@
+[
+["up the south porch's steps", 998.9, -237.0, 1011.9, -252.4, {"y": 9.85}],
+["the south doors stop it", 998.9, -237.0, 1024.7, -267.5, {"stop": 26}],
+["up the bell tower's steps", 1074.4, -225.4, 1057.6, -239.6, {"y": 9.75}],
+["the bell tower's doors stop it", 1074.4, -225.4, 1040.1, -254.5, {"stop": 26}],
+["the north porch stops it", 1050.6, -298.0, 1024.7, -267.5, {"stop": 26}],
+["the choir's end stops it", 991.2, -295.9, 1024.8, -267.4, {"stop": 26}],
+["the south aisle's wall stops it", 1017.6, -234.2, 1037.0, -257.1, {"stop": 23}]
+]

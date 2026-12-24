@@ -1,0 +1,5 @@
+[
+["Daugava, the TV tower's house stops it", 2400, 3062, 2350, 3066, {"stop": 36}],
+["Daugava, a leg of the TV tower stops it", 2382.7, 3118.6, 2360.6, 3095.5, {"stop": 20}],
+["Daugava, past the TV tower's house", 2389, 3040, 2389, 3090, {"over": 1}]
+]

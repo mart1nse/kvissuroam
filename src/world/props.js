@@ -59,7 +59,7 @@ const MAST = 65;
 // Riga's (tools/riga/furniture.py, 24 Dec 2026): the trolleybuses' steel pole, the same with a lamp and an arm out over the lane, the lamp that hangs
 // on a wire over the middle of a street and the Old Town's iron lantern on a wall (a car meets neither of the two), the round advertising pillar, the
 // lit poster, parcel lockers in three liveries, a cafe's table under a square umbrella, a planter
-const POLELAMP = 66, HUNG = 68, WALLLAMP = 69, ADPILLAR = 70, POSTER = 71, LOCKER = 72, TERRACE = 73, PLANTER = 74, LOCKER2 = 75, LOCKER3 = 76;
+const POLELAMP = 66, HUNG = 68, WALLLAMP = 69, ADPILLAR = 70, POSTER = 71, LOCKER = 72, TERRACE = 73, PLANTER = 74, LOCKER2 = 75, LOCKER3 = 76, FLEXPOST = 77;      // (the last: the red plastic post of a row painted off in a carriageway)
 const isSign = (kind) => kind >= SIGN0 && kind < SIGN0 + FACES;
 
 function part(geo, hex) {
@@ -226,6 +226,7 @@ if (RIGA) {      // Riga's: plain shapes for afar, Blender's near the car (publi
   SOLID[TERRACE] = [drum(0.03, 0.03, 2.35, 0, 0xd8c9b4, 6), part(new THREE.ConeGeometry(2.05, 0.6, 4, 1, true).rotateY(Math.PI / 4).translate(0, 2.62, 0), CREAM), box(2.9, 0.16, 0.02, 0, 2.26, 1.45, CREAM), box(2.9, 0.16, 0.02, 0, 2.26, -1.45, CREAM), box(0.02, 0.16, 2.9, 1.45, 2.26, 0, CREAM), box(0.02, 0.16, 2.9, -1.45, 2.26, 0, CREAM),
     box(0.8, 0.04, 0.8, 0, 0.74, 0, 0xc79c74), ...chair(0, 0.75), ...chair(0, -0.75)];
   SOLID[PLANTER] = [part(new THREE.CylinderGeometry(0.5, 0.36, 0.55, 8, 1, true).translate(0, 0.275, 0), 0xa9a4ac), part(new THREE.SphereGeometry(0.46, 7, 4, 0, 7, 0, 1.7).translate(0, 0.52, 0), 0x6f9a62), part(new THREE.SphereGeometry(0.3, 6, 4, 0, 7, 0, 1.5).translate(0.08, 0.72, 0.05), 0xe58fae)];
+  SOLID[FLEXPOST] = [drum(0.045, 0.04, 0.78, 0.03, 0xd8443c, 7), drum(0.047, 0.047, 0.1, 0.48, 0xf4f1ee, 7), drum(0.047, 0.047, 0.1, 0.63, 0xf4f1ee, 7), drum(0.13, 0.1, 0.04, 0, 0x2c2a31, 8, false)];
   for (const p of SOLID[LIGHT].slice(0, -1)) p.col = part(new THREE.BoxGeometry(), 0x9aa0a8).col;      // (its lamp posts are galvanised, not dark)
   SHAFT[LIGHT].hex = 0x9aa0a8;
   GLOW[POLELAMP] = [box(0.2, 0.03, 0.6, 0, 9.12, 2.15, 0xffecd0)];
@@ -479,8 +480,8 @@ function head(p) {
   return h;
 }
 // physical guesses per kind: mass (kg) and how far from its centre line the car touches it (m)
-const MASS = { [ADPILLAR]: 900, [POSTER]: 120, [LOCKER]: 520, [LOCKER2]: 520, [LOCKER3]: 520, [TERRACE]: 38, [PLANTER]: 160, [FLAGPOLE]: 40, [MAST]: 280, [WOODLAMP]: 260, [LETTERS]: 14, [LETTERROW]: 38, [WHEELIE]: 34, [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
-const REACH = { [ADPILLAR]: 0.68, [POSTER]: 0.3, [LOCKER]: 0.4, [LOCKER2]: 0.4, [LOCKER3]: 0.4, [TERRACE]: 0.7, [PLANTER]: 0.45, [FLAGPOLE]: 0.08, [MAST]: 0.15, [WOODLAMP]: 0.16, [LETTERS]: 0.35, [LETTERROW]: 0.3, [WHEELIE]: 0.35, [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
+const MASS = { [FLEXPOST]: 3, [ADPILLAR]: 900, [POSTER]: 120, [LOCKER]: 520, [LOCKER2]: 520, [LOCKER3]: 520, [TERRACE]: 38, [PLANTER]: 160, [FLAGPOLE]: 40, [MAST]: 280, [WOODLAMP]: 260, [LETTERS]: 14, [LETTERROW]: 38, [WHEELIE]: 34, [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
+const REACH = { [FLEXPOST]: 0.05, [ADPILLAR]: 0.68, [POSTER]: 0.3, [LOCKER]: 0.4, [LOCKER2]: 0.4, [LOCKER3]: 0.4, [TERRACE]: 0.7, [PLANTER]: 0.45, [FLAGPOLE]: 0.08, [MAST]: 0.15, [WOODLAMP]: 0.16, [LETTERS]: 0.35, [LETTERROW]: 0.3, [WHEELIE]: 0.35, [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
 // long things the car meets along their length, not only at their middle: points in the prop's own frame
 // [x, z, reach] (a 4 m trailer would otherwise be touched as a square)
 const SPAN = {
@@ -1080,7 +1081,7 @@ export function createProps(world, opts = {}) {
   function feet(s, line) {
     if (!data) return;
     for (const a of [s.vec && s.vec.props, data.sectors[`${s.sx}_${s.sz}`], s.bm && s.bm.lamps]) {
-      if (a) for (let i = 0; i < a.length; i += data.stride) if (a[i] <= SIGNAL || a[i] === BOLLARD || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
+      if (a) for (let i = 0; i < a.length; i += data.stride) if (a[i] <= SIGNAL || a[i] === BOLLARD || a[i] === FLEXPOST || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
     }
   }
   feetBy(feet);

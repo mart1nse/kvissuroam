@@ -20,16 +20,16 @@ A = N * W / 2
 def closed(T, c, col, kind, fine):
     """A gate of two leaves of sheet iron, shut."""
     v = B - 0.1; hold(0.7); T.face('paint', [(c - 1.5, v - 0.03, Y), (c + 1.5, v - 0.03, Y), (c + 1.5, v - 0.03, Y + GH), (c - 1.5, v - 0.03, Y + GH)], dim(col, 0.4), (0, 1, 0))
-    for s in (-1, 1): T.box('metal', *sorted((c + s * 0.012, c + s * 1.48)), v - 0.03, v + 0.02, Y + 0.05, Y + GH - 0.03, lambda u, w, e: mixed(dim(col, 1.0 if s > 0 else 0.95), 0x9a6a50, 0.22 if e < Y + 0.4 else 0.0), 'bs')
+    for s in (-1, 1): T.box('metal', *sorted((c + s * 0.012, c + s * 1.48)), v - 0.03, v + 0.02, Y + 0.05, Y + GH - 0.03, lambda u, w, e: mixed(dim(col, 1.0 if s > 0 else 0.95), 0x9a6a50, 0.22 if e < Y + 0.4 else 0.0), 'bn')
     if fine:
         F = T.small(); d = dim(col, 0.86)
         for s in (-1, 1):
             a, b = sorted((c + s * 0.05, c + s * 1.44)); P = lambda u, e: (u, v + 0.03, e)
             for q in ((a, b, Y + 0.09), (a, b, Y + GH - 0.08), (a, b, Y + 1.12)): F.face('metal', [P(q[0], q[2] - 0.03), P(q[1], q[2] - 0.03), P(q[1], q[2] + 0.03), P(q[0], q[2] + 0.03)], d, (0, 1, 0))
             if kind == 0: [F.bar('metal', (a if s > 0 else b, v + 0.03, e0), (b if s > 0 else a, v + 0.03, e1), 0.055, 0.012, d) for e0, e1 in ((Y + 0.12, Y + 1.09), (Y + 1.15, Y + GH - 0.11))]
-            elif kind == 1: [F.box('metal', a + (b - a) * i / 5 - 0.02, a + (b - a) * i / 5 + 0.02, v + 0.02, v + 0.035, Y + 0.12, Y + GH - 0.11, d, 'sbt') for i in range(1, 5)]
+            elif kind == 1: [F.box('metal', a + (b - a) * i / 5 - 0.02, a + (b - a) * i / 5 + 0.02, v + 0.02, v + 0.035, Y + 0.12, Y + GH - 0.11, d, 'nbt') for i in range(1, 5)]
             else: [F.face('metal', [P(a + 0.12, e), P(b - 0.12, e), P(b - 0.12, e + 0.82), P(a + 0.12, e + 0.82)], dim(col, 1.1), (0, 1, 0)) for e in (Y + 0.2, Y + 1.22)]
-        F.box('metal', c - 0.16, c + 0.16, v + 0.02, v + 0.06, Y + 1.0, Y + 1.06, 0x55565e, 's'); F.box('metal', c - 0.05, c + 0.05, v + 0.03, v + 0.09, Y + 0.88, Y + 1.0, 0xc9a24a, 's')
+        F.box('metal', c - 0.16, c + 0.16, v + 0.02, v + 0.06, Y + 1.0, Y + 1.06, 0x55565e, 'n'); F.box('metal', c - 0.05, c + 0.05, v + 0.03, v + 0.09, Y + 0.88, Y + 1.0, 0xc9a24a, 'n')
     hold(1.0); L.S.wall(L.xz(T, c - 1.55, B - 0.08), L.xz(T, c + 1.55, B - 0.08), top=Y + H, both=True)
 
 
@@ -53,11 +53,11 @@ def row(at, deg, cols, first, rooms, high=()):
             if noise(i, s, first) > 0.62: T.lathe('metal', c + 0.7, s * 2.6, [(0.09, t + 0.1), (0.09, t + 0.8), (0.17, t + 0.82), (0.0, t + 0.98)], 0x8c8f96, 7)
         for s in (1, -1):                                            # (its fronts: a pier at each side, a lintel, the gate)
             S = L.T(*at, deg + (0 if s > 0 else 180)); q = c * s; hh = h if s > 0 else H
-            for p in (-1, 1): S.box('brick', *sorted((q + p * 1.5, q + p * W / 2)), B - 0.24, B, Y - 0.35, Y + hh, WHITE_BRICK, 'bst')
+            for p in (-1, 1): S.box('brick', *sorted((q + p * 1.5, q + p * W / 2)), B - 0.24, B, Y - 0.35, Y + hh, WHITE_BRICK, 'bnt')
             S.box('brick', q - 1.5, q + 1.5, B - 0.24, B, Y + GH, Y + hh, WHITE_BRICK, 'wet'); k = int(noise(i, s, first + 1) * 15.99)
             if s < 0 or i not in rooms: closed(S, q, cols[(i * 5 + k) % len(cols)] if s > 0 else GATES[k], int(noise(i, first, s + 3) * 2.99), s > 0)
             if s > 0: hold(0.4); L.word(K, c, B + 0.012, Y + GH + 0.13, str(first + i), 0.24, 0x3f4a5a, keep=0.4)
-        if h > H: [T.box('brick', *sorted((x, x + o)), 0, B, Y + H, Y + h, WHITE_BRICK, 'bt') for x, o in ((u0, 0.2), (u1, -0.2))]; T.box('brick', u0, u1, 0, 0.2, Y + H, Y + h, WHITE_BRICK, 'bt'); hold(0.3); K.box('glass', c - 0.9, c + 0.9, B, B + 0.02, Y + 3.0, Y + 3.8, 0x5a6f86, 's'); [K.box('paint', c + p - 0.03, c + p + 0.03, B + 0.02, B + 0.04, Y + 2.97, Y + 3.83, WHITE, 's') for p in (-0.9, 0, 0.9)]; K.box('paint', c - 0.95, c + 0.95, B, B + 0.05, Y + 2.92, Y + 2.98, WHITE, 's')
+        if h > H: [T.box('brick', *sorted((x, x + o)), 0, B, Y + H, Y + h, WHITE_BRICK, 'bt') for x, o in ((u0, 0.2), (u1, -0.2))]; T.box('brick', u0, u1, 0, 0.2, Y + H, Y + h, WHITE_BRICK, 'bt'); hold(0.3); K.box('glass', c - 0.9, c + 0.9, B, B + 0.02, Y + 3.0, Y + 3.8, 0x5a6f86, 'n'); [K.box('paint', c + p - 0.03, c + p + 0.03, B + 0.02, B + 0.04, Y + 2.97, Y + 3.83, WHITE, 'n') for p in (-0.9, 0, 0.9)]; K.box('paint', c - 0.95, c + 0.95, B, B + 0.05, Y + 2.92, Y + 2.98, WHITE, 'n')
         hold(1.0)
         if i in rooms: rooms[i](opened(T, c, cols[(i * 5 + 1) % len(cols)], h), deg)
     for s in (-1, 1): T.box('brick', *sorted((s * A, s * (A - 0.25))), -B, B, Y - 0.35, Y + H, WHITE_BRICK, 'bt' + ('w' if s > 0 else 'e')); L.S.wall(L.xz(T, s * A, -B), L.xz(T, s * A, B), top=Y + H, both=True)
@@ -66,7 +66,7 @@ def row(at, deg, cols, first, rooms, high=()):
 
 # ---- what is inside an open one
 def bench(F, y=Y + 0.02, col=0x6f8f9a):
-    K = F.small(); F.box('wood', -1.55, 0.35, -5.95, -5.4, y + 0.84, y + 0.9, WOOD, ''); [K.box('metal', q - 0.03, q + 0.03, -5.9, -5.45, y, y + 0.84, 0x55565e, 'bt') for q in (-1.5, 0.3)]; K.box('metal', -1.5, 0.3, -6.12, -6.1, y + 1.05, y + 1.85, col, 's')
+    K = F.small(); F.box('wood', -1.55, 0.35, -5.95, -5.4, y + 0.84, y + 0.9, WOOD, ''); [K.box('metal', q - 0.03, q + 0.03, -5.9, -5.45, y, y + 0.84, 0x55565e, 'bt') for q in (-1.5, 0.3)]; K.box('metal', -1.5, 0.3, -6.12, -6.1, y + 1.05, y + 1.85, col, 'n')
     for j in range(9): e = -1.4 + j * 0.2; K.bar('metal', (e, -6.07, y + 1.78), (e + 0.03 * (j % 3), -6.07, y + 1.62 - 0.07 * (j % 4)), 0.03, 0.02, (0xd6d8dc, 0xd07a3a, 0x33343b)[j % 3])
 def primer(F, d): bench(F); L.car(*L.xz(F, 0.05, -2.75), d, 'lada #9b8f88', 0.12); L.cabinet(F, 1.2, -5.7, Y + 0.02, 0x3f7fa8); [L.wheel(F.small(), -1.42, -0.9 - 0.62 * i, Y + 0.34, 0.3, 0.18, turn=i) for i in range(2)]
 def pit(F, d): bench(F, col=0x8f7a6a); [F.box('metal', *sorted((s * 0.5, s * 0.92)), -4.6, -0.7, Y + 0.02, Y + 0.3, 0xc8a24a, 'b') for s in (-1, 1)]; F.face('paint', [(-0.48, -4.4, Y + 0.035), (0.48, -4.4, Y + 0.035), (0.48, -0.9, Y + 0.035), (-0.48, -0.9, Y + 0.035)], 0x2b2830, (0, 0, 1)); L.pool3(F, 0, -2.6, Y + 0.045, 0.5, 1.6, 0xffb45a, 0.5); L.car(*L.xz(F, 0, -2.7), d + 180, 'volga #9fbfd0', 0.3)
@@ -95,11 +95,11 @@ for s in (-1, 1): T = L.T(*G(-30.4, s * 5.7), D - 90); hold(0.6); T.box('metal',
 for s in (0, 180):
     T = L.T(*G(-30.4, 0), D - 90 + s); hold(0.6)
     if not s: [T.bar('metal', (-5.7, 0, Y + e), (5.7, 0, Y + e), 0.08, 0.08, 0x4a5a6a) for e in (4.0, 5.2)]; [T.small().bar('metal', (-5.7 + i * 1.14, 0, Y + 4.0 + 1.2 * (i % 2)), (-5.7 + (i + 1) * 1.14, 0, Y + 5.2 - 1.2 * (i % 2)), 0.04, 0.04, 0x5f7080) for i in range(10)]
-    hold(1.0); L.neon(T, 0, 0.1, Y + 4.24, 'GARĀŽAS', 0.78, PINK if not s else AMBER, halo=0.12)
+    hold(1.0); T.box('metal', -2.35, 2.35, 0.02, 0.07, Y + 4.06, Y + 5.14, 0x2a2540, ''); L.neon(T, 0, 0.1, Y + 4.24, 'GARĀŽAS', 0.78, PINK if not s else AMBER, halo=0.12)
 x, z = G(-28.6, -4.7); T = L.T(x, z, D - 62); hold(0.5)              # (the board everybody pins things to: for sale, wanted, found: a cat)
 for s in (-1, 1): T.box('wood', s * 1.0 - 0.05, s * 1.0 + 0.05, -0.05, 0.05, Y - 0.2, Y + 2.1, 0x8a6a50)
 T.box('wood', -1.1, 1.1, -0.04, 0.04, Y + 0.85, Y + 1.95, 0xb99a78, ''); T.box('metal', -1.25, 1.25, -0.2, 0.25, Y + 2.1, Y + 2.15, 0x4f7f78, ''); F = T.small(); L.word(F, 0, 0.05, Y + 1.72, 'SLUDINĀJUMI', 0.15, 0x4a3b35, keep=0.4)
-for i, (w, u, e, c) in enumerate((('PĒRKU', -0.76, 1.3, 0xfdf6e0), ('RIEPAS', -0.22, 1.42, 0xf9dfe6), ('MAINU', 0.32, 1.28, 0xdff0ee), ('KAĶIS', 0.8, 1.38, 0xfff3b8), ('NOVUSS', -0.5, 0.92, 0xe6e0f4), ('PALDIES', 0.5, 0.94, 0xfdf6e0))): hold(0.4); F.box('paint', u - 0.22, u + 0.22, 0.04, 0.048, Y + e, Y + e + 0.3, c, 's'); L.word(F, u, 0.053, Y + e + 0.15, w, 0.085, 0x4a4f6a, keep=0.4)          # (buying, tyres, will swap, a cat, novuss, thanks)
+for i, (w, u, e, c) in enumerate((('PĒRKU', -0.76, 1.3, 0xfdf6e0), ('RIEPAS', -0.22, 1.42, 0xf9dfe6), ('MAINU', 0.32, 1.28, 0xdff0ee), ('KAĶIS', 0.8, 1.38, 0xfff3b8), ('NOVUSS', -0.5, 0.92, 0xe6e0f4), ('PALDIES', 0.5, 0.94, 0xfdf6e0))): hold(0.4); F.box('paint', u - 0.22, u + 0.22, 0.04, 0.048, Y + e, Y + e + 0.3, c, 'n'); L.word(F, u, 0.053, Y + e + 0.15, w, 0.085, 0x4a4f6a, keep=0.4)          # (buying, tyres, will swap, a cat, novuss, thanks)
 hold(1.0); L.solid(T, -1.1, 1.1, -0.1, 0.1, Y + 2)
 
 # ---- the lane's north-west side: the sofa on its rug, the game, the grill
@@ -121,5 +121,12 @@ P = [G(-25.5 + i * 7.3, -6.2 if i % 2 else 6.2) for i in range(8)]; hold(0.6)
 for p in P: T = L.T(*p, D); T.box('metal', -0.03, 0.03, -0.03, 0.03, Y + H, Y + 4.3, 0x8c8f96, 'b')
 hold(1.0); L.lights([(*p, 4.25) for p in P], sag=0.65, posts=False, step=0.95, cols=(WARM, WARM, 0xffc9dc), glow=0); [L.pool(*G(-21.8 + i * 7.3, 0), 3.0, WARM, 0.12, oval=1.3, deg=D) for i in range(7)]
 
+L.mural(G(-A - 0.02, 6.2), G(-A - 0.02, 18.2), 2.5, 'garaza', y=Y, proud=0.05, low=0.0)          # (the end wall by the street, painted)
+# the rows on either side of these two are the map's own: gates on the walls that look this way
+for v, turn, k in ((30.44, 180, 3), (-38.34, 0, 8)):
+    T = L.T(*G(0, v), D + turn); hold(0.7)
+    for i in range(N):
+        c = -A + W * (i + 0.5); q = L.gy(T, c, 0.4); col = GATES[int(noise(i, k) * 15.99)]; T.face('paint', [(c - 1.5, 0.05, q), (c + 1.5, 0.05, q), (c + 1.5, 0.05, q + GH), (c - 1.5, 0.05, q + GH)], col, (0, 1, 0)); T.box('concrete', c - 1.62, c + 1.62, 0.0, 0.09, q + GH, q + GH + 0.14, 0xb9b4ab, 'bn'); T.small().face('paint', [(c - 0.02, 0.06, q), (c + 0.02, 0.06, q), (c + 0.02, 0.06, q + GH), (c - 0.02, 0.06, q + GH)], dim(col, 0.55), (0, 1, 0))
+hold(1.0)
 L.S.house(244, 3482.0, 2778.4, hide=True, r=40, reach=32); L.S.house(250, 3498.5, 2796.2, hide=True, r=40, reach=32)          # (the map's own two rows, built anew above)
 weed(L); L.done()

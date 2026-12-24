@@ -1,7 +1,7 @@
 // What stands along Riga's river and floats on it (Martin, 24 Dec 2026: "go for full realism with blender"): the granite and iron parapet of 11. novembra
-// krastmala with its flights of steps, the railway bridge's five arches, the river boats, the canal's launches, the ship at the ferry terminal, the
+// krastmala with its flights of steps, the river boats, the canal's launches, the ship at the ferry terminal, the
 // yacht harbours. Where each stands is river.json (tools/riga/river.py), what each looks like bake/river.bin and ships.bin (tools/riga/blender/river.py);
-// copies of a model a square of ground, a simple form past some metres, nothing of it worked at in a frame. `&river=0` without.
+// copies of a model a square of ground, a simple form past some metres, nothing of it worked at in a frame. `&river=0` without. The bridges are landmarks (marks.js).
 import RIVER from './river.json';
 import { RIGA_PREVIEW } from '../../city.js';
 import { haze, still } from '../../still.js';
@@ -14,9 +14,7 @@ import { planWorld } from '../placeplan.js';
 const ON = RIGA_PREVIEW && typeof location !== 'undefined' && !/[?&]river=0/.test(location.search);
 // (metres a kind is drawn within, a phone's; and where its simple form takes over)
 const SMALL = { bay: [300, 190, 42, 22], block: [260, 170], steps: [330, 220], pontoon: [260, 170], canalboat: [240, 160, 50, 26], yacht: [330, 220, 60, 30], motorboat: [240, 150, 50, 26] };
-const HUGE = { vansu: [1100, 760] };
-const BIG = { dienvidu: [620, 420], candelabrum: [330, 220], arch: [640, 520], pier: [520, 420], oldpier: [420, 300], cruiser1: [420, 300], cruiser2: [420, 300], steamer: [420, 300], barge: [420, 300], ferry: [640, 520] };
-const GROWN = { vansu: 2.8 };          // (a baked file reaches 109 m from its middle: tools/riga/blender/river.py)
+const BIG = { cruiser1: [420, 300], cruiser2: [420, 300], steamer: [420, 300], barge: [420, 300], ferry: [640, 520] };
 
 export function riverWorld(world) {
   if (!ON) return;
@@ -25,7 +23,7 @@ export function riverWorld(world) {
   planWorld({}, { bridges: { free: [[335.4, 600.1, 48.7, 3.9, 2.2], [-40.3, 933.3, 58.8, 4.5, 3.5]], drop: [[486, 330, 594, 341, 606], [372, -47, 926, -34, 940]] } }, world);
   const L = RIVER.sink.map((l) => Float64Array.from(l));
   // (no tree of the map's comes up through a bridge: none stands under one, none so close beside it that its crown would go through the slab)
-  const deck = (x, z) => world.deckUnder(x, z, 1e6) !== null, BY = 3;
+  const deck = (x, z) => world.deckUnder(x, z, 1e6) !== null, BY = 4;
   world.addClearing({ bushes: true, test: (x, z) => deck(x, z) || deck(x + BY, z) || deck(x - BY, z) || deck(x, z + BY) || deck(x, z - BY) });
   world.onSectorGround((s) => { for (let i = 0; i < L.length; i++) sink(s, L[i], world.meta.height); });
 }
@@ -56,16 +54,16 @@ export function createRigaRiver(scene, world, { phone = false, shadows = true } 
       group.name = name;
       for (const kind in c.by) {
         const l = c.by[kind], far = kinds[kind][2 + K], o = { shadows: shadows && kind !== 'yacht' && kind !== 'pontoon', name: kind }, fine = bakedCopies(models[kind], l, { ...o, within: far || kinds[kind][K] });
-        for (const im of fine) { group.add(im); if (kind !== 'arch') haze.inAside(im, false); }
+        for (const im of fine) { group.add(im); haze.inAside(im, false); }
         if (far) for (const im of bakedCopies(models[`${kind}far`], l, { ...o, beyond: far, within: kinds[kind][K] })) { im.boundingSphere = fine[0].boundingSphere.clone(); haze.inAside(im, false); group.add(im); }     // (one ball for both, so one of the two is always drawn)
         if (jobs.late()) yield;
       }
       return group;
     }
-    for (const kind in kinds) for (const [x, z, y, yaw, long = 1000] of RIVER.k[kind] || []) { const c = cells.at(x / 10, z / 10); (c.by[kind] ||= []).push([x / 10, y / 100, z / 10, yaw / 1000, null, long === 1000 ? GROWN[kind] || 1 : [long / 1000, 1, 1]]); }
+    for (const kind in kinds) for (const [x, z, y, yaw, long = 1000] of RIVER.k[kind] || []) { const c = cells.at(x / 10, z / 10); (c.by[kind] ||= []).push([x / 10, y / 100, z / 10, yaw / 1000, null, long === 1000 ? 1 : [long / 1000, 1, 1]]); }
     return cells;
   };
-  const layers = [layer(SMALL, 160, phone ? 200 : 330, 'river'), layer(BIG, 320, phone ? 400 : 520, 'river, the big things'), layer(HUGE, 640, phone ? 700 : 1000, 'river, the great pylon')];
+  const layers = [layer(SMALL, 160, phone ? 200 : 330, 'river'), layer(BIG, 320, phone ? 400 : 520, 'river, the big things')];
   return {
     update(car) {
       if (!car) return;

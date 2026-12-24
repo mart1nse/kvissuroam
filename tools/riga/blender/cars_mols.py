@@ -3,7 +3,7 @@
 cars with V8 engines slid door to door, radio-controlled cars of a fifth of the true size, an agility course of cones, a jury's tent and some 25 new cars.
 Here both are on at once: the pen of plastic barriers with its burnt circles is open on its river side for whoever wants to try it, the show cars stand along its upper side under tall
 flags, the motorcycles face them over the aisle, and one drives in from Krasta iela through a blown-up arch. Made up: every word, the course's shape, which cars, the size of it all
-(a tenth of the real days). The little trees that stand in the pen's place on the map are left out while it stands.
+(a tenth of the real days). The little trees that stand in the pen's place and in the middle of the aisle on the map are left out while it stands.
     <Blender python> tools/riga/blender/cars_mols.py"""
 from carkit import *
 
@@ -13,7 +13,7 @@ g = lambda *p: [G(*q) for q in p]
 # ---- the drift pen: barriers, open on its river side, the marks in it, tyres where a bend is cut, two cars at rest door to door
 U0, U1, V0, V1 = -22.0, 38.0, 3.0, 38.5
 pen(L, g((U1, 15), (U1, V0 + 3), (U1 - 3, V0), (U0 + 3, V0), (U0, V0 + 3), (U0, V1 - 3), (U0 + 3, V1), (U1 - 3, V1), (U1, V1 - 3), (U1, 26)))
-L.S.clear(G(U0 - 2, V0 - 2), G(U1 + 2, V0 - 2), G(U1 + 2, V1 + 2), G(U0 - 2, V1 + 2))
+L.S.clear(G(U0 - 2, V0 - 2), G(U1 + 2, V0 - 2), G(U1 + 2, V1 + 2), G(U0 - 2, V1 + 2)); L.S.clear(G(-20, -19.6), G(34, -19.6), G(34, -13.4), G(-20, -13.4))          # (and four in the middle of the show cars' aisle)
 for u, v, r, n, s in ((-9, 20, 7.2, 1.7, 0.2), (-7.5, 21.5, 5.2, 2.2, 2.0), (22, 20.5, 7.6, 1.8, 3.1), (23.5, 19, 5.0, 2.3, 1.0), (7, 28, 4.2, 1.6, 4.0), (6, 12, 4.4, 1.4, 5.2)): L.donut(*G(u, v), r, n, s, dark=0.4 + 0.1 * noise(u, v))
 for c, k in ((0, 0.42), (1.1, 0.5), (-1.3, 0.56)):                    # (the eight they drive: round one heap of tyres, over the middle, round the other)
     for e in (0.0, 1.45): L.skid([G(7.2 + (17.5 + c + e * math.cos(t)) * math.sin(t), 20.5 + (11.2 + c * 0.7 + e) * math.sin(t) * math.cos(t) * 1.25) for t in (TAU * i / 72 for i in range(73))], w=0.24, dark=k)

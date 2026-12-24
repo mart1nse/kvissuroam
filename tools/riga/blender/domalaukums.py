@@ -232,7 +232,8 @@ def square():
     x, z = 413.9, 207.7; g = M.ground(x, z)                                            # (the plate that tells of the old town's place on the world's list)
     for r0, r1, y, col, p in ((0.0, 1.3, 0.06, 0x7c7678, 'stone'), (0.0, 0.8, 0.07, 0x9c7b54, 'paint')): k.lathe(p, x - O[0], z - O[1], [(r1, g), (r1, g + y), (0.01, g + y + 0.005)], col, 18)
     for x, z in ((363.3, 246.7), (358.4, 245.8), (373.6, 219.4), (377.3, 236.7), (397.7, 230.3), (413.0, 241.6), (426.1, 252.9), (433.4, 262.8), (433.2, 279.5), (366.5, 187.8), (382.3, 187.8), (402.6, 186.9), (407.6, 171.0), (433.5, 206.9), (450.5, 214.6)): W_.lamp(x, z, 0, 4.2)
-    S.clear((380.5, 244.5), (382, 228.5), (391, 228.5), (397, 233), (404, 234), (415.5, 246), (410.5, 251.5), (391, 244.5))          # (the lawn by the cathedral has no bushes on it)
+    for x, z in ((389.5, 235.5), (394.5, 238.5), (400.5, 242.5), (404.5, 244.5), (408.5, 246.5)): S.clear((x - 0.2, z - 0.2), (x + 0.2, z - 0.2), (x + 0.2, z + 0.2), (x - 0.2, z + 0.2))
+    # (five bushes of the old laser scan that the lawn by the cathedral no longer has; each by itself: a `clear` over the lawn would take the lawn from cover.py too)
     for x, z, d in ((371.1, 240.4, 285), (369.8, 243.8, 285), (369.1, 247.4, 285)): W_.bench(x, z, d)
 
 

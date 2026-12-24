@@ -123,6 +123,8 @@ def rails():
     bad = []
     for k, d in enumerate(D):
         rs, n = d.get('rs'), len(d['P'])
+        if d.get('tube'):
+            continue
         if not rs:
             bad.append((k, 'no list of railings', 0))
             continue
@@ -191,7 +193,7 @@ def name(d):
 
 def drives():
     """Ten of the biggest and ten small ones, a line each way of it for marks-test.mjs."""
-    L = [(shapely.LineString(d['P']).length, k) for k, d in enumerate(D) if d['hw'] > 2.2]
+    L = [(shapely.LineString(d['P']).length, k) for k, d in enumerate(D) if d['hw'] > 2.2 and not d.get('tube')]
     L.sort(reverse=True)
     small = [q for q in L if 14 < q[0] < 60]
     out = []
@@ -226,7 +228,7 @@ def main():
     for kind, want in (('streets\' bridges', False), ('footbridges', True)):
         air, step, clean, some = [], [], 0, 0
         for k, d in enumerate(D):
-            if FOOT[k] != want:
+            if FOOT[k] != want or d.get('tube'):       # (what lies over a street in a tunnel ends over its mouths: tubes.py)
                 continue
             some += 1
             w = [q for side in (0, 2, -2) if d['hw'] > abs(side) + 0.8 for q in drive(k, side) if -4 < q[1] < q[2] + 4 and k in q[5:]]

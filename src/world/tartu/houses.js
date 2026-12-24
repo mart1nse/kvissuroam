@@ -422,7 +422,9 @@ const RIGA_CHURCH = `
         vec2 hf = tow ? vec2(min(0.62, cw * 0.27), t < 0.5 ? 1.75 : 1.05) : vec2(clamp(cw * 0.2, 0.42, 0.85), clamp(top * 0.27, 0.8, 3.7)), p = vec2(x, tow ? h - top + (t + 0.5) * st : h - top * 0.54);
         bool dr = dcol == 1 && abs(u - L * 0.5) < 2.0 && h < 4.6;
         if (dr) { hf = vec2(1.05, 1.75); p = vec2(u - L * 0.5, h - 1.6); }
-        else if (dcol == 1 && (tow ? h < 5.0 : abs(u - L * 0.5) < cw && h < 5.0) || tow && t > 2.5) p.y = 99.0;
+        else if (tow && (dcol == 1 && h < 5.0 || t > 2.5)) p.y = 99.0;
+        // (the window over the door, or the two beside its middle, begin above it: whole windows, by their own middle)
+        else if (!tow && dcol == 1 && abs(u - x - L * 0.5) < cw * 0.75) { float hd = top * 0.54 + hf.y, lo = max(top * 0.54 - hf.y, 5.0); hf.y = (hd - lo) * 0.5; p.y = hd < lo + 2.0 * hf.x + 0.3 ? 99.0 : h - (hd + lo) * 0.5; }
         float ar = (ord & 8) != 0 ? length(vec2(abs(p.x) + hf.x, max(p.y - hf.y + 1.732 * hf.x, 0.0))) - 2.0 * hf.x : length(vec2(p.x, max(p.y - hf.y + hf.x, 0.0))) - hf.x, fa = max(ar, -p.y - hf.y);
         vec3 sur = rec == 8 ? tCol(vB.z) * 0.96 : trim;
         if (tow) { float bt = hBox(top - h - floor((top - h) / st + 0.5) * st, -0.16, 0.16, eh) * step(st * 0.5, top - h); c = mix(c, sur, max(bt, max(hBox(u, 0.05, 0.6, eu), hBox(u, L - 0.6, L - 0.05, eu))) * 0.75); }

@@ -1,0 +1,167 @@
+"""Alberta iela 12, on the corner of Strelnieku iela (Konstantins Peksens with Eizens Laube, 1903; the Art Nouveau museum's house): cream plaster over grey, the scrolled gables on both
+streets, the half-timbered attics, the round corner with its flaring stone balconies and the red spire with a lantern over all. Measured on street photographs drawn square on to
+its walls and the city's 3D model (whose steps in and out along both streets are kept); the ornament is jugend.py's.
+
+    nice -n 10 /tmp/bv/bin/python tools/riga/blender/alberta3.py
+"""
+import sys
+
+from riga import *                                                 # noqa: F401,F403
+from jugend import *                                               # noqa: F401,F403
+from jugend import _norm
+from flatwork import gone, lighter
+import parts
+
+parts.hold(0.42)
+O_ = (602.0, -890.0); S = Site('alberta3', O_, 2.5); k, f = Kit(2.5, 3), Kit(2.5, 5); T = S.turn(k, O_, 0, f); _o = outer
+C, W, GR, FOOT, TILE, TI = 0xf3e3b2, 0xfaf0cf, 0xb4b6b4, 0x8d9092, 0xb0573f, 0x5f6d6e; FR = 0x4f6a70
+ROWS = ((5.2, 7.6), (10.0, 12.3), (14.5, 16.9), (19.2, 21.5))
+
+
+def hood(F, x, w, y, big=False):                                    # the little roof over a window, some with leaves on it
+    F.mould(x - w / 2 - .22, x + w / 2 + .22, y, [(0, 0), (.1, .04), (.2, .14), (.2, .2), (0, .3)], W)
+    if big: leaves(F, x, y + .75, w * 1.05, .8, W); F.mould(x - w / 2 - .5, x + w / 2 + .5, y + .1, [(0, 0), (.2, .06), (.34, .2), (.34, .28), (0, .4)], W)
+
+
+def axis(F, x, w=1.15, rows=(0, 1, 2, 3), n=2, big=()):              # a row of windows up the wall
+    for i in rows:
+        y0, y1 = ROWS[i]; o = dict(frame=FR, trans=.68, sill=W if i else 0x9a9c98, curtain=i > 0); g = (n if w < 2 else 6, 3)
+        if i == 3: F.win(x, w, y0, y1, g, 'flat' if False else 'round', .32, **{**o, 'trans': None}); ring(F, x, y1 - .5, .1, .02, W) if False else None; prism(F, x - w / 2 - .12, x + w / 2 + .12, [(0, y1 + .06), (.14, y1 + .12), (.16, y1 + .24), (0, y1 + .34)], W)
+        elif i == 0: F.win(x, w, y0, y1, g, case=.0, **o); [F.box('plaster', a, b, 0, .07, c, d, W, '') for a, b, c, d in ((x - w / 2 - .45, x + w / 2 + .45, y1, y1 + .42), (x - w / 2 - .45, x - w / 2, y1 - .9, y1), (x + w / 2, x + w / 2 + .45, y1 - .9, y1))]
+        else: F.win(x, w, y0, y1, g, **o); hood(F, x, w, y1 + .12, i in big)
+
+
+def low(F, s0, s1, y=9.8, holes=(), door=None):                                 # the grey plaster in its courses, the dark foot with its small windows
+    courses(F, 4.3, y, .62, GR, s0, s1, .05, .05, .06, dark=.9); F.zone(1.5, 4.1, FOOT, None, s0, s1); [F.mould(a, b, 4.05, [(0, 0), (.1, .0), (.1, .12), (0, .22)], dim(FOOT, 1.1), ends=False) for a, b in ([(s0, s1)] if door is None else [(s0, door[0]), (door[1], s1)])]
+    for x in holes: F.win(x, .95, 2.85, 3.3, (3, 1), 'round', .2, frame=0x5a5f60, sill=None, curtain=False)
+
+
+def attic(F, s0, s1, wins, y0=24.05, y1=27.05):                     # the half-timbered storey under its dark eaves
+    F.zone(y0, y1 + .3, 0xf5e8c2, 'plaster', s0, s1); b = lambda a, c, p, q, o=.09: F.box('wood', a, c, 0, o, p, q, TI, '')
+    b(s0, s1, y0, y0 + .16); b(s0, s1, y1 - .16, y1 + .02); b(s0, s1, y0 + .6, y0 + .7, .07); E = [s0 + .08, *[v for x in wins for v in (x - .72, x + .72)], s1 - .08]
+    for x in wins: F.win(x, 1.2, y0 + .28, y1 - .28, (2, 3), frame=TI, sill=None, curtain=False); [b(x + e * .7 - .08, x + e * .7 + .08, y0, y1) for e in (-1, 1)]
+    for a, c in zip(E[::2], E[1::2]):
+        if c - a < .5: continue
+        m = (a + c) / 2; h = (c - a) / 2 - .06
+        for e in (-1, 1): curl(F, [(m + e * h, y0 + .1), (m + e * h * .85, y0 + 1.1), (m + e * h * .3, y0 + 1.7), (m + e * h * .1, y1 - .1)], TI, .06, 2, .13) if h > .4 else None
+        if h > .7: b(m - .06, m + .06, y0, y1)
+    n = max(2, int((s1 - s0) / .8))
+    for i in range(n + 1): x = s0 + .1 + (s1 - s0 - .2) * i / n; near(F).box('wood', x - .07, x + .07, 0, .75, y1 + .02, y1 + .2, TI, '')
+    F.quad('pantiles', [(s0, .9, y1 + .12), (s1, .9, y1 + .12), (s1, -4.6, y1 + 1.9), (s0, -4.6, y1 + 1.9)], TILE, (F.n[0] * .32, F.n[1] * .32, 1)); [F.quad('plaster', [(x, -.3, y0 - 1), (x, -4.6, y0 - 1), (x, -4.6, y1 + 1.86), (x, -.3, y1 + .5)], 0xe9dbb4, (F.d[0] * g, F.d[1] * g, 0)) for x, g in ((s0, -1), (s1, 1))]; F.quad('plaster', [(s0, -4.6, y0 - 1), (s1, -4.6, y0 - 1), (s1, -4.6, y1 + 1.88), (s0, -4.6, y1 + 1.88)], 0xe9dbb4, (-F.n[0], -F.n[1], 0)); F.box('wood', s0, s1, .82, .92, y1 + .0, y1 + .16, TI, 't'); F.quad('wood', [(s0, .9, y1 + .1), (s0, 0, y1 + .3), (s1, 0, y1 + .3), (s1, .9, y1 + .1)], TI, (0, 0, -1))
+
+
+def frieze(F, s0, s1, y=22.35):                                      # the band of leaves under the cornice
+    F.mould(s0, s1, y - .1, [(0, 0), (.07, .03), (.07, .1), (0, .12)], W, ends=False); near(F).box('plaster', s0, s1, 0, .03, y, y + .75, W, ''); n = max(2, int((s1 - s0) / 1.0))
+    for i in range(n): leaves(F, s0 + (s1 - s0) * (i + .5) / n, y + .38, (s1 - s0) / n * .92, .6, W)
+    F.mould(s0, s1, y + .75, [(0, 0), (.1, .03), (.2, .25), (.55, .5), (.55, .72), (.7, .85), (.7, 1.0), (0, 1.1)], W, ends=False)
+
+
+def cap(F, m, w, y, d=.9):                                           # the slab on a gable, its roll and its figure
+    F.mould(m - w / 2, m + w / 2, y, [(-.1, 0), (.18, .1), (.3, .32), (.42, .4), (.42, .58), (-d, .66)], W); fill(F, 'plaster', Polygon([(m - w / 2, y), (m + w / 2, y), (m + w / 2, y + .58), (m - w / 2, y + .58)]), -d, W, 0, (-F.n[0], -F.n[1], 0))
+    leaves(_o(F, .1), m, y + .95, w * .8, .7, W); finial(F, m, -.2, y + .62, 1.5, W, 'helmet')
+
+
+def gable(F, s0, s1, m, top, y=24.0, back=6.0):
+    """A scrolled gable over the front from s0 to s1: its outline is mirrored about m; top: the height of its slab."""
+    h = (s1 - s0) / 2; k_ = (top - y) / 7.2; P = [(h, 0), (h * .98, .9), (h * .9, 1.9), (h * .76, 2.75), (h * .60, 3.35), (h * .60, 3.9), (h * .42, 4.5), (h * .29, 5.4), (h * .25, 6.3), (h * .25, 7.2)]
+    G = [(m - a, y + b * k_) for a, b in P]; Z = [*G, *[(2 * m - a, b) for a, b in reversed(G)]]; N = F.dirs()[0]
+    for (a, ya), (b, yb) in zip(Z, Z[1:]):                          # its thickness, and the white band that runs along its edge
+        if abs(yb - ya) + abs(b - a) < .02: continue
+        F.slope('plaster', a, ya, b, yb, .16, .16, W, -.6)
+    for e in (-1, 1): curl(F, [(m + e * h * 1.0, y + .3 * k_), (m + e * h * .9, y + .2 * k_), (m + e * h * .78, y + .7 * k_), (m + e * h * .86, y + 1.2 * k_), (m + e * h * .95, y + .8 * k_)], W, .12, 2, .22); curl(F, [(m + e * h * .62, y + 3.4 * k_), (m + e * h * .5, y + 3.1 * k_), (m + e * h * .42, y + 3.7 * k_), (m + e * h * .52, y + 4.0 * k_)], W, .1, 2, .2); leaves(F, m + e * h * .74, y + 1.9 * k_, h * .34, 1.0 * k_, W); F.mould(m + e * (h + .02) - (.9 if e > 0 else .5), m + e * (h + .02) + (.5 if e > 0 else .9), y - .75, [(0, 0), (.14, .05), (.5, .5), (.62, .6), (.62, .78), (0, .9)], W); urn(F, m + e * h * .98, -.1, y + .25, .9, W)
+    return Z
+
+
+# ---------------------------------------------------------------- Alberta iela
+def street():
+    F = front(S, T, (588.96, -884.58), (593.05, -882.8), 22.2, C, seed=1); low(F, 0, F.L); F.string(0, F.L, 9.75, W, .2, .1); frieze(F, 0, F.L, 20.8); F.pipe(F.L - .3, 2.5, 20.6, 0xb9bdba); F.done(ends=''); backing(F, 21.6, .4)
+    # the broad gable with the hanging bay
+    a, b = (593.0, -881.4), (602.45, -877.15); L = math.dist(a, b); m = L / 2; Z = [(0, 23.9), (.35, 24.3), (2.1, 26.6), (3.0, 28.2), (3.6, 29.1), (L - 3.6, 29.1), (L - 3.0, 28.2), (L - 2.1, 26.6), (L - .35, 24.3), (L, 23.9)]
+    F = front(S, T, a, b, Z, C, seed=2)
+    axis(F, 1.95, 1.2, big=()); axis(F, 6.85, 2.5, big=(2,)); low(F, 0, L, 11.6, (1.9, 6.9)); F.zone(9.9, 11.7, GR); panel(F, 5.4, 8.3, 12.95, 14.1, W, W, .06); [face(F, x, 17.5, 1.0, 'woman', W, .03) for x in (4.3, 9.4)]
+    for (s0, y0), (s1, y1) in zip(Z, Z[1:]): F.slope('plaster', s0, y0, s1, y1, .2, .4, W, -.5)
+    for e in (-1, 1): leaves(F, m + e * 3.2, 25.4, 1.7, 1.9, W); F.mould(m + e * (m - .55) - .75, m + e * (m - .55) + .75, 23.2, [(0, 0), (.14, .05), (.5, .5), (.62, .6), (.62, .78), (0, .9)], W); leaves(F, m + e * (m - .55), 22.8, 1.1, .6, W)
+    gableroof(F, -.1, m + .02, 23.7, 3.7, 29.3, 8, TILE, .3, 'pantiles'); F.quad('pantiles', [(m, .3, 29.3), (L - 3.7, .3, 29.3), (L - 3.7, -8, 29.3), (m, -8, 29.3)], TILE, (0, 0, 1)); F.quad('pantiles', [(L - 3.7, .3, 29.3), (L + .1, .3, 23.7), (L + .1, -8, 23.7), (L - 3.7, -8, 29.3)], TILE, (F.d[0], F.d[1], .68))
+    B = oriel(F, m - .5, 3.2, 24.2, 27.4, .95, C, 'poly'); [B.f[i].win(B.f[i].L / 2, min(1.1, B.f[i].L - .3), 24.75, 26.9, (2, 3), frame=FR, sill=W, curtain=False, trans=.7) for i in (0, 1, 2)]; B.ring(24.0, .25, .14, W); B.done(foot=1.6, top=0, corbel=(1.0, .8, .45, .1)); P = grown(path(m - 2.1, m + 1.1, .95), .22); [F.quad('pantiles', [(*p, 27.35), (*q, 27.35), (m - .5, 0, 29.0)], TILE, (*_norm(F, p, q)[:2], .8)) for p, q in zip(P, P[1:])]; slab(F, P, 27.22, 27.36, TI, 'wood')
+    F.pipe(L - .25, 2.5, 23.2, 0xb9bdba); F.done(); backing(F, 28, .5)
+    # the middle with its balconies and its half-timbered attic
+    a, b = (602.9, -878.4), (610.4, -874.9); F = front(S, T, a, b, 27.2, C, seed=3); L = F.L
+    for x in (1.1, 4.1, 7.0): axis(F, x)
+    for y in (9.95, 14.4, 19.1): balcony(F, 5.85, 8.2, y, 1.05, W, bow=.3, brackets=(6.3, 7.7), h=.95, bh=.6, t=.4)
+    low(F, 0, L, holes=(1.1, 4.1, 7.0)); F.string(0, L, 9.75, W, .16, .08); frieze(F, 0, L, 22.4); attic(F, 0, L, (1.1, 4.1, 7.0)); F.done(ends=''); backing(F, 27, .3)
+    # the scrolled gable over the arch
+    a, b = (610.1, -873.6), (615.5, -871.2); L = math.dist(a, b); m = L / 2; q = type('q', (), {}); F = front(S, T, a, b, 24.0, C, seed=4)
+    Z = gable(F, 0, L, m, 31.0); F.top = Z; [F.win(m + e * 1.0, 1.05, 24.6, 26.5, (2, 3), frame=FR, sill=W, curtain=False, trans=.7) for e in (-1, 1)]; [prism(F, m + e * 1.0 - .7, m + e * 1.0 + .7, [(0, 26.6), (.14, 26.66), (.14, 26.8), (0, 26.9)], W) for e in (-1, 1)]; F.win(m, .42, 28.35, 29.05, (1, 1), 'round', .2, frame=FR, sill=None, curtain=False, case=.14, cc=W); leaves(F, m, 29.75, 1.1, .7, W); leaves(F, m, 27.6, 1.8, .8, W); cap(F, m, 2.5, 31.0); drop(F, m, 24.0, 22.4, .7, W)
+    for e in (-1, 1): axis(F, m + e * 1.15, 1.15, (1, 2, 3))
+    F.mould(m - 2.1, m + 2.1, 12.95, [(0, 0), (.24, .08), (.42, .28), (.42, .36), (0, .5)], W); leaves(F, m, 13.95, 3.2, 1.1, W)
+    F.cut(m, 3.0, 2.3, 7.45, 'round', 1.5, 1.6, reveal=C); F.pane(F.o[-1], m - 1.5, m + 1.5, 2.3, 7.45, 1.6, C, 'plaster'); H = _o(F, -1.55); plate(H, 'wood', arched(m, 1.5, 2.4, 5.9, 6.65, 8), 0, .06, 0x6a4a35); plate(H, 'glass', arched(m, 1.1, 4.4, 5.8, 6.4, 8), .06, .08, 0x46566a); F.zone(9.9, 11.7, GR); courses(F, 4.3, 9.6, .62, GR, 0, L, .05, .05, .06, dark=.9); F.zone(1.5, 4.1, FOOT)
+    ring(F, m, 5.95, 1.9, .42, W, .22, 12, a0=0, a1=math.pi); F.box('stone', m - .22, m + .22, 0, .4, 7.55, 8.9, W, ''); [leaves(F, m + e * 1.9, 8.3, .9, .9, W) for e in (-1, 1)]
+    for e in (-1, 1): p = F.P(m + e * 1.72, .16, 0); k.lathe('stone', p[0], p[1], [(.5, 2.3), (.5, 2.75), (.38, 2.95), (.34, 4.9), (.46, 5.1), (.5, 5.3)], W, 10); F.box('stone', m + e * 1.72 - .55, m + e * 1.72 + .55, 0, .62, 5.3, 5.62, W, ''); g = near(F); g.box('stone', m + e * 1.72 - .5, m + e * 1.72 + .5, 0, .56, 5.05, 5.3, W, '')
+    gableroof(F, 0, L, 24.6, m, 28.6, 7, TILE, -.4, 'pantiles'); F.done(); fill(F, 'plaster', Polygon(Z), -.6, C, 0, (-F.n[0], -F.n[1], 0)); backing(F, 24.0, .4)
+    # the end by number 10
+    F = front(S, T, (615.9, -872.4), (621.8, -869.8), 23.5, C, seed=5); L = F.L; [axis(F, x) for x in (1.0, 4.35)]; low(F, 0, L, holes=(1.0, 4.4)); F.string(0, L, 9.75, W, .16, .08); frieze(F, 0, L, 22.4); F.pipe(L - .15, 2.5, 22.4, 0xb9bdba)
+    F.quad('pantiles', [(0, .5, 23.5), (L, .5, 23.5), (L, -4.4, 27.9), (0, -4.4, 27.9)], TILE, (F.n[0] * .9, F.n[1] * .9, 1))
+    for x, w in ((.9, 1.3), (4.2, 1.8)): F.box('wood', x - w / 2, x + w / 2, -2.2, -.35, 23.4, 25.7, 0xf5e8c2, 't'); F.box('wood', x - w / 2 - .02, x + w / 2 + .02, -.36, -.3, 23.45, 25.7, TI, 't'); F.box('glass', x - w / 2 + .15, x + w / 2 - .15, -.31, -.28, 23.8, 25.5, 0x46566a, ''); F.quad('pantiles', [(x - w / 2 - .5, .15, 25.65), (x + w / 2 + .5, .15, 25.65), (x + w / 2 + .5, -3.0, 26.9), (x - w / 2 - .5, -3.0, 26.9)], TILE, (F.n[0] * .4, F.n[1] * .4, 1)); F.quad('wood', [(x - w / 2 - .5, .15, 25.6), (x - w / 2 - .5, -.4, 25.75), (x + w / 2 + .5, -.4, 25.75), (x + w / 2 + .5, .15, 25.6)], TI, (0, 0, -1))
+    F.done(ends='r'); backing(F, 22.6, .4)
+
+
+# ---------------------------------------------------------------- Strelnieku iela, from its north end to the corner
+def side():
+    F = front(S, T, (614.4, -911.9), (610.85, -908.75), 24.3, C, seed=6); L = F.L; [axis(F, x, .95) for x in (1.3, 2.75)]; low(F, 0, L, holes=(2.0,)); F.string(0, L, 9.75, W, .16, .08); hood(F, 2.0, 2.4, 17.05, True); frieze(F, 0, L, 22.4)
+    F.quad('pantiles', [(0, .55, 23.45), (L, .55, 23.45), (L, -4.4, 27.9), (0, -4.4, 27.9)], TILE, (F.n[0] * .9, F.n[1] * .9, 1)); F.box('wood', .9, 3.2, -2.4, -.3, 23.4, 25.8, TI, 't'); [F.box('glass', x - .4, x + .4, -.31, -.26, 23.9, 25.5, 0x46566a, '') for x in (1.45, 2.6)]; F.quad('pantiles', [(.6, .1, 25.75), (3.5, .1, 25.75), (3.5, -3.2, 27.0), (.6, -3.2, 27.0)], TILE, (F.n[0] * .4, F.n[1] * .4, 1)); F.done(ends='l'); backing(F, 22.6, .4)
+    # the bay with the pointed roof, the way through under the stair's slanting band
+    F = front(S, T, (610.6, -909.4), (605.05, -904.45), 27.2, C, seed=7); L = F.L; B = oriel(F, 1.55, 2.9, 4.2, 27.3, .8, C, 'poly'); q = B.mid
+    for i, (y0, y1) in enumerate(((5.2, 7.6), (10.0, 12.6), (14.6, 17.2), (19.3, 21.8), (24.6, 26.6))): q.win(q.L / 2, 1.25, y0, y1, (2, 3), frame=FR, sill=W, trans=.68, curtain=i > 0); prism(near(q), .05, q.L - .05, [(0, y1 + .1), (.12, y1 + .16), (.12, y1 + .3), (0, y1 + .36)], W); [B.f[e].win(B.f[e].L / 2, .5, y0, y1, (1, 3), frame=FR, sill=None, curtain=False) for e in (0, 2) if i == 4]
+    [q_.zone(1, 13.2, GR) for q_ in B.f]; [courses(q_, 4.6, 13.0, .62, GR, p=.04, joint=.05, dark=.8) for q_ in B.f]; B.ring(13.2, .3, .1, W); B.ring(22.4, .75, .06, W); B.ring(23.2, .4, .4, W); B.ring(23.6, .3, .62, W); B.done(foot=.9, top=0, corbel=(1.0, .8, .5)); P = grown([(0.0, -1.7), *path(.1, 3.0, .8), (3.1, -1.7)], .35); mid = (1.55, -.35)
+    P = P + [P[0]]; slab(F, P, 27.2, 27.4, TI, 'wood', m=mid); [F.quad('pantiles', [(*a, 27.35), (*b, 27.35), (*mid, 31.2)], TILE, (*_norm(F, a, b)[:2], .55)) for a, b in zip(P, P[1:])]; knob(F, 1.55, -.35, 31.1, .7, 0x6d7a7c)
+    axis(F, 5.1, 1.15, (1, 2, 3)); F.win(4.75, .8, 7.35, 8.3, (2, 2), frame=FR, sill=None, curtain=False); F.cut(4.95, 3.0, 2.2, 5.7, 'round', .5, 2.4, reveal=0xd9cfae); F.pane(F.o[-1], 3.45, 6.45, 2.2, 5.7, 2.4, 0x4b4a46, 'plaster'); plate(F, 'plaster', arched(4.95, 3.9, 4.9, 5.6, 6.35, 8).difference(arched(4.95, 3.02, 2, 5.2, 5.72, 8)), 0, .1, W)
+    F.slope('plaster', 3.1, 13.2, 4.35, 11.7, .34, .1, W); F.slope('plaster', 5.85, 10.0, L, 8.4, .34, .1, W); F.zone(9.4, 11.8, GR, None, 3.1, 4.3); low(F, 3.2, L, 9.5, (), (3.21, 6.5)); F.zone(1.5, 4.1, FOOT, None, 0, 3.2); F.zone(4.1, 4.4, GR, None, 0, 3.2); frieze(F, 3.2, L, 22.4); attic(F, 3.2, L, (5.0,)); F.done(); backing(F, 27, .3)
+    # three axes under the attic
+    F = front(S, T, (605.4, -903.9), (599.7, -898.8), 27.2, C, seed=8); L = F.L; axis(F, 1.9, 1.2, (1, 2, 3)); axis(F, 1.9, 2.1, (0,)); axis(F, 5.6, 2.7, (0, 1, 2, 3), big=(2,)); low(F, 0, L, holes=(1.6, 5.6)); F.string(0, L, 9.75, W, .16, .08); frieze(F, 0, L, 22.4); attic(F, 0, L, (1.3, 4.0, 6.7)); F.done(ends=''); backing(F, 27, .3)
+    # the great gable: the portal, the hanging loggia, three rows of windows in the scrolls
+    a, b = (599.0, -899.9), (591.3, -893.1); L = math.dist(a, b); m = L / 2; F = front(S, T, a, b, 24.3, C, seed=9); Z = gable(F, 0, L, m, 32.2, 24.3); F.top = Z
+    for e in (-1, 1): axis(F, m + e * 3.1, 1.25, (1, 2, 3)); F.win(m + e * 3.1, .95, 5.0, 7.5, (2, 3), 'round', .45, frame=FR, sill=W, case=.32, cc=W); F.win(m + e * 2.55, 1.1, 24.7, 26.7, (2, 3), frame=FR, sill=W, trans=.7, curtain=False); prism(F, m + e * 2.55 - .7, m + e * 2.55 + .7, [(0, 26.8), (.14, 26.86), (.14, 27.0), (0, 27.1)], W); [drop(F, m + e * x, y + 1.6, y, .7, W) for x, y in ((1.35, 22.2), (1.3, 27.3))]; hood(F, m + e * 3.1, 1.6, 13.0, False)
+    F.win(m, 1.15, 19.75, 21.7, (2, 3), 'round', .3, frame=FR, sill=None, curtain=False); F.win(m, 1.1, 24.7, 26.7, (2, 3), frame=FR, sill=W, trans=.7, curtain=False); F.win(m, 1.1, 28.1, 29.9, (2, 3), frame=FR, sill=W, trans=.7, curtain=False); [prism(F, m - .7, m + .7, [(0, y), (.14, y + .06), (.14, y + .2), (0, y + .3)], W) for y in (26.8, 30.0)]; leaves(F, m, 31.1, 1.6, .9, W); cap(F, m, 3.0, 32.2)
+    B = oriel(F, m, 3.4, 14.3, 19.0, .85, C, 'poly'); B.mid.win(B.mid.L / 2, 1.3, 15.1, 17.7, (2, 3), frame=FR, sill=None, trans=.7); hood(B.mid, B.mid.L / 2, 1.3, 17.8); [leaves(q_, q_.L / 2, 14.75, q_.L * .8, .6, W) for q_ in B.f]; B.ring(14.15, .2, .1, W); B.ring(15.0, .14, .08, W); B.ring(18.9, .4, .4, W); B.done(foot=0, top=.7); slab(F, path(m - 1.7, m + 1.7, .85), 14.0, 14.3, W)
+    F.win(m, 1.3, 9.9, 12.4, (2, 3), 'round', .6, frame=FR, sill=W); fill(_o(F, .85), 'plaster', rect(m - 1.7, 12.0, m + 1.7, 14.05).difference(arched(m, 2.7, 11.5, 12.3, 13.65, 10)), 0, W); [F.box('plaster', m + e * 1.52 - .17, m + e * 1.52 + .17, 0, .85, 12.0, 14.0, W, '') for e in (-1, 1)]; [console(F, m + e * 1.52, 12.0, 1.0, .7, W, .34) for e in (-1, 1)]
+    F.cut(m, 2.8, 2.4, 6.75, 'round', 1.4, .9, reveal=C); F.pane(F.o[-1], m - 1.4, m + 1.4, 2.4, 6.75, .9, C, 'plaster'); H = _o(F, -.85); plate(H, 'wood', arched(m, 1.7, 2.4, 5.4, 6.25, 8), 0, .06, 0x6a4a35); [plate(H, 'glass', arched(m + e * .4, .5, 4.2, 5.3, 5.55, 6), .06, .08, 0x46566a) for e in (-1, 1)]; low(F, 0, L, 11.6, (m - 3.1, m + 3.1), (m - 2.5, m + 2.5)); F.zone(9.9, 11.7, GR, None, 0, m - 1.3); F.zone(9.9, 11.7, GR, None, m + 1.3, L)
+    ring(F, m, 5.4, 1.95, .5, W, .3, 12, a0=0, a1=math.pi); F.box('stone', m - .24, m + .24, 0, .5, 7.05, 8.3, W, '')
+    for e in (-1, 1):
+        for d in (1.5, 2.05): p = F.P(m + e * d, .3, 0); k.lathe('stone', p[0], p[1], [(.3, 2.3), (.3, 2.7), (.22, 2.85), (.2, 4.5), (.3, 4.75), (.32, 4.9)], W, 8)
+        F.box('stone', m + e * 1.78 - .62, m + e * 1.78 + .62, 0, .66, 4.9, 5.2, W, '')
+    F.box('stone', m - 1.6, m + 1.6, 0, .9, 2.2, 2.42, 0xb9b5aa, 'b'); gableroof(F, 0, L, 24.4, m, 30.6, 9, TILE, -.4, 'pantiles'); F.pipe(.2, 2.5, 23.4, 0xb9bdba); F.done(); fill(F, 'plaster', Polygon(Z), -.6, C, 0, (-F.n[0], -F.n[1], 0)); backing(F, 24.3, .4)
+    F = front(S, T, (592.1, -892.2), (588.23, -888.68), 22.2, C, seed=10); low(F, 0, F.L); F.string(0, F.L, 9.75, W, .2, .1); frieze(F, 0, F.L, 20.8); F.pipe(.3, 2.5, 20.6, 0xb9bdba); F.done(ends=''); backing(F, 21.6, .4)
+
+
+# ---------------------------------------------------------------- the corner and the spire
+def corner():
+    c = (588.75, -886.65); D = tower(S, T, c, 2.75, 262, 74, 6, 1.8, 8.75, GR, seed=20)
+    for q in D.f[1:-1]: q.win(q.L / 2, 1.05, 5.0, 8.0, (1, 1), frame=0x4a5355, sill=None, case=.0, curtain=False); [q.box('plaster', a, b, 0, .06, y0, y1, W, '') for a, b, y0, y1 in ((0, q.L, 8.0, 8.5), (0, .19, 7.0, 8.0), (q.L - .19, q.L, 7.0, 8.0))]; q.win(q.L / 2, .7, 2.9, 3.4, (3, 1), 'round', .2, frame=0x5a5f60, sill=None, curtain=False)
+    for q in D.f: courses(q, 4.3, 7.0, .62, GR, p=.04, joint=.05, dark=.8); q.zone(1.5, 4.1, FOOT)
+    D.ring(4.05, .2, .1, dim(FOOT, 1.1)); D.ring(8.5, .3, .22, W); D.done(); D.turned([(3.05, 8.8), (2.95, 9.1), (2.6, 9.45), (2.0, 9.5)], 0x76828a, 'metal')
+    railing(D.F, D.path(2.6), 9.45, 1.0, W, 'iron')
+    U = tower(S, T, c, 2.15, 262, 74, 6, 8.7, 22.3, C, seed=30)
+    for i in (2, 3): [U.f[i].win(U.f[i].L / 2, .85, y0, y1, (2, 3), 'round' if y0 < 10 else None, .4, frame=FR, sill=None, curtain=False, case=.1, cc=W) for y0, y1 in ((9.5, 12.0), (14.0, 16.3), (18.4, 20.3))]
+    for y in (13.75, 18.15):
+        U.turned([(2.2, y - 1.75), (2.3, y - 1.2), (2.6, y - .7), (3.15, y - .3), (3.35, y - .22)], W); railing(U.F, U.path(3.25, 6), y - .2, .85, W, 'stone'); [curl(q, [(.1, y - 1.6), (q.L / 2, y - 1.3), (q.L - .1, y - 1.6)], W, .1, 2) for q in U.f]; U.ring(y - .25, .2, 1.2, W)
+    U.ring(20.8, .5, .12, W); U.ring(21.4, .5, .55, W); U.ring(21.85, .45, .75, W); U.done(); U.turned([(2.95, 22.28), (2.6, 22.4), (0, 23.6)], TILE, 'pantiles', full=True)
+    # the little turret on it
+    V = tower(S, T, (588.0, -886.5), 1.3, 270, -90, 10, 22.2, 25.9, C, seed=40)
+    for i in (2, 3, 5, 7): V.f[i].win(V.f[i].L / 2, .42, 23.4, 25.0, (1, 2), 'round', .2, frame=FR, sill=W, curtain=False)
+    V.ring(25.7, .4, .3, W); V.ring(22.3, .3, .15, W); V.done(); V.turned([(1.2, 25.98), (1.75, 25.95), (1.7, 26.1), (1.1, 27.4), (.4, 29.0), (0, 30.2)], TILE, 'pantiles', full=True); V.turned([(.08, 30.0), (.16, 30.3), (.03, 30.5), (.0, 31.2)], 0x6d7a7c, 'metal', full=True, n=5)
+    # the spire: a flaring red skirt, the dark lantern, its point
+    p = S.uv((593.7, -887.3)); oct_ = lambda prof, col, part, n=8: k.lathe(part, *T.P(*p)[:2], prof, col, n, smooth=False, phase=math.pi / 8) if False else k.lathe(part, *T.P(*p)[:2], prof, col, n)
+    oct_([(3.2, 23.0), (4.35, 23.75), (4.2, 24.3), (3.3, 26.0), (2.5, 28.0), (1.9, 30.0), (1.55, 32.2), (1.35, 34.6)], TILE, 'pantiles'); oct_([(1.35, 34.5), (1.75, 34.8), (1.8, 35.0), (1.25, 35.05), (1.25, 37.2), (1.7, 37.4), (1.85, 37.6), (1.8, 37.75)], 0x5b7672, 'metal'); oct_([(1.85, 37.7), (1.2, 38.7), (.55, 40.2), (0, 41.6)], TILE, 'pantiles'); oct_([(.1, 41.3), (.18, 41.7), (.04, 41.9), (0, 42.8)], 0x5b7672, 'metal', 5)
+    for i in range(8):
+        a = math.pi * 2 * (i + .5) / 8; q = T.P(*p); r = 1.25 * math.cos(math.pi / 8) + .02; n_ = (math.cos(a), math.sin(a)); t = (-n_[1], n_[0]); k.face('glass', [(q[0] + n_[0] * r + t[0] * u, q[1] + n_[1] * r + t[1] * u, y) for u, y in ((-.27, 35.5), (.27, 35.5), (.27, 36.9), (-.27, 36.9))], 0x3d4b5a, (*n_, 0))
+
+
+H12 = [(588.0, -883.5), (593.0, -881.0), (602.4, -876.8), (610.1, -873.3), (615.3, -871.0), (622.2, -869.5), (636, -899), (620, -912), (614, -912.5), (599, -900.5), (591, -893.5), (585.0, -888.0)]
+FA = [((589.6, -884.3), (593.05, -882.8)), ((593.0, -881.4), (602.45, -877.15)), ((602.9, -878.4), (610.4, -874.9)), ((610.1, -873.6), (615.5, -871.2)), ((615.9, -872.4), (621.8, -869.8))]; FS = [((614.4, -911.9), (610.85, -908.75)), ((610.6, -909.4), (605.05, -904.45)), ((605.4, -903.9), (599.7, -898.8)), ((599.0, -899.9), (591.3, -893.1)), ((592.1, -892.2), (588.75, -889.15))]
+CO = [((588.75, -889.15), (586.2, -888.4)), ((586.2, -888.4), (585.6, -886.4)), ((585.6, -886.4), (586.7, -884.6)), ((586.7, -884.6), (589.6, -884.3))]
+street(); side(); corner(); lim = under(FA + FS + CO, 22.9, .8); sp = lambda x, z: 26.4 if math.hypot(x - 593.7, z + 887.3) < 2.6 else 99
+print('body', body(S, T, H12, FA + FS + CO, 0xe9dbb4, TILE, close=False, keep=lambda c, n: math.hypot(c[0] - 588.3, c[2] + 886.6) > 3.2 and not (c[1] > 26.5 and math.hypot(c[0] - 593.7, c[2] + 887.3) < 2.9), down=lambda x, z: min(lim(x, z), sp(x, z))))
+if __name__ == '__main__':
+    gone(S, M, H12); print('main', sum(len(q.p) - 2 for q in k.f), 'fine', sum(len(q.p) - 2 for q in f.f), 'triangles', flush=True)
+    if 'draft' not in sys.argv: shaded(k, f, 14); lighter(k, f)
+    S.save(dict(main=k, fine=f))

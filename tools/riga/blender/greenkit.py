@@ -4,7 +4,9 @@ import math
 
 import numpy as np
 import shapely
-from shapely.geometry import Polygon, box as sbox
+import shapely.prepared
+from scipy.spatial import Delaunay
+from shapely.geometry import Point, Polygon, box as sbox
 
 from riga import *
 from statue import Field
@@ -34,6 +36,24 @@ class Green:
         for P in getattr(poly, 'geoms', [poly]):
             if P.is_empty or P.geom_type != 'Polygon': continue
             for T in shapely.constrained_delaunay_triangles(shapely.segmentize(P, step)).geoms: kk.face(part, [(u, v, self.gy(u, v) + lift + (up(u, v) if up else 0)) for u, v in list(T.exterior.coords)[:3]], c_, (0, 0, 1))
+
+    def bloom(self, poly, cols, lift=0.1, step=0.42, up=None, high=0.13, leaf=0x5e8a54, seed=3, full=0.55):
+        """A bed in flower seen from near: the same ground as a carpet, in tufts of about `step` metres, their feet in the shade of the leaves, their tops in petals (cols: a few
+        colours, or one of a place (u, v)) on a share `full` of them, with loose petals. Lay a carpet of the mean colour under it for the far kit."""
+        q, r = self.q, np.random.RandomState(seed); top = lambda u, v: self.gy(u, v) + lift + (up(u, v) if up else 0); H = {}
+        for P in getattr(poly, 'geoms', [poly]):
+            if P.is_empty or P.geom_type != 'Polygon': continue
+            rim = [c for g in (P.exterior, *P.interiors) for c in list(shapely.segmentize(g, step).coords)[:-1]]; a, b, c, d = P.bounds; core = shapely.prepared.prep(P.buffer(-step * 0.42)); body = shapely.prepared.prep(P.buffer(0.01))
+            inn = [p for j in range(int((d - b) / step / 0.87) + 2) for i in range(int((c - a) / step) + 2) for p in [(a + step * (i + 0.5 * (j % 2)) + r.uniform(-0.13, 0.13) * step, b + step * 0.87 * j + r.uniform(-0.13, 0.13) * step)] if core.contains(Point(p))]
+            A = np.array(rim + inn); n = len(rim); hi = np.where(np.arange(len(A)) < n, 0.15, np.where(r.rand(len(A)) < full, r.uniform(0.65, 1.0, len(A)), r.uniform(0.0, 0.35, len(A)))); Y = [top(*p) + high * h for p, h in zip(A, hi)]
+            C = [mixed(dim(leaf, r.uniform(0.85, 1.15)), dim(cols(*p) if callable(cols) else cols[int(r.rand() * len(cols))], r.uniform(0.92, 1.06)), min(1.0, 0.12 + 0.95 * h)) for p, h in zip(A, hi)]
+            for t in Delaunay(A).simplices:
+                if not body.contains(Point(A[t].mean(0))): continue
+                p = [(*A[i], Y[i]) for i in t]; n_ = np.cross(np.subtract(p[1], p[0]), np.subtract(p[2], p[0])); n_ = n_ * (1 if n_[2] > 0 else -1); l = np.linalg.norm(n_); n_ = n_ / l if l > 1e-6 else (0, 0, 1)
+                K = {tuple(round(w, 2) for w in q.P(x, y)): C[i] for (x, y, _), i in zip(p, t)}; q.face('grit', p, lambda x, z, y, K=K: min(K.items(), key=lambda e: (e[0][0] - x) ** 2 + (e[0][1] - z) ** 2)[1], (n_[0] * 0.8, n_[1] * 0.8, n_[2]))
+            for p, h, y, c in zip(A[n:], hi[n:], Y[n:], C[n:]):
+                if h < 0.6 or r.rand() > 0.42: continue
+                z, e = r.uniform(0.05, 0.085), r.uniform(0, 1.57); co, si = math.cos(e) * z, math.sin(e) * z; q.face('sheet', [(p[0] + co, p[1] + si, y + 0.03), (p[0] - si, p[1] + co, y + 0.045), (p[0] - co, p[1] - si, y + 0.03), (p[0] + si, p[1] - co, y + 0.02)], mixed(c, 0xffffff, r.uniform(0.25, 0.7)), (0, 0, 1))
 
     def edge(self, poly, h, col, out=1, part='stone', step=3.0, low=0.1, kk=None):
         """The upright side of a kerb round poly, looking outwards (out 1) or in (-1)."""
@@ -68,7 +88,9 @@ class Green:
 
     def ball(self, u, v, r, col=0x86a873, n=60, y=None):
         """A clipped ball of box."""
-        y = self.gy(u, v) if y is None else y; self.t.lathe('paint', u, v, [(r * 0.8, y), (r, y + r * 0.42), (r * 0.93, y + r * 0.72), (r * 0.7, y + r * 1.0), (r * 0.36, y + r * 1.15), (0, y + r * 1.2)], col, 12); self.leaves(u, v, y + r * 0.35, r * 0.98, n, dim(col, 1.08), 0.85)
+        y = self.gy(u, v) if y is None else y; P = [(r * 0.8, y), (r, y + r * 0.42), (r * 0.93, y + r * 0.72), (r * 0.7, y + r * 1.0), (r * 0.36, y + r * 1.15), (0, y + r * 1.2)]
+        for a, b, e in ((0, 3, 0.35), (2, 4, 0.75), (3, 6, 1.0)): self.t.lathe('grit', u, v, P[a:b], mixed(0x5e8a54, col, e), 14, False)
+        self.leaves(u, v, y + r * 0.35, r * 0.98, n, dim(col, 1.08), 0.85)
 
     def hedge(self, u0, u1, v0, v1, h, solid=True):
         """A clipped hedge along u: its body from afar, leaves near by."""

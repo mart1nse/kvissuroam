@@ -449,12 +449,13 @@ export function buildDeckBodies(world, s) {
     const railOn = (i, bit) => (d.rs ? (d.rs[i] & d.rs[i + 1] & bit) !== 0 : d.rail && i >= d.rail[0] && i < d.rail[1]);
     // piers of a long span over dry land: a wall across under the deck, where no road runs below
     // (prOwn: its piers are drawn by whoever set it, the Nõmme footbridge's V legs; their push for a car below stays)
-    for (const [px, pz] of d.prOwn ? [] : d.pr || []) {
+    for (const [px, pz, n] of d.prOwn ? [] : d.pr || []) {
       if (px < s.x0 || px >= s.x0 + S || pz < s.z0 || pz >= s.z0 + S) continue;
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, last)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const top = Math.min(P[k][2], P[k][P[k].length - 1]) - SLAB + 0.05;
+      if (RIGA && !d.wall) { parts.riga.pier(dam, world, px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * 0.8, top, n || 0); continue; }      // (src/world/riga/bridgelook.js)
       block(body, px, world.heightAt(px, pz) - 0.6, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, 0.45, (d.ws ? d.ws[k] : d.hw) * (RIGA && d.wall ? 0.99 : 0.8), top);
     }
     for (const end of ASHORE[d.name] ? [false, true] : []) {
@@ -501,9 +502,13 @@ export function buildDeckBodies(world, s) {
         }
         continue;
       }
-      quad(body, dn(la, ha), dn(ra, ha), dn(lb, hb), dn(rb, hb));          // underside
-      quad(body, la, lb, dn(la, ha), dn(lb, hb));                          // sides
-      quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
+      if (RIGA) parts.riga.slab(dam, la, ra, lb, rb, ha, hb);
+      else {
+        quad(body, dn(la, ha), dn(ra, ha), dn(lb, hb), dn(rb, hb));        // underside
+        quad(body, la, lb, dn(la, ha), dn(lb, hb));                        // sides
+        quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
+      }
+      if (RIGA && d.tube) { parts.riga.tube(dam, out.lamp, world, d, i, ha, hb); continue; }        // (a street tunnel: its walls, mouths and lamps, src/world/riga/damwall.js)
       if (i === 0) beam(0);
       if (i === last - 1) beam(last);
       if (NEW_PREVIEW && i === 0) footing(world, d, false, body);
@@ -530,6 +535,7 @@ export function buildDeckBodies(world, s) {
       }
     }
   }
+  if (RIGA) parts.riga.cast(dam, out.concrete);
   for (const [name, arr] of Object.entries(out)) {
     if (arr.length === 0) continue;
     const geo = new THREE.BufferGeometry();

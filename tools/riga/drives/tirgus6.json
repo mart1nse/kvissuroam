@@ -1,4 +1,5 @@
 [
 ["the parapet over the canal stops it", 896.0, 875.1, 883.8, 853.2, {"stop": 18}],
-["along the street before the halls", 912.0, 866.0, 928.0, 857.4, {"over": 1}]
+["along the street before the halls", 912.0, 866.0, 928.0, 857.4, {"over": 1}],
+["on the far bank, where the row of halls is seen best", 874.0, 804.0, 881.6, 810.4, {"over": 1}]
 ]

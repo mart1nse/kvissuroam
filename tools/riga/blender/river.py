@@ -6,22 +6,19 @@ photographs of 2016 to 2025 and the air photo (for looking at only). tools/riga/
   bay        the parapet of 11. novembra krastmala: a granite block and the cast iron panel with its five round rosettes, on a granite foot; BAY m long, v = 0 the water's edge
   block      the wall of polished granite slabs at the ends of a flight of steps, 6 m long
   steps      a flight of granite steps down to the water between two such walls, y = 0 the promenade; what a car meets of it is in tools/riga/river.py
-  arch pier oldpier   the railway bridge over the Daugava: one of its five steel arches (nought on the rails' tops), a stone pier, a pier of the older bridge
-  vansu      Vanšu tilts' pylon with its cables; dienvidu  a pylon of Dienvidu tilts;  candelabrum  one of the four granite ones of Akmens tilts
   cruiser1 cruiser2 canalboat steamer yacht motorboat barge pontoon ferry   y = 0 the water
-and `<name>far` where a simpler form stands past some metres.
+and `<name>far` where a simpler form stands past some metres. (The bridges over the Daugava: vansu.py, akmens.py, dzelzcels.py, salu.py, dienvidu.py beside this.)
 """
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from riga import IRON, WHITE, Kit, Turn, dim, parts  # noqa: E402
+from riga import WHITE, Kit, Turn, dim, parts  # noqa: E402
 from boats import hull, house, letters, liner, patch, rail, rings  # noqa: E402
 
-BAY, SPAN, DEEP, WIDE = 4.85, 87.2, 5.4, 18.4          # (tools/riga/river.py has the same figures)
+BAY, DEEP, WIDE = 4.85, 5.4, 18.4          # (tools/riga/river.py has the same figures)
 GRANITE, ROSE, CAST = 0xb9b1a8, 0xb09a90, 0x4a4142
-STEEL, STEEL2, MASON = 0xc3c8cc, 0xa9b0b6, 0x8d8580
 
 
 # ---------------------------------------------------------------- the embankment
@@ -138,152 +135,6 @@ def steps():
         k.box('slabs', p, q, -DEEP - 2.2, -0.04, -0.5, 0.05, 0xb5aea8, 'b')
     k.box('slabs', -h, h, -DEEP - 2.2, -DEEP, -0.4, 0.05, 0xb5aea8, 'b')
     k.shade(1.2, 20, 0.5)
-    return k
-
-
-# ---------------------------------------------------------------- the railway bridge
-def arch():
-    k = Kit(0.0)
-    U, n = SPAN / 2, 16
-    up = lambda u: 7.4 + 8.4 * (1 - (u / U) ** 2)
-    lo = lambda u: 0.4 + 12.9 * (1 - (u / U) ** 2)
-    X = [-U + 0.5 + (SPAN - 1.0) * i / n for i in range(n + 1)]
-    for g in (-1, 1):
-        v = g * 5.1
-        for i, (a, b) in enumerate(zip(X, X[1:])):
-            k.bar('metal', (a, v, up(a)), (b, v, up(b)), 0.46, 0.5, STEEL, 'az')
-            k.bar('metal', (a, v, lo(a)), (b, v, lo(b)), 0.46, 0.5, STEEL, 'az')
-            p, q = ((a, up(a)), (b, lo(b))) if i < n / 2 else ((b, up(b)), (a, lo(a)))
-            k.bar('metal', (p[0], v, p[1]), (q[0], v, q[1]), 0.26, 0.26, STEEL2, 'az')
-        for i, a in enumerate(X):
-            k.bar('metal', (a, v, lo(a) if 0 < i < n else -0.6), (a, v, up(a)), 0.3 if 0 < i < n else 0.6, 0.3 if 0 < i < n else 0.6, STEEL if i in (0, n) else STEEL2, 'az')
-            if 0 < i < n and lo(a) > 2.2: k.bar('metal', (a, v, -0.4), (a, v, lo(a)), 0.18, 0.26, STEEL2, 'az')
-        # (the tie along the deck, with its flanges)
-        k.box('metal', -U, U, v - 0.14, v + 0.14, -1.7, -0.3, STEEL, 'be')
-        for y in (-1.75, -0.32): k.box('metal', -U, U, v - 0.36, v + 0.36, y, y + 0.07, dim(STEEL, 1.05), 'e')
-        for i in range(2 * n): u = -U + SPAN * (i + 0.5) / (2 * n); k.box('metal', u - 0.04, u + 0.04, v + g * 0.14 if g > 0 else v - 0.34, v + 0.34 if g > 0 else v - 0.14, -1.68, -0.32, STEEL2, 'bt')
-        # (its walk's railing outside the truss)
-        w = v + g * 1.25
-        k.box('metal', -U, U, min(v, w), max(v, w), -0.5, -0.42, STEEL2, 'e')
-        for y in (0.15, 0.62): k.bar('metal', (-U, w, y), (U, w, y), 0.05, 0.05, STEEL, 'az')
-        for i in range(n * 2): u = -U + SPAN * (i + 0.5) / (2 * n); k.bar('metal', (u, w, -0.45), (u, w, 0.64), 0.06, 0.06, STEEL, 'az')
-    for i, a in enumerate(X):
-        k.bar('metal', (a, -5.1, up(a)), (a, 5.1, up(a)), 0.3, 0.34, STEEL, 'az')
-        if i in (0, n): k.bar('metal', (a, -5.1, 6.1), (a, 5.1, 6.1), 0.3, 0.3, STEEL, 'az')
-        if i < n:
-            b = X[i + 1]
-            for g in (-1, 1): k.bar('metal', (a, -5.1 * g, up(a)), (b, 5.1 * g, up(b)), 0.16, 0.16, STEEL2, 'az')
-    for i in range(n): u = -U + SPAN * (i + 0.5) / n; k.box('metal', u - 0.15, u + 0.15, -5.0, 5.0, -1.5, -0.95, dim(STEEL2, 0.8), 'tn')
-    return k
-
-
-def stone_pier(L, W, y0, y1, nose, cap=0.35, batter=0.07, rows=6, tone=MASON):
-    """A pier of dressed stone, L across the river's way, W thick at its top, its two ends drawn out to a cutwater `nose` m long."""
-    k = Kit(0.0)
-    def out(y):
-        e = 1 + 0.0 * y; w = W / 2 + (y1 - y) * batter / 2; l = L / 2 + (y1 - y) * batter / 2
-        return [(w * e, -l), (w * 0.62, -l - nose * 0.62), (0, -l - nose), (-w * 0.62, -l - nose * 0.62), (-w, -l), (-w, l), (-w * 0.62, l + nose * 0.62), (0, l + nose), (w * 0.62, l + nose * 0.62), (w, l)]
-    ys = [y0 + (y1 - cap - y0) * i / rows for i in range(rows + 1)]
-    for j, (a, b) in enumerate(zip(ys, ys[1:])):
-        A, B = out(a), out(b)
-        for i in range(len(A)):
-            m = (i + 1) % len(A); o = (A[i][0] + A[m][0], (A[i][1] + A[m][1]) - (0 if abs(A[i][1] + A[m][1]) < 1 else math.copysign(L, A[i][1])), 0.0)
-            o = o if abs(o[0]) + abs(o[1]) > 1e-3 else (A[i][0], 0, 0)
-            k.face('ashlar', [(*A[i], a), (*A[m], a), (*B[m], b), (*B[i], b)], dim(tone, (0.62 if a < 0.6 else 1.0) * (0.96 + 0.05 * ((i + j) % 2))), o)
-    T = [(u * 1.1, v * 1.02) for u, v in out(y1)]
-    for i in range(len(T)): m = (i + 1) % len(T); k.face('stone', [(*T[i], y1 - cap), (*T[m], y1 - cap), (*T[m], y1), (*T[i], y1)], dim(tone, 1.12), (T[i][0] + T[m][0] or 0.01, (T[i][1] + T[m][1]) * 0.2, 0))
-    k.face('stone', [(*p, y1) for p in T], dim(tone, 1.08), (0, 0, 1))
-    return k
-
-
-def pier():
-    k = stone_pier(13.0, 4.2, -2.6, 7.9, 3.4)
-    for u in (-1.2, 1.2):
-        for v in (-5.1, 5.1): k.box('metal', u - 0.4, u + 0.4, v - 0.5, v + 0.5, 7.9, 8.4, 0x5b5f64, 'b')
-    return k
-
-
-def oldpier():
-    k = stone_pier(12.0, 5.0, -2.6, 5.4, 3.0, tone=0x6f6a66)
-    for i in range(5): k.box('stone', -1.6 + (i % 3), -0.7 + (i % 3), -5.0 + 2.2 * i, -3.6 + 2.2 * i, 5.4, 5.9 + 0.2 * (i % 2), 0x77716c, 'b')
-    return k
-
-
-# ---------------------------------------------------------------- two bridges' own
-GROWN = 2.8
-DECK = [(-140, 9.9), (-105, 10.8), (-60, 11.9), (-20, 12.5), (0, 12.75), (45, 13.2), (87, 13.5), (140, 13.54), (193, 13.34), (246, 12.92), (278, 12.6)]
-
-
-def vansu():
-    """Vanšu tilts' pylon and its stays: two concrete legs beside the roadways, drawn together 65 m up into a twin column of 109 m, and one plane of cables down
-    into the median. y = 0 the water; u = 0 the pylon, u to the Old Town. The roadway itself is the map's own deck."""
-    k, C, C2 = Kit(0.0), 0xc3c0ba, 0xb3b1ac
-    lean = lambda y: 14.2 - (y - 12.75) * (14.2 - 1.55) / (65 - 12.75)
-    for s in (-1, 1):
-        k.box('stone', -5.2, 5.2, s * lean(0) - 4.4, s * lean(0) + 4.4, -3.5, 1.9, 0xa7a39c, 'b')
-        k.box('stone', -4.9, 4.9, s * lean(0) - 4.1, s * lean(0) + 4.1, 1.9, 2.3, C2, 'b')
-        for y0, y1 in ((2.3, 24.0), (24.0, 45.0), (45.0, 65.0)):      # (three lengths: the shade runs along each)
-            a, b = lean(y0), lean(y1)
-            h0, h1, u0, u1 = 1.35 - y0 * 0.003, 1.35 - y1 * 0.003, 2.15 - y0 * 0.004, 2.15 - y1 * 0.004
-            P = lambda y, v, h, u: [(-u, s * v - h, y), (u, s * v - h, y), (u, s * v + h, y), (-u, s * v + h, y)]
-            lo, hi = P(y0, a, h0, u0), P(y1, b, h1, u1)
-            for i, n in enumerate(((0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0))):
-                j = (i + 1) % 4
-                k.face('stone', [lo[i], lo[j], hi[j], hi[i]], C, n)
-        # the column's half on this side
-        k.box('stone', -1.85, 1.85, s * 1.55 - 0.95, s * 1.55 + 0.95, 65.0, 88.0, C, 'bt')
-        k.box('stone', -1.75, 1.75, s * 1.5 - 0.88, s * 1.5 + 0.88, 88.0, 109.0, C, 'b')
-    k.box('stone', -1.9, 1.9, -2.5, 2.5, 63.4, 66.2, C2, '')
-    for y in range(72, 109, 6): k.box('stone', -1.5, 1.5, -0.7, 0.7, y, y + 1.1, C2, 'ns')
-    k.box('stone', -1.9, 1.9, -2.45, 2.45, 108.6, 109.4, C2, '')
-    k.box('lamp', -0.25, 0.25, -0.25, 0.25, 109.4, 110.0, 0xf06a5a, 'b', lit=True)
-    us, ys = [p[0] for p in DECK], [p[1] for p in DECK]
-    road = lambda u: next(y0 + (y1 - y0) * (u - u0) / (u1 - u0) for u0, u1, y0, y1 in zip(us, us[1:], ys, ys[1:]) if u0 <= u <= u1)
-    for i in range(8):
-        y = 70.0 + 34.0 * i / 7
-        for u in (45 + 30 * i, -(34 + 13 * i)):
-            k.tube('metal', [(0.0, 0.0, y), (u * 0.5, 0.0, (y + road(u)) / 2 - abs(u) * 0.004), (u, 0.0, road(u) - 0.3)], 0.15, 0x6f6660, 4)
-            k.box('paint', u - 0.7, u + 0.7, -0.3, 0.3, road(u) - 0.2, road(u) + 0.75, 0x8b8782, 'b')
-    for f in k.f: f.p = [tuple(q / GROWN for q in p) for p in f.p]          # (a file's figures reach 109 m from the middle: src/world/riga/river.js sets it down this many times as big)
-    return k
-
-
-def dienvidu():
-    """One of Dienvidu tilts' six pylons: a wall across the median that widens to its top, and eight stays down to the middle of the road on each side, all in
-    one orange. y = 0 the roadway, u along it."""
-    k, O, O2 = Kit(0.0), 0xd8714f, 0xc7623f
-    half = [(0.0, 1.25), (3.0, 1.2), (6.5, 1.5), (10.0, 2.0), (13.0, 2.45)]
-    for (y0, a), (y1, b) in zip(half, half[1:]):
-        t0, t1 = 1.15 - y0 * 0.03, 1.15 - y1 * 0.03
-        lo = [(-t0, -a, y0), (t0, -a, y0), (t0, a, y0), (-t0, a, y0)]
-        hi = [(-t1, -b, y1), (t1, -b, y1), (t1, b, y1), (-t1, b, y1)]
-        for i, n in enumerate(((0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0))):
-            j = (i + 1) % 4
-            k.face('paint', [lo[i], lo[j], hi[j], hi[i]], O, n)
-    k.box('paint', -0.9, 0.9, -2.5, 2.5, 13.0, 13.25, O2, 'b')
-    k.box('stone', -31.5, 31.5, -0.55, 0.55, 0.0, 0.42, 0xb7b1a8, 'b')
-    for i in range(8):
-        v = -2.1 + 0.6 * i
-        for s in (-1, 1):
-            u = s * (11.0 + 2.8 * i)
-            k.tube('paint', [(s * 0.5, v, 13.35), (u, v * 0.16, 0.4)], 0.13, O, 4)
-        k.tube('paint', [(-0.75, v, 13.3), (0.75, v, 13.3)], 0.2, O2, 5)
-    return k
-
-
-def candelabrum():
-    """One of the four of Akmens tilts: a granite needle on three steps and its bronze crown of eight lamps. y = 0 the pavement."""
-    k, G, B = Kit(0.0), 0xb3a89c, 0x54605c
-    for r, y0, y1 in ((1.75, -4.5, 0.55), (1.45, 0.55, 1.0), (1.2, 1.0, 3.0), (1.32, 3.0, 3.3)): k.lathe('stone', 0, 0, [(r, y0), (r, y1)], G, 8)
-    k.lathe('stone', 0, 0, [(0.92, 3.3), (0.74, 8.7), (0.8, 8.75), (0.8, 9.0), (0.45, 9.35), (0.4, 9.9)], G, 8)
-    k.lathe('metal', 0, 0, [(0.42, 9.9), (0.5, 10.2), (0.2, 10.5), (0.16, 12.6)], B, 7)
-    for i in range(8):
-        a = math.pi * i / 4
-        c, s = math.cos(a), math.sin(a)
-        k.tube('metal', [(0.15 * c, 0.15 * s, 10.7), (0.95 * c, 0.95 * s, 10.45), (1.35 * c, 1.35 * s, 11.1)], 0.07, B, 4)
-        k.lathe('lamp', 1.35 * c, 1.35 * s, [(0.1, 11.15), (0.22, 11.4), (0.17, 11.7), (0.04, 11.82)], 0xffefcc, 6)
-    k.lathe('lamp', 0, 0, [(0.12, 12.6), (0.27, 12.9), (0.2, 13.3), (0.05, 13.45)], 0xffefcc, 6)
-    for f in k.f: f.p = [(p[0] * 0.86, p[1] * 0.7, p[2] * 0.86) for p in f.p]          # (9.4 m over the pavement on the laser scan)
     return k
 
 
@@ -423,7 +274,7 @@ def main():
     want = sys.argv[1:] or ['river', 'ships']
     parts.hold(0.7)
     if 'river' in want:
-        parts.write('river', dict(bay=bay(), bayfar=bay(False), block=block(), steps=steps(), arch=arch(), pier=pier(), oldpier=oldpier(), vansu=vansu(), dienvidu=dienvidu(), candelabrum=candelabrum(), pontoon=pontoon(), canalboat=canalboat(), canalboatfar=canalboat(False),
+        parts.write('river', dict(bay=bay(), bayfar=bay(False), block=block(), steps=steps(), pontoon=pontoon(), canalboat=canalboat(), canalboatfar=canalboat(False),
                                   yacht=yacht(), yachtfar=yacht(False), motorboat=motorboat(), motorboatfar=motorboat(False)))
     if 'ships' in want:
         parts.write('ships', dict(cruiser1=cruiser(38.0, 6.6, 0x4f86b4, 0x46759c, roof=0xe9e6de), cruiser2=cruiser(36.0, 6.2, 0x9a4a44, 0x8f4a40, low=0x5a2f2c), steamer=steamer(), barge=barge(), ferry=ferry()))

@@ -132,7 +132,7 @@ def flanks():
     G.pipe(1.2, 6.0, EAVE, 0x6a5f58, 0.08); quoins(F, 0.0, 1)
     small(F); lantern(F, s(-24.6), 11.0); big(F); small(G); lantern(G, z(-2.0), 11.0); big(G)
     # the side to the courts: its windows start over the roofs that lean on it
-    F = wall((U1, VN), (U0, -9.6)); w_ = lambda u: U1 - u
+    F = wall((U1, VN), (U0, -9.6)); w_ = lambda u: U1 - u; foot(F)
     for u in X: splay(F, w_(u), 2.6, 13.4, 20.9, 1.7, 0.7, 3)
     F.mould(0, F.L, EAVE - 0.9, [(0, 0), (0.12, 0), (0.12, 0.22), (0.22, 0.22), (0.22, 0.5), (0.36, 0.6), (0.36, 0.9), (0, 0.92)], B, 'brick', False); F.done(ends='')
 
@@ -147,7 +147,7 @@ def roofs():
         v = MID + g * (RIDGE - yy) * 9.65 / (RIDGE - y); T = t.turn((u, v), 0 if g > 0 else 180); d = 1.5; T.box('wood', -0.75, 0.75, -d, 0.1, yy - 0.6, yy + 1.3, 0x8d6250, 'b'); T.box('glass', -0.42, 0.42, 0.1, 0.13, yy + 0.2, yy + 1.1, 0x3f4b58, 'b'); T.face('wood', [(-0.75, 0.1, yy + 1.3), (0.75, 0.1, yy + 1.3), (0, 0.1, yy + 2.1)], 0x8d6250, (0, 1, 0))
         for h in (-1, 1): T.face('pantiles', [(h * 0.95, 0.3, yy + 1.15), (h * 0.95, -d - 0.3, yy + 1.15), (0, -d - 0.6, yy + 2.25), (0, 0.3, yy + 2.25)], TILE, (h, 0, 0.9))
     # the east gable over the choir
-    F = wall((U1, 9.3), (U1, VN), [(0, EAVE), (9.3 - MID, RIDGE + 0.4), (9.3 - VN, EAVE)], 14.0); F.copings(dim(TILE, 0.95), 0.18, 0.2, -0.6, 'pantiles'); F.done(ends='')
+    F = wall((U1, 9.3), (U1, VN), [(0, EAVE), (9.3 - MID, RIDGE + 0.4), (9.3 - VN, EAVE)], 4.4); F.copings(dim(TILE, 0.95), 0.18, 0.2, -0.6, 'pantiles'); F.done(ends='')
 
 
 def choir():
@@ -155,12 +155,13 @@ def choir():
     e, C = 16.9, [(U1, 9.35), (36.9, 10.1), (38.6, -4.0), (37.6, -9.6), (U1, -8.6)]; F = wall(C[0], C[1], top=e); foot(F, top=7.9); D = [(0, 0), (0.12, 0.04), (0.12, 0.22), (0, 0.36)]; X = (4.4, 10.6, 16.8, 23.4)
     for x in X: splay(F, x, 2.0, 8.9, 14.9, 1.3, 0.6, 2)
     F.mould(0, F.L, e - 0.55, [(0, 0), (0.12, 0), (0.12, 0.2), (0.28, 0.3), (0.28, 0.55), (0, 0.56)], B, 'brick', False); F.done(ends='')
-    for a, b, n in ((C[1], C[2], 2), (C[2], C[3], 0), (C[3], C[4], 3)):
+    for a, b, n in ((C[1], C[2], 2), (C[2], C[3], 1), (C[3], C[4], 3)):
         F = wall(a, b, top=e); foot(F, top=7.4)
         for i in range(n): splay(F, F.L * (i + 0.5) / n, 2.0, 8.9, 14.9, 1.3, 0.6, 2)
         F.mould(0, F.L, e - 0.55, [(0, 0), (0.12, 0), (0.12, 0.2), (0.28, 0.3), (0.28, 0.55), (0, 0.56)], B, 'brick', False); F.done(ends='')
     r0, r1, c = (U1, MID, 31.0), (26.2, MID, 31.0), dim(TILE, 1.02); o = lambda p, k_=0.045: (p[0] + (p[0] - 23) * k_, p[1] + (p[1] - MID) * k_, e - 0.05); P = [o(C[0], 0.04), o(C[1]), o(C[2]), o(C[3]), o(C[4], 0.04)]; P[0] = (U1, P[0][1], e - 0.05); P[4] = (U1, P[4][1], e - 0.05)
     t.face('pantiles', [P[0], P[1], r1, r0], c, (0, 14, 9.6)); t.face('pantiles', [P[1], P[2], r1], dim(c, 0.97), (12, 1, 12)); t.face('pantiles', [P[2], P[3], r1], dim(c, 0.96), (12, -2, 12)); t.face('pantiles', [P[3], P[4], r0, r1], dim(c, 0.95), (0, -14, 9.6)); t.bar('pantiles', r0, r1, 0.34, 0.24, dim(TILE, 0.94), 'az')
+    for i in range(4): a, b = C[i], C[i + 1]; t.face('wood', [(*P[i][:2], e - 0.08), (*P[i + 1][:2], e - 0.08), (*b, e - 0.08), (*a, e - 0.08)], 0x7a5a4c, (0, 0, -1))      # (the eaves from below)
     for p in (P[1], P[3]): t.bar('pantiles', r1, p, 0.3, 0.2, dim(TILE, 0.94), 'az')
 
 
@@ -180,7 +181,7 @@ def turret():
         a = V[i]
         for j in range(1, 13): h = j / 13.5; r = r0 + (r1 - r0) * h; fine.box('concrete', *sorted((r * math.cos(a) - 0.09, r * math.cos(a) + 0.09)), *sorted((r * math.sin(a) - 0.09, r * math.sin(a) + 0.09)), ya + (yb - ya) * h, ya + (yb - ya) * h + 0.24, dim(COP, 1.08), 'b')
     T.lathe('concrete', 0, 0, [(0.09, 57.0), (0.3, 57.3), (0.09, 57.6), (0.06, 58.7)], dim(COP, 0.95), 6); T.box('concrete', -0.05, 0.05, -0.35, 0.35, 58.2, 58.32, dim(COP, 0.9), '')
-    octagon(7.2, -8.6, 1.42, 12.0, 28.8, faces=(0, 3, 4, 5, 6, 7)); octagon(7.2, -8.6, 1.58, 28.8, 29.3, ST, 'stone'); octagon(7.2, -8.6, 1.7, 29.3, 31.0, TILE, 'pantiles', r1=0.08)
+    octagon(7.2, -8.6, 1.42, 4.4, 28.8, faces=(0, 3, 4, 5, 6, 7)); octagon(7.2, -8.6, 1.58, 28.8, 29.3, ST, 'stone'); octagon(7.2, -8.6, 1.7, 29.3, 31.0, TILE, 'pantiles', r1=0.08)
 
 
 west(); flanks(); roofs(); choir(); turret()

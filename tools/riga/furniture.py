@@ -37,7 +37,7 @@ F = C.hel('furniture')                  # (Helsinki's: the raster of a square's 
 drawn, tangent, hw, bearing, near_any = F.drawn, F.tangent, F.hw, F.bearing, F.near_any
 LIGHT, SIGNAL, BENCH, BIN, RACK, BOX, BOLLARD, LANTERN, SIGN0 = 0, 2, 3, 4, 5, 6, 8, 9, 10
 PARK, ROADLAMP, TLIGHT_L, TLIGHT_R, WOODLAMP, FLAG = 41, 43, 58, 59, 60, 64
-POLELAMP, _, HUNG, WALLLAMP, ADPILLAR, POSTER, LOCKER, TERRACE, PLANTER, LOCKER_RED, LOCKER_YELLOW = range(66, 77)      # Riga's own (props.js)
+POLELAMP, _, HUNG, WALLLAMP, ADPILLAR, POSTER, LOCKER, TERRACE, PLANTER, LOCKER_RED, LOCKER_YELLOW, FLEXPOST = range(66, 78)      # Riga's own (props.js)
 KINDS = 80
 # the sign faces' columns (props.js signAtlas; 14 a living zone, 15 and 16 are 70 and 90 km/h, 23 a one-way street in Riga)
 S50, NOENTRY, YIELD, PRIORITY, ZEBRAS, STOP, S40, PARKS, S30, NOSTOP, NOPARK, BUS, LIVING, S70, S90, ONEWAY = 0, 2, 5, 6, 7, 9, 10, 11, 12, 18, 19, 20, 14, 15, 16, 23
@@ -88,7 +88,8 @@ class City:
         self.rule = cKDTree(np.array([(x, z) for x, z, t in self.n if t.get('highway') in ('give_way', 'stop')] + [(1e7, 1e7)]))
         self.zones = cKDTree(np.array([(x, z) for x, z, t in self.n if str(t.get('traffic_sign', '')).startswith(('LV:533', 'LLV:533', 'LVC:533'))] + [(1e7, 1e7)]))
         try:                                                       # the poles that hold the trams' and trolleybuses' wires (tools/riga/rails.py)
-            poles, tops = [(q[0] / 10, q[1] / 10) for q in (p := [q for q in json.load(open(os.path.join(C.OUT, 'rails.json')))['p'] if q[3] < 2])], [q[2] / 100 for q in p]
+            p = [q for q in json.load(open(os.path.join(C.OUT, 'rails.json')))['p'] if q[3] < 2]
+            poles, tops = [(q[0] / 10, q[1] / 10) for q in p], [q[2] / 100 for q in p]
         except OSError:
             poles, tops = [], []
         # (those that stand in a bridge's edge, with the way from there to the bridge's middle: a lamp on one shines on the bridge)
@@ -517,7 +518,7 @@ def square(sq):
         if kind in (BOLLARD, PLANTER):
             q = post(x, z, bool(W.through(x, z, (*CARS, *FEET))))
             if q:
-                lay(kind, *q, 0, 0.6)
+                lay(FLEXPOST if kind == BOLLARD and D[cell(*q)] and W.big.query(q)[0] < 9 else kind, *q, 0, 0.6)
             continue
         q = stand(x, z)
         if not q:
@@ -557,7 +558,7 @@ def square(sq):
     for x, z in W.posts.get(sq, []):
         q = post(x, z, False)
         if q:
-            lay(BOLLARD, *q, 0, 1.0)
+            lay(FLEXPOST if D[cell(*q)] else BOLLARD, *q, 0, 1.0)              # (a row out in a carriageway: red plastic posts, as at Skanste)
     for x, z in W.spots.get(sq, []):
         q = stand(x, z, 2.5)
         a = q and to_road(*q)

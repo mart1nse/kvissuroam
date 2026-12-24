@@ -33,6 +33,8 @@ KIND = {'grass': 'lawn', 'village_green': 'lawn', 'flowerbed': 'bed', 'garden': 
         'orchard': 'plots', 'forest': 'wood', 'wood': 'wood', 'scrub': 'scrub', 'shrubbery': 'bushes', 'meadow': 'meadow', 'grassland': 'meadow', 'heath': 'meadow', 'fell': 'meadow', 'pasture': 'meadow', 'farmland': 'field',
         'wetland': 'wet', 'beach': 'sand', 'sand': 'sand', 'shingle': 'sand', 'beach_resort': 'sand', 'pitch': 'pitch', 'track': 'pitch', 'playground': 'play', 'golf_course': 'golf', 'railway': 'rails', 'brownfield': 'waste', 'greenfield': 'meadow',
         'construction': 'site', 'landfill': 'waste', 'quarry': 'site', 'garages': 'yard', 'industrial': 'yard', 'commercial': 'yard', 'retail': 'yard', 'residential': 'home', 'farmyard': 'home', 'nature_reserve': None, 'water': 'water'}
+OUT_OF_DATE = {1549896177}                                # (called a building site since this year; the photo, the lanes and the cars show a shopping centre's tarmac car park, Krasta iela)
+TARMAC = [[[1060, 2712], [1074, 2712], [1100, 2744], [1121, 2768], [1138, 2779], [1113, 2790], [1110, 2781], [1100, 2765], [1090, 2753], [1077, 2737]]]      # (what the photo takes for sand and is asphalt: the bus turning place at the end of Lucavsalas iela)
 ORDER = ['home', 'yard', 'site', 'waste', 'rails', 'field', 'park', 'golf', 'graves', 'plots', 'meadow', 'wood', 'wet', 'scrub', 'garden', 'lawn', 'pitch', 'play', 'sand', 'bushes', 'bed', 'water']
 SOFT = {'gravel': GRAVEL, 'fine_gravel': GRAVEL, 'compacted': GRAVEL, 'unpaved': GRAVEL, 'pebblestone': GRAVEL, 'sand': GRAVEL, 'ground': EARTH, 'dirt': EARTH, 'earth': EARTH, 'mud': EARTH, 'clay': GRAVEL, 'grass': GRASS, 'artificial_turf': GRASS, 'grass_paver': GRASS,
         'asphalt': PAVED, 'paved': PAVED, 'concrete': PAVED, 'paving_stones': PAVED, 'tartan': PAVED, 'acrylic': PAVED, 'rubber': PAVED, 'wood': PAVED, 'metal': PAVED, 'concrete:plates': PAVED, 'sett': PAVED}
@@ -99,8 +101,8 @@ def areas():
                 if g.area > 0.8:
                     out.append(Area(g, k, t))
                 return
-    for p, t, _ in d['w']:
-        if len(p) > 3 and np.hypot(*(p[0] - p[-1])) < 0.05 and t.get('natural') != 'tree_row':
+    for p, t, i in d['w']:
+        if i not in OUT_OF_DATE and len(p) > 3 and np.hypot(*(p[0] - p[-1])) < 0.05 and t.get('natural') != 'tree_row':
             add(shapely.Polygon(p), t)
     for o, n, t, _ in d['r']:
         if any(k in t for k in ('landuse', 'natural', 'leisure')) and o:
@@ -201,6 +203,7 @@ class Land:
         for v in a:
             if v.k in ('lawn', 'bed'):
                 fill(hard, polys(v.g), q.x0, q.z0, 0)
+        fill(hard, [p for p in map(shapely.Polygon, TARMAC) if shapely.intersects(p, b)], q.x0, q.z0, PAVED + 1)
         q.word = word
         is_ = lambda *k: np.isin(word, [ORDER.index(w) + 1 for w in k])
         # ---- the photo's word where nothing stands over the ground

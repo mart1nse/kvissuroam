@@ -163,8 +163,17 @@ def kerbs(b):
     keep = steady(s, keep)
     if len(T.low):
         keep[T.lowtree.query(pt, predicate='within')[0]] = False
+    for q in yards():                                                  # (a car park or a row of garages that a recipe has laid level: no kerb before its doors)
+        keep &= ~shapely.contains(q, pt)
     s = s[keep]
     return shapely.linestrings(s) if len(s) else none
+
+
+def yards():
+    if not hasattr(T, 'yards'):
+        plan = json.load(open(os.path.join(C.ROOT, 'src', 'world', 'riga', 'plan.json')))
+        T.yards = [shapely.Polygon(np.reshape(q[1:], (-1, 2))) for k, v in plan.items() if k == 'cars_garazas' for q in v.get('level', [])]
+    return T.yards
 
 
 def steady(s, keep, reach=4):

@@ -184,7 +184,7 @@ def brickwork(S, t, B=0xb0593c, BP=0xc06c4c, FOOT=4.6, EAVE=22.4):
     def lamp(x, z, arms=4, h=4.3, col=0x2e3036):
         """An iron lamp post of the Old Town: a fluted foot, `arms` lanterns on curled brackets and one on its top, lit. None where the city has one."""
         if has(x, z, (0, 9, 41, 43, 66), 6): return
-        k, f = t.k, t.fine; u, v = S.uv((x, z)); g = M.ground(x, z); S.post(x, z, 0.16, g + h); S.clear((x - 1.2, z - 1.2), (x + 1.2, z - 1.2), (x + 1.2, z + 1.2), (x - 1.2, z + 1.2))
+        k, f = t.k, t.fine; u, v = S.uv((x, z)); g = M.ground(x, z); S.post(x, z, 0.16, g + h)
         k.lathe('paint', u, v, [(0.21, g - 0.1), (0.21, g + 0.18), (0.15, g + 0.26), (0.15, g + 0.75), (0.09, g + 0.95), (0.075, g + 1.1), (0.055, g + h * 0.72), (0.085, g + h * 0.74), (0.045, g + h * 0.77), (0.04, g + h)], col, 8)
         for i in range(arms + 1):
             a = 2 * math.pi * i / max(1, arms) + 0.6; r = 0.62 if i < arms else 0.0; y = g + (h * 0.84 if i < arms else h); c, s = math.cos(a), math.sin(a); p = (u + c * r, v + s * r)

@@ -7,6 +7,6 @@
 ["the gate's column stops it", 1421.2, -1907.2, 1427.1, -1919.9, {"stop": 8.5}],
 ["the stage stops it", 1417.8, -1910.9, 1412.4, -1899.1, {"stop": 8}],
 ["the stall of little cars stops it", 1404.9, -1914.7, 1399.1, -1902.0, {"stop": 9}],
-["a tub with a cherry tree stops it", 1436.5, -1904.5, 1430.6, -1891.8, {"stop": 8}],
+["a tub with a cherry tree stops it", 1424.2, -1907.6, 1420.0, -1898.5, {"stop": 5}],
 ["the noodles' trailer stops it", 1389.3, -1924.1, 1381.8, -1907.8, {"stop": 14}]
 ]

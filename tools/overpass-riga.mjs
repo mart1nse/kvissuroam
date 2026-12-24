@@ -30,9 +30,10 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
     let y = y0;
     for (let i = 0; i < line.length; i++) {
       const [x, z] = line[i];
-      if (!world.ready(x, z) || world.sdfAt(x, z) < -3.5) { Y[i] = NaN; y = NaN; continue; }
+      const sd = world.sdfAt(x, z), shut = sd < 0.6 && !(y === y && world.wallTop(x, z, y + UP) <= y + 0.3);      // (a house under a bridge stops nobody up on it)
+      if (!world.ready(x, z) || shut && sd < -3.5) { Y[i] = NaN; y = NaN; continue; }
       if (y !== y) y = world.heightAt(x, z);
-      if (side && world.sdfAt(x, z) < 0.9) { Y[i] = NaN; y = NaN; continue; }
+      if (side && (shut || !(sd >= 0.9) && world.wallTop(x, z, y + UP) > y + 0.3)) { Y[i] = NaN; y = NaN; continue; }
       const g = world.groundAt(x, z, y + UP);
       if (Math.abs(g - y) > 0.3) bad.push([g < y ? 'drop' : 'step up', i, Math.abs(g - y)]);
       Y[i] = y = g;
@@ -42,7 +43,8 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
         if (Math.abs(dev) > 0.6) bad.push([dev < 0 ? 'ditch' : 'hump', i - 16, Math.abs(dev)]);
       }
       if (side) continue;
-      if (world.sdfAt(x, z) < 0.6 && world.surfaceAt(x, z) !== 4) bad.push(['obstacle', i, 0.6 - world.sdfAt(x, z)]);
+      if (shut && world.surfaceAt(x, z) !== 4) bad.push(['obstacle', i, 0.6 - sd]);
+      if (world.ledgePush(x, z, y + UP, 0.9, out)) bad.push(['obstacle', i, out[2]]);      // (a dam's wall)
       if (world.railPush(x, z, y + UP, 0.9, out)) bad.push(['railing', i, out[2]]);
     }
     return { Y, bad };
@@ -79,6 +81,7 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
     const say = `${r.type} ${r.name}`.trim() + ` level ${lv}`;
     const m = best(line, w, 0, lv);
     if (!m) continue;
+    if (process.env.SAY) console.log(say, line.filter((_, i) => i % 20 === 0).map(([x, z], i) => `${x.toFixed(0)},${z.toFixed(0)}:${m.Y[i * 20].toFixed(1)}/${world.floorAt(x, z, 60).toFixed(1)}`).join(' '));   // (each road's way: where, how high it goes there, the highest deck)
     for (const [kind, i, v] of m.bad) if (near(line[i][0], line[i][1])) note(kind, line[i][0], line[i][1], v, say);
     if (w) for (const off of new Set(lv ? [hw, -hw] : [hw, -hw, edge, -edge])) {
       if (!off) continue;
@@ -154,16 +157,16 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
   }
   // what stands round a car that got no further: a bridge's pier or railing, a wall or a house, a step up
   function met(x, z, y, yaw) {
-    const u = [Math.sin(yaw), -Math.cos(yaw)], got = new Set(), box = [];
+    const u = [Math.sin(yaw), -Math.cos(yaw)], got = new Set();
     for (const along of [-2.4, -1.2, 0, 1.2, 2.4, 3.2]) {
       const px = x + u[0] * along, pz = z + u[1] * along;
       if (world.pierAt(px, pz, y + UP, 1.1, out)) got.add('a pier');
       else if (world.railPush(px, pz, y + UP, 1.1, out)) got.add('a railing');
-      if (world.sdfAt(px, pz) < 1.0) got.add('something solid');
+      if (world.sdfAt(px, pz) < 1.0 && world.wallTop(px, pz, y + UP) > y + 0.3) got.add('something solid');
+      if (world.ledgePush(px, pz, y + UP, 1.1, out)) got.add("a dam's wall");
       if (along > 0 && world.groundAt(px, pz, y + UP) - y > 0.5) got.add('a step up');
       if (world.floorAt(px, pz, 60) - y > 0.4 && world.floorAt(px, pz, 60) - y < 2.2) got.add('a deck too low over it');
     }
-    if (world.solidsNear(x, z, 3, box).some((b) => decks.some((d) => d.wall && b.z > d.z0 && b.z < d.z1 && b.x > d.x0 && b.x < d.x1))) got.add("(a dam's walls near)");
     return got.size ? ` by ${[...got].join(', ')}` : '';
   }
   function go(line, Y) {

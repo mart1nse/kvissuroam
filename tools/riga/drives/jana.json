@@ -1,0 +1,6 @@
+[
+["the west gable stops it", 702.7, 415.9, 724.4, 434.5, {"stop": 7}],
+["the choir's south wall stops it", 731.1, 469.1, 745.1, 454.8, {"stop": 12}],
+["the low wall by the south flank stops it", 711.2, 455.1, 728.0, 438.0, {"stop": 17}],
+["along the lane by the south flank", 695.5, 442.5, 725.4, 469.1, {"over": 1}]
+]

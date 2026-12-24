@@ -19,7 +19,7 @@ const PLACES = [
   { id: 'melngalvji', name: 'House of the Blackheads', sub: 'Town Hall Square · St Peter\'s behind', x: 472, z: 450, to: [497.5, 488] },
   { id: 'brivibas', name: 'Freedom Monument', sub: 'Milda with her three stars · Bastejkalns, the Opera', x: 868, z: 40, to: [893, 8] },
   { id: 'tirgus', name: 'Central Market', sub: 'The five zeppelin halls', x: 868, z: 897, to: [925, 860] },
-  { id: 'gaisma', name: 'National Library', sub: 'The Castle of Light by the Daugava', x: 0, z: 1230, to: [-119, 1170] },
+  { id: 'gaisma', name: 'National Library', sub: 'The Castle of Light by the Daugava', x: -134, z: 1043, to: [-139, 1172] },
   { id: 'alberta', name: 'Alberta iela', sub: 'The street of Art Nouveau', x: 700, z: -819.5, to: [630, -851.4] },
 ];
 export function rigaSpots({ lap }) {

@@ -210,7 +210,8 @@ export function createCarShade(scene, { phone = false } = {}) {
         const from = n;
         put(world, b.x, b.y, b.z, b.yaw, b.hw, b.hl, b.s.bus ? 3 : 1.45, 1, own);
         if (n === from) continue;
-        at[from * 4 + 1] += b.lift;              // (lifted onto ground laid by hand: its shade lies on that)
+        // (lifted onto ground laid by hand: its shade lies on that; up on a workshop's lift: on the floor under it, faint, not a sheet in the air)
+        if (b.lift > 1.2) tilt[from * 4 + 2] += b.lift; else at[from * 4 + 1] += b.lift;
         b.shadeX = b.x; b.shadeZ = b.z;
         const s = b.shade || (b.shade = new Float32Array(4));
         s[0] = at[from * 4 + 1]; s[1] = tilt[from * 4]; s[2] = tilt[from * 4 + 1]; s[3] = tilt[from * 4 + 2];

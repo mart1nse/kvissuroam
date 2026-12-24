@@ -41,36 +41,31 @@ class Tops:
             k = self.use[t]
             d = self.D[k]
             P, Y, W = d['P'], d['Y'], d['W']
-            got = np.full(len(p), -1e9)
-            for i in range(len(P) - 1):
-                a, b = P[i], P[i + 1]
-                e = b - a
-                l2 = float(e @ e)
-                if l2 < 1e-9:
+            A, B, E = P[:-1], P[1:], P[1:] - P[:-1]
+            l2 = np.maximum((E * E).sum(1), 1e-9)
+            l = np.sqrt(l2)
+            q = p[:, None] - A[None]
+            u = (q * E).sum(2) / l2
+            v = (q[..., 1] * E[:, 0] - q[..., 0] * E[:, 1]) / l
+            wedge = np.where(l2 < 156, 2.5 / l, 0.2)
+            c = np.clip(u, 0, 1)
+            w = W[:-1] + (W[1:] - W[:-1]) * c
+            ok = (u >= -wedge) & (u <= 1 + wedge) & (np.abs(v) <= w)
+            if not ok.any():
+                continue
+            ok[:, 0] &= u[:, 0] >= -0.15
+            ok[:, -1] &= u[:, -1] <= 1.15
+            if len(E) > 1:
+                ok[:, :-1] &= ~((u[:, :-1] > 1) & (((p[:, None] - B[None, :-1]) * E[None, 1:]).sum(2) >= 0))
+                ok[:, 1:] &= ~((u[:, 1:] < 0) & ((q[:, 1:] * E[None, :-1]).sum(2) <= 0))
+            y = Y[:-1] + (Y[1:] - Y[:-1]) * c
+            last = -1, 0.0
+            for m, i in zip(*np.nonzero(ok)):
+                h = float(y[m, i])
+                if last[0] == m and abs(h - last[1]) < 2.0:                             # (a ramp that goes round over itself has two)
                     continue
-                l = l2 ** 0.5
-                q = p - a
-                u = (q @ e) / l2
-                v = (q[:, 1] * e[0] - q[:, 0] * e[1]) / l
-                wedge = 2.5 / l if l2 < 156 else 0.2
-                c = np.clip(u, 0, 1)
-                w = W[i] + (W[i + 1] - W[i]) * c
-                ok = (u >= -wedge) & (u <= 1 + wedge) & (np.abs(v) <= w)
-                if not ok.any():
-                    continue
-                if i < len(P) - 2:
-                    ok &= ~((u > 1) & ((p - b) @ (P[i + 2] - b) >= 0))
-                else:
-                    ok &= u <= 1.15
-                if i > 0:
-                    ok &= ~((u < 0) & (q @ (a - P[i - 1]) <= 0))
-                else:
-                    ok &= u >= -0.15
-                y = Y[i] + (Y[i + 1] - Y[i]) * c
-                ok &= np.abs(y - got) > 2.0                # (a ramp that goes round over itself has two)
-                for m in np.flatnonzero(ok):
-                    out[m].append((float(y[m]), k, i, float(v[m]), float(w[m]), float(c[m])))
-                    got[m] = y[m]
+                last = m, h
+                out[m].append((h, k, int(i), float(v[m, i]), float(w[m, i]), float(c[m, i])))
         return out
 
 
@@ -79,6 +74,8 @@ def way(p, G, tops, lvl):
     n = len(p)
     g = G.at(p)
     cand, cost0 = [], []
+    lat = [{q[1]: q[3] for q in ts} for ts in tops]
+    straight = lambda k, i: any(0 <= j < n and k in lat[j] and abs(lat[j][k] - lat[i][k]) < 2.4 and k in lat[(i + j) // 2] for j in (i - 7, i + 7))
     for i in range(n):
         c = [(float(g[i]), -1, 0, 0.0, 0.0, 0.0)] + sorted(tops[i])
         c = [q for q in c if not any(0.02 < r[0] - q[0] < UP for r in c)]    # (a car is lifted onto what is less than that over it)
@@ -89,7 +86,7 @@ def way(p, G, tops, lvl):
                 k.append(0.0 if L is None or L <= 0 else (1.2 if len(c) > 1 else 0.3))
             else:
                 dam = tops_dam(q)
-                k.append((3.0 if L < 0 else 0.0 if L > 0 or dam else 0.12) if L is not None else 0.0 if dam else 0.02)
+                k.append((3.0 if L < 0 else 0.0 if L > 0 or dam else 0.02 if straight(q[1], i) else 0.12) if L is not None else 0.0 if dam else 0.02)
         cand.append(c), cost0.append(np.array(k))
     BACK, K = 14, max(len(c) for c in cand)
     H, B, P = np.full((n, K), 1e6), np.full((n, K), 1e9), np.full((n, K), 1e9)
@@ -123,7 +120,7 @@ def tops_dam(q):
     return q[1] in DAMS
 
 
-def streets(D, links=None):
+def streets(D, G, links=None):
     """[(link, points a metre apart, level at each: its own, None past its ends)] of every street that touches a bridge."""
     import common as C
     import ends
@@ -132,12 +129,23 @@ def streets(D, links=None):
     L = [shapely.LineString(np.asarray(links[i]['pts'])[:, :2]) for i in use]
     T = shapely.STRtree(L)
     S = shapely.STRtree([r.buffer(1.0) for r in ribbons([d for d in D if not d.get('foot')])])
+    H, up = shapely.STRtree([shapely.Point(np.asarray(links[i]['pts'])[e, :2]) for i in use for e in (0, -1)]), [links[i]['lvl'] for i in use for e in (0, -1)]
+    decks = Tops(D)
+
+    def free(q, P, e):
+        """Whether to go on past this end: not where a bridge goes on in another street, nor where it ends up in the air."""
+        if q['lvl'] < 1:
+            return True
+        if sum(up[j] > 0 for j in H.query(shapely.Point(P[e]).buffer(0.3), predicate='intersects')) > 1:
+            return False
+        top = [t[0] for t in decks.at((P[e] + (P[1 if e == 0 else -2] - P[e]) * min(1, 1.5 / max(np.hypot(*(P[1 if e == 0 else -2] - P[e])), 0.1)))[None])[0]]
+        return not top or min(abs(t - float(G.at(P[e][None])[0])) for t in top) < 2.6 or any(abs(t - h[0]) < 1 for t in top for h in decks.at((P[e] + (P[e] - P[1 if e == 0 else -2]) / max(np.hypot(*(P[e] - P[1 if e == 0 else -2])), 0.1) * 3)[None])[0])
     out = []
     for i, g in zip(use, L):
         if not len(S.query(g, predicate='intersects')) or g.length < 1.5:
             continue
         P = shapely.get_coordinates(g)
-        a, b = ends.onward(P, 0, L, T, REACH)[1:], ends.onward(P, -1, L, T, REACH)[1:]
+        a, b = [ends.onward(P, e, L, T, REACH)[1:] if free(links[i], P, e) else P[:0] for e in (0, -1)]
         Q = np.r_[a[::-1], P, b]
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]
         keep = np.r_[True, np.diff(s) > 1e-6]
@@ -239,7 +247,7 @@ def plates(D, roads, G, T, least=0.15):
             if a < 1 or b >= len(p) or not any(r['lvl'][m] is not None for m in range(max(0, a - 1), min(len(p), b + 1))):
                 continue
             deep = max(abs(Y[m] - under(r['tops'][m], r['g'][m], Y[m])[0]) for m in i)
-            if deep < least or on[a - 1][1] < 0 and on[b][1] < 0:
+            if deep < least or on[a - 1][1] < 0 and on[b][1] < 0 or abs(Y[b] - Y[a - 1]) > 0.16 * (b - a + 2):
                 continue
             j = np.arange(max(0, a - 3), min(len(p), b + 3))
             dam = all(q[1] < 0 or D[q[1]]['q'].get('wall') for q in (on[a - 1], on[b])) or deep < 1.6
@@ -375,7 +383,7 @@ def mend(D, G, say=print):
     global DAMS
     import ends
     D = [ends.dense(d, 3.0) if len(d['P']) > 1 else d for d in D]
-    L = streets(D)
+    L = streets(D, G)
     dams = lambda: {k for k, d in enumerate(D) if d['q'].get('wall')}
     did = []
     for turn in range(4):
@@ -416,7 +424,7 @@ def faults(D, G, L=None):
     """What is left: [(what, how much, where, whose)]."""
     global DAMS
     DAMS = {k for k, d in enumerate(D) if d['q'].get('wall')}
-    links, L = L or streets(D)
+    links, L = L or streets(D, G)
     T = Tops(D)
     rows = []
     for i, p, lvl in L:

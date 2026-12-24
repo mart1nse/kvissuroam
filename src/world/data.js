@@ -832,7 +832,7 @@ export async function loadWorldData(onProgress = () => {}) {
     // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
     // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out); nr: the same, but its piers kept
     // (the Pirita bridge, src/world/tln/piritasild.js)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', ri: 0.25, os: 0, nr: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
   });
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
@@ -903,12 +903,15 @@ export async function loadWorldData(onProgress = () => {}) {
   // (looked up by the square they stand in: Helsinki's meets, walls and rides have a thousand posts, and every question went over them all)
   const piers = [], piersOver = overSquares(piers, (p, o) => { const m = p[4] + 4; o[0] = p[0] - m; o[1] = p[1] - m; o[2] = p[0] + m; o[3] = p[1] + m; });
   for (const d of decks) {
-    for (const [px, pz] of d.pr || []) {
+    for (const [px, pz, n] of d.pr || []) {
       const P = d.pts;
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, P.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      piers.push([px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * (RIGA && d.wall ? 1 : 0.8), Math.min(P[k][2], P[k][P[k].length - 1]), PIER_HALF, 0]);
+      const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, half = (d.ws ? d.ws[k] : d.hw) * (RIGA && d.wall ? 1 : 0.8), top = Math.min(P[k][2], P[k][P[k].length - 1]);
+      if (!n) piers.push([px, pz, ux, uz, half, top, PIER_HALF, 0]);
+      // (n: a row of so many columns across, each met by itself: src/world/riga/bridgelook.js draws them)
+      else for (let j = 0; j < n; j++) { const o = n > 1 ? ((2 * j) / (n - 1) - 1) * (half - PIER_HALF) : 0; piers.push([px - uz * o, pz + ux * o, ux, uz, PIER_HALF, top, PIER_HALF, 0]); }
     }
   }
   function pierPush(x, z, y, r, out) {
@@ -1539,7 +1542,7 @@ export async function loadWorldData(onProgress = () => {}) {
   };
   sdfNear = (x, z) => world.sdfAt(x, z);
   // The retaining walls of ramps are solid for everything, above and below (the obstacle field is flat).
-  const wallBoxes = [];
+  const wallBoxes = [], wallLedges = [];
   for (const d of decks) {
     if (!d.wall || !d.rs) continue;
     const P = d.pts;
@@ -1548,10 +1551,23 @@ export async function loadWorldData(onProgress = () => {}) {
         if (!(d.rs[i] & d.rs[i + 1] & bit)) continue;
         const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
         const hw = (d.ws ? (d.ws[i] + d.ws[i + 1]) / 2 : d.hw) * sg;
-        wallBoxes.push({ x: (a[0] + b[0]) / 2 - (dz / l) * hw, z: (a[1] + b[1]) / 2 + (dx / l) * hw, yaw: Math.atan2(-dz, dx), hx: l / 2 + 0.15, hz: 0.2 });
+        const box = { x: (a[0] + b[0]) / 2 - (dz / l) * hw, z: (a[1] + b[1]) / 2 + (dx / l) * hw, yaw: Math.atan2(-dz, dx), hx: l / 2 + 0.15, hz: 0.2 };
+        // (Riga's ramps lie beside, over and under one another: a dam's wall stops who is beside the dam, not who drives on another deck over it)
+        if (RIGA) { box.yaw += bit === 1 ? Math.PI : 0; box.top = Math.min(...a.slice(2), ...b.slice(2)) - 0.5; wallLedges.push(box); } else wallBoxes.push(box);
       }
     }
   }
+  // (a street tunnel of Riga's, tools/riga/tubes.py: its walls inside, `tube` m to each side of its middle, for who is in it, and the parapets over its two mouths for who is on top)
+  for (const d of RIGA ? decks : []) {
+    if (!d.tube) continue;
+    const P = d.pts, e = P.length - 1;
+    for (let i = 0; i < e; i++) {
+      const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      for (const sg of [1, -1]) wallLedges.push({ x: (a[0] + b[0]) / 2 - (dz / l) * (d.tube + 0.3) * sg, z: (a[1] + b[1]) / 2 + (dx / l) * (d.tube + 0.3) * sg, yaw: Math.atan2(-dz, dx) + (sg > 0 ? 0 : Math.PI), hx: l / 2 + 0.15, hz: 0.3, top: Math.min(a[2], b[2]) - 0.8 });
+      for (const [p, sg] of [...(i === 0 ? [[a, 1]] : []), ...(i === e - 1 ? [[b, -1]] : [])]) wallLedges.push({ x: p[0], z: p[1], yaw: Math.atan2(-dx * sg, -dz * sg), hx: d.hw, hz: 0.15, low: p[2] - 0.6, top: p[2] + 0.85 });
+    }
+  }
   if (wallBoxes.length) world.addSolids(wallBoxes);
+  if (wallLedges.length) world.addLedges(wallLedges);
   return world;
 }

@@ -1,0 +1,6 @@
+[
+["the north foot stops it", -577.0, 240.0, -577.0, 300.0, {"stop": 46}],
+["the west side stops it", -622.0, 300.0, -562.0, 300.0, {"stop": 52}],
+["the east side by the river road stops it", -502.0, 300.0, -562.0, 300.0, {"stop": 52}],
+["the south foot stops it", -562.0, 360.0, -562.0, 300.0, {"stop": 52}]
+]

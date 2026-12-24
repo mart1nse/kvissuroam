@@ -246,6 +246,32 @@ def level(N, k, h, up, B, s):
     return max(t) if t else level_(N, k, h, up, B, s) if up else g
 
 
+def long(spans):
+    """The railway's own bridges from bank to bank: OpenStreetMap's end where the bank already falls to the street, and the track went down into it and up again."""
+    def out(N, c, g):
+        B = spans(N, c, g)
+        if c >= R.ASPHALT or not B:
+            return B
+        s = np.arange(0, g.length + 0.5, 1.0)
+        y = N.y(shapely.get_coordinates(shapely.line_interpolate_point(g, s)))
+
+        def bank(e, way):
+            i, n = int(np.clip(round(e), 0, len(s) - 1)), len(s)
+            on = [k for k in range(i, i + way * 19, way) if 0 <= k < n]
+            top = max(y[on]) - 0.3
+            return next((float(s[k]) for k in on if y[k] >= top), e)
+        L = []
+        for lo, hi, d in sorted(B):
+            if not d:
+                lo, hi = min(bank(lo, -1), lo), max(bank(hi, 1), hi)
+            if L and not d and not L[-1][2] and lo < L[-1][1] + 4:
+                L[-1] = (L[-1][0], max(hi, L[-1][1]), False)
+            else:
+                L.append((lo, hi, d))
+        return L
+    return out
+
+
 def carried(N, h):
     """A trolleybus wire's line cut where it goes onto a street's bridge and off it: (line, on a bridge?)."""
     s = np.r_[np.arange(0, h.length, 2.0), h.length]
@@ -317,6 +343,49 @@ def clear():
 TOP, SLABS, ROOM, SLOPE = 7.3, 0.7, 0.3, 0.06            # (a pole's top over its street; a bridge's slab; a wire's room under it, and how steeply it goes down to there)
 
 
+HUNG, OVER, HEAD, NEAR = 7.05, 5.6, 0.17, 0.35           # (the railway's two wires over the rail's head, the head over its middle's height, and how near the two come under a bridge)
+
+
+def rail(d, U):
+    """The railway's wires under a low bridge: the one it hangs from comes down under the slab, and the one over the rails with it. There a length of
+    them is cut in short ones, each with four figures more: how high both hang over the rail at its two ends (cm; hel/rails.js draws them so)."""
+    from scipy.spatial import cKDTree
+
+    def shape(w):
+        x, z, y, dx, dz, dy = w[:6]
+        L = math.hypot(dx, dz) / 10
+        t = np.linspace(0, 1, max(1, math.ceil(L / 4)) + 1)
+        return np.c_[x + dx * t, z + dz * t] / 10, (y + dy * t) / 100, HUNG - min(1.15, L * L / 3000) * 4 * t * (1 - t)
+    caps = []
+    for w in d['c']:
+        P, y, h = shape(w)
+        for (x, z), r, u in zip(P, y, h):
+            q = U.over(x, z)
+            if q and q[2].name != 'the railway' and q[0] - r > 4 and q[0] - SLABS - r - HEAD - 0.12 < HUNG:
+                caps.append((x, z, q[0] - SLABS - r - HEAD - 0.12))
+    if not caps:
+        return
+    caps = np.array(caps)
+    T, out = cKDTree(caps[:, :2]), []
+    for w in d['c']:
+        P, y, h = shape(w)
+        now = []
+        for (x, z), u in zip(P, h):
+            j = T.query_ball_point((x, z), 40)
+            now.append(min([u, *(caps[j, 2] + SLOPE * np.maximum(np.hypot(caps[j, 0] - x, caps[j, 1] - z) - 4, 0))]))
+        now = np.array(now)
+        if (h - now).max() < 0.02:
+            out.append(w)
+            continue
+        X, Y, c = np.round(P * 10).astype(int), np.round(y * 100).astype(int), np.minimum(OVER, now - NEAR)
+        for i in range(len(Y) - 1):
+            if (X[i + 1] != X[i]).any():
+                out.append([*map(int, X[i]), int(Y[i]), *map(int, X[i + 1] - X[i]), int(Y[i + 1] - Y[i]), *(round(float(v) * 100) for v in (now[i], now[i + 1], c[i], c[i + 1]))])
+    lowest = min(w[8] for w in out if len(w) > 6)
+    print('c', len(d['c']), '->', len(out), "lengths of the railway's wires, the lowest %.2f m over a rail" % (lowest / 100))
+    d['c'] = out
+
+
 def low():
     """What hangs over a street that goes under a bridge: no pole of its wires stands under the slab or comes up through its edge, and the wires go down
     to hang under it. Poles of the bridge's own street stay: they stand in its edge. (Only rails.json: `rails.py low` alone after the bridges have changed.)"""
@@ -376,6 +445,7 @@ def low():
                 out += [[int(P[i, 0]), int(P[i, 1]), int(v[i]), *(int(q) for q in P[i + 1] - P[i]), int(v[i + 1] - v[i])] for i in range(len(t) - 1) if (P[i + 1] != P[i]).any()]
             print(k, len(d[k]), '->', len(out), 'lengths of wire')
             d[k] = out
+    rail(d, U)
     print(len(gone), 'poles under bridges left out,', n, 'wires across the street;', len(caps), 'places where a wire goes lower')
     json.dump(d, open(f + '.new', 'w'), separators=(',', ':'))
     os.replace(f + '.new', f)
@@ -385,6 +455,7 @@ def main():
     if 'low' in sys.argv:
         return low()
     R.Net, R.material, R.trams, R.legs, R.level = Net, material, wires, legs, level
+    R.spans = long(R.spans)
     R.MIDDLE = 99                                         # (Riga's bridges have their poles at the edges, none between the lanes)
     R.HALL = shapely.Polygon()                            # (the Central Station's wires go through: its hall is north of the tracks)
     R.furniture.City, R.furniture.drawn = City, drawn

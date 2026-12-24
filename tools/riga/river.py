@@ -6,6 +6,7 @@
 Read off the air photo, the map (OpenStreetMap's piers and harbours) and street photographs: 11. novembra krastmala's parapet from the bridge of cables to the
 railway bridge, its three flights of steps, the two river boats at them, the canal's launches at their landings, the ship at the ferry terminal, the floating
 houses on the AB dam, yachts at the piers (each at a berth picked by its place, some of them empty). The models are tools/riga/blender/river.py's.
+The bridges over the Daugava are landmarks of their own (tools/riga/blender/vansu.py, akmens.py, dzelzcels.py, salu.py, dienvidu.py).
 
 river.json: `k` a list a kind: x, z (dm), y (cm), its way (mrad), how much longer than the model (thousandths, along its u); `plan` what a car meets, as
 src/world/placeplan.js reads it; `sink`: outlines the map's ground is laid at y in, since steps go down there ([y, x, z, x, z ...]).
@@ -13,7 +14,6 @@ src/world/placeplan.js reads it; `sink`: outlines the map's ground is laid at y 
 import json
 import math
 import os
-import pickle
 import sys
 
 import numpy as np
@@ -23,18 +23,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import osm  # noqa: E402
 import quays as K  # noqa: E402
-import vectors as V  # noqa: E402
 
 Q, SEA = K.Q, K.Q.SEA
-BAY, SPAN, DEEP, WIDE = 4.85, 87.2, 5.4, 18.4
+BAY, DEEP, WIDE = 4.85, 5.4, 18.4
 OUT = os.path.join(C.ROOT, 'src', 'world', 'riga', 'river.json')
 SHORE = shapely.LineString([(-8, -30), (4, 40), (27, 100), (53, 160), (112, 280), (184, 400), (262, 520), (312, 580), (365, 640), (430, 700), (500, 755), (560, 805), (655, 893)])
 # (the corners of the steps at the water's edge, going downstream to up: the air photo)
 STEPS = [((73.0, 205.3), (81.2, 221.4)), ((264.3, 522.4), (275.2, 537.2)), ((397.6, 671.0), (411.8, 684.6))]
 _out = lambda a, b: tuple((p[0] - (b[1] - a[1]) / math.dist(a, b) * Q.AHEAD, p[1] + (b[0] - a[0]) / math.dist(a, b) * Q.AHEAD) for p in (a, b))
 STEPS = [_out(a, b) for a, b in STEPS]                     # (as far out as the quays' walls)
-ARCHES = (652.6, 916.4), (310.4, 1186.2)                 # the railway bridge's steel: from end to end of its five spans
-OLDPIERS = (624, 895), (422, 1057)
 # boats that lie along a quay: kind, about where, how wide it is, whether its bow looks upstream
 MOORED = [('cruiser1', 178, 395, 6.6, 0), ('cruiser2', 248, 503, 6.2, 1), ('steamer', -48, -56, 6.8, 0), ('ferry', -262, -795, 27.6, 1), ('motorboat', 268, 531, 2.6, 0),
           ('canalboat', 797, -44, 2.5, 0), ('canalboat', 797, -32, 2.5, 0), ('canalboat', 797, -57, 2.5, 1), ('canalboat', 364, -514, 2.5, 0), ('canalboat', 1119, 376, 2.5, 1), ('canalboat', 905, 112, 2.5, 0)]
@@ -194,52 +191,6 @@ def harbours(k, W, sea, taken):
     print(n, 'piers in', len(ports), 'yacht harbours,', len(boats), 'boats at them')
 
 
-def railway_bridge(k):
-    a, b = (np.array(p) for p in ARCHES)
-    d = (b - a) / 5
-    y = 10.02
-    way = yaw_of(*d)
-    long = np.hypot(*d)
-    for i in range(6):
-        if i < 5:
-            put(k, 'arch', *(a + d * (i + 0.5)), y, way, long / SPAN)
-        put(k, 'pier', *(a + d * i), 0.0, way)
-    for x, z in OLDPIERS:
-        put(k, 'oldpier', x, z, 0.0, way)
-    print('five arches of', round(float(long), 1), 'm')
-
-
-# Vanšu tilts' pylon with its stays (its middle on the bridge's axis, the way to the Old Town), and the four granite candelabra of Akmens tilts (read off the
-# air photo and the laser scan; the pavement's height there)
-PYLON = (-382.3, 112.6, 0.943, -0.334)
-NEEDLES = [(323.2, 597.4), (343.8, 620.2), (-38.0, 925.0), (-22.0, 952.0)]
-
-
-ORANGE = (3757.9, 3774.1), (-74.7, 80.7)                    # Dienvidu tilts' pylons: the first, and how far on to the next (the air photo; 110 m)
-
-
-def bridges_own(k, plan):
-    x, z, a, b = PYLON
-    put(k, 'vansu', x, z, 0.0, yaw_of(a, b))
-    for s in (-1, 1):                                               # (its two feet stand beside the roadway: a car meets them there)
-        P = lambda u, v: (x + a * u - b * v, z + b * u + a * v)
-        o = [P(-2.2, s * 14.2 - 1.5), P(2.2, s * 14.2 - 1.5), P(2.2, s * 14.2 + 1.5), P(-2.2, s * 14.2 + 1.5)]
-        for i in range(4):
-            p, q = o[i], o[(i + 1) % 4]
-            plan['walls'].append([*[round(float(c), 2) for c in (*p, *q)], 24.0, 9.0])
-    decks = [d for d in V.bridges(pickle.load(open(C.work('net.pkl'), 'rb'))) if np.hypot(*np.subtract(d['pts'][0][:2], d['pts'][-1][:2])) > 400]
-    for x, z in NEEDLES:
-        near = min(((np.hypot(p[0] - x, p[1] - z), p[2]) for d in decks for p in d['pts']), default=(0, 5.5))
-        put(k, 'candelabrum', x, z, near[1] + 0.1, 0.0)
-        plan.setdefault('posts', []).append([x, z, 1.3, 16.0])
-    (x, z), (dx, dz) = ORANGE
-    for i in range(6):
-        p = x + dx * i, z + dz * i
-        near = min(((np.hypot(q[0] - p[0], q[1] - p[1]), q[2]) for d in decks for q in d['pts']))
-        put(k, 'dienvidu', *p, near[1], yaw_of(dx, dz))
-        plan['posts'].append([round(p[0], 1), round(p[1], 1), 1.5, round(near[1] + 13, 1)])
-
-
 def main():
     W = osm.read()['w']
     quays, sea = Q.shore()
@@ -249,8 +200,6 @@ def main():
     taken = moored(k, sea)
     houses_afloat(k, W)
     harbours(k, W, sea, taken)
-    railway_bridge(k)
-    bridges_own(k, plan)
     with open(OUT, 'w') as fh:
         line = lambda v: json.dumps(v, separators=(',', ':'))
         fh.write('{"k":{\n' + ',\n'.join(f'"{n}":{line(v)}' for n, v in sorted(k.items())) + f'\n}},\n"plan":{line(dict(river=plan))},\n"sink":{line(sink)}}}\n')

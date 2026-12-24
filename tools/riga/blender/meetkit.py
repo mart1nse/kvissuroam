@@ -38,20 +38,32 @@ def lanterns(L, pts, h=4.4, sag=0.55, step=1.5, cols=(0xff7f96, 0xfff0dc, 0xe850
         if glow: l = math.hypot(b[0] - a[0], b[1] - a[1]); L.pool((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 2.4, 0xffa8a0, glow, oval=max(1, l / 4.5), deg=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
 
 
-def crown(L, x, z, y, h, r, seed=1, cols=(0xf8bccd, 0xfcd8e1, 0xf4a6bc, 0xfeeaee), leaves=260, size=0.17, bark=0x7c5a58, soft=0.3):
-    """A small tree from the ground height y: a forked stem and a wide crown of light clouds of blossom (or leaves), loose petals round each when near."""
+def sprigs(k, c, r, n, cols, size=0.2, seed=1, part='sheet', hollow=0.5, wide=0.42):
+    """squarekit's leafy with each spray two pointed leaves (or petals) that part from one stalk, not one that is bent along its rib: near the car that is a twig, the other a sheet of paper."""
+    import random
+    R = random.Random(seed); C = [soft(q) for q in cols]
+    for _ in range(n):
+        a, b = R.random() * 6.283, math.asin(2 * R.random() - 1); d = (math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)); q = (hollow + (1 - hollow) * R.random()) ** 0.6; p = [c[j] + d[j] * r[j] * q for j in range(3)]
+        t = (-math.sin(a), math.cos(a), 0.0); up = (-math.cos(a) * math.sin(b), -math.sin(a) * math.sin(b), math.cos(b)); f = R.random() * 6.283; N = (d[0] * 0.8, d[1] * 0.8, d[2] * 0.8 + 0.45); l = math.sqrt(sum(x * x for x in N)); N = tuple(x / l for x in N); sh = 0.68 + 0.3 * q * (0.6 + 0.4 * max(-0.2, d[2]))
+        for s in (-1, 1):
+            g = f + s * (0.45 + 0.3 * R.random()); z = size * (0.75 + 0.5 * R.random()); e = [t[j] * math.cos(g) + up[j] * math.sin(g) for j in range(3)]; o = [t[j] * -math.sin(g) + up[j] * math.cos(g) for j in range(3)]; lift = 0.1 + 0.5 * R.random()
+            Q = [tuple(p[j] + e[j] * z * x + o[j] * z * y + d[j] * z * x * lift for j in range(3)) for x, y in ((0.0, 0.0), (0.45, wide * 0.5), (1.0, 0.0), (0.45, -wide * 0.5))]; cc = tuple(min(1.0, x * (sh + 0.12 * R.random())) for x in R.choice(C)); k._smooth(part, Q, [N] * 4, [cc] * 4); k.f[-1].uv = [(0.0, 0.0)] * 4
+
+
+def crown(L, x, z, y, h, r, seed=1, cols=(0xf8bccd, 0xfcd8e1, 0xf4a6bc, 0xfeeaee), leaves=260, size=0.22, bark=0x7c5a58, soft=0.3, wide=0.7):
+    """A small tree from the ground height y: a forked stem and a wide crown of nine boughs, each a small soft body (all that shows from afar) lost in sprays of blossom or leaves."""
     import random
     R = random.Random(seed); u, v = L.S.uv((x, z)); hold(0.7); f = (u + 0.05, v + 0.03, y + h * 0.42); L.k.tube('wood', [(u, v, y), (u + 0.03, v, y + h * 0.22), f], 0.06 * (h / 3.6), bark, 5); a0 = R.random() * 6.283; hold(soft)
-    B = [(0.6 * r * math.cos(a0 + 1.2566 * i), 0.6 * r * math.sin(a0 + 1.2566 * i), h * (0.66 + 0.07 * (i % 3)), r * (0.5 + 0.07 * R.random())) for i in range(5)] + [(0, 0, h * 0.86, r * 0.56)]
+    B = [(0.72 * r * math.cos(a0 + 1.2566 * i), 0.72 * r * math.sin(a0 + 1.2566 * i), h * (0.62 + 0.07 * (i % 3)), r * (0.38 + 0.08 * R.random())) for i in range(5)] + [(0.36 * r * math.cos(a0 + 0.6 + 2.094 * i), 0.36 * r * math.sin(a0 + 0.6 + 2.094 * i), h * (0.79 + 0.05 * i), r * 0.44) for i in range(3)] + [(0.05, 0, h * 0.97, r * 0.34)]
     for i, (a, b, q, e) in enumerate(B):
-        c = (u + a, v + b, y + q); L.f.tube('wood', [f, (f[0] + (c[0] - f[0]) * 0.5, f[1] + (c[1] - f[1]) * 0.5, f[2] + (c[2] - f[2]) * 0.62), c], 0.028, bark, 3); clump(L.k, c, (e * 0.86, e * 0.86, e * 0.62), [mixed(o, 0xffffff, 0.1) for o in cols], seed + i, 7, 4, rough=0.35); leafy(L.f, c, (e * 1.08, e * 1.08, e * 0.82), leaves // 6, cols, size, seed + 11 * i, hollow=0.78)
+        c = (u + a, v + b, y + q); L.f.tube('wood', [f, (f[0] + (c[0] - f[0]) * 0.5, f[1] + (c[1] - f[1]) * 0.5, f[2] + (c[2] - f[2]) * 0.62), c], 0.022, bark, 3); clump(L.k, c, (e * 0.62, e * 0.62, e * 0.5), [dim(o, 0.92) for o in cols], seed + i, 6, 3, rough=0.3); sprigs(L.f, c, (e * 1.02, e * 1.02, e * 0.88), leaves // 9, cols, size, seed + 11 * i, hollow=0.3, wide=wide)
     hold(1.0)
 
 
-def blossom(L, x, z, h=4.3, r=1.5, seed=1, cols=(0xf8bccd, 0xfcd8e1, 0xf4a6bc, 0xfeeaee), tub=0xe9e2da, leaves=260, size=0.17):
+def blossom(L, x, z, h=4.3, r=1.5, seed=1, cols=(0xf8bccd, 0xfcd8e1, 0xf4a6bc, 0xfeeaee), tub=0xe9e2da, leaves=260, size=0.22, wide=0.7):
     """A cherry tree in flower in a square tub, its petals on the ground round it."""
     T = L.T(x, z, (seed * 37) % 90); y = L.gy(T); F = T.small(); w = 0.52; hold(0.7); T.box('wood', -w, w, -w, w, y - 0.05, y + 0.62, tub, 'b'); F.box('wood', -w - 0.04, w + 0.04, -w - 0.04, w + 0.04, y + 0.56, y + 0.66, dim(tub, 0.93), 'b'); F.box('paint', -w + 0.05, w - 0.05, -w + 0.05, w - 0.05, y + 0.6, y + 0.665, 0x6f5a50, 'b'); hold(1.0)
-    crown(L, x, z, y + 0.6, h - 0.6, r, seed, cols, leaves, size); R = __import__('random').Random(seed); hold(0.3)
+    crown(L, x, z, y + 0.6, h - 0.6, r, seed, cols, leaves, size, wide=wide); R = __import__('random').Random(seed); hold(0.3)
     for i in range(18):
         a, q = R.random() * 6.283, 0.7 + 1.7 * R.random() ** 0.7; px, pz = x + q * math.cos(a), z + q * math.sin(a); u, v = L.S.uv((px, pz)); g = M.ground(px, pz) + 0.02; b = R.random() * 3; c, s = 0.045 * math.cos(b), 0.045 * math.sin(b); L.f.face('sheet', [(u + c, v + s, g), (u - s, v + c, g), (u - c, v - s, g), (u + s, v - c, g)], cols[i % 4], (0, 0, 1))
     hold(1.0); L.S.post(x, z, 0.62, y + LOW)
@@ -82,7 +94,7 @@ def easel(L, x, z, deg, rows, w=0.8, h=1.15, col=0x3a3550, frame=0xb99a78, solid
     q = lambda a, e, o=0.0: (a, lean(e) + o, Y(e)); T.face('paint', [q(-w / 2, 0), q(w / 2, 0), q(w / 2, 1), q(-w / 2, 1)], frame, (0, 1, 0.15)); T.face('paint', [q(-w / 2, 0, -0.02), q(w / 2, 0, -0.02), q(w / 2, 1, -0.02), q(-w / 2, 1, -0.02)], dim(frame, 0.8), (0, -1, -0.15)); m = 0.045
     T.face('paint', [q(-w / 2 + m, m / h, 0.008), q(w / 2 - m, m / h, 0.008), q(w / 2 - m, 1 - m / h, 0.008), q(-w / 2 + m, 1 - m / h, 0.008)], col, (0, 1, 0.15)); a = 0.95
     for text, e, c in rows:
-        a -= e / h * 1.4; G, _ = outline(text, e, 'slim'); hold(0.35)
+        G, l = outline(text, e, 'slim'); k = min(1, (w - 2 * m - 0.05) / max(2 * l, 0.01)); a -= e / h * 1.4; G = outline(text, e * k, 'slim')[0] if k < 1 else G; hold(0.35)
         for P, _ in G: F.face('paint', [(p[0], lean(a + p[1] / h) + 0.018, Y(a + p[1] / h)) for p in P], c, (0, 1, 0.15))
         a -= e / h * 0.15; hold(0.5)
     hold(1.0)

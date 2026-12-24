@@ -103,16 +103,16 @@ for s in (-1, 1): L.speakers(*L.xz(T, s * 5.6, 2.0), D - 8 * s, 4)
 t = A.T(1.2 - W - 0.95, -2.6, -90)                                  # (steps up its side)
 for i in range(4): hold(0.6); t.box('wood', -0.5, 0.5, -0.35 + 0.28 * (3 - i) - 0.0, 0.0 + 0.28 * (3 - i) + 0.0, y + 0.95 * i / 4, y + 0.95 * (i + 1) / 4, 0x8a7a86); hold(1.0)
 for u, c, k in ((-2.4, PINK, 0.2), (1.2, AMBER, 0.22), (4.8, CYAN, 0.16)): L.pool(*A.w(u, 2.6), 3.6, c, k, oval=1.2, deg=D)
-L.neon(T, 0, V1 + 0.02, lo + 0.34, 'KRASTMALAS KONCERTS', 0.36, 0xffc4d4, 'slim', halo=0.08)
+L.neon(T, 0, V1 + 0.02, lo + 0.34, 'KRASTMALAS KONCERTS', 0.42, 0xfff0dc, 'slim', halo=0.08, solid=0x2e2550)
 
 # ---- the grill: a long trough of coals with skewers under a canopy, a counter, a chimney; a kvass barrel on wheels; tables
-A.dd('gazebo', 17.6, 12.4, -90, 3.4, 0xe58a6a, 0xf6e2c4); T = A.T(17.6, 12.4, -90); F = T.small(); y = L.gy(T); L.word(F, 0, 1.73, y + 2.2, 'ŠAŠLIKI', 0.2, 0x5a2f2c)          # (looks to the open place before the stage)
+A.dd('gazebo', 17.6, 12.4, 90, 3.4, 0xe58a6a, 0xf6e2c4); T = A.T(17.6, 12.4, 90); F = T.small(); y = L.gy(T); L.word(F, 0, 1.73, y + 2.2, 'ŠAŠLIKI', 0.2, 0x5a2f2c)          # (looks to the open place before the stage)
 table(L, T, 0, 1.2, y, 3.0, 0.55, 0.95, 0xf6e2c4); hold(0.6); T.box('metal', -1.35, 1.0, -0.35, 0.15, y + 0.62, y + 0.85, 0x3a3b45, 't'); [F.bar('metal', (a, b, y), (a, b, y + 0.62), 0.045, 0.045, 0x3a3b45, skip='az') for a in (-1.28, 0.93) for b in (-0.3, 0.1)]; hold(0.15); T.face('lamp', [(-1.33, -0.33, y + 0.8), (0.98, -0.33, y + 0.8), (0.98, 0.13, y + 0.8), (-1.33, 0.13, y + 0.8)], lambda u, v, q: mixed(0xff6a2c, 0xffb84a, 0.5 + 0.5 * math.sin(u * 9 + v * 14)), (0, 0, 1), True); hold(0.5)
 for i in range(14): a = -1.22 + 0.165 * i; F.bar('metal', (a, -0.48, y + 0.9), (a, 0.3, y + 0.9), 0.012, 0.012, CHROME, skip='az'); [F.box('paint', a - 0.032, a + 0.032, -0.32 + j * 0.085, -0.26 + j * 0.085, y + 0.875, y + 0.94, (0xa9583c, 0xb8683f, 0xd98a4a, 0x9a4c38, 0xf0c063)[(i + j * 2) % 5], 'b') for j in range(5)]
 hold(0.6); T.tube('metal', [(1.35, -0.7, y), (1.35, -0.7, y + 3.3)], 0.09, 0x5b5e67, 7); T.box('metal', 1.05, 1.62, -1.0, -0.4, y, y + 0.9, 0x4a4b55, 'b'); hold(0.4); F.lathe('paint', -1.1, 1.2, [(0.12, y + 0.95), (0.15, y + 1.03)], 0xc8506a, 9); F.lathe('paint', -0.75, 1.15, [(0.05, y + 0.95), (0.05, y + 1.12), (0.02, y + 1.18)], 0xc8302a, 7); F.lathe('paint', -0.6, 1.15, [(0.05, y + 0.95), (0.05, y + 1.12), (0.02, y + 1.18)], 0xe8b83c, 7)
 for i in range(5): F.lathe('paint', 0.1 + i * 0.26, 1.2, [(0.11, y + 0.95), (0.12, y + 0.97)], WHITE, 9); [F.box('paint', 0.03 + i * 0.26 + 0.05 * j, 0.07 + i * 0.26 + 0.05 * j, 1.13, 1.27, y + 0.97, y + 1.01, 0xa9583c, 'b') for j in range(3)]
 hold(1.0); L.solid(T, -1.6, 1.65, -1.0, 1.5, y + LOW); L.pool(*L.xz(T, 0, 0.2), 2.4, 0xff8a3c, 0.26); L.halo(T, -0.15, 0.18, y + 1.0, 2.6, 0.9, 0xff8a3c, 0.12)
-A.dd('aframe', 14.4, 15.0, -110, [('ŠAŠLIKS', 0.13, 0xffc4a8), ('KĀPOSTI', 0.12, WHITE), ('RUPJMAIZE', 0.1, 0xfff0b8)])
+A.dd('aframe', 14.2, 14.6, 105, [('ŠAŠLIKS', 0.13, 0xffc4a8), ('KĀPOSTI', 0.12, WHITE), ('RUPJMAIZE', 0.1, 0xfff0b8)])
 def barrelcart(u, v, deg, word):
     """A barrel on two wheels as they stood on every corner in summer: yellow, a tap, a stool, a towing eye."""
     T = A.T(u, v, deg); F = T.small(); y = L.gy(T); r, l, Y = 0.62, 1.15, y + 1.2; n = 14; q = lambda a, i, e: (a, e * math.cos(TAU * i / n), Y + e * math.sin(TAU * i / n)); hold(0.45)
@@ -120,7 +120,7 @@ def barrelcart(u, v, deg, word):
         for i in range(n): m = TAU * (i + 0.5) / n; T.face('paint', [q(a0, i, r0), q(a0, i + 1, r0), q(a1, i + 1, r1), q(a1, i, r1)], 0xf0bf4a, (0, math.cos(m), math.sin(m)))
     for s in (-1, 1): T.face('paint', [q(s * l, i, r * 0.82) for i in range(n)], 0xe3ae3c, (s, 0, 0)); [F.tube('metal', [q(s * 0.6, i, r + 0.01) for i in range(n + 1)], 0.02, CREAM_, 3)]; L.wheel(F, -0.1, s * 0.7, y + 0.36, 0.34, 0.17, 0xf4efe6, 6)
     T.box('metal', -l, l, -0.5, 0.5, y + 0.48, y + 0.58, 0x8a5a44, ''); T.bar('metal', (l, 0, y + 0.53), (l + 0.9, 0, y + 0.5), 0.07, 0.07, 0x8a5a44); F.bar('metal', (l + 0.75, 0, y), (l + 0.75, 0, y + 0.5), 0.05, 0.05, 0x55565e, skip='az'); F.lathe('metal', 0, 0, [(0.2, Y + r - 0.02), (0.2, Y + r + 0.08), (0, Y + r + 0.1)], CHROME, 10); hold(1.0)
-    L.word(F, 0, r + 0.02, Y - 0.17, word, 0.36, 0x7a3f2c, font='diner', keep=0.35); hold(0.5); F.box('metal', -l - 0.12, -l, -0.1, 0.1, y + 0.72, y + 0.8, CHROME); hold(1.0); table(L, T, -1.75, 0.1, y, 0.8, 0.6, 0.8, CREAM_); hold(0.3); [F.lathe('glass', -2.0 + 0.13 * i, 0.12, [(0.045, y + 0.8), (0.05, y + 0.95)], 0xb8743c, 7) for i in range(5)]; hold(1.0); L.solid(T, -2.1, 1.3, -0.7, 0.7, y + LOW)
+    L.word(F, 0, r + 0.02, Y - 0.17, word, 0.36, 0x7a3f2c, font='diner', keep=0.35); L.word(A.T(u, v, deg + 180).small(), 0, r + 0.02, Y - 0.17, word, 0.36, 0x7a3f2c, font='diner', keep=0.35); hold(0.5); F.box('metal', -l - 0.12, -l, -0.1, 0.1, y + 0.72, y + 0.8, CHROME); hold(1.0); table(L, T, -1.75, 0.1, y, 0.8, 0.6, 0.8, CREAM_); hold(0.3); [F.lathe('glass', -2.0 + 0.13 * i, 0.12, [(0.045, y + 0.8), (0.05, y + 0.95)], 0xb8743c, 7) for i in range(5)]; hold(1.0); L.solid(T, -2.1, 1.3, -0.7, 0.7, y + LOW)
 barrelcart(12.6, 15.6, 168, 'KVASS')
 for u, v, d in ((-6.6, 4.4, 14), (9.6, 4.0, -10), (13.4, 5.2, 70)): A.dd('picnic', u, v, d)
 for u, v, c in ((-5.2, 6.0, ROSE), (11.4, 6.4, TEAL)): A.do('parasol', u, v, c)
@@ -134,10 +134,10 @@ t = A.T(-13.0, 4.6, 30); f = t.small(); y = L.gy(t); hold(0.6); t.box('boards', 
 for i in range(18):                                                 # (embroidered patches: wheels, wings, suns, nobody's sign)
     a, b = -0.85 + 0.34 * (i % 6), y + 0.92 + 0.34 * (i // 6); c = (0xe8506a, 0x4f86c6, 0xf0c63e, 0x5fb0ac, 0x8f7fc0, 0xe88a3c)[(i * 5 + i // 6) % 6]; n = (8, 4, 3, 6)[i % 4]; w = 0.13; f.face('paint', [(a + w * math.cos(TAU * j / n + 0.5), 0.045, b + w * math.sin(TAU * j / n + 0.5)) for j in range(n)], c, (0, 1, 0)); f.face('paint', [(a + w * 0.55 * math.cos(TAU * j / n + 0.5), 0.049, b + w * 0.55 * math.sin(TAU * j / n + 0.5)) for j in range(n)], CREAM_, (0, 1, 0))
 hold(1.0); L.word(f, 0, 0.045, y + 1.84, 'UZŠUVES', 0.17, 0x6a2f4c); L.solid(t, -1.1, 1.1, -0.1, 0.1, y + 2)
-FL = ((0xe8506a, CREAM_, 0x3f5f9c), (0x5fb0ac, CREAM_, 0xf0a83c), (0x8f7fc0, ROSE, CREAM_), (0xf0c63e, 0x3f4a6a, CREAM_))
+FL = ((0xe8506a, CREAM_, 0xf0b05a), (0x5fb0ac, CREAM_, 0xf0a83c), (0x8f7fc0, ROSE, CREAM_), (0xf0c63e, 0x3f4a6a, CREAM_))
 for i, u in enumerate((-46.0, -34.5, -23.0, 24.0, 35.0, 46.0, 57.0)): A.do('flags', u, EDGE(u) - 0.55, 6.6, FL[i % 4], math.radians(D) + 1.0 + 0.12 * noise(i), 0.85, 2.7)
 L.lights([(*A.w(-8.2, 7.9), 4.0), (*A.w(-3.4, 1.4), 4.9), (*A.w(5.8, 1.4), 4.9), (*A.w(11.0, 7.9), 4.0)], posts=(0, 3), step=0.7, glow=0.08)
-L.bunting([A.w(-8.2, 8.0), A.w(1.4, 8.1), A.w(11.0, 8.0)], 4.0, (ROSE, CREAM_, TEAL, 0xf0c063), posts=(1,), step=0.55)
+L.bunting([A.w(-8.2, 8.0), A.w(11.0, 8.0)], 4.05, (ROSE, CREAM_, TEAL, 0xf0c063), sag=0.75, posts=False, step=0.55)
 
 # ---- three cars that came along, marks of somebody's joy before the stage
 A.car(60.5, 11.9, 0 + 4, 'belair #7fc4c0'); A.car(63.6, 11.8, 2, 'mustang #2f3a5c'); A.car(21.6, 12.0, 184, 'hiace #e9dfc8')

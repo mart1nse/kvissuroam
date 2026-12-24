@@ -18,6 +18,9 @@ from carlife import AMBER, COOL, CREAM, CYAN, DARK, GLOW, LIME, Life, M, PINK, R
 
 # (night, smoke, rubber, bridge, river, motor, neon, gull, fox, wind, tyre, grip, spark, angle, full moon ...)
 streetart.WORDS = ('NAKTS', 'DŪMI', 'GUMIJA', 'TILTS', 'UPE', 'MOTORS', 'NEONS', 'KAIJA', 'LAPSA', 'VĒJŠ', 'RIEPA', 'TURBO', 'LENĶIS', 'DZIRKSTS', 'ZVAIGZNE', 'SLĪDE', 'LOKS', 'BENZĪNS', 'KRASTS', 'ĒNA')
+# (a round thing lower than 1.5 m, a stack of tyres, a drum, a motorcycle, is told to the game a little higher than it is: it asks a post about a car's roof, not its bumper)
+SITE = __import__('hel').Site; _post = SITE.post
+SITE.post = lambda self, x, z, r, top: _post(self, x, z, r, max(top, M.ground(x, z) + 1.7))
 at = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 TAU = 2 * math.pi
 
@@ -70,7 +73,7 @@ def paper(L, T, u, v, y, w, h, rows, col=WHITE, deg=0.0):
 
 
 def table(L, x, z, deg, l=2.0, w=0.75, cloth=0xf4f0e6, h=0.75):
-    T = L.T(x, z, deg); y = L.gy(T); hold(0.5); T.box('sheet', -l / 2, l / 2, -w / 2, w / 2, y + 0.12, y + h, dim(cloth, 0.95), 'bt'); T.box('paint', -l / 2, l / 2, -w / 2, w / 2, y + h, y + h + 0.03, cloth, 'b'); hold(1.0); L.solid(T, -l / 2, l / 2, -w / 2, w / 2, y + h); return T, y + h + 0.03
+    T = L.T(x, z, deg); y = L.gy(T); hold(0.5); T.box('sheet', -l / 2, l / 2, -w / 2, w / 2, y - 0.02, y + h, dim(cloth, 0.95), 'bt'); T.box('paint', -l / 2, l / 2, -w / 2, w / 2, y + h, y + h + 0.03, cloth, 'b'); hold(1.0); L.solid(T, -l / 2, l / 2, -w / 2, w / 2, y + h); return T, y + h + 0.03
 
 
 def toycar(L, x, z, deg, col, y=None, l=0.9):
@@ -86,6 +89,13 @@ def bigword(L, x, z, deg, text, h, col, keep=0.5):
     """A word painted flat on the ground, read by whoever looks along -v (its foot towards +v)."""
     G, _ = outline(text, h, 'sans'); T = L.T(x, z, deg); hold(keep)
     for P, _ in G: q = [T.P(p[0], -p[1]) for p in P]; L.f.face('line', [(a, b, M.ground(a + L.o[0], b + L.o[1]) + 0.022) for a, b in q], col, (0, 0, 1))
+    hold(1.0)
+
+
+def stripe(L, a, b, w=0.12, col=0xeceaf2, step=3.0):
+    """A painted line on the tarmac from a to b, in pieces short enough to lie on the ground."""
+    l = math.hypot(b[0] - a[0], b[1] - a[1]); n = max(1, round(l / step)); ex, ez = -(b[1] - a[1]) / l * w / 2, (b[0] - a[0]) / l * w / 2; p = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]; hold(0.0)
+    for (x0, z0), (x1, z1) in zip(p, p[1:]): L.f.face('line', [(x - L.o[0], z - L.o[1], M.ground(x, z) + 0.022) for x, z in ((x0 - ex, z0 - ez), (x1 - ex, z1 - ez), (x1 + ex, z1 + ez), (x0 + ex, z0 + ez))], col, (0, 0, 1))
     hold(1.0)
 
 

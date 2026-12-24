@@ -18,7 +18,7 @@ for k, S, e, d in (('w', WEST, -5.9, -90), ('e', EAST, 5.9, 90)):
 
 # ---- lanterns over it, from the middle of one double row to the other's
 P = [(-8.25, 0.4), (8.25, -10.0), (-8.25, -20.0), (8.25, -30.0), (-8.25, -40.5)]; Q = [(8.25, 0.4), (-8.25, -10.0), (8.25, -20.0), (-8.25, -30.0), (8.25, -40.5)]
-for i, S in enumerate((P, Q)): lanterns(L, [A.w(*p) for p in S], 4.9, 0.8, 1.8, posts=(0, 1, 2, 3, 4), glow=0.05 if i else 0.07)
+for i, S in enumerate((P, Q)): lanterns(L, [A.w(*p) for p in S], 4.9, 0.8, 2.05, posts=(0, 1, 2, 3, 4), glow=0.05 if i else 0.07)
 
 # ---- the gate: two columns and a bow of light truss, blossom up its shoulders, the word in the bow
 T = A.T(0, 2.2); F = T.small(); y = L.gy(T); W, H = 4.6, 5.2
@@ -32,7 +32,7 @@ C = (0xf6b6c8, 0xfbd3dd, 0xf09cb4, 0xfde6ea)
 for s in (-1, 1):
     for i, (e, h, r) in enumerate(((0.0, 1.2, 0.5), (0.1, 2.3, 0.55), (0.0, 3.4, 0.62), (-0.35, 4.6, 0.6))): c = T.P(s * (W + e * 0.6), 0); hold(0.3); leafy(L.f, (c[0], c[1], y + h), (r * 0.8, r * 0.75, r), 38, C, 0.19, i + (7 if s > 0 else 1)); hold(1.0)
 
-for u, v, s in ((-7.6, 3.2, 1), (7.6, 3.2, 2), (-6.6, 13.6, 3), (6.6, 13.6, 4), (-19.5, 13.2, 5), (19.6, 13.2, 6), (-33.0, 14.5, 7)): blossom(L, *A.w(u, v), 3.9 + 0.5 * noise(s, 3), 1.45 + 0.3 * noise(s, 5), s, leaves=160)
+for u, v, s in ((-7.6, 3.2, 1), (7.6, 3.2, 2), (-6.6, 13.6, 3), (7.2, 14.4, 4), (-33.0, 14.5, 7)): blossom(L, *A.w(u, v), 3.9 + 0.5 * noise(s, 3), 1.5 + 0.3 * noise(s, 5), s, leaves=171, size=0.28)
 
 # ---- the stage at the aisle's end, its car before an evening sun
 stage(L, *A.w(0, 17.0), D + 180 + 24, 'r32 ~1f4f9c', 0xff8fb0, card='SPOKS')
@@ -119,7 +119,7 @@ A.do('tyres', -7.3, bay(9) + 0.2, 4); A.do('tyres', 7.2, bay(9), 3); A.do('tyres
 easel(L, *A.w(-9.6, 4.6), D + 10, [('BALSO PAR', 0.12, WHITE), ('SKAISTĀKO', 0.15, 0xffc4d4), ('1    2    3', 0.14, 0xfff0b8)], 0.95, 1.1); easel(L, *A.w(9.8, 4.6), D - 10, [('LĒNĀM', 0.17, 0xffc4d4), ('PA EJU', 0.13, WHITE)], 0.85, 0.95)
 
 # ---- club flags along the drive's edge and the sign by the way in from Skanstes iela
-FL = ((0xe8506a, 0xfff3e4, 0x3f5f9c), (0x5fb8a8, 0xfff3e4, 0xf0a83c), (0x7a5fb8, 0xf08fb4, 0xfff3e4), (0xf0c63e, 0x3f4a6a, 0xfff3e4), (0x4f86c6, 0xe58f9e, 0xfff3e4), (0xe88a3c, 0xfff3e4, 0x5a3f8c))
+FL = ((0xe8506a, 0xfff3e4, 0xf0b05a), (0x5fb8a8, 0xfff3e4, 0xf0a83c), (0x7a5fb8, 0xf08fb4, 0xfff3e4), (0xf0c63e, 0x3f4a6a, 0xfff3e4), (0x4f86c6, 0xe58f9e, 0xfff3e4), (0xe88a3c, 0xfff3e4, 0x5a3f8c))
 for i in range(6): A.do('flags', (-46, -38.6, -31.2, 27.0, 34.4, 41.8)[i], 9.0 if i < 3 else 10.6, 6.0, FL[i], math.radians(D) + 0.2 + 0.1 * noise(i), 0.8, 2.5)
 A.dd('pylon', 60.0, 7.4, -78, 5.6, 2.9, 0x3b3158, [('JAPĀŅU', 0.58, PINK, 'neon'), ('AUTO', 0.62, CYAN, 'neon'), ('SVĒTDIEN 10–18', 0.22, CREAM, True)], None, AMBER)
 for u, v in ((-4.6, 5.0), (4.6, 5.0), (52.0, 2.0), (52.0, 9.4), (45.0, 9.8), (38, 9.9)): L.cones([A.w(u, v)])

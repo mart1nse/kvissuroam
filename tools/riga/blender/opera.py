@@ -387,13 +387,14 @@ from greenkit import Green, LEAF
 g_ = Green(S, k, f, t, O); rrect = lambda u0, u1, v0, v1, r: sbox(u0 + r, v0 + r, u1 - r, v1 - r).buffer(r, 3); noise = g_.noise
 I_ = rrect(-2.2, 24.6, 27.6, 39.4, 1.4); Q_ = rrect(-3.7, 26.1, 26.5, 41.0, 1.6); g_.carpet(Q_.difference(I_), 0xd9d6d2, 0.13, 'slabs'); g_.edge(Q_, 0.13, 0xcbc7c2); g_.edge(I_, 0.13, 0xcbc7c2, -1)
 bed = lambda u, v: 0.1 + 0.42 * min(1.0, max(0.0, min(u + 2.2, 24.6 - u, v - 27.6, 39.4 - v)) / 1.6) ** 0.6 * (0.55 + 0.75 * noise(u, v)); PAL = (0x9d8fd0, 0xf5f2f7, 0xe79ab4, 0xc9b4e6, 0xf2d58a, 0x7f9fd6)
-tint = lambda u, v: mixed(mixed(0x8aad7b, 0x6f9668, noise(v, u)), PAL[int(u * 0.35 + 3 * noise(u, v)) % 6], 0.1 + 0.35 * max(0, noise(u + 3, v * 1.3) - 0.45)); g_.mound(-2.1, 24.5, 27.7, 39.3, bed, tint, 24, 11)
+tint = lambda u, v: mixed(mixed(0x7fa06e, 0x5e8a54, noise(v, u)), PAL[int(u * 0.35 + 3 * noise(u, v)) % 6], 0.1 + 1.1 * max(0, noise(u * 2.3 + 3, v * 2.6) - 0.42)); g_.mound(-2.1, 24.5, 27.7, 39.3, bed, tint, 24, 11, 'grit')
+drift = lambda u, v: (0x8f7fce, 0xf5f2f7, 0xe58aab, 0xb9a0e0)[int((noise(u * 0.6, v * 0.8) + 0.12 * noise(v * 3 + 3, u * 2.7)) * 6) % 4]; g_.bloom(I_.buffer(-0.12), drift, 0.03, 0.5, bed, 0.16, 0x557f4c, 3, 0.4)
 balls = [(-0.6, 29.6, 0.8), (3.4, 30.2, 0.95), (8.2, 29.2, 0.7), (13.0, 30.4, 1.0), (17.6, 29.4, 0.75), (22.8, 30.0, 0.9), (1.2, 37.6, 0.85), (6.4, 36.8, 0.7), (11.0, 37.8, 0.95), (15.8, 37.0, 0.75), (20.4, 37.8, 0.9), (23.4, 35.4, 0.65)]
 for u, v, r in balls: g_.ball(u, v, r, n=46, y=gy(u, v) + 0.12)
-for i in range(560):
+for i in range(300):
     u, v = g_.r.uniform(-1.9, 24.3), g_.r.uniform(27.9, 39.1)
     if any(math.hypot(u - a, v - b) < r for a, b, r in balls): continue
-    h = g_.r.uniform(0.26, 0.62); g_.plant(u, v, gy(u, v) + bed(u, v) - 0.08, h, 0.12 + h * 0.3, mixed(LEAF, 0x74996a, g_.r.rand()), PAL[int(u * 0.35 + 3 * noise(u, v)) % 6] if i % 3 else None, 3)
+    h = g_.r.uniform(0.26, 0.62); g_.plant(u, v, gy(u, v) + bed(u, v) - 0.08, h, 0.08 + h * 0.2, mixed(0x5e8a54, 0x74996a, g_.r.rand()), drift(u, v) if i % 4 else None, 3, 0.055)
 
 # ================================================================ what a car meets, what the map leaves out
 OUT = [(P0, PV), (P1, PV), (P1, V1), (U1, V1), (U1, 4.2), (31.2, 4.2), (31.2, -53.0), (24.8, -53.0), (24.8, -56.4), (20.5, -56.4), (20.5, -72.7)] + p[::-1] + [(2.0, -72.7), (2.0, -59.1), (-21.0, -59.7), (-31.2, -59.7), (-31.2, -44.7), (-37.4, -44.7), (-37.4, -28.0), (-38.0, -28.0), (-38.0, -20.8), (-31.2, -20.8), (-31.2, -1.1), (-33.8, -1.1), (-33.8, 19.2), (-27.4, 19.2)] + [(pc[0] + 3.1 * math.cos(math.radians(a)), pc[1] + 3.1 * math.sin(math.radians(a))) for a in (150, 120, 90, 60, 30, 0)] + [(-20.5, 19.2), (-20.5, -2.0), (-8.8, -2.0), (-8.8, 4.2), (U0, 4.2), (U0, V1), (P0, V1), (P0, PV)]

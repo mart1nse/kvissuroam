@@ -28,18 +28,20 @@ def wing(s):
     """One lawn: narrow at the waist, two rounded wings, from the middle bed outwards (s: to the Opera or to the fountain)."""
     P = [(0, 7.0), (2.4, 7.2), (4.6, 8.4), (6.3, 10.8), (6.6, 13.6), (5.4, 16.0), (3.2, 16.6), (1.7, 15.2), (0.8, 13.4)]; C = [(m + a, vm + s * b) for a, b in P] + [(m - a, vm + s * b) for a, b in P[::-1]]; return Polygon(C).buffer(0).buffer(0.5, 3).buffer(-0.5, 3)
 G1, G2 = wing(-1), wing(1); C1 = Point(m, vm).buffer(4.7, 8); C2 = Point(m, vm).buffer(3.6, 8); C3 = Point(m, vm).buffer(1.6, 6); E1, E2 = G1.buffer(0.55, 3), G2.buffer(0.55, 3); C0 = Point(m, vm).buffer(5.3, 8)
-up = lambda u, v: 0.1 * max(0.0, 1 - ((u - m) / 8) ** 2); PINK = lambda u, v: mixed(mixed(LEAF, 0xc88bb8, 0.62), mixed(LEAF, 0xe9b6cf, 0.75), noise(u * 1.7, v * 1.7)); rim = lambda u, v: mixed(LEAF, 0xf7f4ee, 0.62 + 0.2 * noise(u * 2, v * 2))
-g_.carpet(FU.difference(E1.union(E2).union(C0)), PINK, 0.1, 'paint', 1.3, up); g_.edge(FU, 0.1, 0xd8d0c4)
-for a, b in ((G1, E1), (G2, E2)): g_.carpet(a, LAWN, 0.07, 'lawn', 2.0, up); g_.carpet(b.difference(a), rim, 0.14, 'paint', 1.6, up)
-g_.carpet(C0.difference(C1), rim, 0.15, 'paint', 1.6, up); g_.carpet(C1.difference(C2), lambda u, v: mixed(LEAF, 0xe8765f, 0.7 + 0.2 * noise(u * 3, v * 3)), 0.2, 'paint', 1.6, up); g_.carpet(C2.difference(C3), lambda u, v: mixed(LEAF, 0xf3c667, 0.7 + 0.2 * noise(u * 3, v * 3)), 0.26, 'paint', 1.6, up); g_.carpet(C3, lambda u, v: mixed(LEAF, 0x9c86d2, 0.75), 0.36, 'paint', 1.2, up)
-n = 0
-while n < 900:
-    u, v = g_.r.uniform(3.8, 19.2), g_.r.uniform(47.9, 90.9); p = Point(u, v)
-    if G1.contains(p) or G2.contains(p): continue
-    n += 1; r = math.hypot(u - m, v - vm); c = 0x9c86d2 if r < 1.6 else 0xf7d98a if r < 3.6 else 0xf08a72 if r < 4.7 else 0xffffff if r < 5.3 or E1.contains(p) or E2.contains(p) else (0xd98fc0, 0xf0bdd4, 0xb79be0, 0xffffff)[int(g_.r.rand() * 3.3)]
-    g_.plant(u, v, gy(u, v) + 0.08 + up(u, v) + (0.24 if r < 1.6 else 0.14 if r < 3.6 else 0.06), g_.r.uniform(0.12, 0.2), 0.15, LEAF, c, 2, 0.085)
-y = gy(m, vm) + 0.4; t.lathe('stone', m, vm, [(0.4, y), (0.3, y + 0.15), (0.2, y + 0.5), (0.36, y + 0.62), (0.62, y + 0.95), (0.6, y + 1.0), (0.0, y + 0.95)], 0xf3eee4, 12); t.lathe('paint', m, vm, [(0.6, y + 0.98), (0.5, y + 1.18), (0, y + 1.3)], LEAF, 9)
-for i in range(40): a, b = g_.r.uniform(0, 6.28), g_.r.uniform(0.1, 0.62); g_.plant(m + b * math.cos(a), vm + b * math.sin(a), y + 1.02, 0.4, 0.16, LEAF, 0xe8765f if i % 2 else 0xf0bdd4, 2, 0.09)
+up = lambda u, v: 0.1 * max(0.0, 1 - ((u - m) / 8) ** 2); drift = lambda A, w=2.2: lambda u, v: A[int((noise(u * w, v * w) + 0.24 * noise(v * w * 2.3 + 3, u * w * 2.1)) * 0.8 * len(A)) % len(A)]
+BED = [(FU.difference(E1.union(E2).union(C0)), drift((0xc05f9f, 0xdf86b4, 0x9874c8, 0xe9a6c6)), 0.06, 0.52), *[(b.difference(a), (0xfdfbf4, 0xfff3d8), 0.1, 0.3) for a, b in ((G1, E1), (G2, E2))], (C0.difference(C1), (0xfdfbf4, 0xfff3d8), 0.12, 0.32),
+       (C1.difference(C2), (0xe0533f, 0xef7a52, 0xd8465a), 0.18, 0.36), (C2.difference(C3), (0xf4b93c, 0xf8d05e, 0xf2a63a), 0.26, 0.36), (C3, (0x7d62c4, 0x9a7ed6), 0.36, 0.34)]
+for A, c, y, w in BED:                                                               # (from afar one soft colour each, near by tufts and petals: greenkit.py bloom)
+    for i in range(6 if callable(c) else 1):                                         # (the wide bed in squares: one sheet over all of it stood up through the tufts where the lawn sinks)
+        for j in range(15 if callable(c) else 1): g_.carpet(A.intersection(sbox(3.6 + 2.65 * i, 47.6 + 2.91 * j, 6.25 + 2.65 * i, 50.51 + 2.91 * j)) if callable(c) else A, (lambda u, v, c=c: mixed(0x7fa06e, c(u, v), 0.5)) if callable(c) else mixed(0x7fa06e, c[0], 0.62), y, 'paint', 1.5, up)
+    g_.bloom(A, c, y + 0.03, w, up, 0.12 if w > 0.4 else 0.1)
+g_.edge(FU, 0.1, 0xd8d0c4)
+for A, y in ((C3, 0.36), (C2, 0.26), (C1, 0.18), (C0, 0.12)): g_.edge(A, y + 0.1, 0x7fa06e, 1, 'paint', 1.2, -0.05)
+for a in (G1, G2): g_.carpet(a, LAWN, 0.07, 'lawn', 2.0, up)
+y = gy(m, vm) + 0.4; t.lathe('plaster', m, vm, [(0.44, y - 0.1), (0.42, y + 0.06), (0.3, y + 0.15), (0.2, y + 0.3), (0.19, y + 0.5), (0.27, y + 0.56), (0.36, y + 0.62), (0.56, y + 0.8), (0.68, y + 1.0), (0.74, y + 1.02), (0.74, y + 1.08), (0.6, y + 1.08), (0.0, y + 1.0)], 0xf3eee4, 18); t.lathe('paint', m, vm, [(0.62, y + 1.04), (0.46, y + 1.2), (0.22, y + 1.35), (0, y + 1.39)], 0x6f9660, 10)
+for i in range(130):
+    a, b = g_.r.uniform(0, 6.28), 0.64 * g_.r.uniform(0, 1) ** 0.5; c, s_, z, h = math.cos(a), math.sin(a), g_.r.uniform(0.045, 0.075), y + 1.42 - 0.36 * (b / 0.6) ** 2; e = g_.r.uniform(0, 1.5); P = lambda w: (m + b * c + z * math.cos(e + w), vm + b * s_ + z * math.sin(e + w), h + 0.02 * math.sin(3 * w) - 0.5 * z * math.cos(e + w - a) * b / 0.6)
+    q.face('sheet', [P(w * math.pi / 2) for w in range(4)], (0xe0533f, 0xf0bdd4, 0xfdfbf4, 0xd8568e, 0x8fb078)[i % 5], (0.5 * c * b, 0.5 * s_ * b, 1))
 g_.hedge(3.6, 19.4, 46.1, 47.5, 0.55); g_.hedge(-16.8, -1.4, 46.3, 47.6, 0.8); g_.hedge(24.3, 40.2, 46.3, 47.6, 0.8)
 for v in (54, 63, 78, 86): g_.bench(-1.35, v, -90); g_.bench(24.3, v, 90)
 # ---------------------------------------------------------------- the fountain: a stone pool, four boys on dolphins, the Nymph with her shell and the water falling from it
@@ -285,14 +287,15 @@ def boulder(x, z, r, y0, y1, col):
     for P, Q in ((A, B), (B, C_)):
         for i in range(5): j = (i + 1) % 5; m = ((P[i][0] + P[j][0]) / 2 - u, (P[i][1] + P[j][1]) / 2 - v); w0_.t.face('stone', [P[i], P[j], Q[j], Q[i]], dim(col, 0.94 if P is A else 1.04), (*m, 0.0 if P is A else r * 1.1))
     w0_.t.face('stone', C_, dim(col, 1.1), (0, 0, 1))
-ROCK = (0xd3c9bb, 0xc6bbad, 0xdcd4c8, 0xbdb5a8)
+ROCK = (0xa39c90, 0x918d82, 0xb0a799, 0x868a76)                                     # (grey field stones, some a little mossy)
 G_ = unary_union([P.buffer(0.03) for v, P in POOLS])                                 # (a rim of flat pale stones round each water, each stone from the water's edge up onto the lawn)
 for P in getattr(G_, 'geoms', [G_]):
     l = shapely.geometry.polygon.orient(P.simplify(0.2), 1).exterior; s = 0.0
     while s < l.length - 0.3:
         e = min(s + r_.uniform(0.7, 1.35), l.length); a, b = l.interpolate(s + 0.03), l.interpolate(e - 0.03); d = math.hypot(b.x - a.x, b.y - a.y) or 1; n = ((b.y - a.y) / d, -(b.x - a.x) / d); lv = lvl((a.x + b.x) / 2, (a.y + b.y) / 2); s = e
-        if d < 0.25: continue
-        w1, w2 = r_.uniform(0.55, 0.9, 2); h = lv + r_.uniform(0.07, 0.17); q_ = lambda p, o: (p.x + n[0] * o - O[0], p.y + n[1] * o - O[1]); up_ = lambda p, o: max(h, min(M.ground(p.x + n[0] * o, p.y + n[1] * o) + 0.05, h + 0.7)); c = dim(ROCK[int(r_.rand() * 3)], r_.uniform(0.95, 1.05))
+        if d < 0.25 or r_.rand() < 0.1: continue
+        if r_.rand() < 0.3: boulder((a.x + b.x) / 2 + n[0] * 0.2, (a.y + b.y) / 2 + n[1] * 0.2, d * r_.uniform(0.42, 0.55), lv - 0.4, max(lv, M.ground((a.x + b.x) / 2 + n[0] * 0.4, (a.y + b.y) / 2 + n[1] * 0.4)) + r_.uniform(0.08, 0.26), ROCK[int(r_.rand() * 4)]); continue
+        w1, w2 = r_.uniform(0.35, 0.75, 2); h = lv + r_.uniform(0.07, 0.17); q_ = lambda p, o: (p.x + n[0] * o - O[0], p.y + n[1] * o - O[1]); up_ = lambda p, o: max(h, min(M.ground(p.x + n[0] * o, p.y + n[1] * o) + 0.05, h + 0.7)); c = dim(ROCK[int(r_.rand() * 4)], r_.uniform(0.92, 1.1))
         I0, I1, E1, E0 = (*q_(a, -0.14), h), (*q_(b, -0.14), h), (*q_(b, w2), up_(b, w2)), (*q_(a, w1), up_(a, w1)); D0, D1 = (*I0[:2], lv - 0.35), (*I1[:2], lv - 0.35); w0_.t.face('stone', [I0, I1, E1, E0], c, (0, 0, 1)); w0_.t.face('stone', [D0, D1, I1, I0], dim(c, 0.85), (-n[0], -n[1], 0))
         for X_, Y_, F_, g in ((I0, E0, D0, a), (I1, E1, D1, b)): w0_.t.face('stone', [X_, Y_, (*Y_[:2], Y_[2] - 0.5), F_], dim(c, 0.88), ((-1 if g is a else 1) * (b.x - a.x), (-1 if g is a else 1) * (b.y - a.y), 0))
         w0_.t.face('stone', [E0, E1, (*E1[:2], E1[2] - 0.4), (*E0[:2], E0[2] - 0.4)], dim(c, 0.88), (*n, 0))
@@ -311,8 +314,8 @@ for i, (va, A) in enumerate(POOLS):                                             
                 for (o0, y0), (o1, y1) in zip(C_, C_[1:]): t0, t1 = (1.0, 1.0) if o1 < 0.9 else (1.1, 0.35); w0_.q.face('milk', [at(-w * t0, o0, y0), at(w * t0, o0, y0), at(w * t1, o1, y1), at(-w * t1, o1, y1)], WATER, (n[0] * (y0 - y1), n[1] * (y0 - y1), o1 - o0))
                 boulder(x, z, 0.3, lo - 0.3, hi - 0.02, ROCK[3])
 for x, z, a, b, g in ((769.0, 24.4, 1.25, 0.65, 5), (775.5, 28.0, 1.75, 0.62, -38)):                                                # (two beds of yellow flowers beside it)
-    e = shapely.affinity.rotate(shapely.affinity.scale(Point(x - O[0], z - O[1]).buffer(1, 5), a, b), g); w0_.carpet(e, lambda u, v: mixed(LEAF, 0xf5d767, 0.45 + 0.3 * noise(u * 5, v * 5)), 0.12, 'paint', 1.5)
-    for i in range(60): t_, d = r_.uniform(0, 6.28), math.sqrt(r_.uniform(0, 0.95)); u, v = d * a * math.cos(t_), d * b * math.sin(t_); c, s_ = math.cos(math.radians(g)), math.sin(math.radians(g)); u, v = x - O[0] + u * c - v * s_, z - O[1] + u * s_ + v * c; w0_.plant(u, v, w0_.gy(u, v) + 0.08, r_.uniform(0.16, 0.26), 0.15, LEAF, 0xffe27a if i % 4 else 0xfff6d8, 2, 0.085)
+    e = shapely.affinity.rotate(shapely.affinity.scale(Point(x - O[0], z - O[1]).buffer(1, 5), a, b), g); w0_.carpet(e, lambda u, v: mixed(LEAF, 0xf5d767, 0.45 + 0.3 * noise(u * 5, v * 5)), 0.12, 'paint', 1.5); w0_.bloom(e, (0xf6c93e, 0xffe27a, 0xfff6d8), 0.14, 0.32)
+    for i in range(24): t_, d = r_.uniform(0, 6.28), math.sqrt(r_.uniform(0, 0.95)); u, v = d * a * math.cos(t_), d * b * math.sin(t_); c, s_ = math.cos(math.radians(g)), math.sin(math.radians(g)); u, v = x - O[0] + u * c - v * s_, z - O[1] + u * s_ + v * c; w0_.plant(u, v, w0_.gy(u, v) + 0.08, r_.uniform(0.16, 0.26), 0.15, LEAF, 0xffe27a if i % 4 else 0xfff6d8, 2, 0.085)
 for x, z, a in ((848.0, -5.8, -64), (850.8, -10.8, -64), (853.5, -16.1, -54), (857.9, -21.9, -54), (861.5, -26.4, -51), (864.6, -30.8, -51), (867.7, -35.0, -51), (784.9, 9.4, -147), (783.4, -19.8, -44), (778.2, 2.9, -121), (776.3, -4.6, -91), (778.0, -14.0, -53), (858.1, 100.7, 42), (832.9, -85.1, 95), (832.5, -88.3, 95), (866.2, -69.0, -140), (870.1, -65.5, -140), (875.3, -62.4, -140), (927.2, 189.8, -28), (930.3, 188.1, -28), (933.6, 186.0, -31), (937.1, 184.2, -31), (999.0, 139.4, -168), (1002.9, 138.6, 141), (1005.0, 135.5, 109), (1002.6, 130.1, 41), (996.9, 130.2, -40), (994.7, 134.9, -91)): w0_.bench(x - O[0], z - O[1], a)
 def figure(x, z, h, look, foot, stone=0xcfc7bd, wide=0.5, **o):
     """A figure of the gardens on its block of stone."""
@@ -326,5 +329,6 @@ x, z = 838.2, 102.0; y = M.ground(x, z); t = S.turn(k, (x, z), -50, f); t.box('s
 for r, a, b in ((0.3, 0.93, 1.0), (0.2, 1.0, 1.12), (0.12, 1.12, 1.3), (0.055, 1.3, 1.95)): t.box('plaster', -r, r, -r, r, y + a, y + b, BR, 'b')
 t.lathe('plaster', 0, 0, [(0.05, y + 1.95), (0.035, y + 2.05), (0.045, y + 2.16), (0.02, y + 2.3), (0.0, y + 2.4)], COP, 7)
 
+S.plan['lamps'] = [[round(c, 2) for a in P for c in g.W(*a)] for g, P in ((gb, ((-14, -21), (12, -21), (12, 20), (-14, 20))), (gt, ((-17, -3.6), (17, -3.6), (17, 3.6), (-17, 3.6))))]     # (the city's own lanterns there stood in the water under these bridges, which have their own)
 k.shade(1.0, 20, 0.55); f.shade(0.4, 8, 0.3, others=[k]); joined(k)
 S.save(dict(main=k, fine=f))

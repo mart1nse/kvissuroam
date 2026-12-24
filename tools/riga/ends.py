@@ -29,6 +29,9 @@ LEFT = 1                                                   # (a deck's left edge
 GONE = [(1783, -6569), (2024, 5653)]                       # (bridges newer than the scan and the air photo: their height was the treetops' or none)
 
 
+BANKS = []                                                 # (what went_on carried on: [points, heights, half widths, directions], from the bridge outwards; lower.py lays the ground by it)
+
+
 def over(d, x, z):
     P, W, Y = d['P'], d['W'], d['Y']
     a, e = P[:-1], P[1:] - P[:-1]
@@ -338,6 +341,7 @@ def went_on(decks, foot, D, G, beyond):
                 undo(k, e)
             continue
         i = np.unique(np.r_[np.arange(2, stop, 3), stop])
+        BANKS.append((mid[:stop + 1], y[:stop + 1], w[:stop + 1], t[:stop + 1]))
         rs = []
         for j in i:                                        # (a railing where it stands over the ground; nothing where a side street comes in level)
             r = 0
@@ -372,9 +376,16 @@ def went_on(decks, foot, D, G, beyond):
 
 def eased(decks, foot, G, beyond=None):
     """decks: vectors.py's; foot: which are footbridges; G: the ground (ground.Ground). Back come those that stay and which of them are footbridges."""
+    import spans
+    import young
+    decks, foot = spans.laid(decks, foot)                  # (each at its own height where several lie over one another)
     stay = [k for k, d in enumerate(decks) if not any(min(np.hypot(p[0] - g[0], p[1] - g[1]) for p in d['pts']) < 30 for g in GONE)]
+    # (a path beside a bridge newer than the scan is on that bridge: by itself it lay across the street below, a knee high)
+    beside = lambda d: any(np.hypot(d['pts'][len(d['pts']) // 2][0] - x, d['pts'][len(d['pts']) // 2][1] - z) < 14 for x, z in young.NEW)
+    stay = [k for k in stay if not (foot[k] and beside(decks[k]))]
     decks, foot = [decks[k] for k in stay], [foot[k] for k in stay]
     D = [{'P': np.array([p[:2] for p in d['pts']], float), 'Y': np.array([p[2] for p in d['pts']], float), 'W': np.array(d.get('ws') or [d['hw']] * len(d['pts']), float)} for d in decks]
+    young.raised(decks, foot, D, G, onward, crossed())     # (those newer than the scan)
     more = went_on(decks, foot, D, G, beyond) if beyond else 0
     T = shapely.STRtree([shapely.LineString(d['P']).buffer(d['W'].max() + 1) for d in D])
 
@@ -470,6 +481,8 @@ def eased(decks, foot, G, beyond=None):
         keep.append(dict(P=way[:, :2], Y=way[:, 2], W=np.full(len(way), 1.7), rs=np.full(len(way), 3), q={**q, 'land': 1, 'b': 'small'}, foot=True))
     import through
     more_, cut = len(keep), side_by_side(keep)
+    import tubes
+    cut += tubes.lids()                                    # (the streets in tunnels)
     cut, roads = through.mend(cut, G)                      # (every street goes through: no hole, step, railing or pier in it)
     stand = piers(cut, G, roads=roads)
     out = [row(d) for d in cut]
@@ -590,6 +603,8 @@ def piers(decks, G, least=3.0, roads=()):
         P, Y, W = d['P'], d['Y'], d['W']
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
         L = float(s[-1])
+        if d['q'].get('tube'):                             # (its columns: tubes.py)
+            continue
         if d['q'].get('wall'):                             # (a dam: a wall across at each end that stands up)
             d['pr'] = []
             for v, e, i in ((0.6, 0, 1), (L - 0.6, -1, -2)):

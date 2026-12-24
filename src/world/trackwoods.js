@@ -203,7 +203,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
     const plantWood = tight || !plants ? new Uint8Array(NC * NC) : data.wood;
     floor = yield* buildWoodFloor(group, ground, {
       kit, distTo, ok: data.okAt ? (x, z) => distTo(x, z) > 6 && data.okAt(x, z, 0.5) : (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
-      grid: { NC, wood: plantWood, mask: data.mask, cover: data.cover }, send, openNear: data.openNear, pictures: data.pictures ?? null,
+      grid: { NC, wood: plantWood, mask: data.mask, cover: data.cover }, send, openNear: data.openNear, ends: data.okAt ? (x, z) => data.okAt(x, z, 0.4) : null, pictures: data.pictures ?? null,
     });
     // (Ahvenisto's banks: the grasses, the willowherb and the heather shaped in Blender, once the map's squares are there)
     if (data.pictures && plants && !tight && floor.own.mat) {

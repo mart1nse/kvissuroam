@@ -16,14 +16,16 @@ const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bi
 // a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
 const BAY = {
   block: [['block1', 'block2', 'block3'], 'blockfar', 2.5, 42, 620, 60, 1], long: [['long1', 'long2', 'long3'], 'longfar', 4, 42, 620, 60, 1], mossy: [['mossy1', 'mossy2'], 'mossyfar', 3, 42, 520, 60, 1],
-  painted: [['painted1', 'painted2'], 'paintedfar', 2.45, 42, 520, 60, 1], jersey: [['jersey1', 'jersey2', 'jersey3'], 'jerseyfar', 2.45, 42, 520, 60, 1], pitwall: [['pitwall'], 'pitwallfar', 5, 42, 620, 60, 1],
-  panel: [['panel1', 'panel2'], 'panelfar', 4, 42, 620, 60, 1], tallpanel: [['tallpanel'], 'tallpanelfar', 4, 42, 520, 60, 1], whitewall: [['whitewall'], 'whitewallfar', 5, 42, 620, 60, 1], oldwall: [['oldwall'], 'oldwallfar', 5, 42, 520, 60, 1],
+  painted: [['painted1', 'painted2'], 'paintedfar', 2.45, 42, 520, 60, 1], jersey: [['jersey1', 'jersey1', 'jersey2'], 'jerseyfar', 2.45, 42, 520, 60, 1], pitwall: [['pitwall'], 'pitwallfar', 5, 42, 620, 60, 1],
+  panel: [['panel1'], 'panelfar', 4, 42, 620, 60, 1], scuffpanel: [['panel2'], 'panelfar', 4, 42, 620, 60, 1], tallpanel: [['tallpanel'], 'tallpanelfar', 4, 42, 520, 60, 1], whitewall: [['whitewall'], 'whitewallfar', 5, 42, 620, 60, 1], oldwall: [['oldwall'], 'oldwallfar', 5, 42, 520, 60, 1],
+  palewall: [['palewall'], 'palewallfar', 5, 42, 520, 60, 1], limewall: [['limewall'], 'limewallfar', 4, 42, 620, 60, 1], beltlong: [['beltlong'], 'beltlongfar', 5, 34, 520, 40, 1],
   beltwall: [['beltwall1'], 'beltwallfar', 5, 42, 620, 60, 1], beltred: [['beltwall2'], 'beltredfar', 5, 42, 620, 60, 1], belttyres: [['belttyres1', 'belttyres2'], 'belttyresfar', 5, 34, 520, 40, 1],
   tyrestack: [['tyrestack1', 'tyrestack2', 'tyrestack3'], 'tyrestackfar', 0.64, 26, 420, 32, 1], tyrered: [['tyrered1'], 'tyreredfar', 0.64, 26, 420, 32, 1], tyreblock: [['tyreblock1'], 'tyreblockfar', 2.4, 26, 420, 32, 1],
-  gwall: [['gwall1', 'gwall2', 'gwall3', 'gwall4', 'gwall5', 'gwall6'], 'far', 4.6, 90, 620, 60, 1], gravwall: [['gravwall'], 'gravwallfar', 4.1, 60, 620, 60, 1], creeper: [['creeper1', 'creeper2'], 'far', 2.5, 40, 360, 40, 0],
+  gwall: [['gwall1', 'gwall2', 'gwall3', 'gwall4', 'gwall5', 'gwall6'], 'far', 4.6, 90, 620, 60, 1], gravwall: [['gravwall'], 'gravwallfar', 4.1, 60, 620, 60, 1], creeper: [['creeper1', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0], creepred: [['creeper2', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0],
   pipefence: [['pipefence', 'pipefence', 'pipefenceb', 'pipefence', 'pipefence'], 'pipefencefar', 2.5, 46, 340, 48, 0], catch: [['catch'], 'catchfar', 4, 60, 420, 60, 0], trapfence: [['trapfence'], 'trapfencefar', 4, 60, 420, 60, 0],
+  catchflat: [['catchflat'], 'catchflatfar', 4, 60, 420, 60, 0], trapflat: [['trapflat'], 'trapflatfar', 4, 60, 420, 60, 0],
   trapfence6: [['trapfence6'], 'trapfence6far', 6, 60, 420, 60, 0], chainlink: [['chainlink'], 'chainlinkfar', 3, 46, 300, 48, 0], rail2: [['rail2'], 'rail2far', 4, 46, 420, 60, 0], rail2foot: [['rail2foot'], 'rail2footfar', 4, 46, 420, 60, 0],
-  rail3: [['rail3'], 'rail3far', 3, 46, 420, 60, 0], whiterail: [['whiterail'], 'whiterailfar', 5, 46, 420, 60, 0], whiterailshort: [['whiterailshort'], '', 2.7, 200, 200, 60, 0], maroonrail: [['maroonrail'], 'maroonrailfar', 4.5, 46, 300, 60, 0],
+  rail3: [['rail3'], 'rail3far', 3, 46, 420, 60, 0], rail3w: [['rail3w'], 'rail3wfar', 3, 46, 420, 60, 0], whiterail: [['whiterail'], 'whiterailfar', 5, 46, 420, 60, 0], whiterailshort: [['whiterailshort'], '', 2.7, 200, 200, 60, 0], maroonrail: [['maroonrail'], 'maroonrailfar', 4.5, 46, 300, 60, 0],
   cablerail: [['cablerail'], 'cablerailfar', 4.5, 40, 300, 60, 0], stockfence: [['stockfence'], 'stockfencefar', 2.4, 40, 220, 48, 0], edging: [['edging'], '', 2, 60, 60, 40, 0], barepanel: [['barepanel'], 'barepanelfar', 6, 42, 420, 60, 1],
   jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0], tyrerow: [['tyrerow'], 'tyrerowfar', 5.2, 34, 420, 40, 1],
   crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
@@ -77,7 +79,12 @@ export function* baysOf([, side, flat], long) {
 // may a plant stand at (x, z), its green `wide` across? Behind the last wall or fence beside the course there, or 2.6 m clear of the tarmac where
 // none stands (the wood floor's ferns and young trees, src/cities/riga.js)
 let walls = null;
+const PORTALS = PLAN.things.filter((t) => t[0] === 'tunnelmouth' || t[0] === 'tunnelwide');
 export function behind(x, z, wide = 0) {
+  for (const [, px, pz, yaw] of PORTALS) {                             // (nor on the way down to a walkers' tunnel)
+    const s = Math.sin(yaw), c = Math.cos(yaw), v = (x - px) * s + (z - pz) * c;
+    if (v > -1 && v < 14 && Math.abs((x - px) * c - (z - pz) * s) < 2.6 + wide) return false;
+  }
   if (!walls) {
     walls = [new Float32Array(N), new Float32Array(N)];
     for (const [, , flat] of PLAN.runs) {
@@ -136,7 +143,7 @@ export function* sides(group, h, { shadows = true, phone = false } = {}) {
     const K = BAY[run[0]];
     if (!K) continue;
     no++;
-    const [names, far, long] = K, tall = run[3] || 1, own = run[0] === 'gwall' || run[0] === 'creeper', tint = K[6] === 1;
+    const [names, far, long] = K, tall = run[3] || 1, own = run[0] === 'gwall' || run[0] === 'creeper' || run[0] === 'creepred', tint = K[6] === 1;
     for (const [x, z, yaw, w, k, i] of baysOf(run, long)) {
       const c = Math.cos(yaw) * w, s = -Math.sin(yaw) * w, a = h(x - c, z - s), b = h(x + c, z + s);
       // (each block cast and weathered on its own; the painted walls in their pieces' order)

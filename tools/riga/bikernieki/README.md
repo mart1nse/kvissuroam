@@ -20,7 +20,7 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
    beds, and the boxes a car meets. It tells what it had to move off the tarmac and which model it does not have. A wall or a thing that is wrong is mended in the
    survey, never in the game (`survey/sec_more.json` and `sec_back.json`: small things and what stands behind the track, made after the first seven; a note `in place of the X` takes the
    older entry away). The stands, the pit and the posts stand where `things/*.json` have them, set by the laser flight (`settled`). It also writes `marks.json` for steps 5 and 7 (what the game does not need). The bushes that hang
-   over walls and fences are `plants.json`'s.
+   over walls and fences, single trees, tall broadleaves among the pines (`leafy`) and the rings where the laser's trees are gone or were lamps and wires (`felled`) are `plants.json`'s.
 5. `ground.py heights.npz trees.npz` after every bake of those five squares by the city, and after a change of the plan's beds or houses: across the track one even curve a
    station fitted to the laser's points (a bend keeps the bank it has), the forest's own ground beside it, what a wheel is on, the trees, the plain blocks of the
    houses the track has models for taken away. Then `python3 tools/race/track-woods.py bikernieki` (the forest floor's plants).
@@ -38,10 +38,12 @@ After any new bake of the five squares by the city, before their photos are pack
 and the laser flight:
 - `kerbs`: side, m0, m1, w (wide), d (its inner side's distance outside the border), block (metres a colour), style (redwhite, white, worn, bare, yellow), rise, flat;
 - `runs`: a model laid bay by bay along a line of [m, q]; `things`: a model at [m, q], yaw = degrees clockwise from the driving direction to the way its front looks;
-- `areas`: rings of [m, q], gravel | sand | earth | paved | mown | leaves; `lines`: white | yellow | hatch | check | stopline; `tarmac`: m0, m1, q0, q1 and what is laid there;
+- `areas`: rings of [m, q], gravel | sand | earth | dust (sandy, but hard) | paved | mown | leaves (`straight`: corner to corner over the ground, for a ring no metres along the lap reach round;
+  the verge between the line and the first wall is mown lawn by itself, `verge` in `paint.py`); `lines`: white | yellow | hatch | check | stopline | pale and tar (narrow repairs); `tarmac`: m0, m1, q0, q1 and what is laid there;
 - `missing`: what was seen and has no model. Each entry's `note` says what it was read from and how sure it is.
 
-Two walkers' tunnels go under the track (m 1324 and 3158): their portals are `tunnelmouth` in `blender/back.py`, and `mouths` in `ground.py` keeps the shoulder level right up to them.
+The ground under each wall, rail and fence is evened along its line (`footings` in `ground.py`, how far for which kind: `LEVEL`): the laser's ground there has the wall itself, weeds and heaps in it, and a straight wall's top ran in waves. A new kind of run gets its place in that list.
+Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 and 3158): their portals are `tunnelmouth` and `tunnelwide` in `blender/back.py`, and `mouths` in `ground.py` keeps the shoulder level right up to them.
 
 ## In the game
 - `src/world/riga/bikernieki.js` sets it down: `bikWorld` before the squares load (tarmac, beds, solids, the exact edge, kerbs a wheel feels), `createBikernieki` what is drawn, in the

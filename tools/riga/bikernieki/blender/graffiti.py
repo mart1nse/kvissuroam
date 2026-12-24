@@ -12,7 +12,7 @@ artsy vaporwave look ... Still keep realism"), measured on street photographs; w
     gravwall             4.10   the low smooth wall round the gravel on the right, 0.95 m over the stones; gravwallfar
     gravpiece1 .. 5             single painted pieces, cut out round their paint, 12 mm before a wall's face: 1 fills a whole panel (4.1 m)
     gwallcap, gravcap           the ends of the two walls: what is seen of the cut, looking to -v
-    greenpatch, redstripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake   flat marks on other walls' blocks
+    greenpatch, redstripes, twostripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake   flat marks on other walls' blocks
 
 A panel lies along u from -L/2 to L/2; who faces it has +u at his left, so a picture's left lies at +u.
 """
@@ -131,8 +131,8 @@ def leaf(k, P, size, turn, tilt, col, roll=0.0):
     k.face('paint', [tuple(P), tuple(A), tuple(T)], tint, tuple(n)); k.face('paint', [tuple(P), tuple(T), tuple(B)], lambda u, v, y: dim(tint(u, v, y), 0.94), tuple(n))
 
 
-CREEP = {1: dict(tongues=((-0.50, 0.46, 0.86), (0.66, 0.34, 0.50), (0.12, 0.16, 0.36)), low=0.22, cols=GREENS, rare=TURNING, share=0.10, under=0x62794a, n=90),
-         2: dict(tongues=((0.36, 0.44, 0.74), (-0.80, 0.30, 0.42), (-0.25, 0.14, 0.52)), low=0.20, cols=REDS, rare=(0x8b9a5c, 0xa3a860, 0x748c50), share=0.45, under=0x6e5a44, n=90)}
+CREEP = {1: dict(tongues=((-0.50, 0.46, 0.86), (0.66, 0.34, 0.50), (0.12, 0.16, 0.36)), low=0.22, cols=GREENS, rare=TURNING, share=0.10, under=0x62794a, n=216),
+         2: dict(tongues=((0.36, 0.44, 0.74), (-0.80, 0.30, 0.42), (-0.25, 0.14, 0.52)), low=0.20, cols=REDS, rare=(0x8b9a5c, 0xa3a860, 0x748c50), share=0.45, under=0x6e5a44, n=216)}
 
 
 def hang(u, c):
@@ -152,14 +152,14 @@ def creeper(i):
     for q, w, l in c['tongues'][:2]:                                # bare stems, hanging on below the leaves
         u = q + r.uniform(-0.1, 0.1); y = TOP - l * 0.75; e = u + r.uniform(-0.12, 0.12); k.face('paint', [(u - 0.008, -0.03, y), (u + 0.008, -0.03, y), (e, -0.012, y - 0.42)], 0x7b6552, FRONT)
     spots, n = [], c['n'] // 3                                      # hands of three leaflets from one stem, evenly over all that is to be covered
-    A, B = 8, 12; T = [q for q, t in enumerate(c['tongues']) for _ in range(round(t[1] * t[2] * 26))]
+    A, B = 18, 28; T = [q for q, t in enumerate(c['tongues']) for _ in range(round(t[1] * t[2] * 26))]
     for j in range(A): spots.append(((-W / 2 + W * (j + r.uniform(0.2, 0.8)) / A, r.uniform(-0.07, 0.04), TOP + r.uniform(0.11, 0.19)), r.uniform(0.55, 0.95)))                       # (on the coping, looking up)
     for j in range(B): u = -W / 2 + W * (j + r.uniform(0.25, 0.75)) / B; spots.append(((u, -0.125 - r.uniform(0, 0.04), TOP + 0.05 - (c['low'] * (0.95 if j % 2 else 0.35))), r.uniform(0.15, 0.45)))
     for j in range(n - A - B):                                      # (down the tongues, one below the other)
         q, w, l = c['tongues'][T[int((j + 0.5) / (n - A - B) * len(T))]]; g = T.index(T[int((j + 0.5) / (n - A - B) * len(T))]) / len(T) * (n - A - B); h = T.count(T[int((j + 0.5) / (n - A - B) * len(T))]) / len(T) * (n - A - B)
         f = min(1, max(0, (j - g + 0.6) / h)); spots.append(((q + w * (0.62 - 0.45 * f) * (1 if j % 2 else -1) * r.uniform(0.5, 1), -0.115 - r.uniform(0, 0.05), TOP - c['low'] * 0.7 - (l - c['low'] * 0.7 - 0.12) * f), r.uniform(0.10, 0.35)))
     for P, tilt in spots:
-        size = r.uniform(0.20, 0.27); turn = r.uniform(-0.45, 0.45); col = dim(r.choice(c['rare'] if r.random() < c['share'] else c['cols']), r.uniform(0.88, 1.10)); roll = r.uniform(-0.3, 0.3)
+        size = r.uniform(0.115, 0.165); turn = r.uniform(-0.45, 0.45); col = dim(r.choice(c['rare'] if r.random() < c['share'] else c['cols']), r.uniform(0.88, 1.10)); roll = r.uniform(-0.3, 0.3)
         for q in (-1, 0, 1): leaf(k, P, size * (1.0 if q == 0 else 0.84), turn + q * r.uniform(0.75, 1.0), tilt + r.uniform(-0.12, 0.12), dim(col, r.uniform(0.95, 1.05)), roll + q * 0.15)
     return k.shade(reach=0.35, rays=24, strength=0.5, others=[gwall(1)])
 
@@ -269,6 +269,13 @@ def redstripes():
     return k
 
 
+def twostripes():
+    """Two slanted dark red bars on the first block of a pale old wall."""
+    k = Kit(seed=6)
+    for j, u in enumerate((-0.52, 0.12)): ragged(k, 'concrete', [(u, 0.06), (u + 0.27, 0.05 + 0.03 * j), (u + 0.57, 0.68), (u + 0.31, 0.70)], 0x8f4a46, seed=90 + j, jag=0.02, fade=0xc9b6aa, ring=0.7)
+    return k
+
+
 def orangepatch():
     """Ochre and orange sprayed over a white block's face (which leans back 7 cm over its height), its rim thinning into the white."""
     k = Kit(); ragged(k, 'concrete', [(-1.10, 0.30), (-1.02, 0.54), (-0.5, 0.63), (0.2, 0.60), (0.72, 0.64), (1.10, 0.48), (1.06, 0.22), (0.42, 0.13), (-0.35, 0.18)], 0xdf9c56, 0.105, 4, 0.05, 0xe9e6df, 0.72, 0.62)
@@ -306,4 +313,4 @@ def startflake():
 
 
 bake('graffiti', {f.__name__: f for f in (gwall1, gwall2, gwall3, gwall4, gwall5, gwall6, gwall1far, gwall2far, gwall3far, gwall4far, gwall5far, gwall6far, gwallfar, gwallcap, creeper1, creeper2, creeper1far, creeper2far, creeperfar,
-                                         gravwall, gravwallfar, gravcap, gravpiece1, gravpiece2, gravpiece3, gravpiece4, gravpiece5, greenpatch, redstripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake)})
+                                         gravwall, gravwallfar, gravcap, gravpiece1, gravpiece2, gravpiece3, gravpiece4, gravpiece5, greenpatch, redstripes, twostripes, orangepatch, neonmark, scrawl, scrawlgreen, startflake)})

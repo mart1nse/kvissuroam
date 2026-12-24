@@ -11,7 +11,7 @@ import os
 import random
 
 import thunder_things as things
-from blocks import C, DARK, STEEL, WHITE, Block, Fr, Kit, M, Point, Polygon, Site, arch, box, dim, finish, mast, mixed, mural, over, stack, unary_union, hel
+from blocks import C, DARK, SPRAY, STEEL, WHITE, Block, Fr, Kit, M, Point, Polygon, Site, arch, box, dim, finish, mast, mixed, mural, over, stack, unary_union, hel
 from shapely.geometry import LineString
 
 S = Site('thundergas', (1545.0, 8095.0), 2.0); k, f = Kit(S.y0), Kit(S.y0, seed=5)
@@ -135,32 +135,152 @@ def hall303():
     for a, b in zip(prof, prof[1:]): over(k, F, [a, b], 0, L, TRIM if a[0] == b[0] else BLACK, 'plaster' if a[0] == b[0] else 'metal')
 
 
-def old301():
-    """The two old workshops end to end, each under a flat arch: grey and ochre plaster half gone, a red brick foot."""
-    B = Block(S, k, f, 301, 1628, 8085, simp=1.0, top=11.6); F = Fr(S, (1609.7, 8066.5), (0.848, 0.530), (-0.530, 0.848)); GREY = 0xcbc3b4; parts_ = [(0.0, 24.6, 16.0), (24.6, 52.0, 21.2)]
-    for j, (s0, s1, t1) in enumerate(parts_):
-        t0 = 0.0 if j == 0 else -1.2; P = F.poly(s0, s1, t0, t1); A = Block(S, k, f, poly=P, top=11.0); w1 = t1 - t0
-        for w in A.sides():
-            gable = abs(w.L - w1) < 0.4
-            if gable:
-                Z = Polygon([(0, w.y0), (w.L, w.y0), *[(p[0], p[1] + 0.25) for p in arch(w.L, 3.6, 11.0)][::-1]])
-                R = [(w.L * 0.3 - 0.9, w.L * 0.3 + 0.9, 8.2, 11.0), (w.L * 0.42, w.L * 0.42 + 1.8, w.g + 0.1, w.g + 2.7)] if w.looks(32) else [(w.L / 2 + d - 1.1, w.L / 2 + d + 1.1, 6.0, 10.4) for d in (-4.2, 0, 4.2)]
-                w.wall('plaster', lambda u, v, y: mixed(GREY, OCHRE, min(1, max(0, 0.5 + math.sin(u * 0.8 + y * 1.1) * 0.7))), R, Z=Z, depth=0.14, nx=2, ny=3, frame=0x6d625a, lo=0x59616c, hi=0x8d97a3, reveal=0xb9b0a1)
-                C_ = [(p[0], p[1] + 0.25) for p in arch(w.L, 3.6, 11.0)]
-                for a, b in zip(C_, C_[1:]): k.face('plaster', [w.P(a[0], 0.3, a[1] - 0.3), w.P(b[0], 0.3, b[1] - 0.3), w.P(b[0], 0.3, b[1] + 0.1), w.P(a[0], 0.3, a[1] + 0.1)], 0xd9d1c1, w.N); k.face('metal', [w.P(a[0], 0.3, a[1] + 0.1), w.P(b[0], 0.3, b[1] + 0.1), w.P(b[0], -0.6, b[1] + 0.1), w.P(a[0], -0.6, a[1] + 0.1)], 0x8b8781, (0, 0, 1)); k.face('plaster', [w.P(a[0], 0.3, a[1] - 0.3), w.P(b[0], 0.3, b[1] - 0.3), w.P(b[0], 0, b[1] - 0.3), w.P(a[0], 0, a[1] - 0.3)], 0x9a9184, (0, 0, -1))
-                if w.looks(32): awn = w.L * 0.42 + 0.9; w.box('metal', awn - 1.3, awn + 1.3, 0, 1.0, w.g + 2.9, w.g + 3.02, 0x8d8a84, ''); w.pipe(w.L - 0.7, w.g, 11.0, 0xb9b4aa)
-                for i in range(9): r = random.Random(f'g{j}{w.deg:.0f}{i}'); s, y, a, h = r.uniform(1.5, w.L - 1.5), r.uniform(5, 11.5), r.uniform(0.7, 2.2), r.uniform(0.4, 1.3); q = [w.P(min(w.L, max(0, s + a * math.cos(t) * r.uniform(0.55, 1.1))), 0.012, y + h * math.sin(t) * r.uniform(0.55, 1.1)) for t in [e * math.pi / 5 for e in range(10)]]; col = r.choice((0xd9d2c4, 0xd6a96a, 0xbfb6a6)); [k.face('plaster', [w.P(s, 0.012, y), q[e], q[(e + 1) % 10]], col, w.N) for e in range(10)]
-            else:
-                n = max(2, round(w.L / 3.9)); b = w.L / n; w.wall('plaster', 0xd9cfbc, [((i + 0.5) * b - 0.75, (i + 0.5) * b + 0.75, 5.6, 9.8) for i in range(n)], depth=0.2, nx=2, ny=4, frame=0x6d625a, lo=0x59616c, hi=0x8d97a3)
-                for i in range(n + 1): w.pier(min(w.L - 0.3, max(0.3, i * b)), 0.6, 0.16, w.g - 0.5, 10.8, 0xe3dac9)
-            w.box('brick', 0, w.L, 0, 0.1, w.g - 0.6, w.g + 0.9, 0xb0604c, 'b')
-        over(k, F, [(t0 + p[0], p[1]) for p in arch(w1, 3.6, 11.0, 12)], s0, s1, 0x5d5b5d, 'metal')
-    u, v = S.uv(F.xz(30, 9)); k.box('metal', u - 0.6, u + 0.6, v - 0.6, v + 0.6, 14, 17.2, 0x5a5552)
+def peel(w, spots, seed, cols=(0xccc1b0, 0xc3b6a0, 0xb6aa98), kit=None):
+    """Where the plaster has come off a wall: a ragged patch about each (s, y, half its width, half its height)."""
+    r = random.Random(f'peel {seed}')
+    for s, y, a, h in spots:
+        n = 22; o, g = r.uniform(0, 6), r.uniform(0, 6); q = [(min(w.L - 0.02, max(0.02, s + a * e * math.cos(t))), y + h * e * math.sin(t)) for t, e in [(i * 2 * math.pi / n, 0.72 + 0.2 * math.sin(2 * i * 2 * math.pi / n + o) + 0.16 * math.sin(5 * i * 2 * math.pi / n + g) + r.uniform(-0.12, 0.12)) for i in range(n)]]; col = r.choice(cols); m = dim(col, 0.9)
+        for e in range(n): i = (e + 1) % n; (kit or k).face('plaster', [w.P(s, 0.014, y), w.P(q[e][0], 0.014, q[e][1]), w.P(q[i][0], 0.014, q[i][1])], lambda u, v, y_, y=y: col if abs(y_ - y) < h * 0.3 else m, w.N)
+
+
+def crown(w, h, y, col=TRIM, edge=0x7f8a8e, back=-0.6):
+    """The moulding along a gable's flat arch and the tin that lies on it: h its rise, y where it springs."""
+    for a, b in zip(arch(w.L, h, y, 16), arch(w.L, h, y, 16)[1:]):
+        P = w.P; k.face('plaster', [P(a[0], 0.22, a[1] - 0.12), P(b[0], 0.22, b[1] - 0.12), P(b[0], 0.22, b[1] + 0.16), P(a[0], 0.22, a[1] + 0.16)], col, w.N); k.face('metal', [P(a[0], 0.32, a[1] + 0.16), P(b[0], 0.32, b[1] + 0.16), P(b[0], 0.32, b[1] + 0.3), P(a[0], 0.32, a[1] + 0.3)], edge, w.N)
+        k.face('metal', [P(a[0], 0.32, a[1] + 0.3), P(b[0], 0.32, b[1] + 0.3), P(b[0], back, b[1] + 0.3), P(a[0], back, a[1] + 0.3)], edge, (0, 0, 1)); k.face('plaster', [P(a[0], 0.22, a[1] - 0.12), P(b[0], 0.22, b[1] - 0.12), P(b[0], 0, b[1] - 0.12), P(a[0], 0, a[1] - 0.12)], dim(col, 0.7), (0, 0, -1))
+
+
+def tiers(w, part, col, rects, Z, cuts, **win):
+    """A wall in level bands, cut at those heights and between windows: the shade under a moulding stays there and does not run down the whole wall."""
+    y = [-99, *cuts, 999]; [w.wall(part, col, [r for r in rects if a <= r[2] and r[3] <= b], Z=Z.intersection(box(-1, a, w.L + 1, b)), **win) for a, b in zip(y, y[1:]) if Z.intersection(box(-1, a, w.L + 1, b)).area > 0.02]
+
+
+def under(w, h, y): return Polygon([(0, w.y0), (w.L, w.y0), *arch(w.L, h, y, 16)[::-1]])
+
+
+def cage(at, r, h, y):
+    """A black lattice round a phone mast's antennas, up on a roof."""
+    u, v = S.uv(at); q = lambda x, z, e: (u + x * r[0], v + z * r[1], y + e); c = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    k.box('metal', u - r[0] * 0.94, u + r[0] * 0.94, v - r[1] * 0.94, v + r[1] * 0.94, y, y + h * 0.92, 0x3a3b40)
+    for i in range(4):
+        a, b = c[i], c[(i + 1) % 4]; k.bar('metal', q(*a, -0.4), q(*a, h), 0.09, 0.09, 0x2f3034, skip='az'); [f.bar('metal', q(*a, h * e), q(*b, h * e), 0.06, 0.06, 0x2f3034, skip='az') for e in (0.02, 0.5, 1.0)]
+    for x, z in ((-0.4, 0.2), (0.5, -0.3)): k.bar('metal', q(x, z, h * 0.8), q(x, z, h + 1.1), 0.16, 0.12, 0xb9bcbd)
+
+
+def west301():
+    """The old workshop behind the circus house: grey plaster half gone under a flat arch, a red brick foot."""
+    A = Block(S, k, f, 301, 1628, 8085, simp=1.0, top=11.6); A = Block(S, k, f, poly=Polygon([(1609.8, 8066.5), (1629.6, 8078.9), (1621.1, 8092.4), (1601.4, 8080.2)]), top=11.0); F = Fr(S, (1609.8, 8066.5), (0.848, 0.530), (-0.530, 0.848)); GREY = 0xcbc3b4
+    for w in A.sides():
+        if w.looks(32): w.face('plaster', under(w, 3.0, 11.0), w.tone(GREY)); continue
+        if w.looks(-148):
+            w.wall('plaster', lambda u, v, y: mixed(GREY, OCHRE, min(1, max(0, 0.5 + math.sin(u * 0.8 + y * 1.1) * 0.7))), [(w.L / 2 + d - 1.1, w.L / 2 + d + 1.1, 5.0, 9.4) for d in (-4.2, 0, 4.2)], Z=under(w, 3.0, 11.0), depth=0.14, nx=2, ny=3, frame=0x6d625a, lo=0x59616c, hi=0x8d97a3, reveal=0xb9b0a1); crown(w, 3.0, 11.0)
+            r = random.Random('w301'); peel(w, [(r.uniform(1.5, w.L - 1.5), r.uniform(4.6, 11.5), r.uniform(0.7, 2.0), r.uniform(0.4, 1.2)) for i in range(9)], 'w301', (0xd9d2c4, 0xd6a96a, 0xbfb6a6))
+        else:
+            n = 6; b = w.L / n; w.wall('plaster', 0xd9cfbc, [((i + 0.5) * b - 0.75, (i + 0.5) * b + 0.75, 5.2, 9.2) for i in range(n)], depth=0.2, nx=2, ny=4, frame=0x6d625a, lo=0x59616c, hi=0x8d97a3)
+            for i in range(n + 1): w.pier(min(w.L - 0.3, max(0.3, i * b)), 0.6, 0.16, w.g - 0.5, 10.8, 0xe3dac9)
+        w.box('brick', 0, w.L, 0, 0.1, w.g - 0.6, w.g + 0.9, 0xb0604c, 'b')
+    over(k, F, [(p[0], p[1] + 0.2) for p in arch(16.0, 3.0, 11.0, 12)], -0.2, 23.4, 0x5d5b5d, 'metal')
+
+
+def circus():
+    """The circus house, measured on a street photograph of 2024: a gable of ochre plaster under a flat arch, five tall slits each side of a white portal
+    with its grey gate, a canopy and the name on it; the long side falls with its alley to the yard: cream pilasters, orange fields, pairs of white windows,
+    a round stair in a black cage on a painted drum."""
+    Y, H = 12.7, 3.2; A = Block(S, k, f, poly=Polygon([(1620.0, 8094.2), (1642.7, 8108.3), (1653.8, 8090.4), (1631.2, 8076.4)]), top=Y); BROWN, SEAM, ORANGE, PALE_ = 0x6b4d42, 0xa9a196, 0xdba678, 0xeee2c6
+    for w in A.sides():
+        if w.looks(32):
+            b = 5.25; P = w.P; slits = [(0.95 + i * 1.34, 1.8 + i * 1.34, b + 1.47, b + 6.5) for i in range(5)] + [(13.8 + i * 1.4, 14.68 + i * 1.4, b + 1.5, b + 6.6) for i in range(5)]; G = (8.75, 12.9, b + 0.35, b + 6.6)
+            tiers(w, 'plaster', w.tone(OCHRE, 0.78), slits, under(w, H, Y - 0.14).difference(box(G[0], w.y0, G[1], G[3])).difference(box(-1, -9, w.L + 1, b + 0.75)), (b + 1.3, b + 6.9, b + 7.6, b + 8.6), depth=0.3, nx=2, ny=8, frame=BROWN, fw=0.06, lo=0x3f444c, hi=0x7f8a96, cell=0.88, sill=0xc3c8cb, reveal=dim(OCHRE, 0.86))
+            for s0, s1, *_ in slits: w.box('metal', s0, s1, -0.28, -0.16, b + 3.42, b + 3.95, BROWN, '')
+            # the portal: its white frame, the window over the canopy, the gate with a small door in it
+            w.hole('plaster', G[0], G[1], w.y0, G[3], TRIM, 0, 0.55); w.pane(G[0], G[1], b + 3.95, G[3], -0.5, nx=5, ny=4, frame=BROWN, fw=0.09, lo=0x3f444c, hi=0x7f8a96, cell=0.84); k.face('metal', [P(G[0], -0.5, w.y0), P(G[1], -0.5, w.y0), P(G[1], -0.5, b + 3.95), P(G[0], -0.5, b + 3.95)], 0x8d8f88, w.N)
+            for i in range(19): s = G[0] + 0.12 + i * 0.22; f.face('metal', [P(s, -0.485, b + 0.3), P(s + 0.03, -0.485, b + 0.3), P(s + 0.03, -0.485, b + 3.1), P(s, -0.485, b + 3.1)], 0x71736e, w.N)
+            for q in ((G[0], G[1], b + 3.08, b + 3.18), (10.35, 11.45, b + 2.38, b + 2.44), (10.35, 10.41, b + 0.3, b + 2.4), (11.39, 11.45, b + 0.3, b + 2.4)): f.face('metal', [P(q[0], -0.48, q[2]), P(q[1], -0.48, q[2]), P(q[1], -0.48, q[3]), P(q[0], -0.48, q[3])], 0x5f615d, w.N)
+            for s0, s1, y0, y1 in ((G[0] - 0.46, G[0], w.g - 0.4, G[3] + 0.42), (G[1], G[1] + 0.46, w.g - 0.4, G[3] + 0.42), (G[0], G[1], G[3], G[3] + 0.42)): w.box('plaster', s0, s1, 0, 0.07, y0, y1, TRIM, 'b')
+            w.box('plaster', G[0] - 0.55, G[1] + 0.55, 0, 0.16, G[3] + 0.42, G[3] + 0.52, TRIM, ''); w.box('metal', G[0] - 0.1, G[1] + 0.95, 0, 1.15, b + 3.8, b + 3.92, 0x9a9e9f, ''); w.sign(11.9, b + 3.96, 'CIRKO', 0.86, 0xdfe1de, depth=0.14, o=0.86)
+            k.face('glass', [P(10.2, 0.02, b + 8.1), P(11.3, 0.02, b + 8.1), P(11.3, 0.02, b + 8.72), P(10.2, 0.02, b + 8.72)], 0x6f7d86, w.N); w.slats(10.2, 11.3, b + 8.1, b + 8.72, 0.04, 6, 0x8f9a9f)
+            for s, e in ((9.5, 1.4), (11.8, 1.3)): f.bar('metal', P(s, 0.05, b + 7.2), P(s + e, 0.9, b + 7.42), 0.05, 0.05, 0x2f3034); f.box('metal', *[c for a in (0, 1) for c in (P(s + e, 0.9, 0)[a] - 0.2, P(s + e, 0.9, 0)[a] + 0.2)], b + 7.34, b + 7.5, 0x3a3b40)
+            for s0, s1 in ((0, G[0] - 0.46), (G[1] + 0.46, w.L)): w.box('stone', s0, s1, 0, 0.08, w.g - 0.6, b + 0.72, 0xa3978b, 'b')
+            peel(w, [(0.7, 6.3, 0.8, 0.55), (2.7, 6.15, 0.9, 0.4), (4.4, 6.4, 0.7, 0.35), (6.2, 6.15, 1.0, 0.45), (7.75, 7.75, 0.75, 1.0), (7.5, 9.6 + 1.9, 0.4, 0.3), (9.9, 13.0, 0.5, 0.45), (11.2, 12.85, 0.7, 0.35), (12.6, 12.75, 0.8, 0.3), (13.5, 11.2, 0.4, 0.6), (14.3, 6.1, 1.0, 0.4), (16.5, 6.15, 1.1, 0.35), (19.2, 6.2, 1.2, 0.4), (20.6, 9.0, 0.35, 0.9), (0.25, 11.9, 0.2, 0.9), (13.0, 7.0, 0.12, 0.6), (20.3, 12.4, 0.6, 0.4)], 'cirko')
+            crown(w, H, Y); w.pipe(0.25, w.g, Y - 0.3, 0xb9bdbd); w.box('metal', w.L - 0.62, w.L - 0.1, 0.02, 0.14, b + 2.5, b + 7.2, 0xe0b23c, ''); [w.small(lambda y=y, c=c: w.sign(w.L - 0.36, y, c, 0.36, 0xf6f1e4, depth=0.01, o=0.15)) for c, y in zip('CIRKO', [b + 6.6 - i * 0.62 for i in range(5)])]
+            # a bicycle left against the wall
+            for c in (4.9, 6.0): f.tube('metal', [P(c + 0.34 * math.cos(t * math.pi / 6), 0.5, w.yg(5.5) + 0.36 + 0.34 * math.sin(t * math.pi / 6)) for t in range(13)], 0.018, 0x33343a, 4)
+            for a in (((4.9, 0.36), (5.25, 0.85)), ((5.25, 0.85), (5.8, 0.9)), ((5.8, 0.9), (6.0, 0.36)), ((5.4, 0.36), (5.8, 0.85)), ((5.4, 0.36), (5.2, 0.95)), ((4.9, 0.36), (5.4, 0.36)), ((5.75, 1.02), (5.95, 1.02))): f.tube('metal', [P(q[0], 0.5, w.yg(5.5) + q[1]) for q in a], 0.022, 0xc24b52, 4)
+        elif w.looks(122):
+            e = w.L - 26.7; b = 5.25; bays = [e + q for q in (3.95, 8.3, 12.65, 16.95, 21.35, 25.85)]; pairs = [e + q for q in (1.9, 6.4, 11.0, 15.15, 19.55, 23.75)]
+            low = lambda s: 5.0 + 1.2 * min(1, max(0, (s - e - 17) / 9)); w.face('stone', Polygon([(0, w.y0), (w.L, w.y0), *[(s, low(s)) for s in (w.L, e + 17, e + 12.9)], (e + 12.9, 3.5), (0, 3.5)]), 0xa3978b, 0.03)
+            tiers(w, 'plaster', w.tone(ORANGE, 0.86), [(c + d - 0.33, c + d + 0.33, y0, y1) for c in pairs for d in (-0.56, 0.56) for y0, y1 in ((b + 1.55, b + 3.65), (b + 4.1, b + 6.35))], Polygon([(0, 3.0), (e + 12.9, 3.0), (e + 12.9, 5.0), (e + 17, 5.0), (w.L, low(w.L)), (w.L, b + 6.5), (0, b + 6.5)]), (b + 0.9, b + 1.5, b + 3.87, b + 6.42), depth=0.22, nx=2, ny=4, frame=0xf0ece2, lo=0x4d545e, hi=0x9aa5b2, cell=0.72, sill=0xd9dbd8, reveal=0xeee6d6)
+            for c in pairs: [w.box('plaster', c + d - 0.33, c + d + 0.33, 0, 0.03, b + 3.65, b + 4.1, 0xeee6d6, '') for d in (-0.56, 0.56)]
+            for s in bays: w.pier(s, 0.66, 0.16, 4.7 if s < e + 17 else low(s) - 0.3, Y - 0.1, PALE_)
+            w.line(b + 6.5, 0.72, 0.12, PALE_); w.line(Y - 0.22, 0.2, 0.4, 0xb9bfc0, 'metal'); w.pipe(e + 26.4, 5.3, Y - 0.3, 0xb9bdbd)
+            w.box('metal', e + 9.9, e + 12.4, 0, 1.3, 6.0, 6.14, 0x8d8a84, ''); [w.box('metal', s0, s1, 0.0, 0.05, 3.1, 5.3, 0x9aa59a, '') for s0, s1 in ((e + 10.15, e + 11.05), (e + 11.15, e + 12.05), (e + 14.1, e + 16.1))]; w.box('stone', e + 12.9, e + 14.0, 0, 0.5, 2.6, 4.6, 0xa3978b, '')
+            r = random.Random('alley'); peel(w, [(e + r.uniform(1, 26), r.uniform(6.0, 7.2), r.uniform(0.5, 1.3), r.uniform(0.2, 0.5)) for i in range(8)], 'alley', kit=f)
+            # the round stair: a drum painted all over, black bars round it above, stickers and paint on what stands inside
+            x, z = w.at(e + 21.4, 1.5); u, v = S.uv((x, z)); g = min(M.ground(x + a, z + c) for a in (-1, 1) for c in (-1, 1)) - 0.2; n = 16; R = 1.35; q = lambda i, r_, y: (u + r_ * math.cos(2 * math.pi * i / n), v + r_ * math.sin(2 * math.pi * i / n), y); rr = random.Random('drum')
+            for i in range(n):
+                N = (math.cos(2 * math.pi * (i + 0.5) / n), math.sin(2 * math.pi * (i + 0.5) / n), 0)
+                k.face('paint', [q(i, R, g), q(i + 1, R, g), q(i + 1, R, 6.85), q(i, R, 6.85)], lambda u, v, y: mixed(0xb9b0a6, 0xe4ded3, min(1, max(0, (y - g) / 1.8))), N)
+                for _ in range(5):                                    # (paste-ups and stickers, one over the other)
+                    a, c_, l, h = rr.uniform(0, 0.55), rr.uniform(g + 0.3, 6.2), rr.uniform(0.3, 0.9), rr.uniform(0.2, 0.62); t = rr.uniform(-0.05, 0.05); m = lambda e, y: tuple(p + (z_ - p) * min(1, e) + d * 0.012 for p, z_, d in zip(q(i, R, y), q(i + 1, R, y), (*N[:2], 0))); f.face('paint', [m(a, c_), m(a + l, c_ + t), m(a + l, c_ + h + t), m(a, c_ + h)], mixed(rr.choice(SPRAY), 0xe9e4da, rr.uniform(0.1, 0.5)), N)
+                for y0, y1 in ((6.85, 8.0), (8.0, 9.2), (9.2, 10.2)): k.face('metal', [q(i, R * 0.9, y0), q(i + 1, R * 0.9, y0), q(i + 1, R * 0.9, y1), q(i, R * 0.9, y1)], 0x34353a if rr.random() < 0.6 else mixed(rr.choice((0x7a5a86, 0x4c7f96, 0x9a5a52, 0xb9b4ab)), 0x34353a, 0.5), N)
+                k.bar('metal', q(i, R, 6.85), q(i, R, 10.45 if i % 4 == 0 else 10.2), 0.07, 0.07, 0x2b2c30, skip='az')
+            for y in (6.9, 7.9, 9.0, 10.15): k.lathe('metal', u, v, [(R + 0.02, y - 0.04), (R + 0.07, y - 0.04), (R + 0.07, y + 0.04), (R + 0.02, y + 0.04)], 0x2b2c30, n, cap=False)
+            S.post(x, z, R, 10.0); [f.bar('metal', w.P(s0, 2.6, w.yg(s0) + h), w.P(s1, 2.6, w.yg(s1) + h), 0.05, 0.05, 0x5b4c46) for s0, s1 in ((e + 13.6, e + 16.6), (e + 16.6, e + 19.6)) for h in (0.5, 1.0)]
+        else:
+            n = 6; bb = w.L / n; w.wall('plaster', w.tone(ORANGE if w.L > 25 else 0xcbc3b4), [((i + 0.5) * bb + d - 0.33, (i + 0.5) * bb + d + 0.33, y0, y1) for i in range(n) for d in (-0.56, 0.56) for y0, y1 in ((6.8, 8.9), (9.35, 11.6))] if w.L > 25 else [], Z=None if w.L > 25 else under(w, H, Y), depth=0.22, nx=2, ny=4, frame=0xf0ece2, lo=0x4d545e, hi=0x9aa5b2, cell=0.72)
+            if w.L > 25: [w.pier(min(w.L - 0.4, max(0.4, i * bb)), 0.66, 0.16, w.g - 0.5, Y - 0.1, PALE_) for i in range(n + 1)]; w.line(11.75, 0.72, 0.12, PALE_); w.line(Y - 0.22, 0.2, 0.4, 0xb9bfc0, 'metal')
+            else: crown(w, H, Y)
+    F = Fr(S, (1631.2, 8076.4), (0.850, 0.527), (-0.527, 0.850)); over(k, F, [(-0.42, Y - 0.02), *[(p[0], p[1] + 0.26) for p in arch(21.1, H, Y, 16)], (21.5, Y - 0.02)], -0.1, 26.7, 0x66646a, 'metal')
+    for i in range(1, 9): over(f, F, [(p[0], p[1] + 0.29) for p in arch(21.1, H, Y, 16)], i * 2.95, i * 2.95 + 0.07, 0x75737a, 'metal')      # (the felt's laps)
+    cage(F.xz(25.2, 9.3), (0.95, 1.25), 2.6, 15.6); cage(F.xz(12.0, 9.8), (1.1, 1.1), 2.4, 15.9)
+    for a, b in zip([F.P(26.2, t, Y + 0.26 + y) for t, y in ((14.8, 2.5), (12.6, 3.0), (10.6, 3.2))], [F.P(26.2, t, Y + 0.26 + y) for t, y in ((12.6, 3.0), (10.6, 3.2), (10.4, 3.2))]):
+        for h in (0.55, 1.05): f.bar('metal', (*a[:2], a[2] + h), (*b[:2], b[2] + h), 0.05, 0.05, 0x3a3b40)
+        f.bar('metal', a, (*a[:2], a[2] + 1.05), 0.05, 0.05, 0x3a3b40, skip='az')
+
+
+def felt305():
+    """The low house beside it: a round roof of black felt along the road, brown windows in fields of apricot plaster, a foot of rough granite."""
+    Block(S, k, f, 305, 1625, 8122, simp=0.8); Y, H = 9.35, 2.3; B = Block(S, k, f, poly=Polygon([(1611.5, 8127.9), (1625.9, 8136.8), (1638.4, 8116.4), (1624.2, 8107.9)]), top=Y); APRICOT, STAIN, SOFT, BROWN = 0xdca571, 0xb7a98e, 0xcfc3ad, 0x6b4a3c
+    for w in B.sides():
+        P = w.P
+        if w.looks(32):
+            b = 5.25; e = w.L - 15.0; W = [(e + 6.58 + i * 2.43 - 0.83, e + 6.58 + i * 2.43 + 0.83, b + 1.13, b + 3.28) for i in range(-6, 3)]; W = [q for q in W if q[0] > 0.4]; D = (e + 13.15, e + 14.3); small = (e + 13.1, e + 14.3, b + 2.72, b + 3.35)
+            field = lambda s: APRICOT if e + 5.5 < s < e + 12.5 else SOFT
+            for s0, s1 in ((0.0, e + 5.5), (e + 5.5, e + 12.5), (e + 12.5, w.L)):
+                Z = box(s0, b + 0.28, s1, Y - 0.62); c = field((s0 + s1) / 2); R = [q for q in W if s0 < q[0] < s1] if s1 < w.L else [small]
+                tiers(w, 'plaster', lambda u, v, y, c=c: STAIN if y < b + 0.95 else c, R, Z, (b + 0.8, b + 1.05), depth=0.24, nx=3, ny=2, frame=BROWN, fw=0.1, lo=0x3f444c, hi=0x8d97a3, cell=0.86, sill=0xc3c8cb, reveal=dim(c, 0.9))
+            for s in (e + 5.45, e + 12.55): w.pier(s, 0.36, 0.05, b + 0.2, Y - 0.6, SOFT)
+            w.line(Y - 0.62, 0.28, 0.08, SOFT); w.line(Y - 0.26, 0.12, 0.2, TRIM); w.line(Y - 0.14, 0.22, 0.42, 0xd9d5cb, 'metal')
+            r = random.Random('eave'); [f.face('metal', [P(s, 0.43, Y - 0.13), P(s + 0.12, 0.43, Y - 0.13), P(s + 0.1, 0.43, Y - 0.13 + r.uniform(0.05, 0.2)), P(s, 0.43, Y - 0.13 + r.uniform(0.05, 0.2))], 0x3a3b40, w.N) for s in [i * 0.27 for i in range(int(w.L / 0.27))] if r.random() < 0.4]      # (its white paint flaking off the black)
+            for i in range(int(w.L / 1.15)):                          # (granite blocks with the cellar's openings between them)
+                s = i * 1.15; h = b + 0.28; w.box('stone', s, s + 0.55, 0, 0.12, w.g - 0.4, h, mixed(0x9d9189, 0xb39a8c, r.random()), ''); k.face('stone', [P(s + 0.55, 0.02, w.g - 0.4), P(s + 1.15, 0.02, w.g - 0.4), P(s + 1.15, 0.02, b), P(s + 0.55, 0.02, b)], 0x4a4643, w.N); w.box('stone', s + 0.55, s + 1.15, 0, 0.1, b, h, 0xa8998e, '')
+            # the door by the corner: brown planks, a white tin canopy, a grey ramp; the plaster off the bricks beside it
+            w.box('metal', D[0] - 0.25, D[1] + 0.65, 0, 1.0, b + 2.36, b + 2.5, 0xe6e8e6, ''); w.box('boards', *D, 0, 0.05, b + 0.05, b + 1.98, 0x6d5648, ''); f.face('metal', [P((D[0] + D[1]) / 2 - 0.015, 0.06, b + 0.1), P((D[0] + D[1]) / 2 + 0.015, 0.06, b + 0.1), P((D[0] + D[1]) / 2 + 0.015, 0.06, b + 1.95), P((D[0] + D[1]) / 2 - 0.015, 0.06, b + 1.95)], 0x3f322b, w.N)
+            f.box('metal', *[c for a in (0, 1) for c in sorted((P(D[0] + 0.4, 0.08, 0)[a], P(D[0] + 0.7, 0.14, 0)[a]))], b + 1.0, b + 1.04, 0xc9ccce); k.face('metal', [P(D[0] - 0.1, 0.05, b + 0.08), P(D[1] + 0.1, 0.05, b + 0.08), P(D[1] + 0.25, 1.3, w.yg(w.L - 1) + 0.01), P(D[0] + 0.05, 1.3, w.yg(w.L - 1) + 0.01)], 0x9a9e9f, (0, 0, 1))
+            q = w.poly.intersection(box(D[1] + 0.05, b + 2.3, w.L - 0.05, Y - 0.6)); w.face('brick', q, 0xb0604c, 0.012); peel(w, [(w.L - 0.35, b + 2.9, 0.25, 0.3), (w.L - 0.3, b + 3.4, 0.3, 0.15), (e + 12.9, b + 3.3, 0.3, 0.4), (e + 4.95, b + 2.7, 0.35, 0.8)], '305', kit=f)
+            for s0, s1, y0, y1, c, o in ((e + 14.55, e + 14.95, b + 0.72, b + 1.5, 0x2b2c30, 0.06), (e + 14.6, e + 14.9, b + 1.12, b + 1.4, 0xe0b23c, 0.075), (e + 14.62, e + 14.88, b + 0.8, b + 1.0, 0x4a4c50, 0.075), (e + 12.62, e + 13.05, b + 1.42, b + 1.57, 0x2f62b8, 0.04), (e + 12.75, e + 13.0, b + 1.16, b + 1.39, 0x2f62b8, 0.04)): w.box('metal', s0, s1, 0, o, y0, y1, c, '')
+            w.small(lambda: w.sign(e + 12.9, b + 1.45, '12h', 0.09, 0xf2f2f0, depth=0.005, o=0.045)); w.slats(e + 11.7, e + 12.2, b + 0.28, b + 0.48, 0.03, 4, 0x8a7a6c); w.box('metal', e + 7.7, e + 7.9, 0, 0.22, b + 3.35, b + 3.5, 0x55565a, ''); w.pipe(0.35, w.g, Y - 0.3, 0xc9ccca); w.pipe(0.6, w.g, Y - 0.3, 0x8f9496); w.pipe(w.L - 0.12, w.g, Y - 0.3, 0x3a3b40)
+        elif abs(w.L - 23.6) < 0.6:
+            w.wall('plaster', w.tone(SOFT), w.grid(5.4, 1, 3, 3.3, 1.6, 2.1, 0.4, 0.8), depth=0.2, nx=3, ny=2, frame=BROWN, lo=0x4d545e, hi=0x8d97a3); w.line(Y - 0.3, 0.3, 0.3, 0xb9bfc0, 'metal'); w.box('brick', 0, w.L, 0, 0.1, w.g - 0.6, w.g + 0.9, 0xb0604c, 'b')
+        else:                                                        # (its two gables, grey plaster down to the yard three metres lower)
+            south = w.looks(122); R = [(6.6, 8.0, 6.3, 8.9)] if south else [(3.0, 4.2, 6.2, 8.2), (7.5, 8.7, 6.2, 8.2), (12.0, 13.2, 6.2, 8.2)]
+            tiers(w, 'plaster', w.tone(SOFT, 0.8), R, under(w, H, Y - 0.14), (4.3, 5.6, 9.0, 9.9), depth=0.16, nx=2, ny=3, frame=0x8d857b, lo=0x7d8288, hi=0xa9aca8, sill=0xb9b4aa); crown(w, H, Y)
+            w.face('plaster', under(w, H, Y - 0.14).intersection(box(8.9 if south else 0.0, Y - 0.5, w.L, 30)), w.tone(APRICOT), 0.008)
+            w.box('brick', 0, w.L * (0.62 if south else 1), 0, 0.08, w.y0, 4.3, 0xb0604c, 'b')
+            if south:
+                w.pier(8.65, 0.5, 0.12, 3.0, Y + H - 0.1, TRIM); w.box('metal', 6.0, 8.3, 0, 0.9, 5.45, 5.55, 0xc9c6bd, ''); w.box('metal', 6.45, 8.0, 0, 0.05, 2.9, 5.1, 0x6d5648, ''); f.face('metal', [P(7.21, 0.06, 3.0), P(7.24, 0.06, 3.0), P(7.24, 0.06, 5.1), P(7.21, 0.06, 5.1)], 0x3f322b, w.N)
+                for s, y, a, h in ((5.1, 5.0, 0.5, 0.6), (9.6, 3.9, 0.6, 0.6), (5.3, 9.3, 0.6, 0.5)): k.face('glass', [P(s, 0.02, y), P(s + a, 0.02, y), P(s + a, 0.02, y + h), P(s, 0.02, y + h)], 0x4a4d52, w.N)
+                for o in (1.3, 2.6): [f.bar('metal', P(s0, o, w.yg(s0) + 1.0), P(s1, o, w.yg(s1) + 1.0), 0.05, 0.05, 0x5b4c46) for s0, s1 in ((3.2, 9.0), (9.0, 11.6), (11.6, 14.2), (14.2, 16.2)) if o < 2 or s1 < 10]; [f.bar('metal', P(s, o, w.yg(s) - 0.1), P(s, o, w.yg(s) + 1.0), 0.05, 0.05, 0x5b4c46, skip='az') for s in (3.2, 6.1, 9.0, 11.6, 14.2, 16.2) if o < 2 or s < 10]
+                peel(w, [(11.2, 10.5, 1.5, 0.55), (13.2, 9.9, 1.3, 0.35), (9.6, 9.9, 0.6, 0.6), (12.2, 7.9, 1.6, 1.0), (15.4, 7.4, 1.0, 0.9), (10.4, 7.0, 1.0, 0.6), (3.0, 8.2, 1.2, 0.8), (4.6, 7.0, 0.8, 1.1), (1.4, 7.2, 0.8, 0.8), (14.0, 6.3, 1.6, 0.4), (5.4, 10.0, 0.8, 0.5)], 'g305', (0xd6cfc1, 0xc4bbaa, 0xd9b57e, 0xcac2b3))
+            else: r = random.Random('n305'); peel(w, [(r.uniform(1, w.L - 1), r.uniform(4.6, 10.0), r.uniform(0.6, 1.6), r.uniform(0.3, 0.9)) for i in range(9)], 'n305')
+    a, b_ = (1624.2, 8107.9), (1638.4, 8116.4); e = (-0.521, 0.8535); n = (-0.8535, -0.521); F = Fr(S, (1638.4, 8116.4), e, n); L = 23.95; A = [(p[0], p[1] + 0.2) for p in arch(16.7, H, Y, 14)]; over(k, F, [(-0.44, Y + 0.06), *A, (17.1, Y + 0.06)], -0.12, L + 0.1, 0x605e64, 'metal')
+    for i in range(1, 22): over(f, F, [(q[0], q[1] + 0.03) for q in A], i * 1.1, i * 1.1 + 0.06, 0x6c6a70, 'metal')
+    u, v = S.uv(F.xz(2.6, 8.2)); k.box('metal', u - 0.42, u + 0.42, v - 0.42, v + 0.42, Y + H, 12.75, 0xb2b7b8); f.tube('metal', [(u, v, 12.7), (u, v, 14.0)], 0.03, 0x9a9e9f, 5); u, v = S.uv(F.xz(19.5, 8.2)); k.box('metal', u - 0.4, u + 0.4, v - 0.4, v + 0.4, Y + H - 0.1, 12.6, 0x7d6a60); k.box('metal', u - 0.5, u + 0.5, v - 0.5, v + 0.5, 12.6, 12.95, 0xb2b7b8)
 
 
 def yellow(base, x, z, blind):
     """The long yellow workshops by the road: a grey tin edge, blind windows, the works' own black poster boards."""
-    B = Block(S, k, f, base, x, z, simp=0.8, top=10.6 if base == 288 else 11.4); col = 0xdcbb7c
+    B = Block(S, k, f, base, x, z, simp=0.8, top=10.6); col = 0xdcbb7c
     for w in B.sides():
         if w.L < 2: w.face('plaster', w.poly, w.tone(col)); continue
         shut = blind(w); up = w.grid(6.6, 1, 3.4, 3.5, 1.7, 2.1, 0.8, 0.9); low = w.grid(w.g + 1.0, 1, 3, 3.5, 1.5, 1.1, 0.4, 0.9); w.wall('plaster', col, up if shut else up + low, depth=0.1 if shut else 0.16, nx=2, ny=2, kind='panes', frame=0xa8895a if shut else 0x6d625a, lo=0x59616c, hi=0x9aa5b2)
@@ -170,7 +290,7 @@ def yellow(base, x, z, blind):
             for i in range(n):
                 a = s0 + i * 2.2; w.box('metal', a, a + 2.1, 0, 0.08, w.g + 0.7, w.g + 2.9, 0x2f2e33, ''); f.face('paint', [w.P(a + 0.12, 0.1, w.g + 0.8), w.P(a + 1.98, 0.1, w.g + 0.8), w.P(a + 1.98, 0.1, w.g + 2.8), w.P(a + 0.12, 0.1, w.g + 2.8)], 0x232227 if i != 2 else 0xcfa83f, w.N)
                 if i != 2: w.small(lambda: w.sign(a + 1.05, w.g + 1.75, 'SUVILAHTI', 0.24, 0xe9e6df, depth=0.01, o=0.11))
-                mural(f, w.P, w.N, a + 0.2, a + 1.9, w.g + 0.85, w.g + 1.6, seed=f'{base}{i}', o=0.11)
+                mural(f, w.P, w.N, a + 0.2, a + 1.9, w.g + 0.85, w.g + 1.6, seed=f'{base}{i}', o=0.11, near=f)
             for s in (w.L - 1.1, w.L - 2.3): q = w.P(s, 0.35, 9.7); f.lathe('metal', q[0], q[1], [(0.05, 9.5), (0.3, 9.9), (0.32, 9.92), (0.06, 9.6)], 0x8f8f8d, 10)
         w.box('metal', 0, w.L, -0.2, 0.3, B.top - 0.35, B.top + 0.12, 0x9ea3a5, '')
     B.roof(0x8a867f)
@@ -184,14 +304,16 @@ def boxes():
             w.face('panels', w.poly, w.tone(0xbdbab4))
             for i in range(int(w.L / 1.4)): w.small(lambda: w.box('concrete', i * 1.4 + 0.6, i * 1.4 + 0.75, 0, 0.12, w.g, B.top - 0.3, 0xcac7c0, 'b'))
         B.roof(0x9a968f); B.coping(0x8f9496, 0.35, 0.1)
-    paintwall([(1411.5, 8165.0), (1433.0, 8129.5)], 2.7, 'a')
+    paintwall([(1411.5, 8165.0), (1433.0, 8129.5)], 2.7, 'a', (1415, 8140))
 
 
-def paintwall(line, h, seed, cap=0xb9b4ab, solid=True):
+def paintwall(line, h, seed, inside, cap=0xb9b4ab, solid=True):
+    """A wall painted on both sides, with words and animals on the one away from `inside`."""
     for i, (a, b) in enumerate(zip(line, line[1:])):
         L = math.hypot(b[0] - a[0], b[1] - a[1]); e = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); n = (-e[1], e[0]); g = [M.ground(a[0] + e[0] * L * j / 8, a[1] + e[1] * L * j / 8) for j in range(9)]; y0, y1 = min(g) - 0.5, max(g) + h; F = Fr(S, a, e, n); m = max(g) - 0.0
         for q in (1, -1):
-            P = lambda s, o, y, q=q: F.P(s, q * (0.13 + o), y); k.face('concrete', [P(0, 0, y0), P(L, 0, y0), P(L, 0, y1), P(0, 0, y1)], 0xb5b0a7, F.way(0, q)); mural(k, P, F.way(0, q), 0.15, L - 0.15, m + 0.12, y1 - 0.08, seed=f'{seed}{i}{q}', near=f)
+            P = lambda s, o, y, q=q: F.P(s, q * (0.13 + o), y); k.face('concrete', [P(0, 0, y0), P(L, 0, y0), P(L, 0, y1), P(0, 0, y1)], 0xb5b0a7, F.way(0, q)); art = Polygon([a, b, inside]).exterior.is_ccw == (q < 0)
+            mural(k, P if q > 0 else lambda s, o, y, P=P, L=L: P(L - s, o, y), F.way(0, q), 0.15, L - 0.15, m + 0.12, y1 - 0.08, seed=f'{seed}{i}{q}', near=f if art else None)       # (read from left to right on either side)
         k.face('concrete', [F.P(0, -0.2, y1), F.P(L, -0.2, y1), F.P(L, 0.2, y1), F.P(0, 0.2, y1)], cap, (0, 0, 1)); [k.face('concrete', [F.P(s, -0.13, y0), F.P(s, 0.13, y0), F.P(s, 0.13, y1), F.P(s, -0.13, y1)], cap, F.way(o, 0)) for s, o in ((0, -1), (L, 1))]
         if solid: S.wall(a, b, top=y1, both=True)
 
@@ -200,7 +322,7 @@ def skatepark():
     """The skate park its users built: walls of old concrete under one slab, quarter pipes and a bowl of pale concrete inside, a fence of old bicycle frames
     along its edge."""
     P = Polygon([(1634, 8157), (1652, 8159), (1658, 8172), (1653, 8197), (1640, 8198), (1622, 8189), (1613, 8180), (1626, 8165)]).difference(ROAD.buffer(3.6)); P = max(getattr(P, 'geoms', [P]), key=lambda g: g.area).simplify(0.8); P = hel_orient(P)
-    c = list(P.exterior.coords); g = max(M.ground(*q) for q in c); r = random.Random(4); top = g + 1.75; paintwall(c, 1.75, 'sk')
+    c = list(P.exterior.coords); g = max(M.ground(*q) for q in c); r = random.Random(4); top = g + 1.75; paintwall(c, 1.75, 'sk', P.representative_point().coords[0])
     In = lambda d: max(getattr(P.buffer(-d, join_style=2), 'geoms', [P.buffer(-d, join_style=2)]), key=lambda g: g.area)
     from blocks import C as CT
     ring = [(1.5, top), (2.0, g + 1.05), (2.7, g + 0.55), (3.6, g + 0.22), (4.8, g + 0.1)]                     # (a deck a stride and a half wide round it, then a quarter pipe down)
@@ -248,7 +370,7 @@ def container(x, z, deg, col, seed, long=6.1):
     for s0, t0, s1, t1, N in ((-l, -1.22, l, -1.22, Q.way(0, -1)), (l, 1.22, -l, 1.22, Q.way(0, 1)), (l, -1.22, l, 1.22, Q.way(1, 0)), (-l, 1.22, -l, -1.22, Q.way(-1, 0))):
         L = math.hypot(s1 - s0, t1 - t0); P = lambda s, o, y: Q.P(s0 + (s1 - s0) * s / L + (o if N == Q.way(1, 0) else -o if N == Q.way(-1, 0) else 0), t0 + (t1 - t0) * s / L + (o if N == Q.way(0, 1) else -o if N == Q.way(0, -1) else 0), y)
         k.face('metal', [P(0, 0, g - 0.3), P(L, 0, g - 0.3), P(L, 0, h), P(0, 0, h)], col, N)
-        if L > 3: mural(k, P, N, 0.2, L - 0.2, g + 0.2, h - 0.25, seed=seed, near=f)
+        if L > 3: mural(k, lambda s, o, y, P=P, L=L: P(L - s, o, y), N, 0.2, L - 0.2, g + 0.2, h - 0.25, seed=seed, near=f)
         for i in range(int(L / 0.28)): f.face('metal', [P(0.14 + i * 0.28, 0.09, g + 0.15), P(0.22 + i * 0.28, 0.09, g + 0.15), P(0.22 + i * 0.28, 0.09, h - 0.15), P(0.14 + i * 0.28, 0.09, h - 0.15)], dim(col, 0.92), N) if L < 3 else None
         for y in (g, h - 0.12): k.bar('metal', P(0, 0.02, y + 0.06), P(L, 0.02, y + 0.06), 0.12, 0.14, dim(col, 0.85), skip='az')
     k.face('metal', [Q.P(*p, h) for p in ((-l, -1.22), (l, -1.22), (l, 1.22), (-l, 1.22))], dim(col, 0.95), (0, 0, 1)); S.wall(*[Q.xz(*p) for p in ((-l, -1.22), (-l, 1.22), (l, 1.22), (l, -1.22), (-l, -1.22))], top=h, both=True)
@@ -266,6 +388,6 @@ def yard():
         S.post(x, z, 0.2, g + 6)
 
 
-powerplant(); gasholders(); hall303(); old301(); yellow(305, 1625, 8122, lambda w: w.looks(32) or w.looks(122)); yellow(288, 1605, 8156, lambda w: w.looks(32)); boxes(); skatepark(); yard()
+powerplant(); gasholders(); hall303(); west301(); circus(); felt305(); yellow(288, 1605, 8156, lambda w: w.looks(32)); boxes(); skatepark(); yard()
 things.gasworks(S, k, f)
 finish(S, k, f)

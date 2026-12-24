@@ -153,7 +153,28 @@ def kitframe(x, z, deg):
     S.wall(F.xz(-3.7, 0), F.xz(3.7, 0), top=y + 2, half=1.0, both=True)
 
 
+def switchhouse():
+    """The switch house along the new street, nearly black: ribbed steel in wide fields and two towers of the same on its roof, each with a fin of concrete.
+    A place of its own, as a model's corners reach 163 m from its middle."""
+    S = Site('thunderswitch', (1380.0, 8202.0), 2.0); k, f = Kit(S.y0), Kit(S.y0, seed=5)
+    H = Block(S, k, f, 266, 1377, 8201, r=40, simp=0.6, top=7.4); DEEP = 0x64574f
+    def boards(w, lo, hi):
+        w.face('paint', w.poly, w.tone(DEEP)); m = max(1, round(w.L / 5.2)); q = w.L / m; n = max(1, round(w.L / 0.42))
+        for i in range(m): w.box('paint', i * q - 0.04, i * q + 0.1, 0.0, 0.08, lo, hi, 0x3d3430, '')
+        for i in range(n): w.small(lambda: f.face('paint', [w.P((i + 0.3) * w.L / n, 0.03, lo + 0.3), w.P((i + 0.62) * w.L / n, 0.03, lo + 0.3), w.P((i + 0.62) * w.L / n, 0.03, hi - 0.3), w.P((i + 0.3) * w.L / n, 0.03, hi - 0.3)], dim(DEEP, 1.14), w.N))
+    for w in H.sides(): boards(w, w.g, H.top); w.box('concrete', 0, w.L, 0, 0.08, w.g - 0.6, w.g + 0.35, 0x8f8a84, 'b')
+    H.roof(0x6f6a67); H.coping(0x3d3430, 0.3, 0.1)
+    for x, z in ((1379.0, 8198.8), (1390.9, 8209.4)):
+        F = Fr(S, (x, z), (0.74, 0.67), (0.67, -0.74)); a, b = 3.6, 3.0; y0, y1 = H.top, H.top + 5.2
+        for p, q, N in (((-a, b), (a, b), F.way(0, 1)), ((a, b), (a, -b), F.way(1, 0)), ((a, -b), (-a, -b), F.way(0, -1)), ((-a, -b), (-a, b), F.way(-1, 0))):
+            L = math.dist(p, q); at = lambda s, o, y, p=p, q=q, L=L: F.P(p[0] + (q[0] - p[0]) * s / L * 1.0 + (o if N == F.way(1, 0) else -o if N == F.way(-1, 0) else 0), p[1] + (q[1] - p[1]) * s / L + (o if N == F.way(0, 1) else -o if N == F.way(0, -1) else 0), y)
+            k.face('paint', [at(0, 0, y0), at(L, 0, y0), at(L, 0, y1), at(0, 0, y1)], DEEP, N); [f.face('paint', [at((i + 0.3) * L / 12, 0.03, y0 + 0.2), at((i + 0.62) * L / 12, 0.03, y0 + 0.2), at((i + 0.62) * L / 12, 0.03, y1 - 0.2), at((i + 0.3) * L / 12, 0.03, y1 - 0.2)], dim(DEEP, 1.14), N) for i in range(12)]
+        k.face('paint', [F.P(-a, -b, y1), F.P(a, -b, y1), F.P(a, b, y1), F.P(-a, b, y1)], 0x4a413d, (0, 0, 1)); k.bar('concrete', F.P(-a - 0.9, 0, y0), F.P(-a - 0.9, 0, y1 - 1.0), 0.35, 4.4, 0xb9b29f, skip='a')
+    finish(S, k, f)
+
+
 plant(); greyhall(); brickhall(); tanks(); kitframe(1281.0, 8318.0, -28)
 for i in range(3): x, z = 1296 + i * 5.5, 8326 + i * 3.0; flag(S, f, x, z, M.ground(x, z), 10.5, (0xf2f2f0, 0xe9d36a, 0xf2f2f0)[i], (0x3b5c93, None, 0x3b5c93)[i], 0.5 + i * 0.15)
 things.hanasaari(S, k, f)
 finish(S, k, f)
+switchhouse()

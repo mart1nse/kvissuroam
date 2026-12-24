@@ -1,6 +1,6 @@
 // The small pictures of the map spots (Tallinn's src/world/tln/spots.js, Tartu's src/world/spots.js, Pärnu's
 // src/world/prn/spots.js): public/spots/<id>.webp, 384x216.
-//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla] [q=fin=1] [port=5173]
+//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla|helsinki] [q=fin=1] [port=5173]
 // Needs the vite dev server on :5173, Playwright and Python with Pillow (for the webp). Each spot: the car put
 // there, its picture taken from just above and behind it (or from the camera below), with the HUD hidden.
 import { createRequire } from 'module';
@@ -9,7 +9,7 @@ import { mkdirSync } from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = Object.fromEntries(process.argv.slice(2).filter((a) => a.includes('=')).map((a) => a.split('=')));
 const only = process.argv.slice(2).find((a) => !a.includes('='))?.split(',');
-const tartu = arg.city === 'tartu', parnu = arg.city === 'parnu', rapla = arg.city === 'rapla';
+const tartu = arg.city === 'tartu', parnu = arg.city === 'parnu', rapla = arg.city === 'rapla', helsinki = arg.city === 'helsinki';
 const out = new URL('../public/spots/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 // a camera of its own: eye and look as [x, height over the car, z]
@@ -38,12 +38,14 @@ const CAM = {
   // the church's twin spires from the stone bridge; the station over its flower bed; the octagon; the steam engine
   raplakirik: { eye: [-2772, 8, 1812], look: [-2742, 20, 1752], fov: 64 },
   raplajaam: { eye: [-584, 5, 3354], look: [-548, 3, 3320], fov: 60 },
+  // (city=helsinki q=fin=1) Vantaa's kart track: into the bends under the rock
+  vantaa: { eye: [50, 5, -8407.7], look: [87.5, 3, -8425.3], fov: 62 },
   raplaloko: { eye: [-2676, 2.6, 1505], look: [-2665, 1.6, 1494], fov: 52 },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : '&tln=1&city=tallinn'}${arg.q ? `&${process.argv.find((a) => a.startsWith('q=')).slice(2)}` : ''}&q=high`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : helsinki ? '&city=helsinki' : '&tln=1&city=tallinn'}${arg.q ? `&${process.argv.find((a) => a.startsWith('q=')).slice(2)}` : ''}&q=high`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, y, yaw }) => ({ id, x, z, y, yaw })));

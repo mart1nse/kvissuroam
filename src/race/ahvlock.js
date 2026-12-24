@@ -16,27 +16,30 @@ export const STADIUM = [[69, 357], [57, 357], [41, 351], [-12, 322], [-24, 314],
   [226, 289], [220, 304], [214, 314], [199, 319], [189, 329], [184, 332], [158, 339], [134, 339], [118, 346]];
 export const FULL = 10, FADE = 30;
 
-const inside = ringIndex(STADIUM), N = STADIUM.length, REACH = FULL + FADE;
-const E = new Float64Array(N * 4), BOX = [Infinity, Infinity, -Infinity, -Infinity];
-for (let i = 0; i < N; i++) {
-  const [x, z] = STADIUM[i], [x1, z1] = STADIUM[(i + 1) % N];
-  E[i * 4] = x; E[i * 4 + 1] = z; E[i * 4 + 2] = x1 - x; E[i * 4 + 3] = z1 - z;
-  BOX[0] = Math.min(BOX[0], x); BOX[1] = Math.min(BOX[1], z); BOX[2] = Math.max(BOX[2], x); BOX[3] = Math.max(BOX[3], z);
-}
-
-// How much of Rapla's lock there is at a spot: 1 in the stadium area and FULL metres round it, 0 from REACH metres out.
-export function stadiumShare(x, z) {
-  if (!(x > BOX[0] - REACH && z > BOX[1] - REACH && x < BOX[2] + REACH && z < BOX[3] + REACH)) return 0;
-  if (inside(x, z)) return 1;
-  let d2 = Infinity;
-  for (let o = 0; o < N * 4; o += 4) {
-    const ex = E[o + 2], ez = E[o + 3], px = x - E[o], pz = z - E[o + 1];
-    const t = Math.max(0, Math.min(1, (px * ex + pz * ez) / (ex * ex + ez * ez))), dx = px - ex * t, dz = pz - ez * t;
-    const q = dx * dx + dz * dz;
-    if (q < d2) d2 = q;
+// How much of the area's lock there is at a spot: 1 inside a closed outline and `full` metres round it, 0 from full + fade metres out.
+export function zoneShare(RING, full, fade) {
+  const inside = ringIndex(RING), N = RING.length, REACH = full + fade;
+  const E = new Float64Array(N * 4), BOX = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < N; i++) {
+    const [x, z] = RING[i], [x1, z1] = RING[(i + 1) % N];
+    E[i * 4] = x; E[i * 4 + 1] = z; E[i * 4 + 2] = x1 - x; E[i * 4 + 3] = z1 - z;
+    BOX[0] = Math.min(BOX[0], x); BOX[1] = Math.min(BOX[1], z); BOX[2] = Math.max(BOX[2], x); BOX[3] = Math.max(BOX[3], z);
   }
-  return Math.max(0, Math.min(1, (REACH - Math.sqrt(d2)) / FADE));
+
+  return (x, z) => {
+    if (!(x > BOX[0] - REACH && z > BOX[1] - REACH && x < BOX[2] + REACH && z < BOX[3] + REACH)) return 0;
+    if (inside(x, z)) return 1;
+    let d2 = Infinity;
+    for (let o = 0; o < N * 4; o += 4) {
+      const ex = E[o + 2], ez = E[o + 3], px = x - E[o], pz = z - E[o + 1];
+      const t = Math.max(0, Math.min(1, (px * ex + pz * ez) / (ex * ex + ez * ez))), dx = px - ex * t, dz = pz - ez * t;
+      const q = dx * dx + dz * dz;
+      if (q < d2) d2 = q;
+    }
+    return Math.max(0, Math.min(1, (REACH - Math.sqrt(d2)) / fade));
+  };
 }
+export const stadiumShare = zoneShare(STADIUM, FULL, FADE);
 
 // The town's lock (degrees, every car alike) and the area's (Rapla's: every car, a rear-drive one, a powerful rear-drive one)
 // put into the world for the car at x, z, and how fast the wheels turn against a slide there on keys, buttons and a pad (rate,
@@ -45,9 +48,10 @@ export function stadiumShare(x, z) {
 // powerful car goes out at 65: at the speeds of this layout the angle got away before the wheels were there, whatever the lock.
 // Martin, 23 Dec 2026: "simulate the locks and steering speed with keyboard on off nature": the figures in tools/fin/README.md.
 // Out of the area all three locks are the town's and the speed is the game's own, so the physics work out what they do without any of it.
-export function stadiumLock(world, town, area, rate) {
+// (share: another area's, Vantaa's kart track: src/race/vantaalap.js kartShare)
+export function stadiumLock(world, town, area, rate, share = stadiumShare) {
   return (x, z) => {
-    const k = stadiumShare(x, z);
+    const k = share(x, z);
     if (rate !== null) world.oppRate = rate * k * Math.PI / 180;
     world.oppLock = (town + (area.all - town) * k) * Math.PI / 180;
     world.oppLockRwd = (town + (area.rwd - town) * k) * Math.PI / 180;

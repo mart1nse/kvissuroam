@@ -57,9 +57,9 @@ const RAD = Math.PI / 180;
 export const DRIFT_TOP = 20;                                        // the board's lines (worker/index.js driftTop)
 export const DRIFT_LEAST = 100;                                     // a lap under this is not sent for the board
 
-// LAP: the lap's json (pts, hw, length)
+// LAP: the lap's json (pts, hw, length); limits(), another track's than KART's (vantaalap.js)
 export function driftScorer(LAP) {
-  const limits = raplaLimits(LAP);
+  const limits = LAP.limits ? LAP.limits() : raplaLimits(LAP);
   let lhint = -1;
   const P = LAP.pts, N = P.length;
   const S = new Float64Array(N + 1);

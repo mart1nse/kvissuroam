@@ -9,6 +9,7 @@ import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { bakedCopies, bakedModels, bakeMat } from '../tln/bake.js';
 import { bytes3, cardOnly } from '../cardonly.js';
+import { createYards, YARDS } from './yards.js';
 
 const CELL = 160, STEP = 4, GAUGE = 0.76, HALF = 1.8;         // (a rail's middle and a bed's edge from the track's middle)
 const HEAD = 0.17, WIRE = 5.6, HUNG = 7.05;                   // (a rail's top, the contact wire and the one that carries it over the ground)
@@ -18,6 +19,7 @@ const WAGONS = ['cistern', 'hopper', 'gondola', 'endcar', 'middlecar'], LONG = [
 export function createRails(scene, world, { phone = false, shadows = true } = {}) {
   const NEAR = phone ? 210 : 340, FAR = NEAR + 120;
   let R = null, asked = false, tex = null, models = null, last = '', _bed = null, _wire = null;
+  const yards = YARDS ? createYards(scene, world, { phone, shadows }) : null;          // (what is parked on the big yards south of the town)
   const cells = new Map();                                       // 'i_j' -> { runs, masts, wires, wagons, bars, group, built }
   const cell = (x, z) => {
     const k = `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
@@ -82,7 +84,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
   return {
     // (every frame: a car somewhere else costs one comparison, one here a look at its square's neighbours when it goes into another 20 m)
     update(car) {
-      if (!car || car.x < 10900) { if (last && R) { for (const c of cells.values()) if (c.group) drop(c); last = ''; } return; }
+      if (!car || car.x < 10900) { if (last && R) { if (yards && car) yards.update(car); for (const c of cells.values()) if (c.group) drop(c); last = ''; } return; }
+      if (yards) yards.update(car);
       if (!asked) { asked = true; jobs.add(function* () { yield* load(); }, 'tapa rails'); }
       if (!tex) return;
       const here = Math.floor(car.x / 20) * 4096 + Math.floor(car.z / 20);
@@ -104,7 +107,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
       }
     },
     missing: false,
-    info: () => ({ cells: cells.size, built: [...cells.values()].filter((c) => c.group).length }),
+    info: () => ({ cells: cells.size, built: [...cells.values()].filter((c) => c.group).length, yards: yards && yards.info() }),
   };
 
   function* build(c) {

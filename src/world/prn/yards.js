@@ -93,7 +93,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
       if (s && (cellOf(m[0], laid.x0) !== s.sx || cellOf(m[1], laid.z0) !== s.sz)) continue;
       let r = 0;
       for (const p of k) r = Math.max(r, Math.hypot(p[0] - m[0], p[1] - m[1]));
-      l.push({ x: m[0], z: m[1], r: r + 0.5, q: k, kind: L.kind, col: KINDS[L.kind][2][L.x] ?? 0x8a8078, seed, first: a === 0, last: b === q.length - 1, items: null });
+      l.push({ x: m[0], z: m[1], r: r + 0.5, q: k, kind: L.kind, col: KINDS[L.kind][2][L.x] ?? 0x8a8078, seed, first: a === 0, last: b === q.length - 1, sure: !!L.sure, items: null });
     }
   }
   // a map square's pieces of lines, laid out in the work queue (null till then): those whose middle stands in it, where a line is
@@ -135,10 +135,11 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     for (const p of q) mid += p[2] / q.length;
     // where the ground is paved on both sides there is no panel: a road goes through, or a drive with its gate standing open. In
     // Tallinn the line is the city map's, which crosses no street: a longer stretch is the fence between two yards, and stands
+    // (so does one set by hand on paving, `sure`: the nets round a ball court)
     const open = new Uint8Array(q.length);
     for (let k = 0, from = 0, run = 0; k < q.length; k++) {
       const a = q[k], b = q[k + 1], L = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01 : 0;
-      if (b && road((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / L, (b[1] - a[1]) / L)) { open[k] = 1; run += L; continue; }
+      if (b && !h.sure && road((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / L, (b[1] - a[1]) / L)) { open[k] = 1; run += L; continue; }
       if (TOWN.cityMap && !s.green?.whole && run > GATE) open.fill(0, from, k);
       from = k + 1; run = 0;
     }
@@ -153,7 +154,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     for (let k = h.first ? 0 : 1; k < q.length; k++) {
       if (!stand[k]) continue;
       const [x, z, , corner] = q[k], end = (k === 0 && h.first) || (k === q.length - 1 && h.last), a = q[Math.max(0, k - 1)], b = q[Math.min(q.length - 1, k + 1)], yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) + side;
-      const stone = foot === PILLAR ? end || corner : end && h.seed > 0.9, kind = stone ? PILLAR : foot === PILLAR ? STEEL : foot, tall = stand[k] / 50 + (stone ? 0.14 : wood ? (end ? 0.12 : 0.05) : 0.04);
+      const stone = foot === PILLAR ? end || corner : end && h.seed > 0.9 && !h.sure, kind = stone ? PILLAR : foot === PILLAR ? STEEL : foot, tall = stand[k] / 50 + (stone ? 0.14 : wood ? (end ? 0.12 : 0.05) : 0.04);
       out.push(kind, x, g[k] - (foot === PILLAR && !stone ? 0 : 0.02), z, yaw, 0, 1, tall, 1, h.col, 0);
     }
   }

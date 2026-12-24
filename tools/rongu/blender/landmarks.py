@@ -127,34 +127,32 @@ def slot(k, f, c, y0, y1, w, tcol, seed, deep=0.3, ny=3, nx=1, bars=0x5e4a48, tr
     return (c - w, c + w, y0, y1)
 
 
-RUST, PALE = 0x875448, 0xaba29e
+ROOF, PALE = 0x8b9ca9, 0xb4c1ca
 
 
-def sheets(k, pts, nx, ny, out, seed, share=0.24):
-    """An old sheet roof: red-brown rust with whole sheets still pale, in columns from the eaves up. pts: eave left, eave right, top right, top left."""
+def sheets(k, pts, nx, ny, out, seed):
+    """The church's roof as it is since it was laid anew (Martin's pictures of July 2026; red with rust before): zinc grey standing sheets, each
+    column its own touch, from the eaves up. pts: eave left, eave right, top right, top left."""
     A, B, C, D = pts
     P = lambda x, y: tuple((a + (b - a) * x) * (1 - y) + (d + (c - d) * x) * y for a, b, c, d in zip(A, B, C, D))
     for i in range(nx):
-        shift = rnd(seed, i, 's')
+        c_ = mix(ROOF, PALE, 0.1 + 0.5 * rnd(seed, i, 's'))
         for j in range(ny):
             a, b, c, d = i / nx, (i + 1) / nx, j / ny, (j + 1) / ny
             q = [P(a, c), P(b, c), P(b, d), P(a, d)]; q = [x for m, x in enumerate(q) if sum(abs(u - v) for u, v in zip(x, q[m - 1])) > 1e-4]
-            if len(q) < 3: continue
-            w = noise((seed, 'p'), i / 5.0, (j + shift) / 1.6) * 0.5 + rnd(seed, i, j) * 0.5
-            c_ = mix(RUST, 0x6e3c36, 0.7 * rnd(seed, i, j, 1)) if w < 1 - share - 0.14 else mix(RUST, PALE, 0.55 + 0.45 * rnd(seed, i, j, 2))
-            quad(k, 'wall', q, shade(c_, 0.94 + 0.12 * rnd(seed, i, j, 3)), out)
+            if len(q) >= 3: quad(k, 'wall', q, shade(c_, 0.97 + 0.06 * noise((seed, 'p'), i / 5.0, j / 1.6)), out)
 
 
 # ------------------------------------------------------------------ the church (1901, R. von Engelhardt; the tower's older foot): its front
 # looks west, 10.7 degrees off. y 0 at the front's ground, world 31.3; u to the south.
-OCHRE, CREAM, WORN, TRIM = 0xd0b48b, 0xdfcdab, 0xa98b69, 0xe6d8b6
+OCHRE, CREAM, WORN, TRIM = 0xc6aa90, 0xcdb49b, 0x9f836d, 0xdfcfb9
 ZINC, ZINCD, IRON, SHUT = 0xaeb9c4, 0x8f9ba8, 0x4a4346, 0xa5524a
 TC, TH, V0, V1 = -0.12, 3.02, 2.9, -2.8                             # the tower: its middle's u, half its width, its front and back
 N0, N1 = -6.7, 6.5                                                  # the nave's walls
 X0, X1, XV0, XV1 = -11.5, 11.0, -20.4, -33.4                         # the transept
 EAVE, RIDGE = 9.9, 16.43
 FLAT = [[(-40, 30, 0.2), (40, 30, 0.2), (40, -60, 0.45), (-40, -60, 0.45)]]
-tower, nave = Skin(OCHRE, WORN, 'kt'), Skin(CREAM, 0xc0a37c, 'kn', 0.8)
+tower, nave = Skin(OCHRE, WORN, 'kt'), Skin(CREAM, 0xb0947c, 'kn', 0.8)
 
 
 def tower_faces(h=TH, a=V0, b=V1): return [Face((TC - h, a), (TC + h, a)), Face((TC + h, a), (TC + h, b)), Face((TC + h, b), (TC - h, b)), Face((TC - h, b), (TC - h, a))]
@@ -175,7 +173,7 @@ def kr_front(k):
             o = (m - (a[0] + b[0]) / 2, 0, -max(0.0, (a[1] + b[1]) / 2 - sp))
             if abs(r0 - r1) < 1e-6: f.quad(k, 'wall', [(a[0], d0, a[1]), (b[0], d0, b[1]), (h[0], d1, h[1]), (e[0], d1, e[1])], shade(TRIM, 0.93), o)
             else: f.quad(k, 'wall', [(a[0], d0, a[1]), (b[0], d0, b[1]), (h[0], d1, h[1]), (e[0], d1, e[1])], TRIM, (o[0] * 0.2, 1, o[2] * 0.2))
-    r, g = 1.08, -0.72; PLANK, RAIL = 0xe7d3c2, 0xb9877b
+    r, g = 1.08, -0.72; PLANK, RAIL = 0xe5cdc0, 0xc4695b
     fan(k, f, [(m - r, 0.1), *arc(m, sp, r, 12), (m + r, 0.1)], g, shade(PLANK, 0.95), 'wall')
     for e in (-1, 1):
         for s in (0.05, 0.98): a, b = sorted((m + e * (s - 0.05), m + e * (s + 0.05))); bar_on(k, f, a, b, 0.12, sp + math.sqrt(max(0.0, r * r - s * s)) - 0.03, g, g + 0.05, RAIL)
@@ -293,10 +291,10 @@ def kr_wing(k, e):
     E = [(TC + TH, 2.35 + d), (8.0 + 0.2, 2.35 + d), (8.78 + d, 1.15 + 0.2), (8.78 + d, -1.1 - 0.2), (8.0 + 0.2, -2.3 - d), (TC + TH, -2.3 - d)]
     if e < 0: E = [(2 * TC - u, v) for u, v in E]
     ap, r0 = (TC + e * 6.75, 0.02, H), (TC + e * TH, 0.02, H)
-    sheets(k, [(*E[0], EAVE), (*E[1], EAVE), ap, r0], 9, 4, (0, 1, 0.8), ('kwr', e, 0), 0.5)
-    for i in range(1, 4): sheets(k, [(*E[i], EAVE), (*E[i + 1], EAVE), ap, ap], 4 if i == 2 else 3, 4, (E[i][0] + E[i + 1][0] - 2 * ap[0], E[i][1] + E[i + 1][1], 1.5), ('kwr', e, i), 0.12)
-    sheets(k, [(*E[4], EAVE), (*E[5], EAVE), r0, ap], 9, 4, (0, -1, 0.8), ('kwr', e, 4), 0.3)
-    for i in range(1, 5): pipe(k, [(*E[i], EAVE + 0.03), (ap[0], ap[1], H + 0.03)], 0.045, 5, shade(RUST, 0.9), 'wall')
+    sheets(k, [(*E[0], EAVE), (*E[1], EAVE), ap, r0], 9, 4, (0, 1, 0.8), ('kwr', e, 0))
+    for i in range(1, 4): sheets(k, [(*E[i], EAVE), (*E[i + 1], EAVE), ap, ap], 4 if i == 2 else 3, 4, (E[i][0] + E[i + 1][0] - 2 * ap[0], E[i][1] + E[i + 1][1], 1.5), ('kwr', e, i))
+    sheets(k, [(*E[4], EAVE), (*E[5], EAVE), r0, ap], 9, 4, (0, -1, 0.8), ('kwr', e, 4))
+    for i in range(1, 5): pipe(k, [(*E[i], EAVE + 0.03), (ap[0], ap[1], H + 0.03)], 0.045, 5, shade(ROOF, 0.9), 'wall')
     turned(k, [(0.16, H - 0.1), (0.13, H + 0.15), (0.05, H + 0.55), (0.02, H + 0.95)], 6, 0x7d3431, ap[0], ap[1], to='wall')
     # its rain pipe by the nave
     f = F[3]; s = way(f, f.len - 0.12); pipe(k, [f.at(s, 0.36, 9.75), f.at(s, 0.1, 9.3), f.at(s, 0.1, 0.4)], 0.055, 6, ZINCD, 'wall')
@@ -334,7 +332,7 @@ def kr_nave(k):
         pipe(k, [f.at(S_(-19.9), d, y) for d, y in ((0.4, EAVE - 0.05), (0.1, EAVE - 0.6), (0.1, 0.5))], 0.055, 6, ZINCD, 'wall')
     f = Face((N0 - 0.1, -1.95), (N1 + 0.1, -1.95)); top = lambda s: EAVE - 0.1 + (RIDGE - EAVE) * (1 - abs(s - f.len / 2) / (f.len / 2))
     for a, b in ((0, f.len / 2), (f.len / 2, f.len)): plaster(k, f, a, b, 8.6, RIDGE, nave, lo=top)
-    pipe(k, [(um, -1.9, RIDGE + 0.02), (um, XV0 - 3.2, RIDGE + 0.02)], 0.07, 5, shade(RUST, 1.05), 'wall')
+    pipe(k, [(um, -1.9, RIDGE + 0.02), (um, XV0 - 3.2, RIDGE + 0.02)], 0.07, 5, shade(ROOF, 1.05), 'wall')
 
 
 def kr_cross(k, e):
@@ -356,7 +354,7 @@ def kr_cross(k, e):
     foot(k, [g.at(0, 0, 0)[:2], g.at(L, 0, 0)[:2]])
     vm, w = (XV0 + XV1) / 2, (XV0 - XV1) / 2 + 0.46; a, b = e * 0.0, U - e * 0.3
     sheets(k, [(a, vm + w, EAVE), (b, vm + w, EAVE), (b, vm, RIDGE), (a, vm, RIDGE)], 20, 8, (0, 1, 1), ('kxr', e, 0)); sheets(k, [(b, vm - w, EAVE), (a, vm - w, EAVE), (a, vm, RIDGE), (b, vm, RIDGE)], 20, 8, (0, -1, 1), ('kxr', e, 1))
-    pipe(k, [(a, vm, RIDGE + 0.02), (b, vm, RIDGE + 0.02)], 0.07, 5, shade(RUST, 1.05), 'wall')
+    pipe(k, [(a, vm, RIDGE + 0.02), (b, vm, RIDGE + 0.02)], 0.07, 5, shade(ROOF, 1.05), 'wall')
 
 
 def kr_choir(k):
@@ -378,10 +376,10 @@ def kr_choir(k):
     d = 0.46; ap = (um, -36.3, RIDGE)
     E = [(c1 + d, XV1 + 7, 0), (c1 + d, v1 - 0.2), (um + 3.85 + 0.2, v2 - d), (um - 3.85 - 0.2, v2 - d), (c0 - d, v1 - 0.2), (c0 - d, XV1 + 7)]
     back = (um, XV1 + 7, RIDGE)
-    sheets(k, [(E[0][0], E[0][1], EAVE), (*E[1], EAVE), ap, back], 22, 8, (1, 0, 1), 'kcr0', 0.3)
-    for i in range(1, 4): sheets(k, [(*E[i], EAVE), (*E[i + 1], EAVE), ap, ap], 8, 8, (E[i][0] + E[i + 1][0] - 2 * um, E[i][1] + E[i + 1][1] - 2 * ap[1], 5), ('kcr', i), 0.4)
-    sheets(k, [(*E[4], EAVE), (E[5][0], E[5][1], EAVE), back, ap], 22, 8, (-1, 0, 1), 'kcr4', 0.3)
-    for i in range(1, 5): pipe(k, [(*E[i], EAVE + 0.03), (ap[0], ap[1], RIDGE + 0.03)], 0.05, 5, shade(RUST, 1.05), 'wall')
+    sheets(k, [(E[0][0], E[0][1], EAVE), (*E[1], EAVE), ap, back], 22, 8, (1, 0, 1), 'kcr0')
+    for i in range(1, 4): sheets(k, [(*E[i], EAVE), (*E[i + 1], EAVE), ap, ap], 8, 8, (E[i][0] + E[i + 1][0] - 2 * um, E[i][1] + E[i + 1][1] - 2 * ap[1], 5), ('kcr', i))
+    sheets(k, [(*E[4], EAVE), (E[5][0], E[5][1], EAVE), back, ap], 22, 8, (-1, 0, 1), 'kcr4')
+    for i in range(1, 5): pipe(k, [(*E[i], EAVE + 0.03), (ap[0], ap[1], RIDGE + 0.03)], 0.05, 5, shade(ROOF, 1.05), 'wall')
     turned(k, [(0.2, RIDGE - 0.1), (0.16, RIDGE + 0.3), (0.05, RIDGE + 0.7), (0.02, RIDGE + 1.15)], 6, 0x7d3431, um, -36.3, to='wall')
     for u, v, y0, y1 in ((-4.7, -38.3, 10.5, 13.3), (4.4, -38.6, 10.5, 13.0)):
         k.box('brick', u - 0.36, u + 0.36, v - 0.36, v + 0.36, y0, y1, 0x9a5e50); k.box('brick', u - 0.43, u + 0.43, v - 0.43, v + 0.43, y1 - 0.3, y1 - 0.12, 0x8d5649); k.box('wall', u - 0.2, u + 0.2, v - 0.2, v + 0.2, y1, y1 + 0.02, 0x2c2527)

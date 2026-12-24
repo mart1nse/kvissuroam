@@ -8,7 +8,7 @@ lawns and fields beside them), the laps' areas and the map spots keep their own 
 
   python3 tools/race/driven-mask.py            fetch the live stats and bake all three cities
   python3 tools/race/driven-mask.py FILE.json  bake from a saved /api/stats?days=all answer
-  python3 tools/race/driven-mask.py hameenlinna  the hidden fifth city: its whole map, no heat map
+  python3 tools/race/driven-mask.py hameenlinna | helsinki   the hidden cities: their whole map, no heat map
 
 Writes <city data>/driven.png (R: how much litter, G: how wild: no bare earth, molehills or flowers towards the town
 centre, where the grass is a kept lawn) and driven.json (its frame). Two pixels a square (125 m), a few KB. Run it again
@@ -36,6 +36,8 @@ SPOTS = {
     'parnu': [(2726.5, 3051), (2729.5, 1796)],
 }
 SPOT_R = (350.0, 550.0)
+# (data dir, town centre, centre's lawn radius, wild from)
+WHOLE = {'hameenlinna': ('public/data/hml', (2560.0, 930.0), 900.0, 2200.0), 'helsinki': ('public/data/hel', (100.0, 9900.0), 2600.0, 5200.0)}
 
 
 def smooth(a, b, x):
@@ -109,12 +111,12 @@ def whole(data, centre, r0, r1):
     Image.fromarray(img).save(os.path.join(ROOT, data, 'driven.png'))
     json.dump({'x0': c0 * HEAT, 'z0': r0c * HEAT, 'w': W * HEAT / PX, 'h': H * HEAT / PX, 'n': [W, H], 'squares': 0},
               open(os.path.join(ROOT, data, 'driven.json'), 'w'))
-    print(f'hameenlinna: whole map, {W} x {H} px')
+    print(f'{data}: whole map, {W} x {H} px')
 
 
 def main():
-    if sys.argv[1:] == ['hameenlinna']:
-        return whole('public/data/hml', (2560.0, 930.0), 900.0, 2200.0)
+    if sys.argv[1:] and sys.argv[1] in WHOLE:
+        return whole(*WHOLE[sys.argv[1]])
     if len(sys.argv) > 1:
         stats = json.load(open(sys.argv[1]))
     else:

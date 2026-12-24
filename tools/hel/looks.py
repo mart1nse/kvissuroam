@@ -49,8 +49,16 @@ def of(name, r):
     return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
 
 
-def kind(q, e, A, flat, r):
-    """The kind of a house: q its register's row, e its eaves over the ground, A its ground, r(name) its own lots."""
+def bare(q, seen, r):
+    """Whether the wall of an old house in the register's "brick" is bare brick: the register says so of the plastered tenements too, so the
+    street photograph decides where one shows the wall, and without one it is a house in seven."""
+    if seen and 45 < max(seen) and min(seen) < 240:
+        return seen[0] > 1.22 * seen[1] and seen[0] > 1.3 * seen[2]
+    return r('b') < 0.14
+
+
+def kind(q, e, A, flat, r, seen=None):
+    """The kind of a house: q its register's row, e its eaves over the ground, A its ground, r(name) its own lots, seen its wall's colour on a street photograph."""
     u, y, m = q['use'], q['year'], q['mat']
     if u in OUTSIDE:
         return 'hall' if A > 260 or e > 6 else 'shed'
@@ -66,9 +74,9 @@ def kind(q, e, A, flat, r):
         return 'cottage' if y < 1990 or r('mw') < 0.7 else 'modernwood'
     if u == 112 or u in FLATS:
         if y and y < 1918:
-            return 'redbrick' if m == BRICK and r('b') < 0.5 else 'timber' if m == WOOD and e < 8.5 else 'classic'
+            return 'redbrick' if m == BRICK and bare(q, seen, r) else 'timber' if m == WOOD and e < 8.5 else 'classic'
         if y and y < 1946:
-            return 'timber' if m == WOOD and e < 8.5 else 'redbrick' if m == BRICK and r('b') < 0.4 else 'classic' if y < 1930 and e > 12 and r('c') < 0.5 else 'block'
+            return 'timber' if m == WOOD and e < 8.5 else 'redbrick' if m == BRICK and bare(q, seen, r) else 'classic' if y < 1930 and e > 12 and r('c') < 0.5 else 'block'
         if y and y < 1963:
             return 'silicate' if m == BRICK and r('b') < 0.55 else 'redbrick' if m == BRICK else 'cottage' if m == WOOD and e < 5 else 'block'
         if y and y < 1983 or not y:
@@ -81,17 +89,17 @@ def kind(q, e, A, flat, r):
             return 'redbrick'
         return 'office' if u in (512,) and y > 1990 else 'hall'
     if u == 730:
-        return 'redbrick' if m == BRICK else 'classic' if y and y < 1930 else 'modern'
+        return 'redbrick' if m == BRICK and (not y or y >= 1930 or bare(q, seen, r)) else 'classic' if y and y < 1930 else 'modern'
     if u == 400 or 310 <= u < 400 or u in (590,):
         if y and y < 1932:
-            return 'redbrick' if m == BRICK and r('b') < 0.6 else 'classic'
+            return 'redbrick' if m == BRICK and bare(q, seen, r) else 'classic'
         if y and y < 1960:
-            return 'redbrick' if m == BRICK and r('b') < 0.5 else 'block'
+            return 'redbrick' if m == BRICK and bare(q, seen, r) else 'block'
         if u != 400 and e < 7.5 and A > 600:
             return 'hall' if r('h') < 0.5 else 'modern'
         return 'office' if m in (GLASS, METAL) or r('o') < 0.6 and e > 7 else 'redbrick' if m == BRICK else 'modern'
     if y and y < 1932:
-        return 'redbrick' if m == BRICK else 'timber' if m == WOOD and e < 9 else 'classic'
+        return 'redbrick' if m == BRICK and bare(q, seen, r) else 'timber' if m == WOOD and e < 9 else 'classic'
     if y and y < 1963:
         return 'redbrick' if m == BRICK else 'block' if e > 6 else 'plaster'
     if m == BRICK:

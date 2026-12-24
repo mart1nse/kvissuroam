@@ -4,7 +4,8 @@
 //  - the ground under the lap is the measured one: every station's height within 12 cm of the scan's fit, and the car set
 //    down in the most tilted bend leans by that bend's tilt;
 //  - the crossing: the upper road's car stands on the deck 4.6 m over the lower road's car at the same spot of the map,
-//    and a car on the lower road is stopped by the abutment and not by anything up on the deck;
+//    and a car on the lower road is stopped by the rail and not by anything up on the deck; the ground beside it is bare earth
+//    a car can stand on, up to where its roof meets the girder;
 //  - what each wheel feels on the wooded lap: tarmac between the edges, none from 0.2 m past an edge out to 3 m;
 //  - a robot's two laps in the 190E through the lap's own clock: both timed, both checkpoints, the car never over 2 m
 //    past the tarmac (it is no tidy driver), never stopped, over the bridge and under it each lap; and how long the game's own code took a step;
@@ -115,10 +116,26 @@ const g = await p.evaluate(({ P, HW, S }) => {
   const stand = (i) => { const q = P[i], n = P[(i + 1) % N]; __game.place({ x: q[0], z: q[1], yaw: Math.atan2(n[0] - q[0], -(n[1] - q[1])), y: S.y[i] + 0.5 }); __game.car.y = S.y[i] + 0.6; __game.sim(1.5, {}); return __game.car.y; };
   const yu = stand(S.upper), yl = stand(S.lower);
   o.cross = { apart: +Math.hypot(U[0] - L[0], U[1] - L[1]).toFixed(2), upper: +yu.toFixed(2), lower: +yl.toFixed(2), wantU: S.y[S.upper], wantL: S.y[S.lower] };
-  // the lower road's car driven at the abutment: 6 m before the deck, steered hard to the left wall
+  // the lower road's car driven at the rail under the bridge: 6 m before the crossing, steered hard to the left
   { const i = S.lower - 4, q = P[i], n = P[(i + 1) % N]; __game.place({ x: q[0], z: q[1], yaw: Math.atan2(n[0] - q[0], -(n[1] - q[1])) }); __game.car.y = S.y[i] + 0.4;
     let most = 0; for (let k = 0; k < 240; k++) { __game.sim(1 / 60, { up: 0.5, steer: -0.6 }); const car = __game.car; let d = 1e9, j = i; for (let m = i - 10; m < i + 30; m++) { const e = Math.hypot(car.x - P[m][0], car.z - P[m][1]); if (e < d) { d = e; j = m; } } most = Math.max(most, d - HW[j]); }
     o.wall = { past: +most.toFixed(2), y: +(__game.car.y - S.y[i]).toFixed(2) }; }
+  // the open ground under it (Martin, 24 Dec 2026: "open the land up on both sides under the bridge"): the deck and the lower road
+  // are tarmac to a wheel and the earth between is not; a car on that earth, driven up the slope, stops with its roof under the
+  // girder and is never lifted onto the deck
+  { const D = w.decks.find((d) => d.name === 'Ahvenisto'), A = D.pts[0], B = D.pts[D.pts.length - 1], l = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], near = (x, z, a, b) => { let d = 1e9; for (let i = a; i < b; i++) d = Math.min(d, Math.hypot(P[i][0] - x, P[i][1] - z) - HW[i]); return d; };
+    const surf = { deck: new Set(), road: new Set(), earth: new Set() };
+    for (const q of D.pts.slice(1, -1)) for (const c of [-4, -2, 0, 2, 4]) {
+      const x = q[0] - u[1] * c, z = q[1] + u[0] * c, y = w.heightAt(x, z), top = w.floorAt(x, z, 9), d = near(x, z, S.lower - 20, S.lower + 20);
+      surf.deck.add(w.surfaceAt(x, z, top + 0.1)); if (d < -0.3) surf.road.add(w.surfaceAt(x, z, y + 0.1)); else if (d > 0.5 && top - y > 1.6) surf.earth.add(w.surfaceAt(x, z, y + 0.1));
+    }
+    o.under = { surf: Object.fromEntries(Object.entries(surf).map(([k, v]) => [k, [...v]])), roof: [] };
+    for (const [s, m] of [[-1, 11.5], [1, l - 7]]) for (const c of [-3, 0, 3]) {
+      const x = A[0] + u[0] * m - u[1] * c, z = A[1] + u[1] * m + u[0] * c;
+      __game.place({ x, z, yaw: Math.atan2(u[0] * s, -u[1] * s) }); __game.car.y = w.heightAt(x, z) + 0.1;
+      let least = 9; for (let k = 0; k < 240; k++) { __game.sim(1 / 60, { up: 0.6 }); const car = __game.car, a = (car.x - A[0]) * u[0] + (car.z - A[1]) * u[1], b = (car.z - A[1]) * u[0] - (car.x - A[0]) * u[1]; if (a > 0 && a < l && Math.abs(b) < 5) least = Math.min(least, w.floorAt(car.x, car.z, 9) - car.y); }
+      o.under.roof.push(+least.toFixed(2));
+    } }
   // the access road's tunnel under the first hairpin's entry: a car driven west along it from the east mouth comes out
   // into the paddock at the road's level (nothing stops it under the deck), and the lap's car on the deck stays up there
   { const t = (w.vectors.decks || []).find((d) => d.n === 'Ahvenisto tunnel'), U = t.under;
@@ -161,7 +178,8 @@ check('every station\'s ground within 12 cm of the measured height', g.height.wo
 check('the car leans by the bend\'s measured tilt', Math.abs(g.tilt.roll - g.tilt.want) < 0.8, `station ${g.tilt.i}: ${g.tilt.want} degrees measured, the car ${g.tilt.roll}`);
 check('at the crossing the upper road\'s car is on the deck, the lower road\'s under it', g.cross.apart < 3 && Math.abs(g.cross.upper - g.cross.wantU) < 0.5 && Math.abs(g.cross.lower - g.cross.wantL) < 0.5 && g.cross.upper - g.cross.lower > 4, JSON.stringify(g.cross));
 check('the access road goes through the tunnel at its floor, and the lap\'s car stays on the deck over it', g.tunnel.through && Math.abs(g.tunnel.low - g.tunnel.floor) < 0.8 && Math.abs(g.tunnel.deck - g.tunnel.deckWant) < 0.5, JSON.stringify(g.tunnel));
-check('the abutment stops a car on the lower road', g.wall.past < 2.4 && g.wall.y < 1, JSON.stringify(g.wall));
+check('under the bridge: tarmac on the deck and the road, bare earth between, a car up the slope keeps its roof under the girder', String(g.under.surf.deck) === '1' && String(g.under.surf.road) === '1' && !g.under.surf.earth.includes(1) && g.under.roof.every((v) => v > 2.35 && v < 6), JSON.stringify(g.under));
+check('the rail under the bridge stops a car on the lower road', g.wall.past < 2.4 && g.wall.y < 1, JSON.stringify(g.wall));
 check('wooded lap: tarmac between the edges, none from 0.2 to 3 m past them (a kerb\'s far side past one)', g.edge.inBad === 0 && g.edge.outBad === 0, JSON.stringify(g.edge));
 
 // ---- the robot's laps

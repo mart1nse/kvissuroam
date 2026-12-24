@@ -111,6 +111,9 @@ export function createRoadPainter(world, size) {
       L.push([P[i][0] - (dz / l) * hw, P[i][1] + (dx / l) * hw]);
       R.push([P[i][0] + (dz / l) * hw, P[i][1] - (dx / l) * hw]);
     }
+    // (ends: metres at each end that stand on the slope behind an abutment. The road's paint goes on under them, or its edge's
+    // spilt sand and grass lay in a pale band across the tarmac where the deck begins: src/world/hml/ahvenisto.js)
+    if (d.ends) for (const Q of [L, R]) for (const [i, j] of [[0, 1], [Q.length - 1, Q.length - 2]]) { const l = Math.hypot(Q[j][0] - Q[i][0], Q[j][1] - Q[i][1]) || 1, f = d.ends / l; Q[i] = [Q[i][0] + (Q[j][0] - Q[i][0]) * f, Q[i][1] + (Q[j][1] - Q[i][1]) * f]; }
     const outer = [...L, ...R.reverse()];
     const bx = box(outer);
     add('spans', { outer, bx }, ...bx);
@@ -266,6 +269,8 @@ export function createRoadPainter(world, size) {
         ctx.stroke();
         if (due(ctx)) yield;
       }
+      // (and a road below that is an area, not a line: Ahvenisto's lap under its own bridge, tools/fin/ahvenisto-bridge.py)
+      for (const a of e.areas) if (a.under) { ring(ctx, a); ctx.fillStyle = '#f00'; ctx.fill('evenodd'); }
       ctx.restore();
     }
     // gravel and dirt: the larger value where two meet ('lighten' keeps R and G as they are)

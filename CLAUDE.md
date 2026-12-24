@@ -1885,7 +1885,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close
   a relief of its own (`src/world/earthrelief.js`; a picture there is read only where its dots are about a pixel, never drawn out over metres near the car); the rails stand where the recordings
   have one; everything else is a line in the lists of `src/world/hml/seen.js` by metres along the lap. A recording is for looking at only:
-  no frame of it in the repository or the build.
+  no frame of it in the repository or the build. The lap's bridge stands on the scans' own ground (`tools/fin/ahvenisto-bridge.py`, then `life.py`'s
+  bake); what is put beside one road there asks `clear` (`seen.js`), or it lands on the other (24 Dec 2026: "some tires under the bridge").
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
   every city with the recipe houses, the Blender parts and the bushes:
   - A square's houses (`src/world/tartu/houses.js`, Hämeenlinna's `hml/houses.js`) are one shape seen from afar and 160 m cells of the

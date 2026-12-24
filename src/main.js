@@ -2434,7 +2434,7 @@ async function boot() {
   world = await loadWorldData((p) => { barTo(p * 55, p < 1 ? p * 55 + 14 : 70, p < 1 ? 5 : 4); });
   forged.world = world;
   // (Tallinn's shelters: their file, while the rest is set up; and the pieces Blender made for Tartu's hand-made places)
-  const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile(), TOOME_PREVIEW && rowsFile(isTouch), TOOME_PREVIEW && askWallGrain(), kerbPictures()]);
+  const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile(), TOOME_PREVIEW && rowsFile(isTouch), TOWN_PREVIEW && askWallGrain(), kerbPictures()]);
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
   const walksReady = HML ? walksFile() : RPL_PREVIEW ? walksFile(`${DATA}${TOWN_DIR}/walks.bin`) : TOWN_PREVIEW && !BORN_NEW && (!TALLINN || ATTACHED) ? walksList(`${DATA}${TOWN_DIR}/walks/`) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's, a map square at a time, and Rapla's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js, but for Tapa's at the end of its road)

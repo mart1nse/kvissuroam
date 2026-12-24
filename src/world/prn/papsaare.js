@@ -319,6 +319,8 @@ export function createPapsaare(scene, world, { shadows = true, busy = () => fals
     ...noiseSolids,
   ]);
 
+  // (the shared ground pictures painted now, behind the loading bar: on the road the first of them held a phone for 32 ms, 24 Dec 2026)
+  jobs.add(groundTexturesSteps, 'ground pictures');
   let built = false, done = false;
   const decalPos = [], decalUv = [], decalNor = [], decalIdx = [];
   // a sign face from a to b (the viewer sees a on the left), y0..y1, the picture's rectangle R

@@ -1550,7 +1550,6 @@ const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera,
   // (a computer's first visit starts where a graphics chip like its own can hold 60 a second: src/chips.js)
   first: CHIP ? (levels) => firstRung(CHIP, levels, innerWidth * innerHeight / 1e6) : null, plain: !!PLAIN_WHY, careful: !!CHIP,
 });
-if (CHIP) console.info(`Graphics chip of the ${CHIP} kind: ${gpu.renderer}${gfx.fresh ? `, first visit starts at level ${gfx.level + 1} of ${gfx.levels.length}` : ''}`);
 // Effects follow the graphics level too: once auto has had to go below full sharpness the tyre and
 // soot smoke is thinned out, and on the bottom rungs the engine sound loses its echoes and reverb,
 // only the nearest other car is heard and other cars smoke only close by.
@@ -1618,12 +1617,18 @@ const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1;
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
   : navigator.webdriver ? '' : weakDesktop(chipGpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;
-// (the ground's program made in its light form for the visit: a small graphics chip, or a computer that starts it light; HIGH picked by hand has all of it)
-lightGround(params.get('lightground') === '1' || (params.get('lightground') !== '0' && !isTouch && gfx.mode !== 'high' && (CHIP === 'old' || CHIP === 'office' || !!liteWhy || !!xlow)));
-// (and its pictures read along a slant fewer times: 2 at most on an old chip, 4 on an office one, of the 8 the ground and the house fronts ask for. Weighed on the
-// software card, 24 Dec 2026: 4 to 7 % of a frame on the lowest level, 1 to 3 % on MEDIUM, and side by side not told from 8. ?aniso=N another most, 16 as they ask)
-const ANISO = +params.get('aniso') || (isTouch || gfx.mode === 'high' ? 16 : CHIP === 'old' ? 2 : CHIP === 'office' ? 4 : 16);
-if (ANISO < 16) { const caps = renderer.capabilities, most = caps.getMaxAnisotropy(); caps.getMaxAnisotropy = () => Math.min(ANISO, most); }
+// What a small graphics chip reads less of, for the visit (src/chips.js says which kind it is).
+function forSmallChip() {
+  if (CHIP) console.info(`Graphics chip of the ${CHIP} kind: ${gpu.renderer}${gfx.fresh ? `, first visit starts at level ${gfx.level + 1} of ${gfx.levels.length}` : ''}`);
+  const high = gfx.mode === 'high', ground = params.get('lightground');
+  // the ground's program in its light form: for a small chip, or a computer that starts it light; HIGH picked by hand has all of it
+  lightGround(ground === '1' || (ground !== '0' && !isTouch && !high && (CHIP === 'old' || CHIP === 'office' || !!liteWhy || !!xlow)));
+  // and its pictures read along a slant fewer times: 2 at most on an old chip, 4 on an office one, of the 8 the ground and the house fronts ask for. Weighed on the
+  // software card, 24 Dec 2026: 4 to 7 % of a frame on the lowest level, 1 to 3 % on MEDIUM, and side by side not told from 8. ?aniso=N another most, 16 as they ask
+  const ANISO = +params.get('aniso') || (isTouch || high ? 16 : CHIP === 'old' ? 2 : CHIP === 'office' ? 4 : 16);
+  if (ANISO < 16) { const caps = renderer.capabilities, most = caps.getMaxAnisotropy(); caps.getMaxAnisotropy = () => Math.min(ANISO, most); }
+}
+forSmallChip();
 // light mode paints the hand-built house fronts, shop signs and walls with fewer pixels per metre
 // (0.6 each way: a third of the memory). ?paint=1 keeps them full; ?paint=0.5 tries another scale.
 // The extra low setup paints them at 0.45: its picture is drawn at half sharpness, where the difference is

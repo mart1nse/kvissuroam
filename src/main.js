@@ -223,7 +223,7 @@ const {
 const {
   createHmlTown, createKerbWalks, createHouseParts, ahvenistoWorld, ahvenistoSpots, createAhvenisto, stadiumLock,
 } = parts.hameenlinna;
-const { helsinkiWorld, helsinkiSpots, createMarks, createQuays, createThunder, createMetro, createHelRails, createHelStations, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock } = parts.helsinki;
+const { helsinkiWorld, helsinkiSpots, createMarks, createQuays, createThunder, bindThunderAds, createMetro, createHelRails, createHelStations, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock } = parts.helsinki;
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js,
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js)
 const RX_RULES = RAPLA ? SM_RULES : TAPA ? parts.tapa.TAPA_RX : VANTAA ? VANTAA_RX : AUDRU_RX;
@@ -526,13 +526,30 @@ warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sen
 // 530d's and the Passat's most, a mirror 0.18 m past the width; what stood out of the box was taken for the road's)
 const moveLo = Array.from({ length: 4 }, () => new THREE.Vector3()), moveHi = Array.from({ length: 4 }, () => new THREE.Vector3());
 const BOX_W = 0.25, BOX_L = 0.45, boxTop = (hl) => (hl > 4 ? 3.6 : 2.1);
+// (and the road under each of them, in five figures: a point of it and its slopes, from the ground under the car's four
+// corners. The boxes lean with their cars and hold a strip of the road then; what lies on that plane is the road's)
+const moveRoad = Array.from({ length: 4 }, () => new Float64Array(5));
+function roadUnder(out, g, hw, hl) {
+  const e = g.matrixWorld.elements, p = g.position, x = p.x, y = p.y, z = p.z, h = Math.sqrt(e[8] * e[8] + e[10] * e[10]) || 1;
+  const s = (e[8] / h) * hl * 0.8, c = (e[10] / h) * hl * 0.8, t = (e[10] / h) * hw, u = (-e[8] / h) * hw;      // (along the car, and across it)
+  const a = world.groundAt(x + s + t, z + c + u, y), b = world.groundAt(x + s - t, z + c - u, y);
+  const d = world.groundAt(x - s + t, z - c + u, y), f = world.groundAt(x - s - t, z - c - u, y);
+  const m = (a + b + d + f) / 4, along = (a + b - d - f) / (4 * (s * s + c * c)), across = (a + d - b - f) / (4 * (t * t + u * u));
+  out[0] = x; out[1] = Number.isFinite(m) ? m : -1e4; out[2] = z;
+  out[3] = Number.isFinite(m) ? along * s + across * t : 0; out[4] = Number.isFinite(m) ? along * c + across * u : 0;
+}
 const moverCars = [], goMats = Array.from({ length: 7 }, () => new THREE.Matrix4());
 function moversPut() {
   const small = temporal.corner;
   temporal.clear(); small?.clear();
   temporal.ground = camera.position.y - (world ? world.groundAt(camera.position.x, camera.position.z, camera.position.y) : 0);
   let n = 0;
-  const put = (g, hw, hl) => { if (n < 4 && g?.visible) { moveLo[n].set(-hw - BOX_W, 0.04, -hl - BOX_L); moveHi[n].set(hw + BOX_W, boxTop(hl), hl + BOX_L); temporal.mover(g, moveLo[n], moveHi[n]); n++; } };
+  const put = (g, hw, hl) => {
+    if (n >= 4 || !g?.visible || !world) return;
+    moveLo[n].set(-hw - BOX_W, -0.35, -hl - BOX_L); moveHi[n].set(hw + BOX_W, boxTop(hl), hl + BOX_L);
+    roadUnder(moveRoad[n], g, hw, hl);
+    temporal.mover(g, moveLo[n], moveHi[n], moveRoad[n]); n++;
+  };
   if (model && car) { put(model.group, car.halfWid, car.halfLen); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L); }
   if (!mp) return;
   moverCars.length = 0;
@@ -698,7 +715,7 @@ const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays
 // (the new look's sky, src/sky/: real clouds at their real heights, in the cities that have it: NEW_SKY in src/city.js; ?newsky=0 without)
 const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || createSky;
 const sky = skyLast(makeSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
-const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(params) }) : null;
+const newSky = makeSky !== createSky ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(params, parts[CITY].SKY_FIRST) }) : null;
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
@@ -1813,7 +1830,7 @@ function skyEnvAgain() {
   if (reflect) reflect.skyFrom(next); else scene.environment = DAMP.env.value = next;
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
-if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
+if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -2702,6 +2719,8 @@ async function boot() {
   vantaa = VANTAA ? createVantaa(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;       // Vantaa's kart track: its kerbs, tyre walls, rock wall, paddock (src/world/hel/vantaa.js)
   hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;
   thunder = HEL ? createThunder(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;          // Helsinki Thunder's walls, boards and stands (src/world/hel/thunder.js)
+  // its Anderson's boards open the taproom's page, counted as their own (src/world/hel/thunderads.js, 'ht')
+  if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
   helMetro = HEL ? createMetro(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;             // the metro's viaduct and station over it (src/world/hel/metro.js)
   helRails = HEL_PREVIEW && params.get('rails') !== '0' ? createHelRails(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the railway, the trams' tracks and all their wires (src/world/hel/rails.js)
   helStations = helRails && createHelStations(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow });      // the platforms, the trains at them, the trams at their stops (src/world/hel/stations.js)

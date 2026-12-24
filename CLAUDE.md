@@ -1131,8 +1131,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   wants its texels drawn out to metres: `vWxz * 0.0002`, not `* 0.03`). No picture, no new program.
   The mended patches lie along the street or straight across it since 24 Dec 2026 (Martin, with a picture of patches that lay
   across a road and joined into zigzags: "regarding such squarey patches in tarmac"; `mend` in `src/world/terrain.js`; `?mends=0`):
-  one at most in a square of 10 m, faint. A street's way is in the tone picture (`MENDS` in `src/world/roadtex.js`: 96 steps in the
-  blue as 1 to 24 and the red's last two bits), read at one texel at the patch's own middle; where it says none there is no patch.
+  one at most in a square of 10 m, faint. A street's way is in the tone picture (`MENDS` in `src/world/roadtex.js`: 48 steps in the
+  blue as 1 to 12, or 13 to 24 where the stones are small, and the red's last two bits), read at one texel at the patch's own middle; where it says none there is no patch.
   So something new painted into the tone under blue 25 on tarmac is read as a way. Nothing square goes on the map's own grid.
 - Tarmac is small sharp stones, every city with the richer look (`GRIT` in `src/world/terrain.js`, `src/world/asphalt.js`; `?grit=0`; Martin, 24 Dec 2026:
   "a more small-stone'y, grainy and more sharp look? Currently it is more blurry"): the noise sheet's finest read was under a pixel from the car, so what showed
@@ -1143,6 +1143,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
   old, red how light, and a place that knows better paints the same with `vectors.toneOver`. A circuit keeps its own tone but for a stretch or two (Audru, KART); Ahvenisto
   and Vantaa have none.
+  And about half of a city's streets are one even shade from end to end (`EVEN`, the same file; `?evenroads=0`; he, the same day: "make the color more unified in
+  some city parts. A bit less patchiness on some streets. Also try a bit smaller stone size in some cases?"): a piece of street had the mean of the air photo
+  under it, parked cars and the shade of trees with it, a sixth apart from the next piece of the same street. In parts of some 600 m nearly every street is even
+  now, elsewhere three in ten by their name; the rest keep years and stretches, their photo's shades drawn half way together. Its blue says so to the ground's
+  program, which leaves its ages, wear, cracks, mended patches and the thin mirror's patches off there but for a little: 34 even, 28 even and small stones, 25
+  small stones alone. Small ones, two thirds as big, lie on most narrow streets, on all new tarmac and on both kart tracks.
 - A gravel road's own life, every gravel and earth road of a page with the richer look (`GRAVEL_GLSL` in
   `src/world/terrain.js`; the look's `gpatch` GRAVEL CHARACTER, 1 in the towns, 0 at Rapla and Audru, whose gravel has
   its damp picture; Martin, 17 Dec 2026, of Majoraadi: "a bit like in rapla gravel, but not real ponds"): darker packed
@@ -1961,7 +1967,8 @@ each is made. A city takes them with two `export` lines in its `src/cities/<city
 - Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
   totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
   NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
-  a figure in a program: another style is then only a line, comes in over a second and a half and makes no program.
+  a figure in a program: another style is then only a line, comes in over a second and a half and makes no program. Which one a city's pages open with is
+  `SKY_FIRST` in its `src/cities/<city>.js` (Hämeenlinna's AURORA since the same day: "for ahjvenisto lets go for aurora default on now"), else the evening.
 - The great clouds (`src/sky/greatclouds.js`, `tools/sky/wonders.py`; Martin, the same morning: "research some of the most beautiful and stunning kinds of clouds and
   cloud formations and try to put them into the game"): storm with an anvil, supercell, roll, breaking waves, lenses, jellyfish, mares' tails, mother of pearl; and in the
   sky's program a hole punched in the altocumulus and the ring with two false suns. One piece, one program, a picture of their own that comes last. Which a sky has is eight
@@ -2318,7 +2325,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - 3,051 m between concrete walls on today's streets, which stay open to the city's traffic: the wall has gaps where they cross (`GAPS`), and a hot lap that leaves
   by one is caught by the limits and a hidden gate every 10 m. Everything beside and on the road is a line in `src/world/hel/thunderplan.js`, by station (2 m).
 - Map squares 2_14, 3_13, 3_14 and 4_13 hold the course's own ground: a new bake of the city runs `ground.py` again, and a tool that writes them anew leaves these four.
-- The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track.
+- The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's
+  (Martin, 24 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
@@ -2393,6 +2401,13 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   evening, at Ahvenisto: "they trail behind the car in a patchy way"): a tyre's foot is as far off as the road that comes out from behind it, so
   no rule of distances told them apart, and its shade stayed behind as pairs of dark squares, the car's outline faint round them.
   A standing car shows none of this: look at it with the car's speed set and the frame stepped by a clock of the test's own.
+  And what lies on the road is the road's however a car leans (24 Dec 2026; he, of a Murciélago at 83 km/h in a Toomemägi bend: "Stepped shadows on
+  higher speeds"): a car's box leans with it and held a strip of the road, which was moved along with the car and stayed behind as darker patches
+  with straight edges, one a frame's way long. The road under each car is a plane of its own now (`roadUnder` in `src/main.js`, `uCarRoad`). And
+  the car's soft shade stayed on tarmac for some frames, a step for each, because its stones differ as much as a soft shade does and what bounds the
+  kept picture let it through: round a car that drives the kept picture is brought to the mean it has now first (`shadeBy` in `src/temporal.js`). So a new
+  light or shade that goes along with something over the ground wants its place in `shadeBy`. To judge such a thing: the drive's last frame
+  beside the same moment held still for some 14 frames, both blurred a little and their contrast drawn out.
 - Soft shade on the road under every car (`src/cars/carshade.js`, `CAR_SHADE`; `&undercar=0`; the look's `cshadow` SHADE UNDER
   CARS): one piece of quads for all cars, worked out in the pixel from each car's box and its height over the ground. No picture.
   Each tyre has a dark foot of its own in it (Martin, 23 Dec 2026, of the M3 at Ahvenisto: "the tire looks as if it is somewhat in the

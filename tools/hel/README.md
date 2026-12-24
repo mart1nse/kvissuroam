@@ -1,0 +1,39 @@
+# Helsinki, the sixth city, hidden behind `?fin=1` (from 24 Dec 2026)
+
+Martin, 23 Dec 2026: "Start also work on a totally new city in finland: Helsinki. Under fin=1 ... it will include also vantaa area to some
+extent. Build a realistic city in blender, real kerbs, pavement types, house facades, greenery, gardens, barriers, street furniture etc.
+Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track are threads of their own (`thunder/`, their keep-out rings in
+`keep.json`); this folder is the city. `?city=helsinki&fin=1`; `&blender=0` the plain map.
+
+**Frame** (`common.py`): x = E - 386000, z = 6682000 - N, y = N2000 height, from ETRS-TM35FIN (EPSG:3067). Squares of 640 m from (-800, -800),
+824 of them inside `outline.json` (his pink line on a map). Files in `public/data/hel/`, code in `src/world/hel/`, `src/cities/helsinki.js`.
+
+## Where it comes from (all open; downloads live in `HEL_SRC`, never in the repository)
+
+| what | from | licence |
+|---|---|---|
+| houses: outline, storeys, year, use, facade stuff | kartta.hel.fi WFS `avoindata:Rakennukset_alue_rekisteritiedot`; gis.vantaa.fi `gis:rakennukset`; kartta.hsy.fi `pks_rakennukset_paivittyva` (the strip of Espoo) | CC BY 4.0 |
+| streets, walks, kerbs and what each is laid of, green areas, hedges | kartta.hel.fi `avoindata:YLRE_Katu_ja_viherosat_kaikki_alue`, `YLRE_*_viiva`, `YLRE_*_piste`; gis.vantaa.fi `taustakartta:kaupunkikartta_yleistetty`, `liikenne:kevytliikenne`, `liikenne:keskilinjat` | CC BY 4.0 |
+| every street tree with its species | kartta.hel.fi `avoindata:Puurekisteri_piste` | CC BY 4.0 |
+| land cover 2024, tree crowns by height | kartta.hsy.fi `maanpeite_*_2024` | CC BY 4.0 |
+| air photo 2023 (true colour, infrared) | kartta.hsy.fi WMS `Ortoilmakuva_2023`, `Vaaravariortoilmakuva_2023` | CC BY 4.0 |
+| heights (2 m model), laser scan 2008 (houses' roofs, bridges), topographic database 2025 | mirrors.nic.funet.fi `geodata/mml/{dem2m,laserkeilaus,maastotietokanta}` | CC BY 4.0 |
+| widths, lanes, signs, signals | Digiroad 2025 (`geodata/vayla/digiroad`) | CC BY 4.0 |
+| shops, benches, lamps, crossings, surfaces, trams | OpenStreetMap, the extract of openstreetmap.fr (`osm.py`) | ODbL |
+| wall colours of the inner city | Mapillary street photographs, read by `tools/tartu/seen.py` and never kept | CC BY-SA |
+
+## In order
+
+1. `osm.py`, `vantaa.py`, `scan.py`: OpenStreetMap, Vantaa's own words and the laser sheets brought to the frame.
+2. `ground.py`, `roads.py`, `deckscan.py`: the ground, the streets' net, the bridges' real heights (from the scan) and the ground up to their ends.
+3. `houses0.py`, `bake.py`: the registers' houses, then the squares (`sec`, `ortho`, `bm`); `node tools/bake/ortho-ktx2.mjs`, `python3 tools/bake/overview-small.py public/data/hel/ortho`.
+4. `vectors.py`: roads, waters, bridges, the far ground.
+5. `roofs.py`: walls to their scanned eaves and real roofs. Mean miss 0.17 m where the scan knows the house.
+6. `looks.py`, then `CITY=helsinki tools/tartu/houses.py`: a recipe a house (what it is by its register, its colour by `seen.json` where a photograph shows it). A house that looks wrong is a line in `looks.txt`.
+7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground. `green.py`: hedges, shrubs, flower beds, fences.
+8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops. `shops.py`: shop signs and fuel stations with their brands.
+
+After ANY new bake of squares (3): 5 to 8 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+then want `thunder/ground.py` once more.
+
+`node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.

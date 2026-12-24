@@ -20,6 +20,7 @@ FLATS = (120, 121, 130, 620)
 CONCRETE, BRICK, METAL, STONE, WOOD, GLASS, OTHER = 1, 2, 3, 4, 5, 6, 7
 # what the walls are finished with, in the words tools/tartu/funkis.py knows
 WORDS = {CONCRETE: ['krohv'], BRICK: ['keraamiline tellis'], METAL: ['plekk'], STONE: ['plaat'], WOOD: ['puit'], GLASS: ['plaat', 'krohv'], OTHER: ['krohv']}
+NOBODY = {'use': 990, 'year': 1970, 'mat': 0, 'n': 0}      # (a house neither register knows)
 SENATE = (300.0, 9900.0, 620.0)          # the Empire town round the Senate Square (x, z, radius)
 
 PAL = {
@@ -121,6 +122,21 @@ def wall(q, k, at, r):
     if k in ('hall', 'office', 'element'):
         return of(k, x)
     return of('eighties' if y < 2004 else 'functional', x)
+
+
+def street(c, k):
+    """What a street photograph says of a wall (tools/tartu/seen.py), as the wall is on a bright day: a car's dull sky leaves it dark and
+    bluish. None where it was a tree, the sky or the sun's own glare, or where a brick wall came out grey."""
+    if not c or k in ('shed', 'hall', 'office', 'timber', 'cottage', 'modernwood', 'stonetimber'):
+        return None
+    r, g, b = c
+    if min(c) > 246 or max(c) < 45 or g > r + 5 and g > b + 5 or b > 1.14 * r:
+        return None
+    m = max(c)
+    if k == 'redbrick':
+        return [int(v * max(m, 158) / m) for v in c] if r > 1.22 * g and r > 1.3 * b and m < 215 else None
+    top = max(m, 206 if r < 1.25 * b else 196)
+    return [int(min(236, v * top / m * w)) for v, w in zip(c, (1.03, 1, 0.94) if m < 190 else (1, 1, 1))]
 
 
 def main():

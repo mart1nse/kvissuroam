@@ -4,3 +4,4 @@
 export { helsinkiWorld, helsinkiSpots } from '../world/hel/world.js';
 export { createThunder } from '../world/hel/thunder.js';
 export { createMetro } from '../world/hel/metro.js';
+export { createPave } from '../world/tln/pave.js';

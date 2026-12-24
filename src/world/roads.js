@@ -172,6 +172,15 @@ export function createRoadMarkings(world) {
     }
     const baked = sector.vec && sector.vec.marks && (skip ? left(sector.vec.marks) : sector.vec.marks);  // lines baked for it
     if (baked && baked.length) a = a ? [...a, ...baked] : baked;
+    const bm = sector.bm && sector.bm.marks;               // (Helsinki's zebras and stop lines, tools/hel/furniture.py: centimetres from the square's corner)
+    if (bm && bm.length) {
+      const had = a ? a.length : 0, m = bm.length / 5; let b = new Float32Array(m * 6);
+      for (let i = 0, k = 0, j = 0; i < m; i++, k += 6, j += 5) {
+        b[k] = sector.x0 + bm[j] / 100; b[k + 1] = sector.z0 + bm[j + 1] / 100; b[k + 2] = sector.x0 + bm[j + 2] / 100; b[k + 3] = sector.z0 + bm[j + 3] / 100; b[k + 5] = bm[j + 4] / 100;
+      }
+      if (skip) b = left(b);
+      if (had) { const all = new Float32Array(had + b.length); all.set(a); all.set(b, had); a = all; } else a = b;
+    }
     if (!a) return null;
     const n = a.length / 6;
     const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), idx = new Uint32Array(n * 6);

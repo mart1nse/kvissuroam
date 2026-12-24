@@ -92,6 +92,27 @@ def roads(links):
     return lines
 
 
+STONE = {'sett', 'cobblestone', 'unhewn_cobblestone', 'paving_stones', 'cobblestone:flattened', 'bricks', 'granite:plates'}
+
+
+def unpainted(lines):
+    """No painted line on a street laid in stone (the setts of Kruununhaka and Bulevardi), as OpenStreetMap has their surface."""
+    W = [(shapely.LineString(p), t['surface'] in STONE) for p, t in pickle.load(open(f'{C.SRC}/osm/hel.pkl', 'rb'))['w'] if len(p) > 1 and 'surface' in t and t.get('highway', 'footway') not in ('footway', 'cycleway', 'path', 'steps', 'platform')]
+    T = shapely.STRtree([g for g, _ in W])
+    n = 0
+    for q in lines:
+        if q.get('nomark'):
+            continue
+        g = shapely.LineString(q['pts'])
+        at = shapely.line_interpolate_point(g, np.arange(3, max(3.1, g.length), 8.0))
+        i, j = T.query_nearest(at, max_distance=max(4.0, q['w'] / 2), all_matches=False)
+        if len(j) and np.mean([W[k][1] for k in j]) > 0.5 and len(j) > 0.4 * len(at):
+            q['nomark'] = True
+            n += 1
+    print(n, 'streets of stone without a painted line')
+    return lines
+
+
 def waters(net):
     """The sea and every pond and river: whole in the squares, coarse beyond them."""
     zone = shapely.union_all([C.box(i, j, 30) for i, j in C.squares()])
@@ -186,10 +207,7 @@ def overview():
 def main():
     links = pickle.load(open(f'{U.WORK}/links.pkl', 'rb'))
     net = pickle.load(open(f'{U.WORK}/net.pkl', 'rb'))
-    v = {'water': waters(net), 'roads': roads(links), 'areas': [], 'walls': [], 'decks': decks(net), 'extraBars': []}
-    extra = f'{C.HERE}/marks.json'
-    if os.path.exists(extra):
-        v['extraBars'] = json.load(open(extra))
+    v = {'water': waters(net), 'roads': unpainted(roads(links)), 'areas': [], 'walls': [], 'decks': decks(net)}
     json.dump(v, open(f'{C.OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print({k: len(json.dumps(q, separators=(',', ':'))) // 1000 for k, q in v.items()}, 'KB')
     nx, nz = far()
@@ -209,7 +227,7 @@ def main():
         'boundary': rows(shapely.get_coordinates(shapely.simplify(C.outline().buffer(120), 3))[:-1]),
         'riverLevel': U.SEA,
         'start': old.get('start', {'x': 1100.0, 'z': 8372.0, 'heading': 0.0}),
-        'attribution': 'Katu- ja viheralueet, puut, rakennukset: Helsingin kaupunki; rakennukset, tiet: Vantaan kaupunki; ortokuva 2023 ja maanpeite 2024: HSY ja alueen kunnat; korkeusmalli, Maastotietokanta: Maanmittauslaitos; Digiroad 2025: Väylävirasto; CC BY 4.0',
+        'attribution': 'Katu- ja viheralueet, puut, rakennukset: Helsingin kaupunki; rakennukset, tiet: Vantaan kaupunki; ortokuva 2023 ja maanpeite 2024: HSY ja alueen kunnat; korkeusmalli, Maastotietokanta: Maanmittauslaitos; Digiroad 2025: Väylävirasto; CC BY 4.0; © OpenStreetMap contributors (ODbL)',
     }
     json.dump(meta, open(f'{C.OUT}/meta.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     for f, d in (('props', {'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yield', 'priority', 'crossing', 'info', 'stop'], 'stride': 5, 'sectors': {}}), ('signs', {'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}), ('fuel', {'brands': [], 'st': []}), ('stores', {'brands': [], 'st': []})):

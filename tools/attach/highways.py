@@ -16,7 +16,7 @@ A road in the list: `pts` its middle line on the map (kept: the squares lose it)
 wider than its lines (a turning lane, a bus bay), `short` ranges whose edge lines are short dashes, `gap` [from, to, side] without a line,
 `part` [s, label, colour] what the map says of a stretch (the name the HUD shows), `city` 1 the city's own road on the way there, `street`
 ranges with kerbs, `flat` [from, to, side] where the flight's kerbs are none (a verge, a hedge), `paint` the rest: ["line", [[s, r], ...]], ["dash", [[s, r], ...], on, off], ["hatch", [[s, left, right], ...], step, lean],
-["zebra", from, to, left, right], ["arrow", s, r, way, kind], ["stop", s, left, right].
+["zebra", from, to, left, right], ["arrow", s, r, way, kind], ["stop", s, left, right], ["free", [[x, z], ...], on, off, width] by the map's own metres (round an island; 0, 0 whole).
 """
 import glob
 import gzip
@@ -334,6 +334,16 @@ def paint(r, w, side):
             _, s0, s1, a, b = p
             for q in np.arange(a + 0.25, b, 1.0):
                 stroke(s0, q, s1, q, 0.5)
+        elif p[0] == 'free':
+            _, K, on, off, wide = p
+            for _ in range(2 if K[0] == K[-1] else 0):          # (round an island: its corners cut)
+                K = [[a[i] + (b[i] - a[i]) * f for i in (0, 1)] for a, b in zip(K, K[1:]) for f in (0.25, 0.75)]
+                K.append(K[0])
+            for (ax, az), (bx, bz) in zip(K, K[1:]):
+                long = math.hypot(bx - ax, bz - az)
+                for q in np.arange(0, long - 0.05, (on or 5.0) + off):
+                    u, v = q / long, min(1, (q + (on or 5.0)) / long)
+                    out.append([float(ax + (bx - ax) * u), float(az + (bz - az) * u), float(ax + (bx - ax) * v), float(az + (bz - az) * v), wide])
         elif p[0] == 'stop':
             stroke(p[1], p[2], p[1], p[3], 0.4)
         elif p[0] == 'arrow':                      # 5 m, its head to where `way` (1 with s, -1 against it) goes; kind: on, left, right, merge

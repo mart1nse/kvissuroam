@@ -85,6 +85,24 @@ elif CITY == 'rapla':
                mid=[(('timber', 0.5), ('plaster', 0.92), ('modern', 1)), (('plaster', 0.5), ('silicate', 0.74), ('timber', 0.86), ('modern', 1))],
                tall=[(('silicate', 0.7), ('element', 1)), (('silicate', 0.7), ('plaster', 0.9), ('modern', 1))])
     GREEN = (-5280.0, -160.0, 1760.0, 5600.0)
+elif CITY == 'helsinki':
+    E0, N0, H0 = 386000.0, 6682000.0, 0.0                          # (EPSG:3067 and N2000 there: tools/hel)
+    DATA = os.path.join(PUBLIC, 'hel')
+    OUT = os.path.join(DATA, 'town')
+    LAPS = ['thunder.json']
+    SQUARES = squares_of(DATA, (-12, 17), (-19, 21))
+    SHEETS, YEAR = [], 2008                                        # (its kerbs and pavements are the cities' own maps': tools/hel/pave.py)
+    KERBS = None
+    KERB_FILE = None
+    LOOKS = os.path.join(HERE, '..', 'hel', 'looks.txt')
+    KINDS, FIRST = [], []
+    PAINTED, LAID = None, []
+    SEEN = os.path.join(HERE, '..', 'hel', 'seen.json')
+    LAP_HOUSES = True                                              # (the Thunder course stands among them; nobody had driven a lap yet)
+    OLD = (300.0, 9900.0, 620.0)                                   # the Empire town round the Senate Square
+    HAND = []
+    KEEP = [(-450.0, -8800.0, 550.0, -8000.0)]                     # what its own thread sets down: the kart track (x, z from and to)
+    MIX = None                                                     # (tools/hel/looks.py: both cities' registers say what a house is)
 elif TOWN:
     # (E0, N0, H0: the city's own less what the town was moved by; the laser flight's sheets there, and its year)
     E0, N0, H0, SHEETS, YEAR = dict(
@@ -136,7 +154,7 @@ else:
     OLD = (1590.0, 2790.0, 430.0)                                  # the old town (the town hall square's middle), its pavements slabs where nothing says
 
 # what a city knows of its new houses (README, "New houses"): ages.json.gz, plans.txt, slant.json.gz. A file that is not there is not asked
-OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln').get(CITY, CITY)) if CITY != 'tartu' else HERE
+OWN = os.path.join(HERE, '..', dict(parnu='prn', rapla='rpl', tallinn='tln', helsinki='hel').get(CITY, CITY)) if CITY != 'tartu' else HERE
 # the slanted photographs (slant/straight.py): which years' flights, how much a lower flight counts (points a metre: 7 cm a pixel from
 # 900 m, 19 from 2500), one before the leaves, from which year on it counts as new, and whether to look 300 m round a cell for them
 # (Rapla: low flights in the Aprils of 2021 and 2022, its centre on those of 2019 alone; the towns by the road the same)

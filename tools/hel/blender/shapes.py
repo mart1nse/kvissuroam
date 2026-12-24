@@ -77,3 +77,51 @@ def ribs(F, s0, s1, y0, y1, n, col, p=0.22, w=0.55, part='ashlar', cap=0.0):
     for i in range(n):
         m = s0 + b * (i + 0.5); F.box(part, m - b * w / 2, m + b * w / 2, 0, p, y0, y1, dim(col, 1.03), 'b')
         if cap: F.box('stone', m - b * w / 2 - 0.05, m + b * w / 2 + 0.05, 0, p + 0.08, y1, y1 + cap, dim(col, 1.08), '')
+
+
+def skin(t, part, G, col, out, closed=False):
+    """A curved surface over a net of points G[i][j] = (u, v, y), its corners' normals shared so it reads round: col a colour or a function of (i, j) that may say
+    None for a hole; `out`: a function of (i, j) or a direction that says which side is seen; closed: the last row joins the first."""
+    from parts import soft
+    n, m = len(G), len(G[0]); sub = lambda a, b: (a[0] - b[0], a[1] - b[1], a[2] - b[2]); cr = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+    def nor(i, j):
+        a = G[(i + 1) % n if closed else min(n - 1, i + 1)][j]; b = G[(i - 1) % n if closed else max(0, i - 1)][j]; x = cr(sub(a, b), sub(G[i][min(m - 1, j + 1)], G[i][max(0, j - 1)])); l = math.sqrt(sum(q * q for q in x))
+        if l < 1e-6: x = out(min(i, n - 2), min(j, m - 2)) if callable(out) else out; l = math.sqrt(sum(q * q for q in x)) or 1          # (a dome's very top)
+        return tuple(q / l for q in x)
+    N = [[nor(i, j) for j in range(m)] for i in range(n)]; P = lambda p: (*t.P(p[0], p[1]), p[2])
+    for i in range(n if closed else n - 1):
+        e = (i + 1) % n
+        for j in range(m - 1):
+            c = col(i, j) if callable(col) else col
+            if c is None: continue
+            o = out(i, j) if callable(out) else out; q = [N[i][j], N[e][j], N[e][j + 1], N[i][j + 1]]; q = [x if sum(a * b for a, b in zip(x, o)) >= 0 else tuple(-a for a in x) for x in q]
+            p = [G[i][j], G[e][j], G[e][j + 1], G[i][j + 1]]; k = [w for w in range(4) if math.dist(p[w], p[w - 1]) > 1e-4]
+            if len(k) > 2: t.k._smooth(part, [P(p[w]) for w in k], [t.D(q[w]) for w in k], [soft(c)] * len(k))
+
+
+def flat(t, P, y, col, part='plaster', cell=8.0, h=None, to=lambda a, b: (a, b)):
+    """A flat roof over an outline of any shape (or a sloping one: h a function of the outline's own two figures) in squares, or its shade is drawn over all of it;
+    `to` takes the outline's figures to t's frame."""
+    from shapely.geometry import Polygon, box
+    from shapely.ops import triangulate
+    A = Polygon(P).buffer(0); a0, b0, a1, b1 = A.bounds; n, m = max(1, round((a1 - a0) / cell)), max(1, round((b1 - b0) / cell)); h = h or (lambda a, b: y)
+    for i in range(n):
+        for j in range(m):
+            g = A.intersection(box(a0 + (a1 - a0) * i / n, b0 + (b1 - b0) * j / m, a0 + (a1 - a0) * (i + 1) / n, b0 + (b1 - b0) * (j + 1) / m))
+            for q in getattr(g, 'geoms', [g]):
+                if q.geom_type != 'Polygon' or q.area < 0.05: continue
+                c = dim(col, 0.975 + 0.04 * ((i * 7 + j * 5) % 5) / 4); pts = list(q.exterior.coords)[:-1]
+                if len(pts) == 4 and q.convex_hull.area - q.area < 0.01: t.face(part, [(*to(*p), h(*p)) for p in pts], c, (0, 0, 1))
+                else: [t.face(part, [(*to(*p), h(*p)) for p in list(r.exterior.coords)[:-1]], c, (0, 0, 1)) for r in triangulate(q) if q.contains(r.representative_point())]
+
+
+def inset(P, d):
+    """An outline drawn in by d[i] metres along its edge i (from corner i to the next), the corners where the moved edges meet; the house lies to the left of its way."""
+    n = len(P); E = []
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]; l = math.hypot(b[0] - a[0], b[1] - a[1]); e = ((b[0] - a[0]) / l, (b[1] - a[1]) / l); E.append(((a[0] + e[1] * d[i], a[1] - e[0] * d[i]), e))
+    out = []
+    for i in range(n):
+        (p, e), (q, g) = E[i - 1], E[i]; c = e[0] * g[1] - e[1] * g[0]
+        s = ((q[0] - p[0]) * g[1] - (q[1] - p[1]) * g[0]) / c if abs(c) > 1e-6 else 0; out.append((p[0] + e[0] * s, p[1] + e[1] * s) if abs(c) > 1e-6 else q)
+    return out

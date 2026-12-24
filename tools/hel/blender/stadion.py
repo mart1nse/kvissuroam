@@ -198,6 +198,7 @@ for s in (-1, 1):
 LN(MU, MV - 34, MU, MV + 34)
 for i in range(32):
     a, b = 2 * math.pi * i / 32, 2 * math.pi * (i + 1) / 32; F.face('paint', [(MU + r * math.cos(t), MV + r * math.sin(t), FLOOR + 0.035) for r, t in ((9.09, a), (9.21, a), (9.21, b), (9.09, b))], LINE, (0, 0, 1))
+S.free(*W(67.0, 56.5), 81.0, 13.0, 16.5)                                                          # (the map's own round of walls crosses the way in)
 S.slab([W(*p) for p in list(unary_union([field.buffer(0.3), gate.buffer(0.2)]).simplify(0.4).exterior.coords)[:-1]], FLOOR)
 S.clear(*[W(*P(i, -4.0)) for i in range(0, N, 2)], W(82, 72), W(68, 84), W(54, 80), W(-50, 80), W(-64, 76))
 k.shade(2.5, 26, 0.7, others=[f]); f.shade(0.7, 14, 0.6, others=[k])

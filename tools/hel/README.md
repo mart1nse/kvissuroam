@@ -50,8 +50,15 @@ One recipe a place, on `blender/hel.py` (the site, its frame, steps, granite wal
 street photographs are looked at only. `<Blender python> tools/hel/blender/<name>.py` (some 10 s) writes `public/data/hel/bake/<name>.bin`, the place's line
 in `src/world/hel/remaster.json` (the map's houses it takes the place of) and in `plan.json` (floors, walls and posts a car meets there, and `bare`, the map's
 walls a front stands before); run them one after another, they write the same two lists. `src/world/hel/marks.js` lays all of them, so a new place is
-a recipe and nothing in the game. After one: `node tools/hel/marks-test.mjs only=...` (its drives are a list at the top) and `node tools/hel/shots.mjs <dir>
+a recipe and nothing in the game (after it `shops.py marks`: the shop signs that hung on the house whose place it took go). After one: `node tools/hel/marks-test.mjs only=...` (its drives are a list at the top) and `node tools/hel/shots.mjs <dir>
 name:ex,up,ez,tx,ty,tz`. A house that needs no recipe of its own but looks wrong is a line in `looks.txt`.
+
+What stands so far: the Senate Square (`senate.py`, `government.py`, `university.py`, `aleksi.py`), `station.py`, `uspenski.py`, the Market Square (`kauppatori.py`, `tori.py`, `halli.py`), `parlamentti.py`, `kallio.py`, the Olympic Stadium (`stadion.py`: one drives in beside the tower and round the track),
+Linnanmäki (`linnanmaki.py`, the coasters' courses off the map and the scan in `linnanmaki.json`), Oodi (`oodi.py`), Kamppi's chapel (`kappeli.py`), the Rock Church (`temppeli.py`),
+the Allas pools with the big wheel (`allas.py`), Kiasma (`kiasma.py`), Finlandia Hall (`finlandia.py`), the National Museum (`museo.py`), Stockmann with the old brick house on Esplanadi's corner (`stockmann.py`), the National Library
+(`kirjasto.py`). A house the recipe hides (`S.house(..., hide=True)`) is still met by a car at its old walls: where one is to drive through them, `S.free(x, z, degrees, hx, hz)`. `blender/shapes.py` has what curves:
+`skin` a net of points with shared normals (a wave of boards, a shell of zinc), `vault`, `curve`, `ring`, `reveal`. A front's outside is on the right of a to b in a frame turned as the map is:
+look at a new one from all four sides, a wall laid the other way is not there at all.
 
 The ships are recipes too (`ships.py`, on `boats.py`'s `hull`, `liner`, `breaker`): MyStar and Megastar at West Harbour, Viking XPRS at Katajanokka, Silja Serenade at the Olympia
 quay, the six icebreakers at Katajanokka's north side, each at its own berth, length and height. Only looked at: nobody drives there.

@@ -118,7 +118,7 @@ if (doing('laps')) {
       let sp = 48; for (let a = 0; a < 90; a += 2) sp = Math.min(sp, Math.sqrt(4 / Math.max(curv(i + a), 1e-4) + 2 * 3 * Math.max(0, a - 2) * 2));
       sp = Math.max(6, sp);
       const t = P[(i + 3 + Math.round(Math.abs(car.vx) * 0.22)) % N], e = wrap(Math.atan2(t[0] - car.x, -(t[1] - car.z)) - car.yaw);
-      g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: car.vx > sp + 1.5 ? 0.9 : 0, steer: Math.max(-1, Math.min(1, e * 2)) });
+      g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: Math.max(0, Math.min(0.9, (car.vx - sp - 0.5) * 0.45)), steer: Math.max(-1, Math.min(1, e * 2)) });
       race.update(car, car.spec.id, car.spec.short, 'kb');
       o.steps++;
       if (car.vx > 10) moving = true;

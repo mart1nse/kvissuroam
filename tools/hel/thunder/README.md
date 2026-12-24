@@ -12,7 +12,8 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 2. `lap.py` writes `src/race/thunder.json` (the lap) and `src/world/hel/thunder-shape.json` (both edges at each station, with their heights as the map squares have them).
    It sets the drawn edges out anew first (`fair`): straights and even arcs within a metre or so of them, 0.6 m in a bend, for lines drawn by hand a corner at a time swung to and fro all
    the way round (Martin, 24 Dec 2026: "review all the barrier placements. in some parts it is somewhat wavy"; an edge's way turned about 104 times a lap, now 72, the bends). In `course.json`:
-   `close` where a house leaves no room (the line stays as drawn there) and `inward` where a house of today reaches past the old wall. The stations stay 1,526, for the lists of
+   `close` where a house leaves no room (the line stays as drawn there) and `inward` where a house of today reaches past the old wall. The lap's neon edge lies on these
+   lines too (`fixed` in `src/race/race.js`): slid off the walls as off houses it swung by up to 2 m along a straight one. The stations stay 1,526, for the lists of
    `thunderplan.js` count in them. After it: `ground.py` if an edge moved over a metre, else `heights.py`; `patches.py`, `line.py`, `node tools/race/pace-geometric.mjs thunder`,
    `metro.py` and every `thunder_*.py`, which set things down by the edges and stop where one would stand on the course.
 3. `boards.py` paints the boards, cloths and the big screen: `public/data/hel/bake/thunder-ads.jpg`, 1024 px. Then pack it:

@@ -242,6 +242,9 @@ function createEdges(track, world) {
       fixed.add(i);
     }
   }
+  // ... and all of the Thunder circuit's: its edges are set out clear of every house (tools/hel/thunder/lap.py), and the glow lies at the foot of its walls. Slid aside from
+  // them (`fit` takes a wall for a house) it swung in and out by up to 2 m along a straight wall
+  if (HEL) for (let i = 0; i < N; i++) fixed.add(i);
   // where the lap passes the same junction twice, a kerb band of one pass would run across the road of
   // the other: fade it out there, so the two passes share one outline
   const grid = new Map(), GC = 20;

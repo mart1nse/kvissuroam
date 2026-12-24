@@ -1,4 +1,4 @@
-// Where does the game stand still during a drive?   node tools/freeze-profile.cjs [route=centre] [step=0.8] [touch] [slow=5] [port=5198] [out=file.json] [q=drag=1]
+// Where does the game stand still during a drive?   node tools/freeze-profile.cjs [route=centre] [step=0.8] [touch] [slow=5] [laptop] [port=5198] [out=file.json] [q=drag=1]
 // (q: more of the page's address, for a part behind a flag: q=drag=1 drives the airport with the drag strip on)
 //
 // Needs the dev server (npx vite --port 5198). Drawing is switched off, so frames run at 60 a second even
@@ -15,6 +15,9 @@
 //           fails if the stage does not count the run as finished). touch: as a phone (light mode, small pictures).
 //   slow=5: as an old computer: the processor five times slower, 15 frames a second, light mode and extra low.
 //           Then the thing to read is how long queued building work had to wait (the city standing empty).
+//   laptop: as an ordinary office laptop of some years (four cores, Intel UHD 620): the processor 2.5 times slower, 30 frames a
+//           second, the page as such a graphics chip gets it (chip=office) with GRAPHICS MEDIUM picked, and every frame made ready as
+//           in play, piece by piece (three quarters of such a laptop's work a frame is that), only the card's own drawing left out.
 // tools/perf-budget.cjs drives the centre route and the lap with this as part of the budget check (drive, summarise, report).
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -41,7 +44,7 @@ const DRAG_ROUTE = async () => {
 
 // One test drive. Returns { errs, slow, profile, fr, tStart, stat }: page errors, the queue's slow steps, the
 // CPU profile, each frame as [time, game code ms, x, z], and how far it got.
-async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = false, slow: slowBy = 0, extra = '' } = {}) {
+async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = false, slow: slowBy = 0, laptop = false, extra = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 } : { viewport: { width: 640, height: 360 } });
@@ -61,8 +64,12 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
       window.requestAnimationFrame = (f) => {
         const run = (ts) => {
           if (f.name === 'frame' && window.__every > 1 && ++tick % window.__every) return raf(run);
+          // (a computer's frame does its building after its picture, in a task of its own, src/buildroom.js: that time is the frame's too, and what it
+          // sent to the card counts with the next frame's, so the counts below begin anew at a frame alone)
+          if (f.name !== 'frame') return f(ts);
+          if (window.__rec && __fr.length) { const r = __fr[__fr.length - 1]; r[1] = Math.max(r[1], __game.lastFrame?.all || 0); }
           const t0 = performance.now(); f(ts); const d = performance.now() - t0;
-          if (window.__rec && f.name === 'frame') { const g = __game; __fr.push([t0, d, g.car?.x | 0, g.car?.z | 0, g.jobs?.pending | 0, g.warmer?.waiting | 0, Math.round(Math.max(g.jobs?.waited || 0, g.warmer?.waited || 0)), Math.round(sent.px / 1e4) / 100, sent.link, Math.round(sent.ms * 10) / 10]); }
+          if (window.__rec) { const g = __game; __fr.push([t0, d, g.car?.x | 0, g.car?.z | 0, g.jobs?.pending | 0, g.warmer?.waiting | 0, Math.round(Math.max(g.jobs?.waited || 0, g.warmer?.waited || 0)), Math.round(sent.px / 1e4) / 100, sent.link, Math.round(sent.ms * 10) / 10]); }
           sent.px = sent.link = sent.ms = 0;
         };
         return raf(run);
@@ -82,7 +89,10 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
       wrap('texSubImage2D', (a) => note(a, 4));
       wrap('linkProgram', () => { sent.link++; });
     });
-    const STAGE = name === 'stage', q = [slowBy && 'lite&xlow', STAGE && 'raadi=1', extra].filter(Boolean).join('&');
+    // (the laptop's frames are prepared whole, so only the card's own commands do nothing. Nothing drawn also answers "no pixel came through" to what asks
+    // whether it stands behind something: that is left off, or half the city would count as hidden)
+    if (laptop) await p.addInitScript(() => { localStorage.setItem('kvissuroam.gfx', 'medium'); const GL = WebGL2RenderingContext.prototype; for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'blitFramebuffer', 'generateMipmap']) GL[n] = () => {}; });
+    const STAGE = name === 'stage', q = [slowBy && 'lite&xlow', laptop && 'chip=office&occlude=0', STAGE && 'raadi=1', extra].filter(Boolean).join('&');
     await p.goto(`http://localhost:${port}/${q ? '?' + q : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.waitForTimeout(2000);
@@ -97,9 +107,10 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
     const cdp = await ctx.newCDPSession(p);
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
-    if (slowBy) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowBy }); await p.evaluate(() => { window.__every = 4; }); }
+    if (slowBy || laptop) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowBy || 2.5 }); await p.evaluate((n) => { window.__every = n; }, laptop ? 2 : 4); }
     // start: drive, jump to the first point, let it settle, then record
-    await p.evaluate(async (r) => { __game.renderer.render = () => {}; __game.startDriving(); await __game.world.loadAround(r[0][0], r[0][1], 260); __game.place({ x: r[0][0], z: r[0][1], yaw: 0 }); }, ROUTE);
+    if (!laptop) await p.evaluate(() => { __game.renderer.render = () => {}; });
+    await p.evaluate(async (r) => { __game.startDriving(); await __game.world.loadAround(r[0][0], r[0][1], 260); __game.place({ x: r[0][0], z: r[0][1], yaw: 0 }); }, ROUTE);
     await p.waitForTimeout(touch ? 14000 : 6000);
     await cdp.send('Profiler.start');
     const tStart = await p.evaluate(() => performance.now());
@@ -131,7 +142,7 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
 // browser), from the CPU profile: [{ t0, dur (both in microseconds), by: Map(what ran -> microseconds) }].
 // The list's `ok` is false when the profile cannot be used for this: now and then (one drive in ten) the
 // browser's profiler takes no samples while the page is idle, and the whole drive then looks like one
-// busy stretch.
+// busy stretch. (A page that is busy more than half of the time, an office laptop's, tells itself apart by its idle samples.)
 function stretches(profile) {
   const nodes = new Map(); for (const n of profile.nodes) nodes.set(n.id, n);
   const parent = new Map(); for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
@@ -139,11 +150,11 @@ function stretches(profile) {
   const stackOf = new Map();
   const stack = (id) => { let s = stackOf.get(id); if (!s) { s = []; for (let k = id; k !== undefined; k = parent.get(k)) s.unshift(label(nodes.get(k))); stackOf.set(id, s); } return s; };
   const isIdle = (id) => { const f = nodes.get(id).callFrame.functionName; return f === '(idle)' || f === '(program)'; };
-  let t = profile.startTime; const runs = []; let cur = null;
+  let t = profile.startTime, idle = 0; const runs = []; let cur = null;
   for (let i = 0; i < profile.samples.length; i++) {
     t += profile.timeDeltas[i];
     const id = profile.samples[i], dt = profile.timeDeltas[i + 1] ?? 500;
-    if (isIdle(id)) { if (cur) { runs.push(cur); cur = null; } continue; }
+    if (isIdle(id)) { if (cur) { runs.push(cur); cur = null; } if (nodes.get(id).callFrame.functionName === '(idle)') idle += dt; continue; }
     if (!cur) cur = { t0: t, dur: 0, by: new Map() };
     cur.dur += dt;
     const st = stack(id);
@@ -153,7 +164,7 @@ function stretches(profile) {
     cur.by.set(key, (cur.by.get(key) || 0) + dt);
   }
   if (cur) runs.push(cur);
-  runs.ok = runs.reduce((a, r) => a + r.dur, 0) < 0.5 * (t - profile.startTime);
+  runs.ok = runs.reduce((a, r) => a + r.dur, 0) < 0.5 * (t - profile.startTime) || idle > 0.1 * (t - profile.startTime);
   return runs;
 }
 
@@ -195,12 +206,12 @@ function summarise({ fr, stat, profile, runs, skins }) {
 }
 
 if (require.main === module) (async () => {
-  const step = +arg('step', 0.8), touch = process.argv.includes('touch'), port = arg('port', 5198), name = arg('route', 'centre'), slow = +arg('slow', 0), extra = arg('q', '');
+  const step = +arg('step', 0.8), touch = process.argv.includes('touch'), port = arg('port', 5198), name = arg('route', 'centre'), slow = +arg('slow', 0), laptop = process.argv.includes('laptop'), extra = arg('q', '');
   const out = arg('out', path.join(os.tmpdir(), `freeze-${name}${touch ? '-phone' : ''}.json`));
-  const r = await drive({ port, route: name, step, touch, slow, extra });
+  const r = await drive({ port, route: name, step, touch, slow, laptop, extra });
   fs.writeFileSync(out, JSON.stringify({ profile: r.profile, fr: r.fr, tStart: r.tStart, stat: r.stat, skins: r.skins, slow: r.slow, pics: r.pics }));
   if (r.run) console.log(`the stage run: ${JSON.stringify(r.run)}`);
-  console.log(`${touch ? 'phone' : 'desktop'}, route ${name}: ${(r.stat.dist / 1000).toFixed(2)} km, errors ${r.errs.length} ${r.errs.slice(0, 3).join(' | ')}`);
+  console.log(`${touch ? 'phone' : laptop ? 'office laptop' : 'desktop'}, route ${name}: ${(r.stat.dist / 1000).toFixed(2)} km, errors ${r.errs.length} ${r.errs.slice(0, 3).join(' | ')}`);
   console.log('queued steps over 20 ms [label, step, ms]: ' + JSON.stringify(r.slow));
   if (r.doubles) console.log(`building work queued again while it was still waiting: ${r.doubles} times (set the place's built flag before jobs.add)`);
   console.log(report(r).join('\n'));

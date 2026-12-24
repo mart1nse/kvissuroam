@@ -19,6 +19,8 @@ const queue = [];
 let live = false, restUntil = 0, uploader = null, doubles = 0, sent = 0, stepAt = Infinity;
 let top = '', topMs = 0;                    // the longest step of the last tick and its job's label (for the hitch account)   // stepAt: when the step now running began (Infinity outside the queue)
 const slow = [];                            // the last steps that took over 20 ms: [label, step, ms] (for looking into pauses)
+const STEP = 5;                             // ms: a step's usual length (`late`)
+let stepMs = STEP;
 const now = () => performance.now();
 const GEN = Object.getPrototypeOf(function* () {}).constructor;
 
@@ -64,15 +66,18 @@ export const jobs = {
   // the frame time). `hurry`: the work has fallen far behind (see `waited`), so no rest after a long step,
   // the budget is used up: an old computer otherwise did one step every other frame and drove through an
   // empty city for minutes (Martin's 2019 MacBook Air, 21 Nov 2026).
-  tick(budget = 4, long = 12, hurry = false) {
+  // `fine`: a step ends with the budget (`late` below), not 5 ms after it began, where the caller has worked out what a frame has left
+  // (src/buildroom.js): a budget of 3 ms was 3 ms and then a whole step of 5 more.
+  tick(budget = 4, long = 12, hurry = false, fine = false) {
     const t0 = now(), waits = new Set();
-    sent = 0; top = ''; topMs = 0;
+    sent = 0; top = ''; topMs = 0; stepMs = STEP;
     if (t0 < restUntil && !hurry) return;
     while (queue.length) {
       const job = queue[0];
       if (job.done) { queue.shift(); continue; }
       if (waits.has(job)) break;                 // (round the queue once: every job left waits on something)
       const s0 = stepAt = now();
+      if (fine) stepMs = Math.max(1, Math.min(STEP, budget - (s0 - t0)));
       job.n++;
       let fresh = false;
       pastel.on = job.pastel;
@@ -103,7 +108,7 @@ export const jobs = {
   // ground mask of a map square was two steps of 10 to 15 ms on a fast processor and of 100 to 150 ms on a
   // 2019 MacBook Air, each a freeze there (Martin, 21 Nov 2026). Outside the queue (the menu, a jump across
   // the map, a job run to its end) it is never late, so nothing stops.
-  late(ms = 5) { return now() - stepAt > ms; },
+  late(ms = stepMs) { return now() - stepAt > ms; },
   // something long ran outside the queue (a place built itself): the queue rests as after a long step
   rest() { const t = now(); restUntil = Math.max(restUntil, t + pause(t)); },
   get resting() { return now() < restUntil; },

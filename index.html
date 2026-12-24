@@ -619,6 +619,14 @@
       <button class="neon small optsetup" id="opt-setup">SET UP GAMEPAD / WHEEL</button>
       </div>
       </section>
+      <!-- (only on a computer whose screen can be touched: src/touch.js) -->
+      <section class="optsec hidden" data-sec="touch" id="opt-touch">
+      <h4 class="opthead" role="button" tabindex="-1" aria-expanded="false">TOUCH SCREEN</h4>
+      <div class="optbody">
+      <div class="opt"><span><b>PEDALS ON THE SCREEN</b><small>ON drives by hand, for a laptop folded into a tablet. OFF drives with the keys. The game loads again with either.</small></span></div>
+      <div class="seg"><button data-pedals="1">ON</button><button data-pedals="0">OFF</button></div>
+      </div>
+      </section>
       <button class="neon small" data-act="options-close">CLOSE</button>
     </div>
     <canvas id="minimap" width="420" height="420" data-act="map" title="Open the city map (M)"></canvas>

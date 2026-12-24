@@ -718,7 +718,7 @@ export function createKatoliku(scene, world, { shadows = true } = {}) {
       group.add(m);
     }
     yield;
-    yield* world.solidSteps(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

@@ -232,7 +232,7 @@ export function createLandmarks(world, track) {
     const m = yield* p.meshSteps(solidMat);
     if (m) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
     if (jobs.late()) yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

@@ -144,7 +144,7 @@ function gable(K, a, b, n, out, y0, y1, depth, roofHex) {
 function* oldHouse(world, group, shadows) {
   // (the preview's house: the units of tools/prn/blender/mud.py, laid by mudfine.js)
   const page = PRN_PREVIEW ? yield* bakedPage('mud') : null;
-  if (page) { yield* layMud(page, group, pageMaterial(page, { shine: shadows }), { shadows, phone: !shadows }); world.addSolids(mudSolids()); return; }
+  if (page) { yield* layMud(page, group, pageMaterial(page, { shine: shadows }), { shadows, phone: !shadows }); yield* world.addSolidsSteps(mudSolids()); return; }
   const K = kit(world, group, shadows), { p, face, bar } = K;
   // every wall of the old house: bays of windows under the cornice
   const WALLS = [

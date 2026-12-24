@@ -96,12 +96,14 @@ assert.equal(L.lapSummary().toomemagi.laps, sum.toomemagi.laps, 'made again from
 
 // the stats object: bundles over three days, then the answers
 const SQ = mkSql();
-let asked = 0;
-const S = new Stats({ storage: { sql: SQ } }, { LOBBY: { idFromName: () => 1, get: () => ({ lapSummary: () => { asked++; return Promise.resolve(L.lapSummary()); } }) } });
-const day = (d) => new Date(`2026-11-${d}T10:00:00Z`);
+const asked = {};                  // (how often each city's lobby was)
+const S = new Stats({ storage: { sql: SQ } }, { LOBBY: { idFromName: (n) => n, get: (n) => ({ lapSummary: () => { asked[n] = (asked[n] || 0) + 1; return Promise.resolve(L.lapSummary()); } }) } });
+// (counted back from today: the answer for seven days must have the later one and leave out the first)
+const day = (ago) => new Date(new Date().toISOString().slice(0, 10) + 'T10:00:00Z') - ago * 864e5;
+const at = (ago) => new Date(day(ago)), dayKey = (ago) => at(ago).toISOString().slice(0, 10), FIRST = 9, LATER = 4;
 const bundle = (o) => ({ v: 1, ...o });
-S.addNow((t) => addBundle(t, bundle({ laps: { start: 10, finish: 2, jump: 5, off: 1 }, lapCar: { impreza: 2 }, quit: { 0: 4, 2: 2 } })), day(20));
-S.addNow((t) => addBundle(t, bundle({ laps: { start: 4, finish: 1 }, lapCar: { audi200: 1 } })), day(25));
+S.addNow((t) => addBundle(t, bundle({ laps: { start: 10, finish: 2, jump: 5, off: 1 }, lapCar: { impreza: 2 }, quit: { 0: 4, 2: 2 } })), at(FIRST));
+S.addNow((t) => addBundle(t, bundle({ laps: { start: 4, finish: 1 }, lapCar: { audi200: 1 } })), at(LATER));
 const today = bundle({
   laps: { start: 6, cp1: 4, finish: 2, jump: 2, 'j:home': 1, 'j:garage': 1, r: 3, crash: 1, 'j:hack': 9 },
   lapCar: { impreza: 2 }, lapTry: { impreza: 3, 'impreza:f': 2, audi200: 1, 'nocar:f': 5, nocar: 2 },
@@ -111,7 +113,7 @@ S.addNow((t) => addBundle(t, today));
 const get = async (q) => (await S.fetch(new Request('https://x/api/stats?' + q, { headers: { 'cf-connecting-ip': String(Math.random()) } }))).json();
 const all = await get('days=all');
 assert.equal(all.all, true);
-assert.equal(all.from, '2026-11-20', 'all time starts at the first day kept');
+assert.equal(all.from, dayKey(FIRST), 'all time starts at the first day kept');
 assert.ok(all.days >= 8 && all.days === Math.round((Date.parse(all.to) - Date.parse(all.from)) / 864e5) + 1, `days ${all.days}`);
 const T = all.total;
 assert.deepEqual([T.laps.start, T.laps.finish, T.laps.jump, T.laps.cp1, T.laps['j:home'], T.laps['j:garage'], T.laps.r, T.laps.crash], [20, 5, 7, 4, 1, 1, 3, 1]);
@@ -119,7 +121,7 @@ assert.equal(T.laps['j:hack'], undefined, 'a made-up lap key is dropped');
 assert.deepEqual(T.lapTry, { impreza: 3, 'impreza:f': 2, audi200: 1 }, 'tries per car, only cars the game has');
 assert.deepEqual(T.runT, { lap: 250, race: 60, stage: 90 }, 'seconds on the clock (free driving is not one)');
 assert.deepEqual(T.runKm, { lap: 7.5, race: 2, stage: 1.6 });
-assert.deepEqual(all.daily.map((r) => [r.day, r.ls, r.laps]).slice(0, 2), [['2026-11-20', 10, 2], ['2026-11-25', 4, 1]], 'laps started and finished per day');
+assert.deepEqual(all.daily.map((r) => [r.day, r.ls, r.laps]).slice(0, 2), [[dayKey(FIRST), 10, 2], [dayKey(LATER), 4, 1]], 'laps started and finished per day');
 assert.equal(all.board.toomemagi.laps, sum.toomemagi.laps, 'the board summary comes along');
 // (one bundle adds at most so much)
 const big = {};
@@ -129,8 +131,8 @@ const h24 = await get('hours=24');
 assert.equal(h24.board.toomemagi.laps, sum.toomemagi.laps);
 assert.equal(h24.visits.reduce((a, r) => a + r.ls, 0), 6, 'laps started hour by hour');
 const d7 = await get('days=7');
-assert.equal(d7.total.laps.start, 10, 'seven days leave out the 20th');
-assert.equal(asked, 2, 'each city\'s lobby is asked once a minute, whatever the period');
+assert.equal(d7.total.laps.start, 10, 'seven days leave out the first of them');
+assert.ok(Object.keys(asked).length >= 4 && Object.values(asked).every((n) => n === 1), `each city's lobby is asked once a minute, whatever the period: ${JSON.stringify(asked)}`);
 // a lobby that does not answer: the stats still come, without the board
 const S2 = new Stats({ storage: { sql: mkSql() } }, { LOBBY: { idFromName: () => 1, get: () => ({ lapSummary: () => Promise.reject(new Error('down')) }) } });
 const origErr = console.error; console.error = () => {};
@@ -157,7 +159,7 @@ page.on('pageerror', (e) => { errors.push(e.message); console.log('PAGEERR', e.m
 await page.goto(`${base}/?q=low&trees=old&stats=1`, { timeout: 180000 });
 await page.waitForFunction(() => window.__game?.race?.(), null, { timeout: 240000 });
 await page.evaluate(() => { __game.setCar('impreza', true); __game.startDriving(); });
-await page.waitForFunction(() => __game.mode === 'drive', null, { timeout: 120000 });
+await page.waitForFunction(() => __game.mode === 'drive' && !document.body.classList.contains('drivego'), null, { timeout: 120000 });     // (DRIVE's own loading bar gone: the keys wait for it)
 // (a path through the lap's own judge in one go; the real frames leave it alone meanwhile, and the car is left where it ends)
 const drive = (from, to) => page.evaluate(({ path }) => {
   const rc = __game.race(), up = rc.update; rc.update = () => {};
@@ -224,7 +226,7 @@ const shot = async (name, opts) => {
     'Toomemägi laps per car', 'Of those finished', 'Toomemägi lap board, all time', 'Driven with', 'driven on laps', 'driven on runs', 'Majoraadi board, all time', 'All time']) {
     assert.ok(text.includes(w.toUpperCase()), `/stats shows "${w}"`);
   }
-  assert.equal(await st.evaluate(() => document.querySelector('.range [aria-pressed="true"]').textContent), 'All time');
+  assert.equal(await st.evaluate(() => document.querySelector('.range [data-days][aria-pressed="true"]').textContent), 'All time');
   const wide = await st.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(wide <= 0, `${name}: no sideways scroll (${wide} px)`);
   if (out) {

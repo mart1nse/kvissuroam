@@ -89,8 +89,31 @@ export const ARROWS = [[136, 0.18, 1], [160, 0.18, 1], [172, 0.82, 0], [262, 0.2
 // the street that left the course at the metro, 1997's escape road (its gap at 1, 787): the zebra over its mouth, from and to, and the double
 // yellow line up its middle [x, z]
 export const ESCAPE = { zebra: [[1472.4, 7823.4], [1482.6, 7830.6]], line: [[1479.6, 7822.6], [1500.5, 7789]], cones: [[1474.6, 7819.4], [1484.6, 7824.6]] };
-// a strip of redder, older tarmac, [from, to, share, share]
-export const RED = [[1500, 1586, 0.672, 1], [118, 204, 0, 0.27]];
+// The tarmac's own age and colour along the lap, as street photographs of 2023 to 2026 have it: [from, to, share, share, brightness, warmth, blue], laid in this
+// order. Brightness 183 is ordinary tarmac, about 100 near black, over 190 pale; warmth 128 is grey, more is sandier; blue 68 is new tarmac, 44 an older one
+// that keeps its tone (src/world/terrain.js reads them out of the road's tone picture). A stretch ends straight across the road, as a paver leaves it.
+export const TARMAC = [
+  // the shore street from Parrukatu's mouth past the start to the first footbridge: laid new, dark and even
+  [1478, 1731, -0.07, 1.07, 110, 127, 68], [1500, 1586, 0.672, 1.07, 122, 134, 68], [118, 205, -0.07, 0.27, 124, 133, 68], [1690, 1708, 0.5, 1.07, 98, 127, 68], [40, 52, -0.07, 0.5, 121, 128, 68],
+  // on past the brick warehouses: older and greyer, its lanes laid at different times, squares cut out for pipes and closed again
+  [205, 330, -0.07, 1.07, 146, 129, 44], [205, 268, 0.5, 1.07, 138, 128, 44], [330, 470, -0.07, 1.07, 156, 130, 44], [352, 420, -0.07, 0.48, 148, 129, 44], [236, 239, 0.52, 0.98, 112, 127, 68], [281, 283, 0.05, 0.46, 108, 127, 68],
+  [310, 318, 0.55, 0.8, 118, 128, 68], [371, 373, 0, 1, 116, 127, 68], [398, 409, 0.62, 0.84, 122, 128, 68], [441, 443, 0.1, 0.5, 112, 127, 68],
+  [470, 545, -0.07, 1.07, 164, 131, 44], [486, 489, 0.55, 0.95, 124, 128, 68], [521, 530, 0.06, 0.24, 128, 128, 68],
+  // three lanes under the signs and the white footbridge: new again
+  [545, 700, -0.07, 1.07, 118, 127, 68], [545, 612, 0.66, 1.07, 130, 128, 68], [640, 652, -0.07, 0.34, 104, 127, 68],
+  // up under the metro: the oldest of the lap, pale, worn and sealed along its cracks
+  [700, 790, -0.07, 1.07, 188, 140, 44], [712, 746, 0.5, 0.78, 176, 137, 44], [752, 755, 0, 1, 134, 129, 68], [770, 779, 0.08, 0.3, 140, 130, 68],
+  // Lautatarhankatu: laid this year, nearly black from kerb to kerb; Panimokatu the same, a shade off
+  [790, 862, -0.07, 1.07, 100, 126, 68], [862, 905, -0.07, 1.07, 108, 127, 68], [876, 884, -0.07, 0.5, 97, 126, 68],
+  // Tyopajankatu and the tram's street by the shopping centre: grey, cut and closed
+  [905, 1030, -0.07, 1.07, 142, 129, 44], [905, 958, 0.5, 1.07, 134, 128, 44], [926, 928, 0, 1, 110, 127, 68], [969, 984, 0.12, 0.36, 118, 128, 68], [1004, 1007, 0.3, 1, 114, 127, 68], [1030, 1105, -0.07, 1.07, 134, 128, 44], [1052, 1066, 0.55, 1.07, 122, 127, 68],
+  // Kaasutehtaankatu by the gasworks: old and warm, with darker squares in it
+  [1105, 1290, -0.07, 1.07, 172, 136, 44], [1118, 1124, 0.1, 0.42, 128, 129, 68], [1139, 1143, 0.5, 1, 134, 130, 68], [1158, 1171, 0.62, 0.86, 140, 130, 68], [1187, 1189, 0, 1, 124, 129, 68], [1206, 1212, 0.14, 0.45, 132, 130, 68], [1233, 1245, 0.55, 0.78, 138, 130, 68], [1262, 1265, 0, 0.6, 128, 129, 68],
+  // the bend through the field, sand blown over it; and Parrukatu, beige and patched, to the shore street's new edge
+  [1290, 1350, -0.07, 1.07, 194, 148, 44], [1350, 1440, -0.07, 1.07, 180, 142, 44], [1362, 1366, 0.45, 1, 136, 131, 68], [1384, 1396, 0.1, 0.32, 142, 132, 68], [1409, 1411, 0, 1, 130, 130, 68], [1428, 1433, 0.5, 0.9, 138, 131, 68], [1440, 1478, -0.07, 1.07, 150, 130, 44],
+];
+// round places where a manhole was dug up and the tarmac closed round it again, [station, share, m, brightness]
+export const ROUND = [[478, 0.3, 1.5, 116], [494, 0.24, 1.3, 122], [507, 0.7, 1.6, 112], [534, 0.62, 1.2, 120], [343, 0.7, 1.3, 118], [429, 0.28, 1.4, 114], [728, 0.3, 1.4, 138], [944, 0.7, 1.3, 112], [1018, 0.3, 1.4, 116], [1130, 0.66, 1.5, 130], [1220, 0.3, 1.4, 134], [1378, 0.64, 1.3, 138], [1420, 0.26, 1.5, 134]];
 // parking places along a wall, [side, from, to, m deep, m wide]; hatched ground at a bend's inside, [side, from, to, m deep]
 export const PARKING = [[-1, 911, 942, 4.8, 2.5]];
 export const HATCHED = [[1, 208, 222, 3.2]];

@@ -10,6 +10,8 @@ squares the course lies in:
  - the surface grid is tarmac from edge to edge (and to the walls' foot);
  - the building-site hall that stands on the course today (HALL) goes, walls, roof and obstacle;
  - thunder-shape.json gets each station's height and tilt as the game reads them afterwards;
+ - the trenches of the tram's works beside the course, open when the terrain model was flown in 2021 (TRENCHES), are filled from their edges: a street and a level
+   field since;
  - Itäväylä's bridge over the course (`spans`, in vectors.json): its two roads reach back to where the ground is as high as they are, and the wide
    ramp beside them, newer than the 2008 laser flight the city's bridges are read from, stands at the terrain model of 2021's 12 to 13 m, not on the road.
 Run after a bake of these squares, before the city's houses and walks are laid on them. A second run changes nothing that matters (the course is
@@ -45,6 +47,7 @@ BESIDE, FADE = 2.0, 6.0
 UNDER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'course.json')))['under']
 ALONG = (3.0, 5.0, 8.0)                 # stations the height, the tilt and the hollow are evened over
 HALL = [(1309, 8298, 1352, 8333)]       # x0, z0, x1, z1: a house whose middle is in one of these and that touches the course goes
+TRENCHES = [(1398, 8166, 1536, 8284, 2.25)]     # x0, z0, x1, z1 and the height (m) under which the ground there is a hole
 CHECK = 'check' in sys.argv[2:]
 smooth = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
 
@@ -52,6 +55,22 @@ smooth = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
 def course():
     d = json.load(open(SHAPE))
     return np.array(d['L'], float), np.array(d['R'], float)
+
+
+def filled(H, X, Z):
+    """The heights with TRENCHES filled: each hole and 6 m round it laid as a skin stretched from the ground about it."""
+    H = H.copy()
+    for a, b, c, d, y in TRENCHES:
+        i0, i1 = np.searchsorted(Z[:, 0], (b, d))
+        j0, j1 = np.searchsorted(X[0], (a, c))
+        h = H[i0:i1, j0:j1]
+        hole = ndimage.binary_dilation(h < y, iterations=3)
+        hole[[0, -1]] = hole[:, [0, -1]] = False
+        h[hole] = np.median(h[~hole])
+        for _ in range(1500):
+            h[1:-1, 1:-1] = np.where(hole[1:-1, 1:-1], (h[:-2, 1:-1] + h[2:, 1:-1] + h[1:-1, :-2] + h[1:-1, 2:]) / 4, h[1:-1, 1:-1])
+        print(f'a trench filled: {int(hole.sum())} nodes, now {h[hole].min():.2f} to {h[hole].max():.2f} m')
+    return H
 
 
 def even(v, s):
@@ -175,7 +194,8 @@ def main():
     y, out = surface(M, u, w, c, X.ravel(), Z.ravel(), BESIDE + FADE)
     y, out = y.reshape(X.shape), out.reshape(X.shape)
     wgt = smooth(1 - (out - BESIDE) / FADE)
-    new = np.where(np.isfinite(out) & (wgt > 0), H + wgt * (y - H), H)
+    full = filled(H, X, Z)
+    new = np.where(np.isfinite(out) & (wgt > 0), full + wgt * (y - full), full)
     if np.isnan(new[wgt > 0]).any():
         sys.exit('a map square under the course is missing')
     ch = np.nan_to_num(np.abs(new - H))

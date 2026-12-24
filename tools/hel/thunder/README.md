@@ -33,7 +33,11 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
   and tells the world what is solid. The wall is 2.4 m slabs with openings where today's streets cross the course (`GAPS`): the city's traffic goes through, and
   a hot lap that leaves by one is caught by the track limits (`src/race/thunderlimits.js`, a hidden gate every 10 m).
 - The road is painted as one sheet of tarmac between the walls (`roadOf`): today's lanes, medians and zebras are not drawn there. 1997's own paint is, as copies of nothing: flat strips laid
-  over the tarmac (`LANES`, `ZEBRAS`, `ACROSS`, `ARROWS`, `PARKING`, `HATCHED`, `ESCAPE`, `RED` in thunderplan.js, by station and share of the width, 0 the left wall).
+  over the tarmac (`LANES`, `ZEBRAS`, `ACROSS`, `ARROWS`, `PARKING`, `HATCHED`, `ESCAPE` in thunderplan.js, by station and share of the width, 0 the left wall).
+- The tarmac's age and colour (24 Dec 2026; Martin: "in some parts the tarmac is a bit fresher and darker. bring perhaps some variety into the tarmac colors"): `TARMAC` in
+  thunderplan.js, a stretch a line (from, to, shares of the width, brightness, warmth, blue), as his street photographs of 2023 to 2026 have it, squares cut out for pipes and
+  round repairs (`ROUND`) over them. They go into the road's tone picture (`toneOver`), blue 68 new tarmac and 44 an old one that keeps its tone: the ground's program reads that
+  (`src/world/terrain.js`), nothing is laid over the road.
 - `src/world/hel/metro.js` lays the metro at the heights of the 2008 laser flight: x 1257 to 1858. Its pillars are moved along the line until each stands 1.5 m
   clear of the course; a car meets nothing else of it. The train goes by the clock, one each way in 96 s, eight places written a frame while the car is within 900 m.
 - Checks: `node tools/thunder-test.mjs` (dev server: `only=road`, `only=walls from= to=`, `only=laps`, side by side), `node tools/thunder-shots.mjs <dir>`,
@@ -41,3 +45,16 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
   `lap.py`, `ground.py`, `node tools/race/pace-geometric.mjs thunder`.
 - The physics of a wall under one of today's bridges is a pier with a top, not a box: a box would stand on the viaduct too. A pier holds a car only while it is
   1.1 m and more under that top, so the wall's is given 1.5 m over its real one.
+
+## The houses and the street beside the lap (24 Dec 2026)
+Martin sent 69 street photographs of 2023 to 2026 ("go pic by pic and "pixel by pixel""). They are for looking at only, as the race's recording; painted walls and murals are our own.
+- `tools/hel/blender/thunder_<part>.py`, a landmark recipe each (`tools/hel/README.md`; 5 s each, no order): `start` and `shore` (the brick warehouses, the white office and the dark
+  red one with the round top along the shore street), `west` (the long factory), `trooli` (Trooli and Lindstrom), `tyopajankatu` (six houses to the round glass tower), `suvilahti` (both
+  gasholders, the power plant, the halls, the painted walls), `hanasaari` (the power plant, tanks, pylon, the frame with car parts), `redi` (REDI, its towers, the white office). They share
+  `blender/blocks.py` (a house from the map's own outline, its fronts by `Side`, flags, awnings, stacks, masts, pylons).
+- `blender/thunder_things.py` is the street's own furniture, set down by those recipes: both footbridges' sides, signs over the road, lamps on wires, bollards, fences, the tram stop's
+  railings, barriers, the tent. Its places are stations and metres behind the edge (`edge`), and `off` stops the bake where one would stand on the course. Nothing of it is met by a car:
+  what the lap is driven between stays the walls'.
+- What of the map's own is hidden under them goes with `S.house(..., hide=True)`; after a recipe that hides another house: `python3 tools/hel/shops.py marks`, or its old shop sign hangs on.
+- The next houses out are lines in `tools/hel/looks.txt` ([2_14], [3_13], [3_14], [4_13]).
+- `ground.py` also fills a trench of the tram's works that the 2021 terrain model has beside stations 1290 to 1330 (`TRENCHES`), off the course.

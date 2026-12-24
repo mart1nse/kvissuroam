@@ -27,7 +27,7 @@ from shapely.ops import linemerge, unary_union
 import common as C
 import ground
 import osm
-from rails import YARD, way
+from rails import THEIRS, YARD, way
 
 OVER = 0.17 + 0.55 - 0.08                                             # (a platform over the ground its rails lie on)
 END, MID, TRAM = 10.1, 8.6, 13.8                                      # (half a car's length)
@@ -75,7 +75,7 @@ def outlines(N, O):
         if t.get('railway') != 'platform' or len(p) < 4 or not np.allclose(p[0], p[-1]):
             continue
         g = Polygon(p).buffer(0)
-        if len(N.tree.query(g, predicate='dwithin', distance=2.6)):
+        if len(N.tree.query(g, predicate='dwithin', distance=2.6)) and not THEIRS.contains(g.centroid):          # (Kalasatama's metro station stands on pillars, src/world/hel/metro.js: its platform lay on the street below, across the Thunder lap)
             A.append(g)
     U = unary_union([g.buffer(0.25, join_style=2) for g in A]).buffer(-0.25, join_style=2).difference(UNDER)
     return [Polygon(g.exterior).simplify(0.05) for g in part(U) if g.area > 60]

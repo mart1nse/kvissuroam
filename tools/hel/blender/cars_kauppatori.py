@@ -155,7 +155,7 @@ L.reel(503.0, 10191.8); L.reel(503.4, 10195.2); L.aframe(505.0, 10198.0, 60, [('
 F = L.T(503.4, 10195.2).small(); y = M.ground(503.4, 10195.2) + 0.72; [F.lathe('paint', a, b, [(0.03, y), (0.038, y + 0.1)], 0xf4f0e6, 8) for a, b in ((0.2, 0.1), (-0.12, 0.25), (-0.2, -0.2))]
 
 # ---- the quay: the American cars in a loose row with their noses to the music, two of them turned to each other, chairs where their owners sat
-for x, z, deg, what in ((496.2, 10209.4, 152, 'belair #2f9c9a'), (499.9, 10209.0, 148, 'mustang #2c6b4a'), (503.6, 10209.6, 153, 'belair #e8dcc0'), (511.0, 10209.2, 150, 'amazon #9fb6c4'), (514.5, 10209.4, 146, 'belair #a3161c'), (524.8, 10209.0, 118, 'mustang #8f1216'), (530.6, 10209.8, 232, 'e30 #c9ccd0'), (536.6, 10208.8, 176, 'm3 silver')): L.car(x, z, deg, what)
+for x, z, deg, what in ((496.2, 10209.4, 152, 'belair #2f9c9a'), (499.9, 10209.0, 148, 'mustang #2c6b4a'), (503.6, 10209.6, 153, 'belair #e8dcc0'), (511.0, 10209.2, 150, 'amazon #9fb6c4'), (514.5, 10209.4, 146, 'belair #a3161c'), (524.8, 10209.0, 118, 'mustang #8f1216'), (530.6, 10209.8, 232, 'v940 #14233f'), (536.6, 10208.8, 176, 'supra #efeeea')): L.car(x, z, deg, what)
 L.chair(506.5, 10211.0, 160); L.chair(507.6, 10211.3, 175, 0xc97a8a); L.cooler(507.1, 10210.2, 10); L.boombox(508.6, 10210.6, 190)
 L.chair(527.0, 10212.4, 170, 0xd9a24a); L.chair(528.2, 10212.5, 185); L.cooler(526.2, 10211.8, 60, 0xc97a8a)
 

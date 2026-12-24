@@ -659,7 +659,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         if (gDeck > 0.5) gPh = ${HEL ? 'vec4(0.3, 0.29, 0.28, 1.0)' : 'texture2D(uTop, gPu)'};
         diffuseColor *= gPh;`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0;' : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifndef TREE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\n' + (GRIT ? 'uniform sampler2DArray uGravel;\nvec2 gLean = vec2(0.0);\nfloat gTop = 1.0, gEven = 0.0;' : 'uniform sampler2D uGravel;') + '\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifndef TREE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
         vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);
@@ -853,12 +853,14 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           // (tarmac with a tone somebody gave it, by hand or by its year, roadtex.js YEARS, says so in the tone's blue: 38 to 87)
           float own = step(0.149, tn.b) * step(tn.b, 0.342);
+          // (a street laid in one even shade, and one of small stones: roadtex.js EVEN)
+          float even = step(0.1039, tn.b) * step(tn.b, 0.147), small = step(0.049, tn.b) * step(tn.b, 0.1216);
           #ifdef PHOTO_CALM
           // (Finland: the 2026 photo's houses throw long shadows over the streets and pavements, and a piece of pavement
           // lying in one took its dark blue as its tone: "what are the blue parts in the street ... is it grass but due to
           // some shadow it has been represented as dark blue?", Martin, 22 Dec 2026. The game's own sun casts the shade, so
           // the photo's is taken out of the tone: never darker than lit tarmac's middle, never colder than a touch.)
-          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03 - 0.05 * own), cs = max(shade, 0.92 - 0.47 * own); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, 0.92 - 0.47 * own);\n          warm = max(warm, -0.03 - 0.05 * own);'}
+          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03 - 0.05 * own), cs = max(shade, 0.92 - 0.47 * own - 0.2 * even); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, 0.92 - 0.47 * own - 0.2 * even);\n          warm = max(warm, -0.03 - 0.05 * own);'}
           #endif
           vec3 tint = vec3(1.0 + warm, 1.0, 1.0 - warm);
           // (a tone with blue a little above zero marks newer, smoother tarmac laid by hand: finer grain,
@@ -871,23 +873,26 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float gWorn = 0.0;
           vec4 gW1 = vec4(0.5, 0.3, 0.16, 0.5), gW2 = gW1;
           if (paved > 0.0) {
-            float gN = FAR_M * max(min(length(gDx), length(gDy)), gM / ${GRIT_ANISO.toFixed(1)});
-            float kS = 1.0 - smoothstep(0.007, 0.018, gN), kW = 1.0 - smoothstep(0.05, 0.14, gN), kF = 1.0 - smoothstep(0.25, 0.6, gN);
+            float gZ = 1.0 + 0.5 * max(small, step(0.5, fine));
+            float gN = gZ * FAR_M * max(min(length(gDx), length(gDy)), gM / ${GRIT_ANISO.toFixed(1)});
+            float kS = 1.0 - smoothstep(0.007, 0.018, gN), kW = 1.0 - smoothstep(0.05, 0.14, gN), kF = 1.0 - smoothstep(0.25, 0.6, gN / gZ);
             const mat2 gR1 = mat2(0.788, 0.616, -0.616, 0.788), gR2 = mat2(0.94, -0.342, 0.342, 0.94);
             vec4 gS = vec4(0.5, 0.5, 0.5, ${STONES_TOP});
-            if (kS > 0.0) gS = mix(gS, ${GRIT_READ(`gR1 * vWxz / ${STONES_M}`, 1)}, kS);
-            if (kW > 0.0) gW1 = mix(gW1, ${GRIT_READ(`gR2 * vWxz / ${WEAR_M} + 0.31`, 2)}, kW);
+            if (kS > 0.0) gS = mix(gS, ${GRIT_READ(`gR1 * vWxz * gZ / ${STONES_M}`, 1)}, kS);
+            if (kW > 0.0) gW1 = mix(gW1, ${GRIT_READ(`gR2 * vWxz * gZ / ${WEAR_M} + 0.31`, 2)}, kW);
             if (kF > 0.0) gW2 = mix(gW2, ${GRIT_READ(`gR1 * vWxz / ${(WEAR_M * 4.7).toFixed(2)} + 0.13`, 2)}, kF);
-            gWorn = (1.0 - fine) * (0.55 + 0.9 * (gW2.b - 0.16)) * (1.0 + 1.1 * own * (1.0 - fine));
+            gWorn = (1.0 - fine) * (0.55 + 0.9 * (gW2.b - 0.16)) * (1.0 - 0.8 * even);
             // each stone's own grey; what is left of the stones further off, single pale ones and pits; the worn stretches
             float gA = 1.0 + (2.0 * gS.r - 1.0) * 1.2;
             float gB = (1.0 + (2.0 * gW1.r - 1.0) * mix(0.9, 0.5, kS) * mix(1.0, 0.7, fine)) * (1.0 + 0.18 * (gW1.g - 0.3) * gWorn);
-            float gC = (1.0 + (2.0 * gW2.r - 1.0) * 0.2 * (1.0 - 0.5 * fine)) * (1.0 + (2.0 * gW2.a - 1.0) * 0.05 * (1.0 - 0.6 * fine)) * (1.0 + 0.05 * (gW2.g - 0.3) * (1.0 - fine));
+            float gE = max(fine, max(0.8 * even, 0.6 * own));
+            gEven = even * paved;
+            float gC = (1.0 + (2.0 * gW2.r - 1.0) * 0.2 * (1.0 - 0.5 * fine) * (1.0 - 0.6 * even)) * (1.0 + (2.0 * gW2.a - 1.0) * 0.05 * (1.0 - 0.6 * gE)) * (1.0 + 0.05 * (gW2.g - 0.3) * (1.0 - gE));
             rough = 1.09 * gA * gB * gC;
             // (granite pale and a little warm, the binder between it cool)
             tint *= mix(vec3(0.92, 0.99, 1.08), vec3(1.08, 1.01, 0.92), smoothstep(0.25, 0.8, gS.r));
             gLean = ((gS.gb - 0.5) * 2.0) * gR1 * paved * (1.0 - stone);
-            gTop = (0.1 + 0.9 * gS.a / ${STONES_TOP}) * (0.55 + 0.9 * gW1.r) * (1.0 + 0.1 * (2.0 * gW2.a - 1.0));
+            gTop = (0.1 + 0.9 * gS.a / ${STONES_TOP}) * (0.55 + 0.9 * gW1.r) * (1.0 + 0.1 * (1.0 - gE) * (2.0 * gW2.a - 1.0));
             grain = mix(grain, clamp(0.75 + 0.3 * (gA * gB - 1.0), 0.45, 1.05), (1.0 - stone) * paved);
             dB = mix(dB, 0.75 + 0.16 * (2.0 * gW2.a - 1.0), (1.0 - stone) * paved);
           }
@@ -902,7 +907,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // patches with straight edges, fine cracks, dust and grit along the edges). From the one sheet of noise
             // read at three more sizes: broad ages, darker mended patches, cracks near the camera, pale dusty edges.
             // (the sheet's values run 0.5 to 1; its texels drawn out to metres make the broad shapes)
-            float age = smoothstep(0.3, 0.7, texture2D(uDetail, vWxz * 0.00021 + 0.37).r * 2.0 - 1.0);
+            float age = mix(smoothstep(0.3, 0.7, texture2D(uDetail, vWxz * 0.00021 + 0.37).r * 2.0 - 1.0), 0.5, 0.8 * even);
             // (the mended patches lie along the street or straight across it: Martin, 24 Dec 2026, with a picture of a Tartu road
             // where they were cells of 3 by 6 m on one grid of the map's, a third of them joined into zigzags over the lanes. One at
             // most in a square of 10 m, wholly inside it, in one square of three on average and by stretches of street of 80 m;
@@ -911,7 +916,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // across. How much of the pixel each covers is worked out, so its straight edges neither step nor crawl)
             float mend = 0.0;
             #ifndef ONE_TARMAC
-            const float MEND_A = 0.03272492;          // (a step of the 96 in half a turn)
+            const float MEND_A = 0.06544985;          // (a step of the 48 in half a turn)
             if (dist < 150.0) {
               vec2 mI = floor(vWxz * 0.1), mB = floor(mI * 0.125);
               float mH = fract(sin(dot(mI, vec2(127.1, 311.7))) * 43758.547);
@@ -922,12 +927,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                 float mA = 0.0;
                 if (dot(mP, mP) < 7.0) mT = floor(texelFetch(uTone, ivec2((mC - uSec.xy) * mQ), 0) * 255.0 + 0.5);
                 if (mT.b > 0.5 && mT.b < 24.5) {
-                  mA = 4.0 * (mT.b - 1.0) + mod(mT.r, 4.0);
+                  mA = 4.0 * mod(mT.b - 1.0, 12.0) + mod(mT.r, 4.0);
                   // (the same a dot of a phone's picture further along, or the dot was half one street's and half another's: no patch)
                   vec2 mF = mC + 2.6 * vec2(cos(mA * MEND_A), sin(mA * MEND_A));
                   mN = floor(texelFetch(uTone, clamp(ivec2((mF - uSec.xy) * mQ), ivec2(0), textureSize(uTone, 0) - 1), 0) * 255.0 + 0.5);
                 }
-                if (mN.b > 0.5 && mN.b < 24.5 && abs(mod(4.0 * (mN.b - 1.0) + mod(mN.r, 4.0) - mA + 48.0, 96.0) - 48.0) < 4.5) {
+                if (mN.b > 0.5 && mN.b < 24.5 && abs(mod(4.0 * mod(mN.b - 1.0, 12.0) + mod(mN.r, 4.0) - mA + 24.0, 48.0) - 24.0) < 2.5) {
                   mA *= MEND_A;
                   vec2 mU = vec2(cos(mA), sin(mA)), mV = vec2(-mU.y, mU.x);
                   vec2 mS = mR.z < 0.26 ? vec2(0.28 + 0.6 * mR.z, 1.3 + 1.2 * mR.w) : vec2(0.8 + 1.5 * mR.w, 0.4 + 0.35 * mR.z);       // (half its length along and across)
@@ -942,7 +947,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float crack = 0.0;
             if (dist < 45.0) {
             crack = smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, dist));
-            crack *= 1.0 - fine;               // (tarmac laid new has none yet)
+            crack *= (1.0 - fine) * (1.0 - 0.7 * even);               // (tarmac laid new has none yet)
             if (crack > 0.0) {                 // (the stretches that have any)
               float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
               crack *= 1.0 - smoothstep(0.003, 0.009, cr);
@@ -961,7 +966,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           }
           #endif
           float lum = dot(diffuseColor.rgb, vec3(0.33));
-          asphalt *= mix(0.85 + 0.4 * smoothstep(0.45, 0.9, lum), 1.0, fine * 0.8);
+          asphalt *= mix(0.85 + 0.4 * smoothstep(0.45, 0.9, lum), 1.0, 0.8 * max(fine, even));
           // setts: rows of cut stones with dark joints, each stone its own shade. Laid by hand, not printed (Martin,
           // 17 Dec 2026, at the Toomemägi start: "the repetition of the exact tiles makes the tiled pavement swirl ...
           // just very slightly off angle a few ones, some different shades, colors"): each row a little out of step,
@@ -1454,7 +1459,7 @@ ${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, l
             // (and the thin film in broad patches of a few metres, the look's patch; he: "not an even flat mirror, but
             // with some texture and character to it": here the film is gone, there it is half again as strong)
             float pch = texture2D(uDetail, vWxz * 0.0031 + 0.37).r + texture2D(uDetail, vWxz.yx * 0.0012 + 0.11).r - 1.5;
-            patches = mix(1.0, 1.5 * smoothstep(-0.12, 0.16, pch), uPatch);
+            patches = mix(1.0, 1.5 * smoothstep(-0.12, 0.16, pch), uPatch${GRIT ? ' * (1.0 - 0.75 * gEven)' : ''});
             // (water lies over the stones: where the tarmac is damp or a pool stands, the stones break the mirror a
             // fifth as much; Martin, 17 Dec 2026: "do not let mirror texture (stones) affect damp patches (tarmac) that
             // much. damp/wet patches are above the tarmac", then "i mainly meant the rapla track": the dry towns' film

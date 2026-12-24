@@ -21,16 +21,17 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 export const kinds = () => [...read('src/world/parkedfar.js').match(/const KINDS = new Set\(\[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 export function printOf(kind) {
   const src = read('src/cars/models/index.js'), id = kind.replace(/^bus-.*/, 'bus');
+  // (a parked legend: its own file and the builder they all share, src/cars/models/legends)
+  if (read('src/cars/models/legends.js').includes(`'./legends/${id}.js'`)) return printed([read(`src/cars/models/legends/${id}.js`), read('src/cars/models/legends/classic.js'), read('src/world/parkedbake.js')]);
   const build = src.match(new RegExp(`[{\\s]${id}: (build\\w+)`))?.[1];
   const file = build && src.match(new RegExp(`import \\{[^}]*\\b${build}\\b[^}]*\\} from '\\./([\\w]+\\.js)'`))?.[1];
   if (!file) return null;
   const own = read(`src/cars/models/${file}`);
   // (a model made out of another's parts: the bZ4X and the RAV4)
   const others = [...own.matchAll(/from '\.\/(\w+\.js)'/g)].map((m) => m[1]).filter((f) => !['kit.js', 'parts.js', 'glbbody.js'].includes(f));
-  const h = crypto.createHash('sha1');
-  for (const t of [own, ...others.map((f) => read(`src/cars/models/${f}`)), read('src/world/parkedbake.js')]) h.update(t);
-  return h.digest('hex');
+  return printed([own, ...others.map((f) => read(`src/cars/models/${f}`)), read('src/world/parkedbake.js')]);
 }
+function printed(texts) { const h = crypto.createHash('sha1'); for (const t of texts) h.update(t); return h.digest('hex'); }
 export const listed = () => (fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, 'utf8')) : {});
 // what light-lint asks: the kinds whose file is missing or was made from another model
 export const stale = () => { const l = listed(); return kinds().filter((k) => !fs.existsSync(path.join(OUT, `${k}.bin`)) || l[k] !== printOf(k)); };

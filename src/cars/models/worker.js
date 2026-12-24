@@ -15,7 +15,7 @@ self.document = {
 // (a file of the game that does not come, one a newer build has taken away: the page hears of it as this worker's own error, below)
 let lost = null;
 const load = (p) => p.catch((err) => { lost = err; throw err; });
-const ready = load(import('./index.js').then(async (m) => ({ build: m.buildCarModel, setCity: m.setCarCity, setOffScan: m.setOffScan, ...(await import('./serial.js')) })));
+const ready = load(import('./index.js').then(async (m) => ({ build: m.buildCarModel, legendReady: m.legendReady, setCity: m.setCarCity, setOffScan: m.setOffScan, ...(await import('./serial.js')) })));
 // (the parked cars' share: loaded only when one is asked for)
 let bake = null, lighter = null;
 
@@ -42,7 +42,8 @@ self.onmessage = async (e) => {
       self.postMessage({ id, key, data: idx }, [idx.buffer]);
       return;
     }
-    const { build, serializeCar } = await ready;
+    const { build, legendReady, serializeCar } = await ready;
+    await load(legendReady(id));
     if (parked) {
       // a parked car: its near and far versions, finished (src/world/parkedbake.js)
       bake ||= load(import('../../world/parkedbake.js'));

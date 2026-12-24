@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { buildCarModel, instanceCarModel, CAR_IDS } from '../../src/cars/models/index.js';
+import { buildCarModel, instanceCarModel, legendReady, CAR_IDS } from '../../src/cars/models/index.js';
 import { setCarPlate } from '../../src/cars/plate.js';
 
 const q = new URLSearchParams(location.search);
@@ -60,6 +60,7 @@ scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x8a8478, 0.6));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
+await legendReady(id);      // (a parked legend's builder is a file of its own)
 const t0 = performance.now();
 let car;
 if (q.get('glb')) {

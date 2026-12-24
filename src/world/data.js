@@ -1202,11 +1202,12 @@ export async function loadWorldData(onProgress = () => {}) {
     },
     // The ground alone (no kerb) of a square stretch of a loaded map square, its heights as the map has them: { H, hs, hoff },
     // H row by row from (x, z), a node each 2 m, both ends in. null where it is not in, or a raised shape that is ground (a
-    // mound, `noKerb`) stands on it: then heightAt less kerbAt says what is there.
+    // mound, `noKerb`) stands on it: then heightAt less kerbAt says what is there. (clearOf(x, z, size): one that is all over the
+    // map says so of a square it has nothing in: Helsinki's quays, src/world/hel/quays.js.)
     groundOf(x, z, size) {
       const s = find(x, z), n = size / hres + 1, i0 = s === null ? 0 : (x - s.x0) / hres, j0 = s === null ? 0 : (z - s.z0) / hres;
       if (s === null || n % 1 !== 0 || i0 % 1 !== 0 || j0 % 1 !== 0 || i0 + n > hn || j0 + n > hn) return null;
-      for (let k = 0; k < bumps.length; k++) { const b = bumps[k]; if (b.noKerb && b.x0 < x + size && b.x1 > x && b.z0 < z + size && b.z1 > z) return null; }
+      for (let k = 0; k < bumps.length; k++) { const b = bumps[k]; if (b.noKerb && b.x0 < x + size && b.x1 > x && b.z0 < z + size && b.z1 > z && !b.clearOf?.(x, z, size)) return null; }
       const H = new Uint16Array(n * n);
       for (let j = 0; j < n; j++) H.set(s.H.subarray((j0 + j) * hn + i0, (j0 + j) * hn + i0 + n), j * n);
       return { H, hs, hoff };

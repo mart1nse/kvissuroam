@@ -3,6 +3,7 @@
 // Helsinki's list at the top of src/main.js.
 export { helsinkiWorld, helsinkiSpots } from '../world/hel/world.js';
 export { createMarks } from '../world/hel/marks.js';
+export { createQuays } from '../world/hel/quays.js';
 // (the look built for it: the sky of src/sky/ and the trees of src/trees/, src/city.js FIN_LOOK)
 export { createNewSky, createRealSky, hazeBySun, HAZE_MEAN } from '../sky/index.js';
 export { loadTrees, createNewTrees } from '../trees/index.js';

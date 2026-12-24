@@ -32,8 +32,10 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 6. `looks.py`, then `CITY=helsinki tools/tartu/houses.py`: a recipe a house (what it is by its register, its colour by `seen.json` where a photograph shows it). A house that looks wrong is a line in `looks.txt`.
 7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground. `green.py`: hedges, shrubs, flower beds, fences.
 8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops. `shops.py`: shop signs and fuel stations with their brands.
+9. `quays.py` (40 s, or its squares by name): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
+   the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
 
-After ANY new bake of squares (3): 5 to 8 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+After ANY new bake of squares (3): 5 to 9 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.

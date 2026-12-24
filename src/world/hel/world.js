@@ -4,11 +4,13 @@
 import { marksWorld } from './marks.js';
 import { thunderWorld, clearOfThunder } from './thunder.js';
 import { metroWorld } from './metro.js';
+import { quaysWorld } from './quays.js';
 
 export function helsinkiWorld(world) {
   thunderWorld(world);
   metroWorld(world, clearOfThunder);
   marksWorld(world);
+  quaysWorld(world);
 }
 
 // the big map's stars, and where a tap on one puts the car

@@ -527,6 +527,10 @@ export function createQuality(hooks, caps, opts = {}) {
     let alive = null, ownTab = false;
     try { alive = carry(JSON.parse(sess()?.getItem(ALIVE) || 'null')); ownTab = !!alive; } catch {}
     if (!alive) { const shared = carry(readLevel(ALIVE)); if (shared && shared.t > 0 && Date.now() - shared.t > 25000) alive = shared; }
+    // (an iPhone whose graphics were taken away while somebody looked, src/gfxloss.js: the card's side of the page was thrown out for what it
+    // held, and the page loaded itself again without this mark, 24 Dec 2026)
+    const gone = opts.gone?.clue;
+    if (!alive && gone?.level >= 0 && !opts.gone.away) { alive = { ladder: ladderId, level: gone.level, s: opts.gone.s, tex: gone.tex, t: Date.now(), clue: gone }; ownTab = true; }
     // Android: a mark left only in the browser's storage, with the scripts holding under 400 MB, is not taken
     // for a crash (Martin 2026-11-28). The logs of 24 to 28 Nov: of 457 such "deaths" on 8 GB Android phones
     // 95% were found in a new tab, not in the tab reloading itself as it does after running out of memory, 83%
@@ -564,7 +568,7 @@ export function createQuality(hooks, caps, opts = {}) {
       // what the mark said about the moment it was last written, for the stats (Martin 2026-11-24: does a
       // strong phone that lands at the bottom really run out of memory, or is the page killed for
       // something else? Only logged for now; the cap above is the same either way.)
-      death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null };
+      death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, clue: alive.clue || null };
       store(CAPKEY, JSON.stringify({ ladder: ladderId, level: cap, t: Date.now(), v: 3 }));
       console.warn(`The last visit ended on screen at level ${alive.level + 1} (out of memory?): auto graphics stay at ${cap + 1} or lower`);
     }
@@ -578,7 +582,9 @@ export function createQuality(hooks, caps, opts = {}) {
     const m = typeof performance !== 'undefined' && performance.memory;
     const heap = m && m.usedJSHeapSize > 0 ? Math.round(m.usedJSHeapSize / 1e6) : null;
     const tex = hooks.renderer?.info?.memory?.textures ?? null;
-    return { s: Math.round(onScreenMs / 1000), heap, tex };
+    let more = null;
+    try { more = opts.clue?.(); } catch { /* the page is still starting: nothing to say yet */ }
+    return { s: Math.round(onScreenMs / 1000), heap, tex, ...(more ? { clue: more } : null) };
   };
   // (a tab standing aside while another plays, src/onetab.js, draws no frames to keep its mark fresh: it keeps none,
   // or a game opened beside it 25 s on would take the stale mark for a page that died on screen)
@@ -767,7 +773,8 @@ export function createQuality(hooks, caps, opts = {}) {
       if (ms > 0 && ms < 1000) {
         meter.frame += (ms - meter.frame) * 0.05; meter.js += (jsMs - meter.js) * 0.05;
         onScreenMs += ms;
-        if ((clueMs += ms) >= 10000 && (typeof document === 'undefined' || !document.hidden)) { clueMs = 0; markAlive(); }
+        // (an iPhone's every second for its first two minutes, where most of its pages die: what was going on just then, src/stats.js)
+        if ((clueMs += ms) >= (opts.clue && onScreenMs < 120000 ? 1000 : 10000) && (typeof document === 'undefined' || !document.hidden)) { clueMs = 0; markAlive(); }
         win.push(ms); winMs += ms;
         if (winMs >= 2000) {
           const s = win.slice().sort((a, b) => a - b), base = s[s.length >> 2];

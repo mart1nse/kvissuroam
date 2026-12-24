@@ -5,6 +5,7 @@ import { TARTU, PARNU, RAPLA, TOOME_PREVIEW, BUILT_UP } from '../city.js';
 import { fader } from './fade.js';
 import { fogBlack } from '../fogblack.js';
 import { kitNow, tinted } from '../world/blenderkit.js';
+import { paintScale } from '../world/paintscale.js';
 
 // Audru (Pärnu): the game's black gantry stands over the line there (src/world/prn/audru.js; Martin 5 Dec 2026: "Also add
 // our black gantry"), so the line gets no posts of light, and no START · FINISH banner either ("you can remove ... the
@@ -15,10 +16,12 @@ const ON_ARCH = PARNU ? { clear: 4.6 } : RAPLA ? { clear: 4.3 } : null;
 
 const TURN = 0.5;              // radians of heading change over ~30 m that count as a corner
 
-function canvasTex(w, h, draw) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+// (k: how fine, paintScale() for a big one; a shadow's blur is in the canvas's own pixels, so its painter takes k too)
+function canvasTex(w, h, draw, k = 1) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  if (k !== 1) g.scale(k, k);
+  draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -102,6 +105,7 @@ export function chevronTex() {
 // the first board the player sees from the spawn: a big LAP START billboard on two posts at the
 // first left turn, with left chevrons (Martin, 21 Nov: no line under it, the text sits in the middle)
 function startBoardTex() {
+  const fine = paintScale();
   return canvasTex(1024, 432, (g, w, h) => {
     g.fillStyle = 'rgba(18,6,43,0.82)';
     g.fillRect(0, 0, w, h);
@@ -112,11 +116,11 @@ function startBoardTex() {
       g.fillRect(i * 32, h - 32 + j * 16, 32, 16);
     }
     g.lineJoin = 'round'; g.lineCap = 'round';
-    g.strokeStyle = '#ff2bd6'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 22; g.lineWidth = 8;
+    g.strokeStyle = '#ff2bd6'; g.shadowColor = '#ff2bd6'; g.shadowBlur = 22 * fine; g.lineWidth = 8;
     g.strokeRect(10, 42, w - 20, h - 84);
     // three chevrons pointing left
     for (const [blur, col, lw] of [[26, 'rgba(255,43,214,0.95)', 26], [0, '#ffd6f4', 12]]) {
-      g.shadowBlur = blur; g.strokeStyle = col; g.lineWidth = lw;
+      g.shadowBlur = blur * fine; g.strokeStyle = col; g.lineWidth = lw;
       for (let k = 0; k < 3; k++) {
         const x = 120 + k * 62;
         g.beginPath(); g.moveTo(x, 140); g.lineTo(x - 52, 216); g.lineTo(x, 292); g.stroke();
@@ -126,9 +130,9 @@ function startBoardTex() {
     g.font = 'italic 900 128px "Avenir Next", "Futura", "Trebuchet MS", sans-serif';
     g.shadowColor = '#ff2bd6'; g.shadowBlur = 0;
     g.fillStyle = '#ff2bd6'; g.fillText('LAP START', 626, 232);      // hot offset shadow
-    g.shadowColor = '#2ff3ff'; g.shadowBlur = 20;
+    g.shadowColor = '#2ff3ff'; g.shadowBlur = 20 * fine;
     g.fillStyle = '#2ff3ff'; g.fillText('LAP START', 620, 226);
-  });
+  }, fine);
 }
 
 function checkerTex(nx, ny) {

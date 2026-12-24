@@ -51,4 +51,4 @@ They are asked for last, once the rest of the sky is up, and come in over five s
 place in `LIST` is kilometres: a storm stands 36 km off and does not move as one drives.
 
 Colours: `src/sky/styles.js` has all of them, one set a style (`&sky=pearl`, `copper`, `ember`, `neon`, `red+sun`, `aurora`; the SKY pill while driving; `&skyold=`
-how much of the old sky's colours the evening has). `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
+how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna AURORA), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.

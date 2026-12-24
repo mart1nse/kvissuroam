@@ -162,7 +162,9 @@ const unwanted = new Set();                         // dropped while the worker 
 // engine no difference). `?carrest=ms` another wait, 0 never.
 const REST = typeof window === 'undefined' ? 0 : +(new URLSearchParams(location.search).get('carrest') ?? (IOS ? 600 : 20000));
 let out = 0, resting = 0, began = false, failed = 0;   // (jobs it has not answered yet; the wait before it ends; has one ever answered; how often it did not start)
-const give = (msg) => { out++; clearTimeout(resting); worker.postMessage(msg); };
+let asking = '';                                    // (what it was asked last, for the note a page leaves of itself: src/main.js deathClue)
+const give = (msg) => { out++; clearTimeout(resting); asking = `${msg.parked ? 'parked' : msg.thin || msg.light ? 'thin' : 'car'} ${msg.id}`; worker.postMessage(msg); };
+export const carWork = () => (out > 0 ? asking : '');
 function endWorker() {
   if (!worker || out > 0) return;
   worker.onmessage = worker.onerror = null;

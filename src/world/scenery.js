@@ -874,7 +874,7 @@ export function createTrees(opts, renderer, world) {
   if (!treeDistanceSet) nearTrees = opts.treeDetail > 0 ? 150 : 70;          // phones: leafy trees only right around the car
   leafy = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
   // (the trees grown leaf by leaf by their kind, src/trees/, where the page has them)
-  realTrees = opts.realTrees ? (NEW_TREES && parts[CITY].createNewTrees(renderer, { lod: leafy })) || createRealTrees(renderer, { cards: true, lod: leafy, imp: IMPOSTORS && opts.treeDetail > 0 }) : null;
+  realTrees = opts.realTrees ? (NEW_TREES && parts[CITY].createNewTrees(renderer, { lod: leafy })) || createRealTrees(renderer, { cards: true, lod: leafy, imp: IMPOSTORS && opts.treeDetail > 0, px: opts.treePics || 1 }) : null;
   leafyShown = leafy;
   if (realTrees && realTrees.imp) { leafy = -1; leafyShown = -1; leafyNow(); }
   const real = realTrees ? realTrees.species : {};

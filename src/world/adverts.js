@@ -8,6 +8,7 @@
 // the made-up ads stay in the atlas, unused for now); clicking or tapping it opens the shop (bindClicks in
 // busstops.js).
 import * as THREE from 'three';
+import { paintScale } from './paintscale.js';
 
 export const AD_COLS = 4, AD_ROWS = 4, AD_W = 208, AD_H = 296;
 export const AD_COUNT = 11;          // the made-up adverts
@@ -364,9 +365,10 @@ function timetable(g, w, h) {
 let atlas = null;
 export function adAtlas() {
   if (atlas) return atlas;
-  const cv = document.createElement('canvas');
-  cv.width = AD_COLS * AD_W; cv.height = AD_ROWS * AD_H;
+  const cv = document.createElement('canvas'), k = Math.max(0.6, paintScale());      // (a phone's sheet at 0.6: 2 MB of its card for 5)
+  cv.width = Math.round(AD_COLS * AD_W * k); cv.height = Math.round(AD_ROWS * AD_H * k);
   const g = cv.getContext('2d');
+  g.scale(cv.width / (AD_COLS * AD_W), cv.height / (AD_ROWS * AD_H));
   for (let k = 0; k <= TIMETABLE; k++) {
     const c = CELLS[k] % AD_COLS, r = Math.floor(CELLS[k] / AD_COLS);
     g.save();

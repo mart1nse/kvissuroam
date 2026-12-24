@@ -18,11 +18,13 @@
 // ?glreload=0 turns the reload off (the old black picture, for comparison).
 const RESUME = 'kvissuroam.resume';
 const TRIES = 'kvissuroam.glReloads';
+const GONE = 'kvissuroam.glGone';
 const off = new URLSearchParams(location.search).get('glreload') === '0';
 
 let lost = null;                 // what was lost first: 'webgl' | '2d'
+let away = false;                // taken away while the game was in the background (or in the 3 s after it came back)
 let onLost = () => {};
-let getState = () => null;
+let getState = () => null, getClue = () => null;
 let reloading = false;
 
 // every 2D canvas: tell us when Chrome throws its picture away (Chrome 99 and later; others never do)
@@ -35,9 +37,11 @@ HTMLCanvasElement.prototype.getContext = function (type, opts) {
   return ctx;
 };
 
+let backAt = -1e9;
 function note(kind) {
   if (lost) return;
   lost = kind;
+  away = document.visibilityState !== 'visible' || performance.now() - backAt < 3000;
   try { onLost(kind); } catch {}
   later();
 }
@@ -47,7 +51,7 @@ function later() {
   if (document.visibilityState !== 'visible') return;      // (visibilitychange calls again)
   setTimeout(reload, 400);
 }
-document.addEventListener('visibilitychange', () => { if (lost) later(); });
+document.addEventListener('visibilitychange', () => { backAt = performance.now(); if (lost) later(); });
 
 function reload() {
   if (reloading || document.visibilityState !== 'visible') return;
@@ -59,6 +63,9 @@ function reload() {
   try {
     tries.push(Date.now());
     sessionStorage.setItem(TRIES, JSON.stringify(tries));
+    let clue = null;
+    try { clue = getClue(); } catch { /* still starting */ }
+    sessionStorage.setItem(GONE, JSON.stringify({ why: lost, away, s: Math.round(performance.now() / 1000), t: Date.now(), clue }));
     const st = getState();
     if (st) sessionStorage.setItem(RESUME, JSON.stringify({ ...st, t: Date.now(), why: lost }));
   } catch {}
@@ -67,9 +74,11 @@ function reload() {
 
 export const gfxLoss = {
   // canvas: the game's WebGL canvas; state(): what to come back to ({ pose, drive }), or null
-  watch(canvas, { lost: cb, state } = {}) {
+  // clue(): what was going on, for the statistics (src/main.js deathClue)
+  watch(canvas, { lost: cb, state, clue } = {}) {
     if (cb) onLost = cb;
     if (state) getState = state;
+    if (clue) getClue = clue;
     canvas.addEventListener('webglcontextlost', () => note('webgl'));
   },
   // where the last page left off when it was reloaded for lost graphics (read once; null if not)
@@ -78,6 +87,15 @@ export const gfxLoss = {
       const r = JSON.parse(sessionStorage.getItem(RESUME) || 'null');
       sessionStorage.removeItem(RESUME);
       return r && Date.now() - r.t < 10 * 60e3 ? r : null;
+    } catch { return null; }
+  })(),
+  // the last page's graphics were taken away and it was loaded again for that: { why, away, s: seconds since it had opened, clue } (read once).
+  // On an iPhone that is how a page that holds too much for the graphics card ends, with no mark of the crash guard's (src/early.js, src/stats.js)
+  gone: (() => {
+    try {
+      const r = JSON.parse(sessionStorage.getItem(GONE) || 'null');
+      sessionStorage.removeItem(GONE);
+      return r && r.why === 'webgl' && Date.now() - r.t < 10 * 60e3 ? r : null;
     } catch { return null; }
   })(),
   get lost() { return lost; },

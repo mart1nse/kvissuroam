@@ -127,6 +127,8 @@ const LOD_D = 25;
 // a phone a car is built only once it comes within LEAN_NEAR metres, and at most LEAN_KINDS kinds; any
 // other is a block in the player's map colour.
 const LEAN_NEAR = 120, LEAN_KINDS = 3;
+// `wholeKinds()` (an older iPhone, src/main.js wholeCars) asks for fewer kinds, or none, and nearer: [kinds, metres], or null for the figures above.
+// Each kind's build is some 100 MB for a second on such a phone, and all else comes in its first seconds of driving too (24 Dec 2026).
 // Which 3 (Martin 2026-11-24: "could it be the 3 cars that are the most in the race"): the first kinds to come near
 // take the places, but every LEAN_PICK seconds the kinds are counted (in a race we are in: the racers; else the cars
 // within LEAN_POOL metres) and a kind with LEAN_MARGIN more cars than the least driven one held takes its place:
@@ -386,7 +388,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, gate = null, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, lodOf = () => null, warm = null, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, gate = null, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, wholeKinds = () => null, lodOf = () => null, warm = null, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -734,7 +736,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   function pickKinds(now) {
     if (now - kindAt < LEAN_PICK || replay?.rp.drag) return;      // (a drag replay's cars are not given up while it plays)
     kindAt = now;
-    if (kinds.size < LEAN_KINDS) return;
+    const most = wholeKinds()?.[0] ?? LEAN_KINDS;
+    if (!most || kinds.size < most) return;
     let best = null, bn = 0, worst = null, wn = Infinity;
     for (const [id, n] of kindCount) if (!kinds.has(id) && n > bn) { best = id; bn = n; }
     // (not the kind we drive: its scanned body's pictures are our car's too, and would be sent to the card again)
@@ -758,7 +761,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   let foeId = '';
   function kindOk(id) {
     if (!lean() || kinds.has(id)) return true;
-    if (kinds.size >= LEAN_KINDS) return false;
+    if (kinds.size >= (wholeKinds()?.[0] ?? LEAN_KINDS)) return false;
     kinds.add(id);
     return true;
   }
@@ -1933,7 +1936,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // (one car copied a frame: when the first car of a kind is ready, everybody driving one is waiting for it)
       // (a replay's cars are built however far, on a phone too, beside the LEAN_KINDS: the replay waits for them, see
       // replayPose; a record's replay of a kind the phone held no place for stood LOADING for ever, Martin 19 Dec 2026)
-      if (p && o.live && o.modelCar !== o.car && !copied && (!lean() || o.rp || o.id === foeId || (d < LEAN_NEAR && kindOk(o.car))) && modelReady(o.car, true)) { showModel(o); copied = true; }
+      if (p && o.live && o.modelCar !== o.car && !copied && (!lean() || o.rp || o.id === foeId || (d < (wholeKinds()?.[1] ?? LEAN_NEAR) && kindOk(o.car))) && modelReady(o.car, true)) { showModel(o); copied = true; }
       if (p && car) near2 = Math.min(near2, (p[0] - car.x) ** 2 + (p[1] - car.z) ** 2);
       // (heard, and smoking, even while their car is still being built; past 400 m neither is heard or seen)
       // (a drag replay's two cars always: their sound is blended into the replay's, src/audio.js updateRemotes)
@@ -2207,7 +2210,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // our place in the queue while full (0: not known)
     get queuePos() { return qPos; },
     stealth: STEALTH,
-    get count() { return others.size; },
+    get count() { return others.size; }, get kinds() { return kinds.size; },
     nameReady,
     // everyone else online, including those who have not sent a position yet
     roster() { return [...others.entries()].map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car, dg: o.dg, x: o.pose?.[0], z: o.pose?.[1] })); },

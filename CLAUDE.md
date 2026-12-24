@@ -2258,7 +2258,7 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
-new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu since 24 Dec, `?fin=1` elsewhere. Each has a
+new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu and Tallinn since 24 Dec, `?fin=1` elsewhere. Each has a
 switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
 - The picture built up over several frames (`src/temporal.js`, `BUILT_UP` in `src/city.js`; `&taa=0`): each frame is drawn a
   fraction of a pixel to the side and laid into a picture kept from the frames before, moved to where each point stands now by the

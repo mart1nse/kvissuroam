@@ -31,6 +31,9 @@ from scipy.spatial import cKDTree
 from shapely import contains_xy
 from shapely.geometry import MultiPoint, Point, Polygon, box
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import heights  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 HEL = f'{ROOT}/public/data/hel'
 SHAPE = f'{ROOT}/src/world/hel/thunder-shape.json'
@@ -222,6 +225,7 @@ def main():
     d['y'] = np.round(read(ground, *M.T), 3).tolist()
     d['tilt'] = np.round(c[:, 1], 4).tolist()
     json.dump(d, open(SHAPE, 'w'), separators=(',', ':'))
+    heights.write()
 
 
 def hall(body, sdf, o, nv, nt, X0, Z0, ring, dres, dmin, dspan, DN):

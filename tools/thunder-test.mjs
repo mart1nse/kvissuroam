@@ -1,7 +1,8 @@
 // The Helsinki Thunder street circuit behind ?fin=1 (Martin, 23 Dec 2026: "use the same streets and barriers and logos etc and buidl them on
 // the current houses/facades"; src/world/hel/thunder.js, tools/hel/thunder). On a dev server:
 //  - the key: ?city=helsinki without ?fin=1 is Tartu; with it Helsinki, its own map and room;
-//  - the road: each station's ground within 12 cm of thunder-shape.json, tarmac from edge to edge, no kerb of today's streets left on it
+//  - the road: each station's ground within 12 cm of thunder-shape.json, tarmac from edge to edge, no kerb of today's streets left on it; and
+//    the walls and the paint on the ground also where the map's squares come later than they do
 //    and nothing solid of the map's between the walls;
 //  - the walls: a car driven at them every 20 m on both sides stays inside; where the wall has an opening for the city's streets it is let out;
 //  - a robot's two laps in the 190E through the lap's own clock: both timed, both checkpoints, no penalty, never stopped.
@@ -59,6 +60,24 @@ if (doing('road')) {
   check('tarmac from edge to edge', !g.surf.length, `${g.surf.length} places, ${JSON.stringify(g.surf.slice(0, 6))}`);
   check('no kerb of today\'s streets on it', !g.kerb.length, `${g.kerb.length} places, ${JSON.stringify(g.kerb.slice(0, 8))}`);
   check('nothing solid of the map\'s on it', !g.solid.length, `${g.solid.length} places, ${JSON.stringify(g.solid.slice(0, 8))}`);
+  // built once more as a page has it whose far squares are not in yet: with none of them (the heights then come from bake/thunder-ground.bin)
+  const low = await p.evaluate(async () => {
+    const m = await import('/src/world/hel/thunder.js'), g = __game, w = g.world, bare = Object.create(w), group = [], o = { n: 0, off: [], none: 0 };
+    let going = false;
+    bare.ready = () => !going;
+    const t = m.createThunder({ add: (q) => group.push(q) }, bare, { shadows: false });
+    t.update({ x: 1080, z: 8396 }); going = true;
+    while (!t.info().done) await new Promise((ok) => setTimeout(ok, 200));
+    const see = (name, x, y, z) => { o.n++; const d = y - w.heightAt(x, z); if (d !== d) o.none++; else if (Math.abs(d) > 0.08) o.off.push([name, Math.round(x), Math.round(z), +d.toFixed(2)]); };
+    const walk = (q) => {
+      if (/^thunder (slab|tyres|fence|hoard|cone)/.test(q.name) && q.instanceMatrix) { const a = q.instanceMatrix.array; for (let i = 0; i < a.length; i += 16) see(q.name, a[i + 12] + q.position.x, a[i + 13] + q.position.y, a[i + 14] + q.position.z); }
+      if (/^(thunder paint|thin lines)$/.test(q.name)) { const a = q.geometry.attributes.position; for (let i = 0; i < a.count; i++) see(q.name, a.getX(i), a.getY(i), a.getZ(i)); }
+      for (const c of q.children) walk(c);
+    };
+    for (const q of group) walk(q);
+    return o;
+  });
+  check('built before its map squares are in, its walls and lines stand on the ground', low.n > 9000 && !low.none && !low.off.length, `${low.n} looked at, ${low.none} with no height, ${low.off.length} over 8 cm off, ${JSON.stringify(low.off.slice(0, 5))}`);
 }
 
 if (doing('walls')) {

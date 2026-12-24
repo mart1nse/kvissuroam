@@ -14,7 +14,7 @@ import { SURFACE } from '../data.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { gridOf, GRID_LINE, RAPLA_BOX } from '../../race/grid.js';
 import THUNDER from '../../race/thunder.json';
-import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
+import { askBake, bakedBytes, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
 import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, RED, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
@@ -184,17 +184,33 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
   const group = nearby(new THREE.Group());
   group.name = 'helsinki thunder';
   scene.add(group);
-  // (a phone may not have the course's far squares in yet: beside the course the ground is the course's own height there)
-  const h = (x, z) => (world.ready(x, z) ? world.heightAt(x, z) : HEIGHTS[Math.round(find(x, z).i) % N]);
+  // (the course's far squares are not in the page yet as it is built: their heights beside it are a small file of its own, read here and let
+  // go again: tools/hel/thunder/heights.py)
+  let land = null;
+  const h = (x, z) => {
+    if (world.ready(x, z)) return world.heightAt(x, z);
+    if (land !== null) {
+      const { H, x0, z0, nx, nz, res } = land, c = Math.floor((x - x0) / res), r = Math.floor((z - z0) / res), i = r * nx + c;
+      if (c >= 0 && r >= 0 && c < nx - 1 && r < nz - 1 && H[i] && H[i + 1] && H[i + nx] && H[i + nx + 1]) {
+        const u = (x - x0) / res - c, v = (z - z0) / res - r;
+        return ((H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + nx] * (1 - u) + H[i + nx + 1] * u) * v) * land.step + land.off;
+      }
+    }
+    const { i } = find(x, z);
+    return i < 0 ? world.heightAt(x, z) : HEIGHTS[i % N];                  // (never without a height)
+  };
   let built = false, done = false;
   const worn = /[?&]pline=0/.test(location.search) ? null : createThunderLine(group, world);
   function* build() {
     let map = null, failed = false;
     askBake('thunder');
+    askBake('thunder-ground');
     picture().then((t) => { map = t; }, (e) => { failed = true; console.warn('thunder-ads', e?.message || e); });
     const M = yield* bakedModels('thunder');
     if (!M) { done = true; return; }
     while (!map && !failed) yield 'wait';
+    const buf = yield* bakedBytes('thunder-ground');
+    if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
     if (map) { map.name = 'thunder boards'; map.anisotropy = phone ? 2 : 8; ownPicture('ads', map); ownPicture('adslit', map); jobs.upload(map); yield; }
     // ---- everything as copies: a list a model, then a piece a square of ground
     const lists = new Map(), put = (name, x, y, z, yaw, c, k = 1, climb = 0) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push([x, y, z, yaw, c, k, climb]); };
@@ -317,6 +333,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     const lines = paint.mesh();
     lines.name = 'thunder paint'; lines.userData.within = 200;
     group.add(lines);
+    land = null;
     done = true;
   }
   return {

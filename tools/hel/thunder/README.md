@@ -21,6 +21,8 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
    surface grid; the building-site hall that stands on the old road today out (the city's building 881567). It writes each station's height and tilt back into
    `thunder-shape.json`. And in `vectors.json` it mends Itäväylä over stations 1054 to 1073 (`spans`): the ramp, its footway and a stair there are newer than the laser
    flight of 2008 the city's bridge heights come from, so they hung down to the road; the ramp is one deck at the 2021 model's heights. Run twice it changes nothing more.
+   At its end it runs `heights.py`: the ground beside the course as one small file (`bake/thunder-ground.bin`, 44 KB), for the build stands the far side's walls up
+   before that side's squares are in the page. Run `heights.py` alone after anything else that writes these squares.
    `check` after it only prints. `heights.npz` is `h` (metres, north up), `x0`, `z0`, `step` 1: the WCS layer `avoindata__Korkeusmalli_2021_1m`
    of kartta.hel.fi, read at the game's own metres. Scratch only.
 6. `line.py` works out the worn racing line, the launch marks on the grid and the locked wheels before the tyre rows (`public/data/hel/thunder-line.json`, drawn by

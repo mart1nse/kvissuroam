@@ -197,25 +197,84 @@ const unevenShare = (gaps, R, every) => gaps.filter((g) => g > R * (every + 0.5)
   for (let t = 0; t < 30000; t += 60) k.feed(60 / 2, null, true);
   ok(k.level < 4, `held at 30 and still slower (17 a second): goes down (to ${k.level})`);
 }
-// 10. the page on time, the card late (Martin, 19 Dec 2026, Rapla with a crowd on his Mac: the page's frames came every
-//     refresh, "late frames 0/2 s", and the card ran past the refresh in 425 of 600, so the screen showed some pictures
-//     twice): the card's own time steadies it too, and at 30 the card has room and it stays
+// 10. the page on time and the card's timer over the refresh: no reason to steady. (From 19 to 24 Dec 2026 it was one: Rapla
+//     with a crowd on Martin's Mac, the card past the refresh in 425 of 600 frames. That timer reads more there than there is
+//     time for, src/cardtrust.js, and AUTO held him at 30 on every lap that FULL drew at an even 60)
 {
   const R = 1000 / 60;
   const drive = (p, s, card) => { for (let i = 0; i < s * 60; i++) { p.tick(R); const e = p.every(1); if (i % e) continue; p.frame(R * e, 3, card(), true, 1); } };
-  const p = createPace({ saved: 'auto', store: false });
-  drive(p, 9, () => 17 + rnd() * 5);
-  ok(p.extra === 0, 'not before five missing windows');
-  drive(p, 4, () => 17 + rnd() * 5);
-  ok(p.extra === 1, `card 17 to 22 ms with the page on time: ${p.line(1)}`);
-  drive(p, 120, () => 17 + rnd() * 5);
-  ok(p.extra === 1, 'and kept: the card has no room at 60');
-  const q = createPace({ saved: 'auto', store: false });
-  drive(q, 60, () => (rnd() < 0.05 ? 16.5 : 11 + rnd() * 3));
-  ok(q.extra === 0, 'a card at the limit in one picture in twenty is left at 60');
-  const f = createPace({ saved: 'full', store: false });
-  drive(f, 30, () => 17 + rnd() * 5);
-  ok(f.extra === 0, 'FULL: the card late is no reason either');
+  for (const computer of [false, true]) {
+    const p = createPace({ saved: 'auto', store: false, computer });
+    drive(p, 120, () => 17 + rnd() * 9);
+    ok(p.extra === 0, `${computer ? 'a computer' : 'a phone'}: card 17 to 26 ms by its timer, every picture on time: stays at 60`);
+  }
+}
+// 11. a computer's own rules (Martin, 24 Dec 2026: "in more higher perf machines we could prioritize higher fps aswell? ...
+//     cannot come on the cost on hitchiness"): 60 tried again by itself, soon at first
+const pc = (o = {}) => createPace({ saved: 'auto', store: false, computer: true, ...o });
+const heavy = () => ({ total: 13 + rnd() * 9, js: 4 });         // (half its pictures a refresh late)
+// the times (s) and rates of AUTO's steps over so many seconds
+function steps(p, s, work, clock, o = {}) {
+  const r = run(p, { s, work, clock, ...o }), out = [];
+  let was = null;
+  for (const [t, e] of r.extras) { if (was !== null && e !== was) out.push([t / 1000, e]); was = e; }
+  return out;
+}
+{
+  // a heavy stretch, then a card that takes 14 of 16.7 ms: enough for 60 all day, but no "room" by a phone's rule (4.)
+  const p = pc(), clock = { t: 0 }, light = () => ({ total: 13 + rnd() * 2, js: 4 });
+  run(p, { s: 14, work: heavy, clock });
+  ok(p.extra === 1, `a heavy stretch: ${p.line(1)}`);
+  const up = steps(p, 60, light, clock);
+  ok(up.length === 1 && p.extra === 0 && up[0][0] > 29 && up[0][0] < 34, `lighter again, though the card takes four fifths of a refresh: 60 after ${(up[0]?.[0] - 10).toFixed(0)} s, and it holds`);
+  const q = createPace({ saved: 'auto', store: false }), c = { t: 0 };
+  run(q, { s: 14, work: heavy, clock: c });
+  run(q, { s: 60, work: light, clock: c });
+  ok(q.extra === 1, '(a phone keeps its steady rate there: its graphics come first)');
+}
+{
+  // too weak for 60 for good: tries ever more seldom, each over in some three seconds, never given up
+  const p = pc(), clock = { t: 0 }, all = steps(p, 3000, heavy, clock);
+  const ups = all.filter(([, e]) => e === 0).map(([t]) => t), downs = all.filter(([, e]) => e === 1).map(([t]) => t);
+  const waits = ups.map((t, i) => Math.round(t - downs[i]));
+  ok([20, 60, 180, 540, 600, 600].every((w, i) => waits[i] >= w - 1 && waits[i] <= w + 4), `too weak for 60: tried again after ${waits.join(', ')} s`);
+  ok(ups.every((t, i) => downs[i + 1] - t < 4), `each try over in ${Math.max(...ups.map((t, i) => downs[i + 1] - t)).toFixed(1)} s at most`);
+  ok(/tried again in \d+ (s|min)\)$/.test(p.line(1)), `and the options window says when: ${p.line(1)}`);
+}
+{
+  // what it learnt is forgotten a step for every minute at 60
+  const p = pc(), clock = { t: 0 }, light = () => ({ total: 10, js: 4 });
+  steps(p, 120, heavy, clock);
+  steps(p, 400, light, clock);
+  ok(p.extra === 0, 'light for six minutes: back at 60');
+  const again = steps(p, 60, (t) => (t < 535000 ? heavy() : light()), clock);
+  ok(again.length === 2 && again[1][0] - again[0][0] < 24, `a heavy stretch after that: 60 again after ${(again[1]?.[0] - again[0]?.[0]).toFixed(0)} s, as the first time`);
+}
+{
+  // while less sharpness still helps the rate waits for it, but not for ever, nor where most pictures are late
+  const first = (easier, work) => { const p = pc({ easier: () => easier }); return steps(p, 40, work, { t: 0 })[0]?.[0] ?? 0; };
+  const few = (() => { let i = 0; return () => ({ total: i++ % 4 === 0 ? 18 : 12, js: 4 }); });
+  const a = first(false, few()), b = first(true, few()), c = first(true, () => ({ total: 20 + rnd() * 3, js: 4 }));
+  ok(a > 9 && a < 14, `a quarter of the pictures late, nothing else to give up: steady after ${a.toFixed(0)} s`);
+  ok(b > 15 && b < 20, `the sharpness being given up meanwhile: after ${b.toFixed(0)} s`);
+  ok(c > 9 && c < 14, `nearly all of them late: after ${c.toFixed(0)} s all the same`);
+}
+{
+  // the browser goes over to 30 calls a second to save the battery: a picture each of them, not every second one
+  const p = pc(), clock = { t: 0 };
+  run(p, { s: 14, work: heavy, clock });
+  ok(p.extra === 1, 'steady 30 on a 60 Hz screen');
+  run(p, { hz: 30, s: 9, work: () => ({ total: 8, js: 3 }), clock });
+  ok(p.extra === 0 && Math.abs(p.refresh - 1000 / 30) < 0.5, `the browser calls 30 times a second: ${(1000 / (p.refresh * p.every(1))).toFixed(0)} a second, not 15`);
+}
+{
+  // a 120 Hz screen and a card so busy that no two calls come a refresh apart: still a screen of 120
+  const p = pc();
+  for (let i = 0; i < 240; i++) p.tick(1000 / 120);
+  for (let i = 0; i < 2400; i++) p.tick((1000 / 120) * (2 + Math.floor(rnd() * 3)));
+  ok(Math.abs(p.refresh - 1000 / 120) < 0.2, `calls 17, 25 and 33 ms apart on a 120 Hz screen: ${(1000 / p.refresh).toFixed(0)} Hz still`);
+  for (let i = 0; i < 360; i++) p.tick(1000 / 60);
+  ok(Math.abs(p.refresh - 1000 / 60) < 0.2, `every one of them 17 ms apart: a screen of ${(1000 / p.refresh).toFixed(0)} Hz now`);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

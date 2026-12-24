@@ -225,9 +225,14 @@ export const COUNTRY_OF = { hameenlinna: 'fi', helsinki: 'fi' };
 export const countryOf = (city) => COUNTRY_OF[city] || 'ee';
 // The look built for Helsinki, tried in Finland's cities first (Martin, 24 Dec 2026: "photorealistic immersion, but still keepin a bit
 // of an artsy-film like touch"): the sky with real clouds at their real heights (src/sky/), and the trees grown leaf by leaf by their
-// kind (src/world/realtrees.js). `?newlook=0` without either, `?newsky=0` and `?newtrees=0` without one of them.
-export const FIN_LOOK = COUNTRY_OF[CITY] === 'fi' && RICH_LOOK && q.get('newlook') !== '0';
+// kind (src/trees/). `?newlook=0` without either, `?newsky=0` and `?newtrees=0` without one of them.
+// Estonia's cities have it with ?fin=1 alone (Martin, the same day: "under fin=1, coudl you put the new realistic and more seehtorugh trees
+// to estonian citys aswell? also replace the clouds with the new clouds ... lets use it then under fin=1 only for easy testing", and "sky
+// color remains the same in estonia"): there the clouds stand before the sky those cities have, its colour, its sun, its haze and
+// its light as they were (SKY_KEPT). Its code comes in a file of its own (src/cities/newlook.js), on such a page alone.
+export const FIN_LOOK = (COUNTRY_OF[CITY] === 'fi' || FIN_FLAG) && (RICH_LOOK || RICH_TOWN) && q.get('newlook') !== '0';
 export const NEW_SKY = FIN_LOOK && q.get('newsky') !== '0';
+export const SKY_KEPT = NEW_SKY && COUNTRY_OF[CITY] !== 'fi';
 export const NEW_TREES = FIN_LOOK && q.get('newtrees') !== '0';
 export const COUNTRY_NAMES = { ee: 'EESTI', fi: 'SUOMI' };
 const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/', hameenlinna: 'hml/', helsinki: 'hel/' };

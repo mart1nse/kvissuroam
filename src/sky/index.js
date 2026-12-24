@@ -6,6 +6,7 @@ import { createGreatClouds, KINDS } from './greatclouds.js';
 import { scud } from './scud.js';
 import { skyPics, skyPicsKind } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
+import { SKY_KEPT } from '../city.js';
 import { jobs } from '../jobs.js';
 import { packedSteps } from '../ktx2.js';
 import * as THREE from 'three';
@@ -38,14 +39,16 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     great.ready(info);
   }, 'the great clouds'));
   const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_lens ...)
-  const want = { ccum: 0.7, calto: 0.62, ccir: 0.75, sky: 0, skyold: 0.6, ...look };
+  const want = { ccum: SKY_KEPT ? 0.9 : 0.7, calto: L.x, ccir: L.y, sky: 0, skyold: 0.6, ...look };
   // (what stands outside the sky and takes its colour from the style: main.js's `skyTonePut`, told by `tones` below)
   let told = null, again = null, heaps = 1;
+  // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
+  if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
   const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { for (let i = 0; i < 8; i++) great.put(i, t.great[i]); clouds.amount = want.ccum * (heaps = t.great[8]); told?.(t); }, settled: () => again?.() });
   return {
     clouds, great, scud: scud(pics),
     // the look's values: how much cumulus, altocumulus and cirrus
-    has: (k) => k in want || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
+    has: (k) => (k in want && !(SKY_KEPT && k.startsWith('sky'))) || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
       if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
       if (k === 'sky' || k === 'skyold') { styles.set(k === 'sky' ? v : styles.style, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; return; }

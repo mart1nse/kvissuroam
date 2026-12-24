@@ -408,7 +408,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
         const im = new THREE.InstancedMesh(S.near, S.soloMat, list.length);
         const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
         list.forEach(([x, z, hh], k) => { m.compose(new THREE.Vector3(x, h(x, z) - 0.05, z), q.setFromAxisAngle(up, k * 2.1), new THREE.Vector3(hh * 0.6, hh, hh * 0.6)); im.setMatrixAt(k, m); im.setColorAt(k, col.setRGB(0.95, 0.95, 0.85)); });
-        im.castShadow = shadows; im.frustumCulled = false;
+        im.castShadow = shadows; im.customDepthMaterial = S.soloDepth; im.frustumCulled = false;
         group.add(im);
       } else for (const [x, z, hh] of list) { p.add(new THREE.CylinderGeometry(0.08, 0.12, hh * 0.5, 6), 0x6b5444, x, h(x, z) + hh * 0.25, z); p.add(new THREE.IcosahedronGeometry(hh * 0.3, 1), 0x7fbf6a, x, h(x, z) + hh * 0.68, z); }
     }

@@ -1972,8 +1972,18 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 Martin: "Research tree types and bushes ... Rays coming trhough small gaps between the leaves and painting the shadows ion the ground ...
 revamp to the low clouds ... actually cloudy like real clouds ... medium clouds based on actual cloud type and heigths ... Priority again smooth
 and hitch free". In every city of Finland (`COUNTRY_OF` 'fi') with `?fin=1`: `FIN_LOOK` in `src/city.js`; `&newlook=0` without, `&newsky=0` and
-`&newtrees=0` without one of them. The Estonian cities draw as they did, to the last shader line. `tools/sky/README.md` and `tools/trees/README.md` say how
-each is made. A city takes them with two `export` lines in its `src/cities/<city>.js` (Hämeenlinna's has them).
+`&newtrees=0` without one of them. `tools/sky/README.md` and `tools/trees/README.md` say how each is made. All of it is one file of the built page
+(`src/cities/newlook.js`) that `src/start.js` puts beside the city's own on such a page alone: what main.js and the modules want of it they read from `parts[CITY]`.
+- Estonia's cities have it with `?fin=1` alone (the same day; Martin: "put the new realistic and more seehtorugh trees to estonian citys aswell? also replace the
+  clouds with the new clouds (try to more or less give a similar cloud hieght etc as currenlty for a specifc town). lets use it then under fin=1 only for easy
+  testing", and "sky color remains the same in estonia"). A page there without the key draws as it did, to the last shader line. `SKY_KEPT` in `src/city.js`: the
+  gradient, the stars, the slit sun and the evening band's colours are `src/world/sky.js`'s own (`SKY_GRADIENT` and the rest, the same text in both programs, so a
+  change of that sky is one change), the haze and the light stay, no styles and no SKY pill; the clouds take rosier tones over `OLD` in `styles.js`.
+  The low scraps hang at the town's own CLOUD HEIGHT. A tree's height is never touched there: a trunk's girth is worked out from it, and the laps' records with it.
+- No tree's shade lies painted in the ground under them (the same day; Martin: "if i recall some parta have the shadows painted down?"): the air photo's midday shadows
+  and crowns are lifted by the laps too with the new trees (`CALM_LAP` in `src/world/terrain.js`; `&calmlap=0`): the Pirita-Kose lap's ground as the rest of Tallinn's
+  (`PHOTO_CALM`), its woods and Rapla's a floor of needles and moss, by Audru only what lies in cold shade, the circuit's grass untouched. Toomemägi and Ahvenisto had theirs
+  cleared before. To see what a photo still holds: a picture from above with the copies hidden (their `layers.mask` 0) and the sun's shadow at strength 0.
 - The sky (`src/sky/`): 24 clouds grown as volumes with the light walked through them, one piece of sheets at their true places 2 to 29 km off; altocumulus
   3.6 km up and cirrus 8.5 km up as two layers in the sky's program; the scraps at the treetops are the low clouds' own sheets with another skin. All
   read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`.

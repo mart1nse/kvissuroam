@@ -584,7 +584,7 @@ export function createCoop(scene, world, { shadows = true } = {}) {
         im.setMatrixAt(k, m);
         im.setColorAt(k, col.setScalar(0.92 + t[4] * 0.14));
       });
-      im.castShadow = shadows;
+      im.castShadow = shadows; im.customDepthMaterial = sp.soloDepth;
       im.frustumCulled = false;
       group.add(im);
       return true;

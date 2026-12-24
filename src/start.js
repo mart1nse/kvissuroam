@@ -3,7 +3,7 @@
 // of all the cities in one file of 7 MB, 2.5 over the wire, to read, keep and never run most of it. Now a city's places
 // are a file of their own (src/cities/), and a page asks for its own city's alone. The game's file is on its way
 // meanwhile (tools/vite-preload.mjs puts it in the page's head), so nothing waits for the other.
-import { CITY, TAPA } from './city.js';
+import { CITY, TAPA, FIN_LOOK } from './city.js';
 import { parts } from './cities/parts.js';
 
 const LOAD = {
@@ -29,7 +29,9 @@ async function sure(get) {
   }
 }
 (async () => {
+  const look = FIN_LOOK ? sure(() => import('./cities/newlook.js')) : null;      // (the new sky and trees, src/sky/ and src/trees/)
   parts[CITY] = await sure(LOAD[CITY]);
+  if (look) parts[CITY] = { ...parts[CITY], ...(await look) };
   if (TAPA) parts.tapa = await sure(() => import('./cities/tapa.js'));     // (its autocross track, attached to Tallinn's map)
   await sure(() => import('./main.js'));
 })();

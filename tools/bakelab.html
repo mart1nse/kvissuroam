@@ -5,12 +5,19 @@
 import * as THREE from 'three';
 import { bakedModels, bakedMesh, ownPicture } from '../src/world/tln/bake.js';
 import { createLights } from '../src/world/sky.js';
+import { DAMP } from '../src/world/terrain.js';
 const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(q.get('bg') || '#c9b6dc');
 createLights(scene, 0);
+// (coated glass, src/world/curtain.js, reads the surroundings the game keeps up: a plain evening sky here)
+const sky = new THREE.Scene(), dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'varying vec3 d; void main() { float h = normalize(d).y; vec3 c = mix(vec3(0.95, 0.45, 0.42), vec3(0.42, 0.26, 0.62), smoothstep(0.0, 0.45, h)); gl_FragColor = vec4(mix(vec3(0.16, 0.14, 0.18), c, smoothstep(-0.02, 0.02, h)), 1.0); }' }));
+sky.add(dome); const around = new THREE.WebGLCubeRenderTarget(64); new THREE.CubeCamera(0.1, 50, around).update(renderer, sky);
+if (!DAMP.env.value) DAMP.env.value = around.texture;
+scene.fog = new THREE.Fog('#c9a0b8', 300, 3000);
 const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 50), W / H, 0.1, 3000);
 const run = async (gen) => { for (;;) { const r = gen.next(); if (r.done) return r.value; await new Promise((ok) => setTimeout(ok, r.value === 'wait' ? 30 : 0)); } };
 // (&ads=<picture>: a place's own boards, its parts 'ads' and 'adslit')

@@ -92,6 +92,53 @@ vec3 skyRays(vec3 col, vec3 d) {
 #endif
 `;
 
+// The sky's own colours, its sun and its stars, a piece each: the new look's sky (src/sky/realsky.js) has them as they stand here in the
+// cities whose sky keeps its colour (SKY_KEPT in src/city.js; Martin, 24 Dec 2026: "sky color remains the same in estonia")
+export const SKY_GRADIENT = /* glsl */ `  vec3 c0 = vec3(1.00, 0.72, 0.36);   // horizon glow
+  vec3 c1 = vec3(1.00, 0.36, 0.62);   // hot pink
+  vec3 c2 = vec3(0.54, 0.25, 0.92);   // violet
+  // (the look's amber: the horizon more gold, the pink towards amber, the violet over it towards rose)
+  c0 = mix(c0, vec3(1.0, 0.76, 0.30), uAmber);
+  c1 = mix(c1, vec3(1.0, 0.50, 0.26), uAmber);
+  c2 = mix(c2, vec3(0.80, 0.34, 0.58), 0.7 * uAmber);
+  vec3 c3 = vec3(0.13, 0.09, 0.42);   // indigo
+  vec3 c4 = vec3(0.03, 0.02, 0.16);   // zenith
+  vec3 col = mix(c0, c1, smoothstep(0.0, 0.10, h));
+  col = mix(col, c2, smoothstep(0.07, 0.30, h));
+  col = mix(col, c3, smoothstep(0.25, 0.60, h));
+  col = mix(col, c4, smoothstep(0.55, 1.0, h));
+  // the glow is stronger towards the sun
+  float toSun = max(dot(normalize(d.xz), normalize(uSun.xz)), 0.0);
+  col += vec3(0.35, 0.16, 0.05) * pow(toSun, 6.0) * (1.0 - smoothstep(0.0, 0.25, h));
+  col = mix(col, mix(vec3(0.42, 0.20, 0.48), vec3(0.56, 0.30, 0.32), uAmber), (1.0 - toSun) * 0.35 * (1.0 - smoothstep(0.0, 0.2, h)));
+`;
+export const SKY_SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0));
+  float R = 0.115;
+  if (ang < R * 1.6) {
+    float y = (d.y - uSun.y) / R;                // -1 .. 1 across the disc
+    vec3 sunCol = mix(vec3(1.0, 0.25, 0.55), vec3(1.0, 0.92, 0.35), smoothstep(-0.9, 0.7, y));
+    float disc = 1.0 - smoothstep(R * 0.985, R, ang);
+    float slit = 1.0;
+    if (uEnv < 0.5 && y < 0.15) {
+      float t = (0.15 - y) / 1.15;               // 0 at the first slit, 1 at the bottom
+      float band = fract(t * 6.0 - 0.15);
+      slit = step(0.18 + 0.38 * t, band);
+    }
+    col = mix(col, sunCol * 1.25, disc * slit);
+    col += vec3(1.0, 0.45, 0.6) * 0.35 * (1.0 - smoothstep(R, R * 1.6, ang));
+  }
+`;
+export const SKY_STARS = /* glsl */ `  if (uEnv < 0.5 && h > 0.18) {
+    vec2 uv = vec2(atan(d.z, d.x), asin(h)) * 60.0;
+    vec2 cell = floor(uv);
+    float r = hash(cell);
+    vec2 o = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5;
+    float s = smoothstep(0.09, 0.0, length(fract(uv) - 0.5 - o * 0.6));
+    float tw = 0.7 + 0.3 * sin(uTime * 2.0 + r * 40.0);
+    col += vec3(0.9, 0.85, 1.0) * s * step(0.93, r) * smoothstep(0.18, 0.5, h) * tw;
+  }
+`;
+
 const skyFrag = /* glsl */ `
 precision highp float;
 varying vec3 vDir;
@@ -120,24 +167,7 @@ float cloudNoise(vec2 p, float per) {
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
-  vec3 c0 = vec3(1.00, 0.72, 0.36);   // horizon glow
-  vec3 c1 = vec3(1.00, 0.36, 0.62);   // hot pink
-  vec3 c2 = vec3(0.54, 0.25, 0.92);   // violet
-  // (the look's amber: the horizon more gold, the pink towards amber, the violet over it towards rose)
-  c0 = mix(c0, vec3(1.0, 0.76, 0.30), uAmber);
-  c1 = mix(c1, vec3(1.0, 0.50, 0.26), uAmber);
-  c2 = mix(c2, vec3(0.80, 0.34, 0.58), 0.7 * uAmber);
-  vec3 c3 = vec3(0.13, 0.09, 0.42);   // indigo
-  vec3 c4 = vec3(0.03, 0.02, 0.16);   // zenith
-  vec3 col = mix(c0, c1, smoothstep(0.0, 0.10, h));
-  col = mix(col, c2, smoothstep(0.07, 0.30, h));
-  col = mix(col, c3, smoothstep(0.25, 0.60, h));
-  col = mix(col, c4, smoothstep(0.55, 1.0, h));
-  // the glow is stronger towards the sun
-  float toSun = max(dot(normalize(d.xz), normalize(uSun.xz)), 0.0);
-  col += vec3(0.35, 0.16, 0.05) * pow(toSun, 6.0) * (1.0 - smoothstep(0.0, 0.25, h));
-  col = mix(col, mix(vec3(0.42, 0.20, 0.48), vec3(0.56, 0.30, 0.32), uAmber), (1.0 - toSun) * 0.35 * (1.0 - smoothstep(0.0, 0.2, h)));
-
+${SKY_GRADIENT}
   #ifdef CLOUDS
   // A band of long thin evening clouds low over the tree line, lit from under by the sun: peach and gold towards it,
   // violet away from it. Three steps of noise drawn out along the horizon, drifting slowly; the sun's disc is drawn
@@ -151,22 +181,7 @@ void main() {
   }
   #endif
   // retro sun: big disc with horizontal slits in the lower half
-  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0));
-  float R = 0.115;
-  if (ang < R * 1.6) {
-    float y = (d.y - uSun.y) / R;                // -1 .. 1 across the disc
-    vec3 sunCol = mix(vec3(1.0, 0.25, 0.55), vec3(1.0, 0.92, 0.35), smoothstep(-0.9, 0.7, y));
-    float disc = 1.0 - smoothstep(R * 0.985, R, ang);
-    float slit = 1.0;
-    if (uEnv < 0.5 && y < 0.15) {
-      float t = (0.15 - y) / 1.15;               // 0 at the first slit, 1 at the bottom
-      float band = fract(t * 6.0 - 0.15);
-      slit = step(0.18 + 0.38 * t, band);
-    }
-    col = mix(col, sunCol * 1.25, disc * slit);
-    col += vec3(1.0, 0.45, 0.6) * 0.35 * (1.0 - smoothstep(R, R * 1.6, ang));
-  }
-
+${SKY_SUN}
   #ifdef LOWC
   // Low clouds over the trees where nothing stands before the sky (src/lowcloud.js): the haze's colour, lit towards
   // the sun, fading into the sky's own colours as they lie further off
@@ -188,16 +203,7 @@ void main() {
   }
   #endif
   // stars
-  if (uEnv < 0.5 && h > 0.18) {
-    vec2 uv = vec2(atan(d.z, d.x), asin(h)) * 60.0;
-    vec2 cell = floor(uv);
-    float r = hash(cell);
-    vec2 o = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5;
-    float s = smoothstep(0.09, 0.0, length(fract(uv) - 0.5 - o * 0.6));
-    float tw = 0.7 + 0.3 * sin(uTime * 2.0 + r * 40.0);
-    col += vec3(0.9, 0.85, 1.0) * s * step(0.93, r) * smoothstep(0.18, 0.5, h) * tw;
-  }
-
+${SKY_STARS}
   // below the horizon: dark haze so the edge of the world never shows
   col = mix(col, vec3(0.30, 0.13, 0.36), smoothstep(0.0, -0.08, h));
   #ifdef FSKY

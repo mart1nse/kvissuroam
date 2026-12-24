@@ -5,6 +5,8 @@ import json
 import math
 import os
 
+import bpy
+
 from blocks import C, DARK, SHAPE, STEEL, WHITE, Fr, M, Point, Polygon, dim, hel, mixed
 
 L, R = SHAPE['L'], SHAPE['R']; N = len(L)
@@ -86,6 +88,12 @@ def facing(S, k, mid, n, w):
     l = math.hypot(*n); n = (n[0] / l, n[1] / l); t = (n[1], -n[0]); d = mid[0] * n[0] + mid[1] * n[1]; return C.Wall(k, n, d, mid[0] * t[0] + mid[1] * t[1] - w / 2, Polygon([(0, 0), (w, 0), (w, 40), (0, 40)]), S.o)
 
 
+def wide(text):
+    """How wide a word in capitals a metre high is, in the font a sign is written with."""
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.size = 1 / 0.72; ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update()
+    w = ob.dimensions.x; bpy.data.objects.remove(ob); return w
+
+
 def board(S, k, mid, n, y, w, h, rows, col=NAVY, size=0.42, arrow=None, patch=None):
     """A road sign: a plate with a white line round it, its rows of words, an arrow at its left."""
     W = facing(S, k, mid, n, w); g = lambda a, b, c, d, q, o: k.face('metal', [W.P(a, o, c), W.P(b, o, c), W.P(b, o, d), W.P(a, o, d)], q, W.N, lit=True); g(0, w, y, y + h, 0xf0f1ee, 0.0); g(0.06, w - 0.06, y + 0.06, y + h - 0.06, col, 0.015)
@@ -94,7 +102,7 @@ def board(S, k, mid, n, y, w, h, rows, col=NAVY, size=0.42, arrow=None, patch=No
         s = 0.7; a, b = 0.42, y + h / 2; ink = 0xf0f1ee if col != 0xeceae4 else 0x26282c; q = [(a - 0.05, b - 0.45), (a + 0.05, b - 0.45), (a + 0.05, b + 0.18), (a - 0.05, b + 0.18)]; tip = [(a - 0.2, b + 0.12), (a + 0.2, b + 0.12), (a, b + 0.46)]
         turn = lambda p: p if arrow == 0 else (a - (p[1] - b) * arrow * 0.62, b + (p[0] - a)); [k.face('metal', [W.P(u, 0.03, v) for u, v in map(turn, m)], ink, W.N, lit=True) for m in (q, tip)]
     if patch: g(s + 0.12, s + 0.12 + patch[0], y + h - 0.18 - patch[1], y + h - 0.18, patch[2], 0.03); s += patch[0] + 0.12
-    step = (h - 0.16) / len(rows)
+    step = (h - 0.16) / len(rows); size = min([size] + [(w - s - 0.34) / wide(t) for t in rows]); s -= 0.0 if arrow is None else 0.1
     for i, t in enumerate(rows): W.sign((s + w) / 2, y + h - 0.08 - step * (i + 0.5) - size / 2, t, size, 0xf0f1ee if col != 0xeceae4 else 0x26282c, depth=0.02, o=0.02)
 
 
@@ -241,3 +249,37 @@ def hanasaari(S, k, f):
         for j in range(8): f.face('metal', [F.P(-2.5 + j * 0.62, -1.21, g + 0.4), F.P(-2.2 + j * 0.62, -1.21, g + 0.4), F.P(-2.2 + j * 0.62, -1.21, g + 2.4), F.P(-2.5 + j * 0.62, -1.21, g + 2.4)], 0x3d4146, F.way(0, -1))
     for i in range(3):                                                                                                                     # (chargers, yellow and white)
         x, z = off(*edge(-1, 1400 + i * 1.6, 3.4), 0.5); F, y = case(S, k, x, z, 0, 0.8, 0.5, 2.1, 0xece9e0, solid=False); g = y - 2.1; k.face('metal', [F.P(-0.41, 0.26, g + 1.3), F.P(0.41, 0.26, g + 1.3), F.P(0.41, 0.26, g + 2.0), F.P(-0.41, 0.26, g + 2.0)], 0xe6bf3a, F.way(0, 1)); k.face('metal', [F.P(-0.41, -0.26, g + 1.3), F.P(0.41, -0.26, g + 1.3), F.P(0.41, -0.26, g + 2.0), F.P(-0.41, -0.26, g + 2.0)], 0xe6bf3a, F.way(0, -1))
+
+
+def rubble(k, f, S, ring, cell=1.0, loose=150, col=0xd8d4ca, lift=0.12):
+    """A bank of field stones over the ground inside a ring: the stones' picture on uneven cells, and round ones lying proud of it here and there (fine)."""
+    A = Polygon(ring); r = k.rnd; x0, z0, x1, z1 = A.bounds; x0, z0 = (math.floor(v / 2) * 2 + cell / 2 for v in (x0, z0)); n, m = int((x1 - x0) / cell) + 2, int((z1 - z0) / cell) + 2; at = lambda i, j: (x0 + (i - 0.5) * cell, z0 + (j - 0.5) * cell)
+    H = {}
+    def drawn(x, z):                                                 # (the ground is drawn as triangles 2 m wide: the higher of a square's two ways to be cut)
+        a, b = math.floor(x / 2) * 2, math.floor(z / 2) * 2; u, v = (x - a) / 2, (z - b) / 2; g = lambda i, j: M.ground(a + 2 * i, b + 2 * j); p, q, s, t = g(0, 0), g(1, 0), g(0, 1), g(1, 1)
+        return max(p + (q - p) * u + (t - q) * v if u > v else p + (s - p) * v + (t - s) * u, p + (q - p) * u + (s - p) * v if u + v < 1 else t + (s - t) * (1 - u) + (q - t) * (1 - v))
+    def P(i, j):
+        if (i, j) not in H: x, z = at(i, j); H[i, j] = (*S.uv((x, z)), drawn(x, z) + lift + r.uniform(0, 0.06))
+        return H[i, j]
+    for i in range(n):
+        for j in range(m):
+            c = at(i + 0.5, j + 0.5)
+            if A.contains(Point(*c)): q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; k.face('rubble', [q[0], q[1], q[2]], col, (0, 0, 1)); k.face('rubble', [q[0], q[2], q[3]], col, (0, 0, 1))
+    while loose > 0:
+        x, z = r.uniform(x0, x1), r.uniform(z0, z1)
+        if not A.contains(Point(x, z)): continue
+        loose -= 1; a, th, n5, c = r.uniform(0.1, 0.2), r.random() * 6, 5, dim(col, r.uniform(0.78, 1.08)); y = drawn(x, z) + lift; q = [(*S.uv((x + a * math.cos(th + 6.283 * i / n5) * 1.2, z + a * math.sin(th + 6.283 * i / n5))), y) for i in range(n5)]; top = (*S.uv((x, z)), y + a * 0.75)
+        for i in range(n5): u, v = q[i], q[(i + 1) % n5]; f.face('stone', [u, v, top], c, ((u[0] + v[0]) / 2 - top[0], (u[1] + v[1]) / 2 - top[1], 0.12))
+
+
+def flight(k, f, F, a, b, w, col=0xbdb7ab, rail=0xeeefec):
+    """A flight of steps in a frame from a to b, each (metres along it, y), w wide, with a white railing of two pipes on each side; a level one is a landing."""
+    (s0, y0), (s1, y1) = a, b; n = max(1, round(abs(y1 - y0) / 0.17)); l = (s1 - s0) / n; h = (y1 - y0) / n; way = 1 if s1 > s0 else -1; lo, hi = -w / 2, w / 2
+    for i in range(n):
+        u, v, y = s0 + i * l, s0 + (i + 1) * l, y0 + h * i; k.face('concrete', [F.P(u, lo, y), F.P(v, lo, y), F.P(v, hi, y), F.P(u, hi, y)], col, (0, 0, 1))
+        if h: k.face('concrete', [F.P(v, lo, y + h), F.P(v, hi, y + h), F.P(v, hi, y), F.P(v, lo, y)], dim(col, 0.85), F.way(way, 0))
+    for t in (lo, hi):
+        k.face('concrete', [F.P(s0, t, y0 - 0.45), F.P(s1, t, y1 - 0.45), F.P(s1, t, y1 + 0.02), F.P(s0, t, y0 + 0.02)], dim(col, 0.9), F.way(0, 1 if t > 0 else -1))
+        for q in (0.55, 1.0): (k if q == 1.0 else f).bar('metal', F.P(s0, t, y0 + q), F.P(s1, t, y1 + q), 0.05, 0.05, rail)
+        m = max(1, round(abs(s1 - s0) / 1.5))
+        for i in range(m + 1): u = i / m; s, y = s0 + (s1 - s0) * u, y0 + (y1 - y0) * u; k.bar('metal', F.P(s, t, y - 0.1), F.P(s, t, y + 1.0), 0.05, 0.05, rail, skip='az')

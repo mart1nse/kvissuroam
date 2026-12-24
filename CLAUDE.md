@@ -2433,6 +2433,19 @@ too." `?city=helsinki&fin=1`, the VANTAA KART button; `tools/hel/vantaa/README.m
   Rapla's by place (`src/race/vantaalock.js`), as Ahvenisto's stadium has its own.
 - `node tools/vantaa-test.mjs` (dev server, 5 minutes) after any change to the course, the walls, the kerbs or a way in or out.
 
+## Biķernieki, the circuit in Riga's forest, behind `?riga=1` (24 Dec 2026)
+Martin: "also create the bikernieki racing track. attaching two inboard videos, go frame by frame to add all the details in blender, as much as you can see,
+implement everything without asking". `?riga=1&city=riga`, the BIKERNIEKI button, the lap `toome` of Riga's room; `tools/riga/bikernieki/README.md` has the frame,
+the sources, the tools in order and the checks.
+- The High Speed Ring, 3,654 m, clockwise, as both recordings drive it; its edges, heights and tilts are the laser flight's (6.5 % in the long rights by the forest).
+  They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
+- What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
+  list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
+- The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
+- The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
+- `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
+  or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
+
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
 new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu and Tallinn since 24 Dec, `?fin=1` elsewhere. Each has a

@@ -25,7 +25,7 @@ export const TOWN = PARNU ? {
   // (Rõngu at the end of its map with it. Within 50 m of a timed lap its files have nothing: tools/tartu/handmade.py)
   name: 'tartu', away: (car) => greenNear(car.x, car.z) && !TOWN.rests(car), rests: (car) => parts.tartu.nearLap(car.x, car.z, 20), circuit: [0, 0, 1, 1], baskets: [], inland: true, hands: true,
 } : RIGA ? {
-  name: 'riga', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [], cityMap: true,
+  name: 'riga', away: (car) => greenNear(car.x, car.z), circuit: [7609, -1751, 455, 735], baskets: [], cityMap: true,      // (Biķernieki, whose ground is tools/riga/bikernieki/paint.py's)
 } : {
   name: 'rapla', away: (car) => Math.hypot(car.x - 20, car.z) > 420, circuit: [20, -20, 260, 260],
   baskets: [[-2860, 1700, -2560, 2320]],                              // Tallinna mnt from the church to the central square

@@ -1112,6 +1112,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   of older and newer tarmac, darker mended patches with straight edges, fine cracks near the camera and pale dusty
   edges, all from the ground's one sheet of noise read at more sizes (its values run 0.5 to 1, and a broad shape
   wants its texels drawn out to metres: `vWxz * 0.0002`, not `* 0.03`). No picture, no new program.
+  The mended patches lie along the street or straight across it since 24 Dec 2026 (Martin, with a picture of patches that lay
+  across a road and joined into zigzags: "regarding such squarey patches in tarmac"; `mend` in `src/world/terrain.js`; `?mends=0`):
+  one at most in a square of 10 m, faint. A street's way is in the tone picture (`MENDS` in `src/world/roadtex.js`: 96 steps in the
+  blue as 1 to 24 and the red's last two bits), read at one texel at the patch's own middle; where it says none there is no patch.
+  So something new painted into the tone under blue 25 on tarmac is read as a way. Nothing square goes on the map's own grid.
 - A gravel road's own life, every gravel and earth road of a page with the richer look (`GRAVEL_GLSL` in
   `src/world/terrain.js`; the look's `gpatch` GRAVEL CHARACTER, 1 in the towns, 0 at Rapla and Audru, whose gravel has
   its damp picture; Martin, 17 Dec 2026, of Majoraadi: "a bit like in rapla gravel, but not real ponds"): darker packed

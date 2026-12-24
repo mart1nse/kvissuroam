@@ -1,13 +1,14 @@
 // Per-sector road textures, painted from the road centre lines and paved-area outlines instead of
 // the 1 m surface grid, so that road edges are as straight as the roads are.
 //   cover: R hard paving (asphalt, stone), G streets that have a kerb, B gravel and dirt roads
-//   tone:  R brightness and G warmth of the road in the aerial photo, B stone paving (setts)
+//   tone:  R brightness and G warmth of the road in the aerial photo, B stone paving (setts); on a street's tarmac B and R's last
+//          two bits say which way it runs (MENDS below)
 // A gravel road up to RUTTED wide is painted in B as a slope across it, 1 on the centre line, 0.5 at the
 // edge, falling on for a little way outside it: the shader reads from it how far from the middle a point is
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
 // Its width is written in the tone's B (2 x metres, below the values that mean setts).
 import * as THREE from 'three';
-import { BASEMAP, HML } from '../city.js';
+import { BASEMAP, HEL, HML } from '../city.js';
 import { isFlat, ringBox, ringPath } from './rings.js';
 import { Strokes, outline, roadLine } from './strokes.js';
 import { OTHER, LOOSE, EARTH, STONES, HANDS, FLOOR } from './tln/coverfile.js';
@@ -65,6 +66,12 @@ const PAVER_TONE = 60;                       // tone red of a yard laid in pavin
 const LAWN = '#001400', LAWN_BY_HAND = '#000c00';      // cover where the city's map has green (terrain.js reads it as lawn; no street's green is under 0.3), and
                                              // where that is a hand-made place's, whose own paving stays
 const UNDER = { [OTHER]: '#000', [HANDS]: LAWN_BY_HAND, [FLOOR]: '#ff4c00' };
+// The way a street of tarmac runs, for the mended patches the ground's program lays along it (Martin, 24 Dec 2026, of patches lying
+// across a road in zigzags: "regarding such squarey patches in tarmac"; terrain.js, `mend`): half a turn in 96 steps, the quarter of
+// a step in the last two bits of the tone's red, the rest in its blue as 1 to 24, which is nothing to whatever else reads it on tarmac
+// (hand-laid begins at 30, setts at 100). The program reads it at one texel, not between two. Finland has no such patches; `?mends=0` none.
+const MENDS = !HML && !HEL && !(typeof location !== 'undefined' && /[?&]mends=0/.test(location.search));
+const mended = (r) => MENDS && !r.s && !r.tone && !r.e && r.w >= 4 && STREET.has(r.type);
 const RUTTED = 8.6;                          // gravel roads up to this wide (ETAK) get wheel tracks (one car wide: up to 4.6)
 
 // gravel roads that keep no painted wheel tracks of their own (the Raadi rally stage lays its own along the racing line)
@@ -147,6 +154,38 @@ export function createRoadPainter(world, size) {
   // Setts laid in rows across the street (Tallinn behind ?fin=1, TLN_STONE in terrain.js): the way a street runs in the
   // tone's green, which says the photo's warmth on tarmac, half a turn over its 255 steps
   const laidTone = (dx, dz) => `rgb(${TONE0[0]},${Math.round(((Math.atan2(dz, dx) / Math.PI + 1) % 1) * 255)},255)`;
+  const wayOf = (a, b) => Math.round((Math.atan2(b[1] - a[1], b[0] - a[0]) / Math.PI + 1) * 96) % 96;
+  const wayTone = (c, way) => {
+    const lum = c ? Math.round((c[0] + c[1] + c[2]) / 3) : TONE0[0], warm = c ? Math.max(0, Math.min(255, 128 + (c[0] - c[2]))) : TONE0[1];
+    return `rgb(${Math.min(63, Math.round((lum - (way & 3)) / 4)) * 4 + (way & 3)},${warm},${1 + (way >> 2)})`;
+  };
+  // a line from `m` metres in from its start (the way back: from its end), or nothing
+  const from = (P, m) => {
+    for (let i = 0; i + 1 < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az);
+      if (l > m) return [[ax + (bx - ax) * m / l, az + (bz - az) * m / l], ...P.slice(i + 1)];
+      m -= l;
+    }
+    return [];
+  };
+  // (a stroke for each run of a road's pieces that go the same way, over the road's own; how many. Not the last 7 m at either
+  // end, a junction, where a side street's line runs on to the middle of the road it joins. `over`: how much wider than the
+  // street, so that no dot under it is only half the street's way: a phone's are 2.5 m)
+  const ways = (ctx, r, over) => {
+    const P = from(from(r.pts, 7).reverse(), 7);
+    let n = 0;
+    ctx.save();
+    ctx.lineWidth = r.w + over; ctx.lineCap = 'butt';
+    for (let i = 0; i + 1 < P.length; n++) {
+      const way = wayOf(P[i], P[i + 1]);
+      ctx.strokeStyle = wayTone(r.c, way);
+      ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]);
+      do { i++; ctx.lineTo(P[i][0], P[i][1]); } while (i + 1 < P.length && wayOf(P[i], P[i + 1]) === way);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return n;
+  };
   const laid = (ctx, r, w) => {
     ctx.save();
     ctx.lineWidth = w; ctx.lineCap = 'butt';
@@ -378,7 +417,7 @@ export function createRoadPainter(world, size) {
       tctx.lineWidth = r.w + 2.5;
       line(tctx, r.pts);
       tctx.stroke();
-      if (due(tctx)) yield;
+      if (due(tctx, mended(r) ? 1 + ways(tctx, r, Math.max(2.5, 1.5 * S / n2)) : 1)) yield;
     }
     // (streets and squares laid in stone, by the city's base map: src/world/tln/pavefile.js)
     if (s.pave && s.pave.stone.length) {

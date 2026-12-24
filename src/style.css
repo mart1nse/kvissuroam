@@ -332,6 +332,13 @@ body:not(.touch) .touch-only { display: none; }
 /* ---- touch pedals */
 #touch { position: fixed; inset: 0; pointer-events: none; z-index: 6; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 #touch * { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+/* An iPhone's browser keeps a picture in memory for every sheet that lies over the 3D view, as big as the sheet, and two or three of one that
+   changes: #hud and #touch cover the screen and draw nothing themselves, and were 10 MB each time for some buttons and figures (24 Dec 2026, an
+   iPhone 13 out of memory in the ERM jump). Each thing on them has a small one of its own there, and those two none. (That one line of
+   -webkit-touch-callout is known to iPhones and iPads alone.) What a new thing on the HUD holds that is position: fixed is held by it then. */
+@supports (-webkit-touch-callout: none) {
+  body.touch #hud > *, body.touch #touch > .pad, body.touch .pad.rocket > button { will-change: transform; }
+}
 .pad { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: clamp(10px, 2vw, 20px); pointer-events: auto; }
 .pad.left { left: max(18px, env(safe-area-inset-left)); }
 .pad.right { right: max(18px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14vh, 110px)); align-items: flex-end; }

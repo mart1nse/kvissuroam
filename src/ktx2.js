@@ -22,8 +22,10 @@ export function sharedKtx2(renderer, want = 1) {
 // that is not packed on this card (no format here for it) goes whole, as before, and so does any while nobody drives.
 // (the formats as the card has them for a picture in sRGB: BC1, BC3, BC7, ETC2 with and without alpha, ASTC 4 x 4)
 const SRGB_OF = { 33776: 35916, 33777: 35917, 33779: 35919, 36492: 36493, 37492: 37493, 37496: 37497, 37808: 37840 };
+// (two channels of plain numbers, the sky's: BC5, EAC)
+const RG = new Set([36285, 37490]);
 export function* packedSteps(renderer, tex, bytes = 2e6) {
-  const F = tex.isCompressedTexture && tex.colorSpace === 'srgb' ? SRGB_OF[tex.format] : 0, L = tex.mipmaps;
+  const F = !tex.isCompressedTexture ? 0 : tex.colorSpace === 'srgb' ? SRGB_OF[tex.format] : RG.has(tex.format) ? tex.format : 0, L = tex.mipmaps;
   if (!F || !L.length || L[0].data.byteLength < bytes || !jobs.live) { jobs.upload(tex); return; }
   const gl = renderer.getContext(), sent = tex.onUpdate;
   tex.onUpdate = null; tex.source.dataReady = false;

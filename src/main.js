@@ -37,6 +37,7 @@ import { createHighPace } from './highpace.js';
 import { createPace } from './pace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
+import { flying } from './flying.js';
 import { createWalks, walksFile, walksList } from './world/hml/walks.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
@@ -1469,6 +1470,11 @@ createRichFlip({ pose: () => (mode === 'drive' ? { x: car.x, z: car.z, yaw: car.
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more
 // than its end: a square is loaded when its nearest corner is that near, and its things stand up out of it)
 const loadR = () => Math.min(quality.loadRadius, hazeEnd + 80);
+// and how far off a square may lie before it goes: 500 m more, for whoever turns round or drives a lap. A car in the air does neither: on
+// a phone short of memory what it flies away from goes 150 m past the loaded circle (Martin, 24 Dec 2026, an iPhone 13 gone in the air
+// or on landing from an ERM jump: half of all shapes it held on a flight over the city stood more than 500 m behind). `?flykeep=500`
+const FLY_KEEP = tightPhone ? +(params.get('flykeep') || 150) : 500;
+const keepR = () => loadR() + (flying(car) ? FLY_KEEP : 500);
 // (calm: nobody is watching the road, in the garage or under GETTING READY; phones take the rung with shadows there)
 const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), shadows: (r) => warmer.shadows(r), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
   locked: lockedLow, software: gpu.software, phone: isTouch,
@@ -6710,7 +6716,7 @@ function frame(ts) {
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });
-    else world.update(car.x, car.z, loadR(), loadR() + 500, keepStage((flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold), !flyIn && (sh = groundHold()) ? sh.pts : null, !!sh?.keep, HML ? loadAhead() : null);
+    else world.update(car.x, car.z, loadR(), keepR(), keepStage((flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold), !flyIn && (sh = groundHold()) ? sh.pts : null, !!sh?.keep, HML ? loadAhead() : null);
     // (the Pirita hotlap's hold keeps the map squares only: its sharp ground kept round the whole lap was 290 MB more on
     // the graphics card, for pictures that otherwise come back one a frame as the car nears them)
     if (HAZE && params.get('groundlod') !== '0') terrain.setLodHaze(hazeEnd);      // (coarser ground sooner under a place's own haze, terrain.js)

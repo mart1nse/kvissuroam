@@ -9,6 +9,7 @@ import { solidKind } from '../carkinds.js';
 import { jobs } from '../../jobs.js';
 import { outside } from '../../hitches.js';
 import { CITY } from '../../city.js';
+import { IOS } from '../../iphone.js';
 import { buildW201 } from './w201.js';
 import { buildCRV } from './crv.js';
 import { buildEnyaq } from './enyaq.js';
@@ -150,15 +151,38 @@ function adopt(id, T) {
 let worker = null, workerOk = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof window !== 'undefined';
 const pending = new Map();                          // id -> when it was asked for
 const unwanted = new Set();                         // dropped while the worker was still building it
+// It ends when it has nothing left to do, and the next job starts a new one (Martin, 24 Dec 2026: an iPhone 13's page gone in the
+// air on an ERM jump, "see what you can find in terms of optimizations in memory"). A car's build throws away tens of MB, and Safari's
+// engine, which every browser on an iPhone is, clears a worker's memory away only when it has about doubled or has stood idle for a
+// quarter of a minute: with a parked car's model every second or two from 8 s after DRIVE on, the worker held 240 MB all through the
+// jump, a third of what the whole page had. Ended, all of it goes at once. A new one starts on its own thread, out of the browser's own
+// store (public/_headers). An iPhone's or iPad's goes after each parked car (they come 1.2 s apart, src/world/parked.js), everybody
+// else's after 20 s of nothing: Chrome's engine clears its garbage by itself, and a worker that starts anew for every car, its code cold
+// each time, took from the frames there (a phone's first 80 s uneven for 16 to 29 % of the time, 6 to 14 with one kept; in Safari's
+// engine no difference). `?carrest=ms` another wait, 0 never.
+const REST = typeof window === 'undefined' ? 0 : +(new URLSearchParams(location.search).get('carrest') ?? (IOS ? 600 : 20000));
+let out = 0, resting = 0, began = false, failed = 0;   // (jobs it has not answered yet; the wait before it ends; has one ever answered; how often it did not start)
+const give = (msg) => { out++; clearTimeout(resting); worker.postMessage(msg); };
+function endWorker() {
+  if (!worker || out > 0) return;
+  worker.onmessage = worker.onerror = null;
+  worker.terminate();
+  worker = null;
+}
+// Has it ever done a job here? Then what it does not do is asked for again or left out on a phone, never done on the page (parked.js)
+export const carWorkerWorks = () => began;
 function startWorker() {
   if (!workerOk) return null;
   if (worker) return worker;
   try {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   } catch (e) { console.warn('car worker unavailable', e); workerOk = false; return null; }
+  out = 0;
   worker.postMessage({ city, offScan: STEALTH });
   worker.onmessage = (e) => {
     const t0 = performance.now();
+    if (!e.data.error) began = true;
+    if (--out <= 0 && REST) { clearTimeout(resting); resting = setTimeout(endWorker, REST); }
     try { carMessage(e); } finally { outside.note('car', t0); }      // (time outside the game's frame: src/hitches.js)
   };
   const carMessage = (e) => {
@@ -191,7 +215,16 @@ function startWorker() {
       } catch (err) { console.warn('car from worker', id, err); pending.delete(id); workerOk = false; }
     }, 'a car from the worker');
   };
-  worker.onerror = (e) => { console.warn('car worker failed', e.message); workerOk = false; pending.clear(); for (const done of asked.values()) done(null); asked.clear(); };
+  worker.onerror = (e) => {
+    console.warn('car worker failed', e.message);
+    workerOk = false;
+    // (one that has worked here before was only not to be had this time, the line gone for a moment: tried again in 6 s, twice in all)
+    if (began && ++failed < 3) {
+      worker.onmessage = worker.onerror = null; worker.terminate(); worker = null;
+      setTimeout(() => { workerOk = true; }, 6000);
+    }
+    pending.clear(); for (const done of asked.values()) done(null); asked.clear();
+  };
   return worker;
 }
 const SOOT = { passat: setPassatSoot };
@@ -207,7 +240,7 @@ function ask(msg) {
     // (no answer in 20 s: done on the page after all)
     const timer = setTimeout(() => { if (asked.delete(key)) resolve(null); }, 20000);
     asked.set(key, (data) => { clearTimeout(timer); resolve(data); });
-    worker.postMessage({ ...msg, key });
+    give({ ...msg, key });
   });
 }
 // a parked car's model, near and far versions and all, as data (src/world/parkedbake.js)
@@ -272,7 +305,7 @@ export function requestCarModel(id, now = false) {
   // (a worker that hasn't answered in 15 s is given up on)
   if (now && pending.has(id) && performance.now() - pending.get(id) > 15000) { console.warn('car worker too slow', id); workerOk = false; }
   if (startWorker()) {
-    if (!pending.has(id)) { pending.set(id, performance.now()); worker.postMessage({ id }); }
+    if (!pending.has(id)) { pending.set(id, performance.now()); give({ id }); }
     return false;
   }
   if (!now) return false;

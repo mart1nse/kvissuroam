@@ -9,10 +9,11 @@
 //    whose paint colour is a uniform, so every colour shares the same geometry.
 import * as THREE from 'three';
 import { fadeInto } from '../reflect.js';
-import { buildCarModel, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker } from '../cars/models/index.js';
+import { buildCarModel, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker, carWorkerWorks } from '../cars/models/index.js';
 import { takeParts, takePartsSteps, mergeNear, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
+import { flying } from '../flying.js';
 import { CEED_GREEN } from '../cars/models/ceed.js';
 import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
@@ -375,6 +376,7 @@ export function createParked(scene, world, opts = {}) {
   const queue = [];
   let building = false, holdUntil = touch ? Infinity : 0, quick = false;   // (quick: DRIVE's bar is up, see release)
   const gap = touch ? 1200 : 150;
+  const tries = {};
   function want(id) {
     if (templates.has(id)) return templates.get(id);
     templates.set(id, null);
@@ -434,6 +436,13 @@ export function createParked(scene, world, opts = {}) {
       }
       // everything else is built in the worker and arrives finished (src/world/parkedbake.js)
       buildParkedInWorker(id, SCANNED[id] ? { ...OPTS[id], scan: false } : OPTS[id], { tint: false, tris, lowTris, pack: true }).then((d) => {
+        // (a phone whose worker has worked builds none on the page, which has no room for it: asked for again when that one is, three
+        // times in all)
+        if (!d && touch && carWorkerWorks()) {
+          tries[id] = (tries[id] || 0) + 1;
+          if (tries[id] < 3) templates.delete(id); else templates.set(id, false);
+          hold(7); next(); return;
+        }
         if (!d) { here(); return; }
         try { templates.set(id, workerTemplate(id, d)); } catch (e) { console.warn('parked from worker', id, e); here(); return; }
         next();
@@ -646,6 +655,9 @@ export function createParked(scene, world, opts = {}) {
   // car: the player's car; eye: the camera position (the drone intro looks at places far from the car)
   function update(car, dt, eye = car) {
     const ex = eye.x, ez = eye.z;
+    // (nor on a flight: a jump off the ERM's roof goes over half the city at 100 m/s, every kind of car along its way was built
+    // under it, and each build is some 100 MB for a second)
+    if (touch && flying(car)) hold(1);
     // ---- stand cars where the ground has loaded, nearest models first
     if ((scanIn -= dt) <= 0) {
       scanIn = 0.4;

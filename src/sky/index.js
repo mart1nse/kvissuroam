@@ -2,9 +2,12 @@
 // treetops, their pictures fetched and packed for the card on the side. A city that has it exports this from its src/cities/ file.
 import { createRealSky, LAYERS } from './realsky.js';
 import { createRealClouds } from './realclouds.js';
+import { createGreatClouds, KINDS } from './greatclouds.js';
 import { scud } from './scud.js';
 import { skyPics, skyPicsKind } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
+import { jobs } from '../jobs.js';
+import { packedSteps } from '../ktx2.js';
 import * as THREE from 'three';
 
 export { createRealSky };
@@ -28,17 +31,25 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     send(t); LAYERS[name === 'L' ? 'tL' : 'tM'].value = t;
   }, () => { layers = true; });
   skyPics(`${DIR}clouds${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; send(t); pics[`t${name}`].value = t; }, (info) => { clouds.ready(info); });
+  // (the great clouds' three pictures come last, 5 MB each on a computer's card: one after another in the queue, 2 MB a step while somebody drives)
+  const great = createGreatClouds(scene), greatPics = [], G = great.uniforms;
+  skyPics(`${DIR}great${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; greatPics.push([name, t]); }, (info) => jobs.add(function* () {
+    for (const [name, t] of greatPics.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); G[`t${name}`].value = t; yield 'frame'; }
+    great.ready(info);
+  }, 'the great clouds'));
+  const kindOf = (k) => (k.startsWith('g_') ? KINDS.indexOf(k.slice(2)) : -1);      // (a slider each: g_storm, g_lens ...)
   const want = { ccum: 0.7, calto: 0.62, ccir: 0.75, sky: 0, skyold: 0.6, ...look };
   // (what stands outside the sky and takes its colour from the style: main.js's `skyTonePut`, told by `tones` below)
-  let told = null, again = null;
-  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => told?.(t), settled: () => again?.() });
+  let told = null, again = null, heaps = 1;
+  const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { for (let i = 0; i < 8; i++) great.put(i, t.great[i]); clouds.amount = want.ccum * (heaps = t.great[8]); told?.(t); }, settled: () => again?.() });
   return {
-    clouds, scud: scud(pics),
+    clouds, great, scud: scud(pics),
     // the look's values: how much cumulus, altocumulus and cirrus
-    has: (k) => k in want, get: (k) => want[k],
+    has: (k) => k in want || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
+      if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
       if (k === 'sky' || k === 'skyold') { styles.set(k === 'sky' ? v : styles.style, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; return; }
-      want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
+      want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum * heaps; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
     },
     // the styles' names, and who is told of their colours: change(tone) as they move, settled() when they stand
     names: STYLES.map((s) => s.name), styles,
@@ -46,9 +57,9 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     update(camera, elapsed, world, sky) {
       const dt = Math.min(0.1, Math.max(0, elapsed - was)); was = elapsed;
       if (layers && L.z < 1) L.z = Math.min(1, L.z + dt / 1.2);      // (the high clouds come in over a second)
-      U.uAmber.value = sky.material.uniforms.uAmber.value;
+      U.uAmber.value = G.uAmber.value = sky.material.uniforms.uAmber.value;
       styles.step(dt);
-      clouds.update(camera, elapsed, world);
+      clouds.update(camera, elapsed, world); great.update(camera, elapsed, world);
     },
   };
 }

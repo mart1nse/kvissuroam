@@ -22,7 +22,7 @@ const AT = {
   discL: 15, discH: 16, halo: 17,                // the sun's lower and upper edge, the glow on its rim
   under: 18,                 // below the horizon
   cSun: 19, cOver: 20, cSide: 21, cBase: 22,     // the heaped clouds: the sun's light, the sky's from over, from the side, the rest
-  fxD: 23,                   // (kept for the great clouds: how much of each shows)
+  fxD: 23,                   // the ring and the two suns beside the sun that ice crystals make, the hole fallen in the altocumulus
   fxA: 24,                   // stars, the sun's slits, northern lights
   fxB: 25,                   // the look's amber taken in, mother of pearl, bars of cloud before the sun left out
   fxC: 26,                   // the moon for the sun, how much of the altocumulus and of the cirrus shows
@@ -35,7 +35,9 @@ const NATURAL = {
   acSun: [3.0, 2.15, 1.45], acA: [0.60, 0.58, 0.80], acS: [0.95, 0.74, 0.62], acB: [0.05, 0.045, 0.07],
   discL: [1.0, 0.50, 0.42], discH: [1.0, 0.93, 0.66], halo: [1.0, 0.58, 0.36], under: [0.34, 0.22, 0.34],
   cSun: [3.5, 2.28, 1.50], cOver: [0.44, 0.49, 0.82], cSide: [0.42, 0.36, 0.44], cBase: [0.050, 0.044, 0.066],
-  fxA: [0, 0, 0], fxB: [1, 0, 0], fxC: [0, 1, 1], fxD: [1, 1, 1],
+  fxA: [0, 0, 0], fxB: [1, 0, 0], fxC: [0, 1, 1], fxD: [0, 0, 0],
+  // how much of each great cloud (greatclouds.js: storm, supercell, lenses, breaking waves, rolls, jellyfish, mares' tails, mother of pearl), and of the heaped ones, fewer of which stand before them
+  great: [0.5, 0, 0.5, 0.45, 0, 0, 0.5, 0, 0.85],
   // the haze away from the sun and towards it, as the screen has it; what the look's amber draws it to; the scraps' own tint
   hazeA: [0.735, 0.60, 0.735], hazeS: [0.975, 0.745, 0.575], warm: [0.91, 0.627, 0.439], rose: [0.95, 0.66, 0.88],
   // the lights: the sun's colour and strength, the sky's and the ground's; the light the air throws round the sun
@@ -62,6 +64,7 @@ export const STYLES = [
     acSun: [2.7, 2.4, 2.1], acA: [0.76, 0.86, 0.94], acS: [0.98, 0.88, 0.84], acB: [0.09, 0.09, 0.11],
     discL: [0.96, 0.62, 0.62], discH: [0.98, 0.86, 0.70], halo: [0.30, 0.20, 0.15], under: [0.52, 0.50, 0.56],
     cSun: [3.1, 2.65, 2.25], cOver: [0.62, 0.80, 0.90], cSide: [0.60, 0.54, 0.62], cBase: [0.085, 0.085, 0.105],
+    great: [0, 0, 1, 0, 0, 0, 0.65, 1, 0.42], fxD: [1, 0, 0],
     fxB: [0.3, 1, 0], hazeA: [0.78, 0.78, 0.86], hazeS: [0.97, 0.87, 0.79], warm: [0.95, 0.86, 0.80], rose: [0.92, 0.86, 0.96],
     sun: [1.0, 0.93, 0.85], sunK: 1.05, hemi: [0.88, 0.94, 1.0], ground: [0.62, 0.59, 0.60], hemiK: 1.1, air: [0.9, 1.0, 1.1] },
   // cinema's two colours: a sky of verdigris over a horizon of copper
@@ -72,6 +75,7 @@ export const STYLES = [
     acSun: [2.2, 0.98, 0.32], acA: [0.08, 0.34, 0.38], acS: [0.66, 0.36, 0.17], acB: [0.02, 0.05, 0.06],
     discL: [1.0, 0.50, 0.26], discH: [1.0, 0.94, 0.66], halo: [1.0, 0.56, 0.24], under: [0.16, 0.26, 0.28],
     cSun: [3.7, 1.62, 0.58], cOver: [0.12, 0.46, 0.52], cSide: [0.34, 0.25, 0.19], cBase: [0.010, 0.040, 0.050],
+    great: [0, 0, 0.5, 1, 0, 1, 0, 0, 0.4], fxD: [0, 1, 0],
     fxB: [0.4, 0, 0], hazeA: [0.50, 0.63, 0.62], hazeS: [0.97, 0.74, 0.50], warm: [0.88, 0.66, 0.44], rose: [0.80, 0.94, 0.90],
     sun: [1.0, 0.80, 0.58], sunK: 1.05, hemi: [0.72, 0.92, 0.95], ground: [0.56, 0.50, 0.42], air: [1.0, 0.92, 0.75] },
   // the last light under a storm: slate above, a band of fire at the horizon, the clouds' bellies crimson
@@ -82,6 +86,7 @@ export const STYLES = [
     acSun: [1.5, 0.22, 0.09], acA: [0.12, 0.06, 0.13], acS: [0.48, 0.10, 0.07], acB: [0.012, 0.007, 0.016],
     discL: [1.0, 0.30, 0.16], discH: [1.0, 0.82, 0.40], halo: [1.0, 0.38, 0.16], under: [0.20, 0.12, 0.18],
     cSun: [3.4, 0.56, 0.22], cOver: [0.10, 0.10, 0.19], cSide: [0.24, 0.07, 0.09], cBase: [0.014, 0.010, 0.020],
+    great: [1, 1, 0, 0, 1, 0, 0, 0, 0.38],
     fxA: [0.5, 0, 0], fxB: [0.3, 0, 0], hazeA: [0.54, 0.40, 0.50], hazeS: [0.97, 0.52, 0.34], warm: [0.90, 0.45, 0.28], rose: [1.0, 0.60, 0.72],
     sun: [1.0, 0.66, 0.46], sunK: 0.95, hemi: [0.74, 0.68, 0.88], ground: [0.52, 0.38, 0.42], hemiK: 0.8, air: [1.05, 0.72, 0.5] },
   // two inks, magenta and cyan, over ultramarine
@@ -92,6 +97,7 @@ export const STYLES = [
     acSun: [1.7, 0.16, 0.86], acA: [0.03, 0.32, 0.86], acS: [0.70, 0.10, 0.62], acB: [0.02, 0.010, 0.09],
     discL: [1.0, 0.16, 0.62], discH: [1.0, 0.90, 0.46], halo: [1.0, 0.34, 0.66], under: [0.20, 0.08, 0.36],
     cSun: [3.5, 0.34, 1.30], cOver: [0.03, 0.50, 0.98], cSide: [0.24, 0.09, 0.62], cBase: [0.022, 0.012, 0.090],
+    great: [0, 1, 1, 0, 0, 0.6, 0, 0, 0.42],
     fxA: [1, 1, 0], fxB: [0.2, 0, 0], hazeA: [0.54, 0.42, 0.86], hazeS: [0.99, 0.54, 0.70], warm: [0.96, 0.46, 0.66], rose: [0.86, 0.70, 1.1],
     sun: [1.0, 0.70, 0.80], hemi: [0.72, 0.80, 1.0], ground: [0.56, 0.42, 0.66], air: [1.0, 0.66, 0.95] },
   // an old woodblock print's three inks: paper, one blue wiped down from the top, one red for the sun and the horizon
@@ -102,6 +108,7 @@ export const STYLES = [
     acSun: [1.9, 1.62, 1.12], acA: [0.44, 0.52, 0.56], acS: [0.74, 0.70, 0.58], acB: [0.06, 0.08, 0.10],
     discL: [0.86, 0.22, 0.13], discH: [0.90, 0.27, 0.16], halo: [0, 0, 0], under: [0.36, 0.38, 0.42],
     cSun: [2.9, 2.35, 1.55], cOver: [0.28, 0.42, 0.56], cSide: [0.34, 0.36, 0.38], cBase: [0.030, 0.050, 0.085],
+    great: [0, 0, 0, 1, 0.5, 0, 1, 0, 0.34],
     fxB: [0, 0, 1], hazeA: [0.80, 0.78, 0.71], hazeS: [0.93, 0.76, 0.61], warm: [0.93, 0.80, 0.64], rose: [0.94, 0.88, 0.76],
     sun: [1.0, 0.88, 0.74], hemi: [0.88, 0.90, 0.92], ground: [0.62, 0.57, 0.50], air: [0.8, 0.6, 0.5] },
   // night: northern lights, stars and a great moon where the sun stood
@@ -112,6 +119,7 @@ export const STYLES = [
     acSun: [0.20, 0.30, 0.42], acA: [0.014, 0.060, 0.075], acS: [0.06, 0.12, 0.17], acB: [0.002, 0.004, 0.009],
     discL: [0.68, 0.73, 0.79], discH: [0.78, 0.79, 0.76], halo: [0.38, 0.52, 0.72], under: [0.05, 0.10, 0.15],
     cSun: [0.36, 0.50, 0.68], cOver: [0.010, 0.060, 0.062], cSide: [0.010, 0.020, 0.034], cBase: [0.002, 0.005, 0.010],
+    great: [0.5, 0, 0.5, 0, 0, 0, 0, 0, 0.6],
     fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.55, 0.7], hazeA: [0.19, 0.33, 0.40], hazeS: [0.32, 0.44, 0.54], warm: [0.27, 0.40, 0.48], rose: [0.70, 0.98, 1.05],
     sun: [0.66, 0.80, 1.0], sunK: 0.42, hemi: [0.50, 0.78, 0.86], ground: [0.24, 0.32, 0.40], hemiK: 0.42, air: [0.20, 0.36, 0.72] },
 ];
@@ -122,14 +130,14 @@ export const TONES_GLSL = `uniform vec3 uTone[${N}];\n${Object.entries(AT).map((
 // how far the haze leans from the natural evening's, away from the sun and towards it, and the light in it (haze.js): nothing at 0
 export const HAZE_LEAN = { value: new Float32Array(9) };
 
-const REST = ['hazeA', 'hazeS', 'warm', 'rose', 'sun', 'hemi', 'ground', 'air'], M = N + REST.length;
-// a style as one list of numbers: the programs' colours, the rest, the two strengths
+const REST = ['hazeA', 'hazeS', 'warm', 'rose', 'sun', 'hemi', 'ground', 'air'], M = N + REST.length, ALL = M * 3 + 2 + 9;
+// a style as one list of numbers: the programs' colours, the rest, the two strengths, the great clouds
 function numbers(s, old) {
-  const o = new Float32Array(M * 3 + 2), put = (i, v) => { o[i * 3] = v[0]; o[i * 3 + 1] = v[1]; o[i * 3 + 2] = v[2]; };
+  const o = new Float32Array(ALL), put = (i, v) => { o[i * 3] = v[0]; o[i * 3 + 1] = v[1]; o[i * 3 + 2] = v[2]; };
   const of = (k) => { const a = s[k] || NATURAL[k], b = old > 0 && OLD[k]; return b ? a.map((v, i) => v + (b[i] - v) * old) : a; };
   for (const k in AT) put(AT[k], of(k));
   REST.forEach((k, i) => put(N + i, of(k)));
-  o[M * 3] = s.sunK ?? 1; o[M * 3 + 1] = s.hemiK ?? 1;
+  o[M * 3] = s.sunK ?? 1; o[M * 3 + 1] = s.hemiK ?? 1; o.set(s.great || NATURAL.great, M * 3 + 2);
   return o;
 }
 const NAT = numbers(STYLES[0], 0);
@@ -138,8 +146,8 @@ const NAT = numbers(STYLES[0], 0);
 // tint, the lights' (as the screen has them); settled(): once they stand still again
 export function createStyles({ style = 0, old = 0, change = () => {}, settled = () => {} } = {}) {
   let to = null, from = null, k = 1, moved = false;
-  const now = new Float32Array(M * 3 + 2);
-  const tone = { haze: [0, 0, 0], warm: [0, 0, 0], rose: [0, 0, 0], sun: [0, 0, 0], hemi: [0, 0, 0], ground: [0, 0, 0], air: [0, 0, 0], sunK: 1, hemiK: 1 };
+  const now = new Float32Array(ALL);
+  const tone = { haze: [0, 0, 0], warm: [0, 0, 0], rose: [0, 0, 0], sun: [0, 0, 0], hemi: [0, 0, 0], ground: [0, 0, 0], air: [0, 0, 0], sunK: 1, hemiK: 1, great: now.subarray(M * 3 + 2) };
   const take = (into, name) => { const i = (N + REST.indexOf(name)) * 3; into[0] = now[i]; into[1] = now[i + 1]; into[2] = now[i + 2]; };
   function show() {
     TONES.value.set(now.subarray(0, N * 3));

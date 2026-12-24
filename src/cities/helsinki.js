@@ -2,6 +2,7 @@
 // page of its own, loaded on Helsinki's pages alone (src/start.js). A new place gets its line here and its name in
 // Helsinki's list at the top of src/main.js.
 export { helsinkiWorld, helsinkiSpots } from '../world/hel/world.js';
+export { STREET_CARS, CAR_LISTS } from './helsinki-cars.js';
 export { createMarks } from '../world/hel/marks.js';
 export { createQuays } from '../world/hel/quays.js';
 // (the look built for it: the sky of src/sky/ and the trees of src/trees/, src/city.js FIN_LOOK)

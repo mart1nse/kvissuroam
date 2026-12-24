@@ -176,7 +176,9 @@ def main():
                 bush(x, z, 0 if ever else 1, h * (0.8 + 0.4 * hash01(int(x * 10), int(z * 10))))
             km['shrubs'] += int(on.sum())
 
-    # ---- OpenStreetMap's fences, rails, hedges and flower beds
+    # ---- OpenStreetMap's fences, rails, hedges and flower beds (none where a landmark has cleared the ground for its own: src/world/hel/plan.json)
+    plan = json.load(open(os.path.join(C.ROOT, 'src', 'world', 'hel', 'plan.json')))
+    keep = shapely.union(keep, shapely.union_all([shapely.make_valid(shapely.Polygon(np.reshape(c, (-1, 2)))) for v in plan.values() for c in v.get('clear', [])]))
     h = np.array([q['g'] for q in H], object)
     tree = shapely.STRtree(h)
     area = shapely.area(h)
@@ -219,7 +221,9 @@ def main():
                 kind = PICKET if r3 < 0.35 else BOARDS if r3 < 0.7 else SLATS
             else:
                 kind = IRON if old or r < 0.15 else SHEET if big and r < 0.22 else MESH
-        hh = float(np.clip(metres(t, (1.7 if big else 1.15) + 0.4 * r3), 0.6, 4.5))
+        # (in the old centre a fence that stands by no house is the low iron rail round a park's lawn, not a yard's pickets)
+        low = kind == IRON and not (o >= 0 and d[0] < 12)
+        hh = float(np.clip(metres(t, 0.55 if low else (1.7 if big else 1.15) + 0.4 * r3), 0.45, 4.5))
         lines(ln, kind, int(r2 * COLOURS[kind]) % COLOURS[kind], hh)
 
     # ---- written down

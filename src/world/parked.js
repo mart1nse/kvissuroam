@@ -87,6 +87,11 @@ function rowSpots(rows, models) {
       out.push({ key: `r${row.seed}.${i}`, x, z, yaw: Math.PI / 2 - cy, row: true, drop: row.drop?.includes(i) });
     }
   }
+  return dealt(out, models);
+}
+
+// their models and paints
+function dealt(out, models) {
   const ids = deck(models, out.length, 5), paints = deck(COLOURS, out.length, 9);
   const turn = {};
   out.forEach((s, i) => {
@@ -105,7 +110,11 @@ function allSpots() {
   // town: src/world/prn/parkedprn.js, and on the Audru circuit's paddock and in its garages: src/world/prn/audrupaddock.js)
   // (Rapla, ?rapla=1: none of Tartu's; the kart track's paddock cars come with it, src/world/rpl/kart.js)
   if (RAPLA) return [];
-  if (HEL) return [];        // (none yet: Helsinki's are placed where a street photo or the city's own parking lines have them)
+  if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
+    const out = dealt(parts.helsinki.STREET_CARS, TLN_MODELS);
+    for (const [k, list] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint }));
+    return out;
+  }
   if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
   if (PARNU) {
     const { PRN_ROWS, PRN_BUSES, AUDRU_ROWS, AUDRU_CARS } = parts.parnu;

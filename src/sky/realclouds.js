@@ -91,7 +91,9 @@ void main() {
     + vec3(0.44, 0.49, 0.82) * over + vec3(0.42, 0.36, 0.44) * side + vec3(0.050, 0.044, 0.066);
   c = pow(1.0 - exp(-1.15 * c), vec3(0.4545));
   // (the air between: a far cloud takes the sky's own colour round it, and its foot more than its head)
-  c = mix(c, skyTone(dir, uSun, uAmber), vShow.y * (1.0 - 0.25 * vShow.w));
+  // (and a near one a sixth of it, more with the sun behind: its shaded face stood grey and cut out before a bright sky)
+  float air = 0.16 + 0.16 * vW.z / (0.2 + vW.z);
+  c = mix(c, skyTone(dir, uSun, uAmber), max(air, vShow.y * (1.0 - 0.25 * vShow.w)));
   gl_FragColor = vec4(c * cover, cover);
 }`;
 

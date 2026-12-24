@@ -1877,7 +1877,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   The film look's `halo` and `print` are 0 in every other city.
 - What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
   `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
-  stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`); the rails stand where the recordings
+  stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close
+  a relief of its own (`src/world/earthrelief.js`; a picture there is read only where its dots are about a pixel, never drawn out over metres near the car); the rails stand where the recordings
   have one; everything else is a line in the lists of `src/world/hml/seen.js` by metres along the lap. A recording is for looking at only:
   no frame of it in the repository or the build.
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for

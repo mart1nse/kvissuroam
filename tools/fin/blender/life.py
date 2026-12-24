@@ -522,40 +522,60 @@ def wrapend(k):
 
 
 def shard(k, rnd, u, v, r, cols):
-    """A broken stone of 14 or so faces, half in the ground."""
-    from mathutils import Vector
+    """A stone, half in the ground: a block with its corners broken off along up to nine planes, large faces beside small
+    ones; a chip has a few faces. Each face is its own shade of one colour. (Nine points of a ball gave a pyramid: the banks
+    looked strewn with grey paper, 24 Dec 2026.)"""
+    from mathutils import Vector, Matrix
     bm = bmesh.new()
-    for _ in range(9):
-        p = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized(); bm.verts.new((p.x * r * rnd.uniform(0.75, 1.15), p.y * r * rnd.uniform(0.6, 1.0), max(-0.25 * r, p.z * r * 0.66)))
-    h = bmesh.ops.convex_hull(bm, input=bm.verts[:]); bm.normal_update()
-    y = r * 0.18
-    for f in bm.faces: k.poly('wall', [[(u + q.co.x, v - q.co.y, max(-0.04, y + q.co.z)) for q in f.verts]], rnd.choice(cols), (f.normal.x, -f.normal.y, f.normal.z))
+    if r <= 0.05:
+        for i in range(6): a = 2.1 * (i % 3) + (i > 2) + rnd.uniform(-0.5, 0.5); q = r * rnd.uniform(0.6, 1.1) * (0.6 if i > 2 else 1); bm.verts.new((math.cos(a) * q, math.sin(a) * q * 0.8, r * (rnd.uniform(0.3, 0.6) if i > 2 else -0.3)))
+        bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    else:
+        bmesh.ops.create_cube(bm, size=2 * r); bmesh.ops.transform(bm, matrix=Matrix.Rotation(rnd.uniform(0, 6.28), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-0.3, 0.3), 4, 'X') @ Matrix.Diagonal((rnd.uniform(0.75, 1.15), rnd.uniform(0.6, 0.9), rnd.uniform(0.5, 0.75), 1)), verts=bm.verts[:])
+        for _ in range(9 if r > 0.12 else 5):
+            d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0.35, 0.7))).normalized()
+            far = max(d.dot(q.co) for q in bm.verts)       # (a plane takes the outermost corner off, more or less of it)
+            cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=d * far * rnd.uniform(0.68, 0.9), plane_no=d, clear_outer=True)
+            bmesh.ops.contextual_create(bm, geom=[e for e in cut['geom_cut'] if isinstance(e, bmesh.types.BMEdge)])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.05 * r); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.normal_update()
+    y = r * rnd.uniform(0.0, 0.22); col = rnd.choice(cols)
+    for f in bm.faces:
+        if f.normal.z < -0.6 or max(q.co.z for q in f.verts) + y < -0.02: continue                     # (its underside)
+        t = rnd.uniform(0.9, 1.08); k.poly('wall', [[(u + q.co.x, v - q.co.y, y + q.co.z) for q in f.verts]], sum(min(255, round((col >> e & 255) * t)) << e for e in (16, 8, 0)), (f.normal.x, -f.normal.y, f.normal.z))
     bm.free()
 
 
 def scree(k, seed, n, rmin, rmax, cols, su=1.5, sv=0.9):
-    """Stones that have come down a cut: large ones at its foot (+v), small ones between."""
+    """Stones that have come down a cut: large ones at its foot (+v), small ones between, and the chips that came with each
+    large one below it."""
     rnd = random.Random(seed)
     for i in range(n):
-        q = rnd.random(); r = rmin + (rmax - rmin) * q ** 3
-        shard(k, rnd, rnd.gauss(0, su * 0.5), rnd.uniform(-sv, sv) * (0.6 + 0.4 * q), r, cols)
+        q = rnd.random(); r = rmin + (rmax - rmin) * q ** 3; u, v = rnd.gauss(0, su * 0.5), rnd.uniform(-sv, sv) * (0.6 + 0.4 * q)
+        shard(k, rnd, u, v, r, cols)
+        for _ in range(3 if r > 0.12 else 1): shard(k, rnd, u + rnd.gauss(0, 0.12 + r), v + r + rnd.uniform(0, 0.3), rnd.uniform(0.022, 0.05), cols)
 
 
-GREYS = (0xa39a8e, 0x918a81, 0xb3a895, 0x857d74); REDS = (0x9c8069, 0x8a7566, 0xa88f78, 0x7f7068)
-def screea(k): scree(k, 11, 13, 0.07, 0.34, GREYS)
-def screeb(k): scree(k, 23, 11, 0.06, 0.24, GREYS, 1.2, 1.0)
-def screec(k): scree(k, 37, 11, 0.05, 0.22, REDS, 1.3, 1.0)
+# (the colours of the earth they lie in, not of a kerb)
+GREYS = (0xa29280, 0x918475, 0xb0a08a, 0x857a6c); REDS = (0xa0816a, 0x8f7462, 0xac8c74, 0x836d5b)
+def screea(k): scree(k, 11, 13, 0.06, 0.3, GREYS)
+def screeb(k): scree(k, 23, 11, 0.05, 0.22, GREYS, 1.2, 1.0)
+def screec(k): scree(k, 37, 11, 0.045, 0.2, REDS, 1.3, 1.0)
 
 
 def roots(k):
-    """Pine roots hanging out of a cut's upper edge (the edge along u at v 0, the cut falling to +v): the turf's lip and
-    what grew down over the sand."""
+    """Pine roots over a cut's upper edge (the edge along u at v 0, the cut falling to +v), laid on the ground as it lies
+    there (the game gives each corner its own ground): thick where they come out of the turf, forking, in and out of the
+    sand as they go down. (They had a cut's slope of their own, and on a gentler one only their first hand showed, a row of
+    black dashes.)"""
     rnd = random.Random(9)
-    for i in range(9):
-        u = -1.5 + 3.0 * (i + rnd.uniform(0.1, 0.9)) / 9; l = rnd.uniform(0.5, 1.5); path = [(u, -0.25, 0.1), (u + rnd.uniform(-0.1, 0.1), 0.06, 0.09)]
-        for j in range(1, 5):
-            t = j / 4; path.append((u + rnd.uniform(-0.28, 0.28) * t + 0.12 * math.sin(3 * t + i), 0.1 + l * 0.75 * t + 0.05 * math.sin(5 * t), 0.09 - l * 0.6 * t + 0.03 * math.sin(6 * t)))
-        r = rnd.uniform(0.018, 0.042); tube(k, path, [r, r, r * 0.9, r * 0.7, r * 0.5, r * 0.25], 5, rnd.choice((0x6d5443, 0x7c624f, 0x5d4a3d)))
+    def run(u, v, way, l, r, fork):
+        path, rs, n = [], [], max(4, round(l / 0.16)); ph = rnd.uniform(0, 6.28)
+        for j in range(n + 1):
+            t = j / n; path.append((u, v, 0.5 * r + (0.016 * math.sin(ph + 6 * t * l) + 0.004) * min(1, 3 * t) - 0.03 * t ** 6)); rs.append(r * (1 - 0.72 * t))
+            if fork and j and rnd.random() < 0.3: run(u, v, way + rnd.choice((-1, 1)) * rnd.uniform(0.4, 0.9), l * (1 - t) * rnd.uniform(0.4, 0.8), rs[-1] * 0.7, False)
+            way += rnd.uniform(-0.3, 0.3) - 0.12 * way; u += math.sin(way) * l / n; v += math.cos(way) * l / n
+        tube(k, path, rs, 5, rnd.choice((0x9a8570, 0xa8927c, 0x8a7562)))
+    for i in range(7): run(-1.5 + 3.0 * (i + rnd.uniform(0.1, 0.9)) / 7, -0.3 + rnd.uniform(-0.2, 0.2), rnd.uniform(-0.5, 0.5), rnd.uniform(0.8, 2.3), rnd.uniform(0.02, 0.045), True)
 
 
 def boards(k, tones, W=4.0, H=2.3, seed=1):

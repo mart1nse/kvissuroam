@@ -11,6 +11,8 @@
 //       along the straight after the hairpin and the tall boards of the fast left-hander, one advert (Martin: "you can
 //       count the barrier sightings and time into one category"); seen when any of their points is on screen within
 //       140 m with the camera in front of it (long walls have no one middle); taps open('aa', url)
+//   ht  the Anderson's boards round Helsinki Thunder (src/world/hel/thunderads.js, 24 Dec 2026): taps alone for now, open('ht', url), and
+//       nothing counted while Helsinki is hidden (its pages send no stats): the server and /ads get this id when the city opens
 // An advert is seen while the camera is within its reach, by its size (the Winbaum sign
 // 150 m (100 m until Martin's shots of 27 Nov read it from the Vanemuise lawn and Turuhoone), the 9 x 12.8 m Tasku banner 200 m (130 m until Martin read it from Vabaduse pst by Raeplats, ~190 m, 27 Nov), the 13 x 16 m Anderson's hologram over the roofs 200 m: Martin 27 Nov, it reads
 // well from the Winbaum cabin, 203 m away) and its middle is inside the picture (for the one-sided Tasku banner, from its front). One view: on screen

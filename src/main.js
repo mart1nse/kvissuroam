@@ -223,7 +223,7 @@ const {
 const {
   createHmlTown, createKerbWalks, createHouseParts, ahvenistoWorld, ahvenistoSpots, createAhvenisto, stadiumLock,
 } = parts.hameenlinna;
-const { helsinkiWorld, helsinkiSpots, createMarks, createQuays, createThunder, createMetro, createHelRails, createHelStations, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock } = parts.helsinki;
+const { helsinkiWorld, helsinkiSpots, createMarks, createQuays, createThunder, bindThunderAds, createMetro, createHelRails, createHelStations, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock } = parts.helsinki;
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js,
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js)
 const RX_RULES = RAPLA ? SM_RULES : TAPA ? parts.tapa.TAPA_RX : VANTAA ? VANTAA_RX : AUDRU_RX;
@@ -2702,6 +2702,8 @@ async function boot() {
   vantaa = VANTAA ? createVantaa(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;       // Vantaa's kart track: its kerbs, tyre walls, rock wall, paddock (src/world/hel/vantaa.js)
   hmlTrack = HML ? createAhvenisto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;
   thunder = HEL ? createThunder(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;          // Helsinki Thunder's walls, boards and stands (src/world/hel/thunder.js)
+  // its Anderson's boards open the taproom's page, counted as their own (src/world/hel/thunderads.js, 'ht')
+  if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
   helMetro = HEL ? createMetro(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;             // the metro's viaduct and station over it (src/world/hel/metro.js)
   helRails = HEL_PREVIEW && params.get('rails') !== '0' ? createHelRails(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the railway, the trams' tracks and all their wires (src/world/hel/rails.js)
   helStations = helRails && createHelStations(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow });      // the platforms, the trains at them, the trams at their stops (src/world/hel/stations.js)

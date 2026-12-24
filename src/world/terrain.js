@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, RIGA, BORN_NEW, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -180,9 +180,10 @@ const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farF
 // a green deeper than any photographed grass is a lawn (`feL`). Bare ground takes the crushed stone's own picture at three
 // sizes, crumbs near the car and stones of a hand's and a head's size up the banks, and none of the field's litter over it; a
 // lawn is a kept one, without thatch, molehills and flowers. Read only where a pixel is bare. `?earth=0` the ground without.
-// (And the clay, the pale banks and the bare infield of Tapa's autocross track, painted into its tiles by tools/tapa/cross/paint.py)
-const EARTH_BOX = HML ? LAP_BOX : TAPA_BOX;
-const FIN_EARTH = RICH && (HML || TAPA) && !(typeof location !== 'undefined' && /[?&]earth=0/.test(location.search));
+// (And the clay, the pale banks and the bare infield of Tapa's autocross track, painted into its tiles by tools/tapa/cross/paint.py;
+// and the sand and the trodden earth beside the Biķernieki lap in Riga, by tools/riga/bikernieki/paint.py)
+const EARTH_BOX = HML ? LAP_BOX : RIGA ? CALM_BOX : TAPA_BOX;
+const FIN_EARTH = RICH && (HML || TAPA || RIGA) && !(typeof location !== 'undefined' && /[?&]earth=0/.test(location.search));
 export const FIELD_GLSL = `
 // (1 a wild field; 0 a kept one, a pitch: no bare earth, molehills or flowers)
 float fWild = 1.0;

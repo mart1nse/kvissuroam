@@ -1841,6 +1841,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   the Drift Masters' course of July 2026 round the paddock's loop, from the air photo (`tools/fin/ahvenisto-drift.py`, run after a bake
   between the aprons and the photo; `src/world/hml/drift.js`). The timed lap knows nothing of it but that a car gone off round the loop
   ends its lap without a penalty called out (`src/race/ahvdrift.js`); nothing solid of it stands within 3 m of the lap.
+  Its ground is the 2026 scan's alone (`tools/fin/ahvenisto-drift-ground.py`, after every bake; 24 Dec, Martin: "The drift track has some waves in
+  it"): a bake through two scans makes waves wherever something was rebuilt between them. The lap's own heights stay to the last centimetre.
   In the stadium area the wheels have Rapla's lock against a slide, elsewhere in the city the town's 50 degrees (`src/race/ahvlock.js`):
   by the car's place at each step, never switched by an event, so H, a jump or a new way in needs nothing. `node tools/ahvenisto-lock-test.mjs`.
   And there alone the wheels turn against a slide at 90 degrees a second on keys (`QUICK` in `src/main.js`), not some 22: that and not the lock is what
@@ -1872,7 +1874,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   The film look's `halo` and `print` are 0 in every other city.
 - What the real lap has beside it (23 Dec 2026; Martin, of 35 things found in his two recordings: "do all except for 18 , 23, 33, 34";
   `tools/fin/README.md`, last section): the banks' bare earth and the mown strips are in the ground photo (`ahvenisto-earth.py`, a list of
-  stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`); the rails stand where the recordings
+  stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close
+  a relief of its own (`src/world/earthrelief.js`; a picture there is read only where its dots are about a pixel, never drawn out over metres near the car); the rails stand where the recordings
   have one; everything else is a line in the lists of `src/world/hml/seen.js` by metres along the lap. A recording is for looking at only:
   no frame of it in the repository or the build.
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
@@ -2051,16 +2054,31 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
 - The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag` the other two), `freeze-profile
   route=karlova | oldtown | tammelinn | annelinn` with `q="fin=1&city=tartu"`, plain and `touch`.
 
-## The Pärnu remaster in Blender, behind `?fin=1` (22 Dec 2026)
+## The new looks go live city by city (23 Dec 2026)
+Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
+switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
+others, for a page whose address says `?fin=1`. The next city is its name in that list and its own switch (`TOOME_PREVIEW`, `TLN_PREVIEW`)
+asking `NEW_LOOK`.
+- `?blender=0` shows a launched city as it was, the engine's ideas from Strada (below) off with it; its name out of the list does that for everyone.
+- A computer that cannot carry the richer look (`PLAIN_WHY`) keeps the page of before there, which is the lighter one. A phone has all but the picture built up
+  over several frames (`BUILT_UP`; with it the corner shade and the light between trees), which nobody has driven on a real phone: `?taa=1` there.
+- What is still hidden asks `FIN_FLAG` itself: Hämeenlinna and its country picker, Rõngu, Tapa, the BMW of the Finnish garage.
+- Copies near the car that are laid again as it goes (`streetforms.js`, `partkit.js`) are laid when something comes into reach, not each 8 m: a filling
+  works out how far the car may go before that (`gap`, `free`). A lap in a field had 684 such jobs for a few farms and lamps; a new kind of near copies
+  does the same.
+- A tool that says "the plain page" of Pärnu or Rapla means `?blender=0` (`toome-parity.mjs`, `walks-test.mjs` know it), and "behind
+  `?fin=1`" in the code of those two is `NEW_LOOK` now.
+
+## The Pärnu remaster in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever
 else was hand built. then move on to the city, starting from POI points and then moving to all other areas too. house fronts,
 real color, texture, 3d depth etc etc. pavement: type, high kerbs, sidewalks. greenery aswell, make it rich. use blender in all
-steps". `PRN_PREVIEW` in `src/city.js` is the one switch (`?city=parnu&fin=1`; `&prnrev=0` takes it off again); every new piece
-asks that, and a plain Pärnu page asks for none of its files.
+steps". `PRN_PREVIEW` in `src/city.js` is the one switch (`&prnrev=0` the town as it was, `&blender=0` all of it); every new piece
+asks that, and a page without it asks for none of its files.
 - Nothing a car meets changes on the Audru circuit, its rallycross or beside them (their records): walls, solids, kerbs, tyre
   walls and garage doors are the old ones, only what is drawn over them is new. `node tools/toome-parity.mjs lap=audru` and
-  `lap=rx` (dev server; `from= to=` a part) compare the plain page and the flagged one; run both before a merge that touches
-  Audru, and `Q=fin=1 node tools/audru-garage-test.mjs` where the garages change.
+  `lap=rx` (dev server; `from= to=` a part) compare the page of before (`?blender=0`) and everybody's; run both before a merge that touches
+  Audru, and `node tools/audru-garage-test.mjs` where the garages change.
 - How it is made: `tools/prn/blender/<page>.py` (`kit.py` the paints and the bake, `house.py` a house's walls, windows, cornices
   and roofs) writes one page a place: `public/data/prn/bake/<page>.bin` (shapes), one 2048 colour picture and one of relief and
   gloss, packed, with the shade of the models' own corners baked in. The game takes a page with `askPage` / `bakedPage`
@@ -2115,7 +2133,7 @@ asks that, and a plain Pärnu page asks for none of its files.
   it. A fence built by hand after a photo gets its line in `BYHAND` there. Both tools' whole-town files stay in `tools/prn/town/`;
   `tools/prn/greensquares.py` cuts them into a file a map square (`public/data/{prn,rpl}/green/`, `s.green` by Tallinn's `greenfile.js`), 8 MB less
   on a phone: run it after either. `node tools/prn/yards-test.mjs`.
-- Pictures: `node tools/prn/blend-shots.mjs <dir> "q=fin=1" [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
+- Pictures: `node tools/prn/blend-shots.mjs <dir> [q=blender=0] [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
   own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
 
 ## The Tallinn remaster in Blender, behind `?fin=1` (22 Dec 2026)
@@ -2167,12 +2185,12 @@ of its files. How each tool works: `tools/tln/README.md`.
   road picture by their real outlines (`roadtex.js`). Never a yard's ground laid by hand beside it; a place with ground of its own goes into
   `handground.json` and the tool runs again.
 
-## The Rapla town in Blender, behind `?fin=1` (22 Dec 2026)
+## The Rapla town in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "do the blender look for rapla city aswell", and "rapla actually track wise is currently pretty fine ... currently focus
-only on rapla city". `RPL_PREVIEW` in `src/city.js` (`?city=rapla&fin=1`; `&rplrev=0` takes it off); a plain page asks for none of its files.
+only on rapla city". `RPL_PREVIEW` in `src/city.js` (`&rplrev=0` the town as it was, `&blender=0` all of it); a page without it asks for none of its files.
 `tools/rpl/README.md` has each tool and file.
-- The town: no house, kerb or plant of it within 320 m of the kart track, and neither lap may meet anything else than on the plain page.
-  `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches Rapla under the switch.
+- The town: no house, kerb or plant of it within 320 m of the kart track, and neither lap may meet anything else than on the page of before.
+  `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches the town or what stands round the laps.
 - The houses, kerbs, fences, plants and the forge are Pärnu's and Tartu's own code with Rapla's files (`TOWN_FINE`, `TOWN_DIR`): a change
   there is a change here too, and Rapla has no recipe house within 50 m of its laps to be told apart.
 - Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
@@ -2233,10 +2251,10 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 - Plants that are to stay a fresh green on a Tallinn page pass the pastel pass by (`own: true` in `tallGrass` and `copies().mesh`): softened,
   the blades came out frosty white in this light.
 
-## Ideas from Strada Passo Sera, behind `?fin=1` in every city (22 Dec 2026)
+## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
-new all together once we feel it is ripe enough". Each is a switch of its own beside the flag, and a page without `?fin=1` draws as
-it did.
+new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, `?fin=1` elsewhere. Each has a
+switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
 - The picture built up over several frames (`src/temporal.js`, `BUILT_UP` in `src/city.js`; `&taa=0`): each frame is drawn a
   fraction of a pixel to the side and laid into a picture kept from the frames before, moved to where each point stands now by the
   frame's own depths. Edges, leaves, wires and thin lines are smooth and stand still, and a phone's canvas is half as sharp again

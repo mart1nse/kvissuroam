@@ -30,7 +30,9 @@ neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` be
 11. Landmarks by hand in Blender (`tools/rongu/blender/landmarks.py`: the church, the castle's ruin, the song stage, the Coop's front, KEVILI's grain terminal; `src/world/rongu/marks.js`).
     Whole houses after somebody's own pictures: `homes.py` beside it is the kit (walls of boards, bricks and plaster laid round their windows, casements,
     roofs, gutters, chimneys, steps, fences), `places.py` the houses round Vahe tn 8, `centre.py` the community centre with its clock, the market's stalls and flags,
-    `highway.py` the houses along the highway. Each file: `cd tools/rongu/blender; <Blender's python> <script>.py --file <name>` (5 to 20 s), its ground in
+    `highway.py` the guesthouse on the highway, `pagar.py` Rõngu Pagar with its shop and hall and Terminal, `pilli.py` the bent house of brick with the
+    instrument museum and the green houses beside it (their letters are open fonts: `FONTS=<folder>`). A house longer than 30 m is cut in units (`split`: a
+    unit's corners reach 16 m from its middle). A map house's outline is its roof's at times: look where the laser's points stand on the wall itself. Each file: `cd tools/rongu/blender; <Blender's python> <script>.py --file <name>` (5 to 20 s), its ground in
     `ground.json` (`world.heightAt` every 2 m), a line in `MARKS` (`marks.js`), where the map's own houses are hidden and what a car meets is set.
     Gardens (hedges, fences, single plants, gravel drives, trees out and in) are lists in `src/world/rongu/gardens.js`.
 

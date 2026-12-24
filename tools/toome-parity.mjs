@@ -16,11 +16,11 @@
 // own server (port=5199): a file saved meanwhile reloads the page under it.
 //   node tools/toome-parity.mjs [port=5198] [every=40] [from=0] [to=2390] [json=out.json] [only=off|on] [on=city=tartu] [prove=1]
 //        [at=1840,1920] (those stations alone: the ones a run found, after a fix)
-//   lap=audru | lap=rx: the same for the Audru circuit and its rallycross (the Pärnu preview, ?city=parnu&fin=1,
-//   PRN_PREVIEW), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
+//   lap=audru | lap=rx: the same for the Audru circuit and its rallycross (Pärnu's page as everybody has it since 23 Dec 2026,
+//   PRN_PREVIEW, against ?blender=0, the page of before), and once for the whole place, the paddock and the way in too: every thin solid and the walls' distance
 //   field metre by metre (area=0 without)
 //   lap=raadi | lap=drag: the same along the Majoraadi stage and the drag strip of a Tartu page
-//   lap=kart | lap=sm: Rapla's two laps (?city=rapla&fin=1, RPL_PREVIEW), the kart track's whole place too; what the paddock has
+//   lap=kart | lap=sm: Rapla's two laps (the same: RPL_PREVIEW against ?blender=0), the kart track's whole place too; what the paddock has
 //   new (the solids of src/world/rpl/trackplan.json, none within 16.5 m of a lap) is told apart and must all stand there
 // prove=1: the second page gets a post 4 cm thick 5 m to the side of each station, and must be found out (exit 0 when it is).
 // Exit code 1 on any difference, with the first ones listed by station and what differed.
@@ -33,12 +33,12 @@ const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=
 const port = arg('port', 5198), every = +arg('every', 40), only = arg('only', ''), json = arg('json', ''), prove = arg('prove', '') === '1';
 const COURSE = {
   toome: { file: 'track', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
-  audru: { file: 'audru', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW', area: [-460, -470, 420, 640] },
+  audru: { file: 'audru', q: 'audru=1&city=parnu&blender=0', on: 'audru=1&city=parnu', flag: 'PRN_PREVIEW', area: [-460, -470, 420, 640] },
   raadi: { file: 'raadi', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
   drag: { file: 'dragpath', q: 'city=tartu', flag: 'TOOME_PREVIEW' },
-  rx: { file: 'audrurx', q: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
-  kart: { file: 'rapla', q: 'city=rapla', flag: 'RPL_PREVIEW', area: [-240, -260, 260, 220] },
-  sm: { file: 'raplasm', q: 'city=rapla', flag: 'RPL_PREVIEW' },
+  rx: { file: 'audrurx', q: 'audru=1&city=parnu&blender=0', on: 'audru=1&city=parnu', flag: 'PRN_PREVIEW' },
+  kart: { file: 'rapla', q: 'city=rapla&blender=0', on: 'city=rapla', flag: 'RPL_PREVIEW', area: [-240, -260, 260, 220] },
+  sm: { file: 'raplasm', q: 'city=rapla&blender=0', on: 'city=rapla', flag: 'RPL_PREVIEW' },
 }[arg('lap', 'toome')];
 const LAP = JSON.parse(fs.readFileSync(new URL(`../src/race/${COURSE.file}.json`, import.meta.url)));
 // what stands there new on the flagged page, on purpose: [x, z, turn, half sizes] of each solid (a thick one is in the walls'
@@ -195,7 +195,7 @@ function probe({ i, P, N, every, NEW, far }) {
 
 const runs = [];
 if (only !== 'on') runs.push(await run(COURSE.q));
-const ON = arg('on', `${COURSE.q}&fin=1`);   // (on=city=tartu: the plain page twice, how much the check itself wobbles)
+const NEW_PAGE = COURSE.on || `${COURSE.q}&fin=1`, ON = arg('on', NEW_PAGE);   // (on=city=tartu: the plain page twice, how much the check itself wobbles)
 if (only !== 'off') runs.push(await run(ON, prove));
 if (json) fs.writeFileSync(json, JSON.stringify(runs, null, 1));
 let fail = 0;
@@ -205,7 +205,7 @@ for (const r of runs) {
 }
 if (runs.length === 2) {
   const [A, B] = runs;
-  if (ON === `${COURSE.q}&fin=1` && (A.flag || !B.flag)) { console.log('FAIL the switch: the plain page must be off and the flagged page on'); fail++; }
+  if (ON === NEW_PAGE && (A.flag || !B.flag)) { console.log('FAIL the switch: the first page must be off and the second on'); fail++; }
   if (A.area) {
     const lone = (a, b) => { const has = new Set(b); return a.filter((v) => !has.has(v)); }, one = lone(A.area.solids, B.area.solids), more = lone(B.area.solids, A.area.solids);
     const isNew = (v) => { const [x, z] = v.split(' ').map(Number); return NEW.some((q) => Math.abs(q[0] - x) < 0.02 && Math.abs(q[1] - z) < 0.02); }, two = more.filter((v) => !isNew(v));

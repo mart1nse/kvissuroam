@@ -130,7 +130,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, NEW_TREES, HEL_PREVIEW } from './city.js';
+import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, HEL_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
@@ -498,7 +498,7 @@ function cardStep() {
 const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0' }) : null;
 if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5)));
 // (the light the finish adds round the sun, in the colour of the new sky's style: `skyTonePut` below)
-const SUN_AIR = NEW_SKY && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
+const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
 const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
@@ -672,7 +672,7 @@ function lookSun() {
 const CLOUDS = LIGHT_LOOK && params.get('clouds') !== '0';
 // (the look's `amber`: he, 14 Dec 2026, "the pink/lilac dusk/sky tone, could just be a touch more warmed up / made more
 // amber": the sky's pink towards amber and the haze's colour with it; 0 everywhere but a Rapla page)
-const HAZE_COLOR = (NEW_SKY && LIGHT_LOOK && parts[CITY].HAZE_MEAN) || FOG_COLOR;      // (the new sky's own: src/sky/haze.js)
+const HAZE_COLOR = (NEW_SKY && !SKY_KEPT && LIGHT_LOOK && parts[CITY].HAZE_MEAN) || FOG_COLOR;      // (the new sky's own: src/sky/haze.js)
 const AMBER_FOG = new THREE.Color(0xe8a070);
 // (and the haze with the sun at the camera's back; Martin, 15 Dec 2026, with a picture towards the sun and one away from
 // it: "if the sun shines fully from the back, then i should see no lit up fog/haze at all?", and of a thinner, cooler
@@ -1096,7 +1096,7 @@ if (HAZE) {
   #endif
   gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fsCloud, lcA ) + fsAdd;`);
 }
-if (newSky && HAZE) parts[CITY].hazeBySun();      // (the haze's colour by the way one looks, as the new sky behind it)
+if (newSky && !SKY_KEPT && HAZE) parts[CITY].hazeBySun();      // (the haze's colour by the way one looks, as the new sky behind it)
 // The low clouds' values for this frame (src/lowcloud.js): the wind's clock, and the ground under the camera eased over
 // some twenty seconds, so the layer keeps its height over the land and does not ride every hump with the car
 let lowGround = NaN, lowT = 0;
@@ -1856,7 +1856,8 @@ function skyEnvAgain() {
   if (reflect) reflect.skyFrom(next); else scene.environment = DAMP.env.value = next;
   skyPic.renderTarget?.dispose(); skyPic = next;
 }
-if (newSky) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
+// (in Estonia's cities, behind ?fin=1, the clouds alone are the new ones: the sky, the haze and the light keep their colours: SKY_KEPT)
+if (newSky && !SKY_KEPT) { newSky.tones(skyTonePut, skyEnvAgain); parts[CITY].createSkyPill(newSky, { touch: isTouch, first: parts[CITY].SKY_FIRST, shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen }); }
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)

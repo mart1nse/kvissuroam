@@ -7,7 +7,7 @@ import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
-import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW } from '../city.js';
+import { ATTACHED, BUILT_UP, TAPA, DATA, TOWN_DATA, TALLINN, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU, HML, BORN_NEW, BASEMAP, TLN_PREVIEW, TOOME_PREVIEW, PRN_PREVIEW, TOWN_PREVIEW, RPL_PREVIEW, NEW_TREES } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -78,11 +78,18 @@ const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap
 // (Tallinn's: the Pirita-Kose lap; Tartu's: Toomemägi, whose floor is TOOME_FLOOR's), CALM_BOX; `?calm=0`)
 const PHOTO_CALM = RICH && (HML || TOWN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
 const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : TOWN.circuit).map((v) => v.toFixed(1));
+// And by those laps too where the new trees stand (`?fin=1`; Martin, 24 Dec 2026: "With the new trees - check if you need to
+// redo the gorund aswell, vbecause if i recall some parta have the shadows painted down?"): the photo's midday shadows and its
+// crowns seen from above lay under the trees' own shade, black patches all through the Kloostrimetsa woods and whole trees drawn
+// on the car parks. CALM_LAP says which: 'all' the Pirita-Kose lap's ground as the city's, 'dark' (Rapla's laps and Audru, whose
+// grass has its own colours) only what lies in the photo's shade. What is dark all round and no meadow's green is a wood's floor,
+// needles and moss in stretches, under the litter of WOOD. For the eye alone; `?calmlap=0` the photo as it was.
+const CALM_LAP = !PHOTO_CALM || !NEW_TREES || HML || BORN_NEW || TOOME_PREVIEW || (typeof location !== 'undefined' && /[?&]calmlap=0/.test(location.search)) ? '' : TLN_PREVIEW ? 'all' : 'dark';
 // (how much of it at a point: what is laid beside the photo by its colours, a pavement's grass strip, asks this)
 export const calmAt = (x, z) => {
   if (!PHOTO_CALM) return 0;
   const off = (b) => { const d = Math.hypot(Math.max(0, Math.abs(x - b[0]) - b[2]), Math.max(0, Math.abs(z - b[1]) - b[3])), t = Math.min(1, Math.max(0, (d - 20) / 100)); return t * t * (3 - 2 * t); };
-  return off(CALM_BOX) * (TAPA ? off(TAPA_BOX) : 1);
+  return (CALM_LAP === 'all' ? 1 : off(CALM_BOX)) * (TAPA ? off(TAPA_BOX) : 1);
 };
 const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutter=0/.test(location.search));   // (`?gutter=0` the plain kerb)
 // (the grass's tussocks drawn over the photo's colour from further off, FIELD_GLSL; `?sward=0` without)
@@ -680,8 +687,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // brightness, a third of the photo's own look kept. Not round the circuit, whose grass and woods have their own.)
           vec2 lq = max(abs(vWxz - vec2(${CALM_BOX[0]}, ${CALM_BOX[1]})) - vec2(${CALM_BOX[2]}, ${CALM_BOX[3]}), 0.0);
           float offAt = smoothstep(20.0, 120.0, length(lq)) * (1.0 - gDeck);
+          ${CALM_LAP ? 'float lapAt = 1.0 - gDeck - offAt;     // (by the lap, CALM_LAP at the top)' : ''}
           ${TAPA ? `offAt *= smoothstep(20.0, 120.0, length(max(abs(vWxz - vec2(${TAPA_BOX[0]}, ${TAPA_BOX[1]})) - vec2(${TAPA_BOX[2]}, ${TAPA_BOX[3]}), 0.0)));` : ''}
-          if (offAt > 0.0) {
+          if (offAt${CALM_LAP ? ' + lapAt' : ''} > 0.0) {
             vec3 pc = diffuseColor.rgb, pm = textureLod(map, gPu, uRect.z > 0.0 ? 0.0 : 4.6).rgb;
             const vec3 LF = vec3(0.2126, 0.7152, 0.0722);
             float pl = max(dot(pc, LF), 0.012), ml = max(dot(pm, LF), 0.012);
@@ -699,6 +707,16 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             vec3 hue = clamp(mix(pc / pl, vec3(1.0), cold), 0.4, 1.7);
             vec3 calm = gl * mix(hue, mix(vec3(1.03, 1.0, 0.95), vec3(0.876, 1.09, 0.487), gv), ${COVER ? '0.65 + 0.2 * kn' : '0.65'});
             float off = offAt${HML || BORN_NEW ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML || BORN_NEW ? '' : '     // (pale sand and stone as they are: the beach)'}
+            ${CALM_LAP ? `if (lapAt > 0.0) {
+              // (a wood's floor: dark all round, and not as green as a meadow in the shade)
+              float mg = (pm.g - 0.5 * (pm.r + pm.b)) / ml, wf = ${CALM_LAP === 'all' ? '(1.0 - smoothstep(0.12, 0.18, ml)) * (1.0 - smoothstep(0.3, 0.42, mg))' : RPL_PREVIEW ? '(1.0 - smoothstep(0.11, 0.155, ml)) * (1.0 - smoothstep(0.38, 0.46, mg))' : '0.0'};
+              float w1 = texture2D(uDetail, vWxz * 0.0042 + 0.13).r * 2.0 - 1.0, w2 = texture2D(uDetail, vWxz * 0.0011 + 0.37).r * 2.0 - 1.0;
+              vec3 flo = mix(vec3(0.104, 0.074, 0.043), vec3(0.071, 0.091, 0.032), smoothstep(0.3, 0.66, 0.45 * w1 + 0.55 * w2)) * (0.8 + 0.4 * w1) * mix(1.0, clamp(pl / 0.07, 0.6, 1.5), 0.3);
+              float la = lapAt / (lapAt + offAt);
+              calm = mix(calm, flo, wf * la);
+              gv *= 1.0 - wf * la;
+              off += lapAt * ${CALM_LAP === 'all' ? 'max(wf, 1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))' : 'max(wf, smoothstep(-0.12, 0.12, (pc.b - pc.g) / pl) * (1.0 - smoothstep(0.075, 0.13, pl)))'};
+            }` : ''}
             diffuseColor.rgb = mix(pc, calm, off);
             finLawn = gv * off;
             gCalm = off;

@@ -378,7 +378,7 @@ export function createKaubamaja(scene, world, { shadows = true } = {}) {
           im.setMatrixAt(k, m);
           im.setColorAt(k, col.setRGB(0.95 + t * 0.1, 0.92 + t * 0.1, 0.8 + t * 0.12));
         });
-        im.castShadow = shadows; im.frustumCulled = false;
+        im.castShadow = shadows; im.customDepthMaterial = sp.soloDepth; im.frustumCulled = false;
         group.add(im);
       } else for (const [x, z, hh] of list) {
         p.add(new THREE.CylinderGeometry(0.08, 0.12, hh * 0.5, 6), 0x6b5444, x, h(x, z) + hh * 0.25, z);

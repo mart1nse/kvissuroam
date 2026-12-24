@@ -10,10 +10,12 @@ import * as THREE from 'three';
 export const PHONE_TRIS = 3200, PHONE_LOW = 450;      // triangles of the far form and of the very far one on a phone (a bus 0.85 of the first)
 
 // how a parked car is built (the builders' own options: no roof rack, the drawn body and not the scanned one)
-export const PARKED_OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false }, w201: { scan: false }, gt3rs: { scan: false } };
+export const PARKED_OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false }, w201: { scan: false }, gt3rs: { scan: false }, f40: { scan: false } };
 // the kinds that stand parked in some city; the bus wears its city's livery
-const KINDS = new Set(['accord', 'audi200', 'bz4x', 'ceedsw', 'cgt', 'crv', 'enyaq', 'f31', 'gt3rs', 'impreza', 'm3', 'mazda6', 'merce', 'mercglc',
-  'model3', 'modely', 'passat', 'rav4', 'rocket', 'w201', 'bus-tartu', 'bus-tallinn', 'bus-parnu']);
+const KINDS = new Set(['accord', 'audi200', 'bz4x', 'ceedsw', 'cgt', 'crv', 'enyaq', 'f31', 'f40', 'gt3rs', 'impreza', 'm3', 'mazda6', 'merce', 'mercglc',
+  'model3', 'modely', 'passat', 'rav4', 'rocket', 'w201', 'bus-tartu', 'bus-tallinn', 'bus-parnu',
+  // (the legends of Finnish car culture, src/cars/models/legends)
+  'datsun100a', 'volvo240', 'amazon', 'escort2', 'ae86', 'saab96', 'saab900', 'evo6', 'delta', 'belair', 'mustang', 'e30', 'w123', 'r32', 'kupla', 'lada', 'hiace']);
 export const farKinds = () => [...KINDS];
 // the file's name for a kind on this city's page, null where there is none
 export function farName(id, city) {

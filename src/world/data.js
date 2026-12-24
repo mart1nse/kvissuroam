@@ -890,7 +890,8 @@ export async function loadWorldData(onProgress = () => {}) {
   // below the deck meets them. give: metres of the car's own margin (the radius it is asked with) taken back, so a thin
   // leg stops a car's side where it is drawn (Rapla's supermoto pylons)
   const PIER_HALF = 0.45;
-  const piers = [];
+  // (looked up by the square they stand in: Helsinki's meets, walls and rides have a thousand posts, and every question went over them all)
+  const piers = [], piersOver = overSquares(piers, (p, o) => { const m = p[4] + 4; o[0] = p[0] - m; o[1] = p[1] - m; o[2] = p[0] + m; o[3] = p[1] + m; });
   for (const d of decks) {
     for (const [px, pz] of d.pr || []) {
       const P = d.pts;
@@ -901,8 +902,9 @@ export async function loadWorldData(onProgress = () => {}) {
     }
   }
   function pierPush(x, z, y, r, out) {
-    for (let k = 0; k < piers.length; k++) {
-      const p = piers[k];
+    const over = piersOver(x, z);
+    for (let k = 0; k < over.length; k++) {
+      const p = over[k];
       if (Math.abs(x - p[0]) > p[4] + 4 || Math.abs(z - p[1]) > p[4] + 4 || y > p[5] - UNDER) continue;
       const dx = x - p[0], dz = z - p[1];
       const al = dx * p[2] + dz * p[3], ac = -dx * p[3] + dz * p[2];          // along the bridge, across it

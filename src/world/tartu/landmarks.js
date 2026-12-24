@@ -56,7 +56,7 @@ export const PLACES = [
 
 export const vaneWallHide = (a) => Math.abs(a[0] - 1452.7) < 0.5 && Math.abs(a[1] - 3246.9) < 0.5;       // (createWalls' `hide`)
 
-const GRAIN = { wall: 'concrete', stone: 'stone', mortar: 'stone', brick: 'brick', lime: 'brick', wood: 'wood', trim: 'concrete' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)
+const GRAIN = { wall: 'concrete', render: 'render', stone: 'stone', mortar: 'stone', brick: 'brick', lime: 'brick', wood: 'wood', trim: 'concrete' }, WIDE = { lime: 2.6 };       // (lime: coursed limestone, the brick's picture at two and a half times its size)
 const FINE = 70;                                         // (trim: glazing bars, a roof's waves and folds, gutters, handles: drawn from this near alone, in no shadow)
 
 export function createLandmarks(scene, world, { shadows = true, places = PLACES, dir = 'tartu' } = {}) {
@@ -81,6 +81,7 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
     const group = still(new THREE.Group());
     for (const [name, make] of [
       ['wall', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'concrete')],
+      ['render', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'render')],
       ['stone', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone')],
       ['mortar', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone')],
       ['brick', () => grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'brick')],

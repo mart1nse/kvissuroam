@@ -38,8 +38,8 @@ export function createOrident(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
-    built = true;
+  // (in steps: 122 ms in one go on a slow computer's Toomemägi lap, 24 Dec 2026)
+  function* build() {
     const p = new Parts();
     const y0 = BASE;
     const curve = new THREE.CatmullRomCurve3(CURVE.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
@@ -102,6 +102,7 @@ export function createOrident(scene, world, { shadows = true } = {}) {
     const parapet = (F, hex) => { slab(F, -0.05, F.len + 0.05, H - 0.02, H + 0.55, -0.25, 0.27, hex); slab(F, -0.08, F.len + 0.08, H + 0.55, H + 0.65, -0.29, 0.33, COL.cope); };
     const band = (F, y, hex = COL.brickDark) => slab(F, -0.02, F.len + 0.02, y - 0.12, y + 0.06, 0, 0.06, hex);
 
+    yield;
     // ---- the curved curtain wall
     {
       for (let k = 0; k < G.length - 1; k++) {
@@ -132,6 +133,7 @@ export function createOrident(scene, world, { shadows = true } = {}) {
       p.box(0.4, H + 0.7, 0.4, COL.mullion, x0, y0 + (H + 0.7) / 2, z0);
     }
 
+    yield;
     // ---- the brick faces
     const ring = [...REST, G[0]];
     const faces = [face(G[G.length - 1], REST[0])];
@@ -156,6 +158,7 @@ export function createOrident(scene, world, { shadows = true } = {}) {
       }
     });
 
+    yield;
     // ---- the annex along Baeri: glass shop front, sign, parapet
     {
       const A = face(ANNEX[3], ANNEX[0]);
@@ -179,9 +182,10 @@ export function createOrident(scene, world, { shadows = true } = {}) {
     }
 
     // (its glass-coloured parts, the curtain wall's tinted panes, mirror the street as windows: src/glass.js)
-    const mesh = p.mesh(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } }));
+    const mesh = yield* p.meshSteps(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
 
+    yield;
     breakable = breakableCorner(world, group, { G, C, y0, face, floorAt, shadows });
     trimCut(world);
   }

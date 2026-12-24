@@ -375,7 +375,7 @@ export function createUlikooli(scene, world, { shadows = true } = {}) {
     const ball = (x, z) => { const y = h(x, z); p.box(0.08, 0.9, 0.08, 0x2c2c31, x, y + 0.45, z); blob(x, y + 1.2, z, 0.5, 0xc93a52); blob(x + 0.16, y + 1.4, z + 0.1, 0.24, 0xe05a6a); };
     bench(M, 8.2, 1.5);
     ball(...M.at(5.2, 1.6)); ball(...M.at(11.2, 1.6));
-    for (const [s, v, f] of [[13.4, 4.6, 0xd8324a], [15.6, 3.0, 0xe2b93a], [11.0, 7.2, 0xd8324a], [7.4, 8.8, 0xc93a52], [16.4, 6.6, 0xd8324a]]) pot(...M.at(s, v), 0.42, f);
+    for (const [s, v, f] of [[13.4, 4.6, 0xd8324a], [15.6, 3.0, 0xe2b93a], [11.0, 7.2, 0xd8324a], [7.4, 8.8, 0xc93a52], [16.4, 6.6, 0xd8324a]]) { if (jobs.late()) yield; pot(...M.at(s, v), 0.42, f); }
     yield;
     // ---- Pirogov's corner: the bust on its granite plinth, the flower beds, the bike share dock
     {

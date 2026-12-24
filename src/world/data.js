@@ -1031,6 +1031,11 @@ export async function loadWorldData(onProgress = () => {}) {
       for (const b of list) exAdd(b);
       for (const s of sectors.values()) if (s.state === 'ready') for (const b of list) stamp(s, b);
     },
+    // (the same as steps of a queued build: `yield* world.solidSteps(list)`. The Catholic church's were 93 ms in one go on a slow
+    // computer's Toomemägi lap, 24 Dec 2026)
+    *solidSteps(list) {
+      for (let i = 0; i < list.length; i += 6) { this.addSolids(list.slice(i, i + 6)); if (jobs.late()) yield; }
+    },
     // Stones the cars feel as shapes (src/cars/stones.js): each { x, z, a, b, cs, sn, h, gy }, a dome on an
     // ellipse of half axes a, b turned by (cs, sn), h high at its rim's top scale, on ground at height gy.
     addStones(list) {

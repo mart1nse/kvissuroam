@@ -272,7 +272,12 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
   // (lat0 and lat1 may be functions of t, for a strip whose edges move smoothly along the road)
   // (sub: cells that many times smaller each way, for a strip laid on a steep crease of the 2 m height grid, where big
   // cells let the ground's triangles poke through in teeth: the Vallikraavi pavement under Toomemägi, 6 Dec 2026)
-  function ribbon(F, t0, t1, lat0, lat1, kind = 'lawn', force = false, sub = 1) {
+  // (ribbonSteps: the same as steps of a queued build. The pavements under Toomemägi were some 150 ms in one go on a slow
+  // computer, 24 Dec 2026)
+  function ribbon(...a) { const row = ribbonRows(...a); while (row()); }
+  function* ribbonSteps(...a) { const row = ribbonRows(...a); while (row()) if (jobs.late()) yield; }
+  // what lays a ribbon's next row of cells across it, and says whether there is another
+  function ribbonRows(F, t0, t1, lat0, lat1, kind = 'lawn', force = false, sub = 1) {
     const A = typeof lat0 === 'function' ? lat0 : () => lat0, B = typeof lat1 === 'function' ? lat1 : () => lat1;
     const G = ground[kind], n = Math.max(1, Math.round(Math.abs(t1 - t0) * sub)), m = Math.max(1, Math.round(Math.abs(B((t0 + t1) / 2) - A((t0 + t1) / 2)) * sub / 1.25));
     const L = (t, j) => A(t) + (B(t) - A(t)) * j / m;
@@ -289,26 +294,33 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       }
       if (!R.length) R = null;
     }
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    // (a corner belongs to four cells: its place and the ground's height there are asked for once, for this row and the next)
+    let near = [], far = [], nearY = [], farY = [], i = 0;
+    const corner = (P, t, j) => P[j] || (P[j] = F.at(t, L(t, j)));
+    const high = (P, Y, j) => (Y[j] === undefined ? (Y[j] = h(P[j][0], P[j][1])) : Y[j]);
+    const row = () => { for (let j = 0; j < m; j++) cell(j); near = far; nearY = farY; far = []; farY = []; return ++i < n; };
+    const cell = (j) => {
       const ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n, tm = (ta + tb) / 2;
       const c = F.at(tm, (L(tm, j) + L(tm, j + 1)) / 2);
-      if (!force && world.sdfAt(c[0], c[1]) < 0.15) continue;
-      const q = [F.at(ta, L(ta, j)), F.at(ta, L(ta, j + 1)), F.at(tb, L(tb, j)), F.at(tb, L(tb, j + 1))];
+      if (!force && world.sdfAt(c[0], c[1]) < 0.15) return;
+      const q = [corner(near, ta, j), corner(near, ta, j + 1), corner(far, tb, j), corner(far, tb, j + 1)];
       if (R) {
         // a cell wholly on a road is left out; one across a road's edge has its corners on the road moved out to
         // the edge, so that the grass ends along the road and not in 1 m steps
         const o = q.map((p) => offRoad(R, p[0], p[1]));
         const moved = o.filter((p, k) => !p || p[0] !== q[k][0] || p[1] !== q[k][1]).length;
-        if (moved === 4 || o.includes(null) || (moved === 0 && onRoad(R, c[0], c[1]))) continue;
+        if (moved === 4 || o.includes(null) || (moved === 0 && onRoad(R, c[0], c[1]))) return;
         for (let k = 0; k < 4; k++) q[k] = o[k];
       }
+      const y = R ? q.map((p) => h(p[0], p[1])) : [high(near, nearY, j), high(near, nearY, j + 1), high(far, farY, j), high(far, farY, j + 1)];
       // wound so that the top is the front face, whichever way the frame runs
       const up = (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) > 0;
       for (const k of up ? [0, 1, 2, 2, 1, 3] : [0, 2, 1, 1, 2, 3]) {
-        G.pos.push(q[k][0], h(q[k][0], q[k][1]) + KINDS[kind].lift, q[k][1]);
+        G.pos.push(q[k][0], y[k] + KINDS[kind].lift, q[k][1]);
         G.uv.push(q[k][0] / KINDS[kind].tile, q[k][1] / KINDS[kind].tile);
       }
-    }
+    };
+    return row;
   }
 
   // welded mesh panel fence along the road at `lat`, posts every 2.5 m
@@ -404,7 +416,7 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
     if (m) { cardOnly(m.geometry); m.castShadow = shadows; m.receiveShadow = true; group.add(m); }      // (cardonly.js: a phone's page lets its copy go, never changed or read again)
   }
 
-  return { p, h, ribbon, roadsAround, fence, panel, slab, face, win, thuja, shrub, box, finish, finishSteps, leafy };
+  return { p, h, ribbon, ribbonSteps, roadsAround, fence, panel, slab, face, win, thuja, shrub, box, finish, finishSteps, leafy };
 }
 
 // Extra building colours for houses the colour survey did not reach: entries { base (cm), x, z, wall, roof }

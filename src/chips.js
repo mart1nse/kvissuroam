@@ -94,9 +94,11 @@ const MOST = { old: 1, office: 3, newer: 4 };
 export function rungWeight(l) {
   return (l.fx >= 1 ? 1.5 : l.fx >= 0.6 ? 1.3 : 1) + (l.shadow > 0 ? 0.35 : 0) + (l.shadow >= 2048 ? 0.15 : 0);
 }
+// what a rung asks of the card against another (the governor's first guess at the next rung's time, src/quality.js)
+export const rungCost = (l) => l.dpr * l.dpr * rungWeight(l);
 export function rungFor(levels, mp, rate, room = ROOM) {
   let best = 0;
-  for (let i = 0; i < levels.length; i++) if (rate * mp * levels[i].dpr * levels[i].dpr * rungWeight(levels[i]) <= room) best = i;
+  for (let i = 0; i < levels.length; i++) if (rate * mp * rungCost(levels[i]) <= room) best = i;
   return best;
 }
 export function firstRung(kind, levels, mp) {
@@ -104,7 +106,7 @@ export function firstRung(kind, levels, mp) {
   return Math.min(levels.length - 1, MOST[kind], rungFor(levels, mp > 0 ? mp : 1.1, GUESS[kind]));
 }
 // the card's ms for a megapixel of the plainest frame, from a frame weighed at one rung
-export const rateOf = (ms, l, mp) => ms / Math.max(0.05, mp * l.dpr * l.dpr * rungWeight(l));
+export const rateOf = (ms, l, mp) => ms / Math.max(0.05, mp * rungCost(l));
 
 // This page's own (asked once; a worker has no page to ask). `?chip=old`, `office`, `newer`: any computer as such a one.
 const ON_PAGE = typeof document !== 'undefined' && typeof navigator !== 'undefined';

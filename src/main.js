@@ -113,6 +113,7 @@ import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
 import { createQuality, createGpuTimer, createLag, weakDesktop } from './quality.js';
 import { GPU, CHIP, firstRung } from './chips.js';
+import { createSaver } from './saver.js';
 import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
@@ -1533,7 +1534,7 @@ const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera,
   locked: lockedLow, software: gpu.software, phone: isTouch, clue: IOS ? deathClue : null, gone: IOS ? gfxLoss.gone : null,
   headless: navigator.webdriver && params.get('gfx') !== 'auto',   // automated test runs keep the full settings, so their pictures stay comparable
   // (a computer's first visit starts where a graphics chip like its own can hold 60 a second: src/chips.js)
-  first: CHIP ? (levels) => firstRung(CHIP, levels, innerWidth * innerHeight / 1e6) : null, plain: !!PLAIN_WHY,
+  first: CHIP ? (levels) => firstRung(CHIP, levels, innerWidth * innerHeight / 1e6) : null, plain: !!PLAIN_WHY, careful: !!CHIP,
 });
 if (CHIP) console.info(`Graphics chip of the ${CHIP} kind: ${gpu.renderer}${gfx.fresh ? `, first visit starts at level ${gfx.level + 1} of ${gfx.levels.length}` : ''}`);
 // Effects follow the graphics level too: once auto has had to go below full sharpness the tyre and
@@ -6068,10 +6069,12 @@ let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, pac
 // rest. Only while nothing is queued, sent ahead or being made ready, so the start's work behind the garage goes at the
 // full rate; the graphics level does not judge those frames (see gfx.hold below).
 const MENU30 = !isTouch && params.get('menu30') !== '0';
+// (a browser that holds the pictures at 30 a second to save the battery is told from a slow computer there: src/saver.js)
+const saver = MENU30 && params.get('saver') !== '0' ? createSaver({ told: (f) => { gfx.heldTo(f); console.info(f ? `the browser hands out ${f} pictures a second at most (saving the battery?)` : 'the browser hands out the screen\'s own rate again'); } }) : null;
 let menuSlow = false;
 function menuEvery() {
   menuSlow = MENU30 && mode === 'menu' && !quiet?.running && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
-  return menuSlow ? Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
+  return menuSlow ? saver?.asking ? 3 : Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
 }
 // capMs: a frame rate cap the screen cannot give in whole refreshes (FRAME RATE 50 or 40 on a 60 Hz screen, src/pace.js):
 // each picture is due capMs after the last one's due time, drawn at the refresh nearest it, so the rate is the cap's on
@@ -6391,6 +6394,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
   if (tabAside) return;                       // (another tab plays: nothing drawn or worked out here, see standAside)
   const gap = ts - rafLast;
+  saver?.tick(gap, menuSlow, rafDrawn === rafLast);
   rafLast = ts;
   if (gap > 2 && gap < 50) rafMs += (gap - rafMs) * 0.05;
   steadyPace.tick(gap);
@@ -6801,9 +6805,10 @@ function frame(ts) {
         if (performance.now() - lowSince > 20000) { shrinker = createPhoneTextures(renderer, { perScan: 3 }); liteWhy = 'slow in this drive'; console.info('Light mode: small pictures from now on (slow in this drive)'); }
       } else lowSince = 0;
       // (and the mark for the next start: extra low after 20 s of a drive on the two lowest levels, the
-      // full game again after a minute at full sharpness; see xlow at the top)
+      // full game again after a minute at full sharpness; see xlow at the top. Only where the pictures still come too seldom
+      // there: since 24 Dec 2026 a small chip starts low, and may hold its rate there with the city's own look)
       if (!isTouch && gfx.auto && mode === 'drive' && !navigator.webdriver) {
-        const lv = gfx.levels[gfx.level], now = gfx.level <= 1 ? 1 : lv && lv.dpr >= 1 ? -1 : 0;
+        const lv = gfx.levels[gfx.level], now = gfx.level <= 1 && gfx.meter.frame > 19 && !gfx.capped ? 1 : lv && lv.dpr >= 1 ? -1 : 0;
         xlowRun = now === xlowWas ? xlowRun + 1 : 0; xlowWas = now;
         try {
           if (now === 1 && xlowRun === 20 && !stored(XLOW)) localStorage.setItem(XLOW, '1');

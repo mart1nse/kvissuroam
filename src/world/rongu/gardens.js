@@ -55,6 +55,10 @@ LINES.push({ kind: HEDGE, x: 44, cell: SHRUB, sure: true, p: [...guest(-1.6, 1.2
   const [x, z] = guest(a, 1.1 + (i % 3) * 0.3); PLANTS.push(k === 'w' ? [ROSE, x, z, 1.25, h, 0, 0x9c3a3f] : [k === 'g' ? SHRUB : CONIFER, x, z, k === 'C' ? 1.5 : 1.35, h, 0, 0]);
 });
 
+// the clipped hedges between the pavement and the highway before Valga mnt 1, on both sides of the crossing
+LINES.push({ kind: HEDGE, x: 48, cell: FINE, sure: true, p: [-8417.9, 14279.9, 1.15, -8412.6, 14279.8, 1.2, -8411.4, 14281.2, 1.2, -8411.3, 14287, 1.15, -8411.3, 14294.2, 1.2] });
+LINES.push({ kind: HEDGE, x: 44, cell: FINE, sure: true, p: [-8411.1, 14296.9, 1.1, -8411, 14305, 1.15, -8410.8, 14313.6, 1.1] });
+
 // trees that are a power line's wires in the laser flight, and a broadleaf that is a spruce in life
 const WIRES = [
   [-8319, 13485], [-8315.5, 13490], [-8312, 13494], [-8309.4, 13497], [-8307.5, 13499.5], [-8303, 13505], [-8299, 13509.6], [-8294.4, 13515], [-8292, 13517.6], [-8290, 13520.6], [-8273.7, 13540.8],

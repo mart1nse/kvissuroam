@@ -18,9 +18,9 @@ from street import poly                                           # noqa: E402
 SANS, HEAVY, SLAB = '/usr/share/fonts/opentype/inter/Inter-Bold.otf', '/usr/share/fonts/opentype/inter/Inter-Black.otf', '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 
 
-def label(k, f, text, s, y, size, col, d=0.0, depth=0.05, font=SANS, width=None, middle=False, to='lit', rim=None, slant=0.0, up=0.0, both=False):
-    """Letters on a Face, s and y their foot at the left (or its middle), size a capital's height. up: how much the line climbs a metre."""
-    cu = bpy.data.curves.new('t', 'FONT'); cu.body, cu.size, cu.resolution_u, cu.shear, cu.extrude = text, size * 1.37, 3, slant, depth / 2
+def label(k, f, text, s, y, size, col, d=0.0, depth=0.05, font=SANS, width=None, middle=False, to='lit', rim=None, slant=0.0, up=0.0, both=False, fine=3):
+    """Letters on a Face, s and y their foot at the left (or its middle), size a capital's height. up: how much the line climbs a metre. fine: steps a curve."""
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body, cu.size, cu.resolution_u, cu.shear, cu.extrude = text, size * 1.37, fine, slant, depth / 2
     cu.font = bpy.data.fonts.load(font, check_existing=True); ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
     me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); xs = [p.co.x for p in me.vertices]
     g = width / (max(xs) - min(xs)) if width else 1.0; x0 = (min(xs) + max(xs)) / 2 if middle else min(xs)

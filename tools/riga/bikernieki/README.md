@@ -31,7 +31,7 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
    `blender/<file>.py` with the venv's Python: `walls`, `fences`, `pit`, `posts`, `stands`, `graffiti`, `back`, `more` -> `public/data/riga/bake/bik<file>.bin` (`bik.py` is their kit).
    `node tools/riga/bikernieki/lab.mjs` takes pictures of single models.
 
-After any new bake of the five squares by the city: `again.sh <folder>` (steps 4 to 7 with the woods between them). The squares have one ground picture each until then, four after.
+After any new bake of the five squares by the city, before their photos are packed: `PY=<venv python> sh tools/riga/bikernieki/again.sh /mnt/project-files/riga/bikernieki/data` (a minute: steps 4 to 7 with the woods between them). The squares have one ground picture each until then, four after.
 
 ## The survey
 `survey/sec0.json` to `sec6.json`, stretches of the lap that begin at m 0, 420, 860, 1330, 1800, 2300 and 2780. Each was read off both recordings frame by frame, against the air photo
@@ -40,6 +40,8 @@ and the laser flight:
 - `runs`: a model laid bay by bay along a line of [m, q]; `things`: a model at [m, q], yaw = degrees clockwise from the driving direction to the way its front looks;
 - `areas`: rings of [m, q], gravel | sand | earth | paved | mown | leaves; `lines`: white | yellow | hatch | check | stopline; `tarmac`: m0, m1, q0, q1 and what is laid there;
 - `missing`: what was seen and has no model. Each entry's `note` says what it was read from and how sure it is.
+
+Two walkers' tunnels go under the track (m 1324 and 3158): their portals are `tunnelmouth` in `blender/back.py`, and `mouths` in `ground.py` keeps the shoulder level right up to them.
 
 ## In the game
 - `src/world/riga/bikernieki.js` sets it down: `bikWorld` before the squares load (tarmac, beds, solids, the exact edge, kerbs a wheel feels), `createBikernieki` what is drawn, in the

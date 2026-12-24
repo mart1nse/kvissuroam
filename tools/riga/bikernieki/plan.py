@@ -58,7 +58,7 @@ ROOM = {
     'waveshed1': [(-12.1, 12.1, -0.2, 6.2, 2.7)], 'waveshed2': [(-9.7, 9.7, -0.2, 6.2, 2.7)], 'posthut': [(-3.3, 3.3, 0, 7, 2.6)], 'garagerow': [(-3.45, 9.35, 0, 21, 3.1)], 'yardhouse': [(-6.9, 7, 0, 23.8, 3.1)],
     'yardback': [(-17.8, 17.8, 11, 18.3, 3.1)], 'platformcabin': [(-2.3, 0.5, 0.1, 1.7, 3.2)], 'netframe': [(-3.9, -3.7, -0.1, 0.1, 4), (3.7, 3.9, -0.1, 0.1, 4)], 'bluebox10': [(-1.5, 1.5, 0, 2.4, 2.6)],
     'powerpole': [(-0.2, 0.2, -0.2, 0.2, 9)], 'redtractor': [(-1.7, 1.8, 0.1, 1.9, 2.2)], 'redroofhouse': [(-3.5, 5.6, 17.6, 33.3, 5)], 'whitecube': [(-3.2, 3.2, 0, 13.3, 9)], 'officehall': [(-35.4, 0, 0, 41, 9), (0, 9.5, 30, 61, 9), (2, 9, 61, 86, 9)], 'terracehouse': [(-26.3, 26.3, 2, 7, 4.5)],
-    'yardlamp': [(-0.08, 0.08, -0.08, 0.08, 9)], 'tyrefield': [(-12.6, 7.4, 6.5, 28, 1)],
+    'tunnelmouth': [(-4.6, -1.6, -0.24, 0.07, 3.1), (1.6, 4.6, -0.24, 0.07, 3.1)], 'yardlamp': [(-0.08, 0.08, -0.08, 0.08, 9)], 'tyrefield': [(-12.6, 7.4, 6.5, 28, 1)],
     'redletters': [(-0.05, 0.05, 0, 0.1, 2.1)], 'whiteboard': [(-0.7, 0.7, 0, 0.1, 2)], 'stonepile': [(-0.9, 0.9, 0, 1.1, 0.8)], 'pipegap': [(-3.05, -2.95, -0.05, 0.05, 1.9), (2.95, 3.05, -0.05, 0.05, 1.9)], 'stump1': [(-0.17, 0.17, 0, 0.3, 1.5)],
     'stump2': [(-0.3, 0.3, 0, 0.6, 1.4)], 'orangebox': [(-0.38, 0.64, 0, 0.44, 1.1)], 'tyreshort1': [(-0.3, 0.3, -0.3, 0.3, 0.6)], 'tyreshort2': [(-0.3, 0.3, -0.3, 0.3, 0.4)], 'tyreshort3': [(-0.3, 0.3, -0.3, 0.3, 0.4)],
 }
@@ -305,7 +305,7 @@ def main():
     set_, more = settled(P['things'])
     # ---- no tree where the laser took a mast, a tower or a lamp for one
     for t in P['things']:
-        r = {'mast': 5.0, 'gantry': 2.0, 'tower': 6.0, 'floodmast': 2.5, 'lamp': 1.8, 'lamppole': 1.8, 'flagpole': 1.5, 'flagpole6': 1.5, 'twinflood': 1.5, 'speakerpole': 1.5, 'pole': 1.5, 'barepole': 1.5, 'yardlamp': 1.8, 'powerpole': 1.8, 'leanpole': 1.5, 'woodpole': 1.2, 'scaffold': 3.0}.get(t[0])
+        r = {'tunnelmouth': 5.5, 'mast': 5.0, 'gantry': 2.0, 'tower': 6.0, 'floodmast': 2.5, 'lamp': 1.8, 'lamppole': 1.8, 'flagpole': 1.5, 'flagpole6': 1.5, 'twinflood': 1.5, 'speakerpole': 1.5, 'pole': 1.5, 'barepole': 1.5, 'yardlamp': 1.8, 'powerpole': 1.8, 'leanpole': 1.5, 'woodpole': 1.2, 'scaffold': 3.0}.get(t[0])
         if r:
             for u, v in ((-17.2, 0.3), (17.2, 0.3)) if t[0] == 'gantry' else ((0, 0),):
                 x, z = t[1] + u * np.cos(t[3]) + v * np.sin(t[3]), t[2] - u * np.sin(t[3]) + v * np.cos(t[3])

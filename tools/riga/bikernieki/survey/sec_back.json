@@ -4,6 +4,9 @@
 {"model": "tyrerow", "side": "L", "line": [[1876.8, -29.01], [1881.8, -28.41], [1886.8, -27.81], [1891.8, -26.46], [1896.8, -24.31], [1901.8, -22.56], [1906.8, -21.41], [1911.8, -20.66], [1915.3, -20.27]], "note": "bare tyres shoulder to shoulder round the trap, no belt; in place of the tyrestack1 there: the same line, 0.34 m nearer the track (its zero is the front of the rounds)"}
 ],
 "things": [
+{"model": "tunnelmouth", "m": 1324.2, "q": -11.4, "yaw": 90, "note": "the walkers' tunnel under the track comes out in the bank below the left rail; laser, to 0.5 m"},
+{"model": "tunnelmouth", "m": 3159.8, "q": 11.2, "yaw": -90, "note": "a second tunnel's right mouth, below the fence; laser and air photo, to 0.5 m"},
+{"model": "tunnelmouth", "m": 3157.7, "q": -19.8, "yaw": 90, "note": "and its left mouth; laser, to 0.5 m"},
 {"model": "waveshed1", "m": 87.8, "q": -23.3, "yaw": 90, "y": -0.12, "note": "long open shelter, 24.2 by 6.2 m, m 75.7 to 99.9; laser and street photographs, to 0.3 m; in place of the bigshed there (both of them: m 80.7 and 90.8)"},
 {"model": "waveshed2", "m": 109.65, "q": -20.5, "yaw": 90, "y": -0.08, "note": "the second shelter, 19.5 m, m 99.9 to 119.4, its board yellowed; laser and photographs, to 0.3 m; in place of the bigshed there (both of them: m 104.8 and 114.5)"},
 {"model": "posthut", "m": 146.85, "q": 18.3, "yaw": -90, "note": "the low blue-grey hut with dark red posts at the pit exit, its front to the track; laser, to 0.3 m; in place of the lowhut there"},

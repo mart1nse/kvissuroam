@@ -83,6 +83,29 @@ def nodes(h, st):
     return solve(bx)(solve(bz)(bz.T @ h @ bx).T).T
 
 
+def mouths(Nn, h, st, x0, z0, P):
+    """Where a walkers' tunnel under the track comes out (`tunnelmouth` in the plan): the shoulder level right up to the portal, the cut's floor from
+    there on. The fitted nodes swing over and under such a step, so there they are the laser's own readings."""
+    j, i = np.indices(Nn.shape)
+    X, Z = x0 + i * 2.0, z0 + j * 2.0
+    for n, x, z, yaw, _ in P['things']:
+        if n != 'tunnelmouth':
+            continue
+        c, s = np.cos(yaw), np.sin(yaw)
+        at = lambda u, v: h[np.round((z - u * s + v * c - z0) / st).astype(int), np.round((x + u * c + v * s - x0) / st).astype(int)]
+        g = np.arange(-1.2, 1.3, 0.4)
+        top = float(np.median([at(g * 3, np.full(len(g), v)) for v in (-4.6, -4.0, -3.4)]))
+        floor = float(np.median([at(g, np.full(len(g), v)) for v in (1.0, 2.0, 3.0)]))
+        u, v = (X - x) * c - (Z - z) * s, (X - x) * s + (Z - z) * c
+        near = (np.abs(u) < 7.5) & (v > -6.5) & (v < 9)
+        Nn[near] = ndimage.map_coordinates(h, [(Z[near] - z0) / st, (X[near] - x0) / st], order=1)
+        behind, before = near & (v <= -2) & (np.abs(u) < 6.5), near & (v > -2) & (np.abs(u) < 2.4)
+        Nn[behind] = np.maximum(Nn[behind], top - 0.02)
+        Nn[before & (v < 5)] = floor
+        print(f'tunnel mouth at {x:.0f}, {z:.0f}: its floor {top - floor:.2f} m under the shoulder')
+    return Nn
+
+
 def polys(rings):
     out = [shapely.Polygon(r).buffer(0) for r in rings if len(r) > 2]
     return shapely.unary_union(out) if out else shapely.Polygon()
@@ -163,7 +186,7 @@ def main():
     check = 'check' in sys.argv[3:]
     P = plan()
     h, x0, z0, st, c, g = even_ground(sys.argv[1])
-    Nn = nodes(h, st)
+    Nn = mouths(nodes(h, st), h, st, x0, z0, P)
     ring = tarmac()
     area = {k: polys(P.get('areas', {}).get(k, [])) for k in ('paved', 'gravel', 'sand', 'earth')}
     hard = shapely.unary_union([ring, *area.values()])

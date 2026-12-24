@@ -13,6 +13,7 @@ greater one). Walls go down below the ground: a thing stands at the height of it
   quay     5.0 m         a bay of the pond's concrete edge: its high side looks AWAY from the track, to the water
   redtractor             small, red, a white cab, nobody's name; tyrefield the low mound of old tyres, 16 by 22 m
   tyrerow  5.2 m         a bay of the bare tyre row round the trap: eight stacks, no belt; yardlamp the car park's lamp, 9 m
+  tunnelmouth            the concrete portal of a walkers' tunnel under the track; its front looks away from the track, its origin is the path's floor
   redroofhouse           beyond the old road's end: its north gable end is the front
   officehall, whitecube, terracehouse   the graphite hall, the white stair tower with green glass, the parking deck with its pickets: the backdrop of
                          the last chicane. The hall's origin is its nearest corner; the deck's front stands 2 m behind its origin
@@ -571,6 +572,32 @@ def yardlamp(far=False):
     return done(k, rays=10, reach=.5)
 
 
+# ---------------------------------------------------------------- where a walkers' tunnel under the track comes out: its front (v = 0) looks AWAY from the track, y = 0 the path's floor
+def tunnelmouth(far=False):
+    k = Kit(seed=83); H, W, O, Y = 2.95, 4.6, 1.6, 2.35; damp = lambda u, v, y: dim(mixed(CONC, MOSS2, .34 * max(0, 1 - y / .9)), .86 + .14 * min(1, max(0, y) / .7) + .04 * math.sin(u * 2.1 + y * 1.7)); d = 0x24222a
+    F_ = lambda u0, u1, y0, y1, col, v=0.0: quad(k, [(u0, v, y0), (u1, v, y0), (u1, v, y1), (u0, v, y1)], col, BACK, 'paint' if far else 'concrete')
+    F_(-W, -O, -.5, H, damp); F_(O, W, -.5, H, damp); F_(-O, O, Y, H, damp)
+    quad(k, [(-W, -4.0, H - .06), (W, -4.0, H - .06), (W, 0, H - .06), (-W, 0, H - .06)], CONC2, UP)                       # (the tunnel's roof under the shoulder)
+    quad(k, [(-O, -1.9, -.1), (O, -1.9, -.1), (O, -1.9, Y), (-O, -1.9, Y)], 0x131218, BACK)
+    for s in (-1, 1): quad(k, [(s * O, 0, -.1), (s * O, -1.9, -.1), (s * O, -1.9, Y), (s * O, 0, Y)], lambda u, v, y: mixed(CONC2, d, min(1, -v / 1.5)), (-s, 0, 0))
+    quad(k, [(-O, 0, Y), (O, 0, Y), (O, -1.9, Y), (-O, -1.9, Y)], d, DOWN)
+    for s in (-1, 1):                                                                 # (a wing each side, splayed, going down with the bank)
+        a, b = (s * 2.15, 0), (s * 3.7, 4.4); n = (-s * .943, .332, 0); t = lambda f: H - (H - .55) * f; m = 1 if far else 4
+        for i in range(m):
+            f0, f1 = i / m, (i + 1) / m; p, q = [(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f) for f in (f0, f1)]
+            quad(k, [(*p, -.5), (*q, -.5), (*q, t(f1)), (*p, t(f0))], damp, n, 'paint' if far else 'concrete')
+            quad(k, [(*p, t(f0)), (*q, t(f1)), (q[0] + s * .28, q[1] - .1, t(f1)), (p[0] + s * .28, p[1] - .1, t(f0))], dim(CONC, 1.08), UP)
+        quad(k, [(*b, -.5), (b[0] + s * .28, b[1] - .1, -.5), (b[0] + s * .28, b[1] - .1, t(1)), (*b, t(1))], CONC, BACK)
+    if not far:
+        k.box('concrete', -W, W, -.24, .07, H - .02, H + .2, dim(CONC, 1.06), skip='b')
+        # (painted all over by whoever walks here: soft shapes with a darker edge, no word and no name)
+        for i, (u, y, r, c) in enumerate(((-2.4, 1.2, .72, 0x8fb8d8), (-3.3, 1.9, .55, 0xe2a3bd), (-2.0, 2.2, .4, 0xf0d9a0), (2.3, 1.3, .7, 0xc7a6dc), (3.2, 1.7, .62, 0x9fd0b8), (2.4, 2.25, .42, 0xefb9a0), (-.7, 2.66, .22, 0xe2a3bd), (.5, 2.66, .24, 0x8fb8d8))):
+            for g, o, e in ((1.0, .012, .55), (.86, .018, 1.0)):
+                q = [(u + r * g * math.cos(a) * (1.15 + .22 * math.sin(3 * a + i)), o, y + r * g * math.sin(a) * (.8 + .16 * math.cos(4 * a + i * 2))) for a in [j * math.pi / 6 for j in range(12)]]
+                for j in range(1, 11): k.face('paint', [q[0], q[j], q[j + 1]], dim(c, e), BACK)
+    return done(k, reach=1.6, rays=14, ground=-.4)
+
+
 # ---------------------------------------------------------------- the house with the red roof: its north end 7 m wide, 15.4 m long; its wing towards the street at +u
 def redroofhouse(far=False):
     k = Kit(seed=47); U, D, H, R = 3.15, 14.9, 2.75, 4.55; o = .38; tile = 'paint' if far else 'pantiles'
@@ -772,7 +799,7 @@ def terracehouse(far=False):
 def lesser(fn): return lambda: fn(True)
 
 
-NEARFAR = (posthut, garagerow, yardhouse, yardback, platformcabin, netframe, bluebox10, powerpole, quay, redtractor, tyrefield, tyrerow, yardlamp, redroofhouse, officehall, whitecube, terracehouse)
+NEARFAR = (posthut, garagerow, yardhouse, yardback, platformcabin, netframe, bluebox10, powerpole, quay, redtractor, tyrefield, tyrerow, yardlamp, tunnelmouth, redroofhouse, officehall, whitecube, terracehouse)
 MAKERS = {f.__name__: f for f in (waveshed1, waveshed1far, waveshed2, waveshed2far)}
 for f in NEARFAR: MAKERS[f.__name__] = f; MAKERS[f.__name__ + 'far'] = lesser(f)
 bake('back', MAKERS)

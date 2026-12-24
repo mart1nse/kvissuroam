@@ -6,7 +6,7 @@
 // score, notebookcheck.net; a gaming laptop's card of 2024 has 20,000 and more):
 //   old      up to some 2015: HD Graphics 4400 (ThinkPad T440s) 590, HD 5500 (T450)              two cores as a rule
 //   office   2016 to 2021: HD 520 and 620, UHD 620 (T480, Latitude 7490, EliteBook 840 G5) 1,160, the small UHD of a new i3
-//   newer    2020 on: Iris Xe (T14 Gen 2, Latitude 5420, EliteBook 840 G8) 3,790, Ryzen's Vega 7 and 8
+//   newer    2020 on: Iris Xe (T14 Gen 2, Latitude 5420, EliteBook 840 G8) 3,800, Ryzen's Vega 7 and 8
 // A first visit knew none of this: it started at the top of the ladder and came down a rung or two at a time, some 20 to 30 s of 5 to
 // 15 pictures a second on a T440s, the first thing its owner saw of the game. The browser says the chip's name before anything is
 // drawn, so the first visit starts where such a chip can hold 60 a second and climbs from there while there is room (a rung

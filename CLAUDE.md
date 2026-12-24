@@ -866,7 +866,7 @@ For the nightly run (and anyone reading its result):
 Martin: "A lot of people have regular work laptops. they might be older t440s lenovo even up to newer dells and HP's ... find 20 items that could be
 optimized to increase the smoothness there, however also while thinkg of as much as the nice graphics as possible. However smooth playin gis nr 1
 priority." Such a laptop has no graphics card, only a small chip inside its processor, and three kinds of it stand on office desks (`src/chips.js`; `?chip=old`,
-`office` or `newer` makes a page think it has one): old (T440s, T450: two cores, a T440s on battery at 1 GHz), office (T480, Latitude 7490, EliteBook 840 G5: UHD 620, twice
+`office` or `newer` makes a page think it has one): old (T440s, T450: two cores, at 1 GHz in a T440s once the chip draws too), office (T480, Latitude 7490, EliteBook 840 G5: UHD 620, twice
 that), newer (Iris Xe, Ryzen: six times). On all of them the page's own work a frame is as short as the chip: three quarters of it is preparing the 200 to 700 pieces
 drawn, whatever each holds. For every city:
 - Fewer pieces, and nothing prepared that did not change, the same picture. A piece of copies that holds none now is left out by itself (`src/still.js`; `?empties=1`), and
@@ -887,7 +887,8 @@ drawn, whatever each holds. For every city:
 - Building is a task of its own after the frame has handed its picture over (`buildStep`, `src/buildroom.js`; `?buildlast=0`; computers), and takes what is left of the frame until the next, so
   `jobs.late()` comes earlier on a busy one: a queued build must stop in all its long loops, not count on 5 ms. What a build may still not do in one go: hand a long list to
   `world.addSolids` (`yield* world.addSolidsSteps(list)`), drape a long line (`drapeSteps`), lay a wall's or a bend's rows (`wallSteps`, `bentSteps`). Ground without its
-  kerbs is `world.bareAt(x, z)` in a hot loop: `heightAt` less `kerbAt` looks every kerb up twice. `node tools/buildroom-test.mjs`.
+  kerbs is `world.bareAt(x, z)` in a hot loop: `heightAt` less `kerbAt` looks every kerb up twice. A build that ran on past the next refresh is told with the frame it made
+  late (`createOwed`), so a stop has its true name; what wants a frame's whole work reads `__game.lastFrame.all`. `node tools/buildroom-test.mjs`.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
 - Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
@@ -2404,6 +2405,19 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.
 - Checks of a change: `marks-test`, `freeze-profile route=heltown` and `helcentre` (and `touch`), `drawn-lap route=helbridge` (0 programs, 0 pictures inside a drawing),
   `prn-phone-memory.cjs city=hel`, all with `q=city=helsinki&fin=1`. No people, no screenshots or street photographs in the repository.
+
+## Where car people meet, in Helsinki and Hämeenlinna, behind `?fin=1` (24 Dec 2026)
+Martin: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc. Detail them in Helsinki
+and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts." Fourteen places in Helsinki and Vantaa, six in
+Hämeenlinna; `tools/hel/README.md`, "Where car people meet", has the table, the tools and the limits.
+- A place is a recipe, `tools/hel/blender/cars_<place>.py`, over `carlife.py` (stages, kiosks, neon, trailers, burnt rubber, chairs, cars): it writes the model, what a car
+  meets of it and which cars park there (`src/world/{hel,hml}/{remaster,plan,meets}.json`). Never a mesh or a list in the game. After one changes: `tools/hel/cars.py tidy`
+  or `tools/fin/cars.py` (the street cars keep clear of it) and its line in `tools/hel/marks-test.mjs` (`only=cars:`, `city=hameenlinna`).
+- The 17 legends (`src/cars/models/legends.js`: Datsun 100A, Escort Mk2, Saab 96 and 900, Volvo 240, AE86, Bel Air ...) are parked cars only: no badge or maker's name, plates that begin with a 0 as
+  no real one does. Their far form is a file on computers too (`tools/bake/parked-lods.mjs` after a change), the whole one built only when the player is near.
+- Real places and events, invented signs: no club's logo, no person, nobody's address. Nothing solid within a lap or on a street's own lanes.
+- A place past the map's edge cannot be driven to however well it stands in a picture (the Vanaja works; `tools/fin/open.py` took the edge round them): drive it before it counts.
+- Checks: `freeze-profile route=helshore | helmalmi` with `q=city=helsinki&fin=1`, `route=hmlcars` with `q=city=hameenlinna&fin=1`, plain and `touch`.
 
 ## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
 Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and

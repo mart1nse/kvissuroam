@@ -1,7 +1,7 @@
 // A first visit's level weighed on the graphics card itself, behind the loading bar.
 //
 // Martin, 24 Dec 2026: "A lot of people have regular work laptops ... smooth playin gis nr 1 priority". The chip's name gives a first
-// visit its rung (src/chips.js), but a name does not say everything: a laptop on its battery or hot from ten open tabs draws at half its
+// visit its rung (src/chips.js), but a name does not say everything: a laptop on its battery or hot from ten open tabs may draw at half its
 // pace, one memory module where there are two takes a third off it, and a card the list does not know starts at the top. So once
 // the start has settled and the scene round the car has been drawn once each way (`drawRound` in src/main.js: every program used, every
 // buffer on the card), four views from the car are drawn a few times more with the card's timer on, some 12 frames, and the rung is the one

@@ -2119,6 +2119,10 @@ export function createTerrain(world, renderer, opts) {
   let loading = 0;
   const rHi = opts.tileRadius;
   const rPad = opts.tilePad ?? 260;            // (metres past rHi before a sharp tile is let go again)
+  // A Finnish city's photos are 640 m wide, an Estonian centre's 160 or 320: a phone, which goes by how far a
+  // tile's middle is (380 m, an older iPhone 300), stood on one near its corner, 452 m from its middle, and never asked for
+  // it: pale coarse ground under the wheels in much of Helsinki (24 Dec 2026). What a tile is wider than 320 m comes off.
+  const wider = (HEL || HML) && rHi < 500 ? (ch) => Math.max(0, ch.half - 160) : () => 0;
   // Under a place's own haze the sharp ground reaches as far as it is told apart from the far ground and no further
   // (Martin, 23 Dec 2026, of ten ideas for Rapla: "8", smaller ground photos): a computer fetched and held it to 560 m where
   // Rapla's haze ends at 380 and Tartu's at 330, more than half of all its tiles. `rSee` (m to a tile's nearest
@@ -2224,7 +2228,7 @@ export function createTerrain(world, renderer, opts) {
         // (as far as the camera loads sharp ground, unless the hold says less: the tiles a drive along the points loads)
         const r = hold.r ?? rHi;
         ch.holdFor = hold;
-        ch.held = hold.pts.some(([x, z]) => Math.hypot(ch.cx - x, ch.cz - z) < r && nearOf(ch, x, z) < rSee);
+        ch.held = hold.pts.some(([x, z]) => Math.hypot(ch.cx - x, ch.cz - z) - wider(ch) < r && nearOf(ch, x, z) < rSee);
       }
       const held = !!hold && ch.held;
       if (held && !hold.lazy && ch.state !== 'hi' && ch.state !== 'failed') heldWait++;
@@ -2241,8 +2245,8 @@ export function createTerrain(world, renderer, opts) {
         if (ch.state === 'hi' && ch.xstate === 'none' && ch.d < 200 && loading < 4) loadX(ch);
         else if (ch.xstate === 'on' && ch.d > 300) dropX(ch);
       }
-      if (ch.state === 'low' && ((ch.d < rHi && nearOf(ch, camPos.x, camPos.z) < rNow) || (held && !hold.lazy))) want.push(ch);
-      else if (ch.state === 'hi' && (ch.d > rHi + rPad || nearOf(ch, camPos.x, camPos.z) > rNow + rPad) && !held) {
+      if (ch.state === 'low' && ((ch.d - wider(ch) < rHi && nearOf(ch, camPos.x, camPos.z) < rNow) || (held && !hold.lazy))) want.push(ch);
+      else if (ch.state === 'hi' && (ch.d - wider(ch) > rHi + rPad || nearOf(ch, camPos.x, camPos.z) > rNow + rPad) && !held) {
         dropX(ch);
         setMat(ch, matLow);
         ch.matHi.map.dispose();

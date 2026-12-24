@@ -17,11 +17,11 @@ const sun = new THREE.DirectionalLight(0xffdcb8, 2.6); sun.position.set(...(q.ge
 Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 50, bottom: -50, far: 160 }); scene.add(sun);
 if (q.get('ground') !== '0') { const floor = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8b8488 })); floor.receiveShadow = true; scene.add(floor); }
 const file = await loadUnits(`/data/${q.get('city') || 'tartu'}/bake/lm-${q.get('file') || 'maarja'}.bin`);
-const plain = () => new THREE.MeshLambertMaterial({ vertexColors: true }), GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick', lime: 'brick' };
-const mats = { wall: grainy(plain(), 'concrete'), stone: grainy(plain(), 'stone'), brick: grainy(plain(), 'brick'), lime: grainy(plain(), 'brick'), glass: plain(), lit: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+const plain = () => new THREE.MeshLambertMaterial({ vertexColors: true }), GRAIN = { wall: 'concrete', stone: 'stone', brick: 'brick', lime: 'brick', wood: 'wood', board: 'wood', trim: 'concrete' };
+const mats = { wood: grainy(plain(), 'wood'), board: grainy(plain(), 'wood'), trim: grainy(plain(), 'concrete'), clear: new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.5, side: THREE.DoubleSide }), wall: grainy(plain(), 'concrete'), stone: grainy(plain(), 'stone'), brick: grainy(plain(), 'brick'), lime: grainy(plain(), 'brick'), glass: plain(), lit: new THREE.MeshBasicMaterial({ vertexColors: true }) };
 for (const n in file.head.units) {
   if (only && !only.includes(n)) continue;
-  for (const p in file.head.units[n].pieces) { const g = tinted(file, n, { [p]: 0xffffff }), m = new THREE.Mesh(GRAIN[p] ? metreUV(g, GRAIN[p], p === 'lime' ? 2.6 : undefined) : g, mats[p]); m.castShadow = m.receiveShadow = p !== 'lit'; scene.add(m); }
+  for (const p in file.head.units[n].pieces) { const g = tinted(file, n, { [p]: 0xffffff }), m = new THREE.Mesh(GRAIN[p] ? metreUV(g, GRAIN[p], p === 'lime' ? 2.6 : undefined) : g, mats[p]); if (p === 'board') { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); } m.castShadow = m.receiveShadow = p !== 'lit'; scene.add(m); }
 }
 const v = (q.get('view') || '0,8,40,0,8,0').split(',').map(Number);
 const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 45), innerWidth / innerHeight, 0.05, 600);

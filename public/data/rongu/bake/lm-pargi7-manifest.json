@@ -1,0 +1,12 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 312588,
+ "hash": "cad78ce5a814",
+ "triangles": {
+  "house": 5302,
+  "barn": 4122,
+  "tower": 1452,
+  "rails": 156
+ }
+}

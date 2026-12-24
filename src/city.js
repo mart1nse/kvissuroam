@@ -210,8 +210,9 @@ export const BUILT_UP = NEW_LOOK && q.get('taa') !== '0' && (!TOUCH || RIGA || F
 export const CALM_SHADOW = NEW_LOOK && q.get('calmshadow') !== '0';
 //   GROUND_FEET shade, earth and long grass where things meet the ground (src/world/feet.js; ?feet=0 without)
 export const GROUND_FEET = NEW_LOOK && q.get('feet') !== '0';
-//   SQUARE_WORKER a map square's roads and ground mask painted in a background worker (src/world/groundfar.js; ?bgsquares=0 without)
-export const SQUARE_WORKER = NEW_LOOK && q.get('bgsquares') !== '0';
+//   SQUARE_WORKER a map square's roads and ground mask painted in a background worker (src/world/groundfar.js; ?bgsquares=0 without). A weak
+//               computer's page too since 24 Dec 2026: the same picture to the pixel, and of all pages that one's processor has least to spare
+export const SQUARE_WORKER = OPENED && q.get('bgsquares') !== '0';
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts

@@ -1,0 +1,11 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 312986,
+ "hash": "557c96478f96",
+ "triangles": {
+  "paaste0": 3433,
+  "paaste1": 7692,
+  "post": 310
+ }
+}

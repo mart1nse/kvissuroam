@@ -41,21 +41,8 @@ void main() {
   gl_Position.z = gl_Position.w;
 }`;
 
-const skyFrag = /* glsl */ `
-precision highp float;
-varying vec3 vDir;
-uniform vec3 uSun;
-uniform float uTime;
-uniform float uEnv;   // 1 when rendering the reflection probe (no stripes / stars)
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-uniform float uAmber;  // the pink and lilac warmed towards amber (0: as it was)
-uniform vec2 uDof;    // the lens blur's switch (src/look.js DOF): x 1 while the frame is drawn with it
-#ifdef LOWC
-uniform float lowSat;
-${LOW_GLSL}
-#endif
-#ifdef FSKY
+// (the rays in front of the sky, by themselves: the new look's sky has them too, src/sky/realsky.js)
+export const SKY_RAYS_GLSL = /* glsl */ `#ifdef FSKY
 // The trees' shadows through the fog in front of the sky too (main.js's fog_fragment does it for every surface; the
 // sky has no fog of its own): the same six reads of the sun's shadow picture along the way, on the same planes, so a
 // ray through a gap between crowns carries on across the sky between the trunks (Martin, 16 Dec 2026, with a recording
@@ -103,7 +90,23 @@ vec3 skyRays(vec3 col, vec3 d) {
   return col + 0.4 * (1.0 - exp(- add / 0.4));
 }
 #endif
-#ifdef CLOUDS
+`;
+
+const skyFrag = /* glsl */ `
+precision highp float;
+varying vec3 vDir;
+uniform vec3 uSun;
+uniform float uTime;
+uniform float uEnv;   // 1 when rendering the reflection probe (no stripes / stars)
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+uniform float uAmber;  // the pink and lilac warmed towards amber (0: as it was)
+uniform vec2 uDof;    // the lens blur's switch (src/look.js DOF): x 1 while the frame is drawn with it
+#ifdef LOWC
+uniform float lowSat;
+${LOW_GLSL}
+#endif
+${SKY_RAYS_GLSL}#ifdef CLOUDS
 uniform float uCloud;  // how much of the evening's cloud band shows (0: none)
 // (smooth noise that comes round again after per cells across, so the band has no seam round the sky)
 float cloudNoise(vec2 p, float per) {
@@ -232,7 +235,7 @@ export function createSky({ clouds = false, cloud = 0.7, amber = 0, low = false,
 // Reflection environment for the car paint and windows, rendered from the sky.
 export function createEnvironment(renderer, opts) {
   const scene = new THREE.Scene();
-  const sky = createSky(opts);
+  const sky = (opts?.make || createSky)(opts);      // (make: the page's own sky, src/sky/realsky.js)
   sky.material.uniforms.uEnv.value = 1;
   sky.scale.setScalar(50);
   sky.material.vertexShader = sky.material.vertexShader.replace('gl_Position.z = gl_Position.w;', '');

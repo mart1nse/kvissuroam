@@ -453,7 +453,7 @@ export async function loadWorldData(onProgress = () => {}) {
       return new Promise((resolve) => jobs.add(function* () {
         const gone = [];                                  // map trees moved or cleared away: [x, z, height] where they stood
         if (treeMoves.length) moveTrees(s, gone);
-        if (clearings.length) { if (jobs.late()) yield; s.trees = clearTrees(s, s.trees, gone); }
+        if (clearings.length) { if (jobs.late()) yield; s.trees = yield* clearTrees(s, s.trees, gone); }
         if (jobs.late()) yield;
         if (treeAdds.length) addTreesTo(s);               // after the clearings: planted trees stay
         const stumps = gone.map(([x, z, h]) => { const r = Math.min(0.45, Math.max(0.14, 0.035 * h)) + 0.15; return { x, z, yaw: 0, hx: r, hz: r }; });
@@ -545,15 +545,30 @@ export async function loadWorldData(onProgress = () => {}) {
 
   // Rectangles kept free of trees (hand-made places such as the Toome tennis courts): { x0, z0, x1, z1 }
   const clearings = [];
-  function clearTrees(s, rec, gone) {
-    const keep = [], near = clearings.filter((c) => !(c.x1 < s.x0 - 60 || c.x0 > s.x1 + 60 || c.z1 < s.z0 - 60 || c.z0 > s.z1 + 60));      // (one with a test of its own has no box: always asked)
-    if (!near.length) return rec;
-    for (let i = 0; i < rec.length; i += 6) {
-      const x = rec[i], z = rec[i + 2];
-      if (!near.some((c) => (c.test ? c.test(x, z) : x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1))) for (let k = 0; k < 6; k++) keep.push(rec[i + k]);
-      else gone.push([x, z, rec[i + 3]]);
+  // (a few hundred trees a step: a wooded square of 4,000 against some dozen places' own tests was 25 ms in one go by Tartu's Valga mnt, 24 Dec 2026)
+  function* clearTrees(s, rec, gone) {
+    const before = gone.length;
+    for (;;) {
+      const n = clearings.length, near = clearings.filter((c) => !(c.x1 < s.x0 - 60 || c.x0 > s.x1 + 60 || c.z1 < s.z0 - 60 || c.z0 > s.z1 + 60));      // (one with a test of its own has no box: always asked)
+      if (!near.length) return rec;
+      const keep = new Float32Array(rec.length);
+      let kept = 0;
+      for (let i = 0; i < rec.length; i += 1200) {
+        kept = clearSome(rec, i, Math.min(rec.length, i + 1200), near, keep, kept, gone);
+        if (jobs.late()) yield;
+      }
+      if (clearings.length === n) return kept === rec.length ? rec : keep.slice(0, kept);
+      gone.length = before;                                // (a place cleared some more meanwhile)
     }
-    return keep.length === rec.length ? rec : new Float32Array(keep);
+  }
+  function clearSome(rec, from, to, near, keep, kept, gone) {
+    for (let i = from; i < to; i += 6) {
+      const x = rec[i], z = rec[i + 2];
+      let off = false;
+      for (let j = 0; j < near.length && !off; j++) { const c = near[j]; off = c.test ? c.test(x, z) : x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1; }
+      if (off) gone.push([x, z, rec[i + 3]]); else for (let k = 0; k < 6; k++) keep[kept++] = rec[i + k];
+    }
+    return kept;
   }
 
   // Extra solid boxes added at run time (parked cars, kiosks): written into the obstacle distance field

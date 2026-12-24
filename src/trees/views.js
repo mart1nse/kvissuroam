@@ -1,0 +1,195 @@
+// A kind's far form: its near one looked at from 8 x 8 ways over the upper half of a sphere, taken once behind the first bar, and a far
+// tree one quad that shows the views nearest the way the camera sees it, blended (src/world/impostor.js has the way of it). What is
+// kept is not the tree's colour in a light but what the light needs: a picture of two channels (cover; what is there, wood or a leaf,
+// and how light) and one of half the size with how much of the sun reaches each spot from four sides. So a far crown is coloured and
+// lit by the same lines as the near one (light.js), on the right side for wherever the sun and the camera are, and a view is sharper
+// than before in the same memory: 128 px of a tree for 96, some 4 MB a kind on a computer's card, 1 on a phone's. A narrow kind's views
+// are tall ones, 64 by 256: in square ones a far spruce was smeared up and down into a pole, sharp where nobody could see it.
+import * as THREE from 'three';
+import { clearFill } from '../world/impostor.js';
+import { DIS_VERT, DIS_FRAG_FAR, dis3, FAR3_M } from '../world/treefade.js';
+import { LIGHT_VERT, LIGHT_FRAG, LIGHT_FN, LIGHT_END, LIGHT_FOG, uniformsOf } from './light.js';
+import { leafGrain } from './grain.js';
+import { TIER_GLSL, TIER_VERT, CUT, EDGE_ON } from './skin.js';
+
+const N = 8, CY = 0.52, TIER3 = [1.0, 45], f = (x) => x.toFixed(4);
+function frameDir(i, j) {
+  const u = (i / (N - 1)) * 2 - 1, v = (j / (N - 1)) * 2 - 1, x = (u + v) / 2, z = (u - v) / 2;
+  return new THREE.Vector3(x, Math.max(0, 1 - Math.abs(x) - Math.abs(z)), z).normalize();
+}
+// (a leaf's place on the one scale the far picture keeps: 0 to 0.15 wood, 0.2 to 1 leaves, how young it is and how much light it
+// stands in told together; `apart` below reads it back)
+const KEEP = `float keepOf(float tone, float l) {
+    float t = clamp((tone - 0.2) / 0.6, 0.0, 1.0), leaf = smoothstep(0.12, 0.20, tone);
+    return mix(tone / 0.12 * 0.13, 0.2 + 0.8 * clamp(0.42 * t + 0.62 * l - 0.08, 0.0, 1.0), leaf);
+  }`;
+const APART = `void apart(float k, out float tone, out float l) {
+    float s = clamp((k - 0.2) / 0.8, 0.0, 1.0), leaf = smoothstep(0.13, 0.22, k);
+    tone = mix(clamp(k / 0.13, 0.0, 1.0) * 0.12, 0.2 + 0.6 * clamp(0.22 + 0.62 * s, 0.0, 1.0), leaf);
+    l = mix(0.85, 0.22 + 1.18 * s, leaf);
+  }`;
+const LOOKS = `
+  attribute vec4 la; attribute vec4 lb; uniform float uBig; varying vec2 vPic; varying float vLeaf; varying vec4 vLa; varying float vSky; varying vec3 vSee;
+  void main() { vPic = vec2(uv.x, 1.0 - uv.y * 8.0); vLeaf = lb.z; vLa = la; vSky = lb.y; vec4 m = modelViewMatrix * vec4(position * uBig, 1.0); vSee = m.xyz; gl_Position = projectionMatrix * m; }`;
+const HEAD = `${EDGE_ON}
+  uniform sampler2D tA; uniform sampler2D tB; varying vec2 vPic; varying float vLeaf; varying vec4 vLa; varying float vSky; varying vec3 vSee;
+  float coverAt() { return vLeaf > 0.5 ? texture2D(tA, vPic).r * edgeOn(cross(dFdx(vSee), dFdy(vSee)), vec3(0.0, 0.0, 1.0)) : 1.0; }`;
+const target = (w, h, format, name) => {
+  const rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, format, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  rt.texture.name = name; return rt;
+};
+
+// a view's pixels across and up: a square's worth, tall for a kind under half as wide as it is high
+const shapeOf = (px, half) => (half < 0.27 ? [px / 2, px * 2] : [px, px]);
+// the drawing of all kinds' views: a big working picture for each shape, shared, twice as fine as what is kept
+export function viewMaker(renderer, px) {
+  const works = {}, workOf = (w, h) => (works[w] ||= new THREE.WebGLRenderTarget(N * w * 2, N * h * 2, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+  // (a kept pixel is the mean of the drawn ones a leaf or wood stands in, and clear air takes the nearest ones' figures: whatever mixes
+  // at a crown's rim later is leaf with leaf, or every crown had a dark or a pale line round it. `solo`: the first figure is the cover)
+  const down = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, n: { value: 2 }, solo: { value: 1 } }, depthTest: false, depthWrite: false,
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D t; uniform int n, solo;
+      vec4 at(ivec2 o, out float c) { vec4 s = vec4(0.0); c = 0.0; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { vec4 q = texelFetch(t, o + ivec2(i, j), 0); if (dot(q, vec4(1.0)) > 0.002) { s += q; c += 1.0; } } return s / max(c, 1.0); }
+      void main() {
+        ivec2 o = ivec2(gl_FragCoord.xy) * n; float c, w = 0.0; vec4 s = at(o, c); float cover = c / float(n * n);
+        if (c == 0.0) { s = vec4(0.0); for (int r = 1; r < 4 && w == 0.0; r++) for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) { float k; vec4 q = at(o + ivec2(i, j) * n, k); s += q * k; w += k; } s = w > 0.0 ? s / w : vec4(0.6); }
+        gl_FragColor = solo > 0 ? vec4(cover, s.g, 0.0, 1.0) : s;
+      }` });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), down), flat = new THREE.Scene(), eye = new THREE.Camera(); quad.frustumCulled = false; flat.add(quad);
+  const uni = () => ({ tA: { value: null }, tB: { value: null }, uBig: { value: 1 }, uEdge: { value: 0.34 } });
+  const what = new THREE.ShaderMaterial({ uniforms: uni(), side: THREE.DoubleSide, vertexShader: LOOKS,
+    fragmentShader: `${HEAD} ${KEEP} void main() { if (coverAt() < ${f(CUT)}) discard; float l = texture2D(tA, vPic).g; l = min(1.0, l * l * 1.42) * mix(0.62, 1.0, vSky); gl_FragColor = vec4(1.0, keepOf(vLeaf > 0.5 ? texture2D(tB, vPic).r : min(texture2D(tB, vPic).r, 0.12), l), 0.0, 1.0); }` });
+  const shade = new THREE.ShaderMaterial({ uniforms: uni(), side: THREE.DoubleSide, vertexShader: LOOKS,
+    fragmentShader: `${HEAD} void main() { if (coverAt() < ${f(CUT)}) discard; gl_FragColor = vLa; }` });
+  const scene = new THREE.Scene(), mesh = new THREE.Mesh(new THREE.BufferGeometry(), what), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), C = new THREE.Vector3(0, CY, 0), none = new THREE.Color(0, 0, 0);
+  mesh.frustumCulled = false; scene.add(mesh);
+  return {
+    // geo, pics: the kind's near form; half: how far its crown reaches from the stem (its unit tree)
+    make(geo, pics, big, half, name, edge) {
+      const [pw, ph] = shapeOf(px, half), W = N * pw, H = N * ph, work = workOf(pw, ph), a = target(W, H, THREE.RGFormat, `${name}, far views`), b = target(W / 2, H / 2, THREE.RGBAFormat, `${name}, far views' light`);
+      const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
+      renderer.autoClear = false; mesh.geometry = geo;
+      for (const [mat, dst, n] of [[what, a, 2], [shade, b, 4]]) {
+        mesh.material = mat; mat.uniforms.tA.value = pics.a.value; mat.uniforms.tB.value = pics.b.value; mat.uniforms.uBig.value = big; mat.uniforms.uEdge.value = edge;
+        renderer.setRenderTarget(work); work.scissorTest = false; renderer.state.setScissorTest(false); clearFill(renderer, none);
+        work.scissorTest = true;
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          const d = frameDir(i, j), e = Math.asin(Math.min(1, d.y)), rh = (CY * Math.cos(e) + half * Math.sin(e)) * 1.05, rw = half * 1.05;
+          const right = Math.abs(d.y) > 0.999 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0).cross(d).normalize(), p = pw * 2, t = ph * 2, m = 8;
+          cam.left = -rw; cam.right = rw; cam.top = rh; cam.bottom = -rh; cam.updateProjectionMatrix();
+          cam.position.copy(C).addScaledVector(d, 5); cam.up.copy(d.clone().cross(right)); cam.lookAt(C); cam.updateMatrixWorld();
+          work.viewport.set(i * p + m, j * t + m, p - 2 * m, t - 2 * m); work.scissor.set(i * p, j * t, p, t);
+          renderer.setRenderTarget(work); renderer.render(scene, cam);
+        }
+        work.scissorTest = false; work.viewport.set(0, 0, W * 2, H * 2);
+        down.uniforms.t.value = work.texture; down.uniforms.n.value = n; down.uniforms.solo.value = mat === what ? 1 : 0;
+        renderer.setRenderTarget(dst); renderer.render(flat, eye);
+      }
+      renderer.setRenderTarget(keep.target); renderer.setClearColor(keep.color, keep.alpha); renderer.autoClear = keep.auto;
+      return { a: a.texture, b: b.texture, half, px: new THREE.Vector2(pw, ph), rts: [a, b] };
+    },
+    dispose() { for (const k in works) works[k].dispose(); down.dispose(); what.dispose(); shade.dispose(); quad.geometry.dispose(); },
+  };
+}
+
+// lod -1: a far tree of the map, there past the near form's distance; 0: at every distance (young trees in a wood)
+export function viewsMaterial(kind, v, shared, { lod = -1, wood = false } = {}) {
+  const mat = new THREE.MeshLambertMaterial({ alphaTest: 0.42, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniformsOf(kind), { tA: { value: v.a }, tB: { value: v.b }, uLod: shared.uLod, uHalf: { value: v.half }, uPx: { value: v.px }, uFull: { value: kind.full }, tGrain: { value: leafGrain() }, uGrain: { value: new THREE.Vector2(...kind.grain) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+  uniform float uLod, uHalf; uniform vec2 uGrain;
+  varying vec2 vGrain; varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
+  varying vec3 vA; varying vec3 vB; varying vec3 vC;       // each view: its place in the sheet and its share
+  varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;    // and where this point lies in it (-1 to 1)
+  const float IN_ = ${f(N)};
+  ${LIGHT_VERT}
+  vec3 octDir(vec2 cell) { vec2 q = cell / (IN_ - 1.0) * 2.0 - 1.0; vec3 d = vec3((q.x + q.y) * 0.5, 0.0, (q.x - q.y) * 0.5); d.y = max(0.0, 1.0 - abs(d.x) - abs(d.z)); return normalize(d); }
+  vec2 inView(vec2 cell, vec3 p) {
+    vec3 d = octDir(cell), rg = abs(d.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), d)), uv = cross(d, rg);
+    float e = asin(clamp(d.y, 0.0, 1.0));
+    return vec2(dot(p, rg) / (uHalf * 1.05), dot(p, uv) / ((${f(CY)} * cos(e) + uHalf * sin(e)) * 1.05));
+  }`)
+      .replace('#include <color_vertex>', TIER_VERT)
+      .replace('#include <project_vertex>', `
+  mat4 M = modelMatrix;
+  #ifdef USE_INSTANCING
+    M = M * instanceMatrix;
+  #endif
+  mat3 Ai = inverse(mat3(M));
+  vec3 root = M[3].xyz;
+  const vec3 C = vec3(0.0, ${f(CY)}, 0.0);
+  vec3 d = normalize(Ai * (cameraPosition - root) - C);                 // the way to the camera in the tree's own frame
+  d.y = max(d.y, 0.0); d = normalize(d);
+  vec3 a = d / (abs(d.x) + abs(d.y) + abs(d.z));
+  vec2 g = clamp((vec2(a.x + a.z, a.x - a.z) * 0.5 + 0.5) * (IN_ - 1.0), 0.0, IN_ - 1.0), b0 = min(floor(g), IN_ - 2.0), fr = g - b0;
+  vec2 c0, c1 = b0 + vec2(1.0, 0.0), c2 = b0 + vec2(0.0, 1.0); vec3 w;  // the three views round it, by their share
+  if (fr.x + fr.y < 1.0) { c0 = b0; w = vec3(1.0 - fr.x - fr.y, fr.x, fr.y); } else { c0 = b0 + vec2(1.0); w = vec3(fr.x + fr.y - 1.0, 1.0 - fr.y, 1.0 - fr.x); }
+  vec3 rgt = abs(d.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), d)), upv = cross(d, rgt);
+  float e = asin(clamp(d.y, 0.0, 1.0)), rh = (C.y * cos(e) + uHalf * sin(e)) * 1.1, rw = uHalf * 1.1;
+  vec3 q = rgt * position.x * rw + upv * position.y * rh;
+  // (the nearest leads, and one of under a twentieth is left out: an even blend of three is a blur, and each is two reads)
+  w = w * w * w; w /= w.x + w.y + w.z; w = max(w - 0.05, 0.0); w /= w.x + w.y + w.z;
+  vA = vec3(c0, w.x); vB = vec3(c1, w.y); vC = vec3(c2, w.z);
+  vLa = inView(c0, q); vLb = inView(c1, q); vLc = inView(c2, q);
+  vGrain = (vec2(position.x * rw * length(M[0].xyz), position.y * rh * length(M[1].xyz)) + root.xz * 0.37) * uGrain;
+  vec4 wp = M * vec4(C + q, 1.0);
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+  float own = ownOf(root), dCam = distance(root.xz, cameraPosition.xz); vOwn = castOf(own); vOwn2 = vec4(own, C + q);
+  vec3 sn = sunIn(M), sw = sn * sn; vSide = vec4(sn.x > 0.0 ? sw.x : -sw.x, sn.z > 0.0 ? sw.z : -sw.z, sw.y, 0.0);
+  vNormal = normalize((viewMatrix * vec4(normalize(M * vec4(C + q, 0.0)).xyz + vec3(0.0, 0.25, 0.0), 0.0)).xyz);
+  ${lod ? `${TIER_GLSL}${DIS_VERT}
+  if (dCam < tL - tB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (tier > 2.5 && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) {
+    float t3 = max(uLod * ${f(TIER3[0])}, ${f(TIER3[1])});
+    if (dCam > t3 + ${f(FAR3_M)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    ${dis3('t3')}
+  }` : 'vDis = vec2(2.0, -1.0);'}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+  uniform sampler2D tA; uniform sampler2D tB; uniform float uFull; uniform vec2 uPx; uniform sampler2D tGrain; varying vec2 vGrain;
+  varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
+  varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;
+  ${LIGHT_FRAG} ${APART}
+  vec2 sheet(vec2 cell, vec2 l) { return (cell * uPx + 4.0 + (clamp(l, -1.0, 1.0) * 0.5 + 0.5) * (uPx - 8.0)) / (uPx * ${f(N)}); }`)
+      .replace('#include <map_fragment>', `
+  vec2 ua = sheet(vA.xy, vLa), ub = sheet(vB.xy, vLb), uc = sheet(vC.xy, vLc), tx = ua * uPx * ${f(N)}, gx = dFdx(tx), gy = dFdy(tx);
+  float mip = min(2.0, max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy)))));      // (no smaller copy than the third: past it the views mix)
+  vec3 ww = vec3(vA.z, vB.z, vC.z) * vec3(step(max(abs(vLa.x), abs(vLa.y)), 1.0), step(max(abs(vLb.x), abs(vLb.y)), 1.0), step(max(abs(vLc.x), abs(vLc.y)), 1.0));
+  vec2 k = vec2(0.0);
+  if (ww.x > 0.0) k += ww.x * textureLod(tA, ua, mip).rg; if (ww.y > 0.0) k += ww.y * textureLod(tA, ub, mip).rg; if (ww.z > 0.0) k += ww.z * textureLod(tA, uc, mip).rg;
+  vec2 leaf = texture2D(tGrain, vGrain).rg - 0.5;
+  diffuseColor.a = k.x * (1.0 + uFull * (0.2 + mip) + leaf.x * 1.1);      // (a thin top is under half of a small copy's pixel: more so on a needle tree)`)
+      .replace('#include <color_fragment>', '')
+      .replace('#include <alphatest_fragment>', `${lod ? DIS_FRAG_FAR : ''}#include <alphatest_fragment>
+  {
+    vec4 s = vec4(0.0); float wn = max(ww.x + ww.y + ww.z, 1e-4);
+    if (ww.x > 0.0) s += ww.x * textureLod(tB, ua, max(0.0, mip - 1.0)); if (ww.y > 0.0) s += ww.y * textureLod(tB, ub, max(0.0, mip - 1.0)); if (ww.z > 0.0) s += ww.z * textureLod(tB, uc, max(0.0, mip - 1.0));
+    s /= wn; vec4 q = s * s;
+    // (a pixel at a crown's rim is a leaf and the clear air mixed: what is there reads as half a leaf's, not as a dark one's)
+    float kk = k.y / wn, tone, l; apart(kk, tone, l);
+    float n = sin(vOwn2.y * 9.0 + vOwn2.x * 40.0) * sin(vOwn2.z * 11.0 + vOwn2.x * 17.0) + 0.5 * sin(vOwn2.w * 14.0 + vOwn2.z * 6.0);
+    vec3 c = treeColour(tone, vOwn2.z, vOwn2.x, n * 0.67);
+    #if defined(USE_COLOR_ALPHA) || defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
+      c *= vColor.rgb;
+    #endif
+    diffuseColor.rgb = c * mix(vec3(1.0), vOwn, tLeaf) * mix(l, 1.0, 0.18);
+    diffuseColor.rgb *= mix(0.55, 0.76, tLeaf);      // (measured beside the near form: its small dark gaps are not in a view)
+    float mean = dot(q, vec4(0.25)), sun = abs(vSide.x) * (vSide.x > 0.0 ? q.x : q.y) + abs(vSide.y) * (vSide.y > 0.0 ? q.z : q.w) + vSide.z * mean;
+    diffuseColor.rgb *= 1.0 + tLeaf * (0.9 * leaf.x + 0.6 * leaf.y);
+    treeLit(sun, 0.16 + 0.9 * mean, clamp(kk * 0.9 + 0.02, 0.0, 1.0), 0.55 + 0.2 * mip);
+  }`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);')
+      .replace('#include <lights_lambert_pars_fragment>', LIGHT_FN).replace('#include <lights_fragment_end>', LIGHT_END).replace('#include <fog_fragment>', LIGHT_FOG);
+  };
+  mat.customProgramCacheKey = () => `leafviews:${lod}`;
+  return mat;
+}
+export const viewsGeometry = () => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  g.setIndex([0, 1, 2, 2, 1, 3]);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.2);
+  return g;
+};

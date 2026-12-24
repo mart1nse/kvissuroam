@@ -229,6 +229,7 @@ const TRACK_DRIVES = [
   ['rapla', 'lap', 'rapla=1&city=rapla', 0.4, 'Rapla kart track drive, a lap (Rapla)'],
   ['raplasm', 'rplsm', 'rapla=1&city=rapla', 0.4, 'Rapla SUPERMOTO gravel lap drive, a lap and its bridge (Rapla)'],
   ['ahvenisto', 'lap', 'fin=1&city=hameenlinna', 0.8, 'Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1)'],
+  ['thunder', 'lap', 'fin=1&city=helsinki', 0.8, 'Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1)'],
   ['tapacross', 'tapax', 'city=tallinn', 0.4, 'Tapa autocross drive, a lap (on Tallinn\'s map)'],
   ['prnmai', 'prnmai', 'city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu)', 'phone'],
 ];

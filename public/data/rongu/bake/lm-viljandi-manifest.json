@@ -1,0 +1,15 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 568516,
+ "hash": "78bbc94c0936",
+ "triangles": {
+  "apteek": 6489,
+  "puitmaja0": 2178,
+  "puitmaja1": 3648,
+  "konnitee0": 644,
+  "konnitee1": 144,
+  "kollane": 6864,
+  "muuseum": 355
+ }
+}

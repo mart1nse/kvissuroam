@@ -72,11 +72,12 @@ function alive(m, key) {
     s.uniforms.uLife = U.uLife;
     s.vertexShader = 'attribute vec4 aLife;\nuniform float uLife;\nvarying vec3 vLifeAt;\n' + s.vertexShader.replace('#include <begin_vertex>', MOVE).replace('#include <project_vertex>', '#include <project_vertex>\n  vLifeAt = position * 0.01;');
     // (no flat colour: road dust and wear in soft blotches of a hand's and an arm's size; and on what is stone, root or timber, told
-    //  by its warm colour, a grain of a centimetre or two, only where it is more than a pixel)
+    //  by its warm colour, a grain of a centimetre or two, only where it is more than a pixel; the flags have a picture and no
+    //  colours at their corners)
     s.fragmentShader = `varying vec3 vLifeAt;
 float lfh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float lfn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lfh(i), lfh(i + vec2(1.0, 0.0)), f.x), mix(lfh(i + vec2(0.0, 1.0)), lfh(i + 1.0), f.x), f.y); }
-` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  { vec2 q = vec2(vLifeAt.x + 0.7 * vLifeAt.y, vLifeAt.z - 0.6 * vLifeAt.y); diffuseColor.rgb *= 0.84 + 0.2 * lfn(q * 1.9) + 0.12 * lfn(q * 9.0);\n    float e = smoothstep(0.2, 0.35, 1.0 - vColor.b / max(vColor.r, 0.01)) * (1.0 - smoothstep(0.004, 0.016, length(fwidth(q))));\n    if (e > 0.0) diffuseColor.rgb *= 1.0 + e * (0.5 * lfn(q * 34.0) + 0.34 * lfn(q * 83.0) - 0.42); }');
+` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  { vec2 q = vec2(vLifeAt.x + 0.7 * vLifeAt.y, vLifeAt.z - 0.6 * vLifeAt.y); diffuseColor.rgb *= 0.84 + 0.2 * lfn(q * 1.9) + 0.12 * lfn(q * 9.0);\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n    float e = smoothstep(0.2, 0.35, 1.0 - vColor.b / max(vColor.r, 0.01)) * (1.0 - smoothstep(0.004, 0.016, length(fwidth(q))));\n    if (e > 0.0) diffuseColor.rgb *= 1.0 + e * (0.5 * lfn(q * 34.0) + 0.34 * lfn(q * 83.0) - 0.42);\n#endif\n  }');
   };
   m.customProgramCacheKey = () => 'hml-life' + key;
   return m;

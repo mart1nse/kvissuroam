@@ -13,7 +13,7 @@
 // Nothing here is solid or known to the world: no wall, ledge or prop is added or moved, and where a car can reach
 // (under REACH) nothing stands out more than 4 cm of the painted front. tools/toome-parity.mjs holds that.
 import * as THREE from 'three';
-import { TOOME_PREVIEW, TLN_PREVIEW, FINE_FRONTS, HOUSE_SQUARES } from '../city.js';
+import { TOOME_PREVIEW, TLN_PREVIEW, HEL_PREVIEW, FINE_FRONTS, HOUSE_SQUARES } from '../city.js';
 import { layFronts } from './prn/frontfine.js';
 import { paintScale } from './paintscale.js';
 import { grainy } from './grain.js';
@@ -31,7 +31,7 @@ export function reliefFor(...at) {
 // (those squares' houses have eaves, gutters and rain pipes of their own, and sides painted by nobody: src/world/tartu/houses.js.
 // All of Tallinn's do; no place with painted fronts is near its lap, whose houses are the map's)
 const HOUSES_ON = new URLSearchParams(location.search).get('houses') !== '0';
-export const ownEaves = (x, z) => (TOOME_PREVIEW || TLN_PREVIEW) && HOUSES_ON && hasHouses(x, z);
+export const ownEaves = (x, z) => (TOOME_PREVIEW || TLN_PREVIEW || HEL_PREVIEW) && HOUSES_ON && hasHouses(x, z);
 
 const DARK = '26,20,34';
 function fade(P, x0, ya, x1, yb, a, up = false) {          // a shade strongest at its top (or its foot: up)

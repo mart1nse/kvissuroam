@@ -16,7 +16,7 @@ API = 'https://graph.mapillary.com'
 TOKEN = os.environ.get('MAPILLARY_TOKEN')
 FIELDS = ('id,computed_geometry,geometry,computed_compass_angle,compass_angle,camera_type,camera_parameters,'
           'computed_rotation,captured_at,sequence,thumb_256_url,width,height')
-CRS = 3067 if os.environ.get('CITY') == 'hameenlinna' else 3301          # (Finland's grid, Estonia's)
+CRS = 3067 if os.environ.get('CITY') in ('hameenlinna', 'helsinki') else 3301          # (Finland's grid, Estonia's)
 TO_LL = Transformer.from_crs(CRS, 4326, always_xy=True)
 TO_EST = Transformer.from_crs(4326, CRS, always_xy=True)
 

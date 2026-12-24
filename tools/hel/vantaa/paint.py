@@ -146,11 +146,17 @@ def main():
     grass = grass + (col(160, 158, 80) * (tuft * 0.5 + 0.5)[..., None] - grass) * (step(0.4, 0.9, thin + 0.25 * b) * 0.4)[..., None]
     verge = (1 - step(0.05, 0.5, past_ + 0.35 * b + 0.3 * a + 0.2 * c)) * 0.6
     wear = np.clip(np.maximum(verge, step(0.75, 1.15, thin + 0.3 * b) * 0.6), 0, 1)
+    # any tarmac's edge has the grass under it too, less and less over two metres: the ground's program draws its tufts over the edge
+    # in this picture's colours (EDGES in src/world/terrain.js), and the flight's pale tarmac there stood along the lines as teeth.
+    # And the course's own is one even grey, as a fifth of this picture shows through the tarmac the game paints
+    under = step(2.4, 0.5, blur(cv2.distanceTransform((hard > 0.5).astype('uint8'), cv2.DIST_L2, 5) * R, 0.4)) * (hard > 0.02)
+    wear = wear * (1 - 0.8 * under)
+    p += (col(112, 111, 106) * (1 + 0.04 * a + 0.03 * f)[..., None] - p) * step(0.8, -0.2, past_)[..., None]
     turf = grass + (earth - grass) * wear[..., None]
     turf = turf + (col(122, 100, 74) * (1 + 0.12 * c + 0.1 * f)[..., None] - turf) * (ruts(b) * 0.9)[..., None]
     stone = (rng.random(SH, 'float32') < 0.014 * wear)
     turf[stone] = turf[stone] * 0.45 + col(214, 206, 184) * 0.55
-    soft = (1 - np.clip(hard, 0, 1)) * (1 - wood)
+    soft = np.maximum(1 - np.clip(hard, 0, 1), under) * (1 - wood)
     # gravel and rock: the flight's, its shadows lifted, warmer
     bright = y + (np.maximum(y, blur(y * lit, 3) / share * 0.86) - y) * dark
     tint = blur(p[..., 0] * lit, 3) / share, blur(p[..., 1] * lit, 3) / share, blur(p[..., 2] * lit, 3) / share

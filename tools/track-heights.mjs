@@ -43,7 +43,9 @@ for (const [city, laps] of Object.entries(LAPS)) {
   await p.waitForFunction(() => window.__game?.world?.heightAt, null, { timeout: 600000, polling: 500 });
   for (const [id, pts] of Object.entries(laps)) {
     const pos = along(pts);
-    // the map's squares where they are loaded, else its coarse ground (the same ground under a lap to well under a metre)
+    // the map's squares where they are loaded, else its coarse ground (the same ground under a lap to well under a metre;
+    // not in Helsinki, whose coarse ground still has the quarry's old rock where Vantaa's kart track is: its squares first)
+    if (city === 'helsinki') await p.evaluate(async (pos) => { for (let i = 0; i < pos.length; i += 4) await __game.world.loadAround(...pos[i], 60); }, pos);
     const h = await p.evaluate((pos) => pos.map(([x, z]) => __game.world.heightAt(x, z)), pos);
     const lo = Math.min(...h);
     out[`${city}:${id}`] = h.map((v) => Math.round((v - lo) * 10) / 10);

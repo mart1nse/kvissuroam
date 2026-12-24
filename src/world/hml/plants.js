@@ -17,7 +17,7 @@ import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { HML, RICH_LOOK } from '../../city.js';
 import RAILS from './ahvenisto-rails.json';
-import { trodden } from './bank.js';
+import { trodden, onTerrace } from './bank.js';
 import { weedSpots } from './weeds.js';
 import { copies } from '../packcopies.js';
 
@@ -186,12 +186,12 @@ export function* finPlants(group, world, { data, dist, heightAt, phone, mat }) {
         }
       }
       if (k < 0 || by === 3 || !grass(px, pz) || !grass(px + 0.7, pz) || !grass(px - 0.7, pz) || !grass(px, pz + 0.7) || !grass(px, pz - 0.7)) continue;
-      if (world.roofAt(px, pz) > heightAt(px, pz) + 0.5 || trodden(px, pz)) continue;
+      if (world.roofAt(px, pz) > heightAt(px, pz) + 0.5 || trodden(px, pz) || onTerrace(px, pz)) continue;
       lists[k].push(px, pz, hash(pz * 3.3, px * 1.7) * (0.35 + 0.65 * full) - 0.45 * (1 - full) + (by === 2 ? 0.25 : 0), hash(pz * 1.9, px * 0.6), MIXES.indexOf(MX));
     }
     if (jobs.late()) yield;
   }
-  for (const [x, z, h] of weedSpots(phone)) lists[WEED].push(x, z, h, hash(z * 1.9, x * 0.6), 5);
+  for (const [x, z, h] of weedSpots(phone)) if (!onTerrace(x, z)) lists[WEED].push(x, z, h, hash(z * 1.9, x * 0.6), 5);
   yield;
   const nv = new THREE.Vector3(), col = new THREE.Color();
   let total = 0;

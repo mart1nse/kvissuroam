@@ -15,6 +15,8 @@ const VALGA1 = [-8431.95, 14281.6, -0.737, -0.676], MUUSEUM = [-8475.55, 14246.4
 
 const APTEEK = [-8482.9, 14223.5, -0.8183, -0.5748], PAASTE = [-8569.99, 14198.92, 0.6032, -0.7976], MAST = [-8550.7, 14173.4, -0.7976, -0.6032];     // (the fire station along its yard; the pole at its corner)
 const LIPUD = [-8625.6, 14180.8, 0.7848, 0.6198], VALVE = [-8645.6, 14174.7, 0.663, -0.7486];                                   // (SAPA's flags and the shelter behind them, the guard's hut)
+const KOOL = [-8435, 13450, 0.9961, -0.0886], TOOKODA = [-8408.5, 13410.5, 0.9955, -0.0945];                                       // (the school along its front, its workshop)
+const VALJAK = [-8379.2, 13587.1, 0.1903, 0.9817], PARGI15 = [-8324.5, 13447.5, 0.653, 0.757];                                     // (the ball court along its length; the house at Pargi tn 15 along its street front)
 const MONUMENT = [-8427.07, 14243.49, -0.832, -0.555];
 
 export const MARKS = [
@@ -37,6 +39,13 @@ export const MARKS = [
   { file: 'viljandi', dir: 'rongu', ...about(-8475, 14207, -0.7976, -0.6032, 20), y: 28, near: 380 },
   { file: 'paaste', dir: 'rongu', ...about(-8565, 14180, -0.7976, -0.6032, 20), y: 28, near: 400 },
   { file: 'sapa', dir: 'rongu', ...about(-8625, 14185, -0.7976, -0.6032, 20), y: 28, near: 340 },
+  // the school on Hiugemäe (tools/rongu/blender/kool.py): its three wings, its hall with the substation behind, the workshop with the painted walls
+  { file: 'kool', dir: 'rongu', ...about(-8450, 13449, 0.9961, -0.0886, 20), y: 48, near: 380 },
+  { file: 'saal', dir: 'rongu', ...about(-8398, 13466, 0.9961, -0.0886, 20), y: 48, near: 360 },
+  { file: 'tookoda', dir: 'rongu', ...about(-8406, 13412, 0.9961, -0.0886, 20), y: 48, near: 320 },
+  { file: 'valjak', dir: 'rongu', ...about(...VALJAK, 20), y: 43.5, near: 300 },                                    // (the ball court by the sports field)
+  { file: 'staadion', dir: 'rongu', ...about(-8456, 13587, 0.1636, 0.9865, 62), y: 43, near: 420 },                  // (the running track, the goals, the sand court)
+  { file: 'pargi15', dir: 'rongu', ...about(...PARGI15, 20), y: 47, near: 300 },                                     // (tools/rongu/blender/pargi15.py)
   { file: 'park', dir: 'rongu', ...about(-8405, 14235, 1, 0, 20), y: 30, near: 340 },                                // (the junction's islands, boards, lamps' baskets and flags, the monument: tools/rongu/blender/park.py)
 ];
 
@@ -92,7 +101,8 @@ export function ronguWorld(world) {
   addHouseColours(world.walls, '-12_22', -8480, 13280, [
     [3820, -8167.9, 13729.3], [3823, -8180.3, 13720.5], [3834, -8148.6, 13737],                                                                                 // (Vahe tn 8, its barn and its shed)
     [3849, -8206.3, 13698.5], [3926, -8195.4, 13687.9], [4381, -8229, 13553.6], [4307, -8214.4, 13542.3], [4431, -8287.5, 13569.5],                // (Põllu tn 9 and its garage; the old timber house and barn at Pargi tn 7a; the substation)
-  ].map(([base, x, z]) => ({ base, x, z, wall: 0xd9c9aa, reach: 16, hide: true })));
+    [4655, -8434.1, 13455.1, 62], [4736, -8408.8, 13410.4], [4730, -8381.5, 13430.3, 8], [4688, -8324.9, 13447.5],                                                                      // (the school, its workshop, its substation; Pargi tn 15)
+  ].map(([base, x, z, reach = 16]) => ({ base, x, z, wall: 0xd9c9aa, reach, hide: true })));
   world.addClearing({ x0: -9400, z0: 13530, x1: -9255, z1: 13720, test: (x, z) => SILOS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 2.5) });       // (the laser flight took some silos' tops for trees)
   const prev = world.signSkip;                             // (the Coop's own front, the museum's, the bakery's, its shop's and Terminal's: not the map's signs and shop kit as well)
   const baker = (x, z) => { const [a, b, tx, tz] = PAGAR, s = (x - a) * tx + (z - b) * tz, r = (z - b) * tx - (x - a) * tz; return s > -18 && s < 42 && r > -58 && r < 6; };
@@ -119,6 +129,9 @@ export function ronguWorld(world) {
     box([-8587.75, 14150.45, 0.67, -0.742], 0.55, 1.85, -0.17, 0.17), ...[-4.05, 0, 4.05].map((s) => box(LIPUD, s - 0.08, s + 0.08, -0.08, 0.08)), ...[-4.2, -0.7, 2.8].flatMap((s) => [3.1, 5.3].map((r) => box(LIPUD, s - 0.06, s + 0.06, r - 0.06, r + 0.06))),
     box(VALVE, 0, 4.6, -4.4, 0), box(VALVE, 6, 6.4, 0.8, 1.2), box(VALVE, 5.2, 5.5, 0.6, 0.9), box(VALVE, 7.55, 7.65, -3.1, -0.4),                                                     // (SAPA's sign, flags, shelter, the hut with its boom)
     box([-8637.4, 14185.3, 0.7219, 0.6919], 0, 10.16, -5.08, 0), box([-8634, 14200, 0.03, 1], 0, 11.43, -13.97, 0), box([-8645.6, 14199.4, 0.03, 1], 0, 11.43, -8.89, 0),                 // (its pallets)
+    box(KOOL, -48.7, -38.5, 15, 23.85), box(KOOL, -39.6, -31.5, -19.7, -18.2), box(KOOL, -37.8, -34.6, -21.1, -19.6), box(KOOL, 15.6, 16.9, 20, 24.3), box(KOOL, 19.6, 21.4, 28.6, 31.4),            // (its stairs, the ramp and the steel stair, the hall's two porches)
+    box([-8483.8, 13495.4, 0.9961, -0.0886], -2.6, 2.6, -1.2, 1.15), box(KOOL, 1.3, 2.3, -34.5, -33.5), box(KOOL, -58.2, -57, 22.8, 23.9),                                          // (the bicycles' shelter, the stones on the lawns)
+    ...[-1, 1].flatMap((q) => [box(VALJAK, -15.9, 15.9, q * 7.7 - 0.08, q * 7.7 + 0.08), box(VALJAK, q * 15.8 - 0.1, q * 15.8 + 0.1, -7.7, 7.7), ...[-8, 8].map((s) => box(VALJAK, s - 0.08, s + 0.08, q * 10 - 0.08, q * 10 + 0.08))]), box(PARGI15, -9.05, -3.65, 13.24, 13.36),      // (the court's boards and masts; a garden gate)
     ...SILOS.flatMap(round), box([-9343.1, 13549.9, 0.264, 0.9645], -7.4, 7.4, -6.2, 6.2), box([-9296.6, 13684.6, 0.264, 0.9645], -5.4, 5.4, -6.2, 6.2),               // (KEVILI's shed and hut)
   ]);
 }

@@ -1,0 +1,12 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 191068,
+ "hash": "9e25fce217ca",
+ "triangles": {
+  "saal0": 1860,
+  "saal1": 3062,
+  "saal2": 2364,
+  "alajaam": 420
+ }
+}

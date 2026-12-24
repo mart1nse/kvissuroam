@@ -1,0 +1,10 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 206188,
+ "hash": "9db470d8a939",
+ "triangles": {
+  "valjak": 6936,
+  "varav": 510
+ }
+}

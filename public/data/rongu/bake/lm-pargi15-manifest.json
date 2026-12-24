@@ -1,0 +1,10 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 360340,
+ "hash": "8532db9bd9aa",
+ "triangles": {
+  "pargi15": 8572,
+  "aed15": 4852
+ }
+}

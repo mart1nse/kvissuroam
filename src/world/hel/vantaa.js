@@ -61,7 +61,7 @@ function exactEdge(world) {
   const join = { 1: new Uint8Array(N), '-1': new Uint8Array(N) }, rings = Object.entries(GROUND.paved).filter(([k]) => k !== 'circuit').map(([, r]) => r[0]);
   for (const side of [1, -1]) for (let i = 0; i < N; i++) for (const d of [0.8, 1.8, 3]) { const [x, z] = border(i, side, d); if (rings.some((r) => inRing(r, x, z))) join[side][i] = 1; }
   // (trackEdge's side 1 is the right one, its normals point right)
-  const edge = trackEdge({ P, HW: Float32Array.from(HW, (w) => w + 1.75), NORM: P.map((p, i) => [-NX[i], -NZ[i]]) }, (s, side) => tarmacEdge(s, -side), Array.from({ length: N * 2 }, (_, k) => k / 2), kerbRuns(), { edge: 0, out: 3.6, keep: (i, side) => join[-side][((i % N) + N) % N] === 1 });
+  const edge = trackEdge({ P, HW: Float32Array.from(HW, (w) => w + 0.35), NORM: P.map((p, i) => [-NX[i], -NZ[i]]) }, (s, side) => tarmacEdge(s, -side), Array.from({ length: N * 2 }, (_, k) => k / 2), kerbRuns(), { edge: 0, out: 3.6, keep: (i, side) => join[-side][((i % N) + N) % N] === 1 });
   const mapAt = world.surfaceAt;
   world.surfaceAt = function (x, z, y) {
     const s = mapAt.call(this, x, z, y);
@@ -79,6 +79,17 @@ function* bays(a, b, step) {
   const n = Math.max(1, Math.round(l / step)), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
   if ((-uz) * (CENTRE[0] - mx) + ux * (CENTRE[1] - mz) < 0) { ux = -ux; uz = -uz; [a, b] = [b, a]; }
   for (let k = 0; k < n; k++) { const t = (k + 0.5) * l / n; yield [a[0] + ux * t, a[1] + uz * t, Math.atan2(-uz, ux)]; }
+}
+// a bent line's points again, `step` apart along it: one piece from each to the next
+function even(line, step) {
+  const out = [line[0]];
+  let need = step;
+  for (let k = 0; k + 1 < line.length; k++) {
+    const [x, z] = line[k], dx = line[k + 1][0] - x, dz = line[k + 1][1] - z, l = Math.sqrt(dx * dx + dz * dz);
+    for (; need <= l; need += step) out.push([x + dx * need / l, z + dz * need / l]);
+    need -= l;
+  }
+  return out;
 }
 const wall = (a, b, hz, tall) => ({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) / 2, hz, tall });
 function solids() {
@@ -141,7 +152,7 @@ export function createVantaa(scene, world, { shadows = true, phone = false } = {
       yield* sheets(group, tyres, { phone });
       yield* fence(group, h, { phone, shadows });
       const L = listsOf();
-      THINGS.barrier.slice(1).forEach((b, k) => { for (const [x, z, yaw] of bays(THINGS.barrier[k], b, 1.72)) L.put((L.n = (L.n || 0) + 1) % 2 ? 'blockred' : 'blockwhite', x, z, yaw); });
+      even(THINGS.barrier, 1.72).forEach((b, k, pts) => { if (k) for (const [x, z, yaw] of bays(pts[k - 1], b, 1.72)) L.put(k % 2 ? 'blockred' : 'blockwhite', x, z, yaw); });
       for (const { at: [x, z], yaw } of THINGS.huts) L.put('hut', x, z, yaw);
       yield* set(M, L, { within: 420, d: 70, far: (n) => `${n}far` });
       const S = listsOf();

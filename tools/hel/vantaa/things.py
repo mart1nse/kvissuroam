@@ -75,6 +75,20 @@ def thinned(P, tol=0.05):
     return P[sorted(keep)]
 
 
+def clear(P, least):
+    """the line (game metres) with every point at least that far past the lap's borders: what stands right on one stops a car there"""
+    V = json.load(open(f'{ROOT}/src/race/vantaa.json'))
+    L, R, P = np.array(V['L'], float), np.array(V['R'], float), np.array(P, float)
+    for E, side in ((L, 1), (R, -1)):
+        out = (L - R) * side / np.hypot(*(L - R).T)[:, None]
+        for _ in range(3):
+            i = np.hypot(P[:, None, 0] - E[None, :, 0], P[:, None, 1] - E[None, :, 1]).argmin(1)
+            d = ((P - E[i]) * out[i]).sum(1)
+            near = np.hypot(*(P - E[i]).T) < 3
+            P += out[i] * np.where(near, np.maximum(0, least - d), 0)[:, None]
+    return [[round(float(x), 2), round(float(z), 2)] for x, z in P]
+
+
 def outlines():
     """ground.json in the game's metres: each piece of tarmac [outer, hole...], the gravel, and the site's own outline"""
     G = json.load(open(f'{HERE}/ground.json'))
@@ -99,7 +113,7 @@ def main():
     out = {
         'walls': [{'name': w['name'], 'tyres': w['tyres'], 'pts': xz(thinned(P))} for w, P in walls],
         'screens': [xz(thinned(P)) for _, P in screens],
-        'barrier': xz(thinned(spaced(d['barrier'], 0.5))),
+        'barrier': thinned(np.array(clear(xz(spaced(d['barrier'], 0.5)), 0.7)), 0.03).tolist(),
         'kerbs': d['kerbs'], 'pavers': d['pavers'], 'loose': d['loose'],
         'huts': [{'at': xz(h['at'])[0], 'yaw': turn(h['yaw']), 'no': h['no'], **({'ring': [*xz(h['ring'][:2])[0], h['ring'][2], turn(h['ring'][3]), turn(h['ring'][4])]} if h['ring'] else {})} for h in d['huts']],
         'masts': [[*xz(m[:2])[0], m[2]] for m in d['masts']],

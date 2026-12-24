@@ -7,3 +7,6 @@ export { VANTAA_LAP } from '../race/vantaalap.js';
 export { kartLock } from '../race/vantaalock.js';
 export { VANTAA_BENDS, VANTAA_RX } from '../race/vantaarules.js';
 export { createRxLap } from '../race/rxlap.js';
+// (its woods' floor and the grass round it: src/world/trackwoods.js, `python3 tools/race/track-woods.py vantaa`)
+import { VANTAA_LAP as VK } from '../race/vantaalap.js';
+export const VANTAA_FLOOR = { name: 'vantaa', laps: [VK.pts], openNear: 30 };

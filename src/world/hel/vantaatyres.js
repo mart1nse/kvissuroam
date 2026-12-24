@@ -18,7 +18,7 @@ import { border, find } from './vantaatrack.js';
 import THINGS from './vantaathings.json';
 
 const GAP = 0.62, HIGH = 5, TYRE = 0.2, RUN = 40;       // m from stack to stack; tyres in the model; a tyre's height; stacks a stretch
-const BODY = { r: 0.31, h: TYRE, mass: 260, bounce: 0.12, slide: 9, most: 0.45, hold: 4, give: 0.14, rock: 0.6, fly: 7, pop: 9 };
+const BODY = { r: 0.31, h: TYRE, mass: 260, bounce: 0.12, slide: 9, most: 0.45, hold: 4, give: 0.24, rock: 0.6, fly: 7, pop: 9 };
 const LORRY = { r: 0.5, h: 0.28, mass: 85, bounce: 0.12, slide: 9, most: 2.2, side: 0.4, rock: 0.45, take: 0.7 };
 const LOOSE = 24;                                        // tyres in the air or lying about that are drawn
 

@@ -4297,6 +4297,7 @@ function openGarage() {
   // lights, the car keeps its speed instead: the race's clock is the server's, and a stop is no gain then.
   lapMove = 'garage';
   race?.cancel('LAP CANCELLED · GARAGE', false, 'jump');
+  if (rx?.running) rx.cancel('LAP CANCELLED · GARAGE');     // (the second track's lap the same: the rallycross, SUPERMOTO, Tapa, Vantaa)
   if (stage?.phase === 'run') stage.cancel('STAGE CANCELLED · GARAGE');
   if (!drag?.garage()) drag?.cancel('DRAG RUN CANCELLED');   // (waiting on the drag line: the lane is kept, src/race/drag.js garage)
   fixBonnet(car);                               // (the garage puts a fresh bonnet on: Martin 27 Nov)

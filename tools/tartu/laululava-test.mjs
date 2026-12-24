@@ -1,9 +1,9 @@
-// Tartu's song festival grounds from Blender (src/world/tartu/laululava.js, behind ?city=tartu&fin=1). On a dev server, a minute:
+// Tartu's song festival grounds from Blender (src/world/tartu/laululava.js). On a dev server, a minute:
 //   node tools/tartu/laululava-test.mjs [port=5198]
 // - a car climbs the singers' steps on both sides to the terrace under the arch and round the stand there, and the middle wall stops it;
 // - it goes under the ring bridge between its columns and stands on the deck above; the closed part, the parapets and the houses stop it;
 // - it climbs the benches and the middle way to the back wall; it comes down on the arch and stands on it;
-// - the wheels stand on what is drawn; no tree stands in it; a plain page has the place as it was.
+// - the wheels stand on what is drawn; no tree stands in it; a page with ?blender=0 has the place as it was.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -18,7 +18,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tartu&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: 226, z: 2008, yaw: 0.9 }); return __game.world.loadAround(226, 2008, 300); });
-  if (q) await p.waitForFunction(() => __game.laululava()?.info().there, null, { timeout: 60000 });
+  if (!q) await p.waitForFunction(() => __game.laululava()?.info().there, null, { timeout: 60000 });
   await p.waitForTimeout(1500);
   return p;
 };
@@ -70,7 +70,7 @@ const drives = (p) => p.evaluate((P) => {
     n, off, trees,
   };
 }, P);
-const [p, q] = await Promise.all([open('&fin=1'), open('')]);
+const [p, q] = await Promise.all([open(''), open('&blender=0')]);
 say(await q.evaluate(() => !__game.laululava()), 'a plain page has the place as before');
 const r = await drives(p), J = JSON.stringify;
 for (const o of r.steps) say(Math.abs(o.y - P.steps.terrace) < 0.5 && o.left < 1.5, `up the singers' steps to the terrace ${J(o)}`);

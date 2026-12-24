@@ -6,9 +6,11 @@ import * as THREE from 'three';
 import { clearFill } from '../world/impostor.js';
 import { CUT } from './skin.js';
 import { SUN } from './light.js';
+import { NEW_RAYS } from '../city.js';
+import { GAPS, gapsReady } from '../rays/gaps.js';
 
 export const SIDES = 8;
-const LOW = -0.35, HIGH = 1.40;               // the sheet's foot and top over the ground, in the tree's heights
+export const LOW = -0.35, HIGH = 1.40;        // the sheet's foot and top over the ground, in the tree's heights
 const cell = (k) => [(k % 4) / 4, (k >> 2) / 2];
 
 export function shadeGeometry(half) {
@@ -82,9 +84,17 @@ export function shadeMaker(renderer, px) {
 
 // In the sun's shadow pass: which of the eight sides rides in the copy's own matrix (the figure under its first column, 0 in any other
 // matrix: src/world/scenery.js puts it there). One program for all kinds.
+// (and where the rays come through the crowns, NEW_RAYS: the gaps all crowns on one line of the sun have in common, src/rays/gaps.js, so the patch of
+// sun a ray ends on is there in the sun's own shadow too)
 export function shadeDepth(texture) {
   const mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: texture, alphaTest: 0.42, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
+    if (NEW_RAYS) {
+      gapsReady();
+      Object.assign(sh.uniforms, { tGaps: GAPS.tex, uGapU: GAPS.u, uGapV: GAPS.v });
+      sh.vertexShader = `uniform vec4 uGapU, uGapV; varying vec2 vGap;\n${sh.vertexShader}`;
+      sh.fragmentShader = `uniform sampler2D tGaps; varying vec2 vGap;\n${sh.fragmentShader}`;
+    }
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_INSTANCING
         { float k = floor(instanceMatrix[0].w + 0.5); vMapUv += vec2(mod(k, 4.0) * 0.25, floor(k * 0.25) * 0.5); }
@@ -92,10 +102,11 @@ export function shadeDepth(texture) {
       .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         mvPosition = vec4((instanceMatrix * mvPosition).xyz, 1.0);
-      #endif
+      #endif${NEW_RAYS ? `
+      { vec4 gp = modelMatrix * mvPosition; vGap = vec2(dot(uGapU, gp), dot(uGapV, gp)); }` : ''}
       mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a = texture2D(map, vMapUv).r;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', NEW_RAYS ? 'diffuseColor.a = texture2D(tGaps, vGap).r < 0.5 ? 0.0 : texture2D(map, vMapUv).r;' : 'diffuseColor.a = texture2D(map, vMapUv).r;');
   };
-  mat.customProgramCacheKey = () => 'leaftree-shade';
+  mat.customProgramCacheKey = () => (NEW_RAYS ? 'leaftree-shade-gaps' : 'leaftree-shade');
   return mat;
 }

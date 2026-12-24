@@ -14,3 +14,19 @@
 558 10113 classic 3 cfc6a8 t=e9e5dc g=8b8782
 [2_16]
 600 10091 classic 3 f0d878 t=f4f1e9 g=8b8782
+# Round the Helsinki Thunder lap, off street photographs of 2023 to 2026 and the air photo of 2026 (its nearest houses are blender/thunder_*.py's)
+[2_14]
+784 8633 redbrick 6 a85a46 t=5a4a46 g=8f4c3c
+985 8351 redbrick 6 b06a4e t=e8e2d8 r=c4765a g=9a5844
+1077 8307 office 6 a9664f t=c9c6c0 g=8a5342
+[3_13]
+1589 8033 redbrick 1 d3b98a t=efe6d2 r=6f6a70 g=a89478
+1600 8014 redbrick 1 d3b98a t=efe6d2 r=6f6a70 g=a89478
+1641 8039 classic 2 e6c98c t=f4eedc r=d8cfbd g=b9a27c
+1652 8070 classic 2 e0bf86 t=f4eedc r=5f5a62 g=a99474
+1393 7768 redbrick 6 a65440 t=efece6 r=e9e8e6 g=7f4034
+1583 7767 redbrick 3 b0644a t=e9dfcc r=cf7a50 g=8a4c3a
+1560 7740 redbrick 3 a85c48 t=e6ded0 r=6f737b g=8a4c3a
+1640 7740 hall - a65f4c r=c9c5c2
+[3_14]
+1380 8203 hall - 5b463f r=77706c

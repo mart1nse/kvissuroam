@@ -262,10 +262,23 @@ def thinned(L, plan, tall):
     return L[sorted(keep)]
 
 
+_streets = []
+
+
+def in_street(P):
+    """Which places lie on a street's or a road's own tarmac: a gate that stood shut, a lorry's side, the works on a road that day."""
+    if not _streets:
+        A = np.array([(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m, r['w'] / 2 - 0.2) for r in frame.vectors()['roads'] if r['type'] not in ('Rada', 'Kergliiklustee', 'Muu tee')
+                      for a, b in zip(r['pts'], r['pts'][1:]) for m in [max(1, int(math.dist(a[:2], b[:2])))] for k in range(m)])
+        _streets.extend((cKDTree(A[:, :2]), A[:, 2]))
+    d, i = _streets[0].query(P)
+    return d < _streets[1][i]
+
+
 def kept(q):
     """The runs of a Tartu line that are the town's: a metre and a half clear of what a hand-made place built (its own fences among
-    it) and 50 m of a timed lap (tools/tartu/handmade.py). A stretch under three metres is none."""
-    ok = ~(handmade.near(q[:, :2], 1.5) | handmade.laps(q[:, :2], 50))
+    it), 50 m of a timed lap (tools/tartu/handmade.py) and off the streets. A stretch under three metres is none."""
+    ok = ~(handmade.near(q[:, :2], 1.5) | handmade.laps(q[:, :2], 50) | in_street(q[:, :2]))
     a = np.flatnonzero(np.diff(np.r_[0, ok.astype(int), 0]))
     return [q[i:j] for i, j in a.reshape(-1, 2) if j - i > 6]
 

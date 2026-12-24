@@ -165,6 +165,18 @@ async function picture() {
   return t;
 }
 
+// (the slab of a side nearest a station that has no board yet, within 12 m)
+function slabAt(W, side, st, taken) {
+  let best = null, far = 6;
+  for (let i = 0; i < W.length; i++) {
+    const s = W[i];
+    if (s.side !== side || s.end || taken.has(s)) continue;
+    const d = Math.abs(((s.st - st + N * 1.5) % N) - N / 2);
+    if (d < far) { far = d; best = s; }
+  }
+  return best;
+}
+
 export function createThunder(scene, world, { shadows = true, phone = false } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'helsinki thunder';
@@ -197,19 +209,21 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     // (a board on the wall lies on the slab nearest its place, one a slab; one on the fence behind follows the wall's way)
     const taken = new Set();
     for (const [model, side, st] of BOARDS) {
+      if (jobs.late()) yield;
       if (model[0] !== 'w') { const [x, z, ax, az] = edgeAt(side, st, wallOut(side, st)); laid(model, x, z, facing(ax, az), 1.2, undefined, 1, 0); continue; }
-      let best = null, far = 6;
-      for (const s of W) if (s.side === side && !s.end && !taken.has(s)) { const d = Math.abs(((s.st - st + N * 1.5) % N) - N / 2); if (d < far) { far = d; best = s; } }
+      const best = slabAt(W, side, st, taken);
       if (best) { taken.add(best); laid(model, best.x, best.z, best.yaw, 1.2 * best.k, undefined, [Math.min(1, best.k), 1, 1], 0); }
     }
-    for (const q of THINGS) { const [m, x, z, yaw] = placed(q); put(m, x, h(x, z) - 0.03, z, yaw); }
+    for (const q of THINGS) { const [m, x, z, yaw] = placed(q); put(m, x, h(x, z) - 0.03, z, yaw); if (jobs.late()) yield; }
     yield;
     for (const [side, st, n, back] of STANDS) {
+      if (jobs.late()) yield;
       const [x, z, ax, az] = edgeAt(side, st, back + wallOut(side, st)), yaw = facing(ax, az), c = Math.cos(yaw), s = -Math.sin(yaw);
       let y = Infinity;
       for (const u of [-n * WIDE / 2, 0, n * WIDE / 2]) for (const v of [0.8, 5, 9]) y = Math.min(y, h(x + c * u + ax * v, z + s * u + az * v));
       for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * WIDE; for (const k of ['stand', 'standfar', 'standunder']) put(k, x + c * u, y, z + s * u, yaw); }
     }
+    yield;
     for (const [name, st, sl, sr] of BRIDGES) {
       const b = bridgeOf(st), y = Math.max(h(b.x, b.z), h(b.l[0], b.l[1]), h(b.r[0], b.r[1])) - 0.02, n = Math.max(1, Math.round((b.w - 2.4) / 4)), k = (b.w - 2.4) / (n * 4), c = Math.cos(b.yaw), s = -Math.sin(b.yaw);
       for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 4 * k; put('deck', b.x + c * u, y, b.z + s * u, b.yaw, undefined, [k, 1, 1]); put('deckin', b.x + c * u, y, b.z + s * u, b.yaw, undefined, [k, 1, 1]); }
@@ -221,6 +235,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
         put('stairs', q[0] + ox, y, q[1] + oz, b.yaw - on * Math.PI / 2);
       }
     }
+    yield;
     for (const [side, a, b, back] of MARQUEES) {
       const p = edgeAt(side, a, back), q = edgeAt(side, b, back), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.sqrt(dx * dx + dz * dz), n = Math.round(l / 5), yaw = facing(p[2] + q[2], p[3] + q[3]), c = Math.cos(yaw), s = -Math.sin(yaw), mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
       let y = Infinity;
@@ -248,7 +263,10 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
     const told = (name) => M[name] || (console.warn(`thunder: no model ${name}`), null);
     for (const K of KINDS) {
-      const far = cells(lists.get(K.far) || [], K.cut), fine = K.fine.map((n) => [n, cells(lists.get(n) || [], K.cut)]), near = K.near * f;
+      yield;
+      const far = cells(lists.get(K.far) || [], K.cut), fine = [], near = K.near * f;
+      for (const n of K.fine) { yield; fine.push([n, cells(lists.get(n) || [], K.cut)]); }
+      yield;
       for (const [k, l] of far) {
         const F = bakedCopies(told(K.far), l, { shadows, within: K.reach, beyond: near, name: `thunder ${K.far}` });
         for (const m of F) m.userData.casts = true;
@@ -263,12 +281,16 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     for (const [name, l] of lists) {
       if (!SEEN[name] || !told(name)) continue;
       const [within, cut] = SEEN[name];
-      for (const c of cells(l, cut).values()) for (const m of bakedCopies(M[name], c, { shadows: shadows && !PLAIN.has(name), within: within > 400 ? within : within * f, name: `thunder ${name}` })) group.add(m);
+      for (const c of cells(l, cut).values()) {
+        for (const m of bakedCopies(M[name], c, { shadows: shadows && !PLAIN.has(name), within: within > 400 ? within : within * f, name: `thunder ${name}` })) group.add(m);
+        if (jobs.late()) yield;
+      }
       lists.delete(name);
       if (jobs.late()) yield;
     }
     // (the rest stands a few times at most: boards, tents, lorries, towers. One piece a part for each 120 m, the boards on the wall apart)
     for (const [flat, within] of [[true, 260 * (phone ? 0.7 : 1)], [false, 600]]) {
+      yield;
       const all = [];
       for (const [name, l] of lists) if ((name[0] === 'w') === flat && told(name)) for (const [x, y, z, yaw, , k] of l) all.push([x, y, z, M[name], yaw, k]);
       for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) group.add(m);

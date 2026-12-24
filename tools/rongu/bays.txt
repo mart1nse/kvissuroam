@@ -1,0 +1,7 @@
+# SAPA's car park on Viljandi mnt, read off the air photo: ax az bx bz lines length turn (tools/attach/zebras.py)
+-8606.2 14135.5 -8575.3 14159.8 17 5.2 90       # along the lawn with the sign
+-8618.7 14130.8 -8641.6 14158.7 16 5 -90        # under the trees
+-8612.7 14143.8 -8629.7 14164.7 12 4.9 -90
+-8604.2 14151.0 -8620.8 14172.3 12 4.9 -90
+-8597.9 14157.1 -8584.4 14167.7 8 5 90
+-8614.2 14179.7 -8603.4 14187.7 4 22 -90        # the lorries' lanes

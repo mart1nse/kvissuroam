@@ -2017,8 +2017,8 @@ piece of it asks that. What is merged here everybody drives in now.
   - Kerbs, islands, lanes and pavement strips along the lap (`src/race/kerblook.js`): the same lines, drawn as metre stones with
     joints, pavers, setts and tarmac from the shared tiling pictures (`src/world/tiles.js`), each kerb one indexed skin. The pictures
     are waited for under the loading bar (`kerbPictures`); without them the flat colours stay. Never a kerb's height or line here.
-    GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) was drawn on the road's side of its line while the car felt it on
-    the pavement's; the plain page still draws it so.
+    GOTCHA: a strip laid by `buildKerb` (`src/race/trackside.js`) is felt on the pavement's side of its line; until 24 Dec 2026 the
+    old look (`?blender=0`, weak computers) drew it on the road's.
   - Painted fronts within some metres of the camera have their plaster's, boards' or bricks' grain too
     (Pärnu's `src/world/prn/wallgrain.js`, one program for all fronts).
   - All other pieces built with `Parts` (`forge.py`, `src/world/forge.js`; `?forge=0` without): `tools/tartu/forge-dump.mjs` writes

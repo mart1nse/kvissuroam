@@ -51,7 +51,9 @@ export const BOARDS = [
   ['wwarst', -1, 1336], ['wd2', 1, 1340], ['wd2', 1, 1342], ['werics', 1, 1386], ['wsmall', -1, 1400], ['wsmall', -1, 1402], ['wsmall', -1, 1404], ['wwarst', 1, 1412], ['wwarst', 1, 1415], ['hwarst', 1, 1452], ['wwarst', 1, 1460], ['wd2', 1, 1464], ['wd2', 1, 1466], ['wd2', 1, 1468], ['herics', 1, 1476],
   ['wwarst', 1, 1510], ['wwarst', 1, 1513], ['werics', 1, 1520], ['wd2', 1, 8], ['wd2', 1, 10], ['wd2', 1, 12], ['wwarst', 1, 30], ['werics', 1, 52],
 ];
-// ---- bands of cloth hung on the city's own footbridge (its south-west side: read by who comes back from the hairpin), [model, x, z, yaw, y over the ground]
+// ---- cloths hung on the railing of the city's own footbridge over stations 112 to 117 (its south-west side: read by who comes back from the hairpin),
+// [model, x, z, yaw, the height it is put at: the measured deck less 0.3 m, less where the cloth begins on the race's own bridges (5.15 m)]
+export const CLOTHS = [['bd2', 946.2, 8579.93, 2.433, 2.92], ['berics', 940.17, 8574.76, 2.434, 3.1], ['bd2', 934.13, 8569.59, 2.434, 3.36], ['berics', 928.09, 8564.42, 2.433, 3.46]];
 // ---- the race's own footbridges, [name's model, station, the stairs' way on the left and on the right (1 with the wall's own way, -1 against)]
 export const BRIDGES = [['bwarst', 658, 1, 1], ['berics', 1462, 1, 1], ['bwarst', 1289, -1, 1], ['bd2', 445, 1, 1]];
 // ---- stands, [side, station of its middle, bays, m behind the wall]

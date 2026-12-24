@@ -17,7 +17,7 @@ import THUNDER from '../../race/thunder.json';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
-import { ACROSS, ARROWS, BOARDS, BRIDGES, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, RED, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
+import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, RED, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
@@ -40,6 +40,7 @@ function bridgeOf(st) {
 // before the map's squares load (src/world/hel/world.js): nothing of the map's grows or stands on the course, the walls and what
 // stands behind them are solid
 export function thunderWorld(world) {
+  world.noSteps = (x, z) => !clearOfThunder(x, z, 1.1);                     // (no house's front steps down onto the wall or the course: houseparts.js)
   world.addClearing({ bushes: true, test: (x, z) => {
     if (x < X0 - 5 || x > X1 + 5 || z < Z0 - 5 || z > Z1 + 5) return false;
     if (find(x, z).out < 1.9) return true;
@@ -226,6 +227,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
       for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * WIDE; for (const k of ['stand', 'standfar', 'standunder']) put(k, x + c * u, y, z + s * u, yaw); }
     }
     yield;
+    for (const [name, x, z, yaw, y] of CLOTHS) put(name, x, y, z, yaw);
     for (const [name, st, sl, sr] of BRIDGES) {
       const b = bridgeOf(st), y = Math.max(h(b.x, b.z), h(b.l[0], b.l[1]), h(b.r[0], b.r[1])) - 0.02, n = Math.max(1, Math.round((b.w - 2.4) / 4)), k = (b.w - 2.4) / (n * 4), c = Math.cos(b.yaw), s = -Math.sin(b.yaw);
       for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 4 * k; put('deck', b.x + c * u, y, b.z + s * u, b.yaw, undefined, [k, 1, 1]); put('deckin', b.x + c * u, y, b.z + s * u, b.yaw, undefined, [k, 1, 1]); }

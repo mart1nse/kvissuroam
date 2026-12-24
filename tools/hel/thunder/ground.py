@@ -9,7 +9,9 @@ squares the course lies in:
    own ground over FADE metres more;
  - the surface grid is tarmac from edge to edge (and to the walls' foot);
  - the building-site hall that stands on the course today (HALL) goes, walls, roof and obstacle;
- - thunder-shape.json gets each station's height and tilt as the game reads them afterwards.
+ - thunder-shape.json gets each station's height and tilt as the game reads them afterwards;
+ - Itäväylä's bridge over the course (`spans`, in vectors.json): its two roads reach back to where the ground is as high as they are, and the wide
+   ramp beside them, newer than the 2008 laser flight the city's bridges are read from, stands at the terrain model of 2021's 12 to 13 m, not on the road.
 Run after a bake of these squares, before the city's houses and walks are laid on them. A second run changes nothing that matters (the course is
 fitted to the terrain model, not to the squares).
 
@@ -99,6 +101,53 @@ def surface(M, u, w, c, x, z, reach):
     return y, np.where(ok, out, np.inf)
 
 
+# Itäväylä over the course: [x, z] along each road's middle and half its width there. The ramp takes the place of three pieces the laser of 2008 knew
+# nothing of (a 15 m stretch of the ramp, its footway, a stair that came down in the middle of the course)
+RIGHT = 1                               # (a railing's side: to the right along the road's own points)
+WEST = {'Itäväylä 1': ([1804.38, 8012.66], [1790.2, 8008.9]), 'Itäväylä 2': ([1801.35, 8024.75], [1784.6, 8020.3])}
+RAMP = [(1784.6, 8026.6, 8.2), (1799.0, 8031.0, 8.2), (1814.0, 8035.0, 8.2), (1832.0, 8039.6, 8.0), (1856.0, 8046.0, 6.4), (1880.0, 8052.2, 4.6), (1898.0, 8056.6, 3.4)]
+
+
+def spans(dem):
+    f = f'{HEL}/vectors.json'
+    v = json.load(open(f))
+    decks, done = [], 0
+    A, B = np.meshgrid((-1.5, 0, 1.5), (-1.5, 0, 1.5))
+    level = lambda x, z: round(float(np.median(dem(x + A.ravel(), z + B.ravel()))), 2)
+    for d in v['decks']:
+        p = d['pts']
+        if d.get('n') == 'silta' and all(1780 < q[0] < 1900 and 8000 < q[1] < 8058 for q in p):
+            continue
+        for end, back in WEST.values():
+            for at in (0, -1):
+                if abs(p[at][0] - end[0]) + abs(p[at][1] - end[1]) < 0.1:
+                    y = level(*back)
+                    p.insert(0 if at == 0 else len(p), [*back, y, y])
+                    for k in ('rs', 'ws'):
+                        if k in d:
+                            d[k].insert(0 if at == 0 else len(d[k]), d[k][at])
+                    done += 1
+        if d.get('n') == 'Itäväylä' and p[0][0] < 1800 and p[0][1] > 8015:      # (no railing between it and the ramp beside it)
+            d['rs'] = [r if q[0] > 1893 else r & ~RIGHT for r, q in zip(d['rs'], p)]
+        decks.append(d)
+    if done:
+        ys = [level(x, z) if x < 1850 else None for x, z, _ in RAMP]
+        last = [i for i, y in enumerate(ys) if y is not None][-1]
+        far = 13.9                                      # (Itäväylä's own height where the ramp joins it)
+        for i in range(last + 1, len(ys)):
+            t = (RAMP[i][0] - RAMP[last][0]) / (RAMP[-1][0] - RAMP[last][0])
+            ys[i] = round(ys[last] + (far - ys[last]) * t, 2)
+        decks.append({'k': 1, 'hw': 8.2, 'pts': [[x, z, y, y] for (x, z, _), y in zip(RAMP, ys)], 'rs': [RIGHT] * len(RAMP), 'n': 'Itäväylän ramppi',
+                      'ws': [w for _, _, w in RAMP], 'b': 'girder', 'land': 1})
+        for r in v['roads']:                              # (the ramp's own road is on it, not on the ground under it)
+            q = r['pts']
+            if not r.get('e') and abs(q[0][0] - 1814) < 1.5 and abs(q[0][1] - 8035) < 1.5 and abs(q[-1][0] - 1898) < 1.5:
+                r['e'] = 1
+        v['decks'] = decks
+        json.dump(v, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
+        print('Itäväylä: ', done, 'ends moved back, the ramp at', ys)
+
+
 def main():
     g = np.load(sys.argv[1])
     D, dx, dz, st = g['h'].astype(float), float(g['x0']), float(g['z0']), float(g['step'])
@@ -140,6 +189,7 @@ def main():
     print(f'steepest up {up.max():.1f} % at {int(up.argmax())}, down {up.min():.1f} % at {int(up.argmin())}; tilt {c[:, 1].min() * 100:.1f} to {c[:, 1].max() * 100:.1f} %')
     if CHECK:
         return
+    spans(dem)
     paved = ring.buffer(1.0)
     free = Polygon(outer.exterior).buffer(0.3).difference(inner.buffer(-0.3))
     for (sx, sz), r in raw.items():

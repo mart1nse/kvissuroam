@@ -15,12 +15,16 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 4. `blender/things.py` models everything beside the track and writes `public/data/hel/bake/thunder.bin`; with names after it, only those, as `thunder-look`.
    `tools/bakelab.html?city=hel&file=thunder&ads=data/hel/bake/thunder-ads.jpg` shows one by itself.
    `blender/metro.py` does the same for the metro over the course (`public/data/hel/bake/metro.bin`): its tunnel's mouth, the viaduct, Kalasatama station, a train.
-5. `ground.py heights.npz` after every bake of the city's squares sx 1-4, sz 12-15, and before its houses and walks: the course's own ground in them. At each
+5. `ground.py heights.npz` after every bake of the city's squares sx 1-4, sz 12-15 and after every run of the city's `vectors.py`: the course's own ground in them. At each
    station one even curve from edge to edge (the city's 1 m terrain model of 2021 with kerbs and medians out of it), straight under today's bridges and over the
    trench of the tram's works (`under` in `course.json`, in stations), on for 2 m past each edge and eased into the map's ground over 6 more; tarmac in the
    surface grid; the building-site hall that stands on the old road today out (the city's building 881567). It writes each station's height and tilt back into
-   `thunder-shape.json`. `check` after it only prints. `heights.npz` is `h` (metres, north up), `x0`, `z0`, `step` 1: the WCS layer `avoindata__Korkeusmalli_2021_1m`
+   `thunder-shape.json`. And in `vectors.json` it mends Itäväylä over stations 1054 to 1073 (`spans`): the ramp, its footway and a stair there are newer than the laser
+   flight of 2008 the city's bridge heights come from, so they hung down to the road; the ramp is one deck at the 2021 model's heights. Run twice it changes nothing more.
+   `check` after it only prints. `heights.npz` is `h` (metres, north up), `x0`, `z0`, `step` 1: the WCS layer `avoindata__Korkeusmalli_2021_1m`
    of kartta.hel.fi, read at the game's own metres. Scratch only.
+6. `line.py` works out the worn racing line, the launch marks on the grid and the locked wheels before the tyre rows (`public/data/hel/thunder-line.json`, drawn by
+   `src/world/hel/thunderline.js`). It is made up, as Ahvenisto's was, until laps are logged there; then `tools/race/lap-line-bake.py thunder`.
 
 ## In the game
 - `src/world/hel/thunderplan.js` is where everything stands, by metres along the lap (a station is 2 m) and metres behind the edge; `src/world/hel/thunder.js` draws it

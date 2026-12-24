@@ -158,3 +158,41 @@ export function bakedCopies(parts, list, o = {}) {
   for (const im of out) im.boundingSphere = ball.clone();        // (one ball for all its parts: `within` and `beyond` take them together)
   return out;
 }
+
+// many models standing once each, as one piece a part (a circuit's boards, tents and lorries: a drawing or two a stretch for some
+// tens of them). list of [a model's parts, x, y, z, yaw, size or none (one figure, or one each way)]; read before anything of the
+// models has gone to the card. A generator, for a queued job
+export function* bakedLot(list, o = {}) {
+  const by = new Map(), out = [];
+  for (const [parts, ...at] of list) for (const { part, geo } of parts) { let l = by.get(part); if (!l) by.set(part, (l = [])); l.push([geo, at]); }
+  for (const [part, l] of by) {
+    let n = 0, t = 0;
+    for (const [g] of l) { n += g.attributes.position.count; t += g.index.count; }
+    const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), uv = new Uint16Array(n * 2), idx = n < 65536 ? new Uint16Array(t) : new Uint32Array(t);
+    n = t = 0;
+    for (const [g, [x, y, z, yaw, k = 1]] of l) { lay(g, x, y, z, Math.cos(yaw), Math.sin(yaw), Array.isArray(k) ? k : [k, k, k], pos, nor, col, uv, idx, n, t); n += g.attributes.position.count; t += g.index.count; if (jobs.late()) yield; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nor, 4), 3, 0, true));
+    geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(col, 4), 3, 0, true));
+    geo.setAttribute('uv', new THREE.Float16BufferAttribute(uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeBoundingBox(); geo.computeBoundingSphere(); geo.userData.boxed = true;
+    const m = new THREE.Mesh(geo, bakeMat(part));
+    out.push(settle(m, o, part));
+    if (jobs.late()) yield;
+  }
+  return out;
+}
+// (one model's lists into the piece's, turned and moved)
+function lay(g, x, y, z, c, s, k, pos, nor, col, uv, idx, n, t) {
+  const P = g.attributes.position.array, A = g.attributes.normal.data.array, C = g.attributes.color.data.array, U = g.attributes.uv.array, I = g.index.array, m = P.length / 3;
+  for (let i = 0; i < m; i++) {
+    const u = P[i * 3] * k[0], v = P[i * 3 + 2] * k[2], a = A[i * 4], b = A[i * 4 + 2], p = (n + i) * 3, q = (n + i) * 4;
+    pos[p] = x + u * c + v * s; pos[p + 1] = y + P[i * 3 + 1] * k[1]; pos[p + 2] = z - u * s + v * c;
+    nor[q] = a * c + b * s; nor[q + 1] = A[i * 4 + 1]; nor[q + 2] = b * c - a * s;
+    col[q] = C[i * 4]; col[q + 1] = C[i * 4 + 1]; col[q + 2] = C[i * 4 + 2]; col[q + 3] = C[i * 4 + 3];
+    uv[(n + i) * 2] = U[i * 2]; uv[(n + i) * 2 + 1] = U[i * 2 + 1];
+  }
+  for (let i = 0; i < I.length; i++) idx[t + i] = n + I[i];
+}

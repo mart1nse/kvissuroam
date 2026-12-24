@@ -2,3 +2,4 @@
 // page of its own, loaded on Helsinki's pages alone (src/start.js). A new place gets its line here and its name in
 // Helsinki's list at the top of src/main.js.
 export { helsinkiWorld, helsinkiSpots } from '../world/hel/world.js';
+export { createThunder } from '../world/hel/thunder.js';

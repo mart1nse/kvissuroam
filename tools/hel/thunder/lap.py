@@ -60,7 +60,11 @@ if len(sys.argv) > 1:
     g = np.load(sys.argv[1]); H, x0, z0, st = g['h'], float(g['x0']), float(g['z0']), float(g['step'])
     def at(q):
         u, v = (q[:, 0] - x0) / st, (q[:, 1] - z0) / st; i, j = np.floor(u).astype(int), np.floor(v).astype(int); a, b = u - i, v - j; return (H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b
-    shape['y'] = np.round(at(mid), 3).tolist()
+    y = at(mid)
+    # (the height model has today's bridges over the road as ground: three footbridges, the viaduct with the metro, the station with
+    # its viaducts. The road under them is taken straight from one side to the other)
+    for a, b in ((109, 121), (308, 317), (638, 650), (766, 790), (1046, 1076)): y[a:b + 1] = np.linspace(y[a], y[b], b - a + 1)
+    shape['y'] = np.round(y, 3).tolist()
 os.makedirs(f'{ROOT}/src/world/hel', exist_ok=True); json.dump(shape, open(f'{ROOT}/src/world/hel/thunder-shape.json', 'w'), separators=(',', ':'))
 w = np.hypot(*(R - L).T); v = np.roll(mid, -4, 0) - mid; u = mid - np.roll(mid, 4, 0); a = np.arctan2(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0], (u * v).sum(1)); rad = 8 / np.maximum(np.abs(a), 1e-3)
 print(f'{N} stations, {length:.1f} m, width {w.min():.1f} / {np.median(w):.1f} / {w.max():.1f}, checkpoints {cps} ({lonely(cps[0]):.0f}, {lonely(cps[1]):.0f} m from the rest)')

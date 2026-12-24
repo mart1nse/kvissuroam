@@ -8,7 +8,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 **Frame** (`common.py`): x = E - 386000, z = 6682000 - N, y = N2000 height, from ETRS-TM35FIN (EPSG:3067). Squares of 640 m from (-800, -800),
 824 of them inside `outline.json` (his pink line on a map). Files in `public/data/hel/`, code in `src/world/hel/`, `src/cities/helsinki.js`.
 
-## Where it comes from (all open; downloads live in `HEL_SRC`, never in the repository)
+## Where it comes from (all open; `fetch.py` brings them into `HEL_SRC`, never into the repository)
 
 | what | from | licence |
 |---|---|---|
@@ -76,6 +76,11 @@ the Allas pools with the big wheel (`allas.py`), Kiasma (`kiasma.py`), Finlandia
 (`kirjasto.py`). A house the recipe hides (`S.house(..., hide=True)`) is still met by a car at its old walls: where one is to drive through them, `S.free(x, z, degrees, hx, hz)`. `blender/shapes.py` has what curves:
 `skin` a net of points with shared normals (a wave of boards, a shell of zinc), `vault`, `curve`, `ring`, `reveal`. A front's outside is on the right of a to b in a frame turned as the map is:
 look at a new one from all four sides, a wall laid the other way is not there at all.
+
+Round the Central Station (24 Dec 2026, Martin's nine street pictures: "some more details around houses etc near helsinki train station"): `kaivokatu.py` (City-Center, Ylva's white house, the granite hotel),
+`asemaaukio.py` (Sokos and Vaakuna, the Post House, Vltava, the way down to the metro, the bus stops' roof), `asematori.py` (what stands on the squares: the tram stop's glass and railings, the garage ramp one drives
+down, bikes, planters, signs), `ateneum.py`. Ribbons of glass, awnings and shop names they share are in `blender/street.py`. Two trams always stand at that stop (`HAND` in `platforms.py`), the taxis wait in rows of
+their own (`src/world/hel/meets.js`, a list with `true` at its end wears a taxi's yellow lamp and is drawn whole only right beside the car), the lamp posts carry petunias (`baskets` in `src/world/townfine.js`).
 
 The Crown Bridge (`kruunu.py`, after `crown.py` and `rails.py`: it takes the tram's poles from `rails.json`) is a bridge of eight pieces of 160 m or less, each a place of its own in the
 two lists, so only what is near is on the card: decks, slatted fences, the 135 m tower with its two fans of cables, V piers. The deck a car stands on is the city's (`world.decks`,

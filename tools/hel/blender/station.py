@@ -8,17 +8,20 @@ import math
 from hel import GOLD, IRON, Kit, Site, dim, paved, steps
 from palace import palace, storey
 from shapes import block, curve, reveal, ribs, ring, vault
+from street import near as twin, sign
 
 X, Z = -214.1, 9680.0
 S = Site('station', (X, Z), 4.0); k, f, g = Kit(S.y0), Kit(S.y0), Kit(S.y0); t = S.turn(k, S.o, 0, f); q = t.small()
-G, GD, COP, ROOF, BRONZE, OCH = 0xc49a86, 0xa67f6e, 0x7fc0ab, 0x4d5459, 0x54463c, 0xe0bd88
+G, GD, COP, ROOF, BRONZE, OCH = 0xa4917f, 0x93806f, 0x7fc0ab, 0x4d5459, 0x54463c, 0xe0bd88
 S.house(166, X, 9700, hide=True, r=170, reach=150)
 u = lambda x: x - X; v = lambda z: z - Z
 
 # ---- the front: its arch in rings, the great window with the clock, the canopy, the doors
 ZF = 9793.3; W = 11.0; F = t.front((-W, v(ZF)), (W, v(ZF)), 25.0, 3.6, G, part='ashlar', proud=0.0); M = W; Y0 = 4.0
 out = [curve(M, 10.8 - 0.44 * i, 8.4, 14.4 - 0.36 * i, 25.2 - 0.8 * i) for i in range(7)]
-rim = curve(M, 11.25, 8.4, 14.4, 25.75); reveal(F, 'metal', rim, -1.4, 0.75, COP, False); ring(F, 'metal', rim, out[0], 0.75, COP); reveal(F, 'metal', out[0], 0.45, 0.75, dim(COP, 0.85))
+rim = curve(M, 11.3, 8.4, 14.4, 25.85, 24); rin = curve(M, 10.8, 8.4, 14.4, 25.2, 24); rim = [(M + (s - M) * e, 14.4 + (y - 14.4) * e) if 1 <= i <= 25 else (s, y) for i, (s, y) in enumerate(rim) for e in (1 - 0.024 * math.sin(math.pi * ((i - 1) % 3) / 3),)]      # (the copper hangs in scallops from boss to boss)
+reveal(F, 'metal', rim, -1.4, 0.75, COP, False); ring(F, 'metal', rim, rin, 0.75, COP); reveal(F, 'metal', rin, 0.45, 0.75, dim(COP, 0.85))
+for s, y in rim[4:-4:3]: F.box('metal', s - 0.32, s + 0.32, 0.6, 1.0, y - 0.55, y + 0.12, dim(COP, 1.08), ''); F.box('metal', s - 0.18, s + 0.18, 0.7, 1.12, y - 0.85, y - 0.5, dim(COP, 0.95), '')
 for i in range(6):
     o = 0.45 - 0.13 * i; ring(F, 'ashlar', out[i], out[i + 1], o, dim(G, 1.03 - 0.02 * (i % 2)), 1, i); reveal(F, 'ashlar', out[i + 1], o - 0.13, o, dim(G, 0.8))
 A, B, C = out[6], curve(M, 6.0, 8.4, 12.7, 18.7), curve(M, 5.5, 8.4, 12.4, 17.9); D = curve(M, 5.0, 8.4, 12.1, 17.1)
@@ -69,50 +72,114 @@ for sg in (-1, 1):
     c, zz = sg * 14.35, v(9788.9); block(t, 'ashlar', c, zz, 7.9, 15.2, 7.7, 15.0, 3.4, 15.8, G, True, 1.0, rows=(5.5, 9.0, 12.5)); block(t, 'stone', c, v(9793.6), 8.3, 6.8, 8.1, 6.6, 3.4, 5.6, dim(G, 1.03), True, 1.1)
     y = 15.8
     for w, h in ((8.5, 0.45), (7.3, 1.05), (6.5, 0.35), (5.0, 0.6)): block(t, 'metal', c, zz, w, w + 7.2, w - 0.35, w + 6.8, y, y + h, COP if h != 1.05 else dim(COP, 0.88), True, 1.0); y += h
-    for i in range(13): a = c - 3.0 + 0.5 * i; q.box('metal', a - 0.06, a + 0.06, zz + 7.0, zz + 7.22, 16.3, 17.25, dim(COP, 1.08), '')
+    for deg, n, hd in ((0, 3, 7.17), (90, 6, 3.57), (-90, 6, 3.57)):                                # (louvres between posts on the three sides that are seen)
+        r = t.turn((c, zz), deg)
+        for i in range(n):
+            e = 2.0 * (i - (n - 1) / 2); r.box('metal', e - 0.82, e + 0.82, hd - 0.4, hd + 0.03, 16.36, 17.16, 0x3f5e55, 'nb'); [r.small().box('metal', e - 0.84, e + 0.84, hd, hd + 0.12, 16.38 + 0.2 * j, 16.48 + 0.2 * j, dim(COP, 1.05), 'n') for j in range(4)]
     for d in (-1.15, 1.15): bearer(c + sg * 0.2 + d, v(9796.3))
     S.post(X + c - 2.5, 9796.6, 1.3, 8.0); S.post(X + c + 2.5, 9796.6, 1.3, 8.0)
 
 
-# ---- the wings beside: tall windows between granite pillars, a copper gutter, the round-backed roof and its copper ends
-SEC = [(9781.6, 15.7), (9780.6, 16.6), (9779.0, 17.7), (9777.0, 18.8), (9775.0, 19.8), (9773.0, 20.5), (9771.0, 20.8), (9769.0, 20.5), (9767.0, 19.6), (9765.2, 18.2), (9763.8, 16.4)]
-def wing(a, b, blk, seed):
-    """South front from x a to b; blk: (s0, s1) of its solid end block."""
-    F = t.front((u(a), v(9781.6)), (u(b), v(9781.6)), 15.4, 3.4, G, part='ashlar', proud=0.15, seed=seed, lit=0.5); L = b - a; s0, s1 = (blk[1], L) if blk[0] == 0 else (0, blk[0]); n = 8; w = (s1 - s0) / n
+# ---- the wings beside: tall windows between granite pillars with a panel of plaster over each, a copper gutter, the round-backed roof; at both ends a corner house
+# with ribs and slits that turns a copper gable to the south
+PAN, ZINC = 0xd8b184, 0xa9bcbf; SEC = [(9781.6, 15.7), (9780.6, 16.6), (9779.0, 17.7), (9777.0, 18.8), (9775.0, 19.8), (9773.0, 20.5), (9771.0, 20.8), (9769.0, 20.5), (9767.0, 19.6), (9765.2, 18.2), (9763.8, 16.4)]
+GUT = [(0.0, 0), (0.3, 0.05), (0.62, 0.3), (0.7, 0.35), (0.7, 0.62), (0.0, 0.75)]
+
+
+def bays(F, s0, s1, n, names=()):
+    """n bays: a pillar to each side, a shop window, a band of bronze with its name, a tall window over it, the plaster panel in its frame."""
+    w = (s1 - s0) / n; Q = twin(q, F)
     for i in range(n):
-        s = s0 + w * (i + 0.5); F.win(s, w * 0.62, 5.2, 12.3, panes=(4, 7), frame=BRONZE, fw=0.09, mull=0.12, bar=0.055, depth=0.55, sill=dim(G, 1.08), curtain=False)
-        for e in (-0.36, 0.36): F.box('ashlar', s + w * e - 0.14, s + w * e + 0.14, 0, 0.14, 4.4, 12.9, dim(G, 1.05), 'b')
-        F.box('stone', s - 0.3, s + 0.3, 0, 0.12, 13.2, 13.9, dim(G, 1.1), '')
-    m = (blk[0] + blk[1]) / 2; F.box('ashlar', blk[0], blk[1], 0, 0.55, 3.4, 15.0, dim(G, 1.02), 'b'); F.box('stone', blk[0] - 0.05, blk[1] + 0.05, 0, 0.62, 15.0, 15.25, dim(G, 1.1), '')
-    for e in (-1.7, -1.0, 1.0, 1.7): F.box('ashlar', m + e - 0.2, m + e + 0.2, 0.55, 0.8, 5.0, 14.2, dim(G, 1.07), 'b')
-    F.box('glass', m - 0.55, m + 0.55, 0.55, 0.58, 6.2, 12.6, 0x4d5666, '')
-    F.mould(0, L, 12.75, [(0.0, 0), (0.1, 0.05), (0.1, 0.25), (0.0, 0.32)], dim(G, 1.08), 'stone'); F.plinth(0.9, dim(G, 0.92), 0.12); F.done()
-    F.mould(0, L, 15.35, [(0.0, 0), (0.3, 0.05), (0.62, 0.3), (0.7, 0.35), (0.7, 0.62), (0.0, 0.75)], COP, 'metal')
-wing(-270.6, -232.4, (0, 6.2), 3); wing(-195.8, -157.8, (31.8, 38.0), 5)
-for a, b, e in ((-271.0, -224.0, 'a'), (-204.2, -157.6, 'b')):
-    vault(t, 'metal', (u(a), 0), (u(b), 0), [(-v(z), y) for z, y in SEC], [COP] + [ROOF] * (len(SEC) - 2), ends=e, endpart='metal', endcol=COP, foot=15.3)
-    s = u(a) if e == 'a' else u(b); g0 = -1 if e == 'a' else 1                                # (the copper gable's own rim and ribs)
-    for (z0, y0), (z1, y1) in zip(SEC, SEC[1:]): t.bar('metal', (s + g0 * 0.2, v(z0), y0), (s + g0 * 0.2, v(z1), y1), 0.55, 0.4, dim(COP, 1.06))
-    for z in (9768, 9771, 9774): t.box('metal', s, s + g0 * 0.14, v(z) - 0.35, v(z) + 0.35, 15.6, 19.0, dim(COP, 0.85), 'b')
+        s = s0 + w * (i + 0.5); h = w * 0.32; F.win(s, 2 * h, 5.35, 8.2, panes=(4, 3), frame=BRONZE, fw=0.09, mull=0.12, bar=0.05, depth=0.5, sill=dim(G, 1.08), curtain=False); F.win(s, 2 * h, 9.7, 12.45, panes=(4, 4), frame=BRONZE, fw=0.09, mull=0.12, bar=0.05, depth=0.5, sill=None, curtain=False)
+        F.box('metal', s - h, s + h, -0.32, 0.02, 8.2, 9.7, 0x3f3a37, 'bt'); [Q.box('metal', s + h * e - 0.03, s + h * e + 0.03, 0.02, 0.06, 8.75, 9.7, 0x5a5049, 'bt') for e in (-0.6, -0.2, 0.2, 0.6)]
+        if i < len(names) and names[i]: sign(Q, s, 8.36, names[i], 0.24, 0xffe9c4, 0.03, o=0.03, part='lamp', lit=True)
+        F.quad('plaster', [(s - h, 0.03, 12.85), (s + h, 0.03, 12.85), (s + h, 0.03, 15.0), (s - h, 0.03, 15.0)], PAN, F.dirs()[0])
+        for a, b, y0, y1 in ((s - h, s + h, 12.72, 12.88), (s - h, s + h, 14.97, 15.13), (s - h - 0.12, s - h + 0.04, 12.72, 15.13), (s + h - 0.04, s + h + 0.12, 12.72, 15.13)): F.box('stone', a, b, 0, 0.1, y0, y1, dim(G, 1.1), '')
+        for e in (-0.5, 0.5):
+            if e < 0 or i == n - 1: F.box('ashlar', s + w * e - w * 0.16, s + w * e + w * 0.16, 0, 0.16, 4.6, 15.2, dim(G, 1.04), 'bt')
+
+
+def slits(F, s0, s1, n, y0=5.2, y1=12.6, w=0.42, p=0.0):
+    """The solid corner: n slits side by side in it, ribs between them that end in the frieze."""
+    m, b = (s0 + s1) / 2, 0.98
+    for i in range(n): F.win(m + b * (i - (n - 1) / 2), w, y0, y1, panes=(1, 8), frame=BRONZE, depth=0.5, sill=None, curtain=False)
+    if p:
+        for i in range(n + 1): s = m + b * (i - n / 2); F.box('ashlar', s - 0.2, s + 0.2, 0, p, 4.8, y1 + 1.2, dim(G, 1.05), 'b'); F.box('ashlar', s - 0.26, s + 0.26, 0, p + 0.14, y1 + 1.2, y1 + 3.7, dim(G, 1.09), ''); F.box('ashlar', s - 0.18, s + 0.18, 0, p + 0.05, y1 + 3.7, y1 + 4.1, dim(G, 1.09), 'b')
+
+
+def end(F, L): F.plinth(1.0, dim(G, 0.92), 0.14); F.done(); F.mould(0, L, 15.3, GUT, COP, 'metal')
+
+
+for sg, xo, xi, seed in ((1, -270.4, -232.3, 3), (-1, -158.0, -195.8, 5)):               # (sg 1: the west wing, -1 the east one; xo its outer corner, xi where the front's tower begins)
+    X_ = lambda d: u(xo + sg * d); pav = 9.2; a, b = sorted((xo + sg * pav, xi)); F = t.front((u(a), v(9781.8)), (u(b), v(9781.8)), 15.4, 3.4, G, part='ashlar', proud=0.0, seed=seed, lit=0.55); L = b - a
+    bays(F, 0, L, 8, () if sg > 0 else ('BURGER KING', '', '')); end(F, L); a, b = sorted((xo, xo + sg * pav)); F = t.front((u(a), v(9782.4)), (u(b), v(9782.4)), 15.7, 3.4, G, part='ashlar', proud=0.0, seed=seed + 1, lit=0.4); slits(F, 0, pav, 4, 5.2, 12.0, 0.5, 0.3); end(F, pav)
+    f0 = [(0.1, 15.7), (0.8, 18.5), (2.5, 19.95), (6.6, 19.95), (8.3, 18.5), (9.0, 15.7)]; vault(t, 'metal', (0, v(9774.0)), (0, v(9782.0)), sorted((X_(d), y) for d, y in f0), ROOF, ends='b', endpart='metal', endcol=dim(COP, 0.8), foot=15.6)
+    for (d0, y0), (d1, y1) in zip(f0, f0[1:]): t.bar('metal', (X_(d0), v(9782.1), y0), (X_(d1), v(9782.1), y1), 0.75, 0.5, COP); t.bar('metal', (X_(d0 + (4.5 - d0) * 0.13), v(9782.0), y0 + (16.5 - y0) * 0.13), (X_(d1 + (4.5 - d1) * 0.13), v(9782.0), y1 + (16.5 - y1) * 0.13), 0.35, 0.4, dim(COP, 0.92))
+    for i in range(9): d = 1.6 + 0.74 * i; q.box('metal', X_(d) - 0.04, X_(d) + 0.04, v(9782.0), v(9782.12), 15.9, 18.0 if i in (0, 8) else 19.4, dim(COP, 0.95), '')
+    f1 = [(0.0, 15.7), (1.3, 19.2), (3.3, 20.0), (7.0, 20.75), (10.6, 20.85), (14.0, 19.9), (17.0, 17.0)]; z0 = 9757.0 if sg > 0 else 9764.0; vault(t, 'metal', (0, v(z0)), (0, v(9776.5)), sorted((X_(d), y) for d, y in f1), [ZINC if sg > 0 else ROOF] * 6, sharp=0.93, ends='ab', endpart='metal', endcol=ZINC if sg > 0 else dim(ROOF, 1.25), foot=15.6)
+    a, b = sorted((xo + sg * 12.0, -224.0 if sg > 0 else -204.2)); vault(t, 'metal', (u(a), 0), (u(b), 0), [(-v(z), y) for z, y in SEC], [COP] + [ROOF] * (len(SEC) - 2), foot=15.3); vault(t, 'metal', *(((u(a), 0), (u(xo + sg * 7.0), 0)) if sg < 0 else ((u(xo + sg * 7.0), 0), (u(a), 0))), [(-v(z), y) for z, y in SEC], [COP] + [ROOF] * (len(SEC) - 2), foot=15.3)
     for i in range(1, 15): x = u(a) + (b - a) * i / 15; q.tube('metal', [(x, v(z), y + 0.03) for z, y in SEC[1:]], 0.045, dim(ROOF, 1.2), 4)
-F = t.front((u(-157.7), v(9781.6)), (u(-157.7), v(9764.6)), 15.5, 2.0, G, part='ashlar', proud=0.1, seed=7)
-for i in range(3): F.win(6.4 + 2.0 * i, 1.2, 6.2, 12.4, panes=(3, 7), frame=BRONZE, bar=0.05, depth=0.5, sill=dim(G, 1.08), curtain=False)
-F.door(8.4, 1.6, 2.5, 5.2, col=0x6a4733, depth=0.5); ribs(F, 0.2, 4.6, 2.2, 14.6, 4, G, 0.25, cap=0.25); ribs(F, 12.4, 16.6, 2.2, 14.6, 4, G, 0.25, cap=0.25); F.mould(0, F.L, 12.9, [(0.0, 0), (0.1, 0.05), (0.1, 0.25), (0.0, 0.32)], dim(G, 1.08), 'stone'); F.done(); F.mould(0, F.L, 15.4, [(0.0, 0), (0.3, 0.05), (0.6, 0.3), (0.6, 0.5), (0.0, 0.6)], COP, 'metal')
-F = t.front((u(-270.7), v(9759.5)), (u(-270.7), v(9781.6)), 15.5, 3.4, G, part='ashlar', proud=0.1, seed=8, lit=0.4)
-for i in range(3): F.win(7.6 + 2.9 * i, 1.9, 5.2, 12.4, panes=(4, 7), frame=BRONZE, bar=0.05, depth=0.5, sill=dim(G, 1.08), curtain=False)
-ribs(F, 0.6, 5.6, 3.6, 14.6, 4, G, 0.28, cap=0.25); ribs(F, 16.4, 21.6, 3.6, 14.6, 4, G, 0.28, cap=0.25); F.mould(0, F.L, 12.9, [(0.0, 0), (0.1, 0.05), (0.1, 0.25), (0.0, 0.32)], dim(G, 1.08), 'stone'); F.done(); F.mould(0, F.L, 15.4, [(0.0, 0), (0.3, 0.05), (0.6, 0.3), (0.6, 0.5), (0.0, 0.6)], COP, 'metal')
+    for i in range(3): x = xo + sg * (15 + 9 * i); t.box('metal', u(x) - 1.0, u(x) + 1.0, v(9771) - 0.8, v(9771) + 0.8, 20.4, 22.0, 0x5d6266)
+F = t.front((u(-157.7), v(9782.4)), (u(-157.7), v(9764.6)), 15.5, 2.0, G, part='ashlar', proud=0.0, seed=7)
+for i in range(3): F.win(7.2 + 2.0 * i, 1.2, 6.2, 12.4, panes=(3, 7), frame=BRONZE, bar=0.05, depth=0.5, sill=dim(G, 1.08), curtain=False)
+F.door(9.2, 1.6, 2.5, 5.2, col=0x6a4733, depth=0.5); ribs(F, 0.6, 5.2, 2.2, 14.6, 4, G, 0.25, cap=0.25); ribs(F, 13.0, 17.4, 2.2, 14.6, 4, G, 0.25, cap=0.25); end(F, F.L)
+# the west front beside its portal: four bays and a corner to each side
+F = t.front((u(-270.9), v(9763.0)), (u(-270.6), v(9776.9)), 15.4, 3.4, G, part='ashlar', proud=0.0, seed=8, lit=0.6); bays(F, 0.25, F.L, 4, ('', 'CAFE ELIEL', 'CAFE ELIEL', '')); end(F, F.L)
+F = t.front((u(-270.4), v(9776.9)), (u(-270.4), v(9782.4)), 15.7, 3.4, G, part='ashlar', proud=0.0, seed=9, lit=0.3); slits(F, 0, F.L, 3); end(F, F.L)
+XN = lambda z: -271.6 - (9735.5 - z) * 0.0217
+F = t.front((u(XN(9721.6)), v(9721.6)), (u(XN(9735.5)), v(9735.5)), 15.4, 3.4, G, part='ashlar', proud=0.0, seed=14, lit=0.6); bays(F, 0, F.L - 0.25, 4, ('SUBWAY', 'R-KIOSKI', '', '')); end(F, F.L)
+F = t.front((u(XN(9716) - 0.25), v(9716.0)), (u(XN(9721.6) - 0.25), v(9721.6)), 15.7, 3.4, G, part='ashlar', proud=0.0, seed=15, lit=0.3); slits(F, 0, F.L, 2, w=0.36); end(F, F.L); t.box('ashlar', u(XN(9716) - 0.25), u(-262), v(9715.8), v(9716.0), 14.0, 15.7, G, 's')
+vault(t, 'metal', (0, v(9716.0)), (0, v(9742.0)), [(u(x), y) for x, y in ((-272.0, 15.7), (-270.2, 19.4), (-267.8, 20.2), (-263.0, 20.95), (-258.5, 20.2), (-256.2, 19.4), (-254.2, 15.7))], ROOF, sharp=0.93, ends='a', endpart='metal', endcol=ROOF)
 t.face('metal', [(u(-252), v(9740.3), 15.8), (u(-161.5), v(9740.3), 15.8), (u(-161.5), v(9764.2), 16.4), (u(-252), v(9764.2), 16.4)], 0xa9a7a4, (0, 0, 1))
 for x in (-240, -228, -200, -188, -176): t.box('metal', u(x) - 1.3, u(x) + 1.3, v(9750) - 1.6, v(9750) + 1.6, 15.8, 17.6, 0x8d8f92)
 
-# ---- the block at its north-west corner, copper in steps
-x0, x1, z0, z1 = -274.0, -251.6, 9740.3, 9759.4
-for a, b, nn in (((x0, z0), (x0, z1), 5), ((x0, z1), (-270.7, z1), 0), ((x1, z0), (x0, z0), 6)):
-    F = t.front((u(a[0]), v(a[1])), (u(b[0]), v(b[1])), 17.6, 3.4, G, part='ashlar', proud=0.05, seed=9, lit=0.3); w = F.L / max(1, nn)
-    for i in range(nn):
-        if w > 3: F.win(w * (i + 0.5), 2.0, 5.0, 8.4, panes=(3, 3), frame=BRONZE, depth=0.45, curtain=False); F.win(w * (i + 0.5), 2.0, 10.2, 15.6, panes=(3, 5), frame=BRONZE, depth=0.45, curtain=False); F.box('ashlar', w * i - 0.3 if i else 0, w * i + 0.4, 0, 0.3, 4.2, 16.6, dim(G, 1.05), 'b')
-    F.done()
-y = 17.6; cx, cz = u((x0 + x1) / 2), v((z0 + z1) / 2)
-for w, h, c in ((23.4, 0.7, COP), (22.0, 1.5, dim(COP, 0.88)), (20.6, 0.5, COP), (17.6, 1.7, ROOF), (13.0, 0.6, ROOF)): block(t, 'metal', cx, cz, w, w - 3.3, w - 0.6 if h < 1.6 else w - 3.4, w - 3.9 if h < 1.6 else w - 6.7, y, y + h, c); y += h
+# ---- the west portal: a plain block of granite with one round arch, a copper edge, a canopy from turret to turret
+xw, z0, z1 = -273.75, 9740.6, 9758.0; F = t.front((u(xw), v(z0)), (u(xw), v(z1)), 22.0, 3.4, G, part='ashlar', proud=0.0, seed=17); Q = twin(q, F); L = F.L; m = L / 2; N = F.dirs()[0]
+R = [curve(m, 5.75 - 0.32 * i, 8.3, 10.7, 16.45 - 0.32 * i, 16) for i in range(5)]; n = len(R[0]) - 1                                            # (the wall round the arch, a fan from its rim to the block's edge)
+for i, (p, r) in enumerate(zip(R[0][1:], R[0][2:-1])): F.quad('ashlar', [(p[0], 0, p[1]), (r[0], 0, r[1]), (r[0], 0, 22.0), (p[0], 0, 22.0)], G, N)
+for s0, s1 in ((0, m - 5.75), (m + 5.75, L)): F.quad('ashlar', [(s0, 0, 3.4), (s1, 0, 3.4), (s1, 0, 22.0), (s0, 0, 22.0)], G, N)
+F.quad('ashlar', [(m - 5.75, 0, 7.4), (m + 5.75, 0, 7.4), (m + 5.75, 0, 8.3), (m - 5.75, 0, 8.3)], G, N)
+for i in range(4): ring(F, 'ashlar', R[i], R[i + 1], -0.3 * i, dim(G, 1.05 - 0.03 * (i % 2)), 1, i); reveal(F, 'ashlar', R[i + 1], -0.3 * (i + 1), -0.3 * i, dim(G, 0.8))
+D = R[4]; Dt = lambda s: 10.7 + math.sqrt(max(0.0, 4.47 ** 2 - (s - m) ** 2)) if abs(s - m) < 4.47 else 8.3; reveal(F, 'plaster', D, -1.7, -1.2, dim(GOLD, 0.6))
+for p, r in zip(D[1:], D[2:-1]): F.quad('glass', [(p[0], -1.7, 8.3), (r[0], -1.7, 8.3), (r[0], -1.7, r[1]), (p[0], -1.7, p[1])], lambda a, b, y: 0x92806a if y < 9.5 else 0x5d6472, N)
+for i in range(1, 12): s = m - 4.47 + 8.94 * i / 12; F.box('metal', s - 0.07, s + 0.07, -1.7, -1.48, 8.3, Dt(s), BRONZE, 'bt')
+for i in range(1, 8):
+    y = 8.3 + 0.87 * i; h = 4.47 if y < 10.7 else math.sqrt(max(0.01, 4.47 ** 2 - (y - 10.7) ** 2)); F.box('metal', m - h, m + h, -1.7, -1.55, y - 0.04, y + 0.04, BRONZE, 'lr')
+cu, cv = u(-261.9), v((z0 + z1) / 2)
+for (a, b) in (((-273.75, z1), (-250.0, z1)), ((-250.0, z1), (-250.0, z0)), ((-250.0, z0), (-273.75, z0))): B = t.front((u(a[0]), v(a[1])), (u(b[0]), v(b[1])), 22.0, 14.5, G, part='ashlar', proud=0.0); B.quad('ashlar', [(0, 0, 14.5), (B.L, 0, 14.5), (B.L, 0, 22.0), (0, 0, 22.0)], G, B.dirs()[0])
+for w, h, d in ((23.7, 0.35, 0.5), (23.6, 0.85, 0.0), (22.6, 0.25, -0.3)): y = {0.35: 21.85, 0.85: 22.2, 0.25: 23.05}[h]; block(t, 'metal', cu, cv, w + 2 * d, 17.4 + 2 * d + w - 23.7, w + 2 * d - (0.5 if h == 0.85 else 0), 17.4 + 2 * d + w - 23.7 - (0.5 if h == 0.85 else 0), y, y + h, COP if h != 0.85 else dim(COP, 0.95), True, 0.5)
+for i in range(1, 28): s = L * i / 28; Q.box('metal', s - 0.03, s + 0.03, -0.1, 0.06, 22.2, 23.05, dim(COP, 1.1), 'b')
+for s0, s1 in ((0, 2.0), (5.0, 6.0), (11.4, 12.4), (15.4, L)): F.box('ashlar', s0, s1, -1.3, 0.0, 3.4, 7.4, dim(G, 0.9), 'bt')                          # (the doors: oak with rows of round lights)
+F.box('ashlar', 2.0, 15.4, -1.3, 0.0, 7.0, 7.4, dim(G, 0.8), 't'); F.quad('ashlar', [(2.0, -1.3, 3.4), (15.4, -1.3, 3.4), (15.4, -1.3, 7.0), (2.0, -1.3, 7.0)], dim(G, 0.7), N)
+for s0, s1 in ((2.4, 4.6), (6.4, 8.5), (8.9, 11.0), (12.8, 15.0)):
+    F.box('wood', s0, s1, -1.3, -1.12, 4.0, 6.8, 0xb9813f, 'b'); w = (s1 - s0) / 2
+    for e in (0, 1):
+        for c in (0, 1):
+            for r in range(5):
+                o, y = s0 + w * e + w * (0.28 + 0.44 * c), 4.5 + 0.5 * r; P = [(o + 0.15 * math.cos(math.pi * j / 4), -1.11, y + 0.15 * math.sin(math.pi * j / 4)) for j in range(8)]; [Q.quad('lamp', [P[0], P[j], P[j + 1]], 0xffdf9e, N, True) for j in range(1, 7)]
+    Q.box('wood', (s0 + s1) / 2 - 0.05, (s0 + s1) / 2 + 0.05, -1.12, -1.06, 4.0, 6.8, 0x7a5228, 'b')
+cn = t.front((u(-273.75), v(9739.6)), (u(-273.75), v(9760.6)), 9, 3.4, G, proud=0.0); CL = cn.L; cn.box('metal', 0.1, CL - 0.1, -0.2, 3.7, 7.45, 7.6, dim(COP, 0.5), ''); cn.mould(0, CL, 7.45, [(3.7, 0.0), (3.85, 0.05), (3.85, 0.5), (4.05, 0.56), (4.05, 0.78), (0.0, 0.95)], COP, 'metal', ends=False)
+for s, g_ in ((0.0, cn.dirs()[2]), (CL, cn.dirs()[1])): cn.quad('metal', [(s, -0.2, 7.45), (s, 3.85, 7.45), (s, 4.05, 8.2), (s, -0.2, 8.4)], COP, g_)
+cq = twin(q, cn); [cq.box('metal', 0.3 + (CL - 0.6) * i / 47 - 0.05, 0.3 + (CL - 0.6) * i / 47 + 0.05, 3.83, 3.92, 7.28, 7.52, COP, '') for i in range(48)]; [cn.box('lamp', 1.6 + 2.55 * i - 0.25, 1.6 + 2.55 * i + 0.25, 1.4, 1.9, 7.4, 7.46, 0xffe2b0, 't', True) for i in range(8)]
+sign(cq, CL / 2, 8.42, 'RAUTATIEASEMA JÄRNVÄGSSTATION', 0.55, dim(COP, 1.15), 0.08, o=3.5, part='metal', space=1.12)
+
+
+def turret(P, c):
+    """A round tower of granite that grows a copper cap with a ring of slots: P its foot on the map, c the middle its courses draw in to."""
+    at = lambda f: [(c[0] + (x - c[0]) * f, c[1] + (z - c[1]) * f) for x, z in P]
+    for f0, f1, y0, y1, part, col, cap in ((1.05, 1.05, 3.4, 4.9, 'ashlar', dim(G, 0.93), 1), *((1.0 - 0.00375 * i, 0.99625 - 0.00375 * i, 4.9 + 2.65 * i, 7.55 + 2.65 * i, 'ashlar', dim(G, 1.0 + 0.02 * (i % 2)), 0) for i in range(4)), (1.12, 1.12, 15.35, 15.75, 'metal', COP, 1), (1.1, 0.94, 15.75, 16.05, 'metal', dim(COP, 0.95), 0), (0.92, 0.88, 16.05, 17.35, 'metal', COP, 0), (0.96, 0.96, 17.3, 17.5, 'metal', dim(COP, 1.05), 1), (0.92, 0.45, 17.5, 18.15, 'metal', dim(COP, 0.95), 1)):
+        A, B = at(f0), at(f1)
+        for i, (p, r) in enumerate(zip(A, A[1:])):
+            e = (r[0] - p[0], r[1] - p[1]); o = (e[1], -e[0]) if (e[1] * ((p[0] + r[0]) / 2 - c[0]) - e[0] * ((p[1] + r[1]) / 2 - c[1])) > 0 else (-e[1], e[0]); h = math.hypot(*e); lean = (f0 - f1) * 2.7 / (y1 - y0)
+            t.face(part, [(u(p[0]), v(p[1]), y0), (u(r[0]), v(r[1]), y0), (u(B[i + 1][0]), v(B[i + 1][1]), y1), (u(B[i][0]), v(B[i][1]), y1)], dim(col, 1.0 + 0.03 * (i % 2)), (o[0] / h, o[1] / h, lean))
+        if cap: [t.face(part, [(u(B[0][0]), v(B[0][1]), y1), (u(B[j][0]), v(B[j][1]), y1), (u(B[j + 1][0]), v(B[j + 1][1]), y1)], col, (0, 0, 1)) for j in range(1, len(B) - 1)]
+    A = at(0.915)
+    for i, (p, r) in enumerate(zip(A, A[1:])):
+        if math.hypot(r[0] - p[0], r[1] - p[1]) < 1.0 or i in (0, len(A) - 2): continue
+        mx, mz = (p[0] + r[0]) / 2, (p[1] + r[1]) / 2; d = math.hypot(mx - c[0], mz - c[1]); g_ = t.turn((u(mx), v(mz)), math.degrees(math.atan2(-(mx - c[0]) / d, (mz - c[1]) / d))); [g_.box('metal', e - 0.09, e + 0.09, -0.1, 0.02, 16.25, 17.1, 0x3d5a52, 'n') for e in (-0.26, 0.26)]; g_.box('metal', -0.26, 0.26, -0.1, 0.03, 16.62, 16.74, 0x3d5a52, 'n')
+    for p in at(1.0)[1:-1]: q.tube('ashlar', [(u(p[0]), v(p[1]), 4.9), (u(p[0]), v(p[1]), 15.4)], 0.1, dim(G, 1.06), 5)
+turret([(-270.6, 9763.0), (-273.5, 9763.0), (-274.6, 9762.7), (-275.6, 9761.9), (-276.1, 9760.6), (-275.8, 9759.1), (-274.6, 9758.1), (-273.2, 9758.0), (-270.6, 9758.0)], (-272.6, 9760.5))
+turret([(-271.0, 9740.6), (-273.9, 9740.6), (-275.4, 9740.3), (-276.2, 9739.5), (-276.5, 9738.0), (-276.1, 9736.7), (-275.2, 9735.8), (-274.0, 9735.5), (-271.0, 9735.5)], (-273.0, 9738.0))
 
 # ---- the clock tower
 cx, cz, w0 = u(-162.7), v(9759.7), 9.4
@@ -142,7 +209,7 @@ F = t.front((u(-161.3), v(9755.0)), (u(-161.3), v(9738.0)), 14.6, 1.8, G, part='
 for i in range(5): F.cut(1.9 + 3.3 * i, 2.35, 3.0, 11.8, depth=0.9)
 F.quad('plaster', [(0, -3.0, 2.0), (F.L, -3.0, 2.0), (F.L, -3.0, 14.6), (0, -3.0, 14.6)], dim(G, 0.62), F.dirs()[0]); F.box('metal', 0, F.L, -3.2, 0.0, 14.3, 14.5, dim(ROOF, 0.9), 'tb')
 for i in range(5): s = 1.9 + 3.3 * i; F.box('lamp' if i % 2 else 'glass', s - 0.95, s + 0.95, -3.0, -2.94, 3.0, 6.2, 0xe6b878 if i % 2 else 0x39404c, 'n', bool(i % 2)); F.box('metal', s - 0.04, s + 0.04, -2.94, -2.88, 3.0, 6.2, IRON, 'n'); F.box('glass', s - 0.95, s + 0.95, -3.0, -2.94, 7.4, 11.4, 0x39404c, 'n')
-S.bare(-172.0, 9737.0, -157.0, 9757.0)
+S.bare(-172.0, 9737.0, -157.0, 9757.0); S.bare(-279.5, 9612.0, -267.5, 9786.0)
 F.mould(0, F.L, 14.5, [(0.0, 0), (0.3, 0.05), (0.55, 0.3), (0.55, 0.5), (0.0, 0.6)], COP, 'metal'); F.done()
 EB = [(9738.3, 18.4), (9737.4, 20.4), (9735.4, 22.2), (9732.6, 23.7), (9728.5, 24.4), (9724.4, 23.7), (9721.6, 22.2), (9719.6, 20.4), (9718.7, 18.4)]
 F = t.front((u(-159.6), v(9738.3)), (u(-159.6), v(9718.7)), 18.4, 1.8, G, part='ashlar', proud=0.1, seed=12)
@@ -169,10 +236,10 @@ paved(S, k, [(-160.6, 9693.0), (-156.6, 9693.0), (-156.6, 9677.6), (-160.6, 9677
 for z in (9693.7, 9676.9): t.box('stone', u(-160.6), u(-153.6), v(z) - 0.6, v(z) + 0.6, 1.6, 3.9, G); t.box('metal', u(-155.0) - 0.22, u(-155.0) + 0.22, v(z) - 0.22, v(z) + 0.22, 3.9, 6.4, IRON); t.box('lamp', u(-155.0) - 0.2, u(-155.0) + 0.2, v(z) - 0.2, v(z) + 0.2, 6.4, 7.2, 0xffe6b8, 'b', True); S.wall((-153.6, z), (-160.6, z), top=4.6, half=0.6, both=True)
 EO = [(-159.9, 17.95), (-161.4, 20.8), (-164.6, 22.4), (-170.8, 23.6), (-177.0, 22.4), (-180.2, 20.8), (-181.6, 17.95)]
 vault(t, 'metal', (0, v(9650.6)), (0, v(9719.5)), [(u(x), y) for x, y in EO], ROOF, sharp=0.93, ends='a', endpart='plaster', endcol=OCH); dormers(-159.95, 1, 9718.7, 9651.6, 18, 18.6, OCH)
-WF = [storey(4.0, 4.7, 7.6, 2.8, case=0.0, panes=(3, 2), depth=0.4, string=None), storey(8.4, 9.6, 12.2, 1.7, case=0.0, panes=(2, 3), string=(0.3, 0.14))]; RED = 0xcf9480
-palace(S, k, f, (-273.3, 9612.6), (-272.2, 9740.3), 4.3, 14.7, RED, [(0, 127.7, 0, 29, dict(doors={4: (None, 2.4, 7.4), 13: (None, 2.4, 7.4), 22: (None, 2.4, 7.4)}))], WF, trim=dim(RED, 1.06), gran=G, seed=23, ent=0.7, out=0.55, blocks=False, bare=False, roofed=ROOF, sill=dim(G, 1.05), pipes=(30, 60, 90, 120))
-WO = [(-273.4, 14.75), (-272.2, 17.6), (-269.6, 19.6), (-264.0, 20.7), (-258.4, 19.6), (-255.4, 17.6), (-254.2, 14.75)]
-vault(t, 'metal', (0, v(9612.0)), (0, v(9740.3)), [(u(x), y) for x, y in WO], ROOF, sharp=0.93, ends='a', endpart='plaster', endcol=RED); dormers(-273.2, -1, 9614, 9739, 28, 15.3, RED, lit=0.7)
+WF = [storey(4.0, 4.7, 7.6, 2.8, case=0.0, panes=(3, 2), depth=0.4, string=None), storey(8.4, 9.6, 12.2, 1.7, case=0.0, panes=(2, 3), string=(0.3, 0.14))]; RED = 0xd9b68c
+palace(S, k, f, (-273.9, 9612.6), (-272.0, 9716.0), 4.3, 14.7, RED, [(0, 103.4, 0, 24, dict(doors={4: (None, 2.4, 7.4), 13: (None, 2.4, 7.4), 20: (None, 2.4, 7.4)}))], WF, trim=dim(RED, 1.06), gran=G, seed=23, ent=0.7, out=0.55, blocks=False, bare=False, roofed=ROOF, sill=dim(G, 1.05), pipes=(30, 60, 90))
+WO = [(-273.4, 14.75), (-271.4, 18.9), (-269.0, 20.0), (-264.0, 20.7), (-258.4, 19.6), (-255.4, 17.6), (-254.2, 14.75)]
+vault(t, 'metal', (0, v(9612.0)), (0, v(9716.2)), [(u(x), y) for x, y in WO], ROOF, sharp=0.93, ends='a', endpart='plaster', endcol=RED); dormers(-273.0, -1, 9614, 9715, 23, 15.3, RED, lit=0.5); dormers(-271.5, -1, 9717.5, 9734.5, 5, 16.2, dim(ROOF, 1.2), lit=0.5); dormers(-270.3, -1, 9764.0, 9780.4, 5, 16.2, ZINC, lit=0.8)
 
 # ---- the sides that look at the tracks: shops under the roof, a yellow wall over them, and the glass roof on its black posts
 def inner(a, b, top, y0, col, n, seed, shops=True):

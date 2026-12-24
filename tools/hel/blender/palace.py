@@ -13,8 +13,9 @@ ROUND = dict(head='round')
 
 def storey(y, sill, head, w=1.3, **o):
     """One storey: its floor line y, its windows from sill to head, w wide. arch: round heads; hood, case, panes; stone: courses of cut stone in the wall's own
-    colour; string: the moulding at its foot, (height, how far out); apron: a band under its sills."""
-    return dict(dict(y=y, sill=sill, head=head, w=w, arch=False, hood=None, case=0.16, panes=(2, 3), stone=False, string=(0.28, 0.16), apron=False, depth=0.26, rise=None, cp=0.06), **o)
+    colour; string: the moulding at its foot, (height, how far out); apron: a band under its sills; field: the wall from y to y in another colour,
+    [(y0, y1, colour)..] (the brick between a row of arches)."""
+    return dict(dict(y=y, sill=sill, head=head, w=w, arch=False, hood=None, case=0.16, panes=(2, 3), stone=False, string=(0.28, 0.16), apron=False, depth=0.26, rise=None, cp=0.06, field=()), **o)
 
 
 def palace(S, k, f, a, b, base, eave, col, secs, floors, trim=WHITE, gran=GRANITE, seed=1, pr=0.3, ent=1.9, out=0.7, frame=0xf1eee6, blocks=True, foot=None, bare=True, roofed=0x4b4f55, quoins=False, grain='plaster', sill=None, pipes=(), door=0x6b4a3a):
@@ -36,6 +37,7 @@ def palace(S, k, f, a, b, base, eave, col, secs, floors, trim=WHITE, gran=GRANIT
             if q < lo or hi and q >= hi: continue
             y1 = floors[q + 1]['y'] if q + 1 < len(floors) else eave - ent
             if fl['stone']: F.zone(bas if q == 0 else fl['y'], y1, c if fl['stone'] is True else fl['stone'], 'ashlar')
+            for z0, z1, zc in fl['field']: F.zone(z0, z1, zc)
             if q > lo and fl['string']: h, e = fl['string']; F.mould(0, W, fl['y'] - h, [(0.0, 0), (e * 0.35, 0.02), (e * 0.45, h * 0.45), (e, h * 0.6), (e, h * 0.86), (0.0, h)], trim)
             if fl['apron']: F.box('plaster', 0, W, 0, 0.03, fl['sill'] - 0.42, fl['sill'] - 0.06, trim if fl['apron'] is True else fl['apron'], 'b')
             for i, s in enumerate(X):

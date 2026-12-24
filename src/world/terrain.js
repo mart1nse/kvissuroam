@@ -1122,14 +1122,14 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           #ifdef FIN_EARTH
             // (what the tile says lies here: bare ground, how stony, or a lawn; only round the lap)
-            float feE = 0.0, feS = 0.0, feV = 0.5;
+            float feE = 0.0, feS = 0.0, feV = 0.5;${RIGA ? '\n            float feLawn = 0.0;' : ''}
             vec2 feQ = abs(vWxz - vec2(${EARTH_BOX[0]}, ${EARTH_BOX[1]})) - vec2(${EARTH_BOX[2]}, ${EARTH_BOX[3]});
             float feK = (1.0 - smoothstep(20.0, 45.0, max(feQ.x, feQ.y))) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
             if (feK > 0.0) {
               float feY = max(dot(gPh.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.01), feG = (gPh.g - 0.5 * (gPh.r + gPh.b)) / feY;
               feE = feK * (1.0 - smoothstep(${TAPA ? '0.2, 0.29' : '0.045, 0.14'}, feG));
               feS = ${TAPA ? 'mix(1.0, 0.55, smoothstep(0.5, 1.1, (gPh.r - gPh.b) / feY))' : '1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY)'};${TAPA ? '        // (clay with stones in it, the pale banks all rubble)' : ''}
-${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));'}
+${TAPA ? '' : RIGA ? '              feLawn = feK * smoothstep(0.7, 0.8, feG); fWild = min(fWild, 1.0 - 0.95 * feLawn);      // (the verges beside Biķernieki\'s lap, mown to the walls\' foot: the wood\'s moss is duller)' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));'}
               gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
             }
           #endif
@@ -1161,7 +1161,11 @@ ${TAPA ? '' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.
               gravelLife(vWxz, dist, rut, gEdge, uGrPat * (1.0 - smoothstep(90.0, 150.0, dist)), mix(1.0, gLit, k), gravel, earth);
             }
           #endif
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
+${RIGA ? `          #ifdef FIN_EARTH
+            // (the traps beside the Biķernieki lap: cream pebbles, raked along the road; their tone says so, src/world/riga/bikernieki.js)
+            if (loose > 0.0 && max(feQ.x, feQ.y) < 0.0) gravel *= mix(vec3(1.0), vec3(1.62, 1.72, 2.6), smoothstep(0.74, 0.8, tn.r));
+          #endif
+` : ''}          diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
           #ifdef FIN_EARTH
             if (gNeed > 0.0 && feE > 0.0) {
 ${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, larger ones to a hundred metres)
@@ -1232,7 +1236,7 @@ ${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, l
               wm3.r = max(wm3.r * (1.0 - tfW), 0.95 * tfW * tfLeaf);
               fWild = min(fWild, 1.0 - 0.9 * tfW);
             #endif
-            vec2 wm = wm3.rg;
+${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0.0, 0.85), feLawn);          // (a mown verge is a kept lawn right up to the pines, none of their needles on it)\n            #endif\n' : ''}            vec2 wm = wm3.rg;
             // the open field's floor near the laps, the mask's blue (Martin, 17 Dec 2026: "is there some other nice
             // litter types that could exist also on open grass fields?", "make them look really real life like and
             // beautiful, photorealistic, but still fitting into the surrounding"): broad stretches of last summer's

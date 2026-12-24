@@ -7,8 +7,8 @@ anew at 0.31 m a pixel, four tiles a square:
  - under the pines (the laser's plants over 3 m) a floor of moss, needles and bilberry in stretches, lighter where the crowns stand open;
  - open ground by its colour in the photo where the sun fell on it: grass, dry grass, sand and trodden earth, paving; what a shadow hides is
    filled from the lit ground nearest to it;
- - beside the lap what the survey says lies there (areas of the plan: gravel, sand, earth, mown grass, last year's leaves), its edges frayed;
-   a worn rim along the tarmac.
+ - the verge from the white line or a kerb's back to the first wall or fence: a mown lawn, as both videos have it nearly everywhere (`verge`);
+ - on it what the survey says lies there (areas of the plan: gravel, sand, earth, mown grass, last year's leaves), its edges frayed.
 The ground's program lays stones and crumbs where the picture is bare (FIN_EARTH in src/world/terrain.js) and its litter in the woods.
 Writes public/data/riga/ortho/<sx>_<sz>_<i>_<j>.jpg for the five squares, 2 tiles a side for them in meta.json, and
 public/data/riga/bikernieki-grass.jpg, what colour the tall grass takes. Then the packed pictures (tools/bake/ortho-ktx2.mjs).
@@ -103,6 +103,35 @@ def lap():
     return np.where(near < 14, near, big(out, (w, h))), on
 
 
+def verge(P):
+    """how much of a pixel is the mown verge: from the border to the foot of the first wall, fence or rail within 16 m of it, 4 to 5 m where none stands"""
+    n = int(F.LEN)
+    near = {-1: np.full(n, 99.0), 1: np.full(n, 99.0)}
+    for row in P['runs']:
+        if row[0] in ('edging',):
+            continue
+        s, line = row[1], np.array(row[2], float).reshape(-1, 2)
+        for (m0, q0), (m1, q1) in zip(line, line[1:]):
+            t = np.linspace(0, 1, max(2, int(abs(m1 - m0) * 2)))
+            m = (m0 + (m1 - m0) * t) % F.LEN
+            d = (q0 + (q1 - q0) * t) * s - np.interp(m, np.arange(F.N + 1) * F.STEP, np.r_[F.W, F.W[:1]]) / 2
+            ok = (d > 0.8) & (d < 16)
+            np.minimum.at(near[s], np.floor(m).astype(int)[ok] % n, d[ok])
+    gx, gz = np.meshgrid(X0 + (np.arange(w) + 0.5) * r, Z0 + (np.arange(h) + 0.5) * r)
+    pick = np.abs(gx - BOX[0]) < BOX[2] + 40
+    k = np.zeros((h, w), 'float32')
+    for b in range(0, h, 256):                                              # (a strip at a time)
+        m, q, out = F.of(gx[b:b + 256], gz[b:b + 256], 26.0)
+        i = np.floor(np.where(np.isfinite(out), m, 0)).astype(int) % n
+        to = np.where(q > 0, near[1][i], near[-1][i])
+        wall = to < 20
+        edge = np.where(wall, to + 0.15, 4.6)
+        soft = np.where(wall, 0.35, 1.6)
+        d = np.where(np.isfinite(out), out, 99.0)
+        k[b:b + 256] = (1 - step(-0.5, 0.5, (d - edge) / soft)) * pick[b:b + 256]
+    return k
+
+
 def main():
     heights, tif = sys.argv[1:3]
     look = sys.argv[3] if len(sys.argv) > 3 else None
@@ -130,6 +159,8 @@ def main():
     known = np.maximum(blur(lit, 2.5), 1e-3)
     k_hard, k_bare = blur(hard, 1.2) / np.maximum(blur(lit, 1.2), 0.02), blur(bare, 1.5) / np.maximum(blur(lit, 1.5), 0.02)
     k_hard, k_bare = step(0.35, 0.65, k_hard) * step(0.0, 0.12, known), step(0.3, 0.7, k_bare + 0.12 * C) * step(0.0, 0.12, known)
+    # (beside the lap only what the survey has is paved: the white line, a wall's top and pale leaves read as paving in the photo)
+    k_hard = k_hard * np.maximum(step(10, 14, out_), step(0.2, 0.6, rast(P['areas'].get('paved') or [])))
     wood = step(0.3, 0.62, blur(ndi.binary_closing(crown, iterations=3), 3.0) + 0.1 * B) * (1 - step(0.5, 0.9, k_hard))
     # ---- grass: how green and how dry from the photo, its colours the game's
     gl = blur(green * turf, 5) / np.maximum(blur(turf, 5), 0.02)
@@ -155,20 +186,27 @@ def main():
     out = grass + (sand - grass) * (k_bare * (1 - wood))[..., None]
     out = out + (floor - out) * wood[..., None]
     out = out + (stone - out) * (k_hard * (1 - wood))[..., None]
-    # ---- beside the lap: what the survey has there, and a worn rim along the tarmac
-    beside = {'mown': (col(110, 137, 60), 0.35), 'leaves': (col(134, 104, 60), 0.9), 'earth': (col(137, 112, 77), 0.7), 'sand': (col(196, 170, 125), 0.6), 'gravel': (col(176, 164, 138), 0.3)}
+    # ---- the mown verge to the walls' foot: greener than any moss (the ground's program knows a lawn by that, feLawn in src/world/terrain.js),
+    # paler and a little yellower in stretches, some yellow leaves blown on it
+    lawn = col(100, 148, 52) + (col(118, 156, 62) - col(100, 148, 52)) * np.clip(0.5 + 0.5 * A + 0.35 * C, 0, 1)[..., None]
+    lawn = lawn * (0.96 + 0.09 * B + 0.05 * C)[..., None]
+    leaf = (rng.random((h, w)) < 0.012 + 0.02 * np.clip(B, 0, 1)).astype('float32')
+    lawn = lawn + (col(176, 150, 62) - lawn) * (0.55 * leaf)[..., None]
+    out = out + (lawn - out) * (verge(P) * (1 - step(0.05, 0.4, rast(P['areas'].get('paved') or []))))[..., None]
+    # ---- and what the survey has there
+    beside = {'mown': (None, 0.35), 'leaves': (col(150, 122, 62), 0.9), 'earth': (col(141, 126, 96), 0.7), 'dust': (col(170, 164, 136), 0.6), 'sand': (col(196, 170, 125), 0.6), 'gravel': (col(216, 210, 190), 0.3)}
     for kind, (c, fray) in beside.items():
         rings = P['areas'].get(kind) or []
         if not rings:
             continue
         e = past(rast(rings)) + fray * (0.8 * C + 0.7 * B)
         k = 1 - step(-0.35, 0.55, e)
-        t = c * (1 + 0.1 * B + 0.07 * C)[..., None]
-        if kind in ('leaves', 'earth'):                                                            # (grass comes through in tufts)
+        t = lawn if c is None else c * (1 + 0.1 * B + 0.07 * C)[..., None]
+        if kind in ('leaves', 'earth', 'dust'):                                                            # (grass comes through in tufts)
             k = k * (1 - 0.55 * step(0.25, 0.8, B - 0.6 * C))
         out = out + (t - out) * k[..., None]
-    rim = (1 - step(0.15, 1.1, out_ + 0.55 * B + 0.4 * C)) * step(-0.5, 0.35, A + 0.6 * C)
-    out = out + (col(150, 134, 96) - out) * (0.75 * rim)[..., None]
+    rim = (1 - step(0.05, 0.5, out_ + 0.3 * B + 0.25 * C)) * step(-0.2, 0.5, A + 0.6 * C)
+    out = out + (col(150, 138, 100) - out) * (0.5 * rim)[..., None]
     # (under the lap itself the colour of its tarmac, so no green shows at its edges from afar)
     out = out + (col(128, 125, 122) - out) * step(0.3, 0.8, on)[..., None]
     if look:

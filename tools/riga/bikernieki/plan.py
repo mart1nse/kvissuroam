@@ -29,15 +29,15 @@ OUT = f'{F.ROOT}/src/world/riga/bikernieki-plan.json'
 # a run's kind: [metres a bay, its face to its back as a car meets it, how tall], None: nothing to meet
 RUN = {
     'block': (2.5, 0, 0.42, 0.65), 'long': (4, 0, 0.42, 0.65), 'mossy': (3, 0, 0.42, 0.65), 'painted': (2.45, 0, 0.4, 0.64), 'jersey': (2.45, 0, 0.62, 0.96), 'jerseygrey': (2.45, 0, 0.62, 0.83), 'pitwall': (5, 0, 0.2, 0.9),
-    'panel': (4, 0, 0.2, 0.92), 'tallpanel': (4, 0, 0.18, 1.2), 'whitewall': (5, 0, 0.4, 0.9), 'oldwall': (5, 0, 0.3, 0.8), 'beltwall': (5, 0, 0.46, 0.98), 'beltred': (5, 0, 0.46, 0.98),
-    'belttyres': (5, 0, 0.64, 1.05), 'tyrestack': (0.64, -0.3, 0.3, 0.95), 'tyrered': (0.64, -0.3, 0.3, 0.6), 'tyreblock': (2.4, 0, 1.2, 1.0), 'gwall': (4.6, 0, 0.2, 2.0), 'gravwall': (4.1, 0, 0.18, 0.95), 'creeper': (2.5, None),
-    'pipefence': (2.5, -0.03, 0.05, 1.7), 'catch': (4, -0.05, 0.05, 3), 'trapfence': (4, -0.05, 0.05, 3), 'trapfence6': (6, -0.05, 0.05, 3), 'chainlink': (3, -0.03, 0.03, 1.7), 'rail2': (4, 0, 0.12, 1.0), 'rail2foot': (4, 0, 0.12, 1.1),
-    'rail3': (3, 0, 0.12, 0.95), 'whiterail': (5, 0, 0.12, 0.75), 'whiterailshort': (2.7, 0, 0.12, 0.85), 'maroonrail': (4.5, -0.1, 0.05, 1.0), 'crowdbar': (2.3, -0.1, 0.1, 1.05), 'cable': (7, None),
+    'panel': (4, 0, 0.2, 0.92), 'scuffpanel': (4, 0, 0.2, 0.92), 'tallpanel': (4, 0, 0.18, 1.2), 'whitewall': (5, 0, 0.4, 0.9), 'oldwall': (5, 0, 0.3, 0.8), 'palewall': (5, 0, 0.3, 0.8), 'limewall': (4, 0, 0.42, 0.65), 'beltwall': (5, 0, 0.46, 0.98), 'beltred': (5, 0, 0.46, 0.98),
+    'belttyres': (5, 0, 0.64, 1.05), 'beltlong': (5, 0, 0.64, 1.05), 'tyrestack': (0.64, -0.3, 0.3, 0.95), 'tyrered': (0.64, -0.3, 0.3, 0.6), 'tyreblock': (2.4, 0, 1.2, 1.0), 'gwall': (4.6, 0, 0.2, 2.0), 'gravwall': (4.1, 0, 0.18, 0.95), 'creeper': (2.5, None), 'creepred': (2.5, None),
+    'pipefence': (2.5, -0.03, 0.05, 1.7), 'catch': (4, -0.05, 0.05, 3), 'trapfence': (4, -0.05, 0.05, 3), 'trapfence6': (6, -0.05, 0.05, 3), 'catchflat': (4, -0.05, 0.05, 3), 'trapflat': (4, -0.05, 0.05, 3), 'chainlink': (3, -0.03, 0.03, 1.7), 'rail2': (4, 0, 0.12, 1.0), 'rail2foot': (4, 0, 0.12, 1.1),
+    'rail3': (3, 0, 0.12, 0.95), 'rail3w': (3, 0, 0.12, 0.95), 'whiterail': (5, 0, 0.12, 0.75), 'whiterailshort': (2.7, 0, 0.12, 0.85), 'maroonrail': (4.5, -0.1, 0.05, 1.0), 'crowdbar': (2.3, -0.1, 0.1, 1.05), 'cable': (7, None),
     'cablerail': (4.5, -0.05, 0.05, 1.0), 'stockfence': (2.4, -0.04, 0.04, 2.0), 'edging': (2, None), 'barepanel': (6, 0, 0.2, 1.7), 'quay': (2.5 * 2, None), 'tyrerow': (5.2, 0, 0.68, 0.97),
 }
 # how high its model stands (m), for the kinds whose height differs from place to place
-HIGH = {'barepanel': 1.7, 'block': 0.65, 'long': 0.65, 'mossy': 0.65, 'painted': 0.64, 'jersey': 0.96, 'jerseygrey': 0.83, 'pitwall': 0.9, 'panel': 0.92, 'tallpanel': 1.2, 'whitewall': 0.9, 'oldwall': 0.8, 'pipefence': 1.73, 'catch': 3.3, 'trapfence': 3.16,
-        'trapfence6': 3.16, 'chainlink': 1.78, 'rail2': 1.05, 'rail2foot': 1.2, 'rail3': 1.0, 'whiterail': 0.75, 'whiterailshort': 0.85}
+HIGH = {'barepanel': 1.7, 'block': 0.65, 'long': 0.65, 'mossy': 0.65, 'painted': 0.64, 'jersey': 0.96, 'jerseygrey': 0.83, 'pitwall': 0.9, 'panel': 0.92, 'scuffpanel': 0.92, 'tallpanel': 1.2, 'whitewall': 0.9, 'oldwall': 0.8, 'palewall': 0.8, 'limewall': 0.65, 'pipefence': 1.73, 'catch': 3.3, 'trapfence': 3.16,
+        'trapfence6': 3.16, 'catchflat': 3.2, 'trapflat': 3.2, 'chainlink': 1.78, 'rail2': 1.05, 'rail2foot': 1.05, 'rail3': 1.0, 'rail3w': 1.0, 'whiterail': 0.75, 'whiterailshort': 0.85}
 # a thing as a car meets it: boxes [u0, u1, v0, v1, tall]; the rest is only seen
 ROOM = {
     'gantry': [(-17.7, -16.6, -0.3, 0.8, 9), (16.6, 17.7, -0.3, 0.8, 9)], 'tower': [(-1.9, 2.6, -0.4, 7.4, 9)], 'pitbuilding': [(-10, 6.9, 0, 7.4, 5)], 'mast': [(-2.5, 2.5, -1, 4, 9)],
@@ -45,7 +45,7 @@ ROOM = {
     'podium': [(-4.4, 2.1, 0, 2.4, 1)], 'scaffold': [(-1.3, 1.3, 0, 1.4, 4)], 'lamp': [(-0.13, 0.13, -0.13, 0.13, 9)], 'flagpole': [(-0.12, 0.12, -0.12, 0.12, 9)], 'flagpole6': [(-0.1, 0.1, -0.1, 0.1, 6)],
     'twinflood': [(-0.1, 0.1, -0.1, 0.1, 6)], 'floodmast': [(-0.3, 0.3, -0.1, 0.5, 9)], 'woodpole': [(-0.14, 0.14, -0.14, 0.14, 7)], 'speakerpole': [(-0.1, 0.1, -0.1, 0.1, 6)], 'pole': [(-0.1, 0.1, -0.1, 0.1, 9)],
     'canopy': [(-12 + 4.8 * i - 0.1, -12 + 4.8 * i + 0.1, v - 0.1, v + 0.1, 3) for i in range(6) for v in (1.25, 4.95)],
-    'barrel': [(-1.2, 1.2, 0, 2.3, 2.3)], 'barreltwo': [(-1.2, 1.2, 0, 2.3, 2.3)], 'barrelmoss': [(-1.2, 1.2, 0, 2.3, 2.3)], 'longshed': [(-4.5, 4.5, 0, 2.5, 2.4)], 'bigshed': [(-5, 5, 0, 2.6, 2.7)],
+    'barrel': [(-1.2, 1.2, 0, 2.3, 2.3)], 'barreltwo': [(-1.2, 1.2, 0, 2.3, 2.3)], 'barreldark': [(-0.85, 0.85, 0, 1.45, 2.2)], 'barrelmoss': [(-1.2, 1.2, 0, 2.3, 2.3)], 'longshed': [(-4.5, 4.5, 0, 2.5, 2.4)], 'bigshed': [(-5, 5, 0, 2.6, 2.7)],
     'chequer': [(-1.1, 1.1, 0, 0.15, 4)], 'chequerred': [(-0.8, 0.8, 0, 0.15, 3)], 'campole': [(-0.9, 0.9, -0.5, 1.2, 2)], 'camdome': [(-0.9, 0.9, -0.5, 1.2, 2)], 'trestle': [(-0.5, 0.5, -0.25, 0.25, 1.1)],
     'maroonrail': [(-2.2, 2.2, -0.12, 0.05, 1)], 'crowdbar': [(-1.1, 1.1, -0.1, 0.1, 1)], 'rustgate': [(-0.6, 0.6, -0.04, 0.04, 2)], 'signal': [(-0.2, 0.2, -0.1, 0.1, 2.2)],
     'cabinet': [(-0.75, 0.75, 0, 0.55, 1.7)], 'cabinet2': [(-1.45, 1.45, 0, 0.95, 1.9)], 'postkiosk': [(-0.9, 0.9, 0, 1.7, 2.3)], 'darkhut': [(-2.7, 2.7, 0, 4.8, 2.85)], 'lowhut': [(-5, 5, 0, 5.5, 2.6)], 'tyreheap': [(-2.4, 2.4, 0.1, 2.8, 0.7)],
@@ -53,17 +53,17 @@ ROOM = {
     'netpost': [(-0.3, 0.3, -0.3, 0.3, 8)], 'lamppole': [(-0.12, 0.12, -0.1, 0.1, 9)], 'tyrestack': [(-0.3, 0.3, -0.3, 0.3, 0.95)], 'tyrered': [(-0.3, 0.3, -0.3, 0.3, 0.6)], 'tyreblock': [(-1.2, 1.2, 0, 1.2, 1)],
     'cov4': [(-12, 12.1, 0.2, 7.1, 4)], 'cov4r': [(-12, 12.1, 0.2, 7.1, 4)], 'cov1': [(-3, 3.1, 0.2, 7.1, 4)], 'cova': [(-0.8, 0.9, 0.2, 7.1, 4)], 'steps': [(-0.7, 0.7, 0.1, 1.8, 1.5)], 'open2': [(-6.2, 6.2, 0.2, 6.5, 3)],
     'open4': [(-12.4, 12.4, 0.2, 6.5, 4)], 'open3': [(-9, 9, 0.2, 6.5, 4)], 'grey': [(-18.1, 18.1, 0.2, 12.3, 5)], 'red4': [(-13.3, 13.3, 0.2, 12.3, 5)], 'main1': [(-12, 13.2, 0.2, 12.3, 5)], 'main2': [(-15, 15.1, 0.2, 12.3, 5)],
-    'main3': [(-16.6, 15.1, 0.2, 12.3, 5)], 'speed4': [(-12.1, 12.1, 0.2, 12.2, 5)], 'speed2': [(-6.1, 6.1, 0.2, 12.2, 5)], 'booth': [(-1, 1, 0, 1.5, 2.2)], 'booth4': [(-1, 1, 0, 1.6, 2.2)], 'store': [(-2.5, 2.5, 0, 2.2, 2.3)],
+    'main3': [(-16.6, 15.1, 0.2, 12.3, 5)], 'speed4': [(-12.1, 12.1, 0.2, 12.2, 5)], 'speed2': [(-6.1, 6.1, 0.2, 12.2, 5)], 'booth': [(-1, 1, 0, 1.5, 2.2)], 'booth4': [(-0.7, 0.7, 0, 1.0, 2.2)], 'boothred': [(-0.7, 0.7, 0, 1.0, 2.2)], 'store': [(-2.5, 2.5, 0, 2.2, 2.3)],
     # (back.py: the houses and sheds behind the track; more.py: small things)
     'waveshed1': [(-12.1, 12.1, -0.2, 6.2, 2.7)], 'waveshed2': [(-9.7, 9.7, -0.2, 6.2, 2.7)], 'posthut': [(-3.3, 3.3, 0, 7, 2.6)], 'garagerow': [(-3.45, 9.35, 0, 21, 3.1)], 'yardhouse': [(-6.9, 7, 0, 23.8, 3.1)],
     'yardback': [(-17.8, 17.8, 11, 18.3, 3.1)], 'platformcabin': [(-2.3, 0.5, 0.1, 1.7, 3.2)], 'netframe': [(-3.9, -3.7, -0.1, 0.1, 4), (3.7, 3.9, -0.1, 0.1, 4)], 'bluebox10': [(-1.5, 1.5, 0, 2.4, 2.6)],
     'powerpole': [(-0.2, 0.2, -0.2, 0.2, 9)], 'redtractor': [(-1.7, 1.8, 0.1, 1.9, 2.2)], 'redroofhouse': [(-3.5, 5.6, 17.6, 33.3, 5)], 'whitecube': [(-3.2, 3.2, 0, 13.3, 9)], 'officehall': [(-35.4, 0, 0, 41, 9), (0, 9.5, 30, 61, 9), (2, 9, 61, 86, 9)], 'terracehouse': [(-26.3, 26.3, 2, 7, 4.5)],
-    'tunnelmouth': [(-4.6, -1.6, -0.24, 0.07, 3.1), (1.6, 4.6, -0.24, 0.07, 3.1)], 'yardlamp': [(-0.08, 0.08, -0.08, 0.08, 9)], 'tyrefield': [(-12.6, 7.4, 6.5, 28, 1)],
+    'tunnelmouth': [(-4.6, 4.6, -0.24, 0.07, 3.1)], 'tunnelwide': [(-5.4, 5.4, -0.24, 0.07, 2.6)], 'yardlamp': [(-0.08, 0.08, -0.08, 0.08, 9)], 'tyrefield': [(-12.6, 7.4, 6.5, 28, 1)],
     'redletters': [(-0.05, 0.05, 0, 0.1, 2.1)], 'whiteboard': [(-0.7, 0.7, 0, 0.1, 2)], 'stonepile': [(-0.9, 0.9, 0, 1.1, 0.8)], 'pipegap': [(-3.05, -2.95, -0.05, 0.05, 1.9), (2.95, 3.05, -0.05, 0.05, 1.9)], 'stump1': [(-0.17, 0.17, 0, 0.3, 1.5)],
     'stump2': [(-0.3, 0.3, 0, 0.6, 1.4)], 'orangebox': [(-0.38, 0.64, 0, 0.44, 1.1)], 'tyreshort1': [(-0.3, 0.3, -0.3, 0.3, 0.6)], 'tyreshort2': [(-0.3, 0.3, -0.3, 0.3, 0.4)], 'tyreshort3': [(-0.3, 0.3, -0.3, 0.3, 0.4)],
 }
 HOUSES = {'waveshed1', 'waveshed2', 'posthut', 'garagerow', 'yardhouse', 'yardback', 'platformcabin', 'redroofhouse', 'whitecube', 'terracehouse', 'officehall', 'tower', 'pitbuilding', 'kiosk', 'shed', 'container', 'canopy', 'longshed', 'bigshed', 'cov4', 'cov4r', 'cov1', 'open2', 'open4', 'open3', 'grey', 'red4', 'main1', 'main2', 'main3', 'speed4', 'speed2', 'store', 'darkhut', 'lowhut', 'podium'}
-FLAT = {'gravpiece1', 'gravpiece2', 'gravpiece3', 'gravpiece4', 'gravpiece5', 'greenpatch', 'redstripes', 'orangepatch', 'neonmark', 'scrawl', 'scrawlgreen', 'startflake', 'gwallcap', 'gravcap'}
+FLAT = {'gravpiece1', 'gravpiece2', 'gravpiece3', 'gravpiece4', 'gravpiece5', 'greenpatch', 'redstripes', 'twostripes', 'orangepatch', 'neonmark', 'scrawl', 'scrawlgreen', 'startflake', 'gwallcap', 'gravcap'}
 r1, r2, r3 = (lambda v: round(float(v), 1)), (lambda v: round(float(v), 2)), (lambda v: round(float(v), 4))
 
 
@@ -95,6 +95,8 @@ def kind(name):
     n = re.sub(r'far$', '', name)
     if n == 'beltwall2' or n == 'beltred':
         return 'beltred'
+    if n == 'creeper2':
+        return 'creepred'                       # (more of it red than green)
     if n in ('pipefenceb', 'pipefenceend'):
         return 'pipefence'
     return n if n in RUN else re.sub(r'\d+$', '', n)
@@ -229,7 +231,7 @@ def main():
     gone = instead(S)
     side = lambda s: 1 if s == 'R' else -1
     told = []
-    P = {'kerbs': [], 'runs': [], 'things': [], 'lines': [], 'tarmac': [], 'tyremarks': [], 'cracks': [], 'areas': {k: [] for k in ('paved', 'gravel', 'sand', 'earth', 'mown', 'leaves')}, 'tones': [], 'houses': [], 'free': [], 'solids': []}
+    P = {'kerbs': [], 'runs': [], 'things': [], 'lines': [], 'tarmac': [], 'tyremarks': [], 'cracks': [], 'areas': {k: [] for k in ('paved', 'gravel', 'sand', 'earth', 'dust', 'mown', 'leaves')}, 'tones': [], 'houses': [], 'free': [], 'solids': []}
     for q in S:
         for k in q.get('kerbs', []):
             if k['m1'] - k['m0'] < 0.5:
@@ -239,7 +241,7 @@ def main():
         for a in q.get('areas', []):
             if len(a['poly']) < 3:
                 continue
-            d = dense(a['poly'] + a['poly'][:1], 3.0)[:-1]
+            d = np.array(a['poly'], float) if a.get('straight') else dense(a['poly'] + a['poly'][:1], 3.0)[:-1]      # (straight: from corner to corner over the ground, for a field no metres along the lap reach round)
             ring = shapely.Polygon(xz(d[:, 0], d[:, 1])).buffer(0).simplify(0.12)
             for g in getattr(ring, 'geoms', [ring]):
                 if g.area < 1:
@@ -298,6 +300,9 @@ def main():
         for l in q.get('lines', []):
             P['lines'].append([l['kind'], r2(l.get('w') or 0.12), [r1(v) if i % 2 == 0 else r2(v) for i, v in enumerate(np.array(l['line'], float).reshape(-1))]])
         for t in q.get('tarmac', []):
+            if t['kind'] == 'cracks' and t.get('line'):              # (a sealed one whose way is known: laid as a narrow dark line)
+                P['lines'].append(['tar', r2(t.get('w') or 0.07), [r1(v) if i % 2 == 0 else r2(v) for i, v in enumerate(np.array(t['line'], float).reshape(-1))]])
+                continue
             if t['kind'] in ('tyremarks', 'cracks'):                # (not the road's shade: marks on it, tools/riga/bikernieki/line.py)
                 P[t['kind']].append([r1(t['m0']), r1(t['m1']), r2(t['q0']), r2(t['q1']), r2(t.get('dark') or 0)])
                 continue
@@ -305,16 +310,20 @@ def main():
     set_, more = settled(P['things'])
     # ---- no tree where the laser took a mast, a tower or a lamp for one
     for t in P['things']:
-        r = {'tunnelmouth': 5.5, 'mast': 5.0, 'gantry': 2.0, 'tower': 6.0, 'floodmast': 2.5, 'lamp': 1.8, 'lamppole': 1.8, 'flagpole': 1.5, 'flagpole6': 1.5, 'twinflood': 1.5, 'speakerpole': 1.5, 'pole': 1.5, 'barepole': 1.5, 'yardlamp': 1.8, 'powerpole': 1.8, 'leanpole': 1.5, 'woodpole': 1.2, 'scaffold': 3.0}.get(t[0])
+        r = {'tunnelmouth': 5.0, 'tunnelwide': 5.5, 'mast': 5.0, 'gantry': 2.0, 'tower': 6.0, 'floodmast': 2.5, 'lamp': 1.8, 'lamppole': 1.8, 'flagpole': 1.5, 'flagpole6': 1.5, 'twinflood': 1.5, 'speakerpole': 1.5, 'pole': 1.5, 'barepole': 1.5, 'yardlamp': 1.8, 'powerpole': 1.8, 'leanpole': 1.5, 'woodpole': 1.2, 'scaffold': 3.0}.get(t[0])
         if r:
-            for u, v in ((-17.2, 0.3), (17.2, 0.3)) if t[0] == 'gantry' else ((0, 0),):
+            for u, v in ((-17.2, 0.3), (17.2, 0.3)) if t[0] == 'gantry' else ((0, 0), (0, 6), (0, 11)) if t[0].startswith('tunnel') else ((0, 0),):
                 x, z = t[1] + u * np.cos(t[3]) + v * np.sin(t[3]), t[2] - u * np.sin(t[3]) + v * np.cos(t[3])
                 P['free'].append([[r1(x + r * np.cos(a)), r1(z + r * np.sin(a))] for a in np.arange(8) * np.pi / 4])
+    for m, q, r in ((312.5, -23.3, 2.0), (482.6, -14.0, 2.5)):      # (young pines before the covered stands in 2016, gone in 2026)
+        x, z = xz(m, q)[0]
+        P['free'].append([[r1(x + r * np.cos(a)), r1(z + r * np.sin(a))] for a in np.arange(8) * np.pi / 4])
     # ---- the bushes (plants.json)
     P['plants'], rng = [], np.random.default_rng(7)
     for m, q, wide, high, deep, tint, _ in json.load(open(f'{F.ROOT}/tools/riga/bikernieki/plants.json'))['plants']:
         if isinstance(m, list):
-            k = max(2, int(round((m[1] - m[0]) / (wide * 0.8))) + 1)
+            ends = xz(np.array(m, float), np.array(q, float))
+            k = max(2, int(round(np.hypot(*(ends[1] - ends[0])) / (wide * 0.8))) + 1)      # (real metres: outside a bend the lap's are much shorter)
             row = [(m[0] + (m[1] - m[0]) * i / (k - 1), q[0] + (q[1] - q[0]) * i / (k - 1)) for i in range(k)]
         else:
             row = [(m, q)]
@@ -323,7 +332,7 @@ def main():
             p, t = xz(a + (e[0] - 0.5) * wide * 0.3, b)[0], along(a)
             P['plants'].append([tint, r2(p[0]), r2(p[1]), r2(wide * (0.85 + 0.3 * e[1])), r2(high * (0.82 + 0.3 * e[2])), r2(deep * (0.85 + 0.3 * e[3])), r2(np.arctan2(-t[1], t[0])), 0])
     # ---- the painted pieces on the walls that stand there now: each moved onto the face of the nearest run
-    walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25)) for k, s, l, *_ in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []
+    walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25)) for k, s, l, *_ in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'catchflat', 'trapflat', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'rail3w', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []
     for t in G['things']:
         s = side(t['side'])
         near = None

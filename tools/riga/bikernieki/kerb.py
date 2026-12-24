@@ -1,5 +1,5 @@
-"""The kerbs' picture of the Biķernieki circuit (public/data/riga/bake/bik-kerbs.jpg, src/world/riga/bikkerbs.js): a metre of kerb a square, four
-kinds across (red, white, bare concrete, yellow) and four of each down, u across the kerb from the track's side. As both onboard videos have them:
+"""The kerbs' picture of the Biķernieki circuit (public/data/riga/bake/bik-kerbs.jpg, src/world/riga/bikkerbs.js): a metre of kerb a square, five
+kinds across (red, white, bare concrete, yellow, red bleached to pink) and three of each down, u across the kerb from the track's side. As both onboard videos have them:
 flat concrete kerbs painted many times over, the paint chalky and worn through where the wheels go, black rubber along the track's side, a joint a
 metre, moss and pine needles at the back. All of it painted here, no photograph in it.
 
@@ -12,9 +12,9 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, zoom
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public', 'data', 'riga', 'bake', 'bik-kerbs.jpg')
-T, NO = 256, 4
+T, NO = 256, 3
 rng = np.random.default_rng(66)
-RED, WHITE, YELLOW, STONE, DUST, MOSS, NEEDLE = (np.array(c, float) / 255 for c in ((188, 62, 62), (222, 220, 214), (206, 172, 84), (150, 146, 142), (148, 140, 128), (96, 100, 66), (132, 104, 74)))
+RED, WHITE, YELLOW, PINK, STONE, DUST, MOSS, NEEDLE = (np.array(c, float) / 255 for c in ((182, 72, 76), (222, 220, 214), (226, 214, 112), (212, 156, 150), (150, 146, 142), (148, 140, 128), (96, 100, 66), (132, 104, 74)))
 
 
 def step(a, b, x):
@@ -28,10 +28,11 @@ def noise(cells, across=None):
 
 
 v, u = np.mgrid[0:T, 0:T] / T
-sheet = np.zeros((T * NO, T * 4, 3))
-for kind in range(4):
+KINDS = 5
+sheet = np.zeros((T * NO, T * KINDS, 3))
+for kind in range(KINDS):
     for no in range(NO):
-        paint = (RED, WHITE, None, YELLOW)[kind]
+        paint = (RED, WHITE, None, YELLOW, PINK)[kind]
         grain = gaussian_filter(rng.random((T, T)), 0.7)
         grain = (grain - grain.mean()) / grain.std()
         h = 0.9 * noise(9) + 0.6 * noise(34) + 0.12 * grain - 1.2 * (rng.random((T, T)) > 0.994)
@@ -44,9 +45,9 @@ for kind in range(4):
         if paint is not None:
             # (thinnest where the wheels go, over the kerb's track side, and along the joints)
             worn = 0.36 + 0.34 * np.exp(-((u - 0.28) / 0.22) ** 2) * noise(7) + 0.3 * noise(48) + 0.22 * noise(14) - 0.25 * step(6, 0, joint)
-            left = 1 - step(0.76, 0.93, worn)
+            left = 1 - (step(0.6, 0.9, worn) if kind == 4 else step(0.76, 0.93, worn))
             coat = paint * (0.9 + 0.1 * noise(6) + 0.07 * noise(40) + 0.03 * grain)[..., None]
-            under = (WHITE if kind == 0 else STONE) * 0.92
+            under = (WHITE if kind in (0, 4) else STONE) * 0.92
             thin = step(0.6, 0.76, worn) * 0.35
             coat = coat * (1 - thin[..., None]) + under * thin[..., None]
             c = c * (1 - 0.95 * left[..., None]) + coat * 0.95 * left[..., None]

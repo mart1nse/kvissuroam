@@ -217,8 +217,8 @@ def stockfencefar():
 
 # ---------------------------------------------------------------- the cream edging stones
 def edging():
-    k = Kit(); r = random.Random(5); W = 0.1
-    for i, (a, b, h, t) in enumerate(((-1.0, -0.004, 0.082, 0.0), (0.004, 1.0, 0.074, 0.006))):
+    k = Kit(); r = random.Random(5); W = 0.07; CREAM, CREAM2 = 0xc2baa4, 0xaea692
+    for i, (a, b, h, t) in enumerate(((-1.0, -0.004, 0.036, 0.0), (0.004, 1.0, 0.03, 0.006))):
         us = [a + 0.004, a + 0.36 + 0.1 * i, b - 0.3 + 0.12 * i, b - 0.004]; hs = [h + 0.004 * r.uniform(-1, 1) for _ in us]
         col = lambda u, v, y, t=t: mixed(mixed(0xa79f88, CREAM, clamp(y / 0.05)), CREAM2, clamp(0.35 + 0.8 * noise(u * 4.3, v * 9 + i, 3)))
         for j in range(3):
@@ -229,9 +229,9 @@ def edging():
         k.face('concrete', [(us[0], t + W, -0.05), (us[3], t + W, -0.05), (us[3], t + W, hs[3]), (us[0], t + W, hs[0])], col, BACK)
     for u in (0.0, 1.0 - 0.0005):                                    # the open joints: dark, a finger wide
         a = 0.006 if u == 0 else 0.004
-        k.face('concrete', [(u - a, 0.012, 0.0), (u + a, 0.012, 0.0), (u + a, 0.012, 0.068), (u - a, 0.012, 0.068)], 0x6b6455, FRONT); k.face('concrete', [(u - a, 0.012, 0.068), (u + a, 0.012, 0.068), (u + a, W, 0.068), (u - a, W, 0.068)], 0x6b6455, UP)
+        k.face('concrete', [(u - a, 0.012, 0.0), (u + a, 0.012, 0.0), (u + a, 0.012, 0.026), (u - a, 0.012, 0.026)], 0x6b6455, FRONT); k.face('concrete', [(u - a, 0.012, 0.026), (u + a, 0.012, 0.026), (u + a, W, 0.026), (u - a, W, 0.026)], 0x6b6455, UP)
     for u, s in ((0.03, 1), (-0.52, -1)):                             # corners knocked off, weathered dark; crumbs of earth in the joint
-        k.face('concrete', [(u, -0.004, 0.052), (u + 0.075 * s, -0.004, 0.078), (u, 0.03, 0.09)][::s], 0xb9b09a, (0, -1, 1))
+        k.face('concrete', [(u, -0.004, 0.014), (u + 0.075 * s, -0.004, 0.034), (u, 0.03, 0.04)][::s], 0xb9b09a, (0, -1, 1))
     return k
 
 

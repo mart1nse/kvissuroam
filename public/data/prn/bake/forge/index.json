@@ -1237,9 +1237,9 @@
 ],
 "shapes": 2,
 "boxes": 2,
-"triangles": 294,
-"corners": 241,
-"bytes": 4796
+"triangles": 148,
+"corners": 141,
+"bytes": 2720
 },
 "prn-beach-c74e7982": {
 "n": 7584,
@@ -1835,9 +1835,9 @@
 ],
 "shapes": 489,
 "boxes": 461,
-"triangles": 22174,
-"corners": 16442,
-"bytes": 331168
+"triangles": 21844,
+"corners": 16277,
+"bytes": 327208
 },
 "prn-places-061bca77": {
 "n": 1724,
@@ -2249,9 +2249,9 @@
 ],
 "shapes": 2,
 "boxes": 2,
-"triangles": 450,
-"corners": 229,
-"bytes": 5596
+"triangles": 354,
+"corners": 181,
+"bytes": 4440
 },
 "prn-riianw-a3a952d3": {
 "n": 7016,

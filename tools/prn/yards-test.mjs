@@ -9,7 +9,7 @@ const p = await b.newPage({ viewport: { width: 320, height: 180 } });
 let bad = 0;
 const say = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) bad++; };
 p.on('pageerror', (e) => say(false, `page error ${e.message}`));
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&nogl=1&city=parnu&fin=1`);
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&nogl=1&city=parnu`);
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 100000 });
 const go = async (x, z) => {
   await p.evaluate(async ([x, z]) => { await __game.world.loadAround(x, z, 400); __game.place({ x, z, yaw: 0 }); }, [x, z]);

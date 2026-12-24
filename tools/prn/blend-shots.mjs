@@ -1,6 +1,6 @@
 // The Pärnu preview's places as the Blender pass sees them (Martin, 22 Dec 2026): the Audru circuit's trackside, pits,
 // paddock and way in, and the town's. The same views with and without, for a before and after.
-//   node tools/prn/blend-shots.mjs <out dir> [q=<extra query, default fin=1>] [phone] [names...]
+//   node tools/prn/blend-shots.mjs <out dir> [q=<extra query, such as blender=0 for the town as it was>] [phone] [names...]
 // (a view of one's own: name:ex,up,ez,tx,ty,tz[,fov], the eye and what it looks at, heights over the ground)
 // (vite dev server on PORT, 5198 by default; Playwright, software drawing: a check of the look only. The page is small
 // while it builds, a dozen frames a second for one, and full size only for the picture)
@@ -37,7 +37,7 @@ const VIEWS = {
   rxtractor: G(RX.tractor[0] - 6, 1.6, RX.tractor[1] - 5, RX.tractor[0], 2.2, RX.tractor[1], 62), rxstones: X(500, [0, 1.3, 1], [14, 0.4, 4], 60),
   pylona: G(60, 1.8, -398, 70, 3, -386, 55),
 };
-const args = process.argv.slice(2), out = args.shift(), q = (args.find((a) => a.startsWith('q=')) || 'q=fin=1').slice(2), phone = args.includes('phone');
+const args = process.argv.slice(2), out = args.shift(), q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.includes('phone');
 const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone');
 mkdirSync(out, { recursive: true });
 const FULL = phone ? { width: 844, height: 390 } : { width: 1280, height: 720 }, SMALL = phone ? { width: 422, height: 195 } : { width: 400, height: 225 };

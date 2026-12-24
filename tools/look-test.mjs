@@ -13,6 +13,7 @@
 //   audru     the whole look at the Audru circuit (?rich=1 on a Pärnu page), smoothed and as a phone; and Pärnu without it
 //   tartu     the look's light part in Tartu (?rich=1 on a Tartu page: the finish and a town's haze), smoothed and as a phone
 //   tallinn   the same in Tallinn (?rich=1 on a Tallinn page), smoothed and as a phone
+//   builtUp   the picture built up over several frames (src/temporal.js): a Rapla and a Pärnu computer, and phones that ask for it
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
@@ -27,15 +28,17 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 const PORT = arg('port', '5198');
 const RAPLA = 'audru=1&rapla=1&city=rapla';
+// (a computer's Rapla and Pärnu page builds its picture up over several frames since 23 Dec 2026, src/temporal.js, without edge
+// smoothing of the frame's own: the cases `builtUp`. The others draw a frame as Tartu, Tallinn and every phone do: &taa=0)
 const CASES = [
   // name, query, phone, look on, samples the frame's picture should have
   ['without', `${RAPLA}&look=0&aatest`, false, false, null],
-  ['plain', RAPLA, false, true, 0],
-  ['smoothed', `${RAPLA}&aatest`, false, true, 4],   // (no patchy fog: its clouds drift by the clock, and the check compares pictures seconds apart)
+  ['plain', `${RAPLA}&taa=0`, false, true, 0],
+  ['smoothed', `${RAPLA}&taa=0&aatest`, false, true, 4],   // (no patchy fog: its clouds drift by the clock, and the check compares pictures seconds apart)
   ['phone', RAPLA, true, true, 0],
   ['elsewhere', 'look=1&rich=0&aatest', false, true, 4],
   // (the Audru circuit's whole look, ?rich=1 on a Pärnu page from 14 Dec 2026, every Pärnu page's since 20 Dec; and one with ?rich=0)
-  ['audru', 'audru=1&city=parnu&rich=1&aatest', false, true, 4],
+  ['audru', 'audru=1&city=parnu&rich=1&taa=0&aatest', false, true, 4],
   ['audruPhone', 'audru=1&city=parnu&rich=1', true, true, 0],
   ['parnu', 'audru=1&city=parnu&rich=0&aatest', false, false, null],
   // (Tartu's trial of the look's light part, ?rich=1 on a Tartu page, 15 Dec 2026: the finish and a town's haze, no mirror)
@@ -44,10 +47,12 @@ const CASES = [
   // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
   ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
   ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
-  // (the picture built up over several frames, ?fin=1 since 22 Dec 2026, src/temporal.js: no edge smoothing of the frame's own)
-  ['builtUp', `${RAPLA}&fin=1&aatest`, false, true, 0],
-  ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0],
-  ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
+  // (the picture built up over several frames: a computer's Rapla and Pärnu page, a phone's only when asked, elsewhere ?fin=1)
+  ['builtUp', `${RAPLA}&aatest`, false, true, 0, true],
+  ['builtUpAudru', 'audru=1&city=parnu&aatest', false, true, 0, true],
+  ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],
+  ['builtUpAsked', `${RAPLA}&taa=1`, true, true, 0, true],
+  ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
 const NAMES = ['glow', 'blur', 'dof', 'lenstype', 'btone', 'bgrain', 'droad', 'haze1', 'haze2', 'streak', 'gloss', 'mirror', 'damp', 'puddle', 'pudamt', 'gravel', 'film', 'line', 'rough', 'patch', 'dew', 'dewamt', 'dusk', 'shaft', 'lens', 'cloud', 'amber', 'mist', 'fdark', 'fgrain', 'dust', 'speck', 'leaves', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
@@ -67,7 +72,7 @@ const bad = [], out = {};
 const check = (name, ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad.push(`${name}: ${what}`); };
 // (only=tartu,tuned: those cases alone)
 const ONLY = arg('only', '') ? arg('only', '').split(',') : null;
-for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.includes(n))) {
+for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY || ONLY.includes(n))) {
   const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
@@ -110,7 +115,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
   out[name] = { ...r, ...pic };
   // the car's paint mirroring the place (src/reflect.js): a Rapla page or Audru's trial (?rich=1) only (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
-  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q)) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=parnu/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
@@ -119,7 +124,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
   check(name, pic.mean > 40 && pic.dev > 20, `the screen shows a picture (brightness ${pic.mean.toFixed(1)} over 40, contrast ${pic.dev.toFixed(1)} over 20)`);
   check(name, r.glError === 0, `no graphics error (${r.glError})`);
   check(name, !errs.length, `no page or shader errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
-  if (/fin=1/.test(q)) {
+  if (built) {
     // (on, its kept picture the canvas's size, and the frame drawn at 75 % for a while: the kept picture stands, no program more)
     await p.waitForTimeout(6000);
     const t = await p.evaluate(async () => {
@@ -131,7 +136,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
       return { on: L.taa, was, then, small, more: g.renderer.info.programs.filter((p) => !had.has(p)).map((p) => p.name || p.type), gl: g.renderer.getContext().getError() };
     });
     check(name, t.on && t.was.join() === r.canvas.join() && t.then.join() === t.was.join() && t.small[0] < t.was[0] && !t.more.length && !t.gl, `the picture built up at the canvas's size (${t.was.join(' x ')}), and with the frame at 75 % (${t.small.join(' x ')}; ${t.more.length} programs more${t.more.length ? ': ' + t.more.join(', ') : ''}, graphics error ${t.gl})`);
-  } else if (on) check(name, !(await p.evaluate(() => __game.look.taa)), 'the picture not built up over several frames without ?fin=1');
+  } else if (on) check(name, !(await p.evaluate(() => __game.look.taa)), 'the picture not built up over several frames here');
   if (on) check(name, r.samples === samples, `the frame's picture has ${samples} samples (${r.samples})`);
   if (on) {
     // the streaks of speed: none standing, some at 100 km/h, and the frame still a picture

@@ -4,7 +4,7 @@
 // lap running, and the bus must not move (src/race/startlane.js); the same for a car that drove there from elsewhere
 // (src/race/gatezone.js); and out on the lap, away from the line, the standing bus is hit as before.
 // Needs the game served with its server (npm run build && npx wrangler dev --port 8787) and Playwright.
-// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn,tartu,tapa] [port=8787] [shots=<folder>]
+// Usage: node tools/start-way-test.mjs [city=rapla,parnu,tallinn,tartu,tapa,helsinki] [port=8787] [shots=<folder>]
 import { createRequire } from 'module';
 import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -16,7 +16,7 @@ let fails = 0;
 const check = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
 
 // (Tapa's autocross is on Tallinn's map, behind the flag: city=tapa)
-const PAGE = { tapa: 'tallinn&fin=1' };
+const PAGE = { tapa: 'tallinn', helsinki: 'helsinki&fin=1' };
 const open = async (city, car) => {
   const b = await chromium.launch({ args }), p = await b.newPage({ viewport: { width: 800, height: 450 } });
   p.on('pageerror', (e) => console.log('PAGEERR', city, car, e.message));
@@ -95,6 +95,8 @@ const WAYS = {
     const T = J('tapacross'), C = T.corridor.pts.slice(T.corridor.spawn), join = near(T.pts, ...C.at(-1));
     return [{ name: 'AUTOCROSS', pts: [...C, ...along(T.pts, join + 3, T.finish + 6)], bus: along(T.pts, T.finish - 8, T.finish - 7), runs: 'rx', put: true, out: along(T.pts, 600, 616) }];
   },
+  // (Helsinki is behind the flag too)
+  helsinki: () => { const T = J('thunder'), K = T.pts, n = K.length; return [{ name: 'HELSINKI THUNDER', pts: along(K, T.spawn + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 900, 908) }]; },
   // (Majoraadi: its button puts a car on the line at once; driven to, the circle round the line does, so the bus stands before
   // that, on the way the stage's first metres point back along)
   tartu: () => {

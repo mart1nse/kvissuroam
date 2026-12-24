@@ -1,8 +1,8 @@
 // Tallinn airport's departures deck (src/world/tln/airport.js), on the real map in node: a car driven up the ramp
 // from the roundabout onto the deck, along the forecourt and down the way out at the north end, and back; a car on
 // the deck driven at a wing's edge stays on; a car on the ground driven at the ramp's side is kept out from under it.
-//   node tools/airport-test.mjs [--verbose] [--fin]
-// --fin: with what stands on the deck on a page with ?fin=1 (the stairs' hoods, the covered walk's posts, the lamp masts:
+//   node tools/airport-test.mjs [--verbose] [--old]
+// with what stands on the deck since Blender made it (none with --old, a page with ?blender=0: the stairs' hoods, the covered walk's posts, the lamp masts:
 // src/world/tln/airportplan.json), and drives at and between those.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -29,7 +29,7 @@ globalThis.fetch = async (name) => {
 };
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
-writeFileSync(join(dir, 'city.mjs'), "export const DATA = '';\n");
+writeFileSync(join(dir, 'city.mjs'), "export const DATA = '', ATTACHED = '', TOWN_DATA = '';\n");
 writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
 const world = await loadWorldData();
@@ -38,7 +38,7 @@ await world.loadAround(-2660, 5230, 700);
 const deck = airportDeck(world);
 deck.update({ x: -2600, z: 5230 });
 check(deck.ledged, 'the deck\'s and the ramps\' walls are laid');
-const spec = Object.values(CARS)[0], FIN = process.argv.includes('--fin');
+const spec = Object.values(CARS)[0], FIN = !process.argv.includes('--old');
 const PLAN = JSON.parse(readFileSync(join(root, 'src/world/tln/airportplan.json'), 'utf8')), WING = Math.atan2(0.533, 0.846);
 if (FIN) world.addSolids([...PLAN.hoods.map(([x, z, k]) => ({ x, z, yaw: k ? 0 : WING, hx: 2.65, hz: 2.0, tall: 3.2 })), ...PLAN.posts.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.18, hz: 0.3, tall: 3 })), ...PLAN.masts.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.12, hz: 0.12, tall: 9 }))]);
 
@@ -87,7 +87,7 @@ for (const [name, from, to] of [['a wing\'s edge', [-2700, 5160], [-2760, 5196]]
   drive(car, [[-2630, 5348]], 40, 6);
   check(car.x < -2652.5 && car.y < DECK - 2, 'on the ground beside the ramp: kept out from under it', `at ${car.x.toFixed(1)}, ${car.z.toFixed(1)}, y ${car.y.toFixed(2)}`);
 }
-// ---- 5. (--fin) a stair's hood and a post stop a car, the gaps between the posts let it through
+// ---- 5. (not with --old) a stair's hood and a post stop a car, the gaps between the posts let it through
 if (FIN) {
   const at = (from, to, kmh = 30) => { const car = createCar(spec, { x: from[0], z: from[1], yaw: Math.atan2(to[0] - from[0], -(to[1] - from[1])), y: DECK + 0.05 }); const r = drive(car, [to], kmh, 5); return { car, r }; };
   for (const [x, z, k] of PLAN.hoods) {

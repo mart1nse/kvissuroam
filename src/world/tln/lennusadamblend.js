@@ -1,4 +1,4 @@
-// The seaplane harbour from Blender on a page with TLN_PREVIEW (?fin=1): the hangar's three concrete domes with their lanterns,
+// The seaplane harbour from Blender on a page with TLN_PREVIEW (live since 24 Dec 2026): the hangar's three concrete domes with their lanterns,
 // the arches and what fills them, the towers, the great steel doors that lean out over the square (the middle one folded up over
 // the museum's glass), the café on its terrace, and what stands round it (tools/tln/blender/lennusadam.py, laid out on the Land
 // Board's laser model; Martin, 22 Dec 2026: "go over all the POI points and all what has been created by hand previously").

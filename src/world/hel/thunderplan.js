@@ -1,0 +1,217 @@
+// Where everything of the Helsinki Thunder street circuit stands (src/world/hel/thunder.js draws it, tools/hel/thunder/README.md has how
+// it was read): lists by the lap's stations, one every 2 m (src/race/thunder.json), side 1 the driver's left and the circuit's outer
+// side, -1 the right. Looked up in Martin's recording of the 1997 race and the city's air photo of that year. No three.js here: the
+// tests read it too.
+import LAP from '../../race/thunder.json';
+import SHAPE from './thunder-shape.json';
+
+export const P = LAP.pts, N = P.length, BAY = 2.4;            // (BAY: a slab of the wall)
+export const HEIGHTS = SHAPE.y;
+const THICK = 0.32, TYRES = 0.74;                             // m: the wall, and a row of tyres before it
+
+// ---- the wall's gaps, [side, from, to]: the streets of today that cross the course stay open to the city's traffic (the lap's own rules
+// keep a hot lap inside: src/race/thunderlimits.js). At each one the wall that begins again is turned away from the cars.
+export const GAPS = [
+  [1, 122, 127], [1, 228, 233], [1, 319, 324.5], [1, 411, 416.5], [1, 545.5, 551], [1, 637, 644], [1, 753.5, 759], [1, 787, 793.5], [1, 905, 910.5], [1, 1026, 1031.5], [1, 1098, 1103.5], [1, 1295, 1316], [1, 1501, 1506],
+  [-1, 101, 106.5], [-1, 428, 433], [-1, 633, 640.5], [-1, 750, 755.5], [-1, 1085, 1091], [-1, 1297, 1317],
+];
+// ---- rows of tyres before the wall, [side, from, to, model]: at the ends of the straights and on the bends' outer sides; `in`: no
+// room behind (a house, a pillar), the row stands on the course
+export const TYRE_ROWS = [
+  [-1, 88, 98, 'tyres'], [1, 108, 119, 'tyres'], [1, 198, 224, 'tyres'], [-1, 206, 219, 'tyresb'], [-1, 291, 303, 'tyres'], [1, 306, 317, 'tyres'], [1, 404, 410, 'tyres'],
+  [1, 463, 474, 'tyres'], [-1, 486, 492, 'tyresb'], [-1, 741, 749, 'tyres'], [1, 795.5, 818, 'tyresb'], [1, 824, 838, 'tyresb'], [-1, 842, 856, 'tyres'], [1, 884, 900, 'tyres'], [-1, 929, 945, 'tyresb'], [1, 946, 959, 'tyres'],
+  [1, 1003, 1021, 'tyres'], [1, 1106, 1122, 'tyres'], [-1, 1172, 1177, 'tyres'], [1, 1216, 1230, 'tyres'], [-1, 1274, 1288, 'tyres'], [1, 1356, 1372, 'tyres'], [-1, 1444, 1470, 'tyresb'], [1, 1482, 1494, 'tyres'],
+];
+// (and where a house of today stands closer than the old course: the wall this much nearer the cars there, [side, station, m])
+const PINCH = [[1, 325.6, 0.55], [1, 959.6, 0.25]];
+// ---- what stands on or behind the wall, [side, from, to, model]
+export const BEHIND = [
+  [1, -28, 92, 'fence'], [-1, 3, 70, 'hoard'], [1, 128, 196, 'fence'], [1, 196, 227, 'fence'], [1, 234, 262, 'fence'], [-1, 474, 481, 'planks'], [-1, 492, 503, 'fence'], [1, 476, 490, 'fence'],
+  [1, 552, 584, 'fence'], [1, 706, 745, 'fence'], [-1, 700, 740, 'fence'], [1, 864, 884, 'fence'], [-1, 858, 886, 'fence'], [-1, 900, 928, 'fence'], [1, 1032, 1036, 'fence'], [1, 1104, 1140, 'fence'], [-1, 1122, 1168, 'fence'], [1, 1186, 1216, 'fence'],
+  [-1, 1222, 1250, 'fence'], [1, 1232, 1282, 'fence'], [-1, 1288, 1296, 'fence'], [1, 1316, 1322, 'fence'], [1, 1398, 1444, 'fence'], [1, 1446, 1481, 'fence'],
+];
+// ---- boards, [model, side, station]: w... screwed on the wall, h... hung on the fence behind it
+const row = (model, side, from, to, step) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => [model, side, from + i * step]);
+export const BOARDS = [
+  // the last corner: WARSTEINER twice over
+  ...row('hwarst', -1, 1487.5, 1497.5, 3.3), ...row('wwarst', -1, 1485.4, 1498.6, 2.64),
+  // T1 and the run to the hairpin
+  ['wd2', 1, 88.4], ['wd2', 1, 90.4], ['wwarst', 1, 84.4], ['werics', 1, 78], ...row('wsmall', -1, 118, 126, 1.6),
+  ...row('werics', 1, 238, 262, 3.9), ['herics', 1, 246],
+  // Soernaisten rantatie: PARTEK six times, then the big D2 over the planks
+  ...row('wpartek', -1, 467.2, 480.2, 2.6), ['hd2', -1, 478.2], ['wd2', 1, 497], ['wd2', 1, 499], ['werics', 1, 508], ['wwarst', 1, 516], ...row('wsmall', 1, 566, 574, 1.6),
+  ['wwarst', -1, 566], ['wwarst', -1, 570], ['wd2', -1, 596], ['wd2', -1, 598], ['wd2', -1, 600], ['werics', 1, 664], ['wwarst', 1, 690], ['wwarst', 1, 693], ['wpartek', 1, 716], ['wpartek', 1, 718], ['wpartek', 1, 720], ['hd2row', -1, 722], ['hd2row', -1, 725],
+  // Lautatarhankatu and Tukkutorinkuja, the chicane
+  ['wd2', 1, 820], ['wd2', 1, 822], ['werics', -1, 822], ['wwarst', 1, 866], ['wwarst', 1, 869], ['hd2row', 1, 874], ['hd2row', 1, 877], ['wd2', -1, 906], ['wd2', -1, 908], ['wd2', -1, 910], ['wsmall', 1, 918], ['wsmall', 1, 920],
+  ['wd2', 1, 966], ['wd2', 1, 968], ['wd2', 1, 970], ['wd2', 1, 972], ['wd2', 1, 974], ['werics', -1, 984], ['wwarst', -1, 990],
+  // Vanha talvitie and the gasworks
+  ['wpartek', 1, 1034], ['wwarst', -1, 1080], ['werics', 1, 1128], ['hd2row', -1, 1128], ['hd2row', -1, 1132], ...row('wd2', -1, 1179, 1187, 2), ['wwarst', -1, 1190.4], ['wwarst', 1, 1186], ['hwarst', 1, 1192], ['wd2', 1, 1210], ['wd2', 1, 1212],
+  ['wwarst', -1, 1240], ['wd2', -1, 1262], ['wd2', -1, 1264], ['wpartek', 1, 1258], ['wpartek', 1, 1260], ['hwarst', 1, 1268], ['werics', 1, 1292],
+  // Parrukatu and back along the shore
+  ['wwarst', -1, 1336], ['wd2', 1, 1340], ['wd2', 1, 1342], ['werics', 1, 1386], ['wsmall', -1, 1400], ['wsmall', -1, 1402], ['wsmall', -1, 1404], ['wwarst', 1, 1412], ['wwarst', 1, 1415], ['hwarst', 1, 1452], ['wwarst', 1, 1460], ['wd2', 1, 1464], ['wd2', 1, 1466], ['wd2', 1, 1468], ['herics', 1, 1476],
+  ['wwarst', 1, 1510], ['wwarst', 1, 1513], ['werics', 1, 1520], ['wd2', 1, 8], ['wd2', 1, 10], ['wd2', 1, 12], ['wwarst', 1, 30], ['werics', 1, 52],
+];
+// ---- cloths hung on the railing of the city's own footbridge over stations 112 to 117 (its south-west side: read by who comes back from the hairpin),
+// [model, x, z, yaw, the height it is put at: the measured deck less 0.3 m, less where the cloth begins on the race's own bridges (5.15 m)]
+export const CLOTHS = [['bd2', 946.2, 8579.93, 2.433, 2.92], ['berics', 940.17, 8574.76, 2.434, 3.1], ['bd2', 934.13, 8569.59, 2.434, 3.36], ['berics', 928.09, 8564.42, 2.433, 3.46]];
+// ---- the race's own footbridges, [name's model, station, the stairs' way on the left and on the right (1 with the wall's own way, -1 against)]
+export const BRIDGES = [['bwarst', 658, 1, 1], ['berics', 1462, 1, 1], ['bwarst', 1289, -1, 1], ['bd2', 445, 1, 1]];
+// ---- stands, [side, station of its middle, bays, m behind the wall]
+export const STANDS = [[-1, 34, 20, 3.6], [1, 1161, 5, 3.0], [1, 1191, 3, 3.0], [-1, 1260, 4, 3.0], [1, 1283, 3, 3.0], [1, 516, 9, 4.0]];
+// ---- standing alone, [model, side, station, m behind the edge, turned (0: its face to the track, along +v away), colour or none]
+export const THINGS = [
+  ['swarst', -1, 213, 5.6, 0], ['sd2', -1, 152, 2.4, 0], ['sd2', -1, 166, 2.4, 0], ['spartek', -1, 180, 2.2, 0], ['swarst', 1, 1454, 3.4, 0], ['sd2', 1, 1462, 3.2, 0], ['sd2', 1, 1466, 3.2, 0], ['swarst', -1, 726, 4, 0], ['gd2', -1, 966, 3.2, 0],
+  ['vision', -1, 83, 4.2, 0.35], ['lampboard', -1, 1501, 1.6, 0], ['startlights', 1, 1.6, 0.9, 0],
+  ['tentblue', 1, 20, 7, 0.2], ['tentyellow', 1, 24, 7.2, 0], ['tentblue', 1, 28, 7, 0.1], ['tentwhite', 1, 12, 7.4, 0], ['tentlong', 1, 6, 7.6, 0], ['tentred', 1, 72, 7.2, 0], ['tentwhite', 1, 78, 7.2, 0.3],
+  ['tentred', -1, 338, 7, 0], ['tentyellow', -1, 345, 7.4, 0.2], ['bottle', -1, 331, 6.4, 0], ['tentwhite', -1, 352, 7, 0], ['tentlong', -1, 360, 7.4, 0], ['tentblue', -1, 384, 6, 0], ['tentwhite', -1, 390, 6, 0.4], ['cart', -1, 334.5, 6, 0.4], ['cart', 1, 16, 5.6, 0],
+  ['lorrya', -1, 349, 16, 1.5708], ['lorryb', -1, 353, 16, 1.5708], ['lorryc', -1, 357, 16, 1.5708], ['lorrya', -1, 431, 14, 1.4], ['lorryb', -1, 451, 5.6, 0.04],
+  ['tentwhite', 1, 1238, 8, 0], ['tentwhite', 1, 1242, 8, 0], ['lorryc', 1, 1250, 14.5, 0.1], ['crane', 1, 784, 13, 2.2],
+];
+// long white tents, [side, from, to, m behind the edge to their middle]
+export const MARQUEES = [[1, 32, 68, 19], [1, 1408, 1428, 9.5]];
+// the lattice gantry over Soernaisten rantatie, its long banner
+export const GANTRY = { at: 706, name: 'sposeidon' };
+// ---- painted on the road, as the 1997 recording and the city's air photo of that spring have it. A share is across the course: 0 the
+// driver's left wall, 1 the right one.
+// zebras, [station, from share, to share, m long, a second row of short dashes behind it]
+export const ZEBRAS = [[196, 0.42, 1, 3, 1], [408, 0, 1, 3], [558, 0, 1, 3], [794.3, 0, 1, 3.6], [906, 0, 1, 3, 1], [946, 0, 1, 4.2], [985, 0, 1, 2.4]];
+// lines along the course, [from, to, share, kind]: `lane` a dash of 3 m and 6 of air, `short` 1 m and 3, `line` whole, `red` the seam of the old lane
+export const LANES = [
+  [1500, 1586, 0.345, 'lane'], [1500, 1586, 0.655, 'short'], [1500, 1584, 0.675, 'red'], [60, 108, 0.345, 'lane'], [60, 108, 0.655, 'lane'],
+  [122, 190, 0.36, 'lane'], [122, 190, 0.64, 'lane'], [225, 290, 0.33, 'lane'], [225, 296, 0.6, 'lane'], [340, 404, 0.5, 'lane'], [412, 462, 0.5, 'lane'], [500, 556, 0.36, 'lane'], [500, 556, 0.64, 'lane'],
+  [562, 640, 0.36, 'lane'], [562, 640, 0.64, 'lane'], [660, 740, 0.4, 'lane'], [660, 740, 0.7, 'lane'], [748, 790, 0.5, 'lane'], [748, 790, 0.94, 'line'], [866, 902, 0.5, 'lane'], [1030, 1096, 0.5, 'lane'],
+  [1124, 1212, 0.36, 'lane'], [1124, 1212, 0.66, 'lane'], [1236, 1292, 0.5, 'lane'], [1320, 1354, 0.5, 'lane'], [1376, 1440, 0.05, 'line'], [1376, 1440, 0.95, 'line'], [1376, 1440, 0.5, 'lane'], [1440, 1482, 0.52, 'yellow'],
+];
+// thin lines across, [station, from share, to share, m wide]
+export const ACROSS = [[1511, 0, 1, 0.1], [1540, 0, 1, 0.1], [14, 0, 1, 0.1], [36, 0, 0.6, 0.1], [294, 0.5, 1, 0.4], [790, 0.5, 1, 0.4], [902, 0.5, 1, 0.4]];
+// arrows in the lanes, [station, share, 0 straight on, 1 to the left, -1 to the right]
+export const ARROWS = [[136, 0.18, 1], [160, 0.18, 1], [172, 0.82, 0], [262, 0.2, 0], [276, 0.8, -1], [520, 0.18, 0], [532, 0.82, 0], [676, 0.2, 0], [716, 0.55, 0], [730, 0.55, 0], [762, 0.25, 1], [776, 0.25, 1], [768, 0.74, 0], [780, 0.74, 0], [1146, 0.2, 0], [1192, 0.2, 0]];
+// the street that left the course at the metro, 1997's escape road (its gap at 1, 787): the zebra over its mouth, from and to, and the double
+// yellow line up its middle [x, z]
+export const ESCAPE = { zebra: [[1472.4, 7823.4], [1482.6, 7830.6]], line: [[1479.6, 7822.6], [1500.5, 7789]], cones: [[1474.6, 7819.4], [1484.6, 7824.6]] };
+// a strip of redder, older tarmac, [from, to, share, share]
+export const RED = [[1500, 1586, 0.672, 1], [118, 204, 0, 0.27]];
+// parking places along a wall, [side, from, to, m deep, m wide]; hatched ground at a bend's inside, [side, from, to, m deep]
+export const PARKING = [[-1, 911, 942, 4.8, 2.5]];
+export const HATCHED = [[1, 208, 222, 3.2]];
+export const CONES = [[-1, 944, 0.7], [-1, 945.4, 1.2], [-1, 947, 1.6], [-1, 948.8, 1.3], [1, 957, 0.8], [1, 958.6, 0.9]];
+
+// ---------------------------------------------------------------- reading them
+const TAU = Math.PI * 2, wrap = (s) => ((s % N) + N) % N;
+export const EDGE = { 1: SHAPE.L, '-1': SHAPE.R };
+// a side's edge as a line: its points, how far along it each lies, and the way out (away from the track) at each
+const LINES = {};
+function line(side) {
+  if (LINES[side]) return LINES[side];
+  // (the way out: straight across the course, as each station's two edges lie; the edge's own way turns about at the hairpin's nose)
+  const E = EDGE[side], F = EDGE[-side], S = new Float64Array(N + 1), nx = new Float64Array(N), nz = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = E[i], b = E[(i + 1) % N], dx = a[0] - F[i][0], dz = a[1] - F[i][1], l = Math.sqrt(dx * dx + dz * dz);
+    S[i + 1] = S[i] + Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2);
+    nx[i] = dx / l; nz[i] = dz / l;
+  }
+  return (LINES[side] = { E, S, nx, nz, len: S[N] });
+}
+// a place on a side's edge at a station (any fraction), `out` m away from the track: [x, z, out x, out z]
+export function edgeAt(side, st, out = 0) {
+  const { E, nx, nz } = line(side), s = wrap(st), i = Math.floor(s) % N, f = s - Math.floor(s), j = (i + 1) % N;
+  let ax = nx[i] + (nx[j] - nx[i]) * f, az = nz[i] + (nz[j] - nz[i]) * f;
+  const l = Math.sqrt(ax * ax + az * az) || 1;
+  ax /= l; az /= l;
+  return [E[i][0] + (E[j][0] - E[i][0]) * f + ax * out, E[i][1] + (E[j][1] - E[i][1]) * f + az * out, ax, az];
+}
+// the yaw of a thing standing with its face to the track at a side (its u along the wall, its v away from the track)
+export const facing = (ax, az) => Math.atan2(ax, az);
+const alongOf = (side, st) => { const { S, len } = line(side), t = Math.floor(st / N), s = st - t * N, i = Math.floor(s); return t * len + S[i] + (S[i + 1] - S[i]) * (s - i); };
+function stationOf(side, m) {
+  const { S, len } = line(side), t = Math.floor(m / len), q = m - t * len;
+  let lo = 0, hi = N;
+  while (hi - lo > 1) { const k = (lo + hi) >> 1; if (S[k] <= q) lo = k; else hi = k; }
+  return t * N + lo + (S[hi] > S[lo] ? (q - S[lo]) / (S[hi] - S[lo]) : 0);
+}
+const inside = (list, side, st) => { for (const r of list) if (r[0] === side) { let s = st; while (s < r[1]) s += N; while (s - N >= r[1]) s -= N; if (s <= r[2]) return r; } return null; };
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+// how far back from the edge the wall stands at a station: behind the tyres, and turned away after a gap
+export function wallOut(side, st) {
+  let out = 0;
+  for (const [sd, a, b, , where] of TYRE_ROWS) if (sd === side && where !== 'in') for (const k of [-N, 0, N]) { const s = st + k; if (s > a - 3 && s < b + 3) out = Math.max(out, TYRES * ease((s - a + 3) / 3) * ease((b + 3 - s) / 3)); }
+  for (const [sd, , b, flare = 1.3] of GAPS) if (sd === side) { let s = st - b; if (s < -N / 2) s += N; if (s > N / 2) s -= N; if (s >= -0.01 && s < 4) out += flare * (1 - ease((s + 0.01) / 4)); }
+  for (const [sd, a, m] of PINCH) if (sd === side) out -= m * ease(1.6 - Math.abs(wrap(st) - a) / 2.5);
+  return out;
+}
+// a run cut in bays: for each its middle, its way, its length as a share of a bay, its station; at `out(st)` from the edge
+function bays(side, a, b, out, fn) {
+  const A = alongOf(side, a), B = alongOf(side, b), n = Math.max(1, Math.round((B - A) / BAY));
+  let p = null;
+  for (let i = 0; i <= n; i++) {
+    const st = i === 0 ? a : i === n ? b : stationOf(side, A + ((B - A) * i) / n), q = edgeAt(side, st, out(st));
+    if (p) { const dx = q[0] - p[0], dz = q[1] - p[1], l = Math.sqrt(dx * dx + dz * dz); if (l > 0.7) fn(p, q, side < 0 ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx), l / BAY, (p.st + st) / 2, i - 1, n); }
+    p = q; p.st = st;
+  }
+}
+// the wall's runs between its gaps, [side, from, to]
+export function runs() {
+  const out = [];
+  for (const side of [1, -1]) {
+    const g = GAPS.filter((q) => q[0] === side).sort((a, b) => a[1] - b[1]);
+    g.forEach((q, i) => { const e = g[(i + 1) % g.length]; out.push([side, q[2], i + 1 < g.length ? e[1] : e[1] + N]); });
+  }
+  return out;
+}
+let WALL = null;
+// every slab of the wall: { side, x, z, yaw, k (its length to a bay's), st, end (the first after a gap: painted yellow), run, a, b (its ends) }
+export function wall() {
+  if (WALL) return WALL;
+  WALL = [];
+  runs().forEach(([side, a, b], run) => bays(side, a, b, (st) => wallOut(side, st), (p, q, yaw, k, st, i, n) => WALL.push({ side, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw, k, st: wrap(st), end: i === 0 || i === n - 1, run, a: [p[0], p[1]], b: [q[0], q[1]] })));
+  return WALL;
+}
+// rows of tyres and what stands behind the wall: { model, x, z, yaw, k, st, a, b }
+export function tyreRows() { const out = []; for (const [side, a, b, model, where] of TYRE_ROWS) bays(side, a, b, () => (where === 'in' ? -TYRES : 0), (p, q, yaw, k, st) => out.push({ model, side, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw, k, st: wrap(st), a: [p[0], p[1]], b: [q[0], q[1]] })); return out; }
+export function behind() {
+  const out = [];
+  for (const [side, a, b, model] of BEHIND) bays(side, a, b, (st) => wallOut(side, st), (p, q, yaw, k, st) => { if (!inside(GAPS, side, st)) out.push({ model, side, x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw, k, st: wrap(st) }); });
+  return out;
+}
+
+// what a car runs into, as boxes for world.addSolids: slabs in line brought together, with the tyres before them where they stand.
+// Each says its station, for its height where a deck goes over (those are the ground's own piers instead: see thunder.js)
+export function wallBoxes() {
+  const out = [], W = wall(), LONG = 11, OFF = 0.04;
+  const thick = (st, side) => { const r = inside(TYRE_ROWS, side, st); return r ? TYRES : 0; };
+  let i = 0;
+  while (i < W.length) {
+    const s = W[i], t = thick(s.st, s.side), first = s.a;
+    let j = i, last = s.b;
+    const pts = [s.b];
+    while (j + 1 < W.length && W[j + 1].run === s.run && thick(W[j + 1].st, s.side) === t) {
+      const q = W[j + 1].b, dx = q[0] - first[0], dz = q[1] - first[1], l = Math.sqrt(dx * dx + dz * dz);
+      if (l > LONG || pts.some((p) => Math.abs((p[0] - first[0]) * dz - (p[1] - first[1]) * dx) / l > OFF)) break;
+      j++; last = q; pts.push(q);
+    }
+    const dx = last[0] - first[0], dz = last[1] - first[1], l = Math.sqrt(dx * dx + dz * dz), ax = (s.side * dz) / l, az = (-s.side * dx) / l, mid = (THICK - t) / 2;
+    out.push({ x: (first[0] + last[0]) / 2 + ax * mid, z: (first[1] + last[1]) / 2 + az * mid, yaw: Math.atan2(ax, az), hx: l / 2 + 0.03, hz: (THICK + t) / 2, st: s.st, ax, az });
+    i = j + 1;
+  }
+  return out;
+}
+
+// ---- where a point is by the course: its nearest station, how far past the nearer edge (m, <= 0 on it); i -1: over 20 m off
+const CELL = 10, grid = new Map(), key = (c, r) => c * 100003 + r;
+const near = { i: -1, side: 1, out: 0 };
+export function find(x, z) {
+  if (!grid.size) for (let i = 0; i < N; i++) { const c = Math.floor(P[i][0] / CELL), r = Math.floor(P[i][1] / CELL); for (let dc = -2; dc <= 2; dc++) for (let dr = -2; dr <= 2; dr++) { const k = key(c + dc, r + dr); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i); } }
+  near.i = -1; near.out = Infinity;
+  const a = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+  if (!a) return near;
+  // (on a bend's outer side the stations fan out further apart than that: there the one whose line across lies nearest speaks)
+  let least = 6;
+  for (let j = 0; j < a.length; j++) {
+    const i = a[j], l = EDGE[1][i], r = EDGE['-1'][i], dx = l[0] - r[0], dz = l[1] - r[1], w = Math.sqrt(dx * dx + dz * dz), ux = dx / w, uz = dz / w, t = (x - r[0]) * ux + (z - r[1]) * uz, off = Math.abs((x - r[0]) * uz - (z - r[1]) * ux);
+    if (off > 2.2 && (least <= 2.2 || off >= least)) continue;
+    const o = Math.max(-t, t - w);
+    if (off > 2.2 || least > 2.2 || o < near.out) { least = off; near.out = o; near.i = i; near.side = t > w / 2 ? 1 : -1; }
+  }
+  return near;
+}
+export { TAU, THICK, TYRES };

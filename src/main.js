@@ -2504,7 +2504,7 @@ async function boot() {
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   karkna = hand(createKarkna)(scene, world, { shadows: !isTouch, view: isTouch ? 200 : 300 });    // the two boys by the Kärkna flats
   parked = createParked(scene, world, { shadows: !isTouch, touch: lite });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
-  if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null });   // (by the Pirita-Kose lap as they were)
+  if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null, keep: () => !!piritaHold() });   // (by the Pirita-Kose lap as they were; what a lap brings stays while lapping)
   pootsmani = hand(createPootsmani)(scene, world, { shadows: !isTouch });
   pootsmani12 = hand(createPootsmani12)(scene, world, { shadows: !isTouch });
   angerja = hand(createAngerja)(scene, world, { shadows: !isTouch });

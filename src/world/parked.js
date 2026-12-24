@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { fadeInto } from '../reflect.js';
 import { buildCarModel, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker, carWorkerWorks } from '../cars/models/index.js';
-import { takeParts, takePartsSteps, mergeNear, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
+import { takeParts, takePartsSteps, mergeNearSteps, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
 import { PARKED_OPTS as OPTS, PHONE_TRIS, PHONE_LOW, farName, unpackFar } from './parkedfar.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
@@ -234,15 +234,16 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
     ownPaint: parts.find((p) => p.paint)?.mat || { color: new THREE.Color(0xffffff), roughness: 0.4, metalness: 0.3 },
     paintMat: paintPart?.mat, tinted: !!paintPart?.tint,
   };
-  // the near version is put together the first time a car of this model is close enough to need it
-  T.needNear = () => {
-    if (T.near) return;
-    const { near, mats } = mergeNear(T.parts);
-    T.near = near;
+  // the near version, put together in the queue once the far ones stand (24 Dec 2026: it was in the frame in which the first car of the model came near, 8 ms, 20 on
+  // an office laptop). Until it is there the plain one is shown
+  T.nearSteps = function* () {
+    const { near, mats } = yield* mergeNearSteps(T.parts);
     T.nearMats = mats;
     T.paintAt = mats.indexOf(T.paintMat);
+    T.near = near;
     T.parts = null;
   };
+  T.awake = () => !!T.near;
   return withMaterials(T);
 }
 function letArrayGo() { this.array = null; }
@@ -272,7 +273,6 @@ function farTemplate(id, u) {
     ownPaint: u.own ? { color: new THREE.Color().fromArray(u.own.color), roughness: u.own.roughness, metalness: u.own.metalness } : { color: new THREE.Color(0xffffff), roughness: 0.4, metalness: 0.3 },
     paintMat: undefined, tinted: false,
   };
-  T.needNear = () => {};
   if (parts.helsinki) T.roof = roofOf(u.lod);
   onceSent(u.lod, u.low);
   return withMaterials(T);
@@ -461,6 +461,7 @@ export function createParked(scene, world, opts = {}) {
           try {
             if (!idx) { yield 'frame'; idx = thin(st.index, st.vp, st.target); yield; }
             T.lod = bakeLodBack(st, idx); if (parts.helsinki) T.roof = roofOf(T.lod); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
+            if (tune.nearMax) { yield 'frame'; yield* T.nearSteps(); }
           } catch (e) { fail(e); return; }
           next();
         }, 'parked');
@@ -586,7 +587,6 @@ export function createParked(scene, world, opts = {}) {
     b.T.showing = (b.T.showing || 0) + (on ? 1 : -1);
     if (!on && !b.T.showing) b.T.letGo?.();
     if (on && !b.near) {
-      b.T.needNear();
       b.near = new THREE.Mesh(b.T.near, b.T.materials(b.s.paint));
       b.near.castShadow = !!opts.shadows; b.near.receiveShadow = true;
       b.near.renderOrder = b.s.order || 0;

@@ -93,6 +93,8 @@ const INIT = () => {
   window.__fr = [];
   const ready = () => (document.querySelector('#getready')?.classList.contains('show') ? 1 : 0);
   window.requestAnimationFrame = (f) => raf((ts) => {
+    // (a computer's frame builds after its picture, in a task of its own, src/buildroom.js: that time is the frame's too)
+    if (f.name === 'frame' && window.__rec && __fr.length) { const r = __fr[__fr.length - 1]; r[1] = Math.max(r[1], +(__game.lastFrame?.js || 0).toFixed(1)); }
     const t0 = performance.now(); f(ts); const ms = performance.now() - t0;
     if (f.name !== 'frame') return;
     const g = window.__game;

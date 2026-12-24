@@ -7084,7 +7084,7 @@ function frame(ts) {
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
-  newSky,
+  newSky, lastFrame,
   hmlParts: () => (hmlParts || tartuParts)?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),

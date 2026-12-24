@@ -53,6 +53,14 @@
 //            then standing still for 0.1 to 1 s): places, painted house fronts and map squares built in one
 //            go as the car came near. Before the fix (PR #372) the game was busy for over 0.1 s 12 times
 //            on this drive, the longest 379 ms; after it, not once (longest about 70 ms).
+//   an ordinary office laptop through the centre (the same drive, `laptop` in tools/freeze-profile.cjs): four cores and the
+//            small graphics chip inside them (Intel UHD 620, as in a ThinkPad T480 or a Dell Latitude 7490), the processor 2.5
+//            times slower, 30 frames a second, GRAPHICS MEDIUM, every frame made ready piece by piece as in play and only the
+//            card's own drawing left out. Judged: how often the page was busy for over 50 ms without a break (at 30 frames a
+//            second a picture too late to be missed), the longest, the game's own time a frame, the gaps over 0.1 s.
+//            Why: Martin, 24 Dec 2026: "A lot of people have regular work laptops. they might be older t440s lenovo even up to
+//            newer dells and HP's ... smooth playing is nr 1 priority". The other drives leave out the preparing of a frame,
+//            which is three quarters of what such a laptop's processor does, so nothing here saw what one more piece costs it.
 //   a lap of the race track (the same test drive, as a desktop, along the track's own line): the short
 //            hitches. Judged: the stretches in which the page was busy for over 25 and over 33 ms, the longest,
 //            the frames whose game code took over 33 ms, the megapixels of house fronts painted on the way,
@@ -706,13 +714,15 @@ async function waitForServer(url, ms) {
     // (and the other tracks, added 10 Dec 2026 when Martin asked for "the hitch check to all the tracks that don't have it":
     // five laps of the velodrome, a lap of the Audru circuit and of the rallycross inside it, and the drag strip there and
     // back, each as a desktop and as a phone, at about their racing speeds: `step` metres a frame at 60 a second)
-    for (const [who, touch, route, extra, step] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage'], ['pirita', false, 'lap', 'tln=1&city=tallinn'], ['piritaPhone', true, 'lap', 'tln=1&city=tallinn'],
+    // (laptop: an ordinary office laptop's page and processor, added 24 Dec 2026, see the top)
+    for (const [who, touch, route, extra, step] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['laptop', false, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage'], ['pirita', false, 'lap', 'tln=1&city=tallinn'], ['piritaPhone', true, 'lap', 'tln=1&city=tallinn'],
       ...TRACK_DRIVES.flatMap((T) => byDevice(T).map(([k, as]) => [k, !!as, T[1], T[2], T[3]]))]) {
       try {
         // (a drive whose profile came without idle samples cannot tell busy from waiting: once more, and
         // if that one is the same, the frames' game code time stands in, which the printout says)
-        let r = await drive({ port: PORT, route, touch, extra, step });
-        if (summarise(r).busyFrom !== 'profile') r = await drive({ port: PORT, route, touch, extra, step });
+        const how = { port: PORT, route, touch, extra, step, laptop: who === 'laptop' };
+        let r = await drive(how);
+        if (summarise(r).busyFrom !== 'profile') r = await drive(how);
         out.drive[who] = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, ...(r.run ? { run: r.run } : {}) };
         out.driveReport[who] = report(r, 12).slice(3);
       } catch (e) { out.drive[who] = null; out.driveReport[who] = [`the ${who} drive failed: ${e.message}`]; }
@@ -913,6 +923,21 @@ async function waitForServer(url, ms) {
       [`${who} drive: building work queued twice`, D ? D.doubles : null, 0],
       // shown, not judged (budget null): see the note on the software drawing process at the top
       [`${who} drive: longest gap between frames (ms), not judged`, D?.longest, null],
+    );
+  }
+  {
+    // an ordinary office laptop through the centre (see the top)
+    const D = out.drive.laptop, B = budget.drive.laptop;
+    checks.push(
+      ['laptop drive, an office laptop through the centre: times the game was busy for over 50 ms', D?.busy50, B.busyOver50ms],
+      ['laptop drive: longest the game was busy without a break (ms)', D?.busyLongest, B.busyLongestMs],
+      ['laptop drive: game code per frame, 95th percentile (ms)', D?.jsP95, B.jsP95Ms],
+      ['laptop drive: gaps between frames over 0.1 s', D?.pauses100, B.gapsOver100ms],
+      ['laptop drive: page errors', D ? D.errors.length : null, 0],
+      ['laptop drive: building work queued twice', D ? D.doubles : null, 0],
+      // shown, not judged: these go by what the frame itself holds and by the test computer's own pace
+      ['laptop drive: times the game was busy for over 33 ms, not judged', D?.busy33, null],
+      ['laptop drive: game code in the middle one of the frames (ms), not judged', D?.jsMedian, null],
     );
   }
   {
@@ -1144,7 +1169,7 @@ async function waitForServer(url, ms) {
   if (out.hotlap) console.log(`Tallinn, Audru and Rapla hotlaps ${JSON.stringify(out.hotlap)}`);
   if (out.drawn?.rapla) console.log(out.drawn.rapla.lines.join('\n'));
   if (out.code) console.log(out.code.lines.join('\n'));
-  for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone', ...TRACK_DRIVES.flatMap((T) => byDevice(T).map(([k]) => k))]) {
+  for (const who of ['desktop', 'phone', 'laptop', 'lap', 'stage', 'pirita', 'piritaPhone', ...TRACK_DRIVES.flatMap((T) => byDevice(T).map(([k]) => k))]) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);
     if (D?.errors.length) console.log(`${who} drive errors: ${D.errors.join(' | ')}`);

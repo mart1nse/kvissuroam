@@ -28,28 +28,29 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 const PORT = arg('port', '5198');
 const RAPLA = 'audru=1&rapla=1&city=rapla';
-// (a computer's Rapla and Pärnu page builds its picture up over several frames since 23 Dec 2026, src/temporal.js, without edge
-// smoothing of the frame's own: the cases `builtUp`. The others draw a frame as Tartu, Tallinn and every phone do: &taa=0)
+// (a computer's Tartu, Rapla and Pärnu page builds its picture up over several frames since 23 Dec 2026, src/temporal.js, without edge
+// smoothing of the frame's own: the cases `builtUp`. The others draw a frame as Tallinn and every phone do: &taa=0)
 const CASES = [
   // name, query, phone, look on, samples the frame's picture should have
   ['without', `${RAPLA}&look=0&aatest`, false, false, null],
   ['plain', `${RAPLA}&taa=0`, false, true, 0],
   ['smoothed', `${RAPLA}&taa=0&aatest`, false, true, 4],   // (no patchy fog: its clouds drift by the clock, and the check compares pictures seconds apart)
   ['phone', RAPLA, true, true, 0],
-  ['elsewhere', 'look=1&rich=0&aatest', false, true, 4],
+  ['elsewhere', 'look=1&rich=0&taa=0&aatest', false, true, 4],
   // (the Audru circuit's whole look, ?rich=1 on a Pärnu page from 14 Dec 2026, every Pärnu page's since 20 Dec; and one with ?rich=0)
   ['audru', 'audru=1&city=parnu&rich=1&taa=0&aatest', false, true, 4],
   ['audruPhone', 'audru=1&city=parnu&rich=1', true, true, 0],
   ['parnu', 'audru=1&city=parnu&rich=0&aatest', false, false, null],
   // (Tartu's trial of the look's light part, ?rich=1 on a Tartu page, 15 Dec 2026: the finish and a town's haze, no mirror)
-  ['tartu', 'city=tartu&rich=1&aatest', false, true, 4],
+  ['tartu', 'city=tartu&rich=1&taa=0&aatest', false, true, 4],
   ['tartuPhone', 'city=tartu&rich=1', true, true, 0],
   // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
   ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
   ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
-  // (the picture built up over several frames: a computer's Rapla and Pärnu page, a phone's only when asked, elsewhere ?fin=1)
+  // (the picture built up over several frames: a computer's Tartu, Rapla and Pärnu page, a phone's only when asked, elsewhere ?fin=1)
   ['builtUp', `${RAPLA}&aatest`, false, true, 0, true],
   ['builtUpAudru', 'audru=1&city=parnu&aatest', false, true, 0, true],
+  ['builtUpTartu', 'city=tartu&aatest', false, true, 0, true],
   ['builtUpPhone', 'city=tartu&rich=1&fin=1', true, true, 0, true],
   ['builtUpAsked', `${RAPLA}&taa=1`, true, true, 0, true],
   ['tuned', `${RAPLA}&taa=0&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
@@ -113,9 +114,9 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     r.mirrors = await p.evaluate(() => ({ on: __game.reflect.on, rounds: __game.reflect.rounds, holds: __game.reflect.holds }));
   }
   out[name] = { ...r, ...pic };
-  // the car's paint mirroring the place (src/reflect.js): a Rapla page or Audru's trial (?rich=1) only (a phone's lighter, on the rungs with the shadow), its looks round the car going
+  // the car's paint mirroring the place (src/reflect.js): every city's page with the richer look, so all but ?rich=0 (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
-  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=parnu/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=(parnu|tartu|tallinn)/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);

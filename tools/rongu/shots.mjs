@@ -1,7 +1,7 @@
 // Pictures of Rõngu as a player sees it (the dev server on :5198; tools/prn/blend-shots.mjs's way: the page drawn small while a spot
 // builds, whole for the picture):
 //   node tools/rongu/shots.mjs <out dir> [phone] [q=<extra query>] [names or name:ex,up,ez,tx,up,tz[,fov] ...]
-// A view: the eye on the map, its height over the ground, what it looks at, the same. The page has ?city=tartu&fin=1.
+// A view: the eye on the map, its height over the ground, what it looks at, the same. The page has ?city=tartu.
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -23,7 +23,7 @@ await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
 const p = await ctx.newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 p.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|404|ERR_/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 300)); });
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&city=tartu&fin=1${q ? '&' + q : ''}`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&city=tartu${q ? '&' + q : ''}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(+process.env.BUILD || 5000);
 await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e !== __game.renderer.domElement : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));

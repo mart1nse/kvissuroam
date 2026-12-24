@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 import { grainy, metreUV } from './grain.js';
+import { WHOLE_FX } from './rpl/grassfx.js';
 
 const FILE = '/data/tartu/bake/street.bin';
 const STEP = 8;                                   // m driven between two fillings
@@ -179,7 +180,9 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
 
   // (a square's things: those within reach on their kinds' lists, and how far the car may go before one of them comes into reach or
   // leaves it, `gap`. A plain function, its square's thousands gone over in one go of some 0.1 ms)
-  let gap = 0;
+  // (nearer: the share of its reach a kind is seen fine to, under one on a computer's bottom rungs)
+  let gap = 0, nearer = 1;
+  WHOLE_FX.heard.add(() => { stale = true; });
   function within(rec, cx, cz) {
     const l = rec.entries;
     for (let i = 0; i < l.length; i++) {
@@ -187,14 +190,15 @@ export function createStreetForms(scene, { phone = false, shadows = true, plain,
       if (e.gone) continue;
       const kit = kits[units.byKind[kindOf(e.kind)]];
       if (!kit) continue;
-      const x = e.x - cx, z = e.z - cz, d = Math.sqrt(x * x + z * z), off = d - kit.reach;
+      const x = e.x - cx, z = e.z - cz, d = Math.sqrt(x * x + z * z), off = d - kit.reach * nearer;
       if (off > gap || (plainOnly && plainOnly(e.x, e.z))) continue;
       if (Math.abs(off) < gap) gap = Math.abs(off);
       if (off < 0) { e.near = d; e.rec = rec; kit.list.push(e); }      // (`near` for the sort alone)
     }
   }
   function* fill(cx, cz) {
-    const S = meta.size, G0 = meta.grid0, far = phone ? 42 : 80;
+    nearer = WHOLE_FX.value ? 0.5 : 1;
+    const S = meta.size, G0 = meta.grid0, far = (phone ? 42 : 80) * nearer;
     for (const n in kits) kits[n].list.length = 0;
     gap = 200;
     for (const [key, rec] of live) {

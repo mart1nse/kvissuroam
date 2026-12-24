@@ -78,11 +78,6 @@ in vec2 vUv;
 out vec4 outColor;
 ${was}
 ${FAR_GLSL}
-vec3 spot(ivec2 q) {
-  float z = texelFetch(tDepth, clamp(q, ivec2(0), ivec2(uSize) - 1), 0).r;
-  vec4 e = uInv * vec4((vec2(q) + 0.5 + uJit) / uSize * 2.0 - 1.0, min(z, 0.99999) * 2.0 - 1.0, 1.0);
-  return e.xyz / e.w;
-}
 bool inCar(int i, vec3 p, float low) {
   vec3 q = (uGoIn[i] * vec4(p, 1.0)).xyz;
   return abs(q.x) < uGoBox[i].x && abs(q.z) < uGoBox[i].z && q.y > low && q.y < uGoBox[i].y;
@@ -96,10 +91,7 @@ void main() {
   float shade = 1.0, air = 0.0, car = 0.0;
   bool under = false;
   if (d < 90.0 && d > 1.2 && z < 0.99999) {
-    // (the surface's way: from the nearer neighbour of each two, so an edge does not bend it)
-    vec3 r = spot(at + ivec2(1, 0)) - c, l = c - spot(at - ivec2(1, 0)), u = spot(at + ivec2(0, 1)) - c, o = c - spot(at - ivec2(0, 1));
-    vec3 n = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(o.z) ? u : o);
-    n /= max(length(n), 1e-9);
+    vec3 n = faceAt(at, c);
     float R = ${REACH.toFixed(2)} + 0.035 * d, px = min(uPxM * R / d, 0.22 * uSize.y), sum = 0.0, lean = 0.02 + 0.002 * d;
     // (a car that drives shades nothing but itself here: what is kept lies on the road and would go on behind the car as a
     // trail of dots, and the car has its own soft shade under it, src/cars/carshade.js. The two nearest whose box is in reach)
@@ -145,7 +137,8 @@ void main() {
   #endif
   if (under) shade = 1.0;
   // laid into what is kept, if the same surface stood there
-  vec4 was = wasAt(c, z);
+  vec4 was = wasAt(c, z, at);
+  car = max(car, onCar);
   shade = mix(shade, 1.0, 0.5 * onCar);      // (the player's car has its corners' shade worked out already: src/cars/carao.js)
   vec2 uv = was.xy / was.w * 0.5 + 0.5;
   float add = 1.0, addAir = 1.0;

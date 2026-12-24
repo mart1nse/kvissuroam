@@ -39,6 +39,10 @@
 //            centre, a map jump out to the ERM, about it, H back to the centre and on, one page (Martin, 11 Dec 2026:
 //            "I think it was in ERM and then respawned in city center and it crashed"). The most on the way and what
 //            it holds back in the centre.
+//            And an iPhone on a 2.3 km jump off the ERM's roof (tools/phone-flight-memory.cjs, a minute and a half): a real
+//            jump's path at its own pace, the page's workers counted too (Martin, 24 Dec 2026: an iPhone 13 gone "during the
+//            air phase (or landing) of the erm jump. with the bumps"). The most on the way, what it holds once landed, and
+//            for how long a car worker was there in the air (none should be: it was a third of all such a page held).
 //   test drive (tools/freeze-profile.cjs, once as a desktop and once as a phone): 4.5 km through the
 //            centre at 48 m/s. Judged: the stretches in which the page itself was busy without a break
 //            (how many over 0.1 s, the longest, the time in those over 50 ms), the gaps between frames
@@ -218,6 +222,7 @@ const { lapMemory } = require('./phone-lap-memory.cjs');
 const { drawnLap } = require('./drawn-lap.cjs');
 const { fastCode } = require('./fast-code.cjs');
 const { jumpMemory } = require('./phone-jump-memory.cjs');
+const { flightMemory } = require('./phone-flight-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 // The tracks driven for short hitches besides Toomemägi's lap, the Raadi stage and Pirita-Kose: [name in the JSON, route of
 // tools/freeze-profile.cjs, the page's address, metres a frame, name in the printout, 'phone' where only a phone drives it] (10 Dec 2026)
@@ -593,6 +598,12 @@ async function waitForServer(url, ms) {
       for (const e of m.errors) errors.push('phone across town: ' + e);
       out.phone.across = { most: m.most, back: m.parts['H back to the centre']?.total ?? null, on: m.parts['600 m on through the centre']?.total ?? null, erm: m.parts['about the ERM']?.total ?? null };
     } catch (e) { out.phone.across = null; console.warn("the iPhone's trip across town failed:", e.message); }
+    // ---- an iPhone on a 2.3 km jump off the ERM's roof (tools/phone-flight-memory.cjs, a minute and a half, see the top)
+    try {
+      const m = await flightMemory({ port: PORT });
+      for (const e of m.errors) errors.push('phone in the air: ' + e);
+      out.phone.flight = { most: m.most?.total ?? null, landed: m.landed.total, workersMost: m.workersMost, carWorkerS: m.carWorkerS };
+    } catch (e) { out.phone.flight = null; console.warn("the iPhone's jump off the ERM failed:", e.message); }
 
     // ---- an old computer: what the lowest graphics level asks to be drawn
     // (light mode + the extra low setup + GRAPHICS LOW, standing at the Riia and Turu junction, the heaviest
@@ -873,6 +884,9 @@ async function waitForServer(url, ms) {
     ['iPhone on a timed lap of Toomemägi: the most on the way, garbage included', out.phone.lap?.toome?.most, budget.phone.toomeLapMostMB],
     ["iPhone through Tartu's centre, out to the ERM and back with H: the most on the way, garbage included", out.phone.across?.most, budget.phone.jumpMostMB],
     ['iPhone back in the centre with H after the ERM: total', out.phone.across?.back, budget.phone.jumpBackTotalMB],
+    ["iPhone on a 2.3 km jump off the ERM's roof: the most on the way, workers and garbage included", out.phone.flight?.most, budget.phone.flightMostMB],
+    ['iPhone landed from that jump: total, workers included', out.phone.flight?.landed, budget.phone.flightLandedMB],
+    ['iPhone on that jump: a car worker there in the air (s)', out.phone.flight?.carWorkerS, budget.phone.flightCarWorkerS],
     ['graphics level tests failing (saved level, crash guard)', lost, 0],
   );
   checks.push(
@@ -1154,7 +1168,7 @@ async function waitForServer(url, ms) {
   console.log('lowest level', JSON.stringify(out.lowest));
   console.log('Raadi stage drawn', JSON.stringify({ lowest: out.lowestStage, top: out.topStage }));
   console.log('Pirita woods drawn', JSON.stringify(out.topPirita));
-  console.log('phone', JSON.stringify({ menu: out.phone.menu, driveSpike: out.phone.driveSpike, drive: out.phone.drive, cars: out.phone.cars, jump: out.phone.jump, across: out.phone.across, raadi: out.phone.raadi, tallinn: out.phone.tln, tallinnOldTown: out.phone.tlnOldTown, parnu: out.phone.parnu }));
+  console.log('phone', JSON.stringify({ menu: out.phone.menu, driveSpike: out.phone.driveSpike, drive: out.phone.drive, cars: out.phone.cars, jump: out.phone.jump, across: out.phone.across, flight: out.phone.flight, raadi: out.phone.raadi, tallinn: out.phone.tln, tallinnOldTown: out.phone.tlnOldTown, parnu: out.phone.parnu }));
   if (out.over.some((n) => n.startsWith('phone ') && !n.startsWith('phone drive'))) console.log('biggest canvas makers at DRIVE:\n' + (out.phone.canvases || []).join('\n'));
   if (out.over.some((n) => n.includes('through the centre'))) console.log('biggest canvas makers after the centre:\n' + (out.phone.centreCanvases || []).join('\n'));
   if (out.over.some((n) => n.includes('Tallinn'))) console.log("biggest canvas makers after Tallinn's old town:\n" + (out.phone.tlnCanvases || []).join('\n'));

@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>sky lab</title><style>body{margin:0;background:#222}canvas{display:block}</style>
 <!-- The new sky alone over a flat dark ground (src/sky/), on the dev server:
   tools/skylab.html?fin=1&city=hameenlinna&yaw=0&pitch=14&fov=62  (yaw: degrees from the way to the sun; w= h= the picture; t= the clock, s;
-  ccum= calto= ccir= the amounts; alt= the eye's height, m; phone=1 a phone's pictures;
+  ccum= calto= ccir= the amounts, g_storm= g_lens= and so on the great clouds' (greatclouds.js); alt= the eye's height, m; phone=1 a phone's pictures;
   sky= a style's name, skyold= the old sky's colours in the evening; __sky('sky', 3) changes it in place). window.__ready once it is drawn. -->
 <script type="module">
 import * as THREE from 'three';
@@ -16,7 +16,7 @@ const sky = createRealSky({ amber: num('amber', 0.35) }); scene.add(sky); sky.sc
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2c2a30 })); scene.add(floor);
 const ns = createNewSky(r, scene, { phone: q.get('phone') === '1', send: (t) => r.initTexture(t), look: skyPick(q) });
 ns.tones(() => {}, () => {}); window.__sky = (k, v) => { ns.put(k, v); for (let i = 0; i < 40; i++) ns.update(cam, t0 + 20 + i * 0.1, world, sky); };
-for (const k of ['ccum', 'calto', 'ccir']) if (q.has(k)) ns.put(k, +q.get(k));
+for (const [k, v] of q) if (/^(ccum|calto|ccir|g_\w+)$/.test(k)) ns.put(k, +v);
 const world = { ready: () => true, heightAt: () => 0 }, t0 = num('t', 0);
 let n = 0;
 window.__view = (yaw, pitch, fov = 62, t = t0) => {
@@ -26,5 +26,5 @@ window.__view = (yaw, pitch, fov = 62, t = t0) => {
   for (let i = 0; i < 20; i++) ns.update(cam, t + i * 0.1, world, sky);
   r.render(scene, cam);
 };
-(function wait() { __view(num('yaw', 0), num('pitch', 14), num('fov', 62)); if ((ns.clouds.mesh.visible || q.get('ccum') === '0') && n++ > 3) { window.__ready = 1; return; } setTimeout(wait, 200); })();
+(function wait() { __view(num('yaw', 0), num('pitch', 14), num('fov', 62)); if ((ns.clouds.mesh.visible || q.get('ccum') === '0') && ns.great.uniforms.uIn.value >= 1 && n++ > 3) { window.__ready = 1; return; } setTimeout(wait, 200); })();
 </script>

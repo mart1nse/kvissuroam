@@ -13,6 +13,7 @@ import { createFan, FAN_UP } from './audio-fan.js';
 import { createMotor, motorKind, motorRegen, plainWhine, plainWhineHz, hasFifth, fifthShare, FIFTH } from './audio-motor.js';
 import { createSqueal, createGravel, loadTyreWorklet, setSquealKind, squealKind, EV_SQUEAL_TRIM } from './audio-tyres.js';
 import { outside } from './hitches.js';
+import { jobs } from './jobs.js';
 import { createKerbRattle } from './audio-kerb.js';
 import { rattleAt } from './race/rattle.js';
 
@@ -65,7 +66,7 @@ export function createAudio() {
     master.gain.value = muted || background ? 0 : 0.5;   // (held quiet from the start: a page come from another town's garage, main.js arriveReveal)
     if (background) ctx.suspend?.().catch(() => {});
     master.connect(ctx.destination);
-    space = createSpace(ctx, master);
+    space = createSpace(ctx, master, {}, (steps) => jobs.add(function* () { yield* steps; }, 'drone view echo'));
     applySpace();
     bus = space.input;
 

@@ -12,7 +12,10 @@ self.document = {
   },
 };
 
-const ready = import('./index.js').then(async (m) => ({ build: m.buildCarModel, setCity: m.setCarCity, setOffScan: m.setOffScan, ...(await import('./serial.js')) }));
+// (a file of the game that does not come, one a newer build has taken away: the page hears of it as this worker's own error, below)
+let lost = null;
+const load = (p) => p.catch((err) => { lost = err; throw err; });
+const ready = load(import('./index.js').then(async (m) => ({ build: m.buildCarModel, setCity: m.setCarCity, setOffScan: m.setOffScan, ...(await import('./serial.js')) })));
 // (the parked cars' share: loaded only when one is asked for)
 let bake = null, lighter = null;
 
@@ -23,7 +26,7 @@ self.onmessage = async (e) => {
   try {
     if (thin) {
       // a triangle list to thin for the page: a scanned body's far version (bakeLodSteps in src/world/parkedbake.js)
-      bake ||= import('../../world/parkedbake.js');
+      bake ||= load(import('../../world/parkedbake.js'));
       const B = await bake;
       await B.simplifierReady();
       const idx = B.thin(thin.index, thin.vp, thin.target);
@@ -32,7 +35,7 @@ self.onmessage = async (e) => {
     }
     if (light) {
       // a lighter list of triangles over a piece's own corners (src/cars/lighten.js)
-      lighter ||= import('../lighten.js');
+      lighter ||= load(import('../lighten.js'));
       const L = await lighter;
       await L.lightenReady();
       const idx = L.lighten(light);
@@ -42,7 +45,7 @@ self.onmessage = async (e) => {
     const { build, serializeCar } = await ready;
     if (parked) {
       // a parked car: its near and far versions, finished (src/world/parkedbake.js)
-      bake ||= import('../../world/parkedbake.js');
+      bake ||= load(import('../../world/parkedbake.js'));
       const B = await bake;
       await B.simplifierReady();
       const { data, transfer, packs } = B.packParked(id, build(id, opts), parked);
@@ -60,6 +63,7 @@ self.onmessage = async (e) => {
     const { data, transfer } = serializeCar(car);
     self.postMessage({ id, key, data }, transfer);
   } catch (err) {
+    if (lost) { setTimeout(() => { throw lost; }); return; }      // (no more of this worker: worker.onerror in index.js answers for it)
     self.postMessage({ id, key, error: String(err?.stack || err) });
   }
 };

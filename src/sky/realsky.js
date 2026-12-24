@@ -121,13 +121,24 @@ void main() {
     p = d.xz * t + vec2(uTime * 0.009, uTime * 0.002);
     vec2 q = vec2(dot(p, sw), dot(p, vec2(-sw.y, sw.x))) * 0.2;
     float flock = texture2D(tL, q * 0.105 + 0.21, 3.0).r;
-    float some = smoothstep(0.86 - 0.62 * uLay.x, 1.30 - 0.62 * uLay.x, flock + 0.16);
+    float some = smoothstep(0.86 - 0.62 * uLay.x, 1.30 - 0.62 * uLay.x, flock + 0.16), hole = 9.0;
+    // (a fallstreak hole, cavum: where the layer's drops froze and fell out of it, 6 km off to the sun's right; the layer is whole round it)
+    vec2 in0 = vec2(0.0);
+    if (T_fxD.y > 0.0) {
+      vec2 to = sw * 0.36 + vec2(-sw.y, sw.x) * 0.93;
+      in0 = d.xz * t - 6.2 * to; in0 = vec2(dot(in0, vec2(-to.y, to.x)) / 1.9, dot(in0, to) / 2.3);
+      hole = length(in0) + 9.0 * (1.0 - T_fxD.y);
+      some = max(some, 0.9 * smoothstep(3.4, 1.5, hole));
+    }
     if (some > 0.0) {
       vec2 a = texture2D(tL, q).rg;
       // (a thin milk between the heads, more of it high up where each is seen large, and light from one to the next)
       vec2 wide = texture2D(tL, q, 3.0).rg;
       a = mix(a, wide, 0.50 + 0.20 * smoothstep(0.15, 0.55, h));
       a.x = 1.0 - (1.0 - a.x) * (1.0 - 0.55 * wide.x * wide.x);
+      // (a thin sheet of it all round the hole, so that it is seen as one)
+      if (hole < 3.6) a = mix(a, vec2(1.0 - 0.40 * (1.0 - a.x), mix(0.74, a.y, min(1.0, 2.0 * a.x))), 0.85 * smoothstep(3.6, 1.7, hole));
+      if (hole < 1.6) a *= smoothstep(0.86, 1.06, hole + 0.22 * (a.x - 0.5));
       float sky = texture2D(tM, q).g, solid = a.x * some * uLay.z * T_fxC.y * smoothstep(0.02, 0.09, h);
       float thin = 1.0 - a.x * a.x, f4 = mu * mu * mu * mu;
       vec3 c = T_acSun * a.y * a.y * (0.75 + 2.4 * f4 * thin) + mix(T_acA, T_acS, 0.25 + 0.5 * f4) * sky * sky + T_acB;
@@ -135,7 +146,19 @@ void main() {
       c = mix(c, col, 1.0 - exp(-t * 0.022));          // (the air between)
       col = mix(col, c, 0.78 * solid);
       veil = solid;
+      // (and the ice that fell out of it, a wisp hanging in its middle, drawn out along the wind)
+      if (hole < 1.0) {
+        float up = in0.y - 0.22 * in0.x * in0.x + 0.05, fall = texture2D(tM, vec2(in0.x * 0.045 + 0.31, up * 0.16 + 0.12)).r, body = exp(-3.0 * in0.x * in0.x - 9.0 * up * up * (1.0 + 1.2 * in0.x)) * (0.15 + 1.5 * fall);
+        col = mix(col, mix(T_ciA, T_ciS, 0.5) + T_ciG * 0.4, min(0.62, body) * smoothstep(1.0, 0.7, hole) * uLay.z);
+      }
     }
+  }
+  // (what thin ice before the sun makes of its light: the ring 22 degrees round it, red inside, and the two false suns on it as high as the sun)
+  if (T_fxD.x > 0.0 && mu > 0.80) {
+    float at = acos(min(mu, 1.0)), lvl = (d.y - uSun.y) / 0.026;
+    vec3 k = (at - vec3(0.383, 0.390, 0.397)) / 0.019, ring = exp(-k * k) + 0.18 * exp(-max(at - 0.39, 0.0) * 14.0) * step(0.39, at);
+    vec3 j = (at - vec3(0.394, 0.401, 0.410)) / 0.020, dog = (exp(-j * j) + 0.40 * exp(-max(at - 0.41, 0.0) * 22.0) * smoothstep(0.38, 0.43, at)) * exp(-lvl * lvl);
+    col += T_fxD.x * (0.055 * ring * T_ciS + 0.42 * dog * T_discH) * (1.0 - 0.85 * veil) * smoothstep(0.0, 0.08, h);
   }
   // the sun: big and low, as a long lens has it, gold above and rose below, with thin bars of cloud across its lower half
   float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 0.088;
@@ -168,8 +191,9 @@ void main() {
   #ifdef FSKY
   if (fsSky.x > 0.0 && uEnv < 0.5) col = skyRays(col, d);
   #endif
-  // (the alpha: 0, the farthest, for the lens blur while the frame is drawn with it, src/look.js's DOF; 1 otherwise)
-  gl_FragColor = vec4(col, 1.0 - uDof.x);
+  // (the alpha: how near, for the lens blur while the frame is drawn with it, src/look.js's DOF; 1 otherwise)
+  // (0.45 and not 0: a sky and its clouds a little out of focus, not half gone in the lens blur and its grain)
+  gl_FragColor = vec4(col, 1.0 - 0.55 * uDof.x);
 }`;
 
 const CLEAR = (() => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();

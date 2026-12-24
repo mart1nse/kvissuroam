@@ -2,6 +2,7 @@
 
     python3 -I tools/riga/widths.py --read         (some 10 minutes, 3 GB of disk; after fetch.py scan and roads.py; again only when either has changed)
     python3 -I tools/riga/widths.py                (some 6 minutes; writes RIGA_SRC/work/widths.pkl)
+    python3 -I tools/riga/widths.py x0,z0,x1,z1    (a trial: that box alone)
     python3 -I tools/riga/widths.py --see x,z ...  (pictures of the scan's relief with the edges drawn on it, 200 m a side, into work/see)
 
 --read: the ground's returns to each side of every road's middle line, 4 m of road by 0.2 m of distance from it: how many, their height, how bright they are
@@ -36,6 +37,7 @@ STEP, DT, SUB = 4.0, 0.2, 0.25                              # m: a cross section
 REACH, FREACH = 16.0, 5.0                                   # m to each side: of a road, of a footway
 NCH = 6                                                     # returns, their height, their place along, brightness; low things (cars), their height
 CELL = 0.25
+JOBS = int(os.environ.get('JOBS', 2))
 OUT, LINKS = C.work('widths.pkl'), C.work('widths-links.pkl')   # (the lines as they were read: ground.py moves those in links.pkl by what is found here)
 
 
@@ -168,6 +170,8 @@ def read_scan(only=None):
     links = pickle.load(open(C.work('links.pkl'), 'rb'))
     pickle.dump(links, open(LINKS, 'wb'), 5)
     TD, TF = table(links, is_drive), table(links, is_foot)
+    if os.path.exists(C.work('veg.npy')):
+        os.remove(C.work('veg.npy'))
     M = []
     for T, name, reach in ((TD, 'sums.bin', REACH), (TF, 'foot.bin', FREACH)):
         nb = int(round(2 * reach / DT))
@@ -176,7 +180,7 @@ def read_scan(only=None):
         print(name, M[-1].shape, round(M[-1].nbytes / 1e9, 2), 'GB', flush=True)
     todo = [t for t in fetch.tiles() if not only or t in only]
     none, t0 = [], time.time()
-    with get_context('fork').Pool(2) as pool:
+    with get_context('fork').Pool(JOBS) as pool:
         for q, (t, out) in enumerate(pool.imap_unordered(one, todo), 1):
             if out is None:
                 none.append(t)
@@ -365,7 +369,10 @@ def fit(links, c, M, first, nb):
     out = []
     for e, k, s in (L, R):
         w = np.array([0.15, 0.6, 1.0])[s]
-        out += [smooth(e, w), k, s]
+        e = smooth(e, w)
+        if len(e) > 8:                                             # (a street no kerb is seen of does not swell for a few metres: a drive's mouth, a worn verge)
+            e = np.where(s < 2, np.minimum(e, ndimage.median_filter(e, 13, mode='nearest') + 0.3), e)
+        out += [e, k, s]
     return out
 
 
@@ -375,7 +382,7 @@ VB = 0.4                                                    # m, a bin of the ph
 def green(P, N, first, want):
     """How green the air photo is across every road, a byte a bin of VB metres (128: neither), from its infrared at a metre and its colour at 0.25 m; 0 where there is no photo."""
     f = C.work('veg.npy')
-    if os.path.exists(f) and '--photo' not in sys.argv:
+    if os.path.exists(f) and '--photo' not in sys.argv:                  # (made once: again with --photo, or after --read)
         return np.load(f, mmap_mode='r')
     import warnings
     warnings.filterwarnings('ignore')
@@ -404,7 +411,8 @@ def green(P, N, first, want):
             v = nd[(i // 2).clip(0, n - 1), (j // 2).clip(0, n - 1)]
             a += np.clip((v - 0.07) * 5, -1, 1) * 0.6 + np.clip((u - 0.035) * 14, -1, 1) * 0.4
         out[k] = np.clip(128 + a / 3 * 126, 1, 255)
-    np.save(f, out)
+    if not any(a.count(',') == 3 for a in sys.argv):
+        np.save(f, out)
     return out
 
 
@@ -537,10 +545,20 @@ def places(links, first, want):
     return P, N
 
 
+def houses():
+    """The outlines of the houses that stand in a street's way: none under the ground, no roof on posts, no booth."""
+    f = C.work('houses.pkl')                                       # (houses0.py's list, once there is one; before that the land register's)
+    if os.path.exists(f):
+        H = [h['g'] for h in pickle.load(open(f, 'rb')) if not h.get('open')]
+    else:
+        H = [h['g'] for h in pickle.load(open(C.work('register.pkl'), 'rb')) if not (h['n'] < 1 and any(w in h['name'].lower() for w in ('pagrab', 'tunel', 'bunkur', 'patvertn', 'pazem')) or 'nojume' in h['name'].lower())]
+    H = np.array([g if shapely.is_valid(g) else shapely.make_valid(g) for g in H] + [None], object)[:-1]
+    return H[shapely.area(H) > 12]
+
+
 def walls(P, N, reach):
     """How far the first house wall stands to the left and to the right of each place (inf: none)."""
-    H = np.array([h['g'] for h in pickle.load(open(C.work('register.pkl'), 'rb')) if h['g'].area > 12], object)
-    H = H[shapely.area(H) > 12]
+    H = houses()
     T = shapely.STRtree(H)
     out = []
     for sg in (1, -1):
@@ -635,28 +653,30 @@ def main():
     links = pickle.load(open(LINKS, 'rb'))
     q = np.load(C.work('lines.npz'))
     G.links, G.first, G.M = links, q['first'], np.load(C.work('sums.bin'), mmap_mode='r')
-    want = [i for i, r in enumerate(links) if is_drive(r)]
+    b = [float(v) for a in sys.argv[1:] if a.count(',') == 3 for v in a.split(',')]      # (a trial: x0,z0,x1,z1)
+    inside = lambda r: not b or bool(((r['pts'][:, :2] > b[:2]) & (r['pts'][:, :2] < b[2:])).all(1).any())
+    want = [i for i, r in enumerate(links) if is_drive(r) and inside(r)]
     P, N = places(links, G.first, want)
     G.wall = walls(P, N, REACH)
     G.veg = green(P, N, G.first, want)
     print('walls', round(time.time() - t0), 's', flush=True)
     CH = chains(links, want)
     R = {}
-    with get_context('fork').Pool(2) as pool:
+    with get_context('fork').Pool(JOBS) as pool:
         for k, o in pool.imap_unordered(job, range(len(CH)), 64):
             R.update(o or {})
     print(len(R), 'links in', len(CH), 'streets', round(time.time() - t0), 's', flush=True)
-    drive = [i for i, r in enumerate(links) if not r['foot'] and r['h'] != 'track' and r['lvl'] >= 0]
+    drive = [i for i, r in enumerate(links) if not r['foot'] and r['h'] != 'track' and r['lvl'] >= 0 and inside(r)]
     out = moved(links, R, P, N, G.first, drive)
     ends(links, out, drive)
     print('lines moved', round(time.time() - t0), 's', flush=True)
     # the footways
     q = np.load(C.work('foot.npz'))
     G.first, G.M = q['first'], np.load(C.work('foot.bin'), mmap_mode='r')
-    want = [i for i, r in enumerate(links) if is_foot(r)]
+    want = [i for i, r in enumerate(links) if is_foot(r) and inside(r)]
     CH = chains(links, want)
     F = {}
-    with get_context('fork').Pool(2) as pool:
+    with get_context('fork').Pool(JOBS) as pool:
         for k, o in pool.imap_unordered(footjob, range(len(CH)), 64):
             F.update(o or {})
     foot = {}

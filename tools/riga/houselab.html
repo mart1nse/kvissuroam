@@ -1,0 +1,69 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<!-- Riga's houses (src/world/tartu/houses.js, their fronts src/world/riga/tenements.js) alone on their ground, for looking at them without the
+     game: dev server, /tools/riga/houselab.html?city=riga&riga=1 ; tools/riga/house-shots.mjs takes the pictures -->
+<canvas id="c" width="1280" height="720"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createTartuHouses } from '/src/world/tartu/houses.js';
+import { createTartuParts } from '/src/world/tartu/houseparts.js';
+import { createTenements } from '/src/world/riga/tenements.js';
+import { jobs } from '/src/jobs.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.2, 900);
+scene.background = new THREE.Color(0.55, 0.42, 0.62); scene.fog = new THREE.Fog(scene.background, 60, 700);
+scene.add(new THREE.HemisphereLight(0xe2d6ff, 0x9a7f96, 1.7));
+const sun = new THREE.DirectionalLight(0xffd9bd, 2.6); scene.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 400 }); sun.shadow.normalBias = 0.05;
+const meta = await (await fetch('/data/riga/meta.json')).json();
+const hg = meta.height;
+const rest = Object.assign(() => null, { steps: function* (s) { const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)), mat); m.position.set(s.x0, 0, s.z0); return m; }, material: null }), mat = new THREE.MeshBasicMaterial();
+const world = { walls: { sectors: {} }, onSectorUnload() {} };
+const build = createTartuHouses(world, rest), squares = new Map(), H = new Map();
+async function square(i, j) {
+  const key = `${i}_${j}`;
+  if (squares.has(key)) return;
+  squares.set(key, null);
+  let buf = await (await fetch(`/data/riga/sec/${key}.kvs`)).arrayBuffer();
+  if (new Uint8Array(buf, 0, 1)[0] === 0x1f) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const v = new DataView(buf), [hn, sn, dn, nv] = [4, 8, 12, 16].map((o) => v.getUint32(o, true)), x0 = -800 + i * 640, z0 = -800 + j * 640;
+  const s = { sx: i, sz: j, x0, z0, H: new Uint16Array(buf, 32, hn * hn), buildings: { nv, buf, offset: 32 + hn * hn * 2 + sn * sn + dn * dn } };
+  H.set(key, { s, hn });
+  const g = new THREE.PlaneGeometry(640, 640, hn - 1, hn - 1), p = g.attributes.position;
+  for (let k = 0; k < hn * hn; k++) p.setXYZ(k, (k % hn) * 2, s.H[k] * hg.scale + hg.offset, Math.floor(k / hn) * 2);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x77707c, roughness: 1 }));
+  m.position.set(x0, 0, z0); m.receiveShadow = true; scene.add(m);
+  const it = build.steps(s);
+  let r = it.next();
+  while (!r.done) { if (r.value === 'wait') await new Promise((f) => setTimeout(f, 20)); r = it.next(); }
+  squares.set(key, r.value);
+  scene.add(r.value);
+}
+const heightAt = (x, z) => { const i = Math.floor((x + 800) / 640), j = Math.floor((z + 800) / 640), h = H.get(`${i}_${j}`); if (!h) return 0; const a = Math.round((x - h.s.x0) / 2), b = Math.round((z - h.s.z0) / 2); return h.s.H[Math.min(h.hn - 1, b) * h.hn + Math.min(h.hn - 1, a)] * hg.scale + hg.offset; };
+// the parts from Blender on them (?parts=0 without)
+Object.assign(world, { meta: { sector: { size: 640, grid0: -800 } }, sectors: new Map(), onSectorLoad() {}, heightAt, surfaceAt: (x, z) => (q.has('garden') ? 0 : 1), addSolids() {} });
+const kits = q.get('parts') === '0' ? [] : [createTartuParts(scene, world, build.houses, { phone: q.has('phone') }), createTenements(scene, world, build.houses, { phone: q.has('phone') })];
+async function fillParts(x, z) {
+  for (const [k, { s }] of H) if (squares.get(k)) world.sectors.set(k, Object.assign(s, { state: 'ready' }));
+  const t0 = performance.now();
+  for (let i = 0, still = 0; i < 400 && still < 4; i++) { for (const k of kits) k.update({ x, z }); jobs.tick(50); await new Promise((f) => setTimeout(f, 5)); still = kits.every((k) => k.info().state === 2) && !jobs.pending ? still + 1 : 0; }
+  lab.parts = { of: kits.map((k) => k.info()), ms: Math.round(performance.now() - t0) };
+}
+window.lab = {
+  scene, world, heightAt, squares, THREE,
+  async view(x, z, yaw, up = 1.6, look = 0, fov = 62) {
+    const i = Math.floor((x + 800) / 640), j = Math.floor((z + 800) / 640);
+    await Promise.all([[0, 0], [Math.sin(yaw), 0], [0, -Math.cos(yaw)], [Math.sin(yaw), -Math.cos(yaw)]].map(([a, b]) => square(Math.floor((x + a * 160 + 800) / 640), Math.floor((z + b * 160 + 800) / 640))));
+    const y = heightAt(x, z) + up;
+    cam.fov = fov; cam.updateProjectionMatrix();
+    cam.position.set(x, y, z); cam.lookAt(x + Math.sin(yaw) * 20, y + look, z - Math.cos(yaw) * 20); cam.updateMatrixWorld();
+    sun.target.position.set(x, y, z); sun.position.set(x - 120, y + 75, z - 95);
+    if (kits.length) await fillParts(x, z);
+    await lab.extra?.(x, z, cam);
+    renderer.render(scene, cam);
+    return [renderer.info.render.calls, renderer.info.render.triangles, renderer.info.programs.length];
+  },
+};
+</script></body></html>

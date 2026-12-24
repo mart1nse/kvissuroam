@@ -11,3 +11,4 @@ export { createStations as createHelStations } from '../world/hel/stations.js';
 // (the look built for Helsinki: the sky of src/sky/ and the trees of src/trees/, src/city.js FIN_LOOK)
 export { createNewSky, skyPick, createSkyPill, createRealSky, hazeBySun, HAZE_MEAN } from '../sky/index.js';
 export { loadTrees, createNewTrees } from '../trees/index.js';
+export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)

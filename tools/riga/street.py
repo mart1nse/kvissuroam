@@ -25,7 +25,7 @@ import shapely
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import osm  # noqa: E402
-from widths import picture, relief  # noqa: E402
+from widths import houses, picture, relief  # noqa: E402
 
 OUT = C.work('street.pkl')
 SETT = {'sett', 'cobblestone', 'unhewn_cobblestone', 'cobblestone:flattened', 'cobblestone:lanes', 'stone', 'pebblestone:lanes'}
@@ -159,9 +159,7 @@ def load():
     D.dm = np.array([q.mat for q in D.S])
     D.ped = [k for k, q in enumerate(D.S) if q.r['h'] == 'pedestrian']
     kerbs()
-    H = pickle.load(open(C.work('register.pkl'), 'rb'))
-    H = [h for h in H if h['g'].area > 12]
-    D.hg = np.array([h['g'] for h in H], object)
+    D.hg = houses()
     D.ht = shapely.STRtree(D.hg)
     o = osm.read()
     D.areas, D.lots, D.isles, D.green, D.steps = [], [], [], [], []
@@ -573,6 +571,7 @@ def block(c):
     i = near(D.dt)
     ci = near(D.ct) if len(D.cg) else np.zeros(0, int)
     drive = safe(shapely.union_all, np.r_[D.dg[i], D.cg[ci]])
+    drive = shapely.buffer(shapely.buffer(drive, 0.2, join_style='mitre'), -0.2, join_style='mitre')        # (no slits between two pieces)
     isl, lots = near(D.isles_t), near(D.lots_t)
     # (a hair between a carriageway and the bays beside it is the bays')
     shapes = [D.lots[k][0].buffer(1.2, join_style='mitre') if D.lots[k][2] in ('street_side', 'lane') else D.lots[k][0] for k in lots]
@@ -753,7 +752,7 @@ def see(at, half=120, px=5):
     """Pictures of the finished pieces round some places, the houses dark; beside each, their outlines over the scan's relief."""
     import cv2
     L = pickle.load(open(OUT if '--part' not in sys.argv else C.work('street-part.pkl'), 'rb'))
-    T, H = shapely.STRtree([r['g'] for r in L]), [h['g'] for h in pickle.load(open(C.work('register.pkl'), 'rb'))]
+    T, H = shapely.STRtree([r['g'] for r in L]), houses()
     HT = shapely.STRtree(H)
     os.makedirs(C.work('see'), exist_ok=True)
     for x, z in at:
@@ -783,7 +782,7 @@ def main():
     sq = [q for q in C.squares() if not only or q in only]
     todo = sorted({(q[0] // 2, q[1] // 2) for q in sq})
     out = []
-    with get_context('fork').Pool(2) as pool:
+    with get_context('fork').Pool(int(os.environ.get('JOBS', 2))) as pool:
         for n, (c, r) in enumerate(pool.imap_unordered(block, todo), 1):
             out += r
             if n % 25 == 0:

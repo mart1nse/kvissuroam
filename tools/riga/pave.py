@@ -2,6 +2,7 @@
 Tallinn's own tool (tools/tln/pave.py: the file, its tiles, the edges' kinds), which src/world/tln/pave.js draws and lifts the wheels by.
 
     python3 -I tools/riga/pave.py [sx_sz ...]        (some 6 minutes; after street.py and vectors.py; the squares named alone, or all)
+    PAVE_OUT=<folder> python3 -I tools/riga/pave.py --part sx_sz ...      (a trial from street.py's run for some squares, written elsewhere)
 
   public/data/riga/pave/{sx}_{sz}.bin, src/world/riga/pavelist.json
 
@@ -24,6 +25,7 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 only = [tuple(int(v) for v in a.split('_')) for a in sys.argv[1:] if '_' in a]
+PART = '--part' in sys.argv
 sys.argv = [sys.argv[0], '-', '--write']
 import common as C  # noqa: E402
 import osm  # noqa: E402
@@ -36,6 +38,7 @@ _spec.loader.exec_module(P)
 
 KATE = dict(slabs='B', concrete='B', pavers='pavers', setts='Mk', asphalt='A', gravel='Kr', earth='Kr')       # street.py's materials in the words of Tallinn's map
 WALK, DRIVE, HOUSE = 410, 100, 15
+OUT = os.environ.get('PAVE_OUT', C.OUT)
 LIST = os.path.join(C.ROOT, 'src', 'world', 'riga', 'pavelist.json')
 
 
@@ -49,7 +52,7 @@ def city():
 
     def add(g, t, k, i=False):
         G.append(g); ty.append(t); kate.append(k); isle.append(i)
-    for s in pickle.load(open(C.work('street.pkl'), 'rb')):
+    for s in pickle.load(open(C.work('street-part.pkl' if PART else 'street.pkl'), 'rb')):
         r, m = s['role'], s['mat']
         if r in ('drive', 'lot'):
             add(s['g'], DRIVE, 'Mk' if m == 'setts' else 'A')
@@ -57,11 +60,9 @@ def city():
             continue                                                # (the ground's own picture has a park's paths)
         else:
             add(s['g'], WALK, KATE[m], r == 'isle')
-    f = C.work('houses.pkl')
-    for h in pickle.load(open(f if os.path.exists(f) else C.work('register.pkl'), 'rb')):
-        for p in street.polys(h['g']):
-            if p.area > 12:
-                add(p, HOUSE, '')
+    for h in street.houses():
+        for p in street.polys(h):
+            add(p, HOUSE, '')
     low, lanes = [], []
     O = osm.read()
     from roads import level
@@ -151,6 +152,9 @@ def kerbs(b):
     keep |= walk & (cls <= 4) & ~old
     keep |= isl
     keep &= ~wall
+    # a main street's kerb does not stop for a tree or a row of cars: seen on most of 40 m, it is there on all of them
+    keep |= (cls <= 4) & ~old & steady(s, share > 0.5, 15) & (d[:, 0] < 3)
+    keep &= ~wall
     # short gaps and short bits are the scan's, not the street's: along each edge the word of its neighbours
     keep = steady(s, keep)
     if len(T.low):
@@ -222,7 +226,7 @@ def one(args):
 
 
 def main():
-    P.DATA = C.OUT
+    P.DATA = OUT
     P.HAND = [shapely.Polygon(json.load(open(os.path.join(HERE, 'track.json')))).buffer(0)]
     P.read = read
     split_walks()
@@ -237,7 +241,7 @@ def main():
     for q in todo:
         blocks.setdefault((q[0] // 2, q[1] // 2), []).append(q)
     P.BLOCK = 2
-    out = os.path.join(C.OUT, 'pave')
+    out = os.path.join(OUT, 'pave')
     os.makedirs(out, exist_ok=True)
     if not only:
         for f in os.listdir(out):
@@ -249,7 +253,7 @@ def main():
             if q % 40 == 0:
                 print(q, 'of', len(blocks), 'blocks', total // 1024, 'KB', round(km), 'km', flush=True)
     print(len(files), 'squares', total // 1024, 'KB,', round(km), 'km of kerbs')
-    if os.path.abspath(C.OUT) != os.path.join(C.ROOT, 'public', 'data', 'riga'):
+    if OUT != C.OUT:
         return                                                      # (a trial somewhere else)
     if only:
         old = set(json.load(open(LIST))) if os.path.exists(LIST) else set()

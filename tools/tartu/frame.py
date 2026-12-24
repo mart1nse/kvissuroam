@@ -106,7 +106,7 @@ elif CITY == 'helsinki':
     MIX = None                                                     # (tools/hel/looks.py: both cities' registers say what a house is)
 elif CITY == 'riga':
     E0, N0, H0 = 506000.0, 312000.0, 0.0                           # (EPSG:3059 and LAS-2000.5 there: tools/riga)
-    DATA = os.path.join(PUBLIC, 'riga')
+    DATA = os.environ.get('RIGA_OUT') or os.path.join(PUBLIC, 'riga')      # (a trial map elsewhere: tools/riga/common.py)
     OUT = os.path.join(DATA, 'town')
     LAPS = ['bikernieki.json']
     SQUARES = squares_of(DATA, (-17, 23), (-12, 12))

@@ -2,9 +2,11 @@
 // public/data/riga/, baked by tools/riga: x = E - 506000, z = 312000 - N, y = H (EPSG:3059, LAS-2000.5). Here is what the whole
 // city's pages need before the first square is in; each place has a file of its own beside this one.
 import { marksWorld } from './marks.js';
+import { quaysWorld } from '../hel/quays.js';
 
 export function rigaWorld(world) {
   marksWorld(world);                 // (what a car meets at the landmarks made in Blender)
+  quaysWorld(world);                 // (the embankments' paving out to their edge)
 }
 
 // the big map's stars, and where a tap on one puts the car

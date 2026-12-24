@@ -1417,13 +1417,14 @@ def rows_now():
 def main():
     only = {tuple(int(v) for v in a.split('_')) for a in sys.argv[1:]}
     todo = [k for k in SQUARES if not only or k in only]
-    with Pool(4) as pool:
+    side = int(os.environ.get('JOBS', 4))          # (squares side by side)
+    with Pool(side) as pool:
         fp = [q for g in pool.map(feet, sorted({(a + i, b + j) for a, b in todo for i in (-1, 0, 1) for j in (-1, 0, 1)}), chunksize=8) for q in g]
     # (a town at the end of the city's road has its rows in the same table)
     rows = {k: v for k, v in rows_now().items() if only or not W.frame.mine(k)}
     other = [k for k in rows if not W.frame.mine(k)]
     every = other + SQUARES if W.frame.TOWN else SQUARES + other
-    with Pool(min(4, len(todo)), start, (fp,)) as pool:
+    with Pool(min(side, len(todo)), start, (fp,)) as pool:
         for k, t in pool.imap_unordered(square, sorted(todo, key=lambda k: -os.path.getsize(os.path.join(W.DATA, 'sec', f'{k[0]}_{k[1]}.kvs')))):
             rows[k] = t
     n = [len(rows.get(k, b'')) // 32 for k in every]

@@ -1,6 +1,6 @@
 // The small pictures of the map spots (Tallinn's src/world/tln/spots.js, Tartu's src/world/spots.js, Pärnu's
 // src/world/prn/spots.js): public/spots/<id>.webp, 384x216.
-//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla|helsinki] [q=fin=1] [port=5173]
+//   node tools/spot-shots.mjs [id,id...] [city=tartu|parnu|rapla|helsinki|riga] [q=fin=1] [port=5173]
 // Needs the vite dev server on :5173, Playwright and Python with Pillow (for the webp). Each spot: the car put
 // there, its picture taken from just above and behind it (or from the camera below), with the HUD hidden.
 import { createRequire } from 'module';
@@ -56,7 +56,7 @@ const CAM = {
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : helsinki ? '&city=helsinki' : '&tln=1&city=tallinn'}${arg.q ? `&${process.argv.find((a) => a.startsWith('q=')).slice(2)}` : ''}&q=high`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${arg.port || 5173}/?drive&nointro${tartu ? '' : parnu ? '&audru=1&city=parnu' : rapla ? '&rapla=1&city=rapla' : helsinki ? '&city=helsinki' : arg.city === 'riga' ? '&riga=1&city=riga' : '&tln=1&city=tallinn'}${arg.q ? `&${process.argv.find((a) => a.startsWith('q=')).slice(2)}` : ''}&q=high`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
 const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, y, yaw }) => ({ id, x, z, y, yaw })));

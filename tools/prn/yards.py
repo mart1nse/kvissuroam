@@ -3,9 +3,9 @@ greenery aswell, make it rich").
 
     python tools/prn/yards.py lines <dir of *_madal.laz> [sheet ...]      # two minutes a 1 km sheet: OUT/yards_<sheet>.npz
     python tools/prn/yards.py write                                       # tools/prn/town/<city>-yards.bin from all of them, and the squares' files (greensquares.py)
-    (Rapla's the same with CITY=rapla and the 2021 flight, tools/rpl/README.md)
+    (Rapla's the same with CITY=rapla and the 2021 flight, tools/rpl/README.md; Tartu's and its villages' with CITY=tartu and that of 2024)
 
-The map had none: its bake looks for them only round Tartu. The Land Board's low flight of 2023 (`<sheet>_2023_madal.laz`, some
+The map had none: its bake looked for them only round Kvissentali in Tartu (eight squares, which take these since 24 Dec 2026). The Land Board's low flight of 2023 (`<sheet>_2023_madal.laz`, some
 20 points a square metre; tools/tartu/README.md has the address) sees a fence mostly from above, as a thin row of points along
 its top between knee and head height, some four a metre, and a hedge as a wider one. A row is found by the ways through each
 point, traced both ways from there and its line laid through the points round it, till they end: so a fence stands where it
@@ -31,6 +31,8 @@ OUT = os.environ.get('OUT', '/tmp/yards')
 os.environ.setdefault('CITY', 'parnu')
 sys.path.insert(0, os.path.join(HERE, '..', 'tartu'))
 import frame                                                  # noqa: E402
+if frame.CITY == 'tartu':
+    import handmade                                           # noqa: E402  (tools/tartu)
 from greensquares import CITY, TOWN, cut                     # noqa: E402
 E0, N0 = frame.E0, frame.N0
 G = 0.25                                                      # a cell of the grids, m
@@ -178,6 +180,21 @@ def trace(P, H, ok, ang, fence):
     return lines
 
 
+_homes = []
+
+
+def beside(x0, z0, n=250, c=4.0):
+    """Where a Tartu sheet is looked at, by cells of 4 m from its south west corner: within 45 m of a house or 14 m of a street's
+    middle (its map is 300 km2, most of it fields and woods, whose undergrowth is what takes the time)."""
+    if not _homes:
+        walk = lambda p: [(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m) for a, b in zip(p, p[1:]) for m in [max(1, int(math.dist(a[:2], b[:2]) / 5))] for k in range(m)]
+        _homes.append(cKDTree([q for h in frame.etak() for q in walk(h['ring'])]))
+        _homes.append(cKDTree([q for r in frame.vectors()['roads'] for q in walk(r['pts'])]))
+    z, x = np.mgrid[0:n, 0:n]
+    q = np.c_[x0 + (x.ravel() + 0.5) * c, z0 - (z.ravel() + 0.5) * c]
+    return (np.isfinite(_homes[0].query(q, distance_upper_bound=45)[0]) | np.isfinite(_homes[1].query(q, distance_upper_bound=14)[0])).reshape(n, n)
+
+
 def lines(args):
     os.makedirs(OUT, exist_ok=True)
     for f in sorted(glob.glob(os.path.join(args[0], '*_madal.laz'))):
@@ -191,6 +208,8 @@ def lines(args):
         n = int(1000 / G)
         near = ndimage.binary_dilation(house, iterations=2)
         low = (h > 0.4) & (h < 2.7) & ~near[(y / G).astype(int), (x / G).astype(int)]
+        if frame.CITY == 'tartu':
+            low &= beside(x0 - E0, N0 - y0)[(y / 4).astype(int), (x / 4).astype(int)]
         q, zz = P[low], h[low]
         o = np.lexsort((-zz, np.floor(q[:, 0] / 0.15) * 1e5 + np.floor(q[:, 1] / 0.15)))
         key = (np.floor(q[:, 0] / 0.15) * 1e5 + np.floor(q[:, 1] / 0.15))[o]
@@ -243,6 +262,14 @@ def thinned(L, plan, tall):
     return L[sorted(keep)]
 
 
+def kept(q):
+    """The runs of a Tartu line that are the town's: a metre and a half clear of what a hand-made place built (its own fences among
+    it) and 50 m of a timed lap (tools/tartu/handmade.py). A stretch under three metres is none."""
+    ok = ~(handmade.near(q[:, :2], 1.5) | handmade.laps(q[:, :2], 50))
+    a = np.flatnonzero(np.diff(np.r_[0, ok.astype(int), 0]))
+    return [q[i:j] for i, j in a.reshape(-1, 2) if j - i > 6]
+
+
 def write(_):
     raw = gzip.decompress(open(os.path.join(TOWN, f'{CITY}-greens.bin'), 'rb').read())
     X0, Z0 = frame.GREEN[:2]
@@ -261,7 +288,7 @@ def write(_):
                 q = np.c_[d['x0'] + L[:, 0], d['z0'] - L[:, 1], L[:, 2], L[:, 4]]
                 if hand.query(q[:, :2])[0].min() < 1.5 or zone_at(*q[len(q) // 2, :2]) == 15 or np.hypot(q[:, 0] - 20, q[:, 1]).min() < CIRCUIT or any(np.hypot(q[:, 0] - x, q[:, 1] - z).min() < r for x, z, r in PLACES):
                     continue
-                to.append(q)
+                to.extend(kept(q) if frame.CITY == 'tartu' else [q])
     # (one fence found twice, at its foot and at its top or on both of its faces: the longer line stays)
     fences.sort(key=lambda L: -len(L))
     P, of = np.concatenate([L[:, :2] for L in fences]), np.concatenate([np.full(len(L), i) for i, L in enumerate(fences)])

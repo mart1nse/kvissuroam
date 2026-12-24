@@ -78,6 +78,9 @@ const TOOME_BOX = [1148, 2821, 490, 634].map((v) => v.toFixed(1));   // (the lap
 // (Tallinn's: the Pirita-Kose lap; Tartu's: Toomemägi, whose floor is TOOME_FLOOR's), CALM_BOX; `?calm=0`)
 const PHOTO_CALM = RICH && (HML || TOWN_PREVIEW) && !(typeof location !== 'undefined' && /[?&]calm=0/.test(location.search));
 const CALM_BOX = HML ? LAP_BOX : TOOME_PREVIEW ? TOOME_BOX : (TLN_PREVIEW ? [85, -65, 1193, 561] : TOWN.circuit).map((v) => v.toFixed(1));
+// (and its pale yards and drives, burnt out to white in a midday photo: a village street in Tartu's looked snowed over. Not Pärnu, whose beach is as
+// pale; Tallinn and Rapla as they were)
+const PALE_CALM = HML || HEL || TOOME_PREVIEW;
 // (how much of it at a point: what is laid beside the photo by its colours, a pavement's grass strip, asks this)
 export const calmAt = (x, z) => {
   if (!PHOTO_CALM) return 0;
@@ -698,7 +701,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             ${COVER ? 'gl = mix(gl, 0.118 * pow(pl / 0.118, 0.22), kn);' : ''}
             vec3 hue = clamp(mix(pc / pl, vec3(1.0), cold), 0.4, 1.7);
             vec3 calm = gl * mix(hue, mix(vec3(1.03, 1.0, 0.95), vec3(0.876, 1.09, 0.487), gv), ${COVER ? '0.65 + 0.2 * kn' : '0.65'});
-            float off = offAt${HML || HEL ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${HML || HEL ? '' : '     // (pale sand and stone as they are: the beach)'}
+            float off = offAt${PALE_CALM ? '' : ' * (1.0 - (1.0 - gv) * smoothstep(0.26, 0.42, pl))'};${PALE_CALM ? '' : '     // (pale sand and stone as they are: the beach)'}
             diffuseColor.rgb = mix(pc, calm, off);
             finLawn = gv * off;
             gCalm = off;

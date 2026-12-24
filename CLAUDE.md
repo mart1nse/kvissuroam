@@ -2133,8 +2133,13 @@ piece of it asks that. What is merged here everybody drives in now.
   not a mesh of its own; after a new bake of its squares `houses.py` and `walks.py` run again. `walks.js` keeps the points
   as bytes and 16-bit steps: what it hands on (`kerbLines(square)`) says its own scales. Something new that a whole city has and only
   matters near the car comes with the map squares the same way: all of Tartu's kerbs at once were 7 MB on a phone that has 8 to spare.
-  And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
-  terrain.js, not in the lap's box).
+  And the air photo's blue and black shadow blots between the houses, and its yards burnt out to white, read as lawn or hard ground here too (`PHOTO_CALM`,
+  `PALE_CALM` in terrain.js, not in the lap's box).
+- The whole map has it, villages out to Äksi and Külitse too (24 Dec 2026; Martin: "Would it be possible to add the blender look with correct facades to everywhere
+  in the map in tartu"; `tools/tartu/README.md`, 7 and "New houses"). Every house's paint is off the slanted air photos (`paint.json.gz`): a colour that is wrong is a
+  line in `looks.txt`, never a change in the game. Its garden fences and hedges are the laser flight's, what grows is by the land's kinds, all set by Pärnu's
+  `yards.js` and `greens.js` (`TOWN` in `src/world/townfine.js`), a file a map square: a new hand-made place runs `yards.py write` again, or a measured fence stands in it
+  (`tools/tartu/handmade.py`: nothing within 1.5 m of its pieces, nor within 50 m of the four laps, whose records mean the road as it was).
 - The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag`, `lap=erm` the other three), `freeze-profile
   route=karlova | oldtown | tammelinn | annelinn` with `q=city=tartu`, plain and `touch`.
 

@@ -1,4 +1,4 @@
-// Pärnu's garden and yard fences, and Rapla's and Tallinn's, in their previews (TOWN_GREEN; `?yards=0` without; Martin, 22 Dec 2026: "house fronts, real
+// Pärnu's garden and yard fences, and Rapla's, Tallinn's and Tartu's (TOWN_GREEN; `?yards=0` without; Martin, 22 Dec 2026: "house fronts, real
 // color, texture, 3d depth ... use blender in all steps if possible"): where they stand and how high they are is measured in
 // the Land Board's low laser flight (tools/prn/yards.py), the panels and posts are Blender's
 // (tools/prn/blender/fences.py), set as copies near the car (src/world/partkit.js). Its hedges are planted by greens.js.
@@ -145,7 +145,7 @@ export function createYards(scene, world, { phone = false, shadows = true, send 
     }
     for (let k = 0; k + 1 < q.length; k++) {
       const [ax, az, ah] = q[k], [bx, bz, bh] = q[k + 1], L = Math.hypot(bx - ax, bz - az) || 0.01, ux = (bx - ax) / L, uz = (bz - az) / L, x = (ax + bx) / 2, z = (az + bz) / 2, t = world.heightAt(x, z);
-      if (open[k] || world.roofAt(x, z) > t + 0.4 || Math.abs(g[k] - t) > 1.5 || Math.abs(g[k + 1] - t) > 1.5 || (TOWN.cityMap && taken(x, z))) continue;
+      if (open[k] || world.roofAt(x, z) > t + 0.4 || Math.abs(g[k] - t) > 1.5 || Math.abs(g[k + 1] - t) > 1.5 || ((TOWN.cityMap || TOWN.hands) && taken(x, z))) continue;
       // (a fence is built to one height: the flight's own only where it truly changes)
       const own = (ah + bh) / 2, tall = Math.max(0.55, Math.abs(own - mid) < 0.16 ? mid : own);
       out.push(panel, x, Math.min(t, (g[k] + g[k + 1]) / 2), z, Math.atan2(-uz, ux) + side, 0, L / 2.5, tall / TALL[panel], 1, h.col, 0);

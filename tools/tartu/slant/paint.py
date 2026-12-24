@@ -385,6 +385,12 @@ def houses():
 # the lightness and of the red and the yellow). Under 30 m2 of wall in the sun the colours had nothing to do with the houses.
 CALM = (30, 0.55, 0.5, 0.65) if W.frame.CITY == 'tallinn' else None
 FADED, TRUE = (0, 2, 3.2, 4.5, 8, 13, 20, 35, 60), (0, 3, 5.5, 10, 15, 22, 28, 42, 62)
+# Tartu's, beside 820 of its houses read by eye: the sun washes a pale yellow there to white and lifts every middling wall. Fitted by the
+# spread of the two lists, not house by house: a street photograph now and then shows the neighbour, which would pull every colour to grey.
+AS_TARTU = W.frame.CITY == 'tartu'
+if AS_TARTU:
+    TRUE = (0, 3, 7, 14.5, 18.5, 23, 29, 42, 62)
+WASHED, WALL = (0, 44, 57, 66, 72, 78, 82, 86, 90, 100), (0, 38, 48, 58, 65, 71.5, 77, 84.5, 90, 100)
 M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]) / [[0.9505], [1], [1.089]]
 
 
@@ -397,6 +403,8 @@ def unfaded(rgb):
     k = min(k, 1.15) if b < -3 else k  # (the sky puts blue in itself)
     y -= np.interp(c, (2, 8), (0.02, 0.085))  # (and darker than it looks in the sun, a strong paint most)
     a, b = a * k, b * k
+    if AS_TARTU:
+        y = (float(np.interp(116 * y - 16, WASHED, WALL)) + 16) / 116
     if CALM:
         y = (78 + CALM[1] * (116 * y - 91) + 16) / 116
         a, b = a * CALM[2] if b > -2 else min(0, a), b * CALM[3]  # (nor is a house violet)

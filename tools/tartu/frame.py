@@ -140,9 +140,14 @@ else:
     LAPS = ['track.json', 'raadi.json', 'dragpath.json', 'ermland.json']      # (Toomemagi, Majoraadi, the drag strip, where the ERM's jump lands)
     FIRST = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]      # the centre, Karlova and the lap, made first
     SQUARES = FIRST + [k for k in squares_of(DATA, (-11, 13), (-20, 25)) if k not in FIRST]              # and since the same evening the whole map ("feel free to tackle all the rest of the city too")
-    SHEETS = [f'{n}6{e}' for n, es in {466: '52 58 59', 467: '52 53 58 59', 468: '52 57 58 59', 469: '57 58 59', 470: '55 56 57 58 59 60 62 63', 471: '52 54 55 56 57 58 59 60 61 62 63', 472: '55 56 57 58 59 60 61 62 63', 473: '56 57 58 59 60 61 62 63', 474: '56 57 58 59 60 61 62', 475: '56 57 58 59 60', 476: '56 58 59 60', 477: '54 57 58 59 60', 478: '57 60 61', 479: '60 61 62'}.items() for e in es.split()]        # (every sheet with 2 km of streets on it, 21 GB)
-    YEAR = 2024
-    KERBS = (-7000.0, -3500.0, 8000.0, 12000.0)
+    SHEETS = [f'{n}6{e}' for n, es in {465: '59', 466: '51 52 53 54 55 56 57 58 59 60', 467: '51 52 53 54 56 57 58 59 60', 468: '52 53 54 55 56 57 58 59 60', 469: '51 52 53 54 55 56 57 58 59 62 63',
+                                       470: '52 54 55 56 57 58 59 60 61 62 63 64', 471: '52 53 54 55 56 57 58 59 60 61 62 63 64', 472: '53 54 55 56 57 58 59 60 61 62 63 64',
+                                       473: '53 54 55 56 57 58 59 60 61 62 63', 474: '53 54 55 56 57 58 59 60 61 62 63', 475: '54 56 57 58 59 60', 476: '55 56 57 58 59 60', 477: '54 55 57 58 59 60 61',
+                                       478: '57 58 59 60 61', 479: '56 57 59 60 61 62 63', 480: '56 61 62 64 65', 481: '56 59', 482: '55 59 64', 483: '51 53 54 55 56', 484: '52 53 57 59', 485: '56',
+                                       486: '54 55 56 57', 487: '55 56'}.items() for e in es.split()]        # (every sheet with 8 houses or 2 km of streets on it, 42 GB)
+    YEAR = 2024                                                    # (from sheet 480 on, Vahi's fields to Äksi, the flight is of 2022: flown)
+    KERBS = (-8200.0, -13500.0, 9200.0, 12800.0)                   # the whole map, the villages round the city too (24 Dec 2026)
+    GREEN = (-7840.0, -13600.0, 8160.0, 12640.0)                   # the land whose kinds are told apart: all the map's own squares (tools/prn/greens_zones.py)
     KERB_FILE = os.path.join(HERE, 'kerbs.npz')
     LOOKS = os.path.join(HERE, 'looks.txt')
     KINDS = [os.path.join(HERE, 'looks-city.txt')]                 # the same for the rest of the town: kinds read by eye, colours sampled (kinds.py)

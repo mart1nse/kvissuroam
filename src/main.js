@@ -159,7 +159,7 @@ const RX_FAR = TAPA || VANTAA;
 // before this file, so a page does not carry the other four cities' code). A new place gets its line there and its name here.
 // On another city's page these are undefined: they are only ever asked under that city's own flag (TARTU, TALLINN ...).
 const {
-  createJanese, rowsFile, createAksi, aksiProps, createKarkna, createPootsmani, pootsmaniProps, pootsmaniWalls, createPootsmani12, pootsmani12Walls, createAngerja,
+  createJanese, rowsFile, bareEdges, createAksi, aksiProps, createKarkna, createPootsmani, pootsmaniProps, pootsmaniWalls, createPootsmani12, pootsmani12Walls, createAngerja,
   angerjaWalls, createRaekoda, raekodaWalls, createKuuni, kuuniWalls, kuuniProps, kuuniVectors, kuuniSigns, createKuperjanovi, kuperjanoviWalls, createPepleri,
   pepleriWalls, pepleriProps, pepleriVectors, createKaubamaja, kaubamajaWalls, createWinbaum, winbaumClear, createKeskus, keskusWalls, keskusProps, createKeskusTee,
   keskusTeeVectors, createOrident, oridentWalls, createDelta, deltaWalls, createKvissentaliTee, kvissentaliProps, kvissentaliWalls, createSireli, sireliWalls, createCoop,
@@ -2406,6 +2406,7 @@ async function boot() {
   teatriparkVectors(world.vectors);             // the Vanemuine forecourt is paving, not a street
   kontserdimajaVectors(world.vectors);          // the park wall stops at the foot of the concert house's steps
   kuuniVectors(world.vectors);                  // Küüni beyond the first corner is a pedestrian street: no road lines
+  if (TOOME_PREVIEW) bareEdges(world.vectors);  // a kerb is a measured stone there, none is painted (not by the laps)
   turuPaintVectors(world.vectors);              // Turu: the hatched island from Soola to Sadama, no centre lines on Sadama and the car park lanes
   road3PaintVectors(world.vectors);             // road 3 north of Kvissentali tee: two lanes, edge lines, the chevron island
   raadiStartVectors(world.vectors);             // Narva mnt beside the Raadi rally start: its lanes, hatching and turn lane, the path's line

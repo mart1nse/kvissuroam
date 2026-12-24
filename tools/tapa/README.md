@@ -18,6 +18,9 @@ After a new bake of the squares, in this order (each says in its head what it ne
    was read off street photographs by eye. A line there names a house by the middle of one of its walls.
 4. `python3 tools/attach/highways.py tapa write`, `python3 tools/attach/zebras.py tapa --skip 21_6,22_6`.
 5. `python3 tools/tapa/rails.py rail.json`: tracks, wires, wagons, crossings (`src/world/tapa/rails.js`).
+   The orange electric train at the platform is a model of its own (`blender/elron.py` -> `tapa-train.bin`, from Martin's three photographs of
+   24 Dec 2026, which are not in the repository): its livery, windows and nose are tables at the head of the file, a car is one call at its foot,
+   and the game draws each car by itself, fine only within 42 m (a phone 18). A new one: look at it in `tools/bakelab.html` first.
 6. The hand-made places, a recipe each in `tools/tapa/blender/{houses,station,town,quarter,centre,rails}.py <name>`: written to
    `public/data/tln/bake/tapa-<name>.bin`, set down and the map's own house taken away by `src/world/tln/remaster.json`. A `hide` there takes every
    house whose foot is as high within its reach, a neighbour's too: keep the reach small and look at the houses beside it.

@@ -140,7 +140,7 @@ g = min((g for _, g in tracks), key=lambda g: g.distance(Point(15640, 2437.6)));
 for _ in range(2):
     for i, (kind, half) in enumerate(((3, 10.1), (4, 8.6), (4, 8.6), (3, 10.1))):
         s += on * (half + (0.0 if i else 0.4)); p = g.interpolate(s); w = yaw_at(g, s); w = w if math.cos(w) > 0 else w + math.pi
-        wagons.append([round(p.x * 10), round(p.y * 10), round((w if i < 3 else w + math.pi) * 1000), kind]); s += on * (half + 0.3)
+        wagons.append([round(p.x * 10), round(p.y * 10), round((w if i < 2 else w + math.pi) * 1000), kind]); s += on * (half + 0.3)
 print(len(wagons), 'wagons')
 
 out = dict(t=[], m=masts, c=spans, w=wagons, x=over, b=bars)

@@ -78,5 +78,7 @@ export function* lines(group, h, { phone = false } = {}) {
     if (jobs.late()) yield;
   }
   const m = paint.mesh();
-  m.name = 'bikernieki lines'; m.userData.within = phone ? 140 : 340; group.add(m);
+  m.name = 'bikernieki lines'; m.userData.within = phone ? 140 : 340;
+  for (const o of [m, m.userData.thin]) if (o) o.userData.ahead = true;             // (its lists go to the card as the warmer lets it in, not in the drawing that first shows them)
+  group.add(m);
 }

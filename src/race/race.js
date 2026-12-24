@@ -15,9 +15,10 @@ import { setText } from '../settext.js';
 import { edgeLevel, pad } from './edgelevel.js';
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, HEL, CITY, LAPS_KEY } from '../city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, CITY, LAPS_KEY } from '../city.js';
 import { ahvLimits } from './ahvlimits.js';
 import { thunderLimits } from './thunderlimits.js';
+import { bikLimits } from './biklimits.js';
 import { parts } from '../cities/parts.js';
 import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
@@ -252,8 +253,9 @@ function createEdges(track, world) {
   }
   // ... and all of the Thunder circuit's: its edges are set out clear of every house (tools/hel/thunder/lap.py), and the glow lies at the foot of its walls. Slid aside from
   // them (`fit` takes a wall for a house) it swung in and out by up to 2 m along a straight wall. A
-  // hand's breadth in from the wall, or it shines through it to who stands behind (it is drawn half a metre nearer than it is)
-  if (HEL) for (let i = 0; i < N; i++) {
+  // hand's breadth in from the wall, or it shines through it to who stands behind (it is drawn half a metre nearer than it is).
+  // Biķernieki's the same: its walls stand a step from the white line for half the lap (src/world/riga)
+  if (HEL || RIGA) for (let i = 0; i < N; i++) {
     fixed.add(i);
     for (const L of kerbs) { const dx = P[i][0] - L[i][0], dz = P[i][1] - L[i][1], k = 0.25 / (Math.hypot(dx, dz) || 1); L[i] = [L[i][0] + dx * k, L[i][1] + dz * k]; }
   }
@@ -423,8 +425,8 @@ function loadLocal() {
 export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
-  // Rapla's kart track, the Ahvenisto and the Thunder circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js)
-  const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : HEL ? thunderLimits(TRACK) : null;
+  // Rapla's kart track, the Ahvenisto, the Thunder and the Biķernieki circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js, biklimits.js)
+  const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : HEL ? thunderLimits(TRACK) : RIGA ? bikLimits(TRACK) : null;
   // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js)
   const lane = HML ? parts.hameenlinna : null;
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)

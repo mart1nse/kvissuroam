@@ -171,11 +171,12 @@ export function leafyPlants(group, shadows = true) {
     bush(x, y + height * 0.28, z, r * 1.6, height * 0.6, c * 1.3 + 2, t);
     bush(x, y + height * 0.58, z, r * 0.9, height * 0.46, c * 1.3 + 4, t);
   };
-  function finish() {
+  // own: the tints stay as they are where a place's paint goes pastel (src/world/pastel.js)
+  function finish(own = false) {
     if (!proto || !list.length) return null;
     const all = copies(list.length);          // (each in 16 bytes: src/world/packcopies.js)
     for (const b of list) all.put(b[0], b[1], b[2], b[6], b[3], b[4], b[7][0], b[7][1], b[7][2], 0, 0, b[5]);
-    const im = all.mesh(proto.geometry, proto.material, { shadows });
+    const im = all.mesh(proto.geometry, proto.material, { shadows, own });
     im.receiveShadow = true;
     // (drawn only when some of them can be in the picture, since 22 Nov 2026: each place's bushes and hedges
     // were drawn in every frame, and again for the shadows, wherever the camera looked. Four places' worth on

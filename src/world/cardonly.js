@@ -66,7 +66,7 @@ export function cardOnlyAttrs(geo, names) {
 // A picture made as plain numbers on the page (a DataTexture: the trees' pictures, 2 MB a species, 12.6 MB on a Tartu
 // page) is held twice the same way: its numbers are let go once sent. Only one that is never sent again.
 export function cardOnlyData(tex) {
-  if (!on || !tex?.isDataTexture || !tex.image?.data) return tex;
+  if (!on || !(tex?.isDataTexture || tex?.isDataArrayTexture) || !tex.image?.data) return tex;
   tex.onUpdate = () => { tex.onUpdate = null; tex.image.data = null; };
   return tex;
 }

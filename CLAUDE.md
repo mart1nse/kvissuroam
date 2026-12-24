@@ -1134,6 +1134,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   one at most in a square of 10 m, faint. A street's way is in the tone picture (`MENDS` in `src/world/roadtex.js`: 96 steps in the
   blue as 1 to 24 and the red's last two bits), read at one texel at the patch's own middle; where it says none there is no patch.
   So something new painted into the tone under blue 25 on tarmac is read as a way. Nothing square goes on the map's own grid.
+- Tarmac is small sharp stones, every city with the richer look (`GRIT` in `src/world/terrain.js`, `src/world/asphalt.js`; `?grit=0`; Martin, 24 Dec 2026:
+  "a more small-stone'y, grainy and more sharp look? Currently it is more blurry"): the noise sheet's finest read was under a pixel from the car, so what showed
+  were soft blotches of a hand's width. The gravel's picture is a pile of three now (`sampler2DArray`: gravel, stones, wear; read it by `GRAVEL_READ` and
+  `GRIT_READ`), so no sampler more, and three reads stand for six of the sheet's. Each stone has its own grey and leans its own way: the low sun lights them one by
+  one, the road's thin mirror and the sun's streak lie on their tops. Each read goes to its mean before its marks are under a pixel.
+  And streets are of different years (`YEARS` in `src/world/roadtex.js`; `?years=0`; "in some parts the tarmac is a bit fresher and darker"): by a street's name a
+  fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
+  old, red how light, and a place that knows better paints the same with `vectors.toneOver`. A circuit keeps its own tone but for a stretch or two (Audru, KART); Ahvenisto
+  and Vantaa have none.
 - A gravel road's own life, every gravel and earth road of a page with the richer look (`GRAVEL_GLSL` in
   `src/world/terrain.js`; the look's `gpatch` GRAVEL CHARACTER, 1 in the towns, 0 at Rapla and Audru, whose gravel has
   its damp picture; Martin, 17 Dec 2026, of Majoraadi: "a bit like in rapla gravel, but not real ponds"): darker packed

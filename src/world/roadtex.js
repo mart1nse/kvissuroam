@@ -2,7 +2,7 @@
 // the 1 m surface grid, so that road edges are as straight as the roads are.
 //   cover: R hard paving (asphalt, stone), G streets that have a kerb, B gravel and dirt roads
 //   tone:  R brightness and G warmth of the road in the aerial photo, B stone paving (setts); on a street's tarmac B and R's last
-//          two bits say which way it runs (MENDS below)
+//          two bits say which way it runs (MENDS below), or which years it is of (YEARS below)
 // A gravel road up to RUTTED wide is painted in B as a slope across it, 1 on the centre line, 0.5 at the
 // edge, falling on for a little way outside it: the shader reads from it how far from the middle a point is
 // and lays wheel tracks there (one pair on a road one car wide, a fainter pair in each lane on a wider one).
@@ -72,6 +72,19 @@ const UNDER = { [OTHER]: '#000', [HANDS]: LAWN_BY_HAND, [FLOOR]: '#ff4c00' };
 // (hand-laid begins at 30, setts at 100). The program reads it at one texel, not between two. Finland has no such patches; `?mends=0` none.
 const MENDS = !HML && !HEL && !(typeof location !== 'undefined' && /[?&]mends=0/.test(location.search));
 const mended = (r) => MENDS && !r.s && !r.tone && !r.e && r.w >= 4 && STREET.has(r.type);
+// Streets are laid in different years (Martin, 24 Dec 2026: "in some parts the tarmac is a bit fresher and darker. bring perhaps some
+// variety into the tarmac colors"): one street in five was laid anew not long ago, near black, one in six is old and worn pale, whole
+// from one junction to the next, a street's neighbouring pieces mostly alike; and on every third piece a stretch of 12 to 50 m, of the whole
+// width or one lane, was opened and laid again. In the tone, over the photo's own: red how light, green how warm, blue `NEW` or
+// `OLD`, which the ground's program knows as tarmac with a tone of its own (terrain.js, `own`: 38 to 87; 60 to 80 freshly laid, 44 old
+// and worn). `?years=0` without. A place that knows better paints its own with `toneOver`, over this.
+const NEW = 68, OLD = 44;
+const YEARS = !(typeof location !== 'undefined' && /[?&](years|grit)=0/.test(location.search));
+const chance = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); h = Math.imul(h ^ (h >>> 16), 2246822519); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
+const nameSum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
+const fresh = (u) => `rgb(${Math.round(98 + 26 * u)},${Math.round(121 + 6 * u)},${NEW})`, worn = (u) => `rgb(${Math.round(198 + 16 * u)},${Math.round(135 + 9 * u)},${OLD})`;
+// (tarmac streets of the map's own, no bridge, nothing with a tone somebody gave it)
+const dated = (r) => YEARS && !r.s && !r.tone && !r.e && r.w >= 4 && STREET.has(r.type);
 const RUTTED = 8.6;                          // gravel roads up to this wide (ETAK) get wheel tracks (one car wide: up to 4.6)
 
 // gravel roads that keep no painted wheel tracks of their own (the Raadi rally stage lays its own along the racing line)
@@ -187,6 +200,46 @@ export function createRoadPainter(world, size) {
       ctx.stroke();
     }
     ctx.restore();
+    return n;
+  };
+  // (a piece of a road's line, from `a` to `b` metres along it, `off` metres to its right)
+  const piece = (ctx, P, a, b, off) => {
+    ctx.beginPath();
+    let s = 0, on = false;
+    for (let i = 0; i + 1 < P.length && s < b; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, l = Math.sqrt(dx * dx + dz * dz);
+      if (l > 0.01 && s + l > a) {
+        const u = Math.max(0, a - s) / l, v = Math.min(l, b - s) / l, nx = -dz / l * off, nz = dx / l * off;
+        if (!on) { ctx.moveTo(ax + dx * u + nx, az + dz * u + nz); on = true; } else if (off) ctx.lineTo(ax + dx * u + nx, az + dz * u + nz);
+        ctx.lineTo(ax + dx * v + nx, az + dz * v + nz);
+      }
+      s += l;
+    }
+    if (on) ctx.stroke();
+  };
+  // (the years of the streets of a square, YEARS above, over all its roads' own tones. A piece ends straight across the street, short of
+  // a wider or a crossing one by half that one's width, and goes on into the next piece of its own street without a gap)
+  const joints = (roads) => {
+    const at = new Map(), key = (p) => Math.round(p[0] * 2) * 4194304 + Math.round(p[1] * 2);
+    for (const r of roads) if (!r.s && r.w >= 3 && STREET.has(r.type)) for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) { const k = key(p), l = at.get(k); if (l) l.push(r); else at.set(k, [r]); }
+    return (r, p) => { let n = 0, w = 0; for (const o of at.get(key(p)) || []) if (o !== r) { n++; w = Math.max(w, o.w); } return n > 1 || w > r.w + 1.5 ? w / 2 + 1.5 : n ? -0.4 : 0; };
+  };
+  const years = (ctx, r, short) => {
+    const P = r.pts, m = P[P.length >> 1], id = nameSum(r.name || ''), cx = Math.floor(m[0] / 380), cz = Math.floor(m[1] / 380), px = Math.round(P[0][0] * 2), pz = Math.round(P[0][1] * 2);
+    let L = 0, n = 0;
+    for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+    const a = short(r, P[0]), b = L - short(r, P[P.length - 1]);
+    if (b - a < 8) return 0;
+    ctx.lineCap = 'butt';
+    // the street's own year, here and there a piece of it that was left out
+    const u = r.name && chance(px, pz, 3) > 0.15 ? chance(id, cx, cz) : 1, was = u < 0.2 ? 1 : u < 0.36 ? 2 : 0;
+    if (was) { ctx.lineWidth = r.w + 2.5; ctx.strokeStyle = was === 1 ? fresh(chance(id, cx, cz + 7)) : worn(chance(id, cx, cz + 7)); piece(ctx, P, a, b, 0); n++; }
+    // and a stretch opened since
+    if (b - a > 26 && chance(px, pz, 11) < 0.34) {
+      const l = Math.min(b - a - 8, 12 + 38 * chance(px, pz, 12)), s = a + 4 + (b - a - 8 - l) * chance(px, pz, 13), side = r.w < 5.5 || chance(px, pz, 14) < 0.45 ? 0 : chance(px, pz, 15) < 0.5 ? 1 : -1, w = r.w + 2.5;
+      ctx.lineWidth = side ? w / 2 : w; ctx.strokeStyle = was === 1 && chance(px, pz, 16) < 0.5 ? worn(0.2) : fresh(chance(px, pz, 17));
+      piece(ctx, P, s, s + l, side * w / 4); n++;
+    }
     return n;
   };
   const laid = (ctx, r, w) => {
@@ -423,6 +476,12 @@ export function createRoadPainter(world, size) {
       line(tctx, r.pts);
       tctx.stroke();
       if (due(tctx, mended(r) ? 1 + ways(tctx, r, Math.max(2.5, 1.5 * S / n2)) : 1)) yield;
+    }
+    if (YEARS) {
+      const short = joints(e.roads);
+      tctx.save();
+      for (const r of e.roads) if (dated(r) && due(tctx, 1 + years(tctx, r, short))) yield;
+      tctx.restore();
     }
     // (streets and squares laid in stone, by the city's base map: src/world/tln/pavefile.js)
     if (s.pave && s.pave.stone.length) {

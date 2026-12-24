@@ -59,23 +59,46 @@ BOX = [((0, 2, 4), (1, 2, 4), (1, 3, 4), (0, 3, 4), (0, 0, -1)), ((0, 2, 5), (1,
        ((0, 3, 4), (1, 3, 4), (1, 3, 5), (0, 3, 5), (0, 1, 0)), ((0, 2, 4), (0, 3, 4), (0, 3, 5), (0, 2, 5), (-1, 0, 0)), ((1, 2, 4), (1, 3, 4), (1, 3, 5), (1, 2, 5), (1, 0, 0))]
 
 
-def placed(k, at, fn):
-    """fn builds in the house's own frame."""
+def cut(P, C, a, w):
+    """A face cut off at s = a (kept: where w * (s - a) >= 0), its corners' colours with it."""
+    out, col = [], []
+    for i in range(len(P)):
+        p, q = P[i], P[(i + 1) % len(P)]; x, y = w * (p[0] - a), w * (q[0] - a)
+        if x >= 0: out.append(p); col.append(C[i])
+        if x * y < 0: t = x / (x - y); out.append(lerp(p, q, t)); col.append(mix(C[i], C[(i + 1) % len(P)], t))
+    return out, col
+
+
+def placed(k, at, fn, keep=None):
+    """fn builds in the house's own frame. keep (s from, to): only that stretch of it."""
     q = S.Kit(); q.parts = {p: [] for p in k.parts}; q.ground = at.ground
     fn(q)
     for p, parts in q.parts.items():
         for kind, geo, col, *rest in parts:
-            if kind == 'box':
-                for a, b, c, d, o in BOX: k.parts[p].append(('quads', [[at.point(tuple(geo[i] for i in x)) for x in (a, b, c, d)]], col, at.way(o)))
-            elif kind == 'smooth': k.parts[p].append(('smooth', ([at.point(v) for v in geo[0]], geo[1], [at.way(o) for o in geo[2]]), col))
-            else: k.parts[p].append(('quads', [[at.point(v) for v in x] for x in geo], col, at.way(rest[0])))
+            if kind == 'smooth':
+                V, F, O = geo
+                if keep: F = [f for f in F if keep[0] <= sum(V[i][0] for i in f) / len(f) < keep[1]]; used = sorted({i for f in F for i in f}); to = {i: j for j, i in enumerate(used)}; O = O if len(O) != len(V) else [O[i] for i in used]; V, F = [V[i] for i in used], [tuple(to[i] for i in f) for f in F]
+                if F: k.parts[p].append(('smooth', ([at.point(v) for v in V], F, [at.way(o) for o in O]), col))
+                continue
+            for faces, o in ([([[tuple(geo[i] for i in x) for x in (a, b, c, d)]], o) for a, b, c, d, o in BOX] if kind == 'box' else [(geo, rest[0])]):
+                if not keep: k.parts[p].append(('quads', [[at.point(v) for v in x] for x in faces], col, at.way(o))); continue
+                for x in faces:
+                    c = list(col) if isinstance(col, (list, tuple)) else [col] * len(x); x = list(x)
+                    if min(v[0] for v in x) < keep[0]: x, c = cut(x, c, keep[0], 1)
+                    if len(x) > 2 and max(v[0] for v in x) > keep[1]: x, c = cut(x, c, keep[1], -1)
+                    if len(x) > 2: k.parts[p].append(('quads', [[at.point(v) for v in x]], c, at.way(o)))
 
 
-def unit(name, at, fn, mid, size, low=-0.7, kinds=('house',)):
+def unit(name, at, fn, mid, size, low=-0.7, kinds=('house',), keep=None):
     """A unit of a file: one house. mid (s, r, y): its middle; size (s0, s1, r0, r1): the ground shown under it."""
     def make(k):
-        p = at.point(mid); k.at = (p[0], p[2], p[1]); k.low = at.y - at.g.y0 + low; at.floor(k, *size); placed(k, at, fn)
+        p = at.point(mid); k.at = (p[0], p[2], p[1]); k.low = at.y - at.g.y0 + low; at.floor(k, *size); placed(k, at, fn, keep)
     return (name, list(kinds), make, PIECES)
+
+
+def split(name, at, fn, cuts, r, y, **how):
+    """A house longer than a unit may be (its corners reach 16 m from the unit's middle): the same house once a stretch of its front, cut at `cuts`. r (from, to): how far it reaches back and out."""
+    return [unit(f'{name}{i}', at, fn, ((a + b) / 2, (r[0] + r[1]) / 2, y), (a - 1.5, b + 1.5, r[0] - 1.5, r[1] + 1.5), keep=(a, b), **how) for i, (a, b) in enumerate(zip(cuts, cuts[1:]))]
 
 
 # ------------------------------------------------------------------ walls, each a way to lay a stretch of a Face: fn(k, f, s0, s1, y0, y1, holes, lo, d)

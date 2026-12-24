@@ -106,8 +106,14 @@ def brickhall():
         if top is None: S.house(base, x, z, hide=True); continue
         Q = Block(S, k, f, base, x, z, simp=0.6, top=top)
         for w in Q.sides():
-            w.face('metal', w.poly, w.tone(0x59463f))
-            for i in range(int(w.L / 0.9)): f.face('metal', [w.P(i * 0.9 + 0.35, 0.03, w.g), w.P(i * 0.9 + 0.55, 0.03, w.g), w.P(i * 0.9 + 0.55, 0.03, top), w.P(i * 0.9 + 0.35, 0.03, top)], 0x4a3a35, w.N)
+            # (steel boards gone brown, a shade apart sheet by sheet; ribs; a gate and vents where it is long; creepers climbing it in clumps)
+            w.face('paint', w.poly, w.tone(0x8c6d5e)); n = max(1, round(w.L / 0.9)); b = w.L / n; m = max(1, round(w.L / 5.4)); q = w.L / m
+            for i in range(m): k.face('paint', [w.P(i * q + 0.06, 0.02, w.g + 0.5), w.P((i + 1) * q - 0.06, 0.02, w.g + 0.5), w.P((i + 1) * q - 0.06, 0.02, top - 0.5), w.P(i * q + 0.06, 0.02, top - 0.5)], dim(0x937363, (0.92, 1.06, 0.98, 1.1)[(i * 3 + round(w.L)) % 4]), w.N)
+            for i in range(n): w.small(lambda: w.box('paint', (i + 0.36) * b, (i + 0.6) * b, 0.02, 0.09, w.g + 0.1, top - 0.1, 0xa58472, ''))
+            w.box('concrete', 0, w.L, 0, 0.1, w.g - 0.6, w.g + 0.5, 0xa9a29b, 'b'); w.box('metal', 0, w.L, 0, 0.12, top - 0.5, top - 0.32, 0xb79a88, '')
+            if w.L > 18:
+                for s, l in ((w.L * 0.3, 4.4), (w.L * 0.72, 3.6)): w.box('paint', s - l / 2, s + l / 2, 0.02, 0.13, w.g + 0.05, w.g + 4.2, 0x6f7f86, ''); [f.face('paint', [w.P(s - l / 2 + 0.1, 0.14, w.g + 0.5 + j * 0.6), w.P(s + l / 2 - 0.1, 0.14, w.g + 0.5 + j * 0.6), w.P(s + l / 2 - 0.1, 0.14, w.g + 0.55 + j * 0.6), w.P(s - l / 2 + 0.1, 0.14, w.g + 0.55 + j * 0.6)], 0x56646b, w.N) for j in range(6)]
+                for s in (w.L * 0.12, w.L * 0.5, w.L * 0.9): w.box('paint', s - 0.7, s + 0.7, 0.02, 0.16, top - 2.4, top - 1.2, 0x9c8375, ''); [f.face('paint', [w.P(s - 0.62, 0.17, top - 2.3 + j * 0.2), w.P(s + 0.62, 0.17, top - 2.3 + j * 0.2), w.P(s + 0.62, 0.17, top - 2.2 + j * 0.2), w.P(s - 0.62, 0.17, top - 2.2 + j * 0.2)], 0x5f4c44, w.N) for j in range(5)]
         Q.roof(0x77706c); Q.coping(0x43352f, 0.3, 0.08)
     for i in range(4):                                               # (steel portals over the yard)
         F = Fr(S, (1364.5 + i * 6.0, 8197.5 + i * 5.0), (0.69, -0.724), (0.724, 0.69)); g = 2.8

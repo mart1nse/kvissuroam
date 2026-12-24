@@ -82,9 +82,14 @@ def statistics():
     U.roof(0x8f8a84)
     # the dark tower
     T = Block(S, k, f, poly=D, top=40.4)
-    for w in T.sides():
-        w.wall('metal', 0x5b5557, [(w.L / 2 - 0.9, w.L / 2 + 0.9, 8 + j * 3.6, 10.2 + j * 3.6) for j in range(8)] if w.L < 16 else [], depth=0.12, nx=2, frame=0x7d7a7c, lo=0x7f8a92, hi=0xb9c2c6)
-        for j in range(9): w.box('metal', 0, w.L, 0, 0.05, 5.5 + j * 4, 5.65 + j * 4, 0x6d676a, '')
+    for w in T.sides():                                              # (cassettes of bronzed steel, no two of quite one shade, a bright joint at each floor)
+        w.wall('paint', 0x857677, [(w.L / 2 - 0.9, w.L / 2 + 0.9, 8 + j * 3.6, 10.2 + j * 3.6) for j in range(8)] if w.L < 16 else [], depth=0.12, nx=2, frame=0x9a9496, lo=0x8f9ca6, hi=0xc9d4da)
+        n = max(1, round(w.L / 2.75)); b = w.L / n
+        for j in range(9):
+            for i in range(n):
+                if w.L < 16 and abs((i + 0.5) * b - w.L / 2) < b * 0.5 + 0.9: continue
+                k.face('paint', [w.P(i * b + 0.05, 0.03, 5.7 + j * 4), w.P((i + 1) * b - 0.05, 0.03, 5.7 + j * 4), w.P((i + 1) * b - 0.05, 0.03, 9.45 + j * 4 if j < 8 else 40.3), w.P(i * b + 0.05, 0.03, 9.45 + j * 4 if j < 8 else 40.3)], dim(0x8d7d7c, 0.9 + 0.2 * ((i * 7 + j * 5 + i * j) % 9) / 8), w.N)
+            w.box('metal', 0, w.L, 0, 0.06, 5.5 + j * 4, 5.65 + j * 4, 0xa89fa0, '')
     T.roof(0x7d7875); T.coping(0x4d484a, 0.4, 0.1)
     # the bay: a half round of dark glass from the first floor to the roof, on a ribbed neck and a polished column
     u, v = S.uv((1750.6, 7889.4)); g = M.ground(1750.6, 7888.2); r = 2.35; n = 14; c = lambda i, r, y: (u + r * math.cos(2 * math.pi * i / n), v + r * math.sin(2 * math.pi * i / n), y)

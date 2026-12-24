@@ -942,6 +942,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float crack = 0.0;
             if (dist < 45.0) {
             crack = smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, dist));
+            crack *= 1.0 - fine;               // (tarmac laid new has none yet)
             if (crack > 0.0) {                 // (the stretches that have any)
               float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
               crack *= 1.0 - smoothstep(0.003, 0.009, cr);

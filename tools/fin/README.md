@@ -141,8 +141,11 @@ paint on wrong layers, wideness etc etc. driving around showed some gaps and jum
   is painted on what runs under. Then `python3 tools/bake/under_decks.py public/data/hml` (as Tallinn's): the photo under
   each span over land painted again from the ground beside it, the span's top keeps its own picture, the ground under it
   no longer paved but under the roads below. Run it after `bake.py` and before `ortho-ktx2.mjs`.
-- Check: `OT_DATA=public/data/hml/ node tools/overpass-test.mjs` (207 places before, 78 after; the 4 m "obstacles" left
-  are the map's own edge where a road leaves it).
+- After any bake, last of all (24 Dec 2026; Martin: "also roads going smoothly onto bridge and back"): `sh tools/bake/bridges.sh hml`
+  (`tools/hel/README.md`, 13): the usual step at a bridge's end 14.7 cm before, 1.7 after. The
+  circuit's ground and its bridge are left as they are (`KEEP` in `bridge_ends.py`).
+- Check: `node tools/overpass-test.mjs --drive city=hml` (207 places before, 78 after; the 4 m "obstacles" left
+  are the map's own edge where a road leaves it) and `node tools/bridge-ends-test.mjs city=hml`.
 
 ## Signs, crossings, wear, pond, facades (21 Dec 2026, the realism review's rest)
 - `signs.py` (run by `bake.py` when `FIN_DR` is set; or `python3 tools/fin/signs.py /tmp/fin/dr public/data/hml`): Digiroad's

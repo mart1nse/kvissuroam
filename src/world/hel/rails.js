@@ -252,7 +252,8 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
       quad(c(1, -1, top), c(1, 1, top), c(1, 1, foot), c(1, -1, foot), tx, 0, tz, SLAB_DARK); quad(c(-1, 1, top), c(-1, -1, top), c(-1, -1, foot), c(-1, 1, foot), -tx, 0, -tz, SLAB_DARK);
       quad(c(1, 1, top), c(-1, 1, top), c(-1, 1, foot), c(1, 1, foot), nx, 0, nz, SLAB_DARK); quad(c(-1, -1, top), c(1, -1, top), c(1, -1, foot), c(-1, -1, foot), -nx, 0, -nz, SLAB_DARK);
     };
-    block(D.a + 0.4, 0.4, half, deckY(D, D.a) - thick + 0.02); block(D.b - 0.4, 0.4, half, deckY(D, D.b) - thick + 0.02);
+    if (!(D.rail & 4)) block(D.a + 0.4, 0.4, half, deckY(D, D.a) - thick + 0.02);      // (4, 8: it goes on as another bridge there, so no wall down to the ground)
+    if (!(D.rail & 8)) block(D.b - 0.4, 0.4, half, deckY(D, D.b) - thick + 0.02);
     for (const s of D.legs) block(s, 0.45, 1.35, deckY(D, s) - thick + 0.02);
   }
 

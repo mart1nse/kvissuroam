@@ -32,6 +32,7 @@ from under import KEEP, OUT, around, ground, outline, square, top  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 RAILWAY = 'Rada'
+WIRE = 5.5                                                # (the trams' wire over their rails: rails.py)
 
 
 def height(x, z):
@@ -1119,10 +1120,10 @@ def underways(c):
     c.index()
 
 
-def lines(c):
+def lines(c, only=None):
     """The ground along a line where nothing above has it right (underways.json, the entries with a line: x, z, height): dug, filled or both."""
     for n, u in json.load(open(os.path.join(ROOT, 'underways.json'))).items():
-        if not n or 'line' not in u:
+        if not n or 'line' not in u or (only and n != only):
             continue
         w = np.asarray(u['line'], float)
         l = shapely.LineString(w[:, :2])
@@ -1208,7 +1209,324 @@ def rails(c):
     c.index()
 
 
+def spanned(d, R):
+    """The tracks that lay down into a cutting and up again where a street or a path goes through under them: a bridge from rim to rim for each. The map
+    they come from (rails.py) calls some of them bridges and forgets the rest; beside a street's bridge it speaks of the street's alone, and the tram
+    between its two halves lay in the water. The wires over them, which hung as low, go up with them."""
+    V = json.load(open(f'{OUT}/vectors.json'))['decks']
+    decks = shapely.STRtree([outline(q, 0) for q in V])
+    T = [shapely.LineString(np.cumsum(np.array(t[1:], float).reshape(-1, 2), axis=0) / 10) for t in d['t']]
+    near = shapely.STRtree(T)
+    own, new, longer, straight = {}, [], 0, 0
+    legs = lambda a, b: [round((a + (b - a) * (q + 1) / m) * 10) for q in range(m - 1)] if b - a > 26 and (m := round((b - a) / 24)) > 1 else []
+    for b in d['b']:                                       # (those it has go on to the rim where they end before it)
+        h, n = T[b[0]], len(b) - 6
+        g = lambda s: v if (v := height(*h.interpolate(s).coords[0])) is not None else -99.0
+        e = [b[1] / 10, b[2] / 10]
+        y = [b[5] / 100, b[-1] / 100]
+        for k, way in ((0, -1), (1, 1)):
+            if b[3] & 4 << k and any(q is not b and q[0] == b[0] and abs(q[2 - k] / 10 - e[k]) < 2 for q in d['b']) or g(e[k] + way) > y[k] - 0.5:
+                continue
+            for j in range(1, 46):
+                v = e[k] + way * j
+                if not 3 < v < h.length - 3:               # (to where the track itself ends)
+                    v = min(max(v, 0.0), h.length)
+                    if g(v) > y[k] - 0.7:
+                        e[k], y[k] = v, max(g(v), y[k] - 0.35)
+                    break
+                if g(v) > y[k] - 0.35 and abs(g(v) - g(v + way * 3)) < 0.21:
+                    e[k], y[k] = v, g(v)
+                    break
+        if e != [b[1] / 10, b[2] / 10]:
+            at = [q / 100 for q in b[5:]]
+            if n < 2 or e[1] - e[0] < 70 or max(at) - min(at) < 0.045 * (e[1] - e[0]):         # (a long one with a shape of its own keeps it)
+                at = y
+            v = np.interp(np.linspace(*e, max(1, math.ceil((e[1] - e[0]) / 10)) + 1), [e[0], *np.linspace(b[1] / 10, b[2] / 10, len(at)), e[1]] if at is not y else e, [y[0], *at, y[1]] if at is not y else y)
+            b[1:] = [round(e[0] * 10), round(e[1] * 10), b[3], b[4] or legs(*e), *[round(float(q) * 100) for q in v]]
+            longer += 1
+        at = np.linspace(b[5], b[-1], len(b) - 5)
+        if b[2] - b[1] < 700 and (at - b[5:]).max() > 25:                      # (nor does a short one hang between its ends)
+            b[5:] = [round(float(q)) for q in at]
+            straight += 1
+        own.setdefault(b[0], []).append((b[1] / 10, b[2] / 10))
+    for i, t in enumerate(d['t']):
+        k, h = t[0] & 15, T[i]
+        if t[0] & 16 or h.length < 8:                      # (16: on a street's bridge already)
+            continue
+        street = 4 <= k < 8                                # (in a street's paving, or in its lawn)
+        s = np.arange(0, h.length, 1.0)
+        p = shapely.get_coordinates(shapely.line_interpolate_point(h, s))
+        g = np.array([height(*q) if height(*q) is not None else np.nan for q in p])
+        if not np.isfinite(g).all():
+            continue
+        for a, b in own.get(i, []):                        # (a bridge it has: level with its ends)
+            e = np.flatnonzero((s >= a - 1) & (s <= b + 1))
+            if len(e):
+                g[e] = np.interp(s[e], [s[e[0]], s[e[-1]]], [g[e[0]], g[e[-1]]])
+        if street:
+            for q, j in zip(*decks.query(shapely.points(p), 'intersects')):
+                if V[j]['k'] == 1 and g[q] < (y := top(V[j], *p[q])) < g[q] + 9:
+                    g[q] = y
+        # how deep each metre lies under the lower of what is before and behind it; from the deepest out to where it is level again on both sides
+        deep = np.zeros(len(s))
+        for w in (5, 8, 12, 16, 20, 28):
+            if len(s) > 2 * w:
+                deep[w:-w] = np.maximum(deep[w:-w], np.minimum(g[:-2 * w], g[2 * w:]) - g[w:-w])
+        found, left, most = [], deep.copy(), 34 if street else 60
+        while (m := int(left.argmax())) and left[m] > (2.2 if street else 1.5):
+            a = next((j for j in range(m, max(m - most, 3), -1) if g[j] - g[m] > 0.7 * deep[m] and abs(g[j] - g[j - 3]) < 0.21), None)
+            b = next((j for j in range(m, min(m + most, len(s) - 4)) if g[j] - g[m] > 0.7 * deep[m] and abs(g[j] - g[j + 3]) < 0.21), None)
+            if a is None and m <= most and g[0] - g[m] > 0.7 * deep[m]:            # (it ends on the rim, at a switch)
+                a = 0
+            if b is None and len(s) - m <= most and g[-1] - g[m] > 0.7 * deep[m]:
+                b = len(s) - 1
+            if a is None or b is None:
+                left[max(0, m - 6):m + 7] = 0
+                continue
+            left[a:b + 1] = 0
+            fall = np.diff(g[a:b + 1])
+            if b - a <= most and fall.min() < -0.3 and fall.max() > 0.3 and abs(g[b] - g[a]) < 0.05 * (b - a) + 0.3:
+                found.append((a, b))
+        kept = []
+        for a, b in sorted(found):
+            if any(a < q[1] + 1 and b > q[0] - 1 for q in kept) or any(a < q[1] and b > q[0] for q in own.get(i, [])):
+                continue
+            kept.append((a, b))
+            y = np.interp(np.linspace(a, b, max(1, math.ceil((b - a) / 10)) + 1), [a, b], [g[a], g[b]])
+            rail = 0
+            for bit, w in ((1, -1), (2, 1)):               # (a railing where no other track and no street's bridge lies beside it)
+                m = 0
+                for v in np.linspace(a, b, 9)[1:-1]:
+                    c, e = h.interpolate(v - 0.5), h.interpolate(v + 0.5)
+                    n = np.array([c.y - e.y, e.x - c.x]) * w / max(c.distance(e), 1e-6)
+                    q = shapely.LineString([(c.x + n[0] * 1.2, c.y + n[1] * 1.2), (c.x + n[0] * 6.5, c.y + n[1] * 6.5)])
+                    m += len(near.query(q, 'intersects')) > 0 or any(V[j]['k'] == 1 for j in decks.query(q, 'intersects'))
+                rail |= bit if m < 3 else 0
+            new.append([i, round(a * 10), round(b * 10), rail, legs(a, b), *[round(float(v) * 100) for v in y]])
+    d['b'] += new
+    # (a switch on a bridge: the track that begins there has a bridge from there to the rim, and is as high as the one it leaves)
+    level_ = lambda b, p: float(np.interp(T[b[0]].project(p) * 10, np.linspace(b[1], b[2], len(b) - 5), b[5:]))
+    B, all_ = shapely.STRtree([shapely.ops.substring(T[b[0]], b[1] / 10, b[2] / 10) for b in d['b']]), list(d['b'])
+    for i, t in enumerate(d['t']):
+        h = T[i]
+        for end, way in ((0.0, 1), (h.length, -1)) if h.length > 12 and not t[0] & 16 else ():
+            o = h.interpolate(end)
+            y = max([level_(all_[j], o) / 100 for j in B.query(o, 'dwithin', distance=1.0) if all_[j][0] != i], default=None)
+            g = lambda v: v if (v := height(*h.interpolate(end + way * v).coords[0])) is not None else 99.0
+            if y is None or g(0) > y - 1 or any(b[0] == i and b[1] / 10 - 2 < end < b[2] / 10 + 2 for b in all_):
+                continue
+            v = next((v for v in range(3, min(60, int(h.length) - 3)) if g(v) > y - 0.7 and abs(g(v) - g(v + 3)) < 0.21), None)
+            if v is None or any(b[0] == i and min(end, end + way * v) < b[2] / 10 and max(end, end + way * v) > b[1] / 10 for b in all_):
+                continue
+            a, b = sorted((end, end + way * v))
+            new.append([i, round(a * 10), round(b * 10), 0, [], *[round(q * 100) for q in ((y, g(v)) if way > 0 else (g(v), y))]])
+            d['b'].append(new[-1])
+    P = [[T[b[0]].interpolate(b[k] / 10) for k in (1, 2)] for b in d['b']]
+    B = shapely.STRtree([shapely.ops.substring(T[b[0]], b[1] / 10, b[2] / 10) for b in d['b']])
+    for _ in range(3):
+        for i, b in enumerate(d['b']):
+            for k in (0, 1):
+                up = max([level_(d['b'][j], P[i][k]) for j in B.query(P[i][k], 'dwithin', distance=1.0) if j != i and d['b'][j][0] != b[0]], default=0) - b[5 if k == 0 else -1]
+                if 15 < up < 900:
+                    f = np.linspace(1 - k, k, len(b) - 5)
+                    b[5:] = [round(float(q)) for q in np.array(b[5:]) + f * up]
+    if not new:
+        return
+    at = {}
+    for b in new:
+        at.setdefault(b[0], []).append((b[1] / 10, b[2] / 10, b[5] / 100, b[-1] / 100))
+    tracks_ = sorted(at)
+    N = shapely.STRtree([T[j] for j in tracks_])
+
+    def up(x, z):
+        """How high the track of a new bridge runs at a point on it."""
+        q = shapely.Point(x / 10, z / 10)
+        for j in N.query(q, 'dwithin', distance=0.4):
+            v = T[tracks_[j]].project(q)
+            for a, b, ya, yb in at[tracks_[j]]:
+                if a <= v <= b:
+                    return ya + (yb - ya) * (v - a) / (b - a)
+        return None
+    raised = 0
+    for key, over in (('c', 0.0), ('s', WIRE)):
+        for w in d[key]:
+            for e in (0, 1):
+                y = up(w[0] + e * w[3], w[1] + e * w[4])
+                if y is None or w[2] + e * w[5] >= (y + over) * 100 - 20:
+                    continue
+                v = round((y + over) * 100)
+                w[2], w[5] = (v, w[5] + w[2] - v) if e == 0 else (w[2], v - w[2])
+                raised += 1
+    for m in d['m']:
+        w = m[2] / 1000
+        y = [v for o in m[6] if (v := up(m[0] - math.sin(w) * o, m[1] + math.cos(w) * o)) is not None]
+        if y and max(y) * 100 > m[3]:
+            m[3] = round(max(y) * 100)
+    ways = shapely.union_all([T[b[0]].interpolate((b[1] + b[2]) / 20).buffer(16) for b in new])
+    print('railway:', longer, 'bridges led on to the rim,', straight, 'that hung between their ends laid straight,', len(new), 'tracks led over the cutting they lay down into, at', len(shapely.get_parts(ways)), 'places;', raised, 'ends of wire raised')
+
+
+def pillars(R):
+    """The railway bridges' own pillars (rails.json; rails.py stands them by the registers' areas alone, which leave out many a small street): none in a
+    street's lanes or across a path, but up to 10 m on along the bridge or not at all. And no wall down to the ground where a bridge goes on as another
+    (4 at its beginning, 8 at its end, beside the railings' 1 and 2: src/world/hel/rails.js). A second run changes nothing."""
+    f = f'{OUT}/rails.json'
+    d = json.load(open(f))
+    if not d.get('led'):
+        spanned(d, R)
+        d['led'] = 1
+    G = [(shapely.LineString([p[:2] for p in r['pts']]), r['w']) for r in R if r['type'] != RAILWAY and len(r['pts']) > 1 and r.get('e', 0) != 1]
+    tree = shapely.STRtree([g for g, _ in G])
+    T = [shapely.LineString(np.cumsum(np.array(t[1:]).reshape(-1, 2), axis=0) / 10) for t in d['t']]
+
+    def foot(h, s):
+        p, a, b = h.interpolate(s), h.interpolate(max(s - 1, 0)), h.interpolate(min(s + 1, h.length))
+        u = np.array([a.y - b.y, b.x - a.x]) / math.dist(a.coords[0], b.coords[0])
+        return shapely.LineString([np.array(p.coords[0]) - u * 1.35, np.array(p.coords[0]) + u * 1.35]).buffer(0.45, cap_style='flat')
+
+    def stands(h, s):
+        q = foot(h, s)
+        # (a wide street is two carriageways drawn as one line: a pillar between them is where it is)
+        return not any(G[j][0].distance(q) < (G[j][1] / 2 + 0.3 if G[j][1] < 12 else 0) for j in tree.query(q.buffer(7)))
+    ends = {}
+    for i, b in enumerate(d['b']):
+        for k in (1, 2):
+            p = T[b[0]].interpolate(b[k] / 10)
+            ends.setdefault(i, []).append((p.x, p.y))
+    at = shapely.STRtree([shapely.Point(p) for i in ends for p in ends[i]])
+    moved = gone = joined = 0
+    for i, b in enumerate(d['b']):
+        h, legs = T[b[0]], []
+        for l in b[4]:
+            o = next((o for o in (0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10) if (o == 0 or b[1] + 40 < l + o * 10 < b[2] - 40 and all(abs(l + o * 10 - m) > 80 for m in legs)) and stands(h, l / 10 + o)), None)
+            gone, moved = gone + (o is None), moved + bool(o)
+            legs += [] if o is None else [l + o * 10]
+        b[4] = legs
+        bits = b[3] & 3
+        for k in (0, 1):
+            if any(j // 2 != i for j in at.query(shapely.Point(ends[i][k]).buffer(1.2), 'intersects')):
+                bits |= 4 << k
+        joined += bits > 3 and bits != b[3]
+        b[3] = bits
+    json.dump(d, open(f, 'w'), separators=(',', ':'))
+    open(f, 'a').write('\n')
+    print('railway bridges:', moved, 'pillars moved out of a street,', gone, 'taken away;', joined, 'bridges go on as another')
+
+
+def platforms(R):
+    """A platform goes straight on over a street that passes under it (platforms.json; platforms.py led it down to the ground there, one in eleven, into the
+    street's own lanes). A second run changes nothing."""
+    f = f'{OUT}/platforms.json'
+    d = json.load(open(f))
+    G = [shapely.LineString([p[:2] for p in r['pts']]).buffer(r['w'] / 2 + 0.5, cap_style='flat') for r in R
+         if r['type'] != RAILWAY and r['w'] >= 3 and len(r['pts']) > 1 and r.get('e', 0) != 1]
+    tree = shapely.STRtree(G)
+    for n, p in enumerate(d['p']):
+        o = np.array(p[:2]) / 10
+        V = np.array(p[2], float).reshape(-1, 3) / 100
+        X = o + V[:, :2]
+        m = X.mean(0)
+        t = np.linalg.eigh(np.cov((X - m).T))[1][:, 1]
+        s = (X - m) @ t
+        at = np.unique(np.round(s, 1))
+        y = np.array([V[np.abs(s - a) < 0.6, 2].max() for a in at])
+        # its level: what most of it within 60 m keeps to
+        lev = np.array([np.quantile(y[np.abs(at - a) < 60], 0.7) for a in at])
+        low = y < lev - 0.25
+        e = np.flatnonzero(np.diff(np.r_[False, low, False].astype(int)))
+        area = shapely.union_all([shapely.Polygon(X[p[k][i:i + 3]]).buffer(0.02) for k in (3, 4) for i in range(0, len(p[k]), 3)])
+        for a, b in zip(e[::2], e[1::2]):
+            if (lev - y)[a:b].max() < 1.2:
+                continue
+            lo, hi = at[a] - 0.05, at[b - 1] + 0.05
+            c, u = m + t * (lo + hi) / 2, np.array([-t[1], t[0]])
+            box = shapely.Polygon([m + t * q + u * w for q, w in ((lo, -30), (hi, -30), (hi, 30), (lo, 30))])
+            g = area.intersection(box)
+            under = [j for j in tree.query(g, 'intersects') if G[j].intersection(g).area > 3]
+            if not under:
+                continue
+            ya, yb = (y[a - 1] if a else None), (y[b] if b < len(at) else None)
+            ya, yb = ya if ya is not None else yb, yb if yb is not None else ya
+            line = lambda q: ya + (yb - ya) * np.clip((q - lo) / (hi - lo), 0, 1)
+            k = (s > lo) & (s < hi)
+            V[k, 2] = np.maximum(V[k, 2], line(s[k]))
+            for q in p[6]:
+                v = (np.array(q[:2]) / 10 - m) @ t
+                if lo - 8 < v < hi + 8:
+                    q[4] = max(q[4], round(float(line(v)) * 100) - 6)
+            print(f'   platform {n}: level over the street at ({c[0]:.0f},{c[1]:.0f}), {hi - lo:.0f} m of it, up to {(lev - y)[a:b].max():.1f} m higher than before')
+        p[2] = [int(v) for v in np.round(V * 100).astype(int).ravel()]
+    json.dump(d, open(f, 'w'), separators=(',', ':'))
+
+
+def fences(R):
+    """No fence or hedge across a street's lanes (green/*.bin; green.py took them off the registers as they are, and a yard's fence there crosses streets that
+    pass on a bridge or were drawn wider since). What runs along a street, a tram's fence or a median's rail, stays. A second run changes nothing."""
+    import gzip
+    import struct
+    street = [r for r in R if r['type'] not in (RAILWAY, 'Raudtee', 'Kergliiklustee', 'Muu tee') and r['w'] >= 3 and r.get('e', 0) != 1 and len(r['pts']) > 1]
+    mid = [shapely.LineString([p[:2] for p in r['pts']]) for r in street]
+    lanes = [l.buffer(max(0.6, r['w'] / 2 - 0.5), cap_style='flat') for l, r in zip(mid, street)]
+    tree = shapely.STRtree(lanes)
+
+    def cut(l):
+        """The parts of a line that may stay."""
+        for i in tree.query(l, 'intersects'):
+            keep = []
+            for part in shapely.get_parts(l):
+                q = np.asarray(part.coords)
+                for a, b in zip(q[:-1], q[1:]):
+                    s = shapely.LineString([a, b])
+                    if s.length and s.intersects(lanes[i]):
+                        at = mid[i].project(s.intersection(lanes[i]).centroid)
+                        u, v = (mid[i].interpolate(t) for t in (max(0, at - 1), min(mid[i].length, at + 1)))
+                        w = np.array([v.x - u.x, v.y - u.y])
+                        if abs(w[0] * (b - a)[1] - w[1] * (b - a)[0]) > 0.5 * (np.hypot(*w) or 1) * s.length:
+                            s = s.difference(lanes[i])
+                    keep += [g for g in shapely.get_parts(s) if g.geom_type == 'LineString' and g.length]
+            l = shapely.line_merge(shapely.MultiLineString(keep))
+            if l.is_empty:
+                break
+        return l
+
+    n = m = 0
+    for f in sorted(q for q in os.listdir(f'{OUT}/green') if q.endswith('.bin')):
+        a, b = map(int, f[:-4].split('_'))
+        o = np.array([-800 + a * 640, -800 + b * 640])
+        raw = gzip.open(f'{OUT}/green/{f}').read()
+        count, *more = struct.unpack_from('<4H', raw)
+        at, out, hit = 8 + 160 * 160, [], 0
+        for _ in range(count):
+            head = struct.unpack_from('<4B', raw, at)
+            pts = np.frombuffer(raw, '<u2', head[2] * 2, at + 4).reshape(-1, 2)
+            whole = raw[at:at + 4 + 4 * head[2]]
+            at += len(whole)
+            l = shapely.LineString(pts / 100 + o) if len(pts) > 1 else None
+            if l is None or not l.length or not len(tree.query(l, 'intersects')):
+                out.append(whole)
+                continue
+            left = cut(l)
+            if left.length > l.length - 0.3:
+                out.append(whole)
+                continue
+            hit, n, m = hit + 1, n + 1, m + l.length - left.length
+            for p in shapely.get_parts(left):
+                if p.geom_type == 'LineString' and p.length >= 1:
+                    c = np.clip(np.round((np.asarray(p.coords) - o) * 100), 0, 64000).astype('<u2')
+                    out.append(struct.pack('<4B', head[0], head[1], len(c), head[3]) + c.tobytes())
+        if hit:
+            with open(f'{OUT}/green/{f}', 'wb') as g:
+                g.write(gzip.compress(struct.pack('<4H', len(out), *more) + raw[8:8 + 160 * 160] + b''.join(out) + raw[at:], 9, mtime=0))
+    print('fences and hedges across a street:', n, 'cut,', round(m), 'm taken away')
+
+
 def main():
+    if 'fences' in sys.argv:                               # (alone, after green.py)
+        return fences(json.load(open(f'{OUT}/vectors.json'))['roads'])
+    if 'platforms' in sys.argv:                            # (alone, after platforms.py)
+        return platforms(json.load(open(f'{OUT}/vectors.json'))['roads'])
+    if 'pillars' in sys.argv:                              # (alone, after rails.py)
+        return pillars(json.load(open(f'{OUT}/vectors.json'))['roads'])
     c = City()
     if c.v.get('mended'):
         sys.exit('vectors.json has been mended already: begin again from what vectors.py, slabs.py and the bake wrote (README.md, 12)')
@@ -1231,6 +1549,9 @@ def main():
         for r in c.R:                                      # (in tenths, or a page gets the line as text: src/world/vecpack.js)
             r['pts'] = [[round(p[0], 1), round(p[1], 1)] for p in r['pts']]
         json.dump(c.v, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+        pillars(c.R)
+        platforms(c.R)
+        fences(c.R)
 
 
 if __name__ == '__main__':

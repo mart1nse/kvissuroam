@@ -2414,6 +2414,10 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
 - Its bridges and underpasses were gone over once more the same day (Martin: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."): `mend.py` (heights,
   mounds, missing bridges, railings across a street; `underways.json` the underpasses no register has) and `under.py` (what lies UNDER a bridge, painted there in place of its top) run once, last, on what
   the steps before them wrote (README, 12). A wrong bridge is a line there, never a change in the game. `node tools/overpass-test.mjs city=hel` (any folder of `public/data`; `box=`) drives over and under all of them.
+- Every street runs smoothly onto each bridge and off again (24 Dec 2026, Martin: "also roads going smoothly onto bridge and back"), in Helsinki, Hämeenlinna, Pärnu, Rapla, Tapa and Rõngu: after any
+  bake of a city's squares or bridges `sh tools/bake/bridges.sh <folder of public/data>` (`tools/hel/README.md`, 13), then
+  `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
+  a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); the older cities keep theirs, as their laps were driven.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.

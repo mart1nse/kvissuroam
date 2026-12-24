@@ -18,9 +18,11 @@ import { writeWorld } from './world-node.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CITY = (process.argv.find((a) => a.startsWith('city=')) || '').slice(5) || (process.argv.includes('--tln') ? 'tln' : '');
 const DATA = process.env.OT_DATA || join(root, 'public/data', CITY, '/');
+const DIRS = [DATA].concat({ tapa: [join(root, 'public/data/tln')], rongu: [join(root, 'public/data')] }[CITY] || []);      // (a town at the end of a city's road: the rest is the city's)
 globalThis.fetch = async (name) => {
-  let buf;
-  try { buf = readFileSync(join(DATA, String(name).replace(/^data\//, ''))); } catch { return { ok: false }; }
+  let buf = null;
+  for (const d of DIRS) if (!buf) try { buf = readFileSync(join(d, String(name).replace(/^data\//, ''))); } catch { /* the next */ }
+  if (!buf) return { ok: false };
   if (buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf);
   const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   return { ok: true, arrayBuffer: async () => ab, json: async () => JSON.parse(buf.toString('utf8')) };
@@ -28,7 +30,7 @@ globalThis.fetch = async (name) => {
 // data.js is written for the browser bundle: give it a base path
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 // (data.js hands long work to the page's work queue, src/jobs.js: here its jobs are run at once)
-writeFileSync(join(dir, 'city.mjs'), "export const DATA = '', ATTACHED = '', TOWN_DATA = '';\n");
+writeFileSync(join(dir, 'city.mjs'), `export const DATA = '', ATTACHED = '', TOWN_DATA = '', BORN_NEW = ${['hel', 'riga'].includes(CITY)};\n`);
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
@@ -53,8 +55,9 @@ function resample(pts, step) {
 const decks = world.decks;
 // (and near every road the map data has in a tunnel or on a bridge, deck or not)
 // (Tallinn's suburbs ring and the attached towns keep their roads in their map squares)
-const squares = CITY && existsSync(join(DATA, 'sv')) ? readdirSync(join(DATA, 'sv')).filter((f) => f.endsWith('.json')) : [];
-const ALL = world.vectors.roads.concat(squares.flatMap((f) => JSON.parse(readFileSync(join(DATA, 'sv', f), 'utf8')).roads || []));
+const squares = new Map();
+if (CITY) for (const d of DIRS) if (existsSync(join(d, 'sv'))) for (const f of readdirSync(join(d, 'sv'))) if (f.endsWith('.json') && !squares.has(f)) squares.set(f, join(d, 'sv', f));
+const ALL = world.vectors.roads.concat([...squares.values()].flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).roads || []));
 const marked = ALL.filter((r) => r.e).flatMap((r) => r.pts);
 const cell = new Set(marked.map((p) => `${Math.round(p[0] / 60)}_${Math.round(p[1] / 60)}`));
 const nearMarked = (p) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (cell.has(`${Math.round(p[0] / 60) + i}_${Math.round(p[1] / 60) + j}`)) return true; return false; };

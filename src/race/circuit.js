@@ -9,10 +9,11 @@ import AUDRU from './audru.json';
 import RAPLA_LAP from './rapla.json';
 import AHVENISTO from './ahvenisto.json';
 import THUNDER from './thunder.json';
-import { TALLINN, PARNU, RAPLA, HML, HEL } from '../city.js';
+import BIKERNIEKI from './bikernieki.json';
+import { TALLINN, PARNU, RAPLA, HML, HEL, RIGA } from '../city.js';
 
-export { TOOME, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO, THUNDER };
+export { TOOME, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO, THUNDER, BIKERNIEKI };
 // (Pärnu's is the Audru circuit, tools/race/build-audru.py, Martin 5 Dec 2026; under Toomemägi's ids in its own room too)
 // (Rapla's is the EST1 Karting kart track at Ridaküla, traced off the air photo, Martin 12 Dec 2026; under the same ids in its room)
-export const TRACK = TALLINN ? PIRITA : PARNU ? AUDRU : RAPLA ? RAPLA_LAP : HML ? AHVENISTO : HEL ? THUNDER : TOOME;      // (Hämeenlinna's is the Ahvenisto circuit, tools/fin/ahvenisto-lap.py, 20 Dec 2026; Helsinki's the Helsinki Thunder street circuit of 1997)
-export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : PARNU ? 'AUDRU CIRCUIT' : RAPLA ? 'KART' : HML ? 'AHVENISTO' : HEL ? 'HELSINKI THUNDER' : 'TOOMEMÄGI';
+export const TRACK = TALLINN ? PIRITA : PARNU ? AUDRU : RAPLA ? RAPLA_LAP : HML ? AHVENISTO : HEL ? THUNDER : RIGA ? BIKERNIEKI : TOOME;      // (Hämeenlinna's is the Ahvenisto circuit, tools/fin/ahvenisto-lap.py, 20 Dec 2026; Helsinki's the Helsinki Thunder street circuit of 1997)
+export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : PARNU ? 'AUDRU CIRCUIT' : RAPLA ? 'KART' : HML ? 'AHVENISTO' : HEL ? 'HELSINKI THUNDER' : RIGA ? 'BIKERNIEKI' : 'TOOMEMÄGI';

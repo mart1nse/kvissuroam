@@ -5,13 +5,13 @@
 // Each outline is drawn as the old Toomemägi map was (src/race/outline.js: a thin neon tube, the start line
 // across it) with its bright dot and tail going round, Raadi's from the start to the finish and again
 // (Martin 23 Nov: "the same old animation should be there going through the lap ... also the raadi one").
-import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO, THUNDER } from './circuit.js';
+import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP, AHVENISTO, THUNDER, BIKERNIEKI } from './circuit.js';
 import RX from './audrurx.json';
 import SM from './raplasm.json';
 import TAPA_LINE from './tapaline.json';
 import VANTAA_LINE from './vantaaline.json';
 import { TAPA_PRACTICE } from './tapapractice.js';
-import { TALLINN, PARNU, RAPLA, HML, HEL, TAPA, VANTAA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
+import { TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, VANTAA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, RIGA_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './stagepath.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
@@ -51,12 +51,15 @@ const ahvenisto = FIN_FLAG ? loopPath(AHVENISTO.pts, 1000, 60, 2) : null;
 const thunder = FIN_FLAG ? loopPath(THUNDER.pts, 1000, 60, 2) : null;
 // and Vantaa's kart track beside the airport, on the same city's map (Martin 24 Dec 2026), from its line on
 const vantaa = FIN_FLAG ? loopPath(VANTAA_LINE.pts, 1000, 60, 1, true, 14) : null;
+// Riga's Biķernieki circuit in its forest (?riga=1, Martin 24 Dec 2026)
+const bikernieki = RIGA_FLAG ? loopPath(BIKERNIEKI.pts, 1000, 60, 2) : null;
 // Tapa's autocross track, at the end of Tallinn's Narva maantee (TAPA in src/city.js; Martin 23 Dec 2026), from its line on
 const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
-  toome: HEL ? `<svg class="trk" viewBox="0 0 ${thunder.w} ${thunder.h}" role="img" aria-label="HELSINKI THUNDER"><title>HELSINKI THUNDER</title><path d="${thunder.d}"/></svg>`
+  toome: RIGA ? `<svg class="trk" viewBox="0 0 ${bikernieki.w} ${bikernieki.h}" role="img" aria-label="BIKERNIEKI"><title>BIKERNIEKI</title><path d="${bikernieki.d}"/></svg>`
+    : HEL ? `<svg class="trk" viewBox="0 0 ${thunder.w} ${thunder.h}" role="img" aria-label="HELSINKI THUNDER"><title>HELSINKI THUNDER</title><path d="${thunder.d}"/></svg>`
     : HML ? `<svg class="trk" viewBox="0 0 ${ahvenisto.w} ${ahvenisto.h}" role="img" aria-label="AHVENISTO"><title>AHVENISTO</title><path d="${ahvenisto.d}"/></svg>`
     : RAPLA ? `<svg class="trk" viewBox="0 0 ${rapla.w} ${rapla.h}" role="img" aria-label="KART"><title>KART</title><path d="${rapla.d}"/></svg>`
     : PARNU ? `<svg class="trk" viewBox="0 0 ${audru.w} ${audru.h}" role="img" aria-label="AUDRU CIRCUIT"><title>AUDRU CIRCUIT</title><path d="${audru.d}"/></svg>`
@@ -111,9 +114,11 @@ const AHVENISTO_CARD = FIN_FLAG && { id: 'toome', name: 'AHVENISTO', rows: ['AHV
 const THUNDER_CARD = FIN_FLAG && { id: 'toome', name: 'HELSINKI THUNDER', rows: ['HELSINKI', 'THUNDER'], km: (THUNDER.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'SÖRNÄINEN · THE 1997 STREET CIRCUIT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: thunder, loop: true, secs: 6 };
 // and its second track, Vantaa's kart track beside the airport (Martin 24 Dec 2026), the room's track 'rx': with Rapla's drift score
 const VANTAA_CARD = FIN_FLAG && { id: 'rx', name: 'VANTAA KART', rows: ['VANTAA', 'KART'], km: (VANTAA_LINE.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'BY THE AIRPORT · KART TRACK', modes: [['', 'TIME ATTACK'], ['drift', 'DRIFT']], drift: true, path: vantaa, loop: true, secs: 4 };
-export const TRACKS = HEL ? [THUNDER_CARD, ...(VANTAA ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
+// Riga's (?riga=1): the Biķernieki circuit (in capitals without the ķ: the game's display letters have none)
+const BIKERNIEKI_CARD = RIGA_FLAG && { id: 'toome', name: 'BIKERNIEKI', km: (BIKERNIEKI.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'RĪGA · THE FOREST CIRCUIT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: bikernieki, loop: true, secs: 6 };
+export const TRACKS = RIGA ? [BIKERNIEKI_CARD] : HEL ? [THUNDER_CARD, ...(VANTAA ? [VANTAA_CARD] : [])] : HML ? [AHVENISTO_CARD] : TALLINN ? [PIRITA_CARD, VELO_CARD, ...(TAPA && TAPA_CARD ? [TAPA_CARD] : [])] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD, SM_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, VANTAA_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD, ...(TAPA_CARD ? [TAPA_CARD] : [])] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD, SM_CARD] : [], hameenlinna: AHVENISTO_CARD ? [AHVENISTO_CARD] : [], helsinki: THUNDER_CARD ? [THUNDER_CARD, VANTAA_CARD] : [], riga: BIKERNIEKI_CARD ? [BIKERNIEKI_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose
@@ -133,16 +138,18 @@ const CITIES = TLN_FLAG ? [
   ...(RAPLA_FLAG ? [{ id: 'rapla', name: 'RAPLA', meta: 'KART TRACK', modes: [['race', 'NEW TRACK']], path: rapla, secs: 4 }] : []),
   ...(FIN_FLAG ? [{ id: 'hameenlinna', name: 'HÄMEENLINNA', meta: 'AHVENISTO', modes: [['race', 'NEW CIRCUIT']], path: ahvenisto, secs: 6 },
     { id: 'helsinki', name: 'HELSINKI', meta: 'HELSINKI THUNDER', modes: [['race', 'NEW CIRCUIT']], path: thunder, secs: 6 }] : []),
+  ...(RIGA_FLAG ? [{ id: 'riga', name: 'RĪGA', meta: 'BIKERNIEKI', modes: [['race', 'NEW CIRCUIT']], path: bikernieki, secs: 6 }] : []),
 ] : [];
 
 // The country over the cities (Martin 20 Dec 2026, of a garage with Finland's Hämeenlinna to come: "as we will have a
 // country dimension to the game now ... perhaps on the left near the city selectors there will also be a country one?
 // switching countries then should show the cities on nearly their usual spot"). A city's country is Estonia unless it
 // says otherwise here; the flags show only once two countries have cities (until then the top line is as it was).
-export const COUNTRIES = [{ id: 'ee', name: COUNTRY_NAMES.ee }, { id: 'fi', name: COUNTRY_NAMES.fi }].filter((k) => CITIES.some((c) => countryOf(c.id) === k.id));
+export const COUNTRIES = [{ id: 'ee', name: COUNTRY_NAMES.ee }, { id: 'fi', name: COUNTRY_NAMES.fi }, { id: 'lv', name: COUNTRY_NAMES.lv }].filter((k) => CITIES.some((c) => countryOf(c.id) === k.id));
 // (the new top line, the WHERE TO? map and the picked card's TOP 5 stay behind ?fin=1 until Finland launches with them:
 // Martin 20 Dec 2026, "make this stay behind fin=1 ... when launching finland ... the garage and city will go live together")
-const GNEW = new URLSearchParams(location.search).get('fin') === '1';
+// (and behind ?riga=1, which brings Latvia)
+const GNEW = new URLSearchParams(location.search).get('fin') === '1' || RIGA_FLAG;
 // (the MAP button: a folded map with a pin, drawn as the rest of the garage's marks)
 const MAP_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path class="fold" d="M4 11l10-4 12 4 10-4v22l-10 4-12-4-10 4z M14 7v22 M26 11v22"/>'
   + '<path class="pin" d="M26 3c-3.6 0-6 2.6-6 5.8 0 4.2 6 10.2 6 10.2s6-6 6-10.2C32 5.6 29.6 3 26 3z"/><circle cx="26" cy="8.8" r="2"/></svg>';

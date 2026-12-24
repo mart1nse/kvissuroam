@@ -1,8 +1,12 @@
 // Helsinki with a part of Vantaa, behind ?fin=1 (Martin, 24 Dec 2026: "Start also work on a totalyl new city in finland:
 // Helsinki"). The map is public/data/hel/, baked by tools/hel: x = E - 386000, z = 6682000 - N, y = H (EPSG:3067, N2000).
 // Here is what the whole city's pages need before the first square is in; each place has a file of its own beside this one.
+import { thunderWorld, clearOfThunder } from './thunder.js';
+import { metroWorld } from './metro.js';
+
 export function helsinkiWorld(world) {
-  void world;
+  thunderWorld(world);
+  metroWorld(world, clearOfThunder);
 }
 
 // the big map's stars, and where a tap on one puts the car

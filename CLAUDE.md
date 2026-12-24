@@ -2229,6 +2229,16 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `?c
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
 
+## Helsinki Thunder, the street circuit of 1997, behind `?fin=1` (24 Dec 2026)
+Martin: "Helsinki Thunder circuit. This was a city track used in 1995-1997. Lets use the 1997 verison ... use the same streets and barriers and logos etc and
+buidl them on the current houses/facades ... Go frame by frame and pick up again as many details as possible". `?fin=1&city=helsinki`, the lap `toome` of
+Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the frame, the tools in order and the checks.
+- 3,051 m between concrete walls on today's streets, which stay open to the city's traffic: the wall has gaps where they cross (`GAPS`), and a hot lap that leaves
+  by one is caught by the limits and a hidden gate every 10 m. Everything beside and on the road is a line in `src/world/hel/thunderplan.js`, by station (2 m).
+- Map squares 2_14, 3_13, 3_14 and 4_13 hold the course's own ground: a new bake of the city runs `ground.py` again, and a tool that writes them anew leaves these four.
+- The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track.
+- The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.
+
 ## Tapa's autocross lap, behind `?fin=1` (23 Dec 2026)
 Martin: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout, the look and feel of the
 whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn&fin=1`, the TAPA button;

@@ -269,9 +269,9 @@ export const TAPA = ATTACHED === 'tapa';
 // tools/hel/vantaa/README.md): as hidden as the city is; ?vantaa=0 the city without it
 export const VANTAA = HEL && q.get('vantaa') !== '0';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
-// (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, and Rõngu's on
-// Tartu's page, whose own squares have none)
-export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || (RONGU && NEW_LOOK) || HEL_PREVIEW;
+// (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, Rõngu's on Tartu's page,
+// and since 24 Dec 2026 all of Tartu's own and its villages': Martin, "to everywhere in the map in tartu")
+export const TOWN_GREEN = TOWN_FINE || TLN_PREVIEW || TOOME_PREVIEW || (RONGU && NEW_LOOK) || HEL_PREVIEW;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {

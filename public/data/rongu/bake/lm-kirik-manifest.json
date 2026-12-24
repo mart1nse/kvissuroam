@@ -1,8 +1,8 @@
 {
  "blender": "5.3.1",
  "samples": 48,
- "bytes": 636626,
- "hash": "48a1afd17506",
+ "bytes": 629150,
+ "hash": "b05924731476",
  "triangles": {
   "front": 1759,
   "belfry": 3332,

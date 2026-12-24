@@ -6,7 +6,7 @@ import { surfaceStrip, surfaceArea, SURFACE } from '../data.js';
 import { handGreen, CELLS } from '../tln/greenfile.js';
 import { within } from '../prn/plates.js';
 
-const PICKET = 0, BOARDS = 1, PALINGS = 7, HEDGE = 9, MOWN = 5, S = 640, FROM = -800;                                                            // (kinds of tools/prn/yards.py; the palings yards.js's own)
+const PICKET = 0, BOARDS = 1, MESH = 3, PALINGS = 7, HEDGE = 9, MOWN = 5, S = 640, FROM = -800;                                                            // (kinds of tools/prn/yards.py; the palings yards.js's own)
 const PHLOX = 5, DAHLIA = 7, HOSTA = 8, ASTER = 9, BORDER = 10, ROSE = 12, HYDRANGEA = 13, SHRUB = 14, FINE = 15, CONIFER = 18;     // (cells of src/world/prn/greens.js)
 
 // the drive of Vahe tn 8, from the gate past the shed to the yard before the doors, and the yard
@@ -16,6 +16,7 @@ const YARD = [[-8150.5, 13727.5], [-8155, 13724.3], [-8161, 13720.5], [-8163.6, 
 // lines of the laser flight that are something else, by where they begin: the foundation at the corner (Blender's), the boards by the shed
 // (Blender's), posts in a lawn; a mesh that is a picket fence in life; in the centre the direction boards, the museum's ramp, a bus shelter
 const WRONG = [[-8397.2, 14193.5], [-8464.9, 14252.1], [-8358.5, 14154.5], [-8132, 13712.2], [-8127.1, 13706.8], [-8130.6, 13711.5], [-8147.7, 13728.4], [-8163.6, 13713.3], [-8194.2, 13747.8], [-8029.4, 13771.4], [-8002.6, 13755.9], [-8003.8, 13754.7], [-7994.1, 13744.3],
+  [-8371.34, 13587.05], [-8369.7, 13596.34], [-8387.89, 13581.88], [-8368.78, 13599.92], [-8380.04, 13571.01], [-8382.99, 13603.99], [-8374.57, 13602.2], [-8335.71, 13454.74], [-8326.61, 13464.74],       // (the ball court's boards and nets, a garden gate: Blender's and the nets below; a hedge that is lavender now)
   [-8430.9, 14202.5], [-8490.4, 14186], [-8500.1, 14190.5]];                            // (the church corner's white palings, which are below, and something on the highway)
 // and those it lacks: kind, colour or half the width in cm, points x, z, height; a hedge may say what it is of
 const LINES = [
@@ -90,19 +91,37 @@ const WIRES = [
   [-8279, 13566], [-8209, 13707.5], [-8181, 13734],
 ];
 
+// the nets over the ball court's boards (s along it to the south, r to the west)
+const court = (s, r) => [-8379.2 + 0.1903 * s - 0.9817 * r, 13587.1 + 0.9817 * s + 0.1903 * r];
+for (const l of [[[-15.9, 7.78], [15.9, 7.78]], [[-15.9, -7.78], [15.9, -7.78]], ...[-15.9, 15.9].flatMap((s) => [[[s, -7.78], [s, -3.4]], [[s, 3.4], [s, 7.78]]])]) LINES.push({ kind: MESH, x: 0, sure: true, p: l.flatMap(([s, r]) => [...court(s, r), 3]) });
+// Pargi tn 15 (s along its street front, r out to the street): netting and its gate, the clipped hedge to the lane behind, flowers under the wall, lavender along the fence
+const home = (s, r) => [-8324.5 + 0.653 * s - 0.757 * r, 13447.5 + 0.757 * s + 0.653 * r];
+for (const l of [[[-13.5, 13.25], [-9.05, 13.3]], [[-3.65, 13.3], [7.6, 13.3]], [[9, 13.3], [11.6, 13]]]) LINES.push({ kind: MESH, x: 0, p: l.flatMap(([s, r]) => [...home(s, r), 1.12]) });
+LINES.push({ kind: HEDGE, x: 70, cell: FINE, p: [-8346.6, 13437.7, 1.5, -8339, 13435.3, 1.55, -8330, 13432.3, 1.55, -8320, 13429.2, 1.55, -8311.5, 13426.3, 1.5] });
+for (let i = 0; i < 9; i++) PLANTS.push([[ROSE, HOSTA, ROSE, PHLOX, ASTER][i % 5], ...home(0.5 + i * 0.7, 6.55 + (i % 2) * 0.35), 0.85, 0.7 + 0.25 * ((i * 0.618) % 1), 0, [0xb8455c, white, rose][i % 3]]);
+for (const s of [0.4, 2.7, 3.7, 4.7, 5.9]) PLANTS.push([SHRUB, ...home(s, 5.85), 0.95, 1.5 + 0.5 * ((s * 0.7) % 1), 0, 0]);
+for (let i = 0; i < 17; i++) PLANTS.push(i % 6 === 1 ? [FINE, ...home(-2.6 + i * 0.62, 12.55), 0.6, 0.5, 0, 0] : [ASTER, ...home(-2.6 + i * 0.62, 12.5 + (i % 2) * 0.25), 0.85, 0.62, 0, violet]);
+[[ROSE, 0xb8455c], [PHLOX, rose], [HOSTA, white], [DAHLIA, wine], [ROSE, rose], [BORDER, yellow]].forEach(([cell, f], i) => PLANTS.push([cell, ...home(5 + 1.05 * Math.cos(i * 1.05), 9.55 + 0.5 * Math.sin(i * 1.05)), 0.9, 0.7, 0, f]));
+// before the school's long front, by the pole on its lawn, by the substation
+PLANTS.push([CONIFER, -8457.6, 13474.6, 2.2, 1.15, 0, 0], [CONIFER, -8455.9, 13474.2, 2, 1, 0, 0], [SHRUB, -8500.4, 13450.4, 1.9, 1.9, 0, 0], [SHRUB, -8376.4, 13434.8, 3.6, 2.9, 0, 0], [SHRUB, -8371.9, 13438, 1.3, 1.5, 0, 0]);
+// (the steel stair, two lamps and a stone, which the laser flight took for trees)
+const NOTREE = [[-8475.2, 13433.2], [-8437.8, 13412.8], [-8437.2, 13414.8], [-8383.2, 13487.2]];
+
 export function ronguGardens(world) {
   surfaceStrip(DRIVE, 1.15, SURFACE.GRAVEL);
   surfaceArea(YARD, SURFACE.GRAVEL);
+  surfaceArea([[-8431.4, 13530.4], [-8419.2, 13529], [-8416.4, 13546.4], [-8428.8, 13548.6]], SURFACE.GRAVEL);                              // (the sand court by the running track)
   world.vectors.roads.push({ name: '', type: 'Muu tee', w: 2.5, s: 2, pts: DRIVE });
   surfaceArea(VERGE, SURFACE.GRASS); surfaceArea(FENCED, SURFACE.GRASS); surfaceArea(APRON, SURFACE.GRAVEL);
   world.vectors.overPaint = [...(world.vectors.overPaint || []), { cover: 'rgb(0,0,138)', outer: YARD }, { cover: '#000', outer: VERGE }, { cover: 'rgb(0,0,138)', outer: APRON }];       // (gravel in the ground's picture as well)
   world.addClearing({ x0: -8322, z0: 13480, x1: -8175, z1: 13740, test: (x, z) => WIRES.some(([a, b]) => (x - a) * (x - a) + (z - b) * (z - b) < 1.7) });
+  world.addClearing({ x0: -8480, z0: 13408, x1: -8380, z1: 13492, test: (x, z) => NOTREE.some(([a, b]) => (x - a) * (x - a) + (z - b) * (z - b) < 0.8) });
   world.addTrees([[-8209, 13707.5, 15, 5.2, 1], [-8181, 13734, 16, 5, 1]]);
   handGreen((G, s) => {
     const mine = (x, z) => x >= s.x0 && x < s.x0 + S && z >= s.z0 && z < s.z0 + S, at = (l, list) => list.some(([x, z]) => Math.abs(l.p[0] - x) < 0.3 && Math.abs(l.p[1] - z) < 0.3);
-    if (s.z0 !== FROM + 23 * S && (s.z0 !== FROM + 22 * S || s.x0 !== FROM - 12 * S) || (s.x0 !== FROM - 12 * S && s.x0 !== FROM - 13 * S)) return;
+    if ((s.z0 !== FROM + 23 * S && s.z0 !== FROM + 22 * S) || (s.x0 !== FROM - 12 * S && s.x0 !== FROM - 13 * S)) return;
     G.lines = G.lines.filter((l) => !at(l, WRONG));
-    if (G.v && s.x0 === FROM - 13 * S) for (let j = 58; j < 76; j++) for (let i = 128; i < 160; i++) if (within(STATION, s.x0 + i * 4 + 2, s.z0 + j * 4 + 2)) G.v[j * CELLS + i] = 0;
+    if (G.v && s.x0 === FROM - 13 * S && s.z0 === FROM + 23 * S) for (let j = 58; j < 76; j++) for (let i = 128; i < 160; i++) if (within(STATION, s.x0 + i * 4 + 2, s.z0 + j * 4 + 2)) G.v[j * CELLS + i] = 0;
     if (G.v && s.z0 === FROM + 23 * S && s.x0 === FROM - 12 * S) for (let j = 72; j < 90; j++) for (let i = 0; i < 24; i++) if (within(LAWN, s.x0 + i * 4 + 2, s.z0 + j * 4 + 2)) G.v[j * CELLS + i] = MOWN;
     for (const l of G.lines) if (at(l, SPRUCE)) l.cell = CONIFER;
     for (const l of LINES) if (mine(l.p[0], l.p[1])) G.lines.push({ ...l, p: Float32Array.from(l.p) });

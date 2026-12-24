@@ -1,0 +1,26 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 807036,
+ "hash": "6dd1cb1eba2e",
+ "triangles": {
+  "laas0": 5120,
+  "laas1": 4655,
+  "trepp": 1635,
+  "keerd": 2114,
+  "esi0": 1456,
+  "esi1": 1722,
+  "esi2": 1782,
+  "esi3": 2194,
+  "tiib0": 3406,
+  "tiib1": 2440,
+  "tiib2": 374,
+  "vahe": 610,
+  "sookla0": 2066,
+  "sookla1": 1206,
+  "varju": 1166,
+  "teadet": 48,
+  "kivi": 112,
+  "kivi2": 56
+ }
+}

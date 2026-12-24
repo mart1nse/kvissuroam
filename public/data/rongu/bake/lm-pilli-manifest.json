@@ -1,0 +1,18 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 1466832,
+ "hash": "458b5dd3c064",
+ "triangles": {
+  "wing_s0": 3987,
+  "wing_s1": 3997,
+  "wing_s2": 3451,
+  "middle0": 5049,
+  "middle1": 8674,
+  "middle2": 5155,
+  "wing_n0": 5436,
+  "wing_n1": 4528,
+  "wing_n2": 3593,
+  "green": 10300
+ }
+}

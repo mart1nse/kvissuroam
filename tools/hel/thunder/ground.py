@@ -8,7 +8,6 @@ squares the course lies in:
  - that surface goes on for BESIDE metres past each edge, so the walls stand on it and nothing creases under them, and eases into the map's
    own ground over FADE metres more;
  - the surface grid is tarmac from edge to edge (and to the walls' foot);
- - what the map paints on the road inside the course goes (lane lines, zebras, stop lines); the road itself stays on the map;
  - the building-site hall that stands on the course today (HALL) goes, walls, roof and obstacle;
  - thunder-shape.json gets each station's height and tilt as the game reads them afterwards.
 Run after a bake of these squares, before the city's houses and walks are laid on them. A second run changes nothing that matters (the course is
@@ -16,7 +15,6 @@ fitted to the terrain model, not to the squares).
 
   python3 tools/hel/thunder/ground.py heights.npz [check]
 """
-import glob
 import gzip
 import json
 import os
@@ -29,7 +27,7 @@ from rasterio import features
 from scipy import ndimage
 from scipy.spatial import cKDTree
 from shapely import contains_xy
-from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
+from shapely.geometry import MultiPoint, Point, Polygon, box
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 HEL = f'{ROOT}/public/data/hel'
@@ -170,7 +168,6 @@ def main():
         with open(f'{HEL}/sec/{sx}_{sz}.kvs', 'wb') as f:
             f.write(gzip.compress(bytes(body), 6, mtime=0))
         print(f'{sx}_{sz}: {gone} triangles of the hall go, {inside} trees stand inside the course' + (' (the bake left them there: the game takes them out)' if inside else ''))
-    lines(ring)
     d = json.load(open(SHAPE))
     d['y'] = np.round(read(ground, *M.T), 3).tolist()
     d['tilt'] = np.round(c[:, 1], 4).tolist()
@@ -208,7 +205,7 @@ def hall(body, sdf, o, nv, nt, X0, Z0, ring, dres, dmin, dspan, DN):
     nx, nz = int((c1 - c0) * dres / 0.25 + 2 * pad / 0.25) + 1, int((r1 - r0) * dres / 0.25 + 2 * pad / 0.25) + 1
     ax, az = X0 + c0 * dres - pad - 0.125, Z0 + r0 * dres - pad - 0.125
     win = box(ax, az, ax + nx * 0.25, az + nz * 0.25)
-    left = [(Polygon(t), 1) for t in P[~drop] if abs(np.cross(t[1] - t[0], t[2] - t[0])) > 0.02 and win.intersects(box(*t.min(0), *t.max(0)))]
+    left = [(Polygon(t), 1) for t in P[~drop] if abs((t[1, 0] - t[0, 0]) * (t[2, 1] - t[0, 1]) - (t[1, 1] - t[0, 1]) * (t[2, 0] - t[0, 0])) > 0.02 and win.intersects(box(*t.min(0), *t.max(0)))]
     tr = np.frombuffer(bytes(body), '<f4', nt * 6, b0 + nv * 15).reshape(-1, 6)
     left += [(Point(t[0], t[2]).buffer(min(0.45, max(0.14, 0.035 * t[3])), 6), 1) for t in tr if ax < t[0] < ax + nx * 0.25 and az < t[2] < az + nz * 0.25]
     occ = features.rasterize(left, (nz, nx), transform=Affine(0.25, 0, ax, 0, 0.25, az), all_touched=True) > 0 if left else np.zeros((nz, nx), bool)
@@ -224,65 +221,6 @@ def hall(body, sdf, o, nv, nt, X0, Z0, ring, dres, dmin, dspan, DN):
     nv = int(keep.sum())
     struct.pack_into('<I', body, 16, nv)
     return body, nv, int(drop.sum())
-
-
-def crossed(pts, edge):
-    """The points of a road with one more where it crosses the edge."""
-    out = [pts[0]]
-    for a, b in zip(pts, pts[1:]):
-        g = LineString([a[:2], b[:2]]).intersection(edge)
-        cut = [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Point']
-        out += [[round(q.x, 1), round(q.y, 1)] for q in sorted(cut, key=lambda q: np.hypot(q.x - a[0], q.y - a[1]))] + [b]
-    return out
-
-
-def lines(ring):
-    """No line of today's streets inside the walls: a road's own (nomark on the part of it inside) and the baked strokes."""
-    zone = ring.buffer(0.6)
-    lo = zone.bounds
-    n = m = 0
-    for f in sorted(glob.glob(f'{HEL}/sv/*.json')):
-        sx, sz = map(int, os.path.basename(f)[:-5].split('_'))
-        X0, Z0 = G0 + sx * S, G0 + sz * S
-        if X0 > lo[2] or X0 + S < lo[0] or Z0 > lo[3] or Z0 + S < lo[1]:
-            continue
-        v = json.load(open(f))
-        roads, hit = [], False
-        for q in v.get('roads', []):
-            if q.get('nomark') or q.get('e') or len(q['pts']) < 2 or not zone.intersects(LineString([t[:2] for t in q['pts']])):
-                roads.append(q)
-                continue
-            pts = crossed(q['pts'], zone.boundary)
-            p = np.array(pts, float)
-            inn = [bool(contains_xy(zone, *((p[i] + p[i + 1]) / 2))) for i in range(len(p) - 1)]
-            if not any(inn):
-                roads.append(q)
-                continue
-            hit = True
-            n += 1
-            i = 0
-            while i < len(inn):
-                j = i
-                while j < len(inn) and inn[j] == inn[i]:
-                    j += 1
-                part = {**q, 'pts': pts[i:j + 1]}
-                if inn[i]:
-                    part['nomark'] = True
-                    part.pop('edges', None)
-                roads.append(part)
-                i = j
-        v['roads'] = roads
-        a = v.get('marks')
-        if a:
-            k = np.array(a, float).reshape(-1, 6)
-            on = contains_xy(zone, (k[:, 0] + k[:, 2]) / 2, (k[:, 1] + k[:, 3]) / 2) & (k[:, 4] == 0)
-            if on.any():
-                hit = True
-                m += int(on.sum())
-                v['marks'] = [int(t) if float(t).is_integer() else t for t in k[~on].ravel().round(3).tolist()]
-        if hit:
-            json.dump(v, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
-    print(f'lines: {n} roads without theirs inside the course, {m} baked strokes gone')
 
 
 if __name__ == '__main__':

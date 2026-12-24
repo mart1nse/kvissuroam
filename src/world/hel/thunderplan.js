@@ -75,7 +75,7 @@ export const CONES = [[-1, 944, 0.7], [-1, 945.4, 1.2], [-1, 947, 1.6], [-1, 948
 
 // ---------------------------------------------------------------- reading them
 const TAU = Math.PI * 2, wrap = (s) => ((s % N) + N) % N;
-const EDGE = { 1: SHAPE.L, '-1': SHAPE.R };
+export const EDGE = { 1: SHAPE.L, '-1': SHAPE.R };
 // a side's edge as a line: its points, how far along it each lies, and the way out (away from the track) at each
 const LINES = {};
 function line(side) {

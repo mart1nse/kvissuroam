@@ -13,7 +13,7 @@ export function createRoadMarkings(world) {
   let ink = 1;                          // -1 while a yellow line is walked (a road's `yc`: Finland's centre lines), kept as a negative width
   const put = (x1, z1, x2, z2, w = WIDTH) => {
     w *= ink;
-    if (skip && skip((x1 + x2) / 2, (z1 + z2) / 2)) return;
+    if (skip && skip((x1 + x2) / 2, (z1 + z2) / 2, level)) return;
     if (keep && !keep((x1 + x2) / 2, (z1 + z2) / 2)) return;
     const k = `${Math.floor(((x1 + x2) / 2 - G0) / S)}_${Math.floor(((z1 + z2) / 2 - G0) / S)}`;
     if (sink) { if (k === sink.key) sink.a.push(x1, z1, x2, z2, level, w); return; }
@@ -21,6 +21,8 @@ export function createRoadMarkings(world) {
     if (!a) bySector.set(k, (a = []));
     a.push(x1, z1, x2, z2, level, w);
   };
+  // (of a square's baked lines, those no place has its own in the stead of)
+  const left = (m) => { const out = []; for (let i = 0; i + 5 < m.length; i += 6) if (!skip((m[i] + m[i + 2]) / 2, (m[i + 1] + m[i + 3]) / 2, m[i + 4])) out.push(m[i], m[i + 1], m[i + 2], m[i + 3], m[i + 4], m[i + 5]); return out; };
   let sink = null;                      // { key, a }: a map square's own roads walked as it loads (see build below)
   let level = 0;                        // of the road being walked: 1 on a bridge, -1 in a tunnel
 
@@ -168,7 +170,8 @@ export function createRoadMarkings(world) {
       a = sink.a.length ? sink.a : null;
       sink = null; level = 0;
     }
-    if (sector.vec && sector.vec.marks && sector.vec.marks.length) a = a ? [...a, ...sector.vec.marks] : sector.vec.marks;  // lines baked for it
+    const baked = sector.vec && sector.vec.marks && (skip ? left(sector.vec.marks) : sector.vec.marks);  // lines baked for it
+    if (baked && baked.length) a = a ? [...a, ...baked] : baked;
     if (!a) return null;
     const n = a.length / 6;
     const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), idx = new Uint32Array(n * 6);

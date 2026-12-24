@@ -16,7 +16,7 @@ import { gridOf, GRID_LINE, RAPLA_BOX } from '../../race/grid.js';
 import THUNDER from '../../race/thunder.json';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { flatPaint } from '../tln/culture.js';
-import { BOARDS, BRIDGES, CONES, GANTRY, HEIGHTS, MARQUEES, N, P, STANDS, THICK, THINGS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
+import { BOARDS, BRIDGES, CONES, EDGE, GANTRY, HEIGHTS, MARQUEES, N, P, STANDS, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
@@ -54,6 +54,7 @@ export function thunderWorld(world) {
     piers.push([b.x, b.z, -s, -c, b.hx, y + TOP, b.hz, 0]);
   }
   world.addSolids(solids); world.addPiers(piers);
+  roadOf(world.vectors);
   // between the walls it is all race track: tarmac to a wheel, whatever strip of a street's middle the map has there
   const mapAt = world.surfaceAt;
   world.surfaceAt = function (x, z, y) {
@@ -61,6 +62,16 @@ export function thunderWorld(world) {
     if (s === SURFACE.PAVED || s > SURFACE.GRAVEL || x < X0 || x > X1 || z < Z0 || z > Z1) return s;
     return find(x, z).out < 0.4 && (y === undefined || y - this.heightAt(x, z) < 0.9) ? SURFACE.PAVED : s;
   };
+}
+// The road of it: one sheet of old street tarmac from wall to wall over whatever the map has there today (lanes, a median, tram
+// beds, a kerb line), its tone one all over, and none of today's lines on it (a viaduct's over it keeps its own)
+function roadOf(vectors) {
+  const grown = (side) => EDGE[side].map((q, i) => { const [ox, oz] = EDGE[-side][i], dx = q[0] - ox, dz = q[1] - oz, l = Math.sqrt(dx * dx + dz * dz); return [q[0] + dx / l * 0.7, q[1] + dz / l * 0.7]; });
+  const outer = grown(1), hole = grown(-1).reverse();                       // (the other way round: a hole to either way of filling)
+  (vectors.overPaint ||= []).push({ outer, holes: [hole], cover: '#f00' });
+  (vectors.toneOver ||= []).push({ outer, holes: [hole], tone: 'rgb(170,133,0)' });
+  const was = vectors.markSkip;
+  vectors.markSkip = (x, z, level) => (level !== 1 && x > X0 && x < X1 && z > Z0 && z < Z1 && find(x, z).out < 0.7) || (was ? was(x, z, level) : false);
 }
 // (is there a deck of the map's over the place: its middle line within its half width and what the box reaches)
 let boxes = null;
@@ -102,7 +113,8 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
   const group = nearby(new THREE.Group());
   group.name = 'helsinki thunder';
   scene.add(group);
-  const h = (x, z) => world.heightAt(x, z);
+  // (a phone may not have the course's far squares in yet: beside the course the ground is the course's own height there)
+  const h = (x, z) => (world.ready(x, z) ? world.heightAt(x, z) : HEIGHTS[Math.round(find(x, z).i) % N]);
   let built = false, done = false;
   function* build() {
     let map = null, failed = false;
@@ -216,6 +228,12 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
         paint.quad(e(-1, 0), e(1, 0), e(1, -0.12), e(-1, -0.12), 0xdedcd6);
         for (const u of [-1, 0.88]) paint.quad(e(u, 0), e(u + 0.12, 0), e(u + 0.12, -0.9), e(u, -0.9), 0xdedcd6);
       }
+    }
+    // (the zebras of 1997's streets, worn: bars half a metre wide along the road, across all of it or `n` of them from the left)
+    for (const [st, n] of ZEBRAS) {
+      const a = edgeAt(1, st, -0.6), b = edgeAt(-1, st, -0.6), l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, m = n || Math.floor(l);
+      for (let i = 0; i < m; i++) { const e = (u, v) => [a[0] + ux * u + uz * v, a[1] + uz * u - ux * v], u = i + 0.25; paint.quad(e(u, -1.6), e(u + 0.5, -1.6), e(u + 0.5, 1.6), e(u, 1.6), i % 4 === 2 ? 0xaaa8a8 : 0xbcbab8, 2); }
+      if (jobs.late()) yield;
     }
     const lines = paint.mesh();
     lines.name = 'thunder paint'; lines.userData.within = 200;

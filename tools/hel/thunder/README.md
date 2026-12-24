@@ -14,3 +14,19 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
    `basisu -ktx2 -mipmap -y_flip -q 255 -comp_level 2 public/data/hel/bake/thunder-ads.jpg -output_file public/data/hel/bake/thunder-ads.ktx2`.
 4. `blender/things.py` models everything beside the track and writes `public/data/hel/bake/thunder.bin`; with names after it, only those, as `thunder-look`.
    `tools/bakelab.html?city=hel&file=thunder&ads=data/hel/bake/thunder-ads.jpg` shows one by itself.
+5. `ground.py heights.npz` after every bake of the city's squares sx 1-4, sz 12-15, and before its houses and walks: the course's own ground in them. At each
+   station one even curve from edge to edge (the city's 1 m terrain model of 2021 with kerbs and medians out of it), straight under today's bridges and over the
+   trench of the tram's works (`under` in `course.json`, in stations), on for 2 m past each edge and eased into the map's ground over 6 more; tarmac in the
+   surface grid; the building-site hall that stands on the old road today out (the city's building 881567). It writes each station's height and tilt back into
+   `thunder-shape.json`. `check` after it only prints. `heights.npz` is `h` (metres, north up), `x0`, `z0`, `step` 1: the WCS layer `avoindata__Korkeusmalli_2021_1m`
+   of kartta.hel.fi, read at the game's own metres. Scratch only.
+
+## In the game
+- `src/world/hel/thunderplan.js` is where everything stands, by metres along the lap (a station is 2 m) and metres behind the edge; `src/world/hel/thunder.js` draws it
+  and tells the world what is solid. The wall is 2.4 m slabs with openings where today's streets cross the course (`GAPS`): the city's traffic goes through, and
+  a hot lap that leaves by one is caught by the track limits (`src/race/thunderlimits.js`, a hidden gate every 10 m).
+- The road is painted as one sheet of tarmac between the walls (`roadOf`): today's lanes, medians and zebras are not drawn there. The zebras of 1997 are (`ZEBRAS`).
+- Checks: `node tools/thunder-test.mjs` (dev server, 3 minutes: the ground, the walls all the way round, two laps by a robot), `node tools/thunder-shots.mjs <dir>`,
+  `node tools/freeze-profile.cjs route=lap "q=fin=1&city=helsinki"` (and `touch`), `node tools/phone-lap-memory.cjs track=thunder`. After a change to the course:
+  `lap.py`, `ground.py`, `node tools/race/pace-geometric.mjs thunder`.
+- The physics of a wall under one of today's bridges is a pier with a top, not a box: a box would stand on the viaduct too.

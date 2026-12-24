@@ -138,14 +138,17 @@ export function bakedMesh(part, geo, { x = 0, y = 0, z = 0, yaw = 0, ...o } = {}
   return settle(m, o, part);
 }
 
-// copies of a model: list of [x, y, z, yaw, colour or none, size or none (one figure, or one each way)]; the colour goes to the faces the recipe left to it (PAINT)
+// copies of a model: list of [x, y, z, yaw, colour or none, size or none (one figure, or one each way), how much it climbs a metre along its u (a wall's bay
+// on a slope)]; the colour goes to the faces the recipe left to it (PAINT), or tints all of it where it left none
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), WHITE = new THREE.Color(1, 1, 1);
 export function bakedCopies(parts, list, o = {}) {
   const out = [], ball = new THREE.Sphere();
   for (const { part, geo } of parts) {
     const im = new THREE.InstancedMesh(geo, bakeMat(part, list[0][4] ? ' copies coloured' : ' copies'), list.length);
-    list.forEach(([x, y, z, yaw, c, k = 1], i) => {
-      im.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(UP, yaw), Array.isArray(k) ? _s.set(...k) : _s.setScalar(k)));
+    list.forEach(([x, y, z, yaw, c, k = 1, climb = 0], i) => {
+      _m.compose(_p.set(x, y, z), _q.setFromAxisAngle(UP, yaw), Array.isArray(k) ? _s.set(...k) : _s.setScalar(k));
+      if (climb) _m.elements[1] += climb * (Array.isArray(k) ? k[0] : k);
+      im.setMatrixAt(i, _m);
       if (list[0][4]) im.setColorAt(i, c || WHITE);
     });
     im.computeBoundingSphere();

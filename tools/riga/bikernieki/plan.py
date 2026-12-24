@@ -30,7 +30,7 @@ OUT = f'{F.ROOT}/src/world/riga/bikernieki-plan.json'
 RUN = {
     'block': (2.5, 0, 0.42, 0.65), 'long': (4, 0, 0.42, 0.65), 'mossy': (3, 0, 0.42, 0.65), 'painted': (2.45, 0, 0.4, 0.64), 'jersey': (2.45, 0, 0.62, 0.96), 'jerseygrey': (2.45, 0, 0.62, 0.83), 'pitwall': (5, 0, 0.2, 0.9),
     'panel': (4, 0, 0.2, 0.92), 'scuffpanel': (4, 0, 0.2, 0.92), 'tallpanel': (4, 0, 0.18, 1.2), 'whitewall': (5, 0, 0.4, 0.9), 'oldwall': (5, 0, 0.3, 0.8), 'palewall': (5, 0, 0.3, 0.8), 'limewall': (4, 0, 0.42, 0.65), 'beltwall': (5, 0, 0.46, 0.98), 'beltred': (5, 0, 0.46, 0.98),
-    'belttyres': (5, 0, 0.64, 1.05), 'beltlong': (5, 0, 0.64, 1.05), 'tyrestack': (0.64, -0.3, 0.3, 0.95), 'tyrered': (0.64, -0.3, 0.3, 0.6), 'tyreblock': (2.4, 0, 1.2, 1.0), 'gwall': (4.6, 0, 0.2, 2.0), 'gravwall': (4.1, 0, 0.18, 0.95), 'creeper': (2.5, None),
+    'belttyres': (5, 0, 0.64, 1.05), 'beltlong': (5, 0, 0.64, 1.05), 'tyrestack': (0.64, -0.3, 0.3, 0.95), 'tyrered': (0.64, -0.3, 0.3, 0.6), 'tyreblock': (2.4, 0, 1.2, 1.0), 'gwall': (4.6, 0, 0.2, 2.0), 'gravwall': (4.1, 0, 0.18, 0.95), 'creeper': (2.5, None), 'creepred': (2.5, None),
     'pipefence': (2.5, -0.03, 0.05, 1.7), 'catch': (4, -0.05, 0.05, 3), 'trapfence': (4, -0.05, 0.05, 3), 'trapfence6': (6, -0.05, 0.05, 3), 'catchflat': (4, -0.05, 0.05, 3), 'trapflat': (4, -0.05, 0.05, 3), 'chainlink': (3, -0.03, 0.03, 1.7), 'rail2': (4, 0, 0.12, 1.0), 'rail2foot': (4, 0, 0.12, 1.1),
     'rail3': (3, 0, 0.12, 0.95), 'rail3w': (3, 0, 0.12, 0.95), 'whiterail': (5, 0, 0.12, 0.75), 'whiterailshort': (2.7, 0, 0.12, 0.85), 'maroonrail': (4.5, -0.1, 0.05, 1.0), 'crowdbar': (2.3, -0.1, 0.1, 1.05), 'cable': (7, None),
     'cablerail': (4.5, -0.05, 0.05, 1.0), 'stockfence': (2.4, -0.04, 0.04, 2.0), 'edging': (2, None), 'barepanel': (6, 0, 0.2, 1.7), 'quay': (2.5 * 2, None), 'tyrerow': (5.2, 0, 0.68, 0.97),
@@ -95,6 +95,8 @@ def kind(name):
     n = re.sub(r'far$', '', name)
     if n == 'beltwall2' or n == 'beltred':
         return 'beltred'
+    if n == 'creeper2':
+        return 'creepred'                       # (more of it red than green)
     if n in ('pipefenceb', 'pipefenceend'):
         return 'pipefence'
     return n if n in RUN else re.sub(r'\d+$', '', n)

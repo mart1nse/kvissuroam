@@ -6,7 +6,7 @@ import { flatPaint } from '../tln/culture.js';
 import { at, border, half, LEN } from './biktrack.js';
 import PLAN from './bikernieki-plan.json';
 
-const WHITE = 0xdcdad4, WORN = 0xbdbab5, DARK = 0x46454a, YELLOW = 0xc9a84a, TAR = 0x4c4b50, PALE = 0x9c9890;
+const WHITE = 0xdcdad4, WORN = 0xbdbab5, DARK = 0x46454a, YELLOW = 0xc9a84a, TAR = 0x5b5960, PALE = 0x9c9890;
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 
 export function* lines(group, h, { phone = false } = {}) {
@@ -23,6 +23,20 @@ export function* lines(group, h, { phone = false } = {}) {
           if (hex) { const nx = (-dz / l) * wide / 2, nz = (dx / l) * wide / 2; paint.quad([p[0] - nx, p[1] - nz], [c[0] - nx, c[1] - nz], [c[0] + nx, c[1] + nz], [p[0] + nx, p[1] + nz], hex, 1); }
         }
         p = c;
+      }
+    }
+  };
+  // ---- a crack somebody poured tar into: it wanders as a crack does, thick here and thin there
+  const seal = (flat, wide) => {
+    let l = null, way = 0;
+    for (let i = 0; i + 3 < flat.length; i += 2) {
+      const m0 = flat[i], q0 = flat[i + 1], dm = flat[i + 2] - m0, dq = flat[i + 3] - q0, long = Math.sqrt(dm * dm + dq * dq) || 1, n = Math.max(1, Math.round(long / 0.45));
+      for (let k = i ? 1 : 0; k <= n; k++) {
+        way = way * 0.6 + (rnd() - 0.5) * 0.16;
+        const m = m0 + (dm * k) / n - (dq / long) * way, q = q0 + (dq * k) / n + (dm / long) * way, w = wide * (0.3 + rnd() * 0.3);
+        const a = at(m + (dq / long) * w, q - (dm / long) * w), b = at(m - (dq / long) * w, q + (dm / long) * w);
+        if (l) paint.quad(l[0], a, b, l[1], TAR, 1);
+        l = [a, b];
       }
     }
   };
@@ -57,6 +71,7 @@ export function* lines(group, h, { phone = false } = {}) {
       continue;
     }
     const mend = look === 'pale' ? PALE : look === 'tar' ? TAR : 0;                       // (a narrow repair, a sealed cut: whole from end to end)
+    if (look === 'tar') { seal(flat, wide); continue; }
     if (mend) { strip(flat, wide, () => mend); continue; }
     const hex = look === 'yellow' ? YELLOW : WHITE;
     strip(flat, wide, () => (rnd() < 0.08 ? 0 : rnd() < 0.2 ? (look === 'yellow' ? hex : WORN) : hex));

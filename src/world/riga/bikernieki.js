@@ -109,7 +109,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
       const back = { 1: new Float32Array(N).fill(0.2), '-1': new Float32Array(N).fill(0.2) }, no = [...HARD, ...[...PLAN.areas.sand, ...PLAN.areas.earth, ...PLAN.areas.dust].map(boxed)];
       for (const K of KERBS) for (let i = Math.floor(K.from / 2); i <= Math.ceil(K.to / 2); i++) { const k = ((i % N) + N) % N; back[K.side][k] = Math.max(back[K.side][k], K.ends + 0.08); }
       yield* tallGrass(group, world, { P, HW, NORM: P.map((p, i) => [RX[i], RZ[i]]), N }, (side, s) => back[side][((Math.round(s) % N) + N) % N], {
-        phone, thin: 1, pic: GRASS_PIC, tone: 1, tip: 0.7, tall: 0.5, tint: [0.34, 0.52, 0.16, 0.5], own: true, bandOk: (x, z) => find(x, z).out > 0 && !onRing(no, x, z) });
+        phone, thin: 1, pic: GRASS_PIC, tone: 1, tip: 0.4, tall: 0.34, tint: [0.34, 0.52, 0.16, 0.5], own: true, bandOk: (x, z) => find(x, z).out > 0 && !onRing(no, x, z) });
     }
     land = null;
     done = true;

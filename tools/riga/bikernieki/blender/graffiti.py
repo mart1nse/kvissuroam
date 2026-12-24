@@ -131,8 +131,8 @@ def leaf(k, P, size, turn, tilt, col, roll=0.0):
     k.face('paint', [tuple(P), tuple(A), tuple(T)], tint, tuple(n)); k.face('paint', [tuple(P), tuple(T), tuple(B)], lambda u, v, y: dim(tint(u, v, y), 0.94), tuple(n))
 
 
-CREEP = {1: dict(tongues=((-0.50, 0.46, 0.86), (0.66, 0.34, 0.50), (0.12, 0.16, 0.36)), low=0.22, cols=GREENS, rare=TURNING, share=0.10, under=0x62794a, n=90),
-         2: dict(tongues=((0.36, 0.44, 0.74), (-0.80, 0.30, 0.42), (-0.25, 0.14, 0.52)), low=0.20, cols=REDS, rare=(0x8b9a5c, 0xa3a860, 0x748c50), share=0.45, under=0x6e5a44, n=90)}
+CREEP = {1: dict(tongues=((-0.50, 0.46, 0.86), (0.66, 0.34, 0.50), (0.12, 0.16, 0.36)), low=0.22, cols=GREENS, rare=TURNING, share=0.10, under=0x62794a, n=216),
+         2: dict(tongues=((0.36, 0.44, 0.74), (-0.80, 0.30, 0.42), (-0.25, 0.14, 0.52)), low=0.20, cols=REDS, rare=(0x8b9a5c, 0xa3a860, 0x748c50), share=0.45, under=0x6e5a44, n=216)}
 
 
 def hang(u, c):
@@ -152,14 +152,14 @@ def creeper(i):
     for q, w, l in c['tongues'][:2]:                                # bare stems, hanging on below the leaves
         u = q + r.uniform(-0.1, 0.1); y = TOP - l * 0.75; e = u + r.uniform(-0.12, 0.12); k.face('paint', [(u - 0.008, -0.03, y), (u + 0.008, -0.03, y), (e, -0.012, y - 0.42)], 0x7b6552, FRONT)
     spots, n = [], c['n'] // 3                                      # hands of three leaflets from one stem, evenly over all that is to be covered
-    A, B = 8, 12; T = [q for q, t in enumerate(c['tongues']) for _ in range(round(t[1] * t[2] * 26))]
+    A, B = 18, 28; T = [q for q, t in enumerate(c['tongues']) for _ in range(round(t[1] * t[2] * 26))]
     for j in range(A): spots.append(((-W / 2 + W * (j + r.uniform(0.2, 0.8)) / A, r.uniform(-0.07, 0.04), TOP + r.uniform(0.11, 0.19)), r.uniform(0.55, 0.95)))                       # (on the coping, looking up)
     for j in range(B): u = -W / 2 + W * (j + r.uniform(0.25, 0.75)) / B; spots.append(((u, -0.125 - r.uniform(0, 0.04), TOP + 0.05 - (c['low'] * (0.95 if j % 2 else 0.35))), r.uniform(0.15, 0.45)))
     for j in range(n - A - B):                                      # (down the tongues, one below the other)
         q, w, l = c['tongues'][T[int((j + 0.5) / (n - A - B) * len(T))]]; g = T.index(T[int((j + 0.5) / (n - A - B) * len(T))]) / len(T) * (n - A - B); h = T.count(T[int((j + 0.5) / (n - A - B) * len(T))]) / len(T) * (n - A - B)
         f = min(1, max(0, (j - g + 0.6) / h)); spots.append(((q + w * (0.62 - 0.45 * f) * (1 if j % 2 else -1) * r.uniform(0.5, 1), -0.115 - r.uniform(0, 0.05), TOP - c['low'] * 0.7 - (l - c['low'] * 0.7 - 0.12) * f), r.uniform(0.10, 0.35)))
     for P, tilt in spots:
-        size = r.uniform(0.20, 0.27); turn = r.uniform(-0.45, 0.45); col = dim(r.choice(c['rare'] if r.random() < c['share'] else c['cols']), r.uniform(0.88, 1.10)); roll = r.uniform(-0.3, 0.3)
+        size = r.uniform(0.115, 0.165); turn = r.uniform(-0.45, 0.45); col = dim(r.choice(c['rare'] if r.random() < c['share'] else c['cols']), r.uniform(0.88, 1.10)); roll = r.uniform(-0.3, 0.3)
         for q in (-1, 0, 1): leaf(k, P, size * (1.0 if q == 0 else 0.84), turn + q * r.uniform(0.75, 1.0), tilt + r.uniform(-0.12, 0.12), dim(col, r.uniform(0.95, 1.05)), roll + q * 0.15)
     return k.shade(reach=0.35, rays=24, strength=0.5, others=[gwall(1)])
 

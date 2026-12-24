@@ -44,6 +44,8 @@ const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm
 function stepsTo(world, at, out, w, y0, u, y, d, k) {
   const nx = -w.uz, nz = w.ux, x = w.ax + w.ux * u, z = w.az + w.uz * u, g = world.heightAt(x + nx * (d + 0.4), z + nz * (d + 0.4)) - y0;
   if (g > y + 0.5 || g < y - 2.2) return false;
+  // (a race course laid along a house's foot: `world.noSteps(x, z)` says where none may come down, src/world/hel/thunder.js; the door stays)
+  if (world.noSteps) { const e = d + 0.4 + 0.31 * Math.max(0, Math.ceil((y - g) / 0.16)); if (world.noSteps(x + nx * e, z + nz * e)) return true; }
   let v = d, t = y;
   for (let q = 0; q < 12 && t > world.heightAt(x + nx * (v + 0.25), z + nz * (v + 0.25)) - y0 + 0.05; q++) { at(u, t, 'step', k, 1, 1, -1); const i = out.length - 11; out[i + 1] += nx * v; out[i + 3] += nz * v; v += 0.31; t -= 0.16; }
   return true;

@@ -65,6 +65,7 @@ export function createDelta(scene, world, { shadows = true } = {}) {
         const a = B.pts[k], b = B.pts[(k + 1) % B.pts.length];
         const F = face(a, b);
         if (F.len < 1.5) continue;
+        if (jobs.late()) yield;
         // the ground floor: tall glass panes, white columns in front
         const np = Math.max(1, Math.round(F.len / 2.4));
         for (let q = 0; q < np; q++) {
@@ -85,6 +86,7 @@ export function createDelta(scene, world, { shadows = true } = {}) {
           for (let s = 1.4; s < F.len; s += 1.4) slab(F, s - 0.04, s + 0.04, ya + fh * 0.38, ya + fh, 0.03, 0.04, COL.band);
         }
         slab(F, -0.05, F.len + 0.05, H - 0.4, H + 0.5, 0.0, 0.25, COL.parapet);
+        if (jobs.late()) yield;
         // the lattice, 0.55 m out from the facade: upright slats unevenly spaced, a few dark ones among them
         const LO = 0.55, top = H + 0.45;
         for (let s = 0.2; s < F.len - 0.1; s += 0.35 + rnd() * 0.55) {

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { Parts, BOX } from './landmarks.js';
 import { setHouseColours } from '../world/streetkit.js';
-import { drapeGeometry } from '../world/drape.js';
+import { drapeSteps } from '../world/drape.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
 import { shelterMesh } from '../world/blenderkit.js';
 import { laid, metres } from './kerblook.js';
@@ -108,7 +108,7 @@ export function createJakobiLai(world, group) {
       }
       for (let k = 0; k < legs; k++) leg(pts[k], pts[k + 1]);
       for (const i of [STOP.zig0, STOP.zig1]) leg(T(i, hw(i) - 0.2), T(i, hw(i) - STOP.zigW - 0.05));
-      const g = drapeGeometry(world, shapes, 0.07, 1, 1.5);
+      const g = yield* drapeSteps(world, shapes, 0.07, 1, 1.5);
       if (g) {
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COL.yellow, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, side: THREE.DoubleSide }));
         m.receiveShadow = true;
@@ -126,7 +126,7 @@ export function createJakobiLai(world, group) {
         const a0 = -hw(i) + 0.25, a1 = -hw(i + 1) + 0.25;
         shapes.push([[T(i, a0), T(i + 1, a1), T(i + 1, a1 + C.w * Math.max(0.15, f1)), T(i, a0 + C.w * Math.max(0.15, f0))]]);
       }
-      const g = drapeGeometry(world, shapes, 0.06, metres('tarmac'), 1.5);
+      const g = yield* drapeSteps(world, shapes, 0.06, metres('tarmac'), 1.5);
       if (g) {
         const m = new THREE.Mesh(g, laid(new THREE.MeshLambertMaterial({ color: COL.cycle, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5, side: THREE.DoubleSide }), 'tarmac'));
         m.receiveShadow = true;
@@ -191,7 +191,7 @@ export function createJakobiLai(world, group) {
     const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
     if (jobs.late()) yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

@@ -1,9 +1,9 @@
 // The options' sections fold open and shut by their titles, only the titles at first, and which were open is remembered
-// over a reload (Martin 2026-11-27). Desktop has KEYBOARD first (every key, src/keylist.js; WASD and ?drag=1 change it),
+// over a reload (Martin 2026-11-27). Desktop has KEYBOARD first (every key, src/keylist.js; WASD and ?drag=0 change it),
 // then SOUND, GRAPHICS and CONTROLS; phones (844x390, 800x304) SOUND and GRAPHICS only, and the shut panel fits the screen.
 // Needs the vite dev server: node tools/options-sections-test.mjs [base] [shotdir]   (about 4 minutes)
 import { createRequire } from 'module';
-const { chromium } = createRequire(import.meta.url)('playwright');
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const base = process.argv[2] || 'http://127.0.0.1:5198';
 const shots = process.argv[3];
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -13,13 +13,15 @@ const pass = (m) => console.log('  ok', m);
 
 async function load(p, q = '') {
   await p.goto(`${base}/?drive&nointro${q}`);
-  await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
-  await p.waitForTimeout(2500);
+  // (driving, DRIVE's own loading bar gone: the buttons and the panel are under it until then)
+  await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.mode === 'drive' && !document.body.classList.contains('drivego'), null, { timeout: 240000 });
+  await p.waitForTimeout(500);
   await p.evaluate(() => document.querySelector('[data-act="options"]').click());
   await p.waitForTimeout(300);
 }
 // the sections as the player sees them: title shown or not, body shown or not
-const state = (p) => p.evaluate(() => [...document.querySelectorAll('#options .optsec')].map((s) => ({
+// (PEDALS ON THE SCREEN is a section of its own on a laptop whose screen can be touched, and hidden elsewhere: tools/touch-test.mjs)
+const state = (p) => p.evaluate(() => [...document.querySelectorAll('#options .optsec:not(.hidden)')].map((s) => ({
   sec: s.dataset.sec,
   title: s.querySelector('.opthead').getClientRects().length > 0,
   body: s.querySelector('.optbody').getClientRects().length > 0,
@@ -54,7 +56,8 @@ const keyText = (p) => p.evaluate(() => document.getElementById('opt-keylist').i
   const want = ['DRIVING', 'Space', 'handbrake', 'A', 'Z', 'CAMERA', 'drone', '5', '6', 'Home', 'R', 'H', 'Esc', 'IN THE GARAGE', 'WATCHING A PLAYER', 'the race button'];
   const missing = want.filter((w) => !t.includes(w));
   if (missing.length) fail('key list lacks ' + missing.join(', ')); else pass('key list has the driving, camera, places, screens, race, garage and watching keys');
-  if (/DRAG STRIP|THIS CAR|kickflip/.test(t)) fail('drag or thruster keys listed without ?drag=1 or such a car'); else pass('no drag or thruster keys for this car');
+  if (/THIS CAR|kickflip/.test(t)) fail('thruster keys listed without such a car'); else pass('no thruster keys for this car');
+  if (/DRAG STRIP/.test(t) && /practice/.test(t) && /Backspace/.test(t)) pass('DRAG STRIP keys listed'); else fail('drag list ' + t.slice(-300));
   if (shots) await p.screenshot({ path: `${shots}/desktop-keys.png` });
   await tapTitle(p, 'sound');
   // WASD changes the driving keys
@@ -71,21 +74,22 @@ const keyText = (p) => p.evaluate(() => document.getElementById('opt-keylist').i
   if (open === 'keys,controls') pass('open sections remembered over a reload'); else fail('after reload open: ' + open);
   await ctx.close();
 }
-// ---- the drag strip's keys under ?drag=1
+// ---- without the drag strip (?drag=0) its keys are not listed
 {
-  console.log('desktop ?drag=1');
+  console.log('desktop ?drag=0');
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
   const p = await ctx.newPage();
   await p.addInitScript(() => { try { localStorage.setItem('kvissuroam.optopen', 'keys'); } catch {} });
-  await load(p, '&drag=1');
+  await load(p, '&drag=0');
   const t = await keyText(p);
-  if (/DRAG STRIP/.test(t) && /practice/.test(t) && /Backspace/.test(t)) pass('DRAG STRIP keys listed'); else fail('drag list ' + t.slice(-300));
+  if (/DRIVING/.test(t) && !/DRAG STRIP/.test(t)) pass('no DRAG STRIP keys'); else fail('drag list ' + t.slice(-300));
   await ctx.close();
 }
 // ---- phones
 for (const [name, vp] of [['phone844', { width: 844, height: 390 }], ['phone800', { width: 800, height: 304 }]]) {
   console.log(name);
-  const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  // (a phone's own name of its browser: without it this is a folded laptop to the game, which has PEDALS ON THE SCREEN too, src/touch.js)
+  const ctx = await b.newContext({ viewport: vp, hasTouch: true, isMobile: true, deviceScaleFactor: 1, userAgent: devices['Pixel 7'].userAgent });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => fail('page error ' + e.message));
   await load(p);

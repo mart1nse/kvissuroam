@@ -309,7 +309,7 @@ export function createTennis(world, group) {
     const sm = windscreens(screenList, 0.1, F.screen, solidMat);
     if (sm) group.add(sm);
     yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   const ref = [(FENCE.x0 + FENCE.x1) / 2, (FENCE.z0 + FENCE.z1) / 2];

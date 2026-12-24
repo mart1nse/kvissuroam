@@ -102,8 +102,10 @@ export function createLandmarks(scene, world, { shadows = true, places = PLACES,
       if (!parts.length) continue;
       yield;
       const g = joined(parts);
+      if (jobs.late()) yield;
       if (GRAIN[name]) metreUV(g, GRAIN[name], WIDE[name]);
       if (name === 'wood') turned(g.attributes.uv.array, level);
+      if (jobs.late()) yield;
       slim(g);
       const m = new THREE.Mesh(g, make());
       m.castShadow = shadows && !!GRAIN[name] && name !== 'trim'; m.receiveShadow = shadows && name !== 'lit' && name !== 'clear';

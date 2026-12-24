@@ -38,7 +38,8 @@ export function createOrident(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false;
 
-  function build() {
+  // (in steps: the walls, then the ground floor's glass and frame, 80 ms in one go on an old laptop, 24 Dec 2026)
+  function* build() {
     built = true;
     const p = new Parts();
     const y0 = BASE;
@@ -62,8 +63,10 @@ export function createOrident(scene, world, { shadows = true } = {}) {
     // (the ground floor stands back on the curve: the glass bays in front of it are hollow, with roller blinds
     // inside and a dark room behind; the floors above fill the bays)
     prism([...C, ...REST], -1.2, FLOORS[1] - 0.05, COL.brick);
+    if (jobs.late()) yield;
     prism(outlineMain, FLOORS[1] - 0.05, H, COL.brick);
     prism(ANNEX, -1.2, ANNEX_H, COL.brick);
+    if (jobs.late()) yield;
     // roofs
     const flat = (pts, y, hex) => p.add(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2), hex, 0, y0 + y + 0.02, 0);
     flat(outlineMain, H, COL.roof);
@@ -105,6 +108,7 @@ export function createOrident(scene, world, { shadows = true } = {}) {
     // ---- the curved curtain wall
     {
       for (let k = 0; k < G.length - 1; k++) {
+        if (jobs.late()) yield;
         const F = face(G[k], G[k + 1]);
         for (let f = 1; f < 4; f++) {            // (the ground floor's glass, blinds and frame: see breakable below)
           const a = FLOORS[f] + 0.35, b = f < 3 ? FLOORS[f + 1] - 0.05 : H - 0.65;
@@ -119,6 +123,7 @@ export function createOrident(scene, world, { shadows = true } = {}) {
         slab(F, 0.08, F.len - 0.08, FLOORS[1] - 0.2, FLOORS[1] - 0.06, -0.24, 0.12, COL.blindBox);
       }
       for (let k = 0; k < NSEG; k++) {
+        if (jobs.late()) yield;
         const a = C[k], t = G[2 * k + 1], b = C[k + 1];
         const fy = floorAt(a, t, b);
         tri(p, [a, t, b], fy, true, COL.bayFloor);
@@ -136,11 +141,13 @@ export function createOrident(scene, world, { shadows = true } = {}) {
     const ring = [...REST, G[0]];
     const faces = [face(G[G.length - 1], REST[0])];
     for (let k = 0; k < ring.length - 1; k++) faces.push(face(ring[k], ring[k + 1]));
-    faces.forEach((F, k) => {
+    for (let k = 0; k < faces.length; k++) {
+      if (jobs.late()) yield;
+      const F = faces[k];
       parapet(F, COL.brick);
       for (const y of FLOORS.slice(1)) band(F, y);
       const n = Math.floor((F.len - 0.6) / 2.4);
-      if (F.len < 2) return;
+      if (F.len < 2) continue;
       const isJakobi = k === 0, isBaeri = k === 5;
       for (let f = isBaeri ? 1 : 0; f < 4; f++) {
         if (f === 0 && isJakobi) { shop(F, 0.4, F.len - 0.5, 3.1); continue; }
@@ -154,7 +161,8 @@ export function createOrident(scene, world, { shadows = true } = {}) {
           win(F, s, s + 1.3, FLOORS[f] + 0.85, FLOORS[f] + 2.6);
         }
       }
-    });
+    }
+    if (jobs.late()) yield;
 
     // ---- the annex along Baeri: glass shop front, sign, parapet
     {
@@ -179,10 +187,10 @@ export function createOrident(scene, world, { shadows = true } = {}) {
     }
 
     // (its glass-coloured parts, the curtain wall's tinted panes, mirror the street as windows: src/glass.js)
-    const mesh = p.mesh(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } }));
+    const mesh = yield* p.meshSteps(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
 
-    breakable = breakableCorner(world, group, { G, C, y0, face, floorAt, shadows });
+    breakable = yield* breakableCorner(world, group, { G, C, y0, face, floorAt, shadows });
     trimCut(world);
   }
 
@@ -247,7 +255,8 @@ function blindTexture() {
   return stripeTex;
 }
 
-function breakableCorner(world, group, { G, C, y0, face, floorAt, shadows }) {
+// (a generator for the work queue, as the build it is part of; the car meets nothing of it until it is whole)
+function* breakableCorner(world, group, { G, C, y0, face, floorAt, shadows }) {
   const panes = [];
   for (let k = 0; k < G.length - 1; k++) {
     const F = face(G[k], G[k + 1]), bay = k >> 1;
@@ -268,6 +277,7 @@ function breakableCorner(world, group, { G, C, y0, face, floorAt, shadows }) {
   const glass = new THREE.Mesh(glassGeo, Object.assign(new THREE.MeshLambertMaterial({ color: 0x8fb5b4, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }), { userData: { glassWin: true } }));
   group.add(glass);
   const shards = glassShards(world, group, PANE_SHARDS * panes.length);
+  if (jobs.late()) yield;
 
   // ---- the frame: square tubes along a line of stations; each station can be pushed (R) and the tube follows
   const rods = [];
@@ -293,6 +303,7 @@ function breakableCorner(world, group, { G, C, y0, face, floorAt, shadows }) {
       for (let i = 0; i <= n; i++) { const [x, z] = F.at(F.len * i / n, 0.05); pts.push([x, y0 + y, z]); }
       rod(pts, [F.n[0], 0, F.n[1]], [0, 1, 0], 0.05, hb, () => 1);
     }
+    if (jobs.late()) yield;
   }
   let nv = 0;
   for (const r of rods) { r.start = nv; nv += (r.n - 1) * 24; }
@@ -324,7 +335,7 @@ function breakableCorner(world, group, { G, C, y0, face, floorAt, shadows }) {
       }
     }
   }
-  for (const r of rods) writeRod(r);
+  for (const r of rods) { writeRod(r); if (jobs.late()) yield; }
   const frameGeo = new THREE.BufferGeometry();
   frameGeo.setAttribute('position', new THREE.BufferAttribute(fpos, 3).setUsage(THREE.DynamicDrawUsage));
   frameGeo.setAttribute('normal', new THREE.BufferAttribute(fnor, 3).setUsage(THREE.DynamicDrawUsage));
@@ -358,7 +369,7 @@ function breakableCorner(world, group, { G, C, y0, face, floorAt, shadows }) {
       for (let t = 0; t < 6; t++) bnor.set([qx, qy, qz], o + (j * 6 + t) * 3);
     });
   }
-  blinds.forEach((_, i) => writeBlind(i));
+  for (let i = 0; i < blinds.length; i++) { writeBlind(i); if (jobs.late()) yield; }
   const blindGeo = new THREE.BufferGeometry();
   blindGeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3).setUsage(THREE.DynamicDrawUsage));
   blindGeo.setAttribute('normal', new THREE.BufferAttribute(bnor, 3).setUsage(THREE.DynamicDrawUsage));

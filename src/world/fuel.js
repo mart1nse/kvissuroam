@@ -237,7 +237,7 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
     }
     s.group = group; s.state = 2; s.job = null;
     scene.add(group);
-    if (!s.solid) { s.solid = true; world.addSolids(solids); }
+    if (!s.solid) { s.solid = true; yield* world.addSolidsSteps(solids); }
   }
 
   function drop(s) {

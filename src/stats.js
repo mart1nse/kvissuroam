@@ -18,7 +18,7 @@ const params = new URLSearchParams(location.search);
 const on = CITY !== 'hameenlinna' && CITY !== 'helsinki' && CITY !== 'riga' && params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
 const EVERY = 300000;
 
-const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, dth: {}, frz: {}, frw: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, err: [] });
+const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, dth: {}, frz: {}, frw: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, chip: {}, err: [] });
 let b = fresh();
 
 // this browser's [slot, rank] for the different players count (worker/uniq.js): from a lasting random number, which
@@ -57,6 +57,7 @@ function source() {
   return clean(host) || 'direct';
 }
 
+let chip = '';                   // which kind of graphics chip a computer has (src/chips.js): old, office, newer, other, software; '' on a phone
 let first = null, sent = 0, loadMs = 0, loaded = false, drove = false, peak = 0, lapCp = -1, dev = '', wallAt = 0, perfAt = 0, driveAt = 0, frzN = 0, hitN = 0, onStage = false, lvl;
 const once = new Set();
 const errSeen = new Set();
@@ -101,7 +102,7 @@ function send(leaving = false, closing = false) {
   if (CITY !== 'tartu') out.city = CITY;      // ('tallinn'; 'parnu', counted since its launch on 9 Dec 2026; 'rapla' since 19 Dec)
   out.km = Math.round(out.km * 100) / 100;
   for (const k of ['menu', 'drive']) out[k] = Math.round(out[k] * 10) / 10;
-  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'hitT', 'runT', 'ad']) for (const [kk, v] of Object.entries(out[k])) out[k][kk] = Math.round(v * 10) / 10;
+  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'hitT', 'runT', 'ad', 'chip']) for (const [kk, v] of Object.entries(out[k])) out[k][kk] = Math.round(v * 10) / 10;
   for (const [kk, v] of Object.entries(out.runKm)) out.runKm[kk] = Math.round(v * 100) / 100;
   const body = JSON.stringify(out);
   sent = performance.now();
@@ -121,7 +122,7 @@ function send(leaving = false, closing = false) {
 // a bundle that did not get through goes out with the next one
 function putBack(o) {
   for (const k of ['menu', 'drive', 'km']) b[k] += o[k] || 0;
-  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'dth', 'frz', 'frw', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'wgt', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
+  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'dth', 'frz', 'frw', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'wgt', 'chip', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
   b.err.push(...(o.err || []));
   if (o.mp) b.mp = true;
 }
@@ -240,6 +241,7 @@ const crowd = (n) => bucket(n || 0, [1, 10, 30, 60], ['0', '1-9', '10-29', '30-5
 function hitch(h) {
   const d = dev || 'other';
   if (hitN++ >= 60) return;
+  stats.chip('h');
   const facts = {
     why: h.why, new: h.news, on: crowd(h.others),
     len: bucket(h.ms, [50, 100, 250], ['<50', '50-100', '100-250', '250+']),
@@ -254,7 +256,7 @@ export const stats = {
   // a short hitch while driving (src/hitches.js)
   hitch(h) { if (on) try { hitch(h); } catch { /* never in the way of the game */ } },
   // once, at the start: what kind of device this is
-  start({ isTouch, lite, software, death, gone = null }) {
+  start({ isTouch, lite, software, death, gone = null, kind = '', plain = false }) {
     if (!on) return;
     let ret = false, crash = '';
     try {
@@ -269,6 +271,8 @@ export const stats = {
     try { src = source(); } catch { /* never in the way */ }
     first = { ...device(isTouch), ret, crash, lite: !!lite, sw: !!software, src };
     dev = first.dev;
+    chip = dev !== 'desktop' ? '' : software ? 'software' : kind || 'other';
+    this.chip('n'); if (plain) this.chip('plain');
     // The graphics crash guard found that the last visit died on screen (src/quality.js): one line of
     // clues, so /stats can tell a phone out of memory from a page killed for something else (Martin
     // 2026-11-24). 'tab': the guard saw it but this tab did not (opened afresh after the death).
@@ -324,6 +328,12 @@ export const stats = {
       inc(b.wgt, `${k}|on`, Math.round(r.base * 10) / 10); inc(b.wgt, `${k}|off`, Math.round(r.off * 10) / 10); inc(b.wgt, `${k}|n`);
     }
   },
+  // The computers by the kind of graphics chip in them (`chip`, from 24 Dec 2026; Martin: "A lot of people have regular work laptops ...
+  // check the profile of such regular office laptops"), so /stats can say how the game runs on a 2013 ThinkPad's chip and on a newer Dell's: `n` visits,
+  // `plain` those with the lighter page, <a frame rate> and `l<level>` seconds driven, `h` short hitches, `z` freezes of 1 s and more, `w` and `wn` the start
+  // weighed on the card (src/startweigh.js: the sum of its ms a megapixel of the plainest frame, and how many), `sv` visits whose browser holds
+  // the pictures back to save the battery (src/saver.js). The kind alone, never the chip's name.
+  chip(k, v = 1) { if (on && chip) inc(b.chip, `${chip}|${k}`, v); },
   count(k, n = 1) { if (on) inc(b.misc, k, n); },
   // something that happens as one drives, for a freeze that comes within 3 s of it (`frw` above)
   mark(k) { if (on) marks.set(k, performance.now()); },
@@ -417,6 +427,7 @@ export const stats = {
     wallAt = wall; perfAt = now;
     if (s.felt && s.raw >= 1 && s.raw < 60 && drift < 500) {
       for (const [k, t] of [['frz1', 1], ['frz3', 3]]) if (s.raw >= t && !once.has(k)) { once.add(k); inc(b.trouble, k); }
+      this.chip('z');
       if (frzN < 8) { frzN++; try { freeze(s, s.raw * 1000); } catch { /* never in the way of the game */ } }
     }
     if (s.fz) {
@@ -447,7 +458,9 @@ export const stats = {
     fpsT += dt; fpsN++;
     if (fpsT >= 1) {
       const f = fpsN / fpsT;
-      inc(b.fps, f < 20 ? '<20' : f < 30 ? '20-30' : f < 45 ? '30-45' : f < 58 ? '45-60' : '60+', fpsT);
+      const step = f < 20 ? '<20' : f < 30 ? '20-30' : f < 45 ? '30-45' : f < 58 ? '45-60' : '60+';
+      inc(b.fps, step, fpsT);
+      if (chip) { this.chip(step, fpsT); this.chip(`l${s.gfx}`, fpsT); }
       fpsT = 0; fpsN = 0;
     }
   },

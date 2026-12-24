@@ -64,7 +64,7 @@ export function createRails(scene, world, { phone = false, shadows = true } = {}
     let cars = 0;                                                // (a train is four cars, one after another in the list)
     for (const [x, z, w, k] of d.w) { cell(x / 10, z / 10).wagons[k].push([x / 10, z / 10, w / 1000, k >= TRAIN ? cars++ >> 2 : 0]); solids.push({ x: x / 10, z: z / 10, yaw: -w / 1000, hx: LONG[k], hz: 1.55 }); }
     for (const [x, z, w] of d.b) { cell(x / 10, z / 10).bars.push([x / 10, z / 10, w / 1000]); solids.push({ x: x / 10, z: z / 10, yaw: -w / 1000, hx: 0.3, hz: 0.45 }); }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   function* load() {

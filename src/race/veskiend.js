@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { BOX } from './landmarks.js';
 import { streetKit, setHouseColours } from '../world/streetkit.js';
-import { drapeGeometry } from '../world/drape.js';
+import { drapeSteps } from '../world/drape.js';
 import { realTreeKit } from '../world/scenery.js';
 import { jobs } from '../jobs.js';
 import { rowsReady, boardFence } from '../world/tartu/rows.js';
@@ -195,7 +195,7 @@ export function createVeskiEnd(world, group, { shadows = true } = {}) {
       const pt = (u, v) => [c[0] + tx * u + rx * v, c[1] + tz * u + rz * v];
       for (let v = -hw + 0.3; v < hw - 0.75; v += 0.75) shapes.push([[pt(0, v), pt(0, v + 0.5), pt(-0.6, v + 0.25)]]);
     }
-    const g = drapeGeometry(world, shapes, 0.07, 1, 1.5);
+    const g = yield* drapeSteps(world, shapes, 0.07, 1, 1.5);
 
     yield* K.finishSteps();
     if (g) {
@@ -204,7 +204,7 @@ export function createVeskiEnd(world, group, { shadows = true } = {}) {
       group.add(m);
     }
     if (jobs.late()) yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

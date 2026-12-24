@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { streetKit } from '../world/streetkit.js';
 import { islandOuter, ISLAND_END } from './veskiend.js';
-import { drapeGeometry } from '../world/drape.js';
+import { drapeSteps } from '../world/drape.js';
 import { jobs } from '../jobs.js';
 import { crashHit } from '../cars/crash.js';
 import { laid, mapUV } from './kerblook.js';
@@ -135,7 +135,7 @@ export function createVeski(world, group, merged, { shadows = true } = {}) {
       const ar = frame(S.arrow);
       shapes.push([[ar(-0.06, -0.55), ar(0.06, -0.55), ar(0.06, 0.25), ar(-0.06, 0.25)]]);
       shapes.push([[ar(-0.24, 0.2), ar(0.24, 0.2), ar(0, 0.62)]]);
-      const g = drapeGeometry(world, shapes, 0.085, 1, 1.5);
+      const g = yield* drapeSteps(world, shapes, 0.085, 1, 1.5);
       if (g) {
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf6f3fa, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, side: THREE.DoubleSide }));
         m.receiveShadow = true;

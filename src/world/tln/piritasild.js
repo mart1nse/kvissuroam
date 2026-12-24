@@ -964,7 +964,7 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
     const t = T.mesh(tex);
     if (t) { group.add(t); site.meshes.push(t); }
     if (leafy.ok) { yield; const b = leafy.finish(); if (b) site.meshes.push(b); }
-    if (ctx.solids.length) world.addSolids(ctx.solids);
+    if (ctx.solids.length) yield* world.addSolidsSteps(ctx.solids);
     if (ctx.ledges.length) world.addLedges(ctx.ledges);
     for (const sl of ctx.slabs) world.addSlab(sl);
     if (ctx.bollards.length) {

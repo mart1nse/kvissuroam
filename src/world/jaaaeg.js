@@ -646,7 +646,7 @@ export function createJaaaeg(scene, world, { shadows = true } = {}) {
       group.add(w);
     }
     if (jobs.late()) yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

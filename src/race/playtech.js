@@ -428,7 +428,7 @@ export function createPlaytech(world, group, { shadows = true } = {}) {
     if (jobs.late()) yield;
     yield* K.finishSteps();
     for (const [g, m] of extra) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

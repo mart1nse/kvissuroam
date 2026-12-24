@@ -11,12 +11,12 @@
 //   THIN: the shared uniform (x where the fade begins, y where the line is gone), for a program of a place's own
 //     (src/world/tln/multiply.js's tyre marks and crack seals read it).
 import * as THREE from 'three';
+import { TOUCH } from '../touch.js';
 
 const q = new URLSearchParams(location.search);
-const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const given = (q.get('thinfade') || '').split(',').map(Number);
 export const THIN_ON = q.get('thinfade') !== '0';
-const [N0, F0] = given.length === 2 && given[1] > given[0] ? given : touch ? [20, 50] : [70, 150];
+const [N0, F0] = given.length === 2 && given[1] > given[0] ? given : TOUCH ? [20, 50] : [70, 150];
 // (one plain object shared by every program that reads it: a THREE.Vector2 in a material's uniforms would be copied)
 export const THIN = { value: THIN_ON ? new THREE.Vector2(N0, F0) : new THREE.Vector2(1e6, 2e6) };
 // the width in metres under which a flat painted strip counts as a thin line (flatPaint)

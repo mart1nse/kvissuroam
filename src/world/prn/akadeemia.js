@@ -328,7 +328,7 @@ function* blenderEndla(world, group, shadows) {
   const page = yield* bakedPage('endla');
   if (!page) return;
   yield* layEndla(page, group, pageMaterial(page, { shine: shadows }), { shadows, phone: !shadows });
-  world.addSolids(endlaSolids());
+  yield* world.addSolidsSteps(endlaSolids());
 }
 
 export function createAkadeemia(scene, world, { shadows = true } = {}) {

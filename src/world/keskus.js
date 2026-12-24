@@ -427,7 +427,7 @@ export function createKeskus(scene, world, { shadows = true } = {}) {
 
     const mesh = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
   const plants = [];
 

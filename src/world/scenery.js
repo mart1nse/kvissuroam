@@ -542,6 +542,15 @@ function spreadFrom(d, k, MAX, buckets, dist, cost, nc) {
   }
   return k;
 }
+// (what each cell costs to cross, and the open ground the ways start from: cells i0 to i1)
+function crossings(i0, i1, nc, area, trees, open, cost, dist, from) {
+  for (let i = i0; i < i1; i++) {
+    cost[i] = Math.min(255, Math.round(DEPTH_CELL * Math.sqrt(trees[i] / area) * DEPTH_Q));
+    const r = (i / nc) | 0, c = i - r * nc;
+    const edge = r === 0 || c === 0 || r === nc - 1 || c === nc - 1;
+    if (open[i] !== 0 || (edge && cost[i] === 0)) { dist[i] = 0; from.push(i); }
+  }
+}
 export function* treeDepths(world, sector, n) {
   const tier = new Uint8Array(n);
   if (!world.openGround || n < 50) return tier;
@@ -569,13 +578,7 @@ export function* treeDepths(world, sector, n) {
   const MAX = Math.ceil(TIER_AT[2] * DEPTH_Q), cost = new Uint8Array(N), dist = new Uint8Array(N).fill(255);
   const buckets = [];
   for (let d = 0; d <= MAX; d++) buckets.push([]);
-  for (let i = 0; i < N; i++) {
-    cost[i] = Math.min(255, Math.round(DEPTH_CELL * Math.sqrt(cnt[i] / AREA) * DEPTH_Q));
-    const r = (i / nc) | 0, c = i - r * nc;
-    const edge = r === 0 || c === 0 || r === nc - 1 || c === nc - 1;
-    if (open[i] !== 0 || (edge && cost[i] === 0)) { dist[i] = 0; buckets[0].push(i); }
-  }
-  if (jobs.late()) yield;
+  for (let i = 0; i < N; i += 8192) { crossings(i, Math.min(N, i + 8192), nc, AREA, cnt, open, cost, dist, buckets[0]); if (jobs.late()) yield; }
   // (2,000 cells at a time in a plain function: a wood's edge is one bucket of 20 thousand, a step of up to 27 ms, 22 Dec 2026)
   for (let d = 0; d <= MAX; d++) {
     const b = buckets[d];

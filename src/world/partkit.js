@@ -201,7 +201,7 @@ export function createPartCopies(scene, world, { units, url, name, phone = false
       kit.m.instanceMatrix.addUpdateRange(0, kit.n * 16); kit.inst.addUpdateRange(0, kit.n * 4);
       kit.m.instanceMatrix.needsUpdate = true; kit.inst.needsUpdate = true;
     }
-    if (solids.length) world.addSolids(solids.slice());
+    if (solids.length) yield* world.addSolidsSteps(solids.slice());
     filling = false; free = gap;
   }
   // how far the car may go before anything of a house comes into reach, wants its near form, its shadow or its solid steps: `gap` is

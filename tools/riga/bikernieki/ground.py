@@ -99,7 +99,7 @@ def mouths(Nn, h, st, x0, z0, P):
         u, v = (X - x) * c - (Z - z) * s, (X - x) * s + (Z - z) * c
         near = (np.abs(u) < 7.5) & (v > -6.5) & (v < 9)
         Nn[near] = ndimage.map_coordinates(h, [(Z[near] - z0) / st, (X[near] - x0) / st], order=1)
-        behind, before = near & (v <= -2) & (np.abs(u) < 6.5), near & (v > -2) & (np.abs(u) < 2.4)
+        behind, before = near & (v <= -1.5) & (np.abs(u) < 6.5), near & (v > -1.5) & (np.abs(u) < 2.4)
         Nn[behind] = np.maximum(Nn[behind], top - 0.02)
         Nn[before & (v < 5)] = floor
         print(f'tunnel mouth at {x:.0f}, {z:.0f}: its floor {top - floor:.2f} m under the shoulder')

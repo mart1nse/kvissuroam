@@ -9,6 +9,7 @@ export { createQuays } from '../world/hel/quays.js';
 export { createNewSky, skyPick, createSkyPill, createRealSky, hazeBySun, HAZE_MEAN } from '../sky/index.js';
 export { loadTrees, createNewTrees } from '../trees/index.js';
 export { createThunder } from '../world/hel/thunder.js';
+export { bindThunderAds } from '../world/hel/thunderads.js';
 export { createMetro } from '../world/hel/metro.js';
 export { createRails as createHelRails } from '../world/hel/rails.js';
 export { createStations as createHelStations } from '../world/hel/stations.js';

@@ -12,6 +12,9 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
 2. `lap.py [heights.npz]` writes `src/race/thunder.json` (the lap) and `src/world/hel/thunder-shape.json` (both edges at each station, with their heights).
 3. `boards.py` paints the boards, cloths and the big screen: `public/data/hel/bake/thunder-ads.jpg`, 1024 px. Then pack it:
    `basisu -ktx2 -mipmap -y_flip -q 255 -comp_level 2 public/data/hel/bake/thunder-ads.jpg -output_file public/data/hel/bake/thunder-ads.ktx2`.
+   Where the real circuit had a beer's name the boards are the Anderson's (Martin, 24 Dec 2026: "replace all the warsteiner logos with andersons logos. with
+   link to the page"): `andersons.mjs` (dev server) paints them with the game's own mark into `andersons.png`, which `boards.py` lays in. A short press on one opens
+   the taproom's page (`src/world/hel/thunderads.js`, as `ht`). Before the city opens: `ht` into `ADS` and `AD_KEY` of `worker/stats.js` and onto `public/ads.html`, or its taps go uncounted.
 4. `blender/things.py` models everything beside the track and writes `public/data/hel/bake/thunder.bin`; with names after it, only those, as `thunder-look`.
    `tools/bakelab.html?city=hel&file=thunder&ads=data/hel/bake/thunder-ads.jpg` shows one by itself.
    `blender/metro.py` does the same for the metro over the course (`public/data/hel/bake/metro.bin`): its tunnel's mouth, the viaduct, Kalasatama station, a train.

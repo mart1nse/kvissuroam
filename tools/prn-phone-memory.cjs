@@ -1,5 +1,5 @@
 // What a phone holds in Pärnu (?audru=1&city=parnu): at DRIVE on the Audru circuit, round its lap, round the rallycross,
-// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [q=rich=1] [json=out.json] [city=hml]
+// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [q=rich=1] [json=out.json] [city=hml|hel]
 //
 // Martin, 9 Dec 2026: "do some extensive perf, stutter and memory tests on the pärnu tracks and the city". Needs the dev
 // server (npx vite --port 5198). The page is the perf check's phone (Chromium dressed as an iPhone 13, sideways; light
@@ -24,8 +24,10 @@ const tracker = eval(`(${src.slice(src.indexOf('const tracker = ') + 16, src.ind
 const ROUTES = require('./freeze-routes.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 // (city=hml: Hämeenlinna's centre behind ?fin=1, its town route; 21 Dec 2026)
-const HML = process.argv.includes('city=hml');
-const TOWN = HML ? ['hmltown', 'hmlwide'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
+// (city=hel: Helsinki's centre and 18 km through the town, behind ?fin=1 too; 24 Dec 2026)
+const HML = process.argv.includes('city=hml'), HEL = process.argv.includes('city=hel');
+const PLACE = HEL ? 'Thunder' : HML ? 'Ahvenisto' : 'Audru';
+const TOWN = HEL ? ['helcentre', 'heltown'] : HML ? ['hmltown', 'hmlwide'] : ['prntown', 'prnsouth', 'prnold', 'prntammsaare', 'prnriia', 'prnpapiniidu', 'prnhaigla'];
 
 // hops along a line of [x, z]: every `every` metres, facing along it
 function hopsOf(R, every) {
@@ -46,7 +48,7 @@ function thin(R, every) {
 
 // (extra: more of the address, e.g. rich=1 for the Audru circuit's trial of the richer look, 14 Dec 2026)
 async function measure({ port = 5198, part = 'both', extra = '', log = console.log } = {}) {
-  const url = `http://localhost:${port}/?gfx=auto&${HML ? 'fin=1&city=hameenlinna' : 'audru=1&city=parnu'}${extra ? '&' + extra : ''}`;
+  const url = `http://localhost:${port}/?gfx=auto&${HEL ? 'fin=1&city=helsinki' : HML ? 'fin=1&city=hameenlinna' : 'audru=1&city=parnu'}${extra ? '&' + extra : ''}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const out = { when: new Date().toISOString(), errors: [], rows: [], read: {} };
   const row = (what, f, extra = '', key = '') => {
@@ -78,7 +80,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
   try {
     if (part !== 'town') {
       const { ctx, p, take, hop } = await fresh('tracks');
-      row(`menu (${HML ? 'Ahvenisto' : 'Audru'})`, await take());
+      row(`menu (${PLACE})`, await take());
       // the first 5 s after DRIVE, every 50 ms without collecting garbage (the iPhone 13 of 20 Nov reloaded 1-2 s after DRIVE)
       await p.evaluate(() => {
         __perfPeak(); window.__spike = 0;
@@ -88,7 +90,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       });
       await p.waitForTimeout(15000);
       out.driveSpike = await p.evaluate(() => __spike);
-      row(`DRIVE at the ${HML ? 'Ahvenisto' : 'Audru'} start`, await take(), `   (peak in the first 5 s ${out.driveSpike})`, 'drive');
+      row(`DRIVE at the ${PLACE} start`, await take(), `   (peak in the first 5 s ${out.driveSpike})`, 'drive');
       out.canvasesAtDrive = await p.evaluate(() => __perfCanvases());
       const lap = await p.evaluate(() => {
         const P = __game.race().track.P, o = [];
@@ -100,8 +102,8 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       });
       await p.evaluate(() => __perfPeak());
       let worst = await hop(lap);
-      row(`round the ${HML ? 'Ahvenisto' : 'Audru'} lap (${lap.length} hops)`, await take(), `   (most at a hop ${worst})`, 'lap');
-      if (!HML) {
+      row(`round the ${PLACE} lap (${lap.length} hops)`, await take(), `   (most at a hop ${worst})`, 'lap');
+      if (PLACE === 'Audru') {
       await p.evaluate(() => __perfPeak());
       const rx = hopsOf(ROUTES.prnrx.filter((_, i) => i % 6 === 0), 150);
       worst = await hop(rx);
@@ -124,7 +126,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       await p.waitForTimeout(15000);
       row('DRIVE (before the town)', await take());
       for (const name of TOWN) {
-        const hops = hopsOf(HML ? thin(ROUTES[name], 120) : ROUTES[name], 120);
+        const hops = hopsOf(PLACE !== 'Audru' ? thin(ROUTES[name], 120) : ROUTES[name], 120);
         await p.evaluate(() => __perfPeak());
         const worst = await hop(hops);
         row(`then ${name} (${hops.length} hops)`, await take(), `   (most at a hop ${worst})`);
@@ -133,7 +135,7 @@ async function measure({ port = 5198, part = 'both', extra = '', log = console.l
       // and what is still held 25 s after a jump back to the circuit
       await p.evaluate(async () => { const s = __game.race().track.P[0]; await __game.world.loadAround(s[0], s[1], 260); __game.place({ x: s[0], z: s[1], yaw: 0 }); });
       await p.waitForTimeout(25000);
-      row(`back at ${HML ? 'Ahvenisto' : 'Audru'} 25 s later`, await take());
+      row(`back at ${PLACE} 25 s later`, await take());
       out.canvasesTown = await p.evaluate(() => __perfCanvases());
       await ctx.close();
     }

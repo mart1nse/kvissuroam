@@ -30,6 +30,19 @@ export const DRIVES = [
   ['Parliament\'s columns stop it', -620, 9559.6, -668, 9572.9, { stop: 42 }],
   ['Kallio church stops it', 268, 8344, 268, 8300, { stop: 40 }],
   ['round the station\'s west end', -290, 9820, -290, 9640, { over: 1 }],
+  ['into the Olympic Stadium beside its tower', -1030, 8046, -985, 8024, { y: 10.14 }],
+  ['over the stadium\'s pitch', -952, 7930, -944, 7990, { y: 10.14 }],
+  ['the stadium\'s first row stops it', -940, 7960, -890, 7960, { stop: 40 }],
+  ['the wooden coaster\'s fence stops it', -98, 7829, -135, 7827, { stop: 25 }],
+  ['Oodi stops it', -440, 9440, -386, 9425, { stop: 45 }],
+  ['the chapel stops it', -527, 9880, -527, 9928, { stop: 42 }],
+  ['the Rock Church\'s wall stops it', -1110, 9470, -1110, 9514, { stop: 30 }],
+  ['the pools\' long hall stops it', 727, 10236, 727, 10270, { stop: 30 }],
+  ['Kiasma stops it', -520, 9690, -471, 9678, { stop: 40 }],
+  ['Finlandia Hall stops it', -560, 9200, -640, 9215, { stop: 60 }],
+  ['the National Museum\'s gable stops it', -700, 9275, -737, 9302, { stop: 30 }],
+  ['Stockmann stops it', -250, 10070, -195, 10066, { stop: 40 }],
+  ['the National Library\'s columns stop it', 306, 9853.5, 276, 9853.5, { stop: 14 }],
 ];
 const only = arg('only', '');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

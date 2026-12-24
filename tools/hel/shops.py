@@ -90,7 +90,25 @@ def main():
     env = dict(os.environ, CITY='helsinki')
     for tool, *a in (('signs.py', path), ('fuel.py',)):
         subprocess.run([sys.executable, os.path.join(HERE, '..', 'realism', tool), *a], env=env, check=True)
+    off_landmarks()
+
+
+def off_landmarks():
+    """No sign where a landmark of Blender's stands: it hung on the map's own house, whose place that took (`shops.py marks` after a new one: this alone)."""
+    from shapely.geometry import Point, Polygon
+    P = [Polygon(list(zip(c[::2], c[1::2]))).buffer(0.8) for p in json.load(open(os.path.join(HERE, '..', '..', 'src', 'world', 'hel', 'plan.json'))).values() for c in p.get('clear', [])]
+    path = os.path.join(HERE, '..', '..', 'public', 'data', 'hel', 'signs.json'); d = json.load(open(path)); gone = []
+    for k, v in d['sectors'].items():
+        keep = []
+        for i in range(0, len(v), d['stride']):
+            q = Point(v[i + 1], v[i + 3])
+            if any(p.contains(q) for p in P): gone.append(d['texts'][v[i + 7]])
+            else: keep += v[i:i + d['stride']]
+        d['sectors'][k] = keep
+    d['sectors'] = {k: v for k, v in d['sectors'].items() if v}
+    with open(path, 'w') as fh: json.dump(d, fh, ensure_ascii=False, separators=(',', ':'))
+    print(len(gone), 'signs off the landmarks:', gone)
 
 
 if __name__ == '__main__':
-    main()
+    off_landmarks() if sys.argv[1:] == ['marks'] else main()

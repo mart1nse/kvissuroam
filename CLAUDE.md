@@ -145,6 +145,19 @@ line and again before the PR. The sections under it say why and how; this is wha
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
+- The start on an older iPhone (the same day; Martin: "review the start as well, the chrome crashe issues on iPhone 13"). Of the 41 pages of that size that
+  died in Chrome in a week 27 went in their first minute, most on the lowest level, which has nothing left to give up. In that engine, with 8 others
+  near, the browser held 1,930 MB 10 s after DRIVE, 1,290 since. For every city:
+  - A phone's parked cars come as files (`public/data/parked/<kind>.bin`, 30 to 60 KB each packed; `src/world/parkedfar.js`; `?parkedfiles=0`) and stand there at
+    once: each kind was built whole in the car worker, some 100 MB for a second, to be thinned to 3,200 triangles. After a change to a parked car's model
+    `node tools/bake/parked-lods.mjs` (dev server; light-lint says so). A whole one is built only for a car within 26 m, on an older iPhone from 20 s after
+    the road opens and under 40 km/h.
+  - `smallPhone` in `src/main.js` (an older iPhone or a phone of under 6 GB, no tablet; `?smallphone=1`, `0`): the trees' pictures and the far ground's photo
+    are half as fine there. A painted canvas of a sign, a board or a hologram is sized by `paintScale()` like a wall; a `shadowBlur` is in the canvas's own pixels.
+  - Other players' cars are drawn whole there from 12 s after the road opens, two kinds within 60 m in the first minute, then as on every phone (`wholeCars`).
+  - A page that finds its last one dead within 75 s, or its graphics taken from it that early, starts lighter by a step, two at most, until it has been driven
+    for 5 minutes (`src/early.js`; `?early=1`, `2`; `node tools/early-test.mjs`). What an iPhone's page was at a second before it died is on /stats (`dth`, in the
+    card "Pages that died on screen"): read that before guessing.
 - Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
   of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
   light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`

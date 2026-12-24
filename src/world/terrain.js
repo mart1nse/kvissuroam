@@ -1603,7 +1603,21 @@ export function createTerrain(world, renderer, opts) {
   const small = meta.ortho?.small === 1 && !(typeof location !== 'undefined' && /[?&]farsmall=0/.test(location.search));
   const dressFar = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
   const bigOverview = () => dressFar(loader.load(`${FAR_BASE}overview.jpg`));
-  const jpgOverview = () => (small ? dressFar(loader.load(`${FAR_BASE}../overview-s.jpg`, undefined, undefined, () => { overview = setFar(bigOverview()); })) : bigOverview());
+  const smallUrl = `${FAR_BASE}../overview-s.jpg`;
+  const smallOverview = () => dressFar(loader.load(smallUrl, undefined, undefined, () => { overview = setFar(bigOverview()); }));
+  // (`farHalf`, an older iPhone: half that each way, 1.4 MB of its card for 5.6. Its haze ends at half of everybody's distance, some 160 m
+  // in the towns, so what lies past its sharp ground is seen from high up alone; 24 Dec 2026)
+  const halfOverview = () => {
+    const tex = dressFar(new THREE.Texture()), plain = () => { overview = setFar(smallOverview()); };
+    bitmapsFlip().then((ok) => (ok ? fetch(smallUrl).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((blob) => createImageBitmap(blob).then((all) => {
+        const w = all.width >> 1, h = all.height >> 1;
+        all.close?.();
+        return createImageBitmap(blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium', imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      })).then((bmp) => { tex.image = bmp; tex.flipY = false; tex.needsUpdate = true; cardOnlyPhoto(tex); }) : Promise.reject(new Error('no bitmaps')))).catch(plain);
+    return tex;
+  };
+  const jpgOverview = () => (!small ? bigOverview() : opts.farHalf ? halfOverview() : smallOverview());
   let overview = packedOverview && !small ? new THREE.Texture() : jpgOverview();
   // another picture of the far ground in the place of the one there is, on everything that wears it
   function setFar(tex) {

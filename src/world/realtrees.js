@@ -14,6 +14,12 @@ export { DISSOLVE_OUT } from './treefade.js';
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
 const BARK = 544, DARK = 800;      // bark columns start clear of the leaf cells, so no bark creeps onto a card's edge
 const LOD = 150;                    // m: cards nearer than this, the flat picture beyond
+// How finely a species' two pictures are made: 1, or a half on an older iPhone and other phones short of memory (`px` of
+// createRealTrees; 24 Dec 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13"). The six species' leaves
+// and flat trees were 28 MB on such a phone's card, the most of any pictures there; 7 at half. A card of leaves is some 3 m wide:
+// 10 m off that is 60 to 150 of its screen's pixels, a cell of 128 here. The same strokes on a smaller canvas, so what it shows
+// is the full picture's own first smaller copy, which is what the phone read at nearly every distance.
+let PX = 1;
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -399,11 +405,13 @@ function darkBark(g, x0, w, h) {
 
 // draw(g) paints the cells and bark columns; fill is the leaf colour the clear pixels are given.
 function makeAtlas(draw, fill) {
-  const cv = document.createElement('canvas');
-  cv.width = AW; cv.height = AH;
+  const cv = document.createElement('canvas'), w = AW * PX, h = AH * PX;
+  cv.width = w; cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true });
+  g.scale(PX, PX);
   draw(g);
-  const img = g.getImageData(0, 0, AW, AH), d = img.data;
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  cv.width = 0;                                                      // (read: its pixels need not wait for the page's clearing up)
   // Clear pixels come back black, and the smaller mip levels would mix that black into the leaf
   // edges. Give them leaf colour instead and keep only the outline in alpha.
   const [fr, fg, fb] = fill;
@@ -412,7 +420,7 @@ function makeAtlas(draw, fill) {
     if (a === 0) { d[i] = fr; d[i + 1] = fg; d[i + 2] = fb; }
     else if (a < 255) { const k = a / 255; d[i] = d[i] * k + fr * (1 - k); d[i + 1] = d[i + 1] * k + fg * (1 - k); d[i + 2] = d[i + 2] * k + fb * (1 - k); }
   }
-  const tex = new THREE.DataTexture(new Uint8Array(d.buffer), AW, AH, THREE.RGBAFormat);
+  const tex = new THREE.DataTexture(new Uint8Array(d.buffer), w, h, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -1097,9 +1105,19 @@ function flatGeometry(halfW) {
   return geo;
 }
 
+// The depth such a picture was drawn with, let go once it is drawn: three.js keeps it as long as the picture, 1.5 MB of the
+// card a species on every device (24 Dec 2026). (A buffer of the target that is bound comes off it as it is deleted.)
+function depthGone(renderer, rt) {
+  const of = renderer.properties.get(rt);
+  if (!of.__webglDepthbuffer || Array.isArray(of.__webglDepthbuffer)) return;
+  renderer.setRenderTarget(rt);
+  renderer.getContext().deleteRenderbuffer(of.__webglDepthbuffer);
+  of.__webglDepthbuffer = undefined;
+}
+
 // Photograph the close tree, unlit, from the side and from above: the picture the flat tree wears.
 function snapshot(renderer, geo, map, halfW, fill) {
-  const W = 768, Hh = 512;
+  const S = 512 * PX, Q = S / 2, W = S + Q, Hh = S;
   const rt = new THREE.WebGLRenderTarget(W, Hh, { depthBuffer: true });      // (no multisampling: its buffers would stay allocated for every species)
   rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
   rt.texture.generateMipmaps = true;
@@ -1123,15 +1141,16 @@ function snapshot(renderer, geo, map, halfW, fill) {
   clearFill(renderer, new THREE.Color(fill[0] / 255, fill[1] / 255, fill[2] / 255).convertSRGBToLinear());
   const cam = new THREE.OrthographicCamera(-halfW, halfW, 1.04, 0, 0.1, 10);
   cam.position.set(0, 0, 5); cam.updateMatrixWorld();
-  rt.viewport.set(0, 0, 512, 512); rt.scissor.set(0, 0, 512, 512); rt.scissorTest = true;
+  rt.viewport.set(0, 0, S, S); rt.scissor.set(0, 0, S, S); rt.scissorTest = true;
   renderer.setRenderTarget(rt);
   renderer.render(scene, cam);
   const top = new THREE.OrthographicCamera(-halfW, halfW, halfW, -halfW, 0.1, 10);
   top.position.set(0, 5, 0); top.up.set(0, 0, -1); top.lookAt(0, 0, 0); top.updateMatrixWorld();
-  rt.viewport.set(512, 0, 256, 256); rt.scissor.set(512, 0, 256, 256);
+  rt.viewport.set(S, 0, Q, Q); rt.scissor.set(S, 0, Q, Q);
   renderer.setRenderTarget(rt);
   renderer.render(scene, top);
   rt.viewport.set(0, 0, W, Hh); rt.scissorTest = false;
+  depthGone(renderer, rt);
   renderer.setRenderTarget(keep.target);
   renderer.setClearColor(keep.color, keep.alpha);
   renderer.autoClear = keep.auto;
@@ -1215,8 +1234,9 @@ const SPECIES = {
 // Returns species { n: { near, nearMat, far, farMat } } keyed by the species numbers of scenery.js,
 // update(time) to move the wind, setLod(m) to move the distance where the flat picture takes over, and
 // bush() for a hand-placed bush.
-// only: a list of species to build (the lab page); cards false leaves out the close trees.
-export function createRealTrees(renderer, { cards = true, lod = LOD, only = null, imp = false } = {}) {
+// only: a list of species to build (the lab page); cards false leaves out the close trees; px: see PX.
+export function createRealTrees(renderer, { cards = true, lod = LOD, only = null, imp = false, px = 1 } = {}) {
+  PX = px;
   const uniforms = { uTime: { value: 0 }, uLod: { value: lod } };
   const species = {}, atlases = {}, pictures = {}, young = {};
   let impGeo = null;

@@ -15,6 +15,7 @@ import { leafyPlants, addHouseColours } from './streetkit.js';
 import { still } from '../still.js';
 import { posterPlane } from './adverts.js';
 import { jobs } from '../jobs.js';
+import { paintScale } from './paintscale.js';
 
 const CENTRE = [1840, 3080];
 const COL = {
@@ -175,9 +176,10 @@ function plinth(P, len, gy, { kiosks = false } = {}) {
 }
 
 // white (or coloured) letters on a clear ground, for signs that stand free on a roof or a canopy edge
+// (some twenty of them: 11 MB of canvases and 19 of the card on an older iPhone until 24 Dec 2026, a fifth of that at its paintScale)
 function letters(word, w, h, colour = '#ffffff', font = '700') {
   const c = document.createElement('canvas');
-  c.width = 1024; c.height = Math.round(1024 * h / w);
+  c.width = Math.round(1024 * paintScale()); c.height = Math.max(8, Math.round(c.width * h / w));
   const g = c.getContext('2d');
   g.fillStyle = colour; g.textAlign = 'center'; g.textBaseline = 'middle';
   let size = c.height * 0.86;

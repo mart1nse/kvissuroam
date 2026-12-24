@@ -18,7 +18,7 @@ const params = new URLSearchParams(location.search);
 const on = CITY !== 'hameenlinna' && CITY !== 'helsinki' && params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
 const EVERY = 300000;
 
-const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, frw: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, err: [] });
+const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, dth: {}, frz: {}, frw: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, err: [] });
 let b = fresh();
 
 // this browser's [slot, rank] for the different players count (worker/uniq.js): from a lasting random number, which
@@ -78,7 +78,7 @@ function device(isTouch) {
 }
 
 const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
-  && ['laps', 'smash', 'misc', 'death', 'frz', 'frw', 'stage', 'ad', 'tl', 'wgt'].every((k) => !Object.keys(o[k]).length)
+  && ['laps', 'smash', 'misc', 'death', 'dth', 'frz', 'frw', 'stage', 'ad', 'tl', 'wgt'].every((k) => !Object.keys(o[k]).length)
   && !(loadMs && !once.has('load')) && !(loaded && !once.has('loaded')) && !(drove && !once.has('drove'));
 
 function send(leaving = false, closing = false) {
@@ -121,7 +121,7 @@ function send(leaving = false, closing = false) {
 // a bundle that did not get through goes out with the next one
 function putBack(o) {
   for (const k of ['menu', 'drive', 'km']) b[k] += o[k] || 0;
-  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'frw', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'wgt', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
+  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'dth', 'frz', 'frw', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'wgt', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
   b.err.push(...(o.err || []));
   if (o.mp) b.mp = true;
 }
@@ -254,7 +254,7 @@ export const stats = {
   // a short hitch while driving (src/hitches.js)
   hitch(h) { if (on) try { hitch(h); } catch { /* never in the way of the game */ } },
   // once, at the start: what kind of device this is
-  start({ isTouch, lite, software, death }) {
+  start({ isTouch, lite, software, death, gone = null }) {
     if (!on) return;
     let ret = false, crash = '';
     try {
@@ -281,6 +281,17 @@ export const stats = {
       // from Chrome: Martin, 19 Dec 2026, src/iphone.js)
       const ios = first.os === 'iOS' ? ['s' + SCREEN, IOS_BROWSER] : [];
       inc(b.death, [first.dev, first.os, `m${dm}`, `L${death.level + 1}`, `c${death.cap + 1}`, crash || 'tab', `t${t}`, `h${h}`, `x${x}`, ...ios].join('|'));
+    }
+    // An iPhone's or iPad's page that died on screen, or whose graphics were taken away there (src/gfxloss.js), in its own words of a second
+    // before (24 Dec 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13"; src/main.js deathClue): the screen, the browser,
+    // the system, the lighter start's step (src/early.js), where it was (or how many seconds after DRIVE), how many others were online and
+    // how many of their kinds of car drawn whole, and what it was building
+    const last = first.os === 'iOS' ? gone && !gone.away ? { ...gone.clue, gl: true } : death?.clue : null;
+    if (last) {
+      const at = typeof last.at === 'number' ? ['0-5', '5-10', '10-20', '20-40', '40-90', '90+'][[5, 10, 20, 40, 90, Infinity].findIndex((x) => last.at < x)] : last.at || '?';
+      const v = (/Version\/(\d+)/.exec(navigator.userAgent) || / OS (\d+)_/.exec(navigator.userAgent) || [0, '?'])[1];
+      const o = last.o == null ? '?' : last.o < 1 ? '0' : last.o < 5 ? '1-4' : last.o < 15 ? '5-14' : '15+';
+      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}`, last.gl ? 'card' : 'page', at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
     }
     this.phase('load');
     addEventListener('error', (e) => this.error(`${e.message || 'error'}${e.filename ? ` @ ${e.filename}:${e.lineno}` : ''}`));

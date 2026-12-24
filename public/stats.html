@@ -1104,7 +1104,7 @@
   // one row per kind of death, to tell a phone out of memory from a page killed for something else
   function deaths(t) {
     var o = t.death || {}, keys = Object.keys(o);
-    if (!keys.length) return '';
+    if (!keys.length && !Object.keys(t.dth || {}).length) return '';
     var where = { load: 'loading', menu: 'garage', drive: 'driving', tab: 'unknown (new tab)' };
     keys.sort(function (a, b) { return o[b] - o[a]; });
     var body = '<table class="trouble"><thead><tr><th>Device</th><th>Memory</th><th>Level, then cap</th><th>Where</th><th>On screen</th><th>Script memory</th><th>Pictures</th><th>Screen, browser (iPhone)</th><th class="n">Times</th></tr></thead><tbody>' +
@@ -1116,6 +1116,14 @@
     var tot = 0, os = {};
     keys.forEach(function (k) { tot += o[k]; var p = k.split('|'); os[p[1]] = (os[p[1]] || 0) + o[k]; });
     var line = fmt(tot) + ' · ' + Object.keys(os).sort(function (a, b) { return os[b] - os[a]; }).map(function (k) { return esc(k) + ' ' + fmt(os[k] / tot * 100) + '%'; }).join(', ');
+    // (an iPhone's or iPad's page in its own words of a second before, from 24 Dec 2026: src/main.js deathClue, src/stats.js `dth`)
+    var d = t.dth || {}, last = Object.keys(d).sort(function (a, b) { return d[b] - d[a]; }).slice(0, 60);
+    if (last.length) body += '<table class="trouble"><thead><tr><th>iPhone or iPad</th><th>What went</th><th>Where, or how long after DRIVE</th><th>Others online</th><th>Their kinds of car drawn whole</th><th>Being built</th><th>Lighter start</th><th class="n">Times</th></tr></thead><tbody>' +
+      last.map(function (k) {
+        var p = k.split('|');
+        return '<tr><td>' + esc(p[0] + ', ' + p[1] + ', iOS ' + p[2].slice(1)) + '</td><td>' + (p[4] === 'card' ? 'the graphics' : 'the page') + '</td><td>' + esc({ load: 'loading', garage: 'garage', bar: "DRIVE's loading bar" }[p[5]] || p[5] + ' s') +
+          '</td><td>' + esc(p[6].slice(1)) + '</td><td>' + esc(p[7].slice(1)) + '</td><td>' + esc(p[8]) + '</td><td>' + esc(p[3] === 'e0' ? 'no' : 'step ' + p[3].slice(1)) + '</td><td class="n"><b>' + fmt(d[k]) + '</b></td></tr>';
+      }).join('') + '</tbody></table>';
     return fold('deaths', 'Pages that died on screen', line, 'Found at the next start by the graphics guard, which then keeps that device at a lower level. Memory: what the browser reports (Chrome only, 8 GB at most). Script memory: how much the game\'s scripts held at the last check before the death (Chrome only, rough). Pictures: how many the game held on the graphics card. Screen: an iPhone\'s or iPad\'s size in points, which tells the older iPhones (844x390 and smaller) from the newer (852x393 and up), and its browser, from 19 Dec 2026. Counted from 24 Nov 2026.', body);
   }
 

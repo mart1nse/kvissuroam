@@ -26,6 +26,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { bodyPicture } from './bake/car-ktx2.mjs';
+import { stale as staleParked } from './bake/parked-lods.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = path.join(ROOT, 'tools', 'light-lint-baseline.json');
@@ -172,6 +173,10 @@ for (const f of walk(PUB, (x) => x.endsWith('.glb'))) {
   // counted in tenths of a megapixel, so the baseline's figure is the model's own total
   add('model-pictures', r, Math.round(mp * 10));
 }
+
+// the parked cars' far forms for phones, a file a kind (24 Dec 2026), made from the model as its source has it now, or a car is another one from
+// afar than close up
+for (const k of staleParked()) hard.push(`  public/data/parked/${k}.bin: missing, or that car's model changed since it was made. Run node tools/bake/parked-lods.mjs ${k} (dev server, some seconds) and commit it with tools/bake/parked-lods.json.`);
 
 // every track the perf check drives has its two budget lines (12 Dec: without them the check stops after 1.5 h of driving);
 // one driven as a phone alone (its entry ends in 'phone') has the phone's

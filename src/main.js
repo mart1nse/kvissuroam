@@ -1,7 +1,8 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
 import { createRichFlip, herePose } from './richflip.js';
-import { NEW_IPHONE, IPHONE } from './iphone.js';
+import { NEW_IPHONE, IPHONE, IOS } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
+import { EARLY, watchEarly } from './early.js';
 import './race/forget.js';   // (before the lap lists are read: a car gone live starts clean in this browser)
 import { carKtx2 } from './cars/models/glbbody.js';
 import { PLANTED } from './world/plantings.js';
@@ -247,6 +248,11 @@ const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in win
 // too much, at a limit nobody is told (what is done for them: the lap hold further down, tightRest, and the lines below)
 const tightPhone = isTouch && (/iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
   || (navigator.deviceMemory > 0 && navigator.deviceMemory < 6));
+// An older iPhone, or another phone of under 6 GB, no tablet: what need not be held at its small screen's size is not (24 Dec
+// 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13": 40 of a week's 86 iPhone pages that died on
+// screen were an iPhone 13's size in Chrome, most of them in their first minute and on the lowest level, which has nothing
+// left to give up). ?smallphone=0 as other phones, 1 on any touch screen.
+const smallPhone = isTouch && !/[?&]smallphone=0/.test(location.search) && (/[?&]smallphone=1/.test(location.search) || (tightPhone && !NEW_IPHONE && Math.min(screen.width, screen.height) < 700));
 if (/[?&]vp=/.test(location.search)) import('./vpcheck.js').then((m) => m.vpCheck());   // rulers to see what a phone cuts off
 document.body.classList.toggle('touch', isTouch);
 const params = new URLSearchParams(location.search);
@@ -264,9 +270,10 @@ const quality = isTouch
 // copies of photos), by how much is not known, so the room is given everywhere.
 // (?tiler=380: the sharp ground's reach in metres, for comparing; ?paint=0.6)
 if (params.has('tiler')) quality.tileRadius = +params.get('tiler') || quality.tileRadius;
-else if (tightPhone) quality.tileRadius = 300;
+else if (tightPhone) quality.tileRadius = EARLY ? 200 : 300;            // (EARLY: the last page died in its first minute, src/early.js)
 // realistic trees; ?trees=old brings back the simple shapes
 quality.realTrees = params.get('trees') !== 'old';
+quality.treePics = +params.get('treepics') || (smallPhone ? 0.5 : 1);      // (each way: PX in src/world/realtrees.js)
 if (params.get('donut') === '1') { setDonutHelp(true); console.info('donut helper on (?donut=1)'); }
 if (params.get('turnin') === 'normal') { setTurnIn('normal'); console.info('old fixed steering into a slide (?turnin=normal)'); }
 if (params.get('inward') === '0') { setInward(false); console.info('held steering stops at the grip limit (?inward=0)'); }
@@ -786,7 +793,22 @@ function cardWhat(progs0, tex0) {
 const lag = createLag(renderer.getContext());   // how far the picture is behind the game (see createLag)
 // short hitches while driving and what each was (src/hitches.js), for the options window and /stats
 const hitches = createHitches({ report: (h) => stats.hitch(h) });
-let driveT = 0;
+let driveT = 0, openT = 0;                 // (DRIVE pressed; its loading bar gone and the road open)
+// Other players' cars drawn whole on an older iPhone (src/net/multiplayer.js LEAN_KINDS): none while the garage's still picture lies over the road
+// nor in a drive's first seconds, when the map, the ground and the pictures all come at once; two kinds, near, in its first minute; then
+// as on every phone. After a page that died that early (src/early.js) one kind, or none. The rest are their stand-ins, as past 120 m.
+const NO_KINDS = [0, 0], ONE_KIND = [1, 40], TWO_KINDS = [2, 60];
+function wholeCars() {
+  if (!(smallPhone || EARLY) || watch?.active) return null;
+  const s = mode !== 'drive' || driveBarUp ? 0 : (performance.now() - Math.max(driveT, openT)) / 1000;
+  return s < (EARLY ? 25 : 12) || EARLY > 1 ? NO_KINDS : EARLY ? ONE_KIND : s < 60 ? TWO_KINDS : null;
+}
+// What an iPhone's page was at, kept by the crash guard's mark every second of its first two minutes and told to the statistics by the next
+// page if this one dies (src/stats.js): where, how many others are online and drawn whole, what is being built, the lighter start's step.
+function deathClue() {
+  return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
+    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY };
+}
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
 // tried in Rapla; ?haze=0 the one haze of everywhere else). Rapla's kart track lies in a clearing of the woods: the
@@ -1469,7 +1491,7 @@ if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) =
 createRichFlip({ pose: () => (mode === 'drive' ? { x: car.x, z: car.z, yaw: car.yaw } : null), line: () => tuneUi?.text(), shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen });
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more
 // than its end: a square is loaded when its nearest corner is that near, and its things stand up out of it)
-const loadR = () => Math.min(quality.loadRadius, hazeEnd + 80);
+const loadR = () => Math.min(quality.loadRadius, hazeEnd + 80, EARLY > 1 ? 250 : Infinity);
 // and how far off a square may lie before it goes: 500 m more, for whoever turns round or drives a lap. A car in the air does neither: on
 // a phone short of memory what it flies away from goes 150 m past the loaded circle (Martin, 24 Dec 2026, an iPhone 13 gone in the air
 // or on landing from an ERM jump: half of all shapes it held on a flight over the city stood more than 500 m behind). `?flykeep=500`
@@ -1477,7 +1499,7 @@ const FLY_KEEP = tightPhone ? +(params.get('flykeep') || 150) : 500;
 const keepR = () => loadR() + (flying(car) ? FLY_KEEP : 500);
 // (calm: nobody is watching the road, in the garage or under GETTING READY; phones take the rung with shadows there)
 const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), shadows: (r) => warmer.shadows(r), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
-  locked: lockedLow, software: gpu.software, phone: isTouch,
+  locked: lockedLow, software: gpu.software, phone: isTouch, clue: IOS ? deathClue : null, gone: IOS ? gfxLoss.gone : null,
   headless: navigator.webdriver && params.get('gfx') !== 'auto',   // automated test runs keep the full settings, so their pictures stay comparable
 });
 // Effects follow the graphics level too: once auto has had to go below full sharpness the tyre and
@@ -1551,11 +1573,13 @@ const lite = isTouch || !!liteWhy;
 // not seen, and painting a house front and sending it to the graphics card were among the longest single
 // steps on an old computer (0.1 s and more each, Martin's 2019 MacBook Air, 21 Nov 2026).
 if (params.has('paint')) setPaintScale(+params.get('paint') || 1);
+else if (EARLY) setPaintScale(Math.min(screen.width, screen.height) < 700 ? 0.3 : 0.4);
 else if (xlow || (tightPhone && Math.min(screen.width, screen.height) < 700)) setPaintScale(0.45);   // (a tight phone, not a tablet's big screen: see quality.tileRadius above)
 else if (lite) setPaintScale(0.6);
 if (liteWhy) console.info('Light mode (small pictures, still menu, simpler parked cars):', liteWhy);
 // anonymous game stats (src/stats.js): only on www.linnaring.com
-stats.start({ isTouch, lite, software: gpu.software, death: gfx.death });
+stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null });
+watchEarly(() => mode === 'drive');
 // Graphics lost in the background (Android, another app and back): the page loads again, the car where it
 // was (src/gfxloss.js). Nothing of it runs in a frame.
 gfxLoss.watch(canvas, {
@@ -1563,6 +1587,7 @@ gfxLoss.watch(canvas, {
   lost: (k) => { if (k === 'webgl' && document.visibilityState === 'visible' && RICH_TOWN) markPlain('graphics lost'); stats.trouble(k === 'webgl' ? 'glLost' : 'canvasLost'); },
   state: () => (mode === 'loading' || !car ? null
     : { drive: mode === 'drive', pose: car.inWater || wetAt ? null : { x: car.x, z: car.z, yaw: car.yaw, y: car.y } }),
+  clue: () => ({ ...deathClue(), level: gfx.level, tex: renderer.info.memory.textures }),
 });
 const resume = gfxLoss.resume;   // { drive, pose } when this page was loaded again for that
 if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were away: back in a moment…';
@@ -2474,6 +2499,7 @@ async function boot() {
   quality.coarseStep = coarseStep();
   if (tightPhone || params.has('tilepad')) quality.tilePad = +params.get('tilepad') || 120;   // (see tightRest)
   quality.packedOverview = !shrinker;               // (the far ground's overview packed on a computer; a phone shrinks its JPG)
+  quality.farHalf = smallPhone && !!HAZE;
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
   barTo(70, 80, 4);
@@ -2551,7 +2577,7 @@ async function boot() {
   janese = hand(createJanese)(scene, world, { shadows: !isTouch, view: isTouch ? 240 : 520 });
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   karkna = hand(createKarkna)(scene, world, { shadows: !isTouch, view: isTouch ? 200 : 300 });    // the two boys by the Kärkna flats
-  parked = createParked(scene, world, { shadows: !isTouch, touch: lite });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
+  parked = createParked(scene, world, { shadows: !isTouch, touch: lite, plain: EARLY > 0, calm: smallPhone ? 11 : 0 });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
   if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null, keep: () => !!piritaHold() });   // (by the Pirita-Kose lap as they were; what a lap brings stays while lapping)
   pootsmani = hand(createPootsmani)(scene, world, { shadows: !isTouch });
   pootsmani12 = hand(createPootsmani12)(scene, world, { shadows: !isTouch });
@@ -3053,6 +3079,7 @@ async function boot() {
     low: () => isTouch || !!xlow || lowRung(),
     // phones build other players' cars only near, and only a few kinds (memory)
     lean: () => isTouch,
+    wholeKinds: wholeCars,
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
@@ -4128,7 +4155,7 @@ function startDriving(forced) {
   if (drag?.held) goDrag();
   // (the car waits on the start's spot behind the menu: if somebody is standing there now, a free spot near it)
   if (!atRaadi() && Math.hypot(car.x - startPose.x, car.z - startPose.z) < 1) { const f = freeStart(); if (f !== startPose) place(f); lane?.begin(f.x, f.z); }
-  parked.hold(8);                                   // phones: no parked car models built while the drive starts
+  parked.hold(smallPhone ? 20 : 8);                 // phones: no whole parked cars built while the drive starts (their plain forms stand there: parkedfar.js)
   // (work left for this DRIVE: the garage stays up with DRIVE as its loading bar until the road is ready, driveBar)
   const held = driveBusy();
   if (held) {
@@ -4233,8 +4260,9 @@ function driveHold() {
   }
 }
 function driveOpen() {
-  driveBarUp = false;
+  driveBarUp = false; openT = performance.now();
   if (PARK_NOW) parked?.release?.(false);
+  if (smallPhone) parked?.hold(20);                 // (from the open road on, not from the press)
   const dv = $('#drive'), fill = $('#drivefill');
   fill?.getAnimations?.().forEach((a) => a.cancel());
   if (fill) fill.style.transform = 'scaleX(1)';

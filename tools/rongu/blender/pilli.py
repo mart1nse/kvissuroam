@@ -137,7 +137,6 @@ def gate(k, f, c, seed, y0=0.35, sp=3.45, half=1.55, d=0.0, kind='glass', key=Tr
     h = sp - y0; F = 0xf0efee
     if kind == 'planks':
         lights(k, f, c, y0, half, sp, rise, g, (-1, -0.5, 0, 0.5, 1), [y0, y0 + h * 0.36, y0 + h * 0.74], shade(F, 0.95), (seed, c), bar=0.05, solid=2, skin=0xe3e1df)
-        if False: pass
     elif kind == 'boards':
         f.rect(k, 'wall', c - half, c + half, y0, sp, g, 0xe6e4e2); X = [-half * math.cos(math.pi * i / 8) for i in range(9)]
         for a, b in zip(X, X[1:]): f.quad(k, 'wall', [(c + a, g, sp), (c + b, g, sp), (c + b, g, A(b)), (c + a, g, A(a))], 0xe6e4e2)
@@ -229,7 +228,7 @@ def wing(at, line, joints, things, free, seed, pipes, foot, floor, base):
         roof(k, [(*F[z], yf), (*B[z], yb), (*tipR, RIDGE)], TILE, TILEOLD, (seed, 'h'), 0.36, 1.6, waves=0.3)
         for a, y in ((F[z], yf), (B[z], yb)): tube(k, [(*tipR, RIDGE + 0.02), (*a, y + 0.03)], 0.095, shade(TILE, 0.95), 6)
         quad(k, 'wall', [(*F[z], yf - 0.12), (*B[z], yb - 0.12), (*B[z], yb), (*F[z], yf)], 0xa58d72, tuple(-x * w for x in end) + (0,))
-        quad(k, 'wall', [(*F[z], yf - 0.1), (*B[z], yb - 0.1), (*off(z, -BIN), up(0 if free == 0 else fr[0].len) if False else 5.2), (*V[z], 7.15)], 0x9a8468, (0, 0, -1))
+        quad(k, 'wall', [(*F[z], yf - 0.1), (*B[z], yb - 0.1), (*off(z, -BIN), 5.2), (*V[z], 7.15)], 0x9a8468, (0, 0, -1))
         for s in pipes:
             i = max(j for j in range(n - 1) if joints[j] <= s); f = fr[i]; c = (s - joints[i]) * f.len / (joints[i + 1] - joints[i]); a = f.at(c, 0.55, 0); b = f.at(c, 0.09, 0); spout(k, a[0], a[1], yf - 0.02, min(foot[i], foot[i + 1]), ZINC, (b[0], b[1]), N[i], 0.055)
         return V, N, off, fr

@@ -14,6 +14,7 @@ import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
 import { ringIndex } from './ringindex.js';
 import { copies } from './packcopies.js';
+import { nearby } from '../still.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -1412,7 +1413,8 @@ function waterTiles(P, I, level, TILE = 320, o = 0) {
 }
 
 export function createWater(world, { clear = false, shore = false } = {}) {
-  const group = new THREE.Group();
+  const group = nearby(new THREE.Group(), true);      // (a city's water is 600 pieces and more, all but a few behind the haze)
+  group.name = 'water';
   const normalMap = clear ? swirlTexture() : ripplesTexture();
   normalMap.repeat.set(0.06, 0.06);
   const mat = clear ? null : new THREE.MeshPhysicalMaterial({

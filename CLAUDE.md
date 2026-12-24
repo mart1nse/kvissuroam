@@ -23,6 +23,10 @@ line and again before the PR. The sections under it say why and how; this is wha
   frame is drawn it holds only the pieces the camera may be near (looked for again every 6 m), so nothing asks after the rest. Ahvenisto's
   2,079 plants, rails and litter pieces were asked twice a frame, in the town 2 km away too: a computer's work a frame 8.1 to 6.6 ms, a
   phone's in the town 6.5 to 4.0 (22 Dec 2026, Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city").
+  `nearby(group, true)` leaves out its pieces without a `within` too, where the haze's own rule could not draw them from here whichever way the
+  camera looks: the same picture to the pixel. For single pieces that lie still, no copies. A city's water and far ground go so since 25 Dec
+  2026 (`?nearby=1` without): 700 to 1,000 pieces, a third to half of all that three.js went over in a frame, 40 to 100 asked after now; the
+  scene drawn in 9 % less of the page's time in Tallinn, 7 in Helsinki, 4 in Tartu, 13 on a phone in Tallinn (`node tools/fewer-pieces-test.mjs`).
   The same night, for every city: a shape seen only now and then is made when it is about to be drawn (`userData.fill`, its bounds there from the
   start: the far ground's tiles, 10 MB of a phone's page in Hämeenlinna); an outline asked "inside?" every frame or step goes through
   `ringIndex(ring)` (`src/world/ringindex.js`, a lake's shore 17 to 0.4 microseconds); the map's area outlines are lists of numbers, not a

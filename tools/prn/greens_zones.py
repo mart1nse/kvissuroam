@@ -1,4 +1,4 @@
-"""Where what grows in Pärnu (and in Rapla, CITY=rapla before it): tools/prn/town/<city>-greens.bin, a cell of 4 m a dot, one of the
+"""Where what grows in Pärnu (and in Rapla, CITY=rapla before it, in Tartu and its villages, CITY=tartu): tools/prn/town/<city>-greens.bin, a cell of 4 m a dot, one of the
 ZONES below each, and the map squares' files cut from it (greensquares.py), for src/world/prn/greens.js (Martin, 22 Dec 2026: "greenery aswell, make it rich").
 
     python tools/prn/greens_zones.py <estonia.osm.pbf>          # half a minute; needs osmium pyproj numpy scipy pillow
@@ -6,7 +6,10 @@ ZONES below each, and the map squares' files cut from it (greensquares.py), for 
 The land's kinds are OpenStreetMap's areas (© OpenStreetMap contributors, ODbL, as the rest of the map's): the beach, the
 coastal meadow and the banks' marshes, unmown plots, homes, parks, allotments, cemeteries. The dunes' strip (2) is the
 beach within 26 m of its inland edge, a bank (9) the land within 8 m of the river or a pond. The game asks its own ground
-as well: nothing grows but on grass."""
+as well: nothing grows but on grass.
+Tartu's (24 Dec 2026, Martin: "to everywhere in the map in tartu"): no sea, so its beaches are plain sand and its marshes the river's
+meadows (14); a farm or a village house outside any area has its garden round it (5); a park is mown down to the water; and 16 is
+ground that is left as it is, where a hand-made place stands and within 50 m of a timed lap (tools/tartu/handmade.py)."""
 import gzip, struct, os, sys
 import numpy as np
 import osmium
@@ -23,6 +26,7 @@ E0, N0 = frame.E0, frame.N0
 (X0, Z0, X1, Z1), C = frame.GREEN, 4.0                            # (src/world/townfine.js `from`: the same corner)
 OUT = os.path.join(TOWN, f'{CITY}-greens.bin')
 WET, DUNE, SAND, WILD, HOME, PARK, WOOD, PLOTS, BANK, WATER, GRAVES = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+MARSH, KEPT = 14, 16
 KIND = {('landuse', 'residential'): HOME, ('landuse', 'grass'): PARK, ('leisure', 'park'): PARK, ('leisure', 'garden'): HOME, ('landuse', 'village_green'): PARK,
         ('natural', 'scrub'): WILD, ('natural', 'grassland'): WILD, ('landuse', 'meadow'): WILD, ('landuse', 'brownfield'): WILD, ('natural', 'heath'): WILD,
         ('natural', 'wood'): WOOD, ('landuse', 'forest'): WOOD, ('landuse', 'allotments'): PLOTS, ('landuse', 'orchard'): PLOTS, ('landuse', 'cemetery'): GRAVES,
@@ -44,18 +48,35 @@ for o in osmium.FileProcessor(sys.argv[1]).with_areas().with_filter(osmium.filte
         found.append((area, z, ring, [dots(h) for h in o.inner_rings(r)]))
 W, H = int((X1 - X0) / C), int((Z1 - Z0) / C); grid = np.zeros((H, W), np.uint8)
 for area, z, ring, holes in sorted(found, key=lambda f: -f[0]):       # (a small area lies over the large one it is in)
-    m = Image.new('1', (W, H)); d = ImageDraw.Draw(m); d.polygon(ring, fill=1)
-    for h in holes: d.polygon(h, fill=0)
-    m = np.asarray(m)
-    if z == PARK: m = m & ~np.isin(grid, (WET, WILD, WOOD, SAND))      # (a park's own wood, a marsh in a reserve)
-    grid[m & (grid != 15)] = z
+    # (only the part of the map it covers: Tartu's map is 28 million cells and 9,000 areas)
+    px, pz = zip(*ring)
+    a, b, c, d = max(0, int(min(px)) - 1), max(0, int(min(pz)) - 1), min(W, int(max(px)) + 2), min(H, int(max(pz)) + 2)
+    if c <= a or d <= b: continue
+    there = lambda q: [(x - a, y - b) for x, y in q]
+    m = Image.new('1', (c - a, d - b)); pen = ImageDraw.Draw(m); pen.polygon(there(ring), fill=1)
+    for h in holes: pen.polygon(there(h), fill=0)
+    m, part = np.asarray(m), grid[b:d, a:c]
+    if z == PARK: m = m & ~np.isin(part, (WET, WILD, WOOD, SAND))      # (a park's own wood, a marsh in a reserve)
+    part[m & (part != 15)] = z
 sea = np.zeros_like(grid, bool); sand = grid == SAND
 # (the sea is no area here: the empty cells the beach and the marshes look out on, south of them)
 land = ~np.isin(grid, (SAND, 0)); inland = distance_transform_edt(~land) * C
-grid[sand & (inland < 26)] = DUNE
+if CITY != 'tartu': grid[sand & (inland < 26)] = DUNE
 near = distance_transform_edt(grid != WATER) * C
-grid[(near < 9) & np.isin(grid, (0, HOME, PARK, WILD, WOOD))] = BANK
+if CITY == 'tartu':
+    grid[grid == WET] = MARSH
+    # a home's garden, where no area says what the land is: 22 m round a dwelling (a farm's barns are none)
+    m = Image.new('1', (W, H)); pen = ImageDraw.Draw(m)
+    for h in frame.etak():
+        if h['tyyp'] == '10' and len(h['ring']) > 3: pen.polygon([((x - X0) / C, (z - Z0) / C) for x, z in h['ring']], fill=1, outline=1)
+    grid[(distance_transform_edt(~np.asarray(m)) * C < 22) & (grid == 0)] = HOME
+grid[(near < 9) & np.isin(grid, (0, HOME, WILD, WOOD) if CITY == 'tartu' else (0, HOME, PARK, WILD, WOOD))] = BANK
 if frame.CITY == 'tapa': grid[grid == WET] = 14              # (no coast there: Tallinn's bogs, `BOG` of the game's greens.js)
+if CITY == 'tartu':
+    import handmade                                          # (tools/tartu)
+    z, x = np.mgrid[0:H, 0:W]
+    q = np.c_[X0 + (x.ravel() + 0.5) * C, Z0 + (z.ravel() + 0.5) * C]
+    grid[(handmade.laps(q, 50) | handmade.near(q, 2.5)).reshape(H, W)] = KEPT
 open(OUT, 'wb').write(gzip.compress(struct.pack('<2H', grid.shape[1], grid.shape[0]) + grid.astype(np.uint8).tobytes(), 9))          # (its width and height, then a byte a cell)
 print(OUT, W, 'x', H, os.path.getsize(OUT) // 1024, 'KB', {int(k): int(v) for k, v in zip(*np.unique(grid, return_counts=True))})
 cut()                                                             # (the map squares' own files)

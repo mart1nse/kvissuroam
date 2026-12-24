@@ -34,6 +34,9 @@ grey-blue and brown. Panel blocks have pale walls with their joints, and balcony
 An old church that no landmark takes has no storeys: tall windows with round or pointed heads between piers, a tower's stages, one door (`church` in `looks.py`,
 `RIGA_CHURCH` in `houses.js`). Where OpenStreetMap has a shop, a cafe or a bank the front it is in has shop windows (`looks.py` writes them into `osm.json`).
 
+A house's walls are drawn as straight lines a few centimetres in from the map's own; `stitched` in `houses.py` draws them on to where they meet, or the sky
+shows as a bright line down a corner.
+
 ## A house looks wrong
 
 Write a line into `looks.txt` under its map square, then run `houses.py` for that square. The form is
@@ -47,11 +50,12 @@ hatches; `o0` says none. It never needs a change in the game.
 
 ## Run again
 
-After `bake.py` and `roofs.py`, for all squares or some by name:
+After `bake.py` and `roofs.py`, for all squares or some by name (a square whose houses are of another bake than its file is drawn by the plain builder, so
+nothing breaks meanwhile, but it looks like it):
 
     export RIGA_SRC=...
     python3 -I tools/riga/looks.py                                                     (half a minute at most; after houses0.py)
-    CITY=riga TT=$RIGA_SRC/tt JOBS=2 python3 tools/tartu/houses.py [2_1 1_1 ...]       (the whole city some minutes, two squares half a minute)
+    CITY=riga TT=$RIGA_SRC/tt JOBS=2 python3 tools/tartu/houses.py [2_1 1_1 ...]       (the whole city 7 minutes with 2 processes of 0.6 GB, one square 11 s)
 
 Only after more photographs, or a change of the houses' outlines (25 minutes for 346,000 photographs; it has read the centre, the Old Town, the wooden quarters,
 Mezaparks and parts of the panel districts):

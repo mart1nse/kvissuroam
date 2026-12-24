@@ -34,4 +34,5 @@ if __name__ == '__main__':
     if gone(S, M, GARAGE):                                                 # (if the city stands it up as a house: neither drawn nor met)
         [S.drop(h['base'], 462, 425, 540, 482) for h in S.houses[had:]]; print('  the garage under the square stood there as a house: taken away')
     if 'draft' not in sys.argv: k.shade(1.6, 24, 0.7, others=[f]); f.shade(0.6, 10, 0.5, others=[k]); lighter(k, f)
+    outward(S)
     S.save({'main': k, 'fine': f})

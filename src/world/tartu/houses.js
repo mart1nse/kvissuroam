@@ -348,13 +348,17 @@ const RIGA_SHEET = `
     else if (part >= 6 && part <= 9) {
       // a moulding, a coping, an oriel's hollowed foot
       c = part == 7 ? base : part == 8 ? tCol(vB.z) : part == 9 ? mix(base, trim, 0.6) * (0.62 + 0.3 * clamp(wn.y + 1.0, 0.0, 1.0)) : trim * 0.96;
-      c *= 0.92 + 0.12 * hNo(vLP.xz * 3.1 + vLP.y * 2.0 + seed * 40.0);
+      c *= 0.955 + 0.06 * hNo(vLP.xz * 3.1 + vLP.y * 2.0 + seed * 40.0);
     }`;
 const RIGA_WALL = `
       bool pc = (style & 48) == 48, gab = pc && h > top + 0.02;
       int ord = int(vB.z >> 24), od = ord & 7;
       float eg = pc ? 0.14 : 0.6;
       if (gab && rec == 4) { c = mix(base, trim, 0.25); }`;
+// (Martin, the same day: "make sure that plaster is not too dirty looking": Riga's plaster, sheets and panels keep an even fine nuance; hardly any blotches, streaks
+// of rain and splashes at the foot, which stay on brick and old boards)
+const RIGA_CLEAN = `bool neat = !wood && !fire && rec != 7 && rec != 8 && rec != 0;
+      if (neat) c *= 0.957 + 0.075 * mo; else `;
 const RIGA_FACE = `if (rec == 4) {
           float f0 = od == 3 ? 0.55 : 1.0;
           if ((ord & 8) != 0 && !gab && h > sh * f0 && h < top - 0.45) { vec3 fc = tCol(vB.z); c = tBricks(fc, fc * 0.72 + 0.08, u, h, eu, eh, px); body = fc; }
@@ -369,9 +373,9 @@ const RIGA_FRONT = `else if (rec == 4 && pc) {
           // an oriel's or a turret's own mouldings
           if (!gab) {
             float y = h - floor(h / sh) * sh, bl = max(hBox(y, 0.02, 0.2, eh), hBox(d, -1.0, 0.24, eh)), cb = max(hBox(u, -1.0, 0.1, eu), hBox(u, L - 0.1, L + 1.0, eu));
-            c = mix(c, trim * (0.9 + 0.16 * mo), max(bl, cb) * 0.85);
+            c = mix(c, trim * (0.94 + 0.08 * mo), max(bl, cb) * 0.85);
             c *= 1.0 - 0.28 * hBox(y, 0.2, 0.26, eh) - 0.28 * hBox(d, 0.24, 0.31, eh);
-          } else c = mix(c, trim * (0.92 + 0.14 * mo), max(hBox(d, -1.0, 0.13, eh), max(hBox(u, -1.0, 0.13, eu), hBox(u, L - 0.13, L + 1.0, eu))) * 0.8);
+          } else c = mix(c, trim * (0.95 + 0.07 * mo), max(hBox(d, -1.0, 0.13, eh), max(hBox(u, -1.0, 0.13, eu), hBox(u, L - 0.13, L + 1.0, eu))) * 0.8);
         } else if (rec == 4) {
           float fl = floor(h / sh), y = h - fl * sh, cw = nc > 0 ? (L - ${E2}) / float(nc) : 9.0, x = nc > 0 ? (fract((u - eg) / cw) - 0.5) * cw : 9.0;
           float gr = od == 3 ? 0.0 : od == 5 ? 0.0 : od == 0 ? (nf > 4 && s3 > 0.55 ? 2.0 : 1.0) : od == 1 ? step(0.5, s3) : 1.0;
@@ -383,7 +387,7 @@ const RIGA_FRONT = `else if (rec == 4 && pc) {
             // upright bands from the first floor to the cornice, between the windows or between each two of them
             float each = s7 > 0.5 ? 1.0 : 2.0, k = floor((u - eg) / cw + 0.5), on = mod(k + (s3 > 0.5 ? 1.0 : 0.0), each) < 0.5 ? 1.0 : 0.0, v = (fract((u - eg) / cw + 0.5) - 0.5) * cw;
             float li = hBox(v, -0.17, 0.17, eu) * on;
-            c = mix(c, trim * (0.94 + 0.12 * mo), li * 0.8); c *= 1.0 - 0.24 * (hBox(v, 0.17, 0.22, eu) + hBox(v, -0.22, -0.17, eu)) * on;
+            c = mix(c, trim * (0.95 + 0.08 * mo), li * 0.8); c *= 1.0 - 0.24 * (hBox(v, 0.17, 0.22, eu) + hBox(v, -0.22, -0.17, eu)) * on;
           }
           if ((ord & 16) != 0 && nc > 0 && fl > 0.0 && h < top - 0.6) {
             // a panel under each window, its field in the second colour with a wave of leaves
@@ -394,7 +398,7 @@ const RIGA_FRONT = `else if (rec == 4 && pc) {
           float pi = s5 > 0.45 && od != 5 ? max(hBox(u, 0.05, 0.5, eu), hBox(u, L - 0.5, L - 0.05, eu)) * step(sh, h) : 0.0;
           float b1 = nf > 1 ? hBox(h, sh - 0.2, sh + 0.02, eh) : 0.0, b2 = nf > 3 && od < 2 ? hBox(h, sh * 2.0 - 0.12, sh * 2.0 + 0.06, eh) : 0.0, b3 = nf > 4 && s7 > 0.4 && od != 5 ? hBox(h, top - sh - 0.1, top - sh + 0.12, eh) : 0.0;
           float bl = max(max(b1, max(b2, b3)), hBox(h, top - (od == 5 ? 0.25 : 0.55), top + 0.02, eh));
-          c = mix(c, trim * (0.9 + 0.16 * mo), max(pi, bl) * 0.85);
+          c = mix(c, trim * (0.94 + 0.08 * mo), max(pi, bl) * 0.85);
           c *= 1.0 - 0.3 * (od == 5 ? 0.0 : hBox(h, top - 0.64, top - 0.55, eh)) - 0.3 * hBox(h, sh - 0.27, sh - 0.2, eh) * step(1.5, float(nf)) - 0.24 * step(0.01, b3 + float(nf > 4)) * hBox(h, top - sh - 0.17, top - sh - 0.1, eh) * step(0.4, s7);
           if (od != 5) c *= 1.0 - 0.3 * hBox(h, top - 0.42, top - 0.2, eh) * step(0.5, fract(u / 0.36)) * (1.0 - smoothstep(0.05, 0.15, eu));
         } `;
@@ -407,7 +411,7 @@ const RIGA_HATCH = `else if (rec == 4 && !pc && (ord & 32) != 0 && nc > 2 && nc 
           vec2 q = vec2(x, y - 1.3); float r = q.y - 0.86 + 0.16 * q.x * q.x / 0.3, fa = max(abs(q.x) - 0.58, max(-q.y - 0.9, r));
           vec3 lf = tCol(vB.x) * (0.86 + 0.22 * hNo(vec2(q.x * 9.0, q.y * 1.3) + seed * 13.0 + float(fj)));
           lf *= 1.0 - 0.34 * hLine(q.x, 0.145, 0.014, eu) - 0.5 * hBox(q.x, -0.014, 0.014, eu); lf = mix(lf, vec3(0.09, 0.08, 0.085), (hBox(abs(q.y - 0.1), 0.52, 0.58, eh) * step(abs(q.x), 0.5)) * 0.8);
-          c = mix(c, trim * (0.92 + 0.14 * mo), clamp(0.5 - (fa - 0.17) / px, 0.0, 1.0) * 0.9);
+          c = mix(c, trim * (0.95 + 0.07 * mo), clamp(0.5 - (fa - 0.17) / px, 0.0, 1.0) * 0.9);
           c = mix(c, lf * (1.0 - 0.45 * smoothstep(-0.2, 0.0, fa)), clamp(0.5 - fa / px, 0.0, 1.0));
         } `;
 // (an old church: one tall window after another with a round or a pointed head, piers between them; a tower's stages with their openings; its door)
@@ -423,7 +427,7 @@ const RIGA_CHURCH = `
         vec3 sur = rec == 8 ? tCol(vB.z) * 0.96 : trim;
         if (tow) { float bt = hBox(top - h - floor((top - h) / st + 0.5) * st, -0.16, 0.16, eh) * step(st * 0.5, top - h); c = mix(c, sur, max(bt, max(hBox(u, 0.05, 0.6, eu), hBox(u, L - 0.6, L - 0.05, eu))) * 0.75); }
         else if (n > 1.5) { float v = (fract((u - 0.3) / cw + 0.5) - 0.5) * cw, pr = hBox(h, -1.0, top * 0.86, eh); c = mix(c, rec == 8 ? base * 1.08 : sur, hBox(v, -0.32, 0.32, eu) * pr * 0.7); c *= 1.0 - 0.3 * (hBox(v, 0.32, 0.42, eu) + 0.5 * hBox(v, -0.38, -0.32, eu)) * pr; }
-        c = mix(c, sur * (0.92 + 0.14 * mo), clamp(0.5 - (fa - 0.2) / px, 0.0, 1.0) * 0.9); c *= 1.0 - 0.28 * clamp(0.5 - (abs(fa - 0.23) - 0.03) / px, 0.0, 1.0);
+        c = mix(c, sur * (0.95 + 0.07 * mo), clamp(0.5 - (fa - 0.2) / px, 0.0, 1.0) * 0.9); c *= 1.0 - 0.28 * clamp(0.5 - (abs(fa - 0.23) - 0.03) / px, 0.0, 1.0);
         if (dr) { vec3 lf = tCol(vB.x) * (0.86 + 0.2 * hNo(vec2(p.x * 9.0, p.y * 1.2) + seed * 11.0)) * (1.0 - 0.35 * hLine(p.x, 0.16, 0.05, eu) - 0.6 * hBox(p.x, -0.015, 0.015, eu)); c = mix(c, lf * (1.0 - 0.5 * smoothstep(-0.3, 0.0, fa)), clamp(0.5 - fa / px, 0.0, 1.0)); }
         else if (fa < 0.0) { win = true; wp = p; wf = hf; wd = 0.24; ws = 2; wc = vec3(0.2, 0.17, 0.15); wr = vec2(0.3, 0.25); }
       }`;
@@ -539,16 +543,16 @@ const BODY = `
       } else {
         c *= 0.965 + (near > 0.0 ? 0.08 * (hNo(vec2(u, h) * 26.0) - 0.4) * near : 0.0);
         // old render: patches of another day
-        ${RIGA ? RIGA_FACE : ''}if (rec == 4 || rec == 5) c *= 1.0 - 0.07 * smoothstep(0.56, 0.6, hNo(vec2(u * 0.35, h * 0.5) + seed * 40.0)) + 0.035 * s5;
+        ${RIGA ? RIGA_FACE : ''}if (rec == 4 || rec == 5) c *= 1.0 - ${RIGA ? '0.02' : '0.07'} * smoothstep(0.56, 0.6, hNo(vec2(u * 0.35, h * 0.5) + seed * 40.0)) + 0.035 * s5;
       }
-      c *= 0.88 + 0.22 * mo;
+      ${RIGA ? RIGA_CLEAN : ''}c *= 0.88 + 0.22 * mo;
       if (rec == 0) c *= 0.92 + 0.2 * (hNo(vec2(u * 1.1, h * 0.2) + 3.0) - 0.5);
       // the shade under the roof's edge, what rain washed down from it, the splash at the foot
       float reach = rec == 9 || rec >= 10 ? 0.18 : 0.5;${NEW_TOP}
       if (!plain${RIGA ? ' && !gab' : ''}) c *= mix(0.62, 1.0, smoothstep(0.0, reach * 1.7, d + 0.04));
       float far = smoothstep(0.13, 0.31, px);
-      c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
-      c *= 1.0 - 0.22 * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);
+      c *= 1.0 - 0.13 * (far < 1.0 ? mix(smoothstep(0.55, 0.9, hNo(vec2(u * 2.6 + seed * 20.0, h * 0.22))), 0.12, far) : 0.12) * (${RIGA ? 'neat ? 0.2 : ' : ''}wood ? 0.5 : rec == 14 ? 0.3 : 1.0);
+      c *= 1.0 - ${RIGA ? '(neat ? 0.08 : 0.22)' : '0.22'} * exp(-max(h + (dormer ? 9.0 : pl), 0.0) * 2.2);
 
       if (!plain && !fire && !dormer) {
         if (old && wood || rec == 2) {

@@ -274,5 +274,6 @@ S.plan['level'] = [[5.2, *R2([c for p in [at(14.9, -c0 + 4 + (2 * c0 - 8) * i / 
 S.clear(*[W(*at(16.5, 20 * i)) for i in range(18)]); S.clear(*[W(*p) for p in ((-9.5, -2), (9.5, -2), (9.5, 12.5), (-9.5, 12.5))])
 from flatwork import gone                                                              # (the map's own block for the monument: not drawn, and nothing of it to be met on the steps)
 gone(S, M, [W(*at(15, 20 * i)) for i in range(18)]); S.free(*W(0, -5), 40.2, 18.0, 22.0)
+for h in S.houses: h['reach'] += 9                                                 # (the thin things the scan gave the same foot a little further out go with the house)
 k.shade(1.5, 24, 0.6, ground=G); f.shade(0.5, 8, 0.4, others=[k]); joined(k)
 S.save(dict(main=k, fine=f))

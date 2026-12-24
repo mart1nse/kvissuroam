@@ -148,7 +148,7 @@ export const STYLES = [
     cSun: [3.3, 2.28, 1.80], cOver: [0.46, 0.62, 0.94], cSide: [0.54, 0.42, 0.56], cBase: [0.060, 0.056, 0.086],
     great: [0, 0, 0.6, 0.4, 0, 0, 0.8, 0.35, 0.7],
     fxB: [0.7, 0.35, 0], hazeA: [0.79, 0.70, 0.86], hazeS: [0.99, 0.80, 0.70], warm: [0.96, 0.74, 0.62], rose: [0.97, 0.74, 0.90],
-    sun: [1.0, 0.87, 0.77], sunK: 1.12, hemi: [0.89, 0.88, 1.0], ground: [0.65, 0.57, 0.63], hemiK: 1.15, air: [1.0, 0.96, 1.0] },
+    sun: [1.0, 0.87, 0.77], sunK: 1.12, hemi: [0.89, 0.88, 1.0], ground: [0.65, 0.57, 0.63], hemiK: 1.55, air: [1.0, 0.96, 1.0] },
 ];
 
 // what the programs read (a typed list: three.js hands it to the card as it stands, and every material shares the one)

@@ -6,6 +6,7 @@ import { BORN_NEW, NEW_PREVIEW, RIGA, TOOME_PREVIEW } from '../city.js';
 import { laid, metres } from '../race/kerblook.js';
 import { askTiles, tiled, tilesReady } from './tiles.js';
 import { slim } from './slim.js';
+import { parts } from '../cities/parts.js';
 
 const LIFT = 0.03, SLAB = 0.7, RAIL = 1.05;
 const mat = (color, extra) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...extra });
@@ -427,7 +428,7 @@ function structure(world, d, out) {
 export function buildDeckBodies(world, s) {
   const S = world.meta.sector.size;
   const out = { concrete: [], rail: [], white: [], steel: [], dark: [], lamp: [], arch: [], red: [], stone: [] };
-  const group = new THREE.Group();
+  const group = new THREE.Group(), dam = RIGA ? { pos: [], col: [] } : null;
   const body = out.concrete, e0 = [0, 0, 0, 0], e1 = [0, 0, 0, 0];
   for (const d of world.decks) {
     if (d.own || d.bare) continue;                       // (bare: only its top is drawn here, the rest is a model's, src/world/hml/life.js)
@@ -492,7 +493,9 @@ export function buildDeckBodies(world, s) {
       if (d.wall) {
         // a ramp between retaining walls: solid sides down into the ground, and a parapet on top
         const foot = (p) => Math.min(p[1] - 0.2, world.heightAt(p[0], p[2])) - 0.5;
+        if (RIGA) { edges(d, i, e0, 0.28); edges(d, i + 1, e1, 0.28); }        // (its walls as they are beside a highway: src/world/riga/damwall.js)
         for (const [pa, pb, bit] of [[la, lb, 1], [ra, rb, 2]]) {
+          if (RIGA) { const k = bit === 1 ? 0 : 2; parts.riga.damSide(dam, pa, pb, [e0[k], pa[1], e0[k + 1]], [e1[k], pb[1], e1[k + 1]], foot(pa), foot(pb), railOn(i, bit)); continue; }
           const up = railOn(i, bit) ? 0.85 : 0;
           quad(body, [pa[0], pa[1] + up, pa[2]], [pb[0], pb[1] + up, pb[2]], [pa[0], foot(pa), pa[2]], [pb[0], foot(pb), pb[2]]);
         }
@@ -538,6 +541,7 @@ export function buildDeckBodies(world, s) {
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
   }
+  if (dam && dam.pos.length) { const m = parts.riga.damMesh(dam); m.matrixAutoUpdate = false; group.add(m); }
   if (group.children.length === 0) return null;
   group.userData.dispose = () => { for (const m of group.children) m.geometry.dispose(); };
   return group;

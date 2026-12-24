@@ -880,7 +880,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const d = over[k];
       if (x < d.x0 || x > d.x1 || z < d.z0 || z > d.z1) continue;
       if (!onDeck(d, x, z, yMax) || cand.y >= yMax || (found && cand.y <= hit.y)) continue;
-      if (low && d.kind === 1 && cand.y - t > 1.5) continue;
+      if (low && d.kind === 1 && cand.y - t > 1.5 && !(RIGA && d.wall)) continue;          // (Riga's highways on dams: no road under them, so their lines and lamps are up there)
       hit.y = cand.y; hit.lat = cand.lat; hit.nx = cand.nx; hit.nz = cand.nz; hit.seg = cand.seg; hit.hw = cand.hw; hit.deck = d;
       found = true;
     }

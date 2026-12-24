@@ -1,7 +1,7 @@
 [
-["the porch on the square stops it", 361.3, 242.6, 357.7, 261.3, {"stop": 7.5}],
+["the porch on the square stops it", 362.6, 236.4, 357.7, 261.3, {"stop": 13}],
 ["the west front stops it", 321.9, 264.7, 346.4, 269.3, {"stop": 13}],
-["the choir's apse stops it", 431, 268, 410, 278, {"stop": 16}],
-["the north transept stops it", 420, 241, 402, 260, {"stop": 21}],
+["the choir's apse stops it", 437, 283.5, 408, 283.5, {"stop": 16}],
+["the north transept stops it", 414, 240, 398, 262, {"stop": 25}],
 ["a bench by the lawn stops it", 366, 244.2, 372.5, 242.6, {"stop": 4.6}]
 ]

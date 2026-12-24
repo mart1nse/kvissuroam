@@ -14,7 +14,14 @@ export function rigaWorld(world) {
 }
 
 // the big map's stars, and where a tap on one puts the car
-const PLACES = [];
+// The five points of interest (their pictures: node tools/spot-shots.mjs <id,id> city=riga), each on ground a car stands on, facing its sight.
+const PLACES = [
+  { id: 'melngalvji', name: 'House of the Blackheads', sub: 'Town Hall Square · St Peter\'s behind', x: 472, z: 450, to: [497.5, 488] },
+  { id: 'brivibas', name: 'Freedom Monument', sub: 'Milda with her three stars · Bastejkalns, the Opera', x: 868, z: 40, to: [893, 8] },
+  { id: 'tirgus', name: 'Central Market', sub: 'The five zeppelin halls', x: 868, z: 897, to: [925, 860] },
+  { id: 'gaisma', name: 'National Library', sub: 'The Castle of Light by the Daugava', x: 0, z: 1230, to: [-119, 1170] },
+  { id: 'alberta', name: 'Alberta iela', sub: 'The street of Art Nouveau', x: 700, z: -819.5, to: [630, -851.4] },
+];
 export function rigaSpots({ lap }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
   const list = [...(lap ? [{ id: 'bikernieki', name: 'Biķernieki', sub: 'the forest circuit · on the start straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : []), ...PLACES];

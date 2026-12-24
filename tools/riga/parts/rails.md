@@ -19,6 +19,7 @@ the air photo and the laser scan were looked at for shapes and colours only. Nob
     python3 -I tools/riga/ends.py                         some 12 minutes, 0.5 GB; after ground.py, only if the net of bridges changed (it finds an end
                                                           that moved by up to 5 m by itself). `ends.py further`, 3 minutes: the long ways alone
     python3 -I tools/riga/vectors.py                      (the map's lists: the bridges come into vectors.json there; `ends.py write`, 10 s, puts them alone anew)
+    python3 -I tools/riga/ends.py lamps                   2 s; after furniture.py: the lamps at the foot of a highway's dam set up on it
     python3 -I tools/riga/rails.py                        1 to 2 minutes, 1.1 GB: under the lock; after street.py, ground.py and bake.py
     python3 -I tools/riga/platforms.py                    40 s; after rails.py
     python3 -I tools/riga/quays.py                        a minute; after bake.py and vectors.py. `quays.py 0_1 1_1` for some squares
@@ -35,6 +36,8 @@ or tarmac) where it runs in the street, else in grass where the infrared air pho
 beyond. The map's corners are rounded, and a branch leaves its track in a bend that begins 9 m before the switch. The railway has portals over its electrified
 lines, the trams poles or hooks on the houses' walls. A trolleybus has two wires 0.6 m apart over each direction's lane, on the streets that have them.
 The wires fade out with distance, as Helsinki's. The concrete piers of a railway bridge are left out where the steel arches stand.
+No mast stands under a street's bridge (it would come up through the deck, and stop a car on it): the wires hang from the bridge there. A train or a wagon under
+a bridge stops a car down there alone (`src/world/hel/stations.js`, `lies`).
 Rail Baltica's line and station, which are being built, are left out, and so is everything inside the race track's outline.
 
 ## Stations and what stands there
@@ -55,12 +58,14 @@ The ferry's name is made up. Dienvidu tilts has its six orange pylons with their
 
 ## Bridges
 
-A bridge's place is OpenStreetMap's, its height the laser scan's. `ends.py` makes three things good:
+A bridge's place is OpenStreetMap's, its height the laser scan's. `ends.py` makes these things good:
 
 - the ground is laid up to a bridge every 2 m, so its end stood 5 to 40 cm over or under the street. Each end goes on until the two are level, and the rest is eased out;
 - the scan calls many ramps and highways "water" or "low plants", and the ground under them was filled in from beside them, up to 8 m too low. The street goes on there
   at the scan's height and width, on a dam between two walls with a parapet (`wall: 1`: `src/world/decks.js` draws it, `src/world/data.js` makes it solid), and open where
-  another street runs through under it: 450 and 290 m between Dienvidu tilts and Slavu tilts, both ends of the Gaisa, Kalnciema and Ziepniekkalna bridges, Deglava, Akmens, Salu;
+  another street runs through under it: 450 and 290 m between Dienvidu tilts and Slavu tilts, both ends of the Gaisa, Kalnciema and Ziepniekkalna bridges, Deglava, Akmens, Salu.
+  Its walls and parapets are `src/world/riga/damwall.js`; the lines painted on the road and the lamps come up onto it (`topAt` in data.js), and no tree of the map's
+  stands under a bridge (`river.js`);
 - a bridge's carriageways and paths came each as wide as the whole bridge, one over the other, with railings across the roadway. What one covers is taken off the next,
   and a railing stands only where nothing lies beside it. A path that is gone that way leaves its pavement along the edge (`fw`);
 - its piers are said here (`pr`), clear of the streets, tracks and bridges below: Vansu tilts' 312 m under the cables stand free, Dienvidu tilts has a pier under each pylon;

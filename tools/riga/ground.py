@@ -54,6 +54,22 @@ def waters():
 
 # waters open to the river whose shores say otherwise (quay walls, fills): Andrejosta, the canal by the Central Market and its end by the Daugava
 OPEN = [(-143, -910), (895, 825), (1128, 655)]
+# small waters that fall down a slope: Bastejkalns' two brooks. One level for the whole of one cut a ditch three metres deep into the hill
+BROOKS = [(749, 8), (767, 28)]
+STEP = 0.4
+is_brook = lambda g, p: g.area < 1500 and g.distance(shapely.Point(*p)) < 2.5
+
+
+def brook(g, h):
+    """A brook as little pools, one a step of 0.4 m down the slope: [(its level, its shape)], from the ground's own height at every node."""
+    x0, z0, x1, z1 = g.bounds
+    out = {}
+    for x in np.arange(x0 // 2 * 2 - 2, x1 + 2, 2.0):
+        for z in np.arange(z0 // 2 * 2 - 2, z1 + 2, 2.0):
+            q = g.intersection(shapely.box(x - 1, z - 1, x + 1, z + 1))
+            if q.area > 0.02:
+                out.setdefault(int(np.floor(h[int((z - Z0) // 2), int((x - X0) // 2)] / STEP)), []).append(q)
+    return [(round(k * STEP + 0.05, 2), p) for k, qs in sorted(out.items()) for p in pieces(shapely.union_all(qs).buffer(0.05)) if p.area > 0.3]
 
 
 def water(h):
@@ -79,6 +95,7 @@ def water(h):
     lev = np.full(h.shape, np.nan, 'float32')
     seam = rast([sea]) > 0
     lev[seam] = SEA
+    thin = np.zeros(h.shape, bool)
     out = []
     sq = shapely.union_all([C.box(i, j, 2) for i, j in SQ])
     for g, t, y in rows:
@@ -88,6 +105,12 @@ def water(h):
         c0, r0 = max(int((x0 - X0) // 2) - 1, 0), max(int((z0 - Z0) // 2) - 1, 0)
         c1, r1 = min(int((x1 - X0) // 2) + 3, NX), min(int((z1 - Z0) // 2) + 3, NZ)
         if c1 - c0 < 2 or r1 - r0 < 2:
+            continue
+        if any(is_brook(g, p) for p in BROOKS):
+            for v, q in brook(g, h):
+                mm = rast([q], X0 + 2 * c0, Z0 + 2 * r0, c1 - c0, r1 - r0) > 0
+                lev[r0:r1, c0:c1][mm], thin[r0:r1, c0:c1][mm] = v, True
+                out.append((v, q))
             continue
         cut = [g]
         m = rast([g], X0 + 2 * c0, Z0 + 2 * r0, c1 - c0, r1 - r0) > 0
@@ -107,7 +130,7 @@ def water(h):
                 out.append((round(v, 2), q))
     wet = ~np.isnan(lev)
     d = ndimage.distance_transform_edt(wet).astype('float32') * 2
-    depth = np.where(seam, np.minimum(4.0, 0.45 * d), np.minimum(1.2, 0.35 * d))
+    depth = np.where(seam, np.minimum(4.0, 0.45 * d), np.where(thin, 0.22, np.minimum(1.2, 0.35 * d)))
     h[wet] = (np.maximum(lev, SEA) - depth)[wet]
     # (the first metres of a shore are never under its water, or the bank would be wet to look at and dry to drive on)
     rim = ndimage.binary_dilation(wet, iterations=2) & ~wet

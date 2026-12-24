@@ -445,6 +445,7 @@ for part in (tower, wings, nave, porch, north, choir, south, cloister, museum, a
 
 
 if __name__ == '__main__':
+    W = lambda u, v: (t.P(u, v)[0] + S.o[0], t.P(u, v)[1] + S.o[1]); S.free(*W(14.6, -23.45), 10.8, 7.7, 2.55); S.wall(W(21.9, -21.6), W(7.3, -21.6), top=11.5)       # (the city's model has a lean-to before the porch that is not there: a car goes up to the arches)
     for ring_uv in ([(-7.2, -22.6), (83.2, -22.6), (83.2, 23.4), (-7.2, 23.4)], [(4.2, 19), (67.3, 19), (67.3, 68.3), (48, 68.3), (48, 56), (38.4, 56), (38.4, 80.8), (4.2, 80.8)]):
         gone(S, M, [(t.P(*p)[0] + S.o[0], t.P(*p)[1] + S.o[1]) for p in ring_uv])       # (the map's own cathedral and cloister: a car goes on meeting their walls)
 if __name__ == '__main__':

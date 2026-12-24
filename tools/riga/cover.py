@@ -1,7 +1,7 @@
 """What each metre of Riga's ground is beside its streets, in the files Tallinn's and Helsinki's ground come in (tools/hel/cover.py has the shape
 of one; src/world/tln/coverfile.js reads it, src/world/roadtex.js paints it, src/world/terrain.js lays lawn, tarmac, stones, gravel and earth there).
 
-    python3 -I tools/riga/cover.py [sx_sz ...]          (some 15 minutes for the city with 2 processes, JOBS=n; after bake.py and street.py, again after
+    python3 -I tools/riga/cover.py [sx_sz ...]          (7 minutes for the city with 2 processes, JOBS=n; after bake.py and street.py, again after
                                                          each of them: it writes `beside` into bm/ and mends the bake's surfaces)
 
 Riga gives no register of its ground, so land.py works it out, half a metre a cell: street.py's surfaces, OpenStreetMap's lawns, gardens, fields and
@@ -10,8 +10,8 @@ beaches, and between those the air photo with its infrared. Here that becomes
            wood's floor, meadows, reeds, fields and allotments stay the photo's (it is calmed there: PHOTO_CALM);
   yards    paved ground no street has: tarmac, and in the Old Town small stones along their yard; no parked cars, no black shadows;
   paths    a park's paths of tarmac, gravel and earth by street.py's own outlines (those of slabs and pavers are pave.py's);
-  gravel, bare earth  what the photo shows bare in a patch of 24 m2 and more; a beach stays the photo's sand, a court its own colour;
-  runs     the metres where the bake told the wheels otherwise, in patches of 20 m2 and more.
+  gravel, bare earth  what the photo shows bare in a patch of 40 m2 and more; a beach stays the photo's sand, a court its own colour;
+  runs     the metres where the bake told the wheels otherwise, in patches of 30 m2 and more.
 Nothing under a bridge's deck, in the race track's ground (track.json) or where a landmark lays its own.
 """
 import gzip
@@ -91,6 +91,8 @@ def square(k):
     wood = cv2.blur((q.crown > 2.2).astype('float32'), (49, 49)) > 0.62
     kept = L.paint([p for a in q.areas if a.k in ('park', 'garden', 'graves') and a.a < 6e5 for p in land.polys(a.g)], q.x0, q.z0, q.n) > 0
     wild = q.is_('field', 'wet', 'plots', 'rails', 'waste', 'site', 'sand') | q.is_('meadow', 'scrub') & ~kept | q.is_('wood') & (wood | (q.crown > 2.2))
+    # (in a real wood nobody mows between the pines nor on a felled strip: what lies there is the wood's floor, src/world/terrain.js by driven.png)
+    wild |= q.is_('wood') & (L.paint([p for a in q.areas if a.k == 'wood' and a.a > 1.5e4 for p in land.polys(a.g)], q.x0, q.z0, q.n) > 0)
     # (a park's paths have their own shape from the streets' tool: what the photo shows of one beside it, its worn edge or a stretch of it seen between two crowns, is lawn)
     park = L.paint([p for a in q.areas if a.k in ('park', 'garden') and a.a < 6e5 for p in land.polys(a.g)], q.x0, q.z0, q.n) > 0
     bit = park & free & ~hard & ~q.house & (q.kind != land.GRASS) & ~q.is_('pitch', 'play', 'sand')
@@ -100,7 +102,11 @@ def square(k):
     lawn = least(cv2.morphologyEx((grass & free & ~wild & ~q.house).astype('uint8'), cv2.MORPH_OPEN, np.ones((3, 3), 'uint8')) > 0, 12)
     under = cv2.dilate(lawn.astype('uint8'), ELL(2.5)) > 0                                   # (a metre on under a street's edge, a wall: laid over it)
     lawn |= under & (hard | q.house) & free
-    beside = flat(trace(lawn, q, 0.4, 10.0))
+    # (and through under a house or shed that stands in it: nobody sees that, and a garden suburb's outlines are half as long without a hole for each)
+    n, lab = cv2.connectedComponents((~lawn).astype('uint8'), connectivity=4)
+    size, built = np.bincount(lab.ravel(), minlength=n), np.bincount(lab.ravel(), q.house.ravel(), minlength=n)
+    lawn |= ((built > 0.55 * size) & (size < 2500 / R ** 2))[lab] & ~lawn & free & ~hard
+    beside = flat(trace(lawn, q, 0.5, 10.0))
     # ---- the yards, the bare ground
     shapes = []
     own = free & ~hard & ~q.house

@@ -22,6 +22,7 @@ export function riverWorld(world) {
   if (!ON) return;
   planWorld({}, RIVER.plan, world);
   const L = RIVER.sink.map((l) => Float64Array.from(l));
+  world.addClearing({ bushes: true, test: (x, z) => world.deckUnder(x, z, 1e6) !== null });        // (no tree of the map's comes up through a bridge)
   world.onSectorGround((s) => { for (let i = 0; i < L.length; i++) sink(s, L[i], world.meta.height); });
 }
 

@@ -1,10 +1,14 @@
 """The gardens along Riga's city canal: the Opera's parterre between its two sand paths with the Nymph's fountain, hedges, benches, flags and bronzes; the clock where everybody
 meets; the canal bridge of Brivibas bulvaris and the small bridges over the canal; Bastejkalns with its figures, pavilion and stone paths. Places are read off the city's
 air photo and 3D model, the figures after what stands there in strong simple shapes."""
+import json
 import math
 
 import numpy as np
+import shapely
+import shapely.affinity
 from shapely.geometry import Point, Polygon, box as sbox
+from shapely.ops import linemerge, unary_union
 
 from riga import *
 import parts
@@ -12,6 +16,7 @@ from flatwork import gone
 from greenkit import BR, LAWN, LEAF, Green
 from statue import Field, joined
 
+VEC = json.load(open('public/data/riga/vectors.json')); DECKS = VEC['decks']
 O = (880.0, 60.0); S = Site('bastejkalns', O, 5.0); k, f = Kit(S.y0), Kit(S.y0); COP = 0xa9cabb; WATER = 0xe6f4f6
 # ================================================================ the Opera's garden, in the Opera's own frame (tools/riga/blender/opera.py): u along its front, v out from it
 OP = (945.0, 232.0); t = S.turn(k, OP, 151.9, f); q = t.small(); g_ = Green(S, k, f, t, OP); gy, W, noise = g_.gy, g_.W, g_.noise
@@ -38,8 +43,9 @@ for i in range(40): a, b = g_.r.uniform(0, 6.28), g_.r.uniform(0.1, 0.62); g_.pl
 g_.hedge(3.6, 19.4, 46.1, 47.5, 0.55); g_.hedge(-16.8, -1.4, 46.3, 47.6, 0.8); g_.hedge(24.3, 40.2, 46.3, 47.6, 0.8)
 for v in (54, 63, 78, 86): g_.bench(-1.35, v, -90); g_.bench(24.3, v, 90)
 # ---------------------------------------------------------------- the fountain: a stone pool, four boys on dolphins, the Nymph with her shell and the water falling from it
-fc = (10.5, 102.5); gf = gy(*fc); RP = 4.75
-t.lathe('stone', *fc, [(RP + 0.45, gf - 0.3), (RP + 0.45, gf + 0.16), (RP + 0.28, gf + 0.2), (RP + 0.22, gf + 0.46), (RP + 0.36, gf + 0.5), (RP + 0.36, gf + 0.62), (RP - 0.12, gf + 0.64), (RP - 0.12, gf + 0.1)], 0xddd5cb, 36, False); t.lathe('glass', *fc, [(RP - 0.1, gf + 0.42), (2.4, gf + 0.43), (0, gf + 0.43)], 0x86b9c4, 36)
+fc = (10.5, 102.5); RP = 4.75; rnd = lambda r, n: [(fc[0] + r * math.cos(2 * math.pi * i / n), fc[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+gf = float(np.mean([gy(*a) for a in rnd(7.4, 16)])); S.plan['level'] = [[round(gf, 2), *[round(c, 2) for a in rnd(6.9, 20) for c in W(*a)]]]                            # (the map digs its own pool out here: the ground laid level again under this one)
+t.lathe('stone', *fc, [(RP + 0.45, gf - 0.4), (RP + 0.45, gf + 0.16), (RP + 0.28, gf + 0.2), (RP + 0.22, gf + 0.46), (RP + 0.36, gf + 0.5), (RP + 0.36, gf + 0.62), (RP - 0.12, gf + 0.64), (RP - 0.12, gf + 0.1)], 0xddd5cb, 36, False); t.lathe('glass', *fc, [(RP - 0.1, gf + 0.42), (2.4, gf + 0.43), (0, gf + 0.43)], 0x86b9c4, 36)
 t.lathe('stone', *fc, [(1.5, gf + 0.1), (1.45, gf + 0.62), (1.1, gf + 0.72), (0.95, gf + 1.0), (0.62, gf + 1.2), (0.56, gf + 1.75), (0.74, gf + 1.9), (0.74, gf + 2.0), (0.0, gf + 2.02)], 0xd2cac0, 16)
 for i in range(4):
     a = math.pi / 4 + i * math.pi / 2; ca, sa = math.cos(a), math.sin(a); z = lambda r, s, y: (fc[0] + ca * r - sa * s, fc[1] + sa * r + ca * s, gf + y); c = z(1.75, 0, 0.8)
@@ -51,14 +57,14 @@ for i in range(14):                                                             
     for (r0, y0), (r1, y1) in (((0.06, top), (0.42, top + 0.08)), ((0.42, top + 0.08), (0.72, top + 0.3))): t.face('plaster', [P(r0, a, y0), P(r0, b, y0), P(r1, b, y1), P(r1, a, y1)], COP if i % 2 else dim(COP, 0.9), (math.cos(mi) * 0.5, math.sin(mi) * 0.5, -1)); t.face('plaster', [P(r0, a, y0 + 0.04), P(r0, b, y0 + 0.04), P(r1, b, y1 + 0.02), P(r1, a, y1 + 0.02)], COP, (0, 0, 1))
     for e in (a, mi): r_ = 0.09; q.tube('milk', [P(0.74 + (0.1 + 0.33 * j) * 0.45 * (j > 0), e, top + 0.28 - (top + 0.28 - gf - 0.45) * (j / 3) ** 2) for j in range(4)], 0.016, WATER, 3)
 q.lathe('milk', *fc, [(0.05, top + 0.1), (0.045, top + 0.7), (0.0, top + 0.9)], WATER, 6)
-for i in range(18): a, b = 2 * math.pi * i / 18, 2 * math.pi * (i + 1) / 18; S.wall(W(fc[0] + 5.0 * math.cos(b), fc[1] + 5.0 * math.sin(b)), W(fc[0] + 5.0 * math.cos(a), fc[1] + 5.0 * math.sin(a)), top=gf + 0.7, half=0.2)
+for i in range(18): a, b = 2 * math.pi * i / 18, 2 * math.pi * (i + 1) / 18; S.wall(W(fc[0] + 5.0 * math.cos(b), fc[1] + 5.0 * math.sin(b)), W(fc[0] + 5.0 * math.cos(a), fc[1] + 5.0 * math.sin(a)), top=gf + 0.7, half=0.2, both=True)
 for a0 in (18, 108, 198, 288):                                                       # (four curved stone seats round it)
     P = lambda r, a, y: (fc[0] + r * math.cos(a), fc[1] + r * math.sin(a), gy(fc[0] + r * math.cos(a), fc[1] + r * math.sin(a)) + y)
     for i in range(6):
         a, b = math.radians(a0 + 9 * i), math.radians(a0 + 9 * (i + 1)); mi = (a + b) / 2; t.face('stone', [P(6.6, a, 0.46), P(6.6, b, 0.46), P(7.15, b, 0.46), P(7.15, a, 0.46)], 0xe2dcd3, (0, 0, 1))
         for r, s in ((6.6, -1), (7.15, 1)): t.face('stone', [P(r, a, -0.1), P(r, b, -0.1), P(r, b, 0.46), P(r, a, 0.46)], 0xcfc9c0, (s * math.cos(mi), s * math.sin(mi), 0))
     for a, s in ((a0, -1), (a0 + 54, 1)): a = math.radians(a); t.face('stone', [P(6.6, a, -0.1), P(7.15, a, -0.1), P(7.15, a, 0.46), P(6.6, a, 0.46)], 0xcfc9c0, (-math.sin(a) * s, math.cos(a) * s, 0))
-    p = [W(fc[0] + 6.87 * math.cos(math.radians(a0 + 18 * i)), fc[1] + 6.87 * math.sin(math.radians(a0 + 18 * i))) for i in range(4)][::-1]; S.wall(*p, top=gf + 0.5, half=0.28)
+    p = [W(fc[0] + 6.87 * math.cos(math.radians(a0 + 18 * i)), fc[1] + 6.87 * math.sin(math.radians(a0 + 18 * i))) for i in range(4)][::-1]; S.wall(*p, top=gf + 0.5, half=0.28, both=True)
 RED, PALE = 0xa8434f, 0xfaf7f2; LV = ((0.4, RED), (0.2, PALE), (0.4, RED)); g_.flag(-22.4, 42.6, LV); g_.flag(-19.9, 42.6, ((0.5, 0x6fa3d8), (0.5, PALE))); g_.flag(-17.4, 42.6, LV)
 # ---------------------------------------------------------------- bronze among the lawns: the mayor, his wife with her sunshade and their dog; the composer (the dancer: by the footbridge below)
 HAT = lambda c, r=0.25, h=0.13: (lambda R: (R.egg((c[0], c[1], c[2]), (r, r, 0.03), 0.015), R.egg((c[0], c[1], c[2] + h * 0.6), (r * 0.52, r * 0.52, h), 0.02)))
@@ -203,7 +209,12 @@ for v0, v1, kv in ((9.4, 16.36, 9.4), (-18.06, -11.7, -11.7)):
     for (a, ya), (b, yb) in zip(ST, ST[1:]):
         b_.face('pavers', [(a, v0, ya), (b, v0, yb), (b, v1, yb), (a, v1, ya)], 0xe3d8cc, (0, 0, 1)); S.slab([gb.W(a, v0), gb.W(b, v0), gb.W(b, v1), gb.W(a, v1)], [(*gb.W(a, v0), ya), (*gb.W(b, v0), yb), (*gb.W(a, v1), ya)])
         d = 1 if kv > 0 else -1; b_.face('kerb', [(a, kv, ya + 0.01), (b, kv, yb + 0.01), (b, kv + d * 0.28, yb + 0.01), (a, kv + d * 0.28, ya + 0.01)], 0xe0dbd4, (0, 0, 1)); b_.face('kerb', [(a, kv, ya - 0.24), (b, kv, yb - 0.24), (b, kv, yb + 0.01), (a, kv, ya + 0.01)], 0xe0dbd4, (0, -d, 0))
-S.plan['decks'] = [[845.72, 64.34, 0], [835.95, 58.39, 0], [851.49, 71.83, 0]]
+def tops(g, u, v, rails):
+    """The map's own bridges inside this one's box (their lines move with each bake of the map): their tops are kept, all else of them is made here."""
+    for d in DECKS:
+        P = d['pts']; j = len(P) // 2; m = [round((P[j - 1][c] + P[j][c]) / 2, 2) for c in (0, 1)]; a, b = g.t.c * (m[0] - g.o[0]) + g.t.s * (m[1] - g.o[1]), -g.t.s * (m[0] - g.o[0]) + g.t.c * (m[1] - g.o[1])
+        if abs(a) < u and abs(b) < v: S.plan.setdefault('decks', []).append([*m, rails])
+tops(gb, 13.5, 19, 0); S.clear(*[gb.W(*a) for a in ((-13.2, 8.8), (10.9, 8.8), (10.9, 20.5), (-13.2, 20.5))]); S.clear(*[gb.W(*a) for a in ((-13.2, -22), (10.9, -22), (10.9, -11.2), (-13.2, -11.2))])
 
 # ================================================================ the footbridge by the Opera: stone ends with lanterns, slim steel arches between them
 TO = (968.8, 158.3); h_ = S.turn(k, TO, math.degrees(math.atan2(-0.670, 0.742)), f); hq = h_.small(); gt = Green(S, k, f, h_, TO, 6); prof = ((-16.1, 4.46), (-14.2, 4.7), (-4.74, 4.95), (0.95, 4.99), (6.64, 4.91), (14.2, 4.7), (16.1, 4.46)); yd = lambda u: float(np.interp(u, [a for a, _ in prof], [b for _, b in prof]))
@@ -232,7 +243,7 @@ for v in (-2.5, 2.5):
     for i in range(1, 12): u = -E1 + 2 * E1 * i / 12; h_.bar('paint', (u, v, yd(u)), (u, v, yd(u) + 1.1), 0.05, 0.05, 0x4e5c57, 'az')
     for i in range(150):
         u = -E1 + 2 * E1 * (i + 0.5) / 150; hq.face('sheet', [(u - 0.011, v, yd(u) + 0.16), (u + 0.011, v, yd(u) + 0.16), (u + 0.011, v, yd(u) + 0.95), (u - 0.011, v, yd(u) + 0.95)], 0x4e5c57, (0, 1, 0))
-S.plan['decks'].append([969.44, 157.59, 3]); S.clear(*[gt.W(*a) for a in ((-17, -3.6), (17, -3.6), (17, 3.6), (-17, 3.6))])
+tops(gt, 16, 3, 3); S.clear(*[gt.W(*a) for a in ((-17, -3.6), (17, -3.6), (17, 3.6), (-17, 3.6))])
 # ---------------------------------------------------------------- the dancer by its end: a pale leap of wings and ribbons on a dark stone
 at = (961.4, 181.3); y = M.ground(*at); d_ = S.turn(k, at, 150, f); d_.lathe('stone', 0, 0, [(0.95, y - 0.2), (0.95, y + 0.22), (0.9, y + 0.26), (0.0, y + 0.26)], 0x8f8983, 20); S.post(*at, 0.95, y + 1); R = Field((-1.7, -0.7, y + 0.2), (1.7, 0.7, y + 4.9), 0.045)
 R.limb([(-0.9, 0.0, y + 0.24), (-0.5, 0.04, y + 0.75), (-0.08, 0.0, y + 1.35), (0.05, 0.0, y + 2.0)], [0.05, 0.1, 0.13, 0.17], 0.05); R.limb([(0.05, 0, y + 2.0), (0.02, 0.02, y + 2.6), (-0.2, 0.0, y + 3.1), (-0.12, 0.0, y + 3.45)], [0.18, 0.2, 0.17, 0.08], 0.05); R.egg((-0.06, 0.02, y + 3.62), (0.11, 0.12, 0.16), 0.03)
@@ -261,16 +272,47 @@ for s in (-1, 1):
         for o, z in ((-1, 0), (1, 0), (0, -1), (0, 1)): lq.face('stone', [(u + o * 0.275 + z * a, v1 + z * 0.275 + o * a, y + h) for a, h in ((-0.16, 0.42), (0.16, 0.42), (0.16, 1.1), (-0.16, 1.1))], dim(CARVED, 0.88), (o, z, 0))
         lantern(l_, u, v1, y + 1.36, 2.5); S.post(*gl.W(u, v1), 0.36, y + 1.4)
     S.wall(gl.W(-X, v), gl.W(X, v), top=3.2, low=1.4, both=True)
-S.plan['decks'].append([802.3, 16.3, 0]); S.clear(*[gl.W(*a) for a in ((-5, -2.8), (5, -2.8), (5, 2.8), (-5, 2.8))])
+tops(gl, 5, 2.5, 0); S.clear(*[gl.W(*a) for a in ((-5, -2.8), (5, -2.8), (5, 2.8), (-5, 2.8))])
 
-# ================================================================ Bastejkalns: natural stones round its ponds, benches along the paths, its figures
+# ================================================================ Bastejkalns: the brook down the hill in its pools, flat stones round every water, benches along the paths, its figures
 w0_ = Green(S, k, f, S.turn(k, O, 0, f), O, 11)
-for ring_, lv in (([(794.3, 15.7), (791.3, 20.7), (790.8, 22.5), (789.4, 23.5), (790.2, 24.8), (788.2, 32.4), (787.4, 39.1), (786.8, 40.8), (787.9, 41.1), (788.9, 39.7), (789.7, 36.3), (790.2, 30.6), (795.3, 29.4), (796.5, 28.9), (798.3, 25.7), (796.5, 18.7), (797.2, 17.4), (795.5, 15.6)], 1.74), ([(772.6, 29.6), (775.1, 27.1), (777.4, 26.8), (780.0, 25.5), (782.5, 25.4), (784.3, 24.4), (784.8, 22.9), (784.6, 20.5), (783.4, 18.5), (781.9, 17.2), (779.0, 16.4), (777.4, 16.8), (775.7, 18.3), (775.0, 20.7), (774.7, 22.6), (775.3, 24.6), (772.0, 27.1)], 2.43)):
-    P = Polygon(ring_).buffer(0.25); l = P.exterior; s = 0.0
-    while s < l.length:
-        c = l.interpolate(s); r = w0_.r.uniform(0.24, 0.5); a = w0_.r.uniform(0, 6.28); y = lv + w0_.r.uniform(0.02, 0.14); u, v = c.x - O[0], c.y - O[1]; h = r * w0_.r.uniform(0.2, 0.5); e = [(u + r * (0.85 + 0.3 * w0_.r.rand()) * math.cos(a + i * 1.257), v + r * (0.85 + 0.3 * w0_.r.rand()) * math.sin(a + i * 1.257)) for i in range(5)]; col = dim(0xd9d0c4, w0_.r.uniform(0.86, 1.06)); s += r * 1.75
-        w0_.t.face('stone', [(*x, y + h) for x in [((q_[0] - u) * 0.6 + u, (q_[1] - v) * 0.62 + v) for q_ in e]], col, (0, 0, 1))
-        for i in range(5): g, j = e[i], e[(i + 1) % 5]; m = ((g[0] + j[0]) / 2 - u, (g[1] + j[1]) / 2 - v); w0_.t.face('stone', [(*g, lv - 0.2), (*j, lv - 0.2), ((j[0] - u) * 0.6 + u, (j[1] - v) * 0.62 + v, y + h), ((g[0] - u) * 0.6 + u, (g[1] - v) * 0.62 + v, y + h)], col, (*m, 0.35))
+POOLS = [(w['level'], Polygon(q['outer'] if isinstance(q['outer'][0], (list, tuple)) else np.reshape(q['outer'], (-1, 2)))) for w in VEC['water'] if not w['river'] for q in w['polys']]
+POOLS = [(v, P.buffer(0)) for v, P in POOLS if 744 < P.bounds[0] and P.bounds[2] < 800 and -1 < P.bounds[1] and P.bounds[3] < 45]; r_ = w0_.r; lvl = lambda x, z: min(POOLS, key=lambda q: q[1].distance(Point(x, z)))[0]
+def boulder(x, z, r, y0, y1, col):
+    """A rock: five sides, a shoulder, a slanting top."""
+    u, v = x - O[0], z - O[1]; a = r_.uniform(0, 6.28); R_ = [r * r_.uniform(0.8, 1.15) for i in range(5)]; e = lambda f_, y, d=0.0: [(u + R_[i] * f_ * math.cos(a + i * 1.257), v + R_[i] * f_ * math.sin(a + i * 1.257), y + d * math.cos(i * 1.257)) for i in range(5)]
+    A, B, C_ = e(0.92, y0), e(1.0, y0 + (y1 - y0) * 0.72), e(0.6, y1, 0.05)
+    for P, Q in ((A, B), (B, C_)):
+        for i in range(5): j = (i + 1) % 5; m = ((P[i][0] + P[j][0]) / 2 - u, (P[i][1] + P[j][1]) / 2 - v); w0_.t.face('stone', [P[i], P[j], Q[j], Q[i]], dim(col, 0.94 if P is A else 1.04), (*m, 0.0 if P is A else r * 1.1))
+    w0_.t.face('stone', C_, dim(col, 1.1), (0, 0, 1))
+ROCK = (0xd3c9bb, 0xc6bbad, 0xdcd4c8, 0xbdb5a8)
+G_ = unary_union([P.buffer(0.03) for v, P in POOLS])                                 # (a rim of flat pale stones round each water, each stone from the water's edge up onto the lawn)
+for P in getattr(G_, 'geoms', [G_]):
+    l = shapely.geometry.polygon.orient(P.simplify(0.2), 1).exterior; s = 0.0
+    while s < l.length - 0.3:
+        e = min(s + r_.uniform(0.7, 1.35), l.length); a, b = l.interpolate(s + 0.03), l.interpolate(e - 0.03); d = math.hypot(b.x - a.x, b.y - a.y) or 1; n = ((b.y - a.y) / d, -(b.x - a.x) / d); lv = lvl((a.x + b.x) / 2, (a.y + b.y) / 2); s = e
+        if d < 0.25: continue
+        w1, w2 = r_.uniform(0.55, 0.9, 2); h = lv + r_.uniform(0.07, 0.17); q_ = lambda p, o: (p.x + n[0] * o - O[0], p.y + n[1] * o - O[1]); up_ = lambda p, o: max(h, min(M.ground(p.x + n[0] * o, p.y + n[1] * o) + 0.05, h + 0.7)); c = dim(ROCK[int(r_.rand() * 3)], r_.uniform(0.95, 1.05))
+        I0, I1, E1, E0 = (*q_(a, -0.14), h), (*q_(b, -0.14), h), (*q_(b, w2), up_(b, w2)), (*q_(a, w1), up_(a, w1)); D0, D1 = (*I0[:2], lv - 0.35), (*I1[:2], lv - 0.35); w0_.t.face('stone', [I0, I1, E1, E0], c, (0, 0, 1)); w0_.t.face('stone', [D0, D1, I1, I0], dim(c, 0.85), (-n[0], -n[1], 0))
+        for X_, Y_, F_, g in ((I0, E0, D0, a), (I1, E1, D1, b)): w0_.t.face('stone', [X_, Y_, (*Y_[:2], Y_[2] - 0.5), F_], dim(c, 0.88), ((-1 if g is a else 1) * (b.x - a.x), (-1 if g is a else 1) * (b.y - a.y), 0))
+        w0_.t.face('stone', [E0, E1, (*E1[:2], E1[2] - 0.4), (*E0[:2], E0[2] - 0.4)], dim(c, 0.88), (*n, 0))
+for i, (va, A) in enumerate(POOLS):                                                  # (the brook's steps down the hill: a row of rocks holds each pool, its water falls between them into the next)
+    for vb, B in POOLS[i + 1:]:
+        if va == vb or A.distance(B) > 0.02: continue
+        L_ = A.boundary.intersection(B.buffer(0.04)); hi, lo, low = max(va, vb), min(va, vb), B if va > vb else A
+        for l in getattr(linemerge(L_) if L_.geom_type.startswith('Multi') else L_, 'geoms', [linemerge(L_) if L_.geom_type.startswith('Multi') else L_]):
+            if l.geom_type != 'LineString' or l.length < 0.4: continue
+            m = max(1, round(l.length / 0.62))
+            for g in range(m):
+                p_ = l.interpolate((g + 0.5) / m, True); a, b = l.interpolate(max(0, (g + 0.5) / m - 0.02), True), l.interpolate(min(1, (g + 0.5) / m + 0.02), True); d = math.hypot(b.x - a.x, b.y - a.y) or 1; n = ((b.y - a.y) / d, -(b.x - a.x) / d); x, z = p_.x, p_.y
+                if low.distance(Point(x + n[0] * 0.3, z + n[1] * 0.3)) > low.distance(Point(x - n[0] * 0.3, z - n[1] * 0.3)): n = (-n[0], -n[1])
+                if g % 2 == 0: boulder(x + r_.uniform(-0.15, 0.15), z + r_.uniform(-0.15, 0.15), r_.uniform(0.34, 0.56), lo - 0.35, hi + r_.uniform(0.04, 0.3), ROCK[int(r_.rand() * 4)]); continue
+                w = r_.uniform(0.2, 0.3); at = lambda s, o, y: (x + n[0] * o - n[1] * s - O[0], z + n[1] * o + n[0] * s - O[1], y); C_ = ((-0.2, hi + 0.03), (0.12, hi + 0.03), (0.3, (hi + lo) / 2 + 0.08), (0.36, lo + 0.03), (0.95, lo + 0.025))
+                for (o0, y0), (o1, y1) in zip(C_, C_[1:]): t0, t1 = (1.0, 1.0) if o1 < 0.9 else (1.1, 0.35); w0_.q.face('milk', [at(-w * t0, o0, y0), at(w * t0, o0, y0), at(w * t1, o1, y1), at(-w * t1, o1, y1)], WATER, (n[0] * (y0 - y1), n[1] * (y0 - y1), o1 - o0))
+                boulder(x, z, 0.3, lo - 0.3, hi - 0.02, ROCK[3])
+for x, z, a, b, g in ((769.0, 24.4, 1.25, 0.65, 5), (775.5, 28.0, 1.75, 0.62, -38)):                                                # (two beds of yellow flowers beside it)
+    e = shapely.affinity.rotate(shapely.affinity.scale(Point(x - O[0], z - O[1]).buffer(1, 5), a, b), g); w0_.carpet(e, lambda u, v: mixed(LEAF, 0xf5d767, 0.45 + 0.3 * noise(u * 5, v * 5)), 0.12, 'paint', 1.5)
+    for i in range(60): t_, d = r_.uniform(0, 6.28), math.sqrt(r_.uniform(0, 0.95)); u, v = d * a * math.cos(t_), d * b * math.sin(t_); c, s_ = math.cos(math.radians(g)), math.sin(math.radians(g)); u, v = x - O[0] + u * c - v * s_, z - O[1] + u * s_ + v * c; w0_.plant(u, v, w0_.gy(u, v) + 0.08, r_.uniform(0.16, 0.26), 0.15, LEAF, 0xffe27a if i % 4 else 0xfff6d8, 2, 0.085)
 for x, z, a in ((848.0, -5.8, -64), (850.8, -10.8, -64), (853.5, -16.1, -54), (857.9, -21.9, -54), (861.5, -26.4, -51), (864.6, -30.8, -51), (867.7, -35.0, -51), (784.9, 9.4, -147), (783.4, -19.8, -44), (778.2, 2.9, -121), (776.3, -4.6, -91), (778.0, -14.0, -53), (858.1, 100.7, 42), (832.9, -85.1, 95), (832.5, -88.3, 95), (866.2, -69.0, -140), (870.1, -65.5, -140), (875.3, -62.4, -140), (927.2, 189.8, -28), (930.3, 188.1, -28), (933.6, 186.0, -31), (937.1, 184.2, -31), (999.0, 139.4, -168), (1002.9, 138.6, 141), (1005.0, 135.5, 109), (1002.6, 130.1, 41), (996.9, 130.2, -40), (994.7, 134.9, -91)): w0_.bench(x - O[0], z - O[1], a)
 def figure(x, z, h, look, foot, stone=0xcfc7bd, wide=0.5, **o):
     """A figure of the gardens on its block of stone."""

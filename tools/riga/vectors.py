@@ -120,7 +120,8 @@ def main():
         'attribution': 'Lāzerskenēšana, ortofoto: LĢIA (CC0); ēku modeļi, dižkoki: Rīgas valstspilsētas pašvaldība (CC BY 4.0); ēkas: Valsts zemes dienests, Kadastrs (CC BY 4.0); © OpenStreetMap contributors (ODbL)',
     }
     json.dump(meta, open(f'{C.OUT}/meta.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-    for f, d in (('props', {'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yield', 'priority', 'crossing', 'info', 'stop'], 'stride': 5, 'sectors': {}}), ('signs', {'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}), ('fuel', {'brands': [], 'st': []}), ('stores', {'brands': [], 'st': []})):
+    # (walls.json, empty as it is, must be there: without it no house gives way to the one made in Blender in its place)
+    for f, d in (('walls', {'stride': 4, 'credit': '', 'sectors': {}}), ('props', {'faces': ['speed', 'prohibit', 'noentry', 'mandatory', 'warning', 'yield', 'priority', 'crossing', 'info', 'stop'], 'stride': 5, 'sectors': {}}), ('signs', {'stride': 9, 'credit': '', 'texts': [], 'sectors': {}}), ('fuel', {'brands': [], 'st': []}), ('stores', {'brands': [], 'st': []})):
         if not os.path.exists(f'{C.OUT}/{f}.json'):
             json.dump(d, open(f'{C.OUT}/{f}.json', 'w'))
     print(len(sq), 'squares')

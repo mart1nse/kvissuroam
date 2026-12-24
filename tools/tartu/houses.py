@@ -668,7 +668,7 @@ def stitched(ws):
     more = []
     for w in ws:
         ex, ez = w['was'][2:]
-        v = w['p1'] or min((o for o in ws if o is not w), key=lambda o: math.hypot(o['was'][0] - ex, o['was'][1] - ez), default=None)
+        v = w.get('p1') or min((o for o in ws if o is not w and min(o['pts'][0][1], w['pts'][-1][1]) - max(o['foot'], w['foot']) > 0.4), key=lambda o: math.hypot(o['was'][0] - ex, o['was'][1] - ez), default=None)
         if v is None or math.hypot(v['was'][0] - ex, v['was'][1] - ez) > 0.4:
             continue
         ex, ez = w['x'] + w['ux'] * w['L'], w['z'] + w['uz'] * w['L']
@@ -683,10 +683,15 @@ def stitched(ws):
                 v['pts'] = [(0.0, v['pts'][0][1])] + [(q[0] - b, q[1]) for q in v['pts'][1:] if q[0] - b > 0.02]
                 continue
         g = math.hypot(v['x'] - ex, v['z'] - ez)
-        if 0.012 < g < 0.8:
+        if g < 0.05 and v['L'] > 1:                 # (some centimetres: it starts where the other one ends)
+            fx, fz = v['x'] + v['ux'] * v['L'] - ex, v['z'] + v['uz'] * v['L'] - ez
+            l = math.hypot(fx, fz)
+            v['pts'] = [(q[0] * l / v['L'], q[1]) for q in v['pts']]
+            v['x'], v['z'], v['L'], v['ux'], v['uz'], v['nx'], v['nz'] = ex, ez, l, fx / l, fz / l, -fz / l, fx / l
+        elif 1e-6 < g < 0.8:
             ux, uz, y = (v['x'] - ex) / g, (v['z'] - ez) / g, min(w['pts'][-1][1], v['pts'][0][1])
             if y - w['foot'] > 0.5:
-                more.append(dict(x=ex, z=ez, ux=ux, uz=uz, nx=-uz, nz=ux, L=g, foot=min(w['foot'], v['foot']), pts=[(0.0, y), (g, y)], p0=w, p1=v, behind=0.0))
+                more.append(dict(x=ex, z=ez, ux=ux, uz=uz, nx=-uz, nz=ux, L=g, foot=min(w['foot'], v['foot']), pts=[(0.0, y), (g, y)], p0=w, p1=v, behind=0.0, odd=w.get('odd', False)))
     ws += more
 
 
@@ -1112,6 +1117,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
         odd = odd_walls(s, h['a'], h['e'], h['used'])
         for w in odd:
             code[w['t']] = 2
+        if RIGA:
+            stitched(odd)
         if any(h['fp'].distance(Point(q[:2])) < 1 for q in STANDS):
             gone = [stood(q) for q in s['P'][h['a']:h['e']].reshape(-1, 3, 3)]
             code[gone] = 2

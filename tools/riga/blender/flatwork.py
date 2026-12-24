@@ -118,6 +118,21 @@ def gone(S, M, poly):
     return done
 
 
+def outward(S):
+    """Every body a car meets is met from outside, whichever way round its walls were given (`S.wall` stops who comes from the side a wall shows to: a body's ring runs against the clock
+    on a map with north up). Rings and open runs of three walls and more; a wall met from both sides is left as it is. Before S.save."""
+    W = S.plan['walls']; runs = []
+    for q in W:
+        if runs and runs[-1][-1][2:4] == q[:2] and not (len(runs[-1]) > 2 and runs[-1][0][:2] == q[:2]): runs[-1].append(q)
+        else: runs.append([q])
+    out = []; n = 0
+    for r in runs:
+        P = [q[:2] for q in r] + [r[-1][2:4]]; A = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1]))
+        if len(r) > 2 and A > 0: r = [[*q[2:4], *q[:2], *q[4:]] for q in r[::-1]]; n += 1
+        out += r
+    W[:] = out; print(f'  {len(runs)} bodies and walls, {n} turned to face outward')
+
+
 def letters(F, s, y, text, h, col, o, part='paint'):
     """Small flat gilded letters, only their faces and few corners a letter (Front.sign's have edges and rounder curves: for a name seen near)."""
     import bpy

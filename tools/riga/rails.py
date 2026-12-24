@@ -241,11 +241,34 @@ def legs(N, kept, h, a, b, y):
     return rail, [s for s in at if ARCHES.distance(h.interpolate(s / 10)) > 14]
 
 
+def clear():
+    """No mast of the railway's stands under a street's bridge, whose deck it would come up through: the wires hang from the bridge there."""
+    f = os.path.join(C.OUT, 'rails.json')
+    d = json.load(open(f))
+    decks = [q for q in json.load(open(os.path.join(C.OUT, 'vectors.json')))['decks'] if len(q['pts']) > 1]
+    lines = [np.asarray(q['pts'], float) for q in decks]
+    T = shapely.STRtree([LineString(p[:, :2]).buffer(float(np.max(q.get('ws') or q['hw'])) + 0.4, cap_style='flat') for p, q in zip(lines, decks)])
+
+    def under(x, z, y):
+        return any(lines[k][np.hypot(*(lines[k][:, :2] - (x, z)).T).argmin(), 2] > y + 2.5 for k in T.query(shapely.Point(x, z), predicate='intersects'))
+
+    def stands(m):
+        x, z, w, y, lo, hi = m[0] / 10, m[1] / 10, m[2] / 1000, m[3] / 100, m[4], m[5]
+        return not any(under(x - math.sin(w) * o / 10, z + math.cos(w) * o / 10, y) for o in (lo, hi) if o is not None)
+
+    had = len(d['m'])
+    d['m'] = [m for m in d['m'] if stands(m)]
+    print(had - len(d['m']), 'masts under bridges left out')
+    json.dump(d, open(f + '.new', 'w'), separators=(',', ':'))
+    os.replace(f + '.new', f)
+
+
 def main():
     R.Net, R.material, R.trams, R.legs = Net, material, wires, legs
     R.HALL = shapely.Polygon()                            # (the Central Station's wires go through: its hall is north of the tracks)
     R.furniture.City, R.furniture.drawn = City, drawn
     R.main()
+    clear()
 
 
 if __name__ == '__main__':

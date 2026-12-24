@@ -121,12 +121,21 @@ export function createStations(scene, world, { phone = false, shadows = true } =
       c.solid = true;
       if (c.stops.length) world.addLedges(c.stops);
       const list = [];
-      for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const [x, , z, yaw] of l) list.push({ x, z, yaw, hx: kinds[k][1], hz: kinds[k][2] }); });
+      for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const [x, y, z, yaw] of l) if (!RIGA || !lies(x, y, z, yaw, kinds[k])) list.push({ x, z, yaw, hx: kinds[k][1], hz: kinds[k][2] }); });
       for (const [x, , z, yaw] of c.ends) list.push({ x: x + Math.cos(yaw) * 0.5, z: z - Math.sin(yaw) * 0.5, yaw, hx: 1.1, hz: 1.25 });
       yield;
       if (list.length) world.addSolids(list);
     }
     return group;
+  }
+
+  // What stands under a street's bridge stops a car down there alone (a box has no height of its own: it would stand on the bridge too)
+  function lies(x, y, z, yaw, [, hx, hz]) {
+    const c = Math.cos(yaw), s = -Math.sin(yaw);
+    let up = false;
+    for (let a = -1; a <= 1; a += 0.5) up ||= world.topAt(x + c * hx * a, z + s * hx * a, 1) > y + 2.5;
+    if (up) world.addPiers([[x, z, -s, c, hx, y + 2.6, hz, 0]]);        // (a pier's wide way is along it, its top holds a car on the ground alone)
+    return up;
   }
 
   return {

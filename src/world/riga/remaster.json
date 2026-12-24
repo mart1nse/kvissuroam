@@ -1,10 +1,10 @@
 {
- "bastejkalns": {"at":[880.0,5.0,60.0],"models":["main","fine"],"houses":[],"walls":[]},
- "brivibas": {"at":[890.278,5.25,11.331],"models":["main","fine"],"houses":[],"walls":[]},
+ "bastejkalns": {"at":[880.0,5.0,60.0],"models":["main","fine"],"houses":[{"base":384,"x":842.9,"z":121.6,"wall":14209734,"reach":19,"hide":1}],"walls":[]},
+ "brivibas": {"at":[890.278,5.25,11.331],"models":["main","fine"],"houses":[{"base":525,"x":894.8,"z":7.0,"wall":14209734,"reach":25,"hide":1}],"walls":[]},
  "domalaukums": {"at":[400.0,5.0,205.0],"models":["main","fine"],"houses":[{"base":562,"x":374.2,"z":159.3,"wall":14209734,"reach":36,"hide":1},{"base":557,"x":455.1,"z":189.7,"wall":14209734,"reach":34,"hide":1}],"walls":[]},
  "doms": {"at":[374.0,4.0,302.0],"models":["main","fine"],"houses":[{"base":320,"x":377.4,"z":275.5,"wall":14209734,"reach":47,"hide":1},{"base":278,"x":369.2,"z":328.1,"wall":14209734,"reach":44,"hide":1}],"walls":[]},
  "melngalvji": {"at":[503,5.4,491],"models":["main","fine"],"houses":[{"base":533,"x":507.1,"z":475.6,"wall":14209734,"reach":10,"hide":1},{"base":527,"x":505.1,"z":494.1,"wall":14209734,"reach":24,"hide":1}],"walls":[],"signs":[[480,466,527,514]]},
- "opera": {"at":[945.0,5.6,232.0],"models":["main","fine"],"houses":[{"base":250,"x":973.7,"z":235.3,"wall":14209734,"reach":47,"hide":1},{"base":393,"x":990.1,"z":290.6,"wall":14209734,"reach":32,"hide":1},{"base":444,"x":952.7,"z":272.3,"wall":14209734,"reach":57,"hide":1}],"walls":[]},
+ "opera": {"at":[945.0,5.6,232.0],"models":["main","fine"],"houses":[{"base":250,"x":973.7,"z":235.3,"wall":14209734,"reach":56,"hide":1},{"base":393,"x":990.1,"z":290.6,"wall":14209734,"reach":37,"hide":1},{"base":444,"x":952.7,"z":272.3,"wall":14209734,"reach":66,"hide":1}],"walls":[]},
  "petera": {"at":[645.0,6.0,456.0],"models":["main","fine"],"houses":[{"base":633,"x":639.8,"z":452.9,"wall":14209734,"reach":56,"hide":1}],"walls":[]},
  "ratslaukums": {"at":[470,5.6,466],"models":["main","fine"],"houses":[{"base":515,"x":459.7,"z":409.6,"wall":14209734,"reach":40,"hide":1},{"base":524,"x":480.7,"z":515.2,"wall":14209734,"reach":38,"hide":1}],"walls":[]},
  "spikeri": {"at":[1072.0,5.0,966.0],"models":["main","mainfine"],"houses":[{"base":483,"x":989.2,"z":976.2,"wall":14209734,"reach":37,"hide":1},{"base":471,"x":1057.5,"z":983.2,"wall":14209734,"reach":32,"hide":1},{"base":497,"x":1096.1,"z":940.0,"wall":14209734,"reach":23,"hide":1},{"base":469,"x":1127.3,"z":965.4,"wall":14209734,"reach":23,"hide":1},{"base":510,"x":1046.1,"z":969.5,"wall":14209734,"reach":7,"hide":1}],"walls":[]},

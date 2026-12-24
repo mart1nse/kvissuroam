@@ -577,4 +577,5 @@ if __name__ == '__main__':
     import sys
     gone(S, M, RING)
     if 'draft' not in sys.argv: k.shade(1.6, 24, 0.7, others=[f]); f.shade(0.6, 10, 0.5, others=[k]); lighter(k, f)
+    outward(S)
     S.save({'main': k, 'fine': f})

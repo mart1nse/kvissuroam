@@ -1276,7 +1276,7 @@ function ownCarAO(m) {
 { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); if (CAR_AO_ON) carAOFrame(model?.group); }; }
 // (Pärnu: dry off the circuit's tarmac, a little from the wet grass, a third of the rallycross's dust; Martin, 20 Dec 2026)
 // (Finland dry everywhere, ChatGPT's plan of 21 Dec 2026, #2274: the tarmac and the evening's film leave the car dry there too)
-const carWet = CARWET_ON ? createCarWet(PARNU ? { dryTarmac: true, dust: 0.35 } : RIGA ? { dryTarmac: true, dust: 0.08 } : HML || BORN_NEW ? { dryTarmac: true } : undefined) : null;      // (Riga: Martin, 24 Dec 2026, "make sure that player is not too dirty looking")
+const carWet = CARWET_ON ? createCarWet(PARNU ? { dryTarmac: true, dust: 0.35 } : HML || BORN_NEW ? { dryTarmac: true } : undefined) : null;
 if (carWet) { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); carWet.frame(model); }; }
 // (four rounds a second with the fade, Martin, the same evening: "the fade and fewer rounds work really good. perhaps it can
 // even be dropped from 5 to 4?")
@@ -1492,7 +1492,7 @@ if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,
 if (NEW_TREES && (!isTouch || NEW_RAYS)) LOOK_OPTS[2] += ',dapple:1.3';
 // Riga's own (Martin, 24 Dec 2026: "a bit of an artsy vaporwave look ... some hazyenss, fogginess, but not too drastic. Not too dark. Still keep realism"): the towns' line, its fog lighter and
 // further off, a thin mist by the ground, the corners of the picture less dark, the colours fresher
-if (RIGA) LOOK_OPTS[2] += ',sat:0.98,vig:0.8,curve:0.4,fdark:0.25,haze1:360,haze2:460,gmist:0.12,amber:0.2,tcon:0.6,tsat:0.62,autumn:0.7';
+if (RIGA) LOOK_OPTS[2] += ',sat:0.98,vig:0.4,curve:0.3,fdark:0.2,haze1:360,haze2:460,gmist:0.12,amber:0.2,tcon:0.6,tsat:0.62,autumn:0.7';
 // Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
 // softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
 // really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).

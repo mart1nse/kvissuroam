@@ -19,7 +19,7 @@ import { cardOnlyAttrs } from '../cardonly.js';
 import { curtain } from '../curtain.js';
 import { WIRE } from '../partkit.js';
 import { thinFade } from '../thinfade.js';
-import { DATA } from '../../city.js';
+import { DATA, RIGA } from '../../city.js';
 import { fogBlack } from '../../fogblack.js';
 import { multiplyMaterial } from './multiply.js';
 
@@ -118,7 +118,7 @@ export function bakeMat(part, kind = '') {
   // (coated glass that mirrors the sky and the street, src/world/curtain.js: 'curtain novira', the rooms' picture behind it)
   else if (part.startsWith('curtain ')) m = curtain(tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), 'panes'), part.slice(8));
   else if (TILES[part]) m = tiled(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
-  else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), part);
+  else m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), RIGA && part === 'plaster' ? 'render' : part);      // (Riga's plaster clean: src/world/tartu/houses.js, RIGA_CLEAN)
   m.userData.shared = true; m.userData.pastel = true;            // (softened where they were made)
   mats.set(key, m);
   return m;

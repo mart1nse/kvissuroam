@@ -205,6 +205,14 @@ def drives():
                 u = np.array(end) - ref
                 u /= np.hypot(*u)
                 t = np.array(end) + u * 12
+                # (a wide one down its right half: masts stand in the middle of it; a bent one not at all where the straight line would leave it)
+                line = shapely.LineString([(inn.x, inn.y), end])
+                lo, hi = sorted((g.project(inn), g.project(shapely.Point(end))))
+                if any(line.distance(shapely.Point(q)) > d['hw'] - 1.4 for q in np.asarray(d['P']) if lo <= g.project(shapely.Point(q)) <= hi):
+                    continue
+                way = np.array([t[0] - inn.x, t[1] - inn.y])
+                side = np.array([-way[1], way[0]]) / np.hypot(*way) * (d['hw'] * 0.5 if d['hw'] > 7 else 0)
+                inn, t = shapely.Point(inn.x + side[0], inn.y + side[1]), t + side
                 y = float(over(d, inn.x, inn.y) or 0)
                 out.append([f"{kind}: {name(d)}, {tag}", round(inn.x, 1), round(inn.y, 1), round(float(t[0]), 1), round(float(t[1]), 1), {'over': 1, 'at': round(y + 0.05, 2), 'smooth': 1}])
     os.makedirs(os.path.join(C.HERE if hasattr(C, 'HERE') else os.path.dirname(os.path.abspath(__file__)), 'drives'), exist_ok=True)

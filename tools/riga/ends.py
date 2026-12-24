@@ -3,6 +3,7 @@
     python3 -I tools/riga/ends.py          (ten minutes, 0.5 GB; after ground.py: the laser scan past every street bridge's ends -> work/ends.pkl)
     python3 -I tools/riga/ends.py further  (three minutes: only those ends anew whose street is still up in the air there, 900 m on)
     python3 -I tools/riga/ends.py write    (10 s: the bridges alone put anew into vectors.json)
+    python3 -I tools/riga/ends.py lamps    (2 s, after furniture.py: the lamps at a dam's foot set up on it)
 
 A bridge of the net has its height from the laser scan and the ground is laid up to its end every 2 m, so a deck met its street with a lip of 5 to 40 cm, and
 a third of them stopped a metre or two short, over the slope under them. Here each end of a street's bridge goes on along its way (14 m at most) until the
@@ -771,5 +772,36 @@ def write():
     os.replace(f + '.new', f)
 
 
+def lamps():
+    """The street lamps that furniture.py set just outside a dam's walls, down on the ground there, stand up on the dam behind its parapet (after furniture.py; again any time)."""
+    import json
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import common as C
+    dams = [d for d in json.load(open(os.path.join(C.OUT, 'vectors.json')))['decks'] if d.get('wall')]
+    ways = [shapely.LineString([p[:2] for p in d['pts']]) for d in dams]
+    along = [np.r_[0, np.cumsum(np.hypot(*np.diff(shapely.get_coordinates(g), axis=0).T))] for g in ways]
+    T, moved = shapely.STRtree([g.buffer(d['hw'] + 3, cap_style='flat') for g, d in zip(ways, dams)]), 0
+    for f in sorted(os.listdir(os.path.join(C.OUT, 'bm'))):
+        f = os.path.join(C.OUT, 'bm', f)
+        b, had = json.load(open(f)), moved
+        L = b.get('lamps') or []
+        for i in range(0, len(L), 5):
+            if L[i] not in (0, 43):                        # (a lamp on a post of its own: LAMP and ROADLAMP of src/world/props.js)
+                continue
+            p = shapely.Point(L[i + 1], L[i + 2])
+            for k in T.query(p, predicate='intersects'):
+                s = ways[k].project(p)
+                w = float(np.interp(s, along[k], dams[k].get('ws') or [dams[k]['hw']] * len(along[k])))
+                r, q = ways[k].distance(p), ways[k].interpolate(s)
+                if w - 0.45 < r < w + 2:
+                    L[i + 1], L[i + 2] = round(q.x + (p.x - q.x) * (w - 0.5) / r, 1), round(q.y + (p.y - q.y) * (w - 0.5) / r, 1)
+                    moved += 1
+                    break
+        if moved > had:
+            json.dump(b, open(f + '.new', 'w'), separators=(',', ':'))
+            os.replace(f + '.new', f)
+    print(moved, 'lamps set up on the dams')
+
+
 if __name__ == '__main__':
-    write() if 'write' in sys.argv else scanned('further' not in sys.argv)
+    lamps() if 'lamps' in sys.argv else write() if 'write' in sys.argv else scanned('further' not in sys.argv)

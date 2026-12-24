@@ -284,7 +284,7 @@ function withCover(cv, cover, n) {
   t.needsUpdate = true;
   return t;
 }
-export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity, fieldReach = phone ? 110 : 160, pictures = null }) {
+export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity, ends = null, fieldReach = phone ? 110 : 160, pictures = null }) {
   // where the wood is: a 4 m grid of cells within 7 m of a stem
   const C = 4, half = size / 2, NC = grid ? grid.NC : Math.ceil(size / C), cellOf = (x, z) => Math.floor((x - centre[0] + half) / C) + Math.floor((z - centre[1] + half) / C) * NC;
   const wood = grid ? grid.wood : new Uint8Array(NC * NC);
@@ -385,7 +385,9 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
       const px = x + (hash(x * 0.7, z) - 0.5) * 9, pz = z + (hash(z * 0.9, x) - 0.5) * 9, ci = cellOf(px, pz);
       if (ci < 0 || ci >= wood.length || !wood[ci] || distTo(px, pz) > reach || distTo(px, pz) < 6 || !ok(px, pz)) continue;
       if (hash(px * 2.1, pz * 0.6) > (phone ? 0.12 : 0.2)) continue;
-      logs.push(px, pz, hash(px * 0.37, pz * 1.9), hash(pz * 0.53, px * 1.1));
+      const L = hash(px * 0.37, pz * 1.9), way = hash(pz * 0.53, px * 1.1), ex = Math.cos(way * 6.283) * (1.2 + 2.5 * L), ez = -Math.sin(way * 6.283) * (1.2 + 2.5 * L);
+      if (ends && !(ends(px - ex, pz - ez) && ends(px + ex, pz + ez))) continue;          // (walls near: neither end through one)
+      logs.push(px, pz, L, way);
     }
     if (jobs.late()) yield;
   }

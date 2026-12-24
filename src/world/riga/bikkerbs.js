@@ -2,7 +2,7 @@
 // [side, from, to, how far out it begins, how wide, how high at its back, metres a block, what kind, level behind it] (tools/riga/bikernieki/plan.py).
 //
 // What is drawn is what the wheels feel: the same cross-section is the shape and world.addBump's height. One picture for all of them
-// (tools/riga/bikernieki/kerb.py: red, white, bare concrete, yellow, four of each), one shape cut by squares of ground.
+// (tools/riga/bikernieki/kerb.py: red, white, bare concrete, yellow, red bleached to pink, three of each), one shape cut by squares of ground.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { cutSquares } from '../cutsquares.js';
@@ -15,7 +15,7 @@ import PLAN from './bikernieki-plan.json';
 const STEP = 0.5, BACK = 0.26, TAPER = 1.2, PIECE = 20;   // m between stations; m behind it down to the grass; m it comes up over at each end; stations a bump
 // across it: [metres in from its track side as a share of its width, height as a share of its top]
 const ACROSS = [[0, 0.05], [0.14, 0.3], [0.5, 0.74], [0.88, 1], [1, 0.97]];
-const LOOKS = { redwhite: [0, 1, 0.95], worn: [0, 1, 0.84], white: [1, 1, 0.93], bare: [2, 2, 0.95], yellow: [3, 3, 0.95] };     // (the picture's columns block by block, how clean)
+const LOOKS = { redwhite: [0, 1, 0.95], worn: [4, 1, 0.95], white: [1, 1, 0.93], bare: [2, 2, 0.95], yellow: [3, 3, 0.95] };     // (the picture's columns block by block, how clean)
 
 export const KERBS = (PLAN.kerbs || []).map(([side, from, to, begins, wide, top, block, look, level]) => {
   const n = Math.max(1, Math.round((to - from) / STEP)), X = new Float64Array(n + 1), Z = new Float64Array(n + 1), OX = new Float64Array(n + 1), OZ = new Float64Array(n + 1), M = new Float64Array(n + 1);
@@ -104,17 +104,17 @@ export function* kerbMeshes(group, h, { phone = false } = {}) {
   const nv = slabs * 2 * cols, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(slabs * (cols - 1) * 6);
   let v = 0, q = 0;
   for (const K of KERBS) {
-    const many = slabsOf(K), long = K.len / many, [even, odd, clean] = LOOKS[K.look], worn = K.look === 'worn';
+    const many = slabsOf(K), long = K.len / many, [even, odd, clean] = LOOKS[K.look];
     for (let s = 0; s < many; s++) {
-      const kind = Math.floor(s / per(K)) % 2 ? odd : even, no = Math.floor(rnd() * 4), flip = rnd() < 0.5, tone = clean + rnd() * 0.07, first = v;
+      const kind = Math.floor(s / per(K)) % 2 ? odd : even, no = Math.floor(rnd() * 3), flip = rnd() < 0.5, tone = clean + rnd() * 0.07, first = v;
       for (const f of [0, 1]) {
         const m = (s + f) * long, wide = wideAt(K, m), [x, z, ox, oz] = border(K.from + ((K.to - K.from) * m) / K.len, K.side);
         for (let c = 0; c < cols; c++) {
           const back = c === across.length, u = back ? 1 : ACROSS[across[c]][0], e = K.begins + wide * u + (back ? 0.03 : 0), X = x + ox * e, Z = z + oz * e;
           pos[v * 3] = X; pos[v * 3 + 1] = h(X, Z) + (back && !K.level ? -0.05 : 0.004 + rise(K, m, Math.max(0.0001, wide * u))); pos[v * 3 + 2] = Z;
-          uv[v * 2] = (kind + inset + (back ? 0.96 : u) * (1 - 2 * inset)) / 4; uv[v * 2 + 1] = (no + inset + (flip ? 1 - f : f) * (1 - 2 * inset)) / 4;
+          uv[v * 2] = (kind + inset + (back ? 0.96 : u) * (1 - 2 * inset)) / 5; uv[v * 2 + 1] = (no + inset + (flip ? 1 - f : f) * (1 - 2 * inset)) / 3;
           const l = Math.round(255 * Math.min(1, back ? 0.55 : tone));
-          col[v * 4] = l; col[v * 4 + 1] = Math.round(l * (worn ? 0.97 : 1)); col[v * 4 + 2] = Math.round(l * (worn ? 0.92 : 1)); col[v * 4 + 3] = 255;
+          col[v * 4] = l; col[v * 4 + 1] = l; col[v * 4 + 2] = l; col[v * 4 + 3] = 255;
           v++;
         }
       }

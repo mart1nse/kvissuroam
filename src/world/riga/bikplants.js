@@ -6,7 +6,7 @@ import { leafyPlants } from '../streetkit.js';
 import PLAN from './bikernieki-plan.json';
 
 // what each grows in, as the bush's own green multiplied
-const TINT = { green: [1, 1, 1], dark: [0.62, 0.74, 0.62], lime: [1.35, 1.3, 0.7], yellow: [1.9, 1.35, 0.5], red: [2.3, 0.62, 0.5], copper: [1.7, 0.85, 0.55], dry: [1.25, 0.95, 0.8], thuja: [0.5, 0.74, 0.56] };
+const TINT = { green: [1, 1, 1], dark: [0.62, 0.74, 0.62], lime: [1.35, 1.3, 0.7], yellow: [1.9, 1.35, 0.5], red: [1.8, 0.7, 0.6], copper: [1.5, 0.88, 0.62], dry: [1.25, 0.95, 0.8], thuja: [0.5, 0.74, 0.56] };
 const SQUARE = 110;
 
 export function* plants(group, h, { shadows = true, phone = false } = {}) {

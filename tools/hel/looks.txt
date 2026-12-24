@@ -3,3 +3,14 @@
 [4_13]
 # Kalasatama metro station's west stair hall: dark brown-red panels, no windows
 1804 7990 hall - 6e4038
+# The Market Square's north side: its street fronts are blender/kauppatori.py's, these are the same houses' other sides
+[1_17]
+342 10118 classic 3 ece2da t=f4f1e9 g=b29488
+408 10117 classic 3 b9c9d8 t=f4f1e9 g=b29488
+463 10115 classic 3 e2aa90 t=e9e5dc g=b29488
+492 10115 classic 3 b8844a t=b09a8a g=9d8c80
+[2_17]
+521 10113 classic 3 dfae58 t=e9e5dc g=8b8782
+558 10113 classic 3 cfc6a8 t=e9e5dc g=8b8782
+[2_16]
+600 10091 classic 3 f0d878 t=f4f1e9 g=8b8782

@@ -54,6 +54,8 @@ const TLIGHT_L = 58, TLIGHT_R = 59;
 const WOODLAMP = 60, LETTERS = 61, LETTERROW = 62, WHEELIE = 63;
 // a flagpole, as every other Finnish yard has: white, 9 m, with a ball on top (tools/hel/furniture.py)
 const FLAGPOLE = 64;
+// the steel mast that holds a tram's wires or a city street's hung lamps (the same tool): pale grey, 9 m, a wider foot
+const MAST = 65;
 const isSign = (kind) => kind >= SIGN0 && kind < SIGN0 + FACES;
 
 function part(geo, hex) {
@@ -157,6 +159,7 @@ SOLID[IRONPOST] = [part(new THREE.CylinderGeometry(0.075, 0.1, 0.8, 8, 1, true).
   SOLID[WHEELIE] = [...bin(-0.34, 0, 0x4f7060), ...bin(0.33, 0.04, 0x7b6a55)];
 }
 SOLID[FLAGPOLE] = [cyl(0.055, 9, 0, 4.5, 0, 0xf1efee, 7), part(new THREE.SphereGeometry(0.09, 7, 5).translate(0, 9.05, 0), 0xd9b45a), box(0.16, 0.5, 0.12, 0, 0.25, 0, 0x8d8f9c)];
+SOLID[MAST] = [cyl(0.11, 9, 0, 4.5, 0, 0xb4b8bb, 9), cyl(0.15, 1.5, 0, 0.75, 0, 0xa6aaae, 9), cyl(0.125, 0.12, 0, 9.05, 0, 0x8d8f9c, 9)];
 SOLID[STOOL] = [box(0.42, 0.04, 0.42, 0, 0.46, 0, 0x4c4858), part(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 6, 1, true).translate(0, 0.22, 0), 0x4c4858), box(0.3, 0.03, 0.3, 0, 0.015, 0, 0x4c4858)];
 const GLOW = {
   [LIGHT]: box(0.24, 0.05, 0.6, 0, 8.0, 1.75, 0xffe2a8),
@@ -202,6 +205,7 @@ const SHAFT = {
 SHAFT[PARKBIN] = { ...SHAFT[PARK], low: SOLID.BIN };
 for (const [k, r, h] of [[ROADLAMP, 0.105, 10], [CROSSLAMP, 0.105, 10], [ISLELAMP, 0.075, 6], [TWINLAMP, 0.105, 10]]) SHAFT[k] = { r, h, hex: GALV, sides: 8, top: SOLID[k].slice(1), glow: GLOW[k] };
 SHAFT[FLAGPOLE] = { r: 0.055, h: 9, hex: 0xf1efee, sides: 7, top: SOLID[FLAGPOLE].slice(1, 2), low: SOLID[FLAGPOLE].slice(2) };
+SHAFT[MAST] = { r: 0.11, h: 9, hex: 0xb4b8bb, sides: 9, top: SOLID[MAST].slice(2), low: SOLID[MAST].slice(1, 2) };
 SHAFT[WOODLAMP] = { r: 0.13, h: 8.9, hex: 0x6b594d, sides: 7, top: SOLID[WOODLAMP].slice(1), glow: GLOW[WOODLAMP] };
 for (const k of [TLIGHT_L, TLIGHT_R]) SHAFT[k] = { r: 0.065, h: 3.9, hex: 0x9a9ea6, sides: 8, top: SOLID[k].slice(1) };
 const shaftOf = (kind) => (isSign(kind) ? SHAFT.sign : SHAFT[kind]);
@@ -430,8 +434,8 @@ function head(p) {
   return h;
 }
 // physical guesses per kind: mass (kg) and how far from its centre line the car touches it (m)
-const MASS = { [WOODLAMP]: 260, [LETTERS]: 14, [LETTERROW]: 38, [WHEELIE]: 34, [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
-const REACH = { [WOODLAMP]: 0.16, [LETTERS]: 0.35, [LETTERROW]: 0.3, [WHEELIE]: 0.35, [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
+const MASS = { [FLAGPOLE]: 40, [MAST]: 280, [WOODLAMP]: 260, [LETTERS]: 14, [LETTERROW]: 38, [WHEELIE]: 34, [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
+const REACH = { [FLAGPOLE]: 0.08, [MAST]: 0.15, [WOODLAMP]: 0.16, [LETTERS]: 0.35, [LETTERROW]: 0.3, [WHEELIE]: 0.35, [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
 // long things the car meets along their length, not only at their middle: points in the prop's own frame
 // [x, z, reach] (a 4 m trailer would otherwise be touched as a square)
 const SPAN = {

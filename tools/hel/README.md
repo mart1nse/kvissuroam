@@ -30,10 +30,13 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 4. `vectors.py`: roads, waters, bridges, the far ground.
 5. `roofs.py`: walls to their scanned eaves and real roofs. Mean miss 0.17 m where the scan knows the house.
 6. `looks.py`, then `CITY=helsinki tools/tartu/houses.py`: a recipe a house (what it is by its register, its colour by `seen.json` where a photograph shows it). A house that looks wrong is a line in `looks.txt`.
-7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground. `green.py`: hedges, shrubs, flower beds, fences.
-8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops. `shops.py`: shop signs and fuel stations with their brands.
+7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground (bare sand, gravel yards and rock
+   where neither city's map says what lies there: by the land cover and the air photo, `bare()`). `green.py`: hedges, shrubs, flower beds, fences (none inside a landmark's `clear`; in
+   the old centre's parks the knee-high rail they have).
+8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands.
 9. `quays.py` (40 s, or its squares by name): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
+10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.
 
 After ANY new bake of squares (3): 5 to 9 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
@@ -49,3 +52,6 @@ in `src/world/hel/remaster.json` (the map's houses it takes the place of) and in
 walls a front stands before); run them one after another, they write the same two lists. `src/world/hel/marks.js` lays all of them, so a new place is
 a recipe and nothing in the game. After one: `node tools/hel/marks-test.mjs only=...` (its drives are a list at the top) and `node tools/hel/shots.mjs <dir>
 name:ex,up,ez,tx,ty,tz`. A house that needs no recipe of its own but looks wrong is a line in `looks.txt`.
+
+The ships are recipes too (`ships.py`, on `boats.py`'s `hull`, `liner`, `breaker`): MyStar and Megastar at West Harbour, Viking XPRS at Katajanokka, Silja Serenade at the Olympia
+quay, the six icebreakers at Katajanokka's north side, each at its own berth, length and height. Only looked at: nobody drives there.

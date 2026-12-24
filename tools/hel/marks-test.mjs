@@ -22,7 +22,13 @@ export const DRIVES = [
   ['Uspenski\'s bell tower stops it', 790, 10112, 797, 10098, { stop: 14 }],
   ['Uspenski\'s west porch stops it', 783.5, 10091, 783.5, 10060, { stop: 20 }],
   ['past Uspenski\'s west porch', 779, 10091, 779, 10060, { over: 1 }],
-  ['over the Market Square to the quay\'s edge', 520, 10190, 520, 10222, { y: 1.6 }],
+  ['over the Market Square to the quay\'s edge', 540.5, 10142, 540.5, 10222, { y: 1.6 }],
+  ['a tent on the Market Square stops it', 403.5, 10138, 403.5, 10153, { stop: 13 }],
+  ['the Presidential Palace\'s fence stops it', 600, 10134, 600, 10104, { stop: 22 }],
+  ['the Old Market Hall stops it', 372, 10323, 396, 10323, { stop: 22 }],
+  ['up Parliament\'s great steps', -620, 9559.6, -653, 9568.8, { y: 18.66 }],
+  ['Parliament\'s columns stop it', -620, 9559.6, -668, 9572.9, { stop: 42 }],
+  ['Kallio church stops it', 268, 8344, 268, 8300, { stop: 40 }],
   ['round the station\'s west end', -290, 9820, -290, 9640, { over: 1 }],
 ];
 const only = arg('only', '');

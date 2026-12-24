@@ -521,6 +521,14 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     CAR_ROAD.was.value.set(wasAt.x, wasAt.y, wasAt.z, g);
   }
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; roadAt(); floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
+  // another sky (its environment, as createEnvironment makes it: src/sky/styles.js, a page whose sky changes its colours): its
+  // softest level, all the scene's soft light, goes into every picture kept; the rest at the next round, or now while the paint
+  // holds the sky alone
+  function skyFrom(tex) {
+    U.tSky.value = tex; floorHidden = floorRest = NaN;
+    aside(() => { for (const t of [env, stage, rest]) if (t) level(last, false, ALL, t); });
+    if (!on || !holds) skyAgain();
+  }
   // a look's frame: the look, and the look before's face turned to light in the hidden picture's two sharp levels (a
   // frame later than its look, so the round's first frame, the one after the change, writes nothing into the picture
   // the frame before it was still reading; the half-size level is made from the look itself, four pixels to one)
@@ -602,6 +610,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   }
   return {
     texture: env.texture,
+    skyFrom,
     // wanted (the graphics level's rungs, applyFx in main.js; not while another's car is watched)
     get on() { return on; }, set on(v) { on = !!v; },
     // does the environment hold something of the place now (not the sky alone)? and the rounds finished

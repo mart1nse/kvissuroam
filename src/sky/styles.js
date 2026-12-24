@@ -1,0 +1,181 @@
+// The new sky's colours, as a list one can change while the page runs (Martin, 24 Dec 2026, of the new clouds and light: "wow
+// amazing! however couold perhaps the old sky colors be borught back to some extent? you can think of some totally new artsy
+// styles aswell"). Everything the sky, the clouds in it, the scraps at the treetops, the haze and the lights take their colour
+// from stands here under one name each, and a style is one set of them. The programs read the one list `TONES` (27 colours), so a
+// change of style is numbers in a list: no program, picture or drawing more, and it goes from one to the next in a second and a
+// half before one's eyes.
+//
+// EVENING is what a page opens with: the new sky as a film would see it, with the old sky's gold, hot pink, violet and indigo
+// (src/world/sky.js) brought back into it by the look's `skyold` (OLD SKY COLOURS: 0 none of them, 1 all of them, its slits in
+// the sun and its stars too). The others are skies of their own, `sky` 1 and up.
+//
+// A new style: a line in STYLES. What it leaves out is the natural evening's.
+export const N = 27;
+const AT = {
+  zen: 0,                    // overhead
+  midA: 1, midS: 2,          // half way up, away from the sun and towards it
+  lowA: 3, lowS: 4,          // low
+  horA: 5, horS: 6,          // at the horizon
+  glow: 7,                   // the light round the sun
+  ciA: 8, ciS: 9, ciG: 10,   // cirrus, away and towards; its glint before the sun
+  acSun: 11, acA: 12, acS: 13, acB: 14,          // altocumulus: the sun's light, the sky's (away, towards), what is left in its shade
+  discL: 15, discH: 16, halo: 17,                // the sun's lower and upper edge, the glow on its rim
+  under: 18,                 // below the horizon
+  cSun: 19, cOver: 20, cSide: 21, cBase: 22,     // the heaped clouds: the sun's light, the sky's from over, from the side, the rest
+  fxD: 23,                   // (kept for the great clouds: how much of each shows)
+  fxA: 24,                   // stars, the sun's slits, northern lights
+  fxB: 25,                   // the look's amber taken in, mother of pearl, bars of cloud before the sun left out
+  fxC: 26,                   // the moon for the sun, how much of the altocumulus and of the cirrus shows
+};
+
+const NATURAL = {
+  zen: [0.235, 0.275, 0.52], midA: [0.40, 0.42, 0.68], midS: [0.50, 0.50, 0.72], lowA: [0.70, 0.58, 0.76], lowS: [0.98, 0.72, 0.58],
+  horA: [0.76, 0.60, 0.70], horS: [1.0, 0.80, 0.56], glow: [1.0, 0.66, 0.34],
+  ciA: [0.93, 0.84, 0.90], ciS: [1.0, 0.90, 0.78], ciG: [0.30, 0.20, 0.08],
+  acSun: [3.0, 2.15, 1.45], acA: [0.60, 0.58, 0.80], acS: [0.95, 0.74, 0.62], acB: [0.05, 0.045, 0.07],
+  discL: [1.0, 0.50, 0.42], discH: [1.0, 0.93, 0.66], halo: [1.0, 0.58, 0.36], under: [0.34, 0.22, 0.34],
+  cSun: [3.5, 2.28, 1.50], cOver: [0.44, 0.49, 0.82], cSide: [0.42, 0.36, 0.44], cBase: [0.050, 0.044, 0.066],
+  fxA: [0, 0, 0], fxB: [1, 0, 0], fxC: [0, 1, 1], fxD: [1, 1, 1],
+  // the haze away from the sun and towards it, as the screen has it; what the look's amber draws it to; the scraps' own tint
+  hazeA: [0.735, 0.60, 0.735], hazeS: [0.975, 0.745, 0.575], warm: [0.91, 0.627, 0.439], rose: [0.95, 0.66, 0.88],
+  // the lights: the sun's colour and strength, the sky's and the ground's; the light the air throws round the sun
+  sun: [1.0, 0.851, 0.741], sunK: 1, hemi: [0.886, 0.839, 1.0], ground: [0.604, 0.498, 0.588], hemiK: 1, air: [1, 1, 1],
+};
+// the sky of every other city, in the same places
+const OLD = {
+  zen: [0.075, 0.055, 0.30], midA: [0.36, 0.21, 0.74], midS: [0.60, 0.29, 0.76], lowA: [0.74, 0.33, 0.70], lowS: [1.0, 0.46, 0.46],
+  horA: [0.95, 0.54, 0.58], horS: [1.0, 0.75, 0.38], glow: [1.0, 0.52, 0.34],
+  ciA: [0.92, 0.62, 0.90], ciS: [1.0, 0.78, 0.70], ciG: [0.30, 0.17, 0.10],
+  acSun: [3.0, 1.45, 1.15], acA: [0.50, 0.30, 0.90], acS: [1.0, 0.44, 0.50], acB: [0.050, 0.026, 0.085],
+  discL: [1.0, 0.27, 0.55], discH: [1.0, 0.92, 0.42], halo: [1.0, 0.46, 0.55], under: [0.30, 0.13, 0.36],
+  cSun: [3.6, 1.50, 1.20], cOver: [0.44, 0.27, 0.96], cSide: [0.54, 0.20, 0.46], cBase: [0.050, 0.026, 0.090],
+  fxA: [1, 1, 0], hazeA: [0.70, 0.49, 0.78], hazeS: [0.99, 0.67, 0.58], rose: [0.98, 0.60, 0.92],
+  sun: [1.0, 0.82, 0.74], hemi: [0.90, 0.80, 1.0], ground: [0.61, 0.48, 0.60],
+};
+export const STYLES = [
+  { name: 'EVENING' },
+  // white night: a pale sky of eau de nil and cream, and clouds of mother of pearl, as the polar ones in a northern winter
+  { name: 'PEARL',
+    zen: [0.42, 0.57, 0.72], midA: [0.60, 0.73, 0.81], midS: [0.66, 0.74, 0.78], lowA: [0.81, 0.79, 0.87], lowS: [0.89, 0.79, 0.74],
+    horA: [0.89, 0.78, 0.85], horS: [0.93, 0.80, 0.69], glow: [0.20, 0.14, 0.10],
+    ciA: [0.97, 0.95, 0.98], ciS: [1.0, 0.97, 0.93], ciG: [0.20, 0.18, 0.14],
+    acSun: [2.7, 2.4, 2.1], acA: [0.76, 0.86, 0.94], acS: [0.98, 0.88, 0.84], acB: [0.09, 0.09, 0.11],
+    discL: [0.96, 0.62, 0.62], discH: [0.98, 0.86, 0.70], halo: [0.30, 0.20, 0.15], under: [0.52, 0.50, 0.56],
+    cSun: [3.1, 2.65, 2.25], cOver: [0.62, 0.80, 0.90], cSide: [0.60, 0.54, 0.62], cBase: [0.085, 0.085, 0.105],
+    fxB: [0.3, 1, 0], hazeA: [0.78, 0.78, 0.86], hazeS: [0.97, 0.87, 0.79], warm: [0.95, 0.86, 0.80], rose: [0.92, 0.86, 0.96],
+    sun: [1.0, 0.93, 0.85], sunK: 1.05, hemi: [0.88, 0.94, 1.0], ground: [0.62, 0.59, 0.60], hemiK: 1.1, air: [0.9, 1.0, 1.1] },
+  // cinema's two colours: a sky of verdigris over a horizon of copper
+  { name: 'COPPER',
+    zen: [0.045, 0.19, 0.28], midA: [0.11, 0.39, 0.47], midS: [0.33, 0.53, 0.53], lowA: [0.42, 0.60, 0.59], lowS: [0.97, 0.74, 0.48],
+    horA: [0.80, 0.65, 0.50], horS: [1.0, 0.77, 0.42], glow: [1.0, 0.58, 0.22],
+    ciA: [0.72, 0.86, 0.84], ciS: [1.0, 0.86, 0.66], ciG: [0.32, 0.18, 0.04],
+    acSun: [2.2, 0.98, 0.32], acA: [0.08, 0.34, 0.38], acS: [0.66, 0.36, 0.17], acB: [0.02, 0.05, 0.06],
+    discL: [1.0, 0.50, 0.26], discH: [1.0, 0.94, 0.66], halo: [1.0, 0.56, 0.24], under: [0.16, 0.26, 0.28],
+    cSun: [3.7, 1.62, 0.58], cOver: [0.12, 0.46, 0.52], cSide: [0.34, 0.25, 0.19], cBase: [0.010, 0.040, 0.050],
+    fxB: [0.4, 0, 0], hazeA: [0.50, 0.63, 0.62], hazeS: [0.97, 0.74, 0.50], warm: [0.88, 0.66, 0.44], rose: [0.80, 0.94, 0.90],
+    sun: [1.0, 0.80, 0.58], sunK: 1.05, hemi: [0.72, 0.92, 0.95], ground: [0.56, 0.50, 0.42], air: [1.0, 0.92, 0.75] },
+  // the last light under a storm: slate above, a band of fire at the horizon, the clouds' bellies crimson
+  { name: 'EMBER',
+    zen: [0.10, 0.09, 0.17], midA: [0.21, 0.18, 0.31], midS: [0.42, 0.21, 0.31], lowA: [0.42, 0.25, 0.37], lowS: [0.93, 0.31, 0.20],
+    horA: [0.68, 0.33, 0.34], horS: [1.0, 0.60, 0.22], glow: [1.0, 0.42, 0.14],
+    ciA: [0.60, 0.28, 0.36], ciS: [1.0, 0.46, 0.27], ciG: [0.30, 0.16, 0.04],
+    acSun: [1.5, 0.22, 0.09], acA: [0.12, 0.06, 0.13], acS: [0.48, 0.10, 0.07], acB: [0.012, 0.007, 0.016],
+    discL: [1.0, 0.30, 0.16], discH: [1.0, 0.82, 0.40], halo: [1.0, 0.38, 0.16], under: [0.20, 0.12, 0.18],
+    cSun: [3.4, 0.56, 0.22], cOver: [0.10, 0.10, 0.19], cSide: [0.24, 0.07, 0.09], cBase: [0.014, 0.010, 0.020],
+    fxA: [0.5, 0, 0], fxB: [0.3, 0, 0], hazeA: [0.54, 0.40, 0.50], hazeS: [0.97, 0.52, 0.34], warm: [0.90, 0.45, 0.28], rose: [1.0, 0.60, 0.72],
+    sun: [1.0, 0.66, 0.46], sunK: 0.95, hemi: [0.74, 0.68, 0.88], ground: [0.52, 0.38, 0.42], hemiK: 0.8, air: [1.05, 0.72, 0.5] },
+  // two inks, magenta and cyan, over ultramarine
+  { name: 'NEON',
+    zen: [0.03, 0.035, 0.20], midA: [0.12, 0.15, 0.60], midS: [0.38, 0.15, 0.70], lowA: [0.46, 0.22, 0.80], lowS: [1.0, 0.28, 0.62],
+    horA: [0.86, 0.38, 0.78], horS: [1.0, 0.64, 0.50], glow: [1.0, 0.34, 0.52],
+    ciA: [0.46, 0.80, 1.0], ciS: [1.0, 0.56, 0.86], ciG: [0.30, 0.10, 0.20],
+    acSun: [1.7, 0.16, 0.86], acA: [0.03, 0.32, 0.86], acS: [0.70, 0.10, 0.62], acB: [0.02, 0.010, 0.09],
+    discL: [1.0, 0.16, 0.62], discH: [1.0, 0.90, 0.46], halo: [1.0, 0.34, 0.66], under: [0.20, 0.08, 0.36],
+    cSun: [3.5, 0.34, 1.30], cOver: [0.03, 0.50, 0.98], cSide: [0.24, 0.09, 0.62], cBase: [0.022, 0.012, 0.090],
+    fxA: [1, 1, 0], fxB: [0.2, 0, 0], hazeA: [0.54, 0.42, 0.86], hazeS: [0.99, 0.54, 0.70], warm: [0.96, 0.46, 0.66], rose: [0.86, 0.70, 1.1],
+    sun: [1.0, 0.70, 0.80], hemi: [0.72, 0.80, 1.0], ground: [0.56, 0.42, 0.66], air: [1.0, 0.66, 0.95] },
+  // an old woodblock print's three inks: paper, one blue wiped down from the top, one red for the sun and the horizon
+  { name: 'RED SUN',
+    zen: [0.10, 0.21, 0.40], midA: [0.40, 0.54, 0.62], midS: [0.62, 0.68, 0.65], lowA: [0.87, 0.82, 0.69], lowS: [0.91, 0.82, 0.66],
+    horA: [0.93, 0.76, 0.60], horS: [0.95, 0.60, 0.43], glow: [0.0, 0.0, 0.0],
+    ciA: [0.93, 0.89, 0.78], ciS: [0.95, 0.90, 0.78], ciG: [0, 0, 0],
+    acSun: [1.9, 1.62, 1.12], acA: [0.44, 0.52, 0.56], acS: [0.74, 0.70, 0.58], acB: [0.06, 0.08, 0.10],
+    discL: [0.86, 0.22, 0.13], discH: [0.90, 0.27, 0.16], halo: [0, 0, 0], under: [0.36, 0.38, 0.42],
+    cSun: [2.9, 2.35, 1.55], cOver: [0.28, 0.42, 0.56], cSide: [0.34, 0.36, 0.38], cBase: [0.030, 0.050, 0.085],
+    fxB: [0, 0, 1], hazeA: [0.80, 0.78, 0.71], hazeS: [0.93, 0.76, 0.61], warm: [0.93, 0.80, 0.64], rose: [0.94, 0.88, 0.76],
+    sun: [1.0, 0.88, 0.74], hemi: [0.88, 0.90, 0.92], ground: [0.62, 0.57, 0.50], air: [0.8, 0.6, 0.5] },
+  // night: northern lights, stars and a great moon where the sun stood
+  { name: 'AURORA',
+    zen: [0.016, 0.030, 0.085], midA: [0.028, 0.080, 0.155], midS: [0.045, 0.110, 0.190], lowA: [0.050, 0.150, 0.220], lowS: [0.105, 0.215, 0.300],
+    horA: [0.085, 0.215, 0.265], horS: [0.200, 0.320, 0.390], glow: [0.26, 0.36, 0.50],
+    ciA: [0.12, 0.24, 0.32], ciS: [0.40, 0.52, 0.64], ciG: [0.20, 0.24, 0.28],
+    acSun: [0.20, 0.30, 0.42], acA: [0.014, 0.060, 0.075], acS: [0.06, 0.12, 0.17], acB: [0.002, 0.004, 0.009],
+    discL: [0.68, 0.73, 0.79], discH: [0.78, 0.79, 0.76], halo: [0.38, 0.52, 0.72], under: [0.05, 0.10, 0.15],
+    cSun: [0.36, 0.50, 0.68], cOver: [0.010, 0.060, 0.062], cSide: [0.010, 0.020, 0.034], cBase: [0.002, 0.005, 0.010],
+    fxA: [1, 0, 1], fxB: [0, 0, 0], fxC: [1, 0.55, 0.7], hazeA: [0.19, 0.33, 0.40], hazeS: [0.32, 0.44, 0.54], warm: [0.27, 0.40, 0.48], rose: [0.70, 0.98, 1.05],
+    sun: [0.66, 0.80, 1.0], sunK: 0.42, hemi: [0.50, 0.78, 0.86], ground: [0.24, 0.32, 0.40], hemiK: 0.42, air: [0.20, 0.36, 0.72] },
+];
+
+// what the programs read (a typed list: three.js hands it to the card as it stands, and every material shares the one)
+export const TONES = { value: new Float32Array(N * 3) };
+export const TONES_GLSL = `uniform vec3 uTone[${N}];\n${Object.entries(AT).map(([k, i]) => `#define T_${k} uTone[${i}]`).join('\n')}\n`;
+// how far the haze leans from the natural evening's, away from the sun and towards it, and the light in it (haze.js): nothing at 0
+export const HAZE_LEAN = { value: new Float32Array(9) };
+
+const REST = ['hazeA', 'hazeS', 'warm', 'rose', 'sun', 'hemi', 'ground', 'air'], M = N + REST.length;
+// a style as one list of numbers: the programs' colours, the rest, the two strengths
+function numbers(s, old) {
+  const o = new Float32Array(M * 3 + 2), put = (i, v) => { o[i * 3] = v[0]; o[i * 3 + 1] = v[1]; o[i * 3 + 2] = v[2]; };
+  const of = (k) => { const a = s[k] || NATURAL[k], b = old > 0 && OLD[k]; return b ? a.map((v, i) => v + (b[i] - v) * old) : a; };
+  for (const k in AT) put(AT[k], of(k));
+  REST.forEach((k, i) => put(N + i, of(k)));
+  o[M * 3] = s.sunK ?? 1; o[M * 3 + 1] = s.hemiK ?? 1;
+  return o;
+}
+const NAT = numbers(STYLES[0], 0);
+
+// change(tone): told the colours outside the programs each time they move: the haze's mean, what amber draws it to, the scraps'
+// tint, the lights' (as the screen has them); settled(): once they stand still again
+export function createStyles({ style = 0, old = 0, change = () => {}, settled = () => {} } = {}) {
+  let to = null, from = null, k = 1, moved = false;
+  const now = new Float32Array(M * 3 + 2);
+  const tone = { haze: [0, 0, 0], warm: [0, 0, 0], rose: [0, 0, 0], sun: [0, 0, 0], hemi: [0, 0, 0], ground: [0, 0, 0], air: [0, 0, 0], sunK: 1, hemiK: 1 };
+  const take = (into, name) => { const i = (N + REST.indexOf(name)) * 3; into[0] = now[i]; into[1] = now[i + 1]; into[2] = now[i + 2]; };
+  function show() {
+    TONES.value.set(now.subarray(0, N * 3));
+    const A = N * 3, S = A + 3, L = HAZE_LEAN.value, air = (N + REST.indexOf('air')) * 3;
+    for (let i = 0; i < 3; i++) {
+      const mean = (now[A + i] + now[S + i]) / 2, nat = (NAT[A + i] + NAT[S + i]) / 2;
+      tone.haze[i] = mean;
+      L[i] = now[A + i] / mean / (NAT[A + i] / nat) - 1; L[3 + i] = now[S + i] / mean / (NAT[S + i] / nat) - 1; L[6 + i] = now[air + i] - 1;
+    }
+    for (const n of ['warm', 'rose', 'sun', 'hemi', 'ground', 'air']) take(tone[n], n);
+    tone.sunK = now[M * 3]; tone.hemiK = now[M * 3 + 1];
+    change(tone);
+  }
+  const aim = () => numbers(STYLES[style], style === 0 ? old : 0);
+  now.set(aim()); show();
+  return {
+    tell() { change(tone); },
+    get style() { return style; }, get old() { return old; },
+    // (soft: over a second and a half; else at once)
+    set(s, o, soft = true) {
+      s = Math.min(STYLES.length - 1, Math.max(0, Math.round(s))); o = Math.min(1, Math.max(0, o));
+      if (s === style && o === old) return;
+      style = s; old = o; to = aim(); from = now.slice(); k = soft ? 0 : 1;
+      if (!soft) { now.set(to); show(); }
+      moved = true;
+    },
+    // once a frame
+    step(dt) {
+      if (!moved) return;
+      if (k < 1) {
+        k = Math.min(1, k + dt / 1.5);
+        const e = k * k * (3 - 2 * k);
+        for (let i = 0; i < now.length; i++) now[i] = from[i] + (to[i] - from[i]) * e;
+        show();
+      }
+      if (k >= 1) { moved = false; settled(); }
+    },
+  };
+}

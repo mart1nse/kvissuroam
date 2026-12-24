@@ -158,6 +158,14 @@ void main() {
 // front or some logical part of the view should get less blur, as it indeed hinders the track and ideal line look").
 // Only past the car (w, the metres in focus): the ground between the camera and the car reads as far as it is.
 export const DOF = { x: 0, y: 40, z: 1, w: 14 };
+// (the light round the sun, which these passes add, in the colour of the page's own sky: Finland's styles, src/sky/styles.js, `air`;
+// every other page has it warm, as it is written)
+const SUN_LIT = /* glsl */ `#ifdef SUN_TINT
+uniform vec3 uSunTint;
+#define SUN_LIT(c) ((c) * uSunTint)
+#else
+#define SUN_LIT(c) (c)
+#endif`;
 // The light the sun's shafts, a lens's streak and the fog round the sun add to the frame, worked out once at a quarter
 // of the frame's width and height (an outside review, 20 Dec 2026: the shafts read the bright parts' picture ten times
 // at every pixel facing the sun, the streak the glow's picture ten times at every pixel of the frame, while what they
@@ -176,6 +184,7 @@ uniform vec4 uFlow;
 uniform vec4 uKeep;
 uniform vec3 uSun;
 uniform float uShaft, uLens, uMist;
+${SUN_LIT}
 varying vec2 vUv;
 void main() {
   vec3 more = vec3(0.0);
@@ -196,14 +205,14 @@ void main() {
         vec3 q = texture2D(tBright, vUv + to * f).rgb;
         s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
       }
-      more += s * (k * st / 0.97) * (1.0 - 0.8 * lensNow.b) * vec3(1.0, 0.84, 0.7);
+      more += s * (k * st / 0.97) * (1.0 - 0.8 * lensNow.b) * SUN_LIT(vec3(1.0, 0.84, 0.7));
     }
   }
   if (uSun.z * uMist > 0.0) {
     vec3 at = texture2D(tGlow, clamp(uSun.xy, vec2(0.03), vec2(0.97))).rgb;
     float open = smoothstep(0.3, 0.8, max(at.r, max(at.g, at.b)));
     float far = length((uSun.xy - vUv) * vec2(uFlow.w, 1.0));
-    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * max(lensNow.r, 0.7 * lensNow.b)) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
+    more += SUN_LIT(vec3(1.0, 0.74, 0.52)) * (uSun.z * uMist * open * (2.0 - 1.3 * max(lensNow.r, 0.7 * lensNow.b)) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
   }
   if (uLens > 0.0) {
     vec3 s = vec3(0.0);
@@ -212,7 +221,7 @@ void main() {
       vec3 l = texture2D(tGlow, vUv + vec2(o, 0.0)).rgb, r = texture2D(tGlow, vUv - vec2(o, 0.0)).rgb;
       s += (max(l * l - 0.55, 0.0) + max(r * r - 0.55, 0.0)) * w;
     }
-    more += s * uLens * vec3(1.0, 0.72, 0.95);
+    more += s * uLens * SUN_LIT(vec3(1.0, 0.72, 0.95));
   }
   // (and the eight bits' own steps set off the same way, so a wide soft light has no rings)
   gl_FragColor = vec4(sqrt(clamp(more * 0.25, 0.0, 1.0)) + (fract(j + 0.5) - 0.5) / 255.0, 1.0);
@@ -248,6 +257,7 @@ uniform float uFlowSide;   // the streaks' extra at the screen's left and right 
 uniform vec4 uKeep;        // the car in the frame, its middle (xy) and half sizes (zw): it stays sharp
 uniform vec3 uSun;         // the sun in the frame (xy; it may be off the frame's edge) and how much the camera faces it (z; 0: not)
 uniform float uShaft, uLens, uMist, uFogGrain;
+${SUN_LIT}
 uniform vec3 uFogCol;    // the fog's colour as the screen shows it
 varying vec2 vUv;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -485,7 +495,7 @@ void main() {
         s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
       }
       // (a fifth of them while the sun's disc stands open, eased: tLens's blue, see LENS; through crowns whole)
-      more += s * (k / 10.0) * (1.0 - 0.8 * texture2D(tLens, vec2(0.5)).b) * vec3(1.0, 0.84, 0.7);
+      more += s * (k / 10.0) * (1.0 - 0.8 * texture2D(tLens, vec2(0.5)).b) * SUN_LIT(vec3(1.0, 0.84, 0.7));
     }
   }
   // The fog lit by the sun (the look's mist; Martin, 14 Dec 2026: "the fog is cool, make sure that when light is coming
@@ -496,7 +506,7 @@ void main() {
     vec3 at = texture2D(tGlow, clamp(uSun.xy, vec2(0.03), vec2(0.97))).rgb;
     float open = smoothstep(0.3, 0.8, max(at.r, max(at.g, at.b)));
     float far = length((uSun.xy - vUv) * vec2(uFlow.w, 1.0));
-    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * max(texture2D(tLens, vec2(0.5)).r, 0.7 * texture2D(tLens, vec2(0.5)).b)) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
+    more += SUN_LIT(vec3(1.0, 0.74, 0.52)) * (uSun.z * uMist * open * (2.0 - 1.3 * max(texture2D(tLens, vec2(0.5)).r, 0.7 * texture2D(tLens, vec2(0.5)).b)) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
   }
   // A lens's streak across the brightest lights: the glow's picture read to both sides, only what is far over the
   // glow's beginning (the sun, a lamp, a brake light near by), a little towards pink as such glass gives it.
@@ -508,7 +518,7 @@ void main() {
       vec3 l = texture2D(tGlow, vUv + vec2(o, 0.0)).rgb, r = texture2D(tGlow, vUv - vec2(o, 0.0)).rgb;
       s += (max(l * l - 0.55, 0.0) + max(r * r - 0.55, 0.0)) * w;
     }
-    more += s * uLens * vec3(1.0, 0.72, 0.95);
+    more += s * uLens * SUN_LIT(vec3(1.0, 0.72, 0.95));
   }
 #endif
 #ifdef BUILT_UP
@@ -516,7 +526,7 @@ void main() {
   // light added as the shafts' is. Kept as its root, so faint light has its steps.
   if (uAir * uSun.z > 0.0) {
     float s = texture2D(tCorner, vUv).g, far = length((uSun.xy - vUv) * vec2(uFlow.w, 1.0));
-    more += vec3(1.0, 0.62, 0.42) * (s * s * uAir * uSun.z * (0.5 * exp(-far * far * 1.6) + 0.35 * exp(-far * 0.9)));
+    more += SUN_LIT(vec3(1.0, 0.62, 0.42)) * (s * s * uAir * uSun.z * (0.5 * exp(-far * far * 1.6) + 0.35 * exp(-far * 0.9)));
   }
 #endif
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
@@ -599,7 +609,7 @@ const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(locatio
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 const LIGHT_PASS = !(typeof location !== 'undefined' && /[?&]lightpass=0/.test(location.search));
-export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla } = {}) {
+export function createLook(renderer, { samples = 0, stretch = false, temporal = null, look: given = LOOKS.rapla, sunTint = null } = {}) {
   const look = { film: 0, fringe: 0, halo: 0, print: 0, ...given };
   let up = 1, shrink = 1, scale = 1;
   // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
@@ -636,7 +646,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
-  const lightM = LIGHT_PASS ? mat(LIGHT, { tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 } }) : null;
+  const lightM = LIGHT_PASS ? mat(LIGHT, { tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}) }, sunTint ? { SUN_TINT: '' } : {}) : null;
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 }, uDahead: { value: look.dahead ?? 0 }, uDside: { value: look.dside ?? 0 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, tLight: { value: null }, uLightPx: v2(), uPx: v2(),
@@ -644,8 +654,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     uHalo: { value: look.halo }, uPrint: { value: look.print }, uFilm: { value: look.film }, uFringe: { value: look.fringe }, uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
-    uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
-  }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}) });
+    uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}),
+  }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}) });
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
   // (its depths are of no use once the frame is drawn: not kept, see `spent` below)

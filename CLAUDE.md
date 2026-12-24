@@ -1112,6 +1112,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   of older and newer tarmac, darker mended patches with straight edges, fine cracks near the camera and pale dusty
   edges, all from the ground's one sheet of noise read at more sizes (its values run 0.5 to 1, and a broad shape
   wants its texels drawn out to metres: `vWxz * 0.0002`, not `* 0.03`). No picture, no new program.
+  The mended patches lie along the street or straight across it since 24 Dec 2026 (Martin, with a picture of patches that lay
+  across a road and joined into zigzags: "regarding such squarey patches in tarmac"; `mend` in `src/world/terrain.js`; `?mends=0`):
+  one at most in a square of 10 m, faint. A street's way is in the tone picture (`MENDS` in `src/world/roadtex.js`: 96 steps in the
+  blue as 1 to 24 and the red's last two bits), read at one texel at the patch's own middle; where it says none there is no patch.
+  So something new painted into the tone under blue 25 on tarmac is read as a way. Nothing square goes on the map's own grid.
 - A gravel road's own life, every gravel and earth road of a page with the richer look (`GRAVEL_GLSL` in
   `src/world/terrain.js`; the look's `gpatch` GRAVEL CHARACTER, 1 in the towns, 0 at Rapla and Audru, whose gravel has
   its damp picture; Martin, 17 Dec 2026, of Majoraadi: "a bit like in rapla gravel, but not real ponds"): darker packed
@@ -1880,7 +1885,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   stretches; bare ground is gravel to a wheel), read by colour in the ground's program (`FIN_EARTH`), its crumbs, roots and needles up close
   a relief of its own (`src/world/earthrelief.js`; a picture there is read only where its dots are about a pixel, never drawn out over metres near the car); the rails stand where the recordings
   have one; everything else is a line in the lists of `src/world/hml/seen.js` by metres along the lap. A recording is for looking at only:
-  no frame of it in the repository or the build.
+  no frame of it in the repository or the build. The lap's bridge stands on the scans' own ground (`tools/fin/ahvenisto-bridge.py`, then `life.py`'s
+  bake); what is put beside one road there asks `clear` (`seen.js`), or it lands on the other (24 Dec 2026: "some tires under the bridge").
 - Pärnu's optimization (22 Dec 2026; Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city"), for
   every city with the recipe houses, the Blender parts and the bushes:
   - A square's houses (`src/world/tartu/houses.js`, Hämeenlinna's `hml/houses.js`) are one shape seen from afar and 160 m cells of the
@@ -1926,6 +1932,10 @@ each is made. A city takes them with two `export` lines in its `src/cities/<city
 - The sky (`src/sky/`): 24 clouds grown as volumes with the light walked through them, one piece of sheets at their true places 2 to 29 km off; altocumulus
   3.6 km up and cirrus 8.5 km up as two layers in the sky's program; the scraps at the treetops are the low clouds' own sheets with another skin. All
   read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`.
+- Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
+  totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
+  NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
+  a figure in a program: another style is then only a line, comes in over a second and a half and makes no program.
 - The trees (`src/trees/`): nine kinds, their leaves lit by Blender, their crowns grown twig by twig; a map says the kind with 16 + its number in the tree's
   record (`src/trees/kinds.js`), else the tree's own place picks one. How much of the sun reaches each corner is in the shape for five ways of the sun: no
   shadow is read for a crown. Near and far form share the lines of `light.js`, so a change of a tree's colour goes there, never into one of them.

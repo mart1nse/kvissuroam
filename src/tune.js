@@ -45,6 +45,8 @@ const ROWS = [
   ['sunh', 'SUN HEIGHT', 10, 70, 1],
   ['amber', 'SKY WARMTH (AMBER)', 0, 1, 0.05],
   ['cloud', 'CLOUD BAND', 0, 1.2, 0.05],
+  ['sky', 'SKY STYLE', 0, 6, 1],
+  ['skyold', 'OLD SKY COLOURS (STYLE 0)', 0, 1, 0.05],
   ['ccum', 'HEAPED CLOUDS (1 KM UP)', 0, 1, 0.05],
   ['calto', 'MEDIUM CLOUDS (3.6 KM UP)', 0, 1, 0.05],
   ['ccir', 'HIGH CLOUDS (8.5 KM UP)', 0, 1, 0.05],

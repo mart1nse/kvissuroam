@@ -633,7 +633,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
       .replace('#include <common>', '#include <common>\n' + FAR_DECL + '#ifdef TLN_STONE\nfloat gSett = 1.0; vec2 gSettN = vec2(0.0);\n#endif\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\nfloat gSpan = 0.0;\nfloat finLawn = 0.0, gSand = 0.0, gCalm = 0.0, gLitter = 0.0;\n#ifdef TOOME_FLOOR\nfloat tfW = 0.0, tfLeaf = 0.0, tfS = 0.0;\nvec3 tfN = vec3(0.0, 1.0, 0.0);\n#endif\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + (TREE_PIC ? TREE_SHADE_DECL : '') + GRAVEL_GLSL + (COVER ? PAVER_GLSL : '') + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform float uDryK;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\n#ifndef TREE_PIC\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\n#endif\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n#ifdef FEET\nuniform float uFeet;\n#endif\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\nvarying float vCloud;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
-        gM = FAR_M * max(length(dFdx(vWxz)), length(dFdy(vWxz)));
+        vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);
+        gM = FAR_M * max(length(gDx), length(gDy));
         #ifdef USE_MASK
           // (each read once: the lawns under PHOTO_CALM and the park floor ask the same place of the same two)
           vec4 rd = texture2D(uRoad, vSuv), mk = texture2D(uMask, vSuv);
@@ -844,8 +845,42 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // read at three more sizes: broad ages, darker mended patches, cracks near the camera, pale dusty edges.
             // (the sheet's values run 0.5 to 1; its texels drawn out to metres make the broad shapes)
             float age = smoothstep(0.3, 0.7, texture2D(uDetail, vWxz * 0.00021 + 0.37).r * 2.0 - 1.0);
-            vec2 cell = floor(vWxz * vec2(0.31, 0.17) + vec2(0.0, 0.5 * floor(vWxz.x * 0.31)));
-            float mend = step(0.7, texture2D(uDetail, (cell + 0.5) / 256.0).r * 2.0 - 1.0);
+            // (the mended patches lie along the street or straight across it: Martin, 24 Dec 2026, with a picture of a Tartu road
+            // where they were cells of 3 by 6 m on one grid of the map's, a third of them joined into zigzags over the lanes. One at
+            // most in a square of 10 m, wholly inside it, in one square of three on average and by stretches of street of 80 m;
+            // turned the way the street runs at the patch's own middle, which the tone says, roadtex.js MENDS: none where it says none,
+            // in yards, on hand-laid tarmac, stone or a span. A lane's cut of 1.6 to 4.6 m by 0.8 to 1.5, one in four a trench
+            // across. How much of the pixel each covers is worked out, so its straight edges neither step nor crawl)
+            float mend = 0.0;
+            #ifndef ONE_TARMAC
+            const float MEND_A = 0.03272492;          // (a step of the 96 in half a turn)
+            if (dist < 150.0) {
+              vec2 mI = floor(vWxz * 0.1), mB = floor(mI * 0.125);
+              float mH = fract(sin(dot(mI, vec2(127.1, 311.7))) * 43758.547);
+              if (mH < 0.08 + 0.5 * fract(sin(dot(mB, vec2(269.5, 183.3))) * 43758.547)) {
+                vec4 mR = fract(vec4(371.3, 937.7, 1499.9, 2311.1) * mH);
+                vec2 mC = (mI + 0.5) * 10.0 + (mR.xy - 0.5) * 3.4, mP = vWxz - mC, mQ = vec2(textureSize(uTone, 0)) / uSec.z;
+                vec4 mT = vec4(0.0), mN = vec4(0.0);
+                float mA = 0.0;
+                if (dot(mP, mP) < 7.0) mT = floor(texelFetch(uTone, ivec2((mC - uSec.xy) * mQ), 0) * 255.0 + 0.5);
+                if (mT.b > 0.5 && mT.b < 24.5) {
+                  mA = 4.0 * (mT.b - 1.0) + mod(mT.r, 4.0);
+                  // (the same a dot of a phone's picture further along, or the dot was half one street's and half another's: no patch)
+                  vec2 mF = mC + 2.6 * vec2(cos(mA * MEND_A), sin(mA * MEND_A));
+                  mN = floor(texelFetch(uTone, clamp(ivec2((mF - uSec.xy) * mQ), ivec2(0), textureSize(uTone, 0) - 1), 0) * 255.0 + 0.5);
+                }
+                if (mN.b > 0.5 && mN.b < 24.5 && abs(mod(4.0 * (mN.b - 1.0) + mod(mN.r, 4.0) - mA + 48.0, 96.0) - 48.0) < 4.5) {
+                  mA *= MEND_A;
+                  vec2 mU = vec2(cos(mA), sin(mA)), mV = vec2(-mU.y, mU.x);
+                  vec2 mS = mR.z < 0.26 ? vec2(0.28 + 0.6 * mR.z, 1.3 + 1.2 * mR.w) : vec2(0.8 + 1.5 * mR.w, 0.4 + 0.35 * mR.z);       // (half its length along and across)
+                  vec2 mW = max(vec2(abs(dot(gDx, mU)) + abs(dot(gDy, mU)), abs(dot(gDx, mV)) + abs(dot(gDy, mV))), 0.025);
+                  mP = abs(vec2(dot(mP, mU), dot(mP, mV)));
+                  vec2 mK = clamp((min(mS, mP + 0.5 * mW) - max(-mS, mP - 0.5 * mW)) / mW, 0.0, 1.0);
+                  mend = mK.x * mK.y * (0.7 + 0.6 * mR.x) * (1.0 - smoothstep(100.0, 150.0, dist)) * (1.0 - gDeck);
+                }
+              }
+            }
+            #endif
             float crack = 0.0;
             if (dist < 45.0) {
             crack = smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, dist));
@@ -860,7 +895,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // desired?"); the lap's own patches and crack seals are the wear mesh's in ahvenisto.js, placed one by one)
             asphalt *= (0.86 + 0.22 * age) * (1.0 - 0.38 * crack);
             #else
-            asphalt *= (0.84 + 0.3 * age) * (1.0 - 0.24 * mend) * (1.0 - 0.38 * crack);
+            asphalt *= (0.84 + 0.3 * age) * (1.0 - 0.11 * mend) * (1.0 - 0.38 * crack);
             #endif
             float dusty = road * (1.0 - smoothstep(0.62, 0.98, rdS.r));
             asphalt = mix(asphalt, vec3(0.37, 0.345, 0.33) * (0.75 + 0.4 * grain) * shade, 0.7 * dusty);

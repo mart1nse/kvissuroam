@@ -12,6 +12,7 @@ colours, so the game needs no picture for them (src/world/hml/life.js). One file
 other: its name, how many corners and how many of the list, a corner each Int16 u, y, v (1/200 m), 0; Int8 normal, 0; Uint8
 sRGB colour and what it takes in the game, then the triangles' list, Uint16. What a corner takes: 255 its own, 0 the copy's first colour (a tent's roof, a van's paint), 128 its second.
 """
+import gzip
 import hashlib
 import json
 import math
@@ -421,6 +422,23 @@ def barrel(k):
     lathe(k, 'wall', 0, 0, [(0.27, 0), (0.29, 0.05), (0.29, 0.28), (0.305, 0.3), (0.305, 0.33), (0.29, 0.35), (0.29, 0.58), (0.305, 0.6), (0.305, 0.63), (0.29, 0.65), (0.285, 0.86), (0.25, 0.89), (0.001, 0.885)], 12, A)
 
 
+def skip(k):
+    """A small steel tub for rubbish, its two ends sloping out, a rim round its top and ribs down its sides (behind the rail by the bridge)."""
+    W, H, foot, top = 1.25, 1.2, 0.62, 1.0
+    ring = lambda y, e=0.0: [(s * (foot + (top - foot) * y / H - e), t * (W / 2 - e)) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    lo, hi, inn = ring(0.08), ring(H), ring(H, 0.05)
+    for i in range(4):
+        j, o = (i + 1) % 4, [(0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0)][i]
+        k.poly('wall', [[(*lo[i], 0.08), (*lo[j], 0.08), (*hi[j], H), (*hi[i], H)]], A, o)
+        k.poly('wall', [[(*hi[i], H), (*hi[j], H), (*inn[j], H), (*inn[i], H)]], A, (0, 0, 1))
+        k.poly('wall', [[(*inn[i], H), (*inn[j], H), (*ring(0.7, 0.05)[j], 0.7), (*ring(0.7, 0.05)[i], 0.7)]], A, tuple(-v for v in o))
+    k.poly('wall', [[(*p, 0.7) for p in ring(0.7, 0.05)]], 0x3a332c, (0, 0, 1))
+    for t in (-1, 1):
+        k.box('wall', -top - 0.03, top + 0.03, t * W / 2, t * (W / 2 + 0.05), H - 0.09, H, A)
+        for u in (-0.45, 0, 0.45): k.box('wall', u - 0.03, u + 0.03, t * W / 2, t * (W / 2 + 0.04), 0.1, H - 0.09, A)
+    for t in (-0.4, 0.4): k.box('wall', -0.55, 0.55, t - 0.05, t + 0.05, 0, 0.09, 0x4a4d52)
+
+
 def container(k):
     """A shipping container, 6.1 m: its sides' corrugations, the corner posts and castings, the doors' four bars at +u."""
     L, W, H = 6.06, 2.44, 2.59
@@ -729,14 +747,126 @@ def chainfence(k):
     for y in (0.08, 0.9, 1.72): k.box('slats', 0, 2, -0.006, 0.006, y, y + 0.012, 0x9ba0a5)
 
 
-def vlegs(k):
-    """One side of the bridge's slanted legs: two of concrete from one foot, parting along u to a girder's width 4.4 m up."""
-    for s in (-1, 1):
-        a, b = (s * 0.2, 0.0, -0.4), (s * 2.1, 0.0, 4.5); w = 0.17
-        q = [[(a[0] - w, v, a[2]), (a[0] + w, v, a[2]), (b[0] + w, v, b[2]), (b[0] - w, v, b[2])] for v in (w, -w)]
-        k.poly('wall', [q[0]], 0xa8a5a1, (0, 1, 0)); k.poly('wall', [q[1]], 0xa8a5a1, (0, -1, 0))
-        for d in (-1, 1): k.poly('wall', [[(a[0] + d * w, w, a[2]), (a[0] + d * w, -w, a[2]), (b[0] + d * w, -w, b[2]), (b[0] + d * w, w, b[2])]], 0x9c9995, (d, 0, 0))
-    k.box('wall', -0.75, 0.75, -0.4, 0.4, -0.5, 0.14, 0x9a9793)
+def deck_frame():
+    """The bridge as the game has it: the deck's line and heights (public/data/hml/vectors.json, out of tools/fin/ahvenisto-bridge.py),
+    the ground of its map square, the lower road's edges."""
+    H = os.path.join(OUT, '..'); V = json.load(open(os.path.join(H, 'vectors.json'))); S = json.load(open(os.path.join(OUT, '../../../../src/world/hml/ahvenisto-shape.json')))
+    d = next(q for q in V['decks'] if q.get('n') == 'Ahvenisto'); P = d['pts']; n = len(P); O = P[n // 2]
+    m = json.load(open(os.path.join(H, 'meta.json'))); size, g0 = m['sector']['size'], m['sector']['grid0']; i, j = int((O[0] - g0) // size), int((O[1] - g0) // size)
+    raw = gzip.decompress(open(os.path.join(H, 'sec', f'{i}_{j}.kvs'), 'rb').read()); hn = struct.unpack('<I', raw[4:8])[0]; q, off = m['height']['scale'], m['height']['offset']; res = size / (hn - 1)
+    node = lambda a, b: struct.unpack_from('<H', raw, 32 + 2 * (b * hn + a))[0] * q + off
+
+    def ground(x, z):
+        u, v = (x - g0 - i * size) / res, (z - g0 - j * size) / res; a, b = int(u), int(v); f, g = u - a, v - b
+        return (node(a, b) * (1 - f) + node(a + 1, b) * f) * (1 - g) + (node(a, b + 1) * (1 - f) + node(a + 1, b + 1) * f) * g
+    cum = [0.0]
+    for a, b in zip(P, P[1:]): cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+
+    def at(t, o):                                    # t m along the deck, o m to its side (over 0 the first height's): x, z and the deck's top
+        k = max(0, min(n - 2, next((k for k in range(n - 1) if cum[k + 1] >= t), n - 2))); a, b = P[k], P[k + 1]; l = cum[k + 1] - cum[k]; f = (t - cum[k]) / l
+        dx, dz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; g = (d['hw'] - o) / (2 * d['hw'])
+        return a[0] + dx * f * l - dz * o, a[1] + dz * f * l + dx * o, (a[2] + (a[3] - a[2]) * g) * (1 - f) + (b[2] + (b[3] - b[2]) * g) * f
+
+    def over(o, side):                               # where the deck's line at o crosses the lower road's edge, m along it
+        E, best = S['L' if side < 0 else 'R'], (9e9, 0)
+        for s in range(S['lower'] - 12, S['lower'] + 12):
+            a, b = E[s], E[s + 1]
+            for h in range(8):
+                x, z = a[0] + (b[0] - a[0]) * h / 8, a[1] + (b[1] - a[1]) * h / 8
+                for t in range(0, 4 * int(cum[-1])): p = at(t / 4, o); r = math.hypot(p[0] - x, p[1] - z); best = min(best, (r, t / 4))
+        return best[1]
+    return d['hw'], cum[-1], at, over, ground, (O[0], O[1], round(S['y'][S['lower']], 2))
+
+
+FRAME = None
+
+
+def bridge(k):
+    """The bridge over the lower road, whole, in the map's own directions (u along x, v along z) from its deck's middle and the
+    lower road's height: a pale edge beam each side, a wide flat girder set back under it, low abutments at the tops of the two
+    slopes, and what carries it: four slanted blades, two a side, their feet behind the rails, their heads in over the road;
+    a drain's pipe and its stay (how it stands: Martin's in-car recording, September 2026)."""
+    global FRAME
+    hw, LEN, at, over, ground, O = FRAME = deck_frame()
+    p3 = lambda t, o, dy: (lambda q: (q[0] - O[0], q[1] - O[1], q[2] + dy - O[2]))(at(t, o))
+    rnd = random.Random(7); EDGE, GIRD, SOFF, BUTT = 0xb7b2aa, 0x98928a, 0x827c75, 0xa39d95
+    tone = lambda c, f: sum(min(255, int(((c >> s) & 255) * f)) << s for s in (16, 8, 0))
+    # ---- the cross-section, from the deck's lip round under it: (o, metres over the deck's top), its colour; one side, then the other mirrored
+    half = [(hw - 0.17, 0.0, EDGE), (hw - 0.17, 0.07, EDGE), (hw + 0.05, 0.07, EDGE), (hw + 0.05, -0.2, EDGE), (hw + 0.05, -0.44, tone(EDGE, 0.93)), (hw - 0.22, -0.44, SOFF), (hw - 0.86, -0.4, GIRD), (hw - 1.02, -0.66, GIRD), (hw - 1.16, -0.93, SOFF)]
+    ring = half + [(1.4, -0.95, SOFF), (-1.4, -0.95, SOFF)] + [(-o, y, c) for o, y, _ in half[::-1] for c in (0,)]
+    cols = [c for _, _, c in half] + [SOFF, SOFF] + [c for _, _, c in half[-2::-1]] + [EDGE]
+    n = round(LEN / 1.5); T = [LEN * i / n for i in range(n + 1)]
+    for a, b in zip(T, T[1:]):
+        f = 0.95 + 0.09 * rnd.random()
+        for (o0, y0, _), (o1, y1, _), c in zip(ring, ring[1:], cols):
+            out = (o1 - o0, y1 - y0); e = p3((a + b) / 2, 1, 0); w = p3((a + b) / 2, -1, 0); ux, uz = (e[0] - w[0]) / 2, (e[1] - w[1]) / 2
+            nx, ny = out[1], -out[0]                 # (the ring runs round the outside: this is its way out)
+            k.poly('wall', [[p3(a, o0, y0), p3(b, o0, y0), p3(b, o1, y1), p3(a, o1, y1)]], tone(c, f if c == EDGE else 0.97 + 0.05 * rnd.random()), (-nx * ux, -nx * uz, -ny))
+    for t, s in ((0, -1), (LEN, 1)):                 # its two ends, buried in the road's bank
+        e, w = p3(t, 1, 0), p3(t - s, 1, 0)
+        for o in (hw + 0.05, -hw - 0.05): k.poly('wall', [[p3(t, o, 0.07), p3(t, o - math.copysign(0.5, o), 0.07), p3(t, o - math.copysign(0.5, o), -0.44), p3(t, o, -0.44)]], EDGE, (e[0] - w[0], e[1] - w[1], 0))
+
+    def block(t0, t1, o0, o1, top, foot, c):         # a box in the deck's own frame: its top a height under the deck, its foot over the lower road
+        q = [(t0, o0), (t1, o0), (t1, o1), (t0, o1)]; hi = [p3(*c_, top) for c_ in q]; lo = [(x, z, foot) for x, z, _ in hi]
+        m = [sum(x[i] for x in hi) / 4 for i in range(2)]
+        for i in range(4):
+            a, b = i, (i + 1) % 4; e = ((hi[a][0] + hi[b][0]) / 2 - m[0], (hi[a][1] + hi[b][1]) / 2 - m[1], 0)
+            k.poly('wall', [[lo[a], lo[b], hi[b], hi[a]]], c, e)
+        k.poly('wall', [hi], c, (0, 0, 1))
+    low = lambda t, s: min(ground(*at(t - s * d, o)[:2]) for o in (-5, -4.4, 0, 4.4, 5) for d in (0, 0.5)) - O[2] - 0.7
+    # ---- the abutments: a sill across under the girder where the slope comes up to it, a short wing along each side
+    for t, s in ((2.7, -1), (LEN - 2.1, 1)):
+        block(t, t + s * 0.5, -hw + 0.7, hw - 0.7, -0.9, low(t, s), BUTT)
+        for o in (-1, 1): block(t - s * 0.25, t + s * 1.9, o * (hw - 0.72), o * (hw - 0.36), -0.42, low(t, s), tone(BUTT, 1.05))
+    # ---- the slanted blades: a side of the road each, one under each edge of the girder. Their heads in the soffit `head` m
+    # past the road's edge along the deck, leaning out from there down to the ground behind the rail
+    LEAN, W0, W1, T0, T1 = 0.82, 0.38, 0.52, 0.15, 0.2; feet = []
+    for side, s, head in ((-1, 1, 1.3), (1, -1, 0.7)):
+        for o in (-3.35, 3.35):
+            t0 = over(o, side) + s * head; top = at(t0, o)[2] - 0.9; h = 0.0
+            while top - h > ground(*at(t0 + s * LEAN * h, o)[:2]): h += 0.05
+            foot = t0 + s * LEAN * h; H = h + 0.7; m = 5
+            def pt(f, e, w):                         # f down the blade, e and w to its faces and its sides
+                t = t0 + s * (LEAN * H * f + e * (T1 + (T0 - T1) * f) / math.cos(math.atan(LEAN))); x, z, _ = at(t, o + w * (W1 + (W0 - W1) * f)); return (x - O[0], z - O[1], top - H * f - O[2])
+            a, b = at(t0, o), at(t0 + s, o); fx, fz = b[0] - a[0], b[1] - a[1]
+            for i in range(m):
+                f0, f1 = i / m, (i + 1) / m
+                k.poly('wall', [[pt(f0, 1, -1), pt(f0, 1, 1), pt(f1, 1, 1), pt(f1, 1, -1)]], tone(EDGE, 0.98), (fx, fz, 0.8))
+                k.poly('wall', [[pt(f0, -1, -1), pt(f0, -1, 1), pt(f1, -1, 1), pt(f1, -1, -1)]], tone(GIRD, 0.96), (-fx, -fz, -0.8))
+                for w in (-1, 1): c = at(t0, o + w); k.poly('wall', [[pt(f0, -1, w), pt(f0, 1, w), pt(f1, 1, w), pt(f1, -1, w)]], tone(EDGE, 0.92), (c[0] - a[0], c[1] - a[1], 0))
+            c = at(foot - s * 0.5, o); feet.append([round(c[0], 2), round(c[1], 2), round(math.atan2(fz, fx), 3)])
+            g = ground(*at(foot, o)[:2]) - O[2]; block(foot - 0.5, foot + 0.5, o - 0.62, o + 0.62, 0, g - 0.6, BUTT)
+            # (its foot's block just out of the ground: the block's top was the deck's, so it is let down there)
+            for i in range(5): kind, geo, c, *r = k.parts['wall'][-5 + i]; k.parts['wall'][-5 + i] = (kind, [[(u, v, g + 0.14 if y > g else y) for u, v, y in q] for q in geo], c, *r)
+    # ---- the drain by the driver's left: a dark pipe down from the deck and its stay
+    t = over(1.2, -1) + 4.6; x, z, y = at(t, 1.2); g = ground(x, z)
+    tube(k, [(x - O[0], z - O[1], g - 0.4 - O[2]), (x - O[0], z - O[1], y - 0.9 - O[2])], 0.06, 6, 0x4a443f)
+    t = over(-1.6, -1) + 3.9; a, b = at(t, -1.6), at(t - 2.4, -1.6); tube(k, [(a[0] - O[0], a[1] - O[1], ground(a[0], a[1]) - 0.3 - O[2]), (b[0] - O[0], b[1] - O[1], b[2] - 0.9 - O[2])], 0.035, 5, 0x4a443f)
+    # ---- what a car down there meets of it (src/world/hml/ahvenisto.js, as piers, which let a car on the deck by): the blades' feet
+    # [x, z, the way along the deck], and up each slope the line where the girder comes under STOP m over it
+    STOP, stops = 1.9, []
+    for s in (1, -1):
+        row = []
+        for o in [-hw + hw * i / 5 for i in range(11)]:
+            t = LEN / 2
+            while 0 < t < LEN and at(t, o)[2] - 0.95 - ground(*at(t, o)[:2]) > STOP: t += s * 0.1
+            row.append([round(v, 2) for v in at(t, o)[:2]])
+        stops.append(row)
+    FRAME = (*FRAME, {'at': [O[0], O[1], O[2]], 'feet': feet, 'stops': stops})
+
+
+def bridge_ground():
+    """The map's ground round it, for its contact shade alone."""
+    hw, LEN, at, over, ground, O = FRAME[:6]; verts, faces, n = [], [], 27
+    x0, z0 = O[0] - 26, O[1] - 26
+    for j in range(n):
+        for i in range(n): x, z = x0 + 2 * i, z0 + 2 * j; verts.append((x - O[0], -(z - O[1]), ground(x, z) - O[2] - 0.01))
+    for j in range(n - 1):
+        for i in range(n - 1):
+            x, z = x0 + 2 * i + 1, z0 + 2 * j + 1
+            if abs(ground(x, z) - O[2]) < 5: faces.append((j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i))
+    me = bpy.data.meshes.new('bridge-ground'); me.from_pydata(verts, [], faces); ob = bpy.data.objects.new('bridge-ground', me); bpy.context.scene.collection.objects.link(ob)
+    return ob
 
 
 def flare(k):
@@ -767,7 +897,7 @@ def boardlegs(k):
 UNITS = [tent3, tent6, tent8, van, camper, boxtrailer, flattrailer, saloon, kitpile, table, chair, stall, toilet, mast, pole, feather, piperail, plastic,
          rock1, rock2, rock3, snag, swan,
          mframe, barrel, container, tpole, tyrebale, tyresloose, wrapa, wrapb, wrapend, screea, screeb, screec, roots, boardsa, boardsb, adwall,
-         bannerframe, gallery, whiteboard, offices, scaffold, fencehi, fencelo, chainfence, vlegs, flare, hut, boardlegs]
+         bannerframe, gallery, whiteboard, offices, scaffold, fencehi, fencelo, chainfence, flare, hut, boardlegs, skip, bridge]
 STEP = 14.0
 
 
@@ -783,7 +913,8 @@ def main():
         k = Kit(); fn(k); obs = []
         for kind in ('wall', 'metal', 'slats'):
             if not k.parts[kind]: continue
-            ob = B.make_object(f'{fn.__name__}-{kind}', k.parts[kind], -1.0 if fn is swan else 0.0); ob.location = (i * STEP, 0, 0); obs.append((kind, ob))
+            ob = B.make_object(f'{fn.__name__}-{kind}', k.parts[kind], -1.0 if fn is swan else -9.0 if fn is bridge else 0.0); ob.location = (i * STEP + (80 if fn is bridge else 0), 0, 0); obs.append((kind, ob))
+        if fn is bridge: bridge_ground().location = obs[0][1].location
         made.append((fn.__name__, obs))
     bpy.ops.mesh.primitive_plane_add(size=STEP * len(units) + 40, location=(STEP * len(units) / 2, 0, -0.002))
     ground = bpy.context.active_object
@@ -823,6 +954,7 @@ def main():
         look(sc, made, ground, arg('--look', ''))
     if only: return
     open(os.path.join(OUT, 'life.bin'), 'wb').write(out)
+    json.dump(FRAME[6], open(os.path.join(OUT, '../../../../src/world/hml/ahvenisto-bridge.json'), 'w'), separators=(',', ':'))
     man = json.load(open(os.path.join(OUT, 'manifest.json')))
     man['life'] = {'units': tris, 'bin': len(out), 'hash': hashlib.sha1(bytes(out)).hexdigest()[:12]}
     json.dump(man, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)

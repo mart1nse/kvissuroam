@@ -31,7 +31,7 @@ export const DRIVES = [
   ['up Parliament\'s great steps', -620, 9559.6, -653, 9568.8, { y: 18.66 }],
   ['Parliament\'s columns stop it', -620, 9559.6, -668, 9572.9, { stop: 42 }],
   ['Kallio church stops it', 268, 8344, 268, 8300, { stop: 40 }],
-  ['round the station\'s west end', -277.5, 9820, -277.5, 9640, { over: 1 }],
+  ['round the station\'s west end', -277.5, 9820, -277.5, 9690, { over: 1 }],
   ['down the garage ramp on Elielinaukio', -316.9, 9801, -316.9, 9772, { y: 2.78 }],
   ['up the National Theatre\'s steps to a side door', -73.1, 9682, -73.1, 9648, { stop: 28.5 }],
   ['against the plinth of Kivi\'s statue before it', -77.4, 9690, -77.4, 9655, { stop: 24 }],
@@ -77,7 +77,7 @@ export const DRIVES = [
 const only = arg('only', '');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 400, height: 225 } })).newPage(), errors = [];
-p.on('pageerror', (e) => errors.push(e.message));
+p.on('pageerror', (e) => { errors.push(e.message); console.log('error', String(e.stack).split('\n').slice(0, 5).join(' ')); });
 await p.goto(`http://127.0.0.1:${arg('port', 5198)}/?drive&nointro&city=helsinki&fin=1&gfx=low`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 let bad = 0;

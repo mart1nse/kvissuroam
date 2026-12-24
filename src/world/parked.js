@@ -230,6 +230,13 @@ function takeTemplate(id, model, parts = takeParts(id, model, !!TINT[id])) {
   return withMaterials(T);
 }
 function letArrayGo() { this.array = null; }
+// how high a car's roof is in its middle, for a taxi's lamp: read as the model is made (its points go once they are on the graphics card)
+function roofOf(geo) {
+  const p = geo.attributes.position;
+  let y = 0;
+  for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.45 && Math.abs(p.getZ(i)) < 0.9) y = Math.max(y, p.getY(i));
+  return y;
+}
 // A model that came from the worker (src/world/parkedbake.js): everything is made already
 function workerTemplate(id, d) {
   const u = unpackParked(d);
@@ -241,6 +248,7 @@ function workerTemplate(id, d) {
     paintMat: u.paintAt >= 0 ? u.nearMats[u.paintAt] : undefined, tinted: u.tinted,
   };
   T.needNear = () => {};
+  if (parts.helsinki) T.roof = roofOf(u.lod);
   // (the models' arrays are let go once the graphics card has them: nothing reads them after that)
   for (const g of new Set([u.near, u.lod, u.low])) for (const a of [...Object.values(g.attributes), g.index]) a?.onUpload(letArrayGo);
   keepPacked(T);
@@ -400,7 +408,7 @@ export function createParked(scene, world, opts = {}) {
         const finish = (idx) => jobs.add(function* () {
           try {
             if (!idx) { yield 'frame'; idx = thin(st.index, st.vp, st.target); yield; }
-            T.lod = bakeLodBack(st, idx); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
+            T.lod = bakeLodBack(st, idx); if (parts.helsinki) T.roof = roofOf(T.lod); yield; T.low = lowLod(T.lod, lowTris); templates.set(id, T);
           } catch (e) { fail(e); return; }
           next();
         }, 'parked');
@@ -481,11 +489,6 @@ export function createParked(scene, world, opts = {}) {
       map.colorSpace = THREE.SRGBColorSpace;
       for (let i = 0; i < 16; i++) uv.setXY(i, 0.02, 0.5);            // (the letters are on its front and its back alone)
       lamp = { shape, skin: new THREE.MeshBasicMaterial({ map }) };
-    }
-    if (T.roof === undefined) {                                        // (how high the roof's middle is)
-      const p = T.lod.attributes.position;
-      T.roof = 0;
-      for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.45 && Math.abs(p.getZ(i)) < 0.9) T.roof = Math.max(T.roof, p.getY(i));
     }
     const m = new THREE.Mesh(lamp.shape, lamp.skin);
     m.position.set(0, T.roof + 0.07, 0.1);

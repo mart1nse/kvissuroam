@@ -4,8 +4,9 @@
 //   drive through with a jolt, and the bench on the right taken away
 import * as THREE from 'three';
 import { createTrack, ROUND } from './race.js';
-import { rowsReady, bentRow, lengthOf } from '../world/tartu/rows.js';
+import { rowsReady, bentSteps, lengthOf } from '../world/tartu/rows.js';
 import { kerbsReady, kerbSkin, kerbStone, laid, mapUV } from './kerblook.js';
+import { jobs } from '../jobs.js';
 
 const SIGN0 = 10, KEEP_RIGHT = SIGN0 + 13, BENCH = 3;
 const KROON = 1035;
@@ -163,7 +164,6 @@ export function createCorners(world, group, merged) {
       const sm = new THREE.Mesh(mapUV(sg, 'setts'), laid(new THREE.MeshLambertMaterial({ color: ISLAND.top, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'setts'));
       sm.receiveShadow = true;
       group.add(sm);
-      k.built = true;
       return;
     }
     const flat = g.toNonIndexed();
@@ -178,7 +178,6 @@ export function createCorners(world, group, merged) {
     const m = new THREE.Mesh(flat, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     m.receiveShadow = true;
     group.add(m);
-    k.built = true;
   }
 
   // ---- Kroonuaia: a low barrier along the rounded pavement edge, mountable with a jolt
@@ -220,9 +219,9 @@ export function createCorners(world, group, merged) {
       },
     });
   }
-  let barrier = null;
+  let asked = false;
   // (the lap's remaster, src/world/tartu/rows.js: the same rail in steel, bent round the corner on its posts)
-  function steelRail() {
+  function* steelRail() {
     const d = [bline[1][0] - bline[0][0], bline[1][1] - bline[0][1]], back = -d[1] * out[0][0] + d[0] * out[0][1] > 0;
     const pts = back ? [...bline].reverse() : bline, S = [0];
     for (let i = 1; i < pts.length; i++) S.push(S[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -232,10 +231,11 @@ export function createCorners(world, group, merged) {
     for (let i = 0; i < n; i++) items.push({ unit: 'beam', s: i * len / n, k: len / n });
     for (let i = 0; i < S.length; i += 2) items.push({ unit: 'beampost', s: S[i] });
     for (let s = 4; s < len - 1; s += 4) items.push({ unit: 'beamjoint', s });
-    return bentRow(group, pts, items, y, { name: 'guard rail' })[0];
+    yield* bentSteps(group, pts, items, y, { name: 'guard rail' });
   }
-  function buildBarrier() {
-    if (rowsReady()) { barrier = steelRail(); paint(); return; }
+  // (in the work queue since 24 Dec 2026: 70 ms of a frame on an old laptop, as the car came within 700 m)
+  function* buildBarrier() {
+    if (rowsReady()) { yield* steelRail(); yield; yield* paint(); return; }
     const parts = [];
     for (let i = 0; i < bline.length - 1; i++) {
       const a = bline[i], b = bline[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
@@ -256,11 +256,11 @@ export function createCorners(world, group, merged) {
     const post = new THREE.BoxGeometry(0.1, BARRIER.rail + 0.15, 0.1);
     post.translate(last[0], y + (BARRIER.rail + 0.15) / 2, last[1]);
     parts.push([post, 0x9a9eaa]);
-    barrier = merged(parts);
+    const barrier = merged(parts);
     if (barrier) { barrier.castShadow = barrier.receiveShadow = true; group.add(barrier); }
-    paint();
+    yield* paint();
   }
-  function paint() {
+  function* paint() {
     // the white edge line round the corner, 30 cm in from the kerb, from past the crossing on Emajõe on up
     // Kroonuaia (Martin, 19 Nov: the line follows the low fence, the kerb stones between them)
     {
@@ -271,6 +271,7 @@ export function createCorners(world, group, merged) {
         const p = [q[0] - (b[0] - q[0]) / l * IN, q[1] - (b[1] - q[1]) / l * IN];
         const n = track.nearest(p[0], p[1], KROON);
         if (n.i + n.t >= LINE.from) pts.push(p);
+        if (jobs.late()) yield;
       }
       const { P, HW, tan } = track;
       for (let i = KROON + 9; i <= LINE.to; i++) pts.push([P[i][0] + tan[i][1] * (HW[i] - IN), P[i][1] - tan[i][0] * (HW[i] - IN)]);
@@ -283,6 +284,7 @@ export function createCorners(world, group, merged) {
           const up = (v[1] - u[1]) * (w[0] - u[0]) - (v[0] - u[0]) * (w[1] - u[1]) >= 0;
           for (const q of up ? [u, v, w] : [u, w, v]) pos.push(q[0], y(q), q[1]);
         }
+        if (jobs.late()) yield;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -313,6 +315,7 @@ export function createCorners(world, group, merged) {
         for (let j = 0; j < f.curve.length; j++) {
           s.row([at(j, -0.03, -0.03), ...R.map((d) => at(j, d, 0.012)), at(j, ST, 0.016)], cLen[j]);
           for (const d of D) top.push(...at(j, d, 0.012));
+          if (jobs.late()) yield;
           if (j) for (let q = 0; q < w - 1; q++) { const b = j * w + q, a = b - w; ti.push(a, b, a + 1, a + 1, b, b + 1); }
         }
         g.setAttribute('position', new THREE.Float32BufferAttribute(top, 3));
@@ -326,6 +329,7 @@ export function createCorners(world, group, merged) {
           pos.push(...A, ...B, ...C, ...C, ...B, ...D2);
           for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
         }
+        if (jobs.late()) yield;
       }
       if (!fine) {
         const g = new THREE.BufferGeometry();
@@ -342,8 +346,8 @@ export function createCorners(world, group, merged) {
   const near = (x, z, px, pz) => Math.hypot(px - x, pz - z) < 700;
   return {
     update(x, z) {
-      for (const k of islands) if (!k.built && near(x, z, k.line[0].x, k.line[0].z) && k.line.every((p) => world.ready(p.x, p.z))) buildIsland(k);
-      if (!barrier && near(x, z, ...bline[0]) && bline.every((p) => world.ready(p[0], p[1]))) buildBarrier();
+      for (const k of islands) if (!k.built && near(x, z, k.line[0].x, k.line[0].z) && k.line.every((p) => world.ready(p.x, p.z))) { k.built = true; jobs.add(() => buildIsland(k), 'corner island'); }
+      if (!asked && near(x, z, ...bline[0]) && bline.every((p) => world.ready(p[0], p[1]))) { asked = true; jobs.add(buildBarrier, 'Kroonuaia corner'); }
     },
   };
 }

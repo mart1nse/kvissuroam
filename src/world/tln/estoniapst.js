@@ -322,7 +322,7 @@ export function createEstoniaPst(scene, world, { shadows = true } = {}) {
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     for (const g of geos) g.dispose();
     yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

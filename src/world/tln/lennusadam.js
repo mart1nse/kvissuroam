@@ -805,7 +805,7 @@ export function createLennusadam(scene, world, { shadows = true } = {}) {
     for (const u of [-24, 0, 24]) { const [x, z] = at(u, 0); solids.push({ x, z, yaw: YAW, hx: u ? 11 : 13, hz: u ? 6.5 : 8.2, tall: DECK - world.heightAt(x, z) }); }
     // the entrance block's foot
     solids.push({ x: XM, z: ZN - 0.65, yaw: 0, hx: (TOWERS[1][0] - TOWERS[0][1]) / 2, hz: 0.65 });
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   let built = false;

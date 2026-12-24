@@ -694,6 +694,7 @@ bake('stands', {
     'main1': lambda: mainpiece(0), 'main1far': lambda: mainpiece(0, True), 'main2': lambda: mainpiece(1), 'main2far': lambda: mainpiece(1, True), 'main3': lambda: mainpiece(2), 'main3far': lambda: mainpiece(2, True),
     'speed4': lambda: speedway(24.2), 'speed4far': lambda: speedway(24.2, True), 'speed2': lambda: speedway(12.2), 'speed2far': lambda: speedway(12.2, True),
     'booth': lambda: booth(0xd3d3cd, 1.35, 1.5, 1.85, 91), 'boothfar': lambda: booth(0xd3d3cd, 1.35, 1.5, 1.85, 91, far=True),
-    'booth4': lambda: booth(0xc9695a, 1.35, 1.6, 2.05, 92, four=True, door=False), 'booth4far': lambda: booth(0xc9695a, 1.35, 1.6, 2.05, 92, four=True, far=True),
+    'booth4': lambda: booth(0xcf8078, 1.35, 1.0, 2.2, 92, four=True, door=False), 'booth4far': lambda: booth(0xcf8078, 1.35, 1.0, 2.2, 92, four=True, far=True),
+    'boothred': lambda: booth(0xcf8078, 1.35, 1.0, 2.2, 94, door=False), 'boothredfar': lambda: booth(0xcf8078, 1.35, 1.0, 2.2, 94, far=True, door=False),
     'store': lambda: booth(0xd9d3c2, 4.6, 2.2, 2.3, 93), 'storefar': lambda: booth(0xd9d3c2, 4.6, 2.2, 2.3, 93, far=True),
 })

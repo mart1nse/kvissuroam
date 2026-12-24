@@ -323,7 +323,7 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
       solids.push({ x: TOWER[0] + (x0 + x1) / 2 + nx * 0.25, z: TOWER[1] + (z0 + z1) / 2 + nz * 0.25, yaw: yawOf(ex / l, ez / l), hx: l / 2 + 0.15, hz: 0.25, tall: 1.15 });
     }
     ring(TER_IN - 0.55, 48, 0.3, 5.2);         // the storey above: its face at the glass (r 13.05, the glass leans 12.75..13.45)
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
     // (walls that stop a car only up there, from the inside: the platform's outer end, where the car comes in below,
     // and the sides of the bridge and the platform, from the rail's gap to the outer end)
     {

@@ -264,7 +264,7 @@ function* parts(world, group, shadows) {
   }
   const mesh = K.mesh(shadows);
   if (mesh) { mesh.userData.within = 700; group.add(mesh); }
-  world.addSolids(solids);
+  yield* world.addSolidsSteps(solids);
 }
 
 // ------------------------------------------------------------------------------------------------ the place

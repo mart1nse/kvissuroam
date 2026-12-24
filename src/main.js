@@ -23,12 +23,12 @@ import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
-import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP } from './world/terrain.js';
+import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP, FINE, lightGround } from './world/terrain.js';
 import { GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
-import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER } from './cardframes.js';
+import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, START as CARD_START } from './cardframes.js';
 import { createHold } from './hold.js';
 import { createDynres, cardLate } from './dynres.js';
 import { createCardTrust } from './cardtrust.js';
@@ -76,6 +76,7 @@ import { forged } from './world/forge.js';
 import { createBusStops, busStopProps, busStopClear, busStopHolds, loadBusStops, STOPS } from './world/busstops.js';
 import { adsReady, extraPosters } from './world/adverts.js';
 import { skipHidden, onePass, onePassOf, haze } from './still.js';
+import { createDrawOrder } from './draworder.js';
 import { createOcclusion } from './occlude.js';
 import { createSpeedCut, TREE_CUT, SMALL_CUT, COARSE_CUT } from './speedcut.js';
 import { createSigns } from './world/signs.js';
@@ -111,7 +112,12 @@ import { TRACK_ICON, DRAG_MARK } from './race/trackpick.js';
 import { rattleAt, rattleInfo } from './race/rattle.js';
 import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
-import { createQuality, probeGpu, createGpuTimer, createLag, weakDesktop } from './quality.js';
+import { createQuality, createGpuTimer, createLag, weakDesktop } from './quality.js';
+import { GPU, CHIP, firstRung, rateOf } from './chips.js';
+import { createStartWeigh, fitRung } from './startweigh.js';
+import { createAfter, createOwed, room as buildRoom, keep as buildKeep } from './buildroom.js';
+import { createSaver } from './saver.js';
+import { TOUCH, touchChoice } from './touch.js';
 import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
@@ -132,7 +138,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW } from './city.js';
+import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, OLD_CHIP, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
@@ -246,8 +252,9 @@ const hand = (make) => (TARTU ? make : () => NOOP);
 if (!TARTU) document.body.classList.add(PARNU ? 'prn' : RAPLA ? 'rpl' : HML ? 'hml' : HEL ? 'hel' : RIGA ? 'riga' : 'tln');       // (Tallinn's own still picture behind the phones' menu: style.css)
 
 const $ = (s) => document.querySelector(s);
-const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-// (a computer, one with a touch screen too: isTouch is a phone's setup, not a phone)
+// (a laptop whose screen can be touched is a computer since 24 Dec 2026, unless it is folded into a tablet or its owner says so: src/touch.js)
+const isTouch = TOUCH;
+// (a computer, a tablet with Windows too: isTouch is a phone's setup, not a phone)
 const COMPUTER = !IOS && !/Android|Mobi/i.test(navigator.userAgent);
 // iPhones and iPads, and phones that say they have under 6 GB: every browser on an iPhone reloads the page when it holds
 // too much, at a limit nobody is told (what is done for them: the lap hold further down, tightRest, and the lines below)
@@ -297,7 +304,7 @@ const lockedLow = params.get('q') === 'low';
 if (lockedLow) Object.assign(quality, { pixelRatio: 1, shadow: 0, terrainStride: 2, treeDetail: 0, treeShadows: false, thinTrees: true, loadRadius: 420 });
 // a browser drawing without the graphics card (hardware acceleration off: often the case in Brave
 // reports) starts at the bottom of the ladder, without edge smoothing, and says how to fix it
-const gpu = probeGpu();
+const gpu = GPU;               // (asked in src/chips.js, before the city's own rules in src/city.js)
 if (gpu.software) console.warn('WebGL is running in software, without the graphics card:', gpu.renderer || '(renderer hidden)');
 
 // Extra low for old computers (Martin's ThinkPad T440s of 2013, 21 Nov 2026: 18 FPS on the lowest level,
@@ -361,8 +368,10 @@ try {
   };
   tabs.postMessage('hello');
 } catch { /* no BroadcastChannel: say nothing */ }
+// (a page asked to think it has such a chip, `?chip=`, takes that chip's page also where the drawing is done in software: a test machine's, tools/freeze-profile.cjs `laptop`)
+const chipGpu = CHIP ? { ...gpu, software: false } : gpu;
 const xlow = isTouch || params.get('xlow') === '0' ? '' : params.has('xlow') ? 'asked for with ?xlow'
-  : navigator.webdriver ? '' : weakDesktop(gpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : '');
+  : navigator.webdriver && !CHIP ? '' : weakDesktop(chipGpu) || (stored('kvissuroam.gfx') === 'low' ? 'graphics set low' : stored(XLOW) ? 'slow last time' : PLAIN_WHY === OLD_CHIP ? OLD_CHIP : '');
 if (xlow) {
   Object.assign(quality, { terrainStride: 2, tileRadius: 380, treeShadows: false, thinTrees: true, anisotropy: 4, xTiles: false, roadTex: 512 });
   console.info('Extra low (simple ground, no edge smoothing):', xlow);
@@ -407,7 +416,8 @@ carKtx2(renderer, !isTouch);                       // (the car bodies' packed pi
 const aaSamples = (() => { try { const gl = renderer.getContext(); return LOOK && BUILT_UP ? 0 : LOOK ? (wantAA ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES) | 0) : 0) : gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
 CAR_KINDS.samples = aaSamples;     // (what a see-through car is drawn by: src/cars/carkinds.js)
 // pictures of queued work go to the graphics card one by one (on phones as their small copy: see phonetex.js)
-let sentNow = 0;                 // pictures sent that way in this frame
+let sentNow = 0;                 // pictures sent that way since the last frame's building began
+let carSent = 0;                 // (and a step of another player's car, or of what stands ahead: `cardStep`)
 let warmerOut = 0;               // frames in a row the warmer was left out after a long step of the queue (a phone hurried: see frame)
 const sendTex = (tex) => { sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
 jobs.setUploader(sendTex);
@@ -508,8 +518,14 @@ const RAYS_ANEW = NEW_RAYS && LIGHT_LOOK && params.get('sunrays') !== '0';
 const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW ? parts[CITY].RAYS_LIGHT : null }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
+// A sharper picture on a computer's low rungs for nothing (24 Dec 2026, of office laptops): under full sharpness the canvas is smaller than
+// the screen and the browser stretches it, softly. The finish reads each pixel's four neighbours for a touch of sharpening already, so the
+// smaller the canvas the more of it: from 0.35 at full sharpness to 1.6 at half. Held against the same view drawn at full size, standing and
+// moving, on two spots of Tartu: the error 2 to 3 % less, the likeness higher and a seventh to a fifth more of the fine detail, at the same time a frame. `?lowcrisp=0`
+const LOW_CRISP = params.get('lowcrisp') === '0' ? 0 : 2.5;
 const canvasDpr = (dpr) => {
   if (!look) return dpr;
+  if (!isTouch) look.crispUp = LOW_CRISP * Math.max(0, 1 - dpr);
   if (temporal && isTouch) {
     const drawn = dpr >= 0.9 ? dpr / LOOK_DOWN : dpr;
     const c = Math.max(drawn, Math.min(drawn * (+params.get('lookup') || 1.5), devicePixelRatio, Math.sqrt(CANVAS_MP * 1e6 / Math.max(1, innerWidth * innerHeight))));
@@ -590,7 +606,8 @@ function cornerPut() {
   temporal.air = cornerOn && !isTouch && !NEW_RAYS && map && sunShade() && look?.facing > 0 ? cornerK.air : 0;      // (the new rays are that light)
   if (temporal.air > 0) { const d = sh.camera.far - sh.camera.near; c.sun(map, sh.matrix, 1 / (2 * Math.max(1, sh.camera.right)), 0.35 / d, camera); } else c.sun(null, null, 0, 0, camera);
 }
-const drawScene = () => { if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); };
+const drawOrder = createDrawOrder(renderer, scene);      // (the solid things program by program: src/draworder.js)
+const drawScene = () => { if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); drawOrder.note(); };
 let fxReflect = false, mirrorLite = 1, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
 // The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
 // there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the
@@ -793,6 +810,7 @@ const cardFrames = createCardFrames();
 // whether that timer can be believed (src/cardtrust.js; Martin, 24 Dec 2026: his Mac's reads longer than there is time for)
 const cardTrust = createCardTrust();
 gpuTimer.each = (ms, what) => {
+  if (what >= CARD_START) { startW?.note(what - CARD_START, ms); return; }      // (a view of the start's weighing, `startWeigh`: no frame)
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
@@ -815,7 +833,7 @@ function cardNow() {
   return v;
 }
 function cardWhat(progs0, tex0) {
-  return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || lastFrame.car > 0 ? CARD_SENT : 0)
+  return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || carSent > 0 ? CARD_SENT : 0)
     | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0)
     | (shadowCache?.did ? CARD_SHADOW : 0) | (waterMirror?.drew ? CARD_WATER : 0);
 }
@@ -921,6 +939,22 @@ if (params.get('shadowedge') !== '0') {
   const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, n1 = n0.replace('float shadow = 1.0;', 'if ( shadowIntensity <= 0.0 ) return 1.0;\n\n\t\t\tfloat shadow = 1.0;');
   if (n1 === n0) console.warn('resting shadow: three\'s shadow lines not found');
   THREE.ShaderChunk.shadowmap_pars_fragment = n1;
+}
+// The sun's light on a car's paint and glass with an even soft edge where the rays are made anew: three.js turns its five reads of the shadow's picture
+// by a pattern of the screen, and in the clear coat, where the sun's own spark is many times brighter than white, that pattern stood as a screen of fine
+// dots round every fleck of sun that comes through the leaves (the 190E's roof at Ahvenisto, 24 Dec 2026). There nine reads in three rows, the same for
+// each pixel, the middle ones counting for more. Lines in three's own function, the cars' materials alone; no program more. `?carsoft=0` without.
+if (NEW_RAYS && params.get('carsoft') !== '0') {
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, a = n0.indexOf('float phi = interleavedGradientNoise('), b = n0.indexOf(') * 0.2;', a) + 8, at = (x, y) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x}.0, ${y}.0 ) * radius, shadowCoord.z ) )`;
+  if (a < 0 || b < a) console.warn('the sun on cars: three\'s shadow lines not found');
+  else THREE.ShaderChunk.shadowmap_pars_fragment = `${n0.slice(0, a)}
+				#ifdef PHYSICAL
+				shadow = 0.25 * ${at(0, 0)} + 0.125 * ( ${[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([x, y]) => at(x, y)).join(' + ')} )
+					+ 0.0625 * ( ${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => at(x, y)).join(' + ')} );
+				#else
+				${n0.slice(a, b)}
+				#endif
+${n0.slice(b)}`;
 }
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
@@ -1533,6 +1567,8 @@ const keepR = () => loadR() + (flying(car) ? FLY_KEEP : 500);
 const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), shadows: (r) => warmer.shadows(r), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
   locked: lockedLow, software: gpu.software, phone: isTouch, clue: IOS ? deathClue : null, gone: IOS ? gfxLoss.gone : null,
   headless: navigator.webdriver && params.get('gfx') !== 'auto',   // automated test runs keep the full settings, so their pictures stay comparable
+  // (a computer's first visit starts where a graphics chip like its own can hold 60 a second: src/chips.js)
+  first: CHIP ? (levels) => firstRung(CHIP, levels, innerWidth * innerHeight / 1e6) : null, plain: !!PLAIN_WHY, careful: !!CHIP,
 });
 // Effects follow the graphics level too: once auto has had to go below full sharpness the tyre and
 // soot smoke is thinned out, and on the bottom rungs the engine sound loses its echoes and reverb,
@@ -1553,6 +1589,8 @@ function applyFx() {
   if (RAYS_ANEW) sunRays.detail = k;      // (how far and how finely the rays are looked for)
   mistDetail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs, and the hold's step, HOLD)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
+  if (parked) parked.detail = k;      // (whole parked cars: fewer and nearer on the lower rungs)
+  FINE.value = k >= 0.6 || isTouch || params.get('lightground') === '0' ? 1 : 0;      // (the ground's second and third reads: none on a computer's bottom rungs, src/world/terrain.js)
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
   WHOLE_FX.set(k < 0.6 && !isTouch);      // (a computer's bottom rungs: fewer, bigger pieces)
@@ -1598,8 +1636,20 @@ gfx.onChange(() => { dynres?.reset(); spotSharp?.forget(); });
 // on any computer, ?lite=0 turns it off. (Test runs draw without a graphics card: they stay full.)
 const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1; };
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
-  : navigator.webdriver ? '' : weakDesktop(gpu) || (lowRung() ? (gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
+  : navigator.webdriver ? '' : weakDesktop(chipGpu) || (lowRung() ? (gfx.fresh ? 'a small graphics chip' : gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;
+// What a small graphics chip reads less of, for the visit (src/chips.js says which kind it is).
+function forSmallChip() {
+  if (CHIP) console.info(`Graphics chip of the ${CHIP} kind: ${gpu.renderer}${gfx.fresh ? `, first visit starts at level ${gfx.level + 1} of ${gfx.levels.length}` : ''}`);
+  const high = gfx.mode === 'high', ground = params.get('lightground');
+  // the ground's program in its light form: for a small chip, or a computer that starts it light; HIGH picked by hand has all of it
+  lightGround(ground === '1' || (ground !== '0' && !isTouch && !high && (CHIP === 'old' || CHIP === 'office' || !!liteWhy || !!xlow)));
+  // and its pictures read along a slant fewer times: 2 at most on an old chip, 4 on an office one, of the 8 the ground and the house fronts ask for. Weighed on the
+  // software card, 24 Dec 2026: 4 to 7 % of a frame on the lowest level, 1 to 3 % on MEDIUM, and side by side not told from 8. ?aniso=N another most, 16 as they ask
+  const ANISO = +params.get('aniso') || (isTouch || high ? 16 : CHIP === 'old' ? 2 : CHIP === 'office' ? 4 : 16);
+  if (ANISO < 16) { const caps = renderer.capabilities, most = caps.getMaxAnisotropy(); caps.getMaxAnisotropy = () => Math.min(ANISO, most); }
+}
+forSmallChip();
 // light mode paints the hand-built house fronts, shop signs and walls with fewer pixels per metre
 // (0.6 each way: a third of the memory). ?paint=1 keeps them full; ?paint=0.5 tries another scale.
 // The extra low setup paints them at 0.45: its picture is drawn at half sharpness, where the difference is
@@ -1611,7 +1661,7 @@ else if (xlow || (tightPhone && Math.min(screen.width, screen.height) < 700)) se
 else if (lite) setPaintScale(0.6);
 if (liteWhy) console.info('Light mode (small pictures, still menu, simpler parked cars):', liteWhy);
 // anonymous game stats (src/stats.js): only on www.linnaring.com
-stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null });
+stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null, kind: CHIP, plain: !!PLAIN_WHY });
 watchEarly(() => mode === 'drive');
 // Graphics lost in the background (Android, another app and back): the page loads again, the car where it
 // was (src/gfxloss.js). Nothing of it runs in a frame.
@@ -1650,13 +1700,13 @@ let waterHeld = false;
 const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); mp?.simple(true); try { fn(); } finally { mp?.simple(false); treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
 const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
 let waterDt = 1 / 60, waterT = 0;
-function waterMirrorFrame(busy) {
+function waterMirrorFrame(busy, left) {
   const t = performance.now(); waterDt = waterT ? Math.min(0.25, (t - waterT) / 1000) : 1 / 60; waterT = t;
   waterMirror.on = fxReflect && !watch?.active && !weighOff.water;
   waterMirror.held = waterHeld;
   // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
   waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
-  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
+  waterMirror.frame(scene, camera, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt, left);
 }
 function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
@@ -2384,7 +2434,7 @@ async function boot() {
   world = await loadWorldData((p) => { barTo(p * 55, p < 1 ? p * 55 + 14 : 70, p < 1 ? 5 : 4); });
   forged.world = world;
   // (Tallinn's shelters: their file, while the rest is set up; and the pieces Blender made for Tartu's hand-made places)
-  const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile(), TOOME_PREVIEW && rowsFile(isTouch), TOOME_PREVIEW && askWallGrain(), kerbPictures()]);
+  const stopsReady = Promise.all([withStops && loadBusStops(), TOWN_PREVIEW && kitFile(), TOOME_PREVIEW && rowsFile(isTouch), TOWN_PREVIEW && askWallGrain(), kerbPictures()]);
   // (the laps' woods: where they are and their ground, fetched now and waited for behind the loading bar, so the wood
   // floor is built in the garage and nothing of it while lapping: src/world/trackwoods.js)
   const walksReady = HML ? walksFile() : RPL_PREVIEW ? walksFile(`${DATA}${TOWN_DIR}/walks.bin`) : TOWN_PREVIEW && !BORN_NEW && (!TALLINN || ATTACHED) ? walksList(`${DATA}${TOWN_DIR}/walks/`) : null;     // (Hämeenlinna's kerbs, and under ?fin=1 Tartu's and Pärnu's, a map square at a time, and Rapla's: asked for with the map; Tallinn's are its base map's, src/world/tln/pave.js, but for Tapa's at the end of its road)
@@ -2625,7 +2675,8 @@ async function boot() {
   janese = hand(createJanese)(scene, world, { shadows: !isTouch, view: isTouch ? 240 : 520 });
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   karkna = hand(createKarkna)(scene, world, { shadows: !isTouch, view: isTouch ? 200 : 300 });    // the two boys by the Kärkna flats
-  parked = createParked(scene, world, { shadows: !isTouch, touch: lite, plain: EARLY > 0, calm: smallPhone ? 11 : 0 });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
+  parked = createParked(scene, world, { shadows: !isTouch, touch: lite, plain: EARLY > 0, calm: smallPhone ? 11 : 0, camera });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
+  parked.detail = gfx.levels[gfx.level]?.fx ?? 1;
   if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null, keep: () => !!piritaHold() });   // (by the Pirita-Kose lap as they were; what a lap brings stays while lapping)
   pootsmani = hand(createPootsmani)(scene, world, { shadows: !isTouch });
   pootsmani12 = hand(createPootsmani12)(scene, world, { shadows: !isTouch });
@@ -3737,18 +3788,23 @@ function arriveReveal(ghost) {
 const ROUND = !isTouch && params.get('drawround') !== '0';
 const ROUND_PHONE = isTouch && !tightPhone && params.get('drawround') !== '0';
 let rounded = false;
-function drawRound(phoneToo = false) {
-  if (!(ROUND || (phoneToo && ROUND_PHONE)) || rounded || !world.ready(car.x, car.z)) return;
-  rounded = true;
-  const t0 = performance.now(), cams = [];
+// (four views round the car, a quarter turn apart)
+function roundViews(fov) {
+  const cams = [];
   for (let i = 0; i < 4; i++) {
-    const c = new THREE.PerspectiveCamera(100, camera.aspect, camera.near, Math.max(camera.far, scene.fog?.far || 0, 400));
+    const c = new THREE.PerspectiveCamera(fov, camera.aspect, camera.near, Math.max(camera.far, scene.fog?.far || 0, 400));
     c.position.set(car.x, world.heightAt(car.x, car.z) + 2.2, car.z);
     c.rotation.set(0, car.yaw + i * Math.PI / 2, 0, 'YXZ');
     c.rotateX(-0.12);
     c.updateMatrixWorld(); c.updateProjectionMatrix();
     cams.push(c);
   }
+  return cams;
+}
+function drawRound(phoneToo = false) {
+  if (!(ROUND || (phoneToo && ROUND_PHONE)) || rounded || !world.ready(car.x, car.z)) return;
+  rounded = true;
+  const t0 = performance.now(), cams = roundViews(100);
   const auto = renderer.shadowMap.autoUpdate;
   renderer.shadowMap.autoUpdate = false;      // (the sun's shadow as the garage's frames left it: their programs are made)
   try {
@@ -3759,6 +3815,35 @@ function drawRound(phoneToo = false) {
   } catch (err) { console.warn(err); } finally { haze.end(); renderer.shadowMap.autoUpdate = auto; }
   window.__drawRound = Math.round(performance.now() - t0);
   console.info(`drawn round the start behind the bar: ${window.__drawRound} ms`);
+}
+
+// A computer's first visit weighed on its graphics card (src/startweigh.js; `?startweigh=0` without): the views above drawn some 12 times
+// more with the timer on, a frame's time each, and the level set by what they took. True while it runs, so the bar waits.
+const START_WEIGH = !isTouch && gpuTimer.available && params.get('startweigh') !== '0'
+  && (params.get('startweigh') === '1' || (!navigator.webdriver && !gpu.software && !/Mac/.test(navigator.userAgent)));
+let startW = null, startCams = null;
+function startWeigh(now) {
+  if (!START_WEIGH || startW?.done || !rounded) return false;
+  if (!startW) {
+    if (!gfx.fresh || gfx.switching) return false;
+    startW = createStartWeigh(); startCams = roundViews(70);
+  }
+  const v = startW.next(now);
+  if (v >= 0 && gpuTimer.begin()) {
+    const auto = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    try { haze.begin(startCams[v], scene.fog); if (look) look.render(scene, startCams[v]); else renderer.render(scene, startCams[v]); }
+    catch (err) { console.warn(err); } finally { haze.end(); renderer.shadowMap.autoUpdate = auto; gpuTimer.end(CARD_START + v); }
+  }
+  if (!startW.done) return true;
+  startCams = null;
+  const at = gfx.level, mp = innerWidth * innerHeight / 1e6, ms = startW.ms, to = fitRung(gfx.levels, mp, ms, at, CHIP);
+  if (!(ms > 0)) return false;
+  const rate = rateOf(ms, gfx.levels[at], mp);
+  stats.chip('w', Math.round(rate * 10) / 10); stats.chip('wn');
+  if (to !== at) gfx.seed(to);
+  console.info(`the start weighed on the graphics card: ${ms.toFixed(1)} ms a frame at level ${at + 1}, ${rate.toFixed(1)} a megapixel of the plainest${to !== at ? `: level ${to + 1}` : ', which stays'}`);
+  return to !== at;
 }
 
 function settleBehindBar() {
@@ -3793,6 +3878,9 @@ function settleBehindBar() {
       if (!even && now - t0 > CAP) { window.__settleBusy = busyNow(); console.info('garage shown at the cap, still', window.__settleBusy); }
       // (the round once the start stands: the frames after it judged again)
       if (even && ROUND && !rounded && now - t0 < CAP) { drawRound(); gaps.length = 0; requestAnimationFrame(look); return; }
+      // (a first visit's level by what its card can do: startWeigh, which once begun goes on whatever its frames' gaps are. A new level is
+      // a new start to settle)
+      if (now - t0 < CAP && (even || (startW && !startW.done)) && startWeigh(now)) { if (startW.done) gaps.length = 0; requestAnimationFrame(look); return; }
       // (and the effect weigh's quiet run, on one visit in three: quietWeigh)
       // (?weigh=quiet: also on a start that never settles, as this machine's software drawing, for the tests)
       if (((even && now - t0 < CAP) || (QUIET_TEST && now - t0 > CAP)) && quietWeigh(now)) { requestAnimationFrame(look); return; }
@@ -5489,6 +5577,8 @@ optBox.addEventListener('click', (e) => {
 // K flips the gearbox between AUTOMATIC and MANUAL from the road too (Martin 6 Dec 2026: "any keyboard shortcut for the
 // manual option?"); desktop only, as the option. The drag strip's lever stays its own (gearBy asks it first).
 input.on('KeyK', () => { if (!isTouch) setBox(!manualBox); });
+// PEDALS ON THE SCREEN: only on a computer whose screen can be touched (src/touch.js)
+touchChoice({ box: $('#opt-touch'), view: renderer.domElement, driving: () => mode === 'drive', toast: (t, ms) => hud?.toast(t, ms) });
 // Tyre squeal: the modelled squeal of public/tyre-worklet.js (B) is the only one since Martin 2026-11-23 took the
 // A/B choice out of the options; ?squeal=note still brings the held note of src/audio-tyres.js back for comparing.
 audio.setSquealKind(params.get('squeal') === 'note' ? 'note' : 'real');
@@ -6065,10 +6155,13 @@ let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, pac
 // rest. Only while nothing is queued, sent ahead or being made ready, so the start's work behind the garage goes at the
 // full rate; the graphics level does not judge those frames (see gfx.hold below).
 const MENU30 = !isTouch && params.get('menu30') !== '0';
+// (a browser that holds the pictures at 30 a second to save the battery is told from a slow computer there: src/saver.js)
+let saverTold = false;
+const saver = MENU30 && params.get('saver') !== '0' ? createSaver({ told: (f) => { gfx.heldTo(f); if (f && !saverTold) { saverTold = true; stats.chip('sv'); } console.info(f ? `the browser hands out ${f} pictures a second at most (saving the battery?)` : 'the browser hands out the screen\'s own rate again'); } }) : null;
 let menuSlow = false;
 function menuEvery() {
   menuSlow = MENU30 && mode === 'menu' && !quiet?.running && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
-  return menuSlow ? Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
+  return menuSlow ? saver?.asking ? 3 : Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
 }
 // capMs: a frame rate cap the screen cannot give in whole refreshes (FRAME RATE 50 or 40 on a 60 Hz screen, src/pace.js):
 // each picture is due capMs after the last one's due time, drawn at the refresh nearest it, so the rate is the cap's on
@@ -6104,7 +6197,7 @@ function speedCutStep(rawDt) {
   const sm = SMALL_CUT * c, now = haze.small;
   if (now !== sm) haze.small = Math.abs(sm - now) < 2e-5 ? sm : now + (sm - now) * Math.min(1, rawDt / 0.4);
 }
-const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
+const lastFrame = { js: 0, all: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();
@@ -6384,10 +6477,94 @@ function loadAhead() {
   return AHEAD;
 }
 
+// A frame's building. On a computer it comes after the picture (Martin, 24 Dec 2026, of office laptops: "smooth playin gis nr 1 priority"; how
+// and why in src/buildroom.js; `?buildlast=0` before it, as it was): a picture is never held back by it, and it takes what the frame has left.
+const BUILD_LAST = !isTouch && params.get('buildlast') !== '0';
+// (builtMs: what the building after the last picture took; owed: the part of it that ran past the next refresh, told with the frame after: createOwed)
+let built = true, buildHere = false, frameFrom = 0, frameJs = 0, builtMs = 0;
+const owed = createOwed();
+// (ms of this frame left until the next picture is asked for)
+function buildLeft() { return frameFrom + pace - buildKeep(pace) - performance.now(); }
+// (and for a second drawing of the scene, the car's mirror or the water's: while somebody drives they wait for a frame that has room for one; `?mirrorroom=0` not)
+const MIRROR_ROOM = BUILD_LAST && params.get('mirrorroom') !== '0';
+function mirrorRoom() { return MIRROR_ROOM && jobs.live ? buildLeft() : Infinity; }
+const buildAfter = BUILD_LAST ? createAfter(() => {
+  if (built) return;
+  built = true;
+  const from = performance.now();
+  buildStep();
+  builtMs = lastFrame.build;
+  owed.done(from, performance.now(), lastFrame);
+  lastFrame.js = frameJs + lastFrame.build;
+  lastFrame.all = frameJs + builtMs;
+  // (what it sent to the card is taken in now, while the card waits, not with the next frame's drawing)
+  if (sentNow || carSent || jobs.sentPx) renderer.getContext().flush();
+}) : null;
+function buildStep() {
+  // queued building work (map squares, painted fronts, ground tiles): a few milliseconds of it every frame
+  // (the queue gets about a third of a frame: 5 ms at 60 a second, more where frames are longer, so that the
+  // work gets done as fast by the clock on a slow machine)
+  // Work that has waited over 4 s (an old computer, or a very fast drive into the centre) is hurried: up
+  // to half a frame of it, no rests, and bigger steps into the picture. An empty street is worse than a
+  // slower frame. What counts as a long step is a share of the frame time too (12 ms at 60 a second).
+  const q0 = performance.now();
+  sentNow = carSent = 0;
+  // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
+  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp);
+  // (and after the picture there is only as much of it as the frame has left: src/buildroom.js)
+  const share = Math.max(2.5, Math.min(14, frameMs * 0.3)), some = BUILD_LAST ? buildRoom(share, buildLeft(), jobs.waited) : share;
+  warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : some, Math.max(12, frameMs * 0.25), hurry, BUILD_LAST && !hurry));
+  const qJobs = performance.now() - q0;
+  // what all that added to the scene: made ready unseen, then let in (src/warm.js). Not in a frame where the
+  // queue's step was a long one, and after a long step of its own the queue rests: one long thing a frame.
+  // (another player's car, a step of it: see toCard. Not on top of a picture the queue sent or a long step of
+  // it, but not kept waiting for more than a third of a second either)
+  // (a page's start on a computer: what stands in the scene unseen takes that way to the card too, once the garage's
+  // scene has stood for a third of a second with nothing loading or queued, or at DRIVE if that comes first: cardAhead)
+  if (!startAhead && world.ready(car.x, car.z)) {
+    aheadCalm = jobs.pending === 0 && world.pending() === 0 && !(terrain?.pending() > 0) ? aheadCalm + 1 : 0;
+    if (aheadCalm > 20 || mode === 'drive') cardAhead();
+  }
+  if (cardQueue.length && ((!jobs.sentPx && performance.now() - q0 < 6) || ++cardWait > 20)) { cardWait = 0; const px = cardStep(); if (px) { jobs.tell(px); carSent = lastFrame.car = 1; } }
+  const q1 = performance.now();
+  let qWarm = 0;
+  // (a phone's warmer keeps small steps while somebody drives: Martin, 18 Dec 2026, his phone down Baeri to the Orident
+  // house after a start, "a bit hitchy", the three longest hitches 216, 208 and 192 ms "building (warmer)". Its steps grow
+  // with the frame's length, so that the work keeps its pace by the clock, and four times again when work has waited 4 s:
+  // a test drive as a phone with its processor slowed four times had steps 12 frames' worth, a stage of 51 things
+  // compiled and 36 pictures, 1.7 megapixels, sent in one frame of 79 ms of the warmer alone, which made the next frame
+  // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
+  // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
+  // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
+  const covered = !jobs.live || readyOn > 0 || driveBarUp, phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
+  // (after the picture, with nothing left of the frame: every third frame only)
+  const spent = BUILD_LAST && !covered && buildLeft() < 1 && warmerOut < 2;
+  if (!jobs.live || wHurry || (q1 - q0 < Math.max(8, frameMs * 0.15) && !spent) || (phoneStep && hurry && warmerOut > 0)) {
+    warmerOut = 0;
+    const wk = (frameMs / 16.7) * (wHurry ? 4 : 1);
+    warmer.tick(phoneStep ? Math.min(2, wk) : wk);
+    qWarm = performance.now() - q1;
+    if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
+  } else warmerOut++;
+  // (what was built while nobody drove gets its programs now, while the road is not watched: see readyUnseen in src/warm.js)
+  if (mode === 'drive' && covered) warmer.readyUnseen();
+  // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
+  // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
+  // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
+  if (shrinker && !sentNow && !jobs.sentPx && !carSent && performance.now() - q0 < 6 && shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0) > 0) sentNow++;      // (counted: the mirror waits a frame, see reflect.frame below)
+  lastFrame.build = performance.now() - q0;
+  // (which part of that was the longest, for a hitch named "building": the queue's longest step by its label, a car
+  // on its way to the card, the warmer, a phone's pictures sent ahead; see src/hitches.js `what`)
+  { const qCard = q1 - q0 - qJobs, qRest = lastFrame.build - qJobs - qCard - qWarm, m = Math.max(qJobs, qCard, qWarm, qRest);
+    lastFrame.bwhat = m === qJobs ? jobs.top : m === qCard ? 'a car to the card' : m === qWarm ? (warmer.did ? `warmer: ${warmer.did}` : 'warmer') : 'pictures ahead'; }
+  part.build += (lastFrame.build - part.build) * 0.05;
+}
+
 function frame(ts) {
   requestAnimationFrame(frame);
   if (tabAside) return;                       // (another tab plays: nothing drawn or worked out here, see standAside)
   const gap = ts - rafLast;
+  saver?.tick(gap, menuSlow, rafDrawn === rafLast);
   rafLast = ts;
   if (gap > 2 && gap < 50) rafMs += (gap - rafMs) * 0.05;
   steadyPace.tick(gap);
@@ -6408,6 +6585,7 @@ function frame(ts) {
   if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : perCall,
     capMs, steadyPace.known ? steadyPace.refresh : rafMs)) return;
   const t0 = performance.now();
+  frameFrom = Math.min(ts, t0);
   if (readyOn) getReadyStep(t0);
   lag.poll();
   clock.update(ts);
@@ -6415,6 +6593,8 @@ function frame(ts) {
   // (no time gone by: three's Timer gives 0 for a frame run while the page is hidden, and a step of 0 s broke the car
   // into NaN, the speedo reading NaN and the car gone, 2 Dec 2026; such a frame has nothing to move or draw)
   if (!(rawDt > 0)) return;
+  if (BUILD_LAST) owed.asked(ts, lastFrame);
+  const gapJs = lastFrame.js;                 // (the page's work in the time since the last picture)
   const gapFrom = frameTs;
   frameTs = ts;
   let dt = Math.min(rawDt, 0.05);
@@ -6798,9 +6978,10 @@ function frame(ts) {
         if (performance.now() - lowSince > 20000) { shrinker = createPhoneTextures(renderer, { perScan: 3 }); liteWhy = 'slow in this drive'; console.info('Light mode: small pictures from now on (slow in this drive)'); }
       } else lowSince = 0;
       // (and the mark for the next start: extra low after 20 s of a drive on the two lowest levels, the
-      // full game again after a minute at full sharpness; see xlow at the top)
+      // full game again after a minute at full sharpness; see xlow at the top. Only where the pictures still come too seldom
+      // there: since 24 Dec 2026 a small chip starts low, and may hold its rate there with the city's own look)
       if (!isTouch && gfx.auto && mode === 'drive' && !navigator.webdriver) {
-        const lv = gfx.levels[gfx.level], now = gfx.level <= 1 ? 1 : lv && lv.dpr >= 1 ? -1 : 0;
+        const lv = gfx.levels[gfx.level], now = gfx.level <= 1 && gfx.meter.frame > 19 && !gfx.capped ? 1 : lv && lv.dpr >= 1 ? -1 : 0;
         xlowRun = now === xlowWas ? xlowRun + 1 : 0; xlowWas = now;
         try {
           if (now === 1 && xlowRun === 20 && !stored(XLOW)) localStorage.setItem(XLOW, '1');
@@ -6831,64 +7012,16 @@ function frame(ts) {
     { const gh = watch?.active ? null : sh || groundHold(); terrain.update(watch?.scrubbing ? WF : camera.position, gh?.keep ? gh.ground : gh, renderer.domElement.height); }      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
   }
-  // queued building work (map squares, painted fronts, ground tiles): a few milliseconds of it every frame
-  // (the queue gets about a third of a frame: 5 ms at 60 a second, more where frames are longer, so that the
-  // work gets done as fast by the clock on a slow machine)
-  // Work that has waited over 4 s (an old computer, or a very fast drive into the centre) is hurried: up
-  // to half a frame of it, no rests, and bigger steps into the picture. An empty street is worse than a
-  // slower frame. What counts as a long step is a share of the frame time too (12 ms at 60 a second).
-  const q0 = performance.now();
-  sentNow = 0;
-  // (frameMs: the usual frame time, not the last frame's. It follows a longer frame by a quarter at most, so
+  // the frame's building: once the browser has taken the picture (buildAfter, at this frame's end); here only where it is as it was, or the last
+  // one never came to its turn
+  // (pace: the usual frame time, not the last frame's. It follows a longer frame by a quarter at most, so
   // one late frame does not make the next one's share bigger and later still: in the check of 21 Nov two
   // 2048 px pictures went to the card in the frame after a long one, 150 ms.)
   pace = Math.max(4, pace + (Math.min(200, rawDt * 1000, pace * 1.25) - pace) * 0.05);
-  // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
-  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp);
-  warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : Math.max(2.5, Math.min(14, frameMs * 0.3)), Math.max(12, frameMs * 0.25), hurry));
-  const qJobs = performance.now() - q0;
-  // what all that added to the scene: made ready unseen, then let in (src/warm.js). Not in a frame where the
-  // queue's step was a long one, and after a long step of its own the queue rests: one long thing a frame.
-  // (another player's car, a step of it: see toCard. Not on top of a picture the queue sent or a long step of
-  // it, but not kept waiting for more than a third of a second either)
-  // (a page's start on a computer: what stands in the scene unseen takes that way to the card too, once the garage's
-  // scene has stood for a third of a second with nothing loading or queued, or at DRIVE if that comes first: cardAhead)
-  if (!startAhead && world.ready(car.x, car.z)) {
-    aheadCalm = jobs.pending === 0 && world.pending() === 0 && !(terrain?.pending() > 0) ? aheadCalm + 1 : 0;
-    if (aheadCalm > 20 || mode === 'drive') cardAhead();
-  }
-  if (cardQueue.length && ((!jobs.sentPx && performance.now() - q0 < 6) || ++cardWait > 20)) { cardWait = 0; const px = cardStep(); if (px) { jobs.tell(px); lastFrame.car = 1; } }
-  const q1 = performance.now();
-  let qWarm = 0;
-  // (a phone's warmer keeps small steps while somebody drives: Martin, 18 Dec 2026, his phone down Baeri to the Orident
-  // house after a start, "a bit hitchy", the three longest hitches 216, 208 and 192 ms "building (warmer)". Its steps grow
-  // with the frame's length, so that the work keeps its pace by the clock, and four times again when work has waited 4 s:
-  // a test drive as a phone with its processor slowed four times had steps 12 frames' worth, a stage of 51 things
-  // compiled and 36 pictures, 1.7 megapixels, sent in one frame of 79 ms of the warmer alone, which made the next frame
-  // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
-  // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
-  // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
-  const covered = !jobs.live || readyOn > 0 || driveBarUp, phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
-  if (!jobs.live || wHurry || q1 - q0 < Math.max(8, frameMs * 0.15) || (phoneStep && hurry && warmerOut > 0)) {
-    warmerOut = 0;
-    const wk = (frameMs / 16.7) * (wHurry ? 4 : 1);
-    warmer.tick(phoneStep ? Math.min(2, wk) : wk);
-    qWarm = performance.now() - q1;
-    if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
-  } else warmerOut++;
-  // (what was built while nobody drove gets its programs now, while the road is not watched: see readyUnseen in src/warm.js)
-  if (mode === 'drive' && covered) warmer.readyUnseen();
-  // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
-  // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
-  // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
-  if (shrinker && !sentNow && !jobs.sentPx && !lastFrame.car && performance.now() - q0 < 6 && shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0) > 0) sentNow++;      // (counted: the mirror waits a frame, see reflect.frame below)
-  lastFrame.build = performance.now() - q0;
-  // (which part of that was the longest, for a hitch named "building": the queue's longest step by its label, a car
-  // on its way to the card, the warmer, a phone's pictures sent ahead; see src/hitches.js `what`)
-  { const qCard = q1 - q0 - qJobs, qRest = lastFrame.build - qJobs - qCard - qWarm, m = Math.max(qJobs, qCard, qWarm, qRest);
-    lastFrame.bwhat = m === qJobs ? jobs.top : m === qCard ? 'a car to the card' : m === qWarm ? (warmer.did ? `warmer: ${warmer.did}` : 'warmer') : 'pictures ahead'; }
+  buildHere = !BUILD_LAST || !built;
+  if (buildHere) buildStep();
+  built = false;
   lastFrame.draw = lastFrame.progs = lastFrame.tex = 0;
-  part.build += (lastFrame.build - part.build) * 0.05;
   hudTimer -= dt;
   // (spectating: the watched car's speed, revs, street and minimap)
   const hc = watch?.view || car;
@@ -6931,14 +7064,15 @@ function frame(ts) {
       // (the water's pieces ask the card whether the frame showed any of them: the true mirror is drawn for those only)
       if (waterMirror) waterMirror.seeing = true;
       if (occlusion) { occlusion.frame(rawDt); occlusion.seeing = true; }
-      if (weighOff.shadow || gfx.rests) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || lastFrame.car > 0, jobs.pending === 0 && !warmer?.waiting);
+      if (weighOff.shadow || gfx.rests) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || carSent > 0, jobs.pending === 0 && !warmer?.waiting);
       try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow && !gfx.rests) shadowCache?.done(); }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
-      // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
-      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0 || !!shadowCache?.did); }
+      // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame; nor in one whose
+      // own work has left no room for it: `mirrorRoom`)
+      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || carSent > 0 || !!shadowCache?.did, mirrorRoom()); }
       if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null, 60, reflect?.wasAt);
-      if (waterMirror) waterMirrorFrame(sentNow > 0 || lastFrame.car > 0 || !!shadowCache?.did);
+      if (waterMirror) waterMirrorFrame(sentNow > 0 || carSent > 0 || !!shadowCache?.did, mirrorRoom());
     } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end(cardWhat(progs0, tex0));
     lag.mark();
@@ -6959,11 +7093,11 @@ function frame(ts) {
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
   weighFrame(rawDt);
   if (weighing() || settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
-  const jsMs = performance.now() - t0;
-  lastFrame.js = jsMs;
+  const jsMs = performance.now() - t0 + (buildHere ? 0 : builtMs);      // (the page's work a frame: with the last building done after one)
+  lastFrame.js = lastFrame.all = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
   const ch = gfx.frame(rawDt * 1000, jsMs, cardTrust.wrong ? null : gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
-  ratesFrame(rawDt * 1000, jsMs, every, capMs, steadyNow, !!ch);
+  ratesFrame(rawDt * 1000, BUILD_LAST ? gapJs : jsMs, every, capMs, steadyNow, !!ch);
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);
     const since = performance.now() - back.at;
@@ -6983,6 +7117,8 @@ function frame(ts) {
     if (mode === 'drive') hud.toast(isTouch ? `YOUR PHONE HOLDS THE GAME AT ${Math.round(gfx.capped)} FPS · LOW POWER MODE?` : `YOUR BROWSER HOLDS THE GAME AT ${Math.round(gfx.capped)} FPS · BATTERY SAVER? PLUG IN THE CHARGER`, 7000);
   }
   if (!optEl.classList.contains('hidden')) showGfx();
+  if (buildHere) built = true;
+  else { lastFrame.build = owed.ms; lastFrame.bwhat = owed.what; builtMs = 0; lastFrame.all = frameJs = performance.now() - t0; lastFrame.js = frameJs + owed.ms; buildAfter.ask(); }
 }
 
 // debug / test hook: the whole of it only for the automated tests and on a developer's own machine. On the live
@@ -6990,8 +7126,8 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : {
-  newSky,
+window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh } : (function testHook() { return {   // (a function's own list, not this file's body's: it was an eighth of that, and 58 KB is the most a function may have)
+  newSky, lastFrame,
   hmlParts: () => (hmlParts || tartuParts)?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),
@@ -7004,7 +7140,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   // time and nothing else, so a page with the Toomemägi remaster and one without can be driven the same and compared)
   step(inp = {}, n = 1) { for (let i = 0; i < n; i++) { stepCar(car, inp, world, 1 / 60); trackside.collide(car); props.update(car, 1 / 60); updateShelters(car, 1 / 60, audio); if (orident.info()) orident.update(car, 1 / 60, audio); updateFences(car, 1 / 60, audio); } },
   drawScene, ownLight: () => ownLight, lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, tapaCross: () => tapaCross, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods };
+  skins: () => skinLog, tapaCross: () => tapaCross, vantaa: () => vantaa, remaster: () => remaster, laululava: () => laululava, audruFar: () => audruFar, pave: () => pave, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, vabaduse: () => vabaduse, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, rplKart: () => rplKart, rplSm: () => rplSm, trackWoods: () => trackWoods, piritaWoods: () => trackWoods }; })();
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

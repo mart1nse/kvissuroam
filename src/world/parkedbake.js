@@ -19,8 +19,20 @@ export function* takePartsSteps(id, model, tint = false) {
   model.setLights?.({ headlights: false });
   model.group.updateMatrixWorld(true);
   const parts = [];
+  // (three.js's toNonIndexed, a list a step: a scanned body's all at once were 26 ms of a Toomemägi lap, 24 Dec 2026)
+  const opened = function* (from) {
+    const to = new THREE.BufferGeometry();
+    for (const name in from.attributes) {
+      const one = new THREE.BufferGeometry();
+      one.setIndex(from.index); one.setAttribute(name, from.attributes[name]);
+      to.setAttribute(name, one.toNonIndexed().attributes[name]);
+      if (jobs.late()) yield;
+    }
+    for (const g of from.groups) to.addGroup(g.start, g.count, g.materialIndex);
+    return to;
+  };
   const take = function* (o) {
-    const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    const geo = o.geometry.index ? yield* opened(o.geometry) : o.geometry.clone();
     if (jobs.late()) yield;                                   // (a scanned body: 10 ms each half)
     geo.applyMatrix4(o.matrixWorld);
     if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
@@ -43,7 +55,8 @@ export function* takePartsSteps(id, model, tint = false) {
 }
 
 // the near version: the parts merged into one geometry with a group per material. Lets the parts go.
-export function mergeNear(parts) {
+export function mergeNear(parts) { return jobs.run(mergeNearSteps(parts)); }
+export function* mergeNearSteps(parts) {
   const byMat = new Map();
   for (const p of parts) { let l = byMat.get(p.mat); if (!l) byMat.set(p.mat, (l = [])); l.push(p.geo); }
   const geos = [], mats = [];
@@ -55,8 +68,11 @@ export function mergeNear(parts) {
       if (ao && !g.attributes.carAO) g.setAttribute('carAO', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count), 1, true));
     }
     geos.push(l.length > 1 ? mergeGeometries(l) : l[0]); mats.push(m);
+    if (jobs.late()) yield;
   }
+  if (jobs.late()) yield 'frame';
   const near = mergeGeometries(geos, true);
+  if (jobs.late()) yield;
   near.computeBoundingSphere();
   for (const p of parts) p.geo.dispose();
   return { near, mats };

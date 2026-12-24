@@ -252,7 +252,7 @@ export function createRocca(scene, world, { shadows = true } = {}) {
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; group.add(mesh); }
     for (const g of geos) g.dispose();
     yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   let built = false;

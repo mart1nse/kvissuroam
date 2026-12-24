@@ -16,7 +16,7 @@ import { drapeSteps } from '../world/drape.js';
 import { paverTex } from '../world/streetkit.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
 import { shelterMesh } from '../world/blenderkit.js';
-import { rowsReady, wallRow, bentWall, wallCorner, lengthOf, bayOf } from '../world/tartu/rows.js';
+import { rowsReady, wallSteps, bentWall, wallCorner, lengthOf, bayOf } from '../world/tartu/rows.js';
 import { adAtlas, adCell, POSTER, clickablePoster } from '../world/adverts.js';
 import { jobs } from '../jobs.js';
 import { kerbsReady, kerbSkin, kerbStone } from './kerblook.js';
@@ -274,12 +274,12 @@ export function createEmajoe(world, group) {
       // the grass bank behind the pavement, down to the river's ground, drawn by the ground tiles in their own
       // look (grass, the richer look's litter): it was flat quads of one green, a band beside the pavers that
       // stood out against the ground round it (Martin, 17 Dec 2026: "some green band on emajõe near river")
-      top(tx0, tz0, size, out) {
+      *top(tx0, tz0, size, out) {
         if (x1 + 1 < tx0 || x0 - 1 > tx0 + size || z1 + 1 < tz0 || z0 - 1 > tz0 + size) return;
         const ds = [KW - 0.08, KW, KW + KERB.back * 0.25, KW + KERB.back * 0.5, KW + KERB.back * 0.75, KW + KERB.back];
         const pt = (t, d) => atT(t, kerbFace(t) + d);
         const y = (p) => world.heightAt(Math.max(tx0, Math.min(tx0 + size, p[0])), Math.max(tz0, Math.min(tz0 + size, p[1]))) + 0.012;
-        for (let t = KERB.i0; t < KERB.i1 - 1e-6; t += 0.5) {
+        const across = (t) => {
           const u = Math.min(KERB.i1, t + 0.5);
           for (let q = 0; q < ds.length - 1; q++) {
             const A = pt(t, ds[q]), B = pt(u, ds[q]), C = pt(t, ds[q + 1]), D = pt(u, ds[q + 1]);
@@ -290,7 +290,8 @@ export function createEmajoe(world, group) {
               for (const p of tri) out.push(p[0], y(p), p[1]);
             }
           }
-        }
+        };
+        for (let t = KERB.i0; t < KERB.i1 - 1e-6; t += 0.5) { across(t); if (jobs.late()) yield; }      // (world.bumpTops)
       },
     });
   }
@@ -459,7 +460,7 @@ export function createEmajoe(world, group) {
     return -(b[1] - a[1]) * (q[0] - a[0]) + (b[0] - a[0]) * (q[1] - a[1]) > 0 ? pts : [...pts].reverse();
   }
   const EMA = ['garden0', 'garden1', 'garden2'], KROON = ['kroon0', 'kroon1', 'kroon2'];
-  function highStones(pts, units) { wallRow(group, streetRight(pts), units, (x, z) => world.heightAt(x, z)); }
+  const highStones = (pts, units) => wallSteps(group, streetRight(pts), units, (x, z) => world.heightAt(x, z));
 
   // the low wall round the corner from Lai (its line and collisions live in trackside.js)
   function drawLowWall(segs, thick) {
@@ -692,9 +693,9 @@ export function createEmajoe(world, group) {
     }
     dense.push(GARDEN_WALL[3]);
     if (rowsReady()) {
-      if (leadRun.length > 1) highStones(leadRun, EMA);
-      for (let k = 0; k < 3; k++) highStones([GARDEN_WALL[k], GARDEN_WALL[k + 1]], EMA);
-      highStones(GARDEN_WALL.slice(3), KROON);
+      if (leadRun.length > 1) yield* highStones(leadRun, EMA);
+      for (let k = 0; k < 3; k++) yield* highStones([GARDEN_WALL[k], GARDEN_WALL[k + 1]], EMA);
+      yield* highStones(GARDEN_WALL.slice(3), KROON);
       for (let k = 0; k < 4; k++) wallCorner(group, k === 3 ? 'kroonstub' : 'gardenstub', streetRight([k ? GARDEN_WALL[k - 1] : leadRun.at(-2) || GATE.a, GARDEN_WALL[k], GARDEN_WALL[k + 1]]), (x, z) => world.heightAt(x, z));
     } else {
       wallParts(dense, high, stone, flat);
@@ -737,7 +738,7 @@ export function createEmajoe(world, group) {
     for (const ad of adverts) group.add(ad);
     breakableShelter(world, group, { ...shelter, frame, bendAlso: adverts, panes, glass: 0xcfe6f2, opacity: 0.32 });
     for (const ad of adverts) clickablePoster(ad);
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   const ref = track.P[SHELTER.i];

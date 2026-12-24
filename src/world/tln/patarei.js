@@ -378,7 +378,7 @@ export function createPatarei(scene, world, { shadows = true } = {}) {
     jobs.upload(lettered);
     solids.push({ x: CHIM.x, z: CHIM.z, yaw: CHIM.yaw, hx: 2.05, hz: 2.05 });
     for (const [x, z] of BENCHES) solids.push({ x, z, yaw: SEA_YAW, hx: 0.95, hz: 0.3, tall: 0.9 });
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   let built = false;

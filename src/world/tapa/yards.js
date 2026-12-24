@@ -30,7 +30,7 @@ export function createYards(scene, world, { phone = false, shadows = true } = {}
       row.kinds.get(d.kinds[k]).push([x, z, yaw, c]);
       solids.push({ x, z, yaw, hx: wide / 2, hz: long / 2 });
     }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
     rows = list;
   }
 

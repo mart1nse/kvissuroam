@@ -452,7 +452,7 @@ export function createNoblessner(scene, world, { shadows = true } = {}) {
     const sm = shades.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (sm) { sm.castShadow = shadows; sm.matrixAutoUpdate = false; group.add(sm); }
     yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   let built = false;

@@ -204,7 +204,7 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
     if (claimed(s)) { s.own = true; s.state = 0; s.job = null; group.traverse((o) => o.geometry?.dispose()); return; }   // (a place built its front meanwhile)
     s.group = group; s.state = 2; s.job = null;
     scene.add(group);
-    if (!s.solid) { s.solid = true; world.addSolids(solids); }
+    if (!s.solid) { s.solid = true; yield* world.addSolidsSteps(solids); }
   }
 
   function drop(s) {

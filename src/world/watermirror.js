@@ -25,6 +25,7 @@
 //    a piece of a model to the card gives way (two frames at most).
 //  - About 8 MB on the card at 1920 x 1080 for the three (each picture and its depths), 14 at 2560 x 1440.
 import * as THREE from 'three';
+import { createTurn } from '../buildroom.js';
 
 // renderer; lookAside(camera, draw): the scene thinned for a look (main.js); returns null on a phone
 export function createWaterMirror(renderer, { thin } = {}) {
@@ -59,6 +60,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(), clearWas = new THREE.Color();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   let on = false, held = false, waited = 0, drawn = 0, drew = false, since = 1e9, gap = EVERY, reach = 600, skipped = 0;
+  const turn = createTurn(8);
 
   // Which water the frame itself showed (16 Dec 2026, the night's optimizations; Martin: "make sure they are not loaded
   // or bringing excessive weight if they are behind something. same for water under bridges ... where water itself is
@@ -151,7 +153,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
     get on() { return on; }, set on(v) { on = !!v; if (!on) { U.on.value.x = 0; U.fade.value.set(1, 0, 0, 0); } },
     // the hold's step: two pictures a second
     get held() { return held; }, set held(v) { held = !!v; },
-    get drawn() { return drawn; },
+    get drawn() { return drawn; }, get turn() { return turn; },
     // frames the water was in reach but the frame showed none of it (behind something), for the tests
     get skipped() { return skipped; },
     // metres to the farthest water the mirror is drawn for (the haze's end, 600 at most)
@@ -170,8 +172,9 @@ export function createWaterMirror(renderer, { thin } = {}) {
     set seeing(v) { seeing = !!v; if (!seeing && asking) wait(asking); },
     // After the frame is drawn. scene, camera: the frame's (the water's pieces are those given to `watch`); hide(fn):
     // fn run with the sky's dome and the water out of the scene; aside(camera, thin, draw): haze.aside; busy: the frame
-    // sent something to the card; quiet: the car's look round drew nothing in this frame; dt: the frame's time (s).
-    frame(scene, camera, hide, aside, busy, quiet = true, dt = 1 / 60) {
+    // sent something to the card; quiet: the car's look round drew nothing in this frame; dt: the frame's time (s); left: the ms this
+    // frame still has before the next picture is asked for (createTurn in src/buildroom.js: a second drawing waits for a frame with room for it).
+    frame(scene, camera, hide, aside, busy, quiet = true, dt = 1 / 60, left = Infinity) {
       drew = false;
       ask();
       if (!on) return;
@@ -186,7 +189,9 @@ export function createWaterMirror(renderer, { thin } = {}) {
       if (shown && since < (held ? EVERY_HELD : EVERY)) return;
       // (a frame that sent something gives way, and one where the look round drew, three frames at most)
       if (shown && (busy || !quiet) && waited < 3) { waited++; return; }
+      if (shown && turn.waits(left)) return;
       waited = 0;
+      const t0 = performance.now();
       const target = targets[next];
       // two fifths of the frame's size
       renderer.getDrawingBufferSize(size);
@@ -260,6 +265,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
       // (three in turn: the next written is the one faded from until now, read last in this frame, written a sixth of
       // a second on at the soonest)
       const old = cur; cur = next; next = 3 - cur - old;
+      turn.took(performance.now() - t0);
       drawn++; drew = true;
     },
     // Behind the loading bar (main.js drawRound; Martin, 17 Dec 2026: "to load before the car spawns is always ok behind

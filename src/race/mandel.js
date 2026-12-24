@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { BOX } from './landmarks.js';
 import { streetKit, wallOf, setHouseColours } from '../world/streetkit.js';
-import { drapeGeometry } from '../world/drape.js';
+import { drapeSteps } from '../world/drape.js';
 import { jobs } from '../jobs.js';
 
 // the cafe front from the LOD2 model (game x, z), left to right seen from the street; base and eave (world y)
@@ -355,7 +355,7 @@ export function createMandel(world, group, { shadows = true } = {}) {
       };
       const rows = [-6.2, -5.7, -2.75, 2.25, 5.2, 5.7];
       rows.forEach((d, r) => { for (let l = -hw + 0.15, k = 0; l < hw - 0.3; l += sq, k++) if ((k + r) % 2 === 0) square(d, l); });
-      const g = drapeGeometry(world, shapes, 0.07, 1, 1.5);
+      const g = yield* drapeSteps(world, shapes, 0.07, 1, 1.5);
       if (g) extra.push([g, new THREE.MeshLambertMaterial({ color: COL.white, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, side: THREE.DoubleSide })]);
     }
     // bike symbols on the left of the lane (white lines, 9 cm)
@@ -380,7 +380,7 @@ export function createMandel(world, group, { shadows = true } = {}) {
         lineOf([pt(0, 0), pt(-0.16, 0.55)], 0.08); lineOf([pt(-0.27, 0.56), pt(-0.04, 0.56)], 0.08);
         lineOf([pt(0.38, 0.42), pt(0.33, 0.62), pt(0.46, 0.64)], 0.08);
       }
-      const g = drapeGeometry(world, shapes, 0.07, 1, 1.5);
+      const g = yield* drapeSteps(world, shapes, 0.07, 1, 1.5);
       if (g) extra.push([g, new THREE.MeshLambertMaterial({ color: COL.white, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, side: THREE.DoubleSide })]);
     }
 
@@ -391,7 +391,7 @@ export function createMandel(world, group, { shadows = true } = {}) {
       const g = glow.length > 1 ? mergeAll(glow) : glow[0];
       group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe6b0 })));
     }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

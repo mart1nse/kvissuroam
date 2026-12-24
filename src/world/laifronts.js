@@ -27,7 +27,7 @@ import { still } from '../still.js';
 import { breakableFence } from './breakfence.js';
 import { TOOME_PREVIEW } from '../city.js';
 import { bareTo, came } from './tartu/bare.js';
-import { rowsReady, wallRow, topRow, aside, parts, lengthOf, fenceRow, posts, panelOf, nearFence } from './tartu/rows.js';
+import { rowsReady, wallSteps, topRow, aside, parts, lengthOf, fenceRow, posts, panelOf, nearFence } from './tartu/rows.js';
 
 const S25 = ['2_5', 480, 2400], S35 = ['3_5', 1120, 2400], S34 = ['3_4', 1120, 1760];
 const CENTRE = [1190, 2520];
@@ -415,13 +415,15 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
     return d < 36 && (W.nx * tx + W.nz * tz) / l > 0.35;
   };
 
-  function gardenWall(pts) {
+  function* gardenWall(pts) {
     const h = (x, z) => world.heightAt(x, z), Q = parts(pts, Math.round(lengthOf(pts) / 4)), T = GARDEN.top;
     const top = (s) => { let k = 1; while (k < T.length - 1 && T[k][0] < s) k++; const f = Math.max(0, Math.min(1, (s - T[k - 1][0]) / (T[k][0] - T[k - 1][0]))); return T[k - 1][1] + (T[k][1] - T[k - 1][1]) * f; };
     const bays = Q.slice(1).map((b, i) => ({ a: Q[i], b, ta: top(Q[i][2]), tb: top(b[2]) }));
     topRow(group, bays.map((q, i) => ({ ...q, unit: `bot${(i * 2 + (i / 3 | 0)) % 3}` })), h);
+    if (jobs.late()) yield;
     topRow(group, bays.slice(GARDEN.bare).map((q, i) => ({ ...q, unit: i ? `vine${(i * 2 + (i / 3 | 0)) % 3}` : 'vineStart', hang: [1, 0.8, 1.15, 0.95, 1.25][i % 5] })), h);
-    wallRow(group, aside(pts, GARDEN.stones), ['cobbles'], h);
+    if (jobs.late()) yield;
+    yield* wallSteps(group, aside(pts, GARDEN.stones), ['cobbles'], h);
   }
 
   function* fences() {
@@ -450,8 +452,9 @@ export function createLaiFronts(scene, world, { shadows = true } = {}) {
           const pts = side > 0 ? run.reverse() : run;
           run = q ? [q] : [];
           if (pts.length < 2) continue;
-          if (kind === 'pink') gardenWall(pts);
-          else if (FINE_WALL[kind]) wallRow(group, pts, FINE_WALL[kind][0], h, FINE_WALL[kind][1]);
+          if (jobs.late()) yield;
+          if (kind === 'pink') yield* gardenWall(pts);
+          else if (FINE_WALL[kind]) yield* wallSteps(group, pts, FINE_WALL[kind][0], h, FINE_WALL[kind][1]);
           else fenceRow(group, pts, FINE_FENCE[kind], h, { hh: { slats: 1.36, iron: 1.59, boards: 1.8 }[kind] ?? H, tw: 2, mat: mat(kind), shadows, sy: kind === 'rail' ? H / 0.99 : 1 });
           const E = (i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; return [...pts[i], b[0] - a[0], b[1] - a[1]]; };
           if (kind === 'slats') posts(group, 'laiGreenEnd', [E(pts.length - 1)], h);

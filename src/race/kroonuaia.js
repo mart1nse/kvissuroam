@@ -483,7 +483,10 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
       // a flat four-cornered piece on the ground, wound top up
       const quad = (q, a, b, c, d, rgb, lift = 0.07) => {
         const up = (b[1] - a[1]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[1] - a[1]) > 0;
-        for (const v of up ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) { q.pos.push(v[0], h(v[0], v[1]) + lift, v[1]); q.col.push(rgb[0], rgb[1], rgb[2]); }
+        const ya = h(a[0], a[1]) + lift, yb = h(b[0], b[1]) + lift, yc = h(c[0], c[1]) + lift, yd = h(d[0], d[1]) + lift;
+        if (up) q.pos.push(a[0], ya, a[1], b[0], yb, b[1], c[0], yc, c[1], a[0], ya, a[1], c[0], yc, c[1], d[0], yd, d[1]);
+        else q.pos.push(a[0], ya, a[1], c[0], yc, c[1], b[0], yb, b[1], a[0], ya, a[1], d[0], yd, d[1], c[0], yc, c[1]);
+        for (let k = 0; k < 6; k++) q.col.push(rgb[0], rgb[1], rgb[2]);
       };
       // a stripe along the road between two offsets (numbers or functions of the lap index)
       const along = (q, i0, i1, la, lb, rgb, lift) => {
@@ -504,9 +507,11 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
       const M = 2.03;                                   // metres per lap index here
       const atZebra = (i) => ZEBRAS.some((z) => Math.abs(i - z) < 2.6);
       for (const [i0, i1, on, off, kind] of PAINT.centre) {
+        if (jobs.late()) yield;
         if (!off) {
           for (let i = i0; i < i1; i += 0.5) {
             if (atZebra(i + 0.25)) continue;
+            if (jobs.late()) yield;
             if (kind === 'double') { along(paint, i, i + 0.5, -0.21, -0.09, WHITE); along(paint, i, i + 0.5, 0.09, 0.21, WHITE); }
             else along(paint, i, i + 0.5, -0.06, 0.06, WHITE);
           }
@@ -519,15 +524,17 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
           bar(paint, T(a, hw(a) - (k % 2 ? B.out : B.in)), T(b, hw(b) - (k % 2 ? B.in : B.out)), 0.12, YELLOW);
         }
         along(paint, B.i0, B.i1, (i) => hw(i) - B.out - 0.06, (i) => hw(i) - B.out + 0.06, YELLOW); }
+      if (jobs.late()) yield;
       // build-outs: an edge line swinging off the kerb and bars across the dead ground
       for (const [i0, i1, side, wide, tin, tout, every, bw] of PAINT.hatch) {
         const sm = (t) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u); };
         const w = (i) => wide * sm((i - i0) / tin) * sm((i1 - i) / tout);
         along(paint, i0, i1, (i) => side * (hw(i) - w(i) - 0.07), (i) => side * (hw(i) - w(i) + 0.07), WHITE);
         for (let i = i0 + every / M / 2; i < i1; i += every / M) if (w(i) > 0.5) bar(paint, T(i + 0.5, side * (hw(i) - 0.12)), T(i - 0.3, side * (hw(i) - w(i) + 0.1)), bw, WHITE);
+        if (jobs.late()) yield;
       }
       for (const i of PAINT.blue.at) bar(paint, T(i, PAINT.blue.side * (hw(i) - 0.15)), T(i, PAINT.blue.side * (hw(i) - PAINT.blue.len)), 0.13, BLUE);
-      for (const [i0, i1, la, lb, dark] of PAINT.patch) along(patch, i0, i1, la, lb, [dark, dark, dark], 0.045);
+      for (const [i0, i1, la, lb, dark] of PAINT.patch) { along(patch, i0, i1, la, lb, [dark, dark, dark], 0.045); if (jobs.late()) yield; }
       const mesh = (q, mat) => {
         if (!q.pos.length) return;
         const g = new THREE.BufferGeometry();
@@ -553,7 +560,7 @@ export function createKroonuaia(world, group, { shadows = true } = {}) {
       g.computeVertexNormals();
       const m = new THREE.Mesh(g, q.mat); m.receiveShadow = true; m.castShadow = shadows; group.add(m);
     }
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

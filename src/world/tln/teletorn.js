@@ -243,7 +243,7 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
     if (gm) { gm.castShadow = shadows; gm.receiveShadow = true; gm.matrixAutoUpdate = false; group.add(gm); front.setFar(gm); }
     for (const q of geos) q.dispose();
     yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
     yield;
     yield* lift.build();
     done = true;

@@ -258,7 +258,7 @@ export function* buildLife({ world, group, P, HW, NORM, pit, posts, boxes, phone
   for (const p of still.values()) { const m = p.mesh(mat, 'ahvenisto life'); m.castShadow = shadows; m.userData.within = reach; haze.inAside(m, false); group.add(m); yield; }
   // (the bridge over the lower road, whole and seen from as far as its deck: src/world/decks.js draws only its top)
   if (units.has('bridge')) { const [x, z, y] = BRIDGE.at, p = new Piece(x, z, y, false); p.lay(units.get('bridge'), x, y, z, 0); const m = p.mesh(mat, 'ahvenisto bridge'); m.castShadow = shadows; group.add(m); yield; }
-  world.addSolids(solid);
+  yield* world.addSolidsSteps(solid);
   yield* buildFlags({ world, group, units, pit, P, mat, put: null, phone, far: reach });
   yield* buildWater({ world, group, units, mat });
   return { solids: solid.length, pieces: still.size, tents: solid.length };

@@ -674,11 +674,18 @@ export function groundLayer(world, group) {
     let L = lists.get(T);
     if (!L) lists.set(T, (L = { pos: [], uv: [], lift }));
     const n = Math.max(1, Math.round(Math.abs(t1 - t0))), m = Math.max(1, Math.round(Math.abs(lat1 - lat0) / 1.25));
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-      const ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n, la = lat0 + (lat1 - lat0) * j / m, lb = lat0 + (lat1 - lat0) * (j + 1) / m;
-      const q = [F.at(ta, la), F.at(ta, lb), F.at(tb, la), F.at(tb, lb)];
-      const up = (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) > 0;
-      for (const k of up ? [0, 1, 2, 2, 1, 3] : [0, 2, 1, 1, 2, 3]) { L.pos.push(q[k][0], h(q[k][0], q[k][1]) + lift, q[k][1]); L.uv.push(q[k][0] / T.tile, q[k][1] / T.tile); }
+    // (a corner's place and its ground height once for the four cells it belongs to, as streetKit's ribbon)
+    const rowAt = (i, row) => { const t = t0 + (t1 - t0) * i / n; for (let j = 0; j <= m; j++) { const q = F.at(t, lat0 + (lat1 - lat0) * j / m); row[j] = [q[0], h(q[0], q[1]) + lift, q[1]]; } return row; };
+    let here = rowAt(0, []), next = [];
+    const put = (p) => { L.pos.push(p[0], p[1], p[2]); L.uv.push(p[0] / T.tile, p[2] / T.tile); };
+    for (let i = 0; i < n; i++) {
+      rowAt(i + 1, next);
+      for (let j = 0; j < m; j++) {
+        const a = here[j], b = here[j + 1], c = next[j], d = next[j + 1];
+        const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0;
+        put(a); put(up ? b : c); put(up ? c : b); put(up ? c : b); put(up ? b : c); put(d);
+      }
+      [here, next] = [next, here];
     }
   }
   lay.finish = () => {

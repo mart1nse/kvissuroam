@@ -353,9 +353,13 @@ export function createKaluri(scene, world, { shadows = true } = {}) {
     layer('patch', yield* asphaltTex([138, 135, 149], 21, false), 5, 0.045, -3.5);
     yield;
     layer('cobble', cobbleTex(), 1.7, 0.05, -4);
+    if (jobs.late()) yield;
     layer('red', paverTex([216, 150, 136], 5), 1.6, 0.05, -4);
+    if (jobs.late()) yield;
     layer('paver', paverTex([206, 204, 216], 3), 1.6, 0.05, -4);
+    if (jobs.late()) yield;
     layer('grass', lawnTex(), 4, 0, -4.5);
+    if (jobs.late()) yield;
     layer('gravel', gravelTex(), 1.4, 0, -4.5);
     yield;
     const vert = (L, s, v, up) => { const [x, z] = F.at(s, v); L.pos.push(x, h(x, z) + L.lift + up, z); L.uv.push(s / L.tile, v / L.tile); };

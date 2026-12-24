@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { upNormals } from './slim.js';
 
-// drapeSteps: the same as a job's steps (`yield*` it inside a queued build): it stops between the shape's first
-// triangles when the step has grown long (jobs.late). Lai's island and the Emajõe bank were 25 to 35 ms in
-// one go on a fast processor, 120 to 170 on an old one.
+// drapeSteps: the same as a job's steps (`yield*` it inside a queued build): it stops when the step has grown long
+// (jobs.late), in the middle of a big triangle too (Lai's island is two of them, 40 ms each on an old laptop, 24 Dec
+// 2026: they are cut from a stack of their own, in the order the calls had).
 export function drapeGeometry(world, shapes, lift, tile = 1, maxEdge = 1.5) { return jobs.run(drapeSteps(world, shapes, lift, tile, maxEdge)); }
 export function* drapeSteps(world, shapes, lift, tile = 1, maxEdge = 1.5) {
   const pos = [], uv = [], idx = [];
@@ -25,7 +25,10 @@ export function* drapeSteps(world, shapes, lift, tile = 1, maxEdge = 1.5) {
     }
     idx.push(i);
   };
-  const tri = (a, b, c) => {
+  const left = [], mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  // the last triangle of the stack laid, or cut in two along its longest side (the half to come first on top)
+  const tri = () => {
+    const c = left.pop(), b = left.pop(), a = left.pop();
     const ab = Math.hypot(a[0] - b[0], a[1] - b[1]), bc = Math.hypot(b[0] - c[0], b[1] - c[1]), ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
     const m = Math.max(ab, bc, ca);
     if (m <= maxEdge) {
@@ -33,11 +36,11 @@ export function* drapeSteps(world, shapes, lift, tile = 1, maxEdge = 1.5) {
       if ((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) >= 0) { v(a); v(b); v(c); } else { v(a); v(c); v(b); }
       return;
     }
-    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-    if (m === ab) { const d = mid(a, b); tri(a, d, c); tri(d, b, c); }
-    else if (m === bc) { const d = mid(b, c); tri(a, b, d); tri(a, d, c); }
-    else { const d = mid(c, a); tri(a, b, d); tri(d, b, c); }
+    if (m === ab) { const d = mid(a, b); left.push(d, b, c, a, d, c); }
+    else if (m === bc) { const d = mid(b, c); left.push(a, d, c, a, b, d); }
+    else { const d = mid(c, a); left.push(d, b, c, a, b, d); }
   };
+  const some = () => { for (let k = 0; k < 48 && left.length > 0; k++) tri(); return left.length > 0; };
   const open = (r) => (r.length > 3 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : r);
   for (const s of shapes) {
     const rings = s.map(open).filter((r) => r.length >= 3);
@@ -45,7 +48,7 @@ export function* drapeSteps(world, shapes, lift, tile = 1, maxEdge = 1.5) {
     const V2 = (r) => r.map(([x, z]) => new THREE.Vector2(x, z));
     const outer = V2(rings[0]), holes = rings.slice(1).map(V2);
     const all = [rings[0], ...rings.slice(1)].flat();
-    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outer, holes)) { tri(all[a], all[b], all[c]); if (jobs.late()) yield; }
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outer, holes)) { left.push(all[a], all[b], all[c]); while (some()) if (jobs.late()) yield; if (jobs.late()) yield; }
   }
   if (!pos.length) return null;
   const g = new THREE.BufferGeometry();

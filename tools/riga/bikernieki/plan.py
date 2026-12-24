@@ -305,9 +305,9 @@ def main():
     set_, more = settled(P['things'])
     # ---- no tree where the laser took a mast, a tower or a lamp for one
     for t in P['things']:
-        r = {'tunnelmouth': 5.5, 'tunnelwide': 6.0, 'mast': 5.0, 'gantry': 2.0, 'tower': 6.0, 'floodmast': 2.5, 'lamp': 1.8, 'lamppole': 1.8, 'flagpole': 1.5, 'flagpole6': 1.5, 'twinflood': 1.5, 'speakerpole': 1.5, 'pole': 1.5, 'barepole': 1.5, 'yardlamp': 1.8, 'powerpole': 1.8, 'leanpole': 1.5, 'woodpole': 1.2, 'scaffold': 3.0}.get(t[0])
+        r = {'tunnelmouth': 5.0, 'tunnelwide': 5.5, 'mast': 5.0, 'gantry': 2.0, 'tower': 6.0, 'floodmast': 2.5, 'lamp': 1.8, 'lamppole': 1.8, 'flagpole': 1.5, 'flagpole6': 1.5, 'twinflood': 1.5, 'speakerpole': 1.5, 'pole': 1.5, 'barepole': 1.5, 'yardlamp': 1.8, 'powerpole': 1.8, 'leanpole': 1.5, 'woodpole': 1.2, 'scaffold': 3.0}.get(t[0])
         if r:
-            for u, v in ((-17.2, 0.3), (17.2, 0.3)) if t[0] == 'gantry' else ((0, 0),):
+            for u, v in ((-17.2, 0.3), (17.2, 0.3)) if t[0] == 'gantry' else ((0, 0), (0, 6), (0, 11)) if t[0].startswith('tunnel') else ((0, 0),):
                 x, z = t[1] + u * np.cos(t[3]) + v * np.sin(t[3]), t[2] - u * np.sin(t[3]) + v * np.cos(t[3])
                 P['free'].append([[r1(x + r * np.cos(a)), r1(z + r * np.sin(a))] for a in np.arange(8) * np.pi / 4])
     # ---- the bushes (plants.json)

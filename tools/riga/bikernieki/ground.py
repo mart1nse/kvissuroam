@@ -100,12 +100,12 @@ def mouths(Nn, h, st, x0, z0, P):
         u, v = (X - x) * c - (Z - z) * s, (X - x) * s + (Z - z) * c
         near = (np.abs(u) < 7.5) & (v > -6.5) & (v < 9)
         Nn[near] = ndimage.map_coordinates(h, [(Z[near] - z0) / st, (X[near] - x0) / st], order=1)
-        behind, before = near & (v <= -1.5) & (np.abs(u) < 6.5), near & (v > -1.5) & (np.abs(u) < half)
-        Nn[behind] = np.maximum(Nn[behind], top - 0.02)
+        behind, before = near & (v <= np.where(np.abs(u) < half, -0.8, 0.2)) & (np.abs(u) < 6.5), near & (v > -0.8) & (np.abs(u) < half)
+        Nn[behind] = np.maximum(Nn[behind], top - 0.02 - 0.22 * np.clip(np.abs(u[behind]) - half - 0.4, 0, None))      # (easing off to the sides: a fence's bay stood in a step)
         Nn[before & (v < 2.6)] = floor
         ramp = before & (v >= 2.6) & (v < 6)
         Nn[ramp] = np.clip(Nn[ramp], floor - 0.1, floor + 0.05 + 0.2 * (v[ramp] - 2.6))
-        wings = near & (v > -0.6) & (v < 5.2) & (np.abs(u) >= half) & (np.abs(u) < half + 2.4)          # (the bank stays under the wings' tops: a path's bank came over one)
+        wings = near & (v > 0.2) & (v < 5.2) & (np.abs(u) >= half) & (np.abs(u) < half + 2.4)          # (the bank stays under the wings' tops: a path's bank came over one)
         Nn[wings] = np.minimum(Nn[wings], floor + high - 0.12 - (high - 0.35) / 4.4 * np.clip(v[wings], 0, 4.4))
         print(f'tunnel mouth at {x:.0f}, {z:.0f}: its floor {top - floor:.2f} m under the shoulder')
     return Nn

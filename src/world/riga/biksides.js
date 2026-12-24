@@ -77,7 +77,12 @@ export function* baysOf([, side, flat], long) {
 // may a plant stand at (x, z), its green `wide` across? Behind the last wall or fence beside the course there, or 2.6 m clear of the tarmac where
 // none stands (the wood floor's ferns and young trees, src/cities/riga.js)
 let walls = null;
+const PORTALS = PLAN.things.filter((t) => t[0] === 'tunnelmouth' || t[0] === 'tunnelwide');
 export function behind(x, z, wide = 0) {
+  for (const [, px, pz, yaw] of PORTALS) {                             // (nor on the way down to a walkers' tunnel)
+    const s = Math.sin(yaw), c = Math.cos(yaw), v = (x - px) * s + (z - pz) * c;
+    if (v > -1 && v < 14 && Math.abs((x - px) * c - (z - pz) * s) < 2.6 + wide) return false;
+  }
   if (!walls) {
     walls = [new Float32Array(N), new Float32Array(N)];
     for (const [, , flat] of PLAN.runs) {

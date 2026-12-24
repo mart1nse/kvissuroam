@@ -34,6 +34,7 @@ from shapely import contains_xy
 from shapely.geometry import MultiPoint, Point, Polygon, box
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import foot  # noqa: E402
 import heights  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
@@ -245,6 +246,7 @@ def main():
     d['y'] = np.round(read(ground, *M.T), 3).tolist()
     d['tilt'] = np.round(c[:, 1], 4).tolist()
     json.dump(d, open(SHAPE, 'w'), separators=(',', ':'))
+    foot.write()
     heights.write()
 
 

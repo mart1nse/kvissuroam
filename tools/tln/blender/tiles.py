@@ -330,6 +330,20 @@ def straw():
     path = os.path.join(OUT, 'straw.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).convert('RGB').save(path, quality=80, subsampling=0); print('straw', os.path.getsize(path) // 1024, 'KB')
 
 
+def punched():
+    """Sheet steel punched with holes set to and fro (the wall under Itäväylä at Kalasatama): 2.56 m across and 5.12 m high, so its uv count a metre
+    of height as half of one. Its top quarter has the wide holes, 8 cm; under that they grow smaller and fewer down to the foot. A hole is a
+    darker sheet behind, its upper rim in shade."""
+    import numpy as np
+    from PIL import Image
+    W, H, K = PX, PX * 2, 4; v, u = np.mgrid[0:H * K, 0:W * K] / K + 0.5 / K; A = np.full((H * K, W * K), 0.62); g = np.random.default_rng(4); y = 0.0; j = 0
+    while y < H:
+        t = 0.0 if y < 128 else (y - 128) / 384; n = 20 if t < 0.55 else 10; step = 11.1 if t < 0.55 else 16.0; r = 4.1 if y < 122 else 3.4 - 2.0 * t; p = W / n; cy = y + step / 2
+        i = round(cy * K); a, b = max(0, i - 6 * K), min(H * K, i + 6 * K); q = (u[a:b] - (0.5 * (j % 2)) * p) % p - p / 2; d = np.hypot(q, v[a:b] - cy) / r; A[a:b] = np.where(d < 1, 0.17 + 0.16 * np.clip((v[a:b] - cy) / r * 0.5 + 0.5, 0, 1), A[a:b]); y += step; j += 1
+    A = A.reshape(H, K, W, K).mean((1, 3)); A = np.clip(A * 0.52 / A.mean(), 0, 1); s = np.where(A <= 0.0031308, A * 12.92, 1.055 * A ** (1 / 2.4) - 0.055)
+    path = os.path.join(OUT, 'punched.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).convert('RGB').save(path, quality=80, subsampling=0); print('punched', os.path.getsize(path) // 1024, 'KB', flush=True)
+
+
 def panels():
     """The square's great concrete panels (Vabaduse väljak): four by two of them to a picture, 1.25 by 3 m each (so a picture is 5
     by 6 m; the recipe stretches its u), dark joints, each pale in its middle where it dries first and darker along its edges."""
@@ -419,6 +433,6 @@ def panes():
     path = os.path.join(OUT, 'panes.jpg'); Image.fromarray((s * 255 + 0.5).astype('uint8')).save(path, quality=84, subsampling=0); print('panes', os.path.getsize(path) // 1024, 'KB', s.reshape(-1, 3).mean(0) * 255)
 
 
-KINDS = dict(panes=panes, straw=straw, panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
+KINDS = dict(panes=panes, straw=straw, punched=punched, panels=panels, kerb=kerb, tarmac=tarmac, grit=grit, rubble=rubble, drystone=drystone, ashlar=ashlar, flags=flags, setts=setts, cobbles=cobbles, slabs=slabs, pavers=pavers, brick=brick, pantiles=pantiles, boards=boards)
 if __name__ == '__main__':
     for k in (sys.argv[1:] or KINDS): clean(); KINDS[k]()

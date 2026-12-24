@@ -18,6 +18,7 @@ import { askBake, bakedBytes, bakedCopies, bakedLot, bakedModels, ownPicture } f
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
 import { FACE } from './thunderads.js';
+import { thunderGround } from './thunderground.js';
 import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
@@ -57,6 +58,9 @@ export function thunderWorld(world) {
     piers.push([b.x, b.z, -s, -c, b.hx, y + TOP + 1.5, b.hz, 0]);           // (1.5: a pier holds a car whose wheels are a metre and more under its top)
   }
   world.addSolids(solids); world.addPiers(piers);
+  thunderGround(world.vectors);
+  // (under Itäväylä the bridge stands on the round pillars of tools/hel/blender/thunder_underpass.py, not on a wall of ours)
+  for (const d of world.decks) if (d.name === 'Itäväylä' && d.w) d.clear = [1823, 8018, 12];
   roadOf(world.vectors);
   // between the walls it is all race track: tarmac to a wheel, whatever strip of a street's middle the map has there
   const mapAt = world.surfaceAt;

@@ -114,6 +114,7 @@ import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
 import { createQuality, createGpuTimer, createLag, weakDesktop } from './quality.js';
 import { GPU, CHIP, firstRung } from './chips.js';
 import { createSaver } from './saver.js';
+import { TOUCH, touchChoice } from './touch.js';
 import { stats } from './stats.js';
 import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
@@ -248,8 +249,9 @@ const hand = (make) => (TARTU ? make : () => NOOP);
 if (!TARTU) document.body.classList.add(PARNU ? 'prn' : RAPLA ? 'rpl' : HML ? 'hml' : HEL ? 'hel' : RIGA ? 'riga' : 'tln');       // (Tallinn's own still picture behind the phones' menu: style.css)
 
 const $ = (s) => document.querySelector(s);
-const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-// (a computer, one with a touch screen too: isTouch is a phone's setup, not a phone)
+// (a laptop whose screen can be touched is a computer since 24 Dec 2026, unless it is folded into a tablet or its owner says so: src/touch.js)
+const isTouch = TOUCH;
+// (a computer, a tablet with Windows too: isTouch is a phone's setup, not a phone)
 const COMPUTER = !IOS && !/Android|Mobi/i.test(navigator.userAgent);
 // iPhones and iPads, and phones that say they have under 6 GB: every browser on an iPhone reloads the page when it holds
 // too much, at a limit nobody is told (what is done for them: the lap hold further down, tightRest, and the lines below)
@@ -5493,6 +5495,8 @@ optBox.addEventListener('click', (e) => {
 // K flips the gearbox between AUTOMATIC and MANUAL from the road too (Martin 6 Dec 2026: "any keyboard shortcut for the
 // manual option?"); desktop only, as the option. The drag strip's lever stays its own (gearBy asks it first).
 input.on('KeyK', () => { if (!isTouch) setBox(!manualBox); });
+// PEDALS ON THE SCREEN: only on a computer whose screen can be touched (src/touch.js)
+touchChoice({ box: $('#opt-touch'), view: renderer.domElement, driving: () => mode === 'drive', toast: (t, ms) => hud?.toast(t, ms) });
 // Tyre squeal: the modelled squeal of public/tyre-worklet.js (B) is the only one since Martin 2026-11-23 took the
 // A/B choice out of the options; ?squeal=note still brings the held note of src/audio-tyres.js back for comparing.
 audio.setSquealKind(params.get('squeal') === 'note' ? 'note' : 'real');

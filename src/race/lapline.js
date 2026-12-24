@@ -15,6 +15,7 @@
 // stretch is two meshes, the band's quads only where there is any wear, and none of it is a picture.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
+import { TOUCH } from '../touch.js';
 import { letGo } from '../world/cardonly.js';
 import { multiplySlopeMaterial, slopeLift } from '../world/tln/multiply.js';
 
@@ -73,7 +74,7 @@ void main() {
 }`;
 // On a phone the band is drawn even, without the blotches and grain worked out for every pixel: on the velodrome it lies
 // over a quarter to a half of the picture (Martin 6 Dec 2026, his Xiaomi there: the frame rate uneven 69% of the time)
-const GRAIN = !(typeof window !== 'undefined' && typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window));
+const GRAIN = !TOUCH;
 const bandMats = new Map();
 const bandMaterial = (rubber, core, lift, off = -3, soil = SOIL) => bandMats.get(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join()) || bandMats.set(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join(), new THREE.ShaderMaterial({
   uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...soil.map(Math.log)) }, core: { value: core } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide, defines: GRAIN ? { GRAIN: 1 } : {},

@@ -38,6 +38,7 @@ for (const [what, flags, want] of cases) {
 const saves = [
   ['nothing saved', null, false], ['level 6 of the richer look', '{"ladder":"x","level":6}', true], ['level 2 of it', '{"ladder":"x","level":2}', false],
   ['level 8 of the lighter page', '{"ladder":"x","level":8,"plain":1}', false], ['not readable', '{', false],
+  ['level 6 of a phone\'s ladder (a touch laptop before 24 Dec 2026)', '{"ladder":"1.5/1024/70/520","level":6}', false], ['level 6 of a computer\'s', '{"ladder":"1.25/2048/150/1000/soft","level":6}', true],
 ];
 for (const [what, saved, want] of saves) {
   const got = heldBefore(saved), ok = got === want;

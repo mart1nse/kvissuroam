@@ -8,6 +8,7 @@
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
 import { COARSE_FILE, VEC_FILE, VEC_PACK } from './world/vecpack.js';
 import { CHIP } from './chips.js';
+import { TOUCH as TOUCH_PAGE } from './touch.js';
 const q = new URLSearchParams(location.search);
 const KEY = 'kvissuroam.city';
 const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -130,9 +131,10 @@ export function plainWhy({ rich = false, touch = false, webdriver = false, realP
   if (chip === 'old' && !held && (!gfx || gfx === 'auto')) return 'old graphics chip';
   return '';
 }
-// (the level AUTO last held here, src/quality.js: the fourth rung and up have the effects; `plain`: held on a page without the richer look)
-export function heldBefore(saved) { try { const r = JSON.parse(saved || 'null'); return !!r && r.level >= 3 && !r.plain; } catch { return false; } }
-const TOUCH = typeof matchMedia !== 'function' || matchMedia('(pointer: coarse)').matches || 'ontouchstart' in self;   // (as src/main.js isTouch; a worker too)
+// (the level AUTO last held here, src/quality.js: the fourth rung and up have the effects; `plain`: held on a page without the richer look;
+// trees to 70 m in the ladder's name is a phone's ladder: a laptop with a touch screen had that one until 24 Dec 2026, src/touch.js)
+export function heldBefore(saved) { try { const r = JSON.parse(saved || 'null'); return !!r && r.level >= 3 && !r.plain && !/\/70\/\d+$/.test(r.ladder || ''); } catch { return false; } }
+const TOUCH = typeof matchMedia !== 'function' || TOUCH_PAGE;   // (as src/main.js isTouch: src/touch.js; a worker too)
 export const OLD_CHIP = 'old graphics chip';
 export const PLAIN_WHY = (() => {
   try {

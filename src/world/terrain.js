@@ -4,6 +4,7 @@ import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter, PAINTED } from './roadtex.js';
 import { jobs } from '../jobs.js';
+import { TOUCH } from '../touch.js';
 import { cardOnly, cardOnlyAttrs, cardOnlyData, cardOnlyPhoto } from './cardonly.js';
 import { slimNormals } from './slim.js';
 import { warm } from '../warm.js';
@@ -106,7 +107,6 @@ export const SHEEN_RICH = RICH;
 // program behind RICH_SHEEN, no program more.
 // (a phone reads the 6 nearest: the loop runs for every ground pixel, and its card is the limit there; Martin's Xiaomi,
 // 17 Dec 2026, "the card's pixels at their limit" in the options window at Tallinn's velodrome)
-const TOUCH = typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in globalThis);
 export const CLOUD_SH_N = TOUCH ? 6 : 12;
 // Tarmac of small sharp stones (Martin, 24 Dec 2026: "The tarmac, even when it is dry, should perhaps have a more small-stone'y,
 // grainy and more sharp look? Currently it is more blurry"; `?grit=0` as it was), every page with the richer look. Two layers of

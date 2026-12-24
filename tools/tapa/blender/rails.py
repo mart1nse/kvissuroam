@@ -1,6 +1,7 @@
-"""What stands on and by Tapa's tracks, made in Blender: three kinds of goods wagon (a tank, a covered hopper, an open one) and the electric train at the platform (its end car and its middle one) as units for
+"""What stands on and by Tapa's tracks, made in Blender: three kinds of goods wagon (a tank, a covered hopper, an open one) as units for
 copies, u along the track, v across it, nought on the rails' tops, each with a form for afar; and a road crossing's half barrier with its lamps, its arm
-up, u the way its driver looks, v to his right (src/world/tapa/rails.js sets them down). No operator's name or mark.
+up, u the way its driver looks, v to his right (src/world/tapa/rails.js sets them down). No operator's name or mark. The plain
+electric train below is Helsinki's now (tools/hel/blender/rolling.py takes it from here); the one at Tapa's platform is elron.py's.
 
     /path/to/python-with-bpy tools/tapa/blender/rails.py
 """
@@ -202,5 +203,4 @@ def far_hopper(k): k.box('metal', -5.1, 5.1, -1.58, 1.58, 1.3, 3.0, PAINT, 't');
 def far_gondola(k): k.box('metal', -6.4, 6.4, -1.55, 1.55, 1.05, 3.35, PAINT, 't'); k.box('rubble', -6.35, 6.35, -1.5, 1.5, 2.6, 2.95, 0x9a928c, '')
 
 
-if __name__ == '__main__': write('tapa-wagons', dict(cistern=cistern(), hopper=hopper(), gondola=gondola(), cisternfar=afar(12.0, far_tank), hopperfar=afar(14.6, far_hopper), gondolafar=afar(13.9, far_gondola), endcar=endcar(), middlecar=middlecar(),
-                                                       endcarfar=afar(20.2, far_car(20.2, True)), middlecarfar=afar(17.2, far_car(17.2, False)), barrier=barrier()))
+if __name__ == '__main__': write('tapa-wagons', dict(cistern=cistern(), hopper=hopper(), gondola=gondola(), cisternfar=afar(12.0, far_tank), hopperfar=afar(14.6, far_hopper), gondolafar=afar(13.9, far_gondola), barrier=barrier()))

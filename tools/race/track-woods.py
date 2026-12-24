@@ -40,6 +40,7 @@ AREAS = {
     'tapacross': ('tln/', ['tapacross'], None, 6, 12.0),                               # Tapa's autocross track (its floor alone, no plants)
     'thunder': ('hel/', ['thunder'], None, 3, 8.0),                                   # Helsinki: the Thunder circuit (its floor alone, no plants)
     'vantaa': ('hel/', ['vantaa'], None, 6, 12.0),                                     # Helsinki: Vantaa's kart track beside the airport
+    'bikernieki': ('riga/', ['bikernieki'], None, 6, 12.0),                            # Riga: the Biķernieki circuit in its pine forest
     'drag': ('', ['dragpath'], None, 6, 22.0),                                         # Tartu: the Ülenurme drag strip (open
                                                                                        # airfield: no wood, the field litter alone)
 }

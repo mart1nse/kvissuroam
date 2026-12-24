@@ -13,3 +13,9 @@ export { createRigaRiver } from '../world/riga/river.js';
 // (its tenements' cornices, oriels' feet, gables' suns, iron balconies, gates: Blender parts near the car, src/world/riga/tenements.js)
 export { createTenements } from '../world/riga/tenements.js';
 export const SKY_FIRST = 'ROSE';      // (the sky its pages open with, src/sky/styles.js)
+export { createBikernieki } from '../world/riga/bikernieki.js';
+
+import BIK from '../race/bikernieki.json';
+import { behind } from '../world/riga/biksides.js';
+// (the pines' floor along the Biķernieki lap, its plants behind the walls: src/world/trackwoods.js, tools/race/track-woods.py bikernieki)
+export const BIK_FLOOR = { name: 'bikernieki', laps: [BIK.pts], openNear: 30, okAt: behind };

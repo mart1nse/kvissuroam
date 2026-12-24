@@ -66,7 +66,7 @@ const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], op
           // (Helsinki: the floor along its street circuit, no plants on the course's verges; its parks have theirs from `driven`, below)
           : HEL && RICH_LOOK ? [{ name: 'thunder', laps: [THUNDER.pts], openNear: 30, plants: false }]
             : RIGA && RICH_LOOK ? spots('riga') : [];
-export const TRACK_WOODS = (AREAS.length > 0 || (VANTAA && RICH_LOOK)) && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
+export const TRACK_WOODS = (AREAS.length > 0 || ((VANTAA || RIGA) && RICH_LOOK)) && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -75,8 +75,8 @@ export async function loadTrackWoods(DATA, { phone = false, tight = false } = {}
   if (!TRACK_WOODS) return null;
   const fin = parts.hameenlinna;               // (src/world/hml/plants.js, on Hämeenlinna's pages alone)
   const [list, driven, pictures] = await Promise.all([
-    // (Tapa's autocross track on a Tallinn page that has the town: src/cities/tapa.js; Vantaa's kart track on Helsinki's)
-    Promise.all([...AREAS, ...(parts.tapa.TAPA_FLOOR ? [parts.tapa.TAPA_FLOOR] : []), ...(VANTAA ? [parts.helsinki.VANTAA_FLOOR] : [])].map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
+    // (Tapa's autocross track on a Tallinn page that has the town: src/cities/tapa.js; Vantaa's kart track on Helsinki's; Biķernieki on Riga's)
+    Promise.all([...AREAS, ...(parts.tapa.TAPA_FLOOR ? [parts.tapa.TAPA_FLOOR] : []), ...(VANTAA ? [parts.helsinki.VANTAA_FLOOR] : []), ...(RIGA ? [parts.riga.BIK_FLOOR] : [])].map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
     DRIVEN ? loadDriven(DATA).catch((err) => { console.warn('driven squares', err); return null; }) : null,
     // (Ahvenisto's plants' own pictures; a tight phone has no plants)
     fin.FIN_PLANTS && !tight ? fin.loadPlantPictures(DATA, phone) : null,
@@ -205,7 +205,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
     const plants = data.plants !== false;
     const plantWood = tight || !plants ? new Uint8Array(NC * NC) : data.wood;
     floor = yield* buildWoodFloor(group, ground, {
-      kit, distTo, ok: (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
+      kit, distTo, ok: data.okAt ? (x, z) => distTo(x, z) > 6 && data.okAt(x, z, 0.5) : (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
       grid: { NC, wood: plantWood, mask: data.mask, cover: data.cover }, send, openNear: data.openNear, pictures: data.pictures ?? null,
     });
     // (Ahvenisto's banks: the grasses, the willowherb and the heather shaped in Blender, once the map's squares are there)
@@ -227,6 +227,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
           const a = hash(x + k * 7.7, z * 0.53) * 6.283, off = 2.2 + hash(z + k * 3.3, x * 0.29) * 3.2;
           const px = x + Math.cos(a) * off, pz = z + Math.sin(a) * off, ci = cellOf(px, pz);
           if (ci < 0 || !data.wood[ci] || dist[ci] > 55 || dist[ci] < 7) continue;
+          if (data.okAt && !data.okAt(px, pz, 1.5)) continue;          // (a circuit whose walls stand near it: none before them)
           const key = Math.floor(px / 192) + ',' + Math.floor(pz / 192);
           let list = cells.get(key); if (!list) cells.set(key, (list = [])); list.push(px, pz, hash(px, pz));
         }

@@ -8,7 +8,7 @@ import { carKtx2 } from './cars/models/glbbody.js';
 import { PLANTED } from './world/plantings.js';
 import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
-import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
+import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection, sunTo } from './world/sky.js';
 import { skyLast } from './world/backdrop.js';
 import { createShadowCache } from './shadowcache.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
@@ -41,7 +41,7 @@ import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
 import { flying } from './flying.js';
 import { createWalks, walksFile, walksList } from './world/hml/walks.js';
-import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
+import { createBuildings, createTrees, realTreeKit, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, FIN_CARS, carHidden } from './cars/specs.js';
 import { driftTrail, holdOf } from './race/driftscore.js';
 import { TRACK as LAP_JSON } from './race/circuit.js';
@@ -84,7 +84,8 @@ import { createStores } from './world/stores.js';
 import { createSkidMarks } from './skidmarks.js';
 import { createCarShade } from './cars/carshade.js';
 import { FEET } from './world/feet.js';
-import { TREE_PIC, TREE_SHADE } from './world/treeshade.js';
+import { TREE_PIC, MOVING_PIC, TREE_SHADE } from './world/treeshade.js';
+import { HOUSES } from './world/housecells.js';
 import { createSmoke } from './smoke.js';
 import { createPlumes } from './cars/plumes.js';
 import { createRocketUi } from './rocketui.js';
@@ -131,7 +132,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, HEL_PREVIEW } from './city.js';
+import { ATTACHED, RONGU, TARTU, TALLINN, PARNU, RAPLA, HML, HEL, RIGA, BORN_NEW, VANTAA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, PLAIN_KEY, PLAIN_WHY, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, FIN_FLAG, CAR_SHADE, BUILT_UP, CALM_SHADOW, GROUND_FEET, PRN_PREVIEW, RPL_PREVIEW, TLN_PREVIEW, TOWN_PREVIEW, TOWN_FINE, TOWN_GREEN, TOWN_DIR, TOOME_PREVIEW, TAPA, goCity, DATA, api, countryOf, COUNTRY_NAMES, NEW_SKY, SKY_KEPT, NEW_TREES, NEW_RAYS, HEL_PREVIEW } from './city.js';
 import { JOIN, PORTAL, portalLine, townSpots } from './world/attached.js';
 let cityRow = null;              // (the driving screen's city row for a country, once two countries have cities: landRow)
 import { kindProbes } from './warmkinds.js';
@@ -502,7 +503,9 @@ const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: par
 if (temporal) sharperPictures(+(params.get('sharper') ?? (isTouch ? 0.7 : 0.5)));
 // (the light the finish adds round the sun, in the colour of the new sky's style: `skyTonePut` below)
 const SUN_AIR = NEW_SKY && !SKY_KEPT && LIGHT_LOOK ? { x: 1, y: 1, z: 1 } : null;
-const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR }) : null;
+// (the sun's rays through the crowns, made anew for Finland's cities and Riga: src/rays/; ?sunrays=0 without)
+const RAYS_ANEW = NEW_RAYS && LIGHT_LOOK && params.get('sunrays') !== '0';
+const look = LOOK ? createLook(renderer, { samples: aaSamples, stretch: isTouch, temporal, sunTint: SUN_AIR, rays: RAYS_ANEW ? parts[CITY].RAYS_LIGHT : null }) : null;
 const LOOK_DOWN = isTouch ? Math.max(1, +(params.get('lookdown') ?? 1.25) || 1) : 1, LOOK_UP = isTouch ? Math.max(1, +params.get('lookup') || 1) : 1;
 const CANVAS_MP = tightPhone ? 0.8 : 1.2;
 const canvasDpr = (dpr) => {
@@ -584,7 +587,7 @@ function cornerPut() {
   if (!c) return;
   const sh = lights?.sun.shadow, map = sh?.map?.depthTexture;
   temporal.shade = cornerOn ? cornerK.shade : 0;
-  temporal.air = cornerOn && !isTouch && map && sunShade() && look?.facing > 0 ? cornerK.air : 0;
+  temporal.air = cornerOn && !isTouch && !NEW_RAYS && map && sunShade() && look?.facing > 0 ? cornerK.air : 0;      // (the new rays are that light)
   if (temporal.air > 0) { const d = sh.camera.far - sh.camera.near; c.sun(map, sh.matrix, 1 / (2 * Math.max(1, sh.camera.right)), 0.35 / d, camera); } else c.sun(null, null, 0, 0, camera);
 }
 const drawScene = () => { if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); };
@@ -776,12 +779,13 @@ const SUN_H = { value: 26 };
 function sunHeight(deg) {
   SUN_H.value = Math.min(70, Math.max(10, deg));
   lights.sunOffset.copy(sunDirection(THREE.MathUtils.degToRad(SUN_H.value))).multiplyScalar(300);
+  if (NEW_RAYS) sunTo(THREE.MathUtils.degToRad(SUN_H.value));      // (the sky's sun with it, src/world/sky.js)
   try { skids?.setSun(lights.sunOffset); } catch { /* (before the marks are made: they take it when they are) */ }
 }
 // Sun rays through the woods as placed sheets of light (src/world/sunrays.js; the look's `srays` SUN RAYS, 1; ?sunrays=0
 // without; Martin, 16 Dec 2026: the fog shadows' rays read from the shadow picture came out as blobs, "lets start with
 // option 2 indeed"): pages with the richer look, phones too.
-const sunRays = LIGHT_LOOK && params.get('sunrays') !== '0' ? createSunRays(scene, { sunOffset: lights.sunOffset, phone: isTouch, tight: tightPhone }) : null;
+const sunRays = RAYS_ANEW ? parts[CITY].createRays({ phone: isTouch || !!xlow, tight: tightPhone, sunOffset: lights.sunOffset }) : LIGHT_LOOK && params.get('sunrays') !== '0' ? createSunRays(scene, { sunOffset: lights.sunOffset, phone: isTouch, tight: tightPhone }) : null;
 const gpuTimer = createGpuTimer(renderer.getContext());
 // every frame's own time on the card while driving, with what the frame did (src/cardframes.js: frames the card
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
@@ -1153,7 +1157,7 @@ function mistLightPut() {
   const u = MIST_LIGHT, sh = lights.sun.shadow, map = sh.map?.depthTexture, r = sunRays ? sunRays.amount : 0;
   const read = r > 0 && !isTouch && sunShade() && !!map;
   u.mlOn.value.set(0.55 * Math.min(1, r), 0.65 * r, read ? 1 : 0, 0.6 / (2 * Math.max(1, sh.camera.right)));
-  if (read) { u.mlMap.value = map; u.mlMat.value = sh.matrix; }
+  if (read && !MOVING_PIC) { u.mlMap.value = map; u.mlMat.value = sh.matrix; }      // (else the crowns' picture is read: src/rays)
 }
 // The sun's light where it lands (src/world/terrain.js DAPPLE): the dapple on a computer with the sun's shadow, the clouds'
 // shadows everywhere the low clouds are; both by SUN RAYS (`?dapple=0` neither).
@@ -1485,7 +1489,7 @@ if (RICH_TOWN || HML || BORN_NEW) {
 if (RAPLA) LOOK_OPTS[2] += isTouch ? ',mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,cdapple:1' : ',mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,cdapple:0.85';
 // (the sun through the new trees' crowns in bright patches on the ground: Martin, 24 Dec 2026, "to get nice shadows as it lets more
 // sun gom through"; the towns' 0.25 was picked over the old trees' flat sheets, whose spots of sun were the picture's own)
-if (NEW_TREES && !isTouch) LOOK_OPTS[2] += ',dapple:1.3';
+if (NEW_TREES && (!isTouch || NEW_RAYS)) LOOK_OPTS[2] += ',dapple:1.3';
 // Hämeenlinna's grade to compare (ChatGPT's plan of 21 Dec 2026, #2274, Martin "let's do them all yes"): option 3 its
 // softer, cooler colour with a lower sun (the road's mirror kept as the dry cap leaves it: Martin, the same evening, "I
 // really do like the mirror even in dry conditions"), option 4 the same with a wider haze (the map loads further with it).
@@ -1546,6 +1550,7 @@ function applyFx() {
   cornerOn = k >= 0.6;      // (the corner shade and the light between trees: src/corner.js)
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
+  if (RAYS_ANEW) sunRays.detail = k;      // (how far and how finely the rays are looked for)
   mistDetail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs, and the hold's step, HOLD)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
@@ -2759,7 +2764,8 @@ async function boot() {
   prnFronts = PARNU && (!PRN_PREVIEW || params.get('roadfronts') === '1' || params.get('houses') === '0') ? createRoadFronts(scene, world, { shadows: !isTouch }) : null;
   rplTown = RAPLA ? createRaplaTown(scene, world, { shadows: !isTouch, water: (geo, y) => water.addPiece(geo, y) }) : [];   // Rapla town's hand-made places (src/world/rpl/town.js)
   trackWoods = woodsReady ? await woodsReady.then((d) => (d ? createTrackWoods(scene, world, d, { phone: isTouch || !!xlow, tight: tightPhone, send: sendTex, others: RAPLA ? () => rplGreen?.own?.() ?? null : null }) : null)) : null;   // the wood floor along the laps of Tallinn, Tartu and Pärnu, built in the garage (src/world/trackwoods.js)
-  rplShade = TREE_PIC ? createClearShade(renderer, world, { phone: isTouch || !!xlow, sunOffset: lights.sunOffset, cast: quality.treeShadows, ...(HML ? { mid: [-148, 164], size: 800, px: tightPhone ? 1024 : 2048 } : {}) }) : null;   // the woods' long shadows round Rapla's tracks and Ahvenisto's lap as one picture (src/world/rpl/clearshade.js)
+  if (RAYS_ANEW) sunRays.start(renderer, world, { kit: realTreeKit, houses: HOUSES, cast: quality.treeShadows });      // (what stands between the sun and the ground, one picture that goes along with the car: src/rays/canopy.js)
+  rplShade = TREE_PIC && !NEW_RAYS ? createClearShade(renderer, world, { phone: isTouch || !!xlow, sunOffset: lights.sunOffset, cast: quality.treeShadows, ...(HML ? { mid: [-148, 164], size: 800, px: tightPhone ? 1024 : 2048 } : {}) }) : null;   // the woods' long shadows round Rapla's tracks and Ahvenisto's lap as one picture (src/world/rpl/clearshade.js)
   rplGreen = RAPLA && RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow, send: sendTex }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
   tartuParts = TOWN_PREVIEW && buildBuildings.houses && params.get('houseparts') !== '0' ? (await import('./world/tartu/houseparts.js')).createTartuParts(scene, world, buildBuildings.houses, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // casings, tin roofs, steps, gutters on the houses near the car (src/world/tartu/houseparts.js)
   prnYards = TOWN_GREEN && params.get('yards') !== '0' ? (await import('./world/prn/yards.js')).createYards(scene, world, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex }) : null;      // the gardens' fences, measured, a car knocks them down (src/world/prn/yards.js)
@@ -6754,7 +6760,7 @@ function frame(ts) {
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
   skyClouds?.update(camera, elapsed, scene.fog.far, world); newSky?.update(camera, elapsed, world, sky); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world); pondMist?.update(camera, elapsed, world);
-  sunRays?.update(camera, world);
+  if (RAYS_ANEW) sunRays.update(camera, world, intro ? introFocus : WF, jobs.live); else sunRays?.update(camera, world);
   sunRays?.cloudBeams(skyClouds, camera, midMist);      // (beams under the clouds towards the sun: after both are placed)
   if (CAR_AO.value.y > 0) carAOPut();
   if (SHEEN_RICH) dapplePut();      // (the dapple and the clouds' shadows on the ground: after the clouds are placed)
@@ -6989,7 +6995,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),
   hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack, thunder: () => thunder?.info(), bik: () => bikernieki?.info(), helMetro: () => helMetro?.info(), helRails: () => helRails?.info(), helStations: () => helStations?.info(), helQuays: () => helQuays?.info(),
-  portal: () => portal,
+  portal: () => portal, rays: () => sunRays,
   hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },

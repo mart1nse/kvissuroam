@@ -15,6 +15,7 @@ const LAPS = {
   parnu: { toome: J('audru').pts, rx: from(rx.pts, rx.finish) },
   rapla: { toome: J('rapla').pts, rx: from(sm.pts, sm.finish) },
   hameenlinna: { toome: J('ahvenisto').pts },          // (a ?fin=1 page)
+  helsinki: { toome: J('thunder').pts },          // (a ?fin=1 page)
 };
 // (node tools/track-heights.mjs rapla,hameenlinna: only those cities, the others kept as they are in the file)
 const ONLY = process.argv[2]?.split(',');
@@ -38,7 +39,7 @@ const out = ONLY ? JSON.parse(readFileSync(OUT)) : {};
 for (const [city, laps] of Object.entries(LAPS)) {
   if (ONLY && !ONLY.includes(city)) continue;
   const p = await (await b.newContext({ viewport: { width: 800, height: 500 } })).newPage();
-  await p.goto(`http://localhost:5198/?off=100&q=low&trees=old&lite=1${city === 'tartu' ? '' : `&city=${city}${city === 'hameenlinna' ? '&fin=1' : ''}`}`, { timeout: 300000 });
+  await p.goto(`http://localhost:5198/?off=100&q=low&trees=old&lite=1${city === 'tartu' ? '' : `&city=${city}${city === 'hameenlinna' || city === 'helsinki' ? '&fin=1' : ''}`}`, { timeout: 300000 });
   await p.waitForFunction(() => window.__game?.world?.heightAt, null, { timeout: 600000, polling: 500 });
   for (const [id, pts] of Object.entries(laps)) {
     const pos = along(pts);

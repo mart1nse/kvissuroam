@@ -480,7 +480,10 @@ function woodTree(rec, o, pick) {
 }
 // species from what the lidar tells us: conifer or not, height, and how slim the crown is
 function treeSpecies(type, h, crown, r) {
-  if (type >= 16) return type - 16;            // a tree whose species was settled before it was reshaped (tln/treetrim.js)
+  // a tree whose species was settled before it was reshaped (tln/treetrim.js), or is written down in a city's own register
+  // (Helsinki, tools/hel: 7 maple and chestnut, 8 rowan and the small street trees, 9 elm, alder and ash, drawn as the
+  // lime and the birch until they have models of their own)
+  if (type >= 16) { const k = type - 16; return k === 7 || k === 9 ? 0 : k === 8 ? 1 : k; }
   // (Tallinn: the conifers round Pirita, Kose and Kloostrimetsa are Scots pines, a spruce here and there: Martin's
   // Street View shots along the lap, 28 Nov 2026)
   if (type === 1) return TALLINN ? (h > 8 && r < 0.85 ? 5 : 4) : h > 13 && r < 0.45 ? 5 : 4;

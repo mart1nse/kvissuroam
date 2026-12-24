@@ -1,0 +1,77 @@
+// The building of a frame after its picture, and only as much of it as the frame has left (src/buildroom.js, src/jobs.js): the
+// figures, and a laptop made up of a processor, a small graphics card and a screen, driven past places that build themselves with
+// the building before the drawing, as it was, and after it. Run: node tools/buildroom-test.mjs [log]   (no page, a second)
+let clock = 0;
+Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
+const { room, keep } = await import('../src/buildroom.js');
+const { jobs } = await import('../src/jobs.js');
+const log = process.argv.includes('log');
+let bad = 0;
+const ok = (what, y, got = '') => { if (!y) bad++; console.log(`${y ? 'ok  ' : 'FAIL'} ${what}${got !== '' ? `: ${got}` : ''}`); };
+
+// ---- how much
+ok('plenty left: the usual share, no more', room(5, 12, 0) === 5);
+ok('less left than the share: what is left', room(5, 3, 0) === 3);
+ok('nothing left: a third of the share, so that the city still comes', Math.abs(room(5, -4, 0) - 1.65) < 0.01);
+ok('the whole share again once something has waited two seconds', room(5, -4, 2100) === 5);
+ok('and never more than it', room(5, -4, 60000) === 5 && room(5, 40, 60000) === 5);
+ok('at 30 a second more is kept for the browser', keep(33.3) > keep(16.7) && keep(8.3) === 1.5);
+
+// ---- the laptop. A frame: the game's own work, the drawing's calls (the card may begin half way through them), the building before or
+// after. The card draws one picture after the other. A picture is seen at the first refresh after the card is through with it and the page has
+// handed it over (at the end of the frame's own work). The page may be two pictures ahead of the card, then it waits.
+const R = 1000 / 60;
+function drive({ game, draw, card, last, secs = 60, every = 1, burst = 1.5 }) {
+  clock = 1e6; jobs.setLive(true);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const busy = (ms) => { clock += ms; };
+  // a place every `burst` seconds: 40 to 90 ms of rows, a page of paint of 7 ms in the middle that cannot be cut
+  const place = () => jobs.add(function* () {
+    const rows = 150 + rnd() * 250;
+    for (let i = 0; i < rows; i++) { busy(0.2); if (jobs.late()) yield; }
+    yield 'frame'; busy(7); yield;
+    for (let i = 0; i < 60; i++) { busy(0.2); if (jobs.late()) yield; }
+  }, 'place');
+  const step = R * every, end = clock + secs * 1000, seen = [];
+  let free = 0, next = clock, placeAt = clock + 500, longest = 0, pace = step;
+  const ends = [];
+  while (clock < end) {
+    // (the next refresh the page is asked at: not before the last frame's work is over, nor two pictures ahead of the card)
+    const wait = ends.length > 1 ? ends[ends.length - 2] : 0;
+    while (next < Math.max(clock, wait)) next += R;
+    const from = next;
+    clock = Math.max(clock, from); next += step;
+    if (clock > placeAt) { placeAt += burst * 1000; place(); }
+    const share = Math.max(2.5, Math.min(14, pace * 0.3)), build = () => jobs.tick(last ? room(share, from + pace - keep(pace) - clock, jobs.waited) : share, Math.max(12, pace * 0.25), false, last);
+    busy(game);
+    if (!last) build();
+    const began = clock + draw / 2; busy(draw);
+    const handed = clock;
+    // (what a picture weighs drifts with the view, by a third either way over some seconds, and a little from one to the next)
+    const g = card * (1 + 0.33 * Math.sin(clock / 2100) + 0.04 * (rnd() - 0.5));
+    free = Math.max(free, began) + g; ends.push(free); if (ends.length > 4) ends.shift();
+    seen.push(Math.ceil((Math.max(free, handed) + 1) / R - 1e-6));
+    if (last) build();
+    longest = Math.max(longest, jobs.waited);
+  }
+  jobs.setLive(false);
+  // (pictures that stay another number of refreshes than they are meant to)
+  let off = 0; for (let i = 1; i < seen.length; i++) if (seen[i] - seen[i - 1] !== every) off++;
+  return { pictures: seen.length, off, share: off / seen.length, longest };
+}
+const CASES = [
+  ['a T480: the page 8 ms, the card 7 to 15 of 16.7', { game: 4, draw: 4, card: 11 }, 0.5],
+  ['a busier T480: the page 10 ms, the card 7 to 13', { game: 5, draw: 5, card: 10 }, 0.75],
+  ['an Iris Xe: the page 5 ms, the card 8 to 16', { game: 2.5, draw: 2.5, card: 12 }, 0.5],
+  ['a T440s held at 30: the page 20 ms, the card 15 to 29 of 33', { game: 10, draw: 10, card: 22, every: 2 }, 0.5],
+];
+for (const [what, laptop, most] of CASES) {
+  // (none: the same drive past no places at all, whose uneven pictures are the card's own drift)
+  const none = drive({ ...laptop, last: false, burst: 1e9 }), was = drive({ ...laptop, last: false }), now = drive({ ...laptop, last: true });
+  if (log) console.log('    ', JSON.stringify(none), JSON.stringify(was), JSON.stringify(now));
+  const a = was.off - none.off, b = Math.max(0, now.off - none.off);
+  ok(`${what}: pictures at the wrong refresh because of building in a minute, ${a} with it before the drawing, ${b} after it`, b <= a * most);
+  ok('  and the places are there about as soon', now.longest < Math.max(1000, was.longest * 2.5), `the longest wait ${Math.round(was.longest)} and ${Math.round(now.longest)} ms`);
+}
+console.log(bad ? `${bad} FAILED` : 'ALL OK');
+process.exit(bad ? 1 : 0);

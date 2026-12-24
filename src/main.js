@@ -114,6 +114,7 @@ import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
 import { createQuality, createGpuTimer, createLag, weakDesktop } from './quality.js';
 import { GPU, CHIP, firstRung, rateOf } from './chips.js';
 import { createStartWeigh, fitRung } from './startweigh.js';
+import { createAfter, room as buildRoom, keep as buildKeep } from './buildroom.js';
 import { createSaver } from './saver.js';
 import { TOUCH, touchChoice } from './touch.js';
 import { stats } from './stats.js';
@@ -412,7 +413,8 @@ carKtx2(renderer, !isTouch);                       // (the car bodies' packed pi
 const aaSamples = (() => { try { const gl = renderer.getContext(); return LOOK && BUILT_UP ? 0 : LOOK ? (wantAA ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES) | 0) : 0) : gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
 CAR_KINDS.samples = aaSamples;     // (what a see-through car is drawn by: src/cars/carkinds.js)
 // pictures of queued work go to the graphics card one by one (on phones as their small copy: see phonetex.js)
-let sentNow = 0;                 // pictures sent that way in this frame
+let sentNow = 0;                 // pictures sent that way since the last frame's building began
+let carSent = 0;                 // (and a step of another player's car, or of what stands ahead: `cardStep`)
 let warmerOut = 0;               // frames in a row the warmer was left out after a long step of the queue (a phone hurried: see frame)
 const sendTex = (tex) => { sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
 jobs.setUploader(sendTex);
@@ -825,7 +827,7 @@ function cardNow() {
   return v;
 }
 function cardWhat(progs0, tex0) {
-  return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || lastFrame.car > 0 ? CARD_SENT : 0)
+  return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || carSent > 0 ? CARD_SENT : 0)
     | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0)
     | (shadowCache?.did ? CARD_SHADOW : 0) | (waterMirror?.drew ? CARD_WATER : 0);
 }
@@ -6440,6 +6442,80 @@ function loadAhead() {
   return AHEAD;
 }
 
+// A frame's building. On a computer it comes after the picture (Martin, 24 Dec 2026, of office laptops: "smooth playin gis nr 1 priority"; how
+// and why in src/buildroom.js; `?buildlast=0` before it, as it was): a picture is never held back by it, and it takes what the frame has left.
+const BUILD_LAST = !isTouch && params.get('buildlast') !== '0';
+let built = true, buildHere = false, frameFrom = 0, frameJs = 0;
+// (ms of this frame left until the next picture is asked for)
+function buildLeft() { return frameFrom + pace - buildKeep(pace) - performance.now(); }
+const buildAfter = BUILD_LAST ? createAfter(() => {
+  if (built) return;
+  built = true;
+  buildStep();
+  lastFrame.js = frameJs + lastFrame.build;
+  // (what it sent to the card is taken in now, while the card waits, not with the next frame's drawing)
+  if (sentNow || carSent || jobs.sentPx) renderer.getContext().flush();
+}) : null;
+function buildStep() {
+  // queued building work (map squares, painted fronts, ground tiles): a few milliseconds of it every frame
+  // (the queue gets about a third of a frame: 5 ms at 60 a second, more where frames are longer, so that the
+  // work gets done as fast by the clock on a slow machine)
+  // Work that has waited over 4 s (an old computer, or a very fast drive into the centre) is hurried: up
+  // to half a frame of it, no rests, and bigger steps into the picture. An empty street is worse than a
+  // slower frame. What counts as a long step is a share of the frame time too (12 ms at 60 a second).
+  const q0 = performance.now();
+  sentNow = carSent = 0;
+  // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
+  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp);
+  // (and after the picture there is only as much of it as the frame has left: src/buildroom.js)
+  const share = Math.max(2.5, Math.min(14, frameMs * 0.3)), some = BUILD_LAST ? buildRoom(share, buildLeft(), jobs.waited) : share;
+  warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : some, Math.max(12, frameMs * 0.25), hurry, BUILD_LAST && !hurry));
+  const qJobs = performance.now() - q0;
+  // what all that added to the scene: made ready unseen, then let in (src/warm.js). Not in a frame where the
+  // queue's step was a long one, and after a long step of its own the queue rests: one long thing a frame.
+  // (another player's car, a step of it: see toCard. Not on top of a picture the queue sent or a long step of
+  // it, but not kept waiting for more than a third of a second either)
+  // (a page's start on a computer: what stands in the scene unseen takes that way to the card too, once the garage's
+  // scene has stood for a third of a second with nothing loading or queued, or at DRIVE if that comes first: cardAhead)
+  if (!startAhead && world.ready(car.x, car.z)) {
+    aheadCalm = jobs.pending === 0 && world.pending() === 0 && !(terrain?.pending() > 0) ? aheadCalm + 1 : 0;
+    if (aheadCalm > 20 || mode === 'drive') cardAhead();
+  }
+  if (cardQueue.length && ((!jobs.sentPx && performance.now() - q0 < 6) || ++cardWait > 20)) { cardWait = 0; const px = cardStep(); if (px) { jobs.tell(px); carSent = lastFrame.car = 1; } }
+  const q1 = performance.now();
+  let qWarm = 0;
+  // (a phone's warmer keeps small steps while somebody drives: Martin, 18 Dec 2026, his phone down Baeri to the Orident
+  // house after a start, "a bit hitchy", the three longest hitches 216, 208 and 192 ms "building (warmer)". Its steps grow
+  // with the frame's length, so that the work keeps its pace by the clock, and four times again when work has waited 4 s:
+  // a test drive as a phone with its processor slowed four times had steps 12 frames' worth, a stage of 51 things
+  // compiled and 36 pictures, 1.7 megapixels, sent in one frame of 79 ms of the warmer alone, which made the next frame
+  // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
+  // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
+  // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
+  const covered = !jobs.live || readyOn > 0 || driveBarUp, phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
+  // (after the picture, with nothing left of the frame: every third frame only)
+  const spent = BUILD_LAST && !covered && buildLeft() < 1 && warmerOut < 2;
+  if (!jobs.live || wHurry || (q1 - q0 < Math.max(8, frameMs * 0.15) && !spent) || (phoneStep && hurry && warmerOut > 0)) {
+    warmerOut = 0;
+    const wk = (frameMs / 16.7) * (wHurry ? 4 : 1);
+    warmer.tick(phoneStep ? Math.min(2, wk) : wk);
+    qWarm = performance.now() - q1;
+    if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
+  } else warmerOut++;
+  // (what was built while nobody drove gets its programs now, while the road is not watched: see readyUnseen in src/warm.js)
+  if (mode === 'drive' && covered) warmer.readyUnseen();
+  // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
+  // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
+  // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
+  if (shrinker && !sentNow && !jobs.sentPx && !carSent && performance.now() - q0 < 6 && shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0) > 0) sentNow++;      // (counted: the mirror waits a frame, see reflect.frame below)
+  lastFrame.build = performance.now() - q0;
+  // (which part of that was the longest, for a hitch named "building": the queue's longest step by its label, a car
+  // on its way to the card, the warmer, a phone's pictures sent ahead; see src/hitches.js `what`)
+  { const qCard = q1 - q0 - qJobs, qRest = lastFrame.build - qJobs - qCard - qWarm, m = Math.max(qJobs, qCard, qWarm, qRest);
+    lastFrame.bwhat = m === qJobs ? jobs.top : m === qCard ? 'a car to the card' : m === qWarm ? (warmer.did ? `warmer: ${warmer.did}` : 'warmer') : 'pictures ahead'; }
+  part.build += (lastFrame.build - part.build) * 0.05;
+}
+
 function frame(ts) {
   requestAnimationFrame(frame);
   if (tabAside) return;                       // (another tab plays: nothing drawn or worked out here, see standAside)
@@ -6465,6 +6541,7 @@ function frame(ts) {
   if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : perCall,
     capMs, steadyPace.known ? steadyPace.refresh : rafMs)) return;
   const t0 = performance.now();
+  frameFrom = Math.min(ts, t0);
   if (readyOn) getReadyStep(t0);
   lag.poll();
   clock.update(ts);
@@ -6889,64 +6966,16 @@ function frame(ts) {
     { const gh = watch?.active ? null : sh || groundHold(); terrain.update(watch?.scrubbing ? WF : camera.position, gh?.keep ? gh.ground : gh, renderer.domElement.height); }      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
   }
-  // queued building work (map squares, painted fronts, ground tiles): a few milliseconds of it every frame
-  // (the queue gets about a third of a frame: 5 ms at 60 a second, more where frames are longer, so that the
-  // work gets done as fast by the clock on a slow machine)
-  // Work that has waited over 4 s (an old computer, or a very fast drive into the centre) is hurried: up
-  // to half a frame of it, no rests, and bigger steps into the picture. An empty street is worse than a
-  // slower frame. What counts as a long step is a share of the frame time too (12 ms at 60 a second).
-  const q0 = performance.now();
-  sentNow = 0;
-  // (frameMs: the usual frame time, not the last frame's. It follows a longer frame by a quarter at most, so
+  // the frame's building: once the browser has taken the picture (buildAfter, at this frame's end); here only where it is as it was, or the last
+  // one never came to its turn
+  // (pace: the usual frame time, not the last frame's. It follows a longer frame by a quarter at most, so
   // one late frame does not make the next one's share bigger and later still: in the check of 21 Nov two
   // 2048 px pictures went to the card in the frame after a long one, 150 ms.)
   pace = Math.max(4, pace + (Math.min(200, rawDt * 1000, pace * 1.25) - pace) * 0.05);
-  // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
-  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp);
-  warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : Math.max(2.5, Math.min(14, frameMs * 0.3)), Math.max(12, frameMs * 0.25), hurry));
-  const qJobs = performance.now() - q0;
-  // what all that added to the scene: made ready unseen, then let in (src/warm.js). Not in a frame where the
-  // queue's step was a long one, and after a long step of its own the queue rests: one long thing a frame.
-  // (another player's car, a step of it: see toCard. Not on top of a picture the queue sent or a long step of
-  // it, but not kept waiting for more than a third of a second either)
-  // (a page's start on a computer: what stands in the scene unseen takes that way to the card too, once the garage's
-  // scene has stood for a third of a second with nothing loading or queued, or at DRIVE if that comes first: cardAhead)
-  if (!startAhead && world.ready(car.x, car.z)) {
-    aheadCalm = jobs.pending === 0 && world.pending() === 0 && !(terrain?.pending() > 0) ? aheadCalm + 1 : 0;
-    if (aheadCalm > 20 || mode === 'drive') cardAhead();
-  }
-  if (cardQueue.length && ((!jobs.sentPx && performance.now() - q0 < 6) || ++cardWait > 20)) { cardWait = 0; const px = cardStep(); if (px) { jobs.tell(px); lastFrame.car = 1; } }
-  const q1 = performance.now();
-  let qWarm = 0;
-  // (a phone's warmer keeps small steps while somebody drives: Martin, 18 Dec 2026, his phone down Baeri to the Orident
-  // house after a start, "a bit hitchy", the three longest hitches 216, 208 and 192 ms "building (warmer)". Its steps grow
-  // with the frame's length, so that the work keeps its pace by the clock, and four times again when work has waited 4 s:
-  // a test drive as a phone with its processor slowed four times had steps 12 frames' worth, a stage of 51 things
-  // compiled and 36 pictures, 1.7 megapixels, sent in one frame of 79 ms of the warmer alone, which made the next frame
-  // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
-  // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
-  // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
-  const covered = !jobs.live || readyOn > 0 || driveBarUp, phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
-  if (!jobs.live || wHurry || q1 - q0 < Math.max(8, frameMs * 0.15) || (phoneStep && hurry && warmerOut > 0)) {
-    warmerOut = 0;
-    const wk = (frameMs / 16.7) * (wHurry ? 4 : 1);
-    warmer.tick(phoneStep ? Math.min(2, wk) : wk);
-    qWarm = performance.now() - q1;
-    if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
-  } else warmerOut++;
-  // (what was built while nobody drove gets its programs now, while the road is not watched: see readyUnseen in src/warm.js)
-  if (mode === 'drive' && covered) warmer.readyUnseen();
-  // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
-  // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
-  // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
-  if (shrinker && !sentNow && !jobs.sentPx && !lastFrame.car && performance.now() - q0 < 6 && shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0) > 0) sentNow++;      // (counted: the mirror waits a frame, see reflect.frame below)
-  lastFrame.build = performance.now() - q0;
-  // (which part of that was the longest, for a hitch named "building": the queue's longest step by its label, a car
-  // on its way to the card, the warmer, a phone's pictures sent ahead; see src/hitches.js `what`)
-  { const qCard = q1 - q0 - qJobs, qRest = lastFrame.build - qJobs - qCard - qWarm, m = Math.max(qJobs, qCard, qWarm, qRest);
-    lastFrame.bwhat = m === qJobs ? jobs.top : m === qCard ? 'a car to the card' : m === qWarm ? (warmer.did ? `warmer: ${warmer.did}` : 'warmer') : 'pictures ahead'; }
+  buildHere = !BUILD_LAST || !built;
+  if (buildHere) buildStep();
+  built = false;
   lastFrame.draw = lastFrame.progs = lastFrame.tex = 0;
-  part.build += (lastFrame.build - part.build) * 0.05;
   hudTimer -= dt;
   // (spectating: the watched car's speed, revs, street and minimap)
   const hc = watch?.view || car;
@@ -6989,14 +7018,14 @@ function frame(ts) {
       // (the water's pieces ask the card whether the frame showed any of them: the true mirror is drawn for those only)
       if (waterMirror) waterMirror.seeing = true;
       if (occlusion) { occlusion.frame(rawDt); occlusion.seeing = true; }
-      if (weighOff.shadow || gfx.rests) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || lastFrame.car > 0, jobs.pending === 0 && !warmer?.waiting);
+      if (weighOff.shadow || gfx.rests) { renderer.shadowMap.autoUpdate = false; shadowCache?.idle(); } else shadowCache?.arm(dt, model.group, sentNow > 0 || carSent > 0, jobs.pending === 0 && !warmer?.waiting);
       try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; if (occlusion) occlusion.seeing = false; if (!weighOff.shadow && !gfx.rests) shadowCache?.done(); }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
-      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0 || !!shadowCache?.did); }
+      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff && !weighOff.mirror; reflect.calm = eyeOn && camView === 'bumper'; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || carSent > 0 || !!shadowCache?.did); }
       if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null, 60, reflect?.wasAt);
-      if (waterMirror) waterMirrorFrame(sentNow > 0 || lastFrame.car > 0 || !!shadowCache?.did);
+      if (waterMirror) waterMirrorFrame(sentNow > 0 || carSent > 0 || !!shadowCache?.did);
     } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end(cardWhat(progs0, tex0));
     lag.mark();
@@ -7017,7 +7046,7 @@ function frame(ts) {
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
   weighFrame(rawDt);
   if (weighing() || settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
-  const jsMs = performance.now() - t0;
+  const jsMs = performance.now() - t0 + (buildHere ? 0 : lastFrame.build);      // (the page's work a frame: with the last building done after one)
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
   const ch = gfx.frame(rawDt * 1000, jsMs, cardTrust.wrong ? null : gpuTimer.ms, paceK, !!look && look.scale < 1, steadyPace.known ? 1000 / steadyPace.refresh : 0, steadyPace.known ? baseEvery : 0);
@@ -7041,6 +7070,8 @@ function frame(ts) {
     if (mode === 'drive') hud.toast(isTouch ? `YOUR PHONE HOLDS THE GAME AT ${Math.round(gfx.capped)} FPS · LOW POWER MODE?` : `YOUR BROWSER HOLDS THE GAME AT ${Math.round(gfx.capped)} FPS · BATTERY SAVER? PLUG IN THE CHARGER`, 7000);
   }
   if (!optEl.classList.contains('hidden')) showGfx();
+  if (buildHere) built = true;
+  else { lastFrame.build = 0; lastFrame.bwhat = ''; lastFrame.js = frameJs = performance.now() - t0; buildAfter.ask(); }
 }
 
 // debug / test hook: the whole of it only for the automated tests and on a developer's own machine. On the live

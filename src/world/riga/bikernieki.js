@@ -1,0 +1,131 @@
+// The Biķernieki circuit in Riga's pine forest (?riga=1&city=riga, src/city.js; Martin, 24 Dec 2026: "create the bikernieki racing track.
+// attaching two inboard videos, go frame by frame to add all the details in blender, as much as you can see"): the High Speed Ring both
+// recordings are of, 3,654 m driven clockwise. Its ground (real heights and tilts, the forest tree by tree, what a wheel is on) is in the
+// map's squares and its course is src/race/bikernieki.json (tools/riga/bikernieki/README.md). Here is what lies and stands there: each wall,
+// fence, kerb and bed of gravel where the plan has it (bikernieki-plan.json). Nobody stands there: no people, his rule for tracks.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { nearby } from '../../still.js';
+import { askBake, bakedBytes } from '../tln/bake.js';
+import { tallGrass } from '../rpl/tallgrass.js';
+import { createLapLine } from '../../race/lapline.js';
+import { trackEdge } from '../../race/trackedge.js';
+import LAP from '../../race/bikernieki.json';
+import { SURFACE } from '../data.js';
+import { DATA, RICH_LOOK } from '../../city.js';
+import { at, border, BOX, find, half, HEIGHTS, HW, inBox, inRing, L, N, P, R, RX, RZ } from './biktrack.js';
+import { kerbBumps, kerbHeight, kerbMeshes, KERBS, kerbRuns } from './bikkerbs.js';
+import { lines } from './biklines.js';
+import { sides } from './biksides.js';
+import { plants } from './bikplants.js';
+import PLAN from './bikernieki-plan.json';
+
+const NEAR = 500;                                     // m past the lap's box: built as the car comes this near
+const GRASS_PIC = { url: `${DATA}bikernieki-grass.jpg`, x0: BOX[0], z0: BOX[1], res: 2 };      // (tools/riga/bikernieki/paint.py)
+const boxed = (r) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [x0, z0, x1, z1, r]; };
+const HARD = [...PLAN.areas.paved, ...PLAN.areas.gravel].map(boxed);
+const onRing = (list, x, z) => { for (let i = 0; i < list.length; i++) { const b = list[i]; if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && inRing(b[4], x, z)) return true; } return false; };
+
+// ---- before the map squares load (src/world/riga/world.js)
+// its tarmac's shades (roadtex.js: how light, warm or cool, what kind): coarse, old and pinkish pale, newer pieces blue grey, all of it dark enough
+const TONE = { old: [160, 131, 44], new: [122, 121, 68], dark: [112, 123, 68], pale: [176, 129, 44], setts: [150, 128, 255] };
+const LAID = { fresh: [118, 121, 68], old: [160, 131, 44], pink: [164, 138, 44], patch: [128, 123, 68], worn: [146, 126, 44] };
+const tone = ([l, w, k], dark = 0) => `rgb(${Math.round(l * (1 - 0.35 * dark))},${w},${k})`;
+export function bikWorld(world) {
+  const v = world.vectors, areas = (v.areas ||= []), over = (v.overPaint ||= []), tones = (v.toneOver ||= []);
+  const course = { outer: L, holes: [R.slice().reverse()] };       // (driven clockwise: its left border is the outer one)
+  PLAN.areas.paved.forEach((outer, i) => { areas.push({ t: 1, outer, holes: [] }); over.push({ outer, cover: '#f00' }); tones.push({ outer, tone: tone(TONE[PLAN.tones[i]] || TONE.old) }); });
+  areas.push({ t: 1, ...course });
+  for (const outer of PLAN.areas.gravel) over.push({ outer, cover: '#00f' });
+  over.push({ ...course, cover: '#f00' });
+  tones.push({ ...course, tone: tone([152, 128, 44]) });
+  for (const [m0, m1, q0, q1, look, dark] of PLAN.tarmac) {
+    if (!LAID[look]) continue;
+    const a = [], b = [], n = Math.max(1, Math.ceil((m1 - m0) / 4));
+    for (let k = 0; k <= n; k++) { const m = m0 + ((m1 - m0) * k) / n, w = half(m) + 0.1; a.push(at(m, Math.max(-w, q0)).slice(0, 2)); b.push(at(m, Math.min(w, q1)).slice(0, 2)); }
+    tones.push({ outer: [...a, ...b.reverse()], tone: tone(LAID[look], dark) });
+  }
+  // (none of the map's own lines on it: the white ones here are the plan's)
+  const was = v.markSkip;
+  v.markSkip = (x, z, level) => (inBox(x, z) && (find(x, z).out < 0.7 || onRing(HARD, x, z))) || (was ? was(x, z, level) : false);
+  v.markSkip.baked = true;
+  world.addClearing({ bushes: true, test: (x, z) => inBox(x, z) && (find(x, z).out < 1.2 || onRing(HARD, x, z)) });
+  exactEdge(world);
+  kerbBumps(world);
+  world.addSolids(PLAN.solids.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
+}
+
+// what each wheel is on, to the centimetre at the tarmac's edge and on the kerbs (src/race/trackedge.js)
+function exactEdge(world) {
+  // (where the pit lane, a link road or the paddock joins the track the map answers)
+  const join = { 1: new Uint8Array(N), '-1': new Uint8Array(N) }, paved = HARD.slice(0, PLAN.areas.paved.length);
+  for (const side of [1, -1]) for (let i = 0; i < N; i++) for (const d of [0.6, 1.6, 3]) { const [x, z] = border(i * 2, side, d); if (onRing(paved, x, z)) join[side][i] = 1; }
+  const edge = trackEdge({ P, HW, NORM: P.map((p, i) => [RX[i], RZ[i]]) }, (s, side) => border(s * 2, side), Array.from({ length: N * 2 }, (_, k) => k / 2), kerbRuns(), { edge: 0.02, out: 3.6, keep: (i, side) => join[side][i] === 1 });
+  const mapAt = world.surfaceAt;
+  world.surfaceAt = function (x, z, y) {
+    const s = mapAt.call(this, x, z, y);
+    if (s > SURFACE.GRAVEL || x < BOX[0] || x > BOX[2] || z < BOX[1] || z > BOX[3]) return s;
+    const e = edge.at(x, z);
+    if (e < 0 || e === s || (e === 0 && s === SURFACE.GRAVEL)) return s;        // (gravel beside the track is the map's)
+    return y !== undefined && y - this.heightAt(x, z) > 0.9 ? s : e;
+  };
+  world.surfaceAt.map = (x, z, y) => mapAt.call(world, x, z, y);
+}
+
+export function createBikernieki(scene, world, { shadows = true, phone = false } = {}) {
+  const group = nearby(new THREE.Group());
+  group.name = 'bikernieki';
+  scene.add(group);
+  // (the far squares are not in the page yet as it is built: the ground beside the lap is a small file of its own, tools/riga/bikernieki/ground.py)
+  let land = null;
+  const h = (x, z) => {
+    if (world.ready(x, z)) return world.heightAt(x, z);
+    if (land !== null) {
+      const { H, x0, z0, nx, nz, res } = land, c = Math.floor((x - x0) / res), r = Math.floor((z - z0) / res), i = r * nx + c;
+      if (c >= 0 && r >= 0 && c < nx - 1 && r < nz - 1 && H[i] && H[i + 1] && H[i + nx] && H[i + nx + 1]) {
+        const u = (x - x0) / res - c, v = (z - z0) / res - r;
+        return ((H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + nx] * (1 - u) + H[i + nx + 1] * u) * v) * land.step + land.off + kerbNear(x, z);
+      }
+    }
+    const { i } = find(x, z);
+    return i < 0 ? world.heightAt(x, z) : HEIGHTS[i];                      // (never without a height)
+  };
+  // (the map's heights carry the kerbs that world.addBump put there, the file's do not)
+  const kerbNear = (x, z) => { const { out } = find(x, z); return out > -0.6 && out < 3 ? kerbHeight(x, z) : 0; };
+  const bare = (x, z) => h(x, z) - kerbNear(x, z);
+  let built = false, done = false;
+  function* build() {
+    askBake('bikernieki-ground');
+    const buf = yield* bakedBytes('bikernieki-ground');
+    if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
+    yield* lines(group, h, { phone });
+    yield* kerbMeshes(group, bare, { phone });
+    yield* sides(group, bare, { phone, shadows });
+    yield* plants(group, bare, { phone, shadows });
+    // the verges' own blades from the tarmac or a kerb's back out; none on what is paved, gravel or bare
+    if (RICH_LOOK) {
+      const back = { 1: new Float32Array(N).fill(0.06), '-1': new Float32Array(N).fill(0.06) }, no = [...HARD, ...[...PLAN.areas.sand, ...PLAN.areas.earth].map(boxed)];
+      for (const K of KERBS) for (let i = Math.floor(K.from / 2); i <= Math.ceil(K.to / 2); i++) { const k = ((i % N) + N) % N; back[K.side][k] = Math.max(back[K.side][k], K.ends + 0.08); }
+      yield* tallGrass(group, world, { P, HW, NORM: P.map((p, i) => [RX[i], RZ[i]]), N }, (side, s) => back[side][((Math.round(s) % N) + N) % N], {
+        phone, thin: 0.7, pic: GRASS_PIC, tone: 1, tip: 0.8, tall: 1.1, tint: [0.34, 0.52, 0.16, 0.5], own: true, bandOk: (x, z) => find(x, z).out > 0 && !onRing(no, x, z) });
+    }
+    land = null;
+    done = true;
+  }
+  const near = (car) => inBox(car.x, car.z, NEAR);
+  // the racing line, darker where the cars go, their tyre marks and the tarmac's sealed cracks (tools/riga/bikernieki/line.py; ?pline=0 without)
+  const worn = /[?&]pline=0/.test(location.search) ? null : createLapLine(group, {
+    lap: LAP, url: `${DATA}bikernieki-line.json`, label: 'bikernieki line', y: (x, z) => world.heightAt(x, z), ready: (x, z) => world.ready(x, z),
+    share: (x, z) => { const { out } = find(x, z); return out < 0 ? 1 : out < 1 ? 1 - out : 0; }, soil: () => 0, rubber: [0.64, 0.64, 0.66], tyre: [0.55, 0.55, 0.57], drop: Infinity,
+  });
+  return {
+    group,
+    info: () => ({ built, done, runs: PLAN.runs.length, things: PLAN.things.length, solids: PLAN.solids.length }),
+    update(car) {
+      if (worn && car && near(car)) worn.update(car);
+      if (built || !car || !near(car) || !world.ready(car.x, car.z)) return;
+      built = true;
+      jobs.add(build, 'bikernieki');
+    },
+  };
+}

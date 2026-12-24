@@ -1,0 +1,9 @@
+// Track limits on the Biķernieki circuit (Riga, behind ?riga=1; 24 Dec 2026), shared by the page (race.js), the server's check of a
+// lap's replay (worker/index.js) and of a race (worker/follow.js), as the Ahvenisto circuit's: all four wheels past the tarmac's edge,
+// the one nearest the track counting, +2 s past FREE and +5 s a metre further, once for each bend, 1.5 m more on a bend's outside
+// (the gravel beds and the grass under the pines gain nobody anything). The hidden gates stand every 10 m as at Rapla (raplagates.js):
+// the lap folds back on itself through the wood, and the links between its halves are no short cut.
+import { trackLimits } from './raplalimits.js';
+export const BIK_FREE = 0.3;
+export const BIK_OUT_MORE = 1.5;
+export const bikLimits = (lap) => trackLimits(lap, { free: BIK_FREE, outMore: BIK_OUT_MORE });

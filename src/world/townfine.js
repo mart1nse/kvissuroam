@@ -17,7 +17,7 @@ export const TOWN = PARNU ? {
   name: 'helsinki', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], cityMap: true,
   baskets: [[-345, 9640, -270, 9815]], basketMix: 5,                                // the squares west of the Central Station
 } : RIGA ? {
-  name: 'riga', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [], cityMap: true,
+  name: 'riga', away: (car) => greenNear(car.x, car.z), circuit: [7609, -1751, 455, 735], baskets: [], cityMap: true,      // (Biķernieki, whose ground is tools/riga/bikernieki/paint.py's)
 } : RONGU ? {
   // (at the end of Tartu's map: Tartu's own squares have no such files, so nothing of it is asked for there)
   name: 'rongu', away: (car) => greenNear(car.x, car.z), circuit: [0, 0, 1, 1], baskets: [],

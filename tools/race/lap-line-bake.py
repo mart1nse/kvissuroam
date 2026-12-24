@@ -67,10 +67,12 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           'ahvenisto': ('src/race/ahvenisto.json', 'public/data/hml/ahvenisto-line.json', '/mnt/project-files/ahvenisto-lines', 1.6, 0.5, 230, 0.02),
           # Helsinki Thunder (24 Dec 2026), made up the same way by tools/hel/thunder/line.py; drawn by src/world/hel/thunderline.js
           'thunder': ('src/race/thunder.json', 'public/data/hel/thunder-line.json', '/mnt/project-files/thunder-lines', 1.6, 0.5, 200, 0.02),
+          # Biķernieki in Riga (24 Dec 2026), made up the same way by tools/riga/bikernieki/line.py; drawn by src/world/riga/bikernieki.js
+          'bikernieki': ('src/race/bikernieki.json', 'public/data/riga/bikernieki-line.json', '/mnt/project-files/bikernieki-lines', 1.6, 0.5, 230, 0.02),
           'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
-MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK in ('audru', 'rapla') else (20.0, 4) if TRACK in ('velo', 'rx', 'sm', 'ahvenisto', 'thunder') else None   # (metres, marks) see pick()
+MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK in ('audru', 'rapla') else (20.0, 4) if TRACK in ('velo', 'rx', 'sm', 'ahvenisto', 'thunder', 'bikernieki') else None   # (metres, marks) see pick()
 # (the velodrome: nearly every drive slides round both bends, a mark often 80 m long; 140 marks were a black field there,
 # so at most 4 starting in 20 m, 60 in all)
 LAP = json.load(open(ROOT + LAP_FILE))

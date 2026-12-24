@@ -8,13 +8,13 @@ import sys
 
 from riga import *                                                 # noqa: F401,F403
 from jugend import *                                               # noqa: F401,F403
-from jugend import _norm
+from jugend import _bar, _norm
 from flatwork import gone, lighter
 import parts
 
-parts.hold(0.42)
+parts.hold(0.18)
 O_ = (602.0, -890.0); S = Site('alberta3', O_, 2.5); k, f = Kit(2.5, 3), Kit(2.5, 5); T = S.turn(k, O_, 0, f); _o = outer
-C, W, GR, FOOT, TILE, TI = 0xf3e3b2, 0xfaf0cf, 0xb4b6b4, 0x8d9092, 0xb0573f, 0x5f6d6e; FR = 0x4f6a70
+C, W, GR, FOOT, TILE, TI = 0xf0da93, 0xfbeec0, 0xb4b6b4, 0x8d9092, 0xb0573f, 0x5f6d6e; FR = 0x4f6a70
 ROWS = ((5.2, 7.6), (10.0, 12.3), (14.5, 16.9), (19.2, 21.5))
 
 
@@ -135,32 +135,81 @@ def side():
 
 # ---------------------------------------------------------------- the corner and the spire
 def corner():
-    c = (588.75, -886.65); D = tower(S, T, c, 2.75, 262, 74, 6, 1.8, 8.75, GR, seed=20)
-    for q in D.f[1:-1]: q.win(q.L / 2, 1.05, 5.0, 8.0, (1, 1), frame=0x4a5355, sill=None, case=.0, curtain=False); [q.box('plaster', a, b, 0, .06, y0, y1, W, '') for a, b, y0, y1 in ((0, q.L, 8.0, 8.5), (0, .19, 7.0, 8.0), (q.L - .19, q.L, 7.0, 8.0))]; q.win(q.L / 2, .7, 2.9, 3.4, (3, 1), 'round', .2, frame=0x5a5f60, sill=None, curtain=False)
-    for q in D.f: courses(q, 4.3, 7.0, .62, GR, p=.04, joint=.05, dark=.8); q.zone(1.5, 4.1, FOOT)
-    D.ring(4.05, .2, .1, dim(FOOT, 1.1)); D.ring(8.5, .3, .22, W); D.done(); D.turned([(3.05, 8.8), (2.95, 9.1), (2.6, 9.45), (2.0, 9.5)], 0x76828a, 'metal')
-    railing(D.F, D.path(2.6), 9.45, 1.0, W, 'iron')
-    U = tower(S, T, c, 2.15, 262, 74, 6, 8.7, 22.3, C, seed=30)
-    for i in (2, 3): [U.f[i].win(U.f[i].L / 2, .85, y0, y1, (2, 3), 'round' if y0 < 10 else None, .4, frame=FR, sill=None, curtain=False, case=.1, cc=W) for y0, y1 in ((9.5, 12.0), (14.0, 16.3), (18.4, 20.3))]
-    for y in (13.75, 18.15):
-        U.turned([(2.2, y - 1.75), (2.3, y - 1.2), (2.6, y - .7), (3.15, y - .3), (3.35, y - .22)], W); railing(U.F, U.path(3.25, 6), y - .2, .85, W, 'stone'); [curl(q, [(.1, y - 1.6), (q.L / 2, y - 1.3), (q.L - .1, y - 1.6)], W, .1, 2) for q in U.f]; U.ring(y - .25, .2, 1.2, W)
-    U.ring(20.8, .5, .12, W); U.ring(21.4, .5, .55, W); U.ring(21.85, .45, .75, W); U.done(); U.turned([(2.95, 22.28), (2.6, 22.4), (0, 23.6)], TILE, 'pantiles', full=True)
-    # the little turret on it
-    V = tower(S, T, (588.0, -886.5), 1.3, 270, -90, 10, 22.2, 25.9, C, seed=40)
-    for i in (2, 3, 5, 7): V.f[i].win(V.f[i].L / 2, .42, 23.4, 25.0, (1, 2), 'round', .2, frame=FR, sill=W, curtain=False)
-    V.ring(25.7, .4, .3, W); V.ring(22.3, .3, .15, W); V.done(); V.turned([(1.2, 25.98), (1.75, 25.95), (1.7, 26.1), (1.1, 27.4), (.4, 29.0), (0, 30.2)], TILE, 'pantiles', full=True); V.turned([(.08, 30.0), (.16, 30.3), (.03, 30.5), (.0, 31.2)], 0x6d7a7c, 'metal', full=True, n=5)
-    # the spire: a flaring red skirt, the dark lantern, its point
-    p = S.uv((593.7, -887.3)); oct_ = lambda prof, col, part, n=8: k.lathe(part, *T.P(*p)[:2], prof, col, n, smooth=False, phase=math.pi / 8) if False else k.lathe(part, *T.P(*p)[:2], prof, col, n)
-    oct_([(3.2, 23.0), (4.35, 23.75), (4.2, 24.3), (3.3, 26.0), (2.5, 28.0), (1.9, 30.0), (1.55, 32.2), (1.35, 34.6)], TILE, 'pantiles'); oct_([(1.35, 34.5), (1.75, 34.8), (1.8, 35.0), (1.25, 35.05), (1.25, 37.2), (1.7, 37.4), (1.85, 37.6), (1.8, 37.75)], 0x5b7672, 'metal'); oct_([(1.85, 37.7), (1.2, 38.7), (.55, 40.2), (0, 41.6)], TILE, 'pantiles'); oct_([(.1, 41.3), (.18, 41.7), (.04, 41.9), (0, 42.8)], 0x5b7672, 'metal', 5)
+    """A round grey bay at the ground with an iron balcony on it, over it the cut corner with two flaring stone balconies, a little turret on the cornice, and the spire behind."""
+    from hel import Leaf
+    a, b = (588.23, -888.68), (588.96, -884.58); F = front(S, T, a, b, 22.2, C, seed=20); L = F.L; m = L / 2; NW = F.dirs()[0]
+    def loc(x, z): q = T.P(*S.uv((x, z))); d = (q[0] - F.a[0], q[1] - F.a[1]); return d[0] * F.d[0] + d[1] * F.d[1], d[0] * F.n[0] + d[1] * F.n[1]
+    unit = lambda p, q: tuple((q[i] - p[i]) / math.dist(p, q) for i in (0, 1)); C0, C1 = (0.0, -F.proud), (L, -F.proud); D0, D1 = unit(C0, loc(592.1, -892.2)), unit(C1, loc(593.05, -882.8))       # both streets' walls, away from the corner
+    N0, N1 = (D0[1], -D0[0]), (-D1[1], D1[0]); N0, N1 = [n if n[0] * g > 0 else (-n[0], -n[1]) for n, g in ((N0, -1), (N1, 1))]; on = lambda c, d, t, n=(0, 0), g=0.0: (c[0] + d[0] * t + n[0] * g, c[1] + d[1] * t + n[1] * g)
+    def mitre(g):                                                   # an outline g before the wall: square to the streets' ends, mitred at both edges
+        q = []
+        for c, n in ((C0, N0), (C1, N1)): h = (n[0], n[1] + 1); l = math.hypot(*h); h = (h[0] / l, h[1] / l); r = g / (h[1]); q.append((c[0] + h[0] * r, c[1] + h[1] * r))
+        return [on(C0, D0, 0, N0, g), q[0], q[1], on(C1, D1, 0, N1, g)]
+    K0, K1 = on(C0, D0, 0, N0, F.proud), on(C1, D1, 0, N1, F.proud); C0, C1 = mitre(F.proud)[1:3]          # (the walls stand a hand before the map's lines: where they meet)
+    def loft(rows, col, part='plaster'):                             # between outlines [(points, y)...]
+        for (P, y0), (Q, y1) in zip(rows, rows[1:]):
+            for p, q, r, s in zip(P, P[1:], Q[1:], Q):
+                n = _norm(F, p, q) if math.dist(p, q) > .02 else _norm(F, s, r); run = math.hypot((r[0] + s[0] - p[0] - q[0]) / 2, (r[1] + s[1] - p[1] - q[1]) / 2) * (1 if (r[1] + s[1]) > (p[1] + q[1]) else -1); F.quad(part, [(*p, y0), (*q, y0), (*r, y1), (*s, y1)], col, (n[0] * (y1 - y0), n[1] * (y1 - y0), -run))
+    def leaf(p, q, y0, y1, seed=0): l = Leaf(F.k, F.P(*p, 0)[:2], F.P(*q, 0)[:2], y1, y0, W, part='plaster', proud=0.0, foot=1.0, seed=seed); l.kf = getattr(F, 'kf', None); return l
+    def parapet(P, y, h, balls=()):                                  # a stone parapet with a field of leaves in each stretch
+        for i, (p, q) in enumerate(zip(P, P[1:])):
+            n = _norm(F, p, q); _bar(F, p, q, y, y + h, .14, dim(W, .95), n); l = leaf(p, q, y, y + h, i); w = max(1, round(l.L / 1.25)); [l.box('plaster', 0, l.L, 0, .07, c, d, W, '') for c, d in ((y, y + .13), (y + h - .13, y + h))]
+            for j in range(w): leaves(l, l.L * (j + .5) / w, y + h / 2, l.L / w * .9, h * .62, W, j)
+            [near(l).box('plaster', l.L * j / w - .06, l.L * j / w + .06, 0, .06, y + .13, y + h - .13, W, '') for j in range(1, w)]
+        for s, o in balls: F.box('plaster', s - .15, s + .15, o - .2, o + .1, y, y + h + .06, W, 't'); p = F.P(s, o - .05, 0); F.k.lathe('plaster', p[0], p[1], [(.13, y + h + .06), (.07, y + h + .16), (.2, y + h + .34), (.14, y + h + .52), (0, y + h + .58)], W, 7)
+    # the ground floor's bay
+    c = (588.38, -886.62); R = 2.6; D = tower(S, T, c, R, 277, 64, 7, 1.8, 8.75, GR, seed=20)
+    for i, q in enumerate(D.f):
+        q.zone(1.5, 4.1, FOOT)
+        if i in (1, 3, 5): q.win(q.L / 2, 1.12, 5.0, 7.95, (2, 1), frame=0x4a5355, sill=0x5f7078, case=.0, curtain=False); [q.box('plaster', a_, b_, 0, .05, y0, y1, W, '') for a_, b_, y0, y1 in ((0, q.L, 7.95, 8.5), (0, q.L / 2 - .56, 7.0, 7.95), (q.L / 2 + .56, q.L, 7.0, 7.95))]; q.win(q.L / 2, .7, 2.9, 3.4, (3, 1), 'round', .2, frame=0x5a5f60, sill=None, curtain=False); courses(q, 4.3, 5.0, .62, GR, p=.04, joint=.05, dark=.8)
+        else: courses(q, 4.3, 8.0, .62, GR, p=.04, joint=.05, dark=.8); q.box('plaster', 0, q.L, 0, .05, 7.95, 8.5, W, '')
+    D.ring(4.05, .2, .1, dim(FOOT, 1.1)); D.ring(8.5, .3, .2, W); D.done(); D.turned([(R + .26, 8.8), (R + .2, 9.0), (R - .1, 9.35), (R - .3, 9.45)], 0x6d7d88, 'metal'); D.turned([(R - .3, 9.45), (0, 9.46)], 0x8b9094, 'concrete'); railing(D.F, D.path(R - .28), 9.45, 1.0, W, 'iron')
+    # the cut corner's wall
+    F.win(m, 1.35, 9.6, 12.2, (2, 3), 'round', .38, frame=FR, sill=None, curtain=False, case=.12, cc=W); F.win(m, 1.35, 14.05, 16.3, (2, 3), frame=FR, sill=None, curtain=False, trans=.7, case=.1, cc=W); F.win(m, 1.35, 18.45, 20.25, (2, 3), 'round', .28, frame=FR, sill=None, curtain=False, case=.12, cc=W); F.done(ends=''); backing(F, 21.6, .4); loft([([K0, C0, (0, 0)], 8.6), ([K0, C0, (0, 0)], 22.0)], C); loft([([(L, 0), C1, K1], 8.6), ([(L, 0), C1, K1], 22.0)], C)
+    # its two balconies: out over both edges, on brackets that sweep out from the wall under each edge, a cove between them
+    for y in (13.95, 18.3):
+        out, side = 1.15, 1.25; edge = lambda g: [on(C0, D0, side + g * .3), (-.52 - g * .7, out + g), (L + .52 + g * .7, out + g), on(C1, D1, side + g * .3)]
+        loft([(edge(-.16), y - .3), (edge(0), y - .16), (edge(.1), y - .1), (edge(.1), y)], W); slab(F, edge(.1), y - .02, y, dim(W, .93), under=False, m=(m, 0)); slab(F, edge(-.16), y - .3, y - .29, dim(W, .94), m=(m, 0)); parapet(edge(-.06), y, .8, edge(-.1)[1:3])
+        n = 7; cv = lambda u: .1 + .9 * u ** 1.9; mix = lambda p, q, t: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); G = [(cv(i / n), y - 2.6 + 2.31 * i / n) for i in range(n + 1)]; E = edge(-.2)
+        for c_, d_, e_, z_, g in ((C0, D0, E[1], E[0], 1), (C1, D1, E[2], E[3], -1)):
+            I0, I1 = (c_[0] + g * .5, 0.0), (e_[0] + g * .95, e_[1]); O0, O1 = on(c_, d_, .42), mix(e_, z_, .55); rows = [([mix(I0, I1, t), mix(c_, e_, t), mix(O0, O1, t)][::g], yy) for t, yy in G]; loft(rows, W)
+            for (t0, y0), (t1, y1) in zip(G, G[1:]): p, q = mix(I0, I1, t0), mix(I0, I1, t1); F.quad('plaster', [(p[0], 0, y0), (*p, y0), (*q, y1), (q[0], 0, y1)], dim(W, .95), (F.d[0] * g, F.d[1] * g, 0)); p, q = mix(O0, O1, t0), mix(O0, O1, t1); r_ = on(c_, d_, .42 + (p[0] - O0[0]) * d_[0] + (p[1] - O0[1]) * d_[1]), on(c_, d_, .42 + (q[0] - O0[0]) * d_[0] + (q[1] - O0[1]) * d_[1]); w_ = _norm(F, (0, 0), (d_[1], -d_[0])); F.quad('plaster', [(*r_[0], y0), (*p, y0), (*q, y1), (*r_[1], y1)], dim(W, .95), (F.d[0] * d_[0] + F.n[0] * d_[1], F.d[1] * d_[0] + F.n[1] * d_[1], 0))
+            for i in range(1, n): t, yy = G[i]; p = mix(mix(I0, I1, t), mix(c_, e_, t), .5); rosette(outer(F, p[1] + .02), p[0], yy, [(.13, 0), (.09, .06), (0, .09)], W, 6)        # the flowers that climb on them
+        A = rect(.3, y - 1.5, L - .3, y - .28).difference(arched(m, L - 1.5, y - 2, y - 1.15, y - .62, 10)); fill(_o(F, .42), 'plaster', A, 0, W); fill(_o(F, .42), 'plaster', A, -.05, dim(W, .85), 0, (-NW[0], -NW[1], 0)); H = [(.42, y - .62), (.55, y - .5), (.8, y - .36), (1.0, y - .29)]
+        for (o0, y0), (o1, y1) in zip(H, H[1:]): F.quad('plaster', [(.3, o0, y0), (L - .3, o0, y0), (L - .3, o1, y1), (.3, o1, y1)], W, (NW[0] * (y1 - y0), NW[1] * (y1 - y0), o0 - o1))
+        G_ = arch(m - L / 2 + .75, m + L / 2 - .75, y - 1.15, .53, 10); [F.quad('plaster', [(p[0], 0, p[1]), (p[0], .42, p[1]), (q[0], .42, q[1]), (q[0], 0, q[1])], dim(W, .92), (0, 0, -1)) for p, q in zip(G_, G_[1:])]; [leaves(outer(F, .43), m + e * (L / 2 - .62), y - .95, .5, .8, W) for e in (-1, 1)]
+    for g, x in ((1, .3), (-1, L - .3)): leaves(F, x, 20.35, .5, .8, W); drop(F, x, 19.9, 18.9, .34, W)
+    # the cornice round both edges, the turret's foot swelling out of it, the parapet with its balls
+    y = 20.8; F.mould(0, L, y - .1, [(0, 0), (.07, .03), (.07, .1), (0, .12)], W, ends=False); near(F).box('plaster', 0, L, 0, .03, y, y + .75, W, ''); [leaves(F, x, y + .38, .95, .6, W) for x in (.55, L - .55)]
+    loft([(mitre(g), y + .75 + h) for g, h in ((0, 0), (.1, .03), (.2, .25), (.55, .5), (.55, .72), (.7, .85), (.7, 1.0), (.0, 1.1))], W); ends = [on(C0, D0, 2.9, N0, -.05), *mitre(-.05)[1:3], on(C1, D1, 2.3, N1, -.05)]; parapet([ends[0], ends[1]], 22.6, .85); parapet([ends[1], (m - 1.05, -.05)], 22.6, .85); parapet([(m + 1.05, -.05), ends[2]], 22.6, .85); parapet([ends[2], ends[3]], 22.6, .85, [(ends[1][0] + .05, -.1), (ends[2][0] - .05, -.1)])
+    c_ = S.uv((593.85, -887.1)); c_ = T.P(*c_); rim = [on(C0, D0, 4.6, N0, -.3), *[(p[0], p[1] - .1) for p in mitre(-.1)[1:3]], on(C1, D1, 4.0, N1, -.3)]; Z = [tuple(p[i] + (q[i] - p[i]) * j / 5 for i in (0, 1)) for p, q in zip(rim, rim[1:]) for j in range(5)] + [rim[-1]]; W_ = [F.P(*p, 0)[:2] for p in Z]          # the roof between them and the spire's skirt
+    for p, q in zip(W_, W_[1:]):
+        p1, q1 = [(c_[0] + (e[0] - c_[0]) * 2.55 / math.dist(e, c_), c_[1] + (e[1] - c_[1]) * 2.55 / math.dist(e, c_)) for e in (p, q)]; w = (p[0] + q[0] - 2 * c_[0], p[1] + q[1] - 2 * c_[1]); l = math.hypot(*w); k.face('metal', [(*p, 22.3), (*q, 22.3), (*q1, 24.85), (*p1, 24.85)], TILE, (w[0] / l * .7, w[1] / l * .7, 1))
+    t_ = (588.86, -886.68); V = tower(S, T, t_, 1.0, 270, -90, 12, 21.9, 24.1, C, seed=40)
+    for i in range(12):
+        q = V.f[i]; n = q.dirs()[0]
+        if n[0] * NW[0] + n[1] * NW[1] > .9 or abs(n[0] * NW[0] + n[1] * NW[1] - .26) < .13: q.win(q.L / 2, .4, 22.75, 23.75, (1, 2), 'round', .18, frame=FR, sill=W, curtain=False)
+    V.turned([(.08, 19.95), (.2, 20.1), (.42, 20.3), (.62, 20.7), (.8, 21.0), (1.0, 21.45), (1.42, 21.95), (1.5, 22.2), (1.5, 22.6), (1.35, 22.66), (1.0, 22.68)], W, full=True); V.ring(23.95, .22, .12, W); V.done(); V.turned([(.95, 24.14), (1.3, 24.1), (1.26, 24.22), (.86, 25.1), (.42, 26.4), (.0, 27.9)], TILE, 'metal', full=True); V.turned([(.05, 27.7), (.14, 27.95), (.03, 28.15), (.12, 28.4), (.0, 28.6)], 0x6d7a7c, 'metal', full=True, n=5)
+    # a half-timbered dormer beside the parapet on either street
+    for (p, q), s, w in ((((592.1, -892.2), a), 1.35, 1.7), ((b, (593.05, -882.8)), 3.35, 1.5)):
+        G = front(S, T, p, q, 22.0, C, seed=50); G.box('wood', s - w / 2, s + w / 2, -2.8, -.3, 21.9, 24.2, 0xf5e8c2, 't'); G.box('wood', s - w / 2 - .02, s + w / 2 + .02, -.32, -.26, 22.0, 24.2, TI, 't'); G.box('glass', s - w / 2 + .14, s + w / 2 - .14, -.27, -.23, 22.75, 24.0, 0x46566a, ''); [near(G).box('wood', x - .04, x + .04, -.24, -.2, 22.7, 24.0, TI, '') for x in (s - w / 6, s + w / 6)]
+        for e in (-1, 1): G.quad('wood', [(s + e * w / 2, -.3, 23.9), (s + e * w / 2, .3, 24.2), (s + e * w / 2, -.3, 23.2)], TI, (G.d[0] * e, G.d[1] * e, 0)); G.box('wood', s + e * (w / 2 + .02) - .03, s + e * (w / 2 + .02) + .03, -2.0, -.3, 22.9, 23.05, TI, '')
+        P = [(s - w / 2 - .5, .35, 24.15), (s + w / 2 + .5, .35, 24.15), (s + w / 2 + .3, -3.4, 25.7), (s - w / 2 - .3, -3.4, 25.7)]; G.quad('metal', P, TILE, (G.n[0] * .4, G.n[1] * .4, 1)); G.quad('wood', [(x, o, y_ - .07) for x, o, y_ in P], dim(TI, .8), (0, 0, -1)); G.box('wood', s - w / 2 - .5, s + w / 2 + .5, .33, .38, 24.02, 24.18, TI, 'tb')
+    # the spire: a red shaft that grows out of the roof, a dark band, the lantern under its eaves, a swelling cap drawn to a point
+    p = S.uv((593.85, -887.1)); q = T.P(*p); red = lambda prof, col=TILE, part='metal', n=8: k.lathe(part, q[0], q[1], prof, col, n); DK = 0x55686a
+    red([(3.3, 23.7), (2.7, 24.6), (2.1, 25.7), (1.66, 27.0), (1.38, 28.6), (1.18, 30.2), (1.08, 31.3)]); red([(1.12, 31.3), (1.12, 31.42), (1.05, 31.45), (1.0, 32.45), (1.1, 32.5), (1.14, 32.62), (1.0, 32.66)], 0x95513f); red([(.8, 32.6), (.8, 34.4)], 0x3a4650, 'glass'); red([(.98, 34.05), (1.0, 34.3), (1.12, 34.5), (1.5, 34.85), (1.62, 34.92), (1.6, 35.1), (1.3, 35.16)], DK, 'wood')
+    red([(1.36, 35.14), (1.4, 35.35), (1.28, 35.9), (1.02, 36.4), (.9, 36.5), (.62, 36.9), (.36, 37.8), (.12, 39.0), (0, 39.3)]); red([(.04, 39.1), (.12, 39.35), (.03, 39.5), (.0, 40.3)], DK, 'metal', 5)
     for i in range(8):
-        a = math.pi * 2 * (i + .5) / 8; q = T.P(*p); r = 1.25 * math.cos(math.pi / 8) + .02; n_ = (math.cos(a), math.sin(a)); t = (-n_[1], n_[0]); k.face('glass', [(q[0] + n_[0] * r + t[0] * u, q[1] + n_[1] * r + t[1] * u, y) for u, y in ((-.27, 35.5), (.27, 35.5), (.27, 36.9), (-.27, 36.9))], 0x3d4b5a, (*n_, 0))
+        t = math.pi * 2 * i / 8; n_ = (math.cos(t), math.sin(t)); k.bar('wood', (q[0] + n_[0] * .93, q[1] + n_[1] * .93, 32.6), (q[0] + n_[0] * .93, q[1] + n_[1] * .93, 34.2), .2, .2, DK); t += math.pi / 8; n_ = (math.cos(t), math.sin(t)); u_ = (-n_[1], n_[0])
+        for e in (-1, 1): k.face('wood', [(q[0] + n_[0] * .9 + u_[0] * x, q[1] + n_[1] * .9 + u_[1] * x, yy) for x, yy in ((e * .36, 33.5), (e * .02, 34.05), (e * .36, 34.2))], DK, (*n_, 0))
+        k.face('wood', [(q[0] + n_[0] * .92 + u_[0] * x, q[1] + n_[1] * .92 + u_[1] * x, yy) for x, yy in ((-.36, 32.62), (.36, 32.62), (.36, 32.95), (-.36, 32.95))], DK, (*n_, 0))
 
 
 H12 = [(588.0, -883.5), (593.0, -881.0), (602.4, -876.8), (610.1, -873.3), (615.3, -871.0), (622.2, -869.5), (636, -899), (620, -912), (614, -912.5), (599, -900.5), (591, -893.5), (585.0, -888.0)]
 FA = [((589.6, -884.3), (593.05, -882.8)), ((593.0, -881.4), (602.45, -877.15)), ((602.9, -878.4), (610.4, -874.9)), ((610.1, -873.6), (615.5, -871.2)), ((615.9, -872.4), (621.8, -869.8))]; FS = [((614.4, -911.9), (610.85, -908.75)), ((610.6, -909.4), (605.05, -904.45)), ((605.4, -903.9), (599.7, -898.8)), ((599.0, -899.9), (591.3, -893.1)), ((592.1, -892.2), (588.75, -889.15))]
-CO = [((588.75, -889.15), (586.2, -888.4)), ((586.2, -888.4), (585.6, -886.4)), ((585.6, -886.4), (586.7, -884.6)), ((586.7, -884.6), (589.6, -884.3))]
-street(); side(); corner(); lim = under(FA + FS + CO, 22.9, .8); sp = lambda x, z: 26.4 if math.hypot(x - 593.7, z + 887.3) < 2.6 else 99
-print('body', body(S, T, H12, FA + FS + CO, 0xe9dbb4, TILE, close=False, keep=lambda c, n: math.hypot(c[0] - 588.3, c[2] + 886.6) > 3.2 and not (c[1] > 26.5 and math.hypot(c[0] - 593.7, c[2] + 887.3) < 2.9), down=lambda x, z: min(lim(x, z), sp(x, z))))
+CO = [((588.23, -888.68), (588.96, -884.58))]
+street(); side(); corner(); lim = under(FA + FS + CO, 22.9, .8)
+print('body', body(S, T, H12, FA + FS + CO, 0xead698, TILE, close=False, keep=lambda c, n: math.hypot(c[0] - 588.3, c[2] + 886.6) > 3.2 and math.hypot(c[0] - 593.85, c[2] + 887.1) > 2.45, down=lim))
 if __name__ == '__main__':
     gone(S, M, H12); print('main', sum(len(q.p) - 2 for q in k.f), 'fine', sum(len(q.p) - 2 for q in f.f), 'triangles', flush=True)
     if 'draft' not in sys.argv: shaded(k, f, 14); lighter(k, f)

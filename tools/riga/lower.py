@@ -1,6 +1,7 @@
 """The streets under Riga's bridges laid at their own height.
 
     python3 -I tools/riga/lower.py [look]       (20 s; after ground.py, bake.py and vectors.py, then `ends.py write`; look: only says what it would do)
+    python3 -I tools/riga/lower.py feet         (40 s: only the ground where streets come off the bridges, feet.py; then `ends.py settle`)
 
 ground.py brings the ground up to each bridge's end, as wide as the bridge, and a street that runs through right behind that end (11. novembra krastmala
 under Akmens tilts, Maza Krasta iela under Salu tilts) was lifted with it, up to four metres, into a hump under the slab. Here every street, yard way and track on the
@@ -23,10 +24,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import ends as E  # noqa: E402
 import ground as U  # noqa: E402
+import joints as J  # noqa: E402
 
 ROOM, AWAY, OFF = 2.9, 14.0, 45.0                           # m: from the ground to a bridge's top for a street under it; how far past the bridge the lift reaches; from a bridge's own end
 # where a whole piece of an interchange is black tarmac that the scan calls water, and the ground was filled in from beside it: J. Cakstes gatve by Ziepniekkalna iela
 BLACK = [[(2300, 5120), (2352, 5120), (2345, 5200), (2262, 5345), (2222, 5400), (2186, 5400), (2192, 5330), (2240, 5215)]]
+# (and the ramp of Kugu iela up onto Akmens tilts between its two walls, beside the street in the tunnel)
+BLACK.append([(-31, 1012), (-38, 1012), (-44, 990), (-45, 974), (-42, 955), (-33, 955), (-34, 975), (-34, 990)])
+# streets over a pipe or a walkers' tunnel, where the ground was dug through from side to side: the canal under 13. janvara iela, a brook under Ranka dambis, Ogres iela's dam
+BLACK += [[(1090, 509), (1114, 509), (1126, 505), (1126, 558), (1112, 568), (1090, 576)], [(-801, 902), (-783, 886), (-762, 908), (-779, 928)],
+          [(4010, 2786), (4028, 2797), (4055, 2757), (4037, 2745)]]
+# ways under a bridge that the scan sees lower than links.pkl has them: points with their heights, half width
+OPEN = [([(-2083, 2262, 10.6), (-2091, 2266, 10.15), (-2097, 2269, 10.0), (-2107, 2274, 9.95)], 2.2)]
 TRACK = {(12, -3), (12, -2), (13, -3), (13, -2), (13, -1)}
 
 
@@ -60,6 +69,51 @@ def from_bridges(links):
     I, J, L = I + [n] * len(up), J + sorted(up), L + [0.05] * len(up)
     d = dijkstra(csr_matrix((L, (I, J)), (n + 1, n + 1)), directed=False, indices=n, limit=200)
     return [None if k is None else np.minimum(d[k], 999) for k in of]
+
+
+def onward(links, down, far=45.0, up=False):
+    """on(k): a street's points and how far each is from a bridge's end, with up to 45 m of the streets that go straight on from both its ends."""
+    f = C.work('widths-links.pkl')
+    raw = pickle.load(open(f, 'rb')) if os.path.exists(f) else links
+    if len(raw) != len(links) or any(len(a['pts']) != len(b['pts']) for a, b in zip(raw, links)):
+        raw = links
+    at = {}
+    for k, q in enumerate(raw):
+        if not q['foot'] and (up or links[k]['lvl'] <= 0) and len(q['pts']) > 1:      # (up: over the bridges too)
+            for e in (0, -1):
+                at.setdefault(node(q['pts'][e]), []).append((k, e))
+
+    def way(k, e):
+        """The points on from this end, nearest first."""
+        got, d, left, seen = [], [], far, {k}
+        while left > 0:
+            P = np.asarray(links[k]['pts'], float)
+            u = P[e, :2] - P[1 if e == 0 else -2, :2]
+            best = None
+            for j, f_ in at.get(node(raw[k]['pts'][e]), []):
+                Q = np.asarray(links[j]['pts'], float)
+                v = Q[1 if f_ == 0 else -2, :2] - Q[f_, :2]
+                c = float(u @ v) / max(float(np.hypot(*u) * np.hypot(*v)), 1e-9)
+                if j not in seen and c > 0.7 and (best is None or c > best[0]):
+                    best = c, j, f_
+            if best is None:
+                break
+            _, k, f_ = best
+            seen.add(k)
+            Q, D = np.asarray(links[k]['pts'], float), np.asarray(down[k], float)
+            Q, D = (Q, D) if f_ == 0 else (Q[::-1], D[::-1])
+            s = np.r_[0, np.cumsum(np.hypot(*np.diff(Q[:, :2], axis=0).T))]
+            n = max(2, int(np.searchsorted(s, left)) + 1)
+            got.append(Q[1:n]), d.append(D[1:n])
+            left -= s[-1]
+            e = -1 if f_ == 0 else 0
+        return got, d
+
+    def on(k):
+        a, da = way(k, 0)
+        b, db = way(k, -1)
+        return np.concatenate([q[::-1] for q in a[::-1]] + [np.asarray(links[k]['pts'], float)] + b), np.concatenate([q[::-1] for q in da[::-1]] + [np.asarray(down[k], float)] + db)
+    return on
 
 
 def rails_over(G):
@@ -117,14 +171,13 @@ def lows(decks, links, G):
             m = np.arange(b0, b1 + 1)
             out.append(np.c_[p[m], line, np.full(len(m), 1.9), off])
             said.append((round(float(off.max()), 1), p[m[int(np.argmax(off))]].round().astype(int).tolist(), kind + ' track', 99))
-    for q, dn in zip(links, down):
-        if q['foot'] or q['lvl'] > 0 or len(q['pts']) < 2:
+    on = onward(links, down)
+    for k_, q in enumerate(links):
+        if q['foot'] or q['lvl'] > 0 or len(q['pts']) < 2 or not len(T.query(shapely.LineString(np.asarray(q['pts'])[:, :2]), predicate='intersects')):
             continue
-        P = np.asarray(q['pts'], float)
+        P, dn = on(k_)                                     # (a street is cut in pieces of a few metres where others join it: with what goes on from both its ends)
         g = shapely.LineString(P[:, :2])
         js = T.query(g, predicate='intersects')
-        if not len(js):
-            continue
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]
         a = np.linspace(0, s[-1], max(3, int(s[-1])) + 1)
         p = np.c_[np.interp(a, s, P[:, 0]), np.interp(a, s, P[:, 1])]
@@ -142,7 +195,8 @@ def lows(decks, links, G):
             i = np.flatnonzero(lab == k)
             b0, b1 = max(i[0] - 2, 0), min(i[-1] + 2, len(a) - 1)
             line = np.interp(a[b0:b1 + 1], [a[b0], a[b1]], [z[b0], z[b1]])
-            if b1 - b0 < 60 and b0 > 0 and b1 < len(a) - 1 and np.abs(z[b0:b1 + 1] - line).max() > 0.35:
+            bent = z[b0:b1 + 1] - line                     # (under two bridges one behind the other up to 100 m, if it only goes up there: a street that goes down under them does)
+            if b0 > 0 and b1 < len(a) - 1 and np.abs(bent).max() > 0.35 and (b1 - b0 < 60 or b1 - b0 < 100 and bent.min() > -0.35):
                 z[b0:b1 + 1] = line
             # (or was lifted with the bank beside the bridge's end: a hump no street has)
             b0, b1 = max(i[0] - 18, 0), min(i[-1] + 18, len(a) - 1)
@@ -158,6 +212,9 @@ def lows(decks, links, G):
         if not cov.any():
             continue
         off = G.at(p) - z
+        _, nn = J.frame(p)                                 # (the bank beside a bridge's end reaches in over the roadway's edge)
+        side = np.max([G.at(p + nn * v * 0.35 * float(q['w'])) for v in (-1, 1)], axis=0) - z
+        off = np.where((off > -0.1) & (off < 0.4) & (side > 0.4), side, off)
         near &= ~shapely.contains_xy(own, *p.T)
         use = cov | near & ~np.isfinite(top) & (off > 0) | (top == 999.0) & (far > OFF)      # (past the bridge only what was lifted there: links.pkl may be too high itself)
         if np.abs(off[use]).max() < 0.12:
@@ -167,7 +224,18 @@ def lows(decks, links, G):
         i = np.flatnonzero(use)[np.argmax(np.abs(off[use]))]
         if abs(off[i]) > 0.4:
             said.append((round(float(off[i]), 1), p[i].round().astype(int).tolist(), q['type'] + ' ' + q['name'], round(float(far[i]))))
-    return np.concatenate(out) if out else np.zeros((0, 5)), sorted(said, key=lambda t: -abs(t[0]))
+    st = np.concatenate(out) if out else np.zeros((0, 5))
+    down_ = st[:, 4] > 0.6
+    if down_.any():                                        # (a piece that was looked at alone takes a hump for the street: not where the way through it is known)
+        d, _ = cKDTree(st[down_, :2]).query(st[:, :2], distance_upper_bound=6)
+        st = st[~(np.isfinite(d) & (st[:, 4] < -0.05))]
+    if len(st):                                            # (and of two that say different heights for one place the lower)
+        a, b = cKDTree(st[:, :2]).query_pairs(2.5, output_type='ndarray').T
+        up = st[a, 2] - st[b, 2]
+        gone = np.zeros(len(st), bool)
+        gone[a[up > 0.35]] = gone[b[up < -0.35]] = True
+        st = st[~gone]
+    return st, sorted(said, key=lambda t: -abs(t[0]))
 
 
 def carried():
@@ -239,9 +307,58 @@ def embanked(links, h):
         mine = np.isin(lab, np.unique(lab[shapely.distance(g, shapely.points(p)) < 4]))
         if not mine.any():
             continue
+        # (a street at the dam's foot, or one that goes in under its edge, keeps its roadway: told by how much of that the dam would cover)
+        full, foot_, keeps = cKDTree(p[mine]), {}, []
+        for j in T.query(ring, predicate='intersects'):
+            q, w, q_ = L[j]
+            m = np.arange(0, q.length, 1.0)
+            a = shapely.get_coordinates(shapely.line_interpolate_point(q, m))
+            if len(a) < 4:
+                continue
+            _, nn = J.frame(a)
+            on_ = np.mean([np.isfinite(full.query(a + nn * w * v, distance_upper_bound=1.5)[0]) for v in (-0.9, -0.45, 0, 0.45, 0.9)], axis=0)
+            on_ = ndimage.uniform_filter1d(on_, 31, mode='nearest')
+            foot_[j] = on_
+            low_ = (ndimage.maximum_filter1d(on_, 81, mode='nearest') < 0.6) & shapely.contains_xy(ring, *a.T)      # (a street that comes down off the dam is covered at one end)
+            if low_.sum() > 8 and shapely.distance(g, shapely.points(a[low_])).min() > 4:
+                keeps.append((cKDTree(a[low_]), w + 0.4))
+            low_ &= on_ > 0
+            if low_.sum() > 8 and shapely.distance(g, shapely.points(a[low_])).min() > 4:      # (not the way the dam is there for)
+                near_ = np.isfinite(cKDTree(a[low_]).query(p, distance_upper_bound=w + 0.8)[0]) & (y - h[r, c] > 0.6)
+                n_ = int((mine & near_).sum())
+                mine &= ~near_
+                if n_ > 3:
+                    print('   beside', q_['name'], q_['type'], a[low_][0].round().astype(int).tolist(), 'to', a[low_][-1].round().astype(int).tolist(), n_, 'nodes left to it')
+        if not mine.any():
+            continue
         for R, K, v in zip(r[mine], c[mine], y[mine]):
             put[int(R), int(K)] = float(v)
-        print('  an embankment at', P[0].round().astype(int).tolist(), 'to', P[-1].round().astype(int).tolist(), int(mine.sum()), 'nodes, up to', round(float((y - h[r, c])[mine].max()), 1), 'm up')
+        # (a street up there by the map's line has its whole roadway on it: the line lies up to two metres off, and the bank's edge would run under a wheel)
+        top = cKDTree(p[mine])
+        wide = 0
+        for j in T.query(ring, predicate='intersects'):
+            q, w, q_ = L[j]
+            a = shapely.get_coordinates(shapely.line_interpolate_point(q, np.arange(0, q.length, 1.0)))
+            a = a[shapely.contains_xy(ring, *a.T) & (foot_[j] >= 0.55 if j in foot_ else True)]
+            if len(a) < 10:
+                continue
+            on_ = top.query(a, distance_upper_bound=1.6)
+            a, i_ = a[np.isfinite(on_[0])], on_[1][np.isfinite(on_[0])]
+            if len(a) < 10:
+                continue
+            for x, z in a:
+                for K in range(int((x - w - 1.2 - U.X0) // 2) + 1, int((x + w + 1.2 - U.X0) // 2) + 1):
+                    for R in range(int((z - w - 1.2 - U.Z0) // 2) + 1, int((z + w + 1.2 - U.Z0) // 2) + 1):
+                        n = np.array([U.X0 + 2.0 * K, U.Z0 + 2.0 * R])
+                        if (R, K) in put or np.hypot(*(n - (x, z))) > w + 1.2 or any(spans[k].contains(shapely.Point(n)) for k in B.query(shapely.Point(n))):
+                            continue
+                        if any(t_.query(n)[0] < w_ for t_, w_ in keeps):       # (a ramp's drawn width reaches over the street at its foot)
+                            continue
+                        d, k = top.query(n)
+                        v = float(y[mine][k])
+                        if d < w + 4 and v - 1.0 > h[R, K]:
+                            put[R, K], wide = v, wide + 1
+        print('  an embankment at', P[0].round().astype(int).tolist(), 'to', P[-1].round().astype(int).tolist(), int(mine.sum()), 'nodes and', wide, 'at its edges, up to', round(float((y - h[r, c])[mine].max()), 1), 'm up')
     return put
 
 
@@ -362,11 +479,24 @@ def lay(h, put):
     print(sum(map(len, squares.values())), 'nodes in', len(squares), 'squares:', ' '.join('%d_%d' % q for q in sorted(squares)))
 
 
+def at_feet(h, G, links, wet, look):
+    """The ground where the streets come off the bridges (feet.py)."""
+    import feet
+    put = feet.level(json.load(open(f'{C.OUT}/vectors.json'))['decks'], links, G, onward(links, from_bridges(links), far=22.0, up=True), wet)
+    if put and not look:
+        lay(h, put)
+    put = feet.through(json.load(open(f'{C.OUT}/vectors.json'))['decks'], h)
+    if put and not look:
+        lay(h, put)
+
+
 def main(look, bank):
     links = pickle.load(open(C.work('links.pkl'), 'rb'))
     h = np.load(f'{U.WORK}/ground.npy', mmap_mode='c' if look else 'r+')
     wet = np.load(f'{U.WORK}/wet.npy', mmap_mode='r')
     G = U.Ground(h)
+    if 'feet' in sys.argv:                                 # (nothing but those: with ends.py settle)
+        return at_feet(h, G, links, wet, look)
     if bank:
         put = {(int(r), int(c)): float(y) for ring in BLACK for r, c, y in zip(*scanned(ring)) if y > h[r, c] + 0.12}
         print(len(put), 'nodes of black tarmac up')
@@ -387,8 +517,14 @@ def main(look, bank):
     for q in said:
         print('  the ground', q[0], 'm off at', q[1], q[2], f'({q[3]} m along the streets from a bridge\'s end)')
     print(len(said), 'streets under bridges lay more than 0.4 m off their height')
+    for P, w in OPEN:
+        P = np.array(P, float)
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]
+        a = np.arange(0, s[-1] + 0.1, 1.0)
+        p = np.stack([np.interp(a, s, P[:, c]) for c in range(3)], 1)
+        st = np.concatenate([st, np.c_[p, np.full(len(a), w), G.at(p[:, :2]) - p[:, 2]]])
     if look or not len(st):
-        return
+        return at_feet(h, G, links, wet, look)
     zone = {}
     for x, z, _, w, _ in st:
         c, r, n = int((x - U.X0) // 2), int((z - U.Z0) // 2), int((w + 3) // 2) + 1
@@ -408,6 +544,7 @@ def main(look, bank):
     new = np.where(f > 0, old + (y - old) * f, old)
     ok = (np.abs(new - old) > 0.01) & ~np.array([bool(wet[r, c]) for r, c in rc])
     lay(h, {(int(R), int(K)): float(v) for (R, K), v in zip(rc[ok], new[ok])})
+    at_feet(h, G, links, wet, look)
 
 
 if __name__ == '__main__':

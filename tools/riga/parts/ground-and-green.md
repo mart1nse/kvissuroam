@@ -1,10 +1,11 @@
 # Riga: what covers the ground, what grows, and the trees' kinds
 
-Five files of `tools/riga`. All of them read what was downloaded (`RIGA_SRC`), so run them with `python3 -I`.
+Six files of `tools/riga`. All of them read what was downloaded (`RIGA_SRC`), so run them with `python3 -I`.
 
 | file | what it is | writes |
 | --- | --- | --- |
 | `land.py` | what each half metre of ground is; the other three ask it, it writes nothing | pictures to look at: `python3 -I tools/riga/land.py DIR 1_1 ...` |
+| `hollow.py` | where a house's outline is wider than the house | `work/hollow.npz`; `write`: the fields that stop a car in `public/data/riga/sec/` |
 | `treekinds.py` | the ten kinds of tree for the laser's trees, and which of the laser's trees are none | nothing itself: `bake.py` asks it for each square |
 | `cover.py` | lawns, sand, gravel, earth, paving inside the blocks | `public/data/riga/cover/<square>.bin`, and the list `beside` in `bm/<square>.json` |
 | `green.py` | hedges, shrubs, flower beds, fences, reeds, the land's kinds, the floor's picture | `public/data/riga/green/<square>.bin`, `green/list.json`, `driven.png`, `driven.json` |
@@ -30,7 +31,8 @@ very warm, a stone square is pale too). Paths in the parks take their exact shap
 The map's flower beds, hedges and shrubberies stand where the map has them, none on paving, a street, a track or in a house. What a fence is made of is
 written for one in eight. The others are picked a garden at a time: boards, pickets and slats round wooden houses, netting and thin bars round newer
 ones, low iron round the lawns of the centre. Where the laser scan shows green along a garden's fence (113 km of it) the fence is a hedge as high as the
-scan has it, and the map's own hedges get their height from it too. The land's kinds, 4 m a cell, say what the game grows by itself near the car: nothing in the mown parks of the centre (within 2.3 km), borders in gardens, ferns in
+scan has it, and the map's own hedges get their height from it too. No fence runs more than 0.6 m inside a
+paved walk or across a path (3 km of them did). The land's kinds, 4 m a cell, say what the game grows by itself near the car: nothing in the mown parks of the centre (within 2.3 km), borders in gardens, ferns in
 a wood, reeds along wild banks, high grass in a meadow, nothing high in a park.
 
 `driven.png` is the whole city's floor in one small picture, 64 m a pixel: red how much of the grass's litter lies there, green how wild it is (a park's
@@ -48,7 +50,12 @@ there: limes, oaks, maples in a park, birches among the blocks of flats, everyth
 
 ## Run again
 
-After `street.py`: `bake.py` (asks `treekinds.py` itself), then `cover.py`, then `green.py`. `cover.py` must follow every bake, because a bake writes `bm/`
+**Hollow outlines (`hollow.py`).** The register's outline of a house is often wider than the house: a yard over a garage, the forecourt of the Art Museum, a hall half
+pulled down (5,057 places, 436,000 m2). `hollow.py` finds them from the squares themselves (`work/hollow.npz`); `land.py` asks it, so such a place is a yard or a lawn like any
+other; and `hollow.py write` opens it in the field that stops a car, which would stop before nothing there. `write` also puts the feet of walls that are drawn down to
+the ground and that nothing stood for (a garage's ramp hall under an open roof) into that field. A house a landmark's recipe hides keeps its outline.
+
+After `street.py`: `bake.py` (asks `treekinds.py` itself), `hollow.py`, `hollow.py write`, then `cover.py`, then `green.py`. `cover.py` must follow every bake, because a bake writes `bm/`
 anew and the game asks for the ground's files only where `beside` is there. `green.py` needs nothing of the bake.
 
     export RIGA_SRC=...

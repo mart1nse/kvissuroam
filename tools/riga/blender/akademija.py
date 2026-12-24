@@ -141,6 +141,7 @@ def porch():
         S.solid(*p, 128.8, (u1 - u0) / 2, (v1 - v0) / 2, g)
     for u in (-7.6, 9.2): t.box('granite', u - 0.7, u + 0.7, 18.2, 19.6, 6.6, 7.6, PLIN); lampstand(t, u, 18.9, 7.6, 5.2, globes=5, r=0.3)
     for u in (-5.0, -1.25, 2.72, 6.5): S.post(*W(u, v + 0.3), 0.62, 16)
+    S.free(*W(0.7, 14.2), 128.8, 6.9, 1.9); S.solid(*W(0.7, 11.5), 128.8, 7.0, 0.45, 16)       # (the map's field reaches over the porch's floor: cleared as far as its doors)
 
 
 # ---------------------------------------------------------------- the wings, the links, the hall behind

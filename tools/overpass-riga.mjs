@@ -68,6 +68,9 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
     return b;
   }
 
+  // (only how smoothly the roads run onto the bridges and off them: tools/riga/onoff.mjs)
+  if (process.argv.includes('--onoff')) { const { smooth } = await import('./riga/onoff.mjs'); return smooth({ world, roads, near, resample, DRIVABLE, best }); }
+
   // ---- part 1: every road near a deck, its middle, 1.2 m to both sides and (level with the ground) both edges
   const issues = [], rows = [];
   const note = (kind, x, z, v, road) => {
@@ -145,7 +148,7 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
     }
     return inside;
   };
-  // how fast each metre may be driven: its bend, and the brakes before the next
+  // how fast each metre may be driven: its bend, the brakes before the next and the way out of the last
   function pace(line) {
     const n = line.length, v = new Float64Array(n);
     for (let i = 0; i < n; i++) {
@@ -153,6 +156,7 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
       v[i] = Math.max(3, Math.min(MAX, Math.sqrt(3.2 * 8 / Math.max(turn, 1e-4))));
     }
     for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 2 * 3.5));
+    for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] * v[i - 1] + 2 * 1.2));      // (and how quickly it comes out of one: that is not held up)
     return v;
   }
   // what stands round a car that got no further: a bridge's pier or railing, a wall or a house, a step up
@@ -167,9 +171,10 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
       if (along > 0 && world.groundAt(px, pz, y + UP) - y > 0.5) got.add('a step up');
       if (world.floorAt(px, pz, 60) - y > 0.4 && world.floorAt(px, pz, 60) - y < 2.2) got.add('a deck too low over it');
     }
+    if (process.env.TRACE) for (let b = -8; b <= 8; b += 2) console.log(`    z ${(z + b).toFixed(0)}: ${[-8, -6, -4, -2, 0, 2, 4, 6, 8].map((e) => (world.sdfAt(x + e, z + b) < 1 ? `#${(world.wallTop(x + e, z + b, y + UP) - y).toFixed(1)}` : '.').padStart(6)).join('')}`);   // (the walls round it from above, how high over the car's road)
     return got.size ? ` by ${[...got].join(', ')}` : '';
   }
-  function go(line, Y) {
+  function go(line, Y, wide = 3) {
     const V = pace(line), n = line.length;
     const car = createCar(spec, { x: line[0][0], z: line[0][1], yaw: Math.atan2(line[0][2], -line[0][3]), y: Y[0] });
     car.vx = V[0];
@@ -179,8 +184,10 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
       for (let i = k; i < Math.min(n, k + 14); i++) { const d = Math.hypot(line[i][0] - car.x, line[i][1] - car.z); if (d < bd) { bd = d; k = i; } }
       const v = Math.hypot(car.vx, car.vy), aim = line[Math.min(n - 1, k + Math.round(4 + v * 0.35))], want = Math.atan2(aim[0] - car.x, -(aim[1] - car.z));
       let e = want - car.yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
-      stepCar(car, { up: v < V[k] - 0.2 ? 0.6 : 0, down: v > V[k] + 1 ? 0.5 : 0, right: Math.max(0, Math.min(1, e * 2.5)), left: Math.max(0, Math.min(1, -e * 2.5)) }, world, dt);
+      const turn = e * 2.5 - car.yawRate * 0.3, calm = Math.abs(e) < 0.2 && Math.abs(car.vy) < 0.8;      // (with a calm foot and hand out of a slow bend, or it fishtails off the road by itself)
+      stepCar(car, { up: v < V[k] - 0.2 ? (calm ? 0.6 : 0.2) : 0, down: v > V[k] + 1 ? 0.5 : 0, right: Math.max(0, Math.min(1, turn)), left: Math.max(0, Math.min(1, -turn)) }, world, dt);
       t += dt;
+      if (process.env.TRACE && Math.round(t / dt) % 60 === 0) console.log(`  ${t.toFixed(1)} s (${car.x.toFixed(1)}, ${car.z.toFixed(1)}) ${car.y.toFixed(1)} m, ${(v * 3.6).toFixed(0)} of ${(V[k] * 3.6).toFixed(0)} km/h, ${bd.toFixed(1)} m off, the street ${Y[k].toFixed(1)}${car.airborne ? ', in the air' : ''}`);   // (each half second)
       if (t < 0.6) continue;
       if (v < V[k] * 0.5) { slow += dt; if (!where || v / V[k] < low) { low = v / V[k]; where = [car.x, car.z, car.y, car.yaw]; } }
       if (car.airborne) { airAt ||= [car.x, car.z]; air += dt; }
@@ -191,7 +198,7 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
     if (k < n - 6) why.push(`STOPS at ${at([car.x, car.z])}${met(car.x, car.z, car.y, car.yaw)}`);
     else if (slow > 0.7) why.push(`held up at ${at(where)}${met(where[0], where[1], where[2], where[3])}`);
     if (air > 0.3) why.push(`${air.toFixed(1)} s in the air from ${at(airAt)}`);
-    if (off > 3) why.push(`${off.toFixed(1)} m off its line at ${at(offAt)}`);
+    if (off > wide) why.push(`${off.toFixed(1)} m off its line at ${at(offAt)}`);
     if (fell) why.push(`${Math.abs(fell[2]).toFixed(1)} m ${fell[2] < 0 ? 'under' : 'over'} the street at ${at(fell)}`);
     return why;
   }
@@ -212,7 +219,8 @@ export async function ways({ world, roads, ALL, near, resample, DRIVABLE, drive 
       if (l.length < 25) continue;
       for (const p of l) if (!world.ready(p[0], p[1])) await world.loadAround(p[0], p[1], 40);
       if (l.some((p, i) => i % 4 === 0 && (!inMap(p[0], p[1]) || !world.ready(p[0], p[1])))) { left++; continue; }
-      const w = best(l, 1, 0, r.e || 0), why = go(l, w.Y);
+      const w = best(l, 1, 0, r.e || 0), why = go(l, w.Y, Math.max(3, r.w / 2));      // (off its line: off the street)
+
       runs++;
       if (!why.length) continue;
       const door = r.type === 'Muu tee' && w.bad.some((q) => q[0] === 'obstacle');

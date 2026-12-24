@@ -51,11 +51,11 @@ for u, v, d, n, c in ((5.4, -16.2, 172, 3, 0xe58f9e), (7.3, -15.9, 190, 3, 0xd9a
 
 # ---- the way in from the west: a portal, its word
 T, h = truss(L, *G(-13.4, -20.4), D - 90, 9.4, 4.9)
-for s, w, c in ((180, 'PATILTS', PINK), (0, 'LABRĪT', AMBER)): t = L.T(*G(-13.4, -20.4), D - 90 + s); t.box('metal', -2.6, 2.6, 0.2, 0.25, h - 0.5, h + 0.62, 0x2a2540, ''); L.neon(t, 0, 0.26, h - 0.26, w, 0.7, c, halo=0.14)          # ('under the bridge'; who leaves reads 'good morning')
+for s, w, c in ((180, 'PATILTE', PINK), (0, 'LABRĪT', AMBER)): t = L.T(*G(-13.4, -20.4), D - 90 + s); t.box('metal', -2.6, 2.6, 0.2, 0.25, h - 0.5, h + 0.62, 0x2a2540, ''); L.neon(t, 0, 0.26, h - 0.26, w, 0.7, c, halo=0.14)          # ('under the bridge'; who leaves reads 'good morning')
 for e, c in ((-2.4, PINK), (2.4, CYAN)): L.pool(*G(-14.6, -20.4 + e), 2.6, c, 0.2)
 
 # ---- the paving west of the deck: two rows over the way, light under them
-for v, look, cars in ((-26.2, 0, ('delta #b80f14', 'w201 black', 'mustang ~3f4f8a', 'golf #1a1b1e')), (-13.9, 180, ('ae86 white', 'volvo240 #1a1b1e', 'accord ~8a1420'))):
+for v, look, cars in ((-26.2, 0, ('delta #b80f14', 'w201 black', 'mustang ~3f4f8a', 'golf #1a1b1e')), (-13.9, 180, ('ae86 white', 'volvo240 #1a1b1e', 'r32 ~8a1420'))):
     for i, c in enumerate(cars):
         c = c.replace('golf', 'saab900'); u = -17.4 - 3.3 * i - (1.2 if look else 0); L.car(*G(u, v), D + look + R.uniform(-2, 2), c, neon=(CYAN, PINK, VIOLET, AMBER, LIME)[(i * 2 + (look > 0)) % 5])
 L.lights([(*G(-16 - i * 6.4, -23.2 if i % 2 else -17.2), 4.6) for i in range(3)], h=4.6, sag=0.6, step=0.9, cols=(WARM, 0xffc9dc, 0xc9f0f2), glow=0)

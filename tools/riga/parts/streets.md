@@ -26,6 +26,8 @@ that the game paints once (`src/world/props.js`, new columns only on a Riga page
 A thing near the car (60 to 80 m, a phone 42) takes its Blender form as a copy (`src/world/streetforms.js`), past that it is a part of its square's one merged
 piece. The wires of the hung lamps are thin lines that fade out with distance (`src/world/hel/rails.js`, `wires.json`). Nothing of it stands in a carriageway, in a house,
 in a landmark or inside the race track's outline, but the lamps that hang over the middle of a street and a bollard that closes a small one (`post`).
+A map's bollard that stands out in a wide street's roadway, or in a row along its lanes, is the red flexible post with two white bands that stands there in life
+(kind 77, `FLEXPOST` in `src/world/props.js`, Riga's alone; a car bends it over).
 
 ## Shops (`shops.py`)
 
@@ -33,6 +35,8 @@ The names are OpenStreetMap's, the colours the brand's own as seen in street pho
 `src/world/signs.js`: Virsi, Viada, KOOL, Straujupite, mego, top! (and SPAR, Forevers), LaTS, ELVI, aibe, DEPO, Kursi, DROGAS, Narvesen, Meness aptieka,
 Latvijas Aptieka, BENU, Latvijas Balzams, Banknote, Caffeine, LIDO, Citadele, Luminor, Latvijas Pasts, Pica Lulu, Janis Roze, PEPCO, Bite, COSTA, Fix Price.
 Any other shop has a dark board with white letters. `tools/realism/signs.py` puts each on the street side of its house. No sign hangs where a landmark stands.
+A sign goes on a wall that comes down to the street: the city's 3D houses have upper storeys set back whose walls begin over a lower roof, and `buildings()` in
+`tools/realism/world.py` leaves those out for Riga (377 signs hung in the air before their fronts without it).
 
 ## Fuel stations
 

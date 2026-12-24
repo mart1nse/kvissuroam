@@ -19,6 +19,7 @@ import shapely
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
+import hollow  # noqa: E402
 import osm  # noqa: E402
 import photo  # noqa: E402
 import under  # noqa: E402
@@ -34,7 +35,10 @@ KIND = {'grass': 'lawn', 'village_green': 'lawn', 'flowerbed': 'bed', 'garden': 
         'wetland': 'wet', 'beach': 'sand', 'sand': 'sand', 'shingle': 'sand', 'beach_resort': 'sand', 'pitch': 'pitch', 'track': 'pitch', 'playground': 'play', 'golf_course': 'golf', 'railway': 'rails', 'brownfield': 'waste', 'greenfield': 'meadow',
         'construction': 'site', 'landfill': 'waste', 'quarry': 'site', 'garages': 'yard', 'industrial': 'yard', 'commercial': 'yard', 'retail': 'yard', 'residential': 'home', 'farmyard': 'home', 'nature_reserve': None, 'water': 'water'}
 OUT_OF_DATE = {1549896177}                                # (called a building site since this year; the photo, the lanes and the cars show a shopping centre's tarmac car park, Krasta iela)
-TARMAC = [[[1060, 2712], [1074, 2712], [1100, 2744], [1121, 2768], [1138, 2779], [1113, 2790], [1110, 2781], [1100, 2765], [1090, 2753], [1077, 2737]]]      # (what the photo takes for sand and is asphalt: the bus turning place at the end of Lucavsalas iela)
+HOARDING = {1549896178}                                   # (that site's fence of sheets, round the same car park)
+TARMAC = [[[1060, 2712], [1074, 2712], [1100, 2744], [1121, 2768], [1138, 2779], [1113, 2790], [1110, 2781], [1100, 2765], [1090, 2753], [1077, 2737]],      # (what the photo takes for sand and is hard: the bus turning place at the end of Lucavsalas iela;
+          [[1340, -1942], [1364, -1930], [1416, -1908], [1452, -1890], [1480, -1880], [1492, -1872], [1478, -1852], [1449, -1865], [1426, -1811], [1420, -1804], [1416, -1809], [1424, -1830], [1419, -1831],
+           [1434, -1866], [1430, -1874], [1420, -1884], [1400, -1896], [1384, -1896], [1363, -1896], [1360, -1900], [1340, -1919]]]                             # the light slabs round the big arena's front)
 ORDER = ['home', 'yard', 'site', 'waste', 'rails', 'field', 'park', 'golf', 'graves', 'plots', 'meadow', 'wood', 'wet', 'scrub', 'garden', 'lawn', 'pitch', 'play', 'sand', 'bushes', 'bed', 'water']
 SOFT = {'gravel': GRAVEL, 'fine_gravel': GRAVEL, 'compacted': GRAVEL, 'unpaved': GRAVEL, 'pebblestone': GRAVEL, 'sand': GRAVEL, 'ground': EARTH, 'dirt': EARTH, 'earth': EARTH, 'mud': EARTH, 'clay': GRAVEL, 'grass': GRASS, 'artificial_turf': GRASS, 'grass_paver': GRASS,
         'asphalt': PAVED, 'paved': PAVED, 'concrete': PAVED, 'paving_stones': PAVED, 'tartan': PAVED, 'acrylic': PAVED, 'rubber': PAVED, 'wood': PAVED, 'metal': PAVED, 'concrete:plates': PAVED, 'sett': PAVED}
@@ -159,7 +163,7 @@ class Land:
         """Where nothing of the city's is laid or planted: the race track, and what a landmark has ground of its own on (src/world/riga/plan.json `clear`)."""
         f = os.path.join(C.ROOT, 'src', 'world', 'riga', 'plan.json')
         plan = json.load(open(f)) if os.path.exists(f) else {}
-        own = [shapely.make_valid(shapely.Polygon(np.reshape(c, (-1, 2)))) for v in plan.values() for c in v.get('clear', [])]
+        own = [shapely.make_valid(shapely.Polygon(np.reshape(c, (-1, 2)))) for k, v in plan.items() if not k.startswith('cars_') for c in v.get('clear', [])]      # (a car place's rings only take trees away)
         return self.track, shapely.union_all(own) if own else shapely.Polygon()
 
     def look(self, sx, sz, pad=PAD):
@@ -182,10 +186,13 @@ class Land:
         q.street = [self.street[k] for k in sorted(i, key=lambda k: late.get(self.street[k]['role'], 3))]
         hs = self.htree.query(b, predicate='intersects')
         house = ras([p for k in hs for p in polys(self.hg[k])]) > 0
+        house &= ~hollow.at(q.x0, q.z0, m)                         # (where a house's outline is wider than the house: a yard, a forecourt)
         wet = ras([self.water[k] for k in self.wtree.query(b, predicate='intersects')]) > 0
         road = np.zeros((n, n), 'uint8')
+        own = shapely.union_all([g for g in self.under.bare() if shapely.intersects(g, b)])        # (the bridge's own tarmac in the photo)
         for s in q.street:
-            fill(road, polys(s['g']), q.x0, q.z0, MAT.get(s['mat'], PAVED) + 1)
+            g = shapely.difference(ok(shapely.intersection(ok(s['g']), b.buffer(5))), own) if s['role'] == 'drive' and not own.is_empty and shapely.intersects(s["g"], own) else s['g']
+            fill(road, polys(g), q.x0, q.z0, MAT.get(s['mat'], PAVED) + 1)
         fill(road, [p for g in self.under.tails() if shapely.intersects(g, b) for p in polys(g)], q.x0, q.z0, 0)      # (what goes up onto a bridge is not on the ground under its end)
         a = [self.areas[k] for k in np.sort(self.tree.query(b, predicate='intersects'))]
         q.areas = a

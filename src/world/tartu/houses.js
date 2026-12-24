@@ -358,7 +358,7 @@ const RIGA_WALL = `
 // (Martin, the same day: "make sure that plaster is not too dirty looking": Riga's plaster, sheets and panels keep an even fine nuance; hardly any blotches, streaks
 // of rain and splashes at the foot, which stay on brick and old boards)
 const RIGA_CLEAN = `bool neat = !wood && !fire && rec != 7 && rec != 8 && rec != 0;
-      if (neat) c *= 0.957 + 0.075 * mo; else `;
+      if (neat) c = pow(max(c, vec3(0.0)), vec3(1.27)) * (0.957 + 0.075 * mo); else `;      // (deeper than the paint is by day: this light bleaches pastel to white)
 const RIGA_FACE = `if (rec == 4) {
           float f0 = od == 3 ? 0.55 : 1.0;
           if ((ord & 8) != 0 && !gab && h > sh * f0 && h < top - 0.45) { vec3 fc = tCol(vB.z); c = tBricks(fc, fc * 0.72 + 0.08, u, h, eu, eh, px); body = fc; }

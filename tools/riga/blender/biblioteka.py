@@ -20,7 +20,7 @@ O, DEG = (-119.0, 1170.0), 46.327
 S = Site('biblioteka', O, 4.0); k, f = Kit(S.y0), Kit(S.y0)
 t = S.turn(k, O, DEG, f); q = t.small()                              # u along the house to the south east, v to the street (south west); the river lies at -v
 W = lambda u, v: (O[0] + u * t.c - v * t.s, O[1] + u * t.s + v * t.c)
-MINT, GREY, STEEL, SILVER, WHITE, DARK, GLASS, WARM = 0xd9eee4, 0xbdd3c8, 0xb4c3d6, 0xdde4e8, 0xf6f7f5, 0x34393f, 0xb4c6cc, 0xffe0ad
+MINT, GREY, STEEL, SILVER, WHITE, DARK, GLASS, WARM = 0xb9cfc4, 0xa6beb3, 0xacbccf, 0xdde4e8, 0xf6f7f5, 0x34393f, 0xb4c6cc, 0xffe0ad
 STREET, STEP, RIVER = 18.55, -15.35, -25.4                           # the three upright planes: the street's front, the step in the roof, the river's front
 
 # the outlines, (u, y): the broad part by the street, and the strip by the river that stands a little otherwise
@@ -133,7 +133,7 @@ G = Polygon([(-57.1, 11.2), *RNW, *RSE, (85.7, 4.6), (18.3, 4.6), (18.3, 11.2)])
 clad(P, G.difference(shapely.unary_union([sbox(s, 4.0 if s > 18 else HALL, s + WIDE, y) for s, y in SLOTS])), GREY, at=(-41.55 - 0.5 * 1.0, 4.3), cell=(7.46, 4.8), wide=3.73)
 trim(RNW + RSE, RIVER, -1)
 for i, (s, y1) in enumerate(SLOTS):
-    y0 = OPEN if s > 18 else HALL; n = max(1, round((y1 - y0) / 1.6)); slot(P, s, s + WIDE, y0, y1, 0.8, 'greenfoot', 3, n, GREY, skip='b')
+    y0 = OPEN if s > 18 else HALL; n = max(1, round((y1 - y0) / 1.6)); slot(P, s, s + WIDE, y0, y1, 0.8, 'greenfoot', 3, n, dim(GREY, 0.88), skip='b')
     I = Plane((0, RIVER + 0.8, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0)); lv = [y for y in FLOORS if y0 + 1 < y < y1 - 1]
     for y in lv: rib(I, s, s + WIDE, y - 0.16, y + 0.2, 0, 0.1, 0xa9b7b4, T=t, skip='lr')
     for m in (1, 2): rib(I, s + WIDE * m / 3 - 0.035, s + WIDE * m / 3 + 0.035, y0, y1, 0, 0.14, 0x7f908e, skip='bt')
@@ -206,7 +206,11 @@ t.face('paint', [z, B, F_], WHITE, (0.35, -0.5, 0.8))
 for a, b in ((B, C), (B, F_), (A, B), (C, E_)): t.bar('paint', a, b, 0.22, 0.3, WHITE)
 for a, b in ((D, C), (C, E_)): t.face('paint', [(-68.05, a[1], a[2] + 0.05), (-68.05, b[1], b[2] + 0.05), (-68.05, b[1], b[2] - 0.65), (-68.05, a[1], a[2] - 0.65)], WHITE, (-1, 0, 0))
 DOOR, FL = -60.0, 5.5
-t.face('paint', [(-68.0, STEP, 9.65), (-68.0, -33.85, 9.65), (DOOR, -33.3, 9.65), (DOOR, STEP, 9.65)], 0xaab0b6, (0, 0, -1), lit=True); t.face('paint', [(-68.0, -33.85, 9.65), (-68.0, -36.2, 6.5), (DOOR, -35.3, 7.6), (DOOR, -33.3, 9.65)], 0xd9d3c6, (0, 1, -1), lit=True)
+us, vs = [-68.0, -66.6, -65.4, -64.2, -63.0, -61.8, DOOR], [STEP, *[-31.5 + 3.5 * b / 2 for b in range(9, -1, -1)], -33.85]
+shine = lambda a, b, y: mixed(0x6f666a, 0xe6c9a2, max(0.0, 1 - min(math.hypot(a * t.c + b * t.s + 66.6 - 2.4 * i, -a * t.s + b * t.c + 31.5 - 3.5 * j) for i in range(3) for j in range(5)) / 1.9) * 0.75)
+for x0, x1 in zip(us, us[1:]):                                      # (the ceiling over the entrance, warm round each lamp in it)
+    for w0, w1 in zip(vs, vs[1:]): t.face('lamp', [(x0, w0, 9.65), (x1, w0, 9.65), (x1, max(w1, -33.85 + 0.55 * (x1 + 68) / 8), 9.65), (x0, max(w1, -33.85 + 0.55 * (x0 + 68) / 8), 9.65)], shine, (0, 0, -1), lit=True)
+t.face('paint', [(-68.0, -33.85, 9.65), (-68.0, -36.2, 6.5), (DOOR, -35.3, 7.6), (DOOR, -33.3, 9.65)], 0xd9d3c6, (0, 1, -1), lit=True)
 for a in range(3):
     for b in range(5): t.face('lamp', [(-66.6 + a * 2.4 + 0.16 * x, -31.5 + b * 3.5 + 0.16 * y, 9.62) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], WARM, (0, 0, -1), lit=True)
 P = end(DOOR, -1); clad(P, Polygon([(-35.3, FL), (-26.9, FL), (-26.9, 9.65), (-33.3, 9.65), (-35.3, 7.6)]), 0xd9d3c6, 'slabs', wide=3.0, high=1.5)
@@ -232,14 +236,16 @@ P, L = pitch((25.4, 74.8), (28.8, 66.0)); glazed(P, [(STEP, 0), (10.3, 0), (10.3
 P, L = pitch((28.8, 66.0), SE[0]); clad(P, sbox(STEP, 0, STREET, L), SILVER, cell=(8.5, 12), at=(STEP, 0), wide=1.7)
 for x0, x1, e in ((6.0, 17.5, 2.6), (-4.5, 4.0, 5.2), (8.5, 17.5, 8.0)): pane(P, x0, x1, e, e + 0.9, 'windark', round((x1 - x0) / 1.45), 1, 0.03)
 glazed(wall(10.3, 1), [(23.2, 69.2), (28.8, 66.0), (25.4, 74.8)], 'drum', (1.6, 2.35)); glazed(wall(-7.9, -1), [(20.7, 62.8), (23.2, 69.2), (20.7, 70.6)], 'drum', (1.6, 2.35))
-glazed(wall(STEP, -1), [(18.2, 56.4), (32.9, 55.6), (28.8, 66.0), (25.4, 74.8)], 'drum', (1.7, 1.9))
+glazed(wall(STEP, -1), [(18.2, 56.4), (32.9, 55.6), (28.8, 66.0), (25.4, 74.8)], 'greenfoot', (1.7, 1.9), col=0x7f9c98)
 t.face('panels', [(20.7, 10.3, 70.65), (28.8, 10.3, 66.05), (28.8, STREET, 66.05), (20.7, STREET, 70.65)], SILVER, (0.5, 0, 1)); t.face('panels', [(20.7, -7.9, 70.65), (23.2, -7.9, 69.25), (23.2, 10.3, 69.25), (20.7, 10.3, 70.65)], SILVER, (0.5, 0, 1))
-glazed(end(31.9, 1), [(-10.9, 58.1), (-6.7, 58.1), (-6.7, 70.0), (-10.9, 70.0)], 'drum', (1.4, 2.4))
+glazed(end(31.9, 1), [(-10.9, 58.1), (-6.7, 58.1), (-6.7, 70.0), (-10.9, 70.0)], 'greenfoot', (1.4, 2.4), col=0x7f9c98)
 for v, n in ((-10.9, -1), (-6.7, 1)): glazed(wall(v, n), [(31.9, 58.1), (31.9, 70.0), (28.1, 67.8)], 'drum', (1.3, 2.4))
 P, L = pitch((28.1, 67.8), (31.9, 70.0)); glazed(P, [(-10.9, 0), (-6.7, 0), (-6.7, L), (-10.9, L)], 'drum', (1.4, 1.5))
 R = [((18.2, STEP, 56.4), (25.4, STEP, 74.8)), ((25.4, STEP, 74.8), (25.4, 10.3, 74.8)), ((25.4, STEP, 74.8), (32.9, STEP, 55.6)), ((25.4, 10.3, 74.8), (28.8, 10.3, 66.0)), ((25.4, 10.3, 74.8), (23.2, 10.3, 69.2)), ((20.7, -7.9, 70.6), (20.7, STREET, 70.6)), ((20.7, -7.9, 62.8), (20.7, -7.9, 70.6)), ((28.8, 10.3, 66.0), (28.8, STREET, 66.0)),
      ((28.1, -10.9, 67.8), (31.9, -10.9, 70.0)), ((31.9, -10.9, 70.0), (31.9, -6.7, 70.0)), ((31.9, -6.7, 70.0), (28.1, -6.7, 67.8)), ((31.9, -10.9, 58.1), (31.9, -10.9, 70.0)), ((31.9, -6.7, 58.1), (31.9, -6.7, 70.0))]
 for a, b in R: t.bar('paint', a, b, 0.2, 0.2, 0xd9e2e4)
+
+k.lathe('metal', *S.uv(W(25.4, -5.5)), [(0.07, 74.6), (0.025, 78.8)], 0xc6cdd0, 5, False)          # (a mast as thin as a rod on the ridge)
 
 # three lanterns in the back of the roof, their glass to the north west
 for u, y0, y1 in ((-11.8, 44.0, 48.5), (-6.1, 46.8, 51.2), (-0.5, 49.5, 53.9)):

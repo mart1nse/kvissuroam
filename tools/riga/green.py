@@ -169,6 +169,9 @@ def main():
             for p in land.polys(land.ok(v['g'])):
                 halves(p, v['role'] == 'drive')
     htree = shapely.STRtree(hard)
+    # (and what is well inside a paved walk: no fence stands there, whatever its line in the map says, nor across a path)
+    walks = [p for v in L.street if v['role'] in ('walk', 'path', 'cycle', 'square') and v['mat'] not in ('grass', 'earth') for p in land.polys(shapely.buffer(land.ok(v['g']), -0.6)) if p.area > 1]
+    wtree = shapely.STRtree(walks)
     keep = shapely.union_all([track, own] + [d.g.buffer(0.8) for d in L.under.decks])      # (the bridges as the game has them: tools/riga/under.py)
     shapely.prepare(keep)
 
@@ -263,9 +266,9 @@ def main():
 
     # ---- fences, rails and hedges
     area = shapely.area(L.hg)
-    for q, t, _ in L.osm['w']:
+    for q, t, i in L.osm['w']:
         b = t.get('barrier')
-        if len(q) < 2 or b not in ('fence', 'hedge', 'guard_rail', 'handrail'):
+        if len(q) < 2 or b not in ('fence', 'hedge', 'guard_rail', 'handrail') or i in land.HOARDING:
             continue
         ln = shapely.LineString(q)
         if ln.length < 1.2 or not ln.intersects(all_):
@@ -299,14 +302,17 @@ def main():
         kind = NAMED.get(what, IRON if b == 'handrail' else None)
         wooden = o >= 0 and 'wood' in str(L.houses[o].get('mat', '')).lower()
         if kind is None:
-            if what == 'wood' or not what and o >= 0 and area[o] < 320 and r < (0.62 if wooden else 0.42):
+            if what == 'wood' or not what and o >= 0 and area[o] < 320 and (wooden or far > 1800) and r < (0.62 if wooden else 0.42):      # (none of planks among the centre's stone houses: the Esplanade's had them)
                 kind = PICKET if r3 < 0.3 else BOARDS if r3 < 0.66 else SLATS
             else:
                 kind = IRON if far < 1500 or r < 0.16 else SHEET if big and r < 0.24 else MESH
         # (in the centre a fence by no house is the low iron rail round a park's lawn)
         low = kind == IRON and not (o >= 0 and d[0] < 10)
         hh = float(np.clip(metres(t, 0.55 if low else (1.7 if big else 1.2) + 0.45 * r3), 0.45, 4.5))
-        lines(off(ln, 0.12, far < 2300), kind, int(r2 * COLOURS[kind]) % COLOURS[kind], hh)
+        ln = off(ln, 0.12, far < 2300)
+        if len(c := wtree.query(ln, predicate='intersects')):
+            ln = shapely.difference(ln, shapely.union_all([walks[i] for i in c]))
+        lines(ln, kind, int(r2 * COLOURS[kind]) % COLOURS[kind], hh)
 
     # ---- written down
     folder = os.path.join(C.OUT, 'green')

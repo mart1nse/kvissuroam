@@ -11,13 +11,13 @@ from jugend import *                                               # noqa: F401,
 from flatwork import gone, lighter
 import parts
 
-parts.hold(0.4)
+parts.hold(0.25)
 O_ = (681.0, -850.0); S = Site('alberta2', O_, 2.8); k, f = Kit(2.8, 3), Kit(2.8, 5); T = S.turn(k, O_, 0, f); _o = outer
 
 
 # ---------------------------------------------------------------- 8
 def h8():
-    C, W, BL, FOOT = 0xf4f3ea, 0xfffdf4, 0x7db8e2, 0xc6cac8; L = 21.34; fr = 0x5a463e; X = lambda x: 10.67 + (x - 9.7) * .96; Y = lambda y: 4.7 + (y - 4.7) * .96
+    C, W, BL, FOOT = 0xf4f3ea, 0xfffdf4, 0x68a8dc, 0xc6cac8; L = 21.34; fr = 0x5a463e; X = lambda x: 10.67 + (x - 9.7) * .96; Y = lambda y: 4.7 + (y - 4.7) * .96
     c = 10.67; a, b = X(7.75), X(11.55); g0, g1 = X(8.2), X(11.15)
     top = [(0, Y(23.45)), (g0, Y(23.45)), (g0, Y(24.1)), (X(9.1), Y(24.6)), *arch(X(9.15), X(10.2), Y(24.95), .35, 5), (X(10.3), Y(24.6)), (g1, Y(24.1)), (g1, Y(23.45)), (L, Y(23.45))]
     F = front(S, T, (660.0, -852.1), (679.4, -843.2), top, C, seed=4); G = near(F); A = [X(x) for x in (.55, 3.5, 6.5, 13.1, 16.1, 19.2)]; P = [X(x) for x in (1.8, 4.9, 14.6, 17.6)]
@@ -62,7 +62,7 @@ def h8():
 
 # ---------------------------------------------------------------- 6
 def h6():
-    C, W, FOOT = 0xf0d9a4, 0xfaf1dc, 0xc3bdb0; L = 23.1; fr = 0x6b5040; c = L / 2; A = (2.4, 5.2, 8.0, 15.1, 17.9, 20.7)
+    C, W, FOOT = 0xeccd99, 0xfbefd4, 0xc3b8a4; L = 23.1; fr = 0x6b5040; c = L / 2; A = (2.4, 5.2, 8.0, 15.1, 17.9, 20.7)
     top = [(0, 22.75), (4.0, 22.75), (4.0, 22.9), (9.45, 22.9), (9.45, 23.3), *arch(9.6, L - 9.6, 23.3, .75, 8), (L - 9.45, 23.3), (L - 9.45, 22.9), (L - 4.0, 22.9), (L - 4.0, 22.75), (L, 22.75)]
     F = front(S, T, (679.4, -843.2), (700.3, -833.3), top, C, seed=6); G = near(F)
     for i, x in enumerate(A):
@@ -89,7 +89,7 @@ def h6():
 
 
 EIGHT = [(672.2, -878.5), (691.6, -868.9), (679.4, -843.2), (660.0, -852.1)]; SIX = [(691.6, -868.9), (712.2, -859.2), (700.3, -833.3), (679.4, -843.2)]
-h8(); h6(); print('body', body(S, T, EIGHT, [((660.0, -852.1), (679.4, -843.2))], 0xe9e8df, down=21.9), body(S, T, SIX, [((679.4, -843.2), (700.3, -833.3))], 0xe6d9b8, down=21.8))
+h8(); h6(); print('body', body(S, T, EIGHT, [((660.0, -852.1), (679.4, -843.2))], 0xe9e8df, down=21.9), body(S, T, SIX, [((679.4, -843.2), (700.3, -833.3))], 0xe6cda0, down=21.8))
 if __name__ == '__main__':
     gone(S, M, EIGHT); gone(S, M, SIX); print('main', sum(len(q.p) - 2 for q in k.f), 'fine', sum(len(q.p) - 2 for q in f.f), 'triangles', flush=True)
     if 'draft' not in sys.argv: shaded(k, f, 16); lighter(k, f)

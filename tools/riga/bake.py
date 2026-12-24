@@ -263,15 +263,38 @@ NEEDLE = 105.0
 GREEN = 0.05
 
 
+def bare(b):
+    """(what the street's tool took for a carriageway on the ground and is the bridge's own top in the photo: under.py)"""
+    if not hasattr(bare, 'tree'):
+        import under
+        bare.tree = shapely.STRtree(under.Under().bare())
+    return shapely.union_all(bare.tree.geometries[bare.tree.query(b, predicate='intersects')])
+
+
 def drive_shape(b):
     """The carriageways and car parks in a box as street.py measured them; the links at their width where it has not been."""
     if W.stree is not None:
         k = W.stree.query(b, predicate='intersects')
-        g = [shapely.intersection(shapely.make_valid(W.sg[i]), b) for i in k if W.street[i]['role'] in ('drive', 'lot') and W.street[i]['mat'] not in ('gravel', 'earth', 'grass')]
-        return shapely.union_all(g) if g else shapely.Polygon()
+        g = {r: shapely.union_all([shapely.intersection(shapely.make_valid(W.sg[i]), b) for i in k if W.street[i]['role'] == r and W.street[i]['mat'] not in ('gravel', 'earth', 'grass')]) for r in ('drive', 'lot')}
+        return shapely.union(shapely.difference(g['drive'], bare(b)), g['lot'])
     j = W.rtree.query(b, predicate='intersects')
     g = [W.road[i].buffer(W.links[i]['w'] / 2) for i in j if not W.links[i]['gravel']]
     return shapely.intersection(shapely.union_all(g), b).buffer(0.25, join_style='mitre').buffer(-0.25, join_style='mitre') if g else shapely.Polygon()
+
+
+def foot(g, U, clip):
+    """Where a street lies at a deck's end the two outlines are up to half a metre apart (a few of them two), and the lawn under both lay across the lanes as a green line: the street goes on 1.5 m in under the deck."""
+    more = []
+    for d in U.at(clip):
+        for a, b in ((0, 1), (-1, -2)):
+            if d.W[a] < 2 or abs(d.H[a] - float(np.ravel(U.G.at(d.P[a]))[0])) > 0.6:
+                continue
+            v = (d.P[b] - d.P[a]) / max(float(np.hypot(*(d.P[b] - d.P[a]))), 1e-6)
+            quad = lambda s, e: shapely.Polygon([d.L[a] + v * s, d.R[a] + v * s, d.R[a] + v * e, d.L[a] + v * e])
+            p = shapely.intersection(g, quad(-3.0, 0.3))
+            if not p.is_empty:
+                more.append(shapely.intersection(shapely.union_all([shapely.transform(p, lambda q, t=t: q + v * t) for t in np.arange(0.3, 3.4, 0.3)]), quad(-2.8, 1.8)))
+    return shapely.union_all([g, *more]) if more else g
 
 
 def outlines(x0, z0):
@@ -279,9 +302,11 @@ def outlines(x0, z0):
     clip = shapely.box(x0 - 2, z0 - 2, x0 + S + 2, z0 + S + 2)
     if not hasattr(outlines, 'tails'):
         import under
-        outlines.tails = shapely.STRtree(under.Under().tails())
+        outlines.U = under.Under(rails=False)
+        outlines.tails = shapely.STRtree(outlines.U.tails())
     t = outlines.tails
     g = shapely.difference(drive_shape(clip), shapely.union_all(t.geometries[t.query(clip, predicate='intersects')]))      # (but not the last metres of what goes up onto it)
+    g = foot(g, outlines.U, clip)
     return rings(shapely.simplify(g, 0.08), x0, z0)
 
 
@@ -397,7 +422,8 @@ def streets(sx, sz):
     """The carriageways alone, made again in a square's bm/ (what the other tools have put in there stays)."""
     t, f = time.time(), f'{C.OUT}/bm/{sx}_{sz}.json'
     bm = {**json.load(open(f)), 'drive': outlines(C.G0 + sx * S, C.G0 + sz * S)}
-    json.dump(bm, open(f, 'w'), separators=(',', ':'))
+    json.dump(bm, open(f + '.new', 'w'), separators=(',', ':'))
+    os.replace(f + '.new', f)
     return os.path.getsize(f), 0, 0, time.time() - t
 
 

@@ -85,8 +85,8 @@ def edging(quays, sea):
 def crest(v):
     """How high the stones' tops lie: over the water by EDGE, and with the lawn behind them where that is higher (they lay under it on a third of the way)."""
     w = np.arange(8) * np.pi / 4
-    h = np.nanmax(sample((v[:, None] + 0.36 * np.c_[np.cos(w), np.sin(w)]).reshape(-1, 2)).reshape(-1, 8), 1)
-    h = np.clip(np.nan_to_num(h) + 0.06, Q.SEA + EDGE, Q.SEA + 1.6)
+    h = np.nanmax(sample((v[:, None] + 0.5 * np.c_[np.cos(w), np.sin(w)]).reshape(-1, 2)).reshape(-1, 8), 1)
+    h = np.clip(np.nan_to_num(h) + 0.06, Q.SEA + EDGE, Q.SEA + 2.3)
     p = np.pad(h, 1, mode='edge')
     h = np.maximum(np.maximum(p[:-2], p[1:-1]), p[2:])
     p = np.pad(h, 1, mode='edge')

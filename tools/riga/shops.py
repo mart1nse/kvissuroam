@@ -22,6 +22,7 @@ import shapely
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
+import hollow  # noqa: E402
 import osm  # noqa: E402
 
 PLAIN = 67                                                         # any other: a dark board with white letters
@@ -146,6 +147,7 @@ def totems():
         D = F.drawn(sq, 'drive', x0, z0, res, N)
         L = json.load(open(f)).get('lamps') or []
         lamps = np.reshape(L, (-1, 5))[:, 1:3] if L else np.zeros((0, 2))
+        wood = hollow.stems(*sq)
         for i in lines.query(shapely.box(mx - most - 5, mz - most - 5, mx + most + 5, mz + most + 5)):
             g = lines.geometries[i]
             for t in np.arange(1, g.length, 4.0):
@@ -161,6 +163,7 @@ def totems():
                     c, r = int((x - x0) / res), int((z - z0) / res)
                     if not (4 <= c < N - 4 and 4 <= r < N - 4) or D[r - 3:r + 4, c - 3:c + 4].any(): continue
                     if len(lamps) and np.hypot(lamps[:, 0] - x, lamps[:, 1] - z).min() < 2: continue
+                    if len(wood) and np.hypot(wood[:, 0] - x, wood[:, 1] - z).min() < 4: continue         # (nor in a tree's crown)
                     if len(tree.query(shapely.Point(x, z).buffer(3), predicate='intersects')): continue
                     best = far, x, z, np.degrees(np.arctan2(u[0], u[1]))
         return best and [round(float(v), 1 if k == 2 else 2) for k, v in enumerate(best[1:])]

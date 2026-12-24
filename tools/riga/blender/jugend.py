@@ -74,8 +74,40 @@ def finial(F, s, o, y, h, col, kind='helmet'):
     face(F, s, y, h, kind, col, o, main=True); round_(F, s, o, [(h * r, y + h * t) for r, t in ((.22, -.1), (.3, .1), (.4, .42), (.45, .74), (.38, .96), (.2, 1.12), (0, 1.16))], col, 180, 360, 7)
 
 
+def _mask(kind, small=False):
+    """A human face as a carver's relief on the wall (woman, medusa, scream, helmet): its lines run through eyes, nose and mouth, its hair stands round it. Chin at 0, crown at 1.1."""
+    tiny = small == 2; H = [0, 21, 58] if tiny else [0, 20, 40, 62] if small else [0, 8, 19, 30, 45, 64]; Z = [-.09, .08, .2, .27, .345, .46, .55, .64, .84, 1.1] if tiny else [-.09, .05, .14, .19, .214, .245, .335, .46, .545, .618, .74, .9, 1.1] if small else [-.09, .04, .1, .19, .214, .24, .305, .345, .46, .545, .58, .618, .72, .82, .98, 1.1]
+    g = lambda x, m, w: math.exp(-((x - m) / w) ** 2); V, C = [], []; roar = kind == 'scream'; hat = kind == 'helmet'
+    for z in Z:
+        R = .31 * math.sqrt(max(.02, 1 - ((z - .53) / .64) ** 2)); row = [(R * math.sin(math.radians(a)), .1 + .25 * math.cos(math.radians(a)) * min(1, R / .24), 0) for a in H]; w = .5 + .5 * math.sin(z * 23 + .6 if not small else z * 40); row += [(R + .07 + .02 * w, .2 + .05 * w, 1), (R + .15 + .03 * w, 0.0, 2)]
+        L = []
+        for x, y, hair in row:
+            q = x / 1.22; c = 1.0
+            if z in (Z[0], Z[-1]): y = 0.0; c = .8
+            elif hair: c = (.74 + .3 * w) if hair == 1 else .66
+            elif z > .75: y = .1 + .29 * math.sqrt(max(0, 1 - (x / .36) ** 2 - ((z - .78) / .36) ** 2)) + (.02 * math.sin(z * 40 + x * 14) if not hat else (.07 if x < .01 else .02)); c = (.66 if x < .01 else .88 + .14 * math.sin(z * 40 + x * 14)) if not hat else 1.0
+            else:
+                y += (.025 + .1 * (.612 - z) / .27) * g(q, 0, .026 + .024 * (.612 - z) / .27) if .33 < z < .6 else 0
+                y += .032 * g(z, .618, .035) * g(q, .08, .1) - .062 * g(z, .54, .045) * g(q, .09, .055) + .036 * g(z, .545, .02) * g(q, .09, .03) + .02 * g(z, .42, .08) * g(q, .12, .05) + .036 * g(z, .09, .05) * g(q, 0, .07)
+                if roar: o_ = g(z, .195, .055) * g(q, 0, .075); y += -.2 * o_ + .05 * g(z, .275, .03) * g(q, 0, .1) + .03 * g(z, .66, .03) * g(q, .04, .04); c = 1 - .8 * o_
+                else: y += .042 * g(z, .243, .02) * g(q, 0, .06) + .04 * g(z, .188, .024) * g(q, 0, .052) - .03 * g(z, .214, .008) * g(q, 0, .07); c = 1 - .5 * g(z, .214, .012) * g(q, 0, .07)
+                c -= (.85 if roar else .7) * g(z, .555, .035) * g(q, .09, .05) + .45 * g(z, .305, .025) * g(q, 0, .06) + .12 * g(z, .15, .03) * g(q, 0, .06); c = max(c, .8) if not (roar or small) and z == .545 and .07 < q < .1 else c
+                if x > R * .85: c *= .7; y *= .82                      # (the crease where the hair begins)
+                if z > .7: y += .06 if hat else -.02; c = 1.0 if hat else .74
+            L.append((x, y, max(.2, min(1.05, c))))
+        for x, y, c in [(-x, y, c) for x, y, c in L[:0:-1]] + L: V.append((x, y, z)); C.append(c)
+    n = 2 * len(H) + 3; T = []
+    for j in range(len(Z) - 1):
+        for i in range(n - 1): q = [j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i]; T += [(q[0], q[1], q[2]), (q[0], q[2], q[3])] if i < n / 2 else [(q[0], q[1], q[3]), (q[1], q[2], q[3])]
+    if kind in ('medusa', 'scream'):
+        for i in range(9):
+            a = math.pi * (i / 8 * 1.3 - .15); r0, r1, w = .36, .68 if i % 2 else .57, .1; o = len(V); ca, sa = math.cos(a), math.sin(a); V.extend([(ca * r0 - sa * w, .0, .54 + sa * r0 * 1.15 + ca * w), (ca * r0 + sa * w, .0, .54 + sa * r0 * 1.15 - ca * w), (ca * r0 * 1.05, .19, .54 + sa * r0 * 1.2), (ca * r1, .02, .54 + sa * r1 * 1.15)]); C.extend([.8, .8, 1.02, 1.0]); T.extend([(o, o + 2, o + 3), (o + 2, o + 1, o + 3)])
+    return np.array(V, float), np.array(T), np.array(C)
+
+
 def _relief(kind, small=False):
     """A face as a carver's relief on the wall: a net of points whose lines run through its eyes, nose and mouth, dark where they lie deep. Chin at 0, crown at 1."""
+    if kind in ('woman', 'medusa', 'scream', 'helmet'): return _mask(kind, small)
     X = [0, .07, .16, .27, .47] if small else [0, .07, .16, .27, .39, .47]; X = [-x for x in X[:0:-1]] + X; Z = [-.08, .12, .2, .27, .46, .55, .63, .85, 1.12] if small else [-.08, .02, .12, .2, .27, .35, .46, .55, .63, .75, .9, 1.04, 1.12]; V, C = [], []; roar = kind in ('scream', 'horned', 'lion'); wide = dict(lion=1.18, scream=1.0).get(kind, 1.0)
     for j, z in enumerate(Z):
         for i, x in enumerate(X):
@@ -122,12 +154,48 @@ def _relief(kind, small=False):
 
 def face(F, s, y, h, kind, col, o=0.0, turn=0.0, main=None):
     """A head on a wall, y its chin's height, h its size; a small one (under 1.4 m) is drawn from near alone unless main says otherwise."""
-    F = F if (h >= 1.4 if main is None else main) else near(F); s_ = h < 1.12; V, T, C = made(('s_' if s_ else 'r_') + kind, lambda: _relief(kind, s_)); t = math.radians(turn); u, w = math.cos(t), math.sin(t); k = F.k; c = soft(col)
+    F = F if (h >= 1.4 if main is None else main) else near(F); s_ = 2 if h < .88 else h < 1.18; V, T, C = made(f'{int(s_)}_{kind}', lambda: _relief(kind, s_)); t = math.radians(turn); u, w = math.cos(t), math.sin(t); k = F.k; c = soft(col)
     W = np.array([F.P(s + (-x * u + q * w) * h, o + (q * u + x * w) * h, y + z * h) for x, q, z in V], float); fn = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]]); mid = np.array([*F.n, .0])
     fn[(fn @ mid) < 0] *= -1; vn = np.zeros_like(W); [np.add.at(vn, T[:, i], fn) for i in range(3)]; vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-9)[:, None]
     first = len(k.f)
     for q in T: k._smooth('plaster', [tuple(W[i]) for i in q], [tuple(vn[i]) for i in q], [tuple(min(1, g * C[i]) for g in c) for i in q])
     for f in k.f[first:]: f.uv = [((p[0] + p[2]) * .7, p[1]) for p in f.p]; f.lift = .1 * h
+
+
+def _colossus():
+    """A long, still woman's face the whole way round, chin at 0, the band over her brow at 0.7: (points, triangles, shades); it looks along +y."""
+    A = [-180, -140, -108, -84, -68, -54, -43, -34, -26, -18, -10, -4, 0]; A = [math.radians(a) for a in A + [-a for a in A[-2:0:-1]]]; Z = [-.16, -.05, .02, .08, .14, .19, .213, .236, .275, .31, .345, .4, .46, .505, .54, .572, .605, .655, .73]; V, C = [], []; g = lambda x, m, w: math.exp(-((x - m) / w) ** 2)
+    for z in Z:
+        R = (.245 * math.sqrt(max(.05, 1 - ((z - .52) / .66) ** 2)) - .02) if z > 0 else .125 - z * .1
+        for a in A:
+            x = R * math.sin(a); q = abs(x); y = R * math.cos(a) * 1.12; c = 1.0
+            if math.cos(a) > .2 and z > -.04:
+                y += (.02 + .085 * (.605 - z) / .26) * g(x, 0, .024 + .02 * (.605 - z) / .26) if .33 < z < .61 else .02 * g(x, 0, .05) if z == .31 else 0            # nose
+                y += .026 * g(z, .605, .03) * g(q, .07, .09) - .05 * g(z, .54, .042) * g(q, .09, .05) + .032 * g(z, .54, .022) * g(q, .09, .034) + .02 * g(z, .42, .07) * g(q, .115, .05)
+                y += .036 * g(z, .238, .02) * g(x, 0, .055) + .036 * g(z, .188, .022) * g(x, 0, .048) - .03 * g(z, .213, .008) * g(x, 0, .07) + .032 * g(z, .08, .045) * g(x, 0, .06)
+                c = 1 - .5 * g(z, .555, .03) * g(q, .09, .045) - .45 * g(z, .213, .01) * g(x, 0, .06) - .4 * g(z, .31, .012) * g(x, 0, .05) - .12 * g(z, .14, .02) * g(x, 0, .05); c = min(1.0, c + .3 * g(z, .54, .008) * g(q, .09, .03))
+            elif math.cos(a) <= .2: w = .5 + .5 * math.sin(z * 34); x, y = x * (1.1 + .05 * w), y * (1.1 + .05 * w); c = .84 + .14 * w      # her hair
+            V.append((x, y, z)); C.append(c)
+    n = len(A); T = []
+    for j in range(len(Z) - 1):
+        for i in range(n): p = [j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i]; T += [(p[0], p[1], p[2]), (p[0], p[2], p[3])] if i < n / 2 else [(p[0], p[1], p[3]), (p[1], p[2], p[3])]
+    return np.array(V, float), np.array(T), np.array(C)
+
+
+def colossus(F, s, o, y, h, col, turn=0.0, steps=3):
+    """A giant head standing free, seen all round, under a tall stepped headdress (Elizabetes 10b's two): y its chin's height, h from there to the top of the headdress, turn: degrees to the right."""
+    V, T, C = made('colossus', _colossus); t = math.radians(turn); u, w = math.cos(t), math.sin(t); k = F.k; c = soft(col); at = lambda x, q, z: F.P(s + (-x * u + q * w) * h, o + (q * u + x * w) * h, y + z * h)
+    W = np.array([at(*v) for v in V], float); m = np.array([F.P(s, o, 0)[0], F.P(s, o, 0)[1], 0]); fn = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]]); mid = W[T].mean(1) - m; mid[:, 2] = 0; fn[(fn * mid).sum(1) < 0] *= -1
+    vn = np.zeros_like(W); [np.add.at(vn, T[:, i], fn) for i in range(3)]; vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-9)[:, None]
+    for q in T: k._smooth('plaster', [tuple(W[i]) for i in q], [tuple(vn[i]) for i in q], [tuple(min(1, g * C[i]) for g in c) for i in q])
+    ring_ = lambda r, d: [(r * math.sin(a) * min(1, .82 + .18 * abs(math.sin(2 * a))) * 1.08, d * math.cos(a) * 1.08) for a in (2 * math.pi * i / 16 for i in range(16))]
+    def band(r0, z0, r1, z1, tone):
+        P, Q = ring_(r0, r0 * 1.12), ring_(r1, r1 * 1.12)
+        for i in range(16): j = (i + 1) % 16; e = ((P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2); q0, q1 = at(0, 0, 0), at(*e, 0); k.face('plaster', [at(*P[i], z0), at(*P[j], z0), at(*Q[j], z1), at(*Q[i], z1)], dim(col, tone), (q1[0] - q0[0], q1[1] - q0[1], (r0 - r1) * h * 3))
+    band(.222, .64, .262, .655, .8); band(.262, .655, .262, .7, 1.0); band(.262, .7, .235, .712, .9); z = .712
+    for i in range(steps): e = (.97 - z) / (steps - i); r = .235 + .009 * i; band(r, z, r + .006, z + e * .72, .97); band(r + .006, z + e * .72, r + .026, z + e * .8, .8); band(r + .026, z + e * .8, r + .026, z + e, 1.0); z += e
+    band(.28, .97, .0, 1.0, 1.0)
+    for i in range(7): a = math.radians(-96 + 32 * i); x, q = .235 * math.sin(a), .25 * math.cos(a); G = near(F); b0, b1 = at(x - .04 * math.cos(a), q + .04 * math.sin(a), .975), at(x + .04 * math.cos(a), q - .04 * math.sin(a), .975); p0, p1, p2 = at(x * 1.12, q * 1.12, 1.09), at(x * 1.22, q * 1.22, .975), at(x * .75, q * .75, .975); [G.k.face('plaster', [i_, j_, p0], col, tuple((i_[g] + j_[g]) / 2 - (b0[g] + b1[g] + p2[g]) / 3 for g in range(3))) for i_, j_ in ((b0, p1), (p1, b1), (b1, p2), (p2, b0))]
 
 
 def sphinx(F, s, o, y, h, col, look=0.0, turn=0.0):

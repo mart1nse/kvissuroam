@@ -102,13 +102,13 @@ class Life:
                 self.raw('glow', q, m, out=o)
 
     def skid(self, pts, w=0.21, dark=0.42):
-        """One tyre's mark along points (x, z): the ground under it turned `dark` times as bright, streaked, coming in over its first metres."""
-        F = (dark, dark, dark * 1.05); s = 0.0; prev = None
+        """One tyre's mark along points (x, z): the ground under it turned `dark` times as bright, streaked, coming in over its first metre and going over its last."""
+        s = 0.0; prev = None; whole = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])); F = lambda s: tuple(1 - (1 - q) * max(0.0, min(1.0, s / 1.3, (whole - s) / 1.3)) for q in (dark, dark, dark * 1.05))
         for i, p in enumerate(pts):
             a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]; dx, dz = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dz) or 1
             if i: s += math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])
             e = [(p[0] - dz / l * w / 2 * q, p[1] + dx / l * w / 2 * q) for q in (-1, 1)]; row = [(*self.S.uv(q), M.ground(*q) + 0.03) for q in e]
-            if prev: self.raw('skid', [prev[0][0], prev[0][1], row[1], row[0]], [F] * 4, [(0, prev[1]), (1, prev[1]), (1, s), (0, s)])
+            if prev: self.raw('skid', [prev[0][0], prev[0][1], row[1], row[0]], [F(prev[1])] * 2 + [F(s)] * 2, [(0, prev[1]), (1, prev[1]), (1, s), (0, s)])
             prev = (row, s)
 
     def donut(self, x, z, r=4.2, turns=1.6, start=0.0, track=1.45, dark=0.42, drift=0.5):
@@ -167,7 +167,7 @@ class Life:
         for s in (1, -1):
             t = self.T(x, z, deg + (0 if s > 0 else 180)).small(); q = lambda e, a: (e, 0.3 - 0.26 * a, y + 0.06 + a * (h - 0.06)); t.face('wood', [q(-w, 0), q(w, 0), q(w, 1), q(-w, 1)], WOOD, (0, 1, 0.2)); t.face('paint', [(p[0] * 0.86, p[1] + 0.012, p[2]) for p in (q(-w, 0.12), q(w, 0.12), q(w, 0.94), q(-w, 0.94))], col, (0, 1, 0.2)); a = 0.86
             for text, e, c in rows:
-                a -= e / h * 1.35; G, _ = outline(text, e, 'slim'); hold(0.4)
+                a -= e / h * 1.35; G, l = outline(text, e, 'slim'); G = outline(text, e * 0.25 / l, 'slim')[0] if l > 0.25 else G; hold(0.4)          # (no word wider than its board)
                 for P, _ in G: t.face('paint', [(p[0], 0.3 - 0.26 * (a + p[1] / h) + 0.024, y + 0.06 + (a + p[1] / h) * (h - 0.06)) for p in P], c, (0, 1, 0.2))
                 hold(1.0)
 

@@ -51,6 +51,7 @@ class T:
 def city():
     """Every piece of the streets: shape, what it is, what it is laid of, whether it is an island; the houses; the places a kerb is let down at."""
     G, ty, kate, isle = [], [], [], []
+    B = shapely.STRtree(under.Under().bare())                       # (where a carriageway is the bridge's own top in the photo: no kerb of it on the ground)
 
     def add(g, t, k, i=False):                                       # (cut on the tiles' own borders: a street's outline across a whole block takes long to ask)
         for p in street.cells(g, 80.0 if t == DRIVE else 160.0) if g.length > 400 else [g]:
@@ -58,7 +59,8 @@ def city():
     for s in pickle.load(open(C.work('street-part.pkl' if PART else 'street.pkl'), 'rb')):
         r, m = s['role'], s['mat']
         if r in ('drive', 'lot'):
-            add(s['g'], DRIVE, 'Mk' if m == 'setts' else 'A')
+            k = B.query(s['g'], predicate='intersects') if r == 'drive' else []
+            add(shapely.difference(s['g'], shapely.union_all(B.geometries[k])) if len(k) else s['g'], DRIVE, 'Mk' if m == 'setts' else 'A')
         elif r == 'path' and m in ('asphalt', 'gravel', 'earth'):
             continue                                                # (the ground's own picture has a park's paths)
         else:
@@ -269,11 +271,12 @@ def main():
     print(len(files), 'squares', total // 1024, 'KB,', round(km), 'km of kerbs')
     out = os.path.join(OUT, 'pave')
     os.makedirs(out, exist_ok=True)
+    for f in files:                                                 # (never a moment without the file: the dev server forgets one that goes)
+        shutil.copyfile(os.path.join(P.DATA, 'pave', f + '.bin'), os.path.join(out, f + '.bin.new'))
+        os.replace(os.path.join(out, f + '.bin.new'), os.path.join(out, f + '.bin'))
     for f in os.listdir(out):
-        if not only or f[:-4] in {f'{a}_{b}' for a, b in only}:
+        if f[:-4] not in files and (not only or f[:-4] in {f'{a}_{b}' for a, b in only}):
             os.remove(os.path.join(out, f))
-    for f in files:
-        shutil.move(os.path.join(P.DATA, 'pave', f + '.bin'), os.path.join(out, f + '.bin'))
     if OUT != C.OUT:
         return                                                      # (a trial somewhere else)
     if only:

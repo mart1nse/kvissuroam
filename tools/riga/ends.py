@@ -3,6 +3,7 @@
     python3 -I tools/riga/ends.py          (ten minutes, 0.5 GB; after ground.py: the laser scan past every street bridge's ends -> work/ends.pkl)
     python3 -I tools/riga/ends.py further  (three minutes: only those ends anew whose street is still up in the air there, 900 m on)
     python3 -I tools/riga/ends.py write    (10 s: the bridges alone put anew into vectors.json)
+    python3 -I tools/riga/ends.py settle   (20 s: the bridges as they are, their ends once more laid to the ground, after `lower.py feet`)
     python3 -I tools/riga/ends.py lamps    (2 s, after furniture.py: the lamps at a dam's foot set up on it)
 
 A bridge of the net has its height from the laser scan and the ground is laid up to its end every 2 m, so a deck met its street with a lip of 5 to 40 cm, and
@@ -13,6 +14,9 @@ The scan calls a bridge's ramp "low plants" or "water" as often as ground, and t
 tilts' west end dipped 4 m, Salu tilts' 3). So the scan is read again along the street past each end, every return but trees' and houses', and as long as it
 stands over the ground the bridge goes on there, at the scan's height and as wide as the scan has the roadway, on a dam between two walls (`wall`: drawn by
 decks.js, solid by data.js), open where another street runs through under it. Between Dienvidu tilts and Slavu tilts that is 700 m of highway 5 to 8 m up.
+Deck fields that are Riga's own: `wall` 1 is such a dam between two walls; `tube` 1 the lid of a street's tunnel through a dam (tubes.py: the ground under it is
+the tunnel's floor, src/world/riga/damwall.js draws its walls and ceiling, what goes over it is a street on a bridge to every tool). A point of `pts` has two heights
+(left, right) or five, evenly from left to right (joints.py), all points of one deck the same number.
 """
 import math
 import os
@@ -249,6 +253,24 @@ def crossed():
     return shapely.STRtree(g), g
 
 
+def level(D, foot, decks, G):
+    """Footbridges that lie on the ground from end to end where a street or a yard's way crosses them (a zebra on a slab, a covered walk by the airport): their railings
+    stood across the roadway."""
+    import common as C
+    L = [shapely.LineString(np.asarray(q['pts'])[:, :2]) for q in pickle.load(open(C.work('links.pkl'), 'rb')) if q['lvl'] <= 0 and not q['foot'] and len(q['pts']) > 1]
+    T, out = shapely.STRtree(L), set()
+    for k, d in enumerate(D):
+        g = shapely.LineString(d['P'])
+        if not foot[k] or decks[k].get('w') or g.length < 2 or not len(T.query(g, predicate='crosses')):
+            continue
+        a = np.arange(0, g.length, 1.0)
+        if (np.interp(a, np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))], d['Y']) - G.at(shapely.get_coordinates(shapely.line_interpolate_point(g, a)))).max() < 0.65:
+            out.add(k)
+    if out:
+        print(len(out), 'footbridges that lie on the ground across a street left out:', [d['P'][len(d['P']) // 2].round().astype(int).tolist() for k, d in enumerate(D) if k in out])
+    return out
+
+
 def went_on(decks, foot, D, G, beyond):
     """Ends whose street the ground misses (see above) carried on along it, as far as no other piece of the bridge is already there: first the ends' own heights as
     the scan has them, then the street past them, as wide as the scan has it."""
@@ -277,6 +299,8 @@ def went_on(decks, foot, D, G, beyond):
             low = y - G.at(b[:, :2])
             up = np.flatnonzero(low > 0.55)
             lift = y[0] - d['Y'][e]
+            if len(up) and up[-1] <= 1 and len(low) > 6 and low[up[-1] + 1:up[-1] + 6].max() < 0.35:
+                continue                                   # (a slit of two or three metres before firm ground: the end itself goes over it, see eased())
             if not len(up) or up[0] > 8 or abs(lift) > 9.5 or (abs(lift) > 4.5 and (len(y) < 25 or b.shape[1] < 5 or y[0] > d['Y'].max() + 1.5)):
                 continue
             ways[k, e] = b, y, low
@@ -385,6 +409,11 @@ def eased(decks, foot, G, beyond=None):
     stay = [k for k in stay if not (foot[k] and beside(decks[k]))]
     decks, foot = [decks[k] for k in stay], [foot[k] for k in stay]
     D = [{'P': np.array([p[:2] for p in d['pts']], float), 'Y': np.array([p[2] for p in d['pts']], float), 'W': np.array(d.get('ws') or [d['hw']] * len(d['pts']), float)} for d in decks]
+    for k, d in enumerate(D):                              # (steps are no wider than 2.6 m: the foot of Kalnciema tilts' stood in Tapesu iela)
+        if foot[k] and len(d['P']) > 1 and np.ptp(d['Y']) > 0.28 * float(np.hypot(*np.diff(d['P'], axis=0).T).sum()):
+            d['W'] = np.minimum(d['W'], 1.3)
+    on_street = level(D, foot, decks, G)
+    D, decks, foot = ([v for k, v in enumerate(q) if k not in on_street] for q in (D, decks, foot))
     young.raised(decks, foot, D, G, onward, crossed())     # (those newer than the scan)
     more = went_on(decks, foot, D, G, beyond) if beyond else 0
     T = shapely.STRtree([shapely.LineString(d['P']).buffer(d['W'].max() + 1) for d in D])
@@ -484,16 +513,25 @@ def eased(decks, foot, G, beyond=None):
     import tubes
     cut += tubes.lids()                                    # (the streets in tunnels)
     cut, roads = through.mend(cut, G)                      # (every street goes through: no hole, step, railing or pier in it)
+    import joints
+    cut = [d for d in joints.once(cut) if float(np.max(d['Y'])) > -0.5]        # (a yard way carried on over the harbour's floor, by Eksporta iela)
+    joints.smooth(cut, G)                                  # (and runs onto the bridges and off them without a step)
     stand = piers(cut, G, roads=roads)
     out = [row(d) for d in cut]
     print('bridges:', more, 'ends carried on along the street where the ground was too low;', short, 'ends brought level (', long, 'of them a little further on; the lips were', round(float(np.median(lips)), 2), 'm, a tenth over', round(float(np.percentile(lips, 90)), 2), '),', len(flights), 'flights of steps,', hang, 'end in the air,', lone, 'loose pieces of footbridge left out;', more_, 'bridges became', len(out), 'side by side, with no more railings across a roadway;', stand, 'piers')
+    import json
+    import common as C
+    json.dump([bool(d['foot']) for d in cut], open(C.work('foot.json'), 'w'))     # (for settle)
     return out, [d['foot'] for d in cut]
 
 
 def row(d):
     """A deck as vectors.json has it."""
     q = {n: v for n, v in d['q'].items() if n not in ('ws', 'fw')}
-    q.update(hw=round(float(np.median(d['W'])), 2), pts=[[round(float(a), 2), round(float(b), 2), round(float(y), 2), round(float(y), 2)] for (a, b), y in zip(d['P'], d['Y'])], rs=[int(r) for r in d['rs']])
+    H = np.asarray(d.get('H', d['Y']), float).reshape(len(d['P']), -1)      # (at five places across: joints.py)
+    H = H if np.abs(H - (H[:, :1] + (H[:, -1:] - H[:, :1]) * np.linspace(0, 1, H.shape[1]))).max() > 0.012 else H[:, [0, -1]]
+    across = lambda h: [round(float(y), 2) for y in h]
+    q.update(hw=round(float(np.median(d['W'])), 2), pts=[[round(float(a), 2), round(float(b), 2), *across(h)] for (a, b), h in zip(d['P'], H)], rs=[int(r) for r in d['rs']])
     if np.ptp(d['W']) > 0.3:
         q['ws'] = [round(float(w), 2) for w in d['W']]
     if d.get('fw'):
@@ -816,6 +854,31 @@ def write(to=None):
     os.replace(f + '.new', f)
 
 
+def settle():
+    """The bridges as vectors.json has them, their ends laid once more to the ground lower.py feet has laid at their feet: nothing is made longer, shorter or anew, so that the two
+    come to rest (each whole `write` finds its own ends again, and a place that was good may break)."""
+    import json
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import common as C
+    import ground as U
+    import joints
+    f = os.path.join(C.OUT, 'vectors.json')
+    v = json.load(open(f))
+    foot = json.load(open(C.work('foot.json')))
+    assert len(foot) == len(v['decks']), 'ends.py write first'
+    use = []
+    for d, w in zip(v['decks'], foot):
+        H = np.array([p[2:] for p in d['pts']], float)
+        at = np.linspace(0, H.shape[1] - 1, 5)
+        i = np.minimum(at.astype(int), H.shape[1] - 2)
+        H = H[:, i] + (H[:, i + 1] - H[:, i]) * (at - i)
+        use.append(dict(P=np.array([p[:2] for p in d['pts']], float), H=H, Y=H[:, 2].copy(), W=np.array(d.get('ws') or [d['hw']] * len(d['pts']), float), rs=np.array(d['rs'], int), q=d, fw=d.get('fw'), foot=w))
+    joints.smooth(use, U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')), again=True)
+    v['decks'] = [d['q'] if d['q'].get('tube') else row(d) for d in use]
+    json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))
+    os.replace(f + '.new', f)
+
+
 def lamps():
     """The street lamps that furniture.py set just outside a dam's walls, down on the ground there, stand up on the dam behind its parapet (after furniture.py; again any time)."""
     import json
@@ -848,4 +911,4 @@ def lamps():
 
 
 if __name__ == '__main__':
-    lamps() if 'lamps' in sys.argv else write(*sys.argv[2:3]) if 'write' in sys.argv else scanned('further' not in sys.argv)
+    settle() if 'settle' in sys.argv else lamps() if 'lamps' in sys.argv else write(*sys.argv[2:3]) if 'write' in sys.argv else scanned('further' not in sys.argv)

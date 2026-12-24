@@ -31,6 +31,7 @@ gives the same town. Oriels, gables and turrets are walls of the house's own, so
 The old merchants' houses of the Old Town (before 1850) have loading hatches up the middle of some fronts. Wooden houses are boards in ochre, olive,
 grey-blue and brown. Panel blocks have pale walls with their joints, and balcony sheets in one colour a house, as at Imanta and Purvciems.
 
+A roof on posts (`open`, 40 m2 and more) is pale steel with its posts and its underside, never a plastered wall's colour: a station's own canopy goes round it (`src/world/fuel.js`).
 An old church that no landmark takes has no storeys: tall windows with round or pointed heads between piers, a tower's stages, one door (`church` in `looks.py`,
 `RIGA_CHURCH` in `houses.js`). Where OpenStreetMap has a shop, a cafe or a bank the front it is in has shop windows (`looks.py` writes them into `osm.json`).
 

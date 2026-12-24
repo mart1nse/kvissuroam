@@ -459,7 +459,7 @@ def check(most=12):
                 n['a shrub'] = n.get('a shrub', 0) + 1
                 say('a shrub in the shade of a deck' if u[3] > 1.6 + 0.4 * (u[0] - u[1]) else 'a shrub at a deck\'s edge', X + x / 100, Z + z / 100, f'{hh / 50:.1f} m high, {u[3]:.1f} m in', u[2])
     # ---- what is painted on the ground: a bar or a carriageway that no street below has
-    tails = shapely.STRtree(W.U.tails())
+    tails, tops = shapely.STRtree(W.U.tails()), shapely.STRtree(W.U.bare())
     for k in sq:
         f = f'{C.OUT}/bm/{k}.json'
         if not os.path.exists(f):
@@ -482,6 +482,13 @@ def check(most=12):
                 on = shapely.symmetric_difference(on, shapely.intersection(D[i], g))
             if on.area > 2:
                 say('the bridge\'s own tarmac on the ground under its end', g.centroid.x, g.centroid.y, f'{on.area:.0f} of {g.area:.0f} m2')
+        for g in tops.geometries[tops.query(C.box(a, b), predicate='intersects')]:          # (strips of street below where there is none: a car park's edge is no fault)
+            on = shapely.Polygon()
+            for i in T.query(g, predicate='intersects'):
+                on = shapely.symmetric_difference(on, shapely.intersection(D[i], g))
+            if on.area > 40:
+                q = on.representative_point()
+                say('the bridge\'s own tarmac on the ground where no street is', q.x, q.y, f'{on.area:.0f} m2')
     # ---- the map's trees (src/world/riga/river.js leaves out those whose stem stands under a deck)
     for k in sq:
         d = gzip.open(f'{C.OUT}/sec/{k}.kvs').read()

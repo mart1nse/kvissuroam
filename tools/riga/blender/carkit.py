@@ -122,6 +122,16 @@ def trees(x, z, r):
     return out
 
 
+def fell(L, G, *boxes, r=110):
+    """The map's trees inside boxes (u0, v0, u1, v1) of the place's frame are left out one by one (a clearing as big as the box would tell the city's own tools that the ground in it is
+    this place's: no yard is laid there)."""
+    n = 0
+    for x, z, h in trees(*L.o, r):
+        u, v = (x - G.x) * G.c + (z - G.z) * G.s, -(x - G.x) * G.s + (z - G.z) * G.c
+        if any(a < u < c and b < v < d for a, b, c, d in boxes): L.S.clear((x - 0.7, z - 0.7), (x + 0.7, z - 0.7), (x + 0.7, z + 0.7), (x - 0.7, z + 0.7)); n += 1
+    print(n, 'trees felled')
+
+
 def weed(L, r=80, gap=1.3):
     """The map's trees that something of this place stands in are left out, those alone (called last, before L.done())."""
     near = lambda x, z, hx, hz, deg, p: math.hypot(max(0, abs((p[0] - x) * math.cos(math.radians(deg)) + (p[1] - z) * math.sin(math.radians(deg))) - hx), max(0, abs(-(p[0] - x) * math.sin(math.radians(deg)) + (p[1] - z) * math.cos(math.radians(deg))) - hz)); n = 0
@@ -294,7 +304,11 @@ def novuss(L, x, z, deg):
 
 
 def planter(L, x, z, col=0xf2efe6, blossom=(PINK, 0xf2c53d, WHITE), r=0.36):
-    """An old tyre painted and planted: a leafy lump, blossoms on it."""
-    T = L.T(x, z, 40 * x); F = T.small(); y = L.gy(T); hold(0.5); T.lathe('paint', 0, 0, [(r * 0.94, y), (r, y + 0.06), (r, y + 0.16), (r * 0.9, y + 0.22), (r * 0.66, y + 0.21), (r * 0.62, y + 0.12)], col, 12, cap=False); T.lathe('lawn', 0, 0, [(r * 0.68, y + 0.15), (r * 0.74, y + 0.3), (r * 0.45, y + 0.42), (0.0, y + 0.45)], 0x7fa35e, 9, cap=False)
-    for i in range(12): a, q = 2.4 * i, r * (0.2 + 0.5 * noise(i, x)); e = y + 0.47 - q * 0.42; F.lathe('paint', q * math.cos(a), q * math.sin(a), [(0.0, e + 0.05), (0.045, e + 0.03), (0.02, e)], blossom[i % len(blossom)], 5, cap=False)
+    """An old tyre painted and planted: leaves, blossoms over them."""
+    T = L.T(x, z, 40 * x); F = T.small(); y = L.gy(T); hold(0.5); T.lathe('paint', 0, 0, [(r * 0.94, y), (r, y + 0.06), (r, y + 0.16), (r * 0.9, y + 0.22), (r * 0.66, y + 0.21), (r * 0.62, y + 0.12)], col, 12, cap=False); T.lathe('concrete', 0, 0, [(r * 0.68, y + 0.15), (0.0, y + 0.19)], 0x6b5a4a, 9, cap=False)
+    # (leaves that arch out from the middle, never the lawn's picture: painting that takes the page a tenth of a second)
+    for i in range(34):
+        a, q, e = 2.4 * i, r * (0.35 + 0.75 * noise(i, z)), y + 0.24 + 0.24 * noise(i, x + z); c, s = math.cos(a), math.sin(a); w = 0.035 + 0.02 * noise(i, 3.1)
+        F.face('sheet', [(0.05 * c, 0.05 * s, y + 0.17), (0.6 * q * c - w * s, 0.6 * q * s + w * c, e), (q * c, q * s, e - 0.03), (0.6 * q * c + w * s, 0.6 * q * s - w * c, e)], (0x93c274, 0xa9d083, 0x7bab68)[i % 3], (0, 0, 1))
+    for i in range(12): a, q = 2.4 * i, r * (0.2 + 0.5 * noise(i, x)); e = y + 0.47 - q * 0.3; F.lathe('paint', q * math.cos(a), q * math.sin(a), [(0.0, e + 0.05), (0.045, e + 0.03), (0.02, e)], blossom[i % len(blossom)], 5, cap=False)
     hold(1.0); L.S.post(x, z, r, y + 0.35)

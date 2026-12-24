@@ -41,7 +41,7 @@ def neonbus(T, u, v, y, l, a, b, r=0.035, lamp=AMBER):
     for p0, p1, s in ((0.085, 0.21, 0.035), (0.235, 0.39, 0), (0.41, 0.565, 0), (0.585, 0.74, 0), (0.76, 0.92, -0.025)): L.tube(T, [P(p0, 0.24), P(p1, 0.24), P(p1 + min(s, 0), 0.35), P(p0 + max(s, 0), 0.35), P(p0, 0.24)], b, r * 0.8)
     for c in (0.2, 0.79): L.tube(T, ring(c, 0.072), a, r); L.tube(T, ring(c, 0.03)[::2], b, r * 0.7)
     L.tube(T, [P(0.012 + 0.018 * math.cos(TAU * i / 8), 0.17 + 0.018 * math.sin(TAU * i / 8)) for i in range(9)], lamp, r * 0.8)
-neonbus(T, -0.4, 0.47, B0 + 0.62, 7.0, PINK, CYAN); L.halo(T, -0.4, 0.4, B0 + 2.0, 6.0, 2.6, 0xff7fb0, 0.1, 18); L.neon(T, -2.6, 0.4, B1 - 1.35, 'LATVIJA', 0.95, 0xffe2a8, 'slant', r=0.035, halo=0.1, solid=0x4a3a70)
+neonbus(T, -0.4, 0.47, B0 + 0.62, 7.0, PINK, CYAN); L.halo(T, -0.4, 0.4, B0 + 2.0, 6.0, 2.6, 0xff7fb0, 0.1, 18); L.neon(T, -2.6, 0.4, B1 - 1.35, 'UZ JŪRU', 0.95, 0xffe2a8, 'slant', r=0.035, halo=0.1, solid=0x4a3a70)
 for s in (-1, 1): L.pool(*A.w(s * 2.6, 2.2), 3.8, 0xff8fb4, 0.14, oval=1.4, deg=D)
 
 # ---- at its foot: a board that tells of the works in two languages, sheets by years

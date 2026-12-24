@@ -11,14 +11,14 @@ from jugend import *                                               # noqa: F401,
 from flatwork import gone, lancet, lighter
 import parts
 
-parts.hold(0.42)
+parts.hold(0.22)
 O_ = (577.0, -852.0); S = Site('alberta4', O_, 2.4); k, f = Kit(2.4, 3), Kit(2.4, 5); T = S.turn(k, O_, 0, f); _o = outer
 LV = (0x9d2235, 0x9d2235, 0xf6f3ee, 0x9d2235, 0x9d2235); TIN_ = 0x8f979b
 
 
 # ---------------------------------------------------------------- 11
 def h11():
-    C, D, R, WD, W = 0xb39c80, 0x9a866f, 0x9b958a, 0x75675a, 0xf2eee2; L = 30.44; m = 16.0
+    C, D, R, WD, W = 0xaf9d85, 0x958571, 0x9b958a, 0x75675a, 0xf2eee2; L = 30.44; m = 16.0
     G_ = [(12.0, 24.0), (12.55, 24.5), (13.1, 25.4), (m, 31.5), (18.95, 25.4), (19.6, 24.5), (20.3, 24.0)]
     F = front(S, T, (627.5, -844.6), (599.7, -857.0), [(0, 24.0), *G_, (L, 24.0)], C, seed=11); G = near(F); fr = W; F.zone(1.5, 5.0, R, 'rubble')
     for x in (2.55, 12.0, 20.35, 29.2):
@@ -72,7 +72,7 @@ from jugend import _norm                                           # noqa: E402
 
 
 # ---------------------------------------------------------------- 13
-C13, W13, P13, B13 = 0xf3e6c8, 0xfcf4df, 0xdcbba6, 0xb09d8c; FR = 0x4f6a70
+C13, W13, P13, B13 = 0xeedaa8, 0xfbf0d2, 0xd8ab8c, 0xb0967c; FR = 0x4f6a70
 
 
 def storey(F, x, balc=(), third=17.3):                              # one axis of windows, all five storeys
@@ -158,7 +158,7 @@ def h13():
 H11 = [(627.5, -844.6), (599.7, -857.0), (593, -842), (578.6, -805.1), (589, -800), (598, -803), (607.8, -799), (613, -812), (620, -826)]; H13 = [(600.5, -857.4), (570.8, -871.5), (565, -869.5), (547.8, -854.6), (556, -845), (567, -833), (576, -830), (590, -838)]
 A11, A13, S13 = ((627.5, -844.6), (599.7, -857.0)), ((599.9, -857.4), (570.8, -870.6)), ((566.0, -869.2), (548.5, -854.6))
 h11(); h13()
-print('body', body(S, T, H11, [A11], 0xc3b49c, TIN_, down=under([A11], 23.9, .8), near_=2.2), body(S, T, H13, [A13, S13, ((570.8, -870.6), (566.0, -869.2))], 0xe9dcc2, TIN_, down=under([A13, S13], 24.5, .45), near_=3.0))
+print('body', body(S, T, H11, [A11], 0xc3b49c, TIN_, down=under([A11], 23.9, .8), near_=2.2), body(S, T, H13, [A13, S13, ((570.8, -870.6), (566.0, -869.2))], 0xe8d5a8, TIN_, down=under([A13, S13], 24.5, .45), near_=3.0))
 if __name__ == '__main__':
     gone(S, M, H11); gone(S, M, H13); print('main', sum(len(q.p) - 2 for q in k.f), 'fine', sum(len(q.p) - 2 for q in f.f), 'triangles', flush=True)
     if 'draft' not in sys.argv: shaded(k, f, 14); lighter(k, f)

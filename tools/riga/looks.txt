@@ -251,6 +251,12 @@
 1072.6 165.3 classic 5 c48472 t=ded0bc s=c48472 f=k,o0,g1,t0
 1091.0 50.4 classic 4 b9ac8c f=k,o0,g0,t0
 1095.9 202.3 classic 5 c07a68 t=ded0bc s=c07a68 f=k,o0,g1,t0
+615.2 411.4 block 6 c9a583
+615.4 307.6 classic - 9db7c0 f=b
+618.2 333.5 classic 6 a9c6c8 f=a,o0,g0,t0
+635.1 403.4 modern 7 5a3a30
+657.9 392.2 plaster 4 cfc6ba r=a8604a
+670.8 407.2 classic 4 7fabb2 r=a8604a
 [2_2]
 512.2 554.9 classic 5 eba48c t=f0e8d8 g=efc46a f=a,o0,g0,t0
 549.2 539.8 modern 6 8f9296
@@ -283,6 +289,7 @@
 [3_-2]
 1724.5 -1438.4 classic 5 b8a78a f=p,o1,g0,t0
 [3_-1]
+1203.6 -1344.4 redbrick 4 a4553f
 1158.9 -808.1 timber 2 3f4642
 1170.7 -827.7 timber 2 5d3530 t=c9a04e
 1198.5 -816.7 classic 7 e0d0ac f=j,o2,g0,t0
@@ -629,6 +636,8 @@
 2332.4 -654.8 classic 5 cfc6b4 f=b,o0,g0,t0
 2355.8 -574.5 classic 6 d9dad8 f=a,o0,g0,t0
 2371.4 -589.8 classic 6 c08468 f=a,o1,g0,t0
+2120.5 -655.4 office 3 4a515c t=6b727c
+2150.8 -640.4 office 5 d8ccb8
 [4_1]
 1758.6 13.7 timber 3 8d95a0 t=dfe2e6
 1776.3 -148.3 classic 6 7f6f64 f=n,o2,g1,t0
@@ -668,3 +677,5 @@
 [4_2]
 1941.7 1023.3 classic 6 e2bb78 f=n,o0,g2,t0
 1966.8 897.7 block 5 a89f94
+[-3_-1]
+-2219.2 -1250.7 timber 2 b8564c t=b9b7ae

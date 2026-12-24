@@ -11,15 +11,16 @@ from jugend import *                                               # noqa: F401,
 from flatwork import gone, lighter
 import parts
 
-parts.hold(0.42)
+parts.hold(0.25)
 O_ = (762.0, -684.0); S = Site('elizabetes', O_, 3.9); k, f = Kit(3.9, 3), Kit(3.9, 5); T = S.turn(k, O_, 0, f); _o = outer
 FR = 0x4b5a62
 
 
 # ---------------------------------------------------------------- 10b
 def h10b():
-    C, W, G1, BL = 0xeeece4, 0xfaf7ee, 0xd3d3ce, 0x74aede; L = 30.36; c = 15.15; P = (1.6, 4.1, 6.7, 9.3, 11.95, 18.35, 20.95, 23.45, 26.0, 28.6); AX = (2.9, 5.45, 8.05, 10.65, 19.6, 22.15, 24.7, 27.3)
-    arc = [(c - 2.05 * math.cos(math.pi * i / 10), 25.35 + 1.2 * math.sin(math.pi * i / 10)) for i in range(11)]; top = [(0, 23.45), (11.95, 23.45), (11.95, 25.9), (13.05, 25.9), (13.05, 25.35), *arc, (17.25, 25.35), (17.25, 25.9), (18.35, 25.9), (18.35, 23.45), (L, 23.45)]
+    C, W, G1, BL = 0xeeece4, 0xfaf7ee, 0xd3d3ce, 0x7fb4e6; L = 30.36; c = 15.15; P = (1.6, 4.1, 6.7, 9.3, 11.95, 18.35, 20.95, 23.45, 26.0, 28.6); AX = (2.9, 5.45, 8.05, 10.65, 19.6, 22.15, 24.7, 27.3)
+    basket = lambda w, h, y, n=14: [(c - w * math.copysign(abs(math.cos(math.pi * i / n)) ** .62, math.cos(math.pi * i / n)), y + h * math.sin(math.pi * i / n) ** .8) for i in range(n + 1)]
+    arc = basket(2.12, 1.0, 25.25); top = [(0, 23.45), (12.3, 23.45), (12.3, 25.0), (13.03, 25.0), *arc, (17.27, 25.0), (18.0, 25.0), (18.0, 23.45), (L, 23.45)]
     F = front(S, T, (780.0, -656.3), (757.7, -676.9), top, C, seed=1); near_ = near(F)
     for x in AX:
         F.win(x, 1.1, 18.6, 20.45, (2, 3), frame=FR, sill=None, trans=.7, case=.1, cc=W); F.win(x, 1.1, 14.5, 16.85, (2, 3), frame=FR, sill=W, trans=.66); F.win(x, 1.05, 10.45, 12.95, (2, 3), frame=FR, sill=None, trans=.7)
@@ -42,19 +43,26 @@ def h10b():
     for q_, w in ((B.f[0], .6), (q, 1.05), (B.f[2], .6)): [q_.win(q_.L / 2, w, y0, y1, (2 if w > 1 else 1, 3), frame=FR, sill=None, trans=.68, curtain=False) for y0, y1 in ((15.1, 17.4), (10.7, 13.4))]; courses(q_, 10.4, 13.3, .3, G1, p=.07, joint=.1, dark=.8); face(q_, q_.L / 2, 14.1, .85, 'woman' if q_ is q else 'lion', W); [drop(q_, x, 17.6, 15.2, .28, W) for x in (.12, q_.L - .12)]; [ring(near(q_), x, 17.5, .22, .08, W, .06, 8) for x in (.14, q_.L - .14)]
     B.ring(9.85, .3, .1, W); B.ring(13.5, .25, .12, W); B.ring(17.7, .3, .2, W); B.ring(18.0, .35, .42, W); B.done(foot=0, top=0); round_(F, c, 0, [(.9, 8.9), (1.35, 9.2), (1.6, 9.45), (1.85, 9.85)], W, 0, 180, 6)
     slab(F, grown(path(c - 1.75, c + 1.75, 1.25, 'poly'), .45), 18.3, 18.5, W); railing(F, grown(path(c - 1.75, c + 1.75, 1.25, 'poly'), .3), 18.5, .8, W)
-    F.cut(c, 2.5, 18.45, 20.35, 'round', 1.0, .5, reveal=W); o_ = F.o[-1]; F.pane(o_, c - 1.25, c + 1.25, 18.45, 20.35, .5, 0x6f7f8d, 'glass'); [F.box('paint', x - .05, x + .05, -.5, -.42, 18.45, 20.3, W, '') for x in (c - .62, c + .62)]; F.box('paint', c - 1.2, c + 1.2, -.5, -.42, 19.6, 19.68, W, '')
-    ring(F, c, 19.3, 1.6, .4, W, .2, 14, a0=0, a1=math.pi); garland(F, c - 1.2, c + 1.2, 21.0, .25, W); [ring(near_, c, 19.3, r, .07, W, .28, 14, a0=.1, a1=math.pi - .1) for r in (1.3, 1.5)]
-    # the gable: blue field, rings, the peacock in his shell, the crowned head
-    plate(F, 'brick', Polygon([(13.4, 21.0), (13.4, 21.9), (13.75, 22.4), (13.75, 23.2), *[(c - 1.4 * math.cos(math.pi * i / 8), 23.2 + .45 * math.sin(math.pi * i / 8)) for i in range(1, 8)], (16.55, 23.2), (16.55, 22.4), (16.9, 21.9), (16.9, 21.0), (16.3, 20.5), (c, 21.35), (14.0, 20.5)]), 0, .03, BL)
-    for x, y, r in ((c, 22.85, .42), (14.3, 21.7, .3), (16.0, 21.7, .3)): ring(F, x, y, r, .1, W, .12, 10); [near_.box('plaster', x - a, x + a, 0, .1, y - b, y + b, W, '') for a, b in ((r * 1.3, .04), (.04, r * 1.3))]
-    ring(F, c, 23.55, 2.3, .3, W, .34, 16, a0=0, a1=math.pi, sy=.78); ring(F, c, 23.35, 1.75, .16, W, .3, 12, a0=.25, a1=math.pi - .25, sy=.36)
-    for i in range(9): a = math.pi * (i + .5) / 9; p0, p1 = (c + .35 * math.cos(a), 23.75 + .3 * math.sin(a)), (c + 1.95 * math.cos(a), 23.7 + 1.5 * math.sin(a)); curl(F, [p0, ((p0[0] + p1[0]) / 2 + .1 * math.cos(a + 1.5), (p0[1] + p1[1]) / 2), p1], W, .12, 2, .22); gem(near_, *p1, .2, .3, BL, .1, 'plaster', .2)
-    curl(F, [(c - .1, 23.75), (c - .3, 24.0), (c - .05, 24.25), (c + .05, 24.55), (c + .22, 24.6)], W, .3, 2, .26); curl(F, [(c - .35, 23.8), (c, 23.95), (c + .4, 23.75)], W, .26, 2, .3)
-    plate(F, 'brick', Polygon([(13.35, 25.0), (13.35, 25.4), *[(c - 1.8 * math.cos(math.pi * i / 10), 25.4 + .95 * math.sin(math.pi * i / 10)) for i in range(1, 10)], (16.95, 25.4), (16.95, 25.0), *[(c + 1.9 * math.cos(math.pi * i / 8), 24.75 + .75 * math.sin(math.pi * i / 8)) for i in range(1, 8)]]), 0, .03, BL)
-    for (a, ya), (b, yb) in zip(arc, arc[1:]): F.slope('plaster', a, ya, b, yb, .22, .3, W, -.5)
-    face(F, c, 25.55, 2.0, 'medusa', W, .12, main=True); finial(F, c, -.1, 27.0, .7, W, 'helmet')
-    for e, x in ((-1, 12.5), (1, 17.8)):                             # the giant faces look away to both sides
-        F.box('plaster', x - .55, x + .55, -.5, .5, 22.4, 25.9, W, ''); F.mould(x - .62, x + .62, 25.85, [(-.5, 0), (.6, .06), (.68, .2), (-.5, .28)], W); G_ = outer(F, .0); face(G_, x + e * .2, 22.0, 2.95, 'woman', W, .3, turn=-e * 40, main=True); [F.box('plaster', x - .62 - (.45 + .05 * i if e < 0 else 0), x + .62 + (.45 + .05 * i if e > 0 else 0), -.5, 1.42 + .05 * i, 24.35 + i * .33, 24.68 + i * .33 - (.0 if i % 2 else .02), W if i % 2 else dim(W, .86), '') for i in range(5)]; [curl(F, [(x + e * .55, 24.6), (x + e * .85, 24.0), (x + e * .7, 23.2), (x + e * .95, 22.6), (x + e * .75, 22.2)], W, .3, 2, .2)]
+    F.cut(c, 2.9, 18.45, 20.55, 'round', 1.1, .5, reveal=W); o_ = F.o[-1]; F.pane(o_, c - 1.45, c + 1.45, 18.45, 20.55, .5, 0x6f7f8d, 'glass'); [F.box('plaster', x - .15, x + .15, -.5, -.2, 18.45, 20.5, W, '') for x in (c - .62, c + .62)]; F.box('paint', c - 1.4, c + 1.4, -.5, -.42, 19.7, 19.78, FR, ''); [F.box('paint', c + x - .03, c + x + .03, -.5, -.42, 18.5, 20.4, FR, '') for x in (-1.05, 0, 1.05)]
+    ring(F, c, 19.45, 1.82, .37, W, .16, 16, a0=0, a1=math.pi); [near_.box('plaster', c + e * 1.63 - .18, c + e * 1.63 + .18, 0, .15, 18.55 + i * .3, 18.55 + i * .3 + .2, W, '') for e in (-1, 1) for i in range(4)]
+    for i in range(9): a = math.pi * (i + .5) / 9; near_.quad('plaster', [(c + r_ * math.cos(a + g), .175, 19.45 + r_ * math.sin(a + g)) for r_, g in ((1.42, -.07), (1.85, -.07), (1.85, .07), (1.42, .07))], dim(W, .78), F.dirs()[0])
+    # the gable: a blue field with three rings, a shell between two giant heads that look away, blue again under the flat arch, a mask with a crown of leaves on top
+    fan = arch(c - 2.12, c + 2.12, 23.2, .42, 10); plate(F, 'brick', Polygon([(13.35, 20.6), (13.35, 21.9), (13.6, 22.1), (13.6, 22.72), (13.05, 22.8), *[(x, y - .02) for x, y in fan], (17.25, 22.8), (16.7, 22.72), (16.7, 22.1), (16.95, 21.9), (16.95, 20.6), (c + 1.5, 20.6), (c, 21.3), (c - 1.5, 20.6)]).difference(disc(c, 19.45, 1.84, 20)), 0, .03, BL)
+    for (a, ya), (b, yb) in zip(fan, fan[1:]): F.slope('plaster', a, ya, b, yb, .42, .16, W, 0); F.slope('plaster', a, ya - .14, b, yb - .14, .22, .12, dim(W, .82), 0)
+    for x, y, r in ((c, 22.95, .46), (c - 1.02, 21.75, .3), (c + 1.02, 21.75, .3)): ring(F, x, y, r, .13, W, .13, 12, sy=.8 if x == c else 1); [near_.box('plaster', x - a, x + a, 0, .1, y - b, y + b, W, '') for a, b in ((r * 1.45, .05), (.05, r * (.7 if x == c else 1.3)))]
+    garland(F, c - .75, c, 21.45, .12, W, .05, 4); garland(F, c, c + .75, 21.45, .12, W, .05, 4); face(F, c, 21.1, .55, 'woman', W, .1)
+    n = 28; H = lambda r_, i: (c - 1.98 * r_ * math.cos(math.pi * i / n), .05 + .34 * r_ ** 2 - (.055 * r_ if i % 2 else 0), (23.62 + 1.42 * r_ * math.sin(math.pi * i / n) if 0 < i < n else 23.56) - .3 * (r_ * math.cos(math.pi * i / n)) ** 2)
+    for r0, r1 in ((.12, .55), (.55, 1.0)):
+        for i in range(n): m_ = math.pi * (i + .5) / n; F.quad('plaster', [H(r0, i), H(r0, i + 1), H(r1, i + 1), H(r1, i)], dim(W, .82 if i % 2 else .96), (F.n[0] + F.d[0] * (.5 if i % 2 else -.5) * math.sin(m_), F.n[1] + F.d[1] * (.5 if i % 2 else -.5) * math.sin(m_), -.35 * math.sin(m_)))
+    rim = [H(1.0, i) for i in range(0, n + 1, 2)]; [F.slope('plaster', a[0], a[2], b[0], b[2], .46, .15, W, 0) for a, b in zip(rim, rim[1:])]; [gem(near_, c - 1.8 * math.cos(math.pi * i / 14), 23.6 + 1.3 * math.sin(math.pi * i / 14) - .25 * math.cos(math.pi * i / 14) ** 2, .17, .17, W, .12, 'plaster', .34) for i in range(1, 14)]
+    for e in (-1, 1): curl(F, [(c + e * .04, 23.75), (c + e * .12, 24.2), (c + e * .5, 24.42), (c + e * .74, 24.2), (c + e * .6, 23.98), (c + e * .42, 24.1)], W, .16, 3, .2)     # the peacock's breast and feathers
+    curl(F, [(c, 23.7), (c - .05, 24.1), (c + .06, 24.4), (c - .06, 24.6)], W, .11, 2, .24)
+    plate(F, 'brick', Polygon([*basket(1.85, .84, 25.25)]).union(rect(c - 1.85, 24.3, c + 1.85, 25.26)).difference(Polygon([(x, y) for x, _, y in rim] + [(c, 23)]).buffer(.05)), 0, .03, BL)
+    for (a, ya), (b, yb) in zip(arc, arc[1:]): F.slope('plaster', a, ya, b, yb, .3, .26, W, -.5)
+    for e in (-1, 1): gem(F, c + e * .3, 26.75, .42, .75, W, .2, 'plaster', .2); gem(F, c + e * .5, 26.35, .4, .5, W, .16, 'plaster', .2); curl(F, [(c + e * .45, 25.45), (c + e * .75, 25.3), (c + e * .95, 25.5), (c + e * .8, 25.7)], W, .14, 2, .15)
+    gem(F, c, 27.0, .5, .85, W, .22, 'plaster', .22); face(F, c, 25.3, 1.35, 'woman', W, .16, main=True); fill(F, 'plaster', Polygon([(c - .7, 26.2), (c - .3, 27.0), (c, 27.4), (c + .3, 27.0), (c + .7, 26.2)]), .18, W, 0)
+    for e, x in ((-1, 12.42), (1, 17.88)):
+        F.box('plaster', x - .42, x + .42, -.5, .55, 22.4, 22.95, W, ''); colossus(F, x, .1, 22.95, 2.75, W, turn=e * 58)
     # the arch to the yard, the balcony
     F.cut(c, 3.0, 3.8, 8.05, 'round', 1.45, 1.0, reveal=G1); F.pane(F.o[-1], c - 1.5, c + 1.5, 3.8, 8.05, 1.0, 0x3b4349, 'wood'); gate(F, c, 2.9, 3.9, 7.0, .85, 0x2f3538); ring(F, c, 6.6, 1.95, .45, W, .2, 14, a0=0, a1=math.pi); face(F, c, 8.2, .9, 'horned', W, .2)
     balcony(F, 21.1, 26.4, 9.95, .85, W, brackets=(21.4, 23.45, 26.1), h=.8, bh=1.0)
@@ -88,7 +96,7 @@ def h10a():
 
 # ---------------------------------------------------------------- 33
 def h33():
-    C, W, FOOT = 0xe6d2b4, 0xfcf6e8, 0xc9b496; L = 38.86; c = 19.4; AX = (6.6, 9.3, 12.0, 15.8, 19.4, 23.1, 26.9, 29.6, 32.3); EN = (2.4, L - 2.45); ST = (13.75, 17.6, 21.25, 25.1)
+    C, W, FOOT = 0xe4c79e, 0xfcf2de, 0xc8ab84; L = 38.86; c = 19.4; AX = (6.6, 9.3, 12.0, 15.8, 19.4, 23.1, 26.9, 29.6, 32.3); EN = (2.4, L - 2.45); ST = (13.75, 17.6, 21.25, 25.1)
     F = front(S, T, (744.6, -717.0), (773.3, -690.8), 26.3, C, seed=3); G = near(F)
     for x in AX + EN:
         F.win(x, 1.1, 10.6, 13.0, (2, 3), frame=FR, sill=W, trans=.7, case=.12, cc=W); F.win(x, 1.25, 14.75, 17.1, (2, 3), 'round', .6, frame=FR, sill=None, case=.18, cc=W); face(F, x, 13.25, .85, 'lion' if x in EN else 'woman', W, .06); face(F, x, 17.15, .75, 'medusa', W, .08); F.win(x, 1.0, 24.4, 25.4, (2, 2), frame=FR, sill=None, curtain=False, case=.08, cc=W)
@@ -125,7 +133,7 @@ def h33():
 H10B = [(780.5, -656.0), (757.7, -677.3), (736, -650), (756, -630), (770, -645)]; H10A = [(757.7, -677.2), (748.4, -685.7), (738.5, -676), (748.5, -667)]; H33 = [(744.3, -717.0), (773.6, -690.5), (791.9, -711.4), (770, -735), (762, -733)]
 B10, A10, N33 = [((780.0, -656.3), (757.7, -676.9))], [((757.7, -676.9), (748.4, -685.4))], [((744.6, -717.0), (773.3, -690.8))]
 h10b(); h10a(); h33(); TIN_ = 0x8f979b
-print('body', body(S, T, H10B, B10, 0xe4e2da, TIN_, down=under(B10, 22.9, .5), near_=2.2), body(S, T, H10A, A10, 0xdfd9dc, TIN_, down=under(A10, 23.8, .5), near_=2.2), body(S, T, H33, N33, 0xdcc9ad, TIN_, down=under(N33, 25.6, .5), near_=2.2))
+print('body', body(S, T, H10B, B10, 0xe4e2da, TIN_, down=under(B10, 22.9, .5), near_=2.2), body(S, T, H10A, A10, 0xdfd9dc, TIN_, down=under(A10, 23.8, .5), near_=2.2), body(S, T, H33, N33, 0xdcc09a, TIN_, down=under(N33, 25.6, .5), near_=2.2))
 if __name__ == '__main__':
     gone(S, M, H10B); gone(S, M, H10A); gone(S, M, H33); print('main', sum(len(q.p) - 2 for q in k.f), 'fine', sum(len(q.p) - 2 for q in f.f), 'triangles', flush=True)
     if 'draft' not in sys.argv: shaded(k, f, 14); lighter(k, f)

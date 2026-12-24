@@ -14,6 +14,7 @@ import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { askShape, waitedOut } from '../shapework.js';
 import { PAVE, paveSquares } from './pavefile.js';
+import { RIGA } from '../../city.js';
 import { CAP, CELL, FACE, FALL, G, G0, LAYERS, S, TILE, readTile, tileSteps } from './pavetile.js';
 
 const NEAR = 230, NEAR_PHONE = 110;                                         // m from the car to a tile
@@ -42,7 +43,8 @@ function material(phone) {
         // (a kerb a hand nearer to the eye than it is: the ground under it and under the pavement is cut at other points)
         .replace('#include <project_vertex>', '#include <project_vertex>\nif (aLayer > 5.5) gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 / max(1.0, length(mvPosition.xyz))), 1.0);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uTiles;\nvarying vec3 vSt;')
-        .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`);
+        .replace('#include <map_fragment>', `diffuseColor.rgb *= texture(uTiles, vec3(vSt.xy, floor(vSt.z + 0.5))).rgb * ${(1 / MEAN).toFixed(3)};`)
+        .replace('#include <color_fragment>', `#include <color_fragment>${RIGA ? '\ndiffuseColor.rgb *= vec3(1.0, 0.985, 0.97) / (0.95 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));' : ''}`);      // (Riga's light slabs under its light sky read as snow; the dark setts keep theirs)
     };
     mat.customProgramCacheKey = () => 'pavements';
     made.tex = tex; made.mat = mat; made.ready = true;

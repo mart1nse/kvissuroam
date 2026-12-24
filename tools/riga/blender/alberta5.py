@@ -11,14 +11,14 @@ from jugend import *                                               # noqa: F401,
 from flatwork import gone, lighter
 import parts
 
-parts.hold(0.42)
+parts.hold(0.3)
 O_ = (546.0, -842.0); S = Site('alberta5', O_, 2.4); k, f = Kit(2.4, 3), Kit(2.4, 5); T = S.turn(k, O_, 0, f); _o = outer
 LV = (0x9d2235, 0x9d2235, 0xf6f3ee, 0x9d2235, 0x9d2235)
 
 
 # ---------------------------------------------------------------- Strelnieku 4a
 def h4a():
-    C, W, BL, FOOT = 0xf5f3ea, 0xfffdf5, 0x74b4e2, 0x8ea8c2; L = 25.1; c = 12.3; E = 23.7; fr = 0x4f6472
+    C, W, BL, FOOT = 0xf5f3ea, 0xfffdf5, 0x62a4da, 0x8ea8c2; L = 25.1; c = 12.3; E = 23.7; fr = 0x4f6472
     F = front(S, T, (548.5, -853.9), (529.9, -837.0), E, C, seed=21); G = near(F); RI = (5.5, 19.05)
     # the two risalits, each a front of its own standing before the wall
     for m in RI:
@@ -57,8 +57,9 @@ def h4a():
     for x in (9.2, 10.8, 13.8, 15.4): urn(F, x, -.25, E + .05, 1.0, W)
     fill(F, 'plaster', Polygon([(10.9, E), (11.3, 24.6), *arch(11.3, 13.3, 24.8, .6, 6), (13.3, 24.6), (13.7, E)]), 0, W); fill(F, 'plaster', Polygon([(10.9, E), (11.3, 24.6), *arch(11.3, 13.3, 24.8, .6, 6), (13.3, 24.6), (13.7, E)]), -.4, W, 0, (-F.n[0], -F.n[1], 0)); face(F, c, 23.8, 1.2, 'medusa', W, .04, main=True)
     F.plinth(.95, FOOT, .1); F.pipe(24.95, 2.4, 21.0, 0xb8bfc2); F.done(); backing(F, 23.0, .35)
-    # the poles before it
-    for s_, cols in ((7.0, LV), (9.6, (0x2f5aa8, 0xf2c230, 0x2f5aa8)), (12.2, (0x2c4ea0,))): p = F.P(s_, 9.0, 0); flagpole(S, T, p[0] + O_[0], p[1] + O_[1], 11.5, cols, deg=20)
+    # the poles before it, where the map has them (the city's own bare ones are left out there)
+    S.plan['lamps'] = [[round(float(v), 2) for s_, o in ((3.4, 5.0), (10.4, 5.0), (10.4, 7.8), (3.4, 7.8)) for v in (F.P(s_, o, 0)[0] + O_[0], F.P(s_, o, 0)[1] + O_[1])]]
+    for s_, cols in ((4.9, LV), (6.9, (0x2f5aa8, 0xf2c230, 0x2f5aa8)), (8.87, (0x2c4ea0,))): p = F.P(s_, 6.35, 0); flagpole(S, T, p[0] + O_[0], p[1] + O_[1], 11.5, cols, deg=20)
 
 
 H4 = [(548.5, -854.5), (529.0, -837.0), (536, -829), (545, -819), (556, -814), (572, -828), (566, -836), (556, -846)]; A4 = ((548.5, -853.9), (529.9, -837.0))

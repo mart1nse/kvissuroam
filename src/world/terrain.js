@@ -920,7 +920,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           // lying in one took its dark blue as its tone: "what are the blue parts in the street ... is it grass but due to
           // some shadow it has been represented as dark blue?", Martin, 22 Dec 2026. The game's own sun casts the shade, so
           // the photo's is taken out of the tone: never darker than lit tarmac's middle, never colder than a touch.)
-          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03 - 0.05 * own), cs = max(shade, 0.92 - 0.47 * own - 0.2 * even); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, ' + (RIGA ? '0.74 - 0.29 * own - 0.12 * even' : '0.92 - 0.47 * own - 0.2 * even') + ');\n          warm = max(warm, -0.03 - 0.05 * own);'}
+          ${TOOME_PREVIEW ? '{ float cw = max(warm, -0.03 - 0.05 * own), cs = max(shade, 0.92 - 0.47 * own - 0.2 * even); shade = mix(shade, cs, gCalm); warm = mix(warm, cw, gCalm); }      // (not on the lap)' : 'shade = max(shade, ' + (RIGA ? '0.66 - 0.24 * own - 0.1 * even' : '0.92 - 0.47 * own - 0.2 * even') + ');\n          warm = max(warm, -0.03 - 0.05 * own);'}
           #endif
           vec3 tint = vec3(1.0 + warm, 1.0, 1.0 - warm);
           // (a tone with blue a little above zero marks newer, smoother tarmac laid by hand: finer grain,

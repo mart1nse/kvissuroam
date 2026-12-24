@@ -13,7 +13,7 @@ g = lambda *p: [G(*q) for q in p]
 # ---- the drift pen: barriers, open on its river side, the marks in it, tyres where a bend is cut, two cars at rest door to door
 U0, U1, V0, V1 = -22.0, 38.0, 3.0, 38.5
 pen(L, g((U1, 15), (U1, V0 + 3), (U1 - 3, V0), (U0 + 3, V0), (U0, V0 + 3), (U0, V1 - 3), (U0 + 3, V1), (U1 - 3, V1), (U1, V1 - 3), (U1, 26)))
-L.S.clear(G(U0 - 2, V0 - 2), G(U1 + 2, V0 - 2), G(U1 + 2, V1 + 2), G(U0 - 2, V1 + 2)); L.S.clear(G(-20, -19.6), G(34, -19.6), G(34, -13.4), G(-20, -13.4))          # (and four in the middle of the show cars' aisle)
+fell(L, G, (U0 - 2, V0 - 2, U1 + 2, V1 + 2), (-20, -19.6, 57, -13.4))          # (the pen's, and those in the middle of the show cars' aisle)
 for u, v, r, n, s in ((-9, 20, 7.2, 1.7, 0.2), (-7.5, 21.5, 5.2, 2.2, 2.0), (22, 20.5, 7.6, 1.8, 3.1), (23.5, 19, 5.0, 2.3, 1.0), (7, 28, 4.2, 1.6, 4.0), (6, 12, 4.4, 1.4, 5.2)): L.donut(*G(u, v), r, n, s, dark=0.4 + 0.1 * noise(u, v))
 for c, k in ((0, 0.42), (1.1, 0.5), (-1.3, 0.56)):                    # (the eight they drive: round one heap of tyres, over the middle, round the other)
     for e in (0.0, 1.45): L.skid([G(7.2 + (17.5 + c + e * math.cos(t)) * math.sin(t), 20.5 + (11.2 + c * 0.7 + e) * math.sin(t) * math.cos(t) * 1.25) for t in (TAU * i / 72 for i in range(73))], w=0.24, dark=k)
@@ -40,7 +40,7 @@ CARS = tuple(c if ' ' in c else f'{c} bmwred' for c in CARS)
 L.row(G(-22, -11), G(38, -11), 4.9, D + 180, CARS, 1.2)
 for i in range(13): L.flags(*G(-22 + i * 4.9, -7.4), 5.4, ((PINK, WHITE, VIOLET), (CYAN, WHITE, 0x5b86d0), (AMBER, WHITE, PINK))[i % 3], math.radians(D) + 0.25, 0.62, 2.6)
 L.lights([(*G(-22 + i * 19.6, -7.4), 4.6) for i in range(4)], sag=0.8, posts=False, step=1.5, glow=0)
-for u, n, c in ((-28.5, 'VEIDO PATS', 0x9fd6cf), (41.6, 'JAUNUMI', 0xf5c98a)):          # (a dealer's tent at each end: 'make it yourself', 'what is new')
+for u, n, c in ((-28.5, 'DARI PATS', 0x9fd6cf), (41.6, 'JAUNUMI', 0xf5c98a)):          # (a dealer's tent at each end: 'do it yourself', 'what is new')
     x, z = G(u, -10); L.gazebo(x, z, D + 180, 3.0, c, dim(c, 0.85)); T = L.T(x, z, D + 180); y = L.gy(T); L.word(T.small(), 0, 1.53, y + 2.2, n, 0.16, 0x3b3550); t, q = table(L, *G(u, -10.7), D + 180, 1.8, 0.6, WHITE); [toycar(L, *G(u + e, -10.7), D + 100, k, q, 0.5) for e, k in ((-0.5, PINK), (0.1, 0x5b86d0), (0.6, AMBER))]
 
 # ---- the way in from Krasta iela: the arch over the aisle, a sign by it
@@ -53,7 +53,7 @@ for j, (v, d) in enumerate(((-23.6, 90), (-26.9, 90))):
     for i in range(13): e = R.uniform(-0.12, 0.12); bike(L, *G(-30 + i * 1.75 + j * 0.5 + e, v), D + d + R.uniform(-5, 5), C[(i * 4 + j * 5) % 9], K[(i * 3 + j * 2) % 7], lite=True); L.S.post(*G(-30 + i * 1.75 + j * 0.5 + e, v), 0.55, M.ground(*G(-30, v)) + 1.1)
 for x, z, c in ((-1.6, -24.2, 0x6f2f7f), (1.8, -25.6, 0xc05a2a)): L.reel(*G(x, z - 1.9), 0.4, 0.5); L.bike(*G(x, z), D + 62, c, long=0.35); L.S.post(*G(x, z), 0.6, M.ground(*G(x, z)) + 1.1)
 L.bunting([G(-32, -21.4), G(-20, -21.4), G(-8, -21.4), G(4, -21.4)], 3.4); L.banner(G(-24, -29.4), G(-14, -29.4), 2.0, 'SĀKAM RIPOT', 0.6, 0xfdf3ea, 0x8a3f86)
-L.aframe(*G(4.6, -22.4), D, [('KAFIJA', 0.17, 0xffd9a0), ('PAR BRĪVU', 0.12, WHITE)])
+L.aframe(*G(4.6, -22.4), D, [('KAFIJA', 0.15, 0xffd9a0), ('BEZ MAKSAS', 0.1, WHITE)])
 
 # ---- something to eat at the mall's end
 L.trailer(*G(-35.5, -14.5), D - 62, 'BURGERI', 0xf3b6a4, 0xfdf3ea, PINK); [L.picnic(*G(u, v), D + d) for u, v, d in ((-30.5, -18.2, 20), (-33.8, -21.6, 75))]; L.parasol(*G(-29.4, -21.5), 0xe58f9e); L.rubbish(*G(-37.6, -18.4))

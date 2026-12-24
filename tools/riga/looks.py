@@ -62,6 +62,8 @@ def kind(q, e, A, flat, r, seen=None):
     u, y, m, panel = q['use'], q['year'], q['mat'], q.get('panel')
     if q.get('glass'):
         return 'office' if e > 5 else 'hall'
+    if q.get('open') and A >= 40:                       # (a roof on posts: painted steel; a garden's little one is boards)
+        return 'hall'
     if u in OUTSIDE:
         return 'hall' if A > 260 or e > 6 else 'shed'
     if u in DETACHED or u == 112 and A < 260 and (not y or y > 1945):
@@ -102,7 +104,7 @@ def kind(q, e, A, flat, r, seen=None):
         return 'redbrick' if m == BRICK and bare(q, seen, r) else 'classic' if y or m == BRICK else 'plaster'
     if y < 1958:
         return 'redbrick' if m == BRICK and bare(q, seen, r) else 'block' if e > 6 else 'plaster'
-    if u == 319 and e < 8.5 and A > 500:
+    if u == 319 and A > 500 and (e < 8.5 or y > 1992 and A > 900 and e < 13.5):         # (a supermarket or a shopping centre: clad halls, not offices of two floors)
         return 'hall' if y > 1992 else 'modern'
     if m in (GLASS, METAL):
         return 'office' if e > 6 else 'hall' if A > 300 else 'modern'
@@ -182,8 +184,12 @@ def main():
             q['roof'] = w
         if 'zelzsbetona paneļi' in (h.get('wall') or ''):
             q['panel'] = 1
+        if q['mat'] == WOOD and q['n'] > 2 and q['year'] > 1940 and 'beton' in (h.get('wall') or ''):
+            q['mat'] = CONCRETE                         # (three floors and more since the war of concrete, its register row naming boards too: no timber house)
         if h.get('glass'):
             q['glass'] = 1
+        if h.get('open'):
+            q['open'] = 1
         rows.append(q)
     json.dump(rows, open(os.path.join(out, 'etak.json'), 'w'))
     # (OpenStreetMap's shops, cafés and banks: the ground floor of the front they are in has shop windows)

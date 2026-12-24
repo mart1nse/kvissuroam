@@ -17,7 +17,7 @@ AX = 6.0                                                           # (the aisle'
 # ---- two rows over the aisle: what stands there, the light under it, nose to the aisle (or its tail, a wall of loudspeakers in its boot)
 NEON = (PINK, CYAN, VIOLET, LIME, 0x6f9bff, AMBER)
 ROWS = ((-1, ('evo6 ~b9bcc0', 'e30 #1a1b1e*', 'r32 ~54585f', 'lada #a8201a', 'impreza blue', 'w201 black*', 'ae86 white', 'audi200 silver', 'm3 ~8a1420', 'saab900 #0b0c0e*', 'gt3rs shark')),
-        (1, ('delta #b80f14', 'accord silver*', 'e30 #e9e9e4', '', '', 'hiace #2f5f95*', 'mustang #0c0c0e', 'volvo240 ~8f979c', 'e30 ~2e3b57*', 'f31 black', 'cgt silver')))
+        (1, ('delta #b80f14', 'w201 ~b9bcc0*', 'e30 #e9e9e4', '', '', 'hiace #2f5f95*', 'mustang #0c0c0e', 'volvo240 ~8f979c', 'e30 ~2e3b57*', 'f31 black', 'cgt silver')))
 for s, cars in ROWS:
     for i, c in enumerate(cars):
         if not c: continue
@@ -36,7 +36,7 @@ for s in (-1, 1):
     stripe(L, G(-21.95, AX + s * 10.1), G(20.95, AX + s * 10.1), step=6)
 for u, s in ((-25.5, 1), (25.0, -1)):
     a = [(0, -0.13), (1.7, -0.13), (1.7, -0.45), (3.0, 0), (1.7, 0.45), (1.7, 0.13), (0, 0.13)]; q = [G(u + s * x, AX + s * 1.6 + y) for x, y in a]; L.f.face('line', [(x - L.o[0], z - L.o[1], M.ground(x, z) + 0.022) for x, z in q], 0xeceaf2, (0, 0, 1))
-for u, s in ((-7.1, -1), (13.7, -1), (4.6, 1)): L.flood(*G(u, AX + s * 10.1), D + (180 if s < 0 else 0), 9.0, 2, 0xfff0d2, 8.0, 0.08)
+for u, s in ((-7.1, -1), (13.7, -1), (4.6, 1)): L.flood(*G(u, AX + s * 10.1), D + (180 if s < 0 else 0), 9.0, 2, 0xfff0d2, 8.0, 0.032)
 for u, c, n in ((-13.0, 'volga #111214', VIOLET), (-2.6, 'raf977 #3f6f9e', AMBER), (10.4, 'kupla #7fa6c2', PINK)): L.car(*G(u, AX - 12.7), D + R.uniform(-2, 2), c, neon=n)
 T = L.T(*G(17.0, AX + 12.6), D); y = L.gy(T); K = T.small(); hold(0.5)
 for u in (-1.6, 1.6): [T.bar('metal', (u, v, y - 0.1), (u, v, y + 2.2), 0.06, 0.06, 0x6f7f8c) for v in (-2.3, 2.3)]; K.bar('metal', (u, -2.3, y + 0.8), (u, 2.3, y + 0.8), 0.04, 0.04, 0x8c98a4)

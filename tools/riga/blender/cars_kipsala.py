@@ -66,7 +66,7 @@ for q, c in ((-10.6, 'delta #c8d8d4'), (-5.6, 'escort2 #e8c23c')): p = L.xz(t, q
 L.aframe(*A.w(8.2, 6.4), 80, [('NEAIZTIKT', 0.12, 0xffc4d4), ('LŪDZU', 0.12, WHITE)])
 
 # ---- the tuned ones side by side over the way, their noses to it, light under some
-TUNED = ('m3 #e9e4d8', 'e30 #c8453e', 'evo6 ~5a6a8c', '', 'impreza ~8d2436', 'ae86 white', 'accord #e0a83c', '', 'w201 ~2f6f6a', 'audi200 #f0ede4')
+TUNED = ('m3 #e9e4d8', 'e30 #c8453e', 'evo6 ~5a6a8c', '', 'impreza ~8d2436', 'ae86 white', 'volvo240 #e0a83c', '', 'w201 ~2f6f6a', 'audi200 #f0ede4')
 for i, c in enumerate(TUNED):
     if c: A.car(-21.4 + R.uniform(-0.2, 0.2), 6.6 + i * 3.1, -90 + R.uniform(-2, 2), c, neon=(PINK, None, CYAN, None, VIOLET, None, AMBER, None, CYAN, None)[i])
 for v, d, c in ((16.0, -80, 0x5f9ea8), (16.9, -100, 0xe58f9e), (28.4, -90, 0x8f7fc0), (29.3, -95, 0xe0b45a)): A.do('chair', -21.0, v, d, c)

@@ -11,7 +11,7 @@ L = Life('cars_arena', (1425.0, -1922.0), 'riga'); R = L.r; A = At(L, 1421.2, -1
 # ---- the aisle: a row on each side, the noses to the middle
 bay = lambda i: -(1.25 + 2.5 * i)
 WEST = {1: 'r32 ~3a3e44', 2: 'r32 white', 3: 'r32 #5b3a86', 6: 'evo6 #c80d14', 7: 'evo6 #e8c22e', 10: 'ae86 white', 11: 'ae86 #c8453e', 14: 'datsun100a #d98a2b', 15: 'datsun100a #7fb3a6'}
-EAST = {1: 'impreza blue', 2: 'impreza #f2f2ee', 3: 'impreza ~8d2436', 6: 'accord ~2f5d8a', 7: 'accord #f0ede4', 10: 'mazda6 ~a3262b', 11: 'mazda6 silver', 14: 'r32 ~27456e', 15: 'hiace #e9dfc8'}
+EAST = {1: 'impreza blue', 2: 'impreza #f2f2ee', 3: 'impreza ~8d2436', 6: 'evo6 ~2f5d8a', 7: 'ae86 #f0ede4', 10: 'datsun100a ~a3262b', 11: 'ae86 silver', 14: 'r32 ~27456e', 15: 'hiace #e9dfc8'}
 GLOWS = {('w', 2): VIOLET, ('w', 6): PINK, ('w', 10): CYAN, ('e', 1): CYAN, ('e', 7): PINK, ('e', 11): AMBER}
 for k, S, e, d in (('w', WEST, -5.9, -90), ('e', EAST, 5.9, 90)):
     for i, c in S.items(): A.car(e + R.uniform(-0.15, 0.15), bay(i), d + R.uniform(-1.6, 1.6), c, neon=GLOWS.get((k, i)))

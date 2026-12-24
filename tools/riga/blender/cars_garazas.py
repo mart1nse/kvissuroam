@@ -107,13 +107,13 @@ rug(L, *G(-3.0, 3.95), D, 3.4, 2.3); T, y = sofa(L, *G(-3.0, 5.2), D + 180, 0x7a
 T = L.T(*G(-0.9, 5.3), D); F = T.small(); hold(0.3); F.lathe('metal', 0, 0, [(0.16, Y), (0.02, Y + 0.05), (0.015, Y + 1.5)], 0xc9a24a, 8); F.lathe('lamp', 0, 0, [(0.25, Y + 1.46), (0.14, Y + 1.78)], 0xffc98a, 10, cap=False); hold(1.0); L.pool(*G(-0.9, 4.9), 2.6, WARM, 0.32)
 novuss(L, *G(3.4, 3.9), D + 14); [L.chair(*G(u, v), D + d, c) for u, v, d, c in ((4.9, 4.7, 130, 0xd9a24a), (2.1, 5.0, 210, 0x5f9ea8))]
 L.grill(*G(12.6, 4.7)); L.picnic(*G(10.0, 4.1), D + 4); L.cooler(*G(8.0, 5.2), D + 184, 0xd9584f); L.chair(*G(13.9, 4.3), D + 140, 0xe58f9e); L.pallets(*G(15.6, 5.1), D, 4)
-L.car(*G(-21.0, 4.55), D - 90, 'saab96 #c9b28a'); L.car(*G(-14.2, 4.6), D - 91.5, 'w123 #d9d3bf'); L.car(*G(27.2, 4.4), D + 90, 'raf977 #5d8a78')
+L.car(*G(-21.0, 4.55), D - 90, 'saab96 #c9b28a'); L.car(*G(-14.2, 4.6), D - 91.5, 'w123 #d9d3bf'); L.car(*G(18.9, 4.4), D + 90, 'raf977 #5d8a78')
 F = L.T(*G(6.3, 5.55), D).small(); hold(0.4); [F.lathe('paint', e, 0, [(0.07, Y), (0.1, Y + 0.05), (0.085, Y + 0.05), (0.06, Y + 0.02)], c, 9) for e, c in ((0, 0x5b86d0), (0.3, 0xe58f9e), (0.62, WHITE))]; hold(1.0); cat(L, *G(6.3, 5.15), D + 80, 0x3a3a42); cat(L, *G(7.1, 5.3), D + 150, 0xcfc8bc)          # (their bowls)
 
 # ---- its south-east side, in the sun: cars before shut gates, a motorcycle, planted tyres
 L.car(*G(-16.2, -4.55), D + 91, 'e30 ~2e3b57'); L.car(*G(4.9, -4.6), D + 89, 'volvo240 #7d8f5f'); L.car(*G(15.4, -4.55), D - 90, 'lada #c8453e')
 L.bike(*G(9.6, -4.2), D + 24, 0xd9a24a); L.jack(*G(-9.0, -4.2), D + 40); L.tyres(*G(-7.6, -5.3), 4); L.tyres(*G(-6.9, -5.2), 3); L.drums(*G(-25.0, -5.4), D, 3); L.moped(*G(25.0, -5.0), D + 8, 0x5fa8a0); L.engine(*G(1.0, -4.9), D + 30); L.rubbish(*G(28.6, -5.2))
-for u, v, c in ((-28.9, 5.2, WHITE), (29.4, 5.3, 0xf0b8c8), (-12.0, -5.4, 0xf2c53d), (11.6, -5.4, WHITE), (21.6, 5.4, 0x9fd0d4), (7.4, -5.4, 0xf0b8c8)): planter(L, *G(u, v), c)
+for u, v, c in ((-28.9, 5.2, WHITE), (29.4, 5.3, 0xf0b8c8), (-12.0, -5.4, 0xf2c53d), (11.6, -5.4, WHITE), (22.15, 5.5, 0x9fd0d4), (7.4, -5.4, 0xf0b8c8)): planter(L, *G(u, v), c)
 cat(L, *G(-17.2, -6.0), D + 90, 0xd98a4a, Y + H + 0.17); cat(L, *G(18.0, 6.05), D - 80, 0x55555e, Y + H + 0.17)          # (two on the roofs' edges)
 
 # ---- bulbs from roof to roof

@@ -1053,6 +1053,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
                 l['wall'] = air['wall'] if W.frame.CITY == 'tartu' else F.out_of_shade(air['wall']) or l['wall']
             if n_ or wide:                         # (another's storeys are not its own)
                 l['n'] = n_
+        if RIGA and kind == 'hall' and (h.get('q') or {}).get('open') and not l.get('hand'):      # (a roof on posts is nobody's plastered wall: pale steel, its posts and its underside; a station's canopy goes round it, src/world/fuel.js)
+            l = dict(l, wall=[226, 228, 230], hand=1)
         # (the strongest paint a little calmer: the town is in pastel)
         lum = sum(l['wall']) / 3
         ch = max(l['wall']) - min(l['wall'])

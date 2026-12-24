@@ -105,33 +105,71 @@ class Under:
         if hasattr(self, '_tails'):
             return self._tails
         R = [r for r in json.load(open(os.path.join(C.OUT, 'vectors.json')))['roads'] if len(r['pts']) > 1]
-        up = shapely.STRtree([shapely.Point(r['pts'][k][:2]) for r in R if r.get('e') for k in (0, -1)])
+        up = [r['pts'][k][:2] for r in R if r.get('e') for k in (0, -1)]
         self.lines, self._tails, self.of = [], [], []
-
-        def take(l, r, way):
-            self.lines.append((l, r['w']))
-            self.of.append((r['pts'], way))
-            self._tails.append(shapely.intersection(l.buffer(r['w'] / 2 + 3.5, cap_style='flat'), shapely.union_all([d.g for d in self.at(l) if not d.wall])))
-        for r in R:
+        L, own = [shapely.LineString([p[:2] for p in r['pts']]) for r in R], {}
+        for k, r in enumerate(R):
             if r.get('end'):
-                take(shapely.LineString([p[:2] for p in r['pts']]), r, 0)
-            if r.get('e'):
-                continue
-            g = shapely.LineString([p[:2] for p in r['pts']])
-            for way in (1, -1):
-                a = r['pts'][0 if way > 0 else -1]
-                if not len(up.query(shapely.Point(a[:2]), predicate='dwithin', distance=1.2)):
+                own[k] = L[k]
+                self.lines.append((L[k], r['w']))
+                self.of.append((r['pts'], 0))
+        ends, done, i = shapely.STRtree([shapely.Point(r['pts'][k][:2]) for r in R for k in (0, -1)]), set(), 0
+        while i < len(up):                                    # (a short piece that lies on the bridge whole hands on to the next)
+            for j in ends.query(shapely.Point(up[i]), predicate='dwithin', distance=1.2):
+                k, way = j // 2, 1 if j % 2 == 0 else -1
+                if R[k].get('e') or (k, way) in done:
                     continue
-                s = 0.0
-                while s < min(g.length, 40):
+                done.add((k, way))
+                g, s, last = L[k], 0.0, 0.0
+                while s < min(g.length + 0.5, 40):
                     q = g.interpolate(s if way > 0 else g.length - s)
                     o = self.over(q.x, q.y)
-                    if not o or o[0] - o[1] < 1.2:
+                    if o and o[0] - o[1] >= 1.2:
+                        last = min(s, g.length)
+                    elif s - last > 2.5:                       # (a small hole where two decks meet is not the bridge's end)
                         break
                     s += 0.5
-                if s >= 1:
-                    take(shapely.ops.substring(g, 0, s) if way > 0 else shapely.ops.substring(g, g.length - s, g.length), r, way)
+                if last >= 1:
+                    l = shapely.ops.substring(g, 0, last) if way > 0 else shapely.ops.substring(g, g.length - last, g.length)
+                    own[k] = l if k not in own else shapely.union_all([own[k], l])
+                    self.lines.append((l, R[k]['w']))
+                    self.of.append((R[k]['pts'], way))
+                    if last > g.length - 0.6:
+                        up.append(R[k]['pts'][-1 if way > 0 else 0][:2])
+            i += 1
+        # (a street that goes through below keeps its tarmac)
+        self.below = low = [shapely.difference(L[k], own[k].buffer(0.1)) if k in own else L[k] for k in range(len(R))]
+        self.R, self.btree = R, shapely.STRtree(low)
+        tree = self.btree
+        for l, w in self.lines:
+            g, off = shapely.intersection(l.buffer(w / 2 + 3.5, cap_style='flat'), shapely.union_all([d.g for d in self.at(l) if not d.wall])), []
+            for k in tree.query(g, predicate='intersects'):
+                if R[k].get('e'):
+                    continue
+                part = shapely.intersection(low[k], g)
+                q = part.interpolate(0.5, normalized=True) if part.geom_type == 'LineString' and part.length > 0.5 else part.representative_point() if part.length > 0.5 else None
+                o = q and self.over(q.x, q.y)
+                if o and o[0] - o[1] > 2.2:
+                    off.append(shapely.intersection(L[k], g.buffer(8)).buffer(R[k]['w'] / 2 + 1.5, cap_style='flat'))
+            self._tails.append(shapely.difference(g, shapely.union_all(off)) if off else g)
         return self._tails
+
+    def bare(self, least=1.5, side=4.5):
+        """Where a carriageway in street.pkl is the bridge's own: street.py follows the tarmac in the air photo, and the photo has the bridge there. Under the spans, more
+        than `side` m from any street below. For its carriageways ('drive') alone: a car park under a bridge is OpenStreetMap's."""
+        if not hasattr(self, '_bare'):
+            self.tails()
+            q = []
+            for d in self.decks:
+                if d.wall:
+                    continue
+                ok = d.H - np.max([self.G.at(p) for p in (d.P, d.L, d.R)], axis=0) >= least
+                q += [shapely.make_valid(shapely.Polygon([d.L[k], d.L[k + 1], d.R[k + 1], d.R[k]])) for k in range(len(d.P) - 1) if ok[k] and ok[k + 1]]
+            self._bare = []
+            for g in shapely.get_parts(shapely.union_all(q).buffer(0.05)):
+                k = [i for i in self.btree.query(g, predicate='dwithin', distance=20) if not self.R[i].get('e') and not self.R[i].get('end')]
+                self._bare += [p for p in shapely.get_parts(shapely.difference(g, shapely.union_all([self.below[i].buffer(self.R[i]['w'] / 2 + side) for i in k]))) if p.area > 4]
+        return self._bare
 
     def low(self, least=2.2):
         """Where no street goes on below: the dams whole, and of the spans the pieces less than `least` m over the ground. As decks: pts, hw."""

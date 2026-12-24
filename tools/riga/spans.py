@@ -107,7 +107,7 @@ def straight(p, t):
 def shared(out):
     """Two streets side by side at one height: the line half way between them is where the one's bridge ends and the other's begins."""
     use = [o for o in out if o is not None and not o['foot']]
-    P = np.concatenate([o['pts'] for o in use])
+    P, N = np.concatenate([o['pts'] for o in use]), np.concatenate([o['n'] for o in use])
     who = np.concatenate([np.full(len(o['pts']), k) for k, o in enumerate(use)])
     from scipy.spatial import cKDTree
     T = cKDTree(P[:, :2])
@@ -115,7 +115,7 @@ def shared(out):
         n, met = o['n'], {'l': [], 'r': []}
         for i, p in enumerate(o['pts']):
             j = np.array(T.query_ball_point(p[:2], 2 * FAR))
-            j = j[(who[j] != k)]
+            j = j[(who[j] != k) & (np.abs(N[j] @ n[i]) > 0.8)]      # (not a way that comes out onto the bridge from the side: Eksporta iela)
             if not len(j):
                 continue
             q = P[j]

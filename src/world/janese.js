@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { buildCarModel, buildCarInWorker } from '../cars/models/index.js';
 import { warm } from '../warm.js';
+import { flying } from '../flying.js';
 import { buildRack, buildLifter } from './squatter.js';
 import { buildLiftBoard } from './liftboard.js';
 import { liftClock, liftsAt } from './regulars.js';
@@ -187,7 +188,8 @@ export function createJanese(scene, world, opts = {}) {
     // drawn only within VIEW of the car (30 Nov 2026: the man and his rack are 120-odd small parts and the BMW a
     // dozen, all drawn in full from wherever they were in the picture, 1.2 km off from the Majoraadi stage: some 140
     // draw calls for a few pixels, at the two corners where a player felt the stage judder every lap)
-    if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2) { asked = true; buildCarInWorker('f31').then((m) => model(m || buildCarModel('f31'))).catch((err) => console.warn(err)); }
+    // (not for a car that flies over it)
+    if (!asked && dx * dx + dz * dz < (VIEW + 300) ** 2 && !flying(car)) { asked = true; buildCarInWorker('f31').then((m) => model(m || buildCarModel('f31'))).catch((err) => console.warn(err)); }
     const seen = (bmw.x - car.x) ** 2 + (bmw.z - car.z) ** 2 < VIEW * VIEW || dx * dx + dz * dz < VIEW * VIEW;
     if (carG.visible !== seen) { carG.visible = seen; gym.visible = seen; }
     if (!far) {

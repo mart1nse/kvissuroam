@@ -109,18 +109,20 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
   // the ground's colours: asked for first, waited for without holding the frame, decoded off the page
   // (createImageBitmap) and read off a canvas a strip a step (Majoraadi's megapixel read in one go was 10 ms)
+  // (by fetch and not by an Image where the browser can: Safari's engine keeps an image element's unpacked picture, 4 MB of
+  // Majoraadi's, for as long as anything holds the element, and the material's own functions hold on to this whole build)
   let px = null, pw = 0, ph = 0, done = !!colourAt, pict = null;
-  const img = colourAt ? null : new Image();
-  if (img) img.onload = () => {
-    if (typeof createImageBitmap !== 'function') { pict = img; done = true; return; }
-    createImageBitmap(img).then((b) => { pict = b; done = true; }, () => { pict = img; done = true; });
-  };
-  if (img) { img.onerror = () => { done = true; }; img.src = pic ? pic.url : `${DATA}kart-grass.jpg`; }
+  if (!done) {
+    const url = pic ? pic.url : `${DATA}kart-grass.jpg`, end = (p) => { pict = p; done = true; };
+    const plain = () => { const img = new Image(); img.onload = () => end(img); img.onerror = () => end(null); img.src = url; };
+    if (typeof createImageBitmap !== 'function') plain();
+    else fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then((b) => createImageBitmap(b)).then(end, plain);
+  }
   while (!done) yield 'wait';
   if (pict) {
     const cv = document.createElement('canvas'); cv.width = pw = pict.width; cv.height = ph = pict.height;
     const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(pict, 0, 0);
-    pict.close?.();
+    pict.close?.(); pict = null;
     yield;
     px = new Uint8ClampedArray(pw * ph * 4);
     for (let y = 0; y < ph; y += 128) {
@@ -267,5 +269,6 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       yield;
     }
   }
+  px = null;          // (the material's own functions hold on to this whole build: 3.7 MB of Majoraadi's picture for the rest of the visit)
   return tufts;
 }

@@ -128,6 +128,23 @@ line and again before the PR. The sections under it say why and how; this is wha
 - Phones: a phone keeps less of whatever it keeps near (`tightPhone`), builds no car models in its first seconds after
   DRIVE (`hold` in `src/world/parked.js`), and is checked with the phone tools of its city (memory, first minutes). A computer's extra is
   fine where the phone's is held.
+- What an iPhone holds (Martin, 24 Dec 2026, an iPhone 13's page gone "during the air phase (or landing) of the erm jump. with the bumps": "see
+  what you can fin in terms of optimizations in memory"). Every browser on an iPhone is Safari's engine, and that one was asked here (WebKitGTK,
+  same page, a real 2.3 km jump): 732 MB in the middle of the flight, 456 since. For every city:
+  - A worker that is asked something now and then ends with its job there (the car worker: `REST` in `src/cars/models/index.js`; `?carrest=ms`, 0
+    never). That engine clears a worker's garbage only when its heap has about doubled or stood idle for 15 s: 240 of those 732 MB. It starts
+    again out of the browser's own store: built files are kept there for a year (`public/_headers`), an answer that one is gone never (`worker/index.js`).
+    iPhones and iPads alone (`IOS` in `src/iphone.js`): Chrome's engine clears its own, and a worker anew for every car made a phone's first minute
+    less even there (21 % of the time for 10), so elsewhere it goes after 20 s of nothing. What helps one engine is weighed in the other.
+  - What a phone can do without in the air asks `flying(car)` (`src/flying.js`): no parked car's model is built on a flight nor in the 4 s after it,
+    and on a `tightPhone` the ground behind goes 150 m past the loaded circle, not 500 (`keepR` in `src/main.js`; `?flykeep=500`).
+  - A sound's long tail is made when it is first heard (`farTail` in `src/audio-space.js`: 10 MB for a view most never use).
+  - A material's own function (`onBeforeCompile`) keeps every list of the function it was written in for the rest of the visit: the big ones are
+    set to null at the end (`px` in `src/world/rpl/tallgrass.js`). A picture that is only read comes by `fetch` and `createImageBitmap(blob)`:
+    that engine keeps an Image element's unpacked picture.
+  - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
+    `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
+  - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
 - Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
   of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
   light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`

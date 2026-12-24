@@ -598,6 +598,8 @@ export function createTartuHouses(world, rest, send = null) {
     }
     return f;
   };
+  // (it goes with its square, or a drive across the town keeps every file it has read)
+  world.onSectorUnload((s) => files.delete(`${s.sx}_${s.sz}`));
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
     fadeInto(sh);

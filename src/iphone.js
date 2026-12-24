@@ -14,5 +14,7 @@ export const SCREEN = `${Math.round(long)}x${Math.round(short)}`;
 const NEWER = new Set(['852x393', '932x430', '874x402', '956x440', '912x420']);
 // an iPhone of 2022's Pro or later: more room before iOS reloads the page
 export const NEW_IPHONE = IPHONE && NEWER.has(SCREEN);
+// an iPhone or an iPad (one that shows desktop pages calls itself a Macintosh): Safari's engine, whichever browser it is
+export const IOS = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 // the browser on an iPhone or iPad: Safari, Chrome or another (each another app round the same engine)
 export const IOS_BROWSER = /CriOS/.test(ua) ? 'chrome' : /FxiOS|EdgiOS|OPiOS|GSA\//.test(ua) ? 'other' : 'safari';

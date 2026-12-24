@@ -102,6 +102,8 @@ def mouths(Nn, h, st, x0, z0, P):
         behind, before = near & (v <= -1.5) & (np.abs(u) < 6.5), near & (v > -1.5) & (np.abs(u) < 2.4)
         Nn[behind] = np.maximum(Nn[behind], top - 0.02)
         Nn[before & (v < 5)] = floor
+        wings = near & (v > -0.6) & (v < 5.2) & (np.abs(u) >= 2.4) & (np.abs(u) < 4.8)          # (the bank stays under the wings' tops: a path's bank came over one)
+        Nn[wings] = np.minimum(Nn[wings], floor + 2.75 - 0.545 * np.clip(v[wings], 0, 4.4))
         print(f'tunnel mouth at {x:.0f}, {z:.0f}: its floor {top - floor:.2f} m under the shoulder')
     return Nn
 

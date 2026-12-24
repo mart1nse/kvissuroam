@@ -578,9 +578,9 @@ def tunnelmouth(far=False):
     F_ = lambda u0, u1, y0, y1, col, v=0.0: quad(k, [(u0, v, y0), (u1, v, y0), (u1, v, y1), (u0, v, y1)], col, BACK, 'paint' if far else 'concrete')
     F_(-W, -O, -.5, H, damp); F_(O, W, -.5, H, damp); F_(-O, O, Y, H, damp)
     quad(k, [(-W, -4.0, H - .06), (W, -4.0, H - .06), (W, 0, H - .06), (-W, 0, H - .06)], CONC2, UP)                       # (the tunnel's roof under the shoulder)
-    quad(k, [(-O, -1.9, -.1), (O, -1.9, -.1), (O, -1.9, Y), (-O, -1.9, Y)], 0x131218, BACK)
-    for s in (-1, 1): quad(k, [(s * O, 0, -.1), (s * O, -1.9, -.1), (s * O, -1.9, Y), (s * O, 0, Y)], lambda u, v, y: mixed(CONC2, d, min(1, -v / 1.5)), (-s, 0, 0))
-    quad(k, [(-O, 0, Y), (O, 0, Y), (O, -1.9, Y), (-O, -1.9, Y)], d, DOWN)
+    quad(k, [(-O, -.2, -.1), (O, -.2, -.1), (O, -.2, Y), (-O, -.2, Y)], lambda u, v, y: mixed(0x37343f, 0x15141b, min(1, max(0, y) / 1.2)), BACK)      # (the dark of the tunnel: right behind the portal, for the ground's 2 m grid climbs up to the track there)
+    for s in (-1, 1): quad(k, [(s * O, 0, -.1), (s * O, -.2, -.1), (s * O, -.2, Y), (s * O, 0, Y)], lambda u, v, y: mixed(CONC2, d, min(1, -v / .2)), (-s, 0, 0))
+    quad(k, [(-O, 0, Y), (O, 0, Y), (O, -.2, Y), (-O, -.2, Y)], d, DOWN)
     for s in (-1, 1):                                                                 # (a wing each side, splayed, going down with the bank)
         a, b = (s * 2.15, 0), (s * 3.7, 4.4); n = (-s * .943, .332, 0); t = lambda f: H - (H - .55) * f; m = 1 if far else 4
         for i in range(m):

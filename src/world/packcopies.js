@@ -61,12 +61,13 @@ export function packedMaterial(mat) {
   return m;
 }
 
-// and what such a piece draws in the sun's shadow pass (three.js gives it the picture and the cut of the piece's own material)
+// and what such a piece draws in the sun's shadow pass (three.js gives it the picture and the cut of the piece's own material;
+// one whose leaves are cut by lines of its own says so: `userData.depth`)
 const depths = new WeakMap(), SHADE_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
 function packedDepth(mat) {
   let d = depths.get(mat);
   if (!d) {
-    d = packedMaterial(new THREE.MeshDepthMaterial({ map: mat.map, alphaMap: mat.alphaMap, alphaTest: mat.alphaTest, side: mat.shadowSide ?? SHADE_SIDE[mat.side] }));
+    d = packedMaterial(mat.userData.depth || new THREE.MeshDepthMaterial({ map: mat.map, alphaMap: mat.alphaMap, alphaTest: mat.alphaTest, side: mat.shadowSide ?? SHADE_SIDE[mat.side] }));
     depths.set(mat, d);
   }
   return d;

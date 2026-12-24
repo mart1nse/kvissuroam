@@ -44,7 +44,7 @@ L.neon(T, HE, b + 0.03, y + HH + 0.24, 'KIMPPATALLI', 0.52, AMBER, 'slim', 0.02,
 
 def spill(u, w, far, col, k, wide=0.3):
     """Light that falls out of a door w wide on the uneven drive and opens as it goes: a sheet that follows every hump, gone at its edges and after `far` metres."""
-    c = [(((col >> q) & 255) / 255) ** 2.2 * k * 0.6 for q in (16, 8, 0)]; n, m = 10, round(far / 0.8); P = {}
+    c = [(((col >> q) & 255) / 255) ** 2.2 * k * 0.34 for q in (16, 8, 0)]; n, m = 10, round(far / 0.8); P = {}
     for i in range(n + 1):
         for j in range(m + 1): e, v = 2 * i / n - 1, far * j / m; q = L.xz(T, u + e * (w / 2 + 0.7 + wide * v), b + 0.05 + v); P[i, j] = ((*L.S.uv(q), M.ground(*q) + 0.05), [p * (1 - e * e) ** 1.5 * (1 - j / m) ** 1.7 for p in c])
     for i in range(n):

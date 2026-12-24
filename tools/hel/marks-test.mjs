@@ -96,6 +96,18 @@ export const DRIVES = [
   ['cars: by the hot rods at Ring III', 3241, -3259, 3240.8, -3202, { over: 1 }],
   ['cars: over the grid at Keimola', -4802, -6383.6, -4757, -6390.1, { over: 1 }],
   ['cars: Keimola\'s tower stops it', -4790, -6396.4, -4760, -6396.4, { stop: 26 }],
+  ['cars: over Vermo\'s drift pad', -5700.5, 4712.2, -5702.5, 4769.2, { over: 1 }],
+  ['cars: over the drift course on Malmi\'s runway', 5672.5, 692, 5665, 741, { over: 1 }],
+  ['cars: past the drift hall\'s door', -338, 6034, -296, 6025.5, { over: 1 }],
+  ['cars: down the techno yard', 3403.9, -5443.5, 3403.9, -5478.5, { over: 1 }],
+  ['cars: the techno lorry stops it', 3403.5, -5479.5, 3384, -5479.5, { stop: 15 }],
+  ['cars: through the straight six yard', -4513.7, -3578.3, -4494.3, -3524.7, { over: 1 }],
+  ['cars: past the rolling road', -4500, 441.8, -4545, 434, { over: 1 }],
+  ['cars: into the import yard', 550.4, -4350, 550.4, -4398, { over: 1 }],
+  ['cars: the import hall stops it', 552.4, -4400, 552.4, -4420, { stop: 18 }],
+  ['cars: through Tammisto\'s Thursday', 1836.6, -2460.9, 1870.6, -2472.6, { over: 1 }],
+  ['cars: through the show in the ice hall\'s yard', -1134.3, 7621.8, -1163.6, 7653.2, { over: 1 }],
+  ['cars: up the lane to the shared garage', 6755, 18.5, 6798.4, 3.3, { over: 1 }],
 ];
 // (city=hameenlinna: its places are recipes of the same kind)
 const HML_DRIVES = [
@@ -106,6 +118,11 @@ const HML_DRIVES = [
   ['cars: along the walk at Tiiriö', 31.1, -1193, 4, -1170.8, { over: 1 }],
   ['cars: between Pulleri\'s halls', 746.8, -163.8, 790.6, -185.7, { over: 1 }],
   ['cars: into the yard of the Vanaja works', 5499, 2828, 5531, 2864, { over: 1 }],
+  ['cars: along the night garage\'s bays', -457.9, -1493.3, -471.5, -1547.7, { over: 1 }],
+  ['cars: over the gravel lot of 1992', 2032.8, 1043.4, 2073.3, 1027.5, { over: 1 }],
+  ['cars: through Pulleri\'s tuner show', 791.5, -163.8, 832.7, -184.4, { over: 1 }],
+  ['cars: the winner\'s stage stops it', 832.7, -184.4, 845, -190.6, { stop: 12 }],
+  ['cars: through the drift camp', 3890, 2082, 3920.7, 2131.2, { over: 1 }],
   ['the road out to the works, past the old edge of the map', 5001.8, 2677.8, 5088.5, 2655.5, { over: 1 }],
   ['cars: the works\' hall stops it', 5535, 2850, 5575, 2845, { stop: 38 }],
 ];
@@ -130,6 +147,12 @@ for (const [name, x, z, tx, tz, want] of (city === 'helsinki' ? DRIVES : HML_DRI
   }, [x, z, tx, tz, want.at]);
   const there = r.far > r.l - 0.5;
   say(want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);
+}
+// the drift pads' lock (src/race/driftpads.js; all, rear driven, hot, degrees a second): Rapla's in their middle, the town's own on the streets beside them
+if (city === 'helsinki' && 'cars: pads'.includes(only)) {
+  const at = [['Vermo', -5706, 4766, 1], ['Malmi', 5672, 740, 1], ['the street by Vermo', -5612, 4700, 0], ['the kart track', 60, -8290, 1], ['Mannerheimintie', -580, 9598, 0]];
+  const r = await p.evaluate((at) => at.map(([, x, z]) => { const w = __game.world, d = (v) => Math.round((v || 0) * 180 / Math.PI); w.lockZone(x, z); return [w.oppLock, w.oppLockRwd, w.oppLockHot, w.oppRate].map(d); }), at);
+  for (let i = 0; i < at.length; i++) say(String(r[i]) === (at[i][3] ? '60,70,85,70' : '50,50,50,0'), `cars: pads, the wheels' lock at ${at[i][0]} ${r[i]}`);
 }
 say(!errors.length, `no errors ${errors.slice(0, 2)}`);
 await b.close();

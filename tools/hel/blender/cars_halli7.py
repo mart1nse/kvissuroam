@@ -97,7 +97,8 @@ hold(0.7); H.box('metal', -2.9, 3.3, 0.16, 0.3, h0 + 9.6, h0 + 11.25, 0x241f2e, 
 CARL = [(3.0, 0.32), (2.96, 0.62), (2.1, 0.78), (1.55, 1.24), (0.45, 1.26), (-0.05, 0.9), (-0.72, 0.86), (-0.86, 0.34)]; car = lambda u, e: (u, 0.33, h0 + 9.72 + e + 0.055 * (u - 1.0))          # (a car hung out, its tail low, and its smoke)
 wh = lambda c, r, n=12, a0=0.0, a1=6.284: [car(c + r * math.cos(a0 + (a1 - a0) * i / n), 0.3 + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]; L.tube(H, [car(*p) for p in CARL], CYAN, 0.032); L.tube(H, [car(-0.86, 0.34), *wh(-0.14, 0.34, 6, 3.14, 0.0), *wh(2.2, 0.34, 6, 3.14, 0.0), car(3.0, 0.32)], CYAN, 0.032); [L.tube(H, wh(c, 0.23), PINK, 0.03) for c in (-0.14, 2.2)]
 for j in range(3): L.tube(H, [(-0.75 - 0.36 * i, 0.33, h0 + 9.8 + 0.17 * j + (0.09 + 0.035 * i) * math.sin(i * 1.7 + j * 0.8) + 0.1 * i * (0.3 + 0.5 * j)) for i in range(6 - (j == 2))], (0xffd9ec, 0xffb3d4, 0xd9b3ff)[j], 0.026)
-L.word(H, -8.2, 0.03, h0 + 5.4, '7', 5.0, 0x8d79b4, keep=0.7)
+L.S.house(1052, -350, 6120, 0xd3d5da, r=260, reach=260); L.S.houses[-1]['style'] = 2          # (the map took the great hall for flats with balconies by its height)
+L.word(H, -8.2, 0.03, h0 + 5.4, '7', 5.0, 0x5d4a94, keep=0.7)
 for u in (-5.4, 5.4): hold(0.5); H.box('metal', u - 0.22, u + 0.22, 0.0, 0.34, h0 + 5.0, h0 + 5.16, DARK, 's'); hold(0.15); X.box('lamp', u - 0.17, u + 0.17, 0.06, 0.3, h0 + 4.97, h0 + 5.0, 0xffe6c4, 't', True); hold(1.0); glim(H, u, 1.6, 2.4, 1.6, 0xffe0b8, 0.1)
 J = L.T(*at(-8.0, 1.95), OUT + 2); j = J.small(); y = L.gy(J); OR = 0xe8935c; hold(0.7); J.box('paint', -1.15, 1.15, -0.5, 0.5, y + 0.22, y + 0.62, OR, ''); [roll(j, u, v, y + 0.2, 0.2, 0.14) for u in (-0.85, 0.85) for v in (-0.5, 0.5)]          # (the lift the hall's number is being painted from)
 for i in range(4):

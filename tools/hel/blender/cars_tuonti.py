@@ -207,9 +207,9 @@ for q in (0.35, 1.45, 2.5): B.bar('metal', (-6.1, -0.12, Y + q), (4.6, -0.12, Y 
 for u in (-6.0, -3.6, -1.2, 1.7, 4.5): B.bar('metal', (u, -0.12, ROOF - 0.05), (u, -0.12, Y + 2.65), 0.08, 0.08, 0x55516a, skip='az'); B.bar('metal', (u, -0.12, Y + 2.0), (u, -1.7, ROOF), 0.05, 0.05, 0x55516a); B.box('concrete', u - 0.22, u + 0.22, -1.95, -1.5, ROOF - 0.02, ROOF + 0.16, 0xaaa69e); B.box('metal', u - 0.12, u + 0.12, -0.24, 0.0, ROOF - 0.02, ROOF + 0.03, 0x55516a, 'b')
 hold(1.0); cx, cy = -4.45, Y + 1.02
 B.face('metal', [(cx + 1.78 * math.cos(math.pi * i / 16), -0.06, cy + 1.78 * math.sin(math.pi * i / 16)) for i in range(17)], 0x4a2f52, (0, 1, 0)); B.face('metal', [(cx + 1.78 * math.cos(math.pi * i / 16), -0.08, cy + 1.78 * math.sin(math.pi * i / 16)) for i in range(17)], 0x4a2f52, (0, -1, 0))
-for i, (r, c) in enumerate(((1.72, PINK), (1.36, 0xff7f98), (1.0, 0xff9a86), (0.64, AMBER), (0.28, 0xffd08a))): L.tube(B, [(cx + r * math.cos(math.pi * j / (16 - 2 * i)), 0.02, cy + r * math.sin(math.pi * j / (16 - 2 * i))) for j in range(17 - 2 * i)], c, 0.032)
-for i in range(3): L.tube(B, [(cx - 1.95 + 3.9 * j / 18, 0.03, cy - 0.2 - i * 0.24 + 0.075 * math.sin(j * 1.05 + i * 1.6)) for j in range(19)], (0x7fe9ee, 0x6fcff2, 0x8fb0ff)[i], 0.028)
-L.neon(B, 1.4, -0.02, Y + 0.55, 'TUONTI', word, PINK, 'slant', r=0.045, halo=0.2, solid=0x4a2f52); L.halo(B, cx, -0.05, cy + 0.5, 3.0, 2.6, PINK, 0.2)
+for i, (r, c) in enumerate(((1.72, 0xffb0cf), (1.36, 0xffa9a4), (1.0, 0xffbf96), (0.64, 0xffd894), (0.28, 0xffeeb8))): L.tube(B, [(cx + r * math.cos(math.pi * j / (16 - 2 * i)), 0.02, cy + r * math.sin(math.pi * j / (16 - 2 * i))) for j in range(17 - 2 * i)], c, 0.062)
+for i in range(3): L.tube(B, [(cx - 1.95 + 3.9 * j / 18, 0.03, cy - 0.2 - i * 0.24 + 0.075 * math.sin(j * 1.05 + i * 1.6)) for j in range(19)], (0x7fe9ee, 0x6fcff2, 0x8fb0ff)[i], 0.045)
+L.neon(B, 1.4, -0.02, Y + 0.55, 'TUONTI', word, 0xa6fff6, 'slant', r=0.075, halo=0.2, solid=0x3a2450); L.halo(B, cx, -0.05, cy + 0.5, 3.0, 2.6, PINK, 0.2)
 
 # ================================================================ the rows: noses to the way in, a price in each windscreen
 WEST = [('rx7 #f2b41c', '219'), None, ('s14 ~5a3f86', '165'), ('r32 ~b4b8bb', '296'), ('ae86 #f0f0ec', '172'), None, ('supra #1c2a52', '389'), ('civic #eeeeea', '94'), ('evo6 #f2f2ee', '176')]

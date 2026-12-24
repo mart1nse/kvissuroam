@@ -53,15 +53,15 @@ def water(pts, seed=0):
     """Standing water in a hollow of the gravel through points (u, v), its shore soft and uneven, the gravel round it dark with wet."""
     q = [(a + 0.5 * (noise(i, seed) - 0.5), b + 0.5 * (noise(i, seed + 7) - 0.5)) for i, (a, b) in enumerate(pts)]
     for _ in range(3): q = [e for a, b in zip(q, q[1:] + q[:1]) for e in ((a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25), (a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75))]
-    p = Polygon(q).buffer(0); a, b, c, d = p.bounds; e = 1.0; m = p.centroid
-    for i in range(math.ceil((c - a) / e)):
-        for j in range(math.ceil((d - b) / e)):              # (in small pieces, so that it lies on the ground wherever that swells)
-            g = p.intersection(rect(a + i * e, b + j * e, a + (i + 1) * e, b + (j + 1) * e))
-            for h in getattr(g, 'geoms', [g]):
-                if h.geom_type == 'Polygon' and h.area > 1e-3: K.face('glass', [(u, v, over(K, u, v)) for u, v in list(h.exterior.coords)[:-1]], lambda u, v, y: mixed(0x3f3c5c, 0x8d7d9f, min(1, max(0, 0.5 + 0.16 * (u - m.x) - 0.22 * (v - m.y)))), (0, 0, 1))          # (the evening in it, paler to its far side)
-    R = []
-    for i, (u, v) in enumerate(q[::3]): l = math.hypot(u - m.x, v - m.y); w = 0.45 + 0.6 * noise(i, seed + 3); R.append([(*K.P(u + (u - m.x) / l * o, v + (v - m.y) / l * o), over(K, u + (u - m.x) / l * o, v + (v - m.y) / l * o, 0.018)) for o in (-0.12, w)])
-    for i, (a, b) in enumerate(zip(R, R[1:] + R[:1])): L.raw('skid', [a[0], a[1], b[1], b[0]], [(0.5, 0.48, 0.55), (0.98,) * 3, (0.98,) * 3, (0.5, 0.48, 0.55)], [(0.5, 0.4 * i), (0.9, 0.4 * i), (0.9, 0.4 * i + 0.4), (0.5, 0.4 * i + 0.4)])
+    m = Polygon(q).buffer(0).centroid; q = q[::2]
+    # (no hard shore: the wet gravel darkens towards the middle, and the evening's light lies on it there, gone before the edge)
+    R = [(0.0, 0.42, 1.0), (0.45, 0.46, 0.8), (0.75, 0.6, 0.28), (1.08, 0.97, 0.0)]; sky = lin(0x6f8fc4, 0.12)
+    P = lambda t, i, h: (*K.P(m.x + (q[i][0] - m.x) * t, m.y + (q[i][1] - m.y) * t), over(K, m.x + (q[i][0] - m.x) * t, m.y + (q[i][1] - m.y) * t, h))
+    for (t0, d0, k0), (t1, d1, k1) in zip(R, R[1:]):
+        for i in range(len(q)):
+            n = (i + 1) % len(q); four = [(t0, i, d0, k0), (t0, n, d0, k0), (t1, n, d1, k1), (t1, i, d1, k1)][0 if t0 else 1:]
+            L.raw('skid', [P(t, e, 0.02) for t, e, _, _ in four], [(d, d * 0.98, min(1, d * 1.06)) for _, _, d, _ in four], [(0.5, 0.5)] * len(four))
+            if k0: L.raw('glow', [P(t, e, 0.032) for t, e, _, _ in four], [tuple(v * k for v in sky) for _, _, _, k in four])
 
 
 def beams(T, nose, far=5.2, col=0xffe2a4, k=0.25):
@@ -132,7 +132,7 @@ for i in range(210):
     [K.small().face('stone', [p[j], p[(j + 1) % 3], (u, v, g + e * 0.9)], dim(0xa89a94, 0.7 + 0.5 * noise(i, 4)), (p[j][0] + p[(j + 1) % 3][0] - 2 * u, p[j][1] + p[(j + 1) % 3][1] - 2 * v, 0.05)) for j in range(3)]
 for o, b in ((-0.7, 1.2), (0.75, 1.1)): L.skid([at(-15.5 + o + (t * 9) ** 1.0 * 0.95, -8.4 + b * 0 + 9.6 * math.sin(t * 1.35) + o * -0.4 * t) for t in (i / 14 for i in range(15))], 0.24, 0.72)
 oil(-13.4, 5.4, 0.7, 0.55); oil(8.3, 0.2, 0.8, 0.6); oil(-19.5, 5.9, 0.5, 0.62)
-water([(-13.2, 1.5), (-11.0, 0.7), (-8.6, 1.3), (-7.6, 2.7), (-9.2, 3.9), (-11.4, 3.5), (-13.6, 3.0)], seed=3); water([(11.4, 2.0), (13.2, 1.4), (15.6, 2.0), (16.4, 3.6), (14.6, 4.8), (12.4, 4.3)], seed=5); water([(-5.4, -5.6), (-3.8, -6.0), (-2.4, -5.3), (-3.2, -4.4), (-4.8, -4.5)], seed=9)
+water([(-13.2, 1.5), (-11.8, 0.9), (-10.2, 1.3), (-9.6, 2.3), (-10.6, 3.1), (-12.0, 2.9), (-13.4, 2.6)], seed=3); water([(11.4, 2.0), (13.2, 1.4), (15.6, 2.0), (16.4, 3.6), (14.6, 4.8), (12.4, 4.3)], seed=5); water([(-5.4, -5.6), (-3.8, -6.0), (-2.4, -5.3), (-3.2, -4.4), (-4.8, -4.5)], seed=9)
 
 # ================================================================ the cassette: five metres of it, a side to the plot and a side to Kaivokatu
 CU, CV, CD = 23.6, 3.0, 80.0; cx, cz = at(CU, CV); C = L.T(cx, cz, CD); B2 = L.T(cx, cz, CD + 180); low = min(L.gy(C, u, v) for u in (-3.4, 0, 3.4) for v in (-0.9, 0.9)); Y0 = max(L.gy(C, u, v) for u in (-3.4, 0, 3.4) for v in (-0.9, 0.9)); B = Y0 + 2.35; Z = 1.3; CW, CH, CT = 2.55 * Z, 3.2 * Z, 0.24

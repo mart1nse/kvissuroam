@@ -18,7 +18,7 @@ const tailLamp = (g, w, h) => {      // (u 0 at the inner end) red with a smoked
   g.strokeStyle = '#1a0203'; g.lineWidth = 6; g.strokeRect(0, 0, w, h);
 };
 const LIV = swatches('round', ['#ff5fa8', '#5fe9ee', '#f3f1ec', '#23233a', '#d7202a', '#f2b632', '#8d6fd1', '#0d0e12']);
-const TXT = words('name', [['SIVU', 'italic 900 $px Arial, sans-serif', '#f3f1ec'], ['14', 'italic 900 $px Arial, sans-serif', '#23233a', '#f3f1ec'], ['SX', 'italic bold $px Arial, sans-serif', '#d8dcdf']]);
+const TXT = words('name', [['SIVU', 'italic 900 $px Arial, sans-serif', '#f3f1ec'], ['41', 'italic 900 $px Arial, sans-serif', '#23233a', '#f3f1ec'], ['SX', 'italic bold $px Arial, sans-serif', '#d8dcdf']]);
 
 export const s14 = (drift) => shod(classic({
   id: drift ? 's14d' : 's14',

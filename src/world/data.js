@@ -904,7 +904,7 @@ export async function loadWorldData(onProgress = () => {}) {
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }
       const a = P[Math.max(k - 1, 0)], b = P[Math.min(k + 1, P.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      piers.push([px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * 0.8, Math.min(P[k][2], P[k][P[k].length - 1]), PIER_HALF, 0]);
+      piers.push([px, pz, (b[0] - a[0]) / l, (b[1] - a[1]) / l, (d.ws ? d.ws[k] : d.hw) * (RIGA && d.wall ? 1 : 0.8), Math.min(P[k][2], P[k][P[k].length - 1]), PIER_HALF, 0]);
     }
   }
   function pierPush(x, z, y, r, out) {

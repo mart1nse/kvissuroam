@@ -16,21 +16,23 @@ the air photo and the laser scan were looked at for shapes and colours only. Nob
 
 ## In order, after a new bake
 
-    python3 -I tools/riga/rails.py                        1 to 4 minutes, 1.5 GB: under the lock; after street.py and ground.py
-    python3 -I tools/riga/platforms.py                    half a minute; after rails.py
-    python3 -I tools/riga/ends.py                         10 minutes, 0.5 GB; after ground.py, only if the net of bridges changed
-    python3 -I tools/riga/vectors.py                      (the map's lists: the bridges' new ends come into vectors.json there)
-    python3 -I tools/riga/quays.py                        2 minutes; after bake.py and vectors.py. `quays.py 0_1 1_1` for some squares
-    python3 -I tools/riga/river.py                        20 seconds; after quays.py
-    python3 -I tools/riga/bridgecheck.py 60               2 minutes: what is left
-    flock /tmp/riga-browser.lock env CITY=riga node tools/hel/marks-test.mjs only=bridges
+    python3 -I tools/riga/ends.py                         some 12 minutes, 0.5 GB; after ground.py, only if the net of bridges changed (it finds an end
+                                                          that moved by up to 5 m by itself). `ends.py further`, 3 minutes: the long ways alone
+    python3 -I tools/riga/vectors.py                      (the map's lists: the bridges come into vectors.json there; `ends.py write`, 10 s, puts them alone anew)
+    python3 -I tools/riga/rails.py                        1 to 2 minutes, 1.1 GB: under the lock; after street.py, ground.py and bake.py
+    python3 -I tools/riga/platforms.py                    40 s; after rails.py
+    python3 -I tools/riga/quays.py                        a minute; after bake.py and vectors.py. `quays.py 0_1 1_1` for some squares
+    python3 -I tools/riga/river.py                        20 s; after quays.py
+    python3 -I tools/riga/bridgecheck.py 60               1 to 2 minutes: what is left
+    flock /tmp/riga-browser.lock env CITY=riga node tools/hel/marks-test.mjs only=bridges      some 5 minutes
 
 The Blender files only after a change of a shape: `/tmp/bv/bin/python tools/riga/blender/rolling.py` and `.../river.py [river | ships]`, some seconds each.
 
 ## Rails
 
 Where a track runs is OpenStreetMap's. The railway is broad gauge, 1520 mm, the trams 1524. A tram's track lies in what the street has (`work/street.pkl`: setts
-or tarmac) where it runs in the street, else in grass where the infrared air photo is green, else in ballast. The railway has portals over its electrified
+or tarmac) where it runs in the street, else in grass where the infrared air photo is green, else in setts within 1.7 km of the city's middle and in ballast
+beyond. The map's corners are rounded, and a branch leaves its track in a bend that begins 9 m before the switch. The railway has portals over its electrified
 lines, the trams poles or hooks on the houses' walls. A trolleybus has two wires 0.6 m apart over each direction's lane, on the streets that have them.
 The wires fade out with distance, as Helsinki's. The concrete piers of a railway bridge are left out where the steel arches stand.
 Rail Baltica's line and station, which are being built, are left out, and so is everything inside the race track's outline.
@@ -44,20 +46,26 @@ car's lane. Goods wagons stand on the longer sidings. It is a seeded pick, the s
 
 ## Quays and what floats
 
-The quay walls follow the baked squares' own water line: granite from the ferry terminal to the Central Market, concrete elsewhere, a low edging of stones along
+The quay walls follow the baked squares' own water line, 1.6 m out from it (the ground's 2 m grid slopes down before it, and lay over the wall's foot): granite from the ferry terminal to the Central Market, concrete elsewhere, a low edging of stones along
 the city canal. The river, the canal and the lakes that are open to the sea lie at 0.2 m.
 The parapet of 11. novembra krastmala is granite posts with cast iron panels, 1.07 km of it, with three flights of steps a car can drive down to the water's edge.
 Two river boats, a steamer and the ferry lie at their quays, launches on the canal, house boats at the AB dam, and yachts and motor boats at the piers that
 OpenStreetMap has. The piers are to look at only: a car does not get onto them.
-Vansu tilts' pylon is 109 m high, with one plane of cables down its middle, and is seen from 1.1 km (a phone 760 m). Its feet stop a car, and so do the candelabra.
+The ferry's name is made up. Dienvidu tilts has its six orange pylons with their cables, seen from 620 m. Vansu tilts' pylon is 109 m high, with one plane of cables down its middle, and is seen from 1.1 km (a phone 760 m). Its feet stop a car, and so do the candelabra.
 
 ## Bridges
 
 A bridge's place is OpenStreetMap's, its height the laser scan's. `ends.py` makes three things good:
 
 - the ground is laid up to a bridge every 2 m, so its end stood 5 to 40 cm over or under the street. Each end goes on until the two are level, and the rest is eased out;
-- the scan calls many ramps "water" or "low plants", and the ground under them was filled in metres too low. The bridge goes on over such a ramp at the scan's height;
-- short pieces of footbridge that hang in the air with both ends are left out.
+- the scan calls many ramps and highways "water" or "low plants", and the ground under them was filled in from beside them, up to 8 m too low. The street goes on there
+  at the scan's height and width, on a dam between two walls with a parapet (`wall: 1`: `src/world/decks.js` draws it, `src/world/data.js` makes it solid), and open where
+  another street runs through under it: 450 and 290 m between Dienvidu tilts and Slavu tilts, both ends of the Gaisa, Kalnciema and Ziepniekkalna bridges, Deglava, Akmens, Salu;
+- a bridge's carriageways and paths came each as wide as the whole bridge, one over the other, with railings across the roadway. What one covers is taken off the next,
+  and a railing stands only where nothing lies beside it. A path that is gone that way leaves its pavement along the edge (`fw`);
+- its piers are said here (`pr`), clear of the streets, tracks and bridges below: Vansu tilts' 312 m under the cables stand free, Dienvidu tilts has a pier under each pylon;
+- a footbridge that ends in the air goes down the flight of steps OpenStreetMap has there, as a ramp; short pieces that hang in the air with both ends are left out;
+- two bridges newer than the scan are left out (`GONE`).
 
 `src/world/data.js` (on a Riga page alone) takes a car over the joints of a bridge's pieces without a step: a piece used to go on level past its end, a step of up to
 30 cm where the next one climbs, and there was a hole on the outer side of a bend.

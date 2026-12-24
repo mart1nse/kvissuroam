@@ -18,7 +18,7 @@ parts.hold(0.86)
 C, O = (341.5, 268.4), (374.0, 302.0)
 S = Site('doms', O, 4.0); k, f = Kit(S.y0), Kit(S.y0); t = S.turn(k, C, 10.8, f); q = t.small()       # u along the nave to the choir, v to the south, from the west portal
 B, BP, BG, PLAST, CREAM = 0xb0593c, 0xc06c4c, 0xa9654d, 0xe7cfaa, 0xf0dfae
-COP, NAVE, AISLE, HELM, ZINC, PIPE, DARK, SAND = 0x86a497, 0x7d6f6e, 0x757b7d, 0x706c70, 0xd9d8d1, 0x5e504e, 0x39343f, 0xd6cab6
+COP, NAVE, AISLE, HELM, ZINC, PIPE, DARK, SAND = 0x86a497, 0x79726c, 0x7d7b75, 0x706c70, 0xd9d8d1, 0x5e504e, 0x39343f, 0xd6cab6
 FOOT, EAVE = 2.4, 16.9
 W_ = brickwork(S, t, B, BP, FOOT, EAVE); ground, wall, church, eaves, foot, octagon, clock, cutout, slope_, statue = (getattr(W_, n) for n in 'ground wall church eaves foot octagon clock cutout slope statue'.split())
 TAU = 2 * math.pi

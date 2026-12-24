@@ -119,7 +119,7 @@ def main():
         return a
 
     # ---- the land's kinds
-    parks = shapely.union_all([a.g for a in L.areas if a.k in ('park', 'garden') and a.a < 4e5])
+    parks = shapely.union_all([a.g for a in L.areas if a.k in ('park', 'garden') and a.a < 6e5])
     shapely.prepare(parks)
     s = []
     for a in L.areas:

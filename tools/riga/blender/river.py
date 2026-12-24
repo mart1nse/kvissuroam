@@ -7,7 +7,7 @@ photographs of 2016 to 2025 and the air photo (for looking at only). tools/riga/
   block      the wall of polished granite slabs at the ends of a flight of steps, 6 m long
   steps      a flight of granite steps down to the water between two such walls, y = 0 the promenade; what a car meets of it is in tools/riga/river.py
   arch pier oldpier   the railway bridge over the Daugava: one of its five steel arches (nought on the rails' tops), a stone pier, a pier of the older bridge
-  vansu      Vanšu tilts' pylon with its cables; candelabrum  one of the four granite ones of Akmens tilts
+  vansu      Vanšu tilts' pylon with its cables; dienvidu  a pylon of Dienvidu tilts;  candelabrum  one of the four granite ones of Akmens tilts
   cruiser1 cruiser2 canalboat steamer yacht motorboat barge pontoon ferry   y = 0 the water
 and `<name>far` where a simpler form stands past some metres.
 """
@@ -248,6 +248,29 @@ def vansu():
     return k
 
 
+def dienvidu():
+    """One of Dienvidu tilts' six pylons: a wall across the median that widens to its top, and eight stays down to the middle of the road on each side, all in
+    one orange. y = 0 the roadway, u along it."""
+    k, O, O2 = Kit(0.0), 0xd8714f, 0xc7623f
+    half = [(0.0, 1.25), (3.0, 1.2), (6.5, 1.5), (10.0, 2.0), (13.0, 2.45)]
+    for (y0, a), (y1, b) in zip(half, half[1:]):
+        t0, t1 = 1.15 - y0 * 0.03, 1.15 - y1 * 0.03
+        lo = [(-t0, -a, y0), (t0, -a, y0), (t0, a, y0), (-t0, a, y0)]
+        hi = [(-t1, -b, y1), (t1, -b, y1), (t1, b, y1), (-t1, b, y1)]
+        for i, n in enumerate(((0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0))):
+            j = (i + 1) % 4
+            k.face('paint', [lo[i], lo[j], hi[j], hi[i]], O, n)
+    k.box('paint', -0.9, 0.9, -2.5, 2.5, 13.0, 13.25, O2, 'b')
+    k.box('stone', -31.5, 31.5, -0.55, 0.55, 0.0, 0.42, 0xb7b1a8, 'b')
+    for i in range(8):
+        v = -2.1 + 0.6 * i
+        for s in (-1, 1):
+            u = s * (11.0 + 2.8 * i)
+            k.tube('paint', [(s * 0.5, v, 13.35), (u, v * 0.16, 0.4)], 0.13, O, 4)
+        k.tube('paint', [(-0.75, v, 13.3), (0.75, v, 13.3)], 0.2, O2, 5)
+    return k
+
+
 def candelabrum():
     """One of the four of Akmens tilts: a granite needle on three steps and its bronze crown of eight lamps. y = 0 the pavement."""
     k, G, B = Kit(0.0), 0xb3a89c, 0x54605c
@@ -391,7 +414,7 @@ def ferry():
                 funnels=[dict(u=-44, L=14, W=8.6, y0=24.4, y1=37.5, col=navy, band=(0.3, 0.72, WHITE))], boats=((-54, -32, -10, 12), 19.2), houses=[(-74, -54, 24.4, 27.4, 16, WHITE), (-30, 22, 24.4, 27.4, 15, WHITE)])
     liner(t, L, W, spec)
     patch(t, [(-84, 3.6), (-70, 3.6), (-63.5, 10.2), (-77.5, 10.2)], W / 2, blue); patch(t, [(-68, 3.6), (-62, 3.6), (-55.5, 10.2), (-61.5, 10.2)], W / 2, 0x79b4dc)
-    letters(t, 'ISABELLE', 20, 4.4, W / 2, 3.4, navy, 0.14, 1.1)
+    letters(t, 'DZINTARS', 20, 4.4, W / 2, 3.4, navy, 0.14, 1.1)
     k.shade(2.4, 12, 0.5, others=[f])
     return together(k, f)
 
@@ -400,7 +423,7 @@ def main():
     want = sys.argv[1:] or ['river', 'ships']
     parts.hold(0.7)
     if 'river' in want:
-        parts.write('river', dict(bay=bay(), bayfar=bay(False), block=block(), steps=steps(), arch=arch(), pier=pier(), oldpier=oldpier(), vansu=vansu(), candelabrum=candelabrum(), pontoon=pontoon(), canalboat=canalboat(), canalboatfar=canalboat(False),
+        parts.write('river', dict(bay=bay(), bayfar=bay(False), block=block(), steps=steps(), arch=arch(), pier=pier(), oldpier=oldpier(), vansu=vansu(), dienvidu=dienvidu(), candelabrum=candelabrum(), pontoon=pontoon(), canalboat=canalboat(), canalboatfar=canalboat(False),
                                   yacht=yacht(), yachtfar=yacht(False), motorboat=motorboat(), motorboatfar=motorboat(False)))
     if 'ships' in want:
         parts.write('ships', dict(cruiser1=cruiser(38.0, 6.6, 0x4f86b4, 0x46759c, roof=0xe9e6de), cruiser2=cruiser(36.0, 6.2, 0x9a4a44, 0x8f4a40, low=0x5a2f2c), steamer=steamer(), barge=barge(), ferry=ferry()))

@@ -242,9 +242,19 @@ def hide(S, *at):
             if not len(i): m = X.mean(1); d = np.hypot(m[:, 0] - x, m[:, 2] - z); i = [int(d.argmin())] if d.min() < 3.0 else []
             if len(i): hit = int(B[i[0]])
         if hit is None: none.append((x, z)); continue
-        q = M.house(hit, x, z, 60)[0].mean(1)[:, [0, 2]]; near = q[np.hypot(*(q - (x, z)).T) < 60]; c = (near.min(0) + near.max(0)) / 2; r = float(np.hypot(*(near - near.mean(0)).T).max()) + 1.5
-        if (hit, round(float(c[0]))) in done: continue
-        done.add((hit, round(float(c[0])))); S.house(hit, x, z, hide=True, r=max(20, round(r)), reach=max(20, round(r)))
+        # (the number is only the height of a house's foot, and a market of like kiosks has several of the same: the one meant is the triangles that hang together with this point)
+        i = np.flatnonzero(B == hit); T = X[i][:, :, [0, 2]]; near = np.hypot(*(T.mean(1) - (x, z)).T) < 90; T = T[near]; lo, hi = T.min(1) - 0.3, T.max(1) + 0.3
+        on = (lo[:, 0] <= x) & (hi[:, 0] >= x) & (lo[:, 1] <= z) & (hi[:, 1] >= z)
+        if not on.any(): on[np.hypot(*(T.mean(1) - (x, z)).T).argmin()] = True
+        while True:                                                                        # (grown from it, box by box)
+            l, h = lo[on], hi[on]; new = np.array([((l[:, 0] <= hi[j, 0]) & (h[:, 0] >= lo[j, 0]) & (l[:, 1] <= hi[j, 1]) & (h[:, 1] >= lo[j, 1])).any() for j in range(len(T))]) | on
+            if new.sum() == on.sum(): break
+            on = new
+        q = T[on].reshape(-1, 2); c = (q.min(0) + q.max(0)) / 2; key = (hit, round(float(c[0])), round(float(c[1])))
+        if key in done: continue
+        r = float(np.hypot(*(q - c).T).max()); done.add(key); S.house(hit, x, z, hide=True, r=max(20, round(r) + 2), reach=round(r) + 2)
+        H = S.houses[-1]; H.update(x=round(float(c[0]), 1), z=round(float(c[1]), 1)); H.pop('sq', None); sq = lambda a, b: f'{int((a - M.G) // M.S)}_{int((b - M.G) // M.S)}'
+        if sq(*c) != sq(x, z): H['sq'] = sq(x, z)                                          # (its middle lies in the square next to the one that holds it)
     if none: print('no house of the map at', none, '(run this recipe again when its squares have their houses: tools/riga/roofs.py)')
     if done: print(len(done), 'houses of the map give way')
 

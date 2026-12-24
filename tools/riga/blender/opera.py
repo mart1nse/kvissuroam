@@ -403,6 +403,8 @@ q_ = [(-26.3, -62.9), (-2.0, -62.9), (-2.0, -100.0), (-26.3, -100.0), (-26.3, -6
 for a, b in zip(q_, q_[1:]): S.wall(W(*a), W(*b), top=11.0, half=0.15)
 S.clear(*[W(*a) for a in ((-2.6, 27), (25, 27), (25, 40), (-2.6, 40))])
 from flatwork import gone
-gone(S, M, [W(*a) for a in OUT]); gone(S, M, [W(*a) for a in q_])
+gone(S, M, [W(*a) for a in ((-44, -102), (36, -102), (36, 31), (-44, 31))])
+# (the map's ground plan has the yard behind the stage, the court under the canopy and strips along the canal as house: free, or a car would stop at nothing there)
+for u0, u1, v0, v1 in ((-6, 34, -93.5, -58), (-35, -21, -64, -59.9), (-35.5, -31.4, -60, -44.9), (-42.5, -38.2, -37, -2), (-39, -37.6, -37, -28.2), (-38.2, -31.4, -20.6, -1.3), (-36.5, -34, -4, 31), (-36, -27.6, 19.4, 31), (-20.3, -9, -1.8, 12.5), (-7, 1.8, 10.5, 15.5), (20.7, 29, 10.5, 15.5), (31.4, 35, -54, 6), (24.9, 28, -57, -53.2)): S.free(*W((u0 + u1) / 2, (v0 + v1) / 2), 151.9, (u1 - u0) / 2, (v1 - v0) / 2)
 k.shade(1.6, 20, 0.6, ground=G); f.shade(0.5, 8, 0.35, others=[k]); joined(k)
 S.save(dict(main=k, fine=f))

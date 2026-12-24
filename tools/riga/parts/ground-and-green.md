@@ -29,7 +29,8 @@ very warm, a stone square is pale too). Paths in the parks take their exact shap
 
 The map's flower beds, hedges and shrubberies stand where the map has them, none on paving, a street, a track or in a house. What a fence is made of is
 written for one in eight. The others are picked a garden at a time: boards, pickets and slats round wooden houses, netting and thin bars round newer
-ones, low iron round the lawns of the centre. The land's kinds, 4 m a cell, say what the game grows by itself near the car: borders in gardens, ferns in
+ones, low iron round the lawns of the centre. Where the laser scan shows green along a garden's fence (113 km of it) the fence is a hedge as high as the
+scan has it, and the map's own hedges get their height from it too. The land's kinds, 4 m a cell, say what the game grows by itself near the car: borders in gardens, ferns in
 a wood, reeds along wild banks, high grass in a meadow, nothing high in a park.
 
 `driven.png` is the whole city's floor in one small picture, 64 m a pixel: red how much of the grass's litter lies there, green how wild it is (a park's
@@ -52,12 +53,13 @@ anew and the game asks for the ground's files only where `beside` is there. `gre
 
     export RIGA_SRC=...
     python3 -I tools/riga/cover.py          (two processes; one square: cover.py 1_1)
-    python3 -I tools/riga/green.py          (one process; LIST=1 green.py 1_1 ... writes the list and the floor for a part alone)
+    python3 -I tools/riga/green.py          (one process; one square: green.py 1_1)
+
+`LIST=1 green.py 1_1 ...` writes the list and the floor's picture with that part alone in them: for a trial copy only.
 
 ## Areas of `tools/race/track-woods.py`
 
 Not worth it for the parks. An area lays a wood's whole floor under the trees, and the lawns under the limes of Bastejkalns, Vermanes or Esplanade are mown;
 an area is also a mask of its own, built in the garage, for 160 m round one point. The floor's picture above does all parks, cemeteries and woods for one read
-the ground makes anyway. The ground reads it only once an area is there, so Riga has one, in the Old Town
-where no wood stands (`spot-vecriga`, some KB, no plants: `python3 tools/race/track-woods.py spot-vecriga` after a bake). The race track in its pine wood is worth one with plants, as
-Ahvenisto's: a line in `AREAS` there and in `src/world/trackwoods.js`.
+the ground makes anyway. The ground reads it only once some area is there; the race track's own (`BIK_FLOOR`, src/world/riga) is the one, so nothing more
+is needed. A page without the track's floor would want one line in `SPOTS`.

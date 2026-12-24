@@ -361,6 +361,23 @@ def square(sx, sz, pic=True):
     return len(blob), len(T), np.bincount(surf.ravel(), minlength=5), time.time() - t0
 
 
+def standing(sx, sz):
+    """What stops a car in a square, made again once roofs.py has said which houses of the register stand no longer (work/nothere.json)."""
+    t0, f = time.time(), f'{C.OUT}/sec/{sx}_{sz}.kvs'
+    d = gzip.open(f).read()
+    hn, sn, nd, nv, nt = struct.unpack('<5I', d[4:24])
+    o = 32 + hn * hn * 2 + sn * sn
+    wide = C.box(sx, sz, PAD)
+    hs = [W.houses[i] for i in W.htree.query(wide, predicate='intersects')]
+    gone = sum(h['key'] in NOT_HERE for h in hs)
+    if gone:
+        T = np.frombuffer(d, '<f4', nt * 6, o + nd * nd + nv * 15).reshape(-1, 6)
+        q = walls_near(sx, sz, [h['g'] for h in hs if not h.get('open') and h['key'] not in NOT_HERE], T[:, [0, 2, 3]], W.out)
+        open(f, 'wb').write(gzip.compress(d[:o] + q.tobytes() + d[o + nd * nd:], 6, mtime=0))
+    return os.path.getsize(f), gone, 0, time.time() - t0
+
+
+NOT_HERE = set()
 CURVE = None
 
 
@@ -382,7 +399,7 @@ def streets(sx, sz):
 
 
 def _one(q):
-    return q[:2], square(*q) if q[2] is not None else streets(*q[:2])
+    return q[:2], standing(*q[:2]) if q[2] == 'standing' else square(*q) if q[2] is not None else streets(*q[:2])
 
 
 def main():
@@ -392,19 +409,24 @@ def main():
     p.add_argument('--workers', type=int, default=3)
     p.add_argument('--no-photo', action='store_true')
     p.add_argument('--streets', action='store_true')               # (only the carriageways' outlines)
+    p.add_argument('--standing', action='store_true')              # (only what stops a car, after roofs.py: the houses that are gone let it through)
     a = p.parse_args()
     sq = [tuple(int(v) for v in q.split('_')) for q in a.only.split(',')] if a.only else C.squares()
     for d in ('sec', 'ortho', 'bm'):
         os.makedirs(f'{C.OUT}/{d}', exist_ok=True)
     t = time.time()
     W = B.W = World()
-    if not a.streets:
+    if a.standing:
+        # (the track's own squares have their field from its own tool: tools/riga/bikernieki/ground.py)
+        NOT_HERE.update(json.load(open(f'{U.WORK}/nothere.json')))
+        sq = [q for q in sq if q not in ((12, -3), (12, -2), (13, -3), (13, -2), (13, -1))]
+    elif not a.streets:
         KINDS = treekinds.Kinds()
     print('read in', round(time.time() - t), 's', flush=True)
     import multiprocessing as mp
     done = 0
     with mp.get_context('fork').Pool(min(a.workers, len(sq))) as pool:
-        for q, r in pool.imap_unordered(_one, [(i, j, None if a.streets else not a.no_photo) for i, j in sq]):
+        for q, r in pool.imap_unordered(_one, [(i, j, 'standing' if a.standing else None if a.streets else not a.no_photo) for i, j in sq]):
             done += 1
             if len(sq) < 40 or done % 40 == 0:
                 print(q, '%.2f MB, %d trees, ground %s, %.1f s' % (r[0] / 1e6, *r[1:]), f'{done}/{len(sq)}', flush=True)

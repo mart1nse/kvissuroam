@@ -3,7 +3,7 @@
 
     python3 -I tools/riga/roofs.py scan [workers]        (after houses0.py and lod2.py: the laser's returns over the houses the city's models do not
                                                           know or not whole -> RIGA_SRC/work/scan.npz; 23 minutes with 2 workers on a busy machine, 2.9 GB)
-    python3 -I tools/riga/roofs.py [sx_sz ...]           (after bake.py and that; TIMES)
+    python3 -I tools/riga/roofs.py [sx_sz ...]           (after bake.py and that; 15 minutes for all with 2 processes, 3.3 GB)
 
 It rewrites only the houses of public/data/riga/sec/*.kvs and can be run again as often as wanted: after every new bake of a square. The scan is cut
 for one list of houses: after a houses0.py that gave another list run it again (the tool says so, and goes on without it). It also writes
@@ -17,6 +17,7 @@ A house's roof:
   - a house the models do not know (Mārupe, Babīte, Ādaži) or only a wing of: from the laser's returns over it, the planes they lie in found one
     after the other (`flats`), each return's own ground given to its plane; a tower or a wing the models do have is theirs
   - what neither has seen, most of it built since 2017: by its use and year as Helsinki's are, a plain gable, hip or flat roof
+A church's tower goes up to the laser's highest return where the model ends short of it (`needle`).
 Then it is made light (`light`): every step, chimney and dormer that takes up less room than it is worth is gone, mansards, gables, hips, towers and
 larger dormers stay. No corner may leave the heights the roof was found with (`within`). Walls stand under the pieces' edges; where pieces meet
 within a hand's width of height their corners are one, so there is no crack and no sliver of a wall between them.
@@ -53,7 +54,7 @@ YEAR = 2017                                                # the laser flight ov
 LOD_YEAR = 2021
 SHED = (1910, 1911, 1919, 511)
 H = MODEL = TREE = AREA = None
-MINE = {}
+MINE, SPIRE = {}, {}
 
 
 # ---------------------------------------------------------------- the city's models over one house
@@ -84,7 +85,14 @@ def over(p):
     keep = (a > 0.5 * AREA[k]) | (a > 0.25 * p.area) | (a > 5) & (shapely.area(shapely.buffer(g, -0.6)) > 0.5)
     if not keep.any():
         return [], 0.0
-    return k[keep], float(shapely.area(shapely.union_all(g[keep])) / p.area)
+    part = float(shapely.area(shapely.union_all(g[keep])) / p.area)
+    sure = (a > 0.5 * AREA[k]) | (a > 0.5 * p.area)
+    if part < 0.8 and (keep & ~sure).any():                # (a neighbour's house over a line that was drawn beside its own)
+        keep &= sure
+        if not keep.any():
+            return [], 0.0
+        part = float(shapely.area(shapely.union_all(g[keep])) / p.area)
+    return k[keep], part
 
 
 def shift(p, u):
@@ -200,7 +208,7 @@ def known(i):
     y = pl[:, 0] * c[:, 0] + pl[:, 1] * c[:, 1] + pl[:, 2]
     a = shapely.area(f)
     # (a terrace, a stair, a slab on the ground is no roof)
-    low = h['y'] + (1.5 if h['use'] in SHED else 2.0)
+    low = h['y'] + (1.5 if h['use'] in SHED or h['use'] == 512 else 2.0)
     with np.errstate(invalid='ignore'):
         pl[y < low] = np.nan
     ok = np.isfinite(pl[:, 0])
@@ -484,35 +492,66 @@ def solid(f, pl, foot, open_=False, raw=None):
         for v, _ in w:
             prev.setdefault(v, []).append(u)
 
-    def on(u, v):
-        """The next stretch of wall in one line with u -> v, its roof's edge running on: its far corner, or None."""
+    def on(run):
+        """The next corner of a wall in one line, along the ground and along its top, with all the corners it has; or None."""
+        u, v = run[-2:]
         w = nxt.get(v, ())
         if len(w) != 1 or len(prev[v]) != 1 or (v, w[0][0]) not in todo:
             return None
         n, i, j = w[0][0], side[u, v], w[0][1]
-        d, e = xy[v] - xy[u], xy[n] - xy[v]
-        ld, le = math.hypot(*d), math.hypot(*e)
-        if d @ e < 0 or abs(d[0] * e[1] - d[1] * e[0]) > 0.02 * max(ld, le) or abs(Y[v, i] - Y[v, j]) > 0.03 or abs((Y[v, i] - Y[u, i]) / ld - (Y[n, j] - Y[v, j]) / le) * min(ld, le) > 0.05:
+        if abs(Y[v, i] - Y[v, j]) > 0.03:
             return None
+        A, d = xy[run[0]], xy[n] - xy[run[0]]
+        l = math.hypot(*d)
+        ya, yb = Y[run[0], side[run[0], run[1]]], Y[n, j]
+        if l < 0.05:
+            return None
+        for p, c in zip(run, run[1:]):
+            e = xy[c] - A
+            t = float(e @ d) / l
+            if not 0 < t < l or abs(d[0] * e[1] - d[1] * e[0]) > 0.03 * l or abs(Y[c, side[p, c]] - ya - (yb - ya) * t / l) > 0.05:
+                return None
         return n
     # (a run starts where the wall before it does not run on into it)
-    firsts = [(u, v) for u, v in todo if not (len(prev.get(u, ())) == 1 and on(prev[u][0], u) == v)]
+    firsts = [(u, v) for u, v in todo if not (len(prev.get(u, ())) == 1 and on([prev[u][0], u]) == v)]
     for u, v in firsts + list(todo):
-        if (u, v) not in todo:
-            continue
-        s, i = u, todo.pop((u, v))
-        while True:
-            n = on(u, v)
-            if n is None:
-                break
-            u, v = v, n
+        while (u, v) in todo:
+            run = [u, v]
             todo.pop((u, v))
-        yb = Y[v, side[u, v]]
-        if open_:
-            edge(wall, xy[s], xy[v], Y[s, i] - 0.4, yb - 0.4, Y[s, i], yb)
-        else:
-            edge(wall, xy[s], xy[v], foot, foot, Y[s, i], yb)
+            while (n := on(run)) is not None:
+                todo.pop((run[-1], n))
+                run.append(n)
+            s, v = run[0], run[-1]
+            ya, yb = Y[s, side[s, run[1]]], Y[v, side[run[-2], v]]
+            if open_:
+                edge(wall, xy[s], xy[v], ya - 0.4, yb - 0.4, ya, yb)
+            else:
+                edge(wall, xy[s], xy[v], foot, foot, ya, yb)
+            u, v = v, nxt[v][0][0] if len(nxt.get(v, ())) == 1 else None
     return T, nroof
+
+
+def needle(h, T, n):
+    """A church's spire where the model ends short of it (a cross, a cock, a ball on their rod): the roof's very top drawn up to the laser's highest
+    return, if that stands right over it and is no crown of a tree beside it; four thin triangles where the top is no point but a box."""
+    q = SPIRE.get(h['key'])
+    if q is None:
+        return T, n
+    k = np.array(T[:n]).reshape(-1, 3)
+    v = k[k[:, 1].argmax()]
+    y0, y = float(v[1]), float(q[0, 2])
+    r = np.hypot(q[:, 0] - v[0], q[:, 1] - v[2])[q[:, 2] > y0 + 0.5]
+    if y - y0 < 1.0 or y0 - h['y'] < 18 or y - y0 > 0.5 * (y0 - h['y']) or len(r) < 3 or np.percentile(r, 85) > 2.2:
+        return T, n
+    k = k[k[:, 1] > y0 - 0.8]
+    k = k[np.hypot(k[:, 0] - v[0], k[:, 2] - v[2]) < 3]
+    if np.hypot(k[:, 0] - v[0], k[:, 2] - v[2]).max() < 0.15:
+        top = (v[0], y, v[2])
+        return [tuple(top if abs(p[0] - v[0]) + abs(p[2] - v[2]) < 0.02 and abs(p[1] - y0) < 0.02 else p for p in t) for t in T], n
+    x, z = (k[:, 0].min() + k[:, 0].max()) / 2, (k[:, 2].min() + k[:, 2].max()) / 2
+    w = min(1.0, max(0.2, 0.35 * float(min(np.ptp(k[:, 0]), np.ptp(k[:, 2])))))
+    c = [(x + a * w, y0 - 0.5, z + b * w) for a, b in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
+    return [(c[i], c[i - 3], (x, y, z)) for i in range(4)] + T, n + 4
 
 
 def edge(wall, A, B, *y):
@@ -546,11 +585,11 @@ def canopy(f, pl, p, T, foot):
 
 # ---------------------------------------------------------------- one house
 def nothing(i):
-    """Does no house stand there? The city's models have none, the laser of 2016 found bare ground on it, and by the register it was there by
-    then or has no storey over the ground (a museum under the town hall's square, cellars, sheds long gone)."""
+    """Does no house stand there? The city's models have none, the laser of 2015 to 2018 found bare ground on it, and by the register it was there
+    years before that or has neither year nor storey (a museum under the town hall's square, foundations, cellars, sheds long gone)."""
     h = H[i]
     a, b = R.SCAN['at'][i], R.SCAN['at'][i + 1]
-    if h['src'] != 'V' or h.get('open') or b - a < max(8, 0.5 * h['g'].area) or not (0 < h['year'] < YEAR - 1 or h['year'] < YEAR and not h['n']):
+    if h['src'] != 'V' or h.get('open') or b - a < max(8, 0.5 * h['g'].area) or h['year'] > YEAR - 4 or not h['year'] and h['n']:
         return False
     return bool((R.SCAN['y'][a:b] < h['y'] + 1.3).mean() > 0.85)
 
@@ -583,6 +622,7 @@ def house(i):
         f, pl = joined(h, fs)
         info.update(t, src='kind')
     T, n = solid(f, pl, foot, bool(h.get('open')), info.pop('raw', None))
+    T, n = needle(h, T, n)
     if h.get('open'):
         T = T + canopy(f, pl, h['g'], T[:n], foot)
     y = [v[1] for q in T[n:] for v in q if v[1] > foot + 0.1] or [h['y'] + h['h']]
@@ -725,6 +765,35 @@ def scanned(workers):
     np.savez(C.work('scan.npz'), at=at.astype('int32'), x=x[o], z=z[o], y=y[o], b=b[o], keys=named())
     n = np.diff(at)[ASK]
     print(len(k), 'returns;', int((n > 5).sum()), 'houses with more than 5')
+    spires()
+
+
+def spires():
+    """The churches' highest returns, those within a tower's width of the very highest that is not alone in the air (a bird is), 25 m of its height."""
+    import scan
+    W = {}
+    for h in H:
+        if h['use'] == 730 or 'aznīc' in str(h['kind']):
+            W.setdefault((int((h['at'][0] + C.E0) // 1000), int((C.N0 - h['at'][1]) // 1000)), []).append(h)
+    out = {}
+    for t, hs in sorted(W.items()):
+        if not os.path.exists(os.path.join(C.SRC, 'laz', '%d_%d.laz' % t)):
+            continue
+        x, z, y, c = scan.points(*t)
+        ok = (c != 7) & (c != 18)
+        x, z, y = x[ok], z[ok], y[ok]
+        for h in hs:
+            b = h['g'].bounds
+            m = np.flatnonzero((x > b[0]) & (x < b[2]) & (z > b[1]) & (z < b[3]) & (y > h['y'] + 12))
+            q = np.stack([x[m], z[m], y[m]], 1).astype(float)[shapely.contains_xy(h['g'], x[m], z[m])]
+            q = q[np.argsort(-q[:, 2])]
+            for p in q[:6]:
+                n = (np.hypot(q[:, 0] - p[0], q[:, 1] - p[1]) < 3) & (q[:, 2] <= p[2]) & (q[:, 2] > p[2] - 25)
+                if (q[n, 2] > p[2] - 5).sum() > 2:
+                    out[h['key']] = q[n]
+                    break
+    pickle.dump(out, open(C.work('spires.pkl'), 'wb'))
+    print(len(out), 'churches with their towers\' tops')
 
 
 def named():
@@ -753,6 +822,8 @@ def start():
             print('no scan of these houses: run  roofs.py scan  first (those the models do not know get a roof by their use)', flush=True)
         R.SCAN = dict(at=np.zeros(len(H) + 1, 'int32'), x=np.zeros(0, 'f4'), z=np.zeros(0, 'f4'), y=np.zeros(0, 'f4'), b=np.zeros(0, bool))
     models()
+    if os.path.exists(C.work('spires.pkl')):
+        SPIRE.update(pickle.load(open(C.work('spires.pkl'), 'rb')))
     MINE.clear()
     for i, h in enumerate(H):
         MINE.setdefault((int((h['at'][0] - C.G0) // C.S), int((h['at'][1] - C.G0) // C.S)), []).append(i)

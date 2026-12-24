@@ -182,6 +182,8 @@ function partsOf(world, s, D, rows, row0, H, out) {
         }
         if ((rec === KIND.element || rec === KIND.silicate) && j > 0 && w.nf > 2 && w.door === 255 && n > 3 && w.L > 14 && (i + (sd & 1)) % 2 === 0) at(x, j * sh, 'balcSolid', (cw - 0.24) / 3, sh / 2.8, 1, rec === KIND.element ? (RIGA ? ESTATE[sd % ESTATE.length] : 0xccc9c2) : base);
         else if (RIGA && rec === KIND.element && j > 0 && w.nf > 4 && w.door !== 255 && n > 6 && i !== w.door && !further(i, w.door, n, w.style, rec, cw) && (i + (sd & 3)) % 5 === 2) at(x, j * sh, 'balcSolid', (cw - 0.24) / 3, sh / 2.8, 1, ESTATE[sd % ESTATE.length]);
+        // (the stepped towers of the 1980s, series 602 and 119: a stack on every step of the front)
+        else if (RIGA && rec === KIND.element && j > 0 && w.nf > 6 && (w.door === 255 ? n > 1 && w.L > 4.5 && w.L < 10.5 && i === (sd & 1 ? 0 : n - 1) : n > 3 && n < 7 && i === (w.door > n / 2 ? 0 : n - 1))) at(x, j * sh, 'balcSolid', Math.min(1.1, (cw - 0.24) / 3), sh / 2.8, 1, ESTATE[sd % ESTATE.length]);
         else if (rec === KIND.block && j > 0 && w.nf > 2 && w.door !== 255 && n > 4 && i !== w.door && (i === 1 || i === n - 2)) at(x, j * sh, 'balcRail', Math.min(1, (cw - 0.2) / 3), 1, 1, base);
       }
     }

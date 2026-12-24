@@ -55,7 +55,6 @@ SPOTS = {
     'prnmud': ('prn/', (2726.5, 3051)), 'endla': ('prn/', (2729.5, 1796)),
     'raplakirik': ('rpl/', (-2756, 1832)), 'raplajaam': ('rpl/', (-562, 3344)),
     'raplaloko': ('rpl/', (-2669, 1512)),
-    'vecriga': ('riga/', (450, 460)),
 }
 for k, (dd, xz) in SPOTS.items():
     AREAS['spot-' + k] = (dd, [xz], None, 3, 8.0)

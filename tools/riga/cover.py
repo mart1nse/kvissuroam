@@ -89,10 +89,10 @@ def square(k):
     hard = q.road > 0
     # ---- the lawns: not where wood closes over the ground, nor where grass grows as it likes
     wood = cv2.blur((q.crown > 2.2).astype('float32'), (49, 49)) > 0.62
-    kept = L.paint([p for a in q.areas if a.k in ('park', 'garden', 'graves') and a.a < 4e5 for p in land.polys(a.g)], q.x0, q.z0, q.n) > 0
+    kept = L.paint([p for a in q.areas if a.k in ('park', 'garden', 'graves') and a.a < 6e5 for p in land.polys(a.g)], q.x0, q.z0, q.n) > 0
     wild = q.is_('field', 'wet', 'plots', 'rails', 'waste', 'site', 'sand') | q.is_('meadow', 'scrub') & ~kept | q.is_('wood') & (wood | (q.crown > 2.2))
     # (a park's paths have their own shape from the streets' tool: what the photo shows of one beside it, its worn edge or a stretch of it seen between two crowns, is lawn)
-    park = L.paint([p for a in q.areas if a.k in ('park', 'garden') and a.a < 4e5 for p in land.polys(a.g)], q.x0, q.z0, q.n) > 0
+    park = L.paint([p for a in q.areas if a.k in ('park', 'garden') and a.a < 6e5 for p in land.polys(a.g)], q.x0, q.z0, q.n) > 0
     bit = park & free & ~hard & ~q.house & (q.kind != land.GRASS) & ~q.is_('pitch', 'play', 'sand')
     wide = least(cv2.morphologyEx(bit.astype('uint8'), cv2.MORPH_OPEN, ELL(5)) > 0, 50)
     q.kind = np.where(bit & ~(cv2.dilate(wide.astype('uint8'), ELL(3)) > 0), land.GRASS, q.kind).astype('uint8')

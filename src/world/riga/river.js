@@ -15,7 +15,7 @@ const ON = RIGA_PREVIEW && typeof location !== 'undefined' && !/[?&]river=0/.tes
 // (metres a kind is drawn within, a phone's; and where its simple form takes over)
 const SMALL = { bay: [300, 190, 42, 22], block: [260, 170], steps: [330, 220], pontoon: [260, 170], canalboat: [240, 160, 50, 26], yacht: [330, 220, 60, 30], motorboat: [240, 150, 50, 26] };
 const HUGE = { vansu: [1100, 760] };
-const BIG = { candelabrum: [330, 220], arch: [640, 520], pier: [520, 420], oldpier: [420, 300], cruiser1: [420, 300], cruiser2: [420, 300], steamer: [420, 300], barge: [420, 300], ferry: [640, 520] };
+const BIG = { dienvidu: [620, 420], candelabrum: [330, 220], arch: [640, 520], pier: [520, 420], oldpier: [420, 300], cruiser1: [420, 300], cruiser2: [420, 300], steamer: [420, 300], barge: [420, 300], ferry: [640, 520] };
 const GROWN = { vansu: 2.8 };          // (a baked file reaches 109 m from its middle: tools/riga/blender/river.py)
 
 export function riverWorld(world) {

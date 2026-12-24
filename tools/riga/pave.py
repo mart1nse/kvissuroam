@@ -1,13 +1,13 @@
 """Riga's pavements, islands and kerbs for the game: shape, what each is laid of, and where its kerb stands, written as Tallinn's are and by
 Tallinn's own tool (tools/tln/pave.py: the file, its tiles, the edges' kinds), which src/world/tln/pave.js draws and lifts the wheels by.
 
-    python3 -I tools/riga/pave.py [sx_sz ...]        (some 6 minutes; after street.py and vectors.py; the squares named alone, or all)
+    python3 -I tools/riga/pave.py [sx_sz ...]        (some 7 minutes, 2 GB; after street.py and vectors.py; the squares named alone, or all)
     PAVE_OUT=<folder> python3 -I tools/riga/pave.py --part sx_sz ...      (a trial from street.py's run for some squares, written elsewhere)
 
   public/data/riga/pave/{sx}_{sz}.bin, src/world/riga/pavelist.json
 
 The surfaces are street.py's, the kerbs widths.py's: one stands along a carriageway where the scan saw its step, with grass behind it or paving; where the
-scan saw nothing (parked cars, a tree) along a street whose pavement lies right beside it; and round every island. None in the Old Town but where one was
+scan saw nothing (parked cars, a tree) along a street in the centre or one whose pavement lies right beside it; and round every island. None in the Old Town but where one was
 seen, since many of its streets are level from wall to wall. It is let down where a path crosses the street (OpenStreetMap's crossings and lowered kerbs), where a drive goes
 into a yard and in a tram's track. Nothing of it inside the race track's ground (track.json: the Bikernieki circuit's own).
 """
@@ -15,8 +15,8 @@ import importlib.util
 import json
 import os
 import pickle
+import shutil
 import sys
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import shapely
@@ -30,6 +30,7 @@ sys.argv = [sys.argv[0], '-', '--write']
 import common as C  # noqa: E402
 import osm  # noqa: E402
 import street  # noqa: E402
+from widths import spread  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('tln_pave', os.path.join(HERE, '..', 'tln', 'pave.py'))
 P = importlib.util.module_from_spec(_spec)               # (Tallinn's tool)
@@ -142,15 +143,16 @@ def kerbs(b):
     has = np.isfinite(d)
     j = np.where(has, j, 0)
     w = np.where(has, 1 / (0.6 + d), 0) * np.where(d < np.maximum(d[:, :1] * 2.2, 3.0), 1, 0)
-    seen = (T.K[j, 3] == 2) & (T.K[j, 2] > 0.04)
+    seen = (T.K[j, 3] == 2) & (T.K[j, 2] > 0.04) & ((T.K[j, 2] < 0.28) | (T.K[j, 4] <= 5))          # (higher by a yard's lane: a bank or a wall's foot)
     share = (w * seen).sum(1) / np.maximum(w.sum(1), 1e-9)
     silent = (w * (T.K[j, 3] == 0)).sum(1) / np.maximum(w.sum(1), 1e-9)
     cls = np.where(has[:, 0], T.K[j[:, 0], 4], 9)
-    old = shapely.contains_xy(street.OLD, m[:, 0], m[:, 1])
+    old, core = (shapely.contains_xy(a, m[:, 0], m[:, 1]) for a in (street.OLD, street.CORE))
     main = cls <= 5
     keep = share > 0.5
     keep |= walk & main & ~old & (share + silent > 0.35)
     keep |= walk & (cls <= 4) & ~old
+    keep |= core & main & ~old & (share + silent > 0.6)                # (in the centre every street that is not level from wall to wall has kerbs)
     keep |= isl
     keep &= ~wall
     # a main street's kerb does not stop for a tree or a row of cars: seen on most of 40 m, it is there on all of them
@@ -227,7 +229,12 @@ def one(args):
 
 
 def main():
-    P.DATA = OUT
+    P.DATA = C.work('paveout')                                       # (made there whole, then put in the game's folder in one go)
+    shutil.rmtree(P.DATA, ignore_errors=True)
+    os.makedirs(os.path.join(P.DATA, 'pave'))
+    for f in ('vectors.json', 'meta.json'):
+        if os.path.exists(os.path.join(C.OUT, f)):
+            os.symlink(os.path.join(C.OUT, f), os.path.join(P.DATA, f))
     P.HAND = [shapely.Polygon(json.load(open(os.path.join(HERE, 'track.json')))).buffer(0)]
     P.read = read
     split_walks()
@@ -242,18 +249,19 @@ def main():
     for q in todo:
         blocks.setdefault((q[0] // 2, q[1] // 2), []).append(q)
     P.BLOCK = 2
+    files, total, km = [], 0, 0.0
+    for q, (got, size, k) in enumerate(spread(one, [(b, set(todo)) for b in blocks.values()]), 1):
+        files += got; total += size; km += k
+        if q % 40 == 0:
+            print(q, 'of', len(blocks), 'blocks', total // 1024, 'KB', round(km), 'km', flush=True)
+    print(len(files), 'squares', total // 1024, 'KB,', round(km), 'km of kerbs')
     out = os.path.join(OUT, 'pave')
     os.makedirs(out, exist_ok=True)
-    if not only:
-        for f in os.listdir(out):
+    for f in os.listdir(out):
+        if not only or f[:-4] in {f'{a}_{b}' for a, b in only}:
             os.remove(os.path.join(out, f))
-    files, total, km = [], 0, 0.0
-    with ProcessPoolExecutor(int(os.environ.get('JOBS', 2))) as ex:
-        for q, (got, size, k) in enumerate(ex.map(one, [(b, set(todo)) for b in blocks.values()]), 1):
-            files += got; total += size; km += k
-            if q % 40 == 0:
-                print(q, 'of', len(blocks), 'blocks', total // 1024, 'KB', round(km), 'km', flush=True)
-    print(len(files), 'squares', total // 1024, 'KB,', round(km), 'km of kerbs')
+    for f in files:
+        shutil.move(os.path.join(P.DATA, 'pave', f + '.bin'), os.path.join(out, f + '.bin'))
     if OUT != C.OUT:
         return                                                      # (a trial somewhere else)
     if only:

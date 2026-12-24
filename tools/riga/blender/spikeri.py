@@ -176,4 +176,5 @@ def four_floors():
 
 if __name__ == '__main__':
     for part in (yellow, brick, terracotta, four_floors): n0 = [len(k.f) for k in K.values()]; part(); print(part.__name__, *[len(k.f) - n for k, n in zip(K.values(), n0)], flush=True)
+    for q in ((1052.5, 1002.3, -16.7, 2.7, 2.6), (1113.2, 969.9, 39.2, 0.8, 3.3)): S.free(*q[:3], q[3] + 0.8, q[4] + 0.8)          # (where the map's house reaches past this one)
     hide(S, (990.5, 974.8), (1055.7, 983.5), (1096.1, 940.1), (1125.3, 963.7), (1046.1, 969.6)); finish(S, K)

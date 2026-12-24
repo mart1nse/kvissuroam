@@ -52,6 +52,10 @@ def waters():
     return [(g, t) for g, t in out if t.get('intermittent') != 'yes' and t.get('covered') != 'yes' and t.get('water') != 'puddle' and t.get('swimming_pool') is None]
 
 
+# waters open to the river whose shores say otherwise (quay walls, fills): Andrejosta, the canal by the Central Market and its end by the Daugava
+OPEN = [(-143, -910), (895, 825), (1128, 655)]
+
+
 def water(h):
     """Every water with its level, and its bed dug into the ground."""
     zone = shapely.box(X0 - 3000, Z0 - 3000, X1 + 3000, Z1 + 3000)
@@ -69,7 +73,7 @@ def water(h):
             near = np.stack([h[np.clip(r + a, 0, NZ - 1), np.clip(c + b, 0, NX - 1)] for a in (-1, 0, 1) for b in (-1, 0, 1)])
             y = float(np.percentile(near.min(0), 30))
         rows.append((g, t, y))
-    big = [g for g, t, y in rows if not np.isfinite(y) or y < 0.75 and (g.area > 1500 or t.get('water') in ('river', 'canal'))]
+    big = [g for g, t, y in rows if not np.isfinite(y) or y < 0.75 and (g.area > 1500 or t.get('water') in ('river', 'canal')) or any(g.contains(shapely.Point(*p)) for p in OPEN)]
     sea = shapely.union_all([g.buffer(0.3) for g in big]).buffer(-0.2)
     shapely.prepare(sea)
     lev = np.full(h.shape, np.nan, 'float32')
@@ -90,7 +94,8 @@ def water(h):
         if m.sum() < 3:
             continue
         lo, hi = np.percentile(h[r0:r1, c0:c1][m], [10, 90])
-        if hi - lo > 0.5 and g.area > 700 and max(x1 - x0, z1 - z0) > 120:            # it runs downhill
+        runs = t.get('waterway') or t.get('water') in ('river', 'stream', 'ditch', 'canal')
+        if hi - lo > 0.5 and g.area > 700 and max(x1 - x0, z1 - z0) > 120 and runs:            # it runs downhill (a lake is level whatever its shore)
             cut = [q for x in np.arange(x0 // 100 * 100, x1, 100) for z in np.arange(z0 // 100 * 100, z1, 100) for q in pieces(g.intersection(shapely.box(x, z, x + 100, z + 100))) if q.area > 3]
         for q in cut:
             mm = rast([q], X0 + 2 * c0, Z0 + 2 * r0, c1 - c0, r1 - r0) > 0

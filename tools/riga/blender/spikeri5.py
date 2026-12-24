@@ -35,4 +35,5 @@ def corner():
 
 if __name__ == '__main__':
     for part in (row, back, corner): n0 = [len(k.f) for k in K.values()]; part(); print(part.__name__, *[len(k.f) - n for k, n in zip(K.values(), n0)], flush=True)
+    for q in ((1172.7, 1105.9, 107.9, 2.3, 0.9), (1154.9, 1123.1, -51.2, 1.2, 3.1)): S.free(*q[:3], q[3] + 0.8, q[4] + 0.8)          # (where the map's house reaches past this one)
     hide(S, (1098.3, 1061.3), (1131.6, 1072.1), (1170.6, 1085.8), (1123.8, 1096.1), (1158.9, 1107.4), (1142.5, 1128.7), (1121.7, 1148.3)); finish(S, K)

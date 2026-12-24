@@ -1,7 +1,7 @@
 """What Riga's houses look like: the kind and the colours of a house no street photograph shows, from what the land register says of it (its use,
 year, storeys, what its walls and its roof are of). tools/tartu/houses.py asks this for CITY=riga; the kinds are that tool's.
 
-    python3 -I tools/riga/looks.py          (seconds; after houses0.py): etak.json and osm.json for it, into TT (default RIGA_SRC/tt)
+    python3 -I tools/riga/looks.py          (a minute; after houses0.py): etak.json and osm.json for it, into TT (default RIGA_SRC/tt)
 
 How the city was built, which is what the rules follow: the Old Town's merchants' houses in light plaster (ochre, rose, pale green, grey-blue, white) under
 steep tiles; the boulevards' and the centre's tenements of five and six storeys, eclectic (1870 to 1903) and Art Nouveau (1899 to 1914), in cream, pale
@@ -152,6 +152,18 @@ def street(c, k):
     return v and [int(min(240, q * 1.03)) for q in v]
 
 
+
+def painted(c, k, rule):
+    """The wall's colour from what a photograph says (`street`) and the rule's own. A nearly grey reading is as often a dull day or the street's own
+    shade as grey paint: it takes half of the rule's colour, so a street seen on such a day is not a grey one."""
+    v = street(c, k)
+    if not v or k in ('element', 'silicate', 'office', 'hall'):
+        return v or rule
+    grey = max(0.0, min(1.0, 1.6 - 10.0 * (max(v) - min(v)) / max(v))) if v[2] < 1.02 * v[0] else 0.8
+    lum = sum(v) / sum(rule)
+    return [int(min(240, a * (1 - grey * 0.55) + b * (0.5 + 0.5 * lum) * grey * 0.55)) for a, b in zip(v, rule)]
+
+
 ROOF = (('mal', ['katusekivi']), ('kārniņi', ['katusekivi']), ('zbestcement', ['eterniit']), ('ķiedrcement', ['eterniit']), ('etāla', ['plekk']), ('ērauda', ['plekk']))
 
 
@@ -174,10 +186,13 @@ def main():
             q['glass'] = 1
         rows.append(q)
     json.dump(rows, open(os.path.join(out, 'etak.json'), 'w'))
-    f = os.path.join(out, 'osm.json')
-    if not os.path.exists(f):
-        json.dump({'b': [], 'p': []}, open(f, 'w'))
-    print(len(rows), 'houses for tools/tartu/houses.py')
+    # (OpenStreetMap's shops, cafés and banks: the ground floor of the front they are in has shop windows)
+    sys.path.insert(0, HERE)
+    import osm
+    EAT = ('cafe', 'restaurant', 'bar', 'pub', 'fast_food', 'pharmacy', 'bank', 'bakery', 'ice_cream', 'post_office')
+    p = [(round(x, 1), round(z, 1), {k: t[k] for k in ('shop', 'amenity') if k in t}) for x, z, t in osm.read()['n'] if t.get('shop') or t.get('amenity') in EAT]
+    json.dump({'b': [], 'p': p}, open(os.path.join(out, 'osm.json'), 'w'))
+    print(len(rows), 'houses for tools/tartu/houses.py,', len(p), 'shops')
 
 
 if __name__ == '__main__':

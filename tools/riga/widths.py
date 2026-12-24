@@ -2,8 +2,8 @@
 
     python3 -I tools/riga/widths.py --read         (some 10 minutes, 3 GB of disk; after fetch.py scan and roads.py; again only when either has changed)
     python3 -I tools/riga/widths.py                (some 6 minutes; writes RIGA_SRC/work/widths.pkl)
-    python3 -I tools/riga/widths.py x0,z0,x1,z1    (a trial: that box alone)
-    python3 -I tools/riga/widths.py --see x,z ...  (pictures of the scan's relief with the edges drawn on it, 200 m a side, into work/see)
+    python3 -I tools/riga/widths.py x0,z0,x1,z1    (a trial: that box alone, into widths-part.pkl)
+    python3 -I tools/riga/widths.py --see x,z ...  (pictures of the scan's relief with the edges drawn on it, 200 m a side, into work/see; --part those of a trial)
 
 --read: the ground's returns to each side of every road's middle line, 4 m of road by 0.2 m of distance from it: how many, their height, how bright they are
 (work/lines.npz, sums.bin; the footways' the same to 5 m, foot.npz, foot.bin), and the ground's relief beside the streets, 0.25 m a cell (work/relief).
@@ -21,10 +21,13 @@ widths.pkl is a dict:
   foot     the same for footways and cycle ways: dict link's number -> (moved points, width, how sure)
 """
 import functools
+import gc
 import os
 import pickle
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 from multiprocessing import get_context
 
 import numpy as np
@@ -39,10 +42,33 @@ REACH, FREACH = 16.0, 5.0                                   # m to each side: of
 NCH = 6                                                     # returns, their height, their place along, brightness; low things (cars), their height
 CELL = 0.25
 JOBS = int(os.environ.get('JOBS', 2))
-OUT, LINKS = C.work('widths.pkl'), C.work('widths-links.pkl')   # (the lines as they were read: ground.py moves those in links.pkl by what is found here)
+OUT, PART, LINKS = C.work('widths.pkl'), C.work('widths-part.pkl'), C.work('widths-links.pkl')   # (the lines as they were read: ground.py moves those in links.pkl by what is found here)
 
 
 # ------------------------------------------------------------------ the lines, and the rows across them
+def spread(f, todo, lot=1):
+    """Every answer of f over a list, from JOBS processes, as they come. A process the machine has stopped for want of memory takes its part again, three times at most."""
+    todo = list(todo)
+    left = {a: todo[a:a + lot] for a in range(0, len(todo), lot)}
+    gc.collect(); gc.freeze()                                      # (what is read already stays shared between the processes)
+    for turn in range(4):
+        try:
+            with ProcessPoolExecutor(JOBS, mp_context=get_context('fork')) as ex:
+                asked = {ex.submit(several, f, v): a for a, v in left.items()}
+                for q in as_completed(asked):
+                    got = q.result()
+                    del left[asked[q]]
+                    yield from got
+            return
+        except BrokenProcessPool:
+            print('a process was stopped;', len(left), 'parts left', flush=True)
+    raise SystemExit('not enough memory: run it with JOBS=1')
+
+
+def several(f, v):
+    return [f(q) for q in v]
+
+
 def rows(P):
     """A line's rows each SUB metres: where, which way is left, the cross section each belongs to. The way is evened over some metres, as a street bends."""
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
@@ -181,16 +207,15 @@ def read_scan(only=None):
         print(name, M[-1].shape, round(M[-1].nbytes / 1e9, 2), 'GB', flush=True)
     todo = [t for t in fetch.tiles() if not only or t in only]
     none, t0 = [], time.time()
-    with get_context('fork').Pool(JOBS) as pool:
-        for q, (t, out) in enumerate(pool.imap_unordered(one, todo), 1):
-            if out is None:
-                none.append(t)
-                continue
-            for m, o in zip(M, out):
-                if o is not None:
-                    m[o[0]] += o[1]
-            if q % 20 == 0:
-                print(q, 'of', len(todo), round(time.time() - t0), 's', flush=True)
+    for q, (t, out) in enumerate(spread(one, todo), 1):
+        if out is None:
+            none.append(t)
+            continue
+        for m, o in zip(M, out):
+            if o is not None:
+                m[o[0]] += o[1]
+        if q % 20 == 0:
+            print(q, 'of', len(todo), round(time.time() - t0), 's', flush=True)
     for m in M:
         m.flush()
     print('sheets not there', none)
@@ -655,6 +680,7 @@ def main():
     q = np.load(C.work('lines.npz'))
     G.links, G.first, G.M = links, q['first'], np.load(C.work('sums.bin'), mmap_mode='r')
     b = [float(v) for a in sys.argv[1:] if a.count(',') == 3 for v in a.split(',')]      # (a trial: x0,z0,x1,z1)
+    to = PART if b else OUT
     inside = lambda r: not b or bool(((r['pts'][:, :2] > b[:2]) & (r['pts'][:, :2] < b[2:])).all(1).any())
     want = [i for i, r in enumerate(links) if is_drive(r) and inside(r)]
     P, N = places(links, G.first, want)
@@ -663,9 +689,8 @@ def main():
     print('walls', round(time.time() - t0), 's', flush=True)
     CH = chains(links, want)
     R = {}
-    with get_context('fork').Pool(JOBS) as pool:
-        for k, o in pool.imap_unordered(job, range(len(CH)), 64):
-            R.update(o or {})
+    for k, o in spread(job, range(len(CH)), 64):
+        R.update(o or {})
     print(len(R), 'links in', len(CH), 'streets', round(time.time() - t0), 's', flush=True)
     drive = [i for i, r in enumerate(links) if not r['foot'] and r['h'] != 'track' and r['lvl'] >= 0 and inside(r)]
     out = moved(links, R, P, N, G.first, drive)
@@ -677,9 +702,8 @@ def main():
     want = [i for i, r in enumerate(links) if is_foot(r) and inside(r)]
     CH = chains(links, want)
     F = {}
-    with get_context('fork').Pool(JOBS) as pool:
-        for k, o in pool.imap_unordered(footjob, range(len(CH)), 64):
-            F.update(o or {})
+    for k, o in spread(footjob, range(len(CH)), 64):
+        F.update(o or {})
     foot = {}
     PF, NF = places(links, G.first, want)
     for i, A in F.items():
@@ -690,8 +714,8 @@ def main():
             foot[i] = p, w, sure
             continue
         foot[i] = np.r_[p[:1], PF[a:b] + NF[a:b] * A[:, :1], p[-1:]], w, sure
-    pickle.dump(dict(links=out, foot=foot), open(OUT + '.part', 'wb'), 5)
-    os.replace(OUT + '.part', OUT)
+    pickle.dump(dict(links=out, foot=foot), open(to + '.new', 'wb'), 5)
+    os.replace(to + '.new', to)
     print(len(foot), 'footways', round(time.time() - t0), 's')
     told(links, out, foot)
 
@@ -787,7 +811,7 @@ def picture(x, z, half=100, px=5):
 def see(at):
     """The edges over the relief: green a kerb seen, orange a step in brightness, red the map's word; the paved strips' far edge blue."""
     import cv2
-    links, W = pickle.load(open(LINKS, 'rb')), pickle.load(open(OUT, 'rb'))
+    links, W = pickle.load(open(LINKS, 'rb')), pickle.load(open(PART if '--part' in sys.argv else OUT, 'rb'))
     os.makedirs(C.work('see'), exist_ok=True)
     for x, z in at:
         img, px = picture(x, z)

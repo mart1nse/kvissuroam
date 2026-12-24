@@ -9,7 +9,7 @@ from riga import Kit, Site, dim
 import fronts
 from parts import hold
 from tirguskit import finish, foot, near
-from warekit import DARK, EDGE, FRAME, GLASS, Ware, gate, hide, pil, pipes, sign, slopes, small, trio
+from warekit import DARK, EDGE, FRAME, gate, GLASS, hide, pil, pipes, shops, sign, slopes, small, trio, Ware
 
 S = Site('spikeri2', (1150.0, 848.0), 5.0); K = {n: Kit(S.y0) for n in ('main', 'mainfine')}
 SHEET, SLATE, ZINC, REDROOF = 0xaab4ba, 0x6f767d, 0xc3cacd, 0xb55f50
@@ -47,6 +47,7 @@ def pinkish():
             [G.box('metal', s, s + 0.05, 0.62, 0.67, gy + 0.4, gy + 9.4, 0x55605c, '') for s in (m + 1.85, m + 2.35)]; [G.box('metal', m + 1.9, m + 2.35, 0.63, 0.66, gy + 0.6 + 0.4 * i, gy + 0.63 + 0.4 * i, 0x55605c, '') for i in range(22)]
         foot(F, 0.45, 0.07, 0xc9b9ac); w.crest(F, C, block=(0.9, 0.5), ends=False); F.done(rows=[gy + 4.0], ends='', cap=False)
     w.roof(par=(0.4, 0.4)); w.chimney(3.5, 1.0, 1.0, 2.2, 1.2, 0x9aa1a6); w.walls(); hold(1.0)
+    shops(S, w.t.turn((7.9, -4.8)), 19.4, 3.3, w.ground(8, -7), 2.7, 3.7, 7, 0xe6d3bd, SLATE); shops(S, w.t.turn((17.2, 2.0), 90), 10.5, 2.9, w.ground(19, 2), 2.7, 3.8, 8, porch=5.0)
 
 
 def office():
@@ -147,4 +148,5 @@ def hostel():
 
 if __name__ == '__main__':
     for part in (pinkish, office, hall, hostel): n0 = [len(k.f) for k in K.values()]; part(); print(part.__name__, *[len(k.f) - n for k, n in zip(K.values(), n0)], flush=True)
-    hide(S, (1128.3, 896.5), (1139.7, 841.0), (1164.3, 860.2), (1172.6, 800.2)); finish(S, K)
+    for q in ((1135.2, 876.7, 38.0, 1.7, 1.4), (1139.4, 879.3, 41.6, 3.0, 1.5), (1146.9, 885.1, 41.0, 2.6, 1.5)): S.free(*q[:3], q[3] + 0.8, q[4] + 0.8)          # (the map's kiosks beside its end: the row of shops there is theirs)
+    hide(S, (1128.0, 885.7), (1135.0, 875.6), (1139.4, 879.3), (1146.9, 885.1), (1128.3, 896.5), (1139.7, 841.0), (1164.3, 860.2), (1172.6, 800.2)); finish(S, K)

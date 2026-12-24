@@ -215,6 +215,9 @@ PYLON = (-382.3, 112.6, 0.943, -0.334)
 NEEDLES = [(323.2, 597.4), (343.8, 620.2), (-38.0, 925.0), (-22.0, 952.0)]
 
 
+ORANGE = (3757.9, 3774.1), (-74.7, 80.7)                    # Dienvidu tilts' pylons: the first, and how far on to the next (the air photo; 110 m)
+
+
 def bridges_own(k, plan):
     x, z, a, b = PYLON
     put(k, 'vansu', x, z, 0.0, yaw_of(a, b))
@@ -229,6 +232,12 @@ def bridges_own(k, plan):
         near = min(((np.hypot(p[0] - x, p[1] - z), p[2]) for d in decks for p in d['pts']), default=(0, 5.5))
         put(k, 'candelabrum', x, z, near[1] + 0.1, 0.0)
         plan.setdefault('posts', []).append([x, z, 1.3, 16.0])
+    (x, z), (dx, dz) = ORANGE
+    for i in range(6):
+        p = x + dx * i, z + dz * i
+        near = min(((np.hypot(q[0] - p[0], q[1] - p[1]), q[2]) for d in decks for q in d['pts']))
+        put(k, 'dienvidu', *p, near[1], yaw_of(dx, dz))
+        plan['posts'].append([round(p[0], 1), round(p[1], 1), 1.5, round(near[1] + 13, 1)])
 
 
 def main():

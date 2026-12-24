@@ -7,7 +7,7 @@ house is a model of its own but the landmarks (`src/world/riga/remaster.json`), 
 | --- | --- | --- |
 | `looks.py` | the kind and the colours of a house by rule: its use, year, storeys, what its walls are of | `etak.json` for `houses.py` |
 | `looks.txt` | what street photographs show, house by house, read by eye; it says better than any rule | read by `houses.py` |
-| `seen.json` | the colour of a wall as street photographs have it, read by `tools/tartu/seen.py` | read by `houses.py` |
+| `seen.json` | the colour of 7,201 houses' walls as street photographs have it (`tools/tartu/seen.py`); found by the house's place, so a new bake of the ground keeps them | read by `houses.py` |
 | `tenements.py` | what stands out of a tenement's front: oriels, gables, corner turrets, the order of its front | called by `houses.py` |
 | `tools/tartu/houses.py` | the recipes, a file a map square | `public/data/riga/town/houses/`, `town/looks.bin` |
 | `blender/tenement.py` | 22 small parts: masks, shells, keystones, garlands, pilasters, brackets, iron balconies, great doorways, shop arches, finials | `public/data/riga/bake/tenement*` |
@@ -31,6 +31,9 @@ gives the same town. Oriels, gables and turrets are walls of the house's own, so
 The old merchants' houses of the Old Town (before 1850) have loading hatches up the middle of some fronts. Wooden houses are boards in ochre, olive,
 grey-blue and brown. Panel blocks have pale walls with their joints, and balcony sheets in one colour a house, as at Imanta and Purvciems.
 
+An old church that no landmark takes has no storeys: tall windows with round or pointed heads between piers, a tower's stages, one door (`church` in `looks.py`,
+`RIGA_CHURCH` in `houses.js`). Where OpenStreetMap has a shop, a cafe or a bank the front it is in has shop windows (`looks.py` writes them into `osm.json`).
+
 ## A house looks wrong
 
 Write a line into `looks.txt` under its map square, then run `houses.py` for that square. The form is
@@ -47,12 +50,13 @@ hatches; `o0` says none. It never needs a change in the game.
 After `bake.py` and `roofs.py`, for all squares or some by name:
 
     export RIGA_SRC=...
-    python3 -I tools/riga/looks.py                                                     (seconds)
+    python3 -I tools/riga/looks.py                                                     (half a minute at most; after houses0.py)
     CITY=riga TT=$RIGA_SRC/tt JOBS=2 python3 tools/tartu/houses.py [2_1 1_1 ...]       (the whole city some minutes, two squares half a minute)
 
-Only after more photographs, or a change of the houses' outlines:
+Only after more photographs, or a change of the houses' outlines (25 minutes for 346,000 photographs; it has read the centre, the Old Town, the wooden quarters,
+Mezaparks and parts of the panel districts):
 
-    CITY=riga N=2 python3 -I tools/tartu/seen.py <photographs.jsonl> <work folder>     (the list by tools/realism/list_images.py; then houses.py)
+    CITY=riga N=2 PER=3 python3 -I tools/tartu/seen.py <photographs.jsonl> <work folder>     (the list by tools/realism/list_images.py; then houses.py)
 
 After a change of a part in Blender (half a minute):
 

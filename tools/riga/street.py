@@ -1,6 +1,6 @@
 """Riga's street surfaces as polygons: carriageway, car park, pavement, traffic island, cycle path, footpath, square, stairs, each with what it is laid of.
 
-    python3 -I tools/riga/street.py [sx_sz ...]        (some 6 minutes; after widths.py; writes RIGA_SRC/work/street.pkl)
+    python3 -I tools/riga/street.py [sx_sz ...]        (some 20 minutes on a busy machine, 3 GB in all; after widths.py and houses0.py; writes RIGA_SRC/work/street.pkl)
     python3 -I tools/riga/street.py --see x,z ...      (pictures of it, 240 m a side, into work/see; --part those of a run for some squares)
 
 No register has them. The carriageways are ribbons between the edges widths.py measured, joined at the junctions with corners as round as the scan shows them;
@@ -17,7 +17,6 @@ import os
 import pickle
 import sys
 import time
-from multiprocessing import get_context
 
 import numpy as np
 import shapely
@@ -25,7 +24,7 @@ import shapely
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import osm  # noqa: E402
-from widths import houses, picture, relief  # noqa: E402
+from widths import houses, picture, relief, spread  # noqa: E402
 
 OUT = C.work('street.pkl')
 SETT = {'sett', 'cobblestone', 'unhewn_cobblestone', 'cobblestone:flattened', 'cobblestone:lanes', 'stone', 'pebblestone:lanes'}
@@ -34,7 +33,6 @@ MAT = {**{k: 'setts' for k in SETT}, **{k: 'pavers' for k in PAVER}, 'concrete:p
        **{k: 'gravel' for k in ('gravel', 'fine_gravel', 'compacted', 'pebblestone', 'unpaved', 'rock')}, **{k: 'earth' for k in ('ground', 'dirt', 'sand', 'earth', 'grass', 'mud', 'woodchips')}}
 OLD = shapely.Polygon([(145, -15), (230, -25), (660, -20), (730, 140), (890, 300), (960, 420), (985, 590), (720, 785), (600, 750), (500, 700), (430, 590), (330, 490), (120, 180), (115, 80)])      # the Old Town, from the river's quay to its boulevards
 CORE = shapely.Point(700, 100).buffer(2100)               # the centre: houses to the pavement's edge, granite kerbs
-JOBS = int(os.environ.get('JOBS', 2))
 B = 1280                                                   # m, a block worked out at once
 
 ok = lambda g: g if shapely.is_valid(g) else shapely.make_valid(g)
@@ -144,8 +142,11 @@ class D:
 def load():
     D.links = pickle.load(open(C.work('links.pkl'), 'rb'))
     f = C.work('widths.pkl')
-    D.W = pickle.load(open(f, 'rb')) if os.path.exists(f) else None
-    D.S = streets(D.links, D.W)
+    W = pickle.load(open(f, 'rb')) if os.path.exists(f) else None
+    D.S = streets(D.links, W)
+    D.W, F = W is not None, (W or {}).get('foot', {})
+    D.pts = [None if w is None else (w['pts'], len(w.get('S', ()))) for w in W['links']] if W else []       # (the rest of it is not needed again: 300 MB)
+    del W
     # the carriageways, piece by piece
     G, own = [], []
     key = lambda p: (round(float(p[0]) * 5), round(float(p[1]) * 5))
@@ -212,7 +213,6 @@ def load():
     # the footways
     D.feet = [(i, r) for i, r in enumerate(D.links) if r['foot'] and r['lvl'] == 0 and r['tags'].get('footway') not in ('crossing', 'link', 'traffic_island')
               and r['tags'].get('cycleway') != 'crossing' and r['tags'].get('path') != 'crossing' and r['tags'].get('tunnel') != 'yes']
-    F = (D.W or {}).get('foot', {})
     D.fl, D.fw = [], []
     for i, r in D.feet:
         w = r['w'] if 'width' in r['tags'] else {'footway': 2.4 if r['tags'].get('footway') == 'sidewalk' else 2.0, 'cycleway': 2.4, 'steps': 2.6, 'path': 1.3}.get(r['h'], 1.8)
@@ -238,7 +238,7 @@ def mixed():
             continue
         n = len(q.r['pts'])
         for j, p in enumerate(q.r['pts']):
-            P = D.W['links'][q.i]['pts'][j] if D.W and D.W['links'][q.i] is not None else p[:2]
+            P = D.pts[q.i][0][j] if D.W and D.pts[q.i] is not None else p[:2]
             node.setdefault((round(float(p[0]) * 5), round(float(p[1]) * 5)), []).append((k, 1 if j in (0, n - 1) else 2, P))
     at, best = [], []
     for v in node.values():
@@ -315,7 +315,7 @@ def legs():
     for k, q in enumerate(D.S):
         if q.r['h'] in ('track', 'pedestrian'):
             continue
-        P = D.W['links'][q.i]['pts'] if D.W and D.W['links'][q.i] is not None and len(q.p) == len(D.W['links'][q.i].get('S', ())) else q.r['pts'][:, :2]
+        P = D.pts[q.i][0] if D.W and D.pts[q.i] is not None and len(q.p) == D.pts[q.i][1] else q.r['pts'][:, :2]
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(q.p, axis=0).T))]
         for j in range(len(P)):
@@ -614,6 +614,7 @@ def block(c):
     # (a hair between a carriageway and the bays beside it is the bays')
     shapes = [D.lots[k][0].buffer(1.2, join_style='mitre') if D.lots[k][2] in ('street_side', 'lane') else D.lots[k][0] for k in lots]
     lot = less(join(shapes), houses) if len(lots) else shapely.Polygon()
+    drive = both(drive, shapely.buffer(shapely.buffer(drive, -0.5, join_style='mitre'), 0.55, join_style='mitre'))      # (no needles beside a corner)
     drive = less(drive, houses)
     # small holes that are no island (a sliver between two ribbons) are road; narrow ones are islands of their own
     keep, holes = [], []
@@ -722,6 +723,7 @@ def block(c):
             laid_.setdefault(D.dm[D.do[i][T.nearest(p)]], []).append(p)
     for m, v in laid_.items():
         for p in polys(both(join(v), mine)):
+            p = shapely.Polygon(p.exterior, [h for h in p.interiors if shapely.Polygon(h).area > 0.4])
             out.append(dict(g=p, role='drive', mat=m, kerb=0.0))
     used = shapely.Polygon()
     for k, g in zip(lots, shapes):
@@ -862,8 +864,7 @@ def main():
         N = {k: v for k, v in N.items() if z.contains(shapely.Point(k[0] / 5, k[1] / 5))}
     K = sorted(N, key=lambda k: (k[0] // 5000, k[1] // 5000))         # (a kilometre at a time: the scan's pictures are read once each)
     parts = [{k: N[k] for k in K[a:a + 1500]} for a in range(0, len(K), 1500)]
-    with get_context('fork').Pool(JOBS) as pool:
-        got = pool.map(corners, parts, 1)
+    got = list(spread(corners, parts))
     co, R = [q for g in got for q in g[0]], np.concatenate([np.zeros(0), *[g[2] for g in got]])
     S = {q.i: q for q in D.S}
     D.cg = np.array([q[0] for q in co] + [None], object)[:-1]
@@ -872,12 +873,12 @@ def main():
     print(len(R), 'of', sum(g[1] for g in got), 'corners seen by the scan, radius', np.percentile(R, [10, 50, 90]).round(1) if len(R) else '', round(time.time() - t0), 's', flush=True)
     sq = [q for q in C.squares() if not only or q in only]
     todo = sorted({(q[0] // 2, q[1] // 2) for q in sq})
-    out = []
-    with get_context('fork').Pool(JOBS) as pool:
-        for n, (c, r) in enumerate(pool.imap_unordered(block, todo), 1):
-            out += r
-            if n % 25 == 0:
-                print(n, 'of', len(todo), 'blocks', round(time.time() - t0), 's', flush=True)
+    done = {}
+    for n, (c, r) in enumerate(spread(block, todo), 1):
+        done[c] = r
+        if n % 25 == 0:
+            print(n, 'of', len(todo), 'blocks', round(time.time() - t0), 's', flush=True)
+    out = [q for c in todo for q in done[c]]
     f = OUT if not only else C.work('street-part.pkl')
     pickle.dump(out, open(f + '.part', 'wb'), 5)
     os.replace(f + '.part', f)

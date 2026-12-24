@@ -51,7 +51,7 @@ carriageway, house and lamp. The blue signs of the car parks are `furniture.py`'
 
 ## Parked cars (`cars.py`)
 
-About 950 cars, 200 at most in one square: in the bays the city's map has drawn along the streets, along streets tagged with parking, and by rule at
+About 910 cars, 200 at most in one square: in the bays the city's map has drawn along the streets, along streets tagged with parking, and by rule at
 the kerb of the centre's side streets (six places in ten taken, never by a crossing, a signal, a stop, a gate or a corner, never on a tram's street). The game
 makes them as in every city (`src/world/parked.js`): a few kinds of car, a light form from afar, whole only beside you.
 
@@ -60,8 +60,12 @@ makes them as in every city (`src/world/parked.js`): a few kinds of car, a light
 After a new bake of the squares, in this order (`rails.py`, `roofs.py` and the street list come first):
 
     export RIGA_SRC=...
-    python3 -I tools/riga/furniture.py        (9 minutes with JOBS=2; one square, half a minute: furniture.py 1_1)
+    python3 -I tools/riga/furniture.py        (2 to 6 minutes with JOBS=2, 1.5 GB; one square, half a minute: furniture.py 1_1; after rails.py, whose poles carry lamps)
     python3 -I tools/riga/cars.py             (half a minute)
-    python3 -I tools/riga/shops.py            (3 minutes; needs the houses in the squares; `shops.py marks` after a new landmark, some seconds)
+    python3 -I tools/riga/shops.py            (3 minutes, 1.5 GB; needs the houses in the squares, and furniture.py before it; `shops.py marks` after a new landmark, some seconds)
 
 `/tmp/bv/bin/python tools/riga/blender/streetthings.py` only after a change to a shape (6 seconds).
+
+Drawn over a plan afterwards nothing may stand in a carriageway but the lamps over its middle and the bollards that close a small street. What stood on 24 Dec 2026
+(third bake): 63,500 things (943 in the fullest square, by the station), 31,700 bars of paint, 480 shelters, 710 lamps on wires; 4,600 signs and
+3,440 names on 3,110 houses; 113 stations (106 canopies, 68 shops); 67 stores; 909 cars.

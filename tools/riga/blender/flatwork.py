@@ -93,21 +93,28 @@ def line(F, part, pts, r, o, col, n=4, m=3):
 
 
 def gone(S, M, poly):
-    """The map's own houses that stand inside a polygon [(x, z)...] are not drawn (the model has them); a car goes on meeting them. Found by where they stand,
-    so nothing needs changing after a new bake but to run the recipe again. Before the squares or their houses are there it says so."""
+    """The map's own houses that stand inside a polygon [(x, z)...] are not drawn (the model has them); a car goes on meeting them. Found by where they stand, so nothing
+    needs changing after a new bake but to run the recipe again. A house is what hangs together of one foot (`B`, centimetres), and it goes only if six tenths of its own
+    ground lie inside: a neighbour that shares a wall stays. Before the squares or their houses are there it says so."""
     import numpy as np
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
     G = Polygon(poly).buffer(1.2); x0, z0, x1, z1 = G.bounds; done = 0
     for sx in range(int((x0 - M.G) // M.S), int((x1 - M.G) // M.S) + 1):
         for sz in range(int((z0 - M.G) // M.S), int((z1 - M.G) // M.S) + 1):
             try: s = M.square(sx, sz)
             except FileNotFoundError: print(f'  square {sx}_{sz} is not there yet: run this again after its bake'); continue
             if not len(s['X']): print(f'  square {sx}_{sz} has no houses yet: run this again after roofs.py'); continue
-            m = s['X'].mean(1); near = (m[:, 0] > x0 - 60) & (m[:, 0] < x1 + 60) & (m[:, 2] > z0 - 60) & (m[:, 2] < z1 + 60); ins = near.copy(); ins[near] = shapely.contains_xy(G, m[near][:, 0], m[near][:, 2])
-            for b in np.unique(s['B'][ins]):
-                i = ins & (s['B'] == b); c = m[i].mean(0); r = float(np.hypot(m[i][:, 0] - c[0], m[i][:, 2] - c[2]).max()) + 1.5; all_ = near & (s['B'] == b) & (np.hypot(m[:, 0] - c[0], m[:, 2] - c[2]) < r)
-                if i.sum() < 0.6 * all_.sum(): continue
-                try: S.house(int(b), float(c[0]), float(c[2]), hide=True, r=max(20, round(r)), reach=max(20, round(r))); done += 1; print('  the map\'s house', int(b), 'at', round(float(c[0]), 1), round(float(c[2]), 1), 'hidden')
-                except Exception as e: print('  a house of the map could not be hidden', int(b), repr(e))
+            m = s['X'].mean(1); near = np.where((m[:, 0] > x0 - 60) & (m[:, 0] < x1 + 60) & (m[:, 2] > z0 - 60) & (m[:, 2] < z1 + 60))[0]
+            for b in np.unique(s['B'][near]):
+                J = near[s['B'][near] == b]; P = np.round(s['X'][J].reshape(-1, 3)[:, [0, 2]] * 4).astype(int); u, inv = np.unique(P, axis=0, return_inverse=True); inv = inv.reshape(-1, 3)
+                n, lab = connected_components(coo_matrix((np.ones(2 * len(J)), (np.r_[inv[:, 0], inv[:, 1]], np.r_[inv[:, 1], inv[:, 2]])), (len(u), len(u))), False); L = lab[inv[:, 0]]
+                for c in range(n):
+                    t = J[L == c]; hull = shapely.MultiPoint(s['X'][t].reshape(-1, 3)[:, [0, 2]]).convex_hull
+                    if hull.area < 4 or hull.intersection(G).area < 0.6 * hull.area: continue
+                    q = m[t]; w = q.mean(0); r = float(np.hypot(q[:, 0] - w[0], q[:, 2] - w[2]).max()) + 0.6; o = J[L != c]; d = np.hypot(m[o][:, 0] - w[0], m[o][:, 2] - w[2]).min() if len(o) else 999
+                    if d < r: print('  ! another house with the foot', int(b), 'stands', round(float(d), 1), 'm from the middle of the one that goes: look whether it is drawn')
+                    S.house(int(b), float(w[0]), float(w[2]), hide=True, r=max(20, round(r * 1.5)), reach=int(np.ceil(r))); done += 1; print('  the map\'s house', int(b), 'at', round(float(w[0]), 1), round(float(w[2]), 1), 'hidden')
     return done
 
 

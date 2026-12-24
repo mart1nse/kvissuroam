@@ -483,6 +483,28 @@ def one_plane(f, pl):
     return whole(f, num, n), q
 
 
+def kept(f, pl, lo, hi):
+    """The planes that stay between a building's lowest and highest point over their own shape. (A nearly upright face that was given its neighbours'
+    ground stands a hundred metres over them.) The others are laid anew through their corners' heights, cut off there."""
+    c, i = shapely.get_coordinates(f, return_index=True)
+    y = pl[i, 0] * c[:, 0] + pl[i, 1] * c[:, 1] + pl[i, 2]
+    out = np.zeros(len(f), bool)
+    out[i[(y > hi + 0.3) | (y < lo - 0.3)]] = True
+    if not out.any():
+        return pl
+    pl = pl.copy()
+    for k in np.flatnonzero(out):
+        q, v = c[i == k], np.clip(y[i == k], lo, hi)
+        o = q.mean(0)
+        A = np.concatenate([q - o, np.ones((len(q), 1))], 1)
+        p = np.linalg.solve(A.T @ A + np.diag([1e-3, 1e-3, 0.0]), A.T @ v)
+        w = A @ p
+        if w.max() > hi + 0.3 or w.min() < lo - 0.3 or math.hypot(p[0], p[1]) > 12:
+            p = np.array([0.0, 0.0, float(np.median(v))])
+        pl[k] = p[0], p[1], p[2] - p[0] * o[0] - p[1] * o[1]
+    return pl
+
+
 def model(b):
     """One building of the city's: dict(p, foot, top) and how many faces it had, or None."""
     v, n, pl, foot, top = faces_up(b)
@@ -521,6 +543,7 @@ def model(b):
     mid = float(y[ok][o][np.searchsorted(half, half[-1] / 2)])
     g, p = fewer(g, p, 0.12, mid + 7)
     g = lines(g, p)
+    p = kept(g, p, foot, top)
     return dict(p=[(s, tuple(float(v_) for v_ in q)) for s, q in zip(g, p)], foot=foot, top=top), len(n)
 
 

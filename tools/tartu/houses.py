@@ -657,6 +657,39 @@ def odd_walls(s, a, e, used):
     return out
 
 
+def stitched(ws):
+    """Each wall moved in to its own deepest corner (`behind`) and then drawn on to where its neighbour stands: moved one by one, two walls of a house no
+    longer met, and the sky showed as a bright line down the corner. Where they run on in one line a narrow wall closes the step. (Riga's alone.)"""
+    for w in ws:
+        back = max(0.0, w.get('behind', 0) - 0.03)
+        w['behind'], w['was'] = 0.0, (w['x'], w['z'], w['x'] + w['ux'] * w['L'], w['z'] + w['uz'] * w['L'])
+        w['x'] -= w['nx'] * back
+        w['z'] -= w['nz'] * back
+    more = []
+    for w in ws:
+        ex, ez = w['was'][2:]
+        v = w['p1'] or min((o for o in ws if o is not w), key=lambda o: math.hypot(o['was'][0] - ex, o['was'][1] - ez), default=None)
+        if v is None or math.hypot(v['was'][0] - ex, v['was'][1] - ez) > 0.4:
+            continue
+        ex, ez = w['x'] + w['ux'] * w['L'], w['z'] + w['uz'] * w['L']
+        turn = w['ux'] * v['uz'] - w['uz'] * v['ux']
+        if abs(turn) > 0.25:
+            dx, dz = v['x'] - ex, v['z'] - ez
+            t, b = (dx * v['uz'] - dz * v['ux']) / turn, (dx * w['uz'] - dz * w['ux']) / turn       # (how far along each to where the two lines cross)
+            if abs(t) < 0.7 and abs(b) < 0.7 and w['L'] + t > 0.2 and v['L'] - b > 0.2:
+                w['L'] += t
+                w['pts'] = [q for q in w['pts'][:-1] if q[0] < w['L'] - 0.02] + [(w['L'], w['pts'][-1][1])]
+                v['x'], v['z'], v['L'] = v['x'] + v['ux'] * b, v['z'] + v['uz'] * b, v['L'] - b
+                v['pts'] = [(0.0, v['pts'][0][1])] + [(q[0] - b, q[1]) for q in v['pts'][1:] if q[0] - b > 0.02]
+                continue
+        g = math.hypot(v['x'] - ex, v['z'] - ez)
+        if 0.012 < g < 0.8:
+            ux, uz, y = (v['x'] - ex) / g, (v['z'] - ez) / g, min(w['pts'][-1][1], v['pts'][0][1])
+            if y - w['foot'] > 0.5:
+                more.append(dict(x=ex, z=ez, ux=ux, uz=uz, nx=-uz, nz=ux, L=g, foot=min(w['foot'], v['foot']), pts=[(0.0, y), (g, y)], p0=w, p1=v, behind=0.0))
+    ws += more
+
+
 def corners(ws):
     """Which walls meet: for each wall the one that ends where it begins and the one that begins where it ends."""
     ends = {}
@@ -939,6 +972,8 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             count['too long'] = count.get('too long', 0) + 1
             continue
         corners(h['ws'])
+        if RIGA:
+            stitched(h['ws'])
         others = [(all_fp[i], *near['tops'][i]) for i in tree.query(h['fp'].buffer(24)) if all_fp[i].intersection(h['fp']).area < 0.6 * all_fp[i].area]
         front = []
         for w in h['ws']:
@@ -1006,7 +1041,7 @@ def build(key, looks, near, etak, osm, shops, streets, table, painted, laid):
             if kind == 'shed' and not (air and air['wall'] and W.frame.CITY != 'tartu' and sum(air['wall']) > 180):
                 l = dict(n=None, wall=[[107, 87, 71], [122, 101, 71], [88, 78, 68], [123, 58, 50], [140, 130, 116]][int(r('col') * 5)])
             elif HELSINKI:
-                l['wall'] = HL.street(h['seen'], kind) or l['wall']
+                l['wall'] = HL.painted(h['seen'], kind, l['wall']) if RIGA else HL.street(h['seen'], kind) or l['wall']
             elif h['seen']:
                 l['wall'] = h['seen']
             elif air and air['wall'] and (kind in ('plaster', 'modern') or W.frame.CITY != 'tartu' and sum(air['wall']) > 180):

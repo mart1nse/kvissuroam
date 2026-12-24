@@ -1,6 +1,8 @@
 """The bridges' ends brought to the street they come down to. vectors.py calls it on its list of bridges; `python3 -I tools/riga/bridgecheck.py` says what is left.
 
-    python3 -I tools/riga/ends.py        (some minutes, 0.5 GB; after ground.py: the laser scan past every street bridge's ends -> work/ends.pkl)
+    python3 -I tools/riga/ends.py          (ten minutes, 0.5 GB; after ground.py: the laser scan past every street bridge's ends -> work/ends.pkl)
+    python3 -I tools/riga/ends.py further  (three minutes: only those ends anew whose street is still up in the air there, 900 m on)
+    python3 -I tools/riga/ends.py write    (10 s: the bridges alone put anew into vectors.json)
 
 A bridge of the net has its height from the laser scan and the ground is laid up to its end every 2 m, so a deck met its street with a lip of 5 to 40 cm, and
 a third of them stopped a metre or two short, over the slope under them. Here each end of a street's bridge goes on along its way (14 m at most) until the
@@ -8,7 +10,8 @@ ground or another deck is level with it, and what is left between the two is eas
 both its ends (a door's step on the map, a piece of stairs) is left out.
 The scan calls a bridge's ramp "low plants" or "water" as often as ground, and then the ground under it was filled in from beside it, metres too low (Akmens
 tilts' west end dipped 4 m, Salu tilts' 3). So the scan is read again along the street past each end, every return but trees' and houses', and as long as it
-stands over the ground the bridge goes on there, at the scan's height.
+stands over the ground the bridge goes on there, at the scan's height and as wide as the scan has the roadway, on a dam between two walls (`wall`: drawn by
+decks.js, solid by data.js), open where another street runs through under it. Between Dienvidu tilts and Slavu tilts that is 700 m of highway 5 to 8 m up.
 """
 import math
 import os
@@ -41,7 +44,7 @@ def onward(P, e, links, T, far=170.0):
     u = P[e] - P[1 if e == 0 else -2]
     u = u / max(np.hypot(*u), 1e-6)
     out, at, left, off = [P[e]], P[e], far, None
-    for _ in range(9):
+    for _ in range(9 if far < 200 else 50):
         best, reach = None, 9.0 if off is None else 2.5     # (a bridge's middle is the scan's, the street's its map line's: up to 7 m apart)
         for j in T.query(shapely.Point(at).buffer(reach), predicate='intersects'):
             g = links[j]
@@ -75,61 +78,117 @@ def onward(P, e, links, T, far=170.0):
     return np.array(out)
 
 
-def scanned():
-    """work/ends.pkl: along the street past every street bridge's end, how high the scan has it: {(x, z) of the end, in whole metres: [x, z, y or NaN, ...]}."""
-    import laspy
+def scanned(again=True):
+    """work/ends.pkl: along the street past every street bridge's end, how high the scan has it: {(x, z) of the end, in whole metres: [x, z, y or NaN, ...]}.
+    170 m of it, and 900 where the street is still up in the air there (Dienvidu tilts' way to Slavu tilts is 700 m of it). again=False: those alone anew."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import common as C
+    import ground as U
     W = os.path.join(C.SRC, 'work')
     net = pickle.load(open(f'{W}/net.pkl', 'rb'))
     links = [np.asarray(q['pts'])[:, :2] for q in pickle.load(open(f'{W}/links.pkl', 'rb')) if not q['foot'] and len(q['pts']) > 1]
     links = [shapely.LineString(q) for q in links]
     T = shapely.STRtree(links)
-    ways = {}
+    ends = {}
     for d in net['decks']:
         if not d['foot']:
             P = np.asarray(d['pts'])[:, :2]
             for e in (0, -1):
-                ways[tuple(np.round(P[e]).astype(int).tolist())] = onward(P, e, links, T)
+                ends[tuple(np.round(P[e]).astype(int).tolist())] = P, e
+    old = {} if again else beyond(W)
+    out = {k: way_from(old, P, e) for k, (P, e) in ends.items()}
+    none = [k for k in ends if out[k] is None]
+    if none:
+        out.update(read(C, {k: onward(*ends[k], links, T) for k in none}))
+    G = U.Ground(np.load(f'{W}/ground.npy', mmap_mode='r'))
+    up = []
+    for k in ends:
+        b = out[k][-12:]
+        low = b[:, 2] - G.at(b[:, :2])
+        a = out[k][:8]
+        near = a[:, 2] - G.at(a[:, :2])
+        if (len(out[k]) > 60 and np.isfinite(low).sum() > 5 and 1.2 < np.nanmedian(low) < 12) or (np.isfinite(near).sum() > 3 and 0.4 < np.nanmedian(near) < 14):
+            up.append(k)
+    out.update(read(C, {k: onward(*ends[k], links, T, 900.0) for k in up}, wide=G))
+    out['steps'] = flights()
+    pickle.dump(out, open(f'{W}/ends.pkl', 'wb'))
+
+
+def read(C, ways, wide=None):
+    """How high the scan has each point of these ways; with the ground for wide also how far the roadway goes on level to its left and to its right (x, z, y, left, right)."""
+    import laspy
+    from scipy.spatial import cKDTree
     key = list(ways)
-    p = np.concatenate([ways[k] for k in key])
+    mid = np.concatenate([ways[k] for k in key])
+    off = np.arange(-24, 25) if wide is not None else np.zeros(1)
+    n = []
+    for k in key:
+        q = np.gradient(ways[k], axis=0)
+        q = ndimage.gaussian_filter1d(q, 2, axis=0, mode='nearest')
+        n.append(np.c_[-q[:, 1], q[:, 0]] / np.maximum(np.hypot(*q.T), 1e-9)[:, None])
+    n = np.concatenate(n)
+    p = (mid[:, None] + n[:, None] * off[None, :, None]).reshape(-1, 2)
     y = np.full(len(p), np.nan)
     tile = np.c_[(p[:, 0] + C.E0) // 1000, (C.N0 - p[:, 1]) // 1000].astype(int)
     todo = sorted({tuple(t) for t in tile.tolist()})
-    print(len(key), 'ends,', len(todo), 'sheets of the scan')
-    from scipy.spatial import cKDTree
+    print(len(key), 'ends,', len(todo), 'sheets of the scan', flush=True)
+    cell = lambda a, b: np.floor(a / 8).astype(np.int64) * 100003 + np.floor(b / 8).astype(np.int64)
+    far = 0.6 if wide is not None else 1.2
     for t in todo:
         f = os.path.join(C.SRC, 'laz', '%d_%d.laz' % t)
         if not os.path.exists(f):
             continue
         i = np.flatnonzero((tile == t).all(1))
         K = cKDTree(p[i])
-        got = [[] for _ in i]
+        who, high = [], []
+        want = np.unique(np.concatenate([cell(p[i, 0] + a, p[i, 1] + b) for a in (-1.5, 0, 1.5) for b in (-1.5, 0, 1.5)]))
         with laspy.open(f) as r:
             for c in r.chunk_iterator(1_500_000):
                 k = np.asarray(c.classification)
                 x, z = np.asarray(c.x) - C.E0, C.N0 - np.asarray(c.y)
-                near = np.zeros(len(x), bool)
-                # (first the 8 m cells the ways run through)
-                cell = lambda a, b: np.floor(a / 8).astype(np.int64) * 100003 + np.floor(b / 8).astype(np.int64)
-                want = np.unique(np.concatenate([cell(p[i, 0] + a, p[i, 1] + b) for a in (-1.5, 0, 1.5) for b in (-1.5, 0, 1.5)]))
-                near = np.isin(cell(x, z), want) & (k != 5) & (k != 6) & (k != 7)
+                near = np.isin(cell(x, z), want) & (k != 5) & (k != 6) & (k != 7)      # (first the 8 m cells the ways run through)
                 if not near.any():
                     continue
-                h = np.asarray(c.z)[near] - C.H0
-                dist, j = K.query(np.c_[x[near], z[near]], distance_upper_bound=1.2)
-                for a, b in zip(j[np.isfinite(dist)], h[np.isfinite(dist)]):
-                    got[a].append(b)
-        for a, b in zip(i, got):
-            if len(b) > 4:
-                y[a] = np.percentile(b, 30)                # (a car on it stands over the road)
-    out, n = {}, 0
+                h = (np.asarray(c.z)[near] - C.H0).astype(np.float32)
+                q = np.c_[x[near], z[near]]
+                for dist, j in ([K.query(q, distance_upper_bound=far)] if wide is None else zip(*(a.T for a in K.query(q, 14, distance_upper_bound=far)))):
+                    ok = np.isfinite(dist)
+                    who.append(j[ok].astype(np.int32)), high.append(h[ok])
+        if not who:
+            continue
+        who, high = np.concatenate(who), np.concatenate(high)
+        o = np.lexsort((high, who))
+        who, high = who[o], high[o]
+        a = np.flatnonzero(np.r_[True, np.diff(who) > 0])
+        m = np.diff(np.r_[a, len(who)])
+        g = m > (2 if wide is not None else 4)
+        y[i[who[a[g]]]] = high[a[g] + (m[g] * 0.3).astype(int)]                        # (a car on it stands over the road)
+    y = y.reshape(-1, len(off))
+    c = len(off) // 2
+    rows = [mid[:, 0], mid[:, 1], y[:, c]]
+    if wide is not None:
+        up = y - wide.at(p).reshape(y.shape) > 0.4
+        rows[2] = np.where(np.isfinite(y[:, c - 1:c + 2]).any(1), np.nanmedian(np.where(np.isfinite(y[:, c - 1:c + 2]).any(1)[:, None], y[:, c - 1:c + 2], 0), axis=1), np.nan)
+        for sg in (1, -1):                                 # (left is + the way's own (-tz, tx))
+            e = np.zeros(len(y))
+            for i, (h, at, u) in enumerate(zip(y, rows[2], up)):
+                bad = 0
+                for j in range(1, c + 1):
+                    v = h[c + sg * j]
+                    if np.isfinite(v) and np.isfinite(at) and abs(v - at) < 0.22 + 0.06 * bad:
+                        at, e[i], bad = v, j, 0
+                    else:
+                        bad += 1                           # (a barrier between two carriageways, or a strip of grass where the ground is wrong too)
+                        if bad > (8 if u[c + sg * min(j + 2, c)] else 3):
+                            break
+            rows.append(np.where(np.isfinite(rows[2]), e + 0.5, np.nan))
+    q = np.stack(rows, 1)
+    print(int(np.isfinite(rows[2]).sum()), 'of', len(q), 'points of street with a height', flush=True)
+    out, at = {}, 0
     for k in key:
-        out[k] = np.c_[ways[k], y[n:n + len(ways[k])]]
-        n += len(ways[k])
-    out['steps'] = flights()
-    pickle.dump(out, open(f'{W}/ends.pkl', 'wb'))
-    print(int(np.isfinite(y).sum()), 'of', len(y), 'points of street with a height')
+        out[k] = q[at:at + len(ways[k])]
+        at += len(ways[k])
+    return out
 
 
 def flights():
@@ -143,19 +202,61 @@ def beyond(work):
     return pickle.load(open(f, 'rb')) if os.path.exists(f) else None
 
 
+def drawn(d, e, y0):
+    """A bridge whose end the ground had drawn down (a tenth and more for its last 50 m, where the street really goes on at the bridge's height): its heights again
+    from the scan's at the end, y0, to where the pull began."""
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))]
+    Y = d['Y']
+    if e:
+        s, Y = s[-1] - s[::-1], Y[::-1]
+    top = np.interp(s + 8, s, Y)
+    on = np.flatnonzero((s > 5) & ((top - Y) / np.maximum(np.minimum(s + 8, s[-1]) - s, 1) < 0.085))
+    k = on[0] if len(on) else len(s) - 1
+    if s[k] < 9:                                           # (no such pull)
+        out = Y + (y0 - Y[0]) * np.clip(1 - s / max(20.0, abs(y0 - Y[0]) * 14), 0, 1)
+    else:
+        out = np.where(s < s[k], y0 + (Y[k] - y0) * s / s[k], Y)
+    return out[::-1] if e else out
+
+
+def way_from(beyond, P, e, off=5.0):
+    """The scan's way on from this end; after a bake with other streets' widths an end lies some metres beside where the scan was read from."""
+    u = P[e] - P[1 if e == 0 else -2]
+    u = u / max(np.hypot(*u), 1e-6)
+    best = None
+    for k, b in beyond.items():
+        if k == 'steps' or abs(k[0] - P[e][0]) > off + 1 or abs(k[1] - P[e][1]) > off + 1 or len(b) < 4:
+            continue
+        v = b[3, :2] - b[0, :2]
+        c = float(v @ u) / max(float(np.hypot(*v)), 1e-6)
+        m = float(np.hypot(*(b[0, :2] - P[e])))
+        if c > 0.9 and m < off and (best is None or m < best[0]):
+            best = m, b
+    return best and best[1]
+
+
+def crossed():
+    """The streets, paths and tracks on the ground: (tree, lines)."""
+    import common as C
+    import osm
+    g = [shapely.LineString(np.asarray(q['pts'])[:, :2]) for q in pickle.load(open(C.work('links.pkl'), 'rb')) if q['lvl'] <= 0 and len(q['pts']) > 1]
+    g += [shapely.LineString(p) for p, t, _ in osm.read()['w'] if t.get('railway') in ('rail', 'tram') and len(p) > 1 and not t.get('bridge') and not t.get('tunnel')]
+    return shapely.STRtree(g), g
+
+
 def went_on(decks, foot, D, G, beyond):
-    """Ends whose street the ground misses (see above) carried on along it, as far as no other piece of the bridge is already there."""
+    """Ends whose street the ground misses (see above) carried on along it, as far as no other piece of the bridge is already there: first the ends' own heights as
+    the scan has them, then the street past them, as wide as the scan has it."""
     n = 0
-    T = shapely.STRtree([shapely.LineString(d['P']).buffer(d['W'].max() + 1) for d in D])
-    old = [dict(d) for d in D]                             # (two carriageways side by side each go on: what the one gained does not stop the other)
+    ways, before = {}, {}
     for k, d in enumerate(D):
         if foot[k]:
             continue
         for e in (0, -1):
-            b = beyond.get(tuple(np.round(d['P'][e]).astype(int).tolist()))
+            b = way_from(beyond, d['P'], e)
             if b is None or len(b) < 4 or not np.isfinite(b[:4, 2]).any():
                 continue
-            hole = [i for i in range(len(b) - 2) if not np.isfinite(b[i:i + 3, 2]).any()]
+            hole = [i for i in range(len(b) - 5) if not np.isfinite(b[i:i + 6, 2]).any()]
             b = b[:hole[0]] if hole else b                 # (nothing there to be on: water, a drop)
             if len(b) < 4:
                 continue
@@ -163,47 +264,99 @@ def went_on(decks, foot, D, G, beyond):
             ok = np.isfinite(y)
             y = np.interp(np.arange(len(y)), np.flatnonzero(ok), y[ok])
             y = ndimage.gaussian_filter1d(ndimage.median_filter(y, 7, mode='nearest'), 1.2, mode='nearest')          # (without the cars on it)
+            jump = np.flatnonzero(np.abs(np.diff(y)) > 0.5)
+            if len(jump):
+                b, y = b[:jump[0]], y[:jump[0]]
+            if len(y) < 4:
+                continue
             low = y - G.at(b[:, :2])
-            for i, p in enumerate(b[:, :2]):
-                if any(abs(h - y[i]) < 0.9 for j in T.query(shapely.Point(p), predicate='intersects') if j != k and not foot[j] for h in over(old[j], *p) or []):
-                    low[i:] = 0
-                    break
-            # (as far as the street stands clear of the ground, and from there to where the two are one)
             up = np.flatnonzero(low > 0.55)
-            if not len(up) or up[0] > 8 or abs(y[0] - d['Y'][e]) > 4.5:
+            lift = y[0] - d['Y'][e]
+            if not len(up) or up[0] > 8 or abs(lift) > 9.5 or (abs(lift) > 4.5 and (len(y) < 25 or b.shape[1] < 5 or y[0] > d['Y'].max() + 1.5)):
                 continue
-            last = up[0]
-            for i in up:
-                if i - last > 4:
-                    break
-                last = i
-            stop = next((i for i in range(last, len(y)) if low[i] < 0.08), min(last + 3, len(y) - 1))
-            if stop < 2 or np.abs(np.diff(y[:stop + 1])).max() > 0.5:
-                continue
-            i = np.unique(np.r_[np.arange(2, stop, 3), stop])
-            # (the bridge's own last metres are the scan's too, where the ground had drawn them down)
-            s = np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))]
-            s = s if e == 0 else s[-1] - s
-            d['Y'] = d['Y'] + (y[0] - d['Y'][e]) * np.clip(1 - s / max(20.0, abs(y[0] - d['Y'][e]) * 14), 0, 1)
-            w = d['W'][e]
-            q = decks[k]
-            t = np.gradient(b[:, :2], axis=0)
-            t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
-            rs = []
-            for j in i:                                    # (a railing where it stands over the ground; nothing where a side street comes in level)
-                r = 0
-                for bit, sg in ((1, 1), (2, -1)):
-                    side = b[j, :2] + np.array([-t[j, 1], t[j, 0]]) * sg * (w + 1.0) * (1 if e else -1)
-                    r |= bit if y[j] - float(G.at(side[None])[0]) > 1.0 else 0
-                rs.append(r)
-            if e == 0:
-                d['P'], d['Y'], d['W'] = np.r_[b[i[::-1], :2], d['P']], np.r_[y[i[::-1]], d['Y']], np.r_[np.full(len(i), w), d['W']]
-                q['rs'] = [*rs[::-1], *q['rs']]
-            else:
-                d['P'], d['Y'], d['W'] = np.r_[d['P'], b[i, :2]], np.r_[d['Y'], y[i]], np.r_[d['W'], np.full(len(i), w)]
-                q['rs'] = [*q['rs'], *rs]
-            n += 1
-            print('  ', q.get('n'), 'goes on', int(stop * 2), 'm at', np.round(b[0, :2]).astype(int).tolist(), 'the ground up to', round(float(low[:stop + 1].max()), 1), 'm too low')
+            ways[k, e] = b, y, low
+            before[k, e] = d['Y'].copy()
+    for (k, e), (b, y, low) in ways.items():
+        D[k]['Y'] = drawn(D[k], e, y[0])
+    old = [dict(d) for d in D]                             # (two carriageways side by side each go on: what the one gained does not stop the other)
+    T = shapely.STRtree([shapely.LineString(d['P']).buffer(d['W'].max() + 1) for d in D])
+    gained, streets = [], crossed()
+    for (k, e), (b, y, low) in sorted(ways.items(), key=lambda q: -D[q[0][0]]['W'][q[0][1]]):
+        d, q = D[k], decks[k]
+        W0 = d['W'][e]
+        t = np.gradient(b[:, :2], axis=0)
+        t = ndimage.gaussian_filter1d(t, 2, axis=0, mode='nearest')
+        t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
+        nn = np.c_[-t[:, 1], t[:, 0]]
+        w, c = np.full(len(y), W0), np.zeros(len(y))
+        if b.shape[1] > 4 and np.isfinite(b[:, 3]).sum() > 4:
+            l, r = (ndimage.gaussian_filter1d(ndimage.median_filter(np.interp(np.arange(len(y)), np.flatnonzero(np.isfinite(v)), v[np.isfinite(v)]), 15, mode='nearest'), 3, mode='nearest') for v in (b[:, 3], b[:, 4]))
+            f = np.clip(np.arange(len(y)) / 10, 0, 1)
+            w, c = W0 + ((l + r) / 2 - W0) * f, (l - r) / 2 * f
+            w = np.clip(w, 2.4, 20)
+        mid = b[:, :2] + nn * c[:, None]
+        met = None
+        # (a carriageway or a path that comes to its end beside this one goes on with it: it is nobody's other shore)
+        with_ = {j for (j, f), (a, _, _) in ways.items() if np.hypot(*(a[0, :2] - b[0, :2])) < 16 and (a[3, :2] - a[0, :2]) @ (b[3, :2] - b[0, :2]) > 0}
+        for i, p in enumerate(mid):
+            if low[i] < 0.08:
+                break
+            if any(abs(h - y[i]) < 0.9 for j in T.query(shapely.Point(p), predicate='intersects') if j != k and j not in with_ and not foot[j] for h in over(old[j], *p) or []):
+                met = i
+                break
+            if any(g['k'] != k and (g['u'][m := int(np.argmin(np.hypot(*(g['P'] - p).T)))] @ t[i]) < -0.8 and np.hypot(*(g['P'][m] - p)) < g['W'][m] and abs(g['Y'][m] - y[i]) < 0.9 for g in gained):
+                met = i                                    # (the other end of the same way has come here already)
+                break
+        n_ = met if met is not None else len(y)
+        up = np.flatnonzero(low[:n_] > 0.55)
+        if not len(up) or up[0] > 8:
+            if met is None:
+                d['Y'] = before[k, e]
+            continue
+        last = up[0]
+        for i in up:
+            if i - last > 4:
+                break
+            last = i
+        stop = next((i for i in range(last, n_) if low[i] < 0.08), min(last + 3, n_ - 1))
+        if met is not None and stop >= n_ - 4:
+            stop = min(met + 1, len(y) - 1)
+        elif low[stop] > 0.6:                              # (the scan's street is still up there: down to the ground from here back)
+            s = 2.0 * (stop - np.arange(len(y)))
+            y = np.where(s >= 0, np.minimum(y, y[stop] - low[stop] + 0.08 * s), y)
+        if stop < 2:
+            if met is None:
+                d['Y'] = before[k, e]
+            continue
+        i = np.unique(np.r_[np.arange(2, stop, 3), stop])
+        rs = []
+        for j in i:                                        # (a railing where it stands over the ground; nothing where a side street comes in level)
+            r = 0
+            for bit, sg in ((1, 1), (2, -1)):
+                side = mid[j] + nn[j] * sg * (w[j] + 1.0) * (1 if e else -1)
+                r |= bit if y[j] - float(G.at(side[None])[0]) > 0.7 else 0
+            rs.append(r)
+        # (up there the street goes on a dam of earth between two walls, but for where another street runs through under it)
+        dam = []
+        for j in i:
+            a = shapely.LineString([mid[j] + nn[j] * (w[j] + 1), mid[j] - nn[j] * (w[j] + 1)]).buffer(7, cap_style='flat')
+            through = False
+            for m in streets[0].query(a, predicate='intersects'):
+                c = shapely.get_coordinates(shapely.intersection(streets[1][m], a))
+                v = c[-1] - c[0] if len(c) > 1 else np.zeros(2)
+                through |= abs(v @ nn[j]) > w[j] * 1.5 and abs(v @ nn[j]) > abs(v @ t[j])
+            dam.append(not through)
+        if e == 0:
+            d['dam'] = np.r_[dam[::-1], d.get('dam', np.zeros(len(d['P']), bool))]
+            d['P'], d['Y'], d['W'] = np.r_[mid[i[::-1]], d['P']], np.r_[y[i[::-1]], d['Y']], np.r_[w[i[::-1]], d['W']]
+            q['rs'] = [*rs[::-1], *q['rs']]
+        else:
+            d['dam'] = np.r_[d.get('dam', np.zeros(len(d['P']), bool)), dam]
+            d['P'], d['Y'], d['W'] = np.r_[d['P'], mid[i]], np.r_[d['Y'], y[i]], np.r_[d['W'], w[i]]
+            q['rs'] = [*q['rs'], *rs]
+        gained.append(dict(k=k, P=mid[:stop + 1], Y=y[:stop + 1], W=w[:stop + 1], u=t[:stop + 1]))
+        n += 1
+        print('  ', q.get('n'), 'goes on', int(stop * 2), 'm at', np.round(b[0, :2]).astype(int).tolist(), 'to', np.round(mid[stop]).astype(int).tolist(), 'the ground up to', round(float(low[:stop + 1].max()), 1), 'm too low,', 'to another deck' if met is not None else 'down', round(float(y[stop] - y[stop] + low[stop] if met is None else 0), 1), 'wide', round(float(2 * np.median(w[:stop + 1])), 1))
     return n
 
 
@@ -276,6 +429,8 @@ def eased(decks, foot, G, beyond=None):
                 d['W'] = np.insert(d['W'], i, d['W'][a] + (d['W'][b] - d['W'][a]) * f)
                 if q.get('rs'):
                     q['rs'] = [*q['rs'][:i], q['rs'][a], *q['rs'][i:]]
+                if 'dam' in d:
+                    d['dam'] = np.insert(d['dam'], i, d['dam'][a])
                 s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
                 s = s if e == 0 else s[-1] - s
             soft = max(12.0, abs(h - y) * 28)
@@ -295,11 +450,16 @@ def eased(decks, foot, G, beyond=None):
             if any(up):
                 lone += 1
                 continue
-        keep.append({**d, 'q': decks[k], 'foot': foot[k]})
+        dam = d.pop('dam', None)
+        cuts = [0, len(P) - 1] if dam is None else [0, *(np.flatnonzero(np.diff((dam[1:] & dam[:-1]).astype(int))) + 1).tolist(), len(P) - 1]
+        for a, b in zip(cuts, cuts[1:]):                   # (a dam is a bridge with walls down to the ground: src/world/decks.js, data.js)
+            q = decks[k] if dam is None or not (dam[a] and dam[a + 1]) else {**decks[k], 'wall': 1, 'w': 0, 'land': 1}
+            keep.append({**d, **{n: d[n][a:b + 1] for n in ('P', 'Y', 'W', 'rs')}, 'q': q, 'foot': foot[k], **({} if len(cuts) < 3 else {'cut': [a > 0, b < len(P) - 1]})})
     for way, k in flights:
         q = {n: v for n, v in decks[k].items() if n not in ('ws', 'fw', 'w')}
         keep.append(dict(P=way[:, :2], Y=way[:, 2], W=np.full(len(way), 1.7), rs=np.full(len(way), 3), q={**q, 'land': 1, 'b': 'small'}, foot=True))
     more_, cut = len(keep), side_by_side(keep)
+    stand = piers(cut, G)
     out = []
     for d in cut:
         q = {n: v for n, v in d['q'].items() if n not in ('ws', 'fw')}
@@ -308,10 +468,12 @@ def eased(decks, foot, G, beyond=None):
             q['ws'] = [round(float(w), 2) for w in d['W']]
         if d.get('fw'):
             q['fw'] = d['fw']
+        if d.get('pr'):
+            q['pr'] = d['pr']
         if d.get('cut'):
             q['cut'] = d['cut']                            # (for bridgecheck.py: an end that is another deck's edge)
         out.append(q)
-    print('bridges:', more, 'ends carried on along the street where the ground was too low;', short, 'ends brought level (', long, 'of them a little further on; the lips were', round(float(np.median(lips)), 2), 'm, a tenth over', round(float(np.percentile(lips, 90)), 2), '),', len(flights), 'flights of steps,', hang, 'end in the air,', lone, 'loose pieces of footbridge left out;', more_, 'bridges became', len(out), 'side by side, with no more railings across a roadway')
+    print('bridges:', more, 'ends carried on along the street where the ground was too low;', short, 'ends brought level (', long, 'of them a little further on; the lips were', round(float(np.median(lips)), 2), 'm, a tenth over', round(float(np.percentile(lips, 90)), 2), '),', len(flights), 'flights of steps,', hang, 'end in the air,', lone, 'loose pieces of footbridge left out;', more_, 'bridges became', len(out), 'side by side, with no more railings across a roadway;', stand, 'piers')
     return out, [d['foot'] for d in cut]
 
 
@@ -360,6 +522,90 @@ def dense(d, step=4.0):
     return {**d, 'P': P, 'Y': np.interp(t, s, d['Y']), 'W': np.interp(t, s, d['W']), 'rs': d['rs'][i] & d['rs'][np.minimum(i + 1, len(s) - 1)] if len(s) > 1 else d['rs']}
 
 
+# two of the bridges over the Daugava stand on fewer piers than others: by Vansu tilts' pylon (tools/riga/river.py) 312 m are held by cables, and Dienvidu tilts
+# has a pier under each of its six pylons
+VANSU, ORANGE = ((-382.3, 112.6), 312.0), ((3757.9, 3774.1), (3384.4, 4177.6))
+
+
+def known(g, L, P):
+    """Where the piers of those two stand along the bridge, or None."""
+    away = lambda p: g.interpolate(g.project(shapely.Point(p))).distance(shapely.Point(p))
+    if L > 500 and away(VANSU[0]) < 6:
+        a, on, end = g.project(shapely.Point(VANSU[0])), 1 if P[-1][0] > P[0][0] else -1, L if P[-1][0] > P[0][0] else 0
+        return np.array([*np.arange(a + on * VANSU[1], end, on * 52.0), *np.arange(a - on * 46.0, L - end, -on * 46.0)])
+    if L > 500 and max(away(p) for p in ORANGE) < 9:
+        a, b = sorted(g.project(shapely.Point(p)) for p in ORANGE)
+        return np.r_[a - 77, np.linspace(a, b, 6), b + 77]
+    return None
+
+
+def piers(decks, G, least=3.0):
+    """Where a bridge stands on a pier: a wall across under it, clear of the streets, the tracks and the bridges below. A strip beside another stands on that one's."""
+    import common as C
+    import osm
+    below = []
+    for r in pickle.load(open(C.work('links.pkl'), 'rb')):
+        if r['lvl'] <= 0 and len(r['pts']) > 1:
+            below.append((shapely.LineString(np.asarray(r['pts'])[:, :2]), r['w'] / 2 + 1.4, None))
+    for p, t, _ in osm.read()['w']:
+        if t.get('railway') in ('rail', 'tram') and len(p) > 1 and not t.get('bridge') and not t.get('tunnel'):
+            below.append((shapely.LineString(p), 3.0, None))
+    for d in decks:
+        below.append((shapely.LineString(d['P']), float(np.median(d['W'])) + 1.0, d))
+    T = shapely.STRtree([b[0] for b in below])
+    shapes = [ribbon(d) for d in decks]
+    S = shapely.STRtree(shapes)
+    n = 0
+    for k, d in enumerate(decks):
+        P, Y, W = d['P'], d['Y'], d['W']
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+        L = float(s[-1])
+        if d['q'].get('wall'):                             # (a dam: a wall across at each end that stands up)
+            d['pr'] = [np.round([np.interp(v, s, P[:, 0]), np.interp(v, s, P[:, 1])], 1).tolist() for v, e in ((0.6, 0), (L - 0.6, -1)) if L > 4 and Y[e] - float(G.at(P[e][None])[0]) > 1.4]
+            continue
+        if L < 16 or np.median(W) < 1.0:
+            continue
+        t = np.gradient(P, axis=0)
+        t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
+        side = np.zeros(len(P), bool)                      # (is it the strip of a wider one there?)
+        for sg in (1, -1):
+            q = P + np.c_[-t[:, 1], t[:, 0]] * (sg * (W + 0.8))[:, None]
+            for j in S.query(shapely.MultiPoint(q), predicate='intersects'):
+                if j != k and np.median(decks[j]['W']) > np.median(W):
+                    i = np.flatnonzero(shapely.contains_xy(shapes[j], *q.T))
+                    side[i[np.abs(height(decks[j], q[i]) - Y[i]) < 1.0]] = True
+        step = 60.0 if L > 300 and d['q'].get('w') else 28.0 if L > 60 else 20.0
+        at = np.arange(1, max(1, round(L / step))) * L / max(1, round(L / step)) if L > step else np.array([])
+        g = shapely.LineString(P)
+        own = known(g, L, P)
+        at = at if own is None else own[(own > 5) & (own < L - 5)]
+        out = []
+        for m in at:
+            for shift in (0, 4, -4, 8, -8, 12, -12):
+                v = float(np.clip(m + shift, 5, L - 5))
+                c = np.array([np.interp(v, s, P[:, 0]), np.interp(v, s, P[:, 1])])
+                u = np.array([np.interp(v, s, t[:, 0]), np.interp(v, s, t[:, 1])])
+                y, w = float(np.interp(v, s, Y)), float(np.interp(v, s, W)) * 0.8
+                if np.interp(v, s, side) > 0.5 or y - float(G.at(c[None])[0]) < least:
+                    break
+                wall = shapely.LineString([c + np.array([-u[1], u[0]]) * w, c - np.array([-u[1], u[0]]) * w])
+                bad = False
+                for j in T.query(wall.buffer(16)):
+                    line, room, o = below[j]
+                    if o is d or wall.distance(line) > room:
+                        continue
+                    if o is None or float(height(o, c[None])[0]) < y - 2.0:
+                        bad = True
+                        break
+                if not bad:
+                    out.append([round(float(c[0]), 1), round(float(c[1]), 1)])
+                    break
+        if out:
+            d['pr'] = out
+            n += len(out)
+    return n
+
+
 def spare(d):
     """The same without the points nothing needs."""
     P, Y, W, r = d['P'], d['Y'], d['W'], d['rs']
@@ -394,7 +640,8 @@ def strip(d, n, a, b, l, h, jump):
             r[at] &= ~1
         l, h = (np.r_[x0, l], np.r_[x1, h]) if at == 0 else (np.r_[l, x0], np.r_[h, x1])
     i = slice(a0, b0)
-    return {**d, 'cut': [a0 > 0 or a > 0, b0 < len(P) or b < len(P)], 'P': P[i] + n[i] * ((l + h) / 2)[:, None], 'Y': Y[i], 'W': (h - l) / 2, 'rs': r}
+    was = d.get('cut') or [False, False]
+    return {**d, 'cut': [a0 > 0 or a > 0 or was[0], b0 < len(P) or b < len(P) or was[1]], 'P': P[i] + n[i] * ((l + h) / 2)[:, None], 'Y': Y[i], 'W': (h - l) / 2, 'rs': r}
 
 
 def side_by_side(decks):
@@ -511,5 +758,18 @@ def alone(decks, short=9.0):
             d['rs'][a:b] &= ~bit
 
 
+def write():
+    """The bridges of vectors.json made anew, the rest of it left as it is (vectors.py writes them too)."""
+    import json
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import common as C
+    import vectors as V
+    f = os.path.join(C.OUT, 'vectors.json')
+    v = json.load(open(f))
+    v['decks'] = [{**d, 'n': 'tilts'} if d['n'] == 'silta' else d for d in V.bridges(pickle.load(open(C.work('net.pkl'), 'rb')))]
+    json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))
+    os.replace(f + '.new', f)
+
+
 if __name__ == '__main__':
-    scanned()
+    write() if 'write' in sys.argv else scanned('further' not in sys.argv)

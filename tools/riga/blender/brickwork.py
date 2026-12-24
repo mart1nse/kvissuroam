@@ -12,7 +12,7 @@ import figurines as men
 from riga import GOLD, IRON, M, dim
 from shapes import skin
 
-PALE, LEAD, MUL, GLASS = 0xddd6c9, 0x8f969b, 0xb9b4aa, 0x66788a
+PALE, LEAD, MUL, GLASS = 0xddd6c9, 0x959c90, 0xb9b4aa, 0x66788a
 
 
 def small(F): F.k, F.was = F.kf, F.k

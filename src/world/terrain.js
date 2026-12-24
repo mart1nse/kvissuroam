@@ -1248,9 +1248,8 @@ ${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, l
               if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
                 vec2 dv = texture2D(uDrive, duv).rg;
                 if (dv.r > mb) { fWild = dv.g; mb = dv.r; }${RIGA ? `
-                // (Riga: that picture says it for the whole city, a park's kept lawn beside an area's own mask too, and its blue is where a wood
-                // stands, its floor laid there: tools/riga/green.py)
-                mb = dv.r; fWild = dv.g; wm.r = max(wm.r, texture2D(uDrive, duv).b);` : ''}
+                // (Riga: the picture is of what grows in the whole city, and its blue is where a wood stands, its floor laid there: tools/riga/green.py)
+                wm.r = max(wm.r, texture2D(uDrive, duv).b);` : ''}
               }
             }
             #endif

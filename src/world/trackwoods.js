@@ -53,8 +53,6 @@ const SPOTS = {
   tallinn: { oldtown: [-5694, 2905], lennusadam: [-6098, 1238], kadriorg: [-3060, 2790.5], lauluvaljak: [-2135, 2124], teletorn: [2274, -1130], airport: [-2650, 5395], kopli: [-9526, 22.2], nomme: [-9157.8, 8413.2], fkkart: [-12498.7, 6370.1], linnahall: [-5238.9, 1863.2], tartumnt: [-4618, 3460] },
   parnu: { prnmud: [2726.5, 3051], endla: [2729.5, 1796] },
   rapla: { raplakirik: [-2756, 1832], raplajaam: [-562, 3344], raplaloko: [-2669, 1512] },
-  // (one of Riga's, in the Old Town, which has no wood: the whole city's floor, lawns, meadows and woods, is the driven picture's, read once any area is there)
-  riga: { vecriga: [450, 460] },
 };
 const spots = (city) => Object.entries(SPOTS[city]).map(([id, p]) => ({ name: `spot-${id}`, laps: [[p]], openNear: 30, plants: false }));
 const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], openNear: 30 }, ...spots('tallinn')]
@@ -64,8 +62,7 @@ const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], op
         // (Hämeenlinna's Ahvenisto circuit in its pine wood: the realism run of 21 Dec 2026)
         : HML && RICH_LOOK ? [{ name: 'ahvenisto', laps: [AHVENISTO.pts], openNear: 30 }]
           // (Helsinki: the floor along its street circuit, no plants on the course's verges; its parks have theirs from `driven`, below)
-          : HEL && RICH_LOOK ? [{ name: 'thunder', laps: [THUNDER.pts], openNear: 30, plants: false }]
-            : RIGA && RICH_LOOK ? spots('riga') : [];
+          : HEL && RICH_LOOK ? [{ name: 'thunder', laps: [THUNDER.pts], openNear: 30, plants: false }] : [];
 export const TRACK_WOODS = (AREAS.length > 0 || ((VANTAA || RIGA) && RICH_LOOK)) && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };

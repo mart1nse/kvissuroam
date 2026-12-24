@@ -273,6 +273,6 @@ S.slab([W(*at(8.8, 15 * i)) for i in range(24)], PLAT)
 S.plan['level'] = [[5.2, *R2([c for p in [at(14.9, -c0 + 4 + (2 * c0 - 8) * i / 20) for i in range(21)] + [(8.6, 2.0), (8.6, 11.6), (-8.6, 11.6), (-8.6, 2.0)] for c in W(*p)])]]
 S.clear(*[W(*at(16.5, 20 * i)) for i in range(18)]); S.clear(*[W(*p) for p in ((-9.5, -2), (9.5, -2), (9.5, 12.5), (-9.5, 12.5))])
 from flatwork import gone                                                              # (the map's own block for the monument: not drawn, and nothing of it to be met on the steps)
-gone(S, M, [W(*at(15, 20 * i)) for i in range(18)]); S.free(*W(*K), 40.2, 15.0, 15.0)
+gone(S, M, [W(*at(15, 20 * i)) for i in range(18)]); S.free(*W(0, -5), 40.2, 18.0, 22.0)
 k.shade(1.5, 24, 0.6, ground=G); f.shade(0.5, 8, 0.4, others=[k]); joined(k)
 S.save(dict(main=k, fine=f))

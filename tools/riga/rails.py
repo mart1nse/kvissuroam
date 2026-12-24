@@ -4,7 +4,7 @@
 
 Helsinki's tool (tools/hel/rails.py: what the file holds is told there) on Riga's own sources. Where a track runs is OpenStreetMap's (c OpenStreetMap
 contributors, ODbL). What a tram's lies in: a street's own surface where it runs in the street (work/street.pkl), else grass where the infrared photo is
-green between and beside the rails, ballast where it is not. The trams' gauge is the railway's nearly (1524 mm; rails.js SMALL). A tram's wire hangs from the
+green between and beside the rails, ballast where it is not (setts in the middle of the city). The trams' gauge is the railway's nearly (1524 mm; rails.js SMALL). A tram's wire hangs from the
 houses' walls or from poles, as Helsinki's; the trolleybuses' go the same way, over each direction's lane by the kerb, on the streets that OpenStreetMap says have them
 (trolley_wire=yes): a list of their own, u, like s, each drawn as two wires 0.6 m apart.
 Nothing inside the race track's ground (track.json), nothing of what is only planned, being built or taken up (Rail Baltica's).
@@ -19,6 +19,7 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString
 from shapely.ops import linemerge, unary_union
+from scipy import ndimage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
@@ -79,7 +80,56 @@ def material(streets, points):
     left = out == 0
     if left.any():
         v = green(np.asarray(points)[left])
-        out[left] = np.where(v > 0.12, R.GRASS, R.BALLAST)
+        q = np.asarray(points)[left]
+        town = (np.hypot(q[:, 0] - 900, q[:, 1] - 300) < 1700) & (q[:, 0] > 0)       # (in the middle of the city a track of its own lies in setts too: the street photographs, the market's and the opera's)
+        out[left] = np.where(v > 0.12, R.GRASS, np.where(town, R.SETTS, R.BALLAST))
+    return out
+
+
+def rounded(q, wide=3.0):
+    """A map's line turns in corners: each point of it is the mean of some metres round it now. Its two ends stay."""
+    g = LineString(q)
+    n = max(2, int(g.length))
+    p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, n + 1)))
+    m = min(n, 10)
+    p = np.concatenate([2 * p[0] - p[m:0:-1], p, 2 * p[-1] - p[-2:-m - 2:-1]])
+    return ndimage.gaussian_filter1d(p, wide * n / g.length, axis=0, truncate=m / wide)[m:m + n + 1]
+
+
+def bent(tracks, kind):
+    """The trams' tracks as rails are laid. On the map a branch leaves its track at once, 10 to 30 degrees to its side: it starts some
+    metres before the switch now, on the track it leaves, and goes off from there in a bend."""
+    G = [g for _, _, g in tracks]
+    T = shapely.STRtree(G)
+    ang = lambda u, v: abs(math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], float(u @ v))))
+    out, n = [], 0
+    for i, (c, wired, g) in enumerate(tracks):
+        if c != kind:
+            out.append((c, wired, g))
+            continue
+        q = np.asarray(g.coords)
+        for turn in (0, 1):                                # (its start, then its end)
+            e, u = q[0], q[1] - q[0]
+            best = None
+            for j in T.query(shapely.Point(e).buffer(0.05), predicate='intersects'):
+                if j == i or tracks[j][0] != kind:
+                    continue
+                w = np.asarray(G[j].coords)
+                s = int(np.argmin(np.hypot(*(w - e).T)))
+                for k, step in ((s + 1, 1), (s - 1, -1)):
+                    if 0 <= k < len(w) and np.hypot(*(w[k] - e)) > 0.05:
+                        a = ang(-u, w[k] - e)
+                        if best is None or a < best[0]:
+                            best = a, w, s, step
+            if best and 6 < best[0] < 45:
+                _, w, s, step = best
+                l = LineString(w[s:] if step > 0 else w[s::-1])
+                back = min(9.0, l.length * 0.48)
+                q = np.concatenate([np.asarray(R.cut(l, 0, back).coords)[:0:-1], q])
+                n += 1
+            q = q[::-1]
+        out.append((c, wired, LineString(rounded(q)).simplify(0.03)))
+    print(n, 'branches leave their track in a bend')
     return out
 
 
@@ -108,6 +158,7 @@ class Net:
         self.tracks = []
         for (c, wired), l in sorted(by.items()):
             self.tracks += [(c, wired, g) for g in R.lines(linemerge(unary_union(l)))]
+        self.tracks = bent(self.tracks, R.ASPHALT)
         print(len(self.tracks), 'tracks', {c: round(sum(g.length for k, _, g in self.tracks if k == c) / 1000, 1) for c in (1, 2, 4)}, 'km')
         self.decks = pickle.load(open(os.path.join(C.SRC, 'work', 'net.pkl'), 'rb'))['decks']
         self.deck = shapely.STRtree([LineString(np.asarray(d['pts'])[:, :2]).buffer(float(np.max(d['hw'])), cap_style='flat') for d in self.decks])

@@ -2031,6 +2031,13 @@ const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 30
 // already takes it to about 800; an iPhone gets the map squares and the ground built again each lap instead (the hitches
 // of the Kloostrimetsa woods, 2 Dec, were an 8 GB Android's, which keeps the hold). (?laphold=1: held on any device)
 const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || !tightPhone) && piritaLapping() ? (lapAhead() ? lapFetch : lapHold) : null);
+// (what goes by itself as the car leaves it stays by the lap the same way: Tartu's measured pavements, 107 pieces and 19 MB made
+// again on every Toomemägi lap; 24 Dec 2026, tools/pirita-audit.cjs lap=toome)
+function byLapKept(x, z, r) {
+  const h = piritaHold();
+  if (h) for (const p of h.pts) if (Math.abs(p[0] - x) < r && Math.abs(p[1] - z) < r) return true;
+  return false;
+}
 function groundHold() {
   if (!stage || !atRaadi()) return piritaHold();
   if (isTouch || xlow || !atRaadi()) return null;
@@ -2434,7 +2441,7 @@ async function boot() {
   await new Promise((r) => setTimeout(r));
   await Promise.race([adsReady, new Promise((r) => setTimeout(r, 3000))]);   // the TOREPOOD poster, before the advert atlas is painted
   await stopsReady;
-  tartuKerbs = TOWN_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // Tartu's centre and Karlova, Pärnu's town: measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
+  tartuKerbs = TOWN_PREVIEW && walksReady ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, keep: TOOME_HOLD ? byLapKept : null }) : null;      // Tartu's centre and Karlova, Pärnu's town: measured kerbs and pavements, before anything stands on the ground (tools/tartu/walks.py)
   if (tartuKerbs) await tartuKerbs.load(walksReady);
   const buildBuildings = HML ? (await import('./world/hml/houses.js')).createHouses(world, world.meta.height) : TOWN_PREVIEW && params.get('houses') !== '0' ? (await import('./world/tartu/houses.js')).createTartuHouses(world, createBuildings(world.walls, world.meta.height), sendTex) : createBuildings(world.walls, world.meta.height);   // (Hämeenlinna: real roofs and Finnish houses, tools/fin/houses.py; Tartu's centre and Karlova under ?fin=1, tools/tartu/houses.py)
   const buildTrees = createTrees(quality, renderer, world);

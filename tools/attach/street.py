@@ -6,7 +6,8 @@ two to ten metres off, often on the tarmac, and twice where two drives went by. 
 poles.json: the flight's thin upright things, [{x, z, h, arm: [reach, bearing]}] (once: tools/<town>/posts.json keeps x, z, height and arm).
 tools/<town>/street.json is written by hand: `parts`, each a ring on the map and all that stands in it ([kind, x, z, yaw, extra], the kinds of
 src/world/props.js; a sign of the survey's stays there only at a post of the flight's within 4 m that the list has not), and `not`, zebra
-crossings of the road register that are not on the road, and `zebras`, those it lacks ([x, z]; zebras.py reads both). Elsewhere:
+crossings of the road register that are not on the road, and `zebras`, those it lacks ([x, z]; zebras.py reads both), and `stone`: yards laid with
+paving blocks where the map says tarmac ([x, z, [r, g, b]], a place in the yard and its blocks' colour). Elsewhere:
   - a sign goes to the nearest post of 1.7 to 4.3 m within 6 m, a lamp or a pole to the nearest one of 5 to 12.5 m within 8; two signs of a kind
     never share a post, nor do two lamps, and a second one of the same kind within 5 m of a set one goes
   - what found no post and stands on a carriageway goes out to its edge, half a metre behind the kerb.
@@ -147,7 +148,10 @@ for (sx, sz), q in squares.items():
         q['props'] = now
     else:
         q.pop('props', None)
-    if now != (was or []):
+    laid = [(a, c) for a in q.get('areas', []) for x, z, c in hand.get('stone', []) if inside(a['outer'], x, z) and (a['t'], a.get('c')) != (2, c)]
+    for a, c in laid:
+        a.update(t=2, c=c)
+    if now != (was or []) or laid:
         f = f'{CITY}/sv/{sx}_{sz}.json'
         end = '\n' if open(f).read().endswith('\n') else ''
         write(f, q)

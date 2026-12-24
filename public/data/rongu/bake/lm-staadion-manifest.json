@@ -1,0 +1,25 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 69676,
+ "hash": "effdb9028ac4",
+ "triangles": {
+  "rada0": 96,
+  "rada1": 104,
+  "rada2": 96,
+  "rada3": 96,
+  "rada4": 96,
+  "rada5": 104,
+  "rada6": 96,
+  "rada7": 96,
+  "rada8": 96,
+  "rada9": 104,
+  "rada10": 96,
+  "sprint0": 56,
+  "lopp0": 48,
+  "liiv": 452,
+  "varav1": 576,
+  "varav2": 576,
+  "pink": 156
+ }
+}

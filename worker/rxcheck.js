@@ -8,6 +8,7 @@
 import { AUDRU_RX } from '../src/race/rxrules.js';
 import { SM_RULES } from '../src/race/smrules.js';
 import { TAPA_RX } from '../src/race/taparules.js';
+import { VANTAA_RX } from '../src/race/vantaarules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -46,7 +47,8 @@ function rxCheck(xs, zs, pen = 0, yaws = null, dims = undefined) {
 // (LOOSE_IN m past one still counts; the grass beside it is judged as tarmac, which only errs in the driver's favour).
 // The 41 drives logged by then (tools/fixtures/replays-rx has the laps among them) read 0 s over either way.
 const LOOSE_IN = 0.5;
-const G0 = RX.gravel[0] + (RX.blend || 0), G1 = RX.gravel[1] - (RX.blend || 0);
+// (a lap that is tarmac all the way round has none: Vantaa's kart track)
+const G0 = RX.gravel ? RX.gravel[0] + (RX.blend || 0) : 1, G1 = RX.gravel ? RX.gravel[1] - (RX.blend || 0) : 0;
 function rxLoose(xs, zs) {
   const n = xs.length, loose = new Uint8Array(n);
   let h = -1;
@@ -63,3 +65,5 @@ export const { rxCheck, rxLoose } = rxChecker(AUDRU_RX);
 export const SM_CHECK = rxChecker(SM_RULES);
 // (Tapa's autocross, Tallinn's room: src/race/taparules.js, 23 Dec 2026)
 export const TAPA_CHECK = rxChecker(TAPA_RX);
+// (Vantaa's kart track, Helsinki's room: src/race/vantaarules.js, 24 Dec 2026)
+export const VANTAA_CHECK = rxChecker(VANTAA_RX);

@@ -231,6 +231,7 @@ const TRACK_DRIVES = [
   ['ahvenisto', 'lap', 'fin=1&city=hameenlinna', 0.8, 'Ahvenisto circuit drive, a lap (Hämeenlinna, ?fin=1)'],
   ['thunder', 'lap', 'fin=1&city=helsinki', 0.8, 'Helsinki Thunder circuit drive, a lap (Helsinki, ?fin=1)'],
   ['tapacross', 'tapax', 'city=tallinn', 0.4, 'Tapa autocross drive, a lap (on Tallinn\'s map)'],
+  ['vantaa', 'vantaa', 'fin=1&city=helsinki', 0.4, 'Vantaa kart track drive, a lap (on Helsinki\'s map, ?fin=1)'],
   ['prnmai', 'prnmai', 'city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu)', 'phone'],
 ];
 const byDevice = ([who, , , , , only]) => [[who, ''], [who + 'Phone', ' as a phone']].filter(([, as]) => as || only !== 'phone');

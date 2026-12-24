@@ -38,6 +38,7 @@ AREAS = {
     'ermland': ('', ['ermland'], None, 3, 8.0),                                       # Tartu: the ERM jump's landing ground
     'ahvenisto': ('hml/', ['ahvenisto'], None, 6, 22.0),                               # Hämeenlinna: the Ahvenisto circuit
     'tapacross': ('tln/', ['tapacross'], None, 6, 12.0),                               # Tapa's autocross track (its floor alone, no plants)
+    'vantaa': ('hel/', ['vantaa'], None, 6, 12.0),                                     # Helsinki: Vantaa's kart track beside the airport
     'drag': ('', ['dragpath'], None, 6, 22.0),                                         # Tartu: the Ülenurme drag strip (open
                                                                                        # airfield: no wood, the field litter alone)
 }

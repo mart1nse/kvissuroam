@@ -7,17 +7,21 @@
 //  - of all straight short cuts from one place of the lap to another up to MAXD metres on, none saves time after its seconds;
 //  - the room's check (worker/rxcheck.js) takes an honest drive with the page's seconds and refuses one that hides them.
 //   node tools/tapa-cuts-test.mjs [MAXD=300]        (about 20 s; exit code 1 when one does not hold)
+//   node tools/tapa-cuts-test.mjs track=vantaa      (Vantaa's kart track, src/race/vantaarules.js: 0.2 m free, 24 Dec 2026)
 import { register } from 'node:module';
 register('data:text/javascript,' + encodeURIComponent(`export async function load(u, c, n) {
   if (u.endsWith('.json')) return { format: 'json', source: (await import('node:fs')).readFileSync(new URL(u)), shortCircuit: true };
   return n(u, c);
 }`));
 const root = new URL('..', import.meta.url).href;
-const { TAPA_RX: R } = await import(root + 'src/race/taparules.js');
+// cutAt: a bend whose inside the room's check is tried with, its points
+const TRACK = { tapa: ['src/race/taparules.js', 'TAPA_RX', 'TAPA_CHECK', { v: 19, free: 0.5, midAt: 600, cutAt: [326, 352, 1] }],
+  vantaa: ['src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_CHECK', { v: 24, free: 0.2, midAt: 700, cutAt: [70, 110, 1] }] }[process.argv.find((a) => a.startsWith('track='))?.slice(6) || 'tapa'];
+const R = (await import(root + TRACK[0]))[TRACK[1]], CFG = TRACK[3];
 const { BACK_MAX } = await import(root + 'src/race/rxwheels.js');
-const { TAPA_CHECK } = await import(root + 'worker/rxcheck.js');
+const CHECK = (await import(root + 'worker/rxcheck.js'))[TRACK[2]];
 const { P, N, NX, NZ, WL, WR, FINISH_I, SECTORS, WHEELS, newLap, judgeStep, lapDone } = R;
-const MAXD = +(process.argv[2] || 300), V = 19, DIMS = WHEELS.DIMS, HALF = DIMS[2];
+const MAXD = +(process.argv.slice(2).find((a) => /^\d+$/.test(a)) || 300), V = CFG.v, DIMS = WHEELS.DIMS, HALF = DIMS[2];
 let fails = 0;
 const check = (ok, what, d = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${d ? `  (${d})` : ''}`); };
 const wrap = (i) => ((i % N) + N) % N;
@@ -38,16 +42,16 @@ function drive(pts, { v = V, st = newLap() } = {}) {
 const round = (f) => Array.from({ length: N + 1 }, (_, k) => { const i = wrap(FINISH_I + k); return at(i, f(i)); });
 // ---- whole laps
 for (const [name, f] of [['the middle', () => 0], ['two wheels over the left border', (i) => WL[i]], ['two wheels over the right border', (i) => -WR[i]],
-  ['four wheels 0.3 m past the outside of every bend', (i) => (WHEELS.IN[i] ? beyond(i, -WHEELS.IN[i], 0.3) : 0)]]) {
+  [`four wheels ${(CFG.free - 0.2).toFixed(1)} m past the outside of every bend`, (i) => (WHEELS.IN[i] ? beyond(i, -WHEELS.IN[i], CFG.free - 0.2) : 0)]]) {
   // (the change from one side to the other over some 20 m, as a car does)
-  const m = Array.from({ length: N }, (_, i) => f(i)), s = m.map((_, i) => { let q = 0; for (let k = -10; k <= 10; k++) q += m[wrap(i + k)]; const lim = beyond(i, q >= 0 ? 1 : -1, 0.3); return Math.sign(q) * Math.min(Math.abs(q) / 21, Math.abs(lim)); });
+  const m = Array.from({ length: N }, (_, i) => f(i)), s = m.map((_, i) => { let q = 0; for (let k = -10; k <= 10; k++) q += m[wrap(i + k)]; const lim = beyond(i, q >= 0 ? 1 : -1, CFG.free - 0.2); return Math.sign(q) * Math.min(Math.abs(q) / 21, Math.abs(lim)); });
   const d = drive(round((i) => (name.startsWith('four') ? s[i] : m[i])));
   check(!d.why && !d.pen && lapDone(d.st), `a lap along ${name} counts with no seconds`, d.why ? `${d.why} at ${d.at}` : `+${d.pen} s`);
 }
 // ---- the limits beside every tenth point, 20 m along each border
 {
-  const got = { 0.4: {}, 0.6: {}, 1.7: {} };
-  for (const m of [0.4, 0.6, 1.7]) for (const side of [1, -1]) for (let i = 0; i < N; i += 10) {
+  const [LO, MID, HI] = [CFG.free - 0.1, CFG.free + 0.1, CFG.free + 1.2].map((v) => +v.toFixed(1)), got = { [LO]: {}, [MID]: {}, [HI]: {} };
+  for (const m of [LO, MID, HI]) for (const side of [1, -1]) for (let i = 0; i < N; i += 10) {
     if (Math.abs(i - FINISH_I) < 20 || Math.abs(i - FINISH_I) > N - 20) continue;
     const pts = []; let mouth = false;
     for (let k = -4; k <= 4; k++) { const q = at(wrap(i + k), beyond(wrap(i + k), side, m)); pts.push(q); mouth ||= [0, 1.5, 3, 4].some((e) => R.inCorridor(...at(wrap(i + k), beyond(wrap(i + k), side, e - 1)))); }
@@ -58,14 +62,15 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
   }
   const say = (g) => Object.entries(g).map(([k, v]) => `${k}: ${v.length}${v.length < 6 ? ` (${v.join(' ')})` : ''}`).join(', ');
   const share = (g, k) => (g[k]?.length || 0) / Object.values(g).reduce((s, v) => s + v.length, 0);
-  check(share(got[0.4], '+0') === 1, 'four wheels 0.4 m over the edge are free all round', say(got[0.4]));
+  // (round the outside of a hairpin the car's wheels stand up to a tenth of a metre further out than its middle's own line)
+  check(share(got[LO], '+0') > (CFG.free > 0.3 ? 0.999 : 0.98), `four wheels ${LO} m over the edge are free all round`, say(got[LO]));
   // (twice where the stretch goes over from one part of the lap to the next; at a hairpin's tip a wheel can still be inside)
-  check(share(got[0.6], '+2') + share(got[0.6], '+4') > 0.98, '0.6 m over costs 2 s', say(got[0.6]));
-  check(share(got[1.7], '+5') + share(got[1.7], '+10') > 0.98, '1.7 m over costs 5 s', say(got[1.7]));
+  check(share(got[MID], '+2') + share(got[MID], '+4') > (CFG.free > 0.3 ? 0.98 : 0.96), `${MID} m over costs 2 s`, say(got[MID]));
+  check(share(got[HI], '+5') + share(got[HI], '+10') > 0.98, `${HI} m over costs 5 s`, say(got[HI]));
   // once a part, the bigger of the two
-  const st = newLap(), i = 600; st.i = i - 8; st.sec = R.where(...at(i, 0)).sec;
+  const st = newLap(), i = CFG.midAt; st.i = i - 8; st.sec = R.where(...at(i, 0)).sec;
   const row = (m) => Array.from({ length: 9 }, (_, k) => at(i - 4 + k, m));
-  const seq = [row(beyond(i, 1, 0.7)), row(0), row(beyond(i, 1, 0.8)), row(beyond(i, 1, 1.8)), row(beyond(i, 1, 1.9))].map((p) => { drive(p, { st }); return st.pen; });
+  const seq = [row(beyond(i, 1, CFG.free + 0.2)), row(0), row(beyond(i, 1, CFG.free + 0.3)), row(beyond(i, 1, 1.8)), row(beyond(i, 1, 1.9))].map((p) => { drive(p, { st }); return st.pen; });
   check(seq.join() === '2,2,2,5,5', 'once a part of the lap, first a little and then far: 5 s in all', seq.join(' '));
 }
 // ---- the wrong way
@@ -82,7 +87,7 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
 // ---- the short cuts: straight from the middle or 1.15 m past the border (the free half metre) at i to the same at j
 {
   const sec = (i) => Math.floor((wrap(i - FINISH_I) / N) * SECTORS) % SECTORS, tally = {}, best = [];
-  const ends = (i) => [at(i, 0), at(i, beyond(i, 1, 0.45)), at(i, beyond(i, -1, 0.45))];
+  const ends = (i) => [at(i, 0), at(i, beyond(i, 1, CFG.free - 0.05)), at(i, beyond(i, -1, CFG.free - 0.05))];
   for (let i = 0; i < N; i += 3) for (let dj = 8; dj <= MAXD; dj += 4) {
     const j = wrap(i + dj);
     if (wrap(j - FINISH_I) < wrap(i - FINISH_I)) continue;
@@ -93,8 +98,11 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
       st.i = i; st.sec = sec(i);
       for (let k = 0; k <= n; k++) pts.push([A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n]);
       // (then ten metres on along the course from where it came back)
-      for (let k = 1; k <= 12; k++) pts.push(at(wrap(j + k), kb ? beyond(wrap(j + k), kb === 1 ? 1 : -1, 0.45) * (1 - k / 12) : 0));
-      const d = drive(pts, { st }), key = d.why || `+${d.pen} s`;
+      for (let k = 1; k <= 12; k++) pts.push(at(wrap(j + k), kb ? beyond(wrap(j + k), kb === 1 ? 1 : -1, CFG.free - 0.05) * (1 - k / 12) : 0));
+      let d = drive(pts, { st });
+      // (one that would pay is driven 200 m on: beside a stretch of the lap that runs close by, the judge says so a little later)
+      if (!d.why && d.pen && saved / V > d.pen) d = drive(Array.from({ length: 201 }, (_, k) => at(wrap(j + 12 + k), 0)), { st });
+      const key = d.why || `+${d.pen} s`;
       tally[key] = (tally[key] || 0) + 1;
       if (!d.why) best.push({ net: saved / V - d.pen, saved, pen: d.pen, from: `${i}${' LR'[ka]}`, to: `${j}${' LR'[kb]}` });
     }
@@ -107,13 +115,13 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
 }
 // ---- the room's check
 {
-  // (ten samples a second at 19 m/s, two bends driven a metre over the inside)
-  const line = (cut) => { const xs = [], zs = [], ys = []; for (let s = 0; s <= N; s += 1.9) { const i = wrap(FINISH_I + Math.round(s)), b = cut && i > 326 && i < 352 ? beyond(i, 1, 1) : 0, q = at(i, b); xs.push(q[0]); zs.push(q[1]); }
+  // (ten samples a second at 19 m/s, a bend driven half a metre past what is free on the inside)
+  const line = (cut) => { const xs = [], zs = [], ys = []; for (let s = 0; s <= N; s += 1.9) { const i = wrap(FINISH_I + Math.round(s)), b = cut && i > CFG.cutAt[0] && i < CFG.cutAt[1] ? beyond(i, CFG.cutAt[2], CFG.free + 0.5) : 0, q = at(i, b); xs.push(q[0]); zs.push(q[1]); }
     for (let k = 0; k < xs.length; k++) { const a = Math.max(0, k - 1), b = Math.min(xs.length - 1, k + 1); ys.push(Math.atan2(xs[b] - xs[a], -(zs[b] - zs[a]))); } return [xs, zs, ys]; };
   const [ax, az, ay] = line(false), [bx, bz, by] = line(true);
-  check(TAPA_CHECK.rxCheck(ax, az, 0, ay, DIMS) === '', 'the room takes a clean lap\'s drive', TAPA_CHECK.rxCheck(ax, az, 0, ay, DIMS));
-  check(TAPA_CHECK.rxCheck(bx, bz, 2, by, DIMS) === '', 'and one with 2 s for a cut in its time', TAPA_CHECK.rxCheck(bx, bz, 2, by, DIMS));
-  check(/penalties/.test(TAPA_CHECK.rxCheck(bx, bz, 0, by, DIMS)), 'and refuses the same without them', TAPA_CHECK.rxCheck(bx, bz, 0, by, DIMS));
+  check(CHECK.rxCheck(ax, az, 0, ay, DIMS) === '', 'the room takes a clean lap\'s drive', CHECK.rxCheck(ax, az, 0, ay, DIMS));
+  check(CHECK.rxCheck(bx, bz, 2, by, DIMS) === '', 'and one with 2 s for a cut in its time', CHECK.rxCheck(bx, bz, 2, by, DIMS));
+  check(/penalties/.test(CHECK.rxCheck(bx, bz, 0, by, DIMS)), 'and refuses the same without them', CHECK.rxCheck(bx, bz, 0, by, DIMS));
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall hold');
 process.exit(fails ? 1 : 0);

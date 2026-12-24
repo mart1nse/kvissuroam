@@ -59,11 +59,12 @@
    "post": 14,
    "steel": 22,
    "pillar": 26,
-   "rail": 80
+   "rail": 80,
+   "palings": 464
   },
-  "bin": 67488,
-  "ao": 216460,
+  "bin": 95332,
+  "ao": 223222,
   "aoSize": 512,
-  "hash": "837fec62b7f8"
+  "hash": "5800cb5c6577"
  }
 }

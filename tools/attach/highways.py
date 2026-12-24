@@ -444,6 +444,7 @@ def write(dry=False):
             open(files[k], 'w').write(t)
     n = grid([r for r in L if not r.get('city')], sq, dry)
     gone = verges(L, sq, dry)
+    shut = closed(dry)
     if not dry:
         put(f'{OWN}/meta.json', lambda m: m['sector'].update(
             sv=sorted(set(m['sector']['sv']) | {f'{a}_{b}' for a, b in sq}), ownsv=sorted(set(m['sector'].get('ownsv', [])) | {f'{k[0]}_{k[1]}' for k, f in files.items() if f.startswith(OWN)})))
@@ -451,7 +452,7 @@ def write(dry=False):
         put(f'{OWN}/vectors.json', lambda v: v.update(roads=ours, instead=[[q['name'], q['w'], *q['pts'][0], *q['pts'][-1]] for q in own],
                                                       open=[round(v) for v in (min(X) - OPEN, min(Z) - OPEN, max(X) + OPEN, max(Z) + OPEN)] if along else []))
         put(f'{OWN}/svmap.json', lambda v: big_map(L, v))
-    print(len(roads) + len(ours), 'pieces of road,', len(own), 'of the city\'s own gone,', len(areas), 'wide places,', len(marks), 'strokes;', n, 'cells of 1 m from tarmac to gravel or grass;', round(gone), 'm of kerb gone;',
+    print(len(roads) + len(ours), 'pieces of road,', len(own), 'of the city\'s own gone,', len(areas), 'wide places,', len(marks), 'strokes;', n, 'cells of 1 m from tarmac to gravel or grass;', round(gone), 'm of kerb gone,', shut, 'gaps between kerbs closed;',
           size // 1024, 'KB of squares')
 
 
@@ -575,6 +576,39 @@ def verges(L, sq, dry):
         elif cut and not dry:
             open(f, 'wb').write(gzip.compress(struct.pack('<4sI', b'TWK1', len(out)) + b''.join(out), 9, mtime=0))
     return gone
+
+
+def closed(dry):
+    """The metre walks.py leaves open where one kind of kerb line goes over into the next (a walk along the stone, then a strip of grass) closed: in a town's
+    street the road's own width hides it, by a highway as wide as its paint the verge's grass came through it onto the tarmac."""
+    line, dot, all_ = '<iiHBBBBBB', np.dtype([('d', '<i2', 2), ('r', 'u1', 4)]), []
+    for k in T['new']:
+        f = f'{CITY}/{"town" if T["city"] == "tallinn" else "tartu"}/walks/{k[0]}_{k[1]}.bin'
+        if os.path.exists(f):
+            b, o = gzip.decompress(open(f, 'rb').read()), 8
+            for _ in range(struct.unpack_from('<I', b, 4)[0]):
+                x, z, m, *head = struct.unpack_from(line, b, o)
+                q = np.frombuffer(b, dot, m, o + 16)
+                o += 16 + 8 * m
+                all_.append([f, np.cumsum(q['d'].astype(int), axis=0) + (x, z), head, q['r'].copy()])
+    way = lambda v: v / max(1e-6, np.hypot(*v))
+    ends, starts = [(l[1][-1], way(l[1][-1] - l[1][-2])) for l in all_], [(l[1][0], way(l[1][1] - l[1][0])) for l in all_]
+    pairs = [(i, j) for i, (a, u) in enumerate(ends) for j, (c, v) in enumerate(starts) if 30 < np.hypot(*(c - a)) < 130 and u @ v > 0.8 and way(c - a) @ u > 0.8]
+    for j in {j for _, j in pairs}:
+        all_[j][3][0, [1, 3]] = all_[j][3][1, [1, 3]]
+    for i, j in {i: j for i, j in pairs}.items():
+        l, to = all_[i], starts[j][0]
+        l[3][-1, [1, 3]] = l[3][-2, [1, 3]]
+        l[1], l[3] = np.vstack([l[1], to]), np.vstack([l[3], l[3][-1:]])
+    if pairs and not dry:
+        for f in {l[0] for l in all_}:
+            out = []
+            for _, P, head, r in (l for l in all_ if l[0] == f):
+                q = np.zeros(len(P), dot)
+                q['d'][1:], q['r'] = np.diff(P, axis=0), r
+                out.append(struct.pack(line, *map(int, P[0]), len(P), *head) + q.tobytes())
+            open(f, 'wb').write(gzip.compress(struct.pack('<4sI', b'TWK1', len(out)) + b''.join(out), 9, mtime=0))
+    return len({tuple(ends[i][0]) for i, _ in pairs})
 
 
 def big_map(L, v):

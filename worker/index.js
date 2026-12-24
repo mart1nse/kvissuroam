@@ -49,6 +49,7 @@ import { cutPenIn } from '../src/race/piritacuts.js';
 import { audruCuts } from '../src/race/audrucuts.js';
 import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
 import { ahvLimits } from '../src/race/ahvlimits.js';
+import { thunderLimits } from '../src/race/thunderlimits.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
@@ -2302,7 +2303,9 @@ export class Lobby extends DurableObject {
         // (Rapla's kart track: all four wheels over 0.2 m past a white line +2 s, over 1.2 m +5 s, a bend's once: raplalimits.js)
         : this.city === 'rapla' && CARS[car] ? (this.raplaLimits ||= raplaLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4)
         // (the Ahvenisto circuit: the same, 0.3 m on a bend's inside and 1.5 m more on its outside: ahvlimits.js)
-        : this.city === 'hameenlinna' && CARS[car] ? (this.raplaLimits ||= ahvLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4) : 0;
+        : this.city === 'hameenlinna' && CARS[car] ? (this.raplaLimits ||= ahvLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4)
+        // (and Helsinki's Thunder street circuit: thunderlimits.js)
+        : this.city === 'helsinki' && CARS[car] ? (this.raplaLimits ||= thunderLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4) : 0;
       if (!why && crashPen + cutPen > (lap.pen || 0)) { why = `cut: the drive has ${cutPen} s of corner cuts and ${drive.crashes || 0} crashes, its time ${lap.pen || 0} s of penalty`; told = 'cut'; }
       if (!why) {
         // the car itself: seconds of the drive over what this car can do (the list of refusals gets the figures,

@@ -1,5 +1,5 @@
 // Many players online: does the picture hitch?   node tools/crowd-hitch.cjs [n=60] [secs=30] [port=5198] [touch] [top=12] [churn=2]
-//                                                 [draw] [dry] [kinds=1] [arrive=1] [q=fin=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn|parnu|rapla] [count]
+//                                                 [draw] [dry] [kinds=1] [arrive=1] [q=fin=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn|parnu|rapla|helsinki] [count]
 //
 // Martin 2026-11-24: with 55 to 78 online, desktop at 59 FPS and the top level, "late frames 1 per 2 s,
 // longest 67 ms". Needs the dev server (npx vite --port 5198). No game server: the page's WebSocket is a fake
@@ -26,6 +26,7 @@
 //   arrive=1   nobody is there at first: the n drivers come onto the grid one after another, a second apart, each kind of
 //              car among them, and when the last is in, their race starts, us in it (Martin, 23 Dec 2026: a nightly
 //              rehearsal of 30 cars arriving at Rapla's KART; q=fin=1 more of the page's address)
+//   city=helsinki the crowd on Helsinki Thunder (a hidden city: ?fin=1 is said by itself), laid out twice over as Pärnu's
 //   city=rapla the crowd on Rapla's KART lap at the top level with the richer look (its lap is 512 points, about 2 m
 //              apart, laid out five times over, the line at point 1700 again)
 const { chromium, devices } = require('playwright');
@@ -40,7 +41,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     const p = await ctx.newPage();
     const errs = [];
     p.on('pageerror', (e) => errs.push(e.message));
-    await p.addInitScript((rpl) => { localStorage.setItem('kvissuroam.car', 'm3'); localStorage.setItem('kvissuroam.name', 'Tester'); if (rpl) localStorage.setItem('kvissuroam.gfx', 'high'); }, city === 'rapla');
+    await p.addInitScript((rpl) => { localStorage.setItem('kvissuroam.car', 'm3'); localStorage.setItem('kvissuroam.name', 'Tester'); if (rpl) localStorage.setItem('kvissuroam.gfx', 'high'); }, city === 'rapla' || city === 'helsinki');
     // shader programs linked while drawing (draw only): when, how long the link and its first check took, and
     // what three.js named it (a phone links them on its own thread only where the browser can, and iPhones
     // cannot: 24 Nov 2026, 172 of 235 phone freezes of 1 s or more drew new shaders, 30+ others online)
@@ -127,10 +128,10 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     // the start sits where Toomemägi's does, at point 1700)
     // (city=parnu: Pärnu's Audru circuit, ?audru=1, 9 Dec 2026. Its lap is 1585 points, so the list is laid out twice
     // over, turned the same way: the line at point 1700 again)
-    const TLN = city === 'tallinn', PRN = city === 'parnu', RPL = city === 'rapla';
-    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : RPL ? '../src/race/rapla.json' : '../src/race/track.json'))).pts;
+    const TLN = city === 'tallinn', PRN = city === 'parnu', RPL = city === 'rapla', HEL = city === 'helsinki';
+    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : RPL ? '../src/race/rapla.json' : HEL ? '../src/race/thunder.json' : '../src/race/track.json'))).pts;
     if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
-    if (PRN || RPL) { const Q = P, n = Q.length; P = Array.from({ length: (RPL ? 5 : 2) * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
+    if (PRN || RPL || HEL) { const Q = P, n = Q.length; P = Array.from({ length: (RPL ? 5 : 2) * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
     await p.addInitScript(([P, N, CARS, CHURN, RACE, KINDS, ONLOOK, ARRIVE]) => {
       const I0 = 1700;
       let seq = 0;
@@ -240,7 +241,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
       }
       window.WebSocket = FakeWS;
     }, [P, n, CARS, churn, race, kinds, onlook, arrive]);
-    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : RPL ? '?city=rapla&nointro' : ''}${q ? `${TLN || PRN || RPL ? '&' : '?'}${q}` : ''}`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : RPL ? '?city=rapla&nointro' : HEL ? '?fin=1&city=helsinki&nointro' : ''}${q ? `${TLN || PRN || RPL || HEL ? '&' : '?'}${q}` : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     const I0 = 1700, yaw0 = Math.atan2(P[I0 + 1][0] - P[I0][0], -(P[I0 + 1][1] - P[I0][1]));
     // menu: as a player comes in, the menu's warm-up frames first, then DRIVE where the game puts the car

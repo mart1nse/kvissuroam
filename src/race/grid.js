@@ -69,14 +69,14 @@ export function gridOf(lap) {
     const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
     return { A, ux, uz, shape: RUMMU, depth: depthOf(RUMMU), side: () => 0 };
   }
-  if (lap.name === 'Rapla') return raplaGrid(lap);
+  if (lap.name === 'Rapla' || lap.name === 'Helsinki Thunder') return raplaGrid(lap);        // (Thunder's start road is 10 m between its walls and bends 45 m behind the line: Rapla's three abreast, back along the course)
   if (lap.name === 'Audru') {
     const { S: s, ux, uz } = AUDRU_LANE, FRONT = NOSE + 2.2;
     const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
     return { A, ux, uz, shape: AUDRU_GRID, depth: depthOf(AUDRU_GRID), side: () => 0 };
   }
   const A = P[N - 30], L = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
-  if (lap.name === 'Ahvenisto' || lap.name === 'Helsinki Thunder') {      // (the grid's line 6 m behind the start line: A is GRID_LINE ahead of it)
+  if (lap.name === 'Ahvenisto') {      // (the grid's line 6 m behind the start line: A is GRID_LINE ahead of it)
     const ux = (P[0][0] - A[0]) / L, uz = (P[0][1] - A[1]) / L, f = -GRID_LINE - 6;
     return { A: [P[0][0] + ux * f, P[0][1] + uz * f], ux, uz, shape: AHV_GRID, depth: depthOf(AHV_GRID), side: () => 0 };
   }

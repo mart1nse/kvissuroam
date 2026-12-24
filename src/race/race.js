@@ -15,8 +15,9 @@ import { setText } from '../settext.js';
 import { edgeLevel, pad } from './edgelevel.js';
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
-import { TARTU, TALLINN, PARNU, RAPLA, HML, CITY, LAPS_KEY } from '../city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, HML, HEL, CITY, LAPS_KEY } from '../city.js';
 import { ahvLimits } from './ahvlimits.js';
+import { thunderLimits } from './thunderlimits.js';
 import { parts } from '../cities/parts.js';
 import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
@@ -403,8 +404,8 @@ function loadLocal() {
 export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null, sound = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
-  // Rapla's kart track and the Ahvenisto circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js)
-  const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : null;
+  // Rapla's kart track, the Ahvenisto and the Thunder circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js)
+  const limits = RAPLA ? raplaLimits(TRACK) : HML ? ahvLimits(TRACK) : HEL ? thunderLimits(TRACK) : null;
   // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js)
   const lane = HML ? parts.hameenlinna : null;
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)

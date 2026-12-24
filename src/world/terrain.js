@@ -1603,7 +1603,12 @@ export function createTerrain(world, renderer, opts) {
       new THREE.MeshLambertMaterial({ color: 0x3f5a3a, depthWrite: BACKDROP }),
     );
     apron.rotation.x = -Math.PI / 2;
-    apron.position.set((co.x0 + co.x1) / 2, world.coarseHeight(co.x0, co.z0) - 6, (co.z0 + co.z1) / 2);
+    // (under the lowest ground of the map: it lay 6 m under the map's corner, and in Helsinki, whose corner is a hill 13 m
+    // up, that was 7 m over the sea and over the camera's feet on the low streets; so near the eye it came out over the
+    // road in some frames)
+    let low = Infinity;
+    for (let i = 0; i < 289; i++) low = Math.min(low, world.coarseHeight(co.x0 + (co.x1 - co.x0) * (i % 17) / 16, co.z0 + (co.z1 - co.z0) * Math.floor(i / 17) / 16));
+    apron.position.set((co.x0 + co.x1) / 2, low - 6, (co.z0 + co.z1) / 2);
     farGround(apron, -9);
     group.add(apron);
   }

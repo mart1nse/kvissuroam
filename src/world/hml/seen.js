@@ -27,6 +27,13 @@ function at(m, side, d) {
   const l = Math.hypot(nx, nz) * side; nx /= l; nz /= l;
   return [ex + nx * d, ez + nz * d, -nx, -nz, Y[i] + (Y[j] - Y[i]) * f];           // (and the way to the track, the road's height)
 }
+// whether a point beside the lap at m is clear of every other stretch of it: past the bridge's edge there is the other road (Martin,
+// 24 Dec 2026: "some tires under the bridge", three loose ones put beside the upper road, lying on the lower one)
+function clear(x, z, m, pad = 2.5) {
+  const s = m / 2;
+  for (let i = 0; i < N; i++) { const d = Math.abs(i - s); if (Math.min(d, N - d) > 12 && (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2 < (HW[i] + pad) ** 2) return false; }
+  return true;
+}
 // a line along the lap that has the track on its right hand, as a unit laid along it looks at the track: on the driver's
 // right it runs backwards; ds: the distances past the edge spread along it
 function run(m0, m1, side, ds, step = 2) {
@@ -62,7 +69,7 @@ const WRAPS = [
   [run(1230, 1287, 1, [9, 7.6, 5.2, 3.4, 2.7]), BLUE, BLACK],
   [run(1056, 1064, 1, [5.6, 4.8]), WHITE, BLUE],
 ];
-const BALES = [[160.6, 159], [163.8, 165.8], [157.8, 152.4], [9.3, 43.6], [at(1291.5, 1, 3.4), 1]], LOOSE = [[1116, -1, 4.4], [1134, -1, 4.6], [1147, -1, 6.4], [1294, 1, 4.4]];
+const BALES = [[160.6, 159], [163.8, 165.8], [157.8, 152.4], [9.3, 43.6], [at(1291.5, 1, 3.4), 1]], LOOSE = [[1134, -1, 4.6], [1147, -1, 6.4], [1294, 1, 4.4]];
 // the long white board wall on the bank, and the tall wall before the first corner on the edge of the access road's tunnel
 const BOARDS = run(2200, 2620, -1, [6, 10, 15.4, 14, 8.6, 7.6, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5, 7.5]);
 const ADWALL = run(159, 187, -1, [1.95, 1.45, 1.4, 1.5, 1.8]);
@@ -82,9 +89,11 @@ const SINGLE = [
   ['hut', -132.8, -17.8, toLap(-132.8, -17.8), 0, 1.55, 1.2], ['bannerframe', 160.8, 176.4, [-0.94, -0.35], 0, 2.25, 0.15],
   ['whiteboard', 25.2, 140.4, [-1, 0.1], 0, 2.5, 0.12], ['offices', 18.6, 45.6, [-1, 0.06], 0, 4.7, 2.5], ['tyrebale', ...BALES[0], [0, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[1], [0.4, 1], 0, 0.95, 0.95],
   ['tyrebale', ...BALES[2], [0.8, 1], 0, 0.95, 0.95], ['tyrebale', ...BALES[3], [1, 0.3], 0, 0.95, 0.95], ['tyrebale', BALES[4][0][0], BALES[4][0][1], [1, 0], 0, 0.95, 0.95],
+  // (the blue tub and drum behind the rail where the lower road comes out from under the bridge)
+  ...[['skip', 1938, 3.3, BOX, 1.05, 0.7], ['barrel', 1933.5, 3.5, BLUE, 0.3, 0.3]].map(([name, m, d, c, hx, hz]) => { const q = at(m, -1, d); return [name, q[0], q[1], [q[2], q[3]], c, hx, hz]; }),
 ];
 // a rail's flared end where it starts by the road: [m, side]
-const FLARES = [[748, 1], [896, 1], [1066, 1], [2545, 1], [1240, -1], [1906, -1], [2205, -1]];
+const FLARES = [[748, 1], [896, 1], [1066, 1], [2545, 1], [1240, -1], [1942, -1], [2205, -1]];
 
 // what lies on the cuts: [from m, to m, side, from and to past the edge, units, how many]
 const STONES = [[1090, 1212, 1, 7.5, 12.5, ['screea', 'screeb', 'screea'], 34], [1532, 1612, 1, 7, 12.5, ['screea', 'screeb'], 18], [1645, 1760, 1, 7, 13, ['screec'], 15],
@@ -179,7 +188,7 @@ export function* laySeen({ world, put, posts, phone, late }) {
     put('wrapend', a[0][0], a[0][1], yaw, c1); put('wrapend', b[1][0], b[1][1], yb + Math.PI, ((all.length - 1) >> 1) % 2 ? c2 : c1);
     if (late()) yield;
   }
-  for (const [m, side, d] of LOOSE) { const [x, z] = at(m, side, d); put('tyresloose', x, z, m, 0xffffff, 0, H(x, z), { tip: tip(x, z) }); }
+  for (const [m, side, d] of LOOSE) { const [x, z] = at(m, side, d); if (clear(x, z, m)) put('tyresloose', x, z, m, 0xffffff, 0, H(x, z), { tip: tip(x, z) }); }
   for (const [m, side] of FLARES) {
     const r = RAILS.runs.filter((q) => q.side === side && q.kind === 'rail').map((q) => (side > 0 ? q.pts[0] : q.pts[q.pts.length - 1])), c = at(m, side, 3);
     const q = r.reduce((a, b) => (Math.hypot(a[0] - c[0], a[1] - c[1]) < Math.hypot(b[0] - c[0], b[1] - c[1]) ? a : b)), [, , fx, fz] = at(m, side, 0);
@@ -205,19 +214,13 @@ export function* laySeen({ world, put, posts, phone, late }) {
     const x = s[0] - ux * 2.75 + uz * 2.4, z = s[1] - uz * 2.75 - ux * 2.4; put('scaffold', x, z, Math.atan2(-uz, ux), 0xffffff, 0, H(x, z));
   }
   yield;
-  // the bridge's slanted legs, a pair each side of the lower road from one foot, leaning back with the bank behind them
-  // (ahvenisto.js draws that bank; the deck is some 11 m wide along the road)
-  if (SHAPE.lower) for (const side of [-1, 1]) for (const o of [-1.45, 1.45]) {
-    const [x, z, fx, fz, y] = at((SHAPE.lower + o) * 2, side, 1.05);
-    put('vlegs', x, z, Math.atan2(fx, fz), 0xffffff, 0, y, { lean: [-fx * 0.3, -fz * 0.3] });
-  }
   for (const [m, side, d, up, , legs] of SIGNS) if (legs) { const [x, z] = at(m, side, d), [tx, tz] = at(m - 26, side, -3); put('boardlegs', x, z, Math.atan2(tx - x, tz - z), 0xffffff, 0, H(x, z) + up - 0.78); }
   // the banks: stones down them where they are bare, roots at their upper edge
   for (let r = 0; r < STONES.length; r++) {
     const [m0, m1, side, d0, d1, units, n] = STONES[r];
     for (let k = 0; k < n * K; k++) {
-      const [x, z, fx, fz] = at(m0 + (m1 - m0) * (k + hash(k, r)) / (n * K), side, d0 + (d1 - d0) * hash(k, r + 20) ** 1.4), T = tip(x, z, 1.5);
-      if (world.surfaceAt(x, z) === SURFACE.PAVED || Math.hypot(...T) > 1.6) continue;
+      const m = m0 + (m1 - m0) * (k + hash(k, r)) / (n * K), [x, z, fx, fz] = at(m, side, d0 + (d1 - d0) * hash(k, r + 20) ** 1.4), T = tip(x, z, 1.5);
+      if (world.surfaceAt(x, z) === SURFACE.PAVED || Math.hypot(...T) > 1.6 || !clear(x, z, m)) continue;
       put(units[k % units.length], x, z, Math.atan2(fx, fz) + (hash(k, r + 40) - 0.5) * 0.8, 0xffffff, 0, H(x, z) - 0.02, { s: 0.75 + 0.6 * hash(k, r + 60), on: H });
       if (late()) yield;
     }
@@ -225,6 +228,6 @@ export function* laySeen({ world, put, posts, phone, late }) {
   yield;
   if (!phone) for (const [m0, m1, side, d, n] of ROOTS) for (let k = 0; k < n; k++) {
     const m = m0 + (m1 - m0) * (k + 0.8 * hash(k, m0)) / n, [x, z, fx, fz] = at(m, side, d);
-    put('roots', x, z, Math.atan2(fx, fz), 0xffffff, 0, H(x, z), { s: 0.9 + 0.4 * hash(k, d), on: H });
+    if (clear(x, z, m)) put('roots', x, z, Math.atan2(fx, fz), 0xffffff, 0, H(x, z), { s: 0.9 + 0.4 * hash(k, d), on: H });
   }
 }

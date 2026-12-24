@@ -27,6 +27,8 @@ In order, each a few seconds to four minutes:
     python3 tools/fin/ahvenisto-drift-ground.py                   # and its ground, out of the 2026 scan alone (last section)
     python3 tools/fin/ahvenisto-photo.py                          # the lap's ground photo made a colour guide (below)
     python3 tools/fin/ahvenisto-earth.py                          # the banks' bare earth and the mown strips (last section)
+    python3 tools/fin/ahvenisto-bridge.py                         # the bridge at its length, the ground under it open (last section)
+    (cd tools/fin/blender && python life.py)                      # the bridge's model stands on that ground
     node tools/bake/ortho-ktx2.mjs public/data/hml/ortho          # the photos packed; sets ortho.ktx2 (bake.py clears it)
     python3 tools/bake/overview-small.py                          # the far ground's small first picture
     python3 tools/fin/ahvenisto-grass.py                          # the tall grass's colours, from the photo as it is now
@@ -43,8 +45,8 @@ Rules that came out of the first stage:
 - The photo reads an edge short under overhanging crowns and long at the bridge (its shadow, its parapets); the scan's
   intensity reads 0.8 m narrow over the whole lap. Neither alone is the edge.
 - The scans class the bridge's deck as ground: its returns are taken out before the ground is gridded.
-- The cutting under the bridge is hard-edged only under the deck and 2.2 m wider than the abutments drawn in it; the
-  abutments stop cars as piers (they have a top), never as solids, which would stop a car up on the deck too.
+- The bake cuts the lower road through under the bridge as a trench; `ahvenisto-bridge.py` puts the scans' own ground there.
+  What stands under a deck stops cars as piers (they have a top), never as solids, which would stop a car up on the deck too.
 - The rails of the wooded lap stood by a rule at first; since 23 Dec 2026 they stand where Martin's recordings of a real lap
   show one, their line from the air photo (`ahvenisto-dress.py`): each run says `wood` or `photo`.
 
@@ -434,9 +436,18 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
 - The rails: where the recordings have one and nowhere else, all of them blue and white; the wall of blocks at 1508 to 1568 m.
 - What stands beside them (`src/world/hml/seen.js`, by metres along the lap and side; units in `tools/fin/blender/life.py`):
   tyre walls wrapped in tarpaulin, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the
-  board wall before the first corner (invented boards) and the long pale one on the last wood's bank, mesh fences and the
-  V-shaped legs of the bridge, a low dark wall with a white railing and flagpoles, the paddock's gallery, offices and stair tower, a
+  board wall before the first corner (invented boards) and the long pale one on the last wood's bank, the bridge's mesh
+  fences, a low dark wall with a white railing and flagpoles, the paddock's gallery, offices and stair tower, a
   container, distance boards, stones and pine roots in the cut banks. What of it a car meets is there too (`seenSolids`).
+- The bridge (24 Dec 2026; Martin: "some tires under the bridge. also open the land up on both sides under the bridge as in the
+  video so that the construction of the posts more visible"). `ahvenisto-bridge.py` makes its deck 36 m long, not 22, on the lap's own
+  heights, and lays the ground under it as both scans have it: level behind the rails, then slopes up to the deck's ends, bare earth
+  to the eye and to a wheel. The lap's ground stays, the lower road's to 10 cm past its edges. The bridge itself is one model
+  (`bridge` in `life.py`, 1,216 triangles: edge beams, a girder set back under them, two slanted blades a side leaning in over the road, the
+  abutments up in the slopes, a pipe with its stay), made on that very ground, so `life.py` runs after it; it writes
+  `src/world/hml/ahvenisto-bridge.json` too, the legs' feet and the lines up the slopes where a car's roof meets the girder (`underBridge` in
+  `ahvenisto.js`). The deck says `bare` there: `decks.js` draws its top alone. A thing put beside one road by metres past its edge can
+  land on the other road here: loose tyres, stones and roots ask `clear` in `seen.js`.
 - The lines (`src/world/hml/marks.js`): the paddock's parking bays, dashes and a strip beside the lap. The kerbs' blue is worn off
   to a hint.
 - Not built: the tarmac as the recordings show it, light grey with patches and dust (33 and 34). Martin saw pictures of it: "lighter is

@@ -107,25 +107,49 @@ function openingsOf(R) {
 const kinds = new Map();
 const kindOf = (css) => { let k = kinds.get(css); if (k === undefined) { k = paint(css); if (kinds.size < 4000) kinds.set(css, k); } return k; };
 const share = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])) / ((a[2] - a[0]) * (a[3] - a[1]));      // how much of a lies in b
-function panesOf(R) {
+// The strokes as plain lists, and what later strokes leave of pane s, stroke i: false for nothing worth a pane, else in
+// HID how many smaller panes lie on it and how much of it is painted over.
+const HID = { inner: 0, gone: 0 };
+function boxesOf(S) {
+  const at = new Float64Array(S.length * 4), glass = new Uint8Array(S.length);
+  for (let j = 0; j < S.length; j++) { for (let k = 0; k < 4; k++) at[j * 4 + k] = S[j][k]; glass[j] = kindOf(S[j][4]) === 'glass' ? 1 : 0; }
+  return { at, glass, n: S.length };
+}
+function leftOf(s, i, { at, glass, n }) {
+  const x0 = s[0], x1 = s[2];
+  let y0 = s[1], y1 = s[3], inner = 0, gone = 0;
+  // (a rail or a band painted over its foot or its head: the pane is what is left between)
+  for (let j = i + 1, o = j * 4; j < n; j++, o += 4) {
+    if (glass[j] || at[o] > x0 + 0.05 || at[o + 2] < x1 - 0.05 || at[o + 1] >= y1 || at[o + 3] <= y0) continue;
+    if (at[o + 1] <= y0 + 0.05) y0 = Math.min(y1, at[o + 3]); else if (at[o + 3] >= y1 - 0.05) y1 = Math.max(y0, at[o + 1]);
+  }
+  s[1] = y0; s[3] = y1;
+  if (y1 - y0 < 0.5) return false;
+  const area = (x1 - x0) * (y1 - y0);
+  for (let j = i + 1, o = j * 4; j < n; j++, o += 4) {
+    const w = Math.min(x1, at[o + 2]) - Math.max(x0, at[o]), h = Math.min(y1, at[o + 3]) - Math.max(y0, at[o + 1]);
+    if (!(w > 0 && h > 0)) continue;
+    if (!glass[j]) gone += w * h / area;
+    else if (w * h / ((at[o + 2] - at[o]) * (at[o + 3] - at[o + 1])) > 0.9 && w * h / area < 0.6) inner++;
+  }
+  HID.inner = inner; HID.gone = gone;
+  return true;
+}
+// (in steps: a hotel's wall has some hundred panes and thousands of strokes to hold each against, 50 ms of a frame in one go)
+function panesOf(R) { for (const step of paneSteps(R, () => false)) void step; }
+function* paneSteps(R, late) {
   if (R.paned) return;                                        // (R.panes: glass a painter drew itself, src/world/laifronts.js)
   R.paned = true;
   const S = R.strokes.filter((q) => typeof q[4] !== 'string' || !q[4].startsWith('rgba')), G = [];      // (a wash covers nothing)
   for (let i = 0; i < S.length; i++) { const s = S[i], h = s[3] - s[1]; if (h > 0.55 && h < 3.5 && kindOf(s[4]) === 'glass') G.push([s.slice(), i]); }
   if (!G.length) return;
   const had = [...R.wins.map((w) => [w.x0, w.ya, w.x1, w.yb]), ...R.shops.map((w) => [w.x0, w.y0, w.x1, w.y1]), ...R.doors.map((d) => [d.x0, d.y0 || 0, d.x1, d.h]), ...openingsOf(R).map((o) => [o.x - o.r, o.ya, o.x + o.r, o.y + o.r])], out = [];
+  const B = boxesOf(S);
   for (const [s, i] of G) {
+    if (late()) yield;
     if (had.some((q) => share(s, q) > 0.2 || share(q, s) > 0.5) || R.texts.some((t) => t[0] < s[2] && t[2] > s[0] && t[1] < s[3] && t[3] > s[1])) continue;
-    let inner = 0, gone = 0;
-    // (a rail or a band painted over its foot or its head: the pane is what is left between)
-    for (let j = i + 1; j < S.length; j++) {
-      const q = S[j];
-      if (q[0] > s[0] + 0.05 || q[2] < s[2] - 0.05 || q[1] >= s[3] || q[3] <= s[1] || kindOf(q[4]) === 'glass') continue;
-      if (q[1] <= s[1] + 0.05) s[1] = Math.min(s[3], q[3]); else if (q[3] >= s[3] - 0.05) s[3] = Math.max(s[1], q[1]);
-    }
-    if (s[3] - s[1] < 0.5) continue;
-    for (let j = i + 1; j < S.length; j++) { const k = share(s, S[j]); if (kindOf(S[j][4]) === 'glass') { if (share(S[j], s) > 0.9 && k < 0.6) inner++; } else gone += k; }
-    if (inner > 1 || gone > 0.45 || out.some((q) => share(s, q) > 0.5)) continue;
+    if (!leftOf(s, i, B)) continue;
+    if (HID.inner > 1 || HID.gone > 0.45 || out.some((q) => share(s, q) > 0.5)) continue;
     out.push(s);
   }
   if (out.length) { found.walls++; found.panes += out.length; }
@@ -180,7 +204,7 @@ export function* layFronts(group, fronts, late) {
   for (const f of fronts) {
     const spec = f.spec, R = f.relief;
     if (!spec || spec.kind !== undefined || R.wood) continue;
-    panesOf(R);
+    yield* paneSteps(R, late);
     const g = glass.get(f.of || spec) || [0, 0];
     for (const w of [...R.wins, ...R.shops]) if (w.hid !== true) { const l = w.x1 - w.x0; g[1] += l; if (l > 2.2) g[0] += l; }
     glass.set(f.of || spec, g);
@@ -196,7 +220,7 @@ export function* layFronts(group, fronts, late) {
     const put = (unit, s, y, out, t = 1, o) => { const [x, z] = at(s, out); lay.put(unit, x, y, z, yaw, t, o); };
     const run = (unit, s0, s1, y0, y1, out, t = 1, o = {}) => lay.stretch(unit, at(s0, out), at(s1, out), y0, y1, n, n, t, { len: 1, ...o });
 
-    panesOf(R);
+    yield* paneSteps(R, late);
     // arched and round ones: the upright part as any window, a half round head on its spring line
     const doors = R.doors.slice();
     for (const a of openingsOf(R)) {

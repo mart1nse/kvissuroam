@@ -1,0 +1,20 @@
+// The parked legends by name, each a file that only the pages whose places want one ask for (src/world/parked.js): name -> what fetches its builder.
+export const LEGENDS = {
+  datsun100a: () => import('./legends/datsun100a.js').then((m) => m.buildDatsun100A),
+  volvo240: () => import('./legends/volvo240.js').then((m) => m.buildVolvo240),
+  amazon: () => import('./legends/amazon.js').then((m) => m.buildAmazon),
+  escort2: () => import('./legends/escort2.js').then((m) => m.buildEscort2),
+  ae86: () => import('./legends/ae86.js').then((m) => m.buildAE86),
+  saab96: () => import('./legends/saab96.js').then((m) => m.buildSaab96),
+  saab900: () => import('./legends/saab900.js').then((m) => m.buildSaab900),
+  evo6: () => import('./legends/evo6.js').then((m) => m.buildEvo6),
+  delta: () => import('./legends/delta.js').then((m) => m.buildDelta),
+  belair: () => import('./legends/belair.js').then((m) => m.buildBelAir),
+  mustang: () => import('./legends/mustang.js').then((m) => m.buildMustang),
+  e30: () => import('./legends/e30.js').then((m) => m.buildE30),
+  w123: () => import('./legends/w123.js').then((m) => m.buildW123),
+  r32: () => import('./legends/r32.js').then((m) => m.buildR32),
+  kupla: () => import('./legends/kupla.js').then((m) => m.buildKupla),
+  lada: () => import('./legends/lada.js').then((m) => m.buildLada),
+  hiace: () => import('./legends/hiace.js').then((m) => m.buildHiace),
+};

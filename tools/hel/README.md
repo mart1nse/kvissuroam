@@ -89,3 +89,42 @@ drawn by nobody else: `d.own` in `marks.js`). Put a car on a bridge with `place(
 
 The ships are recipes too (`ships.py`, on `boats.py`'s `hull`, `liner`, `breaker`): MyStar and Megastar at West Harbour, Viking XPRS at Katajanokka, Silja Serenade at the Olympia
 quay, the six icebreakers at Katajanokka's north side, each at its own berth, length and height. Only looked at: nobody drives there.
+
+## Where car people meet (`blender/cars_*.py`, both Finnish cities)
+
+Martin, 24 Dec 2026: "research up to 20 (total for two cities) car culture hot spots and gathering places, underground things, some car club things etc.
+Detail them in Helsinki and hämeenlinna. Add some performance and local legend cars parking here and there and other viby parts". Real places, told of in
+public sources; what a source does not say is made up and the recipe's head says so. No people, no real firm's, club's or person's name, no badge, no real plate.
+
+| recipe | the place |
+|---|---|
+| `cars_kauppatori` | the Market Square, where the first Friday's cruise ends by the sea |
+| `cars_kaivopuisto`, `cars_mutteri` | the shore road by the sea café, and the round kiosk of the motorcycles |
+| `cars_ruoholahti`, `cars_lepakko` | where the first cruise set off on 2 July 1982, and the rock house over the road |
+| `cars_nordis` | the ice hall's car park of the eighties, with its burnout strip |
+| `cars_messu` | the exhibition centre of the American cars' Easter show |
+| `cars_taivas` | the hamburger hut at the tram's end, Ruskeasuo |
+| `cars_kylasaari` | the night strip beside the old incinerator |
+| `cars_malmi` | the closed airfield's runway: the cruise's pre-party and street races two by two |
+| `cars_tattarisuo`, `cars_hotrod` | the workshop quarter: breakers, garages, rod builders, a swap meet |
+| `cars_luola` | a car club's garage in the rock (Jakomäki; the real ones' addresses are not told) |
+| `cars_haltiala` | the farm of the Wednesday motorcycles |
+| `cars_heureka`, `cars_keha`, `cars_keimola` | Vantaa: the third Friday's car park, the hot rods' coffee run, the race circuit's control tower (moved 1.1 km onto the map) |
+| `cars_tori`, `cars_linna`, `cars_kantola` | Hämeenlinna: the truck weekend on the square, the drift cars' parade before the castle, the event park by the lake |
+| `cars_tiirio`, `cars_areena`, `cars_vanaja` | the service station by the motorway, the old-car show, the works where lorries were built |
+
+- The places were checked against what is written of them (organisers' pages, Mobilisti's history of the cruising, news; 24 Dec 2026). Still going on: the Market Square, Heureka, Malmi's pre-party, Haltiala,
+  the ring road station, Tattarisuo with its swap meet, the show in Messukeskus; Tiiriö, the square, the castle's evening and Pulleri in Hämeenlinna. History: Kantola (2018 and 2019), Ruoholahti and Lepakko (1982), Kaivopuisto, Nordis, Kyläsaari, the
+  burger hut, Keimola (1966 to 1978), the lorry works (1945 to 1971). Weakest: the riders at Mutteri rest on forum posts, the burger hut on one article, and which street Kyläsaari's straight was is a guess.
+- A recipe is a few dozen lines on `carlife.py` (its head says how): grill kiosks, neon, strings of bulbs, tyre marks, halls with lifts, stages, pumps, mopeds. `carbikes.py` has light
+  motorcycles, `lorry.py` the show lorries. `<Blender python> tools/hel/blender/cars_<place>.py` (some 10 s) writes the bake, the place's line in `remaster.json`, what a car
+  meets in `plan.json`, and its parked cars in `meets.json` (`L.car`, `L.row`: a car that is met and pushed as any parked car is). Hämeenlinna's go to `src/world/hml/` and are laid by
+  `src/world/hml/places.js`; its map houses cannot be hidden.
+- Limits a place: 45 thousand triangles, 700 KB, 25 cars; what is small goes in the `fine` model (seen within 200 m, a phone's 90). Neon and light on the ground are added light: a pool of light is
+  a pale stain on pale ground, keep it low.
+- A colour given as a function to `T.face` or `T.box` is asked in the recipe's own frame, not in the turned one.
+- The legends (`src/cars/models/legends/`, 17 kinds: Datsun 100A, Volvo 240 and Amazon, Saab 96 and 900, Escort Mk2, AE86, Evo 6, Delta, Bel Air, Mustang, E30, W123, R32, Beetle,
+  Lada, HiAce) only ever stand parked. Each is a file of its own that the car worker alone fetches; from afar it is `public/data/parked/<kind>.bin`, on a computer too, and it is built whole when the player
+  is near one. After a change: `node tools/bake/parked-lods.mjs <kind>`. `tools/car-viewer/index.html?car=<kind>` shows one.
+- One street car in eleven is such a car, or a quick one (`HERE_AND_THERE` in `src/world/parked.js`), in Hämeenlinna one in six of the car parks' cars (`tools/fin/cars.py`; none by the circuit).
+- After a new recipe or a moved car: `python3 tools/hel/cars.py tidy` (Helsinki), `python3 tools/fin/cars.py` (Hämeenlinna), or a street car stands in it.

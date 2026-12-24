@@ -9,8 +9,9 @@
 //    whose paint colour is a uniform, so every colour shares the same geometry.
 import * as THREE from 'three';
 import { fadeInto } from '../reflect.js';
-import { buildCarModel, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker, carWorkerWorks } from '../cars/models/index.js';
+import { buildCarModel, legendReady, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker, carWorkerWorks } from '../cars/models/index.js';
 import { takeParts, takePartsSteps, mergeNear, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
+import { LEGENDS } from '../cars/models/legends.js';
 import { PARKED_OPTS as OPTS, PHONE_TRIS, PHONE_LOW, farName, unpackFar } from './parkedfar.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
@@ -33,6 +34,8 @@ const PAINT = {
   sage: [CEED_GREEN],                          // Kia's Experience Green, a muted grey-green
   shark: [0x1f4f9e], python: [0x5f9a3c], guards: [0xb0141c],   // GT3 RS colours under the Audru paddock's tents (9 Dec 2026)
 };
+// a colour by its name above, or an old car's own: '#c98a2b' plain enamel, '~8a9aa0' metallic
+const paintOf = (name) => PAINT[name] || [new THREE.Color(`#${name.slice(1)}`), name[0] === '#'];
 // the mix Martin asked for: mostly Passat, Mazda and RAV4, a few bZ4X and BMW, and (19 Nov) Tesla Model 3 and
 // 2010 Honda Accord saloons
 const MODELS = [['passat', 22], ['mazda6', 21], ['rav4', 21], ['bz4x', 7], ['f31', 7], ['model3', 9], ['accord', 9]];
@@ -50,7 +53,9 @@ const KIAS = [14, 46, 70, 104, 117];
 // models with a scanned body (a GLB): a parked one wears it on a desktop and the lighter drawn body on a phone;
 // TINT: the scan's paint is plain white in its picture, so it can be given any colour
 const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };
-const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000 };
+const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000,
+  datsun100a: 680, volvo240: 1350, amazon: 1090, escort2: 900, ae86: 950, saab96: 890, saab900: 1200, evo6: 1360, delta: 1200, belair: 1500, mustang: 1300,
+  e30: 1150, w123: 1390, r32: 1480, kupla: 820, lada: 1030, hiace: 1350 };
 // buses at stops (bus stop places from OpenStreetMap, moved to the kerb seen in the orthophoto):
 // x, z, heading. Ten in the centre and one at Klaose in Kvissentali.
 const BUS_STOPS = [
@@ -104,6 +109,16 @@ function dealt(out, models) {
   return out;
 }
 
+// The old and the quick ones among Finland's street cars (Martin, 24 Dec 2026: "Add some performance and local legend cars parking here and there"): what the
+// country's car people drive and tell of (the legends: src/cars/models/legends), one street car in so many, each street another.
+const HERE_AND_THERE = ['volvo240 #14233f', 'datsun100a #d8a13a', 'e30 ~b9bdc1', 'saab96 #4f6b3a', 'm3 white', 'kupla #7fa6c2', 'w123 #d8c59c', 'evo6 ~b9bcc0', 'lada #a8201a', 'amazon #9fb6c4',
+  'w201 black', 'hiace #2f5f95', 'saab900 #0b0c0e', 'escort2 #eeeeea', 'volvo240 #6b1a1c', 'ae86 #f0f0ec', 'gt3rs shark', 'lada #6f93ad', 'delta #b80f14', 'audi200 silver', 'e30 #1a1b1e', 'mustang #16243f',
+  'datsun100a #7f9a6a', 'r32 ~3a3e44', 'w123 #23392c', 'saab96 #b52d0c', 'kupla #e4dfcf', 'impreza blue', 'amazon #650f13', 'volvo240 ~9aa2aa', 'hiace #9a6a3c', 'saab900 ~4a4d50', 'belair #2f9c9a', 'm3 blue'];
+function andLegends(out, every, first) {
+  for (let i = first, k = 0; i < out.length; i += every, k++) { const [id, paint] = HERE_AND_THERE[k % HERE_AND_THERE.length].split(' '); out[i].id = id; out[i].paint = paint; }
+  return out;
+}
+
 // (each city's own lists come with its code: src/cities/tartu-cars.js, tallinn-cars.js)
 // every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
 function allSpots() {
@@ -114,11 +129,17 @@ function allSpots() {
   if (RAPLA) return [];
   if (RIGA) return [];       // (none yet: tools/riga)
   if (HEL) {                 // (in the kerbside bays the map has, and where car people meet: src/cities/helsinki-cars.js)
-    const out = dealt(parts.helsinki.STREET_CARS, TLN_MODELS);
-    for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, taxi }));
+    const out = andLegends(dealt(parts.helsinki.STREET_CARS, TLN_MODELS), 11, 4);
+    for (const [k, list, taxi] of parts.helsinki.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift, taxi }));
     return out;
   }
-  if (HML) return [];        // (Martin, 20 Dec 2026, of cars the map's rule had parked along Ahvenisto's straight: "remove parking cars on straight")
+  // (none along Ahvenisto's straight: Martin, 20 Dec 2026, "remove parking cars on straight". Since 24 Dec those in the town's own car parks and of the places
+  // where car people meet, off the circuit: src/cities/hameenlinna-cars.js)
+  if (HML) {
+    const out = andLegends(dealt(parts.hameenlinna.STREET_CARS, MODELS), 6, 2);
+    for (const [k, list] of parts.hameenlinna.CAR_LISTS) list.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `${k}${i}`, x, z, yaw, id, paint, lift }));
+    return out;
+  }
   if (PARNU) {
     const { PRN_ROWS, PRN_BUSES, AUDRU_ROWS, AUDRU_CARS } = parts.parnu;
     const out = rowSpots(PRN_ROWS, MODELS);
@@ -150,7 +171,7 @@ function lodMaterial(name, own = null) {
   m = new THREE.MeshStandardMaterial({ vertexColors: true });
   const uPaint = { value: new THREE.Color() }, uFinish = { value: new THREE.Vector2(0.34, 0.55) };
   if (own) { uPaint.value.copy(own.color); uFinish.value.set(own.roughness, own.metalness); }   // the model's own paint (bus livery)
-  else { uPaint.value.set(PAINT[name][0]); if (PAINT[name][1]) uFinish.value.set(0.38, 0.05); }
+  else { const [c, solid] = paintOf(name); uPaint.value.set(c); if (solid) uFinish.value.set(0.38, 0.05); }
   m.onBeforeCompile = (s) => {
     fadeInto(s, 2);     // (a hook of its own: the mirror's fade between rounds as every car has it, src/reflect.js)
     s.uniforms.uPaint = uPaint; s.uniforms.uFinish = uFinish;
@@ -317,7 +338,7 @@ function withMaterials(T) {
     if (!name || T.paintAt < 0) return T.nearMats;
     let l = T.paints.get(name);
     if (!l) {
-      const [hex, solid] = PAINT[name];
+      const [hex, solid] = paintOf(name);
       let m = T.nearMats[T.paintAt];
       if (!T.tinted) {
         m = m.clone();
@@ -407,10 +428,11 @@ export function createParked(scene, world, opts = {}) {
   let building = false, holdUntil = touch ? Infinity : 0, quick = false;   // (quick: DRIVE's bar is up, see release)
   const gap = touch ? 1200 : 150;
   const tries = {};
+  // (a legend of Finland's comes as a file on a computer too: 17 kinds more, each built whole only once the player is near one)
   function want(id) {
     if (templates.has(id)) return templates.get(id);
     templates.set(id, null);
-    const file = touch && FAR_FILES && farName(id, CITY), build = () => { queue.push(id); pump(); };
+    const file = (touch || LEGENDS[id]) && FAR_FILES && farName(id, CITY), build = () => { queue.push(id); pump(); };
     if (!file) { build(); return null; }
     fetch(`${import.meta.env.BASE_URL}data/parked/${file}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${file}: ${r.status}`))))
       .then((buf) => jobs.add(() => {
@@ -458,10 +480,7 @@ export function createParked(scene, world, opts = {}) {
       }, 'parked'), touch ? 300 : 120);
       // all of it on the page, where there is no worker
       const here = () => {
-        try {
-          const T = buildTemplate(id, !touch);
-          if (T.then) T.then(bake, fail); else bake(T);
-        } catch (e) { fail(e); }
+        legendReady(id).then(() => buildTemplate(id, !touch)).then(bake).catch(fail);
       };
       const scanned = !!SCANNED[id] && !touch;
       if (scanned) {

@@ -1,4 +1,4 @@
-// SKY · <its name>: a pill at the screen's left on a page with the new sky (src/city.js NEW_SKY: Finland's cities behind ?fin=1),
+// SKY · <its name>: a pill beside the little map on a page with the new sky (src/city.js NEW_SKY: Finland's cities behind ?fin=1),
 // shown while driving, that goes from one of its styles (styles.js) to the next in place, so skies can be compared on one view
 // (Martin, 24 Dec 2026: "you can think of some totally new artsy styles aswell"). The address keeps the pick (`sky=copper`), so a
 // page loaded again or a link sent on opens with it; `skyold=0.3` is how much of the old sky's colours the evening has.
@@ -18,8 +18,10 @@ export function createSkyPill(sky, { touch = false, shown, first }) {
   const b = document.createElement('button');
   b.id = 'skypill';
   b.title = 'The next sky (with Shift the one before)';
-  // (a phone's left side is its dials and its steering: there it stands beside the little map)
-  const where = touch ? 'left:calc(env(safe-area-inset-left, 0px) + 148px);top:12px;' : 'left:8px;top:calc(50% + 34px);transform:translateY(-50%);';
+  // (beside the little map: at its top on a phone, whose left side is its dials and its steering, at its foot on a computer, where the
+  // screen's left is the names online: at the left's middle it lay over them in a small window)
+  const where = touch ? 'left:calc(env(safe-area-inset-left, 0px) + 148px);top:12px;'
+    : 'left:calc(max(14px, env(safe-area-inset-left, 0px)) + clamp(170px, 24vw, 280px) + 10px);bottom:max(18px, env(safe-area-inset-bottom, 0px));';
   b.style.cssText = `position:fixed;${where}z-index:60;border:0;border-radius:999px;`
     + 'padding:7px 12px;font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;background:rgba(27,15,46,.75);color:#ffd9ef;display:none;';
   const say = () => { const t = `SKY · ${sky.names[sky.get('sky')]}`; if (b.textContent !== t) b.textContent = t; };

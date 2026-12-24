@@ -9,9 +9,10 @@ street photos (none of them in the repository). SKYON is newer than the map: its
 
 -> public/data/tln/bake/{citytowers,cityplaza}.bin and their lines in src/world/tln/remaster.json.
 
-How a wall is made: the glass is one picture for all of them (`panes`: rooms, lamps and blinds behind it, tiles.py), a triangle
-or two a wall, tinted; the depth is long bars, one a floor and one a window row from foot to top, so a tower of 34 floors is some
-six thousand triangles, and from 170 m on only the glass is drawn.
+How a wall is made (24 Dec 2026, Martin with fifteen street pictures of the end of Tartu maantee: "its nice shiny buildings"): the coated
+glass is a program of the game's (`Wall.curtain`, src/world/curtain.js): it mirrors the sky and the street pane by pane and has its bars and
+their depth from there, so a wall is a triangle or two. What stands out further (ledges, copings, rails, letters, crowns) is shape. The
+plainer houses keep the picture of rooms (`Wall.panes`) with long bars of their own.
 """
 import math
 import os
@@ -94,6 +95,24 @@ class Wall:
             while y0 + j * row < yb - 0.1: self.level(P, y0 + j * row, *h, o=o); j += 1
         if v:
             for i in range(0, n + 1, step): self.upright(P, min(self.L - 0.03, max(0.03, i * b)), *v, o=o)
+
+    def curtain(self, P, kind, bay=1.5, row=3.4, y0=None, col=0xaab4c0, o=0.0, seed=0, n=None):
+        """Coated glass of that kind (src/world/curtain.js KINDS): panes about `bay` wide, `row` a floor from y0 up. A corner's uv counts panes and floors."""
+        if not polys(P): return
+        n = n or max(1, round(self.L / bay)); b = self.L / n; y0 = self.y0 if y0 is None else y0; r = random.Random(f'{self.mid[0]:.1f} {self.mid[1]:.1f} {seed}'); i0 = r.randrange(8)
+        self.face('curtain ' + kind, P, col, o, lambda s, y: (i0 + s / b, (y - y0) / row))
+
+    def rail(self, y, s0=None, s1=None, out=0.9, step=2.6, col=STEEL):
+        """The window cleaners' rail along a roof's edge: a thin bar held out on brackets."""
+        s0, s1 = 0.2 if s0 is None else s0, self.L - 0.2 if s1 is None else s1
+        self.box('metal', s0, s1, out - 0.06, out + 0.06, y, y + 0.12, col, ''); n = max(1, round((s1 - s0) / step))
+        for i in range(n + 1): s = s0 + (s1 - s0) * i / n; self.box('metal', s - 0.04, s + 0.04, -0.1, out, y + 0.12, y + 0.2, col, '')
+
+    def slots(self, cells, bay, row, y0, w=1.0, h=1.0, col=0x15181d, o=0.03):
+        """Single dark panes in the glass: (pane, floor) of a grid that begins at the wall's left end and y0."""
+        for i, j in cells:
+            Z = self.zone(y0 + (j + 0.5 - h / 2) * row, y0 + (j + 0.5 + h / 2) * row, (i + 0.5 - w / 2) * bay, (i + 0.5 + w / 2) * bay)
+            if polys(Z) and Z.area > 0.6 * w * h * bay * row: self.face('glass', Z, col, o)
 
     def level(self, P, y, p, w, col, o=0.0, part='metal', ends=True):
         """A bar along the wall at height y, p proud and w high, wherever P has the wall."""
@@ -246,29 +265,54 @@ faces = lambda w, x, z, c=0.9: w.n[0] * x + w.n[1] * z > c * math.hypot(x, z)   
 
 # ---------------------------------------------------------------- the two Tornimäe towers and the glass house at their feet
 def tornimae(k):
-    """Dark glass with thin pale floor lines, a white strip up each tower, silver machine floors, round drums on the roofs."""
-    for w in walls(k, PL, 453, -4804, 3416):
-        tall = w.y1 > 60; g = M.ground(*w.at(w.L / 2, 1.0)); street = w.y0 < g + 1.5
-        body = w.zone(g + 5.0 if street else -99, 117.2 if tall else 999)
-        if w.L < 0.9: w.face('metal', w.poly, 0x6d7785); continue
+    """Near black glass that mirrors the sky; up the hotel's broad side a sheet of bright blue glass that stands over the roof with
+    its name on it; two bands of louvres; the podium's bands of clear glass on round columns."""
+    street_side = np.array((0.55, -0.84)); W = walls(k, PL, 453, -4804, 3416)
+    for w in W:
+        tall = w.y1 > 60; g = M.ground(*w.at(w.L / 2, 1.0)); street = w.y0 < g + 1.5; x, z = w.mid
+        hotel = tall and (x + 4800) * 0.8 + (z - 3405) * 0.55 > 0                       # (the southern tower of the two)
+        if w.L < 0.9: w.face('metal', w.poly, 0x343b45); continue
+        front = w.n @ street_side > 0.985 and x < -4781.0 and w.y0 < 33                 # the podium's side to Rävala puiestee
+        foot = 32.2 if front else g + 5.0 if street else -99
+        broad = hotel and w.n[0] > 0.8 and w.n[1] > 0.5 and x > -4790 and w.L > 40        # the hotel's broad side: sheet and dark
         if tall:
-            w.panes(body, 1.5, 3.4, y0=33.2 - 3.4 * 9, lo=0x7f8ba0, hi=0xc9d3e4, h=(0.08, 0.10, 0xa9b6c4), v=(0.05, 0.06, 0x8592a2))
-            for y in (46.8, 80.8):                                  # the machine floors: pale louvres
-                Z = w.zone(max(w.y0, y), y + 2.0)
-                if w.L > 9 and polys(Z) and Z.bounds[3] - Z.bounds[1] > 1.5: w.face('metal', Z, 0xb9c2cc, 0.06); [w.level(Z, y + 0.25 + 0.3 * i, 0.12, 0.07, 0xd5dbe0) for i in range(6)]
-            w.face('metal', w.zone(117.2), 0xb4bbc2)
-            for i in range(int(w.L / 0.9)): w.upright(w.zone(118.3), 0.45 + 0.9 * i, 0.06, 0.12, 0xcdd2d6)
-            if w.L > 40: w.sign(w.L * 0.42, 113.2, 'swissôtel', 2.5, WHITE, space=1.02)
-        else:
-            w.panes(body, 1.8, 3.8, y0=g + 5.0, lo=0x8b98a8, hi=0xc3cedb, h=(0.14, 0.16, 0xc9d0d6), v=(0.12, 0.09, 0xb7c0c8))
-            w.coping(0xc3c9ce, y=20)
+            S0, S1, top = 0.0, 18.2, 117.9
+            body = w.zone(foot, top) if not broad else w.zone(foot, top, S1)
+            w.curtain(body, 'swiss', 1.45, 3.3, y0=g + 5.0, col=0x8c97a6)
+            if broad:
+                w.curtain(w.zone(g + 5.0, 122.0, S0, S1), 'sheet', 1.4, 3.3, y0=g + 5.0, o=0.4)
+                for s, N, c in ((S1, w.T, 0.5), (S0, w.W, 0.6)): k.face('metal', [w.P(s, -0.1, g + 5), w.P(s, 0.4, g + 5), w.P(s, 0.4, 122.0), w.P(s, -0.1, 122.0)], dim(0x4b5a6c, c), N)
+                w.box('metal', S0 - 0.1, S1 + 0.1, -0.6, 0.55, 121.9, 122.25, 0xaab6c3, ''); w.rail(122.4, S0, S1, 1.3)
+                w.sign((S0 + S1) / 2, 118.0, 'swissôtel', 3.0, WHITE, o=0.5, space=1.04)
+            else: w.coping(0x59636f, y=100, h=0.2)
+            if hotel and w.L > 9 and not (w.n[0] > 0.4 and w.n[1] < 0):                    # the machine floors: a row of louvres a pane wide
+                s0 = S1 + 0.6 if broad else 0.6
+                for y in (95.2, 43.6):
+                    Z = w.zone(y, y + 2.1, s0, w.L - 1.6)
+                    if Z.area < 8: continue
+                    w.face('metal', Z, 0x4a4c4a, 0.04); n = max(2, round((w.L - 1.6 - s0) / 1.45))
+                    for i in range(n + 1): w.upright(Z, s0 + 0.05 + (w.L - 1.7 - s0) * i / n, 0.10, 0.12, 0x23272d)
+                    for i in (1, 2, 3): w.level(Z, y + 0.52 * i, 0.09, 0.09, 0x6b6d69)
+            if w.L > 5 and not broad: w.rail(118.6 if hotel else 118.8)
+        if not tall or front:
+            Z = w.zone(g + 5.0 if street else -99, 32.3)
+            w.curtain(Z, 'podium', 1.9, 4.0, y0=g + 5.0, col=0x9aa5b1)
+            w.level(w.zone(-99, 33.5), 32.2, 0.10, 0.5, 0x3b434d)
+        if not tall: w.coping(0x59636f, y=30, h=0.2)
         if street:
-            w.shops(w.zone(-99, g + 5.0), g, 5.0, 2.4, 0x3a4048, fc=0x59626d)
-            if w.L > 12: w.door(w.L * 0.5, g); w.box('metal', w.L * 0.5 - 2.6, w.L * 0.5 + 2.6, 0, 1.9, g + 3.1, g + 3.35, 0xb9c1c8, '')
-        if tall: w.coping(PALE, y=100)
-    for w in walls(k, PL, 453, -4804, 3416):                       # (the white strips: a bay from the podium to the top)
+            w.shops(w.zone(-99, g + 5.0), g, 5.0, 2.4, 0x23282f, fc=0x77808a)
+            if w.L > 12 and not broad: w.door(w.L * 0.5, g); w.box('metal', w.L * 0.5 - 2.6, w.L * 0.5 + 2.6, 0, 1.9, g + 3.1, g + 3.35, 0xb9c1c8, '')
+        if front:                                                                          # round columns before the glass of the foot
+            for i in range(max(1, round(w.L / 5.6))): s = min(w.L - 0.7, 2.0 + 5.6 * i); u, v = w.at(s, 0.55); k.lathe('concrete', u + 4880, v - 3330, [(0.52, g - 0.4), (0.52, g + 4.3)], 0x8f969e, 12)
+    def on(n, x, z, s, y, text, h, col=WHITE, **o):                                       # letters on the wall nearest (x, z) that looks that way
+        w = min((w for w in W if w.n @ np.array(n) > 0.97), key=lambda w: abs(w.n @ np.array((x, z)) - w.d) + 0.2 * math.hypot(w.mid[0] - x, w.mid[1] - z)); w.sign((x - w.at(0)[0]) * w.t[0] + (z - w.at(0)[1]) * w.t[1] + s, y, text, h, col, depth=0.12, o=0.12, **o)
+    R = (0.55, -0.84)                                                                      # the tenants of the podium, from the hotel's corner westwards
+    for x, z, y, t, h, c in ((-4785.5, 3406.1, 16.9, 'Coral Travel', 0.75, 0xf0f1f2), (-4789.6, 3398.8, 16.9, 'HQ', 1.05, 0x8d97ee), (-4794.2, 3393.0, 16.9, 'eurex', 1.15, 0xeadcae), (-4800.0, 3389.0, 16.9, 'paysera', 1.05, WHITE),
+                             (-4794.6, 3392.8, 12.0, 'KLIINIK 32', 0.8, 0xf3e3e3), (-4801.4, 3388.2, 12.0, 'IRIS JANVIER', 1.05, WHITE), (-4785.0, 3401.8, 28.7, 'PUMA', 1.2, WHITE), (-4799.4, 3389.4, 28.7, 'Embassy of India', 0.8, WHITE)): on(R, x, z, 0, y, t, h, c)
+    on((0.58, -0.81), -4773.7, 3404.8, -1.6, 12.1, 'swissôtel', 1.0); on((0.58, -0.81), -4773.7, 3404.8, 4.0, 12.1, 'TALLINN', 0.85, 0xd8574c)
+    for w in W:                                                    # (the pale strips: a bay from the podium to the top)
         for at, n in (((-4806.4, 3402.8), (0.96, 0.28)), ((-4803.4, 3437.9), (-0.43, 0.90))):
-            if w.y1 > 100 and faces(w, *n, 0.995) and math.hypot(w.mid[0] - at[0], w.mid[1] - at[1]) < 7: w.box('metal', w.L * 0.5 - 0.7, w.L * 0.5 + 0.7, 0, 0.22, max(w.y0, 40), 117, 0xe3e7ea)
+            if w.y1 > 100 and faces(w, *n, 0.995) and math.hypot(w.mid[0] - at[0], w.mid[1] - at[1]) < 7: w.box('metal', w.L * 0.5 - 0.7, w.L * 0.5 + 0.7, 0, 0.22, max(w.y0, 40), 117, 0xc3ccd4)
     roofs(k, PL, 453, -4804, 3416, lambda x, z, y, n: ROOF if y > 60 else 0x8f9296)
     d = Deck(k, PL, -24)
     for x, z in ((-4823, 3400), (-4820.5, 3399)): d.cooler(x, z, 122.1, 5)
@@ -288,14 +332,19 @@ def maakri(k):
         lo = g if not street else 13.0 if old else g + 5.0
         if tall:
             long = abs(w.n[0]) > 0.7
-            w.panes(w.zone(lo if street else -99), 1.35, 3.5, y0=16.0 - 3.5 * 4, lo=0x7d92a6, hi=0xc2d6ea, h=(0.34, 0.24, 0xe2e7ea) if long else (0.12, 0.13, 0x7b8896), v=(0.05, 0.06, 0x76869a))
-            w.coping(0xaab2ba, y=100, h=0.45, out=0.5)
+            Z = w.zone(lo if street else -99); w.curtain(Z, 'maakri', 1.35, 3.5, y0=16.0, col=0x9fb0bf)
+            if long:                                                 # (a thin ledge a floor round the long sides)
+                for y in np.arange(16.0, w.y1 - 1, 3.5): w.level(Z, y, 0.42, 0.14, 0x9fb0c0)
+            if w.L > 9: w.face('metal', w.zone(64.9, 66.5, 0.5, w.L - 0.5), 0x3a434d, 0.05)      # (the machine floor's dark band)
+            w.coping(0x7d8a97, y=100, h=0.45, out=0.5); w.L > 6 and w.rail(113.4, out=1.2)
         elif not old:
             slats = street and w.y1 > 30
-            w.panes(w.zone(17.0 if slats else lo), 1.8, 3.8, y0=17.0, lo=0x7f94a0, hi=0xb6c9d4, h=(0.10, 0.14, 0x5d6771), v=(0.10, 0.08, 0x4d5661))
+            w.curtain(w.zone(17.0 if slats else lo), 'slats', 1.8, 3.8, y0=17.0, col=0x9fb0bf)
+            if w.y1 > 38 and w.L > 6: w.rail(w.y1 + 0.4, out=1.1)
             if slats:                                               # rust red slats between the shops and the glass
-                Z = w.zone(lo, 17.0); w.face('metal', Z, lambda u, v, y: mixed(0x7c473b, 0x97594a, 0.5 + 0.5 * math.sin(u * 0.8 + v * 1.1)))
-                for i in range(int(w.L / 0.45)): w.upright(Z, 0.22 + 0.45 * i, 0.12, 0.10, dim(0x8d5145, 0.9 + 0.2 * ((i * 7) % 5) / 5))
+                Z = w.zone(lo, 17.0); w.face('metal', Z, lambda u, v, y: mixed(0x43241f, 0x54302a, 0.5 + 0.5 * math.sin(u * 0.8 + v * 1.1)))
+                for i in range(int(w.L / 0.45)): w.upright(Z, 0.22 + 0.45 * i, 0.12, 0.10, dim(0x74443a if i / (w.L / 0.45) < 0.86 or w.L < 20 else 0x9a5738, 0.9 + 0.2 * ((i * 7) % 5) / 5))
+                for i in (1, 2): w.level(Z, lo + (17.0 - lo) * i / 3, 0.02, 0.22, 0x2b1a18)
             w.coping(0x59636f, y=14)
         if old: oldhouse(w, g, tall)
         elif street: w.shops(w.zone(-99, lo), g, 5.0, 2.4, 0x33383f, fc=0x454c55)
@@ -335,7 +384,10 @@ def seb(k):
     for w in walls(k, PL, 269, -4840, 3296):
         g = M.ground(*w.at(w.L / 2, 1.0)); street = w.y0 < g + 1.5; lo = g + 6.6 if street else -99
         if w.L < 0.8: w.face('metal', w.poly, 0x59636f); continue
-        w.panes(w.zone(lo), 1.55, 1.75, y0=g + 6.6, lo=0x7990ab, hi=0xc6d9ee, h=(0.05, 0.06, 0xd3dde6), v=(0.05, 0.06, 0xd3dde6))
+        w.curtain(w.zone(lo), 'seb', 1.55, 1.75, y0=g + 6.6, col=0x9fb0c2)
+        n = max(1, round(w.L / 1.55)); b = w.L / n; m = int((w.y1 - g - 6.6) / 1.75)
+        if w.L > 25:                                                # single dark panes, in a stair up one half and a pillar down the other
+            q = round(n * 0.70); w.slots([(q + (1 if j % 4 > 1 else 0) + j // 9, j) for j in range(1, m, 3)] + [(3 + j // 3, j) for j in range(6, m - 4, 4)] + [(4 + j // 3, j + 1) for j in range(6, m - 4, 4)], b, 1.75, g + 6.6)
         if street:                                                   # the foot: tall dark glass between posts, set back behind them
             w.shops(w.zone(-99, lo), g, 6.6, 3.1, 0x2c3137, fc=0x3a424c, sill=0.8)
             if w.L > 30:
@@ -364,9 +416,16 @@ SKY = dict(o=(-4912.1, 3415.7), a=math.radians(64.75), l=26.4, w=16.5, top=99.4)
 SHARD = (0x3f5684, 0x35466c, 0x4f6d92, 0x9a4c7f, 0x7d3f6c, 0x5c90a2, 0x2c3442, 0x343d4d, 0x8393a4, 0xaab5c0)
 
 
+def shard(col):
+    """A pane's own colour as `curtain shard` wants it (the glass shows a fifth of it under its mirror)."""
+    f = lambda v: (lambda x: 12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055)(min(1.0, 4.6 * ((v / 255 / 12.92) if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4)))
+    return sum(round(255 * f(col >> i & 255)) << i for i in (16, 8, 0))
+
+
 def skyon(k):
     """Every floor's panes cut across into triangles of blue, plum, teal and dark glass; on the side to the west they lean out."""
-    c, s = math.cos(SKY['a']), math.sin(SKY['a']); X = lambda u, v: (SKY['o'][0] + u * c - v * s + 4880, SKY['o'][1] + u * s + v * c - 3330); r = random.Random(30)
+    c, s = math.cos(SKY['a']), math.sin(SKY['a']); X = lambda u, v: (SKY['o'][0] + u * c - v * s + 4880, SKY['o'][1] + u * s + v * c - 3330); r = random.Random(30); pane = [0]
+    def ids(): i = pane[0] = pane[0] + 1; return (i % 61 + 0.5, i // 61 + 0.5)                    # (a triangle is a pane of its own: one mirror, one lean)
     def side(u0, v0, u1, v1, y0, y1, out, lean, bay=3.0, row=3.45, gap=()):
         a, b = X(u0, v0), X(u1, v1); L = math.hypot(b[0] - a[0], b[1] - a[1]); n = max(1, round(L / bay)); m = max(1, round((y1 - y0) / row)); d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         N = (out[0] * c - out[1] * s, out[0] * s + out[1] * c); P = lambda q, o, y: (a[0] + d[0] * q + N[0] * o, a[1] + d[1] * q + N[1] * o, y); bw, rh = L / n, (y1 - y0) / m
@@ -376,7 +435,8 @@ def skyon(k):
             for q in range(n):
                 V = [(*J[p][q], O[p][q]), (*J[p][q + 1], O[p][q + 1]), (*J[p + 1][q + 1], O[p + 1][q + 1]), (*J[p + 1][q], O[p + 1][q])]
                 for T in ((V[:3], [V[0], V[2], V[3]]) if r.random() < 0.5 else ([V[0], V[1], V[3]], V[1:])):
-                    col = r.choice(SHARD); k.face('glass', [P(t[0], t[2], t[1]) for t in T], lambda u, v, y, col=col: mixed(dim(col, 0.85), mixed(col, 0xc4d4e8, 0.18), (y - y0) / (y1 - y0)), (*N, 0))
+                    col = shard(r.choice(SHARD)); tri = [P(t[0], t[2], t[1]) for t in T]; A, B = ([q[i] - tri[0][i] for i in range(3)] for q in tri[1:]); m3 = (A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]); h = math.hypot(*m3) or 1.0; h = -h if m3[0] * N[0] + m3[1] * N[1] < 0 else h
+                    k.face('curtain shard', tri, col, tuple(q / h for q in m3), lit=True, uv=[ids()] * 3)
                     k.bar('metal', P(T[0][0], T[0][2] + 0.02, T[0][1]), P(T[2][0], T[2][2] + 0.02, T[2][1]), 0.07, 0.07, 0xc9ced4 if lean else 0x99a2ad, skip='az')
         for p in range(m + 1):
             for q in range(n): k.bar('metal', P(J[p][q][0], O[p][q] + 0.02, J[p][q][1]), P(J[p][q + 1][0], O[p][q + 1] + 0.02, J[p][q + 1][1]), 0.07, 0.07, 0xc9ced4 if lean else 0x99a2ad, skip='az')
@@ -406,7 +466,7 @@ def skyon(k):
             for i in range(n):
                 q = [(i * b, y), ((i + 1) * b, y), ((i + 1) * b, y + h), (i * b, y + h)]
                 for T in ((q[:3], [q[0], q[2], q[3]]) if r2.random() < 0.5 else ([q[0], q[1], q[3]], q[1:])):
-                    Z = Polygon(T).intersection(w.poly); col = r2.choice(SHARD); w.face('glass', Z, col); A, B = T[0], T[2]
+                    Z = Polygon(T).intersection(w.poly); col = shard(r2.choice(SHARD)); q0 = ids(); w.face('curtain shard', Z, col, uv=lambda s, y, q0=q0: q0); A, B = T[0], T[2]
                     if Z.area > 3: k.bar('metal', w.P(A[0], 0.03, A[1]), w.P(B[0], 0.03, B[1]), 0.06, 0.06, 0x99a2ad, skip='az')
             w.level(w.poly, y, 0.08, 0.1, 0x99a2ad)
         for i in range(n + 1): w.upright(w.zone(y0), min(w.L - 0.04, max(0.04, i * b)), 0.08, 0.07, 0x99a2ad)
@@ -439,7 +499,7 @@ def radisson(k):
                             if b - a > 1.5: w.face('panes', box(a, y, b, y + 1.5), 0x8595a8, 0.02, lambda s, h, y=y: (round(y * 1.3) % 8 + s / 1.5, 0.2 + round(y) % 8 + (h - y) / 2.3)); w.box('metal', a, b, 0, 0.16, y - 0.14, y, 0xf0f1f0, ''); w.box('metal', a, b, 0, 0.16, y + 1.5, y + 1.6, 0xd9dcdd, '')
                         y += 3.4
                     for s in (0.25, w.L - 0.25): w.upright(Z, s, 0.18, 0.5, 0xf0f1f0, part='concrete')
-            else: w.panes(w.zone(lo), 1.5, 3.4, y0=g + 4.6, lo=0x7ea0a8, hi=0xbfe0ea, h=(0.05, 0.07, 0x8fa4ae), v=(0.05, 0.06, 0x8fa4ae))
+            else: w.curtain(w.zone(lo), 'radisson', 1.5, 3.4, y0=g + 4.6, col=0x9fb8be)
             w.coping(0xe3e6e7, y=30)
             if w in SIGNS: w.box('metal', w.L / 2 - min(5.4, w.L * 0.45), w.L / 2 + min(5.4, w.L * 0.45), 0, 0.2, w.y1 - 5.2, w.y1 - 1.2, 0xd9d3c4, ''); q = min(1.1, w.L * 0.09); w.sign(w.L / 2, w.y1 - 2.9, 'RADISSON', q, DARK, o=0.2); w.sign(w.L / 2, w.y1 - 4.4, 'COLLECTION', q * 0.55, DARK, o=0.2)
         if street: w.shops(w.zone(-99, lo), g, 4.6, 2.4, 0x3a4048, fc=0x6d757d)
@@ -530,7 +590,7 @@ def plaza(k):
         g = M.ground(*w.at(w.L / 2, 1.0)); street = w.y0 < g + 1.5; lo = g + 5.0 if street else -99
         if w.y1 - w.y0 < 3: w.face('metal', w.poly, 0x4d5661); continue
         slot = abs(w.n @ np.array((0.89, 0.45))) > 0.99 and w.L > 5; flat = w.L > 3.5
-        w.panes(w.zone(lo), 1.05 if not flat else 1.4, 3.4, y0=g + 5.0, lo=0x6f8294, hi=0xb7cade, h=None if slot else (0.24, 0.07, 0x9aa6b2), v=(0.04, 0.05, 0x5d6a78))
+        w.curtain(w.zone(lo), 'plaza', 1.05 if not flat else 1.4, 3.4, y0=g + 5.0, col=0x98a6b4)
         if slot:
             for y in np.arange(g + 5.0, w.y1, 3.4): w.level(w.zone(lo), y, 0.03, 0.5, 0x4a5562)
         if street: w.shops(w.zone(-99, lo), g, 5.0, 2.2, 0x2f343a, fc=0x47505a)
@@ -553,7 +613,7 @@ if __name__ == '__main__':
         for name, f in F.items():
             if only and name not in only: continue
             k = K[name] = Kit(0.0, seed=3); f(k)
-            for q in k.f: q.lit = q.lit or q.part == 'panes'
+            for q in k.f: q.lit = q.lit or q.part == 'panes' or q.part.startswith('curtain')
             print(name, sum(len(q.p) - 2 for q in k.f), 'triangles', flush=True)
-        for h in H: place.house(*h, None, hide=True)
+        for h in H: place.house(*h, None, hide=True, reach={453: 72}.get(h[0], 0))
         if not only: place.save(K)

@@ -305,7 +305,7 @@ def pack(kit):
         seen = {}
         for f in kit.f:
             if f.part != part: continue
-            g = GRAIN.get(part, 2.0) * kit.fine.get(part, 1)
+            g = GRAIN.get('panes' if part.startswith('curtain') else part, 2.0) * kit.fine.get(part, 1)
             if f.uv: T = f.uv
             elif abs(f.n[1]) > 0.96: T = [(p[0], p[2]) for p in f.p]
             else:                                                # (level along the face, and up it: a wall's courses, a roof's rows)
@@ -313,7 +313,7 @@ def pack(kit):
                 b = (f.n[1] * hz, f.n[2] * hx - f.n[0] * hz, -f.n[1] * hx)
                 if b[1] < 0: b = tuple(-q for q in b)
                 T = [(p[0] * hx + p[2] * hz, sum(x * y for x, y in zip(p, b))) for p in f.p]
-            ou, ov = (math.floor(min(t[i] for t in T) / g) for i in (0, 1))         # (small numbers: 16 bits a figure)
+            ou, ov = (0 if part.startswith('curtain') else math.floor(min(t[i] for t in T) / g) for i in (0, 1))         # (small numbers: 16 bits a figure; coated glass tells its panes apart by them)
             ids = []
             for i, p in enumerate(f.p):
                 n = f.smooth[i] if f.smooth else f.n

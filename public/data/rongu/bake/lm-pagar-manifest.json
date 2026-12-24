@@ -1,0 +1,22 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 1548598,
+ "hash": "3ed5a06b45fb",
+ "triangles": {
+  "house": 14226,
+  "cross": 1430,
+  "veranda": 8541,
+  "balcony": 1450,
+  "shop": 2554,
+  "shoproof": 3374,
+  "canopy": 5667,
+  "hall": 4420,
+  "station": 1802,
+  "hut": 2910,
+  "tower": 2950,
+  "lawn": 6643,
+  "arrows": 430,
+  "trailers": 756
+ }
+}

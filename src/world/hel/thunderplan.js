@@ -33,34 +33,35 @@ export const BEHIND = [
 // ---- boards, [model, side, station]: w... screwed on the wall, h... hung on the fence behind it
 const row = (model, side, from, to, step) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => [model, side, from + i * step]);
 export const BOARDS = [
-  // the last corner: WARSTEINER twice over
-  ...row('hwarst', -1, 1487.5, 1497.5, 3.3), ...row('wwarst', -1, 1485.4, 1498.6, 2.64),
+  // (WARSTEINER stood on the real ones: the Anderson's now, Martin, 24 Dec 2026)
+  // the last corner: theirs twice over
+  ...row('handers', -1, 1487.5, 1497.5, 3.3), ...row('wanders', -1, 1485.4, 1495.96, 2.64),
   // T1 and the run to the hairpin
-  ['wd2', 1, 88.4], ['wd2', 1, 90.4], ['wwarst', 1, 84.4], ['werics', 1, 78], ...row('wsmall', -1, 118, 126, 1.6),
+  ['wd2', 1, 88.4], ['wd2', 1, 90.4], ['wanders', 1, 84.4], ['werics', 1, 78], ...row('wsmall', -1, 118, 126, 1.6),
   ...row('werics', 1, 238, 262, 3.9), ['herics', 1, 246],
   // Soernaisten rantatie: PARTEK six times, then the big D2 over the planks
-  ...row('wpartek', -1, 467.2, 480.2, 2.6), ['hd2', -1, 478.2], ['wd2', 1, 497], ['wd2', 1, 499], ['werics', 1, 508], ['wwarst', 1, 516], ...row('wsmall', 1, 566, 574, 1.6),
-  ['wwarst', -1, 566], ['wwarst', -1, 570], ['wd2', -1, 596], ['wd2', -1, 598], ['wd2', -1, 600], ['werics', 1, 664], ['wwarst', 1, 690], ['wwarst', 1, 693], ['wpartek', 1, 716], ['wpartek', 1, 718], ['wpartek', 1, 720], ['hd2row', -1, 722], ['hd2row', -1, 725],
+  ...row('wpartek', -1, 467.2, 480.2, 2.6), ['hd2', -1, 478.2], ['wd2', 1, 497], ['wd2', 1, 499], ['werics', 1, 508], ['wanders', 1, 516], ...row('wsmall', 1, 566, 574, 1.6),
+  ['wanders', -1, 566], ['wanders', -1, 570], ['wd2', -1, 596], ['wd2', -1, 598], ['wd2', -1, 600], ['werics', 1, 664], ['wanders', 1, 690], ['wanders', 1, 693], ['wpartek', 1, 716], ['wpartek', 1, 718], ['wpartek', 1, 720], ['hd2row', -1, 722], ['hd2row', -1, 725],
   // Lautatarhankatu and Tukkutorinkuja, the chicane
-  ['wd2', 1, 820], ['wd2', 1, 822], ['werics', -1, 822], ['wwarst', 1, 866], ['wwarst', 1, 869], ['hd2row', 1, 874], ['hd2row', 1, 877], ['wd2', -1, 906], ['wd2', -1, 908], ['wd2', -1, 910], ['wsmall', 1, 918], ['wsmall', 1, 920],
-  ['wd2', 1, 966], ['wd2', 1, 968], ['wd2', 1, 970], ['wd2', 1, 972], ['wd2', 1, 974], ['werics', -1, 984], ['wwarst', -1, 990],
+  ['wd2', 1, 820], ['wd2', 1, 822], ['werics', -1, 822], ['wanders', 1, 866], ['wanders', 1, 869], ['hd2row', 1, 874], ['hd2row', 1, 877], ['wd2', -1, 906], ['wd2', -1, 908], ['wd2', -1, 910], ['wsmall', 1, 918], ['wsmall', 1, 920],
+  ['wd2', 1, 966], ['wd2', 1, 968], ['wd2', 1, 970], ['wd2', 1, 972], ['wd2', 1, 974], ['werics', -1, 984], ['wanders', -1, 990],
   // Vanha talvitie and the gasworks
-  ['wpartek', 1, 1034], ['wwarst', -1, 1080], ['werics', 1, 1128], ['hd2row', -1, 1128], ['hd2row', -1, 1132], ...row('wd2', -1, 1179, 1187, 2), ['wwarst', -1, 1190.4], ['wwarst', 1, 1186], ['hwarst', 1, 1192], ['wd2', 1, 1210], ['wd2', 1, 1212],
-  ['wwarst', -1, 1240], ['wd2', -1, 1262], ['wd2', -1, 1264], ['wpartek', 1, 1258], ['wpartek', 1, 1260], ['hwarst', 1, 1268], ['werics', 1, 1292],
+  ['wpartek', 1, 1034], ['wanders', -1, 1080], ['werics', 1, 1128], ['hd2row', -1, 1128], ['hd2row', -1, 1132], ...row('wd2', -1, 1179, 1187, 2), ['wanders', -1, 1190.4], ['wanders', 1, 1186], ['handers', 1, 1192], ['wd2', 1, 1210], ['wd2', 1, 1212],
+  ['wanders', -1, 1240], ['wd2', -1, 1262], ['wd2', -1, 1264], ['wpartek', 1, 1258], ['wpartek', 1, 1260], ['handers', 1, 1268], ['werics', 1, 1292],
   // Parrukatu and back along the shore
-  ['wwarst', -1, 1336], ['wd2', 1, 1340], ['wd2', 1, 1342], ['werics', 1, 1386], ['wsmall', -1, 1400], ['wsmall', -1, 1402], ['wsmall', -1, 1404], ['wwarst', 1, 1412], ['wwarst', 1, 1415], ['hwarst', 1, 1452], ['wwarst', 1, 1460], ['wd2', 1, 1464], ['wd2', 1, 1466], ['wd2', 1, 1468], ['herics', 1, 1476],
-  ['wwarst', 1, 1510], ['wwarst', 1, 1513], ['werics', 1, 1520], ['wd2', 1, 8], ['wd2', 1, 10], ['wd2', 1, 12], ['wwarst', 1, 30], ['werics', 1, 52],
+  ['wanders', -1, 1336], ['wd2', 1, 1340], ['wd2', 1, 1342], ['werics', 1, 1386], ['wsmall', -1, 1400], ['wsmall', -1, 1402], ['wsmall', -1, 1404], ['wanders', 1, 1412], ['wanders', 1, 1415], ['handers', 1, 1452], ['wanders', 1, 1460], ['wd2', 1, 1464], ['wd2', 1, 1466], ['wd2', 1, 1468], ['herics', 1, 1476],
+  ['wanders', 1, 1510], ['wanders', 1, 1513], ['werics', 1, 1520], ['wd2', 1, 8], ['wd2', 1, 10], ['wd2', 1, 12], ['wanders', 1, 30], ['werics', 1, 52],
 ];
 // ---- cloths hung on the railing of the city's own footbridge over stations 112 to 117 (its south-west side: read by who comes back from the hairpin),
 // [model, x, z, yaw, the height it is put at: the measured deck less 0.3 m, less where the cloth begins on the race's own bridges (5.15 m)]
 export const CLOTHS = [['bd2', 946.2, 8579.93, 2.433, 2.92], ['berics', 940.17, 8574.76, 2.434, 3.1], ['bd2', 934.13, 8569.59, 2.434, 3.36], ['berics', 928.09, 8564.42, 2.433, 3.46]];
 // ---- the race's own footbridges, [name's model, station, the stairs' way on the left and on the right (1 with the wall's own way, -1 against)]
-export const BRIDGES = [['bwarst', 658, 1, 1], ['berics', 1462, 1, 1], ['bwarst', 1289, -1, 1], ['bd2', 445, 1, 1]];
+export const BRIDGES = [['banders', 658, 1, 1], ['berics', 1462, 1, 1], ['banders', 1289, -1, 1], ['bd2', 445, 1, 1]];
 // ---- stands, [side, station of its middle, bays, m behind the wall]
 export const STANDS = [[-1, 34, 20, 3.6], [1, 1161, 5, 3.0], [1, 1191, 3, 3.0], [-1, 1260, 4, 3.0], [1, 1283, 3, 3.0], [1, 516, 9, 4.0]];
 // ---- standing alone, [model, side, station, m behind the edge, turned (0: its face to the track, along +v away), colour or none]
 export const THINGS = [
-  ['swarst', -1, 213, 5.6, 0], ['sd2', -1, 152, 2.4, 0], ['sd2', -1, 166, 2.4, 0], ['spartek', -1, 180, 2.2, 0], ['swarst', 1, 1454, 3.4, 0], ['sd2', 1, 1462, 3.2, 0], ['sd2', 1, 1466, 3.2, 0], ['swarst', -1, 726, 4, 0], ['gd2', -1, 966, 3.2, 0],
+  ['sanders', -1, 213, 5.6, 0], ['sd2', -1, 152, 2.4, 0], ['sd2', -1, 166, 2.4, 0], ['spartek', -1, 180, 2.2, 0], ['sanders', 1, 1454, 3.4, 0], ['sd2', 1, 1462, 3.2, 0], ['sd2', 1, 1466, 3.2, 0], ['sanders', -1, 726, 4, 0], ['gd2', -1, 966, 3.2, 0],
   ['vision', -1, 83, 4.2, 0.35], ['lampboard', -1, 1501, 1.6, 0], ['startlights', 1, 1.6, 0.9, 0],
   ['tentblue', 1, 20, 7, 0.2], ['tentyellow', 1, 24, 7.2, 0], ['tentblue', 1, 28, 7, 0.1], ['tentwhite', 1, 12, 7.4, 0], ['tentlong', 1, 6, 7.6, 0], ['tentred', 1, 72, 7.2, 0], ['tentwhite', 1, 78, 7.2, 0.3],
   ['tentred', -1, 338, 7, 0], ['tentyellow', -1, 345, 7.4, 0.2], ['bottle', -1, 331, 6.4, 0], ['tentwhite', -1, 352, 7, 0], ['tentlong', -1, 360, 7.4, 0], ['tentblue', -1, 384, 6, 0], ['tentwhite', -1, 390, 6, 0.4], ['cart', -1, 334.5, 6, 0.4], ['cart', 1, 16, 5.6, 0],

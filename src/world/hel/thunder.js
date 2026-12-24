@@ -17,6 +17,7 @@ import THUNDER from '../../race/thunder.json';
 import { askBake, bakedBytes, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
+import { FACE } from './thunderads.js';
 import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, CONES, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, tyreRows, wall, wallBoxes, wallOut } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
@@ -26,7 +27,7 @@ const gap = (x, z) => Math.max(X0 - x, x - X1, Z0 - z, z - Z1, 0);
 
 // ---- how much ground each lone thing takes, as a car meets it: [u0, u1, v0, v1]
 const ROOM = {
-  swarst: [-3, 3, 0, 0.12], sd2: [-1.8, 1.8, 0, 0.12], spartek: [-1.5, 1.5, 0, 0.12], vision: [-3.85, 3.85, 0, 2.6], lampboard: [-0.6, 1.75, 0, 0.7], startlights: [-0.5, 0.5, 0.15, 1.05],
+  sanders: [-3, 3, 0, 0.12], sd2: [-1.8, 1.8, 0, 0.12], spartek: [-1.5, 1.5, 0, 0.12], vision: [-3.85, 3.85, 0, 2.6], lampboard: [-0.6, 1.75, 0, 0.7], startlights: [-0.5, 0.5, 0.15, 1.05],
   bottle: [-1.1, 1.1, -1.1, 1.1], cart: [-1.25, 1.25, -0.55, 0.55], lorrya: [-8, 7.9, -1.4, 1.4], lorryb: [-8, 7.9, -1.4, 1.4], lorryc: [-8, 7.9, -1.4, 1.4], crane: [-5.2, 5.2, -2.6, 2.6],
 };
 const box = (x, z, yaw, [u0, u1, v0, v1]) => { const c = Math.cos(yaw), s = Math.sin(yaw), u = (u0 + u1) / 2, v = (v0 + v1) / 2; return { x: x + u * c + v * s, z: z - u * s + v * c, yaw, hx: (u1 - u0) / 2, hz: (v1 - v0) / 2 }; };
@@ -206,6 +207,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     return i < 0 ? world.heightAt(x, z) : HEIGHTS[i % N];                  // (never without a height)
   };
   let built = false, done = false;
+  const adBoards = [];                                                       // (the Anderson's boards as they stand: thunderads.js)
   const worn = /[?&]pline=0/.test(location.search) ? null : createThunderLine(group, world);
   function* build() {
     let map = null, failed = false;
@@ -219,7 +221,7 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
     if (map) { map.name = 'thunder boards'; map.anisotropy = phone ? 2 : 8; ownPicture('ads', map); ownPicture('adslit', map); jobs.upload(map); yield; }
     // ---- everything as copies: a list a model, then a piece a square of ground
-    const lists = new Map(), put = (name, x, y, z, yaw, c, k = 1, climb = 0) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push([x, y, z, yaw, c, k, climb]); };
+    const lists = new Map(), put = (name, x, y, z, yaw, c, k = 1, climb = 0) => { if (FACE[name]) adBoards.push([name, x, y, z, yaw]); let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push([x, y, z, yaw, c, k, climb]); };
     // a thing `half` metres to each side of its middle along its u, leaning along the ground with it
     const laid = (name, x, z, yaw, half, c, k = 1, sink = 0.02) => { const cu = Math.cos(yaw) * half, su = -Math.sin(yaw) * half, a = h(x - cu, z - su), b = h(x + cu, z + su); put(name, x, (a + b) / 2 - sink, z, yaw, c, k, (b - a) / (2 * half)); };
     const W = wall(), YELLOW = new THREE.Color(1.18, 0.86, 0.28);
@@ -343,8 +345,8 @@ export function createThunder(scene, world, { shadows = true, phone = false } = 
     done = true;
   }
   return {
-    group,
-    info: () => ({ built, done, pieces: group.children.length, line: worn?.info() }),
+    group, adBoards,
+    info: () => ({ built, done, pieces: group.children.length, line: worn?.info(), boards: adBoards.length }),
     update(car) {
       if (!car || gap(car.x, car.z) > NEAR) return;
       worn?.update(car);

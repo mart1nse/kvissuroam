@@ -3,6 +3,9 @@
 The tyre walls are drawn roughly in things.json and laid here on the dark line the air photo of June 2023 has there (its sun stood
 high in the south-east: a wall and its shadow are one band, whose middle lies a hand's breadth north-west of the wall).
 
+And the ground's outlines from ground.json (the paddock, the lanes, the car circuit beside, the gravel), for the game to paint the
+tarmac by: src/world/hel/vantaaground.json.
+
   python3 tools/hel/vantaa/things.py [picture.png]      (with a name: what is drawn over the photo, to look at)
 """
 import json
@@ -14,7 +17,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import HERE, NEAR, ROOT, game, photo  # noqa: E402
+from common import HERE, NEAR, ROOT, game, lefts, photo  # noqa: E402
 
 SHADE = (0.18, -0.16)                 # m: from the band's middle to the wall's
 
@@ -72,6 +75,21 @@ def thinned(P, tol=0.05):
     return P[sorted(keep)]
 
 
+def outlines():
+    """ground.json in the game's metres: each piece of tarmac [outer, hole...], the gravel, and the site's own outline"""
+    G = json.load(open(f'{HERE}/ground.json'))
+    xz = lambda P: [[round(float(x), 1), round(float(z), 1)] for x, z in game(np.asarray(P, float))]
+    C, S = np.array(G['circuit']['pts'], float), np.array(G['circuit']['spur'], float)
+    t = np.gradient(S, axis=0)
+    n, m = lefts(C) * np.array(G['circuit']['w'])[:, None] / 2, np.stack([-t[:, 1], t[:, 0]], 1) / np.hypot(*t.T)[:, None] * G['circuit']['spurw'] / 2
+    a, b = sorted((C + n, C - n), key=lambda q: -np.ptp(q[:, 0]) * np.ptp(q[:, 1]))          # (the outer one first)
+    out = {'paved': {'circuit': [xz(a), xz(b)], 'spur': [xz(np.r_[S + m, (S - m)[::-1]])], **{k: [xz(P)] for k, P in G['paved'].items()}},
+           'gravel': {k: xz(P) for k, P in G['gravel'].items()}, 'site': xz(G['site'])}
+    s = json.dumps(out, separators=(',', ':'))
+    open(f'{ROOT}/src/world/hel/vantaaground.json', 'w').write(s + '\n')
+    print(len(s), 'bytes of outlines')
+
+
 def main():
     d, ph = json.load(open(f'{HERE}/things.json')), photo(2023)
     xz = lambda P: [[round(float(x), 2), round(float(z), 2)] for x, z in game(np.asarray(P, float).reshape(-1, 2))]
@@ -94,6 +112,7 @@ def main():
     s = json.dumps(out, separators=(',', ':'), ensure_ascii=False)
     open(to, 'w').write(s + '\n')
     print(len(s), 'bytes;', ', '.join(f"{w['name']} {np.hypot(*np.diff(P, axis=0).T).sum():.0f} m" for w, P in walls))
+    outlines()
     if len(sys.argv) > 1:
         im = cv2.cvtColor(ph.im, cv2.COLOR_RGB2BGR)
         px = lambda P: np.round((np.asarray(P, float).reshape(-1, 2) * [1, -1] + [-NEAR[0], NEAR[3]]) / ph.px * 8).astype(int)

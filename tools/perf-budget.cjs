@@ -1003,6 +1003,7 @@ async function waitForServer(url, ms) {
         ...(lap === 'audru' || lap === 'rx' || lap === 'rapla' ? [[`${name} hotlap: the copies near the car (street furniture, houses' parts) laid again on the second lap`, H?.laterNear, budget.hotlapAudru.laterNear]] : []),
         [`${name} hotlap: pieces added to the scene on the second lap`, H?.laterAdds, B.laterAdds],
         [`${name} hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view`, H?.farTris, B.farTris],
+        [`${name} hotlap: triangles of models made on a lap and never put in the scene (parked cars' models on their way), not judged`, H?.unplacedTris, null],
         [`${name} hotlap: the timed lap running on the second lap (share), not judged`, H?.running?.[1], null],
         [`${name} hotlap: on the graphics card after two laps (MB${lap === 'kosePhone' ? '' : ', a desktop'}), not judged`, H?.card?.[1]?.MB, null],
         ...(lap === 'kosePhone' ? [[`${name} hotlap: page memory (scripts) after two laps (MB), not judged`, H?.card?.[1]?.heapMB, null]] : []),

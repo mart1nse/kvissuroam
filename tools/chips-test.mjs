@@ -2,6 +2,7 @@
 // starts on. Run: node tools/chips-test.mjs   (no page, no server)
 import { chipKind, firstRung, rungFor, rateOf, rungWeight, GUESS } from '../src/chips.js';
 import { deviceLadder } from '../src/quality.js';
+import { createStartWeigh, fitRung } from '../src/startweigh.js';
 
 let bad = 0;
 const ok = (what, got, want) => { const y = JSON.stringify(got) === JSON.stringify(want); if (!y) bad++; console.log(`${y ? 'ok  ' : 'FAIL'} ${what}${y ? '' : `: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`}`); };
@@ -75,6 +76,37 @@ ok('a bigger rate never a higher rung', [4, 8, 16, 32, 64].every((r, i, a) => !i
 ok('each rung weighs no less than the one under it', L.every((l, i) => !i || l.dpr * l.dpr * rungWeight(l) >= L[i - 1].dpr * L[i - 1].dpr * rungWeight(L[i - 1])), true);
 ok('a frame weighed gives its own rung\'s time back', Math.round(rateOf(9, L[3], 1.1) * 1.1 * L[3].dpr ** 2 * rungWeight(L[3]) * 100) / 100, 9);
 ok('the guesses in order', GUESS.old > GUESS.office && GUESS.office > GUESS.newer, true);
+
+// the start weighed on the card (src/startweigh.js): four views, three takes each, the quickest of each, the heavier two's mean
+{
+  // a card whose answers come two frames after the drawing, each view with its own weight; one take in three disturbed
+  const run = (weights, { late = 2, lost = () => false, step = 16.7 } = {}) => {
+    const w = createStartWeigh(), due = []; let now = 1000, k = 0, drawn = 0;
+    for (;;) {
+      while (due.length && due[0].at <= now) { const d = due.shift(); w.note(d.v, d.ms); }
+      const v = w.next(now); if (v < 0) break;
+      drawn++;
+      if (!lost(k)) due.push({ at: now + late * step, v, ms: weights[v] * (k % 3 === 1 ? 1.8 : 1) });
+      k++; now += step;
+    }
+    return { ms: w.ms, drawn, took: now - 1000, done: w.done };
+  };
+  const a = run([10, 14, 12, 8]);
+  ok('weighed: the two heavier views\' quickest', a.ms, 13);
+  ok('in some 12 to 16 frames', a.drawn >= 12 && a.drawn <= 16 && a.done, true);
+  ok('a card that never answers: over at its cap, no figure', (({ ms, took }) => [ms, took < 1900])(run([10, 10, 10, 10], { lost: () => true })), [0, true]);
+  ok('one view never answered: no figure', run([10, 10, 10, 10], { lost: (k) => k % 4 === 2 && k < 200 }).ms >= 0, true);
+  ok('a slow page (5 a second) stops at its cap', run([60, 60, 60, 60], { step: 200 }).took <= 2000, true);
+  // what it makes of the figure: weighed at the rung the name gave
+  const at = (kind) => firstRung(kind, L, 1.1), ms = (kind, rate, i = at(kind)) => rate * 1.1 * L[i].dpr ** 2 * rungWeight(L[i]);
+  ok('a T480 as its name says: about where it began', Math.abs(fitRung(L, 1.1, ms('office', 18), at('office'), 'office') - at('office')) <= 1, true);
+  ok('a T480 on its battery, half the pace: lower', fitRung(L, 1.1, ms('office', 36), at('office'), 'office') < at('office'), true);
+  ok('one a third quicker than its name: a rung up, without the shadow', (to => to > at('office') && !L[to].shadow)(fitRung(L, 1.1, ms('office', 9), at('office'), 'office')), true);
+  ok('an old chip never over rung 3, however light it reads', fitRung(L, 1.1, ms('old', 4), at('old'), 'old') <= 2, true);
+  ok('a card with no name on the list and a light frame stays at the top', fitRung(L, 2, 14, 10, ''), 10);
+  ok('the same at 60 ms a frame: down', fitRung(L, 2, 60, 10, '') <= 5, true);
+  ok('no figure: the rung stays', fitRung(L, 1.1, 0, 3, 'office'), 3);
+}
 
 console.log(bad ? `${bad} FAILED` : 'ALL OK');
 process.exit(bad ? 1 : 0);

@@ -28,7 +28,7 @@ import { GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
-import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER } from './cardframes.js';
+import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CARD_SHADOW, WATER as CARD_WATER, START as CARD_START } from './cardframes.js';
 import { createHold } from './hold.js';
 import { createDynres, cardLate } from './dynres.js';
 import { createCardTrust } from './cardtrust.js';
@@ -112,7 +112,8 @@ import { rattleAt, rattleInfo } from './race/rattle.js';
 import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
 import { createQuality, createGpuTimer, createLag, weakDesktop } from './quality.js';
-import { GPU, CHIP, firstRung } from './chips.js';
+import { GPU, CHIP, firstRung, rateOf } from './chips.js';
+import { createStartWeigh, fitRung } from './startweigh.js';
 import { createSaver } from './saver.js';
 import { TOUCH, touchChoice } from './touch.js';
 import { stats } from './stats.js';
@@ -801,6 +802,7 @@ const cardFrames = createCardFrames();
 // whether that timer can be believed (src/cardtrust.js; Martin, 24 Dec 2026: his Mac's reads longer than there is time for)
 const cardTrust = createCardTrust();
 gpuTimer.each = (ms, what) => {
+  if (what >= CARD_START) { startW?.note(what - CARD_START, ms); return; }      // (a view of the start's weighing, `startWeigh`: no frame)
   const driving = mode === 'drive' && !readyOn && !document.hidden;
   cardFrames.note(ms, what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
@@ -1625,7 +1627,7 @@ else if (xlow || (tightPhone && Math.min(screen.width, screen.height) < 700)) se
 else if (lite) setPaintScale(0.6);
 if (liteWhy) console.info('Light mode (small pictures, still menu, simpler parked cars):', liteWhy);
 // anonymous game stats (src/stats.js): only on www.linnaring.com
-stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null });
+stats.start({ isTouch, lite, software: gpu.software, death: gfx.death, gone: IOS ? gfxLoss.gone : null, kind: CHIP, plain: !!PLAIN_WHY });
 watchEarly(() => mode === 'drive');
 // Graphics lost in the background (Android, another app and back): the page loads again, the car where it
 // was (src/gfxloss.js). Nothing of it runs in a frame.
@@ -3749,18 +3751,23 @@ function arriveReveal(ghost) {
 const ROUND = !isTouch && params.get('drawround') !== '0';
 const ROUND_PHONE = isTouch && !tightPhone && params.get('drawround') !== '0';
 let rounded = false;
-function drawRound(phoneToo = false) {
-  if (!(ROUND || (phoneToo && ROUND_PHONE)) || rounded || !world.ready(car.x, car.z)) return;
-  rounded = true;
-  const t0 = performance.now(), cams = [];
+// (four views round the car, a quarter turn apart)
+function roundViews(fov) {
+  const cams = [];
   for (let i = 0; i < 4; i++) {
-    const c = new THREE.PerspectiveCamera(100, camera.aspect, camera.near, Math.max(camera.far, scene.fog?.far || 0, 400));
+    const c = new THREE.PerspectiveCamera(fov, camera.aspect, camera.near, Math.max(camera.far, scene.fog?.far || 0, 400));
     c.position.set(car.x, world.heightAt(car.x, car.z) + 2.2, car.z);
     c.rotation.set(0, car.yaw + i * Math.PI / 2, 0, 'YXZ');
     c.rotateX(-0.12);
     c.updateMatrixWorld(); c.updateProjectionMatrix();
     cams.push(c);
   }
+  return cams;
+}
+function drawRound(phoneToo = false) {
+  if (!(ROUND || (phoneToo && ROUND_PHONE)) || rounded || !world.ready(car.x, car.z)) return;
+  rounded = true;
+  const t0 = performance.now(), cams = roundViews(100);
   const auto = renderer.shadowMap.autoUpdate;
   renderer.shadowMap.autoUpdate = false;      // (the sun's shadow as the garage's frames left it: their programs are made)
   try {
@@ -3771,6 +3778,35 @@ function drawRound(phoneToo = false) {
   } catch (err) { console.warn(err); } finally { haze.end(); renderer.shadowMap.autoUpdate = auto; }
   window.__drawRound = Math.round(performance.now() - t0);
   console.info(`drawn round the start behind the bar: ${window.__drawRound} ms`);
+}
+
+// A computer's first visit weighed on its graphics card (src/startweigh.js; `?startweigh=0` without): the views above drawn some 12 times
+// more with the timer on, a frame's time each, and the level set by what they took. True while it runs, so the bar waits.
+const START_WEIGH = !isTouch && gpuTimer.available && params.get('startweigh') !== '0'
+  && (params.get('startweigh') === '1' || (!navigator.webdriver && !gpu.software && !/Mac/.test(navigator.userAgent)));
+let startW = null, startCams = null;
+function startWeigh(now) {
+  if (!START_WEIGH || startW?.done || !rounded) return false;
+  if (!startW) {
+    if (!gfx.fresh || gfx.switching) return false;
+    startW = createStartWeigh(); startCams = roundViews(70);
+  }
+  const v = startW.next(now);
+  if (v >= 0 && gpuTimer.begin()) {
+    const auto = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;
+    try { haze.begin(startCams[v], scene.fog); if (look) look.render(scene, startCams[v]); else renderer.render(scene, startCams[v]); }
+    catch (err) { console.warn(err); } finally { haze.end(); renderer.shadowMap.autoUpdate = auto; gpuTimer.end(CARD_START + v); }
+  }
+  if (!startW.done) return true;
+  startCams = null;
+  const at = gfx.level, mp = innerWidth * innerHeight / 1e6, ms = startW.ms, to = fitRung(gfx.levels, mp, ms, at, CHIP);
+  if (!(ms > 0)) return false;
+  const rate = rateOf(ms, gfx.levels[at], mp);
+  stats.chip('w', Math.round(rate * 10) / 10); stats.chip('wn');
+  if (to !== at) gfx.seed(to);
+  console.info(`the start weighed on the graphics card: ${ms.toFixed(1)} ms a frame at level ${at + 1}, ${rate.toFixed(1)} a megapixel of the plainest${to !== at ? `: level ${to + 1}` : ', which stays'}`);
+  return to !== at;
 }
 
 function settleBehindBar() {
@@ -3805,6 +3841,9 @@ function settleBehindBar() {
       if (!even && now - t0 > CAP) { window.__settleBusy = busyNow(); console.info('garage shown at the cap, still', window.__settleBusy); }
       // (the round once the start stands: the frames after it judged again)
       if (even && ROUND && !rounded && now - t0 < CAP) { drawRound(); gaps.length = 0; requestAnimationFrame(look); return; }
+      // (a first visit's level by what its card can do: startWeigh, which once begun goes on whatever its frames' gaps are. A new level is
+      // a new start to settle)
+      if (now - t0 < CAP && (even || (startW && !startW.done)) && startWeigh(now)) { if (startW.done) gaps.length = 0; requestAnimationFrame(look); return; }
       // (and the effect weigh's quiet run, on one visit in three: quietWeigh)
       // (?weigh=quiet: also on a start that never settles, as this machine's software drawing, for the tests)
       if (((even && now - t0 < CAP) || (QUIET_TEST && now - t0 > CAP)) && quietWeigh(now)) { requestAnimationFrame(look); return; }
@@ -6080,7 +6119,8 @@ let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1, pac
 // full rate; the graphics level does not judge those frames (see gfx.hold below).
 const MENU30 = !isTouch && params.get('menu30') !== '0';
 // (a browser that holds the pictures at 30 a second to save the battery is told from a slow computer there: src/saver.js)
-const saver = MENU30 && params.get('saver') !== '0' ? createSaver({ told: (f) => { gfx.heldTo(f); console.info(f ? `the browser hands out ${f} pictures a second at most (saving the battery?)` : 'the browser hands out the screen\'s own rate again'); } }) : null;
+let saverTold = false;
+const saver = MENU30 && params.get('saver') !== '0' ? createSaver({ told: (f) => { gfx.heldTo(f); if (f && !saverTold) { saverTold = true; stats.chip('sv'); } console.info(f ? `the browser hands out ${f} pictures a second at most (saving the battery?)` : 'the browser hands out the screen\'s own rate again'); } }) : null;
 let menuSlow = false;
 function menuEvery() {
   menuSlow = MENU30 && mode === 'menu' && !quiet?.running && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;

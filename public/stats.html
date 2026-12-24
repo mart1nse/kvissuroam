@@ -129,6 +129,10 @@
   .trouble td.n b { font-weight: 700; }
   .trouble small, .trouble th small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
   .trouble td.tr0 { color: var(--muted); }
+  .wide-tbl { overflow-x: auto; }
+  .wide-tbl .trouble { min-width: 860px; }
+  .wide-tbl .trouble td.n, .wide-tbl .trouble th.n { width: auto; }
+  .wide-tbl .trouble td:first-child { min-width: 11em; }
   th.n { text-align: right; }
   .rtab td.n, .rtab th.n { width: auto; white-space: nowrap; }
   .rtab td.n small { color: var(--muted); margin-left: 5px; font-size: 11.5px; }
@@ -562,7 +566,7 @@
 
     // technical health, folded at the very bottom and closed (Martin 10 Dec 2026: he does not read these himself;
     // they are kept for the threads that chase stutters and crashes, and the API is unchanged)
-    var th = crashes(t) + deaths(t) + frozeBy(t) + freezes(t) + hitches(t) + effects(t);
+    var th = crashes(t) + deaths(t) + frozeBy(t) + freezes(t) + hitches(t) + chips(t) + effects(t);
     th += card('Loading time', 'Until the garage is ready.', bars(['<5', '5-10', '10-20', '20-40', '40+'].map(function (k) { return [k.replace('<', 'under ').replace('40+', 'over 40') + ' s', (t.load || {})[k] || 0]; }), { keep: true, colour: C.sun }));
     th += card('Frame rate', 'Share of driving time at each frame rate.', bars(['60+', '45-60', '30-45', '20-30', '<20'].map(function (k) { return [k.replace('<', 'under ') + ' fps', (t.fps || {})[k] || 0]; }), { keep: true, show: dur, colour: C.sun }));
     th += card('Graphics level', 'Where auto graphics settled. Share of driving time; the top level is the sharpest the device allows.', bars(rowsOf(t.gfx, function (k) { return 'level ' + k; }).sort(function (a, b) { return b[0].localeCompare(a[0], 'en', { numeric: true }); }), { keep: true, show: dur, colour: C.sun }));
@@ -1100,6 +1104,26 @@
         return '<tr><td>' + esc(r.e) + '</td><td>' + esc(r.os) + '</td><td>' + esc(r.fx) + '</td><td class="n">' + (r.ms >= 0 ? '+' : '') + r.ms.toFixed(2) + '</td><td class="n">' + Math.round(r.ms / r.base * 100) + '%</td><td class="n">' + r.base.toFixed(1) + ' ms</td><td class="n">' + fmt(r.n) + '</td></tr>';
       }).join('') + '</tbody></table>';
     return fold('effects', "Effect costs on players' cards", fmt(tot) + ' weighs', 'Behind the loading bar on one visit in three, a computer whose graphics card can be timed (Chrome, Edge) switches two effects off for a moment each and compares the card\'s time a frame with and without them, in the garage\'s view. Rung effects: 1 the full effects, 0.6 and 0.35 the lower rungs. A figure from a few weighs is noise; trust rows with dozens. On a Mac, ?weigh=1 does the whole list standing in DRIVE. Counted from 20 Dec 2026.', body);
+  }
+  // the computers by the kind of graphics chip in them (src/chips.js; src/stats.js `chip`, from 24 Dec 2026): how the game runs on office laptops
+  function chips(t) {
+    var o = t.chip || {}, kinds = [['old', 'Built-in graphics of up to 2015', 'HD 4400, HD 5500: ThinkPad T440s, T450'], ['office', 'Built-in graphics of 2016 to 2021', 'HD 520, UHD 620: ThinkPad T480, Latitude 7490, EliteBook 840 G5'],
+      ['newer', 'Built-in graphics from 2020 on', 'Iris Xe, Ryzen: ThinkPad T14, Latitude 5420, EliteBook 840 G8'], ['other', 'Another graphics card', 'a card of its own, a Mac, or a name the game does not know'], ['software', 'No graphics card in use', 'hardware acceleration off in the browser']];
+    var steps = ['60+', '45-60', '30-45', '20-30', '<20'], tot = 0;
+    var body = '<div class="wide-tbl"><table class="trouble"><thead><tr><th>Computer</th><th class="n">Visits</th><th class="n">Hours driven</th>' + steps.map(function (k) { return '<th class="n">' + esc(k) + '<small>frames a second</small></th>'; }).join('') +
+      '<th class="n">Short hitches<small>per 10 min</small></th><th class="n">Long freezes<small>1 s and more, per 100 visits</small></th><th class="n">Most driven level</th><th class="n">Card ms<small>a megapixel, plainest frame</small></th></tr></thead><tbody>' +
+      kinds.map(function (q) {
+        var g = function (k) { return o[q[0] + '|' + k] || 0; }, n = g('n'), sec = 0, lvl = -1, most = 0;
+        steps.forEach(function (k) { sec += g(k); });
+        for (var i = 0; i < 16; i++) if (g('l' + i) > most) { most = g('l' + i); lvl = i; }
+        if (!n && !sec) return '';
+        tot += n;
+        return '<tr data-tip="' + esc(q[2] + (g('sv') ? '. ' + fmt(g('sv')) + ' visits with a browser saving the battery' : '')) + '"><td>' + esc(q[1]) + '</td><td class="n"><b>' + fmt(n) + '</b>' + (g('plain') ? '<small>' + fmt(g('plain') / n * 100) + '% with the lighter page</small>' : '') + '</td><td class="n">' + fmt(sec / 3600, 1) + '</td>' +
+          steps.map(function (k) { return '<td class="n">' + (sec ? fmt(g(k) / sec * 100) + '%' : '') + '</td>'; }).join('') +
+          '<td class="n">' + (sec ? fmt(g('h') / sec * 600, 1) : '') + '</td><td class="n">' + (n ? fmt(g('z') / n * 100, 1) : '') + '</td><td class="n">' + (lvl >= 0 ? (lvl + 1) + '<small>' + fmt(most / sec * 100) + '% of the time</small>' : '') + '</td><td class="n">' + (g('wn') ? fmt(g('w') / g('wn'), 1) + '<small>' + fmt(g('wn')) + ' weighed</small>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    if (!tot) return '';
+    return fold('chips', 'Office laptops and other computers', fmt(tot) + ' visits', 'Computers by the kind of graphics chip in them, as the browser names it. The level is the graphics level, 1 the lowest. Card ms: on a first visit the start is weighed on the card behind the loading bar (Chrome and Edge, not on a Mac), the time it takes for a megapixel of the plainest frame.', body);
   }
   // one row per kind of death, to tell a phone out of memory from a page killed for something else
   function deaths(t) {

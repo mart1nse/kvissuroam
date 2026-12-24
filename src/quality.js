@@ -380,14 +380,16 @@ export function weakDesktop(gpu, nav = navigator) {
 export function createGpuTimer(gl) {
   const ext = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
   // each(ms, what): every frame's own time as it comes back, with what end() was told of that frame (src/cardframes.js)
-  const out = { ms: null, available: !!ext, each: null, begin() {}, end() {} };
+  const out = { ms: null, available: !!ext, each: null, begin() { return false; }, end() {} };
   if (!ext) return out;
   const free = [], pending = [], told = [];
   let open = null;
+  // (true: the drawing from here to end() is timed)
   out.begin = () => {
-    if (open || pending.length > 4) return;          // results come a few frames late; don't pile up
+    if (open || pending.length > 4) return false;    // results come a few frames late; don't pile up
     open = free.pop() || gl.createQuery();
     gl.beginQuery(ext.TIME_ELAPSED_EXT, open);
+    return true;
   };
   out.end = (what = 0) => {
     if (open) { gl.endQuery(ext.TIME_ELAPSED_EXT); pending.push(open); told.push(what); open = null; }
@@ -397,7 +399,7 @@ export function createGpuTimer(gl) {
       free.push(q);
       if (gl.getParameter(ext.GPU_DISJOINT_EXT)) continue;   // the clock jumped: result is junk
       const ms = ns / 1e6;
-      out.ms = out.ms == null ? ms : out.ms + (ms - out.ms) * 0.1;
+      if (what < 128) out.ms = out.ms == null ? ms : out.ms + (ms - out.ms) * 0.1;      // (a drawing marked over that is no frame: START in src/cardframes.js)
       if (out.each) out.each(ms, what);
     }
   };

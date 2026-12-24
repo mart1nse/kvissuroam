@@ -50,7 +50,10 @@ const browser = () => [rnd() >>> 20, Math.min(32, Math.clz32(rnd()) + 1)];
 for (let i = 0; i < 30; i++) assert.equal((await post({ v: 1, dev: 'desktop', u: browser(), first: { dev: 'desktop', os: 'Windows', br: 'Chrome', lang: 'et', src: 'direct' }, menu: 30,
   ...(i < 20 ? { drive: 600, km: 10, drove: true, car: { impreza: 600 }, heat: { '0,0': 600 } } : {}),
   ...(i < 6 ? { laps: { start: 2, cp1: 1, finish: 1 }, lapCar: { impreza: 1 }, runT: { lap: 80 }, runKm: { lap: 4.9 } } : {}),
-  ...(i < 2 ? { stage: { start: 1, finish: 1 }, stageCar: { impreza: 1 } } : {}) })).ok, true);
+  ...(i < 2 ? { stage: { start: 1, finish: 1 }, stageCar: { impreza: 1 } } : {}),
+  // (four T440s's and a T480 by their graphics chips, src/chips.js; keys nobody sends)
+  ...(i < 4 ? { chip: { 'old|n': 1, 'old|plain': 1, 'old|20-30': 150, 'old|60+': 50, 'old|l1': 200, 'old|h': 2, 'old|w': 31.5, 'old|wn': 1, 'old|sv': 1, 'old|nope': 5, 'toaster|n': 1, 'old|l99': 7 } } : {}),
+  ...(i === 4 ? { chip: { 'office|n': 1, 'office|60+': 100, 'office|l3': 100 } } : {}) })).ok, true);
 for (let i = 0; i < 12; i++) assert.equal((await post({ v: 1, city: 'tallinn', dev: 'phone', u: browser(), first: { dev: 'phone', os: 'iOS', br: 'Safari', lang: 'et', src: 'direct' }, menu: 20,
   ...(i < 8 ? { drive: 300, km: 6, drove: true, car: { focus: 300 }, heat: { '-3,-2': 300 } } : {}),
   ...(i < 3 ? { laps: { start: 1, finish: 1 }, lapCar: { focus: 1 }, runT: { lap: 75 } } : {}),
@@ -72,6 +75,8 @@ assert.deepEqual([tar.total.laps.finish, tln.total.laps.finish, all.total.laps.f
 assert.deepEqual(tln.total.tl, { 'velo:start': 4, 'velo:finish': 2, 'velo:x': 2, 'tower:start': 2, 'tower:finish': 1 }, 'the short laps, made-up keys dropped');
 assert.deepEqual(tln.total.tlCar, { 'velo:focus': 2, 'tower:impreza': 1 });
 assert.equal(tar.total.tl, undefined);
+assert.deepEqual(tar.total.chip, { 'old|n': 4, 'old|plain': 4, 'old|20-30': 600, 'old|60+': 200, 'old|l1': 800, 'old|h': 8, 'old|w': 126, 'old|wn': 4, 'old|sv': 4, 'office|n': 1, 'office|60+': 100, 'office|l3': 100 }, 'the computers by their graphics chips, made-up keys dropped (24 Dec 2026)');
+assert.equal(tln.total.chip, undefined);
 assert.deepEqual([tln.total.runT.tower, tln.total.runKm.tower, tln.total.runT.nope], [30, 0.4, undefined], 'the terrace lap\'s time on the clock (10 Dec 2026)');
 assert.deepEqual(Object.keys(tar.total.heat), ['0,0']);
 assert.deepEqual(Object.keys(tln.total.heat), ['-3,-2']);
@@ -296,6 +301,15 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
   assert.deepEqual(pd.ems, ['17', '10', '17'], `${dev}: finished per day`);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${dev}: per day, no sideways scroll`);
   if (out) await p.screenshot({ path: `${out}/stats-perday-${dev}.png`, fullPage: false });
+  // (the computers by their graphics chips: src/chips.js, 24 Dec 2026)
+  await p.goto(`http://localhost:${port}/stats?r=chip#days=7`, { waitUntil: 'domcontentloaded' });
+  await p.waitForSelector('details[data-fold="chips"]', { timeout: 30000, state: 'attached' });
+  await p.evaluate(() => { for (const k of ['tech', 'chips']) document.querySelector(`details[data-fold="${k}"]`).open = true; });
+  const chips = await p.evaluate(() => [...document.querySelectorAll('details[data-fold="chips"] tbody tr')].map((r) => [...r.cells].map((c) => c.textContent)));
+  assert.deepEqual(chips.map((r) => r[0]), ['Built-in graphics of up to 2015', 'Built-in graphics of 2016 to 2021'], `${dev}: a row for each kind of computer seen`);
+  assert.deepEqual(chips[0].slice(1), ['4100% with the lighter page', '0.2', '25%', '0%', '0%', '75%', '0%', '6.0', '0.0', '2100% of the time', '31.54 weighed'], `${dev}: the old laptops' row`);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${dev}: the chips' card, no sideways scroll`);
+  if (out) { await p.waitForTimeout(600); await p.locator('details[data-fold="chips"]').screenshot({ path: `${out}/stats-chips-${dev}.png` }); }
   await p.goto(`http://localhost:${port}/stats?r=h1`, { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('.hlc .lbl > span', { timeout: 30000 });
   const nm = await p.evaluate(() => [...document.querySelector('.hlc .lbl').querySelectorAll(':scope > span')].map((s) => [s.textContent, s.getBoundingClientRect().top]));

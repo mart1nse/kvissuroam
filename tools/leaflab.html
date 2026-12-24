@@ -1,4 +1,4 @@
-<!-- Leaf lab: the new look's trees (src/trees/) on their own, near ones left, far views right, their shadow on the ground. /tools/leaflab.html?sp=0&cam=0,3,30,0,9,0 on the dev server; small=1 a phone's files, back=1 against the sun, bush=1 a row of hedge and bushes. -->
+<!-- Leaf lab: the new look's trees (src/trees/) on their own, near ones left, far views right, their shadow on the ground. /tools/leaflab.html?sp=0&cam=0,3,30,0,9,0 on the dev server; small=1 a phone's files, back=1 against the sun, bush=1 a row of hedge and bushes, young=1 the far ones by a young tree's material. -->
 <!doctype html><html><body style="margin:0;background:#000"><canvas id="c"></canvas>
 <script type="module">
 import * as THREE from 'three';
@@ -6,6 +6,7 @@ import { createLights } from '../src/world/sky.js';
 import { loadTrees, createNewTrees } from '../src/trees/index.js';
 import { KINDS } from '../src/trees/kinds.js';
 import { TREE_LOOK } from '../src/world/realtrees.js';
+import { copies } from '../src/world/packcopies.js';
 TREE_LOOK.uCon.value = 0.6; TREE_LOOK.uTSat.value = 0.8;
 const q = new URLSearchParams(location.search), W = +(q.get('w') || 1280), H = +(q.get('h') || 720);
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
@@ -19,17 +20,20 @@ await loadTrees(renderer, { small: q.get('small') === '1', sun: lights.sunOffset
 const real = createNewTrees(renderer, { lod: 0 }), m = new THREE.Matrix4(), col = new THREE.Color(), Y = new THREE.Vector3(0, 1, 0), tri = [];
 const mk = (geo, mat, list, shade) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, z, h, c, rot], k) => { m.compose(new THREE.Vector3(x, -0.15, z), new THREE.Quaternion().setFromAxisAngle(Y, rot), new THREE.Vector3(c, h, c)); if (shade) m.elements[3] = shade(rot); im.setMatrixAt(k, m); im.setColorAt(k, col.setRGB(1, 1, 1)); }); im.frustumCulled = false; scene.add(im); return im; };
 const psi = Math.atan2(lights.sunOffset.x, lights.sunOffset.z);
-const row = kinds.length > 1, asFar = q.get('far') === '1';
+const row = kinds.length > 1, asFar = q.get('far') === '1', mixed = copies(64);
+// (the far ones of all kinds in one piece, as a map square has them)
+const putFar = (id, list) => { if (q.has('young')) { if (list.length) mk(real.oneFar.geometry, real.sapling(id).material, list); } else for (const [x, z, h, c, rot] of list) mixed.put(x, -0.15, z, rot, c, h, 1, 1, 1, real.species[id].layer); };
 kinds.forEach((id, i) => {
   const sp = real.species[id], dims = { 0: [16, 9.5], 1: [18, 7.5], 2: [15, 12], 3: [20, 7.5], 4: [19, 7], 5: [20, 7.5], 7: [14, 9.5], 8: [7.5, 4.8], 9: [17, 11], 10: [18, 10.5], 11: [16, 10], 12: [18, 7.5], 13: [16, 13.5], 14: [14, 10] }[id], [h, c] = dims;
   const near = row ? [[(i - (kinds.length - 1) / 2) * 11, 0, h, c, 0.3 + i]] : [[-c * 0.75, 0, h, c, 0.3], [-1 - c * 0.3, -10, h * 1.15, c * 1.05, 2.1], [-18 - c * 0.4, -12, h * 0.85, c * 0.85, 4]], far = row ? [] : [[c * 0.75, 0, h, c, 0.3], [20 + c * 0.3, -10, h * 1.15, c * 1.05, 2.1]];
-  mk(asFar ? sp.imp.geo : sp.near, asFar ? real.sapling(id).material : sp.soloMat, near); if (far.length) mk(sp.imp.geo, real.sapling(id).material, far);
+  if (asFar) putFar(id, near); else mk(sp.near, sp.soloMat, near); putFar(id, far);
   const all = [...near, ...far], cast = mk(sp.far, Object.assign(sp.farMat.clone(), { colorWrite: false, depthWrite: false }), all.map((t) => [t[0], t[1], t[2], t[3], psi]));
   all.forEach((t, k) => { cast.getMatrixAt(k, m); m.elements[3] = ((Math.round((t[4] - psi) / (Math.PI / 4)) % 8) + 8) % 8; cast.setMatrixAt(k, m); }); cast.castShadow = true; cast.customDepthMaterial = sp.farDepth;
   tri.push(`${KINDS[id].file} ${sp.near.index.count / 3}`);
 });
+if (mixed.n) { const im = mixed.mesh(real.oneFar.geometry, real.oneFar.material); im.frustumCulled = false; scene.add(im); }
 if (q.has('bush')) { const L = real.lump(); const li = []; for (let i = 0; i < 26; i++) li.push([-8 + i * 0.55, 6, 1.4, 1.35, i * 1.7]); mk(L.geometry, L.material, li); for (let i = 0; i < 3; i++) { const b = real.bush(); b.position.set(8 + i * 3, 0, 7); scene.add(b); } }
-if (q.has('sheet')) { const v = real.species[kinds[0]].views; const g = new THREE.PlaneGeometry(1, 1), s2 = new THREE.Scene(); s2.background = new THREE.Color(0, 0, 0.3); [[v.a, 'vec4(t.g, t.g, t.g, 1.0) * step(0.5, t.r) + vec4(t.r, 0.0, 0.0, 1.0) * step(t.r, 0.5)'], [v.b, 't'], [{ isT: 1, t: real.species[kinds[0]].farMat.map }, 'vec4(t.rrr, 1.0)']].forEach(([t, out], i) => { const x = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t0: { value: t.t || t } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform sampler2D t0; varying vec2 u; void main() { vec2 w = u * ${+(q.get('sheet') || 1)}; vec4 t = texture2D(t0, ${q.get('at') ? `vec2(${q.get('at')})` : 'vec2(0.0)'} + w); gl_FragColor = ${out}; }` })); x.position.x = i; s2.add(x); }); const c2 = new THREE.OrthographicCamera(-0.5, 2.5, 1.5 * H / W, -1.5 * H / W, -1, 1); renderer.toneMapping = THREE.NoToneMapping; renderer.render(s2, c2); window.__info = {}; window.__done = true; throw 0; }
+if (q.has('sheet')) { const v = real.views, layer = real.species[kinds[0]].layer; const g = new THREE.PlaneGeometry(1, 1), s2 = new THREE.Scene(); s2.background = new THREE.Color(0, 0, 0.3); [[v.a, 'vec4(t.g, t.g, t.g, 1.0) * step(0.5, t.r) + vec4(t.r, 0.0, 0.0, 1.0) * step(t.r, 0.5)'], [v.b, 't'], [{ isT: 1, t: real.species[kinds[0]].farMat.map }, 'vec4(t.rrr, 1.0)']].forEach(([t, out], i) => { const x = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t0: { value: t.t || t } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform highp ${t.t ? 'sampler2D' : 'sampler2DArray'} t0; varying vec2 u; void main() { vec2 w = ${q.get('at') ? `vec2(${q.get('at')})` : 'vec2(0.0)'} + u * ${+(q.get('sheet') || 1)}; vec4 t = texture(t0, ${t.t ? 'w' : `vec3(w, ${layer}.0)`}); gl_FragColor = ${out}; }` })); x.position.x = i; s2.add(x); }); const c2 = new THREE.OrthographicCamera(-0.5, 2.5, 1.5 * H / W, -1.5 * H / W, -1, 1); renderer.toneMapping = THREE.NoToneMapping; renderer.render(s2, c2); window.__info = {}; window.__done = true; throw 0; }
 const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 50), W / H, 0.3, 3000), cp = (q.get('cam') || '0,3,34,0,9,0').split(',').map(Number);
 if (q.has('back')) { const s = lights.sunOffset, l = Math.hypot(s.x, s.z), d = cp[2]; cam.position.set(-s.x / l * d, cp[1], -s.z / l * d); } else if (q.has('front')) { const s = lights.sunOffset, l = Math.hypot(s.x, s.z), d = cp[2]; cam.position.set(s.x / l * d, cp[1], s.z / l * d); } else cam.position.set(cp[0], cp[1], cp[2]);
 cam.lookAt(cp[3], cp[4], cp[5]); real.update(+(q.get('t') || 0));

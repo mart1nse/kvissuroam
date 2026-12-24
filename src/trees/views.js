@@ -5,10 +5,14 @@
 // lit by the same lines as the near one (light.js), on the right side for wherever the sun and the camera are, and a view is sharper
 // than before in the same memory: 128 px of a tree for 96, some 4 MB a kind on a computer's card, 1 on a phone's. A narrow kind's views
 // are tall ones, 64 by 256: in square ones a far spruce was smeared up and down into a pole, sharp where nobody could see it.
+//
+// All kinds are drawn in one go: each kind's views are a layer of the same two pictures, its figures a row of two lists, and a far
+// tree says which kind it is (PK_KINDS in src/world/packcopies.js). So a map square's far trees are one piece; a piece a kind was up
+// to 15 a square and some 40 of a frame's 200 to 400, each a drawing for the page to prepare (24 Dec 2026).
 import * as THREE from 'three';
 import { clearFill } from '../world/impostor.js';
 import { DIS_VERT, DIS_FRAG_FAR, dis3, FAR3_M } from '../world/treefade.js';
-import { LIGHT_VERT, LIGHT_FRAG, LIGHT_FN, LIGHT_END, LIGHT_FOG, uniformsOf } from './light.js';
+import { LIGHT_VERT, lightFrag, LIGHT_FN, LIGHT_END, LIGHT_FOG, lookOf, figuresOf } from './light.js';
 import { leafGrain } from './grain.js';
 import { TIER_GLSL, TIER_VERT, CUT, EDGE_ON } from './skin.js';
 
@@ -34,16 +38,19 @@ const LOOKS = `
 const HEAD = `${EDGE_ON}
   uniform sampler2D tA; uniform sampler2D tB; varying vec2 vPic; varying float vLeaf; varying vec4 vLa; varying float vSky; varying vec3 vSee;
   float coverAt() { return vLeaf > 0.5 ? texture2D(tA, vPic).r * edgeOn(cross(dFdx(vSee), dFdy(vSee)), vec3(0.0, 0.0, 1.0)) : 1.0; }`;
-const target = (w, h, format, name) => {
-  const rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, format, type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const target = (side, layers, format, name) => {
+  const rt = new THREE.WebGLArrayRenderTarget(side, side, layers, { depthBuffer: false, format, type: THREE.UnsignedByteType, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   rt.texture.name = name; return rt;
 };
 
-// a view's pixels across and up: a square's worth, tall for a kind under half as wide as it is high
-const shapeOf = (px, half) => (half < 0.27 ? [px / 2, px * 2] : [px, px]);
-// the drawing of all kinds' views: a big working picture for each shape, shared, twice as fine as what is kept
-export function viewMaker(renderer, px) {
-  const works = {}, workOf = (w, h) => (works[w] ||= new THREE.WebGLRenderTarget(N * w * 2, N * h * 2, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+// A view is a square's worth of pixels, tall for a kind under half as wide as it is high; a layer holds 8 by 8 square ones, or the
+// tall ones 16 across and 4 up. What a tree's program is told of its kind in one number: its layer, 32 times its row among the figures,
+// and TALL
+const TALL = 1024, slim = (half) => half < 0.27, cellOf = (i, j, tall) => (tall ? [i + N * (j & 1), j >> 1] : [i, j]);
+// the drawing of the views of `many` kinds: a big working picture, shared, twice as fine as what is kept
+export function viewMaker(renderer, px, many) {
+  const S = N * px, a = target(S, many, THREE.RGFormat, 'far trees: views'), b = target(S / 2, many, THREE.RGBAFormat, "far trees: views' light");
+  const work = new THREE.WebGLRenderTarget(S * 2, S * 2, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), kinds = [], forms = [];
   // (a kept pixel is the mean of the drawn ones a leaf or wood stands in, and clear air takes the nearest ones' figures: whatever mixes
   // at a crown's rim later is leaf with leaf, or every crown had a dark or a pale line round it. `solo`: the first figure is the cover)
   const down = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, n: { value: 2 }, solo: { value: 1 } }, depthTest: false, depthWrite: false,
@@ -64,51 +71,61 @@ export function viewMaker(renderer, px) {
   const scene = new THREE.Scene(), mesh = new THREE.Mesh(new THREE.BufferGeometry(), what), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), C = new THREE.Vector3(0, CY, 0), none = new THREE.Color(0, 0, 0);
   mesh.frustumCulled = false; scene.add(mesh);
   return {
-    // geo, pics: the kind's near form; half: how far its crown reaches from the stem (its unit tree)
-    make(geo, pics, big, half, name, edge) {
-      const [pw, ph] = shapeOf(px, half), W = N * pw, H = N * ph, work = workOf(pw, ph), a = target(W, H, THREE.RGFormat, `${name}, far views`), b = target(W / 2, H / 2, THREE.RGBAFormat, `${name}, far views' light`);
+    // geo, pics: the kind's near form; half: how far its crown reaches from the stem (its unit tree). -> its layer
+    make(kind, geo, pics, big, half) {
+      const no = forms.length, tall = slim(half), pw = tall ? px / 2 : px, ph = tall ? px * 2 : px;
+      let row = kinds.findIndex((k) => k.leaf === kind.leaf); if (row < 0) row = kinds.push(kind) - 1;      // (an open form has its kind's figures)
+      forms.push([half, ...kind.grain, no + 32 * row + (tall ? TALL : 0)]);
+      a.texture.generateMipmaps = b.texture.generateMipmaps = no === many - 1;      // (the smaller copies of all layers, once the last is drawn)
       const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
       renderer.autoClear = false; mesh.geometry = geo;
       for (const [mat, dst, n] of [[what, a, 2], [shade, b, 4]]) {
-        mesh.material = mat; mat.uniforms.tA.value = pics.a.value; mat.uniforms.tB.value = pics.b.value; mat.uniforms.uBig.value = big; mat.uniforms.uEdge.value = edge;
+        mesh.material = mat; mat.uniforms.tA.value = pics.a.value; mat.uniforms.tB.value = pics.b.value; mat.uniforms.uBig.value = big; mat.uniforms.uEdge.value = kind.edge;
         renderer.setRenderTarget(work); work.scissorTest = false; renderer.state.setScissorTest(false); clearFill(renderer, none);
         work.scissorTest = true;
         for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-          const d = frameDir(i, j), e = Math.asin(Math.min(1, d.y)), rh = (CY * Math.cos(e) + half * Math.sin(e)) * 1.05, rw = half * 1.05;
+          const d = frameDir(i, j), e = Math.asin(Math.min(1, d.y)), rh = (CY * Math.cos(e) + half * Math.sin(e)) * 1.05, rw = half * 1.05, [cx, cy] = cellOf(i, j, tall);
           const right = Math.abs(d.y) > 0.999 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0).cross(d).normalize(), p = pw * 2, t = ph * 2, m = 8;
           cam.left = -rw; cam.right = rw; cam.top = rh; cam.bottom = -rh; cam.updateProjectionMatrix();
           cam.position.copy(C).addScaledVector(d, 5); cam.up.copy(d.clone().cross(right)); cam.lookAt(C); cam.updateMatrixWorld();
-          work.viewport.set(i * p + m, j * t + m, p - 2 * m, t - 2 * m); work.scissor.set(i * p, j * t, p, t);
+          work.viewport.set(cx * p + m, cy * t + m, p - 2 * m, t - 2 * m); work.scissor.set(cx * p, cy * t, p, t);
           renderer.setRenderTarget(work); renderer.render(scene, cam);
         }
-        work.scissorTest = false; work.viewport.set(0, 0, W * 2, H * 2);
+        work.scissorTest = false; work.viewport.set(0, 0, S * 2, S * 2);
         down.uniforms.t.value = work.texture; down.uniforms.n.value = n; down.uniforms.solo.value = mat === what ? 1 : 0;
-        renderer.setRenderTarget(dst); renderer.render(flat, eye);
+        renderer.setRenderTarget(dst, no); renderer.render(flat, eye);
       }
       renderer.setRenderTarget(keep.target); renderer.setClearColor(keep.color, keep.alpha); renderer.autoClear = keep.auto;
-      return { a: a.texture, b: b.texture, half, px: new THREE.Vector2(pw, ph), rts: [a, b] };
+      return no;
     },
-    dispose() { for (const k in works) works[k].dispose(); down.dispose(); what.dispose(); shade.dispose(); quad.geometry.dispose(); },
+    // what the far trees are drawn from, once all are made; the working picture goes
+    done() {
+      work.dispose(); down.dispose(); what.dispose(); shade.dispose(); quad.geometry.dispose();
+      return { a: a.texture, b: b.texture, px, forms: new Float32Array(forms.flat()), many, figures: figuresOf(kinds), rows: kinds.length };
+    },
   };
 }
 
-// lod -1: a far tree of the map, there past the near form's distance; 0: at every distance (young trees in a wood)
-export function viewsMaterial(kind, v, shared, { lod = -1, wood = false } = {}) {
-  const mat = new THREE.MeshLambertMaterial({ alphaTest: 0.42, side: THREE.DoubleSide });
+// v: what `done` gave. The far trees of the map, each there past its near form's distance, of the kind it says; or, one: the layer of the
+// only kind such a piece holds, at every distance (young trees in a wood)
+export function viewsMaterial(v, shared, one = -1) {
+  const lod = one < 0, side = f(N * v.px), mat = new THREE.MeshLambertMaterial({ alphaTest: 0.42, side: THREE.DoubleSide });
+  if (lod) mat.defines = { PK_KINDS: 1 };
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniformsOf(kind), { tA: { value: v.a }, tB: { value: v.b }, uLod: shared.uLod, uHalf: { value: v.half }, uPx: { value: v.px }, uFull: { value: kind.full }, tGrain: { value: leafGrain() }, uGrain: { value: new THREE.Vector2(...kind.grain) } });
+    Object.assign(sh.uniforms, lookOf(), { tA: { value: v.a }, tB: { value: v.b }, uLod: shared.uLod, uForms: { value: v.forms }, uKinds: { value: v.figures }, uOne: { value: one }, tGrain: { value: leafGrain() } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-  uniform float uLod, uHalf; uniform vec2 uGrain;
+  uniform float uLod, uOne; uniform vec4 uForms[${v.many}]; float crown;
   varying vec2 vGrain; varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
   varying vec3 vA; varying vec3 vB; varying vec3 vC;       // each view: its place in the sheet and its share
   varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;    // and where this point lies in it (-1 to 1)
   const float IN_ = ${f(N)};
   ${LIGHT_VERT}
   vec3 octDir(vec2 cell) { vec2 q = cell / (IN_ - 1.0) * 2.0 - 1.0; vec3 d = vec3((q.x + q.y) * 0.5, 0.0, (q.x - q.y) * 0.5); d.y = max(0.0, 1.0 - abs(d.x) - abs(d.z)); return normalize(d); }
+  vec2 cellAt(vec2 c, float word) { return word < ${f(TALL)} ? c : vec2(c.x + IN_ * mod(c.y, 2.0), floor(c.y * 0.5)); }
   vec2 inView(vec2 cell, vec3 p) {
     vec3 d = octDir(cell), rg = abs(d.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), d)), uv = cross(d, rg);
     float e = asin(clamp(d.y, 0.0, 1.0));
-    return vec2(dot(p, rg) / (uHalf * 1.05), dot(p, uv) / ((${f(CY)} * cos(e) + uHalf * sin(e)) * 1.05));
+    return vec2(dot(p, rg) / (crown * 1.05), dot(p, uv) / ((${f(CY)} * cos(e) + crown * sin(e)) * 1.05));
   }`)
       .replace('#include <color_vertex>', TIER_VERT)
       .replace('#include <project_vertex>', `
@@ -116,6 +133,7 @@ export function viewsMaterial(kind, v, shared, { lod = -1, wood = false } = {}) 
   #ifdef USE_INSTANCING
     M = M * instanceMatrix;
   #endif
+  vec4 form = uForms[int(${lod ? 'pkKind' : 'uOne'} + 0.5)]; crown = form.x;
   mat3 Ai = inverse(mat3(M));
   vec3 root = M[3].xyz;
   const vec3 C = vec3(0.0, ${f(CY)}, 0.0);
@@ -126,18 +144,18 @@ export function viewsMaterial(kind, v, shared, { lod = -1, wood = false } = {}) 
   vec2 c0, c1 = b0 + vec2(1.0, 0.0), c2 = b0 + vec2(0.0, 1.0); vec3 w;  // the three views round it, by their share
   if (fr.x + fr.y < 1.0) { c0 = b0; w = vec3(1.0 - fr.x - fr.y, fr.x, fr.y); } else { c0 = b0 + vec2(1.0); w = vec3(fr.x + fr.y - 1.0, 1.0 - fr.y, 1.0 - fr.x); }
   vec3 rgt = abs(d.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), d)), upv = cross(d, rgt);
-  float e = asin(clamp(d.y, 0.0, 1.0)), rh = (C.y * cos(e) + uHalf * sin(e)) * 1.1, rw = uHalf * 1.1;
+  float e = asin(clamp(d.y, 0.0, 1.0)), rh = (C.y * cos(e) + crown * sin(e)) * 1.1, rw = crown * 1.1;
   vec3 q = rgt * position.x * rw + upv * position.y * rh;
   // (the nearest leads, and one of under a twentieth is left out: an even blend of three is a blur, and each is two reads)
   w = w * w * w; w /= w.x + w.y + w.z; w = max(w - 0.05, 0.0); w /= w.x + w.y + w.z;
-  vA = vec3(c0, w.x); vB = vec3(c1, w.y); vC = vec3(c2, w.z);
+  vA = vec3(cellAt(c0, form.w), w.x); vB = vec3(cellAt(c1, form.w), w.y); vC = vec3(cellAt(c2, form.w), w.z);
   vLa = inView(c0, q); vLb = inView(c1, q); vLc = inView(c2, q);
-  vGrain = (vec2(position.x * rw * length(M[0].xyz), position.y * rh * length(M[1].xyz)) + root.xz * 0.37) * uGrain;
+  vGrain = (vec2(position.x * rw * length(M[0].xyz), position.y * rh * length(M[1].xyz)) + root.xz * 0.37) * form.yz;
   vec4 wp = M * vec4(C + q, 1.0);
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
   float own = ownOf(root), dCam = distance(root.xz, cameraPosition.xz); vOwn = castOf(own); vOwn2 = vec4(own, C + q);
-  vec3 sn = sunIn(M), sw = sn * sn; vSide = vec4(sn.x > 0.0 ? sw.x : -sw.x, sn.z > 0.0 ? sw.z : -sw.z, sw.y, 0.0);
+  vec3 sn = sunIn(M), sw = sn * sn; vSide = vec4(sn.x > 0.0 ? sw.x : -sw.x, sn.z > 0.0 ? sw.z : -sw.z, sw.y, form.w);
   vNormal = normalize((viewMatrix * vec4(normalize(M * vec4(C + q, 0.0)).xyz + vec3(0.0, 0.25, 0.0), 0.0)).xyz);
   ${lod ? `${TIER_GLSL}${DIS_VERT}
   if (dCam < tL - tB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -147,19 +165,21 @@ export function viewsMaterial(kind, v, shared, { lod = -1, wood = false } = {}) 
     ${dis3('t3')}
   }` : 'vDis = vec2(2.0, -1.0);'}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-  uniform sampler2D tA; uniform sampler2D tB; uniform float uFull; uniform vec2 uPx; uniform sampler2D tGrain; varying vec2 vGrain;
+  uniform highp sampler2DArray tA; uniform highp sampler2DArray tB; uniform sampler2D tGrain; varying vec2 vGrain;
   varying vec2 vDis; varying vec3 vOwn; varying vec4 vOwn2; varying vec4 vSide;
   varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;
-  ${LIGHT_FRAG} ${APART}
-  vec2 sheet(vec2 cell, vec2 l) { return (cell * uPx + 4.0 + (clamp(l, -1.0, 1.0) * 0.5 + 0.5) * (uPx - 8.0)) / (uPx * ${f(N)}); }`)
+  ${lightFrag(v.rows)} ${APART}
+  vec2 viewPx; float viewLayer;
+  vec3 sheet(vec2 cell, vec2 l) { return vec3((cell * viewPx + 4.0 + (clamp(l, -1.0, 1.0) * 0.5 + 0.5) * (viewPx - 8.0)) / ${side}, viewLayer); }`)
       .replace('#include <map_fragment>', `
-  vec2 ua = sheet(vA.xy, vLa), ub = sheet(vB.xy, vLb), uc = sheet(vC.xy, vLc), tx = ua * uPx * ${f(N)}, gx = dFdx(tx), gy = dFdy(tx);
+  int tellsOf = int(vSide.w + 0.5), kindRow = (tellsOf >> 5) & 31; viewLayer = float(tellsOf & 31); viewPx = tellsOf < ${TALL} ? vec2(${f(v.px)}) : vec2(${f(v.px / 2)}, ${f(v.px * 2)});
+  vec3 ua = sheet(vA.xy, vLa), ub = sheet(vB.xy, vLb), uc = sheet(vC.xy, vLc); vec2 tx = ua.xy * ${side}, gx = dFdx(tx), gy = dFdy(tx);
   float mip = min(2.0, max(0.0, 0.5 * log2(max(dot(gx, gx), dot(gy, gy)))));      // (no smaller copy than the third: past it the views mix)
   vec3 ww = vec3(vA.z, vB.z, vC.z) * vec3(step(max(abs(vLa.x), abs(vLa.y)), 1.0), step(max(abs(vLb.x), abs(vLb.y)), 1.0), step(max(abs(vLc.x), abs(vLc.y)), 1.0));
   vec2 k = vec2(0.0);
   if (ww.x > 0.0) k += ww.x * textureLod(tA, ua, mip).rg; if (ww.y > 0.0) k += ww.y * textureLod(tA, ub, mip).rg; if (ww.z > 0.0) k += ww.z * textureLod(tA, uc, mip).rg;
   vec2 leaf = texture2D(tGrain, vGrain).rg - 0.5;
-  diffuseColor.a = k.x * (1.0 + uFull * (0.2 + mip) + leaf.x * 1.1);      // (a thin top is under half of a small copy's pixel: more so on a needle tree)`)
+  diffuseColor.a = k.x * (1.0 + fullOf(kindRow) * (0.2 + mip) + leaf.x * 1.1);      // (a thin top is under half of a small copy's pixel: more so on a needle tree)`)
       .replace('#include <color_fragment>', '')
       .replace('#include <alphatest_fragment>', `${lod ? DIS_FRAG_FAR : ''}#include <alphatest_fragment>
   {
@@ -167,7 +187,7 @@ export function viewsMaterial(kind, v, shared, { lod = -1, wood = false } = {}) 
     if (ww.x > 0.0) s += ww.x * textureLod(tB, ua, max(0.0, mip - 1.0)); if (ww.y > 0.0) s += ww.y * textureLod(tB, ub, max(0.0, mip - 1.0)); if (ww.z > 0.0) s += ww.z * textureLod(tB, uc, max(0.0, mip - 1.0));
     s /= wn; vec4 q = s * s;
     // (a pixel at a crown's rim is a leaf and the clear air mixed: what is there reads as half a leaf's, not as a dark one's)
-    float kk = k.y / wn, tone, l; apart(kk, tone, l);
+    float kk = k.y / wn, tone, l; apart(kk, tone, l); kindIs(kindRow);
     float n = sin(vOwn2.y * 9.0 + vOwn2.x * 40.0) * sin(vOwn2.z * 11.0 + vOwn2.x * 17.0) + 0.5 * sin(vOwn2.w * 14.0 + vOwn2.z * 6.0);
     vec3 c = treeColour(tone, vOwn2.z, vOwn2.x, n * 0.67);
     #if defined(USE_COLOR_ALPHA) || defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
@@ -182,7 +202,7 @@ export function viewsMaterial(kind, v, shared, { lod = -1, wood = false } = {}) 
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);')
       .replace('#include <lights_lambert_pars_fragment>', LIGHT_FN).replace('#include <lights_fragment_end>', LIGHT_END).replace('#include <fog_fragment>', LIGHT_FOG);
   };
-  mat.customProgramCacheKey = () => `leafviews:${lod}`;
+  mat.customProgramCacheKey = () => `leafviews:${lod ? 'map' : 'young'}:${v.many}`;
   return mat;
 }
 export const viewsGeometry = () => {

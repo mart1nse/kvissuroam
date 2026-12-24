@@ -36,7 +36,7 @@ const TABLES = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => { const u = (i - 1)
 const HEAP = [77.6, -8314.6, LANE];
 
 // ---- before the map squares load (main.js)
-const tone = (l, warm = 124) => `rgb(${l},${warm},0)`;
+const tone = (l, warm = 124) => `rgb(${l},${warm},25)`;            // (25: a kart track's small stones, roadtex.js EVEN)
 const ringAt = (side, off = 0) => { const out = []; for (let m = 0; m < N; m++) { const [x, z, ox, oz] = tarmacEdge(m, side); out.push([x + ox * off, z + oz * off]); } return out; };
 const stretch = (from, to, cut = 0) => { const a = [], b = []; for (let m = from; m <= to; m++) { a.push(tarmacEdge(m + cut * (m === from || m === to ? 1 : 0), 1).slice(0, 2)); b.push(tarmacEdge(m, -1).slice(0, 2)); } return [...a, ...b.reverse()]; };
 export function vantaaWorld(world) {

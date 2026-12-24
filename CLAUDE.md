@@ -1131,8 +1131,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   wants its texels drawn out to metres: `vWxz * 0.0002`, not `* 0.03`). No picture, no new program.
   The mended patches lie along the street or straight across it since 24 Dec 2026 (Martin, with a picture of patches that lay
   across a road and joined into zigzags: "regarding such squarey patches in tarmac"; `mend` in `src/world/terrain.js`; `?mends=0`):
-  one at most in a square of 10 m, faint. A street's way is in the tone picture (`MENDS` in `src/world/roadtex.js`: 96 steps in the
-  blue as 1 to 24 and the red's last two bits), read at one texel at the patch's own middle; where it says none there is no patch.
+  one at most in a square of 10 m, faint. A street's way is in the tone picture (`MENDS` in `src/world/roadtex.js`: 48 steps in the
+  blue as 1 to 12, or 13 to 24 where the stones are small, and the red's last two bits), read at one texel at the patch's own middle; where it says none there is no patch.
   So something new painted into the tone under blue 25 on tarmac is read as a way. Nothing square goes on the map's own grid.
 - Tarmac is small sharp stones, every city with the richer look (`GRIT` in `src/world/terrain.js`, `src/world/asphalt.js`; `?grit=0`; Martin, 24 Dec 2026:
   "a more small-stone'y, grainy and more sharp look? Currently it is more blurry"): the noise sheet's finest read was under a pixel from the car, so what showed
@@ -1143,6 +1143,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   fifth laid anew, a sixth old and pale, on a third of the pieces a stretch or one lane opened since. It is painted in the tone: blue 60 to 80 (68) is new tarmac, 44
   old, red how light, and a place that knows better paints the same with `vectors.toneOver`. A circuit keeps its own tone but for a stretch or two (Audru, KART); Ahvenisto
   and Vantaa have none.
+  And about half of a city's streets are one even shade from end to end (`EVEN`, the same file; `?evenroads=0`; he, the same day: "make the color more unified in
+  some city parts. A bit less patchiness on some streets. Also try a bit smaller stone size in some cases?"): a piece of street had the mean of the air photo
+  under it, parked cars and the shade of trees with it, a sixth apart from the next piece of the same street. In parts of some 600 m nearly every street is even
+  now, elsewhere three in ten by their name; the rest keep years and stretches, their photo's shades drawn half way together. Its blue says so to the ground's
+  program, which leaves its ages, wear, cracks, mended patches and the thin mirror's patches off there but for a little: 34 even, 28 even and small stones, 25
+  small stones alone. Small ones, two thirds as big, lie on most narrow streets, on all new tarmac and on both kart tracks.
 - A gravel road's own life, every gravel and earth road of a page with the richer look (`GRAVEL_GLSL` in
   `src/world/terrain.js`; the look's `gpatch` GRAVEL CHARACTER, 1 in the towns, 0 at Rapla and Audru, whose gravel has
   its damp picture; Martin, 17 Dec 2026, of Majoraadi: "a bit like in rapla gravel, but not real ponds"): darker packed

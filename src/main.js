@@ -2512,7 +2512,7 @@ async function boot() {
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   karkna = hand(createKarkna)(scene, world, { shadows: !isTouch, view: isTouch ? 200 : 300 });    // the two boys by the Kärkna flats
   parked = createParked(scene, world, { shadows: !isTouch, touch: lite });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
-  if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null });   // (by the Pirita-Kose lap as they were)
+  if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null, keep: () => !!piritaHold() });   // (by the Pirita-Kose lap as they were; what a lap brings stays while lapping)
   pootsmani = hand(createPootsmani)(scene, world, { shadows: !isTouch });
   pootsmani12 = hand(createPootsmani12)(scene, world, { shadows: !isTouch });
   angerja = hand(createAngerja)(scene, world, { shadows: !isTouch });
@@ -2552,8 +2552,8 @@ async function boot() {
   toomeLine = TARTU ? createToomeLine(scene, world, { keep: piritaLapping }) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
   centreMarks = TALLINN ? createCentreMarks(scene, world) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
-  pave = TALLINN || HEL ? createPave(scene, world, { phone: isTouch, shadows: !isTouch }) : null;     // behind ?fin=1: the pavements and kerbs of the city's base map (src/world/tln/pave.js)
-  remaster = TALLINN || RPL_PREVIEW ? createRemaster(scene, world, { shadows: !isTouch }) : null;     // behind ?fin=1: the places and streets made in Blender (src/world/tln/remaster.js)
+  pave = TALLINN || HEL ? createPave(scene, world, { phone: isTouch, shadows: !isTouch }) : null;     // the pavements and kerbs of the city's base map (src/world/tln/pave.js)
+  remaster = TALLINN || RPL_PREVIEW ? createRemaster(scene, world, { shadows: !isTouch }) : null;     // the places and streets made in Blender (src/world/tln/remaster.js)
   raeplats = TALLINN ? createRaeplats(scene, world, { shadows: !isTouch }) : null;     // the town hall's front and tower, the Christmas market (src/world/tln/raeplats.js)
   gates = TALLINN ? createGates(scene, world, { shadows: !isTouch }) : null;           // Viru gate's towers (src/world/tln/gates.js)
   toompea = TALLINN ? createToompea(scene, world, { shadows: !isTouch }) : null;       // Nevski cathedral (src/world/tln/toompea.js)

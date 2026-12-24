@@ -1,6 +1,6 @@
 // Tallinn's hand-built places and old streets made in Blender, set down in the map (Martin, 22 Dec 2026: "go over all the
 // POI points and all what has been created by hand previously", "house fronts, real color, texture, 3d depth"); behind
-// ?fin=1 (TLN_PREVIEW). What stands where is written by the tools with the models (tools/tln/blender/place.py into
+// TLN_PREVIEW (live since 24 Dec 2026). What stands where is written by the tools with the models (tools/tln/blender/place.py into
 // remaster.json, a line an area): the point the models are measured from, the map's houses they take the place of and the
 // lines their new walls stand on. So a new area is a recipe in tools/tln/blender and nothing here.
 // - The map's own houses stay under them (what a car meets, the sides and yards no photograph shows): a house's walls

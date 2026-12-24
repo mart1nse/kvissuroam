@@ -16,7 +16,7 @@ let fails = 0;
 const check = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fails++; };
 
 // (Tapa's autocross is on Tallinn's map, behind the flag: city=tapa)
-const PAGE = { tapa: 'tallinn&fin=1', helsinki: 'helsinki&fin=1' };
+const PAGE = { tapa: 'tallinn', helsinki: 'helsinki&fin=1' };
 const open = async (city, car) => {
   const b = await chromium.launch({ args }), p = await b.newPage({ viewport: { width: 800, height: 450 } });
   p.on('pageerror', (e) => console.log('PAGEERR', city, car, e.message));

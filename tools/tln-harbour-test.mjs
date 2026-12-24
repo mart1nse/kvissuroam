@@ -1,4 +1,4 @@
-// The seaplane harbour from Blender (src/world/tln/lennusadamblend.js, behind ?fin=1). On a dev server, five minutes:
+// The seaplane harbour from Blender (src/world/tln/lennusadamblend.js, against ?blender=0, the city of before). On a dev server, five minutes:
 //   node tools/tln-harbour-test.mjs [port=5198]
 // - the quay and its pier carry a car at the height its setts are drawn at, everywhere, and there is water right outside the wall;
 // - what a ship, a buoy, a mast stops a car with stands inside what is drawn there: a car driven at each stops at it, not before it;
@@ -18,7 +18,7 @@ const open = async (q) => {
   await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=tallinn&xmas=0&gfx=low${q}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
   await p.evaluate(() => { __game.place({ x: -6120, z: 1225, yaw: 0 }); return __game.world.loadAround(-6150, 1240, 330); });
-  await p.waitForFunction((fin) => { const i = __game.lennusadam?.()?.info?.(); return i && i.built && (!fin || (i.done && i.solid)); }, q.includes('fin'), { timeout: 240000 });
+  await p.waitForFunction((fin) => { const i = __game.lennusadam?.()?.info?.(); return i && i.built && (!fin || (i.done && i.solid)); }, !q.includes('blender=0'), { timeout: 240000 });
   await p.waitForTimeout(2500);
   return p;
 };
@@ -39,7 +39,7 @@ const go = (p, list) => p.evaluate((list) => {
   }
   return out;
 }, list);
-const [p, q] = await Promise.all([open('&fin=1'), open('')]);
+const [p, q] = await Promise.all([open(''), open('&blender=0')]);
 const flat = await p.evaluate((P) => {
   const w = __game.world, bad = [], edge = (x) => P.edge[1] + (x - P.edge[0]) * P.edge[2], west = (z) => P.west[0] + (z - P.west[1]) * P.west[2], east = (z) => P.east[0] + Math.max(0, z - P.east[1]) * P.east[2];
   let n = 0;
@@ -66,7 +66,11 @@ const hits = PLAN.solids.filter((s) => s[5] > 2.9 && s[2] === 0 && s[3] === s[4]
   const r = s[3] * Math.min(1 / Math.abs(best.a[0] || 1e-9), 1 / Math.abs(best.a[1] || 1e-9));
   return [`${i} at ${s[0]}, ${s[1]}`, [s[0] + best.a[0] * (r + 9), s[1] + best.a[1] * (r + 9)], [s[0], s[1]], 9, 4, [s[0], s[1], 0, r, r], best.free];
 }).filter((x) => x[6] > 1.7);
-const h = await go(p, hits.map((x) => x.slice(0, 5))), wrong = hits.filter((x) => { const l = h[x[0]].left - x[5][4]; return !(l > 1.4 && l < 4.2); }).map((x) => `${x[0]}: ${h[x[0]].left} m off its middle, its half ${x[5][4]}`);
+const h = await go(p, hits.map((x) => x.slice(0, 5))), past = (x) => { const l = h[x[0]].left - x[5][4]; return !(l > 1.4 && l < 4.2); };
+// (a flag pole of 24 cm: a car off its line by its own half width brushes past; driven at once more from a quarter round)
+const again = hits.filter((x) => x[5][4] < 0.2 && past(x)).map((x) => [x[0], [x[2][0] + x[1][1] - x[2][1], x[2][1] - x[1][0] + x[2][0]], ...x.slice(2, 5)]);
+if (again.length) Object.assign(h, await go(p, again));
+const wrong = hits.filter(past).map((x) => `${x[0]}: ${h[x[0]].left} m off its middle, its half ${x[5][4]}`);
 say(wrong.length === 0, `${hits.length} things driven at, ${wrong.length} not met where they stand ${wrong.slice(0, 6).join(' | ')}`);
 const ships = await go(p, [['M414', [-6288, 1228], [-6282.5, 1215], 10, 4], ['105', [-6236, 1230], [-6243.5, 1216], 10, 4], ['P421', [-6200, 1207.5], [-6207, 1218.5], 10, 4], ['P401', [-6172, 1236], [-6178.6, 1222], 10, 4], ['trawler', [-6153, 1238], [-6160.5, 1226.8], 10, 4]]);
 for (const [k, v] of Object.entries(ships)) say(v.left > 3 && v.left < 9 && v.high < 3.6, `${k}'s side stops a car: ${JSON.stringify(v)}`);

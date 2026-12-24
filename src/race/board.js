@@ -48,7 +48,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (Tartu's drag strip, seen from another city's garage and LAP TIMES as Tartu's own: ?drag=0 leaves it out)
   const DRAG_AWAY = !TARTU && new URLSearchParams(location.search).get('drag') !== '0';
   // (the city's other laps, a tab each and a part of the server's board: the velodrome's in Tallinn, the rallycross's in
-  // Pärnu, the gravel lap in Rapla; Tallinn has two with Tapa's autocross joined to its map, 'rx' as well, ?fin=1)
+  // Pärnu, the gravel lap in Rapla; Tallinn has two with Tapa's autocross joined to its map, 'rx' as well)
   const LAPS2 = Object.entries({ velo, rx }).filter(([, l]) => l);
   const lap2 = (id) => LAPS2.find(([k]) => k === id)?.[1] || null;
   const menu = document.querySelector('#menu');

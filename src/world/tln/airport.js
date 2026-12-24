@@ -115,7 +115,7 @@ function paintFront(k) {
 }
 
 // the deck's top, seen from above: x across (BX0..BX1), z down (BZ0..BZ1)
-// (lines: a list the painted lines go into instead, for shapes with sharp edges: ?fin=1)
+// (lines: a list the painted lines go into instead, for shapes with sharp edges: TLN_PREVIEW)
 function paintDeck(k, lines = null) {
   const c = canvas(512 * k, 1024 * k), g = c.getContext('2d');
   const sx = c.width / (BX1 - BX0), sz = c.height / (BZ1 - BZ0);
@@ -551,7 +551,7 @@ export function createAirport(scene, world, { shadows = true } = {}) {
     const rgb = (hex, f = 1) => { c3.setHex(hex); return [c3.r * f, c3.g * f, c3.b * f]; };
     const hash = (a) => { const v = Math.sin(a * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
 
-    // ---- what Blender made of the place (?fin=1): then none of its own front, slats, towers and covered walk
+    // ---- what Blender made of the place (TLN_PREVIEW): then none of its own front, slats, towers and covered walk
     const fine = TLN_PREVIEW && (yield* layAirport(group, { shadows, touch: !shadows, solids }));
 
     // ---- the terminal's front

@@ -419,7 +419,7 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
 
   // ---- the gateway, the playground, the café, the exhibits, the car park
   function* buildFront() {
-    // (Blender's walk and garden, ?fin=1: then only the glass, the grass and the car park's lines are made here)
+    // (Blender's walk and garden, TLN_PREVIEW: then only the glass, the grass and the car park's lines are made here)
     const blend = TT_BLEND && (yield* gardenSteps(near, h(T[0], T[1]), T, { shadows }));
     const p = blend ? NOTHING : new Parts(), gl = new Parts(), lawn = new Sheet(), panes = new Panes();
     gateway(p, gl, lawn, h, false, panes);

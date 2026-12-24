@@ -1,5 +1,5 @@
 // Tallinn's pavements and kerbs at their real place, shape and size (Martin, 22 Dec 2026: "real life location of and shape and
-// size and visuals of sidewalk kerbs and streets", "pavement: type, high kerbs, sidewalks"; behind ?fin=1, `&pave=0` without).
+// size and visuals of sidewalk kerbs and streets", "pavement: type, high kerbs, sidewalks"; with TLN_PREVIEW, `&pave=0` without).
 // Where each lies, what it is laid of and which road edges have a kerb comes from the city's base map (tools/tln/pave.py). For
 // each 160 m tile near the car one piece is made (pavetile.js, in the shape worker: src/world/shapework.js):
 // - a pavement is its own outline laid over the map's ground (cut on the ground's 2 m squares, so it follows it), raised by the

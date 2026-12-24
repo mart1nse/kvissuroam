@@ -254,6 +254,9 @@ const STANDS = [[-1, -38, 41, 9], [1, -26, 31, 7]];
 const standOf = (u, v) => STANDS.find(([sv, u0, u1]) => Math.sign(v) === sv && u > u0 && u < u1);
 const standAt = (u, v) => !!standOf(u, v);
 const standBack = (S) => APRON.walk + S[3] * 0.8;
+// (Blender's main stand has a level landing from its last row to its glass, v out to here, velodrome.py GF: the car stands on it
+// too, where it dropped 3 m behind what is drawn before the house's own wall stopped it. Seven metres out past the track's top)
+const LANDING = 49.6;
 // The stands are a slope a car drives up (Martin 1 Dec: "make it so that the car can drive up it so like an angled
 // slope"): from the walkway at the rows' rise (0.42 m a 0.8 m row), along the seats' backs
 const standY = (top, g0, e) => apronY(top, APRON.walk, g0) + 0.525 * (e - APRON.walk) - 0.3 * smooth(APRON.walk, APRON.walk + 0.8, e);
@@ -338,7 +341,7 @@ export function velodroomWalls(walls) {
   }
   // the map's block for the kiosk shelter (a flat box 2.7 m up): drawn here instead
   // and the kiosk's own (base 526 there, with a 10 m slab standing on it); the main building white, as it is
-  // (behind ?fin=1 the building is the Blender one, src/world/tln/veloblend.js: the map's is hidden, its walls still stop a car)
+  // (with TLN_PREVIEW the building is the Blender one, src/world/tln/veloblend.js: the map's is hidden, its walls still stop a car)
   setHouseColours(walls, KEY, X0, Z0, [{ base: 780, x: -945, z: 41, hide: true }]);
   addHouseColours(walls, KEY, X0, Z0, [{ base: 526, x: -950.5, z: 29, hide: true, reach: 9 }, TLN_PREVIEW ? { base: 653, x: -808, z: 28, hide: true, reach: 40 } : { base: 653, x: -808, z: 28, wall: 0xe6e5df, roof: 0x6b6e70, reach: 40, plain: true }]);
 }
@@ -665,7 +668,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
           if (e > APRON.max || openNearUV(u, v, 0)) continue;
           const top = fieldY + bank(1, t), g = gy(x, z), st = standOf(u, v), g0 = topSlope(t, ro - ri);
           if (st && e > APRON.walk) {                          // (a stand: its slope, then the map's ground behind it)
-            if (e <= standBack(st)) corr[r * NG + c] = standY(top, g0, e) - g;
+            if (e <= standBack(st) || (TLN_PREVIEW && st[0] === 1 && v < LANDING)) corr[r * NG + c] = standY(top, g0, Math.min(e, standBack(st))) - g;
             continue;
           }
           const h = apronY(top, e, g0);                         // (before a stand too: it stands behind the lip)
@@ -1137,7 +1140,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
     }
 
     // ---------------- goals, benches, the ramp's walls, floodlights
-    // (behind ?fin=1 the main building, the stands, the goals, benches and masts are Blender's: M, veloblend.js; what a
+    // (with TLN_PREVIEW the main building, the stands, the goals, benches and masts are Blender's: M, veloblend.js; what a
     // car touches is the same either way)
     const M = TLN_PREVIEW ? yield* bakedModels('velodrome') : null;
     const net = new Parts();
@@ -1241,7 +1244,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
     yield;
 
     // ---------------- the start area: the kiosk shelter, its walls, tables, stones, hedges, the board
-    // (behind ?fin=1 the shelter, its walls and what stands there are Blender's: S, veloblend.js; its solids are the ones below)
+    // (with TLN_PREVIEW the shelter, its walls and what stands there are Blender's: S, veloblend.js; its solids are the ones below)
     const S = M ? yield* bakedModels('start') : null, TH = S ? yield* bakedModels('things') : null, own = !(S && TH);
     const lime = own ? limestoneTexture() : null, atlas = paintAtlas(); if (lime) owned.push(lime); owned.push(atlas);
     const T = texBoxes();
@@ -1253,9 +1256,9 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
       { const q = sh(-1.4, -1.35); T.box(q[0], q[1], SD, 1.4, 0.22, g0 - 0.4, g0 + 1.0); }
       { const q = sh(23.3, 0); T.box(q[0], q[1], SD, 1.25, 1.55, g0 - 0.4, roofY); }
     }
-    // the curved wall: limestone, 1.4 m, from the shelter's end round towards the road
+    // the curved wall: limestone, 1.4 m (Blender's 2.2, as it stands), from the shelter's end round towards the road
     {
-      const n = 10, Y0 = g0 - 0.4, Y1 = g0 + 1.4, w = 0.25;
+      const n = 10, Y0 = g0 - 0.4, Y1 = g0 + 1.4, w = 0.25, tall = own ? 1.4 : 2.2;
       let al = 0;
       for (let k = 0; k < n; k++) {
         const a0 = ARC.a0 + ((ARC.a1 - ARC.a0) * k) / n, a1 = ARC.a0 + ((ARC.a1 - ARC.a0) * (k + 1)) / n;
@@ -1266,7 +1269,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         al += l;
         const m = P0((a0 + a1) / 2, ARC.r), da = [o1[0] - o0[0], o1[1] - o0[1]];
         if (own) p.box(l + 0.05, 0.08, 0.6, 0x9a978f, m[0], Y1 + 0.04, m[1], Math.atan2(-da[1], da[0]));
-        solids.push({ x: m[0], z: m[1], yaw: Math.atan2(-da[1], da[0]), hx: l / 2 + 0.1, hz: 0.5, tall: 1.4 });
+        solids.push({ x: m[0], z: m[1], yaw: Math.atan2(-da[1], da[0]), hx: l / 2 + 0.1, hz: 0.5, tall });
       }
     }
     const limeMesh = own ? T.mesh(new THREE.MeshLambertMaterial({ map: lime }), 1.6) : null;

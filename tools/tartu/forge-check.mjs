@@ -14,7 +14,7 @@ const left = new Map(Object.entries(all).filter(([k]) => !only.length || only.so
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 160, height: 90 } });
 p.on('pageerror', (e) => console.log('ERR', e.message));
-await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=${city}&fin=1&rich=0`, { timeout: 300000 });
+await p.goto(`http://127.0.0.1:${port}/?drive&nointro&city=${city}${city === 'tartu' ? '&fin=1' : ''}&rich=0`, { timeout: 300000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 300000 });
 const total = left.size, never = [];
 while (left.size) {

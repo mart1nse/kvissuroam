@@ -1,4 +1,4 @@
-// The airport from Blender on a page with TLN_PREVIEW (?fin=1): the terminal under its ribbed blue roof, the pier with its
+// The airport from Blender on a page with TLN_PREVIEW (live since 24 Dec 2026): the terminal under its ribbed blue roof, the pier with its
 // glass joints and ten gates, the parking house in its twisted fins of rusty steel, the covered walk, the stairs' hoods and the
 // lamp masts on the deck (tools/tln/blender/airport.py, every measure off the Land Board's laser flights; Martin, 22 Dec 2026:
 // "go over all the POI points and all what has been created by hand previously").

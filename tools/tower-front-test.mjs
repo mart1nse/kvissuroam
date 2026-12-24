@@ -1,15 +1,15 @@
 // The TV tower's front (src/world/tln/teletornfront.js, Martin 30 Nov 2026): the gateway's walk drives up to the
 // podium's balcony, the glass wall lets a hard hit into the hall (since 1 Dec), the glazed west side stops a car, the lawn roof
 // can be driven up from the east, and nothing of it is built or drawn from the Pirita lap or while hotlapping.
-//   node tools/tower-front-test.mjs [--fin]        (vite dev server on :5173)
+//   node tools/tower-front-test.mjs [--old]        (vite dev server on :5173)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 640, height: 360 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-// (--fin: with the tower and its garden from Blender, ?fin=1; PORT another server's)
-const FIN = process.argv.includes('--fin') ? '&fin=1' : '';
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5173}/?drive&nointro&tln=1&city=tallinn&q=low${FIN}`, { timeout: 240000 });
+// (--old: the tower and its garden as they were before Blender's, ?blender=0; PORT another server's)
+const OLD = process.argv.includes('--old') ? '&blender=0' : '';
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5173}/?drive&nointro&tln=1&city=tallinn&q=low${OLD}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 // first on the lap's nearest point to the tower: nothing of the front is built or drawn there
 await p.evaluate(async () => { await __game.world.loadAround(1274, -472, 400); __game.place({ x: 1274, z: -472, yaw: 0 }); });

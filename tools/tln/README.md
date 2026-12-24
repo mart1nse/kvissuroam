@@ -1,6 +1,6 @@
-# Tallinn in Blender (22 Dec 2026, behind `?city=tallinn&fin=1`)
+# Tallinn in Blender (22 Dec 2026, every Tallinn page's since 24 Dec)
 
-What shows only there asks `TLN_PREVIEW` (`src/city.js`); `&blender=0` takes it off again for a comparison.
+What is part of it asks `TLN_PREVIEW` (`src/city.js`); `?city=tallinn&blender=0` is the city as it was, for a comparison.
 
 Blender runs without a window: `pip install bpy==5.3.1` in a Python 3.13 environment, then `python tools/tln/blender/<file>.py`,
 a minute or less each. The same recipe gives the same file.
@@ -150,7 +150,7 @@ fins, the covered walk and the deck's paving (`airport.bin`), and the places of 
 Martin's street pictures. `src/world/tln/airportblend.js` sets it down; the deck itself, its ramps and its edges are
 `airportdeck.js`'s as before. The deck's painted lines are strips of their own there (`deckLines` in `airport.js`), no picture. Its
 small boxes go through the forge: after a change to `airport.js` both forge tools at `at=-2648,5300`. Check: `node
-tools/airport-test.mjs` and `--fin`, `freeze-profile route=tlnairport`.
+tools/airport-test.mjs`, `freeze-profile route=tlnairport`.
 
 A test that runs the physics in Node writes `data.js` with what it imports through `writeWorld` (`tools/world-node.mjs`): a new
 import of `data.js` gets its line there, or eleven such tests stop loading.
@@ -187,7 +187,7 @@ round windows, the collar, deck, lattice and mast, built within 900 m of the car
 and the glass wall's frames, the plaza's kiosk, tanker and ambulance, the playground, the café and the flags, built within 450 m.
 Neither on a lap. `src/world/tln/teletornblend.js` sets them down. What a car meets, the panes that break, the lawn roof, the lift, the
 terrace's near detail and the jump are the old files' own: change a shape's place there and in the recipe both.
-Check: `node tools/tower-front-test.mjs --fin`, `node tools/tower-glass-test.mjs --fin`, `freeze-profile route=tlntower`.
+Check: `node tools/tower-front-test.mjs`, `node tools/tower-glass-test.mjs`, `freeze-profile route=tlntower`.
 
 ## The towers on Tartu maantee and Rävala
 
@@ -228,10 +228,10 @@ Tallinn but for what stands by the Pirita-Kose lap (`plainOnly`).
 
 Looking at a model by itself: `tools/bakelab.html?name=start&models=shelter` on the dev server.
 
-Checks: `node tools/tln-parity.mjs` (nothing a car meets differs), `node tools/drawn-lap.cjs "q=city=tallinn&fin=1" route=velo`
-(nothing made or sent inside a drawing), `node tools/pirita-audit.cjs lap=velo q=fin=1` and `lap=kose` (nothing built on a lap),
-`node tools/phone-lap-memory.cjs track=kose q=fin=1` (an iPhone's memory). A place in the city: a drive through it, `node
-tools/freeze-profile.cjs route=tlnold "q=city=tallinn&fin=1"` (and `touch`), and `drawn-lap.cjs route=tlnold`.
+Checks: `node tools/tln-parity.mjs` (nothing a car meets differs), `node tools/drawn-lap.cjs "q=city=tallinn" route=velo`
+(nothing made or sent inside a drawing), `node tools/pirita-audit.cjs lap=velo` and `lap=kose` (nothing built on a lap),
+`node tools/phone-lap-memory.cjs track=kose` (an iPhone's memory). A place in the city: a drive through it, `node
+tools/freeze-profile.cjs route=tlnold "q=city=tallinn"` (and `touch`), and `drawn-lap.cjs route=tlnold`.
 
 ## What the ground is made of
 

@@ -12,6 +12,27 @@ const lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294
 const byte = (v) => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255));
 export const STONES_M = 1.2, STONES_TOP = 0.334, WEAR_M = 5.6;          // (STONES_TOP: the mean of the stones' A)
 
+// The stones in the tarmac's shine (Martin, 24 Dec 2026, with a photo of a street at night: the light on it is thousands of small bright
+// stones with dark gaps between them, to as far as one sees it). From the car a stone is under a pixel some 6 m off, and its picture
+// comes to an even grey there: that is what made the glow smooth. But a glint is far brighter than what lies round it, so in life a
+// handful of stones that happen to catch the light still stand out. So the stones' picture is read bigger the further off it is, so a
+// stone is always about two pixels: at two sizes, one twice the other, going over from one to the next. (Which size each of the two reads
+// has changes only while it weighs nothing, so neither the picture's own mipmaps nor the eye find a step.) Where the road is seen so flat
+// that such stones would be wide dashes they are kept narrower, and the glow runs smooth by itself far ahead, as it does in the photo.
+//   p on the ground (m), z how much smaller than usual the tarmac's own stones are, foot the pixel's narrow and long side there (m)
+//   (size: under 1 where the picture on the screen is finer than what is drawn, a phone's, src/temporal.js)
+//   -> x how much of the shine this spot throws back (1 on average), yz which way its stone leans
+const STONE = 0.0125, GLINT_LONG = 1.1, GLINT_WIDE = 1.8, GLINT_DEEP = 1.7;
+export const GLINT_LEAN = 2;
+export const glintGLSL = (read, size = 1) => `vec3 glint(vec2 p, float z, vec2 foot) {
+  const mat2 rA = mat2(0.788, 0.616, -0.616, 0.788), rB = mat2(0.94, -0.342, 0.342, 0.94);
+  float k = max(0.0, log2(min(${(GLINT_LONG * size).toFixed(2)} * foot.y, ${(GLINT_WIDE * size).toFixed(2)} * foot.x) * z / ${STONE}));
+  float n = floor(k), w = mod(n, 2.0) < 0.5 ? k - n : 1.0 - k + n;
+  vec4 q = mix(${read(`rA * p * (z / ${STONES_M} * exp2(-2.0 * floor(0.5 * n + 0.5)))`, 1)}, ${read(`rB * p * (z / ${STONES_M} * exp2(-2.0 * floor(0.5 * n) - 1.0)) + 0.37`, 1)}, w);
+  return vec3(max(0.0, 1.0 + ${GLINT_DEEP.toFixed(1)} * (q.a / ${STONES_TOP} * (0.15 + 1.7 * q.r) - 1.0)), (q.gb * 2.0 - 1.0) * rA);
+}
+`;
+
 // one stone a cell of a loose grid, each point the nearest one's (so they meet in straight edges, as crushed stone does), a
 // gap of binder between two of them, and one in five missing: sand and binder there
 export function stones(n = 512) {

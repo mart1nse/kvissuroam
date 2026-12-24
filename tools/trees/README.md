@@ -52,6 +52,10 @@ Why the sheets could not do it: each was hung at one tree's edge, so its light b
    was a pale blade over half the picture.
 4. On a car's paint and glass the edge of a fleck of sun is nine even reads of the sun's shadow picture (`carsoft` in `src/main.js`; `&carsoft=0`): three.js turns its five by a pattern of the screen, and in the clear coat,
    where the sun's own spark is many times brighter than white, that pattern stood as fine dots round every fleck.
+5. That light is kept over the frames (`RAYS_KEPT` in `light.js`, a second small pass whose result the finish reads; Martin, with a recording from his phone at Ahvenisto: "Perhaps a touch flickery"). The built-up picture draws each frame a
+   fraction of a pixel aside, so what stands at a leaf's edge is near in one frame and far in the next, and the light over the wood behind it blinked with that: soft spots all over the trees, the car standing. A frame gives a tenth
+   now and the rest is the light of the frames before, moved to where it stands (its alpha says how far off it is on the whole), three tenths where it moves quickly. Standing, on a phone's page: the light goes back and forth by a
+   seventeenth of what it did, the picture as little as with no rays at all. `node tools/look-test.mjs only=rays,raysPhone` holds it.
 
 What to look at after a change: rows of trees with the sun beside the street, a lone tree, a park, a street the sun looks straight down (few rays there: they run along the row, hidden by its crowns), a yard behind houses (none, but for what
 the houses let by), the same from a phone. Ahvenisto's AURORA takes its colour from the style (`air` in `src/sky/styles.js`).

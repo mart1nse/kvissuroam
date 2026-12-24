@@ -35,6 +35,7 @@ const PLANT = [
   [0.98, 0.52, 50, 0.6], [0.84, 0.6, 55, 0.6], [0.94, 0.33, 50, 0.6], [1.6, 1.84, 95, 0.8], [1, 1, 85, 0.6], [1, 1, 80, 0.56], [1, 1, 110, 0.6], [1, 1, 85, 0.62], [1, 1, 95, 0.8], [1.62, 1.6, 120, 0.55], [1, 1, 105, 0.5], [0.72, 0.66, 70, 0.6],
 ];
 const FRAYED = new Set([0, 1, 3, 4]);               // (grasses whose foot is frayed, tools/fin/blender/plants.py `footless`: set a little into the ground)
+const LUMPS = new Set([ROSE, HYDRANGEA, SHRUB, FINE, BUCKTHORN, CONIFER]);      // (the cells a bush is made of, round; the others are sheets)
 const SHEET = 0, BUSH = 1, WALL = 2;                 // (the three pieces)
 const WET = 1, DUNE = 2, SAND = 3, WILD = 4, HOME = 5, PARK = 6, WOOD = 7, PLOTS = 8, BANK = 9, GRAVES = 11, BUSHES = 12, BOG = 14, PIT = 15;      // (tools/prn/greens_zones.py, tools/tln/green.py; PIT: tools/tapa/cross/green.py)
 const GC = 4;
@@ -434,7 +435,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
         const a = q[i], b = q[i + 1], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, key = Math.floor(mx / CHUNK) * 4096 + Math.floor(mz / CHUNK);
         if (mx < F.x0 || mz < F.z0 || mx >= F.x0 + F.w * 2 || mz >= F.z0 + F.w * 2) continue;       // (its neighbour's)
         let l = hedges.get(key); if (!l) hedges.set(key, (l = []));
-        l.push(a[0], a[1], a[2], b[0], b[1], b[2], L.x / 50, seed);
+        l.push(a[0], a[1], a[2], b[0], b[1], b[2], L.x / 50, seed, L.cell === undefined ? -1 : L.cell + (L.sure ? 64 : 0));       // (sure: set by hand where it stands, close to a wall)
       }
       if (jobs.late()) yield;
     }
@@ -451,6 +452,14 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
     }
     I.single = new Map();
     for (let i = 0, B = G.bushes; i < B.length; i += 4) { const key = Math.floor(B[i] / CHUNK) * 4096 + Math.floor(B[i + 1] / CHUNK); if (!I.single.has(key)) I.single.set(key, []); I.single.get(key).push(i); }
+    // (plants set by hand, greenfile.js handGreen)
+    if (G.plants) { I.hand = new Map(); for (const p of G.plants) { const key = Math.floor(p[1] / CHUNK) * 4096 + Math.floor(p[2] / CHUNK); if (!I.hand.has(key)) I.hand.set(key, []); I.hand.get(key).push(p); } }
+  }
+  function handPlants(l, out) {
+    for (const [cell, x, z, wide, high, up, flower] of l) {
+      const r = hash(x, z, 4);
+      out.push(LUMPS.has(cell) ? BUSH : SHEET, cell, x, world.heightAt(x, z) + (up || -0.05), z, r * 6.283, wide, high, leaf(PLANT[cell][3] * (0.86 + 0.28 * r)), flower);
+    }
   }
   // the single bushes of a chunk: an evergreen low and wide or a slim one, a leafy one of the kinds people plant alone
   function lonePlants(B, at, out) {
@@ -462,13 +471,13 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
   }
   // one chunk's hedges: bushes of one kind side by side, closed as a clipped hedge is, each a little its own
   function hedgePlants(l, out, cityMap) {
-    for (let i = 0; i < l.length; i += 8) {
+    for (let i = 0; i < l.length; i += 9) {
       const ax = l[i], az = l[i + 1], L = Math.hypot(l[i + 3] - ax, l[i + 4] - az), wide = Math.max(0.95, l[i + 6] * 1.25), seed = l[i + 7], tall = Math.max(l[i + 2], l[i + 5]);
-      const cell = tall > 1.9 && seed < 0.45 ? SHRUB : seed < 0.4 ? CONIFER : FINE, hot = seed > 0.9 ? 0.5 : 0, step = Math.min(1.5, wide * 0.62) * (phone ? 1.35 : 1), n = Math.max(1, Math.round(L / step));
+      const sure = l[i + 8] > 63, cell = l[i + 8] >= 0 ? l[i + 8] & 63 : tall > 1.9 && seed < 0.45 ? SHRUB : seed < 0.4 ? CONIFER : FINE, hot = seed > 0.9 ? 0.5 : 0, step = Math.min(1.5, wide * 0.62) * (phone ? 1.35 : 1), n = Math.max(1, Math.round(L / step));
       for (let k = 0; k < n; k++) {
         const f = (k + 0.5) / n, x = ax + (l[i + 3] - ax) * f, z = az + (l[i + 4] - az) * f;
         // (Tallinn's stand where the city's map has them, beside its streets and never on one: the grid's metre may be half road)
-        if ((!cityMap && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4) continue;
+        if (!sure && ((!cityMap && world.surfaceAt(x, z) === SURFACE.PAVED) || world.roofAt(x, z) > world.heightAt(x, z) + 0.4)) continue;
         out.push(BUSH, cell, x, world.heightAt(x, z) - 0.05, z, hash(x, z, 5) * 6.283, wide * (0.95 + 0.2 * hash(z, x, 3)), Math.min(4.8, l[i + 2] + (l[i + 5] - l[i + 2]) * f + 0.12), leaf(PLANT[cell][3] * (0.8 + 0.2 * hash(x, z, 8)), hot), 0);
       }
     }
@@ -533,6 +542,7 @@ export function createGreens(scene, world, houses, { phone = false, shadows = tr
           if (s.green.v) yield* chunkPlants(world, zoneAt, fenced, X, Z, phone ? 2.6 : 1.9, out);
           hedgePlants(I.hedges?.get(key) || [], out, TOWN.cityMap && !s.green?.whole);
           if (I.single) lonePlants(s.green.bushes, I.single.get(key) || [], out);
+          if (I.hand) handPlants(I.hand.get(key) || [], out);
           c = { x: X + CHUNK / 2, z: Z + CHUNK / 2, items: Float64Array.from(out) };
           chunks.set(key, c);
           yield;

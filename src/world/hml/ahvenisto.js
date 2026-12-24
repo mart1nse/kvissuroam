@@ -4,7 +4,8 @@
 //    of Finland's air photo and laser scans (tools/fin/ahvenisto-edges.py, ahvenisto-ground.py, ahvenisto-lap.py); the
 //    ground itself, with the bends' real tilt and the lower road's cutting, is in the map's squares (tools/fin/bake.py),
 //    so nothing here levels or lifts anything;
-//  - the bridge is the map's own deck (vectors.json), drawn and railed by src/world/decks.js;
+//  - the bridge is the map's own deck (vectors.json) at its real length, the ground under it open to the slopes on both sides
+//    (tools/fin/ahvenisto-bridge.py); its beams, girder and slanted legs are Blender's (`bridge` in tools/fin/blender/life.py);
 //  - what each wheel feels is exact at the tarmac's edge on the wooded lap (src/race/trackedge.js); in the stadium, where
 //    the paddock's tarmac joins the track on both sides, the map's own squares answer;
 //  - painted white lines along both edges, the start line, guard rails and the pit wall.
@@ -23,6 +24,7 @@ import { addRattle, RIB } from '../../race/rattle.js';
 import SHAPE from './ahvenisto-shape.json';
 import POND from './ahvenisto-pond.json';
 import RAILS from './ahvenisto-rails.json';
+import BRIDGE from './ahvenisto-bridge.json';
 import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, nearCone } from './drift.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
@@ -84,11 +86,11 @@ function edgeAt(s, side) {
   return [E[i][0] + (E[j][0] - E[i][0]) * f, E[i][1] + (E[j][1] - E[i][1]) * f];
 }
 
-// The bridge's abutments: the concrete faces each side of the lower road under the deck, and their wing walls some 3 m out
-// from under it, holding the upper road's bank. The map's ground is cut hard-edged under the deck and 2.2 m behind these
-// faces (tools/fin/bake.py TRENCH, BEHIND), so the 2 m grid's ramp up is behind the wall. Pieces of [ax, az, bx, bz,
-// road height a, b, top a, b, the way out from the road x, z].
-const TRENCH = 0.8, WING = 7, SLAB = 0.7;
+// A tunnel's walls: the concrete faces each side of the road under the deck, and their wing walls some 3 m out from under it,
+// holding the bank. The map's ground is cut hard-edged under the deck and 2.2 m behind these faces (tools/fin/bake.py TRENCH,
+// BEHIND), so the 2 m grid's ramp up is behind the wall. Pieces of [ax, az, bx, bz, road height a, b, top a, b, the way out
+// from the road x, z].
+const WING = 7, SLAB = 0.7;
 // how far (x, z) is outside a deck's outline (0 under it) and the deck's top there
 function deckUnder(deck) {
   const D = deck.pts, hw = deck.hw;
@@ -121,17 +123,6 @@ function abutments(deck, lines) {
     }
   }
   return list;
-}
-// the lower road's two wall lines at the crossing: [x, z, road height, nx, nz] every half station, the normal to the road
-function lowerLines() {
-  return [-1, 1].map((side) => {
-    const run = [];
-    for (let s = SHAPE.lower - 18; s <= SHAPE.lower + 18; s += 0.5) {
-      const i = ((Math.floor(s) % N) + N) % N, e = edgeAt(s + N, side), nx = NORM[i][0] * side, nz = NORM[i][1] * side;
-      run.push([e[0] + nx * TRENCH, e[1] + nz * TRENCH, Y[i], nx, nz]);
-    }
-    return run;
-  });
 }
 // the access road's tunnel under the first hairpin's entry (tools/fin/bake.py): its walls 3.4 m each side of its middle
 function tunnelLines(t) {
@@ -239,6 +230,8 @@ function kerbBump(runs) {
 
 export function ahvenistoWorld(world) {
   driftTone(world); seenWorld(world);
+  // the bridge: life.js draws it but for its top, its railing holds a car where the rails on it stand, its ends lie on the slopes
+  for (const d of world.decks) if (d.name === 'Ahvenisto') { d.bare = LIFE; d.ri = 0.13; d.ends = 1.9; }
   const places = P.map((_, i) => i);
   // the kerbs: hard ground to their far side, and the tyres rattle on them (src/race/rattle.js)
   const kerbRuns = KERBS.map(([side, a, b]) => {
@@ -279,13 +272,19 @@ export function ahvenistoWorld(world) {
     for (const p of d.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
     return { x0: x0 - pad, x1: x1 + pad, z0: z0 - pad, z1: z1 + pad, at: deckUnder(d) };
   });
+  const bridge = (world.vectors?.decks || []).find((d) => d.n === 'Ahvenisto'), roof = bridge && deckUnder(bridge), piers = bridge ? underBridge(world, bridge, roof) : [];
   const overDeck = (x, z) => unders.some((u) => x >= u.x0 && x <= u.x1 && z >= u.z0 && z <= u.z1 && u.at(x, z)[0] < 0.6);
   const solids = driftSolids();
   for (const run of RUNS) {
     const q = run.pts, half = run.kind === 'wall' ? 0.14 : 0.1;
     for (let k = 0; k + 1 < q.length; k++) {
       const a = q[k], b = q[k + 1];
-      if (overDeck((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) continue;
+      if (overDeck((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) {
+        // (the lower road's own rail goes on under the bridge: a pier, which a car up on the deck never meets)
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        if (bridge && !run.deck && roof((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)[0] < 0.6) piers.push(under(roof, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -(b[1] - a[1]) / l, (b[0] - a[0]) / l, l / 2 + 0.05, half));
+        continue;
+      }
       solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 0.05, hz: half });
     }
   }
@@ -294,11 +293,39 @@ export function ahvenistoWorld(world) {
   for (const b of FURN.signs) for (const sg of [-1, 1]) solids.push({ x: b.x - b.fz * sg * (b.w / 2 - 0.3), z: b.z + b.fx * sg * (b.w / 2 - 0.3), yaw: 0, hx: 0.2, hz: 0.2 });
   // (and the stadium's buildings, src/world/hml/paddock.js, and what else stands round the lap, seen.js)
   world.addSolids(solids.concat(paddockSolids(), seenSolids().filter((b) => !overDeck(b.x, b.z))));
-  // the abutments stop a car on the lower road and never one up on the deck: piers, which have a top (src/world/data.js)
-  const decks = world.vectors?.decks || [], deck = decks.find((d) => d.n === 'Ahvenisto'), tunnel = decks.find((d) => d.n === 'Ahvenisto tunnel');
-  WALLS = [...(deck ? abutments(deck, lowerLines()).map((w) => [...w, 1]) : []), ...(tunnel?.under ? abutments(tunnel, tunnelLines(tunnel)) : [])];
+  // the tunnel's walls and what stands under the bridge stop a car on the road below and never one up on the deck: piers, which
+  // have a top (src/world/data.js)
+  const tunnel = (world.vectors?.decks || []).find((d) => d.n === 'Ahvenisto tunnel');
+  WALLS = tunnel?.under ? abutments(tunnel, tunnelLines(tunnel)) : [];
   // (under the deck at once; the wing walls when the circuit is built, their tops held to the bank the map has behind them)
-  world.addPiers(WALLS.filter((w) => !w[10]).map(pierOf));
+  world.addPiers(piers.concat(WALLS.filter((w) => !w[10]).map(pierOf)));
+}
+// The open ground under the bridge (Martin, 24 Dec 2026: "open the land up on both sides under the bridge as in the video so that
+// the construction of the posts more visible"): bare earth to a wheel between the lower road's own edges and the slopes, whatever
+// road goes over it; a car stops at the feet of the legs and up the slope where the girder comes down to its roof.
+const GIRDER = 0.95;          // m from the bridge's top down to its girder's underside: a pier's top, so a car on the deck passes it
+const under = (roof, x, z, nx, nz, half, thick) => [x, z, nx, nz, half, roof(x, z)[1] - GIRDER, thick];
+function underBridge(world, deck, roof) {
+  const over = world.surfaceAt, pad = deck.hw + 1, X = deck.pts.map((p) => p[0]), Z = deck.pts.map((p) => p[1]);
+  const x0 = Math.min(...X) - pad, x1 = Math.max(...X) + pad, z0 = Math.min(...Z) - pad, z1 = Math.max(...Z) + pad;
+  // the lower road there, its tarmac to the painted line's outer side
+  const ring = [];
+  for (const [E, sg] of [[L, -1], [R, 1]]) { const row = []; for (let i = SHAPE.lower - 16; i <= SHAPE.lower + 16; i++) row.push([E[i][0] + NORM[i][0] * sg * TARMAC_OUT, E[i][1] + NORM[i][1] * sg * TARMAC_OUT]); ring.push(...(sg < 0 ? row : row.reverse())); }
+  const onLower = (x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const az = ring[i][1], bz = ring[j][1]; if ((az > z) !== (bz > z) && x < (ring[j][0] - ring[i][0]) * (z - az) / (bz - az) + ring[i][0]) c = !c; } return c; };
+  world.surfaceAt = function (x, z, y) {
+    if (x > x0 && x < x1 && z > z0 && z < z1) {
+      const h = this.heightAt(x, z);
+      if (y === undefined || y - h <= 0.9) { const [out, top] = roof(x, z); if (out === 0 && top - h > 0.9) return onLower(x, z) ? SURFACE.PAVED : SURFACE.GRAVEL; }
+    }
+    return over.call(this, x, z, y);
+  };
+  world.surfaceAt.map = over.map;
+  const list = BRIDGE.feet.map(([x, z, way]) => under(roof, x, z, Math.cos(way), Math.sin(way), 0.55, 0.4));
+  for (const row of BRIDGE.stops) for (let k = 0; k + 1 < row.length; k++) {
+    const a = row[k], b = row[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    list.push(under(roof, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -(b[1] - a[1]) / l, (b[0] - a[0]) / l, l / 2 + 0.05, 0.3));
+  }
+  return list;
 }
 const at2 = (p, y, nx, nz, out, up) => [p[0] + nx * out, y + up, p[1] + nz * out];
 const pierOf = ([ax, az, bx, bz, , , ta, tb, nx, nz]) => [(ax + bx) / 2 + nx * 0.3, (az + bz) / 2 + nz * 0.3, nx, nz, Math.hypot(bx - ax, bz - az) / 2 + 0.05, Math.min(ta, tb), 0.3];
@@ -312,7 +339,7 @@ function fitWings(world) {
     if (!w[10]) { out.push(w); continue; }
     const ta = top(w[0], w[1], w[8], w[9], w[6]), tb = top(w[2], w[3], w[8], w[9], w[7]);
     if (Math.max(ta - w[4], tb - w[5]) < 0.4) continue;
-    out.push([w[0], w[1], w[2], w[3], w[4], w[5], Math.max(ta, w[4]), Math.max(tb, w[5]), w[8], w[9], true, w[11]]);
+    out.push([w[0], w[1], w[2], w[3], w[4], w[5], Math.max(ta, w[4]), Math.max(tb, w[5]), w[8], w[9], true]);
   }
   return out;
 }
@@ -533,7 +560,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       const tone = new THREE.Color(), chance = (n) => { const v = Math.sin((n + run.from * 7.7) * 91.7) * 43758.55; return v - Math.floor(v); };
       // (each section sun-bleached and dirty by its own chance; hit: where a car struck, darker in the plain shapes too)
       const colourAt = (j) => {
-        const n = Math.floor((sec0 + j) / per + 1e-6), c = run.paint === 'dark' ? DARK : run.paint === 'bare' ? CONCRETE : run.tone ? (n % 3 ? WHITE : BARE) : n % 2 ? BLUE : WHITE;
+        const n = Math.floor((sec0 + j) / per + 1e-6), c = run.paint === 'dark' ? DARK : run.paint === 'bare' ? CONCRETE : run.paint === 'steel' ? BARE : run.tone ? (n % 3 ? WHITE : BARE) : n % 2 ? BLUE : WHITE;
         if (!WEAR) return c;
         const k = 0.86 + 0.14 * chance(n), g = 0.16 * chance(n + 0.5), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         return tone.setRGB((c.r + (l * 1.15 - c.r) * g) * k, (c.g + (l * 1.1 - c.g) * g) * k, (c.b + (l - c.b) * g) * k);
@@ -953,30 +980,13 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       }
       yield;
     }
-    // ---- the bridge's abutments and wing walls: the face to the road and a top 0.5 m deep
+    // ---- the tunnel's walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
       WALLS = fitWings(world);
       world.addPiers(WALLS.filter((w) => w[10]).map(pierOf));
-      const pos = [], idx = [], col = [], GREY = new THREE.Color(0xb9b4bd), EARTH = new THREE.Color(0x8d7a66), PALE = new THREE.Color(0xa79a8a), TURF = new THREE.Color(0x7d8259);
-      const quad = (a, b, c, d, k = GREY, k2 = k) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); for (let j = 0; j < 4; j++) { const q = j < 2 ? k : k2; col.push(q.r, q.g, q.b); } idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-      WALLS.forEach(([ax, az, bx, bz, ra, rb, ta, tb, nx, nz, wing, bridge], i) => {
-        if (bridge && !wing) {
-          // (under the bridge no wall but the bank itself, brown and trodden, up to a sill under the deck (the recordings of
-          // 23 Dec 2026), its slanted legs before it from seen.js; what stops a car is the line it always was)
-          const at = (x, z, o, y) => [x + nx * o, y, z + nz * o];
-          quad(at(ax, az, 0.5, ra - 0.12), at(bx, bz, 0.5, rb - 0.12), at(bx, bz, 1.75, tb - 0.8), at(ax, az, 1.75, ta - 0.8), EARTH, PALE);
-          quad(at(ax, az, 1.75, ta - 0.8), at(bx, bz, 1.75, tb - 0.8), at(bx, bz, 1.75, tb), at(ax, az, 1.75, ta));
-          const w0 = WALLS[i - 1], w1 = WALLS[i + 1];
-          if (!w0 || w0[10] || w0[2] !== ax) quad(at(ax, az, 0.4, ra - 0.6), at(ax, az, 2.3, ra - 0.6), at(ax, az, 2.3, ta), at(ax, az, 1.6, ta), EARTH, PALE);
-          if (!w1 || w1[10] || w1[0] !== bx) quad(at(bx, bz, 0.4, rb - 0.6), at(bx, bz, 2.3, rb - 0.6), at(bx, bz, 2.3, tb), at(bx, bz, 1.6, tb), EARTH, PALE);
-          return;
-        }
-        if (bridge) {
-          // (and past the deck the bank goes on down to the road as earth and thin grass, no wall)
-          const back = (x, z) => [x + nx * 2.1, world.heightAt(x + nx * 2.1, z + nz * 2.1) + 0.04, z + nz * 2.1];
-          quad([ax + nx * 0.3, ra - 0.2, az + nz * 0.3], [bx + nx * 0.3, rb - 0.2, bz + nz * 0.3], back(bx, bz), back(ax, az), EARTH, TURF);
-          return;
-        }
+      const pos = [], idx = [], col = [], GREY = new THREE.Color(0xb9b4bd);
+      const quad = (a, b, c, d) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); for (let j = 0; j < 4; j++) col.push(GREY.r, GREY.g, GREY.b); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+      WALLS.forEach(([ax, az, bx, bz, ra, rb, ta, tb, nx, nz]) => {
         quad([ax, ra - 0.6, az], [bx, rb - 0.6, bz], [bx, tb, bz], [ax, ta, az]);
         quad([ax, ta, az], [bx, tb, bz], [bx + nx * 0.5, tb, bz + nz * 0.5], [ax + nx * 0.5, ta, az + nz * 0.5]);
       });

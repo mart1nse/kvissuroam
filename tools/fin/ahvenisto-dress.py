@@ -48,7 +48,8 @@ def line(pts, side, kind, by='photo', **more):
 # round the wood: (from m, to m, side: -1 left, 1 right, metres past the edge along it, kind)
 WOOD_RUNS = [
     (1000, 1240, -1, (4.2, 3.2, 1.4, 0.55, 0.55, 2.6, 4.4, 5.4, 5.3), 'rail', {'deck': 1}),    # and over the bridge
-    (1838, 1906, -1, (6.0, 4.7, 3.4, 4.3), 'rail'),
+    (1838, 1942, -1, (6.0, 5.0, 4.0, 3.0, 1.9, 1.5, 1.5), 'rail'),        # and on before the feet of the bridge's legs
+    (1922, 1952, 1, (2.2, 1.8, 1.7, 2.2), 'rail', {'paint': 'steel'}),    # the same on the other side, bare steel
     (2100, 2205, -1, (4.0, 4.6, 5.4, 6.0), 'rail'),
     (2290, 2602, -1, (6.0, 5.4, 3.9, 2.1, 2.0, 2.0, 2.0, 2.0), 'rail'),   # along the foot of the white board wall's bank
     (748, 840, 1, (3.6, 2.4, 2.0, 2.0, 4.1), 'rail'),

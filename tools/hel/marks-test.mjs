@@ -106,6 +106,7 @@ const HML_DRIVES = [
   ['cars: along the walk at Tiiriö', 31.1, -1193, 4, -1170.8, { over: 1 }],
   ['cars: between Pulleri\'s halls', 746.8, -163.8, 790.6, -185.7, { over: 1 }],
   ['cars: into the yard of the Vanaja works', 5499, 2828, 5531, 2864, { over: 1 }],
+  ['the road out to the works, past the old edge of the map', 5001.8, 2677.8, 5088.5, 2655.5, { over: 1 }],
   ['cars: the works\' hall stops it', 5535, 2850, 5575, 2845, { stop: 38 }],
 ];
 const only = arg('only', ''), city = arg('city', 'helsinki');

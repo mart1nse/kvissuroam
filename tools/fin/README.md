@@ -463,3 +463,6 @@ Helsinki's kind (`tools/hel/blender/cars_{tori,linna,kantola,areena,tiirio,vanaj
   none within the circuit, none where a recipe parks its own.
 - No car of all these stands within 650 m of the lap or the drift layout.
 - `node tools/hel/marks-test.mjs city=hameenlinna` drives through each.
+- The Vanaja works stand half a kilometre past the city's outline, on a map square (9_5) that was baked whole, so only the map's edge kept a car out.
+  `python3 tools/fin/open.py` takes the edge round them (`meta.boundary`, the distance fields of 8_5 and 9_5): run it after a new bake of either square or
+  of meta.json, or nobody gets there.

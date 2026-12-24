@@ -51,7 +51,7 @@ const ahvenisto = FIN_FLAG ? loopPath(AHVENISTO.pts, 1000, 60, 2) : null;
 const thunder = FIN_FLAG ? loopPath(THUNDER.pts, 1000, 60, 2) : null;
 // and Vantaa's kart track beside the airport, on the same city's map (Martin 24 Dec 2026), from its line on
 const vantaa = FIN_FLAG ? loopPath(VANTAA_LINE.pts, 1000, 60, 1, true, 14) : null;
-// Tapa's autocross track, at the end of Tallinn's Narva maantee (?fin=1, Martin 23 Dec 2026), from its line on
+// Tapa's autocross track, at the end of Tallinn's Narva maantee (TAPA in src/city.js; Martin 23 Dec 2026), from its line on
 const tapa = TAPA ? loopPath(TAPA_LINE.pts, 1000, 60, 1, true, 12) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {

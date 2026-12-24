@@ -1,4 +1,4 @@
-// Tallinn's real pavements and kerbs (src/world/tln/pave.js, tools/tln/pave.py; behind ?fin=1). On a dev server, two minutes:
+// Tallinn's real pavements and kerbs (src/world/tln/pave.js, tools/tln/pave.py; none with ?blender=0). On a dev server, two minutes:
 //   node tools/tln-pave-test.mjs [port=5198]
 // - the ground is up by the kerb's height behind a kerb, level on the carriageway and where the kerb is let down;
 // - what is drawn is the ground the wheels stand on;
@@ -18,7 +18,7 @@ const open = async (q) => {
   await p.waitForFunction(() => window.__game?.world && window.__game.car && __game.race?.()?.track, null, { timeout: 240000 });
 };
 const settle = (n) => p.waitForFunction((n) => { const i = __game.pave().info(); return i.built >= n && i.built === i.tiles && !i.easing; }, n, { timeout: 120000 });
-await open('&fin=1&cover=0');                                  // (the ground between the streets as the plain page has it: a car rolls further on what the city's map knows as tarmac)
+await open('&cover=0');                                  // (the ground between the streets as the plain page has it: a car rolls further on what the city's map knows as tarmac)
 await p.evaluate(() => __game.place({ x: -5560, z: 2792, yaw: Math.PI / 2 }));
 await settle(6);
 { // the shape worker's pieces against the page's own, list by list (src/world/tln/pavetile.js), every tile of the square
@@ -131,9 +131,9 @@ const before = await p.evaluate(() => { const k = __game.pave().info().keys; __g
 await p.waitForTimeout(4000);
 const left = await p.evaluate((b) => __game.pave().info().keys.filter((k) => b.includes(k)), before);
 say(before.length > 5 && !left.length, `left behind, they go: ${before.length} tiles before, ${left.length} of them left`);
-await open('&fin=1&pave=0');
+await open('&pave=0');
 say(await p.evaluate(async () => { await __game.world.loadAround(-5560, 2792, 200); return !__game.pave() && __game.world.kerbAt(-5574, 2796) === 0; }), '&pave=0 has none');
-await open('');
+await open('&blender=0');
 say(await p.evaluate(() => !__game.pave()), 'nor has a plain page');
 await p.evaluate(() => __game.place({ x: -5560, z: 2792, yaw: Math.PI / 2 }));
 await p.evaluate(() => __game.world.loadAround(-5560, 2792, 300));

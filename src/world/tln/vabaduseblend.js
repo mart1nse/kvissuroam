@@ -1,5 +1,5 @@
 // Vabaduse väljak from Blender (tools/tln/blender/vabaduse.py: measured from the Land Board's low laser flights) on a page with
-// TLN_PREVIEW (?fin=1): the Victory Column with the Cross of Liberty, its terrace, stairs and the pits over the old moat, the
+// TLN_PREVIEW (live since 24 Dec 2026): the Victory Column with the Cross of Liberty, its terrace, stairs and the pits over the old moat, the
 // bastion's limestone wall, the square's concrete, the amphitheatre, the lamp masts, the stairs up Harju hill (Martin, 22 Dec 2026:
 // "add some detail and blender wizardry to vabaduse väljak"). The numbers are the recipe's own (vabaplan.json).
 // - The map's ground is a 2 m grid, which smeared every wall here into a bank. As its squares come, the points under the place's

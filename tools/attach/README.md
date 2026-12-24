@@ -3,7 +3,7 @@
 A town too far for the city's map is set down where the city's own highway ended: moved by whole metres, never turned, joined where the
 two pieces of highway have the same bearing, so one drives straight in (Rõngu on Tartu's map, 23 Dec 2026; Martin: "it can
 essentially just be dropped in the tartu map right next to tartu"). A page has it with its city's new look (`ATTACHED` in `src/city.js`):
-Rõngu everybody since 24 Dec 2026, Tapa with `?fin=1`.
+Rõngu and Tapa everybody since 24 Dec 2026.
 
 `<town>.json` says it all (its fields: `town.py`). `SRC` holds the Land Board's downloads and what these tools make of them, `WORK` the bake;
 neither is in the repository. Every line below with `ATTACH=rongu CITY=tartu` before it. Rõngu: about 15 minutes with the downloads.

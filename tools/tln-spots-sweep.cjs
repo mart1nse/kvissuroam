@@ -1,5 +1,5 @@
 // Tallinn's map spots: what does arriving at each, and the first half minute of driving from it, send to the graphics card
-// in one frame?   node tools/tln-spots-sweep.cjs [spots=oldtown,lauluvaljak] [secs=30] [step=0.35] [port=5198] [out=file.json] [touch]
+// in one frame?   node tools/tln-spots-sweep.cjs [spots=oldtown,lauluvaljak] [secs=30] [step=0.35] [port=5198] [out=file.json] [touch] [q=blender=0 more of the address]
 // city=tartu: Tartu's spots instead (src/world/spots.js: toome, raadi, drag, erm); city=parnu: Pärnu's (src/world/prn/spots.js: prnmud, endla, audru).
 // touch: as a phone held sideways (844x390, touch, light mode and small pictures), as tools/freeze-profile.cjs touch.
 //
@@ -141,7 +141,7 @@ async function sweepSpot(b, id, { port, secs, step }) {
   try {
     await p.addInitScript(() => { localStorage.setItem('kvissuroam.car', 'enyaq'); localStorage.setItem('kvissuroam.name', 'Tester'); });
     await p.addInitScript(INIT);
-    await p.goto(`http://localhost:${port}/${TARTU ? '' : PARNU ? '?audru=1&city=parnu' : '?tln=1&city=tallinn'}`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/${TARTU ? '' : PARNU ? '?audru=1&city=parnu' : '?tln=1&city=tallinn'}${arg.q ? (TARTU ? '?' : '&') + arg.q : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 240000 });
     await p.waitForFunction(() => __game.warm >= 20, null, { timeout: 120000 }).catch(() => {});
     await p.waitForTimeout(3000);

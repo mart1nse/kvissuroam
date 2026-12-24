@@ -4,7 +4,7 @@
 // other city (no flag) its button stays first in the tracks' row. In each city, on a phone at 844x390 and 800x304
 // and on a computer at 1280x720. With a fourth city (?rapla=1, 12 Dec 2026) the same with three city buttons in
 // that row, in each of the four cities.
-//   node tools/city-row-test.mjs [port=5198] [out=dir for pictures]        (vite dev server; Playwright)
+//   node tools/city-row-test.mjs [port=5198] [only=tallinn: that city's pages alone] [out=dir for pictures]        (vite dev server; Playwright)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.slice(2).find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
@@ -44,7 +44,8 @@ async function look(city, flag, w, h, touch) {
   await ctx.close();
   return r;
 }
-for (const city of ['tartu', 'tallinn', 'parnu']) {
+const ONLY = arg('only', '');
+for (const city of ['tartu', 'tallinn', 'parnu'].filter((c) => !ONLY || c === ONLY)) {
   for (const [w, h, touch] of [[844, 390, true], [800, 304, true], [1280, 720, false]]) {
     const r = await look(city, true, w, h, touch), nm = `${city} ${w}x${h}`;
     const cities = r.pills.filter((x) => x.city), tracks = r.pills.filter((x) => !x.city);
@@ -54,7 +55,7 @@ for (const city of ['tartu', 'tallinn', 'parnu']) {
   }
 }
 // four cities (?rapla=1): three city buttons in the row under the tracks', in each city (Rapla has one track button)
-for (const city of ['tartu', 'tallinn', 'parnu', 'rapla']) {
+for (const city of ['tartu', 'tallinn', 'parnu', 'rapla'].filter((c) => !ONLY || c === ONLY)) {
   for (const [w, h, touch] of [[844, 390, true], [800, 304, true], [1280, 720, false]]) {
     const r = await look(city, 'rapla', w, h, touch), nm = `${city} ${w}x${h}, ?rapla=1`;
     const cities = r.pills.filter((x) => x.city), tracks = r.pills.filter((x) => !x.city);
@@ -64,7 +65,7 @@ for (const city of ['tartu', 'tallinn', 'parnu', 'rapla']) {
   }
 }
 // one other city (the flag off, as everybody has it today): its button first in the tracks' one row, as before
-for (const [city, w, h, touch] of [['tartu', 844, 390, true], ['tallinn', 1280, 720, false]]) {
+for (const [city, w, h, touch] of [['tartu', 844, 390, true], ['tallinn', 1280, 720, false]].filter(([c]) => !ONLY || c === ONLY)) {
   const r = await look(city, false, w, h, touch), nm = `${city} ${w}x${h}, no flag`;
   const ys = new Set(r.pills.map((x) => Math.round(x.y)));
   check(`${nm}: one row, the city button first`, !r.rows && ys.size === 1 && r.pills[0]?.city && r.pills.filter((x) => x.city).length === 1, r.pills.map((x) => `${x.t}@${Math.round(x.x)},${Math.round(x.y)}`).join(' '));

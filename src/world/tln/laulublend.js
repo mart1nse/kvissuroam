@@ -1,5 +1,5 @@
 // The song festival grounds from Blender (tools/tln/blender/laulu.py: measured from the Land Board's low laser flights), in place
-// of lauluvaljak.js's own drawing on a page with TLN_PREVIEW (?fin=1); that one stands there only if the file does not come. Here:
+// of lauluvaljak.js's own drawing on a page with TLN_PREVIEW (live since 24 Dec 2026); that one stands there only if the file does not come. Here:
 // the models set down, what a car drives on and what it meets. The numbers are the recipe's own (lauluplan.json), in the arch's
 // frame: d along its mouth to the south, w away from the field.
 // - The singers' stand is a slab a car climbs, a ramp a quarter of a step under its rows' noses; the four ways in through it are

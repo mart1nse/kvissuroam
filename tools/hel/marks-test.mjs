@@ -37,6 +37,8 @@ export const DRIVES = [
   ['against the plinth of Kivi\'s statue before it', -77.4, 9690, -77.4, 9655, { stop: 24 }],
   ['up the office wing\'s steps to the first tower\'s door', -144.6, 9680, -144.6, 9645, { stop: 29 }],
   ['through the lane between the wing and the theatre', -103.6, 9662, -105.2, 9556, { over: 1 }],
+  ['the casino\'s front stops it', -9, 9684, 12, 9684, { stop: 15 }],
+  ['the brick house closing Kaivokatu stops it', 30, 9786, 30, 9816, { stop: 20.5 }],
   ['the tram stop\'s glass railing before the station stops it', -245, 9814, -245, 9834, { stop: 13 }],
   ['Vltava stops it', -311, 9746, -311, 9712, { stop: 30 }],
   ['Sokos stops it', -334, 9800, -384, 9800, { stop: 35 }],

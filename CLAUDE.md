@@ -731,6 +731,9 @@ enough to make that happen at DRIVE.
   so fewer of them is a thinner floor, not a bare patch), as many fewer of the wrapped bundles and blocks are drawn fine
   (`wraps.js`), and a phone's tall grass thins too. A piece of copies that spans a whole place gets its own `boundingSphere`
   and `userData.within`, never `frustumCulled = false`: the wrapped wall was drawn, shadow and all, with the car 3 km away in the town.
+  And a computer's bottom rungs draw fewer, bigger pieces (`WHOLE_FX`, the same file; 24 Dec 2026): no sun's shadow and no mirror there to draw a
+  stretch of a street again, so a square's houses and lamps and the forged bridges and fences go whole, not by their parts in view, and
+  the Blender street furniture stands within half its reach. Majoraadi's start on the lowest level: 174 pieces to 155.
 - What each long freeze was, in the game's own words (Martin, 23 Dec 2026, of ten ideas: "2"; `frw` in `src/stats.js`, the card "What each
   long freeze was" on /stats): a freeze of 1 s and more says what the page was in (building and the job's name, drawing new shaders,
   the page outside the game, the graphics card) and what had happened in the 3 s before it. What may cause one and is not told yet

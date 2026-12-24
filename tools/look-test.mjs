@@ -115,7 +115,7 @@ for (const [name, q, phone, on, samples, built] of CASES.filter(([n]) => !ONLY |
     r.mirrors = await p.evaluate(() => ({ on: __game.reflect.on, rounds: __game.reflect.rounds, holds: __game.reflect.holds }));
   }
   out[name] = { ...r, ...pic };
-  // the car's paint mirroring the place (src/reflect.js): a Rapla page or Audru's trial (?rich=1) only (a phone's lighter, on the rungs with the shadow), its looks round the car going
+  // the car's paint mirroring the place (src/reflect.js): every city's page with the richer look, so all but ?rich=0 (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
   if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q) || (/city=(parnu|tartu|tallinn)/.test(q) && !/rich=0/.test(q))) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');

@@ -13,6 +13,8 @@ const KESKUS = [-8366, 14128, 0.98507, -0.17217], KOGU = [-8385.5, 14139.6, 0.98
 const TARTUMNT = [-8288, 14112, -0.674, 0.738], GUEST = [-8293.9, 14106.6, -0.674, 0.738], PAGAR = [-8380.3, 14245.2, -0.275, 0.9615];
 const VALGA1 = [-8431.95, 14281.6, -0.737, -0.676], MUUSEUM = [-8475.55, 14246.47, -0.8408, -0.5414];                      // (the yellow house's front; the stretch of the museum's wing with its door)
 
+const APTEEK = [-8482.9, 14223.5, -0.8183, -0.5748], PAASTE = [-8569.99, 14198.92, 0.6032, -0.7976], MAST = [-8550.7, 14173.4, -0.7976, -0.6032];     // (the fire station along its yard; the pole at its corner)
+const LIPUD = [-8625.6, 14180.8, 0.7848, 0.6198], VALVE = [-8645.6, 14174.7, 0.663, -0.7486];                                   // (SAPA's flags and the shelter behind them, the guard's hut)
 const MONUMENT = [-8427.07, 14243.49, -0.832, -0.555];
 
 export const MARKS = [
@@ -31,6 +33,10 @@ export const MARKS = [
   { file: 'tartumnt', dir: 'rongu', ...about(...TARTUMNT, 20), y: 30.7, near: 320 },                                 // (the grey timber guesthouse with its porch, its barn and plank fence)
   { file: 'pagar', dir: 'rongu', ...about(-8372, 14250, -0.275, 0.9615, 20), y: 29.82, near: 360 },                  // (Rõngu Pagar, its shop and hall, Terminal and its price sign: tools/rongu/blender/pagar.py)
   { file: 'pilli', dir: 'rongu', ...about(-8455, 14285, -0.737, -0.676, 20), y: 30.07, near: 420 },                  // (Valga mnt 1, the bent house of brick with the instrument museum, and the green houses beside it: tools/rongu/blender/pilli.py)
+  // Viljandi mnt (tools/rongu/blender/viljandi.py): the pharmacy, the board house behind its fire wall, the yellow corner house; the volunteer fire station; SAPA's yard
+  { file: 'viljandi', dir: 'rongu', ...about(-8475, 14207, -0.7976, -0.6032, 20), y: 28, near: 380 },
+  { file: 'paaste', dir: 'rongu', ...about(-8565, 14180, -0.7976, -0.6032, 20), y: 28, near: 400 },
+  { file: 'sapa', dir: 'rongu', ...about(-8625, 14185, -0.7976, -0.6032, 20), y: 28, near: 340 },
   { file: 'park', dir: 'rongu', ...about(-8405, 14235, 1, 0, 20), y: 30, near: 340 },                                // (the junction's islands, boards, lamps' baskets and flags, the monument: tools/rongu/blender/park.py)
 ];
 
@@ -60,18 +66,25 @@ function rounded(ring) {
   return P;
 }
 
+// the pavement and the red paving before the pharmacy, as tools/rongu/blender/viljandi.py lays them (konnitee): along its front, out from it
+const WALK = [[-1.6, -12.2], [-1.6, 2.9], [-0.9, 2.9], [-0.9, 6.2], [4, 7], [7.6, 7.2], [11.9, 7.6], [14.9, 7.9], [18.9, 8.1], [24, 8.2], [29, 8], [33, 7.4], [35, 6.4], [35, 4.6], [10.7, 4.6], [10.7, 0.3], [1, 0.3], [1, -12.2]]
+  .map(([s, r]) => [APTEEK[0] + APTEEK[2] * s - APTEEK[3] * r, APTEEK[1] + APTEEK[3] * s + APTEEK[2] * r]);
+
 // Before the squares load: the map's own church is left out of the drawing (a car meets its walls all the same), and the two the map
 // has no house for stop a car where they stand. The ruin's doorway and its low arch can be driven through.
 export function ronguWorld(world) {
   ronguGardens(world);
   raise(world, JUNCTION.islands.map((ring) => ({ ring: rounded(ring), lift: JUNCTION.lift })));                   // (the wheels feel the islands' kerbs)
+  raise(world, [{ ring: WALK, lift: 0.1 }]);                                                                        // (and the new pavement's before the pharmacy)
   addHouseColours(world.walls, '-13_23', -9120, 13920, [{ base: 3102, x: -8516.8, z: 14099.3, wall: 0xdfcdab, reach: 40, hide: true }]);
   addHouseColours(world.walls, '-12_23', -8480, 13920, [
     [2992, -8375.2, 14132.3, 30], [3475, -8371, 14138, 30, 1], [3257, -8345.4, 14104, 9, 1], [3278, -8337.9, 14096.1, 9, 1],                 // (the community centre and its long roof; the market's stalls)
     [3038, -8296.1, 14117.4, 16], [3012, -8279.9, 14104.8, 14],                                                                              // (the guesthouse and its barn)
     [2964, -8364, 14260, 40], [2982, -8376, 14277, 30], [2980, -8336.5, 14255, 16], [3424, -8334.6, 14248.3, 14, 1],                         // (the bakery's pub and hall, its shop; Terminal's hut and canopy)
     [2755, -8424, 14305, 40], [2755, -8455, 14272, 40], [2755, -8492, 14246, 34], [2978, -8416, 14338, 24],                                  // (Valga mnt 1, bent round the park; the green houses at Valga mnt 3)
+    [2904, -8435.9, 14192.4, 14],                                                                                                            // (the yellow house at Viljandi mnt 1)
   ].map(([base, x, z, reach, shelter]) => ({ base, x, z, wall: 0xb8a06f, reach, hide: true, shelter: !!shelter })));
+  addHouseColours(world.walls, '-13_23', -9120, 13920, [[2679, -8503.3, 14216, 20], [2708, -8490.5, 14225.3, 14]].map(([base, x, z, reach]) => ({ base, x, z, wall: 0xb8a06f, reach, hide: true })));      // (the board house and the pharmacy)
   addHouseColours(world.walls, '-13_22', -9120, 13280, [{ base: 4061, x: -8553, z: 13360, wall: 0xdfe3e8, reach: 20, shelter: true, hide: true }]);          // (the stage's roof as the map has it, a flat sheet on four posts)
   addHouseColours(world.walls, '-14_22', -9760, 13280, [
     { base: 2216, x: -9385.9, z: 13610, wall: 0xe6b64a, reach: 60, hide: true }, { base: 2211, x: -9343, z: 13598, wall: 0xe6b64a, reach: 40, hide: true },     // (KEVILI's hall and its tower)
@@ -83,7 +96,7 @@ export function ronguWorld(world) {
   world.addClearing({ x0: -9400, z0: 13530, x1: -9255, z1: 13720, test: (x, z) => SILOS.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 2.5) });       // (the laser flight took some silos' tops for trees)
   const prev = world.signSkip;                             // (the Coop's own front, the museum's, the bakery's, its shop's and Terminal's: not the map's signs and shop kit as well)
   const baker = (x, z) => { const [a, b, tx, tz] = PAGAR, s = (x - a) * tx + (z - b) * tz, r = (z - b) * tx - (x - a) * tz; return s > -18 && s < 42 && r > -58 && r < 6; };
-  world.signSkip = (x, z) => Math.hypot(x + 8344, z - 14042) < 24 || Math.hypot(x + 8472, z - 14250) < 26 || baker(x, z) || (prev ? prev(x, z) : false);
+  world.signSkip = (x, z) => Math.hypot(x + 8344, z - 14042) < 24 || Math.hypot(x + 8472, z - 14250) < 26 || Math.hypot(x + 8488, z - 14222) < 14 || baker(x, z) || (prev ? prev(x, z) : false);
   const side = Math.atan2(2.7, 8.9);                       // (the stage's side walls run in towards its back)
   world.addSolids([
     box(LINNUS, -11.9, 1.1, -0.9, 0.9), box(LINNUS, 4.2, 5.4, -0.9, 0.9), box(LINNUS, 8.4, 13.2, -0.9, 0.9), box(LINNUS, -1.95, -0.25, 2.3, 9.6),
@@ -101,6 +114,11 @@ export function ronguWorld(world) {
     box([-8326.83, 14057, 0.69248, -0.72144], 4.8, 8.2, 0.1, 0.95),                              // (the Coop's parcel locker)
     box(MONUMENT, -1.68, 1.68, -1.68, 1.68), box([-8398.55, 14211.2, 0.552, -0.834], -0.7, 0.7, -0.28, 0.28), ...[0.28, 2.15, 2.72, 4.6].map((s) => box([-8397.7, 14193.8, 0.6, -0.8], s - 0.06, s + 0.06, -0.12, 0)),      // (the trough, the direction boards)
     ...[0.42, 1.02, 2.98, 3.5].map((s) => box([-8396.05, 14341, 1, 0.03], s - 0.06, s + 0.06, -0.12, 0)),
+    box(APTEEK, 1.2, 3.2, -14.1, -12.1), ...[3.2, 6, 8.8].map((s) => box(APTEEK, s - 0.1, s + 0.1, -14.4, -14.1)), box(APTEEK, 4.06, 4.62, 0.5, 1.06), ...[0.22, 1.56].map((s) => box([-8464.05, 14202.75, 0.5, -0.866], s - 0.06, s + 0.06, -0.1, 0)),         // (its terrace, stair and bin; the museum's sign)
+    box(PAASTE, 0, 32, -20.06, 0), box(MAST, -9.35, -9.0, 9.9, 10.25), box(MAST, -11.7, -11.3, 11.6, 12.0), box(MAST, -13.15, -11.75, 2.6, 3),                             // (the fire station, which the map has no walls for; the pole, its stay, the cabinet)
+    box([-8587.75, 14150.45, 0.67, -0.742], 0.55, 1.85, -0.17, 0.17), ...[-4.05, 0, 4.05].map((s) => box(LIPUD, s - 0.08, s + 0.08, -0.08, 0.08)), ...[-4.2, -0.7, 2.8].flatMap((s) => [3.1, 5.3].map((r) => box(LIPUD, s - 0.06, s + 0.06, r - 0.06, r + 0.06))),
+    box(VALVE, 0, 4.6, -4.4, 0), box(VALVE, 6, 6.4, 0.8, 1.2), box(VALVE, 5.2, 5.5, 0.6, 0.9), box(VALVE, 7.55, 7.65, -3.1, -0.4),                                                     // (SAPA's sign, flags, shelter, the hut with its boom)
+    box([-8637.4, 14185.3, 0.7219, 0.6919], 0, 10.16, -5.08, 0), box([-8634, 14200, 0.03, 1], 0, 11.43, -13.97, 0), box([-8645.6, 14199.4, 0.03, 1], 0, 11.43, -8.89, 0),                 // (its pallets)
     ...SILOS.flatMap(round), box([-9343.1, 13549.9, 0.264, 0.9645], -7.4, 7.4, -6.2, 6.2), box([-9296.6, 13684.6, 0.264, 0.9645], -5.4, 5.4, -6.2, 6.2),               // (KEVILI's shed and hut)
   ]);
 }

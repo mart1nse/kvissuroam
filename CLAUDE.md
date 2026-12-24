@@ -1927,6 +1927,10 @@ each is made. A city takes them with two `export` lines in its `src/cities/<city
 - The sky (`src/sky/`): 24 clouds grown as volumes with the light walked through them, one piece of sheets at their true places 2 to 29 km off; altocumulus
   3.6 km up and cirrus 8.5 km up as two layers in the sky's program; the scraps at the treetops are the low clouds' own sheets with another skin. All
   read from pictures: nothing is worked out by noise in a pixel, so nothing grains or flickers. A new cloud is a shape in `tools/sky/clouds.py`.
+- Its colours are one list, `src/sky/styles.js` (Martin, the same morning: "couold perhaps the old sky colors be borught back to some extent? you can think of some
+  totally new artsy styles aswell"): EVENING with the old sky's gold, pink, violet and stars mixed in (`&skyold=` 0 to 1, 0.6 as it stands), PEARL, COPPER, EMBER,
+  NEON, RED SUN, AURORA (`&sky=copper`, the SKY pill while driving). A colour the sky, a cloud, a scrap, the haze or a light takes there is a name in that list, never
+  a figure in a program: another style is then only a line, comes in over a second and a half and makes no program.
 - The trees (`src/trees/`): nine kinds, their leaves lit by Blender, their crowns grown twig by twig; a map says the kind with 16 + its number in the tree's
   record (`src/trees/kinds.js`), else the tree's own place picks one. How much of the sun reaches each corner is in the shape for five ways of the sun: no
   shadow is read for a crown. Near and far form share the lines of `light.js`, so a change of a tree's colour goes there, never into one of them.

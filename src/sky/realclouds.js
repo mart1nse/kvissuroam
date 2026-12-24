@@ -17,7 +17,8 @@
 import * as THREE from 'three';
 import { haze } from '../still.js';
 import { sunDirection } from '../world/sky.js';
-import { SKY_TONE } from './realsky.js';
+import { SKY_TONE, CLOUD_ART } from './realsky.js';
+import { TONES } from './styles.js';
 
 const VERT = /* glsl */ `
 attribute vec4 aPlace;      // where it began (x, z, m), its base over the ground (m), the box it goes round in (m)
@@ -64,6 +65,7 @@ varying vec2 vUv, vIn;
 varying vec4 vShow;
 varying vec3 vW, vDir, vSide;
 ${SKY_TONE}
+${CLOUD_ART}
 void main() {
   vec2 a = texture2D(tA, vUv, 0.4).rg;
   // (an outline is not equally sharp all round: a scrap of torn cloud from the same picture says where the air eats into it)
@@ -87,9 +89,9 @@ void main() {
   float f = mu * mu * mu * mu; f *= f;
   sun *= 1.0 + 0.25 * f * (1.0 - a.x);
   float side = (right + left + front) * 0.3333;
-  vec3 c = mix(vec3(3.5, 2.28, 1.50), vec3(3.5, 2.16, 1.18), uAmber) * sun
-    + vec3(0.44, 0.49, 0.82) * over + vec3(0.42, 0.36, 0.44) * side + vec3(0.050, 0.044, 0.066);
+  vec3 c = T_cSun * mix(vec3(1.0), vec3(1.0, 0.947, 0.787), uAmber * T_fxB.x) * sun + T_cOver * over + T_cSide * side + T_cBase;
   c = pow(1.0 - exp(-1.15 * c), vec3(0.4545));
+  c = cloudArt(c, a.x, mu);
   // (the air between: a far cloud takes the sky's own colour round it, and its foot more than its head)
   // (and a near one a sixth of it, more with the sun behind: its shaded face stood grey and cut out before a bright sky)
   float air = 0.16 + 0.16 * vW.z / (0.2 + vW.z);
@@ -134,7 +136,7 @@ export function createRealClouds(scene, { phone = false } = {}) {
   const A = [place, size, cell].map((v, i) => { const at = new THREE.InstancedBufferAttribute(v, 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(['aPlace', 'aSize', 'aCell'][i], at); return at; });
   g.instanceCount = N;
   const none = { value: null };
-  const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sunDirection() }, uTime: { value: 0 }, uGround: { value: 0 }, uAmount: { value: 0.7 }, uWind: { value: new THREE.Vector2(5.5, 1.8) }, uAmber: { value: 0.35 } };
+  const U = { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSun: { value: sunDirection() }, uTime: { value: 0 }, uGround: { value: 0 }, uAmount: { value: 0.7 }, uWind: { value: new THREE.Vector2(5.5, 1.8) }, uAmber: { value: 0.35 }, uTone: TONES };
   const mat = new THREE.ShaderMaterial({ name: 'real clouds', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'real clouds';

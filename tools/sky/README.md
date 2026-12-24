@@ -25,3 +25,6 @@ worker and packs them for the card there (`src/sky/rgpack.js`: BC5 on a computer
 
 Sliders: `ccum` CUMULUS, `calto` ALTOCUMULUS, `ccir` CIRRUS (`src/tune.js`), and the low clouds' own as before. The haze takes the new sky's colour by the way one looks
 (`src/sky/haze.js`). `tools/skylab.html` on the dev server shows the sky alone.
+
+Colours: `src/sky/styles.js` has all of them, one set a style (`&sky=pearl`, `copper`, `ember`, `neon`, `red+sun`, `aurora`; the SKY pill while driving; `&skyold=`
+how much of the old sky's colours the evening has). `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.

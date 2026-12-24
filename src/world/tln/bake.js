@@ -73,11 +73,16 @@ export function* bakedModels(name) {
 // the materials, one a part, shared by every model of every file (never disposed with one); copies have their own, with and
 // without colours of their own (three.js works a material's program out again each time it goes between such things)
 const mats = new Map();
+// a place's own picture (its boards and banners): the faces of `part` lie in it, said before its models are set down; a part
+// whose name ends in 'lit' shines by itself (a screen)
+const own = new Map();
+export function ownPicture(part, map) { own.set(part, map); }
 export function bakeMat(part, kind = '') {
   const key = part + kind;
   let m = mats.get(key);
   if (m) return m;
-  if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
+  if (own.has(part)) m = part.endsWith('lit') ? new THREE.MeshBasicMaterial({ vertexColors: true, map: own.get(part), toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, map: own.get(part) });
+  else if (part === 'glass') { m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.userData.glassWin = true; }
   // (lacquer, cloth, rubber: no grain, their shade and dirt are in the corners' colours)
   else if (part === 'paint') m = new THREE.MeshLambertMaterial({ vertexColors: true });
   else if (part === 'net' || part === 'sheet') m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });

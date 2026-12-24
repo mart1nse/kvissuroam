@@ -3,7 +3,7 @@
 <!doctype html><html><body style="margin:0;background:#000"><canvas id="c"></canvas>
 <script type="module">
 import * as THREE from 'three';
-import { bakedModels, bakedMesh } from '../src/world/tln/bake.js';
+import { bakedModels, bakedMesh, ownPicture } from '../src/world/tln/bake.js';
 import { createLights } from '../src/world/sky.js';
 const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
@@ -13,6 +13,8 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(q.get('bg') 
 createLights(scene, 0);
 const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 50), W / H, 0.1, 3000);
 const run = async (gen) => { for (;;) { const r = gen.next(); if (r.done) return r.value; await new Promise((ok) => setTimeout(ok, r.value === 'wait' ? 30 : 0)); } };
+// (&ads=<picture>: a place's own boards, its parts 'ads' and 'adslit')
+if (q.get('ads')) { const t = await new THREE.TextureLoader().loadAsync(q.get('ads')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ownPicture('ads', t); ownPicture('adslit', t); }
 const M = await run(bakedModels(q.get('name') || 'velodrome'));
 const want = q.get('models')?.split(',') || Object.keys(M);
 let at = 0;

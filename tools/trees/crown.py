@@ -23,6 +23,13 @@ KIND = {
     'maple':  dict(H=14, C=10.5, base=2.8, R=5.0, shape=lambda t: np.sin(np.pi * t ** 0.86) ** 0.5, lobes=12, lobe=0.52, up=0.30, stem=0.24, hang=0.30, sprays=(290, 145), size=(1.05, 1.5), crook=0.08, top=0.62, seed=41),
     'elm':    dict(H=17, C=13.0, base=3.6, R=6.0, shape=lambda t: np.sin(np.pi * t ** 1.15) ** 0.6, lobes=12, lobe=0.46, up=0.48, stem=0.34, hang=0.45, sprays=(330, 165), size=(1.12, 1.55), crook=0.14, top=0.55, seed=47),
     'rowan':  dict(H=8.5, C=5.5, base=1.9, R=2.6, shape=lambda t: np.sin(np.pi * t ** 0.85) ** 0.6, lobes=8, lobe=0.52, up=0.50, stem=0.10, hang=0.30, sprays=(200, 105), size=(0.66, 0.92), crook=0.08, top=0.75, seed=53),
+    'ash':    dict(H=19, C=11.0, base=3.8, R=5.1, shape=lambda t: np.sin(np.pi * t ** 0.92) ** 0.6, lobes=17, lobe=0.30, up=0.55, stem=0.30, hang=0.15, sprays=(250, 130), size=(1.05, 1.45), crook=0.12, top=0.50, seed=71, open=0.45, airy=0.80),
+    # the same leaves on trees that stand open: limbs bare to where the light is, clumps of leaves with sky between them (Martin, 24 Dec 2026:
+    # "could there be some which shows more branches under the leaves? ... nice shadows as it lets more sun gom through")
+    'lime-open':  dict(H=17, C=10.5, base=3.4, R=4.9, shape=dome, lobes=15, lobe=0.27, up=0.42, stem=0.28, hang=0.30, sprays=(215, 115), size=(1.00, 1.40), crook=0.12, top=0.55, seed=83, open=0.45, airy=0.74),
+    'birch-open': dict(H=19, C=8.0, base=5.4, R=3.6, shape=egg, lobes=17, lobe=0.27, up=0.70, stem=0.17, hang=1.00, sprays=(215, 120), size=(1.00, 1.40), crook=0.10, top=0.88, seed=89, open=0.32, airy=0.62),
+    'oak-open':   dict(H=16, C=14.5, base=2.6, R=6.8, shape=lambda t: np.sin(np.pi * t ** 0.70) ** 0.5, lobes=17, lobe=0.27, up=0.16, stem=0.50, hang=0.05, sprays=(270, 140), size=(1.12, 1.55), crook=0.36, top=0.42, seed=97, open=0.52),
+    'maple-open': dict(H=15, C=11.0, base=2.9, R=5.2, shape=lambda t: np.sin(np.pi * t ** 0.86) ** 0.5, lobes=17, lobe=0.30, up=0.40, stem=0.27, hang=0.25, sprays=(250, 130), size=(1.02, 1.42), crook=0.12, top=0.45, seed=101, open=0.45, airy=0.80),
     'pine':   dict(H=20, C=8.0, base=11.2, R=3.8, shape=lambda t: np.sin(np.pi * t ** 1.2) ** 0.5, lobes=10, lobe=0.36, up=0.20, stem=0.27, hang=-0.25, sprays=(230, 120), size=(1.05, 1.45), crook=0.26, top=0.93, seed=61, flat=0.45),
 }
 
@@ -34,7 +41,7 @@ def colonise(c, rng):
     lean = lambda y: np.stack([0.30 * np.sin(y / H * 2.2 + c['seed']) * c['crook'] * 8, 0.22 * np.sin(y / H * 3.1 + 1 + c['seed']) * c['crook'] * 8], -1)
     L = []
     for i in range(c['lobes']):                                # the lobes: turned round the stem as limbs are, from low to the top
-        t = (i + 0.5) / c['lobes']; y = base + (H - base) * (0.13 + 0.80 * t); az = i * 2.39996 + rng.normal(0, 0.25); d = shape(np.array(y)) * rng.uniform(0.50, 0.72) * (1 if t < 0.93 else 0.25)
+        t = (i + 0.5) / c['lobes']; y = base + (H - base) * (0.13 + 0.80 * t); az = i * 2.39996 + rng.normal(0, 0.25); d = shape(np.array(y)) * (rng.uniform(0.62, 0.84) if c.get('open') else rng.uniform(0.50, 0.72)) * (1 if t < 0.93 else 0.25)
         q = lean(np.array(y)); r = c['lobe'] * R * rng.uniform(0.75, 1.15) * (1 - 0.25 * t)
         L.append((q[0] + math.cos(az) * d, y, q[1] + math.sin(az) * d, r))
     L = np.array(L); n = 2600
@@ -70,8 +77,11 @@ def grown(name, lite):
     for i in range(n - 1, -1, -1):                              # (a child always stands after its parent)
         load[i] = max(load[i], 0) + (1 if not kids[i] else 0)
         if par[i] >= 0: load[par[i]] += load[i]
-    rad = 0.0075 * load ** 0.47; rad = np.minimum(rad, c['stem'] * 0.62)
-    ys = N[:trunk, 1]; rad[:trunk] = np.maximum(rad[:trunk] * 0.8, 0.022 + c['stem'] * np.clip(1 - ys / (c['H'] * c['top']), 0, 1) ** 0.85); rad[0] *= 1.40; rad[1] *= 1.06
+    bare = c.get('open', 0); rad = 0.0088 * load ** 0.58 if bare else 0.0075 * load ** 0.47; rad = np.minimum(rad, c['stem'] * 0.62); fine = rad
+    ys = N[:trunk, 1]; stem = 0.022 + c['stem'] * np.clip(1 - ys / (c['H'] * c['top']), 0, 1) ** 0.85
+    if bare:                                                   # (an open tree's wood is seen: a bough as thick as what it carries, and a stem that keeps its girth until boughs take their share)
+        rad = np.minimum(0.0088 * load ** 0.70, c['stem'] * 0.62); stem = (0.022 + c['stem']) * np.sqrt(load[:trunk] / load[0]) * (1 - 0.42 * ys / ys[-1])
+    rad = rad.copy(); rad[:trunk] = np.maximum(rad[:trunk] * 0.8, stem); rad[0] *= 1.40; rad[1] *= 1.06
     # the limbs drawn: chains from fork to fork, the thickest first
     chains = []
     def chain(i):
@@ -82,14 +92,17 @@ def grown(name, lite):
     for i in todo:
         if seen[i]: continue
         q = chain(i); [seen.__setitem__(k, True) for k in q]; chains.append(q)
-    want = 12 if lite else 30
-    chains = [q for q in chains if rad[q[1]] > 0.0105][:want]
+    want = (26 if lite else 84) if bare else 12 if lite else 30
+    chains = [q for q in chains if fine[q[1]] > (0.0086 if bare and not lite else 0.0098 if bare else 0.0105)][:want]
     up = [*range(0, trunk - 2, 3), trunk - 1]; limbs = [(N[up], rad[up], 5 if lite else 8)]
     for q in chains:
         k = [q[0], *q[1::3 if len(q) > 6 else 2]]; k = k if k[-1] == q[-1] else k + [q[-1]]; rr = rad[k].copy(); rr[0] = rr[1] * 1.1
         limbs.append((N[k], rr, 3 if rad[q[1]] < 0.075 or lite else 5))
     # the sprays: at the twigs' ends first, then along the thin ones, evenly over the crown
-    thin = np.array([i for i in range(trunk, n) if rad[i] < 0.034]); tips = np.array([not kids[i] for i in thin]); many = c['sprays'][1 if lite else 0]; size = c['size'][1 if lite else 0]
+    thin = np.array([i for i in range(trunk, n) if fine[i] < 0.034]); tips = np.array([not kids[i] for i in thin]); many = c['sprays'][1 if lite else 0]; size = c['size'][1 if lite else 0]
+    if bare:                                                    # (an open crown: no leaves in its middle, nor on the under side of a limb)
+        q = lean(N[thin, 1]); out = np.hypot(N[thin, 0] - q[:, 0], N[thin, 2] - q[:, 1]) / np.maximum(0.4, c['R'] * c['shape'](np.clip((N[thin, 1] - c['base']) / (c['H'] - c['base']), 1e-3, 1 - 1e-3)))
+        far = np.maximum(out, (N[thin, 1] - c['base']) / (c['H'] - c['base']) * 1.02); ok = far + rng.normal(0, 0.06, len(thin)) > bare; thin, tips = thin[ok], tips[ok]
     order = np.concatenate([rng.permutation(thin[tips]), rng.permutation(thin[~tips])]); A = N[order]
     lo, hi = 0.05, 3.0
     for _ in range(16):                                         # the gap between two sprays that leaves as many as wanted
@@ -97,15 +110,18 @@ def grown(name, lite):
         for j in range(len(A)):
             if dead[j]: continue
             keep.append(j); dead[T.query_ball_point(A[j], gap)] = True
-        if len(keep) > many: lo = gap
-        else: hi = gap
-    cards = []; mid = c['base'] + (c['H'] - c['base']) * 0.45
+        if len(keep) > many: lo, over = gap, keep
+        else: hi, best = gap, keep
+    if len(best) < many * 0.85: best = over[:many]                # (the nodes stand 0.4 m apart: a hair's more of a gap can leave half as many)
+    keep = best; cards = []; mid = c['base'] + (c['H'] - c['base']) * 0.45
     for j in keep:
         i = order[j]; p = N[i]; d = p - N[par[i]]; d /= np.linalg.norm(d) + 1e-9; q = lean(np.array(p[1])); axis = np.array([q[0], mid, q[1]])
         out = (p - axis) * np.array([1, 0.8, 1]); lay = np.linalg.norm(out); out /= lay + 1e-9
         way = d * 0.5 + out * 0.75 + np.array([0, 0.25 - c['hang'] * 0.9, 0]) + rng.normal(0, 0.26, 3); way /= np.linalg.norm(way)
         face = out * 0.55 + np.array([0, 0.62, 0]) + rng.normal(0, 0.55, 3); s = size * rng.uniform(0.82, 1.15)
-        cards.append((p - way * 0.42 * s, way, face, s, int(rng.integers(0, 4)), c['hang'] * 0.45 + rng.normal(0.10, 0.12)))
+        # (the bare branches of an airy spray stand towards the stem, the full ones at the outside, where the light is)
+        airy = rng.random() < (c.get('airy', 0.62) if bare else 0.12)
+        cards.append((p - way * (0.62 if airy else 0.42) * s, way, face, s, int(rng.integers(0, 2)) + (2 if airy else 0), c['hang'] * 0.45 + rng.normal(0.10, 0.12)))
     return c, limbs, cards, None
 
 

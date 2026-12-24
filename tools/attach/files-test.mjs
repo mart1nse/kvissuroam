@@ -23,7 +23,6 @@ const run = async (q, want) => {
   console.log(ok && !errors.length ? 'ok  ' : 'FAIL', q || '(plain)', `${asked.length} of the town's files asked for`, asked.slice(0, 6).join(' '), errors.join(' | '));
   await p.close();
 };
-const [OLD, NEW] = city === 'tartu' ? ['&blender=0', ''] : ['', '&fin=1'];
-await Promise.all([run(OLD, false), run(`${NEW}&${town}=0`, false), run(NEW, true)]);
+await Promise.all([run('&blender=0', false), run(`&${town}=0`, false), run('', true)]);       // (live with its city's new look since 24 Dec 2026)
 await b.close();
 process.exit(bad ? 1 : 0);

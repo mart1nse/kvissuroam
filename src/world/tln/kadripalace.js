@@ -18,7 +18,7 @@
 // One painted atlas (window bays in metres, 48 px a metre times paintScale), one copper texture for the roofs; the
 // balusters, lanterns and trees are a second mesh drawn only within 420 m. Built in steps through the work queue when
 // the car comes within 600 m.
-// On a page with TLN_PREVIEW (?fin=1) all of it is Blender's instead (kadriblend.js); this stands there only if its file fails.
+// On a page with TLN_PREVIEW (live since 24 Dec 2026) all of it is Blender's instead (kadriblend.js); this stands there only if its file fails.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';

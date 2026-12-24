@@ -1,4 +1,4 @@
-// Tallinn's town wall and its towers from Blender (tools/tln/blender/citywall.py, src/world/tln/citywalls.js; behind ?fin=1). On a dev server, a minute:
+// Tallinn's town wall and its towers from Blender (tools/tln/blender/citywall.py, src/world/tln/citywalls.js; against ?blender=0, the city of before). On a dev server, a minute:
 //   node tools/tln-wall-test.mjs [port=5198]
 // - a car drives through the gate tower at the foot of Pikk jalg and under the great arch of Suur-Kloostri street, both ways;
 // - their piers, the wall and a tower stop it, as they did; on a plain page the gate tower is shut, as the map has it.
@@ -37,7 +37,7 @@ const drives = (p) => p.evaluate(() => {
     'against the wall by the Nunna tower': -go([-5871, 2676], [-5896, 2672], 5), 'against the Kuldjala tower': -go([-5852, 2640], [-5890, 2640], 6),
   };
 });
-const [p, q] = await Promise.all([open('&fin=1'), open('')]);
+const [p, q] = await Promise.all([open(''), open('&blender=0')]);
 const [r, s] = await Promise.all([drives(p), drives(q)]);
 for (const [k, left] of Object.entries(r)) say(k.startsWith('against') ? left < -4 : left <= 0.1, `${k}: ${k.startsWith('against') ? `stopped ${-left} m short` : left <= 0.1 ? 'through' : `stuck ${left} m short`}`);
 say(s['Pikk jalg down through its gate'] > 4, 'a plain page has the gate tower shut, as before');

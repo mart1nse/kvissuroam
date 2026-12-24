@@ -1,12 +1,12 @@
 // Tallinn's Blender remaster changes nothing a car meets where laps are timed and races run (Martin 22 Dec 2026: "do not
-// touch the pirita kose circuit as of yet in order to maintain lap time continuity"; behind ?fin=1, TLN_PREVIEW in
-// src/city.js). A plain Tallinn page and a flagged one are taken to the same places and compared, as tools/toome-parity.mjs
+// touch the pirita kose circuit as of yet in order to maintain lap time continuity"; TLN_PREVIEW in src/city.js,
+// live since 24 Dec 2026). The page of before (?blender=0) and everybody's are taken to the same places and compared, as tools/toome-parity.mjs
 // does for Toomemägi: at each station the world round it (the ground's height, what a car stands on, surface, kerb, walls'
 // distance field, ceilings, roofs, solids, trunks, piers, rails, ledges) and drives of 2.5 s through the game's own physics.
 //   area=velo    a 2 m grid over the whole velodrome (stands, field, tunnels, bank) and 24 stations: round the track, up on
 //                the stands, through both tunnels, over the field (some 2 minutes)
 //   area=lap     the Pirita-Kose lap: 16 m to each side every 4 m and two drives, every 100 m (from= to= in lap points)
-// prove=1: the flagged page gets a post 4 cm thick by each station and must be found out.
+// prove=1: the new page gets a post 4 cm thick by each station and must be found out.
 //   node tools/tln-parity.mjs [port=5173] [area=velo] [from=0] [to=] [prove=1]
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -38,6 +38,8 @@ if (area === 'velo') {
 
 // what the remaster sets down anew, off both laps (veloblend.js START_NEW): solids there and what is asked by the
 // distance to them are left out of the comparison
+// (and the level landing before the main stand's glass, 7 m and more past the track's top, which a car stands on as it is drawn
+// since the look went live, 24 Dec 2026, velodroom.js LANDING; and the start's curved wall, as tall as it is drawn: 2.2 m for 1.4)
 const NEW = [[-940.9, 26.4], [-925, 49.5], [-946.1, 32.6], [-939.0, 51.0], [-913.2, 54.4]];
 
 async function run(q, post) {
@@ -71,11 +73,15 @@ async function run(q, post) {
   return out;
 }
 function probe({ s, k, NEW, drives }) {
+  const uv = (x, z) => { const a = x + 849.67, b = z + 9.96; return [a * 0.6917 - b * 0.7222, a * 0.7222 + b * 0.6917]; };
+  const landing = (x, z, m = 0) => { const [u, v] = uv(x, z); return u > -27 - m && u < 32 + m && v > (Math.abs(u - 2) > 20 ? 45.2 : 46.4) - m && v < 50.2; };
+  const wall = (b) => Math.abs(Math.hypot(b.x + 936.5, b.z - 49.5) - 6) < 0.05;
   const g = __game, w = g.world, car = g.car, rows = [], out = [], tmp = [], rail = {};
   const q = (v) => (v == null || v === false ? 'n' : v === true ? 't' : typeof v === 'number' ? (Number.isFinite(v) ? Math.round(v * 1e4) : String(v)) : typeof v === 'object' ? 'o' : String(v));
   for (const [x, z] of s.grid) {
+    if (landing(x, z)) continue;
     const fresh = NEW.some(([X, Z]) => Math.hypot(x - X, z - Z) < 14.5), y0 = w.heightAt(x, z), y = w.groundAt(x, z, y0 + 0.6), r = [y0, y, w.surfaceAt(x, z, y), w.kerbAt(x, z), fresh ? 'new' : w.sdfAt(x, z), w.ceilAt(x, z, y), w.topAt(x, z), w.deckUnder(x, z, y)?.name, w.roofAt?.(x, z)].map(q);
-    out.length = 0; w.solidsNear(x, z, 2, out); r.push('s ' + out.filter((b) => !NEW.some(([X, Z]) => Math.hypot(b.x - X, b.z - Z) < 0.3)).map((b) => [b.x, b.z, b.hx, b.hz, b.yaw, b.tall].map(q).join(',')).sort().join(' '));
+    out.length = 0; w.solidsNear(x, z, 2, out); r.push('s ' + out.filter((b) => !NEW.some(([X, Z]) => Math.hypot(b.x - X, b.z - Z) < 0.3)).map((b) => [b.x, b.z, b.hx, b.hz, b.yaw, wall(b) ? 0 : b.tall].map(q).join(',')).sort().join(' '));
     tmp.length = 0; w.trunksNear?.(x, z, 2, tmp); r.push('t ' + tmp.map((t) => (typeof t === 'number' ? q(t) : [t.x ?? t[0], t.z ?? t[1], t.r ?? t[2]].map(q).join(','))).sort().join(' '));
     r.push(q(w.pierAt(x, z, y, 1, rail) && rail.x), q(w.railPush(x, z, y, 1, rail) && rail.x), q(w.ledgePush(x, z, y, 1, rail) && rail.x), fresh ? 'new' : q(w.wallTop?.(x, z, y)));
     rows.push(`${x.toFixed(1)}, ${z.toFixed(1)}: ${r.join(';')}`);
@@ -88,8 +94,10 @@ function probe({ s, k, NEW, drives }) {
     g.place({ x: s.x, z: s.z, yaw: s.yaw + turn });
     for (const f of Object.keys(car)) if (typeof car[f] === 'number' && !KEEP.has(f)) car[f] = 0;
     car.gear = 1; car.rpm = 750; car.load = 1; car.surface = 1; car.goodX = car.x; car.goodZ = car.z; car.goodYaw = car.yaw; car.goodY = car.y; car.lastGround = null; car.vx = 14;
+    let up = false;
     for (let t = 0; t < 150; t++) {
       g.step({ throttle: t < 90 ? 0.7 : 0, brake: t >= 90 ? 0.5 : 0, steer: 0 }, 1);
+      if ((up ||= landing(car.x, car.z, 3))) { rows.push(`drive ${turn}: up to the landing`); break; }        // (its nose is 2.4 m ahead of it)
       if (t % 15 === 14) rows.push(`drive ${turn} t${t}: ${[car.x, car.z, car.y, car.yaw, car.vx, car.vy, car.hit, car.surface].map(q).join(',')}`);
     }
     Math.random = rnd;
@@ -97,7 +105,7 @@ function probe({ s, k, NEW, drives }) {
   return rows;
 }
 
-const t0 = Date.now(), [A, B] = await Promise.all([run('city=tallinn', false), run('city=tallinn&fin=1', prove)]);
+const t0 = Date.now(), [A, B] = await Promise.all([run('city=tallinn&blender=0', false), run('city=tallinn', prove)]);
 let fail = 0, bad = 0;
 for (const r of [A, B]) { console.log(`${r.q}: remaster ${r.flag ? 'on' : 'off'}, ${r.errors.length} errors ${r.errors.slice(0, 3).join(' | ')}`); if (r.errors.length) fail++; }
 if (A.flag || !B.flag) { console.log('FAIL the switch'); fail++; }

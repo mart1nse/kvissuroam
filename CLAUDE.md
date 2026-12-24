@@ -2061,18 +2061,18 @@ piece of it asks that. What is merged here everybody drives in now.
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
-others, for a page whose address says `?fin=1`. Tartu with Rõngu came a day later. The next city is its name in that list and its own switch
-(`TLN_PREVIEW`) asking `NEW_LOOK`.
+others, for a page whose address says `?fin=1`. Tartu with Rõngu and Tallinn with Tapa came the night after. Another city is its name in that list and
+its own switch asking `NEW_LOOK`.
 - `?blender=0` shows a launched city as it was, the engine's ideas from Strada (below) off with it; its name out of the list does that for everyone.
 - A computer that cannot carry the richer look (`PLAIN_WHY`) keeps the page of before there, which is the lighter one; but a town at the end of
   the city's road it has too (`OPENED`), with the plain page's houses: the others in its room drive there. A phone has all but the picture built up
   over several frames (`BUILT_UP`; with it the corner shade and the light between trees), which nobody has driven on a real phone: `?taa=1` there.
-- What is still hidden asks `FIN_FLAG` itself: Hämeenlinna and its country picker, the BMW of the Finnish garage; and Tallinn is not in the list yet, Tapa with it.
+- Tallinn since 24 Dec 2026 ("launch tallinn new blendered look (under fin=1 until now) and launch also the tapa extension!"), with Tapa at the end of its road (`?tapa=0` leaves the town out). What is still hidden asks `FIN_FLAG` itself: Hämeenlinna and its country picker, the BMW of the Finnish garage.
 - Copies near the car that are laid again as it goes (`streetforms.js`, `partkit.js`) are laid when something comes into reach, not each 8 m: a filling
   works out how far the car may go before that (`gap`, `free`). A lap in a field had 684 such jobs for a few farms and lamps; a new kind of near copies
   does the same.
-- A tool that says "the plain page" of Tartu, Pärnu or Rapla means `?blender=0` (`toome-parity.mjs`, `walks-test.mjs` know it), and "behind
-  `?fin=1`" in the code of those three is `NEW_LOOK` now.
+- A tool that says "the plain page" of a launched city means `?blender=0` (`toome-parity.mjs`, `walks-test.mjs` know it), and "behind
+  `?fin=1`" in the code of those four is `NEW_LOOK` now; Tallinn's tests (`tools/tln-*-test.mjs`, `tln-parity.mjs`) the same.
 
 ## The Pärnu remaster in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever
@@ -2141,15 +2141,15 @@ asks that, and a page without it asks for none of its files.
 - Pictures: `node tools/prn/blend-shots.mjs <dir> [q=blender=0] [phone] [views]`; `tools/prn/airview.py` an air photo with the game's
   own grid over it, `tools/prn/oblique.py` the slanted ones. `node tools/prn/blendlab.mjs` shows a unit by itself.
 
-## The Tallinn remaster in Blender, behind `?fin=1` (22 Dec 2026)
+## The Tallinn remaster in Blender, live since 24 Dec 2026 (22 Dec 2026)
 Martin: "start blender revamp also in tallinn. first up - focus on the velodrome and its elements. then the spawn area. then
 ... all the POI points and all what has been created by hand previously. then ... the facades and real life location of and
 shape and size and visuals of sidewalk kerbs and streets. do not touch the pirita kose circuit as of yet in order to maintain
-lap time continuity", then "put tallinn revamp also behind fin=1". `TLN_PREVIEW` in `src/city.js` is the one switch
-(`?city=tallinn&fin=1`; `&blender=0` takes it off again); every piece of it asks that, and a plain Tallinn page asks for none
+lap time continuity", then "put tallinn revamp also behind fin=1". `TLN_PREVIEW` in `src/city.js` is the one switch,
+every Tallinn page's since Martin's "launch tallinn new blendered look ... and launch also the tapa extension!" (`?blender=0` the city as it was); every piece of it asks that, and such a page asks for none
 of its files. How each tool works: `tools/tln/README.md`.
 - Nothing a car meets changes where laps are timed: the velodrome and the Pirita-Kose lap. `node tools/tln-parity.mjs` (dev
-  server, a minute a part: `area=velo`, `area=lap from= to=`) compares a plain page and a flagged one, the world and drives
+  server, a minute a part: `area=velo`, `area=lap from= to=`) compares the page of before (`?blender=0`) and everybody's, the world and drives
   through the game's own physics; `prove=1` adds a post and must find it. Run all of the lap before a merge that touches
   anything near it. What the remaster sets down anew off both laps is a line in `NEW` there and in `START_NEW`.
 - Models: `tools/tln/blender/*.py` write `public/data/tln/bake/<name>.bin` (corners, their shade and colour baked in, no
@@ -2166,7 +2166,7 @@ of its files. How each tool works: `tools/tln/README.md`.
   `node tools/tln-kadri-test.mjs`. The song festival grounds the same way (`laulu.py`, `lauluplan.json`, `laulublend.js`,
   `node tools/tln-laulu-test.mjs`). Vabaduse väljak the same way (Martin,
   22 Dec: "add some detail and blender wizardry to vabaduse väljak"; `vabaduse.py`, `vabaplan.json`, `vabaduseblend.js`, `node tools/tln-vabaduse-test.mjs`), its houses and St John's church a place's houses
-  (`vabafronts.py`). The airport the same way (`airport.py`, `airportplan.json`, `airportblend.js`, `node tools/airport-test.mjs --fin`), Linnahall (`linnahall.py`, `linnahallplan.json`, `linnahallblend.js`, `node tools/tln-linnahall-test.mjs`), and the seaplane harbour (`lennusadam.py` the hangar, `harbour.py` the ships, quay, pier and square, `harbourplan.json`, `lennusadamblend.js`, `node tools/tln-harbour-test.mjs`: a place that levels a map square writes the square's own steps, `(y - offset) / scale`, not metres), and the TV tower (`tvtower.py`, `teletornblend.js`: only what is drawn, never on a lap, `node tools/tower-glass-test.mjs --fin`). The glass towers on Tartu maantee and Rävala, SKYON with them (newer than the map: `Place.block` gives the car its walls and roof), are `citytowers.py`, on the map houses' own outlines (`walls`, `roofs` there), their glass the picture `panes`; a new tower is a function there. The kart track by Harku lake is `fk.py`, `fkplan.json`, `fkblend.js`. A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
+  (`vabafronts.py`). The airport the same way (`airport.py`, `airportplan.json`, `airportblend.js`, `node tools/airport-test.mjs`), Linnahall (`linnahall.py`, `linnahallplan.json`, `linnahallblend.js`, `node tools/tln-linnahall-test.mjs`), and the seaplane harbour (`lennusadam.py` the hangar, `harbour.py` the ships, quay, pier and square, `harbourplan.json`, `lennusadamblend.js`, `node tools/tln-harbour-test.mjs`: a place that levels a map square writes the square's own steps, `(y - offset) / scale`, not metres), and the TV tower (`tvtower.py`, `teletornblend.js`: only what is drawn, never on a lap, `node tools/tower-glass-test.mjs`). The glass towers on Tartu maantee and Rävala, SKYON with them (newer than the map: `Place.block` gives the car its walls and roof), are `citytowers.py`, on the map houses' own outlines (`walls`, `roofs` there), their glass the picture `panes`; a new tower is a function there. The kart track by Harku lake is `fk.py`, `fkplan.json`, `fkblend.js`. A wall that is to stop a car from both sides is a box with `tall` (`world.addSolids`), a ledge stops from one side only. Street furniture near the car is Tartu's Blender kinds (`streetforms.js`), plain by the lap.
 - The old town's wall, 17 of its towers and Toompea castle's old walls (`citywall.py`, 13 `muur-` areas in `remaster.json`) are drawn over what a car met there
   before: a height or an arch is a figure in its tables, never a wall in the game. Pikk jalg's gate tower is open (`addFree` in `citywalls.js`): `node tools/tln-wall-test.mjs`.
 - Every house of the city and the villages round it is a recipe, as Tartu's old centre (`src/world/tartu/houses.js`, 84,000 houses,
@@ -2181,7 +2181,7 @@ of its files. How each tool works: `tools/tln/README.md`.
   `src/world/tln/pave.js`: one mesh a 160 m tile, the wheels lifted by its own triangles), and streets laid in stone show setts in
   rows across the street (`TLN_STONE` in `src/world/terrain.js`, the way each runs in the tone picture's green). Never kerbs drawn
   by hand beside them: a place with ground of its own runs `tools/tln/handground.mjs` and `.py` for its spot and `pave.py` again, then
-  `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn&fin=1`.
+  `node tools/tln-pave-test.mjs`, `freeze-profile route=tlnold` and `phone-lap-memory.cjs track=tlnold` with `q=city=tallinn`.
 - Its fences, hedges, flower beds and what grows between them are the base map's too (`tools/tln/green.py`, a file a map square on it as
   `s.green`; `src/world/tln/greenfile.js`), set and planted by Pärnu's `yards.js` and `greens.js` (`TOWN.cityMap` its own rules): a change there is a change in
   Pärnu and Rapla as well. None within 1.2 km of the two laps nor in a hand-made place.
@@ -2235,9 +2235,9 @@ board pics etc ... slider setting etc same as tartu and no new POIs needed". `&r
 - The Land Board's lists end where a sheet does: the single trees stopped half way through the town (`laser_trees.py` fills them), and the
   spring photo's black shadows and white yards were cleared (`ground.py`). Look at each list drawn over the map before a bake is believed.
 
-## Tapa's autocross lap, behind `?fin=1` (23 Dec 2026)
+## Tapa's autocross lap, live with the town since 24 Dec 2026 (23 Dec 2026)
 Martin: "create a timed lap on the autocross tracks ... recreate the 2023 autokross tapa etapp track, its layout, the look and feel of the
-whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn&fin=1`, the TAPA button;
+whole track with all the details (similar as in ahvenisto) and modeled in blender ... do not add people". `?city=tallinn`, the TAPA button (`&tapa=0` without the town);
 `tools/tapa/cross/README.md` has the frame, the tools in order and the checks.
 - A second track of Tallinn's room (`rx`, as Pärnu's rallycross), its course `src/race/tapacross.json`, its rules `src/race/taparules.js`: 1,415 m of clay,
   the big outer ring of the in-car recordings. The club writes 1,100 m; he, told so: "not worth shortening".
@@ -2258,7 +2258,7 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
-new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu since 24 Dec, `?fin=1` elsewhere. Each has a
+new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu and Tallinn since 24 Dec, `?fin=1` elsewhere. Each has a
 switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
 - The picture built up over several frames (`src/temporal.js`, `BUILT_UP` in `src/city.js`; `&taa=0`): each frame is drawn a
   fraction of a pixel to the side and laid into a picture kept from the frames before, moved to where each point stands now by the

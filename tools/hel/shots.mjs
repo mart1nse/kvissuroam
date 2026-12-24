@@ -1,7 +1,7 @@
 // Pictures of the Helsinki map from places of one's own choice, as the game draws them (vite dev server on PORT, 5198 by default;
 // Playwright, software drawing: a check of the look only). The page is small while it builds and full size for the picture alone.
 //   node tools/hel/shots.mjs <out dir> [q=<extra query>] [phone] <view>...
-// a view: a name of VIEWS, or name:ex,up,ez,tx,ty,tz[,fov], the eye and what it looks at, heights over the ground
+// (CITY=tallinn | tartu | ... another city's page) a view: a name of VIEWS, or name:ex,up,ez,tx,ty,tz[,fov], the eye and what it looks at, heights over the ground
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -23,7 +23,7 @@ p.on('response', (r) => { if (r.status() >= 400) console.log(r.status(), r.url()
 const view = (word) => { const [name, own] = word.split(':'); return [name, own ? own.split(',').map(Number) : VIEWS[name]]; };
 const list = (names.length ? names : Object.keys(VIEWS)).map(view).filter(([n, c]) => c || console.log('no view', n));
 // (the page starts at the first view, not at the track)
-await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&city=helsinki&fin=1&here=${list[0][1][0]},${list[0][1][2]},0${q ? '&' + q : ''}`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/?drive&nointro&city=${process.env.CITY || 'helsinki'}&fin=1&here=${list[0][1][0]},${list[0][1][2]},0${q ? '&' + q : ''}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(+process.env.BUILD || 20000);
 await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e !== __game.renderer.domElement : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));

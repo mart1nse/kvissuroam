@@ -14,6 +14,11 @@ export const DRIVES = [
   ['the Government Palace\'s front stops it', 440, 9925, 475, 9925, { stop: 23 }],
   ['the University\'s steps', 315, 9950, 299.5, 9950, { y: 9.95 }],
   ['the merchants\' houses stop it', 420, 9990, 420, 10025, { stop: 18 }],
+  ['the station\'s doors stop it', -214, 9822, -214, 9780, { stop: 30 }],
+  ['the station\'s clock tower stops it', -142, 9762, -175, 9762, { stop: 25 }],
+  ['between the rows of the station\'s glass roof', -219, 9540, -219, 9700, { over: 1 }],
+  ['the station\'s east office steps', -140, 9685.3, -158, 9685.3, { over: 1 }],
+  ['round the station\'s west end', -290, 9820, -290, 9640, { over: 1 }],
 ];
 const only = arg('only', '');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

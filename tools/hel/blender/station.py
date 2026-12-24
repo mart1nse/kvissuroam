@@ -139,7 +139,10 @@ t.dome(cx, cz, 49.9, 2.35, 1.75, COP, 16, 5, 'metal', 8); t.lathe('metal', cx, c
 
 # ---- the open gallery between the tower and the east block, and that block with its copper gable
 F = t.front((u(-161.3), v(9755.0)), (u(-161.3), v(9738.0)), 14.6, 1.8, G, part='ashlar', proud=0.1, seed=11)
-for i in range(5): F.cut(1.9 + 3.3 * i, 2.35, 3.0, 11.8, depth=0.9); s = 1.9 + 3.3 * i; F.quad('glass', [(s - 1.2, -3.0, 3.0), (s + 1.2, -3.0, 3.0), (s + 1.2, -3.0, 11.8), (s - 1.2, -3.0, 11.8)], 0x3c3a40, F.dirs()[0])
+for i in range(5): F.cut(1.9 + 3.3 * i, 2.35, 3.0, 11.8, depth=0.9)
+F.quad('plaster', [(0, -3.0, 2.0), (F.L, -3.0, 2.0), (F.L, -3.0, 14.6), (0, -3.0, 14.6)], dim(G, 0.62), F.dirs()[0]); F.box('metal', 0, F.L, -3.2, 0.0, 14.3, 14.5, dim(ROOF, 0.9), 'tb')
+for i in range(5): s = 1.9 + 3.3 * i; F.box('lamp' if i % 2 else 'glass', s - 0.95, s + 0.95, -3.0, -2.94, 3.0, 6.2, 0xe6b878 if i % 2 else 0x39404c, 'n', bool(i % 2)); F.box('metal', s - 0.04, s + 0.04, -2.94, -2.88, 3.0, 6.2, IRON, 'n'); F.box('glass', s - 0.95, s + 0.95, -3.0, -2.94, 7.4, 11.4, 0x39404c, 'n')
+S.bare(-172.0, 9737.0, -157.0, 9757.0)
 F.mould(0, F.L, 14.5, [(0.0, 0), (0.3, 0.05), (0.55, 0.3), (0.55, 0.5), (0.0, 0.6)], COP, 'metal'); F.done()
 EB = [(9738.3, 18.4), (9737.4, 20.4), (9735.4, 22.2), (9732.6, 23.7), (9728.5, 24.4), (9724.4, 23.7), (9721.6, 22.2), (9719.6, 20.4), (9718.7, 18.4)]
 F = t.front((u(-159.6), v(9738.3)), (u(-159.6), v(9718.7)), 18.4, 1.8, G, part='ashlar', proud=0.1, seed=12)
@@ -165,11 +168,11 @@ for i in range(19): s = 67.1 * i / 18; F = T.fronts[0]; s = min(max(s, 0.6), 66.
 paved(S, k, [(-160.6, 9693.0), (-156.6, 9693.0), (-156.6, 9677.6), (-160.6, 9677.6)], 3.5, dim(G, 1.08)); steps(S, k, (-156.6, 9693.0), (-156.6, 9677.6), 2.8, 2.3, 3.5, dim(G, 1.1))
 for z in (9693.7, 9676.9): t.box('stone', u(-160.6), u(-153.6), v(z) - 0.6, v(z) + 0.6, 1.6, 3.9, G); t.box('metal', u(-155.0) - 0.22, u(-155.0) + 0.22, v(z) - 0.22, v(z) + 0.22, 3.9, 6.4, IRON); t.box('lamp', u(-155.0) - 0.2, u(-155.0) + 0.2, v(z) - 0.2, v(z) + 0.2, 6.4, 7.2, 0xffe6b8, 'b', True); S.wall((-153.6, z), (-160.6, z), top=4.6, half=0.6, both=True)
 EO = [(-159.9, 17.95), (-161.4, 20.8), (-164.6, 22.4), (-170.8, 23.6), (-177.0, 22.4), (-180.2, 20.8), (-181.6, 17.95)]
-vault(t, 'metal', (0, v(9719.5)), (0, v(9650.6)), [(-u(x), y) for x, y in EO][::-1] if False else [(u(x), y) for x, y in EO], ROOF, sharp=0.93); dormers(-160.5, 1, 9718.7, 9651.6, 18, 18.6, OCH)
+vault(t, 'metal', (0, v(9650.6)), (0, v(9719.5)), [(u(x), y) for x, y in EO], ROOF, sharp=0.93, ends='a', endpart='plaster', endcol=OCH); dormers(-159.95, 1, 9718.7, 9651.6, 18, 18.6, OCH)
 WF = [storey(4.0, 4.7, 7.6, 2.8, case=0.0, panes=(3, 2), depth=0.4, string=None), storey(8.4, 9.6, 12.2, 1.7, case=0.0, panes=(2, 3), string=(0.3, 0.14))]; RED = 0xcf9480
 palace(S, k, f, (-273.3, 9612.6), (-272.2, 9740.3), 4.3, 14.7, RED, [(0, 127.7, 0, 29, dict(doors={4: (None, 2.4, 7.4), 13: (None, 2.4, 7.4), 22: (None, 2.4, 7.4)}))], WF, trim=dim(RED, 1.06), gran=G, seed=23, ent=0.7, out=0.55, blocks=False, bare=False, roofed=ROOF, sill=dim(G, 1.05), pipes=(30, 60, 90, 120))
 WO = [(-273.4, 14.75), (-272.2, 17.6), (-269.6, 19.6), (-264.0, 20.7), (-258.4, 19.6), (-255.4, 17.6), (-254.2, 14.75)]
-vault(t, 'metal', (0, v(9740.3)), (0, v(9612.0)), [(u(x), y) for x, y in WO], ROOF, sharp=0.93, ends='b', endpart='plaster', endcol=RED); dormers(-273.2, -1, 9614, 9739, 28, 15.3, RED, lit=0.7)
+vault(t, 'metal', (0, v(9612.0)), (0, v(9740.3)), [(u(x), y) for x, y in WO], ROOF, sharp=0.93, ends='a', endpart='plaster', endcol=RED); dormers(-273.2, -1, 9614, 9739, 28, 15.3, RED, lit=0.7)
 
 # ---- the sides that look at the tracks: shops under the roof, a yellow wall over them, and the glass roof on its black posts
 def inner(a, b, top, y0, col, n, seed, shops=True):
@@ -181,7 +184,7 @@ def inner(a, b, top, y0, col, n, seed, shops=True):
 inner((-181.4, 9740.3), (-251.6, 9740.3), 15.8, 3.4, OCH, 14, 31); inner((-252.0, 9740.3), (-254.2, 9612.6), 14.75, 3.0, dim(OCH, 0.97), 24, 32); inner((-181.6, 9640.0), (-181.6, 9740.3), 17.95, 3.0, dim(OCH, 0.97), 20, 33); inner((-181.6, 9577.0), (-181.6, 9640.0), 17.95, 3.0, dim(OCH, 0.97), 12, 34, False)
 GL = [(-250.6, 13.6), (-246.5, 14.0), (-243.0, 12.6), (-238.0, 14.8), (-231.0, 14.9), (-227.0, 12.6), (-222.0, 14.8), (-214.6, 14.9), (-211.0, 12.6), (-206.0, 14.8), (-198.6, 14.9), (-195.0, 12.6), (-190.0, 13.9), (-184.0, 13.9)]
 PALE, SOLID = 0xb9cbd4, 0x8f979c; kinds = [PALE, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID]; tg = S.turn(k, S.o, 0, f)
-N0, N1 = 9560.0, 9722.5; vault(tg, ['metal' if c == SOLID else 'glass' for c in kinds], (0, v(N1)), (0, v(N0)), [(u(x), y) for x, y in GL], kinds, sharp=0.985, long=14)
+N0, N1 = 9560.0, 9722.5; vault(tg, ['metal' if c == SOLID else 'glass' for c in kinds], (0, v(N0)), (0, v(N1)), [(u(x), y) for x, y in GL], kinds, sharp=0.985, long=14)
 for (xa, ya), (xb, yb), c in zip(GL, GL[1:], kinds): t.face('metal', [(u(xa), v(N0), ya - 0.35), (u(xb), v(N0), yb - 0.35), (u(xb), v(N1), yb - 0.35), (u(xa), v(N1), ya - 0.35)], 0x6f777d if c == SOLID else 0xc9d6dc, (0, 0, -1))
 for j in range(int((N1 - N0) / 5.4)): q.tube('metal', [(u(x), v(N0 + 5.4 * j + 2.7), y + 0.05) for x, y in GL], 0.07, 0x3f4549, 4)
 for x in (-243.0, -227.0, -211.0, -195.0):

@@ -308,7 +308,7 @@ enough to make that happen at DRIVE.
   call (see `baeristreet.js`, `kaluri.js`). Set the flag before `jobs.add` in every case: a place that
   sets it inside its build is queued again each frame until the job starts and then builds itself
   several times over (the test drives count this as "building work queued twice", limit 0). In a long
-  loop, `if (jobs.late()) yield;` stops only when the step has taken its 5 ms, so a fast device does
+  loop, `if (jobs.late()) yield;` stops only when the step has taken its 5 ms (less where the frame has less left, `src/buildroom.js`), so a fast device does
   not wait a frame for nothing. Whole car models are built in the car worker
   (`buildCarInWorker`, `buildParkedInWorker`), not on the page.
 - Less work before a frame is drawn (`src/still.js`, 21 Nov: on an old laptop the page's own part of
@@ -345,6 +345,7 @@ enough to make that happen at DRIVE.
   follows the level, or the lowest level grows heavier again. `node tools/freeze-profile.cjs
   route=centre slow=5` drives as such a computer (processor 5 times slower, 15 frames a second) and
   also shows how long built things waited to get into the picture.
+  A laptop with an old graphics chip gets that setup from its first visit since 24 Dec 2026 (next section).
 - Other players' cars (25 Nov: stutters with 85 to 95 online that the frame times did not show): a kind of car is
   made ready once, with its scanned body on, and goes to the graphics card ahead of its first drawing, a picture or
   about 2 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
@@ -860,6 +861,43 @@ For the nightly run (and anyone reading its result):
   nothing by itself: a lap it points at is for Martin to look at (`hold = 2` takes a lap off the board).
 - Do not change `tools/perf-budget.cjs` or `tools/perf-budget.json` to make a figure pass. If the check
   itself seems to measure wrongly, say so and leave the decision to Martin.
+
+## Ordinary office laptops (24 Dec 2026)
+Martin: "A lot of people have regular work laptops. they might be older t440s lenovo even up to newer dells and HP's ... find 20 items that could be
+optimized to increase the smoothness there, however also while thinkg of as much as the nice graphics as possible. However smooth playin gis nr 1
+priority." Such a laptop has no graphics card, only a small chip inside its processor, and three kinds of it stand on office desks (`src/chips.js`; `?chip=old`,
+`office` or `newer` makes a page think it has one): old (T440s, T450: two cores, at 1 GHz in a T440s once the chip draws too), office (T480, Latitude 7490, EliteBook 840 G5: UHD 620, twice
+that), newer (Iris Xe, Ryzen: six times). On all of them the page's own work a frame is as short as the chip: three quarters of it is preparing the 200 to 700 pieces
+drawn, whatever each holds. For every city:
+- Fewer pieces, and nothing prepared that did not change, the same picture. A piece of copies that holds none now is left out by itself (`src/still.js`; `?empties=1`), and
+  a thing whose place in the world is the last frame's sends no matrix (`?samespot=0`). Solid things are drawn program by program (`src/draworder.js`; `?draworder=0`): a
+  change of program is what costs, so a new material is of a kind that is there already. Far parked cars are copies, one piece a kind (`?parkedcopies=0`); what a lower
+  level keeps of the whole ones is `parked.detail` in `applyFx`. After a change to any of it: `node tools/fewer-pieces-test.mjs` (dev server).
+- The first visit begins on a level the chip can hold (`firstRung`), not at the top; an old chip gets the lighter page at once (`OLD_CHIP` in `src/city.js`) unless this browser
+  has held a level with the richer look, and MEDIUM or HIGH picked by hand is always given. What the name cannot say (battery, heat, one memory module) four views round
+  the car say, drawn some twelve times more behind the bar with the card's timer on (`src/startweigh.js`; `?startweigh=0`, `=1`; not on a Mac). The level held
+  is what the next visit starts on, after one visit.
+- A battery-saving browser (Chrome's Energy Saver, Edge's efficiency mode) hands out 20 to 30 frames a second whatever is drawn: `src/saver.js` finds that in the calm
+  garage and AUTO gives up no graphics for it (`?saver=0`; `node tools/saver-test.mjs`). In a small chip's first minute AUTO asks for more room before it climbs: its boost is short.
+- A laptop whose screen can be touched is a computer (`src/touch.js`, the one place that says so: `isTouch`, `TOUCH`; `?touch=1`, `0`; `node tools/touch-test.mjs`). Never tell a phone from a
+  computer by `'ontouchstart' in window` or `maxTouchPoints` anywhere else.
+- What a small chip reads less of, the picture the same to the eye: the ground's light form (`lightGround` in `src/world/terrain.js`; `?lightground=0`, `1`; a new line in the ground's program says
+  whether the light form has it), and pictures read along a slant 2 or 4 times, not 8 (`ANISO` in `src/main.js`; `?aniso=N`). GRAPHICS HIGH has all of both. Under full
+  sharpness the built-up picture sharpens more (`?lowcrisp=0`), at no cost.
+- Building is a task of its own after the frame has handed its picture over (`buildStep`, `src/buildroom.js`; `?buildlast=0`; computers), and takes what is left of the frame until the next, so
+  `jobs.late()` comes earlier on a busy one: a queued build must stop in all its long loops, not count on 5 ms. What a build may still not do in one go: hand a long list to
+  `world.addSolids` (`yield* world.addSolidsSteps(list)`), drape a long line (`drapeSteps`), lay a wall's or a bend's rows (`wallSteps`, `bentSteps`). Ground without its
+  kerbs is `world.bareAt(x, z)` in a hot loop: `heightAt` less `kerbAt` looks every kerb up twice. A build that ran on past the next refresh is told with the frame it made
+  late (`createOwed`), so a stop has its true name; what wants a frame's whole work reads `__game.lastFrame.all`. `node tools/buildroom-test.mjs`.
+  And what draws the scene once more in a frame (the car's look round, the water's mirror) waits for a frame with room for it, 20 and 8 frames at most (`createTurn` there,
+  `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
+- A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
+- /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
+- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
+  `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
+  over 33 ms 390 times and 45 (the mean of two), 533 and 118, 829 and 117; over 50 ms 23 and 4, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
+  side by side, never with a figure of another hour.
+- Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying
@@ -2495,7 +2533,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   What it asks of new things: a see-through thing up in the air with sharp marks on it (a sign, a pill of text) writes its depth
   (`depthWrite`, and `signOver` in `src/world/neonpill.js` where it is to lie over what stands before it), or it is moved with
   what is behind it and its letters smear; a thing that moves by itself and is looked at closely gets a box in `moversPut`
-  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. `__game.look.taa = false` compares in place.
+  (`src/main.js`, four at most). Never a second camera's drawing between `begin` and `end`. A pass that works something out of a frame's depths (the corner shade, the rays' light) keeps its
+  result over the frames as the picture is kept (`RAYS_KEPT` in `src/rays/light.js`): what one frame's depths say at a leaf's edge is gone in the next, and it blinks (24 Dec 2026, Martin: "perhaps a touch flickery"). `__game.look.taa = false` compares in place.
   Pictures on things are read half a step sharper there (`sharperPictures`, `&sharper=0`).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few

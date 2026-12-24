@@ -431,7 +431,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const done = function* () {
         const had = solids.slice(), rev = solidRev;
         for (let i = 0; i < had.length; i++) { stamp(s, had[i]); if (jobs.late()) yield; }
-        for (const f of onGround) { if (jobs.late(2)) yield; f(s); }
+        for (const f of onGround) { if (jobs.late(2)) yield; const more = f(s); if (more?.next) yield* more; }      // (one that takes steps is a generator)
         if (jobs.late(2)) yield;
         // (what came or went between these steps: ground freed, solids added, a shelter's back crashed through)
         if (frees.length > freed) { carve(s, frees.slice(freed)); for (const b of solids) stamp(s, b); }
@@ -633,7 +633,9 @@ export async function loadWorldData(onProgress = () => {}) {
   let exStamp = 0;
   function stamp(s, b) {
     if (b.low !== undefined) return;          // (up over a street that passes under it: met as an exact box, by height)
-    const c = Math.cos(b.yaw), sn = Math.sin(b.yaw), out = dspan + dmin;
+    const out = dspan + dmin, round = b.hx + b.hz + out;      // (a city's thousands of them are asked about each square that comes: most are told by this)
+    if (b.x + round < s.x0 || b.x - round > s.x1 || b.z + round < s.z0 || b.z - round > s.z1) return;
+    const c = Math.cos(b.yaw), sn = Math.sin(b.yaw);
     // (the square round the turned box, not round the circle it fits in: a wall along the map's grid is a few rows of cells)
     const ex = Math.abs(c) * b.hx + Math.abs(sn) * b.hz + out, ez = Math.abs(sn) * b.hx + Math.abs(c) * b.hz + out;
     if (b.x + ex < s.x0 || b.x - ex > s.x1 || b.z + ez < s.z0 || b.z - ez > s.z1) return;
@@ -1041,6 +1043,14 @@ export async function loadWorldData(onProgress = () => {}) {
       for (const b of list) exAdd(b);
       for (const s of sectors.values()) if (s.state === 'ready') for (const b of list) stamp(s, b);
     },
+    // the same in steps, from a build in the work queue: `yield* world.addSolidsSteps(list)`. A place's two hundred boxes were 40 ms
+    // in one go on an old laptop (24 Dec 2026). The exact ones stop a car at once; a square that comes in meanwhile writes them all in itself
+    *addSolidsSteps(list) {
+      solidRev++;
+      solids.push(...list);
+      for (const b of list) exAdd(b);
+      for (const s of [...sectors.values()]) for (let i = 0; i < list.length && s.state === 'ready'; i++) { stamp(s, list[i]); if ((i & 3) === 3 && jobs.late()) yield; }
+    },
     // Stones the cars feel as shapes (src/cars/stones.js): each { x, z, a, b, cs, sn, h, gy }, a dome on an
     // ellipse of half axes a, b turned by (cs, sn), h high at its rim's top scale, on ground at height gy.
     addStones(list) {
@@ -1190,6 +1200,24 @@ export async function loadWorldData(onProgress = () => {}) {
       return bumps.length === 0 ? h : h + bumpAt(x, z);
     },
 
+    // The same without the kerbs, what they stand on: heightAt less kerbAt, neither of them asked (a square's walks are laid by
+    // tens of thousands of such points)
+    bareAt(x, z) {
+      const s = find(x, z);
+      if (s === null) return this.coarseHeight(x, z);
+      let fx = (x - s.x0) / hres, fz = (z - s.z0) / hres;
+      let c = Math.floor(fx), r = Math.floor(fz);
+      if (c >= hn - 1) c = hn - 2;
+      if (r >= hn - 1) r = hn - 2;
+      fx -= c; fz -= r;
+      const H = s.H, i = r * hn + c;
+      let h = ((H[i] * (1 - fx) + H[i + 1] * fx) * (1 - fz) + (H[i + hn] * (1 - fx) + H[i + hn + 1] * fx) * fz) * hs + hoff;
+      if (bumps.length === 0) return h;
+      const over = bumpsOver(x, z);
+      for (let k = 0; k < over.length; k++) { const b = over[k]; if (b.noKerb && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) h += b.at(x, z); }
+      return h;
+    },
+
     // Small raised shapes on top of the height field (kerbs finer than its 2 m grid): each is
     // { x0, z0, x1, z1, at(x, z) -> metres }.
     addBump(b) { bumps.push(b); },
@@ -1234,11 +1262,11 @@ export async function loadWorldData(onProgress = () => {}) {
     // (a bump marked smooth, a rounded shape such as the Audru rallycross's earth banks, after the others, from
     // out.smoothFrom: the tiles give its triangles shared normals, not flat facets)
     // (in steps, one shape after another: a tile on the Toomemägi lap with 4,000 of their triangles held a frame for 33 ms,
-    // 22 Dec 2026)
+    // 22 Dec 2026; a shape whose top is a generator takes steps of its own)
     *bumpTops(x0, z0, size) {
       const out = [];
       let sm = null;
-      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) { b.top(x0, z0, size, b.smooth ? (sm ||= []) : out); if (jobs.late()) yield; }
+      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) { const more = b.top(x0, z0, size, b.smooth ? (sm ||= []) : out); if (more?.next) yield* more; if (jobs.late()) yield; }
       if (sm?.length) { out.smoothFrom = out.length; for (let i = 0; i < sm.length; i++) out.push(sm[i]); }
       return out.length ? out : null;
     },

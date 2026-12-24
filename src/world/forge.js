@@ -193,6 +193,27 @@ function hang(mesh, g, list) {
   warm.outside(() => { for (const c of kids) mesh.add(c); });
 }
 
+// Corners i0 to i1 of the file laid out for the card, from the square's own middle and step; box: what they reach, taken along
+// (three.js's own two calls for a piece's bounds go over all its corners three times: 46 ms of an old laptop, 24 Dec 2026)
+function corners(square, i0, i1, words, bytes, pos, nor, col, box) {
+  const x = square[0], y = square[1], z = square[2], step = square[3], lo = box.min, hi = box.max;
+  for (let i = i0; i < i1; i++) {
+    const a = i * 6, b = i * 12, p = i * 3, q = i * 4;
+    pos[p] = x + words[a] * step; pos[p + 1] = y + words[a + 1] * step; pos[p + 2] = z + words[a + 2] * step;
+    nor[q] = bytes[b + 6]; nor[q + 1] = bytes[b + 7]; nor[q + 2] = bytes[b + 8];
+    col[q] = lin[bytes[b + 9]]; col[q + 1] = lin[bytes[b + 10]]; col[q + 2] = lin[bytes[b + 11]];
+    const px = pos[p], py = pos[p + 1], pz = pos[p + 2];
+    if (px < lo.x) lo.x = px; if (px > hi.x) hi.x = px;
+    if (py < lo.y) lo.y = py; if (py > hi.y) hi.y = py;
+    if (pz < lo.z) lo.z = pz; if (pz > hi.z) hi.z = pz;
+  }
+}
+// (how far from c the corners i0 to i1 reach, squared, r2 or more)
+function reach(pos, c, i0, i1, r2) {
+  for (let p = i0 * 3; p < i1 * 3; p += 3) { const x = c.x - pos[p], y = c.y - pos[p + 1], z = c.z - pos[p + 2], d = x * x + y * y + z * z; if (d > r2) r2 = d; }
+  return r2;
+}
+
 function swap(mesh, plain, buf, key) {
   return function* () {
     const same = () => mesh.geometry === plain && !!mesh.parent && !plain.attributes.position.version && plain.attributes.position.usage === THREE.StaticDrawUsage;
@@ -200,15 +221,19 @@ function swap(mesh, plain, buf, key) {
     const dv = new DataView(buf), hn = dv.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hn)));
     const n = head.corners, v0 = 4 + hn, bytes = new Uint8Array(buf, v0, n * 12), words = new Uint16Array(buf, v0, n * 6);
     const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint16Array(n * 4);
-    let i = 0;
-    for (const [x, y, z, step, count] of head.squares) for (const e = i + count; i < e; i++) {
-      const a = i * 6, b = i * 12, p = i * 3, q = i * 4;
-      pos[p] = x + words[a] * step; pos[p + 1] = y + words[a + 1] * step; pos[p + 2] = z + words[a + 2] * step;
-      nor[q] = bytes[b + 6]; nor[q + 1] = bytes[b + 7]; nor[q + 2] = bytes[b + 8];
-      col[q] = lin[bytes[b + 9]]; col[q + 1] = lin[bytes[b + 10]]; col[q + 2] = lin[bytes[b + 11]];
-      if ((i & 2047) === 2047 && jobs.late()) yield;
+    const box = new THREE.Box3(), sphere = new THREE.Sphere();
+    let i = 0, r2 = 0;
+    for (const square of head.squares) for (const e = i + square[4]; i < e;) {
+      const to = Math.min(e, i + 2048);
+      corners(square, i, to, words, bytes, pos, nor, col, box);
+      i = to;
+      if (jobs.late()) yield;
     }
+    box.getCenter(sphere.center);
+    for (i = 0; i < n; i += 16384) { r2 = reach(pos, sphere.center, i, Math.min(n, i + 16384), r2); if (jobs.late()) yield; }
+    sphere.radius = Math.sqrt(r2);
     const at = v0 + ((n * 12 + 3) & ~3), g = new THREE.BufferGeometry();
+    g.boundingBox = box; g.boundingSphere = sphere;
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nor, 4), 3, 0, true));
     g.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(col, 4), 3, 0, true));
@@ -225,7 +250,6 @@ function swap(mesh, plain, buf, key) {
     const parts = CUT && head.indices >= WORTH * 3 && !mesh.children.length ? yield* cutUp(g) : null;
     if (parts && Array.isArray(mat)) { g.clearGroups(); for (const p of parts) for (const [m, start, count] of p.runs) g.addGroup(start, count, m); }
     cardOnly(g);                                              // (a phone's page lets its own copy go: 15 MB along the Toomemägi lap)
-    g.computeBoundingSphere(); g.computeBoundingBox();
     // its buffers go to the card with a stand-in nobody sees, then the mesh changes shape within a frame
     const ahead = new THREE.Mesh(g, mat);
     ahead.castShadow = mesh.castShadow; ahead.receiveShadow = mesh.receiveShadow; ahead.userData.ahead = true; ahead.renderOrder = mesh.renderOrder;

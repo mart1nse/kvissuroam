@@ -66,8 +66,21 @@ export const fmtVelo = (sec) => fmtTime(sec, 3);
 // a grid cell (column c, row r) as one number
 export const cellKey = (c, r) => (c + 8192) * 16384 + r + 8192;     // (a small integer for cells within 80 km)
 
-let GATES = null;
+let GATES = null, LAP = null;
+// (the lap's points, ways and grid are made once and shared: some forty places ask for them. Nobody writes into them)
 export function createTrack() {
+  const { P, HW, N, tan, s, nearest } = (LAP ||= lapOf());
+  const sp = TRACK.spawn;
+  return {
+    P, HW, N, tan, s, length: TRACK.length, nearest, spawnI: sp,
+    checkpoints: TRACK.checkpoints.map((i) => ({ i, x: P[i][0], z: P[i][1] })),
+    // (worked out once, in the work queue as the race is made (createRace): about 40 ms in all; here only if a lap
+    // comes before that is done)
+    get gates() { return (GATES ||= lapGates(TRACK)); },
+    spawn: { x: P[sp][0], z: P[sp][1], yaw: Math.atan2(tan[sp][0], -tan[sp][1]) },
+  };
+}
+function lapOf() {
   const P = TRACK.pts, HW = TRACK.hw, N = P.length;
   const tan = [], s = new Float64Array(N);
   for (let i = 0; i < N; i++) {
@@ -88,11 +101,14 @@ export function createTrack() {
   // (squared distances while comparing: this runs for every ground height looked up near the kerbs)
   let SEG = 0;                                  // the longest segment
   for (let i = 0; i < N; i++) SEG = Math.max(SEG, Math.hypot(P[(i + 1) % N][0] - P[i][0], P[(i + 1) % N][1] - P[i][1]));
+  // (the pieces as plain numbers, the same sums to the last bit: a wheel by the kerbs, a house front's foot and every corner laid
+  // on the ground there ask for the nearest piece, a thirtieth of an old laptop's busy time in the centre, 24 Dec 2026)
+  const X = new Float64Array(N), Z = new Float64Array(N), DX = new Float64Array(N), DZ = new Float64Array(N), L2 = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; X[i] = a[0]; Z[i] = a[1]; DX[i] = b[0] - a[0]; DZ[i] = b[1] - a[1]; L2[i] = DX[i] * DX[i] + DZ[i] * DZ[i] || 1; }
   const segDist = (i, x, z, out) => {
-    const a = P[i], b = P[(i + 1) % N];
-    const dx = b[0] - a[0], dz = b[1] - a[1];
-    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-    const ex = x - a[0] - dx * t, ez = z - a[1] - dz * t, d2 = ex * ex + ez * ez;
+    const ax = x - X[i], az = z - Z[i], dx = DX[i], dz = DZ[i];
+    const t = Math.max(0, Math.min(1, (ax * dx + az * dz) / L2[i]));
+    const ex = ax - dx * t, ez = az - dz * t, d2 = ex * ex + ez * ez;
     if (d2 < out.d2) { out.d2 = d2; out.i = i; out.t = t; }
   };
   // nearest point on the track; with a hint, only near the hint (the track crosses itself at Jakobi).
@@ -121,15 +137,7 @@ export function createTrack() {
     out.d = Math.sqrt(out.d2);
     return out;
   }
-  const sp = TRACK.spawn;
-  return {
-    P, HW, N, tan, s, length: TRACK.length, nearest, spawnI: sp,
-    checkpoints: TRACK.checkpoints.map((i) => ({ i, x: P[i][0], z: P[i][1] })),
-    // (worked out once, in the work queue as the race is made (createRace): about 40 ms in all; here only if a lap
-    // comes before that is done)
-    get gates() { return (GATES ||= lapGates(TRACK)); },
-    spawn: { x: P[sp][0], z: P[sp][1], yaw: Math.atan2(tan[sp][0], -tan[sp][1]) },
-  };
+  return { P, HW, N, tan, s, nearest };
 }
 
 // inside kerbs drawn as a curve: [apex index, points either side, side of the turn (1 right, -1 left)]
@@ -331,10 +339,11 @@ function createEdges(track, world) {
   // per kerb: a flat band on the road just inside the kerb and a low see-through fence on it
   // (heights read PAD points past each end of a stretch and smoothed by edgeLevel, src/race/edgelevel.js: lap points ~2 m apart)
   const SM = 3, PAD = pad(SM);
-  function build(ch) {
+  function* build(ch) {
     const n = ch.i1 - ch.i0 + 1;                 // one past, to close the gap to the next piece
     const pos = [], col = [], idx = [];
     const shift = fit(ch.i0 - PAD, ch.i0 + n - 1 + PAD);
+    if (jobs.late()) yield;
     for (const [i, v] of shift) if (((i - ch.i0 + N) % N) < n) shifts.set(i, v);
     // the ground is a 1 m grid with kerb steps: float the band just over the highest ground about it,
     // so that the ground does not poke through it in a zigzag
@@ -347,7 +356,7 @@ function createEdges(track, world) {
       return y + 0.09;
     };
     const level = (pts) => edgeLevel(pts.map(([x, z, i]) => topNear(x, z, i)), SM);
-    const strip = (k, inner, h, a0, a1) => {
+    const strip = function* (k, inner, h, a0, a1) {
       const base = pos.length / 3, c = colours[k];
       const outer = [], inn = [];
       for (let j = -PAD; j < n + PAD; j++) {
@@ -359,8 +368,11 @@ function createEdges(track, world) {
         outer.push([x, z, i]);
         inn.push([x + (dx / l) * inner, z + (dz / l) * inner, i]);
       }
-      const yo = level(outer), yi = inner ? level(inn) : null;
+      const yo = level(outer);
+      if (jobs.late()) yield;
+      const yi = inner ? level(inn) : null;
       for (let j = 0; j < n; j++) {
+        if (jobs.late()) yield;
         const [x, z, i] = outer[j + PAD], [ix, iz] = inn[j + PAD];
         const y = yo[j], iy = inner ? yi[j] : y + h;
         pos.push(x, y, z, ix, iy, iz);
@@ -369,7 +381,7 @@ function createEdges(track, world) {
         if (j) { const a = base + (j - 1) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
       }
     };
-    for (let k = 0; k < 2; k++) { strip(k, 1.1, 0, 0.42, 0.0); strip(k, 0, H, 0.5, 0); }
+    for (let k = 0; k < 2; k++) { yield* strip(k, 1.1, 0, 0.42, 0.0); if (jobs.late()) yield; yield* strip(k, 0, H, 0.5, 0); if (jobs.late()) yield; }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
@@ -395,7 +407,7 @@ function createEdges(track, world) {
         // (PAD points past each end too: their heights are smoothed into this stretch's)
         for (let j = ch.i0 - PAD; j <= ch.i1 + PAD && ok; j += 4) { const i = (j + N) % N; ok = world.ready(P[i][0], P[i][1]) && world.ready(...kerbs[0][i]) && world.ready(...kerbs[1][i]); }
         // (queued: a stretch is 4 to 7 ms on a fast processor, 20 to 36 on an old one, and came on top of whatever else that frame built)
-        if (ok) { ch.queued = true; jobs.add(() => build(ch), 'track edge'); }
+        if (ok) { ch.queued = true; jobs.add(function* () { yield* build(ch); }, 'track edge'); }
       }
     },
   };
@@ -918,14 +930,10 @@ export function levelTrackShoulders(world) {
     const R = REACH + seg;
     for (let cx = Math.floor((P[i][0] - R) / SQ); cx <= Math.floor((P[i][0] + R) / SQ); cx++) for (let cz = Math.floor((P[i][1] - R) / SQ); cz <= Math.floor((P[i][1] + R) / SQ); cz++) squares.add(sqKey(cx, cz));
   }
-  world.onSectorGround((s) => {
+  // (the grid points of the rows from r0 to r1 near the lap: a plain function, a generator's own loop is slow for its first times)
+  const near = { d: 0, d2: 0, i: -1, t: 0 };
+  const rows = (s, r0, r1, edits) => {
     const H = s.H;
-    if (!H) return;
-    const span = (hn - 1) * res;
-    // any of the lap in or near this piece of the map?
-    let any = false;
-    for (let i = 0; i < N && !any; i += 4) any = P[i][0] > s.x0 - 12 && P[i][0] < s.x0 + span + 12 && P[i][1] > s.z0 - 12 && P[i][1] < s.z0 + span + 12;
-    if (!any) return;
     const at = (x, z) => {             // this piece's own ground, clamped to it
       let fx = Math.max(0, Math.min(hn - 1.001, (x - s.x0) / res)), fz = Math.max(0, Math.min(hn - 1.001, (z - s.z0) / res));
       const c = Math.floor(fx), r = Math.floor(fz);
@@ -933,21 +941,35 @@ export function levelTrackShoulders(world) {
       const i = r * hn + c;
       return ((H[i] * (1 - fx) + H[i + 1] * fx) * (1 - fz) + (H[i + hn] * (1 - fx) + H[i + hn + 1] * fx) * fz);
     };
-    const edits = [];
-    for (let r = 0; r < hn; r++) {
+    for (let r = r0; r < r1; r++) {
+      const z = s.z0 + r * res, sz = Math.floor(z / SQ);
+      let sq = NaN, by = false;        // (the 8 m square of the point before, and whether any of the lap is near it)
       for (let c = 0; c < hn; c++) {
-        const x = s.x0 + c * res, z = s.z0 + r * res;
-        if (!squares.has(sqKey(Math.floor(x / SQ), Math.floor(z / SQ)))) continue;
-        const n = track.nearest(x, z, -1, REACH);
+        const x = s.x0 + c * res, sx = Math.floor(x / SQ);
+        if (sx !== sq) { sq = sx; by = squares.has(sqKey(sx, sz)); }
+        if (!by) continue;
+        const n = track.nearest(x, z, -1, REACH, near);
         if (n.i < 0) continue;
         const hw = HW[n.i], d = n.d - hw;
         if (d < -0.6 || d > FADE) continue;
         const j = (n.i + 1) % N;
         const cx = P[n.i][0] + (P[j][0] - P[n.i][0]) * n.t, cz = P[n.i][1] + (P[j][1] - P[n.i][1]) * n.t;
         const w = d <= FULL ? 1 : 1 - smooth((d - FULL) / (FADE - FULL));
-        edits.push([r * hn + c, at(cx, cz), w]);
+        edits.push(r * hn + c, at(cx, cz), w);
       }
     }
-    for (const [k, road, w] of edits) H[k] = Math.round(H[k] + (road - H[k]) * w);
+  };
+  // (in steps, the square's heights written at the end: in one go a square of the lap held a T440s for 60 to 100 ms, 24 Dec 2026)
+  world.onSectorGround(function* (s) {
+    const H = s.H;
+    if (!H) return;
+    const span = (hn - 1) * res;
+    // any of the lap in or near this piece of the map?
+    let any = false;
+    for (let i = 0; i < N && !any; i += 4) any = P[i][0] > s.x0 - 12 && P[i][0] < s.x0 + span + 12 && P[i][1] > s.z0 - 12 && P[i][1] < s.z0 + span + 12;
+    if (!any) return;
+    const edits = [];
+    for (let r = 0; r < hn; r += 8) { rows(s, r, Math.min(hn, r + 8), edits); if (jobs.late()) yield; }
+    for (let k = 0; k < edits.length; k += 3) { const i = edits[k]; H[i] = Math.round(H[i] + (edits[k + 1] - H[i]) * edits[k + 2]); }
   });
 }

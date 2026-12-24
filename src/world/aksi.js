@@ -142,7 +142,7 @@ export function createAksi(scene, world, opts = {}) {
     if (jobs.late()) yield;
     decor.traverse((o) => { if (o.isMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
     solids.push({ x: TRAMPOLINE[0], z: TRAMPOLINE[1], yaw: 0, hx: 1.6, hz: 1.6 }, { x: POOL[0], z: POOL[1], yaw: 0, hx: 2.0, hz: 2.0 });
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
     decor.visible = true;
   }
 

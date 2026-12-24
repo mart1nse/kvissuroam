@@ -96,7 +96,8 @@ export function createTrackKerbs(world, scene) {
     },
     // the raised ground, for the ground tiles to draw in their own look: quads of half a lap index along
     // and up to a metre across, from the top of the rounded edge to the foot of the back slope
-    top(tx0, tz0, size, out) {
+    // (in steps, world.bumpTops: a tile with much of the lap's pavements held an old laptop for 80 ms, 24 Dec 2026)
+    *top(tx0, tz0, size, out) {
       const inTile = (p) => p[0] >= tx0 && p[0] < tx0 + size && p[1] >= tz0 && p[1] < tz0 + size;
       // (a point is a corner of up to six triangles, and a ground height here asks the kerbs themselves,
       // which look up the nearest piece of the lap: each point's height is worked out once. A map square
@@ -117,17 +118,13 @@ export function createTrackKerbs(world, scene) {
           r.mids = [];
           for (let t = r.i0; t < r.i1 - 1e-6; t += 0.5) r.mids.push(skip(r, t) ? null : at((t + Math.min(r.i1, t + 0.5)) / 2, r.s * (hwAt(t) + val(r, 'f', t) + 1)));
         }
-        let n = -1;
-        for (let t = r.i0; t < r.i1 - 1e-6; t += 0.5) {
-          const mid = r.mids[++n];
-          if (!mid) continue;
-          const u = Math.min(r.i1, t + 0.5);
-          if (mid[0] < tx0 - 12 || mid[0] > tx0 + size + 12 || mid[1] < tz0 - 12 || mid[1] > tz0 + size + 12) continue;
-          const w = val(r, 'w', t), b = val(r, 'b', t);
+        const pt = (tt, d) => at(tt, r.s * (hwAt(tt) + val(r, 'f', tt) + d));
+        // (one place along the run, from its edge to the foot of the slope behind)
+        const across = (t) => {
+          const u = Math.min(r.i1, t + 0.5), w = val(r, 'w', t), b = val(r, 'b', t);
           const ds = [EDGE];
           for (let d = 1; d < w; d += 1) ds.push(d);
           ds.push(w, w + b * 0.5, w + b);
-          const pt = (tt, d) => at(tt, r.s * (hwAt(tt) + val(r, 'f', tt) + d));
           for (let q = 0; q < ds.length - 1; q++) {
             const A = pt(t, ds[q]), B = pt(u, ds[q]), C = pt(t, ds[q + 1]), D = pt(u, ds[q + 1]);
             if (!inTile([(A[0] + D[0]) / 2, (A[1] + D[1]) / 2])) continue;
@@ -136,6 +133,13 @@ export function createTrackKerbs(world, scene) {
               for (const p of tri) out.push(p[0], y(p), p[1]);
             }
           }
+        };
+        let n = -1;
+        for (let t = r.i0; t < r.i1 - 1e-6; t += 0.5) {
+          const mid = r.mids[++n];
+          if (!mid || mid[0] < tx0 - 12 || mid[0] > tx0 + size + 12 || mid[1] < tz0 - 12 || mid[1] > tz0 + size + 12) continue;
+          across(t);
+          if (jobs.late()) yield;
         }
       }
       for (const c of corners) {

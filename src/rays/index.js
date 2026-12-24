@@ -2,10 +2,10 @@
 // crowns as the sun sees them, one picture that goes along with the car (canopy.js), the gaps in them (gaps.js), and the rays in the air (light.js).
 // The ground, the cars and the grass read the same picture (src/world/treeshade.js), so a ray, the gap it comes through and the patch of sun
 // it ends on are one thing. It stands in the place of the sheets of light of src/world/sunrays.js and takes the same sliders.
-import { RAYS, RAYS_DECL, raysPut } from './light.js';
+import { RAYS, RAYS_DECL, RAYS_KEPT, raysPut } from './light.js';
 import { createCanopy } from './canopy.js';
 
-export const RAYS_LIGHT = { decl: RAYS_DECL, uniforms: RAYS };      // (what the finish's light pass takes: `rays` of createLook in src/look.js)
+export const RAYS_LIGHT = { decl: RAYS_DECL, uniforms: RAYS, kept: RAYS_KEPT };      // (what the finish's light pass takes: `rays` of createLook in src/look.js)
 
 const WHOLE = 2.75;      // (SUN RAYS as the towns' line has it: the rays at their own strength)
 export function createRays({ phone = false, tight = false, sunOffset } = {}) {

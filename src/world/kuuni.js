@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { Parts, BOX } from '../race/landmarks.js';
 import { streetKit, setHouseColours, paverTex } from './streetkit.js';
-import { drapeGeometry } from './drape.js';
+import { drapeSteps } from './drape.js';
 import { skinHouses } from './houseskin.js';
 import { createHologram } from './hologram.js';
 import { markGround, LOOK } from './groundlook.js';
@@ -222,7 +222,7 @@ function rotateUV(geo, ang) {
   for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); uv.setXY(i, u * c - v * sn, u * sn + v * c); }
   return geo;
 }
-function pave(world, group) {
+function* pave(world, group) {
   const rect = (F, a0, a1, b0, b1) => [[F(a0, b0), F(a1, b0), F(a1, b1), F(a0, b1)]];      // one shape: its outer ring
   // the west pavement's edge to the red strip steps in and out every 6 m
   const STEP = 6, edge = (k) => (k % 2 ? 16.1 : 15.3);
@@ -231,19 +231,20 @@ function pave(world, group) {
   const west = steps.map(([a, b, e]) => [[N(a, e), N(b, e), N(b, westW(b) + 0.3), N(a, westW(a) + 0.3)]]);
   const red = steps.map(([a, b, e]) => [[N(a, 10.4), N(b, 10.4), N(b, e), N(a, e)]]);
   const ang = Math.atan2(EU[1], EU[0]) + Math.PI / 4;
-  const layer = (shapes, map, lift, f, tile, rot = 0) => {
-    const g = rotateUV(drapeGeometry(world, shapes, lift, tile, 1.6), rot);
+  const layer = function* (shapes, map, lift, f, tile, rot = 0) {
+    if (jobs.late()) yield;                     // (its picture was just painted)
+    const g = rotateUV(yield* drapeSteps(world, shapes, lift, tile, 1.6), rot);
     if (!g) return;
     markGround(g, LOOK.SETTS, lift);          // block paving and granite: tyre marks broken by the joints
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }));
     m.receiveShadow = true;
     group.add(m);
   };
-  layer([rect(N, -1.5, 74.2, -0.3, 10.4)], paverTex([216, 214, 226], 3), 0.07, -4, 1.6);                    // the shop side
-  layer(west, paverTex([164, 162, 180], 9), 0.075, -4, 1.6);                                                    // along the west fronts
-  layer(red, herringboneTex(), 0.075, -4, 1.6, -ang);                                                           // the red strip
-  layer([rect(N, -15.5, -1.5, -2.2, 21.2)], paverTex([178, 174, 184], 11), 0.07, -4, 1.6);                        // the Poe crossing
-  layer([rect(N, -15.5, -13.6, -0.4, 21.2), rect(N, -15.5, -1.5, -2.4, -0.4), rect(N, -1.9, -0.4, -0.4, 21.0)], graniteTex(), 0.085, -6, 2);
+  yield* layer([rect(N, -1.5, 74.2, -0.3, 10.4)], paverTex([216, 214, 226], 3), 0.07, -4, 1.6);                    // the shop side
+  yield* layer(west, paverTex([164, 162, 180], 9), 0.075, -4, 1.6);                                                    // along the west fronts
+  yield* layer(red, herringboneTex(), 0.075, -4, 1.6, -ang);                                                           // the red strip
+  yield* layer([rect(N, -15.5, -1.5, -2.2, 21.2)], paverTex([178, 174, 184], 11), 0.07, -4, 1.6);                        // the Poe crossing
+  yield* layer([rect(N, -15.5, -13.6, -0.4, 21.2), rect(N, -15.5, -1.5, -2.4, -0.4), rect(N, -1.9, -0.4, -0.4, 21.0)], graniteTex(), 0.085, -6, 2);
   // the park stretch keeps the see-through red brick tint of the Kaubamaja end (keskustee.js), so nothing is laid there
 }
 
@@ -262,7 +263,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
     built = true;
     const faces = (W) => nearSeg(W.mid[0], W.mid[1], N(-20, 10), N(76, 10), 16) || Math.hypot(W.mid[0] - HOLOGRAM.x, W.mid[1] - HOLOGRAM.z) < 20;
     skinHouses(world, group, HOUSES, { label: 'kuuni fronts', faces, shadows, debug: !!window.__skinDebug });
-    pave(world, group);
+    yield* pave(world, group);
 
     const K = streetKit(world, group, { shadows });
     const { p } = K;
@@ -421,7 +422,7 @@ export function createKuuni(scene, world, { shadows = true } = {}) {
     const gm = yield* gp.meshSteps(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     if (gm) group.add(gm);
     yield* K.finishSteps();
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

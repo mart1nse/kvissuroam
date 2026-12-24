@@ -33,6 +33,7 @@
 // Desktops on the graphics levels with the full shadow only (`applyFx` in main.js); ?reflect=0 without.
 import * as THREE from 'three';
 import { TREE_PIC, TREE_SHADE_DECL, TREE_SHADE_OPEN, treeShadeUniforms } from './world/treeshade.js';
+import { createTurn } from './buildroom.js';
 
 const FACES = [0, 1, 2, 4, 5];          // three.js's order: +x, -x, +y, -y, +z, -z; not the one straight down
 const ALL = [0, 1, 2, 3, 4, 5];
@@ -510,6 +511,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   const begunAt = new THREE.Vector3();
   let stood = 0;
   let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
+  // (a look and the writing down each wait for a frame with room for them, 20 at the longest: on the lower rungs, which have a step every five to ten frames, the
+  // round takes no longer for it but where no frame has room)
+  const turns = [createTurn(20), createTurn(20)];
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   // (where the paint's picture and the fade's older one were taken, and the ground the car stands on: CAR_ROAD above;
   // read as the frame is drawn, so the change and the sky's return are seen in the next frame)
@@ -627,6 +631,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get stood() { return stood; },
     // frames a round was put off for a slow car or a view without the car (for the tests)
     get slowed() { return slowed; },
+    // a look's and the writing down's turn: what each takes (ms) and the frames that had no room for it (for the tests)
+    get turns() { return turns; },
     // the frame shows none of the car (main.js: the BUMPER view)
     set calm(v) { calm = !!v; },
     get fade() { return FADE; },
@@ -645,7 +651,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     // ground's height there, if known (the look is not taken from under it).
     // busy: this frame sent a picture or a model to the graphics card already (the look then waits for the next frame,
     // two at most: a frame's one long thing, as the work queue has it; nobody sees a mirror a frame late).
-    frame(scene, at, dt, view, round, floor = null, busy = false) {
+    // left: the ms this frame still has before the next picture is asked for (createTurn in src/buildroom.js: a look waits for a frame with room).
+    frame(scene, at, dt, view, round, floor = null, busy = false, left = Infinity) {
       did = -1;
       roadAt(at.y);
       if (!on) {
@@ -676,6 +683,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
         if (dx * dx + dz * dz < 0.09 && Math.abs(dy) < 0.5 && Math.abs(view - far) <= 1) { stood++; return; }
       }
       if (step === 0 && holds && !test && since < SLOW_EVERY && (calm || vel.x * vel.x + vel.z * vel.z < SLOW_V2)) { slowed++; return; }
+      const turn = turns[step < FACES.length ? 0 : 1];
+      if (turn.waits(left)) { if (rate < 1) acc = Math.min(2, acc + 1); return; }      // (still due in the next frame, the beat kept)
+      const t0 = performance.now();
       if (step < FACES.length) {
         if (step === 0) begin(at, view, floor);
         const f = FACES[step], copies = step === FACES.length - 1;
@@ -686,6 +696,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
         rounds++;
         took += (Math.min(0.5, since) - took) * 0.3;
       }
+      turn.took(performance.now() - t0);
       did = step;
       step = (step + 1) % ROUND;
     },

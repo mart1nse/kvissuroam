@@ -15,6 +15,33 @@
 // - A place that is hidden (far from the car) was walked like the rest: `skipHidden`.
 import * as THREE from 'three';
 
+// What stands outside a `still` group was put together from its place, turn and size every frame all the same, and all
+// that hangs on it with it: 470 things a frame in Tartu (24 Dec 2026, an office laptop's frame looked at piece by piece),
+// nearly all of them parts of hand-built places that never move. So a thing remembers what it was last put together from
+// (ten numbers, and what it hangs on), and while those are the same nothing is worked out for it or under it. Nothing to
+// say for it in new code: what does move is worked out as ever, in the frame it moves. (?samespot=0: each of them every frame.)
+if (!(typeof location !== 'undefined' && new URLSearchParams(location.search).get('samespot') === '0')) {
+  THREE.Object3D.prototype.updateMatrixWorld = function (force) {
+    if (this.matrixAutoUpdate) {
+      const p = this.position, q = this.quaternion, s = this.scale, k = this.stood;
+      if (k === undefined) { this.stood = new Float64Array(10); this.stoodOn = this.parent; keep(this.stood, p, q, s); this.updateMatrix(); }
+      else if (k[0] !== p.x || k[1] !== p.y || k[2] !== p.z || k[3] !== q._x || k[4] !== q._y || k[5] !== q._z || k[6] !== q._w
+        || k[7] !== s.x || k[8] !== s.y || k[9] !== s.z || this.stoodOn !== this.parent) { keep(k, p, q, s); this.stoodOn = this.parent; this.updateMatrix(); }
+    }
+    if (this.matrixWorldNeedsUpdate || force) {
+      if (this.matrixWorldAutoUpdate === true) {
+        if (this.parent === null) this.matrixWorld.copy(this.matrix);
+        else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+      }
+      this.matrixWorldNeedsUpdate = false;
+      force = true;
+    }
+    const kids = this.children;
+    for (let i = 0, n = kids.length; i < n; i++) kids[i].updateMatrixWorld(force);
+  };
+}
+function keep(k, p, q, s) { k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; }
+
 const plain = THREE.Object3D.prototype.updateMatrixWorld;
 
 function settle(o, force) {
@@ -197,6 +224,7 @@ function trimAsides() {
   asides.length = n; asidesNew = false;
 }
 const hs = new THREE.Sphere();
+const EMPTY_OUT = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('empties') === '1');       // (?empties=1: drawn, as before)
 const inHaze = (m) => (Array.isArray(m) ? m.length > 0 && m.every((q) => q && q.fog === true) : !!m && m.fog === true);
 // (how far a square of ground, [x0, z0, x1, z1], lies from the camera over the map)
 function offBox(q) {
@@ -225,7 +253,7 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   // Kloostrimetsa woods, 2 Dec 2026)
   const within = o.userData.within;
   if (hz.side) {
-    if (within > 0 || (hz.marks && o.userData.seen !== true)) return false;
+    if (within > 0 || (hz.marks && o.userData.seen !== true) || (o.count === 0 && o.isInstancedMesh === true && EMPTY_OUT)) return false;
     const sq = o.userData.sharpGround;
     if (sq !== undefined) return offBox(sq) <= hz.ground;
     const fq = o.userData.farGround;
@@ -235,6 +263,10 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
     return d - hs.radius <= hz.far && !(d > 30 && hs.radius < hz.sideSmall * d);
   }
   if (hz.main === null) hz.main = this;       // (the frame's own drawing asks first, its shadow pass after it)
+  // (a piece of copies that holds none just now: three.js set its material and its lists up all the same, for nothing;
+  // 25 to 55 of them a frame in the towns, the house parts and plants near the car. Drawn empty once, so that what it needs
+  // is on the card as before. Its shadow stays: a piece may hold its things in the shadow pass alone)
+  if (this === hz.main && o.count === 0 && o.isInstancedMesh === true && EMPTY_OUT) { if (o.userData.bare === true) return false; o.userData.bare = true; }
   // (wholly behind something in the frame's own drawing, by its box's last answers: src/occlude.js; its shadow stays)
   if (this === hz.main && (o.userData.occ || o.userData.occOf?.userData.occ)?.out) { hz.left++; return false; }
   const dx = hs.center.x - hz.x, dy = hs.center.y - hz.y, dz = hs.center.z - hz.z;
@@ -251,6 +283,10 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   if (hz.marks && this === hz.main && o.userData.seen !== true) o.userData.seen = true;
   return filled(o);
 };
+// a piece of copies that is never to be culled (its things stand all over the map) and holds none just now: from here on it is
+// asked after like the others, with bounds round the whole world, so it is left out while it is empty (drawOrder.note, src/draworder.js)
+const WORLD = new THREE.Sphere(new THREE.Vector3(), 1e7);
+export function askAfter(o) { if (EMPTY_OUT && o.userData.bare === undefined) { o.boundingSphere = WORLD; o.frustumCulled = true; o.userData.bare = true; } }
 const from = (camera) => {
   const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
   hz.x = e[12]; hz.y = e[13]; hz.z = e[14];

@@ -406,7 +406,7 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
     paved(box, (x, z) => { const q = rise(x, z); return q !== null && q.way(x, z); });
     world.kerbLines = (s) => s.walks?.lines || null;
   };
-  const raw = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
+  const raw = (x, z) => world.bareAt(x, z);
   const build = (k, sq) => {
     live.set(k, { mesh: null, x: sq[0], z: sq[1] });
     jobs.add(function* () {

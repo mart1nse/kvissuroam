@@ -94,11 +94,13 @@ function* lots(bays) {
 }
 
 // a garden wall along pts: units its bays ('garden0' ...), end one more piece where it stops (an arch wall's last pier)
-export function wallRow(group, pts, units, y, end = null) {
+// (in steps, inside a queued build: a unit's stones are read out of the file when a row first asks for them)
+export function* wallSteps(group, pts, units, y, end = null) {
   if (!file) return false;
   for (const { list, sphere } of lots(baysAlong(pts, units, y))) {
-    for (const u of units) { const own = list.filter((b) => b.unit === u); if (own.length) copies(group, own, u, 0xffffff, false, sphere, `wall ${u}`); }
+    for (const u of units) { const own = list.filter((b) => b.unit === u); if (own.length) copies(group, own, u, 0xffffff, false, sphere, `wall ${u}`); if (jobs.late()) yield; }
     copies(group, list, units[0], 0xffffff, true, sphere, `wall ${units[0]}, far`);
+    if (jobs.late()) yield;
   }
   if (end) single(group, end, pts[pts.length - 1], pts[pts.length - 1][0] - pts[pts.length - 2][0], pts[pts.length - 1][1] - pts[pts.length - 2][1], y);
   return true;
@@ -157,8 +159,8 @@ export function boardFence(group, segs, y) {
   for (let i = 0; i < segs.length;) {
     const run = [segs[i][0], segs[i][1]];
     for (i++; i < segs.length && Math.hypot(segs[i][0][0] - run.at(-1)[0], segs[i][0][1] - run.at(-1)[1]) < 0.05; i++) run.push(segs[i][1]);
-    wallRow(group, run, ['rustBoards'], y, 'rustCorner');
-    wallRow(group, run, ['grassFoot'], y);
+    jobs.run(wallSteps(group, run, ['rustBoards'], y, 'rustCorner'));
+    jobs.run(wallSteps(group, run, ['grassFoot'], y));
   }
   return true;
 }
@@ -191,8 +193,17 @@ function fenceBays(group, bays, unit, { hh, tw, mat, tint = 0xffffff, shadows = 
 // Pieces bent along a line, all in one mesh: items [{ unit, s (where its u = 0 comes), k (its length's stretch), turn (its other end
 // first), tint, H and top (a wall by its top: made H high, it reaches top(s) from the ground wherever that lies) }], y(x, z, s) the ground.
 const rise = (p, foot, top, H) => (p <= 0 ? foot + p : p < H ? foot + p * (top - foot) / H : top + p - H);
-export function bentRow(...a) { const it = bending(...a); let r; do r = it.next(); while (!r.done); return r.value; }
-function* bending(group, pts, items, y, { far = false, name = 'bent row' } = {}) {
+// (one item's corners from corner v of the piece's lists on: a plain loop, which the browser speeds up as it does not a generator's)
+function bend(g, it, w, y, v, pos, nor) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, k = it.k ?? 1, f = it.turn ? -1 : 1, n = P.length / 3;
+  for (let i = 0; i < n; i++) {
+    const u = P[i * 3] * k * f, s = it.s + u, [x, z, ux, uz] = w.at(s), o = (v + i) * 3, d = P[i * 3 + 2], a = N[i * 3] * f, c = N[i * 3 + 2];
+    pos[o] = x - uz * d; pos[o + 1] = it.top ? rise(P[i * 3 + 1], y(x, z, s), it.top(s), it.H) : y(x, z, s) + P[i * 3 + 1]; pos[o + 2] = z + ux * d;
+    nor[o] = ux * a - uz * c; nor[o + 1] = N[i * 3 + 1]; nor[o + 2] = uz * a + ux * c;
+  }
+  return n;
+}
+export function* bentSteps(group, pts, items, y, { far = false, name = 'bent row' } = {}) {
   if (!file) return null;
   const w = walk(pts), by = new Map();
   for (const it of items) for (const [g, m] of shapeOf(it.unit, it.tint ?? 0xffffff, far)) { if (!by.has(m)) by.set(m, []); by.get(m).push([g, it]); }
@@ -203,12 +214,8 @@ function* bending(group, pts, items, y, { far = false, name = 'bent row' } = {})
     let v = 0, t = 0;
     for (const [g, it] of list) {
       if (jobs.late()) yield;
-      const P = g.attributes.position.array, N = g.attributes.normal.array, k = it.k ?? 1, f = it.turn ? -1 : 1, n = P.length / 3;
-      for (let i = 0; i < n; i++) {
-        const u = P[i * 3] * k * f, s = it.s + u, [x, z, ux, uz] = w.at(s), o = (v + i) * 3, d = P[i * 3 + 2], a = N[i * 3] * f, c = N[i * 3 + 2];
-        pos[o] = x - uz * d; pos[o + 1] = it.top ? rise(P[i * 3 + 1], y(x, z, s), it.top(s), it.H) : y(x, z, s) + P[i * 3 + 1]; pos[o + 2] = z + ux * d;
-        nor[o] = ux * a - uz * c; nor[o + 1] = N[i * 3 + 1]; nor[o + 2] = uz * a + ux * c;
-      }
+      const n = bend(g, it, w, y, v, pos, nor);
+      if (jobs.late()) yield;
       col.set(g.attributes.color.array, v * 3);
       if (uv) uv.set(g.attributes.uv.array, v * 2);
       const I = g.index.array;
@@ -232,8 +239,8 @@ export function* bentWall(group, pts, items, ground, name) {
   const w = walk(pts), n = Math.max(1, Math.ceil(w.len / 0.25)), h = Float32Array.from({ length: n + 1 }, (_, i) => { const [x, z] = w.at(i * w.len / n); return ground(x, z); });
   const y = (x, z, s) => { const t = Math.max(0, Math.min(n - 1e-6, s / w.len * n)), i = Math.floor(t); return h[i] + (h[i + 1] - h[i]) * (t - i); };
   yield;
-  const fine = yield* bending(null, pts, items, y, { name });
-  const far = yield* bending(null, pts, items, y, { name: `${name}, far`, far: true });
+  const fine = yield* bentSteps(null, pts, items, y, { name });
+  const far = yield* bentSteps(null, pts, items, y, { name: `${name}, far`, far: true });
   far[0].geometry.computeBoundingSphere();
   for (const m of fine) { m.geometry.boundingSphere = far[0].geometry.boundingSphere.clone(); m.userData.within = near('wall'); m.castShadow = false; }
   for (const m of far) { m.userData.beyond = near('wall'); m.userData.casts = true; }

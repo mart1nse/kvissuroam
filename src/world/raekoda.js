@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { cardOnly } from './cardonly.js';
 import { Parts, BOX } from '../race/landmarks.js';
 import { addHouseColours } from './streetkit.js';
-import { drapeGeometry } from './drape.js';
+import { drapeSteps } from './drape.js';
 import { markGround, LOOK } from './groundlook.js';
 import { xmasTree } from './xmastree.js';
 import { jobs } from '../jobs.js';
@@ -480,7 +480,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     ];
     const mat = (map, f) => new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
     const addG = (g, m) => { if (!g) return; const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; group.add(mesh); };
-    const square = drapeGeometry(world, [[SQUARE]], 0.06, 2, 2), slabG = drapeGeometry(world, slabs, 0.075, 3, 2);
+    const square = yield* drapeSteps(world, [[SQUARE]], 0.06, 2, 2), slabG = yield* drapeSteps(world, slabs, 0.075, 3, 2);
     if (jobs.late()) yield;
     markGround(square, LOOK.SETTS, 0.06); markGround(slabG, LOOK.PAVED, 0.075);      // for the tyre marks
     addG(square, mat(settTex(), -3));
@@ -491,7 +491,7 @@ export function createRaekoda(scene, world, { shadows = true } = {}) {
     const gm = yield* glow.meshSteps(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     if (gm) group.add(gm);
     if (jobs.late()) yield;
-    world.addSolids(solids);
+    yield* world.addSolidsSteps(solids);
   }
 
   return {

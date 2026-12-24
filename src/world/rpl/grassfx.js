@@ -8,3 +8,9 @@ export const GRASS_FX = { value: 1 };
 // the wrapped bundles and blocks are drawn fine (wraps.js). LOW drew them all as HIGH does: with them 473 thousand triangles
 // a frame at KART's start line, HIGH 592.
 export const PIECE_FX = { value: 1 };
+// Fewer, bigger pieces on a computer's bottom rungs (24 Dec 2026, as Tartu's new look went live: 174 pieces a frame at
+// Majoraadi's start on the lowest level, 152 with the look before it, and there it is the pieces that a slow processor pays
+// for: no sun's shadow and no mirror to draw a stretch of a street again). A square's houses and lamps (housecells.js) and a
+// bridge or a street's fences (forge.js) are drawn whole, not by the parts in view, and the Blender street furniture
+// (streetforms.js) stands nearer the car. `applyFx` in src/main.js sets it; what does not ask every frame is told (`heard`).
+export const WHOLE_FX = { value: false, heard: new Set(), set(v) { if (v === this.value) return; this.value = v; for (const f of this.heard) f(); } };

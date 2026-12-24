@@ -20,7 +20,7 @@ const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, 'perf-budget.cjs'), 'utf8');
 const tracker = eval(`(${src.slice(src.indexOf('const tracker = ') + 16, src.indexOf('\n};', src.indexOf('const tracker = ')) + 2)})`);
 const { HOOKS } = require('./pirita-audit.cjs');
-const LINES = require('./freeze-routes.cjs');              // (a drive that is no lap: track=karlova "q=fin=1&city=tartu")
+const LINES = require('./freeze-routes.cjs');              // (a drive that is no lap: track=karlova "q=city=tartu")
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 
 // one track on a fresh page: { track, laps: [{ total, canvas, gl, heap, running }], most, glPeak, errors }

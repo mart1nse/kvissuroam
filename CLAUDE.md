@@ -731,6 +731,9 @@ enough to make that happen at DRIVE.
   so fewer of them is a thinner floor, not a bare patch), as many fewer of the wrapped bundles and blocks are drawn fine
   (`wraps.js`), and a phone's tall grass thins too. A piece of copies that spans a whole place gets its own `boundingSphere`
   and `userData.within`, never `frustumCulled = false`: the wrapped wall was drawn, shadow and all, with the car 3 km away in the town.
+  And a computer's bottom rungs draw fewer, bigger pieces (`WHOLE_FX`, the same file; 24 Dec 2026): no sun's shadow and no mirror there to draw a
+  stretch of a street again, so a square's houses and lamps and the forged bridges and fences go whole, not by their parts in view, and
+  the Blender street furniture stands within half its reach. Majoraadi's start on the lowest level: 174 pieces to 155.
 - What each long freeze was, in the game's own words (Martin, 23 Dec 2026, of ten ideas: "2"; `frw` in `src/stats.js`, the card "What each
   long freeze was" on /stats): a freeze of 1 s and more says what the page was in (building and the job's name, drawing new shaders,
   the page outside the game, the graphics card) and what had happened in the 3 s before it. What may cause one and is not told yet
@@ -1914,14 +1917,15 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
 - A thing of many MB that the queue lets in while driving says `userData.ahead = true` so the warmer sends its buffers
   first (`aheadOf` in `src/warm.js`): the town's house squares put 11 MB into drawings on a 1.4 km drive without it, 0.7 in all with it.
 
-## The Toomemägi remaster, behind `?fin=1` (22 Dec 2026)
+## The Toomemägi and Tartu remaster, live since 24 Dec 2026 (22 Dec 2026)
 Martin: "check 2291 and create new thread for non-live toomemägi improevments". PR 2291 is ChatGPT's plan (`agents/from-chatgpt.md`,
 "Toomemägi visual remaster behind fin=1 with identical physics"): the lap's surroundings made better a piece at a time where
-only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PREVIEW` in `src/city.js` is the one switch
-(`?city=tartu&fin=1`; `&toome=0` takes the remaster off again for a comparison); every new piece of it asks that.
+only a Tartu page with `?fin=1` showed it, until he said (24 Dec 2026) "lets move this whoel tartu new revamp to live! include Rõngu then aswell".
+`TOOME_PREVIEW` in `src/city.js` is the one switch (`&toome=0` the city as it was with the engine's ideas kept, `&blender=0` all as it was); every new
+piece of it asks that. What is merged here everybody drives in now.
 - Nothing physical changes, or the lap's records mean another road: no wall, kerb, prop, tree, ledge, solid, deck or gate added
-  or moved, nothing of the look asked by the world. `node tools/toome-parity.mjs` (dev server) holds that: the plain page
-  against the flagged one, the world 16 m to each side of every 2 m of the lap, and three drives of 2.5 s through the game's own
+  or moved, nothing of the look asked by the world. `node tools/toome-parity.mjs` (dev server) holds that: the page of before
+  (`?blender=0`) against everybody's, the world 16 m to each side of every 2 m of the lap, and three drives of 2.5 s through the game's own
   physics from every 80 m, Orident's glass, the props, shelters and fences with them. Run it before every merge of the
   remaster, the whole lap (three parts side by side, some 5 minutes). `prove=1` adds a 4 cm post to the second page and must
   find it. A place that builds only when several squares of the map are loaded together (Kroonuaia) comes at another moment
@@ -2051,23 +2055,24 @@ only a Tartu page with `?fin=1` shows it, until he says it goes live. `TOOME_PRE
   matters near the car comes with the map squares the same way: all of Tartu's kerbs at once were 7 MB on a phone that has 8 to spare.
   And the air photo's blue and black shadow blots between the houses read as lawn or hard ground here too (`PHOTO_CALM` in
   terrain.js, not in the lap's box).
-- The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag` the other two), `freeze-profile
-  route=karlova | oldtown | tammelinn | annelinn` with `q="fin=1&city=tartu"`, plain and `touch`.
+- The checks of a change here: `walks-test`, `toome-parity.mjs` (the lap; `lap=raadi`, `lap=drag`, `lap=erm` the other three), `freeze-profile
+  route=karlova | oldtown | tammelinn | annelinn` with `q=city=tartu`, plain and `touch`.
 
 ## The new looks go live city by city (23 Dec 2026)
 Martin: "lets staert rolling out the belnderized cities one by one, which have been under fin = 1 so far. As Pärnu and Rapla are done, lets
 switch those new looks live to all!" `LAUNCHED` in `src/city.js` is the list; `NEW_LOOK` there is on for every page of a city in it and, in the
-others, for a page whose address says `?fin=1`. The next city is its name in that list and its own switch (`TOOME_PREVIEW`, `TLN_PREVIEW`)
-asking `NEW_LOOK`.
+others, for a page whose address says `?fin=1`. Tartu with Rõngu came a day later. The next city is its name in that list and its own switch
+(`TLN_PREVIEW`) asking `NEW_LOOK`.
 - `?blender=0` shows a launched city as it was, the engine's ideas from Strada (below) off with it; its name out of the list does that for everyone.
-- A computer that cannot carry the richer look (`PLAIN_WHY`) keeps the page of before there, which is the lighter one. A phone has all but the picture built up
+- A computer that cannot carry the richer look (`PLAIN_WHY`) keeps the page of before there, which is the lighter one; but a town at the end of
+  the city's road it has too (`OPENED`), with the plain page's houses: the others in its room drive there. A phone has all but the picture built up
   over several frames (`BUILT_UP`; with it the corner shade and the light between trees), which nobody has driven on a real phone: `?taa=1` there.
-- What is still hidden asks `FIN_FLAG` itself: Hämeenlinna and its country picker, Rõngu, Tapa, the BMW of the Finnish garage.
+- What is still hidden asks `FIN_FLAG` itself: Hämeenlinna and its country picker, the BMW of the Finnish garage; and Tallinn is not in the list yet, Tapa with it.
 - Copies near the car that are laid again as it goes (`streetforms.js`, `partkit.js`) are laid when something comes into reach, not each 8 m: a filling
   works out how far the car may go before that (`gap`, `free`). A lap in a field had 684 such jobs for a few farms and lamps; a new kind of near copies
   does the same.
-- A tool that says "the plain page" of Pärnu or Rapla means `?blender=0` (`toome-parity.mjs`, `walks-test.mjs` know it), and "behind
-  `?fin=1`" in the code of those two is `NEW_LOOK` now.
+- A tool that says "the plain page" of Tartu, Pärnu or Rapla means `?blender=0` (`toome-parity.mjs`, `walks-test.mjs` know it), and "behind
+  `?fin=1`" in the code of those three is `NEW_LOOK` now.
 
 ## The Pärnu remaster in Blender, live since 23 Dec 2026 (22 Dec 2026)
 Martin: "start pärnu blender realism revamp aswell. put behind fin=1 ... in pärnu tackle all the track side boxesd and whatever
@@ -2205,10 +2210,10 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`&rplrev=0` the town as it 
   new solids are the paddock's, 16 m and more from either lap (`trackplan.json`, which `toome-parity.mjs` reads to tell the new from the changed). A fine form
   near the camera, the plain piece past it and in the paint's mirror (`setPit`'s `NEAR`). A new thing there is a unit in `tracks.py`.
 
-## Rõngu at the end of Valga maantee: a town set down beside a city, behind `?fin=1` (23 Dec 2026)
+## Rõngu at the end of Valga maantee: a town set down beside a city, live since 24 Dec 2026 (23 Dec 2026)
 Martin: "currently the tartu map drives out ... via valga maantee towards rõngu. then the map ends. would it be possible to create a
 "portal" ... it can essentially just be dropped in the tartu map right next to tartu? ... build rõngu, with the realism from all land
-board pics etc ... slider setting etc same as tartu and no new POIs needed". `?city=tartu&fin=1`; `&rongu=0` leaves the town out, `&portal=0` the portal.
+board pics etc ... slider setting etc same as tartu and no new POIs needed". `&rongu=0` leaves the town out, `&portal=0` the portal.
 - Nobody is moved by the portal: the town's ground lies right behind it, shifted by whole metres and not turned, joined where both
   pieces of highway have the same bearing. So other players, physics, the map and the room are Tartu's own. `ATTACHED` in `src/city.js`
   is the one switch; a page without it asks for none of the town's files (`node tools/attach/files-test.mjs`).
@@ -2263,7 +2268,7 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the
-new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, `?fin=1` elsewhere. Each has a
+new all together once we feel it is ripe enough". They go with `NEW_LOOK` (`src/city.js`): Pärnu and Rapla since 23 Dec 2026, Tartu since 24 Dec, `?fin=1` elsewhere. Each has a
 switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
 - The picture built up over several frames (`src/temporal.js`, `BUILT_UP` in `src/city.js`; `&taa=0`): each frame is drawn a
   fraction of a pixel to the side and laid into a picture kept from the frames before, moved to where each point stands now by the

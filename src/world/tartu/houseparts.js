@@ -16,6 +16,7 @@ import { TARTU } from '../../city.js';
 import TRACK from '../../race/track.json';
 import STAGE from '../../race/raadi.json';
 import DRAG from '../../race/dragpath.json';
+import ERMLAND from '../../race/ermland.json';
 
 // by unit, in the file's order: how far it is seen (m), room for copies, the same on a phone (0: none there), whether it casts
 const UNITS = [
@@ -35,7 +36,7 @@ const CLOTH = [0xb06a72, 0x6c7fa0, 0x7f9a82, 0xb58b5a, 0x8a6f96];
 const BOARD = [0x6f4b57, 0x44546f, 0x4f6a58, 0x8a5c3e, 0x5b4a72, 0x3d3f47];
 const frac = (v) => v - Math.floor(v);
 const fract7 = (v, a, b) => frac(v * a + b);
-const LAP = TARTU ? [TRACK, STAGE, DRAG].flatMap((t) => t.pts.filter((_, i) => i % 5 === 0)) : [];     // (Toomemägi, Majoraadi, the drag strip, a point some 10 m; Pärnu's circuit has no such house near it)
+const LAP = TARTU ? [TRACK, STAGE, DRAG, ERMLAND].flatMap((t) => t.pts.filter((_, i) => i % 5 === 0)) : [];     // (Toomemägi, Majoraadi, the drag strip, the ERM jump's landing ground, a point some 10 m; Pärnu's circuit has no such house near it)
 const byLap = (x, z) => { for (let i = 0; i < LAP.length; i++) { const p = LAP[i], a = p[0] - x, b = p[1] - z; if (a * a + b * b < 2500) return true; } return false; };
 const SC = 80, MID = 320;                        // (a corner's figures: 1.25 cm from the square's middle, as in houses.js)
 

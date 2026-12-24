@@ -332,7 +332,8 @@ function kerbLines(L) {
   return { x: L.x, z: L.z, mx: L.mx, mz: L.mz, m: KM, from, boxes: new Float32Array(boxes), laid: L.v !== null };
 }
 
-export function createWalks(scene, world, { phone = false, shadows = true } = {}) {
+// (keep(x, z, r): a piece whose middle is there stays though the car has left it, r m the reach it is seen from: a lap going on)
+export function createWalks(scene, world, { phone = false, shadows = true, keep = null } = {}) {
   let L = null, mat = null, squares = null, lastX = 1e9, lastZ = 1e9, again = 0;
   const near = phone ? NEAR_PHONE : NEAR, live = new Map(), group = still(new THREE.Group());
   group.name = 'walks';
@@ -443,7 +444,7 @@ export function createWalks(scene, world, { phone = false, shadows = true } = {}
         build(k, [(i + 0.5) * CELL, (j + 0.5) * CELL]);
       }
       for (const [k, e] of live) {
-        if (Math.max(Math.abs(e.x - car.x), Math.abs(e.z - car.z)) < near + CELL * 1.5) continue;
+        if (Math.max(Math.abs(e.x - car.x), Math.abs(e.z - car.z)) < near + CELL * 1.5 || keep?.(e.x, e.z, near + CELL)) continue;
         live.delete(k);
         if (e.mesh) { group.remove(e.mesh); e.mesh.geometry.dispose(); }
       }

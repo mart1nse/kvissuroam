@@ -2,6 +2,7 @@
 fought over. Here are the bays as they fill today, the old Americans among them; a coffee cart and folding chairs on the setts in the middle, a kiosk of ice cream with
 a cone on its roof that the whole shore sees, a wooden boat for sale on its trestles; and the map's missing café beside the sea wall: the low house with its brown
 roof, the white sail over its terrace and the glass pavilion with eight sides. A word to the drivers on a wheeled sign: slowly does it.
+The café closed at the end of August 2026 to be built anew by spring 2027: it stands here as it did.
     <Blender python> tools/hel/blender/cars_kaivopuisto.py"""
 import math
 

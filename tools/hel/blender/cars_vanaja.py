@@ -1,4 +1,4 @@
-"""Vanaja, where Hämeenlinna built lorries and buses from 1948 to 1971. The long assembly hall by the edge of town (the map has none of it: its wall, windows,
+"""Vanaja, where Hämeenlinna built lorries and buses: the first left on 1 August 1945, the last at the end of 1971. The long assembly hall by the edge of town (the map has none of it: its wall, windows,
 doors and roof are made here, on the air photo's own lines), the factory's name in tall letters on its roof, the gate with its bar up, and two bonneted lorries
 of the fifties come home for an evening: a green one on the stone where the works keep a vehicle on show, a red one at the door it was built behind, a bare
 chassis waiting for its cab. The old hands' own cars stand in the lot. The lorries are no real make's.

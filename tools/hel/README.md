@@ -113,6 +113,9 @@ public sources; what a source does not say is made up and the recipe's head says
 | `cars_tori`, `cars_linna`, `cars_kantola` | Hämeenlinna: the truck weekend on the square, the drift cars' parade before the castle, the event park by the lake |
 | `cars_tiirio`, `cars_areena`, `cars_vanaja` | the service station by the motorway, the old-car show, the works where lorries were built |
 
+- The places were checked against what is written of them (organisers' pages, Mobilisti's history of the cruising, news; 24 Dec 2026). Still going on: the Market Square, Heureka, Malmi's pre-party, Haltiala,
+  the ring road station, Tattarisuo with its swap meet, the show in Messukeskus; Tiiriö, the square, the castle's evening and Pulleri in Hämeenlinna. History: Kantola (2018 and 2019), Ruoholahti and Lepakko (1982), Kaivopuisto, Nordis, Kyläsaari, the
+  burger hut, Keimola (1966 to 1978), the lorry works (1945 to 1971). Weakest: the riders at Mutteri rest on forum posts, the burger hut on one article, and which street Kyläsaari's straight was is a guess.
 - A recipe is a few dozen lines on `carlife.py` (its head says how): grill kiosks, neon, strings of bulbs, tyre marks, halls with lifts, stages, pumps, mopeds. `carbikes.py` has light
   motorcycles, `lorry.py` the show lorries. `<Blender python> tools/hel/blender/cars_<place>.py` (some 10 s) writes the bake, the place's line in `remaster.json`, what a car
   meets in `plan.json`, and its parked cars in `meets.json` (`L.car`, `L.row`: a car that is met and pushed as any parked car is). Hämeenlinna's go to `src/world/hml/` and are laid by

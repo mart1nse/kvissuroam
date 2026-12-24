@@ -1997,7 +1997,7 @@ const LAP_HOLD = params.get('laphold');
 // (Rapla's kart track the same: it lies inside a box of 0.2 by 0.3 km, CLAUDE.md "a new track as compact gets the same")
 // (and Toomemägi on a computer, inside a box of 0.9 by 0.8 km)
 const TOOME_HOLD = TARTU && !isTouch && !xlow;
-const groundKept = (PARNU || RAPLA || HML || TOOME_HOLD) && params.get('lapground') !== '0';
+const groundKept = (PARNU || RAPLA || HML || HEL || TOOME_HOLD) && params.get('lapground') !== '0';
 // Rapla's kart track on a computer: the lap's sharp ground is fetched as soon as the car is at the track, lap or no lap
 // (Martin, 14 Dec 2026: "go full into the perf optimization, memory and hitches"). The track and the gravel loop lie
 // inside 0.3 km, but a computer's sharp ground reaches 560 m from the camera, so tiles at the rim of that came into

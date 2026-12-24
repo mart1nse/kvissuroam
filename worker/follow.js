@@ -31,6 +31,7 @@ import { lapGates, throughGate } from '../src/race/lapgates.js';
 import { audruCuts } from '../src/race/audrucuts.js';
 import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
 import { ahvLimits } from '../src/race/ahvlimits.js';
+import { thunderLimits } from '../src/race/thunderlimits.js';
 import { finishLine, overLine } from './lapline.js';
 import { GRID_LINE, gridOf } from '../src/race/grid.js';
 
@@ -243,11 +244,17 @@ function ahvCourse() {
   c.cutPen = (f, spec) => (f && f.xs.length > 1 && spec ? lim.penIn(f.xs, f.zs, f.ws, dimsOf(spec), CUT_EASE) : 0);
   return c;
 }
+// Helsinki's Thunder street circuit the same (src/race/thunderlimits.js)
+function thunderCourse() {
+  const c = makeCourse(THUNDER_LAP, THUNDER_PACE), lim = thunderLimits(THUNDER_LAP);
+  c.cutPen = (f, spec) => (f && f.xs.length > 1 && spec ? lim.penIn(f.xs, f.zs, f.ws, dimsOf(spec), CUT_EASE) : 0);
+  return c;
+}
 export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= audruCourse()) : city === 'rapla' ? (rapla ||= raplaCourse())
   // (Hämeenlinna's room: the Ahvenisto circuit, behind ?fin=1 since 20 Dec 2026)
   : city === 'hameenlinna' ? (ahvenisto ||= ahvCourse())
   // (Helsinki's room: the Thunder street circuit, behind the same key since 24 Dec 2026)
-  : city === 'helsinki' ? (thunder ||= makeCourse(THUNDER_LAP, THUNDER_PACE)) : TOOME);
+  : city === 'helsinki' ? (thunder ||= thunderCourse()) : TOOME);
 
 // A page's stamp is taken a few ms after the moment its position is of (27 Nov 2026: the car check refused 142 of 958
 // race finishes in three days, 15 in 100, whole races at once, where the record drives of the same cars read nothing).

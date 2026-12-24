@@ -3,9 +3,10 @@
 // (src/world/data.js), trees out and in, and a square's hedges, fences and single plants (greenfile.js hands each square over as it comes).
 // The houses, the gate, the fence boards and the foundation themselves are Blender's (tools/rongu/blender/places.py).
 import { surfaceStrip, surfaceArea, SURFACE } from '../data.js';
-import { handGreen } from '../tln/greenfile.js';
+import { handGreen, CELLS } from '../tln/greenfile.js';
+import { within } from '../prn/plates.js';
 
-const PICKET = 0, BOARDS = 1, HEDGE = 9, S = 640, FROM = -800;                                                            // (kinds of tools/prn/yards.py)
+const PICKET = 0, BOARDS = 1, HEDGE = 9, MOWN = 5, S = 640, FROM = -800;                                                            // (kinds of tools/prn/yards.py)
 const PHLOX = 5, DAHLIA = 7, HOSTA = 8, ASTER = 9, BORDER = 10, ROSE = 12, HYDRANGEA = 13, SHRUB = 14, FINE = 15, CONIFER = 18;     // (cells of src/world/prn/greens.js)
 
 // the drive of Vahe tn 8, from the gate past the shed to the yard before the doors, and the yard
@@ -13,8 +14,8 @@ const DRIVE = [[-8116.6, 13763.9], [-8123.5, 13757.5], [-8130.5, 13750.3], [-813
 const YARD = [[-8150.5, 13727.5], [-8155, 13724.3], [-8161, 13720.5], [-8163.6, 13722.2], [-8160, 13731], [-8157.4, 13733.2], [-8152.3, 13728.2]];
 
 // lines of the laser flight that are something else, by where they begin: the foundation at the corner (Blender's), the boards by the shed
-// (Blender's), posts in a lawn; a mesh that is a picket fence in life
-const WRONG = [[-8132, 13712.2], [-8127.1, 13706.8], [-8130.6, 13711.5], [-8147.7, 13728.4], [-8163.6, 13713.3], [-8194.2, 13747.8], [-8029.4, 13771.4], [-8002.6, 13755.9], [-8003.8, 13754.7], [-7994.1, 13744.3]];
+// (Blender's), posts in a lawn; a mesh that is a picket fence in life; in the centre the direction boards, the museum's ramp, a bus shelter
+const WRONG = [[-8397.2, 14193.5], [-8464.9, 14252.1], [-8358.5, 14154.5], [-8132, 13712.2], [-8127.1, 13706.8], [-8130.6, 13711.5], [-8147.7, 13728.4], [-8163.6, 13713.3], [-8194.2, 13747.8], [-8029.4, 13771.4], [-8002.6, 13755.9], [-8003.8, 13754.7], [-7994.1, 13744.3]];
 // and those it lacks: kind, colour or half the width in cm, points x, z, height; a hedge may say what it is of
 const LINES = [
   { kind: HEDGE, x: 40, cell: FINE, p: [-8114.6, 13762.3, 1.6, -8121.9, 13755.9, 1.7, -8128.9, 13748.8, 1.7, -8133.3, 13742.9, 1.6, -8134.9, 13741, 1.45] },                      // (beside the drive, to the field)
@@ -55,6 +56,20 @@ LINES.push({ kind: HEDGE, x: 44, cell: SHRUB, sure: true, p: [...guest(-1.6, 1.2
   const [x, z] = guest(a, 1.1 + (i % 3) * 0.3); PLANTS.push(k === 'w' ? [ROSE, x, z, 1.25, h, 0, 0x9c3a3f] : [k === 'g' ? SHRUB : CONIFER, x, z, k === 'C' ? 1.5 : 1.35, h, 0, 0]);
 });
 
+// the clipped hedges between the pavement and the highway before Valga mnt 1, on both sides of the crossing
+LINES.push({ kind: HEDGE, x: 48, cell: FINE, sure: true, p: [-8417.9, 14279.9, 1.15, -8412.6, 14279.8, 1.2, -8411.4, 14281.2, 1.2, -8411.3, 14287, 1.15, -8411.3, 14294.2, 1.2] });
+LINES.push({ kind: HEDGE, x: 44, cell: FINE, sure: true, p: [-8411.1, 14296.9, 1.1, -8411, 14305, 1.15, -8410.8, 14313.6, 1.1] });
+
+// the park round the monument: mown grass, and beside its path a row of white roses and one of rust-red barberries on each side (inner and outer edge)
+const LAWN = [[-8472, 14226], [-8456, 14213.5], [-8436, 14213], [-8412, 14216], [-8402, 14218], [-8400, 14227], [-8403, 14240], [-8407, 14262], [-8408, 14277], [-8425, 14278], [-8442, 14264], [-8464, 14243]];
+for (const [ax, az, bx, bz, ox, oz] of [[-8424.6, 14237.1, -8413.9, 14220.2, -1, -0.6], [-8419.8, 14237.1, -8409.3, 14221.7, 1, 0.65]]) {
+  const n = Math.round(Math.hypot(bx - ax, bz - az) / 0.62);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, j = (i * 0.618) % 1, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+    PLANTS.push([ROSE, x + ox * 0.35, z + oz * 0.35, 1.05, 0.72 + 0.16 * j, 0, white], [SHRUB, x + ox * 1.2, z + oz * 1.2, 1.1, 0.8 + 0.2 * (1 - j), 0, 0]);
+  }
+}
+
 // trees that are a power line's wires in the laser flight, and a broadleaf that is a spruce in life
 const WIRES = [
   [-8319, 13485], [-8315.5, 13490], [-8312, 13494], [-8309.4, 13497], [-8307.5, 13499.5], [-8303, 13505], [-8299, 13509.6], [-8294.4, 13515], [-8292, 13517.6], [-8290, 13520.6], [-8273.7, 13540.8],
@@ -74,6 +89,7 @@ export function ronguGardens(world) {
     const mine = (x, z) => x >= s.x0 && x < s.x0 + S && z >= s.z0 && z < s.z0 + S, at = (l, list) => list.some(([x, z]) => Math.abs(l.p[0] - x) < 0.3 && Math.abs(l.p[1] - z) < 0.3);
     if (s.x0 !== FROM - 12 * S || s.z0 < FROM + 22 * S || s.z0 > FROM + 23 * S) return;
     G.lines = G.lines.filter((l) => !at(l, WRONG));
+    if (G.v && s.z0 === FROM + 23 * S) for (let j = 72; j < 90; j++) for (let i = 0; i < 24; i++) if (within(LAWN, s.x0 + i * 4 + 2, s.z0 + j * 4 + 2)) G.v[j * CELLS + i] = MOWN;
     for (const l of G.lines) if (at(l, SPRUCE)) l.cell = CONIFER;
     for (const l of LINES) if (mine(l.p[0], l.p[1])) G.lines.push({ ...l, p: Float32Array.from(l.p) });
     G.plants = PLANTS.filter((p) => mine(p[1], p[2]));

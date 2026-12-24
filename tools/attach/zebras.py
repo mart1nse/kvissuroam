@@ -28,6 +28,14 @@ WAYS = {'Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ü
 MARK = 0.501                                                   # (a bar's width, and a bay line's: how this tool knows its own strokes again)
 LINE = 0.121
 
+def inside(ring, x, z):
+    o = False
+    for (ax, az), (bx, bz) in zip(ring, ring[1:] + ring[:1]):
+        if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
+            o = not o
+    return o
+
+
 squares = {}
 for sx, sz in T['new']:
     f = f'{CITY}/sv/{sx}_{sz}.json'
@@ -76,6 +84,12 @@ def put(x0, z0, x1, z1, w):
 zebras = bars = 0
 f = f'{HERE}/../{town}/crossings.txt'
 known += [list(map(float, r.split('#')[0].split()[:2])) for r in (open(f) if os.path.exists(f) else []) if r.split('#')[0].strip()]
+clear = []
+f = f'{HERE}/../{town}/street.json'                            # (street.py's list by hand: what the register has and the road has not, and the other way round)
+if os.path.exists(f):
+    f = json.load(open(f))
+    known = [p for p in known if all(math.hypot(p[0] - x, p[1] - z) > 4 for x, z in f['not'])] + f['zebras']
+    clear = f.get('clear', [])
 for x, z in known:
     best = None
     for r in wide.get((int((x - G) // S), int((z - G) // S)), []):
@@ -96,6 +110,8 @@ for x, z in known:
     for i in range(n):
         o = (i - (n - 1) / 2) * 1.0
         cx, cz = px - tz * o, pz + tx * o
+        if any(inside(r, cx, cz) for r in clear):
+            continue                                          # (an island's own paving)
         bars += put(cx - tx * 1.5, cz - tz * 1.5, cx + tx * 1.5, cz + tz * 1.5, MARK)
 bays = 0
 f = f'{HERE}/../{town}/bays.txt'

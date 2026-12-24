@@ -10,7 +10,7 @@ Helsinki's register of public areas has every carriageway, pavement, cycle way, 
 pavement and the street as a polygon with its material (street.py). Vantaa's edges are vantaa.py's; its small islands are the holes
 in the carriageway. No register has the kerbs themselves, so: a kerb stands where a carriageway meets a pavement, an island or
 what lies between it and a pavement; not along an open verge, and let down where a path crosses (OpenStreetMap's crossings,
-Vantaa's own `suojatie`), where a drive or a side road goes over it, and along the drives' own polygons (Tonttiliittymä).
+Vantaa's own `suojatie`) or a tram's track, where a drive or a side road goes over it, and along the drives' own polygons (Tonttiliittymä).
 Nothing of it within 3 m of the Thunder circuit or in the kart track's ground (their own threads').
 """
 import importlib.util
@@ -92,6 +92,8 @@ def city():
     for q, t in O['w']:
         if (t.get('footway') == 'crossing' or t.get('cycleway') == 'crossing' or t.get('path') == 'crossing') and len(q) > 1:
             low.append(shapely.LineString(q).buffer(1.8, cap_style='square'))
+        elif t.get('railway') in ('tram', 'light_rail') and not t.get('tunnel') and len(q) > 1:      # (none stands in a tram's track)
+            low.append(shapely.LineString(np.asarray(q, float)[:, :2]).buffer(1.25, cap_style='flat'))
     roads = []
     for r in json.load(open(os.path.join(C.OUT, 'vectors.json')))['roads']:
         if r['type'] in ('Rada', 'Kergliiklustee') or len(r['pts']) < 2:

@@ -33,6 +33,7 @@ from shapely.ops import linemerge, unary_union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
+import crown  # noqa: E402
 import furniture  # noqa: E402
 import ground  # noqa: E402
 import osm  # noqa: E402
@@ -126,6 +127,9 @@ class Net:
         net = pickle.load(open(os.path.join(C.SRC, 'work', 'net.pkl'), 'rb'))
         self.decks = net['decks']
         self.deck = shapely.STRtree([LineString(np.asarray(d['pts'])[:, :2]).buffer(float(np.max(d['hw'])), cap_style='flat') for d in self.decks])
+        own = [(LineString(np.asarray(d['pts'])[:, :2]), float(np.max(d['hw']))) for d in self.decks if d['name'] in crown.NAMES or any(Point(d['pts'][len(d['pts']) // 2, :2]).distance(Point(q[0])) < 15 for q in crown.WIDE)]
+        self.crown = unary_union([g.buffer(w) for g, w in own])
+        self.tops = unary_union([g.buffer(w, cap_style='flat') for g, w in own])
         self.near = cKDTree(np.concatenate([np.asarray(d['pts'])[:, :2] for d in self.decks]))
         self.neary = np.concatenate([np.asarray(d['pts'])[:, 2] for d in self.decks])
         self.G = ground.Ground(np.load(f'{ground.WORK}/ground.npy', mmap_mode='r'))
@@ -139,6 +143,7 @@ def spans(N, c, g):
     B = N.bridges.get(c)
     if not B:
         return []
+    top = c == ASPHALT                                      # (a tram's goes on a street's bridge, whose deck reaches past what OpenStreetMap calls the bridge)
     if not hasattr(N, 'btree'):
         N.btree = {}
     T = N.btree.setdefault(c, shapely.STRtree(B))
@@ -147,17 +152,30 @@ def spans(N, c, g):
     i, _ = T.query(p, predicate='dwithin', distance=0.25)
     on = np.zeros(len(s), int)
     on[i] = 1
+    if top:
+        new = shapely.contains(N.tops, p) if g.intersects(N.tops) else np.zeros(len(s), bool)
+        q, d = N.deck.query(p[on > 0], predicate='within')
+        for j in np.flatnonzero(np.bincount(d, minlength=1) >= 4):      # (the decks it is carried by, from end to end)
+            new |= shapely.contains(N.deck.geometries[j], p)
+        on[new] = 1
     if not on.any():
         return []
     i, _ = N.deck.query(p, predicate='within')
     over = np.zeros(len(s), int)
     over[i] = 1
+    if top:                                                # (each stretch over them whole and by itself, and what OpenStreetMap has past a deck's end lies on the street)
+        on = np.where(new, 2, on)
+        R = runs(on)
+        for e, (a, b, v) in enumerate(R):
+            if v == 1 and b - a <= 12 and any(0 <= f < len(R) and R[f][2] == 2 for f in (e - 1, e + 1)):
+                on[a:b] = 0
     out = []
     for a, b, v in runs(on):
         if not v:
             continue
-        lo, hi = max(s[a] - 1, 0), min(s[b - 1] + 1, g.length)
-        out.append((lo, hi, over[a:b].mean() > 0.55))
+        e = 2 if v == 2 else 1                             # (a street's bridge: a metre on over its ends, or the rails lie under its edge; there they take whichever is higher)
+        lo, hi = max(s[a] - e, 0), min(s[b - 1] + e, g.length)
+        out.append((lo, hi, v == 2 or over[a:b].mean() > 0.55))
     return out
 
 
@@ -265,6 +283,14 @@ def trams(N, kept, out):
                     r.append(((q.x - x) * n[0] + (q.y - z) * n[1], j, s))
         return sorted(r)
 
+    def edge(x, z, n, o):
+        """On a street's bridge: where its edge is, going along n from the track at o."""
+        q = np.arange(o, o + 24, 0.5)
+        p = shapely.points(x + n[0] * q, z + n[1] * q)
+        d = N.deck.query(p[2], predicate='within')
+        r = max((q[max(np.argmin(np.append(shapely.contains(N.deck.geometries[j], p), False)) - 1, 0)] for j in d), default=None)
+        return None if r is None or r > o + 23 or r < o + 1.6 else r - 0.35
+
     def side(x, z, n, o, y, wall_only=False):
         """What a wire from the track at o is tied to, going along n (o its metres): ('wall'|'pole', metres, height over the sea) or nothing."""
         at = lambda q: (x + n[0] * q, z + n[1] * q)
@@ -320,11 +346,14 @@ def trams(N, kept, out):
             else:
                 gap = max(((A[e + 1][0] - A[e][0], (A[e + 1][0] + A[e][0]) / 2) for e in range(len(A) - 1)), default=(0, 0))
                 loose = k in (GRASS, BALLAST, CONCRETE)
-                if len(A) == 2 and gap[0] > 3.9 and free(*at(gap[1])):
+                if len(A) == 2 and (up and gap[0] > 3.6 or gap[0] > 3.9 and free(*at(gap[1]))):      # (on a street's bridge: between its tracks, as on the Crown Bridges)
                     hold = [('arm', gap[1], 1, gap[0] / 2), ('arm', gap[1], -1, gap[0] / 2)]
                 else:
                     r = side(p.x, p.y, n, hi, y)
                     l = side(p.x, p.y, -n, -lo, y)
+                    if up:                                    # (on a street's bridge: poles in its own edges, none in the water beside it)
+                        q, w = edge(p.x, p.y, n, hi), edge(p.x, p.y, -n, -lo)
+                        r, l = ('pole', q, y + 7.3) if q else r, ('pole', w, y + 7.3) if w else l
                     d = lambda q, e: q[1] - e
                     if loose or not (l and r):
                         c = [(d(q, e), w, q[1] * -w) for q, e, w in ((r, hi, -1), (l, -lo, 1)) if q and q[0] == 'pole' and d(q, e) < 5.0]
@@ -333,6 +362,10 @@ def trams(N, kept, out):
                             hold = [('arm', o, w, f + hi - lo)]
                     if not hold and l and r:
                         hold = [('span', -l[1], l, r[1], r)]
+            if len(hold) == 2:                                # (one pole between two tracks holds both: not another a few metres on, from the next piece of the line)
+                X, Z = at(hold[0][1])
+                if any(math.hypot(X - q[0] / 10, Z - q[1] / 10) < 9 for q in P if q[3]):
+                    continue
             if not hold:
                 count['none'] += 1
                 continue
@@ -523,6 +556,8 @@ def main():
             m = (a + b) / 2
             k = next(v for p, q, v in cuts if p <= m <= q)
             up = any(d and p <= m <= q for p, q, d in B)
+            if up and N.crown.contains(g.interpolate(m)):
+                k = CONCRETE
             own = [(max(p, a) - a, min(q, b) - a, p, q) for p, q, d in B if not d and q > a + 1 and p < b - 1]
             h = cut(g, a, b).simplify(0.03)
             if h.geom_type != 'LineString' or h.length < 0.5:

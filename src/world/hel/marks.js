@@ -52,6 +52,7 @@ function ledge([x0, z0, x1, z1, top, low, half = 0.15]) {
 export function marksWorld(world) {
   if (!HEL_PREVIEW) return;
   takeWalls(AREAS, world.walls);
+  for (const d of world.decks) if (d.name === 'Kruunuvuorensilta') d.own = 1;          // (drawn by blender/kruunu.py, tops and all: decks.js leaves it)
   const ledges = [], posts = [], free = [], drop = [];
   for (const p of Object.values(PLAN)) {
     if (p.bare) addBare(p.bare);

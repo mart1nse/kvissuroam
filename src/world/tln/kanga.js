@@ -20,6 +20,7 @@ import { TALLINN } from '../../city.js';
 import { skinHouses } from '../houseskin.js';
 import { plainColours } from './culture.js';
 import { classic } from './estoniapst.js';
+import { remastered } from './remaster.js';
 
 const S76 = { sec: '-7_6', x0: -5280, z0: 3040 }, S66 = { sec: '-6_6', x0: -4640, z0: 3040 };
 const CENTRE = [-4640, 3460];
@@ -184,7 +185,7 @@ const HOUSES = [
   { name: 'Tartu mnt 16d', glass: true, ...S76, base: 588, at: [-4758, 3350], r: 22, spec: PLAIN, walls: [ALL(towerWall(['#a2bfd8', '#2d4a68'], '#3d5168'))] },
   { name: 'Novira Plaza', glass: true, ...S76, base: 640, at: [-4694, 3360], r: 22, spec: PLAIN, walls: [ALL(towerWall(['#8fb6dc', '#1f4370'], '#33506e'))] },
   { name: 'Jaani seek', ...S76, base: 567, at: [-4770, 3320], r: 20, spec: PLAIN, walls: [ALL((P, W) => classic(P, W, SEEK))] },
-];
+].filter((H) => !(remastered(H.base === 490 ? 'stockmann' : 'tartumnt') && [490, 659, 631, 588, 640].includes(H.base)));       // (those five are Blender's in the remaster: tools/tln/blender/tartumnt.py)
 const COLOURS = [
   { ...S76, base: 702, pts: [[-4672, 3493], [-4700, 3510], [-4650, 3475]], wall: 0xe6dcc2, roof: 0x8a6a5a },
   { ...S66, base: 699, pts: [[-4577, 3508], [-4610, 3495], [-4545, 3520]], wall: 0xe9dcb4, roof: 0x8a6a5a },

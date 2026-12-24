@@ -76,6 +76,7 @@ import { forged } from './world/forge.js';
 import { createBusStops, busStopProps, busStopClear, busStopHolds, loadBusStops, STOPS } from './world/busstops.js';
 import { adsReady, extraPosters } from './world/adverts.js';
 import { skipHidden, onePass, onePassOf, haze } from './still.js';
+import { createDrawOrder } from './draworder.js';
 import { createOcclusion } from './occlude.js';
 import { createSpeedCut, TREE_CUT, SMALL_CUT, COARSE_CUT } from './speedcut.js';
 import { createSigns } from './world/signs.js';
@@ -587,7 +588,8 @@ function cornerPut() {
   temporal.air = cornerOn && !isTouch && map && sunShade() && look?.facing > 0 ? cornerK.air : 0;
   if (temporal.air > 0) { const d = sh.camera.far - sh.camera.near; c.sun(map, sh.matrix, 1 / (2 * Math.max(1, sh.camera.right)), 0.35 / d, camera); } else c.sun(null, null, 0, 0, camera);
 }
-const drawScene = () => { if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); };
+const drawOrder = createDrawOrder(renderer, scene);      // (the solid things program by program: src/draworder.js)
+const drawScene = () => { if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); drawOrder.note(); };
 let fxReflect = false, mirrorLite = 1, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
 // The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
 // there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the
@@ -1548,6 +1550,7 @@ function applyFx() {
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   mistDetail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs, and the hold's step, HOLD)
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
+  if (parked) parked.detail = k;      // (whole parked cars: fewer and nearer on the lower rungs)
   GRASS_FX.value = k === 1 ? 1 : k >= 0.6 ? (isTouch ? 0.9 : 0.8) : isTouch ? 0.7 : 0.55;      // (the tracks' tall grass: fewer, wider tufts on the lower rungs, src/world/rpl/grassfx.js; a phone's, thinner from the start, keep more)
   PIECE_FX.value = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45; floorFx();      // (the woods' small plants and the tracks' wrapped tyres drawn fine: fewer on the lower rungs)
   WHOLE_FX.set(k < 0.6 && !isTouch);      // (a computer's bottom rungs: fewer, bigger pieces)
@@ -2619,7 +2622,8 @@ async function boot() {
   janese = hand(createJanese)(scene, world, { shadows: !isTouch, view: isTouch ? 240 : 520 });
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   karkna = hand(createKarkna)(scene, world, { shadows: !isTouch, view: isTouch ? 200 : 300 });    // the two boys by the Kärkna flats
-  parked = createParked(scene, world, { shadows: !isTouch, touch: lite, plain: EARLY > 0, calm: smallPhone ? 11 : 0 });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
+  parked = createParked(scene, world, { shadows: !isTouch, touch: lite, plain: EARLY > 0, calm: smallPhone ? 11 : 0, camera });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
+  parked.detail = gfx.levels[gfx.level]?.fx ?? 1;
   if (withStops) busStops = createBusStops(scene, world, { shadows: !isTouch, plainOnly: TLN_PREVIEW ? (x, z) => !!lapBeside(x, z) : null, keep: () => !!piritaHold() });   // (by the Pirita-Kose lap as they were; what a lap brings stays while lapping)
   pootsmani = hand(createPootsmani)(scene, world, { shadows: !isTouch });
   pootsmani12 = hand(createPootsmani12)(scene, world, { shadows: !isTouch });

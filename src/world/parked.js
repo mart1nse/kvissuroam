@@ -19,7 +19,7 @@ import { CEED_GREEN } from '../cars/models/ceed.js';
 import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
 import { PARKING, rnd } from '../race/landmarks.js';
-import { still, stir } from '../still.js';
+import { still, stir, haze } from '../still.js';
 import { CITY, TALLINN, PARNU, RAPLA, HML, HEL, RIGA } from '../city.js';
 import { parts } from '../cities/parts.js';
 import { onTopOf } from '../cars/tops.js';
@@ -142,28 +142,41 @@ function allSpots() {
   return out;
 }
 
-// far material: vertex colours, with the paint colour and its finish as uniforms
-const lodMats = new Map();
-function lodMaterial(name, own = null) {
-  let m = lodMats.get(name);
-  if (m) return m;
-  m = new THREE.MeshStandardMaterial({ vertexColors: true });
-  const uPaint = { value: new THREE.Color() }, uFinish = { value: new THREE.Vector2(0.34, 0.55) };
-  if (own) { uPaint.value.copy(own.color); uFinish.value.set(own.roughness, own.metalness); }   // the model's own paint (bus livery)
-  else { uPaint.value.set(PAINT[name][0]); if (PAINT[name][1]) uFinish.value.set(0.38, 0.05); }
+// a paint's colour and finish as the far forms wear it (own: the model's own paint, a bus's livery)
+const worn = new Map();
+function wornPaint(name, own = null) {
+  let w = worn.get(name);
+  if (w) return w;
+  w = { paint: new THREE.Color(), finish: new THREE.Vector2(0.34, 0.55) };
+  if (own) { w.paint.copy(own.color); w.finish.set(own.roughness, own.metalness); }
+  else { w.paint.set(PAINT[name][0]); if (PAINT[name][1]) w.finish.set(0.38, 0.05); }
+  worn.set(name, w);
+  return w;
+}
+// far material: vertex colours, with the paint colour and its finish as uniforms (w), or each copy's own where a kind's far
+// cars are one piece (w null)
+function wear(m, w) {
   m.onBeforeCompile = (s) => {
     fadeInto(s, 2);     // (a hook of its own: the mirror's fade between rounds as every car has it, src/reflect.js)
-    s.uniforms.uPaint = uPaint; s.uniforms.uFinish = uFinish;
-    s.vertexShader = `attribute vec3 aMat;\nuniform vec3 uPaint;\nuniform vec2 uFinish;\nvarying vec2 vFinish;\n${s.vertexShader}`
+    if (w) { s.uniforms.uPaint = { value: w.paint }; s.uniforms.uFinish = { value: w.finish }; }
+    const from = w ? 'uniform' : 'attribute';
+    s.vertexShader = `attribute vec3 aMat;\n${from} vec3 uPaint;\n${from} vec2 uFinish;\nvarying vec2 vFinish;\n${s.vertexShader}`
       .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = mix( vColor.rgb, uPaint, aMat.x );\nvFinish = mix( aMat.yz, uFinish, aMat.x );');
     s.fragmentShader = `varying vec2 vFinish;\n${s.fragmentShader}`
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vFinish.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vFinish.y;');
   };
-  m.customProgramCacheKey = () => 'parked-lod';
-  lodMats.set(name, m);
+  m.customProgramCacheKey = () => (w ? 'parked-lod' : 'parked-copies');
   return m;
 }
+const lodMats = new Map();
+function lodMaterial(name, own = null) {
+  let m = lodMats.get(name);
+  if (!m) lodMats.set(name, m = wear(new THREE.MeshStandardMaterial({ vertexColors: true }), wornPaint(name, own)));
+  return m;
+}
+let copyMat = null;
+const copyMaterial = () => (copyMat ||= wear(new THREE.MeshStandardMaterial({ vertexColors: true }), null));
 
 const FAR_FILES = typeof location === 'undefined' || !/[?&]parkedfiles=0/.test(location.search);
 const templates = new Map();
@@ -519,6 +532,7 @@ export function createParked(scene, world, opts = {}) {
     b.g.quaternion.copy(qTilt).multiply(qYaw);
     b.y = (fl + fr + rl + rr) / 4;
     b.g.position.set(b.x, b.y + b.lift, b.z);
+    b.g.updateMatrix(); b.posed++;
     stir(b.g);
   }
 
@@ -552,7 +566,7 @@ export function createParked(scene, world, opts = {}) {
       s, T, x: s.x, z: s.z, yaw: s.yaw, hl: T.hl, hw: T.hw, wb: T.wb, tr: T.tr, mass: T.mass,
       inertia: T.mass * ((2 * T.hl) ** 2 + (2 * T.hw) ** 2) / 12,
       vx: 0, vz: 0, w: 0, moving: false, y: 0, lift: s.lift || 0, moved: false,
-      g: new THREE.Group(), far: null, near: null, isNear: false, isLow: false,
+      g: new THREE.Group(), far: null, near: null, isNear: false, isLow: false, copy: false, posed: 0, worn: s.paint ? wornPaint(s.paint) : wornPaint(`own.${T.id}`, T.ownPaint),
     };
     const at = saved[s.key];
     if (at && Number.isFinite(at[0])) { b.x = at[0]; b.z = at[1]; b.yaw = at[2]; b.moved = true; }
@@ -581,6 +595,65 @@ export function createParked(scene, world, opts = {}) {
     if (b.near) b.near.visible = on;
     // (a detailed body just made is still on its way to the graphics card, unseen (warm.js): the plain one stays till then)
     if (on && warm.holding(b.near)) { b.far.visible = true; if (!swapping.includes(b)) swapping.push(b); } else b.far.visible = !on;
+  }
+  // A kind's cars past LOW are one piece of copies, not a thing each (24 Dec 2026, office laptops: at Tartu's start 64 of the
+  // 600 pieces a frame drew were parked cars a hundred metres and more off, 40 pixels long, and what such a laptop's frame
+  // goes on is the number of pieces, not their triangles). The same shape, place, paint and finish. Filled five times a second,
+  // and as the camera turns, with those it may see: its own view and some 20 degrees to each side, up to the haze's end.
+  // Those pushed and sliding, and those drawn in an order of their own, stay a thing each. (?parkedcopies=0: all do)
+  let COPIES = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('parkedcopies') === '0');
+  const kinds = [];                 // the models with a piece of copies
+  function copiesOf(T) {
+    const n = spots.reduce((k, s) => k + (s.id === T.id ? 1 : 0), 0), g = new THREE.BufferGeometry(), low = T.low;
+    for (const k in low.attributes) g.setAttribute(k, low.attributes[k]);
+    if (low.index) g.setIndex(low.index);
+    const list = (size) => new THREE.InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('uPaint', list(3)); g.setAttribute('uFinish', list(2));
+    const im = new THREE.InstancedMesh(g, copyMaterial(), n);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.name = `parked ${T.id}`; im.count = 0; im.receiveShadow = true;
+    g.boundingSphere = im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), VIEW + 20);      // (round the camera: `fill` picks what is in view)
+    haze.inAside(im, false);          // (small things that far are in no mirror)
+    T.copies = im; T.held = new Int32Array(n).fill(-1);
+    group.add(im);
+    kinds.push(T);
+  }
+  let seenFrom = 0, seenLow = false;
+  function fill(ex, ez) {
+    const cam = opts.camera, e = cam?.matrixWorld.elements, l = e ? Math.sqrt(e[8] * e[8] + e[10] * e[10]) : 0;
+    const fx = l > 0 ? -e[8] / l : 0, fz = l > 0 ? -e[10] / l : 0, ahead = l > 0.8;        // (looking down on the town: all round)
+    const wide = ahead ? Math.cos(Math.min(3, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.4)) : -2, far = scene.fog?.far ?? Infinity;
+    seenFrom = Math.atan2(fx, fz); seenLow = !ahead;
+    for (let k = 0; k < kinds.length; k++) {
+      const T = kinds[k], im = T.copies, held = T.held, M = im.instanceMatrix.array, P = im.geometry.attributes.uPaint.array, F = im.geometry.attributes.uFinish.array;
+      let n = 0, fresh = false;
+      for (let i = 0; i < bodies.length; i++) {
+        const b = bodies[i];
+        if (!b.copy || b.T !== T) continue;
+        const dx = b.x - ex, dz = b.z - ez, along = dx * fx + dz * fz;
+        if (ahead && (along < wide * b.d || along > far + 15)) continue;
+        const as = i * 1024 + (b.posed & 1023);        // (this car, where it was last put)
+        if (held[n] !== as) {
+          held[n] = as; fresh = true;
+          b.g.matrix.toArray(M, n * 16);
+          b.worn.paint.toArray(P, n * 3); b.worn.finish.toArray(F, n * 2);
+        }
+        n++;
+      }
+      im.count = n; im.visible = n > 0;
+      im.boundingSphere.center.set(ex, cam?.position.y ?? 0, ez);
+      if (fresh) { im.instanceMatrix.needsUpdate = im.geometry.attributes.uPaint.needsUpdate = im.geometry.attributes.uFinish.needsUpdate = true; }
+    }
+  }
+  // (the camera has turned some 10 degrees since they were picked, or tipped to look down)
+  function turned() {
+    const e = opts.camera?.matrixWorld.elements;
+    if (!e || !kinds.length) return false;
+    const l = Math.sqrt(e[8] * e[8] + e[10] * e[10]);
+    if ((l <= 0.8) !== seenLow) return true;
+    if (seenLow) return false;
+    const d = Math.abs(Math.atan2(-e[8], -e[10]) - seenFrom);
+    return Math.min(d, 2 * Math.PI - d) > 0.18;
   }
   const swapping = [];
   function swaps() {
@@ -743,16 +816,20 @@ export function createParked(scene, world, opts = {}) {
       order.length = 0;
       for (const b of bodies) {
         const ax = b.x - ex, az = b.z - ez, d = Math.sqrt(ax * ax + az * az);
-        b.g.visible = d < VIEW;
         b.d = d;
-        const low = d > LOW * (b.isLow ? 0.9 : 1);
-        if (low !== b.isLow) { b.isLow = low; b.far.geometry = low ? b.T.low : b.T.lod; }
+        const low = d > LOW * (b.isLow ? 0.9 : 1), T = b.T;
+        if (low !== b.isLow) { b.isLow = low; b.far.geometry = low ? T.low : T.lod; }
+        if (low && COPIES && !T.copies) copiesOf(T);
+        // (a thing of its own till the warmer has let its kind's copies in)
+        b.copy = low && COPIES && d < VIEW && !b.moving && !b.s.order && !warm.holding(T.copies);
+        b.g.visible = d < VIEW && !b.copy;
         if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
         else showNear(b, false);
       }
       order.sort((a, b) => a.d - b.d);
       order.forEach((b, i) => showNear(b, i < tune.nearMax));
-    }
+      fill(ex, ez);
+    } else if (turned()) fill(ex, ez);
   }
   // no new models for s seconds from now (phones only; the first call, at DRIVE, lets them start)
   const hold = (s) => {
@@ -763,6 +840,11 @@ export function createParked(scene, world, opts = {}) {
   // another with a short pause, and the bar waits for them (`busy`). `fast` false: the usual pause again.
   const release = (fast = true) => { quick = fast; if (touch && fast) holdUntil = performance.now(); };
   return { update, bodies, spots, group, templates, tune, hold, release,
+    // (for the test that holds both ways alike: tools/fewer-pieces-test.mjs)
+    get copies() { return COPIES; }, set copies(v) { COPIES = !!v; lodIn = 0; },
+    // how many stand there whole, and how near, by the graphics level (k: a rung's `fx`; a whole one is ten pieces of the frame and
+    // more, its plain form is one): a computer's, whose light setup and phones have few from the start
+    set detail(k) { if (!touch && !opts.plain) { tune.near = k === 1 ? 45 : k >= 0.6 ? 36 : 28; tune.nearMax = k === 1 ? 10 : k >= 0.6 ? 6 : 3; } },
     // (models still to be built, not held back: the garage waits for them behind the loading bar, main.js settleBehindBar)
     get busy() { return (building || queue.length > 0) && holdUntil <= performance.now(); } };
 }

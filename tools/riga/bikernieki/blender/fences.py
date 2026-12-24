@@ -212,23 +212,53 @@ def catchfar(): return bentfar(CL, 2.95, 0.42, 0.33, 0.3, CW + 0.3, CL / 50, 0.1
 
 def trap(L):
     """The gravel traps' fence: thinner posts with rows of holes, a short arm with one slack wire, eleven thin level wires. (Its netting is
-    so fine that no photograph shows more of it than a haze: left out.)"""
+    seen as diamonds from near by, as a grey-green veil with a clear top edge from afar.)"""
     k = Kit(); bend, arm, rise = 2.9, 0.26, 0.24; e = L / 2
-    bentpost(k, -e, bend, arm, rise, [], w=0.1, d=0.06, slots=8)
+    bentpost(k, -e, bend, arm, rise, [], w=0.115, d=0.07, slots=8)
     rod(k, 'paint', [(-e, -0.045, bend - 0.01), (e, -0.045, bend - 0.01)], 0.017, [dim(ZINC, 1.15)] * 2, n=5)
-    rod(k, 'paint', [(-e, -0.045, CW + 0.07), (e, -0.045, CW + 0.07)], 0.015, [dim(ZINC, 0.9)] * 2, n=4)
+    rod(k, 'paint', [(-e, -0.05, CW + 0.17), (e, -0.05, CW + 0.17)], 0.03, [dim(ZINC, 1.12)] * 2, n=6)
     k.face('paint', [(-e, -0.07, CW + 0.004), (e, -0.07, CW + 0.004), (e, -0.04, CW + 0.05), (-e, -0.04, CW + 0.05)], 0x55585c, (0, -1, 1))           # the dark strip on the wall's top
     us = [-e, -e / 2, 0, e / 2, e]; sag = lambda u, s: s * (1 - (u / e) ** 2)
     rod(k, 'paint', [(u, -arm, bend + rise - 0.01 - sag(u, 0.1)) for u in us], 0.006, dim(ZINC2, 0.95), n=3)
     shut(k)
     cables(k, us, [CW + 0.1, bend - 0.03], CW + 0.25, 0.17, lambda u, y: (u, -0.045, y - (sag(u, 0.028) if CW + 0.12 < y < bend - 0.05 else 0)), dim(ZINC, 1.06))
-    return k
+    net(k, [-e, e], [CW + 0.06, bend], lambda u, y: (u, -0.03, y), NETG, 0.1, 0.12); return k
 
 
 def trapfence(): return trap(4.0)
 def trapfence6(): return trap(6.0)
-def trapfencefar(): return lit(bentfar(4.0, 2.9, 0.26, 0.24, 0.17, CW + 0.25), 0.84)
-def trapfence6far(): return lit(bentfar(6.0, 2.9, 0.26, 0.24, 0.17, CW + 0.25), 0.83)
+def hazed(k, e):
+    net(k, [-e, e], [CW + 0.06, 2.9], lambda u, y: (u, -0.03, y), NETG, 0.1, 0.12); return k
+def trapfencefar(): return hazed(lit(bentfar(4.0, 2.9, 0.26, 0.24, 0.17, CW + 0.25), 0.84), 2.0)
+def trapfence6far(): return hazed(lit(bentfar(6.0, 2.9, 0.26, 0.24, 0.17, CW + 0.25), 0.83), 3.0)
+
+
+# ---------------------------------------------------------------- straight-topped fences on a wall
+def catchflat():
+    """Six pale posts straight to the top, a tube along it, level wires and no net: over the tyres outside the bend at m 930."""
+    k = Kit(); e = CL / 2; H = 3.2; c = dim(ZINC, 1.18)
+    k.box('paint', -e - 0.05, -e + 0.05, -0.035, 0.035, 0.0, H, lambda u, v, y: dim(c, 0.86 if y < 1.0 else 1.0), skip='b')
+    rod(k, 'paint', [(-e, -0.05, H - 0.05), (e, -0.05, H - 0.05)], 0.03, [c] * 2, n=5); shut(k)
+    cables(k, [-e, e], [CW + 0.06, H - 0.1], CW + 0.3, 0.3, lambda u, y: (u, -0.05, y), dim(ZINC, 1.12), 1.5)
+    return k
+def _straightfar(net_):
+    k = Kit(); e = CL / 2; H = 3.2; c = dim(ZINC, 1.1)
+    for v, o in ((-0.035, FRONT), (0.035, BACK)): k.face('paint', [(-e - 0.05, v, 0.0), (-e + 0.05, v, 0.0), (-e + 0.05, v, H), (-e - 0.05, v, H)], lambda u, w, y: dim(c, 0.84 if y < 1 else 1.0), o)
+    k.face('paint', [(-e, -0.05, H - 0.08), (e, -0.05, H - 0.08), (e, -0.05, H - 0.02), (-e, -0.05, H - 0.02)], c, FRONT)
+    if net_: net(k, [-e, e], [CW + 0.04, H - 0.05], lambda u, y: (u, -0.044, y), NETG, CL / 50, 0.15)
+    else: cables(k, [-e, e], [CW + 0.06, H - 0.1], CW + 0.3, 0.3, lambda u, y: (u, -0.05, y), dim(ZINC, 1.12), 1.5)
+    return k
+def catchflatfar(): return _straightfar(False)
+
+
+def trapflat():
+    """Thin straight posts, a level top and plain netting on the painted wall before the pits' side road."""
+    k = Kit(); e = CL / 2; H = 3.2
+    k.box('paint', -e - 0.035, -e + 0.035, -0.03, 0.03, 0.0, H, lambda u, v, y: dim(ZINC, 0.84 if y < 1.0 else 1.0), skip='b')
+    rod(k, 'paint', [(-e, -0.045, H - 0.04), (e, -0.045, H - 0.04)], 0.022, [ZINC] * 2, n=5); shut(k)
+    net(k, [-e, 0, e], [CW + 0.04, 2.0, H - 0.05], lambda u, y: (u, -0.044 + (0.03 if u == 0 and y == 2.0 else 0), y), NETG, CL / 50, 0.15)
+    return k
+def trapflatfar(): return lit(_straightfar(True), 0.95)
 
 
 def trappost():
@@ -316,21 +346,21 @@ def rail(up, foot):
                        ([(u - 0.05, 0.08, top), (u + 0.05, 0.08, top), (u + 0.05, 0.2, top), (u - 0.05, 0.2, top)], UP)):
             if foot and out == FRONT: continue
             k.face('paint', q, c, out)
-    if foot:                                                         # the low blocks it stands on: a sloping top, moss, joints
-        us = [-e + 0.012, -1.1, 0.15, 1.2, e - 0.012]; prof = [(-0.13, 0.0), (-0.115, 0.36), (0.03, 0.5), (0.26, 0.5)]
+    if foot:                                                         # the low blocks behind and under them, in the lower beam's shade: moss, joints
+        us = [-e + 0.012, -1.1, 0.15, 1.2, e - 0.012]; prof = [(0.03, 0.0), (0.035, 0.31), (0.05, 0.41), (0.26, 0.41)]
         def c(u, v, y):
             m = 0.5 + 0.5 * math.sin(u * 3.1 + 0.7) * math.sin(u * 1.3 + 2)
-            return dim(mixed(CONC2, MOSS2 if y < 0.1 else MOSS, (0.62 if y < 0.1 else 0.18 if y < 0.4 else 0.42) * (0.5 + m)), 0.86 if y < 0.1 else 0.98)
+            return dim(mixed(CONC2, MOSS2 if y < 0.1 else MOSS, (0.62 if y < 0.1 else 0.3 if y < 0.35 else 0.5) * (0.5 + m)), 0.62 if y < 0.1 else 0.76)
         for a, b in zip(us, us[1:]):
             for i in range(3):
                 (v0, y0), (v1, y1) = prof[i], prof[i + 1]; k.face('concrete', [(a, v0, y0), (b, v0, y0), (b, v1, y1), (a, v1, y1)], c, (0, -1, 0.6 * i))
-        k.face('concrete', [(-e, 0.26, 0), (e, 0.26, 0), (e, 0.26, 0.5), (-e, 0.26, 0.5)], c, BACK)
-        for s in (-1, 1): k.face('concrete', [(s * us[-1], v, y) for v, y in ((-0.13, 0), (0.26, 0), (0.26, 0.5), (0.03, 0.5))], dim(CONC2, 0.6), (s, 0, 0)); k.face('concrete', [(s * us[-1], v, y) for v, y in ((-0.13, 0), (0.03, 0.5), (-0.115, 0.36))], dim(CONC2, 0.6), (s, 0, 0))
+        k.face('concrete', [(-e, 0.26, 0), (e, 0.26, 0), (e, 0.26, 0.41), (-e, 0.26, 0.41)], c, BACK)
+        for s in (-1, 1): k.face('concrete', [(s * us[-1], v, y) for v, y in ((0.03, 0), (0.26, 0), (0.26, 0.41), (0.05, 0.41))], dim(CONC2, 0.5), (s, 0, 0))
     return shut(k, 0.5, 0.55)
 
 
 def rail2(): return rail(0.0, False)
-def rail2foot(): return rail(0.15, True)
+def rail2foot(): return rail(0.0, True)
 
 
 def flat(k, u0, u1, y, bright, dark):
@@ -344,16 +374,15 @@ def railfar(up, foot):
     for y in RY: flat(k, -e, e, y + up, dim(mixed(OLIVE, ZINC, 0.35), 0.97), dim(OLIVE2, 0.8))
     k.face('paint', [(-e, 0.1, RY[1] + up - 0.15), (e, 0.1, RY[1] + up - 0.15), (e, 0.1, RY[0] + up + 0.15), (-e, 0.1, RY[0] + up + 0.15)], 0x767a68, BACK)
     if foot:
-        c = lambda u, v, y: mixed(CONC2, MOSS2, 0.5) if y < 0.1 else mixed(CONC2, MOSS, 0.25)
-        k.face('concrete', [(-e, -0.13, 0), (e, -0.13, 0), (e, -0.115, 0.36), (-e, -0.115, 0.36)], c, FRONT)
-        k.face('concrete', [(-e, -0.115, 0.36), (e, -0.115, 0.36), (e, 0.03, 0.5), (-e, 0.03, 0.5)], c, (0, -1, 1))
+        c = lambda u, v, y: dim(mixed(CONC2, MOSS2, 0.5), 0.62) if y < 0.1 else dim(mixed(CONC2, MOSS, 0.35), 0.72)
+        k.face('concrete', [(-e, 0.03, 0), (e, 0.03, 0), (e, 0.035, 0.41), (-e, 0.035, 0.41)], c, FRONT)
     else:
         for u in (-1, 1): k.face('paint', [(u - 0.05, 0.1, -0.2), (u + 0.05, 0.1, -0.2), (u + 0.05, 0.1, 0.42), (u - 0.05, 0.1, 0.42)], IRON, FRONT)
     return k
 
 
 def rail2far(): return lit(railfar(0.0, False), 1.19, 1.23, 1.2)
-def rail2footfar(): return lit(railfar(0.15, True), 1.04, 1.06, 1.08)
+def rail2footfar(): return lit(railfar(0.0, True), 1.19, 1.23, 1.2)
 
 
 def rail3():
@@ -368,6 +397,12 @@ def rail3():
     return shut(k, 0.5, 0.55)
 
 
+def whited(k):
+    for f in k.f:                                                    # (painted white all over: its folds stay, its rust goes)
+        f.c = [tuple(0.10 + 0.9 * min(1.0, (0.30 * c[0] + 0.59 * c[1] + 0.11 * c[2]) * 3.4) * w for w in (0.80, 0.83, 0.78)) for c in f.c]
+    return k
+def rail3w(): return whited(rail3())
+def rail3wfar(): return whited(rail3far())
 def rail3far():
     k = Kit(); e = 1.5
     for y in (0.845, 0.52, 0.195): flat(k, -e, e, y, dim(mixed(OLIVE, ZINC, 0.3), 0.95), dim(OLIVE2, 0.8))
@@ -436,7 +471,7 @@ def whiterailfar():
 
 
 # ---------------------------------------------------------------- gates
-def leaf(k, u0, u1, y0, y1, r, col, braces, v=0.0, turn=0.0, hinge=0, rail_at=None, mesh=None, cols=1):
+def leaf(k, u0, u1, y0, y1, r, col, braces, v=0.0, turn=0.0, hinge=0, rail_at=None, mesh=None, cols=1, eye=0.09):
     """A gate's leaf of pipes: braces 'x', '/', '\\\\' or ''. turn: opened so many degrees about its edge u0 (hinge 0) or u1 (hinge 1), away from the track."""
     h = u1 if hinge else u0; c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn)) * (-1 if hinge else 1)
     P = lambda u, y, o=0.0: (h + (u - h) * c - o * s, v + (u - h) * s + o * c, y)
@@ -445,7 +480,7 @@ def leaf(k, u0, u1, y0, y1, r, col, braces, v=0.0, turn=0.0, hinge=0, rail_at=No
     if 'x' in braces or '\\' in braces: ends.append([P(u0, y1, 0.02), P(u1, y0, 0.02)])
     if rail_at: ends.append([P(u0, rail_at), P(u1, rail_at)])
     for i, q in enumerate(ends): rod(k, 'paint', q, r if i < 4 else r * 0.8, [dim(col, 0.88), dim(col, 1.06)] if i % 2 else [dim(col, 1.0), dim(col, 0.92)], n=5)
-    if mesh: k.later = getattr(k, 'later', []) + [lambda: net(k, [u0 + (u1 - u0) * i / cols for i in range(cols + 1)], [y0, y1], lambda u, y: P(u, y, 0.02), mesh, 0.09, 0.09)]
+    if mesh: k.later = getattr(k, 'later', []) + [lambda: net(k, [u0 + (u1 - u0) * i / cols for i in range(cols + 1)], [y0, y1], lambda u, y: P(u, y, 0.02), mesh, eye, eye)]
     return P
 
 
@@ -469,15 +504,18 @@ def tubegate():
     return hung(k)
 
 
+def veil(u, v, y): return mixed(0x7f9186, 0x8f9c8f, 0.5 + 0.5 * math.sin(u * 3.1 + y * 2.0))
+
+
 def meshgate():
     """A double gate of the rusty fence, 4 m, one leaf a hand open: doubled thick posts, collars for hinges, a chain."""
     k = Kit(); H = 2.0
     for s in (-1, 1):
-        rod(k, 'paint', [(s * 2.24, 0.02, -0.5), (s * 2.24, 0, 0.3), (s * 2.24, 0, H + 0.1)], 0.052, [dim(RUSTD, 0.8), RUSTP, RUSTL], n=7, caps='z')
-        rod(k, 'paint', [(s * 2.09, 0.0, -0.3), (s * 2.09, 0, 0.3), (s * 2.09, 0, H + 0.02)], 0.045, [dim(RUSTD, 0.8), RUSTD, RUSTP], n=7, caps='z')
+        rod(k, 'paint', [(s * 2.24, 0.02, -0.5), (s * 2.24, 0, 0.3), (s * 2.24, 0, H + 0.1)], 0.052, [0x6e746c, 0x868d84, 0x8f968c], n=7, caps='z')
+        rod(k, 'paint', [(s * 2.09, 0.0, -0.3), (s * 2.09, 0, 0.3), (s * 2.09, 0, H + 0.02)], 0.045, [0x6a7068, 0x7d837a, 0x868d84], n=7, caps='z')
         for y in (0.35, 1.62): rod(k, 'paint', [(s * 2.09, 0, y), (s * 2.09, 0, y + 0.09)], 0.056, PIPE, n=7)
-    A = leaf(k, -2.02, -0.03, 0.1, H - 0.06, 0.024, RUSTP, '/', hinge=0, rail_at=1.02, mesh=rustnet)
-    leaf(k, 0.03, 2.02, 0.07, H - 0.09, 0.024, RUSTP, '\\', hinge=1, turn=9, rail_at=1.0, mesh=rustnet)
+    A = leaf(k, -2.02, -0.03, 0.1, H - 0.06, 0.024, RUSTP, '/', hinge=0, rail_at=1.02, mesh=veil, eye=0.045)
+    leaf(k, 0.03, 2.02, 0.07, H - 0.09, 0.024, RUSTP, '\\', hinge=1, turn=9, rail_at=1.0, mesh=veil, eye=0.045)
     a = A(-0.03, 1.05); rod(k, 'paint', [a, (0.02, 0.02, 0.86), (0.05, 0.2, 0.84), (0.07, 0.3, 1.0)], 0.011, dim(ZINC, 0.85), n=3)
     k.box('paint', -0.01, 0.055, -0.0, 0.035, 0.76, 0.85, 0xa8904f)
     return hung(k)
@@ -511,8 +549,8 @@ def greengate():
 # ---------------------------------------------------------------- small things
 def redmark():
     """A low red marker of soft plastic with a white band, wider than high, across the mouth of a closed road."""
-    k = Kit(); L, w, h = 0.36, 0.15, 0.27
-    S = [(-1.0, 0.0, 0.03), (-0.93, 0.6, 0.12), (-0.3, 0.93, h), (0.3, 0.93, h), (0.93, 0.6, 0.12), (1.0, 0.0, 0.03)]
+    k = Kit(); L, w, h = 0.21, 0.1, 0.15
+    S = [(-1.0, 0.0, 0.02), (-0.9, 0.6, 0.08), (-0.12, 0.93, h), (0.12, 0.93, h), (0.9, 0.6, 0.08), (1.0, 0.0, 0.02)]
     def ring(x, f, y): return [(x * L, -w, 0), (x * L, -w * (1 - 0.72 * y / h), y), (x * L, w * (1 - 0.72 * y / h), y), (x * L, w, 0)]
     R = [ring(*s) for s in S]
     for i in range(5):
@@ -520,7 +558,7 @@ def redmark():
         for a, b, out in ((0, 1, (0, -1, 0.3)), (1, 2, (0, 0, 1)), (3, 2, (0, 1, 0.3))):
             k.face('paint', [R[i][a], R[i + 1][a], R[i + 1][b], R[i][b]], lambda u, v, y: dim(c, 0.72 if y < 0.02 else 1.0), out)
     for r, s in ((R[0], -1), (R[-1], 1)): k.face('paint', r, dim(HOT, 0.8), (s, 0, 0))
-    k.box('paint', -0.4, 0.4, -0.18, 0.18, 0.0, 0.018, dim(HOT, 0.62))
+    k.box('paint', -0.23, 0.23, -0.115, 0.115, 0.0, 0.014, dim(HOT, 0.62))
     return shaded(k, reach=0.3)
 
 
@@ -663,6 +701,6 @@ def cable():
 
 
 bake('fences', {f.__name__: f for f in (
-    pipefence, pipefencefar, pipefenceb, pipefenceend, catch, catchfar, catchpost, trapfence, trapfencefar, trapfence6, trapfence6far, trappost, chainlink, chainlinkfar,
-    rail2, rail2far, rail2foot, rail2footfar, rail3, rail3far, railend, railendb, whiterail, whiterailfar, whiterailshort, tubegate, meshgate, yellowgate, greengate,
+    pipefence, pipefencefar, pipefenceb, pipefenceend, catch, catchfar, catchpost, trapfence, trapfencefar, trapfence6, trapfence6far, trappost, catchflat, catchflatfar, trapflat, trapflatfar, chainlink, chainlinkfar,
+    rail2, rail2far, rail2foot, rail2footfar, rail3, rail3far, rail3w, rail3wfar, railend, railendb, whiterail, whiterailfar, whiterailshort, tubegate, meshgate, yellowgate, greengate,
     redmark, cone, conedown, stake, neonstake, netsign, redsign, whitebox, netpost, woodpole, lamppole, cable)})

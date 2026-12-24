@@ -89,11 +89,12 @@ export function skin(kind, pics, shared, { lod = 1, wood = false, big = 1, size 
 // what such leaves draw into the sun's shadow: their own cover (a bush, a hedge; a tree throws its picture: shade.js). The cover is a
 // uniform of its own: three.js gives a depth material the `map` of what it draws each time, and these leaves have none, so with
 // `map` the program did not compile and a bush by the track cast no shadow
-export function skinDepth(cover) {
+// (big: how many metres its shape's 1 is, as in `skin`)
+export function skinDepth(cover, big = 1) {
   const mat = new THREE.MeshDepthMaterial({ alphaTest: CUT, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.tCover = { value: cover };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCover;').replace('#include <uv_vertex>', 'vCover = vec2(uv.x, 1.0 - uv.y * 8.0);');
+    sh.uniforms.tCover = { value: cover }; sh.uniforms.uBig = { value: big };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBig; varying vec2 vCover;').replace('#include <begin_vertex>', 'vec3 transformed = position * uBig;').replace('#include <uv_vertex>', 'vCover = vec2(uv.x, 1.0 - uv.y * 8.0);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tCover; varying vec2 vCover;').replace('#include <map_fragment>', 'diffuseColor.a = texture2D(tCover, vCover).r;');
   };
   mat.customProgramCacheKey = () => 'leaftree-cover';

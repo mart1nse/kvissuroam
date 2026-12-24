@@ -518,7 +518,7 @@ export function createSireli(scene, world, { shadows = true } = {}) {
         im.setMatrixAt(k, m);
         im.setColorAt(k, col.setScalar(0.9 + t[4] * 0.16));
       });
-      im.castShadow = shadows;
+      im.castShadow = shadows; im.customDepthMaterial = sp.soloDepth;
       im.frustumCulled = false;
       group.add(im);
       return true;

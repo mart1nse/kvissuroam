@@ -6,7 +6,7 @@
 // that sets trees asks nothing new. A phone and the lower levels take the lighter files (`-s`: half the picture, two fifths of the triangles),
 // and its far views are 96 px high for 128, 64 on an iPhone short of memory (`tight`: 20 MB less on its card).
 import * as THREE from 'three';
-import { DATA } from '../city.js';
+import { DATA, TALLINN } from '../city.js';
 import { cardOnlyAttrs, letGo } from '../world/cardonly.js';
 import { KINDS } from './kinds.js';
 import { SUN } from './light.js';
@@ -37,6 +37,24 @@ function geometry(m, big) {
   return g;
 }
 
+// The spruce whose boughs would reach over the Pirita-Kose lap's road (scenery.js ROADSIDE, Tallinn; Martin, 28 Nov 2026: "make the
+// branches start a bit higher up and perhaps more reduced on the side of the road"): the spruce's own shape without its lowest
+// boughs, those towards the road (its +x) two fifths as long. Made once from the spruce before the card has it; its far views and
+// its shadow are taken of it like any kind's.
+const ROADSIDE = 6, BARE_TO = 0.33, SHORT = 0.4;
+const kindBy = (id) => KINDS[id] || KINDS[4];
+function byRoad(f) {
+  const g = f.geo, p = g.attributes.position.array.slice(), lb = g.attributes.lb.array, old = g.index.array, idx = [], out = new THREE.BufferGeometry();
+  // (a bough's height in the tree, a dry stub's as a negative: skin.js)
+  const mark = (i) => (lb[i * 4 + 3] - 128) / 127, gone = (i) => { const m = mark(i); return m > 0 ? m < BARE_TO : m < 0 && -m > BARE_TO; };
+  for (let i = 0; i < old.length; i += 3) if (!gone(old[i])) idx.push(old[i], old[i + 1], old[i + 2]);
+  for (let i = 0; i < p.length / 4; i++) if (mark(i) > 0 && p[i * 4] > 0) p[i * 4] = Math.round(p[i * 4] * SHORT);
+  for (const k of ['normal', 'uv', 'la', 'lb']) out.setAttribute(k, g.attributes[k]);
+  out.setAttribute('position', new THREE.BufferAttribute(p, 4, true)); out.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1));
+  out.boundingBox = g.boundingBox; out.boundingSphere = g.boundingSphere; out.userData.boxed = true;
+  return { ...f, geo: out, wood: false };
+}
+
 // Asked for as the page starts, so the files are on their way while the map is read. sun: the way to the sun over the map (a vector that
 // stays; its length does not matter)
 export function loadTrees(renderer, { small = false, tight = false, sun = null, only = null, base = null } = {}) {
@@ -56,6 +74,7 @@ export function loadTrees(renderer, { small = false, tight = false, sun = null, 
         if (m.a) { files[id].a = { value: texture(m.a, pack, `${name}: cover and light`, small ? 2 : 4) }; files[id].b = { value: texture(m.b, pack, `${name}: tone and tilt`, small ? 1 : 2) }; }
         left.delete(id); if (left.size) return;
         for (const k of ids) { const from = files[KINDS[k].leaves]; if (from) { files[k].a = from.a; files[k].b = from.b; } }      // (an open form wears its kind's leaves)
+        if (TALLINN && files[4]) files[ROADSIDE] = byRoad(files[4]);
         end(files);
       };
       w.onerror = (e) => { console.warn('trees: no worker', e.message); end(null); };
@@ -101,12 +120,12 @@ export function createNewTrees(renderer, { lod = 90 } = {}) {
   const views = viewMaker(renderer, far), shades = shadeMaker(renderer, phone ? 128 : 256);
   const throwing = [];
   for (const id in got) {
-    const k = KINDS[id], g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size };
+    const k = kindBy(id), g = got[id], pics = { a: g.a, b: g.b }, half = Math.min(0.75, g.half * 1.04), o = { big: g.big, size: g.size };
     const v = views.make(g.geo, pics, g.big, half, k.file, k.edge), shade = shades.make(g.geo, pics, g.big, half, g.C / g.H, k.file, null, g.H, k.fleck);
     throwing.push([id, shade, half]);
     species[id] = {
       imp: { geo: quad, mat: viewsMaterial(k, v, shared) }, near: g.geo, stem: g.stem,
-      nearMat: skin(k, pics, shared, { ...o, lod: 1, wood: g.wood }), soloMat: skin(k, pics, shared, { ...o, lod: 0 }),
+      nearMat: skin(k, pics, shared, { ...o, lod: 1, wood: g.wood }), soloMat: skin(k, pics, shared, { ...o, lod: 0 }), soloDepth: skinDepth(g.a.value, g.big),
       far: shadeGeometry(half), farMat: new THREE.MeshBasicMaterial({ map: shade.texture, alphaTest: 0.42, side: THREE.DoubleSide }), farDepth: shadeDepth(shade.texture), sides: SIDES, views: v,
     };
     // (the lists the card has: a phone's page lets its own copies go)
@@ -121,15 +140,15 @@ export function createNewTrees(renderer, { lod = 90 } = {}) {
   };
   return {
     species, imp: true, vary: kindOf, leafy: phone ? 45 : 72,      // (how far the near form goes at most: its far one is a sharper picture than the painted trees' was)
-    bush: () => new THREE.Mesh((bushGeo ||= bushGeometry()), low(8)), lump: () => ({ geometry: (lumpGeo ||= lumpGeometry()), material: low(0) }),
+    bush: () => { const m = new THREE.Mesh((bushGeo ||= bushGeometry()), low(8)); m.customDepthMaterial = m.material.userData.depth; return m; }, lump: () => ({ geometry: (lumpGeo ||= lumpGeometry()), material: low(0) }),
     // a young tree in a wood: its kind's far views at every distance (two triangles)
-    sapling: (id) => species[id] && { geometry: quad, material: (young[id] ||= viewsMaterial(KINDS[id], species[id].views, shared, { lod: 0 })) },
+    sapling: (id) => species[id] && { geometry: quad, material: (young[id] ||= viewsMaterial(kindBy(id), species[id].views, shared, { lod: 0 })) },
     update(t) {
       shared.uTime.value = t;
       if (!sunFrom) return;
       SUN.value.copy(sunFrom).normalize();
       // (SUN HEIGHT moved, a slider: the shadows are taken again as the sun sees the trees now)
-      if (SUN.value.distanceToSquared(sunWas) > 1e-4) { sunWas = SUN.value.clone(); const m = shadeMaker(renderer, phone ? 128 : 256); for (const [id, rt, half] of throwing) m.make(got[id].geo, { a: got[id].a, b: got[id].b }, got[id].big, half, got[id].C / got[id].H, KINDS[id].file, rt, got[id].H, KINDS[id].fleck); m.dispose(); }
+      if (SUN.value.distanceToSquared(sunWas) > 1e-4) { sunWas = SUN.value.clone(); const m = shadeMaker(renderer, phone ? 128 : 256); for (const [id, rt, half] of throwing) m.make(got[id].geo, { a: got[id].a, b: got[id].b }, got[id].big, half, got[id].C / got[id].H, kindBy(id).file, rt, got[id].H, kindBy(id).fleck); m.dispose(); }
     },
     setLod(m) { shared.uLod.value = m; },
   };

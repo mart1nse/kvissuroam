@@ -37,8 +37,13 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 9. `quays.py` (40 s, or its squares by name): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
 10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.
+11. `rails.py` (2.5 min), then `platforms.py` (10 s): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
+    grass or gravel of a track of its own), the wires' masts, and 235 bridges that carry nothing but tracks -> `rails.json`; 49 platforms with their paving, what
+    stands on them, 20 trains and 58 trams that stand still -> `platforms.json`. Drawn by `src/world/hel/rails.js` and `stations.js` in squares near the car
+    (`squares` in `src/world/railkit.js`, which Tapa's railway uses too); the trains, trams, benches and boards are `blender/rolling.py`. A car stands on the
+    same triangles that are drawn; a platform's edge stops it from the track's side alone. Both tools run again after a bake of the squares or a change of the bridges.
 
-After ANY new bake of squares (3): 5 to 9 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+After ANY new bake of squares (3): 5 to 9 and 11 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.

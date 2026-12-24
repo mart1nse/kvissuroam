@@ -1,5 +1,5 @@
 {
-"about": "Bushes, hedges and weeds beside the lap that the laser did not tell from the wood, read off both onboard videos and the open street photographs: [m along the lap, q metres to the right of its middle, width along the lap, height, depth across it, tint, what]. A row: m and q are pairs [from, to], a bush every `width` x 0.8. Tints: src/world/riga/bikplants.js.",
+"about": "Bushes, hedges and weeds beside the lap that the laser did not tell from the wood, read off both onboard videos and the open street photographs: [m along the lap, q metres to the right of its middle, width along the lap, height, depth across it, tint, what]. A row: m and q are pairs [from, to], a bush every `width` x 0.8. Tints: src/world/riga/bikplants.js. `trees`: single ones the laser has as another kind or not at all [m, q, height, crown, kind (src/trees/kinds.js), what], in place of what stands within 5 m (ground.py).",
 "plants": [
 [[97, 125], [-29, -29], 2.3, 2.5, 2.0, "copper", "clipped hedge behind the start's shelters, red in autumn"],
 [[440, 477], [-33, -26], 2.2, 2.3, 1.8, "green", "hedge behind the covered stands"],
@@ -36,6 +36,20 @@
 [1214, 19.3, 2.9, 1.8, 2.5, "yellow", "a small bush on the crest of the earth bank"],
 [1220.5, 18.3, 1.8, 1.2, 1.5, "copper", "a small bush on the crest of the earth bank"],
 [1264, 16.5, 2.6, 1.8, 2.2, "green", "shrubs on the mound behind the belt wall's nose"],
-[1268.5, 17.6, 3.0, 2.3, 2.4, "lime", "shrubs on the mound behind the belt wall's nose"]
+[1268.5, 17.6, 3.0, 2.3, 2.4, "lime", "shrubs on the mound behind the belt wall's nose"],
+[[97, 125], [-29, -29], 2.4, 2.5, 1.8, "copper", "clipped hedge behind the two shelters"],
+[[440, 477], [-33, -26], 2.4, 2.5, 2.2, "green", "hedge along the street behind the covered stands"],
+[[622, 643], [-8.6, -8.4], 2.2, 1.6, 1.4, "lime", "young shoots over the broken wall"],
+[[1184, 1192], [-15, -18], 2.0, 0.9, 1.8, "dry", "rough taller grass and weeds on the junction's far corner"],
+[[2466, 2478], [-9.9, -9.9], 2.4, 2.6, 2.0, "lime", "thicket behind and through the pipe fence"],
+[[2486, 2496], [-9.9, -9.9], 2.4, 2.4, 2.0, "green", "thicket behind and through the pipe fence"],
+[[2496.6, 2501], [-9.7, -9.7], 1.9, 2.0, 1.6, "red", "the one red shrub over that fence"],
+[[2758, 2779], [-7.8, -8.4], 1.7, 0.7, 1.5, "dry", "long grass and nettles on the low bank"],
+[[3492, 3547], [-20.4, -20.4], 2.6, 0.7, 1.6, "dry", "long grass on the shelf under the pipe frame"]
+],
+"trees": [
+[2304, -10.2, 12, 5, 1, "the one white birch before the bend"],
+[3568, -35, 16, 7, 4, "the big spruce of the start straight"],
+[3520, 38, 13, 7, 5, "the lone pine in the field"]
 ]
 }

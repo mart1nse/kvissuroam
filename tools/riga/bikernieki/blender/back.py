@@ -22,9 +22,9 @@ from bik import *
 DARKW, DARKW2, SHEET, SHEET2, PURLIN = 0x5d5049, 0x6d5e54, 0x75787a, 0x606366, 0xd9c79a
 SLAB, SLAB2, SHADE, LIP = 0xb7b4ac, 0xa09d95, 0x4a4742, 0xc3c1ba
 HUT, HUT2, POSTRED, EDGE, DOORB = 0x758cab, 0x667a98, 0x84404a, 0xd8dcdf, 0x6f5145
-LILAC, BRICKP, BRICKP2, FASCIA, FASCIAW, DOORR, SHUT = 0xa9a7b0, 0xcbc4ba, 0xb9b1a6, 0x4d5058, 0xe4e2dc, 0x6f514a, 0xa4a8ac
+LILAC, BRICKP, BRICKP2, FASCIA, FASCIAW, DOORR, SHUT = 0xb0aca6, 0xcbc4ba, 0xb9b1a6, 0x4d5058, 0xe4e2dc, 0x6f514a, 0xa4a8ac
 STONE, STONED, PINKD, TANB, RIBROOF = 0xc9b183, 0x97835f, 0xcbaea2, 0xbf9f7f, 0x4f4b4d
-PIPE, PIPER, PIPEG = 0x8d9088, 0x94705c, 0x9db0a0
+PIPE, PIPER, PIPEG = 0x8f928b, 0x8c7666, 0x9db0a0
 BOXB, BOXB2, BOXT, SPRAY = 0x3a68ae, 0x315996, 0x86aede, 0xe8edf4
 POLE, POLED, TYRE, TYRE2, TYRE3 = 0xbdb7a9, 0x9c9689, 0x34353b, 0x43444a, 0x595a5e
 TRED, TWHITE = 0xc04a42, 0xe6e6e2
@@ -142,10 +142,11 @@ def waveshed2far(): return waves(19.5, rowposts(19.5, 7), 8, True)
 def posthut(far=False):
     k = Kit(seed=5); U, D, H = 2.9, 6.7, 2.42
     if far:
-        k.box('paint', -U, U, 0, D, -.4, H, dirt(HUT, 0), skip='bt'); roofslab(k, -U - .42, U + .42, -.42, D + .3, H, .15, EDGE, skip='s')
-        for u in (-2.9, -.95, .95, 2.9): quad(k, [(u - .14, -.05, -.2), (u + .14, -.05, -.2), (u + .14, -.05, H), (u - .14, -.05, H)], POSTRED, FRONT)
-        for v in (.1, 2.2, 4.4, 6.5): quad(k, [(-U - .05, v - .14, -.2), (-U - .05, v + .14, -.2), (-U - .05, v + .14, H), (-U - .05, v - .14, H)], POSTRED, (-1, 0, 0))
-        return done(k, rays=16)
+        for a, b, o, c in (((-U, 0), (U, 0), (0, -1), dim(HUT, .74)), ((-U, 0), (-U, D), (-1, 0), dim(HUT, .86)), ((U, 0), (U, D), (1, 0), HUT2), ((-U, D), (U, D), (0, 1), HUT2)): wall(k, a, b, -.4, H, c, o, rows=(.5, 1.7) if c != HUT2 else ())
+        roofslab(k, -U - .42, U + .42, -.42, D + .3, H, .15, EDGE, skip='s')
+        for u in (-2.9, -.95, .95, 2.9): quad(k, [(u - .14, -.05, -.2), (u + .14, -.05, -.2), (u + .14, -.05, H), (u - .14, -.05, H)], dim(POSTRED, .76), FRONT)
+        for v in (.1, 2.2, 4.4, 6.5): quad(k, [(-U - .05, v - .14, -.2), (-U - .05, v + .14, -.2), (-U - .05, v + .14, H), (-U - .05, v - .14, H)], dim(POSTRED, .8), (-1, 0, 0))
+        return done(k, rays=16, strength=.2)
     facade(k, (-U, 0), (U, 0), (0, -1), -.5, H, [], HUT, yg=0, foot=.66, rows=(.35, 1.2))
     facade(k, (-U, 0), (-U, D), (-1, 0), -.5, H, [door(5.05, 5.75, 2.02, DOORB), pane(.72, 1.0, 1.25, 1.85, 1, 1, 0xd7dadb, 0x9fb3bb, .05, .04)], HUT, yg=0, foot=.66)
     facade(k, (U, 0), (U, D), (1, 0), -.5, H, [], HUT2, yg=0, foot=.66); facade(k, (-U, D), (U, D), (0, 1), -.5, H, [], HUT2, yg=0, foot=.66)
@@ -174,7 +175,9 @@ def garagerow(far=False):
         quad(k, [(A, 0, -.5), (A, D, -.5), (A, D, H), (A, 0, H)], dirt(LILAC, 0), (1, 0, 0)); quad(k, [(B - .02, 0, H - .3), (B - .02, D, H - .3), (B - .02, D, H), (B - .02, 0, H)], FASCIA, (-1, 0, 0))
         for s0, s1 in ((1.4, 2.3), (2.8, 3.7), (5.2, 8), (9, 10.6), (13.4, 14.9), (18, 19.8)): quad(k, [P(s0, .02, 0), P(s1, .02, 0), P(s1, .02, 2.1), P(s0, .02, 2.1)], DOORR, (-1, 0, 0))
         for s0, s1 in ((11.2, 12.8), (15.7, 17.4)): quad(k, [P(s0, .02, .8), P(s1, .02, .8), P(s1, .02, 2.2), P(s0, .02, 2.2)], GLASSD, (-1, 0, 0), 'glass')
-        roofslab(k, B - .25, A + .3, -.35, D + .2, H, .16, FASCIAW, skip='s', under=False); quad(k, [(A, 7.9, -.5), (A + 6, 7.9, -.5), (A + 6, 7.9, 2.2), (A, 7.9, 2.5)], LILAC, FRONT); quad(k, [(A + 6, 7.9, -.5), (A + 6, 15.8, -.5), (A + 6, 15.8, 2.2), (A + 6, 7.9, 2.2)], LILAC, (1, 0, 0))
+        roofslab(k, B - .25, A + .3, -.35, D + .2, H, .16, FASCIAW, skip='s', under=False)
+        for s0, s1 in ((2.2, 3.6), (5.2, 6.4)): quad(k, [(A + .02, s0, 1.1), (A + .02, s1, 1.1), (A + .02, s1, 2.1), (A + .02, s0, 2.1)], GLASSD, (1, 0, 0), 'glass')
+        quad(k, [(A, 7.9, -.5), (A + 6, 7.9, -.5), (A + 6, 7.9, 2.2), (A, 7.9, 2.5)], LILAC, FRONT); quad(k, [(A + 6, 7.9, -.5), (A + 6, 15.8, -.5), (A + 6, 15.8, 2.2), (A + 6, 7.9, 2.2)], LILAC, (1, 0, 0))
         quad(k, [(A, 7.6, 2.55), (A + 6.3, 7.6, 2.25), (A + 6.3, 16, 2.25), (A, 16, 2.55)], 0x7e7f83, UP)
         return done(k, rays=16)
     # the end: pale bricks in three fields between flat piers, two boarded panels
@@ -217,7 +220,7 @@ def yardhouse(far=False):
     k = Kit(seed=13); A, B, D, H = 6.5, -6.4, 23.8, 2.85; S0, S1 = -6.0, -1.62; Q = lambda s, o, y: (A + o, s, y)      # (Q: the face to the coming cars, s from the near corner back)
     hang = lambda y: (y - H) * 0
     if far:
-        quad(k, [(S1, 0, -.5), (A, 0, -.5), (A, 0, H), (S1, 0, H)], dirt(BRICKP, 0), FRONT); quad(k, [(S0, -.03, -.5), (S1, -.03, -.5), (S1, -.03, 2.75), (S0, -.03, 2.75)], dirt(STONE, 0), FRONT); quad(k, [(S1, -.05, 0), (S1 + 1, -.05, 0), (S1 + 1, -.05, 2.2), (S1, -.05, 2.2)], PINKD, FRONT)
+        quad(k, [(S1, 0, -.5), (A, 0, -.5), (A, 0, H), (S1, 0, H)], dirt(BRICKP, 0), FRONT); quad(k, [(S0, -.03, -.5), (S1, -.03, -.5), (S1, -.03, 2.75), (S0, -.03, 2.75)], dirt(0xb8a68a, 0), FRONT); quad(k, [(S1, -.05, 0), (S1 + 1, -.05, 0), (S1 + 1, -.05, 2.2), (S1, -.05, 2.2)], PINKD, FRONT)
         quad(k, [(A, 0, -.5), (A, 4.8, -.5), (A, 4.8, H), (A, 0, H)], dirt(TANB, 0), (1, 0, 0)); quad(k, [(A, 4.8, -.5), (A, D, -.5), (A, D, H), (A, 4.8, H)], dirt(BRICKP, 0), (1, 0, 0)); quad(k, [(B, 0, -.5), (B, D, -.5), (B, D, H), (B, 0, H)], dirt(BRICKP2, 0), (-1, 0, 0))
         for s0, s1, y, c in ((4.8, 7.6, 2.3, 0x8b7768), (8.8, 10.8, 2.35, SHUT), (14.6, 16.8, 2.1, 0x7d8286)): quad(k, [Q(s0, .02, 0), Q(s1, .02, 0), Q(s1, .02, y), Q(s0, .02, y)], c, (1, 0, 0))
         k.box('paint', -1.4, A + .5, -.55, -.5, H - .12, H + .3, FASCIAW, skip='bs'); k.box('paint', S0 - .9, S1, -.6, .1, 2.75, 2.95, FASCIAW, skip='')
@@ -256,7 +259,9 @@ def yardback(far=False):
     k = Kit(seed=17); L, D, H = 17.5, 7.0, 2.95
     if far:
         quad(k, [(-L, 0, -.6), (L, 0, -.6), (L, 0, H), (-L, 0, H)], dirt(LILAC, 0), FRONT); roofslab(k, -L - .3, L + .3, -.35, D, H, .18, 0xc9c7c1, 0x77787b, False, 's'); quad(k, [(L, 0, -.6), (L, D, -.6), (L, D, H), (L, 0, H)], LILAC, (1, 0, 0)); quad(k, [(-L, 0, -.6), (-L, D, -.6), (-L, D, H), (-L, 0, H)], LILAC, (-1, 0, 0))
-        for i in range(7): u = -L + 2.5 + i * 5; quad(k, [(u - 1.3, -.02, 0), (u + 1.3, -.02, 0), (u + 1.3, -.02, 2.2), (u - 1.3, -.02, 2.2)], DOORR if i % 3 else GLASSD, FRONT)
+        for i in range(7):
+            a = -L + 1.2 + i * 5; w = i % 3 == 0; quad(k, [(a, -.02, .95 if w else 0), (a + (2.4 if w else 2.6), -.02, .95 if w else 0), (a + (2.4 if w else 2.6), -.02, 2.15 if w else 2.3), (a, -.02, 2.15 if w else 2.3)], GLASSD if w else (DOORR, 0x7d766f, 0x5f6a63)[i % 3], FRONT, 'glass' if w else 'paint')
+            a += 3.2; w = not i % 2; quad(k, [(a, -.02, 1.2 if w else 0), (a + .9, -.02, 1.2 if w else 0), (a + .9, -.02, 2.1), (a, -.02, 2.1)], GLASSD if w else 0x6b5a50, FRONT, 'glass' if w else 'paint')
         return done(k, rays=16, back=SETBACK['yardback'])
     ops = []
     for i in range(7): s = 1.2 + i * 5; ops.append(pane(s, s + 2.4, .95, 2.15, 3, 1, 0x77706b) if i % 3 == 0 else door(s, s + 2.6, 2.3, (DOORR, 0x7d766f, 0x5f6a63)[i % 3], depth=.16)); ops.append(door(s + 3.3, s + 4.1, 2.05, 0x6b5a50) if i % 2 else pane(s + 3.2, s + 4.1, 1.2, 2.1, 1, 1, 0x77706b))
@@ -272,8 +277,9 @@ def yardback(far=False):
 def platformcabin(far=False):
     k = Kit(seed=19); Y, T = 1.92, .3; A, B = .5, -1.7                                # (the deck's underside and thickness; its two ends: +u meets the stand's own walk)
     if far:
-        k.box('concrete', B, A, .1, 1.7, Y, Y + T, CONC, skip=''); k.box('concrete', B + .05, B + 1.3, .2, 1.6, -.5, Y, CONC2, skip='bt'); k.box('paint', B + .1, B + 1.7, .45, 1.5, Y + T, Y + T + 1.02, GALV); k.box('paint', B - .62, B - .04, .35, .75, 0, 1.3, 0xcdd0d0)
-        for y in (.55, 1.0): bar(k, (A, .14, Y + T + y), (B + 1.75, .14, Y + T + y), .05, .05, 0x5b5855)
+        k.box('concrete', B, A, .1, 1.7, Y, Y + T, CONC, skip=''); k.box('concrete', B + .05, B + 1.3, .2, 1.6, -.5, Y, CONC2, skip='bt'); k.box('paint', B + .1, B + 1.7, .45, 1.5, Y + T, Y + T + 1.02, 0x949ba1, skip='b'); k.box('paint', B + .1, B + 1.8, .36, 1.55, Y + T + 1.02, Y + T + 1.08, 0xb9bfc3, skip='b'); k.box('paint', B - .66, B - .06, .32, .74, 0, 1.36, 0xc8cbca, skip='b')
+        for y in (.52, 1.02): bar(k, (A, .16, Y + T + y), (B + 1.8, .16, Y + T + y), .045, .045, 0x5b5855)
+        bar(k, (A - .05, .16, Y + T), (A - .05, .16, Y + T + 1.02), .045, .045, 0x5b5855)
         return done(k, rays=16)
     deck = lambda u, v, y: dim(mixed(CONC, 0xa38f78, .3), .74 if y < Y + .06 else .9 + .1 * math.sin(u * 3))
     k.box('concrete', B, A, .1, 1.7, Y, Y + T, deck, skip=''); k.box('concrete', B - .06, A, .02, .1, Y + .1, Y + T + .03, CONC2, skip='bs')
@@ -309,14 +315,15 @@ def platformcabin(far=False):
 def netframe(far=False):
     k = Kit(seed=23); H = 4.2; X = (3.8, 1.55, -.9, -3.8)
     if far:
-        for u in X: bar(k, (u, 0, -.2), (u, 0, H), .07, .07, PIPEG if u in (3.8, -3.8) else PIPER, 'az')
-        for y in (H - .05, 3.15, 1.95): bar(k, (3.8, 0, y), (-3.8, 0, y), .05, .05, PIPE, 'az')
+        for i, u in enumerate(X):
+            t = (.06, -.04, .09, -.1)[i]; bar(k, (u, 0, -.2), (u, 0, 1.4), .075, .075, 0x79675a, 'az'); bar(k, (u, 0, 1.4), (u + t, 0, H), .07, .07, (PIPEG, PIPE, PIPER, PIPEG)[i], 'az')
+        for y, c in ((H - .06, PIPE), (3.15, PIPEG), (1.95, PIPER)): bar(k, (3.88, 0, y), (-3.9, 0, y), .05, .05, c, 'az')
         return done(k, rays=10)
     for i, u in enumerate(X):
         lean = (.06, -.04, .09, -.1)[i]; c = (PIPEG, PIPE, PIPER, PIPEG)[i]
-        k.tube('paint', [(u, 0, -.3), (u, 0, 1.4)], .042, 0x7a5747, 6); k.tube('paint', [(u, 0, 1.4), (u + lean, 0, H)], .038, c, 6)
+        k.tube('paint', [(u, 0, -.3), (u, 0, 1.4)], .042, 0x79675a, 6); k.tube('paint', [(u, 0, 1.4), (u + lean, 0, H)], .038, c, 6)
         if i in (0, 3): k.tube('paint', [(u - .13, .05, -.3), (u - .13 + lean, .05, H - .1)], .034, PIPER, 6)
-        for y in (1.95, 3.15): k.box('paint', u - .06 + lean * y / H, u + .06 + lean * y / H, -.055, .055, y - .035, y + .035, 0x6c4c3e, skip='')
+        for y in (1.95, 3.15): k.box('paint', u - .06 + lean * y / H, u + .06 + lean * y / H, -.055, .055, y - .035, y + .035, 0x6a5a50, skip='')
         k.lathe('paint', u + lean, 0, [(.05, H), (.05, H + .03)], RUST2, 6)
     for y, a, b, c in ((H - .06, .0, -.03, PIPE), (3.15, .02, -.05, PIPEG), (1.95, -.02, .02, PIPER)):
         k.tube('paint', [(3.88, 0, y + a), (1.5, 0, y - .015), (-.9, 0, y), (-3.95, 0, y + b)], .026, c, 5)
@@ -326,16 +333,20 @@ def netframe(far=False):
 
 
 # ---------------------------------------------------------------- the ten-foot container; the coming driver sees its end at +u
-# (clouds of white on the container's end, each its middle from the driver's left, height, half width and half height; then the blue strokes over them)
-CLOUDS = [(.42, 1.25, .36, .62), (.78, 1.72, .4, .4), (.86, .82, .42, .4), (1.3, 1.28, .44, .56), (1.62, 1.86, .34, .3), (1.78, .92, .38, .5), (2.06, 1.42, .28, .52)]
-STROKES = [[(.32, .95), (.52, 1.18), (.42, 1.5), (.66, 1.72)], [(.9, .55), (.84, .95), (1.08, 1.2)], [(1.2, 1.62), (1.42, 1.3), (1.3, 1.02), (1.52, .82)], [(1.72, 1.98), (1.86, 1.62), (1.74, 1.34)], [(1.98, .66), (2.08, 1.02), (1.94, 1.3)]]
+# (the container's end as the recordings have it: one ragged field of white over four fifths of it, s from the driver's left, its foot and its top at each;
+# a paler blue haze at its upper left; thin dark strokes over the white, curved, nothing to read)
+FIELD = [(.27, .62, 1.55), (.42, .3, 1.98), (.6, .22, 1.86), (.78, .24, 2.12), (.98, .2, 2.2), (1.12, .26, 2.06), (1.3, .2, 2.22), (1.52, .22, 2.16), (1.7, .3, 2.27), (1.88, .24, 2.1), (2.06, .34, 2.18), (2.22, .5, 1.9), (2.31, .8, 1.5)]
+STROKES = [[(.5, .7), (.62, 1.1), (.56, 1.45), (.8, 1.62)], [(.9, .4), (.86, .85), (1.1, 1.05), (1.02, 1.4)], [(.95, 1.75), (1.2, 1.66), (1.36, 1.84)], [(1.24, 1.5), (1.44, 1.22), (1.34, .9), (1.58, .66)], [(1.62, 1.95), (1.8, 1.62), (1.7, 1.3), (1.92, 1.12)],
+           [(1.96, .5), (2.08, .9), (1.98, 1.2)], [(1.5, .42), (1.74, .5), (1.8, .8)], [(2.0, 1.5), (2.14, 1.7), (2.04, 1.96)]]
 
 
 def bluebox10(far=False):
     k = Kit(seed=29); U, D, H = 1.5, 2.44, 2.59; E = lambda s, o, y: (U + o, D - s, y)      # (E: the end at +u, s from the driver's left)
     if far:
-        k.box('paint', -U, U, 0, D, .05, H, BOXB, skip='bts'); quad(k, [(-U, 0, H), (U, 0, H), (U, D, H), (-U, D, H)], dim(BOXB, .8), UP); quad(k, [(-U, -.01, H - .13), (U, -.01, H - .13), (U, -.01, H), (-U, -.01, H)], BOXT, FRONT)
-        quad(k, [E(.12, .01, .45), E(2.3, .01, .4), E(2.2, .01, 2.05), E(.25, .01, 1.95)], 0xd2dcea, (1, 0, 0)); quad(k, [(U, -.012, .5), (U - .75, -.012, .5), (U - .65, -.012, 1.95), (U, -.012, 2.0)], 0xd2dcea, FRONT); quad(k, [(-.35, -.01, 1.5), (.2, -.01, 1.5), (.2, -.01, 2.05), (-.35, -.01, 2.05)], 0x3e4a5c, FRONT); quad(k, [(-U, D, .05), (U, D, .05), (U, D, H), (-U, D, H)], BOXB2, BACK)
+        k.box('paint', -U, U, 0, D, .05, H, dim(BOXB, 1.02), skip='bts'); quad(k, [(-U, 0, H), (U, 0, H), (U, D, H), (-U, D, H)], dim(BOXB, .8), UP); quad(k, [(-U, -.01, H - .13), (U, -.01, H - .13), (U, -.01, H), (-U, -.01, H)], BOXT, FRONT)
+        G = FIELD[::max(1, len(FIELD) // 6)] + (FIELD[-1:] if (len(FIELD) - 1) % max(1, len(FIELD) // 6) else FIELD[:0])
+        for (s0, a0, b0), (s1, a1, b1) in zip(G, G[1:]): quad(k, [E(s0, .01, a0), E(s1, .01, a1), E(s1, .01, b1), E(s0, .01, b0)], 0xccd5e2, (1, 0, 0), lit=True)
+        quad(k, [(-1.5, -.012, .05), (-1.42, -.012, .05), (-1.42, -.012, H), (-1.5, -.012, H)], 0x7c3b3c, FRONT); quad(k, [(-.35, -.01, 1.5), (.2, -.01, 1.5), (.2, -.01, 2.05), (-.35, -.01, 2.05)], 0x3e4a5c, FRONT); quad(k, [(-U, D, .05), (U, D, .05), (U, D, H), (-U, D, H)], BOXB2, BACK)
         return done(k, rays=16)
     worn = lambda c: lambda u, v, y: dim(mixed(c, RUST, .35 if y < .22 else .0), (.78 if y < .3 else 1) * (1 + .04 * math.sin(u * 5 + v * 4 + y)))
     def ribs(P, L, out, n, y0, y1, c, d=.036, gap=None):
@@ -352,21 +363,20 @@ def bluebox10(far=False):
     for y0, y1, c in ((.06, .2, BOXB2), (H - .13, H, BOXT)):
         k.box('paint', -U, U, -.012, .05, y0, y1, worn(c), skip='b'); k.box('paint', -U, U, D - .05, D + .012, y0, y1, worn(c), skip='bt'); k.box('paint', U - .05, U + .012, 0, D, y0, y1, worn(c), skip='bt'); k.box('paint', -U - .012, -U + .05, 0, D, y0, y1, worn(c), skip='bt')
     quad(k, [(-U, 0, H - .01), (U, 0, H - .01), (U, D, H - .01), (-U, D, H - .01)], dim(BOXB, .8), UP)
-    # the painted end: clouds of white with blue outlines, nothing to read; two locking bars of the doors under them
-    def blob(P, c, y, w, h, o, col, seed, out, n=11):
-        pts = [(c + w * (.9 + .24 * spin(i, seed)) * math.cos(2 * math.pi * i / n), y + h * (.9 + .24 * spin(i, seed)) * math.sin(2 * math.pi * i / n)) for i in range(n)]
-        for i in range(n): quad(k, [P(c, o, y), P(*pts[i][:1], o, pts[i][1]), P(*pts[(i + 1) % n][:1], o, pts[(i + 1) % n][1])], dim(col, .9), out, lit=True)
-    for i, (c, y, w, h) in enumerate(CLOUDS): blob(E, c, y, w * 1.13, h * 1.1, .005, 0x274c86, i, (1, 0, 0)); blob(E, c, y, w, h, .012 + .002 * i, SPRAY if i % 3 else 0xd9e4f0, i, (1, 0, 0))
-    for l in STROKES:
-        for p, q in zip(l, l[1:]): d = Vector((q[1] - p[1], p[0] - q[0])).normalized() * .035; quad(k, [E(p[0] - d[0], .032, p[1] - d[1]), E(q[0] - d[0], .032, q[1] - d[1]), E(q[0] + d[0], .032, q[1] + d[1]), E(p[0] + d[0], .032, p[1] + d[1])], 0x3a63a4, (1, 0, 0), lit=True)
-    G = lambda s_, o, y: (U - .1 - s_, -o, y)
-    for c, y, w, h, i in ((.22, 1.35, .2, .75, 11), (.5, .85, .34, .4, 12), (.55, 1.75, .3, .3, 13)): blob(G, c, y, w, h, .008, SPRAY, i, FRONT, 9)
-    for s in (.62, 1.82): k.bar('paint', E(s, .045, .2), E(s, .045, H - .15), .03, .03, 0x5c86c2, 'az')
-    quad(k, [E(1.215, .012, .2), E(1.235, .012, .2), E(1.235, .012, H - .13), E(1.215, .012, H - .13)], 0x1f3a66, (1, 0, 0))
+    for (s0, a0, b0), (s1, a1, b1) in zip(FIELD, FIELD[1:]):
+        tone = lambda u, v, y: mixed(0xc9d5e6, SPRAY, min(1, max(0, .35 + (D - v) * .5 + .3 * math.sin(v * 5 + y * 4)))) if y > a0 + .3 else 0xc3cfe0
+        m0, m1 = (a0 + b0) / 2, (a1 + b1) / 2; quad(k, [E(s0, .012, a0), E(s1, .012, a1), E(s1, .012, m1), E(s0, .012, m0)], tone, (1, 0, 0), lit=True); quad(k, [E(s0, .012, m0), E(s1, .012, m1), E(s1, .012, b1), E(s0, .012, b0)], tone, (1, 0, 0), lit=True)
+    for p in ([(.12, 1.62), (.36, 1.7), (.62, 2.02), (.5, 2.3), (.16, 2.36)], [(.14, .9), (.3, .8), (.3, 1.4), (.16, 1.5)], [(1.0, 2.24), (1.34, 2.26), (1.62, 2.34), (1.2, 2.38)]):          # (the haze of the can round it)
+        for j in range(1, len(p) - 1): quad(k, [E(x, .008, y) for x, y in (p[0], p[j], p[j + 1])], 0x8fa9d2, (1, 0, 0), lit=True)
+    for i, l in enumerate(STROKES):
+        for j, (p, q) in enumerate(zip(l, l[1:])): d = Vector((q[1] - p[1], p[0] - q[0])).normalized() * (.026 if (i + j) % 3 else .016); quad(k, [E(p[0] - d[0], .022, p[1] - d[1]), E(q[0] - d[0], .022, q[1] - d[1]), E(q[0] + d[0], .022, q[1] + d[1]), E(p[0] + d[0], .022, p[1] + d[1])], 0x33496f if i % 2 else 0x4f6c9c, (1, 0, 0), lit=True)
+    for s in (.62, 1.82): k.bar('paint', E(s, .045, .2), E(s, .045, H - .15), .026, .026, 0x9fb2cf, 'az')
+    quad(k, [E(1.215, .026, .2), E(1.235, .026, .2), E(1.235, .026, H - .13), E(1.215, .026, H - .13)], 0x2b3f63, (1, 0, 0))
     k.box('paint', -.33, .22, -.03, 0, 1.5, 2.05, 0x3e4a5c, skip='bs')
     for i in range(5): quad(k, [(-.3, -.034, 1.55 + i * .1), (.19, -.034, 1.55 + i * .1), (.19, -.034, 1.59 + i * .1), (-.3, -.034, 1.59 + i * .1)], 0x6d7c92, FRONT)
-    for pts, c in (([(-.55, 1.5), (-1.0, 1.42), (-1.12, 1.62), (-.8, 1.78), (-.5, 1.7)], 0xd6dde6), ([(-.7, .7), (-1.05, .62), (-1.2, .9), (-.85, 1.02)], 0xb8c7dc)):
-        for j in range(1, len(pts) - 1): quad(k, [(x, -.008, y) for x, y in (pts[0], pts[j], pts[j + 1])], c, FRONT)
+    # a worn pale patch under the vent, thin streaks of it, no edge anywhere
+    for u, w, y0, y1, c in ((-.42, .1, .95, 1.72, 0x6f8cc0), (-.56, .13, .8, 1.86, 0x92a9d0), (-.72, .15, .72, 1.8, 0xb3c3dc), (-.89, .13, .84, 1.7, 0x9db2d4), (-1.03, .1, .98, 1.55, 0x7f99c8)):
+        k._smooth('paint', [(u - w / 2, -.008, y0), (u + w / 2, -.008, y0 + .06), (u + w / 2, -.008, y1 - .05), (u - w / 2, -.008, y1)], [Vector(FRONT)] * 4, [soft(BOXB), soft(BOXB), soft(c), soft(c)])
     k.box('paint', -U - .02, -U + .07, -.03, 0, .05, H - .02, 0x7c3b3c, skip='bs')
     for u in (-U + .3, U - .3): k.box('concrete', u - .2, u + .2, .1, D - .1, -.35, .06, CONC2, skip='b')
     return done(k)
@@ -438,14 +448,17 @@ def wheel(k, u, v, r, w, rim, n=14, side=-1, hub=.55):
 def redtractor(far=False):
     k = Kit(seed=41); V = .98                                                         # (the middle of its width)
     if far:
-        k.box('paint', .35, 1.8, V - .33, V + .33, .75, 1.38, TRED); k.box('paint', -1.35, .35, V - .7, V + .7, 1.15, 2.42, 0x9fb1b8, skip='bt'); k.box('paint', -1.5, .5, V - .78, V + .78, 2.46, 2.6, TWHITE); k.box('paint', -1.52, .52, V - .8, V + .8, 2.38, 2.46, TRED, skip='bt'); k.box('paint', -1.3, 1.6, V - .22, V + .22, .45, .8, 0x4c4d52, skip='tb'); k.box('paint', -1.4, .3, V - .74, V + .74, .7, 1.2, TRED)
-        for u, r in ((-.95, .7), (1.35, .42)):
-            for v, o in ((V - .92, -1), (V + .92, 1)):
-                c = [(u + r * math.cos(i * math.pi / 4), v, r + r * math.sin(i * math.pi / 4)) for i in range(8)]
-                for i in range(1, 7): quad(k, [c[0], c[i], c[i + 1]], TYRE, (0, o, 0))
-            k.box('paint', u - r * .7, u + r * .7, V - .9, V + .9, r * .2, r * 1.8, TYRE, skip='bns')
+        k.box('paint', .35, 1.82, V - .31, V + .31, .78, 1.36, TRED, skip='bw'); k.box('paint', -1.3, .34, V - .56, V + .56, .95, 1.36, TRED, skip='bt'); k.box('glass', -1.3, .34, V - .56, V + .56, 1.36, 2.4, 0x8fa6ae, skip='bt')
+        k.box('paint', -1.46, .54, V - .68, V + .68, 2.45, 2.58, TWHITE, skip='b'); k.box('paint', -1.46, .54, V - .68, V + .68, 2.38, 2.45, TRED, skip='bt'); k.box('paint', -1.3, 1.6, V - .2, V + .2, .5, .95, 0x4c4d52, skip='tbew'); k.box('paint', -1.6, -.3, V - .93, V - .56, 1.42, 1.48, TRED, skip='bn')
+        for u, r, w in ((-.95, .7, .17), (1.35, .42, .1)):
+            for v in (V - .74, V + .74):
+                P = lambda i, q, o: (u + r * q * math.cos(i * math.pi / 4 + .39), v + o, r + r * q * math.sin(i * math.pi / 4 + .39))
+                for i in range(1, 7): quad(k, [P(0, 1, -w), P(i, 1, -w), P(i + 1, 1, -w)], TYRE, FRONT)
+                if v < V:
+                    for i in range(1, 4): quad(k, [P(0, .54, -w - .01), P(i * 1.6, .54, -w - .01), P((i + 1) * 1.6, .54, -w - .01)][:3], TWHITE, FRONT)
+                for i in range(-1, 4 if r > .5 else 3): quad(k, [P(i, 1, -w), P(i + 1, 1, -w), P(i + 1, 1, w), P(i, 1, w)], TYRE2, (math.cos((i + .5) * math.pi / 4 + .39), 0, math.sin((i + .5) * math.pi / 4 + .39)))
         return done(k, rays=16)
-    for v, s in ((V - .74, -1), (V + .74, 1)): wheel(k, -.95, v, .7, .34, TWHITE, 14, s); wheel(k, 1.35, v, .42, .2, TWHITE, 12, s, .58)
+    for v, s in ((V - .74, -1), (V + .74, 0)): wheel(k, -.95, v, .7, .34, TWHITE, 14, s); wheel(k, 1.35, v, .42, .2, TWHITE, 12, s, .58)      # (the far ones are seen from within, under its belly)
     # its belly, axles, engine and steps
     k.box('paint', -1.3, 1.6, V - .2, V + .2, .5, .95, 0x4c4d52, skip='t'); k.box('paint', .5, 1.15, V - .28, V + .28, .7, 1.0, 0x5c5d61, skip='bt'); bar(k, (1.35, V - .7, .44), (1.35, V + .7, .44), .12, .12, 0x4c4d52, 'az'); bar(k, (-.95, V - .66, .72), (-.95, V + .66, .72), .22, .22, 0x4c4d52, 'az')
     red = lambda u, v, y: dim(TRED, .8 if y < 1.0 else 1.0 + .03 * math.sin(u * 9))
@@ -481,30 +494,41 @@ def mound(u, v):
     return min(1, 2.2 * e) * min(1, 1.9 * f) * (.75 + .035 * v + .28 * math.sin(u * 1.1 + v * .6) * math.sin(v * .9 - u * .5))
 
 
+def heap(k, n, rings, col, sink):
+    """The heap's own skin, a fan of n corners from its middle out to its foot: what one sees between the tyres."""
+    c = (-.23 * 11, 11.0); R = []
+    for i in range(n):
+        q = 2 * math.pi * i / n + .2; d = (math.cos(q), math.sin(q)); lo, hi = 0.0, 16.0
+        for _ in range(12): m = (lo + hi) / 2; lo, hi = (m, hi) if mound(c[0] + d[0] * m, c[1] + d[1] * m) > .05 else (lo, m)
+        lo *= .94 + .12 * spin(i, 3); R.append([(c[0] + d[0] * lo * t, c[1] + d[1] * lo * t, -.06 if t == 1 else mound(c[0] + d[0] * lo * t, c[1] + d[1] * lo * t) - sink) for t in rings])
+    M = (*c, mound(*c) - sink)
+    for i in range(n):
+        A, B = R[i], R[(i + 1) % n]; quad(k, [M, A[0], B[0]], col, UP)
+        for t in range(len(rings) - 1): quad(k, [A[t], A[t + 1], B[t + 1]], col, UP); quad(k, [A[t], B[t + 1], B[t]], col, UP)
+
+
 def tyrefield(far=False):
-    k = Kit(seed=43); rnd = random.Random(12); nu, nv = (5, 6) if far else (8, 9); W = 8.0; hole = 0x26262b
-    at = lambda i, j: ((-W + 2 * W * i / nu) - .23 * (22.4 * j / nv), 22.4 * j / nv)
-    H = lambda i, j: mound(*at(i, j))
-    for i in range(nu):                                                               # the dark one sees between them, a hand under their tops
-        for j in range(nv):
-            P = [(*at(i, j), H(i, j)), (*at(i + 1, j), H(i + 1, j)), (*at(i + 1, j + 1), H(i + 1, j + 1)), (*at(i, j + 1), H(i, j + 1))]
-            if max(p[2] for p in P) < .06: continue
-            c = (0x48494e, 0x55565b, 0x626367)[int(spin(i * 13 + j * 5, 8) * 2.99)] if far else (lambda u, v, y: mixed(0x2b2b30, 0x5a5a5e, .5 + .5 * math.sin(u * 7.1 + v * 3.7) * math.sin(v * 5.3 - u * 2.9)))
-            for T in ((0, 1, 2), (0, 2, 3)): quad(k, [(P[t][0], P[t][1], P[t][2] - (.02 if far else .1)) for t in T], c, UP)
-    if far: return done(k, rays=10, back=SETBACK['tyrefield'])
-    # each tyre: six wedges from its pale rim down into its dark middle, and two pieces of the tread one sees; most lie on the slope to the track and on the crest
+    k = Kit(seed=43); rnd = random.Random(12); hole = 0x26262b
+    speck = lambda u, v, y: mixed(0x38383e, 0x5e5e64, .5 + .5 * math.sin(u * 7.1 + v * 3.7) * math.sin(v * 5.3 - u * 2.9))
+    if far:                                                                            # (the skin, and thirty tyres on the slope to the track and along the crest)
+        heap(k, 10, (.66, 1), lambda u, v, y: mixed(speck(u, v, y), 0x5c5c61, .6), .06)
+        for i in range(30):
+            v = (1.0, 3.2, 6.6)[i % 3] + spin(i, 1) * 1.4; u = -.23 * v + (i - 14.5) * (.32, .42, .47)[i % 3] + spin(i, 2) * .5; r = .5 + .16 * spin(i, 4); h = mound(u, v)
+            if h > .08: quad(k, [(u + r * math.cos(q), v + r * .8 * math.sin(q), h + .1 + .2 * math.sin(q)) for q in (.5 + math.pi / 3 * j for j in range(6))], (0x55565b, 0x626365, 0x48494e, 0x6b6967)[i % 4], (0, -.4, 1))
+        return done(k, rays=10, back=SETBACK['tyrefield'])
+    heap(k, 14, (.5, .84, 1), speck, .1)
+    # each tyre: six wedges from its pale rim down into its dark middle, and two pieces of the tread one sees; shoulder to shoulder on the slope to the track, thinner behind the crest
     n, laid, spots = 6, 0, []
-    while laid < 128:
-        v = 20.5 * rnd.random() ** 1.7 + .3; u = -.23 * v + rnd.uniform(-7.4, 7.4); h = mound(u, v); big = rnd.random() < .4; r = rnd.uniform(.44, .54) if big else rnd.uniform(.32, .38)
-        if h < .1 or any((u - a) ** 2 + (v - b) ** 2 < (r + c) ** 2 * .55 for a, b, c in spots): continue
+    while laid < 141:
+        v = (9.0 * rnd.random() if laid < 112 else rnd.uniform(9, 20)) + .2; u = -.23 * v + rnd.uniform(-7.4, 7.4); h = mound(u, v); big = rnd.random() < .4; r = rnd.uniform(.44, .54) if big else rnd.uniform(.32, .38)
+        if h < .1 or any((u - a) ** 2 + (v - b) ** 2 < (r + c) ** 2 * .42 for a, b, c in spots): continue
         spots.append((u, v, r)); w = r * rnd.uniform(.5, .68); t = rnd.random()
         ax = Vector((rnd.gauss(0, .3), rnd.gauss(-.25, .28), 1)).normalized() if t < .84 else Vector((rnd.gauss(0, .5), -1, rnd.uniform(.1, .7))).normalized()
-        e = ax.orthogonal().normalized(); f = ax.cross(e); C = Vector((u, v, h - .12 + rnd.uniform(0, .22) + r * .7 * (1 - ax[2]))); T = ax * w; c = dim(rnd.choice((0x505156, 0x5a5b5f, 0x66676a, 0x737271, 0x7c7870)), rnd.uniform(.88, 1.1))
-        if laid % 31 == 7: c = 0xcfcbc1
-        if laid % 43 == 19: c = 0x94605a
+        e = ax.orthogonal().normalized(); f = ax.cross(e); C = Vector((u, v, h - .12 + rnd.uniform(0, .22) + r * .7 * (1 - ax[2]))); T = ax * w; c = dim(rnd.choice((0x505156, 0x5a5b5f, 0x66676a, 0x6b6a69, 0x716e69)), rnd.uniform(.88, 1.08))
+        if laid % 47 == 7: c = 0xb4b1a9                                                 # (a few with old white paint on)
         R = [C + e * (r * math.cos(2 * math.pi * i / n)) + f * (r * math.sin(2 * math.pi * i / n)) for i in range(n)]; m = C + T * .7
-        for i in range(n): p, q = R[i], R[(i + 1) % n]; k.face('paint', [tuple(m), tuple(p + T), tuple(q + T)], lambda a, b, y, c=c, m=m: hole if abs(a - m[0]) + abs(b - m[1]) + abs(y - m[2]) < .02 else dim(c, 1.1), tuple(ax))
-        for i in sorted(range(n), key=lambda i: ((R[i] + R[(i + 1) % n]) / 2 - C)[1])[:2]: p, q = R[i], R[(i + 1) % n]; quad(k, [tuple(p), tuple(q), tuple(q + T), tuple(p + T)], dim(c, .7), tuple((p + q) / 2 - C))
+        for i in range(n): p, q = R[i], R[(i + 1) % n]; k.face('paint', [tuple(m), tuple(p + T), tuple(q + T)], lambda a, b, y, c=c, m=m: hole if abs(a - m[0]) + abs(b - m[1]) + abs(y - m[2]) < .02 else dim(c, 1.06), tuple(ax))
+        for i in sorted(range(n), key=lambda i: ((R[i] + R[(i + 1) % n]) / 2 - C)[1])[:2]: p, q = R[i], R[(i + 1) % n]; quad(k, [tuple(p), tuple(q), tuple(q + T), tuple(p + T)], dim(c, .88), tuple((p + q) / 2 - C))
         laid += 1
     return done(k, rays=14, reach=.6, strength=.45, back=SETBACK['tyrefield'])
 
@@ -556,11 +580,12 @@ def redroofhouse(far=False):
     for s, t in ((-1, .93), (1, 1.05)): quad(k, [(s * (U + o), -.35, E), (s * (U + o), D + o, E), b, a], red(t), (s * .5, 0, 1), tile)
     quad(k, [(-U - o, D + o, E), (U + o, D + o, E), b], red(.9), (0, .5, 1), tile)
     if far:
-        k.box('paint', -U, U, 0, D, -.6, H, dirt(CREAMW, 0), skip='bt'); quad(k, [(-U, 0, H), (U, 0, H), (0, 0, R - .1)], CREAMW, FRONT)
+        k.box('paint', -U, U, 0, D, -.6, H, dirt(CREAMW, 0), skip='bt'); quad(k, [(-U, 0, H), (U, 0, H), (0, 0, R - .1)], 0xa58e77, FRONT); quad(k, [(U + 2.2, 2.8, H), (U + 2.2, 6.4, H), (U + 2.2, 4.6, 3.85)], CREAMW, (1, 0, 0))
         k.box('paint', U, U + 2.2, 2.8, 6.4, -.6, H, dirt(CREAMW, 0), skip='btw'); 
-        for v0, v1, t in ((2.5, 4.6, 1), (4.6, 6.7, .94)): quad(k, [(U + 2.5, v0 if t == 1 else v1, E), (U + .2 if t == 1 else U + .2, v0 if t == 1 else v1, E), (1.2, 4.6, 3.9), (U + 2.5, 4.6, 3.9)], red(t), (0, -1 if t == 1 else 1, 1.2), tile)
-        for u in (-1.6, 1.6): quad(k, [(u - .6, -.02, .9), (u + .6, -.02, .9), (u + .6, -.02, 2.1), (u - .6, -.02, 2.1)], GLASSD, FRONT, 'glass')
-        for v in (1.4, 8.6, 11.4): quad(k, [(U + .02, v - .6, .9), (U + .02, v + .6, .9), (U + .02, v + .6, 2.1), (U + .02, v - .6, 2.1)], GLASSD, (1, 0, 0), 'glass')
+        for v0, v1, t in ((2.5, 4.6, 1), (4.6, 6.7, .94)): quad(k, [(U + 2.5, v0 if t == 1 else v1, E), (U + .2 if t == 1 else U + .2, v0 if t == 1 else v1, E), (1.2, 4.6, 3.9), (U + 2.5, 4.6, 3.9)], red(t * .8), (0, -1 if t == 1 else 1, 1.2), tile)
+        for u in (-1.55, 1.55): quad(k, [(u - .52, -.02, .95), (u + .52, -.02, .95), (u + .52, -.02, 2.15), (u - .52, -.02, 2.15)], GLASSD, FRONT, 'glass')
+        for v, o, l in ((1.5, 0, .5), (8.2, 0, .5), (10.8, 0, .5), (4.6, 2.2, .6)): quad(k, [(U + o + .02, v - l, .95), (U + o + .02, v + l, .95), (U + o + .02, v + l, 2.15), (U + o + .02, v - l, 2.15)], GLASSD, (1, 0, 0), 'glass')
+        quad(k, [(U + .02, 12.7, 0), (U + .02, 13.7, 0), (U + .02, 13.7, 2.1), (U + .02, 12.7, 2.1)], 0x6f5a4c, (1, 0, 0))
         k.box('brick', -.85, -.35, 7, 7.5, 3.9, 5.2, 0xa56a58, skip='b')
         return done(k, rays=16, back=SETBACK['redroofhouse'])
     facade(k, (-U, 0), (U, 0), (0, -1), -.7, H, [pane(1.0, 2.2, .95, 2.15, 2, 1, WHITEW, sill=0xb9b6ae), pane(4.1, 5.3, .95, 2.15, 2, 1, WHITEW, sill=0xb9b6ae)], CREAMW, yg=0, foot=.76)
@@ -573,7 +598,7 @@ def redroofhouse(far=False):
     wall(k, (-U, D), (U, D), -.7, H, CREAMW, (0, 1), 'plaster', rows=(.7,))
     x = U + 2.2; m = 4.6; facade(k, (x, 2.8), (x, 6.4), (1, 0), -.7, H, [pane(1.1, 2.5, .8, 2.15, 2, 1, WHITEW)], CREAMW, yg=0, foot=.76); wall(k, (U, 2.8), (x, 2.8), -.7, H, CREAMW, (0, -1), 'plaster', rows=(.7,)); wall(k, (U, 6.4), (x, 6.4), -.7, H, dim(CREAMW, .95), (0, 1), 'plaster', rows=(.7,))
     quad(k, [(x, 2.8, H), (x, 6.4, H), (x, m, 3.85)], CREAMW, (1, 0, 0), 'plaster'); tip = (U + o - (U + o) * (3.95 - E) / (R - E), m, 3.95)
-    for s, t in ((-1, 1.06), (1, .92)): quad(k, [(x + .3, m + s * 2.1, E), (U + o, m + s * 2.1, E), tip, (x + .3, m, 3.95)], red(t), (0, s, 1.2), tile); k.bar('paint', (x + .31, m + s * 2.1, E - .02), (x + .31, m, 3.93), .05, .16, 0xd8d3c8, 'az')
+    for s, t in ((-1, 1.06), (1, .92)): quad(k, [(x + .3, m + s * 2.1, E), (U + o, m + s * 2.1, E), tip, (x + .3, m, 3.95)], red(t), (0, s, 1.2), tile); k.bar('paint', (x + .31, m + s * 2.1, E - .02), (x + .31, m, 3.93), .05, .16, 0xd8d3c8, 'az'); quad(k, [(x + .3, m + s * 2.1, E - .04), (U, m + s * 2.1, E - .04), (U, m, 3.91), (x + .3, m, 3.91)], 0x8a7460, (0, -s * .5, -1))
     for s in (-1, 1): k.box('paint', s * (U + o) - .05, s * (U + o) + .05, -.35, D + o, E - .12, E - .02, 0xa7a49d, skip='t'); quad(k, [(s * U, 0, H), (s * (U + o), -.35, E - .06), (s * (U + o), D + o, E - .06), (s * U, D, H)], 0x8a7460, DOWN)
     k.box('brick', -.85, -.35, 7, 7.5, 3.8, 5.25, 0xa56a58, skip='b'); k.box('paint', -.9, -.3, 6.95, 7.55, 5.25, 5.33, 0x9a9489, skip='b'); k.bar('pantiles', a, b, .22, .1, dim(ROOFR, 1.1))
     return done(k, back=SETBACK['redroofhouse'])
@@ -715,7 +740,9 @@ def terracehouse(far=False):
     if far:
         quad(k, [P(0, 0, -.8), P(L, 0, -.8), P(L, 0, Y), P(0, 0, Y)], dirt(c1, 0), FRONT); k.box('paint', B, A, V - .12, V + 1.2, Y, Y + .5, slab, skip='bs'); quad(k, [(B, V, Y + .5), (A, V, Y + .5), (A, V + 5, Y + .52), (B, V + 5, Y + .52)], slab, UP)
         for s, t in gates: quad(k, [P(s, .03, 0), P(s + w, .03, 0), P(s + w, .03, h), P(s, .03, h)], 0x5a5a5c if t == 'dark' else 0xa29b90, FRONT)
-        quad(k, [(A, V - .3, Y + .1), (B, V - .3, Y + .1), (B, V - .42, Y + 1.6), (A, V - .42, Y + 1.6)], lambda u, v, y: 0xb9b2bf if y < Y + .5 else 0xd2ccd8, FRONT)      # (from there its pickets are finer than a pixel)
+        quad(k, [(A, V - .3, Y + .1), (B, V - .3, Y + .1), (B, V - .42, Y + 1.6), (A, V - .42, Y + 1.6)], lambda u, v, y: 0xaaa4ad if y < Y + .5 else 0xbeb9c1, FRONT)      # (from there its pickets are finer than a pixel: half them, half what is behind)
+        for u, h_ in ((3.0, 9.6), (-9.5, 9.2), (-21.0, 9.4)): k.tube('paint', [(u, 6.6, Y + .5), (u, 6.6, h_)], .045, 0x8d9094, 3)
+        for u, v in ((19.5, 5.2), (14.6, 5.0), (9.4, 5.2)): k.lathe('paint', u, v, [(.16, Y + 1.05), (.02, Y + 2.75)], 0xd9cdbd, 4)
         quad(k, [(A, V, -.8), (A, V + 5, -.8), (A, V + 5, Y), (A, V, Y)], c2, (1, 0, 0)); quad(k, [(B, V, -.8), (B, V - 7, -.8), (B, V, Y)], c2, (1, 0, 0))
         return done(k, rays=12)
     ops = [door(s, s + w, h, 0x4b4b4e if t == 'dark' else 0xa8a095, depth=.45 if t == 'dark' else .16) for s, t in gates] + [pane(40.2, 41.3, 1.7, 2.6, 1, 1, 0x86796f, 0x6b6660)]

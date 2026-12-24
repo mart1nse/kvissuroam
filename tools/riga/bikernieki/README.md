@@ -18,7 +18,8 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
 3. `trees.py heights.npz cir.tif trees.npz`: the forest tree by tree, 12,661 of them, each with the height, crown and kind it has.
 4. `plan.py` makes `src/world/riga/bikernieki-plan.json` out of `survey/sec*.json` (below), `things/graffiti.json` and the models' files: runs, things, kerbs, lines, tarmac,
    beds, and the boxes a car meets. It tells what it had to move off the tarmac and which model it does not have. A wall or a thing that is wrong is mended in the
-   survey, never in the game. It also writes `marks.json` for steps 5 and 7 (what the game does not need). The bushes that hang
+   survey, never in the game (`survey/sec_more.json` and `sec_back.json`: small things and what stands behind the track, made after the first seven; a note `in place of the X` takes the
+   older entry away). The stands, the pit and the posts stand where `things/*.json` have them, set by the laser flight (`settled`). It also writes `marks.json` for steps 5 and 7 (what the game does not need). The bushes that hang
    over walls and fences are `plants.json`'s.
 5. `ground.py heights.npz trees.npz` after every bake of those five squares by the city, and after a change of the plan's beds or houses: across the track one even curve a
    station fitted to the laser's points (a bend keeps the bank it has), the forest's own ground beside it, what a wheel is on, the trees, the plain blocks of the
@@ -27,8 +28,10 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
    the colours the tall grass takes. After `ground.py`.
 7. `line.py`: the worn line, the grid's launches, the tyre marks and the sealed cracks (`public/data/riga/bikernieki-line.json`). The drives are made up until laps are logged.
 8. `kerb.py`, `graffiti.py`: the two pictures (a metre of kerb a square; six painted panels of the yard's wall and five pieces, all invented, no letters or names).
-   `blender/<file>.py` with the venv's Python: `walls`, `fences`, `pit`, `posts`, `stands`, `graffiti` -> `public/data/riga/bake/bik<file>.bin` (`bik.py` is their kit).
+   `blender/<file>.py` with the venv's Python: `walls`, `fences`, `pit`, `posts`, `stands`, `graffiti`, `back`, `more` -> `public/data/riga/bake/bik<file>.bin` (`bik.py` is their kit).
    `node tools/riga/bikernieki/lab.mjs` takes pictures of single models.
+
+After any new bake of the five squares by the city: `again.sh <folder>` (steps 4 to 7 with the woods between them). The squares have one ground picture each until then, four after.
 
 ## The survey
 `survey/sec0.json` to `sec6.json`, stretches of the lap that begin at m 0, 420, 860, 1330, 1800, 2300 and 2780. Each was read off both recordings frame by frame, against the air photo

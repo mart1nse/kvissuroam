@@ -65,7 +65,7 @@ function onLine(l, s) {
   return [l.X[l.w] + (l.X[l.w + 1] - l.X[l.w]) * t, l.Z[l.w] + (l.Z[l.w + 1] - l.Z[l.w]) * t];
 }
 // its bays from end to end: [x, z, yaw, half its length, how drawn out, its number]
-export function* baysOf([kind, side, flat], long) {
+export function* baysOf([, side, flat], long) {
   const l = lineOf(flat), n = Math.max(1, Math.round(l.far / long)), rising = flat[flat.length - 2] >= flat[0] ? side : -side;
   let a = onLine(l, 0);
   for (let i = 0; i < n; i++) {
@@ -136,13 +136,13 @@ export function* sides(group, h, { shadows = true, phone = false } = {}) {
     const K = BAY[run[0]];
     if (!K) continue;
     no++;
-    const [names, far, long] = K, own = run[0] === 'gwall' || run[0] === 'creeper', tint = K[6] === 1;
+    const [names, far, long] = K, tall = run[3] || 1, own = run[0] === 'gwall' || run[0] === 'creeper', tint = K[6] === 1;
     for (const [x, z, yaw, w, k, i] of baysOf(run, long)) {
       const c = Math.cos(yaw) * w, s = -Math.sin(yaw) * w, a = h(x - c, z - s), b = h(x + c, z + s);
       // (each block cast and weathered on its own; the painted walls in their pieces' order)
       const r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r, which = own ? i % names.length : Math.floor(rnd(no * 97 + i, 2) * names.length);
       const y = (a + b) / 2, dip = tint ? Math.min(0.12, Math.max(0, y - h(x, z) - 0.04)) : 0;           // (a block over a hollow stands a little deeper: no light under it)
-      const e = [x, y - dip, z, yaw, tint ? new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)) : undefined, [k, 1, 1], (b - a) / (2 * w)];
+      const e = [x, y - dip, z, yaw, tint ? new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)) : undefined, [k, tall, 1], (b - a) / (2 * w)];
       put(names[which], e);
       if (far === 'far') put(`${names[which]}far`, e); else if (far) put(far, e);
       if (jobs.late()) yield;

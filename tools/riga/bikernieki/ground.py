@@ -115,6 +115,9 @@ def forest(path, P, hard, g, built):
     """x, z, height, crown, kind of every tree of the track's."""
     t = np.load(path)
     A = np.c_[t['x'], t['z'], t['h'], t['wide'], t['kind']]
+    # (single ones seen in the recordings, in place of what the laser has there: plants.json)
+    own = np.array([[*F.at(np.array([m]), np.array([q]))[0], h, w, k] for m, q, h, w, k, _ in json.load(open(f'{HERE}/plants.json')).get('trees', [])], float).reshape(-1, 5)
+    A = np.r_[own, A[cKDTree(own[:, :2]).query(A[:, :2])[0] > 5]]
     # what stands between 1 and 6 m under them, within 45 m of the lap: a bush or a young tree for every so much of it
     low, x0, z0 = g['low'], float(g['x0']), float(g['z0'])
     j, i = np.nonzero(ndimage.uniform_filter(low, 3) > 0.16)

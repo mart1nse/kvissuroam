@@ -9,7 +9,7 @@ import { cutSquares } from '../cutsquares.js';
 import { slimNormals } from '../slim.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { DATA } from '../../city.js';
-import { border, PACKED } from './biktrack.js';
+import { border, N, PACKED } from './biktrack.js';
 import PLAN from './bikernieki-plan.json';
 
 const STEP = 0.5, BACK = 0.26, TAPER = 1.2, PIECE = 20;   // m between stations; m behind it down to the grass; m it comes up over at each end; stations a bump
@@ -26,18 +26,31 @@ export const KERBS = (PLAN.kerbs || []).map(([side, from, to, begins, wide, top,
   }
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (let j = 0; j <= n; j++) for (const d of [begins, begins + wide + BACK]) { const x = X[j] + OX[j] * d, z = Z[j] + OZ[j] * d; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-  return { box: [x0, z0, x1, z1], side, from, to, begins, ends: begins + wide, wide, top, block: block || 1, look: LOOKS[look] ? look : 'redwhite', level: !!level, n, X, Z, OX, OZ, M, len: M[n] };
+  return { box: [x0, z0, x1, z1], white: look === 'white', side, from, to, begins, ends: begins + wide, wide, top, block: block || 1, look: LOOKS[look] ? look : 'redwhite', level: !!level, n, X, Z, OX, OZ, M, len: M[n], head: 0, tail: 0 };
 });
+// where the next kerb of that side goes straight on there is no way down and up again between the two: the lower of both tops, as a share of its own
+const LAP = N * 2, by = (a, b) => { const d = Math.abs(a - b) % LAP; return Math.min(d, LAP - d) < 0.4; };
+for (const K of KERBS) for (const o of KERBS) if (o !== K && o.side === K.side && Math.abs(o.begins - K.begins) < 0.25) {
+  if (by(o.to, K.from)) K.head = Math.min(1, o.top / K.top);
+  if (by(o.from, K.to)) K.tail = Math.min(1, o.top / K.top);
+}
+// a white tail runs out to a point: how wide a kerb is m along it
+function wideAt(K, m) {
+  if (!K.white || K.len > 9 || !K.head === !K.tail) return K.wide;
+  return K.wide * (1 - 0.8 * (K.head ? m : K.len - m) / K.len);
+}
 // (as src/race/trackedge.js wants them: runs of [x, z, the way out, where it begins, where it ends])
-export const kerbRuns = () => KERBS.map((K) => Array.from(K.X, (x, j) => [x, K.Z[j], K.OX[j], K.OZ[j], K.begins, K.ends]));
+export const kerbRuns = () => KERBS.map((K) => Array.from(K.X, (x, j) => [x, K.Z[j], K.OX[j], K.OZ[j], K.begins, K.begins + wideAt(K, K.M[j])]));
 
-const ends = (K, m) => { const t = Math.min(1, m / TAPER, (K.len - m) / TAPER); return t <= 0 ? 0 : t * (2 - t); };
+const ease = (t, from) => (t >= 1 ? 1 : t <= 0 ? from : from + (1 - from) * t * (2 - t));
+const ends = (K, m) => Math.min(ease(m / TAPER, K.head), ease((K.len - m) / TAPER, K.tail));
 // a kerb's height e metres out from its track side, m along it
 function rise(K, m, e) {
-  if (e <= 0 || e >= K.wide + BACK) return 0;
+  const wide = wideAt(K, m);
+  if (e <= 0 || e >= wide + BACK) return 0;
   const h = K.top * ends(K, m);
-  if (e > K.wide) return h * ACROSS[4][1] * (1 - (e - K.wide) / BACK);
-  const u = e / K.wide;
+  if (e > wide) return h * ACROSS[4][1] * (1 - (e - wide) / BACK);
+  const u = e / wide;
   let k = 1;
   while (k < 4 && u > ACROSS[k][0]) k++;
   const a = ACROSS[k - 1], b = ACROSS[k];
@@ -84,7 +97,8 @@ const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 export function* kerbMeshes(group, h, { phone = false } = {}) {
   if (!KERBS.length) return;
   const pic = askPicture(), rnd = rndOf(23), inset = 0.006, across = phone ? [0, 2, 3, 4] : [0, 1, 2, 3, 4], cols = across.length + 1;
-  const slabsOf = (K) => Math.max(1, Math.ceil(K.len / Math.min(K.block, 1.25)));
+  // (cast in pieces of half a block, so a colour ends where a piece does; a phone's are whole blocks)
+  const per = (K) => (phone || K.block < 1.3 ? 1 : 2), slabsOf = (K) => Math.max(1, Math.round((K.len * per(K)) / K.block));
   let slabs = 0;
   for (const K of KERBS) slabs += slabsOf(K);
   const nv = slabs * 2 * cols, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(slabs * (cols - 1) * 6);
@@ -92,12 +106,12 @@ export function* kerbMeshes(group, h, { phone = false } = {}) {
   for (const K of KERBS) {
     const many = slabsOf(K), long = K.len / many, [even, odd, clean] = LOOKS[K.look], worn = K.look === 'worn';
     for (let s = 0; s < many; s++) {
-      const kind = Math.floor(((s + 0.5) * long) / K.block) % 2 ? odd : even, no = Math.floor(rnd() * 4), flip = rnd() < 0.5, tone = clean + rnd() * 0.07, first = v;
+      const kind = Math.floor(s / per(K)) % 2 ? odd : even, no = Math.floor(rnd() * 4), flip = rnd() < 0.5, tone = clean + rnd() * 0.07, first = v;
       for (const f of [0, 1]) {
-        const m = (s + f) * long, [x, z, ox, oz] = border(K.from + ((K.to - K.from) * m) / K.len, K.side);
+        const m = (s + f) * long, wide = wideAt(K, m), [x, z, ox, oz] = border(K.from + ((K.to - K.from) * m) / K.len, K.side);
         for (let c = 0; c < cols; c++) {
-          const back = c === across.length, u = back ? 1 : ACROSS[across[c]][0], e = K.begins + K.wide * u + (back ? 0.03 : 0), X = x + ox * e, Z = z + oz * e;
-          pos[v * 3] = X; pos[v * 3 + 1] = h(X, Z) + (back && !K.level ? -0.05 : 0.004 + rise(K, m, Math.max(0.0001, K.wide * u))); pos[v * 3 + 2] = Z;
+          const back = c === across.length, u = back ? 1 : ACROSS[across[c]][0], e = K.begins + wide * u + (back ? 0.03 : 0), X = x + ox * e, Z = z + oz * e;
+          pos[v * 3] = X; pos[v * 3 + 1] = h(X, Z) + (back && !K.level ? -0.05 : 0.004 + rise(K, m, Math.max(0.0001, wide * u))); pos[v * 3 + 2] = Z;
           uv[v * 2] = (kind + inset + (back ? 0.96 : u) * (1 - 2 * inset)) / 4; uv[v * 2 + 1] = (no + inset + (flip ? 1 - f : f) * (1 - 2 * inset)) / 4;
           const l = Math.round(255 * Math.min(1, back ? 0.55 : tone));
           col[v * 4] = l; col[v * 4 + 1] = Math.round(l * (worn ? 0.97 : 1)); col[v * 4 + 2] = Math.round(l * (worn ? 0.92 : 1)); col[v * 4 + 3] = 255;

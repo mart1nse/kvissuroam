@@ -35,6 +35,9 @@ RUN = {
     'rail3': (3, 0, 0.12, 0.95), 'whiterail': (5, 0, 0.12, 0.75), 'whiterailshort': (2.7, 0, 0.12, 0.85), 'maroonrail': (4.5, -0.1, 0.05, 1.0), 'crowdbar': (2.3, -0.1, 0.1, 1.05), 'cable': (7, None),
     'cablerail': (4.5, -0.05, 0.05, 1.0), 'stockfence': (2.4, -0.04, 0.04, 2.0), 'edging': (2, None), 'barepanel': (6, 0, 0.2, 1.7), 'quay': (2.5 * 2, None), 'tyrerow': (5.2, 0, 0.68, 0.97),
 }
+# how high its model stands (m), for the kinds whose height differs from place to place
+HIGH = {'block': 0.65, 'long': 0.65, 'mossy': 0.65, 'painted': 0.64, 'jersey': 0.96, 'jerseygrey': 0.83, 'pitwall': 0.9, 'panel': 0.92, 'tallpanel': 1.2, 'whitewall': 0.9, 'oldwall': 0.8, 'pipefence': 1.73, 'catch': 3.3, 'trapfence': 3.16,
+        'trapfence6': 3.16, 'chainlink': 1.78, 'rail2': 1.05, 'rail2foot': 1.2, 'rail3': 1.0, 'whiterail': 0.75, 'whiterailshort': 0.85}
 # a thing as a car meets it: boxes [u0, u1, v0, v1, tall]; the rest is only seen
 ROOM = {
     'gantry': [(-17.7, -16.6, -0.3, 0.8, 9), (16.6, 17.7, -0.3, 0.8, 9)], 'tower': [(-1.9, 2.6, -0.4, 7.4, 9)], 'pitbuilding': [(-10, 6.9, 0, 7.4, 5)], 'mast': [(-2.5, 2.5, -1, 4, 9)],
@@ -254,7 +257,9 @@ def main():
                 told.append(f"{k} {r['side']} m {line[0][0]:.0f}-{line[-1][0]:.0f} stands {-out.min():.2f} m inside the border at m {d[out.argmin(), 0]:.0f}: moved to 0.12 m past it")
                 d[:, 1] = np.where(out < 0.12, s * (half(d[:, 0]) + 0.12), d[:, 1])
                 line = d[np.unique(np.r_[0:len(d):4, len(d) - 1])]
-            P['runs'].append([k, s, [r1(v) if i % 2 == 0 else r2(v) for i, v in enumerate(line.reshape(-1))]])
+            row = [k, s, [r1(v) if i % 2 == 0 else r2(v) for i, v in enumerate(line.reshape(-1))]]
+            tall = np.clip((r.get('h') or 0) / HIGH[k], 0.62, 1.35) if k in HIGH and r.get('h') else 1
+            P['runs'].append(row + [r2(tall)] if abs(tall - 1) > 0.05 else row)      # (as high as the survey has that stretch: many a wall has sunk)
         for t in q.get('things', []):
             n = t['model']
             if n not in HAVE:
@@ -299,7 +304,7 @@ def main():
             p, t = xz(a + (e[0] - 0.5) * wide * 0.3, b)[0], along(a)
             P['plants'].append([tint, r2(p[0]), r2(p[1]), r2(wide * (0.85 + 0.3 * e[1])), r2(high * (0.82 + 0.3 * e[2])), r2(deep * (0.85 + 0.3 * e[3])), r2(np.arctan2(-t[1], t[0])), 0])
     # ---- the painted pieces on the walls that stand there now: each moved onto the face of the nearest run
-    walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25)) for k, s, l in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []
+    walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25)) for k, s, l, *_ in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []
     for t in G['things']:
         s = side(t['side'])
         near = None
@@ -330,7 +335,7 @@ def main():
     # ---- what a car meets
     ring = shapely.Polygon(F.L).symmetric_difference(shapely.Polygon(F.R)).buffer(0)
     firm = []
-    for k, s, l in P['runs']:
+    for k, s, l, *_ in P['runs']:
         if RUN[k][1] is None:
             continue
         d = dense(np.array(l).reshape(-1, 2), 0.5)

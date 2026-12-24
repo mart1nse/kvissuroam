@@ -184,6 +184,10 @@ def main():
         inside = shapely.contains_xy(edge, X, Z)
         d = np.where(inside, shapely.distance(edge.exterior, shapely.points(X, Z)), 0) if inside.any() else np.zeros_like(X)
         w = smooth(d / RIM)
+        # (the lake behind the left rail at m 1430: its bed is the city's, dug under the water the laser flew over)
+        wet = np.frombuffer(r, 'u1', SN * SN, 32 + HN * HN * 2).reshape(SN, SN) == 4
+        if wet.any():
+            w = w * smooth((ndimage.distance_transform_edt(~np.pad(wet, ((0, 1), (0, 1)), mode='edge'))[::2, ::2] - 1) / 4)
         hq = np.clip(np.round((old + w * (rd(Nn, X, Z) - old) - OFF) / Q), 0, 65535).astype('<u2')
         new = hq * Q + OFF
         ch = np.abs(new - old)
@@ -209,6 +213,7 @@ def main():
             read = lambda A: ndimage.map_coordinates(A, [(tr[:, 2] - Z0) / 2, (tr[:, 0] - X0) / 2], order=1, mode='nearest')
             tr[:, 1] += read(new) - read(old)
         q = T[(T[:, 0] >= X0) & (T[:, 0] < X0 + S) & (T[:, 1] >= Z0) & (T[:, 1] < Z0 + S)]
+        q = q[~wet[(q[:, 1] - Z0).astype(int).clip(0, SN - 1), (q[:, 0] - X0).astype(int).clip(0, SN - 1)]]
         y = ndimage.map_coordinates(new, [(q[:, 1] - Z0) / 2, (q[:, 0] - X0) / 2], order=1, mode='nearest')
         tr = np.r_[tr, np.c_[q[:, 0], y - 0.05, q[:, 1], q[:, 2], q[:, 3], 16 + q[:, 4]]].astype('<f4')
         sdf = field(sdf, V, tr, X0, Z0, edge)

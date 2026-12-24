@@ -1,6 +1,6 @@
 {"kerbs": [], "areas": [],
 "runs": [
-{"model": "quay", "side": "L", "line": [[1432, -11.8], [1445, -11.8], [1458, -11.8], [1471, -12.1], [1484, -12.1]], "note": "the pond's concrete edge; laser: the bank falls a metre between q -12 and -13.5. The line lies where the bank is still whole, half a metre nearer the track than the edge, or the stones would sink with the slope"},
+{"model": "quay", "side": "L", "line": [[1432, -11.8], [1445, -11.8], [1458, -11.8], [1471, -12.1], [1479.3, -12.1]], "note": "the pond's concrete edge; laser: the bank falls a metre between q -12 and -13.5. The line lies where the bank is still whole, half a metre nearer the track than the edge, or the stones would sink with the slope"},
 {"model": "tyrerow", "side": "L", "line": [[1876.8, -29.01], [1881.8, -28.41], [1886.8, -27.81], [1891.8, -26.46], [1896.8, -24.31], [1901.8, -22.56], [1906.8, -21.41], [1911.8, -20.66], [1915.3, -20.27]], "note": "bare tyres shoulder to shoulder round the trap, no belt; in place of the tyrestack1 there: the same line, 0.34 m nearer the track (its zero is the front of the rounds)"}
 ],
 "things": [

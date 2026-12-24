@@ -116,6 +116,23 @@ def dense(line, step=1.0):
     return np.concatenate(out)
 
 
+def astray(line, p):
+    """a wall that leaves the course has its places on the map too: as lap metres again, close enough that it runs straight between them"""
+    if len(p) != len(line):
+        return line
+    out = []
+    for i in range(len(p) - 1):
+        k = max(1, int(np.ceil(np.hypot(*(p[i + 1] - p[i])) / 1.5)))
+        for t in np.arange(0 if not i else 1, k + 1) / k:
+            w, m = p[i] + (p[i + 1] - p[i]) * t, line[i, 0] + (line[i + 1, 0] - line[i, 0]) * t
+            c = np.arange(m - 6, m + 6, 0.05)
+            a, u = xz(c, np.zeros(len(c))), xz(c, np.ones(len(c)))
+            q = ((w - a) * (u - a)).sum(1)
+            j = int(np.hypot(*(xz(c, q) - w).T).argmin())
+            out.append((c[j], q[j]))
+    return np.array(out)
+
+
 def boxes(pts, face, back, tall, side, off=0.05, long=16.0):
     """the straight pieces of a line of places as boxes, its back away from the track"""
     out, i, n = [], 0, len(pts)
@@ -251,6 +268,8 @@ def main():
                     told.append(f"run of {r['model']} at m {r['line'][0][0]}: no such model")
                 continue
             line, s = np.array(r['line'], float), side(r['side'])
+            if r.get('xz'):
+                line = astray(line, np.array(r['xz'], float))
             d = dense(line)
             out = d[:, 1] * s - half(d[:, 0])
             if out.min() < 0.12:

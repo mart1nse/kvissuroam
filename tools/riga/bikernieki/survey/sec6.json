@@ -302,7 +302,7 @@
 {"m0":3527,"m1":3527.7,"q0":0.2,"q1":1.0,"kind":"patch","dark":0.6,"note":"small black drain cover or patch"},
 {"m0":3554,"m1":3560,"q0":-1.0,"q1":5.0,"kind":"patch","dark":0.5,"note":"black fresh strip about 1.2 m wide lying at a slant over the right half, by the head of the pit wall"},
 {"m0":3577,"m1":3585,"q0":-8.5,"q1":8.5,"kind":"patch","dark":0.2,"note":"darker trench patch across"},
-{"m0":3594.5,"m1":3654,"q0":-9.0,"q1":10.4,"kind":"old","dark":0.12,"note":"darker from a straight joint across the road at 3594.5; goes on past the start line"},
+{"m0":3594.5,"m1":3654,"q0":-9.0,"q1":10.4,"kind":"worn","dark":0.15,"note":"darker from a straight joint across the road at 3594.5; goes on past the start line"},
 {"m0":3589,"m1":3654,"q0":-9.0,"q1":5.0,"kind":"tyremarks","dark":0.4,"note":"nested arcs sweeping from the middle to the left kerb"},
 {"m0":3300,"m1":3345,"q0":-4.5,"q1":4.5,"kind":"cracks","dark":0.2,"note":"thin branching cracks, not sealed"}
 ],

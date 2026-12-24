@@ -16,7 +16,7 @@ Single things:
   tyreshort1 .. 3 low free stacks (three black, two black, two rusty red; origin their middle), tyreedge a tyre on its edge; beltflap a sheet of belt
   folded off a stack's top; whiteslab; leanpole; redletters a board in the wood, its letters red bars
 Marks on a wall, flat pieces a centimetre before its face (origin on the wall's face at the foot):
-  scrape1 level white, 2 m; scrape2 slanted chalk strokes, 1.6 m; scrape3 dark, 2.5 m; spill white run down from the top edge (of a wall of 0.64 m);
+  scrape1 level white, 2 m; scrape2 slanted chalk strokes, 1.6 m; scrape3 dark, 2.5 m, and scrape4 the same on the leaning face of a jersey block; spill white run down from the top edge (of a wall of 0.64 m);
   rusthole two rust hollows with white rims
 """
 from bik import *
@@ -24,8 +24,8 @@ import bmesh                                                      # (after bik.p
 
 CREAM, CREAM2, PANEL, PANEL2, WET = 0xe6e0cf, 0xd3ccb8, 0xc9c4b6, 0xbab4a6, 0x7d7a70
 PIPEG, PIPEG2, POSTB, CABLEW = 0x8e9093, 0x74736f, 0x635a54, 0xf1efea
-MAROON, MAROON2, PINK, PINK2 = 0x7e5750, 0x60433d, 0xd6aca4, 0xc3958e
-CHALK, SCUFF, RUSTP, RUSTD = 0xe3e0d6, 0x4e4b48, 0x7a5a4a, 0x5a473e
+MAROON, MAROON2, PINK, PINK2 = 0x7c5e56, 0x5f4a44, 0xd4afa6, 0xc29a92
+CHALK, SCUFF, RUSTP, RUSTD = 0xe3e0d6, 0x4e4b48, 0x786456, 0x5a4d45
 PLATE, PLATE2, SIDE = 0xc9434a, 0xb23a43, 0xd8d5cc                 # (posts.py's)
 
 
@@ -281,9 +281,9 @@ def slatrail():
     for i, u in enumerate((-2.42, -0.82, 0.84, 2.44)): k.box('paint', u - 0.025, u + 0.025, 0.02, 0.07, -0.05, 1.2, lambda a, v, y: mixed(dim(MAROON2, 0.8), MAROON2, clamp(y / 0.7)), skip='b')
     r = random.Random(3)
     for i in range(6):                                                # six boards, 14 cm wide, a hand between, one slipped
-        y = 0.09 + i * 0.195; t = 0.035 if i == 3 else 0.006 * r.uniform(-1, 1); c = [MAROON, 0x765049, 0x876259, 0x714d47, 0x815a51, 0x7a5a52][i]
+        y = 0.09 + i * 0.195; t = 0.035 if i == 3 else 0.006 * r.uniform(-1, 1); c = [MAROON, 0x74574f, 0x846a61, 0x6f544d, 0x7e6259, 0x786057][i]
         for a, b in ((-e, -0.82), (-0.82, 0.84), (0.84, e)):
-            z = lambda u: y + t * (u / e); q = lambda u, v, yy: mixed(c, 0xa98a7c, clamp(0.15 + 0.55 * noise(u * 1.9, i * 1.7, 6)))
+            z = lambda u: y + t * (u / e); q = lambda u, v, yy: mixed(c, 0xa58e81, clamp(0.15 + 0.55 * noise(u * 1.9, i * 1.7, 6)))
             k.face('wood', [(a, 0, z(a)), (b, 0, z(b)), (b, 0, z(b) + 0.14), (a, 0, z(a) + 0.14)], q, FRONT); k.face('wood', [(b, 0.02, z(b)), (a, 0.02, z(a)), (a, 0.02, z(a) + 0.14), (b, 0.02, z(b) + 0.14)], q, BACK)
             k.face('wood', [(a, 0, z(a) + 0.14), (b, 0, z(b) + 0.14), (b, 0.02, z(b) + 0.14), (a, 0.02, z(a) + 0.14)], dim(c, 1.1), UP)
         for s in (-1, 1): k.face('wood', [(s * e, 0, y + t * s), (s * e, 0.02, y + t * s), (s * e, 0.02, y + t * s + 0.14), (s * e, 0, y + t * s + 0.14)], dim(c, 0.9), (s, 0, 0))
@@ -293,7 +293,7 @@ def slatrail():
 def slatrailfar():
     k = Kit(); e = 2.5
     for i in range(3):
-        for v, o in ((0, FRONT), (0.02, BACK)): sheet(k, 'wood', -e, e, 0.1 + i * 0.39, 0.1 + i * 0.39 + 0.27, v, 0x74544d, o)
+        for v, o in ((0, FRONT), (0.02, BACK)): sheet(k, 'wood', -e, e, 0.1 + i * 0.39, 0.1 + i * 0.39 + 0.27, v, 0x765d55, o)
     for u in (-2.42, 0, 2.44):
         for v, o in ((0.0, FRONT), (0.07, BACK)): sheet(k, 'paint', u - 0.025, u + 0.025, 0.0, 1.2, v, MAROON2, o)
     return k
@@ -301,24 +301,25 @@ def slatrailfar():
 
 def pinkend():
     k = Kit(); w, h = 0.5, 1.3
-    c = lambda u, v, y: mixed(mixed(PINK2, PINK, clamp(0.5 + 0.7 * noise(u * 3, y * 2.4, 4))), 0xb9a79c, clamp(0.75 - y * 1.5) * 0.7)
-    sheet(k, 'paint', -w + 0.04, w - 0.04, 0.05, h - 0.04, 0.012, c, nu=3, ny=4)
+    c = lambda u, v, y: mixed(mixed(PINK2, PINK, clamp(0.5 + 0.7 * noise(u * 3, y * 2.4, 4))), 0xb9a79c, clamp(0.75 - y * 1.5 + 0.4 * noise(u * 7, y * 5, 9)) * 0.75)
+    sheet(k, 'paint', -w + 0.04, w - 0.04, 0.05, h - 0.04, 0.012, c, nu=5, ny=5)
     f = lambda u, v, y: mixed(0xa56f67, 0xb98078, clamp(y))
     for a, b, y0, y1 in ((-w, -w + 0.04, 0, h), (w - 0.04, w, 0, h), (-w + 0.04, w - 0.04, h - 0.04, h), (-w + 0.04, w - 0.04, 0.0, 0.05)): k.box('paint', a, b, 0, 0.045, y0, y1, f, skip='bs')
     sheet(k, 'paint', -w, w, 0, h, 0.045, 0xa08a80, BACK)
     for u in (-0.42, 0.42): k.box('paint', u - 0.02, u + 0.02, 0.045, 0.085, -0.05, h - 0.1, 0x7b5c55, skip='bn')
     shaded(k, reach=0.4, strength=0.4)
-    for q, c in (([(-0.3, 0.98), (-0.24, 1.03), (-0.1, 1.02), (0.0, 1.06), (0.04, 0.99), (-0.08, 0.94), (-0.2, 0.96)], 0xdcc6bd), ([(0.2, 0.05), (0.18, 0.2), (0.28, 0.3), (0.33, 0.24), (0.45, 0.31), (0.45, 0.05)], 0xc9b6aa)):
+    for q, c in (([(-0.31, 0.97), (-0.27, 1.0), (-0.12, 0.99), (0.02, 1.02), (0.05, 0.99), (-0.06, 0.965), (-0.2, 0.955)], 0xd8beb4), ([(0.3, 0.05), (0.33, 0.12), (0.39, 0.15), (0.41, 0.23), (0.45, 0.26), (0.45, 0.05)], 0xc4b0a4)):
         k.face('paint', [(u, 0.006, y) for u, y in q], c, FRONT)       # paint gone in two places
     return k
 
 
 def digitboard():
-    """The time under the roof's edge: a dark box on a thin post, four yellow figures lit. Its foot is the box's own lower edge."""
+    """The time under the roof's edge: a dark box on a thin post, four yellow figures lit. Its y 0 is the box's own lower edge, the post goes on 4.2 m
+    down to the stand's walk."""
     k = Kit(); w, h, d = 0.75, 0.7, 0.14
     k.box('paint', -w, w, 0, d, 0, h, 0x4a474c, skip=''); f = 0x6d6257
     for a, b, y0, y1 in ((-w, w, 0, 0.035), (-w, w, h - 0.035, h), (-w, -w + 0.035, 0.035, h - 0.035), (w - 0.035, w, 0.035, h - 0.035)): sheet(k, 'paint', a, b, y0, y1, -0.006, f)
-    k.box('paint', -0.035, 0.035, d, d + 0.07, -1.6, h - 0.1, 0x8a8886, skip='bn')
+    k.box('paint', -0.035, 0.035, d, d + 0.07, -4.25, h - 0.1, 0x8a8886, skip='bn')
     shaded(k, reach=0.3, strength=0.3)
     SEG = {'a': ((0, 1), (1, 1)), 'b': ((1, 1), (1, 0.5)), 'c': ((1, 0.5), (1, 0)), 'd': ((0, 0), (1, 0)), 'e': ((0, 0), (0, 0.5)), 'f': ((0, 0.5), (0, 1)), 'g': ((0, 0.5), (1, 0.5))}
     x = -0.69
@@ -398,7 +399,7 @@ def stonepile():
 
 def stonepilefar():
     k = Kit()
-    for i, (at, s, c) in enumerate((((-0.45, 0.5, 0.2), (1.2, 1.1, 0.55), 0xa09c92), ((0.5, 0.55, 0.2), (1.1, 1.1, 0.6), 0xaaa699), ((0.05, 0.75, 0.45), (0.95, 0.8, 0.62), 0xa5a297))): lump(k, 'concrete', at, s, 70 + i, c, n=7, low=0.0)
+    for i, (at, s, c) in enumerate((((-0.4, 0.5, 0.16), (1.5, 1.35, 0.7), 0x9b978d), ((0.42, 0.55, 0.16), (1.45, 1.35, 0.74), 0xa29e92), ((0.02, 0.72, 0.42), (1.3, 1.1, 0.8), 0xa09d92))): lump(k, 'concrete', at, s, 70 + i, c, n=7, low=0.0)
     return k
 
 
@@ -432,20 +433,20 @@ def gratingfar():
 # ---------------------------------------------------------------- the pipe over the gap in the right wall
 def pipegap():
     k = Kit(); e = 3.0; y = 1.9
-    for u, l in ((-e, -0.03), (e, 0.025)): rod(k, 'paint', [(u + l, 0.02, -0.4), (u + l * 0.6, 0.01, 0.7), (u, 0, y + 0.03)], 0.03, [dim(RUSTD, 0.85), RUSTP, 0x86644f], n=6, caps='z')
-    rod(k, 'paint', [(-e - 0.12, 0, y), (-1.4, -0.01, y - 0.03), (0.1, 0.0, y - 0.045), (1.6, 0.012, y - 0.03), (e + 0.1, 0, y)], 0.022, [RUSTP, 0x8a6852, RUSTD, 0x7f604e, RUSTP], n=5, caps='az')
+    for u, l in ((-e, -0.03), (e, 0.025)): rod(k, 'paint', [(u + l, 0.02, -0.4), (u + l * 0.6, 0.01, 0.7), (u, 0, y + 0.03)], 0.03, [dim(RUSTD, 0.85), RUSTP, 0x846f5e], n=6, caps='z')
+    rod(k, 'paint', [(-e - 0.12, 0, y), (-1.4, -0.01, y - 0.03), (0.1, 0.0, y - 0.045), (1.6, 0.012, y - 0.03), (e + 0.1, 0, y)], 0.022, [RUSTP, 0x87705e, RUSTD, 0x7c6959, RUSTP], n=5, caps='az')
     for u in (-e, e):                                                 # the bent wire that ties it on
         rod(k, 'paint', [(u - 0.035, -0.034, y - 0.06), (u + 0.02, -0.036, y + 0.0), (u + 0.04, 0.0, y + 0.036), (u - 0.02, 0.034, y - 0.03)], 0.005, 0x9a958c, n=3)
     rod(k, 'paint', [(0.86, 0, y - 0.04), (0.865, -0.004, y - 0.3), (0.84, 0.0, y - 0.42)], 0.004, 0xa7a49b, n=3)              # a loose end of wire hanging from it
-    for u, c in ((-1.4, 0xa98a6c), (0.55, 0x9c6a4d), (2.1, 0xa9836a)): rod(k, 'paint', [(u - 0.06, 0, y - 0.034), (u + 0.06, 0, y - 0.036)], 0.0235, c, n=5)
+    for u, c in ((-1.4, 0xa38d76), (0.55, 0x93735d), (2.1, 0xa1886f)): rod(k, 'paint', [(u - 0.06, 0, y - 0.034), (u + 0.06, 0, y - 0.036)], 0.0235, c, n=5)
     return k.shade(reach=0.4, rays=20, strength=0.45, ground=None)
 
 
 def pipegapfar():
     k = Kit(); e = 3.0; y = 1.9
     for v, o in ((-0.02, FRONT), (0.02, BACK)):
-        for a, b in ((-e, 0), (0, e)): z = lambda u: y - 0.045 * (1 - abs(u) / e); k.face('paint', [(a, v, z(a) - 0.022), (b, v, z(b) - 0.022), (b, v, z(b) + 0.022), (a, v, z(a) + 0.022)], 0x6b5143, o)
-        for u in (-e, e): sheet(k, 'paint', u - 0.03, u + 0.03, -0.3, y + 0.03, v, 0x654b3f, o)
+        for a, b in ((-e, 0), (0, e)): z = lambda u: y - 0.045 * (1 - abs(u) / e); k.face('paint', [(a, v, z(a) - 0.022), (b, v, z(b) - 0.022), (b, v, z(b) + 0.022), (a, v, z(a) + 0.022)], 0x6e5e52, o)
+        for u in (-e, e): sheet(k, 'paint', u - 0.03, u + 0.03, -0.3, y + 0.03, v, 0x64554b, o)
     return k
 
 
@@ -487,39 +488,45 @@ def orangebox():
         k.box('wood', -0.36, 0.62, 0.0, 0.42, y, y + 0.15, [0x9b8d7b, 0x8c8072, 0xa39480][i], skip='bt')
     k.box('wood', -0.38, 0.64, -0.02, 0.44, 0.65, 0.695, 0x97897a, skip='b')
     for u in (-0.34, 0.6): k.box('wood', u - 0.025, u + 0.025, 0.012, 0.06, 0, 0.65, 0x7a6e61, skip='bts')
-    lump(k, 'paint', (0.45, 0.2, 0.755), (0.36, 0.34, 0.24), 5, 0xd6d268, n=7, low=0.69); lump(k, 'paint', (0.4, 0.14, 0.82), (0.2, 0.2, 0.14), 8, 0xdbd776, n=6, low=0.69)
+    n = 7; prof = ((0.13, 0.695), (0.185, 0.745), (0.17, 0.83), (0.1, 0.9), (0.03, 0.925), (0.05, 0.965)); hi = [0xb7b35e, 0xcfcb6c, 0xd8d47a, 0xc9c56c, 0xa8a45a, 0xd0cc78]     # (a soft bag, drawn together at its neck)
+    at = lambda j, i: Vector((0.43 + prof[j][0] * (1 + 0.12 * math.sin(i * 2.4 + j)) * math.cos(6.2832 * i / n) + 0.03 * j * 0.3, 0.2 + prof[j][0] * 0.86 * (1 + 0.1 * math.cos(i * 3.1 + j)) * math.sin(6.2832 * i / n), prof[j][1] + 0.008 * math.sin(i * 1.7)))
+    for j in range(len(prof) - 1):
+        for i in range(n):
+            q = [at(j, i), at(j, (i + 1) % n), at(j + 1, (i + 1) % n), at(j + 1, i)]; m = Vector((0.43, 0.2, prof[j][1] - 0.04)); k._smooth('paint', q, [(x - m).normalized() for x in q], [soft(dim(hi[j + (z > 1)], 1 + 0.06 * math.sin(i * 2.1 + z))) for z in range(4)])
     return shaded(k, reach=0.5, strength=0.5)
 
 
 def sod():
     """Turned sod on the lawn, 1 x 0.3 x 0.1 m: dark earth, torn grass along its edge."""
-    k = Kit(); E = [0x5d5144, 0x524840, 0x6a5e4f]
+    k = Kit(); E = [0x5b544a, 0x504a43, 0x676053]
     L = ((-0.36, 0.17, 0.34, 0.26, 0.15, 0.2), (-0.1, 0.12, 0.3, 0.24, 0.19, -0.3), (0.16, 0.17, 0.34, 0.28, 0.2, 0.15), (0.4, 0.15, 0.26, 0.24, 0.13, 0.5), (-0.57, 0.08, 0.12, 0.1, 0.08, 0.8), (0.6, 0.1, 0.13, 0.11, 0.07, 0.3), (0.08, -0.06, 0.1, 0.09, 0.06, 1.0), (-0.24, -0.03, 0.08, 0.07, 0.05, 2.0))
-    for i, (u, v, w, d, h, a) in enumerate(L): lump(k, 'rust', (u, v, h * 0.15), (w, d, h), 60 + i, E[i % 3], n=10 if w > 0.2 else 6, spin=a, low=0.0)
+    for i, (u, v, w, d, h, a) in enumerate(L): lump(k, 'rust', (u, v, h * 0.1), (w * 1.12, d * 1.1, h * 0.78), 60 + i, E[i % 3], n=11 if w > 0.2 else 6, spin=a, low=0.0, tilt=0.05 * (-1) ** i)
     r = random.Random(2)
     for i in range(26):                                               # torn grass lying out from it on both sides
-        s = 1 if i % 2 else -1; u = -0.52 + i * 0.042 + 0.02 * r.random(); v = 0.16 + s * 0.1; l = 0.1 + 0.09 * r.random(); t = r.uniform(-0.08, 0.08); h = 0.05 + 0.03 * r.random()
-        k.face('rust', [(u - 0.009, v, h), (u + 0.009, v, h), (u + t, v + s * l, 0.012 + 0.03 * r.random())], [0x7d8a56, 0x929b64, 0xaaa673, 0x6f7a4c][i % 4], (0, s * 0.3, 1))
+        s = 1 if i % 2 else -1; u = -0.44 + i * 0.036 + 0.02 * r.random(); v = 0.15 + s * 0.11; l = 0.08 + 0.08 * r.random(); t = r.uniform(-0.08, 0.08); h = 0.06 + 0.04 * r.random()
+        k.face('rust', [(u - 0.012, v, h), (u + 0.012, v, h), (u + t, v + s * l, 0.012 + 0.03 * r.random())], [0x7d8a56, 0x929b64, 0xaaa673, 0x6f7a4c][i % 4], (0, s * 0.3, 1))
     return shaded(k, reach=0.3, strength=0.35)
 
 
 def sodfar():
-    k = Kit(); lump(k, 'rust', (-0.2, 0.15, 0.02), (0.75, 0.32, 0.17), 60, 0x544a3f, n=8, low=0.0, tilt=0.03); lump(k, 'rust', (0.28, 0.16, 0.02), (0.55, 0.3, 0.15), 64, 0x5c5145, n=8, low=0.0, tilt=-0.03); return k
+    k = Kit()
+    for i, (u, w, h) in enumerate(((-0.34, 0.46, 0.13), (0.02, 0.44, 0.16), (0.36, 0.42, 0.14))): lump(k, 'rust', (u, 0.14, 0.02), (w, 0.3, h), 60 + i, (0x5b564a, 0x55504a, 0x625d50)[i], n=6, low=0.0)
+    return k
 
 
 # ---------------------------------------------------------------- what cars and years left on the walls
 def low(c, y): return dim(c, 0.84 + 0.16 * clamp(y / 0.3))             # (the walls' own faces are darker at the foot)
 
 
-def streaks(L, seed, end, wob=0.006):
+def streaks(L, seed, end, wob=0.006, face=None):
     """Strokes [(u, y, long, rise, wide, colour)...]: each of 4 or 5 points a little off its line, thick and thin by turns
-    (the heights as on a wall of 0.77 m: the blocks stand 0.64 m out of the grass)."""
+    (the heights as on a wall of 0.77 m: the blocks stand 0.64 m out of the grass). face: how far back the wall's face lies at a height."""
     k = Kit(); r = random.Random(seed)
     for u, y, l, up, w, c in L:
         y *= 0.83; up *= 0.88
         n = 4 if l < 1.1 else 5; t = [0] + sorted(clamp(i / (n - 1) + 0.12 * r.uniform(-1, 1), 0.08, 0.92) for i in range(1, n - 1)) + [1]
         P = [(u - l * q, y + up * (q ** 0.8) + (wob * r.uniform(-1, 1) if 0 < q < 1 else 0)) for q in t]
-        strip(k, P, [w * r.uniform(0.55, 1.35) for _ in P[1:-1]], -0.01 if w > 0.017 else -0.015, c, low(end, y))
+        strip(k, P, [w * r.uniform(0.55, 1.35) for _ in P[1:-1]], (lambda z, o=0.02 if w > 0.017 else 0.025: face(z) - o) if face else -0.01 if w > 0.017 else -0.015, c, low(end, y))
     return k
 
 
@@ -542,14 +549,31 @@ def scrape3():
                     (0.9, 0.5, 1.95, 0.016, 0.014, 0xd5d1c7), (-0.1, 0.61, 0.9, 0.004, 0.011, 0xd0ccc2)], 11, 0xaca89e)
 
 
+JERSEY = ((0.1, 0.0), (0.2, 0.077), (0.3, 0.145), (0.4, 0.182), (0.5, 0.195), (0.6, 0.2), (0.8, 0.205))
+
+
+def leaning(y):
+    """How far behind its foot's edge the face of a jersey block (walls.py) lies at a height."""
+    for (a, p), (b, q) in zip(JERSEY, JERSEY[1:]):
+        if y <= b: return p + (q - p) * clamp((y - a) / (b - a))
+    return JERSEY[-1][1]
+
+
+def scrape4():
+    """scrape3's streaks for the blocks with a leaning foot: 0.33 to 0.6 m up, laid on that face."""
+    D, D2 = 0x8b8780, 0x7d7973
+    return streaks([(1.25, 0.5, 2.45, 0.02, 0.032, D2), (0.98, 0.62, 2.0, 0.01, 0.024, D), (0.46, 0.43, 1.3, 0.006, 0.026, D), (0.85, 0.71, 1.05, 0.008, 0.012, D), (-0.3, 0.55, 0.85, -0.012, 0.018, D),
+                    (0.9, 0.56, 1.95, 0.016, 0.014, 0xd5d1c7), (-0.1, 0.665, 0.9, 0.004, 0.011, 0xd0ccc2)], 11, 0xaca89e, face=leaning)
+
+
 def spill():
     """White run down from a wall's top edge, 0.6 m wide, on the blocks of 0.64 m."""
-    k = Kit(); T = 0.605; at = lambda y: -0.01 + 0.008 * y; c = Vector(FRONT); a, m0, b = soft(0xe2dfd5), soft(0xd3cfc4), soft(0xb9b5aa)
+    k = Kit(); T = 0.605; at = lambda y: -0.01 + 0.008 * y; c = Vector(FRONT); a, m0, b = soft(0xd9d6cb), soft(0xcac6ba), soft(0xb4b0a5)
     q = [(0.4, T), (0.3, 0.588), (0.17, 0.557), (0.06, 0.57), (-0.04, 0.53), (-0.17, 0.57), (-0.3, 0.583), (-0.42, T)]          # the edge it came over, thin and uneven
     for i in range(len(q) - 1):
         p = [q[i], q[i + 1], (q[i + 1][0], T), (q[i][0], T)]; k._smooth('paint', [(u, at(y), y) for u, y in p], [c] * 4, [m0, m0, a, a])
-    for u, y0, y1, w, d in ((0.02, 0.56, 0.06, 0.065, 0.018), (0.19, 0.57, 0.27, 0.05, -0.014), (-0.1, 0.56, 0.17, 0.03, -0.01), (-0.2, 0.58, 0.36, 0.055, 0.012), (0.105, 0.57, 0.41, 0.022, 0.004)):   # its runs, no two alike, blunt where they dried
-        m = y0 + (y1 - y0) * 0.5; f = [(u - w / 2, y0), (u + w / 2, y0), (u + w * 0.36 + d, m), (u - w * 0.4 + d, m), (u - w * 0.26 + d * 0.4, y1), (u + w * 0.3 + d * 0.4, y1 + 0.025)]
+    for u, y0, y1, w, d in ((0.03, 0.56, 0.1, 0.044, 0.012), (0.2, 0.57, 0.33, 0.03, -0.008), (-0.07, 0.56, 0.38, 0.018, -0.004), (-0.24, 0.585, 0.21, 0.034, 0.008), (0.115, 0.57, 0.45, 0.02, 0.003)):   # its runs, no two alike, thin where they dried
+        m = y0 + (y1 - y0) * 0.5; f = [(u - w / 2, y0), (u + w / 2, y0), (u + w * 0.36 + d, m), (u - w * 0.4 + d, m), (u - w * 0.12 + d * 0.4, y1), (u + w * 0.16 + d * 0.4, y1 + 0.02)]
         k._smooth('paint', [(x, at(y) - 0.004, y) for x, y in f[:4]], [c] * 4, [a, a, m0, m0]); k._smooth('paint', [(x, at(y) - 0.004, y) for x, y in (f[3], f[2], f[5], f[4])], [c] * 4, [m0, m0, b, b])
     return k
 
@@ -559,7 +583,7 @@ def rusthole():
     k = Kit(); r = random.Random(12); c = Vector(FRONT)
     for u, y, s, n in ((0.24, 0.45, 0.115, 7), (-0.27, 0.34, 0.08, 6)):
         a = [6.2832 * (i + 0.55 * r.random()) / n for i in range(n)]; q = [0.62 + 0.62 * r.random() for _ in a]; g = [1.25 + 0.75 * r.random() for _ in a]
-        P = lambda f: [(u + s * e * m * math.cos(t), y + s * e * m * 0.72 * math.sin(t)) for t, m, e in zip(a, q, f)]; O, I = P(g), P([0.95] * n); rim, out = soft(0xdbd8cc), soft(0xb8b4a9)
+        P = lambda f: [(u + s * e * m * math.cos(t), y + s * e * m * 0.72 * math.sin(t)) for t, m, e in zip(a, q, f)]; O, I = P(g), P([0.95] * n); rim, out = soft(0xcbc7bb), soft(0xb5b1a6)
         for i in range(n): j = (i + 1) % n; k._smooth('paint', [(x, -0.01, z) for x, z in (O[i], O[j], I[j], I[i])], [c] * 4, [out, out, rim, rim])
         d = [soft(0x54433b if z > y - s * 0.1 else 0x86604b) for _, z in I]
         for i in range(1, n - 1): k._smooth('paint', [(x, -0.01, z) for x, z in (I[0], I[i], I[i + 1])], [c] * 3, [d[0], d[i], d[i + 1]])
@@ -582,7 +606,7 @@ def tyre(k, at, axis, R, w, seed, col, n=8, whole=True):
             k._smooth('paint', pts, nor, c)
 
 
-BLACK, RED = (0x47484e, 0x3f4046, 0x505056), (0x68453e, 0x5e413b, 0x724b43)
+BLACK, RED = (0x47484e, 0x3f4046, 0x505056), (0x685049, 0x5d4943, 0x705750)
 
 
 def short(high, cols, seed):
@@ -656,4 +680,4 @@ if os.environ.get('MORE_WALL'):                                       # (only to
 
 bake('more', {f.__name__: f for f in (cablerail, cablerailfar, cablerailend, cablerailendfar, stockfence, stockfencefar, edging, barepanel, barepanelfar, slatrail, slatrailfar, pinkend, digitboard, plate2A, plate11A, notice, whiteboard,
                                       stonepile, stonepilefar, chips1, chips2, grating, gratingfar, pipegap, pipegapfar, stump1, stump2, orangebox, sod, sodfar,
-                                      tyreshort1, tyreshort1far, tyreshort2, tyreshort3, tyreedge, beltflap, whiteslab, leanpole, redletters, scrape1, scrape2, scrape3, spill, rusthole)})
+                                      tyreshort1, tyreshort1far, tyreshort2, tyreshort3, tyreedge, beltflap, whiteslab, leanpole, redletters, scrape1, scrape2, scrape3, scrape4, spill, rusthole)})

@@ -29,7 +29,7 @@ const onRing = (list, x, z) => { for (let i = 0; i < list.length; i++) { const b
 // ---- before the map squares load (src/world/riga/world.js)
 // its tarmac's shades (roadtex.js: how light, warm or cool, what kind): coarse, old and pinkish pale, newer pieces blue grey, all of it dark enough
 const TONE = { old: [160, 131, 44], new: [122, 121, 68], dark: [112, 123, 68], pale: [176, 129, 44], setts: [150, 128, 255] };
-const LAID = { fresh: [118, 121, 68], old: [160, 131, 44], pink: [164, 138, 44], patch: [128, 123, 68], worn: [146, 126, 44] };
+const LAID = { fresh: [140, 122, 68], old: [160, 131, 44], pink: [164, 138, 44], patch: [132, 123, 68], worn: [146, 126, 44] };
 const tone = ([l, w, k], dark = 0) => `rgb(${Math.round(l * (1 - 0.35 * dark))},${w},${k})`;
 export function bikWorld(world) {
   const v = world.vectors, areas = (v.areas ||= []), over = (v.overPaint ||= []), tones = (v.toneOver ||= []);

@@ -895,7 +895,7 @@ drawn, whatever each holds. For every city:
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
 - Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
   `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
-  over 33 ms 390 times and 26, 533 and 118, 829 and 117; over 50 ms 23 and 3, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
+  over 33 ms 390 times and 45 (the mean of two), 533 and 118, 829 and 117; over 50 ms 23 and 4, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
   side by side, never with a figure of another hour.
 - Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 

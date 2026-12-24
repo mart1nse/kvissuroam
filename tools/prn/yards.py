@@ -213,7 +213,7 @@ def lines(args):
         q, zz = P[low], h[low]
         o = np.lexsort((-zz, np.floor(q[:, 0] / 0.15) * 1e5 + np.floor(q[:, 1] / 0.15)))
         key = (np.floor(q[:, 0] / 0.15) * 1e5 + np.floor(q[:, 1] / 0.15))[o]
-        first = np.r_[True, key[1:] != key[:-1]]
+        first = np.r_[True, key[1:] != key[:-1]][:len(key)]               # (a sheet of fields may have no point at all)
         q, zz = q[o][first], zz[o][first]
         F = trace(q, zz, *rowed(q, zz, True), True)
         if F:

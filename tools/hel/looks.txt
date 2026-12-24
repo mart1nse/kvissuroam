@@ -1,0 +1,5 @@
+# How houses of Helsinki and Vantaa look, read by eye off street photographs: tools/tartu/looks.txt says what a line is, by the map's square.
+# (what no line here says comes from the cities' registers: looks.py)
+[4_13]
+# Kalasatama metro station's west stair hall: dark brown-red panels, no windows
+1804 7990 hall - 6e4038

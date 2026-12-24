@@ -84,6 +84,25 @@ const STYLES = [
   ['#ffffff', '#00843d', null, '+'],   // 68 (spare: apteekki with its cross)
   ['#ffffff', '#e2001a'],              // 69 St1
   ['#e9e8e4', '#e9e8e4'],              // 70 a closed station: its boards blank
+  // Helsinki and Vantaa (24 Dec 2026: tools/hel/shops.py)
+  ['#ffdf1c', '#e4261c'],              // 71 Alepa
+  ['#ffffff', '#c8102e'],              // 72 Alko
+  ['#1f1f1f', '#ffffff'],              // 73 Espresso House
+  ['#0b4a3a', '#ffffff'],              // 74 Stockmann
+  ['#0c2340', '#7fd13b'],              // 75 Gigantti
+  ['#ffffff', '#c60c30'],              // 76 Scandic
+  ['#ffffff', '#0d6b3f'],              // 77 Sokos, the Sokos Hotels
+  ['#ffffff', '#1b2f6e'],              // 78 Fazer
+  ['#e2001a', '#ffffff'],              // 79 Verkkokauppa.com
+  ['#2b1d17', '#f3e7d3'],              // 80 Robert's Coffee
+  ['#ffffff', '#111111'],              // 81 Normal
+  ['#0058a3', '#ffdb00'],              // 82 IKEA
+  ['#e2001a', '#ffffff'],              // 83 Bauhaus
+  ['#0a3d91', '#ffffff'],              // 84 Biltema
+  ['#702082', '#ffffff'],              // 85 Taco Bell
+  ['#e4002b', '#ffffff'],              // 86 KFC
+  ['#ffffff', '#2f7d3b'],              // 87 Gasum
+  ['#ffffff', '#1d4f9c'],              // 88 SEO
 ];
 const LOGO_INK = { k: '#f47b20', s: '#ffd200', r: '#1c3f94', op: '#ff6a10', '+': '#00843d' };
 // (12 rows: a page of 1024 x 960 at most. With 50, a sector of the Tallinn Old Town with some 300 shop signs had pages of

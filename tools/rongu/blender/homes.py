@@ -7,7 +7,7 @@ A house is written in a frame of its own: s along its front to the right as seen
 y up from its own ground; `placed` turns it to where it stands (world metres) in its file's frame. The corners, the shade and
 the files are tools/tartu/blender/street.py's; src/world/tartu/landmarks.js sets a file down.
 
-Pieces: what landmarks.py has, `wood` (boards: the wood's grain), `clear` (a railing's tinted glass) and `trim`: glazing bars, waves of eternit, folds, gutters,
+Pieces: what landmarks.py has, `render` (clean new plaster: a fine even grain without spots, half the shade in its corners), `wood` (boards: the wood's grain), `clear` (a railing's tinted glass) and `trim`: glazing bars, waves of eternit, folds, gutters,
 handles, what nobody sees from across the field. The game draws it near the car alone.
 """
 import importlib.util
@@ -22,7 +22,7 @@ R, S, T, noise, dense = marks.R, marks.S, marks.T, marks.noise, marks.dense
 from landmarks import GLASS, Face, bar_on, cuts, mix, mould, quad, rnd      # noqa: E402
 from street import pipe, shade, turned                            # noqa: E402
 
-PIECES = ('wall', 'wood', 'board', 'stone', 'brick', 'glass', 'clear', 'lit', 'trim')
+PIECES = ('wall', 'render', 'wood', 'board', 'stone', 'brick', 'glass', 'clear', 'lit', 'trim')
 
 
 class Ground:
@@ -168,17 +168,18 @@ def upright(col, old=None, seed=0, pitch=0.15, tone=0.16, to='board', amt=0.8, j
     return fn
 
 
-def slabs(col, w=2.4, h=3.0, seed=0, tone=0.04, joint=0.012, dark=0.72, to='wall', off=0.0, old=None):
-    """Big panels with thin joints between them."""
-    t = worn(col, old if old is not None else shade(col, 0.9), seed, 0.7)
+def slabs(col, w=2.4, h=3.0, seed=0, tone=0.04, joint=0.012, dark=0.72, to='wall', off=0.0, old=None, amt=0.7, ring=0.0):
+    """Big panels with thin joints between them. ring: metres in from its edges a panel is cut once more, or one with no opening in it has all
+    its corners where the shade is and is dark from end to end."""
+    t = worn(col, old if old is not None else shade(col, 0.9), seed, amt); rim = lambda u, v: [(u + ring, v - ring)] if ring and v - u > 3 * ring else []; edge = max(0.15, 1.7 * ring)
 
     def fn(k, f, s0, s1, y0, y1, holes, lo, d):
-        g = joint / 2; S0 = [s0] + [x for x in (off + w * i for i in range(-40, 80)) if s0 + 0.15 < x < s1 - 0.15] + [s1]; n = max(1, round((y1 - y0) / h))
+        g = joint / 2; S0 = [s0] + [x for x in (off + w * i for i in range(-40, 80)) if s0 + edge < x < s1 - edge] + [s1]; n = max(1, round((y1 - y0) / h))
         ys = [y0 + (y1 - y0) * i / n for i in range(n + 1)]
         for i, (a, b) in enumerate(zip(S0, S0[1:])):
             for j, (c, e) in enumerate(zip(ys, ys[1:])):
                 q = 1 - tone / 2 + tone * rnd(seed, i, j); H = [x for x in holes if x[0] < b and x[1] > a and x[2] < e and x[3] > c]
-                ss, yy = cuts(a + g * (i > 0), b - g * (b < s1), [(x[0], x[1]) for x in H], 0.2), cuts(c + g * (j > 0), e - g * (e < y1), [(x[2], x[3]) for x in H], 0.2)
+                ss, yy = cuts(a + g * (i > 0), b - g * (b < s1), [(x[0], x[1]) for x in H] + rim(a, b), 0.2), cuts(c + g * (j > 0), e - g * (e < y1), [(x[2], x[3]) for x in H] + rim(c, e), 0.2)
                 for p, r in zip(ss, ss[1:]):
                     for u, v in zip(yy, yy[1:]):
                         if any(x[0] < (p + r) / 2 < x[1] and x[2] < (u + v) / 2 < x[3] for x in H): continue

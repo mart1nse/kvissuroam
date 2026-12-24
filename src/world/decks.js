@@ -2,8 +2,9 @@
 // The top is drawn with the ground material of the tile it is in, because the aerial photo shows the
 // topmost surface. The slab under it, the portal beams and the railings are plain concrete.
 import * as THREE from 'three';
-import { TOOME_PREVIEW } from '../city.js';
+import { HEL, HEL_PREVIEW, TOOME_PREVIEW } from '../city.js';
 import { laid, metres } from '../race/kerblook.js';
+import { askTiles, tiled, tilesReady } from './tiles.js';
 import { slim } from './slim.js';
 
 const LIFT = 0.03, SLAB = 0.7, RAIL = 1.05;
@@ -37,6 +38,27 @@ const inRect = (d, i, x0, z0, size) => {
 // as they did): the street eased up to the deck over `out` metres, walls down into the bank at its sides and under the
 // span's first `in` metres, and one across under it there.
 const ASHORE = TOOME_PREVIEW ? { Vabadussild: { out: 3.2, in: 4.5 } } : {};
+// Helsinki's: a slab is as wide as the whole bridge, the street before it is not, and past the street's bank its corners hung in the air.
+// Where an end lies on the ground, walls down from it under its first `IN` metres and one across: the bridge's own foot.
+const IN = 3;
+function footing(world, d, last, body) {
+  if (!landed(world, d, last)) return;
+  const P = d.pts, i = last ? P.length - 1 : 0, j = last ? i - 1 : 1, e = edges(d, i, [0, 0, 0, 0]), g = edges(d, j, [0, 0, 0, 0]), r = P[i].length - 1;
+  const f = Math.min(1, IN / (Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]) || 1)), h = depth(d, i) - 0.05;
+  const a = [e[0], P[i][2] - h, e[1]], b = [e[2], P[i][r] - h, e[3]], mix = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
+  const c = mix(a, [g[0], P[j][2] - h, g[1]], f), k = mix(b, [g[2], P[j][r] - h, g[3]], f);
+  const wall = (p, q, n) => {
+    for (let m = 0; m < n; m++) {
+      const u = mix(p, q, m / n), v = mix(p, q, (m + 1) / n), y0 = world.heightAt(u[0], u[2]), y1 = world.heightAt(v[0], v[2]);
+      if (y0 < u[1] || y1 < v[1]) quad(body, u, v, [u[0], Math.min(u[1], y0) - 0.6, u[2]], [v[0], Math.min(v[1], y1) - 0.6, v[2]]);
+    }
+  };
+  wall(a, b, 8); wall(a, c, 2); wall(b, k, 2); wall(c, k, 8);
+}
+function landed(world, d, last) {
+  const P = d.pts, q = P[last ? P.length - 1 : 0], n = P[last ? P.length - 2 : 1], l = Math.hypot(q[0] - n[0], q[1] - n[1]) || 1;
+  return Math.abs(world.heightAt(q[0] + (q[0] - n[0]) / l, q[1] + (q[1] - n[1]) / l) - (q[2] + q[q.length - 1]) / 2) < 0.7;
+}
 const OUTS = [-0.03, 0, 0.08, 0.2, 0.36, 0.55, 0.77, 0.95, 1], ACROSS = 14;     // (its first row lies under the deck's edge, its last just in the street)
 // the end's own way out from the deck: at(t, u) is the point t metres out from its edge, u of the way across it from the left
 function ashore(world, d, last) {
@@ -51,17 +73,21 @@ function ashore(world, d, last) {
 
 // The river bridges' footways, metres wide on each side: a deck's top takes the air photo and the road picture under it, and those are the
 // river's along the railings, two metres of black behind a ragged white edge. Pavers with a pale kerb line, 2 cm over the deck.
+// (`fw`: its own two widths, left and right: Helsinki's, tools/hel/slabs.py)
 const FOOTWAY = TOOME_PREVIEW ? { Vabadussild: 2.8, 'Kroonuaia sild': 2.5, 'Võidu sild': 2.4, 'Sõpruse sild': 1.9 } : {};
+// (Helsinki's: concrete slabs behind a granite kerb, as its pavements ashore)
+const FOOT = HEL_PREVIEW ? { kind: 'slabs', stone: 0xaaa6a2, kerb: 0xc4c2c2 } : { kind: 'pavers', stone: 0xb3a9bd, kerb: 0xddd6e2 };
+if (HEL_PREVIEW) askTiles([FOOT.kind]);
 let footMat = null;
 function footways(d, inside) {
-  const wide = FOOTWAY[d.name], P = d.pts, pos = [], uv = [], col = [], idx = [], k = 1 / metres('pavers'), e = [0, 0, 0, 0], c = new THREE.Color();
-  for (const side of [0, 1]) for (let i = 0, open = false; i < P.length - 1; i++) {
+  const ways = d.fw || [FOOTWAY[d.name], FOOTWAY[d.name]], P = d.pts, pos = [], uv = [], col = [], idx = [], k = 1 / metres(FOOT.kind), e = [0, 0, 0, 0], c = new THREE.Color();
+  for (const side of [0, 1]) for (let i = 0, open = false, wide = ways[side]; wide && i < P.length - 1; i++) {
     if (!inside(i)) { open = false; continue; }
     for (let j = open ? i + 1 : i; j <= i + 1; j++) {
       const q = P[j], w = d.ws ? d.ws[j] : d.hw, y = side ? q[q.length - 1] : q[2], mid = q.length > 4 ? q[(q.length + 1) >> 1] : (q[2] + q[q.length - 1]) / 2;
       edges(d, j, e);
       const x = e[side * 2], z = e[side * 2 + 1], n = pos.length / 3;
-      for (const [lat, hex] of [[0.02, 0xb3a9bd], [wide - 0.2, 0xb3a9bd], [wide - 0.2, 0xddd6e2], [wide, 0xddd6e2]]) {
+      for (const [lat, hex] of [[0.02, FOOT.stone], [wide - 0.2, FOOT.stone], [wide - 0.2, FOOT.kerb], [wide, FOOT.kerb]]) {
         const t = lat / w;
         pos.push(x + (q[0] - x) * t, y + (mid - y) * t + LIFT + 0.02, z + (q[1] - z) * t);
         uv.push(lat * k, d.cum[j] * k); c.setHex(hex); col.push(c.r, c.g, c.b);
@@ -76,8 +102,13 @@ function footways(d, inside) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  if (!footMat) { footMat = laid(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'pavers'); footMat.userData.shared = true; }
-  return new THREE.Mesh(slim(g), footMat);
+  let m = footMat;
+  if (!m) {
+    m = (HEL_PREVIEW ? tiled : laid)(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), FOOT.kind);
+    m.userData.shared = true;
+    if (!HEL_PREVIEW || tilesReady([FOOT.kind])) footMat = m;
+  }
+  return new THREE.Mesh(slim(g), m);
 }
 
 // Top surfaces of the deck segments inside one ground tile, with the tile's texture coordinates.
@@ -104,7 +135,7 @@ export function deckTopGeometry(world, x0, z0, size, top = null) {
           // (every top's u four more again, so the ground shader knows a span from the ground under it: the river's
           // banks, terrain.js SHORE, are the ground's, not a bridge's)
           if (lt) uv.push((v[k][0] - top[0]) / (top[2] - top[0]) + 6, 1 - (v[k][2] - top[1]) / (top[3] - top[1]));
-          else uv.push((v[k][0] - x0) / size + 4, 1 - (v[k][2] - z0) / size);
+          else uv.push((v[k][0] - x0) / size + (HEL ? 6 : 4), 1 - (v[k][2] - z0) / size);        // (Helsinki's tops are tarmac by themselves: terrain.js)
         }
       }
     }
@@ -288,6 +319,13 @@ function obelisks(d, out) {
   }
 }
 
+// half a deck's width t metres along it
+function wideAt(d, t) {
+  let i = 0;
+  while (i < d.pts.length - 2 && d.cum[i + 1] < t) i++;
+  return d.ws[i] + (d.ws[i + 1] - d.ws[i]) * Math.min(1, (t - d.cum[i]) / (d.cum[i + 1] - d.cum[i] || 1));
+}
+
 // Everything of a bridge that is not its deck: piers, arches, pylon and cables, lamp posts.
 function structure(world, d, out) {
   const o = [0, 0, 0, 0, 0], q = [0, 0, 0, 0, 0];
@@ -361,10 +399,11 @@ function structure(world, d, out) {
   if (!d.os && !d.nr && (d.b === 'steelarch' || (d.b === 'girder' && d.hw > 4))) {   // (nr: lamps and railings drawn by hand, piers kept)
     const step = 28, h = 9;
     for (let t = step / 2; t < d.len; t += step) {
+      const hw = HEL && d.ws ? wideAt(d, t) : d.hw;        // (Pasilansilta is twice as wide at one end as at the other)
       for (const side of [-1, 1]) {
-        at(d, t, side * (d.hw - 0.25), o);
+        at(d, t, side * (hw - 0.25), o);
         bar(out.dark, [o[0], o[1], o[2]], [o[0], o[1] + h, o[2]], 0.16, 0.16);
-        at(d, t, side * (d.hw - 1.6), q);
+        at(d, t, side * (hw - 1.6), q);
         bar(out.dark, [o[0], o[1] + h, o[2]], [q[0], o[1] + h + 0.15, q[2]], 0.12, 0.12);
         block(out.lamp, q[0], o[1] + h - 0.02, q[2], 1, 0, 0.3, 0.14, o[1] + h + 0.1);
       }
@@ -379,7 +418,7 @@ export function buildDeckBodies(world, s) {
   const group = new THREE.Group();
   const body = out.concrete, e0 = [0, 0, 0, 0], e1 = [0, 0, 0, 0];
   for (const d of world.decks) {
-    if (d.own) continue;
+    if (d.own || d.bare) continue;                       // (bare: only its top is drawn here, the rest is a model's, src/world/hml/life.js)
     if (d.x1 < s.x0 || d.x0 > s.x0 + S || d.z1 < s.z0 || d.z0 > s.z0 + S) continue;
     measure(d);
     const P = d.pts, last = P.length - 1;
@@ -426,7 +465,7 @@ export function buildDeckBodies(world, s) {
       const h = depth(d, i) - 0.05, ya = P[i][2] - h, yb = P[i][P[i].length - 1] - h, on8 = (k) => [e0[0] + (e0[2] - e0[0]) * k / 8, ya + (yb - ya) * k / 8, e0[1] + (e0[3] - e0[1]) * k / 8];
       for (let k = 0; k < 8; k++) { const p = on8(k), q = on8(k + 1); quad(body, p, q, foot(p, p[1]), foot(q, q[1])); }
     }
-    if (FOOTWAY[d.name]) {
+    if (d.fw || FOOTWAY[d.name]) {
       const f = footways(d, (i) => inRect(d, i, s.x0, s.z0, S));
       if (f) { f.receiveShadow = true; f.matrixAutoUpdate = false; group.add(f); }
     }
@@ -452,6 +491,8 @@ export function buildDeckBodies(world, s) {
       quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
       if (i === 0) beam(0);
       if (i === last - 1) beam(last);
+      if (HEL_PREVIEW && i === 0) footing(world, d, false, body);
+      if (HEL_PREVIEW && i === last - 1) footing(world, d, true, body);
       if (!d.os && !d.nr && (railOn(i, 1) || railOn(i, 2))) {
         edges(d, i, e0, 0.15); edges(d, i + 1, e1, 0.15);
         const sides = [];

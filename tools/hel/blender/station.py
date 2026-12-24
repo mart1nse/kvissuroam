@@ -183,13 +183,22 @@ def inner(a, b, top, y0, col, n, seed, shops=True):
     F.done()
 inner((-181.4, 9740.3), (-251.6, 9740.3), 15.8, 3.4, OCH, 14, 31); inner((-252.0, 9740.3), (-254.2, 9612.6), 14.75, 3.0, dim(OCH, 0.97), 24, 32); inner((-181.6, 9640.0), (-181.6, 9740.3), 17.95, 3.0, dim(OCH, 0.97), 20, 33); inner((-181.6, 9577.0), (-181.6, 9640.0), 17.95, 3.0, dim(OCH, 0.97), 12, 34, False)
 GL = [(-250.6, 13.6), (-246.5, 14.0), (-243.0, 12.6), (-238.0, 14.8), (-231.0, 14.9), (-227.0, 12.6), (-222.0, 14.8), (-214.6, 14.9), (-211.0, 12.6), (-206.0, 14.8), (-198.6, 14.9), (-195.0, 12.6), (-190.0, 13.9), (-184.0, 13.9)]
-PALE, SOLID = 0xb9cbd4, 0x8f979c; kinds = [PALE, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID]; tg = S.turn(k, S.o, 0, f)
-N0, N1 = 9560.0, 9722.5; vault(tg, ['metal' if c == SOLID else 'glass' for c in kinds], (0, v(N0)), (0, v(N1)), [(u(x), y) for x, y in GL], kinds, sharp=0.985, long=14)
-for (xa, ya), (xb, yb), c in zip(GL, GL[1:], kinds): t.face('metal', [(u(xa), v(N0), ya - 0.35), (u(xb), v(N0), yb - 0.35), (u(xb), v(N1), yb - 0.35), (u(xa), v(N1), ya - 0.35)], 0x6f777d if c == SOLID else 0xc9d6dc, (0, 0, -1))
-for j in range(int((N1 - N0) / 5.4)): q.tube('metal', [(u(x), v(N0 + 5.4 * j + 2.7), y + 0.05) for x, y in GL], 0.07, 0x3f4549, 4)
+PALE, SOLID = 0xb9cbd4, 0x8f979c; kinds = [PALE, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID, PALE, PALE, SOLID]; N0, N1 = 9560.0, 9722.5
+# (the tracks run 1.27 degrees off the house's own line, and the roof and its posts, which stand between the two tracks of a pair, with them)
+TURN = 0.02218; tg = S.turn(k, (X, N0), -math.degrees(math.atan(TURN)), f); tq = tg.small(); w = lambda z: z - N0
+vault(tg, ['metal' if c == SOLID else 'glass' for c in kinds], (0, w(N0)), (0, w(N1)), [(u(x), y) for x, y in GL], kinds, sharp=0.985, long=14)
+# (seen from below: the evening's sky through the panes, lit of itself, behind its trusses; the closed strips over the platforms)
+for (xa, ya), (xb, yb), c in zip(GL, GL[1:], kinds):
+    for i in range(18):
+        z0, z1 = (w(N0) + (N1 - N0) * q / 18 for q in (i, i + 1)); tg.face('metal' if c == SOLID else 'lamp', [(u(xa), z0, ya - 0.35), (u(xb), z0, yb - 0.35), (u(xb), z1, yb - 0.35), (u(xa), z1, ya - 0.35)], 0x6f777d if c == SOLID else dim(0xb9a6c4, 0.93 + 0.05 * ((i * 7) % 4)), (0, 0, -1), lit=c != SOLID)
+for j in range(int((N1 - N0) / 5.4)):
+    z = w(N0 + 5.4 * j + 2.7); tq.tube('metal', [(u(x), z, y + 0.05) for x, y in GL], 0.07, 0x3f4549, 4); tq.tube('metal', [(u(x), z, y - 0.42) for x, y in GL], 0.06, 0x34393d, 4)
+for (xa, ya), (xb, yb), c in zip(GL, GL[1:], kinds):
+    if c != SOLID:
+        for f0 in (0.25, 0.5, 0.75): tq.box('metal', u(xa + (xb - xa) * f0) - 0.03, u(xa + (xb - xa) * f0) + 0.03, w(N0), w(N1), ya + (yb - ya) * f0 - 0.44, ya + (yb - ya) * f0 - 0.36, 0x34393d, 'ns')
 for x in (-243.0, -227.0, -211.0, -195.0):
-    t.box('metal', u(x) - 0.5, u(x) + 0.5, v(N0), v(N1), 12.05, 12.65, 0x3f4549, '')
-    for j in range(9): z = N0 + 4 + 19.3 * j; t.box('metal', u(x) - 0.28, u(x) + 0.28, v(z) - 0.28, v(z) + 0.28, 2.6, 12.1, 0x34393d, 'bt'); S.post(x, z, 0.35, 12.0)
+    tg.box('metal', u(x) - 0.5, u(x) + 0.5, w(N0), w(N1), 12.05, 12.65, 0x3f4549, '')
+    for j in range(9): z = N0 + 4 + 19.3 * j; tg.box('metal', u(x) - 0.28, u(x) + 0.28, w(z) - 0.28, w(z) + 0.28, 2.6, 12.1, 0x34393d, 'bt'); S.post(x + (z - N0) * TURN, z, 0.35, 12.0)
 vault(t, ['metal', 'glass', 'glass', 'glass', 'metal'], (u(-250.6), 0), (u(-184.0), 0), [(-v(z), y) for z, y in ((9740.2, 15.9), (9738.6, 17.4), (9734.5, 18.1), (9729.5, 18.1), (9724.5, 17.3), (9722.4, 14.9))], [0x3f4549, PALE, PALE, PALE, 0x3f4549], ends='ab', endpart='glass', endcol=PALE, foot=14.0, long=8)
 for i in range(1, 17): x = u(-250.6) + 66.6 * i / 17; q.tube('metal', [(x, v(z), y + 0.05) for z, y in ((9738.6, 17.4), (9734.5, 18.1), (9729.5, 18.1), (9724.5, 17.3))], 0.06, 0x3f4549, 4)
 k.shade(1.8, 24, 0.72, others=[f]); f.shade(0.7, 12, 0.6, others=[k])

@@ -97,6 +97,12 @@ def main():
     grid[(distance_transform_edt(~pond) * CELL < 7) & np.isin(grid, (WILD, PARK, WOOD))] = BANK
     grid[raster([(r, 1) for r in rings(keep)]) > 0] = KEPT
 
+    tops = C.low_decks()                                   # (nothing planted comes up through a bridge)
+    shapely.prepare(tops)
+    shut, keep = keep, shapely.union(keep, tops)
+    shapely.prepare(shut)
+    under = lambda p: shapely.difference(p, tops) if shapely.intersects(tops, p) else p
+
     out = {q: ([], [], []) for q in sq}
     km = collections.Counter()
 
@@ -146,16 +152,17 @@ def main():
     for i in np.flatnonzero(role == 'bed'):
         clipped, flower = 'leikattu' in (sub[i] or ''), L.p['paatyyppi'][i] == 'Kukkakasvit'
         m = mat[i] or ''
-        low = any(w in m for w in ("'Crispa'", 'Little Princess', 'Pumilio', 'Microbiota', 'depressa', 'Stephanandra', 'Waldsteinia', 'Cotoneaster dammeri', 'Potentilla'))
-        for p in getattr(L.g[i], 'geoms', [L.g[i]]):
-            if p.geom_type != 'Polygon' or p.area < 0.8 or shapely.intersects(keep, p):
+        small_ = any(w in m for w in ("'Crispa'", 'Little Princess', 'Pumilio', 'Microbiota', 'depressa', 'Stephanandra', 'Waldsteinia', 'Cotoneaster dammeri', 'Potentilla'))
+        g = under(shapely.make_valid(L.g[i]))
+        for p in getattr(g, 'geoms', [g]):
+            if p.geom_type != 'Polygon' or p.area < 0.8 or shapely.intersects(shut, p):
                 continue
             seed = hash01(int(p.centroid.x * 10), int(p.centroid.y * 10))
             if flower:
                 bed(p, int(seed * 256))
                 continue
             width = 2 * p.area / max(p.length, 0.1)
-            h = (1.0 if clipped else 0.75 if low else 1.15) * (0.85 + 0.35 * seed)
+            h = (1.0 if clipped else 0.75 if small_ else 1.15) * (0.85 + 0.35 * seed)
             box = np.asarray(p.minimum_rotated_rectangle.exterior.coords)
             a, b = np.hypot(*(box[1] - box[0])), np.hypot(*(box[2] - box[1]))
             if min(a, b) < 3.2 and p.area > 0.55 * a * b:
@@ -163,7 +170,7 @@ def main():
                 if max(a, b) > 2:
                     lines(shapely.LineString([u, v]), HEDGE, min(255, round(min(a, b, 1.8) * 50)), h)
                     continue
-            step = 1.25 if low else 1.6
+            step = 1.25 if small_ else 1.6
             x0, z0, x1, z1 = p.bounds
             gx, gz = np.meshgrid(np.arange(x0 + step / 2, x1, step), np.arange(z0 + step / 2, z1, step))
             jx = gx + np.sin(gx * 12.9 + gz * 78.2) * 0.3 * step
@@ -176,7 +183,9 @@ def main():
                 bush(x, z, 0 if ever else 1, h * (0.8 + 0.4 * hash01(int(x * 10), int(z * 10))))
             km['shrubs'] += int(on.sum())
 
-    # ---- OpenStreetMap's fences, rails, hedges and flower beds
+    # ---- OpenStreetMap's fences, rails, hedges and flower beds (none where a landmark has cleared the ground for its own: src/world/hel/plan.json)
+    plan = json.load(open(os.path.join(C.ROOT, 'src', 'world', 'hel', 'plan.json')))
+    keep = shapely.union(keep, shapely.union_all([shapely.make_valid(shapely.Polygon(np.reshape(c, (-1, 2)))) for v in plan.values() for c in v.get('clear', [])]))
     h = np.array([q['g'] for q in H], object)
     tree = shapely.STRtree(h)
     area = shapely.area(h)
@@ -188,7 +197,7 @@ def main():
             continue
         if b is None:
             if len(q) > 3 and np.allclose(q[0], q[-1]):
-                p = shapely.make_valid(shapely.Polygon(q))
+                p = under(shapely.make_valid(shapely.Polygon(q)))
                 for p in getattr(p, 'geoms', [p]):
                     if p.geom_type == 'Polygon' and p.area > 1.2 and not len(drive.query(p.centroid, predicate='within')) and not shapely.intersects(keep, p):
                         if t.get('landuse') == 'flowerbed':
@@ -219,7 +228,9 @@ def main():
                 kind = PICKET if r3 < 0.35 else BOARDS if r3 < 0.7 else SLATS
             else:
                 kind = IRON if old or r < 0.15 else SHEET if big and r < 0.22 else MESH
-        hh = float(np.clip(metres(t, (1.7 if big else 1.15) + 0.4 * r3), 0.6, 4.5))
+        # (in the old centre a fence that stands by no house is the low iron rail round a park's lawn, not a yard's pickets)
+        low = kind == IRON and not (o >= 0 and d[0] < 12)
+        hh = float(np.clip(metres(t, 0.55 if low else (1.7 if big else 1.15) + 0.4 * r3), 0.45, 4.5))
         lines(ln, kind, int(r2 * COLOURS[kind]) % COLOURS[kind], hh)
 
     # ---- written down

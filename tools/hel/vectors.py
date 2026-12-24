@@ -157,6 +157,8 @@ def decks(net):
         q = {'k': 1, 'hw': round(float(np.median(hw)), 2), 'pts': [[round(float(p[i, 0]), 2), round(float(p[i, 1]), 2), round(float(p[i, 2]), 2), round(float(p[i, 2]), 2)] for i in keep], 'rs': [3] * len(keep), 'n': d['name'] or 'silta'}
         if np.ptp(hw) > 0.3:
             q['ws'] = [round(float(hw[i]), 2) for i in keep]
+        if d.get('fw'):
+            q['fw'] = d['fw']                             # (its footways, left and right: slabs.py)
         q['b'] = 'girder' if not d['foot'] or d['len'] > 25 else 'small'
         if d['wet']:
             q['w'] = 1
@@ -204,6 +206,11 @@ def overview():
     im.save(f'{C.OUT}/ortho/overview.jpg', quality=85)
 
 
+def boundary():
+    g = shapely.simplify(C.drivable(), 3)
+    return rows(shapely.get_coordinates(max(shapely.get_parts(g), key=lambda p: p.area).exterior)[:-1])
+
+
 def main():
     links = pickle.load(open(f'{U.WORK}/links.pkl', 'rb'))
     net = pickle.load(open(f'{U.WORK}/net.pkl', 'rb'))
@@ -224,7 +231,7 @@ def main():
         'sdf': {'res': 0.5, 'n': 1281, 'min': -4.0, 'max': 12.0},
         'ortho': {**old.get('ortho', {}), 'px': 1024, 'x': []},
         'lowres': 0.5,
-        'boundary': rows(shapely.get_coordinates(shapely.simplify(C.outline().buffer(120), 3))[:-1]),
+        'boundary': boundary(),
         'riverLevel': U.SEA,
         'start': old.get('start', {'x': 1100.0, 'z': 8372.0, 'heading': 0.0}),
         'attribution': 'Katu- ja viheralueet, puut, rakennukset: Helsingin kaupunki; rakennukset, tiet: Vantaan kaupunki; ortokuva 2023 ja maanpeite 2024: HSY ja alueen kunnat; korkeusmalli, Maastotietokanta: Maanmittauslaitos; Digiroad 2025: Väylävirasto; CC BY 4.0; © OpenStreetMap contributors (ODbL)',

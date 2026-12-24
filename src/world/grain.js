@@ -11,7 +11,7 @@
 //   const mat = grainy(new THREE.MeshLambertMaterial({ color: 0xd8c8b8 }), 'plaster');
 //   metreUV(geometry);                 // UVs in metres from each face's way (once, when the geometry is made)
 //
-// Kinds: 'plaster' (rendered walls), 'concrete' (kerbs, slabs, pillars), 'metal' (painted steel, barriers, poles),
+// Kinds: 'plaster' (rendered walls), 'render' (the same, clean and new), 'concrete' (kerbs, slabs, pillars), 'metal' (painted steel, barriers, poles),
 // 'wood' (planks, fences), 'stone' (paving, gravel, rock). The colour is lifted by the grain's mean, so the surface reads
 // the colour it was given, as before, only with nuance in it.
 //
@@ -26,6 +26,7 @@ const SIZE = 128;
 const KINDS = {
   //       metres a tile, how strong (0: flat, 1: full)
   plaster: { m: 2.4, k: 1 },
+  render: { m: 1.6, k: 1 },                   // (clean new plaster: an even fine roughness, no spots, no stains; a house that is to look well kept)
   concrete: { m: 2.0, k: 1 },
   metal: { m: 1.2, k: 1 },
   wood: { m: 1.4, k: 1 },
@@ -54,6 +55,7 @@ function painter(kind) {
   const rnd = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
   switch (kind) {
     case 'plaster': return (u, v) => 0.9 + 0.05 * (n4(u, v) - 0.5) + 0.06 * (n16(u, v) - 0.5) + 0.06 * (n64(u, v) - 0.5) - 0.06 * Math.max(0, n2(u, v) - 0.6) * 2.5 - (rnd() < 0.012 ? 0.08 : 0);
+    case 'render': return (u, v) => 0.945 + 0.02 * (n16(u, v) - 0.5) + 0.035 * (n64(u, v) - 0.5) + 0.03 * (rnd() - 0.5);
     case 'concrete': return (u, v) => 0.89 + 0.06 * (n8(u, v) - 0.5) + 0.08 * (n32(u, v) - 0.5) + 0.07 * (rnd() - 0.5) - (rnd() < 0.02 ? 0.14 : 0) - 0.07 * Math.max(0, n4(u, v) - 0.62) * 2.6;
     case 'metal': return (u, v) => 0.92 + 0.03 * (n32(u * 0.25, v) - 0.5) + 0.03 * (rnd() - 0.5) - 0.07 * Math.max(0, n4(u, v * 0.25) - 0.55) * 2.2 * (0.6 + 0.4 * n16(u, v));
     case 'wood': return (u, v) => { const g = Math.sin((v + 0.03 * n4(u, v)) * Math.PI * 2 * 9 + 3 * n8(u * 0.5, v)); return 0.88 + 0.05 * g + 0.05 * (n16(u * 0.25, v * 2) - 0.5) + 0.03 * (rnd() - 0.5) - 0.05 * Math.max(0, n2(u, v) - 0.6) * 2.5; };

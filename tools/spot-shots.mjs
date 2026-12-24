@@ -40,6 +40,17 @@ const CAM = {
   raplajaam: { eye: [-584, 5, 3354], look: [-548, 3, 3320], fov: 60 },
   // (city=helsinki q=fin=1) Vantaa's kart track: into the bends under the rock
   vantaa: { eye: [50, 5, -8407.7], look: [87.5, 3, -8425.3], fov: 62 },
+  // Helsinki: the Cathedral over its steps, the station's stone men, Oodi from the square, the tower from the track, the coaster over its fence, MyStar from the quay
+  senaatintori: { eye: [388, 7, 9998], look: [366, 17, 9880], fov: 52 },
+  kauppatori: { eye: [512, 9, 10139], look: [600, 3, 10166], fov: 58 },
+  rautatientori: { eye: [-204, 4, 9834], look: [-216, 11, 9780], fov: 62 },
+  kansalaistori: { eye: [-462, 6, 9474], look: [-386, 9, 9425], fov: 60 },
+  stadion: { eye: [-942, 5, 7878], look: [-990, 21, 8010], fov: 64 },
+  linnanmaki: { eye: [-176, 9, 7706], look: [-196, 12, 7790], fov: 62 },
+  kallio: { eye: [277, 6, 8386], look: [268, 24, 8300], fov: 62 },
+  lansisatama: { eye: [-1785, 12, 11990], look: [-1560, 14, 12010], fov: 58 },
+  heureka: { eye: [5786, 7, -3006], look: [5778, 1, -3080], fov: 58 },
+  malmi: { eye: [5683, 6, 706], look: [5689, 3, 590], fov: 56 },
   raplaloko: { eye: [-2676, 2.6, 1505], look: [-2665, 1.6, 1494], fov: 52 },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

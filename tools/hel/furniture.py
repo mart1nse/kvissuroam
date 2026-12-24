@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 import osm  # noqa: E402
 
-LIGHT, POLE, BENCH, BIN, RACK, BOX, BOLLARD, SIGN0, PARK, ROADLAMP, TLIGHT_L, TLIGHT_R, WOODLAMP, FLAG = 0, 1, 3, 4, 5, 6, 8, 10, 41, 43, 58, 59, 60, 64
+LIGHT, POLE, BENCH, BIN, RACK, BOX, BOLLARD, SIGN0, PARK, ROADLAMP, TLIGHT_L, TLIGHT_R, WOODLAMP, FLAG, MAST = 0, 1, 3, 4, 5, 6, 8, 10, 41, 43, 58, 59, 60, 64, 65
 # the sign faces' columns (props.js signAtlas) by Finland's sign numbers
 FACE = {'231': 5, '232': 9, '211': 6, '311': 1, '312': 1, '331': 2, '371': 18, '372': 19, '417': 13, '418': 22, '423': 21, '422': 21, '511': 7, '521': 11, '531': 20, '152': 4, '151': 17,
         'E1': 7, 'B5': 5, 'B6': 9, 'B1': 6, 'C17': 2, 'C1': 1, 'C2': 1, 'C37': 18, 'C38': 19, 'E2': 11, 'E6': 20, 'D7': 21, 'D6': 21, 'D5': 21, 'D3.1': 13, 'D3.3': 22, 'A15': 4, 'A17': 17}
@@ -252,7 +252,10 @@ def square(sq):
                     lay(SIGN0 + FACE[code], *q, int(t['direction']) if str(t.get('direction', '')).isdigit() else bearing(a[1], -a[0]), 1.2)
 
     # ---- lamps, by what they light
-    poles = [(x, z) for x, z, t in here if t.get('man_made') == 'utility_pole' or t.get('power') == 'pole']
+    poles, wood = [], []
+    for x, z, t in here:                                                   # (a steel one is a tram's or a hung lamp's mast, never the wooden pole of a street of houses)
+        if t.get('man_made') == 'utility_pole' or t.get('power') == 'pole':
+            poles.append((x, z)); wood.append(t.get('material', 'wood' if t.get('power') == 'pole' else 'steel') == 'wood')
     pk = cKDTree(poles) if poles else None
     hung = set()
     for x, z, t in here:
@@ -267,7 +270,7 @@ def square(sq):
             if d < 2.5:
                 hung.add(int(i))
                 if a:
-                    lay(WOODLAMP, *q, bearing(a[0], a[1]), 3.0)
+                    lay(WOODLAMP if wood[int(i)] else ROADLAMP, *q, bearing(a[0], a[1]), 3.0)
                 continue
         if a and a[2] < 9 and W.cars.query(q)[0] < 16:
             lay(ROADLAMP if W.big.query(q)[0] < 13 else LIGHT, *q, bearing(a[0], a[1]), 3.0)
@@ -279,7 +282,7 @@ def square(sq):
         q = i not in hung and stand(x, z)
         if q:
             a = to_road(*q)
-            lay(POLE, *q, bearing(a[0], a[1]) if a else 0, 3.0)
+            lay(POLE if wood[i] else MAST, *q, bearing(a[0], a[1]) if a else 0, 3.0)
 
     # ---- what stands on the pavements and in the parks
     for x, z, t in here:
@@ -356,7 +359,7 @@ def square(sq):
     with open(f + '.new', 'w') as o:                                # (the squares beside it read this one meanwhile)
         json.dump(bm, o, separators=(',', ':'))
     os.replace(f + '.new', f)
-    kinds = np.bincount(np.array(out[::5], int), minlength=65) if out else np.zeros(65, int)
+    kinds = np.bincount(np.array(out[::5], int), minlength=66) if out else np.zeros(66, int)
     return sq, kinds, len(marks) // 5, stops
 
 
@@ -374,7 +377,7 @@ def main():
     only = [tuple(int(v) for v in a.split('_')) for a in sys.argv[1:]]
     todo = only or C.squares()
     print(len(todo), 'squares,', len(CITY.n), 'points', flush=True)
-    stops, kinds, marks, full = [], np.zeros(65, int), 0, []
+    stops, kinds, marks, full = [], np.zeros(66, int), 0, []
     with get_context('fork').Pool(int(os.environ.get('JOBS', 3))) as pool:
         for q, k, m, s in pool.imap(square, todo, chunksize=4):
             stops += s

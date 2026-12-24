@@ -1,6 +1,6 @@
 """Vantaa's carriageways and pavements, measured.
 
-    python3 -I tools/hel/vantaa.py        (3 minutes; before roads.py)
+    python3 -I tools/hel/vantaa.py        (3 minutes; before roads.py; pip install contourpy)
 
 Vantaa publishes the middle lines of its carriageways and of its paths, not their edges. The region's land cover (HSY,
 10 cm air photos and the city's base map) has the paved street from verge to verge, its islands cut out. So a point of
@@ -13,6 +13,7 @@ import pickle
 import sys
 from multiprocessing import Pool
 
+import contourpy
 import numpy as np
 import rasterio.features
 import shapely
@@ -35,13 +36,20 @@ def far(shapes, x0, z0, n):
 
 
 def smooth(m):
-    return ndimage.gaussian_filter(m.astype('float32'), 1.6) > 0.5
+    return ndimage.gaussian_filter(m.astype('float32'), 1.6)
 
 
 def outline(m, x0, z0, keep, least):
+    """A mask's edge as a smooth line, not the steps of its cells (a kerb is laid along it)."""
+    f = smooth(m); f[[0, -1]] = 0; f[:, [0, -1]] = 0
+    P, H = contourpy.contour_generator(z=f, fill_type=contourpy.FillType.OuterOffset).filled(0.5, 9.0)
     out = []
-    for g, v in rasterio.features.shapes(m.astype('uint8'), mask=m, transform=Affine(R, 0, x0, 0, R, z0)):
-        p = shapely.simplify(shapely.geometry.shape(g), 0.18)
+    for q, h in zip(P, H):
+        q = q * R + [x0 + R / 2, z0 + R / 2]
+        r = [q[i:j] for i, j in zip(h[:-1], h[1:]) if j - i > 3]
+        if not r:
+            continue
+        p = shapely.simplify(shapely.make_valid(shapely.Polygon(r[0], r[1:])), 0.06)
         p = shapely.intersection(shapely.make_valid(p), keep)
         if p.area > least:
             out.append(p)
@@ -54,8 +62,8 @@ def one(k):
     n = int((C.S + 2 * PAD) / R)
     x0, z0 = C.G0 + sx * C.S - PAD, C.G0 + sz * C.S - PAD
     K, L, T = C.layer('van_keski'), C.layer('van_kevyt'), C.layer('mp_paallystetty_tie')
-    i = K.at(b)
-    i = np.array([j for j in i if K.p['taso'][j] in ('maanpinta', 'silta', 'rakenteen päällä') and K.p['paallyste'][j] != 'hiekka' and K.p['luokka'][j] not in ('pysäköintialue', 'tonttikatu', 'huoltotie')], int)
+    here = np.asarray(K.at(b), int)
+    i = np.array([j for j in here if K.p['taso'][j] in ('maanpinta', 'silta', 'rakenteen päällä') and K.p['paallyste'][j] != 'hiekka' and K.p['luokka'][j] not in ('pysäköintialue', 'tonttikatu', 'huoltotie')], int)
     if not len(i):
         return k, [], []
     j = np.array([q for q in L.at(b) if L.p['taso'][q] == 'maanpinta' and L.p['luokka'][q] in ('yhdistetty pyörätie ja jalkakäytävä', 'jalkakäytävä', 'puistokäytävä')], int)
@@ -68,7 +76,7 @@ def one(k):
     # (what lies past a path from the carriageway is the path's: only what hangs together with a middle line stays)
     lab, _ = ndimage.label(drive)
     on = np.unique(lab[(dk < 0.6) & drive])
-    drive = smooth(np.isin(lab, on[on > 0]))
+    drive = smooth(np.isin(lab, on[on > 0])) > 0.5
     lab, m = ndimage.label(drive)
     if m:
         ar = ndimage.sum_labels(np.ones_like(lab), lab, np.arange(1, m + 1))
@@ -78,7 +86,14 @@ def one(k):
     if m:
         ar = ndimage.sum_labels(np.ones_like(hole), hole, np.arange(1, m + 1))
         drive |= np.isin(hole, np.flatnonzero(ar * R * R < 2) + 1)
-    walk = smooth(road & ~drive & (dl < 3.2))
+    # (a path the map draws through a car park is paint on it, not a pavement; along a yard's own drive it is no wider than itself)
+    lot = np.array([K.p['luokka'][q] for q in here], object)
+    dp, dy = (far(K.g[here[lot == n_]], x0, z0, n) if len(here) else np.full((n, n), 99.0) for n_ in ('pysäköintialue', 'tonttikatu'))
+    walk = smooth(road & ~drive & (dl < 3.2) & ((dp > 11) | (dk < 12)) & ((dl < 1.7) | (dy > 8))) > 0.5
+    lab, m = ndimage.label(walk)
+    if m:
+        ar = ndimage.sum_labels(np.ones_like(lab), lab, np.arange(1, m + 1))
+        walk = np.isin(lab, np.flatnonzero(ar * R * R > 12) + 1)
     keep = C.box(sx, sz, 0)
     return k, outline(drive, x0, z0, keep, 4), outline(walk, x0, z0, keep, 4)
 

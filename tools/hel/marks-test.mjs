@@ -1,7 +1,7 @@
 // Helsinki's landmarks as a car meets them (src/world/hel/plan.json; vite dev server, a minute):
 //   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>]
 // A line of DRIVES: a car set down at (x, z) and driven straight at (tx, tz). `y`: it gets there and stands at that height; `stop`: it is stopped within that many
-// metres of the way; `over`: it gets there, whatever the height. A new landmark gets a line for each way up, wall and doorway that matters.
+// metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge). A new landmark gets a line for each way up, wall and doorway that matters.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || `${k}=${d}`).slice(k.length + 1);
@@ -16,13 +16,51 @@ export const DRIVES = [
   ['the merchants\' houses stop it', 420, 9990, 420, 10025, { stop: 18 }],
   ['the station\'s doors stop it', -214, 9822, -214, 9780, { stop: 30 }],
   ['the station\'s clock tower stops it', -142, 9762, -175, 9762, { stop: 25 }],
-  ['between the rows of the station\'s glass roof', -219, 9540, -219, 9700, { over: 1 }],
+  ['from the station\'s hall out along a platform', -214, 9738, -215.9, 9630, { y: 4.2 }],
+  ['a platform\'s edge stops a car down on the tracks', -229, 9560, -212, 9560, { stop: 9 }],
+  ['a train at its platform stops it', -205, 9738, -205.5, 9690, { stop: 33 }],
   ['the station\'s east office steps', -140, 9685.3, -156.6, 9685.3, { over: 1 }],
   ['Uspenski\'s steps from the south', 782.5, 10106, 782.5, 10086, { over: 1 }],
   ['Uspenski\'s bell tower stops it', 790, 10112, 797, 10098, { stop: 14 }],
   ['Uspenski\'s west porch stops it', 783.5, 10091, 783.5, 10060, { stop: 20 }],
   ['past Uspenski\'s west porch', 779, 10091, 779, 10060, { over: 1 }],
+  ['over the Market Square to the quay\'s edge', 540.5, 10142, 540.5, 10222, { y: 1.6 }],
+  ['a tent on the Market Square stops it', 403.5, 10138, 403.5, 10153, { stop: 13 }],
+  ['the Presidential Palace\'s fence stops it', 600, 10134, 600, 10104, { stop: 22 }],
+  ['the Old Market Hall stops it', 372, 10323, 396, 10323, { stop: 22 }],
+  ['up Parliament\'s great steps', -620, 9559.6, -653, 9568.8, { y: 18.66 }],
+  ['Parliament\'s columns stop it', -620, 9559.6, -668, 9572.9, { stop: 42 }],
+  ['Kallio church stops it', 268, 8344, 268, 8300, { stop: 40 }],
   ['round the station\'s west end', -290, 9820, -290, 9640, { over: 1 }],
+  ['into the Olympic Stadium beside its tower', -1030, 8046, -985, 8024, { y: 10.14 }],
+  ['over the stadium\'s pitch', -952, 7930, -944, 7990, { y: 10.14 }],
+  ['the stadium\'s first row stops it', -940, 7960, -890, 7960, { stop: 40 }],
+  ['the wooden coaster\'s fence stops it', -98, 7829, -135, 7827, { stop: 25 }],
+  ['Oodi stops it', -440, 9440, -386, 9425, { stop: 45 }],
+  ['the chapel stops it', -527, 9880, -527, 9928, { stop: 42 }],
+  ['the Rock Church\'s wall stops it', -1110, 9470, -1110, 9514, { stop: 30 }],
+  ['the pools\' long hall stops it', 727, 10236, 727, 10270, { stop: 30 }],
+  ['Kiasma stops it', -520, 9690, -471, 9678, { stop: 40 }],
+  ['Finlandia Hall stops it', -560, 9200, -640, 9215, { stop: 60 }],
+  ['the National Museum\'s gable stops it', -700, 9275, -737, 9302, { stop: 30 }],
+  ['Stockmann stops it', -250, 10070, -195, 10066, { stop: 40 }],
+  ['the National Library\'s columns stop it', 306, 9853.5, 276, 9853.5, { stop: 14 }],
+  ['Crown Bridges: up the long one by the tracks', 2704.9, 9269.0, 2750.6, 9279.6, { y: 7.33, at: 4.49 }],
+  ['Crown Bridges: up it by the walk', 2702.6, 9278.0, 2748.4, 9288.6, { y: 7.33, at: 4.49 }],
+  ['Crown Bridges: the tower stops it', 3110.3, 9479.7, 3158.7, 9514.5, { stop: 40, at: 20.65 }],
+  ['Crown Bridges: past the tower by the cycle lane', 3120.9, 9492.2, 3166.0, 9524.8, { y: 21.27, at: 20.86 }],
+  ['Crown Bridges: the fence stops it from the tracks', 3031.4, 9418.1, 3027.6, 9423.9, { stop: 4, at: 18.76 }],
+  ['Crown Bridges: the fence stops it from the walk', 3027.6, 9423.9, 3032.0, 9417.2, { stop: 4, at: 18.76 }],
+  ['Crown Bridges: the outer railing stops it', 2943.8, 9370.0, 2938.2, 9379.4, { stop: 5, at: 15.94 }],
+  ['Crown Bridges: the railing by the tracks stops it', 2948.4, 9362.2, 2953.0, 9354.5, { stop: 4, at: 15.94 }],
+  ['Crown Bridges: down to the landing in Kruunuvuorenranta', 3583.8, 9943.0, 3614.2, 9987.7, { over: 1, at: 6.63 }],
+  ['Crown Bridges: from the landing up the tracks', 3623.4, 9981.4, 3598.1, 9945.4, { y: 6.1, at: 3.6 }],
+  ['Crown Bridges: up Finkensilta', 1775.4, 8995.6, 1896.4, 9079.0, { y: 7.8, at: 3.3 }],
+  ['Crown Bridges: down Finkensilta', 1896.4, 9079.0, 2006.0, 9146.0, { over: 1, at: 7.85 }],
+  ['Crown Bridges: off Finkensilta to the street', 2006.0, 9146.0, 2034.0, 9154.0, { at: 2.9 }],
+  ['Crown Bridges: up Merihaansilta', 1012.0, 8996.0, 1121.5, 8961.0, { y: 5.25, at: 2.3 }],
+  ['Crown Bridges: on over Merihaansilta', 1121.5, 8961.0, 1222.3, 8949.6, { y: 6.4, at: 5.3 }],
+  ['Crown Bridges: down Merihaansilta', 1222.3, 8949.6, 1452.0, 8990.0, { over: 1, at: 6.45 }],
 ];
 const only = arg('only', '');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -33,14 +71,16 @@ await p.waitForFunction(() => window.__game?.world && window.__game.car, null, {
 let bad = 0;
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'}  ${what}`); };
 for (const [name, x, z, tx, tz, want] of DRIVES.filter((d) => d[0].includes(only))) {
-  const r = await p.evaluate(async ([x, z, tx, tz]) => {
+  const r = await p.evaluate(async ([x, z, tx, tz, y]) => {
     const g = __game, c = g.car, l = Math.hypot(tx - x, tz - z), ux = (tx - x) / l, uz = (tz - z) / l;
     await g.world.loadAround(x, z, 160);
-    g.place({ x, z, yaw: Math.atan2(tx - x, -(tz - z)) }); g.sim(0.8, {});
+    g.place({ x, z, yaw: Math.atan2(tx - x, -(tz - z)), y });
+    for (let i = 0; i < 40 && (i < 12 || g.jobs.pending); i++) await new Promise((r) => setTimeout(r, 100));          // (what is built, and stops a car, as it comes near)
+    g.sim(0.8, {});
     let far = 0, roll = 0;
     for (let i = 0; i < 60 * (6 + l / 4) && far < l; i++) { g.sim(1 / 60, { up: c.vx < 6 ? 0.8 : 0 }); far = Math.max(far, (c.x - x) * ux + (c.z - z) * uz); roll = Math.max(roll, Math.abs(c.roll || 0)); }
     return { l: +l.toFixed(1), far: +far.toFixed(1), y: +c.y.toFixed(2), ground: +g.world.heightAt(c.x, c.z).toFixed(2), roll: +roll.toFixed(2) };
-  }, [x, z, tx, tz]);
+  }, [x, z, tx, tz, want.at]);
   const there = r.far > r.l - 0.5;
   say(want.stop ? r.far < want.stop : there && (want.y === undefined || Math.abs(r.y - want.y) < 0.2), `${name} ${JSON.stringify(r)}`);
 }

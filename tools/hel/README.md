@@ -28,12 +28,34 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
 2. `ground.py`, `roads.py`, `deckscan.py`: the ground, the streets' net, the bridges' real heights (from the scan) and the ground up to their ends.
 3. `houses0.py`, `bake.py`: the registers' houses, then the squares (`sec`, `ortho`, `bm`); `node tools/bake/ortho-ktx2.mjs`, `python3 tools/bake/overview-small.py public/data/hel/ortho`.
 4. `vectors.py`: roads, waters, bridges, the far ground.
+   Then `crown.py` (half a minute): the Crown Bridges of 2026, which neither the scan (2008) nor the topographic map (2025) has: Kruunuvuorensilta (1,182 m, its decks, heights and
+   the tower's place into `kruunu.json`), Finkensilta, Merihaansilta, the canal's and Korkeasaari's bridges, the ground raised at their ends. The long bridge leaves Martin's outline:
+   `drivable()` in `common.py` is what a car may drive on, the outline and a strip along that bridge to its landing in Kruunuvuorenranta. The end of the map is a wall in each square's own
+   distances (`walls_near` in `bake.py`), so what moves it writes those too (`farther`). A second run writes the same.
+   Then `flat.py` (a minute): the bridges that are none. The registers call many a street a bridge that lies on the ground (the ramps of the old Hakaniemi bridge across today's junction):
+   64 of them out, the ground under them laid level, their streets streets again; 82 real ones cut back to where they leave the ground. Its squares are in `work/flat.txt`.
+   Then `slabs.py` (half a minute): a bridge as one slab from edge to edge of its outline in OpenStreetMap, where the registers had a strip for each carriageway and path with gaps between
+   them (64 in the place of 146); `fw` is how wide its footways are, which `src/world/decks.js` paves (and it sets each landed end on a foot of its own, `footing`). What a strip had
+   past the outline, down on the ground, is street again; trees that stood up through any bridge are felled out of the squares. Its squares are in `work/slabs.txt`, `HEL_SRC=... slabs.py --look` only lists.
+   For the squares of both: `bake.py --streets --only=...`, then steps 5 to 9 and 11. A bridge's top needs no paint of its own: here the ground's program draws every one as tarmac by
+   itself (`gDeck` in `src/world/terrain.js`; before that it read the photo's water or lawn under the bridge, and grass grew on 1,300 of them).
 5. `roofs.py`: walls to their scanned eaves and real roofs. Mean miss 0.17 m where the scan knows the house.
 6. `looks.py`, then `CITY=helsinki tools/tartu/houses.py`: a recipe a house (what it is by its register, its colour by `seen.json` where a photograph shows it). A house that looks wrong is a line in `looks.txt`.
-7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground. `green.py`: hedges, shrubs, flower beds, fences.
-8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops. `shops.py`: shop signs and fuel stations with their brands.
+7. `pave.py`: 1,667 km of kerbs and what each pavement is laid of (`src/world/tln/pave.js` draws and lifts the car). `cover.py`: each metre of ground (bare sand, gravel yards and rock
+   where neither city's map says what lies there: by the land cover and the air photo, `bare()`). `green.py`: hedges, shrubs, flower beds, fences (none inside a landmark's `clear`; in
+   the old centre's parks the knee-high rail they have).
+8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands.
+9. `quays.py` (40 s, or its squares by name): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
+   the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
+10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.
+11. `rails.py` (2.5 min), then `platforms.py` (10 s): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
+    grass or gravel of a track of its own), the wires' masts, and 235 bridges that carry nothing but tracks -> `rails.json` (a tram on a street's bridge: its rails
+    from end to end of the deck, its poles in the deck's own edges; after it `blender/kruunu.py`, which takes the Crown Bridge's poles from there); 49 platforms with their paving, what
+    stands on them, 20 trains and 58 trams that stand still -> `platforms.json`. Drawn by `src/world/hel/rails.js` and `stations.js` in squares near the car
+    (`squares` in `src/world/railkit.js`, which Tapa's railway uses too); the trains, trams, benches and boards are `blender/rolling.py`. A car stands on the
+    same triangles that are drawn; a platform's edge stops it from the track's side alone. Both tools run again after a bake of the squares or a change of the bridges.
 
-After ANY new bake of squares (3): 5 to 8 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+After ANY new bake of squares (3): 5 to 9 and 11 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.
@@ -45,5 +67,19 @@ One recipe a place, on `blender/hel.py` (the site, its frame, steps, granite wal
 street photographs are looked at only. `<Blender python> tools/hel/blender/<name>.py` (some 10 s) writes `public/data/hel/bake/<name>.bin`, the place's line
 in `src/world/hel/remaster.json` (the map's houses it takes the place of) and in `plan.json` (floors, walls and posts a car meets there, and `bare`, the map's
 walls a front stands before); run them one after another, they write the same two lists. `src/world/hel/marks.js` lays all of them, so a new place is
-a recipe and nothing in the game. After one: `node tools/hel/marks-test.mjs only=...` (its drives are a list at the top) and `node tools/hel/shots.mjs <dir>
+a recipe and nothing in the game (after it `shops.py marks`: the shop signs that hung on the house whose place it took go). After one: `node tools/hel/marks-test.mjs only=...` (its drives are a list at the top) and `node tools/hel/shots.mjs <dir>
 name:ex,up,ez,tx,ty,tz`. A house that needs no recipe of its own but looks wrong is a line in `looks.txt`.
+
+What stands so far: the Senate Square (`senate.py`, `government.py`, `university.py`, `aleksi.py`), `station.py`, `uspenski.py`, the Market Square (`kauppatori.py`, `tori.py`, `halli.py`), `parlamentti.py`, `kallio.py`, the Olympic Stadium (`stadion.py`: one drives in beside the tower and round the track),
+Linnanmäki (`linnanmaki.py`, the coasters' courses off the map and the scan in `linnanmaki.json`), Oodi (`oodi.py`), Kamppi's chapel (`kappeli.py`), the Rock Church (`temppeli.py`),
+the Allas pools with the big wheel (`allas.py`), Kiasma (`kiasma.py`), Finlandia Hall (`finlandia.py`), the National Museum (`museo.py`), Stockmann with the old brick house on Esplanadi's corner (`stockmann.py`), the National Library
+(`kirjasto.py`). A house the recipe hides (`S.house(..., hide=True)`) is still met by a car at its old walls: where one is to drive through them, `S.free(x, z, degrees, hx, hz)`. `blender/shapes.py` has what curves:
+`skin` a net of points with shared normals (a wave of boards, a shell of zinc), `vault`, `curve`, `ring`, `reveal`. A front's outside is on the right of a to b in a frame turned as the map is:
+look at a new one from all four sides, a wall laid the other way is not there at all.
+
+The Crown Bridge (`kruunu.py`, after `crown.py` and `rails.py`: it takes the tram's poles from `rails.json`) is a bridge of eight pieces of 160 m or less, each a place of its own in the
+two lists, so only what is near is on the card: decks, slatted fences, the 135 m tower with its two fans of cables, V piers. The deck a car stands on is the city's (`world.decks`,
+drawn by nobody else: `d.own` in `marks.js`). Put a car on a bridge with `place({ x, z, yaw, y })`: without `y` it lands on the ground under it, which here is the sea's floor.
+
+The ships are recipes too (`ships.py`, on `boats.py`'s `hull`, `liner`, `breaker`): MyStar and Megastar at West Harbour, Viking XPRS at Katajanokka, Silja Serenade at the Olympia
+quay, the six icebreakers at Katajanokka's north side, each at its own berth, length and height. Only looked at: nobody drives there.

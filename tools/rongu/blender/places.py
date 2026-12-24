@@ -49,7 +49,7 @@ def terrace(k, path, y, wallside, t=0.33, out=0.0):
 
 
 def vahe8(k):
-    pebble = slabs(CREAM, 2.4, 2.75, 'v8', 0.05, 0.014, 0.8, old=0xbda88a); foot = slabs(PLINTH, 9, 9, 'v8f', 0.02, old=0x3d393a); yf, hi, up = 0.44, 2.9, 3.2
+    pebble = slabs(CREAM, 2.4, 2.75, 'v8', 0.016, 0.012, 0.86, old=0xcfbd9b, amt=0.5, ring=0.3); foot = slabs(PLINTH, 9, 9, 'v8f', 0.02, old=0x3d393a); yf, hi, up = 0.44, 2.9, 3.2
     base = lambda f, s0, s1: (wall(k, f, s0, s1, [(-1.0, yf, foot)], d=-0.03), f.block(k, 'wall', s0 - 0.05, s1 + 0.05, -0.03, 0.05, yf, yf + 0.045, WHITE, 0.008))
     H = lambda r: 5.97 + 0.3049 * r if r < 3.05 else 6.9 - 0.299 * (r - 3.05)
     # the west annex: narrow windows, a glazed door and a window down to the floor to the west; two more to the garden
@@ -107,6 +107,8 @@ def vahe8(k):
     k.box('wall', -0.96, -0.3, 7.34, 7.82, -0.1, 0.05, 0x9aa7ac); k.box('trim', -0.75, -0.02, 4.6, 5.7, -0.1, 0.2, 0x39363b)
     west.block(k, 'trim', 6.98, 7.2, 0, 0.05, 0.62, 0.84, 0xe6e2dc, 0.04); west.rect(k, 'trim', 7.03, 7.15, 0.67, 0.79, 0.052, 0x3a383c); west.block(k, 'trim', 0.1, 0.24, 0, 0.04, 0.62, 0.76, 0xe6e2dc, 0.03)
     for f_, s, y in ((es, 0.95, 2.45), (south, 3.1, 2.72)): f_.block(k, 'trim', s - 0.05, s + 0.05, 0, 0.1, y, y + 0.14, 0xe9e2d6, 0.02)
+    k.box('wall', 5.6, 7.7, 6.85, 7.05, 0.5, 2.85, shade(CREAM, 0.6))                  # (inside, behind the corner by the door: a shadow begins a hand's breadth off what throws it, and the sun drew a yellow stripe down that corner)
+    k.parts['render'], k.parts['wall'] = k.parts['wall'], []                       # (Martin, 24 Dec 2026: "reduce a bit pf the patchiness/dirtyness")
 
 
 BARNRED, BARNOLD, SILI, ETER = 0x6a2529, 0x4d2226, 0xd8d2ca, 0x7f7c80

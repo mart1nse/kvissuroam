@@ -557,7 +557,7 @@ function gravelTexture() {
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = GRIT ? GRIT_ANISO : 4;
   t.needsUpdate = true;
-  return (gravelTex = t);
+  return (gravelTex = GRIT ? cardOnlyData(t) : t);
 }
 
 // the gravel (n px) drawn to the pile's size as the card would between its dots, then the stones and the wear

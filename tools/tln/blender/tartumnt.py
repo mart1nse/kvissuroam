@@ -368,6 +368,7 @@ def stockmann(k):
             corner = faces(w, 0.64, -0.77, 0.99)
             for y in np.arange(11.6, w.y1 - 1, 3.6): w.level(w.poly, y, 0.02, 0.16, 0x7e4630, ends=False)
             if corner:                                                                 # the corner by the hotel: a dark panel with a tall picture on it
+                w.box('brick', -0.35, 0.03, -0.5, 0.01, w.y0, 31.0, BRICK, '')                 # (the map's walls do not quite meet there)
                 w.face('metal', w.zone(6, 25.6, 5.2, 12.6), 0x2c3036, 0.03); w.box('metal', 5.9, 11.9, 0.03, 0.35, 14.0, 25.0, 0x202327, ''); q = lambda a, b, c, e, col, o=0.37: k.face('metal', [w.P(a, o, c), w.P(b, o, c), w.P(b, o, e), w.P(a, o, e)], col, w.N, lit=True)
                 q(6.1, 11.7, 14.2, 24.8, lambda u, v, y: mixed(0xd9c4b4, 0xf0e6dd, (y - 14) / 11)); q(6.9, 9.4, 14.8, 21.0, 0xbfa08f, 0.375); q(8.6, 11.0, 16.2, 23.0, 0xe7d3c6, 0.38); word(k, w, 8.9, 17.2, 'CALVIN', 0.8, WHITE, 0.02, 0.39); word(k, w, 8.9, 16.1, 'KLEIN', 0.8, WHITE, 0.02, 0.39)
                 q(6.4, 8.8, 8.6, 11.9, 0xc9b3ad, 0.06); q(9.3, 11.8, 8.6, 11.9, 0x9db0c4, 0.06)
@@ -449,4 +450,5 @@ if __name__ == '__main__':
             for q in k.f: q.lit = q.lit or q.part.startswith('curtain')
             print(name, sum(len(q.p) - 2 for q in k.f), 'triangles', flush=True)
         for h in H: place.house(*h, None, hide=True, reach={490: 90, 509: 64}.get(h[0], 0))             # (long ones: their far ends too)
+        for q in ((-4776, 3332, -4678, 3404), (-4654, 3326, -4620, 3400)) if place is PL else ((-4842, 3424, -4735, 3566),): place.bare(*q)      # (the map's own shop signs hung before the new fronts)
         if not only: place.save(K)

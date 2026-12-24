@@ -126,7 +126,7 @@ const BODY = /* glsl */`
 		vec2 cQ = cDir.xz / ( cDir.y + 0.22 ) * 1.35 + 7.0;
 		float cN1 = cNoise( cQ ) * 0.55 + cNoise( cQ * 2.3 + 3.1 ) * 0.3 + cNoise( cQ * 5.1 + 9.7 ) * 0.15;
 		float cCloud = smoothstep( 0.44, 0.62, cN1 ) * smoothstep( 0.02, 0.16, cDir.y );
-		cE = mix( cE * mix( 0.62, 0.85, cCloud ), max( cE, fogColor ) * ( 0.95 + 0.55 * smoothstep( 0.55, 0.75, cN1 ) ), cCloud * 0.85 );
+		cE = mix( max( cE * mix( 0.62, 0.85, cCloud ), fogColor * 0.2 ), max( cE, fogColor ) * ( 0.95 + 0.55 * smoothstep( 0.55, 0.75, cN1 ) ), cCloud * 0.85 );
 	}
 	// the houses across the street
 	{
@@ -139,7 +139,7 @@ const BODY = /* glsl */`
 		vec2 cWi = fract( vec2( cAt * 17.0 / ( 2.3 + 2.4 * cHh.y ), cHit.y / ( 3.1 + 0.7 * cHh.x ) ) );
 		float cGrid = step( cHh.x > 0.55 ? 0.07 : 0.3, cWi.x ) * step( cWi.x, 0.8 ) * step( 0.32, cWi.y ) * step( cWi.y, 0.8 );
 		cGrid = mix( 0.28, cGrid, 1.0 - smoothstep( 0.6, 1.6, fwidth( cHit.y ) + fwidth( cAt ) * 17.0 ) );
-		vec3 cWall = fogColor * mix( vec3( 0.30, 0.28, 0.36 ), vec3( 0.62, 0.50, 0.50 ), cHh.y );
+		vec3 cWall = mix( vec3( dot( fogColor, vec3( 0.3, 0.59, 0.11 ) ) ), fogColor, 0.6 ) * mix( vec3( 0.30, 0.28, 0.36 ), vec3( 0.62, 0.50, 0.50 ), cHh.y );
 		cWall *= mix( 0.72, 1.0, smoothstep( 4.0, 9.0, cHit.y ) );
 		cE = mix( cE, mix( cWall, cWall * 0.62, cGrid ), cBlock * 0.86 );
 	}

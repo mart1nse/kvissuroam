@@ -36,7 +36,7 @@ L.lights([(*GA, 5.2), (*GB, 5.2)], sag=0.35, posts=False, step=0.7, cols=(AMBER,
 
 # ---- the line: seven of them with their tails to the castle, two under cloth, between them what a team sets down first
 A, B0 = (2326.6, 228.2), (2354.8, 225.4); g = math.degrees(math.atan2(B0[1] - A[1], B0[0] - A[0])); st = math.hypot(B0[0] - A[0], B0[1] - A[1]) / 8; X = L.T(*A, g); bay = lambda i, v, e=0.0: L.xz(X, (i + 0.5) * st + e, v)
-for i, c in enumerate(('ae86 #f0f0ec', 'r32 ~3a3e44', 'e30 #b01217', '', 'm3 cyan', 'evo6 #e8b400', 'impreza blue', 'volvo240 ~9aa2aa')):
+for i, c in enumerate(('s14d #f3f1ec', 'rx7d #7fd6c6', 'e36d #ef5a1e', '', 'v940d #1d3a6e', 'evo6 #e8b400', 'e36d #18a06a', 's14d #f3f1ec')):
     if c: L.car(*bay(i, R.uniform(-0.3, 0.4)), g + R.uniform(-3, 3), c, neon={1: VIOLET, 4: PINK}.get(i))
 for i, c in ((1, 0xb9a6dc), (5, 0x8fc8c4)): L.gazebo(*bay(i, 0.1), g, 3.3, c)
 for i, n in ((0, 5), (3, 4), (6, 6)): tower(*bay(i, -1.0 + 0.2 * i, st / 2), n, (RUBBER, 0x3c3d46))
@@ -44,7 +44,7 @@ for i in range(4): T = X.turn(((3.5) * st + (0.75 if i % 2 else -0.75), 1.25 if 
 Y = L.T(*bay(3, 1.9), g + 6); y = L.gy(Y); t = Y.small(); hold(0.5)          # (the empty bay's board: "gave up on the way")
 for s in (-1, 1): t.bar('wood', (s * 0.62, 0, y), (s * 0.62, -0.05, y + 1.25), 0.05, 0.05, dim(WOOD, 0.85), skip='az')
 Y.box('wood', -0.85, 0.85, -0.06, -0.02, y + 0.5, y + 1.28, 0xcfae84, ''); L.word(t, 0, -0.012, y + 0.94, 'HYYTYI', 0.24, 0x7a3a4a, keep=0.5); L.word(t, 0, -0.012, y + 0.62, 'MATKALLE', 0.2, 0x7a3a4a, keep=0.5)
-for i, n in ((0, '7'), (2, '34'), (4, '88'), (6, '12'), (7, '240')):         # (a start number on a stick before each)
+for i, n in ((0, '7'), (2, '34'), (4, '86'), (6, '12'), (7, '240')):         # (a start number on a stick before each)
     T = L.T(*bay(i, 2.75, 1.0), g + R.uniform(-14, 14)); y = L.gy(T); t = T.small(); t.lathe('concrete', 0, 0, [(0.13, y), (0.11, y + 0.09)], 0xb5b0a7, 8); t.bar('metal', (0, 0, y), (0, 0, y + 0.8), 0.025, 0.025, STEEL, skip='az'); hold(0.45); t.box('paint', -0.23, 0.23, 0.01, 0.03, y + 0.72, y + 1.08, 0xf4ecdc, ''); L.word(t, 0, 0.034, y + 0.79, n, 0.22, 0x5a4a8c, font='slant')
 def can(x, z, c=0xd2494a): T = L.T(x, z, R.uniform(0, 180)); y = L.gy(T); t = T.small(); hold(0.5); t.box('paint', -0.17, 0.17, -0.08, 0.08, y, y + 0.36, c, 'b'); t.bar('paint', (-0.1, 0, y + 0.41), (0.08, 0, y + 0.41), 0.03, 0.03, c); [t.bar('paint', (e, 0, y + 0.35), (e, 0, y + 0.42), 0.03, 0.03, c) for e in (-0.1, 0.08)]; hold(1.0)
 for i, v, e in ((1, -1.3, 1.45), (1, -1.0, 1.5), (4, -1.7, -1.5), (6, 1.0, -1.65)): can(*bay(i, v, e), 0xd2494a if v < -1.2 else 0xe9b44a)
@@ -69,7 +69,7 @@ for i in range(n): a, c = w0 + (w1 - w0) * i / n, w0 + (w1 - w0) * (i + 1) / n; 
 for u in (w0 + 0.1, w1 - 0.1): G.bar('metal', (u, o - 0.05, L.gy(G, u, o) - 0.05), (u, o - 0.05, y + 2.95), 0.05, 0.05, 0xd9d7d2, skip='az'); L.post(G, u, o - 0.05, 0.1, 2.8)
 f = lambda u, v: (u, v, L.gy(G, u, v) + 0.025); [G.face('paint', [f(w0 + i * 1.44, 0.3 + j * 1.45), f(w0 + (i + 1) * 1.44, 0.3 + j * 1.45), f(w0 + (i + 1) * 1.44, 0.3 + (j + 1) * 1.45), f(w0 + i * 1.44, 0.3 + (j + 1) * 1.45)], 0x8d86a8 if (i + j) % 2 else 0xb9b0c8, (0, 0, 1)) for i in range(5) for j in range(2)]; hold(1.0)
 L.engine(*L.xz(G, -4.6, 1.6), W + 20); L.chair(*L.xz(G, -1.4, 2.1), W - 30, 0xd98aa0); L.chair(*L.xz(G, -0.4, 1.7), W + 25, 0x8f86b8); L.jack(*L.xz(G, -2.8, 2.5), W + 70); can(*L.xz(G, -3.4, 1.0)); tower(*L.xz(G, 1.9, 0.75), 6); tower(*L.xz(G, 2.7, 0.7), 4, (RUBBER, 0x3c3d46)); L.pool(*L.xz(G, -2.2, 2.4), 3.2, WARM, 0.16, oval=1.4, deg=W)
-L.car(*L.xz(G, -2.3, 7.0), W + 24, 'w201 silver'); L.car(*P(7.0, 16.6), N + 4, 'volvo240 #6b1a1c'); L.car(*P(-12.9, 15.2), N - 3, 'ae86 #b3191b')
+L.car(*L.xz(G, -2.3, 7.0), W + 24, 'v940 #16382c'); L.car(*P(7.0, 16.6), N + 4, 'volvo240 #6b1a1c'); L.car(*P(-12.9, 15.2), N - 3, 'ae86 #b3191b')
 
 # ---- wristbands by the gate: a small booth with its hatch up, the queue's posts and rope still out
 Q = L.T(2326.2, 244.6, N + 14); t = Q.small(); lo, y = L.foot(Q, -1.3, 1.3, -0.9, 0.9); hold(0.6); Q.box('boards', -1.3, 1.3, -0.9, 0.9, lo - 0.1, y + 1.05, 0x8fb8c4, 't'); Q.box('boards', -1.3, 1.3, -0.9, -0.84, y + 1.05, y + 2.4, 0x8fb8c4, ''); [Q.box('boards', *sorted((s * 1.3, s * 1.1)), -0.9, 0.9, y + 1.05, y + 2.4, 0x8fb8c4, '') for s in (-1, 1)]; Q.box('boards', -1.1, 1.1, 0.84, 0.9, y + 2.05, y + 2.4, 0x8fb8c4, '')

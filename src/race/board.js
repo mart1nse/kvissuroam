@@ -8,7 +8,7 @@ import { createOutline } from './outline.js';
 import { createTrackPicker, TRACK_ICON, TRACKS, DRAG_CARD, CITY_TRACKS, TAPA_CARD } from './trackpick.js';
 import { DRAG_LIMITS } from './dragrules.js';
 import { cleanPlate, typedPlate } from '../net/plates.js';
-import { OWN_PLATE } from '../cars/plate.js';
+import { OWN_PLATE, BUS_PLATE } from '../cars/plate.js';
 import { inpIcon } from './inpicons.js';
 import { JUMP_TRACK, JUMP_TOP } from '../world/ermroof.js';
 import { DRIFT_TOP } from './driftscore.js';
@@ -153,7 +153,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // plate). Empty is the car's own plate, shown grey in the box. One not whole, or one the server would refuse,
   // goes back to the old one with the same pink blink as a refused name.
   const plateIn = row.querySelector('#plate');
-  const platePh = () => { plateIn.placeholder = OWN_PLATE[mp.car] || '123 ABC'; };
+  const platePh = () => { plateIn.placeholder = (mp.car === 'bus' && BUS_PLATE[CITY]) || OWN_PLATE[mp.car] || '123 ABC'; };
   plateIn.value = mp.plate;
   platePh();
   plateIn.addEventListener('focus', platePh);

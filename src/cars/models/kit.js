@@ -144,6 +144,9 @@ const PALETTE = {
   cream: ['#efe2c2', 0.34, 0.1],           // (Riga's old minibuses: the cream over the coloured flank; the ambulance's red band and blue lamp)
   bandred: ['#b2181c', 0.34, 0.1],
   lampblue: ['#1c49b4', 0.15, 0.2],
+  raplablue: ['#43a3d2', 0.4, 0.1],        // (the second colour of the town buses: Rapla's lower half, Helsinki's back, Riga's skirt)
+  hslgrey: ['#dadedc', 0.4, 0.1],
+  rigablue: ['#2a3d9c', 0.4, 0.1],
 };
 const PAL_NAMES = Object.keys(PALETTE);
 export function palUV(name) {

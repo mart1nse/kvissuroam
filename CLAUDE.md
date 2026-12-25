@@ -190,6 +190,7 @@ line and again before the PR. The sections under it say why and how; this is wha
   - Every frame and every step without throwaway numbers: `Math.sqrt(x * x + z * z)`, not `Math.hypot`; `track.nearest(x, z, hint, maxD,
     out)` with an answer object of one's own; typed lists of a known size, not `push`. A Toomemägi lap made 3.2 GB of them, 2.0 since.
   - What the places queue is done before the car is put across the map (`jobs.finishPlaces()` in `place`), while their ground is there.
+    Inside `warmer.scope`, as every step of the queue's own: outside it, while driving, neither the warmer nor `sendAhead` knows of it, and its shader is made in the drawing that first shows it.
   - The warmer sends the pictures in a shader material's uniforms ahead too (`texturesOf` in `src/warm.js`; only the material's own fields
     before: the hologram on Küüni sent 2 megapixels in the drawing that first showed it). A thing shown later is put in the scene when it is
     built, through `warm.scope`, never kept there hidden and switched on.
@@ -2433,6 +2434,9 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   bake of a city's squares or bridges `sh tools/bake/bridges.sh <folder of public/data>` (`tools/hel/README.md`, 13), then
   `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
   a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); the older cities keep theirs, as their laps were driven.
+- Its 14 road tunnels are open (the same audit; `tools/hel/tunnels.py` -> `src/world/hel/tunnels.json`, `src/world/hel/tunnels.js`): the map's ground stays the hill, and whatever is in a tube asks `world.at(x, y, z)`
+  (`around(car)` in `src/main.js`), whose floor, walls and surface are the tube's own; so something new that asks a height where a car is asks that, not `world.heightAt`. A mouth's step up the hill is cut clean by
+  `world.groundCuts` (`src/world/groundcut.js`), the kerbs before it by `pavecut.py`. A street close beside an open cutting gets its wall by itself (`sides` in the tool). A new bake or `pave.py` there runs `tunnels.py` once more, on fresh files. `node tools/hel/tunnels-test.mjs [only=]` (dev server) drives each both ways.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.

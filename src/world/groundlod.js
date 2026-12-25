@@ -16,7 +16,7 @@ const Q = typeof location === 'undefined' ? '' : location.search;
 export const GROUND_LOD = !/[?&]groundlod=(0|old)\b/.test(Q);
 const PX = +(/[?&]groundpx=(\d+)/.exec(Q)?.[1] || 0);
 const CELL = 16;                   // m, a square's side
-const SIZES = [1024, 2048, 4096, 8192, 16384, 28672, 51200, 102400, 204800];       // triangles a list has room for
+const SIZES = [1024, 2048, 4096, 8192, 16384, 28672, 51200, 102400, 204800, 212992];       // triangles a list has room for
 
 // How far (m) a square's surface in blocks of 2, 4, ... C cells lies from the full one at most: q x q squares, L sizes each
 function errorsOf(H, hn, scale, c0, r0, st, seg, C, L) {
@@ -92,17 +92,20 @@ export function createGroundLod({ res, hn, scale, stride, S, grid0, whole }) {
   function letGo(list) { if (list) { list.t = tick; free[list.wide][list.c].push(list); } }
 
   // a tile just built (its place in its map square's list of tiles taken already); c0, r0: its corner in the heights
-  function add(ch, H, c0, r0) {
+  // (cut: squares with triangles of their own, by number: a tunnel's mouth, groundcut.js. They are always drawn by those, their neighbours meet them cell by cell)
+  function add(ch, H, c0, r0, cut = null) {
     const seg = ch.seg, q = seg / C, s = ch.sector;
     if (!fits || !Number.isInteger(q)) return;
     ch.lod = {
       ch, q, seg, x0: ch.cx - S / s.div / 2, z0: ch.cz - S / s.div / 2, size: S / s.div,
       err: errorsOf(H, hn, scale, c0, r0, stride, seg, C, L), lv: new Uint8Array(q * q), rx: 1e9, rz: 1e9, slack: 0, d: 0,
-      dirty: true, list: null, n: 0, plain: false,
+      dirty: true, list: null, n: 0, plain: false, own: cut && cut.squares, pts: cut ? cut.pos.length / 3 : (seg + 1) * (seg + 1),
     };
+    if (cut) for (const k of cut.squares.keys()) ch.lod.err.fill(Infinity, k * L, k * L + L);
     tiles.add(ch.lod);
     squares.set(key(s.sx, s.sz), s);
-    if (atX !== null) { look(ch.lod, atX, atZ); write(ch.lod); }
+    if (atX !== null) look(ch.lod, atX, atZ);
+    if (atX !== null || cut) write(ch.lod);
     round(ch.lod, 15);
   }
   function remove(ch) {
@@ -156,11 +159,14 @@ export function createGroundLod({ res, hn, scale, stride, S, grid0, whole }) {
     const { q, lv, seg, ch } = t, nv = seg + 1;
     t.dirty = false;
     const need = seg * seg * 6, was = t.list;
-    if (!scratch || scratch.length < need) scratch = new Uint32Array(need);
+    let room = need;
+    if (t.own) for (const l of t.own.values()) room += l.length;
+    if (!scratch || scratch.length < room) scratch = new Uint32Array(room);
     let n = 0;
     for (let j = 0; j < q; j++) {
       for (let i = 0; i < q; i++) {
-        const l = lv[j * q + i], B = 1 << l;
+        const l = lv[j * q + i], B = 1 << l, own = t.own ? t.own.get(j * q + i) : undefined;
+        if (own !== undefined) { scratch.set(own, n); n += own.length; continue; }
         let N = B, So = B, W = B, E = B;
         if (l) {
           const x = t.x0 + (i + 0.5) * CELL, z = t.z0 + (j + 0.5) * CELL;
@@ -175,8 +181,8 @@ export function createGroundLod({ res, hn, scale, stride, S, grid0, whole }) {
       }
     }
     const g = ch.mesh.geometry;
-    if (n === need) { g.setIndex(whole(seg)); g.setDrawRange(0, Infinity); t.list = null; letGo(was); return; }
-    const list = take(n, nv * nv > 65535 ? 1 : 0);
+    if (n === need && !t.own) { g.setIndex(whole(seg)); g.setDrawRange(0, Infinity); t.list = null; letGo(was); return; }
+    const list = take(n, t.pts > 65535 ? 1 : 0);
     list.a.array.set(scratch.subarray(0, n));
     list.a.clearUpdateRanges(); list.a.addUpdateRange(0, n); list.a.needsUpdate = true;
     g.setIndex(list.a); g.setDrawRange(0, n);
@@ -207,7 +213,10 @@ export function createGroundLod({ res, hn, scale, stride, S, grid0, whole }) {
   // a tile another place cuts holes in (the velodrome's tunnel ramps) is drawn whole again, its list left to that place
   function plain(ch) { const t = ch.lod; if (!t || t.plain) return; t.plain = true; letGo(t.list); t.list = null; ch.mesh.geometry.setDrawRange(0, Infinity); round(t, 15); }
   return {
-    on: fits, add, remove, update, plain,
+    on: fits,
+    // the cells to a side of a tile's squares (the whole tile where it is drawn as one)
+    cells: (seg) => (fits && seg % C === 0 ? C : seg),
+    add, remove, update, plain,
     info: () => ({ tiles: tiles.size, triangles: [...tiles].reduce((a, t) => a + (t.list ? t.n / 3 : t.seg * t.seg * 2), 0), dirty: [...tiles].filter((t) => t.dirty).length, listsMB: +(held / 1048576).toFixed(2), tau }),
   };
 }

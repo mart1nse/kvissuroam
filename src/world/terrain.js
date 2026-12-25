@@ -25,6 +25,7 @@ import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } fro
 import { COVER } from './tln/coverfile.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
 import { nearby } from '../still.js';
+import { cutGround } from './groundcut.js';
 import { BAND, FOOT_M, stretch, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
@@ -1176,7 +1177,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               feE = feK * (1.0 - smoothstep(${TAPA ? '0.2, 0.29' : '0.045, 0.14'}, feG));
               feS = ${TAPA ? 'mix(1.0, 0.55, smoothstep(0.5, 1.1, (gPh.r - gPh.b) / feY))' : '1.0 - smoothstep(0.32, 0.56, (gPh.r - gPh.b) / feY)'};${TAPA ? '        // (clay with stones in it, the pale banks all rubble)' : ''}
 ${TAPA ? '' : RIGA ? '              feLawn = feK * smoothstep(0.7, 0.8, feG); fWild = min(fWild, 1.0 - 0.95 * feLawn);      // (the verges beside Biķernieki\'s lap, mown to the walls\' foot: the wood\'s moss is duller)' : '              fWild = min(fWild, 1.0 - 0.95 * feK * smoothstep(0.46, 0.57, feG));'}
-              gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
+${RIGA ? '              if (feLawn > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.1, 0.9, 0.56), 0.42 * feLawn);      // (their green as quiet as the city\'s lawns: under Riga\'s light sky the photo\'s stood out like neon)\n' : ''}              gNeed = max(gNeed, feE * (1.0 - step(130.0, dist)));
             }
           #endif
           vec4 gA = vec4(0.5), gB = vec4(0.5);
@@ -2061,12 +2062,13 @@ export function createTerrain(world, renderer, opts) {
         const kt = world.bumpTops ? yield* world.bumpTops(s.x0 + tx * tile, s.z0 + ty * tile, tile) : null;
         if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
         const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor, box, ball } = tileLists(H, x0, z0, tx * per, ty * per, seg);
+        const cut = world.groundCuts ? yield* cutGround(world.groundCuts(res * stride), pos, nor, uvFor(seg).array, x0, z0, tile, seg, lod.cells(seg), () => jobs.late(4)) : null;      // (a tunnel's mouth: src/world/groundcut.js)
         if (jobs.late(4)) { yield; if (s.chunks === null || s.H !== H) return; }
         const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
-        geo.setAttribute('uv', uvFor(seg));
-        geo.setIndex(indexFor(seg));
+        geo.setAttribute('position', new THREE.BufferAttribute(cut ? cut.pos : pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(cut ? cut.nor : nor, 4, true));
+        geo.setAttribute('uv', cut ? new THREE.BufferAttribute(cut.uv, 2) : uvFor(seg));
+        geo.setIndex(cut ? null : indexFor(seg));
         geo.boundingSphere = ball;
         // (the places too, on a phone, but in Tallinn: the velodrome cuts holes in the tiles over its tunnel ramps, src/world/tln/velodroom.js
         // patchHoles, reading them as each level of detail comes on; groundlod.js measures from the heights)
@@ -2115,7 +2117,9 @@ export function createTerrain(world, renderer, opts) {
         const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, early: null, askedAt: 0, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, half: tile / 2, gone: false };
         s.chunks.push(ch);
         chunks.add(ch);
-        lod.add(ch, H, tx * per, ty * per);
+        if (cut) geo.userData.ownUv = true;
+        if (cut && lod.cells(seg) === seg) { geo.setIndex(new THREE.BufferAttribute(cut.squares.get(0), 1)); geo.userData.ownIndex = ch.own = true; }      // (drawn whole: its triangles are its own)
+        else lod.add(ch, H, tx * per, ty * per, cut);
         yield;
         if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
       }
@@ -2143,7 +2147,7 @@ export function createTerrain(world, renderer, opts) {
       lod.remove(ch);
       // (its list of triangles and its places in the picture are other tiles' too: they stay on the card)
       if (!ch.mesh.geometry.userData.ownIndex) ch.mesh.geometry.setIndex(null);
-      ch.mesh.geometry.deleteAttribute('uv');
+      if (!ch.mesh.geometry.userData.ownUv) ch.mesh.geometry.deleteAttribute('uv');
       ch.mesh.geometry.dispose();
       if (ch.mesh.userData.deck) { group.remove(ch.mesh.userData.deck); ch.mesh.userData.deck.geometry.dispose(); }
       if (ch.mesh.userData.kerb) { group.remove(ch.mesh.userData.kerb); ch.mesh.userData.kerb.geometry.dispose(); }
@@ -2360,7 +2364,7 @@ export function createTerrain(world, renderer, opts) {
         else if (ch.early && ch.early !== true && ch.state !== 'loading' && near > EARLY_R + rPad) { setMat(ch, matLow); dropEarly(ch); releaseMask(ch.sector); ch.mask = null; }
         if (near < 200 && ch.early === true) nearWait++;
       }
-      const k = ch.lod && !ch.lod.plain ? ch.B : ch.B === 1 ? (ch.d > LOD2 + 30 ? 2 : 1) : ch.B === 2 ? (ch.d < LOD2 - 30 ? 1 : ch.d > LOD4 + 30 ? 4 : 2) : ch.d < LOD4 - 30 ? 2 : 4;
+      const k = ch.own || (ch.lod && !ch.lod.plain) ? ch.B : ch.B === 1 ? (ch.d > LOD2 + 30 ? 2 : 1) : ch.B === 2 ? (ch.d < LOD2 - 30 ? 1 : ch.d > LOD4 + 30 ? 4 : 2) : ch.d < LOD4 - 30 ? 2 : 4;
       if (k !== ch.B) { ch.B = k; ch.mesh.geometry.setIndex(lodIndex(ch.seg, k)); }
       if (ch.xurl) {
         if (ch.state === 'hi' && ch.xstate === 'none' && ch.d < 200 && loading < 4) loadX(ch);

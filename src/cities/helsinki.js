@@ -5,6 +5,7 @@ export { helsinkiWorld, helsinkiSpots } from '../world/hel/world.js';
 export { STREET_CARS, CAR_LISTS } from './helsinki-cars.js';
 export { createMarks } from '../world/hel/marks.js';
 export { createQuays } from '../world/hel/quays.js';
+export { createTunnels } from '../world/hel/tunnels.js';
 export { createThunder } from '../world/hel/thunder.js';
 export { bindThunderAds } from '../world/hel/thunderads.js';
 export { createMetro } from '../world/hel/metro.js';

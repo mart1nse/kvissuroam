@@ -136,7 +136,8 @@ export function createSideCam(getWorld) {
     // 1, how much of the picture is the side view) and fov (degrees, what the side view asks for). show false: the
     // rig keeps up with the car but leaves the view alone (B held looks back).
     update(tg, yaw, dt, aspect, pos, look, show = true) {
-      if (turn !== want) turn = want > turn ? Math.min(want, turn + dt / TURN_S) : Math.max(want, turn - dt / TURN_S);
+      const to = want !== 0 && getWorld()?.inTunnel?.(tg.x, tg.y, tg.z) ? 0 : want;      // (no room beside a car in a tunnel: the view from behind till it is out)
+      if (turn !== to) turn = to > turn ? Math.min(to, turn + dt / TURN_S) : Math.max(to, turn - dt / TURN_S);
       if (turn === 0) { fresh = true; out.w = 0; return out; }
       const world = getWorld();
       const sg = turn < 0 ? -1 : 1, w = smooth(Math.abs(turn)), a = sg * w * Math.PI / 2;

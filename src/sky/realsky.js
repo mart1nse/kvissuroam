@@ -1,4 +1,4 @@
-// The sky of a page with the new look (src/city.js NEW_SKY: Finland's cities behind ?fin=1; Martin, 24 Dec 2026, for Helsinki:
+// The sky of a page with the new look (src/city.js NEW_SKY: every city's since 25 Dec 2026; Martin, 24 Dec 2026, for Helsinki:
 // "more photorealistic and stunning, actually cloudy like real clouds ... in addition to the low clouds add medium clouds based on
 // actual cloud type and heigths they are seen. Also high clouds can be revamped", and of the whole look "somthign between tartu and
 // rapla ... exepctional pohtorealistc immersion, but still keepin a bit of an artsy-film like touch").

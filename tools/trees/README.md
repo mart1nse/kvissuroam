@@ -1,7 +1,7 @@
 # The trees and bushes of the new look (24 Dec 2026)
 
 Martin, for Helsinki: "Research tree types and bushes, feel fre to reinvent them to make it phtoorealistic. Rays coming trhough small gaps between
-the leaves and painting the shadows ion the ground." Drawn in every city behind `?fin=1` (`FIN_LOOK`, `NEW_TREES` in `src/city.js`; `&newtrees=0` the painted ones).
+the leaves and painting the shadows ion the ground." Drawn in Finland's cities and Riga behind their keys, and in Estonia's with `?fin=1` (`FIN_LOOK`, `NEW_TREES` in `src/city.js`; `&newtrees=0` the painted ones).
 In Tallinn a spruce by the Pirita-Kose lap whose boughs would reach over the road is the spruce without its lowest boughs, the rest short on the road's side (`byRoad` in `src/trees/index.js`).
 
 Kinds, by the city's own tree statistics (https://www.hel.fi/static/hkr/julkaisut/2007/puutilasto2007.pdf). A map says a kind in a tree's record with
@@ -39,10 +39,13 @@ A new kind: its spray in `sprays.py`, its habit in `crown.py`, a line in `KINDS`
 
 Martin, with a picture from a yard in Helsinki: "in some occasions the tree shadows come into view already upwards of the trees ... Also in this pic they end halfway down ... revamp the sun rays as a whole ... I would like to
 see beautiful rays everywhere with nice shades too if possible on the ground. Emphasis then that they would be in more or less logical places when i see them, start not from thin air if I see them. Only enable in nonlive
-maps like Finland and Riga", then "They can fully extend from the sun itself as well if possible at all. Make sure that sun angle and sun location in sky are same." So in every city of a country other than Estonia (`NEW_RAYS` in
-`src/city.js`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, `&sunrays=0` none). On Riga's pages they come with its trees: a square's trees are all they ask of a map.
+maps like Finland and Riga", then "They can fully extend from the sun itself as well if possible at all. Make sure that sun angle and sun location in sky are same." And on 25 Dec: "switch live the new clouds adn sun rays look in
+current live worlds, like tartu, tallinn and rapla". So in every city now (`NEW_RAYS` in `src/city.js`; `&newrays=0` the sheets of light of `src/world/sunrays.js`, `&sunrays=0` none). A square's trees are all they ask of a map.
 
 Why the sheets could not do it: each was hung at one tree's edge, so its light began where no gap was, its end was a length and not the ground, and the sun in the sky stood a degree from the light, more once SUN HEIGHT moved the one and not the other.
+
+What they ask of a kind of tree is the eight pictures of it as the sun sees it (`shade.js`). Estonia's painted trees (`src/world/realtrees.js`, without `?fin=1`) get theirs from their own leafy models at the
+start (`shadePainted` in `src/trees/index.js`, a line a kind in `PAINTED`), and with them the new trees' own shadow on the ground in place of the flat picture's.
 
 1. `gaps.js`: where the crowns let the sun through, one pattern across the sun's way for all of them (96 m, 512 px, one byte). Holes of a tree's own close each other two trees deep. Thin places 9 m apart (`NET`), so nearly every
    crown has one; 13 % of it is open. The sun's own shadow of a tree reads the same pattern (`src/trees/shade.js`), so the patch of sun is there on a computer too.

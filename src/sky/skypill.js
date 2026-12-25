@@ -1,4 +1,5 @@
-// SKY · <its name>: a pill beside the little map on a page with the new sky (src/city.js NEW_SKY: Finland's cities behind ?fin=1),
+// SKY · <its name>: a pill beside the little map on a page with the new sky and colours of its own (src/city.js NEW_SKY without SKY_KEPT:
+// Finland's cities and Riga, behind their keys; Estonia's keep their one sky),
 // shown while driving, that goes from one of its styles (styles.js) to the next in place, so skies can be compared on one view
 // (Martin, 24 Dec 2026: "you can think of some totally new artsy styles aswell"). The address keeps the pick (`sky=copper`), so a
 // page loaded again or a link sent on opens with it; `skyold=0.3` is how much of the old sky's colours the evening has.

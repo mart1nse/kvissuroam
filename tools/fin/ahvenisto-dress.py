@@ -75,7 +75,7 @@ STADIUM_RUNS = [
 ]
 # the kerbs: blue and white, flat, outside the white line (metres along the lap)
 KERBS = {-1: [(235, 262), (425, 480), (715, 730), (865, 890), (1232, 1262), (1488, 1530), (1708, 1760), (2228, 2265), (2718, 2795)],
-         1: [(775, 808), (995, 1020), (1272, 1312), (1540, 1585), (1840, 1885), (2190, 2210)]}
+         1: [(775, 808), (995, 1020), (1272, 1312), (1540, 1585), (1840, 1885), (2190, 2210), (2641, 2651)]}
 PIT_WALL = ((360391.4, 6765947.8), (360490.5, 6765800.4))       # EPSG:3067, the pit wall's ends from the air photo
 STAND_RAIL = ((360358.0, 6765987.0), (360506.3, 6765782.4))
 # (stations of the pit straight, found by place: the lap's count changed with the lines Martin drew, ahvenisto-lines.py)

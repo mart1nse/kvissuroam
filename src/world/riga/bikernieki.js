@@ -39,7 +39,15 @@ export function bikWorld(world) {
   PLAN.areas.paved.forEach((outer, i) => { areas.push({ t: 1, outer, holes: [] }); over.push({ outer, cover: '#f00' }); tones.push({ outer, tone: tone(TONE[PLAN.tones[i]] || TONE.old) }); });
   areas.push({ t: 1, ...course });
   for (const outer of PLAN.areas.gravel) { over.push({ outer, cover: '#00f' }); tones.push({ outer, tone: 'rgb(208,130,0)' }); }          // (cream pebbles: src/world/terrain.js reads how light the tone is)
-  over.push({ ...course, cover: '#f00' });
+  // (painted 0.3 m past its white lines and under the whole of each kerb: the ground's program lays grass over the last half metre of tarmac beside
+  // a lawn, and it lay green on the road along the lines and on the road's side of the kerbs. Only the look: a wheel's ground is exactEdge below)
+  const wide = (side) => P.map((p, i) => border(i * 2, side, 0.3).slice(0, 2));
+  over.push({ outer: wide(-1), holes: [wide(1).reverse()], cover: '#f00' });
+  for (const K of KERBS) {
+    const a = [], b = [], d = Math.max(0, K.begins - 0.1), e = K.ends + 0.1;
+    for (let j = 0; ; j = Math.min(K.n, j + 4)) { a.push([K.X[j] + K.OX[j] * d, K.Z[j] + K.OZ[j] * d]); b.push([K.X[j] + K.OX[j] * e, K.Z[j] + K.OZ[j] * e]); if (j === K.n) break; }
+    over.push({ outer: [...a, ...b.reverse()], cover: '#f00' });
+  }
   tones.push({ ...course, tone: tone([152, 128, 44]) });
   for (const [m0, m1, q0, q1, look, dark] of PLAN.tarmac) {
     if (!LAID[look]) continue;
@@ -109,7 +117,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false }
       const back = { 1: new Float32Array(N).fill(0.2), '-1': new Float32Array(N).fill(0.2) }, no = [...HARD, ...[...PLAN.areas.sand, ...PLAN.areas.earth, ...PLAN.areas.dust].map(boxed)];
       for (const K of KERBS) for (let i = Math.floor(K.from / 2); i <= Math.ceil(K.to / 2); i++) { const k = ((i % N) + N) % N; back[K.side][k] = Math.max(back[K.side][k], K.ends + 0.08); }
       yield* tallGrass(group, world, { P, HW, NORM: P.map((p, i) => [RX[i], RZ[i]]), N }, (side, s) => back[side][((Math.round(s) % N) + N) % N], {
-        phone, thin: 1, pic: GRASS_PIC, tone: 1, tip: 0.4, tall: 0.34, tint: [0.34, 0.52, 0.16, 0.5], own: true, bandOk: (x, z) => find(x, z).out > 0 && !onRing(no, x, z) });
+        phone, thin: 1, pic: GRASS_PIC, tone: 1, tip: 0.4, tall: 0.34, tint: [0.42, 0.5, 0.24, 0.6], own: true, bandOk: (x, z) => find(x, z).out > 0 && !onRing(no, x, z) });
     }
     land = null;
     done = true;

@@ -23,6 +23,7 @@ import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
 import { SC, MID, cellPlaces, sortCells, cellBounds, createHouseCells } from '../housecells.js';
 import { HOUSE_GLSL } from '../hml/houses.js';
+import { LIT } from '../../wetalpha.js';
 import { bareTo } from './bare.js';
 
 // by kind (tools/tartu/houses.py KIND)
@@ -733,6 +734,7 @@ export function createTartuHouses(world, rest, send = null) {
   mat.onBeforeCompile = (sh) => {
     fadeInto(sh);
     sh.uniforms.uLooks = uLooks;
+    if (RIGA) sh.uniforms.uLit = LIT;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aP; attribute vec4 aF; attribute vec4 aW; attribute vec4 aN; uniform highp usampler2D uLooks; ${VARY}`)

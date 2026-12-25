@@ -94,4 +94,4 @@ fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `
 `src/world/tartu/houses.js` for the recipe houses, the grain `render` for `plaster` in `src/world/tln/bake.js` for the landmarks.
 Five themes to pick from beside it (Martin, 25 Dec 2026), by the SKY pill, the RIGA THEME slider of `?tune=1` or the address: `&sky=baltic+amber` (a low honey sun, long
 shadows), `white+night` (lilac over mint, the lamps on), `jugendstil` (cream, sage and dusty gold), `after+rain` (wet streets under a pink sky), `riga+86` (faded film, teal
-shadows). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.
+shadows). `after+rain` has wet streets with a mirror of their own, streaks under the lamps, puddles, leaves, lit rooms and a rainbow (`CLAUDE.md`, "And AFTER RAIN"). Each is one entry of `STYLES` in `src/sky/styles.js`: its colours, and in `look` the sliders' values that go with it.

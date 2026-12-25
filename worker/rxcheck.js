@@ -9,6 +9,7 @@ import { AUDRU_RX } from '../src/race/rxrules.js';
 import { SM_RULES } from '../src/race/smrules.js';
 import { TAPA_RX } from '../src/race/taparules.js';
 import { VANTAA_RX } from '../src/race/vantaarules.js';
+import { AHVRX_RX } from '../src/race/ahvrxrules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -47,15 +48,16 @@ function rxCheck(xs, zs, pen = 0, yaws = null, dims = undefined) {
 // (LOOSE_IN m past one still counts; the grass beside it is judged as tarmac, which only errs in the driver's favour).
 // The 41 drives logged by then (tools/fixtures/replays-rx has the laps among them) read 0 s over either way.
 const LOOSE_IN = 0.5;
-// (a lap that is tarmac all the way round has none: Vantaa's kart track)
-const G0 = RX.gravel ? RX.gravel[0] + (RX.blend || 0) : 1, G1 = RX.gravel ? RX.gravel[1] - (RX.blend || 0) : 0;
+// (a lap that is tarmac all the way round has none: Vantaa's kart track; Ahvenisto's rallycross has two stretches)
+const LOOSE = (!RX.gravel ? [] : Array.isArray(RX.gravel[0]) ? RX.gravel : [RX.gravel]).map(([a, b]) => [a + (RX.blend || 0), b - (RX.blend || 0)]);
+const onLoose = (i) => { for (const [a, b] of LOOSE) if (i >= a && i <= b) return true; return false; };
 function rxLoose(xs, zs) {
   const n = xs.length, loose = new Uint8Array(n);
   let h = -1;
   for (let i = 0; i < n; i++) {
     const w = where(xs[i], zs[i], h);
     h = w.i;
-    loose[i] = w.i >= G0 && w.i <= G1 && w.out < LOOSE_IN ? 1 : 0;
+    loose[i] = onLoose(w.i) && w.out < LOOSE_IN ? 1 : 0;
   }
   return loose;
 }
@@ -67,3 +69,5 @@ export const SM_CHECK = rxChecker(SM_RULES);
 export const TAPA_CHECK = rxChecker(TAPA_RX);
 // (Vantaa's kart track, Helsinki's room: src/race/vantaarules.js, 24 Dec 2026)
 export const VANTAA_CHECK = rxChecker(VANTAA_RX);
+// (Ahvenisto's rallycross, Hämeenlinna's room: src/race/ahvrxrules.js, 25 Dec 2026)
+export const AHVRX_CHECK = rxChecker(AHVRX_RX);

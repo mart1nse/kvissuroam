@@ -86,7 +86,9 @@ export const HALL = [[159.0, 140.2], [177.8, 170.2], 15.2];               // the
 export const GARAGES = [[19.4, 69.9], [26.3, 135.2], 5.6];                // the long narrow paddock structure (FID 8466), doors east
 const SOUTH = [[99.5, 228.3], [69.6, 217.9], 10.0];                // the south-end building's lower part (FID 8465), glazed north
 const SOUTH_HI = [[90.9, 236.0], [71.5, 229.2], 11.6];             // and its two-storey block, 5.5 to 6 m
-export const STAND = [[85.4, 70.4], [125.8, 133.3], 12.1];                // the grandstand, front edge along the straight, 12 m deep
+// the grandstand, front edge along the straight, 12 m deep. It stood 75 m long, from (85.4, 70.4) to (125.8, 133.3): both its ends stood on the
+// rallycross's first gravel (src/race/ahvrx.json), so it is the 35 m that lie clear between that and the straight
+export const STAND = [[100.5, 93.9], [119.5, 123.5], 12.1];
 
 // what stops a car: each building's box (no height of its own: src/world/data.js addSolids)
 export function paddockSolids() {

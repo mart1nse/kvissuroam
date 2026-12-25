@@ -5,7 +5,7 @@ import { CIRCUIT_NAME } from './circuit.js';
 import { tyreIcon } from '../hud.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { createOutline } from './outline.js';
-import { createTrackPicker, TRACK_ICON, DRIFT_ICON, TRACKS, DRAG_CARD, CITY_TRACKS, TAPA_CARD } from './trackpick.js';
+import { createTrackPicker, TRACK_ICON, DRIFT_ICON, TRACKS, DRAG_CARD, CITY_TRACKS, TAPA_CARD, AHVRX_MODEL } from './trackpick.js';
 import { DRAG_LIMITS } from './dragrules.js';
 import { cleanPlate, typedPlate } from '../net/plates.js';
 import { OWN_PLATE, BUS_PLATE } from '../cars/plate.js';
@@ -20,7 +20,7 @@ import { boing, BOING_TIP, BOING_NOTE } from '../world/ermjump.js';
 // distinct players"): its card as the tracks' are, and its mark, the roof and the flight off its edge
 const JUMP_CARD = { id: JUMP_TRACK, name: 'ERM JUMP' };
 // the Audru rallycross's tab (Pärnu: its own LAP TIMES, and Pärnu's seen from the other cities)
-const RX_CARD = CITY === 'helsinki' ? { id: 'rx', name: 'VANTAA KART', km: '1.29', surface: 'TARMAC' } : TAPA ? { id: 'rx', name: 'TAPA', km: '1.42', surface: 'CLAY' } : RAPLA ? { id: 'rx', name: 'SUPERMOTO', km: '0.38', surface: 'GRAVEL' } : { id: 'rx', name: 'RALLYCROSS', km: '1.06', surface: 'GRAVEL · TARMAC' };
+const RX_CARD = HML ? { id: 'rx', name: 'RALLYCROSS', km: '0.89', surface: 'TARMAC · GRAVEL' } : CITY === 'helsinki' ? { id: 'rx', name: 'VANTAA KART', km: '1.29', surface: 'TARMAC' } : TAPA ? { id: 'rx', name: 'TAPA', km: '1.42', surface: 'CLAY' } : RAPLA ? { id: 'rx', name: 'SUPERMOTO', km: '0.38', surface: 'GRAVEL' } : { id: 'rx', name: 'RALLYCROSS', km: '1.06', surface: 'GRAVEL · TARMAC' };
 // (Rapla's drift board: a car's path sliding wide through a bend)
 const JUMP_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="ERM JUMP"><title>ERM JUMP</title><path d="M60 330H420Q700 330 900 900M60 330V900"/></svg>';
 
@@ -319,7 +319,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap', c)) });
     if (c === 'tartu') { q.set('raadi', bests(otherOwn('raadi', c))); if (DRAG_AWAY) q.set('drag', bests(otherOwn('drag', c))); }
     else if (c === 'tallinn') { q.set('velo', bests(otherOwn('velo', c))); if (TAPA_CARD) q.set('rx', bests(otherOwn('rx', c))); }
-    else if (c === 'parnu' || c === 'rapla' || c === 'helsinki') q.set('rx', bests(otherOwn('rx', c)));
+    else if (c === 'parnu' || c === 'rapla' || c === 'helsinki' || c === 'hameenlinna') q.set('rx', bests(otherOwn('rx', c)));
     fetch(apiOf(c, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j?.toomemagi) { o.top = j; render(); } }).catch(() => {})
       .finally(() => { o.topBusy = false; });
@@ -370,7 +370,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (and the rallycross's as src/race/rxlap.js keeps them)
   // (and the drag strip's: this browser's best in each car, src/race/drag.js; its last clean runs for YOUR LAST RUNS)
   const dragSaved = () => { try { return Object.entries(JSON.parse(localStorage.getItem('kvissuroam.drag')) || {}).filter(([, v]) => Number.isFinite(v?.et)).map(([car, v]) => ({ car, ms: Math.round(v.et * 1000), at: v.at, inp: v.inp })); } catch { return []; } };
-  const otherOwn = (id, c = VC()) => (id === 'drag' ? dragSaved() : id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : id === 'rx' ? saved(`kvissuroam.rxLaps.${c === 'rapla' || c === 'tallinn' || c === 'helsinki' ? c : 'parnu'}`) : saved(LAPS_KEY[c]));
+  const otherOwn = (id, c = VC()) => (id === 'drag' ? dragSaved() : id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : id === 'rx' ? saved(`kvissuroam.rxLaps.${c === 'rapla' || c === 'tallinn' || c === 'helsinki' || c === 'hameenlinna' ? c : 'parnu'}`) : saved(LAPS_KEY[c]));
   const otherPart = (id, c = VC()) => { const b = oc[c]?.board; return id === 'drag' ? b?.drag : id === 'raadi' ? b?.raadi : id === 'velo' ? b?.velo : id === 'rx' ? b?.rx : b; };
   // The ERM jump board's table (the longest jump of each name, the top JUMP_TOP: worker/index.js jumpTop), on Tartu's
   // own LAP TIMES and on Tartu's seen from Tallinn (Martin 2 Dec 2026: "show erm jump lap times also on lap times part
@@ -574,6 +574,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const recent = (V0?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
     const r = least(V0?.allTime || []);
     const about = T2 === 'velo' ? '333 m round the Pirita velodrome\'s concrete · the line in front of the main building'
+      : HML ? '890 m of tarmac and gravel at the Ahvenisto circuit · over the circuit\'s own line, then the first gravel on the left · all four wheels 50 cm past an edge +2 S, a metre more +5 S'
+        + ` · course redrawn from a <a href="${AHVRX_MODEL.url}" target="_blank" rel="noopener">3D model by ${AHVRX_MODEL.by}</a>, ${AHVRX_MODEL.licence}`
       : CITY === 'helsinki' ? '1.29 km round the Vantaa kart track beside the airport · from the rolling start\'s lane, the line on the start straight · all four wheels 20 cm past the white line +2 S, a metre more +5 S'
       : TAPA ? '1.42 km of clay round the autocross track at Tapa, the course of the 2023 race · from the start straight, the line after the first bend · corner cuts +2 S or +5 S'
       : RAPLA ? '377 m round the supermoto gravel loop at the Rapla kart track and over its bridge · the line on the gravel after the hairpin · corner cuts +2 S or +5 S'

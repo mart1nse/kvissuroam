@@ -8,13 +8,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const J = (f) => JSON.parse(readFileSync(new URL(`../src/race/${f}.json`, import.meta.url)));
 const from = (pts, i) => [...pts.slice(i), ...pts.slice(0, i)];
-const raadi = J('raadi'), rx = J('audrurx'), sm = J('raplasm');
+const raadi = J('raadi'), rx = J('audrurx'), sm = J('raplasm'), ax = J('ahvrx');
 const LAPS = {
   tartu: { toome: J('track').pts, raadi: raadi.pts.slice(raadi.start, raadi.finish + 1) },
   tallinn: { toome: J('pirita').pts },
   parnu: { toome: J('audru').pts, rx: from(rx.pts, rx.finish) },
   rapla: { toome: J('rapla').pts, rx: from(sm.pts, sm.finish) },
-  hameenlinna: { toome: J('ahvenisto').pts },          // (a ?fin=1 page)
+  hameenlinna: { toome: J('ahvenisto').pts, rx: from(ax.pts, ax.finish) },          // (a ?fin=1 page)
   helsinki: { toome: J('thunder').pts, rx: J('vantaaline').pts },          // (a ?fin=1 page)
   riga: { toome: J('bikernieki').pts },          // (a ?riga=1 page)
 };

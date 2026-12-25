@@ -2920,6 +2920,9 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   along the car's length, not a mirrored copy of the other side.
 - Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
   show as patches in the windscreen. Look at the glass from above and in front before the car ships.
+- A part given a narrow strip of its own in the body picture keeps its own colour for 32 pixels round it (26 Dec 2026, Martin: "audi bumper has a strip in
+  another color"): a car seen from behind is read off that picture's smaller copies, where a strip 16 pixels wide beside the tail lamps took their red. The
+  Audi's bumper reads the scan's own bumper now, by its corners' places in the picture alone; the other scans have none.
 - A car made in Blender that only stands parked (the open 356 at Kvissentali tee 10, 25 Dec 2026; Martin: "a new take on the 356 porsche model ... more
   relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
   wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a

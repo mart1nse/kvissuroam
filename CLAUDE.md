@@ -915,10 +915,14 @@ drawn, whatever each holds. For every city:
   `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
-- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, processor 2.5 times slower, 30 frames a second, every frame prepared whole; a part of the perf check,
+- Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, 30 frames a second, every frame prepared whole; a part of the perf check,
   `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
   over 33 ms 390 times and 45 (the mean of two), 533 and 118, 829 and 117; over 50 ms 23 and 4, 47 and 8, 69 and 9. The old one over 50 ms 174 and 2, the longest 143 and 57 ms. So compare two versions
   side by side, never with a figure of another hour.
+  Since 25 Dec 2026 the page is slowed to one laptop's pace, not by a fixed 2.5 (`tools/pace.cjs`: a fixed piece of work beside the drive says how fast the rented test machine is just
+  then; the same game was over 33 ms 128 to 1,696 times within an hour before, 31 to 111 since), and the perf check drives it a second time before it says over. `TARGET` there belongs
+  to the drive's limits: after a change to either, `node tools/pace-test.cjs` (dev server, alone on the machine, some 10 minutes) holds that today's game is inside, on a slower machine
+  too, and that a slower game is over.
 - Weighed and not done: the finish's passes one by one (none stands out), the HUD's repaints, shared materials (a program's change costs, not a material's), the sound graph.
 
 ## The richer look, tried in Rapla (14 Dec 2026)
@@ -2395,7 +2399,8 @@ only on rapla city". `RPL_PREVIEW` in `src/city.js` (`&rplrev=0` the town as it 
 - The town: no house, kerb or plant of it within 320 m of the kart track, and neither lap may meet anything else than on the page of before.
   `node tools/toome-parity.mjs lap=kart` and `lap=sm` (dev server, some minutes) before a merge that touches the town or what stands round the laps.
 - The word RAPLA on anything in the map is in one lettering (Martin, 25 Dec 2026: "use the RAPHA font to write RAPLA", the cycling brand's uppercase
-  one): `raplaWord` (`src/world/rpl/lettering.js`) on a canvas, `font=RAPLA` in Blender, both from `tools/rpl/lettering.py`. Shops' own names, menus and road signs keep theirs.
+  one): `raplaWord` (`src/world/rpl/lettering.js`) on a canvas, `font=RAPLA` in Blender, both from `tools/rpl/lettering.py`. By the track the flags have it by hand, as that brand's other logo is
+  written, and the benches' barrier in turn with the other (the same day; `raplaHand`, `font=RAPLA_HAND`). Shops' own names, menus and road signs keep theirs.
 - The houses, kerbs, fences, plants and the forge are Pärnu's and Tartu's own code with Rapla's files (`TOWN_FINE`, `TOWN_DIR`): a change
   there is a change here too, and Rapla has no recipe house within 50 m of its laps to be told apart.
 - Landmarks: the church (`tools/rpl/blender/landmarks.py`), and in `places.py` the culture centre, the central square, the stone bridge and
@@ -2485,8 +2490,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - 3,045 m between concrete walls on today's streets, which stay open to the city's traffic: the wall has gaps where they cross (`GAPS`), and a hot lap that leaves
   by one is caught by the limits and a hidden gate every 10 m. Everything beside and on the road is a line in `src/world/hel/thunderplan.js`, by station (2 m).
 - Map squares 2_14, 3_13, 3_14 and 4_13 hold the course's own ground: a new bake of the city runs `ground.py` again, and a tool that writes them anew leaves these four.
-- The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's
-  (Martin, 24 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
+- The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's,
+  black on pale cloth, never their neon (Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
 - The metro's viaduct, Kalasatama station and the train are this thread's too (`src/world/hel/metro.js`): the city's own line stops at x 1257 and x 1858.

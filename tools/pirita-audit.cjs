@@ -24,6 +24,9 @@
 //   laterMP    megapixels of pictures sent to the graphics card on those laps (shown: the ground's, about 80, are in it)
 //   farAdds    pieces added on any lap that are smaller than FAR_SIZE seen from the lap's nearest point and farther
 //              than FAR_M from it (detail nobody on the lap can see: a playground at the TV tower)
+//   unplaced   triangles of models made on any lap that were never in the scene (a parked car's model come from the car worker):
+//              they have no place yet and read as standing at the map's middle, 794 m from the velodrome, so they were in farTris
+//              on some nights (536 one run, 93,156 the next; 24 Dec 2026). Shown, not judged
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const FLY = require('./freeze-fly.cjs');
@@ -48,6 +51,8 @@ const HOOKS = () => {
   // (Object3D's add, hooked as the first one is made: three sets isObject3D on each new one. Every piece added from the
   // page's start on is noted with the file that added it, so that the scene's places can be named at the end)
   window.__madeBy = new WeakMap();
+  // (what has been in the scene at any time of the laps, a place let go again before the end too)
+  const placed = (window.__placed = new WeakSet());
   Object.defineProperty(Object.prototype, 'isObject3D', {
     configurable: true,
     set(v) {
@@ -59,6 +64,10 @@ const HOOKS = () => {
         for (const o of objs) if (o && o.isObject3D && !o.isLight && !o.isCamera) {
           if (!__madeBy.has(o)) __madeBy.set(o, where());
           if (__audit.on) __audit.adds.push({ o, parent: this, by: __madeBy.get(o), at: car(), lap: __audit.lap });
+        }
+        if (__audit.on) {
+          let root = this; while (root.parent) root = root.parent;
+          if (root === window.__game?.scene) for (const o of objs) o?.traverse?.((c) => placed.add(c));
         }
         return add.apply(this, objs);
       };
@@ -243,8 +252,10 @@ async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = 
     await p.waitForTimeout(1500);
     const raw = await p.evaluate(() => {
       __audit.on = false;
-      const seenG = new Set();
-      const adds = __audit.adds.map((a) => { const w = __weigh(a.o, seenG); return { by: a.by, at: a.at, lap: a.lap, name: a.o.name || a.o.type, inScene: !!(function up(o) { for (; o; o = o.parent) if (o === __game.scene) return true; return false; })(a.o), ...w }; });
+      const seenG = new Set(), seenO = new Set();
+      // (a model's own triangles, once, however often its parts were put together: for the unplaced ones' line)
+      const own = (o) => { const g = o.geometry; if (!g || seenO.has(o)) return 0; seenO.add(o); return Math.round((g.index ? g.index.count : g.attributes.position?.count || 0) / 3 * (o.isInstancedMesh ? o.count : 1)); };
+      const adds = __audit.adds.map((a) => { const w = __weigh(a.o, seenG); return { by: a.by, at: a.at, lap: a.lap, name: a.o.name || a.o.type, own: own(a.o), placed: __placed.has(a.o) || !!(function up(o) { for (; o; o = o.parent) if (o === __game.scene) return true; return false; })(a.o), ...w }; });
       // the scene's places now: each top-level piece, named by the place that holds it where one can be found
       const names = new Map();
       for (const [k, v] of Object.entries(__game)) {
@@ -272,7 +283,8 @@ const NEAR = /^street furniture near the car$| house parts$/;
 // the figures judged: work on the laps after the first, and detail too far and small to be seen from the lap
 function judge(r) {
   const later = (x) => x.lap > 0;
-  const far = r.adds.filter((a) => a.near != null && a.near > FAR_M && a.size < FAR_SIZE && a.tris > 0 && !MAP.test(a.by));
+  const far = r.adds.filter((a) => a.placed && a.near != null && a.near > FAR_M && a.size < FAR_SIZE && a.tris > 0 && !MAP.test(a.by));
+  const loose = r.adds.filter((a) => !a.placed && a.own > 0);
   return {
     // (the map's sharp ground is not kept while lapping, main.js piritaHold: its pictures come back one a frame as the car
     // nears them, every lap, so its jobs and pictures are counted apart)
@@ -283,6 +295,7 @@ function judge(r) {
     farAdds: far.length, farTris: far.reduce((s, a) => s + a.tris, 0),
     farMB: +(far.reduce((s, a) => s + a.geo + a.tex, 0) / 1e6).toFixed(2),
     farBy: [...new Set(far.map((a) => a.by.replace(/:\d+$/, '')))],
+    unplaced: loose.length, unplacedTris: loose.reduce((s, a) => s + a.own, 0), unplacedBy: [...new Set(loose.map((a) => a.by.replace(/:\d+$/, '')))],
     running: r.running, card: r.card,
   };
 }
@@ -293,6 +306,7 @@ function report(r) {
   L.push(`${r.lap === 'velo' ? 'the velodrome lap' : r.lap === 'rx' ? 'the Audru rallycross' : r.lap === 'audru' ? 'the Audru circuit' : r.lap === 'rapla' ? 'the Rapla kart track' : r.lap === 'ahvenisto' ? 'the Ahvenisto circuit' : r.lap === 'toome' ? 'the Toomemägi lap' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
   L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles, ${J.laterNear} times the copies near the car), ${J.laterMP} megapixels sent; ` +
     `places' pieces too far and small to be seen (over ${FAR_M} m and under ${FAR_SIZE * 100}% of the view): ${J.farAdds} (${J.farTris} triangles, ${J.farMB} MB${J.farBy.length ? ': ' + J.farBy.join(', ') : ''})`);
+  L.push(`not judged: models made on the laps and never put in the scene: ${J.unplaced} pieces, ${J.unplacedTris} triangles${J.unplacedBy.length ? ' (' + J.unplacedBy.join(', ') + ')' : ''}`);
   const by = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); const o = m.get(k) || []; o.push(x); m.set(k, o); } return [...m]; };
   for (let k = 0; k < r.laps; k++) {
     const A = r.adds.filter((a) => a.lap === k), Jb = r.jobs.filter((j) => j.lap === k), Pi = r.pics.filter((q) => q.lap === k);

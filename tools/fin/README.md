@@ -493,10 +493,20 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   A stone is a block with its corners broken off (`shard`), with a grain of a centimetre or two near the camera (`alive` in `life.js`).
 - The rails: where the recordings have one and nowhere else, all of them blue and white; the wall of blocks at 1508 to 1568 m.
 - What stands beside them (`src/world/hml/seen.js`, by metres along the lap and side; units in `tools/fin/blender/life.py`):
-  tyre walls wrapped in tarpaulin, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the
+  tyre walls under covers, bales and stacks of tyres, the marshals' white tube frames, drums, brown timber poles, the
   board wall before the first corner (invented boards) and the long pale one on the last wood's bank, the bridge's mesh
   fences, a low dark wall with a white railing and flagpoles, the paddock's gallery, offices and stair tower, a
   container, distance boards, stones and pine roots in the cut banks. What of it a car meets is there too (`seenSolids`).
+- The covered walls and the corner at 1205 to 1291 m (26 Dec 2026; Martin, with four pictures from a car: "the barriers in this corner are a bit
+  different from the incar", "also blender the barrier material, they blue-black parts are quite wavy in the video"). The covers are cloths worked
+  out in Blender (`tools/fin/blender/tarps.py`): a sheet of 4 m thrown over a block, pulled by its cords and pressed by the wind until it
+  rests, thinned to some 860 triangles, its light and shade by its own folds in the corners' colours. Four of them (`tarpa` to `tarpd`), a short
+  end and the tyre stacks are units of `life.py` (run it after a change there). Where which stands is `COVERS` in `src/world/hml/seen.js`: a
+  line and the colours in turn, or `parts` with each one's own metres, colour and how many sheets. A car meets a box a sheet.
+  The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
+  a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
+  (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from
+  the bridge on (`WOOD_RUNS` in `ahvenisto-dress.py`), open mown grass. Nothing tall grows before a cover (`COVER_RUNS`, `plants.js`).
 - The bridge (24 Dec 2026; Martin: "some tires under the bridge. also open the land up on both sides under the bridge as in the
   video so that the construction of the posts more visible"). `ahvenisto-bridge.py` makes its deck 36 m long, not 22, on the lap's own
   heights, and lays the ground under it as both scans have it: level behind the rails, then slopes up to the deck's ends, bare earth

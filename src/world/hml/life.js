@@ -112,13 +112,13 @@ class Piece {
   // height at (x, z), each corner over its own piece of it (loose stones down an uneven bank); life: (u, y, v) -> [kind, weight, w] for each corner, clock its phase
   // (23 Dec 2026, his "save the circuit ready-built": the colours are a table of a unit's few, and the loop's lists are its
   // own names)
-  lay(g, x, y, z, yaw, c1 = 0xffffff, c2 = 0x2c2f3a, { s = 1, tip = null, lean = null, life = null, clock = 0, on = null } = {}) {
+  lay(g, x, y, z, yaw, c1 = 0xffffff, c2 = 0x2c2f3a, { s = 1, long = 1, high = 1, tip = null, lean = null, life = null, clock = 0, on = null } = {}) {
     this.room(g.n, g.idx.length);
-    const cs = Math.cos(yaw), sn = Math.sin(yaw), ox = (x - this.x) * 100, oy = (y - this.y) * 100, oz = (z - this.z) * 100, n0 = this.n, k5 = s * 0.5, n = g.n;
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), ox = (x - this.x) * 100, oy = (y - this.y) * 100, oz = (z - this.z) * 100, n0 = this.n, k5 = s * 0.5, ku = k5 * long, ky = k5 * high, n = g.n;
     const { at, nor, col, idx } = this, G = g.at, GN = g.nor, GC = g.col, tx = tip ? tip[0] : 0, tz = tip ? tip[1] : 0, lx = lean ? lean[0] : 0, lz = lean ? lean[1] : 0;
     const R = [1, c1 >> 16 & 255, c2 >> 16 & 255], V = [1, c1 >> 8 & 255, c2 >> 8 & 255], B = [1, c1 & 255, c2 & 255];
     for (let i = 0, a = 0, q = 0, o = n0 * 4; i < n; i++, a += 8, q += 16, o += 4) {
-      const u = G[a] * k5, h = G[a + 1] * k5, v = G[a + 2] * k5, wx = u * cs + v * sn, wz = v * cs - u * sn;
+      const u = G[a] * ku, h = G[a + 1] * ky, v = G[a + 2] * k5, wx = u * cs + v * sn, wz = v * cs - u * sn;
       at[o] = ox + wx + h * lx; at[o + 1] = on ? h + (on(x + wx * 0.01, z + wz * 0.01) - this.y) * 100 : oy + h + wx * tx + wz * tz; at[o + 2] = oz + wz + h * lz;
       const nx = GN[q + 8], nz = GN[q + 10], slot = GC[q + 15];
       nor[o] = nx * cs + nz * sn; nor[o + 1] = GN[q + 9]; nor[o + 2] = nz * cs - nx * sn;

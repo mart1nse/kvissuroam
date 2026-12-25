@@ -50,7 +50,7 @@ hold(1.0); L.solid(T, -1.7, 1.7, -2.4, 2.4, y + 2.2)
 T, h = truss(L, *G(-29.0, AX), D - 90, 12.0, 5.2); K = T.small(); hold(0.6)
 for s in (0, 180):
     t = L.T(*G(-29.0, AX), D - 90 + s); t.box('metal', -2.75, 2.75, 0.2, 0.26, h - 1.05, h + 1.05, 0x2a2540, ''); L.neon(t, 0, 0.27, h + 0.08, 'NAKTS', 0.78, PINK, halo=0.12); L.neon(t, 0, 0.27, h - 0.82, 'TIKŠANĀS', 0.66, CYAN, halo=0.1)
-    for i in (-4, -2, 2, 4): hold(0.2); t.small().box('lamp', i * 1.25 - 0.16, i * 1.25 + 0.16, 0.05, 0.3, h - 1.3, h - 1.12, (PINK, CYAN, AMBER, VIOLET)[i % 4], '', True)
+    for i in (-4, -2, 2, 4): hold(0.2); t.small().box('lamp', i * 1.25 - 0.16, i * 1.25 + 0.16, 0.05, 0.3, h - (0.37 if abs(i) == 4 else 1.23), h - (0.17 if abs(i) == 4 else 1.05), (PINK, CYAN, AMBER, VIOLET)[i % 4], '', True)
 hold(1.0)
 for i, c in enumerate((PINK, CYAN, AMBER)): L.pool(*G(-29 + 1.6, AX - 3 + 3 * i), 2.4, c, 0.11)
 B = G(-31.5, -5.6); T = L.T(*B, D + 28); y = L.gy(T); hold(0.6)                       # (the board, on two legs)

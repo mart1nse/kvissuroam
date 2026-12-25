@@ -306,6 +306,8 @@ def outlines(x0, z0):
         outlines.tails = shapely.STRtree(outlines.U.tails())
     t = outlines.tails
     g = shapely.difference(drive_shape(clip), shapely.union_all(t.geometries[t.query(clip, predicate='intersects')]))      # (but not the last metres of what goes up onto it)
+    g = shapely.difference(g, shapely.union_all([p for p in outlines.U.off(W.street, W.stree.query(clip, predicate='intersects')) if shapely.intersects(p, clip)]) if W.stree is not None else shapely.Polygon())
+    g = shapely.union_all([g, *(p for p in outlines.U.on if shapely.intersects(p, clip))])      # (a street below that street.py has not)
     g = foot(g, outlines.U, clip)
     return rings(shapely.simplify(g, 0.08), x0, z0)
 

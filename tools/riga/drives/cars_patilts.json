@@ -2,5 +2,7 @@
 ["in from the west plaza, through under the bridge", 1055.6, 2331.5, 1082.0, 2354.8, {"over": 1}],
 ["on past the lift and out to the beach", 1080.9, 2358.1, 1096.9, 2372.4, {"over": 1}],
 ["the bridge's own pier stops it", 1075.9, 2351.1, 1082.5, 2343.6, {"stop": 10}],
-["the lift stops it", 1080.6, 2353.1, 1087.4, 2359.0, {"stop": 8.5}]
+["the lift stops it", 1080.6, 2353.1, 1087.4, 2359.0, {"stop": 8.5}],
+["from the bank's way past the parked rows", 1080.5, 2336.5, 1058.0, 2318.8, {"over": 1}],
+["round their end to the plaza", 1058.0, 2318.8, 1051.8, 2326.0, {"over": 1}]
 ]

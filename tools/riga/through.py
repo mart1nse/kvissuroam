@@ -378,19 +378,22 @@ def opened(D, roads, G):
     return out, len(cut)
 
 
-# a ramp that leaves a climbing bridge at its side, whose piece between that and the ground was as steep as a stair: [x, z, height] along it, half width
-# (Ziepniekkalna iela's ramp: up with the bridge to where a car's wheels are off it, over a round crest and down at 7 %)
+# pieces nobody measured right: ([x, z, height or heights from left to right] along it, half width, what it is, a box (x0, z0, x1, z1) whose other pieces it takes the place of)
+# (Ziepniekkalna iela's ramp leaves a climbing bridge at its side, and the piece between that and the ground was as steep as a stair: up with the bridge to where a car's wheels are off it, over a round crest and down at 7 %)
 BY_HAND = [([(2115.1, 5606.0, 11.9), (2115.5, 5608.6, 12.14), (2115.7, 5611.0, 12.31), (2115.95, 5614.0, 12.42), (2116.2, 5617.0, 12.38), (2116.4, 5620.0, 12.22), (2116.45, 5624.0, 11.92),
-             (2116.1, 5628.0, 11.6), (2115.1, 5632.0, 11.3), (2114.0, 5635.5, 11.07)], 2.8)]
+             (2116.1, 5628.0, 11.6), (2115.1, 5632.0, 11.3), (2114.0, 5635.5, 11.07)], 2.8, {'land': 1, 'wall': 1}, None),
+           # (the forecourt by Eksporta iela, level over the brook's mouth with a railing to the water: the scan had it as a hole, 1 to 7 m down between two pieces)
+           ([(-66.0, -673.4, 4.33, 4.33, 4.33), (-66.0, -669.0, 4.32, 4.32, 4.31), (-66.1, -660.0, 4.36, 4.37, 4.38), (-66.3, -655.0, 4.36, 4.43, 4.47), (-66.4, -650.0, 4.28, 4.45, 4.51),
+             (-66.5, -646.5, 4.02, 4.22, 4.46), (-66.5, -645.0, 4.0, 4.15, 4.46)], 4.2, {'w': 1}, (-72, -676, -56, -643))]
 
 
 def by_hand(D, G):
     """Those pieces in place of the ones plates() laid there."""
-    for pts, w in BY_HAND:
+    for pts, w, what, off in BY_HAND:
         P = np.array(pts, float)
         way = shapely.LineString(P[:, :2]).buffer(3)
-        D = [d for d in D if not (d.get('plate') and shapely.contains_xy(way, *d['P'].T).mean() > 0.6)]
-        D.append(dict(P=P[:, :2], Y=P[:, 2].copy(), W=np.full(len(P), w), rs=np.full(len(P), 3), foot=False, cut=[True, True], plate=1, q={'k': 1, 'land': 1, 'n': '', 'b': 'girder', 'wall': 1}))
+        D = [d for d in D if not (d.get('plate') and shapely.contains_xy(way, *d['P'].T).mean() > 0.6) and not (off and shapely.contains_xy(shapely.box(*off), *d['P'].T).all())]
+        D.append(dict(P=P[:, :2], Y=P[:, 2 + (P.shape[1] - 2) // 2].copy(), W=np.full(len(P), w), rs=np.full(len(P), 3), foot=False, cut=[True, True], plate=1, q={'k': 1, 'n': '', 'b': 'girder', **what}))
         railed(D[-1], len(D) - 1, Tops(D), G)
     return D
 

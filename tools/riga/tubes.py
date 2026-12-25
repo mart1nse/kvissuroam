@@ -19,8 +19,10 @@ import common as C  # noqa: E402
 import ground as U  # noqa: E402
 
 # the street's name in OpenStreetMap, a place on it, how far to each side the tunnel goes, metres between the columns in its middle (0: none)
-TUBES = [('Dzirnavu iela', (1647, 565), 7.6, 0), ('Emīlijas Benjamiņas iela', (1220, 620), 10.6, 6.5), ('', (8957, -4372), 6.4, 0)]
-AWAY, OVER, BANK = 24.0, 3.2, 1.2                          # (how far round it the scan has a hole; how far a lid goes past the walls; the trench past them)
+# and how much further its lid goes at its two ends than the scan has it (the ring road's edge runs past the mouth there)
+TUBES = [('Dzirnavu iela', (1647, 565), 7.6, 0, 0, 0), ('Emīlijas Benjamiņas iela', (1220, 620), 10.6, 6.5, 0, 0), ('', (8957, -4372), 6.4, 0, 0, 6)]
+AWAY, OVER, BANK = 24.0, 5.8, 2.85                         # (how far round it the scan has a hole; how far a lid goes past the walls; the trench past them: the ground's
+                                                           # squares are 2.83 m from corner to corner, and with less the bank stood in through the walls in a row of spikes)
 
 
 def axis(name, at, links):
@@ -40,7 +42,7 @@ def found(links, h):
     """Of each tunnel: its middle line, where the bridge over it begins and ends on it, and at each metre the heights of what lies over it and of its street."""
     import lower
     out, G = [], U.Ground(h)
-    for name, at, half, gap in TUBES:
+    for name, at, half, gap, more, on in TUBES:
         A = axis(name, at, links)
         g = shapely.LineString(A)
         R, K, y = lower.scanned(shapely.get_coordinates(g.buffer(AWAY, cap_style='flat').exterior))
@@ -57,6 +59,7 @@ def found(links, h):
         top = np.array([np.percentile(y[(off < 9) & (np.abs(s - v) < 5) & (y > low + 2.6)], 30) if a <= v <= b and ((off < 9) & (np.abs(s - v) < 5) & (y > low + 2.6)).any() else np.nan for v in m])
         ok = np.isfinite(top)
         top = ndimage.gaussian_filter1d(ndimage.median_filter(np.interp(m, m[ok], top[ok]), 15, mode='nearest'), 3, mode='nearest')
+        a, b = a - more, b + on
         side = [np.median(G.at(np.array([A[i] for i in w]))) for w in (range(max(0, a - 11), max(1, a - 4)), range(min(len(A) - 1, b + 5), min(len(A), b + 12)))]
         out.append(dict(name=name, A=A, a=int(a), b=int(b), top=top, floor=np.interp(m, [a - 4, b + 4], side), half=half, gap=gap, R=R, K=K, y=y, s=s, off=off))
     return out
@@ -78,7 +81,7 @@ def dig(h, links):
                     continue
                 i = int(round(s))
                 new = None
-                if off <= t['half'] + BANK:
+                if off <= t['half'] + (BANK if t['a'] - 1 <= s <= t['b'] + 1 else 1.2):      # (out in the open no wider than it must be: the ring road runs past a mouth)
                     if t['a'] - 3 <= s <= t['b'] + 3 or h[r, c] > t['floor'][i] + 0.25:
                         new = t['floor'][i]
                 elif t['a'] + 1.2 <= s <= t['b'] - 1.2 and h[r, c] < t['top'][i] - 0.15 and scan.get((r, c), 99) > t['floor'][i] + 2.6:
@@ -94,14 +97,23 @@ def dig(h, links):
 def room():
     """Where their trenches are."""
     f = C.work('tubes.pkl')
-    return shapely.union_all([shapely.LineString(t['A']).buffer(t['half'] + 3) for t in pickle.load(open(f, 'rb'))] if os.path.exists(f) else [])
+    return shapely.union_all([shapely.LineString(t['A']).buffer(t['half'] + BANK + 0.4) for t in pickle.load(open(f, 'rb'))] if os.path.exists(f) else [])
+
+
+def across(P, Y, W, G):
+    """A lid's heights from left to right at each of its stations: its own in the middle, the ground's at its edges, so that what drives over it (the ring road) meets no step there."""
+    t = np.gradient(P, axis=0)
+    n = np.c_[-t[:, 1], t[:, 0]] / np.maximum(np.hypot(*t.T), 1e-9)[:, None]
+    e = [G.at(P + n * (sg * (W + 0.1))[:, None]) for sg in (1, -1)]
+    l, r = [np.where(np.abs(h - Y) < 0.35, h, Y) for h in e]      # (by the mouths the bank falls away beside it)
+    return np.stack([l, (l + Y) / 2, Y, (r + Y) / 2, r], 1)
 
 
 def lids():
     """The decks over them, as ends.py has its own."""
     f, out = C.work('tubes.pkl'), []
     for t in pickle.load(open(f, 'rb')) if os.path.exists(f) else []:
-        i = np.unique(np.r_[np.linspace(t['a'], t['b'], max(2, round((t['b'] - t['a']) / 6) + 1)).round().astype(int)])
+        i = np.unique(np.r_[np.linspace(t['a'], t['b'], max(2, round((t['b'] - t['a']) / 3) + 1)).round().astype(int)])
         P, w = t['A'][i], t['half'] + OVER
         d = dict(P=P, Y=t['top'][i], W=np.full(len(i), w), rs=np.zeros(len(i), int), foot=False, q={'k': 1, 'n': 'tilts', 'b': 'girder', 'land': 1, 'tube': t['half']})
         if t['gap']:

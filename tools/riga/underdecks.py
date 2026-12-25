@@ -309,7 +309,7 @@ def paint(sq):
 
 # (metres a prop of bm `lamps` stands high: src/world/props.js; a sign on its post 2.9)
 TALL = {0: 8.3, 1: 8.5, 2: 3.5, 3: 1.0, 4: 0.9, 5: 1.0, 6: 1.2, 8: 1.0, 9: 4.2, 41: 6.1, 43: 10.2, 45: 6.0, 57: 10.2, 58: 3.9, 59: 3.9, 60: 9.0, 64: 9.0, 65: 9.0, 66: 9.2, 68: 7.4, 69: 4.0, 70: 3.4, 71: 2.6, 72: 2.2, 73: 2.9, 74: 1.0, 75: 2.2, 76: 2.2}
-BY = 3.8                                                    # (metres beside a bridge where src/world/riga/river.js leaves the map's trees out: 4 m along the map's axes)
+BY = 4.3                                                    # (metres beside a bridge where src/world/riga/river.js leaves the map's trees out: 4.5 m in eight directions)
 LAMPS = {0, 41, 43, 57, 60, 65, 66}
 
 
@@ -459,7 +459,10 @@ def check(most=12):
                 n['a shrub'] = n.get('a shrub', 0) + 1
                 say('a shrub in the shade of a deck' if u[3] > 1.6 + 0.4 * (u[0] - u[1]) else 'a shrub at a deck\'s edge', X + x / 100, Z + z / 100, f'{hh / 50:.1f} m high, {u[3]:.1f} m in', u[2])
     # ---- what is painted on the ground: a bar or a carriageway that no street below has
-    tails, tops = shapely.STRtree(W.U.tails()), shapely.STRtree(W.U.bare())
+    import pickle
+    lots = [land.ok(s['g']) for s in pickle.load(open(C.work('street.pkl'), 'rb')) if s['role'] == 'lot']      # (a car park under a bridge is OpenStreetMap's: no fault)
+    feet = shapely.union_all([g for g, _ in W.U.feet(0.5, 2.2)])
+    tails, tops, lots = shapely.STRtree(W.U.tails()), shapely.STRtree(W.U.bare()), shapely.STRtree(lots)
     for k in sq:
         f = f'{C.OUT}/bm/{k}.json'
         if not os.path.exists(f):
@@ -480,12 +483,16 @@ def check(most=12):
             on = shapely.Polygon()
             for i in T.query(g, predicate='intersects'):              # (rings and their holes: even and odd)
                 on = shapely.symmetric_difference(on, shapely.intersection(D[i], g))
+            if on.area > 2:                                           # (less what bake.py's foot() lays under a deck's very end)
+                on = shapely.difference(on, feet)
             if on.area > 2:
                 say('the bridge\'s own tarmac on the ground under its end', g.centroid.x, g.centroid.y, f'{on.area:.0f} of {g.area:.0f} m2')
-        for g in tops.geometries[tops.query(C.box(a, b), predicate='intersects')]:          # (strips of street below where there is none: a car park's edge is no fault)
+        for g in tops.geometries[tops.query(C.box(a, b), predicate='intersects')]:          # (strips of street below where there is none)
             on = shapely.Polygon()
             for i in T.query(g, predicate='intersects'):
                 on = shapely.symmetric_difference(on, shapely.intersection(D[i], g))
+            if on.area > 40:
+                on = shapely.difference(on, shapely.union_all(lots.geometries[lots.query(g, predicate='intersects')]).buffer(1))
             if on.area > 40:
                 q = on.representative_point()
                 say('the bridge\'s own tarmac on the ground where no street is', q.x, q.y, f'{on.area:.0f} m2')
@@ -510,7 +517,7 @@ def check(most=12):
                 say('a crown through a deck', T[a, 0], T[a, 2], f'{h:.0f} m high, its crown {c - e:.1f} m in over the edge, the deck {c_:.1f} m up', g)
     for h, d in inside():
         c = h['g'].centroid
-        if not json.load(open(os.path.join(C.OUT, 'walls.json'))).get('extra'):
+        if walls(h)[3].any() and not json.load(open(os.path.join(C.OUT, 'walls.json'))).get('extra'):
             say('a house in a bridge', c.x, c.y, h['kind'], d)
     print('things where a bridge is:', dict(sorted(n.items())))
     for k in sorted(out):
@@ -536,6 +543,18 @@ def inside():
     return list(out.values())
 
 
+def walls(h):
+    """A house's square, the base of each corner of the walls there, and which of them are this house's (none, where clear.py took it out)."""
+    c = h['g'].centroid
+    sx, sz = math.floor((c.x - C.G0) / C.S), math.floor((c.y - C.G0) / C.S)
+    z = gzip.open(f'{C.OUT}/sec/{sx}_{sz}.kvs').read()
+    hn, sn, nd, nv, nt = struct.unpack('<5I', z[4:24])
+    o = 32 + hn * hn * 2 + sn * sn + nd * nd
+    p = np.frombuffer(z, '<i2', nv * 3, o).reshape(-1, 3)
+    base = np.frombuffer(z, '<i2', nv, o + nv * 13)
+    return sx, sz, base, shapely.contains_xy(h['g'].buffer(0.4), p[:, 0] / 20 + C.G0 + sx * C.S, p[:, 2] / 20 + C.G0 + sz * C.S)
+
+
 def houses():
     """Those are not drawn (walls.json: the way a house gives way to one made in Blender; src/world/riga/river.js frees the ground of the same two)."""
     f = os.path.join(C.OUT, 'walls.json')
@@ -543,15 +562,9 @@ def houses():
     w['sectors'], w['extra'] = {}, {}
     for h, d in inside():
         c = h['g'].centroid
-        sx, sz = math.floor((c.x - C.G0) / C.S), math.floor((c.y - C.G0) / C.S)
-        z = gzip.open(f'{C.OUT}/sec/{sx}_{sz}.kvs').read()
-        hn, sn, nd, nv, nt = struct.unpack('<5I', z[4:24])
-        o = 32 + hn * hn * 2 + sn * sn + nd * nd
-        p = np.frombuffer(z, '<i2', nv * 3, o).reshape(-1, 3)
-        base = np.frombuffer(z, '<i2', nv, o + nv * 13)
-        m = shapely.contains_xy(h['g'].buffer(0.4), p[:, 0] / 20 + C.G0 + sx * C.S, p[:, 2] / 20 + C.G0 + sz * C.S)
+        sx, sz, base, m = walls(h)
         if not m.any():
-            print('not found in its square:', h['at'])
+            print('not in its square any more (clear.py):', h['at'])
             continue
         b, n = np.unique(base[m], return_counts=True)
         L = w['sectors'].setdefault(f'{sx}_{sz}', [])
@@ -565,12 +578,36 @@ def houses():
 WALL = [(1081.1, 2343.4)]                                   # (piers that stay a wall: the painted one under Salu tilts, blender/cars_patilts.py)
 
 
+def once(P):
+    """Each point of a street once (the cuts' own points came again with every run of roads())."""
+    P = [p for i, p in enumerate(P) if i == 0 or math.dist(p[:2], P[i - 1][:2]) > 0.05] if len(P) > 2 else P
+    return P
+
+
+def whole(roads):
+    """The streets as they were before roads() cut their ends off (its pieces stand beside the rest of the street in the list): the bridges may end elsewhere now."""
+    out, was = [], False
+    for r in roads:
+        end = bool(r.get('end'))
+        q = {k: a for k, a in r.items() if not (end and k in ('e', 'end'))}
+        p = out[-1] if out else None
+        if (end or was) and p and {**p, 'pts': 0} == {**q, 'pts': 0} and p['pts'][-1] == q['pts'][0]:
+            out[-1] = {**p, 'pts': p['pts'] + q['pts'][1:]}
+        else:
+            out.append(q)
+        was = end
+    for q in out:
+        q['pts'] = once(q['pts'])
+    return out
+
+
 def roads():
     """The last metres of a street under the end of its own bridge belong to the bridge (vectors.json: a piece of its own with e 1), so that nothing of it is painted below."""
-    U = under.Under()
-    U.tails()
     f = os.path.join(C.OUT, 'vectors.json')
     v = json.load(open(f))
+    U = under.Under()
+    U.roads = v['roads'] = whole(v['roads'])
+    U.tails()
     f = sys.argv[2] if len(sys.argv) > 2 else f              # (another place to write it, to look at)
     cut = {}
     for (p, way), (l, _) in zip(U.of, U.lines):
@@ -583,13 +620,20 @@ def roads():
             out.append(r)
             continue
         g = shapely.LineString(r['pts'])
-        a, b = max([s for w, s in c if w > 0], default=0), g.length - max([s for w, s in c if w < 0], default=0)
-        for lo, hi, up in ((0, a, 1), (a, b, 0), (b, g.length, 1)):
+        ends = [(w, s) for w, s in c if not isinstance(w, tuple)]
+        a, b = max([s for w, s in ends if w > 0], default=0), g.length - max([s for w, s in ends if w < 0], default=0)
+        parts = [(0, a, 1), (b, g.length, 1)]
+        for lo, hi in sorted(w for w, _ in c if isinstance(w, tuple)):               # (a bridge somewhere along the street's way)
+            parts.append((a, lo, 0))
+            parts.append((max(a, lo), hi, 1))
+            a = max(a, hi)
+        parts.append((a, b, 0))
+        for lo, hi, up in sorted(parts):
             if hi - lo > 0.3:
-                q = {**r, 'pts': [[round(x, 1), round(z, 1)] for x, z in shapely.ops.substring(g, lo, hi).coords]}
+                q = {**r, 'pts': once([[round(x, 1), round(z, 1)] for x, z in shapely.ops.substring(g, lo, hi).coords])}
                 out.append({**q, 'e': 1, 'end': 1} if up else q)
     print(sum(map(len, cut.values())), 'ends of streets given to their bridges,', len(U.lines), 'in all')
-    v['roads'] = out
+    v['roads'] = list({json.dumps(q, sort_keys=True): q for q in out}.values())          # (each once: a piece of 5 m by Akmens tilts came again with every run, 16 times by 25 Dec 2026)
     # a pier on dry land is a row of columns with heads (street photographs of Slavu, Deglava and Zemgale's bridges), not a wall across: how many, its third figure
     wet = shapely.STRtree([land.ok(shapely.Polygon(p['outer'], p.get('holes') or p.get('inner') or [])) for w in v['water'] for p in w['polys'] if len(p['outer']) > 2])
     plan = os.path.join(C.ROOT, 'src', 'world', 'riga', 'plan.json')

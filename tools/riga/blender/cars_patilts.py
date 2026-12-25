@@ -55,11 +55,11 @@ for s, w, c in ((180, 'PATILTE', PINK), (0, 'LABRĪT', AMBER)): t = L.T(*G(-13.4
 for e, c in ((-2.4, PINK), (2.4, CYAN)): L.pool(*G(-14.6, -20.4 + e), 2.6, c, 0.2)
 
 # ---- the paving west of the deck: two rows over the way, light under them
-for v, look, cars in ((-26.2, 0, ('golf2 #b01217', 'w201 black', 'mustang ~3f4f8a', 'golf #1a1b1e')), (-13.9, 180, ('ae86 white', 'volvo240 #1a1b1e', 's14 ~a01c2a'))):
+for v, look, cars in ((-26.2, 0, ('golf2 #b01217', 'w201 black', 'mustang ~3f4f8a', 'saab900 #1a1b1e')), (-13.9, 180, ('ae86 white', 'volvo240 #1a1b1e', 's14 ~a01c2a'))):
     for i, c in enumerate(cars):
-        c = c.replace('golf', 'saab900'); u = -17.4 - 3.3 * i - (1.2 if look else 0); L.car(*G(u, v), D + look + R.uniform(-2, 2), c, neon=(CYAN, PINK, VIOLET, AMBER, LIME)[(i * 2 + (look > 0)) % 5])
+        u = -17.4 - 3.3 * i - (1.2 if look else 0); L.car(*G(u, v), D + look + R.uniform(-2, 2), c, neon=(CYAN, PINK, VIOLET, AMBER, LIME)[(i * 2 + (look > 0)) % 5])
 L.lights([(*G(-16 - i * 6.8, -23.2 if i % 2 else -17.2), 4.6) for i in range(3)], h=4.6, sag=0.6, step=0.9, cols=(WARM, 0xffc9dc, 0xc9f0f2), glow=0)
-L.donut(*G(-33.0, -21.0), 3.3, 2.2, 0.6); L.donut(*G(-32.0, -20.0), 4.6, 1.5, 2.6, dark=0.5); L.burn(G(-29.0, -19.4), G(-17.0, -19.8), 0.4); [L.tyres(*G(-28.6 + 0.7 * i, -26.0), 4 - i) for i in range(2)]
+L.donut(*G(-33.0, -21.0), 3.3, 2.2, 0.6); L.donut(*G(-32.0, -20.0), 4.6, 1.5, 2.6, dark=0.5); L.burn(G(-29.0, -19.4), G(-17.0, -19.8), 0.4); [L.tyres(*G(-30.1 + 0.7 * i, -26.0), 4 - i) for i in range(2)]
 
 # ---- under the deck's eastern edge: the lift, what goes with it
 T = L.T(*G(14.6, -20.6), D); y = L.gy(T) + 0.02; hold(0.6); T.box('concrete', -2.3, 2.3, -3.0, 3.0, y - 0.5, y + 0.02, 0xa09c96, 'b'); hold(1.0); L.lift(T, 0, 0, y + 0.02, 1.7, 0xd9853f, 2.95, 3.4); L.car(*G(14.6, -20.6), D + 180, 'm3 ~2f6f9f', 1.72); L.pool3(T, 0, 0, y + 0.04, 1.9, 2.6, 0xfff0d2, 0.18)

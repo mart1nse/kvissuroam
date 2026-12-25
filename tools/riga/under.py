@@ -17,6 +17,7 @@ import cv2
 import numpy as np
 import shapely
 import shapely.ops
+from scipy import ndimage
 from scipy.ndimage import distance_transform_edt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +51,9 @@ class Deck:
         self.g = shapely.make_valid(shapely.Polygon(np.r_[self.L, self.R[::-1]]))
 
 
+RAIL = 'the railway'
+
+
 def railway():
     """The railway's own bridges (rails.json `b`, drawn by src/world/hel/rails.js: a track's slab of 2.3 m to each side), as decks."""
     f = os.path.join(C.OUT, 'rails.json')
@@ -62,11 +66,13 @@ def railway():
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
         q = np.unique(np.r_[a / 10, s[(s > a / 10) & (s < b / 10)], b / 10, np.linspace(a / 10, b / 10, len(y))])
         h = np.interp(q, np.linspace(a / 10, b / 10, len(y)), np.array(y, float) / 100)
-        out.append(dict(pts=[[float(np.interp(k, s, p[:, 0])), float(np.interp(k, s, p[:, 1])), float(v)] for k, v in zip(q, h)], hw=2.3 if t[0] & 15 < 4 else 1.9, n='the railway'))
+        out.append(dict(pts=[[float(np.interp(k, s, p[:, 0])), float(np.interp(k, s, p[:, 1])), float(v)] for k, v in zip(q, h)], hw=2.3 if t[0] & 15 < 4 else 1.9, n=RAIL))
     return out
 
 
 class Under:
+    roads = None                                              # (the streets, where they are not vectors.json's own: underdecks.py roads)
+
     def __init__(self, ground=None, rails=True):
         v = json.load(open(os.path.join(C.OUT, 'vectors.json')))
         self.decks = [Deck(i, d) for i, d in enumerate(v['decks'] + (railway() if rails else [])) if len(d['pts']) > 1]
@@ -104,7 +110,7 @@ class Under:
         Once `underdecks.py roads` has made pieces of their own of them (e 1, end 1) they are told by that."""
         if hasattr(self, '_tails'):
             return self._tails
-        R = [r for r in json.load(open(os.path.join(C.OUT, 'vectors.json')))['roads'] if len(r['pts']) > 1]
+        R = [r for r in self.roads or json.load(open(os.path.join(C.OUT, 'vectors.json')))['roads'] if len(r['pts']) > 1]
         up = [r['pts'][k][:2] for r in R if r.get('e') for k in (0, -1)]
         self.lines, self._tails, self.of = [], [], []
         L, own = [shapely.LineString([p[:2] for p in r['pts']]) for r in R], {}
@@ -124,7 +130,7 @@ class Under:
                 while s < min(g.length + 0.5, 40):
                     q = g.interpolate(s if way > 0 else g.length - s)
                     o = self.over(q.x, q.y)
-                    if o and o[0] - o[1] >= 1.2:
+                    if o and o[0] - o[1] >= 1.2 and o[2].name != RAIL:      # (no street goes onto the railway's)
                         last = min(s, g.length)
                     elif s - last > 2.5:                       # (a small hole where two decks meet is not the bridge's end)
                         break
@@ -137,6 +143,30 @@ class Under:
                     if last > g.length - 0.6:
                         up.append(R[k]['pts'][-1 if way > 0 else 0][:2])
             i += 1
+        # a street that goes over a bridge somewhere along its way (OpenStreetMap calls none of it a bridge): what lies on it, told by the ground or the dam before and after
+        spans = [d for d in self.decks if not d.wall and d.name != RAIL]
+        st, whole = shapely.STRtree([d.g for d in spans]), shapely.union_all([d.g.buffer(0.05) for d in spans])
+        self.on = []                           # (and the carriageway of what passes below there: street.py took the crossing for one at the ground)
+        for k in np.unique(st.query([shapely.LineString([p[:2] for p in r['pts']]) for r in R], predicate='crosses')[0]):
+            if R[k].get('e'):
+                continue
+            left = shapely.difference(L[k], own[k].buffer(0.1)) if k in own else L[k]
+            for g in shapely.get_parts(shapely.line_merge(shapely.intersection(left, whole))):
+                q = g.interpolate(0.5, normalized=True)
+                o = self.over(q.x, q.y)
+                if g.length < 1.5 or not o or o[0] - o[1] < 1.2 or o[2].name == RAIL:
+                    continue
+                s, e, high = L[k].project(shapely.Point(g.coords[0])), L[k].project(shapely.Point(g.coords[-1])), []
+                for at, on in ((min(s, e) - 3, min(s, e) + 0.3), (max(s, e) + 3, max(s, e) - 0.3)):
+                    if 0 <= at <= L[k].length:
+                        p, i = L[k].interpolate(at), L[k].interpolate(on)
+                        i = self.over(i.x, i.y)
+                        if i:
+                            high.append(abs(self.solid(p.x, p.y) - i[0]) < 1.3)
+                if high and all(high):
+                    own[k] = g if k not in own else shapely.union_all([own[k], g])
+                    self.lines.append((g, R[k]['w']))
+                    self.of.append((R[k]['pts'], (round(min(s, e), 2), round(max(s, e), 2))))
         # (a street that goes through below keeps its tarmac)
         self.below = low = [shapely.difference(L[k], own[k].buffer(0.1)) if k in own else L[k] for k in range(len(R))]
         self.R, self.btree = R, shapely.STRtree(low)
@@ -151,6 +181,8 @@ class Under:
                 o = q and self.over(q.x, q.y)
                 if o and o[0] - o[1] > 2.2:
                     off.append(shapely.intersection(L[k], g.buffer(8)).buffer(R[k]['w'] / 2 + 1.5, cap_style='flat'))
+                    if R[k]['w'] >= 4 and not R[k].get('s'):
+                        self.on.append(shapely.intersection(shapely.intersection(low[k], g.buffer(8)).buffer(R[k]['w'] / 2, cap_style='flat'), whole.buffer(2)))
             self._tails.append(shapely.difference(g, shapely.union_all(off)) if off else g)
         return self._tails
 
@@ -183,6 +215,83 @@ class Under:
                 q.append((shapely.Polygon([d.L[a] - v * out, d.R[a] - v * out, d.R[a] + v * into, d.L[a] + v * into]), v))
         return q
 
+    def leans(self, s):
+        """A pavement or path of the city's base map (a piece of street.pkl) that lies on the slope of a dam or by a bridge's end, 31 degrees and more (a path 37): laid flat in life, with a
+        wall below it that no map here has, or gone since. Nothing is laid there: it would hang on the bank like a cloth."""
+        most = {'walk': 0.6, 'lot': 0.6, 'isle': 0.6, 'square': 0.6, 'cycle': 0.6, 'path': 0.75}.get(s['role'])
+        if not most or not 3 < s['g'].area < 400 or not len(self.tree.query(s['g'], predicate='dwithin', distance=12)):
+            return False
+        x0, z0, x1, z1 = s['g'].bounds
+        x, z = np.meshgrid(np.arange(x0 + 0.5, x1), np.arange(z0 + 0.5, z1))
+        m = shapely.contains_xy(s['g'], x, z)
+        if m.sum() < 3:
+            return False
+        p = np.c_[x[m], z[m]]
+        a = [self.G.at(p + q) for q in ((1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5))]
+        return float(np.median(np.hypot(a[0] - a[1], a[2] - a[3]) / 3)) > most
+
+    def lies(self, s):
+        """What of such a piece can lie (its shape; None: nothing of it): one that hangs whole is left out (`leans`), and out of a long one near a bridge goes what is on the bank's own
+        face: a ramp's edge strip of 190 m hung down its bank in teeth where the ground's steps of 2 m go
+        in and out of it."""
+        g = s['g']
+        most = {'walk': 0.6, 'lot': 0.6, 'isle': 0.6, 'square': 0.6, 'cycle': 0.6, 'path': 0.75, 'drive': 0.8}.get(s['role'])
+        if not most or g.area < 3 or not len(self.tree.query(g, predicate='dwithin', distance=30)):
+            return g
+        if self.leans(s):
+            return None
+        x0, z0, x1, z1 = np.floor(g.bounds)
+        x, z = np.meshgrid(np.arange(x0 + 0.5, x1 + 1), np.arange(z0 + 0.5, z1 + 1))
+        m = shapely.contains_xy(shapely.buffer(g, 0.6), x, z)
+        p = np.c_[x[m], z[m]]
+        a = [self.G.at(p + q) for q in ((0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5))]
+        m[m] = np.hypot(a[0] - a[1], a[2] - a[3]) > most
+        p = np.c_[x[m], z[m]]
+        if len(p):                                                  # (by a bridge alone, and no quay's slope: that one is paved in life)
+            low = np.min([self.G.at(p + q) for q in ((8, 0), (-8, 0), (0, 8), (0, -8), (6, 6), (-6, 6), (6, -6), (-6, -6))], axis=0)
+            m[m] = (low > 0.3) & (shapely.distance(shapely.union_all(self.tree.geometries[self.tree.query(g, predicate='dwithin', distance=40)]), shapely.points(p)) < 40)
+        l, n = ndimage.label(m, np.ones((3, 3), int))
+        if n:
+            m &= (np.bincount(l.ravel()) >= 4)[l]
+        if not m.any():
+            return g
+        off = shapely.union_all(shapely.box(x[m] - 0.7, z[m] - 0.7, x[m] + 0.7, z[m] + 0.7)).simplify(0.6)
+        if s['role'] == 'drive':                                    # (never out of a lane)
+            if not hasattr(self, 'lanes'):
+                self.lanes = shapely.STRtree([shapely.LineString([p[:2] for p in r['pts']]).buffer(max(r['w'] / 2 - 1, 1)) for r in json.load(open(os.path.join(C.OUT, 'vectors.json')))['roads'] if len(r['pts']) > 1])
+            off = shapely.difference(off, shapely.union_all(self.lanes.geometries[self.lanes.query(off, predicate='intersects')]))
+        left = [q for q in shapely.get_parts(shapely.difference(g, off)) if q.geom_type == 'Polygon' and q.area > 3 and not q.buffer(-0.35).is_empty]
+        return shapely.MultiPolygon(left) if len(left) > 1 else left[0] if left else None
+
+    def off(self, street, i):
+        """What the carriageways among pieces i of street.pkl have on a bank's face (the outline of an upper street and that of the one at its foot meet half way down): no tarmac there."""
+        if not hasattr(self, 'faces'):
+            self.faces = {}
+        for k in i:
+            if street[k]['role'] == 'drive' and k not in self.faces:
+                g = street[k]['g']
+                left = self.lies(street[k])
+                d = shapely.Polygon() if left is g else g if left is None else shapely.difference(g, left)
+                self.faces[k] = shapely.union_all([p for p in shapely.get_parts(d) if p.area > 3])
+        return [self.faces[k] for k in i if k in self.faces and not self.faces[k].is_empty]
+
+    def bank(self, x0, z0, n, r):
+        """The banks round the bridges, as a raster: steeper than 39 degrees, within 40 m of one, no river's own. The photo shows a wall there, grey, or the street above it: grass, or it
+        is a lump of rock with green spots."""
+        m = int(n * r)
+        i = self.tree.query(shapely.box(x0, z0, x0 + m, z0 + m), predicate='dwithin', distance=40)
+        if not len(i):
+            return None
+        x, z = np.meshgrid(x0 + np.arange(-8, m + 9) + 0.5, z0 + np.arange(-8, m + 9) + 0.5)
+        h = self.G.at(np.c_[x.ravel(), z.ravel()]).reshape(x.shape).astype('float32')
+        a, b = np.gradient(h)
+        near = np.ones(h.shape, 'uint8')
+        for k in i:
+            cv2.fillPoly(near, [np.round(np.asarray(p.exterior.coords) - (x0 - 8, z0 - 8)).astype('int32') for p in shapely.get_parts(self.decks[k].g)], 0)
+        on = (np.hypot(a, b) > 0.8) & (cv2.erode(h, np.ones((17, 17), 'uint8')) > 0.3) & (distance_transform_edt(near) < 40)
+        on = cv2.morphologyEx(on.astype('uint8'), cv2.MORPH_CLOSE, np.ones((3, 3), 'uint8'))[8:-9, 8:-9]
+        return cv2.resize(on, (n, n), interpolation=cv2.INTER_NEAREST) > 0
+
     def low(self, least=2.2):
         """Where no street goes on below: the dams whole, and of the spans the pieces less than `least` m over the ground. As decks: pts, hw."""
         out = []
@@ -210,6 +319,15 @@ class Under:
             if best is None or h < best[0]:
                 best = h, d
         return best and (float(best[0]), float(self.G.at((x, z))[0]), best[1], float(shapely.boundary(best[1].g).distance(p)))
+
+    def solid(self, x, z):
+        """How high the ground or the dam on it stands."""
+        p, y = shapely.Point(x, z), float(self.G.at((x, z))[0])
+        for i in self.tree.query(p, predicate='within'):
+            d = self.decks[i]
+            if d.wall:
+                y = max(y, float(d.H[np.argmin(np.hypot(*(d.P - (x, z)).T))]))
+        return y
 
     def look(self, x0, z0, n, r, out=0.0):
         """The raster (see the top); `out` metres more to every side."""

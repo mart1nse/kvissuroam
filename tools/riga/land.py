@@ -183,7 +183,9 @@ class Land:
         q.crown = crown
         i = self.stree.query(b, predicate='intersects')
         late = dict(path=0, stairs=1, cycle=2, walk=3, square=4, lot=5, drive=6, isle=7)
-        q.street = [self.street[k] for k in sorted(i, key=lambda k: late.get(self.street[k]['role'], 3))]
+        lain = {k: self.under.lies(self.street[k]) for k in i.tolist()}          # (no pavement hangs on a dam's bank: grass there)
+        lean = [shapely.difference(ok(self.sg[k]), ok(g)) if g is not None else self.sg[k] for k, g in lain.items() if g is not self.sg[k]]
+        q.street = [{**self.street[k], 'g': g} for k, g in sorted(lain.items(), key=lambda v: late.get(self.street[v[0]]['role'], 3)) if g is not None]
         hs = self.htree.query(b, predicate='intersects')
         house = ras([p for k in hs for p in polys(self.hg[k])]) > 0
         house &= ~hollow.at(q.x0, q.z0, m)                         # (where a house's outline is wider than the house: a yard, a forecourt)
@@ -194,6 +196,7 @@ class Land:
             g = shapely.difference(ok(shapely.intersection(ok(s['g']), b.buffer(5))), own) if s['role'] == 'drive' and not own.is_empty and shapely.intersects(s["g"], own) else s['g']
             fill(road, polys(g), q.x0, q.z0, MAT.get(s['mat'], PAVED) + 1)
         fill(road, [p for g in self.under.tails() if shapely.intersects(g, b) for p in polys(g)], q.x0, q.z0, 0)      # (what goes up onto a bridge is not on the ground under its end)
+        fill(road, [p for g in self.under.on if shapely.intersects(g, b) for p in polys(g)], q.x0, q.z0, PAVED + 1)
         a = [self.areas[k] for k in np.sort(self.tree.query(b, predicate='intersects'))]
         q.areas = a
         word = np.zeros((n, n), 'uint8')                           # (the number of the last area's kind over a cell, in ORDER)
@@ -276,6 +279,10 @@ class Land:
             k = np.where(u.und & (k == GRASS) & (u.deep - 1.0 + rag > 1.6 + 0.4 * np.clip(u.clear, 0, 14)), EARTH, k).astype('uint8')
             k = np.where(u.und & (u.clear < under.LOW), PAVED, k).astype('uint8')     # (it lies on the ground there: what a wheel at its very end feels is tarmac)
         q.free = k                                                 # (with no street, house or water laid over it)
+        if lean:
+            k = np.where(ras([p for g in lean for p in polys(g)]) > 0, GRASS, k)
+        if u is not None and (steep := self.under.bank(q.x0, q.z0, n, R)) is not None:
+            k = np.where(steep & ~u.und & ~u.dam, GRASS, k)
         q.kind = np.where(wet, WATER, np.where(road > 0, road - 1, k)).astype('uint8')
         q.road, q.house, q.wet, q.nd, q.lum, q.warm = road, house, wet, nd, lum, warm
         q.m, q.n, q.box, q.is_ = m, n, b, is_

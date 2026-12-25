@@ -195,7 +195,8 @@ def name(d):
 
 def drives():
     """Ten of the biggest and ten small ones, a line each way of it for marks-test.mjs."""
-    L = [(shapely.LineString(d['P']).length, k) for k, d in enumerate(D) if d['hw'] > 2.2 and not d.get('tube')]
+    inside = shapely.Polygon(json.load(open(C.OUT + '/meta.json'))['boundary']).buffer(-80)      # (past the city's outline the game puts a car back)
+    L = [(shapely.LineString(d['P']).length, k) for k, d in enumerate(D) if d['hw'] > 2.2 and not d.get('tube') and inside.contains(shapely.LineString(d['P']))]
     L.sort(reverse=True)
     S = [q for q in pickle.load(open(C.work('links.pkl'), 'rb')) if not q.get('foot') and len(q['pts']) > 1]
     ways = shapely.STRtree([shapely.LineString(q['pts']) for q in S])

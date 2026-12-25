@@ -51,13 +51,18 @@ class T:
 def city():
     """Every piece of the streets: shape, what it is, what it is laid of, whether it is an island; the houses; the places a kerb is let down at."""
     G, ty, kate, isle = [], [], [], []
-    B = shapely.STRtree(under.Under().bare())                       # (where a carriageway is the bridge's own top in the photo: no kerb of it on the ground)
+    U = under.Under()
+    B = shapely.STRtree(U.bare())                       # (where a carriageway is the bridge's own top in the photo: no kerb of it on the ground)
 
     def add(g, t, k, i=False):                                       # (cut on the tiles' own borders: a street's outline across a whole block takes long to ask)
         for p in street.cells(g, 80.0 if t == DRIVE else 160.0) if g.length > 400 else [g]:
             G.append(p); ty.append(t); kate.append(k); isle.append(i)
     for s in pickle.load(open(C.work('street-part.pkl' if PART else 'street.pkl'), 'rb')):
         r, m = s['role'], s['mat']
+        g = U.lies(s)
+        if g is None:
+            continue
+        s = {**s, 'g': g}                                           # (without what would hang on a bridge's bank)
         if r in ('drive', 'lot'):
             k = B.query(s['g'], predicate='intersects') if r == 'drive' else []
             add(shapely.difference(s['g'], shapely.union_all(B.geometries[k])) if len(k) else s['g'], DRIVE, 'Mk' if m == 'setts' else 'A')

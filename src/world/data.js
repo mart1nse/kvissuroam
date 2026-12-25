@@ -1707,11 +1707,11 @@ export async function loadWorldData(onProgress = () => {}) {
   // (a street tunnel of Riga's, tools/riga/tubes.py: its walls inside, `tube` m to each side of its middle, for who is in it, and the parapets over its two mouths for who is on top)
   for (const d of RIGA ? decks : []) {
     if (!d.tube) continue;
-    const P = d.pts, e = P.length - 1;
+    const P = d.pts, e = P.length - 1, mid = 2 + ((P[0].length - 2) >> 1);
     for (let i = 0; i < e; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-      for (const sg of [1, -1]) wallLedges.push({ x: (a[0] + b[0]) / 2 - (dz / l) * (d.tube + 0.3) * sg, z: (a[1] + b[1]) / 2 + (dx / l) * (d.tube + 0.3) * sg, yaw: Math.atan2(-dz, dx) + (sg > 0 ? 0 : Math.PI), hx: l / 2 + 0.15, hz: 0.3, top: Math.min(a[2], b[2]) - 0.8 });
-      for (const [p, sg] of [...(i === 0 ? [[a, 1]] : []), ...(i === e - 1 ? [[b, -1]] : [])]) wallLedges.push({ x: p[0], z: p[1], yaw: Math.atan2(-dx * sg, -dz * sg), hx: d.hw, hz: 0.15, low: p[2] - 0.6, top: p[2] + 0.85 });
+      for (const sg of [1, -1]) wallLedges.push({ x: (a[0] + b[0]) / 2 - (dz / l) * (d.tube + 0.3) * sg, z: (a[1] + b[1]) / 2 + (dx / l) * (d.tube + 0.3) * sg, yaw: Math.atan2(-dz, dx) + (sg > 0 ? 0 : Math.PI), hx: l / 2 + 0.15, hz: 0.3, top: Math.min(a[mid], b[mid]) - 0.8 });
+      for (const [p, sg] of [...(i === 0 ? [[a, 1]] : []), ...(i === e - 1 ? [[b, -1]] : [])]) wallLedges.push({ x: p[0], z: p[1], yaw: Math.atan2(-dx * sg, -dz * sg), hx: Math.min(d.hw, d.tube + 3.2), hz: 0.15, low: p[mid] - 0.6, top: p[mid] + 0.85 });
     }
   }
   if (wallBoxes.length) world.addSolids(wallBoxes);

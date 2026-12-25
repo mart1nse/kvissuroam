@@ -278,6 +278,110 @@ def parted(d):
     assert b == len(d['P']) - 1
 
 
+# Slits in a street a wheel fell through: the tip of the V between two pieces that part, and a trench beside a slanting end. The middle line of the piece laid over
+# each (x, z and about how high at both ends) and its half width; its own heights are what lies beside it.
+WEBS = [((4760.6, 2567.3, 17.9), (4763.2, 2562.6, 17.8), 1.3),        # Slavu tilts
+        ((4318.5, 3141.1, 14.15), (4321.9, 3143.4, 14.0), 1.3),        # Dienvidu tilts, its ramp from Krasta iela
+        ((4200.5, 3249.6, 12.5), (4199.3, 3253.4, 12.44), 1.0),       # Dienvidu tilts, the other way (its railing had a gap of 2 m here)
+        ((2143.9, 5629.5, 16.55), (2138.7, 5620.9, 16.65), 1.6)]      # Ziepniekkalna iela, before the bridge
+
+
+def is_web(P):
+    """Whether these are the points of such a piece."""
+    return any(np.hypot(*(np.asarray(P[0][:2]) - a[:2])) < 0.5 and np.hypot(*(np.asarray(P[-1][:2]) - b[:2])) < 0.5 for a, b, _ in WEBS)
+
+
+def webs(decks, G):
+    """The pieces over those slits that are not there yet."""
+    use, out = [d for d in decks if len(d['P']) > 1], []
+    for a, b, w in WEBS:
+        if any(np.hypot(*(d['P'][0] - a[:2])) < 0.5 and np.hypot(*(d['P'][-1] - b[:2])) < 0.5 for d in use):
+            continue
+        t = np.linspace(0, 1, max(3, int(np.hypot(b[0] - a[0], b[1] - a[1]) / 1.2) + 1))
+        P = np.array(a[:2]) + t[:, None] * (np.array(b[:2]) - np.array(a[:2]))
+        n, off, H = frame(P)[1], np.arange(-w - 1.2, w + 1.21, 0.2), []
+        for p, m, ref in zip(P, n, a[2] + t * (b[2] - a[2])):
+            q = p + off[:, None] * m
+            h = np.stack([G.at(q)] + [on(d, q) for d in use if np.hypot(*(d['P'] - p).T).min() < 40])
+            h = np.nanmax(np.where((h > ref - 0.15) & (h < ref + 0.5), h, np.nan), axis=0, initial=-99)      # (the edges beside it; the bank in the slit lies lower)
+            ok = h > -90
+            H.append(np.interp(np.linspace(w, -w, 5), off[ok], h[ok]) if ok.any() else np.full(5, ref))
+        H = np.array(H)
+        out.append(dict(P=P, H=H, Y=H[:, 2].copy(), W=np.full(len(P), w), rs=np.zeros(len(P), int), foot=False, cut=[True, True], q={'k': 1, 'n': 'tilts', 'b': 'girder', 'land': 1}))
+    return out
+
+
+def guarded(decks, G, least=1.2):
+    """A railing wherever an edge has none and there is nothing to drive onto beside it: 1.2 m down and more, for 0.7 m out (a railing that stood across a merging
+    lane was taken off a few metres too far: by Slavu tilts a car could drive off a ramp's edge, 10 m down). Back come the bridges that got one."""
+    use = [d for d in decks if len(d['P']) > 1 and not d['q'].get('tube')]
+    T = shapely.STRtree([shapely.LineString(d['P']).buffer(float(np.max(d['W'])) + 3) for d in use])
+    got, long = [], 0.0
+    for k, d in enumerate(use):
+        P, s = d['P'], np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))]
+        n = frame(P)[1]
+        r = np.asarray(d['rs'], int)
+        x = np.linspace(0, s[-1], max(3, int(s[-1] / 0.75) + 1))
+        i = np.clip(np.searchsorted(s, x, side='right') - 1, 0, len(s) - 2)
+        by = [use[j] for j in T.query(shapely.LineString(P).buffer(float(np.max(d['W'])) + 3), predicate='intersects') if j != k]
+        runs = []
+        for bit, sg, col in ((1, 1, 0), (2, -1, -1)):
+            edge = P + n * (sg * d['W'])[:, None]
+            e = np.c_[np.interp(x, s, edge[:, 0]), np.interp(x, s, edge[:, 1])]
+            o = sg * (n[i] + (n[i + 1] - n[i]) * ((x - s[i]) / np.maximum(s[i + 1] - s[i], 1e-9))[:, None])
+            y = np.interp(x, s, d['H'][:, col])
+            free = (r[i] & r[i + 1] & bit) == 0
+            free &= (np.gradient(e, axis=0) * np.gradient(np.c_[np.interp(x, s, P[:, 0]), np.interp(x, s, P[:, 1])], axis=0)).sum(1) > 0      # (not where the inner edge of a tight bend turns back)
+            for far in (0.3, 0.7):                         # (not at the edge itself: of two pieces side by side whose edges are a hand apart neither got one)
+                q = e + o * far
+                h = G.at(q)
+                for b in by:
+                    with np.errstate(invalid='ignore'):
+                        v = on(b, q)
+                        h = np.where((v < y + 1.1) & (v > h), v, h)
+                free &= h < y - 1.2
+            f = np.flatnonzero(np.diff(np.r_[0, free.astype(int), 0]))
+            runs += [(bit, float(x[a]), float(x[b - 1])) for a, b in zip(f[::2], f[1::2]) if x[b - 1] - x[a] >= least]
+        if not runs:
+            continue
+        new = np.array([v for _, a, b in runs for v in (a, b)])
+        new = np.unique(np.round(new[np.abs(new[:, None] - s[None]).min(1) > 0.4], 2))
+        new = new[np.r_[True, np.diff(new) > 0.4]] if len(new) else new
+        put(d, new)
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(d['P'], axis=0).T))]
+        was, rs = np.asarray(d['rs'], int), np.asarray(d['rs'], int).copy()
+        for bit, a, b in runs:
+            rs[(s > a - 0.45) & (s < b + 0.45)] |= bit
+            long += b - a
+        # (a piece between two railings that has none itself: a station more in its middle, or it would get one)
+        d['rs'] = rs
+        mid = []
+        for m in range(len(s) - 1):
+            c = (s[m] + s[m + 1]) / 2
+            if any(rs[m] & rs[m + 1] & bit and not was[m] & was[m + 1] & bit and not any(q == bit and a - 0.45 < c < b + 0.45 for q, a, b in runs) for bit in (1, 2)):
+                mid.append(c)
+        put(d, np.array(mid), {round(c, 3): was[np.searchsorted(s, c) - 1] & was[np.searchsorted(s, c)] for c in mid})
+        got.append(d)
+    print('joints:', len(got), 'bridges with a railing where there was none and a drop beside it,', round(long), 'm')
+    return got
+
+
+def put(d, x, rs=None):
+    """Stations at x metres along. rs: their railings, else those of the piece they lie in."""
+    if not len(x):
+        return
+    P, r = d['P'], np.asarray(d['rs'], int)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+    i = np.clip(np.searchsorted(s, x, side='right') - 1, 0, len(s) - 2)
+    new = [int(rs[round(float(c), 3)]) if rs else int(r[j] & r[j + 1]) for c, j in zip(x, i)]
+    H = np.asarray(d['H'], float)
+    a = np.r_[s, x]
+    o = np.argsort(a, kind='stable')
+    a = a[o]
+    d.update(P=np.c_[np.interp(a, s, P[:, 0]), np.interp(a, s, P[:, 1])], W=np.interp(a, s, d['W']), H=np.stack([np.interp(a, s, H[:, c]) for c in range(H.shape[1])], 1), rs=np.r_[r, new][o])
+    d['Y'] = d['H'][:, d['H'].shape[1] // 2].copy()
+
+
 def ends_short(d, most=0.025):
     """A bridge goes on level a seventh of its last piece past its end (src/world/data.js, onDeck): on a slope that was a step of up to 13 cm down to what goes on, so the last piece there is short."""
     for e in (0, -1):

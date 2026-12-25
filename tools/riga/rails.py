@@ -386,6 +386,52 @@ def rail(d, U):
     d['c'] = out
 
 
+def lids(d):
+    """A track that comes off a bridge or a street tunnel's lid whose trench is a step wider: it ran down into that slit, a metre or three, and up again. A slab of its own takes it
+    over, without walls. And the metre of a track below that lay up on the deck, where another crosses
+    it there, goes down to the rest of it."""
+    U = under.Under(rails=False)
+    T = [(t[0], np.cumsum(np.array(t[1:], float).reshape(-1, 2), axis=0) / 10) for t in d['t']]
+    ends = [(P[k], i) for i, (_, P) in enumerate(T) for k in (0, -1)]
+    at = lambda q, up: [i for e, i in ends if abs(e[0] - q[0]) < 0.3 and abs(e[1] - q[1]) < 0.3 and bool(T[i][0] & 16) == up]
+    n = m = 0
+    for i, (k, P) in enumerate(T):
+        g = LineString(P)
+        if k & 16:
+            if g.length < 3 and any((o := U.over(*q)) and o[0] - o[1] > 4 and at(q, False) for q in (P[0], P[-1])):
+                d['t'][i][0], m = k & 15, m + 1
+            elif k & 15 < R.ASPHALT:                                # (along the lid's slanting edge: one rail on it, the other in the air before the portal)
+                s, h = np.arange(0.25, g.length, 0.5), []
+                for v in s:
+                    p, u = np.array(g.interpolate(v).coords[0]), R.way(g, v)
+                    e = [p + q * np.array([-u[1], u[0]]) for q in (-0.8, 0.8)]
+                    h.append([o[0] if (o := U.over(*q)) else None for q in e])
+                    if None in h[-1] and h[-1] != [None, None] and U.solid(*e[h[-1].index(None)]) > max(a or 0 for a in h[-1]) - 0.4:
+                        h[-1] = [None, None]                        # (firm ground beside the lid there)
+                j = [e for e, (a, b) in enumerate(h) if (a is None) != (b is None)]
+                if len(j) > 2:
+                    y = round(float(np.mean([a or b for a, b in (h[e] for e in j)])) * 100)
+                    d['b'].append([i, round(max(s[j[0]] - 0.25, 0) * 10), round(min(s[j[-1]] + 0.75, g.length) * 10), 12, [], y, y])
+                    n += 1
+            continue
+        if k >= R.ASPHALT:
+            continue
+        for w, q in ((1, P[0]), (-1, P[-1])):
+            v = (P[1] - q if w > 0 else P[-2] - q)
+            o = U.over(*q) or U.over(*(q - 0.5 * v / max(np.hypot(*v), 1e-6)))      # (the deck's side of it)
+            if not o or not at(q, True):
+                continue
+            s = np.arange(0, min(12, g.length), 0.5)
+            y = np.array([U.solid(*g.interpolate(v if w > 0 else g.length - v).coords[0]) for v in s])
+            j = int(np.argmax(y > o[0] - 0.15))
+            if o[0] - y.min() > 0.25 and 0 < j:
+                a, b = (0, s[j]) if w > 0 else (g.length - s[j], g.length)
+                h = [round(o[0] * 100), round(float(y[j]) * 100)][::w]
+                d['b'].append([i, round(a * 10), round(b * 10), 12, [], *h])
+                n += 1
+    print(n, "tracks taken over the slit beside a lid,", m, 'bits of rail down from a deck')
+
+
 def low():
     """What hangs over a street that goes under a bridge: no pole of its wires stands under the slab or comes up through its edge, and the wires go down
     to hang under it. Poles of the bridge's own street stay: they stand in its edge. (Only rails.json: `rails.py low` alone after the bridges have changed.)"""
@@ -400,6 +446,19 @@ def low():
         """The bridge over a point whose height y is of the street below (its foot nearer to the ground than to the slab), with the slab's underside."""
         q = U.over(x, z)
         return None if not q or q[0] - q[1] < 2 or abs(y - q[0]) < abs(y - q[1]) else (q[0] - SLABS, q)
+    # where a wire comes onto a bridge, the point in the bridge's very end has the ground's height under it: it is the bridge's, as the wire's other end is
+    for k, over in (('s', R.WIRE), ('u', R.WIRE), ('c', 0)):
+        put = {}
+        for x, z, y, dx, dz, dy in d[k]:
+            if abs(dy) / 100 > 0.3 + 0.2 * math.hypot(dx, dz) / 10:
+                for px, pz, py, other in ((x, z, y, y + dy), (x + dx, z + dz, y + dy, y)):
+                    q = U.over(px / 10, pz / 10)
+                    if q and q[0] - q[1] > 2 and py / 100 - over < q[0] - 0.6 and abs(other / 100 - over - q[0]) < 0.6:
+                        put[px, pz, py] = round((q[0] + over) * 100)
+        for w in d[k] if put else ():
+            a, b = put.get((w[0], w[1], w[2]), w[2]), put.get((w[0] + w[3], w[1] + w[4], w[2] + w[5]), w[2] + w[5])
+            w[2], w[5] = a, b - a
+        print(k, len(put), "ends of wires at a bridge's end put up to the bridge")
     gone = set()
     for i, p in enumerate(d['p']):
         x, z, y = p[0] / 10, p[1] / 10, p[2] / 100
@@ -427,7 +486,8 @@ def low():
         T = cKDTree(caps[:, :2])
 
         def at(x, z, y):
-            j = T.query_ball_point((x, z), 30)
+            j = [i for i in T.query_ball_point((x, z), 30) if caps[i, 2] > y - R.WIRE + 2.5]        # (only a slab this wire's own street has room under: past a
+            #                                                 bridge's end the upper street's wires went down to the road with those of the street below)
             return min([y, *(caps[j, 2] + SLOPE * np.maximum(np.hypot(caps[j, 0] - x, caps[j, 1] - z) - 1.5, 0))])
         for k in ('s', 'u'):
             out = []
@@ -446,6 +506,7 @@ def low():
             print(k, len(d[k]), '->', len(out), 'lengths of wire')
             d[k] = out
     rail(d, U)
+    lids(d)
     print(len(gone), 'poles under bridges left out,', n, 'wires across the street;', len(caps), 'places where a wire goes lower')
     json.dump(d, open(f + '.new', 'w'), separators=(',', ':'))
     os.replace(f + '.new', f)

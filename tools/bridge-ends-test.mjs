@@ -26,7 +26,7 @@ globalThis.fetch = async (name) => {
   return { ok: true, arrayBuffer: async () => ab, json: async () => JSON.parse(buf.toString('utf8')) };
 };
 const dir = mkdtempSync(join(tmpdir(), 'be-'));
-writeFileSync(join(dir, 'city.mjs'), `export const DATA = '', ATTACHED = '', TOWN_DATA = '', BORN_NEW = ${['hel', 'riga'].includes(arg('city'))};\n`);
+writeFileSync(join(dir, 'city.mjs'), `export const DATA = '', ATTACHED = '', TOWN_DATA = '', BORN_NEW = ${['hel', 'riga'].includes(arg('city'))}, RIGA = ${arg('city') === 'riga'};\n`);
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
 writeWorld(root, dir);
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));

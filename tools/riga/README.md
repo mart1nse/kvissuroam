@@ -80,6 +80,8 @@ Each has a star on the map (`PLACES` in `src/world/riga/world.js`).
 - Limits a place: 45 thousand triangles, 700 KB, 25 cars (`cars_arena` and `cars_kipsala` are full: something goes out for whatever comes in), nothing within the circuit's ground (`track.json` and 8 m round it).
 - Light on the ground is added light and Riga's ground is pale: a pool of over 0.2 (`L.pool`), a mast of over 0.05 (`L.flood`) burns out to white. Engine headers in a skin colour read as a hand, round globes as heads.
 - A car that shows a real badge or shield is left out (the Accord's own, the Delta's grille), and what a bus is called is not written over it.
+- Ways in that are not plain from the map: to `cars_raf` from Vitolu iela by the second lane (the first runs through a passage of the long house, which is closed in the game); to `cars_patilts` by the way along
+  the bank of Salu tilts, past the parked rows and round their end.
 - The bays, the way in and every solid are driven at: `CITY=riga node tools/hel/marks-test.mjs only=cars_<place>` (`drives/cars_*.json`; one of them starts at the map's star). The freeze routes `rigacars`,
   and `rigacentre`, pass most of them.
 

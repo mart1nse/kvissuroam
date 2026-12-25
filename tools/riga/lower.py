@@ -2,6 +2,8 @@
 
     python3 -I tools/riga/lower.py [look]       (20 s; after ground.py, bake.py and vectors.py, then `ends.py write`; look: only says what it would do)
     python3 -I tools/riga/lower.py feet         (40 s: only the ground where streets come off the bridges, feet.py; then `ends.py settle`)
+    python3 -I tools/riga/lower.py open         (3 s: only the ways laid by hand, OPEN)
+    python3 -I tools/riga/lower.py tubes        (5 s: only the streets in tunnels; then `ends.py rails`)
 
 ground.py brings the ground up to each bridge's end, as wide as the bridge, and a street that runs through right behind that end (11. novembra krastmala
 under Akmens tilts, Maza Krasta iela under Salu tilts) was lifted with it, up to four metres, into a hump under the slab. Here every street, yard way and track on the
@@ -35,7 +37,9 @@ BLACK.append([(-31, 1012), (-38, 1012), (-44, 990), (-45, 974), (-42, 955), (-33
 BLACK += [[(1090, 509), (1114, 509), (1126, 505), (1126, 558), (1112, 568), (1090, 576)], [(-801, 902), (-783, 886), (-762, 908), (-779, 928)],
           [(4010, 2786), (4028, 2797), (4055, 2757), (4037, 2745)]]
 # ways under a bridge that the scan sees lower than links.pkl has them: points with their heights, half width
-OPEN = [([(-2083, 2262, 10.6), (-2091, 2266, 10.15), (-2097, 2269, 10.0), (-2107, 2274, 9.95)], 2.2)]
+OPEN = [([(-2083, 2262, 10.6), (-2091, 2266, 10.15), (-2097, 2269, 10.0), (-2107, 2274, 9.95)], 2.2),
+        ([(579, 2841.8, 4.68), (585, 2841.4, 4.65), (588, 2841.1, 4.63), (592, 2840.7, 4.52), (600, 2840.0, 4.15), (612, 2839.0, 3.75), (624, 2838.0, 3.67)], 4.6),       # Mukusalas iela before its new bridge (newer than the scan)
+        ([(-570, 143.8, 6.04), (-564, 141.3, 5.93), (-560, 139.7, 5.86), (-556, 138.2, 5.79), (-552, 136.7, 5.70)], 4.2)]      # the ramp by Vansu tilts (feet.py had led the walkers' way up its bank across it)
 TRACK = {(12, -3), (12, -2), (13, -3), (13, -2), (13, -1)}
 
 
@@ -501,8 +505,15 @@ def main(look, bank):
     h = np.load(f'{U.WORK}/ground.npy', mmap_mode='c' if look else 'r+')
     wet = np.load(f'{U.WORK}/wet.npy', mmap_mode='r')
     G = U.Ground(h)
-    if 'feet' in sys.argv:                                 # (nothing but those: with ends.py settle)
-        return at_feet(h, G, links, wet, look)
+    if 'feet' in sys.argv:                                 # (nothing but those and OPEN's: with ends.py settle)
+        at_feet(h, G, links, wet, look)
+        if look:
+            return
+    if 'tubes' in sys.argv:                                # (nothing but the streets in tunnels: with ends.py rails)
+        import tubes
+        put = tubes.dig(h, links)
+        return lay(h, put) if put and not look else None
+    only = 'open' in sys.argv or 'feet' in sys.argv                              # (nothing but OPEN's own ways)
     if bank:
         put = {(int(r), int(c)): float(y) for ring in BLACK for r, c, y in zip(*scanned(ring)) if y > h[r, c] + 0.12}
         print(len(put), 'nodes of black tarmac up')
@@ -519,7 +530,7 @@ def main(look, bank):
         if put and not look:
             lay(h, put)
         return
-    st, said = lows(json.load(open(f'{C.OUT}/vectors.json'))['decks'], links, G)
+    st, said = (np.zeros((0, 5)), []) if only else lows(json.load(open(f'{C.OUT}/vectors.json'))['decks'], links, G)
     for q in said:
         print('  the ground', q[0], 'm off at', q[1], q[2], f'({q[3]} m along the streets from a bridge\'s end)')
     print(len(said), 'streets under bridges lay more than 0.4 m off their height')
@@ -528,6 +539,8 @@ def main(look, bank):
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(P[:, :2], axis=0).T))]
         a = np.arange(0, s[-1] + 0.1, 1.0)
         p = np.stack([np.interp(a, s, P[:, c]) for c in range(3)], 1)
+        if only and np.abs(G.at(p[:, :2]) - p[:, 2]).max() < 0.06:      # (it lies there already)
+            continue
         st = np.concatenate([st, np.c_[p, np.full(len(a), w), G.at(p[:, :2]) - p[:, 2]]])
     if look or not len(st):
         return at_feet(h, G, links, wet, look)
@@ -550,7 +563,8 @@ def main(look, bank):
     new = np.where(f > 0, old + (y - old) * f, old)
     ok = (np.abs(new - old) > 0.01) & ~np.array([bool(wet[r, c]) for r, c in rc])
     lay(h, {(int(R), int(K)): float(v) for (R, K), v in zip(rc[ok], new[ok])})
-    at_feet(h, G, links, wet, look)
+    if not only:
+        at_feet(h, G, links, wet, look)
 
 
 if __name__ == '__main__':

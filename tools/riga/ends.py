@@ -552,6 +552,11 @@ def eased(decks, foot, G, beyond=None):
     import joints
     cut = [d for d in joints.once(cut) if float(np.max(d['Y'])) > -0.5]        # (a yard way carried on over the harbour's floor, by Eksporta iela)
     joints.smooth(cut, G)                                  # (and runs onto the bridges and off them without a step)
+    cut += joints.webs(cut, G)
+    joints.guarded(cut, G)
+    for d in cut:
+        if d['q'].get('tube'):
+            d['H'] = tubes.across(d['P'], d['Y'], d['W'], G)
     stand = piers(cut, G, roads=roads)
     out = [row(d) for d in cut]
     print('bridges:', more, 'ends carried on along the street where the ground was too low;', short, 'ends brought level (', long, 'of them a little further on; the lips were', round(float(np.median(lips)), 2), 'm, a tenth over', round(float(np.percentile(lips, 90)), 2), '),', len(flights), 'flights of steps,', hang, 'end in the air,', lone, 'loose pieces of footbridge left out;', more_, 'bridges became', len(out), 'side by side, with no more railings across a roadway;', stand, 'piers')
@@ -890,6 +895,50 @@ def write(to=None):
     os.replace(f + '.new', f)
 
 
+def rails():
+    """A railing wherever a car could drive off a bridge's edge, and the pieces of through.BY_HAND that are not there yet: for the bridges as vectors.json has them, the rest of them untouched."""
+    import json
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import common as C
+    import ground as U
+    import joints
+    import shapely
+    import through
+    f = os.path.join(C.OUT, 'vectors.json')
+    v, foot = json.load(open(f)), json.load(open(C.work('foot.json')))
+    assert len(foot) == len(v['decks']), 'ends.py write first'
+    for pts, w, what, off in through.BY_HAND:
+        a, b = np.array(pts[0][:2]), np.array(pts[-1][:2])
+        if any(np.abs(np.array(d['pts'][0][:2]) - a).max() < 2 and np.abs(np.array(d['pts'][-1][:2]) - b).max() < 2 for d in v['decks']):
+            continue
+        stay = [not (off and shapely.contains_xy(shapely.box(*off), *np.array([p[:2] for p in d['pts']], float).T).all()) for d in v['decks']]
+        print('by hand:', a, 'in place of', len(stay) - sum(stay), 'pieces')
+        v['decks'], foot = [d for d, s in zip(v['decks'], stay) if s], [g for g, s in zip(foot, stay) if s]
+        v['decks'].append({'k': 1, 'n': 'tilts', 'b': 'girder', **what, 'hw': w, 'pts': [list(p) if len(p) > 3 else [*p, p[2]] for p in pts], 'rs': [0] * len(pts)})
+        foot.append([False, True, True])
+    import tubes
+    G = U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r'))
+    for k, d in enumerate(v['decks']):                     # (the lids over the streets in tunnels: as wide as tubes.py has them now, their edges at the ground's height)
+        if d.get('tube'):
+            t = next(t for t in tubes.lids() if np.hypot(*(t['P'].mean(0) - np.mean([p[:2] for p in d['pts']], axis=0))) < 8)
+            t['H'] = tubes.across(t['P'], t['Y'], t['W'], G)
+            v['decks'][k] = row(t)
+    stay = [not joints.is_web(d['pts']) for d in v['decks']]      # (the pieces over slits are made anew)
+    v['decks'], foot = [d for d, s in zip(v['decks'], stay) if s], [g for g, s in zip(foot, stay) if s]
+    use = [dict(P=np.array([p[:2] for p in d['pts']], float), H=np.array([p[2:] for p in d['pts']], float), W=np.array(d.get('ws') or [d['hw']] * len(d['pts']), float), rs=np.array(d['rs'], int), q=d) for d in v['decks']]
+    for d in joints.webs(use, G):
+        d['q'] = {**d['q'], 'hw': float(d['W'][0]), 'new': 1}
+        use.append(d)
+        foot.append([False, True, True])
+        print('a slit covered at', d['P'][0])
+    got = {id(d['q']) for d in joints.guarded(use, G)} | {id(d['q']) for d in use if d['q'].pop('new', 0)}
+    v['decks'] = [{**d['q'], 'pts': [[round(float(a), 2), round(float(b), 2), *(round(float(y), 2) for y in h)] for (a, b), h in zip(d['P'], d['H'])], 'rs': [int(r) for r in d['rs']],
+                   **({'ws': [round(float(w), 2) for w in d['W']]} if 'ws' in d['q'] else {})} if id(d['q']) in got else d['q'] for d in use]
+    json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))
+    os.replace(f + '.new', f)
+    json.dump(foot, open(C.work('foot.json'), 'w'))
+
+
 def settle():
     """The bridges as vectors.json has them, their ends laid once more to the ground lower.py feet has laid at their feet: nothing is made longer, shorter or anew, so that the two
     come to rest (each whole `write` finds its own ends again, and a place that was good may break)."""
@@ -910,6 +959,7 @@ def settle():
         H = H[:, i] + (H[:, i + 1] - H[:, i]) * (at - i)
         use.append(dict(P=np.array([p[:2] for p in d['pts']], float), H=H, Y=H[:, H.shape[1] // 2].copy(), W=np.array(d.get('ws') or [d['hw']] * len(d['pts']), float), rs=np.array(d['rs'], int), q=d, fw=d.get('fw'), foot=w[0]))
     joints.smooth(use, U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')), again=True)
+    joints.guarded(use, U.Ground(np.load(f'{U.WORK}/ground.npy', mmap_mode='r')))
     v['decks'] = [d['q'] if d['q'].get('tube') else row(d) for d in use]
     json.dump(v, open(f + '.new', 'w'), ensure_ascii=False, separators=(',', ':'))
     os.replace(f + '.new', f)
@@ -947,4 +997,4 @@ def lamps():
 
 
 if __name__ == '__main__':
-    settle() if 'settle' in sys.argv else lamps() if 'lamps' in sys.argv else write(*sys.argv[2:3]) if 'write' in sys.argv else scanned('further' not in sys.argv)
+    settle() if 'settle' in sys.argv else rails() if 'rails' in sys.argv else lamps() if 'lamps' in sys.argv else write(*sys.argv[2:3]) if 'write' in sys.argv else scanned('further' not in sys.argv)

@@ -14,6 +14,7 @@ import { haze, nearby } from '../../still.js';
 import { askBake, bakedMesh, bakedModels, bakeMat } from '../tln/bake.js';
 import { paintScale } from '../paintscale.js';
 import { cardOnly } from '../cardonly.js';
+import { raplaWord } from './lettering.js';
 import PLAN from './trackplan.json';
 
 const SMALL = 1 / 8;                                    // (tracks.py `small`: what has bolts and stones is written eight times its size)
@@ -194,7 +195,9 @@ function flagPicture() {
     const x = i * 170; g.fillStyle = ground; g.fillRect(x, 172, 166, 84);
     g.fillStyle = band; g.beginPath(); g.moveTo(x, 172); g.lineTo(x + 26, 172); g.lineTo(x + 14, 256); g.lineTo(x, 256); g.fill();
     g.globalAlpha = 0.5; g.beginPath(); g.moveTo(x + 32, 172); g.lineTo(x + 38, 172); g.lineTo(x + 26, 256); g.lineTo(x + 20, 256); g.fill(); g.globalAlpha = 1;
-    g.fillStyle = ink; g.font = '700 38px Rajdhani, "Arial Narrow", sans-serif'; g.fillText(text, x + 96, 216, 118);
+    g.fillStyle = ink; g.font = '700 38px Rajdhani, "Arial Narrow", sans-serif';
+    // (the cloth is drawn out 2.6 times along its height: RAPLA keeps its own shape on it, 1.5 m long and 45 cm high)
+    if (text === 'RAPLA') raplaWord(g, x + 46, 246, 63, 0.388); else g.fillText(text, x + 96, 216, 118);
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;

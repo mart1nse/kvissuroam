@@ -581,6 +581,7 @@ export function createProps(world, opts = {}) {
       const cw = cellAt(a[i + 1] - sector.x0, a[i + 2] - sector.z0, S);
       if (cw !== cell) { cell = cw; parts.push(solid.pos.length / 3); }
       const kind = a[i], x = a[i + 1], z = a[i + 2], yaw = a[i + 3] * Math.PI / 180, extra = a[i + 4];
+      if (kind < 0) continue;                                              // (stood on a road with no place beside it: tools/bake/roadside.py)
       // local +z points along the compass bearing "yaw" (0 = north = -z in the world)
       const cs = -Math.cos(yaw), sn = Math.sin(yaw);
       const up = kind === POLELAMP && extra === 1, y = up ? world.topAt(x, z, 1) : hAt(x, z);      // (Riga's: on a pole that stands in a bridge's edge)
@@ -1081,7 +1082,7 @@ export function createProps(world, opts = {}) {
   function feet(s, line) {
     if (!data) return;
     for (const a of [s.vec && s.vec.props, data.sectors[`${s.sx}_${s.sz}`], s.bm && s.bm.lamps]) {
-      if (a) for (let i = 0; i < a.length; i += data.stride) if (a[i] <= SIGNAL || a[i] === BOLLARD || a[i] === FLEXPOST || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
+      if (a) for (let i = 0; i < a.length; i += data.stride) if ((a[i] >= 0 && a[i] <= SIGNAL) || a[i] === BOLLARD || a[i] === FLEXPOST || a[i] === LANTERN || isSign(a[i])) line(a[i + 1], a[i + 2], a[i + 1], a[i + 2], -0.25);
     }
   }
   feetBy(feet);
@@ -1111,8 +1112,8 @@ export function createProps(world, opts = {}) {
       if ((e.kind === LIGHT || e.kind === PARK) && !e.gone && (e.x - cx) * (e.x - cx) + (e.z - cz) * (e.z - cz) < r * r) fn(e.x, e.y, e.z, Math.atan2(e.sn, e.cs));
     }
   };
-  // every surveyed and hand-placed prop with its id (for tests: node tools/road-props-check.mjs)
-  attach.all = () => (data ? Object.entries(data.sectors).flatMap(([key, a]) => { const r = []; for (let k = 0; k < a.length; k += data.stride) r.push({ id: `${key}:${k / data.stride}`, kind: a[k], x: a[k + 1], z: a[k + 2], cleared: cleared.has(`${key}:${k / data.stride}`) }); return r; }) : []);
+  // every surveyed and hand-placed prop with its id (for tests)
+  attach.all = () => (data ? Object.entries(data.sectors).flatMap(([key, a]) => { const r = []; for (let k = 0; k < a.length; k += data.stride) if (a[k] >= 0) r.push({ id: `${key}:${k / data.stride}`, kind: a[k], x: a[k + 1], z: a[k + 2], cleared: cleared.has(`${key}:${k / data.stride}`) }); return r; }) : []);
   attach.loose = (id) => { for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) return { p: b.obj.position.toArray(), q: b.obj.quaternion.toArray(), asleep: b.asleep, v: b.v.toArray(), w: b.w.toArray(), still: b.still }; return null; };
   attach._raw = (id) => { const r = []; for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) r.push(b); r.wake = (b) => { b.asleep = false; b.age = 0; b.still = 0; moving.add(b); }; return r; };
   attach.bodies = (id) => { const r = []; for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) r.push({ idx: b.idx, p: b.obj.position.toArray(), lying: !!lying(b), asleep: b.asleep, ax: b.seg && new THREE.Vector3(0, 1, 0).applyQuaternion(b.obj.quaternion).toArray() }); return r; };

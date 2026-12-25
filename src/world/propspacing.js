@@ -7,7 +7,7 @@
 // sides of a road or cycle path may stand closer (ACROSS_GAP): real streets light both sides. A wooden
 // pole within SAME_POST of a street light is the same post seen twice: the light stays.
 // Nothing is touched near the lap or in the places built by hand (keep-out zones, see handZones below).
-// Runs after src/world/roadprops.js in the props clear hook (src/main.js). `?thin=off` turns it off.
+// Runs in the props clear hook (src/main.js), on things that tools/bake/roadside.py has put beside the road. `?thin=off` turns it off.
 // Check: node tools/prop-spacing-check.mjs [--list]
 
 const LIGHT = 0, POLE = 1;

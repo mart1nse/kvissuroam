@@ -2792,6 +2792,16 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as
   `raplasm` (route `rplsm`).
 
+## Nothing stands on a road (25 Dec 2026)
+Martin, with a picture of a bench and two signs in the mouth of a street in Tartu: "you can check perhaps other cities too for stuff on road?" Some 15,800 lamps,
+signs, benches, bins and posts and 300 bus shelters of all seven cities went to the side of their road, 3,000 with no place beside it are left out: each survey and tool had held them
+against one idea of where the road is (a middle line at its width, or a carriageway's outline), and what is drawn is wider.
+- After a new survey, a new bake of a city's streets, or a tool that writes its furniture, bus stops or tram wires: `node tools/roadside-dump.mjs <city> /tmp/c.json` (dev server), then
+  `python3 tools/bake/roadside.py city=<city> /tmp/c.json` (`check` writes nothing; under a minute each). It moves things in the data; nothing is moved while the game runs (`roadprops.js` is gone).
+- A thing's number in `props.json` is its name in the game (`clear` lists, a place's own `cleared` ids): never take one out of the middle of a list. One left out has kind -1, a bus stop a length of 0; code that goes
+  over those lists passes them by.
+- It leaves what stands within 20 m of a timed lap and tells how many (41 in Tartu): the records were driven with them.
+
 ## A new track's ground: its real tilt (13 Dec 2026)
 A real track is tilted into its corners, and the map's bake takes that away: it levels every road from side to side
 (`tools/bake/terrain.py` grade_roads), so a track the map data has as a road comes out flat across, with its edges up to

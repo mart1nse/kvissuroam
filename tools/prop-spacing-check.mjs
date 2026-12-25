@@ -1,19 +1,17 @@
 // Street lights and wooden poles standing too close together: what src/world/propspacing.js leaves
-// out, by street. Runs road-props first as the game does. The hand-placed props of the hand-made
+// out, by street. The things stand where tools/bake/roadside.py has put them. The hand-placed props of the hand-made
 // places are not known here (the game adds a 60 m circle round each), so the game removes a few less.
 // Run: node tools/prop-spacing-check.mjs [--list] [--json out.json]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fixRoadProps } from '../src/world/roadprops.js';
 import { thinProps, handZones, LIGHT_GAP, POLE_GAP } from '../src/world/propspacing.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/data/props.json', import.meta.url)));
 const vectors = JSON.parse(readFileSync(new URL('../public/data/vectors.json', import.meta.url)));
 const stops = JSON.parse(readFileSync(new URL('../src/world/busstops.json', import.meta.url))).stops;
 
-const road = fixRoadProps(data, vectors);
 const circles = stops.map(([x, z]) => ({ x, z, r: 20 }));
 const kept = handZones(circles);
-const { removed } = thinProps(data, vectors, kept, road.cleared);
+const { removed } = thinProps(data, vectors, kept);
 const count = (kind) => {
   let n = 0;
   for (const a of Object.values(data.sectors)) for (let k = 0; k < a.length; k += data.stride) if (a[k] === kind) n++;
@@ -54,6 +52,6 @@ if (process.argv.includes('--list')) for (const r of removed) console.log(r.kind
 const j = process.argv.indexOf('--json');
 if (j > 0) writeFileSync(process.argv[j + 1], JSON.stringify(removed));
 // nothing left too close
-const again = thinProps(data, vectors, kept, new Set([...road.cleared, ...removed.map((r) => r.id)]));
+const again = thinProps(data, vectors, kept, new Set(removed.map((r) => r.id)));
 if (again.removed.length) { console.log(`FAIL: ${again.removed.length} still too close after thinning`); process.exit(1); }
 console.log('ok: no light or pole outside the keep-out zones is still too close');

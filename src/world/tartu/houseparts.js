@@ -13,6 +13,7 @@ import { SURFACE } from '../data.js';
 import { frontAt, frontsCount } from '../houseskin.js';
 import { kitFronts } from '../relief.js';
 import { NEW_PREVIEW, RIGA, TARTU } from '../../city.js';
+import { GLOW, LAMP, ROOMS } from '../rooms.js';
 import { PIECE } from '../riga/dress.js';
 import { bareTo } from './bare.js';
 import TRACK from '../../race/track.json';
@@ -73,7 +74,7 @@ function partsOf(world, s, D, rows, row0, H, out) {
     const ax = X + D.w16[a] / SC, az = Z + D.w16[a + 1] / SC, dx = D.w16[a + 2] / SC - D.w16[a] / SC, dz = D.w16[a + 3] / SC - D.w16[a + 1] / SC, l = Math.hypot(dx, dz) || 1;
     let level = true;
     for (let i = 0; i < np; i++) if (Math.abs(D.pts[(p + i) * 2 + 1] - D.w16[a + 4]) > 12) level = false;
-    W.push({ ax, az, L: l, ux: dx / l, uz: dz / l, top: D.w16[a + 4] * 0.01, foot: D.w16[a + 6] * 0.01, nc: D.w8[b], nf: Math.max(1, D.w8[b + 1]), door: D.w8[b + 2], style, level, bare: NEW_PREVIEW && bareTo(ax, az, ax + dx, az + dz) > y0 + D.w16[a + 4] * 0.01 - 2 });       // (bare: a landmark's own front stands in its place, bare.js)
+    W.push({ ax, az, lc: D.pts[(p + np - 1) * 2] || 1, L: l, ux: dx / l, uz: dz / l, top: D.w16[a + 4] * 0.01, foot: D.w16[a + 6] * 0.01, nc: D.w8[b], nf: Math.max(1, D.w8[b + 1]), door: D.w8[b + 2], style, level, bare: NEW_PREVIEW && bareTo(ax, az, ax + dx, az + dz) > y0 + D.w16[a + 4] * 0.01 - 2 });       // (bare: a landmark's own front stands in its place, bare.js)
   }
   // how far a moulding goes on past a wall's end: round the house's own corner, not into a neighbour
   const past = (w, end) => {
@@ -127,6 +128,8 @@ function partsOf(world, s, D, rows, row0, H, out) {
     if (fun || w.bare || w.style & DORMER || (w.style & 3) === FIREWALL || w.top < 1.9 || w.L < 1.2 || RIGA && (w.style & PIECE) === PIECE) continue;
     const nx = -w.uz, nz = w.ux, yaw = Math.atan2(nx, nz), sh = w.top / w.nf, kind = w.style & 3, face = (w.style & FRONT) !== 0, own = RIGA && classic && face;      // (own: what a Riga tenement wears is src/world/riga/tenements.js's)
     const at = (u, y, unit, sx, sy, sz, col, solid) => add(unit, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, 0, sx, sy, sz, col, solid);
+    // (a light in this wall, for the pavement before it: src/world/alive.js)
+    const lit = (u, y, win, wide, lamp, col = 0) => { if (ROOMS) out.push(GLOW, w.ax + w.ux * u, y0 + y, w.az + w.uz * u, yaw, win, sd * 977 + rec, wide, lamp, col, -w.lc); };
     // ---- mouldings along the wall (none where a place has painted the front by hand: the paint has its own, and
     // src/world/relief.js gives them depth)
     if (!frontAt(w.ax + w.ux * w.L / 2, w.az + w.uz * w.L / 2, nx, nz) && ((old && (rec !== KIND.stonetimber || w.nf > 1)) || (classic && face))) {
@@ -144,10 +147,12 @@ function partsOf(world, s, D, rows, row0, H, out) {
     const bal = classic && face && !own && w.nf > 1 && n >= 3 && sh > 3.3 && s7 > 0.66 && w.L > 7 && w.door !== n >> 1 && !(w.style & SHOP) ? n >> 1 : -1;
     if (bal >= 0 && bare(EDGE + (bal + 0.5) * cw)) at(EDGE + (bal + 0.5) * cw, sh + 0.06, 'balcony', Math.min(1, (cw - 0.1) / 2.5), 1, 1, trim);
     let signed = false;
+    if (w.style & SHOP && w.nf > 1 && w.L > 4) lit(w.L / 2, sh, w.nf, w.L, LAMP.wall);
     for (let i = 0; i < n; i++) {
       const x = EDGE + (i + 0.5) * cw, two = further(i, w.door, n, w.style, rec, cw), door = i === w.door || two;
       if (!bare(x)) continue;
       if (door) {
+        if (flats) lit(x, 0, 0, 1.5, LAMP.stairs);
         const gate = two && classic, th = -Math.min(pl, 0.3);
         const dh = gate ? Math.min(3.1, sh - 0.4) : Math.min(2.15, sh - 0.6), head = dh + (gate ? 0 : Math.min(classic ? 0.75 : 0.5, Math.max(0, sh - 0.55 - dh)));
         const dw = Math.min(gate ? Math.min(1.35, cw * 0.62) : flats ? 0.85 : old || classic ? 0.7 : 0.55, cw * 0.5 + 0.2);
@@ -160,19 +165,21 @@ function partsOf(world, s, D, rows, row0, H, out) {
           if (s5 < 0.34 && x > 1.2 && x < w.L - 1.2) at(x, head + 0.12, 'tinroof', 1, 1, 1, trim); else at(x, 0, 'doorcase', dw / 0.7, head / 2.65, 1, trim);
         } else if (classic) {
           if (!own || w.nf < 3) at(x, 0, 'portal', dw / 0.7, head / 2.9, 1, trim);
-          if (s3 > 0.45) { const u = x + (i < n / 2 ? 1 : -1) * (dw + 0.55); if (u > 0.3 && u < w.L - 0.3) at(u, 2.35, 'lantern', 1, 1, 1, -1); }
+          if (s3 > 0.45) { const u = x + (i < n / 2 ? 1 : -1) * (dw + 0.55); if (u > 0.3 && u < w.L - 0.3) { at(u, 2.35, 'lantern', 1, 1, 1, -1); lit(u, 2.5, 0, 0, LAMP.lantern); } }
         } else if (rec !== KIND.modern && rec !== KIND.office && rec !== KIND.modernwood) at(x, head + 0.05, s3 > 0.5 || flats ? 'glassroof' : 'tinroof', flats ? 1.15 : 1, 1, 1, 0xcfc9bd);
         continue;
       }
       const shop = (w.style & SHOP) !== 0;
       if (shop) {
         const y1 = Math.min(sh - 0.62, 2.75), wd = classic || old ? Math.min(cw * 0.5 - 0.3, 1.05) : cw * 0.5 - 0.16;
+        lit(x, 0.4, i, wd * 2, LAMP.shop);
         if (s5 > 0.62 && wd > 0.5) at(x, y1 + 0.16 - 2.95, 'awning', (wd * 2 + 0.24) / 3, 1, 1, CLOTH[sd % CLOTH.length]);
-        else if (!signed && hung < 2 && w.L > 4) { signed = true; hung++; at(s3 > 0.5 ? 0.42 : w.L - 0.42, Math.min(3.35, sh - 0.25), 'sign', 1, 1, 1, BOARD[(sd >> 2) % BOARD.length]); }
+        else if (!ROOMS && !signed && hung < 2 && w.L > 4) { signed = true; hung++; at(s3 > 0.5 ? 0.42 : w.L - 0.42, Math.min(3.35, sh - 0.25), 'sign', 1, 1, 1, BOARD[(sd >> 2) % BOARD.length]); }
       }
       if (kind === SPARSE && hash(i + 31, sd * 3 + n) % 16 < (old ? 4 : 3)) continue;
       const ow = Math.min(LOOK.w[rec], cw - 0.46), hh = Math.min(LOOK.h[rec], sh - LOOK.sill[rec] - 0.42);
       if (ow < 0.4 || hh < 0.5) continue;
+      if (!shop) lit(x, LOOK.sill[rec], i, ow, rec === KIND.office ? LAMP.office : LAMP.home);
       for (let j = shop ? 1 : 0; j < w.nf; j++) {
         const y = j * sh + LOOK.sill[rec];
         if (old) at(x, y, s3 > 0.6 ? 'casingGable' : 'casing', ow / 1.02, hh / 1.62, 1, trim);

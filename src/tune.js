@@ -121,6 +121,8 @@ const ROWS = [
   ['wets', 'WET STREETS: LONG LIGHTS', 0, 3, 0.05],
   ['wleaf', 'WET FALLEN LEAVES', 0, 3, 0.05],
   ['litwin', 'LIT WINDOWS', 0, 1.5, 0.05],
+  ['rooms', 'LIT WINDOWS (FINLAND)', 0, 1, 0.02],
+  ['wear', 'WORN WALLS', 0, 2, 0.05],
   ['bow', 'RAINBOW', 0, 2, 0.05],
   ['damp', 'DAMP PATCHES (TARMAC)', 0, 1.5, 0.05],
   ['puddle', 'GRASS PUDDLES', 0, 1.5, 0.05],

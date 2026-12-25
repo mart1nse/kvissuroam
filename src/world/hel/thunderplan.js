@@ -29,8 +29,20 @@ export const BEHIND = [
   [-1, 1222, 1250, 'fence'], [1, 1232, 1282, 'fence'], [-1, 1288, 1296, 'fence'], [1, 1316, 1322, 'fence'], [1, 1398, 1444, 'fence'], [1, 1446, 1481, 'fence'],
 ];
 // ---- boards, [model, side, station]: w... screwed on the wall, h... hung on the fence behind it
+// (every other Anderson's board of a side has its name in neon green, the rest in black: Martin, 25 Dec 2026, "try a few also with neon green lettering?
+// every other". A model's green twin has a G at its end; those on the wall, on the fence and on legs of their own take turns each among themselves, so at
+// the last corner, where a row on the fence stands over one on the wall, a green one is over a black one)
+const inTurn = (list) => {
+  const n = {};
+  for (const [b, i] of list.map((b, i) => [b, i]).filter(([b]) => /anders$|small$/.test(b[0])).sort((p, q) => p[0][2] - q[0][2])) {
+    const k = b[0][0] + b[1];
+    n[k] = (n[k] || 0) + 1;
+    if (n[k] % 2 === 0) list[i] = [`${b[0]}G`, ...b.slice(1)];
+  }
+  return list;
+};
 const row = (model, side, from, to, step) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => [model, side, from + i * step]);
-export const BOARDS = [
+export const BOARDS = inTurn([
   // (WARSTEINER stood on the real ones: the Anderson's now, Martin, 24 Dec 2026)
   // the last corner: theirs twice over
   ...row('handers', -1, 1487.5, 1497.5, 3.3), ...row('wanders', -1, 1485.4, 1495.96, 2.64),
@@ -49,23 +61,23 @@ export const BOARDS = [
   // Parrukatu and back along the shore
   ['wanders', -1, 1336], ['wd2', 1, 1340], ['wd2', 1, 1342], ['werics', 1, 1386], ['wsmall', -1, 1400], ['wsmall', -1, 1402], ['wsmall', -1, 1404], ['wanders', 1, 1412], ['wanders', 1, 1415], ['handers', 1, 1452], ['wanders', 1, 1460], ['wd2', 1, 1464], ['wd2', 1, 1466], ['wd2', 1, 1468], ['herics', 1, 1476],
   ['wanders', 1, 1510], ['wanders', 1, 1513], ['werics', 1, 1520], ['wd2', 1, 8], ['wd2', 1, 10], ['wd2', 1, 12], ['wanders', 1, 30], ['werics', 1, 52],
-];
+]);
 // ---- cloths hung on the railing of the city's own footbridge over stations 112 to 117 (its south-west side: read by who comes back from the hairpin),
 // [model, x, z, yaw, the height it is put at: the measured deck less 0.3 m, less where the cloth begins on the race's own bridges (5.15 m)]
 export const CLOTHS = [['bd2', 946.2, 8579.93, 2.433, 2.92], ['berics', 940.17, 8574.76, 2.434, 3.1], ['bd2', 934.13, 8569.59, 2.434, 3.36], ['berics', 928.09, 8564.42, 2.433, 3.46]];
 // ---- the race's own footbridges, [name's model, station, the stairs' way on the left and on the right (1 with the wall's own way, -1 against)]
-export const BRIDGES = [['banders', 658, 1, 1], ['berics', 1462, 1, 1], ['banders', 1289, -1, 1], ['bd2', 445, 1, 1]];
+export const BRIDGES = [['banders', 658, 1, 1], ['berics', 1462, 1, 1], ['bandersG', 1289, -1, 1], ['bd2', 445, 1, 1]];
 // ---- stands, [side, station of its middle, bays, m behind the wall]
 export const STANDS = [[-1, 34, 20, 3.6], [1, 1161, 5, 3.0], [1, 1191, 3, 3.0], [-1, 1260, 4, 3.0], [1, 1283, 3, 3.0], [1, 516, 9, 4.0]];
 // ---- standing alone, [model, side, station, m behind the edge, turned (0: its face to the track, along +v away), colour or none]
-export const THINGS = [
+export const THINGS = inTurn([
   ['sanders', -1, 213, 5.6, 0], ['sd2', -1, 152, 2.4, 0], ['sd2', -1, 166, 2.4, 0], ['spartek', -1, 180, 2.2, 0], ['sanders', 1, 1454, 3.4, 0], ['sd2', 1, 1462, 3.2, 0], ['sd2', 1, 1466, 3.2, 0], ['sanders', -1, 726, 4, 0], ['gd2', -1, 966, 3.2, 0],
   ['vision', -1, 83, 4.2, 0.35], ['lampboard', -1, 1501, 1.6, 0], ['startlights', 1, 1.6, 0.9, 0],
   ['tentblue', 1, 20, 7, 0.2], ['tentyellow', 1, 24, 7.2, 0], ['tentblue', 1, 28, 7, 0.1], ['tentwhite', 1, 12, 7.4, 0], ['tentlong', 1, 6, 7.6, 0], ['tentred', 1, 72, 7.2, 0], ['tentwhite', 1, 78, 7.2, 0.3],
   ['tentred', -1, 338, 7, 0], ['tentyellow', -1, 345, 7.4, 0.2], ['bottle', -1, 331, 6.4, 0], ['tentwhite', -1, 352, 7, 0], ['tentlong', -1, 360, 7.4, 0], ['tentblue', -1, 384, 6, 0], ['tentwhite', -1, 390, 6, 0.4], ['cart', -1, 334.5, 6, 0.4], ['cart', 1, 16, 5.6, 0],
   ['lorrya', -1, 349, 16, 1.5708], ['lorryb', -1, 353, 16, 1.5708], ['lorryc', -1, 357, 16, 1.5708], ['lorrya', -1, 431, 14, 1.4], ['lorryb', -1, 451, 5.6, 0.04],
   ['tentwhite', 1, 1238, 8, 0], ['tentwhite', 1, 1242, 8, 0], ['lorryc', 1, 1250, 14.5, 0.1], ['crane', 1, 784, 13, 2.2],
-];
+]);
 // long white tents, [side, from, to, m behind the edge to their middle]
 export const MARQUEES = [[1, 32, 68, 19], [1, 1408, 1428, 9.5]];
 // the lattice gantry over Soernaisten rantatie, its long banner

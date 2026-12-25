@@ -10,6 +10,7 @@
 // Where the windows and doors are is said once, in `cellOf` below and in the program's `cell` (whole numbers only, so the
 // page and the card agree to the last one): the parts made in Blender (houseparts.js) are set on the same places.
 import * as THREE from 'three';
+import { RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { fadeInto } from '../../reflect.js';
 import { cardOnly } from '../cardonly.js';
@@ -152,6 +153,7 @@ function* geometrySteps(sector, hg) {
 const N = HOUSE.pitch.length, list = (a) => `float[${N}](${a.map((v) => (+v).toFixed(3)).join(', ')})`;
 const light = (h) => [h >> 16, h >> 8 & 255, h & 255].map((v) => ((v / 255) ** 2 * (0.68 + 0.32 * v / 255)).toFixed(3)).join(', ');       // (as the walls' own colour is taken to light)
 // what a wall's pixel is worked out with, Tartu's houses too (src/world/tartu/houses.js)
+// (`uLit`: how many more windows are lit and how strongly, LIT in src/wetalpha.js; Riga alone)
 export const HOUSE_GLSL = `
   int hHash(int a, int b) { int x = a * 73 + b * 151 + 17; x ^= x >> 5; x = (x * 61) & 1023; x ^= x >> 3; return x & 1023; }
   float hR(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -160,7 +162,7 @@ export const HOUSE_GLSL = `
   float hBox(float x, float a, float b, float e) { return clamp((x - a) / e + 0.5, 0.0, 1.0) * clamp((b - x) / e + 0.5, 0.0, 1.0); }
   // a dark line every p metres, w of p wide, gone before it is under a pixel
   float hLine(float x, float p, float w, float e) { float d = e / p, f = abs(fract(x / p) - 0.5); return (1.0 - smoothstep(w, w + d + 0.02, 0.5 - f)) * (1.0 - smoothstep(0.2, 0.55, d)); }
-  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);
+  float kGlass = 0.0, kRough = 0.0; vec3 kGlow = vec3(0.0);${RIGA ? ' uniform float uLit;' : ''}
 
   // an opening hx by hy (halves) round the middle: p from its middle, d the way of the eye per metre inwards
   // style: 0 one pane, 1 two lights, 2 two lights under a transom, 3 a vent at one side, 4 lights of 0.9 m, 5 six small panes
@@ -190,7 +192,13 @@ export const HOUSE_GLSL = `
       cur *= step(abs(rm.x), hf.x) * step(abs(rm.y), hf.y);
       float fold = 0.8 + 0.2 * sin(rm.x * 46.0 + r1 * 9.0) * (1.0 - smoothstep(0.01, 0.05, px));
       vec3 room = mix(vec3(0.028, 0.032, 0.04), vec3(0.3, 0.285, 0.26) * fold, cur * 0.75);
-      vec3 glow = vec3(1.0, 0.66, 0.36) * (0.34 + 0.3 * cur) * step(0.86, r1 * 0.5 + r2 * 0.5 + 0.04);
+      vec3 glow = vec3(1.0, 0.66, 0.36) * (0.34 + 0.3 * cur) * step(0.86, r1 * 0.5 + r2 * 0.5 + 0.04);${RIGA ? `
+      // (more of them at dusk after rain: a lamp somewhere in the room, amber to straw from house to house, its light falling off to the corners and through the curtains' folds)
+      float lit = hR(vec2(r1 * 91.7 + 3.1, r2 * 53.3 + 1.7));
+      if (uLit > 0.0 && lit < 0.5 * uLit) {
+        vec2 lp = rm / hf - vec2(0.9 * r1 - 0.45, 0.35 + 0.3 * r2);
+        glow = mix(vec3(1.0, 0.46, 0.13), vec3(1.0, 0.62, 0.27), fract(lit * 37.0)) * (0.26 + 1.05 * exp(-1.1 * dot(lp, lp))) * mix(1.0, 0.75 * fold, cur) * (0.6 + 0.7 * fract(lit * 91.0));
+      }` : ''}
       if (r2 > 8.0) {
         // a shop: the room behind it, 4 m deep, 2.7 high: its floor, its lit ceiling, shelves along the back
         float t = 4.0, yt = d.y > 0.0 ? (hf.y + 0.15 - q.y) / max(d.y, 1e-3) : (-hf.y - 0.2 - q.y) / min(d.y, -1e-3);
@@ -199,7 +207,7 @@ export const HOUSE_GLSL = `
         float dim = 1.0 - 0.15 * t;
         vec3 rc = yt < 4.0 ? (d.y > 0.0 ? vec3(0.5, 0.47, 0.42) + 1.2 * step(0.8, fract(t * 0.8)) : vec3(0.17, 0.15, 0.13))
           : mix(vec3(0.34, 0.31, 0.27), 0.1 + 0.4 * hR(floor(b * vec2(3.1, 3.4)) + r1) * mix(vec3(1.0, 0.82, 0.6), vec3(0.62, 0.72, 0.86), hR(floor(b * vec2(1.1, 3.4)) + 7.0)), step(b.y, 0.35) * step(0.16, fract(b.y * 3.4)));
-        room = vec3(0.02); glow = rc * dim * vec3(1.0, 0.86, 0.66) * 0.42;
+        room = vec3(0.02); glow = rc * dim * vec3(1.0, 0.86, 0.66) * 0.42${RIGA ? ' * mix(vec3(1.0), vec3(5.4, 3.7, 1.9), uLit)' : ''};
       }
       room *= 0.55 + 0.45 * smoothstep(hf.y, -hf.y, q.y);
       c = mix(room + vec3(0.05, 0.058, 0.066), frame, fr);

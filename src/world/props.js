@@ -568,7 +568,7 @@ export function createProps(world, opts = {}) {
     if (!a) return null;
     const H = sector.H;
     const solid = new Batch(), glow = new Batch(), pool = new Batch(), sign = new Batch(), paint = new Batch();
-    const entries = [], rest = [], hz = [];
+    const entries = [], rest = [], hz = [], heads = opts.heads ? [] : null;
     const mark = () => [solid.pos.length / 3, glow.pos.length / 3, pool.pos.length / 3, sign.pos.length / 3, rayCount(hz)];
     const S = world.meta.sector.size;
     const hAt = (x, z) => world.topAt(Math.min(Math.max(x, sector.x0 + 0.01), sector.x0 + S - 0.01), Math.min(Math.max(z, sector.z0 + 0.01), sector.z0 + S - 0.01));
@@ -614,9 +614,11 @@ export function createProps(world, opts = {}) {
       }
       for (const p of SOLID[kind] || []) solid.add(p, x, y, z, cs, sn);
       if (FACED[kind]) sign.add(PLATE, x, y - FACED[kind][1], z, cs, sn, FACED[kind][0] / FACES, 1 / FACES);
+      let h0 = heads ? heads.length : 0;
       if (POOLS[kind]) {
         for (const g of [GLOW[kind]].flat()) {
           glow.add(g, x, y, z, cs, sn);
+          if (heads) { const [lx, ly, lz] = head(g); heads.push(x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs); }
           if (hazeMat) { const [lx, ly, lz] = head(g); addRay(hz, x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs, ly * 0.1, { k: 0.6 }); }   // (Martin, 16 Dec 2026: "decrease street light glow ... no large rays from them ... the ray length can be like 10% what it is now": a tenth of the way down, the glow round the head 0.6)
         }
         const lay = opts.drape && DRAPED[kind], p0 = pool.pos.length;
@@ -646,6 +648,7 @@ export function createProps(world, opts = {}) {
         });
       }
       entries.push({ id, kind, x, y, z, cs, sn, r0: m0, r1: mark(), gone: false });
+      if (heads && heads.length > h0) entries[entries.length - 1].heads = [h0, heads.length];
     }
     if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
     const group = new THREE.Group();
@@ -672,7 +675,7 @@ export function createProps(world, opts = {}) {
       group.add(m);
     });
     const key = `${sector.sx}_${sector.sz}`;
-    const rec = { key, entries, meshes, group, loose: [] };
+    const rec = { key, entries, meshes, group, loose: [], heads };
     live.set(key, rec);
     forms?.touched();
     // props knocked earlier this session lie where they came to rest
@@ -763,6 +766,7 @@ export function createProps(world, opts = {}) {
   // cut a prop out of its sector's merged meshes
   function hide(rec, e) {
     e.gone = true;
+    if (e.heads) for (let i = e.heads[0]; i < e.heads[1]; i += 3) rec.heads[i + 1] = -999;      // (a lamp knocked over throws no streak)
     forms?.drop(e);
     for (const k of [0, 1, 2, 3, 5]) {
       const m = rec.meshes[k];
@@ -1113,6 +1117,9 @@ export function createProps(world, opts = {}) {
       if ((e.kind === LIGHT || e.kind === PARK) && !e.gone && (e.x - cx) * (e.x - cx) + (e.z - cz) * (e.z - cz) < r * r) fn(e.x, e.y, e.z, Math.atan2(e.sn, e.cs));
     }
   };
+  // where the lit heads of the street lamps hang, a list of x, y, z a map square (`heads`; one knocked over far under the ground: src/world/wetstreaks.js)
+  const lit = [];
+  attach.heads = () => { lit.length = 0; for (const rec of live.values()) if (rec.heads?.length) lit.push(rec.heads); return lit; };
   // every surveyed and hand-placed prop with its id (for tests)
   attach.all = () => (data ? Object.entries(data.sectors).flatMap(([key, a]) => { const r = []; for (let k = 0; k < a.length; k += data.stride) if (a[k] >= 0) r.push({ id: `${key}:${k / data.stride}`, kind: a[k], x: a[k + 1], z: a[k + 2], cleared: cleared.has(`${key}:${k / data.stride}`) }); return r; }) : []);
   attach.loose = (id) => { for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) return { p: b.obj.position.toArray(), q: b.obj.quaternion.toArray(), asleep: b.asleep, v: b.v.toArray(), w: b.w.toArray(), still: b.still }; return null; };

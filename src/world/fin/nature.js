@@ -6,24 +6,27 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { createLitter } from '../../race/litter.js';
 import { WIND, gustAt, windTick } from '../wind.js';
+import { createCreeper } from './creeper.js';
+import { createShore } from './shore.js';
 import { FALLEN, LEAVES, MOSS, createFallen } from './fallen.js';
 
 export const NATURE = typeof location === 'undefined' || !/[?&]nature=0/.test(location.search);
 
 /** sun: the light's way (lights.sunOffset); sound(kind, level): what is heard under the car, or null. */
-export function createNature(scene, world, { phone = false, sun, sound = null }) {
+export function createNature(scene, world, { phone = false, sun, sound = null, send = null, road = null }) {
   if (!NATURE) return { update() {}, frame() { windTick(performance.now() / 1000); }, info: () => null };
   const group = still(new THREE.Group()); group.name = 'nature'; scene.add(group);
   const wind = WIND.value;
   const litter = LEAVES || MOSS ? createLitter({ world, phone, sun, kinds: FALLEN, units: ['data/nature/ground.bin'], room: phone ? 2600 : 6500, most: phone ? 24 : 60, sound }) : null;
   const fallen = litter ? createFallen(litter, world, { phone, wind }) : null;
+  const creeper = createCreeper(group, world, { phone, send, road }), shore = createShore(group, world, { phone, send });
   let ready = false;
   if (litter) jobs.add(function* () { yield* litter.build(group, litter.list()); ready = true; }, 'fallen leaves, shapes');
   let last = 0;
   return {
     group,
     // among the places that build as the car comes near
-    update(car) { if (ready) fallen.update(car); },
+    update(car) { if (ready) fallen.update(car); creeper?.update(car); shore?.update(car); },
     // once a frame: round whom, the player's own car or null, the time since the last, the other cars
     frame(at, own, dt, others) {
       const now = performance.now() / 1000;
@@ -33,7 +36,7 @@ export function createNature(scene, world, { phone = false, sun, sound = null })
       if (dt > 0 && now - last < 1) { litter.breeze(gustAt, wind.x, wind.y); if (LEAVES) fallen.shed(gustAt, now, at.x, at.z); }
       last = now;
     },
-    info: () => ({ ready, ...fallen?.info(), litter: litter?.info() }),
-    litter, fallen,
+    info: () => ({ ready, ...fallen?.info(), litter: litter?.info(), creeper: creeper?.info(), shore: shore?.info() }),
+    litter, fallen, creeper, shore,
   };
 }

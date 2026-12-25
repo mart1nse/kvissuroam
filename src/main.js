@@ -2911,7 +2911,7 @@ async function boot() {
   hmlWalks = HML ? createKerbWalks(scene, world, { shadows: !isTouch }) : null;      // the raised sidewalks' pilot block (src/world/hml/kerbwalk.js)
   hmlKerbs = HML ? createWalks(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the whole city's kerbs and raised walks (src/world/hml/walks.js)
   if (hmlKerbs) await hmlKerbs.load(walksReady);
-  nature = createNature ? createNature(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset }) : null;      // fallen leaves, moss, reeds, birds: Finland's two cities (src/world/fin/nature.js)
+  nature = createNature ? createNature(scene, world, { phone: isTouch || !!xlow, sun: lights.sunOffset, send: sendTex, road: (x, z, d) => bigmap?.nearestRoad(x, z, d) }) : null;      // fallen leaves, moss, reeds, birds: Finland's two cities (src/world/fin/nature.js)
   hmlTown = HML ? createHmlTown(scene, world, { shadows: !isTouch }) : null;      // the town hall and the station's painted fronts (src/world/hml/town.js)   // the Ahvenisto circuit's lines, rails and pit wall (src/world/hml/ahvenisto.js)
   hmlParts = HML ? createHouseParts(scene, world, world.meta.height, { phone: isTouch || !!xlow, shadows: !isTouch, skip: hmlTown.painted, send: sendTex, nearer: buildBuildings.nearer }) : null;      // porches, balconies, gutters on the houses near the car (src/world/hml/houseparts.js)
   rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)

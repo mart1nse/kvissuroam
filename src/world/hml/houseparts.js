@@ -6,6 +6,7 @@
 // walls are drawn by (houses.js `columnsOf`, `cellOf`), worked out when the car comes near, and all parts of a kind are
 // one piece of copies filled again every STEP metres driven, in the work queue. A part fades out by a screen pattern at
 // its own reach, and the walls' painted balconies give way to the real ones over the same metres (PARTS in houses.js).
+import { WALLS, wallsOf } from '../housewalls.js';
 import { createPartCopies } from '../partkit.js';
 import { HOUSE, EDGE, REC, PARTS, columnsOf, cellOf, footOf, storeysOf } from './houses.js';
 
@@ -113,6 +114,17 @@ function partsOf(world, s, hg, D, i0, i1, out) {
       if (w.part === 7 && c.t !== 2 && rec !== REC.office && (i * 7 + seed) % 11 < 3) at(c.x, Math.min(sh - 0.75, 2.75) + 0.1 - 2.95, 'awning', (c.cw - 0.1) / 3, 1, 1, awn);
     }
   }
+
+  // ---- which of its walls something climbs: old brick and stone, the bare gables most (never the shop fronts)
+  if (WALLS.grown && rec !== REC.hall) wallsOf(X + pq[i0 * 3] * 0.05, Z + pq[i0 * 3 + 2] * 0.05, y0, W, (w) => (w.part === 7 ? 0 : (rec === REC.brick ? 0.3 : rec === REC.public || rec === REC.oldblock ? 0.16 : rec === REC.villa ? 0.1 : rec === REC.mbrick || rec === REC.fifties ? 0.08 : 0) * (w.part && w.n ? 0.6 : 1.6)), (w, h) => {
+    if (!w.part || !w.n) return;
+    const [n, every, first] = columnsOf(rec, w.part, w.Lc, seed), sh = w.top / w.nf, hy = Math.min(HOUSE.h[rec], sh - HOUSE.sill[rec] - 0.4);
+    for (let i = 0; i < n; i++) {
+      const c = cellOf(rec, w.part, w.Lc, seed, n, every, first, i), a = c.x - c.w / 2, b = c.x + c.w / 2;
+      if (c.t > 1) h.push(c.x - 1, c.x + 1, -2, c.t === 3 ? w.top : 2.8);
+      if (c.t === 1 || c.t === 2) for (let j = c.t - 1; j < w.nf; j++) h.push(a, b, j * sh + HOUSE.sill[rec], j * sh + HOUSE.sill[rec] + hy);
+    }
+  });
 
   // ---- the eaves: gutters, downpipes, the ladder
   if (roofK < 0.08 || (!small && rec !== REC.oldblock && rec !== REC.fifties)) return;

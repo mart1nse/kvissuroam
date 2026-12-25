@@ -32,6 +32,7 @@
 //   lift, out how high and how far aside a tyre throws it, 1 a crumb of rubber       spin   whole turns on its way
 //   float    how long it hangs in the air (0 a stone, 2 a leaf)                      sway   how far it swings to and fro meanwhile, m
 //   wind     how surely the wind of a passing car takes it (0 never, 1 at some 90 km/h beside it), air: m from the car's side it is felt to
+//   whirl    how much higher the wind behind a car throws it than a crumb of its lift (1; leaves 2.6: they stand up in the wake as high as the boot lid)
 //   back     the share of its way it comes back after (a leaf against a wall: 0.9, so it stirs and settles where it lay)
 //   breaks   [kind, how many] of its crumbs that fly as a wheel goes over it          rattle the sound under the car (0 to 1)
 //   tint     [a, b] two colours its copies' own tint goes between, where the model leaves the colour to it
@@ -79,8 +80,9 @@ void litPut() {
   float s = clamp((uLit.x - r[2].x) / max(r[2].y, 0.001), 0.0, 1.0), left = 1.0 - s, p = 1.0 - left * sqrt(left), air = 4.0 * s * left;
   float u = s < 0.72 ? s / 0.72 : (s - 0.72) / 0.28, hop = r[2].z * (s < 0.72 ? 1.0 : 0.14) * 4.0 * u * (1.0 - u);
   vec3 at = mix(r[0].xyz, r[1].xyz, p);
-  float turn = r[1].w, c = cos(turn), q = sin(turn), swing = aLitK.z * air * sin(s * 17.0 + turn * 3.0);
-  at.xz += r[3].zw * air + vec2(c, -q) * swing;
+  // (what sways goes round in a screw and turns with it, whole turns, so it comes down as it is to lie)
+  float turn = r[1].w + left * sqrt(left) * 6.2831853 * floor(aLitK.z * 8.0), c = cos(turn), q = sin(turn), round = s * 15.0 + r[1].w * 3.0;
+  at.xz += r[3].zw * air + aLitK.z * air * vec2(sin(round), cos(round));
   // (gone once it lands: what is only thrown up for the moment; smaller towards where it is not seen any more)
   float size = max(1e-4, abs(r[0].w) * (r[0].w < 0.0 ? 1.0 - smoothstep(0.75, 1.0, s) : 1.0) * (1.0 - smoothstep(0.7, 1.0, distance(at, cameraPosition) / (aLitK.w * 100.0))));
   float H = aLitK.y * 0.5 * size;
@@ -207,7 +209,7 @@ const hue = (a, b, t) => { const q = (sh) => { const v = (((a >> sh) & 255) * (1
 const slope = (g) => Math.max(0, Math.min(1023, Math.round(g * 1000) + 512));
 
 export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26 }) {
-  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, shade: 1, stay: false, ...kinds[n] })), M = K.length;
+  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, whirl: 1, shade: 1, stay: false, ...kinds[n] })), M = K.length;
   for (const k of K) { if (phone) { k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
   const U = { value: new THREE.Vector4(0, 0, 0, 0.6) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
   // every bit's figures, as the card reads them: where it left, its size (under 0: gone once down) | where it lies, its turn | when it left, for how long,
@@ -345,8 +347,9 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
             if (f > 0 && Math.abs(A[o + 5] - y) < 0.7 && rnd() < k.wind * push * f * 1.3 && !flying(i)) {
               const g = push * (0.35 + 0.65 * f), on = v * (0.05 + 0.16 * rnd()) * f, inn = -Math.sign(side) * (0.2 + 0.9 * rnd()) * g * (off > 0 ? 1 : -0.6);
               hits++; blown++;
-              if (k.stay) shed(i, k.br < 0 ? 0 : Math.ceil(k.bn * f * 0.5 * level), ux * on - uz * inn, (0.5 + 1.7 * rnd() * g) * (0.5 + 0.5 * K[k.br].lift), uz * on + ux * inn);
-              else fly(i, ux * on - uz * inn, (0.35 + 1.5 * rnd() * g) * (0.5 + 0.5 * k.lift), uz * on + ux * inn);
+              const kf = k.stay && k.br >= 0 ? K[k.br] : k, r = rnd(), up = (0.35 + 1.5 * r * g + (kf.whirl - 1) * (0.25 + r * r) * g) * (0.5 + 0.5 * kf.lift);
+              if (k.stay) shed(i, k.br < 0 ? 0 : Math.ceil(k.bn * f * 0.5 * level), ux * on - uz * inn, up, uz * on + ux * inn);
+              else fly(i, ux * on - uz * inn, up, uz * on + ux * inn);
             }
           }
         }

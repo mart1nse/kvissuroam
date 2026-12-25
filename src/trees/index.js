@@ -106,9 +106,9 @@ export function kindOf(type, rec, o) {
 // some side by side and the next has none. The elms of a map are its alders, ashes and willows too: some are ashes. Told anew
 // from the tree's place each time, the record says its kind as before. `?opentrees=0` none.
 const OPEN = { 0: [11, 0.45], 1: [12, 0.50], 2: [13, 0.62], 7: [14, 0.42], 9: [10, 0.50] };
-// And the pines and spruces with more leaves before their stems (kinds.js): a third of them, each told by its own place, so one stands among others and
-// no stand is all of a sort.
-const FULL = { 4: [16, 0.32], 5: [15, 0.32] };
+// And the pines and spruces with more leaves before their stems (kinds.js): a third of the pines and half the spruces (a spruce has boughs all the way, so
+// its stem as a line to the top was the plainer to see), each told by its own place, so one stands among others and no stand is all of a sort.
+const FULL = { 4: [16, 0.5], 5: [15, 0.34] };
 const OPEN_ON = !/[?&]opentrees=0/.test(typeof location === 'undefined' ? '' : location.search);
 function openOf(type, x, z) {
   const full = OPEN_ON && FULL[type]; if (full) return part(x * 5.31 + z * 11.7 + type) < full[1] ? full[0] : type;

@@ -166,9 +166,10 @@ def spruce(name, lite):
                 a = float(np.clip(0.42 * R, 0.42, 1.0)) * rng.uniform(0.85, 1.1); cards.append((np.array([0, y + 0.22, 0]) + o * (0.26 + 0.16 * R * rng.uniform(0.5, 1.2)) - ac * a, ac, np.cross(ac, dn), a, 2 + int(rng.integers(0, 2)), 0.0, y / H))
         y += (0.80 if lite else 0.62) * (1.15 - 0.45 * t); k += 1
     for j in range(3): cards.append((np.array([0, H - 1.50, 0]), np.array([0.03, 1.0, 0.02]), np.array([math.cos(j * 2.1), 0, math.sin(j * 2.1)]), 0.80, 0, 0.0, 1.0, 0.5))      # (its leader: a point, not a tuft)
-    # dry stubs under the green of a spruce grown in a wood (shown only there: a negative mark, src/world/realtrees.js WOOD_GROWN)
+    # dry stubs under the green of a spruce grown in a wood (shown only there: a negative mark, src/world/realtrees.js WOOD_GROWN), none so low that it
+    # would come out through the sacks tied round the stems beside Tallinn's lap (2.1 m, on a tree of 14 m and more)
     for j in range(8 if lite else 18):
-        yy = rng.uniform(1.0, 0.36 * H); az = rng.uniform(0, TAU); o = np.array([math.cos(az), 0, math.sin(az)]); L = rng.uniform(0.4, 1.5)
+        yy = rng.uniform(3.8, 0.42 * H); az = rng.uniform(0, TAU); o = np.array([math.cos(az), 0, math.sin(az)]); L = rng.uniform(0.4, 1.5)
         limbs.append((np.array([o * 0.12 + (0, yy, 0), o * L + (0, yy - rng.uniform(0.05, 0.5), 0)]), np.array([0.024, 0.006]), 3)); marks.append(-yy / H)
     return c, limbs, cards, marks
 

@@ -324,6 +324,17 @@ ortophoto more of an indication of what is there, but add some more realistic la
   litter the tussocks (`FIN_SWARD` in `src/world/terrain.js`, `?sward=0` without): the field's own picture read again at 17
   and 29 m a side, lit on the sun's side, out to 300 m. A phone reads it once, a computer three times; no picture more.
 
+### The tarmac's edges, sharp (26 Dec 2026, Martin, of two pictures: "general ahvenisto. some fuzzyness near the road edges")
+Every edge had a pale mist a metre wide over the tarmac, the lap's, the paddock's and the access roads'. It was the ground program's own blending of grass into
+tarmac (`EDGES` in `src/world/terrain.js`, made for Pirita): tufts in the air photo's colour, which by this lap is old pale tarmac and concrete.
+- `SHARP_EDGE` there (Hämeenlinna alone; `?sharpedge=0`): the tarmac ends in one line that crumbles by a few centimetres, never thinner than a pixel; small drab
+  tufts here and there; dust at the very edge only; and the metre outside, where the photo smears tarmac into grass, is the field's own grass. Two reads of the noise
+  sheet on the edge's own pixels, no picture or program more. A street with kerbs keeps its own look, past 60 m all is as before.
+- The trodden margin beside the white line and the pale worn stretches are kinds 10 and 11 of `src/world/tln/multiply.js`: grains with a torn far side, where a ribbon
+  soft at both sides read as a brown blur.
+- What is soft there and stays: the lap's pink and mint edges of light, and the shade at the foot of rails and walls.
+- Nothing a wheel feels has changed: the edge for grip and track limits is `trackEdge`'s, as before.
+
 ## The lap's plants and its wear (22 Dec 2026)
 
 Martin: "make sure the grass gets also some randomness. if driving from 100m to the next one, then perhaps the shrubbery, the

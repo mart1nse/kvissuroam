@@ -105,6 +105,12 @@ const FIN_STREET = RICH && HML && !(typeof location !== 'undefined' && /[?&]gutt
 const FIN_SWARD = RICH && HML && !(typeof location !== 'undefined' && /[?&]sward=0/.test(location.search));
 export const DRY_CAP = RICH && HML && !(typeof location !== 'undefined' && /[?&]drycap=0/.test(location.search));
 const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
+// The edges of tarmac drawn sharp (Martin, 26 Dec 2026, two pictures of Ahvenisto: "general ahvenisto. some fuzzyness near the road edges"; `?sharpedge=0`
+// without). EDGES lays tufts in the air photo's own colour over a road's last metre: by this lap the photo has pale old tarmac and concrete there, so
+// it was a pale mist along every edge, a metre wide on a soft noise. Here the tarmac ends in one line, a few centimetres wide and crumbled by a few more,
+// tufts are small, few and the grass's own drab green, the dust lies only at the very edge, and the metre outside, where the photo smears tarmac into
+// grass, is the field's grass and thatch. Lines in the ground's program: two reads of the noise sheet, on the edge's own pixels alone.
+const SHARP_EDGE = EDGES && HML && !(typeof location !== 'undefined' && /[?&]sharpedge=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 export const SHEEN_RICH = RICH;
 // The sun's light where it lands, by SUN RAYS (Martin, 17 Dec 2026, with a photo of a forest road in dappled light: "should
@@ -868,6 +874,17 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
           ${BORN_NEW ? 'if (gDeck > 0.5) rdS = rd;' : ''}
           float road = smoothstep(0.4, 0.6, rdS.r);
+          ${SHARP_EDGE ? `// (SHARP_EDGE at the top: seK how much of it, near the camera and not at a street's kerb, seN its crumbs, 0 to 1; the read rises over a metre
+          // across the edge, so a tenth of it is 10 cm of ground; never narrower than the pixel, or the line would crawl)
+          float seN = 0.5, seV = 0.0, seK = (1.0 - smoothstep(30.0, 60.0, dist)) * (1.0 - smoothstep(0.02, 0.12, rdS.g)) * (1.0 - gDeck);
+          if (seK > 0.0 && rdS.r > 0.02 && rdS.r < 0.98) {
+            seN = texture2D(uDetail, vWxz * 0.043 + 0.4).r * 2.0 - 1.0;
+            seN = 0.62 * seN + 0.38 * mix(0.5, texture2D(uDetail, vWxz.yx * 0.17 + 0.13).r * 2.0 - 1.0, farFade(0.03));
+            float sw = clamp(1.6 * gM, 0.03, 0.1);
+            road = mix(road, smoothstep(0.5 - sw, 0.5 + sw, rdS.r + 0.3 * (seN - 0.5)), seK);
+          }
+          float seIn = 1.0 - smoothstep(0.5, 0.96, rdS.r);
+          float seW = clamp(3.0 * gM, 0.05, 0.3);` : ''}
           // (a red under the road's own, 0.3: a course's tarmac that the map leaves to the photo, the Audru rallycross's
           // link road from its gravel back to the circuit, src/world/prn/rallycross.js; no field or wood litter there)
           float ownRoad = smoothstep(0.12, 0.2, rdS.r) * (1.0 - smoothstep(0.36, 0.42, rdS.r));
@@ -921,6 +938,7 @@ ${HML ? `          loose *= mix(1.0, rxS, rxB);
                 eN = texture2D(uDetail, vWxz * 0.013 + 0.17).r * 2.0 - 1.0;
                 eLit = road * (1.0 - smoothstep(0.5, 0.94, rB.r)) * (1.0 - smoothstep(0.06, 0.3, rB.b)) * (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - stone) * eK;
                 eTuft = smoothstep(0.42, 0.78, eLit * (0.5 + 0.85 * eN));
+                ${SHARP_EDGE ? 'eLit *= seIn; eTuft = smoothstep(0.62 - seW, 0.62 + seW, eLit * (0.2 + 0.75 * seN + 0.35 * eN)) * seK;' : ''}
               }
             }
             if (G_FINE && eK > 0.0) {
@@ -964,6 +982,9 @@ ${HML ? '                eGap *= rxR; eOut *= rxR;\n' : ''}                loose
               // the grass over the tarmac's edge where no gravel is, and the litter a little further on
               eLit = onRoad * (1.0 - smoothstep(0.5, 0.94, rB.r)) * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
               eTuft = smoothstep(0.42, 0.78, eLit * (0.5 + 0.85 * eN) + 0.25 * (eM - 0.5));
+              ${SHARP_EDGE ? `eLit = onRoad * seIn * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
+              eTuft = smoothstep(0.62 - seW, 0.62 + seW, eLit * (0.2 + 0.75 * seN + 0.35 * eM)) * seK;
+              seV = smoothstep(0.06, 0.2, rB.r) * (1.0 - smoothstep(0.02, 0.2, rB.b)) * noKb * eK;` : ''}
             }
           #endif
           // tarmac: the shade and warmth come from what this road looks like in the aerial photo,
@@ -1086,7 +1107,7 @@ ${HML ? '                eGap *= rxR; eOut *= rxR;\n' : ''}                loose
             #else
             asphalt *= (0.84 + 0.3 * age) * (1.0 - 0.11 * mend) * (1.0 - ${GRIT ? '0.5' : '0.38'} * crack);
             #endif
-            float dusty = road * (1.0 - smoothstep(0.62, 0.98, rdS.r));
+            float dusty = ${SHARP_EDGE ? '0.5 * road * (1.0 - smoothstep(0.55, 0.9, rdS.r + 0.35 * (seN - 0.5)))' : 'road * (1.0 - smoothstep(0.62, 0.98, rdS.r))'};
             asphalt = mix(asphalt, vec3(0.37, 0.345, 0.33) * (0.75 + 0.4 * grain) * shade, 0.7 * dusty);
           }
           #endif
@@ -1321,7 +1342,7 @@ ${TAPA ? `              // (Tapa's clay: crumbs and small stones near the car, l
             if (eTuft > 0.0) {
               // (the photo's own colour there, drawn towards a quiet green where the photo shows the road's grey)
               float gl = dot(g0, vec3(0.333));
-              vec3 gc = mix(g0, gl * vec3(0.92, 1.1, 0.74), 0.45) * (0.72 + 1.3 * blades);
+              vec3 gc = ${SHARP_EDGE ? 'min(gl, 0.12) * vec3(1.0, 1.05, 0.66) * (0.5 + 1.3 * blades + 0.35 * seN)' : 'mix(g0, gl * vec3(0.92, 1.1, 0.74), 0.45) * (0.72 + 1.3 * blades)'};
               diffuseColor.rgb = mix(diffuseColor.rgb, gc, 0.88 * eTuft);
               eCov = max(eCov, eTuft);
             }
@@ -1375,6 +1396,12 @@ ${RIGA ? '            #ifdef FIN_EARTH\n              wm3 = mix(wm3, vec3(0.0, 0
               mb *= 1.0 - gSand;
             #endif
             float mw = mb * uField * soft * (1.0 - wm.r) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - ownRoad);
+            ${SHARP_EDGE ? `// (the metre outside the tarmac: what the photo smeared to a pale grey there is dry grass, with the field's own blades on it)
+            if (seV > 0.0 && paved < 1.0) {
+              float vl = dot(diffuseColor.rgb, vec3(0.333)), vg = seV * (1.0 - paved) * (1.0 - loose) * (1.0 - gSand) * (1.0 - smoothstep(0.0, 0.05, diffuseColor.g - max(diffuseColor.b, 0.92 * diffuseColor.r)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, min(vl, 0.2) * vec3(1.06, 1.12, 0.66), 0.85 * vg);
+              mw = max(mw, 0.8 * seV * uField * soft * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * (1.0 - gSand));
+            }` : ''}
             mw *= smoothstep(-0.01, 0.04, diffuseColor.g - diffuseColor.b);     // (grass, green or dry: not a grey yard)
             #ifdef FIN_EARTH
               mw *= 1.0 - feE;

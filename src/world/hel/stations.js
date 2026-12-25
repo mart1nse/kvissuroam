@@ -10,6 +10,7 @@ import { bakedCopies, bakedModels, bakeMat } from '../tln/bake.js';
 import { lin, shape, squares, strip } from '../railkit.js';
 
 const CELL = 160, GRID = 16;
+const HIGH = 2.6, BODY = 1;               // m: a platform this far over the ground is a bridge over a street or a path, BODY thick, and what is on it stops nobody who passes under it
 const PAVED = lin(0x9d989c), SLABS = lin(0xcfc9c4), FACE = lin(0xb3aca8), FACE_FOOT = lin(0x857e7d);
 // (half of each car's length and width; the kinds of the file)
 const STOCK = RIGA ? [['vend', 14.1, 1.42], ['vmid', 13, 1.42], ['eend', 9.8, 1.72], ['emid', 9.8, 1.72], ['tram', 15.7, 1.24], ['tatra', 7, 1.25], ['trolley', 9, 1.27], ['bus', 6, 1.27], ['cistern', 6, 1.5], ['hopper', 7.3, 1.58], ['gondola', 7, 1.5]]
@@ -56,7 +57,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
       cells.at((x0 + x1) / 2, (z0 + z1) / 2)[to].push(n);
     }
     for (let q = 0; q < faces.length; q += 2) { const i = faces[q], j = faces[q + 1]; cells.at((X(i) + X(j)) / 2, (Z(i) + Z(j)) / 2).faces.push([X(i), Y(i), Z(i), X(j), Y(j), Z(j)]); }
-    for (const [x, z, w, h, y] of stops) cells.at(x / 10, z / 10).stops.push({ x: x / 10, z: z / 10, yaw: Math.PI - w / 1000, hx: h / 10 + 0.05, hz: 0.2, top: y / 100 });          // (its -z side to the track)
+    for (const [x, z, w, h, y] of stops) cells.at(x / 10, z / 10).stops.push({ x: x / 10, z: z / 10, yaw: Math.PI - w / 1000, hx: h / 10 + 0.05, hz: 0.2, top: y / 100, low: y / 100 - HIGH });          // (its -z side to the track)
     return n;
   }
   function height(x, z) {
@@ -81,8 +82,9 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     }
   }
   function face([x0, y0, z0, x1, y1, z1], S) {
-    // (the track lies to the right of the way from the first to the second)
-    const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2) || 1, nx = -(z1 - z0) / L, nz = (x1 - x0) / L, g0 = world.heightAt(x0 + nx * 0.4, z0 + nz * 0.4) - 0.3, g1 = world.heightAt(x1 + nx * 0.4, z1 + nz * 0.4) - 0.3, k = S.n;
+    // (the track lies to the right of the way from the first to the second; over a street its wall ends where the platform's underside is)
+    const foot = (x, y, z) => { const g = world.heightAt(x, z); return y - g > HIGH ? y - BODY : g - 0.3; };
+    const L = Math.sqrt((x1 - x0) ** 2 + (z1 - z0) ** 2) || 1, nx = -(z1 - z0) / L, nz = (x1 - x0) / L, g0 = foot(x0 + nx * 0.4, y0, z0 + nz * 0.4), g1 = foot(x1 + nx * 0.4, y1, z1 + nz * 0.4), k = S.n;
     if (y0 - g0 < 0.32 && y1 - g1 < 0.32) return;
     // (its lip, a hand high and standing 6 cm out, then the wall in its shade)
     const P = (x, y, z, o, n, c) => S.add(x + nx * o, y, z + nz * o, nx * n, 1 - Math.abs(n), nz * n, ...c);
@@ -91,6 +93,32 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     P(x0, y0 - 0.13, z0, 0, 1, FACE_FOOT); P(x1, y1 - 0.13, z1, 0, 1, FACE_FOOT); P(x1, g1, z1, 0, 1, FACE_FOOT); P(x0, g0, z0, 0, 1, FACE_FOOT);
     for (const o of [0, 4, 8]) S.i.push(k + o, k + o + 1, k + o + 2, k + o, k + o + 2, k + o + 3);
   }
+  // the underside of the triangles that lie high over the ground, and a side for each edge of theirs that is the platform's own (counted by its ends' places)
+  function under(list, S) {
+    const open = new Map(), key = (q) => `${T[q]},${T[q + 2]}`;
+    for (const n of list) {
+      const q = 9 * n;
+      for (let e = 0; e < 3; e++) { const a = q + 3 * e, b = q + 3 * ((e + 1) % 3), ab = key(a), cd = key(b), k = ab < cd ? ab + cd : cd + ab; open.set(k, (open.get(k) || 0) + 1); }
+    }
+    for (const n of list) {
+      const q = 9 * n, x = (T[q] + T[q + 3] + T[q + 6]) / 3, y = (T[q + 1] + T[q + 4] + T[q + 7]) / 3, z = (T[q + 2] + T[q + 5] + T[q + 8]) / 3;
+      let k = S.n, high = false;
+      for (let e = 0; e < 4 && !high; e++) high = e === 3 ? y - world.heightAt(x, z) > HIGH : T[q + 3 * e + 1] - world.heightAt(T[q + 3 * e], T[q + 3 * e + 2]) > HIGH;
+      if (!high) continue;
+      for (let e = 0; e < 3; e++) S.add(T[q + 3 * e], T[q + 3 * e + 1] - BODY, T[q + 3 * e + 2], 0, -1, 0, ...FACE_FOOT);
+      S.i.push(k, k + 2, k + 1);
+      for (let e = 0; e < 3; e++) {
+        const a = q + 3 * e, b = q + 3 * ((e + 1) % 3), ab = key(a), cd = key(b);
+        if (open.get(ab < cd ? ab + cd : cd + ab) !== 1) continue;
+        const dx = T[b] - T[a], dz = T[b + 2] - T[a + 2], L = Math.sqrt(dx * dx + dz * dz) || 1, w = (x - T[a]) * -dz + (z - T[a + 2]) * dx > 0 ? -1 : 1, nx = -dz / L * w, nz = dx / L * w;
+        k = S.n;
+        for (const [p, down] of [[a, 0], [b, 0], [b, BODY], [a, BODY]]) S.add(T[p] - nx * 0.01, T[p + 1] - down, T[p + 2] - nz * 0.01, nx, 0, nz, ...FACE_FOOT);
+        if (w < 0) S.i.push(k, k + 1, k + 2, k, k + 2, k + 3); else S.i.push(k, k + 2, k + 1, k, k + 3, k + 2);
+      }
+    }
+  }
+  // is what stands there, `along` m to both sides along its yaw, over such a street
+  const above = ([x, y, z, yaw], along) => { for (const o of [0, -along, along, -along / 2, along / 2]) if (y - world.heightAt(x + Math.cos(yaw) * o, z - Math.sin(yaw) * o) > HIGH) return true; return false; };
 
   function* build(c) {
     const group = still(new THREE.Group()), { x0, z0 } = c;
@@ -99,6 +127,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
     flat(c.paved, paved, PAVED, TILES.tarmac.m); if (jobs.late()) yield;
     flat(c.slabs, slabs, SLABS, TILES.slabs.m); if (jobs.late()) yield;
     for (const f of c.faces) { face(f, faces); if (jobs.late()) yield; }
+    under(c.paved.concat(c.slabs), faces); if (jobs.late()) yield;
     yield;
     for (const [S, mat, within] of [[paved, top, NEAR + 60], [slabs, edge, NEAR + 60], [faces, bakeMat('concrete'), phone ? 110 : 200]]) {
       if (!S.i.length) continue;
@@ -121,7 +150,7 @@ export function createStations(scene, world, { phone = false, shadows = true } =
       c.solid = true;
       if (c.stops.length) world.addLedges(c.stops);
       const list = [];
-      for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const [x, y, z, yaw] of l) if (!RIGA || !lies(x, y, z, yaw, kinds[k])) list.push({ x, z, yaw, hx: kinds[k][1], hz: kinds[k][2] }); });
+      for (const [all, kinds] of [[c.stock, STOCK], [c.things, THINGS]]) all.forEach((l, k) => { for (const q of l) { if (RIGA && lies(q[0], q[1], q[2], q[3], kinds[k])) continue; const b = { x: q[0], z: q[2], yaw: q[3], hx: kinds[k][1], hz: kinds[k][2] }; if (above(q, b.hx)) b.low = q[1] - BODY; list.push(b); } });
       for (const [x, , z, yaw] of c.ends) list.push({ x: x + Math.cos(yaw) * 0.5, z: z - Math.sin(yaw) * 0.5, yaw, hx: 1.1, hz: 1.25 });
       yield;
       if (list.length) world.addSolids(list);

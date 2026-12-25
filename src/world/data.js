@@ -4,7 +4,7 @@
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
 import { topAt } from '../cars/tops.js';
-import { ATTACHED, DATA, RIGA, TARTU, TOWN_DATA, TOWN_GREEN } from '../city.js';
+import { ATTACHED, BORN_NEW, DATA, RIGA, TARTU, TOWN_DATA, TOWN_GREEN } from '../city.js';
 import { townVectors, withTown } from './attached.js';
 import { askPave } from './tln/pavefile.js';
 import { askCover, mendSurfaces } from './tln/coverfile.js';
@@ -866,8 +866,24 @@ export async function loadWorldData(onProgress = () => {}) {
     // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
     // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out); nr: the same, but its piers kept
     // (the Pirita bridge, src/world/tln/piritasild.js)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, mk: RIGA ? mitres(d.pts) : null, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, fw: d.fw || null, b: d.b || '', name: d.n || '', tube: d.tube || 0, ri: 0.25, os: 0, nr: 0, mk: RIGA ? mitres(d.pts) : null, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m, wedges: [], corners: null };
   });
+  const WEDGED = BORN_NEW && !RIGA;          // (Riga's bridges have a way of their own past a piece's end: onNext, mitres)
+  if (WEDGED) for (const d of decks) wedgesOf(d);
+  function wedgesOf(d) {
+    const P = d.pts, n = P.length, E = new Float64Array(n * 4), wide = (i) => (d.ws ? d.ws[i] : d.hw), long = (i) => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+    for (let i = 0; i < n; i++) {                          // (its corners as decks.js draws them)
+      const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, n - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * wide(i), nz = (b[0] - a[0]) / l * wide(i);
+      E[i * 4] = P[i][0] + nx; E[i * 4 + 1] = P[i][1] + nz; E[i * 4 + 2] = P[i][0] - nx; E[i * 4 + 3] = P[i][1] - nz;
+    }
+    const at = new Set();
+    for (let i = 1; i < n - 1; i++) {
+      const p = long(i - 1), q = long(i), c = ((P[i][0] - P[i - 1][0]) * (P[i + 1][0] - P[i][0]) + (P[i][1] - P[i - 1][1]) * (P[i + 1][1] - P[i][1])) / (p * q || 1);
+      const reach = wide(i) * Math.sqrt(Math.max(0, 1 - c) / Math.max(0.05, 1 + c));                 // (hw times the tangent of half the bend)
+      if (reach > 0.18 * p || reach > 0.18 * q) { at.add(i - 1); at.add(i); }
+    }
+    d.wedges = [...at]; d.corners = at.size ? E : null;
+  }
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
   // Whether the point lies on piece i of a deck too, or on what follows it (its half widths W, or hw all along).
@@ -881,6 +897,7 @@ export async function loadWorldData(onProgress = () => {}) {
   // sloping deck is level for a fifth of each piece and then a step of up to 30 cm; and a ramp that goes round over itself has two heights at a
   // point: the one under yMax. tools/riga/bridgecheck.py. The other cities' records were driven as it is without.)
   function onDeck(d, x, z, yMax) {
+    if (WEDGED) return onWhole(d, x, z);
     const P = d.pts, W = d.ws;
     for (let i = 0; i < P.length - 1; i++) {
       const a = P[i], b = P[i + 1];
@@ -914,6 +931,59 @@ export async function loadWorldData(onProgress = () => {}) {
       const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u;
       if (RIGA && ya + (yb - ya) * t >= yMax) continue;
       cand.y = ya + (yb - ya) * t; cand.lat = lat; cand.nx = nx; cand.nz = nz; cand.seg = i; cand.hw = hw;
+      return true;
+    }
+    return false;
+  }
+  // The same in the cities made since (the others' bridges are as their laps were driven), as the bridge is drawn: the segment that has the point
+  // squarely, before one that only reaches it past its own end. Each reached a fifth of its length into the next one at its own end's height, so
+  // a 12 m piece on a slope of 4 % ended in a step of 10 cm: 3,700 of over 3 cm on Helsinki's bridges, and a lip before many a bridge's end.
+  function onWhole(d, x, z) {
+    const P = d.pts, W = d.ws, n = P.length - 1;
+    let seg = -1, past = 0, t0 = 0;                                      // (what reaches the point past its end, and how far on the last one had it)
+    for (let i = 0; i < n; i++) {
+      const a = P[i], b = P[i + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+      const t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2;
+      if (seg === i - 1 && past > 0 && t >= 0 && seg !== n - 1) seg = -1;    // (not on the outside of the bend between the two)
+      if (t >= -0.2 && t <= 1.2) {
+        const l = Math.sqrt(l2), lat = ((z - a[1]) * dx - (x - a[0]) * dz) / l, tc = t < 0 ? 0 : t > 1 ? 1 : t;
+        const hw = W ? W[i] + (W[i + 1] - W[i]) * tc : d.hw;
+        if (lat >= -hw && lat <= hw) {
+          if (t === tc) return deckTop(d, i, t, lat, hw, -dz / l, dx / l);
+          if (seg < 0 && (t < 0 ? (i ? t0 > 1 : t >= -0.15) : i < n - 1 || t <= 1.15)) { seg = i; past = t < 0 ? -1 : 1; }
+        }
+      }
+      t0 = t;
+    }
+    if (seg < 0) return d.wedges.length !== 0 && onWedge(d, x, z);
+    const a = P[seg], b = P[seg + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz), t = past < 0 ? 0 : 1;
+    return deckTop(d, seg, t, ((z - a[1]) * dx - (x - a[0]) * dz) / l, W ? W[seg + t] : d.hw, -dz / l, dx / l);
+  }
+  function deckTop(d, i, t, lat, hw, nx, nz) {
+    const a = d.pts[i], b = d.pts[i + 1];
+    const m = a.length - 3, f = Math.min(m - 1e-6, ((hw - lat) / (2 * hw)) * m), j = 2 + Math.floor(f), u = f - Math.floor(f);
+    const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u;
+    cand.y = ya + (yb - ya) * t; cand.lat = lat; cand.nx = nx; cand.nz = nz; cand.seg = i; cand.hw = hw;
+    return true;
+  }
+  // A bridge as wide as Helsinki's streets has metres on the outside of a bend that no segment has squarely, and a wheel fell through the
+  // tarmac drawn there. Where that is, its segments are asked by their drawn corners too.
+  function onWedge(d, x, z) {
+    const P = d.pts, W = d.ws, E = d.corners;
+    for (let k = 0; k < d.wedges.length; k++) {
+      const i = d.wedges[k], e = i * 4, a = P[i], b = P[i + 1];
+      // how far on between its two ends, each a line from corner to corner, then how far across from the left
+      const ax = E[e + 2] - E[e], az = E[e + 3] - E[e + 1], bx = E[e + 6] - E[e + 4], bz = E[e + 7] - E[e + 5];
+      const p = ((x - E[e]) * az - (z - E[e + 1]) * ax) / Math.sqrt(ax * ax + az * az), q = ((x - E[e + 4]) * bz - (z - E[e + 5]) * bx) / Math.sqrt(bx * bx + bz * bz);
+      const s = p - q, t = p / s;
+      if (s === 0 || !(t >= 0 && t <= 1)) continue;
+      const lx = E[e] + (E[e + 4] - E[e]) * t, lz = E[e + 1] + (E[e + 5] - E[e + 1]) * t, rx = E[e + 2] + (E[e + 6] - E[e + 2]) * t - lx, rz = E[e + 3] + (E[e + 7] - E[e + 3]) * t - lz;
+      const f = ((x - lx) * rx + (z - lz) * rz) / (rx * rx + rz * rz);
+      if (!(f >= 0 && f <= 1)) continue;
+      const m = a.length - 3, g = Math.min(m - 1e-6, f * m), j = 2 + Math.floor(g), u = g - Math.floor(g);
+      const ya = a[j] + (a[j + 1] - a[j]) * u, yb = b[j] + (b[j + 1] - b[j]) * u, l = Math.sqrt(rx * rx + rz * rz);
+      cand.y = ya + (yb - ya) * t; cand.hw = W ? W[i] + (W[i + 1] - W[i]) * t : d.hw; cand.lat = cand.hw * (1 - 2 * f); cand.nx = -rx / l; cand.nz = -rz / l; cand.seg = i;
       return true;
     }
     return false;

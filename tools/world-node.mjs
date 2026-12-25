@@ -8,7 +8,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export function writeWorld(root, dir) {
-  if (!existsSync(join(dir, 'city.mjs'))) writeFileSync(join(dir, 'city.mjs'), "export const DATA = 'data/', ATTACHED = '', TOWN_DATA = '', RIGA = false, TARTU = false, TOWN_GREEN = false;\n");
+  if (!existsSync(join(dir, 'city.mjs'))) writeFileSync(join(dir, 'city.mjs'), "export const DATA = 'data/', ATTACHED = '', TOWN_DATA = '';\n");
+  // (what else the loader asks of the city: a test that wrote its own city.mjs before the name came gets it off, or its import fails)
+  const city = readFileSync(join(dir, 'city.mjs'), 'utf8'), more = ['TARTU', 'RIGA', 'TOWN_GREEN', 'BORN_NEW'].filter((n) => !city.includes(n));
+  if (more.length) writeFileSync(join(dir, 'city.mjs'), city + `export const ${more.map((n) => `${n} = false`).join(', ')};\n`);
   // (Tallinn's pavements and the kinds of its ground are left out, and the town past the city's edge: src/world/tln/pavefile.js,
   // coverfile.js, src/world/attached.js)
   writeFileSync(join(dir, 'pavefile.mjs'), 'export const askPave = () => null;\n');

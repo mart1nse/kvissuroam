@@ -23,6 +23,10 @@ line and again before the PR. The sections under it say why and how; this is wha
   frame is drawn it holds only the pieces the camera may be near (looked for again every 6 m), so nothing asks after the rest. Ahvenisto's
   2,079 plants, rails and litter pieces were asked twice a frame, in the town 2 km away too: a computer's work a frame 8.1 to 6.6 ms, a
   phone's in the town 6.5 to 4.0 (22 Dec 2026, Martin: "a thorough performance, hitch, smoothness, memory etc optimization in each city").
+  `nearby(group, true)` leaves out its pieces without a `within` too, where the haze's own rule could not draw them from here whichever way the
+  camera looks: the same picture to the pixel. For single pieces that lie still, no copies. A city's water and far ground go so since 25 Dec
+  2026 (`?nearby=1` without): 700 to 1,000 pieces, a third to half of all that three.js went over in a frame, 40 to 100 asked after now; the
+  scene drawn in 9 % less of the page's time in Tallinn, 7 in Helsinki, 4 in Tartu, 13 on a phone in Tallinn (`node tools/fewer-pieces-test.mjs`).
   The same night, for every city: a shape seen only now and then is made when it is about to be drawn (`userData.fill`, its bounds there from the
   start: the far ground's tiles, 10 MB of a phone's page in Hämeenlinna); an outline asked "inside?" every frame or step goes through
   `ringIndex(ring)` (`src/world/ringindex.js`, a lake's shore 17 to 0.4 microseconds); the map's area outlines are lists of numbers, not a
@@ -2422,6 +2426,13 @@ a similar look as in EE. Somthign between tartu and rapla ... Priority again smo
   tracks' own tools for theirs (Thunder: 2_14, 3_13, 3_14, 4_13; Vantaa: 0_-13, 1_-13, 0_-12, 1_-12).
 - Bridges (24 Dec 2026, Martin: "some helsinki bridges seem to have grass on top"): the registers call many a street a bridge and give a strip for each carriageway. `flat.py`
   and `slabs.py` make real ones of them, whole from edge to edge; the ground's program draws every top as tarmac by itself (`gDeck`), so no top is ever painted.
+- Its bridges and underpasses were gone over once more the same day (Martin: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."): `mend.py` (heights,
+  mounds, missing bridges, railings across a street; `underways.json` the underpasses no register has) and `under.py` (what lies UNDER a bridge, painted there in place of its top) run once, last, on what
+  the steps before them wrote (README, 12). A wrong bridge is a line there, never a change in the game. `node tools/overpass-test.mjs city=hel` (any folder of `public/data`; `box=`) drives over and under all of them.
+- Every street runs smoothly onto each bridge and off again (24 Dec 2026, Martin: "also roads going smoothly onto bridge and back"), in Helsinki, Hämeenlinna, Pärnu, Rapla, Tapa and Rõngu: after any
+  bake of a city's squares or bridges `sh tools/bake/bridges.sh <folder of public/data>` (`tools/hel/README.md`, 13), then
+  `node tools/bridge-ends-test.mjs city=...` (step, kink and tilt at every end, and a bank or a trench across a street beside one). A lap's ground is kept by a line in `KEEP` of `bridge_ends.py`: a new track gets one. In a new city (`BORN_NEW` in `src/city.js`)
+  a wheel stands on the bridge as it is drawn (`onWhole` in `src/world/data.js`: each piece ended in a lip of up to 10 cm); the older cities keep theirs, as their laps were driven.
 - The laser flight is of 2008 and the ground model of 2021: what was built since is wrong in both (the Crown Bridges, `crown.py`): look at new street photographs first.
 - Landmarks are recipes in `tools/hel/blender/` (the kit is `hel.py`), what a car meets of them `src/world/hel/plan.json`; `node tools/hel/marks-test.mjs [only=]` drives at
   every stair, wall and doorway, and a new landmark gets its lines there. A house that a recipe hides is still met by a car: `S.free(...)`.

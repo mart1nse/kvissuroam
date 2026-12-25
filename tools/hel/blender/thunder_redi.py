@@ -4,9 +4,14 @@ white stone office with its windows set to and fro. Two places: `thunderredi`, `
 
     /tmp/bv/bin/python tools/hel/blender/thunder_redi.py
 """
+import json
 import math
+import os
 import random
 
+from shapely.geometry import LineString, Point
+
+import hel
 import thunder_things as things
 from blocks import C, DARK, STEEL, WHITE, Block, Fr, Kit, M, Polygon, Site, box, dim, finish, flag, orient, unary_union
 
@@ -55,9 +60,41 @@ def names(w, s, y, list_, col=0xf4e9e2):
     for t, h, c in list_: w.sign(s, y, t, h, c, depth=0.12, o=0.1); y -= h + 0.85
 
 
+WAY = []                                                             # (the motorway's way through the block, from side to side)
+
+
+def through(S, k, f, B):
+    """Itäväylä goes through the block on its bridge, 12 to 14 m up, under the block's roof (24 Dec 2026: it ended at the block's wall): the block's sides
+    without it, and its way through: pale panels with a line of light, a dark ceiling, a lintel over each mouth, a floor between the two bridges."""
+    D = [d for d in json.load(open(os.path.join(hel.ROOT, 'public', 'data', 'hel', 'vectors.json')))['decks'] if d['n'].startswith('Itäväyl') and any(1780 < p[0] < 2060 and 7990 < p[1] < 8110 for p in d['pts'])]
+    U = unary_union([LineString([p[:2] for p in d['pts']]).buffer(max(d.get('ws') or [d['hw']]) + 0.9, cap_style=2) for d in D]).buffer(2.0, join_style=2).buffer(-2.0, join_style=2); WAY.append(U.simplify(0.3)); way = WAY[0].intersection(Polygon(B.poly.exterior))
+    way = max(getattr(way, 'geoms', [way]), key=lambda g: g.area); rest = B.poly.difference(WAY[0].buffer(0.01)); out = []; low, roof = 10.7, B.top - 0.75
+    for p in getattr(rest, 'geoms', [rest]):
+        if p.area < 40: continue
+        for w in Block(S, k, f, poly=p, y0=B.y0, top=B.top).sides():
+            if B.poly.exterior.distance(Point(*w.mid)) > 0.4 and WAY[0].distance(Point(*w.mid)) < 0.5:
+                w.face('concrete', w.zone(low, B.top), 0xb9b6ae); w.box('metal', 0, w.L, 0, 0.1, low + 1.9, low + 2.5, 0x8d9094, ''); w.box('metal', 0, w.L, 0, 0.12, roof - 1.0, roof - 0.62, 0x4a4f56, '')
+                n = max(1, round(w.L / 8))
+                for i in range(n): a = (i + 0.2) / n * w.L; w.f.face('metal', [w.P(a, 0.14, roof - 0.92), w.P(a + w.L / n * 0.6, 0.14, roof - 0.92), w.P(a + w.L / n * 0.6, 0.14, roof - 0.7), w.P(a, 0.14, roof - 0.7)], 0xffe6b8, w.N, lit=True)
+            else: out.append(w)
+    for y0, y1, col in ((B.y0, low, 0x8f8a82), (roof, B.top, DEEP)):              # (under the bridges and over them: the block's own walls)
+        for w in Block(S, k, f, poly=way, y0=y0, top=y1).sides():
+            if B.poly.exterior.distance(Point(*w.mid)) < 0.4: w.face('concrete' if y0 < roof else 'metal', w.poly, w.tone(col))
+    B.roof(0x5a5854, y=low, poly=way)
+    for c in C.traps(way): k.face('concrete', [(*S.uv(p), roof) for p in c], 0x5b5a5a, (0, 0, -1))
+    c = list(way.minimum_rotated_rectangle.exterior.coords); a, b = max(zip(c, c[1:]), key=lambda q: math.dist(*q)); t = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); L = math.dist(a, b)
+    u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); mid = way.centroid; m = max(1, round(L / 24))
+    for i in range(-1, m + 1):                                       # (free for a car on the bridges; under them the block is as solid as it was)
+        s = (i + 0.5) / m * L; q = way.minimum_rotated_rectangle.centroid; x, z = q.x + u[0] * (s - L / 2), q.y + u[1] * (s - L / 2); n = (-u[1], u[0])
+        cut = WAY[0].intersection(LineString([(x - n[0] * 40, z - n[1] * 40), (x + n[0] * 40, z + n[1] * 40)])); g = max(getattr(cut, 'geoms', [cut]), key=lambda h: h.length)
+        x, z = g.centroid.x, g.centroid.y; S.free(x, z, t, L / m / 2 + 0.5, g.length / 2 + 0.6)
+        if 0 <= i < m: S.solid(x, z, t, L / m / 2 + 0.2, g.length / 2 - 0.2, low)
+    return out
+
+
 def mall():
-    S = Site('thunderredi', (1935.0, 8045.0), 3.0); k, f = Kit(S.y0), Kit(S.y0, seed=5); B = Block(S, k, f, 223, 1860, 8050, r=130, simp=0.8); r = random.Random(9)
-    for w in B.sides():
+    S = Site('thunderredi', (1935.0, 8045.0), 3.0); k, f = Kit(S.y0), Kit(S.y0, seed=5); B = Block(S, k, f, 223, 1860, 8050, r=130, simp=0.8); r = random.Random(9); sides = through(S, k, f, B)
+    for w in sides:
         near = w.seen(75) and w.L > 5; g = w.g; low = g + 5.0
         w.face('ashlar', w.zone(w.y0, low), w.tone(STONE))
         if not near:
@@ -79,7 +116,7 @@ def mall():
     # the towers, those over the street on their bodies of green sheet
     A = Block(S, k, f, 351, 1848, 8072, simp=0.8); P = orient(A.poly.buffer(1.4, join_style=2), -1)
     for z0, z1, y0 in ((8040, 8060.5, 9.6), (8060.5, 8071, 13.4), (8071, 8100, 17.2)):
-        G = Block(S, k, f, poly=P.intersection(box(1800, z0, 1900, z1)), y0=y0, top=24.0)
+        G = Block(S, k, f, poly=P.intersection(box(1800, z0, 1900, z1)).difference(WAY[0]), y0=y0, top=24.0)
         for w in G.sides():
             sheet(w, w.y0, 24.0, GREEN)
             if w.looks(-157) and w.L > 6:
@@ -101,7 +138,7 @@ def mall():
         if w.looks(-166): w.sign(w.L / 2, 23.0, 'REDI', 2.5, 0xff6a3c, depth=0.25, o=0.15); names(w, w.L * 0.5, 20.6, (('SUPERMARKET', 0.7, 0xf6efe6), ('K-MARKET', 0.7, 0xf6efe6), ('DRESSMANN', 0.6, 0xf3a0a0), ('STADIUM', 0.7, 0xf6efe6), ('CUBUS', 0.7, 0xf6efe6))); w.box('metal', w.L * 0.2, w.L * 0.8, 0, 0.14, 10.0, 14.0, 0x6b6470, ''); names(w, w.L * 0.5, 8.2, (('S-MARKET', 0.8, 0x7fb4ff), ('TOKMANNI', 0.9, 0xff5b52)))
         if w.looks(121): w.sign(w.L / 2, 23.0, 'REDI', 2.5, 0xff6a3c, depth=0.25, o=0.15); w.box('metal', 0.6, w.L - 0.6, 0, 0.5, 27.0, 28.6, 0x6fae98, 'b')
     W.roof(0x8d8c8c)
-    for w in B.sides():
+    for w in sides:
         if w.looks(-76) and w.L > 60:                                 # (north, at the street's corner)
             e = (lambda s: s) if w.at(0)[0] < w.at(w.L)[0] else (lambda s: w.L - s); c = e(7.5)
             w.box('metal', c - 6.6, c + 6.6, 0, 0.1, w.g + 5.1, B.top - 0.3, DEEP, ''); names(w, c, B.top - 3.0, (('H&M', 1.7, 0xff4a4a), ('TOKMANNI', 1.1, 0xff5b52), ('WEEKDAY', 0.7, 0x7fe0d0), ('GIGANTTI', 0.8, 0xf6efe6)))

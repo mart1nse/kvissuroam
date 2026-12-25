@@ -76,6 +76,10 @@ export const DRIVES = [
   ['Crown Bridges: up Merihaansilta', 1012.0, 8996.0, 1121.5, 8961.0, { y: 5.25, at: 2.3 }],
   ['Crown Bridges: on over Merihaansilta', 1121.5, 8961.0, 1222.3, 8949.6, { y: 6.4, at: 5.3 }],
   ['Crown Bridges: down Merihaansilta', 1222.3, 8949.6, 1452.0, 8990.0, { over: 1, at: 6.45 }],
+  // bridges and underpasses (mend.py)
+  ['bridges: Itäväylä into the Redi centre, eastwards', 1812.9, 8027.9, 1899.6, 8050.3, { y: 13.6, at: 12.3 }],
+  ['bridges: Itäväylä out of the Redi centre, eastwards', 1917.7, 8054.0, 2016.4, 8078.8, { y: 14.1, at: 14.0 }],
+  ['bridges: Itäväylä through the Redi centre, westwards', 1986.3, 8059.5, 1835.3, 8020.8, { y: 12.5, at: 14.6 }],
   // where car people meet (blender/cars_*.py): the way in each keeps open, and what stands there
   ['cars: along the quay of the Market Square', 545, 10203.7, 500, 10203.7, { over: 1 }],
   ['cars: the band\'s stage on the Market Square stops it', 492, 10201, 477, 10195.8, { stop: 14 }],

@@ -45,7 +45,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
    where neither city's map says what lies there: by the land cover and the air photo, `bare()`). `green.py`: hedges, shrubs, flower beds, fences (none inside a landmark's `clear`; in
    the old centre's parks the knee-high rail they have).
 8. `furniture.py`: lamps, signs, benches, bins, signals, crossings, bus stops; a steel pole on a street with trams is the mast their wires hang from (`MAST`). `shops.py`: shop signs and fuel stations with their brands.
-9. `quays.py` (40 s, or its squares by name): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
+9. `quays.py` (10 to 40 s, or its squares by name; once more after step 13): where the shore is built up in a wall (paved ground a few metres in, over the sea by 0.5 to 5 m), 40 km of it, granite in the old harbours and concrete in
    the new, into `public/data/hel/quays/`: the paving carried on level to the edge, on which the car drives, and the line the wall stands on. `src/world/hel/quays.js` draws them (`&quays=0`).
 10. `cars.py` (a second): the cars in the kerbside bays OpenStreetMap has drawn, 900 nearest the centre. Where car people meet, by hand: `src/world/hel/meets.js`.
 11. `rails.py` (2.5 min), then `platforms.py` (10 s): the railway, the metro and the trams. 283 km of railway track, 180 of tram track (the lanes' rails and wires, and the
@@ -55,7 +55,35 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     (`squares` in `src/world/railkit.js`, which Tapa's railway uses too); the trains, trams, benches and boards are `blender/rolling.py`. A car stands on the
     same triangles that are drawn; a platform's edge stops it from the track's side alone. Both tools run again after a bake of the squares or a change of the bridges.
 
-After ANY new bake of squares (3): 5 to 9 and 11 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
+12. Over and under the bridges (Martin, 24 Dec 2026: "Do in the new cities the usual underpass and overpass audit. Aero photo painted belo bridge etc."), over the finished files, the
+    downloads not needed, the two in this order:
+    - `mend.py` (a minute and a half): each bridge's height where the scan of 2008 took a lamp, a sign or a tree for its road; its ends brought to their streets and the ground to them (never a
+      filling onto a street or a track that goes by below); the humps, ditches and piers' feet the ground model has under it; bridges the registers lack (a carriageway of
+      Länsiväylä was a hole of 94 m; 15 underpasses into which the ground model let the street above them down: `underways.json`, where a wrong one is mended); railings that stood across a street.
+      It leaves the two tracks' squares alone. `--look` only says what it would do. For the clean state to begin from: `git checkout` of `sec/` and `vectors.json`, or steps 3 to 11.
+    - `under.py` (a minute and a half): what lies under each bridge, carried across from both sides into `cover/` (its shapes with 8 in their kind, painted last by `src/world/roadtex.js`):
+      the lower street between its own two edges, its median and verges, gravel where no rain comes. Before it the tarmac of the bridge's top lay on the ground below.
+    - The street under Redi: `blender/thunder_redi.py` cuts Itäväylä's way through the shopping centre's block (`through()`); it stood across the road as a wall.
+    - After `rails.py` also `mend.py pillars` (no railway bridge's pillar in a street's lane), after `platforms.py` `mend.py platforms` (none across a street under the tracks), after `green.py`
+      `mend.py fences` (a fence, hedge or bed that lies across a street's lanes is cut there). `mend.py` does all three itself.
+13. Smoothly onto every bridge and off again (the same day; he: "also roads going smoothly onto bridge and back"), the very last, any city's: `sh tools/bake/bridges.sh hel`
+    (5 minutes for Helsinki; the numpy, scipy and shapely of the other steps are all it wants). It runs, some of them twice:
+    - `bridge_dips.py`: a bridge with one end 0.5 to 6 m down in the cutting or river bank the ground model shows there (69 streets), and the ground before it, brought up to the street's own line. A valley
+      that is real is a line in `REAL` there.
+    - `bridge_gaps.py`: ribbons that do not quite touch get a plate between them (62), and two bridges that meet at one point one height.
+    - `bridge_ends.py`: the ground eased onto each bridge at the bridge's own height, slope and tilt. A lap's ground is kept (`KEEP`).
+    - `under_open.py`: earth the ground model kept under a short bridge dug out.
+    - `street_kinks.py`: a street that runs by a bridge or under it and has a bank of earth, a drop or a trench across it there laid anew as softly as the bridges let it (18 streets). A trench that
+      wants a bridge of its own is a line in `SPAN` (Pärnu's highway over the Jänesselja path); a tunnel's mouth or a real slope one in `LEAVE`.
+    - `track_beds.py`: the foot of a new bank taken off the railway's and the metro's tracks again (it ran out over the rails in the cuttings).
+    `node tools/bridge-ends-test.mjs city=hel [list]` walks each lane over each end (step, kink, tilt; a minute) and every street beside the bridges. `node tools/overpass-test.mjs --drive city=hel box=x0,z0,x1,z1` drives a car over and
+    under every bridge in the box (the whole city in six boxes, some 6 minutes): what it calls a fail is looked at, not believed (it cuts sharp bends, and does not know the way through Redi).
+    Then the rails over the new ground (Helsinki alone): `joints.py` (15 s a round; `look` writes nothing): where one length of a railway, metro or tram line goes on as the next both lie equally high, a length
+    lies over or under a bridge as the straight way on from it does (some lay on top of the bridge they pass under), a tram on a street's bridge follows it to its edge, a line that dived into the hole under a bridge gets a bridge of its own
+    from rim to rim (42), and the wires hang over the track they follow. Then `mend.py pillars`, so none of the new bridges stands in a street.
+    Then `quays.py` once more (9 s): the paving it carries out to a quay's edge is so much over the ground of the square as it was, and where a bridge's end was laid anew it stood up in heaps of 2 m.
+
+After ANY new bake of squares (3): 5 to 9 and 11 to 13 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)
 then want `thunder/ground.py` once more.
 
 `node tools/hel/shots.mjs <dir> name:ex,up,ez,tx,ty,tz` takes pictures from where one likes.

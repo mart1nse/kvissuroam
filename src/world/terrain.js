@@ -24,6 +24,7 @@ import { earthRelief } from './earthrelief.js';
 import { stones, wear, glintGLSL, GLINT_LEAN, STONES_M, STONES_TOP, WEAR_M } from './asphalt.js';
 import { COVER } from './tln/coverfile.js';
 import { askSquare, farSquares, squareTexture, waitedOut } from './groundfar.js';
+import { nearby } from '../still.js';
 import { BAND, FOOT_M, stretch, chamferDown, chamferUp, dilateRows, erodeRows, firstOf4, hasWater, pavingRows, pixelRows, shoreInit, shoreRows, softenRows } from './groundmask.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
@@ -1686,7 +1687,8 @@ function borderHeights(world, s, S, tris) {
 
 export function createTerrain(world, renderer, opts) {
   const { meta } = world;
-  const group = new THREE.Group();
+  const group = nearby(new THREE.Group(), true);      // (the far ground's tiles, most of them behind the haze)
+  group.name = 'ground';
   const co = meta.coarse;
   const S = meta.sector.size;
   const res = meta.height.res, hn = meta.height.n;

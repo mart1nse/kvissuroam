@@ -1532,7 +1532,33 @@ def stairs(D):
                         d[k][n + 1:] = []
 
 
+DIVES = [((1197.3, -3923.6), 34.3), ((1359.6, -4747.7), 39.7), ((1272.5, -4770.4), 42.3), ((598.5, 10855.9), 6.45)]   # footbridges whose own end lay 0.7 to 3 m under the pavement it goes on as
+
+
+def dives():
+    """Those ends raised (6 % at most from there on), and two pits of the terrain model by the airport road filled. Alone, after bridges.sh; a second run changes nothing."""
+    v = json.load(open(f'{OUT}/vectors.json'))
+    for (x, z), y in DIVES:
+        d, q = min(((d, q) for d in v['decks'] for q in (0, -1)), key=lambda e: math.dist(e[0]['pts'][e[1]][:2], (x, z)))
+        for p in d['pts']:
+            low = y - 0.06 * math.dist(p[:2], (x, z)) - min(p[2:])
+            p[2:] = [round(h + max(0, low), 2) for h in p[2:]]
+        print('raised', d['n'], (x, z), 'to', d['pts'][q][2])
+    plane([(1191, -3927), (1199.9, -3927), (1199.9, -3911), (1191, -3911)], lambda x, z: 34.3 + np.clip((z + 3923) / 13, 0, 1) * 0.7, low=True)
+    # (the airport road's south end: the wall under it leans a metre or two into the street behind it, on the model's 2 m)
+    plane([(1205, -3827.9), (1213, -3829.9), (1226.5, -3829.9), (1226.5, -3826), (1205, -3826)], lambda x, z: 33.75 - np.clip((x - 1222) / 6, 0, 1) * 0.6, low=True, side=0.6)
+    # (what is left of a bank across a street: the ramp under that end, and Mestarintie's south end, where a wall of 3 m stood in the model)
+    plane([(1210, -3846), (1230.5, -3846), (1230.5, -3835.9), (1210, -3835.9)], lambda x, z: 27.35 - (x - 1210) * 0.012 - np.clip((-3838 - z) / 8, 0, 1) * (0.35 + np.clip((x - 1214) / 8, 0, 1) * 0.9), side=0.4)
+    plane([(-6955, 4082), (-6943, 4082), (-6943, 4100), (-6955, 4100)], lambda x, z: 15.2 + np.clip((z - 4080) / 20, 0, 1) * 0.9, side=0.6)
+    # (Veturitie's bridge by the depot: the street before its south end hung down at one side)
+    plane([(-780.1, 6210.1), (-790, 6196), (-780, 6189), (-770, 6205.9), (-770, 6210.1)], lambda x, z: 25.88 - np.maximum(0, (x + 778) * -0.57 + (z - 6208) * -0.82) * 0.09, low=True, side=0.8)
+    save()
+    json.dump(v, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+
+
 def main():
+    if 'dives' in sys.argv:                                # (alone, after bridges.sh)
+        return dives()
     if 'fences' in sys.argv:                               # (alone, after green.py)
         return fences(json.load(open(f'{OUT}/vectors.json'))['roads'])
     if 'platforms' in sys.argv:                            # (alone, after platforms.py)

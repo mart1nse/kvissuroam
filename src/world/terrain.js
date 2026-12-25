@@ -2054,7 +2054,7 @@ export function createTerrain(world, renderer, opts) {
         const kt = world.bumpTops ? yield* world.bumpTops(s.x0 + tx * tile, s.z0 + ty * tile, tile) : null;
         if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
         const x0 = s.x0 + tx * tile, z0 = s.z0 + ty * tile, { pos, nor, box, ball } = tileLists(H, x0, z0, tx * per, ty * per, seg);
-        const cut = world.groundCuts ? cutGround(world.groundCuts(res * stride), pos, nor, uvFor(seg).array, indexFor(seg).array, x0, z0, tile) : null;      // (a tunnel's mouth: src/world/groundcut.js)
+        const cut = world.groundCuts ? cutGround(world.groundCuts(res * stride), pos, nor, uvFor(seg).array, x0, z0, tile, seg, lod.cells(seg)) : null;      // (a tunnel's mouth: src/world/groundcut.js)
         if (jobs.late(4)) { yield; if (s.chunks === null || s.H !== H) return; }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(cut ? cut.pos : pos, 3));
@@ -2109,8 +2109,9 @@ export function createTerrain(world, renderer, opts) {
         const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, early: null, askedAt: 0, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, half: tile / 2, gone: false };
         s.chunks.push(ch);
         chunks.add(ch);
-        if (cut) { geo.setIndex(new THREE.BufferAttribute(cut.index, 1)); geo.userData.ownIndex = geo.userData.ownUv = true; ch.own = true; }      // (drawn whole: its triangles are its own)
-        else lod.add(ch, H, tx * per, ty * per);
+        if (cut) geo.userData.ownUv = true;
+        if (cut && lod.cells(seg) === seg) { geo.setIndex(new THREE.BufferAttribute(cut.squares.get(0), 1)); geo.userData.ownIndex = ch.own = true; }      // (drawn whole: its triangles are its own)
+        else lod.add(ch, H, tx * per, ty * per, cut);
         yield;
         if (s.chunks === null || s.H !== H) return;        // unloaded meanwhile
       }

@@ -46,39 +46,55 @@ function laid(x, z, y) {
   return [x, y(x, z), z, -dx / l, 1 / l, -dz / l];
 }
 
-// pos (three figures a corner), nor (four, 16 bits), index: a tile's lists. Null where no outline touches it, else the new ones and the corners' uv.
-export function cutGround(cuts, pos, nor, uv, index, x0, z0, size) {
+// pos (three figures a corner), nor (four, 16 bits), uv: a tile's lists, seg cells to a side; C: the cells of one of its squares (groundlod.js draws those an
+// outline touches by the lists given here, the others by its own). Null where no outline touches it, else its lists with the new corners at their end and
+// `squares`: the triangles of each square touched, by its number.
+export function cutGround(cuts, pos, nor, uv, x0, z0, size, seg, C) {
   const Q = cuts.filter((c) => over(c.q, x0, z0, x0 + size, z0 + size));
   if (!Q.length) return null;
-  const keep = [], P = [], N = [], I = [], n0 = pos.length / 3;
-  const at = (k) => [pos[3 * k], pos[3 * k + 1], pos[3 * k + 2], nor[4 * k], nor[4 * k + 1], nor[4 * k + 2]];
-  for (let t = 0; t < index.length; t += 3) {
-    const a = index[t], b = index[t + 1], c = index[t + 2];
-    const xa = pos[3 * a], xb = pos[3 * b], xc = pos[3 * c], za = pos[3 * a + 2], zb = pos[3 * b + 2], zc = pos[3 * c + 2];
-    const lx = Math.min(xa, xb, xc), hx = Math.max(xa, xb, xc), lz = Math.min(za, zb, zc), hz = Math.max(za, zb, zc);
-    let left = null;
-    const done = [];
-    for (const { q, y } of Q) {
-      if (!over(q, lx, lz, hx, hz)) continue;
-      const next = [], rest = [];
-      for (const p of left || [[at(a), at(b), at(c)]]) next.push(...outside(p, q, rest));
-      for (const p of rest) done.push(p.map((v) => laid(v[0], v[2], y)));
-      left = next;
-    }
-    if (left === null) { keep.push(a, b, c); continue; }
-    for (const p of [...left, ...done]) {
-      const k = n0 + P.length / 3;
-      for (const v of p) { P.push(v[0], v[1], v[2]); N.push(v[3], v[4], v[5], 0); }
-      for (let i = 2; i < p.length; i++) I.push(k, k + i - 1, k + i);
-    }
+  const P = [], N = [], squares = new Map(), n0 = pos.length / 3, nv = seg + 1, n = seg / C, side = size / n;
+  const to = (v, o) => Math.max(0, Math.min(n - 1, Math.floor((v - o) / side)));
+  for (const { q } of Q) {
+    const i1 = to(Math.max(q[0][0], q[1][0], q[2][0], q[3][0]), x0), j1 = to(Math.max(q[0][1], q[1][1], q[2][1], q[3][1]), z0);
+    for (let j = to(Math.min(q[0][1], q[1][1], q[2][1], q[3][1]), z0); j <= j1; j++) for (let i = to(Math.min(q[0][0], q[1][0], q[2][0], q[3][0]), x0); i <= i1; i++) squares.set(j * n + i, null);
   }
-  const n = n0 + P.length / 3, pos2 = new Float32Array(n * 3), nor2 = new Int16Array(n * 4), uv2 = new Float32Array(n * 2), index2 = new (n < 65536 ? Uint16Array : Uint32Array)(keep.length + I.length);
+  for (const k of squares.keys()) {
+    const I = [], i0 = (k % n) * C, j0 = Math.floor(k / n) * C;
+    for (let j = j0; j < j0 + C; j++) for (let i = i0; i < i0 + C; i++) {
+      const p = j * nv + i;
+      cutOne(Q, pos, nor, p, p + nv, p + 1, n0, P, N, I);
+      cutOne(Q, pos, nor, p + 1, p + nv, p + nv + 1, n0, P, N, I);
+    }
+    squares.set(k, Uint32Array.from(I));
+  }
+  const m = P.length / 3, pos2 = new Float32Array((n0 + m) * 3), nor2 = new Int16Array((n0 + m) * 4), uv2 = new Float32Array((n0 + m) * 2);
   pos2.set(pos); pos2.set(P, pos.length);
-  nor2.set(nor); nor2.set(N.map(Math.round), nor.length);
+  nor2.set(nor);
+  for (let i = 0; i < N.length; i++) nor2[4 * n0 + i] = Math.round(N[i]);
   uv2.set(uv);
-  for (let i = 0; i < P.length / 3; i++) { uv2[2 * (n0 + i)] = (P[3 * i] - x0) / size; uv2[2 * (n0 + i) + 1] = 1 - (P[3 * i + 2] - z0) / size; }
-  index2.set(keep); index2.set(I, keep.length);
-  return { pos: pos2, nor: nor2, uv: uv2, index: index2 };
+  for (let i = 0; i < m; i++) { uv2[2 * (n0 + i)] = (P[3 * i] - x0) / size; uv2[2 * (n0 + i) + 1] = 1 - (P[3 * i + 2] - z0) / size; }
+  return { pos: pos2, nor: nor2, uv: uv2, squares };
+}
+// one triangle (a, b, c) of a tile: whole on the list I, or cut, its new corners on P and N
+function cutOne(Q, pos, nor, a, b, c, n0, P, N, I) {
+  const xa = pos[3 * a], xb = pos[3 * b], xc = pos[3 * c], za = pos[3 * a + 2], zb = pos[3 * b + 2], zc = pos[3 * c + 2];
+  const lx = Math.min(xa, xb, xc), hx = Math.max(xa, xb, xc), lz = Math.min(za, zb, zc), hz = Math.max(za, zb, zc);
+  const at = (k) => [pos[3 * k], pos[3 * k + 1], pos[3 * k + 2], nor[4 * k], nor[4 * k + 1], nor[4 * k + 2]];
+  let left = null;
+  const done = [];
+  for (const { q, y } of Q) {
+    if (!over(q, lx, lz, hx, hz)) continue;
+    const next = [], rest = [];
+    for (const p of left || [[at(a), at(b), at(c)]]) next.push(...outside(p, q, rest));
+    for (const p of rest) done.push(p.map((v) => laid(v[0], v[2], y)));
+    left = next;
+  }
+  if (left === null) { I.push(a, b, c); return; }
+  for (const p of [...left, ...done]) {
+    const k = n0 + P.length / 3;
+    for (const v of p) { P.push(v[0], v[1], v[2]); N.push(v[3], v[4], v[5], 0); }
+    for (let i = 2; i < p.length; i++) I.push(k, k + i - 1, k + i);
+  }
 }
 
 // what lies on the ground by the map's own heights (a pavement, src/world/tln/pave.js; its places from ox, oz) climbs such a step: its triangles without those that do

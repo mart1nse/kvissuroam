@@ -5,6 +5,7 @@
 // - what asks for the ground at a height (world.groundAt, floorAt, surfaceAt) hears the tube's floor when it asks from inside one;
 // - our own car's physics, the camera and the echoes get a world of their own while they are in one (`worldAt`): the tube's floor and walls, none of the houses, trees
 //   and lamps over it. Out in the city nothing is asked but one look in a table a step;
+// - a street close beside the open cutting before a mouth stands behind a wall of its own (`side`, streetWall);
 // - a tube is built in the queue once the car is within NEAR of a mouth and goes with it past FAR: pieces of 80 m, drawn from inside, or through a mouth
 //   that the camera looks into. Its light is in its corners' colours (lamps, and the daylight at the ends), so nothing of it is worked out in a frame.
 // `&tunnels=0` without.
@@ -23,6 +24,7 @@ export const TUNNELS = typeof location === 'undefined' || !/[?&]tunnels=0/.test(
 const CELL = 8, EXT = 10;                                 // m: the squares a place is looked up by; how far before a mouth its front wall is met by a car
 const NEAR = 520, FAR = 760, SEEN = 300, DEEP = 170;     // m: built and let go; how far off a mouth is looked into, and how deep then
 const PIECE = 20;                                        // stations (of 4 m) a piece
+const THICK = 0.2, PARAPET = 0.9;                        // m: a street's wall beside a cutting, from its middle to a side and over the street
 const PAVED = 1, HEAD = 0.55, STEP = 2.9;                 // (m of front wall over the opening, and how far from a front the map's own heights may be part of its step)
 
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -45,7 +47,7 @@ function read() {
       if (!m) continue;
       // (a mouth in its own axes: out of the hill f, to the right of the way r; the front wall from a to b; `up` the way's slope into the hill)
       const k = e ? n - 1 : 0, s = e ? 1 : -1, w = d.wing[e];
-      T.m[e] = { T, e, k, x: T.X[k], z: T.Z[k], y: T.Y[k], fx: T.TX[k] * s, fz: T.TZ[k] * s, rx: -T.TZ[k], rz: T.TX[k], up: m[3], wa: w[0], wb: w[1], l: T.L[k], r: T.R[k], a: T.L[k] - w[0], b: T.R[k] + w[1], house: d.house?.[e], g: d.g[e], state: 0 };
+      T.m[e] = { T, e, k, x: T.X[k], z: T.Z[k], y: T.Y[k], fx: T.TX[k] * s, fz: T.TZ[k] * s, rx: -T.TZ[k], rz: T.TX[k], up: m[3], wa: w[0], wb: w[1], l: T.L[k], r: T.R[k], a: T.L[k] - w[0], b: T.R[k] + w[1], house: d.house?.[e], g: d.g[e], side: d.side?.[e] || [null, null], state: 0 };
     }
     const t = tubes.push(T) - 1;
     for (let k = 0; k < n - 1; k++) {
@@ -152,6 +154,21 @@ function groundBy(m, u, lat, before) {
   return by >= 1 ? y : own + (y - own) * smooth(by);
 }
 
+// A street close beside the open cutting before a mouth is held by a wall of its own (`side`: the wall's middle line from the front on out, [x, z, the way's floor
+// beside it, the street's height]). Where a place is along one, in ON: its piece, the share of it, and how far off it, towards the street being more.
+const ON = { i: 0, f: 0, d: 0 };
+function beside(W, sg, x, z) {
+  let best = Infinity;
+  for (let i = 0; i + 1 < W.length; i++) {
+    const ax = W[i][0], az = W[i][1], dx = W[i + 1][0] - ax, dz = W[i + 1][1] - az, l = dx * dx + dz * dz, t = ((x - ax) * dx + (z - az) * dz) / l, f = Math.min(1, Math.max(0, t));
+    const ex = x - ax - dx * f, ez = z - az - dz * f, q = ex * ex + ez * ez;
+    if (q < best - 1e-9) { best = q; ON.i = i; ON.f = f; ON.d = (sg * (dx * (z - az) - dz * (x - ax))) / Math.sqrt(l); ON.past = (i === 0 && t < 0) || (i === W.length - 2 && t > 1); }
+  }
+  return ON;
+}
+// the ground there: level to the wall from both sides, `street` which of the two
+const levelBy = (W, street) => { const a = W[ON.i], b = W[ON.i + 1], k = street ? 3 : 2; return a[k] + (b[k] - a[k]) * ON.f; };
+
 // no bush, hedge or fence of the city's lists across the way before a mouth (green: a map square's, src/world/tln/greenfile.js)
 const WAY = 22;
 function wayClear(green, s) {
@@ -186,6 +203,31 @@ function wayClear(green, s) {
   }
 }
 
+// such a wall's edge in the ground, for the wheels and for what is drawn, and the wall a car meets from either side
+function streetWall(world, m, j, cuts, wide) {
+  // (the way's side of it is to the left or the right of the line as it goes out)
+  const W = m.side[j], n = W.length, ux = W[1][0] - W[0][0], uz = W[1][1] - W[0][1], sg = ux * m.rz - uz * m.rx > 0 === (j === 1) ? 1 : -1, room = (m.r - m.l) / 2 + 0.7;
+  // (across the line at each of its points, towards the street)
+  const N = W.map((_, i) => { const a = W[Math.max(0, i - 1)], b = W[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.sqrt(dx * dx + dz * dz); return [-dz / l * sg, dx / l * sg]; });
+  m.across ||= [null, null]; m.across[j] = N;
+  const to = (i, d) => [W[i][0] + N[i][0] * d, W[i][1] + N[i][1] * d];
+  for (const k of [0, 1]) for (let i = 0; i + 1 < n; i++) for (const street of [false, true]) {
+    const d = street ? wide[k] : -Math.min(wide[k], room);
+    cuts[k].push({ q: [to(i, 0), to(i, d), to(i + 1, d), to(i + 1, 0)], y: (x, z) => { beside(W, sg, x, z); return Math.abs(ON.d) < STEP ? levelBy(W, street) : raw(x, z); } });
+  }
+  const X = W.map((p) => p[0]), Z = W.map((p) => p[1]);
+  world.addBump({ x0: Math.min(...X) - STEP, x1: Math.max(...X) + STEP, z0: Math.min(...Z) - STEP, z1: Math.max(...Z) + STEP, noKerb: true, clearOf: () => true, at(x, z) {
+    beside(W, sg, x, z);
+    if (ON.past || ON.d > STEP || ON.d < -Math.min(STEP, room)) return 0;
+    // (right before the front that is the front's own)
+    if (ON.d < 0 && (x - m.x) * m.fx + (z - m.z) * m.fz < STEP) return 0;
+    return levelBy(W, ON.d >= 0) - raw(x, z);
+  } });
+  const boxes = [];
+  for (let i = 0; i + 1 < n; i++) { const [a, b] = [W[i], W[i + 1]], dx = b[0] - a[0], dz = b[1] - a[1]; boxes.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-dz, dx), hx: Math.sqrt(dx * dx + dz * dz) / 2 + 0.05, hz: THICK, tall: PARAPET }); }
+  world.addSolids(boxes);
+}
+
 // before the first square of the map is in
 export function tunnelsWorld(world) {
   if (!TUNNELS) return;
@@ -206,6 +248,7 @@ export function tunnelsWorld(world) {
         return u < -STEP || u > STEP || lat < a || lat > b ? 0 : groundBy(m, u, lat, u < 0) - raw(x, z);
       } });
     }
+    for (const m of T.m) if (m) for (const j of [0, 1]) if (m.side[j]) streetWall(world, m, j, cuts, wide);
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let k = 0; k < T.n; k++) { x0 = Math.min(x0, T.X[k] - 9); x1 = Math.max(x1, T.X[k] + 9); z0 = Math.min(z0, T.Z[k] - 9); z1 = Math.max(z1, T.Z[k] + 9); }
     world.addCeiling({ x0, x1, z0, z1, at: (x, z, y) => (inTube(x, y, z) && AT.T === T ? AT.floor + roof(T, Math.max(0, Math.min(AT.wall, 9)), (T.R[AT.k] - T.L[AT.k]) / 2) - 0.1 : Infinity) });
@@ -419,6 +462,26 @@ export function createTunnels(scene, world, { phone = false, shadows = true } = 
       if (!m.house && Math.min(top(p) - groundBy(m, 0, p, true), top(q) - groundBy(m, 0, q, true)) < 0.4) continue;
       const [x0, z0] = at(deep(p) + 0.08, p), [x1, z1] = at(deep(q) + 0.08, q);
       S.bar([x0, top(p), z0], [x1, top(q), z1], 0.13, C.edge);
+    }
+    // (the walls of the streets beside the way, both their faces, their end and a coping)
+    for (const j of [0, 1]) {
+      const W = m.side[j], K = m.across?.[j];
+      if (!W) continue;
+      const wall = (x0, z0, a0, b0, x1, z1, a1, b1, nx, nz, u0, u1, low) => {
+        const k = S.n, out = -(z1 - z0) * nx + (x1 - x0) * nz > 0;
+        for (const [x, y, z, u] of [[x0, a0, z0, u0], [x1, a1, z1, u1], [x1, b1, z1, u1], [x0, b0, z0, u0]]) { const c = 0.8 + 0.2 * smooth((y - low) / 1.6); S.add(x, y, z, nx, 0, nz, C.front[0] * c, C.front[1] * c, C.front[2] * c, u / mt, y / mt); }
+        if (out) S.i.push(k, k + 1, k + 2, k, k + 2, k + 3); else S.i.push(k, k + 2, k + 1, k, k + 3, k + 2);
+      };
+      let s = 0;
+      for (let i = 0; i + 1 < W.length; i++) {
+        const a = W[i], b = W[i + 1], [ax, az] = K[i], [bx, bz] = K[i + 1], l = Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), up = [a[3] + PARAPET, b[3] + PARAPET];
+        wall(a[0] - ax * THICK, a[1] - az * THICK, a[2] - 0.5, up[0], b[0] - bx * THICK, b[1] - bz * THICK, b[2] - 0.5, up[1], -ax, -az, s, s + l, a[2]);
+        wall(a[0] + ax * THICK, a[1] + az * THICK, a[3] - 0.3, up[0], b[0] + bx * THICK, b[1] + bz * THICK, b[3] - 0.3, up[1], ax, az, s, s + l, a[3]);
+        S.bar([a[0], up[0], a[1]], [b[0], up[1], b[1]], THICK + 0.04, C.edge);
+        s += l;
+      }
+      const e = W.at(-1), p = W.at(-2), [nx, nz] = K.at(-1), l = Math.sqrt((e[0] - p[0]) ** 2 + (e[1] - p[1]) ** 2);
+      wall(e[0] - nx * THICK, e[1] - nz * THICK, e[2] - 0.5, e[3] + PARAPET + 0.2, e[0] + nx * THICK, e[1] + nz * THICK, e[2] - 0.5, e[3] + PARAPET + 0.2, (e[0] - p[0]) / l, (e[1] - p[1]) / l, 0, 2 * THICK, e[2]);
     }
     yield;
     const o = new THREE.Mesh(shape(S, group.position.x, group.position.z, true), bakeMat('concrete'));

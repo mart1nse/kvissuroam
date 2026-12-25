@@ -80,6 +80,7 @@ DEEP = 5.8                                                 # m: a mouth's own ro
 BANK, CLIMB = 1.2, 1.7                                     # m of level ground beside a way that is dug in, and how steep its banks climb then
 STAND = 2.9                                                # m before and behind a front: the ground's own heights there are what its step is made of (tunnels.js: STEP)
 WING = 5.0                                                 # m: its front wall past the opening on each side
+SIDE, FAR = 0.7, 130                                      # m: a street's own wall beside a cutting, from the way's edge to its middle; how far out from a front it may go
 PAVED = 1
 BUTT = 14                                                  # m of a street's end at a front that are a piece of their own
 
@@ -218,7 +219,80 @@ def floor(t, ends, tied):
     return y, lo
 
 
-def lay(T, W):
+def outward(t, e, R, tree):
+    """The line of a way from its front on out, a point a metre: the tube's own as far as that goes, then the middle of the street it is there."""
+    g = t.ends[e][0]
+    s = np.arange(g, -1.01, -1.0) if e == 0 else t.L - np.arange(g, -1.01, -1.0)
+    P = t.at(s).tolist() if len(s) > 1 else t.at(np.array([g, g - 1]) if e == 0 else t.L - np.array([g, g - 1])).tolist()
+    w = [float(np.interp(s[0] if len(s) else 0, t.s, t.w))] * len(P)
+    d = np.subtract(P[-1], P[-2])
+    while len(P) <= FAR:
+        d = d / np.hypot(*d)
+        q, best = np.add(P[-1], d), None
+        for n in tree.query(shapely.Point(q).buffer(2.5), 'intersects'):
+            l = R[n][0]
+            m = shapely.line_locate_point(l, shapely.Point(q))
+            f = shapely.get_coordinates([shapely.line_interpolate_point(l, max(m - 1, 0)), shapely.line_interpolate_point(l, m), shapely.line_interpolate_point(l, m + 1)])
+            v = f[2] - f[0]
+            if np.hypot(*(f[1] - q)) < 2.5 and abs(v @ d) > 0.97 * np.hypot(*v) > 0.5 and (best is None or np.hypot(*(f[1] - q)) < best[0]):
+                best = np.hypot(*(f[1] - q)), f[1], R[n][2], v * np.sign(v @ d)
+        if best is None:
+            break
+        p = q + np.clip(best[1] - q, -0.12, 0.12)          # (over onto its middle a little a metre)
+        P.append(p.tolist())
+        w.append(max(w[0], best[2] / 2))
+        d = d + 0.3 * (best[3] / np.hypot(*best[3]) - d)
+    P = np.array(P)
+    P = np.c_[gaussian_filter1d(P[:, 0], 4, mode='nearest'), gaussian_filter1d(P[:, 1], 4, mode='nearest')]
+    P[0] = t.at(np.array([g if e == 0 else t.L - g]))[0]
+    N = np.gradient(P, axis=0)
+    N = np.c_[-N[:, 1], N[:, 0]] / np.hypot(*N.T)[:, None] * (-1 if e == 0 else 1)          # (to the right of the way in, as Tube.N)
+    return P, N, gaussian_filter1d(w, 4, mode='nearest')
+
+
+def sides(T, c, W):
+    """A street close beside the open cutting before a mouth and higher than it (a slip road, a street over the tunnel that goes on along it) is held by a wall,
+    from the front on out for as long as it lies there: {(tube, end): [left, right]}, each None or what is there every metre from the front on out: the wall's middle,
+    the way across it to the street, the street's height, and how far off it is level with that.
+    Its bank would have taken the street's edge down with it."""
+    R = [(l, l.buffer(w / 2, cap_style='flat'), w) for l, w, r in zip(c.L, c.w, c.R) if not r.get('e')]
+    tree = shapely.STRtree([q[1] for q in R])
+    out = {}
+    for t in T.values():
+        for e, (g, top, street, slope) in t.ends.items():
+            got = [None, None]
+            for j, k in ((0, -1), (1, 1)):
+                if W[t.id, e][j] < WING:
+                    continue
+                P, N, w = outward(t, e, R, tree)
+                u, at = g - np.arange(len(P)), lambda d: P + N * (k * (w + d))[:, None]
+                low = ground(at(-1.2))
+                y, far = np.full(len(u), np.nan), np.full(len(u), 2.4)
+                for by in (6.4, 5.6, 4.8, 4.0, 3.2, 2.4, 1.6, 0.9):          # (it begins with the street close by; farther out a strip may lie between them)
+                    for i, p in enumerate(shapely.points(at(SIDE + by))):
+                        if by > 3.2 and i < 12:
+                            continue
+                        for n in tree.query(p, 'intersects'):
+                            h = float(ground(shapely.get_coordinates(shapely.line_interpolate_point(R[n][0], shapely.line_locate_point(R[n][0], p)))[0]))
+                            if h - (max(low[i], street + slope * (u[i] + 10)) if i < 20 else low[i]) > 0.8:
+                                y[i], far[i] = h, max(by, 2.4)
+                on = np.isfinite(y)
+                if on[:4].sum() < 2:
+                    continue
+                i = 0
+                while i + 1 < len(u) and on[i + 1:i + 4].any():
+                    i += 1
+                if i < 4:
+                    continue
+                y = np.interp(np.arange(i + 1), np.flatnonzero(on), y[on])
+                got[j] = P[:i + 1] + N[:i + 1] * (k * (w[:i + 1] + SIDE))[:, None], N[:i + 1] * k, gaussian_filter1d(y, 3, mode='nearest'), far[:i + 1] + 0.8
+                print(f'  {t.id} {e}: a street beside it on the {"right" if j else "left"}, {np.max(y - low[:i + 1]):.1f} m up, a wall of {i} m')
+            out[t.id, e] = got
+            W[t.id, e] = [SIDE if q else v for q, v in zip(got, W[t.id, e])]
+    return out
+
+
+def lay(T, W, SD):
     """The ground at the mouths: before each its floor goes on out, the banks beside it standing back from the opening; from its front on the hill comes up to it over the
     roof, so that the step between two rows of heights is where the front wall stands (src/world/hel/tunnels.js makes a clean edge of it)."""
     most = 0
@@ -236,10 +310,25 @@ def lay(T, W):
             # (a bank beside the way: it climbs from a foot of BANK m on, so its edge is the way's own line and not the squares of the ground)
             cone = np.minimum(P.h, line + np.maximum(0, by - w - BANK) * CLIMB)
             new = np.where(by > w - 0.4, P.h + smooth((u + ap + 8) / 14) * (cone - P.h), new)
+            for q, k in zip(SD[t.id, e], (-1, 1)):         # (not on the side of a street's own wall: below)
+                if q:
+                    new = np.where((lat * k > 0) & (by > w - 0.4), P.h, new)
             P.h = np.where(u < g, new, P.h)
             k = P.put()
             print(f'  {t.id} {e}: ground moved by {k:.1f} m')
             most = max(most, k)
+    # (along a street's own wall: the way's floor up to it, and past it the street as it is, up to the wall)
+    for q in (q for sd in SD.values() for q in sd if q):
+        W1, N1, y, far = q
+        P = B.Patch(W1[:, 0].min() - 6, W1[:, 1].min() - 6, W1[:, 0].max() + 6, W1[:, 1].max() + 6)
+        d = np.hypot(P.X[..., None] - W1[:, 0], P.Z[..., None] - W1[:, 1])
+        i = d.argmin(-1)
+        ex, ez = P.X - W1[i, 0], P.Z - W1[i, 1]
+        off, along = ex * N1[i, 0] + ez * N1[i, 1], ex * N1[i, 1] - ez * N1[i, 0]
+        on = np.abs(along) < 0.75
+        foot = ground(W1 - N1 * (SIDE + 1.2))[i]
+        P.h = np.where(on & (off <= 0) & (off > -SIDE - 1.2), foot, np.where(on & (off > 0) & (off < far[i]), np.maximum(P.h, y[i] - 0.05), P.h))
+        print(f'  a street and its wall: ground moved by {P.put():.1f} m')
     for t in T.values():
         for e, (g, top, street, slope) in t.ends.items():
             q = t.at(np.array([g - 2, top + 4]) if e == 0 else np.array([t.L - g + 2, t.L - top - 4]))
@@ -547,7 +636,9 @@ def wings(T):
 def write(T, c):
     V = json.load(open(f'{DATA}/vectors.json'))
     beds = {}
-    print('most ground moved before a mouth', round(lay(T, wings(T)), 2), 'm')
+    W = wings(T)
+    SD = sides(T, c, W)
+    print('most ground moved before a mouth', round(lay(T, W, SD), 2), 'm')
     for t in T.values():
         for e, m in t.ends.items():
             ap = t.d.get('apron', {}).get(e, APRON)
@@ -559,7 +650,7 @@ def write(T, c):
             paved(np.concatenate([Q + N * k for k in np.arange(-2.6, 2.7, 0.4)]))
     fell(T)
     streets(T, V, beds)
-    W, tubes = wings(T), []
+    tubes = []
     # (no pavement across the way before a mouth, on the step its front wall stands in, nor on a new cutting's street)
     out = [shapely.LineString(Q).buffer(2.75, cap_style='flat') for Q in beds.values()]
     for t in T.values():
@@ -568,6 +659,9 @@ def write(T, c):
             for u, a, b in ((u, w + 0.15, w + 0.15), (u[u > m[0] - 3], w + W[t.id, e][0], w + W[t.id, e][1])):
                 q = u if e == 0 else t.L - u
                 out.append(shapely.Polygon(np.r_[t.at(q, -a), t.at(q, b)[::-1]]).buffer(0))
+            for q in SD[t.id, e]:
+                if q:
+                    out.append(shapely.Polygon(np.r_[q[0] - q[1] * (SIDE + 0.5), (q[0] + q[1] * 0.25)[::-1]]).buffer(0))
     if not LOOK:
         print(pavecut.cut(f'{DATA}/pave', out), 'squares of pavement cut')
     for t in T.values():
@@ -583,8 +677,21 @@ def write(T, c):
             q, o = (t['st'][-1], t['st'][-2]) if e == '1' else (t['st'][0], t['st'][1])
             f = np.array([q[0] - o[0], q[1] - o[1]]) / math.dist(q[:2], o[:2])
             n = np.array([-f[1], f[0]]) * (1 if e == '1' else -1)
-            at = np.array(q[:2]) + np.arange(q[3] - wl - 1, q[4] + wr + 1.5, 0.5)[:, None] * n
-            t['g'][e] = [np.round(ground(at + f * k), 2).tolist() for k in (STAND, -STAND)]
+            lat = np.arange(q[3] - wl - 1, q[4] + wr + 1.5, 0.5)
+            sd = SD[t['id'], int(e)]
+            near = np.clip(lat, q[3] - SIDE + STAND if sd[0] else -99, q[4] + SIDE - STAND if sd[1] else 99)          # (not where a street's wall beside it has its own step)
+            t['g'][e] = [np.round(ground(np.array(q[:2]) + v[:, None] * n + f * k), 2).tolist() for k, v in ((STAND, near), (-STAND, lat))]
+            if any(sd):
+                t.setdefault('side', {})[e] = [None, None]
+                for j in (0, 1):
+                    if sd[j]:
+                        n = len(sd[j][0])
+                        i = np.linspace(0, n - 1, max(2, round(n / 2)) + 1)
+                        q, a = (np.c_[np.interp(i, np.arange(n), v[:, 0]), np.interp(i, np.arange(n), v[:, 1])] for v in sd[j][:2])
+                        lo, hi = ground(q - a * STAND), ground(q + a * STAND)
+                        k = i > STAND + 1                  # (right before the front the ground's own heights go over into the roof's)
+                        lo = np.interp(i, i[k], lo[k])
+                        t['side'][e][j] = [[round(float(v), 2) for v in (*p, a, b)] for p, a, b in zip(q, lo, hi)]
     if LOOK:
         return
     for q in B.SQ.values():

@@ -71,7 +71,7 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     (5 minutes for Helsinki; the numpy, scipy and shapely of the other steps are all it wants). It runs, some of them twice:
     - `bridge_dips.py`: a bridge with one end 0.5 to 6 m down in the cutting or river bank the ground model shows there (69 streets), and the ground before it, brought up to the street's own line. A valley
       that is real is a line in `REAL` there.
-    - `bridge_gaps.py`: ribbons that do not quite touch get a plate between them (62), and two bridges that meet at one point one height.
+    - `bridge_gaps.py`: ribbons that do not quite touch get a plate between them (62), and two bridges that meet at one point one height. A bridge that is narrower than its own street is widened the same way (Tuusulanväylä's southbound side over Asesepäntie lacked half).
     - `bridge_ends.py`: the ground eased onto each bridge at the bridge's own height, slope and tilt. A lap's ground is kept (`KEEP`).
     - `under_open.py`: earth the ground model kept under a short bridge dug out.
     - `street_kinks.py`: a street that runs by a bridge or under it and has a bank of earth, a drop or a trench across it there laid anew as softly as the bridges let it (18 streets). A trench that
@@ -82,11 +82,16 @@ Correct house heights". The Helsinki Thunder circuit and the Vantaa kart track a
     Then the rails over the new ground (Helsinki alone): `joints.py` (15 s a round; `look` writes nothing): where one length of a railway, metro or tram line goes on as the next both lie equally high, a length
     lies over or under a bridge as the straight way on from it does (some lay on top of the bridge they pass under), a tram on a street's bridge follows it to its edge, a line that dived into the hole under a bridge gets a bridge of its own
     from rim to rim (42), and the wires hang over the track they follow. Then `mend.py pillars`, so none of the new bridges stands in a street.
+    Then `mend.py dives` (a footbridge's end that lay under the pavement it goes on as, two pits by the airport road) and, for any city, `python3 tools/bake/bridge_corners.py city=hel`
+    (6 s a place): `bridge-ends-test` says where a wheel still finds a step, and at each such place the corners of ground that fell away right at the bridge's edge are filled, kept only where the test likes it better.
     Then `quays.py` once more (9 s): the paving it carries out to a quay's edge is so much over the ground of the square as it was, and where a bridge's end was laid anew it stood up in heaps of 2 m.
 14. The road tunnels, once, after all of 13 (`tunnels.py`, 12 s): 14 tubes under the hills (Mestarintunneli, Hagalundintie under Tapiola with its two ramps, Hakamäentie, Teollisuuskatu, Eliel Saarisen
     tie, Mallaskatu, Maistraatinpuisto, Paloheinä), whose streets ended at a cliff. It writes `src/world/hel/tunnels.json` (each tube's stations: floor, walls, open sides) and lays the ground at each mouth: the
     street's own floor before the front, the hill at the roof's height behind it. A second run digs into what the first laid: `git checkout` of `sec/` and `vectors.json` as 13 left them first. A tunnel is a line in `TUBES`.
     What the game does with it: `src/world/hel/tunnels.js` (the clean edge at a front: `world.groundCuts`, `src/world/groundcut.js`). `node tools/hel/tunnels-test.mjs [only=hakW,hakE]` (dev server) drives all of them.
+    It also cuts the measured kerbs and paving (`pavecut.py`) where a way or a front now lies; so after a new `pave.py` it runs again too, `pave/` checked out first with the other two.
+    A street that runs on close beside an open cutting (Hakamäentie's slip roads, Teollisuuskatu) stands behind a concrete wall of its own (`sides`, `side` in the json; six of them, 57 to 114 m long):
+    found by itself, as far as the street stays 0.8 m and more over the way.
     Not dug: the ways down into garages, and Veturitie through Tripla.
 
 After ANY new bake of squares (3): 5 to 9 and 11 to 13 again for them, as the bake writes the squares and `bm` anew. Four squares of the Thunder circuit (2_14, 3_13, 3_14, 4_13)

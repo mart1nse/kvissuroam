@@ -103,9 +103,28 @@ def heights(c, l, k):
     return s, y
 
 
+def street(c, i):
+    """How wide a street on a bridge is before it and after it: what is wider than that is its outline in the list, not a lane."""
+    w = [c.w[i]]
+    for e in (0, -1):
+        j, end, seen = i, e, {i}
+        for _ in range(6):
+            p = shapely.Point(c.L[j].coords[end])
+            q = [c.ends[n][1] for n in c.et.query(p, 'dwithin', 0.6) if c.ends[n][1] not in seen]
+            g = [c.w[k] for k in q if c.R[k].get('e', 0) != 1]
+            if g or not q:
+                w += g and [min(g)]
+                break
+            j = q[0]
+            seen.add(j)
+            end = -1 if c.L[j].project(p) < 1 else 0
+    return min(w)
+
+
 def look(c):
     """The plates that are wanted now, what they touch, and what is left open."""
     cells = {}                                            # where nothing holds a street: its height there (one a storey)
+    lane = set()                                          # ...and where that is a lane of it for sure
     for i, l in enumerate(c.L):
         if c.R[i].get('e', 0) != 1 or c.keep.intersects(l):
             continue
@@ -133,6 +152,9 @@ def look(c):
         for n in np.flatnonzero(~ok):
             h = B.height(X[n], Z[n])
             ok[n] = h != h or abs(h - y[n]) < NEAR        # (past the map's edge there is no ground to miss)
+        if not ok.all():
+            m = ~ok & (shapely.distance(l, shapely.points(X, Z)) < street(c, i) / 2 - 0.4)
+            lane |= set(zip((X[m] // C).astype(int).tolist(), (Z[m] // C).astype(int).tolist()))
         for a, b, q in zip(X[~ok], Z[~ok], y[~ok]):
             f = cells.setdefault((int(a // C), int(b // C)), [])
             if all(abs(w - q) >= NEAR for w in f):
@@ -162,10 +184,11 @@ def look(c):
         both = {(*e, 0): w for q in old for e, w in q['at'].items()} | {(*e[:2], 0): free[e] for e in g}
         grow = max([q['grow'] for q in old], default=-0.3) + 0.3
         skip = {q['j'] for q in old}
-        got = plate(c, list(both), both, grow, skip) if old else None
+        sure = sum(e[:2] in lane for e in g) * C * C > 2
+        got = plate(c, list(both), both, grow, skip, sure) if old else None
         if got is None or got[0] is None:
             skip, both, grow = set(), {(*e[:2], 0): free[e] for e in g}, 0.0
-            got = plate(c, list(both), both, 0.0, skip)
+            got = plate(c, list(both), both, 0.0, skip, sure)
         if got is None:
             continue
         d, k, room, why = got
@@ -327,7 +350,7 @@ def crossed(d, X, Z):
     return end, ~end & ((rs[i] & rs[i + 1] & np.where(lat > 0, 1, 2)) == 0)
 
 
-def plate(c, g, free, grow=0.0, skip=()):
+def plate(c, g, free, grow=0.0, skip=(), sure=False):
     if len(g) * C * C < 0.2:
         return None
     y0 = float(np.median([free[q] for q in g]))
@@ -361,9 +384,9 @@ def plate(c, g, free, grow=0.0, skip=()):
                 ends[j] = q[a]
     ground = np.array([abs(B.height(x, z) - y0) < NEAR for x, z in zip(X, Z)])
     share = float((hold | ground).mean())
-    if not k or share < 0.6 and not ends and sides < 1.5:            # (it runs along a railing: the street in the list is wider than its bridge)
+    if not k or share < 0.6 and not ends and sides < 1.5 and not sure:            # (it runs along a railing: the street in the list is wider than its bridge)
         return None
-    if share < 0.6 and ends and len(k) > 1:
+    if share < 0.6 and ends and len(k) > 1 and not sure:
         # a bridge that is wider than the next one: its corner is led over to the narrow one's railing
         j = max(ends, key=lambda j: len(ends[j]))
         o = [i for i in k if i != j]
